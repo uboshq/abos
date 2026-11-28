@@ -117,9 +117,10 @@
 
     {{-- ⭐ ১৯২০-এর এক মাপ: পাতা সবসময় ১৯২০ চওড়ায় সাজানো, জানালার মাপে পুরোটা একসাথে বড়-ছোট (zoom) — ব্রাউজারে জুম করলে
          কিছু ভাঙে না, চাপে না, ফাঁকা হয় না। vh/vw এই মাপে আনতে --fit-vh/--fit-vw ([[vite.config.js]] fitUnits)।
+         নকশার পাতা অন্তত ১৯২০×১০০০ — জানালা চওড়ায় বা উচ্চতায় যেটা কম পড়ে সেটা ধরে ছোট হয়, তাই কোনো ঘর ভিতরের স্ক্রলে লুকায় না;
          ১২৮০-এর নিচে (ফোন, ট্যাবলেট, ১৫০%-এর বেশি জুম) আগের মতো ফোনের নকশা — সেখানে media query-গুলো আসল জানালা মাপে।
          ⓘ ব্লক করা inline, যাতে প্রথম আঁকাতেই ঠিক মাপ — পরে বসালে পাতা একবার লাফাত। --}}
-    <script @nonce>(function () { var r = document.documentElement; if (! r.hasAttribute('data-fit-1920')) return; function fit() { var w = window.innerWidth; if (w < 1280) { r.style.zoom = ''; r.style.removeProperty('--fit-vh'); r.style.removeProperty('--fit-vw'); r.removeAttribute('data-fit-on'); return; } var z = w / 1920; r.style.zoom = String(z); r.style.setProperty('--fit-vh', (window.innerHeight / z / 100) + 'px'); r.style.setProperty('--fit-vw', '19.2px'); r.setAttribute('data-fit-on', ''); } fit(); window.addEventListener('resize', fit); })();</script>
+    <script @nonce>(function () { var r = document.documentElement; if (! r.hasAttribute('data-fit-1920')) return; function fit() { var w = window.innerWidth; if (w < 1280) { r.style.zoom = ''; r.style.removeProperty('--fit-vh'); r.style.removeProperty('--fit-vw'); r.removeAttribute('data-fit-on'); return; } var z = Math.min(w / 1920, window.innerHeight / 1000); r.style.zoom = String(z); r.style.setProperty('--fit-vh', (window.innerHeight / z / 100) + 'px'); r.style.setProperty('--fit-vw', (w / z / 100) + 'px'); r.setAttribute('data-fit-on', ''); } fit(); window.addEventListener('resize', fit); })();</script>
 
     <title>{{ isset($title) ? $title . ' — ABOS' : 'ABOS' }}</title>
 
