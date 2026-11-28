@@ -41,7 +41,8 @@ final class NothingHidesUnderTheBottomBarTest extends TestCase
         $this->assertStringContainsString('menu-panel hidden min-h-0', $sidebar, '⛔ মেনুর প্যানেলে min-h-0 নেই — তালিকা উপচে পড়ে');
         $this->assertStringContainsString('h-[calc(100dvh-var(--spacing-status-bar))]', $sidebar,
             '⛔ সাইডবার পুরো পর্দার উঁচু — মেনুর শেষ সারি নিচের বারের নিচে চাপা');
-        $this->assertStringContainsString('calc(100dvh - var(--spacing-header) - var(--spacing-status-bar))', $sidebar,
+        // ⓘ ১৯২০-এর এক মাপ (২৮ নভেম্বর ২০২৬): 100dvh এখন zoom-এর হিসাবে `100 * var(--fit-vh, 1dvh)` — ফিট বন্ধ পাতায় একই 100dvh; দুই বারই বাদ যায়
+        $this->assertStringContainsString('calc(100 * var(--fit-vh, 1dvh) - var(--spacing-header) - var(--spacing-status-bar))', $sidebar,
             '⛔ পুরো-চওড়া বারের নিচের সাইডবার নিচের বার বাদ দেয় না');
     }
 
