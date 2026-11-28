@@ -16,7 +16,9 @@ const tiles = ['#2563eb', '#059669', '#d97706', '#dc2626']
 function frame (doc) {
     const sk = doc.createElement('div')
     sk.className = 'abos-sk'
-    sk.setAttribute('aria-hidden', 'true')
+    // ⓘ স্ক্রিন রিডারে "লোড হচ্ছে…" শোনা যায় (web-design-guidelines: loading state); দাগগুলোর নিজের কোনো লেখা নেই
+    sk.setAttribute('role', 'status')
+    sk.setAttribute('aria-label', (doc.documentElement.lang || '').startsWith('bn') ? 'লোড হচ্ছে…' : 'Loading…')
     const kpis = tiles.map((c) => `<div class="abos-sk-kpi" style="background:${c}"><span class="abos-sk-bar" style="width:50%"></span><span class="abos-sk-bar abos-sk-big" style="width:70%"></span></div>`).join('')
     const widths = [[70, 90, 60, 50, 40], [60, 80, 50, 60, 45], [75, 65, 55, 45, 50], [65, 85, 60, 55, 40], [70, 75, 50, 60, 45], [60, 90, 55, 50, 40], [72, 70, 58, 52, 48], [66, 82, 54, 58, 42]]
     const rows = widths.map((r) => `<div class="abos-sk-row">${r.map((w) => `<span class="abos-sk-bar" style="width:${w}%"></span>`).join('')}</div>`).join('')
