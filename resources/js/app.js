@@ -38,6 +38,7 @@ import documentScan from './document-scan.js'
 import { listenForColumnChoice } from './columns.js'
 import { listenForFreshData } from './live.js'
 import { guardAllBranchesView } from './all-branches-view.js'
+import { pageSkeleton } from './page-skeleton.js'
 import { installCounterMode } from './counter-mode.js'
 import { holdPrintTabOnSubmit, handPrintToTab } from './print-tab.js'
 
@@ -241,6 +242,8 @@ bootLiveLogos()
 
 // ⭐ "ফোনের মতো" রং — বান্ডেল লোড হওয়ামাত্র ([[followTheDevice]])
 followTheDevice()
+// ⭐ স্কেলেটন লোডিং — পাতা বদলের সময় কাজের জায়গায় কাঠামো (মালিক, ২৮ নভেম্বর ২০২৬)
+pageSkeleton()
 
 // ⭐ বার্তা — টপবারের ব্যাজ, কল আসার পপআপ, কলের পর্দা, "বার্তায় পাঠান" (ওয়েব নমুনা M1UddRxK v7)। ⓘ খোলস আঁকলে তবেই নামে —
 // কেবল তিন ABOS রূপে ([[MessengerChrome]]); livekit-client আরও পরে, কল শুরু হলে ([[messenger-call.js]])

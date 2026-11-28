@@ -1,7 +1,6 @@
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
-import postcss from 'postcss';
 
 /*
  * ⭐ ১৯২০-এর এক মাপ (মালিক, ২৮ নভেম্বর ২০২৬): ABOS-এর পাতা সবসময় ১৯২০ চওড়ায় সাজানো, জুমে পুরোটা একসাথে বড়-ছোট হয়, কিছু ভাঙে না।
@@ -9,21 +8,14 @@ import postcss from 'postcss';
  * `calc(N * var(--fit-vh, 1vh))` হয়। ভেরিয়েবল না থাকলে (বাকি পাতা, নকল রূপ, ফোন) হুবহু আগের মান — কিছুই বদলায় না।
  */
 const UNIT = /(^|[^\w.-])(-?\d*\.?\d+)(d|s|l)?(vh|vw)\b/g;
-const fitUnits = () => ({
-    name: 'abos-fit-units',
-    apply: 'build',
-    async generateBundle(_, bundle) {
-        for (const file of Object.values(bundle)) {
-            if (file.type !== 'asset' || ! file.fileName.endsWith('.css')) continue;
-            const root = postcss.parse(String(file.source));
-            root.walkDecls((d) => {
-                if (d.prop.startsWith('--fit-') || ! /\d(d|s|l)?v[hw]\b/.test(d.value)) return;
-                d.value = d.value.replace(UNIT, (m, pre, n, kind, unit) => pre + 'calc(' + n + ' * var(--fit-' + unit + ', 1' + (kind || '') + unit + '))');
-            });
-            file.source = root.toString();
-        }
+const fitUnits = {
+    postcssPlugin: 'abos-fit-units',
+    Declaration(d) {
+        // ⓘ একবারই: বদলানো মানে "1dvh" থাকে, আর postcss বদলানো ঘর আবার ঘোরে — পাহারা ছাড়া অসীম লুপ
+        if (d.prop.startsWith('--fit-') || d.value.includes('var(--fit-') || ! /\d(d|s|l)?v[hw]\b/.test(d.value)) return;
+        d.value = d.value.replace(UNIT, (m, pre, n, kind, unit) => pre + 'calc(' + n + ' * var(--fit-' + unit + ', 1' + (kind || '') + unit + '))');
     },
-});
+};
 
 export default defineConfig({
     plugins: [
@@ -35,8 +27,10 @@ export default defineConfig({
             // Hind Siliguri public/fonts-এ নিজেদের সার্ভারে রাখা (সেকশন ১৭.৪)।
         }),
         tailwindcss(),
-        fitUnits(),
     ],
+    // ⓘ postcss ধাপে (vite:css), তাই ফাইলের নামের hash রূপান্তরের পরের লেখা ধরে — আগে generateBundle-এ করায় নাম একই থেকে লেখা বদলাত,
+    // আর Cloudflare পুরনো লেখাটা একই নামে দিত (ডেমোতে দেখা, ২৮ নভেম্বর)
+    css: { postcss: { plugins: [fitUnits] } },
     server: {
         watch: {
             ignored: ['**/storage/framework/views/**'],
