@@ -65,6 +65,9 @@
               ]),
               texts: @js([
                   'paidMoreConfirm' => __('purchase::message.paid_more_confirm'),
+                  {{-- তালিকার নিচের "সর্বমোট · N পণ্য" (নমুনা ২৭ নভেম্বর) --}}
+                  'grandTotal' => __('sales::field.grand_total'),
+                  'items' => __('purchase::field.items'),
 
                   {{-- ⭐ পাঠানো থামার তিনটা কারণ — পর্দায় লেখার জন্য --}}
                   'needALine' => __('purchase::message.need_a_line'),
