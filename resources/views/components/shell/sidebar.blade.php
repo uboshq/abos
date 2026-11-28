@@ -125,7 +125,7 @@
        {{-- ⭐ পুরো চওড়া বারের নিচে — বারের উচ্চতা বাদ দিয়ে আটকে থাকে, যাতে মেনুর শেষটা পর্দার বাইরে না যায় --}}
        {{-- ⛔ নিচের স্থির বারের উচ্চতাও বাদ (md থেকে বারটা সবসময় দেখা যায়, [[shell.statusbar]]) — নইলে মেনুর শেষ সারি বারের নিচে
             চাপা পড়ত (fe, ২২ অক্টোবর ২০২৬, cb/hf-footer-pad) --}}
-       @if ($underBar) style="top: var(--spacing-header); height: calc(100dvh - var(--spacing-header) - var(--spacing-status-bar))" data-under-bar @endif
+       @if ($underBar) style="top: var(--spacing-header); height: calc(100 * var(--fit-vh, 1dvh) - var(--spacing-header) - var(--spacing-status-bar))" data-under-bar @endif
        {{-- ⛔ z-[25]: sticky নিজেই আলাদা স্তর, তাই ভিতরের "আরও" তালিকা, ভাসমান মেনু আর flyout-এর z-50 কেবল এর ভিতরে খাটত —
             পাতার আটকানো সারি (টেবিলের মোট, নোঙর-পটি z-20) উপরে আঁকা হত, "আগের মতো করুন" চাপা যেত না (২৪ অক্টোবর ২০২৬, মাপা)।
             টপবারের (z-30) নিচে, যাতে তার ড্রপডাউন উপরে থাকে। --}}

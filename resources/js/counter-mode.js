@@ -144,8 +144,33 @@ export function installCounterMode (doc = document, win = window) {
         }
 
         if (link.target && link.target !== '_self') return
+
+        // ⭐ কাউন্টারের ট্যাব পরিষ্কার থাকে (মালিক, ২৮ নভেম্বর ২০২৬: "আলাদা ট্যাবে খুললেও বাড়তি জিনিসগুলো থেকে যাচ্ছে"):
+        //   খসড়া খোলা, বিল সম্পাদনা — কাউন্টারের ঠিকানা কাউন্টার মোডেই; অন্য ABOS পাতা (খতিয়ান, বিল, গ্রাহক) মূল ট্যাবে
+        if (new URL(win.location.href).searchParams.has('counter')) {
+            const to = new URL(href, win.location.origin)
+
+            if (to.origin !== win.location.origin || href.startsWith('#') || link.hasAttribute('download')) return
+
+            const keep = counterUrl(to.toString(), win.location.origin)
+
+            event.preventDefault()
+
+            if (keep !== null || COUNTER_PATHS.includes(to.pathname.replace(/\/$/, ''))) {
+                win.location.assign(keep ?? to.toString())
+
+                return
+            }
+
+            const main = win.open(to.toString(), MAIN_WINDOW)
+
+            if (main) main.focus()
+            else win.location.assign(to.toString())
+
+            return
+        }
+
         if (win.innerWidth < 1024) return
-        if (new URL(win.location.href).searchParams.has('counter')) return
 
         const url = counterUrl(href, win.location.origin)
 
@@ -156,6 +181,26 @@ export function installCounterMode (doc = document, win = window) {
 
         if (! opened) win.location.assign(url)
     })
+
+    // ⭐ কাউন্টারের ট্যাবে যেকোনো ফর্ম (নিশ্চিত করুন, খসড়া রাখুন, খসড়া খুলুন) `counter=1` নিয়ে যায় — উত্তরও কাউন্টার মোডে আসে,
+    //   মেনু-বার-ফুটার ফেরে না ([[DirectSaleController]] / [[DirectPurchaseController]] এটা দেখেই একই ট্যাবে নতুন খালি বিল দেয়)
+    doc.addEventListener('submit', (event) => {
+        const form = event.target
+
+        if (! (form instanceof win.HTMLFormElement) || ! new URL(win.location.href).searchParams.has('counter')) return
+        if (form.querySelector('input[name="counter"]')) return
+
+        let action
+
+        try { action = new URL(form.getAttribute('action') || win.location.href, win.location.href) } catch (e) { return }
+        if (action.origin !== win.location.origin || /\/logout$/.test(action.pathname)) return
+
+        const keep = doc.createElement('input')
+        keep.type = 'hidden'
+        keep.name = 'counter'
+        keep.value = '1'
+        form.appendChild(keep)
+    }, true)
 
     doc.addEventListener('click', (event) => {
         if (! event.target?.closest?.('[data-counter-close]')) return
