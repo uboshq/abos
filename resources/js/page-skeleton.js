@@ -50,15 +50,19 @@ export function pageSkeleton (doc = document, win = window) {
     if (! main) return
 
     let timer = null
+    let safety = null
     const show = () => {
         if (main.classList.contains('is-sk')) return
         main.prepend(frame(doc))
         main.classList.add('is-sk')
         main.setAttribute('aria-busy', 'true')
+        // ⓘ ১৫ সেকেন্ডেও পাতা না বদলালে (ফাইল নামানো, বাতিল) কাঠামো নিজেই সরে — কাজের পাতা আটকে থাকে না
+        safety = win.setTimeout(clear, 15000)
     }
     const later = () => { clearTimeout(timer); timer = win.setTimeout(show, DELAY) }
     const clear = () => {
         clearTimeout(timer)
+        clearTimeout(safety)
         main.classList.remove('is-sk')
         main.removeAttribute('aria-busy')
         main.querySelectorAll(':scope > .abos-sk').forEach((el) => el.remove())
@@ -71,8 +75,8 @@ export function pageSkeleton (doc = document, win = window) {
     })
     doc.addEventListener('submit', (event) => {
         const form = event.target
-        if (! (form instanceof HTMLFormElement) || form.target === '_blank' || form.closest('[data-no-skeleton]')) return
-        if ((form.getAttribute('method') || 'get').toLowerCase() !== 'get') return
+        // ⓘ জমা দেওয়া ফর্মেও (আগের লোগোর পর্দার জায়গায়); `data-no-loading` — যে ফর্ম ফাইল নামায় বা পাতা বদলায় না, তার পুরনো চিহ্ন
+        if (! (form instanceof win.HTMLFormElement) || (form.target && form.target !== '_self') || form.closest('[data-no-skeleton]') || form.hasAttribute('data-no-loading')) return
         win.setTimeout(() => { if (! event.defaultPrevented) later() }, 0)
     })
     // পেছনে ফিরলে (bfcache) কাঠামো যেন থেকে না যায়

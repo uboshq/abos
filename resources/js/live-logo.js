@@ -35,6 +35,11 @@ export function startLoadingScreen(doc = document, win = window) {
     if (!screen) {
         return;
     }
+    // ⭐ ABOS-এর তিন রূপে লোগোর পর্দা নয়, স্কেলেটন (মালিক, ২৮ নভেম্বর ২০২৬: "spinner, লোগো বা ফাঁকা পর্দা নয়" — [[page-skeleton.js]])।
+    //   নকল রূপে (SAP, Dynamic…) আগের মতোই লোগোর পর্দা।
+    if (['rose', 'navy', 'blue'].includes(doc.documentElement.getAttribute('data-ui'))) {
+        return;
+    }
     let timer = null;
     let safety = null;
     const hide = () => {
