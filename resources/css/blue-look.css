@@ -69,6 +69,10 @@
     padding: 0;
     margin-bottom: calc(var(--spacing-status-bar) + 16px);
 }
+/* কাউন্টার ট্যাবে নিচে নোটিশের পিল নেই — জায়গাও নয় (নইলে পাতা ৯৪px নিচে উপচে স্ক্রল করত; ২৯ নভেম্বর ২০২৬) */
+:root[data-ui='blue'] body > div.flex[data-counter-wrap]:has(> div > #main) {
+    margin-bottom: 0;
+}
 
 /* রেল আর মেনুর খুঁটি — বারের নিচে আটকে থাকে; নিচের পিলের জায়গা বাদ (inline style-কে হারাতে !important) */
 @media (min-width: 768px) {
