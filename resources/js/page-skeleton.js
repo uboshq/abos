@@ -35,7 +35,7 @@ export function opensHere (event, a, win = window) {
     const href = a.getAttribute('href') || ''
     if (href === '' || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('mailto:') || href.startsWith('tel:')) return false
     let url
-    try { url = new URL(a.href, win.location.href) } catch (e) { return false }
+    try { url = new URL(href, win.location.href) } catch (e) { return false }
     if (url.origin !== win.location.origin) return false
     if (url.pathname === win.location.pathname && url.search === win.location.search && url.hash !== '') return false
 

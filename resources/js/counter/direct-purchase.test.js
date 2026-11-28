@@ -830,7 +830,8 @@ describe('কার্টের সারিতে লেখার ঘর নে
         const { readFileSync } = await import('node:fs')
         const blade = readFileSync(new URL('../../../app/Modules/Purchase/Resources/views/direct/partials/cart.blade.php', import.meta.url), 'utf8')
         const start = blade.indexOf('x-for="(line, index) in lines"')
-        const end = blade.indexOf('x-for="line in lines"')
+        // ⓘ সারির শেষ = উপহারের তালিকার শুরু (পর্দা v9, ২৬ নভেম্বর: দ্বিতীয় `line in lines` তালিকা উঠে উপহার সারির নিচে এসেছে)
+        const end = blade.indexOf('x-for="(gift, gi) in line.gifts"')
         const row = blade.slice(start, end).replace(/\{\{--[\s\S]*?--\}\}/g, '')
 
         expect(start).toBeGreaterThan(0)
