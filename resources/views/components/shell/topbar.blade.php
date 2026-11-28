@@ -269,10 +269,10 @@
              `pops-onto-page` — বারের ৩৬px বোতাম-উচ্চতার নিয়ম এখানে নয়। ⓘ জ্যামিতি inline: ক্লাস নীরবে না এলে গড়ন ভাঙত। --}}
         <div x-ref="panel" x-show="open" x-cloak data-search-panel
              class="pops-onto-page"
-             style="position:absolute;top:calc(100% + 4px);left:0;z-index:60;width:max(100%, 480px);max-width:calc(100vw - 16px);
+             style="position:absolute;top:calc(100% + 4px);left:0;z-index:60;width:max(100%, 480px);max-width:calc(100 * var(--fit-vw, 1vw) - 16px);
                     border-radius:12px;overflow:hidden;border:1px solid var(--color-border);background:var(--color-surface-card);
                     box-shadow:0 20px 60px color-mix(in srgb, black 25%, transparent)">
-            <div style="max-height:60vh;overflow-y:auto">
+            <div style="max-height:calc(60 * var(--fit-vh, 1vh));overflow-y:auto">
                 <template x-if="hint">
                     <p style="padding:16px;font-size:13px;color:var(--color-ink-muted)">{{ __('core.search.type_to_find') }}</p>
                 </template>

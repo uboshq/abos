@@ -38,7 +38,7 @@
          tabindex="-1"
          class="w-full max-w-(--spacing-content-max) rounded-(--radius-field)
                 bg-(--color-surface-app) shadow-lg"
-         style="max-height:88vh;display:flex;flex-direction:column;outline:none">
+         style="max-height:calc(88 * var(--fit-vh, 1vh));display:flex;flex-direction:column;outline:none">
 
         {{-- ⓘ ডকুমেন্টের নিজের শিরোনাম এখানে বসে না — ওটা ভিতরের পাতার
              কাজ, আর দুই জায়গায় লিখলে একদিন দুইটা আলাদা কথা বলত। --}}
