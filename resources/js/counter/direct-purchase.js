@@ -1621,6 +1621,23 @@ export default function directPurchase({
             return this.lines.reduce((s, l) => s + (Number(l.free_qty) || 0), 0);
         },
 
+        /* ⭐ তালিকার নিচের "সর্বমোট" সারি (নমুনা ২৭ নভেম্বর, বিক্রয়ের মতো) — প্রতিটা অঙ্ক নিজের কলামের নিচে; কেবল যোগফল, নতুন হিসাব নয় */
+        get footDiscount() {
+            return this.lines.reduce((s, l) => s + (Number(l.discount) || 0), 0);
+        },
+
+        get footAmount() {
+            return this.lines.reduce((s, l) => s + this.lineNet(l), 0);
+        },
+
+        get footUnload() {
+            return this.lines.reduce((s, l) => s + this.unloadShareOf(l), 0);
+        },
+
+        get footLabel() {
+            return String(texts.grandTotal ?? '') + ' · ' + this.lines.length + ' ' + String(texts.items ?? '');
+        },
+
         /* ⏳ খরচ ও রাউন্ডিং এখানে যোগ হবে — কিন্তু সেবা ও
            ডাটাবেসের ঘর বসার পরেই, একসাথে। কারণটা কার্ডের
            কমেন্টে লেখা: পর্দায় যোগ করে খতিয়ানে না বসালে

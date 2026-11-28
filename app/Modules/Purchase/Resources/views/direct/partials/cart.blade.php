@@ -351,6 +351,31 @@
                                 </td>
                             </tr>
                         </tbody>
+                        {{-- ⭐ সর্বমোট — প্রতিটা অঙ্ক নিজের কলামের নিচে (নমুনা ২৭ নভেম্বর, বিক্রয়ের তালিকার মতো; কেবল ABOS-এর রূপে) --}}
+                        @if (($abosLook ?? false))
+                            <tfoot x-show="lines.length > 0" x-cloak data-grand-total>
+                                <tr>
+                                    <td></td>
+                                    <td class="pv2-foot-l" x-text="footLabel"></td>
+                                    <td></td>
+                                    <td class="num text-end" x-text="qty(boughtQty)"></td>
+                                    @if ($show['free_qty'])
+                                        <td class="num text-end" x-text="qty(freeTotal)"></td>
+                                    @endif
+                                    <td class="num text-end" x-text="qty(totalQty)"></td>
+                                    <td></td>
+                                    @if ($show['line_discount'])
+                                        <td class="num text-end" x-text="money(footDiscount)"></td>
+                                    @endif
+                                    @if ($show['vat'])
+                                        <td class="num text-end" x-text="money(taxTotal)"></td>
+                                    @endif
+                                    <td class="num text-end" x-text="'৳' + money(footAmount)"></td>
+                                    <td class="num text-end" x-text="footUnload > 0 ? money(footUnload) : '—'"></td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        @endif
                     </table>
                 </div>
             </section>

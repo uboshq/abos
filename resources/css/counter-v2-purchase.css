@@ -207,3 +207,15 @@ form[data-abos-purchase] [data-unload-head] h2 { font-size: 18px !important; fon
 
 /* ⓘ রঙিন ঘরের উপর ছোট ধূসর নাম (#64748b) হালকা নীলে 4.27:1 ছিল — একটু গাঢ় ধূসর (#475569, 7:1+); নকশা একই (axe, ২৮ নভেম্বর) */
 form[data-abos-purchase] .text-\(--color-ink-muted\) { color: #475569 !important; }
+/* ⓘ সরবরাহকারীর টিল ঘরে ছোট নামটা সাদাই থাকে (নমুনার মতো) — উপরের গাঢ় ধূসর কেবল হালকা ঘরের জন্য; টিলে ধূসর প্রায় অদৃশ্য ছিল
+   ("আর বিল করা যাবে", নমুনার পাশে রেখে দেখা, ২৯ নভেম্বর ২০২৬) */
+form[data-abos-purchase] [data-supplier-credit] .text-\(--color-ink-muted\) { color: #fff !important; }
+/* ⭐ তালিকা নমুনার মতো (২৭ নভেম্বর; বিক্রয়ের তালিকার একই মাপ) — সারির লেখা ১৩.৫px এক মাপে, বিক্রয়মূল্য আর আলাদা বড় ধূসর নয়;
+   নিচে "সর্বমোট · N পণ্য" সারি, প্রতিটা অঙ্ক নিজের কলামের নিচে (নমুনার পাশে রেখে দেখা, ২৯ নভেম্বর ২০২৬) */
+form[data-abos-purchase] [data-cart-scroll] tbody > tr:first-child > td { font-size: 13.5px; padding-block: 7px !important; }
+form[data-abos-purchase] [data-cart-scroll] tbody > tr:first-child > td.num { color: #0f172a; }
+form[data-abos-purchase] [data-cart-scroll] tbody [data-lot-line] { font-size: 11px; }
+form[data-abos-purchase] [data-cart-scroll] tfoot td { position: sticky; bottom: 0; z-index: 2; background: #eef0fb; border-top: 2px solid #123b86;
+    font-size: 13.5px; font-weight: 800; color: #0b2a66; padding-block: .6rem; }
+form[data-abos-purchase] [data-cart-scroll] tfoot td:nth-last-child(2) { color: #6d28d9; }
+form[data-abos-purchase] .pv2-foot-l { font-size: .75rem; letter-spacing: .03em; }

@@ -859,3 +859,21 @@ describe('কার্টের সারিতে লেখার ঘর নে
         expect(tag).toMatch(/@keydown\.down="openBrowsing\(\)"/)
     })
 })
+
+// ⭐ তালিকার নিচের "সর্বমোট" সারি (নমুনা ২৭ নভেম্বর) — কেবল যোগফল: টাকার ঘর = সারিগুলোর টাকার যোগ = উপমোট (ভ্যাট বন্ধে)
+describe('the purchase list total row adds up its own columns', () => {
+    it('label, discount, amount and unloading are the sums of the rows', () => {
+        const c = counter({ texts: { grandTotal: 'সর্বমোট', items: 'পণ্য' } })
+        c.lines = [
+            { key: 1, qty: '10', rate: '100', discount: '50', free_qty: '2', vat_mode: 'none', tax: 0 },
+            { key: 2, qty: '5', rate: '80', discount: '0', vat_mode: 'none', tax: 0 },
+        ]
+        expect(c.footLabel).toBe('সর্বমোট · 2 পণ্য')
+        expect(c.footDiscount).toBe(50)
+        expect(c.footAmount).toBe(950 + 400)
+        expect(c.footAmount).toBe(c.subTotal)
+        expect(c.boughtQty).toBe(15)
+        expect(c.freeTotal).toBe(2)
+        expect(c.footUnload).toBe(c.lines.reduce((s, l) => s + c.unloadShareOf(l), 0))
+    })
+})
