@@ -2886,6 +2886,11 @@ body:has([data-counter-strip]) { background: var(--color-surface-app) !important
 /* ⓘ উচ্চতা ঠিক করে না — পট্টির নিচের সারিটা (data-counter-wrap, flex-1) বাকি জায়গা নেয়, #main তা ভরায়। আগে "100dvh - 40px" ছিল,
    অথচ পট্টিটা ৫০px (h-10, এখানে 1rem = 20px) — তাই পাতা ১০px নিচে উপচে স্ক্রল করত (navy; ২৯ নভেম্বর ২০২৬) */
 body:has([data-counter-strip]) #main { border-radius: 0 !important; margin: 0 !important; min-height: 0; }
+/* ⓘ ABOS-এর তিন রূপ কাজের কলামের উচ্চতা "পর্দা − উপরের বার − নিচের বার" ধরে — কাউন্টার ট্যাবে দুটোর কোনোটাই নেই, তাই কলাম
+   পট্টির নিচের পুরো সারিটা নেয়; নইলে নিচে ৫০–১১০px ফাঁকা থাকত আর টেবিলের কার্ড নমুনার মতো নিচ পর্যন্ত নামত না (২৯ নভেম্বর ২০২৬) */
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) body > div.flex[data-counter-wrap] > div:has(> #main) {
+    height: auto !important; min-height: 0 !important; margin-top: 0 !important; border-radius: 0 !important;
+}
 /* ⭐ সরাসরি ক্রয় — ⋯ → সম্পাদনা: সারিটা পর্দার মাঝখানে পপআপে (মালিক, ২৬ নভেম্বর ২০২৬) */
 .entry-as-popup { position: fixed !important; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 60;
     width: min(1280px, 94vw); max-height: 90dvh; overflow: auto; padding: 16px 18px !important;
