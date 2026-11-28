@@ -535,6 +535,10 @@ export default function directPurchase({
             const top = box.getBoundingClientRect().top + window.scrollY;
             box.style.maxHeight = 'none';
             box.style.height = Math.max(192, (window.innerHeight - top) / z - 20) + 'px';
+            // ⓘ তালিকার নিচে যা আছে (ফুটার, ফাঁক) মাপা হয়, আন্দাজ নয় — পাতা নিজে স্ক্রল করবে না (আগে ১০০%-এও ৫১px বাড়তি স্ক্রল ছিল)
+            const page = document.scrollingElement || document.documentElement;
+            const over = page.scrollHeight - page.clientHeight;
+            if (over > 0) box.style.height = Math.max(192, parseFloat(box.style.height) - over) + 'px';
         },
 
         init() {
