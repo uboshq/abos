@@ -538,7 +538,7 @@ export default function directPurchase({
             // ⓘ তালিকার নিচে যা আছে (ফুটার, ফাঁক) মাপা হয়, আন্দাজ নয় — পাতা নিজে স্ক্রল করবে না (আগে ১০০%-এও ৫১px বাড়তি স্ক্রল ছিল)
             const page = document.scrollingElement || document.documentElement;
             const over = page.scrollHeight - page.clientHeight;
-            if (over > 0) box.style.height = Math.max(192, parseFloat(box.style.height) - over) + 'px';
+            if (over > 0) box.style.height = Math.max(192, parseFloat(box.style.height) - Math.ceil(over / z)) + 'px';
         },
 
         init() {
