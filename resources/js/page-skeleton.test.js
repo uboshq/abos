@@ -33,6 +33,21 @@ describe('the skeleton shows only for a page change in this tab', () => {
         expect(opensHere(ev(), inside, win)).toBe(false)
     })
 
+    it('in an ABOS look a page change shows the frame after 120 ms, and pageshow clears it', async () => {
+        document.documentElement.setAttribute('data-ui', 'navy')
+        document.body.innerHTML = '<main id="main"><p>page</p></main>'
+        const fake = { location: new URL('https://demo.adi.com.bd/sales'), HTMLFormElement: window.HTMLFormElement, setTimeout: (fn, ms) => setTimeout(fn, ms), addEventListener: (t, fn) => window.addEventListener(t, fn) }
+        pageSkeleton(document, fake)
+        const a = document.createElement('a'); a.setAttribute('href', '/customers'); document.getElementById('main').appendChild(a)
+        a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }))
+        await new Promise((r) => setTimeout(r, 200))
+        expect(document.querySelector('#main.is-sk > .abos-sk')).not.toBeNull()
+        expect(document.querySelectorAll('.abos-sk-kpi').length).toBe(4)
+        window.dispatchEvent(new Event('pageshow'))
+        expect(document.querySelector('.abos-sk')).toBeNull()
+        document.documentElement.removeAttribute('data-ui')
+    })
+
     it('copied looks are left alone: no listener, no frame', () => {
         document.documentElement.setAttribute('data-ui', 'fiori')
         document.body.innerHTML = '<main id="main"><p>x</p></main>'

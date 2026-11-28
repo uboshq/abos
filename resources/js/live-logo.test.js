@@ -59,6 +59,19 @@ describe('লোড হওয়ার পর্দা', () => {
         }
     })
 
+    it('ABOS-এর তিন রূপে লোগোর পর্দা আসে না — সেখানে স্কেলেটন (মালিক, ২৮ নভেম্বর ২০২৬)', () => {
+        vi.useFakeTimers()
+        document.documentElement.setAttribute('data-ui', 'rose')
+        try {
+            const screen = setup()
+            click('go')
+            vi.advanceTimersByTime(400)
+            expect(screen.hasAttribute('data-on'), '⛔ ABOS রূপে আবার লোগোর পর্দা').toBe(false)
+        } finally {
+            document.documentElement.removeAttribute('data-ui')
+        }
+    })
+
     it('ব্রাউজারের "পেছনে" ফিরলে পর্দা সরে যায়', () => {
         vi.useFakeTimers()
         const screen = setup()
