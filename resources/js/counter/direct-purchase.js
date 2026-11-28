@@ -25,6 +25,9 @@ import { reprice } from '../pricing.js'
  * পরীক্ষা আছে। Blade-এর ভেতরে লিখলে ওই অঙ্কটার কোনো পরীক্ষা
  * লেখা যেত না, অথচ সেটাই প্রতিটা পণ্যের বিক্রয়মূল্য ঠিক করে।
  */
+/** ⓘ ১৯২০-এর এক মাপের zoom (layouts/app-এর ছোট স্ক্রিপ্ট); না থাকলে ১ */
+const pageZoom = () => parseFloat(document.documentElement.style.zoom) || 1;
+
 export default function directPurchase({
     catalogue, vatEnabled, lastRatesUrl,
     depositMethods, moneyAccounts, carriers, packs, packDefaults, suppliers,
@@ -496,10 +499,11 @@ export default function directPurchase({
             const r = button.getBoundingClientRect();
             const h = menu.offsetHeight || 120;
             const w = menu.offsetWidth || 176;
-            const below = r.bottom + 4 + h <= window.innerHeight;
+            const below = r.bottom + 4 + h * pageZoom() <= window.innerHeight;
 
-            menu.style.left = Math.max(8, r.right - w) + 'px';
-            menu.style.top = (below ? r.bottom + 4 : Math.max(8, r.top - h - 4)) + 'px';
+            const z = pageZoom();
+            menu.style.left = Math.max(8, r.right - w * z) / z + 'px';
+            menu.style.top = (below ? r.bottom + 4 : Math.max(8, r.top - h * z - 4)) / z + 'px';
 
             const away = (e) => {
                 if (menu.contains(e.target) || button.contains(e.target)) return;
@@ -526,9 +530,11 @@ export default function directPurchase({
 
             if (! box || window.innerWidth < 1024) return;
 
+            // ⓘ ১৯২০-এর এক মাপে পাতা zoom পায়: মাপা জায়গা দেখা-পিক্সেলে, লেখা দৈর্ঘ্য পাতার পিক্সেলে — তাই zoom দিয়ে ভাগ
+            const z = pageZoom();
             const top = box.getBoundingClientRect().top + window.scrollY;
             box.style.maxHeight = 'none';
-            box.style.height = Math.max(192, window.innerHeight - top - 20) + 'px';
+            box.style.height = Math.max(192, (window.innerHeight - top) / z - 20) + 'px';
         },
 
         init() {
