@@ -43,6 +43,8 @@ describe('the skeleton shows only for a page change in this tab', () => {
         await new Promise((r) => setTimeout(r, 200))
         expect(document.querySelector('#main.is-sk > .abos-sk')).not.toBeNull()
         expect(document.querySelectorAll('.abos-sk-kpi').length).toBe(4)
+        expect(document.querySelector('.abos-sk').getAttribute('role')).toBe('status')
+        expect(document.querySelector('.abos-sk').getAttribute('aria-label')).toBe('Loading…')
         window.dispatchEvent(new Event('pageshow'))
         expect(document.querySelector('.abos-sk')).toBeNull()
         document.documentElement.removeAttribute('data-ui')
