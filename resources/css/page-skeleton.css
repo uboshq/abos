@@ -1,0 +1,37 @@
+/* ⭐ স্কেলেটন লোডিং — মালিকের "okay"-দেওয়া নমুনা (২৮ নভেম্বর ২০২৬, skeleton-sample.html); কেবল ABOS-এর তিন রূপে।
+   [[page-skeleton.js]] পাতা বদলের সময় <main>-এ কাঠামো বসায়; নতুন পাতা নরম ফুটে ওঠে (#main-এর ছোট fade)। */
+@keyframes abos-sk-shine { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@keyframes abos-sk-in { from { opacity: 0; } to { opacity: 1; } }
+
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) {
+    --sk-base: color-mix(in srgb, var(--color-ink, #0f172a) 9%, var(--color-surface-card, #fff));
+    --sk-hi: color-mix(in srgb, var(--color-surface-card, #fff) 75%, transparent);
+}
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) #main { animation: abos-sk-in .3s ease both; } /* CSS-এ, প্রথম আঁকা থেকেই — JS-এ বসালে একবার ঝলকাত */
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) #main.is-sk > :not(.abos-sk) { display: none !important; }
+
+.abos-sk { display: grid; gap: 14px; padding: 16px; }
+.abos-sk-bar { display: block; height: 14px; border-radius: 8px;
+    background: var(--sk-base) linear-gradient(100deg, transparent 30%, var(--sk-hi) 50%, transparent 70%) 0 0 / 200% 100%;
+    animation: abos-sk-shine 1.4s linear infinite; }
+.abos-sk-head { display: flex; align-items: center; gap: 10px; }
+.abos-sk-title { width: 26%; height: 26px; margin-inline-end: auto; }
+.abos-sk-btn { width: 110px; height: 34px; border-radius: 10px; }
+.abos-sk-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+/* রঙিন টাইল নিজের রঙে, কেবল সংখ্যার জায়গায় ঝিলিক — নমুনার মতো */
+.abos-sk-kpi { height: 88px; border-radius: 14px; padding: 14px; display: grid; gap: 10px; align-content: center; }
+.abos-sk-kpi .abos-sk-bar { --sk-base: rgb(255 255 255 / .35); --sk-hi: rgb(255 255 255 / .55); }
+.abos-sk-big { height: 22px; }
+.abos-sk-table { border-radius: 14px; background: var(--color-surface-card, #fff); border: 1px solid var(--color-border, #e2e8f0); overflow: hidden; }
+.abos-sk-row { display: grid; grid-template-columns: 1fr 1.6fr 1fr 1fr .8fr; gap: 18px; padding: 13px 16px; border-bottom: 1px solid var(--color-border, #eef2f7); }
+.abos-sk-th { background: color-mix(in srgb, var(--color-ink, #0f172a) 4%, transparent); }
+.abos-sk-th .abos-sk-bar { width: 55%; height: 12px; }
+@media (max-width: 767.98px) {
+    .abos-sk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .abos-sk-row { grid-template-columns: 1fr 1.4fr 1fr; }
+    .abos-sk-row > :nth-child(n + 4) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .abos-sk-bar { animation: none; }
+    :root #main { animation: none !important; }
+}
