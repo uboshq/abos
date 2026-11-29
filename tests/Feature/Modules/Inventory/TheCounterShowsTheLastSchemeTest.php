@@ -71,6 +71,26 @@ final class TheCounterShowsTheLastSchemeTest extends TestCase
         $this->assertSame(['paid' => '50.0000', 'free' => '0.0000'], app(FreeRatio::class)->lastArrival($this->product->id));
     }
 
+    /** ⛔ বদলিতে ঢোকা মাল "কেনা" নয় — বিলের পরে বদলি এলেও স্কিম বিলেরটাই (Infection, ২৯ নভেম্বর ২০২৬: আসার-উৎসের ছাঁকনি বাদেও সবুজ ছিল)। */
+    public function test_a_later_transfer_in_is_not_an_arrival(): void
+    {
+        $this->arrived(8001, '144', '6');
+        app(StockService::class)->move(product: $this->product, warehouse: $this->warehouse, sourceType: 'stock_transfer', sourceId: 8101, floor: '30');
+
+        $this->assertSame(['paid' => '144.0000', 'free' => '6.0000'], app(FreeRatio::class)->lastArrival($this->product->id),
+            'বদলির মালকে শেষ কেনা ধরা হয়েছে।');
+    }
+
+    /** ⭐ লেজওয়ালা আসার উৎস (`opening:corrected`) শেষবারের আসা হলে সেটাই — লেজের মিল (`উৎস:%`) বাদ গেলে আগের বিলে ফিরে যেত। */
+    public function test_a_tailed_arrival_source_is_the_last_arrival(): void
+    {
+        $this->arrived(8001, '100', '10');
+        app(StockService::class)->move(product: $this->product, warehouse: $this->warehouse, sourceType: 'opening:corrected', sourceId: 8201, floor: '40');
+
+        $this->assertSame(['paid' => '40.0000', 'free' => '0.0000'], app(FreeRatio::class)->lastArrival($this->product->id),
+            'খোলা মজুদের সংশোধন শেষ আসা হিসেবে ধরা পড়েনি।');
+    }
+
     /** ⓘ কখনো আসেইনি — শূন্য, ভুল নয়। */
     public function test_a_product_that_never_came_has_no_scheme(): void
     {
