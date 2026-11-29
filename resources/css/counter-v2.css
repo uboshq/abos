@@ -368,3 +368,9 @@ form:is([data-abos-counter], [data-abos-purchase]) .ds-clear-top { font-size: 19
 form[data-abos-counter] .ds-qtyrow > button[data-cart-button] { font-size: 19px !important; gap: 8px !important; }
 form[data-abos-counter] .ds-qtyrow > button[data-cart-button] svg { width: 22px !important; }
 form[data-abos-purchase] .pv2-cartcell > button[data-cart-button] { font-size: 19px !important; }
+/* কোম্পানির স্কিম — ফ্রি টাইলের মাথার সারির ডানে, সাদা আভার পিলে (মালিক, ২৯ নভেম্বর ২০২৬) */
+form[data-abos-counter] .ds-sb-lrow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+form[data-abos-counter] .ds-sb-lrow > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+form[data-abos-counter] .ds-sb-scheme { margin-inline-start: auto; flex: none; white-space: nowrap; font-size: 12px; font-weight: 600; background: rgb(255 255 255 / .24);
+    border-radius: 999px; padding: 1px 8px; }
+form[data-abos-counter] .ds-sb-scheme b { font-size: 15px; font-weight: 800; }

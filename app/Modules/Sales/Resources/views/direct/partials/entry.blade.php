@@ -316,7 +316,10 @@
                             </div>
                             @if ($show['free_qty'])
                                 <div class="ds-sb ds-sb-orange" style="grid-column: span 3" data-stock="free_available">
-                                    <span class="ds-sb-l">{{ __('sales::field.free_available') }}</span>
+                                    {{-- ⭐ কোম্পানির স্কিম — ফ্রি মালের পাশে, পণ্য বাছলেই: পণ্যটা শেষবার কত কিনে কত ফ্রি এসেছিল (মালিক, ২৯ নভেম্বর ২০২৬:
+                                         "বেশি দরকার তো সেলসে") — [[fetchScheme()]] --}}
+                                    <span class="ds-sb-l ds-sb-lrow"><span>{{ __('sales::field.free_available') }}</span><span class="ds-sb-scheme" x-show="scheme" x-cloak data-scheme
+                                          title="{{ __('sales::message.scheme_hint') }}">{{ __('sales::field.scheme_short') }} <b class="num" x-text="scheme"></b></span></span>
                                     <span class="ds-sb-v">
                                         <b class="num" x-text="qty(picked && picked.free_available)"></b>
                                         <small x-text="(picked && picked.unit) || ''"></small>

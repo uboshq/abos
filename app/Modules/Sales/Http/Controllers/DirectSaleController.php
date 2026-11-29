@@ -513,6 +513,25 @@ class DirectSaleController extends Controller implements HasMiddleware
     }
 
     /**
+     * কোম্পানির স্কিম — পণ্যটা শেষবার কত কিনে কত ফ্রি এসেছিল ([[FreeRatio::lastArrival()]])।
+     * ⭐ পণ্য বাছলেই ফ্রি-র বাক্সে "স্কিম 20 + 1" (মালিক, ২৯ নভেম্বর ২০২৬)। ⓘ কেবল পড়া, কিছু বসায় না।
+     */
+    public function scheme(Request $request): JsonResponse
+    {
+        $check = Validator::make($request->all(), [
+            'product_id' => ['required', 'integer',
+                Rule::exists('inv_products', 'id')->where('company_id', CompanyContext::id())],
+        ]);
+
+        if ($check->fails()) {
+            return response()->json(['message' => $check->errors()->first()], 422);
+        }
+
+        return response()->json(['data' => app(\App\Modules\Inventory\Services\FreeRatio::class)
+            ->lastArrival((int) $check->validated()['product_id'])]);
+    }
+
+    /**
      * ⭐ এই মালে কতটা ফ্রি দেওয়া যাবে — সারি যোগ করার **আগে**।
      *
      * ── ⭐ মালিকের নির্দেশ, ২৪ সেপ্টেম্বর ২০২৬ ────────────────────

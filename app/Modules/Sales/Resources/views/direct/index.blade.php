@@ -248,6 +248,7 @@
               pendingUrl: @js(route('sales.direct.create')),
               transferModes: @js($transferModes ?? []),
               freeAllowedUrl: @js(route('sales.direct.free_allowed')),
+              schemeUrl: @js(route('sales.direct.scheme')),
               warehouseId: @js($warehouse?->id),
               creditRules: @js($creditRules),
           })"

@@ -191,6 +191,8 @@ Route::middleware('auth')->prefix('sales')->group(function () {
          * বলে। দেয়ালটা [[DirectSaleService]]-এই থাকে।
          */
         Route::get('/free-allowed', [DirectSaleController::class, 'freeAllowed'])->name('free_allowed');
+        // ⭐ কোম্পানির স্কিম — পণ্যটা শেষবার কত কিনে কত ফ্রি এসেছিল ("20 + 1"), ফ্রি-র বাক্সে (মালিক, ২৯ নভেম্বর ২০২৬)
+        Route::get('/scheme', [DirectSaleController::class, 'scheme'])->name('scheme');
         // ⭐ এই ক্রেতার শেষ দর — নতুন কাউন্টারের নীল বাক্স ([[LastSaleRates]]; ২৮ নভেম্বর ২০২৬)। চাবি কন্ট্রোলারের (sales.challan.create)
         Route::get('/last-rates', [DirectSaleController::class, 'lastRates'])->name('last_rates');
 
