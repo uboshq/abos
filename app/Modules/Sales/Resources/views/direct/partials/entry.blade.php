@@ -345,8 +345,9 @@
                             {{-- ⭐ ঘর খালি করুন — "এই লাইন"-এর বাক্সের সাথে হারিয়ে গিয়েছিল; এখন অবস্থানের ডানে, কার্টের বোতামের ঠিক উপরে
                                  (মালিক, ২৯ নভেম্বর ২০২৬: "ক্লিয়ার ডাটা … এনে মিসিং হয়েছে") --}}
                             <button type="button" @click="clearEntry()" x-show="! viewOnly" class="ds-clear-tile" data-clear-entry>
-                                <x-ui.licon name="trash-2" :size="18" />
-                                <span>{{ __('sales::action.clear_data') }}</span>
+                                {{-- ⭐ টকটকে লাল, সাদা লেখা, ঝুড়ি + বড় লেখা, নিচে কি-বোর্ডের ব্যাকস্পেস চিহ্ন (মালিক, ২৯ নভেম্বর ২০২৬) --}}
+                                <span class="ds-clear-top"><x-ui.licon name="trash-2" :size="18" /><span>{{ __('sales::action.clear_data') }}</span></span>
+                                <x-ui.licon name="delete" :size="18" class="ds-clear-bs" />
                             </button>
                         </div>
                         @else

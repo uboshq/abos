@@ -347,3 +347,10 @@ form[data-abos-counter] .ds-many-btn, form[data-abos-purchase] .ds-many-btn { wi
 form[data-abos-counter] .ds-many-btn:hover:not(:disabled) { background: #f0f9fb; }
 form[data-abos-counter] .ds-many-btn:focus-visible, form[data-abos-purchase] .ds-many-btn:focus-visible { outline: 2px solid #0b7285; outline-offset: 2px; }
 @media (max-width: 767.98px) { form[data-abos-counter] .ds-many-top { width: auto; } }
+/* ঘর খালি করুন — টকটকে লাল, সাদা লেখা, বড় হরফ, নিচে ব্যাকস্পেস চিহ্ন (মালিক, ২৯ নভেম্বর ২০২৬); ক্রয়েরটাও একই */
+form:is([data-abos-counter], [data-abos-purchase]) :is(.ds-clear-tile, .pv2-clear) { background: #dc2626 !important; border: 0 !important; color: #fff !important;
+    flex-direction: column; gap: 1px; line-height: 1.1; text-shadow: 0 1px 1px rgb(0 0 0 / .2); box-shadow: 0 3px 8px rgb(185 28 28 / .3); }
+form:is([data-abos-counter], [data-abos-purchase]) :is(.ds-clear-tile, .pv2-clear):hover { background: #b91c1c !important; filter: none; }
+form:is([data-abos-counter], [data-abos-purchase]) :is(.ds-clear-tile, .pv2-clear):focus-visible { outline: 2px solid #7f1d1d; outline-offset: 2px; }
+form:is([data-abos-counter], [data-abos-purchase]) .ds-clear-top { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 800; white-space: nowrap; }
+form:is([data-abos-counter], [data-abos-purchase]) .ds-clear-bs { opacity: .95; }

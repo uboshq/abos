@@ -331,8 +331,9 @@
                                         <span>{{ __('purchase::action.gift_short') }}</span>
                                     </button>
                                     <button type="button" @click="clearEntry()" class="pv2-clear" data-clear-entry>
-                                        <x-ui.licon name="trash-2" :size="16" />
-                                        <span>{{ __('purchase::action.clear_data') }}</span>
+                                        {{-- ⭐ টকটকে লাল, সাদা লেখা, ঝুড়ি + বড় লেখা, নিচে ব্যাকস্পেস চিহ্ন (মালিক, ২৯ নভেম্বর ২০২৬) --}}
+                                        <span class="ds-clear-top"><x-ui.licon name="trash-2" :size="18" /><span>{{ __('purchase::action.clear_data') }}</span></span>
+                                        <x-ui.licon name="delete" :size="18" class="ds-clear-bs" />
                                     </button>
                                 </div>
                             </div>
