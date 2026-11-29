@@ -332,8 +332,7 @@
                                     </button>
                                     <button type="button" @click="clearEntry()" class="pv2-clear" data-clear-entry>
                                         {{-- ⭐ টকটকে লাল, সাদা লেখা, ঝুড়ি + বড় লেখা, নিচে ব্যাকস্পেস চিহ্ন (মালিক, ২৯ নভেম্বর ২০২৬) --}}
-                                        <span class="ds-clear-top"><x-ui.licon name="trash-2" :size="18" /><span>{{ __('purchase::action.clear_data') }}</span></span>
-                                        <x-ui.licon name="delete" :size="18" class="ds-clear-bs" />
+                                        <span class="ds-clear-top"><x-ui.licon name="delete" :size="22" /><span>{{ __('purchase::action.clear_data') }}</span></span>
                                     </button>
                                 </div>
                             </div>
@@ -545,7 +544,7 @@
                                         class="h-(--spacing-field) whitespace-nowrap rounded-(--radius-field) bg-(--color-success) px-2 text-sm font-semibold
                                                text-(--color-ink-inverse) hover:bg-(--color-success-hover) disabled:opacity-40">
                                     {{-- ⓘ কার্টের সারি উপরে খোলা থাকলে "হালনাগাদ করুন" — নতুন সারি নয়, সেটাই বদলায় --}}
-                                    <span x-show="editingKey === null">＋ {{ __('purchase::action.add_to_cart') }}</span>
+                                    <span x-show="editingKey === null" class="inline-flex items-center gap-2">@if (($abosLook ?? false))<x-ui.licon name="shopping-cart" :size="22" />@else＋@endif {{ __('purchase::action.add_to_cart') }}</span>
                                     <span x-show="editingKey !== null" x-cloak data-update-line>{{ __('purchase::action.update_line') }}</span>
                                 </button>
 

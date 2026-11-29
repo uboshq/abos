@@ -267,7 +267,7 @@
                                 <x-sales::bulk-sheet :products="$sheetProducts" :stock="$sheetStock"
                                                      :free-qty="$show['free_qty']"
                                                      :label="__('sales::field.btn_many')"
-                                                     button-class="ds-many-btn" />
+                                                     button-class="ds-many-btn" icon="list-plus" />
                             </div>
                             @endif
                         </div>
@@ -353,8 +353,7 @@
                                  (মালিক, ২৯ নভেম্বর ২০২৬: "ক্লিয়ার ডাটা … এনে মিসিং হয়েছে") --}}
                             <button type="button" @click="clearEntry()" x-show="! viewOnly" class="ds-clear-tile" data-clear-entry>
                                 {{-- ⭐ টকটকে লাল, সাদা লেখা, ঝুড়ি + বড় লেখা, নিচে কি-বোর্ডের ব্যাকস্পেস চিহ্ন (মালিক, ২৯ নভেম্বর ২০২৬) --}}
-                                <span class="ds-clear-top"><x-ui.licon name="trash-2" :size="18" /><span>{{ __('sales::action.clear_data') }}</span></span>
-                                <x-ui.licon name="delete" :size="18" class="ds-clear-bs" />
+                                <span class="ds-clear-top"><x-ui.licon name="delete" :size="22" /><span>{{ __('sales::action.clear_data') }}</span></span>
                             </button>
                         </div>
                         @else

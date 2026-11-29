@@ -363,3 +363,8 @@ form[data-abos-counter] .ds-stockrow > .ds-gift-tile { height: 58px; border-radi
     display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 700; white-space: nowrap; min-width: 0; overflow: hidden; }
 form[data-abos-counter] .ds-stockrow > .ds-gift-tile:hover:not(:disabled) { background: #fed7aa; }
 form[data-abos-counter] .ds-stockrow > .ds-gift-tile:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
+/* মালিক, ২৯ নভেম্বর ২০২৬ (৩): ঘর খালি করুন — ঝুড়ি নয়, সামনে ব্যাকস্পেস চিহ্ন, লেখা আরো বড়; কার্টে দিন — ট্রলির চিহ্ন, লেখা বড় */
+form:is([data-abos-counter], [data-abos-purchase]) .ds-clear-top { font-size: 19px; gap: 8px; }
+form[data-abos-counter] .ds-qtyrow > button[data-cart-button] { font-size: 19px !important; gap: 8px !important; }
+form[data-abos-counter] .ds-qtyrow > button[data-cart-button] svg { width: 22px !important; }
+form[data-abos-purchase] .pv2-cartcell > button[data-cart-button] { font-size: 19px !important; }
