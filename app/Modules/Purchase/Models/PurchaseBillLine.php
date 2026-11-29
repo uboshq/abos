@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $entered_qty
  * @property int|null $entered_unit_id
  * @property string|null $tax_variance
+ * @property-read PurchaseBill|null $bill কলামটা NOT NULL, কিন্তু বিল SoftDeletes আর শাখার দেয়ালে — মুছে ফেলা বা অন্য শাখার বিলে null (PHPStan s10)
  * @property-read PurchaseReceiptLine|null $receiptLine `purchase_receipt_line_id` nullable — অর্ডারের বিপরীতে বিলে চালান নেই (PHPStan s10)
  */
 class PurchaseBillLine extends Model
