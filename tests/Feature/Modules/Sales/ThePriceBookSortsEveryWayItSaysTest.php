@@ -38,7 +38,7 @@ final class ThePriceBookSortsEveryWayItSaysTest extends TestCase
             ['ZSORT-A', 'Zsort Cherry', '200'],
         ] as [$code, $name, $price]) {
             $copy = $base->replicate(['public_id']);
-            $copy->forceFill(['code' => $code, 'name_en' => $name, 'name_bn' => $name, 'sale_price' => $price, 'is_active' => true])->save();
+            $copy->forceFill(['code' => $code, 'name_en' => $name, 'name_bn' => $name, 'barcode' => null, 'sale_price' => $price, 'is_active' => true])->save();
         }
     }
 

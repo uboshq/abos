@@ -38,7 +38,9 @@ final class TheCounterShowsTheLastSchemeTest extends TestCase
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
 
         $this->warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
-        $this->product = Product::query()->orderBy('id')->firstOrFail();
+        // ⓘ নতুন পণ্য — ডেমোর পণ্যে আগে থেকেই মজুদ ঢোকা আছে (প্রথম পণ্যে 160), তাই "কখনো আসেনি" মিথ্যা হত
+        $this->product = Product::query()->orderBy('id')->firstOrFail()->replicate(['public_id']);
+        $this->product->forceFill(['code' => 'ZSCHEME-1', 'barcode' => null])->save();
     }
 
     private function arrived(int $bill, string $paid, string $free): void
