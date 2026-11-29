@@ -1,5 +1,17 @@
 # What's new
 
+## 1.3.31 — 29-11-2026
+
+- Direct sale and purchase counters (the three ABOS looks): the new design, as the 27 Nov sample — head card with the customer/supplier tile and credit room, nine coloured buttons with drawn icons, popups centred, the counter tab fits one screen (at 1920, scaled down on smaller screens).
+- Direct sale: fare and loading in one card, delivery beside it, smaller.
+- Direct purchase: a "Grand total" row under the list — quantity, free, discount, amount and unloading under their columns; rows in one size.
+- Pages show their outline while loading instead of the logo screen; the style sheet is split, so pages open faster.
+- Module marks: each module a white drawn mark on its own colour.
+- Page-title descriptions moved into an ⓘ button, coloured page titles; sorting on more lists.
+- New module "Sales Intelligence" — menus visible, pages "coming soon".
+- Mail: the addresses and templates lists are paged (50 to start, the count can be changed).
+- Colours and readability to WCAG 2.2 AA; software components updated for security.
+
 ## 1.3.30 — 27-11-2026
 
 - Bell and left rail (the three ABOS looks): every page is lighter — the bell list loads when first opened, the rail's side menu on first hover; the red count stays instant.
