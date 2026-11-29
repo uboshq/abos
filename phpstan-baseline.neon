@@ -729,24 +729,6 @@ parameters:
 			path: app/Modules/MasterData/Models/PriceList.php
 
 		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\ProductCategory\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/MasterData/Models/ProductCategory.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\ProductCategory\:\:\$name_bn\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/MasterData/Models/ProductCategory.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\ProductCategory\:\:\$name_en\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/MasterData/Models/ProductCategory.php
-
-		-
 			message: '#^Unsafe usage of new static\(\)\.$#'
 			identifier: new.static
 			count: 1
