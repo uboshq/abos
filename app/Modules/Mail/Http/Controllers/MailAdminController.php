@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mail\Http\Controllers;
 
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -80,7 +81,8 @@ final class MailAdminController extends Controller implements HasMiddleware
                 ->orWhereRaw('LOWER(COALESCE(display_name, \'\')) LIKE ?', [$like])
                 ->orWhereHas('user', fn ($u) => $u->whereRaw('LOWER(name) LIKE ?', [$like]))))
             ->orderBy('email')
-            ->paginate(50)
+            // ⓘ ৫০ = সিদ্ধান্ত ১-খ-এর ডিফল্ট (PerPage::DEFAULT); পেজারের "প্রতি পাতায়" বাছাই (২৫/৫০/১০০/২০০) সব তালিকার মতো এখানেও চলে (২৯ নভেম্বর ২০২৬)
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         return view('mail::admin.index', [
