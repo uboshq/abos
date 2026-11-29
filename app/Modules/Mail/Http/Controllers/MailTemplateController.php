@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Mail\Http\Controllers;
 
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
 use App\Core\Services\MenuBuilder;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
@@ -59,7 +60,8 @@ final class MailTemplateController extends Controller implements HasMiddleware
             ->when($look === 'bn', fn ($b) => $b->whereIn('locale', ['bn', 'both']))
             ->when($look === 'en', fn ($b) => $b->whereIn('locale', ['en', 'both']))
             ->orderBy('name')
-            ->paginate(50)
+            // ⓘ ৫০ = সিদ্ধান্ত ১-খ-এর ডিফল্ট (PerPage::DEFAULT); পেজারের "প্রতি পাতায়" বাছাই (২৫/৫০/১০০/২০০) এখানেও চলে (২৯ নভেম্বর ২০২৬)
+            ->paginate(PerPage::of())
             ->withQueryString();
 
         $selected = $request->query('t') ? $all->firstWhere('public_id', (string) $request->query('t')) : $list->getCollection()->first();
