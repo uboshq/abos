@@ -50,9 +50,12 @@ final class ABankOnTheLossAllowanceCodeMovesAsideTest extends TestCase
     public function test_the_bank_moves_to_a_free_code_and_the_real_account_arrives(): void
     {
         $this->allowance()?->forceDelete();
-        $bank = Account::query()->where('money_kind', 'bank')->where('is_group', false)->orderBy('id')->firstOrFail()
-            ->replicate(['public_id']);
-        $bank->forceFill(['code' => StandardChart::LOSS_ALLOWANCE, 'name_en' => 'Company Account', 'name_bn' => 'Company Account', 'account_number' => null])->save();
+        // ⓘ লাইভের মতো: ব্যাংক দলের (১১০২) নিচে, ১১১৯ কোডে, নিজের নামে (ডেমো-বীজে আলাদা ব্যাংক খাত নেই, তাই এখানে বানানো)
+        $bank = Account::query()->create([
+            'code' => StandardChart::LOSS_ALLOWANCE, 'name_en' => 'Company Account', 'name_bn' => 'Company Account',
+            'parent_id' => StandardChart::find(StandardChart::BANK)->id,
+            'type' => 'asset', 'nature' => 'debit', 'money_kind' => 'bank', 'is_active' => true,
+        ]);
 
         $this->assertNotSame([], AccountsChecks::everyStandardCodeHoldsItsAccount()->run(), 'আগে যাচাইটা লাল হওয়ার কথা');
 
