@@ -2115,6 +2115,11 @@ export default function directSale({
         },
 
         /** ⭐ কোম্পানির স্কিম — "20 + 1"; শেষবার ফ্রি না এলে খালি। ⓘ কেবল দেখানো, কিছু বসায় না; নেটওয়ার্ক পড়লে চুপ। */
+        /** "কত কিনলে ১ ফ্রি" — পুরো বিলের যোগফল নয়, নিয়মটা: ১২০০ + ১০০ → "12 + 1", ১৪৪ + ৬ → "24 + 1" (দুই ঘর পর্যন্ত) */
+        schemeText(paid, free) {
+            return String(Math.round((paid / free) * 100) / 100) + ' + 1';
+        },
+
         async fetchScheme() {
             this.scheme = '';
             if (! this.picked || ! this.schemeUrl) return;
@@ -2127,7 +2132,7 @@ export default function directSale({
                 const { data } = await answer.json();
                 const paid = this.$num((data && data.paid) || '0');
                 const free = this.$num((data && data.free) || '0');
-                if (this.picked && this.picked.id === id && paid > 0 && free > 0) this.scheme = this.qty(String(paid)) + ' + ' + this.qty(String(free));
+                if (this.picked && this.picked.id === id && paid > 0 && free > 0) this.scheme = this.schemeText(paid, free);
             } catch {
                 /* ⓘ না পেলে বাক্সে স্কিমের লাইন থাকে না */
             }

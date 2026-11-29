@@ -1064,7 +1064,8 @@ export default function directPurchase({
             const row = this.picked ? this.lastRates[this.picked.id] : null;
             const free = row ? Number(row.free) || 0 : 0;
             const paid = row ? Number(row.qty) || 0 : 0;
-            return free > 0 && paid > 0 ? this.qty(paid) + ' + ' + this.qty(free) : '';
+            // ⓘ নিয়মটা দেখায়, বিলের যোগফল নয়: ১২০০ + ১০০ → "12 + 1"
+            return free > 0 && paid > 0 ? String(Math.round((paid / free) * 100) / 100) + ' + 1' : '';
         },
 
         get tileKeepsLot() {
