@@ -143,7 +143,11 @@ class BankFacilityController extends Controller implements HasMiddleware
         return $this->facilityQuery($tab, $term, $request)->paginate(\App\Core\Support\PerPage::of())->withQueryString();
     }
 
-    /** ⓘ তালিকার কোয়েরি, পাতা ভাঙার আগে — সর্বমোটও ঠিক এটাই যোগ করে ([[GrandTotals]]) */
+    /**
+     * ⓘ তালিকার কোয়েরি, পাতা ভাঙার আগে — সর্বমোটও ঠিক এটাই যোগ করে ([[GrandTotals]])
+     *
+     * @return Builder<BankFacility>
+     */
     private function facilityQuery(string $tab, string $term, Request $request): Builder
     {
         // ⓘ ভুল তারিখ ছাঁকনি নয়, ৫০০-ও নয়
