@@ -35,6 +35,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * সিদ্ধান্ত। পরিমাণ আসে চলাচলের যোগফল থেকে — StockMovement। একটা কলাম
  * রাখলে সেটা একদিন সারির যোগফলের সাথে মিলত না, আর তখন "খাতায় ৫০, তাকে
  * ৪৭" প্রশ্নের কোনো উত্তর থাকত না।
+ *
+ * @property-read Tax|null $tax `tax_id` nullable — কর না বসানো পণ্যে এটা null (PHPStan s10)
  */
 class Product extends Model implements Drillable, IsAMasterRecord
 {

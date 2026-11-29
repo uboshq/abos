@@ -90,6 +90,12 @@ class PackBarcode
             return $empty;
         }
 
+        /*
+         * ⓘ চাবি int|string: PHP '10', '17', '21' সংখ্যার মতো চাবিকে int বানায় (কেবল '01'-এর মতো শূন্য-শুরু থাকে string) —
+         * পড়া একই থাকে (`$fields['10']`), কেবল ধরনটা সত্যি (PHPStan s10)
+         *
+         * @var array<int|string, string> $fields
+         */
         $fields = [];
         $at = 0;
         $length = strlen($data);
