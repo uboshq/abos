@@ -83,11 +83,21 @@ class SixButtonsThatOnlySaidComingSoonTest extends TestCase
          * এখন "অনেক পণ্য", নোট এখন "মেমো", আর শিপমেন্টের ঘর "মাল কীভাবে যাবে"-র ভেতরে। ⚠️ আগে এই দাবি পুরনো ছয়টা নাম
          * খুঁজত, আর নকশার পর থেকে লাল ছিল — বোতামগুলো ছিল, নামগুলো নয় (fe, ১১ অক্টোবর ২০২৬)।
          */
-        foreach (['btn_money', 'btn_transport', 'btn_price', 'btn_return', 'btn_delivery', 'btn_drafts', 'btn_reprint', 'btn_cancel', 'btn_many', 'btn_memo'] as $button) {
+        foreach (['btn_money', 'btn_transport', 'btn_price', 'btn_return', 'btn_delivery', 'btn_drafts', 'btn_reprint', 'btn_cancel', 'btn_many'] as $button) {
             $key = 'sales::field.'.$button;
             $this->assertStringContainsString(__($key), $html,
                 "বোতামটাই নেই: {$key}");
         }
+
+        /*
+         * ⓘ মেমো — ABOS-এর তিন রূপে (মালিক, ২৬ নভেম্বর ২০২৬) সে ৯টা বোতামের একটা, নাম "মন্তব্য" (sales::field.note),
+         * ক্রেতার ঘরের নিচের "✎ মন্তব্য" লেখাটা কেবল নকল রূপগুলোতে। তাই দাবি: যে রূপই হোক, মেমোর পপ-আপ খোলার
+         * একটা বোতাম আছে, আর তার গায়ে মেমোর নাম লেখা (abos-20, ২৯ নভেম্বর ২০২৬)।
+         */
+        $abosMemo = str_contains($html, 'data-counter-button="note"') && str_contains($html, __('sales::field.note'));
+        $oldMemo = str_contains($html, 'data-memo') && str_contains($html, __('sales::field.btn_memo'));
+        $this->assertTrue($abosMemo || $oldMemo, 'বোতামটাই নেই: sales::field.btn_memo (ABOS রূপে data-counter-button="note")');
+        $this->assertStringContainsString("openPanel('note')", $html, 'মেমো বোতাম আছে, কিন্তু মেমোর পপ-আপ খোলে না।');
 
         $this->assertStringNotContainsString('upcoming', $html, implode("\n", [
             '"আসছে" বার্তাটা ফিরে এসেছে।',
