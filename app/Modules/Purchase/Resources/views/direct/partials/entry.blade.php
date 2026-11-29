@@ -287,6 +287,8 @@
                                 @if ($show['free_qty'])
                                     <div class="pv2-t pv2-orange" style="grid-column: span 2" data-tile="free">
                                         <span>{{ __('purchase::field.free_this_line') }} <b class="num" x-text="tileFree"></b></span>
+                                        {{-- ⭐ কোম্পানির স্কিম — গতবারের "কিনলাম + ফ্রি", ফ্রি মালের পাশে (মালিক, ২৯ নভেম্বর ২০২৬) --}}
+                                        <span class="pv2-scheme" x-show="tileScheme" x-cloak data-tile="scheme">{{ __('purchase::field.company_scheme') }} <b class="num" x-text="tileScheme"></b></span>
                                     </div>
                                 @endif
                                 <div class="pv2-t pv2-amber pv2-col" data-tile="keeps-lot">

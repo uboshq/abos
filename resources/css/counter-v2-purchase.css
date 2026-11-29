@@ -235,3 +235,7 @@ form[data-abos-purchase] [data-entry-row] label:has([x-text='money(entryNet)']) 
 form[data-abos-purchase] .pv2-many { width: 300px; align-self: center; }
 form[data-abos-purchase] .pv2-many:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 767.98px) { form[data-abos-purchase] .pv2-many { width: auto; } }
+/* কোম্পানির স্কিম — ফ্রি টাইলের ডানে, সাদা আভার ছোট পিলে (মালিক, ২৯ নভেম্বর ২০২৬) */
+form[data-abos-purchase] .pv2-scheme { margin-inline-start: auto; font-size: 12px; font-weight: 600; white-space: nowrap; background: rgb(255 255 255 / .22);
+    border-radius: 999px; padding: 2px 9px; }
+form[data-abos-purchase] .pv2-scheme b { font-size: 15px; }

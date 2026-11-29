@@ -71,7 +71,7 @@ final class LastPaidRate
             ->whereNull('b.deleted_at')
             ->where('b.status', '<>', DocumentStatus::CANCELLED)
             ->selectRaw(
-                'l.product_id, l.rate, b.trx_date, '
+                'l.product_id, l.rate, l.qty, l.free_qty, b.trx_date, '
                 .'row_number() over (partition by l.product_id '
                 .'order by b.trx_date desc, b.id desc) as seq'
             );
@@ -84,6 +84,9 @@ final class LastPaidRate
             $out[(int) $row->product_id] = [
                 'rate' => (string) $row->rate,
                 'on' => (string) $row->trx_date,
+                // ⭐ গতবারের স্কিম — কত কিনে কত ফ্রি এসেছিল ("20 + 1"), ক্রয়ের ফ্রি টাইলে দেখায় (মালিক, ২৯ নভেম্বর ২০২৬)
+                'qty' => (string) $row->qty,
+                'free' => (string) ($row->free_qty ?? '0'),
             ];
         }
 
