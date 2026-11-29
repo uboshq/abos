@@ -45,7 +45,7 @@ final class ThePriceBookSortsEveryWayItSaysTest extends TestCase
     /** @return list<string> */
     private function codes(string $sort): array
     {
-        return app(SalePriceBook::class)->list('Zsort', null, $sort)->getCollection()->pluck('code')->all();
+        return collect(app(SalePriceBook::class)->list('Zsort', null, $sort)->items())->map(fn (Product $p): string => (string) $p->code)->values()->all();
     }
 
     public function test_each_sort_orders_by_its_own_column_and_direction(): void
