@@ -135,6 +135,8 @@ class BankFacilityController extends Controller implements HasMiddleware
      *
      * ⓘ আলাদা মেথডে, কারণ সারিগুলো [[standingOf()]]-এরও লাগে, আর দুইবার
      * কোয়েরি চালানো মানে একদিন দুইটা আলাদা তালিকা।
+     *
+     * @return LengthAwarePaginator<int, BankFacility>
      */
     private function facilityList(string $tab, string $term, Request $request): LengthAwarePaginator
     {
@@ -184,6 +186,7 @@ class BankFacilityController extends Controller implements HasMiddleware
      * ⓘ হিসাবটা [[BankFacilityService::standing()]]-এ, আর সেখানেই লেখা
      * কেন সারিতে দ্বিতীয় কপি রাখা হয়নি।
      *
+     * @param  LengthAwarePaginator<int, BankFacility>  $facilities
      * @return array<int, array{used: string, left: string}>
      */
     private function standingOf(LengthAwarePaginator $facilities): array

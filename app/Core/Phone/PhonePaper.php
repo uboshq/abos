@@ -78,7 +78,7 @@ abstract class PhonePaper
     /**
      * অবস্থার ছাঁকনি — না বাছলে বাতিল লুকানো, যদি ওয়েবের তালিকাও লুকায় ([[hidesCancelled()]])।
      *
-     * @param  Builder<Model>  $query
+     * @param  Builder<covariant Model>  $query  ⓘ [[query()]] যা দেয়, ঠিক সেটাই (PHPStan s10)
      */
     public function applyStatus(Builder $query, ?string $status): void
     {
@@ -100,7 +100,7 @@ abstract class PhonePaper
         return true;
     }
 
-    /** @param  Builder<Model>  $query */
+    /** @param  Builder<covariant Model>  $query */
     public function search(Builder $query, string $term): void
     {
         $query->search($term);

@@ -90,12 +90,6 @@ class PackBarcode
             return $empty;
         }
 
-        /*
-         * ⓘ চাবি int|string: PHP '10', '17', '21' সংখ্যার মতো চাবিকে int বানায় (কেবল '01'-এর মতো শূন্য-শুরু থাকে string) —
-         * পড়া একই থাকে (`$fields['10']`), কেবল ধরনটা সত্যি (PHPStan s10)
-         *
-         * @var array<int|string, string> $fields
-         */
         $fields = [];
         $at = 0;
         $length = strlen($data);
@@ -139,12 +133,18 @@ class PackBarcode
             $fields[$ai] = $value;
         }
 
+        /*
+         * ⓘ AI ধরে পড়া একটা জায়গা দিয়ে: PHP '10', '17', '21'-এর মতো চাবিকে int বানায়, তাই সরাসরি `$fields['10']` লিখলে
+         * PHPStan ভাবে চাবিটা থাকতেই পারে না (string চাবির তালিকা) — পড়াটা একই, কেবল ধরনটা সত্যি (PHPStan s10)
+         */
+        $get = static fn (string $ai): ?string => $fields[$ai] ?? null;
+
         return [
-            'gtin' => $fields['01'] ?? null,
-            'batch_no' => ($fields['10'] ?? '') !== '' ? $fields['10'] : null,
-            'serial_no' => ($fields['21'] ?? '') !== '' ? $fields['21'] : null,
-            'expiry_date' => isset($fields['17']) ? $this->date($fields['17']) : null,
-            'is_gs1' => isset($fields['01']) || isset($fields['10']),
+            'gtin' => $get('01'),
+            'batch_no' => ($get('10') ?? '') !== '' ? $get('10') : null,
+            'serial_no' => ($get('21') ?? '') !== '' ? $get('21') : null,
+            'expiry_date' => $get('17') !== null ? $this->date((string) $get('17')) : null,
+            'is_gs1' => $get('01') !== null || $get('10') !== null,
         ];
     }
 
