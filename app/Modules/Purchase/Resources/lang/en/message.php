@@ -194,4 +194,5 @@ return [
     'ready_need_carrier' => 'There is a fare but no carrier (transport)',
     'final_confirm_question' => 'Once final it cannot be changed — sure?',
     'final_draft_question' => 'The draft can be opened from "Pending" and finished later. Keep it?',
+    'many_items_soon' => 'Many items for a purchase (rate, sale price, lot per row) is being built — coming soon.',
 ];

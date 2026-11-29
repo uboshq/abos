@@ -320,3 +320,30 @@ form[data-abos-counter] .ds-sb-where .ds-sb-v small { font-size: 11px; font-weig
 /* ছোট লেখা কখনো দুই লাইনে ভাঙে না — টাইলের নাম, নিচের ছোট লেখা আর ডানের লেখা এক লাইনে, না ধরলে … (মালিক, ২৮ নভেম্বর: ডেমোতে ভাঙছিল) */
 form[data-abos-counter] .ds-ct .ds-cn, form[data-abos-counter] .ds-ct .ds-cn small, form[data-abos-counter] .ds-ct .ds-cv,
 form[data-abos-counter] .ds-ct .ds-cv small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* ════ বোতামের নতুন জায়গা (মালিক, ২৯ নভেম্বর ২০২৬) — অনেক পণ্য উপরে খোঁজার সারির ডানে; ঘর খালি করুন টাইলের সারিতে কার্টের উপরে;
+   টাইলের মাপ: বিক্রয়যোগ্য আর ফ্রি একটু ছোট, শেষ দর যতটুকু লাগে, বেগুনি সবচেয়ে বড়, অবস্থান বড়; টাকা · উপহার · কার্ট উঁচু ও স্পষ্ট.
+   ⓘ ঘর আধা-কলামে মাপা (প্রতি ঘর ২ ভাগ, টাকা ৩), শেষে উপহার ১০৪px আর কার্ট ১৮০px — দুই সারিতে একই ছক ════ */
+@media (min-width: 768px) {
+    form[data-abos-counter] .ds-qtyrow, form[data-abos-counter] .ds-stockrow { grid-template-columns: repeat(17, minmax(0, 1fr)) 104px 180px !important; }
+    form[data-abos-counter] :is(.ds-qtyrow, .ds-stockrow).ds-nofree { grid-template-columns: repeat(13, minmax(0, 1fr)) 104px 180px !important; }
+    form[data-abos-counter] :is(.ds-qtyrow, .ds-stockrow).ds-nodisc { grid-template-columns: repeat(15, minmax(0, 1fr)) 104px 180px !important; }
+    form[data-abos-counter] :is(.ds-qtyrow, .ds-stockrow).ds-nofree.ds-nodisc { grid-template-columns: repeat(11, minmax(0, 1fr)) 104px 180px !important; }
+    form[data-abos-counter] .ds-qtyrow > * { grid-column: span 2; }
+    form[data-abos-counter] .ds-qtyrow > :has([data-line-amount]) { grid-column: span 3; }
+    form[data-abos-counter] .ds-qtyrow > .ds-gift-btn { grid-column: -3 / -2; }
+    form[data-abos-counter] .ds-qtyrow > button[data-cart-button] { grid-column: -2 / -1; }
+    form[data-abos-counter] .ds-qtyrow [data-line-amount] { height: 48px !important; font-size: 17px !important; font-weight: 800 !important; }
+    form[data-abos-counter] .ds-qtyrow > :is(.ds-gift-btn, button[data-cart-button]) { height: 48px !important; font-size: 16px !important; font-weight: 800 !important; }
+    form[data-abos-counter] .ds-stockrow > .ds-clear-tile { grid-column: -2 / -1; }
+}
+form[data-abos-counter] .ds-clear-tile { height: 58px; border-radius: 12px; border: 1.5px solid #fca5a5; background: #fee2e2; color: #b91c1c;
+    display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 700; white-space: nowrap; min-width: 0; overflow: hidden; }
+form[data-abos-counter] .ds-clear-tile:hover { background: #fecaca; }
+form[data-abos-counter] .ds-clear-tile:focus-visible { outline: 2px solid #b91c1c; outline-offset: 2px; }
+form[data-abos-counter] .ds-many-top { width: 180px; align-self: center; }
+form[data-abos-counter] .ds-many-btn, form[data-abos-purchase] .ds-many-btn { width: 100%; height: 44px; border-radius: 10px; border: 1.5px solid #0b7285; background: #fff;
+    color: #0e5f73; font-size: 15px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+form[data-abos-counter] .ds-many-btn:hover:not(:disabled) { background: #f0f9fb; }
+form[data-abos-counter] .ds-many-btn:focus-visible, form[data-abos-purchase] .ds-many-btn:focus-visible { outline: 2px solid #0b7285; outline-offset: 2px; }
+@media (max-width: 767.98px) { form[data-abos-counter] .ds-many-top { width: auto; } }

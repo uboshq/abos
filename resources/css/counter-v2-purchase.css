@@ -219,3 +219,19 @@ form[data-abos-purchase] [data-cart-scroll] tfoot td { position: sticky; bottom:
     font-size: 13.5px; font-weight: 800; color: #0b2a66; padding-block: .6rem; }
 form[data-abos-purchase] [data-cart-scroll] tfoot td:nth-last-child(2) { color: #6d28d9; }
 form[data-abos-purchase] .pv2-foot-l { font-size: .75rem; letter-spacing: .03em; }
+
+/* ════ বোতামের নতুন জায়গা (মালিক, ২৯ নভেম্বর ২০২৬) — উপহার (ছোট) আর ঘর খালি করুন টাইলের সারিতে, কার্টের ঠিক উপরে; নিচে কেবল
+   চওড়া, উঁচু "কার্টে দিন"; টাকার ঘর বড় ও উঁচু; অনেক পণ্য খোঁজার সারির ডানে ════ */
+form[data-abos-purchase] .pv2-acts { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 6px; min-width: 0; }
+form[data-abos-purchase] :is(.pv2-gift, .pv2-clear) { height: 58px; border-radius: 12px; border: 1.5px solid; display: flex; align-items: center; justify-content: center;
+    gap: 6px; font-size: 15px; font-weight: 700; white-space: nowrap; min-width: 0; overflow: hidden; }
+form[data-abos-purchase] .pv2-gift { background: #ffedd5; color: #c2410c; border-color: #fdba74; }
+form[data-abos-purchase] .pv2-gift:disabled { opacity: .45; }
+form[data-abos-purchase] .pv2-clear { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+form[data-abos-purchase] :is(.pv2-gift, .pv2-clear):hover:not(:disabled) { filter: brightness(.96); }
+form[data-abos-purchase] :is(.pv2-gift, .pv2-clear):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+form[data-abos-purchase] .pv2-cartcell > button[data-cart-button] { height: 48px !important; font-size: 17px !important; font-weight: 800 !important; }
+form[data-abos-purchase] [data-entry-row] label:has([x-text='money(entryNet)']) .num.flex { height: 48px !important; font-size: 17px !important; font-weight: 800 !important; }
+form[data-abos-purchase] .pv2-many { width: 300px; align-self: center; }
+form[data-abos-purchase] .pv2-many:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 767.98px) { form[data-abos-purchase] .pv2-many { width: auto; } }

@@ -213,6 +213,14 @@
                     </div>
                 </template>
                 @endunless
+                {{-- ⭐ অনেক পণ্য — খোঁজার সারির একদম ডানে, ঘর খালি করুন-এর ঠিক উপরে (মালিক, ২৯ নভেম্বর ২০২৬) — কেবল ABOS-এর রূপে।
+                     ⓘ ক্রয়ের নিজের শীট (ক্রয়দর · বিক্রয়দর · লট) এখনো বানানো বাকি; ততক্ষণ বোতামটা জায়গায়, নিভে, কারণ লেখা --}}
+                @if (($abosLook ?? false))
+                    <button type="button" disabled class="ds-many-btn pv2-many shrink-0" title="{{ __('purchase::message.many_items_soon') }}" data-many-items>
+                        <x-ui.licon name="list-plus" :size="18" />
+                        <span>{{ __('sales::field.btn_many') }}</span>
+                    </button>
+                @endif
                 </div>
 
 
@@ -266,7 +274,7 @@
                             array_push($cols, $fr(0.9), $fr($a ? 1.4 : 1.2), $fr($a ? 1.05 : 0.9), $fr($a ? 1.05 : 0.9), $fr(1.2)); // মোট, ক্রয়দর, মার্কআপ, মার্জিন, বিক্রয়দর
                             if ($show['line_discount']) { $cols[] = $fr($a ? 1.5 : 1.2); }
                             if ($show['vat']) { $cols[] = $fr(1.5); }
-                            array_push($cols, $fr($a ? 1.2 : 1.3), $a ? '300px' : 'auto'); // ⓘ ABOS-এ বোতামের কলাম বাঁধা px-এ, যাতে টাইলের সারি আর ঘরের সারি হুবহু এক কলামে (মালিক, ২৮ নভেম্বর ২০২৬)                                  // টাকা, বোতাম
+                            array_push($cols, $fr($a ? 1.6 : 1.3), $a ? '300px' : 'auto'); // ⓘ ABOS-এ বোতামের কলাম বাঁধা px-এ, যাতে টাইলের সারি আর ঘরের সারি হুবহু এক কলামে (মালিক, ২৮ নভেম্বর ২০২৬)                                  // টাকা, বোতাম
                         @endphp
                         {{-- 🎨 v2 (নমুনা ২৭ নভেম্বর): পণ্যের খবর রঙিন টাইলে, প্রতিটা নিচের ঘরের ঠিক উপরে — কেবল ABOS-এর রূপে --}}
                         @if (($abosLook ?? false))
@@ -315,6 +323,17 @@
                                 </div>
                                 <div class="pv2-t pv2-magenta" style="grid-column: span {{ $restSpan }}" data-tile="sale-price">
                                     <span>{{ __('purchase::field.current_sale_price') }} <b class="num" x-text="tileSalePrice"></b></span>
+                                </div>
+                                {{-- ⭐ উপহার (ছোট) আর ঘর খালি করুন — টাইলের সারিতে, কার্টের বোতামের ঠিক উপরে (মালিক, ২৯ নভেম্বর ২০২৬) --}}
+                                <div class="pv2-acts">
+                                    <button type="button" @click="giftForThisLine()" :disabled="! picked" class="pv2-gift" data-gift-button>
+                                        <x-ui.licon name="gift" :size="16" />
+                                        <span>{{ __('purchase::action.gift_short') }}</span>
+                                    </button>
+                                    <button type="button" @click="clearEntry()" class="pv2-clear" data-clear-entry>
+                                        <x-ui.licon name="trash-2" :size="16" />
+                                        <span>{{ __('purchase::action.clear_data') }}</span>
+                                    </button>
                                 </div>
                             </div>
                         @endif
@@ -509,16 +528,19 @@
                                      x-text="money(entryNet)"></div>
                             </label>
 
-                            <div class="flex shrink-0 items-end gap-0.5">
+                            <div class="flex shrink-0 items-end gap-0.5 {{ ($abosLook ?? false) ? 'pv2-cartcell' : '' }}">
                                 {{-- ⓘ উপহার — পণ্যটা কার্টে বসিয়ে তার ঠিক নিচে উপহারের সারি খোলে, বিক্রয়ের মতো ([[giftForThisLine()]]) --}}
+                                {{-- ⓘ ABOS-এর রূপে উপহার আর ঘর খালি করুন উপরের টাইলের সারিতে; এখানে কেবল চওড়া "কার্টে দিন" --}}
+                                @unless (($abosLook ?? false))
                                 <button type="button" @click="giftForThisLine()" :disabled="! picked"
                                         class="h-(--spacing-field) rounded-(--radius-field) border px-1.5 text-sm font-semibold disabled:opacity-40"
                                         style="border-color: var(--color-module-purchase); color: var(--color-module-purchase);
                                                background: var(--color-badge-warning-bg)">
                                     {{ __('purchase::action.gift_short') }}
                                 </button>
+                                @endunless
 
-                                <button type="button" @click="addToCart()" :disabled="! picked"
+                                <button type="button" @click="addToCart()" :disabled="! picked" data-cart-button
                                         class="h-(--spacing-field) whitespace-nowrap rounded-(--radius-field) bg-(--color-success) px-2 text-sm font-semibold
                                                text-(--color-ink-inverse) hover:bg-(--color-success-hover) disabled:opacity-40">
                                     {{-- ⓘ কার্টের সারি উপরে খোলা থাকলে "হালনাগাদ করুন" — নতুন সারি নয়, সেটাই বদলায় --}}
@@ -526,11 +548,13 @@
                                     <span x-show="editingKey !== null" x-cloak data-update-line>{{ __('purchase::action.update_line') }}</span>
                                 </button>
 
+                                @unless (($abosLook ?? false))
                                 <button type="button" @click="clearEntry()"
                                         class="h-(--spacing-field) whitespace-nowrap rounded-(--radius-field) bg-(--color-badge-danger-bg) px-1.5 text-sm font-semibold
                                                text-(--color-badge-danger-ink) hover:bg-(--color-surface-hover)">
                                     {{ __('purchase::action.clear_data') }}
                                 </button>
+                                @endunless
                             </div>
                         </div>
 
