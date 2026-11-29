@@ -354,3 +354,12 @@ form:is([data-abos-counter], [data-abos-purchase]) :is(.ds-clear-tile, .pv2-clea
 form:is([data-abos-counter], [data-abos-purchase]) :is(.ds-clear-tile, .pv2-clear):focus-visible { outline: 2px solid #7f1d1d; outline-offset: 2px; }
 form:is([data-abos-counter], [data-abos-purchase]) .ds-clear-top { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 800; white-space: nowrap; }
 form:is([data-abos-counter], [data-abos-purchase]) .ds-clear-bs { opacity: .95; }
+/* উপহার টাইলের সারিতে, ঘর খালি করুন-এর বাঁয়ে; নিচে "কার্টে দিন" দুই কলাম জুড়ে (মালিক, ২৯ নভেম্বর ২০২৬ — NEXUS-এর নমুনার মতো) */
+@media (min-width: 768px) {
+    form[data-abos-counter] .ds-stockrow > .ds-gift-tile { grid-column: -3 / -2; }
+    form[data-abos-counter] .ds-qtyrow > button[data-cart-button] { grid-column: -3 / -1; font-size: 17px !important; }
+}
+form[data-abos-counter] .ds-stockrow > .ds-gift-tile { height: 58px; border-radius: 12px; border: 1.5px solid #fdba74; background: #ffedd5; color: #c2410c;
+    display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 700; white-space: nowrap; min-width: 0; overflow: hidden; }
+form[data-abos-counter] .ds-stockrow > .ds-gift-tile:hover:not(:disabled) { background: #fed7aa; }
+form[data-abos-counter] .ds-stockrow > .ds-gift-tile:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }

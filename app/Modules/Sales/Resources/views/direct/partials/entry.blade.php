@@ -338,10 +338,17 @@
                                 </span>
                             </div>
                             {{-- ⭐ অবস্থান — মাল কোন গুদামে, কোন জায়গায়; একদম ডানে, বোতামগুলোর উপরে, বড় করে (মালিক, ২৮ নভেম্বর ২০২৬) --}}
-                            <div class="ds-sb ds-sb-teal ds-sb-where" style="grid-column: span 5" data-stock="where" :title="whereTitle">
+                            <div class="ds-sb ds-sb-teal ds-sb-where" style="grid-column: span {{ $show['gift'] ? 4 : 5 }}" data-stock="where" :title="whereTitle">
                                 <span class="ds-sb-l">{{ __('sales::field.where_short') }}</span>
                                 <span class="ds-sb-v"><b x-text="whereGodown"></b><small x-show="wherePlace" x-cloak x-text="wherePlace"></small></span>
                             </div>
+                            {{-- ⭐ উপহার — টাইলের সারিতে, ঘর খালি করুন-এর বাঁয়ে; নিচে কেবল চওড়া "কার্টে দিন" (মালিক, ২৯ নভেম্বর ২০২৬, NEXUS-এর নমুনা "deko") --}}
+                            @if ($show['gift'])
+                                <button type="button" @click="openGift()" :disabled="! picked" x-show="! viewOnly" class="ds-gift-btn ds-gift-tile" data-gift-button>
+                                    <x-ui.licon name="gift" :size="18" />
+                                    <span>{{ __('sales::field.gift') }}</span>
+                                </button>
+                            @endif
                             {{-- ⭐ ঘর খালি করুন — "এই লাইন"-এর বাক্সের সাথে হারিয়ে গিয়েছিল; এখন অবস্থানের ডানে, কার্টের বোতামের ঠিক উপরে
                                  (মালিক, ২৯ নভেম্বর ২০২৬: "ক্লিয়ার ডাটা … এনে মিসিং হয়েছে") --}}
                             <button type="button" @click="clearEntry()" x-show="! viewOnly" class="ds-clear-tile" data-clear-entry>
@@ -712,11 +719,7 @@
                                 </x-sales::entry-field>
                             @endif
                             {{-- ⭐ উপহার এখন কার্টের ঠিক আগে, উপহারের চিহ্নসহ (মালিক, ২৬ নভেম্বর ২০২৬) — কেবল ABOS-এর রূপে --}}
-                            @if (($abosLook ?? false) && $show['gift'])
-                                <button type="button" @click="openGift()" :disabled="! picked" x-show="! viewOnly" class="ds-gift-btn" data-gift-button>
-                                    🎁 {{ __('sales::field.gift') }}
-                                </button>
-                            @endif
+                            {{-- ⓘ ABOS-এর রূপে উপহার এখন উপরের টাইলের সারিতে (মালিক, ২৯ নভেম্বর ২০২৬) --}}
                             <button type="button" @click="addToCart()" :disabled="! picked" x-show="! viewOnly" data-cart-button
                                     class="inline-flex h-(--spacing-field-dense) items-center gap-1 self-end whitespace-nowrap
                                            rounded-(--radius-field) bg-(--color-success) px-3 text-xs font-semibold
