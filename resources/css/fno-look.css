@@ -655,3 +655,60 @@
 /* F&O-র FactBox ধূসর ফালি (#23) — কাউন্টারের হিসাবের ফালিও */
 :root[data-ui='fno'] main form:has(> .ds-left) .ds-side > aside { padding: 0 16px 14px !important; background: var(--fno-rail) !important; border-inline-start: 1px solid var(--fno-line) !important; }
 :root[data-ui='fno'] main form:has(> .ds-left) .ds-side > aside::before { font-size: 20px; border-bottom-color: var(--fno-rule); }
+
+/* ══ ৭. হোম = F&O-র Dashboard (#12–#16) ════════════════════════════════
+   ⓘ ব্যানার পুরো চওড়া, ২৭২px — Microsoft-এর ছবিটা ওদের নিজের, তাই একই মাপের নেভি পটি, বারের রং থেকে নীলে ঢাল */
+:root[data-ui='fno'] main#main:has([data-fno-dash]) { padding: 0 0 32px; }
+:root[data-ui='fno'] .fno-banner {
+    height: 272px;
+    padding: 46px 41px;
+    background: linear-gradient(115deg, #001433 0%, #0b2a5c 55%, #1b4a8f 100%);
+    color: #ffffff;
+}
+:root[data-ui='fno'] .fno-banner h1 { margin: 0; color: #ffffff; font-size: 32px; font-weight: 300; line-height: 1.25; }
+:root[data-ui='fno'] .fno-dash-body { display: flex; gap: 4px; padding: 14px 30px 26px 0; }
+:root[data-ui='fno'] .fno-dash-left { flex: 0 0 325px; padding: 0 30px; }
+:root[data-ui='fno'] .fno-cal { text-align: center; }
+:root[data-ui='fno'] .fno-cal-m { display: flex; justify-content: center; gap: 14px; margin: 26px 0 16px; color: var(--fno-ink); font-size: 16px; }
+:root[data-ui='fno'] .fno-cal table { width: 100%; border-collapse: collapse; }
+:root[data-ui='fno'] .fno-cal :is(th, td) { height: 35px; padding: 0; color: var(--fno-ink); font-size: 13px; font-weight: 400; }
+:root[data-ui='fno'] .fno-cal th { color: var(--fno-ink2); }
+:root[data-ui='fno'] .fno-cal td.is-today { background: var(--fno-blue); color: #ffffff; }
+:root[data-ui='fno'] .fno-work-h { margin: 28px 0 8px; color: var(--fno-ink); font-size: 16px; font-weight: 600; }
+:root[data-ui='fno'] .fno-work { margin: 0; padding: 0; list-style: none; }
+:root[data-ui='fno'] .fno-work a { display: flex; justify-content: space-between; gap: 8px; min-height: 32px; align-items: center; color: var(--fno-blue); font-size: 14px; text-decoration: none; }
+:root[data-ui='fno'] .fno-work a:hover { text-decoration: underline; }
+:root[data-ui='fno'] .fno-work b { font-weight: 600; }
+:root[data-ui='fno'] .fno-dash-tiles { flex: 1; min-width: 0; padding-top: 10px; }
+:root[data-ui='fno'] .fno-sec { margin: 4px 0 8px; color: var(--fno-ink); font-size: 13px; font-weight: 700; text-transform: uppercase; }
+:root[data-ui='fno'] .fno-tiles { display: grid; grid-template-columns: repeat(auto-fill, 252px); gap: 20px; align-items: start; }
+:root[data-ui='fno'] .fno-tile {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 82px;
+    padding: 0 16px 0 18px;
+    background: var(--color-surface-card);
+    box-shadow: 0 1.6px 3.6px rgba(0, 0, 0, .13), 0 .3px .9px rgba(0, 0, 0, .11);
+    color: var(--fno-ink);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+:root[data-ui='fno'] .fno-tile svg { color: var(--fno-blue); }
+:root[data-ui='fno'] .fno-tile:hover { box-shadow: 0 6.4px 14.4px rgba(0, 0, 0, .13), 0 1.2px 3.6px rgba(0, 0, 0, .11); }
+:root[data-ui='fno'] .fno-tile:focus-visible { outline: 2px solid var(--fno-blue); outline-offset: 2px; }
+@media (max-width: 1023.98px) {
+    :root[data-ui='fno'] .fno-dash-body { flex-direction: column; padding: 14px 16px; }
+    :root[data-ui='fno'] .fno-dash-left { flex: none; padding: 0; }
+    :root[data-ui='fno'] .fno-tiles { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+    :root[data-ui='fno'] .fno-banner { height: 160px; padding: 30px 16px; }
+}
+/* হোমের বাকি অংশ (চার্ট, সূচক, টাকার বাক্স) ড্যাশবোর্ডের নিচে — কোনো সংখ্যা হারায় না; F&O-র সাদা টালির মতো চৌকো, রঙিন দাগ নেই */
+:root[data-ui='fno'] main:has([data-fno-dash]) [data-home-units] { padding: 0 30px; }
+:root[data-ui='fno'] main:has([data-fno-dash]) [data-home-units] :is([data-boxed], .hm-kpi, [data-kpi]) {
+    border-radius: 0 !important;
+    border-top-color: var(--fno-line) !important;
+    border-left-color: var(--fno-line) !important;
+    box-shadow: 0 1.6px 3.6px rgba(0, 0, 0, .13), 0 .3px .9px rgba(0, 0, 0, .11) !important;
+}
