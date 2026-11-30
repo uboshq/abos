@@ -67,6 +67,15 @@
     "src": "resources/css/dynamic-look.css",
     "isEntry": true
   },
+  "resources/css/apps-look.css": {
+    "file": "assets/apps-look-CA4Y7bGz.css",
+    "name": "apps-look",
+    "names": [
+      "apps-look.css"
+    ],
+    "src": "resources/css/apps-look.css",
+    "isEntry": true
+  },
   "resources/css/fiori-look.css": {
     "file": "assets/fiori-look-BlPSGAdr.css",
     "name": "fiori-look",
