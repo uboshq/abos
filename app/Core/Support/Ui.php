@@ -389,6 +389,9 @@ final class Ui
                 'swatch' => '#001433',
                 'ink' => '#201f1e',
                 'panel' => 'light',
+                // ⭐ ABOS-এর রঙিন মডিউল-রেল নেই — F&O-র নিজের ৪৮px আইকন-রেল ([[chrome/fno]]); পাতার পথের সারিও নেই
+                'rail' => 'none',
+                'pathbar' => 'none',
             ],
             'redwood' => [
                 'label' => 'core.ui.redwood',
