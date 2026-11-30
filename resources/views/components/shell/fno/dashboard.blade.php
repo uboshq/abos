@@ -67,7 +67,7 @@
             <div class="fno-tiles" data-fno-tiles>
                 @foreach ($fnoModules as $module)
                     <a href="{{ $module['url'] }}" class="fno-tile">
-                        <x-ui.icon :name="$module['icon']" :size="32" class="shrink-0" />
+                        <x-ui.icon :name="$module['icon']" :size="32" drawn class="shrink-0" />
                         <span>{{ $module['label'] }}</span>
                     </a>
                 @endforeach

@@ -32,7 +32,7 @@
                     @php $first = collect($module['groups'])->flatten(1)->firstWhere('url', '!==', null); @endphp
                     <a @if ($first) href="{{ $first['url'] }}" @endif
                        class="flex items-center gap-2 px-2 py-2 text-sm text-(--color-ink) hover:bg-(--color-surface-hover)">
-                        <x-ui.icon :name="$module['icon']" :size="18" class="shrink-0 text-(--color-link)" />
+                        <x-ui.icon :name="$module['icon']" :size="18" drawn class="shrink-0 text-(--color-link)" />
                         <span class="truncate">{{ $module['label'] }}</span>
                     </a>
                 @endforeach
