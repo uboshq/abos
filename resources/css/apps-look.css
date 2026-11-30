@@ -410,3 +410,7 @@
 /* গেট: বাতিলের ছোট "Ctrl+X" ধূসর বোতামে ফিকে ছিল (axe color-contrast) — পুরো রং */
 :root[data-ui='apps'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button] small { opacity: 1 !important; }
 :root[data-ui='apps'] main form:has(> .ds-left) [data-counter-buttons] .ds-b8-danger :is(small, span) { color: #9b1c2a !important; }
+/* মাপ মিলিয়ে (getComputedStyle, ৩০ নভেম্বর): সারি ৪৫px ছিল — সারির ⋯ বোতাম ৪০px উঁচু ঠেলত; Odoo-র সারি ~৩৩px */
+:root[data-ui='apps'] .ui-list:not(.as-cards) [data-row-menu] { width: 28px; height: 28px; min-height: 28px; border: 0; background: transparent; }
+/* ঘর ৪৮px ছিল (আঙুলের মাপ) — Odoo-র ঘর ~৩১px, নিচে কেবল দাগ */
+:root[data-ui='apps'] main :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden'], [type='search']), select) { min-height: 31px; height: 31px; padding-block: 2px; }
