@@ -70,7 +70,12 @@
                         <button type="button" @click="open = ! open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu"
                                 @class(['odoo-menu-btn', 'is-here' => $here])>{{ $title }}</button>
                         <div x-show="open" x-cloak class="odoo-menu-dd pops-onto-page" role="menu">
+                            @php $sections = $links->pluck('section')->unique()->count() > 1; $sec = null; @endphp
                             @foreach ($links as $item)
+                                @if ($sections && ($item['section'] ?? null) !== $sec)
+                                    @php $sec = $item['section'] ?? null; @endphp
+                                    <p class="odoo-menu-sec" role="presentation">{{ $sec }}</p>
+                                @endif
                                 <a href="{{ $item['url'] }}" role="menuitem" @if ($item['active']) aria-current="page" @endif>{{ $item['label'] }}</a>
                             @endforeach
                         </div>
