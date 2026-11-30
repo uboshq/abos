@@ -415,3 +415,58 @@
 /* ঘর ৪৮px ছিল (আঙুলের মাপ) — Odoo-র ঘর ~৩১px, নিচে কেবল দাগ */
 :root[data-ui='apps'] main :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden'], [type='search']), select) { min-height: 31px; height: 31px; padding-block: 2px; }
 :root[data-ui='apps'] .ui-list:not(.as-cards) td:last-child button { min-height: 28px; height: 28px; }
+
+/* ══ ৭. পাতার ধরন ধরে, সব পাতায় একসাথে (১ ডিসেম্বর ২০২৬; মালিক: "ড্যাশবোর্ড সব এক" — প্রতিটা রূপে তার নিজের নকশা) ═════════
+   Odoo 17: বোতাম ৪px কোণ (Bootstrap `.btn`), কার্ড সাদা ১px #d8dadd দাগ; ঢাল কেবল Home Menu-র জমিনে। ⓘ অবস্থার ব্যাজ (`badge
+   rounded-pill`) Odoo-তেও গোল — সেগুলো `span`, তাই যেমন আছে থাকে। */
+
+/* ছাঁকনির ফালির দলের চিহ্ন — Odoo-র Search Panel-এ ঢালের রঙিন চৌকো নেই, কেবল ছোট টিল রেখার চিহ্ন */
+:root[data-ui='apps'] .list-filter-tile { width: 1.25rem; height: 1.25rem; border-radius: 0; background: transparent; color: var(--odoo-teal); }
+
+/* চার্ট কার্ড = Odoo-র Dashboards/Graph-এর সাদা কার্ড: ১px দাগ, ৪px কোণ, ছায়া নেই; মাথা ১৪px মোটা */
+:root[data-ui='apps'] main :is([data-viz-card], .viz-card) {
+    border: 1px solid var(--odoo-line) !important;
+    border-radius: 4px !important;
+    background: var(--color-surface-card) !important;
+    box-shadow: none !important;
+}
+:root[data-ui='apps'] main :is([data-viz-card], .viz-card)::before { display: none !important; }
+:root[data-ui='apps'] main :is([data-viz-card], .viz-card) .viz-head { background: transparent; border-bottom: 1px solid var(--odoo-line); }
+:root[data-ui='apps'] main :is([data-viz-card], .viz-card) .viz-head :is(h2, h3, strong, b, p:first-child) { color: var(--odoo-ink); font-size: 14px; font-weight: 600; }
+
+/* সূচক (KPI) = Odoo Dashboards-এর "scorecard": সাদা, ১px দাগ, ৪px কোণ; নাম ছোট ধূসর, বড় সংখ্যা কালো */
+:root[data-ui='apps'] main [data-kpi] {
+    border: 1px solid var(--odoo-line) !important;
+    border-radius: 4px !important;
+    background: var(--color-surface-card) !important;
+    box-shadow: none !important;
+}
+:root[data-ui='apps'] main [data-kpi]::before { display: none !important; }
+:root[data-ui='apps'] main [data-kpi] [data-kpi-label] { color: var(--odoo-muted); font-size: 13px; font-weight: 400; }
+:root[data-ui='apps'] main [data-kpi] [data-kpi-value] { color: var(--odoo-ink); font-size: 26px; font-weight: 600; }
+
+/* গোল "পিল" বোতাম নয় — Odoo-র বোতাম আর ছাঁকনির চিপ ৪px কোণ */
+:root[data-ui='apps'] main :is(button[data-min], .mx-chip, [data-filter], [data-act], [data-wc-preset], [data-wc-span], .cpp-cb,
+    button[data-state-pill], a[data-state-pill], [data-var], [data-user-reset], button.rounded-full, a.rounded-full, a[data-today-work]) { border-radius: 4px !important; }
+
+/* ঢাল নয়; রঙের দাগ এক রঙে — Odoo 17-এর চার্টের রং (web/core/colors: #4EA7F2 · #EA6175 · #43C5B1 · #F4A261 · #8481DD · #FFD86D) */
+:root[data-ui='apps'] main :is([data-working-capital], [data-wc-part], [data-me-cover], .cpp-hero, p.flex.justify-between.gap-2.border-b,
+    [data-page-kind], [data-money-hero], .list-card[data-role-card], div.mb-3.flex.items-baseline) { background-image: none !important; }
+:root[data-ui='apps'] main [data-working-capital] { background-color: var(--color-surface-card) !important; }
+:root[data-ui='apps'] main [data-wc-bar] { background-image: none !important; }
+:root[data-ui='apps'] main [data-wc-bar='bar_receivable'] { background-color: #4ea7f2 !important; }
+:root[data-ui='apps'] main [data-wc-bar='bar_stock'] { background-color: #43c5b1 !important; }
+:root[data-ui='apps'] main [data-wc-bar='bar_money'] { background-color: #8481dd !important; }
+:root[data-ui='apps'] main [data-wc-bar='bar_advances'] { background-color: #ffd86d !important; }
+:root[data-ui='apps'] main [data-wc-bar='bar_payable'] { background-color: #ea6175 !important; }
+:root[data-ui='apps'] main [data-wc-bar='bar_other'] { background-color: #f4a261 !important; }
+:root[data-ui='apps'] main [data-wc-bar='capital'] { background-color: var(--odoo-purple) !important; }
+:root[data-ui='apps'] main [data-wc-sales] > div { background-image: none !important; background-color: #4ea7f2 !important; }
+:root[data-ui='apps'] main [data-me-cover] { background-color: var(--odoo-grey) !important; }
+:root[data-ui='apps'] main [data-me-cover] > * { background-image: none !important; }
+:root[data-ui='apps'] main [data-me-avatar] > div { background-image: none !important; background-color: var(--odoo-purple) !important; color: #ffffff !important; }
+:root[data-ui='apps'] main .cpp-hero { background-color: var(--color-surface-card) !important; }
+:root[data-ui='apps'] main .cpp-hero span { background-image: none !important; }
+:root[data-ui='apps'] main :is(.mx-kpi, .list-card[data-role-card]) { background: var(--color-surface-card) !important; border: 1px solid var(--odoo-line) !important; border-radius: 4px !important; box-shadow: none !important; color: var(--odoo-ink) !important; }
+:root[data-ui='apps'] main :is(.mx-kpi, .list-card[data-role-card]) * { color: inherit !important; }
+:root[data-ui='apps'] main :has(> [data-sign-form]) > .grid > :is(.hdr, .s) { background-image: none !important; border-radius: 0 !important; }
