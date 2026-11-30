@@ -28,7 +28,7 @@
                     @foreach ($group['areas'] as $area)
                         @if ($area['url'])
                             <a href="{{ $area['url'] }}" class="rw-tile" style="background: {{ $group['colour'] }}" data-rw-tile="{{ $area['code'] }}">
-                                <x-ui.icon :name="$area['icon']" :size="20" />
+                                <x-ui.icon :name="$area['icon']" :size="20" drawn />
                                 <span>{{ $area['label'] }}</span>
                             </a>
                         @endif
