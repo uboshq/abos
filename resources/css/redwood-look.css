@@ -212,3 +212,65 @@
 :root[data-ui='redwood'] main form:has(> .ds-left) div.h-0\.5.w-full, :root[data-ui='redwood'] main div.h-0\.5.w-full { background-image: none !important; background-color: var(--rw-line) !important; }
 /* ABOS-এর সাইডবার গুটানোর ≡ — এই রূপে সাইডবার নেই, Navigator-ই মেনু */
 :root[data-ui='redwood'] [data-topbar] > [data-sidebar-toggle] { display: none !important; }
+
+/* ══ ৮. কাউন্টার = Oracle Fusion-এর Redwood "Create Order" পাতার ধাঁচ: সাদা ভাগ ১px দাগে, প্রধান বোতাম গাঢ়, বাকিগুলো দাগের বোতাম, মোট মোটা লেখা ══
+   ⛔ কেবল আঁকা আর জায়গা: প্রতিটা ঘর, সংখ্যা, বোতাম আর F-চাবি আগের মতোই — মোট আর পপআপের মোট একই হিসাব থেকে। */
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-gold { border-left: 0 !important; }
+:root[data-ui='redwood'] main form:has(> .ds-left) :is(.ds-top, .ds-gold, aside, [data-boxed], [data-this-line], .ds-card, [data-tile]) { border-radius: 4px !important; box-shadow: none !important; }
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-top { padding: 0 !important; border: 0 !important; background: transparent !important; }
+:root[data-ui='redwood'] main:has(form > .ds-left) { background: var(--rw-page); }
+:root[data-ui='redwood'] main form:has(> .ds-left) :is(.ds-left > section, .ds-side > section) {
+    border: 1px solid var(--rw-line) !important;
+    background: var(--color-surface-card) !important;
+}
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-side > section [data-customer-picker] {
+    border: 0 !important;
+    border-bottom: 1px solid var(--rw-line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--rw-ink) !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+}
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-paper > label > span:first-child,
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-qtywrap label > span:first-child { color: var(--rw-ink) !important; font-size: 14px !important; font-weight: 600 !important; }
+/* "এই লাইন" — সবুজ বাক্স নয়: সাদা, ১px দাগ */
+:root[data-ui='redwood'] main form:has(> .ds-left) [data-this-line] { border: 1px solid var(--rw-line) !important; background: var(--color-surface-card) !important; color: var(--rw-ink) !important; }
+:root[data-ui='redwood'] main form:has(> .ds-left) [data-this-line] * { color: var(--rw-ink) !important; border-color: var(--rw-line) !important; }
+:root[data-ui='redwood'] main form:has(> .ds-left) [data-this-line] .ds-amt { background: transparent !important; font-size: 22px; font-weight: 700; }
+:root[data-ui='redwood'] main form:has(> .ds-left) [data-this-line] button { border: 0 !important; border-radius: 4px !important; background: #ffffff !important; border: 1px solid var(--rw-ink-2) !important; font-size: 13px; }
+/* চার কার্ড — Redwood-এর নোটবুকের ট্যাবের মতো সাদা, ১px দাগ, টিল মাথা */
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-card { border: 1px solid var(--rw-line) !important; background: var(--color-surface-card) !important; color: var(--rw-ink) !important; }
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-card .ds-card-h { color: var(--rw-ink) !important; font-size: 14px; font-weight: 600; }
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-card .ds-card-r { color: var(--rw-ink-2) !important; font-size: 13px; }
+/* ডানের হিসাব — Redwood-এর মোটের ধাঁচ: লেবেল ডানে-মেলানো, শেষে মোটা "মোট"; রঙিন জমিন নেই */
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-side > aside {
+    padding: 14px 16px !important;
+    border: 1px solid var(--rw-line) !important;
+    background: var(--color-surface-card) !important;
+}
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-side > aside :is(div, span):not([data-counter-buttons] *, [data-page-primary] *) { background-color: transparent !important; }
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-side > aside [data-row] { color: var(--rw-ink) !important; font-size: 14px; }
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-side > aside [data-sign] { border: 0 !important; border-top: 1px solid var(--rw-line) !important; font-weight: 700; }
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-side > aside [data-tile] { border: 1px solid var(--rw-line) !important; background: var(--color-surface-card) !important; }
+/* কাজের বোতাম (F2…F9, Ctrl+X) — Redwood-এর ধূসর বোতাম; বাতিল লাল লেখা; "নিশ্চিত করুন" বেগুনি */
+:root[data-ui='redwood'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button] {
+    border: 0 !important;
+    border-radius: 4px !important;
+    background: #ffffff !important; border: 1px solid var(--rw-ink-2) !important;
+    color: var(--rw-ink) !important;
+    box-shadow: none !important;
+}
+:root[data-ui='redwood'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button] * { color: inherit !important; }
+:root[data-ui='redwood'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button]:hover:not(:disabled) { background: var(--rw-line) !important; }
+:root[data-ui='redwood'] main form:has(> .ds-left) [data-counter-buttons] .ds-b8-danger { color: #b3261e !important; }
+:root[data-ui='redwood'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button]:disabled { color: var(--rw-ink-2) !important; }
+:root[data-ui='redwood'] main form:has(> .ds-left) [data-page-primary]:disabled { background: #6f6a66 !important; }
+
+
+/* বিলের মোট — নীল বাক্সে সাদা লেখা ছিল; জমিন তুলে দেওয়ায় লেখাও কালো, বড় ও মোটা (Redwood-এর "Total") — সংখ্যা কখনো অদৃশ্য নয় */
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-side > aside > div:first-child > div:first-child > div:first-child > span:last-child { color: var(--rw-ink) !important; font-size: 24px; font-weight: 700; }
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-side > aside > div:first-child > div:first-child { padding: 0 !important; border: 0 !important; }
+:root[data-ui='redwood'] main form:has(> .ds-left) .ds-side > section .ds-gold { padding: 0 !important; border: 0 !important; background: transparent !important; }
+:root[data-ui='redwood'] :is([role='dialog'], .pops-onto-page) { border-radius: 6px !important; }
+@media (max-width: 767.98px) { :root[data-ui='redwood'] :is([data-command-strip], .toolbar-view) { margin-inline: 0; } }
