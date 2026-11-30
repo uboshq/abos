@@ -123,6 +123,9 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
      * @var list<string>
      */
     private const NOT_EXCUSES = [
+        // ⓘ চাহিদা, ছাড় নয়: নকল রূপের নিজের CSS ফাইল → তার চাবি; এখানে নাম মানে ফাইলটার প্রতিটা নিয়ম কেবল সেই রূপে খাটার **পাহারা** (ABOS-এর
+        //   তিন রূপের দেয়াল, ৩০ নভেম্বর ২০২৬)
+        'TheThreeAbosLooksStayAsTheyAreTest::COPIED_CSS',
         // ⓘ নিজের ছাদ, পাহারার ভিতরেই (রিপোর্ট ১৩৪, কলাম ৪৫২; কেবল কমে) — পুরনো দেনার বিশাল তালিকা সাধারণ ছাদে নয় (fe, ২৪ অক্টোবর ২০২৬)
         'EveryReportFigureOpensItsSourceTest::KNOWN',
         // ⓘ উল্টো দিকের তালিকা: এখানে নাম মানে ডিলারের দেয়ালে আটকানো বিক্রয়কর্মীর কাছে রিপোর্টটা **বন্ধ** (⛔১৬, ৬ অক্টোবর ২০২৬)
