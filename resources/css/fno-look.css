@@ -329,7 +329,7 @@
     font-weight: 400;
 }
 :root[data-ui='fno'] .toolbar-view .list-filter-open svg { color: var(--fno-blue); }
-:root[data-ui='fno'] .toolbar-view [data-record-count] { padding-inline: 10px; color: var(--fno-ink2); font-size: 13px; }
+:root[data-ui='fno'] .toolbar-view [data-record-count] { order: -1; border: 0; padding-inline: 0 10px; color: var(--fno-ink2); font-size: 13px; }
 
 /* ══ ৪. ছক (#20, #21, #24) ═══════════════════════════════════════════ */
 
@@ -384,7 +384,7 @@
         display: grid;
         grid-template-columns: minmax(0, 1fr) 300px;
         column-gap: 30px;
-        align-items: stretch;
+        align-items: start;
     }
     :root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] {
         grid-column: 2;
@@ -488,3 +488,170 @@
 /* #30 কোণ ০ — কার্ড, ড্রপডাউন, পপআপ */
 :root[data-ui='fno'] main :is([data-boxed], [role='dialog']) { border-radius: 0 !important; }
 :root[data-ui='fno'] .pops-onto-page { border-radius: 0 !important; }
+
+/* ══ ৬. সরাসরি বিক্রয়/ক্রয়ের কাউন্টার = F&O-র Sales order পাতা (CHECKLIST #28): বাঁয়ে "শিরোনাম" ফাস্ট-ট্যাব (ক্রেতা, কাগজের ঘর),
+   তারপর "লাইন"; ডানে FactBox — বিলের হিসাব, কাজের বোতাম, নীল "নিশ্চিত করুন"। ⛔ কেবল আঁকা আর জায়গা: প্রতিটা ঘর, সংখ্যা,
+   বোতাম আর F-চাবি আগের মতোই, একই ফর্মে — মোট আর পপআপের মোট একই হিসাব থেকে। ══════════════════════════════════════════ */
+/* সরু পর্দায় (এক কলাম) — ক্রেতা আগে, তারপর কাগজ আর লাইন, শেষে হিসাব; আগে ক্রেতার ঘর লাইনের নিচে পড়ত */
+@media (max-width: 1279px) {
+    :root[data-ui='fno'] main form:has(> .ds-left + .ds-side) { display: flex; flex-direction: column; }
+    :root[data-ui='fno'] main form:has(> .ds-left + .ds-side) > .ds-side { display: contents; }
+    :root[data-ui='fno'] main form:has(> .ds-left + .ds-side) > .ds-side > section { order: -1; }
+    :root[data-ui='fno'] main form:has(> .ds-left + .ds-side) > .ds-side > aside { order: 1; margin-top: 16px; padding-inline-start: 0 !important; border-inline-start: 0 !important; }
+}
+@media (min-width: 1280px) {
+    :root[data-ui='fno'] main form:has(> .ds-left + .ds-side) {
+        grid-template-columns: minmax(0, 1fr) 320px;
+        column-gap: 24px;
+        align-items: start;
+    }
+    /* ক্রেতার ঘর কাগজের মাথায় (F&O: General-এর প্রথম ঘর Customer Name); হিসাবের ফালি ডানে, নিচে নামলেও চোখে থাকে */
+    :root[data-ui='fno'] main form:has(> .ds-left + .ds-side) > .ds-side { display: contents; }
+    :root[data-ui='fno'] main form:has(> .ds-left + .ds-side) > .ds-side > section { grid-column: 1; grid-row: 1; }
+    :root[data-ui='fno'] main form:has(> .ds-left + .ds-side) > .ds-left { grid-column: 1; grid-row: 2; }
+    :root[data-ui='fno'] main form:has(> .ds-left + .ds-side) > .ds-side > aside {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        position: sticky;
+        top: 56px;
+    }
+}
+
+/* রঙিন বাঁ-রেখা, গোল কোণ, ছায়া, রঙিন জমিন — কিছুই নয়; সাদা পাতা */
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-gold { border-left: 0 !important; }
+:root[data-ui='fno'] main form:has(> .ds-left) :is(.ds-top, .ds-gold, aside, [data-boxed], [data-this-line], .ds-card, [data-tile]) {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-top { padding: 0 !important; border: 0 !important; background: transparent !important; }
+
+/* "সাধারণ" ফাস্ট-ট্যাব — ক্রেতা আর কাগজের ঘরগুলোর মাথা (১৮px মোটা, নিচে ২px #505c6d) */
+:root[data-ui='fno'] main form:has(> .ds-left + .ds-side) > .ds-side > section::before,
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-left > section.ds-gold::before {
+    content: var(--fno-t-header);
+    display: block;
+    margin: 0 0 12px;
+    padding: 14px 0 6px;
+    border-bottom: 1px solid var(--fno-rule);
+    color: var(--fno-ink);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-left > section.ds-gold::before { content: var(--fno-t-lines); margin-top: 8px; }
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-side > section .ds-gold {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+}
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-side > section [data-customer-picker] {
+    min-height: 29px;
+    border: 1px solid var(--fno-field) !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: var(--fno-ink) !important;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+}
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-side > section :is(button, a) { border-radius: 0 !important; }
+
+/* কাগজের ঘর আর পণ্যের ঘর — লেবেল ১৪px, ঘর ২৯px চৌকো (সাধারণ নিয়ম § ৯ থেকে) */
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-paper { border-bottom: 0; }
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-paper > label > span:first-child,
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-qtywrap label > span:first-child {
+    color: var(--fno-ink) !important;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+}
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-pick-hint { color: var(--fno-ink2); font-size: 12px; }
+
+/* "এই লাইন" — সবুজ বাক্স নয়: F&O-র ছোট FactBox (সাদা, ১px #d0d3d7, কালো লেখা) */
+:root[data-ui='fno'] main form:has(> .ds-left) [data-this-line] {
+    border: 1px solid var(--fno-line) !important;
+    background: #ffffff !important;
+    color: var(--fno-ink) !important;
+}
+:root[data-ui='fno'] main form:has(> .ds-left) [data-this-line] * { color: var(--fno-ink) !important; border-color: var(--fno-line) !important; }
+:root[data-ui='fno'] main form:has(> .ds-left) [data-this-line] .ds-amt { background: transparent !important; font-size: 24px; font-weight: 600; }
+:root[data-ui='fno'] main form:has(> .ds-left) [data-this-line] button {
+    border: 1px solid var(--fno-line) !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    font-size: 13px;
+}
+
+/* "লাইন" সাব-গ্রিড — ফ্রেম নয়, মাথা ১২px #505c6d */
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-left > section.ds-gold { border: 0 !important; background: transparent !important; }
+
+/* চার কার্ড (টাকা নেওয়া, ডেলিভারি, মন্তব্য, গাড়ি ও ভাড়া) — রঙিন জমিন নয়: সাদা, ১px #d0d3d7, নীল মাথা */
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-card {
+    border: 1px solid var(--fno-line) !important;
+    background: #ffffff !important;
+    color: var(--fno-ink) !important;
+}
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-card .ds-card-h { color: var(--fno-blue) !important; font-size: 14px; font-weight: 600; }
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-card .ds-card-r { color: var(--fno-ink2) !important; font-size: 13px; }
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-card:hover { background: var(--color-surface-hover) !important; }
+
+/* ডানের "হিসাব" FactBox — সাদা, বাঁয়ে ১px দাগ; লেবেল · · · মান; বড় অঙ্কে রঙিন জমিন নেই */
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-side > aside {
+    padding: 0 0 0 18px !important;
+    border: 0 !important;
+    border-inline-start: 1px solid var(--fno-line) !important;
+    background: transparent !important;
+}
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-side > aside::before {
+    content: var(--fno-t-stats);
+    display: block;
+    margin: 0 0 8px;
+    padding: 14px 0 6px;
+    border-bottom: 1px solid var(--fno-rule);
+    color: var(--fno-ink);
+    font-size: 16px;
+    font-weight: 600;
+}
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-side > aside :is(div, span):not([data-counter-buttons] *, [data-page-primary] *) {
+    background-color: transparent !important;
+    border-radius: 0 !important;
+}
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-side > aside > div:first-child > div:first-child { padding: 0 !important; border: 0 !important; }
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-side > aside [data-row] { color: var(--fno-ink) !important; font-size: 14px; }
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-side > aside [data-row] > span:first-child { color: var(--fno-ink) !important; }
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-side > aside > div:first-child > div:first-child > div:first-child > span:last-child {
+    color: var(--fno-ink) !important;
+    font-size: 24px;
+    font-weight: 600;
+}
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-side > aside [data-sign] {
+    border: 0 !important;
+    border-top: 1px solid var(--fno-line) !important;
+    font-weight: 600;
+}
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-side > aside [data-tile] {
+    border: 1px solid var(--fno-line) !important;
+    background: #ffffff !important;
+}
+
+/* কাজের বোতাম (F2…F9, Ctrl+X) — রঙিন ভরাট নয়: F&O-র কাজের সারির মতো সাদা, ১px #d0d3d7, কালো লেখা; বাতিল লাল লেখা */
+:root[data-ui='fno'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button] {
+    border: 1px solid var(--fno-line) !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    color: var(--fno-ink) !important;
+    box-shadow: none !important;
+}
+:root[data-ui='fno'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button] * { color: inherit !important; }
+:root[data-ui='fno'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button]:hover:not(:disabled) { background: var(--color-surface-hover) !important; }
+:root[data-ui='fno'] main form:has(> .ds-left) [data-counter-buttons] .ds-b8-danger { color: #a4262c !important; }
+:root[data-ui='fno'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button]:disabled { color: #6e6e6e !important; background: var(--fno-rail) !important; }
+/* পাকা করুন = F&O-র Post: নীল ভরাট, চৌকো */
+:root[data-ui='fno'] main form:has(> .ds-left) [data-page-primary] {
+    border-radius: 0 !important;
+    background: var(--fno-blue) !important;
+    color: #ffffff !important;
+}
+:root[data-ui='fno'] main form:has(> .ds-left) [data-page-primary]:disabled { background: #8fb0ec !important; }
+
+/* F&O-র FactBox ধূসর ফালি (#23) — কাউন্টারের হিসাবের ফালিও */
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-side > aside { padding: 0 16px 14px !important; background: var(--fno-rail) !important; border-inline-start: 1px solid var(--fno-line) !important; }
+:root[data-ui='fno'] main form:has(> .ds-left) .ds-side > aside::before { font-size: 20px; border-bottom-color: var(--fno-rule); }
