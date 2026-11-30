@@ -877,3 +877,126 @@ describe('the purchase list total row adds up its own columns', () => {
         expect(c.footUnload).toBe(c.lines.reduce((s, l) => s + c.unloadShareOf(l), 0))
     })
 })
+
+/*
+ * ⭐ অনেক পণ্যের শীট — মালিকের ok, ৩০ নভেম্বর ২০২৬ (নমুনা "ক্রয়-অনেক-পণ্য-শীট-নমুনা-৩০-নভেম্বর")।
+ * ⓘ প্রতিটা সারি হাতে যোগ করার একই পথে কার্টে ওঠে ([[addToCart()]]) — তাই দর ০ / বিক্রয়দর ছাড়া সারি এখানেও আটকায়।
+ */
+describe('অনেক পণ্যের শীট — সরাসরি ক্রয়', () => {
+    const sheet = () => {
+        const c = counter({
+            catalogue: [
+                product({ id: 1, name: 'নুডলস', code: 'SL-101', last_rate: 600, sales_price: 690, track_batch: true }),
+                product({ id: 2, name: 'চানাচুর', code: 'SL-104', last_rate: 1150, sales_price: 0 }),
+                product({ id: 3, name: 'জুস', code: 'SL-121', last_rate: 285, sales_price: 310 }),
+            ],
+            texts: {
+                paidMoreConfirm: 'বেশি দিচ্ছেন?', needRate: 'ক্রয়দর লিখুন', needSalesPrice: 'বিক্রয়দর লিখুন',
+                manyNeedSupplier: 'আগে সরবরাহকারী', manyStopped: ':name কার্টে ওঠেনি —', manyNeedQty: 'পরিমাণ লিখুন', manyLast: 'শেষ:',
+            },
+        })
+        c.$nextTick = fn => fn()
+        c.$root = { querySelector: () => null }
+        c.$refs = {}
+
+        return c
+    }
+
+    it('সরবরাহকারী না বাছলে শীট খোলে না — খোঁজার ঘর খোলে, কারণ লেখা', () => {
+        const c = sheet()
+        c.openMany()
+
+        expect(c.manyOpen).toBe(false)
+        expect(c.supplierPickerOpen).toBe(true)
+        expect(c.entryError).toBe('আগে সরবরাহকারী')
+    })
+
+    it('দর আগে এই সরবরাহকারীর শেষ দর, না থাকলে পণ্যের শেষ দর; বিক্রয়দর চলতি দাম', () => {
+        const c = sheet()
+        c.supplierId = '7'
+        c.lastRates = { 1: { rate: 620, on: '22-11' } }
+        c.openMany()
+
+        expect(c.manyOpen).toBe(true)
+        expect(c.manyBox(1).rate).toBe('620')
+        expect(c.manyBox(3).rate).toBe('285')
+        expect(c.manyBox(1).sales_price).toBe('690')
+        expect(c.manyBox(2).sales_price).toBe('')
+    })
+
+    it('"এই সরবরাহকারীর" ছাঁকনিতে কেবল তাঁর কাছে কেনা পণ্য আর লেখা সারি; যোগফল কেবল লেখা সারির', () => {
+        const c = sheet()
+        c.supplierId = '7'
+        c.lastRates = { 1: { rate: 620 } }
+
+        expect(c.manyList.map(p => p.id)).toEqual([1])
+
+        c.manyBox(3).qty = '28'
+        c.manyBox(3).rate = '275'
+        c.manyBox(1).qty = '120'
+
+        expect(c.manyList.map(p => p.id)).toEqual([1, 3])
+        // ⭐ হাতে মেলানো: 120 × 620 = 74,400; 28 × 275 = 7,700 → 82,100
+        expect(c.manyTotals).toEqual({ items: 2, qty: 148, free: 0, amount: 82100 })
+
+        c.manySearch = 'জুস'
+        expect(c.manyList.map(p => p.id)).toEqual([3])
+        expect(c.manyTotals.amount).toBe(82100)
+    })
+
+    it('কার্টে দিন — প্রতিটা লেখা সারি কার্টে, দর/বিক্রয়দর/ফ্রি/ছাড়/লট সহ; শীট বন্ধ, সারিগুলো খালি', () => {
+        const c = sheet()
+        c.supplierId = '7'
+        c.lastRates = { 1: { rate: 620 } }
+        Object.assign(c.manyBox(1), { qty: '120', free_qty: '10', batch_no: 'SN-2611', expiry_date: '2027-05-31' })
+        Object.assign(c.manyBox(3), { qty: '72', rate: '980', discount: '500' })
+        c.manyOpen = true
+
+        expect(c.applyMany()).toBe(true)
+        expect(c.lines).toHaveLength(2)
+        expect(c.lines[0]).toMatchObject({ id: 1, qty: '120', free_qty: '10', rate: '620', sales_price: '690', batch_no: 'SN-2611', expiry_date: '2027-05-31' })
+        expect(c.lines[1]).toMatchObject({ id: 3, qty: '72', rate: '980', sales_price: '310', discount: '500.0000' })
+        expect(c.manyOpen).toBe(false)
+        expect(c.manyTotals.items).toBe(0)
+    })
+
+    it('বিক্রয়দর নেই এমন সারিতে থামে — আগেরগুলো কার্টে, এটা আর পরেরগুলো শীটে, বার্তায় পণ্যের নাম', () => {
+        const c = sheet()
+        c.supplierId = '7'
+        c.manyBox(1).qty = '10'
+        c.manyBox(2).qty = '5'
+        c.manyBox(3).qty = '4'
+        c.manyOpen = true
+
+        expect(c.applyMany()).toBe(false)
+        expect(c.lines.map(l => l.id)).toEqual([1])
+        expect(c.manyOpen).toBe(true)
+        expect(c.manyError).toBe('চানাচুর কার্টে ওঠেনি — বিক্রয়দর লিখুন')
+        expect(c.manyTyped(2)).toBe(true)
+        expect(c.manyTyped(3)).toBe(true)
+        expect(c.entryError).toBe('')
+    })
+
+    it('কেবল ফ্রি, পরিমাণ নেই — নীরবে বাদ নয়, থেমে বলে', () => {
+        const c = sheet()
+        c.supplierId = '7'
+        c.manyBox(1).free_qty = '3'
+        c.manyOpen = true
+
+        expect(c.applyMany()).toBe(false)
+        expect(c.lines).toHaveLength(0)
+        expect(c.manyError).toBe('নুডলস কার্টে ওঠেনি — পরিমাণ লিখুন')
+    })
+
+    it('দর বদলালে কত বাড়ল/কমল — শেষ দরের পাশে', () => {
+        const c = sheet()
+        c.lastRates = { 2: { rate: 1150 }, 3: { rate: 285 } }
+        c.manyBox(2).rate = '1180'
+        c.manyBox(3).rate = '275'
+
+        expect(c.manyRateMoved(2)).toBe(30)
+        expect(c.manyHintClass(2)).toBe('is-up')
+        expect(c.manyHintClass(3)).toBe('is-down')
+        expect(c.manyRateMoved(1)).toBe(0)
+    })
+})

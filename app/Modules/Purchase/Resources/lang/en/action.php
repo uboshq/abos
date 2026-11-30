@@ -106,4 +106,5 @@ return [
     'yes_confirm' => 'Yes, make it final',
     'yes_draft' => 'Yes, keep the draft',
     'yes_take_goods' => 'Yes, goods taken',
+    'many_apply' => 'Add to cart',
 ];

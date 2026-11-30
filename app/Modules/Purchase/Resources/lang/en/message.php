@@ -194,6 +194,9 @@ return [
     'ready_need_carrier' => 'There is a fare but no carrier (transport)',
     'final_confirm_question' => 'Once final it cannot be changed — sure?',
     'final_draft_question' => 'The draft can be opened from "Pending" and finished later. Keep it?',
-    'many_items_soon' => 'Many items for a purchase (rate, sale price, lot per row) is being built — coming soon.',
+    'many_need_supplier' => 'Choose the supplier first — the sheet takes each rate from the last price paid to them.',
+    'many_stopped' => ':name was not added —',
+    'many_need_qty' => 'enter a quantity (a purchase line cannot be free only).',
+    'many_nothing_until_apply' => 'Nothing goes on the bill until you press "Add to cart". Cancel leaves everything as it was. · Esc = close',
     'scheme_hint' => 'Company scheme — how much came free with how much bought, on the last bill from this supplier',
 ];
