@@ -119,8 +119,10 @@ final class OdooLook
                         $apps[$a] = ['icon' => $module['icon'], 'code' => $module['code']];
                     }
                     $title = $m === '' ? $module['label'] : __('odoo.menu_'.$m);
-                    // ⓘ মেনুর ভিতরে ভাগের মাথা (Odoo-র `dropdown-header`, যেমন Sales › Configuration-এ "Sales Orders") = ABOS মডিউলের নাম
-                    $item['section'] = $module['label'];
+                    // ⓘ মেনুর ভিতরে ভাগের মাথা (Odoo-র `dropdown-header`, যেমন Sales › Configuration-এ "Sales Orders") = ABOS-এর গুচ্ছ
+                    //   (উদ্ধৃতি, অর্ডার …), গুচ্ছ না থাকলে দলের নাম (লেনদেন, মাস্টার …) — `section` চাবিটা ABOS-এর নিজের, তাই আলাদা চাবি
+                    $headKey = 'core.menu.'.($cluster !== '' ? $cluster : (string) $group);
+                    $item['odoo_head'] = \Illuminate\Support\Facades\Lang::has($headKey) ? __($headKey) : $module['label'];
                     $apps[$a]['menus'][$title][] = $item;
                 }
             }

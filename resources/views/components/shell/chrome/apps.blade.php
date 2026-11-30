@@ -71,7 +71,7 @@
                                 @class(['odoo-menu-btn', 'is-here' => $here])>{{ $title }}</button>
                         <div x-show="open" x-cloak class="odoo-menu-dd pops-onto-page" role="menu">
                             {{-- ⓘ ভাগ থাকলে প্রতিটা ভাগ একটা `role="group"` (মেনুর ভিতরে খালি লেখা চলে না — ARIA), মাথাটা তার নাম --}}
-                            @php $groups = $links->groupBy(fn ($i) => $i['section'] ?? ''); @endphp
+                            @php $groups = $links->groupBy(fn ($i) => $i['odoo_head'] ?? ''); @endphp
                             @foreach ($groups as $sec => $rows)
                                 <div @if ($groups->count() > 1) role="group" aria-label="{{ $sec }}" class="odoo-menu-grp" @else role="none" @endif>
                                     @if ($groups->count() > 1)
