@@ -143,8 +143,14 @@ final class TheNightKeepsWhatTheScreenSaidTest extends TestCase
 
     public function test_the_history_page_shows_last_month_and_receivable_then_reaches_compare(): void
     {
-        // ⓘ গত মাসের আজকের দিনে রাতের হিসাব
-        $then = Carbon::today()->subMonthNoOverflow();
+        /*
+         * ⓘ তুলনার পাতা যে রাতটা খোঁজে, ঠিক সেই রাতের হিসাব — [[Trend::previous()]] দিয়েই, হাতে নয়।
+         * ⛔ ৩০ নভেম্বর ২০২৬ (PHP 8.5-এর পুরো দৌড়ে আর main-এ লাল): আগে "গত মাসের আজকের দিন" (৩০ অক্টোবর) ধরা হত। কিন্তু মাসের
+         * শেষ দিনে "এই মাস" গোটা মাস, আর পাতা মেলায় আগের মাসের **শেষ দিনের** (৩১ অক্টোবর) সাথে — পাতা ঠিক, পরীক্ষার তারিখ ভুল;
+         * কেবল ছোট মাসের শেষ দিনে লাল হত (৩০ এপ্রিল/জুন/সেপ্টেম্বর/নভেম্বর, ফেব্রুয়ারির শেষ)।
+         */
+        $then = Carbon::parse(Trend::previous(Trend::PREVIOUS_MONTH,
+            Carbon::today()->startOfMonth()->toDateString(), Carbon::today()->toDateString())['to']);
         Carbon::setTestNow($then->copy()->setTime(23, 55));
         $this->sell('2', '2500');
         $this->artisan('abos:owner-snapshot')->assertSuccessful();
