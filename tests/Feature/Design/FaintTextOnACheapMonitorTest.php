@@ -62,10 +62,8 @@ class FaintTextOnACheapMonitorTest extends TestCase
         'apps|dark|--color-badge-success-ink' => "Odoo 17's own badge colours, owner's choice 1 Dec 2026 (100% copy)",
         'apps|dark|--color-badge-danger-ink' => "Odoo 17's own badge colours, owner's choice 1 Dec 2026 (100% copy)",
 
-        // Oracle Redwood-এর #8A8681 — ক্রিম জমিনে তার নিজের ধূসর।
-        'redwood|light|--color-ink-muted' => 'Redwood-এর নিজের #8A8681',
-        'redwood|light|--color-topnav-ink-muted' => 'Redwood-এর নিজের #8A8681',
-        'redwood|light|--color-footer-ink' => 'Redwood-এর নিজের #8A8681',
+        // ⓘ Redwood-এর #8A8681-এর তিনটা ছাড় উঠে গেছে — ১ ডিসেম্বর ২০২৬ থেকে Redwood রূপ Oracle JET 21.1-এর নিজের দ্বিতীয় কালি
+        //   (neutral-190-এর ৭০% = #5C5B5A), যেটা AA পাশ করে।
     ];
 
     /**
