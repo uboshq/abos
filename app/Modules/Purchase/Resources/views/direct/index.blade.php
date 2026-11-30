@@ -65,7 +65,7 @@
               ]),
               texts: @js([
                   'paidMoreConfirm' => __('purchase::message.paid_more_confirm'),
-                  {{-- তালিকার নিচের "সর্বমোট · N পণ্য" (নমুনা ২৭ নভেম্বর) --}}
+                  {{-- তালিকার নিচের “সর্বমোট · N পণ্য” (নমুনা ২৭ নভেম্বর) --}}
                   'grandTotal' => __('sales::field.grand_total'),
                   'items' => __('purchase::field.items'),
 

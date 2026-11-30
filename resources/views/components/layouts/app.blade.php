@@ -307,7 +307,7 @@
 
     {{-- ⓘ কাউন্টার ট্যাবে উপরে কাউন্টারের পট্টি আর নিচে কোনো বার নেই — সারিটা বাকি জায়গাটুকুই নেয় (flex-1), পুরো পর্দা (min-h-dvh) নয়;
          নইলে পট্টির ৪৪px নিচে উপচে পাতা স্ক্রল করত (navy/blue, নমুনার পাশে রেখে দেখা, ২৯ নভেম্বর ২০২৬) --}}
-    <div @class(['flex flex-1', 'min-h-dvh' => ! $fullBar && ! $counter]) @if ($counter) data-counter-wrap @endif>
+    <div @class(['flex flex-1', 'min-h-dvh' => ! $fullBar && ! $counter])@if ($counter) data-counter-wrap @endif>
         {{-- বাঁ পাশের তালিকা — `rail` আর `quiet`, দুইটাতেই।
 
              দুইটার তফাত তালিকায় নয়, **উপরে**: `rail` তালিকার সাথে

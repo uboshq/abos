@@ -38,6 +38,8 @@
                       transition-colors hover:bg-(--color-surface-hover)',
     // ⓘ বোতামের লেখা — কাউন্টারে "অনেক পণ্য" (মালিক, ৪ অক্টোবর ২০২৬); না দিলে আগের লেখা
     'label' => null,
+    // ⓘ বোতামের সামনের চিহ্ন (Lucide নাম) — ABOS-এর কাউন্টারে "list-plus", ক্রয়ের বোতামের মতো (মালিক, ২৯ নভেম্বর ২০২৬); না দিলে চিহ্ন নেই
+    'icon' => null,
 ])
 
 @php
@@ -77,6 +79,7 @@
                })">
 
     <button type="button" @click="open = true" class="{{ $buttonClass }}">
+        @if ($icon)<x-ui.licon :name="$icon" :size="18" />@endif
         {{ $label ?? __('sales::bulk.open') }}
     </button>
 

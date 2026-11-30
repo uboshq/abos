@@ -320,3 +320,56 @@ form[data-abos-counter] .ds-sb-where .ds-sb-v small { font-size: 11px; font-weig
 /* ছোট লেখা কখনো দুই লাইনে ভাঙে না — টাইলের নাম, নিচের ছোট লেখা আর ডানের লেখা এক লাইনে, না ধরলে … (মালিক, ২৮ নভেম্বর: ডেমোতে ভাঙছিল) */
 form[data-abos-counter] .ds-ct .ds-cn, form[data-abos-counter] .ds-ct .ds-cn small, form[data-abos-counter] .ds-ct .ds-cv,
 form[data-abos-counter] .ds-ct .ds-cv small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* ════ বোতামের নতুন জায়গা (মালিক, ২৯ নভেম্বর ২০২৬) — অনেক পণ্য উপরে খোঁজার সারির ডানে; ঘর খালি করুন টাইলের সারিতে কার্টের উপরে;
+   টাইলের মাপ: বিক্রয়যোগ্য আর ফ্রি একটু ছোট, শেষ দর যতটুকু লাগে, বেগুনি সবচেয়ে বড়, অবস্থান বড়; টাকা · উপহার · কার্ট উঁচু ও স্পষ্ট.
+   ⓘ ঘর আধা-কলামে মাপা (প্রতি ঘর ২ ভাগ, টাকা ৩), শেষে উপহার ১০৪px আর কার্ট ১৮০px — দুই সারিতে একই ছক ════ */
+@media (min-width: 768px) {
+    form[data-abos-counter] .ds-qtyrow, form[data-abos-counter] .ds-stockrow { grid-template-columns: repeat(17, minmax(0, 1fr)) 104px 180px !important; }
+    form[data-abos-counter] :is(.ds-qtyrow, .ds-stockrow).ds-nofree { grid-template-columns: repeat(13, minmax(0, 1fr)) 104px 180px !important; }
+    form[data-abos-counter] :is(.ds-qtyrow, .ds-stockrow).ds-nodisc { grid-template-columns: repeat(15, minmax(0, 1fr)) 104px 180px !important; }
+    form[data-abos-counter] :is(.ds-qtyrow, .ds-stockrow).ds-nofree.ds-nodisc { grid-template-columns: repeat(11, minmax(0, 1fr)) 104px 180px !important; }
+    form[data-abos-counter] .ds-qtyrow > * { grid-column: span 2; }
+    form[data-abos-counter] .ds-qtyrow > :has([data-line-amount]) { grid-column: span 3; }
+    form[data-abos-counter] .ds-qtyrow > .ds-gift-btn { grid-column: -3 / -2; }
+    form[data-abos-counter] .ds-qtyrow > button[data-cart-button] { grid-column: -2 / -1; }
+    form[data-abos-counter] .ds-qtyrow [data-line-amount] { height: 48px !important; font-size: 17px !important; font-weight: 800 !important; }
+    form[data-abos-counter] .ds-qtyrow > :is(.ds-gift-btn, button[data-cart-button]) { height: 48px !important; font-size: 16px !important; font-weight: 800 !important; }
+    form[data-abos-counter] .ds-stockrow > .ds-clear-tile { grid-column: -2 / -1; }
+}
+form[data-abos-counter] .ds-clear-tile { height: 58px; border-radius: 12px; border: 1.5px solid #fca5a5; background: #fee2e2; color: #b91c1c;
+    display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 700; white-space: nowrap; min-width: 0; overflow: hidden; }
+form[data-abos-counter] .ds-clear-tile:hover { background: #fecaca; }
+form[data-abos-counter] .ds-clear-tile:focus-visible { outline: 2px solid #b91c1c; outline-offset: 2px; }
+form[data-abos-counter] .ds-many-top { width: 180px; align-self: center; }
+form[data-abos-counter] .ds-many-btn, form[data-abos-purchase] .ds-many-btn { width: 100%; height: 44px; border-radius: 10px; border: 1.5px solid #0b7285; background: #fff;
+    color: #0e5f73; font-size: 15px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+form[data-abos-counter] .ds-many-btn:hover:not(:disabled) { background: #f0f9fb; }
+form[data-abos-counter] .ds-many-btn:focus-visible, form[data-abos-purchase] .ds-many-btn:focus-visible { outline: 2px solid #0b7285; outline-offset: 2px; }
+@media (max-width: 767.98px) { form[data-abos-counter] .ds-many-top { width: auto; } }
+/* ঘর খালি করুন — টকটকে লাল, সাদা লেখা, বড় হরফ, নিচে ব্যাকস্পেস চিহ্ন (মালিক, ২৯ নভেম্বর ২০২৬); ক্রয়েরটাও একই */
+form:is([data-abos-counter], [data-abos-purchase]) :is(.ds-clear-tile, .pv2-clear) { background: #dc2626 !important; border: 0 !important; color: #fff !important;
+    flex-direction: column; gap: 1px; line-height: 1.1; text-shadow: 0 1px 1px rgb(0 0 0 / .2); box-shadow: 0 3px 8px rgb(185 28 28 / .3); }
+form:is([data-abos-counter], [data-abos-purchase]) :is(.ds-clear-tile, .pv2-clear):hover { background: #b91c1c !important; filter: none; }
+form:is([data-abos-counter], [data-abos-purchase]) :is(.ds-clear-tile, .pv2-clear):focus-visible { outline: 2px solid #7f1d1d; outline-offset: 2px; }
+form:is([data-abos-counter], [data-abos-purchase]) .ds-clear-top { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 800; white-space: nowrap; }
+/* উপহার টাইলের সারিতে, ঘর খালি করুন-এর বাঁয়ে; নিচে "কার্টে দিন" দুই কলাম জুড়ে (মালিক, ২৯ নভেম্বর ২০২৬ — NEXUS-এর নমুনার মতো) */
+@media (min-width: 768px) {
+    form[data-abos-counter] .ds-stockrow > .ds-gift-tile { grid-column: -3 / -2; }
+    form[data-abos-counter] .ds-qtyrow > button[data-cart-button] { grid-column: -3 / -1; font-size: 17px !important; }
+}
+form[data-abos-counter] .ds-stockrow > .ds-gift-tile { height: 58px; border-radius: 12px; border: 1.5px solid #fdba74; background: #ffedd5; color: #c2410c;
+    display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 700; white-space: nowrap; min-width: 0; overflow: hidden; }
+form[data-abos-counter] .ds-stockrow > .ds-gift-tile:hover:not(:disabled) { background: #fed7aa; }
+form[data-abos-counter] .ds-stockrow > .ds-gift-tile:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
+/* মালিক, ২৯ নভেম্বর ২০২৬ (৩): ঘর খালি করুন — ঝুড়ি নয়, সামনে ব্যাকস্পেস চিহ্ন, লেখা আরো বড়; কার্টে দিন — ট্রলির চিহ্ন, লেখা বড় */
+form:is([data-abos-counter], [data-abos-purchase]) .ds-clear-top { font-size: 19px; gap: 8px; }
+form[data-abos-counter] .ds-qtyrow > button[data-cart-button] { font-size: 19px !important; gap: 8px !important; }
+form[data-abos-counter] .ds-qtyrow > button[data-cart-button] svg { width: 22px !important; }
+form[data-abos-purchase] .pv2-cartcell > button[data-cart-button] { font-size: 19px !important; }
+/* কোম্পানির স্কিম — ফ্রি টাইলের মাথার সারির ডানে, সাদা আভার পিলে (মালিক, ২৯ নভেম্বর ২০২৬) */
+form[data-abos-counter] .ds-sb-lrow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+form[data-abos-counter] .ds-sb-lrow > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+form[data-abos-counter] .ds-sb-scheme { margin-inline-start: auto; flex: none; white-space: nowrap; font-size: 12px; font-weight: 600; background: rgb(255 255 255 / .24);
+    border-radius: 999px; padding: 1px 8px; }
+form[data-abos-counter] .ds-sb-scheme b { font-size: 15px; font-weight: 800; }
