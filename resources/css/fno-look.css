@@ -671,10 +671,10 @@
 :root[data-ui='fno'] .fno-dash-left { flex: 0 0 325px; padding: 0 30px; }
 :root[data-ui='fno'] .fno-cal { text-align: center; }
 :root[data-ui='fno'] .fno-cal-m { display: flex; justify-content: center; gap: 14px; margin: 26px 0 16px; color: var(--fno-ink); font-size: 16px; }
-:root[data-ui='fno'] .fno-cal table { width: 100%; border-collapse: collapse; }
-:root[data-ui='fno'] .fno-cal :is(th, td) { height: 35px; padding: 0; color: var(--fno-ink); font-size: 13px; font-weight: 400; }
-:root[data-ui='fno'] .fno-cal th { color: var(--fno-ink2); }
-:root[data-ui='fno'] .fno-cal td.is-today { background: var(--fno-blue); color: #ffffff; }
+:root[data-ui='fno'] .fno-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+:root[data-ui='fno'] .fno-cal-grid > span { display: grid; place-items: center; height: 35px; color: var(--fno-ink); font-size: 13px; }
+:root[data-ui='fno'] .fno-cal-grid > .fno-cal-wd { color: var(--fno-ink2); }
+:root[data-ui='fno'] .fno-cal-grid > .is-today { background: var(--fno-blue); color: #ffffff; }
 :root[data-ui='fno'] .fno-work-h { margin: 28px 0 8px; color: var(--fno-ink); font-size: 16px; font-weight: 600; }
 :root[data-ui='fno'] .fno-work { margin: 0; padding: 0; list-style: none; }
 :root[data-ui='fno'] .fno-work a { display: flex; justify-content: space-between; gap: 8px; min-height: 32px; align-items: center; color: var(--fno-blue); font-size: 14px; text-decoration: none; }
@@ -726,3 +726,10 @@
 /* মাপ মিলিয়ে (getComputedStyle, ৩০ নভেম্বর): সারি ৪৫px ছিল — সারির কাজের বোতাম ৪৪px (আঙুলের মাপ) ঠেলত; F&O-র সারি ~৩১px (#21) */
 :root[data-ui='fno'] .ui-list:not(.as-cards) td:last-child button { min-height: 28px; height: 28px; }
 :root[data-ui='fno'] .ui-list:not(.as-cards) [data-row-menu] { width: 28px; height: 28px; min-height: 28px; border: 0; }
+
+/* ⓘ ব্লেডের নিজের শ্রেণি — বান্ডিলে নেই এমন Tailwind মাপ (size-12, size-[4px], text-[19px]) নয় (AClassTheBundleNeverHeardOfDoesNothingTest) */
+:root[data-ui='fno'] .fno-waffle { display: grid; place-items: center; width: 48px; height: 48px; color: var(--color-topbar-ink); transition: background-color .1s; }
+:root[data-ui='fno'] .fno-waffle:hover { background: var(--color-topbar-hover); }
+:root[data-ui='fno'] .fno-dot { display: block; width: 4px; height: 4px; background: currentColor; }
+:root[data-ui='fno'] .fno-q { font-size: 19px; line-height: 1; }
+:root[data-ui='fno'] .fno-dash { display: block; }

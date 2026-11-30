@@ -416,6 +416,8 @@ class AClonePromisedAShapeAndDrewAnotherTest extends TestCase
             'blue' => 'none', // মালিকের নীল প্যানেল — navy-র মতোই মেনু বাঁয়ের রেলে (১৮ নভেম্বর ২০২৬)
             'rose' => 'none',
             'dynamic' => 'none',
+            // F&O — মেনু বাঁয়ের ৪৮px আইকন-রেলের ≡-এ, উপরে পটি নেই (৩০ নভেম্বর ২০২৬)
+            'fno' => 'none',
             'redwood' => 'none',
             'linear' => 'none',
 

@@ -34,22 +34,14 @@
         <div class="fno-dash-left">
             <div class="fno-cal" aria-label="{{ $fnoToday->translatedFormat('F Y') }}">
                 <p class="fno-cal-m"><span>{{ $fnoToday->translatedFormat('F') }}</span> <span class="tabular">{{ $fnoToday->format('Y') }}</span></p>
-                <table>
-                    <thead><tr>@foreach ($fnoWeek as $d)<th scope="col">{{ $d }}</th>@endforeach</tr></thead>
-                    <tbody>
-                        @for ($cell = 0, $day = 1; $day <= $fnoDays; $cell += 7)
-                            <tr>
-                                @for ($i = 0; $i < 7; $i++)
-                                    @if (($cell + $i) < $fnoLead || $day > $fnoDays)
-                                        <td></td>
-                                    @else
-                                        <td @class(['tabular', 'is-today' => $day === $fnoToday->day]) @if ($day === $fnoToday->day) aria-current="date" @endif>{{ $day++ }}</td>
-                                    @endif
-                                @endfor
-                            </tr>
-                        @endfor
-                    </tbody>
-                </table>
+                {{-- ⓘ ছক নয়, ৭ কলামের গ্রিড — দিনগুলো তথ্যের সারি নয়, তাই কোনো তালিকার নাম (ui-list …) লাগে না --}}
+                <div class="fno-cal-grid">
+                    @foreach ($fnoWeek as $d)<span class="fno-cal-wd">{{ $d }}</span>@endforeach
+                    @for ($i = 0; $i < $fnoLead; $i++)<span></span>@endfor
+                    @for ($day = 1; $day <= $fnoDays; $day++)
+                        <span @class(['tabular', 'is-today' => $day === $fnoToday->day]) @if ($day === $fnoToday->day) aria-current="date" @endif>{{ $day }}</span>
+                    @endfor
+                </div>
             </div>
 
             @if ($fnoWork->isNotEmpty())

@@ -15,11 +15,11 @@
                 @click="open = ! open"
                 @keydown.escape.window="open = false"
                 :aria-expanded="open ? 'true' : 'false'"
-                class="grid size-12 place-items-center text-(--color-topbar-ink) transition-colors hover:bg-(--color-topbar-hover)"
+                class="fno-waffle"
                 aria-label="{{ __('core.ui.launcher') }}">
             <span class="grid grid-cols-3 gap-[3px]" aria-hidden="true">
                 @for ($i = 0; $i < 9; $i++)
-                    <span class="block size-[4px] bg-current"></span>
+                    <span class="fno-dot"></span>
                 @endfor
             </span>
         </button>
@@ -51,7 +51,7 @@
     @if (\Illuminate\Support\Facades\Route::has('release.notes'))
         <a href="{{ route('release.notes') }}" data-fno-help class="fno-appbar-icon" data-no-prefetch
            title="{{ __('dynamic.help') }}" aria-label="{{ __('dynamic.help') }}">
-            <span aria-hidden="true" class="text-[19px] leading-none">?</span>
+            <span aria-hidden="true" class="fno-q">?</span>
         </a>
     @endif
 
