@@ -862,8 +862,9 @@ export default function directPurchase({
 
                 this.manyRows[key] = {
                     qty: '', free_qty: '', discount: '', batch_no: '', expiry_date: '',
-                    rate: rate === '' ? '' : String(rate),
-                    sales_price: Number(product.sales_price) > 0 ? String(product.sales_price) : '',
+                    // ⓘ Number(...) — সার্ভারের '100.0000' ঘরে '100' হয়ে বসে (চার শূন্যের লেজ চোখে বাধা, ব্রাউজার-গেট ১ ডিসেম্বর)
+                    rate: rate === '' ? '' : String(Number(rate)),
+                    sales_price: Number(product.sales_price) > 0 ? String(Number(product.sales_price)) : '',
                 };
             }
 

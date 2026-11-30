@@ -84,9 +84,13 @@
     </button>
 
     {{-- পুরো পর্দা জুড়ে, কারণ শীটটাই তখন কাজ — আর ছোট বাক্সে চারশো সারি
-         মানে ভেতরে আরেকটা স্ক্রল, যেখানে মানুষ ভুল সারিতে টাইপ করেন। --}}
+         মানে ভেতরে আরেকটা স্ক্রল, যেখানে মানুষ ভুল সারিতে টাইপ করেন।
+         ⛔ `x-teleport="body"` — ১ ডিসেম্বর ২০২৬ (ব্রাউজার-গেট): পাতার ভিতরের স্তরে থাকায় কাউন্টারে উপরের বার মোটের ঘর,
+         বাঁয়ের মেনু পণ্যের নাম আর নিচের পাড় "প্রয়োগ" বোতাম ঢেকে রাখত — শীট খোলা যেত, কাজ শেষ করা যেত না।
+         ⓘ টেলিপোর্টেও প্রেক্ষাপট একই `bulkSheet`; শীটের কোনো ঘরে `name` নেই, তাই ফর্মের বাইরে গেলেও কিছু হারায় না। --}}
+    <template x-teleport="body">
     <div x-show="open" x-cloak
-         class="fixed inset-0 z-50 flex flex-col bg-(--color-surface-app)"
+         class="fixed inset-0 z-90 flex flex-col bg-(--color-surface-app)"
          role="dialog" aria-modal="true"
          @keydown.escape.window="open = false">
 
@@ -220,4 +224,5 @@
             </div>
         </div>
     </div>
+    </template>
 </div>

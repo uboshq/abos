@@ -32,7 +32,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-    "file": "assets/base-FnffKkvC.css",
+    "file": "assets/base-27ByV6w4.css",
     "name": "base",
     "names": [
       "base.css"
@@ -77,7 +77,7 @@
     "isEntry": true
   },
   "resources/css/pages/counter.css": {
-    "file": "assets/counter-DTKOUlvp.css",
+    "file": "assets/counter-uV6m-d2V.css",
     "name": "counter",
     "names": [
       "counter.css"
@@ -95,7 +95,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DRc4eIDp.js",
+    "file": "assets/app-DqjeWbXf.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

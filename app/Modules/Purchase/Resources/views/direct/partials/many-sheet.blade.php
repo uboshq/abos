@@ -1,7 +1,10 @@
 {{-- ⭐ অনেক পণ্য — সরাসরি ক্রয়, পুরো পর্দার শীট। মালিকের ok, ৩০ নভেম্বর ২০২৬ (নমুনা "ক্রয়-অনেক-পণ্য-শীট-নমুনা-৩০-নভেম্বর")।
      কেবল ABOS-এর রূপে। চালান হাতে উপর থেকে নিচে কেবল পরিমাণ — দর এই সরবরাহকারীর শেষ দর, বিক্রয়দর চলতি দাম, লট-মেয়াদ ঐচ্ছিক।
      ⓘ যুক্তি [[direct-purchase.js]]-এর `openMany()`…`applyMany()`; প্রতিটা সারি হাতে যোগ করার একই পথে কার্টে ওঠে ([[addToCart()]])।
-     ⛔ শীটের কোনো ঘরে `name` নেই — ফর্মের ভিতরে, তাই নাম থাকলে এগুলোও পাঠানো হত; আর Enter ফর্ম পাঠায় না (`.prevent`)। --}}
+     ⛔ শীটের কোনো ঘরে `name` নেই — কিছুই পাঠানো হয় না; আর Enter কিছু পাঠায় না (`.prevent`)।
+     ⛔ `x-teleport="body"` — পাতার ভিতরের স্তরে থাকলে উপরের বার, বাঁয়ের মেনু আর নিচের পাড় শীটের উপরে বসত, আর "কার্টে দিন" চাপা যেত না
+     (ব্রাউজার-গেট, ১ ডিসেম্বর ২০২৬)। ⓘ টেলিপোর্টেও Alpine-এর প্রেক্ষাপট একই কাউন্টার; CSS তাই `[data-many-sheet]` ধরে, ফর্ম ধরে নয়। --}}
+<template x-teleport="body">
 <div x-show="manyOpen" x-cloak class="pm-sheet" role="dialog" aria-modal="true" aria-labelledby="pm-title"
      @keydown.escape.window="closeMany()" @keydown.enter.prevent data-many-sheet>
 
@@ -69,7 +72,7 @@
                                    x-model="manyBox(p.id).sales_price" aria-label="{{ __('purchase::field.many_sale') }}"></td>
                         <td>
                             <input type="text" maxlength="60" autocomplete="off" class="pm-in pm-lot" x-show="p.track_batch"
-                                   x-model="manyBox(p.id).batch_no" placeholder="{{ $lotHint ?: '—' }}" aria-label="{{ __('purchase::field.many_lot') }}">
+                                   x-model="manyBox(p.id).batch_no" placeholder="—" aria-label="{{ __('purchase::field.many_lot') }}">
                             <span class="pm-none" x-show="! p.track_batch">—</span>
                         </td>
                         <td>
@@ -106,3 +109,4 @@
         </div>
     </div>
 </div>
+</template>
