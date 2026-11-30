@@ -359,7 +359,8 @@ final class Ui
                 'sections' => 'plain',
                 'nav' => 'rail',
                 'topnav' => 'none',
-                'band' => 'chevrons',
+                // ⭐ তীর-পটি নেই — Business Central-এর তালিকায় নেই (মালিক, ৩০ নভেম্বর ২০২৬: "অরিজিনালে যা যা আছে 100% তাই তাই নেবা")
+                'band' => 'none',
                 'density' => 'dense',
                 'swatch' => '#0078d4',
                 'ink' => '#242424',

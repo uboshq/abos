@@ -20,28 +20,17 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Dynamics 365-এর তীরগুলো — আঁকা হয়, ঠিক জায়গায়, আর সংখ্যাটা সত্যি।
+ * ⭐ "Dynamic" = Business Central — আর BC-র তালিকার মাথায় ধাপের তীর-পটি নেই, তাই এখানেও নেই।
  *
- * ── কী বলা হয়েছিল, ২৯ আগস্ট ২০২৬ ─────────────────────────────────────
- * *"dynamic 365 er rup tik nokol hoyni ava dms e deke tik koro"* —
- * D365-এর রূপটা ঠিক নকল হয়নি, Ava ও DMS দেখে মেলাতে হবে।
+ * ── কী বদলাল, ৩০ নভেম্বর ২০২৬ ───────────────────────────────────────
+ * মালিক: *"অরিজিনালে যা যা আছে 100% তাই তাই নেবা … একটা বিন্দু যদি এরকম থাকে, এই বিন্দুটার ওইভাবেই সেম সেম করবা"*।
+ * ২৯ আগস্টের তীর-পটি এসেছিল DMS-এর D365 **Unified Interface** নকল থেকে ("A real chevron bar … per stage"); ১৯ নভেম্বর
+ * রূপটা Business Central হয়েছে ("ok final"), আর BC-র Sales Invoices / Customers তালিকায় ([[d365-business-central/CHECKLIST]]
+ * #১৪–১৯) এমন কোনো পটি নেই। তাই পটিটা গেল — কোনো সংখ্যা হারায়নি: প্রতিটা ধাপের গোনা তালিকার ছাঁকনিতে আর ডানের FactBox-এ।
  *
- * মিলিয়ে দেখা গেল রং ও কাঠামো বেশিরভাগই ঠিক ছিল, আর DMS-এর নিজের
- * প্যালেটে তার প্রমাণও লেখা: নেভি শেল `#0B2A4A`, সাইট ম্যাপ `#F5F5F5`
- * ("Fluent's own", ওদের মন্তব্য), নিচে পিন করা এরিয়া-সুইচার, ওয়াফল।
- *
- * **যেটা ছিল না** সেটা DMS-এর ঘোষণায় `dynamic`-এর signature বলে লেখা:
- *
- *   "A real chevron bar (clip-path, not borders) carrying a count and
- *    a total per stage"
- *
- * ── কেন এই পরীক্ষাটা আলাদা ফাইলে ─────────────────────────────────────
- * [[AClonePromisedAShapeAndDrewAnotherTest]]-এর signature তালিকা
- * **প্রতিটা পাতায়** চিহ্নটা খোঁজে, ড্যাশবোর্ড ধরে। ধাপের পটি কেবল
- * কাগজের তালিকায় বসে — ড্যাশবোর্ডে ধাপ নেই। ওখানে বসালে হয় দাবিটা
- * আলগা করতে হত, নয় ড্যাশবোর্ডে একটা খালি পটি আঁকতে হত।
+ * ⓘ ধাপ গোনার যন্ত্র ([[ProcessBand]]) রয়ে গেছে — চারটা তালিকা এখনো ধাপ পাঠায়; নিচের দুইটা দাবি সেই যন্ত্রটাকে সৎ রাখে।
  */
-class TheArrowsWereMissingFromDynamicsTest extends TestCase
+class DynamicIsBusinessCentralWithNoStageBandTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -83,51 +72,36 @@ class TheArrowsWereMissingFromDynamicsTest extends TestCase
             ->get(route('sales.invoice.index'))->getContent();
     }
 
-    /**
-     * তীরগুলো আঁকা হয়, আর `clip-path` দিয়েই আঁকা হয়।
-     *
-     * বর্ডার দিয়ে তীর DMS-এ আগে করা হয়েছিল; যেকোনো zoom-এ জোড়াটা
-     * একটা তীর না হয়ে কোণ করে মেলা দুইটা লাইন হয়ে পড়ত। কেউ
-     * `clip-path` তুলে বর্ডারে ফিরলে ঠিক সেই চেহারাটাই ফিরে আসত, আর
-     * রঙের কোনো পরীক্ষা সেটা ধরত না।
-     */
-    public function test_dynamics_draws_a_real_chevron_bar(): void
+    /** ⭐ Dynamic-এর বিক্রয় বিলের তালিকায় তীর-পটি নেই — BC-তে নেই বলে (মালিক, ৩০ নভেম্বর ২০২৬)। */
+    public function test_dynamic_draws_no_stage_band_because_business_central_has_none(): void
     {
         $this->makeInvoice();
+
+        $this->assertSame('none', Ui::band('dynamic'), '⛔ Dynamic আবার তীর-পটি চাইছে — BC-তে ওটা নেই।');
 
         $html = $this->seeAs('dynamic');
 
-        $this->assertStringContainsString('data-process-band', $html,
-            'D365-এর ধাপের পটিটাই নেই — DMS-এর ঘোষণায় ওটাই এই রূপের signature।');
+        $this->assertStringNotContainsString('data-process-band', $html,
+            '⛔ Dynamic-এ ধাপের তীর-পটি আঁকা হল — Business Central-এর তালিকায় এটা নেই (CHECKLIST d365-business-central)।');
 
-        $this->assertStringContainsString('clip-path: polygon(', $html,
-            'তীরগুলো clip-path দিয়ে কাটা হয়নি — বর্ডারের তীর zoom-এ ভেঙে যায়।');
+        // ⓘ সংখ্যা হারায়নি — বিলটা তালিকাতেই আছে
+        $this->assertStringContainsString(SalesInvoice::query()->latest('id')->value('document_no'), $html);
     }
 
-    /**
-     * আর কোনো রূপে ওটা বসে না।
-     *
-     * D365-এর জিনিস Odoo বা Fiori-তে বসালে ওটা আর নকল থাকে না,
-     * সাজসজ্জা হয়ে যায় — আর তখন দশটা রূপই ধীরে ধীরে এক হয়ে আসে।
-     */
-    public function test_no_other_look_borrows_the_arrows(): void
+    /** ⭐ আর কোনো রূপও পটিটা আঁকে না — নকলগুলো ১০০% আসল, ABOS-এর নিজের তিনটাতেও এটা কখনো ছিল না। */
+    public function test_no_look_draws_the_stage_band(): void
     {
         $this->makeInvoice();
 
-        $wrong = [];
+        $drawn = [];
 
         foreach (Ui::keys() as $look) {
-            if (Ui::band($look) === 'chevrons') {
-                continue;
-            }
-
             if (str_contains($this->seeAs($look), 'data-process-band')) {
-                $wrong[] = $look;
+                $drawn[] = $look;
             }
         }
 
-        $this->assertSame([], $wrong,
-            'D365-এর ধাপের পটি অন্য রূপেও বসেছে: '.implode(', ', $wrong));
+        $this->assertSame([], $drawn, '⛔ ধাপের তীর-পটি আঁকা হল: '.implode(', ', $drawn));
     }
 
     /**
