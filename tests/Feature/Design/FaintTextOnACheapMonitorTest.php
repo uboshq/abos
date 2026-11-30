@@ -52,13 +52,15 @@ class FaintTextOnACheapMonitorTest extends TestCase
         // ⓘ SAP-এর পুরোনো Fiori 3-এর সতর্ক-রং #B8860B-এর চারটা ছাড় উঠে গেছে — ১৯ নভেম্বর ২০২৬ থেকে SAP রূপ Horizon-এর
         //   #A93E00, যেটা AA পাশ করে (ca7d7e355)।
 
-        // Odoo-র ফিকে কালি #8A7F90। আসল Odoo-তেও এটাই, আর এটাই তার
-        // নরম চেহারার একটা বড় অংশ।
-        'apps|light|--color-ink-muted' => 'Odoo-র নিজের #8A7F90',
-        'apps|light|--color-topnav-ink-muted' => 'Odoo-র নিজের #8A7F90',
-        'apps|light|--color-table-head-ink' => 'Odoo-র নিজের #8A7F90',
-        'apps|light|--color-footer-ink' => 'Odoo-র নিজের #8A7F90',
-        'apps|dark|--color-topbar-ink-muted' => 'অবার্জিন মাথায় ফিকে কালি',
+        // ⓘ Odoo-র পাঁচটা ছাড় (#8A7F90 ফিকে কালি, অবার্জিন মাথা) উঠে গেছে — ৩০ নভেম্বর ২০২৬ থেকে Apps = Odoo 17 Enterprise:
+        //   লেখা #374151 / #5f636f, সাদা বার; সবই AA পাশ করে (তালিকা কেবল ছোট হয়)।
+
+        // ⭐ Odoo 17-এর নিজের ব্যাজের রং — সাদা লেখা #28a745-এ ৩.১৩:১, #d44c59-এ ৪.২২:১। মালিকের বাছাই, ১ ডিসেম্বর ২০২৬: "১ হুবহু রং"
+        //   (১০০% নকল); একই রঙের এক ধাপ গাঢ় (#1e7e34 ৫.১৪:১, #c82333 ৫.৬১:১) প্রস্তাব ছিল, মালিক আসল রংই রাখলেন।
+        'apps|light|--color-badge-success-ink' => "Odoo 17's own badge colours, owner's choice 1 Dec 2026 (100% copy)",
+        'apps|light|--color-badge-danger-ink' => "Odoo 17's own badge colours, owner's choice 1 Dec 2026 (100% copy)",
+        'apps|dark|--color-badge-success-ink' => "Odoo 17's own badge colours, owner's choice 1 Dec 2026 (100% copy)",
+        'apps|dark|--color-badge-danger-ink' => "Odoo 17's own badge colours, owner's choice 1 Dec 2026 (100% copy)",
 
         // Oracle Redwood-এর #8A8681 — ক্রিম জমিনে তার নিজের ধূসর।
         'redwood|light|--color-ink-muted' => 'Redwood-এর নিজের #8A8681',
