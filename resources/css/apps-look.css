@@ -397,7 +397,7 @@
 /* ══ ৬. হোম = Odoo 17-এর Home Menu — হালকা ঢাল, অ্যাপের রঙিন চৌকো ৭০px, নিচে নাম; বাকি হোম নিচে (কোনো সংখ্যা হারায় না) ══ */
 :root[data-ui='apps'] .odoo-home { margin: 0 -16px 16px; padding: 48px 16px 40px; background: linear-gradient(160deg, #eef1f4 0%, #f6edf2 100%); }
 :root[data-ui='apps'][data-theme='dark'] .odoo-home { background: linear-gradient(160deg, #1f2937 0%, #2a1f29 100%); }
-:root[data-ui='apps'] .odoo-apps { display: grid; grid-template-columns: repeat(6, 112px); justify-content: center; gap: 24px 36px; }
+:root[data-ui='apps'] .odoo-apps { display: grid; grid-template-columns: repeat(auto-fill, 112px); justify-content: center; gap: 24px 36px; max-width: 852px; margin-inline: auto; }
 :root[data-ui='apps'] .odoo-app { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--odoo-ink); font-size: 14px; text-align: center; text-decoration: none; }
 :root[data-ui='apps'] .odoo-app-i { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 4px; color: #ffffff; box-shadow: 0 2px 4px rgba(0, 0, 0, .15); transition: transform .12s ease-out; }
 :root[data-ui='apps'] .odoo-app:hover .odoo-app-i { transform: translateY(-2px); }
@@ -405,3 +405,6 @@
 :root[data-ui='apps'] .odoo-app-l { max-width: 112px; line-height: 1.3; }
 @media (prefers-reduced-motion: reduce) { :root[data-ui='apps'] .odoo-app-i { transition: none; } }
 @media (max-width: 767.98px) { :root[data-ui='apps'] .odoo-apps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px; } }
+/* গেট: বাতিলের ছোট "Ctrl+X" ধূসর বোতামে ফিকে ছিল (axe color-contrast) — পুরো রং */
+:root[data-ui='apps'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button] small { opacity: 1 !important; }
+:root[data-ui='apps'] main form:has(> .ds-left) [data-counter-buttons] .ds-b8-danger :is(small, span) { color: #9b1c2a !important; }
