@@ -101,4 +101,6 @@
     </nav>
     {{-- ⓘ খোলা মেনুর পেছনের পর্দা — চাপলে বন্ধ --}}
     <label for="fno-nav" data-fno-scrim class="fno-scrim" aria-hidden="true"></label>
+    {{-- ⭐ F&O-র নিজের navigation pane — ABOS-এর মডিউলের প্যানেল নয় (১ ডিসেম্বর ২০২৬; MODULES.md) --}}
+    @include('components.shell.fno.navpane', ['menu' => $menu])
 @endif

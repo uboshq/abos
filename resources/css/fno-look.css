@@ -213,19 +213,72 @@
         flex: 0 0 var(--fno-rail-w);
         background: var(--fno-rail);
     }
+    /* ⓘ ABOS-এর মডিউলের প্যানেল এই রূপে কখনো নয় — ≡ খোলে F&O-র নিজের navigation pane ([[shell.fno.navpane]]) */
     :root[data-ui='fno'] aside[x-data='sidebarFilter'] [data-site-map] { display: none !important; }
-    :root[data-ui='fno']:has([data-fno-nav-switch]:checked) aside[x-data='sidebarFilter'] [data-site-map] {
-        display: flex !important;
-        position: fixed;
-        inset: 48px auto 0 var(--fno-rail-w);
-        z-index: 40;
-        width: 320px;
-        overscroll-behavior: contain;
-        background: var(--fno-rail);
-        border-inline-end: 1px solid var(--fno-rail-line);
-        box-shadow: 0 6.4px 14.4px rgba(0, 0, 0, .13), 0 1.2px 3.6px rgba(0, 0, 0, .11);
-    }
 }
+
+/* ── F&O-র navigation pane (১ ডিসেম্বর ২০২৬; Microsoft-এর ছবি `navpaneexpanded`) ──
+   বাঁয়ে ৩০০px ধূসর প্যানে Favorites · Recent · Workspaces · Modules (▸/◢ ত্রিভুজ, ১৪px); মডিউলে চাপলে ডানে সাদা ফ্লাইআউট — মডিউলের
+   নাম, তারপর দলের মাথা (১৪px মোটা, ◢) আর নিচে নীল লিংক */
+:root[data-ui='fno'] .fno-pane { display: none; }
+:root[data-ui='fno']:has([data-fno-nav-switch]:checked) .fno-pane {
+    display: block;
+    position: fixed;
+    inset: 48px auto 0 var(--fno-rail-w);
+    z-index: 40;
+    width: 300px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px 0;
+    background: var(--fno-rail);
+    border-inline-end: 1px solid var(--fno-rail-line);
+    box-shadow: 0 6.4px 14.4px rgba(0, 0, 0, .13), 0 1.2px 3.6px rgba(0, 0, 0, .11);
+}
+:root[data-ui='fno'] .fno-pane-sec > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 20px;
+    color: var(--fno-ink);
+    font-size: 14px;
+    list-style: none;
+    cursor: pointer;
+}
+:root[data-ui='fno'] .fno-pane-sec > summary::-webkit-details-marker { display: none; }
+:root[data-ui='fno'] .fno-pane-sec > summary::before { content: '\25B7'; font-size: 10px; color: var(--fno-ink2); }
+:root[data-ui='fno'] .fno-pane-sec[open] > summary::before { content: '\25E2'; }
+:root[data-ui='fno'] .fno-pane-note { margin: 0; padding: 2px 20px 8px 40px; color: var(--fno-ink); font-size: 13px; }
+:root[data-ui='fno'] :is(.fno-pane-link, .fno-pane-mod) {
+    display: block;
+    padding: 5px 20px 5px 40px;
+    color: var(--fno-ink);
+    font-size: 14px;
+    text-decoration: none;
+    cursor: pointer;
+}
+:root[data-ui='fno'] :is(.fno-pane-link, .fno-pane-mod):hover { background: var(--fno-line); }
+:root[data-ui='fno'] .fno-mod-radio:checked + .fno-pane-mod { background: var(--fno-select); }
+:root[data-ui='fno'] .fno-mod-radio:focus-visible + .fno-pane-mod { outline: 2px solid var(--fno-blue); outline-offset: -2px; }
+:root[data-ui='fno'] .fno-flyout { display: none; }
+:root[data-ui='fno'] .fno-mod-radio:checked + .fno-pane-mod + .fno-flyout {
+    display: block;
+    position: fixed;
+    inset: 48px 0 0 calc(var(--fno-rail-w) + 300px);
+    z-index: 40;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 14px 24px;
+    background: var(--color-surface-card);
+    box-shadow: 0 6.4px 14.4px rgba(0, 0, 0, .13);
+}
+:root[data-ui='fno'] .fno-flyout-title { margin: 0 0 12px; color: var(--fno-ink); font-size: 20px; font-weight: 600; }
+:root[data-ui='fno'] .fno-flyout-cols { columns: 3 260px; column-gap: 32px; }
+:root[data-ui='fno'] .fno-flyout-group { break-inside: avoid; padding-bottom: 14px; }
+:root[data-ui='fno'] .fno-flyout-head { margin: 0 0 4px; color: var(--fno-ink); font-size: 14px; font-weight: 600; }
+:root[data-ui='fno'] .fno-flyout-head::before { content: '\25E2  '; font-size: 10px; color: var(--fno-ink2); }
+:root[data-ui='fno'] .fno-flyout-link { display: block; padding: 3px 0 3px 18px; color: var(--fno-blue); font-size: 14px; text-decoration: none; }
+:root[data-ui='fno'] .fno-flyout-link:hover { text-decoration: underline; }
+:root[data-ui='fno'] .fno-flyout-link.is-on { font-weight: 600; }
 :root[data-ui='fno'] .fno-scrim { display: none; }
 :root[data-ui='fno']:has([data-fno-nav-switch]:checked) .fno-scrim {
     display: block;
@@ -733,3 +786,54 @@
 :root[data-ui='fno'] .fno-dot { display: block; width: 4px; height: 4px; background: currentColor; }
 :root[data-ui='fno'] .fno-q { font-size: 19px; line-height: 1; }
 :root[data-ui='fno'] .fno-dash { display: block; }
+
+/* ══ ৮. পাতার ধরন ধরে, সব পাতায় একসাথে (১ ডিসেম্বর ২০২৬; মালিক: "ড্যাশবোর্ড সব এক" — প্রতিটা রূপে তার নিজের নকশা) ═════════ */
+
+/* ছাঁকনির ফালির দলের চিহ্ন — ঢালের রঙিন চৌকো নয়; F&O-র ছাঁকনির প্যানে চিহ্ন নেই, তাই কেবল নীল রেখার চিহ্ন */
+:root[data-ui='fno'] .list-filter-tile { width: 1.25rem; height: 1.25rem; border-radius: 0; background: transparent; color: #1a52b8; }
+
+/* ড্যাশবোর্ড = F&O-র ওয়ার্কস্পেস: চার্ট কার্ড = সাদা "পার্ট", ০ কোণ, টালির হালকা ছায়া; মাথা ১৪px মোটা ◢-এর মতো দলের মাথা */
+:root[data-ui='fno'] main :is([data-viz-card], .viz-card) {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--color-surface-card) !important;
+    box-shadow: 0 1.6px 3.6px rgba(0, 0, 0, .13), 0 .3px .9px rgba(0, 0, 0, .11) !important;
+}
+:root[data-ui='fno'] main :is([data-viz-card], .viz-card)::before { display: none !important; }
+:root[data-ui='fno'] main :is([data-viz-card], .viz-card) .viz-head { background: transparent; border-bottom: 1px solid var(--fno-line); }
+:root[data-ui='fno'] main :is([data-viz-card], .viz-card) .viz-head :is(h2, h3, strong, b, p:first-child) { color: var(--fno-ink); font-size: 14px; font-weight: 600; }
+
+/* সূচক (KPI) = F&O-র "summary tile": সাদা, ০ কোণ, টালির ছায়া; উপরে নাম ১৪px মোটা, বড় সংখ্যা নীল */
+:root[data-ui='fno'] main [data-kpi] {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--color-surface-card) !important;
+    box-shadow: 0 1.6px 3.6px rgba(0, 0, 0, .13), 0 .3px .9px rgba(0, 0, 0, .11) !important;
+}
+:root[data-ui='fno'] main [data-kpi]::before { display: none !important; }
+:root[data-ui='fno'] main [data-kpi] [data-kpi-label] { color: var(--fno-ink); font-size: 14px; font-weight: 600; }
+:root[data-ui='fno'] main [data-kpi] [data-kpi-value] { color: var(--fno-blue); font-size: 28px; font-weight: 400; }
+
+/* গোল "পিল" বোতাম নয় — F&O-র বোতাম আর চিপ চৌকো */
+:root[data-ui='fno'] main :is(button[data-min], .mx-chip, [data-filter], [data-act], [data-wc-preset], [data-wc-span], .cpp-cb) { border-radius: 0 !important; }
+
+/* ঢাল নয় — F&O-তে ঢাল কেবল হোমের ব্যানারে; রঙের দাগ এক রঙে, প্রতিটা ভাগের রং আলাদা (F&O-র চার্টের নীল ধাপ) */
+:root[data-ui='fno'] main :is([data-working-capital], [data-wc-part], [data-me-cover], .cpp-hero, p.flex.justify-between.gap-2.border-b) { background-image: none !important; }
+:root[data-ui='fno'] main [data-working-capital] { background-color: var(--color-surface-card) !important; }
+:root[data-ui='fno'] main [data-wc-bar] { background-image: none !important; }
+:root[data-ui='fno'] main [data-wc-bar='bar_receivable'] { background-color: #2266e3 !important; }
+:root[data-ui='fno'] main [data-wc-bar='bar_stock'] { background-color: #5c8fe8 !important; }
+:root[data-ui='fno'] main [data-wc-bar='bar_money'] { background-color: #1a52b8 !important; }
+:root[data-ui='fno'] main [data-wc-bar='bar_advances'] { background-color: #9dbbf1 !important; }
+:root[data-ui='fno'] main [data-wc-bar='bar_payable'] { background-color: #605e5c !important; }
+:root[data-ui='fno'] main [data-wc-bar='bar_other'] { background-color: #a19f9d !important; }
+:root[data-ui='fno'] main [data-wc-bar='capital'] { background-color: #001433 !important; }
+:root[data-ui='fno'] main [data-wc-sales] > div { background-image: none !important; background-color: #2266e3 !important; }
+:root[data-ui='fno'] main [data-me-cover] { background-color: #deecf9 !important; }
+:root[data-ui='fno'] main [data-me-cover] > * { background-image: none !important; }
+:root[data-ui='fno'] main [data-me-avatar] > div { background-image: none !important; background-color: #b8cef7 !important; color: #001433 !important; }
+:root[data-ui='fno'] main .cpp-hero { background-color: var(--color-surface-card) !important; }
+:root[data-ui='fno'] main .cpp-hero span { background-image: none !important; }
+:root[data-ui='fno'] main .mx-kpi { background: var(--color-surface-card) !important; border: 0 !important; border-radius: 0 !important; box-shadow: 0 1.6px 3.6px rgba(0, 0, 0, .13) !important; color: var(--fno-ink) !important; }
+:root[data-ui='fno'] main .mx-kpi * { color: inherit !important; }
+:root[data-ui='fno'] main :has(> [data-sign-form]) > .grid > :is(.hdr, .s) { background-image: none !important; border-radius: 0 !important; }
