@@ -171,6 +171,7 @@ class BankFacility extends Model implements Drillable, \App\Core\Contracts\Accep
         ];
     }
 
+    /** @return BelongsTo<Account, $this> */
     public function liabilityAccount(): BelongsTo
     {
         return $this->belongsTo(Account::class, 'liability_account_id');
@@ -188,6 +189,7 @@ class BankFacility extends Model implements Drillable, \App\Core\Contracts\Accep
         return $this->hasMany(FacilityStatement::class, 'bank_facility_id')->orderBy('statement_on');
     }
 
+    /** @return BelongsTo<Institution, $this> */
     public function institution(): BelongsTo
     {
         return $this->belongsTo(Institution::class);

@@ -449,11 +449,13 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    /** @return BelongsTo<Company, $this> */
     public function currentCompany(): BelongsTo
     {
         return $this->belongsTo(Company::class, 'current_company_id');
     }
 
+    /** @return BelongsTo<Branch, $this> */
     public function currentBranch(): BelongsTo
     {
         return $this->belongsTo(Branch::class, 'current_branch_id');

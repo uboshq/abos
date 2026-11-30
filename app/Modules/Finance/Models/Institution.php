@@ -99,6 +99,7 @@ class Institution extends Model
         return $kind === null ? $query : $query->where('kind', $kind);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -110,6 +111,7 @@ class Institution extends Model
         return $this->hasMany(InstitutionAccount::class);
     }
 
+    /** @return HasMany<InsurancePolicy, $this> */
     public function insurancePolicies(): HasMany
     {
         return $this->hasMany(InsurancePolicy::class);

@@ -163,16 +163,19 @@ class Deposit extends Model implements Drillable
         return $this->belongsTo(Institution::class);
     }
 
+    /** @return BelongsTo<DepositKind, $this> */
     public function kind(): BelongsTo
     {
         return $this->belongsTo(DepositKind::class, 'kind_id');
     }
 
+    /** @return HasMany<DepositMovement, $this> */
     public function movements(): HasMany
     {
         return $this->hasMany(DepositMovement::class);
     }
 
+    /** @return BelongsTo<Account, $this> */
     public function payoutAccount(): BelongsTo
     {
         return $this->belongsTo(Account::class, 'payout_account_id');

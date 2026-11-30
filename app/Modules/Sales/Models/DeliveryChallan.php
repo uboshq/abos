@@ -95,6 +95,7 @@ class DeliveryChallan extends Model implements \App\Core\Contracts\ExplainsItsCo
         ];
     }
 
+    /** @return HasMany<DeliveryChallanLine, $this> */
     public function lines(): HasMany
     {
         return $this->hasMany(DeliveryChallanLine::class)->orderBy('line_no');
@@ -120,11 +121,13 @@ class DeliveryChallan extends Model implements \App\Core\Contracts\ExplainsItsCo
         return $this->hasMany(DeliveryChallanGiftLine::class)->orderBy('line_no');
     }
 
+    /** @return BelongsTo<Customer, $this> */
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
     }
 
+    /** @return BelongsTo<Warehouse, $this> */
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
@@ -186,6 +189,7 @@ class DeliveryChallan extends Model implements \App\Core\Contracts\ExplainsItsCo
         return $this->belongsTo(\App\Modules\Accounts\Models\Voucher::class, 'fare_voucher_id');
     }
 
+    /** @return BelongsTo<\App\Modules\Accounts\Models\Account, $this> */
     public function fareAccount(): BelongsTo
     {
         return $this->belongsTo(\App\Modules\Accounts\Models\Account::class, 'fare_account_id');
@@ -223,16 +227,19 @@ class DeliveryChallan extends Model implements \App\Core\Contracts\ExplainsItsCo
         ];
     }
 
+    /** @return BelongsTo<SalesOrder, $this> */
     public function order(): BelongsTo
     {
         return $this->belongsTo(SalesOrder::class, 'sales_order_id');
     }
 
+    /** @return BelongsTo<Branch, $this> */
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

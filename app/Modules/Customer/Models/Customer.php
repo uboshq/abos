@@ -249,6 +249,7 @@ class Customer extends Model implements AuthenticatableContract, Drillable, IsAM
         return $this->belongsTo(User::class, 'credit_blocked_by');
     }
 
+    /** @return BelongsTo<Branch, $this> */
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
@@ -284,6 +285,7 @@ class Customer extends Model implements AuthenticatableContract, Drillable, IsAM
         return $this->partyType?->name() ?? $this->customer_type;
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

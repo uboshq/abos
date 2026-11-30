@@ -58,16 +58,19 @@ class BankStatementLine extends Model
         ];
     }
 
+    /** @return BelongsTo<Account, $this> */
     public function bankAccount(): BelongsTo
     {
         return $this->belongsTo(Account::class, 'bank_account_id');
     }
 
+    /** @return BelongsTo<VoucherLine, $this> */
     public function matchedLine(): BelongsTo
     {
         return $this->belongsTo(VoucherLine::class, 'matched_line_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function matcher(): BelongsTo
     {
         return $this->belongsTo(User::class, 'matched_by');

@@ -337,11 +337,13 @@ class Approval extends Model implements Drillable, \App\Core\Contracts\GuardsFie
         });
     }
 
+    /** @return HasMany<ApprovalDecision, $this> */
     public function decisions(): HasMany
     {
         return $this->hasMany(ApprovalDecision::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'requested_by');

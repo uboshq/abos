@@ -106,11 +106,13 @@ class ApprovalDecision extends Model
         return null;
     }
 
+    /** @return BelongsTo<Approval, $this> */
     public function approval(): BelongsTo
     {
         return $this->belongsTo(Approval::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

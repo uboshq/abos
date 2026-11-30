@@ -187,6 +187,7 @@ class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Cor
         return \App\Modules\Purchase\Support\PurchaseSigningSheet::ofBill($this);
     }
 
+    /** @return HasMany<PurchaseBillLine, $this> */
     public function lines(): HasMany
     {
         return $this->hasMany(PurchaseBillLine::class)->orderBy('line_no');
@@ -288,6 +289,7 @@ class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Cor
         return $this->hasMany(PurchaseBillGiftLine::class)->orderBy('line_no');
     }
 
+    /** @return BelongsTo<Supplier, $this> */
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
@@ -507,11 +509,13 @@ class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Cor
         return bccomp($due, '0', 4) > 0 ? $due : '0.0000';
     }
 
+    /** @return BelongsTo<Branch, $this> */
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

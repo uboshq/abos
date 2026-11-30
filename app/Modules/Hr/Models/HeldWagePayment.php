@@ -33,11 +33,13 @@ class HeldWagePayment extends Model
         return ['amount' => 'decimal:4'];
     }
 
+    /** @return BelongsTo<Payslip, $this> */
     public function payslip(): BelongsTo
     {
         return $this->belongsTo(Payslip::class);
     }
 
+    /** @return BelongsTo<PayrollRun, $this> */
     public function paidIn(): BelongsTo
     {
         return $this->belongsTo(PayrollRun::class, 'paid_in_run_id');

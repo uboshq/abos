@@ -55,6 +55,7 @@ class PromotionApplication extends Model
         ];
     }
 
+    /** @return BelongsTo<Promotion, $this> */
     public function promotion(): BelongsTo
     {
         return $this->belongsTo(Promotion::class);
@@ -66,11 +67,13 @@ class PromotionApplication extends Model
         return $this->belongsTo(PromotionBenefit::class, 'promotion_benefit_id');
     }
 
+    /** @return HasMany<PromotionGiftIssue, $this> */
     public function gifts(): HasMany
     {
         return $this->hasMany(PromotionGiftIssue::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function applier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'applied_by');

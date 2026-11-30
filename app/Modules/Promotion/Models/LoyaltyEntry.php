@@ -68,11 +68,13 @@ class LoyaltyEntry extends Model
         ];
     }
 
+    /** @return BelongsTo<Customer, $this> */
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
     }
 
+    /** @return BelongsTo<PromotionApplication, $this> */
     public function application(): BelongsTo
     {
         return $this->belongsTo(PromotionApplication::class, 'promotion_application_id');
@@ -96,6 +98,7 @@ class LoyaltyEntry extends Model
         return $this->hasOne(self::class, 'reverses_entry_id')->where('kind', LoyaltyKind::EXPIRE->value);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

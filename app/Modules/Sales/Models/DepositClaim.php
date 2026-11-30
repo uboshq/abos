@@ -146,6 +146,7 @@ class DepositClaim extends Model
         ];
     }
 
+    /** @return BelongsTo<Customer, $this> */
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
@@ -158,16 +159,19 @@ class DepositClaim extends Model
         return $this->belongsTo(self::class, 'lookalike_claim_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function submitter(): BelongsTo
     {
         return $this->belongsTo(User::class, 'submitted_by');
     }
 
+    /** @return BelongsTo<Account, $this> */
     public function bankAccount(): BelongsTo
     {
         return $this->belongsTo(Account::class, 'bank_account_id');
     }
 
+    /** @return BelongsTo<Collection, $this> */
     public function collection(): BelongsTo
     {
         return $this->belongsTo(Collection::class, 'collection_id');
@@ -188,11 +192,13 @@ class DepositClaim extends Model
         return $this->voucher_id !== null ? $this->voucher?->document_no : $this->collection?->document_no;
     }
 
+    /** @return BelongsTo<Branch, $this> */
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function decider(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
@@ -204,6 +210,7 @@ class DepositClaim extends Model
         return $this->belongsTo(\App\Modules\Accounts\Models\BankStatementLine::class, 'statement_line_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function matcher(): BelongsTo
     {
         return $this->belongsTo(User::class, 'matched_by');

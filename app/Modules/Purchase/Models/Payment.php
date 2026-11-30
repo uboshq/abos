@@ -87,16 +87,19 @@ class Payment extends Model implements Drillable
         ];
     }
 
+    /** @return HasMany<PaymentLine, $this> */
     public function lines(): HasMany
     {
         return $this->hasMany(PaymentLine::class)->orderBy('line_no');
     }
 
+    /** @return BelongsTo<Supplier, $this> */
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);
     }
 
+    /** @return BelongsTo<Account, $this> */
     public function account(): BelongsTo
     {
         return $this->belongsTo(Account::class);
@@ -114,11 +117,13 @@ class Payment extends Model implements Drillable
         return $this->belongsTo(Cheque::class);
     }
 
+    /** @return BelongsTo<Branch, $this> */
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

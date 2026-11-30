@@ -52,11 +52,13 @@ class SalesReturnLine extends Model
         ];
     }
 
+    /** @return BelongsTo<SalesReturn, $this> */
     public function return(): BelongsTo
     {
         return $this->belongsTo(SalesReturn::class, 'sales_return_id');
     }
 
+    /** @return BelongsTo<Product, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
@@ -74,6 +76,7 @@ class SalesReturnLine extends Model
         return $this->belongsTo(Batch::class);
     }
 
+    /** @return BelongsTo<SalesInvoiceLine, $this> */
     public function invoiceLine(): BelongsTo
     {
         return $this->belongsTo(SalesInvoiceLine::class, 'sales_invoice_line_id');

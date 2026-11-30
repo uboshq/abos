@@ -44,6 +44,7 @@ class Notification extends Model
         ];
     }
 
+    /** @return BelongsTo<NotificationEvent, $this> */
     public function event(): BelongsTo
     {
         return $this->belongsTo(NotificationEvent::class, 'event_id');
@@ -86,6 +87,7 @@ class Notification extends Model
         return $query;
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

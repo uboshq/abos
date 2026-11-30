@@ -100,6 +100,7 @@ final class Notice extends Model
         return $this->hasMany(NoticeTarget::class);
     }
 
+    /** @return BelongsTo<NoticeCategory, $this> */
     public function category(): BelongsTo
     {
         return $this->belongsTo(NoticeCategory::class, 'notice_category_id');
@@ -140,6 +141,7 @@ final class Notice extends Model
         return $this->hasMany(NoticeRead::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

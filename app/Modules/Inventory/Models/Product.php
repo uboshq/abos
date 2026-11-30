@@ -158,6 +158,7 @@ class Product extends Model implements Drillable, IsAMasterRecord
                 ->where('inv_product_branches.branch_id', $branch)));
     }
 
+    /** @return BelongsTo<Unit, $this> */
     public function unit(): BelongsTo
     {
         return $this->belongsTo(Unit::class, 'unit_id');
@@ -205,21 +206,25 @@ class Product extends Model implements Drillable, IsAMasterRecord
         return $this->belongsTo(Brand::class, 'brand_id');
     }
 
+    /** @return BelongsTo<ProductCategory, $this> */
     public function categoryRow(): BelongsTo
     {
         return $this->belongsTo(ProductCategory::class, 'category_id');
     }
 
+    /** @return BelongsTo<Tax, $this> */
     public function tax(): BelongsTo
     {
         return $this->belongsTo(Tax::class, 'tax_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return HasMany<StockMovement, $this> */
     public function movements(): HasMany
     {
         return $this->hasMany(StockMovement::class);

@@ -45,6 +45,7 @@ class StockCountLine extends Model
         ];
     }
 
+    /** @return BelongsTo<StockCount, $this> */
     public function count(): BelongsTo
     {
         return $this->belongsTo(StockCount::class, 'stock_count_id');
@@ -61,11 +62,13 @@ class StockCountLine extends Model
         return $this->belongsTo(Batch::class);
     }
 
+    /** @return BelongsTo<Product, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }
 
+    /** @return BelongsTo<ReasonCode, $this> */
     public function reason(): BelongsTo
     {
         return $this->belongsTo(ReasonCode::class, 'reason_code_id');

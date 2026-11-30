@@ -42,6 +42,7 @@ class DealerBinding extends Model
         ];
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -53,6 +54,7 @@ class DealerBinding extends Model
         return $this->belongsTo(Customer::class)->withoutGlobalScope(Customer::DEALER_WALL);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
