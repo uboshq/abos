@@ -1508,3 +1508,18 @@
 :root[data-ui='dynamic'] main p.flex.justify-between.gap-2.border-b { background-image: none !important; }
 /* মেইলের স্বাক্ষর বাছাই — দলের মাথা আর কার্ডের ঢাল নয় (ABOS-এর সাজ); ⓘ ভিতরের স্বাক্ষরের নকশা (`.p`) মানুষের নিজের বেছে নেওয়া জিনিস, অপরিবর্তিত */
 :root[data-ui='dynamic'] main :has(> [data-sign-form]) > .grid > :is(.hdr, .s) { background-image: none !important; border-radius: 0 !important; }
+/* চলতি মূলধনের দাগ — ঢাল নয়, BC-র চার্টের রঙে এক রং করে; প্রতিটা ভাগের রং আলাদা থাকে, তাই ছবি পড়া যায় */
+:root[data-ui='dynamic'] main [data-wc-bar] { background-image: none !important; }
+:root[data-ui='dynamic'] main [data-wc-bar='bar_receivable'] { background-color: #008489 !important; }
+:root[data-ui='dynamic'] main [data-wc-bar='bar_stock'] { background-color: #4c9fa3 !important; }
+:root[data-ui='dynamic'] main [data-wc-bar='bar_money'] { background-color: #006a6e !important; }
+:root[data-ui='dynamic'] main [data-wc-bar='bar_advances'] { background-color: #8fc5c8 !important; }
+:root[data-ui='dynamic'] main [data-wc-bar='bar_payable'] { background-color: #505c6d !important; }
+:root[data-ui='dynamic'] main [data-wc-bar='bar_other'] { background-color: #8d95a0 !important; }
+:root[data-ui='dynamic'] main [data-wc-bar='capital'] { background-color: #3c3c3c !important; }
+:root[data-ui='dynamic'] main [data-wc-sales] > div { background-image: none !important; background-color: #008489 !important; }
+/* নিজের পাতার ছবির গোল — BC-র #004e8c, সাদা আদ্যক্ষর */
+:root[data-ui='dynamic'] main [data-me-avatar] > div { background-image: none !important; background-color: var(--dyn-avatar) !important; color: #ffffff !important; }
+/* মেইলের ঠিকানার পাতার সূচক — রঙিন ঢালের কার্ড নয়: সাদা, ১px দাগ, কালো লেখা (BC-র cue-র মতো) */
+:root[data-ui='dynamic'] main .mx-kpi { background: var(--color-surface-card) !important; border: 1px solid var(--dyn-line) !important; border-radius: 0 !important; box-shadow: none !important; color: var(--dyn-ink) !important; }
+:root[data-ui='dynamic'] main .mx-kpi * { color: inherit !important; }
