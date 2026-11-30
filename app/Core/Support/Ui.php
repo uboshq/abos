@@ -375,7 +375,9 @@ final class Ui
                 'views' => 'title',
                 'record' => 'facts',
                 'sections' => 'plain',
-                'nav' => 'rail',
+                // ⭐ ১ ডিসেম্বর ২০২৬ (মালিক: "মডিউল গুলা যেভাবে সাজানো … 100% সেই রকম"): Fusion-এ বাঁয়ের রেল নেই — মেনু গাঢ় হেডারের
+                //   ≡ Navigator-এ ([[chrome/redwood]], [[RedwoodLook]]); আগে 'rail'
+                'nav' => 'top',
                 'topnav' => 'none',
                 'band' => 'none',
                 'density' => 'comfortable',

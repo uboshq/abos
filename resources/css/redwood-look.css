@@ -1,0 +1,148 @@
+/* ─────────────────────────────────────────────────────────────────────
+   Redwood — Oracle Fusion Cloud 25D ("Home with Ask Oracle")-এর নিজের গড়ন (১ ডিসেম্বর ২০২৬)।
+
+   মালিক (abos-20-এর মাধ্যমে): "সবকিছুই হুবহু হয় নাই … ড্যাশবোর্ড সব এক", "মডিউল গুলা যেভাবে সাজানো … 100% সেই রকম"।
+   মান Oracle JET 21.1.0-এর নিজের প্যাকেজ (oj.redwood.cssvars) আর Oracle-এর readiness পাতার ছবি থেকে মাপা —
+   `NEXUS ERP/design-references/looks/oracle-redwood/CHECKLIST.md` (R1–R10)।
+
+   ⛔ প্রতিটা নিয়ম `:root[data-ui='redwood']`-এর ভিতরে — ABOS-এর নিজের তিন রূপে একটা পিক্সেলও নড়ে না
+      ([[TheThreeAbosLooksStayAsTheyAreTest]]-এর COPIED_CSS)।
+   ───────────────────────────────────────────────────────────────────── */
+
+:root[data-ui='redwood'] {
+    --rw-ink: #161513;            /* neutral-190 */
+    --rw-ink-2: #5c5b5a;          /* neutral-190 ৭০% */
+    --rw-head: #312d2a;           /* neutral-170 — গ্লোবাল হেডার, প্রধান বোতাম */
+    --rw-home: #201e1c;           /* neutral-180 — 25D হোমের পটি */
+    --rw-band: #f1efed;           /* neutral-30 — পাতার মাথার পটি (R3) */
+    --rw-page: #fbf9f8;           /* neutral-10 */
+    --rw-line: #e4e1dd;           /* neutral-40 / divider */
+    --rw-link: #0c6c90;           /* Oracle-এর ছবিতে মাপা লিংক */
+    --rw-hover: #f1efed;
+}
+
+/* ══ ১. গ্লোবাল হেডার — ৪০px #312d2a, ≡ Navigator, সাদা লোগো (R1) ══════════════════════════════ */
+:root[data-ui='redwood'] [data-topbar] { min-height: 40px; height: 40px; background: var(--rw-head); border-bottom: 0; box-shadow: none; }
+:root[data-ui='redwood'] .rw-nav-btn { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border: 0; border-radius: 4px; background: transparent; color: #ffffff; cursor: pointer; }
+:root[data-ui='redwood'] .rw-nav-btn:hover { background: #46423f; }
+:root[data-ui='redwood'] .rw-nav-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
+:root[data-ui='redwood'] .rw-brand { display: flex; align-items: center; flex: none; height: 32px; padding-inline: 6px; border-radius: 4px; }
+:root[data-ui='redwood'] .rw-brand:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
+:root[data-ui='redwood'] .rw-logo { height: 20px; width: auto; filter: brightness(0) invert(1); }
+
+/* #R10 নিচের বার নেই — Fusion-এ ফুটার নেই; জরুরি কথা আগের মতোই খোলার পপআপে আসে */
+:root[data-ui='redwood'] [data-footer] { display: none !important; }
+
+/* ══ ২. Navigator — বাঁ দিক থেকে সাদা প্যানেল, দলের মাথা মোটা, নিচে work area; চলতিটা বাঁয়ে দাগ (JET nav list: selected = border) ══ */
+:root[data-ui='redwood'] .rw-navigator {
+    position: fixed; inset: 40px auto 0 0; width: min(360px, 100vw); height: calc(100vh - 40px); max-height: none; margin: 0; padding: 8px 0 24px;
+    border: 0; border-radius: 0; background: #ffffff; color: var(--rw-ink); box-shadow: 0 4px 16px rgb(0 0 0 / 0.24); overflow-y: auto; overscroll-behavior: contain;
+}
+:root[data-ui='redwood'] .rw-navigator::backdrop { background: rgb(0 0 0 / 0.2); }
+:root[data-ui='redwood'] .rw-navigator-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 8px 24px; border-bottom: 1px solid var(--rw-line); }
+:root[data-ui='redwood'] .rw-navigator-home { font-size: 14px; font-weight: 600; color: var(--rw-link); text-decoration: none; }
+:root[data-ui='redwood'] .rw-navigator-home:hover { text-decoration: underline; }
+:root[data-ui='redwood'] .rw-navigator-close { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 4px; background: transparent; color: var(--rw-ink); cursor: pointer; }
+:root[data-ui='redwood'] .rw-navigator-close:hover { background: var(--rw-hover); }
+:root[data-ui='redwood'] .rw-navigator :is(a, summary, button):focus-visible { outline: 2px solid var(--rw-ink); outline-offset: -2px; }
+:root[data-ui='redwood'] .rw-nav-group { padding: 12px 0 4px; }
+:root[data-ui='redwood'] .rw-nav-group + .rw-nav-group { border-top: 1px solid var(--rw-line); }
+:root[data-ui='redwood'] .rw-nav-group-title { margin: 0; padding: 4px 24px 6px; font-size: 16px; font-weight: 700; color: var(--rw-ink); }
+:root[data-ui='redwood'] .rw-nav-area-title { display: flex; align-items: center; min-height: 40px; padding: 0 24px; font-size: 14px; color: var(--rw-ink); cursor: pointer; list-style: none; border-inline-start: 3px solid transparent; }
+:root[data-ui='redwood'] .rw-nav-area-title::-webkit-details-marker { display: none; }
+:root[data-ui='redwood'] .rw-nav-area-title::after { content: ''; width: 8px; height: 8px; margin-inline-start: auto; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); }
+:root[data-ui='redwood'] .rw-nav-area[open] > .rw-nav-area-title::after { transform: rotate(45deg); }
+:root[data-ui='redwood'] .rw-nav-area-title:hover { background: var(--rw-hover); }
+:root[data-ui='redwood'] .rw-nav-area-title.is-on { border-inline-start-color: var(--rw-ink); font-weight: 600; }
+:root[data-ui='redwood'] .rw-nav-rows { padding: 0 0 6px; }
+:root[data-ui='redwood'] .rw-nav-row { display: flex; align-items: center; min-height: 32px; padding: 0 24px 0 40px; font-size: 14px; color: var(--rw-link); text-decoration: none; }
+:root[data-ui='redwood'] .rw-nav-row:hover { background: var(--rw-hover); text-decoration: underline; }
+:root[data-ui='redwood'] .rw-nav-row.is-on { font-weight: 600; color: var(--rw-ink); }
+:root[data-ui='redwood'] .rw-nav-row[aria-disabled='true'] { color: #6f6e6c; cursor: not-allowed; text-decoration: none; }
+
+/* ══ ৩. হোম = 25D "Home with Ask Oracle" — গাঢ় পটি, পুরো চওড়ার Ask ঘর, টিল টালির product map (R2) ═══════════════ */
+:root[data-ui='redwood'] .rw-home { margin: 0 -16px 20px; padding: 28px 32px 32px; background: var(--rw-home); color: #ffffff; }
+:root[data-ui='redwood'] .rw-ask { display: flex; align-items: center; gap: 10px; max-width: 760px; height: 48px; margin: 0 auto 28px; padding: 0 20px; border: 1px solid #5c5752; border-radius: 999px; background: var(--rw-head); }
+:root[data-ui='redwood'] .rw-ask:focus-within { border-color: #ffffff; }
+:root[data-ui='redwood'] .rw-ask-i { width: 18px; height: 18px; flex: none; color: #f0cd73; }
+:root[data-ui='redwood'] .rw-ask input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: #ffffff; font-size: 16px; outline: none; box-shadow: none; }
+:root[data-ui='redwood'] .rw-ask input::placeholder { color: #d6d2cd; }
+:root[data-ui='redwood'] .rw-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 20px 16px; }
+:root[data-ui='redwood'] .rw-map-title { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #d6d2cd; }
+:root[data-ui='redwood'] .rw-map-tiles { display: grid; gap: 6px; }
+:root[data-ui='redwood'] .rw-tile { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: 4px; color: #ffffff; font-size: 14px; font-weight: 700; line-height: 1.25; text-decoration: none; }
+:root[data-ui='redwood'] .rw-tile:hover { filter: brightness(1.18); }
+:root[data-ui='redwood'] .rw-tile:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+@media (max-width: 767.98px) { :root[data-ui='redwood'] .rw-home { padding: 20px 16px; } :root[data-ui='redwood'] .rw-map { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ══ ৪. পাতা — জমিন #fbf9f8; পাতার মাথা #f1efed পটি, শিরোনাম ~২৬px মোটা, নিচে ~১০px Redwood নকশার ফিতা (R3–R5) ══════ */
+:root[data-ui='redwood'] main#main { background: var(--rw-page); }
+:root[data-ui='redwood'] :is([data-command-strip], .toolbar-view) { position: relative; margin-inline: -16px; padding: 14px 16px 22px; background: var(--rw-band); border: 0; border-radius: 0; box-shadow: none; }
+:root[data-ui='redwood'] :is([data-command-strip], .toolbar-view)::after {
+    content: ''; position: absolute; inset: auto 0 0 0; height: 10px; pointer-events: none;
+    /* ⓘ Oracle-এর নকশার ফিতা (বেগুনি #897395, সোনালি #f0cd73) — ঢাল নয়, ছোট SVG ছাঁচ পুনরাবৃত্তি */
+    background: #897395 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10' viewBox='0 0 40 10'%3E%3Cpath d='M0 10 10 0h10L10 10zM20 10 30 0h10L30 10z' fill='%23f0cd73'/%3E%3C/svg%3E") repeat-x left center / 40px 10px;
+}
+:root[data-ui='redwood'] [data-command-strip] [data-gold-hairline] { display: none; }
+:root[data-ui='redwood'] :is([data-command-strip], .toolbar-view) [data-page-title],
+:root[data-ui='redwood'] :is([data-command-strip], .toolbar-view) > div > .min-w-0 > :is(h1, h2) { font-size: 26px; font-weight: 700; line-height: 1.25; color: var(--rw-ink); }
+:root[data-ui='redwood'] :is([data-command-strip], .toolbar-view) :is([data-page-info], [data-page-subtitle]) { color: var(--rw-ink-2); }
+
+/* #R6 বোতাম — প্রধানটা গাঢ় #312d2a, সাদা লেখা, ৪px কোণ; বাকিগুলো সাদা, ১px দাগ */
+:root[data-ui='redwood'] main :is(button, a).is-primary,
+:root[data-ui='redwood'] main [data-page-primary] { background: var(--rw-head) !important; color: #ffffff !important; border: 1px solid var(--rw-head) !important; border-radius: 4px !important; }
+:root[data-ui='redwood'] main :is(button, a).is-primary:hover,
+:root[data-ui='redwood'] main [data-page-primary]:hover { background: #201e1c !important; }
+
+/* #R7 ট্যাব — লেখার ট্যাব, চলতিটা মোটা আর নিচে ৩px গাঢ় দাগ */
+:root[data-ui='redwood'] [data-list-tabs] a[data-tab] { border-radius: 0 !important; background: transparent !important; color: var(--rw-ink-2); box-shadow: none; }
+:root[data-ui='redwood'] [data-list-tabs] a[data-tab][aria-current='page'],
+:root[data-ui='redwood'] [data-list-tabs] a[data-tab][aria-selected='true'] { color: var(--rw-ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--rw-ink); }
+
+/* #R8–R9 তালিকা — ছকের মতো: ১px ঘরের দাগ, মাথা সাদামাটা গাঢ় লেখা (ভরাট নেই), লিংক #0c6c90, অঙ্ক ডানে */
+:root[data-ui='redwood'] :is(.ui-list, .ui-grid):not(.as-cards) :is(th, td) { border: 1px solid var(--rw-line); }
+:root[data-ui='redwood'] :is(.ui-list, .ui-grid):not(.as-cards) th { background: #ffffff; color: var(--rw-ink); font-weight: 400; text-transform: none; letter-spacing: 0; }
+:root[data-ui='redwood'] :is(.ui-list, .ui-grid):not(.as-cards) tbody tr:hover td { background: var(--rw-hover); }
+:root[data-ui='redwood'] :is(.ui-list, .ui-grid) :is(td, th) { font-variant-numeric: tabular-nums; }
+:root[data-ui='redwood'] :is(.ui-list, .ui-grid) td a:not([class*='bg-']) { color: var(--rw-link); }
+
+/* ══ ৫. পাতার ধরন ধরে, সব পাতায় একসাথে ("ড্যাশবোর্ড সব এক" — প্রতিটা রূপে তার নিজের নকশা) ═════════════════════════
+   JET Redwood: কার্ড সাদা, ১px neutral-40 দাগ, ৬px কোণ, ছায়া নেই; বোতাম ৪px; ঢাল কোথাও নয় (নকশার ফিতা SVG, ঢাল নয়)। */
+:root[data-ui='redwood'] .list-filter-tile { width: 1.25rem; height: 1.25rem; border-radius: 0; background: transparent; color: var(--rw-ink); }
+:root[data-ui='redwood'] .list-filter-head { background: #ffffff !important; background-image: none !important; color: var(--rw-ink) !important; border-bottom: 1px solid var(--rw-line); }
+:root[data-ui='redwood'] .list-filter-head * { color: inherit; }
+
+:root[data-ui='redwood'] main :is([data-viz-card], .viz-card, [data-kpi], .mx-kpi, .list-card[data-role-card]) {
+    border: 1px solid var(--rw-line) !important; border-radius: 6px !important; background: #ffffff !important; background-image: none !important; box-shadow: none !important; color: var(--rw-ink) !important;
+}
+:root[data-ui='redwood'] main :is([data-viz-card], .viz-card, [data-kpi])::before { display: none !important; }
+:root[data-ui='redwood'] main :is(.mx-kpi, .list-card[data-role-card]) * { color: inherit !important; }
+:root[data-ui='redwood'] main :is([data-viz-card], .viz-card) .viz-head { background: transparent; border-bottom: 1px solid var(--rw-line); }
+:root[data-ui='redwood'] main :is([data-viz-card], .viz-card) .viz-head :is(h2, h3, strong, b, p:first-child) { color: var(--rw-ink); font-size: 16px; font-weight: 700; }
+:root[data-ui='redwood'] main [data-kpi] [data-kpi-label] { color: var(--rw-ink-2); font-size: 14px; font-weight: 400; }
+:root[data-ui='redwood'] main [data-kpi] [data-kpi-value] { color: var(--rw-ink); font-size: 28px; font-weight: 700; }
+
+:root[data-ui='redwood'] main :is(button[data-min], .mx-chip, [data-filter], [data-act], [data-wc-preset], [data-wc-span], .cpp-cb, [data-date-preset],
+    button[data-state-pill], a[data-state-pill], [data-var], [data-user-reset], button.rounded-full, a.rounded-full, a[data-today-work]) { border-radius: 4px !important; }
+
+:root[data-ui='redwood'] main :is([data-working-capital], [data-wc-part], [data-me-cover], .cpp-hero, p.flex.justify-between.gap-2.border-b,
+    [data-page-kind], [data-money-hero], div.mb-3.flex.items-baseline) { background-image: none !important; }
+:root[data-ui='redwood'] main [data-money-hero] { background-color: #ffffff !important; color: var(--rw-ink) !important; border: 1px solid var(--rw-line); }
+:root[data-ui='redwood'] main [data-money-hero] * { color: inherit !important; }
+:root[data-ui='redwood'] main [data-working-capital] { background-color: #ffffff !important; }
+:root[data-ui='redwood'] main [data-wc-bar] { background-image: none !important; }
+:root[data-ui='redwood'] main [data-wc-bar='bar_receivable'] { background-color: #1c4651 !important; }
+:root[data-ui='redwood'] main [data-wc-bar='bar_stock'] { background-color: #407986 !important; }
+:root[data-ui='redwood'] main [data-wc-bar='bar_money'] { background-color: #2d5a66 !important; }
+:root[data-ui='redwood'] main [data-wc-bar='bar_advances'] { background-color: #897395 !important; }
+:root[data-ui='redwood'] main [data-wc-bar='bar_payable'] { background-color: #c74634 !important; }
+:root[data-ui='redwood'] main [data-wc-bar='bar_other'] { background-color: #8a6d1b !important; }
+:root[data-ui='redwood'] main [data-wc-bar='capital'] { background-color: var(--rw-head) !important; }
+:root[data-ui='redwood'] main [data-wc-sales] > div { background-image: none !important; background-color: #1c4651 !important; }
+:root[data-ui='redwood'] main [data-me-cover] { background-color: var(--rw-band) !important; }
+:root[data-ui='redwood'] main [data-me-cover] > * { background-image: none !important; }
+:root[data-ui='redwood'] main [data-me-avatar] > div { background-image: none !important; background-color: #1c4651 !important; color: #ffffff !important; }
+:root[data-ui='redwood'] main .cpp-hero { background-color: #ffffff !important; }
+:root[data-ui='redwood'] main .cpp-hero span { background-image: none !important; }
+:root[data-ui='redwood'] main :has(> [data-sign-form]) > .grid > :is(.hdr, .s) { background-image: none !important; }
+:root[data-ui='redwood'] [data-page-kind] [data-voucher-aside] > :is(section, [data-boxed]) > h2 { background: transparent !important; color: var(--rw-ink) !important; font-size: 16px; font-weight: 700; border-bottom: 1px solid var(--rw-line); }

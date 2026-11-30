@@ -60,10 +60,8 @@ class FaintTextOnACheapMonitorTest extends TestCase
         'apps|light|--color-footer-ink' => 'Odoo-র নিজের #8A7F90',
         'apps|dark|--color-topbar-ink-muted' => 'অবার্জিন মাথায় ফিকে কালি',
 
-        // Oracle Redwood-এর #8A8681 — ক্রিম জমিনে তার নিজের ধূসর।
-        'redwood|light|--color-ink-muted' => 'Redwood-এর নিজের #8A8681',
-        'redwood|light|--color-topnav-ink-muted' => 'Redwood-এর নিজের #8A8681',
-        'redwood|light|--color-footer-ink' => 'Redwood-এর নিজের #8A8681',
+        // ⓘ Redwood-এর #8A8681-এর তিনটা ছাড় উঠে গেছে — ১ ডিসেম্বর ২০২৬ থেকে Redwood রূপ Oracle JET 21.1-এর নিজের দ্বিতীয় কালি
+        //   (neutral-190-এর ৭০% = #5C5B5A), যেটা AA পাশ করে।
     ];
 
     /**

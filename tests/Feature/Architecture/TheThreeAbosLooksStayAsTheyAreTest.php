@@ -30,6 +30,7 @@ final class TheThreeAbosLooksStayAsTheyAreTest extends TestCase
     private const COPIED_CSS = [
         'dynamic-look.css' => 'dynamic',
         'fiori-look.css' => 'tiles',
+        'redwood-look.css' => 'redwood',
     ];
 
     /** ⓘ ABOS-এর নিজের রূপের ফাইল — এগুলো ③ ছবির পাহারায় */

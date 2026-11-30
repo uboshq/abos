@@ -125,7 +125,8 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
             'imitates' => 'Oracle Fusion Cloud',
             'ink' => '#161513',
             'label' => 'core.ui.redwood',
-            'nav' => 'rail',
+            // ⓘ ১ ডিসেম্বর ২০২৬, মালিকের আদেশে ("মডিউল গুলা যেভাবে সাজানো … 100% সেই রকম"): Fusion-এ রেল নেই, মেনু ≡ Navigator-এ — 'rail' → 'top'
+            'nav' => 'top',
             'panel' => 'light',
             'record' => 'facts',
             'sections' => 'plain',
