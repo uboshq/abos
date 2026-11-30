@@ -180,7 +180,8 @@
             পাশে ⌄ — চাপলে কেবল পাতার নাম (সারির তালিকা নয়, ২০ নভেম্বরের নিয়ম অটুট)। ⓘ তালিকাটা HTML-এর নিজের `popover` — উপরের
             স্তরে আঁকে, তাই আড়াআড়ি স্ক্রলের পটিতে কাটা পড়ে না, আর জাভাস্ক্রিপ্ট লাগে না; জায়গা CSS anchor দিয়ে ⌄-এর ঠিক নিচে।
         --}}
-        @foreach (\App\Core\Support\FioriLaunchpad::spaces($menu, $activeModule['code'] ?? null) as $space)
+        {{-- ⓘ হোমে কোনো স্পেস চলতি নয় (Fiori-র My Home) — আগে প্রথম মডিউলে ফিরে যেত, তাই "অর্থ"-তে দাগ পড়ত --}}
+        @foreach (\App\Core\Support\FioriLaunchpad::spaces($menu, $routeName === 'dashboard' ? null : ($activeModule['code'] ?? null)) as $space)
             @php $first = $space['pages'][0]; $many = count($space['pages']) > 1; $pid = 'fiori-pages-'.\Illuminate\Support\Str::slug($space['key']); @endphp
             <div class="fiori-space-tab flex shrink-0 items-center" data-fiori-space-group="{{ $space['key'] }}" @if ($space['active']) data-on @endif>
                 <a href="{{ $first['url'] }}" data-nav-item data-fiori-space="{{ $first['code'] }}"
