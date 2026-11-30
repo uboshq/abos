@@ -355,6 +355,7 @@ return [
     'payable_net' => 'Owed to the supplier (after withholding)',
     'withheld_note' => 'Income Tax Act 2023 s.89 and VAT Act 2012 s.49 — when the bill is confirmed the withheld part is owed to the Government (2121); the supplier gets the net.',
     'free_this_line' => 'Free (this line)',
+    'company_scheme' => 'Scheme',
     'yes_mark' => '✓ Yes',
     'no_word' => 'No',
     'last_purchase_rate' => 'Last purchase rate',

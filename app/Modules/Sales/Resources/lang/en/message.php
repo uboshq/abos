@@ -326,4 +326,5 @@ return [
     'confirm_credit_over' => 'Credit limit exceeded by :amount — confirming will be stopped; take money or reduce goods',
     'final_confirm_question' => 'Once final it cannot be changed — sure?',
     'final_draft_question' => 'The draft can be opened from "Pending" and finished later. Keep it?',
+    'scheme_hint' => 'Company scheme — how much came free with how much bought, the last time this product came in',
 ];

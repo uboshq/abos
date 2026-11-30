@@ -89,6 +89,54 @@ final class FreeRatio
     }
 
     /**
+     * কোম্পানির স্কিম — এই পণ্যটা **শেষবার যে কাগজে এসেছিল**, তাতে কত কেনা আর কত ফ্রি ("20 + 1")।
+     *
+     * ⭐ বিক্রয়ের কাউন্টারে পণ্য বাছলেই ফ্রি-র বাক্সে দেখায় (মালিক, ২৯ নভেম্বর ২০২৬: "বেশি দরকার তো সেলসে" —
+     * ক্রয়ে চালান দেখে লেখা হয়, বিক্রিতে হাতে কাগজ থাকে না)। ⓘ লট-ধরা আর লট-ছাড়া দুই পণ্যেই চলে, কারণ লট নয়,
+     * আসার কাগজ (উৎস) ধরে গোনা; নিয়ম [[arrivedIn()]]-এর হুবহু (কেনা = তাক + না-রাখা, ফ্রি = দুইয়ের ফ্রি অংশ)।
+     * ⚠️ শেষবার ফ্রি না এলে free = 0 — পর্দা তখন কিছু দেখায় না, পুরনো কোনো স্কিম টেনে আনে না।
+     *
+     * @return array{paid: string, free: string}
+     */
+    public function lastArrival(int $productId): array
+    {
+        $arrival = function ($q) {
+            foreach (self::ARRIVES_FROM as $source) {
+                $q->orWhere('source_type', $source)
+                    ->orWhere('source_type', 'like', $source.':%');
+            }
+        };
+
+        $last = DB::table('inv_stock_movements')
+            ->where('company_id', CompanyContext::id())
+            ->where('product_id', $productId)
+            ->where($arrival)
+            ->whereRaw('(unplaced_change + floor_change) > 0')
+            ->orderByDesc('id')
+            ->first(['source_type', 'source_id']);
+
+        if ($last === null) {
+            return ['paid' => '0', 'free' => '0'];
+        }
+
+        $base = explode(':', (string) $last->source_type)[0];
+
+        $row = DB::table('inv_stock_movements')
+            ->where('company_id', CompanyContext::id())
+            ->where('product_id', $productId)
+            ->where('source_id', $last->source_id)
+            ->where(fn ($q) => $q->where('source_type', $base)->orWhere('source_type', 'like', $base.':%'))
+            ->selectRaw('GREATEST(COALESCE(SUM(unplaced_change + floor_change), 0), 0) as paid')
+            ->selectRaw('GREATEST(COALESCE(SUM(unplaced_free_change + free_change), 0), 0) as free')
+            ->first();
+
+        return [
+            'paid' => (string) ($row->paid ?? '0'),
+            'free' => (string) ($row->free ?? '0'),
+        ];
+    }
+
+    /**
      * এই লটে কত টাকার মাল আর কত ফ্রি এসেছিল।
      *
      * @return array{paid: string, free: string}

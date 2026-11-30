@@ -1059,6 +1059,15 @@ export default function directPurchase({
             return this.qty(Number(this.entry.free_qty) || 0);
         },
 
+        // ⭐ কোম্পানির স্কিম — এই সরবরাহকারীর কাছ থেকে গতবার কত কিনে কত ফ্রি ("20 + 1"); ফ্রি না এলে খালি (মালিক, ২৯ নভেম্বর ২০২৬)
+        get tileScheme() {
+            const row = this.picked ? this.lastRates[this.picked.id] : null;
+            const free = row ? Number(row.free) || 0 : 0;
+            const paid = row ? Number(row.qty) || 0 : 0;
+            // ⓘ নিয়মটা দেখায়, বিলের যোগফল নয়: ১২০০ + ১০০ → "12 + 1"
+            return free > 0 && paid > 0 ? String(Math.round((paid / free) * 100) / 100) + ' + 1' : '';
+        },
+
         get tileKeepsLot() {
             return this.picked && this.picked.track_batch ? String(texts.yesMark ?? '✓') : String(texts.noWord ?? '—');
         },

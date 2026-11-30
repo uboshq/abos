@@ -259,6 +259,17 @@
                                 </label>
 
                             </div>
+
+                            {{-- ⭐ অনেক পণ্য — খোঁজার সারির একদম ডানে, পণ্য বাছার আগে-পরে সবসময় (মালিক, ২৯ নভেম্বর ২০২৬:
+                                 "সার্চ বাটন থাকবে বামে, ডান পাশে থাকবে মেনি আইটেম") — কেবল ABOS-এর রূপে। Ctrl+B --}}
+                            @if (($abosLook ?? false))
+                            <div x-ref="chartEntry" class="ds-many-top shrink-0" x-show="! viewOnly">
+                                <x-sales::bulk-sheet :products="$sheetProducts" :stock="$sheetStock"
+                                                     :free-qty="$show['free_qty']"
+                                                     :label="__('sales::field.btn_many')"
+                                                     button-class="ds-many-btn" icon="list-plus" />
+                            </div>
+                            @endif
                         </div>
 
                         {{-- বাছাই করা পণ্যের মজুদ — নমুনা দাবি করে এটা পণ্য
@@ -296,7 +307,7 @@
                              গুদাম/বিক্রয়যোগ্য → পরিমাণ+একক (সবুজ) · ফ্রি → ফ্রি+একক (কমলা) · লট → মোট পরিমাণ (সোনালি) ·
                              এই ক্রেতার শেষ দর → একক দর (নীল) · আটকানো/রিজার্ভ/মেয়াদ → বাকি ঘর (বেগুনি) --}}
                         <div class="ds-stockrow {{ $show['free_qty'] ? '' : 'ds-nofree' }} {{ ($abosLook ?? false) && ! $show['line_discount'] ? 'ds-nodisc' : '' }}" x-show="picked" x-cloak data-stock-box>
-                            <div class="ds-sb ds-sb-green" style="grid-column: span 2" data-stock="available">
+                            <div class="ds-sb ds-sb-green" style="grid-column: span 3" data-stock="available">
                                 <span class="ds-sb-l">{{ __('sales::field.available_short') }}</span>
                                 <span class="ds-sb-v">
                                     <b class="num" x-text="qty(picked && picked.available)"></b>
@@ -304,8 +315,11 @@
                                 </span>
                             </div>
                             @if ($show['free_qty'])
-                                <div class="ds-sb ds-sb-orange" style="grid-column: span 2" data-stock="free_available">
-                                    <span class="ds-sb-l">{{ __('sales::field.free_available') }}</span>
+                                <div class="ds-sb ds-sb-orange" style="grid-column: span 3" data-stock="free_available">
+                                    {{-- ⭐ কোম্পানির স্কিম — ফ্রি মালের পাশে, পণ্য বাছলেই: পণ্যটা শেষবার কত কিনে কত ফ্রি এসেছিল (মালিক, ২৯ নভেম্বর ২০২৬:
+                                         "বেশি দরকার তো সেলসে") — [[fetchScheme()]] --}}
+                                    <span class="ds-sb-l ds-sb-lrow"><span>{{ __('sales::field.free_available') }}</span><span class="ds-sb-scheme" x-show="scheme" x-cloak data-scheme
+                                          title="{{ __('sales::message.scheme_hint') }}">{{ __('sales::field.scheme_short') }} <b class="num" x-text="scheme"></b></span></span>
                                     <span class="ds-sb-v">
                                         <b class="num" x-text="qty(picked && picked.free_available)"></b>
                                         <small x-text="(picked && picked.unit) || ''"></small>
@@ -318,7 +332,7 @@
                                 <span class="ds-sb-l">{{ __('sales::field.last_rate') }}</span>
                                 <span class="ds-sb-v"><b class="num" x-text="lastRateText"></b></span>
                             </div>
-                            <div class="ds-sb ds-sb-violet" style="grid-column: span {{ $show['line_discount'] ? 2 : 1 }}" data-stock="hold">
+                            <div class="ds-sb ds-sb-violet" style="grid-column: span {{ 5 - ($show['free_qty'] ? 0 : 1) - ($show['line_discount'] ? 0 : 2) }}" data-stock="hold">
                                 {{-- নমুনার মতো: "আটকানো 8   রিজার্ভ 4   মেয়াদ 30/06/2027" — এক সারিতে তিন জোড়া --}}
                                 <span class="ds-sb-pairs">
                                     <span>{{ __('sales::field.hold_short') }} <b class="num" x-text="qty(picked && picked.hold)"></b></span>
@@ -327,10 +341,23 @@
                                 </span>
                             </div>
                             {{-- ⭐ অবস্থান — মাল কোন গুদামে, কোন জায়গায়; একদম ডানে, বোতামগুলোর উপরে, বড় করে (মালিক, ২৮ নভেম্বর ২০২৬) --}}
-                            <div class="ds-sb ds-sb-teal ds-sb-where" style="grid-column: span 3" data-stock="where" :title="whereTitle">
+                            <div class="ds-sb ds-sb-teal ds-sb-where" style="grid-column: span {{ $show['gift'] ? 4 : 5 }}" data-stock="where" :title="whereTitle">
                                 <span class="ds-sb-l">{{ __('sales::field.where_short') }}</span>
                                 <span class="ds-sb-v"><b x-text="whereGodown"></b><small x-show="wherePlace" x-cloak x-text="wherePlace"></small></span>
                             </div>
+                            {{-- ⭐ উপহার — টাইলের সারিতে, ঘর খালি করুন-এর বাঁয়ে; নিচে কেবল চওড়া "কার্টে দিন" (মালিক, ২৯ নভেম্বর ২০২৬, NEXUS-এর নমুনা "deko") --}}
+                            @if ($show['gift'])
+                                <button type="button" @click="openGift()" :disabled="! picked" x-show="! viewOnly" class="ds-gift-btn ds-gift-tile" data-gift-button>
+                                    <x-ui.licon name="gift" :size="18" />
+                                    <span>{{ __('sales::field.gift') }}</span>
+                                </button>
+                            @endif
+                            {{-- ⭐ ঘর খালি করুন — "এই লাইন"-এর বাক্সের সাথে হারিয়ে গিয়েছিল; এখন অবস্থানের ডানে, কার্টের বোতামের ঠিক উপরে
+                                 (মালিক, ২৯ নভেম্বর ২০২৬: "ক্লিয়ার ডাটা … এনে মিসিং হয়েছে") --}}
+                            <button type="button" @click="clearEntry()" x-show="! viewOnly" class="ds-clear-tile" data-clear-entry>
+                                {{-- ⭐ টকটকে লাল, সাদা লেখা, ঝুড়ি + বড় লেখা, নিচে কি-বোর্ডের ব্যাকস্পেস চিহ্ন (মালিক, ২৯ নভেম্বর ২০২৬) --}}
+                                <span class="ds-clear-top"><x-ui.licon name="delete" :size="22" /><span>{{ __('sales::action.clear_data') }}</span></span>
+                            </button>
                         </div>
                         @else
                         <div class="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-(--radius-field) border border-(--color-brand-400) bg-(--color-brand-50) px-3 py-2"
@@ -694,11 +721,7 @@
                                 </x-sales::entry-field>
                             @endif
                             {{-- ⭐ উপহার এখন কার্টের ঠিক আগে, উপহারের চিহ্নসহ (মালিক, ২৬ নভেম্বর ২০২৬) — কেবল ABOS-এর রূপে --}}
-                            @if (($abosLook ?? false) && $show['gift'])
-                                <button type="button" @click="openGift()" :disabled="! picked" x-show="! viewOnly" class="ds-gift-btn" data-gift-button>
-                                    🎁 {{ __('sales::field.gift') }}
-                                </button>
-                            @endif
+                            {{-- ⓘ ABOS-এর রূপে উপহার এখন উপরের টাইলের সারিতে (মালিক, ২৯ নভেম্বর ২০২৬) --}}
                             <button type="button" @click="addToCart()" :disabled="! picked" x-show="! viewOnly" data-cart-button
                                     class="inline-flex h-(--spacing-field-dense) items-center gap-1 self-end whitespace-nowrap
                                            rounded-(--radius-field) bg-(--color-success) px-3 text-xs font-semibold
@@ -712,13 +735,16 @@
                                 <span x-show="editingKey !== null" x-cloak data-update-line>{{ __('sales::action.update_line') }}</span>
                             </button>
 
-                            {{-- ⭐ "অনেক পণ্য" (আগের চার্ট এন্ট্রি) — কার্ট-বোতামের ঠিক পরে (মালিক, ৪ অক্টোবর ২০২৬)। Ctrl+B --}}
+                            {{-- ⭐ "অনেক পণ্য" (আগের চার্ট এন্ট্রি) — কার্ট-বোতামের ঠিক পরে (মালিক, ৪ অক্টোবর ২০২৬)। Ctrl+B
+                                 ⓘ ABOS-এর রূপে এটা উপরে, খোঁজার সারির ডানে (মালিক, ২৯ নভেম্বর ২০২৬) — নিচে কেবল অন্য রূপে --}}
+                            @if (! ($abosLook ?? false))
                             <div x-ref="chartEntry" class="self-end">
                                 <x-sales::bulk-sheet :products="$sheetProducts" :stock="$sheetStock"
                                                      :free-qty="$show['free_qty']"
                                                      :label="__('sales::field.btn_many')"
                                                      button-class="h-(--spacing-field-dense) whitespace-nowrap rounded-(--radius-field) border border-(--color-brand-500) bg-(--color-surface-app) px-2 text-xs font-semibold text-(--color-brand-700)" />
                             </div>
+                            @endif
 
                         </div>
                     </div>

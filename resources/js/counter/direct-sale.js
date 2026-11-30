@@ -76,7 +76,7 @@ const DEPOSIT_DETAIL_FIELDS = {
 export default function directSale({
     catalogue, customers, vatEnabled, packs,
     paymentTermDefault, carriers, drivers, depositMethods, moneyAccounts,
-    draftKey, hasErrors, texts, freeAllowedUrl, warehouseId, creditRules, lots,
+    draftKey, hasErrors, texts, freeAllowedUrl, schemeUrl = '', warehouseId, creditRules, lots,
     pendingDrafts, resume, pendingUrl, transferModes, approvalNotice,
     margin = { costs: {}, floor: 0, words: {} },
     pricesUrl = '',
@@ -113,6 +113,7 @@ export default function directSale({
          * কোন লটে এসেছিল, সেটাই তো হিসাব।
          */
         freeAllowedUrl,
+        schemeUrl,
         warehouseId,
 
         /*
@@ -163,6 +164,8 @@ export default function directSale({
         freeHint: '',
         /* ⭐ লটের ফ্রি অনুপাত — সবুজ বাক্সে (মালিক, ২৮ সেপ্টেম্বর ২০২৬) — [[freeRatioText()]] */
         freeRatio: '',
+        /* ⭐ কোম্পানির স্কিম — পণ্যটা শেষবার কত কিনে কত ফ্রি এসেছিল ("20 + 1"), পণ্য বাছলেই (মালিক, ২৯ নভেম্বর ২০২৬) — [[fetchScheme()]] */
+        scheme: '',
         customers,
         vatEnabled,
         term: '',
@@ -1664,6 +1667,7 @@ export default function directSale({
             }
 
             this.picked = product;
+            this.fetchScheme();
             this.entry.rate = product.rate;
             /* ⭐ পরিমাণ ফাঁকা (০) থেকে শুরু — মালিক, ৪ অক্টোবর ২০২৬: ⛔ আগে নিজে ১ বসত, তাই ভুল ক্লিকেও সারি উঠত */
             this.entry.qty = this.entry.qty || '';
@@ -2110,6 +2114,30 @@ export default function directSale({
             this.$nextTick(() => this.$refs.qty?.focus?.());
         },
 
+        /** ⭐ কোম্পানির স্কিম — "20 + 1"; শেষবার ফ্রি না এলে খালি। ⓘ কেবল দেখানো, কিছু বসায় না; নেটওয়ার্ক পড়লে চুপ। */
+        /** "কত কিনলে ১ ফ্রি" — পুরো বিলের যোগফল নয়, নিয়মটা: ১২০০ + ১০০ → "12 + 1", ১৪৪ + ৬ → "24 + 1" (দুই ঘর পর্যন্ত) */
+        schemeText(paid, free) {
+            return String(Math.round((paid / free) * 100) / 100) + ' + 1';
+        },
+
+        async fetchScheme() {
+            this.scheme = '';
+            if (! this.picked || ! this.schemeUrl) return;
+            const id = this.picked.id;
+            try {
+                const url = new URL(this.schemeUrl, window.location.origin);
+                url.searchParams.set('product_id', id);
+                const answer = await fetch(url, { headers: { Accept: 'application/json' } });
+                if (! answer.ok) return;
+                const { data } = await answer.json();
+                const paid = this.$num((data && data.paid) || '0');
+                const free = this.$num((data && data.free) || '0');
+                if (this.picked && this.picked.id === id && paid > 0 && free > 0) this.scheme = this.schemeText(paid, free);
+            } catch {
+                /* ⓘ না পেলে বাক্সে স্কিমের লাইন থাকে না */
+            }
+        },
+
         async fillFreeFromTheRatio() {
             this.freeHint = '';
             this.freeRatio = '';
@@ -2308,6 +2336,7 @@ export default function directSale({
         },
 
         clearEntry() {
+            this.scheme = '';
             this.editingKey = null;
             this.deleteArmed = false;
             this.picked = null;
