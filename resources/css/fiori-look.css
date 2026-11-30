@@ -763,3 +763,5 @@
 :root[data-ui='tiles'] main :is(.mx-kpi, .list-card[data-role-card]) { background: var(--color-surface-card) !important; border: 0 !important; border-radius: 12px !important; box-shadow: var(--fiori-shadow) !important; color: #1d2d3e !important; }
 :root[data-ui='tiles'] main :is(.mx-kpi, .list-card[data-role-card]) * { color: inherit !important; }
 :root[data-ui='tiles'] main :has(> [data-sign-form]) > .grid > :is(.hdr, .s) { background-image: none !important; }
+/* ভাউচারের পাশের বাক্সের মাথা (সারাংশ, খাতা, নিয়ন্ত্রণ) — ঢালের রঙিন ফিতা নয়; Horizon-এর ফর্ম-ভাগের শিরোনাম: সাদা, গাঢ় ১৬px মোটা, নিচে দাগ */
+:root[data-ui='tiles'] [data-page-kind] [data-voucher-aside] > :is(section, [data-boxed]) > h2 { background: transparent !important; color: #1d2d3e !important; font-size: 16px; font-weight: 700; border-bottom: 1px solid #d9d9d9; }
