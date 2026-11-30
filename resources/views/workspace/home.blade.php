@@ -295,7 +295,7 @@
          ২০২৬)। ⛔ নির্দেশটা `<div>`-এর ঠিক আগে, একই লাইনে — বাকি রূপে পাতার আউটপুট বাইট ধরে আগের মতো থাকে।
          ⭐ SAP রূপে হোম = লঞ্চপ্যাড: মাথায় প্রতিটা স্পেস (মডিউল) একটা টালি, রেলের ভাগে ভাগে; নিচে আগের হোম হুবহু (মালিক, ২০ নভেম্বর
          ২০২৬; [[FioriLaunchpad]]) — নির্দেশটা একই লাইনে, একই কারণে। --}}
-    @includeWhen(\App\Core\Support\FioriLaunchpad::on(), 'components.fiori.home', ['menu' => $menu])@includeWhen(\App\Core\Support\DynamicLook::on(), 'components.shell.dynamic.role-center')<div data-home-units style="display: flex; flex-direction: column">
+    @includeWhen(\App\Core\Support\FioriLaunchpad::on(), 'components.fiori.home', ['menu' => $menu])@includeWhen(\App\Core\Support\DynamicLook::on(), 'components.shell.dynamic.role-center')@includeWhen(\App\Core\Support\OdooLook::on(), 'components.shell.apps.home-menu', ['menu' => $menu])<div data-home-units style="display: flex; flex-direction: column">
 
         {{-- ── ব্যবসার চিত্র — ৮টা চার্ট, ৪টা করে দুই সারি, শুরুর পর্দাতেই ── --}}
         <div data-home-unit="pictures" style="order: {{ $layout->position('pictures') }}">
