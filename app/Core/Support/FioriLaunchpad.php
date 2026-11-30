@@ -23,6 +23,62 @@ final class FioriLaunchpad
 {
     public const KEY = 'tiles';
 
+    /*
+     * ⭐ S/4HANA-র স্পেস — মালিক, ১ ডিসেম্বর ২০২৬ (abos-20-এর মাধ্যমে): "মডিউল গুলা যেভাবে সাজানো … 100% সেই রকম"।
+     * আসল Fiori launchpad-এ স্পেস = কাজের এলাকা (Sales, Sourcing and Procurement, Inventory Management, Finance …), প্রতিটা স্পেসে
+     * এক বা একাধিক পাতা; একাধিক পাতা হলে স্পেসের ট্যাবে ⌄ আর পাতার তালিকা (SAP Help: "Spaces and Pages", Horizon)। ABOS-এর
+     * প্রতিটা মডিউল একটা পাতা (আগের মতোই [[spaceUrl()]]), আর মডিউলগুলো তাদের কাজের এলাকার স্পেসে
+     * (`NEXUS ERP/design-references/looks/sap-fiori-horizon/MODULES.md`)। ⓘ তালিকায় না থাকা মডিউল নিজেই একটা স্পেস।
+     */
+
+    /** @var array<string, string> ABOS মডিউল → S/4HANA স্পেস */
+    public const SPACE_OF = [
+        'sales' => 'sales', 'customer' => 'sales', 'promotion' => 'sales', 'sales_intel' => 'sales',
+        'purchase' => 'procurement', 'supplier' => 'procurement', 'inventory' => 'inventory',
+        'accounts' => 'finance', 'finance' => 'finance', 'fixed_assets' => 'finance', 'credit_control' => 'finance',
+        'hr' => 'hr', 'executive' => 'analytics', 'approval' => 'inbox',
+        'mail' => 'communication', 'notification' => 'communication', 'assistant' => 'communication', 'documents' => 'communication',
+        'master_data' => 'master_data', 'system_admin' => 'administration', 'backup' => 'administration', 'governance' => 'administration',
+    ];
+
+    /** @var list<string> স্পেসের ক্রম — কাজের এলাকা আগে, প্রশাসন শেষে (S/4HANA-র ভূমিকার ক্রমে) */
+    public const SPACE_ORDER = ['sales', 'procurement', 'inventory', 'finance', 'hr', 'analytics', 'inbox', 'communication', 'master_data', 'administration'];
+
+    /**
+     * শেল বারের নিচের স্পেসের ট্যাব — প্রতিটা স্পেস তার পাতাগুলো (ABOS মডিউল) সহ, মেনুর একই অনুমতিতে।
+     *
+     * @param  list<array<string, mixed>>  $menu
+     * @return list<array{key: string, label: string, active: bool, pages: list<array{code: string, label: string, url: string, active: bool}>}>
+     */
+    public static function spaces(array $menu, ?string $activeCode = null): array
+    {
+        $byKey = [];
+
+        foreach ($menu as $module) {
+            $code = (string) ($module['code'] ?? '');
+            $key = self::SPACE_OF[$code] ?? 'module:'.$code;
+            $byKey[$key] ??= [
+                'key' => $key,
+                'label' => isset(self::SPACE_OF[$code]) ? __('sap.space_'.$key) : (string) $module['label'],
+                'active' => false,
+                'pages' => [],
+            ];
+            $here = $activeCode !== null && $code === $activeCode;
+            $byKey[$key]['pages'][] = ['code' => $code, 'label' => (string) $module['label'], 'url' => self::spaceUrl($code), 'active' => $here];
+            $byKey[$key]['active'] = $byKey[$key]['active'] || $here;
+        }
+
+        $out = [];
+        foreach (self::SPACE_ORDER as $key) {
+            if (isset($byKey[$key])) {
+                $out[] = $byKey[$key];
+                unset($byKey[$key]);
+            }
+        }
+
+        return array_merge($out, array_values($byKey));
+    }
+
     /**
      * হোমের স্পেস-টালির এক-রঙা চিহ্ন (Lucide) — আসল Fiori-র টালির চিহ্ন এক রঙের, টালির চিহ্নের রঙে (মালিক/সমন্বয়ক, ২০ নভেম্বর ২০২৬)।
      * ⓘ মডিউলের নিজের রঙিন চিহ্ন ABOS-এর রেলের — SAP-এ নয়। তালিকায় না থাকা মডিউল `layout-grid` পায়।
@@ -156,39 +212,40 @@ final class FioriLaunchpad
      */
     public static function home(array $menu): array
     {
-        $sections = [];
-        $currentKey = null;
-
+        // ⭐ ১ ডিসেম্বর ২০২৬ — হোমের ভাগ = S/4HANA-র স্পেস ([[spaces()]]), প্রতিটা পাতা একটা টালি; আগে ভাগ ছিল ABOS রেলের
+        $modules = [];
         foreach ($menu as $module) {
-            $section = (string) ($module['section'] ?? 'top');
+            $modules[(string) $module['code']] = $module;
+        }
 
-            if ($section !== $currentKey) {
-                $sections[] = [
-                    'key' => $section,
-                    'title' => $section === 'top' ? __('core.fiori.my_apps') : __('core.nav_section.'.$section),
-                    'items' => [],
-                ];
-                $currentKey = $section;
-            }
+        $sections = [];
 
-            $apps = 0;
+        foreach (self::spaces($menu) as $space) {
+            $items = [];
 
-            foreach ((array) ($module['groups'] ?? []) as $items) {
-                foreach ((array) $items as $item) {
-                    if (! ($item['planned'] ?? false) && ($item['url'] ?? null) !== null) {
-                        $apps++;
+            foreach ($space['pages'] as $page) {
+                $module = $modules[$page['code']];
+                $apps = 0;
+
+                foreach ((array) ($module['groups'] ?? []) as $rows) {
+                    foreach ((array) $rows as $item) {
+                        if (! ($item['planned'] ?? false) && ($item['url'] ?? null) !== null) {
+                            $apps++;
+                        }
                     }
                 }
+
+                $items[] = [
+                    'code' => $page['code'],
+                    'label' => $page['label'],
+                    'icon' => self::spaceIcon($page['code']),
+                    'url' => $page['url'],
+                    'app_count' => $apps,
+                    'active' => false,
+                ];
             }
 
-            $sections[count($sections) - 1]['items'][] = [
-                'code' => (string) $module['code'],
-                'label' => (string) $module['label'],
-                'icon' => self::spaceIcon((string) $module['code']),
-                'url' => self::spaceUrl((string) $module['code']),
-                'app_count' => $apps,
-                'active' => false,
-            ];
+            $sections[] = ['key' => $space['key'], 'title' => $space['label'], 'items' => $items];
         }
 
         return $sections;

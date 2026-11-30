@@ -695,3 +695,15 @@
 :root[data-ui='tiles'] :is(.ui-list, .ui-grid) :is(td, th) { font-variant-numeric: tabular-nums; }
 /* ছাঁকনির ফালির "সব/কোনোটা না" আর তারিখের ঝটপট লিংক অন্তত ২৪px (WCAG 2.5.8; axe target-size) */
 :root[data-ui='tiles'] [data-filter-panel] :is(.list-filter-tools button, [data-date-presets] a) { display: inline-flex; align-items: center; min-height: 24px; }
+
+/* ── S/4HANA-র স্পেস (১ ডিসেম্বর ২০২৬; [[FioriLaunchpad::spaces()]]) — ট্যাবের পাশে ⌄, চাপলে পাতার ছোট তালিকা (Horizon-এর মেনু:
+      সাদা, ৮px কোণ, ছায়া, সারি ৩৬px) ── */
+:root[data-ui='tiles'] .fiori-space-more { display: grid; place-items: center; width: 24px; height: 32px; margin-inline-start: -6px; border: 0; border-radius: 8px; background: transparent; color: var(--color-topnav-ink-muted); cursor: pointer; }
+:root[data-ui='tiles'] .fiori-space-more:hover { background: var(--color-topnav-hover); }
+:root[data-ui='tiles'] .fiori-space-more:focus-visible { outline: 2px solid var(--fiori-emphasized); outline-offset: -2px; }
+:root[data-ui='tiles'] .fiori-space-pages { inset: auto; margin: 0; position: fixed; top: anchor(bottom); left: anchor(left); min-width: 220px; padding: 4px 0; border: 0; border-radius: 8px; background: var(--color-surface-card); box-shadow: var(--fiori-shadow); color: var(--color-ink-body); }
+:root[data-ui='tiles'] .fiori-space-pages a { display: flex; align-items: center; min-height: 36px; padding: 0 16px; font-size: 14px; color: inherit; text-decoration: none; white-space: nowrap; }
+:root[data-ui='tiles'] .fiori-space-pages a:hover { background: #eaecee; }
+:root[data-ui='tiles'] .fiori-space-pages a[aria-current='page'] { background: #ebf8ff; color: var(--fiori-link); font-weight: 600; }
+:root[data-ui='tiles'] .fiori-space-pages a:focus-visible { outline: 2px solid var(--fiori-emphasized); outline-offset: -2px; }
+@supports not (anchor-name: --a) { :root[data-ui='tiles'] .fiori-space-pages { top: calc(var(--spacing-header) + 44px); left: 50%; translate: -50% 0; } }
