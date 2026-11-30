@@ -62,7 +62,7 @@
     {{-- ⭐ ৩০ নভেম্বর ২০২৬ (মালিক: "ওদের পর্দার ডিজাইন যেমন"): BC-র বারে পণ্যের নাম সাদা লেখা, লোগো বা পাত নেই — তাই এখানেও কেবল
          "ABOS" লেখা, ১৬px মোটা (CHECKLIST d365-business-central #3)। --}}
     <a href="{{ route('dashboard') }}" data-dyn-brand title="ABOS"
-       class="dyn-brand flex shrink-0 items-center">ABOS</a>
+       class="dyn-brand flex shrink-0 items-center" translate="no">ABOS</a>
 
     {{-- ⭐ ডান কোণের শেষ দুইটা — ⚙ সেটিংস (চেহারার পাতা) আর ? সাহায্য (নতুন কী এল)। ⓘ markup এখানে, বারের শুরুতে, কিন্তু
          CSS-এর `order` এদের বারের একদম ডানে বসায় ([[dynamic-look.css]]) — শেয়ার্ড টপবারে হাত না দিয়ে। --}}

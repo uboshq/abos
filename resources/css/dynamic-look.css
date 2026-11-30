@@ -1092,7 +1092,12 @@
     font-weight: 400;
     text-decoration: underline;
 }
-:root[data-ui='dynamic'] .dyn-rc-banner a:hover { background: transparent; }
+:root[data-ui='dynamic'] .dyn-rc-banner a:hover { background: transparent; color: var(--dyn-ink); text-decoration-thickness: 2px; }
+
+/* সংখ্যা সোজা সারিতে — FactBox আর তালিকার হিসাবের অঙ্ক একই প্রস্থে (guidelines: tabular-nums) */
+:root[data-ui='dynamic'] main :is([data-list-cards] .list-card-value, .ds-side aside [data-row], .ds-side aside [data-sign], [data-this-line] dd, .dyn-cue-v, .dyn-tile-n) {
+    font-variant-numeric: tabular-nums;
+}
 /* #13 অংশের মাথা — ১৮px মোটা, নিচে ২px #505c6d */
 :root[data-ui='dynamic'] .dyn-rc-sec { font-size: 18px; border-bottom-color: var(--dyn-rule); }
 /* #10 কিউ — সংখ্যা ৪৮px হালকা, নিচে ১০২ × ৬px দাগ */
@@ -1114,6 +1119,58 @@
 :root[data-ui='dynamic'] :is(.ui-list, .ui-grid):not(.as-cards) td { padding-block: 5px; font-size: 14px; }
 :root[data-ui='dynamic'] .toolbar-view [data-record-count],
 :root[data-ui='dynamic'] .toolbar-view [data-command-bar] { border-color: var(--dyn-line); }
+
+/* #17 তালিকার উপরে কিছু নেই — চার সংখ্যার কার্ড (সব/বাকি/মেয়াদ পার/খসড়া, ৳সহ) ডানের FactBox-এ, একই লিংক, একই সংখ্যা
+   (abos-20, ৩০ নভেম্বর ২০২৬: "nothing lost")। ⓘ কেবল জায়গা: কার্ডগুলো আগের মতোই ছাঁকনির লিংক। */
+@media (min-width: 1280px) {
+    :root[data-ui='dynamic'] main [data-filter-layout]:has(> [data-list-cards] + [data-boxed]) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 260px;
+        column-gap: 24px;
+        align-items: start;
+    }
+    :root[data-ui='dynamic'] main [data-filter-layout] > [data-list-cards] {
+        grid-column: 2;
+        grid-row: 1;
+        display: block;
+        margin: 0;
+        padding-inline-start: 18px;
+        border-inline-start: 1px solid var(--dyn-line-soft);
+    }
+    :root[data-ui='dynamic'] main [data-filter-layout] > [data-list-cards]::before {
+        content: var(--dyn-t-stats);
+        display: block;
+        margin: 0 0 6px;
+        padding: 10px 0 6px;
+        border-bottom: 2px solid var(--dyn-rule);
+        color: var(--dyn-ink);
+        font-size: 18px;
+        font-weight: 600;
+    }
+    :root[data-ui='dynamic'] main [data-filter-layout] > [data-boxed] { grid-column: 1; grid-row: 1; min-width: 0; }
+    /* কাজের সারি ছকের প্রস্থেই — পুরো পাতায় ছড়ালে FactBox-এর মাথা ঢাকত */
+    :root[data-ui='dynamic'] main [data-filter-layout]:has(> [data-list-cards] + [data-boxed]) .toolbar-view { margin-inline: 0; padding-inline: 0; }
+    :root[data-ui='dynamic'] main [data-filter-layout] > [data-list-cards] .list-card {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0 8px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--dyn-line-soft);
+    }
+    :root[data-ui='dynamic'] main [data-filter-layout] > [data-list-cards] .list-card > * { margin: 0; }
+    :root[data-ui='dynamic'] main [data-filter-layout] > [data-list-cards] .list-card::after { display: none; }
+    :root[data-ui='dynamic'] main [data-filter-layout] > [data-list-cards] .list-card-label { order: 1; font-size: 14px; color: var(--dyn-ink); }
+    :root[data-ui='dynamic'] main [data-filter-layout] > [data-list-cards] .list-card-value {
+        order: 2;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.4;
+        color: var(--dyn-teal);
+    }
+    :root[data-ui='dynamic'] main [data-filter-layout] > [data-list-cards] .list-card-sub { order: 3; flex-basis: 100%; font-size: 12px; }
+}
 
 /* ── কাগজের পাতা (ফর্ম) ── */
 /* #24 শিরোনাম ৩৬px হালকা */
@@ -1140,6 +1197,51 @@
     }
     :root[data-ui='dynamic'] main div:has(> label.mb-1.block + :is(input, select, textarea, div, span)) { min-height: 38px; }
 }
+/* ঘরের কলাম কখনো পাতার বাইরে নয় — ১০২৪px-এ লেবেল · · · ঘরের ছকে ইনপুট ৫px ডানে বেরোত (আগেও ১৪px বেরোত) */
+:root[data-ui='dynamic'] main div:has(> label.mb-1.block + :is(input, select, textarea, div, span)) > :not(label) { min-width: 0; max-width: 100%; }
+
+/* ⓘ লেবেলের কলামের ১৫০px মেঝে সরু ঘরে (১০২৪px-এ তিন কলামের ফর্ম, ঘর ১৪৯px) ইনপুটকে ০px করে বাইরে ঠেলত — মেঝে নেই, ৪২% পর্যন্ত */
+@media (min-width: 1024px) {
+    :root[data-ui='dynamic'] main div:has(> label.mb-1.block + :is(input, select, textarea, div, span)) {
+        grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+    }
+}
+
+/* ছাঁকনির প্যানেল — শূন্য-সংখ্যার বিকল্প ৪৫% স্বচ্ছ ছিল (#9b9b9b, ২.৭৭:১): এখন পুরো, লেখা #6e6e6e (৫:১);
+   "সব/কোনোটা না" আর তারিখের ঝটপট লিংক অন্তত ২৪px (WCAG 2.5.8) */
+:root[data-ui='dynamic'] [data-filter-panel] .list-filter-option.is-zero { opacity: 1; }
+:root[data-ui='dynamic'] [data-filter-panel] .list-filter-option.is-zero > .flex-1.min-w-0 { color: #6e6e6e; }
+:root[data-ui='dynamic'] [data-filter-panel] :is(.list-filter-tools button, [data-date-presets] a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+}
+/* BC-র ছাঁকনির ফালি — সাদা মাথা, কালো লেখা, নিচে দাগ; বেগুনি ঢাল, গোল কোণ আর বৃত্তের ছোপ নেই; "প্রয়োগ" টিয়া ভরাট, চৌকো */
+:root[data-ui='dynamic'] .list-filter-head {
+    background: var(--color-surface-card);
+    color: var(--dyn-ink);
+    border-bottom: 2px solid var(--dyn-rule);
+}
+:root[data-ui='dynamic'] .list-filter-head::after { display: none; }
+:root[data-ui='dynamic'] .list-filter-picked:not(:empty) { background: var(--dyn-readonly); border-radius: 0; }
+:root[data-ui='dynamic'] .list-filter-headlink { border-radius: 0; background: var(--dyn-teal-dark); }
+:root[data-ui='dynamic'] .list-filter-button { border-radius: 0; border-color: var(--dyn-line); }
+:root[data-ui='dynamic'] .list-filter-button.is-primary { background: var(--dyn-teal); color: #ffffff; }
+:root[data-ui='dynamic'] .list-filter-n { border-radius: 0; }
+:root[data-ui='dynamic'] .list-filter-head :is(button, a):not(.list-filter-headlink) { color: var(--dyn-ink); }
+:root[data-ui='dynamic'] .list-filter-head .list-filter-headlink { color: #ffffff; }
+
+/* BC-র ছাঁকনির ফালি এক রঙের — অংশভেদে আকাশি/টিল/কমলা নয়; সব অংশের `--c` গাঢ় টিয়া (#006a6e, ১২px-এও ৬.৪:১) */
+:root[data-ui='dynamic'] [data-filter-panel],
+:root[data-ui='dynamic'] [data-filter-panel] [class*='tone-'] { --c: #006a6e; }
+/* তারিখের ঝটপট লিংক — আকাশি #0284c7 ১২px-এ ৪.০৯:১ ছিল; এই রূপে BC-র গাঢ় টিয়া #006a6e (৬.৪:১), বাছাটা টিয়া ভরাট */
+:root[data-ui='dynamic'] [data-filter-panel] [data-date-presets] a { color: var(--dyn-teal-dark); border-color: var(--dyn-line); border-radius: 0; }
+:root[data-ui='dynamic'] [data-filter-panel] [data-date-presets] a.is-on { background: var(--dyn-teal-dark); border-color: var(--dyn-teal-dark); color: #ffffff; }
+
+/* হোমের ধূসর টাইল ধূসরই থাকে — টিয়া জমিন কেবল সাধারণ টাইলে (ধূসরে #333 লেখা টিয়ার উপর পড়ত) */
+:root[data-ui='dynamic'] .dyn-tile.dyn-tile-grey { background: #e6e6e6; color: #333333; }
+:root[data-ui='dynamic'] .dyn-tile.dyn-tile-grey:hover { background: #d6d6d6; }
+
 /* #30 লাইনের ছক — মাথা ১২px #505c6d, বড় হাতের নয়; সারি ২৮px; কলামের দাগ #e1e1e1 */
 :root[data-ui='dynamic'] .ui-lines:not(.as-cards) th {
     color: var(--dyn-head-ink);
@@ -1154,6 +1256,13 @@
    ডানে FactBox-এর ফালি — বিলের হিসাব, কাজের বোতাম, পাকা করার টিয়া বোতাম (BC-র Post)।
    ⛔ কেবল আঁকা আর জায়গা: প্রতিটা ঘর, সংখ্যা, বোতাম আর F-চাবি আগের মতোই, একই ফর্মে — মোট আর পপআপের মোট একই হিসাব থেকে।
    ⓘ ABOS-এর নিজের রূপে কাউন্টার `form[data-abos-counter]` (counter-v2.css) — এই রূপে সেটা নেই, তাই নিয়ম `.ds-left`/`.ds-side` ধরে। */
+/* সরু পর্দায় (এক কলাম) — ক্রেতা আগে, তারপর কাগজ আর লাইন, শেষে হিসাব; আগে ক্রেতার ঘর লাইনের নিচে পড়ত */
+@media (max-width: 1279px) {
+    :root[data-ui='dynamic'] main form:has(> .ds-left + .ds-side) { display: flex; flex-direction: column; }
+    :root[data-ui='dynamic'] main form:has(> .ds-left + .ds-side) > .ds-side { display: contents; }
+    :root[data-ui='dynamic'] main form:has(> .ds-left + .ds-side) > .ds-side > section { order: -1; }
+    :root[data-ui='dynamic'] main form:has(> .ds-left + .ds-side) > .ds-side > aside { order: 1; margin-top: 16px; padding-inline-start: 0 !important; border-inline-start: 0 !important; }
+}
 @media (min-width: 1280px) {
     :root[data-ui='dynamic'] main form:has(> .ds-left + .ds-side) {
         grid-template-columns: minmax(0, 1fr) 320px;
