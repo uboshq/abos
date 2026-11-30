@@ -59,10 +59,10 @@
     {{-- ⭐ ওয়াফলের পাশে পণ্যের নাম — এখানে ABOS-এর লোগো, ছোট সাদা পাতে (মালিক, ১৯ নভেম্বর ২০২৬: "ok final")।
          ⛔ অন্য কোম্পানির নাম বা লোগো পর্দায় কোথাও নয় — কেবল ABOS। চলতি মডিউলের নাম আর বারে নয়: নিচের মেনুর সারিতে
          সেটা মোটা হয়ে দেখায় ([[shell.dynamic.nav]])। --}}
+    {{-- ⭐ ৩০ নভেম্বর ২০২৬ (মালিক: "ওদের পর্দার ডিজাইন যেমন"): BC-র বারে পণ্যের নাম সাদা লেখা, লোগো বা পাত নেই — তাই এখানেও কেবল
+         "ABOS" লেখা, ১৬px মোটা (CHECKLIST d365-business-central #3)। --}}
     <a href="{{ route('dashboard') }}" data-dyn-brand title="ABOS"
-       class="dyn-brand flex shrink-0 items-center">
-        <img src="{{ asset('brand/abos-logo-lockup-transparent.png') }}" alt="ABOS">
-    </a>
+       class="dyn-brand flex shrink-0 items-center">ABOS</a>
 
     {{-- ⭐ ডান কোণের শেষ দুইটা — ⚙ সেটিংস (চেহারার পাতা) আর ? সাহায্য (নতুন কী এল)। ⓘ markup এখানে, বারের শুরুতে, কিন্তু
          CSS-এর `order` এদের বারের একদম ডানে বসায় ([[dynamic-look.css]]) — শেয়ার্ড টপবারে হাত না দিয়ে। --}}
@@ -81,6 +81,12 @@
          যে লেখাটা কোম্পানি লিখতে হইলো না … নিচে ব্রাঞ্চ লিখে মানে অমুক ব্রাঞ্চ")। "শাখা" শব্দটা CSS-এর `content`-এ, অনুবাদসহ। --}}
     <style @nonce>
         :root[data-ui='dynamic'] [data-shell-company] [data-shell-branch-name]:not([data-all-branches])::after { content: {!! json_encode(' '.__('dynamic.branch_suffix'), JSON_UNESCAPED_UNICODE) !!}; }
+        {{-- ⓘ কাউন্টারের ফাস্ট-ট্যাব আর FactBox-এর মাথা — শব্দ অনুবাদ থেকে, CSS কেবল জায়গা দেখায় (dynamic-look.css § ১০) --}}
+        :root[data-ui='dynamic'] {
+            --dyn-t-general: {!! json_encode(__('dynamic.ft_general'), JSON_UNESCAPED_UNICODE) !!};
+            --dyn-t-lines: {!! json_encode(__('dynamic.ft_lines'), JSON_UNESCAPED_UNICODE) !!};
+            --dyn-t-stats: {!! json_encode(__('dynamic.fb_statistics'), JSON_UNESCAPED_UNICODE) !!};
+        }
     </style>
 @endif
 
