@@ -1415,3 +1415,41 @@
     color: #ffffff !important;
 }
 :root[data-ui='dynamic'] main form:has(> .ds-left) [data-page-primary]:disabled { background: #6e9a9c !important; }
+
+/* ══ ১১. ১ ডিসেম্বর ২০২৬ — BC-র মেনু, Role Explorer আর পাতার ধরন (মালিক: "ডাইনামিক 365 এর প্রতিটা মেনু যেরকম আছে … 100% সেই রকম";
+   "ড্যাশবোর্ড সব এক" — প্রতিটা পাতার ধরন BC-র নিজের নকশায়; MODULES.md, COVERAGE.md) ══════════════════════════════════════ */
+
+/* "সব রিপোর্ট" — BC-র "All Reports": মেনুর সারির পরে, দুই পাশে পাতলা দাগ, সাদামাটা লেখা ১৬px */
+:root[data-ui='dynamic'] .dyn-reports { position: relative; }
+:root[data-ui='dynamic'] .dyn-reports-btn {
+    height: 36px;
+    padding: 0 14px;
+    border-inline: 1px solid var(--dyn-line);
+    color: var(--dyn-ink);
+    font-size: 16px;
+    white-space: nowrap;
+}
+:root[data-ui='dynamic'] .dyn-reports-btn:hover,
+:root[data-ui='dynamic'] .dyn-reports-btn[aria-expanded='true'] { background: var(--color-surface-hover); }
+
+/* Role Explorer — BC-র এলাকার মাথা (Finance, Sales And Marketing …) বড় হালকা, তার নিচে মডিউলের দল মোটা, তারপর টিয়া লিংক */
+:root[data-ui='dynamic'] .dyn-all-area { break-inside: avoid; padding-bottom: 6px; }
+:root[data-ui='dynamic'] .dyn-all-area-title {
+    margin: 4px 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--dyn-line);
+    color: var(--dyn-ink);
+    font-size: 20px;
+    font-weight: 300;
+}
+:root[data-ui='dynamic'] .dyn-all-area .dyn-drop-item { color: var(--dyn-teal); }
+
+/* ছাঁকনির ফালির দলের চিহ্ন — ঢালের রঙিন চৌকো নয়: BC-র ছাঁকনির ফালিতে চিহ্নই নেই, তাই কেবল টিয়া রেখার চিহ্ন, জমিন নেই
+   (COVERAGE: ১৪১টা তালিকায় এটাই ABOS-এর একমাত্র চিহ্ন ছিল) */
+:root[data-ui='dynamic'] .list-filter-tile {
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 0;
+    background: transparent;
+    color: var(--dyn-teal-dark);
+}
