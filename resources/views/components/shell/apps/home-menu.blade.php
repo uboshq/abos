@@ -6,11 +6,8 @@
     বাক্স, করণীয়) এর নিচে থেকেই যায়। অ্যাপগুলো একই `$menu` থেকে — মেনুতে যা নেই (চাবি নেই, মডিউল বন্ধ) তা এখানেও নেই।
 --}}
 @php
-    $odooApps = collect($menu)->map(function (array $module) {
-        $first = collect($module['groups'])->flatten(1)->firstWhere('url', '!==', null);
-
-        return $first ? ['code' => $module['code'], 'label' => $module['label'], 'icon' => $module['icon'], 'url' => $first['url']] : null;
-    })->filter()->values();
+    // ⭐ ১ ডিসেম্বর ২০২৬ — Odoo-র অ্যাপ (ABOS-এর ২২টা মডিউল মিলে ১০টা অ্যাপ; MODULES.md), ঠিকানা থাকা অ্যাপগুলোই
+    $odooApps = collect(\App\Core\Support\OdooLook::apps($menu))->filter(fn ($a) => $a['url'])->values();
 @endphp
 
 <section data-odoo-home class="odoo-home" aria-label="{{ __('core.ui.launcher') }}">

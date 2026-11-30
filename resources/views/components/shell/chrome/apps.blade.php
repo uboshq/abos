@@ -37,12 +37,12 @@
          ওডুতে এটাই বলে "আপনি কোথায়", আর ব্রেডক্রাম্ব বলে
          "এই অ্যাপের ভেতরে কোথায়"। দুইটা আলাদা প্রশ্ন। --}}
     @php
+        // ⭐ ১ ডিসেম্বর ২০২৬ — চলতি অ্যাপ Odoo-র অ্যাপ (Sales, Accounting …), ABOS-এর মডিউল নয় ([[\App\Core\Support\OdooLook::apps()]])
+        $odooApps = \App\Core\Support\OdooLook::apps($menu);
         $route = (string) (request()->route()?->getName() ?? '');
-        $current = collect($menu)->first(
-            fn ($m) => collect($m['groups'])->flatten(1)->contains('active', true),
-        ) ?? collect($menu)->first(
-            fn ($m) => collect($m['codes'])->contains(fn ($c) => str_starts_with($route, $c.'.')),
-        ) ?? ($menu[0] ?? null);
+        $current = collect($odooApps)->firstWhere('active', true)
+            ?? collect($odooApps)->first(fn ($a) => str_starts_with($route, (string) $a['code'].'.'))
+            ?? ($odooApps[0] ?? null);
     @endphp
 
     @if ($current)
@@ -58,10 +58,9 @@
             মডিউল বন্ধ) তা এখানেও নেই — একই `$menu` থেকে।
         --}}
         <nav data-odoo-menus class="odoo-menus" aria-label="{{ __('core.a11y.module_navigation') }}">
-            @foreach ($current['groups'] as $group => $items)
+            @foreach ($current['menus'] as $title => $items)
                 @php
                     $links = collect($items)->filter(fn ($i) => ! empty($i['url']))->values();
-                    $title = $current['group_titles'][$group] ?? __('core.menu.'.$group);
                     $here = $links->contains('active', true);
                 @endphp
                 @if ($links->count() === 1)
@@ -139,45 +138,19 @@
             অ্যাপোস্ট্রফি স্ক্রিপ্টটাই ভেঙে দিত।
         --}}
         <div class="mx-auto mt-8 grid max-w-4xl grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-            @php $shownSection = null; @endphp
-
-            @foreach ($menu as $module)
-                @php
-                    $first = collect($module['groups'])->flatten(1)->firstWhere('url', '!==', null);
-
-                    $opensSection = $module['section'] !== $shownSection;
-                    $shownSection = $module['section'];
-
-                    $sectionLabel = ($opensSection && $module['section'] !== 'top')
-                        ? __('core.nav_section.'.$module['section'])
-                        : null;
-
-                    $sectionNames = $sectionLabel === null ? [] : collect($menu)
-                        ->where('section', $module['section'])
-                        ->map(fn (array $m): string => Str::lower($m['label']))
-                        ->values()
-                        ->all();
-                @endphp
-
-                @if ($sectionLabel)
-                    <p class="col-span-full mt-4 border-b border-(--color-border) pb-1 text-2xs
-                              font-semibold uppercase tracking-wide text-(--color-ink-muted)
-                              first:mt-0"
-                       x-show="showsAny(@js($sectionNames))">
-                        {{ $sectionLabel }}
-                    </p>
-                @endif
-
-                <a @if ($first) href="{{ $first['url'] }}" @endif
-                   x-show="shows(@js(Str::lower($module['label'])))"
+            {{-- ⭐ ১ ডিসেম্বর ২০২৬ — Odoo-র অ্যাপ (Discuss, Sales, Accounting …), ABOS-এর ২২টা মডিউল নয়; Odoo-র Home Menu-তে ভাগের মাথা নেই
+                 ([[\App\Core\Support\OdooLook::apps()]]) --}}
+            @foreach (\App\Core\Support\OdooLook::apps($menu) as $app)
+                <a @if ($app['url']) href="{{ $app['url'] }}" @endif
+                   x-show="shows(@js(Str::lower($app['label'])))"
                    class="flex flex-col items-center gap-2 rounded-(--radius-card) p-3
                           text-center transition-colors hover:bg-(--color-surface-hover)">
                     <span class="grid size-11 place-items-center rounded-(--radius-card) text-white"
-                          style="background: var(--color-module-{{ $module['code'] }}, var(--color-brand-600))"
+                          style="background: var(--color-module-{{ $app['code'] }}, var(--color-brand-600))"
                           aria-hidden="true">
-                        <x-ui.icon :name="$module['icon']" :size="22" />
+                        <x-ui.icon :name="$app['icon']" :size="22" drawn />
                     </span>
-                    <span class="text-2xs font-semibold">{{ $module['label'] }}</span>
+                    <span class="text-2xs font-semibold">{{ $app['label'] }}</span>
                 </a>
             @endforeach
         </div>
