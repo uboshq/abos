@@ -70,13 +70,17 @@
                         <button type="button" @click="open = ! open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu"
                                 @class(['odoo-menu-btn', 'is-here' => $here])>{{ $title }}</button>
                         <div x-show="open" x-cloak class="odoo-menu-dd pops-onto-page" role="menu">
-                            @php $sections = $links->pluck('section')->unique()->count() > 1; $sec = null; @endphp
-                            @foreach ($links as $item)
-                                @if ($sections && ($item['section'] ?? null) !== $sec)
-                                    @php $sec = $item['section'] ?? null; @endphp
-                                    <p class="odoo-menu-sec" role="presentation">{{ $sec }}</p>
-                                @endif
-                                <a href="{{ $item['url'] }}" role="menuitem" @if ($item['active']) aria-current="page" @endif>{{ $item['label'] }}</a>
+                            {{-- ⓘ ভাগ থাকলে প্রতিটা ভাগ একটা `role="group"` (মেনুর ভিতরে খালি লেখা চলে না — ARIA), মাথাটা তার নাম --}}
+                            @php $groups = $links->groupBy(fn ($i) => $i['section'] ?? ''); @endphp
+                            @foreach ($groups as $sec => $rows)
+                                <div @if ($groups->count() > 1) role="group" aria-label="{{ $sec }}" class="odoo-menu-grp" @else role="none" @endif>
+                                    @if ($groups->count() > 1)
+                                        <p class="odoo-menu-sec" aria-hidden="true">{{ $sec }}</p>
+                                    @endif
+                                    @foreach ($rows as $item)
+                                        <a href="{{ $item['url'] }}" role="menuitem" @if ($item['active']) aria-current="page" @endif>{{ $item['label'] }}</a>
+                                    @endforeach
+                                </div>
                             @endforeach
                         </div>
                     </div>
