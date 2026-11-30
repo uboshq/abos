@@ -1,5 +1,11 @@
 # What's new
 
+## 1.3.32 — 30-11-2026
+
+- Direct sale and purchase counters: the "Many items" button top-right; "Clear data" in red with the erase mark; a trolley mark on Add to cart; Gift and Clear in the tile row.
+- The company scheme in the Free tile ("Scheme 12 + 1") — how much was bought and how much came free on the paper the product last arrived on; on both the sale and the purchase counter.
+- Accounts: where a bank account sat on the loss-allowance code (1119), it moved to the next free code (name, balance and entries unchanged) and the real allowance account was added — the nightly books check is green again.
+
 ## 1.3.31 — 29-11-2026
 
 - Direct sale and purchase counters (the three ABOS looks): the new design, as the 27 Nov sample — head card with the customer/supplier tile and credit room, nine coloured buttons with drawn icons, popups centred, the counter tab fits one screen (at 1920, scaled down on smaller screens).
