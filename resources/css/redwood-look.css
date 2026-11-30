@@ -274,3 +274,6 @@
 :root[data-ui='redwood'] main form:has(> .ds-left) .ds-side > section .ds-gold { padding: 0 !important; border: 0 !important; background: transparent !important; }
 :root[data-ui='redwood'] :is([role='dialog'], .pops-onto-page) { border-radius: 6px !important; }
 @media (max-width: 767.98px) { :root[data-ui='redwood'] :is([data-command-strip], .toolbar-view) { margin-inline: 0; } }
+/* বাতিলের ছোট "Ctrl+X" ফিকে ছিল (axe color-contrast) — পুরো রং */
+:root[data-ui='redwood'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button] small { opacity: 1 !important; }
+:root[data-ui='redwood'] main form:has(> .ds-left) [data-counter-buttons] .ds-b8-danger :is(small, span) { color: #9b1c2a !important; }
