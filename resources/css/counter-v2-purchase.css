@@ -268,7 +268,7 @@ form[data-abos-purchase] .pm-unit { font-size: 12px; }
 form[data-abos-purchase] .pm-in { width: 84px; height: 32px; border: 1px solid #b9c3cf; border-radius: 7px; padding: 0 8px; text-align: end; font: inherit; background: #fff; }
 form[data-abos-purchase] .pm-in.pm-w { width: 104px; }
 form[data-abos-purchase] .pm-in.pm-lot { width: 118px; text-align: start; }
-form[data-abos-purchase] .pm-in.pm-date { width: 140px; text-align: start; }
+form[data-abos-purchase] .pm-date { width: 150px; margin-inline-start: auto; text-align: start; }
 form[data-abos-purchase] .pm-in:focus-visible { outline: 2px solid #0f7f86; outline-offset: 0; border-color: #0f7f86; }
 form[data-abos-purchase] .pm-in.is-changed { border-color: #b45309; background: #fff7ed; }
 form[data-abos-purchase] .pm-hint { display: block; font-size: 11px; color: #5b6675; margin-top: 2px; }

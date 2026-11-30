@@ -31,7 +31,7 @@
     </div>
 
     <div class="pm-grid">
-        <table>
+        <table class="ui-grid is-sheet">
             <thead>
                 <tr>
                     <th class="pm-l" scope="col">{{ __('purchase::field.many_product') }}</th>
@@ -56,7 +56,7 @@
                         </td>
                         <td class="num pm-stock" x-text="manyStockText(p)"></td>
                         <td><input type="number" step="0.01" min="0" inputmode="decimal" class="pm-in num"
-                                   x-model="manyBox(p.id).qty" :aria-labelledby="'pm-' + p.id" aria-label="{{ __('purchase::field.many_qty') }}"></td>
+                                   x-model="manyBox(p.id).qty" aria-label="{{ __('purchase::field.many_qty') }}"></td>
                         <td><input type="number" step="0.01" min="0" inputmode="decimal" class="pm-in num"
                                    x-model="manyBox(p.id).free_qty" aria-label="{{ __('purchase::field.many_free') }}"></td>
                         <td>
@@ -73,8 +73,12 @@
                             <span class="pm-none" x-show="! p.track_batch">—</span>
                         </td>
                         <td>
-                            <input type="date" class="pm-in pm-date" x-show="p.track_batch"
-                                   x-model="manyBox(p.id).expiry_date" aria-label="{{ __('purchase::field.many_expiry') }}">
+                            {{-- ⓘ ERP-র নিজের তারিখের ঘর (দিন-মাস-বছর), ব্রাউজারেরটা নয় ([[DatesAndNegativesReadTheSameEverywhereTest]]);
+                                 নাম খালি — ফর্মের ভিতরে, তাই কিছু পাঠানো হয় না; মানটা সারিতে ফেরে (`bind-model`) --}}
+                            <div class="pm-date" x-show="p.track_batch">
+                                <x-ui.date dense name="many_expiry_date" bind-name="''" bind-iso="manyBox(p.id).expiry_date"
+                                           bind-model="manyBox(p.id).expiry_date" />
+                            </div>
                             <span class="pm-none" x-show="! p.track_batch">—</span>
                         </td>
                         <td><input type="number" step="0.01" min="0" inputmode="decimal" class="pm-in num"
