@@ -1506,3 +1506,5 @@
 :root[data-ui='dynamic'] main .cpp-hero { background-color: var(--color-surface-card) !important; }
 :root[data-ui='dynamic'] main .cpp-hero span { background-image: none !important; }
 :root[data-ui='dynamic'] main p.flex.justify-between.gap-2.border-b { background-image: none !important; }
+/* মেইলের স্বাক্ষর বাছাই — দলের মাথা আর কার্ডের ঢাল নয় (ABOS-এর সাজ); ⓘ ভিতরের স্বাক্ষরের নকশা (`.p`) মানুষের নিজের বেছে নেওয়া জিনিস, অপরিবর্তিত */
+:root[data-ui='dynamic'] main :has(> [data-sign-form]) > .grid > :is(.hdr, .s) { background-image: none !important; border-radius: 0 !important; }
