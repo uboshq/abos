@@ -267,7 +267,7 @@
                                 <x-sales::bulk-sheet :products="$sheetProducts" :stock="$sheetStock"
                                                      :free-qty="$show['free_qty']"
                                                      :label="__('sales::field.btn_many')"
-                                                     button-class="ds-many-btn" icon="list-plus" />
+                                                     button-class="ds-many-btn" licon="list-plus" />
                             </div>
                             @endif
                         </div>
