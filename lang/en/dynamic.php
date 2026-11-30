@@ -28,4 +28,8 @@ return [
     'all_clear' => 'All clear',
     'in_hand' => 'In hand',
     'slide' => 'Show insight :number',
+    // ⓘ the counter drawn as a Business Central document page (30 Nov 2026): FastTab and FactBox heads
+    'ft_general' => 'General',
+    'ft_lines' => 'Lines',
+    'fb_statistics' => 'Statistics',
 ];
