@@ -75,6 +75,15 @@ final class FioriLaunchpad
         }
         unset($space);
 
+        // ⓘ এক পাতার স্পেসের নাম তার পাতারই নাম (Fiori-তে স্পেসের নাম গ্রাহক নিজে ঠিক করেন) — তাতে পটিতে প্রতিটা মডিউলের নাম থাকে
+        //   ([[AClonePromisedAShapeAndDrewAnotherTest]]: `modules` রূপের পটিতে সব মডিউল); একাধিক পাতা হলে S/4HANA-র এলাকার নাম
+        foreach ($byKey as &$space) {
+            if (count($space['pages']) === 1) {
+                $space['label'] = $space['pages'][0]['label'];
+            }
+        }
+        unset($space);
+
         $out = [];
         foreach (self::SPACE_ORDER as $key) {
             if (isset($byKey[$key])) {
