@@ -210,3 +210,5 @@
 :root[data-ui='redwood'] main :is([data-viz-card], .viz-card, [data-kpi], .mx-kpi, .list-card[data-role-card], .list-card) { border-radius: 4px !important; }
 /* কাউন্টারের মাথার ঢালের সরু দাগ — এক রঙ */
 :root[data-ui='redwood'] main form:has(> .ds-left) div.h-0\.5.w-full, :root[data-ui='redwood'] main div.h-0\.5.w-full { background-image: none !important; background-color: var(--rw-line) !important; }
+/* ABOS-এর সাইডবার গুটানোর ≡ — এই রূপে সাইডবার নেই, Navigator-ই মেনু */
+:root[data-ui='redwood'] [data-topbar] > [data-sidebar-toggle] { display: none !important; }
