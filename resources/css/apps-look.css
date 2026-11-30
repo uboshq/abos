@@ -70,7 +70,7 @@
     background: var(--color-topbar);
     color: var(--odoo-body);
 }
-:root[data-ui='apps'] [data-topbar] :is([data-menu-toggle], [data-shell-logo], [data-logo-plate], [data-company-logo], [data-company-initials]) { display: none !important; }
+:root[data-ui='apps'] [data-topbar] :is([data-sidebar-toggle], [data-menu-toggle], [data-shell-logo], [data-logo-plate], [data-company-logo], [data-company-initials]) { display: none !important; }
 
 /* ☰ অ্যাপের মেনু — বারের বাঁয়ে, ৪০px */
 :root[data-ui='apps'] [data-app-launcher] { width: 40px; height: 46px; border-radius: 0; color: var(--odoo-body); }
@@ -173,6 +173,7 @@
 
 /* তালিকার মাথা — বাঁয়ে নাম ১৯px + ⚙ ধাঁচ, মাঝে খোঁজার ঘর, ডানে দৃশ্য; পাশের বর্ণনা নয় */
 :root[data-ui='apps'] .toolbar-view {
+    flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 10px;
@@ -385,3 +386,10 @@
 
 /* #24 কোণ ৪px — পপআপ, ড্রপডাউন */
 :root[data-ui='apps'] :is([role='dialog'], .pops-onto-page) { border-radius: 4px !important; }
+
+/* বর্ণনার লাইন নয় — Odoo-র কন্ট্রোল প্যানেলে কেবল নাম */
+:root[data-ui='apps'] .toolbar-view [data-record-count]:not(:has(*)) { max-width: 40ch; }
+/* বিলের মোট — নীল বাক্সে সাদা লেখা ছিল; জমিন তুলে দেওয়ায় লেখাও কালো, বড় ও মোটা (Odoo-র "Total") — সংখ্যা কখনো অদৃশ্য নয় */
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-side > aside > div:first-child > div:first-child > div:first-child > span:last-child { color: var(--odoo-ink) !important; font-size: 24px; font-weight: 700; }
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-side > aside > div:first-child > div:first-child { padding: 0 !important; border: 0 !important; }
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-side > section .ds-gold { padding: 0 !important; border: 0 !important; background: transparent !important; }
