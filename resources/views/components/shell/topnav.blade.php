@@ -201,7 +201,7 @@
                     </button>
                     <div id="{{ $pid }}" popover class="fiori-space-pages" style="position-anchor: --{{ $pid }}" aria-label="{{ $space['label'] }}">
                         @foreach ($space['pages'] as $page)
-                            <a href="{{ $page['url'] }}" data-nav-item data-fiori-space="{{ $page['code'] }}" @if ($page['active']) aria-current="page" @endif>{{ $page['label'] }}</a>
+                            <a href="{{ $page['url'] }}" data-nav-item data-fiori-space="{{ $page['code'] }}" @if ($page['active']) aria-current="page" @endif><span>{{ $page['label'] }}</span></a>
                         @endforeach
                     </div>
                 @endif
