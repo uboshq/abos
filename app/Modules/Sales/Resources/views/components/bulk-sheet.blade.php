@@ -56,7 +56,8 @@
         'code' => $product->code,
         'name' => $product->name(),
         'unit' => $product->unit?->name(),
-        'rate' => (string) ($product->sale_price ?? '0'),
+        // ⓘ দুই ঘরে — '120.0000' নয় '120.00' (টাকার ঘর; ১ ডিসেম্বর ২০২৬, ব্রাউজার-গেট)। গোল করা, কাটা নয় ([[Money::round()]])
+        'rate' => Money::round((string) ($product->sale_price ?? '0'), 2),
 
         /*
          * পরিমাণগুলো ছাঁটা — "১৭৭৫", "১৭৭৫.০০০০" নয়।
