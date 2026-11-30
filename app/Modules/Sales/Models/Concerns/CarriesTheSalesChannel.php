@@ -56,6 +56,7 @@ trait CarriesTheSalesChannel
         });
     }
 
+    /** @return BelongsTo<SalesChannel, $this> */
     public function channel(): BelongsTo
     {
         return $this->belongsTo(SalesChannel::class, 'channel_id')->withTrashed();
