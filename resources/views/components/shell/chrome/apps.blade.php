@@ -40,9 +40,9 @@
         // ⭐ ১ ডিসেম্বর ২০২৬ — চলতি অ্যাপ Odoo-র অ্যাপ (Sales, Accounting …), ABOS-এর মডিউল নয় ([[\App\Core\Support\OdooLook::apps()]])
         $odooApps = \App\Core\Support\OdooLook::apps($menu);
         $route = (string) (request()->route()?->getName() ?? '');
+        // ⓘ হোমে (Odoo-র Home Menu) বারে কোনো অ্যাপের নাম/মেনু থাকে না — তাই প্রথম অ্যাপে ফিরে যাওয়া নেই
         $current = collect($odooApps)->firstWhere('active', true)
-            ?? collect($odooApps)->first(fn ($a) => str_starts_with($route, (string) $a['code'].'.'))
-            ?? ($odooApps[0] ?? null);
+            ?? collect($odooApps)->first(fn ($a) => str_starts_with($route, (string) $a['code'].'.'));
     @endphp
 
     @if ($current)

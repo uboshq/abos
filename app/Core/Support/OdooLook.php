@@ -57,6 +57,15 @@ final class OdooLook
     ];
 
     /**
+     * @var array<string, string> ABOS মেনুর গুচ্ছ (`cluster`) → Odoo-র অ্যাপ:মেনু — Odoo-তে দাম Sales › Products-এ (Pricelists),
+     *                            ডেলিভারি/চালান/গেট পাস Inventory › Operations-এ (Deliveries), বিল Sales › To Invoice-এ।
+     */
+    public const CLUSTER_MENU = [
+        'pricing' => 'sales:products', 'delivery_processing' => 'inventory:operations', 'billing_documents' => 'sales:to_invoice',
+        'quotations' => 'sales:orders', 'sales_orders' => 'sales:orders', 'direct_sale' => 'sales:orders',
+    ];
+
+    /**
      * ABOS-এর দলের চাবি → এই অ্যাপের কোন মেনু (Odoo-তে "dashboard" মানে অ্যাপের প্রথম পাতা, "master" মানে বিষয়ের তালিকা)।
      */
     private static function menuFor(string $app, string $group, string $abosModule): string
@@ -100,7 +109,12 @@ final class OdooLook
             foreach ($module['groups'] ?? [] as $group => $items) {
                 foreach ($items as $item) {
                     $route = (string) ($item['route'] ?? '');
-                    [$a, $m] = isset(self::ROUTE_MENU[$route]) ? explode(':', self::ROUTE_MENU[$route]) : [$app, self::menuFor($app, (string) $group, $module['code'])];
+                    $cluster = (string) ($item['cluster'] ?? '');
+                    [$a, $m] = match (true) {
+                        isset(self::ROUTE_MENU[$route]) => explode(':', self::ROUTE_MENU[$route]),
+                        $group !== 'reports' && $group !== 'settings' && isset(self::CLUSTER_MENU[$cluster]) => explode(':', self::CLUSTER_MENU[$cluster]),
+                        default => [$app, self::menuFor($app, (string) $group, $module['code'])],
+                    };
                     if ($a !== $app && ! isset($apps[$a])) {
                         $apps[$a] = ['icon' => $module['icon'], 'code' => $module['code']];
                     }
