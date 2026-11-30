@@ -720,4 +720,5 @@
 @media (max-width: 639.98px) {
     :root[data-ui='fno'] [data-topbar] > :is([data-fno-settings], [data-fno-help]) { display: none; }
     :root[data-ui='fno'] .fno-brand { padding-inline: 6px; }
+    :root[data-ui='fno'] [data-topbar] [data-profile-menu] > button { padding-inline: 4px !important; }
 }
