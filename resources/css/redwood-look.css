@@ -188,3 +188,9 @@
 :root[data-ui='redwood']:not([data-theme='dark']):not(.dark) .list-filter-option.is-zero { opacity: 1; color: var(--rw-ink-2); }
 /* ছোট পর্দায় হোমের পটি পাতার কিনারা ছাড়িয়ে যেত (−১৬px, অথচ পাতার ফাঁক কম) — ৩৭৫-এ ৫px উপচে পড়া */
 @media (max-width: 767.98px) { :root[data-ui='redwood'] .rw-home { margin-inline: 0; border-radius: 6px; } }
+/* তারিখের ঝটপট লিংক — ABOS-এর আকাশি #0284c7 (৪.০৯:১) নয়, Redwood-এর লিংক #0c6c90 */
+:root[data-ui='redwood'] [data-date-presets] a[data-date-preset] { color: var(--rw-link); }
+:root[data-ui='redwood'] [data-date-presets] a[data-date-preset].is-on { color: var(--rw-ink); font-weight: 700; }
+/* ফর্মের ভাগের মাথা — রঙিন ফিতা নয়; Redwood-এর ফর্ম-ভাগের শিরোনাম: সাদা, গাঢ় ১৬px মোটা, নিচে দাগ; ভিতরের ছোট ফিতা ধূসর */
+:root[data-ui='redwood'] [data-form-band] { background: transparent; color: var(--rw-ink); font-size: 16px; font-weight: 700; border-bottom: 1px solid var(--rw-line); }
+:root[data-ui='redwood'] [data-form-band] .money-fold-peek { background: var(--rw-band); color: var(--rw-ink); }
