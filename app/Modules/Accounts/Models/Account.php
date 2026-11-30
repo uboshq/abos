@@ -222,6 +222,8 @@ class Account extends Model implements Drillable, IsAMasterRecord
      *
      * ⓘ কেবল নগদ খাতে ভরা থাকে। ব্যাংক বা MFS-এ খালি, আর সেটা ফাঁক নয় —
      * ব্যাংকের টাকা কারও ড্রয়ারে থাকে না, ওটা ব্যাংকের কাছে।
+     *
+     * @return BelongsTo<User, $this>
      */
     public function keeper(): BelongsTo
     {

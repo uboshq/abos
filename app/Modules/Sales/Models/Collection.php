@@ -77,7 +77,11 @@ class Collection extends Model implements Drillable
         return $this->hasMany(CollectionLine::class)->orderBy('line_no');
     }
 
-    /** ⭐ খোলা ক্রেডিটের প্রয়োগ আর ডেবিট নোটের শোধ — দফা ৩ ([[CollectionApplication]]) */
+    /**
+     * ⭐ খোলা ক্রেডিটের প্রয়োগ আর ডেবিট নোটের শোধ — দফা ৩ ([[CollectionApplication]])
+     *
+     * @return HasMany<CollectionApplication, $this>
+     */
     public function applications(): HasMany
     {
         return $this->hasMany(CollectionApplication::class)->orderBy('id');

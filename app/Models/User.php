@@ -440,7 +440,11 @@ class User extends Authenticatable
         return $name === '' ? '?' : mb_strtoupper(mb_substr($name, 0, 1));
     }
 
-    /** যে কোম্পানিগুলোতে এই ব্যবহারকারী ঢুকতে পারে। */
+    /**
+     * যে কোম্পানিগুলোতে এই ব্যবহারকারী ঢুকতে পারে।
+     *
+     * @return BelongsToMany<Company, $this>
+     */
     public function companies(): BelongsToMany
     {
         return $this->belongsToMany(Company::class)

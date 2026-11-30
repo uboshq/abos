@@ -114,7 +114,11 @@ class Location extends Model implements Drillable
         return $this->hasMany(self::class, 'parent_id')->orderBy('code');
     }
 
-    /** রুটে কে যায় — ডেলিভারি ও আদায়ের দায়িত্ব। */
+    /**
+     * রুটে কে যায় — ডেলিভারি ও আদায়ের দায়িত্ব।
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');

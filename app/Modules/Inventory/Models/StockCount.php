@@ -105,7 +105,11 @@ class StockCount extends Model
         return $this->belongsTo(User::class, 'approved_by');
     }
 
-    /** ⓘ বের করার কাগজের কারণ — টাকা কোন খাতে যাবে, সেটা এটাই বলে */
+    /**
+     * ⓘ বের করার কাগজের কারণ — টাকা কোন খাতে যাবে, সেটা এটাই বলে
+     *
+     * @return BelongsTo<ReasonCode, $this>
+     */
     public function reason(): BelongsTo
     {
         return $this->belongsTo(ReasonCode::class, 'reason_code_id');

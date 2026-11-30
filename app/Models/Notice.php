@@ -111,6 +111,8 @@ final class Notice extends Model
      *
      * ⓘ মোছার বদলে ঢাকা — ⚠️ সুতোটা থাকলে ছয় মাস পরেও বলা
      * যায় ভুলটা কী ছিল আর কে শুধরেছেন।
+     *
+     * @return BelongsTo<self, $this>
      */
     public function supersededBy(): BelongsTo
     {

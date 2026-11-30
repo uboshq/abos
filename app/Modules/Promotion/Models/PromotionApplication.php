@@ -61,7 +61,11 @@ class PromotionApplication extends Model
         return $this->belongsTo(Promotion::class);
     }
 
-    /** ⓘ কোন ধাপের সুবিধা — উপহারের পণ্যটা এখান থেকেই আসে, ফর্ম থেকে নয় */
+    /**
+     * ⓘ কোন ধাপের সুবিধা — উপহারের পণ্যটা এখান থেকেই আসে, ফর্ম থেকে নয়
+     *
+     * @return BelongsTo<PromotionBenefit, $this>
+     */
     public function benefit(): BelongsTo
     {
         return $this->belongsTo(PromotionBenefit::class, 'promotion_benefit_id');

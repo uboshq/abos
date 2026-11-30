@@ -162,7 +162,11 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    /** ⭐ দায়িত্বে থাকা বিক্রয়কর্মী — কৃতিত্ব এঁর (মালিক, ২৩ নভেম্বর ২০২৬)। */
+    /**
+     * ⭐ দায়িত্বে থাকা বিক্রয়কর্মী — কৃতিত্ব এঁর (মালিক, ২৩ নভেম্বর ২০২৬)।
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function salesPerson(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sales_person_id');

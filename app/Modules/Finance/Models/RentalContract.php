@@ -123,7 +123,11 @@ class RentalContract extends Model implements Drillable
         return $this->hasMany(RentalAdjustment::class);
     }
 
-    /** ⭐ শর্তের ইতিহাস — কোন মাস থেকে কত ভাড়া ([[RentalTerm]]) */
+    /**
+     * ⭐ শর্তের ইতিহাস — কোন মাস থেকে কত ভাড়া ([[RentalTerm]])
+     *
+     * @return HasMany<RentalTerm, $this>
+     */
     public function terms(): HasMany
     {
         return $this->hasMany(RentalTerm::class)->orderBy('effective_from');

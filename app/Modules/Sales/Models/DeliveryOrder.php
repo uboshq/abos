@@ -104,7 +104,11 @@ class DeliveryOrder extends Model implements CounterSaleSource
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    /** ডিলার নিজে লিখলে তিনি */
+    /**
+     * ডিলার নিজে লিখলে তিনি
+     *
+     * @return BelongsTo<Customer, $this>
+     */
     public function dealerWriter(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'created_by_customer_id');

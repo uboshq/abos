@@ -145,7 +145,11 @@ class FixedAsset extends Model implements Drillable
         return $this->belongsTo(AssetCategory::class, 'category_id');
     }
 
-    /** ⓘ অংশ হলে তার মূল সম্পদ (IAS 16.43) */
+    /**
+     * ⓘ অংশ হলে তার মূল সম্পদ (IAS 16.43)
+     *
+     * @return BelongsTo<self, $this>
+     */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_id');
@@ -169,7 +173,11 @@ class FixedAsset extends Model implements Drillable
         return $this->hasMany(AssetEstimateChange::class, 'fixed_asset_id')->orderByDesc('changed_on')->orderByDesc('id');
     }
 
-    /** ⭐ দায়িত্বে থাকা কর্মীর "বুঝে নিয়েছি" — নতুনটা আগে (ধাপ ৪) */
+    /**
+     * ⭐ দায়িত্বে থাকা কর্মীর "বুঝে নিয়েছি" — নতুনটা আগে (ধাপ ৪)
+     *
+     * @return HasMany<AssetAcknowledgement, $this>
+     */
     public function acknowledgements(): HasMany
     {
         return $this->hasMany(AssetAcknowledgement::class, 'fixed_asset_id')->orderByDesc('acknowledged_at')->orderByDesc('id');

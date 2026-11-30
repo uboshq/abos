@@ -127,6 +127,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
      *
      * ⓘ খালি মানে **সব শাখায়**; ভরা মানে কেবল সেগুলোয়। পণ্য একটাই — দাম, লট আর খরচের
      * স্তর ভাগ হয় না ([[each_branch_sells_its_own_goods]] মাইগ্রেশন)।
+     *
+     * @return BelongsToMany<Branch, $this>
      */
     public function branches(): BelongsToMany
     {
@@ -168,6 +170,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
      * এই পণ্যের প্যাকগুলো — base সহ, বড়টা আগে।
      *
      * ⓘ [[ProductUnit]] দেখুন: কার্টনের মাপ পণ্যের, এককের মাস্টারের নয়।
+     *
+     * @return HasMany<ProductUnit, $this>
      */
     public function packs(): HasMany
     {
@@ -187,6 +191,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
      * যাচাই করে। তাই `<img src>` ওই রুটেই যায়, কোনো public পথে নয়:
      * public হলে URL অনুমান করেই অন্য কোম্পানির লোক পণ্যের ছবি দেখতে
      * পারতেন।
+     *
+     * @return BelongsTo<Attachment, $this>
      */
     public function primaryImage(): BelongsTo
     {
@@ -200,6 +206,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
      * বানানভেদগুলো জোড়া লাগানোর সময় আসল লেখাটা আর দেখা যেত না।
      * সম্পর্কটার নাম `brand` রাখলে Eloquent ওই কলামটাই ঢেকে দিত, আর
      * পুরনো মানটা পড়ার কোনো উপায় থাকত না।
+     *
+     * @return BelongsTo<Brand, $this>
      */
     public function brandRow(): BelongsTo
     {

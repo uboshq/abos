@@ -64,13 +64,21 @@ class SalesReturnLine extends Model
         return $this->belongsTo(Product::class);
     }
 
-    /** লাইনের নিজের কারণ — খালি মানে হেডারেরটাই। */
+    /**
+     * লাইনের নিজের কারণ — খালি মানে হেডারেরটাই।
+     *
+     * @return BelongsTo<ReasonCode, $this>
+     */
     public function reasonCode(): BelongsTo
     {
         return $this->belongsTo(ReasonCode::class, 'reason_code_id');
     }
 
-    /** কোন লটের মাল ফিরল — মেয়াদোত্তীর্ণ মালে সরবরাহকারীর দাবি আর রিকল এটা ধরেই। */
+    /**
+     * কোন লটের মাল ফিরল — মেয়াদোত্তীর্ণ মালে সরবরাহকারীর দাবি আর রিকল এটা ধরেই।
+     *
+     * @return BelongsTo<Batch, $this>
+     */
     public function batch(): BelongsTo
     {
         return $this->belongsTo(Batch::class);

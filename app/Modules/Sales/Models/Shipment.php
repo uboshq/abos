@@ -121,6 +121,8 @@ class Shipment extends Model implements \App\Core\Contracts\ExplainsItsCostVouch
     /**
      * ⭐ ট্রিপের ভাড়া — বাহক আর ভাড়ার ভাউচার (মালিক, ৭ অক্টোবর ২০২৬; সিদ্ধান্ত ঘ; [[FarePayment]])।
      * ⓘ ভাড়ার ঘরগুলো fillable নয়: কেবল সেবা বসায় (forceFill), অনুরোধের ভর-বসানো দিয়ে নয়।
+     *
+     * @return BelongsTo<\App\Modules\Supplier\Models\Supplier, $this>
      */
     public function carrier(): BelongsTo
     {

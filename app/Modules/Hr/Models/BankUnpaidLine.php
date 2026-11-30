@@ -62,7 +62,11 @@ class BankUnpaidLine extends Model implements ShownInOwnerSelfReport
         return $this->belongsTo(Payslip::class);
     }
 
-    /** ⓘ যে বাতিল রানের ব্যাংক ফাইল লাইনটা বহন করেছিল */
+    /**
+     * ⓘ যে বাতিল রানের ব্যাংক ফাইল লাইনটা বহন করেছিল
+     *
+     * @return BelongsTo<PayrollRun, $this>
+     */
     public function run(): BelongsTo
     {
         return $this->belongsTo(PayrollRun::class, 'payroll_run_id');

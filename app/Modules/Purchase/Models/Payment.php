@@ -111,6 +111,8 @@ class Payment extends Model implements Drillable
      * ⓘ জোড়াটা এই দিকে বসে, চেকের টেবিলে নয়: **Accounts কারও উপর
      * দাঁড়ায় না**, সবাই তার উপর দাঁড়ায়। `acc_cheques`-এ `payment_id`
      * বসালে Accounts-কে Purchase-এর নাম জানতে হত।
+     *
+     * @return BelongsTo<Cheque, $this>
      */
     public function cheque(): BelongsTo
     {

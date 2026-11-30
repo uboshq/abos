@@ -202,19 +202,31 @@ class SalesQuotation extends Model implements Drillable
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    /** মূল উদ্ধৃতি — মূলটার নিজের ঘর খালি। */
+    /**
+     * মূল উদ্ধৃতি — মূলটার নিজের ঘর খালি।
+     *
+     * @return BelongsTo<self, $this>
+     */
     public function root(): BelongsTo
     {
         return $this->belongsTo(self::class, 'root_quotation_id');
     }
 
-    /** ঠিক আগের সংস্করণ। */
+    /**
+     * ঠিক আগের সংস্করণ।
+     *
+     * @return BelongsTo<self, $this>
+     */
     public function revisedFrom(): BelongsTo
     {
         return $this->belongsTo(self::class, 'revised_from_id');
     }
 
-    /** যে সংস্করণ এটাকে বদলেছে — পুরনোটার পাতা নতুনটার দিকে আঙুল তোলে। */
+    /**
+     * যে সংস্করণ এটাকে বদলেছে — পুরনোটার পাতা নতুনটার দিকে আঙুল তোলে।
+     *
+     * @return HasOne<self, $this>
+     */
     public function supersededBy(): HasOne
     {
         return $this->hasOne(self::class, 'revised_from_id');

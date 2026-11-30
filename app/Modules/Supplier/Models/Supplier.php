@@ -85,7 +85,11 @@ class Supplier extends Model implements Drillable, IsAMasterRecord
         return $this->belongsTo(Branch::class);
     }
 
-    /** ⭐ যে শাখার আদায়ের উপর এই প্রিন্সিপালের কমিশন গোনা হয় ([[PrincipalCommission]]) */
+    /**
+     * ⭐ যে শাখার আদায়ের উপর এই প্রিন্সিপালের কমিশন গোনা হয় ([[PrincipalCommission]])
+     *
+     * @return BelongsTo<Branch, $this>
+     */
     public function principalBranch(): BelongsTo
     {
         return $this->belongsTo(Branch::class, 'principal_branch_id');

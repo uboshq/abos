@@ -70,7 +70,11 @@ class VoucherLine extends Model
         return $this->belongsTo(Account::class);
     }
 
-    /** কোন মিলকরণে এই সারিতে টিক পড়েছে — null মানে ব্যাংক এখনো দেখেনি। */
+    /**
+     * কোন মিলকরণে এই সারিতে টিক পড়েছে — null মানে ব্যাংক এখনো দেখেনি।
+     *
+     * @return BelongsTo<BankReconciliation, $this>
+     */
     public function reconciliation(): BelongsTo
     {
         return $this->belongsTo(BankReconciliation::class, 'reconciliation_id');

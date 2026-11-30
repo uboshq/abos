@@ -84,6 +84,8 @@ class DeliveryChallanLine extends Model
      * ⓘ `null` হলে মালটা FEFO ধরে বেরোবে, অর্থাৎ আগের আচরণ। ⚠️ সাধারণ
      * চালানে (অর্ডার থেকে, পোর্টাল থেকে) লট বাছা হয় না, আর হওয়ারও
      * দরকার নেই — কাউন্টারেই কেবল মানুষটা কার্টনটা হাতে ধরে দেখেন।
+     *
+     * @return BelongsTo<Batch, $this>
      */
     public function batch(): BelongsTo
     {

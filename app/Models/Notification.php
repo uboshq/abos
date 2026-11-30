@@ -110,7 +110,11 @@ class Notification extends Model
         return $query->where('user_id', $userId);
     }
 
-    /** ছুটিতে থাকা যাঁর হয়ে এই কপিটা এল */
+    /**
+     * ছুটিতে থাকা যাঁর হয়ে এই কপিটা এল
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function onBehalfOf(): BelongsTo
     {
         return $this->belongsTo(User::class, 'on_behalf_of');

@@ -79,6 +79,8 @@ class Rfq extends Model
      * পরিণত করে। ⛔ ছাড়া কেবল যাঁরা জবাব দিয়েছেন তাঁদের জানা যেত, আর
      * যিনি দেননি তিনি ইতিহাস থেকেই মুছে যেতেন — অথচ *"ওঁরা কেউ জবাব
      * দেননি"* কথাটাও একটা তথ্য।
+     *
+     * @return BelongsToMany<Supplier, $this>
      */
     public function suppliers(): BelongsToMany
     {

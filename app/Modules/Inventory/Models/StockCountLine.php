@@ -56,6 +56,8 @@ class StockCountLine extends Model
      *
      * ⓘ ঘাটতির সারিতে খালি, আর সেটাই ঠিক — কোন লট থেকে মাল
      * যাবে তা মানুষ বলে না, FEFO বলে।
+     *
+     * @return BelongsTo<Batch, $this>
      */
     public function batch(): BelongsTo
     {

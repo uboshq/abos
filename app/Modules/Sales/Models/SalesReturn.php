@@ -112,7 +112,11 @@ class SalesReturn extends Model implements Drillable
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    /** ⭐ দায়িত্বে থাকা বিক্রয়কর্মী — মূল বিলের জনই, ফেরতও তাঁর খাতায় (মালিক, ২৩ নভেম্বর ২০২৬)। */
+    /**
+     * ⭐ দায়িত্বে থাকা বিক্রয়কর্মী — মূল বিলের জনই, ফেরতও তাঁর খাতায় (মালিক, ২৩ নভেম্বর ২০২৬)।
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function salesPerson(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sales_person_id');

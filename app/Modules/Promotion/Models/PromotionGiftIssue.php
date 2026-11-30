@@ -71,6 +71,8 @@ class PromotionGiftIssue extends Model
     /**
      * ⓘ এই উপহারে যাওয়া পিসগুলো — মজুদের নকশায় যোগটা পিসের সারিতে
      * (`out_source_type` + `out_source_id`), উপহারের কাগজে নয়।
+     *
+     * @return HasMany<SerialNumber, $this>
      */
     public function serials(): HasMany
     {

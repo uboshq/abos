@@ -105,7 +105,11 @@ class Institution extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    /** জোড়া দেওয়া ব্যাংক/MFS খাত — [[InstitutionAccount]] */
+    /**
+     * জোড়া দেওয়া ব্যাংক/MFS খাত — [[InstitutionAccount]]
+     *
+     * @return HasMany<InstitutionAccount, $this>
+     */
     public function accountLinks(): HasMany
     {
         return $this->hasMany(InstitutionAccount::class);

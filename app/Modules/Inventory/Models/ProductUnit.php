@@ -62,7 +62,11 @@ class ProductUnit extends Model
         return $this->belongsTo(Unit::class);
     }
 
-    /** "১ কার্টন = ১২ **বক্স**" — কিসের হিসাবে লেখা হয়েছিল। */
+    /**
+     * "১ কার্টন = ১২ **বক্স**" — কিসের হিসাবে লেখা হয়েছিল।
+     *
+     * @return BelongsTo<Unit, $this>
+     */
     public function perUnit(): BelongsTo
     {
         return $this->belongsTo(Unit::class, 'per_unit_id');

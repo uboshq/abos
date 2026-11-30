@@ -157,7 +157,11 @@ class Deposit extends Model implements Drillable
         return $this->belongsTo(Person::class, 'person_id');
     }
 
-    /** কোথায় রাখা — তালিকা থেকে ([[Institution]]); পুরনো `institution` লেখাটা থেকে যায় */
+    /**
+     * কোথায় রাখা — তালিকা থেকে ([[Institution]]); পুরনো `institution` লেখাটা থেকে যায়
+     *
+     * @return BelongsTo<Institution, $this>
+     */
     public function institution(): BelongsTo
     {
         return $this->belongsTo(Institution::class);
@@ -242,6 +246,8 @@ class Deposit extends Model implements Drillable
      * বন্ধনটা তাই সাথে আসছে -- নাহলে একটা দরজা বন্ধ করতে গিয়ে "আমার
      * FD-টা ঋণের বিপরীতে বাঁধা" কথাটা বলার জায়গাই থাকত না, আর ওটা
      * পরিষ্কার করা নয়, ক্ষমতা হারানো।
+     *
+     * @return BelongsTo<Loan, $this>
      */
     public function pledgedToLoan(): BelongsTo
     {

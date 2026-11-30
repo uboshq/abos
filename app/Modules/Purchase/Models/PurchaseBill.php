@@ -283,6 +283,8 @@ class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Cor
      * ⚠️ [[lines]]-এর সাথে মিশিয়ে ফেলা যাবে না। বিলের যোগফল কেবল
      * `lines` থেকে আসে; এই সারিগুলোর কোনো দর নেই বলে তারা যোগ হয় না,
      * অথচ গুদামে ঠিকই ঢোকে (ফ্রি ভাণ্ডারে)।
+     *
+     * @return HasMany<PurchaseBillGiftLine, $this>
      */
     public function giftLines(): HasMany
     {
@@ -295,7 +297,11 @@ class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Cor
         return $this->belongsTo(Supplier::class);
     }
 
-    /** এই বিলের বিপরীতে যত পরিশোধ বসেছে। */
+    /**
+     * এই বিলের বিপরীতে যত পরিশোধ বসেছে।
+     *
+     * @return HasMany<PaymentLine, $this>
+     */
     public function paymentLines(): HasMany
     {
         return $this->hasMany(PaymentLine::class, 'purchase_bill_id');
@@ -521,7 +527,11 @@ class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Cor
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    /** মাল যে গুদামে ঢুকেছে — ক্রয়-বিলের তালিকার "গুদাম" কলাম (মালিক, ১ অক্টোবর ২০২৬)। */
+    /**
+     * মাল যে গুদামে ঢুকেছে — ক্রয়-বিলের তালিকার "গুদাম" কলাম (মালিক, ১ অক্টোবর ২০২৬)।
+     *
+     * @return BelongsTo<Warehouse, $this>
+     */
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);

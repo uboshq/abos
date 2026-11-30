@@ -99,7 +99,11 @@ class SalesOrder extends Model implements \App\Modules\Sales\Contracts\CounterSa
         return $this->belongsTo(Customer::class);
     }
 
-    /** ⓘ যে উদ্ধৃতি থেকে এই আদেশ এসেছে — না এলে নাল ([[SalesQuotationService::convert()]]) */
+    /**
+     * ⓘ যে উদ্ধৃতি থেকে এই আদেশ এসেছে — না এলে নাল ([[SalesQuotationService::convert()]])
+     *
+     * @return BelongsTo<SalesQuotation, $this>
+     */
     public function quotation(): BelongsTo
     {
         return $this->belongsTo(SalesQuotation::class, 'sales_quotation_id');
@@ -129,7 +133,11 @@ class SalesOrder extends Model implements \App\Modules\Sales\Contracts\CounterSa
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    /** ⓘ কে আদেশটা বন্ধ করলেন — পাতায় নাম ([[SalesOrderService::close()]]) */
+    /**
+     * ⓘ কে আদেশটা বন্ধ করলেন — পাতায় নাম ([[SalesOrderService::close()]])
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function closer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'closed_by');

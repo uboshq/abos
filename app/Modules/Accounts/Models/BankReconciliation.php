@@ -90,7 +90,11 @@ class BankReconciliation extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    /** যে লাইনগুলোতে এই মিলকরণ টিক দিয়েছে। */
+    /**
+     * যে লাইনগুলোতে এই মিলকরণ টিক দিয়েছে।
+     *
+     * @return HasMany<VoucherLine, $this>
+     */
     public function lines(): HasMany
     {
         return $this->hasMany(VoucherLine::class, 'reconciliation_id');

@@ -78,6 +78,8 @@ class StockMovement extends Model
      *
      * বেশিরভাগ সারিতে খালি, আর সেটাই স্বাভাবিক: চাল, সাবান, বিস্কুটে
      * লট বলে কিছু নেই। যে পণ্যে আছে, সেখানে এই সূত্রটাই রিকলের উত্তর।
+     *
+     * @return BelongsTo<Batch, $this>
      */
     public function batch(): BelongsTo
     {
@@ -95,6 +97,8 @@ class StockMovement extends Model
      *
      * ⓘ `null` মানে "এই গুদামে তাক নেই", "জানা নেই" নয়। ছোট দোকানের
      * প্রতিটা সারিতেই এটা `null`, আর সেটাই সঠিক।
+     *
+     * @return BelongsTo<StorageLocation, $this>
      */
     public function storageLocation(): BelongsTo
     {

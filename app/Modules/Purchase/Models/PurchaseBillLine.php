@@ -113,6 +113,8 @@ class PurchaseBillLine extends Model
      * দুইটা জোড়া পরস্পর-বিকল্প: সারিটা হয় চালান ধরে আসে, নয় আদেশ ধরে,
      * নয় কোনোটাই। আদেশ ধরে এলে মালটা এই বিল কনফার্ম করার সময়েই গুদামে
      * ঢোকে — ঠিক সরাসরি ক্রয়ের মতো, কারণ মাল গ্রহণের কোনো কাগজ হয়নি।
+     *
+     * @return BelongsTo<PurchaseOrderLine, $this>
      */
     public function orderLine(): BelongsTo
     {
