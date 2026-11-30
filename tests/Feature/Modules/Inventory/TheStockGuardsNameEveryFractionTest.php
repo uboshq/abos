@@ -100,14 +100,14 @@ final class TheStockGuardsNameEveryFractionTest extends TestCase
         $this->assertSays('qty', $this->available($r = $this->plainWith(floor: '10', reservedForOthers: '12'), '0'),
             fn () => $this->sell($r, '1', available: true));
 
-        // ⓘ নিজের DO-তে ধরা ২.০০০৫ এই বিক্রিরই — বেচা যায় ২.৫ + ২.০০০৫ = ৪.৫০০৫
-        $s = $this->plainWith(floor: '10', reservedForOthers: '7.5');
+        // ⓘ তাকে ১০, অন্যের ধরা ৭.৪৯৯৬, নিজের DO-তে ধরা ২.০০০৫ — বাকি ০.৪৯৯৯ + নিজের ২.০০০৫ = ২.৫০০৪ বেচা যায়
+        $s = $this->plainWith(floor: '10', reservedForOthers: '7.4996');
         $this->stock()->move(product: $s, warehouse: $this->warehouse, sourceType: 'test_do', sourceId: 9, reserved: '2.0005');
-        $this->assertInstanceOf(StockMovement::class, $this->sell($s, '4.5005', available: true, own: [['test_do', 9]])[0],
+        $this->assertInstanceOf(StockMovement::class, $this->sell($s, '2.5004', available: true, own: [['test_do', 9]])[0],
             '⛔ নিজের DO-র ভগ্নাংশ গোনা হল না।');
 
-        // ⓘ নিজের DO-তে কেবল ০.০০০৪ — তবু সেটা এই বিক্রির
-        $t = $this->plainWith(floor: '1', reservedForOthers: '1');
+        // ⓘ তাকে ১, অন্যের ধরা ০.৯৯৯৬, নিজের DO-তে কেবল ০.০০০৪ — তবু সেটা এই বিক্রির
+        $t = $this->plainWith(floor: '1', reservedForOthers: '0.9996');
         $this->stock()->move(product: $t, warehouse: $this->warehouse, sourceType: 'test_do', sourceId: 10, reserved: '0.0004');
         $this->assertInstanceOf(StockMovement::class, $this->sell($t, '0.0004', available: true, own: [['test_do', 10]])[0],
             '⛔ নিজের DO-র ০.০০০৪ "কিছু নেই" ধরা হল।');
