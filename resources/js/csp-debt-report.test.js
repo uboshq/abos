@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { writeFileSync } from 'node:fs'
 import { describe, it } from 'vitest'
-import { debt } from './csp-scan.js'
+import { debt } from '../../tests/js/csp-scan.js'
 
 /*
  * ⭐ কোন এক্সপ্রেশনগুলো CSP-Alpine পড়তে পারে না — নাম ধরে ছাপে।

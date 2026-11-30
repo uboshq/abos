@@ -23,6 +23,8 @@ import { fileURLToPath } from 'node:url'
  * দুইটাই নিচে AST হেঁটে ধরা হয়।
  */
 
+// ⓘ tests/js-এ, resources/js-এ নয় (৩০ নভেম্বর ২০২৬): এটা কেবল পরীক্ষার সাহায্যকারী, বিল্ডে যায় না — resources/js-এ থাকলে বদলালেই
+// [[TheBuiltAssetsMatchTheSourceTest]] "বিল্ড পুরনো" বলত, অথচ নতুন বিল্ডে কমিট করার মতো কিছুই থাকে না। গোড়া দুই ধাপ উপরে, আগের মতোই।
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 const { Tokenizer, Parser } = (() => {
