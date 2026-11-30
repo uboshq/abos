@@ -842,3 +842,5 @@
 :root[data-ui='fno'] main .list-card[data-role-card] { background-color: var(--color-surface-card) !important; border-radius: 0 !important; box-shadow: 0 1.6px 3.6px rgba(0, 0, 0, .13) !important; color: var(--fno-ink) !important; }
 :root[data-ui='fno'] main .list-card[data-role-card] * { color: inherit !important; }
 :root[data-ui='fno'] main :is([data-state-pill], [data-var], [data-user-reset], button.rounded-full, a.rounded-full) { border-radius: 0 !important; }
+:root[data-ui='fno'] main a[data-today-work] { border-radius: 0 !important; }
+:root[data-ui='fno'] main div.mb-3.flex.items-baseline { background-image: none !important; }
