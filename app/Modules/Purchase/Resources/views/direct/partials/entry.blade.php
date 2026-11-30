@@ -214,14 +214,11 @@
                 </template>
                 @endunless
                 {{-- ⭐ অনেক পণ্য — খোঁজার সারির একদম ডানে, ঘর খালি করুন-এর ঠিক উপরে (মালিক, ২৯ নভেম্বর ২০২৬) — কেবল ABOS-এর রূপে।
-                     ⓘ ক্রয়ের নিজের শীট (ক্রয়দর · বিক্রয়দর · লট) এখনো বানানো বাকি; ততক্ষণ বোতামটা জায়গায়, নিভে, কারণ লেখা --}}
+                     ⓘ চাপলে পুরো পর্দার শীট (ক্রয়দর · বিক্রয়দর · লট; মালিকের ok, ৩০ নভেম্বর ২০২৬) — [[many-sheet.blade.php]] --}}
                 @if (($abosLook ?? false))
-                    {{-- ⓘ aria-disabled, `disabled` নয় — নিভানো বোতামে ফোকাস যায় না, তখন কারণটা পর্দা-পাঠক পড়তে পারে না --}}
-                    <button type="button" aria-disabled="true" aria-describedby="pv2-many-why" class="ds-many-btn pv2-many shrink-0"
-                            title="{{ __('purchase::message.many_items_soon') }}" data-many-items>
+                    <button type="button" class="ds-many-btn pv2-many shrink-0" @click="openMany()" aria-haspopup="dialog" data-many-items>
                         <x-ui.licon name="list-plus" :size="18" />
                         <span>{{ __('sales::field.btn_many') }}</span>
-                        <span id="pv2-many-why" class="sr-only">{{ __('purchase::message.many_items_soon') }}</span>
                     </button>
                 @endif
                 </div>

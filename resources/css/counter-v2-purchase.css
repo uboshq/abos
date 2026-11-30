@@ -233,8 +233,62 @@ form[data-abos-purchase] :is(.pv2-gift, .pv2-clear):focus-visible { outline: 2px
 form[data-abos-purchase] .pv2-cartcell > button[data-cart-button] { height: 48px !important; font-size: 17px !important; font-weight: 800 !important; }
 form[data-abos-purchase] [data-entry-row] label:has([x-text='money(entryNet)']) .num.flex { height: 48px !important; font-size: 17px !important; font-weight: 800 !important; }
 form[data-abos-purchase] .pv2-many { width: 300px; align-self: center; }
-form[data-abos-purchase] .pv2-many[aria-disabled='true'] { opacity: .55; cursor: not-allowed; }
 @media (max-width: 767.98px) { form[data-abos-purchase] .pv2-many { width: auto; } }
+
+/* ══ অনেক পণ্য — পুরো পর্দার শীট (মালিকের ok, ৩০ নভেম্বর ২০২৬; নমুনা "ক্রয়-অনেক-পণ্য-শীট-নমুনা-৩০-নভেম্বর") ══
+   ⓘ রং নমুনার: মাথা নেভি→টিল, টেবিলের মাথা নেভি, ঐচ্ছিক ঘর হালকা নেভি, লেখা সারি সবুজাভ, বদলানো দর কমলা।
+   ⚠️ সব নিয়ম `[data-many-sheet]`-এর ভিতরে — শীটটা body-তে টেলিপোর্ট হয়, আর কেবল ABOS-এর রূপে আঁকা হয় */
+.pm-sheet[data-many-sheet] { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: #f3f5f8; color: #1b2430; }
+[data-many-sheet] .pm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; padding: 12px 20px; background: linear-gradient(90deg, #0f3b57, #0b5f66); color: #fff; }
+[data-many-sheet] .pm-head h2 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; }
+[data-many-sheet] .pm-sup { background: rgb(255 255 255 / .14); border-radius: 8px; padding: 6px 12px; font-size: 14px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-many-sheet] .pm-sup small, [data-many-sheet] .pm-stats small { display: block; font-size: 11px; opacity: .85; }
+[data-many-sheet] .pm-stats { margin-inline-start: auto; display: flex; gap: 28px; }
+[data-many-sheet] .pm-stats b { font-size: 22px; font-variant-numeric: tabular-nums; }
+[data-many-sheet] .pm-stats .pm-big b { font-size: 26px; }
+[data-many-sheet] .pm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 20px; background: #fff; border-bottom: 1px solid #dfe4ea; }
+[data-many-sheet] .pm-search { flex: 1; min-width: 240px; height: 38px; border: 1px solid #dfe4ea; border-radius: 8px; padding: 0 12px; font: inherit; }
+[data-many-sheet] .pm-seg { display: flex; border: 1px solid #dfe4ea; border-radius: 8px; overflow: hidden; }
+[data-many-sheet] .pm-seg button { border: 0; background: #fff; padding: 0 14px; height: 36px; font: inherit; font-size: 14px; color: #5b6675; cursor: pointer; }
+[data-many-sheet] .pm-seg button[aria-pressed='true'] { background: #0f7f86; color: #fff; }
+[data-many-sheet] .pm-seg button:focus-visible { outline: 2px solid #0f7f86; outline-offset: -2px; }
+[data-many-sheet] .pm-count { font-size: 13px; color: #5b6675; }
+[data-many-sheet] .pm-grid { flex: 1; min-height: 0; overflow: auto; }
+[data-many-sheet] .pm-grid table { width: 100%; border-collapse: collapse; font-size: 15px; }
+[data-many-sheet] .pm-grid thead th { position: sticky; top: 0; z-index: 2; background: #0f3b57; color: #fff; font-size: 13px; font-weight: 600; padding: 10px 8px; text-align: end; white-space: nowrap; }
+[data-many-sheet] .pm-grid thead th.pm-opt { background: #2b5876; }
+[data-many-sheet] .pm-grid thead th small { display: block; font-weight: 400; opacity: .85; font-size: 11px; }
+[data-many-sheet] .pm-grid :is(th, td).pm-l { text-align: start; }
+[data-many-sheet] .pm-grid tbody td { padding: 7px 8px; border-bottom: 1px solid #dfe4ea; text-align: end; font-variant-numeric: tabular-nums; background: #fff; }
+[data-many-sheet] .pm-grid tbody tr:hover td { background: #eef7f7; }
+[data-many-sheet] .pm-grid tbody tr.is-typed td { background: #e8f6f1; }
+[data-many-sheet] .pm-code { color: #5b6675; font-size: 13px; margin-inline-end: 6px; }
+[data-many-sheet] :is(.pm-unit, .pm-stock, .pm-none) { color: #5b6675; }
+[data-many-sheet] .pm-unit { font-size: 12px; }
+[data-many-sheet] .pm-in { width: 84px; height: 32px; border: 1px solid #b9c3cf; border-radius: 7px; padding: 0 8px; text-align: end; font: inherit; background: #fff; }
+[data-many-sheet] .pm-in.pm-w { width: 104px; }
+[data-many-sheet] .pm-in.pm-lot { width: 118px; text-align: start; }
+[data-many-sheet] .pm-date { width: 150px; margin-inline-start: auto; text-align: start; }
+[data-many-sheet] .pm-in:focus-visible { outline: 2px solid #0f7f86; outline-offset: 0; border-color: #0f7f86; }
+[data-many-sheet] .pm-in.is-changed { border-color: #b45309; background: #fff7ed; }
+[data-many-sheet] .pm-hint { display: block; font-size: 11px; color: #5b6675; margin-top: 2px; }
+[data-many-sheet] .pm-hint.is-up { color: #b4123f; }
+[data-many-sheet] .pm-hint.is-down { color: #0b7a52; }
+[data-many-sheet] .pm-amt { font-weight: 600; }
+[data-many-sheet] .pm-empty { padding: 24px; text-align: center !important; color: #5b6675; }
+[data-many-sheet] .pm-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; background: #fff; border-top: 1px solid #dfe4ea; }
+[data-many-sheet] .pm-msg { font-size: 13px; color: #5b6675; }
+[data-many-sheet] .pm-error { margin: 0; font-size: 14px; font-weight: 600; color: #b4123f; }
+[data-many-sheet] .pm-actions { display: flex; gap: 10px; flex-shrink: 0; }
+[data-many-sheet] :is(.pm-cancel, .pm-apply) { height: 44px; border-radius: 10px; padding: 0 22px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+[data-many-sheet] .pm-cancel { background: #fff; border: 1px solid #dfe4ea; color: #1b2430; }
+[data-many-sheet] .pm-apply { border: 0; background: linear-gradient(90deg, #0b6f75, #0b7a52); color: #fff; }
+[data-many-sheet] .pm-apply:disabled { opacity: .5; cursor: not-allowed; }
+[data-many-sheet] :is(.pm-cancel, .pm-apply):focus-visible { outline: 2px solid #0f3b57; outline-offset: 2px; }
+@media (max-width: 1023.98px) {
+    [data-many-sheet] .pm-stats { margin-inline-start: 0; gap: 16px; }
+    [data-many-sheet] .pm-foot { flex-wrap: wrap; }
+}
 /* কোম্পানির স্কিম — ফ্রি টাইলের ডানে, সাদা আভার ছোট পিলে (মালিক, ২৯ নভেম্বর ২০২৬) */
 form[data-abos-purchase] .pv2-scheme { margin-inline-start: auto; font-size: 12px; font-weight: 600; white-space: nowrap; background: rgb(255 255 255 / .22);
     border-radius: 999px; padding: 2px 9px; }
