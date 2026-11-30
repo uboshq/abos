@@ -11,7 +11,7 @@ import fs from 'node:fs';
 const BASE = process.env.BASE || 'http://127.0.0.1:8899';
 const cookie = JSON.parse(fs.readFileSync(process.env.COOKIE_FILE || process.env.HOME + '/.abos_try_cookie', 'utf8'));
 const LOOKS = (process.env.LOOKS || 'rose').split(',');
-const PAGES = [['home', '/'], ['invoices', '/sales/invoices'], ['suppliers', '/suppliers'], ['users', '/system/users'], ['finance', '/dashboard/finance'], ['mail', '/mail'], ['customer-new', '/customers/create']];
+const PAGES = [['home', '/'], ['invoices', '/sales/invoices'], ['orders', '/sales/orders'], ['customers', '/customers'], ['customer-new', '/customers/create'], ['products', '/inventory/products'], ['purchase-bills', '/purchase/bills'], ['suppliers', '/suppliers'], ['supplier-new', '/suppliers/create'], ['accounts', '/accounts'], ['reports', '/reports'], ['approvals', '/approvals'], ['dash-sales', '/dashboard/sales'], ['dash-accounts', '/dashboard/accounts']];
 
 test.use({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, locale: 'bn-BD', timezoneId: 'Asia/Dhaka', bypassCSP: true });
 
