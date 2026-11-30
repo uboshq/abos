@@ -23,6 +23,10 @@
 
     $onHome = request()->routeIs('dashboard');
     $links = $onHome ? \App\Core\Support\DynamicLook::pick($menu, \App\Core\Support\DynamicLook::LINKS) : [];
+    // ⭐ BC-র Role Center-এর মেনু, BC-র ক্রমে; ≡ = Role Explorer (BC-র এলাকা ধরে), "সব রিপোর্ট" = কেবল রিপোর্ট ([[DynamicLook::bcMenus()]])
+    $bcMenus = \App\Core\Support\DynamicLook::bcMenus($menu);
+    $bcAreas = \App\Core\Support\DynamicLook::bcAreas($menu);
+    $bcReports = \App\Core\Support\DynamicLook::bcAreas($menu, true);
 @endphp
 
 @if ($menu !== [] || $company)
@@ -31,9 +35,9 @@
         <a href="{{ route('dashboard') }}" class="dyn-co" data-dyn-company>{{ $company?->name() ?? 'ABOS' }}</a>
 
         <div class="dyn-menus" data-dyn-menus aria-label="{{ __('core.a11y.module_navigation') }}" role="navigation">
-            @foreach ($menu as $module)
-                @php $isOn = $activeModule && $module['code'] === $activeModule['code']; @endphp
-                <div class="dyn-menu" data-dyn-menu
+            @foreach ($bcMenus as $module)
+                @php $isOn = collect($module['groups'])->flatten(1)->contains('active', true); @endphp
+                <div class="dyn-menu" data-dyn-menu data-bc-menu="{{ $module['key'] }}"
                      x-data="{ open: false }"
                      @click.outside="open = false"
                      @keydown.escape.window="open = false">
@@ -51,8 +55,8 @@
                         <div class="dyn-drop pops-onto-page" data-dyn-drop>
                             @foreach ($module['groups'] as $group => $items)
                                 <div class="dyn-drop-group">
-                                    {{-- ⓘ এক করা মডিউলে অতিথির দলের নাম "অর্থ · লেনদেন" ([[MenuBuilder]]); বাকিদের আগের মতো --}}
-                                    <p class="dyn-drop-head">{{ $module['group_titles'][$group] ?? __('core.menu.'.$group) }}</p>
+                                    {{-- ⓘ BC-র মেনুর ভিতরে দলের মাথা = ABOS-এর যে মডিউল থেকে পাতাটা এল --}}
+                                    <p class="dyn-drop-head">{{ $group }}</p>
                                     @foreach ($items as $item)
                                         <a @if ($item['url']) href="{{ $item['url'] }}" @else aria-disabled="true" @endif
                                            @class(['dyn-drop-item', 'dyn-drop-on' => $item['active'], 'dyn-drop-off' => ! $item['url']])
@@ -66,7 +70,33 @@
             @endforeach
         </div>
 
-        {{-- ☰ — সব মডিউলের সব পাতা, এক প্যানেলে (সারিতে না ধরা মডিউলগুলোও; ফোনে এটাই একমাত্র মেনু) --}}
+        {{-- ⭐ "সব রিপোর্ট" — BC-র "All Reports": Role Explorer, কেবল রিপোর্ট, BC-র এলাকা ধরে --}}
+        @if ($bcReports !== [])
+            <div class="dyn-all dyn-reports" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+                <button type="button" class="dyn-reports-btn" data-dyn-reports @click="open = ! open" :aria-expanded="open ? 'true' : 'false'">{{ __('dynamic.all_reports') }}</button>
+                <template x-if="open">
+                    <div class="dyn-all-panel pops-onto-page" data-dyn-reports-panel>
+                        @foreach ($bcReports as $area)
+                            <div class="dyn-all-area">
+                                <p class="dyn-all-area-title">{{ $area['label'] }}</p>
+                                @foreach ($area['modules'] as $module)
+                                    <div class="dyn-all-module">
+                                        <p class="dyn-all-title">{{ $module['label'] }}</p>
+                                        @foreach ($module['items'] as $item)
+                                            <a @if ($item['url']) href="{{ $item['url'] }}" @else aria-disabled="true" @endif
+                                               @class(['dyn-drop-item', 'dyn-drop-on' => $item['active'], 'dyn-drop-off' => ! $item['url']])>{{ $item['label'] }}</a>
+                                        @endforeach
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endforeach
+                    </div>
+                </template>
+            </div>
+        @endif
+
+        {{-- ☰ — BC-র Role Explorer: সব পাতা, BC-র এলাকা ধরে (Finance · Sales And Marketing · Purchasing · Warehouse · Approvals ·
+             Administration · অন্যান্য); ফোনে এটাই একমাত্র মেনু --}}
         <div class="dyn-all" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
             <button type="button" class="dyn-all-btn" data-dyn-all @click="open = ! open"
                     :aria-expanded="open ? 'true' : 'false'"
@@ -75,12 +105,17 @@
             </button>
             <template x-if="open">
                 <div class="dyn-all-panel pops-onto-page" data-dyn-all-panel>
-                    @foreach ($menu as $module)
-                        <div class="dyn-all-module">
-                            <p class="dyn-all-title">{{ $module['label'] }}</p>
-                            @foreach (collect($module['groups'])->flatten(1) as $item)
-                                <a @if ($item['url']) href="{{ $item['url'] }}" @else aria-disabled="true" @endif
-                                   @class(['dyn-drop-item', 'dyn-drop-on' => $item['active'], 'dyn-drop-off' => ! $item['url']])>{{ $item['label'] }}</a>
+                    @foreach ($bcAreas as $area)
+                        <div class="dyn-all-area">
+                            <p class="dyn-all-area-title">{{ $area['label'] }}</p>
+                            @foreach ($area['modules'] as $module)
+                                <div class="dyn-all-module">
+                                    <p class="dyn-all-title">{{ $module['label'] }}</p>
+                                    @foreach ($module['items'] as $item)
+                                        <a @if ($item['url']) href="{{ $item['url'] }}" @else aria-disabled="true" @endif
+                                           @class(['dyn-drop-item', 'dyn-drop-on' => $item['active'], 'dyn-drop-off' => ! $item['url']])>{{ $item['label'] }}</a>
+                                    @endforeach
+                                </div>
                             @endforeach
                         </div>
                     @endforeach

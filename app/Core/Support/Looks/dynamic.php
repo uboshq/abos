@@ -5,7 +5,7 @@ declare(strict_types=1);
 /*
  * Dynamic — Microsoft Dynamics ৩৬৫ — উপরে কমান্ড বার, ঘন গ্রিড।
  *
- * ⭐ ১৯ নভেম্বর ২০২৬ (মালিক, "ok final"): রং Business Central-এর — কালো অ্যাপ-বার #1e1e1e, টিয়া লিংক #00788a,
+ * ⭐ ১৯ নভেম্বর ২০২৬ (মালিক, "ok final"): রং Business Central-এর — কালো অ্যাপ-বার #282828, টিয়া লিংক #008489 (৩০ নভেম্বর: Microsoft-এর নিজের ছবি থেকে মাপা — CHECKLIST d365-business-central),
  * চৌকো কোণ, ১৪px ঘন সারি, বাছা সারি #b3e5ec। খোলসের গড়ন (মেনুর সারি, ফাস্ট-ট্যাব, রোল সেন্টার) `resources/css/dynamic-look.css`-এ।
  *
  * ── এই ফাইলটা কী, আর কেন CSS নয় ─────────────────────────────────────
@@ -41,12 +41,12 @@ return [
         '--color-badge-warning-bg' => '#fbf1e0',
         '--color-badge-warning-ink' => '#8a5a00',
         '--color-border' => '#dddddd',
-        '--color-border-strong' => '#bbbbbb',
+        '--color-border-strong' => '#8d95a0',
         '--color-cell-line' => 'transparent',
         '--color-ink' => '#212121',
         '--color-ink-body' => '#212121',
         '--color-ink-muted' => '#505050',
-        '--color-link' => '#00788a',
+        '--color-link' => '#008489',
         '--color-sidebar' => '#0b2a4a',
         '--color-sidebar-active' => '#0b2a4a',
         '--color-sidebar-border' => '#082033',
@@ -61,10 +61,10 @@ return [
         '--color-surface-selected' => '#b3e5ec',
         '--color-surface-sunken' => '#f8f8f8',
         '--color-table-head' => '#ffffff',
-        '--color-table-head-ink' => '#505050',
+        '--color-table-head-ink' => '#505c6d',
         '--color-toolbar' => '#ffffff',
-        '--color-topbar' => '#1e1e1e',
-        '--color-topbar-border' => '#1e1e1e',
+        '--color-topbar' => '#282828',
+        '--color-topbar-border' => '#282828',
         '--color-topbar-field' => '#2d2d2d',
         '--color-topbar-hover' => '#3b3b3b',
         '--color-topbar-ink' => '#ffffff',
