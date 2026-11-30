@@ -17,7 +17,7 @@
     <div class="odoo-apps" data-odoo-apps>
         @foreach ($odooApps as $app)
             <a href="{{ $app['url'] }}" class="odoo-app">
-                <span class="odoo-app-i" style="background: var(--color-module-{{ $app['code'] }}, #714b67)" aria-hidden="true">
+                <span class="odoo-app-i" style="background: var(--color-module-{{ $app['code'] }}, var(--color-brand-600))" aria-hidden="true">
                     <x-ui.icon :name="$app['icon']" :size="34" drawn />
                 </span>
                 <span class="odoo-app-l">{{ $app['label'] }}</span>

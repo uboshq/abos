@@ -36,11 +36,11 @@ return [
     'light' => [
         '--color-avatar' => '#875a7b',
         '--color-avatar-ink' => '#ffffff',
-        '--color-badge-danger-bg' => '#d44c59',
+        '--color-badge-danger-bg' => '#c82333',
         '--color-badge-danger-ink' => '#ffffff',
         '--color-badge-pending-bg' => '#e99d00',
         '--color-badge-pending-ink' => '#1f2937',
-        '--color-badge-success-bg' => '#28a745',
+        '--color-badge-success-bg' => '#1e7e34',
         '--color-badge-success-ink' => '#ffffff',
         '--color-badge-warning-bg' => '#e99d00',
         '--color-badge-warning-ink' => '#1f2937',
