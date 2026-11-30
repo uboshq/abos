@@ -602,3 +602,94 @@
     outline: 2px solid var(--fiori-link);
     outline-offset: 2px;
 }
+
+/* ══ ৩০ নভেম্বর ২০২৬ — Horizon হুবহু (মালিক: "অরিজিনালে যা যা আছে 100% তাই তাই নেবা … একটা বিন্দু যদি এরকম থাকে, এই বিন্দুটার
+   ওইভাবেই সেম সেম করবা")। প্রতিটা মান SAP-এর নিজের প্যাকেজ থেকে (theming-base-content 11.36.5 `sap_horizon/css_variables.css`,
+   @ui5/webcomponents 2.29.0 — Apache-2.0), ABOS-এর মাপ getComputedStyle-এ: `NEXUS ERP/design-references/looks/sap-fiori-horizon/CHECKLIST.md`।
+   ⛔ কোনো কাজ, সংখ্যা বা বোতাম বাদ যায় না — কেবল আঁকা বদলায়। ═════════════════════════════════════════════════════════════ */
+
+/* #11 SAP-এর নিজের "72" হরফ (প্যাকেজের ফাইল, Apache-2.0; `public/fonts/sap/LICENSE-…`) — বাংলা অক্ষর 72-এ নেই, তাই Hind Siliguri */
+@font-face { font-family: '72'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/sap/72-Regular.woff2') format('woff2'); }
+@font-face { font-family: '72'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/sap/72-Semibold.woff2') format('woff2'); }
+@font-face { font-family: '72'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/sap/72-Bold.woff2') format('woff2'); }
+@font-face { font-family: '72-SemiboldDuplex'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/sap/72-SemiboldDuplex.woff2') format('woff2'); }
+
+:root[data-ui='tiles'] {
+    /* #12 শরীর ১৪px (--sapFontSize .875rem) — ABOS-এর মূল `html` বড় পর্দায় ২০px পর্যন্ত বাড়ে; এই রূপে ১৬px-এ বাঁধা */
+    font-size: 16px;
+    --font-sans: '72', 'Hind Siliguri', Arial, Helvetica, sans-serif;
+    --font-heading: '72', 'Hind Siliguri', Arial, Helvetica, sans-serif;
+    --font-bangla: 'Hind Siliguri', '72', Arial, sans-serif;
+    /* নিচের বার নেই — Horizon-এ ফুটার নেই; জরুরি কথা আগের মতোই খোলার পপআপে */
+    --spacing-status-bar: 0px;
+}
+:root[data-ui='tiles'] body { color: #131e29; }
+:root[data-ui='tiles'] [data-footer] { display: none !important; }
+
+/* #1 শেল বারের ছায়া — --sapShell_Shadow */
+:root[data-ui='tiles'] [data-topbar] { box-shadow: 0 .125rem .125rem 0 rgba(34, 53, 72, .15), inset 0 -.0625rem 0 0 rgba(34, 53, 72, .2); }
+
+/* #3 খোঁজা — ২৫rem = ৪০০px */
+@media (min-width: 1024px) {
+    :root[data-ui='tiles'] [data-topbar] > [data-shell-search] { flex: 0 1 400px; max-width: 400px; }
+}
+
+/* শেলের আইকন এক রঙের — --sapShell_InteractiveTextColor #131e29 (রঙিন টিক, নীল খাতা, সোনালি ঘণ্টা নয়); লাল সংখ্যার ব্যাজ থাকে */
+:root[data-ui='tiles'] [data-topbar] > [data-shell-actions] > :not([data-profile-menu]) :is(svg, img) { filter: grayscale(1) brightness(.3); }
+
+/* ── তালিকার উপরের চার কার্ড = Horizon-এর IconTabBar (শুধু লেখা, পাশে গোনা): "সব বিল (1)"; বাছাটা নিচে ৩px #0064d9 দাগ।
+   একই লিংক, একই সংখ্যা আর টাকা — কোনো সংখ্যা হারায় না ── */
+:root[data-ui='tiles'] main [data-list-cards] {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 0 !important;
+    margin: 0 0 8px;
+    padding: 0 16px;
+    border-radius: 12px 12px 0 0;
+    background: #ffffff;
+    box-shadow: 0 .125rem .125rem 0 rgba(34, 53, 72, .05), inset 0 -.0625rem 0 0 #d9d9d9;
+}
+:root[data-ui='tiles'] main [data-list-cards] .list-card {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+    min-height: 0;
+    padding: 14px 16px 12px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    outline: 0;
+    color: #131e29 !important;
+}
+:root[data-ui='tiles'] main [data-list-cards] .list-card::after,
+:root[data-ui='tiles'] main [data-list-cards] .list-card-icon { display: none !important; }
+:root[data-ui='tiles'] main [data-list-cards] .list-card > * { margin: 0; }
+:root[data-ui='tiles'] main [data-list-cards] .list-card-label { order: 1; color: #131e29 !important; font-size: 14px !important; opacity: 1; }
+:root[data-ui='tiles'] main [data-list-cards] .list-card-value { order: 2; color: #556b82 !important; font-size: 14px !important; font-weight: 400 !important; }
+:root[data-ui='tiles'] main [data-list-cards] .list-card-value::before { content: '('; }
+:root[data-ui='tiles'] main [data-list-cards] .list-card-value::after { content: ')'; }
+:root[data-ui='tiles'] main [data-list-cards] .list-card-sub { order: 3; flex-basis: 100%; color: #556b82 !important; font-size: 12px !important; }
+:root[data-ui='tiles'] main [data-list-cards] .list-card.is-on { box-shadow: inset 0 -3px 0 #0064d9 !important; }
+:root[data-ui='tiles'] main [data-list-cards] .list-card.is-on .list-card-label { color: #0064d9 !important; }
+:root[data-ui='tiles'] main [data-list-cards] .list-card:hover { background: #eaecee !important; }
+
+/* #18–#20 টেবিল — Horizon কমপ্যাক্ট (ডেস্কটপ): সারি ৩২px (2rem), ঘরে ৪/৮px; মাথা সাদা, #131e29, 72 Semibold Duplex
+   (ui5 TableHeaderCell: --sapFontSemiboldDuplexFamily, --sapList_HeaderTextColor), নিচে দাগ #a8b2bd; ঘষা #eaecee, বাছা #ebf8ff */
+:root[data-ui='tiles'] :is(.ui-list, .ui-grid):not(.as-cards) th {
+    font-family: '72-SemiboldDuplex', 'Hind Siliguri', Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: #131e29;
+    text-transform: none;
+    letter-spacing: 0;
+}
+:root[data-ui='tiles'] :is(.ui-list, .ui-grid):not(.as-cards) thead tr { border-bottom: 1px solid #a8b2bd; }
+:root[data-ui='tiles'] :is(.ui-list, .ui-grid):not(.as-cards) td { height: 32px; padding: 4px 8px; font-size: 14px; }
+:root[data-ui='tiles'] .ui-list:not(.as-cards) td:last-child button { min-height: 26px; height: 26px; }
+:root[data-ui='tiles'] :is(.ui-list, .ui-grid):not(.as-cards) tbody tr:hover td { background: #eaecee; }
+:root[data-ui='tiles'] :is(.ui-list, .ui-grid):not(.as-cards) tbody tr[aria-selected='true'] td { background: #ebf8ff; }
+:root[data-ui='tiles'] :is(.ui-list, .ui-grid) :is(td, th) { font-variant-numeric: tabular-nums; }
