@@ -707,3 +707,9 @@
 :root[data-ui='tiles'] .fiori-space-pages a[aria-current='page'] { background: #ebf8ff; color: var(--fiori-link); font-weight: 600; }
 :root[data-ui='tiles'] .fiori-space-pages a:focus-visible { outline: 2px solid var(--fiori-emphasized); outline-offset: -2px; }
 @supports not (anchor-name: --a) { :root[data-ui='tiles'] .fiori-space-pages { top: calc(var(--spacing-header) + 44px); left: 50%; translate: -50% 0; } }
+/* দশটা স্পেস — Horizon-এর মতো বাঁয়ে সাজানো, ২৪px ফাঁক (আগের ২২টা মডিউলের জন্য পুরো চওড়ায় ছড়ানো ছিল) */
+:root[data-ui='tiles'] nav.topnav:has(.fiori-space-tab) { justify-content: flex-start; gap: 16px; padding-inline: 32px; }
+/* পাতার তালিকার সারি ট্যাব নয় — নিচে নীল দাগ নেই, ৪৪px উচ্চতা নয় */
+:root[data-ui='tiles'] nav.topnav .fiori-space-pages a[data-nav-item] { height: auto; min-height: 36px; padding-inline: 16px; box-shadow: none; font-size: 14px; font-weight: 400; color: var(--color-ink); }
+:root[data-ui='tiles'] nav.topnav .fiori-space-pages a[data-nav-item]:hover { background: #eaecee; color: var(--color-ink); }
+:root[data-ui='tiles'] nav.topnav .fiori-space-pages a[data-nav-item][aria-current='page'] { background: #ebf8ff; color: var(--fiori-link); font-weight: 600; box-shadow: none; }

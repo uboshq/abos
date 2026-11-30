@@ -68,6 +68,13 @@ final class FioriLaunchpad
             $byKey[$key]['active'] = $byKey[$key]['active'] || $here;
         }
 
+        // ⓘ স্পেসের ভিতরে পাতার ক্রম SPACE_OF-এর ক্রমে (বিক্রয় আগে, তারপর গ্রাহক …) — ট্যাবটা প্রথম পাতায় যায়
+        $rank = array_flip(array_keys(self::SPACE_OF));
+        foreach ($byKey as &$space) {
+            usort($space['pages'], fn (array $x, array $y): int => ($rank[$x['code']] ?? PHP_INT_MAX) <=> ($rank[$y['code']] ?? PHP_INT_MAX));
+        }
+        unset($space);
+
         $out = [];
         foreach (self::SPACE_ORDER as $key) {
             if (isset($byKey[$key])) {
