@@ -54,6 +54,16 @@
             <span aria-hidden="true" class="text-[19px] leading-none">?</span>
         </a>
     @endif
+
+    {{-- ⓘ FactBox আর ফাস্ট-ট্যাবের মাথার শব্দ অনুবাদ থেকে — CSS কেবল জায়গা দেখায় (fno-look.css) --}}
+    <style @nonce>
+        :root[data-ui='fno'] {
+            --fno-t-related: {!! json_encode(__('fno.related'), JSON_UNESCAPED_UNICODE) !!};
+            --fno-t-header: {!! json_encode(__('fno.header'), JSON_UNESCAPED_UNICODE) !!};
+            --fno-t-lines: {!! json_encode(__('fno.lines'), JSON_UNESCAPED_UNICODE) !!};
+            --fno-t-stats: {!! json_encode(__('fno.statistics'), JSON_UNESCAPED_UNICODE) !!};
+        }
+    </style>
 @endif
 
 
@@ -82,7 +92,7 @@
             <span class="sr-only">{{ __('fno.recent') }}</span>
         </label>
         <a href="{{ route('dashboard') }}" class="fno-rail-btn" title="{{ __('fno.workspaces') }}" aria-label="{{ __('fno.workspaces') }}">
-            <x-ui.icon name="layout-dashboard" :size="20" />
+            <x-ui.icon name="grid" :size="20" />
         </a>
         <label for="fno-nav" class="fno-rail-btn" title="{{ __('fno.modules') }}">
             <x-ui.icon name="list" :size="20" />

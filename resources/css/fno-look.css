@@ -104,10 +104,12 @@
 :root[data-ui='fno'] [data-topbar] > [data-shell-search] { order: 5; margin-inline: auto; flex: 0 1 510px; }
 :root[data-ui='fno'] [data-topbar] > [data-shell-start] { order: 10; margin-inline-start: 12px; }
 :root[data-ui='fno'] [data-topbar] > :not([data-shell-start], [data-shell-search], [data-shell-actions], [data-fno-settings], [data-fno-help], [data-fno-brand], .relative.shrink-0, style) { order: 11; }
-:root[data-ui='fno'] [data-topbar] > [data-shell-actions] { order: 12; gap: 0; }
+/* ⓘ কাজের আইকনগুলোর মোড়ক খুলে দেওয়া (`contents`), যাতে ছবির গোলটা ⚙ আর ?-এর পরে, একদম ডানে বসে — F&O-র মতো */
+:root[data-ui='fno'] [data-topbar] > [data-shell-actions] { display: contents; }
+:root[data-ui='fno'] [data-topbar] > [data-shell-actions] > * { order: 12; }
 :root[data-ui='fno'] [data-topbar] > [data-fno-settings] { order: 13; }
 :root[data-ui='fno'] [data-topbar] > [data-fno-help] { order: 14; }
-:root[data-ui='fno'] [data-topbar] > [data-shell-actions] [data-profile-menu] { order: 20; }
+:root[data-ui='fno'] [data-topbar] > [data-shell-actions] > [data-profile-menu] { order: 20; }
 
 /* #3 খোঁজা — বারে সবসময় খোলা, ২৮px, #274066 ভরাট, ধার নেই, চৌকো; লেখা হালকা */
 :root[data-ui='fno'] [data-topbar] > [data-shell-search] [data-search-icon] { display: none !important; }
@@ -241,3 +243,248 @@
 
 /* #11 নিচের বার নেই — F&O-তে ফুটার নেই; জরুরি কথা আগের মতোই খোলার পপআপে আসে */
 :root[data-ui='fno'] [data-footer] { display: none !important; }
+
+/* ══ ৩. অ্যাকশন প্যান আর পাতার মাথা (#17–#19) ═════════════════════════ */
+
+:root[data-ui='fno'] main#main { padding: 0 30px 32px; }
+
+/* #17 অ্যাকশন প্যান — বারের ঠিক নিচে, সাদা, ~৪৪px, নিচে ১px দাগ; বোতাম সাদামাটা লেখা, আইকন নীল */
+:root[data-ui='fno'] [data-command-strip] {
+    padding: 0 8px;
+    border-bottom: 1px solid var(--fno-line);
+    background: var(--color-surface-card);
+}
+:root[data-ui='fno'] [data-command-strip] [data-gold-hairline] { display: none; }
+:root[data-ui='fno'] [data-command-strip] [data-page-actions] { gap: 0; min-height: 44px; align-items: center; }
+:root[data-ui='fno'] :is([data-command-strip] [data-page-actions], .toolbar-view [data-command-bar]) :is(a, button) {
+    min-height: 36px;
+    height: auto;
+    padding: 4px 12px;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--fno-ink) !important;
+    font-size: 14px;
+    font-weight: 400;
+}
+:root[data-ui='fno'] :is([data-command-strip] [data-page-actions], .toolbar-view [data-command-bar]) :is(a, button):hover { background: var(--fno-rail) !important; }
+:root[data-ui='fno'] :is([data-command-strip] [data-page-actions], .toolbar-view [data-command-bar]) :is(a, button) svg { color: var(--fno-blue); }
+
+/* ফর্মের শিরোনাম — অ্যাকশন প্যানের নিচে, ২৪px মোটা */
+:root[data-ui='fno'] [data-command-strip] :is(h1, h2):first-child,
+:root[data-ui='fno'] [data-command-strip] > div > .min-w-0 > :is(h1, h2) {
+    padding: 10px 22px 8px;
+    color: var(--fno-ink);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+/* #18 তালিকার মাথা — ১৩px ধূসর ক্যাপশন; পাশের বর্ণনা নয় */
+:root[data-ui='fno'] .toolbar-view {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 6px;
+    margin: 0;
+    padding: 18px 0 14px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 14px;
+}
+:root[data-ui='fno'] .toolbar-view > div { display: contents; }
+:root[data-ui='fno'] .toolbar-view > div > :is(h1, h2) {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--fno-ink2);
+    font-size: 13px;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0;
+}
+:root[data-ui='fno'] .toolbar-view :is([data-page-info], .page-info, h1 + p, h2 + p) { display: none; }
+:root[data-ui='fno'] .toolbar-view :is(button, a, summary, select, input) { border-radius: 0 !important; }
+
+/* #19 ঝটপট ছাঁকনি — ৩৭০px, ১px দাগ, চৌকো */
+:root[data-ui='fno'] .toolbar-view input[type='search'] {
+    width: 370px;
+    max-width: 100%;
+    height: 32px;
+    border: 1px solid var(--fno-field);
+    background: var(--color-surface-card);
+    font-size: 14px;
+}
+:root[data-ui='fno'] .toolbar-view :has(> input[type='search']) { flex: 0 1 370px; }
+:root[data-ui='fno'] .toolbar-view select { height: 32px; border: 1px solid transparent; background-color: transparent; font-size: 14px; }
+:root[data-ui='fno'] .toolbar-view select:is(:hover, :focus) { border-color: var(--fno-field); }
+/* #22 ছাঁকনির বোতাম — রঙিন পিল নয়, F&O-র ⊽ লেখা-বোতাম */
+:root[data-ui='fno'] .toolbar-view .list-filter-open {
+    border: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--fno-ink) !important;
+    font-weight: 400;
+}
+:root[data-ui='fno'] .toolbar-view .list-filter-open svg { color: var(--fno-blue); }
+:root[data-ui='fno'] .toolbar-view [data-record-count] { padding-inline: 10px; color: var(--fno-ink2); font-size: 13px; }
+
+/* ══ ৪. ছক (#20, #21, #24) ═══════════════════════════════════════════ */
+
+:root[data-ui='fno'] main [data-boxed]:has(> .table-responsive > .ui-list),
+:root[data-ui='fno'] main [data-boxed]:has(> .ui-list) {
+    border: 0;
+    border-radius: 0;
+    background: var(--color-surface-card);
+    box-shadow: none;
+}
+:root[data-ui='fno'] :is(.ui-list, .ui-grid):not(.as-cards) thead tr { background: var(--color-surface-card); border-bottom: 1px solid var(--fno-head-rule); }
+:root[data-ui='fno'] :is(.ui-list, .ui-grid):not(.as-cards) th {
+    height: 38px;
+    padding: 0 12px;
+    vertical-align: middle;
+    color: var(--fno-ink2);
+    font-size: 14px;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+}
+:root[data-ui='fno'] :is(.ui-list, .ui-grid):not(.as-cards) td { height: 31px; padding: 0 12px; font-size: 14px; color: var(--fno-ink); }
+:root[data-ui='fno'] :is(.ui-list, .ui-grid):not(.as-cards) tbody tr { border-bottom: 0; }
+:root[data-ui='fno'] :is(.ui-list, .ui-grid):not(.as-cards) tbody tr td { background: transparent; }
+:root[data-ui='fno'] :is(.ui-list, .ui-grid):not(.as-cards) :is(td, th) { border-right: 0 !important; border-left: 0 !important; }
+:root[data-ui='fno'] :is(.ui-list, .ui-grid):not(.as-cards) tbody tr:hover td,
+:root[data-ui='fno'] :is(.ui-list, .ui-grid):not(.as-cards) tbody tr:has(:focus-visible) td,
+:root[data-ui='fno'] :is(.ui-list, .ui-grid):not(.as-cards) tbody tr[aria-selected='true'] td { background: var(--fno-select) !important; }
+:root[data-ui='fno'] :is(.ui-list, .ui-grid) tbody a:not([class*='bg-']) { color: var(--fno-blue); }
+:root[data-ui='fno'] :is(.ui-list, .ui-grid):not(.as-cards) tfoot :is(td, th) { font-weight: 700; border-top: 1px solid var(--fno-head-rule); background: var(--color-surface-card); }
+:root[data-ui='fno'] .ui-list:not(.as-cards) [data-row-menu] { box-shadow: none; border-radius: 0; background: transparent; }
+:root[data-ui='fno'] :is(.ui-list, .ui-grid) :is(td, th) { font-variant-numeric: tabular-nums; }
+
+/* #23 FactBox — চার সংখ্যার কার্ড (সব/বাকি/মেয়াদ পার/খসড়া, ৳সহ) তালিকার উপরে নয়, ডানের "সম্পর্কিত তথ্য" ফালিতে; একই লিংক,
+   একই সংখ্যা — কোনো সংখ্যা হারায় না */
+:root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card {
+    border-radius: 0 !important;
+    background: var(--color-surface-card) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    color: var(--fno-ink) !important;
+    outline: 0;
+}
+:root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card::after,
+:root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card-icon { display: none !important; }
+:root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card :is(.list-card-label, .list-card-sub) { color: var(--fno-ink2) !important; opacity: 1; }
+:root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card-value { color: var(--fno-blue) !important; }
+:root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card.is-on { background: var(--fno-select) !important; }
+@media (min-width: 1280px) {
+    :root[data-ui='fno'] main#main:has([data-filter-layout] > [data-list-cards] + [data-boxed]) { padding-inline-end: 0; }
+    :root[data-ui='fno'] main [data-filter-layout]:has(> [data-list-cards] + [data-boxed]) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        column-gap: 30px;
+        align-items: stretch;
+    }
+    :root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] {
+        grid-column: 2;
+        grid-row: 1;
+        display: block;
+        min-height: calc(100dvh - 48px - 45px);
+        margin: 0;
+        padding: 14px 16px;
+        border-inline-start: 1px solid var(--fno-line);
+        background: var(--fno-rail);
+    }
+    :root[data-ui='fno'] main [data-filter-layout] > [data-list-cards]::before {
+        content: var(--fno-t-related);
+        display: block;
+        margin: 0 0 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--fno-rule);
+        color: var(--fno-ink);
+        font-size: 20px;
+        font-weight: 600;
+    }
+    :root[data-ui='fno'] main [data-filter-layout] > [data-boxed] { grid-column: 1; grid-row: 1; min-width: 0; }
+    :root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0 8px;
+        padding: 6px 0 !important;
+        background: transparent !important;
+        border-bottom: 1px solid var(--fno-rule);
+    }
+    :root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card > * { margin: 0; }
+    :root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card-label { order: 1; font-size: 14px !important; }
+    :root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card-value { order: 2; font-size: 14px !important; font-weight: 600; line-height: 1.5; }
+    :root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card-sub { order: 3; flex-basis: 100%; font-size: 12px !important; }
+}
+
+/* ══ ৫. ফর্ম — ফাস্ট-ট্যাব, চৌকো ঘর (#25–#27) ═════════════════════════ */
+
+:root[data-ui='fno'] main section[data-boxed] {
+    padding: 0 0 14px;
+    border: 0;
+    border-top: 1px solid var(--fno-rule);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+:root[data-ui='fno'] main section[data-boxed] > h2:first-child {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 10px 0 0;
+    border: 0;
+    background: transparent;
+    color: var(--fno-ink);
+    font-size: 16px;
+    font-weight: 600;
+}
+:root[data-ui='fno'] main :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden']), select, textarea) {
+    border-radius: 0 !important;
+    border-color: var(--fno-field);
+    font-size: 14px;
+}
+:root[data-ui='fno'] main :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden'], [type='search']), select) {
+    min-height: 28px;
+    height: 28px;
+    padding-block: 2px;
+}
+:root[data-ui='fno'] main :is(input, select, textarea):is([readonly], :disabled) { background: var(--fno-rail); border-color: var(--fno-rule); }
+:root[data-ui='fno'] main label { color: var(--fno-ink2); font-size: 13px; }
+:root[data-ui='fno'] main :is(input, select, textarea):focus-visible { outline: 2px solid var(--fno-blue); outline-offset: -1px; }
+
+/* #27 প্রধান বোতাম — নীল ভরাট, সাদা লেখা, চৌকো */
+:root[data-ui='fno'] main :is([data-page-primary], [data-primary]) {
+    border-radius: 0 !important;
+    background: var(--fno-blue) !important;
+    border-color: var(--fno-blue) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+
+/* ছাঁকনির ফালি — সাদা মাথা, নীল "প্রয়োগ", চৌকো; সব অংশের `--c` এক গাঢ় নীল (১২px-এও ৪.৫:১-এর উপরে) */
+:root[data-ui='fno'] .list-filter-head { background: var(--color-surface-card); color: var(--fno-ink); border-bottom: 1px solid var(--fno-rule); }
+:root[data-ui='fno'] .list-filter-head::after { display: none; }
+:root[data-ui='fno'] .list-filter-head :is(button, a):not(.list-filter-headlink) { color: var(--fno-ink); }
+:root[data-ui='fno'] .list-filter-headlink { border-radius: 0; background: #1a52b8; color: #ffffff; }
+:root[data-ui='fno'] .list-filter-picked:not(:empty) { background: var(--fno-rail); border-radius: 0; }
+:root[data-ui='fno'] .list-filter-button { border-radius: 0; border-color: var(--fno-field); }
+:root[data-ui='fno'] .list-filter-button.is-primary { background: var(--fno-blue); color: #ffffff; }
+:root[data-ui='fno'] .list-filter-n { border-radius: 0; }
+:root[data-ui='fno'] [data-filter-panel],
+:root[data-ui='fno'] [data-filter-panel] [class*='tone-'] { --c: #1a52b8; }
+:root[data-ui='fno'] [data-filter-panel] .list-filter-option.is-zero { opacity: 1; }
+:root[data-ui='fno'] [data-filter-panel] .list-filter-option.is-zero > .flex-1.min-w-0 { color: var(--fno-ink2); }
+:root[data-ui='fno'] [data-filter-panel] :is(.list-filter-tools button, [data-date-presets] a) { display: inline-flex; align-items: center; min-height: 24px; }
+:root[data-ui='fno'] [data-filter-panel] [data-date-presets] a { color: #1a52b8; border-color: var(--fno-field); border-radius: 0; }
+:root[data-ui='fno'] [data-filter-panel] [data-date-presets] a.is-on { background: #1a52b8; border-color: #1a52b8; color: #ffffff; }
+
+/* #30 কোণ ০ — কার্ড, ড্রপডাউন, পপআপ */
+:root[data-ui='fno'] main :is([data-boxed], [role='dialog']) { border-radius: 0 !important; }
+:root[data-ui='fno'] .pops-onto-page { border-radius: 0 !important; }
