@@ -6,7 +6,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: '.',
-  testMatch: ['counter.visual.mjs'],
+  testMatch: [process.env.SPEC || 'counter.visual.mjs'],
   snapshotPathTemplate: '{testDir}/baseline/{arg}{ext}',
   workers: 1,
   retries: 0,
