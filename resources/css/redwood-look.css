@@ -184,3 +184,7 @@
 :root[data-ui='redwood'] .list-filter-open .list-filter-badge { background: var(--rw-head); color: #ffffff; }
 /* ছাঁকনির ফালির "সব/কোনোটা না" বোতাম অন্তত ২৪px (WCAG 2.5.8; axe target-size) */
 :root[data-ui='redwood'] [data-filter-panel] :is(.list-filter-tools button, [data-date-presets] a) { display: inline-flex; align-items: center; min-height: 24px; }
+/* শূন্য-সংখ্যার ছাঁকনি — ফিকে (৪৫%) নয়, Redwood-এর দ্বিতীয় কালি #5c5b5a (AA পাশ; ABOS-এর নিজের রূপেও একই সারাই) */
+:root[data-ui='redwood']:not([data-theme='dark']):not(.dark) .list-filter-option.is-zero { opacity: 1; color: var(--rw-ink-2); }
+/* ছোট পর্দায় হোমের পটি পাতার কিনারা ছাড়িয়ে যেত (−১৬px, অথচ পাতার ফাঁক কম) — ৩৭৫-এ ৫px উপচে পড়া */
+@media (max-width: 767.98px) { :root[data-ui='redwood'] .rw-home { margin-inline: 0; border-radius: 6px; } }
