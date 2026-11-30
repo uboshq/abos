@@ -12,9 +12,11 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\StockService;
+use App\Modules\MasterData\Models\ReasonCode;
 use App\Modules\MasterData\Models\Unit;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -161,7 +163,109 @@ final class TheStockGuardsNameEveryFractionTest extends TestCase
         $this->assertSame(0, StockMovement::query()->where('product_id', $empty->id)->count(), '⛔ খালি পণ্যে ঋণাত্মক সারি পড়ল।');
     }
 
+    /**
+     * ⭐ শেষ এককটা আর ঠিক সমান পরিমাণ সবসময় যায় — পাহারা "বেশি" চাইলে থামে, "সমান" চাইলে নয় (Infection inf2s, ৩০ নভেম্বর
+     * ২০২৬: `>`→`>=` আর `<=`→`<` টিকে ছিল — তাক, ফ্রি, আটকানো)।
+     */
+    public function test_the_exact_balance_always_goes_and_nothing_is_never_held(): void
+    {
+        $p = $this->plainWith(floor: '10');
+        $this->assertInstanceOf(StockMovement::class, $this->out($p, floor: '-10'), '⛔ তাকের পুরো ১০ বের করা গেল না।');
+
+        $f = $this->product();
+        $this->out($f, free: '3');
+        $this->assertInstanceOf(StockMovement::class, $this->out($f, free: '-3'), '⛔ ফ্রি ভাণ্ডারের পুরো ৩ দেওয়া গেল না।');
+
+        // ⓘ বেচা যায় ৬ (তাক ১০ − ধরা ৪) — ঠিক ৬ আটকানো যায়
+        $h = $this->plainWith(floor: '10', reservedForOthers: '4');
+        $this->assertInstanceOf(StockMovement::class, $this->hold($h, '6'), '⛔ যা বেচা যায় ঠিক ততটা আটকানো গেল না।');
+
+        $this->assertSays('qty', __('inventory::validation.hold_needs_quantity'), fn () => $this->hold($this->plainWith(floor: '5'), '0'));
+        $this->assertSays('qty', __('inventory::validation.hold_needs_quantity'), fn () => $this->hold($this->plainWith(floor: '5'), '0.00001'));
+        $this->assertInstanceOf(StockMovement::class, $this->hold($this->plainWith(floor: '5'), '0.0004'), '⛔ ০.০০০৪ আটকানো "শূন্য" ধরা হল।');
+
+        // ⓘ বেচা যায় ৫, চাওয়া ৫.০০০৪ — চতুর্থ ঘরেই বেশি
+        $this->assertSays('qty', __('inventory::validation.not_enough_available', ['available' => '5.0000']),
+            fn () => $this->hold($this->plainWith(floor: '5'), '5.0004'));
+    }
+
+    /** ⭐ আটকানোর কাগজ — না বললে `stock_hold` আর পণ্যের id; বললে ঠিক যেটা বলা হল (অডিট গ৩; Infection inf2s)। */
+    public function test_a_hold_is_booked_on_the_paper_it_names(): void
+    {
+        $p = $this->plainWith(floor: '10');
+
+        $plain = $this->hold($p, '2');
+        $this->assertSame([StockService::HOLD, $p->id], [$plain->source_type, (int) $plain->source_id]);
+
+        $named = $this->hold($p, '3', sourceType: 'quality_wait', sourceId: 77);
+        $this->assertSame(['quality_wait', 77], [$named->source_type, (int) $named->source_id], '⛔ পরিদর্শনের আটকানো সাধারণ আটকানোর নামে বসল।');
+    }
+
+    /** ⭐ গোটা সংখ্যার বার্তা — "10", "1" বা "10." নয় (Infection inf2s: লটের আটকানো/অপেক্ষা/কম বার্তায় টিকে থাকা mutant)। */
+    public function test_whole_numbers_in_a_lot_refusal_keep_their_zeros(): void
+    {
+        $p = $this->product(lots: true);
+
+        // ⓘ তাকে ১০, পুরোটাই আটকানো — "আটকানো 10", "1" নয়
+        $a = $this->lotWith($p, 'W1', floor: '10', hold: '10');
+        $this->assertSays('qty', $this->held($a, '0', '10'), fn () => $this->sell($p, '5', $a));
+
+        // ⓘ তাকে ১, অপেক্ষায় ২০ — "20", "2." নয়
+        $b = $this->lotWith($p, 'W2', floor: '1', unplaced: '20');
+        $this->assertSays('qty', $this->waiting($b, '20', '1'), fn () => $this->sell($p, '3', $b));
+
+        // ⓘ তাকে ১০, কিছু আটকানো নয় — "10", "10." নয়
+        $c = $this->lotWith($p, 'W3', floor: '10');
+        $this->assertSays('qty', __('inventory::validation.chosen_lot_short', ['lot' => $c->batch_no, 'available' => '10']), fn () => $this->sell($p, '11', $c));
+    }
+
+    /** ⭐ তাক আর ফ্রি ভাণ্ডারের ঘাটতির বার্তা — কোন ঘরে, কোন পণ্য, কোন গুদাম, কত আছে (Infection inf2s: বার্তার ঘর বাদ পড়লেও টিকত)। */
+    public function test_a_floor_or_free_shortage_names_the_product_the_warehouse_and_what_is_there(): void
+    {
+        $p = $this->plainWith(floor: '2');
+        $this->assertSays('qty', __('inventory::validation.not_enough_on_floor', ['product' => $p->name(), 'warehouse' => $this->warehouse->name(), 'have' => '2.0000']),
+            fn () => $this->out($p, floor: '-3'));
+
+        $f = $this->product();
+        $this->out($f, free: '2');
+        $this->assertSays('free_qty', __('inventory::validation.not_enough_free', ['product' => $f->name(), 'warehouse' => $this->warehouse->name(), 'have' => '2.0000']),
+            fn () => $this->out($f, free: '-3'));
+    }
+
+    /**
+     * ⭐ চলাচলের সারি গুদামের শাখায় বসে, চালকের শাখায় নয় — আর বলা তারিখে (Infection inf2s: `branch_id` আর `trx_date`-এর
+     * `??` উল্টালেও টিকত)।
+     */
+    public function test_a_movement_sits_in_its_warehouses_branch_on_the_date_it_was_given(): void
+    {
+        $other = Warehouse::query()->where('code', 'WH-NTK')->firstOrFail();
+        $this->assertNotSame((int) CompanyContext::branchId(), (int) $other->branch_id, 'প্রস্তুতিটাই ভুল — অন্য শাখার গুদাম লাগবে।');
+
+        $p = $this->product();
+        $m = $this->stock()->move(product: $p, warehouse: $other, sourceType: 'test_move', sourceId: ++$this->n, floor: '1');
+        $this->assertSame((int) $other->branch_id, (int) $m->branch_id, '⛔ নেত্রকোনার গুদামের মাল চালকের শাখায় লেখা হল।');
+
+        $yesterday = now()->subDay()->toDateString();
+        $d = $this->stock()->move(product: $p, warehouse: $this->warehouse, sourceType: 'test_move', sourceId: ++$this->n, floor: '1', date: $yesterday);
+        $this->assertSame($yesterday, Carbon::parse($d->fresh()->trx_date)->toDateString(),'⛔ লেখা তারিখ ফেলে আজকের তারিখ বসল।');
+    }
+
+    /** ⭐ বিক্রি নয় এমন বের করা (বিনাশ, ফেরত) "পাওয়া যায়" দেখে না, তাক দেখে — ডিফল্ট `fromAvailable: false` (গ১১; Infection inf2s)। */
+    public function test_an_issue_that_is_not_a_sale_looks_at_the_shelf_not_at_what_is_promised(): void
+    {
+        $p = $this->plainWith(floor: '10', reservedForOthers: '10');
+        $out = $this->stock()->issue(product: $p, warehouse: $this->warehouse, sourceType: 'test_disposal', sourceId: ++$this->n, qty: '5');
+        $this->assertInstanceOf(StockMovement::class, $out[0], '⛔ তাকে ১০ থাকতেও বিনাশের ৫ "পাওয়া যায় না" বলে থামল।');
+    }
+
     // ── সাহায্য ─────────────────────────────────────────────────────────
+
+    private function hold(Product $p, string $qty, ?string $sourceType = null, ?int $sourceId = null): StockMovement
+    {
+        $reason = ReasonCode::query()->where('context', ReasonCode::HOLD)->orderBy('id')->firstOrFail();
+
+        return $this->stock()->hold(product: $p, warehouse: $this->warehouse, qty: $qty, reason: $reason, sourceType: $sourceType, sourceId: $sourceId);
+    }
 
     private function held(Batch $lot, string $available, string $held): string
     {
