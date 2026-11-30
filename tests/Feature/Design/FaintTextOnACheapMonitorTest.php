@@ -55,6 +55,13 @@ class FaintTextOnACheapMonitorTest extends TestCase
         // ⓘ Odoo-র পাঁচটা ছাড় (#8A7F90 ফিকে কালি, অবার্জিন মাথা) উঠে গেছে — ৩০ নভেম্বর ২০২৬ থেকে Apps = Odoo 17 Enterprise:
         //   লেখা #374151 / #5f636f, সাদা বার; সবই AA পাশ করে (তালিকা কেবল ছোট হয়)।
 
+        // ⭐ Odoo 17-এর নিজের ব্যাজের রং — সাদা লেখা #28a745-এ ৩.১৩:১, #d44c59-এ ৪.২২:১। মালিকের বাছাই, ১ ডিসেম্বর ২০২৬: "১ হুবহু রং"
+        //   (১০০% নকল); একই রঙের এক ধাপ গাঢ় (#1e7e34 ৫.১৪:১, #c82333 ৫.৬১:১) প্রস্তাব ছিল, মালিক আসল রংই রাখলেন।
+        'apps|light|--color-badge-success-ink' => "Odoo 17's own badge colours, owner's choice 1 Dec 2026 (100% copy)",
+        'apps|light|--color-badge-danger-ink' => "Odoo 17's own badge colours, owner's choice 1 Dec 2026 (100% copy)",
+        'apps|dark|--color-badge-success-ink' => "Odoo 17's own badge colours, owner's choice 1 Dec 2026 (100% copy)",
+        'apps|dark|--color-badge-danger-ink' => "Odoo 17's own badge colours, owner's choice 1 Dec 2026 (100% copy)",
+
         // Oracle Redwood-এর #8A8681 — ক্রিম জমিনে তার নিজের ধূসর।
         'redwood|light|--color-ink-muted' => 'Redwood-এর নিজের #8A8681',
         'redwood|light|--color-topnav-ink-muted' => 'Redwood-এর নিজের #8A8681',
