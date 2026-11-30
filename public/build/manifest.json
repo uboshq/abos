@@ -59,7 +59,7 @@
     "isEntry": true
   },
   "resources/css/dynamic-look.css": {
-    "file": "assets/dynamic-look-BcCU7J6x.css",
+    "file": "assets/dynamic-look-Ck4aGW0k.css",
     "name": "dynamic-look",
     "names": [
       "dynamic-look.css"
@@ -67,13 +67,13 @@
     "src": "resources/css/dynamic-look.css",
     "isEntry": true
   },
-  "resources/css/fno-look.css": {
-    "file": "assets/fno-look-D0FyCsQb.css",
-    "name": "fno-look",
+  "resources/css/apps-look.css": {
+    "file": "assets/apps-look-D2fJrvFB.css",
+    "name": "apps-look",
     "names": [
-      "fno-look.css"
+      "apps-look.css"
     ],
-    "src": "resources/css/fno-look.css",
+    "src": "resources/css/apps-look.css",
     "isEntry": true
   },
   "resources/css/fiori-look.css": {
@@ -86,7 +86,7 @@
     "isEntry": true
   },
   "resources/css/pages/counter.css": {
-    "file": "assets/counter-DTKOUlvp.css",
+    "file": "assets/counter-COqHiXWA.css",
     "name": "counter",
     "names": [
       "counter.css"
@@ -104,7 +104,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DRc4eIDp.js",
+    "file": "assets/app-D10x7BBt.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

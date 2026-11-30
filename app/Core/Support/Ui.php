@@ -340,7 +340,9 @@ final class Ui
                 'record' => 'smartbuttons',
                 'sections' => 'plain',
                 'nav' => 'top',
-                'topnav' => 'sections',
+                // ⭐ ৩০ নভেম্বর ২০২৬ (মালিক: "অরিজিনালে যা যা আছে 100% তাই তাই নেবা"): অ্যাপের মেনু বারের ভিতরে, নামের পাশে —
+                //   Odoo 17-এ আলাদা সাদা সারি নেই ([[chrome/apps]] `data-odoo-menus`)
+                'topnav' => 'none',
                 'band' => 'none',
                 'density' => 'comfortable',
                 'swatch' => '#714b67',
