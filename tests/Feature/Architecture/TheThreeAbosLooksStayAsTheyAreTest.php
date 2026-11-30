@@ -49,8 +49,11 @@ final class TheThreeAbosLooksStayAsTheyAreTest extends TestCase
             ];
 
             foreach (['registry', 'tokens'] as $part) {
+                $current = $this->flat($now[$part] ?? []);
+
                 foreach ($this->flat($frozen[$look][$part] ?? []) as $key => $was) {
-                    $is = $this->flat($now[$part] ?? [])[$key] ?? '(নেই)';
+                    // ⓘ array_key_exists, `??` নয় — null মানও একটা মান (imitates: null)
+                    $is = array_key_exists($key, $current) ? $current[$key] : '(নেই)';
                     if ($is !== $was) {
                         $drift[] = "{$look} · {$part} · {$key}: আগে ".var_export($was, true).' → এখন '.var_export($is, true);
                     }
