@@ -81,13 +81,15 @@
 
 /* #3 অ্যাপের মেনু বারের ভিতরে, নামের পাশে — আলাদা সারি নেই ([[chrome/apps]]); এন্ট্রি .63em ফাঁক, চাপা/চলতিটা ৮% কালো জমিন */
 :root[data-ui='apps'] [data-app-menu] { color: var(--odoo-ink); font-size: 16.8px; font-weight: 400; padding-inline: 4px 8px; }
-:root[data-ui='apps'] .odoo-menus { display: none; align-items: stretch; height: 46px; min-width: 0; overflow: hidden; }
+:root[data-ui='apps'] .odoo-menus { display: none; align-items: stretch; height: 46px; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+/* ⓘ সরু পর্দায় শেষের মেনুগুলো লুকিয়ে হারায় না — সারিটা পাশে সরে (Tab-এও পৌঁছায়); তালিকা fixed, তাই কাটা পড়ে না */
 @media (min-width: 1024px) { :root[data-ui='apps'] .odoo-menus { display: flex; } }
 :root[data-ui='apps'] .odoo-menu-btn { display: flex; align-items: center; height: 46px; padding-inline: .63em; color: var(--odoo-body); font-size: 14px; white-space: nowrap; text-decoration: none; }
 :root[data-ui='apps'] .odoo-menu-btn:hover, :root[data-ui='apps'] .odoo-menu-btn[aria-expanded='true'], :root[data-ui='apps'] .odoo-menu-btn.is-here { background: rgba(0, 0, 0, .08); }
 :root[data-ui='apps'] .odoo-menu-btn:focus-visible { outline: 2px solid var(--odoo-teal); outline-offset: -2px; }
 :root[data-ui='apps'] .odoo-menu-dd { position: fixed; top: 46px; z-index: 50; min-width: 220px; padding: 4px 0; border: 1px solid var(--odoo-line); border-top: 0; border-radius: 0 0 4px 4px; background: var(--color-surface-card); box-shadow: 0 6px 12px rgba(0, 0, 0, .1); }
 :root[data-ui='apps'] .odoo-menu-dd a { display: block; padding: 3px 20px; color: var(--odoo-body); font-size: 14px; line-height: 1.8; white-space: nowrap; text-decoration: none; }
+:root[data-ui='apps'] .odoo-menu-dd a:focus-visible { outline: 2px solid var(--odoo-teal); outline-offset: -2px; }
 :root[data-ui='apps'] .odoo-menu-dd a:hover, :root[data-ui='apps'] .odoo-menu-dd a[aria-current='page'] { background: var(--odoo-grey); color: var(--odoo-ink); }
 
 /* #2 সিস্ট্রে — ছোট এক-রঙা আইকন, লাল সংখ্যার ব্যাজ থাকে; কোম্পানির নাম সাদামাটা লেখা; ছবি ২৮px চৌকো-গোল */
