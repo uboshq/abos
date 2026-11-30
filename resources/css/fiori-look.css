@@ -693,3 +693,5 @@
 :root[data-ui='tiles'] :is(.ui-list, .ui-grid):not(.as-cards) tbody tr:hover td { background: #eaecee; }
 :root[data-ui='tiles'] :is(.ui-list, .ui-grid):not(.as-cards) tbody tr[aria-selected='true'] td { background: #ebf8ff; }
 :root[data-ui='tiles'] :is(.ui-list, .ui-grid) :is(td, th) { font-variant-numeric: tabular-nums; }
+/* ছাঁকনির ফালির "সব/কোনোটা না" আর তারিখের ঝটপট লিংক অন্তত ২৪px (WCAG 2.5.8; axe target-size) */
+:root[data-ui='tiles'] [data-filter-panel] :is(.list-filter-tools button, [data-date-presets] a) { display: inline-flex; align-items: center; min-height: 24px; }
