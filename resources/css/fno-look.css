@@ -723,3 +723,6 @@
     :root[data-ui='fno'] .fno-brand { display: none; }
     :root[data-ui='fno'] [data-topbar] [data-profile-menu] > button { padding-inline: 4px !important; }
 }
+/* মাপ মিলিয়ে (getComputedStyle, ৩০ নভেম্বর): সারি ৪৫px ছিল — সারির কাজের বোতাম ৪৪px (আঙুলের মাপ) ঠেলত; F&O-র সারি ~৩১px (#21) */
+:root[data-ui='fno'] .ui-list:not(.as-cards) td:last-child button { min-height: 28px; height: 28px; }
+:root[data-ui='fno'] .ui-list:not(.as-cards) [data-row-menu] { width: 28px; height: 28px; min-height: 28px; border: 0; }
