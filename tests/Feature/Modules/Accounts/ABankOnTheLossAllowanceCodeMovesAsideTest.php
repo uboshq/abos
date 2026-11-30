@@ -10,7 +10,6 @@ use App\Modules\Accounts\Integrity\AccountsChecks;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Services\StandardChart;
 use Database\Seeders\DemoSeeder;
-use Illuminate\Database\Migrations\Migration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -36,9 +35,7 @@ final class ABankOnTheLossAllowanceCodeMovesAsideTest extends TestCase
 
     private function migrate(): void
     {
-        /** @var Migration $migration */
-        $migration = require base_path(self::MIGRATION);
-        $migration->up();
+        (require base_path(self::MIGRATION))->up();
     }
 
     private function allowance(): ?Account
