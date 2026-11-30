@@ -27,7 +27,8 @@ export const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 const { Tokenizer, Parser } = (() => {
     const file = createRequire(import.meta.url).resolve('@alpinejs/csp/dist/module.esm.js')
-    const source = readFileSync(file, 'utf8').replace(/export\s*\{[^}]*\};?\s*$/, '')
+    // ⓘ 3.17 থেকে শেষ `export {…}`-এর পরে লাইসেন্সের মন্তব্য আসে — তাই ফাইলের শেষ নয়, লাইনের শুরু ধরে কাটা
+    const source = readFileSync(file, 'utf8').replace(/^export\s*\{[^}]*\};?/m, '')
 
     // ⓘ কেবল পরীক্ষায় — প্যাকেজ তার ক্লাস দুইটা রপ্তানি করে না
     return new Function(`${source}\nreturn { Tokenizer, Parser }`)()
