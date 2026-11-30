@@ -196,7 +196,8 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         $now = Ui::all();
         // ⓘ `blue` (নীল প্যানেল, ১৮ নভেম্বর ২০২৬) ABOS-এর নিজের নতুন রূপ, navy-র গড়নে — এই ন'টার একটাও নয়; নিচে আলাদা দাবি
         // ⓘ `rose` ১৯ নভেম্বর ২০২৬ থেকে নতুন "ABOS" — মালিকের অনুমোদিত নতুন রূপ, নিচে নিজের দাবি; বাকি আটটা অটুট
-        unset($now['navy'], $now['blue'], $now['rose']);
+        // ⓘ `fno` (Dynamics 365 Finance and Operations, ৩০ নভেম্বর ২০২৬) — মালিকের চাওয়া নতুন নকল রূপ ("SECOND look"), এই ন'টার একটাও নয়
+        unset($now['navy'], $now['blue'], $now['rose'], $now['fno']);
 
         foreach ($now as $key => $look) {
             ksort($look);
@@ -318,7 +319,11 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         //   "মেনু বারটা হাইড করলে উপর দিকে চলে যেত মেনুগুলা … আগে এইভাবে আসতো")
         $this->assertSame('collapsed', Ui::pathBar('rose'), '⛔ "ABOS"-এ মেনু গুটালে উপরের মেনু-সারির নিয়ম বদলেছে।');
         $this->assertFalse(Ui::wearsAbosShell('rose'));
-        foreach (array_diff(Ui::keys(), ['rose']) as $other) {
+        // ⓘ `fno` (Dynamics 365 F&O, ৩০ নভেম্বর ২০২৬) — ABOS-এর রঙিন মডিউল-রেল নয়, F&O-র নিজের ৪৮px আইকন-রেল আঁকে ([[chrome/fno]]
+        //   `data-fno-rail`; পাহারা [[TheFnoLookIsFinanceAndOperationsTest]]); "ABOS"-এর রেলহীন গড়ন ধার করেনি
+        $this->assertSame('none', Ui::moduleRail('fno'));
+        $this->assertTrue(view()->exists('components.shell.chrome.fno'), '⛔ F&O-র নিজের রেল আঁকার খোলস নেই।');
+        foreach (array_diff(Ui::keys(), ['rose', 'fno']) as $other) {
             $this->assertSame('icons', Ui::moduleRail($other), "⛔ {$other}-এর রেল হারিয়েছে।");
             // ⓘ SAP (`tiles`) ২০ নভেম্বর ২০২৬ থেকে `none` — Fiori Horizon-এ breadcrumb-পটি নেই
             $this->assertSame($other === 'tiles' ? 'none' : (Ui::wearsAbosShell($other) ? 'modulebar' : 'crumbs'), Ui::pathBar($other), "⛔ {$other}-এর মাথার সারি বদলেছে।");

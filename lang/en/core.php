@@ -558,6 +558,8 @@ return [
         'apps_blurb' => 'Aubergine header, open lists, soft edges.',
         'dynamic' => 'Dynamic',
         'dynamic_blurb' => 'Command bar on top, dense grids, an office feel.',
+        'fno' => 'F&O',
+        'fno_blurb' => 'Navy bar with open search, icon rail on the left, white tiles.',
         'redwood' => 'Redwood',
         'redwood_blurb' => 'Brick header, rounded cards, plenty of air.',
         'salesforce' => 'Salesforce',

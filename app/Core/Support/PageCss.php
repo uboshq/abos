@@ -34,6 +34,7 @@ final class PageCss
         'blue' => 'resources/css/blue-look.css',
         'tiles' => 'resources/css/fiori-look.css',
         'dynamic' => 'resources/css/dynamic-look.css',
+        'fno' => 'resources/css/fno-look.css',
     ];
 
     /** @var array<string, string> পাতার নাম → তার ফাইল ([[x-page-css]] দিয়ে চাওয়া) */

@@ -75,6 +75,10 @@ class AClonePromisedAShapeAndDrewAnotherTest extends TestCase
         // Microsoft Dynamics 365 — ওয়াফল, আর সাইট-ম্যাপের নিচে এলাকা বদল
         'dynamic' => ['data-waffle', 'data-area-switch'],
 
+        // ⭐ Dynamics 365 Finance and Operations (মালিক, ২৭ নভেম্বর ২০২৬: "SECOND look") — নেভি বারে ওয়াফল আর পণ্যের নাম,
+        //   বাঁয়ে ৪৮px আইকন-রেল ([[chrome/fno.blade.php]])
+        'fno' => ['data-fno-waffle', 'data-fno-brand', 'data-fno-rail'],
+
         // Odoo — বেগুনি অ্যাপ-বার, আর ড্রপডাউন নয় বরং পুরো-পর্দা শিট
         'apps' => ['data-app-launcher', 'data-launcher-sheet'],
 
@@ -412,6 +416,8 @@ class AClonePromisedAShapeAndDrewAnotherTest extends TestCase
             'blue' => 'none', // মালিকের নীল প্যানেল — navy-র মতোই মেনু বাঁয়ের রেলে (১৮ নভেম্বর ২০২৬)
             'rose' => 'none',
             'dynamic' => 'none',
+            // F&O — মেনু বাঁয়ের ৪৮px আইকন-রেলের ≡-এ, উপরে পটি নেই (৩০ নভেম্বর ২০২৬)
+            'fno' => 'none',
             'redwood' => 'none',
             'linear' => 'none',
 
