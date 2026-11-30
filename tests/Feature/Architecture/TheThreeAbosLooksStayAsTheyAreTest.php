@@ -30,6 +30,8 @@ final class TheThreeAbosLooksStayAsTheyAreTest extends TestCase
     private const COPIED_CSS = [
         'dynamic-look.css' => 'dynamic',
         'fiori-look.css' => 'tiles',
+        // ⭐ Odoo 17 Enterprise (৩০ নভেম্বর ২০২৬)
+        'apps-look.css' => 'apps',
     ];
 
     /** ⓘ ABOS-এর নিজের রূপের ফাইল — এগুলো ③ ছবির পাহারায় */

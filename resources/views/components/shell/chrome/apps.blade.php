@@ -50,6 +50,35 @@
               class="hidden shrink-0 text-sm font-semibold text-(--color-topbar-ink) sm:block">
             {{ $current['label'] }}
         </span>
+
+        {{--
+            ⭐ অ্যাপের মেনু — বারের ভিতরে, নামের পাশে (Odoo 17: "Orders · To Invoice · Products · Reporting · Configuration")।
+            ⓘ ৩০ নভেম্বর ২০২৬ (মালিক: "অরিজিনালে যা যা আছে 100% তাই তাই নেবা"): আগে এগুলো বারের নিচে আলাদা সাদা সারিতে বসত, Odoo-তে
+            সেই সারি নেই। প্রতিটা দল একটা মেনু — চাপলে নিচে তালিকা; দলে একটাই পাতা থাকলে সরাসরি লিংক। মেনুতে যা নেই (চাবি নেই,
+            মডিউল বন্ধ) তা এখানেও নেই — একই `$menu` থেকে।
+        --}}
+        <nav data-odoo-menus class="odoo-menus" aria-label="{{ __('core.a11y.module_navigation') }}">
+            @foreach ($current['groups'] as $group => $items)
+                @php
+                    $links = collect($items)->filter(fn ($i) => ! empty($i['url']))->values();
+                    $title = $current['group_titles'][$group] ?? __('core.menu.'.$group);
+                    $here = $links->contains('active', true);
+                @endphp
+                @if ($links->count() === 1)
+                    <a href="{{ $links[0]['url'] }}" @class(['odoo-menu-btn', 'is-here' => $here]) @if ($here) aria-current="page" @endif>{{ $links[0]['label'] }}</a>
+                @elseif ($links->isNotEmpty())
+                    <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+                        <button type="button" @click="open = ! open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu"
+                                @class(['odoo-menu-btn', 'is-here' => $here])>{{ $title }}</button>
+                        <div x-show="open" x-cloak class="odoo-menu-dd pops-onto-page" role="menu">
+                            @foreach ($links as $item)
+                                <a href="{{ $item['url'] }}" role="menuitem" @if ($item['active']) aria-current="page" @endif>{{ $item['label'] }}</a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+            @endforeach
+        </nav>
     @endif
 @endif
 

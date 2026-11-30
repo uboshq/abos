@@ -52,13 +52,8 @@ class FaintTextOnACheapMonitorTest extends TestCase
         // ⓘ SAP-এর পুরোনো Fiori 3-এর সতর্ক-রং #B8860B-এর চারটা ছাড় উঠে গেছে — ১৯ নভেম্বর ২০২৬ থেকে SAP রূপ Horizon-এর
         //   #A93E00, যেটা AA পাশ করে (ca7d7e355)।
 
-        // Odoo-র ফিকে কালি #8A7F90। আসল Odoo-তেও এটাই, আর এটাই তার
-        // নরম চেহারার একটা বড় অংশ।
-        'apps|light|--color-ink-muted' => 'Odoo-র নিজের #8A7F90',
-        'apps|light|--color-topnav-ink-muted' => 'Odoo-র নিজের #8A7F90',
-        'apps|light|--color-table-head-ink' => 'Odoo-র নিজের #8A7F90',
-        'apps|light|--color-footer-ink' => 'Odoo-র নিজের #8A7F90',
-        'apps|dark|--color-topbar-ink-muted' => 'অবার্জিন মাথায় ফিকে কালি',
+        // ⓘ Odoo-র পাঁচটা ছাড় (#8A7F90 ফিকে কালি, অবার্জিন মাথা) উঠে গেছে — ৩০ নভেম্বর ২০২৬ থেকে Apps = Odoo 17 Enterprise:
+        //   লেখা #374151 / #5f636f, সাদা বার; সবই AA পাশ করে (তালিকা কেবল ছোট হয়)।
 
         // Oracle Redwood-এর #8A8681 — ক্রিম জমিনে তার নিজের ধূসর।
         'redwood|light|--color-ink-muted' => 'Redwood-এর নিজের #8A8681',
