@@ -1457,3 +1457,52 @@
 :root[data-ui='dynamic'] :is([data-dyn-all-panel], [data-dyn-reports-panel]) { columns: auto !important; width: min(1200px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 120px); overflow-y: auto; }
 :root[data-ui='dynamic'] .dyn-all-area { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 24px; padding-bottom: 14px; }
 :root[data-ui='dynamic'] .dyn-all-area-title { grid-column: 1 / -1; }
+
+/* ── পাতার ধরন ধরে, সব পাতায় একসাথে (COVERAGE-এর বাকি ১৮টা পাতা থেকে) ── */
+
+/* ড্যাশবোর্ড — ABOS-এর চার্ট কার্ড = BC-র "Chart part": কার্ড নয় (জমিন, ধার, কোণ, ছায়া নেই), মাথা ১৮px হালকা, নিচে পাতলা দাগ
+   (Role Center ছবির "Finance Performance ⌄" / "Cash Flow Forecast ⌄"); চার্টের ভিতর, সংখ্যা আর লিংক আগের মতোই */
+:root[data-ui='dynamic'] main :is([data-viz-card], .viz-card) {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+:root[data-ui='dynamic'] main :is([data-viz-card], .viz-card) .viz-head {
+    padding: 0 0 6px;
+    border-bottom: 1px solid var(--dyn-line);
+    background: transparent;
+}
+:root[data-ui='dynamic'] main :is([data-viz-card], .viz-card) .viz-head :is(h2, h3, strong, b, p:first-child) {
+    color: var(--dyn-ink);
+    font-size: 18px;
+    font-weight: 300;
+}
+:root[data-ui='dynamic'] main :is([data-viz-card], .viz-card)::before { display: none !important; }
+
+/* সূচক (KPI) = BC-র "Cue": কার্ড নয়; উপরে লেবেল ১৪px, নিচে বড় হালকা সংখ্যা */
+:root[data-ui='dynamic'] main [data-kpi] {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+:root[data-ui='dynamic'] main [data-kpi] [data-kpi-label] { color: var(--dyn-ink); font-size: 14px; }
+:root[data-ui='dynamic'] main [data-kpi] [data-kpi-value] { color: var(--dyn-ink); font-size: 36px; font-weight: 300; line-height: 1.15; }
+
+/* হোম — Role Center-এর "কার্যক্রম" cue-তে একই আটটা সূচক আছে (একই `$cards`), তাই নিচের পুরনো সূচকের টালি এই রূপে লুকায়;
+   কোনো সংখ্যা হারায় না ([[shell.dynamic.role-center]]) */
+:root[data-ui='dynamic'] main:has([data-dyn-role]) [data-home-units] [data-kpis] { display: none !important; }
+
+/* গোল "পিল" বোতাম নয় — BC-র বোতাম আর চিপ চৌকো (২px) */
+:root[data-ui='dynamic'] main :is(button[data-min], .mx-chip, [data-filter], [data-act], [data-wc-preset], [data-wc-span], .cpp-cb) { border-radius: 2px !important; }
+
+/* ঢালের জমিন নয় — BC-তে ঢাল নেই; রঙের দাগ এক রঙে (সংখ্যার দাগ টিয়া, যাতে মান চোখে থাকে) */
+:root[data-ui='dynamic'] main :is([data-working-capital], [data-wc-part], [data-me-cover], .cpp-hero) { background-image: none !important; }
+:root[data-ui='dynamic'] main [data-working-capital] { background-color: var(--color-surface-card) !important; }
+:root[data-ui='dynamic'] main [data-wc-bar] > * { background-image: none !important; background-color: var(--dyn-teal) !important; }
+:root[data-ui='dynamic'] main [data-me-cover] { background-color: var(--dyn-teal-soft) !important; }
+:root[data-ui='dynamic'] main [data-me-cover] > * { background-image: none !important; }
+:root[data-ui='dynamic'] main .cpp-hero { background-color: var(--color-surface-card) !important; }
+:root[data-ui='dynamic'] main .cpp-hero span { background-image: none !important; }
+:root[data-ui='dynamic'] main p.flex.justify-between.gap-2.border-b { background-image: none !important; }
