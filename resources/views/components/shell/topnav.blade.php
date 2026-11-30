@@ -174,7 +174,42 @@
         বিনিময়ে জায়গাটা নিজে হিসাব করতে হয় (`place()`), আর পটি সরলে
         বা জানালা বদলালে তালিকা বন্ধ — নাহলে ওটা বাতাসে ঝুলে থাকত।
     --}}
-    @foreach ($entries as $entry)
+    @if ($fioriSpaces)
+        {{--
+            ⭐ ১ ডিসেম্বর ২০২৬ — S/4HANA-র স্পেস ([[FioriLaunchpad::spaces()]]): ট্যাবটা স্পেসের প্রথম পাতার লিংক; একাধিক পাতা হলে
+            পাশে ⌄ — চাপলে কেবল পাতার নাম (সারির তালিকা নয়, ২০ নভেম্বরের নিয়ম অটুট)। ⓘ তালিকাটা HTML-এর নিজের `popover` — উপরের
+            স্তরে আঁকে, তাই আড়াআড়ি স্ক্রলের পটিতে কাটা পড়ে না, আর জাভাস্ক্রিপ্ট লাগে না; জায়গা CSS anchor দিয়ে ⌄-এর ঠিক নিচে।
+        --}}
+        {{-- ⓘ হোমে কোনো স্পেস চলতি নয় (Fiori-র My Home) — আগে প্রথম মডিউলে ফিরে যেত, তাই "অর্থ"-তে দাগ পড়ত --}}
+        @foreach (\App\Core\Support\FioriLaunchpad::spaces($menu, $routeName === 'dashboard' ? null : ($activeModule['code'] ?? null)) as $space)
+            @php $first = $space['pages'][0]; $many = count($space['pages']) > 1; $pid = 'fiori-pages-'.\Illuminate\Support\Str::slug($space['key']); @endphp
+            <div class="fiori-space-tab flex shrink-0 items-center" data-fiori-space-group="{{ $space['key'] }}" @if ($space['active']) data-on @endif>
+                <a href="{{ $first['url'] }}" data-nav-item data-fiori-space="{{ $first['code'] }}"
+                   @class([
+                       'flex h-(--spacing-command) shrink-0 items-center gap-1.5',
+                       'rounded-(--radius-field) px-2.5 text-sm whitespace-nowrap transition-colors',
+                       'bg-(--color-topnav-selected) font-semibold text-(--color-topnav-ink)' => $space['active'],
+                       'text-(--color-topnav-ink-muted) hover:bg-(--color-topnav-hover)' => ! $space['active'],
+                   ])
+                   @if ($first['active']) aria-current="page" @endif>
+                    <span>{{ $space['label'] }}</span>
+                </a>
+                @if ($many)
+                    <button type="button" popovertarget="{{ $pid }}" class="fiori-space-more" style="anchor-name: --{{ $pid }}"
+                            aria-label="{{ __('sap.pages_of', ['space' => $space['label']]) }}">
+                        <svg viewBox="0 0 16 16" class="size-3" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+                    </button>
+                    <div id="{{ $pid }}" popover class="fiori-space-pages" style="position-anchor: --{{ $pid }}" aria-label="{{ $space['label'] }}">
+                        @foreach ($space['pages'] as $page)
+                            <a href="{{ $page['url'] }}" data-nav-item data-fiori-space="{{ $page['code'] }}" @if ($page['active']) aria-current="page" @endif>{{ $page['label'] }}</a>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        @endforeach
+    @endif
+
+    @foreach ($fioriSpaces ? [] : $entries as $entry)
         @php
             $opensSection = $entry['section'] !== null && $entry['section'] !== $shownSection;
             $shownSection = $entry['section'];
