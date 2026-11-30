@@ -195,7 +195,8 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         $now = Ui::all();
         // ⓘ `blue` (নীল প্যানেল, ১৮ নভেম্বর ২০২৬) ABOS-এর নিজের নতুন রূপ, navy-র গড়নে — এই ন'টার একটাও নয়; নিচে আলাদা দাবি
         // ⓘ `rose` ১৯ নভেম্বর ২০২৬ থেকে নতুন "ABOS" — মালিকের অনুমোদিত নতুন রূপ, নিচে নিজের দাবি; বাকি আটটা অটুট
-        unset($now['navy'], $now['blue'], $now['rose']);
+        // ⓘ `fno` (Dynamics 365 Finance and Operations, ৩০ নভেম্বর ২০২৬) — মালিকের চাওয়া নতুন নকল রূপ ("SECOND look"), এই ন'টার একটাও নয়
+        unset($now['navy'], $now['blue'], $now['rose'], $now['fno']);
 
         foreach ($now as $key => $look) {
             ksort($look);
