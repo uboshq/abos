@@ -74,7 +74,7 @@
         ⓘ ≡ (আর প্রিয় · সাম্প্রতিক · ওয়ার্কস্পেস · মডিউল) মেনুর প্যানেল খোলে — F&O-র navigation pane-এর মতো পাতার উপরে ভেসে।
         খোলা/বন্ধ একটা লুকানো checkbox-এ, CSS `:has()` দিয়ে — জাভাস্ক্রিপ্ট ছাড়া, আর অন্য রূপের সাইডবারের মনে-রাখা অবস্থায় হাত না দিয়ে।
     --}}
-    <input type="checkbox" id="fno-nav" class="sr-only" data-fno-nav-switch aria-controls="fno-site-map">
+    <input type="checkbox" id="fno-nav" class="sr-only" data-fno-nav-switch aria-label="{{ __('dynamic.all_menus') }}">
     <nav data-fno-rail aria-label="{{ __('dynamic.all_menus') }}" class="fno-rail">
         <label for="fno-nav" class="fno-rail-btn" title="{{ __('dynamic.all_menus') }}">
             <x-ui.icon name="list" :size="20" />
