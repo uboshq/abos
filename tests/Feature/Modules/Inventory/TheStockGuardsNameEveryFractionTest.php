@@ -1,0 +1,249 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules\Inventory;
+
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\User;
+use App\Modules\Inventory\Models\Batch;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\StockMovement;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\StockService;
+use App\Modules\MasterData\Models\Unit;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+/**
+ * ⭐ মজুদের পাহারা প্রতিটা ভগ্নাংশে থামে, আর থামার বার্তায় সংখ্যাটা ঠিক যেমন আছে তেমন — "8.25", "8.2500" নয়; "7", "7." নয়;
+ * "0", ফাঁকা নয় (Infection inf2d, ২৯ নভেম্বর ২০২৬: StockService-এ টিকে থাকা mutant — বাছা লটে আটকানো/তোলা হয়নি,
+ * বিক্রয়যোগ্য, লটের তাক, আটকানো, আর ০.০০০৪-এর চলাচল)।
+ *
+ * ⓘ বার্তা পুরোটা মেলানো হয় `__()` দিয়ে বানিয়ে — ভাষা যাই হোক, সংখ্যার চেহারা একই।
+ */
+final class TheStockGuardsNameEveryFractionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Warehouse $warehouse;
+
+    private int $n = 0;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DemoSeeder::class);
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        $this->warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
+    }
+
+    public function test_a_chosen_lot_that_is_held_says_how_much_is_held_and_how_much_can_go(): void
+    {
+        $p = $this->product(lots: true);
+
+        // ⓘ তাকে ১০.৫, আটকানো ২.২৫ — বেচা যায় ৮.২৫; চাওয়া ৯
+        $a = $this->lotWith($p, 'A', floor: '10.5', hold: '2.25');
+        $this->assertSays('qty', $this->held($a, '8.25', '2.25'), fn () => $this->sell($p, '9', $a));
+
+        // ⓘ গোটা সংখ্যা — "7" আর "3", "7." বা "7.0000" নয়
+        $b = $this->lotWith($p, 'B', floor: '10', hold: '3');
+        $this->assertSays('qty', $this->held($b, '7', '3'), fn () => $this->sell($p, '8', $b));
+
+        // ⓘ পুরোটাই আটকানো — বেচা যায় "0", ফাঁকা নয়
+        $c = $this->lotWith($p, 'C', floor: '5', hold: '5');
+        $this->assertSays('qty', $this->held($c, '0', '5'), fn () => $this->sell($p, '1', $c));
+
+        // ⓘ বেচা যায় ৮.২৫০৪, চাওয়া ৮.২৫০৫ — চতুর্থ ঘরেই কম
+        $d = $this->lotWith($p, 'D', floor: '10.5', hold: '2.2496');
+        $this->assertSays('qty', $this->held($d, '8.2504', '2.2496'), fn () => $this->sell($p, '8.2505', $d));
+
+        // ⓘ তাকে ঠিক চাওয়ার সমান (১০), তার ১ আটকানো — কারণটা "আটকানো", "কম" নয়
+        $e = $this->lotWith($p, 'E', floor: '10', hold: '1');
+        $this->assertSays('qty', $this->held($e, '9', '1'), fn () => $this->sell($p, '10', $e));
+
+        // ⓘ তাকে ১০.৫, চাওয়া ১০.৫০০৪, কিছু আটকানো নয় — কারণটা "কম"
+        $f = $this->lotWith($p, 'F', floor: '10.5');
+        $this->assertSays('qty', __('inventory::validation.chosen_lot_short', ['lot' => $f->batch_no, 'available' => '10.5']),
+            fn () => $this->sell($p, '10.5004', $f));
+    }
+
+    public function test_a_chosen_lot_not_yet_on_the_shelf_says_how_much_is_waiting(): void
+    {
+        $p = $this->product(lots: true);
+
+        $g = $this->lotWith($p, 'G', floor: '2.5', unplaced: '1.25');
+        $this->assertSays('qty', $this->waiting($g, '1.25', '2.5'), fn () => $this->sell($p, '3', $g));
+
+        // ⓘ কেবল ০.০০০৪ অপেক্ষায়, তাকে কিছু নেই — "0" বেচা যায়, ০.০০০৪ অপেক্ষায়
+        $h = $this->lotWith($p, 'H', unplaced: '0.0004');
+        $this->assertSays('qty', $this->waiting($h, '0.0004', '0'), fn () => $this->sell($p, '1', $h));
+    }
+
+    public function test_a_sale_from_what_is_available_names_the_available_to_the_last_digit(): void
+    {
+        // ⓘ তাকে ১০, অন্য আদেশে ধরা ৭.৫ — বেচা যায় ২.৫
+        $p = $this->plainWith(floor: '10', reservedForOthers: '7.5');
+        $this->assertSays('qty', $this->available($p, '2.5'), fn () => $this->sell($p, '3', available: true));
+        $this->assertSays('qty', $this->available($p, '2.5'), fn () => $this->sell($p, '2.5004', available: true));
+        $this->assertInstanceOf(StockMovement::class, $this->sell($p, '2.5', available: true)[0]);
+
+        $this->assertSays('qty', $this->available($q = $this->plainWith(floor: '10', reservedForOthers: '8'), '2'),
+            fn () => $this->sell($q, '3', available: true));
+
+        // ⓘ ধরা তাকের চেয়ে বেশি (−২) — বার্তায় "0"
+        $this->assertSays('qty', $this->available($r = $this->plainWith(floor: '10', reservedForOthers: '12'), '0'),
+            fn () => $this->sell($r, '1', available: true));
+
+        // ⓘ নিজের DO-তে ধরা ২.০০০৫ এই বিক্রিরই — বেচা যায় ২.৫ + ২.০০০৫ = ৪.৫০০৫
+        $s = $this->plainWith(floor: '10', reservedForOthers: '7.5');
+        $this->stock()->move(product: $s, warehouse: $this->warehouse, sourceType: 'test_do', sourceId: 9, reserved: '2.0005');
+        $this->assertInstanceOf(StockMovement::class, $this->sell($s, '4.5005', available: true, own: [['test_do', 9]])[0],
+            '⛔ নিজের DO-র ভগ্নাংশ গোনা হল না।');
+
+        // ⓘ নিজের DO-তে কেবল ০.০০০৪ — তবু সেটা এই বিক্রির
+        $t = $this->plainWith(floor: '1', reservedForOthers: '1');
+        $this->stock()->move(product: $t, warehouse: $this->warehouse, sourceType: 'test_do', sourceId: 10, reserved: '0.0004');
+        $this->assertInstanceOf(StockMovement::class, $this->sell($t, '0.0004', available: true, own: [['test_do', 10]])[0],
+            '⛔ নিজের DO-র ০.০০০৪ "কিছু নেই" ধরা হল।');
+
+        // ⓘ ৩ বেরোয়, নিজের ধরা ২.৯৯৯৬ ছাড়ে — বাইরের ০.০০০৪ লাগে, আর বেচা যায় শূন্য
+        $u = $this->plainWith(floor: '10', reservedForOthers: '10');
+        $this->assertSays('qty', $this->available($u, '0'),
+            fn () => $this->stock()->issue(product: $u, warehouse: $this->warehouse, sourceType: 'test_sale', sourceId: 11, qty: '3', reserved: '-2.9996', fromAvailable: true));
+    }
+
+    public function test_a_lot_and_a_hold_never_go_below_zero_by_any_fraction(): void
+    {
+        // ⓘ লট A-তে ২.৫, লট B-তে ১০ — পণ্যের মোট যথেষ্ট, লট A নয়
+        $p = $this->product(lots: true);
+        $a = $this->lotWith($p, 'LA', floor: '2.5');
+        $this->lotWith($p, 'LB', floor: '10');
+        $short = __('inventory::validation.lot_floor_short', ['product' => $p->name(), 'lot' => $a->batch_no, 'have' => '2.5000']);
+        $this->assertSays('qty', $short, fn () => $this->out($p, floor: '-3', batch: $a));
+        $this->assertSays('qty', $short, fn () => $this->out($p, floor: '-2.5004', batch: $a));
+        $this->assertInstanceOf(StockMovement::class, $this->out($p, floor: '-2.5', batch: $a));
+
+        // ⓘ আটকানো ১.২৫ — ১.২৫০৪ ছাড়া যায় না, ১.২৫ যায়
+        $q = $this->plainWith(floor: '10', hold: '1.25');
+        $held = __('inventory::validation.hold_short', ['product' => $q->name(), 'warehouse' => $this->warehouse->name(), 'have' => '1.2500']);
+        $this->assertSays('qty', $held, fn () => $this->out($q, hold: '-1.2504'));
+        $this->assertInstanceOf(StockMovement::class, $this->out($q, hold: '-1.25'));
+
+        // ⓘ লট A-তে আটকানো ১, লট B-তে ৫ — লট A থেকে ২ ছাড়া যায় না, পণ্যের মোট ৬ হলেও
+        $r = $this->product(lots: true);
+        $ra = $this->lotWith($r, 'HA', floor: '5', hold: '1');
+        $this->lotWith($r, 'HB', floor: '5', hold: '5');
+        $this->assertSays('qty', __('inventory::validation.hold_short', ['product' => $r->name(), 'warehouse' => $this->warehouse->name(), 'have' => '1.0000']),
+            fn () => $this->out($r, hold: '-2', batch: $ra));
+    }
+
+    public function test_one_ten_thousandth_is_a_movement_and_its_shortage_is_refused(): void
+    {
+        $p = $this->product();
+
+        foreach (['floor', 'reserved', 'hold', 'free', 'freeReserved', 'unplaced', 'unplacedFree'] as $field) {
+            $this->assertInstanceOf(StockMovement::class, $this->out($p, ...[$field => '0.0004']), "⛔ {$field}-এ ০.০০০৪ \"কিছুই নড়েনি\" ধরা হল।");
+        }
+
+        $this->assertSays('qty', __('inventory::validation.nothing_moves'), fn () => $this->out($p));
+
+        // ⓘ খালি পণ্য — ০.০০০৪-ও বেরোয় না, আটকানো থেকে ছাড়ে না, ফ্রি থেকে দেয় না
+        $empty = $this->product();
+        $this->assertThrows(fn () => $this->out($empty, floor: '-0.0004'), ValidationException::class);
+        $this->assertThrows(fn () => $this->out($empty, hold: '-0.0004'), ValidationException::class);
+        $this->assertThrows(fn () => $this->out($empty, free: '-0.0004'), ValidationException::class);
+        $this->assertSame(0, StockMovement::query()->where('product_id', $empty->id)->count(), '⛔ খালি পণ্যে ঋণাত্মক সারি পড়ল।');
+    }
+
+    // ── সাহায্য ─────────────────────────────────────────────────────────
+
+    private function held(Batch $lot, string $available, string $held): string
+    {
+        return __('inventory::validation.chosen_lot_held', ['lot' => $lot->batch_no, 'available' => $available, 'held' => $held]);
+    }
+
+    private function waiting(Batch $lot, string $waiting, string $available): string
+    {
+        return __('inventory::validation.chosen_lot_not_shelved', ['lot' => $lot->batch_no, 'available' => $available, 'waiting' => $waiting]);
+    }
+
+    private function available(Product $p, string $available): string
+    {
+        return __('inventory::validation.not_enough_available_to_sell', ['product' => $p->name(), 'warehouse' => $this->warehouse->name(), 'available' => $available]);
+    }
+
+    private function assertSays(string $field, string $expected, \Closure $act): void
+    {
+        try {
+            $act();
+            $this->fail("⛔ থামার কথা, থামল না: {$expected}");
+        } catch (ValidationException $e) {
+            $this->assertSame($expected, (string) ($e->errors()[$field][0] ?? '∅'), '⛔ থামার বার্তার সংখ্যা ভুল।');
+        }
+    }
+
+    /** @param list<array{0: string, 1: int}> $own @return list<StockMovement> */
+    private function sell(Product $p, string $qty, ?Batch $batch = null, bool $available = false, array $own = []): array
+    {
+        return $this->stock()->issue(product: $p, warehouse: $this->warehouse, sourceType: 'test_sale', sourceId: ++$this->n,
+            qty: $qty, batch: $batch, fromAvailable: $available, ownReservations: $own);
+    }
+
+    private function out(Product $p, string $floor = '0', string $reserved = '0', string $hold = '0', string $free = '0',
+        string $freeReserved = '0', string $unplaced = '0', string $unplacedFree = '0', ?Batch $batch = null): StockMovement
+    {
+        return $this->stock()->move(product: $p, warehouse: $this->warehouse, sourceType: 'test_move', sourceId: ++$this->n,
+            floor: $floor, reserved: $reserved, hold: $hold, free: $free, freeReserved: $freeReserved, batch: $batch,
+            unplaced: $unplaced, unplacedFree: $unplacedFree);
+    }
+
+    private function lotWith(Product $p, string $no, string $floor = '0', string $hold = '0', string $unplaced = '0'): Batch
+    {
+        $lot = Batch::query()->create(['product_id' => $p->id, 'batch_no' => $no.'-'.$p->id,
+            'expiry_date' => now()->addYear()->toDateString(), 'mrp' => '100']);
+
+        foreach (['floor' => $floor, 'unplaced' => $unplaced, 'hold' => $hold] as $field => $qty) {
+            if (bccomp($qty, '0', 4) !== 0) {
+                $this->out($p, ...[$field => $qty, 'batch' => $lot]);
+            }
+        }
+
+        return $lot;
+    }
+
+    private function plainWith(string $floor, string $reservedForOthers = '0', string $hold = '0'): Product
+    {
+        $p = $this->product();
+        $this->out($p, floor: $floor);
+
+        if (bccomp($reservedForOthers, '0', 4) !== 0) {
+            $this->stock()->move(product: $p, warehouse: $this->warehouse, sourceType: 'test_order', sourceId: ++$this->n, reserved: $reservedForOthers);
+        }
+
+        if (bccomp($hold, '0', 4) !== 0) {
+            $this->out($p, hold: $hold);
+        }
+
+        return $p;
+    }
+
+    private function product(bool $lots = false): Product
+    {
+        $p = Product::query()->create(['code' => 'SG-'.mb_substr(md5(uniqid('', true)), 0, 8), 'name_en' => 'Guard probe',
+            'name_bn' => 'পাহারার নমুনা', 'unit_id' => Unit::query()->where('code', 'PCS')->firstOrFail()->id, 'is_active' => true]);
+        $p->forceFill(['track_batch' => $lots])->save();
+
+        return $p;
+    }
+
+    private function stock(): StockService
+    {
+        return app(StockService::class);
+    }
+}
