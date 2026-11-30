@@ -287,4 +287,4 @@
     background: #897395 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10' viewBox='0 0 40 10'%3E%3Cpath d='M0 10 10 0h10L10 10zM20 10 30 0h10L30 10z' fill='%23f0cd73'/%3E%3C/svg%3E") repeat-x left center / 40px 10px;
 }
 :root[data-ui='redwood'] main :is([data-voucher-header] h1, div.min-w-0 > [data-page-title]) { font-size: 26px; font-weight: 700; line-height: 1.25; color: var(--rw-ink); }
-@media (max-width: 767.98px) { :root[data-ui='redwood'] main :is([data-voucher-header], div:has(> div.min-w-0 > [data-page-title])) { margin-inline: 0; } }
+@media (max-width: 767.98px) { :root[data-ui='redwood'] main :is([data-voucher-header], div:has(> div.min-w-0 > [data-page-title])):not(:is([data-command-strip], .toolbar-view) *):not([data-command-strip], .toolbar-view) { margin-inline: 0; } }
