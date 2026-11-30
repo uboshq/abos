@@ -1453,3 +1453,7 @@
     background: transparent;
     color: var(--dyn-teal-dark);
 }
+/* Role Explorer-এর বিন্যাস — প্রতিটা এলাকা পুরো চওড়ায় একটা সারি, তার নিচে মডিউলের দলগুলো কলামে (BC-র Role Explorer-এর ছবির মতো); প্যানেল উঁচু হলে ভিতরে সরে */
+:root[data-ui='dynamic'] :is([data-dyn-all-panel], [data-dyn-reports-panel]) { columns: auto !important; width: min(1200px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 120px); overflow-y: auto; }
+:root[data-ui='dynamic'] .dyn-all-area { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 24px; padding-bottom: 14px; }
+:root[data-ui='dynamic'] .dyn-all-area-title { grid-column: 1 / -1; }
