@@ -194,3 +194,19 @@
 /* ফর্মের ভাগের মাথা — রঙিন ফিতা নয়; Redwood-এর ফর্ম-ভাগের শিরোনাম: সাদা, গাঢ় ১৬px মোটা, নিচে দাগ; ভিতরের ছোট ফিতা ধূসর */
 :root[data-ui='redwood'] [data-form-band] { background: transparent; color: var(--rw-ink); font-size: 16px; font-weight: 700; border-bottom: 1px solid var(--rw-line); }
 :root[data-ui='redwood'] [data-form-band] .money-fold-peek { background: var(--rw-band); color: var(--rw-ink); }
+/* ছাঁকনির ফালি — সাদা মাথা, গাঢ় "প্রয়োগ", ৪px; সব অংশের `--c` Redwood-এর লিংক #0c6c90 (১২px-এও ৪.৫:১-এর উপরে) */
+:root[data-ui='redwood'] .list-filter-head::after { display: none; }
+:root[data-ui='redwood'] .list-filter-head :is(button, a):not(.list-filter-headlink) { color: var(--rw-ink); }
+:root[data-ui='redwood'] .list-filter-headlink { border-radius: 4px; background: var(--rw-head); color: #ffffff; }
+:root[data-ui='redwood'] .list-filter-picked:not(:empty) { background: var(--rw-band); border-radius: 4px; }
+:root[data-ui='redwood'] .list-filter-button { border-radius: 4px; }
+:root[data-ui='redwood'] .list-filter-button.is-primary { background: var(--rw-head); border-color: var(--rw-head); color: #ffffff; }
+:root[data-ui='redwood'] .list-filter-n { border-radius: 999px; }
+:root[data-ui='redwood'] [data-filter-panel],
+:root[data-ui='redwood'] [data-filter-panel] [class*='tone-'] { --c: #0c6c90; }
+:root[data-ui='redwood'] [data-filter-panel] [data-date-presets] a { border-radius: 4px; }
+:root[data-ui='redwood'] [data-filter-panel] [data-date-presets] a.is-on { background: var(--rw-head); border-color: var(--rw-head); color: #ffffff; }
+/* কার্ডের কোণ ৪px (JET radius md) — ABOS-এর ৬px+ গোল কার্ড নয় */
+:root[data-ui='redwood'] main :is([data-viz-card], .viz-card, [data-kpi], .mx-kpi, .list-card[data-role-card], .list-card) { border-radius: 4px !important; }
+/* কাউন্টারের মাথার ঢালের সরু দাগ — এক রঙ */
+:root[data-ui='redwood'] main form:has(> .ds-left) div.h-0\.5.w-full, :root[data-ui='redwood'] main div.h-0\.5.w-full { background-image: none !important; background-color: var(--rw-line) !important; }

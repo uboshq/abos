@@ -79,7 +79,7 @@ return [
         '--grid-pad-x' => '12px',
         '--grid-pad-y' => '8px',
         '--radius-badge' => '999px',
-        '--radius-card' => '6px',
+        '--radius-card' => '4px',
         '--radius-field' => '4px',
         '--radius-pill' => '4px',
         '--rail-item-radius' => '12px',
