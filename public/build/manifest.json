@@ -85,6 +85,15 @@
     "src": "resources/css/pages/counter.css",
     "isEntry": true
   },
+  "resources/css/redwood-look.css": {
+    "file": "assets/redwood-look-qusOrzUw.css",
+    "name": "redwood-look",
+    "names": [
+      "redwood-look.css"
+    ],
+    "src": "resources/css/redwood-look.css",
+    "isEntry": true
+  },
   "resources/css/trade-voucher.css": {
     "file": "assets/trade-voucher-BXBtkchY.css",
     "name": "trade-voucher",
