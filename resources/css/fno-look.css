@@ -837,3 +837,8 @@
 :root[data-ui='fno'] main .mx-kpi { background: var(--color-surface-card) !important; border: 0 !important; border-radius: 0 !important; box-shadow: 0 1.6px 3.6px rgba(0, 0, 0, .13) !important; color: var(--fno-ink) !important; }
 :root[data-ui='fno'] main .mx-kpi * { color: inherit !important; }
 :root[data-ui='fno'] main :has(> [data-sign-form]) > .grid > :is(.hdr, .s) { background-image: none !important; border-radius: 0 !important; }
+/* বাকি ঢাল আর পিল (COVERAGE-এর দ্বিতীয় দফা) — পাতার মাথার টাকার পটি, ভূমিকার কার্ড; অবস্থার চিপ, টেমপ্লেটের চলক, ছবির গোল লিংক নয় এমন গোল বোতাম */
+:root[data-ui='fno'] main :is([data-page-kind], [data-money-hero], .list-card[data-role-card]) { background-image: none !important; }
+:root[data-ui='fno'] main .list-card[data-role-card] { background-color: var(--color-surface-card) !important; border-radius: 0 !important; box-shadow: 0 1.6px 3.6px rgba(0, 0, 0, .13) !important; color: var(--fno-ink) !important; }
+:root[data-ui='fno'] main .list-card[data-role-card] * { color: inherit !important; }
+:root[data-ui='fno'] main :is([data-state-pill], [data-var], [data-user-reset], button.rounded-full, a.rounded-full) { border-radius: 0 !important; }
