@@ -220,6 +220,7 @@
         inset: 48px auto 0 var(--fno-rail-w);
         z-index: 40;
         width: 320px;
+        overscroll-behavior: contain;
         background: var(--fno-rail);
         border-inline-end: 1px solid var(--fno-rail-line);
         box-shadow: 0 6.4px 14.4px rgba(0, 0, 0, .13), 0 1.2px 3.6px rgba(0, 0, 0, .11);
@@ -665,7 +666,7 @@
     background: linear-gradient(115deg, #001433 0%, #0b2a5c 55%, #1b4a8f 100%);
     color: #ffffff;
 }
-:root[data-ui='fno'] .fno-banner h1 { margin: 0; color: #ffffff; font-size: 32px; font-weight: 300; line-height: 1.25; }
+:root[data-ui='fno'] .fno-banner .fno-banner-h { margin: 0; color: #ffffff; font-size: 32px; font-weight: 300; line-height: 1.25; }
 :root[data-ui='fno'] .fno-dash-body { display: flex; gap: 4px; padding: 14px 30px 26px 0; }
 :root[data-ui='fno'] .fno-dash-left { flex: 0 0 325px; padding: 0 30px; }
 :root[data-ui='fno'] .fno-cal { text-align: center; }

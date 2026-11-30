@@ -27,7 +27,7 @@
 
 <section data-fno-dash class="fno-dash" aria-label="{{ __('core.menu.dashboard') }}">
     <div class="fno-banner">
-        <h1>{{ __('fno.welcome', ['company' => $fnoCompany?->name() ?? 'ABOS']) }}</h1>
+        <h2 class="fno-banner-h">{{ __('fno.welcome', ['company' => $fnoCompany?->name() ?? 'ABOS']) }}</h2>
     </div>
 
     <div class="fno-dash-body">
@@ -56,7 +56,7 @@
                 <h2 class="fno-work-h">{{ __('fno.my_work') }}</h2>
                 <ul class="fno-work" data-fno-work>
                     @foreach ($fnoWork as $widget)
-                        <li><a href="{{ $widget->href }}"><span class="truncate">{{ $widget->label }}</span> <b class="tabular">{{ $widget->value }}</b></a></li>
+                        <li><a href="{{ $widget->href }}"><span class="min-w-0 truncate">{{ $widget->label }}</span> <b class="tabular">{{ $widget->value }}</b></a></li>
                     @endforeach
                 </ul>
             @endif
