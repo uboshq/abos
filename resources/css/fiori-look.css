@@ -713,3 +713,53 @@
 :root[data-ui='tiles'] nav.topnav .fiori-space-pages a[data-nav-item] { height: auto; min-height: 36px; padding-inline: 16px; box-shadow: none; font-size: 14px; font-weight: 400; color: var(--color-ink); }
 :root[data-ui='tiles'] nav.topnav .fiori-space-pages a[data-nav-item]:hover { background: #eaecee; color: var(--color-ink); }
 :root[data-ui='tiles'] nav.topnav .fiori-space-pages a[data-nav-item][aria-current='page'] { background: #ebf8ff; color: var(--fiori-link); font-weight: 600; box-shadow: none; }
+
+/* ══ পাতার ধরন ধরে, সব পাতায় একসাথে (১ ডিসেম্বর ২০২৬; মালিক: "ড্যাশবোর্ড সব এক" — প্রতিটা রূপে তার নিজের নকশা) ═════════
+   Fiori Horizon: বোতাম/টোকেন ৮px কোণ (sapButton_BorderCornerRadius .5rem), কার্ড সাদা ১২px কোণ নরম ছায়া (sapTile_*), ঢাল কোথাও নয়;
+   চার্টের রং sapChart_OrderedColor_1…। */
+
+/* ছাঁকনির ফালি — ঢালের মাথা আর রঙিন চৌকো নয়; সাদা মাথা নিচে দাগ, দলের চিহ্ন নীল রেখা */
+:root[data-ui='tiles'] .list-filter-head { background: var(--color-surface-card) !important; background-image: none !important; color: var(--color-ink) !important; border-bottom: 1px solid #d9d9d9; }
+:root[data-ui='tiles'] .list-filter-head * { color: inherit; }
+:root[data-ui='tiles'] .list-filter-tile { width: 1.25rem; height: 1.25rem; border-radius: 0; background: transparent; color: var(--fiori-link); }
+
+/* চার্ট কার্ড = Horizon-এর analytical card: সাদা, ১২px কোণ, নরম ছায়া, ধার নেই; মাথা ১৬px মোটা */
+:root[data-ui='tiles'] main :is([data-viz-card], .viz-card) { border: 0 !important; border-radius: 12px !important; background: var(--color-surface-card) !important; background-image: none !important; box-shadow: var(--fiori-shadow) !important; }
+:root[data-ui='tiles'] main :is([data-viz-card], .viz-card)::before { display: none !important; }
+:root[data-ui='tiles'] main :is([data-viz-card], .viz-card) .viz-head { background: transparent; border-bottom: 0; }
+:root[data-ui='tiles'] main :is([data-viz-card], .viz-card) .viz-head :is(h2, h3, strong, b, p:first-child) { color: #1d2d3e; font-size: 16px; font-weight: 700; }
+
+/* সূচক (KPI) = Horizon-এর numeric header / KPI টালি: সাদা, ১২px কোণ, ছায়া; নাম ১৪px, সংখ্যা বড় গাঢ় */
+:root[data-ui='tiles'] main [data-kpi] { border: 0 !important; border-radius: 12px !important; background: var(--color-surface-card) !important; background-image: none !important; box-shadow: var(--fiori-shadow) !important; }
+:root[data-ui='tiles'] main [data-kpi]::before { display: none !important; }
+:root[data-ui='tiles'] main [data-kpi] [data-kpi-label] { color: #556b82; font-size: 14px; font-weight: 400; }
+:root[data-ui='tiles'] main [data-kpi] [data-kpi-value] { color: #1d2d3e; font-size: 28px; font-weight: 400; }
+
+/* গোল "পিল" বোতাম নয় — Horizon-এর বোতাম, টগল আর টোকেন ৮px কোণ; কাজের তালিকার সারি কার্ডের মতো ১২px */
+:root[data-ui='tiles'] main :is(button[data-min], .mx-chip, [data-filter], [data-act], [data-wc-preset], [data-wc-span], .cpp-cb, [data-date-preset],
+    button[data-state-pill], a[data-state-pill], [data-var], [data-user-reset], button.rounded-full, a.rounded-full) { border-radius: 8px !important; }
+:root[data-ui='tiles'] main a[data-today-work] { border-radius: 12px !important; }
+
+/* ঢাল নয়; রঙের দাগ এক রঙে — sapChart_OrderedColor (#168eff · #c87b00 · #75980b · #df1278 · #8b47d7 · #049f9a) */
+:root[data-ui='tiles'] main :is([data-working-capital], [data-wc-part], [data-me-cover], .cpp-hero, p.flex.justify-between.gap-2.border-b,
+    [data-page-kind], [data-money-hero], .list-card[data-role-card], div.mb-3.flex.items-baseline) { background-image: none !important; }
+:root[data-ui='tiles'] main [data-money-hero] { background-color: var(--color-surface-card) !important; color: #1d2d3e !important; box-shadow: var(--fiori-shadow); }
+:root[data-ui='tiles'] main [data-money-hero] * { color: inherit !important; }
+:root[data-ui='tiles'] main [data-working-capital] { background-color: var(--color-surface-card) !important; }
+:root[data-ui='tiles'] main [data-wc-bar] { background-image: none !important; }
+:root[data-ui='tiles'] main [data-wc-bar='bar_receivable'] { background-color: #168eff !important; }
+:root[data-ui='tiles'] main [data-wc-bar='bar_stock'] { background-color: #75980b !important; }
+:root[data-ui='tiles'] main [data-wc-bar='bar_money'] { background-color: #049f9a !important; }
+:root[data-ui='tiles'] main [data-wc-bar='bar_advances'] { background-color: #8b47d7 !important; }
+:root[data-ui='tiles'] main [data-wc-bar='bar_payable'] { background-color: #c87b00 !important; }
+:root[data-ui='tiles'] main [data-wc-bar='bar_other'] { background-color: #df1278 !important; }
+:root[data-ui='tiles'] main [data-wc-bar='capital'] { background-color: #1d2d3e !important; }
+:root[data-ui='tiles'] main [data-wc-sales] > div { background-image: none !important; background-color: #168eff !important; }
+:root[data-ui='tiles'] main [data-me-cover] { background-color: #eaecee !important; }
+:root[data-ui='tiles'] main [data-me-cover] > * { background-image: none !important; }
+:root[data-ui='tiles'] main [data-me-avatar] > div { background-image: none !important; background-color: #d1efff !important; color: #0057d2 !important; }
+:root[data-ui='tiles'] main .cpp-hero { background-color: var(--color-surface-card) !important; }
+:root[data-ui='tiles'] main .cpp-hero span { background-image: none !important; }
+:root[data-ui='tiles'] main :is(.mx-kpi, .list-card[data-role-card]) { background: var(--color-surface-card) !important; border: 0 !important; border-radius: 12px !important; box-shadow: var(--fiori-shadow) !important; color: #1d2d3e !important; }
+:root[data-ui='tiles'] main :is(.mx-kpi, .list-card[data-role-card]) * { color: inherit !important; }
+:root[data-ui='tiles'] main :has(> [data-sign-form]) > .grid > :is(.hdr, .s) { background-image: none !important; }
