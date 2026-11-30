@@ -15,6 +15,10 @@
         <summary>{{ __('fno.nav_favorites') }}</summary>
         <p class="fno-pane-note">{{ __('fno.nav_favorites_empty') }}</p>
     </details>
+    {{-- ⓘ "Recent" — F&O-র ছবিতে আছে; ABOS শেষ খোলা পাতার তালিকা রাখে না, তাই খালি অংশটাই দেখায় (বানানো নয়) --}}
+    <details class="fno-pane-sec">
+        <summary>{{ __('fno.nav_recent') }}</summary>
+    </details>
     <details class="fno-pane-sec">
         <summary>{{ __('fno.nav_workspaces') }}</summary>
         @foreach ($fnoWorkspaces as $item)
