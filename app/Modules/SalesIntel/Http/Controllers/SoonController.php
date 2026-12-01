@@ -21,7 +21,7 @@ final class SoonController
      * @var array<string, array{0: string, 1: int}>
      */
     public const PAGES = [
-        'dashboard' => ['dashboard', 5], 'today' => ['today', 3],
+        'today' => ['today', 3],
         'geography' => ['geography', 2],
 'team' => ['team', 2], 'products' => ['products', 2],
         'delivery' => ['delivery', 3], 'returns' => ['returns', 3], 'collection' => ['collection', 3],

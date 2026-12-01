@@ -36,9 +36,12 @@ return [
 
     'depends_on' => ['master_data', 'customer', 'sales'],
 
+    'dashboard' => \App\Modules\SalesIntel\Dashboard\SalesIntelDashboard::class,
+
     'menu' => [
         'dashboard' => [
-            $soon('dashboard', 'dashboard'),
+            // ⭐ জাতীয় ড্যাশবোর্ড — তৈরি (১ ডিসেম্বর ২০২৬, নমুনা v2-এর পর্দা ১)
+            ['label' => 'sales_intel::menu.dashboard', 'icon' => 'dashboard', 'route' => 'module.dashboard', 'route_params' => ['module' => 'sales_intel'], 'permission' => 'sales_intel.view'],
             $soon('today', 'today'),
         ],
         'master' => [
