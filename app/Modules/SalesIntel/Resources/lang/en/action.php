@@ -16,4 +16,7 @@ return [
     'approve' => 'Approve',
     'send_back' => 'Send back',
     'reject' => 'Reject',
+    'new_collection' => 'New collection',
+    'matched' => 'Matched with bank',
+    'unmatched' => 'Not matched',
 ];

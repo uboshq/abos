@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\SalesIntel\Http\Controllers\CollectionController;
 use App\Modules\SalesIntel\Http\Controllers\DistributorController;
 use App\Modules\SalesIntel\Http\Controllers\EntryController;
 use App\Modules\SalesIntel\Http\Controllers\OutletController;
@@ -47,6 +48,11 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     Route::get('/review', [ReviewController::class, 'index'])->name('review.index');
     Route::post('/review/approve-many', [ReviewController::class, 'approveMany'])->name('review.approve_many');
     Route::post('/review/{entry}', [ReviewController::class, 'decide'])->whereNumber('entry')->name('review.decide');
+
+    // ⭐ আদায় ও জমা — নমুনা v3-এর পর্দা ৯ (অনুমতি controller-এ: দেখা view, লেখা entry.create, মেলানো collection.match)
+    Route::get('/collections', [CollectionController::class, 'index'])->name('collections.index');
+    Route::post('/collections', [CollectionController::class, 'store'])->name('collections.store');
+    Route::post('/collections/{entry}/match', [CollectionController::class, 'match'])->whereNumber('entry')->name('collections.match');
 
     // ⭐ সেটিংস — নমুনা v2-এর পর্দা ৬ (চাবি sales_intel.settings.manage, controller-এ)
     Route::get('/settings', [SettingsPageController::class, 'edit'])->name('settings');

@@ -59,7 +59,7 @@ return [
             // ⭐ নমুনা v3-এর পর্দা ৭ ও ৮ — তৈরি (২ ডিসেম্বর ২০২৬)
             ['label' => 'sales_intel::menu.delivery', 'icon' => 'truck', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'delivery'], 'permission' => 'sales_intel.entry.create'],
             ['label' => 'sales_intel::menu.returns', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'return'], 'permission' => 'sales_intel.entry.create'],
-            $soon('collection', 'collection'),
+            ['label' => 'sales_intel::menu.collection', 'icon' => 'list', 'route' => 'sales_intel.collections.index', 'permission' => 'sales_intel.view'],
             ['label' => 'sales_intel::menu.primary', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'primary'], 'permission' => 'sales_intel.entry.create'],
             $soon('distributor-summary', 'distributor_summary'),
             $soon('reconcile', 'reconcile'),

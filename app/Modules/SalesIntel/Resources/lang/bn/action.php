@@ -16,4 +16,7 @@ return [
     'approve' => 'অনুমোদন',
     'send_back' => 'সংশোধনে ফেরত',
     'reject' => 'বাতিল',
+    'new_collection' => 'নতুন জমা',
+    'matched' => 'ব্যাংকে মিলেছে',
+    'unmatched' => 'মেলেনি',
 ];
