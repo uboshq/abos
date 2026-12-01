@@ -53,6 +53,7 @@ class ApprovalLimit extends Model
         return $this->belongsTo(Role::class, 'role_id');
     }
 
+    /** @return BelongsTo<Branch, $this> */
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class, 'branch_id');

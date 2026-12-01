@@ -31,6 +31,15 @@
     "src": "resources/css/app.css",
     "isEntry": true
   },
+  "resources/css/apps-look.css": {
+    "file": "assets/apps-look-D0A7nlxB.css",
+    "name": "apps-look",
+    "names": [
+      "apps-look.css"
+    ],
+    "src": "resources/css/apps-look.css",
+    "isEntry": true
+  },
   "resources/css/base.css": {
     "file": "assets/base-FnffKkvC.css",
     "name": "base",
@@ -67,15 +76,6 @@
     "src": "resources/css/dynamic-look.css",
     "isEntry": true
   },
-  "resources/css/apps-look.css": {
-    "file": "assets/apps-look-D0A7nlxB.css",
-    "name": "apps-look",
-    "names": [
-      "apps-look.css"
-    ],
-    "src": "resources/css/apps-look.css",
-    "isEntry": true
-  },
   "resources/css/fiori-look.css": {
     "file": "assets/fiori-look-BlPSGAdr.css",
     "name": "fiori-look",
@@ -104,7 +104,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-N0mI5MfB.js",
+    "file": "assets/app-BSHBXFsj.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

@@ -1135,6 +1135,7 @@ export function notifyBell () {
         open: false,
         tab: 'all',
         count: 0,
+        title: '',
 
         init () {
             const el = this.$el
@@ -1143,6 +1144,7 @@ export function notifyBell () {
             const url = el.dataset.pollUrl || ''
 
             this.count = Number(el.dataset.count || 0)
+            this.title = el.dataset.label || ''
 
             if (seconds < 15 || url === '') return
 
@@ -1212,6 +1214,14 @@ export function notifyBell () {
 
         hasCount () {
             return this.count > 0
+        },
+
+        /**
+         * বোতামের নাম — সংখ্যাসহ ("নজরে আনার মতো (3)")। ⓘ ব্যাজে যে সংখ্যা চোখে পড়ে, পর্দা-পাঠকের নামেও সেটা থাকে
+         * (Lighthouse/axe label-content-name-mismatch, ১ ডিসেম্বর ২০২৬); শূন্যে কেবল নাম।
+         */
+        label () {
+            return this.count > 0 ? `${this.title} (${this.count})` : this.title
         },
     }
 }
