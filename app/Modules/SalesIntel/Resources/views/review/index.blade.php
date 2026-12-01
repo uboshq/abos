@@ -29,7 +29,9 @@
             <form method="GET" class="ms-auto flex items-center gap-2">
                 <input type="hidden" name="tab" value="{{ $tab }}">
                 <label class="sr-only" for="review-date">{{ __('sales_intel::field.date') }}</label>
-                <input id="review-date" type="date" name="date" value="{{ $date->toDateString() }}" class="h-9 rounded-(--radius-field) border border-(--color-border) px-2">
+                {{-- ⓘ ABOS-এর নিজের তারিখের ঘর (dd-mm-yyyy) — ব্রাউজারের কাঁচা ঘর নয় (গেট, ২ ডিসেম্বর ২০২৬) --}}
+                <x-ui.date id="review-date" name="date" :value="$date->toDateString()" />
+
                 <label class="sr-only" for="review-kind">{{ __('sales_intel::field.kind') }}</label>
                 <select id="review-kind" name="kind" class="h-9 rounded-(--radius-field) border border-(--color-border) px-2">
                     <option value="">{{ __('sales_intel::message.all_kinds') }}</option>
@@ -89,7 +91,7 @@
                                 @if ($tab === 'waiting')
                                     <td class="px-3 py-2"><input type="checkbox" name="ids[]" value="{{ $e->id }}" form="approve-many" class="size-4" aria-label="{{ __('sales_intel::action.pick') }} {{ $e->distributor?->name }}"></td>
                                 @endif
-                                <td class="px-3 py-2 num">{{ $e->entry_date->format('d-m-Y') }}</td>
+                                <td class="px-3 py-2 tabular-nums">{{ $e->entry_date->format('d-m-Y') }}</td>
                                 <td class="px-3 py-2">{{ $e->sr?->name ?? '—' }}</td>
                                 <td class="px-3 py-2">{{ $e->distributor?->name }}</td>
                                 <td class="px-3 py-2">{{ __('sales_intel::message.entry_kind.'.$e->kind) }}</td>
