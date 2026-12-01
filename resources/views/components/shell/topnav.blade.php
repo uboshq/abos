@@ -199,7 +199,7 @@
                             aria-label="{{ __('sap.pages_of', ['space' => $space['label']]) }}">
                         <svg viewBox="0 0 16 16" class="size-3" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
                     </button>
-                    <div id="{{ $pid }}" popover class="fiori-space-pages" style="position-anchor: --{{ $pid }}" aria-label="{{ $space['label'] }}">
+                    <div id="{{ $pid }}" popover class="fiori-space-pages" style="position-anchor: --{{ $pid }}" role="group" aria-label="{{ $space['label'] }}">
                         @foreach ($space['pages'] as $page)
                             <a href="{{ $page['url'] }}" data-nav-item data-fiori-space="{{ $page['code'] }}" @if ($page['active']) aria-current="page" @endif><span>{{ $page['label'] }}</span></a>
                         @endforeach
