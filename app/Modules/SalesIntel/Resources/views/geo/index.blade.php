@@ -29,7 +29,7 @@
                  $open = ! in_array($u->id, $closed, true);
                  $lead = $u->children_count > 0
                      ? '<a href="'.e($toggle($u->id)).'" data-geo-toggle class="inline-grid size-6 shrink-0 place-items-center rounded-(--radius-field) text-(--color-ink-muted) hover:bg-(--color-surface-hover)" aria-label="'.e(__($open ? 'sales_intel::geo.fold' : 'sales_intel::geo.unfold', ['name' => $u->name_bn])).'">'.($open ? '▾' : '▸').'</a>'
-                     : '<span aria-hidden="true" class="inline-block h-px w-6 shrink-0 bg-(--color-border)"></span>';
+                     : '<span aria-hidden="true" class="inline-block h-px shrink-0 bg-(--color-border)" style="width: 1.5rem"></span>';
              }
 
              return new \Illuminate\Support\HtmlString('<span class="inline-flex items-center gap-1.5" style="padding-inline-start: '.($r->tree_depth * 22).'px">'.$lead.$link($edit($u), $u->name_bn, 'font-semibold').'</span>');

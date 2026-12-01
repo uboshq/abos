@@ -120,6 +120,11 @@ return [
     // ⭐ অনুমোদন ABOS-এর ইঞ্জিনে (পরিকল্পনা §৫) — ছক না থাকলে স্বয়ংক্রিয় পাশ নেই, AM-এর যাচাই ([[EntryService]])
     'approvals' => ['entry' => 'sales_intel::message.entry_approval'],
 
+    // ⓘ এলাকার গাছ — একই নামের ঘর দুবার বসলে নকল-পাহারা সতর্ক করে (কাজ আটকায় না; মালিক, ১৮ নভেম্বর ২০২৬)
+    'duplicates' => [
+        ['model' => \App\Modules\SalesIntel\Models\GeoUnit::class, 'name' => ['name_en', 'name_bn']],
+    ],
+
     'listeners' => [
         \App\Core\Events\ApprovalDecided::class => [\App\Modules\SalesIntel\Listeners\MoveTheEntryOnItsDecision::class],
     ],
