@@ -1530,3 +1530,32 @@
 /* মেইলের ঠিকানার পাতার সূচক — রঙিন ঢালের কার্ড নয়: সাদা, ১px দাগ, কালো লেখা (BC-র cue-র মতো) */
 :root[data-ui='dynamic'] main .mx-kpi { background: var(--color-surface-card) !important; border: 1px solid var(--dyn-line) !important; border-radius: 0 !important; box-shadow: none !important; color: var(--dyn-ink) !important; }
 :root[data-ui='dynamic'] main .mx-kpi * { color: inherit !important; }
+
+/* ══ BOARDS — every dashboard in the vendor's own pattern (2 Dec 2026; owner: "ড্যাশবোর্ডগুলো আগেরগুলাই রয়ে গেছে … তাদের মতো করে
+   ড্যাশবোর্ডগুলো হয় নাই") ══════════════════════════════════════════════════════════════════════════════════════════════
+   The module boards (sales, inventory, accounts, finance …) draw their parts with INLINE styles (--color-dash-* colours), so the
+   rules match the inline declarations themselves, by widget kind, and override them with !important:
+     · gradient fill            → one flat BC colour (#006a6e), white text kept readable — BC's cue tiles are flat teal with white figures
+     · rounded corners / pills  → BC's own radius (2px); round dots (50%) stay round
+     · coloured glow shadows    → none (BC parts are flat)
+     · coloured top/left stripe → BC's neutral 1px line (#e1dfdd)
+   ⓘ Presentation only: every figure, link and chart stays exactly where it was (no figure lost). */
+:root[data-ui='dynamic'] main :is([style*='linear-gradient'], [style*='radial-gradient']) {
+    background-image: none !important;
+    background-color: #006a6e !important;
+}
+:root[data-ui='dynamic'] main [style*='border-radius']:not([style*='50%']) { border-radius: 2px !important; }
+:root[data-ui='dynamic'] main [style*='box-shadow'] { box-shadow: none !important; }
+:root[data-ui='dynamic'] main :is([style*='border-top: 0.'], [style*='border-top: 2px solid var(--color-dash-'], [style*='border-top: 3px'],
+    [style*='border-top: 4px'], [style*='border-top: 5px'], [style*='border-top: 6px']):not([style*='f1f2f7']) {
+    border-top: 1px solid #e1dfdd !important;
+}
+:root[data-ui='dynamic'] main :is([style*='border-left: 0.'], [style*='border-left: 3px'], [style*='border-left: 4px'], [style*='border-left: 5px']) {
+    border-left: 1px solid #e1dfdd !important;
+}
+/* the home's chart cards and the daily summary carry the same stripe from a class, not inline */
+:root[data-ui='dynamic'] main :is([data-picture], [data-daily], [data-fund-tile], [data-ratio], [data-acc-tax-row]) {
+    border-top-color: #e1dfdd !important;
+    border-top-width: 1px !important;
+    border-radius: 2px !important;
+}
