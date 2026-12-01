@@ -7,6 +7,7 @@ use App\Modules\SalesIntel\Http\Controllers\DistributorController;
 use App\Modules\SalesIntel\Http\Controllers\EntryController;
 use App\Modules\SalesIntel\Http\Controllers\OutletController;
 use App\Modules\SalesIntel\Http\Controllers\ReviewController;
+use App\Modules\SalesIntel\Http\Controllers\SalesIntelReportController;
 use App\Modules\SalesIntel\Http\Controllers\SettingsPageController;
 use App\Modules\SalesIntel\Http\Controllers\SalesRouteController;
 use App\Modules\SalesIntel\Http\Controllers\SoonController;
@@ -53,6 +54,9 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     Route::get('/collections', [CollectionController::class, 'index'])->name('collections.index');
     Route::post('/collections', [CollectionController::class, 'store'])->name('collections.store');
     Route::post('/collections/{entry}/match', [CollectionController::class, 'match'])->whereNumber('entry')->name('collections.match');
+
+    // ⭐ রিপোর্ট — নমুনা v3-এর পর্দা ১২ (ABOS-এর রিপোর্ট ইঞ্জিন; চাবি sales_intel.report, controller-এ)
+    Route::get('/reports/{slug}', [SalesIntelReportController::class, 'show'])->name('report.show');
 
     // ⭐ সেটিংস — নমুনা v2-এর পর্দা ৬ (চাবি sales_intel.settings.manage, controller-এ)
     Route::get('/settings', [SettingsPageController::class, 'edit'])->name('settings');

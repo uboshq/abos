@@ -74,18 +74,15 @@ return [
             $soon('submitted', 'submitted'),
         ],
         'reports' => [
-            $soon('r-daily-ims', 'r_daily_ims'),
-            $soon('r-delivery', 'r_delivery'),
-            $soon('r-lifting', 'r_lifting'),
-            $soon('r-distributor', 'r_distributor'),
+            // ⭐ নমুনা v3-এর পর্দা ১২ — রিপোর্ট ইঞ্জিনে ([[SalesIntelReports]]); ৫ আর ১১ লক্ষ্য-ইনসেনটিভের টেবিল এলে
+            ...array_map(
+                fn (string $slug, string $label) => ['label' => 'sales_intel::menu.'.$label, 'icon' => 'list', 'route' => 'sales_intel.report.show',
+                    'route_params' => ['slug' => $slug], 'permission' => 'sales_intel.report'],
+                ['daily-ims', 'delivery', 'lifting', 'distributor-summary', 'collection', 'sr-daily', 'by-area', 'by-region', 'by-division', 'by-month'],
+                ['r_daily_ims', 'r_delivery', 'r_lifting', 'r_distributor', 'r_collection', 'r_am_daily', 'r_rsm', 'r_dsm', 'r_national', 'r_annual'],
+            ),
             $soon('r-incentive', 'r_incentive'),
-            $soon('r-collection', 'r_collection'),
-            $soon('r-am-daily', 'r_am_daily'),
-            $soon('r-rsm', 'r_rsm'),
-            $soon('r-dsm', 'r_dsm'),
-            $soon('r-national', 'r_national'),
             $soon('r-budget', 'r_budget'),
-            $soon('r-annual', 'r_annual'),
         ],
         'settings' => [
             ['label' => 'sales_intel::menu.settings', 'icon' => 'settings', 'route' => 'sales_intel.settings', 'permission' => 'sales_intel.settings.manage'],
@@ -107,13 +104,18 @@ return [
         'sales_intel.settings.manage',
         // ⭐ আদায় ব্যাংকের সাথে মেলানো — Finance (পরিকল্পনা §৪.৪; নমুনা v3-এর পর্দা ৯)
         'sales_intel.collection.match',
+        // ⭐ রিপোর্ট (নমুনা v3-এর পর্দা ১২)
+        'sales_intel.report',
     ],
 
     'role_templates' => [
-        'Manager' => ['sales_intel.view', 'sales_intel.master.view', 'sales_intel.master.manage', 'sales_intel.entry.create', 'sales_intel.entry.approve'],
+        'Manager' => ['sales_intel.view', 'sales_intel.master.view', 'sales_intel.master.manage', 'sales_intel.entry.create', 'sales_intel.entry.approve', 'sales_intel.report'],
         // ⓘ ব্যাংক মেলানো হিসাবরক্ষকের কাজ — যেমন বিক্রয়ের জমার দাবি মেলানো (`sales.claim.match`)
-        'Accountant' => ['sales_intel.view', 'sales_intel.collection.match'],
+        'Accountant' => ['sales_intel.view', 'sales_intel.collection.match', 'sales_intel.report'],
     ],
+
+    // ⭐ রিপোর্টের সংজ্ঞা — ReportEngine এখান থেকে নিবন্ধন করে (নমুনা v3-এর পর্দা ১২)
+    'reports' => [\App\Modules\SalesIntel\Reports\SalesIntelReports::class],
 
     // ⭐ অনুমোদন ABOS-এর ইঞ্জিনে (পরিকল্পনা §৫) — ছক না থাকলে স্বয়ংক্রিয় পাশ নেই, AM-এর যাচাই ([[EntryService]])
     'approvals' => ['entry' => 'sales_intel::message.entry_approval'],
