@@ -380,7 +380,7 @@ final class ShipmentService
                 ->where('status', GatePass::ISSUED)
                 ->whereIn('delivery_challan_id', $backHome)
                 ->get()
-                ->each(fn (GatePass $pass) => app(GatePassService::class)->cancel($pass, $reason));
+                ->each(fn (GatePass $pass) => app(GatePassService::class)->cancelBecauseTheGoodsCameBack($pass, $reason));
 
             return $locked->fresh(['lines']);
         });

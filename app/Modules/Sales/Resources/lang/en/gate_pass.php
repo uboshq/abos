@@ -36,6 +36,7 @@ return [
     'cancelled_note' => 'Cancelled - :reason (:by, :at)',
     'reason_required' => 'Write why it is cancelled.',
     'already_cancelled' => 'Gate pass :no is already cancelled.',
+    'goods_already_left' => 'Gate pass :no cannot be cancelled — the goods have reached the shop. If they come back, record a sales return.',
     'view_only' => 'A gate pass is made at dispatch; it cannot be changed, only cancelled with a reason.',
     'on_challan' => 'Gate passes for this challan',
 ];

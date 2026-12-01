@@ -69,8 +69,24 @@ final class GatePassService
 
     /**
      * ⛔ বাতিল — কারণ ছাড়া নয়, আর দুইবার নয়। ⓘ কারণ আর কে বাতিল করলেন, দুইটাই নিরীক্ষায়।
+     *
+     * ⛔ মাল দোকানে পৌঁছে গেলে হাতে বাতিল নয় (১৮ অক্টোবরের নিরীক্ষা, ⚠️ বিক্রি; বাগ-সারাংশ খ-৪, ২ ডিসেম্বর ২০২৬):
+     * চালান "পৌঁছেছে" বা "আংশিক পৌঁছেছে" হলে কাগজে "মাল যায়নি" লেখা মিথ্যা হত।
+     * ⓘ রওনার ধাপে (গেটে গাড়ি বদল) বাতিল চলে — পাস তৈরিই হয় রওনায়, তাই সংশোধনের এটাই একমাত্র সময়; বিল আর মাল
+     *    বের হওয়া পাসের উপর নির্ভর করে না, দাঁড়িয়ে থাকে। মাল ফিরলে ট্রিপ নিজেই পাস বাতিল করে ([[cancelBecauseTheGoodsCameBack()]])।
      */
     public function cancel(GatePass $pass, string $reason): GatePass
+    {
+        return $this->cancelPass($pass, $reason, goodsCameBack: false);
+    }
+
+    /** ট্রিপ থেকে — চালান গুদামের ধাপে ফিরেছে, মাল গেট পেরোয়নি ([[ShipmentService]]) */
+    public function cancelBecauseTheGoodsCameBack(GatePass $pass, string $reason): GatePass
+    {
+        return $this->cancelPass($pass, $reason, goodsCameBack: true);
+    }
+
+    private function cancelPass(GatePass $pass, string $reason, bool $goodsCameBack): GatePass
     {
         $reason = trim($reason);
 
@@ -78,13 +94,24 @@ final class GatePassService
             throw ValidationException::withMessages(['reason' => __('sales::gate_pass.reason_required')]);
         }
 
-        return DB::transaction(function () use ($pass, $reason) {
+        return DB::transaction(function () use ($pass, $reason, $goodsCameBack) {
             $pass = GatePass::acrossBranches()->lockForUpdate()->findOrFail($pass->id);
 
             if ($pass->isCancelled()) {
                 throw ValidationException::withMessages([
                     'status' => __('sales::gate_pass.already_cancelled', ['no' => $pass->document_no]),
                 ]);
+            }
+
+            if (! $goodsCameBack) {
+                $stage = \App\Modules\Sales\Models\DeliveryState::query()
+                    ->where('delivery_challan_id', $pass->delivery_challan_id)->value('stage');
+
+                if ($stage !== null && in_array($stage, DeliveryStage::NEEDS_RECEIVER, true)) {
+                    throw ValidationException::withMessages([
+                        'status' => __('sales::gate_pass.goods_already_left', ['no' => $pass->document_no]),
+                    ]);
+                }
             }
 
             $pass->update([
