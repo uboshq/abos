@@ -1072,3 +1072,5 @@
 :root[data-ui='fno'] main [data-money-hero], :root[data-ui='fno'] main [data-money-hero] * { color: #1b1a19 !important; }
 /* grey cells mapped to dark grey carry white text */
 :root[data-ui='fno'] main :is([style*='background: var(--color-dash-94a3b8)'], [style*='background: var(--color-dash-cbd5e1)'], [style*='background: var(--color-dash-64748b)']) :is(b, span) { color: #ffffff !important; }
+/* F&O grid headers have no fill — the daily summary's blue table head (with F&O's grey caption text) became unreadable */
+:root[data-ui='fno'] main :is([data-daily], [data-boxed]) :is(thead, thead tr, th) { background: transparent !important; }
