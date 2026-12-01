@@ -55,6 +55,76 @@ final class EntryCalculator
         return ['lines' => $amounts] + self::byValue($gross, $returned, $discount);
     }
 
+    /**
+     * ডেলিভারি (নমুনা v3-এর পর্দা ৭): পাঠানো `qty`, পৌঁছানো `qty_reached`, দোকানে ফেরত `qty_returned`।
+     * সারি: amount = (পৌঁছানো − ফেরত) × rate · মাথা: gross = Σ পাঠানো × rate (বিলের টাকা),
+     *        return = Σ (পাঠানো − পৌঁছানো + ফেরত) × rate (কম পৌঁছানো আর ফেরত), net = gross − return = Σ amount।
+     * ⛔ পৌঁছানো পাঠানোর বেশি নয়; ফেরত পৌঁছানোর বেশি নয়। হাতে: 120 পাঠানো, 118 পৌঁছানো × ৳45 → বিল ৳5,400, নিট ৳5,310।
+     *
+     * @param  list<array{qty: string|int|float, qty_reached: string|int|float, qty_returned?: string|int|float|null, rate: string|int|float}>  $lines
+     * @return array{lines: list<string>, gross: string, return: string, discount: string, net: string}
+     */
+    public static function byDelivery(array $lines): array
+    {
+        if ($lines === []) {
+            throw new InvalidArgumentException('a delivery needs at least one line');
+        }
+
+        $gross = '0';
+        $short = '0';
+        $amounts = [];
+
+        foreach ($lines as $i => $line) {
+            $sent = self::nonNegative($line['qty'], "line {$i} sent");
+            $reached = self::nonNegative($line['qty_reached'], "line {$i} reached");
+            $back = self::nonNegative($line['qty_returned'] ?? '0', "line {$i} returned");
+            $rate = self::nonNegative($line['rate'], "line {$i} rate");
+
+            if (bccomp($reached, $sent, 4) > 0) {
+                throw new InvalidArgumentException("line {$i}: more reached than was sent");
+            }
+            if (bccomp($back, $reached, 4) > 0) {
+                throw new InvalidArgumentException("line {$i}: more returned than reached");
+            }
+
+            $gross = bcadd($gross, bcmul($sent, $rate, Money::SCALE), Money::SCALE);
+            $short = bcadd($short, bcmul(bcadd(bcsub($sent, $reached, 4), $back, 4), $rate, Money::SCALE), Money::SCALE);
+            $amounts[] = bcmul(bcsub($reached, $back, 4), $rate, Money::SCALE);
+        }
+
+        return ['lines' => $amounts] + self::byValue($gross, $short, '0');
+    }
+
+    /**
+     * ফেরত (নমুনা v3-এর পর্দা ৮): সারি amount = qty × rate; মাথা gross = net = Σ amount (ফেরতের নিজের হিসাব)।
+     * ⛔ প্রতিটা সারিতে কারণ লাগে ([[REASONS]])। হাতে: 12 × ৳45 + 24 × ৳30 = ৳1,260।
+     *
+     * @param  list<array{qty: string|int|float, rate: string|int|float, reason?: string|null}>  $lines
+     * @return array{lines: list<string>, gross: string, return: string, discount: string, net: string}
+     */
+    public static function byReturn(array $lines): array
+    {
+        if ($lines === []) {
+            throw new InvalidArgumentException('a return needs at least one line');
+        }
+
+        $amounts = [];
+        $gross = '0';
+        foreach ($lines as $i => $line) {
+            if (! in_array($line['reason'] ?? null, self::REASONS, true)) {
+                throw new InvalidArgumentException("line {$i}: a return needs a reason");
+            }
+            $amount = bcmul(self::nonNegative($line['qty'], "line {$i} qty"), self::nonNegative($line['rate'], "line {$i} rate"), Money::SCALE);
+            $amounts[] = $amount;
+            $gross = bcadd($gross, $amount, Money::SCALE);
+        }
+
+        return ['lines' => $amounts] + self::byValue($gross, '0', '0');
+    }
+
+    /** ফেরতের কারণ */
+    public const REASONS = ['expired', 'damaged', 'unsold', 'other'];
+
     /** @return array{gross: string, return: string, discount: string, net: string} */
     public static function byValue(string|int|float|null $gross, string|int|float|null $returned = '0', string|int|float|null $discount = '0'): array
     {

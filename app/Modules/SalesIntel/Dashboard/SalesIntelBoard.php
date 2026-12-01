@@ -23,6 +23,8 @@ final class SalesIntelBoard
     {
         $rows = Entry::query()->where('status', 'approved')
             ->whereBetween('entry_date', [$today->copy()->startOfMonth()->toDateString(), $today->toDateString()])
+            // ⛔ আদায় গোনা হয় কেবল ব্যাংকে মিললে (পরিকল্পনা §৪.৪) — অনুমোদিত হলেও না মিললে "দাবি"
+            ->where(fn ($q) => $q->where('kind', '!=', 'collection')->orWhere('match_status', 'matched'))
             ->selectRaw('kind, COALESCE(SUM(net_amount), 0) as total')->groupBy('kind')->pluck('total', 'kind');
 
         $out = [];

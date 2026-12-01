@@ -104,10 +104,14 @@ return [
         'sales_intel.entry.approve',
         // ⭐ সেটিংস (পর্দা ৬) — কোন পথ খোলা, শেষ সময়; ডিফল্টে কোনো রোলে নয়, কেবল মালিক (সুপার অ্যাডমিন)
         'sales_intel.settings.manage',
+        // ⭐ আদায় ব্যাংকের সাথে মেলানো — Finance (পরিকল্পনা §৪.৪; নমুনা v3-এর পর্দা ৯)
+        'sales_intel.collection.match',
     ],
 
     'role_templates' => [
         'Manager' => ['sales_intel.view', 'sales_intel.master.view', 'sales_intel.master.manage', 'sales_intel.entry.create', 'sales_intel.entry.approve'],
+        // ⓘ ব্যাংক মেলানো হিসাবরক্ষকের কাজ — যেমন বিক্রয়ের জমার দাবি মেলানো (`sales.claim.match`)
+        'Accountant' => ['sales_intel.view', 'sales_intel.collection.match'],
     ],
 
     // ⭐ অনুমোদন ABOS-এর ইঞ্জিনে (পরিকল্পনা §৫) — ছক না থাকলে স্বয়ংক্রিয় পাশ নেই, AM-এর যাচাই ([[EntryService]])

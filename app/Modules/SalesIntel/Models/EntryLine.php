@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $outlet_id
  * @property string $rate
  * @property string $qty
+ * @property string|null $qty_reached
+ * @property string|null $reason
  * @property string $qty_returned
  * @property string $qty_free
  * @property string $amount
@@ -30,11 +32,11 @@ class EntryLine extends Model
 
     protected $table = 'si_entry_lines';
 
-    protected $fillable = ['product_id', 'outlet_id', 'rate', 'qty', 'qty_returned', 'qty_free', 'amount', 'line_no'];
+    protected $fillable = ['product_id', 'outlet_id', 'rate', 'qty', 'qty_reached', 'qty_returned', 'qty_free', 'reason', 'amount', 'line_no'];
 
     protected function casts(): array
     {
-        return ['rate' => 'decimal:4', 'qty' => 'decimal:3', 'qty_returned' => 'decimal:3', 'qty_free' => 'decimal:3', 'amount' => 'decimal:4', 'line_no' => 'integer'];
+        return ['rate' => 'decimal:4', 'qty' => 'decimal:3', 'qty_reached' => 'decimal:3', 'qty_returned' => 'decimal:3', 'qty_free' => 'decimal:3', 'amount' => 'decimal:4', 'line_no' => 'integer'];
     }
 
     /** @return BelongsTo<Entry, $this> */

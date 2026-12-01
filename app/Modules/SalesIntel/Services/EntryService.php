@@ -33,6 +33,9 @@ final class EntryService
 
     public const ACTION = 'entry';
 
+    /** আদায়ের পথ — নগদ, ব্যাংক, মোবাইল ব্যাংকিং (বিকাশ/নগদ), চেক */
+    public const METHODS = ['cash', 'bank', 'mfs', 'cheque'];
+
     public function __construct(
         private readonly EntryRules $rules,
         private readonly ApprovalEngine $engine,
@@ -64,10 +67,18 @@ final class EntryService
             throw ValidationException::withMessages(['mode' => __('sales_intel::message.entry_modes_mixed')]);
         }
 
+        if ($kind === 'collection' && ! in_array($data['method'] ?? null, self::METHODS, true)) {
+            throw ValidationException::withMessages(['method' => __('sales_intel::message.collection_method_needed')]);
+        }
+
         try {
-            $sums = $mode === 'product'
-                ? EntryCalculator::byProduct($data['lines'] ?? [], $data['discount'] ?? '0')
-                : EntryCalculator::byValue($data['gross'] ?? '0', $data['return'] ?? '0', $data['discount'] ?? '0');
+            $sums = match (true) {
+                $mode === 'value' && $kind === 'collection' => EntryCalculator::byValue($data['gross'] ?? '0'),
+                $mode === 'value' => EntryCalculator::byValue($data['gross'] ?? '0', $data['return'] ?? '0', $data['discount'] ?? '0'),
+                $kind === 'delivery' => EntryCalculator::byDelivery($data['lines'] ?? []),
+                $kind === 'return' => EntryCalculator::byReturn($data['lines'] ?? []),
+                default => EntryCalculator::byProduct($data['lines'] ?? [], $data['discount'] ?? '0'),
+            };
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['lines' => __('sales_intel::message.entry_numbers_wrong', ['why' => $e->getMessage()])]);
         }
@@ -83,6 +94,12 @@ final class EntryService
                 'discount_amount' => $sums['discount'],
                 'net_amount' => $sums['net'],
                 'created_by' => $entry->exists ? $entry->getAttribute('created_by') : $by->id,
+                // ⓘ আদায়: কীভাবে, কোন ব্যাংক; লেখা মাত্র "দাবি" — Finance মেলালে তবে গোনা ([[match()]])
+                'method' => $data['kind'] === 'collection' ? $data['method'] : null,
+                'bank_name' => $data['kind'] === 'collection' ? ($data['bank_name'] ?? null) : null,
+                'match_status' => $data['kind'] === 'collection' ? 'claimed' : null,
+                'matched_by' => null,
+                'matched_at' => null,
             ])->save();
 
             $entry->lines()->delete();
@@ -94,6 +111,8 @@ final class EntryService
                         'outlet_id' => $line['outlet_id'] ?? null,
                         'rate' => (string) $line['rate'],
                         'qty' => (string) $line['qty'],
+                        'qty_reached' => isset($line['qty_reached']) ? (string) $line['qty_reached'] : null,
+                        'reason' => $line['reason'] ?? null,
                         'qty_returned' => (string) ($line['qty_returned'] ?? '0'),
                         'qty_free' => (string) ($line['qty_free'] ?? '0'),
                         'amount' => $sums['lines'][$i],
@@ -181,6 +200,36 @@ final class EntryService
         if ($status !== null) {
             $entry->forceFill(['status' => $status, 'decided_at' => now()])->save();
         }
+    }
+
+    /**
+     * আদায় ব্যাংকের সাথে মেলানো — Finance (`sales_intel.collection.match`); পরিকল্পনা §৪.৪, নমুনা v3-এর পর্দা ৯।
+     * ⓘ "মিলেছে" হলে তবেই আদায় গোনা হয় ([[SalesIntelBoard::monthTotals()]])। "মেলেনি"-তে কারণ লাগে।
+     * ⛔ যিনি আদায় লিখলেন তিনি নিজে মেলান না।
+     */
+    public function match(Entry $entry, User $by, bool $matched, ?string $note = null): Entry
+    {
+        if ($entry->kind !== 'collection') {
+            throw new InvalidArgumentException('only a collection is matched with the bank');
+        }
+        if (! $by->can('sales_intel.collection.match')) {
+            throw ValidationException::withMessages(['entry' => __('sales_intel::message.match_no_key')]);
+        }
+        if ((int) $entry->getAttribute('created_by') === (int) $by->id) {
+            throw ValidationException::withMessages(['entry' => __('sales_intel::message.entry_own')]);
+        }
+        if (! $matched && trim((string) $note) === '') {
+            throw ValidationException::withMessages(['decision_note' => __('sales_intel::message.entry_reason_needed')]);
+        }
+
+        $entry->forceFill([
+            'match_status' => $matched ? 'matched' : 'unmatched',
+            'matched_by' => $by->id,
+            'matched_at' => now(),
+            'decision_note' => $matched ? $entry->getAttribute('decision_note') : $note,
+        ])->save();
+
+        return $entry;
     }
 
     private function openRequest(Entry $entry): ?Approval
