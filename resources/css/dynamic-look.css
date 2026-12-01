@@ -1744,3 +1744,10 @@
 :root[data-ui='dynamic'] main :is([style*='color: var(--color-dash-64748b)'], [style*='color: var(--color-dash-6b7280)']) { color: #605e5c !important; }
 :root[data-ui='dynamic'] main :is([style*='background: var(--color-dash-38bdf8)'], [style*='background: var(--color-dash-bae6fd)']) { background-color: #005a9e !important; }
 :root[data-ui='dynamic'] main :is([style*='color: var(--color-dash-f43f5e)'], [style*='color: var(--color-dash-ef4444)'], [style*='color: var(--color-dash-fb7185)']) { color: #a4262c !important; }
+
+/* — ABOS's coloured top stripes outside the boards (2 Dec 2026; crawler's stripe rule): voucher cards, inbox filters, the
+     working-capital sales box, mail signature/template gallery, net-amount box, role cards' ::after bar — neutral line — */
+:root[data-ui='dynamic'] main :is(.tv-card, [data-inbox-filters], [data-sum-net-box], .money-net, table, [data-flow-list]) { border-top-color: #e1dfdd !important; }
+:root[data-ui='dynamic'] main [data-wc-sales] > div { border-color: #e1dfdd !important; }
+:root[data-ui='dynamic'] main :is(.s.on, .t.on) { border-color: #323130 !important; }
+:root[data-ui='dynamic'] main .list-card::after { display: none !important; }
