@@ -49,7 +49,8 @@
         <x-ui.filter-layout :filters="$facets" form="list-form">
         <div class="inbox-board-headrow" data-inbox-headrow>
             <h1 class="inbox-board-title">{{ __('documents::menu.inbox') }}</h1>
-            <nav class="inbox-board-tabs" aria-label="{{ __('documents::inbox.tabs') }}">
+            {{-- ⓘ ছয়টা ট্যাব (অনুমোদনের বোর্ডে চারটা) — সরু পর্দায় দুই সারিতে ভাঙে, পাতা পাশে উপচায় না (gate, ৩৭৫ আর ৭৬৮) --}}
+            <nav class="inbox-board-tabs" style="flex-wrap: wrap; max-width: 100%" aria-label="{{ __('documents::inbox.tabs') }}">
                 @foreach (\App\Modules\Documents\Http\Controllers\DocumentInboxController::TABS as $key)
                     <a href="{{ route('documents.inbox', array_filter(['tab' => $key !== 'all' ? $key : null])) }}"
                        @class(['inbox-board-tab', 'is-on' => $tab === $key]) @if ($tab === $key) aria-current="page" @endif data-list-tab="{{ $key }}">
@@ -121,11 +122,8 @@
                                                 <td @class(['num', 'inbox-board-late' => $item['late']])>{{ $whenText($item) }}</td>
                                             </tr>
                                         @endforeach
-                                        <tr class="inbox-board-sub">
-                                            <td colspan="6">{{ __('documents::inbox.subtotal', ['kind' => __('documents::inbox.kind_'.$kind)]) }}</td>
-                                            <td class="num text-end">{{ __('documents::inbox.count', ['count' => $items->count()]) }}</td>
-                                            <td></td>
-                                        </tr>
+                                        {{-- ⓘ উপমোটের সারি নেই — ডকুমেন্টে টাকা নেই, আর গোনাটা বাক্সের মাথাতেই; ঐ সারির রঙিন সংখ্যা
+                                             AA-র নিচে ছিল (axe color-contrast, gate ১ ডিসেম্বর ২০২৬) --}}
                                     </tbody>
                                 @endforeach
                             </table>
