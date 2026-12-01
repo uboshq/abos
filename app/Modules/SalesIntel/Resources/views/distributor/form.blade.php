@@ -23,7 +23,7 @@
 
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <x-ui.field name="code" :label="__('sales_intel::field.code')" :value="old('code', $distributor->code)" required />
+                <x-ui.field name="code" spellcheck="false" autocomplete="off" :label="__('sales_intel::field.code')" :value="old('code', $distributor->code)" required />
                 <x-ui.field name="name" :label="__('sales_intel::field.name')" :value="old('name', $distributor->name)" required />
                 <x-ui.field name="owner_name" :label="__('sales_intel::field.owner_name')" :value="old('owner_name', $distributor->owner_name)" />
                 <x-ui.field name="phone" type="tel" :label="__('sales_intel::field.phone')" :value="old('phone', $distributor->phone)" />

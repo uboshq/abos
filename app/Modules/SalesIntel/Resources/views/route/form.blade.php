@@ -15,7 +15,7 @@
 
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <x-ui.field name="code" :label="__('sales_intel::field.code')" :value="old('code', $salesRoute->code)" required />
+                <x-ui.field name="code" spellcheck="false" autocomplete="off" :label="__('sales_intel::field.code')" :value="old('code', $salesRoute->code)" required />
                 <x-ui.field name="name" :label="__('sales_intel::field.name')" :value="old('name', $salesRoute->name)" required />
                 <x-ui.select name="distributor_id" :label="__('sales_intel::field.distributor')" :options="$distributors"
                              :selected="old('distributor_id', $salesRoute->distributor_id)" placeholder="—" required />

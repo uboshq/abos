@@ -32,10 +32,10 @@
         <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-xl font-bold text-(--color-page-title,var(--color-ink))">{{ $title }}</h1>
             <div role="tablist" class="flex gap-1" aria-label="{{ __('sales_intel::message.entry_way') }}">
-                <button type="button" role="tab" class="rounded-(--radius-field) px-3 py-1.5 text-sm"
+                <button type="button" role="tab" class="rounded-(--radius-field) px-3 py-1.5 text-sm hover:bg-(--color-surface-card)"
                         x-bind:aria-selected="onProduct" x-bind:class="tabClass('product')"
                         x-bind:disabled="modeClosed('product')" x-on:click="pickProduct">{{ __('sales_intel::message.by_product') }}</button>
-                <button type="button" role="tab" class="rounded-(--radius-field) px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-45"
+                <button type="button" role="tab" class="rounded-(--radius-field) px-3 py-1.5 text-sm hover:bg-(--color-surface-card) disabled:cursor-not-allowed disabled:opacity-45"
                         x-bind:aria-selected="onValue" x-bind:class="tabClass('value')"
                         x-bind:disabled="modeClosed('value')" x-on:click="pickValue"
                         @if (! in_array('value', $modes, true)) title="{{ __('sales_intel::message.value_closed_hint') }}" @endif>{{ __('sales_intel::message.by_value') }}</button>
@@ -109,7 +109,12 @@
                                 <td class="px-3 py-2 text-end whitespace-nowrap"><input class="{{ $cell }}" x-model="row.fctn" inputmode="numeric" aria-label="{{ __('sales_intel::field.free') }} {{ __('sales_intel::field.ctn') }}"> <input class="{{ $cell }}" x-model="row.fpcs" inputmode="decimal" aria-label="{{ __('sales_intel::field.free') }} {{ __('sales_intel::field.pcs') }}"></td>
                                 <td class="px-3 py-2 text-end font-semibold num" x-text="soldText(row)" x-bind:class="soldClass(row)"></td>
                                 <td class="px-3 py-2 text-end font-semibold num" x-text="amountText(row)"></td>
-                                <td class="px-3 py-2"><button type="button" class="rounded px-2 text-lg text-(--color-ink-muted)" x-on:click="remove(i)" aria-label="{{ __('sales_intel::action.remove_line') }}">⋯</button></td>
+                                {{-- ⓘ সারির কাজ কেবল ⋯ (মালিক, ১৬ নভেম্বর) — খুললে "সারি সরান"; সরাসরি মুছে ফেলা নয় (ধ্বংসাত্মক কাজে এক ধাপ থামা) --}}
+                                <td class="px-3 py-2"><details class="relative">
+                                    <summary class="cursor-pointer list-none rounded px-2 text-lg text-(--color-ink-muted) hover:bg-(--color-surface-sunken)" aria-label="{{ __('sales_intel::field.action') }}">⋯</summary>
+                                    <button type="button" class="absolute end-0 z-20 mt-1 whitespace-nowrap rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm text-(--color-danger) shadow-lg hover:bg-(--color-surface-sunken)"
+                                            x-on:click="remove(i)">{{ __('sales_intel::action.remove_line') }}</button>
+                                </details></td>
                             </tr>
                         </template>
                         <tr x-show="noRows"><td colspan="8" class="px-3 py-6 text-center text-(--color-ink-muted)">{{ __('sales_intel::message.no_lines') }}</td></tr>
