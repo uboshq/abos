@@ -311,7 +311,7 @@
    হয় নাই")। ⓘ Redwood কার্ড: সাদা, ১px #e4e1dd পাড়, ৬px কোণ, ছায়া নেই, রঙিন আভা বা দাগ নেই; শিরোনাম #161513; অবস্থা Redwood-এর
    status রঙে অঙ্কে (danger #c74634 · warning #ac630c · success #508223); চার্টের দণ্ড Redwood লিংক-নীলে — কোনো অঙ্ক হারায় না।
    ⓘ বোর্ডের ঘর inline style-এ — তাই `[style*=…]` আর !important। ⛔ কেবল ড্যাশবোর্ডের ভেতরে আর কেবল এই রূপে। ── */
-:root[data-ui='redwood'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is([style*='linear-gradient'], [style*='box-shadow'], [data-boxed], .hb-card, .hb-chart, .viz-card, .hm-picture) {
+:root[data-ui='redwood'] :is([data-dashboard-v2], :where(#main):has([data-dashboard-page]), [data-home-units]) :is([style*='linear-gradient'], [style*='box-shadow'], [data-boxed], .hb-card, .hb-chart, .viz-card, .hm-picture) {
     background: #ffffff !important;
     background-image: none !important;
     color: var(--rw-ink) !important;
@@ -319,30 +319,30 @@
     border: 1px solid var(--rw-line) !important;
     border-radius: 6px !important;
 }
-:root[data-ui='redwood'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'] :is(span, b, small, strong, p, div, h2, h3) {
+:root[data-ui='redwood'] :is([data-dashboard-v2], :where(#main):has([data-dashboard-page]), [data-home-units]) [style*='linear-gradient'] :is(span, b, small, strong, p, div, h2, h3) {
     color: var(--rw-ink) !important;
 }
-:root[data-ui='redwood'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'] [style*='background'] {
+:root[data-ui='redwood'] :is([data-dashboard-v2], :where(#main):has([data-dashboard-page]), [data-home-units]) [style*='linear-gradient'] [style*='background'] {
     background: var(--rw-band) !important;
     color: var(--rw-ink) !important;
 }
-:root[data-ui='redwood'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'] a {
+:root[data-ui='redwood'] :is([data-dashboard-v2], :where(#main):has([data-dashboard-page]), [data-home-units]) [style*='linear-gradient'] a {
     color: var(--rw-link) !important;
     background: transparent !important;
 }
-:root[data-ui='redwood'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [data-sev='urgent'] :is([style*='font-size: 1.'], [style*='font-size: 2']) { color: #c74634 !important; }
-:root[data-ui='redwood'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is([data-sev='today'], [data-sev='week']) :is([style*='font-size: 1.'], [style*='font-size: 2']) { color: #ac630c !important; }
-:root[data-ui='redwood'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [data-sev='ok'] :is([style*='font-size: 1.'], [style*='font-size: 2']) { color: #508223 !important; }
-:root[data-ui='redwood'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is([style*='border-top'], [data-boxed], .viz-card, .hm-picture) {
+:root[data-ui='redwood'] :is([data-dashboard-v2], :where(#main):has([data-dashboard-page]), [data-home-units]) [data-sev='urgent'] :is([style*='font-size: 1.'], [style*='font-size: 2']) { color: #c74634 !important; }
+:root[data-ui='redwood'] :is([data-dashboard-v2], :where(#main):has([data-dashboard-page]), [data-home-units]) :is([data-sev='today'], [data-sev='week']) :is([style*='font-size: 1.'], [style*='font-size: 2']) { color: #ac630c !important; }
+:root[data-ui='redwood'] :is([data-dashboard-v2], :where(#main):has([data-dashboard-page]), [data-home-units]) [data-sev='ok'] :is([style*='font-size: 1.'], [style*='font-size: 2']) { color: #508223 !important; }
+:root[data-ui='redwood'] :is([data-dashboard-v2], :where(#main):has([data-dashboard-page]), [data-home-units]) :is([style*='border-top'], [data-boxed], .viz-card, .hm-picture) {
     border-top: 1px solid var(--rw-line) !important;
 }
-:root[data-ui='redwood'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is(h2, .hb-head h2, .viz-head) {
+:root[data-ui='redwood'] :is([data-dashboard-v2], :where(#main):has([data-dashboard-page]), [data-home-units]) :is(h2, .hb-head h2, .viz-head) {
     color: var(--rw-ink) !important;
 }
-:root[data-ui='redwood'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is(.hb-row, .hb-todo-item, .hb-parts div, .hb-io) {
+:root[data-ui='redwood'] :is([data-dashboard-v2], :where(#main):has([data-dashboard-page]), [data-home-units]) :is(.hb-row, .hb-todo-item, .hb-parts div, .hb-io) {
     border-radius: 4px !important;
 }
-:root[data-ui='redwood'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'][style*='height'] {
+:root[data-ui='redwood'] :is([data-dashboard-v2], :where(#main):has([data-dashboard-page]), [data-home-units]) [style*='linear-gradient'][style*='height'] {
     background: var(--rw-link) !important;
     border: 0 !important;
     border-radius: 2px !important;
