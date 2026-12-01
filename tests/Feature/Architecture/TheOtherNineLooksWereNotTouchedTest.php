@@ -94,7 +94,8 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
             'record' => 'smartbuttons',
             'sections' => 'plain',
             'swatch' => '#714b67',
-            'topnav' => 'sections',
+            // ⓘ ৩০ নভেম্বর ২০২৬, মালিকের আদেশে ("অরিজিনালে যা যা আছে 100% তাই তাই নেবা"): Odoo 17-এ অ্যাপের মেনু বারের ভিতরে — 'sections' → 'none'
+            'topnav' => 'none',
             'views' => 'title',
         ],
         'dynamic' => [

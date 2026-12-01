@@ -393,9 +393,10 @@ class AClonePromisedAShapeAndDrewAnotherTest extends TestCase
     public function test_each_clone_puts_in_the_strip_what_that_product_puts_there(): void
     {
         $expected = [
-            /* Odoo — উপরে অ্যাপের নাম, নিচের পটিতে সেই অ্যাপের মেনু।
-               অ্যাপ বদলায় ওয়াফল দিয়ে (`data-app-launcher`)। */
-            'apps' => 'sections',
+            /* Odoo 17 — বারেই অ্যাপের নাম আর তার পাশে সেই অ্যাপের মেনু (`data-odoo-menus`); নিচে আলাদা পটি নেই।
+               অ্যাপ বদলায় ওয়াফল দিয়ে (`data-app-launcher`)। ⓘ ৩০ নভেম্বর ২০২৬ পর্যন্ত মেনু নিচের পটিতে ছিল ('sections');
+               মালিকের আদেশে ("অরিজিনালে যা যা আছে 100% তাই তাই নেবা") Odoo 17-এর মতো বারের ভিতরে। */
+            'apps' => 'none',
 
             /* NetSuite — উপরের পটিটাই কেন্দ্রগুলোর তালিকা (Activities ·
                Transactions · Lists · Reports)। ওখানে মডিউলই সঠিক। */

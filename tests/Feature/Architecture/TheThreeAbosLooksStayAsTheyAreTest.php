@@ -32,6 +32,8 @@ final class TheThreeAbosLooksStayAsTheyAreTest extends TestCase
         'fiori-look.css' => 'tiles',
         // ⭐ Dynamics 365 Finance and Operations (৩০ নভেম্বর ২০২৬)
         'fno-look.css' => 'fno',
+        // ⭐ Odoo 17 Enterprise (৩০ নভেম্বর ২০২৬)
+        'apps-look.css' => 'apps',
     ];
 
     /** ⓘ ABOS-এর নিজের রূপের ফাইল — এগুলো ③ ছবির পাহারায় */
