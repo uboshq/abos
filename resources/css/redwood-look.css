@@ -305,3 +305,4 @@
 :root[data-ui='redwood'] main form:has(> .ds-left) [data-total-qty] { border-color: var(--rw-line) !important; }
 /* মেইলের সই আর টেমপ্লেটের গ্যালারির বাছা টালি — নীল মাথার দাগ নয়, Redwood-এর বাছা = গাঢ় চারপাশের দাগ */
 :root[data-ui='redwood'] main :is(.s.on, .t.on) { border-color: var(--rw-ink) !important; }
+:root[data-ui='redwood'] main [data-wc-sales] > div { border-color: var(--rw-line) !important; border-radius: 4px !important; }
