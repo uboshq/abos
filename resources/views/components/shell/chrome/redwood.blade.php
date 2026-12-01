@@ -24,7 +24,7 @@
 
 
 @if ($region === 'overlay')
-    <div id="rw-navigator" popover data-rw-navigator class="rw-navigator" aria-label="{{ __('redwood.navigator') }}">
+    <div id="rw-navigator" popover data-rw-navigator class="rw-navigator" role="dialog" aria-label="{{ __('redwood.navigator') }}">
         <div class="rw-navigator-head">
             <a href="{{ route('dashboard') }}" class="rw-navigator-home">{{ __('redwood.home') }}</a>
             <button type="button" popovertarget="rw-navigator" popovertargetaction="hide" class="rw-navigator-close" aria-label="{{ __('redwood.close') }}">
