@@ -1666,3 +1666,7 @@
 :root[data-ui='dynamic'] main :is([style*='color: var(--color-dash-d97706)'], [style*='color: var(--color-dash-f59e0b)'], [style*='color: var(--color-dash-ca8a04)']) { color: #6d5300 !important; }
 :root[data-ui='dynamic'] main :is([style*='color: var(--color-dash-0ea5e9)'], [style*='color: var(--color-dash-0284c7)'], [style*='color: var(--color-dash-3b82f6)']) { color: #005a9e !important; }
 :root[data-ui='dynamic'] main :is([style*='color: var(--color-dash-8b5cf6)'], [style*='color: var(--color-dash-a855f7)']) { color: #5c2e91 !important; }
+/* cue tiles' severity chip: no translucent white fill (it washed the white text out on gold) — a thin outline like BC's status chip */
+:root[data-ui='dynamic'] main :is([data-sales-problem], [data-inv-problem], [data-acc-problem]) > span:first-child > span:last-child { background: transparent !important; border: 1px solid currentColor; }
+:root[data-ui='dynamic'] main :is([style*='color: var(--color-dash-0d9488)'], [style*='color: var(--color-dash-14b8a6)'], [style*='color: var(--color-dash-0f766e)']) { color: #006a6e !important; }
+:root[data-ui='dynamic'] main :is([style*='color: var(--color-dash-94a3b8)'], [style*='color: var(--color-dash-9ca3af)']) { color: #605e5c !important; }
