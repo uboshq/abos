@@ -127,6 +127,8 @@
                 @click="open = ! open"
                 :aria-expanded="open ? 'true' : 'false'"
                 aria-haspopup="menu"
+                {{-- ⓘ ১২৮০px-এর নিচে লেখাটা লুকায় (`hidden xl:inline`) — তখনও বোতামের নাম থাকে (Lighthouse button-name, ৩০ নভেম্বর ২০২৬) --}}
+                @if ($mode !== 'heading') aria-label="{{ $active?->name ?: __('core.view.views') }}" @endif
                 @class([
                     'flex shrink-0 items-center gap-1.5 transition-colors',
                     // D365 — শিরোনামটাই বোতাম, তাই শিরোনামের মাপেই
