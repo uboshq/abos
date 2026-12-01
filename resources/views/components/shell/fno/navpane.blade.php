@@ -27,6 +27,8 @@
     </details>
     <details class="fno-pane-sec" open>
         <summary>{{ __('fno.nav_modules') }}</summary>
+        {{-- ⓘ মডিউলের রেডিওগুলো এক দল, নামসহ (২ ডিসেম্বর ২০২৬, web-design-guidelines) --}}
+        <div role="radiogroup" aria-label="{{ __('fno.nav_modules') }}">
         @foreach ($fnoModules as $i => $module)
             <input type="radio" name="fno-mod" id="fno-mod-{{ $module['key'] }}" class="sr-only fno-mod-radio" data-fno-mod="{{ $module['key'] }}">
             <label for="fno-mod-{{ $module['key'] }}" class="fno-pane-mod">{{ $module['label'] }}</label>
@@ -46,5 +48,6 @@
                 </div>
             </div>
         @endforeach
+        </div>
     </details>
 </div>

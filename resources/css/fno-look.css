@@ -427,6 +427,8 @@
     color: var(--fno-ink) !important;
     outline: 0;
 }
+/* ⓘ কার্ডগুলো লিংক — কীবোর্ডের ফোকাস দেখা যায় (২ ডিসেম্বর ২০২৬, web-design-guidelines: outline:0-এর বদলে focus-visible) */
+:root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card:focus-visible { outline: 2px solid var(--fno-blue); outline-offset: -2px; }
 :root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card::after,
 :root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card-icon { display: none !important; }
 :root[data-ui='fno'] main [data-filter-layout] > [data-list-cards] .list-card :is(.list-card-label, .list-card-sub) { color: var(--fno-ink2) !important; opacity: 1; }
