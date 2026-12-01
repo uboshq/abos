@@ -290,3 +290,18 @@
 @media (max-width: 767.98px) { :root[data-ui='redwood'] main :is([data-voucher-header], div:has(> div.min-w-0 > [data-page-title])):not(:is([data-command-strip], .toolbar-view) *):not([data-command-strip], .toolbar-view) { margin-inline: 0; } }
 /* product map-এর একটা কলাম (একটা Navigator দল) — সরু পর্দায় লম্বা নাম কলাম না ঠেলুক */
 :root[data-ui='redwood'] .rw-map-col { min-width: 0; }
+
+/* ══ ১০. ABOS-এর রঙিন মাথার দাগ নয় (২ ডিসেম্বর ২০২৬; abos-20 ধরল: হোমের চার্ট-কার্ড, দিনের সারাংশ, বাক্সের মাথায় রঙিন border-top) ══
+   Redwood-এর বিশ্লেষণ-কার্ড: সাদা, চারপাশে ১px neutral-40, শিরোনাম গাঢ় — রঙ কেবল চার্টের ভিতরে। ⓘ কেবল দাগের রং বদলায়, প্রতিটা সংখ্যা আর
+   চার্ট যেমন ছিল তেমনই থাকে। */
+:root[data-ui='redwood'] main :is([data-boxed], [data-picture], [data-daily], [data-wc-part], [data-inbox-filters], [data-flow-list], .tv-card, .money-net,
+    [data-sum-net-box], [data-net-worth], table, [class*='border-t-']) {
+    border-top-color: var(--rw-line) !important;
+}
+:root[data-ui='redwood'] main :is([data-picture], [data-daily], [data-boxed]):not(:is([data-command-strip], .toolbar-view)) { border-top-width: 1px !important; }
+:root[data-ui='redwood'] main [data-picture] { border: 1px solid var(--rw-line) !important; border-radius: 4px !important; background: #ffffff !important; box-shadow: none !important; }
+:root[data-ui='redwood'] main [data-picture] :is(h2, h3) { color: var(--rw-ink) !important; font-size: 16px; font-weight: 700; }
+/* কাউন্টারের মোট পরিমাণের ঘর আর ভাউচারের নিট — সোনালি/সবুজ দাগ নয় */
+:root[data-ui='redwood'] main form:has(> .ds-left) [data-total-qty] { border-color: var(--rw-line) !important; }
+/* মেইলের সই আর টেমপ্লেটের গ্যালারির বাছা টালি — নীল মাথার দাগ নয়, Redwood-এর বাছা = গাঢ় চারপাশের দাগ */
+:root[data-ui='redwood'] main :is(.s.on, .t.on) { border-color: var(--rw-ink) !important; }
