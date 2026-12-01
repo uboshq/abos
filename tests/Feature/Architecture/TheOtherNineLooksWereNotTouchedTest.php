@@ -321,7 +321,8 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         // ⓘ `fno` (Dynamics 365 F&O, ৩০ নভেম্বর ২০২৬) — ABOS-এর রঙিন মডিউল-রেল নয়, F&O-র নিজের ৪৮px আইকন-রেল আঁকে ([[chrome/fno]]
         //   `data-fno-rail`; পাহারা [[TheFnoLookIsFinanceAndOperationsTest]]); "ABOS"-এর রেলহীন গড়ন ধার করেনি
         $this->assertSame('none', Ui::moduleRail('fno'));
-        $this->assertTrue(view()->exists('components.shell.chrome.fno'), '⛔ F&O-র নিজের রেল আঁকার খোলস নেই।');
+        // ⓘ ফাইলটাই দেখা — `view()->exists()` আক্ষরিক নামে Larastan-এর চোখে "সবসময় সত্য" (নতুন PHPStan সংকেত হত, ২ ডিসেম্বর ২০২৬)
+        $this->assertFileExists(resource_path('views/components/shell/chrome/fno.blade.php'), '⛔ F&O-র নিজের রেল আঁকার খোলস নেই।');
         foreach (array_diff(Ui::keys(), ['rose', 'fno']) as $other) {
             $this->assertSame('icons', Ui::moduleRail($other), "⛔ {$other}-এর রেল হারিয়েছে।");
             // ⓘ SAP (`tiles`) ২০ নভেম্বর ২০২৬ থেকে `none` — Fiori Horizon-এ breadcrumb-পটি নেই
