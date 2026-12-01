@@ -16,6 +16,8 @@
 --}}
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $dashboard->title }}</x-slot:title>
+    {{-- ⓘ `display: contents` — সাজানো এক চুলও নড়ে না; কেবল নকল রূপগুলো এই ঘর ধরে নিজের ড্যাশবোর্ডের চেহারা দেয় (১ ডিসেম্বর ২০২৬) --}}
+    <div data-dashboard-page style="display: contents">
 
     {{-- ⛔ শিরোনাম আর উপশিরোনাম নেই — মালিক, ১০ নভেম্বর ২০২৬ রাত: ড্যাশবোর্ড "একদম প্লেন থাকবে" ([[dashboard.module-v2]]) --}}
     @php view()->share('ownBoard', $dashboard->stats === [] && $dashboard->panels === [] && $dashboard->sections !== []); @endphp
@@ -279,4 +281,5 @@
             <div class="mt-6">@include($section['view'], value($section['data']))</div>
         @endif
     @endforeach
+    </div>{{-- data-dashboard-page --}}
 </x-layouts.app>
