@@ -32,5 +32,5 @@ return [
     'parent_must_be' => 'The parent must be a :level — exactly one level up.',
     'no_parent_for_division' => 'Nothing sits over a division.',
     'not_under_itself' => 'A unit cannot sit under itself or under one of its own units.',
-    'level_locked' => 'Units or distributors sit under this one, so its level cannot change.',
+    'level_locked' => 'Units or distributors sit under this one, so its level cannot change. Move them to another unit first.',
 ];

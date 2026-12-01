@@ -1,7 +1,7 @@
 {{--
     ⭐ ভূগোল ও এলাকা — গাছের তালিকা (সেলস ইন্টেলিজেন্স ধাপ ২; নমুনা "এলাকা ও দল" পর্দা ১, মালিক "ok", ১ ডিসেম্বর ২০২৬)।
 
-    ⓘ নামের ঘরে গভীরতা ধরে সরানো, ▸/▾ লিংক নিচটা বন্ধ/খোলে (`?closed=`); স্তর রঙিন চিপে; ডিস্ট্রিবিউটর নিচের সব টেরিটরি মিলিয়ে।
+    ⓘ নামের ঘরে গভীরতা ধরে সরানো, ▸/▾ লিংক নিচটা বন্ধ/খোলে (`?closed=`); স্তর রঙিন চিপে; ডিস্ট্রিবিউটর নিচের সব টেরিটরি মিলিয়ে; সংখ্যার লিংক অন্তত ২৪px (axe target-size)।
     ⓘ পুরো মান-বার: খোঁজা, ছাঁকনি, সাজানো (গাছের ক্রম · কোড · নাম), দেখা, কলাম, নামানো; নিচের পট্টিতে স্তর ধরে গোনা।
 --}}
 @php
@@ -49,7 +49,7 @@
          }],
         ['key' => 'distributors', 'label' => __('sales_intel::menu.distributors'), 'numeric' => true, 'width' => '8rem',
          'render' => fn ($r) => $r->tree_distributors > 0
-             ? new \Illuminate\Support\HtmlString($link(route('sales_intel.distributors.index', $r->level === 'territory' ? ['territory' => $r->id] : []), (string) $r->tree_distributors))
+             ? new \Illuminate\Support\HtmlString($link(route('sales_intel.distributors.index', $r->level === 'territory' ? ['territory' => $r->id] : []), (string) $r->tree_distributors, 'inline-flex min-w-6 justify-center px-2 py-1'))
              : '0'],
         ['key' => 'status', 'label' => __('sales_intel::field.status'), 'width' => '6rem',
          'render' => fn ($r) => $r->is_active ? __('sales_intel::message.active') : __('sales_intel::message.inactive')],

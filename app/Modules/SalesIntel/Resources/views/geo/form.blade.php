@@ -44,9 +44,9 @@
                                  :selected="old('parent_id', $unit->parent_id)" :placeholder="__('sales_intel::geo.no_parent')"
                                  :hint="__('sales_intel::geo.parent_hint')" />
                 </div>
-                <x-ui.field name="code" :label="__('sales_intel::field.code')" :value="old('code', $unit->code)" required :hint="__('sales_intel::geo.code_hint')" />
-                <x-ui.field name="name_bn" :label="__('sales_intel::geo.name_bn')" :value="old('name_bn', $unit->name_bn)" required />
-                <x-ui.field name="name_en" :label="__('sales_intel::geo.name_en')" :value="old('name_en', $unit->name_en)" />
+                <x-ui.field name="code" :label="__('sales_intel::field.code')" :value="old('code', $unit->code)" required :hint="__('sales_intel::geo.code_hint')" spellcheck="false" autocomplete="off" translate="no" />
+                <x-ui.field name="name_bn" :label="__('sales_intel::geo.name_bn')" :value="old('name_bn', $unit->name_bn)" required autocomplete="off" />
+                <x-ui.field name="name_en" :label="__('sales_intel::geo.name_en')" :value="old('name_en', $unit->name_en)" autocomplete="off" />
                 <x-ui.select name="manager_user_id" :label="__('sales_intel::geo.manager')" :options="$managers"
                              :selected="old('manager_user_id', $unit->manager_user_id)" :placeholder="__('sales_intel::geo.no_manager')"
                              :hint="__('sales_intel::geo.manager_hint')" />

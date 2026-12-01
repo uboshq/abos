@@ -20,9 +20,9 @@
 
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <x-ui.field name="code" :label="__('sales_intel::field.code')" :value="old('code', $member->code)" required :hint="__('sales_intel::geo.code_hint')" />
-                <x-ui.field name="name" :label="__('sales_intel::field.name')" :value="old('name', $member->name)" required />
-                <x-ui.field name="phone" type="tel" :label="__('sales_intel::field.phone')" :value="old('phone', $member->phone)" />
+                <x-ui.field name="code" :label="__('sales_intel::field.code')" :value="old('code', $member->code)" required :hint="__('sales_intel::geo.code_hint')" spellcheck="false" autocomplete="off" translate="no" />
+                <x-ui.field name="name" :label="__('sales_intel::field.name')" :value="old('name', $member->name)" required autocomplete="off" />
+                <x-ui.field name="phone" type="tel" :label="__('sales_intel::field.phone')" :value="old('phone', $member->phone)" autocomplete="off" />
                 <x-ui.select name="position" :label="__('sales_intel::team.position')" :options="\App\Modules\SalesIntel\Http\Controllers\TeamMemberController::positions()"
                              :selected="old('position', $member->position)" required
                              :hint="$hasReports ? __('sales_intel::team.position_hint_reports') : null" />
