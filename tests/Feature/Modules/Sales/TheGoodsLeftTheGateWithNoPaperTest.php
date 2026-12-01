@@ -165,6 +165,28 @@ final class TheGoodsLeftTheGateWithNoPaperTest extends TestCase
         $service->cancel($pass, 'আবার');
     }
 
+    /**
+     * ⛔ মাল দোকানে পৌঁছানোর পর গেট পাস হাতে বাতিল হয় না (১৮ অক্টোবরের নিরীক্ষা; বাগ-সারাংশ খ-৪, ২ ডিসেম্বর ২০২৬) —
+     * নইলে কাগজে "মাল যায়নি" লেখা থাকত, অথচ দোকানি সই দিয়ে মাল নিয়েছেন।
+     */
+    public function test_a_pass_for_goods_that_reached_the_shop_is_not_cancelled_by_hand(): void
+    {
+        $challan = $this->confirmedChallan();
+        $stages = app(DeliveryStageService::class);
+        $stages->move($challan, DeliveryStage::DISPATCHED);
+        $stages->move($challan->fresh(), DeliveryStage::DELIVERED, ['receiver_name' => 'রহিম']);
+        $pass = GatePass::query()->where('delivery_challan_id', $challan->id)->firstOrFail();
+
+        try {
+            app(GatePassService::class)->cancel($pass, 'ভুল করে');
+            $this->fail('⛔ পৌঁছানো মালের গেট পাস বাতিল হয়ে গেল');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('status', $e->errors());
+        }
+
+        $this->assertSame(GatePass::ISSUED, $pass->fresh()?->status);
+    }
+
     /** ⛔→⭐ একই মানুষ: দেখার চাবি ছাড়া তালিকা ও পাতা বন্ধ; চাবি দিলে খোলে, গেট পাস দেখা যায়। */
     public function test_the_list_and_the_page_open_on_the_view_key(): void
     {
