@@ -34,6 +34,7 @@ final class TheThreeAbosLooksStayAsTheyAreTest extends TestCase
         'fno-look.css' => 'fno',
         // ⭐ Odoo 17 Enterprise (৩০ নভেম্বর ২০২৬)
         'apps-look.css' => 'apps',
+        'redwood-look.css' => 'redwood',
     ];
 
     /** ⓘ ABOS-এর নিজের রূপের ফাইল — এগুলো ③ ছবির পাহারায় */

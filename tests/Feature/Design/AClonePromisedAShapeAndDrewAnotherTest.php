@@ -88,8 +88,9 @@ class AClonePromisedAShapeAndDrewAnotherTest extends TestCase
         // SAP Fiori 3 — শেল বার, শিরোনামের নিচে উপশিরোনাম
         'tiles' => ['data-shell-bar'],
 
-        // Oracle Redwood — ৪px ইটরঙা পটি, আর টালির স্প্রিংবোর্ড
-        'redwood' => ['data-brand-strip', 'data-springboard'],
+        // Oracle Redwood (Fusion 25D) — গাঢ় হেডারের ≡ Navigator আর তার প্যানেল (১ ডিসেম্বর ২০২৬; আগে ইটরঙা পটি আর স্প্রিংবোর্ড,
+        // যা আসল Redwood-এ নেই — মালিক: "100% সেই রকম")
+        'redwood' => ['data-rw-header', 'data-rw-navigator'],
 
         // Oracle NetSuite — নেভি হেডারের লোগো, আর কার্ডের বাইরে পাতার শিরোনাম
         'suite' => ['data-suite-header', 'data-suite-title'],

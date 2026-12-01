@@ -36,6 +36,7 @@ final class PageCss
         'dynamic' => 'resources/css/dynamic-look.css',
         'fno' => 'resources/css/fno-look.css',
         'apps' => 'resources/css/apps-look.css',
+        'redwood' => 'resources/css/redwood-look.css',
     ];
 
     /** @var array<string, string> পাতার নাম → তার ফাইল ([[x-page-css]] দিয়ে চাওয়া) */
