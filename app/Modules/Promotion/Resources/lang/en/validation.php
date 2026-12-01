@@ -16,6 +16,7 @@ return [
         .'Approval means a second person looked.',
     'cannot_move' => 'An offer that is ":from" cannot become ":to".',
     'cannot_reschedule' => 'The dates of an offer that is ":status" cannot change. Copy it into a new offer instead.',
+    'extend_needs_approver' => 'Extending means discount on new days — only someone with the offer-approval key (not the person who made the offer) can extend. You can shorten it yourself.',
     'not_eligible' => ':code no longer fits this line — it may have been paused, changed or '
         .'ended after the screen was drawn. Reopen the screen.',
     'budget_exceeded' => 'The budget of :code is spent — the ceiling is :ceiling and :used has gone. '

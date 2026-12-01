@@ -264,6 +264,24 @@ final class PromotionLifecycle
                 'ends_at' => $endsAt,
             ]);
 
+            /*
+             * ⛔ বাড়ানো মানে নতুন দিনগুলোর ছাড় — সেটা আগের সইয়ে ছিল না (১৮ অক্টোবরের নিরীক্ষা ⚠️ প্রচার; বাগ-সারাংশ খ-৬,
+             * ২ ডিসেম্বর ২০২৬)। ⓘ তাই বাড়াতে পারেন কেবল সইয়ের চাবির মানুষ (`promotion.approve`), আর বানানেওয়ালা নন — মালিক
+             * (সুপার অ্যাডমিন) নিজের অফারেও পারেন ([[MakerChecker::isAnotherHand()]])। কমানো আগের মতো খোলা (মালিক, ২৬ সেপ্টেম্বর)।
+             */
+            $newEnd = $endsOn.' '.($endsAt ?? '23:59');
+            $oldEnd = $offer->ends_on->toDateString().' '.($offer->ends_at ? substr((string) $offer->ends_at, 0, 5) : '23:59');
+
+            if (strcmp($newEnd, $oldEnd) > 0) {
+                $user = auth()->user();
+
+                if (! $user?->can('promotion.approve') || ! \App\Core\Support\MakerChecker::isAnotherHand($user, $offer->created_by === null ? null : (int) $offer->created_by)) {
+                    throw ValidationException::withMessages([
+                        'ends_on' => __('promotion::validation.extend_needs_approver'),
+                    ]);
+                }
+            }
+
             $offer->ends_on = $endsOn;
             $offer->ends_at = $endsAt;
             $offer->save();
