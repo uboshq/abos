@@ -15,4 +15,13 @@ return [
     'credit_limit' => 'বাকির সীমা',
     'opening_due' => 'শুরুর বকেয়া',
     'status' => 'অবস্থা',
+    'distributor' => 'ডিস্ট্রিবিউটর',
+    'sr' => 'SR',
+    'weekday' => 'সপ্তাহের দিন',
+    'outlet_count' => 'দোকান',
+    'route' => 'রুট',
+    'route_sequence' => 'রুটে ক্রম',
+    'kind' => 'ধরন',
+    'keeper_name' => 'দোকানির নাম',
+    'keeper_phone' => 'দোকানি · ফোন',
 ];

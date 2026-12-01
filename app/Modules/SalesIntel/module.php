@@ -45,8 +45,8 @@ return [
             $soon('geography', 'geography'),
             // ⭐ ধাপ ২ — তৈরি (১ ডিসেম্বর ২০২৬)
             ['label' => 'sales_intel::menu.distributors', 'icon' => 'truck', 'route' => 'sales_intel.distributors.index', 'permission' => 'sales_intel.master.view'],
-            $soon('outlets', 'outlets'),
-            $soon('routes', 'routes'),
+            ['label' => 'sales_intel::menu.outlets', 'icon' => 'store', 'route' => 'sales_intel.outlets.index', 'permission' => 'sales_intel.master.view'],
+            ['label' => 'sales_intel::menu.routes', 'icon' => 'map', 'route' => 'sales_intel.routes.index', 'permission' => 'sales_intel.master.view'],
             $soon('team', 'team'),
             $soon('products', 'products'),
         ],

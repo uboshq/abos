@@ -15,4 +15,13 @@ return [
     'credit_limit' => 'Credit limit',
     'opening_due' => 'Opening due',
     'status' => 'Status',
+    'distributor' => 'Distributor',
+    'sr' => 'SR',
+    'weekday' => 'Weekday',
+    'outlet_count' => 'Outlets',
+    'route' => 'Route',
+    'route_sequence' => 'Order on route',
+    'kind' => 'Type',
+    'keeper_name' => 'Shopkeeper',
+    'keeper_phone' => 'Shopkeeper · phone',
 ];
