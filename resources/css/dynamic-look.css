@@ -1647,3 +1647,11 @@
 :root[data-ui='dynamic'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-fefce8)'],
 :root[data-ui='dynamic'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-fdf2f8)'],
 :root[data-ui='dynamic'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-f8fafc)'] { background-color: #f3f2f1 !important; }
+/* — big gradient panels (এক নজরে, মাসের লক্ষ্য …) are not BC: a white BC part with dark text; the small cue tiles inside keep their colour — */
+:root[data-ui='dynamic'] main section[style*='gradient('] { background-color: #ffffff !important; color: #323130 !important; border: 1px solid #e1dfdd !important; }
+:root[data-ui='dynamic'] main section[style*='gradient('] :not(section[style*='gradient('] [style*='gradient('], section[style*='gradient('] [style*='gradient('] *) { color: #323130 !important; border-color: #e1dfdd !important; }
+:root[data-ui='dynamic'] main section[style*='gradient('] :is(div, span):not([style*='gradient(']):not([style*='gradient('] *) { background-color: transparent !important; }
+/* — text contrast on white (axe): the cue tiles' action chip, light greens, the fund tile's change line — */
+:root[data-ui='dynamic'] main :is([data-sales-problem], [data-inv-problem], [data-acc-problem]) > span:last-child { color: #323130 !important; }
+:root[data-ui='dynamic'] main :is([style*='color: var(--color-dash-16a34a)'], [style*='color: var(--color-dash-059669)'], [style*='color: var(--color-dash-10b981)'], [style*='color: var(--color-dash-22c55e)']) { color: #107c10 !important; }
+:root[data-ui='dynamic'] main [data-fund-change] { color: #ffffff !important; }
