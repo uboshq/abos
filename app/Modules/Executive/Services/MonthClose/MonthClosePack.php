@@ -517,6 +517,8 @@ final class MonthClosePack
     {
         $from = $p->from->toDateString();
         $to = $p->to->toDateString();
+        // ⓘ চাবি বিক্রেতার id — SQL থেকে আসা সংখ্যার লেখা, PHP নিজেই int চাবি বানায়
+        /** @var array<array-key, array{billed: string, returned: string, net: string, vat: string, gross: string, count: int}> $sold */
         $sold = SalesMetrics::netBy($from, $to, SalesMetrics::sellerOfInvoiceSql(), SalesMetrics::sellerOfReturnSql());
         $targets = SalesTarget::query()->forMonth($p->month->toDateString())->get()
             ->groupBy('user_id')->map(fn ($rows) => $rows->reduce(fn (string $s, $t) => bcadd($s, (string) $t->amount, 4), '0'));
