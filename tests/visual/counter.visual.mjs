@@ -16,6 +16,8 @@ for (const look of LOOKS) {
   for (const [name, path] of PAGES) {
     test(`${name} @ ${look}`, async ({ page, context }) => {
       await context.addCookies([{ name: cookie.name, value: cookie.value, url: BASE }]);
+      // ⓘ ঘড়ি থামানো — abos-looks.visual.mjs-এর একই নিয়ম (VISUAL_NOW)
+      if (process.env.VISUAL_NOW) await page.clock.setFixedTime(new Date(process.env.VISUAL_NOW));
       const errors = [];
       page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
       await page.goto(BASE + path, { waitUntil: 'networkidle' });
