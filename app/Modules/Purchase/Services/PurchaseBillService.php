@@ -1755,7 +1755,7 @@ final class PurchaseBillService
          */
         $this->assertOrderPrices($bill);
 
-        if (bccomp($difference, '0', 4) !== 0) {
+        if (bccomp($difference, '0', 4) !== 0 && ! $this->withinTolerance($difference, $total)) {
             $this->assertDifferenceAllowed($bill, $difference);
         }
 
@@ -2468,7 +2468,8 @@ final class PurchaseBillService
         foreach ($bill->lines as $line) {
             $orderLine = $line->orderLine ?? $line->receiptLine?->orderLine;
 
-            if ($orderLine === null || bccomp((string) $line->rate, (string) $orderLine->rate, 4) === 0) {
+            if ($orderLine === null || bccomp((string) $line->rate, (string) $orderLine->rate, 4) === 0
+                || $this->withinTolerance(bcsub((string) $line->rate, (string) $orderLine->rate, 4), (string) $orderLine->rate)) {
                 continue;
             }
 
@@ -2488,6 +2489,29 @@ final class PurchaseBillService
 
             return;
         }
+    }
+
+    /**
+     * ⭐ মিলের ছাড়ের সীমা — পয়সার গোলে বিল আটকায় না (১৮ অক্টোবরের নিরীক্ষা ⚠️ ক্রয়; বাগ-সারাংশ খ-৭, ২ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ আন্তর্জাতিক চল (SAP/Dynamics-এর tolerance): টাকায় একটা সীমা আর শতাংশে একটা — যেটা বড়, সেটা খাটে।
+     * ⓘ ডিফল্ট দুটোই 0 = আগের মতো কড়া (এক পয়সাতেও থামে); মালিক বসালে তবে ছাড়। সীমার ভেতরের পার্থক্য তবু দামের-পার্থক্য
+     *    খাতে বসে, হারায় না — কেবল বিল আটকায় না।
+     */
+    private function withinTolerance(string $difference, string $base): bool
+    {
+        $read = function (string $key): string {
+            $v = trim((string) $this->settings->get($key, '0'));
+
+            return is_numeric($v) && bccomp($v, '0', 4) > 0 ? bcadd($v, '0', 4) : '0';
+        };
+
+        $amount = $read('purchase.match_tolerance_amount');
+        $percent = $read('purchase.match_tolerance_percent');
+        $byPercent = bcdiv(bcmul(ltrim($base, '-'), $percent, 8), '100', 4);
+        $limit = bccomp($amount, $byPercent, 4) >= 0 ? $amount : $byPercent;
+
+        return bccomp($limit, '0', 4) > 0 && bccomp(ltrim($difference, '-'), $limit, 4) <= 0;
     }
 
     /**

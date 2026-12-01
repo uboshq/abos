@@ -96,6 +96,41 @@ final class TheOrderRateWasNeverHeldAgainstTheBillTest extends TestCase
         $this->assertSame(['0'], $rows->except($kept)->map(fn ($v) => (string) $v)->unique()->values()->all(), '⛔ আজকের কোম্পানিতে বন্ধ লেখা হয়নি।');
     }
 
+    /**
+     * ⭐ মিলের ছাড়ের সীমা (বাগ-সারাংশ খ-৭, ২ ডিসেম্বর ২০২৬) — ডিফল্ট 0-তে পয়সার পার্থক্যেও থামে; মালিক টাকায় বা শতাংশে
+     * সীমা বসালে সীমার ভেতরে চলে, বাইরে আগের মতো থামে। দুটো সীমার বড়টা খাটে।
+     */
+    public function test_a_tolerance_lets_a_rounding_through_and_still_stops_a_real_difference(): void
+    {
+        $settings = app(SettingsService::class);
+
+        $this->expectStop(fn () => $this->bill($this->order('100'), '100.01'), '⛔ ছাড় 0, তবু পয়সার পার্থক্য পাশ');
+
+        $settings->set('purchase.match_tolerance_amount', '0.05');
+        $this->assertSame(DocumentStatus::CONFIRMED, $this->bill($this->order('100'), '100.04')->status, '⛔ ৳০.০৫ সীমার ভেতরের পার্থক্যও থামল');
+        $this->expectStop(fn () => $this->bill($this->order('100'), '100.10'), '⛔ ৳০.০৫ সীমার বাইরের পার্থক্য পাশ');
+
+        // ⓘ শতাংশ বড় হলে সেটা খাটে: ১% × ১০০ = ৳১
+        $settings->set('purchase.match_tolerance_percent', '1');
+        $this->assertSame(DocumentStatus::CONFIRMED, $this->bill($this->order('100'), '100.90')->status, '⛔ ১% সীমার ভেতরে থামল');
+        $this->expectStop(fn () => $this->bill($this->order('100'), '101.50'), '⛔ ১% সীমার বাইরে পাশ');
+
+        // ⓘ ভুল লেখা (সংখ্যা নয়) মানে সীমা নেই — কড়াই থাকে
+        $settings->set('purchase.match_tolerance_amount', 'abc');
+        $settings->set('purchase.match_tolerance_percent', '');
+        $this->expectStop(fn () => $this->bill($this->order('100'), '100.01'), '⛔ ভুল লেখা সীমা ছাড় দিয়ে দিল');
+    }
+
+    private function expectStop(callable $make, string $why): void
+    {
+        try {
+            $make();
+            $this->fail($why);
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('lines', $e->errors());
+        }
+    }
+
     private function order(string $rate): PurchaseOrder
     {
         $orders = app(PurchaseOrderService::class);

@@ -9,6 +9,8 @@ return [
     'unloading_rate_per_carton' => 'Unloading rate per carton (Tk) — the expected unloading cost is cartons × this rate',
     'block_price_mismatch' => 'Block a bill whose value does not match the receipt',
     'block_order_price_mismatch' => 'Block a bill whose rate does not match the order',
+    'match_tolerance_amount' => 'Match tolerance — amount (a difference within it does not block the bill)',
+    'match_tolerance_percent' => 'Match tolerance — percent (applies when larger than the amount)',
     'payment_three_hands' => 'Proposer, approver and payer are three different people',
     'requisition_maker_checker' => 'Whoever asks for a requisition does not approve it',
 

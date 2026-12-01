@@ -818,6 +818,12 @@ return [
             'default' => true,
             'group' => 'entry',
         ],
+        /*
+         * ⭐ মিলের ছাড়ের সীমা — টাকায় আর শতাংশে, যেটা বড় সেটা (বাগ-সারাংশ খ-৭, ২ ডিসেম্বর ২০২৬; [[PurchaseBillService::withinTolerance()]])।
+         * ⓘ ডিফল্ট 0 = আগের মতো কড়া। ⛔ কেবল মালিক — টাকার নিয়ম শিথিল করার ঘর।
+         */
+        ['key' => 'purchase.match_tolerance_amount', 'super_admin_only' => true, 'label' => 'purchase::settings.match_tolerance_amount', 'type' => 'string', 'default' => '0', 'group' => 'entry'],
+        ['key' => 'purchase.match_tolerance_percent', 'super_admin_only' => true, 'label' => 'purchase::settings.match_tolerance_percent', 'type' => 'string', 'default' => '0', 'group' => 'entry'],
         [
             /*
              * ⭐ প্রস্তাবক ≠ সইদাতা ≠ টাকাদাতা — টাকা আসা-যাওয়ার পরিকল্পনা, ধাপ খ ১২ (৭ অক্টোবর ২০২৬)।
