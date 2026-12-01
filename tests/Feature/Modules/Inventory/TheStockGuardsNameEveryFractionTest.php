@@ -258,6 +258,43 @@ final class TheStockGuardsNameEveryFractionTest extends TestCase
         $this->assertInstanceOf(StockMovement::class, $out[0], '⛔ তাকে ১০ থাকতেও বিনাশের ৫ "পাওয়া যায় না" বলে থামল।');
     }
 
+    /**
+     * ⭐ বাছা লটে ঠিক যতটা আছে, ততটাই যায় — "কম আছে" কেবল কম থাকলে (Infection, ১ ডিসেম্বর ২০২৬: বাছা লটের
+     * `bccomp($have, $qty) < 0` → `<= 0` টিকে ছিল — তাহলে লটের শেষ কার্টনটা কখনো বিক্রি হত না)।
+     */
+    public function test_a_chosen_lot_gives_exactly_what_it_has(): void
+    {
+        $p = $this->product(lots: true);
+        $lot = $this->lotWith($p, 'EX', floor: '10');
+
+        $moves = $this->sell($p, '10', batch: $lot);
+
+        $this->assertCount(1, $moves);
+        $this->assertSame((int) $lot->id, (int) $moves[0]->batch_id, '⛔ বাছা লট থেকে যায়নি।');
+        $this->assertSame(0, bccomp((string) $moves[0]->floor_change, '-10', 4), '⛔ বাছা লটের পুরো ১০ বের হয়নি।');
+    }
+
+    /**
+     * ⭐ লট না বললে মেয়াদ পেরোনো লট থেকে বিক্রি হয় না — ডিফল্ট `anyLot: false` (মজুদ ছ১৩; Infection, ১ ডিসেম্বর ২০২৬:
+     * ডিফল্ট `true` করলেও টিকে ছিল)। ⓘ আগে-মেয়াদ আগে (FEFO) হলেও মেয়াদ পেরোনোটা বাদ, তাই নতুন লট থেকে যায়।
+     */
+    public function test_an_unnamed_lot_sale_never_takes_from_an_expired_lot(): void
+    {
+        $p = $this->product(lots: true);
+        $expired = Batch::query()->create(['product_id' => $p->id, 'batch_no' => 'OLD-'.$p->id,
+            'expiry_date' => now()->subDays(3)->toDateString(), 'mrp' => '100']);
+        $this->out($p, floor: '5', batch: $expired);
+        $fresh = $this->lotWith($p, 'NEW', floor: '5');
+
+        $moves = $this->sell($p, '5');
+
+        $this->assertNotEmpty($moves);
+        foreach ($moves as $m) {
+            $this->assertNotSame((int) $expired->id, (int) $m->batch_id, '⛔ মেয়াদ পেরোনো লট থেকে বিক্রি হল।');
+        }
+        $this->assertSame((int) $fresh->id, (int) $moves[0]->batch_id);
+    }
+
     // ── সাহায্য ─────────────────────────────────────────────────────────
 
     private function hold(Product $p, string $qty, ?string $sourceType = null, ?int $sourceId = null): StockMovement
