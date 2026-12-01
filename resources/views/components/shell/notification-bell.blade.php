@@ -49,7 +49,7 @@
 {{-- ⓘ data-notification-bell — যন্ত্রের সতর্কতা এখন কেবল এখানে আর উপরের ব্যানারে, নিচের বারে নয়; পরীক্ষা এই ঘরটা ধরে
      দেখে সতর্কতা হারায়নি (পাতা সাজানো ধাপ ১, ১০ অক্টোবর ২০২৬) --}}
 <div x-data="notifyBell" class="relative" data-notify-bell-root data-notification-bell
-     data-count="{{ $total }}" data-base="{{ count($notices) }}"
+     data-count="{{ $total }}" data-base="{{ count($notices) }}" data-label="{{ __('core.notice.title') }}"
      data-poll-seconds="{{ $pollSeconds }}" data-poll-url="{{ auth()->check() ? route('notifications.unread-count') : '' }}">
     <button type="button"
             @click="toggle"
@@ -59,7 +59,8 @@
             class="relative flex size-(--spacing-touch) items-center justify-center rounded-(--radius-field)
                    text-(--color-ink-muted) transition-colors hover:bg-(--color-surface-hover)"
             title="{{ __('core.notice.title') }}"
-            aria-label="{{ __('core.notice.title') }}">
+            aria-label="{{ __('core.notice.title') }}{{ $total > 0 ? ' ('.$total.')' : '' }}"
+            :aria-label="label()">
         {{-- ঘণ্টাটা আঁকা, ইমোজি নয়।
 
              আগে এখানে ইমোজি ছিল, যুক্তি ছিল "ubos-dms-এও তাই, তাই দুই
