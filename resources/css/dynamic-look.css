@@ -1742,3 +1742,5 @@
 :root[data-ui='dynamic'] main [style*='background: var(--color-dash-475569)'],
 :root[data-ui='dynamic'] main [style*='background: var(--color-dash-334155)'] { background-color: #605e5c !important; }
 :root[data-ui='dynamic'] main :is([style*='color: var(--color-dash-64748b)'], [style*='color: var(--color-dash-6b7280)']) { color: #605e5c !important; }
+:root[data-ui='dynamic'] main :is([style*='background: var(--color-dash-38bdf8)'], [style*='background: var(--color-dash-bae6fd)']) { background-color: #005a9e !important; }
+:root[data-ui='dynamic'] main :is([style*='color: var(--color-dash-f43f5e)'], [style*='color: var(--color-dash-ef4444)'], [style*='color: var(--color-dash-fb7185)']) { color: #a4262c !important; }
