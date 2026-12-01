@@ -28,7 +28,8 @@
                 @if ($svg === null)
                     <div class="viz-empty" data-viz-empty>{{ __('core.viz.empty') }}</div>
                 @else
-                    <div class="viz-plot">{!! $svg !!}</div>
+                    {{-- ⓘ নাম ঘরটায় (চার্টের শিরোনাম), ভিতরের svg সাজ — axe svg-img-alt: নামহীন role="img" ছিল (১ ডিসেম্বর ২০২৬) --}}
+                    <div class="viz-plot" role="img" aria-label="{{ $card['title'] }}">{!! str_replace('role="img"', 'aria-hidden="true"', $svg) !!}</div>
                 @endif
 
                 <footer class="viz-foot">
