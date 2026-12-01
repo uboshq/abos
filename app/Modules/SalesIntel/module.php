@@ -95,10 +95,20 @@ return [
         // ⭐ ধাপ ২ — মাস্টার তালিকা (এলাকা, দল, ডিস্ট্রিবিউটর, রুট, দোকান)
         'sales_intel.master.view',
         'sales_intel.master.manage',
+        // ⭐ ধাপ ৩ — এন্ট্রি: লেখা/জমা, আর যাচাই (AM — নিজের এন্ট্রিতে নয়)
+        'sales_intel.entry.create',
+        'sales_intel.entry.approve',
     ],
 
     'role_templates' => [
-        'Manager' => ['sales_intel.view', 'sales_intel.master.view', 'sales_intel.master.manage'],
+        'Manager' => ['sales_intel.view', 'sales_intel.master.view', 'sales_intel.master.manage', 'sales_intel.entry.create', 'sales_intel.entry.approve'],
+    ],
+
+    // ⭐ অনুমোদন ABOS-এর ইঞ্জিনে (পরিকল্পনা §৫) — ছক না থাকলে স্বয়ংক্রিয় পাশ নেই, AM-এর যাচাই ([[EntryService]])
+    'approvals' => ['entry' => 'sales_intel::message.entry_approval'],
+
+    'listeners' => [
+        \App\Core\Events\ApprovalDecided::class => [\App\Modules\SalesIntel\Listeners\MoveTheEntryOnItsDecision::class],
     ],
 
     /*
