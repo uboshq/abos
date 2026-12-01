@@ -51,11 +51,12 @@ return [
             $soon('products', 'products'),
         ],
         'transactions' => [
-            $soon('ims', 'ims'),
+            // ⭐ ধাপ ৩ — তৈরি (১ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.ims', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'secondary'], 'permission' => 'sales_intel.entry.create'],
             $soon('delivery', 'delivery'),
             $soon('returns', 'returns'),
             $soon('collection', 'collection'),
-            $soon('primary', 'primary'),
+            ['label' => 'sales_intel::menu.primary', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'primary'], 'permission' => 'sales_intel.entry.create'],
             $soon('distributor-summary', 'distributor_summary'),
             $soon('reconcile', 'reconcile'),
             $soon('incentive-schemes', 'incentive_schemes'),

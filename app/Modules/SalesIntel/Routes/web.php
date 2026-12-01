@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\SalesIntel\Http\Controllers\DistributorController;
+use App\Modules\SalesIntel\Http\Controllers\EntryController;
 use App\Modules\SalesIntel\Http\Controllers\OutletController;
 use App\Modules\SalesIntel\Http\Controllers\SalesRouteController;
 use App\Modules\SalesIntel\Http\Controllers\SoonController;
@@ -33,6 +34,12 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     Route::post('/outlets', [OutletController::class, 'store'])->name('outlets.store');
     Route::get('/outlets/{outlet}/edit', [OutletController::class, 'edit'])->name('outlets.edit');
     Route::put('/outlets/{outlet}', [OutletController::class, 'update'])->name('outlets.update');
+
+    // ⭐ ধাপ ৩ — সেকেন্ডারি আর প্রাইমারি এন্ট্রি (অনুমতি controller-এ: sales_intel.entry.create)
+    Route::get('/entries/{kind}/create', [EntryController::class, 'create'])->whereIn('kind', EntryController::SCREEN_KINDS)->name('entries.create');
+    Route::post('/entries/{kind}', [EntryController::class, 'store'])->whereIn('kind', EntryController::SCREEN_KINDS)->name('entries.store');
+    Route::get('/entries/{entry}/edit', [EntryController::class, 'edit'])->whereNumber('entry')->name('entries.edit');
+    Route::put('/entries/{entry}', [EntryController::class, 'update'])->whereNumber('entry')->name('entries.update');
 
     Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
 });

@@ -7,4 +7,7 @@ return [
     'new_distributor' => 'New distributor',
     'new_route' => 'New route',
     'new_outlet' => 'New outlet',
+    'remove_line' => 'Remove line',
+    'keep_draft' => 'Keep draft',
+    'submit' => 'Submit',
 ];

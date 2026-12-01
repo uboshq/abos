@@ -7,4 +7,7 @@ return [
     'new_distributor' => 'নতুন ডিস্ট্রিবিউটর',
     'new_route' => 'নতুন রুট',
     'new_outlet' => 'নতুন দোকান',
+    'remove_line' => 'সারি সরান',
+    'keep_draft' => 'খসড়া রাখুন',
+    'submit' => 'জমা দিন',
 ];

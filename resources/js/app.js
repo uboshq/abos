@@ -23,6 +23,7 @@ import partySearch from './party-search.js'
 import directSale from './counter/direct-sale.js'
 import directPurchase from './counter/direct-purchase.js'
 import openingCart from './counter/opening-cart.js'
+import siEntry from './sales-intel/entry.js'
 import { registerComponents } from './components/index.js'
 import { installFieldNames } from './name-bare-fields.js'
 import { foldRowActs } from './fold-row-acts.js'
@@ -120,6 +121,8 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('directPurchase', directPurchase)
     // ⭐ খোলা মজুদের কার্ট — সার্চ, ফ্রি, দাম, Enter = পরের ঘর (মালিক, ৬ অক্টোবর ২০২৬)
     Alpine.data('openingCart', openingCart)
+    // ⭐ সেলস ইন্টেলিজেন্সের এন্ট্রি — কার্টন + পিস, পণ্য ধরে / মোট টাকায় (মালিক "ok", ১ ডিসেম্বর ২০২৬)
+    Alpine.data('siEntry', siEntry)
 
     /*
      * ⭐ ডকুমেন্টের স্ক্যান ও OCR — ব্রাউজারে, নিজের সার্ভারের ফাইলে (ডকুমেন্ট পরিকল্পনা §৭; ৯ অক্টোবর ২০২৬)।
