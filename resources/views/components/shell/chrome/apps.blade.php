@@ -67,18 +67,18 @@
                     <a href="{{ $links[0]['url'] }}" @class(['odoo-menu-btn', 'is-here' => $here]) @if ($here) aria-current="page" @endif>{{ $links[0]['label'] }}</a>
                 @elseif ($links->isNotEmpty())
                     <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
-                        <button type="button" @click="open = ! open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu"
+                        <button type="button" @click="open = ! open" :aria-expanded="open ? 'true' : 'false'"
                                 @class(['odoo-menu-btn', 'is-here' => $here])>{{ $title }}</button>
-                        <div x-show="open" x-cloak class="odoo-menu-dd pops-onto-page" role="menu">
-                            {{-- ⓘ ভাগ থাকলে প্রতিটা ভাগ একটা `role="group"` (মেনুর ভিতরে খালি লেখা চলে না — ARIA), মাথাটা তার নাম --}}
+                        <div x-show="open" x-cloak class="odoo-menu-dd pops-onto-page">
+                            {{-- ⓘ ভাগ থাকলে প্রতিটা ভাগ একটা `role="group"`, মাথাটা তার নাম। ২ ডিসেম্বর ২০২৬: এটা লিংকের তালিকা (disclosure), ARIA-র `menu` নয় — `menu` তীর-চাবির আচরণ দাবি করে, যা এখানে নেই (web-design-guidelines) --}}
                             @php $groups = $links->groupBy(fn ($i) => $i['odoo_head'] ?? ''); @endphp
                             @foreach ($groups as $sec => $rows)
-                                <div @if ($groups->count() > 1) role="group" aria-label="{{ $sec }}" class="odoo-menu-grp" @else role="none" @endif>
+                                <div @if ($groups->count() > 1) role="group" aria-label="{{ $sec }}" class="odoo-menu-grp" @endif>
                                     @if ($groups->count() > 1)
                                         <p class="odoo-menu-sec" aria-hidden="true">{{ $sec }}</p>
                                     @endif
                                     @foreach ($rows as $item)
-                                        <a href="{{ $item['url'] }}" role="menuitem" @if ($item['active']) aria-current="page" @endif>{{ $item['label'] }}</a>
+                                        <a href="{{ $item['url'] }}" @if ($item['active']) aria-current="page" @endif>{{ $item['label'] }}</a>
                                     @endforeach
                                 </div>
                             @endforeach
@@ -121,7 +121,8 @@
                                                 text-(--color-ink-muted)" aria-hidden="true">
                     <path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z"/>
                 </svg>
-                <input type="text" data-launcher-search x-ref="q" x-model="q"
+                <input type="search" data-launcher-search x-ref="q" x-model="q"
+                       aria-label="{{ __('core.ui.launcher_search') }}" autocomplete="off"
                        placeholder="{{ __('core.ui.launcher_search') }}"
                        class="w-full bg-transparent text-sm outline-none">
             </label>
