@@ -846,3 +846,223 @@
 :root[data-ui='fno'] main :is([data-state-pill], [data-var], [data-user-reset], button.rounded-full, a.rounded-full) { border-radius: 0 !important; }
 :root[data-ui='fno'] main a[data-today-work] { border-radius: 0 !important; }
 :root[data-ui='fno'] main div.mb-3.flex.items-baseline { background-image: none !important; }
+
+/* ══ BOARDS — every dashboard in the vendor's own pattern (2 Dec 2026; owner: "ড্যাশবোর্ডগুলো আগেরগুলাই রয়ে গেছে … তাদের মতো করে
+   ড্যাশবোর্ডগুলো হয় নাই") ══════════════════════════════════════════════════════════════════════════════════════════════
+   The module boards (sales, inventory, accounts, finance …) draw their parts with INLINE styles (--color-dash-* colours), so the
+   rules match the inline declarations themselves, by widget kind, and override them with !important:
+     · gradient fill            → one flat F&O colour (#1a52b8), white text kept readable — F&O's summary tiles are flat blue with white figures
+     · rounded corners / pills  → F&O's own radius (0); round dots (50%) stay round
+     · coloured glow shadows    → F&O's tile shadow
+     · coloured top/left stripe → F&O's neutral 1px line (#e1dfdd)
+   ⓘ Presentation only: every figure, link and chart stays exactly where it was (no figure lost). */
+:root[data-ui='fno'] main :is([style*='linear-gradient'], [style*='radial-gradient']) {
+    background-image: none !important;
+    background-color: #1a52b8 !important;
+}
+:root[data-ui='fno'] main [style*='border-radius']:not([style*='50%']) { border-radius: 0 !important; }
+:root[data-ui='fno'] main [style*='box-shadow'] { box-shadow: 0 1.6px 3.6px rgba(0, 0, 0, .13), 0 .3px .9px rgba(0, 0, 0, .11) !important; }
+:root[data-ui='fno'] main :is([style*='border-top: 0.'], [style*='border-top: 2px solid var(--color-dash-'], [style*='border-top: 3px'],
+    [style*='border-top: 4px'], [style*='border-top: 5px'], [style*='border-top: 6px']):not([style*='f1f2f7']) {
+    border-top: 1px solid #e1dfdd !important;
+}
+:root[data-ui='fno'] main :is([style*='border-left: 0.'], [style*='border-left: 3px'], [style*='border-left: 4px'], [style*='border-left: 5px']) {
+    border-left: 1px solid #e1dfdd !important;
+}
+/* the home's chart cards and the daily summary carry the same stripe from a class, not inline */
+:root[data-ui='fno'] main :is([data-picture], [data-daily], [data-fund-tile], [data-ratio], [data-acc-tax-row]) {
+    border-top-color: #e1dfdd !important;
+    border-top-width: 1px !important;
+    border-radius: 0 !important;
+}
+/* — board gradients by hue family (series stay apart), each a flat fno colour dark enough for white text — */
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-fdba74)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-fb923c)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-f97316)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-ea580c)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-c2410c)'] { background-color: #a74109 !important; }
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-4ade80)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-22c55e)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-16a34a)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-86efac)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-34d399)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-10b981)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-059669)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-6ee7b7)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-a7f3d0)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-047857)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-065f46)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-15803d)'] { background-color: #107c10 !important; }
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-60a5fa)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-3b82f6)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-2563eb)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-1d4ed8)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-7dd3fc)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-0ea5e9)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-0369a1)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-0284c7)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-67e8f9)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-0891b2)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-0c4a6e)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-0e7490)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-93c5fd)'] { background-color: #1a52b8 !important; }
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-5eead4)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-2dd4bf)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-14b8a6)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-0d9488)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-0f766e)'] { background-color: #006a6e !important; }
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-c4b5fd)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-a78bfa)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-8b5cf6)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-7c3aed)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-6d28d9)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-818cf8)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-6366f1)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-4f46e5)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-4338ca)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-a855f7)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-7e22ce)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-4c1d95)'] { background-color: #5c2e91 !important; }
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-f9a8d4)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-ec4899)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-db2777)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-be185d)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-fca5a5)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-f87171)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-ef4444)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-dc2626)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-b91c1c)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-fb7185)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-f43f5e)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-e11d48)'] { background-color: #a4262c !important; }
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-fbbf24)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-f59e0b)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-d97706)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-ca8a04)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-fde047)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-facc15)'] { background-color: #8a6d1b !important; }
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-cbd5e1)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-94a3b8)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-64748b)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-475569)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-334155)'] { background-color: #605e5c !important; }
+/* — light pastel chips (dark or coloured text on a pale gradient) → the look's light neutral, text colour kept — */
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-fef2f2)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-fee2e2)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-fff7ed)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-ffedd5)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-fed7aa)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-dbeafe)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-e0e7ff)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-ecfdf5)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-d1fae5)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-ffe4e6)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-f0fdf4)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-eff6ff)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-f5f3ff)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-fefce8)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-fdf2f8)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='gradient(135deg, var(--color-dash-f8fafc)'] { background-color: #f3f2f1 !important; }
+
+/* — ABOS's coloured top stripes outside the boards (2 Dec 2026; crawler's stripe rule): voucher cards, inbox filters, the
+     working-capital sales box, mail signature/template gallery, net-amount box, role cards' ::after bar — neutral line — */
+:root[data-ui='fno'] main :is(.tv-card, [data-inbox-filters], [data-sum-net-box], .money-net, table, [data-flow-list]) { border-top-color: #e1dfdd !important; }
+:root[data-ui='fno'] main [data-wc-sales] > div { border-color: #e1dfdd !important; }
+:root[data-ui='fno'] main :is(.s.on, .t.on) { border-color: #1b1a19 !important; }
+:root[data-ui='fno'] main .list-card::after { display: none !important; }
+/* — big gradient panels (এক নজরে, মাসের লক্ষ্য …) are not BC: a white F&O workspace part with dark text; the small cue tiles inside keep their colour — */
+:root[data-ui='fno'] main section[style*='gradient('] { background-color: #ffffff !important; color: #1b1a19 !important; border: 1px solid #e1dfdd !important; }
+:root[data-ui='fno'] main section[style*='gradient('] :not(section[style*='gradient('] [style*='gradient('], section[style*='gradient('] [style*='gradient('] *) { color: #1b1a19 !important; border-color: #e1dfdd !important; }
+:root[data-ui='fno'] main section[style*='gradient('] :is(div, span):not([style*='gradient(']):not([style*='gradient('] *) { background-color: transparent !important; }
+/* — text contrast on white (axe): the cue tiles' action chip, light greens, the fund tile's change line — */
+:root[data-ui='fno'] main :is([data-sales-problem], [data-inv-problem], [data-acc-problem]) > span:last-child { color: #1b1a19 !important; }
+:root[data-ui='fno'] main :is([style*='color: var(--color-dash-16a34a)'], [style*='color: var(--color-dash-059669)'], [style*='color: var(--color-dash-10b981)'], [style*='color: var(--color-dash-22c55e)']) { color: #107c10 !important; }
+:root[data-ui='fno'] main [data-fund-change] { color: #ffffff !important; }
+/* — specificity: the panel rule must beat the hue-family rule (both match the same inline gradient) — */
+:root[data-ui='fno'] main section[style*='gradient('][style*='gradient('][style*='gradient('] { background-color: #ffffff !important; color: #1b1a19 !important; border: 1px solid #e1dfdd !important; border-radius: 0 !important; }
+:root[data-ui='fno'] main [data-inv-value-corner] { border-radius: 0 !important; }
+/* yellow cue tile: darker gold so white text passes AA */
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-fbbf24)'], :root[data-ui='fno'] main [style*='gradient('][style*='dash-f59e0b)'],
+:root[data-ui='fno'] main [style*='gradient('][style*='dash-d97706)'], :root[data-ui='fno'] main [style*='gradient('][style*='dash-ca8a04)'] { background-color: #6d5300 !important; }
+/* light text colours on white → F&O's darker equivalents (AA) */
+:root[data-ui='fno'] main :is([style*='color: var(--color-dash-ea580c)'], [style*='color: var(--color-dash-f97316)'], [style*='color: var(--color-dash-fb923c)']) { color: #a74109 !important; }
+:root[data-ui='fno'] main :is([style*='color: var(--color-dash-d97706)'], [style*='color: var(--color-dash-f59e0b)'], [style*='color: var(--color-dash-ca8a04)']) { color: #6d5300 !important; }
+:root[data-ui='fno'] main :is([style*='color: var(--color-dash-0ea5e9)'], [style*='color: var(--color-dash-0284c7)'], [style*='color: var(--color-dash-3b82f6)']) { color: #1a52b8 !important; }
+:root[data-ui='fno'] main :is([style*='color: var(--color-dash-8b5cf6)'], [style*='color: var(--color-dash-a855f7)']) { color: #5c2e91 !important; }
+/* cue tiles' severity chip: no translucent white fill (it washed the white text out on gold) — a thin outline like F&O's status chip */
+:root[data-ui='fno'] main :is([data-sales-problem], [data-inv-problem], [data-acc-problem]) > span:first-child > span:last-child { background: transparent !important; border: 1px solid currentColor; }
+:root[data-ui='fno'] main :is([style*='color: var(--color-dash-0d9488)'], [style*='color: var(--color-dash-14b8a6)'], [style*='color: var(--color-dash-0f766e)']) { color: #006a6e !important; }
+:root[data-ui='fno'] main :is([style*='color: var(--color-dash-94a3b8)'], [style*='color: var(--color-dash-9ca3af)']) { color: #605e5c !important; }
+:root[data-ui='fno'] main [style*='background: var(--color-dash-fdba74)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-fb923c)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-f97316)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-ea580c)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-c2410c)'] { background-color: #a74109 !important; }
+:root[data-ui='fno'] main [style*='background: var(--color-dash-4ade80)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-22c55e)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-16a34a)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-86efac)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-34d399)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-10b981)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-059669)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-6ee7b7)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-a7f3d0)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-047857)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-065f46)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-15803d)'] { background-color: #107c10 !important; }
+:root[data-ui='fno'] main [style*='background: var(--color-dash-60a5fa)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-3b82f6)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-2563eb)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-1d4ed8)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-7dd3fc)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-0ea5e9)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-0369a1)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-0284c7)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-67e8f9)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-0891b2)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-0c4a6e)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-0e7490)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-93c5fd)'] { background-color: #1a52b8 !important; }
+:root[data-ui='fno'] main [style*='background: var(--color-dash-5eead4)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-2dd4bf)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-14b8a6)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-0d9488)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-0f766e)'] { background-color: #006a6e !important; }
+:root[data-ui='fno'] main [style*='background: var(--color-dash-c4b5fd)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-a78bfa)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-8b5cf6)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-7c3aed)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-6d28d9)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-818cf8)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-6366f1)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-4f46e5)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-4338ca)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-a855f7)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-7e22ce)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-4c1d95)'] { background-color: #5c2e91 !important; }
+:root[data-ui='fno'] main [style*='background: var(--color-dash-f9a8d4)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-ec4899)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-db2777)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-be185d)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-fca5a5)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-f87171)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-ef4444)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-dc2626)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-b91c1c)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-fb7185)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-f43f5e)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-e11d48)'] { background-color: #a4262c !important; }
+:root[data-ui='fno'] main [style*='background: var(--color-dash-fbbf24)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-f59e0b)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-d97706)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-ca8a04)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-fde047)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-facc15)'] { background-color: #6d5300 !important; }
+:root[data-ui='fno'] main [style*='background: var(--color-dash-cbd5e1)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-94a3b8)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-64748b)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-475569)'],
+:root[data-ui='fno'] main [style*='background: var(--color-dash-334155)'] { background-color: #605e5c !important; }
+:root[data-ui='fno'] main :is([style*='color: var(--color-dash-64748b)'], [style*='color: var(--color-dash-6b7280)']) { color: #605e5c !important; }
+:root[data-ui='fno'] main :is([style*='background: var(--color-dash-38bdf8)'], [style*='background: var(--color-dash-bae6fd)']) { background-color: #1a52b8 !important; }
+:root[data-ui='fno'] main :is([style*='color: var(--color-dash-f43f5e)'], [style*='color: var(--color-dash-ef4444)'], [style*='color: var(--color-dash-fb7185)']) { color: #a4262c !important; }
