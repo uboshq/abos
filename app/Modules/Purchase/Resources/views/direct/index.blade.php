@@ -87,6 +87,12 @@
                   'needSalesPrice' => __('purchase::message.need_sales_price'),
                   'needPricedLines' => __('purchase::message.need_priced_lines'),
 
+                  {{-- ⭐ অনেক পণ্যের শীট (মালিকের ok, ৩০ নভেম্বর ২০২৬) — কেন খুলল না, কোন সারিতে থামল --}}
+                  'manyNeedSupplier' => __('purchase::message.many_need_supplier'),
+                  'manyStopped' => __('purchase::message.many_stopped'),
+                  'manyNeedQty' => __('purchase::message.many_need_qty'),
+                  'manyLast' => __('purchase::field.many_last'),
+
                   {{-- ⭐ আনলোডিং বিলের পপআপ — ডানের এক লাইন আর পাঠানোর আগের পাহারা ([[LabourCost::read()]]-এর একই বার্তা) --}}
                   'unloadModes' => collect(\App\Modules\Supplier\Services\LabourCost::UNLOADING)
                       ->mapWithKeys(fn ($m) => [$m => __('supplier::labour.mode_'.$m)])->all(),
@@ -659,6 +665,8 @@
         {{-- ✓ শেষবার পাকা করার পপআপ (মালিক, ২৮ নভেম্বর ২০২৬) — কেবল ABOS-এর রূপে --}}
         @if ($abosLook)
             @include('purchase::direct.partials.final-confirm')
+            {{-- ⭐ অনেক পণ্য — পুরো পর্দার শীট (মালিকের ok, ৩০ নভেম্বর ২০২৬) --}}
+            @include('purchase::direct.partials.many-sheet')
         @endif
 
         {{-- ══ আনলোডিং বিল — পপআপ, পর্দার ঠিক মাঝে ═══════════════════════
