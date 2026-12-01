@@ -34,7 +34,7 @@
     <div class="dyn-nav-row">
         <a href="{{ route('dashboard') }}" class="dyn-co" data-dyn-company>{{ $company?->name() ?? 'ABOS' }}</a>
 
-        <div class="dyn-menus" data-dyn-menus aria-label="{{ __('core.a11y.module_navigation') }}" role="navigation">
+        <nav class="dyn-menus" data-dyn-menus aria-label="{{ __('core.a11y.module_navigation') }}">
             @foreach ($bcMenus as $module)
                 @php $isOn = collect($module['groups'])->flatten(1)->contains('active', true); @endphp
                 <div class="dyn-menu" data-dyn-menu data-bc-menu="{{ $module['key'] }}"
@@ -68,7 +68,7 @@
                     </template>
                 </div>
             @endforeach
-        </div>
+        </nav>
 
         {{-- ⭐ "সব রিপোর্ট" — BC-র "All Reports": Role Explorer, কেবল রিপোর্ট, BC-র এলাকা ধরে --}}
         @if ($bcReports !== [])
@@ -158,16 +158,18 @@
         const tabs = () => document.querySelectorAll('main section[data-boxed] > h2:first-child').forEach((head) => {
             const section = head.parentElement;
             if (head.querySelector('.dyn-ft-toggle') || section.children.length < 2) { return; }
-            const toggle = document.createElement('span');
+            // ⓘ ২ ডিসেম্বর ২০২৬ — আসল <button> (Tab-এ পৌঁছায়, Enter/Space-এ চলে); মাথায় চাপলেও আগের মতো গুটায় (web-design-guidelines)
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
             toggle.className = 'dyn-ft-toggle';
             toggle.textContent = less;
+            toggle.setAttribute('aria-expanded', 'true');
             head.appendChild(toggle);
-            head.setAttribute('aria-expanded', 'true');
             head.addEventListener('click', (event) => {
                 if (event.target.closest('a, button, input, select, textarea, label') && !event.target.closest('.dyn-ft-toggle')) { return; }
                 const folded = section.toggleAttribute('data-dyn-folded');
                 toggle.textContent = folded ? more : less;
-                head.setAttribute('aria-expanded', folded ? 'false' : 'true');
+                toggle.setAttribute('aria-expanded', folded ? 'false' : 'true');
             });
         });
         if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', tabs); } else { tabs(); }
