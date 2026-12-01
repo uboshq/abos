@@ -43,7 +43,8 @@ return [
         ],
         'master' => [
             $soon('geography', 'geography'),
-            $soon('distributors', 'distributors'),
+            // ⭐ ধাপ ২ — তৈরি (১ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.distributors', 'icon' => 'truck', 'route' => 'sales_intel.distributors.index', 'permission' => 'sales_intel.master.view'],
             $soon('outlets', 'outlets'),
             $soon('routes', 'routes'),
             $soon('team', 'team'),

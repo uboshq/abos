@@ -22,7 +22,7 @@ final class SoonController
      */
     public const PAGES = [
         'dashboard' => ['dashboard', 5], 'today' => ['today', 3],
-        'geography' => ['geography', 2], 'distributors' => ['distributors', 2], 'outlets' => ['outlets', 2],
+        'geography' => ['geography', 2], 'outlets' => ['outlets', 2],
         'routes' => ['routes', 2], 'team' => ['team', 2], 'products' => ['products', 2],
         'ims' => ['ims', 3], 'delivery' => ['delivery', 3], 'returns' => ['returns', 3], 'collection' => ['collection', 3],
         'primary' => ['primary', 3], 'distributor-summary' => ['distributor_summary', 5], 'reconcile' => ['reconcile', 3],
