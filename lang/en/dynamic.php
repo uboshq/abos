@@ -28,4 +28,23 @@ return [
     'all_clear' => 'All clear',
     'in_hand' => 'In hand',
     'slide' => 'Show insight :number',
+    // ⓘ the counter drawn as a Business Central document page (30 Nov 2026): FastTab and FactBox heads
+    'ft_general' => 'General',
+    'ft_lines' => 'Lines',
+    'fb_statistics' => 'Statistics',
+    // ⭐ BC-র মেনু আর Role Explorer-এর এলাকা — Microsoft-এর নিজের শব্দ, আক্ষরিক (১ ডিসেম্বর ২০২৬; MODULES.md)
+    'bc_finance' => 'Finance',
+    'bc_journals' => 'Journals',
+    'bc_cash' => 'Cash Management',
+    'bc_cost' => 'Cost Accounting',
+    'bc_fixed_assets' => 'Fixed Assets',
+    'bc_posted' => 'Posted Documents',
+    'all_reports' => 'All Reports',
+    'area_finance' => 'Finance',
+    'area_sales' => 'Sales And Marketing',
+    'area_purchasing' => 'Purchasing',
+    'area_warehouse' => 'Warehouse',
+    'area_approvals' => 'Approvals',
+    'area_admin' => 'Administration',
+    'area_other' => 'Other',
 ];

@@ -99,7 +99,8 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         ],
         'dynamic' => [
             'accent' => 'fluent',
-            'band' => 'chevrons',
+            // ⓘ ৩০ নভেম্বর ২০২৬, মালিকের আদেশে: Business Central-এ তীর-পটি নেই — 'chevrons' → 'none' ([[DynamicIsBusinessCentralWithNoStageBandTest]])
+            'band' => 'none',
             'blurb' => 'core.ui.dynamic_blurb',
             'commands' => 'bar',
             'density' => 'dense',
