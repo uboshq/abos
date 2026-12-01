@@ -33,6 +33,37 @@ describe('siEntry — carton + piece and the money', () => {
         expect(c.netWrong()).toBe(true)
     })
 
+    it('delivery (sample v3 screen 7): 120 sent, 118 reached × 45 = 5,310; bill 9,240, net 9,150', () => {
+        const c = siEntry()
+        c.kind = 'delivery'
+        c.mode = 'product'
+        c.discount = ''
+        c.rows = [
+            { carton: 24, rate: '45', ctn: 5, pcs: 0, ectn: 4, epcs: 22, rctn: 0, rpcs: 0, fctn: 0, fpcs: 0, reason: '' },
+            { carton: 12, rate: '160', ctn: 2, pcs: 0, ectn: 2, epcs: 0, rctn: 0, rpcs: 0, fctn: 0, fpcs: 0, reason: '' },
+        ]
+        expect(lineAmount(c.rows[0], 'delivery')).toBe(5310)
+        expect(c.sums).toEqual({ gross: 9240, ret: 90, discount: 0, net: 9150 })
+        expect(c.shortText(c.rows[0])).toBe('2 পি')
+
+        c.rows[0].ectn = 6
+        expect(c.rowWrong(c.rows[0])).toBe(true)
+    })
+
+    it('return (sample v3 screen 8): 12 × 45 + 24 × 30 = 1,260, and a line without a reason is wrong', () => {
+        const c = siEntry()
+        c.kind = 'return'
+        c.mode = 'product'
+        c.discount = ''
+        c.rows = [
+            { carton: 24, rate: '45', ctn: 0, pcs: 12, rctn: 0, rpcs: 0, fctn: 0, fpcs: 0, ectn: 0, epcs: 0, reason: 'expired' },
+            { carton: 48, rate: '30', ctn: 0, pcs: 24, rctn: 0, rpcs: 0, fctn: 0, fpcs: 0, ectn: 0, epcs: 0, reason: '' },
+        ]
+        expect(c.sums.net).toBe(1260)
+        expect(c.rowWrong(c.rows[1])).toBe(true)
+        expect(c.netWrong()).toBe(true)
+    })
+
     it('value way: 1,19,040 − 0 − 2,380.80 = 1,16,659.20, and a closed way cannot be picked', () => {
         const c = siEntry()
         c.modes = ['product']

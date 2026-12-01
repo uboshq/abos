@@ -52,7 +52,9 @@ final class TheEntryScreenTakesWhatTheSwitchAllowsTest extends TestCase
     {
         $this->get(route('sales_intel.entries.create', 'secondary'))->assertOk()->assertSee('পণ্য ধরে')->assertSee('শুধু মোট টাকায়')->assertSee('রহমান ট্রেডার্স');
         $this->get(route('sales_intel.entries.create', 'primary'))->assertOk()->assertSee('কোম্পানির ইনভয়েস নম্বর');
-        $this->get('/sales-intel/entries/delivery/create')->assertNotFound();
+        $this->get(route('sales_intel.entries.create', 'delivery'))->assertOk()->assertSee('পৌঁছানো')->assertSee('কম পৌঁছানো');
+        $this->get(route('sales_intel.entries.create', 'return'))->assertOk()->assertSee('কারণ বাছুন…');
+        $this->get('/sales-intel/entries/collection/create')->assertNotFound();
     }
 
     public function test_product_lines_are_counted_again_on_the_server_and_the_entry_waits(): void

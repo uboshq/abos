@@ -25,6 +25,7 @@ return [
     'settings_saved' => 'Settings saved — they apply from the next entry.',
     'collection_method_needed' => 'Pick how it was paid: cash, bank, mobile money, or cheque.',
     'match_no_key' => 'You do not have the bank-matching permission — ask the accountant or the owner.',
+    'pick_reason' => 'Pick a reason…',
     'method' => ['cash' => 'Cash', 'bank' => 'Bank', 'mfs' => 'Mobile money', 'cheque' => 'Cheque'],
     'match' => ['claimed' => 'Waiting to match', 'matched' => 'Matched with bank', 'unmatched' => 'Not matched'],
     'reason' => ['expired' => 'Expired', 'damaged' => 'Damaged', 'unsold' => 'Unsold', 'other' => 'Other'],

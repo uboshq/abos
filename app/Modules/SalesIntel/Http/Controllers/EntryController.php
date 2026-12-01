@@ -9,6 +9,7 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\ProductUnit;
 use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Models\Entry;
+use App\Modules\SalesIntel\Models\Outlet;
 use App\Modules\SalesIntel\Models\SalesRoute;
 use App\Modules\SalesIntel\Models\TeamMember;
 use App\Modules\SalesIntel\Services\EntryRules;
@@ -28,8 +29,8 @@ use Illuminate\View\View;
  */
 final class EntryController implements HasMiddleware
 {
-    /** পর্দায় যে দুই ধরন — বাকিগুলো (ডেলিভারি, ফেরত, আদায়) পরের ধাপে */
-    public const SCREEN_KINDS = ['secondary', 'primary'];
+    /** পণ্যের সারির পর্দা — সেকেন্ডারি, প্রাইমারি (নমুনা v2), ডেলিভারি আর ফেরত (নমুনা v3); আদায়ের নিজের পর্দা ([[CollectionController]]) */
+    public const SCREEN_KINDS = ['secondary', 'primary', 'delivery', 'return'];
 
     public function __construct(
         private readonly MenuBuilder $menu,
@@ -91,18 +92,24 @@ final class EntryController implements HasMiddleware
             'lines.*.qty_returned' => ['nullable', 'numeric'],
             'lines.*.qty_free' => ['nullable', 'numeric'],
             'lines.*.rate' => ['required', 'numeric'],
+            'lines.*.qty_reached' => ['nullable', 'numeric'],
+            'lines.*.reason' => ['nullable', 'string', 'max:12'],
+            'outlet_id' => ['nullable', 'integer'],
         ]);
 
         // ⛔ ডিস্ট্রিবিউটর, SR আর রুট এই কোম্পানির — কোম্পানির ছাঁকা মডেল দিয়ে খোঁজা (অন্য কোম্পানির id মানে 404)
         $distributor = Distributor::query()->where('is_active', true)->findOrFail($request->integer('distributor_id'));
         $sr = $request->filled('sr_member_id') ? TeamMember::query()->where('position', 'sr')->findOrFail($request->integer('sr_member_id')) : null;
         $route = $request->filled('route_id') ? SalesRoute::query()->where('distributor_id', $distributor->id)->findOrFail($request->integer('route_id')) : null;
+        // ⛔ দোকান একই ডিস্ট্রিবিউটরের — অন্যের দোকানে ডেলিভারি/ফেরত নয়
+        $outlet = $request->filled('outlet_id') ? Outlet::query()->where('distributor_id', $distributor->id)->findOrFail($request->integer('outlet_id')) : null;
         $lines = collect($request->input('lines', []))
             ->filter(fn ($l) => is_array($l) && (float) ($l['qty'] ?? 0) > 0)
             ->map(fn (array $l) => [
                 'product_id' => Product::query()->findOrFail((int) $l['product_id'])->id,
                 'qty' => (string) $l['qty'], 'qty_returned' => (string) ($l['qty_returned'] ?? '0'),
                 'qty_free' => (string) ($l['qty_free'] ?? '0'), 'rate' => (string) $l['rate'],
+                'qty_reached' => isset($l['qty_reached']) ? (string) $l['qty_reached'] : null, 'reason' => $l['reason'] ?? null,
             ])->values()->all();
 
         $saved = $this->entries->save([
@@ -112,6 +119,7 @@ final class EntryController implements HasMiddleware
             'distributor_id' => $distributor->id,
             'sr_member_id' => $sr?->id,
             'route_id' => $route?->id,
+            'outlet_id' => $outlet?->id,
             'source' => $kind === 'primary' ? 'office' : 'sr',
             'reference' => $request->input('reference'),
             'note' => $request->input('note'),
@@ -145,10 +153,11 @@ final class EntryController implements HasMiddleware
             'distributors' => Distributor::query()->where('is_active', true)->orderBy('code')->get()->mapWithKeys(fn (Distributor $d) => [$d->id => $d->code.' · '.$d->name])->all(),
             'srs' => TeamMember::query()->where('position', 'sr')->where('is_active', true)->orderBy('name')->get()->mapWithKeys(fn (TeamMember $m) => [$m->id => $m->name.' ('.$m->code.')'])->all(),
             'routes' => SalesRoute::query()->where('is_active', true)->orderBy('code')->get()->mapWithKeys(fn (SalesRoute $r) => [$r->id => $r->code.' · '.$r->name])->all(),
+            'outlets' => Outlet::query()->where('is_active', true)->orderBy('code')->get()->mapWithKeys(fn (Outlet $o) => [$o->id => $o->code.' · '.$o->name])->all(),
             'products' => $products->map(fn (Product $p) => [
                 'id' => $p->id, 'code' => $p->code, 'name' => $p->name_bn ?: $p->name_en,
                 // ⓘ সেকেন্ডারি = দোকানের দর (TP, বিক্রয়দর); প্রাইমারি = ডিস্ট্রিবিউটরের দর (DP) — এখন ক্রয়দর থেকে, পরে দামের তালিকা
-                'rate' => (string) ($kind === 'secondary' ? $p->sale_price : $p->purchase_price),
+                'rate' => (string) ($kind === 'primary' ? $p->purchase_price : $p->sale_price),
                 'carton' => $cartons->get($p->id, 1.0),
             ])->values()->all(),
         ]);

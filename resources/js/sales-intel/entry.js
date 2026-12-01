@@ -38,8 +38,24 @@ export function cartonText(total, carton) {
     return whole + ' কা ' + r4(n - whole * f) + ' পি'
 }
 
-export function lineAmount(row) {
-    return r4((pieces(row.ctn, row.pcs, row.carton) - pieces(row.rctn, row.rpcs, row.carton)) * num(row.rate))
+/**
+ * সারির টাকা, ধরন ধরে ([[EntryCalculator]]-এর একই সূত্র):
+ *  - সেকেন্ডারি/প্রাইমারি: (গেল − ফেরত) × দর
+ *  - ডেলিভারি: (পৌঁছানো − ফেরত) × দর        (নমুনা v3-এর পর্দা ৭)
+ *  - ফেরত: পরিমাণ × দর                      (পর্দা ৮)
+ */
+export function lineAmount(row, kind = 'secondary') {
+    const qty = pieces(row.ctn, row.pcs, row.carton)
+    const back = pieces(row.rctn, row.rpcs, row.carton)
+
+    if (kind === 'delivery') {
+        return r4((pieces(row.ectn, row.epcs, row.carton) - back) * num(row.rate))
+    }
+    if (kind === 'return') {
+        return r4(qty * num(row.rate))
+    }
+
+    return r4((qty - back) * num(row.rate))
 }
 
 export function money(n) {
@@ -49,6 +65,7 @@ export function money(n) {
 export default function siEntry() {
     return {
         products: [],
+        kind: 'secondary',
         modes: [],
         mode: 'product',
         rows: [],
@@ -61,6 +78,7 @@ export default function siEntry() {
             const data = JSON.parse(this.$el.dataset.siEntry || '{}')
             // ⓘ matchProducts খোঁজে `find`-এ (ছোট হাতের কোড + নাম) — একবারই বানানো
             this.products = (data.products || []).map((p) => ({ ...p, barcode: '', find: (String(p.code) + ' ' + String(p.name)).toLowerCase() }))
+            this.kind = data.kind || 'secondary'
             this.modes = data.modes || ['product']
             this.mode = data.mode && this.modes.includes(data.mode) ? data.mode : this.modes[0]
             this.gross = data.gross || ''
@@ -76,9 +94,13 @@ export default function siEntry() {
             const q = split(l.qty)
             const r = split(l.qty_returned)
             const f = split(l.qty_free)
+            const e = split(l.qty_reached ?? l.qty)
 
-            return { productId: p.id, code: p.code, name: p.name, carton: c, rate: String(l.rate ?? p.rate), ctn: q.c, pcs: q.p, rctn: r.c, rpcs: r.p, fctn: f.c, fpcs: f.p }
+            return { productId: p.id, code: p.code, name: p.name, carton: c, rate: String(l.rate ?? p.rate), ctn: q.c, pcs: q.p, rctn: r.c, rpcs: r.p, fctn: f.c, fpcs: f.p, ectn: e.c, epcs: e.p, reason: l.reason || '' }
         },
+        isDelivery() { return this.kind === 'delivery' },
+        isReturn() { return this.kind === 'return' },
+        isSale() { return this.kind === 'secondary' || this.kind === 'primary' },
 
         // ── পথ ───────────────────────────────────────────────
         isMode(m) { return this.mode === m },
@@ -97,7 +119,7 @@ export default function siEntry() {
         hasFound() { return this.term.trim() !== '' && this.found.length > 0 },
         add(p) {
             if (! this.rows.some((r) => r.productId === p.id)) {
-                this.rows.push({ productId: p.id, code: p.code, name: p.name, carton: num(p.carton) || 1, rate: String(p.rate), ctn: 0, pcs: 0, rctn: 0, rpcs: 0, fctn: 0, fpcs: 0 })
+                this.rows.push({ productId: p.id, code: p.code, name: p.name, carton: num(p.carton) || 1, rate: String(p.rate), ctn: 0, pcs: 0, rctn: 0, rpcs: 0, fctn: 0, fpcs: 0, ectn: 0, epcs: 0, reason: '' })
             }
             this.term = ''
         },
@@ -110,8 +132,16 @@ export default function siEntry() {
         freeOf(row) { return pieces(row.fctn, row.fpcs, row.carton) },
         soldOf(row) { return r4(this.qtyOf(row) - this.returnedOf(row)) },
         soldText(row) { return this.soldOf(row) + ' পি · ' + cartonText(this.soldOf(row), row.carton) },
-        amountText(row) { return money(lineAmount(row)) },
-        rowWrong(row) { return this.returnedOf(row) > this.qtyOf(row) },
+        reachedOf(row) { return pieces(row.ectn, row.epcs, row.carton) },
+        shortOf(row) { return r4(this.qtyOf(row) - this.reachedOf(row)) },
+        shortText(row) { return this.shortOf(row) > 0 ? this.shortOf(row) + ' পি' : '0' },
+        amountText(row) { return money(lineAmount(row, this.kind)) },
+        rowWrong(row) {
+            if (this.kind === 'delivery') return this.reachedOf(row) > this.qtyOf(row) || this.returnedOf(row) > this.reachedOf(row)
+            if (this.kind === 'return') return row.reason === ''
+
+            return this.returnedOf(row) > this.qtyOf(row)
+        },
         cartonNote(row) { return row.carton > 1 ? 'কার্টনে ' + row.carton : '' },
         lineName(i, field) { return 'lines[' + i + '][' + field + ']' },
 
@@ -128,7 +158,12 @@ export default function siEntry() {
             let r = 0
             for (const row of this.rows) {
                 g += this.qtyOf(row) * num(row.rate)
-                r += this.returnedOf(row) * num(row.rate)
+                if (this.kind === 'delivery') {
+                    // ⓘ কম পৌঁছানো আর দোকানে ফেরত — দুটোই বিল থেকে বাদ
+                    r += (this.shortOf(row) + this.returnedOf(row)) * num(row.rate)
+                } else if (this.kind !== 'return') {
+                    r += this.returnedOf(row) * num(row.rate)
+                }
             }
             const d = num(this.discount)
 
