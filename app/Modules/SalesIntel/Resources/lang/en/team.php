@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Sales team',
+    'position' => 'Position',
+    'position_ceo' => 'CEO',
+    'position_gm' => 'GM',
+    'position_nsm' => 'NSM',
+    'position_ddsm' => 'DDSM',
+    'position_dsm' => 'DSM',
+    'position_rsm' => 'RSM',
+    'position_am' => 'AM',
+    'position_sr' => 'SR',
+    'boss' => 'Reports to',
+    'area' => 'Area',
+    'login' => 'Login',
+    'has_login' => 'Yes',
+    'no_login' => 'No',
+    'joined_on' => 'Joined on',
+    'count' => '{0} Nobody|{1} :count person|[2,*] :count people',
+    'search' => 'Search by code, name or phone…',
+    'new' => 'New member',
+    'new_title' => 'New member — sales team',
+    'none' => 'Nobody in the team yet.',
+    'no_boss' => '— Nobody —',
+    'boss_hint' => 'Only people of a higher position are shown. Over an SR sits an AM or anyone above. DSM and DDSM are the same step.',
+    'login_user' => 'Login user',
+    'no_login_user' => '— No login —',
+    'login_hint' => 'Optional. Without a login, the entries of this person come from the distributor or the office. One user can be linked to one member only.',
+    'position_hint_reports' => 'People report to this person — the position cannot go down to theirs or below.',
+    'boss_must_be_higher' => 'The person reported to must hold a higher position.',
+    'not_under_own_report' => 'Nobody can report to themselves or to someone who reports to them.',
+    'position_locked' => 'Someone reporting to this person would then be at the same or a higher position — change their boss first.',
+];

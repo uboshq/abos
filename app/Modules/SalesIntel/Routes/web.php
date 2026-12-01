@@ -5,12 +5,14 @@ declare(strict_types=1);
 use App\Modules\SalesIntel\Http\Controllers\CollectionController;
 use App\Modules\SalesIntel\Http\Controllers\DistributorController;
 use App\Modules\SalesIntel\Http\Controllers\EntryController;
+use App\Modules\SalesIntel\Http\Controllers\GeoUnitController;
 use App\Modules\SalesIntel\Http\Controllers\OutletController;
 use App\Modules\SalesIntel\Http\Controllers\ReviewController;
 use App\Modules\SalesIntel\Http\Controllers\SalesIntelReportController;
 use App\Modules\SalesIntel\Http\Controllers\SettingsPageController;
 use App\Modules\SalesIntel\Http\Controllers\SalesRouteController;
 use App\Modules\SalesIntel\Http\Controllers\SoonController;
+use App\Modules\SalesIntel\Http\Controllers\TeamMemberController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -61,6 +63,19 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     // ⭐ সেটিংস — নমুনা v2-এর পর্দা ৬ (চাবি sales_intel.settings.manage, controller-এ)
     Route::get('/settings', [SettingsPageController::class, 'edit'])->name('settings');
     Route::put('/settings', [SettingsPageController::class, 'update'])->name('settings.update');
+
+    // ⭐ ধাপ ২ — ভূগোল ও এলাকা, বিক্রয় দল (abos-82; নমুনা "এলাকা ও দল", মালিক "ok", ১ ডিসেম্বর ২০২৬)
+    Route::get('/geography', [GeoUnitController::class, 'index'])->name('geography.index');
+    Route::get('/geography/create', [GeoUnitController::class, 'create'])->name('geography.create');
+    Route::post('/geography', [GeoUnitController::class, 'store'])->name('geography.store');
+    Route::get('/geography/{geoUnit}/edit', [GeoUnitController::class, 'edit'])->name('geography.edit');
+    Route::put('/geography/{geoUnit}', [GeoUnitController::class, 'update'])->name('geography.update');
+
+    Route::get('/team', [TeamMemberController::class, 'index'])->name('team.index');
+    Route::get('/team/create', [TeamMemberController::class, 'create'])->name('team.create');
+    Route::post('/team', [TeamMemberController::class, 'store'])->name('team.store');
+    Route::get('/team/{teamMember}/edit', [TeamMemberController::class, 'edit'])->name('team.edit');
+    Route::put('/team/{teamMember}', [TeamMemberController::class, 'update'])->name('team.update');
 
     Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
 });

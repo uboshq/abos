@@ -22,8 +22,7 @@ final class SoonController
      */
     public const PAGES = [
         'today' => ['today', 3],
-        'geography' => ['geography', 2],
-'team' => ['team', 2], 'products' => ['products', 2],
+        'products' => ['products', 2],
         'distributor-summary' => ['distributor_summary', 5], 'reconcile' => ['reconcile', 3],
         'incentive-schemes' => ['incentive_schemes', 4], 'incentive-calc' => ['incentive_calc', 4],
         'budget' => ['budget', 4], 'targets' => ['targets', 4], 'forecast' => ['forecast', 4],
