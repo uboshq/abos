@@ -121,6 +121,25 @@ final class TheBankTookTheDepositForTheLoanTest extends TestCase
         $this->assertSame(0, bccomp('300000', $this->owed($loan), 4), 'ঋণ যেমন ছিল');
     }
 
+    /**
+     * ⛔ চালু ঋণের জামানতের জমা বাতিল হয় না (১৮ অক্টোবরের নিরীক্ষা; বাগ-সারাংশ খ-৫, ২ ডিসেম্বর ২০২৬) — বন্ধ ঋণের জামানত হলে হয়।
+     */
+    public function test_a_deposit_behind_a_running_loan_cannot_be_cancelled(): void
+    {
+        $held = $this->fdr('200000', $this->facility('300000'));
+
+        try {
+            app(DepositService::class)->cancel($held, 'ভুল করে খোলা');
+            $this->fail('⛔ চালু ঋণের জামানতের জমা বাতিল হয়ে গেল');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('status', $e->errors());
+        }
+        $this->assertFalse($held->fresh()?->isCancelled());
+
+        $free = $this->fdr('100000', $this->facility('0', DocumentStatus::CANCELLED));
+        $this->assertTrue(app(DepositService::class)->cancel($free, 'ভুল করে খোলা')->isCancelled());
+    }
+
     public function test_the_page_offers_it_only_for_a_deposit_held_by_a_running_loan(): void
     {
         $loan = $this->facility('300000');

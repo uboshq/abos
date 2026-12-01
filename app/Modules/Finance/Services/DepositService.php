@@ -387,6 +387,18 @@ final class DepositService
                 ]);
             }
 
+            /*
+             * ⛔ জামানতের জমা বাতিল নয় — যে ঋণ বা সুবিধার জামানত, তা চালু থাকা পর্যন্ত (১৮ অক্টোবরের নিরীক্ষা ⚠️ হিসাব-অর্থ;
+             * বাগ-সারাংশ খ-৫, ২ ডিসেম্বর ২০২৬)। ⚠️ আগে বাতিল করা যেত: খাতা থেকে জমা উঠে যেত, অথচ ব্যাংক টাকাটা আটকে রেখেছে —
+             * স্থিতিপত্রে জামানত নেই, আর ঋণের পাতা বলত "জামানত আছে"। ঋণ শোধ বা সুবিধা বন্ধ হলে তবে বাতিল।
+             */
+            // ⓘ "বাঁধা কি না" একটাই নিয়ম — ভাঙানোর একই পাহারা ([[Deposit::isLocked()]], [[assertNotPledged()]])
+            if ($deposit->isLocked()) {
+                throw ValidationException::withMessages([
+                    'status' => __('finance::validation.deposit_pledged_no_cancel', ['no' => $deposit->document_no]),
+                ]);
+            }
+
             // ⛔ ভাউচার শাখার দেয়াল ছাড়া — হেডারে অন্য শাখা থাকলে জমার ভাউচার "নেই" হয়ে বাতিল না হয়ে খাতায় থেকে যেত (১৩ অক্টোবর ২০২৬)
             foreach ($deposit->movements()->with(['voucher' => fn ($q) => $q->withoutGlobalScope('user-branch')])->get() as $movement) {
                 $voucher = $movement->voucher;

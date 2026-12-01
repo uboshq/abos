@@ -22,6 +22,7 @@ return [
     'deposit_already_closed' => ':no is already closed',
     'chart_head_missing' => 'The chart has no account :code',
     'deposit_already_cancelled' => ':no is already cancelled',
+    'deposit_pledged_no_cancel' => ':no is security for a loan or bank facility that is still running — close it first, then cancel.',
     'cancel_reason_needed' => 'Say why you are cancelling it',
     'hand_loan_needs_a_name' => 'Say whose account this is',
     'hand_loan_which_way' => 'Say whether the money went out or came in',

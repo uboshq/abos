@@ -22,6 +22,7 @@ return [
     'deposit_already_closed' => ':no আগেই শেষ হয়েছে',
     'chart_head_missing' => 'হিসাবের ছকে :code খাতটা নেই',
     'deposit_already_cancelled' => ':no আগেই বাতিল হয়েছে',
+    'deposit_pledged_no_cancel' => ':no একটা চালু ঋণ বা ব্যাংক-সুবিধার জামানত — আগে ঋণ বা সুবিধা বন্ধ করুন, তারপর বাতিল।',
     'cancel_reason_needed' => 'কেন বাতিল করছেন সেটা লিখতে হবে',
     'hand_loan_needs_a_name' => 'কার সাথে, সেটা লিখতে হবে',
     'hand_loan_which_way' => 'টাকাটা গেল না এল, সেটা বলতে হবে',
