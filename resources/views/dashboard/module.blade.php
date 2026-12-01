@@ -16,8 +16,6 @@
 --}}
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ $dashboard->title }}</x-slot:title>
-    {{-- ⓘ `display: contents` — সাজানো এক চুলও নড়ে না; কেবল নকল রূপগুলো এই ঘর ধরে নিজের ড্যাশবোর্ডের চেহারা দেয় (১ ডিসেম্বর ২০২৬) --}}
-    <div data-dashboard-page style="display: contents">
 
     {{-- ⛔ শিরোনাম আর উপশিরোনাম নেই — মালিক, ১০ নভেম্বর ২০২৬ রাত: ড্যাশবোর্ড "একদম প্লেন থাকবে" ([[dashboard.module-v2]]) --}}
     @php view()->share('ownBoard', $dashboard->stats === [] && $dashboard->panels === [] && $dashboard->sections !== []); @endphp
@@ -297,5 +295,7 @@
             @endforeach
         </div>
     @endif
-    </div>{{-- data-dashboard-page --}}
+    {{-- ⓘ নকল রূপের ড্যাশবোর্ড-চিহ্ন — লুকানো, পাতার শেষে, কোনো মোড়ক নয় (১ ডিসেম্বর ২০২৬: `display: contents` মোড়ক ABOS rose-এর
+         বিক্রয় বোর্ডের ফাঁক খেয়ে নিয়েছিল, দেয়ালের ছবি লাল)। রূপের CSS ধরে `:where(#main):has([data-dashboard-page])`। --}}
+    <i data-dashboard-page hidden></i>
 </x-layouts.app>
