@@ -110,12 +110,8 @@ final class DocumentPlan
      *
      * @var array<string, array{icon: string, group: string, sections: list<int>, systems: list<string>, new: bool}>
      */
-    public const SCREENS = [
-        'inbox' => ['icon' => 'inbox', 'group' => 'transactions', 'sections' => [2, 10, 11, 23],
-            'systems' => ['notification', 'approval'], 'new' => false],
-        'favourite' => ['icon' => 'star', 'group' => 'transactions', 'sections' => [2],
-            'systems' => ['data_scope'], 'new' => true],
-    ];
+    // ⭐ অষ্টম ধাপ (১ ডিসেম্বর ২০২৬, নমুনা — মালিক "ok"): ইনবক্স আর প্রিয়ও আসল — পরিকল্পনার পাতা আর একটাও বাকি নেই।
+    public const SCREENS = [];
 
     /**
      * পরিকল্পনার ২৫টা অংশ — অবস্থা, আর কীসের উপর দাঁড়াবে।

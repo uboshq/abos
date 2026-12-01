@@ -1251,6 +1251,9 @@ class ApprovalInboxController extends Controller implements HasMiddleware
     /** ⓘ ইনবক্সের যে ছাঁকনিগুলো সিদ্ধান্তের পরে ফেরার পথে সাথে যায় — বাকি সব ফেলে দেওয়া হয় */
     private const KEEP_AFTER_DECISION = ['tab', 'module', 'branch', 'amount', 'late', 'sort', 'q', 'page'];
 
+    /** ⓘ অন্য যে ইনবক্সগুলো সিদ্ধান্তের পরে নিজের কাছে ফেরত চায় — রুটের নাম → সাথে যাওয়া চাবি ([[backToInbox()]]) */
+    private const OTHER_INBOXES = ['documents.inbox' => ['tab', 'q', 'sort', 'page']];
+
     /**
      * ⭐ সিদ্ধান্তের পরে ইনবক্সে ফেরা — একই ট্যাব, একই ছাঁকনি, আর পরের কাগজ খোলা (অনুমোদন পর্দা ভাগ ২, দফা ১: "অনুমোদন দিলে পরের
      * কাগজ নিজে খোলে")। ⓘ ফর্ম দুইটা জিনিস পাঠায়: `next` (তালিকার পরের সারি, [[nextAfterDecision()]]) আর `from` (ইনবক্সের ঠিকানার
@@ -1258,6 +1261,18 @@ class ApprovalInboxController extends Controller implements HasMiddleware
      */
     private function backToInbox(Request $request): RedirectResponse
     {
+        /*
+         * ⭐ অন্য মডিউলের ইনবক্স থেকে সিদ্ধান্ত — সেখানেই ফেরা (ডকুমেন্ট ইনবক্স, মালিক "ok", ১ ডিসেম্বর ২০২৬)।
+         * ⛔ কেবল [[OTHER_INBOXES]]-এর রুটের নাম — বাইরের ঠিকানা বা যেকোনো রুট নয়; প্রশ্ন-অংশ থেকেও কেবল চেনা চাবি।
+         */
+        $back = (string) $request->input('back', '');
+
+        if (isset(self::OTHER_INBOXES[$back]) && \Illuminate\Support\Facades\Route::has($back)) {
+            parse_str((string) $request->input('from', ''), $from);
+
+            return redirect()->route($back, array_intersect_key(array_filter($from, 'is_scalar'), array_flip(self::OTHER_INBOXES[$back])));
+        }
+
         parse_str((string) $request->input('from', ''), $from);
 
         $keep = [];

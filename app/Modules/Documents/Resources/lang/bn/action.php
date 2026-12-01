@@ -50,4 +50,9 @@ return [
     'use_template' => 'ভরে কাগজ বানান',
     'edit_template' => 'বদলান',
     'make_document' => 'কাগজ বানান',
+    'favourite' => 'প্রিয়তে রাখুন — :name',
+    'unfavourite' => 'প্রিয় থেকে সরান — :name',
+    'favourite_short' => 'প্রিয়',
+    'mark_seen' => 'পড়া হয়েছে',
+    'sign_now' => 'সই করুন',
 ];
