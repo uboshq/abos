@@ -1,0 +1,525 @@
+/* ─────────────────────────────────────────────────────────────────────
+   ⭐ Apps (`apps`) — Odoo 17 Enterprise-এর হুবহু গড়ন।
+
+   ⓘ মালিক, ৩০ নভেম্বর ২০২৬: "অরিজিনালে যা যা আছে 100% তাই তাই নেবা … একটা বিন্দু যদি এরকম থাকে, এই বিন্দুটার ওইভাবেই সেম
+     সেম করবা"; বার সাদা (Enterprise) — কো-অর্ডিনেটর abos-20-এর রায়, Odoo-র নিজের 17.0 ডকসের ছবি ধরে।
+   ⓘ মাপ: `NEXUS ERP/design-references/looks/odoo-17/CHECKLIST.md` (সারির নম্বর মন্তব্যে) আর `DESIGN.md` (Odoo-র SCSS)।
+   ⓘ রং `app/Core/Support/Looks/apps.php`-এ; এখানে কেবল গড়ন।
+   ⛔ সব নিয়ম `:root[data-ui='apps']`-এর ভিতরে — ABOS-এর নিজের তিনটা রূপ আর বাকি নকলগুলোর একটা পিক্সেলও নড়ে না।
+   ⛔ কোনো কাজ, সংখ্যা বা বোতাম বাদ যায় না — Odoo-তে জায়গা না থাকা সংখ্যা Odoo-র নিজের জায়গায় (বাঁয়ের search panel)।
+   ───────────────────────────────────────────────────────────────────── */
+
+:root[data-ui='apps'] {
+    --odoo-purple: #714b67;       /* "নতুন", খোঁজার চিপ */
+    --odoo-purple-dark: #5f3e57;
+    --odoo-teal: #017e84;         /* $o-enterprise-action-color — লিংক, অঙ্ক, ধাপের বাছা */
+    --odoo-ink: #111827;
+    --odoo-body: #374151;
+    --odoo-muted: #5f636f;
+    --odoo-line: #d8dadd;
+    --odoo-grey: #e7e9ed;         /* ধূসর বোতাম, পেজার */
+    --odoo-page: #f9fafb;
+    --odoo-head: #fafafb;         /* ছকের মাথা */
+    --odoo-zebra: #fcfcfc;
+    --odoo-nav-left: 0px;
+
+    /* #23 শরীর ১৪px ($o-font-size-base) — মূল `html` ১৬px-এ বাঁধা, তাই .875rem ঠিক ১৪px */
+    font-size: 16px;
+    --font-sans: -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Hind Siliguri', Arial, sans-serif;
+    --font-heading: -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Hind Siliguri', Arial, sans-serif;
+    --font-bangla: 'Segoe UI', 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+
+    /* প্রধান রং — বোতাম Odoo-র বেগুনি; ⓘ অ্যাকসেন্ট `<html>`-এ inline আসে, তাই `!important` */
+    --accent-50: 245 239 243 !important;
+    --accent-100: 234 223 231 !important;
+    --accent-400: 141 106 132 !important;
+    --accent-500: 113 75 103 !important;
+    --accent-600: 113 75 103 !important;
+    --accent-700: 95 62 87 !important;
+    --accent-900: 60 38 55 !important;
+    --accent-ink: 255 255 255 !important;
+    --accent-dark: 113 75 103 !important;
+    --accent-dark-600: 186 140 175 !important;
+    --accent-dark-ink: 255 255 255 !important;
+
+    /* #5 ফুটার নেই */
+    --spacing-status-bar: 0px;
+}
+
+:root[data-ui='apps'][data-theme='dark'] {
+    --odoo-ink: #f3f4f6;
+    --odoo-body: #d1d5db;
+    --odoo-muted: #9ca3af;
+    --odoo-line: #374151;
+    --odoo-grey: #374151;
+    --odoo-page: #111827;
+    --odoo-head: #1f2937;
+    --odoo-zebra: #1a2230;
+    --odoo-teal: #4fbdc2;
+}
+
+:root[data-ui='apps'] body { background: var(--color-surface-card); color: var(--odoo-body); }
+
+/* ══ ১. বার — সাদা ৪৬px, নিচে ১px দাগ (#1) ═══════════════════════════════ */
+
+:root[data-ui='apps'] [data-topbar] {
+    height: 46px;
+    gap: 0;
+    padding-inline: 0 8px !important;
+    border-bottom: 1px solid var(--odoo-line);
+    background: var(--color-topbar);
+    color: var(--odoo-body);
+}
+:root[data-ui='apps'] [data-topbar] :is([data-sidebar-toggle], [data-menu-toggle], [data-shell-logo], [data-logo-plate], [data-company-logo], [data-company-initials]) { display: none !important; }
+
+/* ☰ অ্যাপের মেনু — বারের বাঁয়ে, ৪০px */
+:root[data-ui='apps'] [data-app-launcher] { width: 40px; height: 46px; border-radius: 0; color: var(--odoo-body); }
+:root[data-ui='apps'] [data-app-launcher]:hover { background: var(--odoo-grey); }
+
+/* অ্যাপের নাম — ১.২em ($o-navbar-brand-font-size), তারপর অ্যাপের মেনু একই সারিতে */
+:root[data-ui='apps'] [data-topbar] [data-shell-product] { display: none !important; }
+
+/* #3 অ্যাপের মেনু বারের ভিতরে, নামের পাশে — আলাদা সারি নেই ([[chrome/apps]]); এন্ট্রি .63em ফাঁক, চাপা/চলতিটা ৮% কালো জমিন */
+:root[data-ui='apps'] [data-app-menu] { color: var(--odoo-ink); font-size: 16.8px; font-weight: 400; padding-inline: 4px 8px; }
+:root[data-ui='apps'] .odoo-menus { display: none; align-items: stretch; height: 46px; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+/* ⓘ সরু পর্দায় শেষের মেনুগুলো লুকিয়ে হারায় না — সারিটা পাশে সরে (Tab-এও পৌঁছায়); তালিকা fixed, তাই কাটা পড়ে না */
+@media (min-width: 1024px) { :root[data-ui='apps'] .odoo-menus { display: flex; } }
+:root[data-ui='apps'] .odoo-menu-btn { display: flex; align-items: center; height: 46px; padding-inline: .63em; color: var(--odoo-body); font-size: 14px; white-space: nowrap; text-decoration: none; }
+:root[data-ui='apps'] .odoo-menu-btn:hover, :root[data-ui='apps'] .odoo-menu-btn[aria-expanded='true'], :root[data-ui='apps'] .odoo-menu-btn.is-here { background: rgba(0, 0, 0, .08); }
+:root[data-ui='apps'] .odoo-menu-btn:focus-visible { outline: 2px solid var(--odoo-teal); outline-offset: -2px; }
+:root[data-ui='apps'] .odoo-menu-dd { position: fixed; top: 46px; z-index: 50; min-width: 220px; padding: 4px 0; border: 1px solid var(--odoo-line); border-top: 0; border-radius: 0 0 4px 4px; background: var(--color-surface-card); box-shadow: 0 6px 12px rgba(0, 0, 0, .1); max-height: calc(100vh - 62px); overflow-y: auto; overscroll-behavior: contain; }
+:root[data-ui='apps'] .odoo-menu-dd a { display: block; padding: 3px 20px; color: var(--odoo-body); font-size: 14px; line-height: 1.8; white-space: nowrap; text-decoration: none; }
+/* মেনুর ভাগের মাথা — Odoo-র `dropdown-header`: মোটা, গাঢ়, উপরে ফাঁক, চাপা যায় না */
+:root[data-ui='apps'] .odoo-menu-dd .odoo-menu-sec { margin: 0; padding: 8px 20px 2px; color: var(--odoo-ink); font-size: 14px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
+:root[data-ui='apps'] .odoo-menu-dd .odoo-menu-grp + .odoo-menu-grp { margin-top: 4px; border-top: 1px solid var(--odoo-line); }
+:root[data-ui='apps'] .odoo-menu-dd .odoo-menu-grp + .odoo-menu-grp .odoo-menu-sec { padding-top: 10px; }
+:root[data-ui='apps'] .odoo-menu-dd a:focus-visible { outline: 2px solid var(--odoo-teal); outline-offset: -2px; }
+:root[data-ui='apps'] .odoo-menu-dd a:hover, :root[data-ui='apps'] .odoo-menu-dd a[aria-current='page'] { background: var(--odoo-grey); color: var(--odoo-ink); }
+
+/* #2 সিস্ট্রে — ছোট এক-রঙা আইকন, লাল সংখ্যার ব্যাজ থাকে; কোম্পানির নাম সাদামাটা লেখা; ছবি ২৮px চৌকো-গোল */
+:root[data-ui='apps'] [data-topbar] > [data-shell-actions] { gap: 2px; }
+:root[data-ui='apps'] [data-topbar] > [data-shell-actions] > :not([data-profile-menu]) :is(a, button) {
+    min-width: 36px;
+    min-height: 46px;
+    border-radius: 0;
+    background: transparent !important;
+    color: var(--odoo-body) !important;
+    box-shadow: none !important;
+}
+:root[data-ui='apps'] [data-topbar] > [data-shell-actions] > :not([data-profile-menu]) :is(a, button):hover { background: rgba(0, 0, 0, .08) !important; }
+:root[data-ui='apps'] [data-topbar] > [data-shell-actions] > :not([data-profile-menu]) :is(svg, img, canvas) { filter: grayscale(1) brightness(.45); }
+:root[data-ui='apps'] [data-topbar] [data-shell-company] [data-company-branch] > button {
+    min-height: 46px;
+    padding-inline: 8px;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--odoo-body) !important;
+}
+:root[data-ui='apps'] [data-topbar] [data-shell-company] [data-company-branch] > button :is(span, svg) { color: var(--odoo-body) !important; font-size: 14px !important; font-weight: 400 !important; }
+:root[data-ui='apps'] [data-topbar] [data-shell-company] [data-company-branch] > button [class*='rounded-full'] { display: none !important; }
+:root[data-ui='apps'] [data-topbar] [data-profile-menu] > button { background: transparent !important; box-shadow: none !important; }
+:root[data-ui='apps'] [data-topbar] [data-profile-menu] > button [class*='rounded-full'] {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px;
+    border-radius: 4px !important;
+    background: #875a7b !important;
+    color: #ffffff !important;
+    font-size: 13px;
+    box-shadow: none !important;
+}
+:root[data-ui='apps'] [data-topbar] [data-profile-menu] > button > :not([class*='rounded-full']) { display: none !important; }
+
+/* খোঁজা — Odoo-র বারে খোঁজার ঘর নেই; ABOS-এর খোঁজা সিস্ট্রের 🔍, চাপলে খোলে (shell.js `expanded`) */
+@media (min-width: 640px) {
+    :root[data-ui='apps'] [data-topbar] > [data-shell-search] { order: 9; flex: 0 0 auto; margin-inline: auto 0; }
+    :root[data-ui='apps'] [data-topbar] > [data-shell-search]:not([data-expanded='true']) [data-search-field] { display: none; }
+    :root[data-ui='apps'] [data-topbar] > [data-shell-search] [data-search-icon] { display: flex; width: 36px; height: 46px; border-radius: 0; color: var(--odoo-body); }
+    :root[data-ui='apps'] [data-topbar] > [data-shell-search][data-expanded='true'] { flex: 0 1 360px; }
+    :root[data-ui='apps'] [data-topbar] > [data-shell-search][data-expanded='true'] [data-search-icon] { display: none; }
+    :root[data-ui='apps'] [data-topbar] > [data-shell-search][data-expanded='true'] [data-search-field] { display: flex; border-radius: 4px; }
+    :root[data-ui='apps'] [data-topbar] > [data-shell-start] { order: 10; }
+    :root[data-ui='apps'] [data-topbar] > [data-shell-actions] { order: 11; }
+}
+
+/* #5 ফুটার নেই — জরুরি কথা আগের মতোই খোলার পপআপে আসে */
+:root[data-ui='apps'] [data-footer] { display: none !important; }
+
+/* ══ ২. কন্ট্রোল প্যানেল (#7–#9) ═══════════════════════════════════════ */
+
+:root[data-ui='apps'] main#main { padding: 0 16px 24px; }
+:root[data-ui='apps'] [data-command-strip] { padding: 0 16px; border-bottom: 1px solid var(--odoo-line); background: var(--color-surface-card); }
+:root[data-ui='apps'] [data-command-strip] [data-gold-hairline] { display: none; }
+:root[data-ui='apps'] [data-command-strip] :is(h1, h2):first-child,
+:root[data-ui='apps'] [data-command-strip] > div > .min-w-0 > :is(h1, h2) { color: var(--odoo-ink); font-size: 19px; font-weight: 500; }
+
+/* "নতুন" আর প্রধান বোতাম — বেগুনি ভরাট, সাদা লেখা, ৪px; বাকি বোতাম ধূসর #e7e9ed */
+:root[data-ui='apps'] :is([data-page-primary], [data-primary]) {
+    border-radius: 4px !important;
+    background: var(--odoo-purple) !important;
+    border-color: var(--odoo-purple) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    font-weight: 500;
+}
+:root[data-ui='apps'] :is([data-page-primary], [data-primary]):hover { background: var(--odoo-purple-dark) !important; }
+:root[data-ui='apps'] :is([data-command-strip] [data-page-actions], .toolbar-view [data-command-bar]) :is(a, button):not([data-page-primary], [data-primary]) {
+    min-height: 31px;
+    padding: 4px 10px;
+    border: 0 !important;
+    border-radius: 4px !important;
+    background: var(--odoo-grey) !important;
+    box-shadow: none !important;
+    color: var(--odoo-ink) !important;
+    font-size: 14px;
+    font-weight: 500;
+}
+:root[data-ui='apps'] :is([data-command-strip] [data-page-actions], .toolbar-view [data-command-bar]) :is(a, button):not([data-page-primary], [data-primary]):hover { background: var(--odoo-line) !important; }
+
+/* তালিকার মাথা — বাঁয়ে নাম ১৯px + ⚙ ধাঁচ, মাঝে খোঁজার ঘর, ডানে দৃশ্য; পাশের বর্ণনা নয় */
+:root[data-ui='apps'] .toolbar-view {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin: 0 -16px;
+    padding: 10px 16px;
+    border: 0;
+    border-bottom: 1px solid var(--odoo-line);
+    border-radius: 0;
+    background: var(--color-surface-card);
+    box-shadow: none;
+}
+:root[data-ui='apps'] .toolbar-view > div { display: contents; }
+:root[data-ui='apps'] .toolbar-view > div > :is(h1, h2) { color: var(--odoo-ink); font-size: 19px; font-weight: 500; }
+:root[data-ui='apps'] .toolbar-view [data-record-count] { border: 0; color: var(--odoo-muted); font-size: 13px; }
+:root[data-ui='apps'] .toolbar-view :is(button, a, summary, select) { border-radius: 4px !important; }
+/* #8 খোঁজার ঘর — ১px #d8dadd, ৪px; ছাঁকনির বোতাম বেগুনি চিপ (Odoo-র facet) */
+:root[data-ui='apps'] .toolbar-view input[type='search'] {
+    height: 33px;
+    border: 1px solid var(--odoo-line);
+    border-radius: 4px;
+    background: var(--color-surface-card);
+    font-size: 14px;
+}
+:root[data-ui='apps'] .toolbar-view .list-filter-open {
+    height: 24px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 3px !important;
+    background: var(--odoo-purple) !important;
+    box-shadow: none !important;
+    color: #ffffff !important;
+    font-size: 13px;
+    font-weight: 400;
+}
+:root[data-ui='apps'] .toolbar-view .list-filter-open svg { color: #ffffff; }
+:root[data-ui='apps'] .toolbar-view select { height: 31px; border: 0; background-color: var(--odoo-grey); color: var(--odoo-ink); font-size: 14px; }
+
+/* ══ ৩. তালিকা (#11–#14) ═══════════════════════════════════════════════ */
+
+:root[data-ui='apps'] main [data-boxed]:has(> .table-responsive > .ui-list),
+:root[data-ui='apps'] main [data-boxed]:has(> .ui-list) { border: 0; border-radius: 0; box-shadow: none; background: var(--color-surface-card); }
+:root[data-ui='apps'] :is(.ui-list, .ui-grid):not(.as-cards) thead tr { background: var(--odoo-head); border-bottom: 1px solid var(--odoo-line); }
+:root[data-ui='apps'] :is(.ui-list, .ui-grid):not(.as-cards) th {
+    height: 40px;
+    padding: 0 10px;
+    color: var(--odoo-ink);
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: 0;
+}
+:root[data-ui='apps'] :is(.ui-list, .ui-grid):not(.as-cards) td { height: 33px; padding: 0 10px; font-size: 14px; color: var(--odoo-ink); }
+:root[data-ui='apps'] :is(.ui-list, .ui-grid):not(.as-cards) tbody tr { border-bottom: 1px solid #eceef0; }
+:root[data-ui='apps'] :is(.ui-list, .ui-grid):not(.as-cards) tbody tr:nth-child(even) td { background: var(--odoo-zebra); }
+:root[data-ui='apps'] :is(.ui-list, .ui-grid):not(.as-cards) tbody tr:hover td { background: var(--odoo-grey) !important; }
+:root[data-ui='apps'] :is(.ui-list, .ui-grid):not(.as-cards) :is(td, th) { border-right: 0 !important; border-left: 0 !important; }
+:root[data-ui='apps'] :is(.ui-list, .ui-grid) tbody a:not([class*='bg-']) { color: var(--odoo-teal); }
+:root[data-ui='apps'] :is(.ui-list, .ui-grid) :is(td, th) { font-variant-numeric: tabular-nums; }
+:root[data-ui='apps'] :is(.ui-list, .ui-grid):not(.as-cards) tfoot :is(td, th) { font-weight: 700; background: var(--color-surface-card); border-top: 1px solid var(--odoo-line); }
+
+/* #10 চার সংখ্যার কার্ড (সব/বাকি/মেয়াদ পার/খসড়া) — তালিকার উপরে নয়: Odoo-র বাঁয়ের search panel-এ, গোনা সংখ্যা সহ;
+   একই লিংক, একই সংখ্যা — কোনো সংখ্যা হারায় না */
+:root[data-ui='apps'] main [data-filter-layout] > [data-list-cards] .list-card {
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    color: var(--odoo-body) !important;
+    outline: 0;
+}
+:root[data-ui='apps'] main [data-filter-layout] > [data-list-cards] .list-card::after,
+:root[data-ui='apps'] main [data-filter-layout] > [data-list-cards] .list-card-icon { display: none !important; }
+:root[data-ui='apps'] main [data-filter-layout] > [data-list-cards] .list-card :is(.list-card-label, .list-card-sub) { color: var(--odoo-body) !important; opacity: 1; }
+:root[data-ui='apps'] main [data-filter-layout] > [data-list-cards] .list-card-value { color: var(--odoo-ink) !important; }
+:root[data-ui='apps'] main [data-filter-layout] > [data-list-cards] .list-card.is-on { background: #e6f2f3 !important; }
+@media (min-width: 1280px) {
+    :root[data-ui='apps'] main [data-filter-layout]:has(> [data-list-cards] + [data-boxed]) {
+        display: grid;
+        grid-template-columns: 220px minmax(0, 1fr);
+        column-gap: 0;
+        align-items: start;
+    }
+    :root[data-ui='apps'] main [data-filter-layout] > [data-list-cards] {
+        grid-column: 1;
+        grid-row: 1;
+        display: block;
+        min-height: calc(100dvh - 46px - 56px);
+        margin: 0 0 0 -16px;
+        padding: 12px 8px 12px 16px;
+        border-inline-end: 1px solid var(--odoo-line);
+        background: var(--color-surface-card);
+    }
+    :root[data-ui='apps'] main [data-filter-layout] > [data-boxed] { grid-column: 2; grid-row: 1; min-width: 0; }
+    :root[data-ui='apps'] main [data-filter-layout] > [data-list-cards] .list-card {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0 6px;
+        padding: 6px 8px !important;
+    }
+    :root[data-ui='apps'] main [data-filter-layout] > [data-list-cards] .list-card > * { margin: 0; }
+    :root[data-ui='apps'] main [data-filter-layout] > [data-list-cards] .list-card-label { order: 1; font-size: 14px !important; }
+    :root[data-ui='apps'] main [data-filter-layout] > [data-list-cards] .list-card-value { order: 2; font-size: 13px !important; font-weight: 600; }
+    :root[data-ui='apps'] main [data-filter-layout] > [data-list-cards] .list-card-sub { order: 3; flex-basis: 100%; font-size: 12px !important; color: var(--odoo-muted) !important; }
+}
+
+/* ══ ৪. ফর্ম — সাদা "শিট" #f9fafb পাতার উপর, বাঁয়ে মোটা লেবেল, ঘরে বাক্স নেই (#15–#19) ═══ */
+
+:root[data-ui='apps'] main#main:has(form section[data-boxed]) { background: var(--odoo-page); }
+:root[data-ui='apps'] main section[data-boxed] {
+    padding: 16px 24px;
+    border: 1px solid var(--odoo-line);
+    border-radius: 0;
+    background: var(--color-surface-card);
+    box-shadow: none;
+}
+:root[data-ui='apps'] main section[data-boxed] > h2:first-child {
+    margin: 0 0 10px;
+    padding: 0 0 4px;
+    border: 0;
+    border-bottom: 1px solid var(--odoo-line);
+    background: transparent;
+    color: var(--odoo-ink);
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+:root[data-ui='apps'] main label { color: var(--odoo-ink); font-size: 14px; font-weight: 600; }
+:root[data-ui='apps'] main :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden'], [type='search']), select, textarea) {
+    border: 0 !important;
+    border-bottom: 1px solid var(--odoo-line) !important;
+    border-radius: 0 !important;
+    background-color: transparent;
+    box-shadow: none !important;
+    font-size: 14px;
+}
+:root[data-ui='apps'] main :is(input, select, textarea):is(:hover) { border-bottom-color: var(--odoo-muted) !important; }
+:root[data-ui='apps'] main :is(input, select, textarea):focus-visible { outline: 0; border-bottom: 1px solid var(--odoo-teal) !important; box-shadow: 0 1px 0 var(--odoo-teal) !important; }
+
+/* ছাঁকনির ফালি — সাদা মাথা, বেগুনি "প্রয়োগ", ৪px; সব অংশের `--c` টিল (১২px-এও ৪.৫:১-এর উপরে) */
+:root[data-ui='apps'] .list-filter-head { background: var(--color-surface-card); color: var(--odoo-ink); border-bottom: 1px solid var(--odoo-line); }
+:root[data-ui='apps'] .list-filter-head::after { display: none; }
+:root[data-ui='apps'] .list-filter-head :is(button, a):not(.list-filter-headlink) { color: var(--odoo-ink); }
+:root[data-ui='apps'] .list-filter-headlink { border-radius: 4px; background: var(--odoo-teal); color: #ffffff; }
+:root[data-ui='apps'] .list-filter-button { border-radius: 4px; }
+:root[data-ui='apps'] .list-filter-button.is-primary { background: var(--odoo-purple); color: #ffffff; }
+:root[data-ui='apps'] [data-filter-panel],
+:root[data-ui='apps'] [data-filter-panel] [class*='tone-'] { --c: #016a6f; }
+:root[data-ui='apps'] [data-filter-panel] .list-filter-option.is-zero { opacity: 1; }
+:root[data-ui='apps'] [data-filter-panel] .list-filter-option.is-zero > .flex-1.min-w-0 { color: var(--odoo-muted); }
+:root[data-ui='apps'] [data-filter-panel] :is(.list-filter-tools button, [data-date-presets] a) { display: inline-flex; align-items: center; min-height: 24px; }
+:root[data-ui='apps'] [data-filter-panel] [data-date-presets] a { color: #016a6f; border-color: var(--odoo-line); border-radius: 4px; }
+:root[data-ui='apps'] [data-filter-panel] [data-date-presets] a.is-on { background: #016a6f; border-color: #016a6f; color: #ffffff; }
+
+/* ══ ৫. কাউন্টার = Odoo-র Quotation / Sales Order পাতা (#22) ═════════════
+   উপরে কাজের বোতাম, তারপর সাদা শিটে গ্রাহক আর কাগজের ঘর, "পণ্যের লাইন", নিচে ডানে মোট; ডানে চ্যাটারের জায়গায় বিলের হিসাব।
+   ⛔ কেবল আঁকা আর জায়গা: প্রতিটা ঘর, সংখ্যা, বোতাম আর F-চাবি আগের মতোই — মোট আর পপআপের মোট একই হিসাব থেকে। */
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-gold { border-left: 0 !important; }
+:root[data-ui='apps'] main form:has(> .ds-left) :is(.ds-top, .ds-gold, aside, [data-boxed], [data-this-line], .ds-card, [data-tile]) { border-radius: 4px !important; box-shadow: none !important; }
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-top { padding: 0 !important; border: 0 !important; background: transparent !important; }
+:root[data-ui='apps'] main:has(form > .ds-left) { background: var(--odoo-page); }
+:root[data-ui='apps'] main form:has(> .ds-left) :is(.ds-left > section, .ds-side > section) {
+    border: 1px solid var(--odoo-line) !important;
+    background: var(--color-surface-card) !important;
+}
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-side > section [data-customer-picker] {
+    border: 0 !important;
+    border-bottom: 1px solid var(--odoo-line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--odoo-ink) !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+}
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-paper > label > span:first-child,
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-qtywrap label > span:first-child { color: var(--odoo-ink) !important; font-size: 14px !important; font-weight: 600 !important; }
+/* "এই লাইন" — সবুজ বাক্স নয়: সাদা, ১px দাগ */
+:root[data-ui='apps'] main form:has(> .ds-left) [data-this-line] { border: 1px solid var(--odoo-line) !important; background: var(--color-surface-card) !important; color: var(--odoo-ink) !important; }
+:root[data-ui='apps'] main form:has(> .ds-left) [data-this-line] * { color: var(--odoo-ink) !important; border-color: var(--odoo-line) !important; }
+:root[data-ui='apps'] main form:has(> .ds-left) [data-this-line] .ds-amt { background: transparent !important; font-size: 22px; font-weight: 700; }
+:root[data-ui='apps'] main form:has(> .ds-left) [data-this-line] button { border: 0 !important; border-radius: 4px !important; background: var(--odoo-grey) !important; font-size: 13px; }
+/* চার কার্ড — Odoo-র নোটবুকের ট্যাবের মতো সাদা, ১px দাগ, টিল মাথা */
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-card { border: 1px solid var(--odoo-line) !important; background: var(--color-surface-card) !important; color: var(--odoo-ink) !important; }
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-card .ds-card-h { color: var(--odoo-teal) !important; font-size: 14px; font-weight: 600; }
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-card .ds-card-r { color: var(--odoo-muted) !important; font-size: 13px; }
+/* ডানের হিসাব — Odoo-র মোটের ধাঁচ: লেবেল ডানে-মেলানো, শেষে মোটা "মোট"; রঙিন জমিন নেই */
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-side > aside {
+    padding: 14px 16px !important;
+    border: 1px solid var(--odoo-line) !important;
+    background: var(--color-surface-card) !important;
+}
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-side > aside :is(div, span):not([data-counter-buttons] *, [data-page-primary] *) { background-color: transparent !important; }
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-side > aside [data-row] { color: var(--odoo-ink) !important; font-size: 14px; }
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-side > aside [data-sign] { border: 0 !important; border-top: 1px solid var(--odoo-line) !important; font-weight: 700; }
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-side > aside [data-tile] { border: 1px solid var(--odoo-line) !important; background: var(--color-surface-card) !important; }
+/* কাজের বোতাম (F2…F9, Ctrl+X) — Odoo-র ধূসর বোতাম; বাতিল লাল লেখা; "নিশ্চিত করুন" বেগুনি */
+:root[data-ui='apps'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button] {
+    border: 0 !important;
+    border-radius: 4px !important;
+    background: var(--odoo-grey) !important;
+    color: var(--odoo-ink) !important;
+    box-shadow: none !important;
+}
+:root[data-ui='apps'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button] * { color: inherit !important; }
+:root[data-ui='apps'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button]:hover:not(:disabled) { background: var(--odoo-line) !important; }
+:root[data-ui='apps'] main form:has(> .ds-left) [data-counter-buttons] .ds-b8-danger { color: #b02a37 !important; }
+:root[data-ui='apps'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button]:disabled { color: var(--odoo-muted) !important; }
+:root[data-ui='apps'] main form:has(> .ds-left) [data-page-primary]:disabled { background: #a8899f !important; }
+
+/* #24 কোণ ৪px — পপআপ, ড্রপডাউন */
+:root[data-ui='apps'] :is([role='dialog'], .pops-onto-page) { border-radius: 4px !important; }
+
+/* বর্ণনার লাইন নয় — Odoo-র কন্ট্রোল প্যানেলে কেবল নাম */
+:root[data-ui='apps'] .toolbar-view [data-record-count]:not(:has(*)) { max-width: 40ch; }
+/* বিলের মোট — নীল বাক্সে সাদা লেখা ছিল; জমিন তুলে দেওয়ায় লেখাও কালো, বড় ও মোটা (Odoo-র "Total") — সংখ্যা কখনো অদৃশ্য নয় */
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-side > aside > div:first-child > div:first-child > div:first-child > span:last-child { color: var(--odoo-ink) !important; font-size: 24px; font-weight: 700; }
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-side > aside > div:first-child > div:first-child { padding: 0 !important; border: 0 !important; }
+:root[data-ui='apps'] main form:has(> .ds-left) .ds-side > section .ds-gold { padding: 0 !important; border: 0 !important; background: transparent !important; }
+
+/* ══ ৬. হোম = Odoo 17-এর Home Menu — হালকা ঢাল, অ্যাপের রঙিন চৌকো ৭০px, নিচে নাম; বাকি হোম নিচে (কোনো সংখ্যা হারায় না) ══ */
+:root[data-ui='apps'] .odoo-home { margin: 0 -16px 16px; padding: 48px 16px 40px; background: linear-gradient(160deg, #eef1f4 0%, #f6edf2 100%); }
+:root[data-ui='apps'][data-theme='dark'] .odoo-home { background: linear-gradient(160deg, #1f2937 0%, #2a1f29 100%); }
+:root[data-ui='apps'] .odoo-apps { display: grid; grid-template-columns: repeat(auto-fill, 112px); justify-content: center; gap: 24px 36px; max-width: 852px; margin-inline: auto; }
+:root[data-ui='apps'] .odoo-app { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--odoo-ink); font-size: 14px; text-align: center; text-decoration: none; }
+:root[data-ui='apps'] .odoo-app-i { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 4px; color: #ffffff; box-shadow: 0 2px 4px rgba(0, 0, 0, .15); transition: transform .12s ease-out; }
+:root[data-ui='apps'] .odoo-app:hover .odoo-app-i { transform: translateY(-2px); }
+:root[data-ui='apps'] .odoo-app:focus-visible { outline: 2px solid var(--odoo-teal); outline-offset: 4px; border-radius: 4px; }
+:root[data-ui='apps'] .odoo-app-l { max-width: 112px; line-height: 1.3; }
+@media (prefers-reduced-motion: reduce) { :root[data-ui='apps'] .odoo-app-i { transition: none; } }
+@media (max-width: 767.98px) { :root[data-ui='apps'] .odoo-apps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px; } }
+/* গেট: বাতিলের ছোট "Ctrl+X" ধূসর বোতামে ফিকে ছিল (axe color-contrast) — পুরো রং */
+:root[data-ui='apps'] main form:has(> .ds-left) [data-counter-buttons] [data-counter-button] small { opacity: 1 !important; }
+:root[data-ui='apps'] main form:has(> .ds-left) [data-counter-buttons] .ds-b8-danger :is(small, span) { color: #9b1c2a !important; }
+/* মাপ মিলিয়ে (getComputedStyle, ৩০ নভেম্বর): সারি ৪৫px ছিল — সারির ⋯ বোতাম ৪০px উঁচু ঠেলত; Odoo-র সারি ~৩৩px */
+:root[data-ui='apps'] .ui-list:not(.as-cards) [data-row-menu] { width: 28px; height: 28px; min-height: 28px; border: 0; background: transparent; }
+/* ঘর ৪৮px ছিল (আঙুলের মাপ) — Odoo-র ঘর ~৩১px, নিচে কেবল দাগ */
+:root[data-ui='apps'] main :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden'], [type='search']), select) { min-height: 31px; height: 31px; padding-block: 2px; }
+:root[data-ui='apps'] .ui-list:not(.as-cards) td:last-child button { min-height: 28px; height: 28px; }
+
+/* ══ ৭. পাতার ধরন ধরে, সব পাতায় একসাথে (১ ডিসেম্বর ২০২৬; মালিক: "ড্যাশবোর্ড সব এক" — প্রতিটা রূপে তার নিজের নকশা) ═════════
+   Odoo 17: বোতাম ৪px কোণ (Bootstrap `.btn`), কার্ড সাদা ১px #d8dadd দাগ; ঢাল কেবল Home Menu-র জমিনে। ⓘ অবস্থার ব্যাজ (`badge
+   rounded-pill`) Odoo-তেও গোল — সেগুলো `span`, তাই যেমন আছে থাকে। */
+
+/* ছাঁকনির ফালির দলের চিহ্ন — Odoo-র Search Panel-এ ঢালের রঙিন চৌকো নেই, কেবল ছোট টিল রেখার চিহ্ন */
+:root[data-ui='apps'] .list-filter-tile { width: 1.25rem; height: 1.25rem; border-radius: 0; background: transparent; color: var(--odoo-teal); }
+
+/* চার্ট কার্ড = Odoo-র Dashboards/Graph-এর সাদা কার্ড: ১px দাগ, ৪px কোণ, ছায়া নেই; মাথা ১৪px মোটা */
+:root[data-ui='apps'] main :is([data-viz-card], .viz-card) {
+    border: 1px solid var(--odoo-line) !important;
+    border-radius: 4px !important;
+    background: var(--color-surface-card) !important;
+    box-shadow: none !important;
+}
+:root[data-ui='apps'] main :is([data-viz-card], .viz-card)::before { display: none !important; }
+:root[data-ui='apps'] main :is([data-viz-card], .viz-card) .viz-head { background: transparent; border-bottom: 1px solid var(--odoo-line); }
+:root[data-ui='apps'] main :is([data-viz-card], .viz-card) .viz-head :is(h2, h3, strong, b, p:first-child) { color: var(--odoo-ink); font-size: 14px; font-weight: 600; }
+
+/* সূচক (KPI) = Odoo Dashboards-এর "scorecard": সাদা, ১px দাগ, ৪px কোণ; নাম ছোট ধূসর, বড় সংখ্যা কালো */
+:root[data-ui='apps'] main [data-kpi] {
+    border: 1px solid var(--odoo-line) !important;
+    border-radius: 4px !important;
+    background: var(--color-surface-card) !important;
+    box-shadow: none !important;
+}
+:root[data-ui='apps'] main [data-kpi]::before { display: none !important; }
+:root[data-ui='apps'] main [data-kpi] [data-kpi-label] { color: var(--odoo-muted); font-size: 13px; font-weight: 400; }
+:root[data-ui='apps'] main [data-kpi] [data-kpi-value] { color: var(--odoo-ink); font-size: 26px; font-weight: 600; }
+
+/* গোল "পিল" বোতাম নয় — Odoo-র বোতাম আর ছাঁকনির চিপ ৪px কোণ */
+:root[data-ui='apps'] main :is(button[data-min], .mx-chip, [data-filter], [data-act], [data-wc-preset], [data-wc-span], .cpp-cb,
+    button[data-state-pill], a[data-state-pill], [data-var], [data-user-reset], button.rounded-full, a.rounded-full, a[data-today-work]) { border-radius: 4px !important; }
+
+/* ঢাল নয়; রঙের দাগ এক রঙে — Odoo 17-এর চার্টের রং (web/core/colors: #4EA7F2 · #EA6175 · #43C5B1 · #F4A261 · #8481DD · #FFD86D) */
+:root[data-ui='apps'] main :is([data-working-capital], [data-wc-part], [data-me-cover], .cpp-hero, p.flex.justify-between.gap-2.border-b,
+    [data-page-kind], [data-money-hero], .list-card[data-role-card], div.mb-3.flex.items-baseline) { background-image: none !important; }
+:root[data-ui='apps'] main [data-working-capital] { background-color: var(--color-surface-card) !important; }
+:root[data-ui='apps'] main [data-wc-bar] { background-image: none !important; }
+:root[data-ui='apps'] main [data-wc-bar='bar_receivable'] { background-color: #4ea7f2 !important; }
+:root[data-ui='apps'] main [data-wc-bar='bar_stock'] { background-color: #43c5b1 !important; }
+:root[data-ui='apps'] main [data-wc-bar='bar_money'] { background-color: #8481dd !important; }
+:root[data-ui='apps'] main [data-wc-bar='bar_advances'] { background-color: #ffd86d !important; }
+:root[data-ui='apps'] main [data-wc-bar='bar_payable'] { background-color: #ea6175 !important; }
+:root[data-ui='apps'] main [data-wc-bar='bar_other'] { background-color: #f4a261 !important; }
+:root[data-ui='apps'] main [data-wc-bar='capital'] { background-color: var(--odoo-purple) !important; }
+:root[data-ui='apps'] main [data-wc-sales] > div { background-image: none !important; background-color: #4ea7f2 !important; }
+:root[data-ui='apps'] main [data-me-cover] { background-color: var(--odoo-grey) !important; }
+:root[data-ui='apps'] main [data-me-cover] > * { background-image: none !important; }
+:root[data-ui='apps'] main [data-me-avatar] > div { background-image: none !important; background-color: var(--odoo-purple) !important; color: #ffffff !important; }
+:root[data-ui='apps'] main .cpp-hero { background-color: var(--color-surface-card) !important; }
+:root[data-ui='apps'] main .cpp-hero span { background-image: none !important; }
+:root[data-ui='apps'] main :is(.mx-kpi, .list-card[data-role-card]) { background: var(--color-surface-card) !important; border: 1px solid var(--odoo-line) !important; border-radius: 4px !important; box-shadow: none !important; color: var(--odoo-ink) !important; }
+:root[data-ui='apps'] main :is(.mx-kpi, .list-card[data-role-card]) * { color: inherit !important; }
+:root[data-ui='apps'] main :has(> [data-sign-form]) > .grid > :is(.hdr, .s) { background-image: none !important; border-radius: 0 !important; }
+/* লঞ্চারের খোঁজার ঘর — ঘরের নিজের outline নেই, তাই বাক্সটাই ফোকাস দেখায় (২ ডিসেম্বর ২০২৬, web-design-guidelines) */
+:root[data-ui='apps'] [data-launcher-sheet] label:focus-within { outline: 2px solid var(--odoo-teal); outline-offset: 1px; }
+
+/* ══ ড্যাশবোর্ড — Odoo 17-এর নিজের ড্যাশবোর্ডের মতো (মালিক, ১ ডিসেম্বর ২০২৬: "ডাইনামিকে ঢুকে দেখলাম যে ড্যাশবোর্ডগুলো আগেরগুলাই
+   রয়ে গেছে … অডোতেও একই অবস্থা")। ⓘ Odoo-র ড্যাশবোর্ড/স্প্রেডশিট বোর্ড: সাদা কার্ড, ১px ধূসর পাড়, ৪px কোণ, ছায়া নেই, শিরোনাম গাঢ়,
+   অঙ্ক টিলে; গাঢ়/রঙিন আভার টাইল নেই। অবস্থার রং (জরুরি/আজ/সপ্তাহ/ঠিক) Odoo-র kanban-এর বাঁ-দাগে — অঙ্ক বা খবর কিছুই হারায় না।
+   ⓘ বোর্ডগুলোর ঘর inline style-এ আঁকা — তাই style-এর লেখা ধরে (`[style*=…]`), !important দিয়ে (style-শিটের !important inline-কে হারায়)।
+   ⛔ কেবল ড্যাশবোর্ডের ভেতরে (`[data-dashboard-v2]`, হোমের `[data-home-units]`) আর কেবল এই রূপে। ── */
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is([style*='linear-gradient'], [style*='box-shadow'], .hb-card, .hb-chart, .viz-card) {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: var(--odoo-body) !important;
+    box-shadow: none !important;
+    border: 1px solid var(--odoo-line) !important;
+    border-radius: 4px !important;
+}
+/* ⓘ আভার টাইলের ভেতরের সাদা লেখা আর আধা-স্বচ্ছ সাদা পিল — সাদা কার্ডে গাঢ় লেখা, ধূসর পিল (Odoo-র badge) */
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'] :is(span, b, small, strong, p, div, h2, h3) {
+    color: var(--odoo-body) !important;
+}
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'] [style*='background'] {
+    background: var(--odoo-grey) !important;
+    color: var(--odoo-body) !important;
+}
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'] a {
+    color: var(--odoo-teal) !important;
+    background: transparent !important;
+}
+/* ⓘ কার্ডের বড় অঙ্ক — Odoo-র KPI-র মতো টিলে */
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'] [style*='font-size: 1.'],
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'] [style*='font-size: 2'] {
+    color: var(--odoo-teal) !important;
+}
+/* ⓘ অবস্থা — Odoo kanban-এর বাঁ-দাগ, রং Odoo-র নিজের (danger/warning/info/success) */
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [data-sev='urgent'] { border-left: 3px solid #d44c59 !important; }
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [data-sev='today'] { border-left: 3px solid #e99d00 !important; }
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [data-sev='week'] { border-left: 3px solid #e99d00 !important; }
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [data-sev='ok'] { border-left: 3px solid #28a745 !important; }
+/* ⓘ বাকি বড় গোল কোণ (১২–২২px) — Odoo-র ৪px; ফোঁটা আর পিল (৫০%/৯৯৯px) যেমন ছিল */
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is([style*='border-radius: 1'], [style*='border-radius: 0.7'], [style*='border-radius: 0.8'], [style*='border-radius: 0.9'], .hb-row, .hb-todo-item, .hb-parts div, .hb-io) {
+    border-radius: 4px !important;
+}
+/* ⓘ শিরোনাম — Odoo-র কার্ড-শিরোনাম: ১৪px, গাঢ়, উপরে রঙিন দাগ নেই */
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is(h2, .hb-head h2, .viz-head) {
+    color: var(--odoo-ink) !important;
+}
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is([style*='border-top'], .viz-card) {
+    border-top: 1px solid var(--odoo-line) !important;
+}
