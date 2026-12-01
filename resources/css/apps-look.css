@@ -482,7 +482,7 @@
    অঙ্ক টিলে; গাঢ়/রঙিন আভার টাইল নেই। অবস্থার রং (জরুরি/আজ/সপ্তাহ/ঠিক) Odoo-র kanban-এর বাঁ-দাগে — অঙ্ক বা খবর কিছুই হারায় না।
    ⓘ বোর্ডগুলোর ঘর inline style-এ আঁকা — তাই style-এর লেখা ধরে (`[style*=…]`), !important দিয়ে (style-শিটের !important inline-কে হারায়)।
    ⛔ কেবল ড্যাশবোর্ডের ভেতরে (`[data-dashboard-v2]`, হোমের `[data-home-units]`) আর কেবল এই রূপে। ── */
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is([style*='linear-gradient'], [style*='box-shadow'], .hb-card, .hb-chart, .viz-card) {
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is([style*='linear-gradient'], [style*='box-shadow'], [data-boxed], .hb-card, .hb-chart, .viz-card, .hm-picture) {
     background: #ffffff !important;
     background-image: none !important;
     color: var(--odoo-body) !important;
@@ -520,6 +520,12 @@
 :root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is(h2, .hb-head h2, .viz-head) {
     color: var(--odoo-ink) !important;
 }
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is([style*='border-top'], .viz-card) {
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is([style*='border-top'], [data-boxed], .viz-card, .hm-picture) {
     border-top: 1px solid var(--odoo-line) !important;
+}
+/* ⓘ চার্টের দণ্ড (inline উচ্চতাসহ আভা) কার্ড নয় — Odoo-র গ্রাফের প্রথম রং (#1f77b4-এর বদলে Odoo 17-এর টিল) */
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'][style*='height'] {
+    background: var(--odoo-teal) !important;
+    border: 0 !important;
+    border-radius: 2px !important;
 }
