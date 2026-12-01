@@ -40,7 +40,14 @@
     @endif
 
     {{-- ⭐ মডিউলের নিজের অংশ, মাথায় (`place` = top) — অর্থের তহবিলের ঘর (মালিকের অনুমোদিত নমুনা, ১০ নভেম্বর ২০২৬); পাশাপাশি সারিতে --}}
-    @php $topSections = array_values(array_filter($dashboard->sections, fn (array $s) => ($s['place'] ?? 'bottom') === 'top')); @endphp
+    {{-- ⭐ সমস্যা কেন্দ্র সবার নিচে, চার্ট সবার উপরে — মালিক, ১ ডিসেম্বর ২০২৬: "সব জায়গাতে সমস্যা কেন্দ্রগুলো সবার নিচে রাখার জন্য
+         বলছিলাম, আর গ্রাফগুলো সবার উপরে"। ⓘ প্রতিটা বোর্ডের সমস্যা কেন্দ্রের সারি `*.board-top` (বিক্রয়, হিসাব, মজুদ) — উপরের সারি থেকে
+         সরে পাতার একদম শেষে নিজের ঘরে ([[problemSections]]); বাকি সারি (চার্ট) আগের ক্রমেই উপরে। কোনো অঙ্ক বাদ যায় না। --}}
+    @php
+        $isProblemRow = fn (array $s) => str_ends_with((string) $s['view'], '.board-top');
+        $problemSections = array_values(array_filter($dashboard->sections, fn (array $s) => ($s['place'] ?? 'bottom') === 'top' && $isProblemRow($s)));
+        $topSections = array_values(array_filter($dashboard->sections, fn (array $s) => ($s['place'] ?? 'bottom') === 'top' && ! $isProblemRow($s)));
+    @endphp
     @if ($topSections !== [])
         <div data-top-sections style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; margin-bottom: 16px">
             @foreach ($topSections as $section)
@@ -279,4 +286,13 @@
             <div class="mt-6">@include($section['view'], value($section['data']))</div>
         @endif
     @endforeach
+
+    {{-- ⭐ সমস্যা কেন্দ্র — পাতার একদম শেষে (মালিক, ১ ডিসেম্বর ২০২৬); উপরের সারির একই ঘর আর ফাঁক --}}
+    @if ($problemSections !== [])
+        <div data-problem-sections style="display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; margin-top: 16px">
+            @foreach ($problemSections as $section)
+                @include($section['view'], value($section['data']))
+            @endforeach
+        </div>
+    @endif
 </x-layouts.app>
