@@ -644,6 +644,8 @@ return [
         'apps_blurb' => 'বেগুনি মাথা, খোলা তালিকা, হালকা ধার।',
         'dynamic' => 'Dynamic',
         'dynamic_blurb' => 'কমান্ড বার উপরে, ঘন ছক, অফিসের ছাঁদ।',
+        'fno' => 'F&O',
+        'fno_blurb' => 'নেভি বার, বারে খোলা খোঁজা, বাঁয়ে আইকন-রেল, সাদা টালি।',
         'redwood' => 'Redwood',
         'redwood_blurb' => 'ইটরঙা মাথা, গোল কার্ড, অনেকটা ফাঁকা জায়গা।',
         'salesforce' => 'Salesforce',

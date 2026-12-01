@@ -67,6 +67,15 @@
     "src": "resources/css/dynamic-look.css",
     "isEntry": true
   },
+  "resources/css/fno-look.css": {
+    "file": "assets/fno-look-BlyzWbxC.css",
+    "name": "fno-look",
+    "names": [
+      "fno-look.css"
+    ],
+    "src": "resources/css/fno-look.css",
+    "isEntry": true
+  },
   "resources/css/fiori-look.css": {
     "file": "assets/fiori-look-BlPSGAdr.css",
     "name": "fiori-look",

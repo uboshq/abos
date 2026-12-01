@@ -30,6 +30,8 @@ final class TheThreeAbosLooksStayAsTheyAreTest extends TestCase
     private const COPIED_CSS = [
         'dynamic-look.css' => 'dynamic',
         'fiori-look.css' => 'tiles',
+        // ⭐ Dynamics 365 Finance and Operations (৩০ নভেম্বর ২০২৬)
+        'fno-look.css' => 'fno',
     ];
 
     /** ⓘ ABOS-এর নিজের রূপের ফাইল — এগুলো ③ ছবির পাহারায় */

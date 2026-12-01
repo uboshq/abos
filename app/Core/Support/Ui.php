@@ -366,6 +366,34 @@ final class Ui
                 'ink' => '#242424',
                 'panel' => 'light',
             ],
+            /*
+             * ⭐ F&O — Dynamics 365-এর দ্বিতীয় রূপ (মালিক, ২৭ নভেম্বর ২০২৬: "Dynamics 365 gets a SECOND look")।
+             *
+             * ⓘ "Dynamic" = Business Central; এটা Finance and Operations, ২০২৫-এর নেভি খোলস — বারে সবসময় খোলা খোঁজা,
+             *   ডানে কোম্পানির চিপ, বাঁয়ে আইকন-রেল, উপরে অ্যাকশন প্যান, ডানে FactBox। ⛔ কারো ডিফল্ট নয়।
+             *   মাপ: `E:\NEXUS ERP\design-references\looks\d365-finance-operations\CHECKLIST.md`।
+             */
+            'fno' => [
+                'label' => 'core.ui.fno',
+                'blurb' => 'core.ui.fno_blurb',
+                'imitates' => 'Microsoft Dynamics 365 Finance and Operations',
+                'accent' => 'fluent',
+                'commands' => 'bar',
+                'filters' => 'toggle',
+                'views' => 'title',
+                'record' => 'facts',
+                'sections' => 'plain',
+                'nav' => 'rail',
+                'topnav' => 'none',
+                'band' => 'none',
+                'density' => 'dense',
+                'swatch' => '#001433',
+                'ink' => '#201f1e',
+                'panel' => 'light',
+                // ⭐ ABOS-এর রঙিন মডিউল-রেল নেই — F&O-র নিজের ৪৮px আইকন-রেল ([[chrome/fno]]); পাতার পথের সারিও নেই
+                'rail' => 'none',
+                'pathbar' => 'none',
+            ],
             'redwood' => [
                 'label' => 'core.ui.redwood',
                 'blurb' => 'core.ui.redwood_blurb',
@@ -554,7 +582,7 @@ final class Ui
      *
      * @var list<string>
      */
-    public const APPEARANCE_ORDER = ['rose', 'navy', 'blue', 'dynamic', 'tiles', 'apps', 'suite', 'redwood', 'salesforce', 'linear', 'classic'];
+    public const APPEARANCE_ORDER = ['rose', 'navy', 'blue', 'dynamic', 'fno', 'tiles', 'apps', 'suite', 'redwood', 'salesforce', 'linear', 'classic'];
 
     /** @return array<string, array<string, mixed>> চেহারার পাতার ক্রমে সব রূপ */
     public static function inAppearanceOrder(): array
@@ -590,7 +618,7 @@ final class Ui
      * ⓘ মালিক, ২০ নভেম্বর ২০২৬: "সাপ এবং ডাইনামিকের রূপ 100% মানে 100% অরিজিনাল … এর বাইরে কোনো কথা নাই"।
      *   এই দুই রূপে মেনু, টালি, ড্রপডাউন, ড্যাশবোর্ড — সব এক করার আগের মতো ([[MenuBuilder::forUser()]], [[MenuLook::data()]])।
      */
-    public const MODULES_APART_LOOKS = ['tiles', 'dynamic'];
+    public const MODULES_APART_LOOKS = ['tiles', 'dynamic', 'fno'];
 
     public static function keepsModulesApart(?string $key): bool
     {
