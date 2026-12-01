@@ -1076,3 +1076,5 @@
 :root[data-ui='fno'] main :is([data-daily], [data-boxed]) :is(thead, thead tr, th) { background: transparent !important; }
 /* boxed sections outside boards carry a coloured top border from a class — F&O sections have a neutral line */
 :root[data-ui='fno'] main [data-boxed] { border-top-color: #e1dfdd !important; }
+/* F&O workspace summary tiles are one blue — not coloured by severity (the severity word stays on the tile) */
+:root[data-ui='fno'] main :is([data-sales-problem], [data-inv-problem], [data-acc-problem])[style][style] { background-color: #1a52b8 !important; }
