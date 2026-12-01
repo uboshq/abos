@@ -6,6 +6,7 @@ use App\Modules\SalesIntel\Http\Controllers\DistributorController;
 use App\Modules\SalesIntel\Http\Controllers\EntryController;
 use App\Modules\SalesIntel\Http\Controllers\OutletController;
 use App\Modules\SalesIntel\Http\Controllers\ReviewController;
+use App\Modules\SalesIntel\Http\Controllers\SettingsPageController;
 use App\Modules\SalesIntel\Http\Controllers\SalesRouteController;
 use App\Modules\SalesIntel\Http\Controllers\SoonController;
 use Illuminate\Support\Facades\Route;
@@ -46,6 +47,10 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     Route::get('/review', [ReviewController::class, 'index'])->name('review.index');
     Route::post('/review/approve-many', [ReviewController::class, 'approveMany'])->name('review.approve_many');
     Route::post('/review/{entry}', [ReviewController::class, 'decide'])->whereNumber('entry')->name('review.decide');
+
+    // ⭐ সেটিংস — নমুনা v2-এর পর্দা ৬ (চাবি Control Panel-এর: system_admin.settings.manage, controller-এ)
+    Route::get('/settings', [SettingsPageController::class, 'edit'])->name('settings');
+    Route::put('/settings', [SettingsPageController::class, 'update'])->name('settings.update');
 
     Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
 });

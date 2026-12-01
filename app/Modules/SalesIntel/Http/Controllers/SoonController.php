@@ -33,7 +33,7 @@ final class SoonController
         'r-distributor' => ['r_distributor', 5], 'r-incentive' => ['r_incentive', 5], 'r-collection' => ['r_collection', 5],
         'r-am-daily' => ['r_am_daily', 5], 'r-rsm' => ['r_rsm', 5], 'r-dsm' => ['r_dsm', 5], 'r-national' => ['r_national', 5],
         'r-budget' => ['r_budget', 5], 'r-annual' => ['r_annual', 5],
-        'settings' => ['settings', 1], 'api' => ['api', 6], 'abos-link' => ['abos_link', 6], 'import' => ['import', 6],
+        'api' => ['api', 6], 'abos-link' => ['abos_link', 6], 'import' => ['import', 6],
     ];
 
     public function __invoke(Request $request, string $page, MenuBuilder $menu): View

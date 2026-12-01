@@ -22,6 +22,7 @@ return [
     'no_outlets' => 'No outlets yet.',
     'route_of_another_distributor' => "This route belongs to another distributor — pick a route of the outlet's distributor.",
     'entry_word' => 'entry',
+    'settings_saved' => 'Settings saved — they apply from the next entry.',
     'review_title' => 'Daily review',
     'review_tab' => ['waiting' => 'Waiting', 'missing' => 'Not reported', 'done' => 'Done'],
     'all_kinds' => 'All types',

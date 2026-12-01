@@ -87,7 +87,7 @@ return [
             $soon('r-annual', 'r_annual'),
         ],
         'settings' => [
-            $soon('settings', 'settings'),
+            ['label' => 'sales_intel::menu.settings', 'icon' => 'settings', 'route' => 'sales_intel.settings', 'permission' => 'system_admin.settings.manage'],
             $soon('api', 'api'),
             $soon('abos-link', 'abos_link'),
             $soon('import', 'import'),
