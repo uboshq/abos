@@ -47,7 +47,9 @@ final class TheSalesTeamReportsOnlyUpwardsTest extends TestCase
         TeamMember::query()->create(['code' => 'T-101', 'name' => 'আরিফ হোসেন', 'position' => 'sr', 'reports_to_id' => $am->id]);
 
         $page = $this->get(route('sales_intel.team.index'))->assertOk()
-            ->assertSee('T-101')->assertSee('আরিফ হোসেন')->assertSee('জাহিদ হাসান');
+            ->assertSee('T-101')->assertSee('আরিফ হোসেন')->assertSee('জাহিদ হাসান')
+            // ⭐ মূল ক্রম পদ ধরে, উঁচু আগে (নমুনা) — নামের ক্রমে হলে SR আগে আসত
+            ->assertSeeInOrder(['T-031', 'T-041', 'T-101']);
 
         $counts = collect($page->viewData('positionCounts'))->pluck('value', 'label')->all();
         $this->assertSame(['RSM' => '1', 'AM' => '1', 'SR' => '1'], $counts, '⛔ নিচের পট্টির পদ-গোনা ভুল');

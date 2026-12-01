@@ -54,7 +54,7 @@
                 :count="trans_choice('sales_intel::team.count', $members->total(), ['count' => $members->total()])"
                 :columns="$columns"
                 :search-placeholder="__('sales_intel::team.search')"
-                :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'code', 'newest'])"
+                :sort="['rank' => __('sales_intel::team.sort_rank'), ...\App\Core\ListFilter\ListSort::labels(['name_az', 'code', 'newest'])]"
                 :facets="$filters"
                 view>
                 <x-slot:actions>

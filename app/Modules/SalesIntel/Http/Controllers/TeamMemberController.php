@@ -46,7 +46,16 @@ final class TeamMemberController implements HasMiddleware
             ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
                 fn ($w) => $w->where('code', 'like', "%{$term}%")->orWhere('name', 'like', "%{$term}%")->orWhere('phone', 'like', "%{$term}%")
             ))
-            ->tap(fn ($q) => ListSort::apply($q, $request, ['name_az' => ['name', 'asc'], 'code' => ['code', 'asc'], 'newest' => ['id', 'desc']]));
+            ->tap(function ($q) use ($request): void {
+                // ⭐ মূল ক্রম পদ ধরে, উঁচু আগে — নমুনার মতো (CEO → … → SR), একই পদে কোড ধরে; বাকিগুলো মান-বারের ক্রম
+                if (! in_array($request->query('sort'), ['name_az', 'code', 'newest'], true)) {
+                    $q->orderByRaw('FIELD(si_team_members.position, '.implode(', ', array_fill(0, count(self::positions()), '?')).')', array_keys(self::positions()))
+                        ->orderBy('code')->orderBy('id');
+
+                    return;
+                }
+                ListSort::apply($q, $request, ['name_az' => ['name', 'asc'], 'code' => ['code', 'asc'], 'newest' => ['id', 'desc']]);
+            });
 
         $filters = Columns::set([
             Columns::is('position', __('sales_intel::team.position'), 'position', self::positions()),

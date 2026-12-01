@@ -19,6 +19,7 @@ return [
     'has_login' => 'Yes',
     'no_login' => 'No',
     'joined_on' => 'Joined on',
+    'sort_rank' => 'By position (highest first)',
     'count' => '{0} Nobody|{1} :count person|[2,*] :count people',
     'search' => 'Search by code, name or phone…',
     'new' => 'New member',
