@@ -558,7 +558,7 @@ final class MonthClosePack
         $total = ['target' => '0', 'net' => '0', 'collected' => '0'];
 
         foreach ($ids as $id) {
-            $net = $sold[(string) $id]['net'] ?? '0.0000';
+            $net = $sold[$id]['net'] ?? '0.0000';
             $target = $targets->get($id);
             $rows[] = [
                 'name' => (string) ($users->get($id)?->name ?? '#'.$id),

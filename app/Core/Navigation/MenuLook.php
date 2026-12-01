@@ -32,7 +32,7 @@ final class MenuLook
     /**
      * ⛔ SAP আর Dynamic রূপে এক করার আগের তালিকা (`menu-look-unmerged.php`) — মালিক, ২০ নভেম্বর ২০২৬: ওই দুই রূপ ১০০% আগের মতো।
      *
-     * @return array{kinds: array<string, array{0: string, 1: string, 2?: string}>, order?: array<string, list<string>>, modules: array<string, array<string, array{0: string, 1: string}>>}
+     * @return array{kinds: array<string, array{0: string, 1: string, 2?: string}>, order?: array<string, list<string>>, sections?: array<string, array{0?: string, 1?: string}>, modules: array<string, array<string, array{0: string, 1: string}>>}
      */
     public static function data(): array
     {
