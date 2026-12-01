@@ -66,7 +66,7 @@ return [
             $soon('forecast', 'forecast'),
         ],
         'approval' => [
-            $soon('waiting', 'waiting'),
+            ['label' => 'sales_intel::menu.waiting', 'icon' => 'check', 'route' => 'sales_intel.review.index', 'permission' => 'sales_intel.entry.approve'],
             $soon('submitted', 'submitted'),
         ],
         'reports' => [

@@ -49,4 +49,7 @@ return [
     'discount' => 'Discount',
     'net_secondary' => 'Actually sold (net secondary)',
     'net_lifting' => 'Net lifting',
+    'boss' => 'Reports to',
+    'way' => 'Way',
+    'net' => 'Net',
 ];

@@ -28,7 +28,7 @@ final class SoonController
         'distributor-summary' => ['distributor_summary', 5], 'reconcile' => ['reconcile', 3],
         'incentive-schemes' => ['incentive_schemes', 4], 'incentive-calc' => ['incentive_calc', 4],
         'budget' => ['budget', 4], 'targets' => ['targets', 4], 'forecast' => ['forecast', 4],
-        'waiting' => ['waiting', 3], 'submitted' => ['submitted', 3],
+        'submitted' => ['submitted', 3],
         'r-daily-ims' => ['r_daily_ims', 5], 'r-delivery' => ['r_delivery', 5], 'r-lifting' => ['r_lifting', 5],
         'r-distributor' => ['r_distributor', 5], 'r-incentive' => ['r_incentive', 5], 'r-collection' => ['r_collection', 5],
         'r-am-daily' => ['r_am_daily', 5], 'r-rsm' => ['r_rsm', 5], 'r-dsm' => ['r_dsm', 5], 'r-national' => ['r_national', 5],

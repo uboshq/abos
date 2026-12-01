@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\SalesIntel\Http\Controllers\DistributorController;
 use App\Modules\SalesIntel\Http\Controllers\EntryController;
 use App\Modules\SalesIntel\Http\Controllers\OutletController;
+use App\Modules\SalesIntel\Http\Controllers\ReviewController;
 use App\Modules\SalesIntel\Http\Controllers\SalesRouteController;
 use App\Modules\SalesIntel\Http\Controllers\SoonController;
 use Illuminate\Support\Facades\Route;
@@ -40,6 +41,11 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     Route::post('/entries/{kind}', [EntryController::class, 'store'])->whereIn('kind', EntryController::SCREEN_KINDS)->name('entries.store');
     Route::get('/entries/{entry}/edit', [EntryController::class, 'edit'])->whereNumber('entry')->name('entries.edit');
     Route::put('/entries/{entry}', [EntryController::class, 'update'])->whereNumber('entry')->name('entries.update');
+
+    // ⭐ ধাপ ৩ — Area Manager-এর দৈনিক যাচাই (অনুমতি controller-এ: sales_intel.entry.approve)
+    Route::get('/review', [ReviewController::class, 'index'])->name('review.index');
+    Route::post('/review/approve-many', [ReviewController::class, 'approveMany'])->name('review.approve_many');
+    Route::post('/review/{entry}', [ReviewController::class, 'decide'])->whereNumber('entry')->name('review.decide');
 
     Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
 });

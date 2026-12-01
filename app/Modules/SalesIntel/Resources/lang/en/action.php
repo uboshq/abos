@@ -10,4 +10,10 @@ return [
     'remove_line' => 'Remove line',
     'keep_draft' => 'Keep draft',
     'submit' => 'Submit',
+    'show' => 'Show',
+    'pick' => 'Pick',
+    'approve_picked' => 'Approve the picked ones',
+    'approve' => 'Approve',
+    'send_back' => 'Send back',
+    'reject' => 'Reject',
 ];

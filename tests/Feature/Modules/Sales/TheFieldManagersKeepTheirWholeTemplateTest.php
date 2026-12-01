@@ -41,7 +41,8 @@ final class TheFieldManagersKeepTheirWholeTemplateTest extends TestCase
     {
         $parser = (new ParserFactory)->createForHostVersion();
         $finder = new NodeFinder;
-        $files = glob(base_path('app/Modules/*/module.php')) ?: [];
+        // ⓘ module.php আর প্রতিটা মডিউলের ভাষার ফাইল — দুটোই সাদা array, একই ফাঁদ (১ ডিসেম্বর ২০২৬: সেলস ইন্টেলিজেন্সে প্রায় ঘটছিল)
+        $files = [...(glob(base_path('app/Modules/*/module.php')) ?: []), ...(glob(base_path('app/Modules/*/Resources/lang/*/*.php')) ?: []), ...(glob(base_path('lang/*/*.php')) ?: [])];
         $this->assertNotEmpty($files, 'প্রস্তুতিটাই ভুল — কোনো module.php পাওয়া যায়নি।');
 
         $twice = [];
@@ -53,7 +54,7 @@ final class TheFieldManagersKeepTheirWholeTemplateTest extends TestCase
                     if ($item?->key instanceof Node\Scalar\String_) {
                         $key = $item->key->value;
                         if (isset($seen[$key])) {
-                            $twice[] = basename(dirname($file))."/module.php:{$item->getStartLine()} '{$key}'";
+                            $twice[] = str_replace(base_path().DIRECTORY_SEPARATOR, '', $file).":{$item->getStartLine()} '{$key}'";
                         }
                         $seen[$key] = true;
                     }
