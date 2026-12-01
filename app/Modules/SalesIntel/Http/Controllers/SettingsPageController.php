@@ -15,7 +15,7 @@ use Illuminate\View\View;
 /**
  * সেলস ইন্টেলিজেন্সের সেটিংস — নমুনা v2-এর পর্দা ৬ (মালিক "ok", ১ ডিসেম্বর ২০২৬)।
  *
- * ⓘ চাবি Control Panel-এরটাই (`system_admin.settings.manage`) — একই প্রশ্ন ("প্রতিষ্ঠান কীভাবে চলবে"), আলাদা চাবি নয়।
+ * ⓘ নিজের চাবি `sales_intel.settings.manage` — মডিউলের মেনু কেবল নিজের ঘোষিত চাবি চাইতে পারে ([[ModuleDefinition]]-এর পাহারা); ডিফল্টে কেবল মালিক (সুপার অ্যাডমিন)।
  * ⓘ সুইচগুলো মডিউলের ঘোষিত সেটিং — Control Panel-এর সেটিংসেও একই ঘর; এখানে কেবল নমুনার মতো সাজানো, উদাহরণসহ।
  * ⓘ বদল খাটে পরের এন্ট্রি থেকে — আগের এন্ট্রি বদলায় না।
  */
@@ -36,7 +36,7 @@ final class SettingsPageController implements HasMiddleware
 
     public static function middleware(): array
     {
-        return [new Middleware('can:system_admin.settings.manage')];
+        return [new Middleware('can:sales_intel.settings.manage')];
     }
 
     public function edit(Request $request): View

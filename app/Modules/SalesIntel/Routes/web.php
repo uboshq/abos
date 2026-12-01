@@ -48,7 +48,7 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     Route::post('/review/approve-many', [ReviewController::class, 'approveMany'])->name('review.approve_many');
     Route::post('/review/{entry}', [ReviewController::class, 'decide'])->whereNumber('entry')->name('review.decide');
 
-    // ⭐ সেটিংস — নমুনা v2-এর পর্দা ৬ (চাবি Control Panel-এর: system_admin.settings.manage, controller-এ)
+    // ⭐ সেটিংস — নমুনা v2-এর পর্দা ৬ (চাবি sales_intel.settings.manage, controller-এ)
     Route::get('/settings', [SettingsPageController::class, 'edit'])->name('settings');
     Route::put('/settings', [SettingsPageController::class, 'update'])->name('settings.update');
 

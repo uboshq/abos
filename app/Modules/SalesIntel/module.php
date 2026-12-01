@@ -87,7 +87,7 @@ return [
             $soon('r-annual', 'r_annual'),
         ],
         'settings' => [
-            ['label' => 'sales_intel::menu.settings', 'icon' => 'settings', 'route' => 'sales_intel.settings', 'permission' => 'system_admin.settings.manage'],
+            ['label' => 'sales_intel::menu.settings', 'icon' => 'settings', 'route' => 'sales_intel.settings', 'permission' => 'sales_intel.settings.manage'],
             $soon('api', 'api'),
             $soon('abos-link', 'abos_link'),
             $soon('import', 'import'),
@@ -102,6 +102,8 @@ return [
         // ⭐ ধাপ ৩ — এন্ট্রি: লেখা/জমা, আর যাচাই (AM — নিজের এন্ট্রিতে নয়)
         'sales_intel.entry.create',
         'sales_intel.entry.approve',
+        // ⭐ সেটিংস (পর্দা ৬) — কোন পথ খোলা, শেষ সময়; ডিফল্টে কোনো রোলে নয়, কেবল মালিক (সুপার অ্যাডমিন)
+        'sales_intel.settings.manage',
     ],
 
     'role_templates' => [
