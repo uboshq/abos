@@ -288,3 +288,5 @@
 }
 :root[data-ui='redwood'] main :is([data-voucher-header] h1, div.min-w-0 > [data-page-title]) { font-size: 26px; font-weight: 700; line-height: 1.25; color: var(--rw-ink); }
 @media (max-width: 767.98px) { :root[data-ui='redwood'] main :is([data-voucher-header], div:has(> div.min-w-0 > [data-page-title])):not(:is([data-command-strip], .toolbar-view) *):not([data-command-strip], .toolbar-view) { margin-inline: 0; } }
+/* product map-এর একটা কলাম (একটা Navigator দল) — সরু পর্দায় লম্বা নাম কলাম না ঠেলুক */
+:root[data-ui='redwood'] .rw-map-col { min-width: 0; }
