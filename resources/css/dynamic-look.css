@@ -541,7 +541,14 @@
     color: var(--dyn-head-ink);
     font-size: 12.5px;
     font-weight: 400;
+    /* ⓘ ২ ডিসেম্বর ২০২৬ থেকে আসল <button> (কীবোর্ডে চলে) — বোতামের নিজের ধার/জমিন নেই, অন্তত ২৪px উঁচু (WCAG 2.5.8) */
+    min-height: 24px;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
 }
+:root[data-ui='dynamic'] main section[data-boxed] > h2:first-child .dyn-ft-toggle:focus-visible { outline: 2px solid var(--dyn-teal, #008489); outline-offset: 2px; }
 :root[data-ui='dynamic'] main section[data-boxed][data-dyn-folded] > :not(h2:first-child) { display: none !important; }
 
 :root[data-ui='dynamic'] main :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden']), select, textarea) {
