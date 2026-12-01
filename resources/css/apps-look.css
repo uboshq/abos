@@ -482,7 +482,7 @@
    অঙ্ক টিলে; গাঢ়/রঙিন আভার টাইল নেই। অবস্থার রং (জরুরি/আজ/সপ্তাহ/ঠিক) Odoo-র kanban-এর বাঁ-দাগে — অঙ্ক বা খবর কিছুই হারায় না।
    ⓘ বোর্ডগুলোর ঘর inline style-এ আঁকা — তাই style-এর লেখা ধরে (`[style*=…]`), !important দিয়ে (style-শিটের !important inline-কে হারায়)।
    ⛔ কেবল ড্যাশবোর্ডের ভেতরে (`[data-dashboard-v2]`, হোমের `[data-home-units]`) আর কেবল এই রূপে। ── */
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-home-units]) :is([style*='linear-gradient'], [style*='box-shadow'], .hb-card, .hb-chart, .viz-card) {
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is([style*='linear-gradient'], [style*='box-shadow'], .hb-card, .hb-chart, .viz-card) {
     background: #ffffff !important;
     background-image: none !important;
     color: var(--odoo-body) !important;
@@ -491,35 +491,35 @@
     border-radius: 4px !important;
 }
 /* ⓘ আভার টাইলের ভেতরের সাদা লেখা আর আধা-স্বচ্ছ সাদা পিল — সাদা কার্ডে গাঢ় লেখা, ধূসর পিল (Odoo-র badge) */
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-home-units]) [style*='linear-gradient'] :is(span, b, small, strong, p, div, h2, h3) {
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'] :is(span, b, small, strong, p, div, h2, h3) {
     color: var(--odoo-body) !important;
 }
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-home-units]) [style*='linear-gradient'] [style*='background'] {
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'] [style*='background'] {
     background: var(--odoo-grey) !important;
     color: var(--odoo-body) !important;
 }
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-home-units]) [style*='linear-gradient'] a {
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'] a {
     color: var(--odoo-teal) !important;
     background: transparent !important;
 }
 /* ⓘ কার্ডের বড় অঙ্ক — Odoo-র KPI-র মতো টিলে */
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-home-units]) [style*='linear-gradient'] [style*='font-size: 1.'],
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-home-units]) [style*='linear-gradient'] [style*='font-size: 2'] {
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'] [style*='font-size: 1.'],
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [style*='linear-gradient'] [style*='font-size: 2'] {
     color: var(--odoo-teal) !important;
 }
 /* ⓘ অবস্থা — Odoo kanban-এর বাঁ-দাগ, রং Odoo-র নিজের (danger/warning/info/success) */
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-home-units]) [data-sev='urgent'] { border-left: 3px solid #d44c59 !important; }
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-home-units]) [data-sev='today'] { border-left: 3px solid #e99d00 !important; }
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-home-units]) [data-sev='week'] { border-left: 3px solid #e99d00 !important; }
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-home-units]) [data-sev='ok'] { border-left: 3px solid #28a745 !important; }
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [data-sev='urgent'] { border-left: 3px solid #d44c59 !important; }
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [data-sev='today'] { border-left: 3px solid #e99d00 !important; }
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [data-sev='week'] { border-left: 3px solid #e99d00 !important; }
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) [data-sev='ok'] { border-left: 3px solid #28a745 !important; }
 /* ⓘ বাকি বড় গোল কোণ (১২–২২px) — Odoo-র ৪px; ফোঁটা আর পিল (৫০%/৯৯৯px) যেমন ছিল */
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-home-units]) :is([style*='border-radius: 1'], [style*='border-radius: 0.7'], [style*='border-radius: 0.8'], [style*='border-radius: 0.9'], .hb-row, .hb-todo-item, .hb-parts div, .hb-io) {
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is([style*='border-radius: 1'], [style*='border-radius: 0.7'], [style*='border-radius: 0.8'], [style*='border-radius: 0.9'], .hb-row, .hb-todo-item, .hb-parts div, .hb-io) {
     border-radius: 4px !important;
 }
 /* ⓘ শিরোনাম — Odoo-র কার্ড-শিরোনাম: ১৪px, গাঢ়, উপরে রঙিন দাগ নেই */
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-home-units]) :is(h2, .hb-head h2, .viz-head) {
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is(h2, .hb-head h2, .viz-head) {
     color: var(--odoo-ink) !important;
 }
-:root[data-ui='apps'] :is([data-dashboard-v2], [data-home-units]) :is([style*='border-top'], .viz-card) {
+:root[data-ui='apps'] :is([data-dashboard-v2], [data-dashboard-page], [data-home-units]) :is([style*='border-top'], .viz-card) {
     border-top: 1px solid var(--odoo-line) !important;
 }
