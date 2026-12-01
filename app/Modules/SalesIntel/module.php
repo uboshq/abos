@@ -91,10 +91,28 @@ return [
 
     'permissions' => [
         'sales_intel.view',
+        // ⭐ ধাপ ২ — মাস্টার তালিকা (এলাকা, দল, ডিস্ট্রিবিউটর, রুট, দোকান)
+        'sales_intel.master.view',
+        'sales_intel.master.manage',
     ],
 
     'role_templates' => [
-        'Manager' => ['sales_intel.view'],
+        'Manager' => ['sales_intel.view', 'sales_intel.master.view', 'sales_intel.master.manage'],
+    ],
+
+    /*
+     * ⭐ এন্ট্রির সুইচ (মালিক, ১ ডিসেম্বর ২০২৬, নমুনা v2-এর পর্দা ৬; "ok"):
+     * *"প্রাইমারি এবং সেকেন্ডারি … প্রোডাক্টওয়াইজ দিতে অসুবিধা হয় … টোটাল ভ্যালুটা দিলেই হবে … একটা সুইচ রাখতে হবে
+     * যদি কেউ ম্যান্ডেটরি দিতে চায় তাহলে ম্যান্ডেটরিতে চাপ দিবে"*।
+     * ⓘ বন্ধ (ডিফল্ট) = পণ্য ধরে অথবা শুধু মোট টাকায়; চালু = পণ্য ধরে দিতেই হবে। প্রাইমারি আর সেকেন্ডারি আলাদা।
+     */
+    'settings' => [
+        ['key' => 'sales_intel.primary_product_required', 'label' => 'sales_intel::settings.primary_product_required', 'type' => 'boolean', 'default' => false, 'group' => 'entry'],
+        ['key' => 'sales_intel.secondary_product_required', 'label' => 'sales_intel::settings.secondary_product_required', 'type' => 'boolean', 'default' => false, 'group' => 'entry'],
+        ['key' => 'sales_intel.outlet_required', 'label' => 'sales_intel::settings.outlet_required', 'type' => 'boolean', 'default' => false, 'group' => 'entry'],
+        ['key' => 'sales_intel.free_goods_separate', 'label' => 'sales_intel::settings.free_goods_separate', 'type' => 'boolean', 'default' => true, 'group' => 'entry'],
+        // ⓘ দৈনিক এন্ট্রির শেষ সময় — পেরোলে AM "কে দেয়নি" তালিকা পান; কাজ আটকায় না (মালিক, ১৮ নভেম্বর: সতর্কতা কাজ থামায় না)
+        ['key' => 'sales_intel.entry_deadline', 'label' => 'sales_intel::settings.entry_deadline', 'type' => 'string', 'default' => '22:00', 'group' => 'entry'],
     ],
 
     'moves_money' => [],
