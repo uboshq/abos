@@ -56,7 +56,8 @@ final class TheDocumentInboxAndFavouritesTest extends TestCase
         $this->useCompany();
 
         $page = (string) $this->actingAs($this->owner)->get(route('documents.favourite'))->assertOk()->getContent();
-        $this->assertStringContainsString('Unilever price list', $page, 'তারকা দেওয়া কাগজ প্রিয়-তালিকায় নেই।');
+        // ⓘ সারির লিংক ধরে — নামটা "প্রিয়তে রাখা হলো" বার্তাতেও থাকে, তাই নাম দেখে সারি প্রমাণ হয় না
+        $this->assertStringContainsString('href="'.route('documents.show', $document).'"', $page, 'তারকা দেওয়া কাগজ প্রিয়-তালিকায় নেই।');
         $this->assertStringNotContainsString('Warehouse rent', $page, '⛔ তারকা না দেওয়া কাগজ প্রিয়-তালিকায়।');
         $this->assertStringContainsString('aria-pressed="true"', (string) $this->actingAs($this->owner)->get(route('documents.show', $document))->getContent(),
             'কাগজের পাতায় ★ চাপা দেখায় না।');
@@ -70,7 +71,9 @@ final class TheDocumentInboxAndFavouritesTest extends TestCase
         $this->actingAs($this->owner)->post(route('documents.favourite.toggle', $document))->assertRedirect();
         $this->useCompany();
         $this->assertSame(0, DocumentFavourite::query()->count(), 'আবার চাপলে তারকা উঠল না।');
-        $this->assertStringNotContainsString('Unilever price list', (string) $this->actingAs($this->owner)->get(route('documents.favourite'))->getContent());
+        // ⓘ নাম নয়, সারির লিংক — "«…» প্রিয় থেকে সরানো হলো" বার্তায় নামটা থাকেই
+        $this->assertStringNotContainsString('href="'.route('documents.show', $document).'"',
+            (string) $this->actingAs($this->owner)->get(route('documents.favourite'))->getContent(), '⛔ তারকা তোলার পরেও সারি প্রিয়-তালিকায়।');
         unset($other);
     }
 
@@ -91,11 +94,12 @@ final class TheDocumentInboxAndFavouritesTest extends TestCase
 
         $this->actingAs($guest)->post(route('documents.favourite.toggle', $secret))->assertRedirect();
         $this->useCompany();
-        $this->assertStringContainsString('Board minutes', (string) $this->actingAs($guest)->get(route('documents.favourite'))->getContent());
+        $this->assertStringContainsString('href="'.route('documents.show', $secret).'"', (string) $this->actingAs($guest)->get(route('documents.favourite'))->getContent(),
+            'শেয়ার করা কাগজে তারকা দিয়েও প্রিয়-তালিকায় নেই।');
         $this->useCompany();
 
         Carbon::setTestNow('2026-12-04 09:00:00');
-        $this->assertStringNotContainsString('Board minutes', (string) $this->actingAs($guest)->get(route('documents.favourite'))->assertOk()->getContent(),
+        $this->assertStringNotContainsString('href="'.route('documents.show', $secret).'"', (string) $this->actingAs($guest)->get(route('documents.favourite'))->assertOk()->getContent(),
             '⛔ শেয়ার শেষ, তবু প্রিয়-তালিকায় কাগজটা দেখা যায়।');
     }
 
