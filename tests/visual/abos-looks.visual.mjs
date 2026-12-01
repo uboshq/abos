@@ -19,6 +19,9 @@ for (const look of LOOKS) {
   for (const [name, path] of PAGES) {
     test(`${name} @ ${look}`, async ({ page, context }) => {
       await context.addCookies([{ name: cookie.name, value: cookie.value, url: BASE }]);
+      // ⓘ ঘড়ি থামানো (১ ডিসেম্বর ২০২৬): শুভেচ্ছা, ১২ মাসের চার্ট আর "আগের একই দিন" দিন বদলালেই নড়ত। সার্ভারের ঘড়ি একই মুহূর্তে
+      //   থামায় কপির public/index.php (VISUAL_NOW → Carbon::setTestNow), ব্রাউজারেরটা এখানে — দুই দিকে একই সময়, কিছু ঢাকা নয়
+      if (process.env.VISUAL_NOW) await page.clock.setFixedTime(new Date(process.env.VISUAL_NOW));
       const errors = [];
       page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
       await page.goto(BASE + path, { waitUntil: 'networkidle' });
