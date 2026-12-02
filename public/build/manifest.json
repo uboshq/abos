@@ -77,12 +77,21 @@
     "isEntry": true
   },
   "resources/css/glass-look.css": {
-    "file": "assets/glass-look-BjUTEJ52.css",
+    "file": "assets/glass-look-BTVms2I1.css",
     "name": "glass-look",
     "names": [
       "glass-look.css"
     ],
     "src": "resources/css/glass-look.css",
+    "isEntry": true
+  },
+  "resources/css/material-look.css": {
+    "file": "assets/material-look-C7P2saRV.css",
+    "name": "material-look",
+    "names": [
+      "material-look.css"
+    ],
+    "src": "resources/css/material-look.css",
     "isEntry": true
   },
   "resources/css/pages/counter.css": {
