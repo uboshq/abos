@@ -498,9 +498,17 @@ final class AccountsBoard
         $perDay = Voucher::query()->posted()->where('trx_date', '>=', $from->toDateString())->groupBy('trx_date')->selectRaw('trx_date, COUNT(*) as n')
             ->pluck('n', 'trx_date')->mapWithKeys(fn ($n, $d) => [substr((string) $d, 0, 10) => (int) $n])->all();
 
-        $tills = \App\Modules\Accounts\Models\CashTill::query()->where('is_active', true)->with('account')->get()
-            ->map(fn ($t) => ['name' => (string) ($t->{app()->getLocale() === 'bn' ? 'name_bn' : 'name_en'} ?: $t->name_en), 'value' => $t->account?->balanceInView() ?? '0'])
-            ->filter(fn (array $t) => bccomp($t['value'], '0', 4) !== 0)->sortByDesc(fn ($t) => (float) $t['value'])->values()->all();
+        /*
+         * ⛔ হাতে নগদ — হোম আর হিসাবের পাতার একই হিসাব (২৫ নভেম্বরের অডিট ৩: হোমে −310, এই বোর্ডে 90; বাগ-সারাংশ, ২ ডিসেম্বর ২০২৬;
+         * [[TheCashInHandIsOneFigureEverywhereTest]])। ⚠️ আগে এখানে সব শাখার টিল, সারি ধরে দেখার শাখায় ছাঁকা, আর পর্দা কেবল ধনাত্মক
+         * টিল যোগ করত — ঋণাত্মক টিল (হাতে টাকার চেয়ে বেশি খরচ লেখা) মোট থেকে বাদ পড়ত। ⓘ এখন টিল বাছা আর জের [[AccountsFacts]]
+         * থেকে, মোটও সেখান থেকে; গোল দাগে কেবল ধনাত্মক ভাগ আঁকা যায়, কিন্তু তালিকায় ঋণাত্মকও থাকে।
+         */
+        $facts = app(\App\Modules\Accounts\Services\AccountsFacts::class);
+        $tills = $facts->tills()
+            ->map(fn ($t) => ['name' => (string) ($t->{app()->getLocale() === 'bn' ? 'name_bn' : 'name_en'} ?: $t->name_en), 'value' => $facts->sumOf([(int) $t->account_id])])
+            ->filter(fn (array $t) => bccomp($t['value'], '0', 4) !== 0)
+            ->sort(fn (array $a, array $b) => bccomp($b['value'], $a['value'], 4))->values()->all();
 
         $cheque = \App\Modules\Accounts\Models\Cheque::class;
         $pending = $cheque::query()->where('direction', $cheque::RECEIVED)->where('status', $cheque::PENDING)->get(['cheque_date', 'amount']);
@@ -514,6 +522,7 @@ final class AccountsBoard
             'types' => collect(Voucher::TYPES)->mapWithKeys(fn ($t) => [$t => bcadd((string) ($byType[$t] ?? '0'), '0', 4)])->all(),
             'calendar' => $perDay,
             'tills' => $tills,
+            'tills_total' => $facts->cashInHand(),
             'cheques' => ['today' => [$dueToday->count(), $sum($dueToday)], 'overdue' => [$overdue->count(), $sum($overdue)]],
         ];
     }

@@ -38,12 +38,17 @@
 
     $tillPaint = ['var(--color-dash-f97316)', 'var(--color-dash-f59e0b)', 'var(--color-dash-10b981)', 'var(--color-dash-0ea5e9)', 'var(--color-dash-8b5cf6)', 'var(--color-dash-64748b)'];
     $tills = array_slice($pipe['tills'], 0, 6);
-    $tillTotal = array_reduce($tills, fn (string $c, array $t) => bccomp($t['value'], '0', 4) > 0 ? bcadd($c, $t['value'], 4) : $c, '0');
-    $TC = 2 * M_PI * 50; $tacc = 0.0; $tring = [];
+    // ⛔ মাঝের অঙ্ক = হোম আর হিসাবের পাতার "হাতে নগদ" — সব টিল, ঋণাত্মকসহ ([[AccountsBoard]]; ২৫ নভেম্বরের অডিট ৩)
+    $tillTotal = (string) ($pipe['tills_total'] ?? '0');
+    // ⓘ গোল দাগ কেবল ধনাত্মক টিলের ভাগ আঁকতে পারে — ভাগের হর কেবল ধনাত্মকের যোগ; ঋণাত্মক টিল তালিকায়, লাল
+    $ringBase = array_reduce($tills, fn (string $c, array $t) => bccomp($t['value'], '0', 4) > 0 ? bcadd($c, $t['value'], 4) : $c, '0');
+    $TC = 2 * M_PI * 50; $tacc = 0.0; $tring = []; $tlist = [];
     foreach ($tills as $i => $t) {
-        if (bccomp($t['value'], '0', 4) <= 0 || bccomp($tillTotal, '0', 4) <= 0) { continue; }
-        $len = (float) $t['value'] / (float) $tillTotal * $TC;
-        $tring[] = $t + ['c' => $tillPaint[$i % count($tillPaint)], 'dash' => round(max($len - 2, 0), 1).' '.round($TC - $len + 2, 1), 'off' => round(-$tacc, 1)];
+        $paint = bccomp($t['value'], '0', 4) > 0 ? $tillPaint[$i % count($tillPaint)] : 'var(--color-dash-b91c1c)';
+        $tlist[] = $t + ['c' => $paint, 'neg' => bccomp($t['value'], '0', 4) < 0];
+        if (bccomp($t['value'], '0', 4) <= 0 || bccomp($ringBase, '0', 4) <= 0) { continue; }
+        $len = (float) $t['value'] / (float) $ringBase * $TC;
+        $tring[] = $t + ['c' => $paint, 'dash' => round(max($len - 2, 0), 1).' '.round($TC - $len + 2, 1), 'off' => round(-$tacc, 1)];
         $tacc += $len;
     }
 @endphp
@@ -92,16 +97,16 @@
             <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('accounts::board.r6.tills') }}</h2>
             @if (\Illuminate\Support\Facades\Route::has('accounts.custody'))<a href="{{ route('accounts.custody') }}" style="font-size: 0.8125rem; font-weight: 600">{{ __('accounts::board.r6.tills_go') }}</a>@endif
         </div>
-        @if ($tring === [])
+        @if ($tlist === [])
             <span style="font-size: 0.8125rem; color: var(--color-dash-6b7280)">{{ __('accounts::board.r6.no_tills') }}</span>
         @else
             <div style="display: flex; align-items: center; gap: 0.875rem">
                 <svg role="img" aria-label="{{ __('accounts::board.r6.tills_label') }}" viewBox="0 0 140 140" style="width: 8.125rem; height: 8.125rem; flex-shrink: 0">
                     <g transform="rotate(-90 70 70)">@foreach ($tring as $d)<circle cx="70" cy="70" r="50" fill="none" stroke="{{ $d['c'] }}" stroke-width="20" stroke-dasharray="{{ $d['dash'] }}" stroke-dashoffset="{{ $d['off'] }}"></circle>@endforeach</g>
-                    <text x="70" y="74" text-anchor="middle" font-size="15" font-weight="800" fill="var(--color-dash-111827)">{{ $short($tillTotal) }}</text>
+                    <text data-acc-till-total x="70" y="74" text-anchor="middle" font-size="15" font-weight="800" fill="{{ bccomp($tillTotal, '0', 4) < 0 ? 'var(--color-dash-b91c1c)' : 'var(--color-dash-111827)' }}">{{ $short($tillTotal) }}</text>
                 </svg>
                 <div style="display: flex; flex-direction: column; gap: 0.375rem; font-size: 0.75rem; flex-grow: 1; min-width: 0">
-                    @foreach ($tring as $d)<span style="display: flex; justify-content: space-between; gap: 0.375rem"><span style="display: flex; align-items: center; gap: 0.375rem; min-width: 0"><span style="flex: none; width: 0.625rem; height: 0.625rem; border-radius: 3px; background: {{ $d['c'] }}"></span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ $d['name'] }}</span></span><b>{{ $short($d['value']) }}</b></span>@endforeach
+                    @foreach ($tlist as $d)<span style="display: flex; justify-content: space-between; gap: 0.375rem"><span style="display: flex; align-items: center; gap: 0.375rem; min-width: 0"><span style="flex: none; width: 0.625rem; height: 0.625rem; border-radius: 3px; background: {{ $d['c'] }}"></span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ $d['name'] }}</span></span><b @if ($d['neg']) style="color: var(--color-dash-b91c1c)" @endif>{{ $short($d['value']) }}</b></span>@endforeach
                 </div>
             </div>
         @endif
