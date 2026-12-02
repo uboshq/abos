@@ -75,6 +75,24 @@ final class AJournalCouldNotTakeASixthLineTest extends TestCase
         $this->assertSame('RC-11/26', $voucher->instrument_no, '⛔ রেফারেন্স বসেনি।');
     }
 
+    public function test_an_amount_with_commas_lands_and_the_preview_does_not_break(): void
+    {
+        [$a, $b] = Account::query()->postable()->active()->whereNull('money_kind')->where('code', 'like', '5%')->orderBy('code')->take(2)->get()->all();
+        $lines = [['account_id' => $a->id, 'debit' => '1,45,000.50', 'credit' => ''], ['account_id' => $b->id, 'debit' => '', 'credit' => '145,000.50']];
+
+        // ⛔ demo-তে ধরা: কমাসহ অঙ্কে খাতার পূর্বদর্শন ৫০০ দিত
+        $this->postJson(route('accounts.voucher.simulate'), [
+            'type' => Voucher::JOURNAL, 'trx_date' => now()->toDateString(), 'narration' => 'কমা', 'lines' => $lines,
+        ])->assertOk()->assertJsonPath('balanced', true);
+
+        $this->post(route('accounts.voucher.store', 'journal'), [
+            'type' => Voucher::JOURNAL, 'trx_date' => now()->toDateString(), 'narration' => 'কমা', 'save_as_draft' => '1', 'lines' => $lines,
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $voucher = Voucher::query()->latest('id')->firstOrFail();
+        $this->assertSame(0, bccomp((string) $voucher->lines->sum('debit'), '145000.50', 2), '⛔ "1,45,000.50" ১৪৫০০০.৫০ হয়ে বসেনি।');
+    }
+
     public function test_the_ledger_preview_tells_each_balance_before_and_after(): void
     {
         [$a, $b] = Account::query()->postable()->active()->whereNull('money_kind')->where('code', 'like', '5%')->orderBy('code')->take(2)->get()->all();
