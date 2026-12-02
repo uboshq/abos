@@ -47,6 +47,7 @@ return new class extends Migration
         Schema::create('si_target_lines', function (Blueprint $table) {
             $table->id();
             $table->foreignId('company_id')->constrained()->cascadeOnDelete();
+            $table->uuid('public_id')->unique();
             $table->foreignId('plan_id')->constrained('si_target_plans')->cascadeOnDelete();
             $table->unsignedTinyInteger('month');
             // lifting (ডিস্ট্রিবিউটর ধরে) · secondary (SR ধরে)
@@ -62,6 +63,7 @@ return new class extends Migration
         Schema::create('si_budget_lines', function (Blueprint $table) {
             $table->id();
             $table->foreignId('company_id')->constrained()->cascadeOnDelete();
+            $table->uuid('public_id')->unique();
             $table->foreignId('plan_id')->constrained('si_target_plans')->cascadeOnDelete();
             $table->unsignedTinyInteger('month');
             $table->foreignId('geo_unit_id')->constrained('si_geo_units')->restrictOnDelete();
@@ -106,6 +108,7 @@ return new class extends Migration
         Schema::create('si_incentive_payouts', function (Blueprint $table) {
             $table->id();
             $table->foreignId('company_id')->constrained()->cascadeOnDelete();
+            $table->uuid('public_id')->unique();
             $table->foreignId('rule_id')->constrained('si_incentive_rules')->restrictOnDelete();
             $table->json('rule_snapshot');
             $table->date('period_from');

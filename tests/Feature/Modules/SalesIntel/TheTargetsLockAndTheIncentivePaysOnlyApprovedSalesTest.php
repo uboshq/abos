@@ -89,7 +89,7 @@ final class TheTargetsLockAndTheIncentivePaysOnlyApprovedSalesTest extends TestC
         $this->valueEntry('secondary', '46500', true);
         $this->valueEntry('secondary', '999999', false);
 
-        $rows = collect($this->actingAs($this->owner)->get(route('sales_intel.targets.index', ['year' => 2026, 'month' => 12]))->assertOk()->viewData('rows'))->keyBy('kind');
+        $rows = collect($this->actingAs($this->owner)->get(route('sales_intel.targets.index', ['year' => 2026, 'month' => 12]))->assertOk()->viewData('rows')->items())->keyBy('kind');
 
         $this->assertSame('116659.2000', $rows['lifting']['done']);
         $this->assertSame('4.6663', $rows['lifting']['percent']);

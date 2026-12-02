@@ -299,15 +299,18 @@ final class SalesIntelReports
             branchless: ReportDefinition::WHOLE_COMPANY,
             title: 'sales_intel::report.incentive',
             permission: [self::PERMISSION, 'sales_intel.view'],
-            query: fn (array $f) => DB::table('si_incentive_payouts as x')
+            // ⓘ ছবির ঘর দুটো আগে ভিতরের টেবিলে সাধারণ কলাম — MySQL-এর only_full_group_by তখন দল আর বাছাই মেলাতে পারে
+            query: fn (array $f) => DB::query()->fromSub(DB::table('si_incentive_payouts as x')
                 ->where('x.company_id', $f['company_id'])
                 ->where('x.period_from', '<=', $f['to'])->where('x.period_to', '>=', $f['from'])
-                ->leftJoin('inv_products as p', DB::raw('p.id'), '=', DB::raw("CAST(NULLIF({$product}, 'null') AS UNSIGNED)"))
-                ->groupByRaw("p.id, p.name_bn, p.name_en, {$base}, x.payee_type")
+                ->select(['x.payee_type', 'x.base_qty', 'x.base_amount', 'x.paid',
+                    DB::raw("CAST(NULLIF({$product}, 'null') AS UNSIGNED) as product_id"), DB::raw("{$base} as base")]), 'x')
+                ->leftJoin('inv_products as p', 'p.id', '=', 'x.product_id')
+                ->groupBy('x.product_id', 'p.name_bn', 'p.name_en', 'x.base', 'x.payee_type')
                 ->orderByRaw('COALESCE(p.name_bn, p.name_en), x.payee_type')
                 ->select([
                     DB::raw("COALESCE(p.name_bn, p.name_en, '".addslashes((string) __('sales_intel::incentive.all_products'))."') as product_name"),
-                    self::labelOf($base, 'sales_intel::incentive.base', ['lifting', 'secondary'], 'base_name'),
+                    self::labelOf('x.base', 'sales_intel::incentive.base', ['lifting', 'secondary'], 'base_name'),
                     self::labelOf('x.payee_type', 'sales_intel::incentive.payee', ['sr', 'am', 'distributor'], 'payee_name'),
                     DB::raw('COUNT(*) as payee_count'),
                     DB::raw('SUM(x.base_qty) as base_qty'),

@@ -7,8 +7,10 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Core\Support\PerPage;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\SalesIntel\Models\BudgetLine;
 use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Models\Entry;
 use App\Modules\SalesIntel\Models\GeoUnit;
@@ -18,6 +20,7 @@ use App\Modules\SalesIntel\Services\TargetPace;
 use App\Modules\SalesIntel\Services\TargetPlans;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
@@ -52,11 +55,20 @@ final class TargetController implements HasMiddleware
             ? TargetPlan::query()->where('year', $year)->where('version', (int) $request->query('v'))->first()
             : $this->plans->latest($year);
 
+        $all = collect($plan === null ? [] : $this->monthRows($plan, $year, $month));
+        $per = PerPage::of();
+        $current = LengthAwarePaginator::resolveCurrentPage();
+        $budgets = BudgetLine::query()->where('plan_id', $plan?->id ?? 0)->where('month', $month);
+
         return view('sales_intel::target.index', [
             'menu' => $this->menu->forUser($request->user()),
             'tab' => $tab, 'year' => $year, 'month' => $month, 'plan' => $plan,
-            'rows' => $plan === null ? [] : $this->monthRows($plan, $year, $month),
-            'budgets' => $plan === null ? collect() : $plan->budgets()->with(['geoUnit', 'product'])->where('month', $month)->orderBy('id')->get(),
+            // ⓘ মাসের সারি হিসাব করে বানানো (লক্ষ্য + অনুমোদিত বিক্রি), তাই এখানেই পাতা ভাগ; সর্বমোট পুরো মাসের, কেবল এই পাতার নয়
+            'rows' => (new LengthAwarePaginator($all->forPage($current, $per)->values(), $all->count(), $per, $current, ['path' => $request->url()]))->withQueryString(),
+            'grand' => ['target' => Money::sumOf($all, fn ($r) => $r['target']), 'done' => Money::sumOf($all, fn ($r) => $r['done']),
+                'pace' => Money::sumOf($all, fn ($r) => $r['pace'] ?? '0')],
+            'budgets' => (clone $budgets)->with(['geoUnit', 'product'])->orderBy('id')->paginate($per)->withQueryString(),
+            'budgetTotal' => Money::of((string) (clone $budgets)->sum('amount')),
             'versions' => TargetPlan::query()->where('year', $year)->with('decider:id,name')->orderByDesc('version')->get(),
             'canDecide' => $plan !== null && $plan->status === 'submitted' && $this->user($request)->can('sales_intel.target.approve')
                 && (int) $plan->getAttribute('updated_by') !== (int) $this->user($request)->id,

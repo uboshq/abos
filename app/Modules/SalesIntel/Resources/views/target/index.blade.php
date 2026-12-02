@@ -24,8 +24,9 @@
         ['key' => 'percent', 'label' => __('sales_intel::target.col_percent'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($r) => $pct($r['percent'])],
         ['key' => 'pace', 'total' => 'money', 'label' => __('sales_intel::target.col_pace'), 'numeric' => true, 'width' => '12rem', 'render' => fn ($r) => $r['pace'] === null ? '—' : '৳'.Money::format($r['pace'])],
     ];
-    $grand = ['target' => Money::sumOf($rows, fn ($r) => $r['target']), 'done' => Money::sumOf($rows, fn ($r) => $r['done']),
-        'pace' => Money::sumOf($rows, fn ($r) => $r['pace'] ?? '0')];
+    // ⓘ "এ পর্যন্ত"-এর উৎস — লিফটিং রিপোর্ট বা দৈনিক বিক্রয়ের রিপোর্ট, মাসের ১ তারিখ থেকে আজ পর্যন্ত
+    $source = fn ($r) => route('sales_intel.report.show', ['slug' => $r['kind'] === 'lifting' ? 'lifting' : 'daily-ims',
+        'from' => sprintf('%04d-%02d-01', $year, $month), 'to' => $upTo->format('Y-m-d')]);
     $budgetColumns = [
         ['key' => 'area', 'label' => __('sales_intel::target.col_area'), 'render' => fn ($b) => $b->geoUnit?->name_bn ?? '—'],
         ['key' => 'product', 'label' => __('sales_intel::target.col_product'), 'render' => fn ($b) => $b->product ? ($b->product->name_bn ?: $b->product->name_en) : __('sales_intel::target.all_products')],
@@ -77,15 +78,17 @@
         @if ($plan === null)
             <p class="p-6 text-sm text-(--color-ink-muted)">{{ __('sales_intel::target.no_plan', ['year' => $year]) }}</p>
         @elseif ($tab === 'month')
-            <x-ui.table :rows="$rows" :columns="$monthColumns" :grand="$grand" :compact="\App\Core\Support\Ui::compact()" :empty="__('sales_intel::target.none_month')" />
+            <x-ui.table :rows="$rows" :columns="$monthColumns" :grand="$grand" :view-url="$source" :compact="\App\Core\Support\Ui::compact()" :empty="__('sales_intel::target.none_month')" />
             <p class="px-3 py-2 text-2xs text-(--color-ink-muted)"><span aria-hidden="true">ⓘ</span> {{ __('sales_intel::target.col_pace') }} = {{ __('sales_intel::target.pace_hint') }}</p>
-            <x-ui.list-totals :rows="count($rows)" :grand="$grand" :columns="$monthColumns" />
+            <x-ui.pager :rows="$rows" />
+            <x-ui.list-totals :rows="$rows" :grand="$grand" :columns="$monthColumns" />
         @elseif ($tab === 'budget')
-            <x-ui.table :rows="$budgets" :columns="$budgetColumns" :grand="['amount' => Money::sumOf($budgets, fn ($b) => (string) $b->amount)]" :compact="\App\Core\Support\Ui::compact()" :empty="__('sales_intel::target.none_budget')" />
-            <x-ui.list-totals :rows="$budgets->count()" :grand="['amount' => Money::sumOf($budgets, fn ($b) => (string) $b->amount)]" :columns="$budgetColumns" />
+            <x-ui.table :rows="$budgets" :columns="$budgetColumns" :grand="['amount' => $budgetTotal]" :compact="\App\Core\Support\Ui::compact()" :empty="__('sales_intel::target.none_budget')" />
+            <x-ui.pager :rows="$budgets" />
+            <x-ui.list-totals :rows="$budgets" :grand="['amount' => $budgetTotal]" :columns="$budgetColumns" />
         @else
-            <x-ui.table :rows="$versions" :columns="$versionColumns" :compact="\App\Core\Support\Ui::compact()" :empty="__('sales_intel::target.no_plan', ['year' => $year])" />
-            <x-ui.list-totals :rows="$versions->count()" />
+            {{-- ⓘ সংস্করণের তালিকায় টাকা নেই — বছরে কয়েকটা সারি; নিজের ভাগে --}}
+            @include('sales_intel::target.partials.versions', ['columns' => $versionColumns])
         @endif
     </div>
 
