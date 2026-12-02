@@ -171,22 +171,31 @@ form[data-abos-journal] [data-jv-narration] { min-width: 12rem; }
 form[data-abos-journal] [data-jv-amount] { font-size: .9375rem; min-width: 8.5rem; }
 
 /* ── নিচের সারির সংযুক্তি — এক লাইনে (লেবেল আর লম্বা ব্যাখ্যা লুকানো, বোতামের লেখাই যথেষ্ট; পর্দা-পাঠকের জন্য লেবেল থাকে) ── */
-form[data-abos-journal] [data-jv-foot] label[for=attachment] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-form[data-abos-journal] [data-jv-foot] label[for=attachment] + * + p { display: none; }
+form[data-abos-journal] [data-jv-foot] .min-w-64 > div > label[for=attachment]:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+form[data-abos-journal] [data-jv-foot] .min-w-64 > div > p { display: none; }
 form[data-abos-journal] [data-jv-foot] [data-file-drop] { padding: .25rem; border-color: var(--jv-ind-l); background: var(--jv-ind-t); }
 form[data-abos-journal] [data-jv-foot] > div { align-items: center; }
 
 /* ── সারির কলামের মাপ — নির্দিষ্ট ভাগে, যাতে পক্ষের ঘর চুপসে না যায় ── */
 @media (min-width: 1024px) {
     form[data-abos-journal] table.ui-grid { table-layout: fixed; width: 100%; }
-    form[data-abos-journal] table.ui-grid thead th:nth-child(1) { width: 2.75rem; }
-    form[data-abos-journal] table.ui-grid thead th:nth-child(2) { width: 25%; }
+    form[data-abos-journal] table.ui-grid thead th:nth-child(1) { width: 3% !important; }
+    form[data-abos-journal] table.ui-grid thead th:nth-child(2) { width: 24% !important; }
+    form[data-abos-journal] table.ui-grid thead th:nth-child(4) { width: 17% !important; }
     form[data-abos-journal] table.ui-grid thead th:nth-child(3) { width: auto; }
     form[data-abos-journal] table.ui-grid thead th[data-jv-dr],
-    form[data-abos-journal] table.ui-grid thead th[data-jv-cr] { width: 9.5rem; }
-    form[data-abos-journal] table.ui-grid thead th:last-child { width: 3rem; }
+    form[data-abos-journal] table.ui-grid thead th[data-jv-cr] { width: 12% !important; }
+    form[data-abos-journal] table.ui-grid thead th:last-child { width: 4% !important; }
     form[data-abos-journal] [data-jv-narration], form[data-abos-journal] [data-jv-amount] { min-width: 0; }
 }
 @media (min-width: 1280px) and (min-height: 760px) {
     form[data-abos-journal] { --jv-top: 8.75rem; }
 }
+@media (min-width: 1024px) {
+    /* ⓘ খরচের কেন্দ্র থাকলে সেটাও নির্দিষ্ট ভাগে */
+    form[data-abos-journal] table.ui-grid:has(th:nth-child(8)) thead th:nth-child(5) { width: 11% !important; }
+}
+/* ⓘ পোস্ট হলে জের — হরফ ছোট আর ঠাসা, যাতে ডানের কলাম এক পর্দায় যতটা পারে দেখায় */
+form[data-abos-journal] [data-jv-panel=route] [data-jv-route-note] { font-size: .75rem; margin-top: .375rem; }
+form[data-abos-journal] [data-jv-panel] { padding: .875rem 1rem; }
+form[data-abos-journal] [data-jv-panel] h2 { margin-bottom: .5rem; }
