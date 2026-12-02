@@ -14,8 +14,10 @@ export function placeWatermarks(ground) {
     const H = innerHeight;
     const X0 = W * 0.045;
     const Y0 = H * 0.02;
-    const COLS = 12;
-    const ROWS = 11;
+    // ⭐ ছোট পর্দায় (১৬০০-এর নিচে) ঘর ছোট — বৃত্তের ফাঁকেও লোগো ধরে (মালিক, ২ ডিসেম্বর ২০২৬: ১৩৬৬-এ মাত্র ২টা দেখাত → "হ্যা", বেশি চাই)
+    const small = W < 1600;
+    const COLS = small ? 16 : 12;
+    const ROWS = small ? 14 : 11;
     const cw = (W - 2 * X0) / COLS;
     const ch = (H - 2 * Y0) / ROWS;
     const box = (el, p) => {
@@ -62,6 +64,11 @@ export function placeWatermarks(ground) {
     pairs.sort((p, q) => p[0].r - q[0].r || q[0].c - p[0].c);
     const slots = [];
     pairs.forEach(([L, R]) => slots.push(L, R));
+    // ⓘ আয়নার জোড়া শেষ হলে একা খালি ঘরও — উপর থেকে নিচে, কার্ডের কাছ থেকে বাইরে (কারো উপরে কখনো নয়)
+    const used = new Set(slots);
+    [...free.values()].filter((x) => !used.has(x))
+        .sort((p, q) => p.r - q.r || Math.abs(p.c - (COLS - 1) / 2) - Math.abs(q.c - (COLS - 1) / 2))
+        .forEach((x) => slots.push(x));
 
     const kind = (m) => m.dataset.wm.split(' ');
     const has = (m, k) => kind(m).includes(k);
