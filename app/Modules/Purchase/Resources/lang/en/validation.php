@@ -38,6 +38,7 @@ return [
     'zero_value_receipt' => 'A receipt worth nothing does not reach the books — enter a rate.',
     'zero_value_bill' => 'A bill worth nothing does not reach the books.',
     'line_not_in_order' => 'That line does not belong to this order.',
+    'paid_now_over_bill' => 'Paying now (:paid) is more than the bill total (:total) — check the amount. To pay an advance, use the payment screen.',
     'line_needs_order_line' => 'The order has several lines for this product — pick which line these goods are for.',
     'product_not_in_order' => 'This product is not on the order — amend the order, or receive it on a separate GRN. (Free goods at rate 0 are allowed.)',
     'line_product_mismatch' => 'The line product does not match.',

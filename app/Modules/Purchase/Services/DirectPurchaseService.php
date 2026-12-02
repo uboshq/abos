@@ -200,6 +200,21 @@ final class DirectPurchaseService
              * অনুমোদনের অনুরোধ দুইটাই থাকে (১৮ সেপ্টেম্বরের সংশোধন অক্ষত)। বাকি
              * সব ভুলে পুরো লেনদেন ফেরে। ছক না থাকলে আগের মতোই সোজা নিশ্চিত।
              */
+            /*
+             * ⛔ এখনই দেওয়া টাকা বিলের বেশি নয় — ১৮ অক্টোবরের নিরীক্ষা ⚠️ ক্রয় (বাগ-সারাংশ, ২ ডিসেম্বর ২০২৬;
+             * [[ADirectPurchasePaysNoMoreThanItsBillTest]])। ⚠️ আগে ৳10,000-এর বিলে ৳100,000 লিখলে (একটা শূন্য বেশি) পুরোটা
+             * সরবরাহকারীর কাছে যেত, পর্দায় কোনো প্রশ্ন ছাড়াই। ⓘ আগাম দিতে চাইলে পরিশোধের পর্দা — সেখানে "বেশি দিচ্ছেন" নিশ্চিত
+             * করে দেওয়া যায় (`paid_more_confirm`)। ⛔ থামলে পুরো লেনদেন ফেরে — কাগজ, মাল, টাকা কিছুই বসে না।
+             */
+            $payingNow = self::payingNowOf($data);
+            $billTotal = (string) $bill->fresh()?->total;
+
+            if (bccomp($payingNow, $billTotal, 4) > 0) {
+                throw ValidationException::withMessages([
+                    'paid_now' => __('purchase::validation.paid_now_over_bill', ['paid' => Money::round($payingNow), 'total' => Money::round($billTotal)]),
+                ]);
+            }
+
             try {
                 // ⛔ বাকির দেয়াল এখনই-দেওয়া টাকা বাদ দিয়ে মাপে — নগদে কেনা সীমা পেরোনো সরবরাহকারীর কাছেও চলে (১৮ নভেম্বর ২০২৬)
                 $bill = $this->bills->confirm($bill, self::payingNowOf($data));
