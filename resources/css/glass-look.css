@@ -600,3 +600,8 @@
 }
 /* প্রোফাইল মেনু লম্বা (কাচের নিয়ন্ত্রণসহ) — পর্দার ভিতরেই থাকে, ভিতরে গড়ায় */
 :root[data-ui='glass'] [data-profile-menu] > [role='menu'] { max-height: calc(100dvh - 76px); overflow-y: auto; overscroll-behavior: contain; }
+/* কাউন্টারের মাথার ঘরগুলো — কাচের সাইডবার আর ফাঁকে জায়গা কম, তাই দরকার হলে পরের লাইনে নামে; ডানের মোটের বাক্সে ঢোকে না
+   (demo-র ছবি ১৪৪০, ৩ ডিসেম্বর: শর্ত · রেফারেন্স · পেন্ডিং মোটের বাক্সের উপর চড়ে বসেছিল) */
+:root[data-ui='glass'] main#main form[data-abos-counter] .ds-head { min-width: 0; overflow: hidden; }
+:root[data-ui='glass'] main#main form[data-abos-counter] .ds-head .ds-paper { flex-wrap: wrap !important; min-width: 0; row-gap: 6px; }
+:root[data-ui='glass'] main#main form[data-abos-counter] .ds-head .ds-paper > label { min-width: 7.5rem !important; }
