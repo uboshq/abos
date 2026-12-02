@@ -322,3 +322,13 @@
 }
 :root[data-ui='navy'] [data-day-popup] > section > header { background: rgb(255 176 64 / .22) !important; border-color: rgb(255 255 255 / .2) !important; }
 :root[data-ui='navy'] [data-day-popup] :is(h2, p, span, li, a, button) { color: #fff; text-shadow: none; }
+/* ⓘ নোটিশের ভিতরের হলুদ ফিতাও কাচে — হালকা জমিনে সাদা লেখা ফিকে ছিল (demo, ২ ডিসেম্বর রাত) */
+:root[data-ui='navy'] [data-day-popup] {
+    --color-badge-warning-bg: rgb(255 176 64 / .22) !important; --color-badge-warning-ink: #ffe2b8 !important;
+    --color-badge-danger-bg: rgb(255 80 110 / .22) !important; --color-badge-danger-ink: #ffd0da !important;
+    --color-badge-info-bg: rgb(120 180 255 / .22) !important; --color-badge-info-ink: #d6e8ff !important;
+}
+:root[data-ui='navy'] [data-day-popup] [class*='bg-amber'], :root[data-ui='navy'] [data-day-popup] [class*='bg-yellow'],
+:root[data-ui='navy'] [data-day-popup] [class*='bg-orange'] { background: rgb(255 176 64 / .22) !important; }
+/* ⓘ খোঁজার ঘর সত্যিই ৪২০px-এর বেশি নয় — বারের ঘরটা নিজে বাড়ছিল (মাপা ৫২৫) */
+:root[data-ui='navy'] header[data-topbar] [data-shell-search] { flex: 0 1 26.25rem !important; width: 26.25rem; }
