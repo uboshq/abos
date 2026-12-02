@@ -76,6 +76,8 @@
       {{-- ⭐ দুই-কলামের টাকার ফর্ম (`<x-layouts.app two-column-form>`) — ১৫৩৬-এর নিচে মেনু রেলে বা ভাসমান, যাতে নকশার
            দুই কলাম মালিকের ১৩৬৬-এর পর্দায় ধরে ([[sidebar-state.js]]; মালিক আর fe, ২৪ অক্টোবর ২০২৬) --}}
       @if ($twoColumnForm ?? false) data-two-column-form @endif
+      {{-- ⭐ লিকুইড গ্লাসে হালকা ছবি বাছা থাকলে লেখা কালো (iOS-এর মতো; [[glass-look.css]], মালিক ২ ডিসেম্বর ২০২৬) --}}
+      @if (\App\Core\Support\GlassWalls::lightFor(auth()->user())) data-glass-light @endif
       {{-- ⭐ ১৯২০-এর এক মাপ (মালিক, ২৮ নভেম্বর ২০২৬: "একটা মাপে রাখবা স্ক্রিনটা") — কেবল ABOS-এর তিন রূপে, যে পাতা চায় (`fit1920`);
            নকল রূপ (SAP, Dynamic…) নিজেদের আসল আচরণে থাকে। নিচের <head>-এর স্ক্রিপ্ট আর [[vite.config.js]]-এর fitUnits দেখুন। --}}
       @if (($fit1920 ?? false) && \App\Core\Support\Ui::foldsMenuGroups(\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)))) data-fit-1920 @endif
