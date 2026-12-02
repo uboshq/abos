@@ -704,7 +704,15 @@ final class SalesInvoiceService
          */
         app(MarginGuard::class)->assertMargin($invoice);
 
-        return DB::transaction(function () use ($invoice, $payingNow) {
+        /*
+         * ⛔ যাচাইয়ের মুহূর্তের ছাপ — তালার পরে আবার মেলানো (১৮ অক্টোবরের নিরীক্ষা ⚠️ বিক্রি; বাগ-সারাংশ, ২ ডিসেম্বর ২০২৬;
+         * [[AnInvoiceChangedBetweenItsChecksAndItsLockTest]])। ⚠️ সীমা, ছাড়ের সই আর মার্জিন দেখা হয় তালার আগে; মাঝে অন্য ট্যাবে
+         * সারি বা দর বদলালে তালার ভিতরে কেবল অবস্থা দেখা হত, আর যাচাই-না-হওয়া বিলটাই খাতায় বসত। ⓘ ক্রয়ের বিলে একই পাহারা
+         * ([[DocumentApproval::assertUnchangedSince()]])। ছাপটা ডাটাবেজের সারি থেকে, হাতের কপি থেকে নয় ([[DocumentFingerprint::asStored()]])।
+         */
+        $checkedPrint = $this->discountFingerprint($invoice);
+
+        return DB::transaction(function () use ($invoice, $payingNow, $checkedPrint) {
             /*
              * ⛔ ধারের সীমা আবার — এবার গ্রাহকের সারিতে তালা দিয়ে, ২৭ সেপ্টেম্বর ২০২৬।
              *
@@ -739,6 +747,10 @@ final class SalesInvoiceService
                 throw ValidationException::withMessages([
                     'status' => __('sales::validation.only_draft_confirms', ['no' => $invoice->document_no]),
                 ]);
+            }
+
+            if (! hash_equals($checkedPrint, $this->discountFingerprint($invoice))) {
+                throw ValidationException::withMessages(['status' => __('core.approval.changed_while_posting')]);
             }
 
             // ⭐ আসল নম্বর এখন — মাল আর খাতা নিচে এই নম্বরেই লেখা হয়
