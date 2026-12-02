@@ -23,9 +23,9 @@ export default defineConfig({
             // ⭐ CSS ভাগ করা — সবার base.css + app.css, মাঝে কেবল নিজের রূপ আর নিজের পাতা ([[PageCss]]; abos-b1, ২৮ নভেম্বর ২০২৬)।
             //   ⛔ এখানে নতুন CSS যোগ করলে PageCss-এও নাম লিখুন — EveryPageCssIsBuiltTest দুটো তালিকা মেলায়।
             input: [
-                'resources/css/base.css', 'resources/css/glass-look.css',
-                'resources/css/abos-look.css', 'resources/css/blue-look.css', 'resources/css/fiori-look.css', 'resources/css/dynamic-look.css',
-                'resources/css/pages/counter.css', 'resources/css/copilot-page.css', 'resources/css/trade-voucher.css',
+                'resources/css/base.css',
+                'resources/css/abos-look.css', 'resources/css/glass-look.css', 'resources/css/blue-look.css', 'resources/css/fiori-look.css', 'resources/css/dynamic-look.css',
+                'resources/css/pages/counter.css', 'resources/css/copilot-page.css', 'resources/css/trade-voucher.css', 'resources/css/signin-glass.css',
                 'resources/css/app.css',
                 'resources/js/app.js', 'resources/js/messenger-page.js', 'resources/js/meeting-page.js', 'resources/js/mail-page.js', 'resources/js/mail-admin.js', 'resources/js/mail-badge.js'],
             refresh: true,

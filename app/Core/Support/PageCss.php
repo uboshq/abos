@@ -43,6 +43,8 @@ final class PageCss
         'counter' => 'resources/css/pages/counter.css',
         'copilot' => 'resources/css/copilot-page.css',
         'trade-voucher' => 'resources/css/trade-voucher.css',
+        // ⭐ লগইনের কাচের কার্ড আর জলছাপ (মালিক, ২ ডিসেম্বর ২০২৬; [[auth/signin]])
+        'signin' => 'resources/css/signin-glass.css',
     ];
 
     /** @return list<string> রূপের ফাইল — থাকলে একটা, না থাকলে কিছু না */

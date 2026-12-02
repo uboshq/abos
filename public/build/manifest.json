@@ -32,7 +32,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-    "file": "assets/base-CwmUfcUV.css",
+    "file": "assets/base-D3WmJI1e.css",
     "name": "base",
     "names": [
       "base.css"
@@ -94,6 +94,15 @@
     "src": "resources/css/pages/counter.css",
     "isEntry": true
   },
+  "resources/css/signin-glass.css": {
+    "file": "assets/signin-glass-DnTGjxRD.css",
+    "name": "signin-glass",
+    "names": [
+      "signin-glass.css"
+    ],
+    "src": "resources/css/signin-glass.css",
+    "isEntry": true
+  },
   "resources/css/trade-voucher.css": {
     "file": "assets/trade-voucher-BXBtkchY.css",
     "name": "trade-voucher",
@@ -104,7 +113,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-PaIOWhIY.js",
+    "file": "assets/app-BCWUQBcl.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
