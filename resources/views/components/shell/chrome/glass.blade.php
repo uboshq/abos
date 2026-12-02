@@ -2,6 +2,46 @@
 
 {{-- ⭐ লিকুইড গ্লাস — পুরো পর্দার পিছনের ছবি আর কাচের বাঁকানো আলো (SVG লেন্স); মালিক, ২ ডিসেম্বর ২০২৬ ([[glass-look.css]]).
      ⓘ ছবি শুরুতে "বেগুনি (iPhone)"; হালকা ছবিতে (`light`) লেখা কালো হয় — iOS-এর মতো। --}}
+{{-- ⭐ Apple-এর সাইডবার (মালিক "Ok", ৩ ডিসেম্বর ২০২৬; Apple HIG Sidebars): একটাই ভাসমান কাচের সাইডবার, প্রতিটা মডিউল এক
+     ভাঁজ-করা ভাগ (disclosure) — নাম বাঁয়ে, তীর ডানে; ভিতরে তার পাতা, আইকনসহ। দুই ধাপের বেশি নয় (মডিউল → পাতা)।
+     চলতি মডিউল খোলা থাকে, বাকিগুলো গুটানো। ⓘ অন্য রূপের মেনু ([[shell.sidebar]]) এই রূপে CSS-এ লুকায়, ছোঁয়া হয় না। --}}
+@if ($region === 'rail-head')
+    @php
+        $glassRoute = (string) (request()->route()?->getName() ?? '');
+        $glassModules = app(\App\Core\Services\MenuBuilder::class)->arranged($menu ?? [], auth()->user());
+    @endphp
+    <nav data-glass-nav aria-label="{{ __('core.a11y.main_navigation') }}">
+        @foreach ($glassModules as $glassModule)
+            @php
+                $glassRows = collect($glassModule['groups'] ?? [])->flatten(1)->values()->all();
+                if ($glassRows === []) { continue; }
+                $glassRows = \App\Core\Navigation\MenuLook::arrange((string) $glassModule['code'], $glassRows);
+                $glassLooks = \App\Core\Navigation\MenuLook::forRows((string) $glassModule['code'], $glassRows);
+                $glassHere = collect($glassRows)->contains(fn ($r) => (bool) ($r['active'] ?? false))
+                    || str_starts_with($glassRoute, $glassModule['code'].'.');
+            @endphp
+            <details data-glass-module="{{ $glassModule['code'] }}" @if ($glassHere) open data-glass-here @endif>
+                <summary>
+                    <span>{{ $glassModule['label'] }}</span>
+                    <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </summary>
+                <div data-glass-items>
+                    @foreach ($glassRows as $glassRow)
+                        @php($glassIcon = $glassLooks[$loop->index]['icon'] ?? null)
+                        <a @if ($glassRow['url']) href="{{ $glassRow['url'] }}" @else aria-disabled="true" @endif
+                           @if ($glassRow['active'] ?? false) aria-current="page" @endif>
+                            <span data-glass-icon aria-hidden="true">
+                                @if ($glassIcon)<x-ui.licon :name="$glassIcon" :size="16" />@endif
+                            </span>
+                            <span data-glass-label>{{ $glassRow['label'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </details>
+        @endforeach
+    </nav>
+@endif
+
 @if ($region === 'above-all')
     @php
         $glassWalls = \App\Core\Support\GlassWalls::all();
