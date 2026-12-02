@@ -230,6 +230,11 @@ return [
             // ⭐ মাসওয়ারি মাল আসা-যাওয়া — মালিক, ১ অক্টোবর ২০২৬: "ekhoni lagbe"
             ['label' => 'inventory::stockview.monthly', 'icon' => 'list', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'monthly-movement'], 'permission' => 'inventory.report'],
+            // ⭐ পণ্য ধরে দিন/মাস/বছর আর সারাংশ — মালিক, ২ ডিসেম্বর ২০২৬ ([[InventoryPeriodReports]])
+            ['label' => 'inventory::period.menu_product', 'icon' => 'inventory', 'route' => 'inventory.report.show',
+                'route_params' => ['slug' => 'period-pivot', 'period' => 'day'], 'permission' => 'inventory.report'],
+            ['label' => 'inventory::period.menu_summary', 'icon' => 'calendar', 'route' => 'inventory.report.show',
+                'route_params' => ['slug' => 'period-summary', 'period' => 'day'], 'permission' => 'inventory.report'],
 
             // ⭐ গণনা বনাম খাতা — রিপোর্ট সেন্টার ধাপ ৬ ([[InventoryControlReports]])
             ['label' => 'inventory::control.count_vs_book', 'icon' => 'scale', 'route' => 'inventory.report.show',
@@ -756,6 +761,8 @@ return [
         // ⭐ রিপোর্ট সেন্টার — মজুদের নিয়ন্ত্রণ (মালিক, ১ অক্টোবর ২০২৬)
         \App\Modules\Inventory\Reports\InventoryControlReports::class,
         \App\Modules\Inventory\Reports\InventoryAnalysisReports::class,
+        // ⭐ পণ্য ধরে দিন/মাস/বছর আর সারাংশ — মালিক, ২ ডিসেম্বর ২০২৬ ([[InventoryPeriodReports]])
+        \App\Modules\Inventory\Reports\InventoryPeriodReports::class,
     ],
 
     /*

@@ -300,7 +300,7 @@ final class InventoryAnalysisReports
     }
 
     /** চলাচলের সারি, শাখা আর ছাঁকনিসহ — দুই রিপোর্টের একই ভিত */
-    private static function movements(array $f): Builder
+    public static function movements(array $f): Builder
     {
         return DB::table('inv_stock_movements as m')
             ->join('inv_products as p', 'p.id', '=', 'm.product_id')

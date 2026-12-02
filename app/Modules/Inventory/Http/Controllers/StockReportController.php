@@ -75,6 +75,9 @@ class StockReportController extends Controller implements HasMiddleware
         'movement-summary' => 'inventory.movement_summary',
         // ⭐ মাসওয়ারি মাল আসা-যাওয়া — মালিক, ১ অক্টোবর ২০২৬ ([[InventoryAnalysisReports::monthly()]])
         'monthly-movement' => 'inventory.monthly_movement',
+        // ⭐ পণ্য ধরে দিন/মাস/বছর আর সারাংশ — মালিক, ২ ডিসেম্বর ২০২৬ ([[InventoryPeriodReports]])
+        'period-pivot' => \App\Modules\Inventory\Reports\InventoryPeriodReports::PIVOT,
+        'period-summary' => \App\Modules\Inventory\Reports\InventoryPeriodReports::PERIOD_SUMMARY,
         'stock-alerts' => 'inventory.stock_alerts',
         'slow-dead' => 'inventory.slow_dead',
         'lot-trace' => 'inventory.lot_trace',

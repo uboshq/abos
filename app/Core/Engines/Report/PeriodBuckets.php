@@ -57,7 +57,7 @@ final class PeriodBuckets
      *
      * @return list<array{key: string, label: string, hint: string, from: string, to: string}>
      */
-    public static function list(string $period, string $from, string $to): array
+    public static function list(string $period, string $from, string $to, int $max = self::MAX_COLUMNS): array
     {
         $period = self::of($period);
         $start = Carbon::parse($from)->startOfDay();
@@ -84,8 +84,8 @@ final class PeriodBuckets
                 'to' => $b->toDateString(),
             ];
 
-            if (count($out) > self::MAX_COLUMNS) {
-                throw ValidationException::withMessages(['period' => __('core.report.too_many_periods', ['max' => self::MAX_COLUMNS])]);
+            if (count($out) > $max) {
+                throw ValidationException::withMessages(['period' => __('core.report.too_many_periods', ['max' => $max])]);
             }
 
             $cursor = $b->copy()->addDay();
