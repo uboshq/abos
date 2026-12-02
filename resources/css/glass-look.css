@@ -285,3 +285,40 @@
 
 /* ── প্রোফাইল মেনু — কাচের নিয়ন্ত্রণ ধরতে একটু চওড়া ── */
 :root[data-ui='navy'] [data-profile-menu] > [role='menu'] { width: 20rem; }
+
+/*
+ * ── মালিকের ছবি, ২ ডিসেম্বর ২০২৬ রাত (নমুনার মতো) ──
+ * ১) কোম্পানি · শাখা এক লাইনে, কাচের ক্যাপসুলে — শাখার সাদা পিল সরে গিয়ে নাম দেখা যায় ("সাদা কালারটার জন্য … বাসতেছে না")
+ * ২) খোঁজার ঘর ছোট (নমুনার মতো ৪২০px পর্যন্ত)
+ * ৩) অনুমোদন · কাগজ · চ্যাট · মেইল · ঘণ্টা — এক কাচের ক্যাপসুলে, নমুনার মতো
+ * ৪) জরুরি নোটিশ — ঘন কাচ (ঝাপসা ৩৪px, গাঢ় আভা), নিচের লেখা উপরে ভেসে ওঠে না
+ */
+:root[data-ui='navy'] [data-company-branch] > button > span.flex-col { flex-direction: row; align-items: center; gap: .4rem; }
+:root[data-ui='navy'] [data-company-branch] [data-shell-branch] {
+    margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important;
+    color: var(--glass-ink) !important; font-size: 14px; font-weight: 600;
+}
+:root[data-ui='navy'] [data-company-branch] [data-shell-branch]::before { content: '·'; margin-inline-end: .35rem; opacity: .7; }
+:root[data-ui='navy'] [data-company-branch] [data-shell-branch] > span:first-child { display: none; }
+:root[data-ui='navy'] [data-company-branch] > button { height: 2.25rem; min-height: 2.25rem; padding-inline: .75rem; }
+
+:root[data-ui='navy'] header[data-topbar] [data-shell-search] { max-width: 26.25rem; }
+
+:root[data-ui='navy'] [data-shell-actions] { gap: 0; }
+:root[data-ui='navy'] [data-shell-actions] > :not(:first-child):not([data-profile-menu]) {
+    background: rgb(255 255 255 / .14); border-block: 1px solid rgb(255 255 255 / .22);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .3); height: 2.25rem; display: flex; align-items: center; padding-inline: .125rem;
+}
+:root[data-ui='navy'] [data-shell-actions] > :nth-child(2) { border-start-start-radius: 999px; border-end-start-radius: 999px; border-inline-start: 1px solid rgb(255 255 255 / .22); padding-inline-start: .375rem; margin-inline-start: .75rem; }
+:root[data-ui='navy'] [data-shell-actions] > [data-notify-bell-root] { border-start-end-radius: 999px; border-end-end-radius: 999px; border-inline-end: 1px solid rgb(255 255 255 / .22); padding-inline-end: .375rem; }
+:root[data-ui='navy'] [data-shell-actions] > [data-profile-menu] { margin-inline-start: .75rem; }
+:root[data-ui='navy'] [data-shell-actions] :is(a, button) svg { color: var(--glass-ink); }
+
+:root[data-ui='navy'] [data-day-popup] > section {
+    background: linear-gradient(180deg, rgb(255 255 255 / .18), rgb(255 255 255 / .06)), rgb(36 10 58 / .78) !important;
+    -webkit-backdrop-filter: blur(34px) saturate(180%); backdrop-filter: blur(34px) saturate(180%);
+    border: 1px solid rgb(255 255 255 / .35) !important; border-radius: 22px !important;
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / .45), 0 24px 60px rgb(10 0 22 / .5) !important;
+}
+:root[data-ui='navy'] [data-day-popup] > section > header { background: rgb(255 176 64 / .22) !important; border-color: rgb(255 255 255 / .2) !important; }
+:root[data-ui='navy'] [data-day-popup] :is(h2, p, span, li, a, button) { color: #fff; text-shadow: none; }
