@@ -12,6 +12,20 @@
         $m3Route = (string) (request()->route()?->getName() ?? '');
         $m3Modules = app(\App\Core\Services\MenuBuilder::class)->arranged($menu ?? [], auth()->user());
         $m3Shown = 0;
+        /*
+         * ⓘ Google-এর রেলে এক রঙের রেখার চিহ্ন (Material Symbols, outlined) — ABOS-এর রঙিন মডিউল-ছবি (ইমোজি) নয়।
+         *   মডিউলের চাবি → Lucide-এর একই ধাঁচের চিহ্ন ([[LucideIcons]]); অচেনা মডিউল → ড্যাশবোর্ডের চিহ্ন।
+         */
+        $m3Symbol = [
+            'master_data' => 'database', 'accounts' => 'calculator', 'finance' => 'landmark', 'fixed_assets' => 'building-2',
+            'sales' => 'shopping-cart', 'customer' => 'users', 'customers' => 'users', 'credit_control' => 'scale', 'promotion' => 'gift',
+            'purchase' => 'shopping-bag', 'supplier' => 'truck', 'suppliers' => 'truck', 'inventory' => 'warehouse', 'stock' => 'warehouse',
+            'approval' => 'badge-check', 'approvals' => 'badge-check', 'assistant' => 'sparkles', 'copilot' => 'sparkles',
+            'messaging' => 'messages-square', 'mail' => 'messages-square', 'notification' => 'bell', 'notifications' => 'bell',
+            'hr' => 'briefcase', 'documents' => 'file-text', 'executive' => 'chart-line', 'governance' => 'shield-check',
+            'sales_intel' => 'trending-up', 'restaurant' => 'utensils', 'backup' => 'archive', 'reports' => 'chart-bar',
+            'system' => 'settings', 'system_admin' => 'settings', 'admin' => 'settings',
+        ];
     @endphp
     <nav data-m3-nav aria-label="{{ __('core.a11y.main_navigation') }}"
          x-data :data-open="$store.sidebar.collapsed ? 'false' : 'true'">
@@ -34,7 +48,7 @@
                @if ($m3First) href="{{ $m3First['url'] }}" @else aria-disabled="true" @endif
                @if ($m3Here) aria-current="true" @endif
                title="{{ $m3Module['label'] }}">
-                <span data-m3-ind aria-hidden="true"><x-ui.icon :name="$m3Module['icon'] ?? 'grid'" :size="24" /></span>
+                <span data-m3-ind aria-hidden="true"><x-ui.licon :name="$m3Symbol[$m3Module['code']] ?? 'layout-dashboard'" :size="24" /></span>
                 <span data-m3-label>{{ $m3Module['label'] }}</span>
             </a>
             @if ($m3Here)

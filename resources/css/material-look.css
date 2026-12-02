@@ -50,7 +50,7 @@
 :root[data-ui='material'] nav[data-rail] { display: none !important; }
 @media (min-width: 768px) {
     :root[data-ui='material'] aside[data-under-bar] {
-        display: flex !important; position: fixed !important; inset: 0 auto 0 0 !important; z-index: 31 !important;
+        display: flex !important; position: fixed !important; inset: 0 auto 0 0 !important; z-index: 29 !important; /* ⓘ বারের (z-30) নিচে — ☰ আর FAB বারের ভিতরের, তাই রেলের উপরে দেখা যায় */
         width: var(--m3-rail) !important; height: 100dvh !important; background: var(--m3-surface) !important;
         border: 0 !important; box-shadow: none !important; transition: width .25s cubic-bezier(.2, 0, 0, 1);
     }
@@ -204,6 +204,18 @@
 :root[data-ui='material'] header[data-topbar] [data-profile-menu] .pops-onto-page { border-radius: 28px !important; background: var(--m3-surface-c-high) !important; max-height: calc(100dvh - 76px); overflow-y: auto; overscroll-behavior: contain; }
 :root[data-ui='material'] header[data-topbar] .pops-onto-page :is(a, button):hover { background: var(--m3-hover) !important; }
 
+/* ৫ চিপ — এক লাইনে: নাম · শাখা (শাখার রঙিন পিল নয়), শেষে ▾ (Google-এর dropdown চিহ্ন); ⇄ সরে */
+:root[data-ui='material'] header[data-topbar] [data-company-branch] > button > span:first-child { display: flex !important; flex-direction: row !important; align-items: center !important; gap: 0 !important; min-width: 0; white-space: nowrap; }
+:root[data-ui='material'] header[data-topbar] [data-company-branch] > button > span:first-child > span:first-child { font: 500 14px/20px var(--m3-font) !important; color: var(--m3-on-surface) !important; overflow: hidden; text-overflow: ellipsis; }
+:root[data-ui='material'] header[data-topbar] [data-shell-branch] { background: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; height: auto !important; font: 400 14px/20px var(--m3-font) !important; color: var(--m3-on-surface-v) !important; }
+:root[data-ui='material'] header[data-topbar] [data-shell-branch]::before { content: " a0· a0"; }
+:root[data-ui='material'] header[data-topbar] [data-shell-branch] > span:first-child:not([data-shell-branch-name]) { display: none !important; }
+:root[data-ui='material'] header[data-topbar] [data-company-branch] > button > svg { display: none !important; }
+:root[data-ui='material'] header[data-topbar] [data-company-branch] > button::after { content: ""; flex: none; width: 18px; height: 18px; margin-left: 4px; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M7 10l5 5 5-5z%27/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M7 10l5 5 5-5z%27/%3E%3C/svg%3E") center / contain no-repeat; }
+@media (max-width: 1280px) { :root[data-ui='material'] header[data-topbar] [data-shell-branch] { display: none !important; } }
+
 /*
  * ── কাজের জায়গা — surface-container-low, কোণ ১৬dp; শিরোনাম headline (২৮sp, ৪০০) ──
  */
@@ -244,3 +256,92 @@
 @media (prefers-reduced-motion: reduce) {
     :root[data-ui='material'] :is(aside[data-under-bar], aside[data-under-bar] ~ div, header[data-topbar]) { transition: none !important; }
 }
+
+/*
+ * ══ ABOS-এর রঙিন সাজ — Google-এর নিয়মে নিরপেক্ষ (ABOS Smart/Navy-তে যেমন ছিল তেমন) ══
+ * ⓘ Google: রং ভূমিকায় (primary = মূল কাজ, error = ভুল/বাকি), সাজে নয়; শিরোনাম headline, পট্টি নয়; কার্ড ছায়া ছাড়া।
+ */
+/* টাকার পাতার রঙিন পট্টি → headline শিরোনাম, পাশে on-surface-variant গণনা, ডানে filled বোতাম */
+:root[data-ui='material'] main#main [data-page-kind] [data-money-hero] { background: none !important; box-shadow: none !important; color: var(--m3-on-surface) !important; padding: 0 0 12px !important; gap: 8px 16px !important; }
+:root[data-ui='material'] main#main [data-money-hero] [data-hero-icon] { display: none !important; }
+:root[data-ui='material'] main#main [data-money-hero] [data-hero-count] { color: var(--m3-on-surface-v) !important; opacity: 1 !important; font: 400 16px/24px var(--m3-font) !important; align-self: flex-end; padding-bottom: 4px; }
+:root[data-ui='material'] main#main [data-page-kind] [data-boxed] { border-top: 0 !important; }
+:root[data-ui='material'] main#main [data-page-kind] [data-boxed] tbody > tr > td:first-child { box-shadow: none !important; }
+:root[data-ui='material'] main#main [data-page-kind] .toolbar-view { background: transparent !important; }
+:root[data-ui='material'] main#main [data-page-kind] [data-boxed] :is([data-grand-total-row] td, tfoot td) { background: var(--m3-surface-c-low) !important; color: var(--m3-on-surface) !important; font-weight: 500; }
+:root[data-ui='material'] main#main [data-page-kind] [data-list-tabs] a[aria-current] { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important; }
+/* ফর্মের ভাগের মাথা — title-medium লেখা, পট্টি নয় */
+:root[data-ui='material'] main#main [data-form-band] {
+    background: none !important; color: var(--m3-on-surface) !important; font: 500 16px/24px var(--m3-font) !important; margin: 0 0 12px !important; padding: 0 0 8px !important;
+    border-bottom: 1px solid var(--m3-outline-v) !important; border-radius: 0 !important; box-shadow: none !important;
+}
+:root[data-ui='material'] main#main [data-form-band] * { color: inherit !important; }
+/* ছাঁকনি — outlined বোতাম (সহকারী কাজ); চালু ছাঁকনির সংখ্যা primary ব্যাজে */
+:root[data-ui='material'] main#main .list-filter-open {
+    background: transparent !important; color: var(--m3-primary) !important; border: 1px solid var(--m3-outline) !important; border-radius: 999px !important;
+    box-shadow: none !important; font: 500 14px/20px var(--m3-font) !important; min-height: 40px; padding-inline: 16px 24px !important;
+}
+:root[data-ui='material'] main#main .list-filter-open * { color: inherit !important; }
+:root[data-ui='material'] main#main .list-filter-open .list-filter-badge { background: var(--m3-primary) !important; color: var(--m3-on-primary) !important; }
+/* ড্যাশবোর্ডের নিচের দ্রুত-কাজ — assist chip (৩২dp, কোণ ৮dp, outline-variant) */
+:root[data-ui='material'] main#main [data-dashboard-v2] a[data-tile] {
+    height: 32px !important; min-height: 32px; padding: 0 16px 0 8px !important; border-radius: 8px !important; border: 1px solid var(--m3-outline-v) !important;
+    background: transparent !important; color: var(--m3-on-surface) !important; box-shadow: none !important; font: 500 14px/20px var(--m3-font) !important;
+}
+:root[data-ui='material'] main#main [data-dashboard-v2] a[data-tile] svg { color: var(--m3-primary) !important; }
+:root[data-ui='material'] main#main [data-dashboard-v2] a[data-tile]:hover { background: var(--m3-hover) !important; }
+/* ড্যাশবোর্ড কার্ডের লেখা — অক্ষ on-surface-variant, "বিস্তারিত" primary */
+:root[data-ui='material'] main#main .viz-plot svg text { fill: var(--m3-on-surface-v) !important; }
+:root[data-ui='material'] main#main .viz-card .viz-more { color: var(--m3-primary) !important; font-weight: 500 !important; }
+:root[data-ui='material'] main#main .viz-card [data-viz-empty] { color: var(--m3-on-surface-v) !important; }
+
+/*
+ * ══ দুই কাউন্টার — সরাসরি বিক্রয় আর সরাসরি ক্রয় (মালিক, ৩ ডিসেম্বর: "ওদের যদি কোনো নিয়ম থাকে এই নিয়মেই … না হয় … আমি যে কাউন্টার
+ *    দেওয়া আছে আপডেট এটাতেই") ══
+ * ⓘ Google-এর কাউন্টারের আলাদা নিয়ম নেই — কাঠামো মালিকের নতুন কাউন্টার (v2) হুবহু; সাজ Google-এর: বাক্স সাদা কার্ড (কোণ ১২),
+ *   ঘর outlined, মূল কাজ filled primary, বাকি কাজ outlined; রং কেবল ভূমিকায় (বাকি error, প্রাপ্তি সবুজ লেখা)।
+ *   ⛔ v2-র টিল মাথা, রঙিন টালি, সোনালি পাড় — ABOS-এর নকশা, এই রূপে নেই।
+ */
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(div, section, aside, header, footer, label, span, p, b, strong, small, td, th, tr, thead, tbody, tfoot, li, dt, dd, h2, h3, h4) {
+    background-color: transparent !important; background-image: none !important; box-shadow: none !important;
+    border-color: var(--m3-outline-v) !important; color: var(--m3-on-surface) !important; text-shadow: none !important;
+}
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-head, .ds-row2, .ds-left > section[data-boxed], .ds-tot-card, .ds-side section[data-boxed], .pur-tot-foot, [data-this-line], [data-direct-entry]:not(.entry-as-popup), .ds-cost) {
+    background: var(--m3-surface-c-lowest) !important; border: 0 !important; border-radius: 12px !important; box-shadow: none !important; outline: 0 !important;
+}
+:root[data-ui='material'][data-theme='dark'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-head, .ds-row2, .ds-left > section[data-boxed], .ds-tot-card, .ds-side section[data-boxed], .pur-tot-foot, [data-this-line], [data-direct-entry]:not(.entry-as-popup), .ds-cost) { background: var(--m3-surface-c-low) !important; }
+:root[data-ui='material'] main#main form[data-abos-purchase] [data-purchase-head]::before { background: var(--m3-surface-c-lowest) !important; border: 0 !important; box-shadow: none !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(label > span:first-child, th, small, .ds-pmeta) { color: var(--m3-on-surface-v) !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(input:not([type=checkbox], [type=radio], [type=range]), select, textarea) {
+    background: transparent !important; border: 1px solid var(--m3-outline) !important; border-radius: 4px !important; box-shadow: none !important; color: var(--m3-on-surface) !important;
+}
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(input, select, textarea):focus { border-color: var(--m3-primary) !important; box-shadow: inset 0 0 0 1px var(--m3-primary) !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(input, textarea)::placeholder { color: var(--m3-on-surface-v) !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) option { color: #1f1f1f; background: #fff; }
+/* বোতাম — outlined (পুরো গোল); মূল কাজ filled primary; টালি outlined card */
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(button, a[role=button], .ds-b8, .ds-ct):not([data-cart-button], [data-page-primary], [role=option], [role=tab]) {
+    background: transparent !important; background-image: none !important; color: var(--m3-primary) !important;
+    border: 1px solid var(--m3-outline) !important; border-radius: 999px !important; box-shadow: none !important; text-shadow: none !important;
+}
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .ds-ct { border-radius: 12px !important; border-color: var(--m3-outline-v) !important; color: var(--m3-on-surface) !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(button, .ds-b8, .ds-ct):not([data-cart-button], [data-page-primary]):hover { background: color-mix(in srgb, var(--m3-primary) 8%, transparent) !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(button, .ds-b8, .ds-ct) * { color: inherit !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .ds-ct .ds-ci { color: var(--m3-primary) !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is([data-cart-button], [data-page-primary]) {
+    background: var(--m3-primary) !important; background-image: none !important; color: var(--m3-on-primary) !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important;
+}
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is([data-cart-button], [data-page-primary]) * { color: inherit !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is([data-cart-button], [data-page-primary]):disabled {
+    background: color-mix(in srgb, var(--m3-on-surface) 12%, transparent) !important; color: color-mix(in srgb, var(--m3-on-surface) 38%, transparent) !important;
+}
+/* ভূমিকার রং — লেখায় */
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is([data-sign='due'], [data-sign='due'] *, .ds-sb-red, .ds-sb-red *) { color: var(--m3-error) !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) [data-sign='due'] { background: color-mix(in srgb, var(--m3-error) 10%, transparent) !important; border-radius: 8px !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-sb-green, .ds-sb-green *, .pv2-green, .pv2-green *) { color: #146c2e !important; }
+:root[data-ui='material'][data-theme='dark'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-sb-green, .ds-sb-green *, .pv2-green, .pv2-green *) { color: #6dd58c !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-sb, .pv2-t, .pv2-ct, .pv2-chip) { border: 1px solid var(--m3-outline-v) !important; border-radius: 12px !important; background: transparent !important; }
+/* বিলের মোট — display-small অঙ্ক */
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .ds-tot-card > .space-y-1:first-child > :first-child { border-bottom: 1px solid var(--m3-outline-v) !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .ds-tot-card > .space-y-1:first-child > :first-child > span:nth-child(2) { font: 400 36px/44px var(--m3-font) !important; color: var(--m3-on-surface) !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) table tbody > tr:hover > td { background: var(--m3-hover) !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .ds-picked-pill { border-left-color: var(--m3-primary) !important; }
