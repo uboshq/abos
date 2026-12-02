@@ -169,3 +169,24 @@ form[data-abos-journal] [data-jv-kind-option=r][data-on] { background: var(--jv-
 form[data-abos-journal] table.ui-grid [data-jv-line] td { vertical-align: top; }
 form[data-abos-journal] [data-jv-narration] { min-width: 12rem; }
 form[data-abos-journal] [data-jv-amount] { font-size: .9375rem; min-width: 8.5rem; }
+
+/* ── নিচের সারির সংযুক্তি — এক লাইনে (লেবেল আর লম্বা ব্যাখ্যা লুকানো, বোতামের লেখাই যথেষ্ট; পর্দা-পাঠকের জন্য লেবেল থাকে) ── */
+form[data-abos-journal] [data-jv-foot] label[for=attachment] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+form[data-abos-journal] [data-jv-foot] label[for=attachment] + * + p { display: none; }
+form[data-abos-journal] [data-jv-foot] [data-file-drop] { padding: .25rem; border-color: var(--jv-ind-l); background: var(--jv-ind-t); }
+form[data-abos-journal] [data-jv-foot] > div { align-items: center; }
+
+/* ── সারির কলামের মাপ — নির্দিষ্ট ভাগে, যাতে পক্ষের ঘর চুপসে না যায় ── */
+@media (min-width: 1024px) {
+    form[data-abos-journal] table.ui-grid { table-layout: fixed; width: 100%; }
+    form[data-abos-journal] table.ui-grid thead th:nth-child(1) { width: 2.75rem; }
+    form[data-abos-journal] table.ui-grid thead th:nth-child(2) { width: 25%; }
+    form[data-abos-journal] table.ui-grid thead th:nth-child(3) { width: auto; }
+    form[data-abos-journal] table.ui-grid thead th[data-jv-dr],
+    form[data-abos-journal] table.ui-grid thead th[data-jv-cr] { width: 9.5rem; }
+    form[data-abos-journal] table.ui-grid thead th:last-child { width: 3rem; }
+    form[data-abos-journal] [data-jv-narration], form[data-abos-journal] [data-jv-amount] { min-width: 0; }
+}
+@media (min-width: 1280px) and (min-height: 760px) {
+    form[data-abos-journal] { --jv-top: 8.75rem; }
+}
