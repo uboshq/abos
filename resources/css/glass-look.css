@@ -548,3 +548,28 @@
 :root[data-ui='glass'][data-glass-light] [data-glass-nav] [data-glass-icon] { color: #0071e3 !important; }
 :root[data-ui='glass'] [data-glass-nav] [data-glass-label] { min-width: 0; color: inherit !important; }
 :root[data-ui='glass'] [data-glass-nav] :focus-visible { outline: 2px solid #64b5ff; outline-offset: 1px; }
+
+/* ── উপরের বার: খুঁটিনাটি (demo-র ছবি, ৩ ডিসেম্বর) ── */
+/* Apple-এর চিহ্ন এক রঙের, টালি ছাড়া — অনুমোদন · কাগজ · ঘণ্টার সাদা টালি সরে */
+:root[data-ui='glass'] header[data-topbar] [data-topbar-icon] { background: none !important; box-shadow: none !important; border: 0 !important; color: var(--glass-ink) !important; }
+:root[data-ui='glass'] header[data-topbar] [data-topbar-icon] * { color: inherit !important; }
+/* "তৈরি করুন" এক লাইনে */
+:root[data-ui='glass'] header[data-topbar] [data-shell-create] > :is(button, a) { white-space: nowrap; flex-wrap: nowrap; }
+/* সরু পর্দা — ফাঁক কম, ক্যাপসুল ৪০px, ＋ গোল, নাম লুকায় (ছবিটা থাকে); ফোনের খোঁজার চিহ্ন নিজের গোল কাচে */
+@media (max-width: 1279px) {
+    :root[data-ui='glass'] header[data-topbar] [data-shell-create] > :is(button, a) .topbar-label { display: none; }
+    :root[data-ui='glass'] header[data-topbar] [data-shell-create] > :is(button, a) { width: 44px; padding: 0 !important; justify-content: center; }
+    :root[data-ui='glass'] header[data-topbar] [data-shell-create] > :is(button, a) > svg:not(:first-child) { display: none; }
+}
+@media (max-width: 767px) {
+    :root[data-ui='glass'] header[data-topbar] { gap: 6px; padding-inline: 8px !important; }
+    :root[data-ui='glass'] header[data-topbar] [data-shell-actions] > :not([data-shell-create], [data-profile-menu]) { height: 40px; margin-inline-start: -6px; }
+    :root[data-ui='glass'] header[data-topbar] [data-shell-actions] > :nth-child(2) { margin-inline-start: 0; }
+    :root[data-ui='glass'] header[data-topbar] [data-shell-search] { flex: 0 0 auto !important; width: auto; max-width: none; }
+    :root[data-ui='glass'] header[data-topbar] [data-search-icon] {
+        width: 40px; height: 40px; border-radius: 999px; background: var(--cap-bg) !important; border: 1px solid var(--cap-line); box-shadow: var(--cap-shadow);
+    }
+    :root[data-ui='glass'] header[data-topbar] [data-shell-create] > :is(button, a) { width: 40px; height: 40px; }
+    :root[data-ui='glass'] header[data-topbar] [data-profile-menu] > button { height: 40px; padding: 0 3px; }
+    :root[data-ui='glass'] header[data-topbar] [data-shell-start] { height: 40px; min-width: 0; flex: 0 1 auto; }
+}
