@@ -403,3 +403,5 @@
     outline: 0 !important; border: 0 !important; border-radius: 12px !important; background: var(--m3-surface-c-lowest) !important; box-shadow: none !important;
 }
 :root[data-ui='material'][data-theme='dark'] main#main form[data-abos-purchase] [data-purchase-totals] > .pur-tot-scroll > section { background: var(--m3-surface-c-low) !important; }
+/* চলতি মডিউল সাতটার পরের হলেও গুটানো রেলে দেখা যায় (Google: বাছা গন্তব্য সবসময় দৃশ্যমান) */
+:root[data-ui='material'] [data-m3-nav] [data-m3-more][aria-current] { display: flex; }
