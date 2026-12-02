@@ -397,3 +397,19 @@
 :root[data-ui='glass'] [data-site-map] :is([data-menu-fold-grp] > button, [data-menu-kind], .menu-fold-grp > :first-child) { color: var(--glass-ink-2) !important; }
 :root[data-ui='glass'] [data-site-map] [style*='background'][class*='rounded-full'] { background: var(--glass-ink-2) !important; }
 :root[data-ui='glass'] [data-site-map] svg { color: var(--glass-icon) !important; }
+
+/*
+ * ── নোটিফিকেশন আর অন্য ঘরের তালিকা — ঘণ্টার ঠিক নিচে নামে, উপরে উঠে কাটে না; "তৈরি করুন"-এর মতো ঘন কাচ (মালিক, ২ ডিসেম্বর রাত) ──
+ * ⛔ কারণ: ক্যাপসুলের ঘর `display:flex; align-items:center` — অবস্থান-না-বলা `absolute` তালিকা তাতে মাঝ বরাবর বসত (মাপা top −৪০৫px)
+ */
+:root[data-ui='glass'] [data-shell-actions] > :not(:first-child):not([data-profile-menu]) > .pops-onto-page {
+    top: calc(100% + .5rem) !important; bottom: auto !important; max-height: calc(100dvh - var(--spacing-header) - 2rem); overflow: auto;
+    background: linear-gradient(180deg, rgb(255 255 255 / .18), rgb(255 255 255 / .06)), rgb(36 10 58 / .82) !important;
+    -webkit-backdrop-filter: blur(34px) saturate(180%); backdrop-filter: blur(34px) saturate(180%);
+    border: 1px solid rgb(255 255 255 / .35) !important; border-radius: 18px !important;
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / .45), 0 24px 60px rgb(10 0 22 / .5) !important;
+    color: #fff;
+}
+:root[data-ui='glass'] [data-shell-actions] > :not(:first-child):not([data-profile-menu]) > .pops-onto-page :is(div, section, ul, li) { background-color: transparent !important; }
+:root[data-ui='glass'] [data-shell-actions] > :not(:first-child):not([data-profile-menu]) > .pops-onto-page :is(a, button, span, p, h2, h3, small, time) { color: #fff; text-shadow: none; }
+:root[data-ui='glass'] [data-shell-actions] > :not(:first-child):not([data-profile-menu]) > .pops-onto-page :is(a, button):hover { background: rgb(255 255 255 / .12) !important; }
