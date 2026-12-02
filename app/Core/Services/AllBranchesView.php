@@ -82,6 +82,8 @@ final class AllBranchesView
         'appearance.save',
         'locale.switch',
         'theme.switch',
+        // ⓘ লিকুইড গ্লাসের নিজের ছবি আর কাচ — নিজের চেহারা, ব্যবসার কাগজ নয় (demo-তে সব শাখা দেখায় ৪০৯ পেত, ২ ডিসেম্বর)
+        'look.glass',
         'home.layout',
         'rail.layout',
         'mfa.begin',
