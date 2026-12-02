@@ -376,6 +376,9 @@ return [
             /* ⭐ অনেকদিন কেনেননি এমন গ্রাহক — বাকি রিপোর্টের তালিকা, ২ ডিসেম্বর ২০২৬ ([[DormantCustomerReport]]) */
             ['label' => 'sales::menu.dormant_customers', 'icon' => 'people', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'dormant-customers'], 'permission' => 'sales.report'],
+            /* ⭐ ABC বিশ্লেষণ — বাকি রিপোর্টের তালিকা, ২ ডিসেম্বর ২০২৬ ([[SalesReports::abc()]]) */
+            ['label' => 'sales::menu.abc', 'icon' => 'chart', 'route' => 'sales.report.show',
+                'route_params' => ['slug' => 'abc'], 'permission' => 'sales.report'],
             /* ⭐ আদেশ থেকে রওনার সময় — DO ধরে, পরিকল্পনা সংস্করণ ২ §৯ ঘ ([[DeliveryReports::ORDER_TO_DISPATCH]]) */
             ['label' => 'sales::order_dispatch.title', 'icon' => 'clock', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'order-to-dispatch'], 'permission' => 'sales.report'],

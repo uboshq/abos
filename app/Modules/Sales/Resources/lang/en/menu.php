@@ -24,6 +24,7 @@ return [
     'undelivered' => 'Delivered, Not Invoiced',
     'by_customer' => 'Sales by Customer',
     'dormant_customers' => 'Customers who stopped buying',
+    'abc' => 'ABC analysis (products)',
     'by_product' => 'Profit by Product',
     'by_brand' => 'Sales by Brand',
     'pos' => 'Counter (POS)',

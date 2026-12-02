@@ -37,6 +37,8 @@ final class SalesReports
         $engine->register(CollectionDueReport::definition());
         // ⭐ অনেকদিন কেনেননি এমন গ্রাহক — বাকি রিপোর্টের তালিকা (২ ডিসেম্বর ২০২৬)
         $engine->register(DormantCustomerReport::definition());
+        // ⭐ ABC বিশ্লেষণ — বাকি রিপোর্টের তালিকা (২ ডিসেম্বর ২০২৬)
+        $engine->register(self::abc());
     }
 
     /** যে অর্ডারগুলোর মাল এখনো পুরো যায়নি। */
@@ -362,6 +364,68 @@ final class SalesReports
      * এই রিপোর্টের যোগফল আর "মোট বিক্রয়" আলাদা হত, আর সেই দুইটা সংখ্যা
      * মেলাতে গিয়ে কেউ ভাবত কোথাও হিসাব ভুল।
      */
+    /**
+     * ABC বিশ্লেষণ — বাকি রিপোর্টের তালিকা (মালিক, ২ ডিসেম্বর ২০২৬: "আন্তর্জাতিক মানের আর কি রিপোর্ট বাকি")।
+     *
+     * ⭐ পারেতো ভাগ: নিট বিক্রি বড় থেকে ছোট সাজিয়ে, যে পণ্যগুলো মিলে বিক্রির প্রথম ৮০% আনে সেগুলো A, পরের ১৫% B, শেষ ৫% C
+     * (SAP/D365-এর "ABC classification")। কোন পণ্যে মজুদ আর নজর আগে, তার উত্তর।
+     * ⓘ নিট বিক্রি [[byProduct()]]-এর হুবহু একই ([[lineUnion()]]: বিল − ফেরত, বিলের মাথার ছাড় সারিতে) — তাই দুই রিপোর্টের অঙ্ক মেলে।
+     * ⓘ ভাগের নিয়ম: আগের পণ্যগুলোর যোগ যদি মোটের ৮০%-এর নিচে থাকে, এই পণ্য A (যে পণ্য ৮০% পার করায় সেও A); ৯৫%-এর নিচে
+     * থাকলে B; বাকি C। কেবল যাদের নিট বিক্রি ধনাত্মক — ফেরত বেশি হওয়া পণ্য ভাগে আসে না।
+     * ⛔ কেবল পড়া।
+     */
+    public static function abc(): ReportDefinition
+    {
+        return new ReportDefinition(
+            key: 'sales.abc',
+            permission: 'sales.report',
+            title: 'sales::menu.abc',
+            filters: ['date_range', 'branch', 'status'],
+            choices: ['status' => ['A' => 'sales::abc.class_a', 'B' => 'sales::abc.class_b', 'C' => 'sales::abc.class_c']],
+            query: function (array $f) {
+                $byProduct = DB::query()->fromSub(self::lineUnion($f), 'x')
+                    ->groupBy('x.product_id')
+                    ->havingRaw('SUM(x.revenue) - SUM(x.returned) > 0')
+                    ->selectRaw('x.product_id, SUM(x.qty) as qty, SUM(x.revenue) - SUM(x.returned) as net_sales');
+
+                // ⓘ জানালা-ফাংশনে চলতি যোগ — বড় থেকে ছোট, সমান হলে পণ্যের নম্বরে (ক্রম সবসময় এক)
+                $ranked = DB::query()->fromSub($byProduct, 'b')
+                    ->select('b.product_id', 'b.qty', 'b.net_sales')
+                    ->selectRaw('SUM(b.net_sales) OVER (ORDER BY b.net_sales DESC, b.product_id) as running')
+                    ->selectRaw('SUM(b.net_sales) OVER () as grand');
+
+                $prior = '(r.running - r.net_sales) * 100 / r.grand';
+
+                return DB::query()->fromSub(DB::query()->fromSub($ranked, 'r')
+                    ->join('inv_products as p', 'p.id', '=', 'r.product_id')
+                    ->select('r.product_id', 'r.qty', 'r.net_sales')
+                    ->selectRaw("'".Product::drillSourceType()."' as source_type_literal")
+                    ->addSelect(self::productName())
+                    ->selectRaw('ROUND(r.net_sales * 100 / r.grand, 2) as share_percent')
+                    ->selectRaw('ROUND(r.running * 100 / r.grand, 2) as cumulative_percent')
+                    ->selectRaw("CASE WHEN {$prior} < 80 THEN 'A' WHEN {$prior} < 95 THEN 'B' ELSE 'C' END as abc_class")
+                    ->selectRaw('r.running'), 'c')
+                    ->when(in_array($f['status'] ?? null, ['A', 'B', 'C'], true), fn ($q) => $q->where('c.abc_class', $f['status']))
+                    ->orderBy('c.running');
+            },
+            columns: [
+                ['key' => 'abc_class', 'label' => 'sales::abc.class', 'type' => ReportColumn::TEXT, 'width' => '5rem'],
+                [
+                    'key' => 'product_name',
+                    'label' => 'sales::field.product',
+                    'type' => ReportColumn::DOCUMENT,
+                    'source_type' => 'source_type_literal',
+                    'source_id' => 'product_id',
+                ],
+                ['key' => 'qty', 'label' => 'sales::field.quantity', 'type' => ReportColumn::QUANTITY],
+                ['key' => 'net_sales', 'label' => 'sales::field.net_sales', 'type' => ReportColumn::MONEY,
+                    'drill' => ['source' => ['type' => 'source_type_literal', 'id' => 'product_id']]],
+                ['key' => 'share_percent', 'label' => 'sales::abc.share', 'type' => ReportColumn::PERCENT],
+                ['key' => 'cumulative_percent', 'label' => 'sales::abc.cumulative', 'type' => ReportColumn::PERCENT],
+            ],
+        );
+    }
+
     public static function byBrand(): ReportDefinition
     {
         return new ReportDefinition(
