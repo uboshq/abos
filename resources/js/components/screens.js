@@ -345,6 +345,17 @@ export function journalForm() {
             body.set('type', 'journal');
             body.delete('_method');
             body.forEach((v, k) => { if (/\[(debit|credit)\]$/.test(k)) body.set(k, String(v).replace(/,/g, '')); });
+            // ⓘ খালি সারি সার্ভারে যায় না — সেভের মতোই; পাঠালে সার্ভার বলত "একটা সারির খাত পাওয়া যাচ্ছে না" (demo-তে ধরা, ২ ডিসেম্বর)
+            const blank = new Set();
+            this.$root.querySelectorAll('[data-jv-line]').forEach((r) => {
+                const name = r.querySelector('[data-jv-amount="debit"]')?.name || '';
+                const at = (name.match(/^lines\[(\d+)\]/) || [])[1];
+                const account = r.querySelector('input[name$="[account_id]"]')?.value;
+                const d = amountOf(r.querySelector('[data-jv-amount="debit"]')?.value);
+                const c = amountOf(r.querySelector('[data-jv-amount="credit"]')?.value);
+                if (at !== undefined && !account && d === 0 && c === 0) blank.add(`lines[${at}]`);
+            });
+            [...body.keys()].forEach((k) => { if (blank.has(k.replace(/\[[^\]]+\]$/, ''))) body.delete(k); });
             try {
                 const res = await fetch(url, { method: 'POST', body, headers: { Accept: 'application/json' } });
                 if (!res.ok) return;

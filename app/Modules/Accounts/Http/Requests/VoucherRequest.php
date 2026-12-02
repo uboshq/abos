@@ -72,6 +72,23 @@ class VoucherRequest extends FormRequest
         }
 
         /*
+         * ⭐ সারির অঙ্কেও কমা — জাবেদার নতুন পর্দা ঘর ছাড়লে কমা বসায় (মালিক "ok", ২ ডিসেম্বর ২০২৬)। পর্দা পাঠানোর আগে কমা তোলে,
+         * ⛔ তবু কমাসহ পৌঁছালে খাতার গোনা (bcmath) ভেঙে ৫০০ দিত — demo-তে ধরা; তাই এখানেও ছাঁটা।
+         */
+        $lines = $this->input('lines');
+
+        if (is_array($lines)) {
+            foreach ($lines as $at => $line) {
+                foreach (['debit', 'credit'] as $side) {
+                    if (is_array($line) && is_string($line[$side] ?? null) && str_contains($line[$side], ',')) {
+                        $lines[$at][$side] = str_replace(',', '', trim($line[$side]));
+                    }
+                }
+            }
+            $this->merge(['lines' => $lines]);
+        }
+
+        /*
          * ⭐ কম-বেশি — `difference[kind]` (discount|rounding) আর `difference[amount]` (দফা ৪; cb-ma-5; আদায়ের একই আকার)। ⓘ মাথার দুই ঘরে
          * নামানো, লাখ-কমা ছেঁটে; ঋণাত্মক লিখলে আকারটাই ধরা (ফোনের আদায়ের একই নিয়ম — চিহ্ন দিক বোঝায় না, ধরন বোঝায়)।
          */
