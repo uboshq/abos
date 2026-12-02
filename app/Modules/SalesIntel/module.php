@@ -45,12 +45,13 @@ return [
             $soon('today', 'today'),
         ],
         'master' => [
-            $soon('geography', 'geography'),
+            ['label' => 'sales_intel::menu.geography', 'icon' => 'globe', 'route' => 'sales_intel.geography.index', 'permission' => 'sales_intel.master.view'],
             // ⭐ ধাপ ২ — তৈরি (১ ডিসেম্বর ২০২৬)
+            // ⓘ আইকন সেগুলোই যা সত্যিই আঁকে (EveryIconNameActuallyDrawsSomethingTest — truck/store/map আঁকে না)
             ['label' => 'sales_intel::menu.distributors', 'icon' => 'building', 'route' => 'sales_intel.distributors.index', 'permission' => 'sales_intel.master.view'],
             ['label' => 'sales_intel::menu.outlets', 'icon' => 'customer', 'route' => 'sales_intel.outlets.index', 'permission' => 'sales_intel.master.view'],
             ['label' => 'sales_intel::menu.routes', 'icon' => 'globe', 'route' => 'sales_intel.routes.index', 'permission' => 'sales_intel.master.view'],
-            $soon('team', 'team'),
+            ['label' => 'sales_intel::menu.team', 'icon' => 'people', 'route' => 'sales_intel.team.index', 'permission' => 'sales_intel.master.view'],
             $soon('products', 'products'),
         ],
         'transactions' => [
@@ -123,6 +124,11 @@ return [
     // ⓘ রিপোর্টের টাকার ঘর থেকে এন্ট্রি খোলে ([[\App\Core\Engines\Drill\DrillResolver]])
     'drill_sources' => [
         'si_entry' => \App\Modules\SalesIntel\Models\Entry::class,
+    ],
+
+    // ⓘ এলাকার গাছ — একই নামের ঘর দুবার বসলে নকল-পাহারা সতর্ক করে (কাজ আটকায় না; মালিক, ১৮ নভেম্বর ২০২৬)
+    'duplicates' => [
+        ['model' => \App\Modules\SalesIntel\Models\GeoUnit::class, 'name' => ['name_en', 'name_bn']],
     ],
 
     'listeners' => [
