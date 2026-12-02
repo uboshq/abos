@@ -833,6 +833,9 @@ class VoucherController extends Controller implements HasMiddleware
         }
 
         return response()->json([
+            // ⭐ জাবেদা: পোস্ট হলে প্রতিটা খাতের জের কত হবে, আর মাসটা খোলা কি না (জাবেদার আন্তর্জাতিক নকশা, মালিক "ok", ২ ডিসেম্বর ২০২৬)
+            'effect' => $type === Voucher::JOURNAL ? $this->effectOf($ledger['lines'], $accounts) : [],
+            'period_open' => app(\App\Core\Services\OpenPeriod::class)->isOpen((string) ($data['trx_date'] ?? now()->toDateString())),
             'rows' => $rows,
             'debit' => \App\Core\Support\Money::format($debit),
             'credit' => \App\Core\Support\Money::format($credit),
@@ -864,6 +867,53 @@ class VoucherController extends Controller implements HasMiddleware
      *
      * @return array{amount: string, gross: string, ait: string, vds: string, charge: string, net: string, words: string, matches: bool}
      */
+    /**
+     * ⭐ পোস্ট হলে খাতের জের — আগে, এই জাবেদায়, পরে; খাতের নিজের প্রকৃতিতে (SAP-এর simulate, Dynamics-এর "balance after posting")।
+     * ⓘ আগের জের দেখার শাখায় ([[Account::balanceInView()]]) — মানুষ যা খাতায় দেখেন তাই। জের উল্টো দিকে গেলে দিকটাও বদলায় (ডে ↔ ক্রে)।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array{account_id: int, account: string, before: string, before_side: string, change: string, raises: bool, after: string, after_side: string}>
+     */
+    private function effectOf(array $lines, \Illuminate\Support\Collection $accounts): array
+    {
+        $moves = [];
+        foreach ($lines as $line) {
+            $id = (int) $line['account_id'];
+            $moves[$id] = bcadd($moves[$id] ?? '0', bcsub((string) ($line['debit'] ?? '0'), (string) ($line['credit'] ?? '0'), 4), 4);
+        }
+
+        $side = fn (string $signed, bool $creditNature): string => (bccomp($signed, '0', 4) >= 0) !== $creditNature ? 'debit' : 'credit';
+        $abs = fn (string $v): string => \App\Core\Support\Money::format(ltrim($v, '-'));
+
+        $out = [];
+        foreach ($moves as $id => $raw) {
+            $account = $accounts->get($id);
+
+            if ($account === null) {
+                continue;
+            }
+
+            $creditNature = $account->nature === \App\Modules\Accounts\Models\Account::CREDIT;
+            $before = (string) $account->balanceInView();
+            $change = $creditNature ? bcmul($raw, '-1', 4) : $raw;
+            $after = bcadd($before, $change, 4);
+
+            $out[] = [
+                'account_id' => $id,
+                'account' => $account->code.' '.$account->name(),
+                'before' => $abs($before),
+                'before_side' => $side($before, $creditNature),
+                'change' => $abs($change),
+                'raises' => bccomp($change, '0', 4) >= 0,
+                'change_text' => (bccomp($change, '0', 4) >= 0 ? '+' : '−').$abs($change),
+                'after' => $abs($after),
+                'after_side' => $side($after, $creditNature),
+            ];
+        }
+
+        return $out;
+    }
+
     private function summaryOf(string $type, array $data, array $lines, \Illuminate\Support\Collection $accounts): array
     {
         $receipt = $type === Voucher::RECEIPT;

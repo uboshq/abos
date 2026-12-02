@@ -32,7 +32,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-    "file": "assets/base-27ByV6w4.css",
+    "file": "assets/base-WIUWeYRa.css",
     "name": "base",
     "names": [
       "base.css"
@@ -85,6 +85,15 @@
     "src": "resources/css/pages/counter.css",
     "isEntry": true
   },
+  "resources/css/pages/journal.css": {
+    "file": "assets/journal-6-eIQMZ2.css",
+    "name": "journal",
+    "names": [
+      "journal.css"
+    ],
+    "src": "resources/css/pages/journal.css",
+    "isEntry": true
+  },
   "resources/css/trade-voucher.css": {
     "file": "assets/trade-voucher-BXBtkchY.css",
     "name": "trade-voucher",
@@ -95,7 +104,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BTgEmGkv.js",
+    "file": "assets/app-CU1JAdl9.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

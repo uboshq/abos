@@ -121,12 +121,264 @@ export function journalForm() {
          */
         recount() {
             const sum = (sel) => [...this.$root.querySelectorAll(sel)]
-                .reduce((t, i) => t + (parseFloat(i.value) || 0), 0);
+                .reduce((t, i) => t + amountOf(i.value), 0);
             this.debit = sum('input[name$="[debit]"]');
             this.credit = sum('input[name$="[credit]"]');
+            this.syncKind();
+            this.checkLines();
+            this.askLedger();
         },
-        init() { this.recount(); },
+
+        /*
+         * ── ⭐ সারি যোগ, কপি, উল্টানো, মোছা — জাবেদার আন্তর্জাতিক নকশা (মালিক "ok", ২ ডিসেম্বর ২০২৬) ──
+         * ⛔ আগে নতুন জাবেদায় ঠিক ৫টা সারি, আর ছয় নম্বর দেওয়ার বোতামই ছিল না। এখন নতুন সারি আসে পাতার ছাঁচ থেকে
+         * (`<template data-jv-row>`, [[partials/journal-line]]) — সার্ভারের সারির হুবহু একই, কেবল সূচক `__I__`-এর জায়গায়।
+         * ⓘ সূচক কেবল বাড়ে, কখনো ফেরে না: মোছা সারির নম্বর আবার দিলে দুইটা সারি একই নাম পেত আর একটা হারাত।
+         */
+        next: 0,
+        filled: 0,
+        empty: 0,
+        oneSide: true,
+        accountsSet: true,
+        effect: [],
+        effectAsked: false,
+        periodOpen: true,
+        ruleMessage: '',
+        askTimer: null,
+
+        init() {
+            this.next = this.$root.querySelectorAll('[data-jv-line]').length;
+            this.$root.querySelectorAll('[data-jv-amount]').forEach((i) => { i.value = moneyText(amountOf(i.value)); });
+            this.recount();
+        },
+        lines() {
+            return this.$root.querySelector('[data-jv-lines]');
+        },
+        makeRow() {
+            const shape = this.$root.querySelector('script[data-jv-row]');
+            const at = this.next++;
+            const holder = document.createElement('tbody');
+            holder.innerHTML = shape.textContent.replaceAll('__I__', String(at)).replaceAll('__N__', String(at + 1));
+
+            return holder.firstElementChild;
+        },
+        addRows(event) {
+            const count = parseInt(event?.currentTarget?.dataset?.count || '1', 10) || 1;
+            for (let k = 0; k < count; k++) this.lines().appendChild(this.makeRow());
+            this.renumber();
+            this.recount();
+        },
+        keyAdd(event) {
+            if (!event.altKey || (event.key !== 'n' && event.key !== 'N')) return;
+            event.preventDefault();
+            this.lines().appendChild(this.makeRow());
+            this.renumber();
+        },
+        rowAction(event) {
+            const button = event.target.closest('[data-row-act]');
+            if (!button) return;
+
+            const row = button.closest('[data-jv-line]');
+            button.closest('details')?.removeAttribute('open');
+            const act = button.dataset.rowAct;
+
+            if (act === 'above') row.before(this.makeRow());
+            if (act === 'dup') this.copyRow(row);
+            if (act === 'flip') this.flipRow(row);
+            if (act === 'del') {
+                row.remove();
+                if (!this.lines().querySelector('[data-jv-line]')) this.lines().appendChild(this.makeRow());
+            }
+
+            this.renumber();
+            this.recount();
+        },
+        copyRow(row) {
+            const copy = this.makeRow();
+            row.after(copy);
+            ['[data-jv-narration]', '[data-jv-cost]', '[data-jv-amount="debit"]', '[data-jv-amount="credit"]'].forEach((sel) => {
+                const from = row.querySelector(sel);
+                const to = copy.querySelector(sel);
+                if (from && to) to.value = from.value;
+            });
+            // ⓘ খাত আর পক্ষ খোঁজার ঘরে — বাইরে থেকে মান বসানোর ঘটনা ([[partySearch.setFromOutside()]]); কম্পোনেন্ট চালু হওয়ার পরে
+            const picks = [...row.querySelectorAll('[x-data^="partySearch"] input[type=hidden]')].map((i) => i.value);
+            this.$nextTick(() => {
+                copy.querySelectorAll('[x-data^="partySearch"]').forEach((root, k) => {
+                    if (picks[k]) root.dispatchEvent(new CustomEvent('party-search-set', { detail: { value: picks[k] } }));
+                });
+                this.recount();
+            });
+        },
+        flipRow(row) {
+            const d = row.querySelector('[data-jv-amount="debit"]');
+            const c = row.querySelector('[data-jv-amount="credit"]');
+            [d.value, c.value] = [c.value, d.value];
+        },
+        renumber() {
+            this.$root.querySelectorAll('[data-jv-line] [data-jv-no]').forEach((cell, k) => { cell.textContent = String(k + 1); });
+        },
+
+        /* ⭐ পার্থক্য শেষ সারিতে — খাত বাছা অথচ অঙ্ক খালি শেষ সারিটায়, না থাকলে নতুন সারিতে (SAP-এর মতো) */
+        fillDifference() {
+            const gap = Math.round((this.debit - this.credit) * 100) / 100;
+            if (gap === 0) return;
+
+            const rows = [...this.$root.querySelectorAll('[data-jv-line]')];
+            const empty = (r) => amountOf(r.querySelector('[data-jv-amount="debit"]').value) === 0
+                && amountOf(r.querySelector('[data-jv-amount="credit"]').value) === 0;
+            let target = rows.reverse().find((r) => empty(r) && r.querySelector('input[name$="[account_id]"]')?.value);
+            target ??= rows.find(empty);
+            if (!target) {
+                target = this.makeRow();
+                this.lines().appendChild(target);
+                this.renumber();
+            }
+
+            target.querySelector(`[data-jv-amount="${gap > 0 ? 'credit' : 'debit'}"]`).value = moneyText(Math.abs(gap));
+            this.recount();
+        },
+
+        /* ⓘ ঘর ছাড়লে কমা আর দুই দশমিক; ঋণাত্মক চলে না */
+        tidyAmount(event) {
+            const input = event.target;
+            if (!input.matches?.('[data-jv-amount]')) return;
+            input.value = moneyText(amountOf(input.value));
+            this.recount();
+        },
+
+        /* ⓘ পাঠানোর আগে কমা ওঠে — সার্ভার সংখ্যা চায় */
+        submit(event) {
+            if (this.busy) {
+                event.preventDefault();
+
+                return;
+            }
+            this.$root.querySelectorAll('[data-jv-amount]').forEach((i) => { i.value = i.value.replace(/,/g, ''); });
+            this.busy = true;
+        },
+
+        /* ── পোস্টের আগের যাচাই — পর্দায় যা জানা যায় ── */
+        checkLines() {
+            let filled = 0;
+            let empty = 0;
+            let oneSide = true;
+            let accountsSet = true;
+            this.$root.querySelectorAll('[data-jv-line]').forEach((r) => {
+                const d = amountOf(r.querySelector('[data-jv-amount="debit"]')?.value);
+                const c = amountOf(r.querySelector('[data-jv-amount="credit"]')?.value);
+                const account = r.querySelector('input[name$="[account_id]"]')?.value;
+                if (d > 0 && c > 0) oneSide = false;
+                if ((d > 0 || c > 0) && !account) accountsSet = false;
+                if (account && (d > 0 || c > 0)) filled++;
+                else empty++;
+                r.toggleAttribute('data-jv-both', d > 0 && c > 0);
+            });
+            this.filled = filled;
+            this.empty = empty;
+            this.oneSide = oneSide;
+            this.accountsSet = accountsSet;
+        },
+        get shortText() {
+            const gap = this.debit - this.credit;
+
+            return gap === 0 ? '' : taka(Math.abs(gap));
+        },
+        get shortSide() {
+            return this.debit > this.credit ? 'credit' : 'debit';
+        },
+        get allClear() {
+            return this.balanced && this.oneSide && this.accountsSet && this.periodOpen && this.ruleMessage === '';
+        },
+        // ⓘ CSP-র Alpine লম্বা কথা বোঝে না — পর্দার প্রতিটা লেখা এখানে গড়া, ছাঁচ ফর্মের data-*-এ ([[journal-form]])
+        get countText() {
+            return (this.$root.dataset.countTpl || '').replace('§F', String(this.filled)).replace('§E', String(this.empty));
+        },
+        get shortLine() {
+            const side = this.shortSide === 'credit' ? this.$root.dataset.wordCredit : this.$root.dataset.wordDebit;
+
+            return (this.$root.dataset.shortTpl || '').replace('§A', this.shortText).replace('§S', side || '');
+        },
+        get diffLine() {
+            return `${this.$root.dataset.diffWord || ''} ${this.shortText}`;
+        },
+        get gapState() {
+            if (this.balanced) return 'ok';
+
+            return this.touched ? 'bad' : 'idle';
+        },
+        get gapText() {
+            if (this.balanced) return '✓';
+
+            return this.shortText || '—';
+        },
+        get rulesOk() {
+            return this.ruleMessage === '';
+        },
+        get hasEffect() {
+            return this.effect.length > 0;
+        },
+
+        /* ⭐ জাবেদার ধরন — সাধারণ · মাসশেষের সমন্বয় (is_adjusting) · উল্টো দাখিলা (reverse_on)।
+           ⓘ উল্টো দাখিলা না হলে তারিখের ঘর বন্ধ থাকে, তাই পাঠানোই হয় না — পুরনো তারিখ চুপচাপ থেকে গেলে জাবেদা নিজে উল্টে যেত */
+        syncKind() {
+            const picked = this.$root.querySelector('input[name="jv_kind"]:checked')?.value || 'n';
+            const flag = this.$root.querySelector('input[type=hidden][name="is_adjusting"]');
+            if (flag) flag.value = picked === 'a' ? '1' : '0';
+            const box = this.$root.querySelector('[data-jv-reverse]');
+            if (box) {
+                box.hidden = picked !== 'r';
+                box.querySelectorAll('input').forEach((i) => { i.disabled = picked !== 'r'; });
+            }
+            this.$root.querySelectorAll('[data-jv-kind-option]').forEach((o) => o.toggleAttribute('data-on', o.dataset.jvKindOption === picked));
+        },
+
+        /* ── সার্ভারকে জিজ্ঞাসা: খাতের নিয়ম, মাস খোলা কি না, আর পোস্ট হলে জের ([[VoucherController::simulate()]]) ── */
+        askLedger() {
+            const url = this.$root.dataset.simulate;
+            if (!url) return;
+            clearTimeout(this.askTimer);
+            this.askTimer = setTimeout(() => this.fetchLedger(url), 450);
+        },
+        async fetchLedger(url) {
+            const body = new FormData(this.$root);
+            body.set('type', 'journal');
+            body.delete('_method');
+            body.forEach((v, k) => { if (/\[(debit|credit)\]$/.test(k)) body.set(k, String(v).replace(/,/g, '')); });
+            try {
+                const res = await fetch(url, { method: 'POST', body, headers: { Accept: 'application/json' } });
+                if (!res.ok) return;
+                const data = await res.json();
+                this.effect = data.effect || [];
+                this.effectAsked = true;
+                this.periodOpen = data.period_open !== false;
+                this.ruleMessage = data.message || '';
+                const before = {};
+                this.effect.forEach((e) => { before[e.account_id] = e; });
+                this.$root.querySelectorAll('[data-jv-line]').forEach((r) => {
+                    const id = r.querySelector('input[name$="[account_id]"]')?.value;
+                    const hint = r.querySelector('[data-jv-hint]');
+                    if (hint) hint.textContent = id && before[id] ? `${this.$root.dataset.nowWord} ${before[id].before} ${this.sideWord(before[id].before_side)}` : '';
+                });
+            } catch {
+                // ⓘ জাল না থাকলে পর্দা চুপ — সেভের সময় সার্ভার নিজেই সব যাচাই করে
+            }
+        },
+        sideWord(side) {
+            return side === 'credit' ? this.$root.dataset.crWord : this.$root.dataset.drWord;
+        },
     };
+}
+
+/* ⓘ "45,000.00" → 45000; খালি বা ভুল লেখা → 0; ঋণাত্মক → ধনাত্মক */
+function amountOf(text) {
+    const n = Math.abs(parseFloat(String(text ?? '').replace(/,/g, '')) || 0);
+
+    return Math.round(n * 100) / 100;
+}
+
+function moneyText(n) {
+    return n ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
 }
 
 export function anchorNav() {

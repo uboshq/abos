@@ -41,6 +41,8 @@ final class PageCss
         'counter' => 'resources/css/pages/counter.css',
         'copilot' => 'resources/css/copilot-page.css',
         'trade-voucher' => 'resources/css/trade-voucher.css',
+        // ⭐ জাবেদা ভাউচার — ABOS-এর তিন রূপের নকশা (মালিক "ok", ২ ডিসেম্বর ২০২৬)
+        'journal' => 'resources/css/pages/journal.css',
     ];
 
     /** @return list<string> রূপের ফাইল — থাকলে একটা, না থাকলে কিছু না */
