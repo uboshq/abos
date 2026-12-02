@@ -20,20 +20,46 @@
     --glass-icon: #e9c6ff;
     --glass-text-shadow: 0 1px 2px rgb(20 0 40 / .35);
 
-    /* ⓘ পাতার সব অংশ টোকেন পড়ে — তাই কাচের রং টোকেনেই; কার্ড, ঘর, দাগ, লেখা নিজে থেকে কাচে বসে */
-    --color-surface-app: transparent;
-    --color-surface-card: rgb(255 255 255 / .06);
-    --color-surface-sunken: rgb(255 255 255 / .05);
-    --color-surface-muted: rgb(255 255 255 / .08);
-    --color-surface-hover: rgb(255 255 255 / .12);
-    --color-ink: var(--glass-ink);
-    --color-ink-body: var(--glass-ink);
-    --color-ink-muted: var(--glass-ink-2);
-    --color-border: var(--glass-sep);
-    --color-border-strong: rgb(255 255 255 / .3);
-    --color-link: #9fd2ff;
-    --color-modulebar: transparent;
-    --color-modulebar-border: transparent;
+    /*
+     * ⓘ পাতার সব অংশ টোকেন পড়ে — তাই কাচের রং টোকেনেই; কার্ড, ঘর, দাগ, লেখা নিজে থেকে কাচে বসে।
+     * ⛔ `!important` বাধ্য: রূপের টোকেন `<html>`-এর ইনলাইন style-এ আসে ([[Looks/navy.php]]), আর ইনলাইন সাধারণ নিয়মকে হারায় —
+     *   demo-তে তালিকার মাথা, যোগফলের পট্টি, মেনুর খোলা দল সাদাই ছিল (২ ডিসেম্বর)।
+     */
+    --color-surface-app: transparent !important;
+    --color-surface-card: rgb(255 255 255 / .06) !important;
+    --color-surface-sunken: rgb(255 255 255 / .05) !important;
+    --color-surface-muted: rgb(255 255 255 / .08) !important;
+    --color-surface-hover: rgb(255 255 255 / .12) !important;
+    --color-surface-selected: rgb(255 255 255 / .18) !important;
+    --color-surface-success-tint: rgb(52 199 89 / .18) !important;
+    --color-row-alt: rgb(255 255 255 / .045) !important;
+    --color-table-head: transparent !important;
+    --color-table-head-ink: var(--glass-ink-2) !important;
+    --color-cell-line: transparent !important;
+    --color-toolbar: transparent !important;
+    --color-ink: var(--glass-ink) !important;
+    --color-ink-body: var(--glass-ink) !important;
+    --color-ink-muted: var(--glass-ink-2) !important;
+    --color-border: var(--glass-sep) !important;
+    --color-border-strong: rgb(255 255 255 / .3) !important;
+    --color-link: #9fd2ff !important;
+    --color-modulebar: transparent !important;
+    --color-modulebar-border: transparent !important;
+    --color-sidebar: transparent !important;
+    --color-sidebar-panel: transparent !important;
+    --color-sidebar-border: transparent !important;
+    --color-sidebar-hover: rgb(255 255 255 / .12) !important;
+    --color-sidebar-active: #ffffff !important;
+    --color-sidebar-icon: var(--glass-icon) !important;
+    --color-topbar: transparent !important;
+    --color-topbar-border: transparent !important;
+    --color-topbar-field: rgb(255 255 255 / .14) !important;
+    --color-topbar-hover: rgb(255 255 255 / .14) !important;
+    --color-topbar-ink: var(--glass-ink) !important;
+    --color-topbar-ink-muted: var(--glass-ink-2) !important;
+    --color-footer: transparent !important;
+    --color-footer-border: transparent !important;
+    --color-footer-ink: var(--glass-ink) !important;
 
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Hind Siliguri', sans-serif;
     background: #1c0630;
@@ -46,7 +72,7 @@
     --glass-icon: #0071e3;
     --glass-text-shadow: 0 1px 0 rgb(255 255 255 / .5);
     --ga: .10;
-    --color-link: #0058b8;
+    --color-link: #0058b8 !important;
     color-scheme: light;
 }
 :root[data-ui='navy'] body { background: transparent; color: var(--glass-ink); }
@@ -172,3 +198,11 @@
 
 /* ── গতি কমাও চাইলে চকচকে সরে না ── */
 @media (prefers-reduced-motion: reduce) { :root[data-ui='navy'] * { transition: none !important; } }
+
+/* ── কাজের জানালা নিচের বারের উপরে থামে; ডান-বাঁয়ে পাশে উপচে পড়ে না ── */
+:root[data-ui='navy'] main#main { margin-bottom: calc(var(--spacing-status-bar, 2rem) + .75rem); max-width: 100%; overflow-x: clip; }
+:root[data-ui='navy'] [data-look-listfoot] { background: rgb(255 255 255 / calc(var(--ga) + .08)) !important; border-radius: 14px; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+/* ⓘ সারির ⋯ বোতাম আর ছোট সাদা চিপ — কাচে */
+:root[data-ui='navy'] main#main [data-row-menu] button,
+:root[data-ui='navy'] main#main button.bg-white,
+:root[data-ui='navy'] main#main .bg-white { background: rgb(255 255 255 / .14) !important; color: var(--glass-ink) !important; border-color: rgb(255 255 255 / .3) !important; }
