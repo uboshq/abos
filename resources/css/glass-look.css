@@ -282,3 +282,6 @@
     box-shadow: inset 1px 1px 0 rgb(255 255 255 / calc(var(--gs) * .45)), 0 10px 28px rgb(10 0 22 / .22) !important;
     border-radius: 22px !important;
 }
+
+/* ── প্রোফাইল মেনু — কাচের নিয়ন্ত্রণ ধরতে একটু চওড়া ── */
+:root[data-ui='navy'] [data-profile-menu] > [role='menu'] { width: 20rem; }

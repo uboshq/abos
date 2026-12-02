@@ -109,7 +109,7 @@
       --}}
       {{-- ⭐ রূপের রং আর inline নয় — `<head>`-এর `<style data-look>`-এ, আলো আর অন্ধকার আলাদা ([[LookRegistry::sheetForUser()]]);
            inline থাকলে "ফোনের মতো" বাছা মানুষের পাতা যন্ত্র অন্ধকারে গেলেও সাদা থাকত। ⓘ কেবল প্রিভিউ (নিজের হাতে চাওয়া এক থিম) inline-এ থাকে। --}}
-      style="{{ \App\Core\Support\Accent::styleFor(auth()->user()?->accent ?? \App\Core\Support\Accent::DEFAULT) }}{{ \App\Core\Support\LookPreview::style(auth()->user()?->theme ?? 'light') }}">
+      style="{{ \App\Core\Support\Accent::styleFor(auth()->user()?->accent ?? \App\Core\Support\Accent::DEFAULT) }}{{ \App\Core\Support\LookPreview::style(auth()->user()?->theme ?? 'light') }}{{ \App\Core\Support\GlassPrefs::style(auth()->user()) }}">
 <head>
     <meta charset="utf-8">
 
