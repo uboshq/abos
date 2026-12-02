@@ -81,7 +81,7 @@
                     <div class="flex items-center gap-2">
                         <label class="sr-only" for="s{{ $i }}at">{{ __('sales_intel::incentive.step_at') }}</label>
                         <input id="s{{ $i }}at" type="number" step="0.01" min="0" name="steps[{{ $i }}][at]" value="{{ $s['at'] }}" placeholder="%" class="h-(--spacing-field) w-20 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm num text-end">
-                        <span class="text-sm">% →</span>
+                        <span class="whitespace-nowrap text-sm" aria-hidden="true">% →</span>
                         <label class="sr-only" for="s{{ $i }}amt">{{ __('sales_intel::incentive.step_amount') }}</label>
                         <input id="s{{ $i }}amt" type="number" step="0.01" min="0" name="steps[{{ $i }}][amount]" value="{{ $s['amount'] }}" placeholder="৳" class="h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm num text-end">
                     </div>

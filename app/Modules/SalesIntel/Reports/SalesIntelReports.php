@@ -463,7 +463,7 @@ final class SalesIntelReports
                 ['key' => 'budget_qty', 'label' => 'sales_intel::target.col_qty', 'type' => ReportColumn::QUANTITY],
                 ['key' => 'budget_amount', 'label' => 'sales_intel::target.col_amount', 'type' => ReportColumn::MONEY, 'drill' => ['route' => 'sales_intel.targets.index', 'params' => ['tab' => '=budget', 'year' => 'plan_year', 'month' => 'plan_month'], 'label' => 'sales_intel::report.open_budget']],
                 ['key' => 'achieved', 'label' => 'sales_intel::report.achieved', 'type' => ReportColumn::MONEY, 'drill' => ['route' => 'sales_intel.report.show', 'params' => ['slug' => '=daily-ims', 'from' => '@from', 'to' => '@to'], 'label' => 'sales_intel::report.open_sales']],
-                ['key' => 'achieved_percent', 'label' => 'sales_intel::target.col_percent', 'type' => ReportColumn::PERCENT],
+                ['key' => 'achieved_percent', 'label' => 'sales_intel::incentive.col_percent', 'type' => ReportColumn::PERCENT],
             ],
         );
     }

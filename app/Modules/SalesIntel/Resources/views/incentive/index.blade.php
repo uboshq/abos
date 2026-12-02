@@ -58,7 +58,7 @@
     <x-ui.list-tabs :tabs="$tabs" :label="__('sales_intel::incentive.title')" />
 
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-        <x-ui.toolbar :title="__('sales_intel::incentive.title')" :columns="$tab === 'calc' ? $payoutColumns : $ruleColumns" view>
+        <x-ui.toolbar :title="__('sales_intel::incentive.title')" :columns="$tab === 'calc' ? $payoutColumns : $ruleColumns" :quiet="['tab', 'month']" view>
             <x-slot:actions>
                 @can('sales_intel.incentive.manage')
                     @if ($tab === 'calc')

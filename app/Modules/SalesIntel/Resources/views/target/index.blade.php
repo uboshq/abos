@@ -56,6 +56,7 @@
         <x-ui.toolbar :title="__('sales_intel::target.title')"
             :count="$plan ? __('sales_intel::target.version_chip', ['v' => $plan->version, 'status' => __('sales_intel::target.status.'.$plan->status)]) : null"
             :columns="$tab === 'month' ? $monthColumns : ($tab === 'budget' ? $budgetColumns : $versionColumns)"
+            :quiet="['tab', 'year', 'month', 'v']"
             view>
             <x-slot:actions>
                 @can('sales_intel.target.manage')
