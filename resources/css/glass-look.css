@@ -206,3 +206,49 @@
 :root[data-ui='navy'] main#main [data-row-menu] button,
 :root[data-ui='navy'] main#main button.bg-white,
 :root[data-ui='navy'] main#main .bg-white { background: rgb(255 255 255 / .14) !important; color: var(--glass-ink) !important; border-color: rgb(255 255 255 / .3) !important; }
+
+/* ── পাতার শিরোনাম আর কাগজের নম্বর — কাচে পড়ার মতো (গাঢ় নীল বেগুনি কাচে ফিকে ছিল, demo ২ ডিসেম্বর) ── */
+:root[data-ui='navy'] [data-page-title] { color: var(--glass-ink) !important; text-shadow: var(--glass-text-shadow); }
+:root[data-ui='navy'] main#main table a:not([class*='bg-']) { color: #b9e0ff !important; }
+:root[data-ui='navy'][data-glass-light] main#main table a:not([class*='bg-']) { color: #0058b8 !important; }
+/* ── উপরের বার: লোগোর সাদা প্লেট আর কোম্পানির চিপ — কাচের ক্যাপসুল ── */
+:root[data-ui='navy'] header[data-topbar] [data-logo-plate] { background: rgb(255 255 255 / .16) !important; box-shadow: inset 1px 1px 0 rgb(255 255 255 / .4) !important; }
+:root[data-ui='navy'] header[data-topbar] [data-company-branch] > :is(button, a, div):first-child {
+    background: rgb(255 255 255 / .14) !important; border: 1px solid rgb(255 255 255 / .22) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .35) !important; color: var(--glass-ink) !important; border-radius: 999px;
+}
+
+/* ── উপরের বক্স — Apple উইজেট: কোণ ৩০, বাঁ-উপরে ৪২px রঙিন চিহ্ন, কোণে নিজের রঙের ঝাপসা আভা (নমুনা "উপরের চার বক্স") ── */
+:root[data-ui='navy'] [data-stat-top] { gap: 1rem; }
+:root[data-ui='navy'] [data-stat-top] [data-stat] {
+    --w1: #ff7aa0; --w2: #ff2d55; --wg: #ff5a82;
+    position: relative; overflow: hidden; isolation: isolate;
+    border-radius: 30px !important; padding: 1.125rem 1.25rem 1rem 4.75rem !important; min-height: 9rem;
+    background:
+        linear-gradient(155deg, rgb(255 255 255 / calc(var(--gs) * .24)) 0%, rgb(255 255 255 / calc(var(--gs) * .05)) 30%, rgb(255 255 255 / 0) 55%, rgb(255 255 255 / calc(var(--gs) * .10)) 100%),
+        rgb(255 255 255 / var(--ga)) !important;
+    border: 1px solid rgb(255 255 255 / calc(.14 + var(--gs) * .22));
+    box-shadow: inset 1.5px 1.5px 0 rgb(255 255 255 / calc(var(--gs) * .6)), inset -1px -1px 0 rgb(255 255 255 / calc(var(--gs) * .28)), 0 20px 50px rgb(10 0 22 / .30) !important;
+    color: var(--glass-ink) !important;
+}
+:root[data-ui='navy'] [data-stat-top] [data-stat]:nth-child(4n+2) { --w1: #6ec0ff; --w2: #0a7cff; --wg: #46aaff; }
+:root[data-ui='navy'] [data-stat-top] [data-stat]:nth-child(4n+3) { --w1: #ffd27a; --w2: #ff9500; --wg: #ffbe46; }
+:root[data-ui='navy'] [data-stat-top] [data-stat]:nth-child(4n+4) { --w1: #7ef0a0; --w2: #28c45a; --wg: #5ae182; }
+/* কোণের আভা */
+:root[data-ui='navy'] [data-stat-top] [data-stat]::after {
+    content: ''; position: absolute; right: -40px; top: -50px; width: 170px; height: 170px; border-radius: 50%;
+    background: var(--wg); opacity: .55; filter: blur(30px); pointer-events: none; z-index: -1;
+}
+/* ৪২px চিহ্নের টালি — রেখাচিত্রের চিহ্ন, নিজের রঙের ঢালে */
+:root[data-ui='navy'] [data-stat-top] [data-stat]::before {
+    content: ''; position: absolute; left: 1.25rem; top: 1.125rem; width: 42px; height: 42px; border-radius: 14px;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l6-6 4 4 8-8'/%3E%3Cpath d='M14 7h7v7'/%3E%3C/svg%3E") center / 22px no-repeat,
+        linear-gradient(160deg, var(--w1), var(--w2));
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / .6), 0 6px 14px rgb(0 0 0 / .25);
+}
+:root[data-ui='navy'] [data-stat-top] [data-stat] :is(span, small, b) { color: var(--glass-ink) !important; text-shadow: var(--glass-text-shadow); }
+:root[data-ui='navy'] [data-stat-top] [data-stat] .text-2xl { font-size: 1.875rem; letter-spacing: -.01em; }
+
+/* ── চার্টের দণ্ড — রঙিন কাচ, উপরের ৩৮%-এ আলোর ঝলক; Apple রং ক্রমে (নমুনা "চার্ট") ── */
+:root[data-ui='navy'] main#main svg rect[height]:not([height='0']) { rx: 5px; }
