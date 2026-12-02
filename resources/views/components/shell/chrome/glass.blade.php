@@ -27,7 +27,11 @@
                 </summary>
                 <div data-glass-items>
                     @foreach ($glassRows as $glassRow)
-                        @php($glassIcon = $glassLooks[$loop->index]['icon'] ?? null)
+                        {{-- ⛔ এক-লাইনের @php(...) নয় — এই ফাইলে পরে @php…@endphp ব্লক আছে, Blade তখন এক-লাইনেরটাকে পরের @endphp পর্যন্ত গিলে
+                             ফেলে (demo ৩ ডিসেম্বর: "unexpected token endif", Glass-এর সব পাতা 500)। --}}
+                        @php
+                            $glassIcon = $glassLooks[$loop->index]['icon'] ?? null;
+                        @endphp
                         <a @if ($glassRow['url']) href="{{ $glassRow['url'] }}" @else aria-disabled="true" @endif
                            @if ($glassRow['active'] ?? false) aria-current="page" @endif>
                             <span data-glass-icon aria-hidden="true">
