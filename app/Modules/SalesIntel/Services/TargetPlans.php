@@ -53,7 +53,7 @@ final class TargetPlans
                 throw ValidationException::withMessages(['plan' => __('sales_intel::target.open_version_exists', ['v' => $from->version])]);
             }
 
-            $plan = new TargetPlan(['year' => $year, 'version' => ($from?->version ?? 0) + 1, 'note' => $note, 'supersedes_id' => $from?->id]);
+            $plan = new TargetPlan(['year' => $year, 'version' => $from === null ? 1 : $from->version + 1, 'note' => $note, 'supersedes_id' => $from?->id]);
             $plan->forceFill(['status' => 'draft', 'created_by' => $by->id, 'updated_by' => $by->id])->save();
 
             if ($from !== null) {
@@ -149,9 +149,6 @@ final class TargetPlans
         }
         if ($this->openRequest($plan) !== null) {
             throw ValidationException::withMessages(['plan' => __('sales_intel::target.in_inbox')]);
-        }
-        if (! in_array($outcome, ['approved', 'returned', 'rejected'], true)) {
-            throw ValidationException::withMessages(['plan' => 'unknown outcome']);
         }
         if ($outcome !== 'approved' && trim((string) $note) === '') {
             throw ValidationException::withMessages(['decision_note' => __('sales_intel::target.reason_needed')]);

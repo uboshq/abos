@@ -58,8 +58,8 @@ final class TargetController implements HasMiddleware
             'rows' => $plan === null ? [] : $this->monthRows($plan, $year, $month),
             'budgets' => $plan === null ? collect() : $plan->budgets()->with(['geoUnit', 'product'])->where('month', $month)->orderBy('id')->get(),
             'versions' => TargetPlan::query()->where('year', $year)->with('decider:id,name')->orderByDesc('version')->get(),
-            'canDecide' => $plan !== null && $plan->status === 'submitted' && ($request->user()?->can('sales_intel.target.approve') ?? false)
-                && (int) $plan->getAttribute('updated_by') !== (int) $request->user()?->id,
+            'canDecide' => $plan !== null && $plan->status === 'submitted' && $this->user($request)->can('sales_intel.target.approve')
+                && (int) $plan->getAttribute('updated_by') !== (int) $this->user($request)->id,
         ]);
     }
 

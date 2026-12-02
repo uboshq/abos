@@ -76,10 +76,10 @@ class IncentiveRule extends Model
     public function snapshot(): array
     {
         return [
-            'name' => $this->name, 'type' => $this->type, 'base' => $this->base, 'payees' => array_values((array) $this->payees),
+            'name' => $this->name, 'type' => $this->type, 'base' => $this->base, 'payees' => (array) $this->payees,
             'product_id' => $this->product_id, 'group_size' => $this->group_size, 'rate' => $this->rate,
             'steps' => $this->steps, 'cap' => $this->cap,
-            'starts_on' => $this->starts_on?->toDateString(), 'ends_on' => $this->ends_on?->toDateString(),
+            'starts_on' => $this->starts_on->toDateString(), 'ends_on' => $this->ends_on->toDateString(),
         ];
     }
 }

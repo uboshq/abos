@@ -118,7 +118,7 @@ final class TheTargetsLockAndTheIncentivePaysOnlyApprovedSalesTest extends TestC
             'month' => 12, 'targets' => [['kind' => 'lifting', 'distributor_id' => $this->distributor->id, 'amount' => '3000000'], ['kind' => 'lifting', 'amount' => '']],
         ])->assertSessionHasNoErrors();
         $this->assertSame('3000000.0000', (string) $v2->targets()->value('amount'));
-        $this->assertSame('2500000.0000', (string) $plan->fresh()?->targets()->where('kind', 'lifting')->value('amount'), '⛔ নতুন সংস্করণ লিখতে আগেরটা বদলে গেল');
+        $this->assertSame('2500000.0000', (string) $plan->fresh()->targets()->where('kind', 'lifting')->value('amount'), '⛔ নতুন সংস্করণ লিখতে আগেরটা বদলে গেল');
 
         // ⛔ খোলা সংস্করণ থাকতে আরেকটা নয়
         $this->actingAs($this->manager)->post(route('sales_intel.targets.versions.store'), ['year' => 2026])->assertSessionHasErrors('plan');
@@ -133,12 +133,12 @@ final class TheTargetsLockAndTheIncentivePaysOnlyApprovedSalesTest extends TestC
         $this->actingAs($this->owner)->post(route('sales_intel.targets.decide', $plan), ['outcome' => 'approved'])->assertSessionHasErrors('plan');
         // ⛔ চাবি ছাড়া নয়
         $this->actingAs($this->manager)->post(route('sales_intel.targets.decide', $plan), ['outcome' => 'approved'])->assertSessionHasErrors('plan');
-        $this->assertSame('submitted', $plan->fresh()?->status);
+        $this->assertSame('submitted', $plan->fresh()->status);
 
         $gm = $this->person(['sales_intel.view', 'sales_intel.target.approve']);
         $this->actingAs($gm)->post(route('sales_intel.targets.decide', $plan), ['outcome' => 'rejected'])->assertSessionHasErrors('decision_note');
         $this->actingAs($gm)->post(route('sales_intel.targets.decide', $plan), ['outcome' => 'approved'])->assertSessionHasNoErrors();
-        $this->assertSame('approved', $plan->fresh()?->status);
+        $this->assertSame('approved', $plan->fresh()->status);
     }
 
     public function test_the_incentive_pays_whole_groups_of_approved_sales_once_and_keeps_its_rule(): void

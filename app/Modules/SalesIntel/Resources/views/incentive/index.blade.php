@@ -76,7 +76,7 @@
         </x-ui.toolbar>
 
         @if ($tab === 'calc')
-            <p class="px-3 py-2 text-2xs text-(--color-ink-muted)">ⓘ {{ __('sales_intel::incentive.calc_hint') }}</p>
+            <p class="px-3 py-2 text-2xs text-(--color-ink-muted)"><span aria-hidden="true">ⓘ</span> {{ __('sales_intel::incentive.calc_hint') }}</p>
             <x-ui.table :rows="$payouts" :columns="$payoutColumns" :grand="['paid' => $payoutTotal]" :compact="\App\Core\Support\Ui::compact()" :empty="__('sales_intel::incentive.none_calc')" />
             <x-ui.pager :rows="$payouts" />
             <x-ui.list-totals :rows="$payouts" :grand="['paid' => $payoutTotal]" :columns="$payoutColumns" />

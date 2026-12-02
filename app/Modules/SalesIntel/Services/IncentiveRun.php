@@ -61,7 +61,7 @@ final class IncentiveRun
             $sums[$key]['amount'] = bcadd($sums[$key]['amount'], (string) $e->net_amount, Money::SCALE);
         };
 
-        $payees = array_values((array) $rule->payees);
+        $payees = (array) $rule->payees;
         $bosses = TeamMember::query()->pluck('reports_to_id', 'id');
         $ranks = TeamMember::query()->pluck('position', 'id');
 

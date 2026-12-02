@@ -78,7 +78,7 @@
             <p class="p-6 text-sm text-(--color-ink-muted)">{{ __('sales_intel::target.no_plan', ['year' => $year]) }}</p>
         @elseif ($tab === 'month')
             <x-ui.table :rows="$rows" :columns="$monthColumns" :grand="$grand" :compact="\App\Core\Support\Ui::compact()" :empty="__('sales_intel::target.none_month')" />
-            <p class="px-3 py-2 text-2xs text-(--color-ink-muted)">ⓘ {{ __('sales_intel::target.col_pace') }} = {{ __('sales_intel::target.pace_hint') }}</p>
+            <p class="px-3 py-2 text-2xs text-(--color-ink-muted)"><span aria-hidden="true">ⓘ</span> {{ __('sales_intel::target.col_pace') }} = {{ __('sales_intel::target.pace_hint') }}</p>
             <x-ui.list-totals :rows="count($rows)" :grand="$grand" :columns="$monthColumns" />
         @elseif ($tab === 'budget')
             <x-ui.table :rows="$budgets" :columns="$budgetColumns" :grand="['amount' => Money::sumOf($budgets, fn ($b) => (string) $b->amount)]" :compact="\App\Core\Support\Ui::compact()" :empty="__('sales_intel::target.none_budget')" />
@@ -111,7 +111,7 @@
             <form method="POST" action="{{ route('sales_intel.targets.import', $plan) }}" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-end gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-target-import>
                 @csrf
                 <label class="block text-sm">
-                    <span class="mb-1 block font-medium">⤒ {{ __('sales_intel::target.import') }}</span>
+                    <span class="mb-1 block font-medium"><span aria-hidden="true">⤒</span> {{ __('sales_intel::target.import') }}</span>
                     <input type="file" name="file" accept=".csv,text/csv" required class="text-sm">
                     <span class="mt-1 block text-2xs text-(--color-ink-muted)">{{ __('sales_intel::target.import_hint') }}</span>
                 </label>
