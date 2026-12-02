@@ -71,6 +71,16 @@ return [
             // ⭐ খরচের দাবি আর অগ্রিম — কর্মী নিজে (মালিকের আদেশ, ৭ অক্টোবর ২০২৬; [[ExpenseClaimController]])
             ['label' => 'hr::menu.claims', 'icon' => 'wallet', 'route' => 'hr.claim.index', 'permission' => 'hr.claim.self'],
         ],
+
+        // ⭐ মানবসম্পদের রিপোর্ট — বাকি রিপোর্টের তালিকা, ২ ডিসেম্বর ২০২৬ ([[HrReports]]); রিপোর্ট সেন্টারে নিজে থেকে ওঠে
+        'reports' => [
+            ['label' => 'hr::report.leave_balance', 'icon' => 'clock', 'route' => 'hr.report.show',
+                'route_params' => ['slug' => 'leave-balance'], 'permission' => 'hr.leave.view'],
+            ['label' => 'hr::report.payroll_cost', 'icon' => 'cash', 'route' => 'hr.report.show',
+                'route_params' => ['slug' => 'payroll-cost'], 'permission' => 'hr.payroll.view'],
+            ['label' => 'hr::report.headcount', 'icon' => 'people', 'route' => 'hr.report.show',
+                'route_params' => ['slug' => 'headcount'], 'permission' => 'hr.employee.view'],
+        ],
     ],
 
     'permissions' => [
@@ -320,6 +330,11 @@ return [
      */
     'facts' => [
         EmployeeFacts::class,
+    ],
+
+    // ⭐ ইঞ্জিনের রিপোর্ট — বাকি রিপোর্টের তালিকা, ২ ডিসেম্বর ২০২৬
+    'reports' => [
+        \App\Modules\Hr\Reports\HrReports::class,
     ],
 
     'dashboard' => HrDashboard::class,

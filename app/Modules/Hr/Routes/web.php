@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Hr\Http\Controllers\AttendanceController;
 use App\Modules\Hr\Http\Controllers\EmployeeController;
 use App\Modules\Hr\Http\Controllers\ExpenseClaimController;
+use App\Modules\Hr\Http\Controllers\HrReportController;
 use App\Modules\Hr\Http\Controllers\LeaveController;
 use App\Modules\Hr\Http\Controllers\PayrollController;
 use App\Modules\Hr\Http\Controllers\PayslipPrintController;
@@ -17,6 +18,9 @@ use Illuminate\Support\Facades\Route;
  */
 
 Route::middleware('auth')->prefix('hr')->group(function () {
+    // ⭐ মানবসম্পদের রিপোর্ট — বাকি রিপোর্টের তালিকা (২ ডিসেম্বর ২০২৬; [[HrReportController]])
+    Route::get('/reports/{slug}', [HrReportController::class, 'show'])->name('report.show');
+
 
     Route::prefix('employees')->name('employee.')->group(function () {
         Route::get('/', [EmployeeController::class, 'index'])->name('index');
