@@ -71,7 +71,7 @@ final class SalesIntelReports
                 ['key' => 'product_name', 'label' => 'sales_intel::field.product'],
                 ['key' => 'qty_sold', 'label' => 'sales_intel::field.sold', 'type' => ReportColumn::QUANTITY],
                 ['key' => 'amount', 'label' => 'sales_intel::field.amount', 'type' => ReportColumn::MONEY,
-                    'drill' => ['route' => 'sales_intel.entries.edit', 'params' => ['entry' => 'entry_id'], 'label' => 'sales_intel::report.open_entry']],
+                    'drill' => ['route' => 'sales_intel.entries.show', 'params' => ['entry' => 'entry_id'], 'label' => 'sales_intel::report.open_entry']],
             ],
         );
     }
@@ -91,7 +91,7 @@ final class SalesIntelReports
                 ->join('si_entry_lines as l', 'l.entry_id', '=', 'e.id')
                 ->join('inv_products as p', 'p.id', '=', 'l.product_id')
                 ->orderByDesc('e.entry_date')->orderBy('d.name')
-                ->select(['e.entry_date', DB::raw('d.name as distributor_name'), DB::raw('o.name as outlet_name'), self::productName(),
+                ->select(['e.id as entry_id', 'e.entry_date', DB::raw('d.name as distributor_name'), DB::raw('o.name as outlet_name'), self::productName(),
                     DB::raw('l.qty as qty_sent'), DB::raw('l.qty_reached'), DB::raw('(l.qty - l.qty_reached) as qty_short'), 'l.qty_returned', 'l.amount']),
             columns: [
                 ['key' => 'entry_date', 'label' => 'sales_intel::field.date', 'type' => ReportColumn::DATE],
@@ -102,7 +102,8 @@ final class SalesIntelReports
                 ['key' => 'qty_reached', 'label' => 'sales_intel::field.reached', 'type' => ReportColumn::QUANTITY],
                 ['key' => 'qty_short', 'label' => 'sales_intel::field.short', 'type' => ReportColumn::QUANTITY],
                 ['key' => 'qty_returned', 'label' => 'sales_intel::field.returned', 'type' => ReportColumn::QUANTITY],
-                ['key' => 'amount', 'label' => 'sales_intel::field.net_delivery', 'type' => ReportColumn::MONEY],
+                ['key' => 'amount', 'label' => 'sales_intel::field.net_delivery', 'type' => ReportColumn::MONEY,
+                    'drill' => ['route' => 'sales_intel.entries.show', 'params' => ['entry' => 'entry_id'], 'label' => 'sales_intel::report.open_entry']],
             ],
         );
     }

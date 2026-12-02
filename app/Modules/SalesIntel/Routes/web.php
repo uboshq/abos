@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\SalesIntel\Http\Controllers\CollectionController;
 use App\Modules\SalesIntel\Http\Controllers\DistributorController;
 use App\Modules\SalesIntel\Http\Controllers\EntryController;
+use App\Modules\SalesIntel\Http\Controllers\EntryViewController;
 use App\Modules\SalesIntel\Http\Controllers\IncentiveController;
 use App\Modules\SalesIntel\Http\Controllers\OutletController;
 use App\Modules\SalesIntel\Http\Controllers\ReviewController;
@@ -46,6 +47,8 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     Route::post('/entries/{kind}', [EntryController::class, 'store'])->whereIn('kind', EntryController::SCREEN_KINDS)->name('entries.store');
     Route::get('/entries/{entry}/edit', [EntryController::class, 'edit'])->whereNumber('entry')->name('entries.edit');
     Route::put('/entries/{entry}', [EntryController::class, 'update'])->whereNumber('entry')->name('entries.update');
+    // ⓘ কেবল দেখা — রিপোর্টের অঙ্কের উৎস; দেখার চাবিই যথেষ্ট (রুটের দল), লেখার চাবি লাগে না ([[EntryViewController]])
+    Route::get('/entries/{entry}', [EntryViewController::class, 'show'])->whereNumber('entry')->name('entries.show');
 
     // ⭐ ধাপ ৩ — Area Manager-এর দৈনিক যাচাই (অনুমতি controller-এ: sales_intel.entry.approve)
     Route::get('/review', [ReviewController::class, 'index'])->name('review.index');

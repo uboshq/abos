@@ -559,9 +559,11 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⓘ ৫৭২ → ৫৭৩ (২৮ নভেম্বর ২০২৬, মালিকের সিদ্ধান্ত ১-খ — তাঁর ok-এ ছাদ বাড়ানো): +১ TheListThatGrowsForever…::WHOLE_ON_PURPOSE
     //   `MailController` — মেইলের পাতা নিজে কোনো তালিকা আনে না; চিঠি সার্ভারেই পাতা ভাগ। ঠিকানা আর টেমপ্লেট আসলেই ৫০-এ ভাগ হয় (ছাড় নয়)।
     // ⓘ ৫৭৩ → ৫৭১ (২৮ নভেম্বর ২০২৬): ঠিকানা আর টেমপ্লেট এখন সত্যিই ৫০-এ ভাগ — NOT_REALLY_A_LIST থেকে ২টা সারি গেল, ছাদও ২ নামল
-    // ⓘ ৫৭১ → ৫৭৪ (২ ডিসেম্বর ২০২৬, fe/si-targets, মালিকের হয়ে abos-20-এর ok): +২ EveryReportStandsBehindTheBranchWallTest::REFUSED
-    //   (sales_intel.incentive, sales_intel.budget — বাকি দশটা SI রিপোর্টের একই কারণ, টেবিলে শাখা নেই); +১ AMoneyListEndsInATotalTest::ALLOWED
-    //   (ইনসেনটিভের নিয়মের তালিকা — সর্বোচ্চ সীমা যোগের অঙ্ক নয়)। ⚠️ ভিত 6c998670b নিজেই ৫৭২-এ ছিল (ছাদ ৫৭১) — সেই +১ abos-20-এর
+    // ⓘ ৫৭১ → ৫৭৪ (২ ডিসেম্বর ২০২৬, fe/si-targets, মালিকের হয়ে abos-20-এর ok), Mac-এ গুনে মাপা (প্রতিফলনে, ১e508f037 বনাম 6c998670b):
+    //   +১ EveryNewPaperFormCarriesItsBranchTest::EXCLUDED `sales_intel.review.approve_many` — থাকা এন্ট্রিতে একসাথে অনুমোদন; নতুন কাগজ বা
+    //      টাকা নয়, si_entries-এ শাখাই নেই (6c998670b-এ বসেছিল, ছাদে গোনা হয়নি);
+    //   +২ EveryReportStandsBehindTheBranchWallTest::REFUSED (sales_intel.incentive, sales_intel.budget — বাকি দশটা SI রিপোর্টের একই কারণ,
+    //      টেবিলে শাখা নেই)। ⓘ AMoneyListEndsInATotalTest::ALLOWED-এর ইনসেনটিভের সারি গোনায় আসে না — তালিকাটা চাবিহীন
     private const CEILING = 574;
 
     /*

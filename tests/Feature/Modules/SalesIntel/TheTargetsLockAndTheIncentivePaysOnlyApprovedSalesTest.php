@@ -244,6 +244,21 @@ final class TheTargetsLockAndTheIncentivePaysOnlyApprovedSalesTest extends TestC
         }
     }
 
+    public function test_a_report_reader_opens_the_entry_behind_a_figure_but_cannot_write_it(): void
+    {
+        $this->productEntry(2280, true);
+        $entry = \App\Modules\SalesIntel\Models\Entry::query()->where('kind', 'secondary')->latest('id')->firstOrFail();
+        $reader = $this->person(['sales_intel.view', 'sales_intel.report']);
+
+        // ⛔ আগে রিপোর্টের অঙ্ক লেখার পাতা খুলত — পাঠক ৪০৩ পেতেন
+        $this->actingAs($reader)->get(route('sales_intel.entries.edit', $entry))->assertForbidden();
+        $this->actingAs($reader)->get(route('sales_intel.entries.show', $entry))->assertOk()
+            ->assertSee('রহমান ট্রেডার্স')->assertSee('45,600.00')->assertDontSee(route('sales_intel.entries.edit', $entry), false);
+
+        $ims = (array) app(\App\Core\Engines\Report\ReportEngine::class)->run('sales_intel.daily_ims', ['from' => '2026-12-01', 'to' => '2026-12-31'], 1, 1000)->rows[0];
+        $this->assertSame((int) $entry->id, (int) $ims['entry_id']);
+    }
+
     private function approvedPlan(): TargetPlan
     {
         $plan = $this->draftPlanWithLines();

@@ -241,9 +241,13 @@ final class EveryReportFigureOpensItsSourceTest extends TestCase
                 }
 
                 foreach ($doors as [$route, $params]) {
+                    /* ⓘ চাবি একটা হতে পারে বা কয়েকটা ([[ReportDefinition::permissions()]]): কয়েকটা হলে পাঠকের হাতে সবগুলোই থাকে,
+                       তাই দরজার চাওয়া চাবি ওদের একটা হলেই চলে; "যেকোনো একটা" (`anyKey`) রিপোর্টে পাঠকের হাতে একটাই — তখন হুবহু এক */
+                    $own = $report->permissions();
+                    $named = implode(' + ', $own);
                     foreach ($this->keysOfTheDoor($route, $params) as $needed) {
-                        $this->assertSame($report->permission, $needed,
-                            "⛔ {$key}.{$column->key}: অঙ্ক দেখতে '{$report->permission}' লাগে, অথচ উৎসের দরজা ({$route}) চায় '{$needed}' — পাঠক ৪০৩ পেতেন");
+                        $this->assertTrue($report->anyKey ? $own === [$needed] : in_array($needed, $own, true),
+                            "⛔ {$key}.{$column->key}: অঙ্ক দেখতে '{$named}' লাগে, অথচ উৎসের দরজা ({$route}) চায় '{$needed}' — পাঠক ৪০৩ পেতেন");
                     }
                     $checked++;
                 }
@@ -275,7 +279,7 @@ final class EveryReportFigureOpensItsSourceTest extends TestCase
         if ($controller !== null && $slug !== null && (new \ReflectionClass($controller))->hasConstant('SLUGS')) {
             $slugs = (new \ReflectionClassConstant($controller, 'SLUGS'))->getValue();
             $this->assertArrayHasKey($slug, $slugs, "⛔ drill-এর পাতা '{$slug}' দরজায় নেই — লিংক ৪০৪ দিত");
-            if (($permission = app(ReportEngine::class)->get($slugs[$slug])->permission) !== null) {
+            foreach (app(ReportEngine::class)->get($slugs[$slug])->permissions() as $permission) {
                 $keys[] = $permission;
             }
         }
