@@ -120,6 +120,11 @@ return [
     // ⭐ অনুমোদন ABOS-এর ইঞ্জিনে (পরিকল্পনা §৫) — ছক না থাকলে স্বয়ংক্রিয় পাশ নেই, AM-এর যাচাই ([[EntryService]])
     'approvals' => ['entry' => 'sales_intel::message.entry_approval'],
 
+    // ⓘ রিপোর্টের টাকার ঘর থেকে এন্ট্রি খোলে ([[\App\Core\Engines\Drill\DrillResolver]])
+    'drill_sources' => [
+        'si_entry' => \App\Modules\SalesIntel\Models\Entry::class,
+    ],
+
     'listeners' => [
         \App\Core\Events\ApprovalDecided::class => [\App\Modules\SalesIntel\Listeners\MoveTheEntryOnItsDecision::class],
     ],

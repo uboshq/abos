@@ -7,6 +7,7 @@ namespace App\Modules\SalesIntel\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Contracts\Drillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,7 +38,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int|null $outlet_count
  * @property string|null $note
  */
-class Entry extends Model
+class Entry extends Model implements Drillable
 {
     use BelongsToCompany;
     use HasPublicId;
@@ -53,6 +54,27 @@ class Entry extends Model
     public const STATUSES = ['draft', 'submitted', 'returned', 'rejected', 'approved'];
 
     protected $table = 'si_entries';
+
+    /** ⓘ রিপোর্টের টাকার ঘর থেকে এন্ট্রি খোলা ([[SalesIntelReports]], `drill.source`) — Architecture: প্রতিটা টাকার অঙ্ক উৎসে খোলে */
+    public static function drillSourceType(): string
+    {
+        return 'si_entry';
+    }
+
+    public function drillDocumentNo(): string
+    {
+        return filled($this->reference) ? (string) $this->reference : 'SI-'.$this->id;
+    }
+
+    public function drillLabel(): string
+    {
+        return (string) __('sales_intel::message.entry_kind.'.$this->kind);
+    }
+
+    public function drillRoute(): array
+    {
+        return ['sales_intel.entries.edit', ['entry' => $this->id]];
+    }
 
     protected $fillable = ['kind', 'mode', 'entry_date', 'distributor_id', 'sr_member_id', 'route_id', 'outlet_id', 'source', 'reference', 'outlet_count', 'note'];
 

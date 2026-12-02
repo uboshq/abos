@@ -62,7 +62,7 @@ final class SalesIntelReports
                 ->leftJoin('si_entry_lines as l', 'l.entry_id', '=', 'e.id')
                 ->leftJoin('inv_products as p', 'p.id', '=', 'l.product_id')
                 ->orderByDesc('e.entry_date')->orderBy('m.name')->orderBy('l.line_no')
-                ->select(['e.id as entry_id', 'e.entry_date', DB::raw('m.name as sr_name'), DB::raw('d.name as distributor_name'), self::productName(),
+                ->select([...self::drillOf(), 'e.entry_date', DB::raw('m.name as sr_name'), DB::raw('d.name as distributor_name'), self::productName(),
                     DB::raw('(l.qty - l.qty_returned) as qty_sold'), DB::raw('COALESCE(l.amount, e.net_amount) as amount')]),
             columns: [
                 ['key' => 'entry_date', 'label' => 'sales_intel::field.date', 'type' => ReportColumn::DATE],
@@ -70,10 +70,22 @@ final class SalesIntelReports
                 ['key' => 'distributor_name', 'label' => 'sales_intel::field.distributor'],
                 ['key' => 'product_name', 'label' => 'sales_intel::field.product'],
                 ['key' => 'qty_sold', 'label' => 'sales_intel::field.sold', 'type' => ReportColumn::QUANTITY],
-                ['key' => 'amount', 'label' => 'sales_intel::field.amount', 'type' => ReportColumn::MONEY,
-                    'drill' => ['route' => 'sales_intel.entries.edit', 'params' => ['entry' => 'entry_id'], 'label' => 'sales_intel::report.open_entry']],
+                ['key' => 'amount', 'label' => 'sales_intel::field.amount', 'type' => ReportColumn::MONEY, 'drill' => self::DRILL],
             ],
         );
+    }
+
+    /**
+     * ⭐ টাকার ঘর থেকে এন্ট্রি — কাগজের নিজের নিয়মে খোলে ([[\App\Core\Engines\Drill\DrillResolver]], `si_entry`)। ⓘ পথের drill
+     * নয়: রিপোর্টের চাবি দুটো (রিপোর্ট বা দেখা), আর এন্ট্রির পাতা নিজের চাবিতে — Architecture-এর পাহারা
+     * (EveryReportFigureOpensItsSourceTest, Mac si1, ২ ডিসেম্বর ২০২৬)।
+     */
+    private const DRILL = ['source' => ['type' => 'drill_type', 'id' => 'drill_id']];
+
+    /** @return list<Expression> */
+    private static function drillOf(): array
+    {
+        return [DB::raw("'si_entry' as drill_type"), DB::raw('e.id as drill_id')];
     }
 
     /** ২ · ডেলিভারি — পাঠানো, পৌঁছানো, কম, ফেরত, নিট */
@@ -91,7 +103,7 @@ final class SalesIntelReports
                 ->join('si_entry_lines as l', 'l.entry_id', '=', 'e.id')
                 ->join('inv_products as p', 'p.id', '=', 'l.product_id')
                 ->orderByDesc('e.entry_date')->orderBy('d.name')
-                ->select(['e.entry_date', DB::raw('d.name as distributor_name'), DB::raw('o.name as outlet_name'), self::productName(),
+                ->select([...self::drillOf(), 'e.entry_date', DB::raw('d.name as distributor_name'), DB::raw('o.name as outlet_name'), self::productName(),
                     DB::raw('l.qty as qty_sent'), DB::raw('l.qty_reached'), DB::raw('(l.qty - l.qty_reached) as qty_short'), 'l.qty_returned', 'l.amount']),
             columns: [
                 ['key' => 'entry_date', 'label' => 'sales_intel::field.date', 'type' => ReportColumn::DATE],
@@ -102,7 +114,7 @@ final class SalesIntelReports
                 ['key' => 'qty_reached', 'label' => 'sales_intel::field.reached', 'type' => ReportColumn::QUANTITY],
                 ['key' => 'qty_short', 'label' => 'sales_intel::field.short', 'type' => ReportColumn::QUANTITY],
                 ['key' => 'qty_returned', 'label' => 'sales_intel::field.returned', 'type' => ReportColumn::QUANTITY],
-                ['key' => 'amount', 'label' => 'sales_intel::field.net_delivery', 'type' => ReportColumn::MONEY],
+                ['key' => 'amount', 'label' => 'sales_intel::field.net_delivery', 'type' => ReportColumn::MONEY, 'drill' => self::DRILL],
             ],
         );
     }
@@ -121,7 +133,7 @@ final class SalesIntelReports
                 ->leftJoin('si_entry_lines as l', 'l.entry_id', '=', 'e.id')
                 ->leftJoin('inv_products as p', 'p.id', '=', 'l.product_id')
                 ->orderByDesc('e.entry_date')->orderBy('d.name')->orderBy('l.line_no')
-                ->select(['e.entry_date', DB::raw('d.name as distributor_name'), 'e.reference', self::productName(),
+                ->select([...self::drillOf(), 'e.entry_date', DB::raw('d.name as distributor_name'), 'e.reference', self::productName(),
                     DB::raw('l.qty as qty_lifted'), DB::raw('l.qty_free'),
                     // ⓘ সারির টাকা ছাড়ের আগের; মোট টাকার এন্ট্রিতে নিট
                     DB::raw('COALESCE(l.amount, e.net_amount) as amount')]),
@@ -132,7 +144,7 @@ final class SalesIntelReports
                 ['key' => 'product_name', 'label' => 'sales_intel::field.product'],
                 ['key' => 'qty_lifted', 'label' => 'sales_intel::field.lifted', 'type' => ReportColumn::QUANTITY],
                 ['key' => 'qty_free', 'label' => 'sales_intel::field.free', 'type' => ReportColumn::QUANTITY],
-                ['key' => 'amount', 'label' => 'sales_intel::field.amount', 'type' => ReportColumn::MONEY],
+                ['key' => 'amount', 'label' => 'sales_intel::field.amount', 'type' => ReportColumn::MONEY, 'drill' => self::DRILL],
             ],
         );
     }
@@ -200,7 +212,7 @@ final class SalesIntelReports
                 ->whereBetween('e.entry_date', [$f['from'], $f['to']])
                 ->join('si_distributors as d', 'd.id', '=', 'e.distributor_id')
                 ->orderByDesc('e.entry_date')
-                ->select(['e.entry_date', DB::raw('d.name as distributor_name'), 'e.method', 'e.reference', 'e.bank_name', 'e.match_status', DB::raw('e.net_amount as amount')]),
+                ->select([...self::drillOf(), 'e.entry_date', DB::raw('d.name as distributor_name'), 'e.method', 'e.reference', 'e.bank_name', 'e.match_status', DB::raw('e.net_amount as amount')]),
             columns: [
                 ['key' => 'entry_date', 'label' => 'sales_intel::field.date', 'type' => ReportColumn::DATE],
                 ['key' => 'distributor_name', 'label' => 'sales_intel::field.distributor'],
@@ -208,7 +220,7 @@ final class SalesIntelReports
                 ['key' => 'reference', 'label' => 'sales_intel::field.reference'],
                 ['key' => 'bank_name', 'label' => 'sales_intel::field.bank'],
                 ['key' => 'match_status', 'label' => 'sales_intel::field.match'],
-                ['key' => 'amount', 'label' => 'sales_intel::field.amount', 'type' => ReportColumn::MONEY],
+                ['key' => 'amount', 'label' => 'sales_intel::field.amount', 'type' => ReportColumn::MONEY, 'drill' => self::DRILL],
             ],
         );
     }

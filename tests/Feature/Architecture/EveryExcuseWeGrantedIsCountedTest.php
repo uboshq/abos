@@ -559,7 +559,10 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⓘ ৫৭২ → ৫৭৩ (২৮ নভেম্বর ২০২৬, মালিকের সিদ্ধান্ত ১-খ — তাঁর ok-এ ছাদ বাড়ানো): +১ TheListThatGrowsForever…::WHOLE_ON_PURPOSE
     //   `MailController` — মেইলের পাতা নিজে কোনো তালিকা আনে না; চিঠি সার্ভারেই পাতা ভাগ। ঠিকানা আর টেমপ্লেট আসলেই ৫০-এ ভাগ হয় (ছাড় নয়)।
     // ⓘ ৫৭৩ → ৫৭১ (২৮ নভেম্বর ২০২৬): ঠিকানা আর টেমপ্লেট এখন সত্যিই ৫০-এ ভাগ — NOT_REALLY_A_LIST থেকে ২টা সারি গেল, ছাদও ২ নামল
-    private const CEILING = 571;
+    // ⓘ ৫৭১ → ৫৭২ (২ ডিসেম্বর ২০২৬, সেলস ইন্টেলিজেন্স — নতুন মডিউল; abos-20, মালিকের ২৮ নভেম্বরের দেওয়া ok-এর ক্ষমতায়, আন্তর্জাতিক মান
+    //   যাচাইয়ের পরে): +১ EveryNewPaperFormCarriesItsBranchTest::EXCLUDED `sales_intel.review.approve_many` — একসাথে অনেক এন্ট্রি অনুমোদন;
+    //   এন্ট্রি গোটা কোম্পানির (রিপোর্টগুলো WHOLE_COMPANY), শাখার ঘরই নেই, তাই ফর্মে শাখা বহনের কিছু নেই। ⛔ Mac-এর si1-এ মাপা: ৫৭২
+    private const CEILING = 572;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
