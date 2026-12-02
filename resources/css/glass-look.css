@@ -608,3 +608,15 @@
     :root[data-ui='glass'] main#main form[data-abos-counter] .ds-party { grid-template-columns: minmax(0, 1fr) !important; }
     :root[data-ui='glass'] main#main form[data-abos-counter] .ds-head .ds-paper > label { min-width: 0 !important; }
 }
+/* নিচু পর্দা (১৪৪০×৯০০ ইত্যাদি) — ডানের মোট + "মাল পৌঁছানো ও খরচ" এক নজরে, শেষ টালি কাটা পড়ে না (মাপা: ৫১px কম ছিল,
+   ৩ ডিসেম্বর)। কোনো সারি বা লেখা বাদ নয় — শুধু ফাঁক কমে। */
+@media (max-height: 959px) {
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card { padding-bottom: 2px !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child { padding-top: 6px !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child { padding-block: 4px !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > div { padding-block: 1px !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > div button { width: 28px !important; height: 28px !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-out { padding-top: 2px !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-cost { padding-block: 4px !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-cost .ds-ct { padding-block: 3px !important; min-height: 0 !important; }
+}
