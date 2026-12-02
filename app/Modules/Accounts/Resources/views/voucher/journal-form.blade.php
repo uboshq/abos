@@ -96,8 +96,8 @@
             </div>
         @endif
 
-        <div data-jv-layout>
-            <div data-jv-work class="space-y-4">
+        <div data-jv-layout class="min-w-0">
+            <div data-jv-work class="min-w-0 space-y-4">
                 {{-- ── মাথা: পোস্টিং তারিখ · কাগজের তারিখ · রেফারেন্স · ধরন; তারপর পুরো চওড়া বিবরণ ── --}}
                 <section data-boxed data-jv-head class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[9.5rem_9.5rem_minmax(0,1fr)_auto]" data-jv-head-row>
@@ -144,7 +144,7 @@
                 </section>
 
                 {{-- ── সারি ── --}}
-                <section data-boxed data-jv-grid class="flex flex-col overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+                <section data-boxed data-jv-grid class="flex min-w-0 max-w-full flex-col overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
                     <div class="flex flex-wrap items-center gap-2 border-b border-(--color-border) px-3 py-2" data-jv-gridbar>
                         <h2 class="text-sm font-semibold">{{ __('accounts::journal.lines') }}</h2>
                         <span class="text-xs text-(--color-ink-muted)" data-jv-count
@@ -157,7 +157,7 @@
                         <span class="text-2xs text-(--color-ink-muted)">{{ __('accounts::journal.keys') }}</span>
                     </div>
 
-                    <div class="overflow-x-auto" data-jv-scroll>
+                    <div class="min-w-0 max-w-full overflow-x-auto" data-jv-scroll>
                         <table class="ui-grid" @click="rowAction">
                             <thead>
                                 <tr>
