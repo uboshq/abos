@@ -148,6 +148,10 @@ form[data-abos-purchase] table.ui-grid thead tr { background: linear-gradient(90
 /* স্তর — সরবরাহকারীর খোঁজার তালিকা নিচের পণ্যের কার্ডের উপরে খোলে (Mac-এর কপিতে ধরা: তালিকা কার্ডের নিচে চাপা পড়ত) */
 form[data-abos-purchase] [data-purchase-head] > div:first-of-type { z-index: 3; }
 form[data-abos-purchase] [data-purchase-head] > section[data-boxed] { z-index: 2; }
+/* ⛔ পণ্যের খোঁজার তালিকা কার্টের মাথার নিচে চাপা পড়ত — নামগুলো কেটে যেত (মালিক, ২ ডিসেম্বর ২০২৬, live-এর ছবি)। ⓘ খোঁজার অংশ
+   স্তর ১-এ (উপরে), অথচ কার্টের আটকানো মাথা (`sticky z-10`) পাতার মূল স্তরে ১০-এ। ⭐ কার্ট নিজের স্তরে, ০-এ বাঁধা — তার মাথা কার্টের
+   ভেতরেই উপরে থাকে, কিন্তু খোঁজার তালিকার নিচে। সরবরাহকারীর তালিকার স্তর (৩) অক্ষত। */
+form[data-abos-purchase] section[data-boxed]:has([data-cart-scroll]) { position: relative; z-index: 0; }
 /* টাইল আর ঘর এক কলামে (মালিক, ২৮ নভেম্বর) — বোতামের কলাম ৩১৮px-এ বাঁধা (ব্লেডে), তিন বোতাম সমান ভাগে তার ভেতরেই */
 form[data-abos-purchase] [data-entry-row] div[style*='grid-template-columns'] > :last-child { display: flex; gap: 6px; min-width: 0; }
 form[data-abos-purchase] [data-entry-row] div[style*='grid-template-columns'] > :last-child > button { flex: 1 1 0; min-width: 0; padding-inline: 6px !important;
