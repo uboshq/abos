@@ -31,8 +31,8 @@ final class PageCss
     /** @var array<string, string> রূপ (`data-ui`) → তার খোলসের ফাইল */
     public const LOOKS = [
         'rose' => 'resources/css/abos-look.css',
-        // ⭐ লিকুইড গ্লাস — ABOS Navy-র জায়গায় (মালিক, ২ ডিসেম্বর ২০২৬)
-        'navy' => 'resources/css/glass-look.css',
+        // ⭐ লিকুইড গ্লাস — নিজের রূপ, ১০০% Apple (মালিক, ২ ডিসেম্বর ২০২৬ রাত: Navy আলাদা থাকে)
+        'glass' => 'resources/css/glass-look.css',
         'blue' => 'resources/css/blue-look.css',
         'tiles' => 'resources/css/fiori-look.css',
         'dynamic' => 'resources/css/dynamic-look.css',
