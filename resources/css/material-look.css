@@ -366,3 +366,40 @@
 :root[data-ui='material'] header[data-topbar] [data-company-branch] > button { min-width: 24px !important; }
 /* খোঁজা গুটানো (ছোট পর্দা) — "/" চিহ্ন বাক্সের বাইরে ভেসে থাকে না */
 @media (max-width: 1023px) { :root[data-ui='material'] header[data-topbar] [data-search-field] kbd { display: none !important; } }
+/* ফোন (৭৬৭-এর নিচে) — Google: ছোট পর্দায় FAB নিচের বারে (ABOS-এর নিচের বারের ＋), উপরের বারে আরেকটা নয়; আইকন বোতাম ৪০dp, ফাঁক ৪ */
+@media (max-width: 767px) {
+    :root[data-ui='material'] header[data-topbar] { gap: 4px !important; padding-inline: 8px !important; }
+    :root[data-ui='material'] header[data-topbar] [data-shell-create] { display: none !important; }
+    :root[data-ui='material'] header[data-topbar] :is([data-shell-approvals], [data-signed-unposted], [data-notify-bell-root] > button, [data-profile-menu] > button, [data-search-icon]) { width: 40px !important; height: 40px !important; }
+    :root[data-ui='material'] header[data-topbar] [data-shell-start] { border: 0; padding: 0; }
+}
+/* ফোনের নিচের বার — Google-এর Navigation bar: surface-container, নাম ১২sp ৫০০, চলতি গন্তব্যে secondary-container পিল (৬৪×৩২);
+   মাঝের ＋ FAB (primary-container, কোণ ১৬) */
+:root[data-ui='material'] nav[data-bottom-nav] { background: var(--m3-surface-c) !important; color: var(--m3-on-surface-v) !important; border: 0 !important; box-shadow: none !important; }
+:root[data-ui='material'] nav[data-bottom-nav] :is(a, button) { color: var(--m3-on-surface-v) !important; font: 500 12px/16px var(--m3-font) !important; }
+:root[data-ui='material'] nav[data-bottom-nav] .bottom-nav-pill { width: 64px; height: 32px; border-radius: 999px; display: grid; place-items: center; background: transparent !important; }
+:root[data-ui='material'] nav[data-bottom-nav] [aria-current='page'] { color: var(--m3-on-surface) !important; font-weight: 700 !important; }
+:root[data-ui='material'] nav[data-bottom-nav] [aria-current='page'] .bottom-nav-pill { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important; }
+:root[data-ui='material'] nav[data-bottom-nav] .bottom-nav-create { background: var(--m3-primary-container) !important; color: var(--m3-on-primary-container) !important; border-radius: 16px !important; box-shadow: var(--m3-elev-3) !important; }
+:root[data-ui='material'] nav[data-bottom-nav] .bottom-nav-count { background: var(--m3-error) !important; color: var(--m3-on-error) !important; }
+/* হোমের আজ · এই মাসে · এই বছর — Google-এর Segmented button: ৪০dp, পুরো গোল outline, ভাগের মাঝে দাগ; বাছা ভাগ secondary-container + ✓ */
+:root[data-ui='material'] main#main [data-period-menu] { padding: 0 !important; gap: 0 !important; border: 1px solid var(--m3-outline) !important; border-radius: 999px !important; background: transparent !important; overflow: hidden; }
+:root[data-ui='material'] main#main [data-period-menu] > a {
+    height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px !important; border-radius: 0 !important;
+    background: transparent !important; color: var(--m3-on-surface) !important; font: 500 14px/20px var(--m3-font) !important;
+}
+:root[data-ui='material'] main#main [data-period-menu] > a + a { border-left: 1px solid var(--m3-outline) !important; }
+:root[data-ui='material'] main#main [data-period-menu] > a:hover { background: var(--m3-hover) !important; }
+:root[data-ui='material'] main#main [data-period-menu] > :is(a[aria-current], a[class*='color-brand-600']) { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important; }
+:root[data-ui='material'] main#main [data-period-menu] > :is(a[aria-current], a[class*='color-brand-600'])::before {
+    content: ""; width: 18px; height: 18px; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+/* হোমের ছাঁকনি · লেআউট — outlined বোতাম */
+:root[data-ui='material'] main#main [data-home-controls] > :is(button, a):not([data-period-menu] *) { border: 1px solid var(--m3-outline) !important; border-radius: 999px !important; background: transparent !important; color: var(--m3-primary) !important; min-height: 40px; padding-inline: 16px 24px !important; box-shadow: none !important; }
+/* সরাসরি ক্রয়ের মোটের বাক্স — v2-র সবুজ বাইরের দাগ (outline #34d399) নয়; বাকি বাক্সের মতো সাদা কার্ড, কোণ ১২ */
+:root[data-ui='material'] main#main form[data-abos-purchase] [data-purchase-totals] > .pur-tot-scroll > section {
+    outline: 0 !important; border: 0 !important; border-radius: 12px !important; background: var(--m3-surface-c-lowest) !important; box-shadow: none !important;
+}
+:root[data-ui='material'][data-theme='dark'] main#main form[data-abos-purchase] [data-purchase-totals] > .pur-tot-scroll > section { background: var(--m3-surface-c-low) !important; }
