@@ -27,7 +27,8 @@ use Illuminate\Support\Collection;
  *    অনুমোদন আর সই ইঞ্জিন যাঁকে দিয়েছে তিনিই পান — অনুমোদনের সারির একই নিয়ম ([[DocumentWorkflowController::queue()]])।
  * ⓘ "শেষ করা" — গত ৩০ দিনে আমার সিদ্ধান্ত দেওয়া অনুমোদন/সই, খোলা শেয়ার, নবায়ন হওয়া মেয়াদ।
  *
- * @phpstan-type InboxItem array{key: string, kind: string, document: Document, approval: Approval|null, from: string|null, at: Carbon|null, due: Carbon|null, late: bool, note: string|null, done: bool}
+ * ⓘ একটা খবরের ঘর: {key: string, kind: string, document: Document, approval: Approval|null, from: string|null, at: Carbon|null, due: Carbon|null, late: bool, note: string|null, done: bool}
+ * @phpstan-type InboxItem array<string, mixed>
  */
 final class DocumentInbox
 {
@@ -43,7 +44,7 @@ final class DocumentInbox
     /** @return Collection<int, InboxItem> */
     public function items(User $user): Collection
     {
-        return collect($this->approvals($user))->concat($this->shares($user))->concat($this->expiries($user));
+        return collect($this->approvals($user))->concat($this->shares($user))->concat($this->expiries($user))->values();
     }
 
     /** @return list<InboxItem> */
