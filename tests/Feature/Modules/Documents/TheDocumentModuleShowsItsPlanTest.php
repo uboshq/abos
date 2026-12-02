@@ -221,7 +221,7 @@ final class TheDocumentModuleShowsItsPlanTest extends TestCase
 
         $this->assertSame(range(1, 25), array_keys(DocumentPlan::SECTIONS), 'পরিকল্পনার ২৫টা অংশই চাই, ক্রমে।');
 
-        foreach ([...array_values(DocumentPlan::SCREENS), ...array_values(DocumentPlan::SECTIONS)] as $entry) {
+        foreach ([...array_values(DocumentPlan::screens()), ...array_values(DocumentPlan::SECTIONS)] as $entry) {
             foreach ($entry['systems'] as $key) {
                 $this->assertArrayHasKey($key, DocumentPlan::SYSTEMS, "অচেনা ব্যবস্থার চাবি: {$key}");
             }

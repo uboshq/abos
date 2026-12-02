@@ -26,6 +26,8 @@ use Illuminate\Support\Collection;
  * ⛔ শেয়ার আর মেয়াদের কাগজ দেখার দেয়ালের ভিতর দিয়ে ([[DocumentFinder]]-এর একই গোড়া) — দেখার অনুমতি গেলে খবরও যায়।
  *    অনুমোদন আর সই ইঞ্জিন যাঁকে দিয়েছে তিনিই পান — অনুমোদনের সারির একই নিয়ম ([[DocumentWorkflowController::queue()]])।
  * ⓘ "শেষ করা" — গত ৩০ দিনে আমার সিদ্ধান্ত দেওয়া অনুমোদন/সই, খোলা শেয়ার, নবায়ন হওয়া মেয়াদ।
+ *
+ * @phpstan-type InboxItem array{key: string, kind: string, document: Document, approval: Approval|null, from: string|null, at: Carbon|null, due: Carbon|null, late: bool, note: string|null, done: bool}
  */
 final class DocumentInbox
 {
@@ -38,16 +40,13 @@ final class DocumentInbox
         private readonly DocumentAccess $access,
     ) {}
 
-    /**
-     * @return Collection<int, array{key: string, kind: string, document: Document, approval: Approval|null, from: string|null,
-     *                     at: Carbon|null, due: Carbon|null, late: bool, note: string|null, done: bool}>
-     */
+    /** @return Collection<int, InboxItem> */
     public function items(User $user): Collection
     {
         return collect([...$this->approvals($user), ...$this->shares($user), ...$this->expiries($user)]);
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return list<InboxItem> */
     private function approvals(User $user): array
     {
         $pending = $this->engine->pendingQueryFor($user)->where('approvals.module', DocumentWorkflow::MODULE)
@@ -72,7 +71,7 @@ final class DocumentInbox
             if ($document === null) {
                 continue;
             }
-            $due = $approval->due_at;
+            $due = $approval->due_at === null ? null : Carbon::parse($approval->due_at);
             $out[] = [
                 'key' => 'a'.$approval->id,
                 'kind' => $approval->action === DocumentSignatures::ACTION ? 'sign' : 'approve',
@@ -90,7 +89,7 @@ final class DocumentInbox
         return $out;
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return list<InboxItem> */
     private function shares(User $user): array
     {
         $shares = $this->access->sharesFor($user);
@@ -133,7 +132,7 @@ final class DocumentInbox
         return $out;
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return list<InboxItem> */
     private function expiries(User $user): array
     {
         $notices = ExpiryNotice::query()->where('sent_to', $user->getKey())
@@ -172,7 +171,11 @@ final class DocumentInbox
         return $out;
     }
 
-    /** দেখার দেয়ালের ভিতরের, আর্কাইভ নয় এমন কাগজ — সেন্টারের একই গোড়া */
+    /**
+     * দেখার দেয়ালের ভিতরের, আর্কাইভ নয় এমন কাগজ — সেন্টারের একই গোড়া
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Document>
+     */
     private function visible(User $user): \Illuminate\Database\Eloquent\Builder
     {
         return Document::query()->inViewedBranch()->visibleTo($user)->notArchived()->with(['owner:id,name', 'currentVersion', 'department']);

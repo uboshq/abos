@@ -22,6 +22,8 @@ use Illuminate\View\View;
  * ⓘ বাঁয়ে রঙিন বাক্সে খবর, কাজ ধরে; ডানে বাছা কাগজ (`?open=`), নিচে কাজের বোতাম। ট্যাব: সব · চার কাজ · শেষ করা।
  * ⓘ অনুমোদন আর সইয়ের সিদ্ধান্ত যায় অনুমোদন ইঞ্জিনের নিজের দরজায় — নতুন কোনো দরজা নয় — আর ফেরে এখানেই (`back`)।
  * ⓘ ক্রম: শেষ সময় পেরোনো আগে, তারপর শেষ সময়, তারপর পুরনো আগে; "নতুন আগে" আর "পুরনো আগে" বাছাই করা যায়।
+ *
+ * @phpstan-import-type InboxItem from DocumentInbox
  */
 final class DocumentInboxController extends Controller
 {
@@ -88,8 +90,8 @@ final class DocumentInboxController extends Controller
     /**
      * স্থির ক্রম (একই মানের সারি আগের ক্রমে থাকে) — পরে কাজ ধরে বাক্সে ভাগ হয়।
      *
-     * @param  Collection<int, array<string, mixed>>  $rows
-     * @return Collection<int, array<string, mixed>>
+     * @param  Collection<int, InboxItem>  $rows
+     * @return Collection<int, InboxItem>
      */
     private function sorted(Collection $rows, string $sort): Collection
     {
