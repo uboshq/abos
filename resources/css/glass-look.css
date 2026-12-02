@@ -252,3 +252,33 @@
 
 /* ── চার্টের দণ্ড — রঙিন কাচ, উপরের ৩৮%-এ আলোর ঝলক; Apple রং ক্রমে (নমুনা "চার্ট") ── */
 :root[data-ui='navy'] main#main svg rect[height]:not([height='0']) { rx: 5px; }
+
+/*
+ * ── ড্যাশবোর্ডের বোর্ড — ইনলাইন `--color-dash-<hex>` টোকেনে আঁকা (নকল রূপের কাজের একই পথ) ──
+ * ⓘ সাদা প্যানেল (`background: var(--color-dash-ffffff)`) কাচ হয়; গাঢ় লেখার টোকেন সাদা/ধূসর-সাদা; রঙিন কার্ড নিজের রঙেই থাকে।
+ * ⛔ `--color-dash-ffffff` নিজে বদলায় না — রঙিন কার্ডের সাদা লেখাও ওটাই।
+ */
+:root[data-ui='navy'] {
+    --color-dash-111827: var(--glass-ink) !important;
+    --color-dash-1f2937: var(--glass-ink) !important;
+    --color-dash-374151: var(--glass-ink) !important;
+    --color-dash-475569: var(--glass-ink-2) !important;
+    --color-dash-4b5563: var(--glass-ink-2) !important;
+    --color-dash-6b7280: var(--glass-ink-2) !important;
+    --color-dash-f1f2f7: rgb(255 255 255 / .14) !important;
+    --color-dash-fff7ed: rgb(255 237 213 / .16) !important;
+    --color-dash-065f46: #7dffa8 !important;
+    --color-dash-16a34a: #5ef08f !important;
+    --color-dash-b91c1c: #ffb0c0 !important;
+    --color-dash-dc2626: #ff9aac !important;
+    --color-dash-c2410c: #ffc58a !important;
+}
+:root[data-ui='navy'] main#main :is(section, div)[style*='background: var(--color-dash-ffffff)'][style*='box-shadow'],
+:root[data-ui='navy'] main#main section[style*='background: var(--color-dash-ffffff)'] {
+    background:
+        linear-gradient(155deg, rgb(255 255 255 / calc(var(--gs) * .20)) 0%, rgb(255 255 255 / 0) 45%, rgb(255 255 255 / calc(var(--gs) * .08)) 100%),
+        rgb(255 255 255 / calc(var(--ga) + .05)) !important;
+    border: 1px solid rgb(255 255 255 / calc(.14 + var(--gs) * .22)) !important;
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / calc(var(--gs) * .45)), 0 10px 28px rgb(10 0 22 / .22) !important;
+    border-radius: 22px !important;
+}
