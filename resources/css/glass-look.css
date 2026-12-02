@@ -95,8 +95,8 @@
 :root[data-ui='glass'] :is(header[data-topbar] [data-search-field], [data-site-map], main#main, [data-glass]) {
     background:
         linear-gradient(155deg, rgb(255 255 255 / calc(var(--gs) * .24)) 0%, rgb(255 255 255 / calc(var(--gs) * .05)) 30%, rgb(255 255 255 / 0) 55%, rgb(255 255 255 / calc(var(--gs) * .10)) 100%),
-        rgb(255 255 255 / var(--ga)),
-        rgb(24 8 44 / var(--gdim));
+        linear-gradient(rgb(255 255 255 / var(--ga)), rgb(255 255 255 / var(--ga))),
+        rgb(24 8 44 / var(--gdim)); /* ⛔ রং কেবল শেষ স্তরে চলে — দুইটা রং দিলে পুরো background বাতিল হয় (demo ১৭be925, ৩ ডিসেম্বর: কাচ স্বচ্ছ হয়ে গিয়েছিল) */
     -webkit-backdrop-filter: blur(var(--gb)) saturate(180%) brightness(1.06);
     backdrop-filter: blur(var(--gb)) url(#abos-lens) saturate(180%) brightness(1.06);
     border: 1px solid rgb(255 255 255 / calc(.14 + var(--gs) * .22));
