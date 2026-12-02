@@ -206,3 +206,14 @@
 :root[data-ui='navy'] main#main [data-row-menu] button,
 :root[data-ui='navy'] main#main button.bg-white,
 :root[data-ui='navy'] main#main .bg-white { background: rgb(255 255 255 / .14) !important; color: var(--glass-ink) !important; border-color: rgb(255 255 255 / .3) !important; }
+
+/* ── পাতার শিরোনাম আর কাগজের নম্বর — কাচে পড়ার মতো (গাঢ় নীল বেগুনি কাচে ফিকে ছিল, demo ২ ডিসেম্বর) ── */
+:root[data-ui='navy'] [data-page-title] { color: var(--glass-ink) !important; text-shadow: var(--glass-text-shadow); }
+:root[data-ui='navy'] main#main table a:not([class*='bg-']) { color: #b9e0ff !important; }
+:root[data-ui='navy'][data-glass-light] main#main table a:not([class*='bg-']) { color: #0058b8 !important; }
+/* ── উপরের বার: লোগোর সাদা প্লেট আর কোম্পানির চিপ — কাচের ক্যাপসুল ── */
+:root[data-ui='navy'] header[data-topbar] [data-logo-plate] { background: rgb(255 255 255 / .16) !important; box-shadow: inset 1px 1px 0 rgb(255 255 255 / .4) !important; }
+:root[data-ui='navy'] header[data-topbar] [data-company-branch] > :is(button, a, div):first-child {
+    background: rgb(255 255 255 / .14) !important; border: 1px solid rgb(255 255 255 / .22) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .35) !important; color: var(--glass-ink) !important; border-radius: 999px;
+}
