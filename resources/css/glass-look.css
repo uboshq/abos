@@ -387,3 +387,13 @@
 /* কার্টের সারি — এক সারি পর পর সাদা ৪.৫% */
 :root[data-ui='glass'] main#main form table tbody tr td { background: transparent !important; }
 :root[data-ui='glass'] main#main form table tbody tr:nth-child(even) td { background: rgb(255 255 255 / .045) !important; }
+/* ক্রয় কাউন্টার — সবুজ "মোট বিল" মাথা, নীল আনলোডিং, কমলা পরিবহন: কাচ (ইনলাইন রংও) */
+:root[data-ui='glass'] main#main form :is([class*='text-(--color-ink-inverse)'], [data-open-unloading], button[class*='text-(--color-warning-ink)'], [style*='background']):not([data-page-primary], [data-cart-button], img, svg, svg *) {
+    background: rgb(255 255 255 / .14) !important; background-image: none !important; color: var(--glass-ink) !important;
+    border: 1px solid rgb(255 255 255 / .3) !important;
+}
+:root[data-ui='glass'] main#main form :is(button, a):is([class*='text-(--color-ink-inverse)'], [data-open-unloading], [class*='text-(--color-warning-ink)']) { border-radius: 999px !important; }
+/* ⓘ বাঁয়ের মেনুর দলের নাম আর বিন্দু — Apple-এর মতো ছোট ধূসর, রঙিন নয় */
+:root[data-ui='glass'] [data-site-map] :is([data-menu-fold-grp] > button, [data-menu-kind], .menu-fold-grp > :first-child) { color: var(--glass-ink-2) !important; }
+:root[data-ui='glass'] [data-site-map] [style*='background'][class*='rounded-full'] { background: var(--glass-ink-2) !important; }
+:root[data-ui='glass'] [data-site-map] svg { color: var(--glass-icon) !important; }
