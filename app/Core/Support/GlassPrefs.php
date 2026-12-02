@@ -55,7 +55,7 @@ final class GlassPrefs
     /** `<html style>`-এর ঘর — কেবল লিকুইড গ্লাস রূপে */
     public static function style(?User $user): string
     {
-        if (LookRegistry::lookFor(LookPreview::orChosen($user?->ui)) !== 'navy') {
+        if (LookRegistry::lookFor(LookPreview::orChosen($user?->ui)) !== 'glass') {
             return '';
         }
 

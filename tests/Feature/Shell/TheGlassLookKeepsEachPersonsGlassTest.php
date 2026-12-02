@@ -28,7 +28,7 @@ final class TheGlassLookKeepsEachPersonsGlassTest extends TestCase
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
-        $this->user = tap(User::query()->where('email', 'owner@abos.test')->firstOrFail(), fn (User $u) => $u->forceFill(['ui' => 'navy'])->save());
+        $this->user = tap(User::query()->where('email', 'owner@abos.test')->firstOrFail(), fn (User $u) => $u->forceFill(['ui' => 'glass'])->save());
         $this->actingAs($this->user);
     }
 
@@ -68,12 +68,15 @@ final class TheGlassLookKeepsEachPersonsGlassTest extends TestCase
 
     public function test_other_looks_carry_no_glass(): void
     {
-        $this->user->forceFill(['ui' => 'rose', 'look_prefs' => ['wall' => 'day']])->save();
-        $html = (string) $this->get(route('dashboard'))->assertOk()->getContent();
+        // ⛔ মালিক, ২ ডিসেম্বর রাত: ABOS Smart আর ABOS Navy নিজের রূপ, লিকুইড গ্লাস আলাদা — কাচের একটা দাগও ওদের পাতায় নয়
+        foreach (['rose', 'navy', 'blue'] as $look) {
+            $this->user->forceFill(['ui' => $look, 'look_prefs' => ['wall' => 'day']])->save();
+            $html = (string) $this->actingAs($this->user->fresh())->get(route('dashboard'))->assertOk()->getContent();
 
-        $this->assertStringNotContainsString('data-glass-wall', $html, '⛔ অন্য রূপে কাচের ছবি বসল।');
-        $this->assertStringNotContainsString('data-glass-controls', $html);
-        $this->assertDoesNotMatchRegularExpression('/<html[^>]*data-glass-light/s', $html);
-        $this->assertSame('', GlassPrefs::style($this->user));
+            $this->assertStringNotContainsString('data-glass-wall', $html, "⛔ {$look}-এ কাচের ছবি বসল।");
+            $this->assertStringNotContainsString('data-glass-controls', $html, "⛔ {$look}-এ কাচের নিয়ন্ত্রণ।");
+            $this->assertDoesNotMatchRegularExpression('/<html[^>]*data-glass-light/s', $html, "⛔ {$look}-এ হালকা-ছবির চিহ্ন।");
+            $this->assertSame('', GlassPrefs::style($this->user->fresh()), "⛔ {$look}-এ কাচের মান।");
+        }
     }
 }

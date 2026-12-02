@@ -569,6 +569,8 @@ return [
         'rose_blurb' => 'An ABOS original — a flat menu in the frame blue, the module list at its foot, a rounded work panel.',
         'navy' => 'ABOS Navy',
         'navy_blurb' => 'An ABOS original — the brand teal, dense and quiet.',
+        'glass' => 'Liquid Glass',
+        'glass_blurb' => 'Like Apple — clear glass over a wallpaper, blur to taste.',
         'blue' => 'ABOS Blue',
         'blue_blurb' => 'An ABOS original — a bright blue frame, white floating panels, clearly round corners.',
         'like' => 'Like :erp',

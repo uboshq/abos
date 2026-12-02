@@ -54,11 +54,11 @@ final class GlassWalls
         return ['key' => $key, ...$all[$key]];
     }
 
-    /** হালকা ছবি কি না — কেবল লিকুইড গ্লাস রূপে (Navy-র চাবি) */
+    /** হালকা ছবি কি না — কেবল লিকুইড গ্লাস রূপে (`glass`) */
     public static function lightFor(?User $user): bool
     {
         $look = LookRegistry::lookFor(LookPreview::orChosen($user?->ui));
 
-        return $look === 'navy' && self::chosen($user)['light'];
+        return $look === 'glass' && self::chosen($user)['light'];
     }
 }

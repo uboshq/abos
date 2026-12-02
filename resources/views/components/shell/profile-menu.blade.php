@@ -100,7 +100,7 @@
         </form>
 
         {{-- ⭐ লিকুইড গ্লাসে কাচের নিয়ন্ত্রণ — ছবি আর কাচ (মালিক, ২ ডিসেম্বর ২০২৬; [[shell/glass-controls]]) --}}
-        @if (\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen($user?->ui)) === 'navy')
+        @if (\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen($user?->ui)) === 'glass')
             <x-shell.glass-controls />
         @endif
 

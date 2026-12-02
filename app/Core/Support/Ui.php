@@ -133,6 +133,31 @@ final class Ui
              * ⛔ মালিক Microsoft Fluent-এর গাঢ় নেভিতে রেগে গিয়েছিলেন — রং তাঁর পাঠানো ছবির: ফ্রেম #3a7be9, রেল/বার #2160d8,
              * কাজের জায়গা #eef3fc, ব্র্যান্ড #2563eb (অ্যাকসেন্ট `blue`-এর ৬০০)।
              */
+            /*
+             * ⭐ লিকুইড গ্লাস — Apple macOS/iOS 26-এর নকশা, নকল রূপ (মালিক, ২ ডিসেম্বর ২০২৬ রাত: "লিকুইড গ্লাস এবং ম্যাটেরিয়াল 100% তাদের
+             *   মতো করে করবা … সব কিছুই"; ABOS Navy আলাদা থাকে)। নমুনা NEXUS-এর "রূপ — লিকুইড গ্লাস ও মেটেরিয়াল, চূড়ান্ত নমুনা"।
+             * ⓘ খোলস [[chrome/glass]] (পিছনের ছবি আর লেন্স), গড়ন [[resources/css/glass-look.css]]; ব্যবহারকারীর কাচ [[GlassPrefs]]।
+             * ⛔ ABOS-এর নিজের কোনো নকশা (রঙিন টালি, রঙিন বোতাম, রঙিন পট্টি) এখানে নয় — Apple-এর নিয়মে।
+             */
+            'glass' => [
+                'label' => 'core.ui.glass',
+                'blurb' => 'core.ui.glass_blurb',
+                'imitates' => 'Apple Liquid Glass (macOS 26 / iOS 26)',
+                'accent' => 'blue',
+                'commands' => 'inline',
+                'filters' => 'chips',
+                'views' => 'title',
+                'record' => 'facts',
+                'sections' => 'plain',
+                'nav' => 'rail',
+                'topnav' => 'none',
+                'band' => 'none',
+                'density' => 'comfortable',
+                'swatch' => '#0088ff',
+                'ink' => '#1d1d1f',
+                'panel' => 'light',
+                'pathbar' => 'none',
+            ],
             'blue' => [
                 'label' => 'core.ui.blue',
                 'blurb' => 'core.ui.blue_blurb',
@@ -553,7 +578,7 @@ final class Ui
      *
      * @var list<string>
      */
-    public const APPEARANCE_ORDER = ['rose', 'navy', 'blue', 'dynamic', 'tiles', 'apps', 'suite', 'redwood', 'salesforce', 'linear', 'classic'];
+    public const APPEARANCE_ORDER = ['glass', 'rose', 'navy', 'blue', 'dynamic', 'tiles', 'apps', 'suite', 'redwood', 'salesforce', 'linear', 'classic'];
 
     /** @return array<string, array<string, mixed>> চেহারার পাতার ক্রমে সব রূপ */
     public static function inAppearanceOrder(): array
