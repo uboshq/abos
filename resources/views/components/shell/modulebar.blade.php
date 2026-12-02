@@ -262,6 +262,8 @@
          aria-label="{{ __('core.a11y.breadcrumb') }}">
 
         @if (! $grouped)
+            {{-- ⭐ সোজা ট্যাবও বাঁয়ের মেনুর ক্রমে ([[MenuLook::arrange()]]; `order` না থাকলে আগের মতো) — মালিক, ২ ডিসেম্বর ২০২৬ --}}
+            @php $tabs = collect(\App\Core\Navigation\MenuLook::arrange((string) ($current['code'] ?? ''), $tabs->values()->all())); @endphp
             @php $tabColours = \App\Core\Navigation\MenuLook::forBar($tabs->map(fn ($t) => $lookFor($t)['kind'])->all()); @endphp
             {{-- ⓘ `active` মেনু থেকেই আসে — এখানে আবার `routeIs()` লিখলে
                  দুই জায়গায় দুই নিয়ম হত, আর রেকর্ডের ভিতরে ঢুকলে একটা
@@ -447,6 +449,19 @@
                 if ($byKind && $hostCells > $oneLine && $hostKindCells < $hostCells) {
                     $cells = $kindCells;
                 }
+
+                // ⭐ বারের ঘর বাঁয়ের মেনুর ক্রমে, অতিথিসহ ([[MenuLook::barOrder()]]; মালিক, ২ ডিসেম্বর ২০২৬ — বিক্রয়ে "গ্রাহক" শেষে ছিল)
+                //   ⓘ ভাঁজের জায়গা তার প্রথম "শুরু"-নয় সারির দলে — অতিথির প্রথম সারি তার ড্যাশবোর্ড ("শুরু"), সেটা ধরলে বাকি নিয়ন্ত্রণ
+                //   আর অফারও সামনে চলে আসত
+                $cells = $cells->values();
+                $cells = collect(\App\Core\Navigation\MenuLook::barOrder(
+                    (string) ($current['code'] ?? ''),
+                    $cells->map(function ($c) use ($lookFor) {
+                        $kinds = (isset($c['fold']) ? $c['items'] : collect([$c['tab']]))->map(fn ($r) => $lookFor($r)['kind']);
+
+                        return $kinds->first(fn ($k) => $k !== null && $k !== 'start') ?? $kinds->first();
+                    })->all(),
+                ))->map(fn (int $i) => $cells[$i]);
             @endphp
 
             @php

@@ -139,6 +139,38 @@ final class MenuLook
     }
 
     /**
+     * ⭐ উপরের বারের ঘরগুলোও বাঁয়ের মেনুর একই ক্রমে — `order`-এর দলের ক্রম ধরে (মালিক, ২ ডিসেম্বর ২০২৬: বিক্রয়ের বারে "গ্রাহক"
+     * শেষে ছিল, অথচ ২৭ নভেম্বরের পরিকল্পনায় দ্বিতীয়)। ⛔ আগে বারের ঘর আসত `module.php`-র ঘোষণার ক্রমে, আর এক করা মডিউলের
+     * অতিথি (গ্রাহক, বাকি নিয়ন্ত্রণ, অফার) সবার শেষে — তাই বাঁয়ের মেনু ঠিক থাকলেও বার ভুল ছিল।
+     * ⓘ প্রতিটা ঘরের দল = তার প্রথম সারির দল; তালিকায় নেই এমন দল [[ordered()]]-এর মতোই `*`-এর জায়গায় (না থাকলে শেষে), আগের ক্রমে।
+     * ⓘ মডিউলের `order` না থাকলে কিছুই নড়ে না।
+     *
+     * @param  list<?string>  $kinds  বারের ঘরগুলোর দল, আঁকার ক্রমে
+     * @return list<int> নতুন ক্রমে ঘরগুলোর আগের সূচক
+     */
+    public static function barOrder(string $module, array $kinds): array
+    {
+        $kinds = array_values($kinds);
+        $order = self::data()['order'][$module] ?? null;
+
+        if (! is_array($order) || $order === []) {
+            return array_keys($kinds);
+        }
+
+        $rank = array_flip($order);
+        $rest = $rank['*'] ?? count($order);
+
+        $keyed = [];
+        foreach ($kinds as $at => $kind) {
+            $keyed[] = [$kind !== null && isset($rank[$kind]) ? $rank[$kind] : $rest, $at];
+        }
+
+        usort($keyed, fn (array $a, array $b): int => $a <=> $b);
+
+        return array_map(fn (array $k): int => $k[1], $keyed);
+    }
+
+    /**
      * ⭐ ভাগের মাথার টাইল — রং আর চিহ্ন (`menu-look.php`-এর `sections`); তালিকায় না থাকা ভাগ নিরপেক্ষ রঙে, যাতে টাইল ছাড়া মাথা না থাকে।
      *
      * @return array{colour: string, icon: string}
