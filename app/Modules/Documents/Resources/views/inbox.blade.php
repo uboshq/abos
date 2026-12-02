@@ -48,7 +48,7 @@
 
         <x-ui.filter-layout :filters="$facets" form="list-form">
         <div class="inbox-board-headrow" data-inbox-headrow>
-            <h1 class="inbox-board-title">{{ __('documents::menu.inbox') }}</h1>
+            <h1 class="inbox-board-title" data-page-title>{{ __('documents::menu.inbox') }}</h1>
             {{-- ⓘ ছয়টা ট্যাব (অনুমোদনের বোর্ডে চারটা) — সরু পর্দায় দুই সারিতে ভাঙে, পাতা পাশে উপচায় না (gate, ৩৭৫ আর ৭৬৮) --}}
             <nav class="inbox-board-tabs" style="flex-wrap: wrap; max-width: 100%" aria-label="{{ __('documents::inbox.tabs') }}">
                 @foreach (\App\Modules\Documents\Http\Controllers\DocumentInboxController::TABS as $key)
@@ -130,10 +130,11 @@
                         </div>
                         <div class="inbox-board-foot" data-inbox-totals>
                             <p class="inbox-board-total">
-                                <span>{{ __($tab === 'done' ? 'documents::inbox.total_done' : 'documents::inbox.total', ['count' => $rows->count()]) }}</span>
-                                <span class="num">{{ __('documents::inbox.late_count', ['count' => $rows->where('late', true)->count()]) }}</span>
+                                <span>{{ __($tab === 'done' ? 'documents::inbox.total_done' : 'documents::inbox.total', ['count' => $total]) }}</span>
+                                <span class="num">{{ __('documents::inbox.late_count', ['count' => $lateTotal]) }}</span>
                             </p>
                         </div>
+                        <x-ui.pager :rows="$page" />
                     </div>
                 @endif
             </div>

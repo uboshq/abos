@@ -43,7 +43,7 @@ final class DocumentInbox
     /** @return Collection<int, InboxItem> */
     public function items(User $user): Collection
     {
-        return collect([...$this->approvals($user), ...$this->shares($user), ...$this->expiries($user)]);
+        return collect($this->approvals($user))->concat($this->shares($user))->concat($this->expiries($user));
     }
 
     /** @return list<InboxItem> */
@@ -163,7 +163,7 @@ final class DocumentInbox
                 'from' => null,
                 'at' => self::date($notice->created_at),
                 'due' => $expires,
-                'late' => ! $renewed && $expires !== null && $expires->isPast(),
+                'late' => ! $renewed && $expires->isPast(),
                 'note' => null,
                 'done' => $renewed,
             ];

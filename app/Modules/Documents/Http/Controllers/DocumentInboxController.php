@@ -11,7 +11,9 @@ use App\Models\User;
 use App\Modules\Documents\Services\DocumentChoices;
 use App\Modules\Documents\Services\DocumentFavourites;
 use App\Modules\Documents\Services\DocumentInbox;
+use App\Core\Support\PerPage;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
@@ -28,9 +30,6 @@ use Illuminate\View\View;
 final class DocumentInboxController extends Controller
 {
     public const TABS = ['all', 'approve', 'sign', 'shared', 'expiry', 'done'];
-
-    /** ⓘ কাজের ডেস্ক, খাতা নয় — সারি এর বেশি হলে আগেরগুলো (ক্রম ধরে) দেখায়; গোনা সবসময় পুরো ([[EveryListScreenPaginatesTest]]-এর ছাড়) */
-    public const MAX_ROWS = 200;
 
     public function __construct(
         private readonly DocumentInbox $inbox,
@@ -60,10 +59,11 @@ final class DocumentInboxController extends Controller
         $rows = $all->filter(fn (array $i) => $tab === 'done' ? $i['done'] : (! $i['done'] && ($tab === 'all' || $i['kind'] === $tab)))
             ->filter(fn (array $i) => $folder === null || $i['document']->folder === $folder)
             ->filter(fn (array $i) => $term === '' || str_contains(mb_strtolower($i['document']->document_no.' '.$i['document']->name.' '.($i['from'] ?? '')), $term));
-        $rows = $this->sorted($rows, $sort)
+        $listed = $this->sorted($rows, $sort)
             ->sortBy(fn (array $i) => array_search($i['kind'], DocumentInbox::KINDS, true), SORT_REGULAR)
-            ->take(self::MAX_ROWS)
             ->values();
+        $page = $this->paginate($listed, $request);
+        $rows = collect($page->items());
 
         $open = $rows->firstWhere('key', (string) $request->query('open')) ?? $rows->first();
 
@@ -73,6 +73,10 @@ final class DocumentInboxController extends Controller
             'counts' => $counts,
             'groups' => $rows->groupBy('kind'),
             'rows' => $rows,
+            'page' => $page,
+            // ⓘ মোট আর দেরি — পুরো ছাঁকা তালিকার, কেবল এই পাতার নয়
+            'total' => $listed->count(),
+            'lateTotal' => $listed->where('late', true)->count(),
             'open' => $open,
             'detail' => $open === null ? null : $this->detail($open, $user, $choices),
             'favourites' => $favourites->of($user, $rows->pluck('document.id')),
@@ -85,6 +89,22 @@ final class DocumentInboxController extends Controller
             // ⓘ ফোনে একটা দিক — কাগজ বাছা থাকলে ডান পাশ, নাহলে তালিকা (অনুমোদনের বোর্ডের একই নিয়ম)
             'picked' => $request->filled('open') && $open !== null,
         ]);
+    }
+
+    /**
+     * একটা পাতার সারি — খবর তিন জায়গা থেকে (অনুমোদন, শেয়ার, মেয়াদ) মিলিয়ে সাজানো, তাই ডাটাবেজে নয়, এখানে পাতা ভাগ;
+     * অন্য সব তালিকার একই মাপ ([[PerPage]]) আর একই পাতা-বদল (`<x-ui.pager>`)।
+     *
+     * @param  Collection<int, InboxItem>  $rows
+     * @return LengthAwarePaginator<int, InboxItem>
+     */
+    private function paginate(Collection $rows, Request $request): LengthAwarePaginator
+    {
+        $per = PerPage::of();
+        $current = LengthAwarePaginator::resolveCurrentPage();
+
+        return (new LengthAwarePaginator($rows->forPage($current, $per)->values(), $rows->count(), $per, $current, ['path' => $request->url()]))
+            ->withQueryString();
     }
 
     /**
