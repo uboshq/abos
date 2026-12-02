@@ -199,3 +199,15 @@ form[data-abos-journal] [data-jv-foot] > div { align-items: center; }
 form[data-abos-journal] [data-jv-panel=route] [data-jv-route-note] { font-size: .75rem; margin-top: .375rem; }
 form[data-abos-journal] [data-jv-panel] { padding: .875rem 1rem; }
 form[data-abos-journal] [data-jv-panel] h2 { margin-bottom: .5rem; }
+
+/* ── এক পর্দায় জায়গা: মাথার ঘরের ছোট ব্যাখ্যা লুকানো (লেবেলেই অর্থ পরিষ্কার), ডানের প্যানেল ঠাসা — "পোস্ট হলে জের" যেন দেখা যায় ── */
+@media (min-width: 1280px) and (min-height: 760px) {
+    form[data-abos-journal] [data-jv-head] { padding: .875rem 1rem; }
+    form[data-abos-journal] [data-jv-head] [data-jv-head-row] p:not([role=alert]) { display: none; }
+    form[data-abos-journal] [data-jv-head] [data-jv-head-row] + div { margin-top: .5rem; }
+    form[data-abos-journal] [data-jv-tile] { padding: .375rem .625rem; }
+    form[data-abos-journal] [data-jv-tile] b { font-size: 1rem; }
+    form[data-abos-journal] [data-jv-checks] li { padding-block: .2rem; font-size: .8125rem; }
+    form[data-abos-journal] [data-jv-panel=route] p[data-jv-route] { display: inline; }
+    form[data-abos-journal] [data-jv-panel=effect] { min-height: 11rem; }
+}
