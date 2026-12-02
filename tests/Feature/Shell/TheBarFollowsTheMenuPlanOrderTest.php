@@ -64,6 +64,24 @@ final class TheBarFollowsTheMenuPlanOrderTest extends TestCase
         }
     }
 
+    public function test_the_accounts_bar_ends_with_its_reports(): void
+    {
+        // ⓘ হিসাবের "রিপোর্ট" ভাঁজ খোলে দিনের খাতা দিয়ে ("দৈনিক") — প্রথম সারি ধরলে রিপোর্ট তৃতীয় ঘরে বসত (demo, ২ ডিসেম্বর)
+        $folds = $this->folds(route('module.dashboard', 'accounts'));
+        $this->assertSame('reports', end($folds), '⛔ হিসাবের বারে "রিপোর্ট" শেষে নয়: '.implode(', ', $folds));
+    }
+
+    /** @return list<string> */
+    private function folds(string $url): array
+    {
+        $html = (string) $this->get($url)->assertOk()->getContent();
+        $start = strpos($html, 'background:var(--color-modulebar');
+        $this->assertNotFalse($start, '⛔ পাতায় মডিউলের বার নেই।');
+        preg_match_all('/<div x-show="open"[^>]*data-modulebar-fold="([^"]+)"/', substr($html, $start, strpos($html, '</nav>', $start) - $start), $m);
+
+        return $m[1];
+    }
+
     public function test_the_bar_order_follows_the_plan_and_keeps_unlisted_kinds_in_place(): void
     {
         // পরিকল্পনা: start, customers, price, …, reports — `*` নেই, তাই অচেনা দল শেষে, আগের ক্রমে
