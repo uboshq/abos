@@ -33,6 +33,8 @@ final class PageCss
         'rose' => 'resources/css/abos-look.css',
         // ⭐ লিকুইড গ্লাস — নিজের রূপ, ১০০% Apple (মালিক, ২ ডিসেম্বর ২০২৬ রাত: Navy আলাদা থাকে)
         'glass' => 'resources/css/glass-look.css',
+        // ⭐ Material 3 Expressive — নিজের রূপ, ১০০% Google (মালিক, ৩ ডিসেম্বর ২০২৬ "Ok")
+        'material' => 'resources/css/material-look.css',
         'blue' => 'resources/css/blue-look.css',
         'tiles' => 'resources/css/fiori-look.css',
         'dynamic' => 'resources/css/dynamic-look.css',
