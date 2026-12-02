@@ -115,23 +115,23 @@ form[data-abos-journal] [data-jv-effect] td[data-up=false] { color: var(--jv-ros
 form[data-abos-journal] [data-jv-effect] p { color: #6b4a1a; margin: .25rem; }
 
 /* ── সারির ছক — রঙিন মাথা, ডেবিট সবুজ, ক্রেডিট লাল, মোট গাঢ় ── */
-form[data-abos-journal] [data-jv-grid] thead th { position: sticky; top: 0; z-index: 2; background: var(--jv-ind); color: #fff; }
-form[data-abos-journal] [data-jv-grid] thead th[data-jv-dr] { background: var(--jv-grn); }
-form[data-abos-journal] [data-jv-grid] thead th[data-jv-cr] { background: var(--jv-ros); }
+form[data-abos-journal] table.ui-grid thead th { position: sticky; top: 0; z-index: 2; background: var(--jv-ind) !important; color: #fff !important; font-size: .8125rem; padding-block: .625rem !important; }
+form[data-abos-journal] table.ui-grid thead th[data-jv-dr] { background: var(--jv-grn) !important; }
+form[data-abos-journal] table.ui-grid thead th[data-jv-cr] { background: var(--jv-ros) !important; }
 form[data-abos-journal] [data-jv-amount=debit] { background: #f3fcf8; border-color: var(--jv-grn-l); }
 form[data-abos-journal] [data-jv-amount=credit] { background: #fff6f9; border-color: var(--jv-ros-l); }
-form[data-abos-journal] [data-jv-total] td { position: sticky; bottom: 0; z-index: 2; background: #1e1b4b; color: #fff; }
+form[data-abos-journal] table.ui-grid [data-jv-total] td { position: sticky; bottom: 0; z-index: 2; background: #1e1b4b !important; color: #fff !important; font-size: .9375rem; padding-block: .625rem; }
 form[data-abos-journal] [data-jv-total-dr] { color: #86efc0 !important; }
 form[data-abos-journal] [data-jv-total-cr] { color: #fda4bc !important; }
 form[data-abos-journal] [data-jv-total] td span { color: #fecaca; }
 form[data-abos-journal] [data-jv-gridbar] h2 { color: var(--jv-ind); }
 /* ⓘ সারিগুলো পালা করে হালকা ছয় রঙে — কাউন্টারের খোঁজার তালিকার একই রং (মালিক, ২ ডিসেম্বর ২০২৬) */
-form[data-abos-journal] [data-jv-line]:nth-child(6n+1) > td { background: #f7fbff; }
-form[data-abos-journal] [data-jv-line]:nth-child(6n+2) > td { background: #f6fcf8; }
-form[data-abos-journal] [data-jv-line]:nth-child(6n+3) > td { background: #fffcf4; }
-form[data-abos-journal] [data-jv-line]:nth-child(6n+4) > td { background: #faf8ff; }
-form[data-abos-journal] [data-jv-line]:nth-child(6n+5) > td { background: #f5fcfd; }
-form[data-abos-journal] [data-jv-line]:nth-child(6n+6) > td { background: #fff8fa; }
+form[data-abos-journal] table.ui-grid [data-jv-line]:nth-child(6n+1) > td { background: #f7fbff !important; }
+form[data-abos-journal] table.ui-grid [data-jv-line]:nth-child(6n+2) > td { background: #f6fcf8 !important; }
+form[data-abos-journal] table.ui-grid [data-jv-line]:nth-child(6n+3) > td { background: #fffcf4 !important; }
+form[data-abos-journal] table.ui-grid [data-jv-line]:nth-child(6n+4) > td { background: #faf8ff !important; }
+form[data-abos-journal] table.ui-grid [data-jv-line]:nth-child(6n+5) > td { background: #f5fcfd !important; }
+form[data-abos-journal] table.ui-grid [data-jv-line]:nth-child(6n+6) > td { background: #fff8fa !important; }
 form[data-abos-journal] [data-jv-line][data-jv-both] [data-jv-amount] { border-color: var(--jv-ros); background: var(--jv-ros-t); }
 
 /* ── বোতাম — নিজের নিজের রঙে ── */
@@ -144,3 +144,28 @@ form[data-abos-journal] [data-jv-kind-option][data-on] { color: #fff; font-weigh
 form[data-abos-journal] [data-jv-kind-option=n][data-on] { background: var(--jv-ind); }
 form[data-abos-journal] [data-jv-kind-option=a][data-on] { background: #7a3e0b; }
 form[data-abos-journal] [data-jv-kind-option=r][data-on] { background: var(--jv-amb); }
+
+/* ── এক পর্দা (১২৮০+): ফর্মটাই পর্দার বাকি উচ্চতা; ভিতরে কেবল সারির ছক আর ডানের কলাম নিজে স্ক্রল করে, নিচের কাজের সারি সবসময় দেখা যায় ── */
+@media (min-width: 1280px) and (min-height: 760px) {
+    form[data-abos-journal] {
+        --jv-top: 12.75rem;
+        display: flex;
+        flex-direction: column;
+        height: calc(100dvh - var(--jv-top));
+    }
+    form[data-abos-journal] > :not([data-jv-layout], [data-jv-foot]) { flex: none; }
+    form[data-abos-journal] [data-jv-layout] { flex: 1; min-height: 0; align-items: stretch; }
+    form[data-abos-journal] [data-jv-work] { display: flex; flex-direction: column; min-height: 0; }
+    form[data-abos-journal] [data-jv-work] > * + * { margin-top: var(--jv-gap) !important; }
+    form[data-abos-journal] [data-jv-grid] { flex: 1; min-height: 0; }
+    form[data-abos-journal] [data-jv-scroll] { flex: 1; min-height: 0; max-height: none; }
+    form[data-abos-journal] [data-jv-side] { position: static; max-height: none; min-height: 0; overflow: auto; }
+    form[data-abos-journal] [data-jv-panel=effect] { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    form[data-abos-journal] [data-jv-effect] { flex: 1; max-height: none; }
+    form[data-abos-journal] [data-jv-foot] { flex: none; margin-top: var(--jv-gap) !important; padding-block: .75rem; }
+}
+
+/* ── সারির ঘরের মাপ — খাত চওড়া, বিবরণ পড়ার মতো, অঙ্ক বড় হরফে ── */
+form[data-abos-journal] table.ui-grid [data-jv-line] td { vertical-align: top; }
+form[data-abos-journal] [data-jv-narration] { min-width: 12rem; }
+form[data-abos-journal] [data-jv-amount] { font-size: .9375rem; min-width: 8.5rem; }
