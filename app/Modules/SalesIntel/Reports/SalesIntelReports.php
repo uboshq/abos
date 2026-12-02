@@ -56,6 +56,7 @@ final class SalesIntelReports
             ->when(is_int($f['si_distributor_id'] ?? null), fn (Builder $w) => $w->where("{$alias}.distributor_id", $f['si_distributor_id']))
             ->when(is_int($f['si_sr_id'] ?? null), fn (Builder $w) => $w->where("{$alias}.sr_member_id", $f['si_sr_id']))
             ->when(is_int($f['si_geo_id'] ?? null), fn (Builder $w) => $w->whereIn("{$alias}.distributor_id", DB::table('si_distributors as fd')
+                ->where('fd.company_id', $f['company_id'])
                 ->join('si_geo_units as f0', 'f0.id', '=', 'fd.territory_id')
                 ->leftJoin('si_geo_units as f1', 'f1.id', '=', 'f0.parent_id')
                 ->leftJoin('si_geo_units as f2', 'f2.id', '=', 'f1.parent_id')

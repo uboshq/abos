@@ -564,7 +564,9 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //      টাকা নয়, si_entries-এ শাখাই নেই (6c998670b-এ বসেছিল, ছাদে গোনা হয়নি);
     //   +২ EveryReportStandsBehindTheBranchWallTest::REFUSED (sales_intel.incentive, sales_intel.budget — বাকি দশটা SI রিপোর্টের একই কারণ,
     //      টেবিলে শাখা নেই)। ⓘ AMoneyListEndsInATotalTest::ALLOWED-এর ইনসেনটিভের সারি গোনায় আসে না — তালিকাটা চাবিহীন
-    private const CEILING = 574;
+    // ⓘ ৫৭৪ → ৫৭৫ (৩ ডিসেম্বর ২০২৬): +১ REFUSED `sales_intel.entries` — সারাংশের ৩০টা অঙ্কের উৎসের তালিকা (abos-20-এর চাওয়া: অঙ্কে চাপলে
+    //   ঠিক সেই এন্ট্রিগুলো); si_entries-এ শাখাই নেই, বাকি বারোটা SI রিপোর্টের একই কারণ। ⓘ এর বদলে ৩০টা অঙ্ক KNOWN-এ রাখলে +৬ হত
+    private const CEILING = 575;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

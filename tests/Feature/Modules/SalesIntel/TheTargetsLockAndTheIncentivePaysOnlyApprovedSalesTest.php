@@ -275,7 +275,7 @@ final class TheTargetsLockAndTheIncentivePaysOnlyApprovedSalesTest extends TestC
         $entry = function (Distributor $d, string $kind, string $gross, string $date, bool $approve = true) use ($service) {
             // ⓘ ডেলিভারি আর ফেরত এই কোম্পানিতে পণ্য ধরে (সেটিংস) — এক সারি, ১ পিস × টাকা
             $byProduct = in_array($kind, ['delivery', 'return'], true);
-            $line = ['product_id' => $this->product->id, 'qty' => '1', 'rate' => $gross] + ($kind === 'delivery' ? ['qty_reached' => '1'] : []);
+            $line = ['product_id' => $this->product->id, 'qty' => '1', 'rate' => $gross] + ($kind === 'delivery' ? ['qty_reached' => '1'] : ['reason' => 'damaged']);
             $e = $service->submit($service->save(['kind' => $kind, 'mode' => $byProduct ? 'product' : 'value', 'entry_date' => $date, 'distributor_id' => $d->id,
                 'sr_member_id' => $kind === 'secondary' ? $this->sr->id : null, 'source' => 'sr'] + ($byProduct ? ['lines' => [$line]] : ['gross' => $gross])
                 + ($kind === 'collection' ? ['method' => 'bank'] : []), $this->writer), $this->writer);
