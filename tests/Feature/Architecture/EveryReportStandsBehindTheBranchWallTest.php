@@ -89,6 +89,17 @@ final class EveryReportStandsBehindTheBranchWallTest extends TestCase
         'promotion.budgets' => '`used` sums `promotion_applications`, which carry no branch',
         'promotion.overrides' => 'lists `promotion_applications`, which carry no branch (source is polymorphic)',
         'promotion.reversals' => 'lists `promotion_applications`, which carry no branch (source is polymorphic)',
+        // ⭐ সেলস ইন্টেলিজেন্স (২ ডিসেম্বর ২০২৬) — `si_entries`-এ শাখা নেই: তথ্য ডিস্ট্রিবিউটর আর এলাকার গাছ ধরে, ABOS-এর শাখা ধরে নয়
+        'sales_intel.daily_ims' => '`si_entries` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
+        'sales_intel.delivery' => '`si_entries` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
+        'sales_intel.lifting' => '`si_entries` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
+        'sales_intel.distributor_summary' => '`si_entries` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
+        'sales_intel.collection' => '`si_entries` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
+        'sales_intel.sr_daily' => '`si_entries` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
+        'sales_intel.by_area' => '`si_entries` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
+        'sales_intel.by_region' => '`si_entries` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
+        'sales_intel.by_division' => '`si_entries` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
+        'sales_intel.by_month' => '`si_entries` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
     ];
 
     /**

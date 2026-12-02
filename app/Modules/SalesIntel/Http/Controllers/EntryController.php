@@ -104,7 +104,7 @@ final class EntryController implements HasMiddleware
         // ⛔ দোকান একই ডিস্ট্রিবিউটরের — অন্যের দোকানে ডেলিভারি/ফেরত নয়
         $outlet = $request->filled('outlet_id') ? Outlet::query()->where('distributor_id', $distributor->id)->findOrFail($request->integer('outlet_id')) : null;
         $lines = collect($request->input('lines', []))
-            ->filter(fn ($l) => is_array($l) && (float) ($l['qty'] ?? 0) > 0)
+            ->filter(fn ($l) => is_array($l) && is_numeric($l['qty'] ?? null) && bccomp((string) $l['qty'], '0', 3) > 0)
             ->map(fn (array $l) => [
                 'product_id' => Product::query()->findOrFail((int) $l['product_id'])->id,
                 'qty' => (string) $l['qty'], 'qty_returned' => (string) ($l['qty_returned'] ?? '0'),
@@ -143,7 +143,7 @@ final class EntryController implements HasMiddleware
     {
         $products = Product::query()->orderBy('code')->get(['id', 'code', 'name_en', 'name_bn', 'sale_price', 'purchase_price']);
         $cartons = ProductUnit::query()->whereIn('product_id', $products->pluck('id'))->where('factor', '>', 1)
-            ->get(['product_id', 'factor'])->groupBy('product_id')->map(fn ($units) => (float) $units->max('factor'));
+            ->get(['product_id', 'factor'])->groupBy('product_id')->map(fn ($units) => (string) $units->max('factor'));
 
         return view('sales_intel::entry.form', [
             'menu' => $this->menu->forUser($request->user()),
@@ -158,7 +158,7 @@ final class EntryController implements HasMiddleware
                 'id' => $p->id, 'code' => $p->code, 'name' => $p->name_bn ?: $p->name_en,
                 // ⓘ সেকেন্ডারি = দোকানের দর (TP, বিক্রয়দর); প্রাইমারি = ডিস্ট্রিবিউটরের দর (DP) — এখন ক্রয়দর থেকে, পরে দামের তালিকা
                 'rate' => (string) ($kind === 'primary' ? $p->purchase_price : $p->sale_price),
-                'carton' => $cartons->get($p->id, 1.0),
+                'carton' => $cartons->get($p->id, '1'),
             ])->values()->all(),
         ]);
     }

@@ -34,7 +34,7 @@ return [
     // ⓘ ব্যবসার ভাগে, বিক্রয়ের ঠিক পরে (বিক্রয় ৫০, অফার ৫২ বিক্রয়ের ভিতরে, রেস্তোরাঁ ৬০)
     'nav' => ['section' => 'business', 'order' => 55],
 
-    'depends_on' => ['master_data', 'customer', 'sales'],
+    'depends_on' => ['master_data', 'customer', 'sales', 'inventory'],
 
     'dashboard' => \App\Modules\SalesIntel\Dashboard\SalesIntelDashboard::class,
 
@@ -47,9 +47,9 @@ return [
         'master' => [
             $soon('geography', 'geography'),
             // ⭐ ধাপ ২ — তৈরি (১ ডিসেম্বর ২০২৬)
-            ['label' => 'sales_intel::menu.distributors', 'icon' => 'truck', 'route' => 'sales_intel.distributors.index', 'permission' => 'sales_intel.master.view'],
-            ['label' => 'sales_intel::menu.outlets', 'icon' => 'store', 'route' => 'sales_intel.outlets.index', 'permission' => 'sales_intel.master.view'],
-            ['label' => 'sales_intel::menu.routes', 'icon' => 'map', 'route' => 'sales_intel.routes.index', 'permission' => 'sales_intel.master.view'],
+            ['label' => 'sales_intel::menu.distributors', 'icon' => 'building', 'route' => 'sales_intel.distributors.index', 'permission' => 'sales_intel.master.view'],
+            ['label' => 'sales_intel::menu.outlets', 'icon' => 'customer', 'route' => 'sales_intel.outlets.index', 'permission' => 'sales_intel.master.view'],
+            ['label' => 'sales_intel::menu.routes', 'icon' => 'globe', 'route' => 'sales_intel.routes.index', 'permission' => 'sales_intel.master.view'],
             $soon('team', 'team'),
             $soon('products', 'products'),
         ],
@@ -57,7 +57,7 @@ return [
             // ⭐ ধাপ ৩ — তৈরি (১ ডিসেম্বর ২০২৬)
             ['label' => 'sales_intel::menu.ims', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'secondary'], 'permission' => 'sales_intel.entry.create'],
             // ⭐ নমুনা v3-এর পর্দা ৭ ও ৮ — তৈরি (২ ডিসেম্বর ২০২৬)
-            ['label' => 'sales_intel::menu.delivery', 'icon' => 'truck', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'delivery'], 'permission' => 'sales_intel.entry.create'],
+            ['label' => 'sales_intel::menu.delivery', 'icon' => 'challan', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'delivery'], 'permission' => 'sales_intel.entry.create'],
             ['label' => 'sales_intel::menu.returns', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'return'], 'permission' => 'sales_intel.entry.create'],
             ['label' => 'sales_intel::menu.collection', 'icon' => 'list', 'route' => 'sales_intel.collections.index', 'permission' => 'sales_intel.view'],
             ['label' => 'sales_intel::menu.primary', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'primary'], 'permission' => 'sales_intel.entry.create'],

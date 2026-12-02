@@ -52,17 +52,17 @@ final class SalesIntelReports
     {
         return new ReportDefinition(
             key: 'sales_intel.daily_ims',
-            branchless: ReportDefinition::NO_BRANCH_DATA,
+            branchless: ReportDefinition::WHOLE_COMPANY,
             title: 'sales_intel::report.daily_ims',
-            permission: self::PERMISSION,
-            query: fn (array $f) => self::approved(DB::table('si_entries as e'), $f)
+            permission: [self::PERMISSION, 'sales_intel.view'],
+            query: fn (array $f) => self::approved(DB::table('si_entries as e')->where('e.company_id', $f['company_id']), $f)
                 ->where('e.kind', 'secondary')
                 ->join('si_distributors as d', 'd.id', '=', 'e.distributor_id')
                 ->leftJoin('si_team_members as m', 'm.id', '=', 'e.sr_member_id')
                 ->leftJoin('si_entry_lines as l', 'l.entry_id', '=', 'e.id')
                 ->leftJoin('inv_products as p', 'p.id', '=', 'l.product_id')
                 ->orderByDesc('e.entry_date')->orderBy('m.name')->orderBy('l.line_no')
-                ->select(['e.entry_date', DB::raw('m.name as sr_name'), DB::raw('d.name as distributor_name'), self::productName(),
+                ->select(['e.id as entry_id', 'e.entry_date', DB::raw('m.name as sr_name'), DB::raw('d.name as distributor_name'), self::productName(),
                     DB::raw('(l.qty - l.qty_returned) as qty_sold'), DB::raw('COALESCE(l.amount, e.net_amount) as amount')]),
             columns: [
                 ['key' => 'entry_date', 'label' => 'sales_intel::field.date', 'type' => ReportColumn::DATE],
@@ -70,7 +70,8 @@ final class SalesIntelReports
                 ['key' => 'distributor_name', 'label' => 'sales_intel::field.distributor'],
                 ['key' => 'product_name', 'label' => 'sales_intel::field.product'],
                 ['key' => 'qty_sold', 'label' => 'sales_intel::field.sold', 'type' => ReportColumn::QUANTITY],
-                ['key' => 'amount', 'label' => 'sales_intel::field.amount', 'type' => ReportColumn::MONEY],
+                ['key' => 'amount', 'label' => 'sales_intel::field.amount', 'type' => ReportColumn::MONEY,
+                    'drill' => ['route' => 'sales_intel.entries.edit', 'params' => ['entry' => 'entry_id'], 'label' => 'sales_intel::report.open_entry']],
             ],
         );
     }
@@ -80,10 +81,10 @@ final class SalesIntelReports
     {
         return new ReportDefinition(
             key: 'sales_intel.delivery',
-            branchless: ReportDefinition::NO_BRANCH_DATA,
+            branchless: ReportDefinition::WHOLE_COMPANY,
             title: 'sales_intel::report.delivery',
-            permission: self::PERMISSION,
-            query: fn (array $f) => self::approved(DB::table('si_entries as e'), $f)
+            permission: [self::PERMISSION, 'sales_intel.view'],
+            query: fn (array $f) => self::approved(DB::table('si_entries as e')->where('e.company_id', $f['company_id']), $f)
                 ->where('e.kind', 'delivery')
                 ->join('si_distributors as d', 'd.id', '=', 'e.distributor_id')
                 ->leftJoin('si_outlets as o', 'o.id', '=', 'e.outlet_id')
@@ -111,10 +112,10 @@ final class SalesIntelReports
     {
         return new ReportDefinition(
             key: 'sales_intel.lifting',
-            branchless: ReportDefinition::NO_BRANCH_DATA,
+            branchless: ReportDefinition::WHOLE_COMPANY,
             title: 'sales_intel::report.lifting',
-            permission: self::PERMISSION,
-            query: fn (array $f) => self::approved(DB::table('si_entries as e'), $f)
+            permission: [self::PERMISSION, 'sales_intel.view'],
+            query: fn (array $f) => self::approved(DB::table('si_entries as e')->where('e.company_id', $f['company_id']), $f)
                 ->where('e.kind', 'primary')
                 ->join('si_distributors as d', 'd.id', '=', 'e.distributor_id')
                 ->leftJoin('si_entry_lines as l', 'l.entry_id', '=', 'e.id')
@@ -168,10 +169,10 @@ final class SalesIntelReports
     {
         return new ReportDefinition(
             key: 'sales_intel.distributor_summary',
-            branchless: ReportDefinition::NO_BRANCH_DATA,
+            branchless: ReportDefinition::WHOLE_COMPANY,
             title: 'sales_intel::report.distributor_summary',
-            permission: self::PERMISSION,
-            query: fn (array $f) => self::approved(DB::table('si_entries as e'), $f)
+            permission: [self::PERMISSION, 'sales_intel.view'],
+            query: fn (array $f) => self::approved(DB::table('si_entries as e')->where('e.company_id', $f['company_id']), $f)
                 ->join('si_distributors as d', 'd.id', '=', 'e.distributor_id')
                 ->groupBy('d.id', 'd.code', 'd.name', 'd.opening_due')
                 ->orderBy('d.code')
@@ -190,9 +191,9 @@ final class SalesIntelReports
     {
         return new ReportDefinition(
             key: 'sales_intel.collection',
-            branchless: ReportDefinition::NO_BRANCH_DATA,
+            branchless: ReportDefinition::WHOLE_COMPANY,
             title: 'sales_intel::report.collection',
-            permission: self::PERMISSION,
+            permission: [self::PERMISSION, 'sales_intel.view'],
             query: fn (array $f) => DB::table('si_entries as e')
                 ->where('e.company_id', $f['company_id'])->whereNull('e.deleted_at')
                 ->where('e.kind', 'collection')->where('e.status', '!=', 'rejected')
@@ -217,10 +218,10 @@ final class SalesIntelReports
     {
         return new ReportDefinition(
             key: 'sales_intel.sr_daily',
-            branchless: ReportDefinition::NO_BRANCH_DATA,
+            branchless: ReportDefinition::WHOLE_COMPANY,
             title: 'sales_intel::report.sr_daily',
-            permission: self::PERMISSION,
-            query: fn (array $f) => self::approved(DB::table('si_entries as e'), $f)
+            permission: [self::PERMISSION, 'sales_intel.view'],
+            query: fn (array $f) => self::approved(DB::table('si_entries as e')->where('e.company_id', $f['company_id']), $f)
                 ->join('si_team_members as m', 'm.id', '=', 'e.sr_member_id')
                 ->groupBy('e.entry_date', 'm.id', 'm.code', 'm.name')
                 ->orderByDesc('e.entry_date')->orderBy('m.name')
@@ -244,20 +245,20 @@ final class SalesIntelReports
 
         return new ReportDefinition(
             key: 'sales_intel.by_'.$level,
-            branchless: ReportDefinition::NO_BRANCH_DATA,
+            branchless: ReportDefinition::WHOLE_COMPANY,
             title: 'sales_intel::report.by_'.$level,
-            permission: self::PERMISSION,
+            permission: [self::PERMISSION, 'sales_intel.view'],
             query: function (array $f) use ($depth): Builder {
-                $q = self::approved(DB::table('si_entries as e'), $f)
+                $q = self::approved(DB::table('si_entries as e')->where('e.company_id', $f['company_id']), $f)
                     ->join('si_distributors as d', 'd.id', '=', 'e.distributor_id')
                     ->join('si_geo_units as g0', 'g0.id', '=', 'd.territory_id');
                 for ($i = 1; $i <= $depth; $i++) {
                     $q->join("si_geo_units as g{$i}", "g{$i}.id", '=', 'g'.($i - 1).'.parent_id');
                 }
 
-                return $q->groupBy("g{$depth}.id", "g{$depth}.code", "g{$depth}.name_bn")
+                return $q->groupBy("g{$depth}.id", "g{$depth}.code", "g{$depth}.name_bn", "g{$depth}.name_en")
                     ->orderBy("g{$depth}.code")
-                    ->select([DB::raw("g{$depth}.code as unit_code"), DB::raw("g{$depth}.name_bn as unit_name"), ...self::fiveSums()]);
+                    ->select([DB::raw("g{$depth}.code as unit_code"), DB::raw("COALESCE(g{$depth}.name_bn, g{$depth}.name_en) as unit_name"), ...self::fiveSums()]);
             },
             columns: [
                 ['key' => 'unit_code', 'label' => 'sales_intel::field.code', 'width' => '8rem'],
@@ -272,10 +273,10 @@ final class SalesIntelReports
     {
         return new ReportDefinition(
             key: 'sales_intel.by_month',
-            branchless: ReportDefinition::NO_BRANCH_DATA,
+            branchless: ReportDefinition::WHOLE_COMPANY,
             title: 'sales_intel::report.by_month',
-            permission: self::PERMISSION,
-            query: fn (array $f) => self::approved(DB::table('si_entries as e'), $f)
+            permission: [self::PERMISSION, 'sales_intel.view'],
+            query: fn (array $f) => self::approved(DB::table('si_entries as e')->where('e.company_id', $f['company_id']), $f)
                 ->groupByRaw("DATE_FORMAT(e.entry_date, '%Y-%m')")
                 ->orderByRaw("DATE_FORMAT(e.entry_date, '%Y-%m')")
                 ->select([DB::raw("DATE_FORMAT(e.entry_date, '%Y-%m') as month"), ...self::fiveSums()]),

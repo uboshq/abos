@@ -70,6 +70,7 @@ return new class extends Migration
         Schema::create('si_entry_lines', function (Blueprint $table) {
             $table->id();
             $table->foreignId('entry_id')->constrained('si_entries')->cascadeOnDelete();
+            $table->uuid('public_id')->unique();
             $table->foreignId('product_id')->constrained('inv_products')->restrictOnDelete();
             $table->foreignId('outlet_id')->nullable()->constrained('si_outlets')->nullOnDelete();
             $table->decimal('rate', 18, 4);

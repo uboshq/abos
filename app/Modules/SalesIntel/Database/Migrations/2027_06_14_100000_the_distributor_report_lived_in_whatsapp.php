@@ -36,7 +36,7 @@ return new class extends Migration
             // division · region · area · territory
             $table->string('level', 12);
             $table->string('code', 20);
-            $table->string('name_bn');
+            $table->string('name_bn')->nullable();
             $table->string('name_en')->nullable();
             $table->foreignId('manager_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->boolean('is_active')->default(true);

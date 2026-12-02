@@ -87,9 +87,13 @@ final class EntryCalculator
                 throw new InvalidArgumentException("line {$i}: more returned than reached");
             }
 
-            $gross = bcadd($gross, bcmul($sent, $rate, Money::SCALE), Money::SCALE);
-            $short = bcadd($short, bcmul(bcadd(bcsub($sent, $reached, 4), $back, 4), $rate, Money::SCALE), Money::SCALE);
-            $amounts[] = bcmul(bcsub($reached, $back, 4), $rate, Money::SCALE);
+            // ⓘ কম-আর-ফেরতের টাকা = বিল − সারির টাকা, আলাদা গুণ নয় — bcmul ৪ ঘরে কাটে, দুই গুণ দুই জায়গায় কাটলে
+            //    Σ সারি ≠ বিল − ফেরত হত এক পয়সার দশ হাজার ভাগে (Mac-এর property test, ২ ডিসেম্বর ২০২৬)
+            $lineGross = bcmul($sent, $rate, Money::SCALE);
+            $lineAmount = bcmul(bcsub($reached, $back, 4), $rate, Money::SCALE);
+            $gross = bcadd($gross, $lineGross, Money::SCALE);
+            $short = bcadd($short, bcsub($lineGross, $lineAmount, Money::SCALE), Money::SCALE);
+            $amounts[] = $lineAmount;
         }
 
         return ['lines' => $amounts] + self::byValue($gross, $short, '0');

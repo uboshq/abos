@@ -138,6 +138,6 @@ final class DistributorController implements HasMiddleware
         return GeoUnit::query()->where('level', 'territory')
             ->when($onlyActive, fn ($q) => $q->where('is_active', true))
             ->orderBy('code')->get()
-            ->mapWithKeys(fn (GeoUnit $t) => [$t->id => $t->code.' · '.$t->name_bn])->all();
+            ->mapWithKeys(fn (GeoUnit $t) => [$t->id => $t->code.' · '.($t->name_bn ?? $t->name_en ?? '')])->all();
     }
 }

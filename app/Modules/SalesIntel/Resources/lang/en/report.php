@@ -19,5 +19,6 @@ return [
     'level_region' => 'Region',
     'level_division' => 'Division',
     'month' => 'Month',
+    'open_entry' => 'Open the entry',
     'notice' => 'Approved entries only; collection only once bank-matched. Primary, secondary, delivery, returns and collection sit in separate columns and are never added together.',
 ];

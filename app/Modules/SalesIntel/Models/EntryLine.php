@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Models;
 
+use App\Core\Concerns\BelongsToCompanyThroughParent;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,7 +31,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class EntryLine extends Model
 {
+    // ⓘ বিলের সারির একই তিন: কোম্পানি মাথার এন্ট্রি দিয়ে, বাইরের id, আর প্রতিটা বদল নিরীক্ষায় (Architecture-এর পাহারা)
+    use BelongsToCompanyThroughParent;
+    use HasPublicId;
+    use IsAudited;
+
     public $timestamps = false;
+
+    protected function companyParent(): string
+    {
+        return 'entry';
+    }
 
     protected $table = 'si_entry_lines';
 
