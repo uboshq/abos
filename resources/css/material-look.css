@@ -23,7 +23,7 @@
     --m3-elev-1: 0 1px 2px rgb(0 0 0 / .3), 0 1px 3px 1px rgb(0 0 0 / .15);
     --m3-elev-2: 0 1px 2px rgb(0 0 0 / .3), 0 2px 6px 2px rgb(0 0 0 / .15);
     --m3-elev-3: 0 1px 3px rgb(0 0 0 / .3), 0 4px 8px 3px rgb(0 0 0 / .15);
-    --m3-rail: 96px;
+    --m3-rail: 96px; /* পাতা যতটা জায়গা ছাড়ে */ --m3-rail-w: 96px; /* রেল নিজে কত চওড়া */
     --m3-font: Roboto, "Google Sans", "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
 }
 :root[data-ui='material'][data-theme='dark'] {
@@ -37,9 +37,12 @@
 }
 /* খোলা রেল (২৮০dp) — মানুষের বাছাই শেলের নিজের `$store.sidebar`-এ; ফোনে রেল নেই */
 @media (min-width: 768px) {
-    :root[data-ui='material']:has([data-m3-nav][data-open='true']) { --m3-rail: 280px; }
+    :root[data-ui='material']:has([data-m3-nav][data-open='true']) { --m3-rail-w: 280px; }
 }
-@media (max-width: 767px) { :root[data-ui='material'] { --m3-rail: 0px; } }
+@media (min-width: 1280px) { :root[data-ui='material']:has([data-m3-nav][data-open='true']) { --m3-rail: 280px; } }
+/* ⓘ Google: মাঝারি পর্দায় (৭৬৮–১২৭৯) রেল গুটানো থাকে; খুললে পাতার উপরে ভাসে (modal), পাতা ঠেলে না */
+@media (min-width: 768px) and (max-width: 1279px) { :root[data-ui='material']:has([data-m3-nav][data-open='true']) aside[data-under-bar] { box-shadow: var(--m3-elev-2) !important; border-radius: 0 16px 16px 0 !important; } }
+@media (max-width: 767px) { :root[data-ui='material'] { --m3-rail: 0px; --m3-rail-w: 0px; } }
 
 :root[data-ui='material'] body { background: var(--m3-surface) !important; color: var(--m3-on-surface); font-family: var(--m3-font); }
 :root[data-ui='material'] :focus-visible { outline: 3px solid var(--m3-primary); outline-offset: 2px; }
@@ -51,7 +54,7 @@
 @media (min-width: 768px) {
     :root[data-ui='material'] aside[data-under-bar] {
         display: flex !important; position: fixed !important; inset: 0 auto 0 0 !important; z-index: 29 !important; /* ⓘ বারের (z-30) নিচে — ☰ আর FAB বারের ভিতরের, তাই রেলের উপরে দেখা যায় */
-        width: var(--m3-rail) !important; height: 100dvh !important; background: var(--m3-surface) !important;
+        width: var(--m3-rail-w) !important; height: 100dvh !important; background: var(--m3-surface) !important;
         border: 0 !important; box-shadow: none !important; transition: width .25s cubic-bezier(.2, 0, 0, 1);
     }
     :root[data-ui='material'] aside[data-under-bar] ~ div { margin-left: var(--m3-rail); transition: margin-left .25s cubic-bezier(.2, 0, 0, 1); }
@@ -165,7 +168,7 @@
 }
 :root[data-ui='material'] header[data-topbar] [data-company-branch] > button * { color: inherit !important; }
 /* ৬ খোঁজা — Search bar: ৪৮dp, পুরো গোল, surface-container-high, পাড় নেই; বাকি জায়গা নেয় (সর্বোচ্চ ৭২০dp) */
-:root[data-ui='material'] header[data-topbar] [data-shell-search] { flex: 1 1 auto !important; max-width: 720px !important; margin-inline: 8px auto !important; justify-content: flex-start !important; }
+@media (min-width: 768px) { :root[data-ui='material'] header[data-topbar] [data-shell-search] { flex: 1 1 auto !important; max-width: 720px !important; margin-inline: 8px auto !important; justify-content: flex-start !important; } }
 :root[data-ui='material'] header[data-topbar] [data-search-field] {
     height: 48px !important; min-height: 48px !important; border-radius: 999px !important; border: 0 !important; box-shadow: none !important;
     background: var(--m3-surface-c-high) !important; padding: 0 16px 0 16px !important; gap: 12px !important; color: var(--m3-on-surface-v) !important;
@@ -349,3 +352,17 @@
 :root[data-ui='material'] main#main [data-page-kind] { background: none !important; }
 /* রেলের সারি চাপে ছোট হয় না — রেল flex-কলাম, তাই ছোট পর্দায় সারিগুলো নিজের মাপে থেকে রেলটা গড়ায় */
 :root[data-ui='material'] [data-m3-nav] > :is(a, p, div) { flex: none; }
+
+/* ＋ তৈরির তালিকা — FAB-এর নিচে ডানদিকে খোলে (রেলের বাঁ কিনারা থেকে), পর্দার ভিতরে গড়ায় (demo-র যন্ত্র, ৩ ডিসেম্বর: বাঁয়ে কাটা ছিল) */
+:root[data-ui='material'] header[data-topbar] [data-shell-create] .pops-onto-page {
+    left: 0 !important; right: auto !important; top: calc(100% + 8px) !important; bottom: auto !important;
+    max-height: calc(100dvh - 140px); overflow-y: auto; overscroll-behavior: contain;
+}
+/* ঘণ্টা আর অন্য বোতামের তালিকা — পর্দার চওড়ার ভিতরে (১০২৪-এ ডানে-বাঁয়ে কাটা ছিল) */
+:root[data-ui='material'] header[data-topbar] :is([data-notify-bell-root], [data-profile-menu]) .pops-onto-page {
+    right: 0 !important; left: auto !important; max-width: calc(100vw - var(--m3-rail) - 24px); max-height: calc(100dvh - 76px); overflow-y: auto;
+}
+/* চিপের বোতাম — অন্তত ২৪×২৪ ছোঁয়ার জায়গা (WCAG 2.5.8), নাম লুকালেও */
+:root[data-ui='material'] header[data-topbar] [data-company-branch] > button { min-width: 24px !important; }
+/* খোঁজা গুটানো (ছোট পর্দা) — "/" চিহ্ন বাক্সের বাইরে ভেসে থাকে না */
+@media (max-width: 1023px) { :root[data-ui='material'] header[data-topbar] [data-search-field] kbd { display: none !important; } }

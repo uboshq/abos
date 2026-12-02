@@ -79,6 +79,16 @@ export function sidebarStore ({ doc = document, win = window, storage = window.l
             }
         },
 
+        /**
+         * ⭐ Material রূপের রেল (Google: মাঝারি পর্দায় ৭৬৮–১২৭৯ রেল গুটানো অবস্থায় খোলে, ☰-এ পাতার উপরে ভাসে; মালিক "Ok",
+         * ৩ ডিসেম্বর ২০২৬) — কেবল এই পাতার অবস্থা; মানুষের বাছাই (localStorage) ছোঁয়া হয় না। ⓘ CSP-Alpine-এ `if` চলে না, তাই মেথড।
+         */
+        foldForMedium () {
+            if (win.innerWidth >= 768 && win.innerWidth < 1280) {
+                this.collapsed = true
+            }
+        },
+
         /** জানালার চওড়া বদলালে (ঘোরানো, পাশে টানা) ভাসা-না-ভাসা আবার মাপা */
         resized (width) {
             this.floats = twoColumnForm && width < FLOATS_BELOW
