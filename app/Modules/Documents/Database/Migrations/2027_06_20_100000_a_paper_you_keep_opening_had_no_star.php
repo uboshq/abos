@@ -18,6 +18,7 @@ return new class extends Migration
     {
         Schema::create('dms_favourites', function (Blueprint $table) {
             $table->id();
+            $table->publicId();
             $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $table->foreignId('document_id')->constrained('dms_documents')->cascadeOnDelete();

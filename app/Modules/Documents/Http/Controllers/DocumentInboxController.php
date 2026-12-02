@@ -27,6 +27,9 @@ final class DocumentInboxController extends Controller
 {
     public const TABS = ['all', 'approve', 'sign', 'shared', 'expiry', 'done'];
 
+    /** ⓘ কাজের ডেস্ক, খাতা নয় — সারি এর বেশি হলে আগেরগুলো (ক্রম ধরে) দেখায়; গোনা সবসময় পুরো ([[EveryListScreenPaginatesTest]]-এর ছাড়) */
+    public const MAX_ROWS = 200;
+
     public function __construct(
         private readonly DocumentInbox $inbox,
         private readonly ApprovalEngine $engine,
@@ -57,6 +60,7 @@ final class DocumentInboxController extends Controller
             ->filter(fn (array $i) => $term === '' || str_contains(mb_strtolower($i['document']->document_no.' '.$i['document']->name.' '.($i['from'] ?? '')), $term));
         $rows = $this->sorted($rows, $sort)
             ->sortBy(fn (array $i) => array_search($i['kind'], DocumentInbox::KINDS, true), SORT_REGULAR)
+            ->take(self::MAX_ROWS)
             ->values();
 
         $open = $rows->firstWhere('key', (string) $request->query('open')) ?? $rows->first();
