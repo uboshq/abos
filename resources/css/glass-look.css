@@ -15,10 +15,10 @@
     --gb: 6px;
     --glass-blue: #0088ff;
     --glass-ink: #ffffff;
-    --glass-ink-2: rgb(255 255 255 / .68);
+    --glass-ink-2: rgb(255 255 255 / .80); /* ⓘ .68 থেকে — উজ্জ্বল বেগুনি ছবিতে দ্বিতীয় স্তরের লেখা ফিকে ছিল (মালিক: "প্রত্যেকটা অক্ষর") */
     --glass-sep: rgb(255 255 255 / .16);
     --glass-icon: #e9c6ff;
-    --glass-text-shadow: 0 1px 2px rgb(20 0 40 / .35);
+    --glass-text-shadow: 0 1px 2px rgb(20 0 40 / .45);
 
     /*
      * ⓘ পাতার সব অংশ টোকেন পড়ে — তাই কাচের রং টোকেনেই; কার্ড, ঘর, দাগ, লেখা নিজে থেকে কাচে বসে।
@@ -608,3 +608,67 @@
     :root[data-ui='glass'] main#main form[data-abos-counter] .ds-party { grid-template-columns: minmax(0, 1fr) !important; }
     :root[data-ui='glass'] main#main form[data-abos-counter] .ds-head .ds-paper > label { min-width: 0 !important; }
 }
+/* নিচু পর্দা (১৪৪০×৯০০ ইত্যাদি) — ডানের মোট + "মাল পৌঁছানো ও খরচ" এক নজরে, শেষ টালি কাটা পড়ে না (মাপা: ৫১px কম ছিল,
+   ৩ ডিসেম্বর)। কোনো সারি বা লেখা বাদ নয় — শুধু ফাঁক কমে। */
+@media (max-height: 959px) {
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card { padding-bottom: 2px !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child { padding-top: 6px !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child { padding-block: 4px !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > div { padding-block: 1px !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > div button { width: 28px !important; height: 28px !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-out { padding-top: 2px !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-cost { padding-block: 4px !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-cost .ds-ct { padding-block: 3px !important; min-height: 0 !important; }
+}
+
+/*
+ * ══ তালিকার পাতা — Apple-এর নিয়মে (মালিক, ৩ ডিসেম্বর ২০২৬: "ড্যাশবোর্ড … মেনু বক্স থেকে যা আছে এ টু জেড" Apple-এর নিয়মে;
+ *    "অ্যাকশন বাটনের জিনিসগুলো বোঝা যায় না") ══
+ * ⓘ Apple (HIG Toolbars, Typography): পাতার মাথায় বড় শিরোনাম (Large Title), রঙিন পট্টি নয়; একটাই প্রধান কাজ — নীল
+ *   ক্যাপসুল, বাকিগুলো কাচের; রং অর্থে, সাজে নয়। ⛔ টাকার পাতার রঙিন পট্টি, বাক্সের রঙিন মাথা, সারির রঙিন বাঁ-দাগ —
+ *   ABOS-এর নকশা ([[money.page]], app.css `[data-page-kind]`), এই রূপে নেই; ABOS Smart/Navy-তে যেমন ছিল তেমন।
+ */
+:root[data-ui='glass'] main#main [data-page-kind] [data-money-hero] {
+    background: none !important; box-shadow: none !important; color: var(--glass-ink) !important;
+    padding: 2px 4px 12px !important; margin-bottom: 4px !important; gap: 10px 14px !important;
+}
+:root[data-ui='glass'] main#main [data-money-hero] [data-hero-icon] { display: none !important; }
+:root[data-ui='glass'] main#main [data-money-hero] [data-page-title] { font-size: 28px !important; line-height: 34px !important; font-weight: 700 !important; letter-spacing: -.01em; }
+:root[data-ui='glass'] main#main [data-money-hero] [data-hero-count] { color: var(--glass-ink-2) !important; opacity: 1 !important; font-size: 15px !important; font-weight: 500 !important; align-self: flex-end; padding-bottom: 3px; }
+/* প্রধান কাজ — নীল ক্যাপসুল; পাশে আর কিছু থাকলে কাচের ক্যাপসুল */
+:root[data-ui='glass'] main#main [data-money-hero] [data-hero-actions] :is(a, button) {
+    min-height: 36px; padding-inline: 16px !important; border-radius: 999px !important; font-weight: 600 !important; opacity: 1 !important;
+    background: var(--cap-bg) !important; color: var(--glass-ink) !important; border: 1px solid var(--cap-line) !important; box-shadow: var(--cap-shadow) !important; text-shadow: none !important;
+}
+:root[data-ui='glass'] main#main [data-money-hero] [data-hero-actions] > :is(a, button):first-child {
+    background: var(--cap-blue) !important; color: #fff !important; border-color: transparent !important;
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / .35), 0 6px 16px rgb(0 0 0 / .22) !important;
+}
+:root[data-ui='glass'] main#main [data-money-hero] [data-hero-actions] > :is(a, button):first-child * { color: #fff !important; }
+/* টাকার পাতার রঙিন সাজ — কাচে নিরপেক্ষ */
+:root[data-ui='glass'] main#main [data-page-kind] [data-boxed] { border-top-width: 1px !important; }
+:root[data-ui='glass'] main#main [data-page-kind] [data-boxed] tbody > tr > td:first-child { box-shadow: none !important; }
+:root[data-ui='glass'] main#main [data-page-kind] .toolbar-view { background: transparent !important; }
+:root[data-ui='glass'] main#main [data-page-kind] [data-boxed] :is([data-grand-total-row] td, tfoot td) { background: rgb(255 255 255 / .08) !important; font-weight: 700; }
+:root[data-ui='glass'] main#main [data-page-kind] [data-list-tabs] a[aria-current] { background: rgb(255 255 255 / .18) !important; color: var(--glass-ink) !important; }
+/* ছাঁকনি বোতাম — কাচের ক্যাপসুল (Apple-এ ছাঁকনি সহকারী কাজ, প্রধান নয়); চালু ছাঁকনির সংখ্যা নীল বিন্দুতে */
+:root[data-ui='glass'] main#main .list-filter-open {
+    background: var(--cap-bg) !important; color: var(--glass-ink) !important; border: 1px solid var(--cap-line) !important;
+    box-shadow: var(--cap-shadow) !important; border-radius: 999px !important; text-shadow: none !important;
+}
+:root[data-ui='glass'] main#main .list-filter-open * { color: inherit !important; }
+:root[data-ui='glass'] main#main .list-filter-open .list-filter-badge { background: var(--cap-blue) !important; color: #fff !important; }
+
+/* ══ ড্যাশবোর্ডের লেখা — কাচে পড়ার মতো (demo, ৩ ডিসেম্বর: অক্ষের মাস, বৃত্তের "মোট", "বিস্তারিত →" বেগুনি কাচে ফিকে ছিল) ══
+   ⓘ Apple widget: শিরোনাম আর অঙ্ক প্রথম স্তরের লেখা, অক্ষ আর ব্যাখ্যা দ্বিতীয় স্তরের — দুটোই কাচে পড়া যায়। */
+:root[data-ui='glass'] main#main .viz-plot svg text { fill: var(--glass-ink) !important; fill-opacity: .82; }
+:root[data-ui='glass'] main#main .viz-plot svg :is(rect, path) + text { fill-opacity: 1; }
+:root[data-ui='glass'] main#main .viz-card .viz-more { color: var(--glass-ink) !important; font-weight: 600 !important; text-shadow: var(--glass-text-shadow); }
+:root[data-ui='glass'] main#main .viz-card [data-viz-empty] { color: var(--glass-ink-2) !important; }
+/* ড্যাশবোর্ডের নিচের দ্রুত-কাজের বোতাম (আদায় · হিসাব তালিকা · ক্যাশ টিল …) — গাঢ় নীল লেখা কাচে হারাত; কাচের ক্যাপসুল, সাদা লেখা */
+:root[data-ui='glass'] main#main [data-dashboard-v2] a[data-tile] {
+    background: var(--cap-bg) !important; color: var(--glass-ink) !important; border: 1px solid var(--cap-line) !important;
+    box-shadow: var(--cap-shadow) !important; border-radius: 999px !important; font-weight: 600; text-shadow: none !important;
+}
+:root[data-ui='glass'] main#main [data-dashboard-v2] a[data-tile] * { color: inherit !important; }
+:root[data-ui='glass'] main#main [data-dashboard-v2] a[data-tile]:hover { background: rgb(255 255 255 / .22) !important; }

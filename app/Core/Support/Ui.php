@@ -579,10 +579,10 @@ final class Ui
      * @var list<string>
      * ⭐⭐ নতুন ক্রম — মালিক, ৩ ডিসেম্বর ২০২৬ (বিশ্বের সেরা ERP-র ক্রমে): ১ Material (বানানো বাকি — এলে প্রথমে), ২ Liquid Glass,
      *   ৩ ABOS Smart, ৪ ABOS Navy, ৫ SAP (tiles), ৬ Oracle NetSuite (suite), ৭ Microsoft 365 / BC (dynamic), ৮ Microsoft 365 F&O
-     *   (fno — fe/look-fno-তে, main-এ এলে dynamic-এর ঠিক পরে), ৯ Infor CloudSuite (রূপটা নেই — বানানো হয়নি), ১০ Odoo (apps);
+     *   (fno — fe/look-fno-তে, main-এ এলে dynamic-এর ঠিক পরে), ৯ Odoo (apps) — Infor CloudSuite মালিক বাদ দিয়েছেন (৩ ডিসেম্বর: "এটা বাদ");
      *   বাকিগুলো আগের ক্রমে পরে।
      */
-    public const APPEARANCE_ORDER = ['material', 'glass', 'rose', 'navy', 'tiles', 'suite', 'dynamic', 'fno', 'cloudsuite', 'apps', 'blue', 'redwood', 'salesforce', 'linear', 'classic'];
+    public const APPEARANCE_ORDER = ['material', 'glass', 'rose', 'navy', 'tiles', 'suite', 'dynamic', 'fno', 'apps', 'blue', 'redwood', 'salesforce', 'linear', 'classic'];
 
     /** @return array<string, array<string, mixed>> চেহারার পাতার ক্রমে সব রূপ */
     public static function inAppearanceOrder(): array
