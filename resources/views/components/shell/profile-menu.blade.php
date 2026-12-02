@@ -99,6 +99,11 @@
             @endforeach
         </form>
 
+        {{-- ⭐ লিকুইড গ্লাসে কাচের নিয়ন্ত্রণ — ছবি আর কাচ (মালিক, ২ ডিসেম্বর ২০২৬; [[shell/glass-controls]]) --}}
+        @if (\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen($user?->ui)) === 'navy')
+            <x-shell.glass-controls />
+        @endif
+
         {{-- পূর্ণপর্দা — বারের বোতামের একই যন্ত্র ([[fullscreenToggle]]) --}}
         <button type="button" role="menuitem" class="{{ $row }}" data-menu-fullscreen
                 x-data="fullscreenToggle" x-init="sync()" @fullscreenchange.document="sync()" @click="toggle()">

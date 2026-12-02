@@ -12,7 +12,7 @@ use App\Models\User;
  *
  * ⓘ `light` — হালকা ছবি; তাতে লেখা কালো #1d1d1f আর চিহ্ন নীল #0071e3 (iOS-এর মতো, [[glass-look.css]] `data-glass-light`)।
  * ⓘ ছবিগুলো `public/looks/glass/`-এ; উৎস iOS/iPadOS 27 "Celosia"। ⛔ live-এ যাওয়ার আগে মালিকের হ্যাঁ লাগবে (Apple-এর আঁকা)।
- * ⓘ বাছাই এখন শুরুরটাই — ব্যবহারকারী ধরে সার্ভারে জমার ঘর আসছে পরের ধাপে (পরিকল্পনার "প্রোফাইল মেনু")।
+ * ⓘ বাছাই ব্যবহারকারী ধরে সার্ভারে — `users.look_prefs.wall` ([[GlassPrefs]], প্রোফাইল মেনুর "কাচ" অংশ)।
  */
 final class GlassWalls
 {
@@ -48,7 +48,7 @@ final class GlassWalls
     public static function chosen(?User $user): array
     {
         $all = self::all();
-        $key = (string) ($user?->getAttribute('glass_wall') ?? self::DEFAULT);
+        $key = (string) (((array) ($user?->getAttribute('look_prefs') ?? []))['wall'] ?? self::DEFAULT);
         $key = isset($all[$key]) ? $key : self::DEFAULT;
 
         return ['key' => $key, ...$all[$key]];

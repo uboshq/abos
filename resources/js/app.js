@@ -20,6 +20,7 @@ import { stockPlacement } from './placement.js'
 import { scannerStore } from './scanner.js'
 import partyVoucher from './party-voucher.js'
 import partySearch from './party-search.js'
+import glassControls from './glass-controls.js'
 import directSale from './counter/direct-sale.js'
 import directPurchase from './counter/direct-purchase.js'
 import openingCart from './counter/opening-cart.js'
@@ -109,6 +110,7 @@ document.addEventListener('alpine:init', () => {
      * পার্টি সার্চ দেয়ার অপশন নাই"*। ⓘ ব্লেডের দিক [[x-ui.party-search]]।
      */
     Alpine.data('partySearch', partySearch)
+    Alpine.data('glassControls', glassControls)
 
     /*
      * ⭐ কাউন্টারের বিক্রয় — ১৮ সেপ্টেম্বর ২০২৬, নিরীক্ষার ধাপ ৪.১।
