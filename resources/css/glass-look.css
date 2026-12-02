@@ -343,3 +343,47 @@
 :root[data-ui='glass'] [data-shell-create] .pops-onto-page > div { background: transparent !important; border: 0 !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root[data-ui='glass'] [data-shell-create] .pops-onto-page :is(a, button, span, p, h2, h3) { color: #fff; text-shadow: none; }
 :root[data-ui='glass'] [data-shell-create] .pops-onto-page :is(a, button):hover { background: rgb(255 255 255 / .14); }
+
+/*
+ * ══ দুই কাউন্টার — সরাসরি বিক্রয় আর সরাসরি ক্রয় — ১০০% Apple-এর নিয়মে (মালিক, ২ ডিসেম্বর রাত: "লিকুইড গ্লাসের … অ্যাপলের যে ডিজাইন
+ *    আছে 100% এইভাবে করো") ══
+ * ⓘ Apple-এর নিয়ম, নমুনার "নতুন আদায় ভাউচার" পর্দার মতো: বাক্স নিরপেক্ষ কাচ; টাইপের ঘর স্বচ্ছ কাচ, সাদা লেখা; সাধারণ বোতাম কাচের
+ *   ক্যাপসুল; রং কেবল মূল কাজে — Apple নীল #0088ff; মুছে ফেলার কাজ লাল লেখায় (#ff6961), ভরাট নয়; সতর্কতা কমলা লেখায় (#ffb340)।
+ * ⛔ কাউন্টারের রঙিন টালি, সোনালি পাড়, সবুজ "এই লাইন", নীল মোটের ঘর — ABOS-এর নকশা, এখানে নেই।
+ */
+:root[data-ui='glass'] main#main form :is(.ds-gold, .ds-top, .ds-rcpt, [data-deposit-fields], aside, [data-fare-box], [data-this-line], [data-unload-head], .ds-card) {
+    background: linear-gradient(155deg, rgb(255 255 255 / calc(var(--gs) * .20)) 0%, rgb(255 255 255 / 0) 45%, rgb(255 255 255 / calc(var(--gs) * .08)) 100%), rgb(255 255 255 / calc(var(--ga) + .05)) !important;
+    border: 1px solid rgb(255 255 255 / calc(.14 + var(--gs) * .22)) !important;
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / calc(var(--gs) * .45)) !important;
+    border-radius: 22px !important; color: var(--glass-ink) !important;
+}
+:root[data-ui='glass'] main#main form :is(.ds-gold, .ds-top, .ds-rcpt, [data-deposit-fields], aside, [data-fare-box], [data-this-line], [data-unload-head], .ds-card) :is(span, b, p, small, label, dt, dd, strong, h2, h3, div) {
+    color: var(--glass-ink) !important; text-shadow: var(--glass-text-shadow);
+}
+/* সাধারণ রঙিন বোতাম আর টালি — কাচের ক্যাপসুল, সাদা লেখা */
+:root[data-ui='glass'] main#main form :is(button, a)[class*='bg-(--color-']:not([data-page-primary], [data-cart-button]),
+:root[data-ui='glass'] main#main form :is(.ds-b8, .ds-card) {
+    background: rgb(255 255 255 / .14) !important; color: var(--glass-ink) !important;
+    border: 1px solid rgb(255 255 255 / .3) !important; border-radius: 999px !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 2px 8px rgb(10 0 22 / .15) !important;
+}
+:root[data-ui='glass'] main#main form .ds-card { border-radius: 22px !important; }
+:root[data-ui='glass'] main#main form :is(.ds-b8, .ds-card) * { color: var(--glass-ink) !important; }
+:root[data-ui='glass'] main#main form :is(button, a)[class*='bg-(--color-']:hover { background: rgb(255 255 255 / .22) !important; }
+/* মুছে ফেলার কাজ — লাল লেখা, ভরাট নয় (Apple-এর destructive) */
+:root[data-ui='glass'] main#main form button[class*='bg-(--color-danger)'] { color: #ff6961 !important; }
+/* মূল কাজ — Apple নীল */
+:root[data-ui='glass'] main#main form :is([data-page-primary], [data-cart-button]) {
+    background: #0088ff !important; color: #fff !important; border: 0 !important; border-radius: 999px !important;
+    box-shadow: 0 4px 14px rgb(0 136 255 / .35) !important;
+}
+:root[data-ui='glass'] main#main form :is([data-page-primary], [data-cart-button]):disabled { background: rgb(255 255 255 / .16) !important; color: var(--glass-ink-2) !important; box-shadow: none !important; }
+/* সতর্কতা আর অপেক্ষার ঘর — কাচে কমলা লেখা */
+:root[data-ui='glass'] main#main form :is([class*='bg-(--color-badge-pending-bg)'], [class*='bg-(--color-badge-warning-bg)']) {
+    background: rgb(255 159 10 / .14) !important; color: #ffb340 !important; border-color: rgb(255 159 10 / .35) !important;
+}
+/* বিলের মোট — রং ছাড়া, বড় সাদা অঙ্ক (Apple-এর বড় সংখ্যা) */
+:root[data-ui='glass'] main#main form span.num[class*='bg-(--color-brand-600)'] { background: transparent !important; color: var(--glass-ink) !important; font-weight: 700; letter-spacing: -.01em; }
+/* কার্টের সারি — এক সারি পর পর সাদা ৪.৫% */
+:root[data-ui='glass'] main#main form table tbody tr td { background: transparent !important; }
+:root[data-ui='glass'] main#main form table tbody tr:nth-child(even) td { background: rgb(255 255 255 / .045) !important; }
