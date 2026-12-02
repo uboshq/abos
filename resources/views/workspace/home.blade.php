@@ -126,8 +126,7 @@
             @endphp
             {{-- ⓘ তারিখ · কোম্পানি · শাখার লাইন ABOS-এর তিন রূপে (আর Dynamic-এ) শিরোনামের ⓘ-তে (মালিক, ২৪ নভেম্বর ২০২৬: "কোনো পাতায়
                  এই লাইন নয়"; ২৭ নভেম্বর জরিপে ok) — লাইনটা `data-page-subtitle` ধরে লুকায়, বাকি রূপে যেমন ছিল --}}
-            {{-- ⓘ সম্ভাষণটা দিনের সময়ের সাথে বদলায় (সকাল/দুপুর/সন্ধ্যা) — `data-clock`: ছবির তুলনা কেবল এই শব্দটা ঢাকে, নাম আর বাকি সব মেলায় --}}
-            <h1 data-page-title data-home-title class="truncate text-xl font-bold" style="line-height: 1.75rem"><span data-clock>{{ $greet }}</span>, {{ auth()->user()->name }}<x-ui.page-info :text="$headNote" /></h1>
+            <h1 data-page-title data-home-title class="truncate text-xl font-bold" style="line-height: 1.75rem">{{ $greet }}, {{ auth()->user()->name }}<x-ui.page-info :text="$headNote" /></h1>
             <p data-home-company data-page-subtitle class="min-w-0 text-sm text-(--color-ink-muted)">{{ $headNote }}</p>
 
             {{-- ⭐ ফিল্টার · লেআউট সাজান · সময় — একই সারির ডান কোণে (নমুনার চিপ) --}}
