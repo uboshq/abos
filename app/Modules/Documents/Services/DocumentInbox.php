@@ -71,14 +71,14 @@ final class DocumentInbox
             if ($document === null) {
                 continue;
             }
-            $due = $approval->due_at === null ? null : Carbon::parse($approval->due_at);
+            $due = self::date($approval->due_at);
             $out[] = [
                 'key' => 'a'.$approval->id,
                 'kind' => $approval->action === DocumentSignatures::ACTION ? 'sign' : 'approve',
                 'document' => $document,
                 'approval' => $approval,
                 'from' => $approval->requesterName(),
-                'at' => $approval->requested_at,
+                'at' => self::date($approval->requested_at),
                 'due' => $due,
                 'late' => $pendingIds->has($approval->id) && $due !== null && $due->isPast(),
                 'note' => $approval->requested_reason,
@@ -152,23 +152,30 @@ final class DocumentInbox
                 continue;
             }
             // ⓘ মেয়াদ বদলে গেছে (নবায়ন) — খবরের কাজ শেষ
-            $renewed = $document->expiry_date === null || $notice->expiry_date === null
-                || ! $document->expiry_date->isSameDay($notice->expiry_date);
+            $expires = self::date($document->expiry_date);
+            $noticed = self::date($notice->expiry_date);
+            $renewed = $expires === null || $noticed === null || ! $expires->isSameDay($noticed);
             $out[] = [
                 'key' => 'e'.$notice->id,
                 'kind' => 'expiry',
                 'document' => $document,
                 'approval' => null,
                 'from' => null,
-                'at' => $notice->created_at,
-                'due' => $document->expiry_date,
-                'late' => ! $renewed && $document->expiry_date !== null && $document->expiry_date->isPast(),
+                'at' => self::date($notice->created_at),
+                'due' => $expires,
+                'late' => ! $renewed && $expires !== null && $expires->isPast(),
                 'note' => null,
                 'done' => $renewed,
             ];
         }
 
         return $out;
+    }
+
+    /** তারিখের ঘর এক রকমে — মডেল যা-ই ফেরাক (Carbon, লেখা, বা খালি) */
+    private static function date(mixed $value): ?Carbon
+    {
+        return $value instanceof \DateTimeInterface || (is_string($value) && $value !== '') ? Carbon::parse($value) : null;
     }
 
     /**
