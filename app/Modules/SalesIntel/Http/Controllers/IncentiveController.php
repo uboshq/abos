@@ -208,6 +208,9 @@ final class IncentiveController implements HasMiddleware
     {
         $raw = (string) $request->query('month', $request->input('month', now()->format('Y-m')));
 
+        // ⓘ রিপোর্টের অঙ্ক থেকে এলে পুরো তারিখ (YYYY-MM-DD) — মাসটুকুই নেওয়া
+        $raw = preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw) === 1 ? substr($raw, 0, 7) : $raw;
+
         return preg_match('/^\d{4}-\d{2}$/', $raw) === 1 ? Carbon::createFromFormat('Y-m-d', $raw.'-01')->startOfDay() : now()->startOfMonth();
     }
 

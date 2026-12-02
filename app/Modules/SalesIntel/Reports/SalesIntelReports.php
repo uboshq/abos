@@ -122,7 +122,7 @@ final class SalesIntelReports
                 ->leftJoin('si_entry_lines as l', 'l.entry_id', '=', 'e.id')
                 ->leftJoin('inv_products as p', 'p.id', '=', 'l.product_id')
                 ->orderByDesc('e.entry_date')->orderBy('d.name')->orderBy('l.line_no')
-                ->select(['e.entry_date', DB::raw('d.name as distributor_name'), 'e.reference', self::productName(),
+                ->select(['e.id as entry_id', 'e.entry_date', DB::raw('d.name as distributor_name'), 'e.reference', self::productName(),
                     DB::raw('l.qty as qty_lifted'), DB::raw('l.qty_free'),
                     // ⓘ সারির টাকা ছাড়ের আগের; মোট টাকার এন্ট্রিতে নিট
                     DB::raw('COALESCE(l.amount, e.net_amount) as amount')]),
@@ -133,7 +133,7 @@ final class SalesIntelReports
                 ['key' => 'product_name', 'label' => 'sales_intel::field.product'],
                 ['key' => 'qty_lifted', 'label' => 'sales_intel::field.lifted', 'type' => ReportColumn::QUANTITY],
                 ['key' => 'qty_free', 'label' => 'sales_intel::field.free', 'type' => ReportColumn::QUANTITY],
-                ['key' => 'amount', 'label' => 'sales_intel::field.amount', 'type' => ReportColumn::MONEY],
+                ['key' => 'amount', 'label' => 'sales_intel::field.amount', 'type' => ReportColumn::MONEY, 'drill' => ['route' => 'sales_intel.entries.show', 'params' => ['entry' => 'entry_id'], 'label' => 'sales_intel::report.open_entry']],
             ],
         );
     }
@@ -201,7 +201,7 @@ final class SalesIntelReports
                 ->whereBetween('e.entry_date', [$f['from'], $f['to']])
                 ->join('si_distributors as d', 'd.id', '=', 'e.distributor_id')
                 ->orderByDesc('e.entry_date')
-                ->select(['e.entry_date', DB::raw('d.name as distributor_name'), 'e.method', 'e.reference', 'e.bank_name', 'e.match_status', DB::raw('e.net_amount as amount')]),
+                ->select(['e.id as entry_id', 'e.entry_date', DB::raw('d.name as distributor_name'), 'e.method', 'e.reference', 'e.bank_name', 'e.match_status', DB::raw('e.net_amount as amount')]),
             columns: [
                 ['key' => 'entry_date', 'label' => 'sales_intel::field.date', 'type' => ReportColumn::DATE],
                 ['key' => 'distributor_name', 'label' => 'sales_intel::field.distributor'],
@@ -209,7 +209,7 @@ final class SalesIntelReports
                 ['key' => 'reference', 'label' => 'sales_intel::field.reference'],
                 ['key' => 'bank_name', 'label' => 'sales_intel::field.bank'],
                 ['key' => 'match_status', 'label' => 'sales_intel::field.match'],
-                ['key' => 'amount', 'label' => 'sales_intel::field.amount', 'type' => ReportColumn::MONEY],
+                ['key' => 'amount', 'label' => 'sales_intel::field.amount', 'type' => ReportColumn::MONEY, 'drill' => ['route' => 'sales_intel.entries.show', 'params' => ['entry' => 'entry_id'], 'label' => 'sales_intel::report.open_entry']],
             ],
         );
     }
@@ -324,8 +324,8 @@ final class SalesIntelReports
                 ['key' => 'payee_name', 'label' => 'sales_intel::incentive.col_payee', 'width' => '8rem'],
                 ['key' => 'payee_count', 'label' => 'sales_intel::report.payee_count', 'type' => ReportColumn::QUANTITY],
                 ['key' => 'base_qty', 'label' => 'sales_intel::incentive.col_base_qty', 'type' => ReportColumn::QUANTITY, 'total' => false],
-                ['key' => 'base_amount', 'label' => 'sales_intel::incentive.col_base_amount', 'type' => ReportColumn::MONEY, 'total' => false],
-                ['key' => 'paid', 'label' => 'sales_intel::incentive.col_paid', 'type' => ReportColumn::MONEY],
+                ['key' => 'base_amount', 'label' => 'sales_intel::incentive.col_base_amount', 'type' => ReportColumn::MONEY, 'total' => false, 'drill' => ['route' => 'sales_intel.report.show', 'params' => ['slug' => '=daily-ims', 'from' => '@from', 'to' => '@to'], 'label' => 'sales_intel::report.open_sales']],
+                ['key' => 'paid', 'label' => 'sales_intel::incentive.col_paid', 'type' => ReportColumn::MONEY, 'drill' => ['route' => 'sales_intel.incentives.index', 'params' => ['tab' => '=calc', 'month' => '@from'], 'label' => 'sales_intel::report.open_calc']],
             ],
         );
     }
@@ -365,6 +365,8 @@ final class SalesIntelReports
                 ->orderBy('t.year')->orderBy('b.month')->orderBy('a.code')->orderByRaw('COALESCE(p.name_bn, p.name_en)')
                 ->select([
                     DB::raw("CONCAT(t.year, '-', LPAD(b.month, 2, '0')) as month"),
+                    DB::raw('t.year as plan_year'),
+                    DB::raw('b.month as plan_month'),
                     DB::raw('a.code as unit_code'),
                     DB::raw('COALESCE(a.name_bn, a.name_en) as unit_name'),
                     DB::raw("COALESCE(p.name_bn, p.name_en, '".addslashes((string) __('sales_intel::target.all_products'))."') as product_name"),
@@ -379,8 +381,8 @@ final class SalesIntelReports
                 ['key' => 'unit_name', 'label' => 'sales_intel::report.level_area'],
                 ['key' => 'product_name', 'label' => 'sales_intel::field.product'],
                 ['key' => 'budget_qty', 'label' => 'sales_intel::target.col_qty', 'type' => ReportColumn::QUANTITY],
-                ['key' => 'budget_amount', 'label' => 'sales_intel::target.col_amount', 'type' => ReportColumn::MONEY],
-                ['key' => 'achieved', 'label' => 'sales_intel::report.achieved', 'type' => ReportColumn::MONEY],
+                ['key' => 'budget_amount', 'label' => 'sales_intel::target.col_amount', 'type' => ReportColumn::MONEY, 'drill' => ['route' => 'sales_intel.targets.index', 'params' => ['tab' => '=budget', 'year' => 'plan_year', 'month' => 'plan_month'], 'label' => 'sales_intel::report.open_budget']],
+                ['key' => 'achieved', 'label' => 'sales_intel::report.achieved', 'type' => ReportColumn::MONEY, 'drill' => ['route' => 'sales_intel.report.show', 'params' => ['slug' => '=daily-ims', 'from' => '@from', 'to' => '@to'], 'label' => 'sales_intel::report.open_sales']],
                 ['key' => 'achieved_percent', 'label' => 'sales_intel::target.col_percent', 'type' => ReportColumn::PERCENT],
             ],
         );
