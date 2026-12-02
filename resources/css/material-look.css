@@ -82,7 +82,7 @@
 /* খোলা (২৮০dp): এক সারিতে আইকন আর নাম, ৫৬dp, পুরো গোল; চলতি মডিউল secondary-container ভরাট; তার পাতাগুলো নিচে */
 :root[data-ui='material'] [data-m3-nav][data-open='true'] { align-items: stretch; padding-inline: 12px; }
 :root[data-ui='material'] [data-m3-nav][data-open='true'] [data-m3-dest] {
-    flex-direction: row; width: auto; height: 56px; padding: 0 16px; gap: 12px; border-radius: 999px; font-size: 14px; line-height: 20px; letter-spacing: .01em;
+    flex-direction: row !important; width: auto !important; height: 56px !important; min-height: 56px !important; padding: 0 16px !important; gap: 12px !important; border-radius: 999px; font-size: 14px !important; line-height: 20px !important; letter-spacing: .01em; flex: none;
 }
 :root[data-ui='material'] [data-m3-nav][data-open='true'] [data-m3-ind] { width: auto; height: auto; background: none !important; }
 :root[data-ui='material'] [data-m3-nav][data-open='true'] [data-m3-label] { max-width: none; }
@@ -208,7 +208,7 @@
 :root[data-ui='material'] header[data-topbar] [data-company-branch] > button > span:first-child { display: flex !important; flex-direction: row !important; align-items: center !important; gap: 0 !important; min-width: 0; white-space: nowrap; }
 :root[data-ui='material'] header[data-topbar] [data-company-branch] > button > span:first-child > span:first-child { font: 500 14px/20px var(--m3-font) !important; color: var(--m3-on-surface) !important; overflow: hidden; text-overflow: ellipsis; }
 :root[data-ui='material'] header[data-topbar] [data-shell-branch] { background: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; height: auto !important; font: 400 14px/20px var(--m3-font) !important; color: var(--m3-on-surface-v) !important; }
-:root[data-ui='material'] header[data-topbar] [data-shell-branch]::before { content: " a0· a0"; }
+:root[data-ui='material'] header[data-topbar] [data-shell-branch]::before { content: "\00a0·\00a0"; }
 :root[data-ui='material'] header[data-topbar] [data-shell-branch] > span:first-child:not([data-shell-branch-name]) { display: none !important; }
 :root[data-ui='material'] header[data-topbar] [data-company-branch] > button > svg { display: none !important; }
 :root[data-ui='material'] header[data-topbar] [data-company-branch] > button::after { content: ""; flex: none; width: 18px; height: 18px; margin-left: 4px; background: currentColor;
@@ -345,3 +345,7 @@
 :root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .ds-tot-card > .space-y-1:first-child > :first-child > span:nth-child(2) { font: 400 36px/44px var(--m3-font) !important; color: var(--m3-on-surface) !important; }
 :root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) table tbody > tr:hover > td { background: var(--m3-hover) !important; }
 :root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .ds-picked-pill { border-left-color: var(--m3-primary) !important; }
+/* টাকার পাতার হালকা রঙিন জমিন (ABOS, ৭ নভেম্বর) — Google-এর পাতায় নেই */
+:root[data-ui='material'] main#main [data-page-kind] { background: none !important; }
+/* রেলের সারি চাপে ছোট হয় না — রেল flex-কলাম, তাই ছোট পর্দায় সারিগুলো নিজের মাপে থেকে রেলটা গড়ায় */
+:root[data-ui='material'] [data-m3-nav] > :is(a, p, div) { flex: none; }
