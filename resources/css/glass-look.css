@@ -302,7 +302,7 @@
 :root[data-ui='navy'] [data-company-branch] [data-shell-branch] > span:first-child { display: none; }
 :root[data-ui='navy'] [data-company-branch] > button { height: 2.25rem; min-height: 2.25rem; padding-inline: .75rem; }
 
-:root[data-ui='navy'] header[data-topbar] [data-shell-search] { max-width: 26.25rem; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-search] { max-width: 420px; }
 
 :root[data-ui='navy'] [data-shell-actions] { gap: 0; }
 :root[data-ui='navy'] [data-shell-actions] > :not(:first-child):not([data-profile-menu]) {
@@ -331,4 +331,4 @@
 :root[data-ui='navy'] [data-day-popup] [class*='bg-amber'], :root[data-ui='navy'] [data-day-popup] [class*='bg-yellow'],
 :root[data-ui='navy'] [data-day-popup] [class*='bg-orange'] { background: rgb(255 176 64 / .22) !important; }
 /* ⓘ খোঁজার ঘর সত্যিই ৪২০px-এর বেশি নয় — বারের ঘরটা নিজে বাড়ছিল (মাপা ৫২৫) */
-:root[data-ui='navy'] header[data-topbar] [data-shell-search] { flex: 0 1 26.25rem !important; width: 26.25rem; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-search] { flex: 0 1 420px !important; width: 420px; }
