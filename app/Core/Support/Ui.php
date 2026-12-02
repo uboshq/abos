@@ -139,6 +139,31 @@ final class Ui
              * ⓘ খোলস [[chrome/glass]] (পিছনের ছবি আর লেন্স), গড়ন [[resources/css/glass-look.css]]; ব্যবহারকারীর কাচ [[GlassPrefs]]।
              * ⛔ ABOS-এর নিজের কোনো নকশা (রঙিন টালি, রঙিন বোতাম, রঙিন পট্টি) এখানে নয় — Apple-এর নিয়মে।
              */
+            /*
+             * ⭐ Material 3 Expressive — Google-এর নকশা, নকল রূপ (মালিক, ২ ডিসেম্বর ২০২৬ রাত: "ম্যাটেরিয়াল 100% তাদের মতো"; ৩ ডিসেম্বর
+             *   উপরের বারের নমুনায় "Ok" — বাঁয়ে মডিউলের রেল, মাথায় ☰ আর ＋; উপরে লোগো · কোম্পানির চিপ · খোঁজা · অনুমোদন · ঘণ্টা · ছবি)।
+             * ⓘ খোলস [[chrome/material]] (navigation rail), গড়ন [[resources/css/material-look.css]]। চেহারার পাতায় ১ নম্বরে।
+             * ⛔ ABOS-এর নিজের কোনো নকশা (রঙিন টালি, সোনালি পাড়, রঙিন পট্টি) এখানে নয় — Google-এর রঙের ভূমিকা (colour roles) আর নিয়মে।
+             */
+            'material' => [
+                'label' => 'core.ui.material',
+                'blurb' => 'core.ui.material_blurb',
+                'imitates' => 'Google Material 3 Expressive',
+                'accent' => 'blue',
+                'commands' => 'inline',
+                'filters' => 'chips',
+                'views' => 'title',
+                'record' => 'facts',
+                'sections' => 'plain',
+                'nav' => 'rail',
+                'topnav' => 'none',
+                'band' => 'none',
+                'density' => 'comfortable',
+                'swatch' => '#0b57d0',
+                'ink' => '#1f1f1f',
+                'panel' => 'light',
+                'pathbar' => 'none',
+            ],
             'glass' => [
                 'label' => 'core.ui.glass',
                 'blurb' => 'core.ui.glass_blurb',

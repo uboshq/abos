@@ -672,3 +672,12 @@
 }
 :root[data-ui='glass'] main#main [data-dashboard-v2] a[data-tile] * { color: inherit !important; }
 :root[data-ui='glass'] main#main [data-dashboard-v2] a[data-tile]:hover { background: rgb(255 255 255 / .22) !important; }
+
+/* ══ ফর্মের ভাগের মাথা (`data-form-band`) — Apple-এর ফর্মে ভাগের নাম মোটা লেখা, রঙিন পট্টি নয় (HIG Forms: grouped sections) ══
+   ⓘ ABOS-এর রঙিন পট্টি (সবুজ "হিসাবের সারাংশ", নীল "খাতায় যা যাবে") এই রূপে নেই; ABOS Smart/Navy-তে যেমন ছিল। */
+:root[data-ui='glass'] main#main [data-form-band] {
+    background: none !important; background-image: none !important; box-shadow: none !important; border: 0 !important;
+    color: var(--glass-ink) !important; font-size: 17px !important; font-weight: 700 !important; padding: 0 2px 6px !important; margin: 0 0 12px !important;
+    border-bottom: 1px solid var(--glass-sep) !important; border-radius: 0 !important; text-shadow: var(--glass-text-shadow);
+}
+:root[data-ui='glass'] main#main [data-form-band] * { color: inherit !important; }
