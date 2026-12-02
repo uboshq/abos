@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\SalesIntel\Http\Controllers\CollectionController;
 use App\Modules\SalesIntel\Http\Controllers\DistributorController;
+use App\Modules\SalesIntel\Http\Controllers\DistributorViewController;
 use App\Modules\SalesIntel\Http\Controllers\EntryController;
 use App\Modules\SalesIntel\Http\Controllers\EntryViewController;
 use App\Modules\SalesIntel\Http\Controllers\IncentiveController;
@@ -28,6 +29,8 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     Route::post('/distributors', [DistributorController::class, 'store'])->name('distributors.store');
     Route::get('/distributors/{distributor}/edit', [DistributorController::class, 'edit'])->name('distributors.edit');
     Route::put('/distributors/{distributor}', [DistributorController::class, 'update'])->name('distributors.update');
+    // ⓘ কেবল দেখা — রিপোর্টের "শুরুর বকেয়া"-র উৎস; দেখার চাবিই যথেষ্ট ([[DistributorViewController]])
+    Route::get('/distributors/{distributor}', [DistributorViewController::class, 'show'])->whereNumber('distributor')->name('distributors.show');
 
     // ⭐ ধাপ ২ — রুট আর দোকান
     Route::get('/routes', [SalesRouteController::class, 'index'])->name('routes.index');

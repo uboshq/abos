@@ -27,18 +27,83 @@ final class SalesIntelReports
     public static function registerAll(ReportEngine $engine): void
     {
         foreach ([self::dailyIms(), self::delivery(), self::lifting(), self::distributorSummary(), self::incentive(), self::collection(),
-            self::srDaily(), self::byLevel('area'), self::byLevel('region'), self::byLevel('division'), self::budget(), self::byMonth()] as $definition) {
+            self::srDaily(), self::byLevel('area'), self::byLevel('region'), self::byLevel('division'), self::budget(), self::byMonth(), self::entries()] as $definition) {
             $engine->register($definition);
         }
     }
 
-    /** অনুমোদিত, এই কোম্পানির, তারিখের ভেতরে, মোছা নয় */
+    /** এন্ট্রির পাঁচ ধরন — পাঁচ হিসাবের কলামের একই ক্রমে */
+    public const KINDS = ['primary', 'secondary', 'delivery', 'return', 'collection'];
+
+    /**
+     * অনুমোদিত, এই কোম্পানির, তারিখের ভেতরে, মোছা নয় — আর ছাঁকনি থাকলে সেই ডিস্ট্রিবিউটর, SR বা এলাকার ঘর।
+     *
+     * ⓘ এলাকার ঘর গাছের যেকোনো তলা: ডিস্ট্রিবিউটরের টেরিটরি নিজে, বা তার বাবা (এলাকা), দাদা (অঞ্চল), পরদাদা (বিভাগ) —
+     *   [[byLevel()]] ঠিক এই সিঁড়ি বেয়েই দল বাঁধে, তাই ঘরের অঙ্ক আর ছাঁকা তালিকার মোট এক।
+     */
     private static function approved(Builder $q, array $f, string $alias = 'e'): Builder
     {
-        return $q->where("{$alias}.company_id", $f['company_id'])
+        return self::narrowed($q->where("{$alias}.company_id", $f['company_id'])
             ->where("{$alias}.status", 'approved')
             ->whereNull("{$alias}.deleted_at")
-            ->whereBetween("{$alias}.entry_date", [$f['from'], $f['to']]);
+            ->whereBetween("{$alias}.entry_date", [$f['from'], $f['to']]), $f, $alias);
+    }
+
+    /** ডিস্ট্রিবিউটর · SR · এলাকার গাছের ছাঁকনি — যেটা এসেছে (উৎস আগেই মিলিয়ে নম্বর বসিয়েছে, [[ReportFilters]]) */
+    private static function narrowed(Builder $q, array $f, string $alias): Builder
+    {
+        return $q
+            ->when(is_int($f['si_distributor_id'] ?? null), fn (Builder $w) => $w->where("{$alias}.distributor_id", $f['si_distributor_id']))
+            ->when(is_int($f['si_sr_id'] ?? null), fn (Builder $w) => $w->where("{$alias}.sr_member_id", $f['si_sr_id']))
+            ->when(is_int($f['si_geo_id'] ?? null), fn (Builder $w) => $w->whereIn("{$alias}.distributor_id", DB::table('si_distributors as fd')
+                ->join('si_geo_units as f0', 'f0.id', '=', 'fd.territory_id')
+                ->leftJoin('si_geo_units as f1', 'f1.id', '=', 'f0.parent_id')
+                ->leftJoin('si_geo_units as f2', 'f2.id', '=', 'f1.parent_id')
+                ->leftJoin('si_geo_units as f3', 'f3.id', '=', 'f2.parent_id')
+                ->where(fn (Builder $g) => $g->where('f0.id', $f['si_geo_id'])->orWhere('f1.id', $f['si_geo_id'])
+                    ->orWhere('f2.id', $f['si_geo_id'])->orWhere('f3.id', $f['si_geo_id']))
+                ->select('fd.id')));
+    }
+
+    /**
+     * এন্ট্রির তালিকা — সারাংশ রিপোর্টের প্রতিটা অঙ্কের উৎস (abos-20-এর চাওয়া, ২ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ এক সারি = এক অনুমোদিত এন্ট্রি, তার নিট টাকা — পাঁচ হিসাবের যোগ ঠিক এই ঘরটাই যোগ করে ([[sumOf()]]), তাই ঘরের অঙ্ক আর
+     *   এই তালিকার মোট এক। ⓘ আদায় কেবল ব্যাংকে মিললে — সারাংশের আদায়-কলামের একই নিয়ম।
+     * ⓘ ছাঁকনি: ধরন, ডিস্ট্রিবিউটর, SR, এলাকার গাছের যেকোনো ঘর; অঙ্কে চাপলে এন্ট্রি নিজে (কেবল দেখা)।
+     */
+    public static function entries(): ReportDefinition
+    {
+        $kinds = [];
+        foreach (self::KINDS as $kind) {
+            $kinds[$kind] = 'sales_intel::message.entry_kind.'.$kind;
+        }
+
+        return new ReportDefinition(
+            key: 'sales_intel.entries',
+            branchless: ReportDefinition::WHOLE_COMPANY,
+            title: 'sales_intel::report.entries',
+            permission: [self::PERMISSION, 'sales_intel.view'],
+            filters: ['date_range', 'si_kind', 'si_distributor_id', 'si_sr_id', 'si_geo_id'],
+            choices: ['si_kind' => $kinds],
+            query: fn (array $f) => self::approved(DB::table('si_entries as e')->where('e.company_id', $f['company_id']), $f)
+                ->when(in_array($f['si_kind'] ?? null, self::KINDS, true), fn (Builder $w) => $w->where('e.kind', $f['si_kind']))
+                ->where(fn (Builder $w) => $w->where('e.kind', '!=', 'collection')->orWhere('e.match_status', 'matched'))
+                ->join('si_distributors as d', 'd.id', '=', 'e.distributor_id')
+                ->leftJoin('si_team_members as m', 'm.id', '=', 'e.sr_member_id')
+                ->orderByDesc('e.entry_date')->orderBy('e.id')
+                ->select(['e.id as entry_id', 'e.entry_date', self::labelOf('e.kind', 'sales_intel::message.entry_kind', self::KINDS, 'kind_name'),
+                    DB::raw('d.name as distributor_name'), DB::raw('m.name as sr_name'), 'e.reference', DB::raw('e.net_amount as amount')]),
+            columns: [
+                ['key' => 'entry_date', 'label' => 'sales_intel::field.date', 'type' => ReportColumn::DATE],
+                ['key' => 'kind_name', 'label' => 'sales_intel::field.kind', 'width' => '9rem'],
+                ['key' => 'distributor_name', 'label' => 'sales_intel::field.distributor'],
+                ['key' => 'sr_name', 'label' => 'sales_intel::field.sr'],
+                ['key' => 'reference', 'label' => 'sales_intel::field.reference'],
+                ['key' => 'amount', 'label' => 'sales_intel::field.amount', 'type' => ReportColumn::MONEY,
+                    'drill' => ['route' => 'sales_intel.entries.show', 'params' => ['entry' => 'entry_id'], 'label' => 'sales_intel::report.open_entry']],
+            ],
+        );
     }
 
     /** পণ্যের নাম, মোট টাকার এন্ট্রিতে "পণ্য ছাড়া" */
@@ -153,16 +218,28 @@ final class SalesIntelReports
             self::sumOf('return', 'return_total'), self::sumOf('collection', 'collection_total')];
     }
 
-    /** @return list<array<string, mixed>> */
-    private static function fiveColumns(): array
+    /**
+     * পাঁচ হিসাবের কলাম — প্রতিটা অঙ্কে চাপলে সেই ধরনের এন্ট্রির তালিকা ([[entries()]]), এই সারির ছাঁকনিতে আর একই সময়ে।
+     *
+     * ⓘ `$row` — সারির কোন ঘর কোন ছাঁকনি হয় (যেমন `['si_distributor_id' => 'distributor_id']`); সময় না বললে রিপোর্টের নিজের
+     *   শুরু-শেষ (`@from`, `@to`), বললে সারির ঘর (দিন ধরে বা মাস ধরে ভাগ করা রিপোর্টে)।
+     *
+     * @param  array<string, string>  $row
+     * @return list<array<string, mixed>>
+     */
+    private static function fiveColumns(array $row = []): array
     {
-        return [
-            ['key' => 'primary_total', 'label' => 'sales_intel::dashboard.kpi.primary', 'type' => ReportColumn::MONEY],
-            ['key' => 'secondary_total', 'label' => 'sales_intel::dashboard.kpi.secondary', 'type' => ReportColumn::MONEY],
-            ['key' => 'delivery_total', 'label' => 'sales_intel::dashboard.kpi.delivery', 'type' => ReportColumn::MONEY],
-            ['key' => 'return_total', 'label' => 'sales_intel::dashboard.kpi.return', 'type' => ReportColumn::MONEY],
-            ['key' => 'collection_total', 'label' => 'sales_intel::report.collection_matched', 'type' => ReportColumn::MONEY],
-        ];
+        $labels = ['primary' => 'sales_intel::dashboard.kpi.primary', 'secondary' => 'sales_intel::dashboard.kpi.secondary',
+            'delivery' => 'sales_intel::dashboard.kpi.delivery', 'return' => 'sales_intel::dashboard.kpi.return', 'collection' => 'sales_intel::report.collection_matched'];
+        $out = [];
+
+        foreach (self::KINDS as $kind) {
+            $out[] = ['key' => $kind.'_total', 'label' => $labels[$kind], 'type' => ReportColumn::MONEY,
+                'drill' => ['route' => 'sales_intel.report.show', 'label' => 'sales_intel::report.open_entries',
+                    'params' => ['slug' => '=entries', 'si_kind' => '='.$kind, 'from' => '@from', 'to' => '@to', ...$row]]];
+        }
+
+        return $out;
     }
 
     /** ৪ · ডিস্ট্রিবিউটর সারাংশ — পাঁচ হিসাব আর শুরুর বকেয়া */
@@ -177,12 +254,13 @@ final class SalesIntelReports
                 ->join('si_distributors as d', 'd.id', '=', 'e.distributor_id')
                 ->groupBy('d.id', 'd.code', 'd.name', 'd.opening_due')
                 ->orderBy('d.code')
-                ->select([DB::raw('d.code as distributor_code'), DB::raw('d.name as distributor_name'), DB::raw('d.opening_due'), ...self::fiveSums()]),
+                ->select([DB::raw('d.id as distributor_id'), DB::raw('d.code as distributor_code'), DB::raw('d.name as distributor_name'), DB::raw('d.opening_due'), ...self::fiveSums()]),
             columns: [
                 ['key' => 'distributor_code', 'label' => 'sales_intel::field.code', 'width' => '8rem'],
                 ['key' => 'distributor_name', 'label' => 'sales_intel::field.distributor'],
-                ['key' => 'opening_due', 'label' => 'sales_intel::field.opening_due', 'type' => ReportColumn::MONEY],
-                ...self::fiveColumns(),
+                ['key' => 'opening_due', 'label' => 'sales_intel::field.opening_due', 'type' => ReportColumn::MONEY,
+                    'drill' => ['route' => 'sales_intel.distributors.show', 'params' => ['distributor' => 'distributor_id'], 'label' => 'sales_intel::report.open_distributor']],
+                ...self::fiveColumns(['si_distributor_id' => 'distributor_id']),
             ],
         );
     }
@@ -226,12 +304,13 @@ final class SalesIntelReports
                 ->join('si_team_members as m', 'm.id', '=', 'e.sr_member_id')
                 ->groupBy('e.entry_date', 'm.id', 'm.code', 'm.name')
                 ->orderByDesc('e.entry_date')->orderBy('m.name')
-                ->select(['e.entry_date', DB::raw('m.code as sr_code'), DB::raw('m.name as sr_name'), ...self::fiveSums()]),
+                ->select(['e.entry_date', DB::raw('m.id as sr_id'), DB::raw('m.code as sr_code'), DB::raw('m.name as sr_name'), ...self::fiveSums()]),
             columns: [
                 ['key' => 'entry_date', 'label' => 'sales_intel::field.date', 'type' => ReportColumn::DATE],
                 ['key' => 'sr_code', 'label' => 'sales_intel::field.code', 'width' => '7rem'],
                 ['key' => 'sr_name', 'label' => 'sales_intel::field.sr'],
-                ...self::fiveColumns(),
+                // ⓘ দিন ধরে ভাগ — তালিকা সেই দিনেরই
+                ...self::fiveColumns(['si_sr_id' => 'sr_id', 'from' => 'entry_date', 'to' => 'entry_date']),
             ],
         );
     }
@@ -259,12 +338,12 @@ final class SalesIntelReports
 
                 return $q->groupBy("g{$depth}.id", "g{$depth}.code", "g{$depth}.name_bn", "g{$depth}.name_en")
                     ->orderBy("g{$depth}.code")
-                    ->select([DB::raw("g{$depth}.code as unit_code"), DB::raw("COALESCE(g{$depth}.name_bn, g{$depth}.name_en) as unit_name"), ...self::fiveSums()]);
+                    ->select([DB::raw("g{$depth}.id as unit_id"), DB::raw("g{$depth}.code as unit_code"), DB::raw("COALESCE(g{$depth}.name_bn, g{$depth}.name_en) as unit_name"), ...self::fiveSums()]);
             },
             columns: [
                 ['key' => 'unit_code', 'label' => 'sales_intel::field.code', 'width' => '8rem'],
                 ['key' => 'unit_name', 'label' => 'sales_intel::report.level_'.$level],
-                ...self::fiveColumns(),
+                ...self::fiveColumns(['si_geo_id' => 'unit_id']),
             ],
         );
     }
@@ -399,10 +478,13 @@ final class SalesIntelReports
             query: fn (array $f) => self::approved(DB::table('si_entries as e')->where('e.company_id', $f['company_id']), $f)
                 ->groupByRaw("DATE_FORMAT(e.entry_date, '%Y-%m')")
                 ->orderByRaw("DATE_FORMAT(e.entry_date, '%Y-%m')")
-                ->select([DB::raw("DATE_FORMAT(e.entry_date, '%Y-%m') as month"), ...self::fiveSums()]),
+                ->select([DB::raw("DATE_FORMAT(e.entry_date, '%Y-%m') as month"), ...self::fiveSums()])
+                // ⓘ মাসের প্রথম আর শেষ দিন, রিপোর্টের নিজের সীমার ভিতরে — অঙ্কে চাপলে ঠিক ঐ দিনগুলোর এন্ট্রি
+                ->selectRaw("GREATEST(DATE_FORMAT(MIN(e.entry_date), '%Y-%m-01'), ?) as month_from", [$f['from']])
+                ->selectRaw('LEAST(LAST_DAY(MIN(e.entry_date)), ?) as month_to', [$f['to']]),
             columns: [
                 ['key' => 'month', 'label' => 'sales_intel::report.month', 'width' => '8rem'],
-                ...self::fiveColumns(),
+                ...self::fiveColumns(['from' => 'month_from', 'to' => 'month_to']),
             ],
         );
     }

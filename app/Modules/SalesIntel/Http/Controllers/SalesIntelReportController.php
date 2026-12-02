@@ -30,6 +30,8 @@ final class SalesIntelReportController extends Controller implements HasMiddlewa
         'by-division' => 'sales_intel.by_division',
         'budget' => 'sales_intel.budget',
         'by-month' => 'sales_intel.by_month',
+        // ⓘ মেনুতে নেই — সারাংশের অঙ্ক থেকে খোলে (সেই সারির এন্ট্রি)
+        'entries' => 'sales_intel.entries',
     ];
 
     public function __construct(

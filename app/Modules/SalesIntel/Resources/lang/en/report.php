@@ -28,4 +28,12 @@ return [
     'open_sales' => 'Open the sales for this period — :amount',
     'open_budget' => 'Open the budget month — :amount',
     'notice' => 'Approved entries only; collection only once bank-matched. Primary, secondary, delivery, returns and collection sit in separate columns and are never added together.',
+    'entries' => 'Entries (approved)',
+    'open_entries' => 'Open these entries — :amount',
+    'open_distributor' => 'Open the distributor — :amount',
+    'filter_distributor' => 'Distributor',
+    'filter_sr' => 'SR',
+    'filter_geo' => 'Area (territory up to division)',
+    'filter_kind' => 'Kind',
+    'this_month' => 'This month',
 ];

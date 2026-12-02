@@ -122,6 +122,13 @@ return [
     // ⭐ রিপোর্টের সংজ্ঞা — ReportEngine এখান থেকে নিবন্ধন করে (নমুনা v3-এর পর্দা ১২)
     'reports' => [\App\Modules\SalesIntel\Reports\SalesIntelReports::class],
 
+    // ⓘ এন্ট্রির তালিকার ছাঁকনি — সারাংশের অঙ্ক থেকে সেই সারির এন্ট্রিগুলো খোলে ([[SalesIntelReports::entries()]]); নাম `si_`-দিয়ে, অন্য মডিউলের সাথে না মিশতে
+    'report_filters' => [
+        'si_distributor_id' => \App\Modules\SalesIntel\Reports\Filters\DistributorFilter::class,
+        'si_sr_id' => \App\Modules\SalesIntel\Reports\Filters\SrFilter::class,
+        'si_geo_id' => \App\Modules\SalesIntel\Reports\Filters\GeoFilter::class,
+    ],
+
     // ⭐ অনুমোদন ABOS-এর ইঞ্জিনে (পরিকল্পনা §৫) — ছক না থাকলে স্বয়ংক্রিয় পাশ নেই, AM-এর যাচাই ([[EntryService]])
     'approvals' => ['entry' => 'sales_intel::message.entry_approval', 'target_plan' => 'sales_intel::target.approval'],
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\SalesIntel;
 
 use App\Core\Support\CompanyContext;
+use App\Core\Support\Money;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
@@ -257,6 +258,75 @@ final class TheTargetsLockAndTheIncentivePaysOnlyApprovedSalesTest extends TestC
 
         $ims = (array) app(\App\Core\Engines\Report\ReportEngine::class)->run('sales_intel.daily_ims', ['from' => '2026-12-01', 'to' => '2026-12-31'], 1, 1000)->rows[0];
         $this->assertSame((int) $entry->id, (int) $ims['entry_id']);
+    }
+
+    /**
+     * ⭐ সারাংশের প্রতিটা অঙ্ক তার উৎস খোলে, আর খোলা তালিকার মোট ঠিক সেই অঙ্ক — ছয় সারাংশ × পাঁচ ধরন (abos-20-এর চাওয়া, ২ ডিসেম্বর ২০২৬)।
+     * ⓘ দুই ডিস্ট্রিবিউটর দুই এলাকায়, দুই মাস, আদায়ের একটা ব্যাংকে মেলেনি, একটা এন্ট্রি অপেক্ষায় — ছাঁকনি ঢিলা হলে মোট মিলত না।
+     */
+    public function test_every_summary_figure_opens_the_entries_that_add_up_to_it(): void
+    {
+        $service = app(EntryService::class);
+        $region = GeoUnit::query()->where('code', 'DHK-N')->firstOrFail();
+        $uttara = GeoUnit::query()->create(['parent_id' => $region->id, 'level' => 'area', 'code' => 'UTT', 'name_bn' => 'উত্তরা']);
+        $sector = GeoUnit::query()->create(['parent_id' => $uttara->id, 'level' => 'territory', 'code' => 'UTT-7', 'name_bn' => 'সেক্টর ৭']);
+        $other = Distributor::query()->create(['code' => 'D-0301', 'name' => 'করিম এন্টারপ্রাইজ', 'territory_id' => $sector->id]);
+
+        $entry = function (Distributor $d, string $kind, string $gross, string $date, bool $approve = true) use ($service) {
+            $e = $service->submit($service->save(['kind' => $kind, 'mode' => 'value', 'entry_date' => $date, 'distributor_id' => $d->id,
+                'sr_member_id' => $kind === 'secondary' ? $this->sr->id : null, 'source' => 'sr', 'gross' => $gross] + ($kind === 'collection' ? ['method' => 'bank'] : []), $this->writer), $this->writer);
+            if ($approve) {
+                $service->decide($e, $this->owner, 'approved');
+            }
+
+            return $e;
+        };
+        $entry($this->distributor, 'primary', '116659.20', '2026-12-01');
+        $entry($this->distributor, 'primary', '1000', '2026-11-20');
+        $entry($this->distributor, 'secondary', '46500', '2026-12-01');
+        $entry($this->distributor, 'secondary', '999', '2026-12-01', false);
+        $entry($this->distributor, 'delivery', '30000', '2026-12-01');
+        $entry($this->distributor, 'return', '1200', '2026-12-01');
+        $service->match($entry($this->distributor, 'collection', '40000', '2026-12-01')->fresh(), $this->owner, true);
+        $entry($this->distributor, 'collection', '5000', '2026-12-01');   // ⓘ ব্যাংকে মেলেনি — কোথাও গোনা নয়
+        $entry($other, 'primary', '70000', '2026-12-01');
+
+        $engine = app(\App\Core\Engines\Report\ReportEngine::class);
+        $f = ['from' => '2026-11-01', 'to' => '2026-12-31'];
+        $checked = 0;
+        $nonZero = 0;
+
+        foreach (['sales_intel.distributor_summary', 'sales_intel.sr_daily', 'sales_intel.by_area', 'sales_intel.by_region', 'sales_intel.by_division', 'sales_intel.by_month'] as $key) {
+            $report = $engine->get($key);
+            foreach ($engine->run($key, $f, 1, 1000)->rows as $row) {
+                $row = (array) $row;
+                foreach ($report->columns as $column) {
+                    if (! str_ends_with($column->key, '_total')) {
+                        continue;
+                    }
+                    $href = $column->drillHref($row, $f);
+                    $this->assertNotNull($href, "⛔ {$key}.{$column->key}: অঙ্কে চাপলে কিছু খোলে না");
+                    $this->assertStringContainsString('/reports/entries', (string) $href);
+                    parse_str((string) parse_url((string) $href, PHP_URL_QUERY), $asked);
+                    $listed = Money::sumOf($engine->run('sales_intel.entries', $asked, 1, 1000)->rows, fn ($r) => (string) ((array) $r)['amount']);
+                    $this->assertSame(0, bccomp($listed, (string) $row[$column->key], 4),
+                        "⛔ {$key}.{$column->key}: ঘরে ".$row[$column->key].", খোলা তালিকার মোট {$listed}");
+                    $checked++;
+                    $nonZero += bccomp((string) $row[$column->key], '0', 4) !== 0 ? 1 : 0;
+                }
+            }
+        }
+
+        $this->assertGreaterThan(30, $checked);
+        $this->assertGreaterThan(10, $nonZero, 'সব ঘর শূন্য — পরীক্ষাটা কিছুই প্রমাণ করল না');
+
+        // ⓘ শুরুর বকেয়া — ডিস্ট্রিবিউটরের নিজের পাতা, দেখার চাবিতেই খোলে
+        $row = (array) collect($engine->run('sales_intel.distributor_summary', $f, 1, 1000)->rows)->first(fn ($r) => ((array) $r)['distributor_code'] === 'D-0217');
+        $opening = collect($engine->get('sales_intel.distributor_summary')->columns)->firstWhere('key', 'opening_due');
+        $reader = $this->person(['sales_intel.view', 'sales_intel.report']);
+        $this->actingAs($reader)->get((string) $opening->drillHref($row, $f))->assertOk()->assertSee('রহমান ট্রেডার্স');
+        $this->actingAs($reader)->get(route('sales_intel.report.show', ['slug' => 'entries', 'si_kind' => 'primary', 'si_distributor_id' => $this->distributor->id] + $f))
+            ->assertOk()->assertSee('রহমান ট্রেডার্স')->assertDontSee('করিম এন্টারপ্রাইজ');
     }
 
     private function approvedPlan(): TargetPlan
