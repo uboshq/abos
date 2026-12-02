@@ -174,53 +174,21 @@
 
                 {{-- ⓘ পণ্যের খবর — নামের ঠিক নিচে, লটের বাক্সের বাঁয়ে (মালিক, ২৬ নভেম্বর ২০২৬): আলাদা সারি নয়, তাই নিচের ঘরগুলো উপরে ওঠে --}}
                 {{-- ABOS-এ এই খবর রঙিন টাইলে (নিচে) --}}
-                @unless (($abosLook ?? false))
-                <div x-show="picked" x-cloak class="mt-0.5 flex flex-wrap gap-x-4 ps-11 text-2xs text-(--color-ink-muted)">
-                    <span>{{ __('purchase::message.on_hand') }}: <b class="num text-(--color-ink)" x-text="qty((picked && picked.on_hand))"></b></span>
-                    <span x-show="(picked && picked.last_rate) > 0" x-cloak>{{ __('purchase::message.last_rate') }}:
-                        <b class="num text-(--color-ink)" x-text="money((picked && picked.last_rate))"></b></span>
-                    <span x-show="entry.sales_price" x-cloak>{{ __('purchase::field.sales_rate') }}:
-                        <b class="num text-(--color-ink)" x-text="money(entry.sales_price)"></b></span>
-                </div>
-                @endunless
+                
                 </div>
 
                 {{-- ⭐ লট — পণ্যের ডানে, হলুদ বাক্সে (নমুনা v9); কেবল লট রাখা পণ্যে। লিখলে সেটাই, খালি রাখলে সংরক্ষণে কাগজের
                      তারিখে নিজে বসে (`261126/01-LOT`, [[PurchaseLots]]) — আগের মতোই (মালিক, ২৬ নভেম্বর ২০২৬)।
                      ⓘ `x-if` — প্রতিটা পণ্য বাছায় ঘরগুলো নতুন করে বসে, তাই তারিখের ঘর আগের পণ্যের মেয়াদ ধরে রাখে না। --}}
                 {{-- ABOS-এ লটের তিন ঘর সোনালি লটের টাইলের ভেতরে (নিচে) --}}
-                @unless (($abosLook ?? false))
-                <template x-if="picked && picked.track_batch">
-                    <div data-lot-fields class="grid w-[42%] shrink-0 grid-cols-3 gap-2 rounded-(--radius-field)
-                                bg-(--color-badge-pending-bg) px-2 py-1.5">
-                        <label class="block min-w-0">
-                            <span class="block truncate text-2xs text-(--color-badge-pending-ink)">{{ __('inventory::field.batch_no') }}</span>
-                            <input type="text" maxlength="60" autocomplete="off" data-lot-field x-model="entry.batch_no"
-                                   :placeholder="lotHint" @keydown.enter.prevent="lotNext($event)"
-                                   class="h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
-                        </label>
-                        <div class="min-w-0">
-                            <span class="block truncate text-2xs text-(--color-badge-pending-ink)">{{ __('inventory::field.expiry_date') }}</span>
-                            <x-ui.date dense name="entry_expiry_date" bind-iso="entry.expiry_date" bind-model="entry.expiry_date"
-                                       data-lot-field x-on:keydown.enter.prevent="lotNext($event)" class="text-sm" />
-                        </div>
-                        <label class="block min-w-0">
-                            <span class="block truncate text-2xs text-(--color-badge-pending-ink)">{{ __('inventory::field.mrp') }}</span>
-                            <input type="number" step="0.01" min="0" inputmode="decimal" data-lot-field x-model="entry.mrp"
-                                   @keydown.enter.prevent="lotNext($event)"
-                                   class="num h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-end text-sm">
-                        </label>
-                    </div>
-                </template>
-                @endunless
+                
                 {{-- ⭐ অনেক পণ্য — খোঁজার সারির একদম ডানে, ঘর খালি করুন-এর ঠিক উপরে (মালিক, ২৯ নভেম্বর ২০২৬) — কেবল ABOS-এর রূপে।
                      ⓘ চাপলে পুরো পর্দার শীট (ক্রয়দর · বিক্রয়দর · লট; মালিকের ok, ৩০ নভেম্বর ২০২৬) — [[many-sheet.blade.php]] --}}
-                @if (($abosLook ?? false))
                     <button type="button" class="ds-many-btn pv2-many shrink-0" @click="openMany()" aria-haspopup="dialog" data-many-items>
                         <x-ui.licon name="list-plus" :size="18" />
                         <span>{{ __('sales::field.btn_many') }}</span>
                     </button>
-                @endif
+                
                 </div>
 
 
@@ -268,16 +236,15 @@
                             $fr = fn (float $n) => 'minmax(0,'.$n.'fr)';
                             // ⓘ ABOS-এর রূপে উপরের টাইলের লেখা ধরাতে (শেষ ক্রয়দর ৳…, লট/মেয়াদের ঘর, ছাড়ের ঘর কেটে যাচ্ছিল —
                             //   Playwright ১৯২০, ২৮ নভেম্বর ২০২৬): দর, ছাড় আর লটের তিন ঘর একটু চওড়া, পরিমাণ/একক একটু সরু; নকলের রূপ আগের মতো
-                            $a = (bool) ($abosLook ?? false);
-                            $cols = [$fr($a ? 0.9 : 1), $fr($a ? 1 : 1.25)];                                   // পরিমাণ, একক
-                            if ($show['free_qty']) { array_push($cols, $fr(0.9), $fr($a ? 1 : 1.25)); }       // ফ্রি, ফ্রি-র একক
-                            array_push($cols, $fr(0.9), $fr($a ? 1.4 : 1.2), $fr($a ? 1.05 : 0.9), $fr($a ? 1.05 : 0.9), $fr(1.2)); // মোট, ক্রয়দর, মার্কআপ, মার্জিন, বিক্রয়দর
-                            if ($show['line_discount']) { $cols[] = $fr($a ? 1.5 : 1.2); }
+                                                        $cols = [$fr(0.9), $fr(1)];                                   // পরিমাণ, একক
+                            if ($show['free_qty']) { array_push($cols, $fr(0.9), $fr(1)); }       // ফ্রি, ফ্রি-র একক
+                            array_push($cols, $fr(0.9), $fr(1.4), $fr(1.05), $fr(1.05), $fr(1.2)); // মোট, ক্রয়দর, মার্কআপ, মার্জিন, বিক্রয়দর
+                            if ($show['line_discount']) { $cols[] = $fr(1.5); }
                             if ($show['vat']) { $cols[] = $fr(1.5); }
-                            array_push($cols, $fr($a ? 1.6 : 1.3), $a ? '300px' : 'auto'); // ⓘ ABOS-এ বোতামের কলাম বাঁধা px-এ, যাতে টাইলের সারি আর ঘরের সারি হুবহু এক কলামে (মালিক, ২৮ নভেম্বর ২০২৬)                                  // টাকা, বোতাম
+                            array_push($cols, $fr(1.6), '300px'); // ⓘ ABOS-এ বোতামের কলাম বাঁধা px-এ, যাতে টাইলের সারি আর ঘরের সারি হুবহু এক কলামে (মালিক, ২৮ নভেম্বর ২০২৬)                                  // টাকা, বোতাম
                         @endphp
                         {{-- 🎨 v2 (নমুনা ২৭ নভেম্বর): পণ্যের খবর রঙিন টাইলে, প্রতিটা নিচের ঘরের ঠিক উপরে — কেবল ABOS-এর রূপে --}}
-                        @if (($abosLook ?? false))
+                        
                             @php $restSpan = 1 + ($show['line_discount'] ? 1 : 0) + ($show['vat'] ? 1 : 0); @endphp
                             <div class="pv2-tiles" x-show="picked" x-cloak style="grid-template-columns: {{ implode(' ', $cols) }}" data-product-tiles>
                                 <div class="pv2-t pv2-green" style="grid-column: span 2" data-tile="stock">
@@ -338,7 +305,7 @@
                                     </button>
                                 </div>
                             </div>
-                        @endif
+                        
                         {{-- ⭐ এই সারির যেকোনো ঘরে Enter = "কার্টে দিন" (মালিক, ২৬ নভেম্বর ২০২৬) --}}
                         <div @keydown.enter.prevent="addToCart()" class="grid items-end gap-1.5 [&>label]:min-w-0 [&>label>span]:truncate
                                     [&_input]:px-1.5 [&_select]:px-1"
@@ -530,33 +497,20 @@
                                      x-text="money(entryNet)"></div>
                             </label>
 
-                            <div class="flex shrink-0 items-end gap-0.5 {{ ($abosLook ?? false) ? 'pv2-cartcell' : '' }}">
+                            <div class="flex shrink-0 items-end gap-0.5 {{ 'pv2-cartcell' }}">
                                 {{-- ⓘ উপহার — পণ্যটা কার্টে বসিয়ে তার ঠিক নিচে উপহারের সারি খোলে, বিক্রয়ের মতো ([[giftForThisLine()]]) --}}
                                 {{-- ⓘ ABOS-এর রূপে উপহার আর ঘর খালি করুন উপরের টাইলের সারিতে; এখানে কেবল চওড়া "কার্টে দিন" --}}
-                                @unless (($abosLook ?? false))
-                                <button type="button" @click="giftForThisLine()" :disabled="! picked"
-                                        class="h-(--spacing-field) rounded-(--radius-field) border px-1.5 text-sm font-semibold disabled:opacity-40"
-                                        style="border-color: var(--color-module-purchase); color: var(--color-module-purchase);
-                                               background: var(--color-badge-warning-bg)">
-                                    {{ __('purchase::action.gift_short') }}
-                                </button>
-                                @endunless
+                                
 
                                 <button type="button" @click="addToCart()" :disabled="! picked" data-cart-button
                                         class="h-(--spacing-field) whitespace-nowrap rounded-(--radius-field) bg-(--color-success) px-2 text-sm font-semibold
                                                text-(--color-ink-inverse) hover:bg-(--color-success-hover) disabled:opacity-40">
                                     {{-- ⓘ কার্টের সারি উপরে খোলা থাকলে "হালনাগাদ করুন" — নতুন সারি নয়, সেটাই বদলায় --}}
-                                    <span x-show="editingKey === null" class="inline-flex items-center gap-2">@if (($abosLook ?? false))<x-ui.licon name="shopping-cart" :size="22" />@else＋@endif {{ __('purchase::action.add_to_cart') }}</span>
+                                    <span x-show="editingKey === null" class="inline-flex items-center gap-2"><x-ui.licon name="shopping-cart" :size="22" /> {{ __('purchase::action.add_to_cart') }}</span>
                                     <span x-show="editingKey !== null" x-cloak data-update-line>{{ __('purchase::action.update_line') }}</span>
                                 </button>
 
-                                @unless (($abosLook ?? false))
-                                <button type="button" @click="clearEntry()"
-                                        class="h-(--spacing-field) whitespace-nowrap rounded-(--radius-field) bg-(--color-badge-danger-bg) px-1.5 text-sm font-semibold
-                                               text-(--color-badge-danger-ink) hover:bg-(--color-surface-hover)">
-                                    {{ __('purchase::action.clear_data') }}
-                                </button>
-                                @endunless
+                                
                             </div>
                         </div>
 
