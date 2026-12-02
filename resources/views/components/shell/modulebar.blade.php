@@ -451,15 +451,17 @@
                 }
 
                 // ⭐ বারের ঘর বাঁয়ের মেনুর ক্রমে, অতিথিসহ ([[MenuLook::barOrder()]]; মালিক, ২ ডিসেম্বর ২০২৬ — বিক্রয়ে "গ্রাহক" শেষে ছিল)
-                //   ⓘ ভাঁজের জায়গা তার প্রথম "শুরু"-নয় সারির দলে — অতিথির প্রথম সারি তার ড্যাশবোর্ড ("শুরু"), সেটা ধরলে বাকি নিয়ন্ত্রণ
-                //   আর অফারও সামনে চলে আসত
+                //   ⓘ ভাঁজের জায়গা তার বেশির ভাগ সারির দলে, "শুরু" বাদে (সমান হলে আগে যেটা আসে) — অতিথির প্রথম সারি তার ড্যাশবোর্ড
+                //   ("শুরু"), সেটা ধরলে বাকি নিয়ন্ত্রণ আর অফারও সামনে আসত; আর হিসাবের "রিপোর্ট" ভাঁজের প্রথম সারি দিনের খাতা ("দৈনিক"),
+                //   প্রথমটা ধরলে রিপোর্ট তৃতীয় ঘরে বসত (demo-তে মাপা, ২ ডিসেম্বর ২০২৬)
                 $cells = $cells->values();
                 $cells = collect(\App\Core\Navigation\MenuLook::barOrder(
                     (string) ($current['code'] ?? ''),
                     $cells->map(function ($c) use ($lookFor) {
-                        $kinds = (isset($c['fold']) ? $c['items'] : collect([$c['tab']]))->map(fn ($r) => $lookFor($r)['kind']);
+                        $kinds = (isset($c['fold']) ? $c['items'] : collect([$c['tab']]))->map(fn ($r) => $lookFor($r)['kind'])->values();
+                        $counts = array_count_values($kinds->filter(fn ($k) => $k !== null && $k !== 'start')->all());
 
-                        return $kinds->first(fn ($k) => $k !== null && $k !== 'start') ?? $kinds->first();
+                        return $counts === [] ? $kinds->first() : array_search(max($counts), $counts, true);
                     })->all(),
                 ))->map(fn (int $i) => $cells[$i]);
             @endphp
