@@ -230,6 +230,8 @@ return [
 
     // মাস বন্ধ ও খোলা
     'month' => 'Month',
+    'gross_margin' => 'Gross margin',
+    'net_margin' => 'Net margin',
     'closed' => 'Closed',
     'open' => 'Open',
     'reason' => 'Reason',

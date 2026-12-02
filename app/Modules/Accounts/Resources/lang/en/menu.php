@@ -37,6 +37,7 @@ return [
     'loans' => 'Loans',
     'inflow' => 'Money In',
     'monthly_cash' => 'Monthly cash in & out',
+    'monthly_profit_loss' => 'Profit & Loss by month',
     'cheque_register' => 'Cheque report',
     'party_target' => 'Target vs collection by party',
     'party_target_areas' => 'Target vs collection by area',

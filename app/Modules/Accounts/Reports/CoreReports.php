@@ -46,6 +46,8 @@ final class CoreReports
         $engine->register(self::incomeByHead());
         // ⭐ মাসওয়ারি টাকা আসা-যাওয়া — মালিকের নির্দেশ, ১ অক্টোবর ২০২৬
         $engine->register(MonthlyCashReport::definition());
+        // ⭐ মাস ধরে লাভ-ক্ষতি — বাকি রিপোর্টের তালিকা ১.৩ (২ ডিসেম্বর ২০২৬)
+        $engine->register(MonthlyProfitLossReport::definition());
         // ⭐ চেকের খাতা — রিপোর্ট সেন্টার ধাপ ৪ (২ অক্টোবর ২০২৬)
         ChequeReports::registerAll($engine);
         // ⭐ খরচের বিশ্লেষণ — আগের সময়ের সাথে তুলনা, সবচেয়ে বড় খরচ (রিপোর্ট সেন্টার ধাপ ৪)
@@ -842,7 +844,7 @@ final class CoreReports
      *
      * @return array{label: string, bindings: list<string>, gross: string, rank: string}
      */
-    private static function plSections(int $companyId): array
+    public static function plSections(int $companyId): array
     {
         $in = fn (array $codes) => 'ledger_entries.account_id IN ('.(implode(',', self::subtreeIds($companyId, $codes)) ?: '0').')';
         // ⓘ ৪১২০ আদায়ে ছাড়ও — বিক্রয়ের বিপরীত, তাই বিক্রয় ভাগেই ([[StandardChart::NET_SALES]], fe-র D3)

@@ -16,6 +16,7 @@ use App\Modules\Accounts\Reports\ChequeReports;
 use App\Modules\Accounts\Reports\ExpenseAnalysisReport;
 use App\Modules\Accounts\Reports\FixedAssetReports;
 use App\Modules\Accounts\Reports\MonthlyCashReport;
+use App\Modules\Accounts\Reports\MonthlyProfitLossReport;
 use App\Modules\Accounts\Reports\PartyLedgerReports;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -99,6 +100,8 @@ class ReportController extends Controller implements HasMiddleware
         'cash-flow' => 'accounts.cash_flow',
         // ⭐ মাসওয়ারি টাকা আসা-যাওয়া (১ অক্টোবর ২০২৬)
         'monthly-cash' => MonthlyCashReport::KEY,
+        // ⭐ মাস ধরে লাভ-ক্ষতি — বাকি রিপোর্টের তালিকা ১.৩ (২ ডিসেম্বর ২০২৬)
+        'monthly-profit-loss' => MonthlyProfitLossReport::KEY,
         // ⭐ চেকের খাতা — আগামী তারিখের, আজ জমার, ফেরত (২ অক্টোবর ২০২৬)
         'cheque-register' => ChequeReports::KEY,
         /*
@@ -130,7 +133,7 @@ class ReportController extends Controller implements HasMiddleware
      * ⛔ রেওয়ামিল আর খাত-ধরে আয়-খরচও — অডিট ম১৩/ম১৮ (১০ অক্টোবর ২০২৬): এগুলোর যোগফলই লাভ-ক্ষতি, তাই লাভ-ক্ষতির চাবি ছাড়া
      * খোলা থাকলে মুনাফার প্রশ্নটা পাশের দরজা দিয়ে উত্তর পেত। ⓘ সংজ্ঞার `permission`-ও একই (রিপোর্ট-কেন্দ্র আর ফোন সেটা পড়ে)।
      */
-    private const FINAL_ACCOUNTS = ['profit-loss', 'balance-sheet', 'cash-flow', 'branches', 'trial-balance', 'expense-by-head', 'income-by-head'];
+    private const FINAL_ACCOUNTS = ['profit-loss', 'balance-sheet', 'cash-flow', 'branches', 'trial-balance', 'expense-by-head', 'income-by-head', 'monthly-profit-loss'];
 
     public function __construct(
         private readonly ReportEngine $reports,
