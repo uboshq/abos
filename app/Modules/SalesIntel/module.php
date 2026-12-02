@@ -63,10 +63,11 @@ return [
             ['label' => 'sales_intel::menu.primary', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'primary'], 'permission' => 'sales_intel.entry.create'],
             $soon('distributor-summary', 'distributor_summary'),
             $soon('reconcile', 'reconcile'),
-            $soon('incentive-schemes', 'incentive_schemes'),
-            $soon('incentive-calc', 'incentive_calc'),
-            $soon('budget', 'budget'),
-            $soon('targets', 'targets'),
+            // ⭐ নমুনা v3-এর পর্দা ১০–১১ (abos-82) — ইনসেনটিভের নিয়ম ও হিসাব, বাজেট ও লক্ষ্য
+            ['label' => 'sales_intel::menu.incentive_schemes', 'icon' => 'list', 'route' => 'sales_intel.incentives.index', 'permission' => 'sales_intel.view'],
+            ['label' => 'sales_intel::menu.incentive_calc', 'icon' => 'list', 'route' => 'sales_intel.incentives.index', 'route_params' => ['tab' => 'calc'], 'permission' => 'sales_intel.view'],
+            ['label' => 'sales_intel::menu.budget', 'icon' => 'list', 'route' => 'sales_intel.targets.index', 'route_params' => ['tab' => 'budget'], 'permission' => 'sales_intel.view'],
+            ['label' => 'sales_intel::menu.targets', 'icon' => 'list', 'route' => 'sales_intel.targets.index', 'permission' => 'sales_intel.view'],
             $soon('forecast', 'forecast'),
         ],
         'approval' => [
@@ -106,10 +107,16 @@ return [
         'sales_intel.collection.match',
         // ⭐ রিপোর্ট (নমুনা v3-এর পর্দা ১২)
         'sales_intel.report',
+        // ⭐ লক্ষ্য ও বাজেট (পর্দা ১০) — লেখা/জমা, আর GM/CEO-র অনুমোদন (নিজের জমায় নয়); ইনসেনটিভের নিয়ম ও হিসাব (পর্দা ১১)
+        'sales_intel.target.manage',
+        'sales_intel.target.approve',
+        'sales_intel.incentive.manage',
     ],
 
     'role_templates' => [
-        'Manager' => ['sales_intel.view', 'sales_intel.master.view', 'sales_intel.master.manage', 'sales_intel.entry.create', 'sales_intel.entry.approve', 'sales_intel.report'],
+        'Manager' => ['sales_intel.view', 'sales_intel.master.view', 'sales_intel.master.manage', 'sales_intel.entry.create', 'sales_intel.entry.approve', 'sales_intel.report',
+            // ⓘ লক্ষ্য লেখা আর ইনসেনটিভের নিয়ম — হ্যাঁ; লক্ষ্যের অনুমোদন (GM/CEO) — না, সেটা মালিক নিজে বা যাঁকে দেন
+            'sales_intel.target.manage', 'sales_intel.incentive.manage'],
         // ⓘ ব্যাংক মেলানো হিসাবরক্ষকের কাজ — যেমন বিক্রয়ের জমার দাবি মেলানো (`sales.claim.match`)
         'Accountant' => ['sales_intel.view', 'sales_intel.collection.match', 'sales_intel.report'],
     ],
@@ -118,10 +125,13 @@ return [
     'reports' => [\App\Modules\SalesIntel\Reports\SalesIntelReports::class],
 
     // ⭐ অনুমোদন ABOS-এর ইঞ্জিনে (পরিকল্পনা §৫) — ছক না থাকলে স্বয়ংক্রিয় পাশ নেই, AM-এর যাচাই ([[EntryService]])
-    'approvals' => ['entry' => 'sales_intel::message.entry_approval'],
+    'approvals' => ['entry' => 'sales_intel::message.entry_approval', 'target_plan' => 'sales_intel::target.approval'],
 
     'listeners' => [
-        \App\Core\Events\ApprovalDecided::class => [\App\Modules\SalesIntel\Listeners\MoveTheEntryOnItsDecision::class],
+        \App\Core\Events\ApprovalDecided::class => [
+            \App\Modules\SalesIntel\Listeners\MoveTheEntryOnItsDecision::class,
+            \App\Modules\SalesIntel\Listeners\MoveTheTargetPlanOnItsDecision::class,
+        ],
     ],
 
     /*

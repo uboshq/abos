@@ -5,12 +5,14 @@ declare(strict_types=1);
 use App\Modules\SalesIntel\Http\Controllers\CollectionController;
 use App\Modules\SalesIntel\Http\Controllers\DistributorController;
 use App\Modules\SalesIntel\Http\Controllers\EntryController;
+use App\Modules\SalesIntel\Http\Controllers\IncentiveController;
 use App\Modules\SalesIntel\Http\Controllers\OutletController;
 use App\Modules\SalesIntel\Http\Controllers\ReviewController;
 use App\Modules\SalesIntel\Http\Controllers\SalesIntelReportController;
 use App\Modules\SalesIntel\Http\Controllers\SettingsPageController;
 use App\Modules\SalesIntel\Http\Controllers\SalesRouteController;
 use App\Modules\SalesIntel\Http\Controllers\SoonController;
+use App\Modules\SalesIntel\Http\Controllers\TargetController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -61,6 +63,23 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     // ⭐ সেটিংস — নমুনা v2-এর পর্দা ৬ (চাবি sales_intel.settings.manage, controller-এ)
     Route::get('/settings', [SettingsPageController::class, 'edit'])->name('settings');
     Route::put('/settings', [SettingsPageController::class, 'update'])->name('settings.update');
+
+    // ⭐ নমুনা v3-এর পর্দা ১০ — লক্ষ্য ও বাজেট (abos-82; দেখা sales_intel.view, লেখা target.manage, সিদ্ধান্ত target.approve — সেবায়)
+    Route::get('/targets', [TargetController::class, 'index'])->name('targets.index');
+    Route::post('/targets/versions', [TargetController::class, 'newVersion'])->name('targets.versions.store');
+    Route::get('/targets/{plan}/edit', [TargetController::class, 'edit'])->whereNumber('plan')->name('targets.edit');
+    Route::put('/targets/{plan}', [TargetController::class, 'save'])->whereNumber('plan')->name('targets.update');
+    Route::post('/targets/{plan}/import', [TargetController::class, 'import'])->whereNumber('plan')->name('targets.import');
+    Route::post('/targets/{plan}/submit', [TargetController::class, 'submit'])->whereNumber('plan')->name('targets.submit');
+    Route::post('/targets/{plan}/decide', [TargetController::class, 'decide'])->whereNumber('plan')->name('targets.decide');
+
+    // ⭐ নমুনা v3-এর পর্দা ১১ — ইনসেনটিভের নিয়ম আর হিসাব (abos-82; লেখা আর হিসাব চালানো incentive.manage)
+    Route::get('/incentives', [IncentiveController::class, 'index'])->name('incentives.index');
+    Route::get('/incentives/create', [IncentiveController::class, 'create'])->name('incentives.create');
+    Route::post('/incentives', [IncentiveController::class, 'store'])->name('incentives.store');
+    Route::get('/incentives/{rule}/edit', [IncentiveController::class, 'edit'])->whereNumber('rule')->name('incentives.edit');
+    Route::put('/incentives/{rule}', [IncentiveController::class, 'update'])->whereNumber('rule')->name('incentives.update');
+    Route::post('/incentives/calculate', [IncentiveController::class, 'calculate'])->name('incentives.calculations.store');
 
     Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
 });
