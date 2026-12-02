@@ -109,13 +109,18 @@ final class TheSalesBoardReadsTheSalesTest extends TestCase
         $this->assertSame(3, end($r['months'])['shops'], '⛔ এ মাসের চালু দোকান তিনটা নয়।');
     }
 
-    /** ⭐ পাতায় কেবল নমুনার সাত সারি, ক্রমে — পুরনো কার্ড-চার্ট-তালিকা নেই */
+    /**
+     * ⭐ পাতায় কেবল নমুনার সাত সারি — পুরনো কার্ড-চার্ট-তালিকা নেই।
+     * ⓘ ক্রম মালিকের ১ ডিসেম্বর ২০২৬-এর আদেশে: চার্ট সবার উপরে, সমস্যা কেন্দ্র (আর তার পাশের "এক নজরে") সবার নিচে
+     *   ("সব জায়গাতে সমস্যা কেন্দ্রগুলো সবার নিচে রাখার জন্য বলছিলাম, আর গ্রাফগুলো সবার উপরে")।
+     */
     public function test_the_page_is_the_samples_seven_rows_in_order(): void
     {
         $html = (string) $this->get(route('module.dashboard', ['module' => 'sales']))->assertOk()->getContent();
-        $marks = ['data-sales-problems', 'data-sales-glance', 'data-sales-ladder', 'data-sales-target', 'data-sales-products', 'data-sales-path', 'data-sales-pvm',
+        $marks = ['data-sales-ladder', 'data-sales-target', 'data-sales-products', 'data-sales-path', 'data-sales-pvm',
             'data-sales-retention', 'data-sales-cei', 'data-sales-o2c', 'data-sales-returns', 'data-sales-brands', 'data-sales-channels', 'data-sales-heat',
-            'data-sales-sr-targets', 'data-sales-sr-commission', 'data-sales-top-two', 'data-sales-dealers', 'data-sales-branches', 'data-sales-pareto', 'data-sales-areas'];
+            'data-sales-sr-targets', 'data-sales-sr-commission', 'data-sales-top-two', 'data-sales-dealers', 'data-sales-branches', 'data-sales-pareto', 'data-sales-areas',
+            'data-sales-problems', 'data-sales-glance'];
         $at = [];
 
         foreach ($marks as $m) {

@@ -126,7 +126,8 @@
                 @forelse ($s['purchase']['rows'] as $r)
                     <div class="flex justify-between gap-3 border-b border-dashed border-(--color-border) pb-1"><dt>{{ $r['supplier'] }} <span class="text-2xs text-(--color-ink-muted)">{{ $r['documents'] }}</span></dt><dd class="num font-semibold">{{ $m($r['amount']) }}</dd></div>
                 @empty
-                    <p class="text-(--color-ink-muted)">{{ $t('no_goods') }}</p>
+                    {{-- ⓘ dl-এর ভিতরে কেবল dt/dd-র জোড়া (axe definition-list) — খালি অবস্থাও একটা জোড়া --}}
+                    <div><dt class="sr-only">{{ $t('s_purchase') }}</dt><dd class="text-(--color-ink-muted)">{{ $t('no_goods') }}</dd></div>
                 @endforelse
                 <div class="flex justify-between gap-3 font-semibold"><dt>{{ $t('received_total') }}</dt><dd class="num">{{ $m($s['purchase']['received']) }}</dd></div>
                 <div class="flex justify-between gap-3"><dt>{{ $t('supplier_paid') }}</dt><dd class="num">{{ $m($s['purchase']['paid']) }}</dd></div>
