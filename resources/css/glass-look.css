@@ -444,54 +444,74 @@
 :root[data-ui='glass'] [data-shell-create] .pops-onto-page :is(a, button):hover { background: rgb(255 255 255 / .14); }
 
 /*
- * ══ দুই কাউন্টার — সরাসরি বিক্রয় আর সরাসরি ক্রয় — ১০০% Apple-এর নিয়মে (মালিক, ২ ডিসেম্বর রাত: "লিকুইড গ্লাসের … অ্যাপলের যে ডিজাইন
- *    আছে 100% এইভাবে করো") ══
- * ⓘ Apple-এর নিয়ম, নমুনার "নতুন আদায় ভাউচার" পর্দার মতো: বাক্স নিরপেক্ষ কাচ; টাইপের ঘর স্বচ্ছ কাচ, সাদা লেখা; সাধারণ বোতাম কাচের
- *   ক্যাপসুল; রং কেবল মূল কাজে — Apple নীল #0088ff; মুছে ফেলার কাজ লাল লেখায় (#ff6961), ভরাট নয়; সতর্কতা কমলা লেখায় (#ffb340)।
- * ⛔ কাউন্টারের রঙিন টালি, সোনালি পাড়, সবুজ "এই লাইন", নীল মোটের ঘর — ABOS-এর নকশা, এখানে নেই।
+ * ══ দুই কাউন্টার — সরাসরি বিক্রয় আর সরাসরি ক্রয় — Apple-এর নিয়মে (মালিক, ৩ ডিসেম্বর ২০২৬: "কাউন্টার দুইটা … ওদের যদি কোনো নিয়ম
+ *    থাকে এই নিয়মেই করবা … না হয় তাহলে আমি যে কাউন্টার দেওয়া আছে আপডেট এটাতেই ঠিক রাখবা") ══
+ * ⓘ Apple-এর কাউন্টারের আলাদা নিয়ম নেই — তাই কাঠামো মালিকের নতুন কাউন্টার (v2) হুবহু, সাজ Apple-এর: বাক্স নিরপেক্ষ কাচ;
+ *   ঘর স্বচ্ছ কাচ; রং কেবল অর্থে — মূল কাজ নীল, বাকি/মুছে ফেলা লাল লেখা, সতর্কতা কমলা, মজুদ/প্রাপ্তি সবুজ লেখা (Apple: রং
+ *   ইঙ্গিত দেয়, সাজায় না)। ⛔ v2-র টিল মাথা, রঙিন টালি, সোনালি পাড় — ABOS-এর নকশা ([[counter-v2.css]]), এই রূপে নেই।
+ * ⓘ ধাপ ১ — ভিতরের সব রং মুছে নিরপেক্ষ; ধাপ ২ — বাক্স, ঘর, বোতাম আলাদা করে।
  */
-:root[data-ui='glass'] main#main form :is(.ds-gold, .ds-top, .ds-rcpt, [data-deposit-fields], aside, [data-fare-box], [data-this-line], [data-unload-head], .ds-card) {
-    background: linear-gradient(155deg, rgb(255 255 255 / calc(var(--gs) * .20)) 0%, rgb(255 255 255 / 0) 45%, rgb(255 255 255 / calc(var(--gs) * .08)) 100%), rgb(255 255 255 / calc(var(--ga) + .05)) !important;
-    border: 1px solid rgb(255 255 255 / calc(.14 + var(--gs) * .22)) !important;
-    box-shadow: inset 1px 1px 0 rgb(255 255 255 / calc(var(--gs) * .45)) !important;
-    border-radius: 22px !important; color: var(--glass-ink) !important;
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(div, section, aside, header, footer, label, span, p, b, strong, small, td, th, tr, thead, tbody, tfoot, li, dt, dd, h2, h3, h4) {
+    background-color: transparent !important; background-image: none !important; box-shadow: none !important;
+    border-color: rgb(255 255 255 / .16) !important; outline-color: transparent !important; color: var(--glass-ink) !important; text-shadow: var(--glass-text-shadow);
 }
-:root[data-ui='glass'] main#main form :is(.ds-gold, .ds-top, .ds-rcpt, [data-deposit-fields], aside, [data-fare-box], [data-this-line], [data-unload-head], .ds-card) :is(span, b, p, small, label, dt, dd, strong, h2, h3, div) {
-    color: var(--glass-ink) !important; text-shadow: var(--glass-text-shadow);
+:root[data-ui='glass'][data-glass-light] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(div, section, aside, header, footer, label, span, p, b, strong, small, td, th, tr, thead, tbody, tfoot, li, dt, dd, h2, h3, h4) { border-color: rgb(0 0 0 / .10) !important; }
+/* বাক্স — কাচ, কোণ ২২, রঙিন উপরের পাড় নেই */
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-head, .ds-row2, .ds-left > section[data-boxed], .ds-tot-card, .ds-side section[data-boxed], .pur-tot-foot, [data-this-line]) {
+    background: linear-gradient(155deg, rgb(255 255 255 / calc(var(--gs) * .18)) 0%, rgb(255 255 255 / 0) 45%, rgb(255 255 255 / calc(var(--gs) * .07)) 100%), rgb(255 255 255 / calc(var(--ga) + .06)) !important;
+    border: 1px solid rgb(255 255 255 / calc(.14 + var(--gs) * .2)) !important; border-radius: 22px !important;
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / calc(var(--gs) * .42)), 0 10px 28px rgb(10 0 22 / .18) !important; outline: 0 !important;
 }
-/* সাধারণ রঙিন বোতাম আর টালি — কাচের ক্যাপসুল, সাদা লেখা */
-:root[data-ui='glass'] main#main form :is(button, a)[class*='bg-(--color-']:not([data-page-primary], [data-cart-button]),
-:root[data-ui='glass'] main#main form :is(.ds-b8, .ds-card) {
-    background: rgb(255 255 255 / .14) !important; color: var(--glass-ink) !important;
-    border: 1px solid rgb(255 255 255 / .3) !important; border-radius: 999px !important;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 2px 8px rgb(10 0 22 / .15) !important;
+/* ছোট লেখা (ঘরের নাম, মাথার সারি) — দ্বিতীয় স্তরের ধূসর */
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(label > span:first-child, th, small, .ds-pmeta) { color: var(--glass-ink-2) !important; }
+/* ঘর — স্বচ্ছ কাচ, কোণ ১০ */
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(input:not([type=checkbox], [type=radio], [type=range]), select, textarea) {
+    background: rgb(255 255 255 / .10) !important; border: 1px solid rgb(255 255 255 / .28) !important; border-radius: 10px !important;
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / .22) !important; color: var(--glass-ink) !important;
 }
-:root[data-ui='glass'] main#main form .ds-card { border-radius: 22px !important; }
-:root[data-ui='glass'] main#main form :is(.ds-b8, .ds-card) * { color: var(--glass-ink) !important; }
-:root[data-ui='glass'] main#main form :is(button, a)[class*='bg-(--color-']:hover { background: rgb(255 255 255 / .22) !important; }
-/* মুছে ফেলার কাজ — লাল লেখা, ভরাট নয় (Apple-এর destructive) */
-:root[data-ui='glass'] main#main form button[class*='bg-(--color-danger)'] { color: #ff6961 !important; }
-/* মূল কাজ — Apple নীল */
-:root[data-ui='glass'] main#main form :is([data-page-primary], [data-cart-button]) {
-    background: #0088ff !important; color: #fff !important; border: 0 !important; border-radius: 999px !important;
-    box-shadow: 0 4px 14px rgb(0 136 255 / .35) !important;
+:root[data-ui='glass'][data-glass-light] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(input:not([type=checkbox], [type=radio], [type=range]), select, textarea) { background: rgb(255 255 255 / .55) !important; border-color: rgb(0 0 0 / .12) !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(input, select, textarea):focus { border-color: #64b5ff !important; box-shadow: 0 0 0 3px rgb(10 132 255 / .35) !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(input, textarea)::placeholder { color: var(--glass-ink-2) !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) option { color: #1d1d1f; background: #fff; }
+/* বোতাম — কাচের ক্যাপসুল; মূল কাজ (কার্টে যোগ, জমা/পাকা) Apple নীল */
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(button, a[role=button], .ds-b8):not([data-cart-button], [data-page-primary], [role=option], [role=tab]) {
+    background: rgb(255 255 255 / .12) !important; background-image: none !important; color: var(--glass-ink) !important;
+    border: 1px solid rgb(255 255 255 / .26) !important; border-radius: 12px !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / .28) !important; text-shadow: none !important;
 }
-:root[data-ui='glass'] main#main form :is([data-page-primary], [data-cart-button]):disabled { background: rgb(255 255 255 / .16) !important; color: var(--glass-ink-2) !important; box-shadow: none !important; }
-/* সতর্কতা আর অপেক্ষার ঘর — কাচে কমলা লেখা */
-:root[data-ui='glass'] main#main form :is([class*='bg-(--color-badge-pending-bg)'], [class*='bg-(--color-badge-warning-bg)']) {
-    background: rgb(255 159 10 / .14) !important; color: #ffb340 !important; border-color: rgb(255 159 10 / .35) !important;
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(button, .ds-b8):not([data-cart-button], [data-page-primary]):hover { background: rgb(255 255 255 / .2) !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(button, .ds-b8) * { color: inherit !important; text-shadow: none !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is([data-cart-button], [data-page-primary]) {
+    background: var(--cap-blue) !important; background-image: none !important; color: #fff !important; border: 0 !important; border-radius: 12px !important;
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / .4), 0 4px 12px rgb(0 0 0 / .22) !important;
 }
-/* বিলের মোট — রং ছাড়া, বড় সাদা অঙ্ক (Apple-এর বড় সংখ্যা) */
-:root[data-ui='glass'] main#main form span.num[class*='bg-(--color-brand-600)'] { background: transparent !important; color: var(--glass-ink) !important; font-weight: 700; letter-spacing: -.01em; }
-/* কার্টের সারি — এক সারি পর পর সাদা ৪.৫% */
-:root[data-ui='glass'] main#main form table tbody tr td { background: transparent !important; }
-:root[data-ui='glass'] main#main form table tbody tr:nth-child(even) td { background: rgb(255 255 255 / .045) !important; }
-/* ক্রয় কাউন্টার — সবুজ "মোট বিল" মাথা, নীল আনলোডিং, কমলা পরিবহন: কাচ (ইনলাইন রংও) */
-:root[data-ui='glass'] main#main form :is([class*='text-(--color-ink-inverse)'], [data-open-unloading], button[class*='text-(--color-warning-ink)'], [style*='background']):not([data-page-primary], [data-cart-button], img, svg, svg *) {
-    background: rgb(255 255 255 / .14) !important; background-image: none !important; color: var(--glass-ink) !important;
-    border: 1px solid rgb(255 255 255 / .3) !important;
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is([data-cart-button], [data-page-primary]) * { color: #fff !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is([data-cart-button], [data-page-primary]):disabled { background: rgb(255 255 255 / .14) !important; color: var(--glass-ink-2) !important; box-shadow: none !important; }
+/* অর্থের রং — লেখায়, জমিনে নয় (Apple) */
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is([data-sign='due'], [data-sign='due'] *, .ds-sb-red, .ds-sb-red *) { color: #ff6961 !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) [data-sign='due'] { background: rgb(255 69 58 / .16) !important; border-radius: 10px !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-sb-green, .ds-sb-green *, .pv2-green, .pv2-green *) { color: #30d158 !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-sb-orange, .ds-sb-orange *, .ds-sb-amber, .ds-sb-amber *, .pv2-orange, .pv2-orange *, .pv2-amber, .pv2-amber *, .ds-gift-btn, .pv2-gift) { color: #ffb340 !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-sb-blue, .ds-sb-blue *, .pv2-blue, .pv2-blue *) { color: #64d2ff !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.pv2-magenta, .pv2-magenta *) { color: #ff8cc6 !important; }
+:root[data-ui='glass'][data-glass-light] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is([data-sign='due'], [data-sign='due'] *, .ds-sb-red, .ds-sb-red *) { color: #d70015 !important; }
+:root[data-ui='glass'][data-glass-light] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-sb-green, .ds-sb-green *, .pv2-green, .pv2-green *) { color: #248a3d !important; }
+:root[data-ui='glass'][data-glass-light] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-sb-orange, .ds-sb-orange *, .ds-sb-amber, .ds-sb-amber *, .pv2-orange, .pv2-orange *, .pv2-amber, .pv2-amber *, .ds-gift-btn, .pv2-gift) { color: #b25000 !important; }
+:root[data-ui='glass'][data-glass-light] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-sb-blue, .ds-sb-blue *, .pv2-blue, .pv2-blue *) { color: #0066cc !important; }
+/* মজুদ আর দামের টালি — হালকা কাচ, নিজের রঙের লেখা */
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-sb, .pv2-t, .pv2-ct, .pv2-chip) {
+    background: rgb(255 255 255 / .08) !important; border: 1px solid rgb(255 255 255 / .2) !important; border-radius: 14px !important; box-shadow: inset 1px 1px 0 rgb(255 255 255 / .2) !important;
 }
-:root[data-ui='glass'] main#main form :is(button, a):is([class*='text-(--color-ink-inverse)'], [data-open-unloading], [class*='text-(--color-warning-ink)']) { border-radius: 999px !important; }
+/* বিলের মোট — বড় সাদা অঙ্ক, রঙিন মাথা নেই */
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .ds-tot-card > .space-y-1:first-child > :first-child { border-bottom: 1px solid rgb(255 255 255 / .16) !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .ds-tot-card > .space-y-1:first-child > :first-child > span:nth-child(2) { font-size: 32px !important; font-weight: 700 !important; letter-spacing: -.01em; }
+/* কার্ট — মাথা ছোট ধূসর, সারি এক পর পর হালকা */
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) table thead th { font-size: 12px !important; font-weight: 600 !important; border-bottom: 1px solid rgb(255 255 255 / .18) !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) table tbody:nth-of-type(even) > tr > td,
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) table tbody > tr:nth-child(even) > td { background: rgb(255 255 255 / .045) !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) table tbody > tr:hover > td { background: rgb(255 255 255 / .10) !important; }
+/* বেছে নেওয়া পণ্যের নাম — বড় সাদা, নীল পাড় */
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .ds-picked-pill { color: var(--glass-ink) !important; border-left-color: #64b5ff !important; }
+
 /* ⓘ বাঁয়ের মেনুর দলের নাম আর বিন্দু — Apple-এর মতো ছোট ধূসর, রঙিন নয় */
 :root[data-ui='glass'] [data-site-map] :is([data-menu-fold-grp] > button, [data-menu-kind], .menu-fold-grp > :first-child) { color: var(--glass-ink-2) !important; }
 :root[data-ui='glass'] [data-site-map] [style*='background'][class*='rounded-full'] { background: var(--glass-ink-2) !important; }
@@ -573,3 +593,5 @@
     :root[data-ui='glass'] header[data-topbar] [data-profile-menu] > button { height: 40px; padding: 0 3px; }
     :root[data-ui='glass'] header[data-topbar] [data-shell-start] { height: 40px; min-width: 0; flex: 0 1 auto; }
 }
+/* প্রোফাইল মেনু লম্বা (কাচের নিয়ন্ত্রণসহ) — পর্দার ভিতরেই থাকে, ভিতরে গড়ায় */
+:root[data-ui='glass'] [data-profile-menu] > [role='menu'] { max-height: calc(100dvh - 76px); overflow-y: auto; overscroll-behavior: contain; }
