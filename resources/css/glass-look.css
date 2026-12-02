@@ -109,7 +109,7 @@
  * ══ উপরের বার — Apple-এর নিয়মে (মালিক "Ok", ৩ ডিসেম্বর ২০২৬; নমুনা "apple-liquid-glass.html"; Apple HIG Toolbars + Search fields) ══
  * ⓘ পুরো চওড়া কোনো বার নেই — প্রতিটা কাজ নিজের ভাসমান কাচে। নিচের লেখা বারের নিচে ঝাপসা হয়ে মিলায় ("scroll edge effect"),
  *   তাই বারের লেখার সাথে মেশে না (মালিক: "উপরের লেখার সাথে নিচের লেখা হারিয়ে যাচ্ছে")।
- * ক্রম, বাঁ থেকে: ১ সাইডবার লুকানো/দেখানো · ২ ABOS লোগো (কাচ ছাড়া — Apple: যা চাপা যায় না তা কাচে নয়) · ৩ কোম্পানির লোগো·নাম·শাখা
+ * ক্রম, বাঁ থেকে: ১ সাইডবার লুকানো/দেখানো · ২ ABOS লোগো (কাচের ক্যাপসুলে — মালিক, ৩ ডিসেম্বর) · ৩ কোম্পানির লোগো·নাম·শাখা
  *   (pop-up, ⌃⌄) ‖ ডানে: ৪ অনুমোদন…ঘণ্টা এক কাচে · ৫ খোঁজা (Mac-এ ডান কিনারায়) · ৬ ＋ তৈরি (একটাই রঙিন মূল কাজ, আলাদা, ডানে)
  *   · ৭ নাম·পদবি·ছবি (মালিকের কথামতো; Apple-এর নিয়মে নেই, নিষেধও নেই)।
  * ⓘ ক্রম `order` দিয়ে — [data-shell-actions] এই রূপে `display: contents`, তাই তার ঘরগুলো বারের সরাসরি সারিতে বসে; markup ছোঁয়া হয় না।
@@ -161,8 +161,13 @@
     background: var(--cap-bg) !important; border: 1px solid var(--cap-line); box-shadow: var(--cap-shadow);
     -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
 }
-/* ২ — ABOS লোগো: কাচ ছাড়া (চিহ্নটা সাদা পাতের জন্য আঁকা, তাই পাত থাকে) */
-:root[data-ui='glass'] header[data-topbar] [data-logo-plate] { height: 40px !important; border-radius: 12px !important; box-shadow: none !important; }
+/* ২ — ABOS লোগো: সাদা পাত নয়, কাচের ক্যাপসুলে (মালিক, ৩ ডিসেম্বর ২০২৬: "সাদা ব্যাকগ্রাউন্ড না দেয়, গ্লাসের ব্যাকগ্রাউন্ড দাও"); লোগোটা
+   হোমের লিংক, তাই চাপা যায় এমন জিনিস — Apple-এর নিয়মেও কাচে বসে। চিহ্ন আর অক্ষর টিল-নীল, কাচে পড়া যায়। */
+:root[data-ui='glass'] header[data-topbar] [data-logo-plate] {
+    height: 44px !important; border-radius: 999px !important; padding-inline: 18px !important;
+    background: var(--cap-bg) !important; border: 1px solid var(--cap-line); box-shadow: var(--cap-shadow) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
+}
 
 /* ৫ — খোঁজা: গোল কাচ, ডানে */
 :root[data-ui='glass'] header[data-topbar] [data-shell-search] { flex: 0 1 340px !important; width: 340px; max-width: 340px; }
