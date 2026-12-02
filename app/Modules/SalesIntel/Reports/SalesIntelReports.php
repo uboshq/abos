@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * ⛔ কেবল অনুমোদিত এন্ট্রি (`status = approved`); আদায় কেবল ব্যাংকে মিললে "জমা" (পরিকল্পনা §১, §৪.৪)।
  * ⛔ প্রাইমারি, সেকেন্ডারি, ডেলিভারি, ফেরত আর আদায় আলাদা কলামে — কখনো একসাথে যোগ নয়।
  * ⓘ মোট টাকার এন্ট্রি পণ্যের রিপোর্টে "পণ্য ছাড়া (শুধু টাকায়)" সারিতে — তাই রিপোর্টের মোট আর এন্ট্রির মোট মেলে।
- * ⓘ ১২টার ১০টা এখানে; ৫ (ইনসেনটিভ) আর ১১ (বাজেট বনাম অর্জন) লক্ষ্য-ইনসেনটিভের টেবিল এলে (fe/si-targets)।
+ * ⭐ ১২টাই — ৫ (পণ্যের ইনসেনটিভ) আর ১১ (বাজেট বনাম অর্জন) লক্ষ্য-ইনসেনটিভের টেবিল থেকে (fe/si-targets, ২ ডিসেম্বর ২০২৬)।
  */
 final class SalesIntelReports
 {
@@ -26,8 +26,8 @@ final class SalesIntelReports
 
     public static function registerAll(ReportEngine $engine): void
     {
-        foreach ([self::dailyIms(), self::delivery(), self::lifting(), self::distributorSummary(), self::collection(),
-            self::srDaily(), self::byLevel('area'), self::byLevel('region'), self::byLevel('division'), self::byMonth()] as $definition) {
+        foreach ([self::dailyIms(), self::delivery(), self::lifting(), self::distributorSummary(), self::incentive(), self::collection(),
+            self::srDaily(), self::byLevel('area'), self::byLevel('region'), self::byLevel('division'), self::budget(), self::byMonth()] as $definition) {
             $engine->register($definition);
         }
     }
@@ -264,6 +264,120 @@ final class SalesIntelReports
                 ['key' => 'unit_code', 'label' => 'sales_intel::field.code', 'width' => '8rem'],
                 ['key' => 'unit_name', 'label' => 'sales_intel::report.level_'.$level],
                 ...self::fiveColumns(),
+            ],
+        );
+    }
+
+    /**
+     * লেখার বদলে নাম — কোডের চাবি থেকে এই ভাষার শব্দ (SQL-এর CASE)
+     *
+     * @param  list<string>  $keys
+     */
+    private static function labelOf(string $column, string $lang, array $keys, string $as): Expression
+    {
+        $when = '';
+        foreach ($keys as $key) {
+            $when .= " WHEN '".addslashes($key)."' THEN '".addslashes((string) __($lang.'.'.$key))."'";
+        }
+
+        return DB::raw("CASE {$column}{$when} ELSE {$column} END as {$as}");
+    }
+
+    /**
+     * ৫ · পণ্যের ইনসেনটিভ — কোন পণ্যে কত ইনসেনটিভ, কত পরিমাণ আর কত বিক্রির উপর।
+     *
+     * ⓘ জমা হিসাব থেকে ([[IncentiveRun]]) — হিসাবের দিনের নিয়মের ছবি ধরে পণ্য, তাই পরে নিয়ম বদলালেও রিপোর্ট বদলায় না।
+     * ⓘ পণ্য × কোন হিসাবে × কে পাবে ধরে সারি — SR আর AM একই বিক্রির উপর পান, তাই তাঁদের পরিমাণ আলাদা সারিতে, যোগ নয়।
+     */
+    public static function incentive(): ReportDefinition
+    {
+        $product = "JSON_UNQUOTE(JSON_EXTRACT(x.rule_snapshot, '$.product_id'))";
+        $base = "JSON_UNQUOTE(JSON_EXTRACT(x.rule_snapshot, '$.base'))";
+
+        return new ReportDefinition(
+            key: 'sales_intel.incentive',
+            branchless: ReportDefinition::WHOLE_COMPANY,
+            title: 'sales_intel::report.incentive',
+            permission: [self::PERMISSION, 'sales_intel.view'],
+            query: fn (array $f) => DB::table('si_incentive_payouts as x')
+                ->where('x.company_id', $f['company_id'])
+                ->where('x.period_from', '<=', $f['to'])->where('x.period_to', '>=', $f['from'])
+                ->leftJoin('inv_products as p', DB::raw('p.id'), '=', DB::raw("CAST(NULLIF({$product}, 'null') AS UNSIGNED)"))
+                ->groupByRaw("p.id, p.name_bn, p.name_en, {$base}, x.payee_type")
+                ->orderByRaw('COALESCE(p.name_bn, p.name_en), x.payee_type')
+                ->select([
+                    DB::raw("COALESCE(p.name_bn, p.name_en, '".addslashes((string) __('sales_intel::incentive.all_products'))."') as product_name"),
+                    self::labelOf($base, 'sales_intel::incentive.base', ['lifting', 'secondary'], 'base_name'),
+                    self::labelOf('x.payee_type', 'sales_intel::incentive.payee', ['sr', 'am', 'distributor'], 'payee_name'),
+                    DB::raw('COUNT(*) as payee_count'),
+                    DB::raw('SUM(x.base_qty) as base_qty'),
+                    DB::raw('SUM(x.base_amount) as base_amount'),
+                    DB::raw('SUM(x.paid) as paid'),
+                ]),
+            columns: [
+                ['key' => 'product_name', 'label' => 'sales_intel::field.product'],
+                ['key' => 'base_name', 'label' => 'sales_intel::incentive.col_base', 'width' => '8rem'],
+                ['key' => 'payee_name', 'label' => 'sales_intel::incentive.col_payee', 'width' => '8rem'],
+                ['key' => 'payee_count', 'label' => 'sales_intel::report.payee_count', 'type' => ReportColumn::QUANTITY],
+                ['key' => 'base_qty', 'label' => 'sales_intel::incentive.col_base_qty', 'type' => ReportColumn::QUANTITY, 'total' => false],
+                ['key' => 'base_amount', 'label' => 'sales_intel::incentive.col_base_amount', 'type' => ReportColumn::MONEY, 'total' => false],
+                ['key' => 'paid', 'label' => 'sales_intel::incentive.col_paid', 'type' => ReportColumn::MONEY],
+            ],
+        );
+    }
+
+    /**
+     * ১১ · বাজেট বনাম অর্জন — এলাকা × পণ্য × মাস।
+     *
+     * ⓘ বাজেট বছরের সবচেয়ে নতুন অনুমোদিত সংস্করণ থেকে (খসড়া বা জমা নয়)।
+     * ⓘ অর্জন = সেই মাসের অনুমোদিত সেকেন্ডারি, এলাকার টেরিটরিগুলোর ডিস্ট্রিবিউটর থেকে; পণ্য বাছা থাকলে সেই পণ্যের সারির টাকা,
+     *   না থাকলে এন্ট্রির নিট — লক্ষ্যের মাসের সারির একই নিয়ম ([[TargetController::monthRows()]])।
+     */
+    public static function budget(): ReportDefinition
+    {
+        $sold = 'SELECT %s FROM si_entries e %s JOIN si_distributors d ON d.id = e.distributor_id JOIN si_geo_units g ON g.id = d.territory_id'
+            ." WHERE e.company_id = b.company_id AND e.status = 'approved' AND e.deleted_at IS NULL AND e.kind = 'secondary'"
+            .' AND YEAR(e.entry_date) = t.year AND MONTH(e.entry_date) = b.month AND (g.parent_id = b.geo_unit_id OR g.id = b.geo_unit_id)%s';
+        $byProduct = sprintf($sold, 'SUM(l.amount)', 'JOIN si_entry_lines l ON l.entry_id = e.id', ' AND l.product_id = b.product_id');
+        $whole = sprintf($sold, 'SUM(e.net_amount)', '', '');
+        $achieved = "COALESCE(CASE WHEN b.product_id IS NULL THEN ({$whole}) ELSE ({$byProduct}) END, 0)";
+
+        return new ReportDefinition(
+            key: 'sales_intel.budget',
+            branchless: ReportDefinition::WHOLE_COMPANY,
+            title: 'sales_intel::report.budget',
+            permission: [self::PERMISSION, 'sales_intel.view'],
+            query: fn (array $f) => DB::table('si_budget_lines as b')
+                ->join('si_target_plans as t', 't.id', '=', 'b.plan_id')
+                ->join('si_geo_units as a', 'a.id', '=', 'b.geo_unit_id')
+                ->leftJoin('inv_products as p', 'p.id', '=', 'b.product_id')
+                ->where('b.company_id', $f['company_id'])
+                ->where('t.status', 'approved')
+                ->whereRaw("t.version = (SELECT MAX(t2.version) FROM si_target_plans t2 WHERE t2.company_id = t.company_id AND t2.year = t.year AND t2.status = 'approved')")
+                ->whereRaw('(t.year * 100 + b.month) BETWEEN ? AND ?', [
+                    (int) substr((string) $f['from'], 0, 4) * 100 + (int) substr((string) $f['from'], 5, 2),
+                    (int) substr((string) $f['to'], 0, 4) * 100 + (int) substr((string) $f['to'], 5, 2),
+                ])
+                ->orderBy('t.year')->orderBy('b.month')->orderBy('a.code')->orderByRaw('COALESCE(p.name_bn, p.name_en)')
+                ->select([
+                    DB::raw("CONCAT(t.year, '-', LPAD(b.month, 2, '0')) as month"),
+                    DB::raw('a.code as unit_code'),
+                    DB::raw('COALESCE(a.name_bn, a.name_en) as unit_name'),
+                    DB::raw("COALESCE(p.name_bn, p.name_en, '".addslashes((string) __('sales_intel::target.all_products'))."') as product_name"),
+                    DB::raw('b.qty as budget_qty'),
+                    DB::raw('b.amount as budget_amount'),
+                    DB::raw("{$achieved} as achieved"),
+                    DB::raw("CASE WHEN b.amount > 0 THEN ROUND({$achieved} * 100 / b.amount, 1) END as achieved_percent"),
+                ]),
+            columns: [
+                ['key' => 'month', 'label' => 'sales_intel::report.month', 'width' => '7rem'],
+                ['key' => 'unit_code', 'label' => 'sales_intel::field.code', 'width' => '7rem'],
+                ['key' => 'unit_name', 'label' => 'sales_intel::report.level_area'],
+                ['key' => 'product_name', 'label' => 'sales_intel::field.product'],
+                ['key' => 'budget_qty', 'label' => 'sales_intel::target.col_qty', 'type' => ReportColumn::QUANTITY],
+                ['key' => 'budget_amount', 'label' => 'sales_intel::target.col_amount', 'type' => ReportColumn::MONEY],
+                ['key' => 'achieved', 'label' => 'sales_intel::report.achieved', 'type' => ReportColumn::MONEY],
+                ['key' => 'achieved_percent', 'label' => 'sales_intel::target.col_percent', 'type' => ReportColumn::PERCENT],
             ],
         );
     }

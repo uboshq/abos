@@ -198,6 +198,52 @@ final class TheTargetsLockAndTheIncentivePaysOnlyApprovedSalesTest extends TestC
         $this->assertSame(0, TargetPlan::query()->count());
     }
 
+    public function test_the_incentive_and_budget_reports_carry_the_same_figures(): void
+    {
+        $plan = $this->approvedPlan();
+        $area = GeoUnit::query()->where('code', 'MIR')->firstOrFail();
+        $plan->budgets()->create(['month' => 12, 'geo_unit_id' => $area->id, 'product_id' => $this->product->id, 'qty' => '5000', 'amount' => '100000']);
+        $plan->budgets()->create(['month' => 12, 'geo_unit_id' => $area->id, 'product_id' => null, 'amount' => '200000']);
+        IncentiveRule::query()->create([
+            'name' => 'বিস্কুট — প্রতি ১০০ পিসে ৳200', 'type' => 'per_pieces', 'base' => 'secondary', 'payees' => ['sr'],
+            'product_id' => $this->product->id, 'group_size' => '100', 'rate' => '200', 'cap' => '10000',
+            'starts_on' => '2026-12-01', 'ends_on' => '2026-12-31', 'is_active' => true,
+        ]);
+        $this->productEntry(2280, true);   // 2,280 × ৳20 = ৳45,600
+        $this->productEntry(5000, false);  // ⛔ অপেক্ষায় — কোথাও গোনা নয়
+        $this->actingAs($this->manager)->post(route('sales_intel.incentives.calculations.store'), ['month' => '2026-12'])->assertRedirect();
+
+        $reports = app(\App\Core\Engines\Report\ReportEngine::class);
+        $f = ['from' => '2026-12-01', 'to' => '2026-12-31'];
+
+        $incentive = $reports->run('sales_intel.incentive', $f, 1, 1000)->rows;
+        $this->assertCount(1, $incentive);
+        $row = (array) $incentive[0];
+        $this->assertSame('SR', (string) $row['payee_name']);
+        $this->assertSame(0, bccomp((string) $row['base_qty'], '2280', 4));
+        $this->assertSame(0, bccomp((string) $row['paid'], '4400', 4), '⛔ রিপোর্টের ইনসেনটিভ হিসাবের ৳4,400 নয়');
+
+        $budget = collect($reports->run('sales_intel.budget', $f, 1, 1000)->rows)->map(fn ($r) => (array) $r);
+        $this->assertCount(2, $budget);
+        $one = $budget->first(fn (array $r) => bccomp((string) $r['budget_amount'], '100000', 4) === 0);
+        $all = $budget->first(fn (array $r) => bccomp((string) $r['budget_amount'], '200000', 4) === 0);
+        $this->assertNotNull($one);
+        $this->assertNotNull($all);
+        $this->assertSame('2026-12', (string) $one['month']);
+        $this->assertSame(0, bccomp((string) $one['achieved'], '45600', 4), '⛔ পণ্যের বাজেটের অর্জন অনুমোদিত বিক্রির টাকা নয়');
+        $this->assertSame('45.6', (string) $one['achieved_percent']);
+        $this->assertSame(0, bccomp((string) $all['achieved'], '45600', 4), '⛔ সব পণ্যের বাজেটে এন্ট্রির নিট নয়');
+        $this->assertSame('22.8', (string) $all['achieved_percent']);
+
+        // ⓘ খসড়া সংস্করণের বাজেট রিপোর্টে নয় — কেবল সবচেয়ে নতুন অনুমোদিত
+        $this->actingAs($this->manager)->post(route('sales_intel.targets.versions.store'), ['year' => 2026])->assertSessionHasNoErrors();
+        $this->assertCount(2, $reports->run('sales_intel.budget', $f, 1, 1000)->rows, '⛔ খসড়া সংস্করণের বাজেট রিপোর্টে এল');
+
+        foreach (['incentive', 'budget'] as $slug) {
+            $this->actingAs($this->owner)->get(route('sales_intel.report.show', ['slug' => $slug, 'from' => '2026-12-01', 'to' => '2026-12-31']))->assertOk();
+        }
+    }
+
     private function approvedPlan(): TargetPlan
     {
         $plan = $this->draftPlanWithLines();

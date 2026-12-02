@@ -22,11 +22,13 @@ final class SalesIntelReportController extends Controller implements HasMiddlewa
         'delivery' => 'sales_intel.delivery',
         'lifting' => 'sales_intel.lifting',
         'distributor-summary' => 'sales_intel.distributor_summary',
+        'incentive' => 'sales_intel.incentive',
         'collection' => 'sales_intel.collection',
         'sr-daily' => 'sales_intel.sr_daily',
         'by-area' => 'sales_intel.by_area',
         'by-region' => 'sales_intel.by_region',
         'by-division' => 'sales_intel.by_division',
+        'budget' => 'sales_intel.budget',
         'by-month' => 'sales_intel.by_month',
     ];
 

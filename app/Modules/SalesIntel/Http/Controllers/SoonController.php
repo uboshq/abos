@@ -27,7 +27,6 @@ final class SoonController
         'distributor-summary' => ['distributor_summary', 5], 'reconcile' => ['reconcile', 3],
         'forecast' => ['forecast', 4],
         'submitted' => ['submitted', 3],
-        'r-incentive' => ['r_incentive', 5], 'r-budget' => ['r_budget', 5],
         'api' => ['api', 6], 'abos-link' => ['abos_link', 6], 'import' => ['import', 6],
     ];
 

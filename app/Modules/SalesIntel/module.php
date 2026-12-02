@@ -75,15 +75,13 @@ return [
             $soon('submitted', 'submitted'),
         ],
         'reports' => [
-            // ⭐ নমুনা v3-এর পর্দা ১২ — রিপোর্ট ইঞ্জিনে ([[SalesIntelReports]]); ৫ আর ১১ লক্ষ্য-ইনসেনটিভের টেবিল এলে
+            // ⭐ নমুনা v3-এর পর্দা ১২ — রিপোর্ট ইঞ্জিনে ([[SalesIntelReports]]); বারোটাই, নমুনার ক্রমে (৫ ইনসেনটিভ, ১১ বাজেট — fe/si-targets)
             ...array_map(
                 fn (string $slug, string $label) => ['label' => 'sales_intel::menu.'.$label, 'icon' => 'list', 'route' => 'sales_intel.report.show',
                     'route_params' => ['slug' => $slug], 'permission' => 'sales_intel.report'],
-                ['daily-ims', 'delivery', 'lifting', 'distributor-summary', 'collection', 'sr-daily', 'by-area', 'by-region', 'by-division', 'by-month'],
-                ['r_daily_ims', 'r_delivery', 'r_lifting', 'r_distributor', 'r_collection', 'r_am_daily', 'r_rsm', 'r_dsm', 'r_national', 'r_annual'],
+                ['daily-ims', 'delivery', 'lifting', 'distributor-summary', 'incentive', 'collection', 'sr-daily', 'by-area', 'by-region', 'by-division', 'budget', 'by-month'],
+                ['r_daily_ims', 'r_delivery', 'r_lifting', 'r_distributor', 'r_incentive', 'r_collection', 'r_am_daily', 'r_rsm', 'r_dsm', 'r_national', 'r_budget', 'r_annual'],
             ),
-            $soon('r-incentive', 'r_incentive'),
-            $soon('r-budget', 'r_budget'),
         ],
         'settings' => [
             ['label' => 'sales_intel::menu.settings', 'icon' => 'settings', 'route' => 'sales_intel.settings', 'permission' => 'sales_intel.settings.manage'],
