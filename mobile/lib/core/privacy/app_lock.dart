@@ -322,6 +322,10 @@ class _AppLockGateState extends State<AppLockGate> {
         key: key,
         controller: c,
         obscureText: true,
+        // ⛔ কপি-পেস্টের মেনু নয় — তালা অ্যাপের Overlay-এর উপরে বসে ([MaterialApp.builder]), তাই লম্বা চাপে মেনু খুঁজতে গিয়ে
+        //    "Null check / Overlay.of" ভেঙে পড়ত (লাইভের ভুলের খাতা, 0.4.54–0.4.64-এ ২৯ বার; ২৫ নভেম্বরের অডিট ৫)। PIN-এর ঘরে
+        //    কপি-পেস্ট বন্ধ রাখাই নিয়ম (OWASP MASVS-AUTH) — তাই দুটোই এক বদলে।
+        enableInteractiveSelection: false,
         keyboardType: TextInputType.number,
         maxLength: 6,
         textAlign: TextAlign.center,
