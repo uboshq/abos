@@ -278,7 +278,8 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         $blueLight = \App\Core\Support\LookRegistry::tokens('blue', 'light');
 
         $this->assertSame('rose', Ui::DEFAULT, '⛔ নতুন "ABOS" ডিফল্ট নয় — মালিকের ১৯ নভেম্বরের সিদ্ধান্ত।');
-        $this->assertSame('rose', Ui::APPEARANCE_ORDER[0], '⛔ চেহারার পাতায় "ABOS" প্রথমে নয়।');
+        // ⓘ ক্রম মালিকের ৩ ডিসেম্বর ২০২৬-এর তালিকায় — Material, Liquid Glass, তারপর ABOS Smart, Navy, SAP, NetSuite, Microsoft 365, F&O, CloudSuite, Odoo
+        $this->assertSame(['material', 'glass', 'rose', 'navy', 'tiles', 'suite', 'dynamic', 'fno', 'cloudsuite', 'apps'], array_slice(Ui::APPEARANCE_ORDER, 0, 10), '⛔ চেহারার পাতার ক্রম মালিকের ৩ ডিসেম্বরের তালিকা নয়।');
         // ⓘ দেখানো নাম "ABOS স্মার্ট" / "ABOS Smart" (মালিক, ২০ নভেম্বর ২০২৬) — চাবি `rose` আগের মতো
         $this->assertSame('ABOS স্মার্ট', __('core.ui.rose', [], 'bn'));
         $this->assertSame('ABOS Smart', __('core.ui.rose', [], 'en'));

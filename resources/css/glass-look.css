@@ -604,4 +604,7 @@
    (demo-র ছবি ১৪৪০, ৩ ডিসেম্বর: শর্ত · রেফারেন্স · পেন্ডিং মোটের বাক্সের উপর চড়ে বসেছিল) */
 :root[data-ui='glass'] main#main form[data-abos-counter] .ds-head { min-width: 0; overflow: hidden; }
 :root[data-ui='glass'] main#main form[data-abos-counter] .ds-head .ds-paper { flex-wrap: wrap !important; min-width: 0; row-gap: 6px; }
-:root[data-ui='glass'] main#main form[data-abos-counter] .ds-head .ds-paper > label { min-width: 7.5rem !important; }
+@media (max-width: 1679px) {
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-party { grid-template-columns: minmax(0, 1fr) !important; }
+    :root[data-ui='glass'] main#main form[data-abos-counter] .ds-head .ds-paper > label { min-width: 0 !important; }
+}
