@@ -48,6 +48,9 @@ class PurchaseReportController extends Controller implements HasMiddleware
         // ⭐ ক্রয় বিশ্লেষণ — রিপোর্ট সেন্টার ধাপ ৩ ([[PurchaseAnalysisReports]])
         'analysis' => ['key' => 'purchase.analysis', 'permission' => 'purchase.report'],
         'price-analysis' => ['key' => 'purchase.price_analysis', 'permission' => 'purchase.report'],
+        // ⭐ দিন/সপ্তাহ/মাস/বছর ধরে — ছক আর সারাংশ (মালিক, ২ ডিসেম্বর ২০২৬)
+        'period-pivot' => ['key' => 'purchase.period_pivot', 'permission' => 'purchase.report'],
+        'period-summary' => ['key' => 'purchase.period_summary', 'permission' => 'purchase.report'],
         'uninvoiced' => ['key' => 'purchase.uninvoiced', 'permission' => 'purchase.report'],
         'by-supplier' => ['key' => 'purchase.by_supplier', 'permission' => 'purchase.report'],
 

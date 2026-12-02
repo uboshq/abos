@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Purchase\Reports;
 
+use App\Core\Engines\Report\PeriodBuckets;
 use App\Core\Engines\Report\ReportColumn;
 use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
@@ -35,6 +36,147 @@ final class PurchaseAnalysisReports
     {
         $engine->register(self::analysis());
         $engine->register(self::priceAnalysis());
+        // ⭐ দিন/সপ্তাহ/মাস/বছর ধরে — ছক আর সারাংশ (মালিক, ২ ডিসেম্বর ২০২৬: "ঠিক সেম রিপোর্টটা পারচেজে আসবে")
+        $engine->register(self::pivot());
+        $engine->register(self::periodSummary());
+    }
+
+    public const PIVOT = 'purchase.period_pivot';
+
+    public const PERIOD_SUMMARY = 'purchase.period_summary';
+
+    /** ছকের মাপ — টাকা (নিট কেনা) বা পরিমাণ (কেবল পণ্য ধরে) */
+    public const MEASURES = ['amount', 'qty'];
+
+    /**
+     * ⭐ ক্রয়ের ছক — সরবরাহকারী / পণ্য / ব্র্যান্ড / ক্যাটাগরি / গুদাম / শাখা × দিন / সপ্তাহ / মাস / বছর।
+     *
+     * ⓘ সারি ক্রয় বিশ্লেষণের হুবহু একই ([[lines()]]: পাকা বিলের লাইন +, পাকা ফেরতের লাইন −, মালের দাম = লাইন − কর), তাই
+     * ছকের সারির মোট = বিশ্লেষণের "নিট" আর সর্বমোট = সারাংশের নিট কেনা। ⛔ আলাদা পণ্যের পরিমাণ যোগ হয় না — পরিমাণের ছকে নিচের
+     * মোট কেবল একটা পণ্য বাছলে। ঘরে চাপলে সেই ভাগের সারাংশ, সেই সারিতে ছাঁকা। ⛔ কেবল পড়া।
+     */
+    public static function pivot(): ReportDefinition
+    {
+        return new ReportDefinition(
+            key: self::PIVOT,
+            permission: 'purchase.report',
+            title: 'purchase::period.pivot_title',
+            filters: ['date_range', 'branch', 'supplier_id', 'product_id', 'brand_id', 'category_id', 'warehouse_id', 'group_by', 'period', 'measure'],
+            choices: [
+                'group_by' => array_combine(self::DIMENSIONS, array_map(fn (string $d) => 'purchase::analysis.by_'.$d, self::DIMENSIONS)),
+                'period' => array_combine(self::PERIODS, array_map(fn (string $p) => 'purchase::analysis.period_'.$p, self::PERIODS)),
+                'measure' => array_combine(self::MEASURES, array_map(fn (string $m) => 'purchase::period.measure_'.$m, self::MEASURES)),
+            ],
+            groupBy: 'dim_key',
+            query: function (array $f) {
+                $measure = self::countsQuantity($f) ? 'x.sign * x.qty' : 'x.sign * x.value';
+                $q = DB::query()->fromSub(self::splitLines($f), 'x')
+                    ->groupBy('x.raw_key')
+                    ->selectRaw('x.raw_key as dim_key')
+                    ->selectRaw('MAX(NULLIF(x.raw_key, 0)) as dim_id')
+                    ->selectRaw('MAX(x.raw_label) as dim_label');
+
+                foreach (PeriodBuckets::list(PeriodBuckets::of($f['period'] ?? null), $f['from'], $f['to']) as $bucket) {
+                    $q->selectRaw('SUM(CASE WHEN x.bucket = '.DB::getPdo()->quote($bucket['key'])." THEN {$measure} ELSE 0 END) as ".PeriodBuckets::column($bucket['key']));
+                }
+
+                return $q->selectRaw("SUM({$measure}) as row_total")
+                    ->havingRaw("SUM(ABS({$measure})) <> 0")
+                    ->orderByDesc('row_total')
+                    ->orderBy('dim_label');
+            },
+            columns: [
+                ['key' => 'dim_label', 'label' => 'purchase::analysis.dimension'],
+            ],
+            filterColumns: fn (array $f) => self::periodColumns($f),
+        );
+    }
+
+    /**
+     * ⭐ ক্রয়ের সারাংশ — এক সারি = এক দিন/সপ্তাহ/মাস/বছর: বিল, কেনা, ছাড়, ফেরত, নিট, গড় বিল।
+     * ⓘ একই লাইন ([[lines()]]); অঙ্কে চাপলে সেই দিনগুলোর ক্রয় রেজিস্টার।
+     */
+    public static function periodSummary(): ReportDefinition
+    {
+        $drill = ['route' => 'purchase.report.show', 'params' => ['slug' => '=register', 'from' => 'period_from', 'to' => 'period_to', 'branch_id' => '@branch_id']];
+
+        return new ReportDefinition(
+            key: self::PERIOD_SUMMARY,
+            defaultPeriod: ReportDefinition::PERIOD_FISCAL_YEAR,
+            permission: 'purchase.report',
+            title: 'purchase::period.summary_title',
+            filters: ['date_range', 'branch', 'supplier_id', 'product_id', 'brand_id', 'category_id', 'warehouse_id', 'period'],
+            choices: ['period' => array_combine(self::PERIODS, array_map(fn (string $p) => 'purchase::analysis.period_'.$p, self::PERIODS))],
+            groupBy: 'bucket',
+            query: fn (array $f) => DB::query()->fromSub(self::splitLines($f), 'x')
+                ->groupBy('x.bucket')
+                ->orderBy('x.bucket')
+                ->selectRaw('x.bucket')
+                ->selectRaw('MIN(x.on_date) as period_from, MAX(x.on_date) as period_to')
+                ->selectRaw('COUNT(DISTINCT x.bill_id) as bills')
+                ->selectRaw('SUM(CASE WHEN x.sign > 0 THEN x.value ELSE 0 END) as bought_value')
+                ->selectRaw('SUM(CASE WHEN x.sign > 0 THEN x.discount ELSE 0 END) as discount')
+                ->selectRaw('SUM(CASE WHEN x.sign < 0 THEN x.value ELSE 0 END) as returned_value')
+                ->selectRaw('SUM(x.sign * x.value) as net_value')
+                ->selectRaw('CASE WHEN COUNT(DISTINCT x.bill_id) > 0 THEN SUM(CASE WHEN x.sign > 0 THEN x.value ELSE 0 END) / COUNT(DISTINCT x.bill_id) END as average_bill'),
+            columns: [
+                ['key' => 'bucket', 'label' => 'purchase::period.period', 'width' => '7rem'],
+                ['key' => 'bills', 'label' => 'purchase::period.bills'],
+                ['key' => 'average_bill', 'label' => 'purchase::period.average_bill', 'type' => ReportColumn::MONEY, 'total' => false, 'drill' => $drill],
+                ['key' => 'bought_value', 'label' => 'purchase::analysis.bought_value', 'type' => ReportColumn::MONEY, 'drill' => $drill],
+                ['key' => 'discount', 'label' => 'purchase::analysis.discount', 'type' => ReportColumn::MONEY, 'drill' => $drill],
+                ['key' => 'returned_value', 'label' => 'purchase::analysis.returned_value', 'type' => ReportColumn::MONEY, 'drill' => $drill],
+                ['key' => 'net_value', 'label' => 'purchase::analysis.net_value', 'type' => ReportColumn::MONEY, 'drill' => $drill],
+            ],
+        );
+    }
+
+    /** পরিমাণ কেবল পণ্য ধরে */
+    private static function countsQuantity(array $f): bool
+    {
+        return ($f['group_by'] ?? null) === 'product' && ($f['measure'] ?? null) === 'qty';
+    }
+
+    /** বিল আর ফেরতের লাইন, ভাগটা `bucket` ঘরে (চাবিতে নয়) */
+    private static function splitLines(array $f): Builder
+    {
+        $f['__split_in_key'] = false;
+
+        return self::lines($f, 'bill')->unionAll(self::lines($f, 'return'));
+    }
+
+    /** @return list<array<string, mixed>> প্রতিটা ভাগের কলাম, তারপর সারির মোট */
+    private static function periodColumns(array $f): array
+    {
+        $period = PeriodBuckets::of($f['period'] ?? null);
+        $quantity = self::countsQuantity($f);
+        $total = ! $quantity || ! empty($f['product_id']);
+        $type = $quantity ? ReportColumn::QUANTITY : ReportColumn::MONEY;
+        $dimension = in_array($f['group_by'] ?? null, self::DIMENSIONS, true) ? $f['group_by'] : 'supplier';
+        $own = $dimension.'_id';
+
+        $carry = [];
+
+        foreach (['branch_id', 'supplier_id', 'product_id', 'brand_id', 'category_id', 'warehouse_id'] as $filter) {
+            $carry[$filter] = $filter === $own ? 'dim_id' : '@'.$filter;
+        }
+
+        $drill = fn (string $from, string $to, string $as) => [
+            'route' => 'purchase.report.show',
+            'params' => ['slug' => '=period-summary', 'period' => '='.$as, 'from' => '='.$from, 'to' => '='.$to, ...$carry],
+        ];
+
+        $columns = [];
+
+        foreach (PeriodBuckets::list($period, $f['from'], $f['to']) as $bucket) {
+            $columns[] = ['key' => PeriodBuckets::column($bucket['key']), 'label' => $bucket['label'], 'type' => $type, 'total' => $total,
+                'drill' => $drill($bucket['from'], $bucket['to'], PeriodBuckets::DAY)];
+        }
+
+        $columns[] = ['key' => 'row_total', 'label' => 'core.report.row_total', 'type' => $type, 'total' => $total,
+            'drill' => $drill($f['from'], $f['to'], $period)];
+
+        return $columns;
     }
 
     public static function analysis(): ReportDefinition
@@ -176,6 +318,9 @@ final class PurchaseAnalysisReports
 
         $dimension = in_array($f['group_by'] ?? null, self::DIMENSIONS, true) ? $f['group_by'] : 'supplier';
         $period = in_array($f['period'] ?? null, self::PERIODS, true) ? $f['period'] : null;
+        $chosen = PeriodBuckets::of($period);
+        // ⓘ ছক আর সারাংশ ভাগটা আলাদা ঘরে নেয় — চাবিতে নয় ([[pivot()]])
+        $period = ($f['__split_in_key'] ?? true) ? $period : null;
 
         [$key, $label] = match ($dimension) {
             'product' => ['p.id', "CONCAT(p.code, ' - ', ".self::name('p').')'],
@@ -220,6 +365,12 @@ final class PurchaseAnalysisReports
             ->when(! empty($f['warehouse_id']), fn ($q) => $q->where('d.warehouse_id', (int) $f['warehouse_id']))
             ->selectRaw("{$dimKey} as dim_key")
             ->selectRaw("{$dimLabel} as dim_label")
+            // ⭐ ছক আর সারাংশের জন্য — ভাগের চাবি আলাদা ঘরে, আর কী-ধরার নিজের চাবি ও নাম ([[pivot()]], [[periodSummary()]])
+            ->selectRaw(PeriodBuckets::sql($chosen, 'd.trx_date').' as bucket')
+            ->selectRaw("COALESCE({$key}, 0) as raw_key")
+            ->selectRaw("COALESCE({$label}, '—') as raw_label")
+            ->selectRaw(($bill ? 'd.id' : 'NULL').' as bill_id')
+            ->selectRaw('d.trx_date as on_date')
             ->selectRaw(($bill ? '1' : '-1').' as sign')
             ->selectRaw('l.qty')
             ->selectRaw('l.amount - l.tax as value')

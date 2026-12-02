@@ -202,6 +202,13 @@ return [
                 'route_params' => ['slug' => 'analysis'], 'permission' => 'purchase.report'],
             ['label' => 'purchase::analysis.price_title', 'icon' => 'scale', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'price-analysis'], 'permission' => 'purchase.report'],
+            // ⭐ দিন/সপ্তাহ/মাস/বছর ধরে — মালিক, ২ ডিসেম্বর ২০২৬ ([[PurchaseAnalysisReports::pivot()]])
+            ['label' => 'purchase::period.menu_product', 'icon' => 'inventory', 'route' => 'purchase.report.show',
+                'route_params' => ['slug' => 'period-pivot', 'group_by' => 'product', 'period' => 'day'], 'permission' => 'purchase.report'],
+            ['label' => 'purchase::period.menu_supplier', 'icon' => 'supplier', 'route' => 'purchase.report.show',
+                'route_params' => ['slug' => 'period-pivot', 'group_by' => 'supplier', 'period' => 'day'], 'permission' => 'purchase.report'],
+            ['label' => 'purchase::period.menu_summary', 'icon' => 'calendar', 'route' => 'purchase.report.show',
+                'route_params' => ['slug' => 'period-summary', 'period' => 'day'], 'permission' => 'purchase.report'],
             ['label' => 'purchase::menu.pending_orders', 'icon' => 'clock', 'route' => 'purchase.report.show',
                 'route_params' => ['slug' => 'pending-orders'], 'permission' => 'purchase.report'],
             /*
