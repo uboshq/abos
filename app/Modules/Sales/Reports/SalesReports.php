@@ -41,6 +41,9 @@ final class SalesReports
         $engine->register(self::abc());
         // ⭐ ফেরতের হার — বাকি রিপোর্টের তালিকা (২ ডিসেম্বর ২০২৬)
         $engine->register(self::returnRate());
+        // ⭐ দিন/সপ্তাহ/মাস/বছর ধরে — সারাংশ আর ছক (মালিক, ২ ডিসেম্বর ২০২৬; [[SalesPeriodReports]])
+        $engine->register(MonthlySalesReport::periodSummary());
+        $engine->register(SalesPeriodReports::pivot());
     }
 
     /** যে অর্ডারগুলোর মাল এখনো পুরো যায়নি। */
@@ -618,9 +621,12 @@ final class SalesReports
      * `total − tax` = [[SalesMetrics::returnNetSql()]], তাই রিপোর্টের নিট = হোমের নিট (বিলে যোগ করা ভাড়া ছাড়া)।
      * ⚠️ বিনা-দামের (ফ্রি) ফেরত সারি খরচের ভাগ পায় না — দাম শূন্য বলে অনুপাতও শূন্য।
      *
+     * ⓘ তারিখ আর গ্রাহকও সারিতে — দিন/মাস/বছর ধরে ছক এই একই সারি পড়ে ([[SalesPeriodReports]], ২ ডিসেম্বর ২০২৬), তাই ছকের
+     * মোট = পণ্য ধরে রিপোর্টের নিট। এখানের যোগফলগুলোয় বাড়তি ঘর কিছু বদলায় না।
+     *
      * @param  array<string, mixed>  $f
      */
-    private static function lineUnion(array $f): \Illuminate\Database\Query\Builder
+    public static function lineUnion(array $f): \Illuminate\Database\Query\Builder
     {
         $bills = DB::table('sal_invoice_lines as il')
             ->join('sal_invoices as i', 'i.id', '=', 'il.sales_invoice_id')
@@ -633,7 +639,7 @@ final class SalesReports
             ->whereNull('i.deleted_at')
             // খাতায় বসা বিল — byCustomer()-এর একই কারণে
             ->whereIn('i.status', DocumentStatus::POSTED)
-            ->selectRaw('il.product_id as product_id, il.qty as qty, il.discount as discount, '
+            ->selectRaw('il.product_id as product_id, i.trx_date as trx_date, i.customer_id as customer_id, il.qty as qty, il.discount as discount, '
                 .LineNetSale::sql().' as revenue, 0 as returned, il.qty * il.unit_cost as cost');
 
         $returns = DB::table('sal_return_lines as rl')
@@ -644,7 +650,7 @@ final class SalesReports
             ->whereBetween('r.trx_date', [$f['from'], $f['to']])
             ->whereNull('r.deleted_at')
             ->whereIn('r.status', DocumentStatus::POSTED)
-            ->selectRaw('rl.product_id as product_id, 0 - rl.qty as qty, 0 as discount, 0 as revenue, rl.amount as returned, '
+            ->selectRaw('rl.product_id as product_id, r.trx_date as trx_date, r.customer_id as customer_id, 0 - rl.qty as qty, 0 as discount, 0 as revenue, rl.amount as returned, '
                 .'0 - COALESCE(r.cost_of_goods * rl.amount / NULLIF(r.subtotal, 0), 0) as cost');
 
         return $bills->unionAll($returns);

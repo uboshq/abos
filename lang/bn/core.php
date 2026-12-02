@@ -624,6 +624,13 @@ return [
         'filters' => [
             'any' => 'সব',
             'clear' => 'ছাঁকনি মুছুন',
+            // ⭐ রিপোর্টের নিজের বাছাই — পর্দায় আঁকা ([[ReportDefinition::$choices]], ২ ডিসেম্বর ২০২৬)
+            'choice_group_by' => 'কী ধরে',
+            'choice_period' => 'সময়ের ভাগ',
+            'choice_measure' => 'মাপ',
+            'choice_status' => 'অবস্থা',
+            'choice_state' => 'অবস্থা',
+            'choice_idle_days' => 'কত দিন কেনেননি',
             'warehouse_id' => 'গুদাম',
             'product_id' => 'পণ্য',
             'brand_id' => 'ব্র্যান্ড',
@@ -647,6 +654,13 @@ return [
         'change' => 'পরিবর্তন %',
         'compare_previous' => 'আগের একই সময়',
         'compare_last_year' => 'গত বছরের একই সময়',
+        // ⭐ সময়ের ভাগ — ছক আর সারাংশ ([[PeriodBuckets]]; মালিক, ২ ডিসেম্বর ২০২৬)
+        'too_many_periods' => 'এই সময়ে :max-এর বেশি ভাগ হয়, পাতা পড়া যাবে না। সপ্তাহ, মাস বা বছর বাছুন, বা সময় ছোট করুন।',
+        'week_short' => 'স. :n',
+        'month_1' => 'জানুয়ারি', 'month_2' => 'ফেব্রুয়ারি', 'month_3' => 'মার্চ', 'month_4' => 'এপ্রিল', 'month_5' => 'মে', 'month_6' => 'জুন',
+        'month_7' => 'জুলাই', 'month_8' => 'আগস্ট', 'month_9' => 'সেপ্টেম্বর', 'month_10' => 'অক্টোবর', 'month_11' => 'নভেম্বর', 'month_12' => 'ডিসেম্বর',
+        'weekday_0' => 'রবি', 'weekday_1' => 'সোম', 'weekday_2' => 'মঙ্গল', 'weekday_3' => 'বুধ', 'weekday_4' => 'বৃহঃ', 'weekday_5' => 'শুক্র', 'weekday_6' => 'শনি',
+        'row_total' => 'মোট',
         'compare' => 'তুলনা',
         'compare_none' => 'তুলনা নয়',
         'top' => 'উপরের কয়টা',

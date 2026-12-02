@@ -131,7 +131,7 @@ final class ReportEngine
 
         // যোগফল পুরো ফলের উপর — আলাদা কোয়েরিতে, কারণ পাতাভিত্তিক যোগফল
         // ভুল উত্তর দেয় এবং সেটা ভুল বলে চেনাও যায় না।
-        $totals = $this->totalsFor($report, clone $query);
+        $totals = $this->totalsFor($report, clone $query, $filters);
         $count = $this->countFor($report, clone $query);
 
         /*
@@ -262,7 +262,7 @@ final class ReportEngine
     {
         $query = $this->applySearch($report, $this->queryFor($report, $filters), $filters['q'] ?? null);
 
-        $totals = $this->totalsFor($report, clone $query);
+        $totals = $this->totalsFor($report, clone $query, $filters);
         $count = $this->countFor($report, clone $query);
 
         $rows = $this->withParties($report, $query->forPage(1, $perPage)->get()
@@ -470,10 +470,10 @@ final class ReportEngine
                     $page++;
                 } while ($rows->count() === $chunk);
 
-                yield ['__section' => 'total', '__branch' => $part['name'], ...$this->totalsFor($report, $base)];
+                yield ['__section' => 'total', '__branch' => $part['name'], ...$this->totalsFor($report, $base, $part['filters'])];
             }
 
-            yield ['__section' => 'grand', ...$this->totalsFor($report, $this->queryFor($report, $filters))];
+            yield ['__section' => 'grand', ...$this->totalsFor($report, $this->queryFor($report, $filters), $filters)];
 
             return;
         }
@@ -1042,9 +1042,9 @@ final class ReportEngine
             ->count();
     }
 
-    private function totalsFor(ReportDefinition $report, $query): array
+    private function totalsFor(ReportDefinition $report, $query, ?array $filters = null): array
     {
-        $columns = $report->totalledColumns();
+        $columns = $report->totalledColumns($filters);
 
         if ($columns === []) {
             return [];

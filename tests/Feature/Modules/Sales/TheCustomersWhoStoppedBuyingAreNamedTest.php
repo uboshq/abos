@@ -77,7 +77,7 @@ final class TheCustomersWhoStoppedBuyingAreNamedTest extends TestCase
     {
         $codes = Customer::query()->where('code', 'like', 'DRM-%')->pluck('code', 'id');
         $rows = app(ReportEngine::class)->run(DormantCustomerReport::KEY, array_filter([
-            'from' => now()->subYears(2)->toDateString(), 'to' => now()->toDateString(), 'status' => $status,
+            'from' => now()->subYears(2)->toDateString(), 'to' => now()->toDateString(), 'idle_days' => $status,
         ]), perPage: 5000)->rows;
 
         $out = [];

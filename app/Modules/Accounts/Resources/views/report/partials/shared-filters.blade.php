@@ -41,6 +41,35 @@
     </label>
 @endforeach
 
+{{--
+    ⭐ রিপোর্টের নিজের বাছাই — কী ধরে, সময়ের ভাগ, মাপ, অবস্থা ([[ReportDefinition::$choices]]; মালিক, ২ ডিসেম্বর ২০২৬)।
+    ⛔ আগে ঘোষিত বাছাই পর্দায় আঁকাই হত না — ক্রয় বিশ্লেষণের "কী ধরে"/"সময়ের ভাগ" কেবল ঠিকানায় আর ফোনে চলত।
+    ⓘ যে পাতা নিজের ঘর আঁকে (`$extraFilters` — চেকের অবস্থা, অর্থের ট্যাব), সেখানে আবার নয়।
+    ⓘ অবস্থায় (`status`/`state`) খালি মানে "সব"; বাকিগুলোয় খালি নেই — রিপোর্টের নিজের ডিফল্টই প্রথম বাছাই।
+--}}
+@if (empty($extraFilters))
+    @foreach ($report->choices as $choiceKey => $choiceOptions)
+        @php
+            $choiceAll = in_array($choiceKey, ['status', 'state'], true);
+            $choiceNow = (string) ($filters[$choiceKey] ?? '');
+            $choiceName = __('core.report.filters.choice_'.$choiceKey);
+        @endphp
+        <label>
+            <span class="sr-only">{{ $choiceName }}</span>
+            <select name="{{ $choiceKey }}" data-report-choice="{{ $choiceKey }}" title="{{ $choiceName }}"
+                    class="h-(--spacing-field-compact) rounded-(--radius-field) border border-(--color-border)
+                           bg-(--color-surface-app) px-2 text-sm">
+                @if ($choiceAll)
+                    <option value="">{{ $choiceName }}: {{ __('core.report.filters.any') }}</option>
+                @endif
+                @foreach ($choiceOptions as $value => $label)
+                    <option value="{{ $value }}" @selected($choiceNow === (string) $value)>{{ __($label) }}</option>
+                @endforeach
+            </select>
+        </label>
+    @endforeach
+@endif
+
 @if ($anySharedFilter)
     <a href="{{ request()->fullUrlWithoutQuery($sharedFilters) }}"
        class="inline-flex h-(--spacing-field-compact) items-center text-sm text-(--color-ink-muted) underline">

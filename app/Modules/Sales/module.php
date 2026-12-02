@@ -359,6 +359,16 @@ return [
             ['label' => 'sales::menu.by_brand', 'icon' => 'star', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'by-brand'], 'permission' => 'sales.report'],
 
+            /*
+             * ⭐ দিন/সপ্তাহ/মাস/বছর ধরে — মালিক, ২ ডিসেম্বর ২০২৬ ("প্রোডাক্ট ওয়াইজ … কাস্টমার ওয়াইজ … সামারি"; [[SalesPeriodReports]])।
+             * ⓘ একই পাতা, তিনটা সারি — প্রতিটা নিজের বাছাই নিয়ে খোলে; সময়ের ভাগ পাতার ভেতরে বদলানো যায়।
+             */
+            ['label' => 'sales::period.menu_product', 'icon' => 'inventory', 'route' => 'sales.report.show',
+                'route_params' => ['slug' => 'period-pivot', 'group_by' => 'product', 'period' => 'day'], 'permission' => 'sales.report'],
+            ['label' => 'sales::period.menu_customer', 'icon' => 'customer', 'route' => 'sales.report.show',
+                'route_params' => ['slug' => 'period-pivot', 'group_by' => 'customer', 'period' => 'day'], 'permission' => 'sales.report'],
+            ['label' => 'sales::period.menu_summary', 'icon' => 'calendar', 'route' => 'sales.report.show',
+                'route_params' => ['slug' => 'period-summary', 'period' => 'day'], 'permission' => 'sales.report'],
             /* ⭐ মাসওয়ারি বিক্রয় — মালিক, ১ অক্টোবর ২০২৬ ([[MonthlySalesReport]]) */
             ['label' => 'sales::monthly.title', 'icon' => 'calendar', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'monthly'], 'permission' => 'sales.report'],

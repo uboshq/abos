@@ -91,8 +91,9 @@ final class ReportResult
      */
     public function columnsFor(mixed $user): array
     {
+        // ⓘ ছাঁকনি থেকে জন্মানো কলামসহ — ছকের দিন/মাস ([[ReportDefinition::columnsFor()]])
         $columns = array_values(array_filter(
-            $this->report->columns,
+            $this->report->columnsFor($this->filters),
             fn (ReportColumn $column) => $column->visibleTo($user),
         ));
 

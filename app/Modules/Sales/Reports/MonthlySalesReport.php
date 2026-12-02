@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Reports;
 
+use App\Core\Engines\Report\PeriodBuckets;
 use App\Core\Engines\Report\ReportColumn;
 use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
@@ -48,29 +49,57 @@ use Illuminate\Support\Facades\DB;
  */
 final class MonthlySalesReport
 {
+    /**
+     * ⭐ দিন / সপ্তাহ / মাস / বছর ধরে বিক্রয়ের সারাংশ — মাসওয়ারির হুবহু একই হিসাব, কেবল ভাগটা বাছা যায় (মালিক, ২ ডিসেম্বর
+     * ২০২৬: "সামারি, মান্থ ওয়াইজ সেলস রিপোর্ট, ডে ওয়াইজ সেলস রিপোর্ট, ইয়ার ওয়াইজ সেলস রিপোর্ট")। ⓘ বাড়তি: গড় বিল, আর প্রতিটা
+     * অঙ্কে চাপলে সেই ভাগের দিনগুলোর বিলের রেজিস্টার।
+     */
+    public const PERIOD_SUMMARY = 'sales.period_summary';
+
     public static function definition(): ReportDefinition
     {
+        return self::build('sales.monthly', 'sales::monthly.title', false);
+    }
+
+    public static function periodSummary(): ReportDefinition
+    {
+        return self::build(self::PERIOD_SUMMARY, 'sales::period.summary_title', true);
+    }
+
+    private static function build(string $key, string $title, bool $choosePeriod): ReportDefinition
+    {
+        // ⓘ মাসওয়ারি আগের মতোই (একই কলাম); সারাংশে উৎসে নামা — সেই ভাগে যে দিনগুলোয় কাগজ আছে, তার রেজিস্টার
+        $drill = $choosePeriod
+            ? ['route' => 'sales.report.show', 'params' => ['slug' => '=register', 'from' => 'period_from', 'to' => 'period_to', 'branch_id' => '@branch_id']]
+            : null;
+        $money = fn (string $k, string $label, array $extra = []) => ['key' => $k, 'label' => $label, 'type' => ReportColumn::MONEY]
+            + ($drill === null ? [] : ['drill' => $drill]) + $extra;
+
         return new ReportDefinition(
-            key: 'sales.monthly',
+            key: $key,
             // ⭐ মাসওয়ারি হিসাব এক মাসে অর্থহীন — শুরু না দিলে চলতি অর্থবছর, দুই দরজায় একই ([[ReportDefinition::$defaultPeriod]])
             defaultPeriod: ReportDefinition::PERIOD_FISCAL_YEAR,
             permission: 'sales.report',
-            title: 'sales::monthly.title',
-            filters: ['date_range', 'branch', 'customer_id', 'salesman_id', 'location_id', 'product_id', 'brand_id', 'category_id'],
+            title: $title,
+            filters: ['date_range', 'branch', 'customer_id', 'salesman_id', 'location_id', 'product_id', 'brand_id', 'category_id',
+                ...($choosePeriod ? ['period'] : [])],
+            choices: $choosePeriod ? ['period' => self::periodChoices()] : [],
             groupBy: 'month',
-            query: function (array $f) {
-                $byLine = ! empty($f['product_id']) || ! empty($f['brand_id']) || ! empty($f['category_id']);
+            query: function (array $f) use ($choosePeriod) {
+                $byLine = self::byLine($f);
 
                 $rows = $byLine
-                    ? self::invoiceLines($f)->unionAll(self::returnLines($f))->unionAll(self::cancelledLines($f))->unionAll(self::cancelledReturnLines($f))
-                    : self::invoices($f)->unionAll(self::returns($f))->unionAll(self::payments($f))->unionAll(self::cancellations($f))
-                        ->unionAll(self::cancelledReturns($f))->unionAll(self::paymentReversals($f));
+                    ? self::sales($f, true)
+                    : self::sales($f, false)->unionAll(self::payments($f))->unionAll(self::paymentReversals($f));
 
                 return DB::query()->fromSub($rows, 'x')
                     ->groupBy('x.month')
                     ->orderBy('x.month')
                     ->selectRaw('x.month')
                     ->selectRaw('COUNT(DISTINCT x.invoice_id) as bills')
+                    ->when($choosePeriod, fn ($q) => $q
+                        ->selectRaw('CASE WHEN COUNT(DISTINCT x.invoice_id) > 0 THEN (SUM(x.sold_net) - SUM(x.returned_net)) / COUNT(DISTINCT x.invoice_id) END as average_bill')
+                        ->selectRaw('MIN(x.on_date) as period_from, MAX(x.on_date) as period_to'))
                     ->selectRaw('SUM(x.gross) as gross')
                     ->selectRaw('SUM(x.discount) as discount')
                     // ⭐ ফেরত আর নিট বিক্রি ভ্যাট বাদে; বাকি-যোগ নিচে ভ্যাটসহ (২১ অক্টোবর ২০২৬)
@@ -81,18 +110,50 @@ final class MonthlySalesReport
                     ->selectRaw('SUM(x.profit) as gross_profit');
             },
             columns: [
-                ['key' => 'month', 'label' => 'sales::monthly.month', 'width' => '7rem'],
+                ['key' => 'month', 'label' => $choosePeriod ? 'sales::period.period' : 'sales::monthly.month', 'width' => '7rem'],
                 ['key' => 'bills', 'label' => 'sales::monthly.bills'],
-                ['key' => 'gross', 'label' => 'sales::monthly.gross', 'type' => ReportColumn::MONEY],
-                ['key' => 'discount', 'label' => 'sales::monthly.discount', 'type' => ReportColumn::MONEY],
-                ['key' => 'returned', 'label' => 'sales::monthly.returned', 'type' => ReportColumn::MONEY],
-                ['key' => 'net_sales', 'label' => 'sales::monthly.net_sales', 'type' => ReportColumn::MONEY],
-                ['key' => 'collected', 'label' => 'sales::monthly.collected', 'type' => ReportColumn::MONEY],
-                ['key' => 'due_added', 'label' => 'sales::monthly.due_added', 'type' => ReportColumn::MONEY],
-                ['key' => 'gross_profit', 'label' => 'sales::monthly.gross_profit', 'type' => ReportColumn::MONEY,
-                    'permission' => 'sales.cost.view'],
+                ...($choosePeriod ? [$money('average_bill', 'sales::period.average_bill', ['total' => false])] : []),
+                $money('gross', 'sales::monthly.gross'),
+                $money('discount', 'sales::monthly.discount'),
+                $money('returned', 'sales::monthly.returned'),
+                $money('net_sales', 'sales::monthly.net_sales'),
+                $money('collected', 'sales::monthly.collected'),
+                $money('due_added', 'sales::monthly.due_added'),
+                $money('gross_profit', 'sales::monthly.gross_profit', ['permission' => 'sales.cost.view']),
             ],
         );
+    }
+
+    /** @return array<string, string> দিন / সপ্তাহ / মাস / বছর — ছাঁকনির বাছাই */
+    public static function periodChoices(): array
+    {
+        return array_combine(PeriodBuckets::ALL, array_map(fn (string $p) => 'sales::period.by_'.$p, PeriodBuckets::ALL));
+    }
+
+    /** পণ্য, ব্র্যান্ড বা ক্যাটাগরি বাছা — হিসাব তখন বিলের লাইন থেকে */
+    public static function byLine(array $f): bool
+    {
+        return ! empty($f['product_id']) || ! empty($f['brand_id']) || ! empty($f['category_id']);
+    }
+
+    /**
+     * ⭐ বিক্রি আর ফেরতের সারি, খাতার নিয়মে (বাতিল নিজের ভাগে থাকে, বাতিলের ভাগে উল্টো) — আদায় ছাড়া।
+     *
+     * ⓘ সারির ঘর: month (ভাগের চাবি), on_date, invoice_id, customer_id, [লাইনে: product_id, qty], gross, discount, sold,
+     * returned, collected, profit, sold_net, returned_net। ছক ([[SalesPeriodReports]]) এই একই সারি পড়ে, তাই ছকের যোগ =
+     * এই সারাংশের নিট বিক্রি।
+     */
+    public static function sales(array $f, bool $byLine): Builder
+    {
+        return $byLine
+            ? self::invoiceLines($f)->unionAll(self::returnLines($f))->unionAll(self::cancelledLines($f))->unionAll(self::cancelledReturnLines($f))
+            : self::invoices($f)->unionAll(self::returns($f))->unionAll(self::cancellations($f))->unionAll(self::cancelledReturns($f));
+    }
+
+    /** ⓘ ভাগের চাবি আর তারিখ — `period` ছাঁকনি না থাকলে মাস (মাসওয়ারি আগের মতো) */
+    private static function bucket(array $f, string $date): string
+    {
+        return PeriodBuckets::sql(PeriodBuckets::of($f['period'] ?? PeriodBuckets::MONTH), $date)." as month, {$date} as on_date";
     }
 
     /** পাকা বিল, মাথা থেকে — পরে বাতিল হলেও, খাতায় বসে থাকলে নিজের মাসে ([[cancellations()]] বাতিলের মাসে উল্টায়) */
@@ -100,7 +161,7 @@ final class MonthlySalesReport
     {
         return self::walled(DB::table('sal_invoices as d'), $f)
             ->tap(fn ($q) => self::postedOrBookedThenCancelled($q, $f))
-            ->selectRaw("DATE_FORMAT(d.trx_date, '%Y-%m') as month, d.id as invoice_id")
+            ->selectRaw(self::bucket($f, 'd.trx_date').", d.id as invoice_id, d.customer_id as customer_id")
             ->selectRaw('d.subtotal as gross, d.discount + d.bill_discount as discount')
             ->selectRaw('d.total as sold, 0 as returned, 0 as collected')
             // ⓘ বিলে যোগ করা ভাড়া খাতায় ভাড়ার আয়, বিক্রি নয় ([[SalesInvoiceService::postToLedger()]]) — লাভে নয়
@@ -114,7 +175,7 @@ final class MonthlySalesReport
     private static function cancellations(array $f): Builder
     {
         return self::cancelledInRange(DB::table('sal_invoices as d'), $f)
-            ->selectRaw("DATE_FORMAT(COALESCE(cx.on_date, DATE(d.cancelled_at)), '%Y-%m') as month, NULL as invoice_id")
+            ->selectRaw(self::bucket($f, 'COALESCE(cx.on_date, DATE(d.cancelled_at))').", NULL as invoice_id, d.customer_id as customer_id")
             ->selectRaw('-d.subtotal as gross, -(d.discount + d.bill_discount) as discount')
             ->selectRaw('-d.total as sold, 0 as returned, 0 as collected')
             ->selectRaw('-(d.total - d.tax - d.freight_charge - d.cost_of_goods) as profit')
@@ -128,7 +189,7 @@ final class MonthlySalesReport
             // ⓘ বিলটা পরিসরের আগের হতে পারে (বাতিলটা ভেতরে) — তাই ভাগের ভিত শেষ দিন পর্যন্ত সব বিলের
             ->tap(fn ($q) => LineNetSale::joinBasis($q, (int) $f['company_id'], '1000-01-01', (string) $f['to'], 'd'))
             ->tap(fn ($q) => self::productFilters($q, $f))
-            ->selectRaw("DATE_FORMAT(COALESCE(cx.on_date, DATE(d.cancelled_at)), '%Y-%m') as month, NULL as invoice_id")
+            ->selectRaw(self::bucket($f, 'COALESCE(cx.on_date, DATE(d.cancelled_at))').", NULL as invoice_id, d.customer_id as customer_id, l.product_id as product_id, -l.qty as qty")
             ->selectRaw('-(l.qty * l.rate) as gross, -l.discount as discount')
             ->selectRaw('-l.amount as sold, 0 as returned, 0 as collected')
             ->selectRaw('-(l.amount - l.tax - l.qty * l.unit_cost) as profit')
@@ -181,7 +242,7 @@ final class MonthlySalesReport
     {
         return self::walled(DB::table('sal_returns as d'), $f)
             ->tap(fn ($q) => self::returnPostedOrBookedThenCancelled($q, $f))
-            ->selectRaw("DATE_FORMAT(d.trx_date, '%Y-%m') as month, NULL as invoice_id")
+            ->selectRaw(self::bucket($f, 'd.trx_date').", NULL as invoice_id, d.customer_id as customer_id")
             ->selectRaw('0 as gross, 0 as discount, 0 as sold, d.total as returned, 0 as collected')
             ->selectRaw('-(d.total - d.tax - d.cost_of_goods) as profit')
             ->selectRaw('0 as sold_net, '.SalesMetrics::returnNetSql('d').' as returned_net');
@@ -195,7 +256,7 @@ final class MonthlySalesReport
     private static function cancelledReturns(array $f): Builder
     {
         return self::returnCancelledInRange(DB::table('sal_returns as d'), $f)
-            ->selectRaw("DATE_FORMAT(COALESCE(rx.on_date, DATE(d.cancelled_at)), '%Y-%m') as month, NULL as invoice_id")
+            ->selectRaw(self::bucket($f, 'COALESCE(rx.on_date, DATE(d.cancelled_at))').", NULL as invoice_id, d.customer_id as customer_id")
             ->selectRaw('0 as gross, 0 as discount, 0 as sold, -d.total as returned, 0 as collected')
             ->selectRaw('d.total - d.tax - d.cost_of_goods as profit')
             ->selectRaw('0 as sold_net, -'.SalesMetrics::returnNetSql('d').' as returned_net');
@@ -207,7 +268,7 @@ final class MonthlySalesReport
         return self::returnCancelledInRange(DB::table('sal_return_lines as l')->join('sal_returns as d', 'd.id', '=', 'l.sales_return_id'), $f)
             ->leftJoin('sal_invoice_lines as il', 'il.id', '=', 'l.sales_invoice_line_id')
             ->tap(fn ($q) => self::productFilters($q, $f))
-            ->selectRaw("DATE_FORMAT(COALESCE(rx.on_date, DATE(d.cancelled_at)), '%Y-%m') as month, NULL as invoice_id")
+            ->selectRaw(self::bucket($f, 'COALESCE(rx.on_date, DATE(d.cancelled_at))').", NULL as invoice_id, d.customer_id as customer_id, l.product_id as product_id, l.qty as qty")
             ->selectRaw('0 as gross, 0 as discount, 0 as sold, -(l.amount + l.tax) as returned, 0 as collected')
             ->selectRaw('l.amount - l.qty * COALESCE(il.unit_cost, 0) as profit')
             ->selectRaw('0 as sold_net, -l.amount as returned_net');
@@ -271,7 +332,7 @@ final class MonthlySalesReport
         return self::customerMoney(DB::table('ledger_entries as le'), $f)
             ->whereIn('le.source_type', self::paymentSources())
             ->where('le.credit', '>', 0)
-            ->selectRaw("DATE_FORMAT(le.trx_date, '%Y-%m') as month, NULL as invoice_id")
+            ->selectRaw(self::bucket($f, 'le.trx_date').", NULL as invoice_id, le.party_id as customer_id")
             ->selectRaw('0 as gross, 0 as discount, 0 as sold, 0 as returned, le.credit as collected, 0 as profit')
             ->selectRaw('0 as sold_net, 0 as returned_net');
     }
@@ -284,7 +345,7 @@ final class MonthlySalesReport
         return self::customerMoney(DB::table('ledger_entries as le'), $f)
             ->whereIn('le.source_type', $reversals)
             ->where('le.debit', '>', 0)
-            ->selectRaw("DATE_FORMAT(le.trx_date, '%Y-%m') as month, NULL as invoice_id")
+            ->selectRaw(self::bucket($f, 'le.trx_date').", NULL as invoice_id, le.party_id as customer_id")
             ->selectRaw('0 as gross, 0 as discount, 0 as sold, 0 as returned, -le.debit as collected, 0 as profit')
             ->selectRaw('0 as sold_net, 0 as returned_net');
     }
@@ -309,7 +370,7 @@ final class MonthlySalesReport
             // ⭐ সারির নিট — বিলের মাথার ছাড় আর রাউন্ডিংয়ের ভাগসহ, ভ্যাট বাদে ([[LineNetSale]])
             ->tap(fn ($q) => LineNetSale::joinBasis($q, (int) $f['company_id'], (string) $f['from'], (string) $f['to'], 'd'))
             ->tap(fn ($q) => self::productFilters($q, $f))
-            ->selectRaw("DATE_FORMAT(d.trx_date, '%Y-%m') as month, d.id as invoice_id")
+            ->selectRaw(self::bucket($f, 'd.trx_date').", d.id as invoice_id, d.customer_id as customer_id, l.product_id as product_id, l.qty as qty")
             ->selectRaw('l.qty * l.rate as gross, l.discount as discount')
             ->selectRaw('l.amount as sold, 0 as returned, 0 as collected')
             ->selectRaw('l.amount - l.tax - l.qty * l.unit_cost as profit')
@@ -323,7 +384,7 @@ final class MonthlySalesReport
             ->leftJoin('sal_invoice_lines as il', 'il.id', '=', 'l.sales_invoice_line_id')
             ->tap(fn ($q) => self::returnPostedOrBookedThenCancelled($q, $f))
             ->tap(fn ($q) => self::productFilters($q, $f))
-            ->selectRaw("DATE_FORMAT(d.trx_date, '%Y-%m') as month, NULL as invoice_id")
+            ->selectRaw(self::bucket($f, 'd.trx_date').", NULL as invoice_id, d.customer_id as customer_id, l.product_id as product_id, -l.qty as qty")
             // ⓘ ফেরতের সারির `amount` ভ্যাট-বাদ ([[SalesReturnService]]) — "ফেরত" ভ্যাট-সহ, বিক্রির মতো; লাভে ভ্যাট আর বাদ নয়
             ->selectRaw('0 as gross, 0 as discount, 0 as sold, l.amount + l.tax as returned, 0 as collected')
             ->selectRaw('-(l.amount - l.qty * COALESCE(il.unit_cost, 0)) as profit')

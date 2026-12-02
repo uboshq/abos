@@ -222,6 +222,14 @@ final class ReportDefinition
          * @var array<string, class-string<\App\Core\Contracts\ReportFilterSource>>
          */
         public readonly array $sources = [],
+
+        /*
+         * ⭐ ছাঁকনি থেকে জন্মানো কলাম — ছক (pivot): প্রতিটা দিন, সপ্তাহ, মাস বা বছর একটা কলাম (মালিক, ২ ডিসেম্বর ২০২৬: "প্রোডাক্ট
+         * ওয়াইজ ডে ওয়াইজ … মান্থ ওয়াইজ … ইয়ার ওয়াইজ")। ⓘ `fn (array $filters): list<array>` — ঘোষিত কলামের পরে বসে।
+         * ⭐ কলামগুলো SQL-এরই ঘর (কোয়েরি নিজে `SUM(CASE … )` বসায়), তাই যোগফল, পাতা, ফাইল, ছাপা আর ফোন আগের পথেই চলে —
+         * সবাই [[columnsFor()]] থেকে নেয়। `null` (প্রায় সব রিপোর্ট) = কেবল ঘোষিত কলাম, আগের মতো।
+         */
+        public readonly ?Closure $filterColumns = null,
     ) {
         if (! in_array($defaultPeriod, [self::PERIOD_MONTH, self::PERIOD_FISCAL_YEAR], true)) {
             throw new \InvalidArgumentException("Report '{$key}' declares an unknown default period '{$defaultPeriod}'.");
@@ -272,10 +280,36 @@ final class ReportDefinition
         return self::ASKED_AS[$filter] ?? [$filter];
     }
 
-    /** @return list<ReportColumn> */
-    public function totalledColumns(): array
+    /**
+     * একটা রানের কলাম — ঘোষিত কলাম, তারপর ছাঁকনি থেকে জন্মানো কলাম ([[$filterColumns]])।
+     *
+     * ⓘ ছাঁকনি না দিলে (বা জন্মানো কলাম না থাকলে) কেবল ঘোষিত কলাম।
+     *
+     * @param  array<string, mixed>|null  $filters  স্বাভাবিক করা ছাঁকনি
+     * @return list<ReportColumn>
+     */
+    public function columnsFor(?array $filters): array
     {
-        return array_values(array_filter($this->columns, fn (ReportColumn $c) => $c->total));
+        if ($this->filterColumns === null || $filters === null) {
+            return $this->columns;
+        }
+
+        $base = count($this->columns);
+        $added = array_values(($this->filterColumns)($filters));
+
+        return [
+            ...$this->columns,
+            ...array_map(fn (array $column, int $i) => ReportColumn::fromArray($column, $base + $i), $added, array_keys($added)),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $filters  দিলে জন্মানো কলামও ([[columnsFor()]])
+     * @return list<ReportColumn>
+     */
+    public function totalledColumns(?array $filters = null): array
+    {
+        return array_values(array_filter($this->columnsFor($filters), fn (ReportColumn $c) => $c->total));
     }
 
     /**

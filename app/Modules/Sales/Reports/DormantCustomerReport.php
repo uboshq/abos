@@ -43,9 +43,9 @@ final class DormantCustomerReport
             key: self::KEY,
             permission: 'sales.report',
             title: 'sales::menu.dormant_customers',
-            filters: ['date_range', 'branch', 'status'],
+            filters: ['date_range', 'branch', 'idle_days'],
             asOfDate: true,
-            choices: ['status' => [
+            choices: ['idle_days' => [
                 'd30' => 'sales::dormant.d30', 'd60' => 'sales::dormant.d60', 'd90' => 'sales::dormant.d90', 'd180' => 'sales::dormant.d180',
             ]],
             rankBy: 'monthly_average',
@@ -72,7 +72,7 @@ final class DormantCustomerReport
     /** কত দিন — বাছাই থেকে, না বাছলে ৩০ */
     public static function daysOf(array $f): int
     {
-        return self::DAYS[$f['status'] ?? ''] ?? self::DAYS['d30'];
+        return self::DAYS[$f['idle_days'] ?? ''] ?? self::DAYS['d30'];
     }
 
     /** @param  array<string, mixed>  $f */
