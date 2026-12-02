@@ -19,13 +19,8 @@
     <x-slot:title>{{ __('purchase::menu.direct') }}</x-slot:title>
 
     {{-- ⓘ `data-confirm-overview` — নিশ্চিতের আগে সারাংশের পপ-আপ ([[confirm-overview.js]], ৪ অক্টোবর ২০২৬) --}}
-    {{-- ⭐ সরাসরি ক্রয় v2 — মালিকের নমুনা (২৭ নভেম্বর ২০২৬), কেবল ABOS-এর তিন রূপে (ABOS · Navy · Blue); SAP/Dynamics/Odoo আগের মতো --}}
-    @php
-        $abosLook = in_array(
-            \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)),
-            \App\Core\Support\Ui::FOLD_MENU_LOOKS, true);
-    @endphp
-    <form method="POST" action="{{ route('purchase.direct.store') }}" data-confirm-overview="{{ route('purchase.direct.overview') }}" @if ($abosLook) data-abos-purchase data-final-confirm @keydown.window.f2.prevent="depositOpen = ! depositOpen" @keydown.window.f4.prevent="openUnloading()" @keydown.window.f7.prevent="transportOpen = ! transportOpen" @endif
+    {{-- ⭐ এক কাউন্টার সব রূপে — পুরনো কাউন্টার মুছে ফেলা (মালিক, ৩ ডিসেম্বর ২০২৬: "পুরাতন যত জঞ্জাল আছে এগুলো একটাও রাখবে না"); রূপ কেবল সাজ বদলায় --}}
+    <form method="POST" action="{{ route('purchase.direct.store') }}" data-confirm-overview="{{ route('purchase.direct.overview') }}"  data-abos-purchase data-final-confirm @keydown.window.f2.prevent="depositOpen = ! depositOpen" @keydown.window.f4.prevent="openUnloading()" @keydown.window.f7.prevent="transportOpen = ! transportOpen" 
           x-data="directPurchase({
               catalogue: @js($products),
               vatEnabled: {{ $show['vat'] ? 'true' : 'false' }},
@@ -483,12 +478,12 @@
                 <div x-show="transportOpen" x-cloak data-purchase-transport @keydown.escape.window="transportOpen = false"
                      class="mt-3 space-y-2 border-t border-(--color-border) pt-3">
                     {{-- v2 (নমুনা): ABOS-এর রূপে পর্দার মাঝের পপআপ — সোনালি মাথা, বন্ধের বোতাম, Esc --}}
-                    @if ($abosLook)
+                    
                         <div class="pv2-pophead pv2-pophead-amber">
                             <h2>{{ __('purchase::action.transportation') }} <kbd>F7</kbd></h2>
                             <button type="button" @click="transportOpen = false" aria-label="{{ __('purchase::action.close_panel') }}">&times;</button>
                         </div>
-                    @endif
+                    
                     <div class="text-2xs font-medium text-(--color-ink-muted)">
                         {{ __('purchase::field.carrier') }}
                     </div>
@@ -657,9 +652,9 @@
              বোঝা যেত না। --}}
         @include('purchase::direct.partials.totals')
         {{-- ✓ শেষবার পাকা করার পপআপ (মালিক, ২৮ নভেম্বর ২০২৬) — কেবল ABOS-এর রূপে --}}
-        @if ($abosLook)
+        
             @include('purchase::direct.partials.final-confirm')
-        @endif
+        
 
         {{-- ══ আনলোডিং বিল — পপআপ, পর্দার ঠিক মাঝে ═══════════════════════
              মালিক, ২৬ নভেম্বর ২০২৬ (নমুনা v9 "ঠিক আছে"): "পপ আপটা স্ক্রিনের মাঝামাঝিতে আসবে, এটার কাজটা কমপ্লিট করে অন্য কাজে

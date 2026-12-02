@@ -239,7 +239,7 @@
                             </tbody>
                         </template>
                         {{-- ⭐ সর্বমোট — প্রতিটা অঙ্ক নিজের কলামের নিচে (মালিক, ২৬ নভেম্বর ২০২৬; কেবল ABOS-এর রূপে) --}}
-                        @if (($abosLook ?? false))
+                        
                             <tfoot x-show="lines.length > 0" x-cloak data-grand-total>
                                 <tr>
                                     <td></td>
@@ -260,7 +260,7 @@
                                     <td></td>
                                 </tr>
                             </tfoot>
-                        @endif
+                        
                     </table>
                 </div>
 

@@ -1,10 +1,10 @@
                 {{-- ⓘ নিজের বাক্স নেই — বিলের ঘরগুলোর সাথে এক সোনালি বাক্সে (মালিক, ৪ অক্টোবর ২০২৬) --}}
                 {{-- ⭐ ⋯ → সম্পাদনা: এই অংশটাই পপআপ হয়ে পর্দার মাঝে বসে (মালিক, ২৬ নভেম্বর ২০২৬) — কেবল ABOS-এর রূপে --}}
-                @if (($abosLook ?? false))
+                
                     <div x-show="editingKey !== null" x-cloak @click="clearEntry()" class="fixed inset-0 z-50 bg-black/45"></div>
-                @endif
-                <section data-boxed class="min-w-0" @if (($abosLook ?? false)) :class="editingKey !== null ? 'entry-as-popup' : ''" @endif>
-                    @if (($abosLook ?? false))
+                
+                <section data-boxed class="min-w-0"  :class="editingKey !== null ? 'entry-as-popup' : ''" >
+                    
                         {{-- ✎ নমুনার মাথা: রঙিন পটি, "লাইন বদলান · ক্রম N", নিচে ছোট নির্দেশ (v2 A4) --}}
                         <div x-show="editingKey !== null" x-cloak class="ds-pophead" data-edit-head>
                             <div>
@@ -13,7 +13,7 @@
                             </div>
                             <button type="button" @click="clearEntry()" aria-label="{{ __('purchase::action.close_panel') }}">&times;</button>
                         </div>
-                    @endif
+                    
 
                     {{-- বাঁ: খোঁজা ও ঘরগুলো।
 
@@ -166,7 +166,7 @@
 
                                     {{-- 🔍 অন্য পণ্য — নমুনার "বদলান" (v2 A3)। ⚠️ নমুনায় F3, কিন্তু এই
                                          পাতায় F3 আগে থেকেই "দাম দেখা" — কর্মীদের হাতে বসা চাবি তাই বদলানো হয়নি। --}}
-                                    @if (($abosLook ?? false))
+                                    
                                     <button type="button" x-show="picked && ! viewOnly" x-cloak @click="openPicker()"
                                             class="ds-pswap" data-picked-swap>
                                         <x-ui.licon name="search" :size="14" />
@@ -180,7 +180,7 @@
                                             <span>{{ __('sales::field.cost_short') }}</span>
                                         </button>
                                     @endcan
-                                    @endif
+                                    
 
                                     {{-- ⭐ লট বাছাই — পণ্যের নামের পাশে, মালিকের
                                          নির্দেশ, ২৫ সেপ্টেম্বর ২০২৬।
@@ -262,14 +262,14 @@
 
                             {{-- ⭐ অনেক পণ্য — খোঁজার সারির একদম ডানে, পণ্য বাছার আগে-পরে সবসময় (মালিক, ২৯ নভেম্বর ২০২৬:
                                  "সার্চ বাটন থাকবে বামে, ডান পাশে থাকবে মেনি আইটেম") — কেবল ABOS-এর রূপে। Ctrl+B --}}
-                            @if (($abosLook ?? false))
+                            
                             <div x-ref="chartEntry" class="ds-many-top shrink-0" x-show="! viewOnly">
                                 <x-sales::bulk-sheet :products="$sheetProducts" :stock="$sheetStock"
                                                      :free-qty="$show['free_qty']"
                                                      :label="__('sales::field.btn_many')"
                                                      button-class="ds-many-btn" licon="list-plus" />
                             </div>
-                            @endif
+                            
                         </div>
 
                         {{-- বাছাই করা পণ্যের মজুদ — নমুনা দাবি করে এটা পণ্য
@@ -300,13 +300,13 @@
                         --}}
                         {{-- ⭐ হাইলাইট বাক্সে — মালিক, ৬ অক্টোবর ২০২৬: *"এগুলো একটা হাইলাইট বক্সে দিয়ে দাও"*।
                              ⓘ টোকেনের রং (brand-50 / brand-400), তাই অন্ধকার থিমেও মেলে; ক্লাসগুলো বানানো CSS-এ আছে। --}}
-                        @if (($abosLook ?? false))
+                        
                         {{-- ⭐ মজুদ — আলাদা রঙিন বাক্সে, নিচের ঘরের সোজাসুজি: "Available" পরিমাণ আর এককের উপরে, "Free" ফ্রি আর তার
                              এককের উপরে, বাকিগুলো পরে (মালিক, ২৬ নভেম্বর ২০২৬) --}}
                         {{-- ⭐ নতুন কাউন্টার (মালিকের অনুমোদিত নমুনা, ২৭–২৮ নভেম্বর ২০২৬): তথ্যের বাক্স ঠিক যে ঘরের তথ্য দেয় তার উপরে, অর্থের রঙে —
                              গুদাম/বিক্রয়যোগ্য → পরিমাণ+একক (সবুজ) · ফ্রি → ফ্রি+একক (কমলা) · লট → মোট পরিমাণ (সোনালি) ·
                              এই ক্রেতার শেষ দর → একক দর (নীল) · আটকানো/রিজার্ভ/মেয়াদ → বাকি ঘর (বেগুনি) --}}
-                        <div class="ds-stockrow {{ $show['free_qty'] ? '' : 'ds-nofree' }} {{ ($abosLook ?? false) && ! $show['line_discount'] ? 'ds-nodisc' : '' }}" x-show="picked" x-cloak data-stock-box>
+                        <div class="ds-stockrow {{ $show['free_qty'] ? '' : 'ds-nofree' }} {{ ! $show['line_discount'] ? 'ds-nodisc' : '' }}" x-show="picked" x-cloak data-stock-box>
                             <div class="ds-sb ds-sb-green" style="grid-column: span 3" data-stock="available">
                                 <span class="ds-sb-l">{{ __('sales::field.available_short') }}</span>
                                 <span class="ds-sb-v">
@@ -359,52 +359,7 @@
                                 <span class="ds-clear-top"><x-ui.licon name="delete" :size="22" /><span>{{ __('sales::action.clear_data') }}</span></span>
                             </button>
                         </div>
-                        @else
-                        <div class="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-(--radius-field) border border-(--color-brand-400) bg-(--color-brand-50) px-3 py-2"
-                             x-show="picked" x-cloak data-stock-box>
-                            @foreach ([
-                                ['available', 'sales::field.available_short', 'text-sm text-(--color-success)', true],
-                                ['free_available', 'sales::field.free_available', 'text-sm text-(--color-success)', true],
-                                ['reserved', 'sales::field.reserved_short', 'text-2xs text-(--color-warning-hover)', false],
-                                ['hold', 'sales::field.hold_short', 'text-2xs text-(--color-accent-pink)', false],
-                                ['main', 'sales::field.main_stock', 'text-2xs text-(--color-brand-700)', false],
-                            ] as [$key, $label, $tone, $big])
-                                {{-- ⚠️ সংখ্যার পিছনে একক — মালিকের প্রশ্ন
-                                     (৩ সেপ্টেম্বর ২০২৬): *"Available 1775
-                                     uom kothay?"*।
-
-                                     ── কেন প্রশ্নটা ন্যায্য ──────────────────
-                                     "১৭৭৫" একা কোনো তথ্য নয়। ১৭৭৫ **পিস**
-                                     আর ১৭৭৫ **কার্টন** এক জিনিস নয়, আর
-                                     প্যাক-এন্ট্রি চালু থাকলে বিক্রেতা ঠিক
-                                     উপরের ঘরেই "বাক্স" বেছে নিচ্ছেন —
-                                     ⚠️ তখন **একই পর্দায় দুইটা একক**, একটা
-                                     লেখা, আরেকটা অনুমান।
-
-                                     ⓘ এককটা সবসময় পণ্যের **মূল একক**, কারণ
-                                     মজুদের পাঁচটা সংখ্যাই মূল এককে রাখা হয়
-                                     — বাছা প্যাক যা-ই হোক।
-
-                                     ⓘ হালকা ও ছোট, ইচ্ছে করেই: সিদ্ধান্ত
-                                     নেয় সংখ্যাটা, একক কেবল তার মাপকাঠি। --}}
-                                <span class="{{ $big ? 'text-sm' : 'text-2xs' }}">
-                                    <span class="text-(--color-ink-muted)">{{ __($label) }}</span>
-                                    <span class="num font-bold {{ $tone }}"
-                                          x-text="qty(picked && picked.{{ $key }})"></span>
-                                    <span class="text-2xs text-(--color-ink-muted)"
-                                          x-show="(picked && picked.unit)" x-cloak
-                                          x-text="(picked && picked.unit)"></span>
-                                </span>
-                            @endforeach
-
-                            {{-- ⭐ লটের ফ্রি অনুপাত — মজুদের সারিতেই, "24:1" ধাঁচে (মালিক, ৩ অক্টোবর ২০২৬: "এটার পাশে যাবে …
-                                 24:1 এভাবে দিতে হবে")। ⓘ আগে আলাদা সবুজ বাক্সে ছিল, পণ্যের নিচে একটা পুরো সারি নিয়ে। --}}
-                            <span class="text-sm" x-show="freeRatio" x-cloak data-free-ratio>
-                                <span class="text-(--color-ink-muted)">{{ __('sales::field.free_ratio') }}</span>
-                                <span class="num font-bold text-(--color-success)" x-text="freeRatio"></span>
-                            </span>
-                        </div>
-                        @endif
+                        
 
                         {{-- খোঁজার ফল — **ভাসমান**, প্রবাহের ভিতরে নয়।
 
@@ -556,7 +511,7 @@
                          যথেষ্ট — জায়গা থাকলে তারা বাড়ে, না থাকলে মোড়কটা
                          স্ক্রল করে। --}}
                     {{-- ⭐ এই সারির যেকোনো ঘরে Enter = "কার্টে দিন" (মালিক, ২৬ নভেম্বর ২০২৬: "এন্টার দিলে … অ্যাড টু কার্ট") --}}
-                    <div @keydown.enter="enterAdds($event)" class="ds-qtyrow {{ $show['free_qty'] ? '' : 'ds-nofree' }} {{ ($abosLook ?? false) && ! $show['line_discount'] ? 'ds-nodisc' : '' }} grid items-end gap-2 grid-cols-2 sm:grid-cols-3
+                    <div @keydown.enter="enterAdds($event)" class="ds-qtyrow {{ $show['free_qty'] ? '' : 'ds-nofree' }} {{ ! $show['line_discount'] ? 'ds-nodisc' : '' }} grid items-end gap-2 grid-cols-2 sm:grid-cols-3
                                 lg:grid-cols-[3.5rem_4rem_3.5rem_4rem_minmax(4.5rem,1fr)_minmax(5.5rem,1fr)_auto]
                                 gap-x-1.5">
                             <x-sales::entry-field label="sales::field.qty" width="w-full">
@@ -618,13 +573,13 @@
                             </x-sales::entry-field>
 
                             @if ($show['free_qty'])
-                                <x-sales::entry-field :label="($abosLook ?? false) ? 'sales::field.free_short' : 'sales::field.free_qty'" width="w-full">
+                                <x-sales::entry-field :label="'sales::field.free_short' " width="w-full">
                                     <input type="number" step="0.01" min="0" x-model="entry.freeQty"
                                            class="num h-(--spacing-field-dense) w-full rounded-(--radius-field) border border-(--color-border)
                                                   bg-(--color-surface-app) px-2 text-end text-sm">
                                 </x-sales::entry-field>
 
-                                <x-sales::entry-field :label="($abosLook ?? false) ? 'sales::field.free_unit_v2' : 'sales::field.uom'" width="w-full">
+                                <x-sales::entry-field :label="'sales::field.free_unit_v2' " width="w-full">
                                     <input type="text" readonly :value="(picked && picked.unit) || ''"
                                            class="h-(--spacing-field-dense) w-full rounded-(--radius-field) border border-(--color-border)
                                                   bg-(--color-surface-app) px-2 text-sm text-(--color-ink-muted)">
@@ -683,7 +638,7 @@
                                        class="ds-total num h-(--spacing-field-dense) w-full rounded-(--radius-field) border-2
                                               px-2 text-end text-sm font-bold">
                             </x-sales::entry-field>
-                            <x-sales::entry-field :label="($abosLook ?? false) ? 'sales::field.unit_rate' : 'sales::field.sales_rate'" width="w-full">
+                            <x-sales::entry-field :label="'sales::field.unit_rate' " width="w-full">
                                 {{-- ⭐ দর কোথা থেকে — "গ্রাহকের দাম" ইত্যাদি, ঘরের উপর রাখলে (দর তালিকা, ৫ অক্টোবর ২০২৬); তালিকার দামে লেখা মোটা --}}
                                 <input type="number" step="0.0001" min="0" x-model="entry.rate"
                                        :title="(picked && picked.priceLabel) || ''" data-price-source
@@ -705,7 +660,7 @@
                                  উঠে না যায়। --}}
                             {{-- ⓘ কেবল-দেখার বিলে লুকানো — চাপলে কিছু হত না (63, ৪ অক্টোবর ২০২৬); সম্পাদনা ব্যানারের ✎ দিয়ে --}}
                             {{-- 🧾 v2 (নমুনা): ছাড় আর লাইনের টাকা এই সারিতেই — "এই লাইন"-এর বাক্স আর নেই। ⓘ একই x-model, একই হিসাব (entryNet) --}}
-                            @if (($abosLook ?? false))
+                            
                                 @if ($show['line_discount'])
                                     <x-sales::entry-field label="sales::field.line_discount" width="w-full">
                                         <input type="text" inputmode="decimal" x-model="entry.discountInput" data-line-discount
@@ -719,7 +674,7 @@
                                            class="num h-(--spacing-field-dense) w-full rounded-(--radius-field) border border-(--color-border)
                                                   px-2 text-end text-sm font-bold">
                                 </x-sales::entry-field>
-                            @endif
+                            
                             {{-- ⭐ উপহার এখন কার্টের ঠিক আগে, উপহারের চিহ্নসহ (মালিক, ২৬ নভেম্বর ২০২৬) — কেবল ABOS-এর রূপে --}}
                             {{-- ⓘ ABOS-এর রূপে উপহার এখন উপরের টাইলের সারিতে (মালিক, ২৯ নভেম্বর ২০২৬) --}}
                             <button type="button" @click="addToCart()" :disabled="! picked" x-show="! viewOnly" data-cart-button
@@ -737,14 +692,7 @@
 
                             {{-- ⭐ "অনেক পণ্য" (আগের চার্ট এন্ট্রি) — কার্ট-বোতামের ঠিক পরে (মালিক, ৪ অক্টোবর ২০২৬)। Ctrl+B
                                  ⓘ ABOS-এর রূপে এটা উপরে, খোঁজার সারির ডানে (মালিক, ২৯ নভেম্বর ২০২৬) — নিচে কেবল অন্য রূপে --}}
-                            @if (! ($abosLook ?? false))
-                            <div x-ref="chartEntry" class="self-end">
-                                <x-sales::bulk-sheet :products="$sheetProducts" :stock="$sheetStock"
-                                                     :free-qty="$show['free_qty']"
-                                                     :label="__('sales::field.btn_many')"
-                                                     button-class="h-(--spacing-field-dense) whitespace-nowrap rounded-(--radius-field) border border-(--color-brand-500) bg-(--color-surface-app) px-2 text-xs font-semibold text-(--color-brand-700)" />
-                            </div>
-                            @endif
+                            
 
                         </div>
                     </div>
@@ -861,7 +809,7 @@
                     </div>
 
                     {{-- ✎ পপআপের নিচের সারি — নমুনার মতো: মুছুন (বাঁয়ে, দুই চাপে) · বাতিল · হালনাগাদ (v2 A4, কেবল ABOS-এর রূপে) --}}
-                    @if (($abosLook ?? false))
+                    
                         <div x-show="editingKey !== null && ! viewOnly" x-cloak class="ds-popfoot" data-edit-foot>
                             <button type="button" @click="deleteEditingLine()" class="ds-popdel" :class="deleteArmed ? 'is-armed' : ''" data-edit-delete>
                                 <x-ui.licon name="trash-2" :size="16" />
@@ -871,5 +819,5 @@
                             <button type="button" @click="clearEntry()" class="ds-popcancel">{{ __('sales::action.cancel_esc') }}</button>
                             <button type="button" @click="addToCart()" class="ds-popsave" data-edit-save>{{ __('sales::action.update_line') }} <kbd>⏎</kbd></button>
                         </div>
-                    @endif
+                    
                 </section>
