@@ -100,6 +100,9 @@ final class EveryReportStandsBehindTheBranchWallTest extends TestCase
         'sales_intel.by_region' => '`si_entries` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
         'sales_intel.by_division' => '`si_entries` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
         'sales_intel.by_month' => '`si_entries` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
+        // ⓘ ২ ডিসেম্বর ২০২৬ (fe/si-targets, abos-20-এর ok): ইনসেনটিভ আর বাজেটের রিপোর্ট — একই কারণ, ওদের টেবিলেও শাখা নেই
+        'sales_intel.incentive' => '`si_incentive_payouts` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
+        'sales_intel.budget' => '`si_budget_lines` has no branch_id; distributor reporting follows the area tree, not ABOS branches',
     ];
 
     /**
