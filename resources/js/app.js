@@ -21,6 +21,7 @@ import { scannerStore } from './scanner.js'
 import partyVoucher from './party-voucher.js'
 import partySearch from './party-search.js'
 import glassControls from './glass-controls.js'
+import { bootWatermarks, bootSigninGlass, fitSignature } from './signin-watermarks.js'
 import directSale from './counter/direct-sale.js'
 import directPurchase from './counter/direct-purchase.js'
 import openingCart from './counter/opening-cart.js'
@@ -241,6 +242,12 @@ keepMenusOnScreen()
 // ⭐ বাঁয়ের মেনুর দল ভাঁজ করা — তিন ABOS রূপে (মালিক, ২০ নভেম্বর ২০২৬; [[menu-fold.js]])
 foldMenuGroups()
 Alpine.start()
+
+// ⭐ লগইনের জলছাপ, ⋮ নিয়ন্ত্রণ আর স্বাক্ষরের মাপ — কেবল লগইনের পাতায় কাজ করে ([[signin-watermarks.js]]; মালিক, ২ ডিসেম্বর ২০২৬)
+bootWatermarks()
+bootSigninGlass()
+document.fonts?.ready.then(fitSignature)
+addEventListener('load', fitSignature)
 
 // ⭐ জীবন্ত ABOS লোগো আর লোড হওয়ার পর্দা (মালিক, ১ নভেম্বর ২০২৬)
 bootLiveLogos()

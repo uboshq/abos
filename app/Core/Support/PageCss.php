@@ -45,6 +45,8 @@ final class PageCss
         'trade-voucher' => 'resources/css/trade-voucher.css',
         // ⭐ জাবেদা ভাউচার — ABOS-এর তিন রূপের নকশা (মালিক "ok", ২ ডিসেম্বর ২০২৬)
         'journal' => 'resources/css/pages/journal.css',
+        // ⭐ লগইনের কাচের কার্ড আর জলছাপ (মালিক, ২ ডিসেম্বর ২০২৬; [[auth/signin]])
+        'signin' => 'resources/css/signin-glass.css',
     ];
 
     /** @return list<string> রূপের ফাইল — থাকলে একটা, না থাকলে কিছু না */

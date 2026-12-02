@@ -13,4 +13,8 @@ return [
     'preset_clear' => 'Very clear',
     'preset_normal' => 'Normal',
     'preset_frosted' => 'Frosted',
+    // the sign-in ⋮ (owner, 2 Dec 2026)
+    'screen_settings' => 'Screen settings',
+    'preset_max' => 'Clearest',
+    'preset_site' => 'Like the website',
 ];

@@ -13,4 +13,8 @@ return [
     'preset_clear' => 'খুব স্বচ্ছ',
     'preset_normal' => 'স্বাভাবিক',
     'preset_frosted' => 'ঘোলা কাচ',
+    // ⓘ লগইনের ⋮ (মালিক, ২ ডিসেম্বর ২০২৬)
+    'screen_settings' => 'পর্দার সেটিং',
+    'preset_max' => 'সর্বোচ্চ স্বচ্ছ',
+    'preset_site' => 'ওয়েবসাইটের মতো',
 ];
