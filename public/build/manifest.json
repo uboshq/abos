@@ -76,6 +76,15 @@
     "src": "resources/css/fiori-look.css",
     "isEntry": true
   },
+  "resources/css/glass-look.css": {
+    "file": "assets/glass-look-Ck32UekJ.css",
+    "name": "glass-look",
+    "names": [
+      "glass-look.css"
+    ],
+    "src": "resources/css/glass-look.css",
+    "isEntry": true
+  },
   "resources/css/pages/counter.css": {
     "file": "assets/counter-2F5LbhuA.css",
     "name": "counter",
