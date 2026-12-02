@@ -11,6 +11,7 @@ use App\Core\Support\DocumentStatus;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\StockCount;
+use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\BatchService;
 use App\Modules\MasterData\Models\ReasonCode;
@@ -189,6 +190,16 @@ final class StockCountService
                     $lot !== null => $this->adjustments->lotFloor($lot, $warehouse),
                     default => $this->stock->floorQty($product, $warehouse),
                 };
+
+                /*
+                 * ⛔ পেছনের তারিখের গণনা — গণনার দিনের খাতার সংখ্যা, আজকের নয় (১৮ অক্টোবরের নিরীক্ষা ⚠️ মজুদ; বাগ-সারাংশ,
+                 * ২ ডিসেম্বর ২০২৬; [[ABackdatedCountMeetsThatDaysStockTest]])। ⚠️ আগে আজকের তাক ধরা হত: ২৮ তারিখে ১০ গোনা,
+                 * ২৯-এ ৩ বিক্রি, ৩০-এ গণনা লেখা → খাতা ৭, পার্থক্য +৩ "উদ্বৃত্ত" — বিক্রি হওয়া মাল খাতায় ফিরত। ⓘ এখন আজকের
+                 * সংখ্যা থেকে গণনার দিনের পরের চলাচল বাদ; পার্থক্য একই থাকে, অনুমোদনে আজকের তাকে বসে, তাই পরের বিক্রিও টেকে।
+                 */
+                if ($countDate->toDateString() < now()->toDateString()) {
+                    $bookQty = bcsub((string) $bookQty, $this->movedAfter($product, $warehouse, $lot, $free, $countDate), 4);
+                }
 
                 $count->lines()->create([
                     'company_id' => CompanyContext::id(),
@@ -635,6 +646,20 @@ final class StockCountService
      *
      * @param  array<string, mixed>  $line
      */
+    /**
+     * গণনার দিনের পরে এই গুদামে এই মালের (লট বললে সেই লটের) চলাচলের যোগফল — দামি তাক বা ফ্রি ভাণ্ডার ([[record()]])।
+     * ⓘ দেয়াল ছাড়া, [[StockAdjustmentService::lotFloor()]]-এর মতো: যাচাই, দেখা নয়; কোম্পানির দেয়াল থাকে।
+     */
+    private function movedAfter(Product $product, Warehouse $warehouse, ?Batch $lot, bool $free, Carbon $countDate): string
+    {
+        return bcadd((string) StockMovement::query()->withoutGlobalScopes(StockService::VIEW_WALLS)
+            ->where('product_id', $product->id)
+            ->where('warehouse_id', $warehouse->id)
+            ->when($lot !== null, fn ($q) => $q->where('batch_id', $lot?->id))
+            ->whereDate('trx_date', '>', $countDate->toDateString())
+            ->sum($free ? 'free_change' : 'floor_change'), '0', 4);
+    }
+
     private function lotFor(Product $product, array $line): ?Batch
     {
         if (! $product->track_batch || blank($line['batch_no'] ?? null)) {
