@@ -373,3 +373,14 @@ form[data-abos-counter] .ds-sb-lrow > span:first-child { min-width: 0; overflow:
 form[data-abos-counter] .ds-sb-scheme { margin-inline-start: auto; flex: none; white-space: nowrap; font-size: 12px; font-weight: 600; background: rgb(255 255 255 / .24);
     border-radius: 999px; padding: 1px 8px; }
 form[data-abos-counter] .ds-sb-scheme b { font-size: 15px; font-weight: 800; }
+
+/* ⭐ পণ্যের খোঁজার তালিকা — প্রতিটা সারি নিজের হালকা রঙে (মালিক, ২ ডিসেম্বর ২০২৬: "প্রত্যেকটা প্রোডাক্ট এক এক কালার … একদম হালকা লাইট
+   কালার … বেশি ঘন কালার দিলে হবে না")। ⓘ ছয়টা খুব হালকা রং পালা করে, সারির মাঝে সরু দাগ; চাপার আগে (hover/ফোকাস) একটু গাঢ় আর বাঁয়ে রঙিন দাগ। */
+form[data-abos-counter] [data-product-list] > button { border-bottom: 1px solid rgb(15 23 42 / .06); }
+form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+1) { background: #eef5ff; }
+form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+2) { background: #edfaf2; }
+form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+3) { background: #fff7e6; }
+form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+4) { background: #f5f0ff; }
+form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+5) { background: #eaf9fb; }
+form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+6) { background: #fff0f4; }
+form[data-abos-counter] [data-product-list] > button:is(:hover, :focus-visible) { filter: brightness(.94); box-shadow: inset 3px 0 0 #2563eb; }

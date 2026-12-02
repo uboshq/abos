@@ -250,3 +250,14 @@ form[data-abos-purchase] .pv2-t[data-tile='free'] > span:first-child { font-size
 form[data-abos-purchase] .pv2-t[data-tile='free'] > span:first-child b { font-size: 14px; }
 form[data-abos-purchase] .pv2-t[data-tile='free'] > .pv2-scheme { margin: 0; padding: 0; background: none; font-size: 12px; }
 form[data-abos-purchase] .pv2-t[data-tile='free'] > .pv2-scheme b { font-size: 19px; }
+
+/* ⭐ পণ্যের খোঁজার তালিকা — প্রতিটা সারি নিজের হালকা রঙে (মালিক, ২ ডিসেম্বর ২০২৬: "প্রত্যেকটা প্রোডাক্ট এক এক কালার … একদম হালকা লাইট
+   কালার … বেশি ঘন কালার দিলে হবে না")। ⓘ বিক্রয়ের কাউন্টারের একই ছয় রং, পালা করে; চাপার আগে একটু গাঢ় আর বাঁয়ে রঙিন দাগ। */
+form[data-abos-purchase] [data-direct-entry] ul > li { border-bottom: 1px solid rgb(15 23 42 / .06); }
+form[data-abos-purchase] [data-direct-entry] ul > li:nth-of-type(6n+1) > button { background: #eef5ff; }
+form[data-abos-purchase] [data-direct-entry] ul > li:nth-of-type(6n+2) > button { background: #edfaf2; }
+form[data-abos-purchase] [data-direct-entry] ul > li:nth-of-type(6n+3) > button { background: #fff7e6; }
+form[data-abos-purchase] [data-direct-entry] ul > li:nth-of-type(6n+4) > button { background: #f5f0ff; }
+form[data-abos-purchase] [data-direct-entry] ul > li:nth-of-type(6n+5) > button { background: #eaf9fb; }
+form[data-abos-purchase] [data-direct-entry] ul > li:nth-of-type(6n+6) > button { background: #fff0f4; }
+form[data-abos-purchase] [data-direct-entry] ul > li > button:is(:hover, :focus-visible) { filter: brightness(.94); box-shadow: inset 3px 0 0 #0b6c7a; }
