@@ -379,6 +379,9 @@ return [
             /* ⭐ ABC বিশ্লেষণ — বাকি রিপোর্টের তালিকা, ২ ডিসেম্বর ২০২৬ ([[SalesReports::abc()]]) */
             ['label' => 'sales::menu.abc', 'icon' => 'chart', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'abc'], 'permission' => 'sales.report'],
+            /* ⭐ ফেরতের হার — বাকি রিপোর্টের তালিকা, ২ ডিসেম্বর ২০২৬ ([[SalesReports::returnRate()]]) */
+            ['label' => 'sales::menu.return_rate', 'icon' => 'refresh', 'route' => 'sales.report.show',
+                'route_params' => ['slug' => 'return-rate'], 'permission' => 'sales.report'],
             /* ⭐ আদেশ থেকে রওনার সময় — DO ধরে, পরিকল্পনা সংস্করণ ২ §৯ ঘ ([[DeliveryReports::ORDER_TO_DISPATCH]]) */
             ['label' => 'sales::order_dispatch.title', 'icon' => 'clock', 'route' => 'sales.report.show',
                 'route_params' => ['slug' => 'order-to-dispatch'], 'permission' => 'sales.report'],

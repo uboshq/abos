@@ -39,6 +39,8 @@ final class SalesReports
         $engine->register(DormantCustomerReport::definition());
         // ⭐ ABC বিশ্লেষণ — বাকি রিপোর্টের তালিকা (২ ডিসেম্বর ২০২৬)
         $engine->register(self::abc());
+        // ⭐ ফেরতের হার — বাকি রিপোর্টের তালিকা (২ ডিসেম্বর ২০২৬)
+        $engine->register(self::returnRate());
     }
 
     /** যে অর্ডারগুলোর মাল এখনো পুরো যায়নি। */
@@ -422,6 +424,66 @@ final class SalesReports
                     'drill' => ['source' => ['type' => 'source_type_literal', 'id' => 'product_id']]],
                 ['key' => 'share_percent', 'label' => 'sales::abc.share', 'type' => ReportColumn::PERCENT],
                 ['key' => 'cumulative_percent', 'label' => 'sales::abc.cumulative', 'type' => ReportColumn::PERCENT],
+            ],
+        );
+    }
+
+    /**
+     * ফেরতের হার — বাকি রিপোর্টের তালিকা (মালিক, ২ ডিসেম্বর ২০২৬)। পণ্য বা গ্রাহক ধরে: বিক্রি কত, ফেরত কত, ফেরত বিক্রির কত %।
+     *
+     * ⭐ অঙ্ক দুই রিপোর্টের হুবহু: পণ্য ধরে [[lineUnion()]] ([[byProduct()]]-এর), গ্রাহক ধরে [[customerBills()]] আর
+     * [[customerReturns()]] ([[byCustomer()]]-এর) — বিক্রি = বিলের নিট (VAT আর ভাড়া বাদ), ফেরত = ফেরতের নিট।
+     * ⓘ সময়ের হার: এই সময়ে আসা ফেরত ÷ এই সময়ের বিক্রি — আগের মাসের বিলের ফেরত এই মাসে এলে এই মাসের ফেরত (ব্যবসার মাসিক
+     * হারের প্রচলিত নিয়ম)। বিক্রি শূন্য হলে হার খালি। বড় হার থেকে ছোট।
+     * ⛔ কেবল পড়া।
+     */
+    public static function returnRate(): ReportDefinition
+    {
+        $drill = ['source' => ['type' => 'source_type_literal', 'id' => 'subject_id']];
+
+        return new ReportDefinition(
+            key: 'sales.return_rate',
+            permission: 'sales.report',
+            title: 'sales::menu.return_rate',
+            filters: ['date_range', 'branch', 'group_by'],
+            choices: ['group_by' => ['product' => 'sales::return_rate.by_product', 'customer' => 'sales::return_rate.by_customer']],
+            query: function (array $f) {
+                $byCustomer = ($f['group_by'] ?? null) === 'customer';
+
+                $rows = $byCustomer
+                    ? DB::query()->fromSub(self::customerBills($f)->unionAll(self::customerReturns($f)), 'x')
+                        ->join('customers as cu', 'cu.id', '=', 'x.customer_id')
+                        ->groupBy('x.customer_id', 'cu.code', 'cu.name_en', 'cu.name_bn')
+                        ->select('x.customer_id as subject_id')
+                        ->selectRaw("'customer' as source_type_literal")
+                        ->addSelect(DB::raw((app()->getLocale() === 'bn' ? "COALESCE(NULLIF(cu.name_bn, ''), cu.name_en)" : 'cu.name_en').' as subject_name'))
+                        ->selectRaw('SUM(x.sold) as sold, SUM(x.returned) as returned')
+                    : DB::query()->fromSub(self::lineUnion($f), 'x')
+                        ->join('inv_products as p', 'p.id', '=', 'x.product_id')
+                        ->groupBy('x.product_id', 'p.code', 'p.name_en', 'p.name_bn')
+                        ->select('x.product_id as subject_id')
+                        ->selectRaw("'".Product::drillSourceType()."' as source_type_literal")
+                        ->addSelect(DB::raw("CONCAT(p.code, ' - ', ".(app()->getLocale() === 'bn' ? "COALESCE(NULLIF(p.name_bn, ''), p.name_en)" : 'p.name_en').') as subject_name'))
+                        ->selectRaw('SUM(x.revenue) as sold, SUM(x.returned) as returned');
+
+                return DB::query()->fromSub($rows, 'r')
+                    ->select('r.*')
+                    ->selectRaw('CASE WHEN r.sold <> 0 THEN ROUND(r.returned * 100 / r.sold, 2) END as return_percent')
+                    ->where(fn ($w) => $w->where('r.sold', '<>', 0)->orWhere('r.returned', '<>', 0))
+                    ->orderByRaw('CASE WHEN r.sold <> 0 THEN r.returned / r.sold ELSE 999999 END DESC')
+                    ->orderByDesc('r.returned');
+            },
+            columns: [
+                [
+                    'key' => 'subject_name',
+                    'label' => 'sales::return_rate.subject',
+                    'type' => ReportColumn::DOCUMENT,
+                    'source_type' => 'source_type_literal',
+                    'source_id' => 'subject_id',
+                ],
+                ['key' => 'sold', 'label' => 'sales::return_rate.sold', 'type' => ReportColumn::MONEY, 'drill' => $drill],
+                ['key' => 'returned', 'label' => 'sales::field.returned_net', 'type' => ReportColumn::MONEY, 'drill' => $drill],
+                ['key' => 'return_percent', 'label' => 'sales::return_rate.rate', 'type' => ReportColumn::PERCENT],
             ],
         );
     }

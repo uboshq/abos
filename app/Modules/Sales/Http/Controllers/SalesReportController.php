@@ -46,6 +46,8 @@ class SalesReportController extends Controller implements HasMiddleware
         'dormant-customers' => 'sales.dormant_customers',
         // ⭐ ABC বিশ্লেষণ — বাকি রিপোর্টের তালিকা (২ ডিসেম্বর ২০২৬; [[SalesReports::abc()]])
         'abc' => 'sales.abc',
+        // ⭐ ফেরতের হার — বাকি রিপোর্টের তালিকা (২ ডিসেম্বর ২০২৬; [[SalesReports::returnRate()]])
+        'return-rate' => 'sales.return_rate',
         // ⭐ সময়মতো ও পুরো — আদেশের লাইন ধরে (পরিকল্পনা সংস্করণ ২ §৯, ৬ অক্টোবর ২০২৬; [[DeliveryReports]])
         'otif' => \App\Modules\Sales\Reports\DeliveryReports::OTIF,
         'challan-status' => \App\Modules\Sales\Reports\DeliveryReports::CHALLAN_STATUS,

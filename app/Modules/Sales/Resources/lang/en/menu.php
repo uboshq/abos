@@ -25,6 +25,7 @@ return [
     'by_customer' => 'Sales by Customer',
     'dormant_customers' => 'Customers who stopped buying',
     'abc' => 'ABC analysis (products)',
+    'return_rate' => 'Return rate',
     'by_product' => 'Profit by Product',
     'by_brand' => 'Sales by Brand',
     'pos' => 'Counter (POS)',
