@@ -330,7 +330,7 @@ final class TheTargetsLockAndTheIncentivePaysOnlyApprovedSalesTest extends TestC
         $reader = $this->person(['sales_intel.view', 'sales_intel.report']);
         $this->actingAs($reader)->get((string) $opening->drillHref($row, $f))->assertOk()->assertSee('রহমান ট্রেডার্স');
         $this->actingAs($reader)->get(route('sales_intel.report.show', ['slug' => 'entries', 'si_kind' => 'primary', 'si_distributor_id' => $this->distributor->id] + $f))
-            ->assertOk()->assertSee('রহমান ট্রেডার্স')->assertDontSee('করিম এন্টারপ্রাইজ');
+            ->assertOk()->assertViewHas('result', fn ($result) => collect($result->rows)->pluck('distributor_name')->unique()->values()->all() === ['রহমান ট্রেডার্স']);
     }
 
     private function approvedPlan(): TargetPlan
