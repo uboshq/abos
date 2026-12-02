@@ -42,6 +42,8 @@ class SalesReportController extends Controller implements HasMiddleware
         'by-brand' => 'sales.by_brand',
         'by-channel' => 'sales.by_channel',
         'by-route' => 'sales.by_route',
+        // ⭐ অনেকদিন কেনেননি এমন গ্রাহক — বাকি রিপোর্টের তালিকা (২ ডিসেম্বর ২০২৬; [[DormantCustomerReport]])
+        'dormant-customers' => 'sales.dormant_customers',
         // ⭐ সময়মতো ও পুরো — আদেশের লাইন ধরে (পরিকল্পনা সংস্করণ ২ §৯, ৬ অক্টোবর ২০২৬; [[DeliveryReports]])
         'otif' => \App\Modules\Sales\Reports\DeliveryReports::OTIF,
         'challan-status' => \App\Modules\Sales\Reports\DeliveryReports::CHALLAN_STATUS,

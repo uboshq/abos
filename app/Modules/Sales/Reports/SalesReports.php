@@ -35,6 +35,8 @@ final class SalesReports
         $engine->register(MonthlySalesReport::definition());
         // ⭐ আদায়ের সূচি — রিপোর্ট সেন্টার ধাপ ৪ (২ অক্টোবর ২০২৬)
         $engine->register(CollectionDueReport::definition());
+        // ⭐ অনেকদিন কেনেননি এমন গ্রাহক — বাকি রিপোর্টের তালিকা (২ ডিসেম্বর ২০২৬)
+        $engine->register(DormantCustomerReport::definition());
     }
 
     /** যে অর্ডারগুলোর মাল এখনো পুরো যায়নি। */

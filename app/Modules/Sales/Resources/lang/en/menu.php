@@ -23,6 +23,7 @@ return [
     'collections' => 'Collections',
     'undelivered' => 'Delivered, Not Invoiced',
     'by_customer' => 'Sales by Customer',
+    'dormant_customers' => 'Customers who stopped buying',
     'by_product' => 'Profit by Product',
     'by_brand' => 'Sales by Brand',
     'pos' => 'Counter (POS)',
