@@ -8,6 +8,15 @@ return [
     'difference' => 'Difference',
     'difference_value' => 'Difference value',
 
+    // Stock value vs ledger (missing-reports list 1.4, 2 Dec 2026)
+    'stock_vs_ledger' => 'Stock Value vs Ledger',
+    'stock_side' => 'Per stock records',
+    'ledger_side' => 'Per inventory account',
+    'stock_vs_ledger_difference' => 'Difference',
+    'stock_vs_ledger_agreed' => 'All agreeing documents',
+    'stock_vs_ledger_agrees' => 'Stock and ledger agree — difference',
+    'stock_vs_ledger_gap' => 'Stock and ledger do not agree — difference',
+
     'stock_alerts' => 'Stock Alerts',
     'alert' => 'Alert',
     'on_hand' => 'On hand',

@@ -7,7 +7,10 @@ namespace App\Modules\Inventory\Reports;
 use App\Core\Engines\Report\ReportColumn;
 use App\Core\Engines\Report\ReportDefinition;
 use App\Core\Engines\Report\ReportEngine;
+use App\Modules\Accounts\Models\Account;
+use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Inventory\Services\StockService;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -19,12 +22,129 @@ use Illuminate\Support\Facades\DB;
  */
 final class InventoryControlReports
 {
+    /** ⭐ টাকার অঙ্কে চাপলে কাগজটা খোলে ([[EveryReportFigureOpensItsSourceTest]]); মিলে যাওয়ার যোগের সারিতে উৎস নেই, লিংকও নয় */
+    private const DOCUMENT_DRILL = ['source' => ['type' => 'src_type', 'id' => 'src_id']];
+
     public static function registerAll(ReportEngine $engine): void
     {
         $engine->register(self::countVsBook());
         $engine->register(self::stockAlerts());
         $engine->register(self::slowAndDead());
         $engine->register(self::lotTrace());
+        $engine->register(self::stockVsLedger());
+    }
+
+    /**
+     * মজুদের মূল্য বনাম খাতার মজুদ হিসাব (১১২০) — বাকি রিপোর্টের তালিকা ১.৪ (মালিক, ২ ডিসেম্বর ২০২৬: "আন্তর্জাতিক মানের আর কি
+     * রিপোর্ট বাকি")।
+     *
+     * ⭐ নিরীক্ষার প্রথম মিল (inventory-to-GL reconciliation): মজুদের খাতায় মালের মূল্য যা, হিসাবের মজুদ খাতের জের তা-ই হতে হবে।
+     * পাওনা আর দেনার এমন মিল আছে ([[\App\Modules\Customer\Reports\LedgerCheckReports]]), মজুদের ছিল না।
+     *
+     * প্রতিটা কাগজ (উৎসের ধরন + নম্বর) এক সারি:
+     *   মজুদের দিকে   খরচের স্তরে ঢোকা − স্তর থেকে টানা — [[StockReports::stockValue()]]-এর হুবহু একই সূত্র
+     *   খাতার দিকে    ১১২০ আর তার নিচের খাতে ডেবিট − ক্রেডিট
+     *   ফারাক         মজুদের দিক − খাতার দিক
+     * ⓘ কেবল যেসব কাগজে ফারাক আছে; মিলে যাওয়া সব কাগজ শেষে এক সারিতে যোগ — তাই কলামের সর্বমোট দুই দিকের পুরো জের।
+     * ⓘ "…:cancel", "…:revalue", "…:reversal" তাদের মূল কাগজের সাথেই গোনা হয় ([[\App\Core\Engines\Drill\DrillResolver::resolve()]]-এর
+     * একই নিয়ম)।
+     * ⛔ কেবল পড়া — খাতায় কিছু লেখে না।
+     * ⓘ পুরো কোম্পানি: খরচের স্তর কোম্পানি ধরে, শাখা ধরে নয় (মজুদের মূল্যের একই কারণ)।
+     */
+    public static function stockVsLedger(): ReportDefinition
+    {
+        return new ReportDefinition(
+            key: 'inventory.stock_vs_ledger',
+            branchless: ReportDefinition::WHOLE_COMPANY,
+            permission: 'inventory.report',
+            title: 'inventory::control.stock_vs_ledger',
+            filters: ['date_range'],
+            asOfDate: true,
+            query: fn (array $f) => self::stockVsLedgerQuery($f),
+            summary: function (array $totals): array {
+                $gap = bcadd((string) ($totals['difference'] ?? '0') ?: '0', '0', 4);
+
+                return [
+                    'label' => bccomp($gap, '0', 4) === 0
+                        ? __('inventory::control.stock_vs_ledger_agrees')
+                        : __('inventory::control.stock_vs_ledger_gap'),
+                    'value' => $gap,
+                    'good' => bccomp($gap, '0', 4) === 0,
+                ];
+            },
+            columns: [
+                ['key' => 'trx_date', 'label' => 'core.print.date', 'type' => ReportColumn::DATE, 'width' => '7rem'],
+                [
+                    'key' => 'document_no',
+                    'label' => 'core.table.document',
+                    'type' => ReportColumn::DOCUMENT,
+                    'source_type' => 'src_type',
+                    'source_id' => 'src_id',
+                ],
+                ['key' => 'stock_value', 'label' => 'inventory::control.stock_side', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => self::DOCUMENT_DRILL],
+                ['key' => 'ledger_value', 'label' => 'inventory::control.ledger_side', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => self::DOCUMENT_DRILL],
+                ['key' => 'difference', 'label' => 'inventory::control.stock_vs_ledger_difference', 'type' => ReportColumn::MONEY, 'permission' => 'inventory.cost.view', 'drill' => self::DOCUMENT_DRILL],
+            ],
+        );
+    }
+
+    /** @param array<string, mixed> $f */
+    private static function stockVsLedgerQuery(array $f): Builder
+    {
+        $accounts = Account::query()
+            ->where('code', StandardChart::INVENTORY)
+            ->get()
+            ->flatMap(fn (Account $a) => $a->selfAndDescendants()->pluck('id'))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $base = "SUBSTRING_INDEX(source_type, ':', 1)";
+
+        $layersIn = DB::table('inv_cost_layers')
+            ->where('company_id', $f['company_id'])
+            ->where('trx_date', '<=', $f['to'])
+            ->selectRaw("{$base} as src_type, source_id as src_id, document_no, trx_date")
+            ->selectRaw('qty_in * unit_cost as stock_value, 0 as ledger_value');
+
+        $layersOut = DB::table('inv_cost_layer_uses')
+            ->where('company_id', $f['company_id'])
+            ->where('trx_date', '<=', $f['to'])
+            ->selectRaw("{$base} as src_type, source_id as src_id, document_no, trx_date")
+            ->selectRaw('0 - amount as stock_value, 0 as ledger_value');
+
+        $ledger = DB::table('ledger_entries')
+            ->where('company_id', $f['company_id'])
+            ->where('trx_date', '<=', $f['to'])
+            ->whereIn('account_id', $accounts === [] ? [0] : $accounts)
+            ->selectRaw("{$base} as src_type, source_id as src_id, document_no, trx_date")
+            ->selectRaw('0 as stock_value, debit - credit as ledger_value');
+
+        $byDocument = DB::query()
+            ->fromSub($layersIn->unionAll($layersOut)->unionAll($ledger), 'm')
+            ->groupBy('m.src_type', 'm.src_id')
+            ->selectRaw('m.src_type, m.src_id, MAX(m.document_no) as document_no, MIN(m.trx_date) as trx_date')
+            ->selectRaw('SUM(m.stock_value) as stock_value, SUM(m.ledger_value) as ledger_value')
+            ->selectRaw('ROUND(SUM(m.stock_value) - SUM(m.ledger_value), 4) as difference');
+
+        $apart = DB::query()->fromSub($byDocument, 'd')
+            ->where('d.difference', '<>', 0)
+            ->selectRaw('0 as sort_last, d.trx_date, d.document_no, d.src_type, d.src_id, d.stock_value, d.ledger_value, d.difference');
+
+        // ⓘ মিলে যাওয়া সব কাগজ এক সারিতে — সর্বমোট যাতে দুই দিকের পুরো জের হয়
+        $agreed = DB::query()->fromSub($byDocument, 'a')
+            ->where('a.difference', '=', 0)
+            ->havingRaw('COUNT(*) > 0')
+            ->selectRaw('1 as sort_last, NULL as trx_date')
+            ->selectRaw('CONCAT('.DB::getPdo()->quote((string) __('inventory::control.stock_vs_ledger_agreed')).", ' (', COUNT(*), ')') as document_no")
+            ->selectRaw('NULL as src_type, NULL as src_id')
+            ->selectRaw('SUM(a.stock_value) as stock_value, SUM(a.ledger_value) as ledger_value, 0 as difference');
+
+        return DB::query()->fromSub($apart->unionAll($agreed), 'rows')
+            ->orderBy('sort_last')
+            ->orderByRaw('ABS(difference) DESC')
+            ->orderBy('trx_date');
     }
 
     /**

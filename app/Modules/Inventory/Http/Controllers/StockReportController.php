@@ -68,6 +68,8 @@ class StockReportController extends Controller implements HasMiddleware
 
         // ⭐ রিপোর্ট সেন্টার — মজুদের নিয়ন্ত্রণ ([[InventoryControlReports]])
         'count-vs-book' => 'inventory.count_vs_book',
+        // ⭐ বাকি রিপোর্টের তালিকা ১.৪, ২ ডিসেম্বর ২০২৬ ([[InventoryControlReports::stockVsLedger()]])
+        'stock-vs-ledger' => 'inventory.stock_vs_ledger',
         // ⭐ রিপোর্ট সেন্টার ধাপ ৩ ([[InventoryAnalysisReports]])
         'stock-position' => 'inventory.stock_position',
         'movement-summary' => 'inventory.movement_summary',

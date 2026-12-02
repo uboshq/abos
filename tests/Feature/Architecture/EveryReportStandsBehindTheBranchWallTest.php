@@ -75,6 +75,7 @@ final class EveryReportStandsBehindTheBranchWallTest extends TestCase
         'approval.bottleneck' => 'counts waiting documents of every branch; `approvals` has no branch_id',
         'approval.why_rejected' => 'counts rejections of every branch\'s documents; `approval_decisions` has no branch_id',
         'inventory.replenishment' => 'reorder level and max stock are per product, company-wide; one branch against them gives a wrong suggestion',
+        'inventory.stock_vs_ledger' => 'sets the company-wide stock value (`inv_cost_layers`, see stock_value) against the inventory account; one branch of the ledger against company-wide stock would show a false gap',
         'inventory.stock_value' => 'valued from `inv_cost_layers`, which are company-wide (costing is per company, not per branch)',
         'purchase.settlement' => 'one row joins goods-in, sales, payments and balance of different branches (see the report\'s own note)',
         'purchase.return_on_capital' => 'same four-document join as settlement; no single branch owns a row',

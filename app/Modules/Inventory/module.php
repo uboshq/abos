@@ -235,6 +235,10 @@ return [
             ['label' => 'inventory::control.count_vs_book', 'icon' => 'scale', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'count-vs-book'], 'permission' => 'inventory.report'],
 
+            // ⭐ মজুদের মূল্য বনাম খাতা — বাকি রিপোর্টের তালিকা ১.৪, ২ ডিসেম্বর ২০২৬ ([[InventoryControlReports::stockVsLedger()]])
+            ['label' => 'inventory::control.stock_vs_ledger', 'icon' => 'scale', 'route' => 'inventory.report.show',
+                'route_params' => ['slug' => 'stock-vs-ledger'], 'permission' => 'inventory.report'],
+
             // ⭐ মজুদের সতর্কতা — রিপোর্ট সেন্টার ধাপ ৪ ([[InventoryControlReports]])
             ['label' => 'inventory::control.stock_alerts', 'icon' => 'alert-triangle', 'route' => 'inventory.report.show',
                 'route_params' => ['slug' => 'stock-alerts'], 'permission' => 'inventory.report'],

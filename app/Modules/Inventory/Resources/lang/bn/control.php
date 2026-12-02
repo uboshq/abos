@@ -8,6 +8,15 @@ return [
     'difference' => 'কম-বেশি',
     'difference_value' => 'কম-বেশির টাকা',
 
+    // ⭐ মজুদের মূল্য বনাম খাতা (বাকি রিপোর্টের তালিকা ১.৪, ২ ডিসেম্বর ২০২৬)
+    'stock_vs_ledger' => 'মজুদের মূল্য বনাম খাতা',
+    'stock_side' => 'মজুদের খাতায়',
+    'ledger_side' => 'হিসাবের মজুদ খাতে',
+    'stock_vs_ledger_difference' => 'ফারাক',
+    'stock_vs_ledger_agreed' => 'মিলে যাওয়া সব কাগজ',
+    'stock_vs_ledger_agrees' => 'মজুদ আর খাতা মেলে — ফারাক',
+    'stock_vs_ledger_gap' => 'মজুদ আর খাতা মেলে না — ফারাক',
+
     'stock_alerts' => 'মজুদের সতর্কতা',
     'alert' => 'সতর্কতা',
     'on_hand' => 'হাতে',
