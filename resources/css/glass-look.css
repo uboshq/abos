@@ -15,10 +15,10 @@
     --gb: 6px;
     --glass-blue: #0088ff;
     --glass-ink: #ffffff;
-    --glass-ink-2: rgb(255 255 255 / .68);
+    --glass-ink-2: rgb(255 255 255 / .80); /* ⓘ .68 থেকে — উজ্জ্বল বেগুনি ছবিতে দ্বিতীয় স্তরের লেখা ফিকে ছিল (মালিক: "প্রত্যেকটা অক্ষর") */
     --glass-sep: rgb(255 255 255 / .16);
     --glass-icon: #e9c6ff;
-    --glass-text-shadow: 0 1px 2px rgb(20 0 40 / .35);
+    --glass-text-shadow: 0 1px 2px rgb(20 0 40 / .45);
 
     /*
      * ⓘ পাতার সব অংশ টোকেন পড়ে — তাই কাচের রং টোকেনেই; কার্ড, ঘর, দাগ, লেখা নিজে থেকে কাচে বসে।
@@ -658,3 +658,17 @@
 }
 :root[data-ui='glass'] main#main .list-filter-open * { color: inherit !important; }
 :root[data-ui='glass'] main#main .list-filter-open .list-filter-badge { background: var(--cap-blue) !important; color: #fff !important; }
+
+/* ══ ড্যাশবোর্ডের লেখা — কাচে পড়ার মতো (demo, ৩ ডিসেম্বর: অক্ষের মাস, বৃত্তের "মোট", "বিস্তারিত →" বেগুনি কাচে ফিকে ছিল) ══
+   ⓘ Apple widget: শিরোনাম আর অঙ্ক প্রথম স্তরের লেখা, অক্ষ আর ব্যাখ্যা দ্বিতীয় স্তরের — দুটোই কাচে পড়া যায়। */
+:root[data-ui='glass'] main#main .viz-plot svg text { fill: var(--glass-ink) !important; fill-opacity: .82; }
+:root[data-ui='glass'] main#main .viz-plot svg :is(rect, path) + text { fill-opacity: 1; }
+:root[data-ui='glass'] main#main .viz-card .viz-more { color: var(--glass-ink) !important; font-weight: 600 !important; text-shadow: var(--glass-text-shadow); }
+:root[data-ui='glass'] main#main .viz-card [data-viz-empty] { color: var(--glass-ink-2) !important; }
+/* ড্যাশবোর্ডের নিচের দ্রুত-কাজের বোতাম (আদায় · হিসাব তালিকা · ক্যাশ টিল …) — গাঢ় নীল লেখা কাচে হারাত; কাচের ক্যাপসুল, সাদা লেখা */
+:root[data-ui='glass'] main#main [data-dashboard-v2] a[data-tile] {
+    background: var(--cap-bg) !important; color: var(--glass-ink) !important; border: 1px solid var(--cap-line) !important;
+    box-shadow: var(--cap-shadow) !important; border-radius: 999px !important; font-weight: 600; text-shadow: none !important;
+}
+:root[data-ui='glass'] main#main [data-dashboard-v2] a[data-tile] * { color: inherit !important; }
+:root[data-ui='glass'] main#main [data-dashboard-v2] a[data-tile]:hover { background: rgb(255 255 255 / .22) !important; }
