@@ -813,7 +813,7 @@ final class PurchaseReceiptService
             $qty = $pack['qty'];
             $rate = $pack['rate'];
 
-            $orderLine = $this->resolveOrderLine($receipt, $line['purchase_order_line_id'] ?? null, $productId, $qty);
+            $orderLine = $this->resolveOrderLine($receipt, $line['purchase_order_line_id'] ?? null, $productId, $qty, $rate);
 
             /*
              * ⛔ দামের ভেতরের ভ্যাট মালের দামে নয় — পুনঃনিরীক্ষা, ৯ অক্টোবর ২০২৬।
@@ -917,9 +917,37 @@ final class PurchaseReceiptService
         mixed $orderLineId,
         int $productId,
         string $qty,
+        string $rate = '0',
     ): ?PurchaseOrderLine {
-        if ($receipt->purchase_order_id === null || blank($orderLineId)) {
+        if ($receipt->purchase_order_id === null) {
             return null;
+        }
+
+        /*
+         * ⛔ আদেশ ধরে চালানে সারি আদেশের সারির সাথে জোড়া — ১৮ অক্টোবরের নিরীক্ষা ⚠️ ক্রয় (বাগ-সারাংশ, ২ ডিসেম্বর ২০২৬;
+         * [[AnOrderedReceiptLineFindsItsOrderLineTest]])। ⚠️ আগে জোড়ার ঘর খালি রাখলে সারিটা আদেশের বাইরে বসত: বেশি নেওয়ার সীমা আর
+         * দামের মিল কিছুই খাটত না। ⓘ এখন খালি থাকলে আদেশে ঐ পণ্যের একটাই সারি হলে সেটাই; কয়েকটা হলে কোনটা, জিজ্ঞেস;
+         * আদেশে পণ্যটা না থাকলে থামা — কেবল দর 0-এর মাল (সরবরাহকারীর ফ্রি) আদেশের বাইরে চলে, তাতে টাকা নেই।
+         */
+        if (blank($orderLineId)) {
+            $candidates = PurchaseOrderLine::query()
+                ->where('purchase_order_id', $receipt->purchase_order_id)
+                ->where('product_id', $productId)
+                ->pluck('id');
+
+            if ($candidates->count() > 1) {
+                throw ValidationException::withMessages(['lines' => __('purchase::validation.line_needs_order_line')]);
+            }
+
+            if ($candidates->isEmpty()) {
+                if (bccomp($rate, '0', 4) === 0) {
+                    return null;
+                }
+
+                throw ValidationException::withMessages(['lines' => __('purchase::validation.product_not_in_order')]);
+            }
+
+            $orderLineId = (int) $candidates->first();
         }
 
         // ⓘ তালা — আদেশ ধরে বিলের পথও একই সারিতে তালা নেয় ([[OrderLineIntake::lock()]])
