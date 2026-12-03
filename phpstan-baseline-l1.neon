@@ -73,12 +73,6 @@ parameters:
 			count: 1
 			path: app/Modules/Hr/Models/SalaryHead.php
 
-		# ${$bucket} (debits/credits) — নাম-বদলানো চলক phpstan ধরে না, তাই খালি array ভাবে
-		-
-			message: '#^Offset non\-falsy\-string on array\{\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Modules/Hr/Services/PayrollService.php
 
 		# ঘরটা আছে — অনেক টেবিলে এক লুপে বসানো মাইগ্রেশন বা ভাগের trait-এর ঘর larastan ধরে না; নামটা মাইগ্রেশনে মিলিয়ে দেখা (২২ অক্টোবর ২০২৬)
 		-
@@ -430,19 +424,6 @@ parameters:
 			count: 1
 			path: app/Modules/Purchase/Models/PurchaseReturnLine.php
 
-		# অনুমোদনের payload JSON-cast array; (array) কাস্টে phpstan string ধরে নেয়
-		-
-			message: '#^Offset ''direct_purchase'' on array\{\}\|array\{string\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Modules/Purchase/Services/DirectPurchaseService.php
-
-		# ঘরটা আছে — অনেক টেবিলে এক লুপে বসানো মাইগ্রেশন বা ভাগের trait-এর ঘর larastan ধরে না; নামটা মাইগ্রেশনে মিলিয়ে দেখা (২২ অক্টোবর ২০২৬)
-		-
-			message: '#^Access to an undefined property App\\Modules\\Sales\\Models\\CommissionClaim\:\:\$public_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Sales/Models/CommissionClaim.php
 
 		# ঘরটা আছে — অনেক টেবিলে এক লুপে বসানো মাইগ্রেশন বা ভাগের trait-এর ঘর larastan ধরে না; নামটা মাইগ্রেশনে মিলিয়ে দেখা (২২ অক্টোবর ২০২৬)
 		-

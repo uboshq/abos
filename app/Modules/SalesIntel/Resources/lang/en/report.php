@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+// Sales Intelligence reports — sample v3 screen 12 (owner "ok", 1 Dec 2026)
+return [
+    'daily_ims' => 'Daily sales and IMS',
+    'delivery' => 'Delivery',
+    'lifting' => 'Distributor lifting',
+    'distributor_summary' => 'Distributor summary',
+    'collection' => 'Company deposits and collection',
+    'sr_daily' => "Area Manager's daily (by SR)",
+    'by_area' => 'By area (RSM)',
+    'by_region' => 'By region (DSM/DDSM)',
+    'by_division' => 'National sales (by division)',
+    'by_month' => 'Annual summary (by month)',
+    'collection_matched' => 'Collection (bank-matched)',
+    'level_area' => 'Area',
+    'level_region' => 'Region',
+    'level_division' => 'Division',
+    'month' => 'Month',
+    'notice' => 'Approved entries only; collection only once bank-matched. Primary, secondary, delivery, returns and collection sit in separate columns and are never added together.',
+];
