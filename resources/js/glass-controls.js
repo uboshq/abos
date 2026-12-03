@@ -49,3 +49,17 @@ export default function glassControls() {
         },
     };
 }
+
+/*
+ * ⭐ সাইডবারের স্ক্রলবার macOS-এর মতো (মালিক, ৩ ডিসেম্বর ২০২৬: "Apple-এর নিয়মে থাকলে লাগাও") — "Show scroll bars:
+ * automatically": থামা অবস্থায় দেখা যায় না, স্ক্রল করার সময় `data-scrolling` বসে (CSS সরু দাগ দেখায়), থামার ০.৯ সেকেন্ড পরে সরে।
+ * ⓘ scroll ঘটনা উপরে ওঠে না, তাই capture-এ শোনা; কেবল সাইডবারের দুই ঘরে কাজ করে, অন্য কোথাও কিছু বদলায় না।
+ */
+const glassScrollTimers = new WeakMap();
+document.addEventListener('scroll', (event) => {
+    const box = event.target;
+    if (!(box instanceof Element) || !box.matches('[data-glass-nav], [data-site-map]')) return;
+    box.setAttribute('data-scrolling', '');
+    clearTimeout(glassScrollTimers.get(box));
+    glassScrollTimers.set(box, setTimeout(() => box.removeAttribute('data-scrolling'), 900));
+}, { capture: true, passive: true });
