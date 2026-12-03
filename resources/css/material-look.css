@@ -1,3 +1,4 @@
+@import "@fontsource-variable/material-symbols-outlined/index.css";
 /*
  * ══ Material 3 Expressive — Google-এর নিয়মে, ১০০% (মালিক, ২ ডিসেম্বর ২০২৬ রাত: "ম্যাটেরিয়াল … গুগলের নিয়মে … 100%";
  *    ৩ ডিসেম্বর নমুনা "google-material3.html"-এ "Ok") ══
@@ -536,3 +537,14 @@
 :root[data-ui='material'] header[data-topbar] [data-signed-unposted] > .pops-onto-page[data-signed-unposted-count] {
     background: var(--m3-error) !important; color: var(--m3-on-error) !important; box-shadow: none !important; border-radius: 999px !important; top: 4px !important; inset-inline-end: 4px !important; bottom: auto !important;
 }
+
+/* ══ চিহ্ন — Google-এর Material Symbols Outlined (মালিক, ৩ ডিসেম্বর: Google-এর নিয়মে, আইকনসহ) ══
+   M3: নেভিগেশন রেলের চিহ্ন ২৪dp, outlined; বাছাই করা গন্তব্যে filled (FILL 1)। হরফ @fontsource-variable/material-symbols-outlined 5.3.9 */
+.m3-sym {
+    font-family: 'Material Symbols Outlined Variable', 'Material Symbols Outlined'; font-weight: 400; font-style: normal; font-size: 24px; line-height: 1;
+    letter-spacing: normal; text-transform: none; white-space: nowrap; word-wrap: normal; direction: ltr; display: inline-block;
+    -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; color: var(--m3-on-surface-v);
+}
+.m3-sym-sm { font-size: 20px; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; }
+:root[data-ui='material'] [data-m3-nav] [aria-current] .m3-sym { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; color: var(--m3-on-secondary-container); }
