@@ -735,3 +735,16 @@
 :root[data-ui='glass']:not([data-glass-light]) tr[data-account-type] [data-account-type-pill] {
     background: color-mix(in srgb, var(--acct) 18%, transparent) !important; color: color-mix(in srgb, var(--acct) 10%, #fff) !important;
 }
+/* হিসাব তালিকা আর রেওয়ামিল — ধরনের রং (মালিক, ৭ নভেম্বর: প্রতিটা খাত আলাদা রং) থাকে, কাচে তার হালকা রূপ;
+   দলের সারির জমিন কার্ডের হালকা রঙে না মিশে স্বচ্ছে মেশে (৩ ডিসেম্বর: নীল লেখা হালকা বেগুনি জমিনে ২.৬ মাপা) */
+:root[data-ui='glass']:not([data-glass-light]) {
+    --color-acct-asset: #a9cbff !important; --color-acct-liability: #ffb8c6 !important; --color-acct-equity: #dcc2ff !important;
+    --color-acct-income: #a6f0cd !important; --color-acct-expense: #ffd7a3 !important;
+}
+:root[data-ui='glass']:not([data-glass-light]) [data-page-kind] [data-boxed] tbody > tr[data-account-group] > td,
+:root[data-ui='glass']:not([data-glass-light]) [data-tb-table] tbody[data-account-type] > tr[data-tb-group] > td {
+    background: color-mix(in srgb, var(--acct) 10%, transparent) !important;
+}
+:root[data-ui='glass']:not([data-glass-light]) tr[data-account-type] a { color: #fff; }
+:root[data-ui='glass']:not([data-glass-light]) tr[data-account-type] a.num, :root[data-ui='glass']:not([data-glass-light]) tr[data-account-group] > td:first-child a .num { color: var(--acct) !important; }
+:root[data-ui='glass']:not([data-glass-light]) main a.num[class*='color-danger'] { color: #ffb3bf !important; }
