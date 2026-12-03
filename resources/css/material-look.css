@@ -676,3 +676,8 @@
     :root[data-ui='material'] main#main table tbody > tr:nth-child(even) > td { background: #ececec !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     :root[data-ui='material'] main#main table tbody > tr:nth-child(odd) > td { background: #ffffff !important; }
 }
+
+/* ১৫) বাঁয়ের মেনুর স্ক্রলবার — M3-এ এর নকশা নেই; Google-এর নিজের ওয়েব অ্যাপ (Gmail, Drive, Calendar)-এ লুকানো থাকে, মাউস মেনুর
+       উপরে গেলে সরু ধূসর দাগ দেখা দেয় (মালিক, ৩ ডিসেম্বর ২০২৬: "সবসময় থাকলে অড লাগে")। স্ক্রল চলে আগের মতোই। */
+:root[data-ui='material'] [data-m3-nav] { scrollbar-width: thin; scrollbar-color: transparent transparent !important; }
+:root[data-ui='material'] [data-m3-nav]:is(:hover, :focus-within) { scrollbar-color: var(--m3-outline-v) transparent !important; }
