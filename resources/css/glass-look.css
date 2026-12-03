@@ -15,7 +15,7 @@
     --gb: 6px;
     --glass-blue: #0088ff;
     --glass-ink: #ffffff;
-    --glass-ink-2: rgb(255 255 255 / .80); /* ⓘ .68 থেকে — উজ্জ্বল বেগুনি ছবিতে দ্বিতীয় স্তরের লেখা ফিকে ছিল (মালিক: "প্রত্যেকটা অক্ষর") */
+    --glass-ink-2: rgb(255 255 255 / .90); /* ⓘ .68 থেকে — উজ্জ্বল বেগুনি ছবিতে দ্বিতীয় স্তরের লেখা ফিকে ছিল (মালিক: "প্রত্যেকটা অক্ষর") */
     --glass-sep: rgb(255 255 255 / .16);
     --glass-icon: #e9c6ff;
     --glass-text-shadow: 0 1px 2px rgb(20 0 40 / .45);
@@ -80,7 +80,7 @@
  * ⓘ যন্ত্রে মাপা, ৩ ডিসেম্বর ২০২৬: ১৫০ পাতায় সাইডবার, টেবিলের মাথা, নিচের বারের খবর বেগুনি-গোলাপি ছবিতে ১.৬–২.৮ (চাই ৪.৫);
  *   মালিক: "প্রত্যেকটা অক্ষর … বোঝা যায় না"। হালকা ছবিতে (লেখা কালো) আভা নেই।
  */
-:root[data-ui='glass'] { --gdim: .34; }
+:root[data-ui='glass'] { --gdim: .40; }
 :root[data-ui='glass'][data-glass-light] { --gdim: 0; }
 :root[data-ui='glass'] body { background: transparent; color: var(--glass-ink); }
 
@@ -718,3 +718,20 @@
 :root[data-ui='glass']:not([data-glass-light]) [data-bar-value] { color: #fff !important; text-shadow: 0 1px 3px rgb(20 0 40 / .75); }
 /* ফিকে লেখা (শূন্য টাকা, "নেই") — কাচে তবু পড়া যায় */
 :root[data-ui='glass']:not([data-glass-light]) { --color-ink-disabled: rgb(255 255 255 / .66) !important; }
+/* ── সঠিক মাপে (লেখা লুকিয়ে আসল জমিন, লেখার স্বচ্ছতা মিশিয়ে) যা বাকি ছিল — ৩ ডিসেম্বর ── */
+/* বারের "Copilot" — রংধনু-ঢালের হালকা অংশ কাচে ২.৬; কাচে সাদা (Apple-এর বারের লেখা) */
+:root[data-ui='glass']:not([data-glass-light]) header[data-topbar] .cq-label { background: none !important; color: #fff !important; -webkit-text-fill-color: #fff; animation: none !important; text-shadow: 0 1px 3px rgb(20 0 40 / .7); }
+/* টাকার অঙ্কের লিংক (ব্র্যান্ড-৫০০) — কাচে লিংকের হালকা নীল (২.৫ ছিল); মালিকের নিয়ম: অঙ্ক লিংক থাকে, শুধু রং পড়ার মতো */
+:root[data-ui='glass']:not([data-glass-light]) main a:is([class*='text-(--color-brand-500)'], [class*='text-(--color-brand-600)']) { color: var(--color-link) !important; }
+/* চিপ — জমিন আরও স্বচ্ছ, লেখা প্রায় সাদা (৩.০–৩.২ ছিল) */
+:root[data-ui='glass']:not([data-glass-light]) {
+    --color-badge-success-bg: rgb(60 210 140 / .16) !important; --color-badge-success-ink: #e3fff0 !important;
+    --color-badge-danger-bg: rgb(255 80 110 / .16) !important;  --color-badge-danger-ink: #ffe6ec !important;
+    --color-badge-pending-bg: rgb(255 176 64 / .16) !important; --color-badge-pending-ink: #fff1dc !important;
+    --color-badge-warning-bg: rgb(255 176 64 / .16) !important; --color-badge-warning-ink: #fff1dc !important;
+    --color-badge-info-bg: rgb(120 180 255 / .16) !important;   --color-badge-info-ink: #eaf3ff !important;
+    --color-ink-disabled: rgb(255 255 255 / .76) !important;
+}
+:root[data-ui='glass']:not([data-glass-light]) tr[data-account-type] [data-account-type-pill] {
+    background: color-mix(in srgb, var(--acct) 18%, transparent) !important; color: color-mix(in srgb, var(--acct) 10%, #fff) !important;
+}
