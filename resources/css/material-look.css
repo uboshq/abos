@@ -446,3 +446,9 @@
 :root[data-ui='material'] header[data-topbar] [data-profile-menu] > button > img { display: block !important; width: 32px !important; height: 32px !important; border-radius: 999px !important; object-fit: cover; }
 /* শাখার নাম primary রঙে — চিপের "button * { inherit }" নিয়মের চেয়ে ভারী নির্বাচক */
 :root[data-ui='material'] header[data-topbar] [data-company-branch] > button :is([data-shell-branch], [data-shell-branch] *) { color: var(--m3-primary) !important; }
+/* কোম্পানি-শাখার চিপ ছোট পর্দাতেও পুরো নাম দেখায় (১০২৪-এ "টেষ্ট কোম্পানী ..." কাটা ছিল) — জায়গা ছাড়ে খোঁজা */
+@media (min-width: 768px) {
+    :root[data-ui='material'] header[data-topbar] [data-shell-start] { flex: none !important; }
+    :root[data-ui='material'] header[data-topbar] [data-company-branch] > button > span:first-child { max-width: 24rem !important; }
+    :root[data-ui='material'] header[data-topbar] [data-shell-search] { min-width: 48px; flex: 1 1 auto !important; }
+}
