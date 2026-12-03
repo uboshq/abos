@@ -817,3 +817,8 @@
 :root[data-ui='glass']:not([data-glass-light]) main#main table tr[data-account-type] a.num,
 :root[data-ui='glass']:not([data-glass-light]) main#main table tr[data-account-group] > td:first-child a .num { color: var(--acct) !important; }
 :root[data-ui='glass']:not([data-glass-light]) main#main table tr[data-account-type] a:not(.num):not([class*='bg-']) { color: #fff !important; }
+/* ব্র্যান্ড-নীল লেখা (৫০০/৬০০/৭০০ — ২৯৪ জায়গায়: বোতাম, লিংক, ছোট লেখা) — কাচে লিংকের হালকা নীল (+ আরেক জায়গা ১.৮৯ ছিল) */
+:root[data-ui='glass']:not([data-glass-light]) main#main :is([class*='text-(--color-brand-500)'], [class*='text-(--color-brand-600)'], [class*='text-(--color-brand-700)']):not([class*='bg-']) { color: var(--color-link) !important; }
+/* টেবিলের মাথা — পুরো সাদা (৯০% সাদায় উজ্জ্বল ছবির উপর ৪.৩–৪.৪৯ ছিল) */
+:root[data-ui='glass']:not([data-glass-light]) { --color-table-head-ink: var(--glass-ink) !important; }
+:root[data-ui='glass']:not([data-glass-light]) [data-site-map] { --gdim: .58; }
