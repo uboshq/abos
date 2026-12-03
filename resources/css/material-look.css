@@ -722,3 +722,9 @@
 }
 /* প্রোফাইল মেনুতে ধরনের বাছাই — বাছাটা secondary-container (M3 segmented/selected) */
 :root[data-ui='material'] [data-m3-rail-pick] [aria-pressed='true'] { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); border-color: transparent; }
+
+/* ১৯) চলন্ত নোটিশও নয় (মালিক, ৩ ডিসেম্বর ২০২৬ রাত: "গুগলের নিয়মে যদি না থাকে তাহলে দিবা না") — M3 Snackbar = "brief", কয়েক সেকেন্ডে
+       নিজে যায়; সবসময়ের বা চলন্ত লেখা Google-এর নিয়মে নেই। একই নোটিশ ঘণ্টার তালিকা, উপরের ব্যানার আর দিনের পপআপে আসে
+       ([[StatusNotices]]) — কিছু হারায় না। তাই Material-এ নিচের বার একেবারে নেই, পাতা নিচ পর্যন্ত। (১৬-এর ভাসমান বাক্সের জায়গায়) */
+:root[data-ui='material'] footer[data-footer], :root[data-ui='material'] footer[data-footer]:has([data-ticker]) { display: none !important; }
+:root[data-ui='material'], :root[data-ui='material']:has(footer[data-footer] [data-ticker]) { --spacing-status-bar: 0px !important; }
