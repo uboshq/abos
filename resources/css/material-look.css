@@ -508,7 +508,7 @@
 }
 
 /* ══ পুরো সফটওয়্যারের মাপ (৩ ডিসেম্বর, ৯৯ পাতা): হালকা নীল লিংক সাদায় ৩.৬৮ — Google-এর লিংক/primary গাঢ় নীল ══ */
-:root[data-ui='material'] { --color-brand-500: var(--m3-primary) !important; --color-brand-600: var(--m3-primary) !important; --color-brand-700: var(--m3-on-primary-container) !important; --color-link: var(--m3-primary) !important; }
+:root[data-ui='material'] { --color-brand-500: var(--m3-primary) !important; --color-brand-600: var(--m3-primary) !important; --color-brand-700: var(--m3-primary) !important; --color-link: var(--m3-primary) !important; }
 /* চার্টের মানের লেখা — রেখার নিজের রঙে সাদায় ১.৩৭; Google-এর চার্টের মতো on-surface */
 :root[data-ui='material'] [data-bar-value] { color: var(--m3-on-surface) !important; }
 /* ফিকে লেখা (শূন্য টাকা "0.00", "নেই") — বোতাম নয়, পড়ার লেখা; on-surface-variant (৩৮%-এ ২.৫৬ মাপা ছিল) */
@@ -570,3 +570,11 @@
 :root[data-ui='material'] header[data-topbar] [data-topbar-icon='tasks']::before { content: 'fact_check' / ''; }
 :root[data-ui='material'] header[data-topbar] [data-topbar-icon='papers']::before { content: 'pending_actions' / ''; }
 :root[data-ui='material'] header[data-topbar] [data-topbar-icon='bell']::before { content: 'notifications' / ''; }
+
+/* ══ ৩ ডিসেম্বর, রঙের ধাঁচের পরখ (অন্ধকার + সবুজ): ══
+   ১) কাউন্টার মোডের ফিতা `--color-brand-700`-এ — Google-এর "Color match" অন্ধকারে on-primary-container গাঢ়, তাই গাঢ়ে গাঢ় লেখা হয়েছিল;
+      এখন M3-এর নিয়মে সরাসরি primary / on-primary (ফিতার ভিতরের ঘণ্টার তালিকা নিজের surface-এ, ফিতার রং পায় না)।
+   ২) বিলের মোটের মাথায় অঙ্কের ভিতরের span অন্য ভারী নিয়মে হালকা থাকত — সব স্তরে on-primary। */
+:root[data-ui='material'] [data-counter-strip] { background: var(--m3-primary) !important; color: var(--m3-on-primary) !important; }
+:root[data-ui='material'] [data-counter-strip] .pops-onto-page { color: var(--m3-on-surface); }
+:root[data-ui='material'][data-ui] main#main :is(form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child, form[data-abos-purchase] [data-purchase-totals] div[style*='--color-success']) :is(span, b, strong, i, small, bdi) { color: var(--m3-on-primary) !important; }
