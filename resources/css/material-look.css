@@ -523,3 +523,9 @@
 :root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-dialog, [data-purchase-deposit], [data-purchase-transport], [role=dialog]) kbd {
     background: color-mix(in srgb, var(--m3-on-surface) 10%, transparent) !important; color: var(--m3-on-surface-v) !important; border: 0 !important; border-radius: 6px !important; padding: 0 6px !important; font: 500 12px/20px var(--m3-font) !important;
 }
+
+/* ══ পুরো সফটওয়্যারের মাপ (৩ ডিসেম্বর, ৯৯ পাতা): হালকা নীল লিংক সাদায় ৩.৬৮ — Google-এর লিংক/primary গাঢ় নীল ══ */
+:root[data-ui='material'] { --color-brand-500: #0b57d0 !important; --color-brand-600: #0b57d0 !important; --color-brand-700: #0842a0 !important; --color-link: #0b57d0 !important; }
+:root[data-ui='material'][data-theme='dark'] { --color-brand-500: #a8c7fa !important; --color-brand-600: #a8c7fa !important; --color-brand-700: #d3e3fd !important; --color-link: #a8c7fa !important; }
+/* চার্টের মানের লেখা — রেখার নিজের রঙে সাদায় ১.৩৭; Google-এর চার্টের মতো on-surface */
+:root[data-ui='material'] [data-bar-value] { color: var(--m3-on-surface) !important; }
