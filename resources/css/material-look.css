@@ -489,3 +489,8 @@
     background: #d3e3fd !important; color: #0b57d0 !important; opacity: 1 !important;
 }
 :root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) [data-page-primary]:not(:disabled, [aria-disabled='true']) { background: #0d47a1 !important; color: #fff !important; }
+/* বিলের মোটের বড় অঙ্ক সাদা — বড় অঙ্কের পুরনো নিয়মের (nth-child(2)) চেয়ে ভারী */
+:root[data-ui='material'] main#main :is(form[data-abos-counter]) .ds-tot-card > .space-y-1:first-child > :first-child > :is(span:nth-child(n), span:nth-child(n) *) { color: #fff !important; }
+/* নিশ্চিত বোতাম খালি অবস্থায় — চোখে পড়ার মতো নীল (#d3e3fd ধূসর মনে হত) */
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) [data-page-primary]:is(:disabled, [aria-disabled='true']) { background: #a8c7fa !important; color: #041e49 !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) [data-page-primary]:is(:disabled, [aria-disabled='true']) * { color: inherit !important; opacity: 1 !important; }
