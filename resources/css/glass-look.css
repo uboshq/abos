@@ -909,3 +909,51 @@
 /* কাউন্টার ফিতার লোগো — ক্যাপসুলে পুরো দেখা যায় ("ab" কাটা ছিল) */
 :root[data-ui='glass'] [data-counter-strip] > span:first-child { overflow: visible !important; width: auto !important; min-width: max-content; }
 :root[data-ui='glass'] [data-counter-strip] .counter-logo { height: 26px !important; width: auto !important; }
+
+/* ══ মালিক, ৩ ডিসেম্বর (Nexus-এর মাধ্যমে, ছবি দেখে) ══ */
+/* ৫. বিলের মোট (বিক্রি আর কেনা) — আলাদা সাদা বাক্স নয়; একই কাচ, চারপাশের চেয়ে একটু বেশি ঘোলা। লেখা মোটা, প্রায় দ্বিগুণ বড়;
+      রং লেখার নিজের রং (Apple: accent রং কেবল চাপার জিনিসে; মোটে জোর = ওজন আর মাপ)। আগের দুধ-সাদা নিয়ম এখানে বাতিল। */
+:root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child,
+:root[data-ui='glass'] main#main form[data-abos-purchase] [data-purchase-totals] div[style*='--color-success'] {
+    background: rgb(255 255 255 / calc(var(--ga) + .16)) !important; -webkit-backdrop-filter: blur(30px) saturate(170%) !important; backdrop-filter: blur(30px) saturate(170%) !important;
+    border: 1px solid rgb(255 255 255 / .30) !important; border-radius: 16px !important; box-shadow: inset 1px 1px 0 rgb(255 255 255 / .35) !important;
+    padding: 12px 16px !important; margin-bottom: 8px;
+}
+:root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child > :is(span:nth-child(n), span:nth-child(n) *),
+:root[data-ui='glass'] main#main form[data-abos-purchase] [data-purchase-totals] div[style*='--color-success'] :is(span, span *) { color: var(--glass-ink) !important; text-shadow: var(--glass-text-shadow) !important; }
+:root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child > span:nth-child(1),
+:root[data-ui='glass'] main#main form[data-abos-purchase] [data-purchase-totals] div[style*='--color-success'] > span:first-child { font-size: 22px !important; font-weight: 800 !important; letter-spacing: 0 !important; text-transform: none !important; }
+:root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child > span:nth-child(2),
+:root[data-ui='glass'] main#main form[data-abos-purchase] [data-purchase-totals] div[style*='--color-success'] > span:last-child { font-weight: 800 !important; color: var(--glass-ink) !important; }
+:root[data-ui='glass'][data-glass-light] main#main :is(form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child, form[data-abos-purchase] [data-purchase-totals] div[style*='--color-success']) { background: rgb(255 255 255 / .62) !important; }
+/* ৬. নিশ্চিত / মাল বুঝে নিন — সাদা নিরেট নয়: একটু ঘোলা কাচ; চালু হলে Apple-নীলের আভা (মূল কাজ), বন্ধ থাকলে কেবল কাচ */
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) [data-page-primary] {
+    background: rgb(10 132 255 / .55) !important; -webkit-backdrop-filter: blur(30px) saturate(170%) !important; backdrop-filter: blur(30px) saturate(170%) !important;
+    border: 1px solid rgb(255 255 255 / .35) !important; border-radius: 999px !important; box-shadow: inset 1px 1px 0 rgb(255 255 255 / .35), 0 8px 22px rgb(10 0 22 / .25) !important;
+    color: #fff !important; font-weight: 800 !important; opacity: 1 !important;
+}
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) [data-page-primary]:is(:disabled, [aria-disabled='true']) {
+    background: rgb(255 255 255 / calc(var(--ga) + .14)) !important; color: var(--glass-ink-2) !important;
+}
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) [data-page-primary] * { color: inherit !important; }
+/* ১. ☰ চাপলে কেবল নিচের সাইডবার লুকায় — উপরের ABOS লোগো থাকে */
+@media (min-width: 768px) { :root[data-ui='glass'] header[data-topbar] [data-shell-product] { display: flex !important; } }
+/* ৩. মেনুর স্ক্রলবার — macOS-এর নিয়ম ("Show scroll bars: automatically"): থামা অবস্থায় দেখা যায় না, স্ক্রল করার সময় সরু দাগ, তারপর মিলায় */
+:root[data-ui='glass'] [data-glass-nav], :root[data-ui='glass'] [data-site-map] { scrollbar-width: none; }
+:root[data-ui='glass'] :is([data-glass-nav], [data-site-map])::-webkit-scrollbar { width: 0; height: 0; }
+:root[data-ui='glass'] :is([data-glass-nav], [data-site-map])[data-scrolling] { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .45) transparent; }
+:root[data-ui='glass'] :is([data-glass-nav], [data-site-map])[data-scrolling]::-webkit-scrollbar { width: 6px; }
+:root[data-ui='glass'] :is([data-glass-nav], [data-site-map])[data-scrolling]::-webkit-scrollbar-thumb { background: rgb(255 255 255 / .45); border-radius: 3px; }
+/* ১ (বাকি). ☰ চাপলে নিচের সাইডবার পুরো সরে যায় — ৬১px-এর সরু ফালি নয় (তাতেই নাম কেটে যেত); Apple: "Hide Sidebar" = পুরো সরে যাওয়া,
+   আর উপরের মডিউল-সারি থেকে মডিউল বাছা যায় */
+@media (min-width: 1024px) {
+    :root[data-ui='glass']:has(header[data-topbar] [data-menu-toggle][aria-expanded='false']) aside[data-under-bar] { display: none !important; }
+    /* ☰ → লোগো → ফাঁক → কোম্পানির বাক্স; বাক্সের বাঁ কিনারা নিচের সাইডবারের ডান কিনারা (২৭৮px) থেকে ১২px পরে — মাপা: বাক্স ২৩৫ থেকে শুরু হত */
+    :root[data-ui='glass'] header[data-topbar] [data-shell-start] { margin-left: 55px !important; }
+}
+/* ২. কোম্পানির নাম — লোগোর বাক্সের (৪৬px) উচ্চতার প্রায় ৮০%: ২৮px লেখা (লাইন ~৩৭px); শাখা ২০px; বাক্স লোগোর সমান উঁচু */
+:root[data-ui='glass'] header[data-topbar] [data-shell-start] { height: 46px !important; }
+:root[data-ui='glass'] header[data-topbar] [data-company-branch] > button { height: 44px !important; min-height: 44px !important; }
+:root[data-ui='glass'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 28px !important; font-weight: 800 !important; line-height: 1.3 !important; }
+:root[data-ui='glass'] header[data-topbar] [data-company-branch] [data-shell-branch] { font-size: 20px !important; font-weight: 700 !important; }
+:root[data-ui='glass'] header[data-topbar] [data-company-branch] > button > span.flex-col { max-width: 34rem !important; }
