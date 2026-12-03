@@ -984,3 +984,9 @@
     :root[data-ui='glass'] header[data-topbar] [data-profile-identity] { display: none !important; }   /* ছবিটা থাকে */
     :root[data-ui='glass'] header[data-topbar] [data-profile-menu] > button { padding: 0 3px !important; }
 }
+@media (min-width: 1024px) and (max-width: 1279px) {
+    :root[data-ui='glass'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 17px !important; }
+    :root[data-ui='glass'] header[data-topbar] [data-company-branch] [data-shell-branch] { font-size: 14px !important; }
+    :root[data-ui='glass'] header[data-topbar] [data-shell-search] { flex: 0 0 48px !important; width: 48px; overflow: hidden; }
+    :root[data-ui='glass'] header[data-topbar] [data-shell-search] input::placeholder { color: transparent !important; }
+}
