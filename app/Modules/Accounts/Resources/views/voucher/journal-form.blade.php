@@ -67,8 +67,8 @@
           @submit="submit"
           @input="recount"
           @change="recount"
-          @focusout="tidyAmount"
-          @keydown="keyAdd"
+          @focusout="tidyAmount($event)"
+          @keydown="keyAdd($event)"
           data-simulate="{{ route('accounts.voucher.simulate') }}"
           data-now-word="{{ __('accounts::journal.effect_before') }}"
           data-dr-word="{{ __('accounts::journal.side_debit') }}"
@@ -150,7 +150,7 @@
                         <span class="text-xs text-(--color-ink-muted)" data-jv-count
                               x-text="countText"></span>
                         <span class="flex-1"></span>
-                        <button type="button" @click="fillDifference" data-jv-fill
+                        <button type="button" @click="fillDifference()" data-jv-fill
                                 class="inline-flex h-(--spacing-field) items-center gap-2 rounded-(--radius-field) border border-(--color-border) px-3 text-sm font-medium hover:bg-(--color-surface-hover)">
                             <x-ui.licon name="scale" :size="16" /> {{ __('accounts::journal.fill_difference') }}
                         </button>
@@ -158,7 +158,7 @@
                     </div>
 
                     <div class="min-w-0 max-w-full overflow-x-auto" data-jv-scroll>
-                        <table class="ui-grid" @click="rowAction">
+                        <table class="ui-grid" @click="rowAction($event)">
                             <thead>
                                 <tr>
                                     <th scope="col" class="w-8">#</th>
@@ -197,7 +197,7 @@
                     </div>
 
                     {{-- ⓘ ছাঁচ `script type="text/html"`-এ, `<template>`-এ নয় — চলে না, আর পাতার সারি গোনায় ঢোকে না (TheJournalRowsHadNoSearchTest) --}}
-                    <script type="text/html" data-jv-row>
+                    <script type="text/html" data-jv-row @nonce>
                         @include('accounts::voucher.partials.journal-line', ['i' => '__I__', 'line' => []])
                     </script>
 
@@ -262,7 +262,7 @@
                     <section data-jv-panel="effect">
                         <h2><span data-jv-chip><x-ui.licon name="chart-column" :size="17" /></span>{{ __('accounts::journal.effect_title') }}</h2>
                         <div data-jv-effect>
-                            <table x-show="hasEffect" x-cloak>
+                            <table class="ui-list" x-show="hasEffect" x-cloak>
                                 <thead><tr>
                                     <th scope="col">{{ __('accounts::journal.effect_account') }}</th>
                                     <th scope="col" class="num">{{ __('accounts::journal.effect_before') }}</th>
