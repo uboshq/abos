@@ -87,6 +87,8 @@ class TheMenuStandsInTheOrderTheOwnerAskedForTest extends TestCase
          */
         // ⭐ সেলস ইন্টেলিজেন্স (মালিক, ২৮ নভেম্বর ২০২৬) — বিক্রয়ের ঠিক পরে, রেস্তোরাঁর আগে (nav.order 55)
         ['business', 'sales_intel'],
+        // ⭐ POS কাউন্টার (মালিক, ৪ ডিসেম্বর ২০২৬) — নতুন মডিউল, রেস্টুরেন্টের আগে (একই কাউন্টার ইঞ্জিন)
+        ['business', 'pos'],
         ['business', 'restaurant'],
 
         ['people', 'hr'],

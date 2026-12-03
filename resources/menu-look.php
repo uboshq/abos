@@ -128,6 +128,8 @@ return [
         'executive' => ['start', 'master', 'reports'],
         // ⭐ সেলস ইন্টেলিজেন্স — শুরু → মূল তালিকা → মাঠের এন্ট্রি → ডিস্ট্রিবিউটর → অনুমোদন → লক্ষ্য → বাজেট → রিপোর্ট → সেটিংস
         'sales_intel' => ['start', 'master', 'si_entry', 'si_dist', 'approve', 'target', 'plan', 'reports', 'setup'],
+        // ⭐ POS কাউন্টার (মালিক, ৪ ডিসেম্বর ২০২৬) — কাউন্টারের কাজ আগে, তারপর সেটিংস
+        'pos' => ['counter', 'setup'],
     ],
     'modules' => [
         /*
@@ -539,6 +541,13 @@ return [
             'sales_intel::menu.api' => ['setup', 'key-round'],
             'sales_intel::menu.abos_link' => ['setup', 'link'],
             'sales_intel::menu.import' => ['setup', 'import'],
+        ],
+        // ⭐ POS কাউন্টার (মালিক, ৪ ডিসেম্বর ২০২৬) — আপাতত "শীঘ্রই আসছে" পাতা, পরিকল্পনার ধাপ অনুযায়ী
+        'pos' => [
+            'pos::menu.counter' => ['counter', 'monitor'],
+            'pos::menu.shift' => ['counter', 'clock'],
+            'pos::menu.kinds' => ['setup', 'layers'],
+            'pos::menu.settings' => ['setup', 'settings'],
         ],
         'promotion' => [
             'promotion::dashboard.title' => ['start', 'layout-dashboard'],
