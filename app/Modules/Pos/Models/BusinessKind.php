@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Pos\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -14,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class BusinessKind extends Model
 {
+    use HasPublicId;
+    use IsAudited;
     protected $table = 'pos_business_kinds';
 
     protected $fillable = ['company_id', 'key', 'group_key', 'name_bn', 'name_en', 'separate_screen', 'sort', 'is_active'];

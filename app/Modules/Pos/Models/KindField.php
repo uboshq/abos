@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Pos\Models;
 
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -13,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class KindField extends Model
 {
+    use HasPublicId;
+    use IsAudited;
     public const TYPES = ['text', 'number', 'choice', 'date', 'serial', 'measure'];
 
     protected $table = 'pos_kind_fields';

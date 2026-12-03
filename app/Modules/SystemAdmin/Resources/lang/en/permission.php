@@ -71,7 +71,6 @@ return [
         'purchase.settlement' => 'Settlements',
         'purchase.cost' => 'Purchase landed cost',
         'pos' => 'Whole POS counter module',
-        'pos.settings' => 'POS business kinds and field settings',
         'restaurant' => 'Whole restaurant module',
         'restaurant.kitchen' => 'Kitchen',
         'restaurant.production' => 'Cooking',

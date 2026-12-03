@@ -7,6 +7,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /**
  * ⭐ POS-এর প্যাক ইঞ্জিন — ব্যবসার ধরন, ধরনের ঘর, কোথায় কোনটা চলে, আর পণ্যের শ্রেণি কোন ধরনের (মালিক, ৪ ডিসেম্বর ২০২৬:
@@ -25,10 +26,11 @@ return new class extends Migration
     {
         Schema::create('pos_business_kinds', function (Blueprint $table): void {
             $table->id();
+            $table->uuid('public_id')->unique();
             $table->foreignId('company_id')->nullable()->constrained('companies')->cascadeOnDelete();
             $table->string('key', 64);
             $table->string('group_key', 32);
-            $table->string('name_bn');
+            $table->string('name_bn')->nullable();
             $table->string('name_en');
             // খাবারের ভাগ — আলাদা রেস্টুরেন্ট পর্দা (টেবিল, KOT); ইঞ্জিন একই
             $table->boolean('separate_screen')->default(false);
@@ -41,6 +43,7 @@ return new class extends Migration
 
         Schema::create('pos_kind_fields', function (Blueprint $table): void {
             $table->id();
+            $table->uuid('public_id')->unique();
             $table->foreignId('company_id')->nullable()->constrained('companies')->cascadeOnDelete();
             $table->foreignId('business_kind_id')->constrained('pos_business_kinds')->cascadeOnDelete();
             $table->string('key', 64);
@@ -61,6 +64,7 @@ return new class extends Migration
         // কোথায় কোন ধরন চালু — কোম্পানির সারি (branch ও till ফাঁকা), শাখার সারি (till ফাঁকা), কাউন্টারের সারি; নিচের স্তর না বদলালে উপরেরটা
         Schema::create('pos_kind_settings', function (Blueprint $table): void {
             $table->id();
+            $table->uuid('public_id')->unique();
             $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
             $table->foreignId('branch_id')->nullable()->constrained('branches')->cascadeOnDelete();
             $table->foreignId('cash_till_id')->nullable()->constrained('cash_tills')->cascadeOnDelete();
@@ -74,6 +78,7 @@ return new class extends Migration
         // পণ্যের শ্রেণি → ব্যবসার ধরন (পণ্যটা কোন ঘর চাইবে)
         Schema::create('pos_category_kinds', function (Blueprint $table): void {
             $table->id();
+            $table->uuid('public_id')->unique();
             $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
             $table->foreignId('product_category_id')->constrained('mdm_product_categories')->cascadeOnDelete();
             $table->foreignId('business_kind_id')->constrained('pos_business_kinds')->cascadeOnDelete();
@@ -90,7 +95,7 @@ return new class extends Migration
         $now = now();
         foreach (KindCatalogue::rows() as $row) {
             DB::table('pos_business_kinds')->insert([
-                'company_id' => null, 'key' => $row['key'], 'group_key' => $row['group'],
+                'public_id' => (string) Str::uuid(), 'company_id' => null, 'key' => $row['key'], 'group_key' => $row['group'],
                 'name_bn' => $row['bn'], 'name_en' => $row['en'],
                 'separate_screen' => (bool) (KindCatalogue::GROUPS[$row['group']]['separate_screen'] ?? false),
                 'sort' => $row['sort'], 'is_active' => true, 'created_at' => $now, 'updated_at' => $now,
@@ -101,7 +106,7 @@ return new class extends Migration
         foreach (KindCatalogue::fields() as $kind => $fields) {
             foreach ($fields as $i => $f) {
                 DB::table('pos_kind_fields')->insert([
-                    'company_id' => null, 'business_kind_id' => $ids[$kind], 'key' => $f['key'],
+                    'public_id' => (string) Str::uuid(), 'company_id' => null, 'business_kind_id' => $ids[$kind], 'key' => $f['key'],
                     'label_bn' => $f['bn'], 'label_en' => $f['en'], 'type' => $f['type'], 'required' => $f['required'],
                     'unit' => $f['unit'], 'choices' => $f['choices'] === null ? null : json_encode($f['choices'], JSON_UNESCAPED_UNICODE),
                     'alt_key' => $f['alt'], 'on_receipt' => $f['on_receipt'], 'sort' => $i + 1, 'created_at' => $now, 'updated_at' => $now,
