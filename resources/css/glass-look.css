@@ -906,3 +906,6 @@
 }
 :root[data-ui='glass'][data-glass-light] [data-counter-strip] > span:nth-child(2) { color: #9a6700 !important; }
 :root[data-ui='glass'][data-glass-light] [data-counter-strip] [data-counter-branch] { color: #7a5200 !important; }
+/* কাউন্টার ফিতার লোগো — ক্যাপসুলে পুরো দেখা যায় ("ab" কাটা ছিল) */
+:root[data-ui='glass'] [data-counter-strip] > span:first-child { overflow: visible !important; width: auto !important; min-width: max-content; }
+:root[data-ui='glass'] [data-counter-strip] .counter-logo { height: 26px !important; width: auto !important; }
