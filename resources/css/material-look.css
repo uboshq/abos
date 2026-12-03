@@ -715,9 +715,9 @@
     :root[data-ui='material'][data-m3-rail='overlay']:has([data-m3-nav][data-open='true']) { --m3-rail: 96px; }
 }
 @media (min-width: 768px) {
-    :root[data-ui='material'][data-m3-rail='overlay']:has([data-m3-nav][data-open='true']) aside[data-under-bar] { box-shadow: var(--m3-elev-2) !important; border-radius: 0 16px 16px 0 !important; z-index: 35 !important; }
+    :root[data-ui='material'][data-m3-rail='overlay']:has([data-m3-nav][data-open='true']) aside[data-under-bar] { box-shadow: var(--m3-elev-2) !important; border-radius: 0 16px 16px 0 !important; z-index: 29 !important; }
     :root[data-ui='material'][data-m3-rail='overlay']:has([data-m3-nav][data-open='true'])::after {
-        content: ''; position: fixed; inset: 0; background: rgb(0 0 0 / .32); z-index: 34; pointer-events: none;
+        content: ''; position: fixed; inset: 0; background: rgb(0 0 0 / .32); z-index: 28; pointer-events: none; /* উপরের বার (৩০) আর রেল (২৯)-এর নিচে — ☰ আর ＋ তৈরি ঢাকা পড়ে না */
     }
 }
 /* প্রোফাইল মেনুতে ধরনের বাছাই — বাছাটা secondary-container (M3 segmented/selected) */
