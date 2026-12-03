@@ -42,7 +42,7 @@
     --color-ink-muted: var(--glass-ink-2) !important;
     --color-border: var(--glass-sep) !important;
     --color-border-strong: rgb(255 255 255 / .3) !important;
-    --color-link: #9fd2ff !important;
+    --color-link: #c2e2ff !important;
     --color-modulebar: transparent !important;
     --color-modulebar-border: transparent !important;
     --color-sidebar: transparent !important;
@@ -735,3 +735,81 @@
 :root[data-ui='glass']:not([data-glass-light]) tr[data-account-type] [data-account-type-pill] {
     background: color-mix(in srgb, var(--acct) 18%, transparent) !important; color: color-mix(in srgb, var(--acct) 10%, #fff) !important;
 }
+/* হিসাব তালিকা আর রেওয়ামিল — ধরনের রং (মালিক, ৭ নভেম্বর: প্রতিটা খাত আলাদা রং) থাকে, কাচে তার হালকা রূপ;
+   দলের সারির জমিন কার্ডের হালকা রঙে না মিশে স্বচ্ছে মেশে (৩ ডিসেম্বর: নীল লেখা হালকা বেগুনি জমিনে ২.৬ মাপা) */
+:root[data-ui='glass']:not([data-glass-light]) {
+    --color-acct-asset: #a9cbff !important; --color-acct-liability: #ffb8c6 !important; --color-acct-equity: #dcc2ff !important;
+    --color-acct-income: #a6f0cd !important; --color-acct-expense: #ffd7a3 !important;
+}
+:root[data-ui='glass']:not([data-glass-light]) [data-page-kind] [data-boxed] tbody > tr[data-account-group] > td,
+:root[data-ui='glass']:not([data-glass-light]) [data-tb-table] tbody[data-account-type] > tr[data-tb-group] > td {
+    background: color-mix(in srgb, var(--acct) 10%, transparent) !important;
+}
+:root[data-ui='glass']:not([data-glass-light]) tr[data-account-type] a { color: #fff; }
+:root[data-ui='glass']:not([data-glass-light]) tr[data-account-type] a.num, :root[data-ui='glass']:not([data-glass-light]) tr[data-account-group] > td:first-child a .num { color: var(--acct) !important; }
+:root[data-ui='glass']:not([data-glass-light]) main a.num[class*='color-danger'] { color: #ffb3bf !important; }
+/* ড্যাশবোর্ডের ফিকে রঙিন বাক্স (ইনলাইন `background: …var(--color-dash-<ফিকে>)`) — কাচে সাদা লেখা হালকা জমিনে পড়া যেত না
+   (৩ ডিসেম্বর, অর্থ ড্যাশবোর্ডে "সপ্তাহ 1… সবচেয়ে টান" ১.১ মাপা)। জমিন একই রঙের স্বচ্ছ কাচ, লেখা সেই রঙের প্রায়-সাদা।
+   ⓘ টোকেন নিজে বদলায় না — কয়েকটা ফিকে রং গাঢ় কার্ডে লেখার রং হিসেবেও আছে। scratchpad/mkpale.php থেকে তৈরি। */
+:root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fef2f2'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fee2e2'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fff1f2'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-ffe4e6'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fdf2f8'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fecaca'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fecdd3'] {
+    background: rgb(255 80 110 / .20) !important; color: #ffe0e6 !important;
+}
+:root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fef2f2'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fee2e2'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fff1f2'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-ffe4e6'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fdf2f8'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fecaca'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fecdd3'] :is(b, strong, span, p, div, small, em, a) { color: #ffe0e6 !important; }
+:root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-ecfdf5'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-dcfce7'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-d1fae5'] {
+    background: rgb(60 210 140 / .18) !important; color: #dcfbe9 !important;
+}
+:root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-ecfdf5'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-dcfce7'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-d1fae5'] :is(b, strong, span, p, div, small, em, a) { color: #dcfbe9 !important; }
+:root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fff7ed'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fffbeb'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-ffedd5'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fefce8'] {
+    background: rgb(255 176 64 / .20) !important; color: #fff0d6 !important;
+}
+:root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fff7ed'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fffbeb'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-ffedd5'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-fefce8'] :is(b, strong, span, p, div, small, em, a) { color: #fff0d6 !important; }
+:root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-eff6ff'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-dbeafe'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-eef2ff'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-e0e7ff'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-f5f3ff'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-faf5ff'] {
+    background: rgb(120 160 255 / .18) !important; color: #e6eeff !important;
+}
+:root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-eff6ff'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-dbeafe'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-eef2ff'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-e0e7ff'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-f5f3ff'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-faf5ff'] :is(b, strong, span, p, div, small, em, a) { color: #e6eeff !important; }
+:root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-f1f5f9'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-f8fafc'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-eef0f6'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-e2e8f0'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-e5e7f0'],
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-e2e5ef'] {
+    background: rgb(255 255 255 / .10) !important; color: #ffffff !important;
+}
+:root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-f1f5f9'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-f8fafc'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-eef0f6'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-e2e8f0'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-e5e7f0'] :is(b, strong, span, p, div, small, em, a),
+    :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-e2e5ef'] :is(b, strong, span, p, div, small, em, a) { color: #ffffff !important; }
