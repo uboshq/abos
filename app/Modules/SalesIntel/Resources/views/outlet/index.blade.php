@@ -41,6 +41,7 @@
             :empty="$q ? __('core.empty.no_results') : __('sales_intel::message.no_outlets')"
             :rows="$outlets" :columns="$columns" />
         <x-ui.pager :rows="$outlets" />
+        <x-ui.list-totals :rows="$outlets" :columns="$columns" />
     </div>
     </x-ui.filter-layout>
 </x-layouts.app>

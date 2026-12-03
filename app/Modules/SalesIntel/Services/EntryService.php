@@ -85,7 +85,8 @@ final class EntryService
 
         return DB::transaction(function () use ($data, $by, $entry, $mode, $sums): Entry {
             $entry ??= new Entry;
-            $entry->fill($data);
+            // ⓘ কেবল মাথার ঘর — টাকা, সারি, পথ নিচে নিজে বসে; Eloquent কড়া, অজানা চাবি নিলে থামে
+            $entry->fill(\Illuminate\Support\Arr::only($data, $entry->getFillable()));
             $entry->entry_date = Carbon::parse($data['entry_date']);
             $entry->forceFill([
                 'status' => 'draft',

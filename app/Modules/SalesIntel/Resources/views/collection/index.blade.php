@@ -79,7 +79,7 @@
                             $late = $status === 'claimed' && $days > \App\Modules\SalesIntel\Http\Controllers\CollectionController::LATE_AFTER_DAYS;
                         @endphp
                         <tr class="border-t border-(--color-border) align-top">
-                            <td class="px-3 py-2 num">{{ $e->entry_date->format('d-m-Y') }}</td>
+                            <td class="px-3 py-2 tabular-nums">{{ $e->entry_date->format('d-m-Y') }}</td>
                             <td class="px-3 py-2">{{ $e->distributor?->name }}</td>
                             <td class="px-3 py-2">{{ __('sales_intel::message.method.'.$e->getAttribute('method')) }}</td>
                             <td class="px-3 py-2" translate="no">{{ $e->reference ?? '—' }}</td>
@@ -120,5 +120,6 @@
             </table>
         </div>
         <x-ui.pager :rows="$rows" />
+        <x-ui.list-totals :rows="$rows" />
     </div>
 </x-layouts.app>

@@ -71,12 +71,12 @@ final class SalesIntelDashboard implements ProvidesDashboard
             ], href: route('sales_intel.review.index', ['tab' => 'done']), colour: '#2563eb'),
 
             Card::make(__('sales_intel::dashboard.c_mix'), 'donut', $mix === [] ? [] : [
-                'p' => array_map(fn (array $p) => [$p[0], (float) $p[1], null, Money::format($p[1])], $mix),
+                'p' => array_map(fn (array $p) => [$p[0], $p[1], null, Money::format($p[1])], $mix),
                 'c' => Money::format(array_reduce($mix, fn (string $c, array $p) => bcadd($c, $p[1], 4), '0')), 'cs' => __('sales_intel::dashboard.this_month'),
             ], sub: __('sales_intel::dashboard.c_mix_sub'), colour: '#9333ea'),
 
             Card::make(__('sales_intel::dashboard.c_top'), 'hbars', $top === [] ? [] : [
-                'v' => array_map(fn (array $t) => (float) $t[1], $top), 'l' => array_map(fn (array $t) => $t[0], $top),
+                'v' => array_map(fn (array $t) => $t[1], $top), 'l' => array_map(fn (array $t) => $t[0], $top),
             ], sub: __('sales_intel::dashboard.c_top_sub'), href: route('sales_intel.distributors.index'), colour: '#16a34a'),
         ];
     }

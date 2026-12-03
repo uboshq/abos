@@ -5,10 +5,11 @@
 --}}
 @php
     $paint = [
-        'urgent' => ['bg' => 'linear-gradient(145deg, var(--color-dash-fb7185) 0%, var(--color-dash-e11d48) 45%, var(--color-dash-9f1239) 100%)', 'ink' => 'var(--color-dash-dc2626)'],
-        'today' => ['bg' => 'linear-gradient(145deg, var(--color-dash-fdba74) 0%, var(--color-dash-f97316) 45%, var(--color-dash-c2410c) 100%)', 'ink' => 'var(--color-dash-ea580c)'],
-        'week' => ['bg' => 'linear-gradient(145deg, var(--color-dash-fcd34d) 0%, var(--color-dash-f59e0b) 45%, var(--color-dash-b45309) 100%)', 'ink' => 'var(--color-dash-ca8a04)'],
-        'ok' => ['bg' => 'linear-gradient(145deg, var(--color-dash-6ee7b7) 0%, var(--color-dash-10b981) 45%, var(--color-dash-047857) 100%)', 'ink' => 'var(--color-dash-16a34a)'],
+        // ⓘ বোতামের লেখা সাদা পটে — রঙের গাঢ় প্রান্ত, যাতে WCAG AA (4.5:1) মেলে (axe, ২ ডিসেম্বর ২০২৬: হালকা কমলা/সোনালি লেখা পড়া যাচ্ছিল না)
+        'urgent' => ['bg' => 'linear-gradient(145deg, var(--color-dash-fb7185) 0%, var(--color-dash-e11d48) 45%, var(--color-dash-9f1239) 100%)', 'ink' => 'var(--color-dash-9f1239)'],
+        'today' => ['bg' => 'linear-gradient(145deg, var(--color-dash-fdba74) 0%, var(--color-dash-f97316) 45%, var(--color-dash-c2410c) 100%)', 'ink' => 'var(--color-dash-c2410c)'],
+        'week' => ['bg' => 'linear-gradient(145deg, var(--color-dash-fcd34d) 0%, var(--color-dash-f59e0b) 45%, var(--color-dash-b45309) 100%)', 'ink' => 'var(--color-dash-b45309)'],
+        'ok' => ['bg' => 'linear-gradient(145deg, var(--color-dash-6ee7b7) 0%, var(--color-dash-10b981) 45%, var(--color-dash-047857) 100%)', 'ink' => 'var(--color-dash-047857)'],
     ];
 @endphp
 <section data-si-problems data-boxed style="width: 100%; background: var(--color-dash-ffffff); border-radius: 1.375rem; padding: 1.125rem 1.25rem; border-top: 0.375rem solid var(--color-dash-ef4444); color: var(--color-dash-111827); display: flex; flex-direction: column; gap: 0.75rem">
