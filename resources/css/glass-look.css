@@ -126,7 +126,7 @@
     --cap-bg: linear-gradient(180deg, rgb(255 255 255 / .22), rgb(255 255 255 / .06) 60%, rgb(255 255 255 / .10)), rgb(30 16 52 / .42);
     --cap-line: rgb(255 255 255 / .38);
     --cap-shadow: inset 1.5px 1.5px 0 rgb(255 255 255 / .45), inset -1px -1px 0 rgb(255 255 255 / .16), 0 10px 28px rgb(10 0 22 / .30);
-    --cap-blue: #0071e3;
+    --cap-blue: #0066cc; /* সাদা লেখা ৫.৬:১ — #0071e3-এ কাচের কিনারায় ৪.২ মাপা গিয়েছিল (৩ ডিসেম্বর) */
 }
 :root[data-ui='glass'][data-glass-light] {
     --cap-bg: linear-gradient(180deg, rgb(255 255 255 / .72), rgb(255 255 255 / .48)), rgb(255 255 255 / .35);
@@ -691,3 +691,24 @@
     border-bottom: 1px solid var(--glass-sep) !important; border-radius: 0 !important; text-shadow: var(--glass-text-shadow);
 }
 :root[data-ui='glass'] main#main [data-form-band] * { color: inherit !important; }
+
+/* ══ কাচে লেখা পড়া যায় — যন্ত্রে মাপা বাকি অংশ (৩ ডিসেম্বর, ৪০ পাতায় ১২৯৪ → ৬৪৮-এর পরে) ══ */
+/* গাঢ় ছবিতে সব চিহ্ন-চিপ (সফল/বিপদ/অপেক্ষা/সতর্ক) হালকা লেখা + স্বচ্ছ রঙিন জমিন — আগে হালকা পাতার গাঢ় লেখা কাচের উপর ১:১ ছিল */
+:root[data-ui='glass']:not([data-glass-light]) {
+    --color-badge-success-bg: rgb(60 210 140 / .22) !important; --color-badge-success-ink: #c8f7df !important;
+    --color-badge-danger-bg: rgb(255 80 110 / .22) !important;  --color-badge-danger-ink: #ffd0da !important;
+    --color-badge-pending-bg: rgb(255 176 64 / .22) !important; --color-badge-pending-ink: #ffe2b8 !important;
+    --color-badge-warning-bg: rgb(255 176 64 / .22) !important; --color-badge-warning-ink: #ffe2b8 !important;
+    --color-badge-info-bg: rgb(120 180 255 / .22) !important;   --color-badge-info-ink: #d6e8ff !important;
+}
+/* হিসাবের ধরনের চিপ আর দলের নম্বর — নিজের রং (--acct) সাদার সাথে মিশিয়ে হালকা */
+:root[data-ui='glass']:not([data-glass-light]) tr[data-account-type] [data-account-type-pill] {
+    background: color-mix(in srgb, var(--acct) 30%, transparent) !important; color: color-mix(in srgb, var(--acct) 25%, #fff) !important;
+}
+:root[data-ui='glass']:not([data-glass-light]) tr[data-account-group] > td:first-child a .num { color: color-mix(in srgb, var(--acct) 30%, #fff) !important; }
+/* নিচের ফিতায় প্রতিষ্ঠানের নাম — ব্র্যান্ডের গাঢ় নীল কাচে ৩.৩:১ ছিল */
+:root[data-ui='glass']:not([data-glass-light]) footer[data-footer] [data-footer-brand] b { color: #9fe6f7 !important; }
+/* পাশের তালিকার মডিউলের নাম — পুরো সাদা, ছবির উজ্জ্বল জায়গাতেও পড়া যায় (১.৯ মাপা ছিল) */
+:root[data-ui='glass']:not([data-glass-light]) [data-glass-nav] summary { color: #fff !important; text-shadow: 0 1px 3px rgb(20 0 40 / .7); }
+/* তালিকার বারের ছোট লেখা (নামান, কলাম) — পুরো সাদা */
+:root[data-ui='glass']:not([data-glass-light]) main :is(button, a, summary) > span.hidden { color: #fff; }
