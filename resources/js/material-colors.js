@@ -6,9 +6,9 @@ export default function materialColors() {
     return {
         pickRail(event) {
             const button = event.currentTarget;
-            const mode = button.dataset.rail;
+            const mode = button.dataset.m3RailMode;
             document.documentElement.setAttribute('data-m3-rail', mode);
-            this.$root.querySelectorAll('[data-rail]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+            this.$root.querySelectorAll('[data-m3-rail-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
             this.send({ rail: mode });
         },
         send(values) {
