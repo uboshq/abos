@@ -701,3 +701,5 @@
 @media (max-width: 767px) {
     :root[data-ui='material'] footer[data-footer]:has([data-ticker]) { bottom: calc(var(--spacing-bottom-nav-bar, 80px) + 8px) !important; width: calc(100vw - 16px); margin-left: 0; }
 }
+/* snackbar-এর ভিতরে নোটিশের নিজের রঙিন জমিন (হলুদ/লাল টোন) নয় — M3 snackbar-এ লেখা একরঙা inverse-on-surface */
+:root[data-ui='material'] footer[data-footer] [data-ticker] *:not([data-ticker-toggle]) { background: transparent !important; box-shadow: none !important; }
