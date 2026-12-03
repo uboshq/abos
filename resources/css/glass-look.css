@@ -876,3 +876,6 @@
 }
 :root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child > :is(span:nth-child(n), span:nth-child(n) *) { color: #1d1d1f !important; text-shadow: none !important; }
 :root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child > span:nth-child(2) { color: #0066cc !important; }
+/* ক্রেতার তালিকা কাটছিল — মাথার কার্ড (.ds-head) ভিতরের জিনিস নিজের কিনারায় কেটে দেয় (overflow hidden), ২৬৫px তালিকার কেবল একটা দাগ দেখা যেত */
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-head, .ds-top, .ds-row2, [data-purchase-head]) { overflow: visible !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .ds-top { position: relative; z-index: 6; }
