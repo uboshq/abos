@@ -58,7 +58,7 @@ final class TargetController implements HasMiddleware
         $all = collect($plan === null ? [] : $this->monthRows($plan, $year, $month));
         $per = PerPage::of();
         $current = LengthAwarePaginator::resolveCurrentPage();
-        $budgets = BudgetLine::query()->where('plan_id', $plan?->id ?? 0)->where('month', $month);
+        $budgets = BudgetLine::query()->where('plan_id', $plan->id ?? 0)->where('month', $month);
 
         return view('sales_intel::target.index', [
             'menu' => $this->menu->forUser($request->user()),
