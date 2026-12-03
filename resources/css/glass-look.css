@@ -1062,3 +1062,11 @@
 :root[data-ui='glass'][data-glass-light] main#main form[data-abos-counter] [data-point-chip] { color: #8a5a00 !important; }
 :root[data-ui='glass'] main#main form[data-abos-counter] .ds-party :is(.ds-pmeta, .ds-pmeta b, [data-point-chip] ~ span, [data-point-chip] ~ span *) { font-weight: 400 !important; }
 :root[data-ui='glass'] main#main form[data-abos-purchase] [data-supplier-credit] :is(span, b) { font-weight: 400 !important; }
+/* "অনুমোদিত, পোস্ট হয়নি" চিহ্নের সংখ্যা — চিহ্নের ডান কোণার উপরে (মালিক, ৩ ডিসেম্বর: "নিচে নামবে কেন?")।
+   কারণ: সংখ্যাটার গায়ে `pops-onto-page` ক্লাস, আর বারের তালিকার নিয়ম (`> .pops-onto-page { top: 100% + .5rem }`) তাকে তালিকা ভেবে
+   চিহ্নের নিচে নামিয়ে কাচের বাক্স বানাত। এখন অন্য চিহ্নের সংখ্যার মতো: Apple-এর লাল ফোঁটা, সাদা লেখা। */
+:root[data-ui='glass'] header[data-topbar] [data-signed-unposted] > .pops-onto-page[data-signed-unposted-count] {
+    top: -3px !important; bottom: auto !important; inset-inline-end: -3px !important; max-height: none !important; overflow: visible !important;
+    background: #ff3b30 !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 0 5px !important; min-width: 18px; height: 18px; font: 600 11px/18px var(--font-sans, system-ui) !important;
+}
