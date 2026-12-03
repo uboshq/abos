@@ -1070,3 +1070,12 @@
     background: #ff3b30 !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 0 5px !important; min-width: 18px; height: 18px; font: 600 11px/18px var(--font-sans, system-ui) !important;
 }
+
+/* ══ অনুমোদিত নমুনার মাপে (২ ডিসেম্বরের চূড়ান্ত নমুনা; Nexus-এর মাপা measured-liquid-glass-1600.json, ৩ ডিসেম্বর) ══
+   মালিক: "Apple-এর নিয়ম আর অনুমোদিত নমুনা ছাড়া অন্য কোনো মাপকাঠি নয়"। পরে মালিকের সরাসরি নির্দেশ (বড় কোম্পানির নাম, গাঢ় নিচের ফিতা) বহাল। */
+/* পাশের মেনুর সারি — নমুনা: উচ্চতা ৩০, কোণা ৯, লেখা ১৪px/৬০০; চলতি সারির জমিন সাদা ১৮%; প্যাডিং ১২/১০ */
+:root[data-ui='glass'] [data-site-map] { padding: 12px 10px !important; }
+:root[data-ui='glass'] [data-glass-nav] [data-glass-items] a { min-height: 30px !important; height: 30px; border-radius: 9px !important; font-size: 14px !important; font-weight: 600 !important; padding-block: 0 !important; }
+:root[data-ui='glass'] [data-glass-nav] [data-glass-items] a[aria-current] { background: rgb(255 255 255 / .18) !important; }
+/* পাতার নাম — নমুনা ২০px/৭০০ (হোমের শুভেচ্ছাসহ) */
+:root[data-ui='glass'] main#main :is(h1, [data-page-title]) { font-size: 20px !important; line-height: 28px !important; font-weight: 700 !important; }
