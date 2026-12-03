@@ -519,3 +519,7 @@
     border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 4px !important; color: var(--m3-on-surface-v) !important;
 }
 :root[data-ui='material'] .relative > button.absolute.end-0.top-0:hover { color: var(--m3-primary) !important; background: var(--m3-hover) !important; }
+/* পপআপের মাথার চাবি-চিহ্ন (F2, F4…) — সাদায় সাদা ছিল; Google-এর মতো ধূসর জমিনে গাঢ় লেখা */
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-dialog, [data-purchase-deposit], [data-purchase-transport], [role=dialog]) kbd {
+    background: color-mix(in srgb, var(--m3-on-surface) 10%, transparent) !important; color: var(--m3-on-surface-v) !important; border: 0 !important; border-radius: 6px !important; padding: 0 6px !important; font: 500 12px/20px var(--m3-font) !important;
+}
