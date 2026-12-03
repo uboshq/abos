@@ -621,6 +621,8 @@ return [
          */
         'sales.return.report',
         'sales.pos',
+        // ⭐ কাউন্টারের তত্ত্বাবধায়ক — অন্যের শিফটে ড্রয়ারের টাকা হাতে দেওয়া (পিনে), POS ধাপ ২ ([[CounterDesk]], ৪ ডিসেম্বর ২০২৬)
+        'sales.shift.supervise',
         'sales.discount.override',
         'sales.report',
         // ⓘ মার্জিনের রিপোর্ট — খরচ দেখায়, তাই নিজের চাবি (NEXUS §৩২ · [[MarginReport]])
@@ -805,6 +807,8 @@ return [
         'Manager' => [
             // ⭐ মালিকের ভূমিকা-ভাগ, ২৭ সেপ্টেম্বর ২০২৬ (*"baki sob tumar poramorso motei koro"*)
             'sales.challan.create',
+            // ⓘ কাউন্টার খুলতে টাকা হাতে দেওয়া, পিনে (POS ধাপ ২)
+            'sales.shift.supervise',
             'sales.invoice.create',
             // ⭐ ডেলিভারি নিশ্চিত ("পৌঁছেছে") — লাইভের যাচাইয়ে আটকেছিল (২৯ সেপ্টেম্বর ২০২৬)
             'sales.delivery.update',

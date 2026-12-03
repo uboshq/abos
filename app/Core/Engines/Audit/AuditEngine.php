@@ -84,6 +84,8 @@ final class AuditEngine
     public const NEVER_LOGGED = [
         'password', 'remember_token', 'api_token', 'two_factor_secret',
         'two_factor_recovery_codes', 'created_at', 'updated_at',
+        // ⓘ কাউন্টার-পিনের হ্যাশ ([[CounterPin]], POS ধাপ ২) — "পিন বদলেছে" ঘটনা থাকে, হ্যাশ নয়
+        'pin_hash',
     ];
 
     /**
