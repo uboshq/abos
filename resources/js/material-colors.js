@@ -8,7 +8,7 @@ export default function materialColors() {
             const button = event.currentTarget;
             const name = button.dataset.m3Swatch;
             document.documentElement.setAttribute('data-m3-color', name);
-            this.$root.querySelectorAll('[data-m3-swatch]').forEach((b) => b.setAttribute('aria-checked', String(b === button)));
+            this.$root.querySelectorAll('[data-m3-swatch]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
             const body = new FormData();
             body.set('_token', document.querySelector('input[name=_token]')?.value || '');
             body.set('m3', name);

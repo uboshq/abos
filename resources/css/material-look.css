@@ -546,8 +546,8 @@
 }
 [data-m3-colors] [data-m3-swatch]:hover { transform: scale(1.06); }
 [data-m3-colors] [data-m3-swatch]:focus-visible { outline: 2px solid var(--m3-primary, currentColor); outline-offset: 2px; }
-[data-m3-colors] [data-m3-swatch][aria-checked='true'] { box-shadow: 0 0 0 2px var(--m3-surface-c-lowest, #fff), 0 0 0 4px var(--m3-on-surface, currentColor); }
-[data-m3-colors] [data-m3-swatch][aria-checked='true']::after {
+[data-m3-colors] [data-m3-swatch][aria-pressed='true'] { box-shadow: 0 0 0 2px var(--m3-surface-c-lowest, #fff), 0 0 0 4px var(--m3-on-surface, currentColor); }
+[data-m3-colors] [data-m3-swatch][aria-pressed='true']::after {
     content: ''; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; background: #fff;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
@@ -578,3 +578,54 @@
 :root[data-ui='material'] [data-counter-strip] { background: var(--m3-primary) !important; color: var(--m3-on-primary) !important; }
 :root[data-ui='material'] [data-counter-strip] .pops-onto-page { color: var(--m3-on-surface); }
 :root[data-ui='material'][data-ui] main#main :is(form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child, form[data-abos-purchase] [data-purchase-totals] div[style*='--color-success']) :is(span, b, strong, i, small, bdi) { color: var(--m3-on-primary) !important; }
+/* ৩) অন্ধকারে surface-container-lowest পাতার চেয়েও গাঢ় (প্রায় কালো) — কেনার কাউন্টারের মাথার কার্ড কালো ফ্রেমের মতো দেখাত।
+      M3 অন্ধকার: কার্ড surface-container-low; outlined card (তালিকার মাথা) surface। */
+:root[data-ui='material'][data-theme='dark'] main#main form[data-abos-purchase] [data-purchase-head]::before { background: var(--m3-surface-c-low) !important; }
+:root[data-ui='material'][data-theme='dark'] .list-card:not(.is-on) { background: var(--m3-surface) !important; }
+:root[data-ui='material'][data-theme='dark'] .list-card:not(.is-on):hover { background: color-mix(in srgb, var(--m3-on-surface) 8%, var(--m3-surface)) !important; }
+:root[data-ui='material'][data-theme='dark'] .list-card.is-on .list-card-icon { background: var(--m3-surface-c-low) !important; }
+/* ৪) দুই কাউন্টার এক রকম (M3 Search bar = পুরো গোল): কেনার কাউন্টারের পণ্য খোঁজার ঘর কোণ ৪ ছিল, বিক্রিরটা গোল; সরবরাহকারী
+      খোঁজার গোল ২৪px, ক্রেতারটা ৩৬px — দুটোই বিক্রির মাপে। */
+:root[data-ui='material'] main#main form[data-abos-purchase] [data-direct-entry] input.h-10 { border-radius: 999px !important; padding-inline: 20px !important; }
+:root[data-ui='material'] main#main form[data-abos-purchase] [data-purchase-head] > div:first-of-type > section[data-boxed] > div:first-child > button.size-6 { width: 36px !important; height: 36px !important; }
+
+/* ৫) দিনের খবরের পপআপ ("আজকের জরুরি খবর") — ABOS-এর কমলা পাড় আর কমলা মাথা নয়; Google M3 Dialog: surface-container-high, কোণ ২৮dp,
+      ছায়া elevation-3, মাথা headline-small (২৪/৩২) on-surface, ভিতরের ভাগের দাগ নেই, পাশে ২৪dp ফাঁক; বোতাম text button (primary)। */
+:root[data-ui='material'] [data-day-popup] > section {
+    background: var(--m3-surface-c-high) !important; color: var(--m3-on-surface) !important; border: 0 !important; border-radius: 28px !important; box-shadow: var(--m3-elev-3) !important;
+}
+:root[data-ui='material'] [data-day-popup] > section > header { background: transparent !important; border: 0 !important; padding: 20px 16px 8px 24px !important; gap: 16px; }
+:root[data-ui='material'] [data-day-popup] > section > header h2 { font: 400 24px/32px var(--m3-font) !important; color: var(--m3-on-surface) !important; }
+:root[data-ui='material'] [data-day-popup] > section > header > svg { color: var(--m3-secondary) !important; width: 24px; height: 24px; }
+:root[data-ui='material'] [data-day-popup] > section :is([data-popup-copilot], footer, .border-b, .border-t) { border-color: transparent !important; }
+:root[data-ui='material'] [data-day-popup] > section :is([data-popup-copilot], .grid.gap-3) { padding-inline: 24px !important; }
+:root[data-ui='material'] [data-day-popup] [data-popup-news] [data-message-strip] { background: var(--m3-surface-c-highest) !important; color: var(--m3-on-surface) !important; border: 0 !important; border-radius: 12px !important; margin: 4px 24px !important; }
+:root[data-ui='material'] [data-day-popup] :is([data-popup-copilot], [data-open-days]) :is(button, a).rounded-\(--radius-pill\) { border: 1px solid var(--m3-outline-v) !important; border-radius: 8px !important; color: var(--m3-on-surface-v) !important; background: transparent !important; padding: 4px 12px !important; }
+:root[data-ui='material'] [data-day-popup] > section > footer { padding: 16px 24px 24px !important; }
+:root[data-ui='material'] [data-day-popup] > section > footer :is(button, a):not([data-popup-close-month]) {
+    background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--m3-primary) !important;
+    border-radius: 999px !important; min-height: 40px; padding: 0 12px !important; font: 500 14px/20px var(--m3-font) !important;
+}
+:root[data-ui='material'] [data-day-popup] > section > footer :is(button, a):not([data-popup-close-month]):hover { background: color-mix(in srgb, var(--m3-primary) 8%, transparent) !important; }
+
+/* ৬) হোমের "ফিল্টার" আর "লেআউট সাজান" — details-এর summary, তাই আগের outlined বোতামের নিয়মে পড়েনি (কোণ ৪-এর চৌকো বাক্স ছিল) */
+:root[data-ui='material'] main#main [data-home-controls] :is([data-home-filter], [data-layout-menu]) > summary {
+    border: 1px solid var(--m3-outline) !important; border-radius: 999px !important; background: transparent !important; color: var(--m3-primary) !important;
+    height: 40px !important; padding-inline: 16px 24px !important; box-shadow: none !important; font: 500 14px/20px var(--m3-font) !important;
+}
+:root[data-ui='material'] main#main [data-home-controls] :is([data-home-filter], [data-layout-menu]) > summary * { color: inherit !important; font: inherit !important; }
+:root[data-ui='material'] main#main [data-home-controls] :is([data-home-filter], [data-layout-menu]) > summary:hover { background: color-mix(in srgb, var(--m3-primary) 8%, transparent) !important; }
+
+/* ৭) তালিকার সারির বোতাম — ABOS-এর চৌকো বাক্স নয়: "⋯" = M3 standard icon button (৪০dp গোল, দাগ নেই, on-surface-variant);
+      "পরের ধাপ" = M3 filled tonal button (পুরো গোল, secondary-container), পাশের "⋯" = outlined icon button। */
+:root[data-ui='material'] main#main [data-row-actions-button] {
+    background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 999px !important;
+    min-width: 40px; min-height: 40px !important; justify-content: center; color: var(--m3-on-surface-v) !important;
+}
+:root[data-ui='material'] main#main [data-row-actions-button]:is(:hover, [aria-expanded='true']) { background: var(--m3-hover) !important; }
+:root[data-ui='material'] main#main [data-row-next] > details > summary {
+    border-radius: 999px !important; padding: 4px 12px !important; font: 500 13px/20px var(--m3-font) !important; box-shadow: none !important;
+}
+:root[data-ui='material'] main#main [data-row-next] > details > summary.bg-\(--color-brand-500\) { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important; }
+:root[data-ui='material'] main#main [data-row-next] > details > summary.bg-\(--color-brand-500\) * { color: inherit !important; }
+:root[data-ui='material'] main#main [data-row-next] > details > summary.border { border-color: var(--m3-outline) !important; color: var(--m3-on-surface-v) !important; }
