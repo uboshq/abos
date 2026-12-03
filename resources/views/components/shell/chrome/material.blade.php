@@ -30,7 +30,7 @@
     {{-- ⓘ Google: মাঝারি পর্দায় (১২৮০-এর নিচে) রেল গুটানো অবস্থায় খোলে, ☰ চাপলে পাতার উপরে ভাসে — তাই পাতা খোলার সময় এখানে
          গুটানো ধরা হয়; মানুষের বাছাই (localStorage) ছোঁয়া হয় না, কেবল এই পাতার অবস্থা ([[sidebar-state.js]] toggle() লেখে, এটা নয়)। --}}
     <nav data-m3-nav aria-label="{{ __('core.a11y.main_navigation') }}"
-         x-data x-init="$store.sidebar.foldForMedium()"
+         x-data x-init="$store.sidebar.foldForMedium()" @click.outside="$store.sidebar.closeRailOutside($event)"
          :data-open="$store.sidebar.collapsed ? 'false' : 'true'">
         @foreach ($m3Modules as $m3Module)
             @php

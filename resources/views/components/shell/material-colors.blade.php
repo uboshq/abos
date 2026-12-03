@@ -17,4 +17,16 @@
                     class="size-9 rounded-full"></button>
         @endforeach
     </div>
+
+    {{-- ⭐ মেনু খোলার ধরন — দুইটাই Google-এর নিয়মে (M3 Navigation rail: standard / modal expanded rail); যে যেটা পছন্দ করে --}}
+    @php
+        $rail = \App\Core\Support\MaterialColors::railOf(auth()->user());
+    @endphp
+    <p class="mb-1.5 mt-3 font-semibold">{{ __('material.rail') }}</p>
+    <div class="grid grid-cols-2 gap-1.5" data-m3-rail-pick>
+        @foreach (\App\Core\Support\MaterialColors::RAIL_MODES as $mode)
+            <button type="button" data-rail="{{ $mode }}" aria-pressed="{{ $rail === $mode ? 'true' : 'false' }}" @click="pickRail($event)"
+                    class="min-h-9 rounded-full border border-(--color-border) px-2 text-xs font-medium">{{ __('material.rail_'.$mode) }}</button>
+        @endforeach
+    </div>
 </div>

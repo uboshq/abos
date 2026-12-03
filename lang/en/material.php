@@ -16,4 +16,7 @@ return [
     'red' => 'Red',
     'pink' => 'Pink',
     'brown' => 'Brown',
+    'rail' => 'Menu opens',
+    'rail_push' => 'Beside the page',
+    'rail_overlay' => 'Over the page',
 ];
