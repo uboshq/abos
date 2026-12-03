@@ -9,6 +9,17 @@
     @php
         $glassRoute = (string) (request()->route()?->getName() ?? '');
         $glassModules = app(\App\Core\Services\MenuBuilder::class)->arranged($menu ?? [], auth()->user());
+        // ⭐ Apple HIG Sidebars: সাইডবারের প্রতিটা সারিতে পরিচিত চিহ্ন (SF Symbols) — মডিউলের মাথাতেও (মালিক, ৩ ডিসেম্বর ২০২৬:
+        //    "আইকন থাকার কথা ছিল?" — হ্যাঁ, Apple-এর নিয়মে থাকে)। Material-এর রেলের একই চিহ্ন ([[shell.chrome.material]])।
+        $glassModuleIcon = [
+            'master_data' => 'database', 'accounts' => 'calculator', 'finance' => 'landmark', 'fixed_assets' => 'building-2',
+            'sales' => 'shopping-cart', 'customer' => 'users', 'credit_control' => 'scale', 'promotion' => 'gift',
+            'purchase' => 'shopping-bag', 'supplier' => 'truck', 'inventory' => 'warehouse', 'approval' => 'badge-check',
+            'assistant' => 'sparkles', 'copilot' => 'sparkles', 'messaging' => 'messages-square', 'mail' => 'messages-square',
+            'notification' => 'bell', 'hr' => 'briefcase', 'documents' => 'file-text', 'executive' => 'chart-line',
+            'governance' => 'shield-check', 'sales_intel' => 'trending-up', 'restaurant' => 'utensils', 'backup' => 'archive',
+            'reports' => 'chart-bar', 'system' => 'settings', 'system_admin' => 'settings', 'admin' => 'settings',
+        ];
     @endphp
     <nav data-glass-nav aria-label="{{ __('core.a11y.main_navigation') }}">
         @foreach ($glassModules as $glassModule)
@@ -22,6 +33,7 @@
             @endphp
             <details data-glass-module="{{ $glassModule['code'] }}" @if ($glassHere) open data-glass-here @endif>
                 <summary>
+                    <span data-glass-micon aria-hidden="true"><x-ui.licon :name="$glassModuleIcon[$glassModule['code']] ?? 'layout-dashboard'" :size="18" /></span>
                     <span>{{ $glassModule['label'] }}</span>
                     <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </summary>

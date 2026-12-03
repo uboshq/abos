@@ -822,3 +822,57 @@
 /* টেবিলের মাথা — পুরো সাদা (৯০% সাদায় উজ্জ্বল ছবির উপর ৪.৩–৪.৪৯ ছিল) */
 :root[data-ui='glass']:not([data-glass-light]) { --color-table-head-ink: var(--glass-ink) !important; }
 :root[data-ui='glass']:not([data-glass-light]) [data-site-map] { --gdim: .58; }
+
+/* ══ মালিক, ৩ ডিসেম্বর (Liquid Glass দেখে) ══ */
+/* ক. সাইডবারের মডিউলের মাথায় চিহ্ন — Apple HIG Sidebars: প্রতিটা সারিতে পরিচিত চিহ্ন (SF Symbols), রঙিন (accent) */
+:root[data-ui='glass'] [data-glass-nav] summary { justify-content: flex-start !important; font-size: 13px !important; }
+:root[data-ui='glass'] [data-glass-nav] summary > span:not([data-glass-micon]) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-ui='glass'] [data-glass-nav] [data-glass-micon] { flex: none; width: 20px; display: grid; place-items: center; color: #64b5ff !important; text-shadow: none !important; }
+:root[data-ui='glass'] [data-glass-nav] [data-glass-micon] svg { color: inherit !important; }
+:root[data-ui='glass'][data-glass-light] [data-glass-nav] [data-glass-micon] { color: #0071e3 !important; }
+
+/* খ. উপরের বার — কোম্পানির নাম আর শাখা বড় (জায়গা আছে); ইউজারের নাম বড়, পদবি ছোট */
+:root[data-ui='glass'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 17px !important; font-weight: 700 !important; }
+:root[data-ui='glass'] header[data-topbar] [data-company-branch] [data-shell-branch] { font-size: 16px !important; font-weight: 600 !important; }
+:root[data-ui='glass'] header[data-topbar] [data-company-branch] > button > span.flex-col { max-width: 26rem !important; }
+:root[data-ui='glass'] header[data-topbar] [data-profile-name] { font-size: 16px !important; font-weight: 700 !important; }
+:root[data-ui='glass'] header[data-topbar] [data-profile-identity] > span:last-child:not([data-profile-name]) { font-size: 11px !important; font-weight: 500 !important; }
+
+/* গ. কাউন্টার (বিক্রি আর কেনা) — ভাসমান সব কিছু ঘন কাচে (মালিকের ছবি: তালিকা টেবিলের সাথে মিশে যায়, পপআপ মিশে যায়)
+   Apple-এর নিয়ম: মেনু/শিট পাতার উপরে "ঘন" কাচে (thick material) — পেছনের লেখা পড়া যায় না, শুধু রঙের আভা থাকে। */
+/* তালিকা যে ঘরে খোলে সেই কার্ড পরের কার্ডের উপরে থাকে (কাচের ঝাপসা ঘর নিজের স্তর বানায়, তাই তালিকা নিচের কার্ডে চাপা পড়ত) */
+:root[data-ui='glass'] main#main form[data-abos-counter] :is(.ds-head) { position: relative; z-index: 6 !important; }
+:root[data-ui='glass'] main#main form[data-abos-counter] :is(.ds-row2) { position: relative; z-index: 5 !important; }
+:root[data-ui='glass'] main#main form[data-abos-purchase] :is([data-purchase-head], .ds-head) { position: relative; z-index: 6 !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.absolute.top-full[class*='z-'], [data-product-list]) {
+    background: rgb(28 14 50 / .90) !important; -webkit-backdrop-filter: blur(34px) saturate(180%) !important; backdrop-filter: blur(34px) saturate(180%) !important;
+    border: 1px solid rgb(255 255 255 / .22) !important; border-radius: 16px !important; box-shadow: 0 18px 48px rgb(10 0 22 / .55) !important; padding: 6px !important; z-index: 70 !important;
+}
+:root[data-ui='glass'][data-glass-light] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.absolute.top-full[class*='z-'], [data-product-list]) { background: rgb(255 255 255 / .92) !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.absolute.top-full[class*='z-'], [data-product-list]) button {
+    background: transparent !important; border: 0 !important; border-radius: 10px !important; box-shadow: none !important; min-height: 40px; padding: 4px 12px !important; text-align: start;
+}
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.absolute.top-full[class*='z-'], [data-product-list]) button:is(:hover, :focus-visible, [aria-selected='true']) { background: rgb(10 132 255 / .45) !important; }
+/* পপআপ — পেছনে ঝাপসা গাঢ় পর্দা, কার্ড ঘন কাচ */
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .fixed.inset-0[class*='bg-black/'] {
+    background: rgb(10 0 22 / .45) !important; -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important;
+}
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.fixed.inset-0[class*='bg-black/'] > :is(div, section, form), .ds-dialog, [role=dialog]) {
+    background: rgb(34 18 58 / .90) !important; -webkit-backdrop-filter: blur(40px) saturate(180%) !important; backdrop-filter: blur(40px) saturate(180%) !important;
+    border: 1px solid rgb(255 255 255 / .22) !important; border-radius: 26px !important; box-shadow: inset 1px 1px 0 rgb(255 255 255 / .25), 0 24px 70px rgb(10 0 22 / .55) !important;
+}
+:root[data-ui='glass'] main#main form[data-abos-purchase] :is([data-purchase-deposit], [data-purchase-transport]) {
+    background: rgb(34 18 58 / .92) !important; -webkit-backdrop-filter: blur(40px) saturate(180%) !important; backdrop-filter: blur(40px) saturate(180%) !important;
+    border: 1px solid rgb(255 255 255 / .22) !important; border-radius: 26px !important;
+    box-shadow: 0 0 0 100vmax rgb(10 0 22 / .5), 0 24px 70px rgb(10 0 22 / .55) !important;
+}
+:root[data-ui='glass'] main#main form[data-abos-purchase] :is([data-purchase-deposit], [data-purchase-transport]) .pv2-pophead { background: transparent !important; }
+:root[data-ui='glass'][data-glass-light] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.fixed.inset-0[class*='bg-black/'] > :is(div, section, form), .ds-dialog, [role=dialog], [data-purchase-deposit], [data-purchase-transport]) { background: rgb(255 255 255 / .94) !important; }
+:root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-dialog, [role=dialog], [data-purchase-deposit], [data-purchase-transport]) kbd { background: rgb(255 255 255 / .18) !important; color: #fff !important; border-radius: 6px; padding: 0 6px; }
+/* ঘ. বিলের মোটের মাথা — আলাদা করে চোখে পড়ে: দুধ-সাদা ঘোলা কাচ (কম স্বচ্ছ, বেশি ঝাপসা), গাঢ় লেখা, অঙ্ক Apple-নীলে */
+:root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child {
+    background: rgb(255 255 255 / .78) !important; border: 1px solid rgb(255 255 255 / .9) !important; border-radius: 16px !important;
+    padding: 12px 16px !important; margin-bottom: 8px; box-shadow: inset 0 1px 0 #fff, 0 8px 24px rgb(10 0 22 / .25) !important;
+}
+:root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child > :is(span:nth-child(n), span:nth-child(n) *) { color: #1d1d1f !important; text-shadow: none !important; }
+:root[data-ui='glass'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child > span:nth-child(2) { color: #0066cc !important; }
