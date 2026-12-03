@@ -568,8 +568,9 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   ঠিক সেই এন্ট্রিগুলো); si_entries-এ শাখাই নেই, বাকি বারোটা SI রিপোর্টের একই কারণ। ⓘ এর বদলে ৩০টা অঙ্ক KNOWN-এ রাখলে +৬ হত
     // ⓘ ৫৭১ → ৫৭২ (২ ডিসেম্বর ২০২৬, fe/docs-inbox-fav, মালিকের হয়ে abos-20-এর ok): +১ EveryListCarriesItsTotalsBarTest::EXEMPT
     //   `Documents/…/inbox.blade.php` — অনুমোদনের বোর্ডের নকল, নমুনার নিজের মোট আর পাতা বদল; পট্টি একই গোনা দুবার দেখাত
-    // ⓘ দুই শাখা মেলানো (fe/batch-82, ৪ ডিসেম্বর ২০২৬): ৫৭৫ + ১ = ৫৭৬
-    private const CEILING = 576;
+    // ⭐ মাপা, অনুমান নয় (fe/batch-82, ৪ ডিসেম্বর ২০২৬; Mac-এ প্রতিফলনে গোনা): main edb217bcf = ৫৭১; +১ TotalsBar EXEMPT (ডকুমেন্ট ইনবক্স),
+    //   +১ EXCLUDED `sales_intel.review.approve_many` = ৫৭৩। ⓘ উপরের লেখা REFUSED-এর +৩ গোনায় আসে না (তালিকাটা EXCUSES-এ নেই) — তাই ছাদ ৫৭৫/৫৭২ নয়, ৫৭৩
+    private const CEILING = 573;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
