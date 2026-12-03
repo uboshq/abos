@@ -60,6 +60,25 @@ final class TheMaterialLookKeepsEachPersonsColourTest extends TestCase
         $this->assertMatchesRegularExpression('/<html[^>]*data-m3-color="green"/s', $html, '⛔ পাতা নিজের বাছা রং নিয়ে খোলেনি।');
     }
 
+    public function test_the_menu_opens_beside_or_over_the_page_as_each_person_picks(): void
+    {
+        // ⓘ মালিক, ৩ ডিসেম্বর ২০২৬: "২টার ব্যবস্থায় রাখবা, যে যেটা পছন্দ করে" — ডিফল্ট পাশে বসা (push)
+        $html = (string) $this->get(route('dashboard'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<html[^>]*data-m3-rail="push"/s', $html, '⛔ ডিফল্ট মেনু পাশে-বসা নয়।');
+        $this->assertStringContainsString('data-m3-rail-pick', $html, '⛔ প্রোফাইল মেনুতে মেনু-খোলার ধরনের বাছাই নেই।');
+
+        $this->user->forceFill(['look_prefs' => ['m3' => 'teal']])->save();
+        $this->postJson(route('look.material'), ['rail' => 'overlay'])->assertOk()->assertJsonPath('rail', 'overlay');
+        $saved = $this->user->fresh()->look_prefs;
+        $this->assertSame(['overlay', 'teal'], [$saved['m3_rail'], $saved['m3']], '⛔ ধরন বদলাতে গিয়ে রং হারাল।');
+
+        $html = (string) $this->actingAs($this->user->fresh())->get(route('dashboard'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<html[^>]*data-m3-rail="overlay"/s', $html, '⛔ পাতা নিজের বাছা ধরন নিয়ে খোলেনি।');
+
+        $this->postJson(route('look.material'), ['rail' => 'sideways'])->assertUnprocessable();
+        $this->postJson(route('look.material'), [])->assertUnprocessable();
+    }
+
     public function test_a_name_outside_the_list_is_refused(): void
     {
         $this->postJson(route('look.material'), ['m3' => 'url(evil)'])->assertUnprocessable();

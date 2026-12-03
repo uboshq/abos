@@ -707,3 +707,18 @@
 /* ১৭) M3 Navigation rail (m3.material.io/components/navigation-rail/guidelines): "When the navigation rail is expanded, the menu icon should
        change to represent that it can be collapsed" — খোলা রেলে ☰-এর জায়গায় menu_open (মালিক, ৩ ডিসেম্বর ২০২৬: "সরকারি নিয়ম হলে করো") */
 :root[data-ui='material'] [data-menu-toggle][aria-expanded='true']::before { content: 'menu_open' / ''; }
+
+/* ১৮) মেনু খোলার দুই ধরন (মালিক, ৩ ডিসেম্বর ২০২৬: "২টার ব্যবস্থায় রাখবা, যে যেটা পছন্দ করে") — `data-m3-rail` ([[MaterialColors::railOf()]]):
+       push (ডিফল্ট) = M3 standard expanded rail, বড় পর্দায় পাতা সরে; overlay = M3 modal expanded rail — পাতা সরে না, রেল ভাসে
+       (elevation-2, ডানের কোণ ১৬dp), পিছনে scrim ৩২%, বাইরে চাপলে বা পাতা বাছলে বন্ধ ([[sidebar-state.js]] closeRailOutside / foldForMedium)। */
+@media (min-width: 1280px) {
+    :root[data-ui='material'][data-m3-rail='overlay']:has([data-m3-nav][data-open='true']) { --m3-rail: 96px; }
+}
+@media (min-width: 768px) {
+    :root[data-ui='material'][data-m3-rail='overlay']:has([data-m3-nav][data-open='true']) aside[data-under-bar] { box-shadow: var(--m3-elev-2) !important; border-radius: 0 16px 16px 0 !important; z-index: 35 !important; }
+    :root[data-ui='material'][data-m3-rail='overlay']:has([data-m3-nav][data-open='true'])::after {
+        content: ''; position: fixed; inset: 0; background: rgb(0 0 0 / .32); z-index: 34; pointer-events: none;
+    }
+}
+/* প্রোফাইল মেনুতে ধরনের বাছাই — বাছাটা secondary-container (M3 segmented/selected) */
+:root[data-ui='material'] [data-m3-rail-pick] [aria-pressed='true'] { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); border-color: transparent; }

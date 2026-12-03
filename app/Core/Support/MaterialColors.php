@@ -21,6 +21,17 @@ final class MaterialColors
     /** ক্রম = বাছাইয়ের ক্রম: বেগুনি (M3 baseline) প্রথমে, তারপর Google নীল, তারপর রংধনুর ক্রমে */
     public const ALL = ['purple', 'blue', 'indigo', 'cyan', 'teal', 'green', 'yellow', 'orange', 'red', 'pink', 'brown'];
 
+    /** ⭐ মেনু খোলার ধরন (মালিক, ৩ ডিসেম্বর ২০২৬: "২টার ব্যবস্থায় রাখবা, যে যেটা পছন্দ করে") — push: পাতা সরিয়ে পাশে বসে (ডিফল্ট);
+     *  overlay: M3-এর modal expanded rail — পাতার উপরে ভাসে, পিছনে scrim, বাইরে চাপলে বা পাতা বাছলে বন্ধ */
+    public const RAIL_MODES = ['push', 'overlay'];
+
+    public static function railOf(?User $user): string
+    {
+        $saved = (string) (((array) ($user?->getAttribute('look_prefs') ?? []))['m3_rail'] ?? '');
+
+        return in_array($saved, self::RAIL_MODES, true) ? $saved : 'push';
+    }
+
     public static function chosen(?User $user): string
     {
         $saved = (string) (((array) ($user?->getAttribute('look_prefs') ?? []))['m3'] ?? '');
