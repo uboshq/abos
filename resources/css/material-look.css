@@ -728,3 +728,18 @@
        ([[StatusNotices]]) — কিছু হারায় না। তাই Material-এ নিচের বার একেবারে নেই, পাতা নিচ পর্যন্ত। (১৬-এর ভাসমান বাক্সের জায়গায়) */
 :root[data-ui='material'] footer[data-footer], :root[data-ui='material'] footer[data-footer]:has([data-ticker]) { display: none !important; }
 :root[data-ui='material'], :root[data-ui='material']:has(footer[data-footer] [data-ticker]) { --spacing-status-bar: 0px !important; }
+
+/* ══ ২১) মডিউলের ড্যাশবোর্ডের বোর্ড (এক নজরে, মাসের লক্ষ্য, অর্থের অবস্থান …, ২৪টা ফাইলে ৪২টা রঙিন ঢাল) — ABOS-এর নিজের নকশা;
+       Material-এ Google-এর ভরাট কার্ড (M3 Cards, filled: surface-container-high, ছায়া নেই, কোণ ১২–১৬dp), লেখা on-surface।
+       ⓘ markup ছোঁয়া হয় না — `[data-top-sections]`-এর ভিতরে inline-style ধরে। খালি ঢাল-দাগ (অগ্রগতির বার) primary-তে, যাতে মাপ হারায় না;
+       সমস্যার টালির তীব্রতার রং (`data-sev`, ৮ নম্বর নিয়ম) অক্ষত। (মালিক, ৩ ডিসেম্বর ২০২৬: "বাকি গ্যাপ ঠিক করো") ══ */
+:root[data-ui='material'] main#main [data-top-sections] [style*='linear-gradient']:not([data-sev]):not(:empty) {
+    background: var(--m3-surface-c-high) !important; color: var(--m3-on-surface) !important; box-shadow: none !important; border-color: var(--m3-outline-v) !important;
+}
+:root[data-ui='material'] main#main [data-top-sections] [style*='linear-gradient']:not([data-sev]):empty { background: var(--m3-primary) !important; box-shadow: none !important; }
+:root[data-ui='material'] main#main [data-top-sections] [style*='linear-gradient']:not([data-sev]) :is([style*='color: var(--color-dash-ffffff)'], [style*='color: #fff']) { color: inherit !important; }
+:root[data-ui='material'] main#main [data-top-sections] [style*='linear-gradient']:not([data-sev]) [style*='background: var(--color-dash-255-255-255'] { background: var(--m3-surface-c-lowest) !important; }
+:root[data-ui='material'] main#main [data-top-sections] [style*='box-shadow'] { box-shadow: none !important; }
+:root[data-ui='material'] main#main [data-top-sections] [style*='border-top: 0.'] { border-top: 0 !important; }
+:root[data-ui='material'] main#main [data-top-sections] > * > section, :root[data-ui='material'] main#main [data-top-sections] > section { border-radius: 16px !important; }
+:root[data-ui='material'][data-theme='dark'] main#main [data-top-sections] [style*='background: var(--color-dash-ffffff)'] { background: var(--m3-surface-c-low) !important; color: var(--m3-on-surface) !important; }
