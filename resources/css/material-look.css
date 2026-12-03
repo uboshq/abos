@@ -529,3 +529,6 @@
 :root[data-ui='material'][data-theme='dark'] { --color-brand-500: #a8c7fa !important; --color-brand-600: #a8c7fa !important; --color-brand-700: #d3e3fd !important; --color-link: #a8c7fa !important; }
 /* চার্টের মানের লেখা — রেখার নিজের রঙে সাদায় ১.৩৭; Google-এর চার্টের মতো on-surface */
 :root[data-ui='material'] [data-bar-value] { color: var(--m3-on-surface) !important; }
+/* ফিকে লেখা (শূন্য টাকা "0.00", "নেই") — বোতাম নয়, পড়ার লেখা; on-surface-variant (৩৮%-এ ২.৫৬ মাপা ছিল) */
+:root[data-ui='material'] { --color-ink-disabled: #5f6368 !important; }
+:root[data-ui='material'][data-theme='dark'] { --color-ink-disabled: #9aa0a6 !important; }
