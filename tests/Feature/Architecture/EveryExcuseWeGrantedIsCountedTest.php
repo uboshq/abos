@@ -566,7 +566,10 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //      টেবিলে শাখা নেই)। ⓘ AMoneyListEndsInATotalTest::ALLOWED-এর ইনসেনটিভের সারি গোনায় আসে না — তালিকাটা চাবিহীন
     // ⓘ ৫৭৪ → ৫৭৫ (৩ ডিসেম্বর ২০২৬): +১ REFUSED `sales_intel.entries` — সারাংশের ৩০টা অঙ্কের উৎসের তালিকা (abos-20-এর চাওয়া: অঙ্কে চাপলে
     //   ঠিক সেই এন্ট্রিগুলো); si_entries-এ শাখাই নেই, বাকি বারোটা SI রিপোর্টের একই কারণ। ⓘ এর বদলে ৩০টা অঙ্ক KNOWN-এ রাখলে +৬ হত
-    private const CEILING = 575;
+    // ⓘ ৫৭১ → ৫৭২ (২ ডিসেম্বর ২০২৬, fe/docs-inbox-fav, মালিকের হয়ে abos-20-এর ok): +১ EveryListCarriesItsTotalsBarTest::EXEMPT
+    //   `Documents/…/inbox.blade.php` — অনুমোদনের বোর্ডের নকল, নমুনার নিজের মোট আর পাতা বদল; পট্টি একই গোনা দুবার দেখাত
+    // ⓘ দুই শাখা মেলানো (fe/batch-82, ৪ ডিসেম্বর ২০২৬): ৫৭৫ + ১ = ৫৭৬
+    private const CEILING = 576;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

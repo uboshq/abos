@@ -80,4 +80,6 @@ return [
     'basis' => 'কোন তারিখ ধরে',
     'archive_after_days' => 'কতদিন পরে আর্কাইভ',
     'bin_after_days' => 'কতদিন পরে রিসাইকেল বিন',
+    'favourite' => 'প্রিয়',
+    'starred_at' => 'প্রিয় করেছি',
 ];

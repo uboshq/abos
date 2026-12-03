@@ -164,6 +164,26 @@ final class DocumentAccess
     }
 
     /**
+     * ⭐ আমাকে দেওয়া শেয়ারগুলো, কাগজ ধরে শেষেরটা — ইনবক্সের "আমাকে শেয়ার করা" (অষ্টম ধাপ, মালিক "ok", ১ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ একই দেয়াল [[sharedWith()]]-এর: এই কোম্পানি, মেয়াদ না পেরোনো, আমার নামে বা আমার ভূমিকার নামে।
+     *
+     * @return array<int, array{at: string|null, by: int|null}> কাগজের id → কবে, কে দিলেন
+     */
+    public function sharesFor(User $user): array
+    {
+        $out = [];
+
+        foreach ($this->grantsQuery($user)->where('dms_document_permissions.via_share', true)
+            ->orderBy('dms_document_permissions.created_at')
+            ->get(['dms_document_permissions.document_id', 'dms_document_permissions.created_at', 'dms_document_permissions.created_by']) as $row) {
+            $out[(int) $row->document_id] = ['at' => $row->created_at, 'by' => $row->created_by === null ? null : (int) $row->created_by];
+        }
+
+        return $out;
+    }
+
+    /**
      * আমার সাথে শেয়ার করা কাগজ — চালু শেয়ার, আমার নামে বা আমার ভূমিকার নামে (§১৪ Shared Documents)।
      */
     public function sharedWith(Builder $query, User $user): Builder
