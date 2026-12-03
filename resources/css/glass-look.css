@@ -298,7 +298,7 @@
 
 /* ── পাতার শিরোনাম আর কাগজের নম্বর — কাচে পড়ার মতো (গাঢ় নীল বেগুনি কাচে ফিকে ছিল, demo ২ ডিসেম্বর) ── */
 :root[data-ui='glass'] [data-page-title] { color: var(--glass-ink) !important; text-shadow: var(--glass-text-shadow); }
-:root[data-ui='glass'] main#main table a:not([class*='bg-']) { color: #b9e0ff !important; }
+:root[data-ui='glass'] main#main table a:not([class*='bg-']) { color: var(--color-link) !important; }
 :root[data-ui='glass'][data-glass-light] main#main table a:not([class*='bg-']) { color: #0058b8 !important; }
 /* ⭐ ৩ — লোগো · কোম্পানি · শাখা — এক গোল কাচে, এক লাইনে, এই ক্রমে (মালিক, ৩ ডিসেম্বর ২০২৬: "রাউন্ড বক্সের ভিতরে
    কোম্পানির লোগো, তারপর কোম্পানির নাম, তারপরে ব্রাঞ্চের নাম")। ⓘ Apple-এর pop-up বোতাম — শেষে ⌃⌄; সুইচারের নিজের পিল সরে। */
@@ -813,3 +813,12 @@
     :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-e2e8f0'] :is(b, strong, span, p, div, small, em, a),
     :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-e5e7f0'] :is(b, strong, span, p, div, small, em, a),
     :root[data-ui='glass']:not([data-glass-light]) main [style*='background'][style*='--color-dash-e2e5ef'] :is(b, strong, span, p, div, small, em, a) { color: #ffffff !important; }
+/* হিসাবের সারির অঙ্ক — ধরনের হালকা রঙে; টেবিলের লিংকের সাধারণ নিয়মে (#main) ঢাকা পড়ছিল, তাই একই ওজনের নির্বাচক */
+:root[data-ui='glass']:not([data-glass-light]) main#main table tr[data-account-type] a.num,
+:root[data-ui='glass']:not([data-glass-light]) main#main table tr[data-account-group] > td:first-child a .num { color: var(--acct) !important; }
+:root[data-ui='glass']:not([data-glass-light]) main#main table tr[data-account-type] a:not(.num):not([class*='bg-']) { color: #fff !important; }
+/* ব্র্যান্ড-নীল লেখা (৫০০/৬০০/৭০০ — ২৯৪ জায়গায়: বোতাম, লিংক, ছোট লেখা) — কাচে লিংকের হালকা নীল (+ আরেক জায়গা ১.৮৯ ছিল) */
+:root[data-ui='glass']:not([data-glass-light]) main#main :is([class*='text-(--color-brand-500)'], [class*='text-(--color-brand-600)'], [class*='text-(--color-brand-700)']):not([class*='bg-']) { color: var(--color-link) !important; }
+/* টেবিলের মাথা — পুরো সাদা (৯০% সাদায় উজ্জ্বল ছবির উপর ৪.৩–৪.৪৯ ছিল) */
+:root[data-ui='glass']:not([data-glass-light]) { --color-table-head-ink: var(--glass-ink) !important; }
+:root[data-ui='glass']:not([data-glass-light]) [data-site-map] { --gdim: .58; }
