@@ -728,3 +728,6 @@
        ([[StatusNotices]]) — কিছু হারায় না। তাই Material-এ নিচের বার একেবারে নেই, পাতা নিচ পর্যন্ত। (১৬-এর ভাসমান বাক্সের জায়গায়) */
 :root[data-ui='material'] footer[data-footer], :root[data-ui='material'] footer[data-footer]:has([data-ticker]) { display: none !important; }
 :root[data-ui='material'], :root[data-ui='material']:has(footer[data-footer] [data-ticker]) { --spacing-status-bar: 0px !important; }
+
+/* ২০) কাউন্টারের তথ্যের বাক্স — স্কিমের চিপে "ফ্রি" বাক্সের অঙ্ক কেটে যেত (Glass-এ মালিকের ছবি, ৩ ডিসেম্বর); এখানেও কমপক্ষে ৫৮, দরকারে বেশি */
+:root[data-ui='material'] main#main form[data-abos-counter] .ds-stockrow > .ds-sb { height: auto !important; min-height: 58px; }
