@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\SalesIntel\Models;
+
+use App\Modules\Inventory\Models\Product;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * এন্ট্রির একটা পণ্যের সারি — পরিমাণ পিসে; `amount` = (qty − qty_returned) × rate ([[EntryCalculator]])।
+ * ⓘ ফ্রি (স্কিম) মাল টাকায় গোনা হয় না।
+ * ⓘ কোম্পানির বাঁধন মাথার এন্ট্রি দিয়ে — সারি নিজে কোম্পানি রাখে না, মাথা ছাড়া খোলা যায় না।
+ *
+ * @property int $id
+ * @property int $entry_id
+ * @property int $product_id
+ * @property int|null $outlet_id
+ * @property string $rate
+ * @property string $qty
+ * @property string|null $qty_reached
+ * @property string|null $reason
+ * @property string $qty_returned
+ * @property string $qty_free
+ * @property string $amount
+ * @property int $line_no
+ */
+class EntryLine extends Model
+{
+    public $timestamps = false;
+
+    protected $table = 'si_entry_lines';
+
+    protected $fillable = ['product_id', 'outlet_id', 'rate', 'qty', 'qty_reached', 'qty_returned', 'qty_free', 'reason', 'amount', 'line_no'];
+
+    protected function casts(): array
+    {
+        return ['rate' => 'decimal:4', 'qty' => 'decimal:3', 'qty_reached' => 'decimal:3', 'qty_returned' => 'decimal:3', 'qty_free' => 'decimal:3', 'amount' => 'decimal:4', 'line_no' => 'integer'];
+    }
+
+    /** @return BelongsTo<Entry, $this> */
+    public function entry(): BelongsTo
+    {
+        return $this->belongsTo(Entry::class);
+    }
+
+    /** @return BelongsTo<Product, $this> */
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
+    }
+}

@@ -68,6 +68,7 @@ final class FinanceBoard
 
         $f = ['from' => Carbon::today()->startOfMonth()->toDateString(), 'to' => Carbon::today()->toDateString()];
         $result = $this->reports->run('accounts.cash_flow', $f, 1, 100000);
+        /** @var array{lines?: array<int, array{value?: mixed}>} $summary */
         $summary = $result->report->summary === null ? ['lines' => []] : ($result->report->summary)($result->totals, $result->filters);
         $lines = array_values($summary['lines'] ?? []);
 
