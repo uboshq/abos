@@ -405,3 +405,21 @@
 :root[data-ui='material'][data-theme='dark'] main#main form[data-abos-purchase] [data-purchase-totals] > .pur-tot-scroll > section { background: var(--m3-surface-c-low) !important; }
 /* চলতি মডিউল সাতটার পরের হলেও গুটানো রেলে দেখা যায় (Google: বাছা গন্তব্য সবসময় দৃশ্যমান) */
 :root[data-ui='material'] [data-m3-nav] [data-m3-more][aria-current] { display: flex; }
+
+/* তালিকার মাথার কার্ড (সব বিল / বাকি / মেয়াদ পার / খসড়া) — M3 outlined card: সাদামাটা জমিন, রঙিন ঢাল নয়;
+   বাছাই করাটা secondary-container (Google M3 "selected card"), আলো-অন্ধকার দুটোতেই একই নিয়ম (৩ ডিসেম্বর, অন্ধকারে ABOS-এর ঢাল রয়ে গিয়েছিল) */
+:root[data-ui='material'] .list-card {
+    background: var(--m3-surface-c-lowest) !important; color: var(--m3-on-surface) !important;
+    border: 1px solid var(--m3-outline-v) !important; border-radius: 12px !important; box-shadow: none !important;
+}
+:root[data-ui='material'] .list-card::after { content: none !important; }
+:root[data-ui='material'] .list-card:hover { transform: none; background: color-mix(in srgb, var(--m3-on-surface) 8%, var(--m3-surface-c-lowest)) !important; }
+:root[data-ui='material'] .list-card.is-on {
+    background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important;
+    border-color: transparent !important; box-shadow: none !important;
+}
+:root[data-ui='material'] .list-card-icon { background: var(--m3-surface-c-high) !important; color: var(--m3-primary) !important; border-radius: 999px !important; }
+:root[data-ui='material'] .list-card.is-on .list-card-icon { background: var(--m3-surface-c-lowest) !important; }
+:root[data-ui='material'] .list-card :is(.list-card-label, .list-card-sub) { opacity: 1; color: var(--m3-on-surface-v); }
+:root[data-ui='material'] .list-card.is-on :is(.list-card-label, .list-card-sub) { color: inherit; }
+:root[data-ui='material'] .list-card-value { font-weight: 500 !important; }
