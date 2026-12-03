@@ -46,7 +46,8 @@ final class NoteAccounts
             return [];
         }
 
-        $options = collect($this->parties->forPicker())->firstWhere('type', $type)['options'] ?? [];
+        // ⭐ পরিশোধ-আদায় ভাউচারের একই উৎস, একই ডাক ([[DepositFormOptions]]: জের-থাকা নিষ্ক্রিয় পক্ষও, চিহ্নসহ) — দুই পর্দার তালিকা আর আলাদা নয়
+        $options = collect($this->parties->forPicker(evenInactiveWithABalance: true))->firstWhere('type', $type)['options'] ?? [];
 
         return array_values(match ($kind) {
             Note::KIND_SUPPLIER => array_filter($options, fn (array $o) => ($o['note'] ?? null) === null),
@@ -73,6 +74,8 @@ final class NoteAccounts
             Note::KIND_SUPPLIER => $this->byCodes([StandardChart::PAYABLE]),
             Note::KIND_SERVICE_PROVIDER => $this->providerControls($partyId),
             Note::KIND_PERSON => $this->accountsWithEntries('person', $partyId),
+            // ⭐ কর্মী — তাঁর খাতা যে খাতগুলোয় আছে; কিছুই না থাকলে কর্মীর অগ্রিম (১১৩১), পরিশোধের "কর্মী"-র একই খাত
+            Note::KIND_EMPLOYEE => ($used = $this->accountsWithEntries('employee', $partyId))->isNotEmpty() ? $used : $this->byCodes([StandardChart::EMPLOYEE_ADVANCE]),
             default => collect(),
         };
     }
@@ -100,7 +103,7 @@ final class NoteAccounts
                 ? [StandardChart::PURCHASE_PRICE_VARIANCE, StandardChart::DAMAGE_CLAIM]
                 : [StandardChart::PURCHASE_PRICE_VARIANCE]),
             Note::KIND_SERVICE_PROVIDER => Account::query()->postable()->ofType([Account::EXPENSE])->orderBy('code')->get(),
-            Note::KIND_PERSON => Account::query()->postable()->ofType([Account::INCOME, Account::EXPENSE])->orderBy('code')->get(),
+            Note::KIND_PERSON, Note::KIND_EMPLOYEE => Account::query()->postable()->ofType([Account::INCOME, Account::EXPENSE])->orderBy('code')->get(),
             default => collect(),
         };
     }

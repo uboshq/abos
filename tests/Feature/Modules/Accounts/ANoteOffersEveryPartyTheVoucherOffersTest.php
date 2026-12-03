@@ -115,7 +115,11 @@ final class ANoteOffersEveryPartyTheVoucherOffersTest extends TestCase
     {
         $transporter = $this->provider('TRANSPORT', 'P-TR2');
         $rent = (int) StandardChart::find(StandardChart::TRANSPORT_PAYABLE)->id;
-        // ⓘ তাঁর বকেয়া পরিবহনের দেনায় — নোট সেখানেই কমায়
+        // ⓘ তাঁর বকেয়া পরিবহনের দেনায় (ভাড়ার বিল: খরচ Dr / ২১১৬ Cr, তাঁর নামে) — নোট সেখানেই কমায় ([[NoteAccounts::controls()]]: বকেয়া যেখানে)
+        app(\App\Core\Engines\Posting\PostingEngine::class)->post(sourceType: 'test.note_party', sourceId: 1, trxDate: now()->toDateString(), lines: [
+            ['account_id' => $rent, 'debit' => '0', 'credit' => '900', 'party_type' => 'supplier', 'party_id' => (int) $transporter->id],
+            ['account_id' => (int) StandardChart::find(StandardChart::RENT)->id, 'debit' => '900', 'credit' => '0'],
+        ], documentNo: 'TEST-TR-1');
         $service = app(NoteService::class);
         $expense = (int) Account::query()->postable()->where('type', Account::EXPENSE)->orderBy('code')->value('id');
         $note = $service->confirm($service->create(['direction' => Note::DEBIT, 'party_kind' => Note::KIND_SERVICE_PROVIDER, 'party_id' => $transporter->id,
