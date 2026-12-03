@@ -51,7 +51,7 @@
                @if ($m3First) href="{{ $m3First['url'] }}" @else aria-disabled="true" @endif
                @if ($m3Here) aria-current="true" @endif
                title="{{ $m3Module['label'] }}">
-                <span data-m3-ind aria-hidden="true"><x-ui.licon :name="$m3Symbol[$m3Module['code']] ?? 'layout-dashboard'" :size="24" /></span>
+                <span data-m3-ind aria-hidden="true"><span class="m3-sym">{{ \App\Core\Support\MaterialSymbols::for($m3Symbol[$m3Module['code']] ?? 'layout-dashboard') }}</span></span>
                 <span data-m3-label>{{ $m3Module['label'] }}</span>
             </a>
             @if ($m3Here)
@@ -62,7 +62,7 @@
                         @endphp
                         <a @if ($m3Row['url']) href="{{ $m3Row['url'] }}" @else aria-disabled="true" @endif
                            @if ($m3Row['active'] ?? false) aria-current="page" @endif>
-                            <span data-m3-sub-icon aria-hidden="true">@if ($m3Icon)<x-ui.licon :name="$m3Icon" :size="18" />@endif</span>
+                            <span data-m3-sub-icon aria-hidden="true">@if ($m3Icon)<span class="m3-sym m3-sym-sm">{{ \App\Core\Support\MaterialSymbols::for($m3Icon) }}</span>@endif</span>
                             <span>{{ $m3Row['label'] }}</span>
                         </a>
                     @endforeach

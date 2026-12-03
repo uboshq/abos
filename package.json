@@ -19,6 +19,7 @@
     "dependencies": {
         "@alpinejs/csp": "^3.17.5",
         "@alpinejs/morph": "^3.17.5",
+        "@fontsource-variable/material-symbols-outlined": "5.3.9",
         "livekit-client": "2.22.4"
     }
 }

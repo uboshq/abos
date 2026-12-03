@@ -1079,3 +1079,7 @@
 :root[data-ui='glass'] [data-glass-nav] [data-glass-items] a[aria-current] { background: rgb(255 255 255 / .18) !important; }
 /* পাতার নাম — নমুনা ২০px/৭০০ (হোমের শুভেচ্ছাসহ) */
 :root[data-ui='glass'] main#main :is(h1, [data-page-title]) { font-size: 20px !important; line-height: 28px !important; font-weight: 700 !important; }
+/* Apple HIG-এর মান (docs/looks/glass-apple-measure.md): পাতার নাম Title 1 = ২২pt Bold; সাইডবারের সারি Body রেগুলার, বাছাই করা সারি সেমিবোল্ড */
+:root[data-ui='glass'] main#main :is(h1, [data-page-title]), :root[data-ui='glass'] main#main [data-money-hero] [data-page-title] { font-size: 22px !important; line-height: 28px !important; font-weight: 700 !important; }
+:root[data-ui='glass'] [data-glass-nav] [data-glass-items] a { font-weight: 500 !important; }
+:root[data-ui='glass'] [data-glass-nav] [data-glass-items] a[aria-current] { font-weight: 700 !important; }
