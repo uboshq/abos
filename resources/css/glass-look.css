@@ -1050,3 +1050,15 @@
     background: color-mix(in srgb, var(--color-kind-receipt) 24%, transparent) !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; border-radius: 12px !important;
 }
 :root[data-ui='glass'] [data-page-kind] .money-net :is(dt, dd, span, b) { color: var(--glass-ink) !important; }
+/* ঙ. কাউন্টারে ক্রেতা / সরবরাহকারী — প্রতিষ্ঠানের নাম আলাদা রঙে (হালকা আকাশি) আর মোটা; নিচের সারি মোটা নয়;
+      পয়েন্টের নাম আরেক রঙে (Apple হলুদ) উজ্জ্বল — "রহিম স্টোর · কিশোরগঞ্জ পয়েন্ট" এক নজরে (মালিক, ৩ ডিসেম্বর) */
+:root[data-ui='glass']:not([data-glass-light]) main#main :is(form[data-abos-counter] [data-customer-name], form[data-abos-purchase] [data-supplier-name]) {
+    color: #8fe3ff !important; font-weight: 800 !important; text-shadow: 0 1px 3px rgb(10 0 30 / .6) !important;
+}
+:root[data-ui='glass'][data-glass-light] main#main :is(form[data-abos-counter] [data-customer-name], form[data-abos-purchase] [data-supplier-name]) { color: #0060a8 !important; font-weight: 800 !important; }
+:root[data-ui='glass'] main#main form[data-abos-counter] [data-point-chip] {
+    background: rgb(255 214 10 / .18) !important; border: 1px solid rgb(255 214 10 / .55) !important; color: #ffe066 !important; font-weight: 600 !important;
+}
+:root[data-ui='glass'][data-glass-light] main#main form[data-abos-counter] [data-point-chip] { color: #8a5a00 !important; }
+:root[data-ui='glass'] main#main form[data-abos-counter] .ds-party :is(.ds-pmeta, .ds-pmeta b, [data-point-chip] ~ span, [data-point-chip] ~ span *) { font-weight: 400 !important; }
+:root[data-ui='glass'] main#main form[data-abos-purchase] [data-supplier-credit] :is(span, b) { font-weight: 400 !important; }

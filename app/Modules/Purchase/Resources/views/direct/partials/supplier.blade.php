@@ -74,7 +74,7 @@
                      ⓘ তাই ধাপটা তুলে দেওয়া হলো — সব মাপে `text-lg`। বড় পর্দায়
                      জায়গা আছে বলেই হরফ বড় করতে হবে, এমন নয়; **নামটা পুরো
                      দেখা যাওয়াই বড় হওয়ার চেয়ে দামি**। --}}
-                <span class="min-w-0 flex-1 truncate text-base font-semibold text-(--color-ink)"
+                <span class="min-w-0 flex-1 truncate text-base font-semibold text-(--color-ink)" data-supplier-name
                       :title="(supplier && supplier.name)"
                       x-text="(supplier && supplier.name) || @js(__('purchase::message.search_supplier'))"></span>
             </div>
