@@ -115,14 +115,16 @@ final class PackEngine
 
             $bad = match ($field->type) {
                 'number', 'measure' => preg_match('/^\d+(\.\d+)?(\s*[x×]\s*\d+(\.\d+)?)?$/u', $text) !== 1,
-                'choice' => ! in_array($text, (array) $field->choices, true),
+                // ⓘ বিলে আসে স্থায়ী কোড (LEFT, K22 …), লেখা নয়
+                'choice' => ! in_array($text, array_map(fn ($c): string => (string) ($c[0] ?? $c), (array) $field->choices), true),
                 'date' => ! $this->isDate($text),
                 default => mb_strlen($text) > 191,
             };
 
             if ($bad) {
                 $out[] = __('pos::pack.bad_'.($field->type === 'measure' ? 'number' : (in_array($field->type, ['number', 'choice', 'date'], true) ? $field->type : 'text')), [
-                    'field' => $field->label_bn, 'product' => $name, 'choices' => implode(' / ', (array) $field->choices),
+                    'field' => $field->label_bn, 'product' => $name,
+                    'choices' => implode(' / ', array_map(fn ($c): string => (string) ($c[2] ?? $c), (array) $field->choices)),
                 ]);
             }
         }

@@ -139,9 +139,12 @@ final class ThePackEngineTest extends TestCase
         $this->assertStringContainsString('খোলার দিক', $missing[0]);
         $this->assertStringContainsString('বিল নেওয়া যাবে না', $missing[0]);
 
-        $wrong = $engine->refusals($this->product, ['height' => 'সাত ফুট', 'width' => '3.25', 'hinge_side' => 'উপরে', 'finish' => 'সোনালি'], $this->branchId, $this->tillId);
+        $wrong = $engine->refusals($this->product, ['height' => 'সাত ফুট', 'width' => '3.25', 'hinge_side' => 'UP', 'finish' => 'GOLD'], $this->branchId, $this->tillId);
         $this->assertCount(3, $wrong, '⛔ ভুল মাপ, তালিকার বাইরের দিক বা ফিনিশ পার পেল।');
+        // ⓘ বাছাই জমা থাকে স্থায়ী কোডে, ভুল হলে কারণে বাংলা নাম দেখায়
+        $this->assertStringContainsString('বামে / ডানে', implode(' ', $wrong), '⛔ ভুল বাছাইয়ের কারণে বাংলা নাম নেই।');
+        $this->assertNotSame([], $engine->refusals($this->product, ['height' => '7', 'width' => '3.25', 'hinge_side' => 'ডানে'], $this->branchId, $this->tillId), '⛔ কোডের বদলে লেখা পাঠালেও নিল।');
 
-        $this->assertSame([], $engine->refusals($this->product, ['height' => '7', 'width' => '3.25', 'hinge_side' => 'ডানে', 'finish' => 'বার্নিশ'], $this->branchId, $this->tillId), '⛔ ঠিক সারিও আটকাল।');
+        $this->assertSame([], $engine->refusals($this->product, ['height' => '7', 'width' => '3.25', 'hinge_side' => 'RIGHT', 'finish' => 'VARNISH'], $this->branchId, $this->tillId), '⛔ ঠিক সারিও আটকাল।');
     }
 }

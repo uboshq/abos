@@ -160,9 +160,11 @@ final class KindCatalogue
      * ⭐ ঘরের অভিধান — প্রতিটা ঘর একবার সংজ্ঞায়িত, সব ধরন একই চাবি আর একই নাম ব্যবহার করে। চাবি NEXUS-এর বীজের
      * (StartingPosKinds, ৪ ডিসেম্বর ২০২৬) সাথে এক; NEXUS যেখানে ঘর দেয়নি সেখানে ABOS-এর নিজের, একই ধাঁচে।
      * [বাংলা, English, ধরন, একক|null, বাছাই|null, Alt-কী|null, রসিদে?] · ধরন: text · number · choice · date · serial · measure
+     * ⓘ বাছাই = [স্থায়ী কোড, English, বাংলা] — বিলে কোড জমা থাকে (NEXUS-এর একই কোড: LEFT/RIGHT, K22, KG12, YES/NO …), লেখা কেবল দেখানোর;
+     *   ভাষা বা নাম বদলালেও পুরনো বিলের মান বদলায় না।
      * ⓘ একক ধরন অনুযায়ী বদলাতে পারে — KIND_FIELDS-এ `weight*@ভরি`।
      *
-     * @var array<string, array{0: string, 1: string, 2: string, 3: ?string, 4: ?list<string>, 5: ?string, 6: bool}>
+     * @var array<string, array{0: string, 1: string, 2: string, 3: ?string, 4: ?list<array{0: string, 1: string, 2: string}>, 5: ?string, 6: bool}>
      */
     public const FIELD_DEFS = [
         // সিরিয়াল ও ওয়ারেন্টি (ইঞ্জিন ১৭)
@@ -172,7 +174,7 @@ final class KindCatalogue
         'frame_no' => ['ফ্রেম নম্বর', 'Frame no.', 'serial', null, null, 'Alt+I', true],
         'part_no' => ['পার্ট নম্বর', 'Part no.', 'text', null, null, null, true],
         'fits_model' => ['যে গাড়িতে লাগে', 'Fits model', 'text', null, null, null, true],
-        'old_returned' => ['পুরনোটা ফেরত', 'Old one returned', 'choice', null, ['হ্যাঁ', 'না'], null, true],
+        'old_returned' => ['পুরনোটা ফেরত', 'Old one returned', 'choice', null, [['YES', 'Yes', 'হ্যাঁ'], ['NO', 'No', 'না']], null, true],
         'warranty_months' => ['ওয়ারেন্টি (মাস)', 'Warranty (months)', 'number', 'মাস', null, null, true],
         'colour' => ['রং', 'Colour', 'text', null, null, null, true],
         // সাইজ × রং (১৯)
@@ -183,8 +185,8 @@ final class KindCatalogue
         'height' => ['উচ্চতা', 'Height', 'measure', 'ফুট', null, null, true],
         'width' => ['প্রস্থ', 'Width', 'measure', 'ফুট', null, null, true],
         'thickness' => ['পুরুত্ব', 'Thickness', 'measure', 'ইঞ্চি', null, null, true],
-        'hinge_side' => ['খোলার দিক', 'Opens to', 'choice', null, ['বামে', 'ডানে'], 'Alt+H', true],
-        'finish' => ['ফিনিশ', 'Finish', 'choice', null, ['বার্নিশ', 'রং', 'ল্যামিনেট', 'কাঁচা'], null, true],
+        'hinge_side' => ['খোলার দিক', 'Opens to', 'choice', null, [['LEFT', 'Left', 'বামে'], ['RIGHT', 'Right', 'ডানে']], 'Alt+H', true],
+        'finish' => ['ফিনিশ', 'Finish', 'choice', null, [['VARNISH', 'Varnish', 'বার্নিশ'], ['PAINT', 'Paint', 'রং'], ['LAMINATE', 'Laminate', 'ল্যামিনেট'], ['RAW', 'Unfinished', 'কাঁচা']], null, true],
         'glass_mm' => ['গ্লাসের পুরুত্ব', 'Glass thickness', 'number', 'মিমি', null, null, true],
         'make_date' => ['তৈরির তারিখ', 'Ready date', 'date', null, null, null, true],
         'advance_date' => ['অগ্রিম অর্ডারের তারিখ', 'Advance order date', 'date', null, null, null, true],
@@ -199,7 +201,7 @@ final class KindCatalogue
         'area' => ['মাপ (বর্গফুট)', 'Area', 'measure', 'বর্গফুট', null, null, true],
         'volume' => ['পরিমাণ (ঘনফুট)', 'Volume', 'measure', 'ঘনফুট', null, null, true],
         'boxes' => ['বাক্স', 'Boxes', 'number', 'টি', null, null, true],
-        'grade' => ['গ্রেড', 'Grade', 'choice', null, ['৬০ গ্রেড', '৭২.৫ গ্রেড', '৫০০W'], null, true],
+        'grade' => ['গ্রেড', 'Grade', 'choice', null, [['G60', '60 grade', '৬০ গ্রেড'], ['G72', '72.5 grade', '৭২.৫ গ্রেড'], ['G500W', '500W', '৫০০W']], null, true],
         'wood_type' => ['কাঠের ধরন', 'Wood', 'text', null, null, null, true],
         'truck_no' => ['ট্রাক নম্বর', 'Truck no.', 'text', null, null, null, true],
         // ব্যাচ ও মেয়াদ (১৮), প্রেসক্রিপশন (২৯ — প্রেসক্রিপশন নিজে পণ্যের চিহ্ন, ধরনের ঘর নয়)
@@ -210,7 +212,7 @@ final class KindCatalogue
         'power_left' => ['বাম চোখের পাওয়ার', 'Left eye', 'text', null, null, null, true],
         'patient_name' => ['রোগীর নাম', 'Patient name', 'text', null, null, null, true],
         // গহনার দর (৩০)
-        'karat' => ['ক্যারেট', 'Karat', 'choice', null, ['১৮ ক্যারেট', '২১ ক্যারেট', '২২ ক্যারেট', '২৪ ক্যারেট'], null, true],
+        'karat' => ['ক্যারেট', 'Karat', 'choice', null, [['K18', '18 K', '১৮ ক্যারেট'], ['K21', '21 K', '২১ ক্যারেট'], ['K22', '22 K', '২২ ক্যারেট'], ['K24', '24 K', '২৪ ক্যারেট']], null, true],
         'day_rate' => ['দিনের দর', 'Day rate', 'number', '৳/ভরি', null, null, true],
         'making_charge' => ['মজুরি', 'Making charge', 'number', '৳', null, null, true],
         // জব কার্ড, যানবাহন (২১, ২২)
@@ -219,7 +221,7 @@ final class KindCatalogue
         'odometer' => ['কত কিমি চলেছে', 'Odometer', 'measure', 'কিমি', null, null, true],
         'job_card' => ['জব কার্ড নম্বর', 'Job card number', 'text', null, null, 'Alt+J', true],
         'staff' => ['কর্মী / মিস্ত্রি', 'Staff / mechanic', 'text', null, null, null, true],
-        'item_condition' => ['জিনিসের অবস্থা', 'Condition', 'choice', null, ['নতুন', 'পুরনো · ভালো', 'মেরামতযোগ্য'], null, true],
+        'item_condition' => ['জিনিসের অবস্থা', 'Condition', 'choice', null, [['NEW', 'New', 'নতুন'], ['USED_GOOD', 'Used, good', 'পুরনো · ভালো'], ['REPAIRABLE', 'Needs repair', 'মেরামতযোগ্য']], null, true],
         'ready_date' => ['দেওয়ার তারিখ', 'Ready by', 'date', null, null, null, true],
         // ডেলিভারি ও লাগানো (২৪)
         'install_date' => ['লাগানোর তারিখ', 'Installation date', 'date', null, null, null, true],
@@ -230,9 +232,9 @@ final class KindCatalogue
         'period' => ['মেয়াদ (থেকে–পর্যন্ত)', 'Period (from–to)', 'text', null, null, null, true],
         'deposit' => ['জামানত', 'Deposit', 'number', '৳', null, null, true],
         'return_date' => ['ফেরতের তারিখ', 'Return date', 'date', null, null, null, true],
-        'empty_returned' => ['খালি সিলিন্ডার ফেরত', 'Empty cylinder returned', 'choice', null, ['হ্যাঁ', 'না'], null, true],
-        'jar_returned' => ['খালি জার ফেরত', 'Empty jar returned', 'choice', null, ['হ্যাঁ', 'না'], null, true],
-        'cylinder_size' => ['সিলিন্ডারের মাপ', 'Cylinder', 'choice', null, ['১২ কেজি', '৩৫ কেজি', '৪৫ কেজি'], null, true],
+        'empty_returned' => ['খালি সিলিন্ডার ফেরত', 'Empty cylinder returned', 'choice', null, [['YES', 'Yes', 'হ্যাঁ'], ['NO', 'No', 'না']], null, true],
+        'jar_returned' => ['খালি জার ফেরত', 'Empty jar returned', 'choice', null, [['YES', 'Yes', 'হ্যাঁ'], ['NO', 'No', 'না']], null, true],
+        'cylinder_size' => ['সিলিন্ডারের মাপ', 'Cylinder', 'choice', null, [['KG12', '12 kg', '১২ কেজি'], ['KG35', '35 kg', '৩৫ কেজি'], ['KG45', '45 kg', '৪৫ কেজি']], null, true],
         'hours' => ['সময় (ঘণ্টা)', 'Hours', 'number', 'ঘণ্টা', null, null, true],
         'meter_start' => ['মিটার শুরু', 'Meter start', 'number', null, null, null, true],
         'meter_end' => ['মিটার শেষ', 'Meter end', 'number', null, null, null, true],
@@ -251,7 +253,7 @@ final class KindCatalogue
         'event_time' => ['শো / যাত্রার সময়', 'Show / departure time', 'text', null, null, null, true],
         'passport_no' => ['পাসপোর্ট নম্বর', 'Passport number', 'text', null, null, null, true],
         // অন্যান্য
-        'currency' => ['মুদ্রা', 'Currency', 'choice', null, ['BDT', 'USD', 'EUR', 'GBP', 'SAR', 'INR'], null, true],
+        'currency' => ['মুদ্রা', 'Currency', 'choice', null, [['BDT', 'Taka', 'টাকা'], ['USD', 'US dollar', 'মার্কিন ডলার'], ['EUR', 'Euro', 'ইউরো'], ['GBP', 'Pound', 'পাউন্ড'], ['SAR', 'Riyal', 'রিয়াল'], ['INR', 'Rupee', 'রুপি']], null, true],
         'student_id' => ['ছাত্রের আইডি', 'Student ID', 'text', null, null, null, true],
         'fee_month' => ['কোন মাসের ফি', 'Fee month', 'text', null, null, null, true],
         'school_set' => ['স্কুলের তালিকার সেট', 'School list set', 'text', null, null, null, false],
@@ -395,7 +397,7 @@ final class KindCatalogue
     /**
      * মাইগ্রেশনের বীজ — ধরন => ঘরের পুরো সারি।
      *
-     * @return array<string, list<array{key: string, bn: string, en: string, type: string, required: bool, unit: ?string, choices: ?list<string>, alt: ?string, on_receipt: bool}>>
+     * @return array<string, list<array{key: string, bn: string, en: string, type: string, required: bool, unit: ?string, choices: ?list<array{0: string, 1: string, 2: string}>, alt: ?string, on_receipt: bool}>>
      */
     public static function fields(): array
     {
