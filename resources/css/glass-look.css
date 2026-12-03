@@ -1109,7 +1109,3 @@
 @media (max-width: 767px) {
     :root[data-ui='glass'] footer[data-footer]:has([data-ticker]) { bottom: calc(var(--spacing-bottom-nav-bar, 80px) + 8px) !important; width: calc(100vw - 16px); }
 }
-
-/* বিক্রির কাউন্টারের তথ্যের বাক্স (মজুদ · ফ্রি · শেষ দর …) — উচ্চতা বাঁধা ৫৮px ছিল; "ফ্রি"-র মাথায় স্কিমের চিপ ("Scheme 24 + 1") সারিটা উঁচু
-   করে, তাই নিচের "6 Carton" কেটে যেত (মালিকের ছবি, ৩ ডিসেম্বর ২০২৬)। এখন কমপক্ষে ৫৮, দরকারে বেশি — সারির সব বাক্স একসাথে সমান। */
-:root[data-ui='glass'] main#main form[data-abos-counter] .ds-stockrow > .ds-sb { height: auto !important; min-height: 58px; }

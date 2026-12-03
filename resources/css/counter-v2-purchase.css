@@ -37,7 +37,8 @@ form[data-abos-purchase] [data-direct-entry] .line-clamp-2 { font-size: 24px !im
     background: linear-gradient(90deg, #e6f8fb, #f3fbfc 70%, transparent); border-left: 6px solid #0b6c7a; border-radius: 8px; padding: 4px 16px !important; }
 form[data-abos-purchase] [data-direct-entry] .line-clamp-2 + span { display: none; }
 form[data-abos-purchase] .pv2-tiles { display: grid; column-gap: 6px; margin: 8px 0 6px; }
-form[data-abos-purchase] .pv2-t { height: 58px; border-radius: 12px; padding: 6px 12px; color: #fff; box-shadow: 0 3px 8px rgb(15 23 42 / .12);
+/* ⓘ min-height — লেখা বেশি হলে বাক্স বাড়ে, কাটে না (বিক্রির কাউন্টারের একই সারাই, মালিক, ৩ ডিসেম্বর ২০২৬) */
+form[data-abos-purchase] .pv2-t { min-height: 58px; border-radius: 12px; padding: 6px 12px; color: #fff; box-shadow: 0 3px 8px rgb(15 23 42 / .12);
     display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 600; min-width: 0; overflow: hidden; }
 form[data-abos-purchase] .pv2-t b { font-size: clamp(15px, 1vw, 19px); white-space: nowrap; font-weight: 700; margin-inline-start: 3px; }
 form[data-abos-purchase] .pv2-t small { margin-inline-start: auto; font-size: 11.5px; opacity: .9; }
