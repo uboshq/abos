@@ -136,6 +136,7 @@ final class TheCounterOpensOnlyWhenTheGiverSaysSoTest extends TestCase
         $this->assertSame(0, bccomp((string) $shift->opening_counted, '1900', 4));
         $this->assertSame(0, bccomp((string) $shift->opening_expected, '2000', 4));
         $this->assertSame((int) $this->cashier->id, (int) $this->drawer->fresh()->holder_id, '⛔ ড্রয়ার নতুন ক্যাশিয়ারের হাতে গেল না');
+        $this->assertSame((int) $this->cashier->id, (int) Account::query()->whereKey($this->drawer->account_id)->value('held_by'), '⛔ বাক্স বদলাল, খাতের হেফাজত আগের জনেরই — নতুন জন নিজের বাক্সের টাকায় লিখতে পারবেন না');
 
         $handover = TillHandover::query()->where('cash_till_id', $this->drawer->id)->latest('id')->firstOrFail();
         $this->assertSame(DocumentStatus::CONFIRMED, $handover->status);
