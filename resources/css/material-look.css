@@ -444,3 +444,5 @@
 @media (min-width: 1024px) { :root[data-ui='material'] header[data-topbar] [data-shell-branch] { display: inline-flex !important; } }
 /* ঘ. প্রোফাইলের ছবি — ছবি <img> (আদ্যক্ষর নয়), আগের নিয়ম তাকেও লুকাচ্ছিল */
 :root[data-ui='material'] header[data-topbar] [data-profile-menu] > button > img { display: block !important; width: 32px !important; height: 32px !important; border-radius: 999px !important; object-fit: cover; }
+/* শাখার নাম primary রঙে — চিপের "button * { inherit }" নিয়মের চেয়ে ভারী নির্বাচক */
+:root[data-ui='material'] header[data-topbar] [data-company-branch] > button :is([data-shell-branch], [data-shell-branch] *) { color: var(--m3-primary) !important; }
