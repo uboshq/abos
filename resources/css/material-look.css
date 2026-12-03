@@ -452,3 +452,12 @@
     :root[data-ui='material'] header[data-topbar] [data-company-branch] > button > span:first-child { max-width: 24rem !important; }
     :root[data-ui='material'] header[data-topbar] [data-shell-search] { min-width: 48px; flex: 1 1 auto !important; }
 }
+/* মালিক, ৩ ডিসেম্বর (দ্বিতীয় বার): কোম্পানির লোগো-নাম-শাখার বাক্স আরও বড়; খোঁজা আরও ডানে — বাক্সের গায়ে লেগে থাকবে না */
+:root[data-ui='material'] header[data-topbar] [data-shell-start] { height: 52px !important; padding: 0 14px 0 8px !important; border-radius: 14px !important; gap: 4px !important; }
+:root[data-ui='material'] header[data-topbar] [data-shell-start] [data-company-initials] { width: 36px !important; height: 36px !important; font-size: 13px !important; }
+:root[data-ui='material'] header[data-topbar] [data-shell-start] :is(img) { max-height: 36px !important; }
+:root[data-ui='material'] header[data-topbar] [data-company-branch] > button { min-height: 50px !important; height: 50px; }
+:root[data-ui='material'] header[data-topbar] [data-company-branch] > button > span:first-child > span:first-child { font: 600 18px/24px var(--m3-font) !important; }
+:root[data-ui='material'] header[data-topbar] [data-shell-branch] { font: 500 16px/24px var(--m3-font) !important; }
+@media (min-width: 1024px) { :root[data-ui='material'] header[data-topbar] [data-shell-search] { margin-left: 32px !important; } }
+@media (min-width: 1440px) { :root[data-ui='material'] header[data-topbar] [data-shell-search] { margin-left: 72px !important; } }
