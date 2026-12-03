@@ -548,3 +548,11 @@
 }
 .m3-sym-sm { font-size: 20px; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; }
 :root[data-ui='material'] [data-m3-nav] [aria-current] .m3-sym { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; color: var(--m3-on-secondary-container); }
+
+/* কোপাইলটের চিহ্ন — নতুন তারা (বড় তারা + ডানে উপরে ছোট তারা), মগজ নয় (মালিক, ৩ ডিসেম্বর ২০২৬: "ok etai bosaw") */
+:root[data-ui='material'] .cq-orb-mark > svg:not(.cq-star) { display: none !important; }
+:root[data-ui='material'] .cq-orb-mark .cq-star { display: block; position: relative; z-index: 1; width: 78%; height: 78%; animation: none; }
+:root[data-ui='material'] .cq-orb-mark.bare .cq-star { width: 100%; height: 100%; }
+:root[data-ui='material'] .cq-orb-mark::before, :root[data-ui='material'] .cq-orb-mark::after { display: none !important; }
+:root[data-ui='material'] .cq-orb-mark { box-shadow: none !important; background: none !important; }
+:root[data-ui='material'] .cq-btn:hover .cq-orb-mark svg { filter: none; }

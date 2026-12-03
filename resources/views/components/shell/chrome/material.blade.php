@@ -51,7 +51,7 @@
                @if ($m3First) href="{{ $m3First['url'] }}" @else aria-disabled="true" @endif
                @if ($m3Here) aria-current="true" @endif
                title="{{ $m3Module['label'] }}">
-                <span data-m3-ind aria-hidden="true"><span class="m3-sym">{{ \App\Core\Support\MaterialSymbols::for($m3Symbol[$m3Module['code']] ?? 'layout-dashboard') }}</span></span>
+                <span data-m3-ind aria-hidden="true">@if (in_array($m3Module['code'], ['assistant', 'copilot'], true))<x-shell.copilot-mark size="bare" class="cq-rail" />@else<span class="m3-sym">{{ \App\Core\Support\MaterialSymbols::for($m3Symbol[$m3Module['code']] ?? 'layout-dashboard') }}</span>@endif</span>
                 <span data-m3-label>{{ $m3Module['label'] }}</span>
             </a>
             @if ($m3Here)

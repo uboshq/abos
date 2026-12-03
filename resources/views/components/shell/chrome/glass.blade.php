@@ -33,7 +33,7 @@
             @endphp
             <details data-glass-module="{{ $glassModule['code'] }}" @if ($glassHere) open data-glass-here @endif>
                 <summary>
-                    <span data-glass-micon aria-hidden="true"><x-ui.licon :name="$glassModuleIcon[$glassModule['code']] ?? 'layout-dashboard'" :size="18" /></span>
+                    <span data-glass-micon aria-hidden="true">@if (in_array($glassModule['code'], ['assistant', 'copilot'], true))<x-shell.copilot-mark size="bare" class="cq-rail" />@else<x-ui.licon :name="$glassModuleIcon[$glassModule['code']] ?? 'layout-dashboard'" :size="18" />@endif</span>
                     <span>{{ $glassModule['label'] }}</span>
                     <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </summary>
