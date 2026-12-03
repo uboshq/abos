@@ -104,6 +104,11 @@
             <x-shell.glass-controls />
         @endif
 
+        {{-- ⭐ Material রূপে রঙের ধাঁচ — বেগুনি ডিফল্ট, Google নীল, সবুজ … (মালিক, ৩ ডিসেম্বর ২০২৬; [[shell/material-colors]]) --}}
+        @if (\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen($user?->ui)) === 'material')
+            <x-shell.material-colors />
+        @endif
+
         {{-- পূর্ণপর্দা — বারের বোতামের একই যন্ত্র ([[fullscreenToggle]]) --}}
         <button type="button" role="menuitem" class="{{ $row }}" data-menu-fullscreen
                 x-data="fullscreenToggle" x-init="sync()" @fullscreenchange.document="sync()" @click="toggle()">

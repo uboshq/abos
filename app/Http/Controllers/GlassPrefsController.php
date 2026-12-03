@@ -28,7 +28,8 @@ final class GlassPrefsController extends Controller
 
         $user = $request->user();
         $saved = (array) ($user->look_prefs ?? []);
-        $next = [...GlassPrefs::clean([...$saved, ...$data]), 'wall' => (string) ($data['wall'] ?? $saved['wall'] ?? GlassWalls::DEFAULT)];
+        // ⓘ `...$saved` আগে — Material-এর রং (`m3`) ইত্যাদি অন্য চাবি হারায় না
+        $next = [...$saved, ...GlassPrefs::clean([...$saved, ...$data]), 'wall' => (string) ($data['wall'] ?? $saved['wall'] ?? GlassWalls::DEFAULT)];
         $user->forceFill(['look_prefs' => $next])->save();
 
         $wall = GlassWalls::chosen($user);

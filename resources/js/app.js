@@ -21,6 +21,7 @@ import { scannerStore } from './scanner.js'
 import partyVoucher from './party-voucher.js'
 import partySearch from './party-search.js'
 import glassControls from './glass-controls.js'
+import materialColors from './material-colors.js'
 import { bootWatermarks, bootSigninGlass, fitSignature } from './signin-watermarks.js'
 import directSale from './counter/direct-sale.js'
 import directPurchase from './counter/direct-purchase.js'
@@ -112,6 +113,7 @@ document.addEventListener('alpine:init', () => {
      */
     Alpine.data('partySearch', partySearch)
     Alpine.data('glassControls', glassControls)
+    Alpine.data('materialColors', materialColors)
 
     /*
      * ⭐ কাউন্টারের বিক্রয় — ১৮ সেপ্টেম্বর ২০২৬, নিরীক্ষার ধাপ ৪.১।
