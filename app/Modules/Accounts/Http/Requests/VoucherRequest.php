@@ -325,14 +325,25 @@ class VoucherRequest extends FormRequest
          * কমে সরবরাহকারীর পোস্টযোগ্য খাতে (২১১১, `to`)।
          */
         if ((string) $this->input('type') === Voucher::PAYMENT) {
-            if ($type === 'supplier' && trim((string) $this->input('to_account_id', '')) === '') {
-                $payable = Account::query()
+            /*
+             * ⭐ গ্রাহককে দেওয়া টাকা (অগ্রিম বা বেশি দেওয়া টাকা ফেরত) তাঁর প্রাপ্যে (১১১০) ডেবিট — আদায়ের উল্টো পথ
+             * (মালিক, ২ ডিসেম্বর ২০২৬: *"কাস্টমারকে পেমেন্ট দিতে চাইলে হচ্ছে না"*)। ⛔ আগে কেবল সরবরাহকারীর খাত বসত; পর্দায় পক্ষ
+             * উপরে বলে খাতের সারি লুকানো, তাই গ্রাহকের পরিশোধ খালি খাতে এসে ফিরত ([[APaymentToACustomerFindsItsAccountTest]])।
+             */
+            $code = match ($type) {
+                'supplier' => StandardChart::PAYABLE,
+                'customer' => StandardChart::RECEIVABLE,
+                default => null,
+            };
+
+            if ($code !== null && trim((string) $this->input('to_account_id', '')) === '') {
+                $account = Account::query()
                     ->where('company_id', CompanyContext::id())
-                    ->where('code', StandardChart::PAYABLE)
+                    ->where('code', $code)
                     ->value('id');
 
-                if ($payable !== null) {
-                    $this->merge(['to_account_id' => $payable]);
+                if ($account !== null) {
+                    $this->merge(['to_account_id' => $account]);
                 }
             }
 
