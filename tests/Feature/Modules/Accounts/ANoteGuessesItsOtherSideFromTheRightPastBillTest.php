@@ -84,9 +84,9 @@ final class ANoteGuessesItsOtherSideFromTheRightPastBillTest extends TestCase
         $this->assertSame($rent, app(NoteAccounts::class)->defaultOther(Note::KIND_SERVICE_PROVIDER, Note::DEBIT, (int) $provider->id), '⛔ ৳১-এর বিল গোনা হলো না');
 
         // ⛔ নতুন দাখিলা, কিন্তু তাঁর পাওনা বাড়ায় না (তাঁকে দেওয়া, সাথে আরেক খরচ) — "শেষ বিল" নয়
-        $this->post([[$payable, '50', '0', true], [$other, '50', '0', false], [$cash, '0', '100', false]], $provider);
+        $this->book([[$payable, '50', '0', true], [$other, '50', '0', false], [$cash, '0', '100', false]], $provider);
         // ⛔ নতুন দাখিলা, পাওনা বাড়ায়, কিন্তু খরচটা ফেরত (Cr) — খরচে বসা নয়
-        $this->post([[$cash, '150', '0', false], [$payable, '0', '100', true], [$other, '0', '50', false]], $provider);
+        $this->book([[$cash, '150', '0', false], [$payable, '0', '100', true], [$other, '0', '50', false]], $provider);
 
         $this->assertSame($rent, app(NoteAccounts::class)->defaultOther(Note::KIND_SERVICE_PROVIDER, Note::DEBIT, (int) $provider->id),
             '⛔ শেষ বিল নয় — তাঁকে দেওয়া বা খরচ-ফেরতের দাখিলা থেকে খাত নিল');
@@ -107,11 +107,11 @@ final class ANoteGuessesItsOtherSideFromTheRightPastBillTest extends TestCase
     /** সেবাদাতার বিল — খরচ Dr / তাঁর প্রদেয় Cr, তাঁর নামে */
     private function bill(Supplier $provider, int $expense, string $amount): void
     {
-        $this->post([[$this->id(StandardChart::VENDOR_PAYABLE), '0', $amount, true], [$expense, $amount, '0', false]], $provider);
+        $this->book([[$this->id(StandardChart::VENDOR_PAYABLE), '0', $amount, true], [$expense, $amount, '0', false]], $provider);
     }
 
     /** @param list<array{0: int, 1: string, 2: string, 3: bool}> $lines খাত, Dr, Cr, পক্ষের সারি কি না */
-    private function post(array $lines, Supplier $provider): void
+    private function book(array $lines, Supplier $provider): void
     {
         app(PostingEngine::class)->post(
             sourceType: 'test.note_guess',
