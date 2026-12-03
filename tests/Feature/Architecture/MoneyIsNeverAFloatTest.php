@@ -322,6 +322,8 @@ class MoneyIsNeverAFloatTest extends TestCase
         'app/Core/Engines/Dashboard/Stat.php' => 'শতাংশ বদল — দেখানোর সংখ্যা, আর গতকাল ০ হলে null',
         'app/Core/Engines/Dashboard/DashboardEngine.php' => 'তুলনা — লেখাটায় সব সংখ্যা শূন্য কি না',
         'app/Modules/Inventory/Resources/views/stock/overview.blade.php' => 'বারের উচ্চতা ও শতাংশ — CSS-এর জন্য',
+        // ⭐ লিকুইড গ্লাসের নিয়ন্ত্রণ (মালিক, ২ ডিসেম্বর ২০২৬) — স্বচ্ছতা ০–০.৪, চকচকে ০–১.৫: পর্দার CSS মান, টাকা নয়; কোথাও খাতা বা মেলানোয় যায় না
+        'app/Core/Support/GlassPrefs.php' => 'কাচের স্বচ্ছতা আর চকচকের মাপ (০–১.৫) — CSS-এর মান, টাকা নয়',
     ];
 
     /**

@@ -18,7 +18,7 @@
             <button type="button" data-wall="{{ $key }}" data-src="{{ asset('looks/glass/'.$wall['file']) }}" data-light="{{ $wall['light'] ? '1' : '0' }}"
                     aria-pressed="{{ $prefs['wall'] === $key ? 'true' : 'false' }}" title="{{ $wall['label'] }}" aria-label="{{ $wall['label'] }}"
                     @click="pickWall"
-                    class="size-9 rounded-[10px] border-2 border-white/40 bg-cover bg-center aria-pressed:border-white aria-pressed:ring-2 aria-pressed:ring-[#0a84ff]"
+                    class="size-9 rounded-[10px] border-2 border-white/40 bg-cover bg-center aria-pressed:border-white aria-pressed:ring-2"
                     style="background-image: url('{{ asset('looks/glass/'.$wall['file']) }}')"></button>
         @endforeach
     </div>
@@ -27,7 +27,7 @@
         <label class="mt-1 flex items-center justify-between gap-2 text-xs font-medium">
             <span>{{ __('glass.'.$label) }}</span>
             <input type="range" name="{{ $key }}" min="{{ $ranges[$key][0] }}" max="{{ $ranges[$key][1] }}" step="{{ $steps[$key] }}"
-                   value="{{ $prefs[$key] }}" @input="slide" class="w-36 accent-[#0a84ff]">
+                   value="{{ $prefs[$key] }}" @input="slide" class="w-36">
         </label>
     @endforeach
 

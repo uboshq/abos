@@ -528,6 +528,8 @@ return [
         'salesforce' => 'Lightning blue',
         'linear' => 'Linear indigo',
         'crimson' => 'Crimson',
+        'material' => 'Material purple',
+        'apple' => 'Apple blue',
         'fiori' => 'Fiori blue',
         'netsuite' => 'Suite blue',
         'fluent' => 'Fluent blue',

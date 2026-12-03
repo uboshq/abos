@@ -608,6 +608,8 @@ return [
         'salesforce' => 'লাইটনিং নীল',
         'linear' => 'লিনিয়ার ইন্ডিগো',
         'crimson' => 'গাঢ় গোলাপি',
+        'material' => 'Material বেগুনি',
+        'apple' => 'Apple নীল',
         'fiori' => 'ফিওরি নীল',
         'netsuite' => 'স্যুট নীল',
         'fluent' => 'ফ্লুয়েন্ট নীল',

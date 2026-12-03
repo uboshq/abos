@@ -152,6 +152,8 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'system_admin.module.companies.preview' => 'lists the module switches that would change, writes nothing',
         'system_admin.look.preview.stop' => 'appearance preview',
         'theme.switch' => 'personal theme',
+        'look.glass' => 'personal Liquid Glass choices (wallpaper, glass), own row only',
+        'look.material' => 'personal Material colour scheme, own row only',
     ];
 
     /**
