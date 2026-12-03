@@ -975,3 +975,12 @@
     :root[data-ui='glass'] header[data-topbar] [data-company-branch] [data-shell-branch] { font-size: 16px !important; }
     :root[data-ui='glass'] header[data-topbar] [data-shell-search] { flex: 0 1 200px !important; width: 200px; }
 }
+/* নাম তবু কাটছিল (১৪৪০: "টেষ্ট কোম্পানী লি…", ১০২৪: "টে…") — Apple-এর টুলবারের মতো সরু পর্দায় ডান দিকের জিনিস ছোট হয়, কোম্পানির নাম নয় */
+@media (min-width: 1440px) and (max-width: 1799px) {
+    :root[data-ui='glass'] header[data-topbar] [data-shell-search] { flex: 0 1 170px !important; width: 170px; }
+}
+@media (min-width: 1024px) and (max-width: 1439px) {
+    :root[data-ui='glass'] header[data-topbar] [data-shell-search] { flex: 0 1 140px !important; width: 140px; }
+    :root[data-ui='glass'] header[data-topbar] [data-profile-identity] { display: none !important; }   /* ছবিটা থাকে */
+    :root[data-ui='glass'] header[data-topbar] [data-profile-menu] > button { padding: 0 3px !important; }
+}
