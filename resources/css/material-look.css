@@ -461,3 +461,31 @@
 :root[data-ui='material'] header[data-topbar] [data-shell-branch] { font: 500 16px/24px var(--m3-font) !important; }
 @media (min-width: 1024px) { :root[data-ui='material'] header[data-topbar] [data-shell-search] { margin-left: 32px !important; } }
 @media (min-width: 1440px) { :root[data-ui='material'] header[data-topbar] [data-shell-search] { margin-left: 72px !important; } }
+
+/* ══ মালিক, ৩ ডিসেম্বর (কাউন্টারের ছবি): পণ্যের তালিকা স্বচ্ছ — নিচের লেখা মিশে যায় ══
+   কারণ: কাউন্টারের "সব ঘর স্বচ্ছ" নিয়মটা ভাসমান অংশেও লাগছিল — ক্রেতা ও পণ্যের তালিকা, আর সব পপআপ (মজুদ নেই, বাকির সীমা,
+   অনুমোদন, খসড়া, লট বদল, টাকা নিন…) আর তাদের কালো পর্দা। Google-এর নিয়মে: তালিকা = menu (surface-container, কোণ ৪, ছায়া ২),
+   পপআপ = dialog (surface-container-high, কোণ ২৮, ছায়া ৩), পেছনে scrim (কালো ৩২%)। */
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.absolute.top-full[class*='z-'], [data-product-list]) {
+    background: var(--m3-surface-c) !important; border: 0 !important; border-radius: 4px !important; box-shadow: var(--m3-elev-2) !important; padding: 8px 0 !important;
+}
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.absolute.top-full[class*='z-'], [data-product-list]) button {
+    background: transparent !important; border: 0 !important; border-radius: 0 !important; color: var(--m3-on-surface) !important;
+    min-height: 48px; padding: 0 16px !important; font: 400 16px/24px var(--m3-font) !important; text-align: start;
+}
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.absolute.top-full[class*='z-'], [data-product-list]) button:is(:hover, :focus-visible, [aria-selected='true']) { background: var(--m3-hover) !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .fixed.inset-0[class*='bg-black/'] { background: rgb(0 0 0 / .32) !important; }
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .fixed.inset-0[class*='bg-black/'] > :is(div, section, form) {
+    background: var(--m3-surface-c-high) !important; border: 0 !important; border-radius: 28px !important; box-shadow: var(--m3-elev-3) !important;
+}
+
+/* বিলের মোট — মাথাটা উপরের বারের নীলে (মালিক: "বারের মতো ব্লু", যাতে মাথাটা চোখে পড়ে); বাকি যেমন আছে */
+:root[data-ui='material'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child {
+    background: #0d47a1 !important; border: 0 !important; border-radius: 12px !important; padding: 12px 16px !important; margin-bottom: 8px;
+}
+:root[data-ui='material'] main#main form[data-abos-counter] .ds-tot-card > .space-y-1:first-child > :first-child :is(span, span *) { color: #fff !important; }
+/* নিশ্চিত করুন — রঙিন: চালু হলে গাঢ় নীল (আগের মতো), খালি অবস্থায়ও হালকা নীল (ধূসর নয়) */
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) [data-page-primary]:is(:disabled, [aria-disabled='true']) {
+    background: #d3e3fd !important; color: #0b57d0 !important; opacity: 1 !important;
+}
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) [data-page-primary]:not(:disabled, [aria-disabled='true']) { background: #0d47a1 !important; color: #fff !important; }
