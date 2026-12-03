@@ -494,3 +494,28 @@
 /* নিশ্চিত বোতাম খালি অবস্থায় — চোখে পড়ার মতো নীল (#d3e3fd ধূসর মনে হত) */
 :root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) [data-page-primary]:is(:disabled, [aria-disabled='true']) { background: #a8c7fa !important; color: #041e49 !important; }
 :root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) [data-page-primary]:is(:disabled, [aria-disabled='true']) * { color: inherit !important; opacity: 1 !important; }
+
+/* ══ মালিক, ৩ ডিসেম্বর (আবার): "সব পপআপেই একই সমস্যা — দুই কাউন্টারেই" ══
+   কেনার কাউন্টারের পরিশোধ আর পরিবহন পপআপ নিজের সাদা জমিন আর পেছনের পর্দা (box-shadow) পায় counter-v2-purchase.css থেকে —
+   কাউন্টারের "সব স্বচ্ছ, ছায়া নেই" নিয়ম দুটোই মুছে দিয়েছিল। Google dialog: surface-container-high, কোণ ২৮, পেছনে scrim ৩২%। */
+:root[data-ui='material'] main#main form[data-abos-purchase] :is([data-purchase-deposit], [data-purchase-transport]) {
+    background: var(--m3-surface-c-high) !important; border-radius: 28px !important;
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / .32), var(--m3-elev-3) !important;
+}
+:root[data-ui='material'] main#main form[data-abos-purchase] :is([data-purchase-deposit], [data-purchase-transport]) .pv2-pophead {
+    background: var(--m3-surface-c-high) !important; color: var(--m3-on-surface) !important; text-shadow: none !important;
+}
+:root[data-ui='material'] main#main form[data-abos-purchase] :is([data-purchase-deposit], [data-purchase-transport]) .pv2-pophead :is(h2, h2 *, kbd) { color: var(--m3-on-surface) !important; }
+/* বিক্রির কাউন্টারের পপআপের পেছনের পর্দা আর কার্ড — একই নিয়ম আবার, যে কোনো ভাসমান section-এর জন্যও */
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-dialog, [role=dialog], [role=alertdialog] > div) {
+    background: var(--m3-surface-c-high) !important; border-radius: 28px !important; box-shadow: var(--m3-elev-3) !important;
+}
+/* মূল বোতাম (নিশ্চিত / মাল বুঝে নিন) কখনো আবছা নয় */
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) [data-page-primary] { opacity: 1 !important; filter: none !important; }
+
+/* ক্যালেন্ডার — তারিখের ঘরের ভিতরের ছোট বোতামে গোল বৃত্ত নয় (মালিক: "বৃত্তগুলো উঠায় দেও") — সব জায়গায় */
+:root[data-ui='material'] .relative > button.absolute.end-0.top-0,
+:root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .relative > button.absolute.end-0.top-0 {
+    border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 4px !important; color: var(--m3-on-surface-v) !important;
+}
+:root[data-ui='material'] .relative > button.absolute.end-0.top-0:hover { color: var(--m3-primary) !important; background: var(--m3-hover) !important; }
