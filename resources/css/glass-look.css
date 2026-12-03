@@ -845,7 +845,7 @@
 :root[data-ui='glass'] main#main form[data-abos-counter] :is(.ds-row2) { position: relative; z-index: 5 !important; }
 :root[data-ui='glass'] main#main form[data-abos-purchase] :is([data-purchase-head], .ds-head) { position: relative; z-index: 6 !important; }
 :root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.absolute.top-full[class*='z-'], [data-product-list]) {
-    background: rgb(28 14 50 / .90) !important; -webkit-backdrop-filter: blur(34px) saturate(180%) !important; backdrop-filter: blur(34px) saturate(180%) !important;
+    background: rgb(28 14 50 / .96) !important; -webkit-backdrop-filter: blur(34px) saturate(180%) !important; backdrop-filter: blur(34px) saturate(180%) !important;
     border: 1px solid rgb(255 255 255 / .22) !important; border-radius: 16px !important; box-shadow: 0 18px 48px rgb(10 0 22 / .55) !important; padding: 6px !important; z-index: 70 !important;
 }
 :root[data-ui='glass'][data-glass-light] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.absolute.top-full[class*='z-'], [data-product-list]) { background: rgb(255 255 255 / .92) !important; }
