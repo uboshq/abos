@@ -120,7 +120,7 @@ final class ThePackEngineTest extends TestCase
         $this->assertSame([], $this->engine()->refusals($this->product, [], $this->branchId, $this->tillId), '⛔ বন্ধ প্যাকের ঘর বিল আটকাল।');
 
         $this->set(null, null, true);
-        $this->assertSame(['dimensions', 'thickness', 'hinge_side', 'finish', 'make_date'],
+        $this->assertSame(['height', 'width', 'thickness', 'hinge_side', 'finish'],
             $this->engine()->fieldsFor($this->product, $this->branchId, $this->tillId)->pluck('key')->all(), '⛔ দরজার ঘর ঠিক নেই।');
 
         // শ্রেণি কোনো ধরনে বাঁধা নয় → সাধারণ পণ্য, বাড়তি ঘর নেই
@@ -134,14 +134,14 @@ final class ThePackEngineTest extends TestCase
         $this->set(null, null, true);
         $engine = $this->engine();
 
-        $missing = $engine->refusals($this->product, ['dimensions' => '7 × 3.25'], $this->branchId, $this->tillId);
+        $missing = $engine->refusals($this->product, ['height' => '7', 'width' => '3.25'], $this->branchId, $this->tillId);
         $this->assertCount(1, $missing, '⛔ খোলার দিক খালি থাকলেও বিল নিল।');
         $this->assertStringContainsString('খোলার দিক', $missing[0]);
         $this->assertStringContainsString('বিল নেওয়া যাবে না', $missing[0]);
 
-        $wrong = $engine->refusals($this->product, ['dimensions' => 'সাত ফুট', 'hinge_side' => 'উপরে', 'make_date' => '31-02-2026'], $this->branchId, $this->tillId);
-        $this->assertCount(3, $wrong, '⛔ ভুল মাপ, তালিকার বাইরের দিক বা অচল তারিখ পার পেল।');
+        $wrong = $engine->refusals($this->product, ['height' => 'সাত ফুট', 'width' => '3.25', 'hinge_side' => 'উপরে', 'finish' => 'সোনালি'], $this->branchId, $this->tillId);
+        $this->assertCount(3, $wrong, '⛔ ভুল মাপ, তালিকার বাইরের দিক বা ফিনিশ পার পেল।');
 
-        $this->assertSame([], $engine->refusals($this->product, ['dimensions' => '7 × 3.25', 'hinge_side' => 'ডানে', 'make_date' => '12-12-2026'], $this->branchId, $this->tillId), '⛔ ঠিক সারিও আটকাল।');
+        $this->assertSame([], $engine->refusals($this->product, ['height' => '7', 'width' => '3.25', 'hinge_side' => 'ডানে', 'finish' => 'বার্নিশ'], $this->branchId, $this->tillId), '⛔ ঠিক সারিও আটকাল।');
     }
 }
