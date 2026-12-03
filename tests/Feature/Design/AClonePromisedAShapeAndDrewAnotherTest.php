@@ -110,6 +110,12 @@ class AClonePromisedAShapeAndDrewAnotherTest extends TestCase
         'rose' => ['data-module-picker', 'data-modpick'],
         // ⓘ নীল প্যানেল (১৮ নভেম্বর ২০২৬) — ABOS-এরই, navy-র গড়নে; নিজের markup নেই, গড়ন CSS-এ ([[blue-look.css]])
         'blue' => [],
+
+        // ⭐ Google Material 3 (মালিক, ৩ ডিসেম্বর ২০২৬) — navigation rail ([[chrome/material]])
+        'material' => ['data-m3-nav'],
+
+        // ⭐ Apple Liquid Glass (মালিক, ২ ডিসেম্বর ২০২৬) — পুরো পর্দার পিছনের ছবি আর ভাঁজ-করা কাচের সাইডবার ([[chrome/glass]])
+        'glass' => ['data-glass-wall', 'data-glass-nav'],
     ];
 
     /**
@@ -414,6 +420,10 @@ class AClonePromisedAShapeAndDrewAnotherTest extends TestCase
             'dynamic' => 'none',
             'redwood' => 'none',
             'linear' => 'none',
+
+            /* Google M3 — মডিউল বাঁয়ের navigation rail-এ, উপরের বারে পটি নেই। Apple — সাইডবারে, toolbar-এ পটি নেই। */
+            'material' => 'none',
+            'glass' => 'none',
 
             /* ক্লাসিক কারও নকল নয় — টোকেনের মূল সেট, মেনু উপরে। */
             'classic' => 'modules',

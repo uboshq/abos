@@ -107,7 +107,7 @@ for (const name of Object.keys(SEEDS)) {
     css += block(base, light);
     css += block(base.split(',').map((s) => `${s}[data-theme='dark']`).join(','), dark);
     // বাছাইয়ের ছোট গোল নমুনা — রূপ যা-ই হোক, এই রঙের primary (আলো) দেখায়
-    css += `[data-m3-swatch='${name}']{--m3-swatch-fill:${light.primary};--m3-swatch-cont:${light['primary-container']};}\n`;
+    css += `:root[data-ui='material'] [data-m3-swatch='${name}']{--m3-swatch-fill:${light.primary};--m3-swatch-cont:${light['primary-container']};}\n`;
 }
 writeFileSync(new URL('../resources/css/material-colors.css', import.meta.url), css);
 console.log(Object.keys(SEEDS).map((n) => `${n} ${schemes(n)[0].primary} ${schemes(n)[1].primary}`).join('\n'));

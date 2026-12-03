@@ -528,7 +528,6 @@
 :root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .ds-picked-pill { color: var(--glass-ink) !important; border-left-color: #64b5ff !important; }
 
 /* ⓘ বাঁয়ের মেনুর দলের নাম আর বিন্দু — Apple-এর মতো ছোট ধূসর, রঙিন নয় */
-:root[data-ui='glass'] [data-site-map] :is([data-menu-fold-grp] > button, [data-menu-kind], .menu-fold-grp > :first-child) { color: var(--glass-ink-2) !important; }
 :root[data-ui='glass'] [data-site-map] [style*='background'][class*='rounded-full'] { background: var(--glass-ink-2) !important; }
 :root[data-ui='glass'] [data-site-map] svg { color: var(--glass-icon) !important; }
 
@@ -1091,3 +1090,7 @@
 :root[data-ui='glass'] .cq-orb-mark::before, :root[data-ui='glass'] .cq-orb-mark::after { display: none !important; }
 :root[data-ui='glass'] .cq-orb-mark { box-shadow: none !important; background: none !important; }
 :root[data-ui='glass'] .cq-btn:hover .cq-orb-mark svg { filter: none; }
+
+/* কাচের নিয়ন্ত্রণের নীল (বাছা ছবির আংটি, স্লাইডার) — Apple system blue #0a84ff (অন্ধকার); Blade-এ রং লেখা নিষেধ, তাই এখানে */
+:root[data-ui='glass'] [data-glass-controls] [data-wall][aria-pressed='true'] { --tw-ring-color: #0a84ff; }
+:root[data-ui='glass'] [data-glass-controls] input[type='range'] { accent-color: #0a84ff; }

@@ -196,6 +196,10 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         // ⓘ `blue` (নীল প্যানেল, ১৮ নভেম্বর ২০২৬) ABOS-এর নিজের নতুন রূপ, navy-র গড়নে — এই ন'টার একটাও নয়; নিচে আলাদা দাবি
         // ⓘ `rose` ১৯ নভেম্বর ২০২৬ থেকে নতুন "ABOS" — মালিকের অনুমোদিত নতুন রূপ, নিচে নিজের দাবি; বাকি আটটা অটুট
         unset($now['navy'], $now['blue'], $now['rose']);
+        // ⓘ `material` আর `glass` (মালিক, ২–৩ ডিসেম্বর ২০২৬: Google M3 আর Apple Liquid Glass) নতুন রূপ — এই ন'টার কোনোটা নয়;
+        //   ওদের নিজের দাবি TheMaterialLookKeepsEachPersonsColourTest আর TheGlassLookKeepsEachPersonsGlassTest-এ, আর নিচে মাথার সারিতে।
+        //   ন'টা পুরনো রূপ আগের মতোই হুবহু মেলানো হয় (AS_SHIPPED অপরিবর্তিত)।
+        unset($now['material'], $now['glass']);
 
         foreach ($now as $key => $look) {
             ksort($look);
@@ -321,7 +325,8 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         foreach (array_diff(Ui::keys(), ['rose']) as $other) {
             $this->assertSame('icons', Ui::moduleRail($other), "⛔ {$other}-এর রেল হারিয়েছে।");
             // ⓘ SAP (`tiles`) ২০ নভেম্বর ২০২৬ থেকে `none` — Fiori Horizon-এ breadcrumb-পটি নেই
-            $this->assertSame($other === 'tiles' ? 'none' : (Ui::wearsAbosShell($other) ? 'modulebar' : 'crumbs'), Ui::pathBar($other), "⛔ {$other}-এর মাথার সারি বদলেছে।");
+            // ⓘ Material আর Glass-এ breadcrumb-পটি নেই — Google M3 আর Apple HIG কোনোটাতেই নেই (মালিক, ২–৩ ডিসেম্বর ২০২৬)
+            $this->assertSame(in_array($other, ['tiles', 'material', 'glass'], true) ? 'none' : (Ui::wearsAbosShell($other) ? 'modulebar' : 'crumbs'), Ui::pathBar($other), "⛔ {$other}-এর মাথার সারি বদলেছে।");
         }
     }
 }

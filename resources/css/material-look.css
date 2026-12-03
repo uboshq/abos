@@ -520,13 +520,13 @@
 
 /* ══ চিহ্ন — Google-এর Material Symbols Outlined (মালিক, ৩ ডিসেম্বর: Google-এর নিয়মে, আইকনসহ) ══
    M3: নেভিগেশন রেলের চিহ্ন ২৪dp, outlined; বাছাই করা গন্তব্যে filled (FILL 1)। হরফ @fontsource-variable/material-symbols-outlined 5.3.9 */
-.m3-sym {
+:root[data-ui='material'] .m3-sym {
     font-family: 'Material Symbols Outlined Variable', 'Material Symbols Outlined'; font-weight: 400; font-style: normal; font-size: 24px; line-height: 1;
     letter-spacing: normal; text-transform: none; white-space: nowrap; word-wrap: normal; direction: ltr; display: inline-block;
     -webkit-font-feature-settings: 'liga'; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
     font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; color: var(--m3-on-surface-v);
 }
-.m3-sym-sm { font-size: 20px; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; }
+:root[data-ui='material'] .m3-sym-sm { font-size: 20px; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20; }
 :root[data-ui='material'] [data-m3-nav] [aria-current] .m3-sym { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; color: var(--m3-on-secondary-container); }
 
 /* কোপাইলটের চিহ্ন — নতুন তারা (বড় তারা + ডানে উপরে ছোট তারা), মগজ নয় (মালিক, ৩ ডিসেম্বর ২০২৬: "ok etai bosaw") */
@@ -539,19 +539,19 @@
 
 /* ══ রঙের ধাঁচের বাছাই (প্রোফাইল মেনু) — প্রতিটা গোল তার ধাঁচের primary; ভিতরে primary-container-এর আধখানা, Google-এর
    "Color" বাছাইয়ের মতো; বাছা গোলে ✓ আর দাগ (মালিক, ৩ ডিসেম্বর ২০২৬; রং [[material-colors.css]]) ══ */
-[data-m3-colors] [data-m3-swatch] {
+:root[data-ui='material'] [data-m3-colors] [data-m3-swatch] {
     position: relative; border: 0; cursor: pointer;
     background: linear-gradient(135deg, var(--m3-swatch-fill) 50%, var(--m3-swatch-cont) 50%);
     box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12);
 }
-[data-m3-colors] [data-m3-swatch]:hover { transform: scale(1.06); }
-[data-m3-colors] [data-m3-swatch]:focus-visible { outline: 2px solid var(--m3-primary, currentColor); outline-offset: 2px; }
-[data-m3-colors] [data-m3-swatch][aria-pressed='true'] { box-shadow: 0 0 0 2px var(--m3-surface-c-lowest, #fff), 0 0 0 4px var(--m3-on-surface, currentColor); }
-[data-m3-colors] [data-m3-swatch][aria-pressed='true']::after {
+:root[data-ui='material'] [data-m3-colors] [data-m3-swatch]:hover { transform: scale(1.06); }
+:root[data-ui='material'] [data-m3-colors] [data-m3-swatch]:focus-visible { outline: 2px solid var(--m3-primary, currentColor); outline-offset: 2px; }
+:root[data-ui='material'] [data-m3-colors] [data-m3-swatch][aria-pressed='true'] { box-shadow: 0 0 0 2px var(--m3-surface-c-lowest, #fff), 0 0 0 4px var(--m3-on-surface, currentColor); }
+:root[data-ui='material'] [data-m3-colors] [data-m3-swatch][aria-pressed='true']::after {
     content: ''; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; background: #fff;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-@media (prefers-reduced-motion: no-preference) { [data-m3-colors] [data-m3-swatch] { transition: transform .15s; } }
+@media (prefers-reduced-motion: no-preference) { :root[data-ui='material'] [data-m3-colors] [data-m3-swatch] { transition: transform .15s; } }
 
 /* ══ উপরের বারের চিহ্নও Google-এর Material Symbols Outlined — রেলের একই হরফ (মালিক, ৩ ডিসেম্বর: "আইকনসহ Google-এর নিয়মে 100%") ══
    M3 Top app bar / Icon buttons: ২৪dp outlined চিহ্ন, on-surface-variant। ☰ menu · খোঁজা search · ＋ add · অনুমোদন fact_check ·
