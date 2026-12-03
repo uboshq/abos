@@ -201,7 +201,7 @@
 :root[data-ui='material'] header[data-topbar] [data-profile-menu] > button:hover { background: var(--m3-hover) !important; }
 :root[data-ui='material'] header[data-topbar] [data-profile-menu] [data-profile-identity] { display: none !important; }
 :root[data-ui='material'] header[data-topbar] [data-profile-menu] > button [data-avatar] { width: 32px !important; height: 32px !important; font: 500 14px/1 var(--m3-font) !important; }
-:root[data-ui='material'] header[data-topbar] [data-profile-menu] > button > :not([data-avatar]):not([data-profile-identity]) { display: none !important; }
+:root[data-ui='material'] header[data-topbar] [data-profile-menu] > button > :not([data-avatar]):not(img):not([data-profile-identity]) { display: none !important; }
 /* বারের তালিকা আর কার্ড — menu: surface-container, কোণ ৪dp, elevation ২; অ্যাকাউন্ট কার্ড: কোণ ২৮dp */
 :root[data-ui='material'] header[data-topbar] .pops-onto-page { background: var(--m3-surface-c) !important; color: var(--m3-on-surface) !important; border: 0 !important; box-shadow: var(--m3-elev-2) !important; border-radius: 4px !important; }
 :root[data-ui='material'] header[data-topbar] [data-profile-menu] .pops-onto-page { border-radius: 28px !important; background: var(--m3-surface-c-high) !important; max-height: calc(100dvh - 76px); overflow-y: auto; overscroll-behavior: contain; }
@@ -423,3 +423,24 @@
 :root[data-ui='material'] .list-card :is(.list-card-label, .list-card-sub) { opacity: 1; color: var(--m3-on-surface-v); }
 :root[data-ui='material'] .list-card.is-on :is(.list-card-label, .list-card-sub) { color: inherit; }
 :root[data-ui='material'] .list-card-value { font-weight: 500 !important; }
+
+/* ══ মালিক, ৩ ডিসেম্বর (Material দেখে): ছবি আসে না · খোঁজা বড় · কোম্পানি-শাখা বড় করো · লোগো কোথায় ══ */
+/* ক. Google-এর নিজের অ্যাপের (Gmail/Drive) মতো: উপরের বার পুরো চওড়া — বাঁয়ে ☰, ঠিক তার পাশে লোগো; রেল বারের নিচ থেকে শুরু */
+@media (min-width: 768px) {
+    :root[data-ui='material'] aside[data-under-bar] { inset: 64px auto 0 0 !important; height: calc(100dvh - 64px) !important; }
+    :root[data-ui='material'] header[data-topbar] { padding-left: 80px !important; }
+    :root[data-ui='material'] [data-m3-nav] { padding-top: 76px !important; } /* FAB (৬৮–১২৪px) রেলের মাথায়, তার নিচে গন্তব্য */
+    :root[data-ui='material'] header[data-topbar] [data-shell-product] { margin-left: -4px; }
+}
+/* খ. খোঁজা — ছোট (সর্বোচ্চ ৫২০px, আগে ৭২০) */
+@media (min-width: 768px) { :root[data-ui='material'] header[data-topbar] [data-shell-search] { max-width: 520px !important; } }
+/* গ. কোম্পানি আর শাখা — বড়, চোখে পড়ে: ৪০px চিপ, নাম ১৬px, শাখা ১৫px; শাখা ১০২৪px পর্যন্ত দেখা যায় */
+:root[data-ui='material'] header[data-topbar] [data-shell-start] { height: 40px !important; padding: 0 10px 0 6px !important; border-radius: 10px !important; }
+:root[data-ui='material'] header[data-topbar] [data-shell-start] [data-company-initials] { width: 28px !important; height: 28px !important; font-size: 11px !important; }
+:root[data-ui='material'] header[data-topbar] [data-shell-start] :is(img) { max-height: 28px; }
+:root[data-ui='material'] header[data-topbar] [data-company-branch] > button { min-height: 38px !important; height: 38px; }
+:root[data-ui='material'] header[data-topbar] [data-company-branch] > button > span:first-child > span:first-child { font: 500 16px/22px var(--m3-font) !important; }
+:root[data-ui='material'] header[data-topbar] [data-shell-branch] { font: 500 15px/22px var(--m3-font) !important; color: var(--m3-primary) !important; }
+@media (min-width: 1024px) { :root[data-ui='material'] header[data-topbar] [data-shell-branch] { display: inline-flex !important; } }
+/* ঘ. প্রোফাইলের ছবি — ছবি <img> (আদ্যক্ষর নয়), আগের নিয়ম তাকেও লুকাচ্ছিল */
+:root[data-ui='material'] header[data-topbar] [data-profile-menu] > button > img { display: block !important; width: 32px !important; height: 32px !important; border-radius: 999px !important; object-fit: cover; }
