@@ -712,3 +712,9 @@
 :root[data-ui='glass']:not([data-glass-light]) [data-glass-nav] summary { color: #fff !important; text-shadow: 0 1px 3px rgb(20 0 40 / .7); }
 /* তালিকার বারের ছোট লেখা (নামান, কলাম) — পুরো সাদা */
 :root[data-ui='glass']:not([data-glass-light]) main :is(button, a, summary) > span.hidden { color: #fff; }
+/* পাশের তালিকা ছবির সবচেয়ে উজ্জ্বল কোণে বসে — তার কাচ একটু গাঢ় (মডিউলের নাম ৪.০৮ মাপা ছিল, দরকার ৪.৫) */
+:root[data-ui='glass']:not([data-glass-light]) [data-site-map] { --gdim: .50; }
+/* লেখচিত্রের মানের লেখা — রেখার নিজের রং কাচে ১.২–১.৮ ছিল; Apple-এর চার্টের মতো মূল লেখার রঙে (রেখা নিজের রঙেই থাকে) */
+:root[data-ui='glass']:not([data-glass-light]) [data-bar-value] { color: #fff !important; text-shadow: 0 1px 3px rgb(20 0 40 / .75); }
+/* ফিকে লেখা (শূন্য টাকা, "নেই") — কাচে তবু পড়া যায় */
+:root[data-ui='glass']:not([data-glass-light]) { --color-ink-disabled: rgb(255 255 255 / .66) !important; }
