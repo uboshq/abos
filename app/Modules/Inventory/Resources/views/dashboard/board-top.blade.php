@@ -25,7 +25,7 @@
         <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem">
             @foreach ($problems as $x)
                 @php $p = $paint[$x['severity']] ?? $paint['week']; @endphp
-                <a href="{{ $x['href'] }}" data-inv-problem="{{ $x['key'] }}"
+                <a href="{{ $x['href'] }}" data-inv-problem="{{ $x['key'] }}" data-sev="{{ $x['severity'] }}"
                    style="display: flex; flex-direction: column; gap: 0.25rem; border-radius: 1rem; padding: 0.75rem 0.875rem; background: {{ $p['bg'] }}; color: var(--color-dash-ffffff); box-shadow: 0 0.625rem 1.375rem {{ $p['glow'] }}; text-decoration: none">
                     <span style="display: flex; justify-content: space-between; align-items: center; gap: 0.375rem">
                         <span style="font-size: 0.75rem; font-weight: 700">{{ $x['label'] }}</span>
