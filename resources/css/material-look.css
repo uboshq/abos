@@ -663,3 +663,16 @@
 :root[data-ui='material'] .msgr button.on { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important; }
 /* ১২) প্রোফাইল মেনুর "লগআউট" — ABOS-এর danger লাল মেনুর জমিনে ৩.৯৪:১ → M3 error role (#B3261E আলোয়, #F2B8B5 অন্ধকারে) */
 :root[data-ui='material'] [data-profile-menu] form[action$='/logout'] button { color: var(--m3-error) !important; }
+
+/* ১৩) পাতার "ধরন"-এর রং (আদায় সবুজ, পরিশোধ লাল, অনুমোদন কমলা …) — ABOS-এর নিজের নকশা; Material-এ সব রূপের primary ধাঁচ থেকে
+       (Google: একটা অ্যাপে একটাই রঙের ধাঁচ), আর উপরের মোটা পাড় নেই। বাছা ট্যাবের সংখ্যা M3 badge (primary/on-primary)। */
+:root[data-ui='material'] [data-page-kind] { --kind: var(--m3-primary) !important; --kind-deep: var(--m3-primary) !important; }
+:root[data-ui='material'] [data-page-kind] [data-inbox-filters] { border-top: 0 !important; }
+:root[data-ui='material'] [data-page-kind] [data-list-tabs] a[aria-current] .num { background: var(--m3-primary) !important; color: var(--m3-on-primary) !important; }
+
+/* ১৪) ছাপায় এক সারি ধূসর, এক সারি সাদা (মালিক, ৩ ডিসেম্বর ২০২৬: "প্রিন্টের সময় তো আর মাউস রাখা যাবে না … একটা অ্যাশ, একটা সাদা")।
+       পর্দায় Google-এর নিয়মই (এক রং, দাগ আর মাউস রাখলে রং) — এটা কেবল @media print; ধূসর PDF-এর তালিকার একই #ececec ([[print/listing]])। */
+@media print {
+    :root[data-ui='material'] main#main table tbody > tr:nth-child(even) > td { background: #ececec !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    :root[data-ui='material'] main#main table tbody > tr:nth-child(odd) > td { background: #ffffff !important; }
+}
