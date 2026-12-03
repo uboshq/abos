@@ -42,7 +42,8 @@ form[data-abos-counter] .ds-picked-pill { font-size: 24px !important; color: #0b
 
 /* তথ্যের টাইল: গাঢ় রঙের ঢাল, সাদা লেখা, ৫৮px (নমুনা `.ib`) */
 form[data-abos-counter] .ds-stockrow { row-gap: 6px; margin-top: 6px; }
-form[data-abos-counter] .ds-sb { height: 58px; border: 0 !important; border-radius: 12px; padding: 6px 12px; color: #fff !important;
+/* ⓘ min-height, height নয় — স্কিমের চিপ ফ্রি বাক্সের মাথা উঁচু করলে নিচের "6 Carton" কেটে যেত, সব রূপে (মালিক, ৩ ডিসেম্বর ২০২৬) */
+form[data-abos-counter] .ds-sb { min-height: 58px; border: 0 !important; border-radius: 12px; padding: 6px 12px; color: #fff !important;
     background: linear-gradient(135deg, var(--sb-a), var(--sb-b)) !important; box-shadow: 0 3px 8px rgb(15 23 42 / .12);
     display: flex; flex-direction: column; justify-content: center; }
 form[data-abos-counter] .ds-sb * { color: #fff !important; }
