@@ -83,6 +83,18 @@ final class ThePackEngineTest extends TestCase
             $this->assertTrue($seeded->contains('key', $key), "⛔ চাবি {$key} নেই।");
         }
         $this->assertTrue($seeded->firstWhere('key', 'restaurant')->separate_screen, '⛔ রেস্টুরেন্ট আলাদা পর্দায় চিহ্নিত নয়।');
+
+        // ⭐ ১০৪টারই ঘরের সিদ্ধান্ত (মালিক: "১০৪টি তালিকা সব করো") — বীজের সারি = তালিকার সারি, দরকারি ঘরও সমান
+        $expected = KindCatalogue::fields();
+        $this->assertSame(104, count($expected), '⛔ কোনো ধরনের ঘরের সিদ্ধান্ত বাদ পড়েছে।');
+        $rows = \App\Modules\Pos\Models\KindField::query()->whereNull('company_id')->get();
+        $this->assertSame(array_sum(array_map('count', $expected)), $rows->count(), '⛔ বীজে ঘরের সংখ্যা তালিকার সমান নয়।');
+        $this->assertSame(
+            array_sum(array_map(fn (array $k): int => count(array_filter($k, fn (array $f): bool => $f['required'])), $expected)),
+            $rows->where('required', true)->count(),
+            '⛔ বাধ্যতামূলক ঘরের সংখ্যা মেলেনি।',
+        );
+        $this->assertSame(['imei'], $rows->where('business_kind_id', $seeded->firstWhere('key', 'mobile_phone')->id)->where('required', true)->pluck('key')->values()->all(), '⛔ মোবাইলে IMEI বাধ্যতামূলক নয়।');
         $this->assertFalse($seeded->firstWhere('key', 'supershop')->separate_screen);
     }
 
@@ -108,7 +120,7 @@ final class ThePackEngineTest extends TestCase
         $this->assertSame([], $this->engine()->refusals($this->product, [], $this->branchId, $this->tillId), '⛔ বন্ধ প্যাকের ঘর বিল আটকাল।');
 
         $this->set(null, null, true);
-        $this->assertSame(['size', 'thickness', 'hinge_side', 'finish', 'make_date'],
+        $this->assertSame(['dimensions', 'thickness', 'hinge_side', 'finish', 'make_date'],
             $this->engine()->fieldsFor($this->product, $this->branchId, $this->tillId)->pluck('key')->all(), '⛔ দরজার ঘর ঠিক নেই।');
 
         // শ্রেণি কোনো ধরনে বাঁধা নয় → সাধারণ পণ্য, বাড়তি ঘর নেই
@@ -122,14 +134,14 @@ final class ThePackEngineTest extends TestCase
         $this->set(null, null, true);
         $engine = $this->engine();
 
-        $missing = $engine->refusals($this->product, ['size' => '7 × 3.25'], $this->branchId, $this->tillId);
+        $missing = $engine->refusals($this->product, ['dimensions' => '7 × 3.25'], $this->branchId, $this->tillId);
         $this->assertCount(1, $missing, '⛔ খোলার দিক খালি থাকলেও বিল নিল।');
         $this->assertStringContainsString('খোলার দিক', $missing[0]);
         $this->assertStringContainsString('বিল নেওয়া যাবে না', $missing[0]);
 
-        $wrong = $engine->refusals($this->product, ['size' => 'সাত ফুট', 'hinge_side' => 'উপরে', 'make_date' => '31-02-2026'], $this->branchId, $this->tillId);
+        $wrong = $engine->refusals($this->product, ['dimensions' => 'সাত ফুট', 'hinge_side' => 'উপরে', 'make_date' => '31-02-2026'], $this->branchId, $this->tillId);
         $this->assertCount(3, $wrong, '⛔ ভুল মাপ, তালিকার বাইরের দিক বা অচল তারিখ পার পেল।');
 
-        $this->assertSame([], $engine->refusals($this->product, ['size' => '7 × 3.25', 'hinge_side' => 'ডানে', 'make_date' => '12-12-2026'], $this->branchId, $this->tillId), '⛔ ঠিক সারিও আটকাল।');
+        $this->assertSame([], $engine->refusals($this->product, ['dimensions' => '7 × 3.25', 'hinge_side' => 'ডানে', 'make_date' => '12-12-2026'], $this->branchId, $this->tillId), '⛔ ঠিক সারিও আটকাল।');
     }
 }

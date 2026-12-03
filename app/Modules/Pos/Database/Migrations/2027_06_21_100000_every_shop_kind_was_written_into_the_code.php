@@ -98,13 +98,13 @@ return new class extends Migration
         }
 
         $ids = DB::table('pos_business_kinds')->whereNull('company_id')->pluck('id', 'key');
-        foreach (KindCatalogue::FIELDS as $kind => $fields) {
-            foreach ($fields as $i => [$key, $bn, $en, $type, $required, $unit, $choices, $alt, $onReceipt]) {
+        foreach (KindCatalogue::fields() as $kind => $fields) {
+            foreach ($fields as $i => $f) {
                 DB::table('pos_kind_fields')->insert([
-                    'company_id' => null, 'business_kind_id' => $ids[$kind], 'key' => $key,
-                    'label_bn' => $bn, 'label_en' => $en, 'type' => $type, 'required' => $required,
-                    'unit' => $unit, 'choices' => $choices === null ? null : json_encode($choices, JSON_UNESCAPED_UNICODE),
-                    'alt_key' => $alt, 'on_receipt' => $onReceipt, 'sort' => $i + 1, 'created_at' => $now, 'updated_at' => $now,
+                    'company_id' => null, 'business_kind_id' => $ids[$kind], 'key' => $f['key'],
+                    'label_bn' => $f['bn'], 'label_en' => $f['en'], 'type' => $f['type'], 'required' => $f['required'],
+                    'unit' => $f['unit'], 'choices' => $f['choices'] === null ? null : json_encode($f['choices'], JSON_UNESCAPED_UNICODE),
+                    'alt_key' => $f['alt'], 'on_receipt' => $f['on_receipt'], 'sort' => $i + 1, 'created_at' => $now, 'updated_at' => $now,
                 ]);
             }
         }
