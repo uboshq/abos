@@ -1741,6 +1741,19 @@ final class VoucherService
         }
 
         /*
+         * ⓘ কাউন্টারের ড্রয়ার থেকে সেফে বা ব্যাংকে — ক্যাশিয়ার নিজের ড্রয়ার খালি করেন, সেফের ধারক সাক্ষী হয়ে পিন দেন
+         * ([[ShiftMovements]]; POS ধাপ ২)। ⛔ কেবল ঐ সেবার কাগজ, আর তাতেও ক্রেডিটের নগদ সারি ক্যাশিয়ারের নিজের ড্রয়ার হতে হয়
+         * — অন্যের বাক্স থেকে টাকা বের করার পথ এটা নয়।
+         */
+        if ($voucher->origin === Voucher::ORIGIN_SHIFT_MOVEMENT) {
+            $out = $voucher->lines->first(fn (VoucherLine $line) => bccomp((string) $line->credit, '0', 4) > 0)?->account;
+
+            if ($out !== null && $out->isCash() && CashTill::mayUse($userId, (int) $out->id)) {
+                return;
+            }
+        }
+
+        /*
          * ⭐ প্রতিটা নগদ সারি — গ৩, Accounts-Finance অডিট, ৪ অক্টোবর ২০২৬।
          *
          * ⛔ আগে কেবল প্রথম নগদ সারি দেখা হত: "Dr নিজের বাক্স / Cr সহকর্মীর বাক্স" লিখলে প্রথমটা নিজের, নিয়ম
