@@ -743,3 +743,6 @@
 :root[data-ui='material'] main#main [data-top-sections] [style*='border-top: 0.'] { border-top: 0 !important; }
 :root[data-ui='material'] main#main [data-top-sections] > * > section, :root[data-ui='material'] main#main [data-top-sections] > section { border-radius: 16px !important; }
 :root[data-ui='material'][data-theme='dark'] main#main [data-top-sections] [style*='background: var(--color-dash-ffffff)'] { background: var(--m3-surface-c-low) !important; color: var(--m3-on-surface) !important; }
+/* ঢাল থেকে কার্ডে আসা বাক্সের ভিতরের রঙিন লেখা (হালকা সবুজ/গোলাপি/হলুদ — গাঢ় ঢালের জন্য বানানো, ধূসর কার্ডে ফিকে) → কার্ডের লেখা;
+   টাকার অঙ্কের মোটা ভাব থাকে, রং নয় (M3: কার্ডের লেখা on-surface / on-surface-variant) */
+:root[data-ui='material'] main#main [data-top-sections] [style*='linear-gradient']:not([data-sev]) [style*='color:']:not([style*='background']) { color: inherit !important; opacity: 1 !important; }
