@@ -8,11 +8,11 @@
     $chosen = \App\Core\Support\MaterialColors::chosen(auth()->user());
 @endphp
 <div data-m3-colors x-data="materialColors" data-url="{{ route('look.material') }}"
-     class="border-t border-(--color-border) px-3 py-2 text-sm" role="radiogroup" aria-label="{{ __('material.colour') }}">
+     class="border-t border-(--color-border) px-3 py-2 text-sm" role="group" aria-label="{{ __('material.colour') }}">
     <p class="mb-1.5 font-semibold">{{ __('material.colour') }}</p>
     <div class="grid grid-cols-6 gap-1.5">
         @foreach (\App\Core\Support\MaterialColors::ALL as $key)
-            <button type="button" role="radio" data-m3-swatch="{{ $key }}" aria-checked="{{ $chosen === $key ? 'true' : 'false' }}"
+            <button type="button" data-m3-swatch="{{ $key }}" aria-pressed="{{ $chosen === $key ? 'true' : 'false' }}"
                     title="{{ __('material.'.$key) }}" aria-label="{{ __('material.'.$key) }}" @click="pick"
                     class="size-9 rounded-full"></button>
         @endforeach
