@@ -51,7 +51,8 @@ final class SalesIntelBoard
         $out = ['labels' => [], 'secondary' => [], 'primary' => []];
         for ($m = $start->copy(); $m->lessThanOrEqualTo($today); $m->addMonth()) {
             $ym = $m->format('Y-m');
-            $out['labels'][] = $m->translatedFormat('M y');
+            // ⓘ বারো মাসের নাম পাশাপাশি — বছর কেবল প্রথম মাসে আর জানুয়ারিতে, নইলে লেখা গায়ে গায়ে লাগে (গেট, ২ ডিসেম্বর ২০২৬)
+            $out['labels'][] = $m->month === 1 || $m->equalTo($start) ? $m->translatedFormat('M y') : $m->translatedFormat('M');
             foreach (['secondary', 'primary'] as $kind) {
                 $out[$kind][] = (string) ($rows->first(fn ($r) => $r->ym === $ym && $r->kind === $kind)?->total ?? '0');
             }

@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int|null $parent_id
  * @property string $level
  * @property string $code
- * @property string $name_bn
+ * @property string|null $name_bn
  * @property string|null $name_en
  * @property int|null $manager_user_id
  * @property bool $is_active

@@ -34,7 +34,7 @@ return [
     // ⓘ ব্যবসার ভাগে, বিক্রয়ের ঠিক পরে (বিক্রয় ৫০, অফার ৫২ বিক্রয়ের ভিতরে, রেস্তোরাঁ ৬০)
     'nav' => ['section' => 'business', 'order' => 55],
 
-    'depends_on' => ['master_data', 'customer', 'sales'],
+    'depends_on' => ['master_data', 'customer', 'sales', 'inventory'],
 
     'dashboard' => \App\Modules\SalesIntel\Dashboard\SalesIntelDashboard::class,
 
@@ -47,9 +47,9 @@ return [
         'master' => [
             ['label' => 'sales_intel::menu.geography', 'icon' => 'globe', 'route' => 'sales_intel.geography.index', 'permission' => 'sales_intel.master.view'],
             // ⭐ ধাপ ২ — তৈরি (১ ডিসেম্বর ২০২৬)
-            ['label' => 'sales_intel::menu.distributors', 'icon' => 'truck', 'route' => 'sales_intel.distributors.index', 'permission' => 'sales_intel.master.view'],
-            ['label' => 'sales_intel::menu.outlets', 'icon' => 'store', 'route' => 'sales_intel.outlets.index', 'permission' => 'sales_intel.master.view'],
-            ['label' => 'sales_intel::menu.routes', 'icon' => 'map', 'route' => 'sales_intel.routes.index', 'permission' => 'sales_intel.master.view'],
+            ['label' => 'sales_intel::menu.distributors', 'icon' => 'building', 'route' => 'sales_intel.distributors.index', 'permission' => 'sales_intel.master.view'],
+            ['label' => 'sales_intel::menu.outlets', 'icon' => 'customer', 'route' => 'sales_intel.outlets.index', 'permission' => 'sales_intel.master.view'],
+            ['label' => 'sales_intel::menu.routes', 'icon' => 'globe', 'route' => 'sales_intel.routes.index', 'permission' => 'sales_intel.master.view'],
             ['label' => 'sales_intel::menu.team', 'icon' => 'people', 'route' => 'sales_intel.team.index', 'permission' => 'sales_intel.master.view'],
             $soon('products', 'products'),
         ],
@@ -57,16 +57,17 @@ return [
             // ⭐ ধাপ ৩ — তৈরি (১ ডিসেম্বর ২০২৬)
             ['label' => 'sales_intel::menu.ims', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'secondary'], 'permission' => 'sales_intel.entry.create'],
             // ⭐ নমুনা v3-এর পর্দা ৭ ও ৮ — তৈরি (২ ডিসেম্বর ২০২৬)
-            ['label' => 'sales_intel::menu.delivery', 'icon' => 'truck', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'delivery'], 'permission' => 'sales_intel.entry.create'],
+            ['label' => 'sales_intel::menu.delivery', 'icon' => 'challan', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'delivery'], 'permission' => 'sales_intel.entry.create'],
             ['label' => 'sales_intel::menu.returns', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'return'], 'permission' => 'sales_intel.entry.create'],
             ['label' => 'sales_intel::menu.collection', 'icon' => 'list', 'route' => 'sales_intel.collections.index', 'permission' => 'sales_intel.view'],
             ['label' => 'sales_intel::menu.primary', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'primary'], 'permission' => 'sales_intel.entry.create'],
             $soon('distributor-summary', 'distributor_summary'),
             $soon('reconcile', 'reconcile'),
-            $soon('incentive-schemes', 'incentive_schemes'),
-            $soon('incentive-calc', 'incentive_calc'),
-            $soon('budget', 'budget'),
-            $soon('targets', 'targets'),
+            // ⭐ নমুনা v3-এর পর্দা ১০–১১ (abos-82) — ইনসেনটিভের নিয়ম ও হিসাব, বাজেট ও লক্ষ্য
+            ['label' => 'sales_intel::menu.incentive_schemes', 'icon' => 'list', 'route' => 'sales_intel.incentives.index', 'permission' => 'sales_intel.view'],
+            ['label' => 'sales_intel::menu.incentive_calc', 'icon' => 'list', 'route' => 'sales_intel.incentives.index', 'route_params' => ['tab' => 'calc'], 'permission' => 'sales_intel.view'],
+            ['label' => 'sales_intel::menu.budget', 'icon' => 'list', 'route' => 'sales_intel.targets.index', 'route_params' => ['tab' => 'budget'], 'permission' => 'sales_intel.view'],
+            ['label' => 'sales_intel::menu.targets', 'icon' => 'list', 'route' => 'sales_intel.targets.index', 'permission' => 'sales_intel.view'],
             $soon('forecast', 'forecast'),
         ],
         'approval' => [
@@ -74,15 +75,13 @@ return [
             $soon('submitted', 'submitted'),
         ],
         'reports' => [
-            // ⭐ নমুনা v3-এর পর্দা ১২ — রিপোর্ট ইঞ্জিনে ([[SalesIntelReports]]); ৫ আর ১১ লক্ষ্য-ইনসেনটিভের টেবিল এলে
+            // ⭐ নমুনা v3-এর পর্দা ১২ — রিপোর্ট ইঞ্জিনে ([[SalesIntelReports]]); বারোটাই, নমুনার ক্রমে (৫ ইনসেনটিভ, ১১ বাজেট — fe/si-targets)
             ...array_map(
                 fn (string $slug, string $label) => ['label' => 'sales_intel::menu.'.$label, 'icon' => 'list', 'route' => 'sales_intel.report.show',
                     'route_params' => ['slug' => $slug], 'permission' => 'sales_intel.report'],
-                ['daily-ims', 'delivery', 'lifting', 'distributor-summary', 'collection', 'sr-daily', 'by-area', 'by-region', 'by-division', 'by-month'],
-                ['r_daily_ims', 'r_delivery', 'r_lifting', 'r_distributor', 'r_collection', 'r_am_daily', 'r_rsm', 'r_dsm', 'r_national', 'r_annual'],
+                ['daily-ims', 'delivery', 'lifting', 'distributor-summary', 'incentive', 'collection', 'sr-daily', 'by-area', 'by-region', 'by-division', 'budget', 'by-month'],
+                ['r_daily_ims', 'r_delivery', 'r_lifting', 'r_distributor', 'r_incentive', 'r_collection', 'r_am_daily', 'r_rsm', 'r_dsm', 'r_national', 'r_budget', 'r_annual'],
             ),
-            $soon('r-incentive', 'r_incentive'),
-            $soon('r-budget', 'r_budget'),
         ],
         'settings' => [
             ['label' => 'sales_intel::menu.settings', 'icon' => 'settings', 'route' => 'sales_intel.settings', 'permission' => 'sales_intel.settings.manage'],
@@ -106,10 +105,16 @@ return [
         'sales_intel.collection.match',
         // ⭐ রিপোর্ট (নমুনা v3-এর পর্দা ১২)
         'sales_intel.report',
+        // ⭐ লক্ষ্য ও বাজেট (পর্দা ১০) — লেখা/জমা, আর GM/CEO-র অনুমোদন (নিজের জমায় নয়); ইনসেনটিভের নিয়ম ও হিসাব (পর্দা ১১)
+        'sales_intel.target.manage',
+        'sales_intel.target.approve',
+        'sales_intel.incentive.manage',
     ],
 
     'role_templates' => [
-        'Manager' => ['sales_intel.view', 'sales_intel.master.view', 'sales_intel.master.manage', 'sales_intel.entry.create', 'sales_intel.entry.approve', 'sales_intel.report'],
+        'Manager' => ['sales_intel.view', 'sales_intel.master.view', 'sales_intel.master.manage', 'sales_intel.entry.create', 'sales_intel.entry.approve', 'sales_intel.report',
+            // ⓘ লক্ষ্য লেখা আর ইনসেনটিভের নিয়ম — হ্যাঁ; লক্ষ্যের অনুমোদন (GM/CEO) — না, সেটা মালিক নিজে বা যাঁকে দেন
+            'sales_intel.target.manage', 'sales_intel.incentive.manage'],
         // ⓘ ব্যাংক মেলানো হিসাবরক্ষকের কাজ — যেমন বিক্রয়ের জমার দাবি মেলানো (`sales.claim.match`)
         'Accountant' => ['sales_intel.view', 'sales_intel.collection.match', 'sales_intel.report'],
     ],
@@ -117,8 +122,15 @@ return [
     // ⭐ রিপোর্টের সংজ্ঞা — ReportEngine এখান থেকে নিবন্ধন করে (নমুনা v3-এর পর্দা ১২)
     'reports' => [\App\Modules\SalesIntel\Reports\SalesIntelReports::class],
 
+    // ⓘ এন্ট্রির তালিকার ছাঁকনি — সারাংশের অঙ্ক থেকে সেই সারির এন্ট্রিগুলো খোলে ([[SalesIntelReports::entries()]]); নাম `si_`-দিয়ে, অন্য মডিউলের সাথে না মিশতে
+    'report_filters' => [
+        'si_distributor_id' => \App\Modules\SalesIntel\Reports\Filters\DistributorFilter::class,
+        'si_sr_id' => \App\Modules\SalesIntel\Reports\Filters\SrFilter::class,
+        'si_geo_id' => \App\Modules\SalesIntel\Reports\Filters\GeoFilter::class,
+    ],
+
     // ⭐ অনুমোদন ABOS-এর ইঞ্জিনে (পরিকল্পনা §৫) — ছক না থাকলে স্বয়ংক্রিয় পাশ নেই, AM-এর যাচাই ([[EntryService]])
-    'approvals' => ['entry' => 'sales_intel::message.entry_approval'],
+    'approvals' => ['entry' => 'sales_intel::message.entry_approval', 'target_plan' => 'sales_intel::target.approval'],
 
     // ⓘ এলাকার গাছ — একই নামের ঘর দুবার বসলে নকল-পাহারা সতর্ক করে (কাজ আটকায় না; মালিক, ১৮ নভেম্বর ২০২৬)
     'duplicates' => [
@@ -126,7 +138,10 @@ return [
     ],
 
     'listeners' => [
-        \App\Core\Events\ApprovalDecided::class => [\App\Modules\SalesIntel\Listeners\MoveTheEntryOnItsDecision::class],
+        \App\Core\Events\ApprovalDecided::class => [
+            \App\Modules\SalesIntel\Listeners\MoveTheEntryOnItsDecision::class,
+            \App\Modules\SalesIntel\Listeners\MoveTheTargetPlanOnItsDecision::class,
+        ],
     ],
 
     /*

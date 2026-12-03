@@ -14,7 +14,7 @@
         ['key' => 'owner', 'label' => __('sales_intel::field.owner_phone'),
          'render' => fn ($d) => trim(($d->owner_name ?? '').($d->phone ? ' · '.$d->phone : ''), ' ·') ?: '—'],
         ['key' => 'territory', 'label' => __('sales_intel::field.territory'), 'width' => '12rem',
-         'render' => fn ($d) => $d->territory?->name_bn ?? '—'],
+         'render' => fn ($d) => $d->territory?->name_bn ?? $d->territory?->name_en ?? '—'],
         ['key' => 'abos', 'label' => __('sales_intel::field.abos_linked'), 'width' => '8rem',
          'render' => fn ($d) => new \Illuminate\Support\HtmlString($d->abos_linked
              ? '<span class="rounded-full bg-(--color-badge-success-bg) px-2 py-0.5 text-xs font-semibold text-(--color-badge-success-ink)">'.e(__('sales_intel::message.linked')).'</span>'
@@ -59,6 +59,7 @@
 
         <x-ui.table
             :grand="$grand"
+            :view-url="fn ($d) => route('sales_intel.distributors.edit', $d)"
             :compact="\App\Core\Support\Ui::compact()"
             :empty="$q ? __('core.empty.no_results') : __('sales_intel::message.no_distributors')"
             :rows="$distributors"

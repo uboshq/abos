@@ -16,7 +16,7 @@
         'mode' => old('mode', $entry?->mode),
         'gross' => old('gross', $entry && $entry->mode === 'value' ? $entry->gross_amount : ''),
         'ret' => old('return', $entry && $entry->mode === 'value' ? $entry->return_amount : ''),
-        'discount' => old('discount', $entry?->discount_amount && (float) $entry->discount_amount > 0 ? $entry->discount_amount : ''),
+        'discount' => old('discount', $entry?->discount_amount !== null && bccomp((string) $entry->discount_amount, '0', 4) > 0 ? $entry->discount_amount : ''),
         'lines' => $entry?->lines->map(fn ($l) => ['product_id' => $l->product_id, 'qty' => $l->qty, 'qty_returned' => $l->qty_returned, 'qty_free' => $l->qty_free, 'qty_reached' => $l->qty_reached, 'reason' => $l->reason, 'rate' => $l->rate])->all() ?? [],
     ];
     $cell = 'h-9 w-16 rounded-(--radius-field) border border-(--color-border-strong) bg-(--color-surface-app) px-2 text-end num';

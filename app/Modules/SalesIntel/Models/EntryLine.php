@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Models;
 
+use App\Core\Concerns\BelongsToCompanyThroughParent;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,7 +31,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class EntryLine extends Model
 {
+    // ⓘ বিলের সারির একই তিন: কোম্পানি মাথার এন্ট্রি দিয়ে, বাইরের id, আর প্রতিটা বদল নিরীক্ষায় (Architecture-এর পাহারা)
+    use BelongsToCompanyThroughParent;
+    use HasPublicId;
+    use IsAudited;
+
     public $timestamps = false;
+
+    protected function companyParent(): string
+    {
+        return 'entry';
+    }
 
     protected $table = 'si_entry_lines';
 
@@ -37,6 +50,18 @@ class EntryLine extends Model
     protected function casts(): array
     {
         return ['rate' => 'decimal:4', 'qty' => 'decimal:3', 'qty_reached' => 'decimal:3', 'qty_returned' => 'decimal:3', 'qty_free' => 'decimal:3', 'amount' => 'decimal:4', 'line_no' => 'integer'];
+    }
+
+    /** ⓘ অডিট-সারি কার খাতায় — মাথার এন্ট্রির কোম্পানিতে (সারির নিজের কোম্পানি-ঘর নেই; [[DeliveryOrderLine]]-এর একই নিয়ম) */
+    public function auditCompanyId(): ?int
+    {
+        return $this->entry?->company_id;
+    }
+
+    /** ⓘ এন্ট্রির শাখা নেই — ডিস্ট্রিবিউটরের হিসাব এলাকার গাছ ধরে, ABOS-এর শাখা ধরে নয় */
+    public function auditBranchId(): ?int
+    {
+        return null;
     }
 
     /** @return BelongsTo<Entry, $this> */

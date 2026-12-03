@@ -41,6 +41,7 @@
             :empty="$q ? __('core.empty.no_results') : __('sales_intel::message.no_routes')"
             :rows="$routes" :columns="$columns" />
         <x-ui.pager :rows="$routes" />
+        <x-ui.list-totals :rows="$routes" :columns="$columns" />
     </div>
     </x-ui.filter-layout>
 </x-layouts.app>
