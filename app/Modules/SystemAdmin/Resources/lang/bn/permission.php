@@ -94,6 +94,8 @@ return [
         'purchase.settlement' => 'হিসাব মেটানো',
         'purchase.cost' => 'ক্রয়ের খরচ (আনা-নামানো)',
 
+        'pos' => 'পুরো POS কাউন্টার মডিউল',
+        'pos.settings' => 'POS-এর ব্যবসার ধরন ও ঘরের সেটিং',
         'restaurant' => 'পুরো রেস্টুরেন্ট মডিউল',
         'restaurant.kitchen' => 'রান্নাঘর',
         'restaurant.production' => 'রান্না',

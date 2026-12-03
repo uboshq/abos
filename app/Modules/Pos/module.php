@@ -21,6 +21,9 @@ return [
 
     'depends_on' => ['master_data', 'accounts', 'inventory', 'sales'],
 
+    // ⓘ বিক্রয়ের ভাগে, রেস্টুরেন্টের (৬০) আগে — POS আর রেস্টুরেন্ট একই কাউন্টার ইঞ্জিন ভাগ করে
+    'nav' => ['section' => 'business', 'order' => 58],
+
     'permissions' => [
         'pos.view',
         'pos.settings.view',

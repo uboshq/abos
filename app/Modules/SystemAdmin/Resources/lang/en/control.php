@@ -48,6 +48,7 @@ return [
         'notification' => 'SMS, email and app messages',
         'promotion' => 'Offers, free goods and commission',
         'purchase' => 'Purchase orders, goods received and supplier bills',
+        'pos' => 'Shop counter, business kinds and their fields',
         'restaurant' => 'Tables, orders and the kitchen',
         'sales' => 'Quotations, orders, delivery, invoices and collection',
         'supplier' => 'Suppliers, principals and payables',

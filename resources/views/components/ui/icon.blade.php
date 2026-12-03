@@ -96,6 +96,8 @@
         /* থালা ও ছুরি-কাঁটা — রেস্টুরেন্ট একটা সাজানোর স্তর, রান্নাঘর
            তার ভেতরের একটা পর্দা মাত্র (৩ সেপ্টেম্বর ২০২৬) */
         'restaurant' => '🍽️',
+        /* দোকানের কাউন্টার — POS ও শিল্প-প্যাক (মালিক, ৪ ডিসেম্বর ২০২৬) */
+        'pos' => '🏪',
         'approval' => '✅',
         'governance' => '⚖️',
         'system_admin' => '🛡️',
@@ -144,7 +146,7 @@
     $moduleTiles = [
         'dashboard' => 'layout-dashboard', 'master_data' => 'library', 'customer' => 'handshake', 'promotion' => 'gift',
         'supplier' => 'factory', 'sales' => 'truck', 'purchase' => 'package-open', 'inventory' => 'warehouse',
-        'accounts' => 'book-open', 'finance' => 'landmark', 'hr' => 'users', 'restaurant' => 'utensils',
+        'accounts' => 'book-open', 'finance' => 'landmark', 'hr' => 'users', 'restaurant' => 'utensils', 'pos' => 'store',
         'approval' => 'circle-check-big', 'governance' => 'scale', 'system_admin' => 'shield-check', 'backup' => 'database-backup',
         'documents' => 'folder-open', 'fixed_assets' => 'building-2', 'executive' => 'gauge', 'assistant' => 'brain',
         'notification' => 'bell', 'messaging' => 'messages-square', 'mail' => 'mail-open', 'credit_control' => 'credit-card',
@@ -248,6 +250,9 @@
            আর সিলুয়েটটা তবু রেস্টুরেন্টই বলে */
         'restaurant' => '<circle cx="10" cy="12" r="6.5"/><circle cx="10" cy="12" r="2.6"/>'
             .'<path d="M18.5 4v7M21 4v7M19.75 11v9"/>',
+        /* দোকানের সামনেটা — ছাউনি আর দরজা (POS কাউন্টার) */
+        'pos' => '<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>'
+            .'<path d="M5 12v8h14v-8M10 20v-5h4v5"/>',
 
         /*
          * ব্যাকআপ — চোঙা ও ফেরার তীর, ঢাল নয়।
