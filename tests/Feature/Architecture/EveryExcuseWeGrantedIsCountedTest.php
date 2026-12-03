@@ -559,11 +559,14 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⓘ ৫৭২ → ৫৭৩ (২৮ নভেম্বর ২০২৬, মালিকের সিদ্ধান্ত ১-খ — তাঁর ok-এ ছাদ বাড়ানো): +১ TheListThatGrowsForever…::WHOLE_ON_PURPOSE
     //   `MailController` — মেইলের পাতা নিজে কোনো তালিকা আনে না; চিঠি সার্ভারেই পাতা ভাগ। ঠিকানা আর টেমপ্লেট আসলেই ৫০-এ ভাগ হয় (ছাড় নয়)।
     // ⓘ ৫৭৩ → ৫৭১ (২৮ নভেম্বর ২০২৬): ঠিকানা আর টেমপ্লেট এখন সত্যিই ৫০-এ ভাগ — NOT_REALLY_A_LIST থেকে ২টা সারি গেল, ছাদও ২ নামল
+    // ⓘ ৫৭১ → ৫৭২ (২ ডিসেম্বর ২০২৬, fe/docs-inbox-fav, মালিকের হয়ে abos-20-এর ok): +১ EveryListCarriesItsTotalsBarTest::EXEMPT
+    //   `Documents/…/inbox.blade.php` — অনুমোদনের বোর্ডের নকল, নমুনার নিজের মোট আর পাতা বদল; পট্টি একই গোনা দুবার দেখাত
     // ⓘ ৫৭১ → ৫৭৬ (৩ ডিসেম্বর ২০২৬, মালিকের ok: "১ নাম্বারটা তোমার পরামর্শ করো") — Liquid Glass আর Material-এর নিজের পছন্দ:
     //   +২ ANY_SIGNED_IN_USER `look.glass`, `look.material` — কেবল নিজের users.look_prefs (ছবি, কাচ, রঙের ধাঁচ, মেনুর ধরন), `theme.switch`-এর মতো;
     //   +২ EXCLUDED একই দুই দরজা — কাগজ বানায় না, শাখার ছাপ লাগে না; +১ FLOAT_IS_DELIBERATE `GlassPrefs` — কাচের স্বচ্ছতা/চকচক (০–১.৫), CSS-এর মান, টাকা নয়।
     //   ⓘ মেনু খোলার ধরন একই `look.material`-এ জমা — নতুন দরজা নয়, তাই নতুন ছাড়ও নয়
-    private const CEILING = 576;
+    //   ⓘ দুই দফা একসাথে (৩ ডিসেম্বর ২০২৬, fe/demo-1204): ৫৭১ + ১ (ডকুমেন্টের ইনবক্স) + ৫ (Glass/Material) = ৫৭৭
+    private const CEILING = 577;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
