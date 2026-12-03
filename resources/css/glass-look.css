@@ -879,3 +879,30 @@
 /* ক্রেতার তালিকা কাটছিল — মাথার কার্ড (.ds-head) ভিতরের জিনিস নিজের কিনারায় কেটে দেয় (overflow hidden), ২৬৫px তালিকার কেবল একটা দাগ দেখা যেত */
 :root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) :is(.ds-head, .ds-top, .ds-row2, [data-purchase-head]) { overflow: visible !important; }
 :root[data-ui='glass'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .ds-top { position: relative; z-index: 6; }
+
+/* ══ কাউন্টার মোডের উপরের ফিতা — নীল নয়, কাচ (মালিক, ৩ ডিসেম্বর: "লিকুইড গ্লাসে নীল ব্যাকগ্রাউন্ড কেন?") ══
+   ফিতার নীল রং অংশের ভিতরেই লেখা (style="background: var(--color-brand-700)") — সব রূপে এক; কাচে বদলানো বাদ পড়েছিল।
+   এখন উপরের বারের মতো: ফিতাটা স্বচ্ছ, প্রতিটা অংশ আলাদা কাচের ক্যাপসুল (লোগো · কাউন্টার মোড · কোম্পানি · শাখা · বন্ধ করুন)। */
+:root[data-ui='glass'] [data-counter-strip] {
+    background: transparent !important; height: 56px !important; gap: 10px !important; padding: 8px 16px !important; color: var(--glass-ink) !important;
+}
+:root[data-ui='glass'] [data-counter-strip]::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(rgb(10 0 22 / .35), transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+:root[data-ui='glass'] [data-counter-strip] > :is(span, button) {
+    height: 40px; display: inline-flex; align-items: center; padding: 0 14px !important; border-radius: 999px !important;
+    background: var(--cap-bg) !important; border: 1px solid var(--cap-line); box-shadow: var(--cap-shadow);
+    -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%); color: var(--glass-ink) !important;
+}
+:root[data-ui='glass'] [data-counter-strip] > span:first-child { padding: 0 12px !important; }
+:root[data-ui='glass'] [data-counter-strip] > span:nth-child(2) { color: #ffd60a !important; font-size: 13px !important; } /* কাউন্টার মোড — Apple হলুদ লেখা, জমিন কাচ */
+:root[data-ui='glass'] [data-counter-strip] [data-counter-branch] { background: rgb(255 214 10 / .22) !important; color: #ffe58a !important; border: 1px solid rgb(255 214 10 / .45); }
+:root[data-ui='glass'] [data-counter-strip] b { color: var(--glass-ink) !important; text-shadow: 0 1px 3px rgb(20 0 40 / .6); }
+:root[data-ui='glass'] [data-counter-strip] > span.ms-auto { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0 !important; }
+:root[data-ui='glass'] [data-counter-strip] [data-counter-close] {
+    height: 40px; padding: 0 16px !important; border-radius: 999px !important; background: var(--cap-bg) !important; border: 1px solid var(--cap-line); box-shadow: var(--cap-shadow);
+    color: #ff6961 !important; -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
+}
+:root[data-ui='glass'][data-glass-light] [data-counter-strip] > span:nth-child(2) { color: #9a6700 !important; }
+:root[data-ui='glass'][data-glass-light] [data-counter-strip] [data-counter-branch] { color: #7a5200 !important; }
