@@ -669,3 +669,10 @@
 :root[data-ui='material'] [data-page-kind] { --kind: var(--m3-primary) !important; --kind-deep: var(--m3-primary) !important; }
 :root[data-ui='material'] [data-page-kind] [data-inbox-filters] { border-top: 0 !important; }
 :root[data-ui='material'] [data-page-kind] [data-list-tabs] a[aria-current] .num { background: var(--m3-primary) !important; color: var(--m3-on-primary) !important; }
+
+/* ১৪) ছাপায় এক সারি ধূসর, এক সারি সাদা (মালিক, ৩ ডিসেম্বর ২০২৬: "প্রিন্টের সময় তো আর মাউস রাখা যাবে না … একটা অ্যাশ, একটা সাদা")।
+       পর্দায় Google-এর নিয়মই (এক রং, দাগ আর মাউস রাখলে রং) — এটা কেবল @media print; ধূসর PDF-এর তালিকার একই #ececec ([[print/listing]])। */
+@media print {
+    :root[data-ui='material'] main#main table tbody > tr:nth-child(even) > td { background: #ececec !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    :root[data-ui='material'] main#main table tbody > tr:nth-child(odd) > td { background: #ffffff !important; }
+}
