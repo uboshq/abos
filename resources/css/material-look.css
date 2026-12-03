@@ -629,3 +629,37 @@
 :root[data-ui='material'] main#main [data-row-next] > details > summary.bg-\(--color-brand-500\) { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important; }
 :root[data-ui='material'] main#main [data-row-next] > details > summary.bg-\(--color-brand-500\) * { color: inherit !important; }
 :root[data-ui='material'] main#main [data-row-next] > details > summary.border { border-color: var(--m3-outline) !important; color: var(--m3-on-surface-v) !important; }
+
+/* ══ পুরো সফটওয়্যারের লেখা-পড়ার মাপ, বেগুনি ধাঁচ (৩ ডিসেম্বর, ১২০ পাতা): ══
+   ৮) বিক্রয়/হিসাব/মজুদের বোর্ডের "সমস্যা" টালি — ABOS-এর রঙিন ঢালে সাদা লেখা (হালকা প্রান্তে ১.৬:১)। Google M3: filled card, তীব্রতা
+      colour role-এ — জরুরি error-container, আজ tertiary-container, এই সপ্তাহ secondary-container, ঠিক আছে surface-container-high।
+      বাইরের বাক্স M3 card (লাল ছায়া আর উপরের মোটা লাল পাড় নয়)। */
+:root[data-ui='material'] main#main :is([data-sales-problems], [data-acc-problems], [data-inv-problems]) {
+    background: var(--m3-surface-c-lowest) !important; box-shadow: none !important; border-top: 0 !important; border-radius: 12px !important; color: var(--m3-on-surface) !important;
+}
+:root[data-ui='material'][data-theme='dark'] main#main :is([data-sales-problems], [data-acc-problems], [data-inv-problems]) { background: var(--m3-surface-c-low) !important; }
+:root[data-ui='material'] main#main :is([data-sales-problems], [data-acc-problems], [data-inv-problems]) > div span { color: var(--m3-on-surface-v) !important; }
+:root[data-ui='material'] main#main :is([data-sales-problem], [data-acc-problem], [data-inv-problem]) {
+    background: var(--m3-surface-c-high) !important; color: var(--m3-on-surface) !important; box-shadow: none !important; border-radius: 12px !important;
+}
+:root[data-ui='material'] main#main :is([data-sales-problem], [data-acc-problem], [data-inv-problem])[data-sev='urgent'] { background: var(--m3-error-container) !important; color: var(--m3-on-error-container) !important; }
+:root[data-ui='material'] main#main :is([data-sales-problem], [data-acc-problem], [data-inv-problem])[data-sev='today'] { background: var(--m3-tertiary-container) !important; color: var(--m3-on-tertiary-container) !important; }
+:root[data-ui='material'] main#main :is([data-sales-problem], [data-acc-problem], [data-inv-problem])[data-sev='week'] { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important; }
+:root[data-ui='material'] main#main :is([data-sales-problem], [data-acc-problem], [data-inv-problem]) span { color: inherit !important; opacity: 1 !important; }
+/* তীব্রতার ছোট চিপ আর "দেখুন →" — M3 outlined/tonal চিপ, টালির নিজের লেখার রঙে */
+:root[data-ui='material'] main#main :is([data-sales-problem], [data-acc-problem], [data-inv-problem]) > span:first-child > span:last-child { background: transparent !important; border: 1px solid currentColor; }
+:root[data-ui='material'] main#main :is([data-sales-problem], [data-acc-problem], [data-inv-problem]) > span:last-child { background: var(--m3-surface-c-lowest) !important; color: var(--m3-on-surface) !important; border-radius: 8px !important; }
+
+/* ৯) অনুমোদনের তালিকার যোগফল-বাক্স — মাথায় ABOS-এর রঙিন ঢাল আর সাদা লেখা ধরে নেওয়া; Material-এ বাক্স সাদা, তাই সাদায় সাদা (১:১) */
+:root[data-ui='material'] [data-page-kind] [data-inbox-totals] > :first-child { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important; }
+:root[data-ui='material'] [data-page-kind] [data-inbox-totals] > :first-child * { color: inherit !important; }
+
+/* ১০) ধাপের পটি (ক্রয় আদেশ…) — চলতি ধাপ primary-তে, কিন্তু ছোট লেখা ink-muted থেকে যেত (১.৪৫:১) → on-primary */
+:root[data-ui='material'] .stage-strip .is-now, :root[data-ui='material'] .stage-strip .is-now * { color: var(--m3-on-primary) !important; }
+:root[data-ui='material'] .stage-strip .is-now { background: var(--m3-primary) !important; }
+
+/* ১১) বার্তা — "নতুন বার্তা" WhatsApp-সবুজে সাদা (৩.০৩:১) → M3 FAB-রঙ (primary-container); বাছা ছাঁকনি-চিপ secondary-container */
+:root[data-ui='material'] .msgr .newb { background: var(--m3-primary-container) !important; color: var(--m3-on-primary-container) !important; border-radius: 16px !important; }
+:root[data-ui='material'] .msgr button.on { background: var(--m3-secondary-container) !important; color: var(--m3-on-secondary-container) !important; }
+/* ১২) প্রোফাইল মেনুর "লগআউট" — ABOS-এর danger লাল মেনুর জমিনে ৩.৯৪:১ → M3 error role (#B3261E আলোয়, #F2B8B5 অন্ধকারে) */
+:root[data-ui='material'] [data-profile-menu] form[action$='/logout'] button { color: var(--m3-error) !important; }
