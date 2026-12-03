@@ -1011,3 +1011,54 @@
     box-shadow: inset 1px 1px 0 rgb(255 255 255 / calc(var(--gs) * .42)), 0 10px 28px rgb(10 0 22 / .18) !important;
 }
 :root[data-ui='glass'] main#main form[data-abos-purchase] [data-purchase-totals] div[style*='--color-success'] { border-radius: 22px 22px 0 0 !important; }
+
+/* ══ মালিক, ৩ ডিসেম্বর (ভাউচার দেখে) ══ */
+/* ক. নিচে আটকে থাকা বোতামের সারি (ভাউচার, সব ফর্মের form-actions, কেনার টাকা দেওয়া) — উপরের বারের মতো ঘোলা কাচ:
+      পিছনের লেখা ভিতর দিয়ে দেখা যায় না, বোতামের লেখা নিচের লেখার সাথে মেশে না, চাপতে অসুবিধা নেই */
+:root[data-ui='glass'] main#main .sticky[class*='bottom-(--spacing'] {
+    background: rgb(24 8 44 / .62) !important; -webkit-backdrop-filter: blur(30px) saturate(170%) !important; backdrop-filter: blur(30px) saturate(170%) !important;
+    border: 1px solid rgb(255 255 255 / .24) !important; border-top: 1px solid rgb(255 255 255 / .34) !important; border-radius: 22px !important;
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / .22), 0 -8px 30px rgb(10 0 22 / .30) !important; z-index: 20 !important;
+}
+:root[data-ui='glass'][data-glass-light] main#main .sticky[class*='bottom-(--spacing'] { background: rgb(255 255 255 / .72) !important; }
+/* টেবিলের আটকানো কলাম আর নিচের মোটের সারি — স্ক্রলে পিছনের সারির লেখা মিশত */
+:root[data-ui='glass'] main#main :is(td.sticky, th.sticky, tfoot.sticky, .sticky.bottom-0) {
+    background: rgb(30 14 52 / .78) !important; -webkit-backdrop-filter: blur(20px) !important; backdrop-filter: blur(20px) !important;
+}
+:root[data-ui='glass'][data-glass-light] main#main :is(td.sticky, th.sticky, tfoot.sticky, .sticky.bottom-0) { background: rgb(255 255 255 / .80) !important; }
+/* খ. পাতার নাম (টাকা নেওয়া, তালিকার নাম) — একটু ছোট */
+:root[data-ui='glass'] main#main :is([data-voucher-header] h1, form[data-page-kind] h1, [data-money-hero] [data-page-title], main > div > h1) { font-size: 21px !important; line-height: 28px !important; }
+:root[data-ui='glass'] main#main [data-money-hero] [data-page-title] { font-size: 22px !important; line-height: 28px !important; }
+/* গ. কাগজের অবস্থার চিপ (অনুমোদনের অপেক্ষায় হবে, খসড়া, নিশ্চিত…) — সাদা নয়: নিজের রঙের স্বচ্ছ কাচ, লেখা সেই রঙের হালকা রূপ */
+:root[data-ui='glass']:not([data-glass-light]) .paper-state {
+    background: color-mix(in srgb, var(--ps-fg) 30%, transparent) !important; border-color: color-mix(in srgb, var(--ps-fg) 60%, transparent) !important;
+    color: color-mix(in srgb, var(--ps-fg) 22%, #fff) !important; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+:root[data-ui='glass']:not([data-glass-light]) .paper-state * { color: inherit !important; }
+/* ঘ. ডানের কার্ডের রঙিন মাথা (হিসাবের সারাংশ সবুজ, খাতায় যা যাবে নীল, নিয়ন্ত্রণ বেগুনি) — আলাদা নিরেট পট্টি নয়;
+      একই কাচের ভিতরে সেই রঙের হালকা আভা, উপরের গোল কোণাসহ, নিচে একটা সরু দাগ */
+:root[data-ui='glass'] [data-page-kind] [data-voucher-summary] > h2 { background: color-mix(in srgb, var(--color-kind-receipt) 34%, transparent) !important; }
+:root[data-ui='glass'] [data-page-kind] [data-voucher-ledger] > h2,
+:root[data-ui='glass'] [data-page-kind] [data-voucher-ledger] > div:first-child { background: color-mix(in srgb, var(--color-kind-fact-who) 34%, transparent) !important; }
+:root[data-ui='glass'] [data-page-kind] [data-voucher-controls] > h2 { background: color-mix(in srgb, var(--color-kind-fact-what) 34%, transparent) !important; }
+:root[data-ui='glass'] [data-page-kind] [data-voucher-aside] > :is(section, [data-boxed]) > :is(h2, [data-voucher-ledger] > div:first-child),
+:root[data-ui='glass'] [data-page-kind] [data-voucher-ledger] > div:first-child {
+    border-bottom: 1px solid rgb(255 255 255 / .35) !important; color: var(--glass-ink) !important; text-shadow: var(--glass-text-shadow);
+}
+/* সারাংশের "খাতে উঠবে (নিট)" — আলাদা সাদা-পাড়ের বাক্স নয়; একই কাচে হালকা সবুজ আভার গোল পট্টি */
+:root[data-ui='glass'] [data-page-kind] .money-net {
+    background: color-mix(in srgb, var(--color-kind-receipt) 24%, transparent) !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; border-radius: 12px !important;
+}
+:root[data-ui='glass'] [data-page-kind] .money-net :is(dt, dd, span, b) { color: var(--glass-ink) !important; }
+/* ঙ. কাউন্টারে ক্রেতা / সরবরাহকারী — প্রতিষ্ঠানের নাম আলাদা রঙে (হালকা আকাশি) আর মোটা; নিচের সারি মোটা নয়;
+      পয়েন্টের নাম আরেক রঙে (Apple হলুদ) উজ্জ্বল — "রহিম স্টোর · কিশোরগঞ্জ পয়েন্ট" এক নজরে (মালিক, ৩ ডিসেম্বর) */
+:root[data-ui='glass']:not([data-glass-light]) main#main :is(form[data-abos-counter] [data-customer-name], form[data-abos-purchase] [data-supplier-name]) {
+    color: #8fe3ff !important; font-weight: 800 !important; text-shadow: 0 1px 3px rgb(10 0 30 / .6) !important;
+}
+:root[data-ui='glass'][data-glass-light] main#main :is(form[data-abos-counter] [data-customer-name], form[data-abos-purchase] [data-supplier-name]) { color: #0060a8 !important; font-weight: 800 !important; }
+:root[data-ui='glass'] main#main form[data-abos-counter] [data-point-chip] {
+    background: rgb(255 214 10 / .18) !important; border: 1px solid rgb(255 214 10 / .55) !important; color: #ffe066 !important; font-weight: 600 !important;
+}
+:root[data-ui='glass'][data-glass-light] main#main form[data-abos-counter] [data-point-chip] { color: #8a5a00 !important; }
+:root[data-ui='glass'] main#main form[data-abos-counter] .ds-party :is(.ds-pmeta, .ds-pmeta b, [data-point-chip] ~ span, [data-point-chip] ~ span *) { font-weight: 400 !important; }
+:root[data-ui='glass'] main#main form[data-abos-purchase] [data-supplier-credit] :is(span, b) { font-weight: 400 !important; }
