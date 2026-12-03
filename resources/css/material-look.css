@@ -681,3 +681,23 @@
        উপরে গেলে সরু ধূসর দাগ দেখা দেয় (মালিক, ৩ ডিসেম্বর ২০২৬: "সবসময় থাকলে অড লাগে")। স্ক্রল চলে আগের মতোই। */
 :root[data-ui='material'] [data-m3-nav] { scrollbar-width: thin; scrollbar-color: transparent transparent !important; }
 :root[data-ui='material'] [data-m3-nav]:is(:hover, :focus-within) { scrollbar-color: var(--m3-outline-v) transparent !important; }
+
+/* ১৬) নিচের বার (মালিক, ৩ ডিসেম্বর ২০২৬: "ওকে, এরকম করেই") — Google-এর অ্যাপে পাতার নিচে বার নেই। নোটিশ থাকলে কেবল চলন্ত লেখা,
+       M3 Snackbar-এর মতো: নিচে মাঝখানে ভাসমান, inverse-surface, কোণ ৪dp, elevation-3, পাশে ⏸। নোটিশ না থাকলে কিছুই নেই।
+       ABOS লোগো, "Powered by", "©" এখানে নয় — প্রোফাইল মেনুর নিচে ([[shell/profile-menu]] data-menu-legal)। */
+:root[data-ui='material'] { --spacing-status-bar: 0px !important; }
+:root[data-ui='material']:has(footer[data-footer] [data-ticker]) { --spacing-status-bar: 72px !important; }
+:root[data-ui='material'] footer[data-footer]:not(:has([data-ticker])) { display: none !important; }
+:root[data-ui='material'] footer[data-footer]:has([data-ticker]) {
+    display: flex !important; left: 50% !important; right: auto !important; bottom: 16px !important; transform: translateX(-50%);
+    width: min(640px, calc(100vw - var(--m3-rail) - 32px)); margin-left: calc(var(--m3-rail) / 2); height: 48px !important;
+    background: var(--m3-inverse-surface) !important; color: var(--m3-inverse-on-surface) !important; border: 0 !important;
+    border-radius: 4px !important; box-shadow: var(--m3-elev-3) !important; padding: 0 8px 0 16px !important; gap: 8px !important; z-index: 40 !important;
+}
+:root[data-ui='material'] footer[data-footer] > :not([data-ticker]) { display: none !important; }
+:root[data-ui='material'] footer[data-footer] [data-ticker] { border: 0 !important; padding: 0 !important; }
+:root[data-ui='material'] footer[data-footer] [data-ticker] :is(a, span, button, svg) { color: var(--m3-inverse-on-surface) !important; }
+:root[data-ui='material'] footer[data-footer] [data-ticker] [data-ticker-toggle] { color: var(--m3-inverse-primary) !important; width: 40px; height: 40px; border-radius: 999px; }
+@media (max-width: 767px) {
+    :root[data-ui='material'] footer[data-footer]:has([data-ticker]) { bottom: calc(var(--spacing-bottom-nav-bar, 80px) + 8px) !important; width: calc(100vw - 16px); margin-left: 0; }
+}

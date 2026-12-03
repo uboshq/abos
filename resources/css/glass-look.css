@@ -1094,3 +1094,18 @@
 /* কাচের নিয়ন্ত্রণের নীল (বাছা ছবির আংটি, স্লাইডার) — Apple system blue #0a84ff (অন্ধকার); Blade-এ রং লেখা নিষেধ, তাই এখানে */
 :root[data-ui='glass'] [data-glass-controls] [data-wall][aria-pressed='true'] { --tw-ring-color: #0a84ff; }
 :root[data-ui='glass'] [data-glass-controls] input[type='range'] { accent-color: #0a84ff; }
+
+/* নিচের বার (মালিক, ৩ ডিসেম্বর ২০২৬: "ওকে, এরকম করেই") — Apple-এর অ্যাপে পাতার নিচে বার নেই। নোটিশ থাকলে কেবল চলন্ত লেখা, নিচে
+   মাঝখানে একটা ভাসমান কাচের ক্যাপসুলে (পাশে ⏸); নোটিশ না থাকলে কিছুই নেই। লোগো, "Powered by", "©" প্রোফাইল মেনুর নিচে। */
+:root[data-ui='glass'] { --spacing-status-bar: 0px !important; }
+:root[data-ui='glass']:has(footer[data-footer] [data-ticker]) { --spacing-status-bar: 64px !important; }
+:root[data-ui='glass'] footer[data-footer]:not(:has([data-ticker])) { display: none !important; }
+:root[data-ui='glass'] footer[data-footer]:has([data-ticker]) {
+    display: flex !important; left: 50% !important; right: auto !important; bottom: 14px !important; transform: translateX(-50%);
+    width: min(640px, calc(100vw - 32px)); height: 44px !important; border-radius: 999px !important; padding: 0 6px 0 18px !important; z-index: 40 !important;
+}
+:root[data-ui='glass'] footer[data-footer] > :not([data-ticker]) { display: none !important; }
+:root[data-ui='glass'] footer[data-footer] [data-ticker] { border: 0 !important; padding: 0 !important; }
+@media (max-width: 767px) {
+    :root[data-ui='glass'] footer[data-footer]:has([data-ticker]) { bottom: calc(var(--spacing-bottom-nav-bar, 80px) + 8px) !important; width: calc(100vw - 16px); }
+}

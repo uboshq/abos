@@ -176,5 +176,13 @@
                 {{ __('core.action.logout') }}
             </button>
         </form>
+
+        {{-- ⭐ Material আর Liquid Glass-এ নিচের বার নেই (Google/Apple-এর অ্যাপে পাতার নিচে বার থাকে না) — পরিচয় আর স্বত্বের লাইন
+             তাই এখানে, প্রোফাইল মেনুর একদম নিচে ছোট লেখায়, Google-এর অ্যাকাউন্ট মেনুর মতো (মালিক, ৩ ডিসেম্বর ২০২৬: "ওকে, এরকম করেই") --}}
+        @if (in_array(\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen($user?->ui)), ['material', 'glass'], true))
+            <p class="border-t border-(--color-border) px-3 py-2 text-2xs text-(--color-ink-muted)" data-menu-legal>
+                Powered by <b class="font-semibold">UNIVER BANGLADESH</b> · © {{ now()->year }} {{ __('core.brand.rights') }}
+            </p>
+        @endif
     </div>
 </div>
