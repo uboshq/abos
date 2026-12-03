@@ -532,3 +532,7 @@
 /* ফিকে লেখা (শূন্য টাকা "0.00", "নেই") — বোতাম নয়, পড়ার লেখা; on-surface-variant (৩৮%-এ ২.৫৬ মাপা ছিল) */
 :root[data-ui='material'] { --color-ink-disabled: #5f6368 !important; }
 :root[data-ui='material'][data-theme='dark'] { --color-ink-disabled: #9aa0a6 !important; }
+/* "অনুমোদিত, পোস্ট হয়নি" সংখ্যা — `pops-onto-page` ক্লাসের জন্য মেনুর ছায়া/জমিন পেত; Google-এর badge: লাল, ছায়া নেই, চিহ্নের কোণায় */
+:root[data-ui='material'] header[data-topbar] [data-signed-unposted] > .pops-onto-page[data-signed-unposted-count] {
+    background: var(--m3-error) !important; color: var(--m3-on-error) !important; box-shadow: none !important; border-radius: 999px !important; top: 4px !important; inset-inline-end: 4px !important; bottom: auto !important;
+}
