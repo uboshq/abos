@@ -15,7 +15,7 @@
     @php $adding = request()->boolean('add') || $errors->any(); @endphp
     <div class="space-y-4">
         <div class="flex flex-wrap items-center gap-3">
-            <h1 class="text-xl font-bold text-(--color-page-title,var(--color-ink))">{{ __('sales_intel::menu.collection') }}</h1>
+            <h1 class="text-xl font-bold" data-page-title>{{ __('sales_intel::menu.collection') }}</h1>
             <nav class="flex gap-1" aria-label="{{ __('sales_intel::menu.collection') }}">
                 @foreach (\App\Modules\SalesIntel\Http\Controllers\CollectionController::TABS as $t)
                     <a href="{{ route('sales_intel.collections.index', array_filter(['tab' => $t, 'q' => request('q')])) }}" @if ($tab === $t) aria-current="page" @endif
@@ -51,25 +51,20 @@
             </form>
         @endif
 
-        <form method="GET" class="flex items-center gap-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-2">
-            <input type="hidden" name="tab" value="{{ $tab }}">
-            <label class="sr-only" for="col-q">{{ __('sales_intel::message.collection_search') }}</label>
-            <input id="col-q" type="search" name="q" value="{{ request('q') }}" autocomplete="off" placeholder="{{ __('sales_intel::message.collection_search') }}"
-                   class="h-9 flex-1 rounded-(--radius-field) border border-(--color-border) px-3">
-            <x-ui.button type="submit" tone="secondary">{{ __('sales_intel::action.show') }}</x-ui.button>
-        </form>
 
         <div data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-            <table class="w-full text-sm">
+            {{-- ⓘ অন্য সব তালিকার একই টুলবার — খোঁজা, দৃশ্য, নামানো ([[ToolbarTest]]; ৪ ডিসেম্বর ২০২৬) --}}
+            <x-ui.toolbar :title="__('sales_intel::menu.collection')" :quiet="['tab']" :search-placeholder="__('sales_intel::message.collection_search')" />
+            <table class="ui-list w-full text-sm">
                 <thead class="bg-(--color-surface-sunken) text-xs text-(--color-ink-muted)"><tr>
-                    <th class="px-3 py-2 text-start">{{ __('sales_intel::field.date') }}</th>
-                    <th class="px-3 py-2 text-start">{{ __('sales_intel::field.distributor') }}</th>
-                    <th class="px-3 py-2 text-start">{{ __('sales_intel::field.method') }}</th>
-                    <th class="px-3 py-2 text-start">{{ __('sales_intel::field.reference') }}</th>
-                    <th class="px-3 py-2 text-start">{{ __('sales_intel::field.bank') }}</th>
-                    <th class="px-3 py-2 text-end">{{ __('sales_intel::field.amount') }}</th>
-                    <th class="px-3 py-2 text-start">{{ __('sales_intel::field.match') }}</th>
-                    <th class="px-3 py-2 text-start">{{ __('sales_intel::field.action') }}</th>
+                    <th class="text-start">{{ __('sales_intel::field.date') }}</th>
+                    <th class="text-start">{{ __('sales_intel::field.distributor') }}</th>
+                    <th class="text-start">{{ __('sales_intel::field.method') }}</th>
+                    <th class="text-start">{{ __('sales_intel::field.reference') }}</th>
+                    <th class="text-start">{{ __('sales_intel::field.bank') }}</th>
+                    <th class="text-end">{{ __('sales_intel::field.amount') }}</th>
+                    <th class="text-start">{{ __('sales_intel::field.match') }}</th>
+                    <th class="text-start">{{ __('sales_intel::field.action') }}</th>
                 </tr></thead>
                 <tbody>
                     @forelse ($rows as $e)
@@ -79,19 +74,19 @@
                             $late = $status === 'claimed' && $days > \App\Modules\SalesIntel\Http\Controllers\CollectionController::LATE_AFTER_DAYS;
                         @endphp
                         <tr class="border-t border-(--color-border) align-top">
-                            <td class="px-3 py-2 tabular-nums">{{ $e->entry_date->format('d-m-Y') }}</td>
-                            <td class="px-3 py-2">{{ $e->distributor?->name }}</td>
-                            <td class="px-3 py-2">{{ __('sales_intel::message.method.'.$e->getAttribute('method')) }}</td>
-                            <td class="px-3 py-2" translate="no">{{ $e->reference ?? '—' }}</td>
-                            <td class="px-3 py-2">{{ $e->getAttribute('bank_name') ?? '—' }}</td>
-                            <td class="px-3 py-2 text-end font-semibold num">{{ $money($e->net_amount) }}</td>
-                            <td class="px-3 py-2">
+                            <td class="tabular-nums">{{ $e->entry_date->format('d-m-Y') }}</td>
+                            <td>{{ $e->distributor?->name }}</td>
+                            <td>{{ __('sales_intel::message.method.'.$e->getAttribute('method')) }}</td>
+                            <td translate="no">{{ $e->reference ?? '—' }}</td>
+                            <td>{{ $e->getAttribute('bank_name') ?? '—' }}</td>
+                            <td class="text-end font-semibold num">{{ $money($e->net_amount) }}</td>
+                            <td>
                                 <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $late ? $chip['unmatched'] : ($chip[$status] ?? '') }}">
                                     {{ __('sales_intel::message.match.'.$status) }}@if ($late) · {{ __('sales_intel::message.days', ['n' => $days]) }}@endif
                                 </span>
                                 @if ($e->decision_note && $status === 'unmatched')<div class="mt-1 text-xs text-(--color-ink-muted)">{{ $e->decision_note }}</div>@endif
                             </td>
-                            <td class="px-3 py-2">
+                            <td>
                                 @if ($canMatch && $status !== 'matched')
                                     <details class="relative">
                                         <summary class="cursor-pointer list-none rounded px-2 text-lg text-(--color-ink-muted) hover:bg-(--color-surface-sunken)" aria-label="{{ __('sales_intel::field.action') }}">⋯</summary>
@@ -110,12 +105,12 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="px-3 py-6 text-center text-(--color-ink-muted)">{{ __('sales_intel::message.nothing_here') }}</td></tr>
+                        <tr><td colspan="8" class="text-center text-(--color-ink-muted)">{{ __('sales_intel::message.nothing_here') }}</td></tr>
                     @endforelse
                 </tbody>
                 <tfoot class="bg-(--color-surface-sunken) font-bold"><tr>
-                    <td class="px-3 py-2" colspan="5">{{ __('sales_intel::message.collection_total', ['count' => $counts['all'], 'matched' => $money($sums['matched']), 'claimed' => $money($sums['claimed']), 'unmatched' => $money($sums['unmatched'])]) }}</td>
-                    <td class="px-3 py-2 text-end num">{{ $money($sums['all']) }}</td><td colspan="2"></td>
+                    <td colspan="5">{{ __('sales_intel::message.collection_total', ['count' => $counts['all'], 'matched' => $money($sums['matched']), 'claimed' => $money($sums['claimed']), 'unmatched' => $money($sums['unmatched'])]) }}</td>
+                    <td class="text-end num">{{ $money($sums['all']) }}</td><td colspan="2"></td>
                 </tr></tfoot>
             </table>
         </div>

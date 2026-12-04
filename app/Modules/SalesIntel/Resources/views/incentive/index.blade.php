@@ -65,7 +65,7 @@
                         <form method="POST" action="{{ route('sales_intel.incentives.calculations.store') }}" class="inline-flex items-center gap-2" data-incentive-run>
                             @csrf
                             <label class="sr-only" for="calc-month">{{ __('sales_intel::incentive.col_period') }}</label>
-                            <input id="calc-month" type="month" name="month" value="{{ $month->format('Y-m') }}" class="h-(--spacing-field-compact) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) px-2 text-sm">
+                            <x-ui.month id="calc-month" name="month" :value="$month->format('Y-m')" required />
                             <x-ui.button type="submit" tone="primary">{{ __('sales_intel::incentive.calc_run', ['month' => $monthName]) }}</x-ui.button>
                         </form>
                     @else

@@ -119,9 +119,9 @@ final class TargetPlans
 
             $this->engine->request(
                 $plan,
-                EntryService::MODULE,
-                self::ACTION,
-                (string) $plan->targets()->sum('amount'),
+                module: EntryService::MODULE,
+                action: self::ACTION,
+                amount: (string) $plan->targets()->sum('amount'),
                 reason: __('sales_intel::target.request', ['year' => $plan->year, 'v' => $plan->version]),
                 userId: (int) $by->id,
                 matchOn: ['year' => $plan->year, 'version' => $plan->version],

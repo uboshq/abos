@@ -84,6 +84,8 @@ final class ADrawnFilterBoxThatChangesNothingTest extends TestCase
         // ⓘ বীমার দাবির খাতা নিজের অবস্থাই মানে (জমা · অনুমোদিত · আংশিক · নিষ্পন্ন · নাকচ — [[InsuranceClaim::STATES]])
         'state' => [['state' => 'overdue'], ['state' => 'today'], ['state' => 'lodged']],
         'group_by' => [['group_by' => 'brand'], ['group_by' => 'product']],
+        // ⓘ সেলস ইন্টেলিজেন্সের এন্ট্রির তালিকায় এন্ট্রির ধরন (sales_intel.entries — [[SalesIntelReports::KINDS]]; ৪ ডিসেম্বর ২০২৬)
+        'si_kind' => [['si_kind' => 'primary'], ['si_kind' => 'return']],
         // ⓘ প্রিন্সিপালের লাইনের রিপোর্ট (কমিশনের উৎস, cb-র commission-drill, main-এ ৩১ অক্টোবর ২০২৬) — একজন প্রিন্সিপাল আর চক্রের নিজের তারিখ
         'principal' => ['principal' => 987638],
         'from' => ['from' => '1997-03-11'],

@@ -17,7 +17,7 @@
 
     <div class="space-y-4">
         <div class="flex flex-wrap items-center gap-3">
-            <h1 class="text-xl font-bold text-(--color-page-title,var(--color-ink))">{{ __('sales_intel::message.review_title') }}</h1>
+            <h1 class="text-xl font-bold" data-page-title>{{ __('sales_intel::message.review_title') }}</h1>
             <nav class="flex gap-1" aria-label="{{ __('sales_intel::message.review_title') }}">
                 @foreach (\App\Modules\SalesIntel\Http\Controllers\ReviewController::TABS as $t)
                     <a href="{{ $tabUrl($t) }}" @if ($tab === $t) aria-current="page" @endif
@@ -33,7 +33,7 @@
                 <x-ui.date id="review-date" name="date" :value="$date->toDateString()" />
 
                 <label class="sr-only" for="review-kind">{{ __('sales_intel::field.kind') }}</label>
-                <select id="review-kind" name="kind" class="h-9 rounded-(--radius-field) border border-(--color-border) px-2">
+                <select id="review-kind" name="kind" class="h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) px-2">
                     <option value="">{{ __('sales_intel::message.all_kinds') }}</option>
                     @foreach (\App\Modules\SalesIntel\Models\Entry::KINDS as $k)
                         <option value="{{ $k }}" @selected(request('kind') === $k)>{{ __('sales_intel::message.entry_kind.'.$k) }}</option>
@@ -53,60 +53,60 @@
 
         <div data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             @if ($tab === 'missing')
-                <table class="w-full text-sm">
+                <table class="ui-list w-full text-sm">
                     <thead class="bg-(--color-surface-sunken) text-xs text-(--color-ink-muted)"><tr>
-                        <th class="px-3 py-2 text-start">{{ __('sales_intel::field.code') }}</th>
-                        <th class="px-3 py-2 text-start">{{ __('sales_intel::field.sr') }}</th>
-                        <th class="px-3 py-2 text-start">{{ __('sales_intel::field.phone') }}</th>
-                        <th class="px-3 py-2 text-start">{{ __('sales_intel::field.boss') }}</th>
+                        <th class="text-start">{{ __('sales_intel::field.code') }}</th>
+                        <th class="text-start">{{ __('sales_intel::field.sr') }}</th>
+                        <th class="text-start">{{ __('sales_intel::field.phone') }}</th>
+                        <th class="text-start">{{ __('sales_intel::field.boss') }}</th>
                     </tr></thead>
                     <tbody>
                         @forelse ($rows as $m)
                             <tr class="border-t border-(--color-border)">
-                                <td class="px-3 py-2">{{ $m->code }}</td><td class="px-3 py-2 font-semibold">{{ $m->name }}</td>
-                                <td class="px-3 py-2">{{ $m->phone ?? '—' }}</td><td class="px-3 py-2">{{ $m->boss?->name ?? '—' }}</td>
+                                <td>{{ $m->code }}</td><td class="font-semibold">{{ $m->name }}</td>
+                                <td>{{ $m->phone ?? '—' }}</td><td>{{ $m->boss?->name ?? '—' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="px-3 py-6 text-center text-(--color-ink-muted)">{{ __('sales_intel::message.everyone_reported') }}</td></tr>
+                            <tr><td colspan="4" class="text-center text-(--color-ink-muted)">{{ __('sales_intel::message.everyone_reported') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             @else
                 <form id="approve-many" method="POST" action="{{ route('sales_intel.review.approve_many') }}" class="contents">@csrf</form>
-                <table class="w-full text-sm">
+                <table class="ui-list w-full text-sm">
                     <thead class="bg-(--color-surface-sunken) text-xs text-(--color-ink-muted)"><tr>
-                        @if ($tab === 'waiting')<th class="px-3 py-2 text-start"><span class="sr-only">{{ __('sales_intel::action.pick') }}</span></th>@endif
-                        <th class="px-3 py-2 text-start">{{ __('sales_intel::field.date') }}</th>
-                        <th class="px-3 py-2 text-start">{{ __('sales_intel::field.sr') }}</th>
-                        <th class="px-3 py-2 text-start">{{ __('sales_intel::field.distributor') }}</th>
-                        <th class="px-3 py-2 text-start">{{ __('sales_intel::field.kind') }}</th>
-                        <th class="px-3 py-2 text-start">{{ __('sales_intel::field.way') }}</th>
-                        <th class="px-3 py-2 text-end">{{ __('sales_intel::field.net') }}</th>
-                        <th class="px-3 py-2 text-start">{{ __('sales_intel::field.status') }}</th>
-                        <th class="px-3 py-2 text-start">{{ __('sales_intel::field.action') }}</th>
+                        @if ($tab === 'waiting')<th class="text-start"><span class="sr-only">{{ __('sales_intel::action.pick') }}</span></th>@endif
+                        <th class="text-start">{{ __('sales_intel::field.date') }}</th>
+                        <th class="text-start">{{ __('sales_intel::field.sr') }}</th>
+                        <th class="text-start">{{ __('sales_intel::field.distributor') }}</th>
+                        <th class="text-start">{{ __('sales_intel::field.kind') }}</th>
+                        <th class="text-start">{{ __('sales_intel::field.way') }}</th>
+                        <th class="text-end">{{ __('sales_intel::field.net') }}</th>
+                        <th class="text-start">{{ __('sales_intel::field.status') }}</th>
+                        <th class="text-start">{{ __('sales_intel::field.action') }}</th>
                     </tr></thead>
                     <tbody>
                         @forelse ($rows as $e)
                             <tr class="border-t border-(--color-border) align-top">
                                 @if ($tab === 'waiting')
-                                    <td class="px-3 py-2"><input type="checkbox" name="ids[]" value="{{ $e->id }}" form="approve-many" class="size-4" aria-label="{{ __('sales_intel::action.pick') }} {{ $e->distributor?->name }}"></td>
+                                    <td><input type="checkbox" name="ids[]" value="{{ $e->id }}" form="approve-many" class="size-4" aria-label="{{ __('sales_intel::action.pick') }} {{ $e->distributor?->name }}"></td>
                                 @endif
-                                <td class="px-3 py-2 tabular-nums">{{ $e->entry_date->format('d-m-Y') }}</td>
-                                <td class="px-3 py-2">{{ $e->sr?->name ?? '—' }}</td>
-                                <td class="px-3 py-2">{{ $e->distributor?->name }}</td>
-                                <td class="px-3 py-2">{{ __('sales_intel::message.entry_kind.'.$e->kind) }}</td>
-                                <td class="px-3 py-2">{{ __('sales_intel::message.by_'.$e->mode) }}</td>
-                                <td class="px-3 py-2 text-end font-semibold num">
+                                <td class="tabular-nums">{{ $e->entry_date->format('d-m-Y') }}</td>
+                                <td>{{ $e->sr?->name ?? '—' }}</td>
+                                <td>{{ $e->distributor?->name }}</td>
+                                <td>{{ __('sales_intel::message.entry_kind.'.$e->kind) }}</td>
+                                <td>{{ __('sales_intel::message.by_'.$e->mode) }}</td>
+                                <td class="text-end font-semibold num">
                                     @if (in_array($e->kind, \App\Modules\SalesIntel\Http\Controllers\EntryController::SCREEN_KINDS, true))
                                         <a class="text-(--color-link) hover:underline" href="{{ route('sales_intel.entries.edit', $e) }}">{{ $money($e->net_amount) }}</a>
                                     @else
                                         {{ $money($e->net_amount) }}
                                     @endif
                                 </td>
-                                <td class="px-3 py-2"><span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $chip[$e->status] ?? '' }}">{{ __('sales_intel::message.status.'.$e->status) }}</span>
+                                <td><span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $chip[$e->status] ?? '' }}">{{ __('sales_intel::message.status.'.$e->status) }}</span>
                                     @if ($e->decision_note)<div class="mt-1 text-xs text-(--color-ink-muted)">{{ $e->decision_note }}</div>@endif
                                 </td>
-                                <td class="px-3 py-2">
+                                <td>
                                     @if ($e->status === 'submitted')
                                         <details class="relative">
                                             <summary class="cursor-pointer list-none rounded px-2 text-lg text-(--color-ink-muted)" aria-label="{{ __('sales_intel::field.action') }}">⋯</summary>
@@ -126,13 +126,13 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="9" class="px-3 py-6 text-center text-(--color-ink-muted)">{{ __('sales_intel::message.nothing_here') }}</td></tr>
+                            <tr><td colspan="9" class="text-center text-(--color-ink-muted)">{{ __('sales_intel::message.nothing_here') }}</td></tr>
                         @endforelse
                     </tbody>
                     @if ($tab === 'waiting' && $counts['waiting'] > 0)
                         <tfoot class="bg-(--color-surface-sunken) font-bold"><tr>
-                            <td class="px-3 py-2" colspan="6">{{ __('sales_intel::message.waiting_total', ['count' => $counts['waiting']]) }}</td>
-                            <td class="px-3 py-2 text-end num">{{ $money($waitingTotal) }}</td><td colspan="2"></td>
+                            <td colspan="6">{{ __('sales_intel::message.waiting_total', ['count' => $counts['waiting']]) }}</td>
+                            <td class="text-end num">{{ $money($waitingTotal) }}</td><td colspan="2"></td>
                         </tr></tfoot>
                     @endif
                 </table>
