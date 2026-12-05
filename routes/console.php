@@ -98,6 +98,14 @@ Schedule::command('abos:notices-due')
     ->hourly()
     ->withoutOverlapping();
 
+/*
+ * ⭐ দিনশেষে কোম্পানিতে — ডিস্ট্রিবিউটরের ABOS থেকে কোম্পানির সেলস ইন্টেলিজেন্সে (নমুনা v5; ৫ ডিসেম্বর ২০২৬)।
+ * ⓘ ১৫ মিনিটে একবার: প্রতিটা সংযোগের নিজের সময় (ডিফল্ট ২২:০০) পেরোলে সেদিনেরটা যায়; আগে গেলে কিছুই করে না।
+ */
+Schedule::command('abos:send-to-company')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
 Schedule::command('abos:backup-due')
     ->hourlyAt((int) explode(':', (string) config('abos.backup.daily_at'))[1])
     ->when(fn () => now()->format('H:i') >= (string) config('abos.backup.daily_at'))
