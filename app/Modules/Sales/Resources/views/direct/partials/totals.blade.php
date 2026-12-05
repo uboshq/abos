@@ -473,7 +473,10 @@
                         <template x-if="hasCreditLimit">
                             <div class="ds-cbar" data-credit-bar>
                                 <div class="ds-cbar-l">
-                                    <span>{{ __('sales::field.credit_limit') }} <b class="num" x-text="creditLimitText"></b></span>
+                                    {{-- ⓘ সীমার সংখ্যা সুইচ মানে (`sales.field_credit_limit`) — গ্রাহকের টাইলের মতোই; দাগ আর "আরো ৳…" থাকে (রিলিজ ১.৪.০, Mac) --}}
+                                    @if ($show['credit_limit'] ?? true)
+                                        <span>{{ __('sales::field.credit_limit') }} <b class="num" x-text="creditLimitText"></b></span>
+                                    @endif
                                     <span><b class="num" x-text="creditUsedPct + '%'"></b> {{ __('sales::field.credit_used') }} · {{ __('sales::field.credit_left_more') }} <span class="num" x-text="creditLeftText"></span></span>
                                 </div>
                                 <div class="ds-cbar-t" role="meter" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="creditUsedPct"
