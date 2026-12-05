@@ -79,6 +79,29 @@ export function sidebarStore ({ doc = document, win = window, storage = window.l
             }
         },
 
+        /**
+         * ⭐ Material রূপের রেল (Google: মাঝারি পর্দায় ৭৬৮–১২৭৯ রেল গুটানো অবস্থায় খোলে, ☰-এ পাতার উপরে ভাসে; মালিক "Ok",
+         * ৩ ডিসেম্বর ২০২৬) — কেবল এই পাতার অবস্থা; মানুষের বাছাই (localStorage) ছোঁয়া হয় না। ⓘ CSP-Alpine-এ `if` চলে না, তাই মেথড।
+         */
+        foldForMedium () {
+            if ((win.innerWidth >= 768 && win.innerWidth < 1280) || this.railFloats()) {
+                this.collapsed = true
+            }
+        },
+
+        /** ⭐ মানুষ "ভাসমান মেনু" বেছেছে (Material; মালিক, ৩ ডিসেম্বর ২০২৬: "যে যেটা পছন্দ করে") — M3 modal expanded rail */
+        railFloats () {
+            return doc?.documentElement?.getAttribute?.('data-m3-rail') === 'overlay'
+        },
+
+        /** ভাসমান রেলের বাইরে চাপ — বন্ধ (কেবল এই পাতা; বাছাই ছোঁয়া হয় না); ☰-এর চাপ নয়, সেটা নিজেই toggle() */
+        closeRailOutside (event = null) {
+            if (! this.railFloats() || event?.target?.closest?.('[data-sidebar-toggle]')) {
+                return
+            }
+            this.collapsed = true
+        },
+
         /** জানালার চওড়া বদলালে (ঘোরানো, পাশে টানা) ভাসা-না-ভাসা আবার মাপা */
         resized (width) {
             this.floats = twoColumnForm && width < FLOATS_BELOW

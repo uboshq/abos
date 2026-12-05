@@ -23,11 +23,14 @@ import { fileURLToPath } from 'node:url'
  * দুইটাই নিচে AST হেঁটে ধরা হয়।
  */
 
+// ⓘ tests/js-এ, resources/js-এ নয় (৩০ নভেম্বর ২০২৬): এটা কেবল পরীক্ষার সাহায্যকারী, বিল্ডে যায় না — resources/js-এ থাকলে বদলালেই
+// [[TheBuiltAssetsMatchTheSourceTest]] "বিল্ড পুরনো" বলত, অথচ নতুন বিল্ডে কমিট করার মতো কিছুই থাকে না। গোড়া দুই ধাপ উপরে, আগের মতোই।
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 const { Tokenizer, Parser } = (() => {
     const file = createRequire(import.meta.url).resolve('@alpinejs/csp/dist/module.esm.js')
-    const source = readFileSync(file, 'utf8').replace(/export\s*\{[^}]*\};?\s*$/, '')
+    // ⓘ 3.17 থেকে শেষ `export {…}`-এর পরে লাইসেন্সের মন্তব্য আসে — তাই ফাইলের শেষ নয়, লাইনের শুরু ধরে কাটা
+    const source = readFileSync(file, 'utf8').replace(/^export\s*\{[^}]*\};?/m, '')
 
     // ⓘ কেবল পরীক্ষায় — প্যাকেজ তার ক্লাস দুইটা রপ্তানি করে না
     return new Function(`${source}\nreturn { Tokenizer, Parser }`)()

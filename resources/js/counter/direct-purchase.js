@@ -144,6 +144,16 @@ export default function directPurchase({
         lastRates: {},
         supplierChosen: false,
 
+        /* ══ অনেক পণ্য — পুরো পর্দার শীট (মালিকের ok, ৩০ নভেম্বর ২০২৬; নমুনা "ক্রয়-অনেক-পণ্য-শীট-নমুনা-৩০-নভেম্বর") ══
+           ⓘ চালান হাতে উপর থেকে নিচে কেবল পরিমাণ লেখা — দর এই সরবরাহকারীর শেষ দর থেকে, বিক্রয়দর পণ্যের চলতি দাম থেকে।
+           ⭐ "কার্টে দিন" না চাপা পর্যন্ত কাগজে কিছু বসে না; চাপলে প্রতিটা সারি **একই পথে** কার্টে যায় ([[addToCart()]]) —
+           তাই দর ০, বিক্রয়দর, লট, প্যাক — সব পাহারা হুবহু খাটে। ⚠️ একটা সারি আটকালে শীট খোলা থাকে, কোনটা আটকাল তা লেখা। */
+        manyOpen: false,
+        manyRows: {},
+        manyFilter: 'supplier',
+        manySearch: '',
+        manyError: '',
+
         /* ── প্যাকের তালিকা — পণ্যের আইডি ধরে ────────────────
            ⓘ উৎস `PackConversion::optionsFor`, আর সুইচটা
            `inventory.pack_entry_enabled`। ⚠️ লাইন-এডিটরও হুবহু
@@ -818,6 +828,193 @@ export default function directPurchase({
             this.pick(product);
             this.entry.rate = String(row.rate);
             this.chartOpen = false;
+        },
+
+        /* ── অনেক পণ্য ─────────────────────────────────────────────────────────── */
+
+        /** শীট খোলা — আগে সরবরাহকারী, কারণ দর তাঁর শেষ দর থেকে আসে (নমুনার প্রথম কথা) */
+        openMany() {
+            this.manyError = '';
+
+            if (! this.supplierId) {
+                // ⓘ সরবরাহকারীর খোঁজার ঘরটাই খুলে দেওয়া — কারণটা এন্ট্রির নিচে
+                this.entryError = texts.manyNeedSupplier || '';
+                this.supplierPickerOpen = true;
+
+                return;
+            }
+
+            this.manyOpen = true;
+        },
+
+        closeMany() {
+            this.manyOpen = false;
+        },
+
+        /** পণ্যের ঘর — প্রথম ছোঁয়ায় তৈরি: দর এই সরবরাহকারীর শেষ দর (না থাকলে পণ্যের শেষ দর), বিক্রয়দর চলতি দাম */
+        manyBox(id) {
+            const key = String(id);
+
+            if (! this.manyRows[key]) {
+                const product = this.catalogue.find(p => String(p.id) === key) || {};
+                const last = this.lastRates[key];
+                const rate = last && Number(last.rate) > 0 ? last.rate : (Number(product.last_rate) > 0 ? product.last_rate : '');
+
+                this.manyRows[key] = {
+                    qty: '', free_qty: '', discount: '', batch_no: '', expiry_date: '',
+                    // ⓘ Number(...) — সার্ভারের '100.0000' ঘরে '100' হয়ে বসে (চার শূন্যের লেজ চোখে বাধা, ব্রাউজার-গেট ১ ডিসেম্বর)
+                    rate: rate === '' ? '' : String(Number(rate)),
+                    sales_price: Number(product.sales_price) > 0 ? String(Number(product.sales_price)) : '',
+                };
+            }
+
+            return this.manyRows[key];
+        },
+
+        /** এই সরবরাহকারীর শেষ দর — পাশে ছোট করে, আর দর বদলালে কত বাড়ল/কমল */
+        manyLastRate(id) {
+            const last = this.lastRates[String(id)];
+
+            return last && Number(last.rate) > 0 ? Number(last.rate) : 0;
+        },
+
+        manyRateMoved(id) {
+            const last = this.manyLastRate(id);
+            const now = Number(this.manyBox(id).rate) || 0;
+
+            return last > 0 && now > 0 && Math.abs(now - last) >= 0.005 ? now - last : 0;
+        },
+
+        manyTyped(id) {
+            const row = this.manyRows[String(id)];
+
+            return !! row && ((Number(row.qty) || 0) > 0 || (Number(row.free_qty) || 0) > 0);
+        },
+
+        manyAmount(id) {
+            const row = this.manyBox(id);
+            const amount = (Number(row.qty) || 0) * (Number(row.rate) || 0) - (Number(row.discount) || 0);
+
+            return Math.round(amount * 100) / 100;
+        },
+
+        /* ⓘ পর্দার লেখাগুলো এখানে — CSP-Alpine-এর প্রকাশে regex বা `??` চলে না ([[csp-expressions.test.js]]) */
+        manyCount(v) {
+            return this.money(v).replace(/\.00$/, '');
+        },
+
+        manyStockText(p) {
+            return p && p.on_hand !== undefined && p.on_hand !== null ? this.manyCount(p.on_hand) : '—';
+        },
+
+        manyLineText(id) {
+            return this.manyTyped(id) ? this.money(this.manyAmount(id)) : '—';
+        },
+
+        manyHint(id) {
+            const last = this.manyLastRate(id);
+            if (last <= 0) return '';
+
+            const moved = this.manyRateMoved(id);
+            const tail = moved > 0 ? ' ↑ ' + this.money(moved) : (moved < 0 ? ' ↓ ' + this.money(-moved) : '');
+
+            return (texts.manyLast || '') + ' ' + this.money(last) + tail;
+        },
+
+        manyHintClass(id) {
+            const moved = this.manyRateMoved(id);
+
+            return moved > 0 ? 'is-up' : (moved < 0 ? 'is-down' : '');
+        },
+
+        get manyApplyText() {
+            return '(' + this.manyTotals.items + ' · ৳' + this.money(this.manyTotals.amount) + ')';
+        },
+
+        get manyList() {
+            const t = this.manySearch.trim().toLowerCase();
+
+            return this.catalogue.filter((p) => {
+                if (this.manyFilter === 'supplier' && ! this.lastRates[String(p.id)] && ! this.manyTyped(p.id)) return false;
+                if (this.manyFilter === 'typed' && ! this.manyTyped(p.id)) return false;
+                if (t === '') return true;
+
+                return p.name.toLowerCase().includes(t)
+                    || (p.name_en || '').toLowerCase().includes(t)
+                    || (p.name_bn || '').toLowerCase().includes(t)
+                    || String(p.code || '').toLowerCase().includes(t)
+                    || String(p.barcode || '').toLowerCase().includes(t);
+            });
+        },
+
+        /** উপরের যোগফল — যা লেখা হয়েছে তার উপর, যা দেখা যাচ্ছে তার উপর নয় (খুঁজলে বা ছাঁকলে যোগফল নড়ে না) */
+        get manyTotals() {
+            let items = 0;
+            let qty = 0;
+            let free = 0;
+            let amount = 0;
+
+            for (const [id, row] of Object.entries(this.manyRows)) {
+                if (! this.manyTyped(id)) continue;
+                items++;
+                qty += Number(row.qty) || 0;
+                free += Number(row.free_qty) || 0;
+                amount += this.manyAmount(id);
+            }
+
+            return { items, qty, free, amount: Math.round(amount * 100) / 100 };
+        },
+
+        /**
+         * ⭐ কার্টে দিন — প্রতিটা লেখা সারি উপরের বাক্সে বসে [[addToCart()]] দিয়ে ওঠে, ঠিক হাতে যোগ করার মতো।
+         * ⚠️ কোনো সারি আটকালে (দর ০, বিক্রয়দর নেই) সেখানেই থামে: আগের সারিগুলো কার্টে, আটকানোটা আর পরেরগুলো শীটেই থাকে,
+         * আর বার্তায় পণ্যের নাম — নাহলে মানুষ জানতেন না কোনটা উঠল কোনটা উঠল না।
+         */
+        applyMany() {
+            this.manyError = '';
+            const ids = Object.keys(this.manyRows).filter(id => this.manyTyped(id));
+
+            for (const id of ids) {
+                const product = this.catalogue.find(p => String(p.id) === String(id));
+                if (! product) continue;
+
+                const row = this.manyRows[id];
+
+                // ⛔ কেবল ফ্রি, পরিমাণ নেই — ক্রয়ের সারি পরিমাণ চায়; নীরবে বাদ নয়, থেমে বলা
+                if (! (Number(row.qty) > 0)) {
+                    this.manyError = (texts.manyStopped || ':name').replace(':name', product.name) + ' ' + (texts.manyNeedQty || '');
+
+                    return false;
+                }
+
+                this.pick(product);
+                this.entry.qty = String(row.qty);
+                this.entry.free_qty = row.free_qty || '';
+                this.entry.rate = row.rate || '';
+                this.entry.sales_price = row.sales_price || '';
+                this.entry.anchor = '';
+                this.entry.discount = row.discount || '';
+                this.entry.discount_mode = 'amount';
+
+                if (product.track_batch) {
+                    this.entry.batch_no = row.batch_no || '';
+                    this.entry.expiry_date = row.expiry_date || '';
+                }
+
+                if (! this.addToCart()) {
+                    this.manyError = (texts.manyStopped || ':name').replace(':name', product.name) + ' ' + (this.entryError || '');
+                    this.entryError = '';
+                    this.clearEntry();
+
+                    return false;
+                }
+
+                delete this.manyRows[id];
+            }
+
+            this.manyOpen = false;
+
+            return true;
         },
 
 

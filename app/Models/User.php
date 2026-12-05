@@ -156,6 +156,8 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             // ⓘ হোমের সাজ — ক্রম আর লুকানো অংশ ([[HomeLayout]], ৪ অক্টোবর ২০২৬)
             'home_layout' => 'array',
+            // ⓘ লিকুইড গ্লাসের নিজের বাছাই — ছবি, স্বচ্ছতা, চকচকে, ঝাপসা, বাঁকানো আলো ([[GlassPrefs]]; মালিক, ২ ডিসেম্বর ২০২৬)
+            'look_prefs' => 'array',
             // ⓘ বাঁ রেলের নিজের সাজ — পিন আর ক্রম ([[MenuBuilder::arranged()]]; মালিক, ২৪ অক্টোবর ২০২৬)
             'nav_layout' => 'array',
 

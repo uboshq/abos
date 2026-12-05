@@ -262,42 +262,9 @@
                  আর চারটাই আলাদা প্রশ্ন। --}}
             {{-- ⭐ পণ্যের সারাংশ — বিলের মোটের বাক্সের মতো: নীল গোল বাক্স, ভিতরে সাদা, লাইনে লাইনে চিকন দাগ (মালিক, ২৬ নভেম্বর ২০২৬) --}}
             {{-- ABOS-এ এই গোনার বাক্সের জায়গায় "মাল আনার খরচ" (নিচে) — সংখ্যাগুলো কার্টের নিচের মোটের সারিতে আছে --}}
-            @unless (($abosLook ?? false))
-            <section data-boxed class="overflow-hidden rounded-2xl border-2 border-(--color-info) bg-(--color-badge-info-bg) shadow-sm">
-                <div class="m-2 rounded-xl border border-(--color-border) bg-(--color-surface-card) px-3 py-0.5">
-                <dl class="divide-y divide-(--color-border) text-2xs [&>div]:py-1.5">
-                    <div class="flex justify-between">
-                        <dt class="text-(--color-ink-muted)">{{ __('purchase::field.total_item') }}</dt>
-                        <dd class="num font-semibold" x-text="lines.length"></dd>
-                    </div>
-                    <div class="flex justify-between">
-                        <dt class="text-(--color-ink-muted)">{{ __('purchase::field.total_bought_qty') }}</dt>
-                        <dd class="num font-semibold" x-text="qty(boughtQty)"></dd>
-                    </div>
-                    <div class="flex justify-between">
-                        <dt class="text-(--color-ink-muted)">{{ __('purchase::field.free_qty') }}</dt>
-                        <dd class="num font-semibold" x-text="qty(freeTotal)"></dd>
-                    </div>
-                    <div class="flex justify-between">
-                        <dt class="text-(--color-ink-muted)">{{ __('purchase::field.total_free_plus_bought') }}</dt>
-                        <dd class="num font-semibold" x-text="qty(totalQty)"></dd>
-                    </div>
-                    {{-- ⭐ আনলোডিং বিল — পপআপে বসানোর পরে এখানে; বাছা না হলে লাল, চাপলে পপআপ খোলে --}}
-                    <div class="flex items-center justify-between gap-2">
-                        <dt class="text-(--color-ink-muted)">{{ __('purchase::field.unload_owed') }}</dt>
-                        <dd>
-                            <button type="button" @click="openUnloading()" data-unload-summary
-                                    class="num text-end font-semibold hover:underline"
-                                    :class="unloadMode === '' ? 'text-(--color-danger)' : ''"
-                                    x-text="unloadSummary"></button>
-                        </dd>
-                    </div>
-                </dl>
-                </div>
-            </section>
-            @endunless
+            
             {{-- 📦 v2 (নমুনা ২৭ নভেম্বর): "মাল আনার খরচ" — আনলোডিং আর পরিবহন রঙিন টাইলে, নিচে মালের আসল খরচ (কেবল দেখানো, IAS 2 ধাঁচে); কেবল ABOS-এর রূপে --}}
-            @if (($abosLook ?? false))
+            
                 <section class="pv2-cost" data-cost-in>
                     <div class="pv2-ch">{{ __('purchase::field.cost_in_title') }} <small>{{ __('purchase::field.cost_in_sub') }}</small></div>
                     <button type="button" @click="openUnloading()" class="pv2-ct pv2-ct-violet" data-unload-summary>
@@ -315,7 +282,7 @@
                         <b class="num" x-text="'৳' + money(landedCost)"></b>
                     </div>
                 </section>
-            @endif
+            
 
             </div>{{-- pur-tot-scroll --}}
             <div class="pur-tot-foot space-y-2">
@@ -345,9 +312,9 @@
                         :aria-expanded="depositOpen"
                         class="rounded-(--radius-field) bg-(--color-success) px-1 py-2 text-2xs font-medium
                                leading-tight text-(--color-ink-inverse) hover:bg-(--color-success-hover)">
-                    @if (($abosLook ?? false))<x-ui.licon name="banknote" :size="16" />@endif
+                    <x-ui.licon name="banknote" :size="16" />
                     <span>{{ __('purchase::action.add_deposit_panel') }}</span>
-                    @if (($abosLook ?? false))<small>F2</small>@endif
+                    <small>F2</small>
                 </button>
 
                 {{-- ⭐ "মন্তব্য"-র জায়গায় "আনলোডিং বিল" — মালিক, ২৬ নভেম্বর ২০২৬: "মন্তব্য দেওয়ার দরকার নাই" --}}
@@ -355,9 +322,9 @@
                         class="rounded-(--radius-field) px-1 py-2 text-2xs leading-tight font-medium
                                text-(--color-ink-inverse)"
                         style="background: var(--color-info)">
-                    @if (($abosLook ?? false))<x-ui.licon name="package" :size="16" />@endif
+                    <x-ui.licon name="package" :size="16" />
                     <span>{{ __('purchase::field.unloading_bill') }}</span>
-                    @if (($abosLook ?? false))<small>F4</small>@endif
+                    <small>F4</small>
                 </button>
 
                 {{-- ⛔ "Chart Entry" আর "শিপমেন্ট" — দুইটা বোতামই মালিকের
@@ -375,15 +342,15 @@
                         class="rounded-(--radius-field) py-2 text-2xs font-medium
                                text-(--color-warning-ink)"
                         style="background: var(--color-warning)">
-                    @if (($abosLook ?? false))<x-ui.licon name="truck" :size="16" />@endif
+                    <x-ui.licon name="truck" :size="16" />
                     <span>{{ __('purchase::action.transportation') }}</span>
-                    @if (($abosLook ?? false))<small>F7</small>@endif
+                    <small>F7</small>
                 </button>
 
                 <button type="button" @click="clearAll()"
                         class="rounded-(--radius-field) bg-(--color-danger) px-1 py-2 text-2xs leading-tight
                                font-medium text-(--color-ink-inverse) hover:bg-(--color-danger-hover)">
-                    @if (($abosLook ?? false))<x-ui.licon name="circle-x" :size="16" />@endif
+                    <x-ui.licon name="circle-x" :size="16" />
                     <span>{{ __('purchase::action.clear_all') }}</span>
                 </button>
             </div>
@@ -410,13 +377,13 @@
             @endif
 
             {{-- ✓/⚠ নমুনার লাইন — জমা দেওয়ার মতো, নয়তো কী বাকি (কেবল ABOS-এর রূপে) --}}
-            @if (($abosLook ?? false))
+            
                 <p class="pv2-okline" :class="readyProblem ? 'is-bad' : ''" role="status" aria-live="polite" data-ready-line>
                     <span x-show="! readyProblem"><x-ui.licon name="circle-check-big" :size="15" /></span>
                     <span x-show="readyProblem" x-cloak><x-ui.licon name="triangle-alert" :size="15" /></span>
                     <span x-text="readyLine"></span>
                 </p>
-            @endif
+            
             <x-ui.button type="submit" tone="primary" class="w-full" data-overview-trigger
                          ::class="(busy || lines.length === 0) && 'pointer-events-none opacity-50'">
                 {{ __('purchase::action.receive_goods') }} ·

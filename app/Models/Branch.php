@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * একটা ডিপোর তিনটা শাখা থাকলে প্রতিটার নিজের ডকুমেন্ট সিরিজ ও নিজের এন্ট্রি
  * থাকা দরকার — DMS-এ শাখা ধরা না থাকায় সব এন্ট্রি একটাতেই যেত, আর সেটা ঠিক
  * করতে পরে আলাদা কমিট লেগেছিল।
+ *
+ * @property string|null $type শাখার ধরন (self::TYPES); কলামটা hasColumn-পাহারায় যোগ হয়, তাই larastan নিজে দেখে না
  */
 class Branch extends Model
 {

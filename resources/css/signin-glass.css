@@ -1,0 +1,68 @@
+/*
+ * ⭐ লগইন — univer.com.bd-এর কাচের কার্ড, জলছাপ লোগো আর ⋮ নিয়ন্ত্রণ (মালিক, ২ ডিসেম্বর ২০২৬; NEXUS-এর "লগইন — লিকুইড গ্লাস (Univer),
+ *   চূড়ান্ত নমুনা")। ⛔ জমিন ABOS-এরই থাকে — মুক্তা-সাদা, টিয়া বৃত্ত, "A" জলছাপ ([[auth/signin]])।
+ *   কাচ: ভরাট --gf (০ = সবচেয়ে স্বচ্ছ), ঝাপসা --gb, চকচকে --gs, বাঁকানো আলো (#sig-lens-এর scale)। শুরু সবচেয়ে স্বচ্ছ।
+ */
+:root { --gf: 0; --gb: 0px; --gs: 1; }
+
+/* ── জলছাপ ── */
+.sig-wm { position: absolute; height: auto; opacity: .10; pointer-events: none; user-select: none; }
+.sig-wm[data-wm~='br'] { opacity: .30; }
+.sig-wm[data-wm~='org'] { opacity: .26; }
+.sig-wm[data-wm~='pr'] { opacity: .20; }
+.sig-wm[data-wm~='hl'] { opacity: .32; }
+.sig-wm[data-wm~='top'] { opacity: .30; }
+.sig-wm[data-wm~='mul'] { mix-blend-mode: multiply; filter: brightness(1.07) contrast(1.12); }
+
+/* ── ছবির পটভূমি — বাছলে ABOS-এর জমিনের উপর, জলছাপের নিচে ── */
+[data-sig-pic] { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity .5s; }
+html.sig-picture [data-sig-pic] { opacity: 1; }
+
+/* ── কাচের কার্ড ── */
+.sig-card {
+    position: relative; isolation: isolate; overflow: hidden;
+    border-radius: 26px;
+    background:
+        linear-gradient(160deg, rgb(255 255 255 / calc(var(--gs) * .30)) 0%, rgb(255 255 255 / 0) 28%),
+        linear-gradient(140deg, rgb(255 255 255 / calc(.20 * var(--gf))), rgb(255 255 255 / calc(.06 * var(--gf))) 55%, rgb(255 255 255 / calc(.12 * var(--gf))));
+    -webkit-backdrop-filter: blur(var(--gb)) saturate(180%);
+    backdrop-filter: blur(var(--gb)) url(#sig-lens) saturate(180%);
+    border: 1px solid rgb(255 255 255 / .75);
+    box-shadow: inset 0 1.5px 0 rgb(255 255 255 / calc(.5 + var(--gs) * .4)), inset 0 0 24px rgb(255 255 255 / calc(var(--gs) * .12)), 0 30px 70px rgb(11 60 72 / .16);
+}
+@supports not (backdrop-filter: url(#x)) { .sig-card { backdrop-filter: blur(var(--gb)) saturate(180%); } }
+.sig-card::before, .sig-card::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none; z-index: -1; filter: blur(28px); }
+.sig-card::before { width: 180px; height: 180px; left: -60px; top: -70px; background: rgb(255 255 255 / calc(var(--gs) * .75)); }
+.sig-card::after { width: 220px; height: 220px; right: -80px; bottom: -90px; background: rgb(98 205 210 / .35); }
+.sig-card:hover { background-position: 0 0; }
+/* ⓘ লেখার দুই ঘর প্রায় সাদা — টাইপ করা পড়া যায় */
+.sig-card :is(input[type=text], input[type=email], input[type=password]) { background: rgb(255 255 255 / .92) !important; }
+
+/* গাঢ় ছবিতে কার্ডের লেখা সাদা */
+html.sig-dark .sig-card :is(p, label, span, a, footer, h1, h2) { color: #fff !important; text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
+html.sig-dark .sig-card input { color: #0b2a31 !important; }
+
+/* ── ⋮ নিয়ন্ত্রণ ── */
+.sig-sheet {
+    position: fixed; top: 64px; inset-inline-end: 16px; z-index: 40; width: 320px; max-height: calc(100dvh - 88px); overflow: auto;
+    padding: 16px 18px; border-radius: 22px; color: #0b2a31;
+    background: linear-gradient(180deg, rgb(255 255 255 / .88), rgb(255 255 255 / .72));
+    -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgb(255 255 255 / .8); box-shadow: 0 18px 50px rgb(11 60 72 / .22);
+}
+.sig-sheet h3 { margin: 0 0 8px; font-size: 13px; font-weight: 700; }
+.sig-grounds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-bottom: 14px; }
+.sig-grounds button { aspect-ratio: 1; border-radius: 12px; border: 2px solid rgb(11 42 49 / .12); background: center / cover no-repeat; cursor: pointer; }
+.sig-grounds button[aria-pressed='true'] { border-color: #fff; box-shadow: 0 0 0 3px #0a84ff; }
+.sig-sheet label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 600; margin-top: 8px; }
+.sig-sheet input[type=range] { width: 150px; accent-color: #0a84ff; }
+.sig-presets { display: flex; gap: 6px; margin-top: 12px; }
+.sig-presets button { flex: 1; height: 32px; border-radius: 16px; border: 1px solid rgb(11 42 49 / .14); background: rgb(255 255 255 / .7); font-size: 12px; font-weight: 600; cursor: pointer; }
+.sig-presets button[aria-pressed='true'] { background: #0a84ff; color: #fff; border-color: #0a84ff; }
+.sig-sheet :is(button, input):focus-visible { outline: 2px solid #0a84ff; outline-offset: 2px; }
+
+/* ── স্বাক্ষর — "Empowering Tomorrow" নামের সমান চওড়া; লোগো + সংস্করণ তারিখের লাইনের সমান ── */
+.sig-name b { display: block; }
+.sig-name em { display: block; font-style: normal; white-space: nowrap; }
+.sig-ver { display: inline-flex; align-items: center; column-gap: 8px; }
+.sig-ver img { height: auto; }

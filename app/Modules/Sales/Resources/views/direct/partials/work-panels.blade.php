@@ -29,33 +29,7 @@
 
 {{-- ⭐ যা যোগ হলো — চারটা ছোট কার্ড, আগের নকশার মতো (মালিক, ৪ অক্টোবর ২০২৬); চাপলে নিজের পপ-আপ।
      ⓘ গাড়ি ও ভাড়ার লাইনটা এখানে, "ফেরত"-এর জায়গায় (মালিকের ছবি)। --}}
-@unless (($abosLook ?? false))
-<div class="ds-cards" data-counter-cards>
-    @if ($show['deposit'])
-        <button type="button" @click="openPanel('deposit')" class="ds-card ds-b8-success">
-            <span class="ds-card-h"><span>{{ __('sales::field.card_money') }}</span><span class="num" x-text="deposits.length"></span></span>
-            <span class="ds-card-r">
-                <span x-text="deposits.length ? depositMethodName(deposits[deposits.length - 1].methodId) : @js(__('sales::field.card_nothing'))"></span>
-                <b class="num" x-show="deposits.length > 0" x-text="'৳' + money(deposit)"></b>
-            </span>
-        </button>
-    @endif
-    <button type="button" @click="openPanel('delivery')" class="ds-card ds-b8-inventory">
-        <span class="ds-card-h"><span>{{ __('sales::field.btn_delivery') }}</span><span>✓</span></span>
-        <span class="ds-card-r"><span x-text="deliveryModeLabel"></span></span>
-    </button>
-    <button type="button" @click="openPanel('note')" class="ds-card ds-b8-info">
-        <span class="ds-card-h"><span>{{ __('sales::field.note') }}</span><span x-show="noteText !== ''" x-cloak>✓</span></span>
-        <span class="ds-card-r"><span x-text="noteText || @js(__('sales::field.card_nothing'))"></span></span>
-    </button>
-    @if ($show['transport'])
-        <button type="button" @click="openPanel('transport')" class="ds-card ds-b8-pending" data-transport-line>
-            <span class="ds-card-h"><span>{{ __('sales::field.btn_transport') }}</span><span x-show="transportLine !== ''" x-cloak>✓</span></span>
-            <span class="ds-card-r"><span x-text="transportLine || @js(__('sales::field.card_nothing'))"></span></span>
-        </button>
-    @endif
-</div>
-@endunless
+
 
 {{--
     ── নেওয়া জমাগুলোর তালিকা — চার্টের নিচে, বাম পাশে ──────────

@@ -72,6 +72,23 @@ class VoucherRequest extends FormRequest
         }
 
         /*
+         * ⭐ সারির অঙ্কেও কমা — জাবেদার নতুন পর্দা ঘর ছাড়লে কমা বসায় (মালিক "ok", ২ ডিসেম্বর ২০২৬)। পর্দা পাঠানোর আগে কমা তোলে,
+         * ⛔ তবু কমাসহ পৌঁছালে খাতার গোনা (bcmath) ভেঙে ৫০০ দিত — demo-তে ধরা; তাই এখানেও ছাঁটা।
+         */
+        $lines = $this->input('lines');
+
+        if (is_array($lines)) {
+            foreach ($lines as $at => $line) {
+                foreach (['debit', 'credit'] as $side) {
+                    if (is_array($line) && is_string($line[$side] ?? null) && str_contains($line[$side], ',')) {
+                        $lines[$at][$side] = str_replace(',', '', trim($line[$side]));
+                    }
+                }
+            }
+            $this->merge(['lines' => $lines]);
+        }
+
+        /*
          * ⭐ কম-বেশি — `difference[kind]` (discount|rounding) আর `difference[amount]` (দফা ৪; cb-ma-5; আদায়ের একই আকার)। ⓘ মাথার দুই ঘরে
          * নামানো, লাখ-কমা ছেঁটে; ঋণাত্মক লিখলে আকারটাই ধরা (ফোনের আদায়ের একই নিয়ম — চিহ্ন দিক বোঝায় না, ধরন বোঝায়)।
          */
@@ -660,6 +677,9 @@ class VoucherRequest extends FormRequest
 
         if ($this->isJournal()) {
             return $rules + [
+                // ⛔ কাগজের তারিখ জাবেদার ফর্মে আছে (আন্তর্জাতিক নকশা, ২ ডিসেম্বর ২০২৬), কিন্তু নিয়ম কেবল অন্য ভাউচারের শাখায় ছিল —
+                //    validated()-এ না থাকায় নীরবে হারাত (AJournalCouldNotTakeASixthLineTest, রিলিজ 1.4.0-এর Mac রান)
+                'ref_date' => ['nullable', 'date'],
                 'lines' => ['required', 'array', 'min:2'],
                 /*
                  * ⛔ কোম্পানি যাচাই — ২১ সেপ্টেম্বর ২০২৬ (অডিট ঙ২)।

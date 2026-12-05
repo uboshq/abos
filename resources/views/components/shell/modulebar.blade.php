@@ -262,6 +262,8 @@
          aria-label="{{ __('core.a11y.breadcrumb') }}">
 
         @if (! $grouped)
+            {{-- ⭐ সোজা ট্যাবও বাঁয়ের মেনুর ক্রমে ([[MenuLook::arrange()]]; `order` না থাকলে আগের মতো) — মালিক, ২ ডিসেম্বর ২০২৬ --}}
+            @php $tabs = collect(\App\Core\Navigation\MenuLook::arrange((string) ($current['code'] ?? ''), $tabs->values()->all())); @endphp
             @php $tabColours = \App\Core\Navigation\MenuLook::forBar($tabs->map(fn ($t) => $lookFor($t)['kind'])->all()); @endphp
             {{-- ⓘ `active` মেনু থেকেই আসে — এখানে আবার `routeIs()` লিখলে
                  দুই জায়গায় দুই নিয়ম হত, আর রেকর্ডের ভিতরে ঢুকলে একটা
@@ -447,6 +449,33 @@
                 if ($byKind && $hostCells > $oneLine && $hostKindCells < $hostCells) {
                     $cells = $kindCells;
                 }
+
+                // ⭐ বারের ঘর বাঁয়ের মেনুর ক্রমে, অতিথিসহ ([[MenuLook::barOrder()]]; মালিক, ২ ডিসেম্বর ২০২৬ — বিক্রয়ে "গ্রাহক" শেষে ছিল)
+                //   ⓘ ঘরের জায়গা (demo-তে মাপা, ২ ডিসেম্বর ২০২৬), "শুরু" বাদে:
+                //   • অতিথি (গ্রাহক, সরবরাহকারী, বাকি নিয়ন্ত্রণ …) — তার প্রথম সারির দলে, মানে ড্যাশবোর্ডের পরের মূল তালিকা; বেশির ভাগ
+                //     ধরলে গ্রাহক তার রিপোর্টগুলোর টানে শেষে যেত
+                //   • মডিউলের নিজের ভাঁজ — তার বেশির ভাগ সারির দলে (সমান হলে আগেরটা); হিসাবের "রিপোর্ট" ভাঁজের প্রথম সারি দিনের খাতা
+                //     ("দৈনিক"), প্রথমটা ধরলে রিপোর্ট তৃতীয় ঘরে বসত
+                $cells = $cells->values();
+                $cells = collect(\App\Core\Navigation\MenuLook::barOrder(
+                    (string) ($current['code'] ?? ''),
+                    $cells->map(function ($c) use ($lookFor) {
+                        $kinds = (isset($c['fold']) ? $c['items'] : collect([$c['tab']]))->map(fn ($r) => $lookFor($r)['kind'])->values();
+                        $real = $kinds->filter(fn ($k) => $k !== null && $k !== 'start')->values();
+
+                        if ($real->isEmpty()) {
+                            return $kinds->first();
+                        }
+
+                        if (str_contains((string) ($c['group'] ?? ''), ':')) {
+                            return $real->first();
+                        }
+
+                        $counts = array_count_values($real->all());
+
+                        return array_search(max($counts), $counts, true);
+                    })->all(),
+                ))->map(fn (int $i) => $cells[$i]);
             @endphp
 
             @php

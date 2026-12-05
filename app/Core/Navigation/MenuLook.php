@@ -32,7 +32,7 @@ final class MenuLook
     /**
      * ⛔ SAP আর Dynamic রূপে এক করার আগের তালিকা (`menu-look-unmerged.php`) — মালিক, ২০ নভেম্বর ২০২৬: ওই দুই রূপ ১০০% আগের মতো।
      *
-     * @return array{kinds: array<string, array{0: string, 1: string, 2?: string}>, order?: array<string, list<string>>, modules: array<string, array<string, array{0: string, 1: string}>>}
+     * @return array{kinds: array<string, array{0: string, 1: string, 2?: string}>, order?: array<string, list<string>>, sections?: array<string, array{0?: string, 1?: string}>, modules: array<string, array<string, array{0: string, 1: string}>>}
      */
     public static function data(): array
     {
@@ -136,6 +136,38 @@ final class MenuLook
     public static function rowOrder(string $module): array
     {
         return array_flip(array_keys(self::data()['modules'][$module] ?? []));
+    }
+
+    /**
+     * ⭐ উপরের বারের ঘরগুলোও বাঁয়ের মেনুর একই ক্রমে — `order`-এর দলের ক্রম ধরে (মালিক, ২ ডিসেম্বর ২০২৬: বিক্রয়ের বারে "গ্রাহক"
+     * শেষে ছিল, অথচ ২৭ নভেম্বরের পরিকল্পনায় দ্বিতীয়)। ⛔ আগে বারের ঘর আসত `module.php`-র ঘোষণার ক্রমে, আর এক করা মডিউলের
+     * অতিথি (গ্রাহক, বাকি নিয়ন্ত্রণ, অফার) সবার শেষে — তাই বাঁয়ের মেনু ঠিক থাকলেও বার ভুল ছিল।
+     * ⓘ প্রতিটা ঘরের দল = তার প্রথম সারির দল; তালিকায় নেই এমন দল [[ordered()]]-এর মতোই `*`-এর জায়গায় (না থাকলে শেষে), আগের ক্রমে।
+     * ⓘ মডিউলের `order` না থাকলে কিছুই নড়ে না।
+     *
+     * @param  list<?string>  $kinds  বারের ঘরগুলোর দল, আঁকার ক্রমে
+     * @return list<int> নতুন ক্রমে ঘরগুলোর আগের সূচক
+     */
+    public static function barOrder(string $module, array $kinds): array
+    {
+        $kinds = array_values($kinds);
+        $order = self::data()['order'][$module] ?? null;
+
+        if (! is_array($order) || $order === []) {
+            return array_keys($kinds);
+        }
+
+        $rank = array_flip($order);
+        $rest = $rank['*'] ?? count($order);
+
+        $keyed = [];
+        foreach ($kinds as $at => $kind) {
+            $keyed[] = [$kind !== null && isset($rank[$kind]) ? $rank[$kind] : $rest, $at];
+        }
+
+        usort($keyed, fn (array $a, array $b): int => $a <=> $b);
+
+        return array_map(fn (array $k): int => $k[1], $keyed);
     }
 
     /**

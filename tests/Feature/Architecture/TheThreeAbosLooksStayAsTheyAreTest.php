@@ -30,6 +30,9 @@ final class TheThreeAbosLooksStayAsTheyAreTest extends TestCase
     private const COPIED_CSS = [
         'dynamic-look.css' => 'dynamic',
         'fiori-look.css' => 'tiles',
+        // ⭐ Apple Liquid Glass আর Google Material 3 — নকল রূপ (মালিক, ২–৩ ডিসেম্বর ২০২৬: "Apple/Google-এর নিয়মে 100%"); প্রতিটা নিয়ম নিজের রূপে বাঁধা
+        'glass-look.css' => 'glass',
+        'material-look.css' => 'material',
     ];
 
     /** ⓘ ABOS-এর নিজের রূপের ফাইল — এগুলো ③ ছবির পাহারায় */

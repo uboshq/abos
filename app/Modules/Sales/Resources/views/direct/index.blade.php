@@ -50,15 +50,10 @@
          (মালিকের অনুমোদিত নকশা, ২৮ সেপ্টেম্বর ২০২৬)। ⓘ বাতিল এখানে নেই — সইয়ের
          অপেক্ষার বিক্রি আগে খসড়ায় ফেরে, তারপর বাতিল বা বদল। --}}
     {{-- ⭐ ডেলিভারির অপেক্ষায় — পাকা বিক্রি, কেবল দেখা; "ডেলিভারি নিশ্চিত" চালানের পাতায় --}}
-    {{-- ⭐ নতুন সাজ কেবল ABOS-এর তিন রূপে (ABOS · Navy · Blue) — মালিক, ২৬ নভেম্বর ২০২৬: SAP/Dynamic/Odoo নিজের ধাঁচে থাকে --}}
-    @php
-        $abosLook = in_array(
-            \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)),
-            \App\Core\Support\Ui::FOLD_MENU_LOOKS, true);
-    @endphp
+    {{-- ⭐ এক কাউন্টার সব রূপে — পুরনো কাউন্টার মুছে ফেলা (মালিক, ৩ ডিসেম্বর ২০২৬: "পুরাতন যত জঞ্জাল আছে এগুলো একটাও রাখবে না"); রূপ কেবল সাজ বদলায় --}}
     {{-- ⭐ ABOS-এর রূপে উপরের বার্তাগুলো (পেন্ডিং, সম্পাদনা, ডেলিভারি) কেবল বাম কলামে — ডানের বিলের মোট একদম উপর থেকে
          (মালিকের ছবি, ২৬ নভেম্বর ২০২৬: "এটা নিচে নামবে না, এটা শুধু বাম পাশে থাকার কথা") --}}
-    @if ($abosLook)<div class="ds-page">@endif
+    <div class="ds-page">
     @if (! empty($resume) && ($resume['stage'] ?? '') === 'delivery')
         {{-- ⭐ গেট পাসের আগে সম্পাদনা এখান থেকেও — বিলের পাতার হুবহু একই শর্তে (63, ৪ অক্টোবর ২০২৬; [[SaleEditor]]).
              ⓘ মালিক পেন্ডিং থেকে খুলে "হালনাগাদ করুন" চাপছিলেন, আর কিছুই হচ্ছিল না। --}}
@@ -175,7 +170,7 @@
     {{-- ⛔ `hasErrors` কেবল এই ফর্মের নিজের ফেরত (সাথে পাঠানো সারি, `old('lines')`) — অন্য পাতার ভুল এখানে ফিরলে (যেমন ছাপার
          দরজা) পাঠানো, হয়তো পাকা, কার্টটা আবার পর্দায় বসত (মালিক, ৫ অক্টোবর ২০২৬: "কনফার্মের পরে লিস্ট খালি")।
          `@pageshow.window` — পাঠানো পাতা ব্রাউজারের স্মৃতি থেকে ফিরলে কার্ট মুছে নতুন করে খোলে ([[direct-sale.js]] `onPageShow`)। --}}
-    <form method="POST" action="{{ route('sales.direct.store') }}" data-confirm-overview="{{ route('sales.direct.overview') }}" @if ($abosLook) data-abos-counter data-final-confirm @endif
+    <form method="POST" action="{{ route('sales.direct.store') }}" data-confirm-overview="{{ route('sales.direct.overview') }}"  data-abos-counter data-final-confirm 
           x-data="directSale({
               catalogue: @js($products),
               margin: @js($margin),
@@ -732,13 +727,13 @@
                  পাশের উচ্চতা কিছুই টানে না। --}}
             {{-- ⭐ ABOS-এর রূপে: গ্রাহক + তারিখের ঘর এক টিল বাক্সে, নিচে পণ্য আর "এই লাইন" পাশাপাশি; পণ্য না বাছা থাকলে
                  শুধু খোঁজার সারি, তালিকা পুরো উচ্চতা (মালিক, ২৬ নভেম্বর ২০২৬) --}}
-            @if ($abosLook)
+            
             <div class="ds-head">
                 @include('sales::direct.partials.party', ['part' => 'both'])
             </div>
             <div class="ds-row2" :class="(picked || editingKey !== null) ? '' : 'ds-row2-empty'">
-            @endif
-            <div class="min-w-0 space-y-3 {{ $abosLook ? '' : 'lg:col-start-1' }}">
+            
+            <div class="min-w-0 space-y-3 {{ '' }}">
                 {{--
                     ⚠️ সবুজ উপরের রেখাটা তুলে দেওয়া হলো (৩ সেপ্টেম্বর ২০২৬)।
 
@@ -762,9 +757,7 @@
                      ⛔ না সরালে বাক্সের ভিতরে বাক্স হত — তিনটা
                      সীমানা পাশাপাশি, আর মালিক ঠিক ঐ এলোমেলো
                      রেখাগুলোর কথাই বলছেন। --}}
-                @unless ($abosLook)
-                    @include('sales::direct.partials.party', ['part' => 'paper'])
-                @endunless
+                
                 {{--
                     ── পণ্য খোঁজা ও লাইনের ঘর — স্ট্রিপের ঠিক নিচে ──────────
 
@@ -863,9 +856,9 @@
                          ⭐ এখন দুইটাই এক মোড়কে, আর মোড়কটাই ছক-ঘর। ⓘ `space-y-2`
                          বোতামগুলোকে প্যানেলের ঠিক নিচে এনে বসায়, ফাঁক ছাড়া। --}}
                     @include('sales::direct.partials.this-line')
-            @if ($abosLook)
+            
             </div>{{-- ds-row2 --}}
-            @endif
+            
                     {{--
                         ── ছবির ঘরটা তুলে দেওয়া হলো (৩ সেপ্টেম্বর ২০২৬) ──────
 
@@ -903,18 +896,16 @@
              বাইরে বেরিয়ে যেত। --}}
         {{-- ⭐ ক্রেতার বাক্স বিলের মোটের ঠিক উপরে — মালিক, ৪ অক্টোবর ২০২৬। ⚠️ দুইটাই ফর্মের ভিতরে (লুকানো customer_id) --}}
         <div class="ds-side min-w-0">
-            @unless ($abosLook)
-                @include('sales::direct.partials.party', ['part' => 'customer'])
-            @endunless
+            
             @include('sales::direct.partials.totals')
         </div>
         {{-- ✓ শেষবার পাকা করা আর খসড়ার পপআপ (মালিক, ২৮ নভেম্বর ২০২৬) — কেবল ABOS-এর রূপে --}}
-        @if ($abosLook)
+        
             @include('sales::direct.partials.final-confirm')
-        @endif
+        
 
     </form>
-    @if ($abosLook)</div>{{-- ds-page --}}@endif
+    </div>{{-- ds-page --}}
 
     {{-- ⭐ নিশ্চিতের আগে সারাংশের পপ-আপ — মালিক, ৪ অক্টোবর ২০২৬ ([[confirm-overview.js]]) --}}
     <x-ui.confirm-overview />

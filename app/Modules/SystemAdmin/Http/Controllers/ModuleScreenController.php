@@ -44,7 +44,7 @@ class ModuleScreenController extends Controller implements HasMiddleware
     public function screens(Request $request): View
     {
         $definitions = $this->settings->definitions();
-        $modules = collect($this->switches->tree())->map(function (array $m) use ($definitions): array {
+        $modules = collect($this->switches->tree())->map(function (array $m): array {
             $items = collect($m['groups'])->flatMap(fn (array $g) => $g['items']);
 
             return [...$m, 'count' => $items->count(), 'off' => $items->filter(fn (array $i) => ! $this->settings->get($i['key'], true))->count()];

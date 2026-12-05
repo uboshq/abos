@@ -729,6 +729,8 @@ return [
             'sales.report',
             'sales.target.view',
             'sales.commission.view',
+            // ⭐ মাঠের উপরের স্তর — জমার খবর দেন, স্লিপ তাঁদের কাছেও আসে (মালিক, ১৬ নভেম্বর ২০২৬)
+            'sales.claim.submit',
         ],
         /*
          * RSM — ASM-এর উপরের স্তর, প্রতিটা কোম্পানিতে ডিফল্টে (মালিক, ২৭ সেপ্টেম্বর ২০২৬)।
@@ -750,6 +752,7 @@ return [
             'sales.report',
             'sales.target.view',
             'sales.commission.view',
+            'sales.claim.submit',
         ],
         /*
          * DSM — বিক্রয়ের সবচেয়ে উপরের স্তর, প্রতিটা কোম্পানিতে ডিফল্টে (মালিক, ২৭ সেপ্টেম্বর ২০২৬)।
@@ -771,6 +774,7 @@ return [
             'sales.report',
             'sales.target.view',
             'sales.commission.view',
+            'sales.claim.submit',
         ],
         /*
          * ⭐ হিসাবরক্ষক — প্রতিটা কোম্পানিতে ডিফল্টে থাকে। মালিকের নির্দেশ, ২৭
@@ -795,10 +799,9 @@ return [
             // ⭐ জমার খবর (১৬ নভেম্বর ২০২৬)
             'sales.claim.submit',
         ],
-        // ⭐ মাঠের উপরের স্তর — খবর দেন, স্লিপ তাঁদের কাছেও আসে (মালিক, ১৬ নভেম্বর ২০২৬)
-        'ASM' => ['sales.claim.submit'],
-        'RSM' => ['sales.claim.submit'],
-        'DSM' => ['sales.claim.submit'],
+        // ⓘ ASM/RSM/DSM-এর জমার খবর (`sales.claim.submit`, মালিক ১৬ নভেম্বর) উপরে তাদের নিজের তালিকায়।
+        // ⛔ এখানে আবার 'ASM' => [...] লিখলে PHP আগের পুরো তালিকা মুছে দেয় — ১৮ নভেম্বর থেকে ১ ডিসেম্বর
+        // তাই ঘটেছিল: নতুন রোল কেবল জমার খবরের চাবি পেত, কোটেশন/অর্ডার/রিপোর্ট হারাত।
         'Manager' => [
             // ⭐ মালিকের ভূমিকা-ভাগ, ২৭ সেপ্টেম্বর ২০২৬ (*"baki sob tumar poramorso motei koro"*)
             'sales.challan.create',
