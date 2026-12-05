@@ -142,3 +142,5 @@
 @media (min-width: 1024px) and (max-width: 1279px) {
     :root[data-ui='navy'] header[data-topbar] div:has(> [data-search-field]) { min-width: 180px; }
 }
+/* ⛔ ছাঁকনির ড্রয়ারের মাথা (নাম, ✕) নেভি বারের নিচে চাপা পড়ত (demo ৬ ডিসেম্বর, ১৪৪০) — ড্রয়ার বারের ঠিক নিচ থেকে শুরু */
+:root[data-ui='navy'] .list-filter-drawer { top: var(--spacing-header, 56px); }
