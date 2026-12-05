@@ -125,3 +125,11 @@
 }
 /* ⭐ চালু ছাঁকনির চিপ-সারি পর্দায় নেই — ছাঁকনির ভিতরেই বাছা থাকে, বোতামে সংখ্যা; কাগজের মাথায় "ছাঁকনি: …" (মালিক, ৬ ডিসেম্বর ২০২৬) */
 :root[data-ui='navy'] [data-chip-row] { display: none !important; }
+/* ⛔ কাগজে নেভি মাথার রং ছাপা হয় না, তখন সাদা লেখা সাদায় মিশে কলামের নাম হারাত (demo ৬ ডিসেম্বর, ছাপার দৃশ্য) — কাগজে কালো লেখা, ধূসর দাগ */
+@media print {
+    :root[data-ui='navy'] {
+        --color-table-head: #ffffff !important;
+        --color-table-head-ink: #000000 !important;
+    }
+    :root[data-ui='navy'] thead th { border-bottom: 1px solid #000 !important; }
+}
