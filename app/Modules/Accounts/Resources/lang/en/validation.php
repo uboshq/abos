@@ -122,6 +122,10 @@ return [
     'account_must_be_money' => 'Only a cash, bank or MFS account goes here — not ":account".',
     'account_must_be_expense' => 'Only an expense account goes here — not ":account".',
     'account_must_be_money_or_owed' => 'An expense is paid from a money account or a payable — not from ":account".',
+    // ⛔ a customer's receipt goes to a customer account, a supplier's payment to a supplier account (live, 4 Dec 2026)
+    'account_must_hold_party' => 'The account ":account" does not hold a :party — the money would not reach their ledger. Pick the :party account.',
+    'party_kind_customer' => 'customer',
+    'party_kind_supplier' => 'supplier',
     'transfer_bank_only' => 'A transfer goes only to a counter or a bank — not to ":account".',
     // ⭐ গ২ — "কোন কাগজের বিপরীতে" যাচাই (৪ অক্টোবর ২০২৬)
     'against_unknown' => 'The paper this voucher is written against was not found — or it is not one a voucher settles.',

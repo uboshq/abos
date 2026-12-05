@@ -1076,6 +1076,41 @@ class VoucherRequest extends FormRequest
             },
 
             /*
+             * ⛔ গ্রাহকের রসিদ গ্রাহকের খাতে, সরবরাহকারীর পরিশোধ সরবরাহকারীর খাতে — লাইভ, ৪ ডিসেম্বর ২০২৬।
+             *
+             * ⓘ ফোন থেকে আসা ৮টা রসিদে (RCV-0665…0672, ৳৩,১৫,৬৪০) মাথায় গ্রাহক, অথচ অন্য পাশে "কর্মীর অগ্রিম" (১১৩১) — ঐ খাত গ্রাহক
+             * রাখে না, তাই খাতায় পক্ষ বসেনি আর গ্রাহকের লেজারে টাকাটা আসেনি। [[fillAccountFromParty()]] পাঠানো খাত থাকলে নিজে ভরে
+             * না, আর এখানেও কেউ মেলাত না। ⭐ এখন পক্ষের খাত ([[Account::takesParty()]]) না হলে বাংলায় থামে — চুপচাপ ভুল খাতে বসার চেয়ে।
+             */
+            function (Validator $validator): void {
+                if ($this->isJournal() || $validator->errors()->hasAny(['from_account_id', 'to_account_id', 'party_id'])) {
+                    return;
+                }
+
+                $type = $this->route('voucher')?->type ?? $this->input('type');
+                $party = trim((string) $this->input('party_type', ''));
+
+                $field = match ([$type, $party]) {
+                    [Voucher::RECEIPT, 'customer'] => 'from_account_id',
+                    [Voucher::PAYMENT, 'supplier'] => 'to_account_id',
+                    default => null,
+                };
+
+                if ($field === null || (int) $this->input('party_id', 0) <= 0) {
+                    return;
+                }
+
+                $account = Account::query()->find((int) $this->input($field));
+
+                if ($account !== null && ! $account->takesParty($party)) {
+                    $validator->errors()->add($field, __('accounts::validation.account_must_hold_party', [
+                        'account' => $account->label(),
+                        'party' => __('accounts::validation.party_kind_'.$party),
+                    ]));
+                }
+            },
+
+            /*
              * ⭐ মাথার পক্ষ এই কোম্পানির, আর সত্যিই আছে (গ৪) — জাবেদার সারির পক্ষ যেমন [[checkParty()]]-এ।
              *
              * ⛔ আগে সহজ ফর্মের পক্ষ যাচাই হত না: অন্য কোম্পানির বা ভুয়া গ্রাহকের নামে পাওনা বসত।
