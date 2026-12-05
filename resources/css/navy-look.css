@@ -7,6 +7,8 @@
  *   (মাথা · খোঁজা · দলের ছোট মাথা · নিজের আইকনসহ পাতা), পথ-রেখা, নেভি তালিকার মাথা।
  */
 
+/* ⓘ হালকা নীল জমিনে নীল লেখা #1a56e8 (৫.১৮:১) — #1f5eff ৪.৪৭:১ ছিল, axe serious (৬ ডিসেম্বর ২০২৬); দাগ আর ভরাট #1f5eff-ই */
+
 /* ── উপরের বার: লোগো সাদা পাত ছাড়া, রঙিন — নেভির উপর সরাসরি ── */
 :root[data-ui='navy'] header[data-topbar] [data-logo-plate] {
     background: transparent !important;
@@ -46,7 +48,7 @@
 }
 :root[data-ui='navy'] nav[data-rail] [data-rail-module] > a:hover [data-rail-tile] { background: #f1f4f9 !important; color: #16222d !important; }
 /* চলতি মডিউল — হালকা নীল টাইল, নীল চিহ্ন, বাঁয়ে নীল দাগ */
-:root[data-ui='navy'] nav[data-rail] [data-rail-tile][style*='box-shadow'] { color: #1f5eff !important; box-shadow: none !important; position: relative; }
+:root[data-ui='navy'] nav[data-rail] [data-rail-tile][style*='box-shadow'] { color: #1a56e8 !important; box-shadow: none !important; position: relative; }
 :root[data-ui='navy'] nav[data-rail] [data-rail-tile][style*='box-shadow']::before {
     content: ''; position: absolute; left: -10px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: #1f5eff;
 }
@@ -82,15 +84,15 @@
 }
 :root[data-ui='navy'] [data-site-map] .rail-item .menu-icon { width: 17px; height: 17px; display: grid; place-items: center; flex: none; }
 :root[data-ui='navy'] [data-site-map] .rail-item[aria-current='page'] {
-    background: #e8f0ff !important; color: #1f5eff !important; font-weight: 700; position: relative;
+    background: #e8f0ff !important; color: #1a56e8 !important; font-weight: 700; position: relative;
 }
 :root[data-ui='navy'] [data-site-map] .rail-item[aria-current='page'] .menu-icon,
-:root[data-ui='navy'] [data-site-map] .rail-item[aria-current='page'] .menu-icon svg { color: #1f5eff !important; }
+:root[data-ui='navy'] [data-site-map] .rail-item[aria-current='page'] .menu-icon svg { color: #1a56e8 !important; }
 :root[data-ui='navy'] [data-site-map] .rail-item[aria-current='page']::before {
     content: ''; position: absolute; left: -6px; top: 6px; bottom: 6px; width: 3px; border-radius: 3px; background: #1f5eff;
 }
 :root[data-ui='navy'] [data-site-map] input[type='search'] { border-color: #d4dbe6; border-radius: 8px; height: 34px; font-size: 13px; }
-:root[data-ui='navy'] [data-site-map] input[type='search']:focus { border-color: #1f5eff; outline: 2px solid rgb(31 94 255 / .18); outline-offset: 0; }
+:root[data-ui='navy'] [data-site-map] input[type='search']:focus { border-color: #1a56e8; outline: 2px solid rgb(31 94 255 / .18); outline-offset: 0; }
 :root[data-ui='navy'] [data-site-map] nav { scrollbar-width: none; }
 :root[data-ui='navy'] [data-site-map] nav::-webkit-scrollbar { width: 0; height: 0; }
 
@@ -98,7 +100,7 @@
 :root[data-ui='navy'] [data-navy-crumbs] { padding: 8px 20px 0; font-size: 12px; line-height: 16px; }
 :root[data-ui='navy'] [data-navy-crumbs] ol { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; }
 :root[data-ui='navy'] [data-navy-crumbs] li { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
-:root[data-ui='navy'] [data-navy-crumbs] a { color: #1f5eff; text-decoration: none; }
+:root[data-ui='navy'] [data-navy-crumbs] a { color: #1a56e8; text-decoration: none; }
 :root[data-ui='navy'] [data-navy-crumbs] a:hover { text-decoration: underline; text-underline-offset: 2px; }
 :root[data-ui='navy'] [data-navy-crumbs] [aria-current='page'] { color: #5b6677; }
 :root[data-ui='navy'] [data-navy-crumbs] .navy-crumb-sep { display: inline-grid; color: #5d6878; margin-inline: 3px; }
@@ -116,7 +118,7 @@
     background: #e8f0ff !important;
     border: 1px solid #b9cdfd !important;
     box-shadow: none !important;
-    color: #1f5eff !important;
+    color: #1a56e8 !important;
     font-weight: 600;
 }
 :root[data-ui='navy'] main#main .list-filter-open:hover { background: #dbe7ff !important; filter: none; }
@@ -173,9 +175,9 @@ html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-ro
 html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row]:not([aria-current]):hover { background: #f3f6fa; }
 html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row] .menu-icon { color: #4f5b6d; opacity: 1; }
 html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current] {
-    margin: 0 8px; border-radius: 7px; background: #e8f0ff; color: #1f5eff; font-weight: 700;
+    margin: 0 8px; border-radius: 7px; background: #e8f0ff; color: #1a56e8; font-weight: 700;
 }
-html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current] .menu-icon { color: #1f5eff; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current] .menu-icon { color: #1a56e8; }
 html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current]::after {
     content: ''; position: absolute; left: -8px; top: 6px; bottom: 6px; width: 3px; border-radius: 3px; background: #1f5eff;
 }
