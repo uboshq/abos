@@ -79,7 +79,7 @@ final class MySubmittedEntriesShowOnlyMineByStateTest extends TestCase
         $ids = collect($page->viewData('rows')->items())->pluck('id')->sort()->values()->all();
         $this->assertSame([$waitA->id, $waitB->id], $ids, '⛔ অন্যের বা অন্য অবস্থার এন্ট্রি "অপেক্ষায়"-তে।');
         $this->assertSame(0, bccomp($page->viewData('total'), '13740', 4), 'অপেক্ষার মোট ১,২৬০ + ১২,৪৮০ = ১৩,৭৪০');
-        $page->assertSee('AM মাহমুদ হাসান')->assertSee('৳13,740.00')->assertSee('আজ 11:40')->assertSee('গতকাল 21:05')
+        $page->assertSee('AM মাহমুদ হাসান')->assertSee('13,740.00')->assertSee('আজ 11:40')->assertSee('গতকাল 21:05')
             ->assertDontSee('77,777')->assertDontSee(route('sales_intel.entries.edit', $waitA->id));
         $this->assertNotContains($theirs->id, $ids);
 

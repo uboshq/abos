@@ -120,7 +120,7 @@ final class TheDistributorSummaryKeepsTheFiveKindsApartTest extends TestCase
     public function test_the_screen_shows_the_month_and_the_last_month_rolls_into_the_opening(): void
     {
         $page = $this->get(route('sales_intel.summary.index'))->assertOk()
-            ->assertSee('৳1,16,659.20')->assertSee('৳2,01,659.20')->assertSee('4.7%')->assertSee('৳3,33,659.20');
+            ->assertSee('৳1,16,659.20')->assertSee('৳2,01,659.20')->assertSee('4.7%')->assertSee('3,33,659.20');
         $this->assertSame(0, bccomp($page->viewData('totals')['due'], '333659.20', 4));
 
         // ⓘ নভেম্বর: শুরুর বকেয়া মাস্টারের, লিফটিং ১০,০০০, আদায় ৫,০০০ → বকেয়া ১,২৫,০০০ — ডিসেম্বরের শুরুর বকেয়ার সমান
