@@ -143,4 +143,9 @@
     :root[data-ui='navy'] header[data-topbar] div:has(> [data-search-field]) { min-width: 180px; }
 }
 /* ⛔ ছাঁকনির ড্রয়ারের মাথা (নাম, ✕) নেভি বারের নিচে চাপা পড়ত (demo ৬ ডিসেম্বর, ১৪৪০) — ড্রয়ার বারের ঠিক নিচ থেকে শুরু */
-:root[data-ui='navy'] .list-filter-drawer { top: var(--spacing-header, 56px); }
+/* ⓘ নিচেও তাই: ড্রয়ারটা পাতার ভিতরের এক স্তরে আঁকা হয়, তাই উপরের বার, তালিকার পা (৩৯px) আর নিচের বার তার উপরে আঁকা হয় —
+   "দেখান" বোতাম ঢাকা পড়ত। ড্রয়ার ওদের মাঝখানে বসে। */
+:root[data-ui='navy'] .list-filter-drawer {
+    top: var(--spacing-header, 56px);
+    bottom: calc(var(--spacing-status-bar, 0px) + var(--spacing-bottom-nav, 0px) + 40px);
+}
