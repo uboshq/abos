@@ -1178,7 +1178,7 @@
     :root[data-ui='glass'] aside[data-under-bar] { width: 0 !important; min-width: 0 !important; overflow: visible !important; }
     :root[data-ui='glass']:has(header[data-topbar] [data-menu-toggle][aria-expanded='true']) aside[data-under-bar] [data-site-map] {
         display: flex !important; flex-direction: column; position: fixed !important; z-index: 45;
-        left: 12px; top: calc(var(--spacing-header, 64px) + 4px); width: 290px; height: calc(100dvh - var(--spacing-header, 64px) - 20px);
+        left: 12px; top: calc(var(--spacing-header, 64px) + 4px); width: 290px; height: calc(100dvh - var(--spacing-header, 64px) - var(--spacing-status-bar, 0px) - 16px);
         margin: 0 !important; padding: 12px 10px !important; border-radius: 28px; overflow: hidden;
         background: linear-gradient(180deg, rgb(255 255 255 / .16), rgb(255 255 255 / .06)), rgb(40 14 70 / .86) !important;
         box-shadow: inset 1px 1px 0 rgb(255 255 255 / .4), 0 24px 60px rgb(10 0 22 / .5) !important;
