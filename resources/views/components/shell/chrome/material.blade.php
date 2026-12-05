@@ -56,7 +56,7 @@
             <div x-data="modulePicker" data-m3-switch data-save="{{ route('rail.layout') }}"
                  @keydown.escape.window="close()" @click.outside="away()">
                 <button type="button" data-m3-now @click="toggle()" :aria-expanded="openFlag" aria-controls="m3-modmenu"
-                        title="{{ __('core.ui.material_pick') }}">
+                        aria-label="{{ $m3Cur['label'] }} — {{ __('core.ui.material_pick') }}" title="{{ __('core.ui.material_pick') }}">
                     <span data-m3-badge aria-hidden="true">@if (in_array($m3Cur['code'], ['assistant', 'copilot'], true))<x-shell.copilot-mark size="bare" class="cq-rail" />@else<span class="m3-sym">{{ $m3Cur['sym'] }}</span>@endif</span>
                     <span data-m3-now-text>
                         <span data-m3-now-cap>{{ __('core.ui.material_current') }}</span>
