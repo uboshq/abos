@@ -44,12 +44,12 @@ final class TheBuggedReceiptsReachTheirCustomerTest extends TestCase
 
         // ⓘ বাগের হুবহু ছবি: মাথায় গ্রাহক, অন্য পাশে কর্মীর অগ্রিম — সেবা দিয়ে সরাসরি (নতুন যাচাই অনুরোধে, সেবায় নয়)
         $this->shop = Customer::query()->orderBy('id')->firstOrFail();
-        $bank = Account::query()->postable()->active()->whereNotNull('money_kind')->orderBy('code')->firstOrFail();
+        $bank = Account::query()->postable()->active()->where('money_kind', Account::CASH)->orderBy('code')->firstOrFail();
         $advance = StandardChart::find(StandardChart::EMPLOYEE_ADVANCE);
         $service = app(VoucherService::class);
         $draft = $service->create([
             'type' => Voucher::RECEIPT, 'trx_date' => now()->subDay()->toDateString(), 'narration' => 'বাকি আদায়',
-            'party_type' => 'customer', 'party_id' => $this->shop->id, 'amount' => '50000', 'instrument' => 'transfer',
+            'party_type' => 'customer', 'party_id' => $this->shop->id, 'amount' => '50000', 'instrument' => 'cash',
         ], [
             ['account_id' => $bank->id, 'debit' => '50000', 'credit' => '0'],
             ['account_id' => $advance->id, 'debit' => '0', 'credit' => '50000'],
