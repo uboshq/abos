@@ -186,6 +186,25 @@ final class AllBranchesViewIsReadOnlyTest extends TestCase
         $this->assertSame(1, $this->vouchers('এক শাখার মানুষ')->count(), '⛔ এক শাখার মানুষের লেখা থামল।');
     }
 
+    /**
+     * ⓘ demo, ৫ ডিসেম্বর ২০২৬: "সব শাখা"-তে জাবেদার ফর্ম খুললেই হিসাবের সারাংশের প্রিভিউ ৪০৯ পেত — কনসোলে দুটো লাল।
+     * প্রিভিউ কিছুই লেখে না, তাই চলে; ⛔ জমা নিজে আগের মতোই থামে।
+     */
+    public function test_the_voucher_preview_answers_in_the_all_branches_view_and_writes_nothing(): void
+    {
+        $this->as($this->clerk, 'all');
+        $this->assertTrue(app(AllBranchesView::class)->on($this->clerk->fresh()), 'প্রস্তুতি — "সব শাখা" চালু হওয়ার কথা');
+        $before = Voucher::query()->withoutGlobalScopes()->count();
+
+        $this->postJson(route('accounts.voucher.simulate'), ['type' => Voucher::JOURNAL, 'trx_date' => now()->toDateString(),
+            'lines' => [['account_id' => '', 'debit' => '', 'credit' => '']]])
+            ->assertOk()
+            ->assertJsonPath('rows', []);
+
+        $this->assertSame($before, Voucher::query()->withoutGlobalScopes()->count(), '⛔ প্রিভিউ কাগজ লিখল।');
+        $this->postJson(route('accounts.voucher.store', 'journal'), $this->journal('প্রিভিউর পরে জমা'))->assertStatus(409);
+    }
+
     public function test_pages_open_in_the_all_branches_view_and_the_marker_shows_only_there(): void
     {
         $this->as($this->clerk, 'all');
