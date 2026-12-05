@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
  * ⓘ ক্রয়ের দলের ভিতরে (`/purchase/company-link…`, নাম `purchase.company_link.*`); চাবি controller-এ: `purchase.manage`।
  */
 Route::prefix('company-link')->name('company_link.')->group(function () {
-    Route::get('/', [CompanyLinkController::class, 'index'])->name('index');
+    Route::get('/', [CompanyLinkController::class, 'show'])->name('index');
     Route::post('/', [CompanyLinkController::class, 'store'])->name('store');
     Route::put('/{link}', [CompanyLinkController::class, 'update'])->whereNumber('link')->name('update');
     Route::post('/{link}/test', [CompanyLinkController::class, 'test'])->whereNumber('link')->name('test');

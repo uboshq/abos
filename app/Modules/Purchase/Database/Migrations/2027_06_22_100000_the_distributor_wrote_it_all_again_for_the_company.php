@@ -47,6 +47,7 @@ return new class extends Migration
 
         Schema::create('pur_si_link_products', function (Blueprint $table) {
             $table->id();
+            $table->publicId();
             $table->foreignId('company_id')->constrained()->cascadeOnDelete();
             $table->foreignId('link_id')->constrained('pur_si_links')->cascadeOnDelete();
             $table->foreignId('product_id')->constrained('inv_products')->cascadeOnDelete();
@@ -61,6 +62,7 @@ return new class extends Migration
 
         Schema::create('pur_si_sends', function (Blueprint $table) {
             $table->id();
+            $table->publicId();
             $table->foreignId('company_id')->constrained()->cascadeOnDelete();
             $table->foreignId('link_id')->constrained('pur_si_links')->cascadeOnDelete();
             $table->date('for_date');

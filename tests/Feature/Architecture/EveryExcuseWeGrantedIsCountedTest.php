@@ -566,7 +566,13 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //      টেবিলে শাখা নেই)। ⓘ AMoneyListEndsInATotalTest::ALLOWED-এর ইনসেনটিভের সারি গোনায় আসে না — তালিকাটা চাবিহীন
     // ⓘ ৫৭৪ → ৫৭৫ (৩ ডিসেম্বর ২০২৬): +১ REFUSED `sales_intel.entries` — সারাংশের ৩০টা অঙ্কের উৎসের তালিকা (abos-20-এর চাওয়া: অঙ্কে চাপলে
     //   ঠিক সেই এন্ট্রিগুলো); si_entries-এ শাখাই নেই, বাকি বারোটা SI রিপোর্টের একই কারণ। ⓘ এর বদলে ৩০টা অঙ্ক KNOWN-এ রাখলে +৬ হত
-    private const CEILING = 575;
+    // ⓘ ৫৭৫ → ৫৮১ (৫ ডিসেম্বর ২০২৬, fe/si-connect — বিক্রয় বুদ্ধিমত্তার সংযোগ, নমুনা v4 পর্দা ১৯–২২; মালিকের স্থায়ী অনুমতিতে সমন্বয়কের ok):
+    //   +৪ EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD `api.sales_intel.ext.*` — বাইরের সফটওয়্যারের দরজা, মানুষের লগইন নয়, নিজের API চাবি
+    //      (SMS ফোনের দরজার একই ছাঁচ); +২ EveryNewPaperFormCarriesItsBranchTest::EXCLUDED `sales_intel.connect.import.{check,reset}` —
+    //      ফাইলের যাচাই আর ভুলে যাওয়া, কিছু লেখে না।
+    //   ⓘ ছাড় নেয়নি (সারানো): ফোনের ৬ দরজায় can: (কন্ট্রোলারের middleware), ApiCall/LinkSend/LinkProduct-এ অডিট ও public_id,
+    //      ABOS-সংযোগের তালিকা ৫০-এ ভাগ, ইমপোর্টের ফর্ম `create` (তালিকা নয়), বাছাইয়ের দরজায় `{drop}` ঠিকানায়, চাবির মালিক কোম্পানি ধরে
+    private const CEILING = 581;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Purchase\Models\CompanyLink;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,6 +26,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class LinkProduct extends Model
 {
     use BelongsToCompany;
+    use HasPublicId;
+    use IsAudited;
 
     public const HOWS = ['same_code', 'by_hand'];
 

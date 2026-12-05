@@ -176,7 +176,7 @@
                                     </td>
                                     <td class="px-3 py-2 text-end">
                                         @php $s = $of('secondary')->first(); @endphp
-                                        {{ $s ? __('purchase::company_link.products_pieces', ['p' => $s->lines, 'q' => rtrim(rtrim(number_format((float) $s->qty, 3), '0'), '.')]) : '—' }}
+                                        {{ $s ? __('purchase::company_link.products_pieces', ['p' => $s->lines, 'q' => \App\Core\Support\Money::quantity($s->qty, 3)]) : '—' }}
                                     </td>
                                     <td class="px-3 py-2 text-end tabular-nums">
                                         @php $c = $of('collection'); @endphp

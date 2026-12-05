@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
+use App\Core\Support\CompanyContext;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
@@ -70,7 +71,9 @@ final class ExternalApiController
             $key->distributor_id !== null => 'distributor',
             default => 'office',
         };
-        $by = User::query()->findOrFail((int) $key->getAttribute('created_by'));
+        // ⛔ চাবি যিনি বানিয়েছেন, এই কোম্পানির মানুষ হিসেবেই — অন্য কোম্পানির মানুষ নাম ধরে আসে না
+        $by = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))
+            ->findOrFail((int) $key->getAttribute('created_by'));
 
         $data = $this->payload->resolve($request->all(), $source, $key->distributor_id);
         $entry = $this->entries->submit($this->entries->save($data, $by), $by);

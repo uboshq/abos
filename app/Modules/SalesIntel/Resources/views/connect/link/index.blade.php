@@ -7,7 +7,7 @@
     use App\Core\Support\Money;
     use App\Modules\SalesIntel\Http\Controllers\Connect\AbosLinkController;
 
-    $qty = fn (string $q) => rtrim(rtrim(number_format((float) $q, 3, '.', ','), '0'), '.');
+    $qty = fn (string $q) => \App\Core\Support\Money::quantity($q, 3);
     $pieces = fn ($e) => $qty($e->lines->reduce(fn (string $c, $l) => bcadd($c, bcsub((string) $l->qty, (string) $l->qty_returned, 3), 3), '0'));
     $who = fn ($e) => $e->source === 'sr' && $e->sr ? __('sales_intel::connect.sr_wrote', ['name' => $e->sr->name]) : __('sales_intel::connect.source.'.$e->source);
 @endphp
@@ -82,6 +82,8 @@
                         @endforelse
                     </tbody>
                 </table>
+                <x-ui.pager :rows="$keys" />
+                <x-ui.list-totals :rows="$keys" />
             </div>
         @else
             @forelse ($pairs as $p)
@@ -127,7 +129,8 @@
                     @endif
 
                     @if ($mayPick)
-                        <form method="POST" action="{{ route('sales_intel.connect.link.pick') }}" class="mt-3 flex flex-wrap items-end justify-end gap-2"
+                        {{-- ⓘ প্রতিটা বোতামের নিজের formaction (কোনটা বাতিল হবে); ফর্মের নিজেরটা প্রথম বোতামের মতোই --}}
+                        <form method="POST" action="{{ route('sales_intel.connect.link.pick', ['drop' => $a->id]) }}" class="mt-3 flex flex-wrap items-end justify-end gap-2"
                               data-confirm="{{ __('sales_intel::connect.pick_confirm') }}">
                             @csrf
                             <div class="min-w-64 flex-1">

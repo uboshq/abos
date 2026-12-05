@@ -43,6 +43,7 @@ return new class extends Migration
 
         Schema::create('si_api_calls', function (Blueprint $table) {
             $table->id();
+            $table->publicId();
             $table->foreignId('company_id')->constrained()->cascadeOnDelete();
             $table->foreignId('api_key_id')->constrained('si_api_keys')->cascadeOnDelete();
             $table->string('method', 8);

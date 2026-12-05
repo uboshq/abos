@@ -6,7 +6,7 @@
     use App\Core\Support\Money;
     use App\Modules\Purchase\Http\Controllers\CompanyLinkController;
 
-    $qty = fn ($q) => rtrim(rtrim(number_format((float) $q, 3), '0'), '.');
+    $qty = fn ($q) => Money::quantity($q, 3);
     $source = function ($s) {
         return match ($s->source_type) {
             'bill' => \Illuminate\Support\Facades\Route::has('purchase.bill.show') ? route('purchase.bill.show', $s->source_id) : null,
@@ -99,5 +99,6 @@
         </div>
 
         <x-ui.pager :rows="$sends" />
+        <x-ui.list-totals :rows="$sends" />
     </div>
 </x-layouts.app>

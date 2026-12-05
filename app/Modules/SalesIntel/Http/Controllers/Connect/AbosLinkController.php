@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
 use App\Modules\SalesIntel\Models\Connect\ApiCall;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use App\Modules\SalesIntel\Models\Entry;
@@ -12,6 +13,7 @@ use App\Modules\SalesIntel\Services\EntryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -40,8 +42,11 @@ final class AbosLinkController
         abort_unless($user->can('sales_intel.settings.manage') || $user->can('sales_intel.entry.approve'), 403);
         $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'linked';
 
-        $keys = ApiKey::query()->where('kind', 'abos')->whereNull('revoked_at')->with('distributor:id,code,name')->orderBy('name')->get();
-        [$linked, $waiting] = $keys->partition(fn (ApiKey $k) => $k->last_used_at !== null);
+        // ⓘ সংযুক্ত = চাবিটা অন্তত একবার ব্যবহার হয়েছে; অপেক্ষায় = দেওয়া হয়েছে, তাঁর ABOS এখনো ডাকেনি। পাতায় ভাগ, গোনা ডাটাবেজে
+        $base = ApiKey::query()->where('kind', 'abos')->whereNull('revoked_at');
+        $counts = ['linked' => (clone $base)->whereNotNull('last_used_at')->count(), 'waiting' => (clone $base)->whereNull('last_used_at')->count()];
+        $keys = (clone $base)->when($tab === 'waiting', fn ($q) => $q->whereNull('last_used_at'), fn ($q) => $q->whereNotNull('last_used_at'))
+            ->with('distributor:id,code,name')->orderBy('name')->paginate(PerPage::of())->withQueryString();
         $pairs = $this->pairs();
 
         $today = now()->startOfDay();
@@ -57,8 +62,8 @@ final class AbosLinkController
         return view('sales_intel::connect.link.index', [
             'menu' => $this->menu->forUser($user),
             'tab' => $tab,
-            'counts' => ['linked' => $linked->count(), 'waiting' => $waiting->count(), 'twice' => count($pairs)],
-            'keys' => $tab === 'waiting' ? $waiting->values() : $linked->values(),
+            'counts' => $counts + ['twice' => count($pairs)],
+            'keys' => $keys,
             'pairs' => $pairs,
             'arrived' => $arrived,
             'products' => $products,
@@ -69,16 +74,16 @@ final class AbosLinkController
     }
 
     /** একটা রাখা, অন্যটা কারণসহ বাদ — দুটোই এক লেনদেনে, নইলে একটা পাকা আর অন্যটা ঝুলে থাকত */
-    public function pick(Request $request): RedirectResponse
+    /** ⓘ যেটা বাতিল হবে সেটা ঠিকানায় (`{drop}`), যেটা থাকবে সেটা ফর্মে (`keep`) */
+    public function pick(Request $request, int $drop): RedirectResponse
     {
         abort_unless($request->user()->can('sales_intel.entry.approve'), 403);
         $data = $request->validate([
-            'keep' => ['required', 'integer'],
-            'drop' => ['required', 'integer', 'different:keep'],
+            'keep' => ['required', 'integer', Rule::notIn([$drop])],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
         $keep = Entry::query()->findOrFail((int) $data['keep']);
-        $drop = Entry::query()->findOrFail((int) $data['drop']);
+        $drop = Entry::query()->findOrFail($drop);
 
         $samePair = $keep->distributor_id === $drop->distributor_id && $keep->kind === $drop->kind
             && $keep->entry_date->isSameDay($drop->entry_date)

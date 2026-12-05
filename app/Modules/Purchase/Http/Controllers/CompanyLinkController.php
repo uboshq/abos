@@ -46,8 +46,11 @@ final class CompanyLinkController implements HasMiddleware
         return [new Middleware('can:purchase.manage')];
     }
 
-    /** পর্দা ২৩ — `?link=` বাছা সংযোগ; `?new=1` নতুন কোম্পানি */
-    public function index(Request $request): View
+    /**
+     * পর্দা ২৩ — একটা সংযোগের ফর্ম (`?link=` বাছা; `?new=1` নতুন কোম্পানি)। ⓘ তালিকা নয়: উপরের ট্যাব কোম্পানি-প্রতি একটা
+     * (সরবরাহকারীর সংখ্যায় বাঁধা), নিচে কেবল শেষ ৩ দিন; পুরো খাতা পাতায় ভাগ করে [[log()]]-এ।
+     */
+    public function show(Request $request): View
     {
         $links = CompanyLink::query()->with('supplier:id,code,name_en,name_bn')->orderBy('id')->get();
         $link = $request->boolean('new') ? null

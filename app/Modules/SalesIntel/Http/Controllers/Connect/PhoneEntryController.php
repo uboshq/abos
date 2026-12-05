@@ -17,6 +17,8 @@ use App\Modules\SalesIntel\Services\EntryRules;
 use App\Modules\SalesIntel\Services\EntryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
 /**
  * ⭐ ফোনে SR-এর এন্ট্রি — নমুনা v4-এর পর্দা ২২ (মালিক, ৫ ডিসেম্বর ২০২৬: "সমস্ত অ্যাপ্রুভাল দিয়ে দেওয়া হয়েছে")।
@@ -26,7 +28,7 @@ use Illuminate\Http\Request;
  *   তাই দুবার পৌঁছালেও এন্ট্রি একটাই।
  * ⛔ নিজের এন্ট্রিই দেখে ও বদলায় (`created_by`); জমার পরে বদল নয় ([[Entry::isEditable()]])। প্রাইমারি অফিসের — ফোনে নয়।
  */
-final class PhoneEntryController
+final class PhoneEntryController implements HasMiddleware
 {
     /** ফোনে যেগুলো লেখা যায় — প্রাইমারি অফিস/ওয়েবের (নমুনা v4, পর্দা ২২-এর নিয়ম ৩) */
     public const PHONE_KINDS = ['secondary', 'delivery', 'return', 'collection'];
@@ -36,6 +38,12 @@ final class PhoneEntryController
         private readonly EntryService $entries,
         private readonly EntryRules $rules,
     ) {}
+
+    /** ⛔ প্রতিটা দরজায় লেখার চাবি — ওয়েবের এন্ট্রির একই (ভিতরের abort_unless দ্বিতীয় পাহারা হিসেবে থাকে) */
+    public static function middleware(): array
+    {
+        return [new Middleware('can:sales_intel.entry.create')];
+    }
 
     /** পর্দা খোলার সব তথ্য একবারে — আমি কে, কোন পথ খোলা, ডিস্ট্রিবিউটর, রুট, দোকান, পণ্য আর দর */
     public function setup(Request $request): JsonResponse
@@ -74,9 +82,13 @@ final class PhoneEntryController
         $rows = Entry::query()->where('created_by', $request->user()->id)
             ->when(in_array($status, Entry::STATUSES, true), fn ($q) => $q->where('status', $status))
             ->with('distributor:id,code,name')
-            ->orderByDesc('entry_date')->orderByDesc('id')->limit(100)->get();
+            ->orderByDesc('entry_date')->orderByDesc('id')->paginate(100)->withQueryString();
 
-        return response()->json(['data' => $rows->map(fn (Entry $e) => $this->row($e))->values()]);
+        // ⓘ ফোন প্রথম পাতা পড়ে (সর্বশেষ ১০০টা); পুরনোগুলো `?page=` দিয়ে — `meta`-তে কত পাতা
+        return response()->json([
+            'data' => collect($rows->items())->map(fn (Entry $e) => $this->row($e))->values(),
+            'meta' => ['page' => $rows->currentPage(), 'last_page' => $rows->lastPage(), 'total' => $rows->total()],
+        ]);
     }
 
     public function show(Request $request, string $id): JsonResponse

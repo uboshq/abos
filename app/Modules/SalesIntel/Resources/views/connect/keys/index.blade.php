@@ -13,8 +13,7 @@
         ['key' => 'refused', 'label' => __('sales_intel::connect.field.refused_today'), 'width' => '7rem', 'align' => 'end',
          'render' => fn ($k) => $k->refused_today > 0 ? new \Illuminate\Support\HtmlString('<span class="font-semibold text-(--color-badge-danger-ink)">'.$k->refused_today.'</span>') : '0'],
         ['key' => 'status', 'label' => __('sales_intel::field.status'), 'width' => '7rem',
-         'render' => fn ($k) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$t">{{ $l }}</x-ui.badge>',
-             ['t' => $k->revoked_at ? 'danger' : 'success', 'l' => $k->revoked_at ? __('sales_intel::connect.revoked') : __('sales_intel::message.active')]))],
+         'render' => fn ($k) => view('sales_intel::connect.keys.state-badge', ['key' => $k])],
     ];
 @endphp
 
@@ -52,6 +51,7 @@
             :rows="$keys" :columns="$columns"
             :row-menu="fn ($k) => view('sales_intel::connect.keys.row-menu', ['key' => $k])" />
         <x-ui.pager :rows="$keys" />
+        <x-ui.list-totals :rows="$keys" />
     </div>
     </x-ui.filter-layout>
 
@@ -71,7 +71,7 @@ Idempotency-Key: RT-{{ now()->format('Y-m-d') }}-IMS-0001
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="text-base font-semibold">{{ trans_choice('sales_intel::connect.refused_title', $refused->count(), ['count' => $refused->count()]) }}</h2>
             @forelse ($refused as $call)
-                <div class="mt-3 flex items-start gap-3 border-t border-(--color-border) pt-3 first-of-type:border-0 first-of-type:pt-0">
+                <div @class(['mt-3 flex items-start gap-3', 'border-t border-(--color-border) pt-3' => ! $loop->first])>
                     <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-full bg-(--color-badge-danger-bg) text-sm font-bold text-(--color-badge-danger-ink)">!</span>
                     <div class="min-w-0 text-sm">
                         <b class="tabular-nums">{{ $call->created_at->format('H:i') }} · {{ $call->key?->name }} · {{ $call->method }} {{ $call->status }}</b>

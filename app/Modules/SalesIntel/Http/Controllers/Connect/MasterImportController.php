@@ -44,7 +44,8 @@ final class MasterImportController implements HasMiddleware
         return [new Middleware('can:sales_intel.master.manage')];
     }
 
-    public function index(Request $request): View
+    /** ⓘ ইমপোর্টের ফর্ম (ফাইল বাছা → যাচাই → বসানো) — তালিকা নয়, কোনো সারি আনে না */
+    public function create(Request $request): View
     {
         $checked = $request->session()->get('si_import');
         $kind = $checked['kind'] ?? (isset(self::KINDS[$request->query('kind')]) ? (string) $request->query('kind') : 'outlets');
