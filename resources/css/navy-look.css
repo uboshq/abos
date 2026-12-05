@@ -103,3 +103,25 @@
 :root[data-ui='navy'] [data-navy-crumbs] [aria-current='page'] { color: #5b6677; }
 :root[data-ui='navy'] [data-navy-crumbs] .navy-crumb-sep { display: inline-grid; color: #5d6878; margin-inline: 3px; }
 @media print { :root[data-ui='navy'] [data-navy-crumbs] { display: none; } }
+
+/* ── নমুনার সাথে পাশাপাশি মাপ (৬ ডিসেম্বর ২০২৬, ১৯২০×১০৮০): মেনু ২৮০px, মাথা আগে তারপর খোঁজা, হালকা নীল ছাঁকনি ── */
+:root[data-ui='navy'] {
+    --spacing-sidebar: 320px;
+    --spacing-sidebar-wide: 344px;
+}
+:root[data-ui='navy'] [data-site-map] > .module-head { order: -1; display: flex; align-items: center; gap: 10px; }
+:root[data-ui='navy'] [data-site-map] .module-head-icon { display: grid; place-items: center; flex: none; }
+:root[data-ui='navy'] [data-site-map] > label { padding: 10px 12px 6px; }
+:root[data-ui='navy'] main#main .list-filter-open {
+    background: #e8f0ff !important;
+    border: 1px solid #b9cdfd !important;
+    box-shadow: none !important;
+    color: #1f5eff !important;
+    font-weight: 600;
+}
+:root[data-ui='navy'] main#main .list-filter-open:hover { background: #dbe7ff !important; filter: none; }
+:root[data-ui='navy'] main#main .list-filter-open .list-filter-badge {
+    min-width: 18px; padding: 0 5px; border-radius: 9px; background: #1f5eff !important; color: #ffffff !important; text-align: center;
+}
+/* ⭐ চালু ছাঁকনির চিপ-সারি পর্দায় নেই — ছাঁকনির ভিতরেই বাছা থাকে, বোতামে সংখ্যা; কাগজের মাথায় "ছাঁকনি: …" (মালিক, ৬ ডিসেম্বর ২০২৬) */
+:root[data-ui='navy'] [data-chip-row] { display: none !important; }

@@ -12,6 +12,11 @@
     </button>
 </span>
 @if ($facets['chips'] !== [])
+    {{-- ⭐ ছাপার মাথায় "ছাঁকনি: …" — মালিক, ৬ ডিসেম্বর ২০২৬: "প্রিন্টের সময় খালি বোঝা যাক আমি চেকে কোনটা বের করছি"। ⓘ কাগজের
+         মাথা ([[layouts.app]]) এই stack পড়ে; বারটা ছাপায় লুকানো, তাই লেখাটা এখানে নয় সেখানে বসে। --}}
+    @pushOnce('print-filters')
+        <p class="print:text-xs" data-print-filters>{{ __('core.list_filter.title') }}: {{ collect($facets['chips'])->pluck('text')->implode(' · ') }}</p>
+    @endPushOnce
     {{-- ⭐ নমুনার মতো বারের নিচে নিজের লাইনে (basis-full + order-last) — বারটা এক লাইনেই থাকে --}}
     <span class="order-last flex basis-full flex-wrap items-center gap-1" data-chip-row data-list-part="chips">
         @foreach ($facets['chips'] as $chip)
