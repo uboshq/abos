@@ -297,4 +297,6 @@ return [
     'pl_wppf' => '5. Workers\' profit participation fund',
     'pl_wppf_line' => 'Workers\' profit participation fund (WPPF)',
     'profit_before_tax' => 'Profit before tax',
+    // ⛔ live 4 Dec 2026: customer receipts a bug put on the wrong account, corrected on the owner's order
+    'customer_receipt_account_fixed' => 'A software bug had put this receipt on Advance to Employees — moved to the customer receivable on the owner’s order (5 Dec 2026), same number and date.',
 ];
