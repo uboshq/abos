@@ -137,22 +137,25 @@
             </div>
         </div>
 
-        <div data-boxed class="flex flex-wrap items-center gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-3" data-reconcile-totals>
+        {{-- ⓘ চার মোট নিচের অবস্থা-সারিতে বসে (list-totals নিজেই সেখানে যায়); বাক্সটা কেবল "সব প্রস্তাব পাকা করুন"-এর জন্য --}}
+        <div data-reconcile-totals>
             <x-ui.list-totals :rows="$claims->total()" :totals="[
                 ['label' => __('sales_intel::reconcile.total_all'), 'value' => '৳'.Money::format($totals['all']), 'tone' => 'ink'],
                 ['label' => __('sales_intel::reconcile.total_matched'), 'value' => '৳'.Money::format($totals['matched']), 'tone' => 'ok'],
                 ['label' => __('sales_intel::reconcile.total_proposed'), 'value' => '৳'.Money::format($totals['proposed']), 'tone' => 'ink'],
                 ['label' => __('sales_intel::reconcile.total_open'), 'value' => '৳'.Money::format($totals['open']), 'tone' => 'bad'],
             ]" />
-            @if ($canMatch && $proposalCount > 0 && $bank)
-                <form method="POST" action="{{ route('sales_intel.reconcile.confirm_all') }}" class="ms-auto" data-confirm-all>
+        </div>
+        @if ($canMatch && $proposalCount > 0 && $bank)
+            <div data-boxed class="flex flex-wrap items-center justify-end gap-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-3">
+                <form method="POST" action="{{ route('sales_intel.reconcile.confirm_all') }}" data-confirm-all>
                     @csrf
                     <input type="hidden" name="bank" value="{{ $bank }}">
                     <input type="hidden" name="from" value="{{ $from->toDateString() }}">
                     <input type="hidden" name="to" value="{{ $to->toDateString() }}">
                     <x-ui.button type="submit" tone="primary">{{ __('sales_intel::reconcile.confirm_all', ['count' => $proposalCount]) }}</x-ui.button>
                 </form>
-            @endif
-        </div>
+            </div>
+        @endif
     </div>
 </x-layouts.app>
