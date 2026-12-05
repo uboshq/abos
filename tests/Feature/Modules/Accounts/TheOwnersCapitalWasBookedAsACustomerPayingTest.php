@@ -167,22 +167,52 @@ final class TheOwnersCapitalWasBookedAsACustomerPayingTest extends TestCase
     }
 
     /**
-     * ⭐ শ্রেণি বাছলে সেটাই জেতে — গ্রাহকের বেলাতেও।
+     * ⭐ শ্রেণি বাছলে সেটাই জেতে — গ্রাহকের বেলাতেও, যদি শ্রেণির খাত গ্রাহক রাখে।
      *
-     * ⓘ ব্যবহারকারীর স্পষ্ট বাছাই কোনো ডিফল্টের কাছে হারে না।
+     * ⓘ ব্যবহারকারীর স্পষ্ট বাছাই কোনো ডিফল্টের কাছে হারে না: ভাড়ার পাওনা (১১২৫) গ্রাহক রাখে, তাই ১১১০ নয়, ১১২৫।
      */
     public function test_a_chosen_category_beats_the_party_default(): void
     {
         $customer = Customer::query()->orderBy('id')->firstOrFail();
+        $rent = MoneyCategory::query()->create([
+            'company_id' => $this->company->id,
+            'code' => 'RENT',
+            'name_en' => 'Rent due',
+            'context' => MoneyCategory::RECEIPT,
+            'account_id' => StandardChart::find(StandardChart::RENT_RECEIVABLE)->id,
+            'is_active' => true,
+        ]);
+
+        $this->receipt([
+            'amount' => '1000',
+            'party_type' => 'customer',
+            'party_id' => $customer->id,
+            'money_category_id' => $rent->id,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(StandardChart::RENT_RECEIVABLE, $this->creditedCode(),
+            'বাছা শ্রেণিটা পক্ষের ডিফল্টের কাছে হেরে গেছে।');
+    }
+
+    /**
+     * ⛔ মাথায় গ্রাহক, কিন্তু শ্রেণির খাত গ্রাহক রাখে না (মূলধন) — থামা, চুপচাপ বসানো নয়।
+     *
+     * ⓘ লাইভ, ৪ ডিসেম্বর ২০২৬: ঠিক এই ধাঁচে ৮টা রসিদ গ্রাহকের লেজারে ওঠেনি (ACustomersReceiptMissedTheirLedgerTest)।
+     * ⚠️ এই দাবিটা আগে উল্টো ছিল ("মূলধনই জেতে") — ৫ ডিসেম্বরের নিয়মে বদল: মালিকের মূলধন হলে পক্ষ = মালিক (person),
+     * উপরের প্রথম দাবির মতো; গ্রাহকের নামে মূলধন বসলে নিয়ন্ত্রণ খাত আর গ্রাহকের লেজার আলাদা হয়ে যায়।
+     */
+    public function test_a_customer_receipt_on_capital_is_refused(): void
+    {
+        $customer = Customer::query()->orderBy('id')->firstOrFail();
+        $before = Voucher::query()->count();
 
         $this->receipt([
             'amount' => '1000',
             'party_type' => 'customer',
             'party_id' => $customer->id,
             'money_category_id' => $this->capitalCategory()->id,
-        ])->assertSessionHasNoErrors();
+        ])->assertSessionHasErrors('from_account_id');
 
-        $this->assertSame(StandardChart::OWNER_CAPITAL, $this->creditedCode(),
-            'বাছা শ্রেণিটা পক্ষের ডিফল্টের কাছে হেরে গেছে।');
+        $this->assertSame($before, Voucher::query()->count(), 'গ্রাহকের নামে মূলধনের ভাউচার বসে গেছে।');
     }
 }
