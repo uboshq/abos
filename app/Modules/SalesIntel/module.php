@@ -52,7 +52,8 @@ return [
             ['label' => 'sales_intel::menu.outlets', 'icon' => 'customer', 'route' => 'sales_intel.outlets.index', 'permission' => 'sales_intel.master.view'],
             ['label' => 'sales_intel::menu.routes', 'icon' => 'globe', 'route' => 'sales_intel.routes.index', 'permission' => 'sales_intel.master.view'],
             ['label' => 'sales_intel::menu.team', 'icon' => 'people', 'route' => 'sales_intel.team.index', 'permission' => 'sales_intel.master.view'],
-            $soon('products', 'products'),
+            // ⭐ নমুনা v4-এর পর্দা ১৪ — তৈরি (৫ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.products', 'icon' => 'list', 'route' => 'sales_intel.products.index', 'permission' => 'sales_intel.master.view'],
         ],
         'transactions' => [
             // ⭐ ধাপ ৩ — তৈরি (১ ডিসেম্বর ২০২৬)

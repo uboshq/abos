@@ -10,6 +10,7 @@ use App\Modules\SalesIntel\Http\Controllers\EntryViewController;
 use App\Modules\SalesIntel\Http\Controllers\IncentiveController;
 use App\Modules\SalesIntel\Http\Controllers\GeoUnitController;
 use App\Modules\SalesIntel\Http\Controllers\OutletController;
+use App\Modules\SalesIntel\Http\Controllers\ProductController;
 use App\Modules\SalesIntel\Http\Controllers\ReviewController;
 use App\Modules\SalesIntel\Http\Controllers\SalesIntelReportController;
 use App\Modules\SalesIntel\Http\Controllers\SettingsPageController;
@@ -100,6 +101,17 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     Route::post('/team', [TeamMemberController::class, 'store'])->name('team.store');
     Route::get('/team/{teamMember}/edit', [TeamMemberController::class, 'edit'])->name('team.edit');
     Route::put('/team/{teamMember}', [TeamMemberController::class, 'update'])->name('team.update');
+
+    // ⭐ নমুনা v4-এর পর্দা ১৪ — পণ্য ও SKU (দেখা master.view, দর বসানো master.manage — controller-এ)
+    Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+    Route::post('/products/import', [ProductController::class, 'import'])->name('products.import');
+    Route::get('/products/{product}', [ProductController::class, 'edit'])->whereNumber('product')->name('products.edit');
+    Route::put('/products/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('products.update');
+
+    // ⭐ fe/si-connect: API চাবি, ABOS সংযোগ, Excel আমদানি (abos-20) — দুই শাখা মেলার আগে ফাইলটা না-ও থাকতে পারে
+    if (is_file(__DIR__.'/connect.php')) {
+        require __DIR__.'/connect.php';
+    }
 
     Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
 });
