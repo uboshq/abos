@@ -281,6 +281,7 @@ return [
         'documents' => [
             'documents::menu.dashboard' => ['start', 'layout-dashboard'],
             'documents::menu.center' => ['docs', 'folder-open'],
+            'documents::menu.inbox' => ['docs', 'inbox'],
             'documents::menu.search' => ['docs', 'search'],
             'documents::menu.upload' => ['docs', 'upload'],
             'documents::menu.scan' => ['docs', 'scan-text'],
@@ -288,6 +289,7 @@ return [
             'documents::menu.mine' => ['docs', 'file-user'],
             'documents::menu.shared' => ['docs', 'share-2'],
             'documents::menu.recent' => ['docs', 'clock'],
+            'documents::menu.favourite' => ['docs', 'star'],
             'documents::menu.templates' => ['docs', 'layout-template'],
             'documents::menu.editor' => ['docs', 'file-pen'],
             'documents::menu.expiry' => ['keep', 'calendar-clock'],

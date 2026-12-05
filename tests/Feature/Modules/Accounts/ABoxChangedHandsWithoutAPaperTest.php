@@ -75,6 +75,22 @@ final class ABoxChangedHandsWithoutAPaperTest extends TestCase
         $this->assertSame(0, LedgerEntry::query()->where('document_no', $handover->document_no)->count(), 'হস্তান্তর খাতায় কিছু লেখে না।');
     }
 
+    /**
+     * ⛔ হাতবদলে বাক্সের সাথে খাতের হেফাজতও (`accounts.held_by`) — ৫ ডিসেম্বর ২০২৬ (POS ধাপ ২-এ ধরা, লাইভের বাগ)।
+     * ⓘ "নগদ কেবল নিজের বাক্সে" আগে খাতের `held_by` দেখে ([[CashTill::mayUse()]]); কেবল বাক্সের ধারক বদলালে নতুন জন নিজের বাক্সের
+     *   টাকায় ভাউচার লিখতে পারতেন না, আর আগের জন পারতেন।
+     */
+    public function test_after_a_handover_only_the_new_holder_may_use_the_box_cash(): void
+    {
+        $this->assertTrue(CashTill::mayUse((int) $this->owner->id, (int) $this->till->account_id), 'প্রস্তুতি');
+
+        app(TillHandoverService::class)->handOver($this->till, (int) $this->rahim->id);
+
+        $this->assertSame((int) $this->rahim->id, (int) $this->till->account()->value('held_by'), '⛔ বাক্স বদলাল, খাতের হেফাজত আগের জনেরই।');
+        $this->assertTrue(CashTill::mayUse((int) $this->rahim->id, (int) $this->till->account_id), '⛔ নতুন ধারক নিজের বাক্সের টাকায় লিখতে পারেন না।');
+        $this->assertFalse(CashTill::mayUse((int) $this->owner->id, (int) $this->till->account_id), '⛔ আগের ধারক হাতবদলের পরেও এই বাক্সের টাকায় লিখতে পারেন।');
+    }
+
     public function test_with_a_flow_the_box_waits_for_the_last_signature(): void
     {
         $signer = User::query()->where('email', 'accounts@abos.test')->firstOrFail();

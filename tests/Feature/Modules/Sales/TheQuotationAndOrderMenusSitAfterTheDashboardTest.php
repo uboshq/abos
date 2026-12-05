@@ -79,6 +79,8 @@ final class TheQuotationAndOrderMenusSitAfterTheDashboardTest extends TestCase
          * ডিপো যাচাই, খসড়া) → ডেলিভারি প্রসেসিং → বিল ও চালান → ট্র্যাকিং → ফেরত → দাম → POS ও শিফট।
          */
         $order = [
+            // ⭐ ২৭ নভেম্বর ২০২৬ (মালিক): মূল তালিকা আগে — দামের তালিকা গ্রাহকের পরেই, কাজের ধারার আগে ([[menu-look.php]] 'sales' ক্রম)
+            'pricing' => $at(route('sales.price_list.index')),
             // ⓘ ৩ অক্টোবর ২০২৬: আসল DO কাগজের ডেস্কে ([[DeliveryOrderDeskController]])
             'do_list' => $at(route('sales.delivery_order.index')),
             'do_pending' => $at(route('sales.delivery_order.index', ['tab' => 'pending'])),
@@ -100,7 +102,6 @@ final class TheQuotationAndOrderMenusSitAfterTheDashboardTest extends TestCase
             'invoices' => $at(route('sales.invoice.index')),
             'not_printed' => $at(route('sales.print_queue.index')),
             'returns' => $at(route('sales.return.index')),
-            'pricing' => $at(route('sales.price_list.index')),
             // ⓘ POS আর শিফট শেষে — কিন্তু ওদের নিজের সুইচ ডিফল্টে বন্ধ, তাই এখানে মাপা হয় না
         ];
 

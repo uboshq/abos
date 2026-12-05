@@ -92,8 +92,22 @@ final class APaidMonthIsThePersonsOwnCompanysTest extends TestCase
     public function test_leave_follows_the_person_from_either_screen(): void
     {
         $type = LeaveType::query()->create(['code' => 'SHLV', 'name_en' => 'Shared leave', 'days_per_year' => '30', 'is_paid' => true, 'is_active' => true]);
+        /*
+         * ⓘ n-তম কাজের দিন (শুক্র-শনি বাদ) — আগে মাসের শুরু থেকে সরাসরি ১, ২, ৩ দিন ধরা হত, আর ডিসেম্বর ২০২৬-এ ৩ দিন পরে ৪ তারিখ
+         *   শুক্রবার পড়ে: "কাজের দিন মাত্র 0" — দাবিটা মাস বুঝে ভাঙত (Mac, ৪ ডিসেম্বর ২০২৬)। ⓘ দাবির মান একই, কেবল দিনটা কাজের দিন।
+         */
+        $workday = function (int $n): Carbon {
+            $d = $this->month->copy();
+            $seen = 0;
+            while (true) {
+                $d->addDay();
+                if (! in_array($d->dayOfWeek, [Carbon::FRIDAY, Carbon::SATURDAY], true) && ++$seen === $n) {
+                    return $d;
+                }
+            }
+        };
         $leave = fn (Employee $e, string $status, int $day) => LeaveApplication::query()->create(['employee_id' => $e->id, 'leave_type_id' => $type->id,
-            'from_date' => $this->month->copy()->addDays($day)->toDateString(), 'to_date' => $this->month->copy()->addDays($day)->toDateString(),
+            'from_date' => $workday($day)->toDateString(), 'to_date' => $workday($day)->toDateString(),
             'days' => 1, 'status' => $status]);
 
         $this->in($this->b);

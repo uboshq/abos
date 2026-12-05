@@ -101,6 +101,10 @@ final class TheJournalRowsHadNoSearchTest extends TestCase
     {
         $dom = new DOMDocument;
         libxml_use_internal_errors(true);
+        // ⓘ নতুন সারির ছাঁচ `<script type="text/html">`-এ। ব্রাউজার ওটা পুরোটাই লেখা হিসেবে পড়ে, কিন্তু PHP-র HTML4 পার্সার (libxml)
+        //   প্রথম `</…>`-এই স্ক্রিপ্ট শেষ ধরে, আর ছাঁচের বাকিটা পাতায় আসল সারি হয়ে ঢোকে (demo-তে মেপে: পক্ষের খোঁজা ৬, সারি ৫;
+        //   ছাঁচ বাদে ৫ = ৫)। তাই গোনার আগে ছাঁচ বাদ — ছাঁচ পাতার সারি নয়
+        $html = (string) preg_replace('#<script type="text/html"[^>]*>.*?</script>#s', '', $html);
         $dom->loadHTML('<?xml encoding="UTF-8">'.$html);
         libxml_clear_errors();
 

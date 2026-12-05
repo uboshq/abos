@@ -133,6 +133,56 @@ final class Ui
              * ⛔ মালিক Microsoft Fluent-এর গাঢ় নেভিতে রেগে গিয়েছিলেন — রং তাঁর পাঠানো ছবির: ফ্রেম #3a7be9, রেল/বার #2160d8,
              * কাজের জায়গা #eef3fc, ব্র্যান্ড #2563eb (অ্যাকসেন্ট `blue`-এর ৬০০)।
              */
+            /*
+             * ⭐ লিকুইড গ্লাস — Apple macOS/iOS 26-এর নকশা, নকল রূপ (মালিক, ২ ডিসেম্বর ২০২৬ রাত: "লিকুইড গ্লাস এবং ম্যাটেরিয়াল 100% তাদের
+             *   মতো করে করবা … সব কিছুই"; ABOS Navy আলাদা থাকে)। নমুনা NEXUS-এর "রূপ — লিকুইড গ্লাস ও মেটেরিয়াল, চূড়ান্ত নমুনা"।
+             * ⓘ খোলস [[chrome/glass]] (পিছনের ছবি আর লেন্স), গড়ন [[resources/css/glass-look.css]]; ব্যবহারকারীর কাচ [[GlassPrefs]]।
+             * ⛔ ABOS-এর নিজের কোনো নকশা (রঙিন টালি, রঙিন বোতাম, রঙিন পট্টি) এখানে নয় — Apple-এর নিয়মে।
+             */
+            /*
+             * ⭐ Material 3 Expressive — Google-এর নকশা, নকল রূপ (মালিক, ২ ডিসেম্বর ২০২৬ রাত: "ম্যাটেরিয়াল 100% তাদের মতো"; ৩ ডিসেম্বর
+             *   উপরের বারের নমুনায় "Ok" — বাঁয়ে মডিউলের রেল, মাথায় ☰ আর ＋; উপরে লোগো · কোম্পানির চিপ · খোঁজা · অনুমোদন · ঘণ্টা · ছবি)।
+             * ⓘ খোলস [[chrome/material]] (navigation rail), গড়ন [[resources/css/material-look.css]]। চেহারার পাতায় ১ নম্বরে।
+             * ⛔ ABOS-এর নিজের কোনো নকশা (রঙিন টালি, সোনালি পাড়, রঙিন পট্টি) এখানে নয় — Google-এর রঙের ভূমিকা (colour roles) আর নিয়মে।
+             */
+            'material' => [
+                'label' => 'core.ui.material',
+                'blurb' => 'core.ui.material_blurb',
+                'imitates' => 'Google Material 3 Expressive',
+                'accent' => 'material',
+                'commands' => 'inline',
+                'filters' => 'chips',
+                'views' => 'title',
+                'record' => 'facts',
+                'sections' => 'plain',
+                'nav' => 'rail',
+                'topnav' => 'none',
+                'band' => 'none',
+                'density' => 'comfortable',
+                'swatch' => '#6750a4',
+                'ink' => '#1f1f1f',
+                'panel' => 'light',
+                'pathbar' => 'none',
+            ],
+            'glass' => [
+                'label' => 'core.ui.glass',
+                'blurb' => 'core.ui.glass_blurb',
+                'imitates' => 'Apple Liquid Glass (macOS 26 / iOS 26)',
+                'accent' => 'apple',
+                'commands' => 'inline',
+                'filters' => 'chips',
+                'views' => 'title',
+                'record' => 'facts',
+                'sections' => 'plain',
+                'nav' => 'rail',
+                'topnav' => 'none',
+                'band' => 'none',
+                'density' => 'comfortable',
+                'swatch' => '#0088ff',
+                'ink' => '#1d1d1f',
+                'panel' => 'light',
+                'pathbar' => 'none',
+            ],
             'blue' => [
                 'label' => 'core.ui.blue',
                 'blurb' => 'core.ui.blue_blurb',
@@ -552,8 +602,12 @@ final class Ui
      * ⓘ তালিকায় না থাকা রূপ (ভবিষ্যতের) শেষে বসে, হারায় না।
      *
      * @var list<string>
+     * ⭐⭐ নতুন ক্রম — মালিক, ৩ ডিসেম্বর ২০২৬ (বিশ্বের সেরা ERP-র ক্রমে): ১ Material (বানানো বাকি — এলে প্রথমে), ২ Liquid Glass,
+     *   ৩ ABOS Smart, ৪ ABOS Navy, ৫ SAP (tiles), ৬ Oracle NetSuite (suite), ৭ Microsoft 365 / BC (dynamic), ৮ Microsoft 365 F&O
+     *   (fno — fe/look-fno-তে, main-এ এলে dynamic-এর ঠিক পরে), ৯ Odoo (apps) — Infor CloudSuite মালিক বাদ দিয়েছেন (৩ ডিসেম্বর: "এটা বাদ");
+     *   বাকিগুলো আগের ক্রমে পরে।
      */
-    public const APPEARANCE_ORDER = ['rose', 'navy', 'blue', 'dynamic', 'tiles', 'apps', 'suite', 'redwood', 'salesforce', 'linear', 'classic'];
+    public const APPEARANCE_ORDER = ['material', 'glass', 'rose', 'navy', 'tiles', 'suite', 'dynamic', 'fno', 'apps', 'blue', 'redwood', 'salesforce', 'linear', 'classic'];
 
     /** @return array<string, array<string, mixed>> চেহারার পাতার ক্রমে সব রূপ */
     public static function inAppearanceOrder(): array

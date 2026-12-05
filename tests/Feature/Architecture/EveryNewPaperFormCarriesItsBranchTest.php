@@ -55,6 +55,8 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'accounts.period.close' => 'company period lock, no paper',
         'appearance.save' => 'personal appearance',
         'approval.inbox.bulk' => 'signs existing papers in their own branch',
+        // ⓘ একই ধরনের দরজা — থাকা এন্ট্রিতে অনুমোদন; নতুন কাগজ বা টাকা নয়, আর si_entries-এ শাখাই নেই (২ ডিসেম্বর ২০২৬)
+        'sales_intel.review.approve_many' => 'approves existing Sales Intelligence entries; no new paper, no money, and si_entries carry no branch',
         'branch.switch' => 'the header switch itself',
         'company.switch' => 'the header switch itself',
         'customer.binding.handover' => 'moves dealers between salesmen, no paper',
@@ -152,6 +154,8 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'system_admin.module.companies.preview' => 'lists the module switches that would change, writes nothing',
         'system_admin.look.preview.stop' => 'appearance preview',
         'theme.switch' => 'personal theme',
+        'look.glass' => 'personal Liquid Glass choices (wallpaper, glass), own row only',
+        'look.material' => 'personal Material colour scheme, own row only',
     ];
 
     /**
