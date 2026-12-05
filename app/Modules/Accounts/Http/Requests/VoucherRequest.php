@@ -677,6 +677,9 @@ class VoucherRequest extends FormRequest
 
         if ($this->isJournal()) {
             return $rules + [
+                // ⛔ কাগজের তারিখ জাবেদার ফর্মে আছে (আন্তর্জাতিক নকশা, ২ ডিসেম্বর ২০২৬), কিন্তু নিয়ম কেবল অন্য ভাউচারের শাখায় ছিল —
+                //    validated()-এ না থাকায় নীরবে হারাত (AJournalCouldNotTakeASixthLineTest, রিলিজ 1.4.0-এর Mac রান)
+                'ref_date' => ['nullable', 'date'],
                 'lines' => ['required', 'array', 'min:2'],
                 /*
                  * ⛔ কোম্পানি যাচাই — ২১ সেপ্টেম্বর ২০২৬ (অডিট ঙ২)।

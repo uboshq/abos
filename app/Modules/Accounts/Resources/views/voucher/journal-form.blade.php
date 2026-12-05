@@ -221,10 +221,10 @@
                     @endunless
                 </section>
 
-                @unless ($abosLook)
-                    {{-- ⭐ হিসাবের সারাংশ — নকল রূপে আগের মতো (মালিক, ৬–৭ নভেম্বর ২০২৬; [[partials/preview-summary]]) --}}
-                    @include('accounts::voucher.partials.preview-summary', ['type' => 'journal'])
-                @endunless
+                {{-- ⭐ হিসাবের সারাংশ — প্রতিটা রূপে (মালিক, ৬–৭ নভেম্বর ২০২৬: "হিসাবের সারাংশ আসে না"; [[partials/preview-summary]]):
+                     খাতার আগাম ছবি সার্ভার থেকে, মোট ডেবিট কথায়। ⛔ ABOS-রূপে ডানের প্যানেলের জন্য এটা লুকানো ছিল — মালিকের চাওয়াটা ফিরে এসেছিল
+                     (EveryVoucherFormShowsItsSummaryTest, রিলিজ 1.4.0-এর Mac রান) --}}
+                @include('accounts::voucher.partials.preview-summary', ['type' => 'journal'])
             </div>
 
             @if ($abosLook)

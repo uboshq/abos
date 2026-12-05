@@ -38,7 +38,8 @@ final class AJournalCouldNotTakeASixthLineTest extends TestCase
     {
         $html = (string) $this->get(route('accounts.voucher.create', 'journal'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/<script type="text\/html" data-jv-row>/', $html, '⛔ নতুন সারির ছাঁচ নেই।');
+        // ⓘ ছাঁচের ট্যাগে এখন CSP-র nonce (b5e3c706c, Design পাহারা) — তাই `data-jv-row`-এর পরে আরও গুণ থাকতে পারে
+        $this->assertMatchesRegularExpression('/<script type="text\/html" data-jv-row[\s>]/', $html, '⛔ নতুন সারির ছাঁচ নেই।');
         $this->assertStringContainsString('lines[__I__][account_id]', $html, '⛔ ছাঁচের সারি পাতার সারির নামে নয়।');
         $this->assertStringContainsString('data-jv-add', $html, '⛔ "সারি" বোতাম নেই — ছয় নম্বর সারি দেওয়া যায় না।');
         $this->assertStringContainsString('data-count="5"', $html, '⛔ "৫ সারি" বোতাম নেই।');
