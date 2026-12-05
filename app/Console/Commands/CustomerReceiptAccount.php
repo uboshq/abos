@@ -124,7 +124,8 @@ class CustomerReceiptAccount extends Command
             throw new \RuntimeException('খাতায় দাখিলা নেই');
         }
 
-        $accounts = Account::query()->whereIn('id', $entries->pluck('account_id'))->get()->keyBy('id');
+        // ⓘ খাতায় বসা সারির খাত — দল-খাতে সারি বসে না, তাই `postable()` ফল বদলায় না; কেবল "দল কখনো বাছাই নয়"-এর পাহারা মানে
+        $accounts = Account::query()->postable()->whereIn('id', $entries->pluck('account_id'))->get()->keyBy('id');
         $wrong = $entries->filter(function (LedgerEntry $e) use ($accounts): bool {
             $account = $accounts[$e->account_id] ?? null;
 
