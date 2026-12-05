@@ -82,7 +82,7 @@ final class TodayController
             'returned' => $sr === null ? collect() : $this->board->returned($sr, $user->id)->limit(20)->get(),
             'month' => $sr === null ? null : $this->board->month($sr, $today),
             'outlets' => $outlets,
-            'sales' => $sr === null || $outlets === null ? [] : $this->board->salesToday($sr, $outlets->getCollection()->pluck('id')->all(), $today),
+            'sales' => $sr === null || $outlets === null ? [] : $this->board->salesToday($sr, $this->board->outlets($route)->pluck('id')->all(), $today), // ⓘ রুটের সব দোকান — সর্বমোট সব পাতার
             'visited' => $sr === null ? null : $this->board->visited($sr, $today),
             'deciders' => User::query()->whereKey($sr === null ? [] : $this->board->returned($sr, $user->id)->pluck('decided_by')->filter()->unique()->values()->all())->pluck('name', 'id')->all(),
         ]);

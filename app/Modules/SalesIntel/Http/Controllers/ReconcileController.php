@@ -79,6 +79,8 @@ final class ReconcileController implements HasMiddleware
             'lineNo' => $lineNo,
             'openClaims' => $openClaims,
             'totals' => $totals,
+            // ⓘ বিবরণীর সব সারির (সব পাতা) জমার যোগ — টেবিলের সর্বমোট
+            'lineTotal' => Money::sumOf($allLines, fn (BankLine $l) => (string) $l->amount),
             'canMatch' => (bool) $request->user()?->can('sales_intel.collection.match'),
         ]);
     }

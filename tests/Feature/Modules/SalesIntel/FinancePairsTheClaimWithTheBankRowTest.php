@@ -115,7 +115,7 @@ final class FinancePairsTheClaimWithTheBankRowTest extends TestCase
         }
         $page->assertSee('প্রস্তাব → সারি 3')->assertSee('মেলেনি · 5 দিন')->assertSee('বিবরণীতে নেই')->assertSee('এই মডিউলের নয়')
             // ⓘ চার মোট নিচের অবস্থা-সারিতে বসে, যেটা কেবল যে রূপ চায় সেখানে আঁকা হয় — অঙ্ক উপরে viewData-তে হুবহু মেলানো
-            ->assertSee('সব প্রস্তাব পাকা করুন (1টা)');
+            ->assertSee('সব প্রস্তাব নিশ্চিত করুন (1টা)');
 
         $this->post(route('sales_intel.reconcile.confirm_all'), ['bank' => 'ডাচ-বাংলা', 'from' => '2026-11-30', 'to' => '2026-12-05'])->assertSessionHasNoErrors();
         $this->assertSame('matched', $this->claims['madina']->fresh()->getAttribute('match_status'), '⛔ "সব প্রস্তাব পাকা" দাবিকে "মিলেছে" করল না।');

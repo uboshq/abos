@@ -43,10 +43,7 @@ final class ForecastController implements HasMiddleware
         }
 
         $result = $this->board->build($kind, $level, $under);
-        $page = LengthAwarePaginator::resolveCurrentPage();
-        $per = PerPage::of();
-        $rows = new LengthAwarePaginator(array_slice($result['rows'], ($page - 1) * $per, $per), count($result['rows']), $per, $page,
-            ['path' => $request->url(), 'query' => $request->query()]);
+        $rows = $this->paginate($result['rows'], $request);
 
         return view('sales_intel::forecast.index', [
             'menu' => $this->menu->forUser($request->user()),
@@ -61,5 +58,19 @@ final class ForecastController implements HasMiddleware
             'parents' => $units->filter(fn (GeoUnit $g) => array_search($g->level, ForecastBoard::LEVELS, true) < array_search($level, ForecastBoard::LEVELS, true))
                 ->mapWithKeys(fn (GeoUnit $g) => [$g->id => __('sales_intel::geo.level_'.$g->level).' · '.($g->name_bn ?: $g->name_en ?: $g->code)])->all(),
         ]);
+    }
+
+    /**
+     * ⓘ সারিগুলো হিসাব থেকে আসে (প্রশ্ন নয়), তাই হাতে ভাগ — পাতার আকার সব তালিকার মতো [[PerPage]]।
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function paginate(array $rows, Request $request): LengthAwarePaginator
+    {
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $per = PerPage::of();
+
+        return new LengthAwarePaginator(array_slice($rows, ($page - 1) * $per, $per), count($rows), $per, $page,
+            ['path' => $request->url(), 'query' => $request->query()]);
     }
 }

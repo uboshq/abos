@@ -70,7 +70,9 @@
                 </x-slot:actions>
             </x-ui.toolbar>
 
-            <x-ui.table :rows="$rows" :columns="$columns" :grand="$grand" :compact="\App\Core\Support\Ui::compact()" :empty="__('sales_intel::forecast.none')" />
+            <x-ui.table :rows="$rows" :columns="$columns" :grand="$grand"
+                :view-url="fn ($r) => $r['geo_id'] === 0 ? null : route('sales_intel.report.show', ['slug' => 'entries', 'si_kind' => $kind, 'from' => $from, 'to' => $to, 'si_geo_id' => $r['geo_id']])"
+                :compact="\App\Core\Support\Ui::compact()" :empty="__('sales_intel::forecast.none')" />
             <p class="px-3 py-2 text-2xs text-(--color-ink-muted)"><span aria-hidden="true">ⓘ</span> {{ __('sales_intel::forecast.rule') }}</p>
             <x-ui.pager :rows="$rows" />
             <x-ui.list-totals :rows="$rows" :grand="$grand" :columns="$columns" />

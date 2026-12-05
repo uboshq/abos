@@ -25,10 +25,10 @@
 
     <div class="space-y-4">
         <div class="flex flex-wrap items-center gap-3">
-            <h1 data-page-title class="text-xl font-bold text-(--color-ink)">
+            <{{ $headingTag }} data-page-title class="text-xl font-bold text-(--color-ink)">
                 <span translate="no">{{ $product->code }}</span> · {{ $name }}
                 <x-ui.page-info :text="__('sales_intel::product.info')" />
-            </h1>
+            </{{ $headingTag }}>
             <div class="ms-auto flex gap-2">
                 <x-ui.button tone="secondary" :href="route('sales_intel.products.index')">{{ __('sales_intel::product.back') }}</x-ui.button>
                 @can('inventory.product.view')

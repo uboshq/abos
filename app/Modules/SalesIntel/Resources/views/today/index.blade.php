@@ -62,9 +62,11 @@
                     ['key' => 'area', 'label' => __('sales_intel::today.col_area'), 'render' => fn ($s) => $s->geoUnit?->name_bn ?? '—'],
                     ['key' => 'secondary', 'label' => __('sales_intel::message.entry_kind.secondary'), 'render' => fn ($s) => $yes($team[$s->id]['secondary'] ?? false)],
                     ['key' => 'collection', 'label' => __('sales_intel::message.entry_kind.collection'), 'render' => fn ($s) => $yes($team[$s->id]['collection'] ?? false)],
-                    ['key' => 'waiting', 'label' => __('sales_intel::today.col_waiting'), 'numeric' => true,
+                    ['key' => 'waiting', 'label' => __('sales_intel::today.col_waiting'), 'numeric' => true, 'total' => 'shown',
                      'render' => fn ($s) => ($team[$s->id]['waiting'] ?? 0) === 0 ? '—' : new HtmlString('<a class="'.$link.'" href="'.e(route('sales_intel.review.index')).'">'.e($team[$s->id]['waiting']).' · '.e($money($team[$s->id]['waiting_amount'])).'</a>')],
                 ];
+                // ⓘ সর্বমোট — দলের সবার (সব পাতা) অপেক্ষার সংখ্যা · টাকা, সারির একই চেহারায়
+                $grand = ['waiting' => $teamTotals['waiting'] === 0 ? '—' : $teamTotals['waiting'].' · '.$money($teamTotals['waiting_amount'])];
             @endphp
 
             @include('sales_intel::partials.kpis', ['items' => $kpis])
@@ -72,8 +74,9 @@
             <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
                 <x-ui.toolbar :title="__('sales_intel::today.am_title')" :count="trans_choice('sales_intel::today.sr_count', $rows->total(), ['count' => $rows->total()])"
                     :columns="$columns" :search="false" :filter="false" :quiet="['tab']" />
-                <x-ui.table :rows="$rows" :columns="$columns" :compact="\App\Core\Support\Ui::compact()" :empty="__('sales_intel::today.no_team')" />
+                <x-ui.table :rows="$rows" :columns="$columns" :grand="$grand" :view-url="fn ($s) => route('sales_intel.today.index', ['tab' => 'sr', 'sr' => $s->id])" :compact="\App\Core\Support\Ui::compact()" :empty="__('sales_intel::today.no_team')" />
                 <x-ui.pager :rows="$rows" />
+                <x-ui.list-totals :rows="$rows" :grand="$grand" :columns="$columns" />
             </div>
         @else
             @if ($pickable !== [])
@@ -175,13 +178,16 @@
                                     ['key' => 'seq', 'label' => __('sales_intel::today.col_seq'), 'width' => '4rem', 'render' => fn ($o) => $o->route_sequence ?? '—'],
                                     ['key' => 'name', 'label' => __('sales_intel::today.col_outlet'), 'render' => fn ($o) => new HtmlString('<a class="'.$link.'" href="'.e(route('sales_intel.outlets.edit', ['outlet' => $o->id])).'">'.e($o->name).'</a>')],
                                     ['key' => 'kind', 'label' => __('sales_intel::today.col_kind'), 'render' => fn ($o) => __('sales_intel::message.kind.'.$o->kind)],
-                                    ['key' => 'sale', 'label' => __('sales_intel::today.col_sale'), 'numeric' => true, 'render' => fn ($o) => isset($sales[$o->id]) ? $money($sales[$o->id]) : '—'],
+                                    ['key' => 'sale', 'label' => __('sales_intel::today.col_sale'), 'numeric' => true, 'total' => 'money', 'raw' => fn ($o) => $sales[$o->id] ?? null, 'render' => fn ($o) => isset($sales[$o->id]) ? $money($sales[$o->id]) : '—'],
                                     ['key' => 'state', 'label' => __('sales_intel::today.col_state'),
                                      'render' => fn ($o) => $chip(isset($sales[$o->id]) ? 'success' : 'draft', isset($sales[$o->id]) ? __('sales_intel::today.sold') : __('sales_intel::today.no_sale'))],
                                 ];
+                                // ⓘ সর্বমোট — রুটের সব দোকানের (সব পাতা) আজকের বিক্রি
+                                $grand = ['sale' => \App\Core\Support\Money::sumOf($sales, fn ($v) => (string) $v)];
                             @endphp
-                            <x-ui.table :rows="$outlets" :columns="$columns" :compact="true" :empty="__('sales_intel::today.no_outlets')" />
+                            <x-ui.table :rows="$outlets" :columns="$columns" :grand="$grand" :compact="true" :empty="__('sales_intel::today.no_outlets')" />
                             <x-ui.pager :rows="$outlets" />
+                            <x-ui.list-totals :rows="$outlets" :grand="$grand" :columns="$columns" />
                         @endif
                     </section>
                 </div>

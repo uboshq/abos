@@ -123,7 +123,9 @@ final class TodayShowsTheSrHisRouteAndTheAmWhoIsMissingTest extends TestCase
             ->assertSee(route('sales_intel.entries.edit', $back->id), false)
             ->assertSee(route('sales_intel.entries.edit', $draft->id), false)
             ->assertSee('3টার 11টায় গেছেন')->assertSee('৳3,240.00')->assertSee('৳1,860.00')
-            ->assertDontSee('সোমবারের রুট');
+            ->assertDontSee('সোমবারের রুট')
+            // ⓘ হাতে: সর্বমোট 3,240 + 1,860 = 5,100 (টেবিলের নিচে, ৳ ছাড়া)
+            ->assertSee('data-grand-total-row', false)->assertSee('5,100.00');
     }
 
     public function test_the_am_sees_who_has_not_sent_and_what_waits_only_for_his_own_team(): void
@@ -140,7 +142,9 @@ final class TodayShowsTheSrHisRouteAndTheAmWhoIsMissingTest extends TestCase
         $this->assertSame(1, $totals['missing'], '⛔ খসড়া জমা নয় — রফিকুল আজ দেননি');
         $this->assertSame(1, $totals['waiting']);
         $this->assertSame(0, bccomp($totals['waiting_amount'], '12480', 4));
-        $page->assertSee('৳12,480.00')->assertDontSee('77,777')->assertDontSee('দূরের SR');
+        $page->assertSee('৳12,480.00')->assertDontSee('77,777')->assertDontSee('দূরের SR')
+            // ⓘ সর্বমোট — দলের সবার অপেক্ষা: 1 · ৳12,480
+            ->assertSee('data-grand-total-row', false)->assertSee('1 · ৳12,480.00');
 
         // ⓘ AM নিজের নিচের SR-এর দিন দেখতে পারেন, অন্যের নয়
         $this->get(route('sales_intel.today.index', ['tab' => 'sr', 'sr' => $this->second->id]))->assertOk()->assertSee('সাকিব হোসেন');
