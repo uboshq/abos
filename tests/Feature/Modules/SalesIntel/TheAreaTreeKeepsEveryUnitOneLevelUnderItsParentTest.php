@@ -123,7 +123,7 @@ final class TheAreaTreeKeepsEveryUnitOneLevelUnderItsParentTest extends TestCase
         // ⛔ নিচে এলাকা আছে — অঞ্চল থেকে এলাকা বানানো যায় না
         $this->put(route('sales_intel.geography.update', $region), ['level' => 'area', 'parent_id' => $region->id, 'code' => 'DHK-N', 'name_bn' => 'ঢাকা উত্তর'])
             ->assertSessionHasErrors();
-        $this->assertSame('region', $region->fresh()?->level);
+        $this->assertSame('region', $region->fresh()->level);
     }
 
     public function test_the_same_code_and_a_stranger_as_manager_are_refused(): void

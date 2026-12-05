@@ -187,6 +187,7 @@ final class GeoUnitController implements HasMiddleware
             $walk($root, 0, []);
         }
 
+        /** @var list<array{unit: GeoUnit, depth: int, ancestors: list<int>, distributors: int}> $rows — ⓘ ধরন রেফারেন্স-ক্লোজারে হারায় */
         return collect($rows);
     }
 
