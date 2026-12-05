@@ -189,3 +189,5 @@ html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-ro
 }
 /* ⛔ ছাঁকনির তারিখের চিপ ২২px উঁচু ছিল (axe target-size, ৩৭৫) — আঙুলের জন্য অন্তত ২৪px */
 :root[data-ui='navy'] a[data-date-preset] { min-height: 24px; display: inline-flex; align-items: center; }
+/* ⛔ ঘোষণা থামানোর বোতাম ১৪৪০-এ ৩০px হয়ে ২৮px-এর নিচের বার ছাড়িয়ে পর্দার বাইরে যেত (axe target-size) — ঠিক ২৪px */
+:root[data-ui='navy'] footer [data-ticker-toggle] { width: 24px; height: 24px; }
