@@ -114,6 +114,12 @@ return [
         'documents' => 'Whole documents module',
         'notification' => 'Whole notification module',
         'sales_intel' => 'Whole sales intelligence module',
+        'sales_intel.master' => 'Areas, team, distributors and outlets',
+        'sales_intel.entry' => 'Sales intelligence entries',
+        'sales_intel.settings' => 'Sales intelligence settings',
+        'sales_intel.collection' => 'Collections matched with the bank',
+        'sales_intel.target' => 'Targets',
+        'sales_intel.incentive' => 'Incentives',
         // ⓘ messages and calls (owner "ok", 21 Nov 2026)
         'messaging' => 'Messages and calls',
         'messaging.group' => 'Message groups',

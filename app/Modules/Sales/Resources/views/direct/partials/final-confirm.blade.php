@@ -14,7 +14,10 @@
         <div class="fc-big fc-ok"><small>{{ __('sales::field.v2_total_payable') }}</small><b class="num" x-text="finalTotalText"></b></div>
         <div class="fc-rows">
             <span>{{ __('sales::field.items') }}</span><span class="num" x-text="finalItemsText"></span>
-            <span>{{ __('sales::field.received_deposit') }}</span><span class="num" x-text="finalPaidText"></span>
+            {{-- ⓘ জমার ঘর বন্ধ (`sales.field_deposit`) থাকলে এখানেও নয় — কাউন্টারের বাকি সব জায়গার মতো (Mac, রিলিজ ১.৪.০-র E3) --}}
+            @if ($show['deposit'] ?? true)
+                <span>{{ __('sales::field.received_deposit') }}</span><span class="num" x-text="finalPaidText"></span>
+            @endif
             <span class="fc-due">{{ __('sales::field.v2_bill_left') }}</span><span class="num fc-due" x-text="finalDueText"></span>
         </div>
         <p class="fc-q" id="fc-confirm-q">{{ __('sales::message.final_confirm_question') }}</p>
