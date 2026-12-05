@@ -28,7 +28,7 @@ final class AWritingPathTakesItsChartAccountThroughAccountForTest extends TestCa
     private const ALLOWED = [
         ['app/Console/Commands/HandLoanParty.php', "\$q->where('code', \$code)", 'কোম্পানির কোড, খাতের নয়'],
         ['app/Console/Commands/HandLoanParty.php', '$head = StandardChart::find(StandardChart::HAND_LOAN);', 'শুধু পড়া: হাতধারের খাতগুলো চেনা, null হলে খালি তালিকা'],
-        ['app/Console/Commands/CustomerReceiptAccount.php', "Company::query()->where('code', (string) $this->option('company'))", 'কোম্পানির কোড, খাতের নয় — বাগে ভুল খাতে বসা রসিদ ঠিক করা (লাইভ, ৪ ডিসেম্বর ২০২৬)'],
+        ['app/Console/Commands/CustomerReceiptAccount.php', 'Company::query()->where(\'code\', (string) $this->option(\'company\'))', 'কোম্পানির কোড, খাতের নয় — বাগে ভুল খাতে বসা রসিদ ঠিক করা (লাইভ, ৪ ডিসেম্বর ২০২৬)'],
         ['app/Console/Commands/CustomerReceiptAccount.php', '$receivable = StandardChart::find(StandardChart::RECEIVABLE);', 'শুধু ঐ কোম্পানির প্রাপ্য খাত চেনা — খাত বানায় না; ঠিক করার এককালীন কমান্ড'],
         ['app/Modules/Accounts/Services/OpeningBalanceService.php', '$capital = StandardChart::find(StandardChart::OWNER_CAPITAL);', 'শুধু পড়া: পক্ষ লাগবে কিনা ঠিক করা'],
         ['app/Modules/Accounts/Services/OpeningBalanceService.php', 'return StandardChart::find(StandardChart::OWNER_CAPITAL) ?? StandardChart::accountFor(', 'ইচ্ছার বিকল্প: ৩১০০ না পেলে ৩৩০০, যা accountFor-এ থামে'],
