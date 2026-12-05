@@ -55,7 +55,7 @@
             {{-- ⓘ খোঁজা শেয়ার্ড টুলবারে (ToolbarTest); ট্যাব ঠিকানায় থাকে। হাতে লেখা ছক, তাই কলাম-বাছাই আর রপ্তানি নেই — মোট নিচের পট্টিতে --}}
             <form id="list-form" method="GET" class="contents">
                 <input type="hidden" name="tab" value="{{ $tab }}">
-                <x-ui.toolbar :title="__('sales_intel::menu.collection')" :search-placeholder="__('sales_intel::message.collection_search')"
+                <x-ui.toolbar :search-placeholder="__('sales_intel::message.collection_search')"
                     :filter="false" :export="false" :share="false" :view="false" />
             </form>
             <table class="ui-grid w-full text-sm">

@@ -23,6 +23,9 @@ use Illuminate\Validation\ValidationException;
  */
 final class TargetPlans
 {
+    // ⓘ মডিউল এন্ট্রির একই (sales_intel); নিজের ধ্রুবকে, যাতে চাওয়াটা `self::MODULE, self::ACTION` পড়া যায় (EveryApprovalAskedForCanBeConfiguredTest)
+    public const MODULE = EntryService::MODULE;
+
     public const ACTION = 'target_plan';
 
     public function __construct(private readonly ApprovalEngine $engine) {}
@@ -119,7 +122,7 @@ final class TargetPlans
 
             $this->engine->request(
                 $plan,
-                EntryService::MODULE,
+                self::MODULE,
                 self::ACTION,
                 (string) $plan->targets()->sum('amount'),
                 reason: __('sales_intel::target.request', ['year' => $plan->year, 'v' => $plan->version]),
@@ -190,6 +193,6 @@ final class TargetPlans
     private function openRequest(TargetPlan $plan): ?Approval
     {
         return Approval::query()->where('approvable_type', $plan->getMorphClass())->where('approvable_id', $plan->id)
-            ->where('module', EntryService::MODULE)->where('action', self::ACTION)->where('status', Approval::PENDING)->first();
+            ->where('module', self::MODULE)->where('action', self::ACTION)->where('status', Approval::PENDING)->first();
     }
 }

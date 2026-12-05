@@ -12,6 +12,7 @@
 - Control panel: last change and searchable change history on every system page; the user History tab; keyboard and screen-reader friendly; every old address still opens.
 - Login security: each login attempt kept within its own company.
 - Counters: the product search list no longer hides under the cart; menu order fixed.
+- Till handover also moves the cash account's keeper — before, the new holder could not write a voucher on their own drawer's cash and the old holder still could.
 
 ## 1.3.32 — 30-11-2026
 
