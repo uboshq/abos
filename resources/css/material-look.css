@@ -127,7 +127,7 @@
     :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-sub-icon] { width: 56px; height: 32px; border-radius: 999px; }
     :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-subs] a:hover [data-m3-sub-icon] { background: var(--m3-hover); }
     :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-subs] a[aria-current='page'] [data-m3-sub-icon] { background: var(--m3-secondary-container); }
-    :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-sub-label] { max-width: 80px; }
+    :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-sub-label] { flex: none; max-width: 80px; } /* ⓘ flex: none — নইলে কলামে চাপা পড়ে উচ্চতা ০ (ডেমো, ৫ ডিসেম্বর) */
     :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-sub-icon] .m3-sym { font-size: 24px; }
 }
 /* ফোন: শেলের ড্রয়ারে খোলা রূপ; তালিকা বোতামের ঠিক নিচে (ড্রয়ারের ভিতরে) */
