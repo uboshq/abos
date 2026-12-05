@@ -96,7 +96,9 @@ return [
             // ⭐ প্রথম ধাপের আসল পর্দা (৮ অক্টোবর ২০২৬) — সেন্টার, আপলোড, আমার, সাম্প্রতিক
             ['label' => 'documents::menu.center', 'icon' => 'building', 'route' => 'documents.index',
                 'permission' => 'documents.view'],
-            // ⛔ "ইনবক্স" আর "প্রিয়" এখনো পরিকল্পনার পাতা ("আসছে") — আসল না হওয়া পর্যন্ত মেনুতে নয় (fe, ১১ অক্টোবর ২০২৬)
+            // ⭐ ইনবক্স — আমার কাছে আসা অনুমোদন, সই, শেয়ার আর মেয়াদের খবর এক জায়গায় (অষ্টম ধাপ, মালিক "ok", ১ ডিসেম্বর ২০২৬)
+            ['label' => 'documents::menu.inbox', 'icon' => 'inbox', 'route' => 'documents.inbox',
+                'permission' => 'documents.view'],
             ['label' => 'documents::menu.upload', 'icon' => 'attachment', 'route' => 'documents.create',
                 'permission' => 'documents.upload'],
             // ⭐ স্ক্যান ও OCR (পঞ্চম ধাপ) — লেখা পড়া ব্যবহারকারীর ব্রাউজারে, নিজের সার্ভারের ফাইলে
@@ -110,6 +112,9 @@ return [
             ['label' => 'documents::menu.shared', 'icon' => 'share', 'route' => 'documents.shared',
                 'permission' => 'documents.view'],
             ['label' => 'documents::menu.recent', 'icon' => 'clock', 'route' => 'documents.recent',
+                'permission' => 'documents.view'],
+            // ⭐ প্রিয় — আমার তারকা দেওয়া কাগজ (অষ্টম ধাপ)
+            ['label' => 'documents::menu.favourite', 'icon' => 'star', 'route' => 'documents.favourite',
                 'permission' => 'documents.view'],
             // ⭐ সপ্তম ধাপ — ছাঁচ আর সম্পাদক (ABOS-এর ছাপার যন্ত্রে PDF)
             ['label' => 'documents::menu.templates', 'icon' => 'columns', 'route' => 'documents.templates',

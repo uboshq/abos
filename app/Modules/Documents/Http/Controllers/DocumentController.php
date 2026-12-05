@@ -14,6 +14,7 @@ use App\Modules\Documents\Http\Requests\DocumentUploadRequest;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Documents\Models\DocumentOcr;
 use App\Modules\Documents\Services\DocumentChoices;
+use App\Modules\Documents\Services\DocumentFavourites;
 use App\Modules\Documents\Services\DocumentFiles;
 use App\Modules\Documents\Services\DocumentFinder;
 use App\Modules\Documents\Services\DocumentGrants;
@@ -93,6 +94,12 @@ final class DocumentController extends Controller
         return $this->list($request, DocumentFinder::SHARED);
     }
 
+    /** ⭐ প্রিয় ডকুমেন্ট — আমার তারকা দেওয়া কাগজ, দেখার দেয়ালের ভিতরে (§২; মালিক "ok", ১ ডিসেম্বর ২০২৬) */
+    public function favourite(Request $request): View
+    {
+        return $this->list($request, DocumentFinder::FAVOURITE);
+    }
+
     /** বিস্তারিত খোঁজ — সব ছাঁকনি একসাথে, আর্কাইভসহ (§১৬) */
     public function search(Request $request): View
     {
@@ -148,6 +155,7 @@ final class DocumentController extends Controller
         return view('documents::show', [
             'menu' => $this->menu->forUser($request->user()),
             'document' => $document,
+            'isFavourite' => app(DocumentFavourites::class)->of($request->user(), [$document->id]) !== [],
             'versions' => $versions,
             'trail' => $trail,
             'inline' => $this->library->opensInline($document->currentVersion),
@@ -240,6 +248,7 @@ final class DocumentController extends Controller
         /* ⓘ সাম্প্রতিক আর মেয়াদের ক্রম নিজেই ঠিক; বাকিগুলোয় বাছা ক্রম */
         $sort = match ($view) {
             DocumentFinder::RECENT => 'recent',
+            DocumentFinder::FAVOURITE => 'favourite',
             DocumentFinder::EXPIRY => 'expiry',
             default => $this->applySort($query, $request, $this->sorts()),
         };
@@ -251,6 +260,8 @@ final class DocumentController extends Controller
             'documents' => $documents,
             // ⭐ নম্বরের পাশে পক্ষ — জোড়া রেকর্ড থেকে, পাতার একবারে (মালিক, ১৯ অক্টোবর ২০২৬; [[DocumentParties]])
             'parties' => app(DocumentParties::class)->of(collect($documents->items())->pluck('id')),
+            // ⭐ এই পাতার কোনগুলো আমার প্রিয় → কবে তারকা দিলাম (সারির ★, আর প্রিয়-তালিকার "প্রিয় করেছি")
+            'favourites' => app(DocumentFavourites::class)->of($user, collect($documents->items())->pluck('id')),
             'view' => $view,
             'filters' => $filters,
             'folderCounts' => $view === DocumentFinder::CENTER
@@ -265,7 +276,7 @@ final class DocumentController extends Controller
                 fn ($s) => __('documents::catalog.status.'.$s), DocumentCatalog::STATUSES)),
             'branches' => $this->choices->branches($user),
             'owners' => $this->choices->owners(),
-            'sortOptions' => in_array($view, [DocumentFinder::RECENT, DocumentFinder::EXPIRY], true) ? [] : $this->sortLabels(),
+            'sortOptions' => in_array($view, [DocumentFinder::RECENT, DocumentFinder::EXPIRY, DocumentFinder::FAVOURITE], true) ? [] : $this->sortLabels(),
             'sort' => $sort,
             'heading' => __('documents::menu.'.$view),
         ]);

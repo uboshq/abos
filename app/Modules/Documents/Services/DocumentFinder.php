@@ -40,6 +40,9 @@ final class DocumentFinder
     /** ⭐ তৃতীয় ধাপ — মেয়াদ ও নবায়ন (§১২) */
     public const EXPIRY = 'expiry';
 
+    /** ⭐ প্রিয় ডকুমেন্ট (§২; নমুনা, মালিক "ok", ১ ডিসেম্বর ২০২৬) — আমার তারকা দেওয়া কাগজ, শেষে দেওয়াটা আগে */
+    public const FAVOURITE = 'favourite';
+
     /**
      * ছাঁকনিসহ তালিকার কোয়েরি — পাতা ভাগ আর সাজানো কন্ট্রোলারে।
      *
@@ -58,6 +61,10 @@ final class DocumentFinder
 
         if ($view === self::RECENT) {
             $this->recentFor($query, $user);
+        }
+
+        if ($view === self::FAVOURITE) {
+            app(DocumentFavourites::class)->only($query, $user);
         }
 
         if ($view === self::SHARED) {

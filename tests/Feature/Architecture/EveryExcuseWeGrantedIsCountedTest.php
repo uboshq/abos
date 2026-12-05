@@ -559,7 +559,9 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⓘ ৫৭২ → ৫৭৩ (২৮ নভেম্বর ২০২৬, মালিকের সিদ্ধান্ত ১-খ — তাঁর ok-এ ছাদ বাড়ানো): +১ TheListThatGrowsForever…::WHOLE_ON_PURPOSE
     //   `MailController` — মেইলের পাতা নিজে কোনো তালিকা আনে না; চিঠি সার্ভারেই পাতা ভাগ। ঠিকানা আর টেমপ্লেট আসলেই ৫০-এ ভাগ হয় (ছাড় নয়)।
     // ⓘ ৫৭৩ → ৫৭১ (২৮ নভেম্বর ২০২৬): ঠিকানা আর টেমপ্লেট এখন সত্যিই ৫০-এ ভাগ — NOT_REALLY_A_LIST থেকে ২টা সারি গেল, ছাদও ২ নামল
-    private const CEILING = 571;
+    // ⓘ ৫৭১ → ৫৭২ (২ ডিসেম্বর ২০২৬, fe/docs-inbox-fav, মালিকের হয়ে abos-20-এর ok): +১ EveryListCarriesItsTotalsBarTest::EXEMPT
+    //   `Documents/…/inbox.blade.php` — অনুমোদনের বোর্ডের নকল, নমুনার নিজের মোট আর পাতা বদল; পট্টি একই গোনা দুবার দেখাত
+    private const CEILING = 572;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

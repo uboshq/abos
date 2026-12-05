@@ -24,6 +24,8 @@
         <x-ui.page-header :title="$document->name"
                           :subtitle="$document->document_no.' · '.$choices->folderName($document->folder)">
             <x-slot:actions>
+                {{-- ⭐ ★ প্রিয় — তালিকা আর ইনবক্সের একই বোতাম (মালিক "ok", ১ ডিসেম্বর ২০২৬) --}}
+                @include('documents::partials.star', ['document' => $document, 'on' => $isFavourite ?? false, 'label' => __('documents::action.favourite_short')])
                 @can('download', $document)
                     <x-ui.button icon="download" :href="route('documents.download', $document)">
                         {{ __('documents::action.download') }}
