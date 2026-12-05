@@ -12,6 +12,7 @@ use App\Modules\SalesIntel\Models\Outlet;
 use App\Modules\SalesIntel\Models\SalesRoute;
 use App\Modules\SalesIntel\Models\TeamMember;
 use App\Modules\SalesIntel\Services\Connect\EntryPayload;
+use App\Modules\SalesIntel\Services\EntryCalculator;
 use App\Modules\SalesIntel\Services\EntryRules;
 use App\Modules\SalesIntel\Services\EntryService;
 use Illuminate\Http\JsonResponse;
@@ -52,7 +53,8 @@ final class PhoneEntryController
                 'label' => __('sales_intel::message.entry_kind.'.$k),
                 'modes' => $this->rules->modesFor($k),
             ]])->all(),
-            'methods' => EntryService::METHODS,
+            'methods' => collect(EntryService::METHODS)->mapWithKeys(fn (string $m) => [$m => __('sales_intel::message.method.'.$m)])->all(),
+            'reasons' => collect(EntryCalculator::REASONS)->mapWithKeys(fn (string $r) => [$r => __('sales_intel::message.reason.'.$r)])->all(),
             'distributors' => Distributor::query()->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name'])->values(),
             'routes' => SalesRoute::query()->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name', 'distributor_id'])->values(),
             'outlets' => Outlet::query()->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name', 'distributor_id'])->values(),

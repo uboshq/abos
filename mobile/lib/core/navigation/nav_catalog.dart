@@ -170,6 +170,9 @@ class NavCatalog {
     // ── ⭐ বাকি মডিউল, দ্বিতীয় ভাগ (মালিকের আদেশ, ১৩ অক্টোবর ২০২৬) ──
     NavModuleDef('promotion', 'প্রমোশন', Icons.local_offer_outlined,
         ['promotion', 'offer', 'অফার']),
+    // ⭐ সেলস ইন্টেলিজেন্স (নমুনা v4-এর পর্দা ২২, ৫ ডিসেম্বর ২০২৬)
+    NavModuleDef('sales_intel', 'সেলস ইন্টেলিজেন্স', Icons.insights_outlined,
+        ['sales intel', 'IMS', 'সেকেন্ডারি', 'secondary']),
     // ── ⭐ ফোনের নতুন মডিউল, ১৩ অক্টোবর ২০২৬ (মালিক: "app e baki module & menu") ──
     NavModuleDef('credit_control', 'বাকি নিয়ন্ত্রণ', Icons.credit_score_outlined,
         ['credit', 'বাকি', 'সীমা', 'limit']),
@@ -430,6 +433,13 @@ class NavCatalog {
         label: 'ডকুমেন্টস',
         icon: Icons.folder_open_outlined,
         aliases: ['document', 'নথি', 'কাগজ', 'সই', 'signature', 'file']),
+    NavScreenDef(
+        path: 'si-entries',
+        module: 'sales_intel',
+        group: 'নিজের কাজ',
+        label: 'আমার এন্ট্রি (IMS)',
+        icon: Icons.insights_outlined,
+        aliases: ['IMS', 'সেকেন্ডারি', 'ডেলিভারি', 'আদায়', 'এন্ট্রি', 'secondary', 'entry']),
     NavScreenDef(
         path: 'offers',
         module: 'promotion',

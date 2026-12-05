@@ -48,6 +48,7 @@ import '../auth/auth_state.dart';
 import '../../features/documents/document_screens.dart';
 import '../../features/finance/finance_screens.dart';
 import '../../features/promotion/offers_screen.dart';
+import '../../features/sales_intel/si_entry_screens.dart';
 import '../../features/self_service/self_service_screens.dart';
 import '../menu/module_gate.dart';
 import '../web_inside/web_inside.dart';
@@ -401,6 +402,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           _framed(
             path: 'offers',
             builder: (context, state) => const ModuleGateView(path: 'offers', child: OffersScreen()),
+          ),
+          // ⭐ সেলস ইন্টেলিজেন্স — SR-এর এন্ট্রি (নমুনা v4-এর পর্দা ২২, ৫ ডিসেম্বর ২০২৬)
+          _framed(
+            path: 'si-entries',
+            builder: (context, state) => const ModuleGateView(path: 'si-entries', child: SiEntriesScreen()),
           ),
           _framed(
             path: 'leave',

@@ -503,6 +503,10 @@ class MenuRepository {
         if (user.can('promotion.view'))
           const MenuItem(
               key: 'promotion.offers', label: 'চলতি অফার', icon: Icons.local_offer_outlined, routeName: 'offers'),
+        // ⭐ সেলস ইন্টেলিজেন্স — SR-এর এন্ট্রি; সার্ভারের দরজার একই চাবি (নমুনা v4-এর পর্দা ২২, ৫ ডিসেম্বর ২০২৬)
+        if (user.can('sales_intel.entry.create'))
+          const MenuItem(
+              key: 'sales_intel.entry', label: 'আমার এন্ট্রি (IMS)', icon: Icons.insights_outlined, routeName: 'si-entries'),
         if (user.can('hr.leave.self'))
           const MenuItem(
               key: 'hr.leave.self', label: 'আমার ছুটি', icon: Icons.event_available_outlined, routeName: 'leave'),
