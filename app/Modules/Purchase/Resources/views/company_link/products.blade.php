@@ -34,9 +34,13 @@
 
         <div class="grid gap-3 sm:grid-cols-3">
             @foreach ($tiles as [$key, $n, $colour])
-                <div data-boxed class="rounded-(--radius-card) border border-(--color-border) border-s-4 bg-(--color-surface-card) px-4 py-3" style="border-inline-start-color: {{ $colour }}">
+                {{-- ⛔ রঙিন পাশের দাগ নয় (মালিক, ২ ডিসেম্বর) — রং কেবল সংখ্যায় আর ছোট বিন্দুতে --}}
+                <div data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) px-4 py-3">
                     <p class="text-2xl font-bold tabular-nums" style="color: {{ $colour }}">{{ $n }}</p>
-                    <p class="text-sm text-(--color-ink-muted)">{{ __('purchase::company_link.tile.'.$key) }}</p>
+                    <p class="flex items-center gap-2 text-sm text-(--color-ink-muted)">
+                        <span aria-hidden="true" class="size-2 flex-none rounded-full" style="background: {{ $colour }}"></span>
+                        {{ __('purchase::company_link.tile.'.$key) }}
+                    </p>
                 </div>
             @endforeach
         </div>
