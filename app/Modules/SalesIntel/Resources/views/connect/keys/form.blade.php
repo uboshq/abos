@@ -20,7 +20,7 @@
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <x-ui.field name="name" :label="__('sales_intel::field.name')" :value="old('name')" autocomplete="off" required />
-                <x-ui.select name="kind" :label="__('sales_intel::connect.field.kind')" :options="$kinds" :selected="old('kind', 'api')" required />
+                <x-ui.select name="kind" :label="__('sales_intel::connect.field.kind')" :options="$kinds" :selected="old('kind', in_array(request('kind'), ApiKey::KINDS, true) ? request('kind') : 'api')" required />
                 <x-ui.select name="distributor_id" :label="__('sales_intel::connect.field.whose')" :options="$distributors"
                              :selected="old('distributor_id')" :placeholder="__('sales_intel::connect.head_office')" />
                 <x-ui.field name="remote_url" type="url" inputmode="url" spellcheck="false" :label="__('sales_intel::connect.field.remote_url')"

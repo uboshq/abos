@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\SalesIntel\Http\Controllers\Connect\AbosLinkController;
 use App\Modules\SalesIntel\Http\Controllers\Connect\ApiKeyController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,3 +16,6 @@ Route::get('/api', [ApiKeyController::class, 'index'])->name('connect.keys');
 Route::get('/api/keys/create', [ApiKeyController::class, 'create'])->name('connect.keys.create');
 Route::post('/api/keys', [ApiKeyController::class, 'store'])->name('connect.keys.store');
 Route::post('/api/keys/{key}/revoke', [ApiKeyController::class, 'revoke'])->whereNumber('key')->name('connect.keys.revoke');
+
+Route::get('/abos-link', [AbosLinkController::class, 'index'])->name('connect.link');
+Route::post('/abos-link/pick', [AbosLinkController::class, 'pick'])->name('connect.link.pick');
