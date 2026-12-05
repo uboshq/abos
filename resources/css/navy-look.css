@@ -181,3 +181,11 @@ html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-ro
 html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current]::after {
     content: ''; position: absolute; left: -8px; top: 6px; bottom: 6px; width: 3px; border-radius: 3px; background: #1f5eff;
 }
+/* ⛔ ৭৬৮-এ বারের খোঁজা Ai-বোতামের উপর আধা চেপে বসত (axe target-size, ৬ ডিসেম্বর ২০২৬) — ১০২৪-এর নিচে বারের Ai-বোতাম নেই
+   (রেলে Ai আছে), খোঁজা নিজের ৪৪px পায় */
+@media (max-width: 1023px) {
+    :root[data-ui='navy'] header[data-topbar] [data-copilot-quick] { display: none !important; }
+    :root[data-ui='navy'] header[data-topbar] div:has(> [data-search-field]) { min-width: 44px; }
+}
+/* ⛔ ছাঁকনির তারিখের চিপ ২২px উঁচু ছিল (axe target-size, ৩৭৫) — আঙুলের জন্য অন্তত ২৪px */
+:root[data-ui='navy'] a[data-date-preset] { min-height: 24px; display: inline-flex; align-items: center; }
