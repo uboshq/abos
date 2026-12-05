@@ -54,7 +54,7 @@
 
         <div data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             {{-- ⓘ অন্য সব তালিকার একই টুলবার — খোঁজা, দৃশ্য, নামানো ([[ToolbarTest]]; ৪ ডিসেম্বর ২০২৬) --}}
-            <x-ui.toolbar :title="__('sales_intel::menu.collection')" :quiet="['tab']" :search-placeholder="__('sales_intel::message.collection_search')" />
+            <x-ui.toolbar :quiet="['tab']" :search-placeholder="__('sales_intel::message.collection_search')" />
             <table class="ui-list w-full text-sm">
                 <thead class="bg-(--color-surface-sunken) text-xs text-(--color-ink-muted)"><tr>
                     <th class="text-start">{{ __('sales_intel::field.date') }}</th>
