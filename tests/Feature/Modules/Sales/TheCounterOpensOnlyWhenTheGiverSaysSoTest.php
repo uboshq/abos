@@ -217,6 +217,50 @@ final class TheCounterOpensOnlyWhenTheGiverSaysSoTest extends TestCase
         $this->assertSame(0, bccomp($this->drawer->fresh()->balance(), '0', 4), '⛔ জমার পরে ড্রয়ার খালি নয়');
     }
 
+    /** ⓘ নমুনার "পার্থক্যের সীমা ৳50" আর "অন্য পথ: সেফ থেকে নিজে (অনুমতি থাকলে)" */
+    public function test_a_large_difference_needs_a_supervisor_and_opening_alone_needs_its_own_key(): void
+    {
+        $desk = app(CounterDesk::class);
+        // ⓘ ড্রয়ার এখন সাক্ষীর হাতে — তিনি ধারক, তত্ত্বাবধায়ক নন
+        $this->drawer->forceFill(['holder_id' => $this->witness->id])->save();
+        Account::query()->whereKey($this->drawer->account_id)->update(['held_by' => $this->witness->id]);
+        $this->actingAs($this->cashier);
+
+        $this->assertRefused(fn () => $desk->open($this->drawer, [1000 => 1], $this->witness->id, '2580'), 'notes', '⛔ ৳1,000 তফাতে ধারক টাকা দিলেন — তত্ত্বাবধায়ক ছাড়া');
+        $this->assertSame(0, CounterShift::query()->count());
+        $this->assertSame(0, TillHandover::query()->count(), '⛔ সীমা পেরোনো খোলায় হাতবদলের কাগজ বসে গেল');
+
+        // ⓘ ৳20 তফাত — সীমার ভিতরে, ধারকই দিতে পারেন
+        $shift = $desk->open($this->drawer, [1000 => 1, 500 => 1, 200 => 2, 50 => 1, 10 => 3], $this->witness->id, '2580');
+        $this->assertSame((int) $this->witness->id, (int) $shift->handed_by);
+        $this->assertSame(0, bccomp((string) CashCount::query()->findOrFail($shift->opening_count_id)->difference, '-20', 4));
+
+        // ⓘ একা খোলা — চাবি ছাড়া নয়, চাবিতে নিজের পিনে
+        $loner = $this->person('Night Cashier');
+        $this->actingAs($loner);
+        app(CounterPins::class)->set($loner, '3691');
+        $night = app(CashTillService::class)->create(['name_en' => 'Counter 2', 'name_bn' => 'কাউন্টার ২', 'holder_id' => $loner->id]);
+        $this->assertRefused(fn () => $desk->open($night, [], $loner->id, '3691'), 'handed_by', '⛔ চাবি ছাড়া একা খুললেন');
+        $this->grant($loner, CounterDesk::OPEN_ALONE);
+        $alone = $desk->open($night, [], $loner->id, '3691');
+        $this->assertSame((int) $loner->id, (int) $alone->handed_by);
+    }
+
+    public function test_x_asks_for_a_pickup_once_the_drawer_holds_more_than_its_limit(): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set(CounterDesk::DRAWER_LIMIT, '1500');
+        $desk = app(CounterDesk::class);
+        $this->actingAs($this->cashier);
+        $shift = $desk->open($this->drawer, [1000 => 2], $this->owner->id, '2580');
+
+        $x = $desk->x($shift);
+        $this->assertTrue($x['pickup_due'], '⛔ ৳2,000 ড্রয়ারে, সীমা ৳1,500 — তবু "টাকা তুলুন" বলল না');
+        $this->assertSame(0, bccomp((string) $x['drawer_limit'], '1500', 4));
+
+        app(ShiftMovements::class)->pickup($shift, '1000', (int) $this->safe->account_id, $this->witness->id, '2580');
+        $this->assertFalse($desk->x($shift)['pickup_due'], '⛔ তোলার পরেও "টাকা তুলুন"');
+    }
+
     private function person(string $name): User
     {
         $user = User::factory()->create(['name' => $name, 'current_company_id' => $this->company->id]);

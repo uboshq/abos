@@ -623,6 +623,8 @@ return [
         'sales.pos',
         // ⭐ কাউন্টারের তত্ত্বাবধায়ক — অন্যের শিফটে ড্রয়ারের টাকা হাতে দেওয়া (পিনে), POS ধাপ ২ ([[CounterDesk]], ৪ ডিসেম্বর ২০২৬)
         'sales.shift.supervise',
+        // ⓘ সেফ থেকে নিজে, নিজের পিনে কাউন্টার খোলা (নমুনার "অন্য পথ") — কোনো ভূমিকায় ডিফল্টে নেই
+        'sales.shift.open_alone',
         'sales.discount.override',
         'sales.report',
         // ⓘ মার্জিনের রিপোর্ট — খরচ দেখায়, তাই নিজের চাবি (NEXUS §৩২ · [[MarginReport]])

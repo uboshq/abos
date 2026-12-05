@@ -26,4 +26,5 @@ return [
     'count_closing' => 'Shift closing count (Z) — :till, :name',
     'movement_pickup' => 'Cash pickup — :till → :to (witness :witness)',
     'movement_bank_deposit' => 'Bank deposit — :till → :to, slip :slip (witness :witness)',
+    'difference_over_limit' => 'The count differs from the book by ৳:difference — above the ৳:limit limit. With that much difference only a supervisor may hand over the money, with their PIN.',
 ];

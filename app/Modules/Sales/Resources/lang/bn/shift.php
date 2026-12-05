@@ -26,4 +26,5 @@ return [
     'count_closing' => 'শিফট বন্ধের গণনা (Z) — :till, :name',
     'movement_pickup' => 'ড্রয়ার থেকে টাকা তোলা — :till → :to (সাক্ষী :witness)',
     'movement_bank_deposit' => 'ব্যাংকে জমা — :till → :to, স্লিপ :slip (সাক্ষী :witness)',
+    'difference_over_limit' => 'গোনা আর খাতার তফাত ৳:difference — সীমা ৳:limit-এর বেশি। এত তফাতে টাকা হাতে দিতে পারেন কেবল তত্ত্বাবধায়ক, তাঁর পিনে।',
 ];

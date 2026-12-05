@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\Money;
 use App\Models\User;
 use App\Modules\Accounts\Models\CashCount;
 use App\Modules\Accounts\Models\CashTill;
@@ -36,11 +38,21 @@ final class CounterDesk
 {
     public const SUPERVISE = 'sales.shift.supervise';
 
+    /** ⓘ সেফ থেকে নিজে, নিজের পিনে (নমুনার "অন্য পথ") — কোনো ভূমিকায় ডিফল্টে নেই */
+    public const OPEN_ALONE = 'sales.shift.open_alone';
+
+    /** ⓘ খোলার গোনায় এর বেশি কম-বেশি হলে টাকা দেবেন কেবল তত্ত্বাবধায়ক (নমুনা: ৳50) */
+    public const DIFFERENCE_LIMIT = 'pos.shift.difference_limit';
+
+    /** ⓘ ড্রয়ারে এর বেশি নগদ হলে X বলে "টাকা তুলুন" (নমুনা: ৳50,000) */
+    public const DRAWER_LIMIT = 'pos.shift.drawer_limit';
+
     public function __construct(
         private readonly ShiftService $shifts,
         private readonly CounterPins $pins,
         private readonly CashCountService $counts,
         private readonly TillHandoverService $handovers,
+        private readonly SettingsService $settings,
     ) {}
 
     /**
@@ -52,12 +64,16 @@ final class CounterDesk
     {
         $me = (int) auth()->id();
 
-        if ($handedBy === $me) {
+        /*
+         * ⓘ নমুনার "অন্য পথ: সেফ থেকে নিজে (অনুমতি থাকলে)" — নিজের পিনে, কেবল `sales.shift.open_alone` চাবিতে (কোনো ভূমিকায় ডিফল্টে
+         *   নেই)। ⛔ চাবি ছাড়া নিজের হাতে নিজে টাকা দেওয়া নয় — দুজনের সই ছাড়া কাউন্টার খোলে না।
+         */
+        if ($handedBy === $me && ! auth()->user()?->can(self::OPEN_ALONE)) {
             throw ValidationException::withMessages(['handed_by' => __('sales::shift.giver_is_you')]);
         }
 
         $giver = User::query()->find($handedBy);
-        $mayGive = $giver !== null && ((int) $till->holder_id === $handedBy || $giver->can(self::SUPERVISE));
+        $mayGive = $giver !== null && ($handedBy === $me || (int) $till->holder_id === $handedBy || $giver->can(self::SUPERVISE));
 
         if (! $mayGive) {
             throw ValidationException::withMessages(['handed_by' => __('sales::shift.giver_not_allowed', ['name' => $giver?->name ?? ''])]);
@@ -79,6 +95,17 @@ final class CounterDesk
 
         $counted = CashCount::totalOf($notes);
         $expected = $till->balance();
+
+        /*
+         * ⓘ পার্থক্যের সীমা (নমুনা: ৳50) — এর বেশি কম-বেশি হলে টাকা দেবেন কেবল তত্ত্বাবধায়ক, তাঁর পিনে; সীমার ভিতরে ধারক দিলেও চলে।
+         *   ⛔ যেভাবেই খুলুক, কম-বেশি খাতায় যায় কেবল দ্বিতীয় জনের সইয়ে (গণনার কাগজ)।
+         */
+        $limit = $this->limit(self::DIFFERENCE_LIMIT, '50');
+        if (bccomp(ltrim(bcsub($counted, $expected, 4), '-'), $limit, 4) > 0 && ! (bool) $giver?->can(self::SUPERVISE)) {
+            throw ValidationException::withMessages(['notes' => __('sales::shift.difference_over_limit', [
+                'difference' => Money::format(bcsub($counted, $expected, 4)), 'limit' => Money::format($limit),
+            ])]);
+        }
         $countId = null;
 
         /*
@@ -162,7 +189,21 @@ final class CounterDesk
         DB::table('sal_counter_shifts')->where('id', $shift->id)->increment('x_count');
         $shift->auditAction('shift_x');
 
-        return $this->shifts->figures($shift->fresh() ?? $shift);
+        $figures = $this->shifts->figures($shift->fresh() ?? $shift);
+
+        // ⓘ ড্রয়ারে নগদের সীমা পেরোলে পর্দা "টাকা তুলুন" বলে ([[ShiftMovements::pickup()]])
+        $figures['drawer_limit'] = $this->limit(self::DRAWER_LIMIT, '50000');
+        $figures['pickup_due'] = bccomp((string) $figures['expected'], $figures['drawer_limit'], 4) > 0;
+
+        return $figures;
+    }
+
+    /** সেটিংসের টাকার সীমা — ভুল বা ঋণাত্মক মান থাকলে নমুনার মান */
+    private function limit(string $key, string $fallback): string
+    {
+        $value = trim((string) $this->settings->get($key, $fallback));
+
+        return is_numeric($value) && bccomp($value, '0', 4) >= 0 ? bcadd($value, '0', 4) : bcadd($fallback, '0', 4);
     }
 
     /** ⛔ Z-এর পরে, বা বন্ধ শিফটে, আর কিছু লেখা নয় — বিক্রির পর্দাও এখান দিয়েই জিজ্ঞেস করে (ধাপ ৩) */
