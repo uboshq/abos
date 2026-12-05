@@ -65,7 +65,8 @@ return [
             ['label' => 'sales_intel::menu.primary', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'primary'], 'permission' => 'sales_intel.entry.create'],
             // ⭐ নমুনা v4-এর পর্দা ১৫ — তৈরি (৫ ডিসেম্বর ২০২৬)
             ['label' => 'sales_intel::menu.distributor_summary', 'icon' => 'list', 'route' => 'sales_intel.summary.index', 'permission' => 'sales_intel.report'],
-            $soon('reconcile', 'reconcile'),
+            // ⭐ নমুনা v4-এর পর্দা ১৬ — তৈরি (৫ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.reconcile', 'icon' => 'list', 'route' => 'sales_intel.reconcile.index', 'permission' => 'sales_intel.view'],
             // ⭐ নমুনা v3-এর পর্দা ১০–১১ (abos-82) — ইনসেনটিভের নিয়ম ও হিসাব, বাজেট ও লক্ষ্য
             ['label' => 'sales_intel::menu.incentive_schemes', 'icon' => 'list', 'route' => 'sales_intel.incentives.index', 'permission' => 'sales_intel.view'],
             ['label' => 'sales_intel::menu.incentive_calc', 'icon' => 'list', 'route' => 'sales_intel.incentives.index', 'route_params' => ['tab' => 'calc'], 'permission' => 'sales_intel.view'],
