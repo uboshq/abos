@@ -18,6 +18,7 @@ use App\Modules\SalesIntel\Http\Controllers\SalesIntelReportController;
 use App\Modules\SalesIntel\Http\Controllers\SettingsPageController;
 use App\Modules\SalesIntel\Http\Controllers\SalesRouteController;
 use App\Modules\SalesIntel\Http\Controllers\SoonController;
+use App\Modules\SalesIntel\Http\Controllers\SubmittedController;
 use App\Modules\SalesIntel\Http\Controllers\TargetController;
 use App\Modules\SalesIntel\Http\Controllers\TeamMemberController;
 use Illuminate\Support\Facades\Route;
@@ -115,6 +116,9 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
 
     // ⭐ নমুনা v4-এর পর্দা ১৭ — পূর্বাভাস (অনুমতি sales_intel.report — controller-এ)
     Route::get('/forecast', [ForecastController::class, 'index'])->name('forecast.index');
+
+    // ⭐ নমুনা v4-এর পর্দা ১৮ — জমা দেওয়া রিপোর্ট (অনুমতি controller-এ)
+    Route::get('/submitted', [SubmittedController::class, 'index'])->name('submitted.index');
 
     // ⭐ fe/si-connect: API চাবি, ABOS সংযোগ, Excel আমদানি (abos-20) — দুই শাখা মেলার আগে ফাইলটা না-ও থাকতে পারে
     if (is_file(__DIR__.'/connect.php')) {

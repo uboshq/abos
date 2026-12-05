@@ -23,7 +23,6 @@ final class SoonController
     public const PAGES = [
         'today' => ['today', 3],
         'reconcile' => ['reconcile', 3],
-        'submitted' => ['submitted', 3],
         'api' => ['api', 6], 'abos-link' => ['abos_link', 6], 'import' => ['import', 6],
     ];
 

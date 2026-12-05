@@ -76,7 +76,8 @@ return [
         ],
         'approval' => [
             ['label' => 'sales_intel::menu.waiting', 'icon' => 'check', 'route' => 'sales_intel.review.index', 'permission' => 'sales_intel.entry.approve'],
-            $soon('submitted', 'submitted'),
+            // ⭐ নমুনা v4-এর পর্দা ১৮ — তৈরি (৫ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.submitted', 'icon' => 'list', 'route' => 'sales_intel.submitted.index', 'permission' => 'sales_intel.entry.create'],
         ],
         'reports' => [
             // ⭐ নমুনা v3-এর পর্দা ১২ — রিপোর্ট ইঞ্জিনে ([[SalesIntelReports]]); বারোটাই, নমুনার ক্রমে (৫ ইনসেনটিভ, ১১ বাজেট — fe/si-targets)
