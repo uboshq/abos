@@ -8,6 +8,7 @@ use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Engines\Posting\PostingEngine;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
+use App\Models\AuditTrail;
 use App\Models\Company;
 use App\Models\LedgerEntry;
 use App\Modules\Accounts\Models\Account;
@@ -62,6 +63,7 @@ class CustomerReceiptAccount extends Command
             }
 
             $total = '0';
+            $fixed = 0;
 
             foreach ($docs as $no) {
                 try {
@@ -83,13 +85,14 @@ class CustomerReceiptAccount extends Command
 
                 try {
                     DB::transaction(fn () => $this->fix($engine, $audit, $plan, $receivable));
+                    $fixed++;
                 } catch (Throwable $e) {
                     $this->warn("  {$no}: ঠিক করা যায়নি — {$e->getMessage()}");
                     $failed++;
                 }
             }
 
-            $this->info(sprintf('%dটা রসিদ, মোট %s — %s', count($docs), bcadd($total, '0', 2), $apply ? 'ঠিক করা হলো।' : 'শুকনো চালানো; ঠিক করতে --apply দিন।'));
+            $this->info(sprintf('%dটা রসিদ, মোট %s — %s', count($docs), bcadd($total, '0', 2), $apply ? "{$fixed}টা ঠিক করা হলো।" : 'শুকনো চালানো; ঠিক করতে --apply দিন।'));
         });
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
