@@ -71,7 +71,8 @@ return [
             ['label' => 'sales_intel::menu.incentive_calc', 'icon' => 'list', 'route' => 'sales_intel.incentives.index', 'route_params' => ['tab' => 'calc'], 'permission' => 'sales_intel.view'],
             ['label' => 'sales_intel::menu.budget', 'icon' => 'list', 'route' => 'sales_intel.targets.index', 'route_params' => ['tab' => 'budget'], 'permission' => 'sales_intel.view'],
             ['label' => 'sales_intel::menu.targets', 'icon' => 'list', 'route' => 'sales_intel.targets.index', 'permission' => 'sales_intel.view'],
-            $soon('forecast', 'forecast'),
+            // ⭐ নমুনা v4-এর পর্দা ১৭ — তৈরি (৫ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.forecast', 'icon' => 'list', 'route' => 'sales_intel.forecast.index', 'permission' => 'sales_intel.report'],
         ],
         'approval' => [
             ['label' => 'sales_intel::menu.waiting', 'icon' => 'check', 'route' => 'sales_intel.review.index', 'permission' => 'sales_intel.entry.approve'],

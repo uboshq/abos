@@ -8,6 +8,7 @@ use App\Modules\SalesIntel\Http\Controllers\DistributorSummaryController;
 use App\Modules\SalesIntel\Http\Controllers\DistributorViewController;
 use App\Modules\SalesIntel\Http\Controllers\EntryController;
 use App\Modules\SalesIntel\Http\Controllers\EntryViewController;
+use App\Modules\SalesIntel\Http\Controllers\ForecastController;
 use App\Modules\SalesIntel\Http\Controllers\IncentiveController;
 use App\Modules\SalesIntel\Http\Controllers\GeoUnitController;
 use App\Modules\SalesIntel\Http\Controllers\OutletController;
@@ -111,6 +112,9 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
 
     // ⭐ নমুনা v4-এর পর্দা ১৫ — ডিস্ট্রিবিউটর সারাংশ (অনুমতি sales_intel.report — controller-এ)
     Route::get('/distributor-summary', [DistributorSummaryController::class, 'index'])->name('summary.index');
+
+    // ⭐ নমুনা v4-এর পর্দা ১৭ — পূর্বাভাস (অনুমতি sales_intel.report — controller-এ)
+    Route::get('/forecast', [ForecastController::class, 'index'])->name('forecast.index');
 
     // ⭐ fe/si-connect: API চাবি, ABOS সংযোগ, Excel আমদানি (abos-20) — দুই শাখা মেলার আগে ফাইলটা না-ও থাকতে পারে
     if (is_file(__DIR__.'/connect.php')) {
