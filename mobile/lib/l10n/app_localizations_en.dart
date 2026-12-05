@@ -8244,6 +8244,10 @@ class AppL10nEn extends AppL10n {
   String get vouchersFormUnbalanced => 'Debit and credit do not match.';
 
   @override
+  String get vouchersFormCustomerReceivable =>
+      'Customer receivable — goes to the customer\'s ledger';
+
+  @override
   String get vouchersFormPickAccounts => 'Choose the accounts on both sides.';
 
   @override

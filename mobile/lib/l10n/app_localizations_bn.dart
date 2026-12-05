@@ -8110,6 +8110,10 @@ class AppL10nBn extends AppL10n {
   String get vouchersFormUnbalanced => 'ডেবিট আর ক্রেডিট মেলেনি।';
 
   @override
+  String get vouchersFormCustomerReceivable =>
+      'গ্রাহকের প্রাপ্য — গ্রাহকের লেজারে বসবে';
+
+  @override
   String get vouchersFormPickAccounts => 'দুই দিকের খাত বাছুন।';
 
   @override

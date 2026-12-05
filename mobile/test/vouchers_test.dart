@@ -249,6 +249,36 @@ void main() {
       expect(landed, 'v-1');
     });
 
+    // ⛔ লাইভ, ৪ ডিসেম্বর ২০২৬ — ৮টা রসিদে গ্রাহক বাছা, অথচ "কোথা থেকে"-তে কর্মীর অগ্রিম গিয়েছিল; টাকা গ্রাহকের লেজারে ওঠেনি
+    testWidgets('a customer receipt locks the from side to the receivable and never sends the account picked before',
+        (tester) async {
+      final api = _FakeVouchers(lands: 'v-2');
+      await _pump(
+          tester,
+          Builder(
+              builder: (context) => TextButton(
+                  onPressed: () => Navigator.of(context).push<String>(MaterialPageRoute(
+                      builder: (_) => VoucherFormScreen(type: 'receipt', api: api, newChangeId: _key))),
+                  child: const Text('open'))));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      await _pickIn(tester, 'voucher-from', 0); // আগে অন্য খাত বাছা
+      await _pickIn(tester, 'voucher-to', 1);
+      await tester.enterText(find.byKey(const ValueKey('voucher-amount')), '50000');
+      await tester.enterText(find.byKey(const ValueKey('voucher-form-trx')), 'TRX-88');
+      await _pickIn(tester, 'voucher-party', 0); // তারপর গ্রাহক
+      expect(find.byKey(const ValueKey('voucher-from')), findsNothing, reason: 'গ্রাহক বাছার পরও খাত বাছার ঘর খোলা');
+      expect(find.byKey(const ValueKey('voucher-from-customer')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('voucher-send')));
+      await tester.pumpAndSettle();
+
+      final p = api.sent!.toPayload();
+      expect(p.containsKey('from_account_id') && p['from_account_id'] != null, isFalse, reason: 'আগে বাছা খাত গ্রাহকের রসিদে চলে গেল');
+      expect(p['party'], 'customer:7');
+      expect(p['to_account_id'], 12);
+    });
+
     testWidgets('no network says so and keeps the key; a refusal shows its reason and the next try gets a new key',
         (tester) async {
       final api = _FakeVouchers(refuses: 'বাকিতে খরচ লিখতে হলে কার কাছে দেনা হচ্ছে সেটা বলতে হবে', offlineTimes: 1);

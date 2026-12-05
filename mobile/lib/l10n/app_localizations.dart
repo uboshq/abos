@@ -13393,6 +13393,12 @@ abstract class AppL10n {
   /// **'ডেবিট আর ক্রেডিট মেলেনি।'**
   String get vouchersFormUnbalanced;
 
+  /// Receipt form: a customer is picked, so the from side is fixed to the customer receivable
+  ///
+  /// In bn, this message translates to:
+  /// **'গ্রাহকের প্রাপ্য — গ্রাহকের লেজারে বসবে'**
+  String get vouchersFormCustomerReceivable;
+
   /// Voucher form: choose both accounts
   ///
   /// In bn, this message translates to:

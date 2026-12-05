@@ -565,6 +565,10 @@ class _VoucherFormScreenState extends State<VoucherFormScreen> {
     super.dispose();
   }
 
+  /// ⛔ গ্রাহকের রসিদ — লাইভ, ৪ ডিসেম্বর ২০২৬: ৮টা রসিদে গ্রাহক বাছা ছিল, অথচ "কোথা থেকে"-তে কর্মীর অগ্রিম; টাকা গ্রাহকের
+  /// লেজারে ওঠেনি। ⭐ ওয়েবের মতোই: গ্রাহক বাছলে ঐ খাত বাছা যায় না, পাঠানোও হয় না — সার্ভার নিজে গ্রাহকের প্রাপ্যে বসায়।
+  bool get _customerReceipt => widget.type == VoucherTypes.receipt && _party?.type == 'customer';
+
   /// টাকার দিক — আদায়ে "কোথায়", বাকিগুলোয় "কোথা থেকে"
   VoucherAccount? get _moneySide => widget.type == VoucherTypes.receipt ? _to : _from;
 
@@ -593,8 +597,8 @@ class _VoucherFormScreenState extends State<VoucherFormScreen> {
       if (dr <= 0 || (dr - cr).abs() > 0.004) return t.vouchersFormUnbalanced;
       return null;
     }
-    if (_from == null || _to == null) return t.vouchersFormPickAccounts;
-    if (_from!.id == _to!.id) return t.vouchersFormSameAccount;
+    if ((_from == null && !_customerReceipt) || _to == null) return t.vouchersFormPickAccounts;
+    if (!_customerReceipt && _from!.id == _to!.id) return t.vouchersFormSameAccount;
     final a = _amount.text.trim();
     if (!_amountShape.hasMatch(a) || (double.tryParse(a) ?? 0) <= 0) return t.vouchersFormAmountInvalid;
     return null;
@@ -604,7 +608,7 @@ class _VoucherFormScreenState extends State<VoucherFormScreen> {
         type: widget.type,
         date: _date,
         narration: _narration.text,
-        fromAccountId: _from?.id,
+        fromAccountId: _customerReceipt ? null : _from?.id,
         toAccountId: _to?.id,
         amount: _amount.text.trim(),
         party: _party?.key,
@@ -737,7 +741,17 @@ class _VoucherFormScreenState extends State<VoucherFormScreen> {
             onTap: _busy ? null : _pickDate,
           ),
           if (s != null && !_journal) ...[
-            _accountTile('voucher-from', s.from?.label ?? context.l10n.vouchersFormFrom, _from, s.from?.accounts ?? const [], (a) => _from = a),
+            if (_customerReceipt)
+              Card(
+                child: ListTile(
+                  key: const ValueKey('voucher-from-customer'),
+                  title: Text(context.l10n.vouchersFormCustomerReceivable),
+                  subtitle: Text(s.from?.label ?? context.l10n.vouchersFormFrom),
+                  trailing: const Icon(Icons.lock_outline),
+                ),
+              )
+            else
+              _accountTile('voucher-from', s.from?.label ?? context.l10n.vouchersFormFrom, _from, s.from?.accounts ?? const [], (a) => _from = a),
             _accountTile('voucher-to', s.to?.label ?? context.l10n.vouchersFormTo, _to, s.to?.accounts ?? const [], (a) => _to = a),
             TextField(
               key: const ValueKey('voucher-amount'),

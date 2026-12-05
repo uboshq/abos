@@ -11093,6 +11093,10 @@
   "@vouchersFormUnbalanced": {
     "description": "Journal form: debit and credit totals differ"
   },
+  "vouchersFormCustomerReceivable": "গ্রাহকের প্রাপ্য — গ্রাহকের লেজারে বসবে",
+  "@vouchersFormCustomerReceivable": {
+    "description": "Receipt form: a customer is picked, so the from side is fixed to the customer receivable"
+  },
   "vouchersFormPickAccounts": "দুই দিকের খাত বাছুন।",
   "@vouchersFormPickAccounts": {
     "description": "Voucher form: choose both accounts"

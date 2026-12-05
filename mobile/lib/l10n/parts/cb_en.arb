@@ -167,6 +167,7 @@
   "vouchersFormAmountShape": "The amount is not valid — up to two decimals.",
   "vouchersFormBothSides": "A line cannot have both debit and credit.",
   "vouchersFormUnbalanced": "Debit and credit do not match.",
+  "vouchersFormCustomerReceivable": "Customer receivable — goes to the customer's ledger",
   "vouchersFormPickAccounts": "Choose the accounts on both sides.",
   "vouchersFormSameAccount": "Both sides cannot be the same account.",
   "vouchersFormAmountInvalid": "The amount is not valid — above zero, up to two decimals.",
