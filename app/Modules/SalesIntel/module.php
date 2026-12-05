@@ -123,6 +123,14 @@ return [
     // ⭐ রিপোর্টের সংজ্ঞা — ReportEngine এখান থেকে নিবন্ধন করে (নমুনা v3-এর পর্দা ১২)
     'reports' => [\App\Modules\SalesIntel\Reports\SalesIntelReports::class],
 
+    // ⭐ মাস্টার তালিকার আমদানি — নমুনা v4-এর পর্দা ২১ (সমন্বয়কের অংশ, ৫ ডিসেম্বর ২০২৬); সব, নয়তো কিছুই না ([[MasterImporter]])
+    'imports' => [
+        'si_distributors' => \App\Modules\SalesIntel\Imports\DistributorImporter::class,
+        'si_routes' => \App\Modules\SalesIntel\Imports\SalesRouteImporter::class,
+        'si_outlets' => \App\Modules\SalesIntel\Imports\OutletImporter::class,
+        'si_team' => \App\Modules\SalesIntel\Imports\TeamMemberImporter::class,
+    ],
+
     // ⓘ এন্ট্রির তালিকার ছাঁকনি — সারাংশের অঙ্ক থেকে সেই সারির এন্ট্রিগুলো খোলে ([[SalesIntelReports::entries()]]); নাম `si_`-দিয়ে, অন্য মডিউলের সাথে না মিশতে
     'report_filters' => [
         'si_distributor_id' => \App\Modules\SalesIntel\Reports\Filters\DistributorFilter::class,

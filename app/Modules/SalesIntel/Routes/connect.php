@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\SalesIntel\Http\Controllers\Connect\AbosLinkController;
 use App\Modules\SalesIntel\Http\Controllers\Connect\ApiKeyController;
+use App\Modules\SalesIntel\Http\Controllers\Connect\MasterImportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -19,3 +20,9 @@ Route::post('/api/keys/{key}/revoke', [ApiKeyController::class, 'revoke'])->wher
 
 Route::get('/abos-link', [AbosLinkController::class, 'index'])->name('connect.link');
 Route::post('/abos-link/pick', [AbosLinkController::class, 'pick'])->name('connect.link.pick');
+
+Route::get('/import', [MasterImportController::class, 'index'])->name('connect.import');
+Route::get('/import/template/{kind}', [MasterImportController::class, 'template'])->whereIn('kind', array_keys(MasterImportController::KINDS))->name('connect.import.template');
+Route::post('/import/check', [MasterImportController::class, 'check'])->name('connect.import.check');
+Route::post('/import', [MasterImportController::class, 'store'])->name('connect.import.store');
+Route::post('/import/reset', [MasterImportController::class, 'reset'])->name('connect.import.reset');
