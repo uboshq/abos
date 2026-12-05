@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\SalesIntel\Http\Controllers\Connect\ApiKeyController;
+use Illuminate\Support\Facades\Route;
+
+/*
+ * ⭐ সংযোগের ওয়েব পাতা — নমুনা v4-এর পর্দা ১৯ (API), ২০ (ABOS সংযোগ), ২১ (Excel আমদানি); মালিক, ৫ ডিসেম্বর ২০২৬।
+ *
+ * ⓘ web.php-এর দলের ভিতরে, `{page}`-এর ("শীঘ্রই আসছে") আগে লোড হয় — তাই মেনুর একই ঠিকানা (`/sales-intel/api` …) এখন আসল পাতা খোলে।
+ * ⓘ চাবি controller-এ: API আর সংযোগ `sales_intel.settings.manage`, আমদানি `sales_intel.master.manage`।
+ */
+Route::get('/api', [ApiKeyController::class, 'index'])->name('connect.keys');
+Route::get('/api/keys/create', [ApiKeyController::class, 'create'])->name('connect.keys.create');
+Route::post('/api/keys', [ApiKeyController::class, 'store'])->name('connect.keys.store');
+Route::post('/api/keys/{key}/revoke', [ApiKeyController::class, 'revoke'])->whereNumber('key')->name('connect.keys.revoke');

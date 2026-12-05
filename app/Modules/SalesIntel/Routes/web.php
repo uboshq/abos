@@ -101,5 +101,10 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     Route::get('/team/{teamMember}/edit', [TeamMemberController::class, 'edit'])->name('team.edit');
     Route::put('/team/{teamMember}', [TeamMemberController::class, 'update'])->name('team.update');
 
+    // ⭐ সংযোগ — API চাবি, ABOS সংযোগ, Excel আমদানি (নমুনা v4-এর পর্দা ১৯–২১; সমন্বয়কের অংশ, ৫ ডিসেম্বর ২০২৬) — `{page}`-এর আগে
+    if (is_file(__DIR__.'/connect.php')) {
+        require __DIR__.'/connect.php';
+    }
+
     Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
 });
