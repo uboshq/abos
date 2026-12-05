@@ -1,0 +1,105 @@
+/*
+ * ⭐ "ABOS" রূপ (চাবি `navy`) — মালিক, ৬ ডিসেম্বর ২০২৬: "abos navy তাই এরকম হবে" (নেক্সাসের CRM-লিডের পাতা) · "ঠিক আছে, এইভাবেই করো" ·
+ *   "লোগো রঙিন লাগবে" · "প্রত্যেকটার জন্য ইউনিক আইকন" · "নাম … শুধু অ্যাবস"। নমুনা: `E:\ABOS\মালিকের-ফাইল\ABOS-নেভি-নমুনা (৬ ডিসেম্বর ২০২৬).html`।
+ *
+ * ⓘ কেবল এই রূপে লোড হয় ([[PageCss::LOOKS]]) — তবু প্রতিটা নিয়ম `:root[data-ui='navy']`-এ বাঁধা, যাতে ভুলে অন্য রূপে না লাগে।
+ * ⓘ রং টোকেনে ([[Looks/navy.php]]); এখানে কেবল গড়ন: নেভি মাথায় রঙিন লোগো, সাদা আইকনের রেল (নাম ভাসে), মডিউলের মেনু
+ *   (মাথা · খোঁজা · দলের ছোট মাথা · নিজের আইকনসহ পাতা), পথ-রেখা, নেভি তালিকার মাথা।
+ */
+
+/* ── উপরের বার: লোগো সাদা পাত ছাড়া, রঙিন — নেভির উপর সরাসরি ── */
+:root[data-ui='navy'] header[data-topbar] [data-logo-plate] {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-color: transparent !important;
+}
+/* "+ তৈরি করুন" — সাদা বোতাম, নেভি লেখা (নমুনা) */
+:root[data-ui='navy'] header[data-topbar] [data-shell-create] > button {
+    background: #ffffff !important;
+    color: #0f1f3d !important;
+    border-color: #ffffff !important;
+    font-weight: 700;
+}
+:root[data-ui='navy'] header[data-topbar] [data-shell-create] > button:hover { background: #e8eefc !important; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-create] > button :is(svg, span) { color: inherit !important; }
+
+/* ── বাঁয়ের রেল: সাদা, কেবল চিহ্ন; নাম মাউস রাখলে পাশে ভাসে (রেলের নিজের ফ্লাইআউট) ── */
+:root[data-ui='navy'] {
+    --spacing-sidebar-icon: 64px;
+}
+:root[data-ui='navy'] nav[data-rail] {
+    --color-sidebar: #ffffff;
+    background: #ffffff !important;
+    border-inline-end: 1px solid #e3e8ef !important;
+    gap: 4px;
+}
+:root[data-ui='navy'] nav[data-rail] [data-rail-tile] {
+    --rail-tile-bg: transparent;
+    --rail-tile-on-bg: #e8f0ff;
+    --rail-tile-ink: #4f5b6d;
+    --rail-tile-on-edge: #1f5eff;
+    --rail-tile-on-edge-w: 0px;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 10px !important;
+    color: #4f5b6d !important;
+}
+:root[data-ui='navy'] nav[data-rail] [data-rail-module] > a:hover [data-rail-tile] { background: #f1f4f9 !important; color: #16222d !important; }
+/* চলতি মডিউল — হালকা নীল টাইল, নীল চিহ্ন, বাঁয়ে নীল দাগ */
+:root[data-ui='navy'] nav[data-rail] [data-rail-tile][style*='box-shadow'] { color: #1f5eff !important; box-shadow: none !important; position: relative; }
+:root[data-ui='navy'] nav[data-rail] [data-rail-tile][style*='box-shadow']::before {
+    content: ''; position: absolute; left: -10px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: #1f5eff;
+}
+:root[data-ui='navy'] nav[data-rail] [data-rail-tile] :is(svg, img) { color: currentColor; }
+:root[data-ui='navy'] nav[data-rail] [data-rail-label] {
+    position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important;
+    clip: rect(0 0 0 0) !important; white-space: nowrap !important;
+}
+:root[data-ui='navy'] nav[data-rail] [data-rail-sep] { background: #e3e8ef !important; }
+
+/* ── মডিউলের মেনু ── */
+:root[data-ui='navy'] [data-site-map] { background: #ffffff !important; border-inline-end: 1px solid #e3e8ef !important; }
+:root[data-ui='navy'] [data-site-map] .module-head { padding: 12px 14px; border-bottom: 1px solid #eef1f5; margin: 0; }
+:root[data-ui='navy'] [data-site-map] .module-head-icon { width: 32px; height: 32px; border-radius: 8px; background: #1f5eff !important; color: #ffffff; }
+:root[data-ui='navy'] [data-site-map] .module-head-name { font-size: 15px; font-weight: 700; color: #16222d; }
+/* দলের ছোট মাথা (নেক্সাসের "শুরু", "লেনদেন ও কাগজ"-এর মতো) — রঙিন টাইল নয় */
+:root[data-ui='navy'] [data-site-map] .menu-kind-head {
+    font-size: 12px !important; font-weight: 700 !important; color: #5f6b7d !important;
+    padding: 10px 10px 4px !important; margin: 0 !important; background: none !important; border: 0 !important;
+    letter-spacing: 0 !important; text-transform: none !important;
+}
+:root[data-ui='navy'] [data-site-map] .menu-kind-head::before,
+:root[data-ui='navy'] [data-site-map] .menu-kind-head::after { content: none !important; display: none !important; }
+/* পাতার সারি — নিজের চিহ্ন (মডিউলের ভিতরে কোনো চিহ্ন দুবার নেই, [[EveryMenuRowHasItsOwnIconTest]]), এক রঙে */
+:root[data-ui='navy'] [data-site-map] .rail-item {
+    min-height: 32px; border-radius: 7px; font-size: 14px; gap: 10px; padding-inline: 10px; color: #232c3b;
+    background: none; box-shadow: none !important; border: 0 !important;
+}
+:root[data-ui='navy'] [data-site-map] .rail-item:hover { background: #f3f6fa; }
+:root[data-ui='navy'] [data-site-map] .rail-item .menu-icon,
+:root[data-ui='navy'] [data-site-map] .rail-item .menu-icon svg {
+    color: #4f5b6d !important; background: none !important; box-shadow: none !important;
+}
+:root[data-ui='navy'] [data-site-map] .rail-item .menu-icon { width: 17px; height: 17px; display: grid; place-items: center; flex: none; }
+:root[data-ui='navy'] [data-site-map] .rail-item[aria-current='page'] {
+    background: #e8f0ff !important; color: #1f5eff !important; font-weight: 700; position: relative;
+}
+:root[data-ui='navy'] [data-site-map] .rail-item[aria-current='page'] .menu-icon,
+:root[data-ui='navy'] [data-site-map] .rail-item[aria-current='page'] .menu-icon svg { color: #1f5eff !important; }
+:root[data-ui='navy'] [data-site-map] .rail-item[aria-current='page']::before {
+    content: ''; position: absolute; left: -6px; top: 6px; bottom: 6px; width: 3px; border-radius: 3px; background: #1f5eff;
+}
+:root[data-ui='navy'] [data-site-map] input[type='search'] { border-color: #d4dbe6; border-radius: 8px; height: 34px; font-size: 13px; }
+:root[data-ui='navy'] [data-site-map] input[type='search']:focus { border-color: #1f5eff; outline: 2px solid rgb(31 94 255 / .18); outline-offset: 0; }
+:root[data-ui='navy'] [data-site-map] nav { scrollbar-width: none; }
+:root[data-ui='navy'] [data-site-map] nav::-webkit-scrollbar { width: 0; height: 0; }
+
+/* ── পথ-রেখা — পাতার মাথায়, ছোট নীল লিংক, শেষ ধাপ ধূসর ([[chrome/navy.blade.php]] `page-head`) ── */
+:root[data-ui='navy'] [data-navy-crumbs] { padding: 8px 20px 0; font-size: 12px; line-height: 16px; }
+:root[data-ui='navy'] [data-navy-crumbs] ol { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; }
+:root[data-ui='navy'] [data-navy-crumbs] li { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+:root[data-ui='navy'] [data-navy-crumbs] a { color: #1f5eff; text-decoration: none; }
+:root[data-ui='navy'] [data-navy-crumbs] a:hover { text-decoration: underline; text-underline-offset: 2px; }
+:root[data-ui='navy'] [data-navy-crumbs] [aria-current='page'] { color: #5b6677; }
+:root[data-ui='navy'] [data-navy-crumbs] .navy-crumb-sep { display: inline-grid; color: #5d6878; margin-inline: 3px; }
+@media print { :root[data-ui='navy'] [data-navy-crumbs] { display: none; } }

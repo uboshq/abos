@@ -215,7 +215,8 @@ final class Ui
                 'label' => 'core.ui.navy',
                 'blurb' => 'core.ui.navy_blurb',
                 'imitates' => null,
-                'accent' => 'abos',
+                // ⭐ নীল মূল কাজ (নমুনার #1f5eff) — আগে ব্র্যান্ডের টিয়া (মালিক, ৬ ডিসেম্বর ২০২৬)
+                'accent' => 'blue',
                 'commands' => 'inline',
 
                 /*
@@ -227,7 +228,15 @@ final class Ui
                  * একটা করে ঘর, আর প্রতিটাতে একটা ✕ — অবস্থাটা দৃশ্যমান
                  * ও ফেরানো যায়।
                  */
-                'filters' => 'chips',
+                /*
+                 * ⭐ ছাঁকনি বোতামের ভিতরে — মালিক, ৬ ডিসেম্বর ২০২৬ (নমুনা "ABOS-নেভি-নমুনা"): "এটা তো আমি চাকনির মধ্যে চাকতেছি,
+                 * আমি জানি … প্রিন্টের সময় খালি বোঝা যাক"। ⓘ বোতামে চালু ছাঁকনির সংখ্যা; ছাপায় ছাঁকনিগুলো লেখা থাকে।
+                 * ⓘ আগে `chips` (২ সেপ্টেম্বর ২০২৬) — মালিকের নতুন নির্দেশে বদল।
+                 */
+                'filters' => 'toggle',
+
+                // ⭐ পথ-রেখা (মডিউল › দল › পাতা) পাতার মাথায় — [[chrome/navy.blade.php]]-এর `page-head`; টপবারের নিচের মডিউল-বার নয়
+                'pathbar' => 'none',
 
                 'views' => 'title',
                 'record' => 'facts',
@@ -236,7 +245,7 @@ final class Ui
                 'topnav' => 'none',
                 'band' => 'none',
                 'density' => 'dense',
-                'swatch' => '#087F91',
+                'swatch' => '#1f5eff',
                 'ink' => '#06323C',
                 'panel' => 'light',
 
@@ -636,7 +645,8 @@ final class Ui
     }
 
     /** ⭐ বাঁয়ের মেনুর দল ভাঁজ করা যায় যে রূপগুলোয় — তিন ABOS রূপ (মালিক, ২০ নভেম্বর ২০২৬); [[menu-fold.js]]-এর `FOLD_LOOKS` একই */
-    public const FOLD_MENU_LOOKS = ['rose', 'navy', 'blue'];
+    // ⓘ "ABOS" (navy) আর নেই — তার মেনুতে দলের ছোট মাথা, সব পাতা খোলা (মালিক, ৬ ডিসেম্বর ২০২৬, নমুনা "ABOS-নেভি-নমুনা")
+    public const FOLD_MENU_LOOKS = ['rose', 'blue'];
 
     /**
      * ⛔ যে রূপে তিনটা এক করা মডিউল (হিসাব ও অর্থ, বিক্রয়, ক্রয়) **আলাদাই** থাকে — SAP (`tiles`) আর Dynamic।
@@ -681,7 +691,7 @@ final class Ui
      */
     public static function wearsModuleHead(?string $key): bool
     {
-        return self::clean($key) === 'rose';
+        return in_array(self::clean($key), ['rose', 'navy'], true);
     }
 
     /**

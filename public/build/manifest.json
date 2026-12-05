@@ -101,6 +101,15 @@
       "assets/material-symbols-outlined-latin-wght-normal-BsBqAFWm.woff2"
     ]
   },
+  "resources/css/navy-look.css": {
+    "file": "assets/navy-look-BqvVEFqQ.css",
+    "name": "navy-look",
+    "names": [
+      "navy-look.css"
+    ],
+    "src": "resources/css/navy-look.css",
+    "isEntry": true
+  },
   "resources/css/pages/counter.css": {
     "file": "assets/counter-D_gdkfzs.css",
     "name": "counter",
@@ -138,7 +147,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-C52-okqU.js",
+    "file": "assets/app-BE51icFC.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

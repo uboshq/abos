@@ -10,7 +10,8 @@
  * ⓘ সার্ভার প্রথম অবস্থাটা নিজেই আঁকে (এই পাতার দল খোলা, বাকি `hidden`) — এই ফাইল কেবল মনে রাখা দলগুলো খোলে আর চাপ সামলায়।
  */
 
-export const FOLD_LOOKS = ['rose', 'navy', 'blue']
+// ⓘ "ABOS" (navy) নেই — দলের ছোট মাথা, সব পাতা খোলা (মালিক, ৬ ডিসেম্বর ২০২৬); [[Ui::FOLD_MENU_LOOKS]] একই
+export const FOLD_LOOKS = ['rose', 'blue']
 
 export const STORE_PREFIX = 'abos.menuFold.'
 
