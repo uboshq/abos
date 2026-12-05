@@ -246,6 +246,10 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/locale/switch', [WorkspaceController::class, 'switchLocale'])->name('locale.switch');
     Route::post('/theme/switch', [WorkspaceController::class, 'switchTheme'])->name('theme.switch');
+    // ⭐ লিকুইড গ্লাসের নিজের বাছাই — ছবি আর কাচের নিয়ন্ত্রণ (মালিক, ২ ডিসেম্বর ২০২৬; [[GlassPrefsController]])
+    Route::post('/look/glass', [\App\Http\Controllers\GlassPrefsController::class, 'update'])->middleware('throttle:120,1')->name('look.glass');
+    // ⭐ Material রূপের রঙের ধাঁচ — বেগুনি ডিফল্ট, Google নীল, সবুজ … (মালিক, ৩ ডিসেম্বর ২০২৬; [[MaterialColorsController]])
+    Route::post('/look/material', [\App\Http\Controllers\MaterialColorsController::class, 'update'])->middleware('throttle:120,1')->name('look.material');
 });
 
 /*

@@ -52,6 +52,12 @@
                         <stop class="cq-s2" offset="50%"/>
                         <stop class="cq-s3" offset="100%"/>
                     </linearGradient>
+                    {{-- ⓘ নতুন তারা-চিহ্নের ঢাল (নীল → বেগুনি → গোলাপি); রং [[copilot-quick.css]]-এর .cq-t1–3 --}}
+                    <linearGradient id="cq-star-grad" x1="0" y1="0" x2="1" y2="1">
+                        <stop class="cq-t1" offset="0%"/>
+                        <stop class="cq-t2" offset="50%"/>
+                        <stop class="cq-t3" offset="100%"/>
+                    </linearGradient>
                 </defs>
             </svg>
 

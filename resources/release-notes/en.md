@@ -1,5 +1,18 @@
 # What's new
 
+## 1.4.0 — 05-12-2026
+
+- Two new looks: "Liquid Glass" (Apple's rules, glass top bar and sidebar) and "Material" (Google's M3, navigation rail, 11 colour schemes); the look list in the owner's order.
+- Both counters (direct sale and purchase) in the new design in every look; the old counter code removed.
+- Journal voucher to the international standard — as many rows as needed, debit = credit.
+- Sales Intelligence: targets, areas and teams, summary reports — every figure opens the entries behind it.
+- Payment to a customer: the customer's receivable (1110) goes in their name.
+- A customer receipt lands only on a customer account, a supplier payment only on a supplier account — web and phone alike (5 Dec fix).
+- Documents: inbox and favourites.
+- Control panel: last change and searchable change history on every system page; the user History tab; keyboard and screen-reader friendly; every old address still opens.
+- Login security: each login attempt kept within its own company.
+- Counters: the product search list no longer hides under the cart; menu order fixed.
+
 ## 1.3.32 — 30-11-2026
 
 - Direct sale and purchase counters: the "Many items" button top-right; "Clear data" in red with the erase mark; a trolley mark on Add to cart; Gift and Clear in the tile row.

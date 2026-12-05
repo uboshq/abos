@@ -566,7 +566,14 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //      টেবিলে শাখা নেই)। ⓘ AMoneyListEndsInATotalTest::ALLOWED-এর ইনসেনটিভের সারি গোনায় আসে না — তালিকাটা চাবিহীন
     // ⓘ ৫৭৪ → ৫৭৫ (৩ ডিসেম্বর ২০২৬): +১ REFUSED `sales_intel.entries` — সারাংশের ৩০টা অঙ্কের উৎসের তালিকা (abos-20-এর চাওয়া: অঙ্কে চাপলে
     //   ঠিক সেই এন্ট্রিগুলো); si_entries-এ শাখাই নেই, বাকি বারোটা SI রিপোর্টের একই কারণ। ⓘ এর বদলে ৩০টা অঙ্ক KNOWN-এ রাখলে +৬ হত
-    private const CEILING = 575;
+    // ⓘ ৫৭১ → ৫৭২ (২ ডিসেম্বর ২০২৬, fe/docs-inbox-fav, মালিকের হয়ে abos-20-এর ok): +১ EveryListCarriesItsTotalsBarTest::EXEMPT
+    //   `Documents/…/inbox.blade.php` — অনুমোদনের বোর্ডের নকল, নমুনার নিজের মোট আর পাতা বদল; পট্টি একই গোনা দুবার দেখাত
+    // ⓘ ৫৭১ → ৫৭৬ (৩ ডিসেম্বর ২০২৬, মালিকের ok: "১ নাম্বারটা তোমার পরামর্শ করো") — Liquid Glass আর Material-এর নিজের পছন্দ:
+    //   +২ ANY_SIGNED_IN_USER `look.glass`, `look.material` — কেবল নিজের users.look_prefs (ছবি, কাচ, রঙের ধাঁচ, মেনুর ধরন), `theme.switch`-এর মতো;
+    //   +২ EXCLUDED একই দুই দরজা — কাগজ বানায় না, শাখার ছাপ লাগে না; +১ FLOAT_IS_DELIBERATE `GlassPrefs` — কাচের স্বচ্ছতা/চকচক (০–১.৫), CSS-এর মান, টাকা নয়।
+    //   ⓘ মেনু খোলার ধরন একই `look.material`-এ জমা — নতুন দরজা নয়, তাই নতুন ছাড়ও নয়
+    //   ⓘ তিন দফা একসাথে (৩ ডিসেম্বর ২০২৬, fe/demo-1204): ৫৭১ + ৪ (SI লক্ষ্য) + ১ (ডকুমেন্টের ইনবক্স) + ৫ (Glass/Material) = ৫৮১
+    private const CEILING = 581;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

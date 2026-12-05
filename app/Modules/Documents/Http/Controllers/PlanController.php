@@ -32,7 +32,7 @@ final class PlanController extends Controller
         return view('documents::dashboard', [
             'menu' => $this->menu->forUser($request->user()),
             'sections' => DocumentPlan::SECTIONS,
-            'screens' => DocumentPlan::SCREENS,
+            'screens' => DocumentPlan::screens(),
             'systems' => DocumentPlan::SYSTEMS,
         ]);
     }
@@ -42,12 +42,13 @@ final class PlanController extends Controller
     {
         /* ⓘ রুটের `whereIn` আগেই ছেঁকেছে; এটা দ্বিতীয় তালা, যাতে রুট বদলালেও
            অচেনা নাম একটা ফাঁকা পাতা না খোলে */
-        abort_unless(isset(DocumentPlan::SCREENS[$screen]), 404);
+        $plan = DocumentPlan::screens()[$screen] ?? null;
+        abort_if($plan === null, 404);
 
         return view('documents::screen', [
             'menu' => $this->menu->forUser($request->user()),
             'screen' => $screen,
-            'plan' => DocumentPlan::SCREENS[$screen],
+            'plan' => $plan,
             'sections' => DocumentPlan::SECTIONS,
             'systems' => DocumentPlan::SYSTEMS,
         ]);

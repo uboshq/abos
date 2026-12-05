@@ -171,4 +171,7 @@ Blank line = new paragraph
     'version_closed' => 'The paper is under review or awaiting signatures right now — no new version until that is decided.',
     'not_to_your_role' => 'You cannot grant access to a role you hold yourself — that is granting it to yourself. Someone else can.',
     'cannot_give_download' => 'You cannot give download in a share without the right to download it yourself.',
+    'favourite_added' => '«:name» added to favourites.',
+    'favourite_removed' => '«:name» removed from favourites.',
+    'favourite_none' => 'No favourite documents yet. Press ☆ in any list or on a document page to keep one here.',
 ];

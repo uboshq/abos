@@ -72,6 +72,23 @@ class VoucherRequest extends FormRequest
         }
 
         /*
+         * ⭐ সারির অঙ্কেও কমা — জাবেদার নতুন পর্দা ঘর ছাড়লে কমা বসায় (মালিক "ok", ২ ডিসেম্বর ২০২৬)। পর্দা পাঠানোর আগে কমা তোলে,
+         * ⛔ তবু কমাসহ পৌঁছালে খাতার গোনা (bcmath) ভেঙে ৫০০ দিত — demo-তে ধরা; তাই এখানেও ছাঁটা।
+         */
+        $lines = $this->input('lines');
+
+        if (is_array($lines)) {
+            foreach ($lines as $at => $line) {
+                foreach (['debit', 'credit'] as $side) {
+                    if (is_array($line) && is_string($line[$side] ?? null) && str_contains($line[$side], ',')) {
+                        $lines[$at][$side] = str_replace(',', '', trim($line[$side]));
+                    }
+                }
+            }
+            $this->merge(['lines' => $lines]);
+        }
+
+        /*
          * ⭐ কম-বেশি — `difference[kind]` (discount|rounding) আর `difference[amount]` (দফা ৪; cb-ma-5; আদায়ের একই আকার)। ⓘ মাথার দুই ঘরে
          * নামানো, লাখ-কমা ছেঁটে; ঋণাত্মক লিখলে আকারটাই ধরা (ফোনের আদায়ের একই নিয়ম — চিহ্ন দিক বোঝায় না, ধরন বোঝায়)।
          */
@@ -308,14 +325,25 @@ class VoucherRequest extends FormRequest
          * কমে সরবরাহকারীর পোস্টযোগ্য খাতে (২১১১, `to`)।
          */
         if ((string) $this->input('type') === Voucher::PAYMENT) {
-            if ($type === 'supplier' && trim((string) $this->input('to_account_id', '')) === '') {
-                $payable = Account::query()
+            /*
+             * ⭐ গ্রাহককে দেওয়া টাকা (অগ্রিম বা বেশি দেওয়া টাকা ফেরত) তাঁর প্রাপ্যে (১১১০) ডেবিট — আদায়ের উল্টো পথ
+             * (মালিক, ২ ডিসেম্বর ২০২৬: *"কাস্টমারকে পেমেন্ট দিতে চাইলে হচ্ছে না"*)। ⛔ আগে কেবল সরবরাহকারীর খাত বসত; পর্দায় পক্ষ
+             * উপরে বলে খাতের সারি লুকানো, তাই গ্রাহকের পরিশোধ খালি খাতে এসে ফিরত ([[APaymentToACustomerFindsItsAccountTest]])।
+             */
+            $code = match ($type) {
+                'supplier' => StandardChart::PAYABLE,
+                'customer' => StandardChart::RECEIVABLE,
+                default => null,
+            };
+
+            if ($code !== null && trim((string) $this->input('to_account_id', '')) === '') {
+                $account = Account::query()
                     ->where('company_id', CompanyContext::id())
-                    ->where('code', StandardChart::PAYABLE)
+                    ->where('code', $code)
                     ->value('id');
 
-                if ($payable !== null) {
-                    $this->merge(['to_account_id' => $payable]);
+                if ($account !== null) {
+                    $this->merge(['to_account_id' => $account]);
                 }
             }
 

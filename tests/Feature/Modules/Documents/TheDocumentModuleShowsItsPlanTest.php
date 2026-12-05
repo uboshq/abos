@@ -59,6 +59,8 @@ final class TheDocumentModuleShowsItsPlanTest extends TestCase
         'documents.intelligence',
         // ⭐ সপ্তম ধাপ — নিজের টেস্টে ([[TheShelfReportsAndRemembersTest]])
         'documents.templates', 'documents.templates.create', 'documents.reports', 'documents.audit',
+        // ⭐ অষ্টম ধাপ (১ ডিসেম্বর ২০২৬, মালিক "ok") — নিজের টেস্টে ([[TheDocumentInboxAndFavouritesTest]])
+        'documents.inbox', 'documents.favourite',
     ];
 
     public function test_every_menu_page_is_shut_without_the_key_and_opens_with_it_for_the_same_person(): void
@@ -72,8 +74,8 @@ final class TheDocumentModuleShowsItsPlanTest extends TestCase
 
         $pages = $this->menuPages();
 
-        // ⓘ ১৯ — "ইনবক্স" আর "প্রিয়" (এখনো "আসছে") মেনু থেকে সরানো, আসল না হওয়া পর্যন্ত (fe, ১১ অক্টোবর ২০২৬)
-        $this->assertCount(19, $pages, 'DOC-এর মেনুতে ১৯টা পাতা থাকার কথা — পাওয়া গেল '.count($pages).'টা।');
+        // ⭐ ২১ — মালিকের পুরো মেনু; "ইনবক্স" আর "প্রিয়" আসল হয়ে ফিরেছে (অষ্টম ধাপ, ১ ডিসেম্বর ২০২৬)
+        $this->assertCount(21, $pages, 'DOC-এর মেনুতে ২১টা পাতা থাকার কথা — পাওয়া গেল '.count($pages).'টা।');
 
         $person = User::factory()->create(['current_company_id' => $company->id]);
         $person->companies()->attach($company->id);
@@ -174,13 +176,13 @@ final class TheDocumentModuleShowsItsPlanTest extends TestCase
 
         $rows = collect($doc['groups'])->flatten(1);
 
-        $this->assertCount(19, $rows, 'মেনুতে DOC-এর সারি ১৯টা নয়।');
+        $this->assertCount(21, $rows, 'মেনুতে DOC-এর সারি ২১টা নয়।');
 
-        // ⛔ "আসছে" পাতা মেনুতে নেই — আসল না হওয়া পর্যন্ত
-        foreach (['inbox', 'favourite'] as $planned) {
-            $this->assertFalse($rows->contains(fn ($row) => str_contains((string) ($row['url'] ?? ''), '/'.$planned)),
-                "⛔ পরিকল্পনার পাতা «{$planned}» এখনো মেনুতে।");
+        // ⭐ ইনবক্স আর প্রিয় এখন আসল — মেনুতে নিজের ঠিকানায়, পরিকল্পনার পাতায় নয়
+        foreach (['inbox' => route('documents.inbox'), 'favourite' => route('documents.favourite')] as $real => $url) {
+            $this->assertTrue($rows->contains(fn ($row) => ($row['url'] ?? null) === $url), "⛔ «{$real}» মেনুতে নেই।");
         }
+        $this->assertSame([], DocumentPlan::screenSlugs(), '⛔ পরিকল্পনার পাতা এখনো বাকি আছে।');
         $this->assertSame(0, $rows->where('url', null)->count(), 'DOC-এর কোনো সারি নিভে আছে (ঠিকানা নেই)।');
     }
 
@@ -219,7 +221,7 @@ final class TheDocumentModuleShowsItsPlanTest extends TestCase
 
         $this->assertSame(range(1, 25), array_keys(DocumentPlan::SECTIONS), 'পরিকল্পনার ২৫টা অংশই চাই, ক্রমে।');
 
-        foreach ([...array_values(DocumentPlan::SCREENS), ...array_values(DocumentPlan::SECTIONS)] as $entry) {
+        foreach ([...array_values(DocumentPlan::screens()), ...array_values(DocumentPlan::SECTIONS)] as $entry) {
             foreach ($entry['systems'] as $key) {
                 $this->assertArrayHasKey($key, DocumentPlan::SYSTEMS, "অচেনা ব্যবস্থার চাবি: {$key}");
             }
@@ -236,8 +238,8 @@ final class TheDocumentModuleShowsItsPlanTest extends TestCase
         }
 
         sort($onMenu);
-        // ⓘ "ইনবক্স" আর "প্রিয়" পরিকল্পনায় আছে কিন্তু মেনুতে নেই — আসল না হওয়া পর্যন্ত (fe, ১১ অক্টোবর ২০২৬; documents রিভিউ ⛔৪)
-        $planned = array_values(array_diff(DocumentPlan::screenSlugs(), ['favourite', 'inbox']));
+        // ⓘ অষ্টম ধাপে (১ ডিসেম্বর ২০২৬) শেষ দুই পাতাও আসল — পরিকল্পনার পর্দা আর মেনুর পরিকল্পনা-সারি দুটোই খালি
+        $planned = DocumentPlan::screenSlugs();
         sort($planned);
 
         $this->assertSame($planned, $onMenu, 'মেনুর সারি আর পরিকল্পনার পর্দা এক তালিকা নয়।');

@@ -26,17 +26,18 @@ final class TheCounterStockSitsInAHighlightBoxTest extends TestCase
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
-        // ⓘ এই দাবি ক্লাসিক কাউন্টারের (SAP/Dynamic/Odoo) — ABOS রূপের কাউন্টার মালিকের ২৬ নভেম্বরের নির্দেশে আলাদা,
-        // তার দাবি [[TheAbosCounterFollowsTheOwners26NovOrdersTest]]-এ
+        // ⭐ ৩ ডিসেম্বর ২০২৬ থেকে সব রূপে v2 কাউন্টার (ক্লাসিক মালিকের আদেশে মোছা) — মজুদের সংখ্যা এক সারির টালিতে (`ds-stockrow`),
+        //   নমুনার মতো: বিক্রয়যোগ্য · ফ্রি · শেষ দর · হোল্ড/রিজার্ভ · কোথায় আছে
         $this->actingAs(tap(User::query()->where('email', 'owner@abos.test')->firstOrFail(), fn (User $u) => $u->forceFill(['ui' => 'dynamic'])->save()));
 
         $html = $this->get(route('sales.direct.create'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/<div class="[^"]*border-\(--color-brand-400\)[^"]*bg-\(--color-brand-50\)[^"]*"\s+x-show="picked" x-cloak data-stock-box>/', $html, '⛔ মজুদের সংখ্যাগুলোর হাইলাইট বাক্স নেই।');
+        $this->assertMatchesRegularExpression('/<div class="ds-stockrow[^"]*"\s+x-show="picked" x-cloak data-stock-box>/', $html, '⛔ মজুদের সংখ্যাগুলোর টালির সারি নেই।');
 
-        $box = substr($html, (int) strpos($html, 'data-stock-box>'), 6000);
-        foreach (['available', 'free_available', 'reserved', 'hold', 'main'] as $key) {
+        $box = substr($html, (int) strpos($html, 'data-stock-box>'), 8000);
+        foreach (['available', 'free_available', 'reserved', 'hold'] as $key) {
             $this->assertStringContainsString("picked.{$key})", $box, "⛔ {$key} বাক্সের বাইরে।");
         }
+        $this->assertStringContainsString('data-stock="where"', $box, '⛔ মাল কোথায় আছে — টালির সারিতে নেই।');
     }
 }

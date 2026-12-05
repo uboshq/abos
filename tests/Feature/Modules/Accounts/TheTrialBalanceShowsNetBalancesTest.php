@@ -64,7 +64,8 @@ final class TheTrialBalanceShowsNetBalancesTest extends TestCase
 
     public function test_each_account_shows_its_net_balance_on_one_side(): void
     {
-        $result = app(ReportEngine::class)->run('accounts.trial_balance', ['from' => now()->startOfMonth()->toDateString(), 'to' => now()->toDateString()]);
+        // ⛔ মাসের ১ তারিখ থেকে নয় — দাখিলাগুলো ৫ থেকে ২ দিন আগের, তাই মাসের প্রথম পাঁচ দিনে কিছু আগের মাসে পড়ত আর পরীক্ষা লাল হত (৩ ডিসেম্বর ২০২৬, Mac)
+        $result = app(ReportEngine::class)->run('accounts.trial_balance', ['from' => now()->subDays(10)->toDateString(), 'to' => now()->toDateString()]);
         $rows = collect($result->rows)->keyBy('account_id');
 
         $this->assertSame(['7000.00', '0.00'], $this->sides($rows[$this->box->id]), '⛔ বাক্সের মোট লেনদেন বসল, নিট জের নয়');

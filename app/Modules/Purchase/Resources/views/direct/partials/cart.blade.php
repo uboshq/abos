@@ -352,7 +352,7 @@
                             </tr>
                         </tbody>
                         {{-- ⭐ সর্বমোট — প্রতিটা অঙ্ক নিজের কলামের নিচে (নমুনা ২৭ নভেম্বর, বিক্রয়ের তালিকার মতো; কেবল ABOS-এর রূপে) --}}
-                        @if (($abosLook ?? false))
+                        
                             <tfoot x-show="lines.length > 0" x-cloak data-grand-total>
                                 <tr>
                                     <td></td>
@@ -375,7 +375,7 @@
                                     <td></td>
                                 </tr>
                             </tfoot>
-                        @endif
+                        
                     </table>
                 </div>
             </section>

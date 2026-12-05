@@ -85,6 +85,28 @@
     ];
 
     /*
+     * ⭐ ★ প্রিয় — প্রতিটা তালিকার প্রথম ঘর (বিন ছাড়া; মোছা কাগজে তারকা নয়), আর প্রিয়-তালিকায় শেষে "প্রিয় করেছি" (নমুনা, মালিক "ok",
+     *    ১ ডিসেম্বর ২০২৬)। ⓘ কোনগুলো প্রিয় তা পাতার একবারে ([[DocumentFavourites::of()]]), সারি ধরে আলাদা প্রশ্ন নয়।
+     */
+    if ($view !== DocumentFinder::BIN) {
+        array_unshift($columns, [
+            'key' => 'favourite',
+            'label' => __('documents::field.favourite'),
+            'width' => '3rem',
+            'render' => fn ($d) => view('documents::partials.star', ['document' => $d, 'on' => array_key_exists($d->id, $favourites ?? [])]),
+        ]);
+    }
+
+    if ($view === DocumentFinder::FAVOURITE) {
+        $columns[] = [
+            'key' => 'starred_at',
+            'label' => __('documents::field.starred_at'),
+            'width' => '8rem',
+            'render' => fn ($d) => \App\Core\Support\DateFormat::format(($favourites ?? [])[$d->id] ?? null),
+        ];
+    }
+
+    /*
      * ⭐ রিসাইকেল বিন (§১৯) — কে মুছলেন, কবে, আর দুই কাজ: ফেরানো আর চিরতরে মোছা।
      * ⓘ বিনের কাগজ খোলা যায় না (বিস্তারিত পাতা মোছা কাগজ চেনে না), তাই সারিতে দেখার লিংক নেই।
      */
@@ -194,7 +216,7 @@
 
         <x-ui.table
             :view-url="$view === DocumentFinder::BIN ? null : fn ($d) => route('documents.show', $d)"
-            :empty="filled($filters['q']) ? __('core.empty.no_results') : __('documents::message.none_yet')"
+            :empty="filled($filters['q']) ? __('core.empty.no_results') : __($view === DocumentFinder::FAVOURITE ? 'documents::message.favourite_none' : 'documents::message.none_yet')"
             :rows="$documents"
             :compact="\App\Core\Support\Ui::compact()"
             :columns="$columns" />

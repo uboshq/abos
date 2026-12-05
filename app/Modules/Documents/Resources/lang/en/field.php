@@ -80,4 +80,6 @@ return [
     'basis' => 'Counted from',
     'archive_after_days' => 'Archive after (days)',
     'bin_after_days' => 'Recycle bin after (days)',
+    'favourite' => 'Favourite',
+    'starred_at' => 'Starred on',
 ];

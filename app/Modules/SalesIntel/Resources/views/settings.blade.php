@@ -28,7 +28,7 @@
         @method('PUT')
 
         <div class="flex flex-wrap items-center gap-3">
-            <h1 class="text-xl font-bold text-(--color-page-title,var(--color-ink))">{{ __('sales_intel::settings.title') }}</h1>
+            <h1 data-page-title class="text-xl font-bold">{{ __('sales_intel::settings.title') }}</h1>
             <div class="ms-auto"><x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button></div>
         </div>
 
