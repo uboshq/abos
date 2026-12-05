@@ -82,10 +82,7 @@ final class GeoUnitController implements HasMiddleware
             return $r['unit'];
         });
 
-        $page = LengthAwarePaginator::resolveCurrentPage();
-        $per = PerPage::of();
-        $paged = new LengthAwarePaginator($rows->forPage($page, $per)->values(), $rows->count(), $per, $page,
-            ['path' => $request->url(), 'query' => $request->query()]);
+        $paged = $this->paginate($rows, $request);
 
         $levelCounts = [];
         foreach (GeoUnit::LEVELS as $level) {
@@ -158,6 +155,22 @@ final class GeoUnitController implements HasMiddleware
      * @param  Collection<int, GeoUnit>  $all
      * @return Collection<int, array{unit: GeoUnit, depth: int, ancestors: list<int>, distributors: int}>
      */
+    /**
+     * গাছের ক্রমে সাজানো ঘরগুলো পাতায় ভাগ — সাজানো আর বন্ধ-ঘর বাদ দেওয়া PHP-তে হয়, তাই ডাটাবেজের paginate() নয়,
+     * সাজানো তালিকা থেকে এই পাতার অংশ (পাতায় [[PerPage::of()]] সারি, ঠিকানার ছাঁকনি সাথে থাকে)।
+     *
+     * @param  Collection<int, GeoUnit>  $rows
+     * @return LengthAwarePaginator<int, GeoUnit>
+     */
+    private function paginate(Collection $rows, Request $request): LengthAwarePaginator
+    {
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $per = PerPage::of();
+
+        return new LengthAwarePaginator($rows->forPage($page, $per)->values(), $rows->count(), $per, $page,
+            ['path' => $request->url(), 'query' => $request->query()]);
+    }
+
     private function treeOrder(Collection $all): Collection
     {
         $byParent = $all->groupBy(fn (GeoUnit $u) => (int) $u->parent_id);
