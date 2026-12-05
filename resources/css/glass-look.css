@@ -1113,7 +1113,7 @@
 /*
  * ══ চলতি মডিউল উপরে, তালিকা তার নিচে (মালিক "ঠিক আছে … কনফার্ম", ৫ ডিসেম্বর ২০২৬; নমুনা "লিকুইড-গ্লাস-সাইডবার-নমুনা …html") ══
  * Apple HIG Pop-up buttons: নাম + ⌃⌄; Menus: বাছা সারির বাঁয়ে ✓, চাপ-রাখা সারি অ্যাকসেন্ট নীলে।
- * ⓘ কাচের ভিতরে কাচ ঝাপসা করতে পারে না (সাইডবারের নিজের backdrop-filter) — তাই মেনু প্রায় নিরেট, নিচের পাতার লেখা ফুটে ওঠে না।
+ * ⓘ কাচের ভিতরে কাচ ঝাপসা করতে পারে না (সাইডবারের নিজের backdrop-filter) — তাই মেনু নিরেট (৯৪%-এ নিচের সাদা লেখা ফুটে উঠত, ডেমোতে দেখা ৫ ডিসেম্বর)।
  * ⓘ পাতার ঘর নিজে স্ক্রল করে, স্ক্রলবার নেই (মালিক, ৫ ডিসেম্বর) — চাকা/টাচপ্যাডে চলে।
  */
 :root[data-ui='glass'] [data-glass-switch] { position: relative; flex: none; margin: 0 0 8px; }
@@ -1138,11 +1138,11 @@
 :root[data-ui='glass'] [data-glass-modmenu] {
     position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); max-height: calc(100dvh - var(--spacing-header, 64px) - 160px);
     overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding: 6px; border-radius: 18px;
-    background: rgb(58 26 104 / .94); border: 1px solid rgb(255 255 255 / .38); text-shadow: none;
+    background: linear-gradient(180deg, rgb(255 255 255 / .10), rgb(255 255 255 / 0)) rgb(52 22 94); border: 1px solid rgb(255 255 255 / .38); text-shadow: none;
     box-shadow: 0 18px 48px rgb(10 0 30 / .5), inset 0 1px 0 rgb(255 255 255 / .25);
     transform-origin: top center; animation: glass-menu-pop .22s cubic-bezier(.2, .9, .25, 1.15);
 }
-:root[data-ui='glass'][data-glass-light] [data-glass-modmenu] { background: rgb(246 246 248 / .96); border-color: rgb(0 0 0 / .1); box-shadow: 0 18px 48px rgb(0 0 0 / .22); }
+:root[data-ui='glass'][data-glass-light] [data-glass-modmenu] { background: rgb(246 246 248); border-color: rgb(0 0 0 / .1); box-shadow: 0 18px 48px rgb(0 0 0 / .22); }
 @keyframes glass-menu-pop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { :root[data-ui='glass'] [data-glass-modmenu] { animation: none; } }
 :root[data-ui='glass'] [data-glass-modmenu-head] { margin: 0; padding: 8px 12px 6px; font-size: 11px; line-height: 14px; font-weight: 600; color: var(--glass-ink-2) !important; }
