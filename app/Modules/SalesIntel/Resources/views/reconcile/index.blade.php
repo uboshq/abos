@@ -124,13 +124,13 @@
 
         <div class="grid gap-4 xl:grid-cols-2">
             <div data-boxed data-claims class="min-w-0 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-                <x-ui.toolbar :title="__('sales_intel::reconcile.claims')" :columns="$claimColumns" :search="false" :filter="false" :quiet="['bank', 'from', 'to', 'lines']"
+                <x-ui.toolbar :title="__('sales_intel::reconcile.claims')" :columns="$claimColumns" :search="false" :filter="false" :quiet="['bank', 'from', 'to', 'lines', 'import']"
                     :count="trans_choice('sales_intel::reconcile.claim_count', $claims->total(), ['count' => $claims->total()])" />
                 <x-ui.table :rows="$claims" :columns="$claimColumns" :compact="true" :empty="__('sales_intel::reconcile.no_claims')" />
                 <x-ui.pager :rows="$claims" />
             </div>
             <div data-boxed data-statement class="min-w-0 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-                <x-ui.toolbar :title="__('sales_intel::reconcile.statement')" :columns="$lineColumns" :search="false" :filter="false" :quiet="['bank', 'from', 'to', 'claims']"
+                <x-ui.toolbar :title="__('sales_intel::reconcile.statement')" :columns="$lineColumns" :search="false" :filter="false" :quiet="['bank', 'from', 'to', 'claims', 'import']"
                     :count="trans_choice('sales_intel::reconcile.line_count', $lines->total(), ['count' => $lines->total()])" />
                 <x-ui.table :rows="$lines" :columns="$lineColumns" :compact="true" :empty="$bank ? __('sales_intel::reconcile.no_lines') : __('sales_intel::reconcile.no_statement')" />
                 <x-ui.pager :rows="$lines" />
