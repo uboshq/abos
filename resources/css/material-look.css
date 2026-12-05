@@ -374,8 +374,6 @@
 :root[data-ui='material'] main#main :is(form[data-abos-counter], form[data-abos-purchase]) .ds-picked-pill { border-left-color: var(--m3-primary) !important; }
 /* টাকার পাতার হালকা রঙিন জমিন (ABOS, ৭ নভেম্বর) — Google-এর পাতায় নেই */
 :root[data-ui='material'] main#main [data-page-kind] { background: none !important; }
-/* রেলের সারি চাপে ছোট হয় না — রেল flex-কলাম, তাই ছোট পর্দায় সারিগুলো নিজের মাপে থেকে রেলটা গড়ায় */
-:root[data-ui='material'] [data-m3-nav] > :is(a, p, div) { flex: none; }
 
 /* ＋ তৈরির তালিকা — FAB-এর নিচে ডানদিকে খোলে (রেলের বাঁ কিনারা থেকে), পর্দার ভিতরে গড়ায় (demo-র যন্ত্র, ৩ ডিসেম্বর: বাঁয়ে কাটা ছিল) */
 :root[data-ui='material'] header[data-topbar] [data-shell-create] .pops-onto-page {
