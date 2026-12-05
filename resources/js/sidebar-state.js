@@ -102,6 +102,24 @@ export function sidebarStore ({ doc = document, win = window, storage = window.l
             this.collapsed = true
         },
 
+        /**
+         * ⭐ লিকুইড গ্লাস, ট্যাবলেট (৭৬৮–১০২৩px; Apple HIG Sidebars — iPad-এ সাইডবার লুকানো থেকে শুরু, ☰-এ পাতার উপরে ভাসে):
+         * পাতা খোলে বন্ধ অবস্থায়। কেবল এই পাতা — মানুষের বাছাই (localStorage) ছোঁয়া হয় না।
+         */
+        foldForTablet () {
+            if (win.innerWidth >= 768 && win.innerWidth < 1024) {
+                this.collapsed = true
+            }
+        },
+
+        /** গ্লাস, ট্যাবলেট: ভাসমান সাইডবারের বাইরে চাপ — বন্ধ (কেবল এই পাতা); ☰-এর চাপ নয়, সেটা নিজেই toggle() */
+        closeTabletOutside (event = null) {
+            if (win.innerWidth < 768 || win.innerWidth >= 1024 || event?.target?.closest?.('[data-sidebar-toggle]')) {
+                return
+            }
+            this.collapsed = true
+        },
+
         /** জানালার চওড়া বদলালে (ঘোরানো, পাশে টানা) ভাসা-না-ভাসা আবার মাপা */
         resized (width) {
             this.floats = twoColumnForm && width < FLOATS_BELOW
