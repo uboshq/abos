@@ -74,4 +74,5 @@ return [
     'not_a_pair' => 'These two are not an ABOS / other-source pair of the same day, distributor and kind.',
     'source' => ['sr' => 'SR (phone)', 'distributor' => 'Distributor\'s software', 'office' => 'Office', 'abos' => 'Distributor\'s ABOS'],
     'pick_confirm' => 'The one you keep is approved and the other is rejected with its reason — this cannot be undone. Sure?',
+    'edit_needs_network' => 'Changing an entry needs the network — from "My entries" on the phone.',
 ];

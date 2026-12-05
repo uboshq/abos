@@ -169,6 +169,30 @@ final class TheSrSendsFromThePhoneAndOutsideSoftwareThroughAKeyTest extends Test
         $this->getJson('/api/v1/sales-intel/setup')->assertForbidden()->assertJsonPath('reason', PhoneModules::REASON);
     }
 
+    public function test_an_entry_kept_on_the_phone_without_network_lands_once(): void
+    {
+        $change = fn (string $id, string $kind = 'secondary') => [
+            'changeId' => $id, 'entityType' => 'SalesIntelEntry', 'entityId' => null, 'operation' => 'CREATE', 'clientVersion' => 1,
+            'payloadJson' => json_encode($this->sale(['kind' => $kind, 'submit' => true])),
+        ];
+        $sync = app(\App\Core\Engines\Sync\SyncService::class);
+
+        $first = $sync->push($this->srUser, 'phone-sr', 'sales_intel', [$change('local-1764900000000000-0')]);
+        $again = $sync->push($this->srUser, 'phone-sr', 'sales_intel', [$change('local-1764900000000000-0')]);
+
+        $this->assertSame(\App\Models\SyncChange::APPLIED, $first[0]['status']);
+        $this->assertSame(\App\Models\SyncChange::DUPLICATE, $again[0]['status']);
+        $this->assertSame(1, Entry::query()->count(), '⛔ নেট ফিরে আসায় জমা থাকা এন্ট্রি দুবার বসল');
+        $entry = Entry::query()->firstOrFail();
+        $this->assertSame($first[0]['entityId'], $entry->public_id);
+        $this->assertSame('submitted', $entry->status);
+        $this->assertSame($this->sr->id, (int) $entry->sr_member_id);
+
+        $primary = $sync->push($this->srUser, 'phone-sr', 'sales_intel', [$change('local-1764900000000001-0', 'primary')]);
+        $this->assertSame(\App\Models\SyncChange::REJECTED, $primary[0]['status'], 'প্রাইমারি ফোন থেকে বসে গেল');
+        $this->assertSame(1, Entry::query()->count());
+    }
+
     // ───────────── বাইরের সফটওয়্যার (পর্দা ১৯) ─────────────
 
     /** @param  list<string>  $scopes */
