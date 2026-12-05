@@ -150,32 +150,32 @@
     bottom: calc(var(--spacing-status-bar, 0px) + var(--spacing-bottom-nav, 0px) + 40px);
 }
 
-/* ── ভাঁজের দল, নমুনার মতো (৬ ডিসেম্বর ২০২৬): ছোট ধূসর মাথা, ডানে ⌄, রঙিন টাইল নেই, গাঢ় জমিন নেই; পাতার সারিতে এক রঙের চিহ্ন ── */
-:root[data-ui='navy'] [data-site-map] .menu-fold-grp { border-top: 0; }
-:root[data-ui='navy'] [data-site-map] button.menu-fold-head {
+/* ── ভাঁজের দল, নমুনার মতো (৬ ডিসেম্বর ২০২৬): ছোট ধূসর মাথা (ⓘ `html:` — এই ফাইল app.css-এর আগে লোড হয়, সমান ওজনের app.css-এর ভাঁজ-নিয়ম তাই জিতত), ডানে ⌄, রঙিন টাইল নেই, গাঢ় জমিন নেই; পাতার সারিতে এক রঙের চিহ্ন ── */
+html:root[data-ui='navy'] [data-site-map] .menu-fold-grp { border-top: 0; }
+html:root[data-ui='navy'] [data-site-map] button.menu-fold-head {
     padding: 10px 12px 4px 12px;
     color: #5f6b7d;
     font-size: 12px;
     font-weight: 700;
     background: none !important;
 }
-:root[data-ui='navy'] [data-site-map] button.menu-fold-head:hover { color: #16222d; }
-:root[data-ui='navy'] [data-site-map] .menu-fold-icon { display: none; }
-:root[data-ui='navy'] [data-site-map] .menu-fold-chev { width: 14px; height: 14px; opacity: .7; transform: rotate(0deg); }
-:root[data-ui='navy'] [data-site-map] button.menu-fold-head[aria-expanded='true'] .menu-fold-chev { transform: rotate(90deg); }
-:root[data-ui='navy'] [data-site-map] button.menu-fold-head:focus-visible,
-:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row]:focus-visible { outline: 2px solid #1f5eff; outline-offset: -2px; }
-:root[data-ui='navy'] [data-site-map] .menu-fold-items { padding: 0 0 4px; background: none; }
-:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row] {
+html:root[data-ui='navy'] [data-site-map] button.menu-fold-head:hover { color: #16222d; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-icon { display: none; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-chev { width: 14px; height: 14px; opacity: .7; transform: rotate(0deg); }
+html:root[data-ui='navy'] [data-site-map] button.menu-fold-head[aria-expanded='true'] .menu-fold-chev { transform: rotate(90deg); }
+html:root[data-ui='navy'] [data-site-map] button.menu-fold-head:focus-visible,
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row]:focus-visible { outline: 2px solid #1f5eff; outline-offset: -2px; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items { padding: 0 0 4px; background: none; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row] {
     margin: 0 8px; padding: 6px 10px; border-radius: 7px; color: #232c3b; font-size: 14px; line-height: 1.45;
 }
-:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row]::before { content: none; display: none; }
-:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row]:not([aria-current]):hover { background: #f3f6fa; }
-:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row] .menu-icon { color: #4f5b6d; opacity: 1; }
-:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current] {
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row]::before { content: none; display: none; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row]:not([aria-current]):hover { background: #f3f6fa; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row] .menu-icon { color: #4f5b6d; opacity: 1; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current] {
     margin: 0 8px; border-radius: 7px; background: #e8f0ff; color: #1f5eff; font-weight: 700;
 }
-:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current] .menu-icon { color: #1f5eff; }
-:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current]::after {
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current] .menu-icon { color: #1f5eff; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current]::after {
     content: ''; position: absolute; left: -8px; top: 6px; bottom: 6px; width: 3px; border-radius: 3px; background: #1f5eff;
 }
