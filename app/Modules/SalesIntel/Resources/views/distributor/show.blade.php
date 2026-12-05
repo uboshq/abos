@@ -27,6 +27,7 @@
     </x-slot:header>
 
     <div class="max-w-screen-2xl space-y-4" data-distributor-show>
+        <x-ui.errors />
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-5">
                 @foreach ($facts as [$label, $value])
