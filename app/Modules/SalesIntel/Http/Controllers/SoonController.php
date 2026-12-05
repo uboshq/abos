@@ -22,7 +22,7 @@ final class SoonController
      */
     public const PAGES = [
         'today' => ['today', 3],
-        'distributor-summary' => ['distributor_summary', 5], 'reconcile' => ['reconcile', 3],
+        'reconcile' => ['reconcile', 3],
         'forecast' => ['forecast', 4],
         'submitted' => ['submitted', 3],
         'api' => ['api', 6], 'abos-link' => ['abos_link', 6], 'import' => ['import', 6],

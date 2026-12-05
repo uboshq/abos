@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\SalesIntel\Http\Controllers\CollectionController;
 use App\Modules\SalesIntel\Http\Controllers\DistributorController;
+use App\Modules\SalesIntel\Http\Controllers\DistributorSummaryController;
 use App\Modules\SalesIntel\Http\Controllers\DistributorViewController;
 use App\Modules\SalesIntel\Http\Controllers\EntryController;
 use App\Modules\SalesIntel\Http\Controllers\EntryViewController;
@@ -107,6 +108,9 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     Route::post('/products/import', [ProductController::class, 'import'])->name('products.import');
     Route::get('/products/{product}', [ProductController::class, 'edit'])->whereNumber('product')->name('products.edit');
     Route::put('/products/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('products.update');
+
+    // ⭐ নমুনা v4-এর পর্দা ১৫ — ডিস্ট্রিবিউটর সারাংশ (অনুমতি sales_intel.report — controller-এ)
+    Route::get('/distributor-summary', [DistributorSummaryController::class, 'index'])->name('summary.index');
 
     // ⭐ fe/si-connect: API চাবি, ABOS সংযোগ, Excel আমদানি (abos-20) — দুই শাখা মেলার আগে ফাইলটা না-ও থাকতে পারে
     if (is_file(__DIR__.'/connect.php')) {
