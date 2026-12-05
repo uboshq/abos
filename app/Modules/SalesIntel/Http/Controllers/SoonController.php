@@ -21,7 +21,6 @@ final class SoonController
      * @var array<string, array{0: string, 1: int}>
      */
     public const PAGES = [
-        'today' => ['today', 3],
         'api' => ['api', 6], 'abos-link' => ['abos_link', 6], 'import' => ['import', 6],
     ];
 

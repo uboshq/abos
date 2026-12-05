@@ -42,7 +42,8 @@ return [
         'dashboard' => [
             // ⭐ জাতীয় ড্যাশবোর্ড — তৈরি (১ ডিসেম্বর ২০২৬, নমুনা v2-এর পর্দা ১)
             ['label' => 'sales_intel::menu.dashboard', 'icon' => 'dashboard', 'route' => 'module.dashboard', 'route_params' => ['module' => 'sales_intel'], 'permission' => 'sales_intel.view'],
-            $soon('today', 'today'),
+            // ⭐ নমুনা v4-এর পর্দা ১৩ — তৈরি (৫ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.today', 'icon' => 'list', 'route' => 'sales_intel.today.index', 'permission' => 'sales_intel.view'],
         ],
         'master' => [
             ['label' => 'sales_intel::menu.geography', 'icon' => 'globe', 'route' => 'sales_intel.geography.index', 'permission' => 'sales_intel.master.view'],
