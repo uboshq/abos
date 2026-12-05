@@ -117,8 +117,9 @@ final class TwoVersionsOfOneDayWaitForTheAreaManagerTest extends TestCase
     public function test_only_a_true_pair_and_only_the_approver_may_pick(): void
     {
         [$sr, $abos] = $this->twoVersions();
-        $other = $this->entries->submit($this->entries->save(['kind' => 'delivery', 'mode' => 'value', 'entry_date' => now()->subDay()->toDateString(),
-            'distributor_id' => $this->rahman->id, 'source' => 'sr', 'gross' => '100'], $this->sr), $this->sr);
+        // ⓘ আদায় — টাকায় দেওয়ার ধরন (ডেলিভারি এই কোম্পানিতে কেবল পণ্য ধরে)
+        $other = $this->entries->submit($this->entries->save(['kind' => 'collection', 'mode' => 'value', 'entry_date' => now()->subDay()->toDateString(),
+            'distributor_id' => $this->rahman->id, 'source' => 'sr', 'gross' => '100', 'method' => 'cash'], $this->sr), $this->sr);
 
         $this->actingAs($this->sr);
         $this->post(route('sales_intel.connect.link.pick', ['drop' => $sr->id]), ['keep' => $abos->id])->assertForbidden();

@@ -86,7 +86,8 @@ final class OneWrongRowKeepsTheWholeFileOutTest extends TestCase
         $this->assertSame(5, $checked['total']);
         $page = $this->get(route('sales_intel.connect.import'))->assertOk();
         $page->assertSee(__('sales_intel::import.route_of_another', ['route' => 'R-K', 'distributor' => 'D-0301']), false);
-        $page->assertSee(__('sales_intel::import.no_route', ['code' => 'R-G']), false);
+        // ⓘ পাতা উদ্ধৃতিচিহ্ন escape করে (&quot;) — তাই escape করা লেখাই মেলানো
+        $page->assertSee(__('sales_intel::import.no_route', ['code' => 'R-G']));
 
         $this->post(route('sales_intel.connect.import.store'), ['token' => $checked['token']])->assertSessionHasErrors('file');
         $this->assertSame(1, Outlet::query()->count(), '⛔ ভুল ফাইলের ঠিক সারিগুলো ঢুকে গেল');
