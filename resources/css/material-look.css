@@ -54,51 +54,87 @@
     }
 }
 :root[data-ui='material'] [data-site-map] > :not([data-m3-nav]) { display: none !important; }
+/*
+ * ⭐ রেলের ভিতর (মালিক "ঠিক আছে … কনফার্ম", ৫ ডিসেম্বর ২০২৬; নমুনা "ম্যাটেরিয়াল-সাইডবার-নমুনা (৫ ডিসেম্বর ২০২৬).html"):
+ *   মাথায় চলতি মডিউল (তীরসহ) → চাপলে M3 menu ঠিক নিচে; তার নিচে কেবল চলতি মডিউলের পাতা। স্ক্রলবার নেই, চাকায় স্ক্রল।
+ */
 :root[data-ui='material'] [data-m3-nav] {
-    flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin;
-    display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 140px 0 16px; /* ☰ ৪৮ + FAB ৫৬, মাথায় */
+    flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+    padding: 140px 0 0; /* ☰ ৪৮ + FAB ৫৬, মাথায় */
 }
-/* গুটানো: আইকন ৫৬×৩২ ইঙ্গিতে, নিচে নাম (১২sp, ৫০০) */
-:root[data-ui='material'] [data-m3-dest] {
-    display: flex; flex-direction: column; align-items: center; gap: 4px; width: 80px; padding: 4px 0 8px;
-    color: var(--m3-on-surface-v) !important; font: 500 12px/16px var(--m3-font); text-align: center; text-decoration: none; letter-spacing: .03em;
+:root[data-ui='material'] [data-m3-switch] { flex: none; margin: 4px 12px; }
+:root[data-ui='material'] [data-m3-now] {
+    display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 8px 10px 12px; border: 0; border-radius: 28px; cursor: pointer;
+    background: var(--m3-surface-c-high); color: var(--m3-on-surface); text-align: start; font-family: var(--m3-font);
 }
-:root[data-ui='material'] [data-m3-ind] { width: 56px; height: 32px; border-radius: 999px; display: grid; place-items: center; color: inherit; transition: background-color .2s; }
-:root[data-ui='material'] [data-m3-ind] svg { width: 24px; height: 24px; color: inherit !important; }
-:root[data-ui='material'] [data-m3-dest]:hover [data-m3-ind] { background: var(--m3-hover); }
-:root[data-ui='material'] [data-m3-dest][aria-current] { color: var(--m3-on-surface) !important; font-weight: 700; }
-:root[data-ui='material'] [data-m3-dest][aria-current] [data-m3-ind] { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); }
-:root[data-ui='material'] [data-m3-label] { display: block; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:root[data-ui='material'] [data-m3-nav] :is([data-m3-more], [data-m3-more-head], [data-m3-subs]) { display: none; }
-/* খোলা (২৮০dp): এক সারিতে আইকন আর নাম, ৫৬dp, পুরো গোল; চলতি মডিউল secondary-container ভরাট; তার পাতাগুলো নিচে */
-:root[data-ui='material'] [data-m3-nav][data-open='true'] { align-items: stretch; padding-inline: 12px; }
-:root[data-ui='material'] [data-m3-nav][data-open='true'] [data-m3-dest] {
-    flex-direction: row !important; width: auto !important; height: 56px !important; min-height: 56px !important; padding: 0 16px !important; gap: 12px !important; border-radius: 999px; font-size: 14px !important; line-height: 20px !important; letter-spacing: .01em; flex: none;
+:root[data-ui='material'] [data-m3-now]:hover { box-shadow: inset 0 0 0 100px var(--m3-hover); }
+:root[data-ui='material'] [data-m3-now][aria-expanded='true'] { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); }
+:root[data-ui='material'] [data-m3-badge] { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--m3-primary); }
+:root[data-ui='material'] [data-m3-badge] .m3-sym { color: var(--m3-on-primary) !important; font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+:root[data-ui='material'] [data-m3-now-text] { min-width: 0; flex: 1; display: grid; }
+:root[data-ui='material'] [data-m3-now-cap] { font: 500 12px/16px var(--m3-font); color: var(--m3-on-surface-v); letter-spacing: .04em; }
+:root[data-ui='material'] [data-m3-now-name] { font: 500 18px/24px var(--m3-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-ui='material'] [data-m3-arrow] { flex: none; width: 40px; height: 40px; display: grid; place-items: center; transition: transform .2s; }
+:root[data-ui='material'] [data-m3-now][aria-expanded='true'] [data-m3-arrow] { transform: rotate(180deg); }
+
+/* M3 menu — fixed, তাই রেলের কোনো আবরণে কাটা পড়ে না (গুটানো ৯৬dp রেলেও পুরো চওড়া) */
+:root[data-ui='material'] [data-m3-modmenu] {
+    position: fixed; z-index: 40; left: 12px; top: 214px; width: 268px; max-height: calc(100dvh - 230px); overflow-y: auto;
+    scrollbar-width: none; overscroll-behavior: contain; padding: 8px 0; border-radius: 16px;
+    background: var(--m3-surface-c); box-shadow: var(--m3-elev-2); transform-origin: top center; animation: m3-menu-grow .2s cubic-bezier(.2, 0, 0, 1);
 }
-:root[data-ui='material'] [data-m3-nav][data-open='true'] [data-m3-ind] { width: auto; height: auto; background: none !important; }
-:root[data-ui='material'] [data-m3-nav][data-open='true'] [data-m3-label] { max-width: none; }
-:root[data-ui='material'] [data-m3-nav][data-open='true'] [data-m3-dest]:hover:not([aria-current]) { background: var(--m3-hover); }
-:root[data-ui='material'] [data-m3-nav][data-open='true'] [data-m3-dest][aria-current] { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container) !important; }
-:root[data-ui='material'] [data-m3-nav][data-open='true'] :is([data-m3-more]) { display: flex; }
-:root[data-ui='material'] [data-m3-nav][data-open='true'] [data-m3-more-head] { display: block; margin: 14px 16px 6px; font: 500 14px/20px var(--m3-font); color: var(--m3-on-surface-v); }
-:root[data-ui='material'] [data-m3-nav][data-open='true'] [data-m3-subs] { display: grid; gap: 2px; padding: 2px 0 8px 28px; }
+@keyframes m3-menu-grow { from { opacity: 0; transform: scaleY(.85); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { :root[data-ui='material'] [data-m3-modmenu] { animation: none; } }
+:root[data-ui='material'] [data-m3-modmenu-head] { margin: 0; padding: 8px 16px; font: 500 12px/16px var(--m3-font); color: var(--m3-on-surface-v); letter-spacing: .04em; }
+:root[data-ui='material'] [data-m3-modmenu] ol { list-style: none; margin: 0; padding: 0; }
+:root[data-ui='material'] [data-m3-modmenu] a {
+    display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 16px; color: var(--m3-on-surface) !important;
+    font: 400 14px/20px var(--m3-font); text-decoration: none;
+}
+:root[data-ui='material'] [data-m3-modmenu] a:hover { background: var(--m3-hover); }
+:root[data-ui='material'] [data-m3-modmenu] a[aria-current] { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container) !important; font-weight: 600; }
+:root[data-ui='material'] [data-m3-modmenu-name] { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-ui='material'] [data-m3-check] { margin-inline-start: auto; }
+
+/* চলতি মডিউলের পাতা — খোলা রেলে ৪৮dp সারি, চিহ্ন + নাম; দলের নাম ছোট ধূসর মাথা */
+:root[data-ui='material'] [data-m3-subs] {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 4px 12px 16px; display: grid; align-content: start; gap: 2px;
+    scrollbar-width: none; overscroll-behavior: contain;
+}
+/* ⓘ মালিক, ৫ ডিসেম্বর: স্ক্রলবার দেখাবে না — চাকা/টাচপ্যাডে স্ক্রল চলবে */
+:root[data-ui='material'] :is([data-m3-subs], [data-m3-modmenu])::-webkit-scrollbar { display: none; width: 0; height: 0; }
+:root[data-ui='material'] [data-m3-group] { margin: 14px 16px 6px; font: 500 14px/20px var(--m3-font); color: var(--m3-on-surface-v); }
 :root[data-ui='material'] [data-m3-subs] a {
-    display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 8px 12px; border-radius: 999px;
+    display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border-radius: 999px;
     color: var(--m3-on-surface-v) !important; font: 500 14px/20px var(--m3-font); text-decoration: none;
 }
-:root[data-ui='material'] [data-m3-subs] a:hover { background: var(--m3-hover); }
-:root[data-ui='material'] [data-m3-subs] a[aria-current='page'] { color: var(--m3-on-secondary-container) !important; background: color-mix(in srgb, var(--m3-secondary-container) 60%, transparent); font-weight: 700; }
+:root[data-ui='material'] [data-m3-subs] a:hover { background: var(--m3-hover); color: var(--m3-on-surface) !important; }
+:root[data-ui='material'] [data-m3-subs] a[aria-current='page'] { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container) !important; font-weight: 700; }
 :root[data-ui='material'] [data-m3-subs] a[aria-disabled='true'] { opacity: .38; cursor: not-allowed; }
-:root[data-ui='material'] [data-m3-sub-icon] { flex: none; width: 18px; display: grid; place-items: center; }
-:root[data-ui='material'] [data-m3-sub-icon] svg { color: inherit !important; }
-/* ফোন: শেলের ড্রয়ারে রেলটা খোলা রূপে */
+:root[data-ui='material'] [data-m3-sub-icon] { flex: none; width: 24px; display: grid; place-items: center; }
+:root[data-ui='material'] [data-m3-sub-label] { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* গুটানো (৯৬dp, ফোনের ড্রয়ার বাদে): মাথায় কেবল মডিউলের চিহ্ন; পাতা = ৫৬×৩২ ইঙ্গিতে চিহ্ন, নিচে ছোট নাম; দলের নাম নেই */
+@media (min-width: 768px) {
+    :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-switch] { margin: 4px 16px; }
+    :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-now] { justify-content: center; padding: 6px; border-radius: 20px; }
+    :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) :is([data-m3-now-text], [data-m3-arrow], [data-m3-group]) { display: none; }
+    :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-subs] { padding: 4px 0 16px; justify-items: center; }
+    :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-subs] a {
+        flex-direction: column; gap: 4px; width: 80px; min-height: 0; padding: 4px 0 8px; border-radius: 0; background: none !important;
+        font-size: 12px; line-height: 16px; text-align: center;
+    }
+    :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-sub-icon] { width: 56px; height: 32px; border-radius: 999px; }
+    :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-subs] a:hover [data-m3-sub-icon] { background: var(--m3-hover); }
+    :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-subs] a[aria-current='page'] [data-m3-sub-icon] { background: var(--m3-secondary-container); }
+    :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-sub-label] { max-width: 80px; }
+    :root[data-ui='material'] [data-m3-nav]:not([data-open='true']) [data-m3-sub-icon] .m3-sym { font-size: 24px; }
+}
+/* ফোন: শেলের ড্রয়ারে খোলা রূপ; তালিকা বোতামের ঠিক নিচে (ড্রয়ারের ভিতরে) */
 @media (max-width: 767px) {
-    :root[data-ui='material'] [data-m3-nav] { align-items: stretch; padding: 12px; }
-    :root[data-ui='material'] [data-m3-nav] [data-m3-dest] { flex-direction: row; width: auto; height: 56px; padding: 0 16px; gap: 12px; border-radius: 999px; font-size: 14px; }
-    :root[data-ui='material'] [data-m3-nav] [data-m3-ind] { width: auto; height: auto; background: none !important; }
-    :root[data-ui='material'] [data-m3-nav] [data-m3-dest][aria-current] { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container) !important; }
-    :root[data-ui='material'] [data-m3-nav] [data-m3-more] { display: flex; }
-    :root[data-ui='material'] [data-m3-nav] [data-m3-subs] { display: grid; padding: 2px 0 8px 28px; }
+    :root[data-ui='material'] [data-m3-nav] { padding-top: 12px; }
+    :root[data-ui='material'] [data-m3-switch] { position: relative; }
+    :root[data-ui='material'] [data-m3-modmenu] { position: absolute; left: 0; right: 0; top: calc(100% + 4px); width: auto; max-height: 60dvh; }
 }
 
 /* ১ ☰ — রেলের মাথায়, ৪৮dp গোল (চাপলে রেল খোলে/গুটায়) */
@@ -391,8 +427,6 @@
     outline: 0 !important; border: 0 !important; border-radius: 12px !important; background: var(--m3-surface-c-lowest) !important; box-shadow: none !important;
 }
 :root[data-ui='material'][data-theme='dark'] main#main form[data-abos-purchase] [data-purchase-totals] > .pur-tot-scroll > section { background: var(--m3-surface-c-low) !important; }
-/* চলতি মডিউল সাতটার পরের হলেও গুটানো রেলে দেখা যায় (Google: বাছা গন্তব্য সবসময় দৃশ্যমান) */
-:root[data-ui='material'] [data-m3-nav] [data-m3-more][aria-current] { display: flex; }
 
 /* তালিকার মাথার কার্ড (সব বিল / বাকি / মেয়াদ পার / খসড়া) — M3 outlined card: সাদামাটা জমিন, রঙিন ঢাল নয়;
    বাছাই করাটা secondary-container (Google M3 "selected card"), আলো-অন্ধকার দুটোতেই একই নিয়ম (৩ ডিসেম্বর, অন্ধকারে ABOS-এর ঢাল রয়ে গিয়েছিল) */

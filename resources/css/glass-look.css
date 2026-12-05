@@ -554,7 +554,7 @@
  * ⓘ অন্য রূপের মডিউল-মেনু এই রূপে লুকায় — কেবল `data-glass-nav` দেখা যায়।
  */
 :root[data-ui='glass'] [data-site-map] > :not([data-glass-nav]) { display: none !important; }
-:root[data-ui='glass'] [data-glass-nav] { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 2px 2px 12px; scrollbar-width: thin; }
+:root[data-ui='glass'] [data-glass-nav] { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: visible; padding: 2px 2px 0; }
 :root[data-ui='glass'] [data-glass-nav] details { margin-top: 2px; }
 :root[data-ui='glass'] [data-glass-nav] summary {
     list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -1109,3 +1109,62 @@
 @media (max-width: 767px) {
     :root[data-ui='glass'] footer[data-footer]:has([data-ticker]) { bottom: calc(var(--spacing-bottom-nav-bar, 80px) + 8px) !important; width: calc(100vw - 16px); }
 }
+
+/*
+ * ══ চলতি মডিউল উপরে, তালিকা তার নিচে (মালিক "ঠিক আছে … কনফার্ম", ৫ ডিসেম্বর ২০২৬; নমুনা "লিকুইড-গ্লাস-সাইডবার-নমুনা …html") ══
+ * Apple HIG Pop-up buttons: নাম + ⌃⌄; Menus: বাছা সারির বাঁয়ে ✓, চাপ-রাখা সারি অ্যাকসেন্ট নীলে।
+ * ⓘ কাচের ভিতরে কাচ ঝাপসা করতে পারে না (সাইডবারের নিজের backdrop-filter) — তাই মেনু প্রায় নিরেট, নিচের পাতার লেখা ফুটে ওঠে না।
+ * ⓘ পাতার ঘর নিজে স্ক্রল করে, স্ক্রলবার নেই (মালিক, ৫ ডিসেম্বর) — চাকা/টাচপ্যাডে চলে।
+ */
+:root[data-ui='glass'] [data-glass-switch] { position: relative; flex: none; margin: 0 0 8px; }
+:root[data-ui='glass'] [data-glass-now] {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px; border-radius: 18px; cursor: pointer; text-align: start;
+    background: rgb(255 255 255 / .20); border: 1px solid rgb(255 255 255 / .36); box-shadow: inset 0 1px 0 rgb(255 255 255 / .30); color: var(--glass-ink);
+}
+:root[data-ui='glass'] [data-glass-now]:hover { background: rgb(255 255 255 / .27); }
+:root[data-ui='glass'] [data-glass-now][aria-expanded='true'] { background: rgb(255 255 255 / .32); }
+:root[data-ui='glass'][data-glass-light] [data-glass-now] { background: rgb(255 255 255 / .55); border-color: rgb(0 0 0 / .08); }
+:root[data-ui='glass'] [data-glass-tile] {
+    flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; color: #fff !important;
+    background: linear-gradient(180deg, #5aa9ff, #0a6cff); box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 2px 6px rgb(0 40 120 / .35);
+}
+:root[data-ui='glass'] [data-glass-tile] svg { color: #fff !important; }
+:root[data-ui='glass'] [data-glass-now-text] { flex: 1; min-width: 0; display: grid; }
+:root[data-ui='glass'] [data-glass-now-cap] { font-size: 11px; line-height: 14px; font-weight: 500; color: var(--glass-ink-2) !important; }
+:root[data-ui='glass'] [data-glass-now-name] { font-size: 16px; line-height: 22px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-ui='glass'] [data-glass-updown] { flex: none; width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; background: rgb(255 255 255 / .18); }
+:root[data-ui='glass'] [data-glass-updown] svg { color: var(--glass-ink) !important; stroke-width: 2.4; }
+
+:root[data-ui='glass'] [data-glass-modmenu] {
+    position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); max-height: calc(100dvh - var(--spacing-header, 64px) - 160px);
+    overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding: 6px; border-radius: 18px;
+    background: rgb(58 26 104 / .94); border: 1px solid rgb(255 255 255 / .38); text-shadow: none;
+    box-shadow: 0 18px 48px rgb(10 0 30 / .5), inset 0 1px 0 rgb(255 255 255 / .25);
+    transform-origin: top center; animation: glass-menu-pop .22s cubic-bezier(.2, .9, .25, 1.15);
+}
+:root[data-ui='glass'][data-glass-light] [data-glass-modmenu] { background: rgb(246 246 248 / .96); border-color: rgb(0 0 0 / .1); box-shadow: 0 18px 48px rgb(0 0 0 / .22); }
+@keyframes glass-menu-pop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { :root[data-ui='glass'] [data-glass-modmenu] { animation: none; } }
+:root[data-ui='glass'] [data-glass-modmenu-head] { margin: 0; padding: 8px 12px 6px; font-size: 11px; line-height: 14px; font-weight: 600; color: var(--glass-ink-2) !important; }
+:root[data-ui='glass'] [data-glass-modmenu] ol { list-style: none; margin: 0; padding: 0; }
+:root[data-ui='glass'] [data-glass-modmenu] a {
+    display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 10px;
+    color: var(--glass-ink) !important; font-size: 14px; font-weight: 500; text-decoration: none; text-shadow: none !important;
+}
+:root[data-ui='glass'] [data-glass-modmenu] a:hover { background: #0088ff; color: #fff !important; }
+:root[data-ui='glass'] [data-glass-modmenu] a[aria-current] { font-weight: 700; }
+:root[data-ui='glass'] [data-glass-modmenu] a :is(span, svg) { color: inherit !important; text-shadow: none !important; }
+:root[data-ui='glass'] [data-glass-check] { flex: none; width: 16px; display: grid; place-items: center; }
+:root[data-ui='glass'] [data-glass-check] svg { stroke-width: 2.6; }
+:root[data-ui='glass'] [data-glass-modmenu] [data-glass-micon] { width: 18px; color: #e9c6ff !important; }
+:root[data-ui='glass'][data-glass-light] [data-glass-modmenu] [data-glass-micon] { color: #0071e3 !important; }
+:root[data-ui='glass'] [data-glass-modmenu] a:hover [data-glass-micon] { color: #fff !important; }
+:root[data-ui='glass'] [data-glass-modmenu-name] { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+:root[data-ui='glass'] [data-glass-nav] > [data-glass-items] {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; align-content: start; padding-bottom: 12px;
+    scrollbar-width: none; overscroll-behavior: contain;
+}
+:root[data-ui='glass'] :is([data-glass-items], [data-glass-modmenu])::-webkit-scrollbar { display: none; width: 0; height: 0; }
+:root[data-ui='glass'] [data-glass-group] { margin: 0; padding: 14px 10px 5px; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--glass-ink-2) !important; }
+:root[data-ui='glass']:not([data-glass-light]) [data-glass-group] { color: rgb(255 255 255 / .85) !important; text-shadow: 0 1px 3px rgb(20 0 40 / .7); }

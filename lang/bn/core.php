@@ -660,6 +660,8 @@ return [
         'material' => 'ম্যাটেরিয়াল',
         'material_blurb' => 'Google-এর মতো — বাঁয়ে মডিউলের রেল, সাদামাটা পরিষ্কার পর্দা, নীল মূল কাজ।',
         'material_more' => 'আরও',
+        'material_current' => 'চলতি মডিউল',
+        'material_pick' => 'মডিউল বাছুন',
         'glass' => 'লিকুইড গ্লাস',
         'glass_blurb' => 'Apple-এর মতো — স্বচ্ছ কাচ, পিছনে ছবি, নিজের মতো ঝাপসা।',
         'blue' => 'ABOS Blue',

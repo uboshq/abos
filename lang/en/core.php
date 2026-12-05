@@ -574,6 +574,8 @@ return [
         'material' => 'Material',
         'material_blurb' => 'Like Google — a navigation rail on the left, clean calm screens, blue for the main action.',
         'material_more' => 'More',
+        'material_current' => 'Current module',
+        'material_pick' => 'Choose a module',
         'glass' => 'Liquid Glass',
         'glass_blurb' => 'Like Apple — clear glass over a wallpaper, blur to taste.',
         'blue' => 'ABOS Blue',
