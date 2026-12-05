@@ -24,7 +24,7 @@
             <nav class="flex gap-1" aria-label="{{ __('sales_intel::menu.abos_link') }}">
                 @foreach (AbosLinkController::TABS as $t)
                     <a href="{{ route('sales_intel.connect.link', ['tab' => $t]) }}" @if ($tab === $t) aria-current="page" @endif
-                       class="rounded-(--radius-field) px-3 py-1.5 text-sm {{ $tab === $t ? 'bg-(--color-surface-card) font-bold shadow-sm' : 'text-(--color-ink-muted)' }}">
+                       class="rounded-(--radius-field) px-3 py-1.5 text-sm {{ $tab === $t ? 'bg-(--color-surface-card) font-bold shadow-sm' : 'text-(--color-ink-muted) hover:bg-(--color-surface-hover) hover:text-(--color-ink)' }}">
                         {{ __('sales_intel::connect.link_tab.'.$t) }} · <span class="num">{{ $counts[$t] }}</span>
                     </a>
                 @endforeach
@@ -127,12 +127,12 @@
                     @endif
 
                     @if ($mayPick)
-                        <form method="POST" action="{{ route('sales_intel.connect.link.pick') }}" class="mt-3 flex flex-wrap items-end justify-end gap-2">
+                        <form method="POST" action="{{ route('sales_intel.connect.link.pick') }}" class="mt-3 flex flex-wrap items-end justify-end gap-2"
+                              data-confirm="{{ __('sales_intel::connect.pick_confirm') }}">
                             @csrf
-                            <label class="flex min-w-64 flex-1 flex-col gap-1 text-sm">
-                                <span>{{ __('sales_intel::connect.pick_note') }}</span>
-                                <input name="note" maxlength="500" autocomplete="off" class="h-9 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2">
-                            </label>
+                            <div class="min-w-64 flex-1">
+                                <x-ui.field :id="'pick-note-'.$a->id" name="note" maxlength="500" autocomplete="off" :label="__('sales_intel::connect.pick_note')" />
+                            </div>
                             <x-ui.button type="submit" tone="secondary" name="keep" :value="$o->id"
                                 :formaction="route('sales_intel.connect.link.pick', ['drop' => $a->id])">{{ __('sales_intel::connect.keep_this', ['who' => $who($o)]) }}</x-ui.button>
                             <x-ui.button type="submit" tone="primary" name="keep" :value="$a->id"

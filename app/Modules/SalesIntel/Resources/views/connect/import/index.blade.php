@@ -93,10 +93,10 @@
                             <tr class="border-t border-(--color-border)">
                                 <td class="px-3 py-2 tabular-nums">{{ $r['line'] }}</td>
                                 @foreach (array_slice($checked['columns'], 0, 5) as $col)
-                                    <td class="px-3 py-2">{{ ($r['data'][$col] ?? '') !== '' ? $r['data'][$col] : '—' }}</td>
+                                    <td class="max-w-64 px-3 py-2 break-words">{{ ($r['data'][$col] ?? '') !== '' ? $r['data'][$col] : '—' }}</td>
                                 @endforeach
                                 <td class="px-3 py-2"><x-ui.badge :tone="$tone[$r['will']]">{{ __('sales_intel::import.will_'.$r['will']) }}</x-ui.badge></td>
-                                <td class="px-3 py-2 {{ $r['will'] === 'stop' ? 'text-(--color-badge-danger-ink)' : '' }}">
+                                <td class="min-w-64 px-3 py-2 break-words {{ $r['will'] === 'stop' ? 'text-(--color-badge-danger-ink)' : '' }}">
                                     {{ $r['will'] === 'stop' ? implode(' · ', $r['errors']) : __('sales_intel::import.code_exists') }}
                                 </td>
                             </tr>
