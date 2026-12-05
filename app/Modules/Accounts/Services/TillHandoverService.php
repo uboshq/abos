@@ -10,6 +10,7 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
 use App\Models\User;
+use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\CashCount;
 use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Accounts\Models\TillHandover;
@@ -116,6 +117,17 @@ final class TillHandoverService
             }
 
             $till->forceFill(['holder_id' => $handover->to_holder_id])->save();
+
+            /*
+             * ⛔ খাতের হেফাজতও সাথে — ৫ ডিসেম্বর ২০২৬ (POS ধাপ ২-এ ধরা, লাইভের বাগ)। বাক্সের নগদ খাতে `held_by` বসে
+             *   ([[CashTillService::create()]]), আর "নগদ কেবল নিজের বাক্সে" সেটাই আগে দেখে ([[CashTill::mayUse()]])। ⓘ আগে হাতবদলে
+             *   কেবল বাক্সের ধারক বদলাত, তাই নতুন জন নিজের বাক্সের টাকায় কোনো ভাউচার লিখতে পারতেন না, আর আগের জন পারতেন।
+             *   খাত আগের জনের নামে থাকলে তবেই বদলায় (কেউ হাতে অন্য কারো নামে বসিয়ে থাকলে সেটা ছোঁয়া হয় না)।
+             */
+            $cash = Account::query()->whereKey($till->account_id)->lockForUpdate()->first();
+            if ($cash !== null && $cash->held_by !== null && (int) $cash->held_by === (int) $handover->from_holder_id) {
+                $cash->forceFill(['held_by' => $handover->to_holder_id])->save();
+            }
 
             $handover->forceFill([
                 'status' => DocumentStatus::CONFIRMED,
