@@ -10,7 +10,15 @@
     use App\Core\Support\Money;
     use Illuminate\Support\HtmlString;
     \App\Core\Support\PageHeading::tag();
-    $chip = fn (string $tone, string $text) => '<span class="rounded-full px-2 py-0.5 text-xs font-semibold bg-(--color-badge-'.$tone.'-bg) text-(--color-badge-'.$tone.'-ink)">'.e($text).'</span>';
+    // ব্যাজের টিন্টেড জোড়া — পুরো টোকেন-নাম লেখা, যাতে থিমের পাহারা প্রতিটা দেখতে পায় (জোড়া নাম চলবে না)
+    $tint = [
+        'success' => 'background:var(--color-badge-success-bg);color:var(--color-badge-success-ink)',
+        'pending' => 'background:var(--color-badge-pending-bg);color:var(--color-badge-pending-ink)',
+        'danger' => 'background:var(--color-badge-danger-bg);color:var(--color-badge-danger-ink)',
+        'warning' => 'background:var(--color-badge-warning-bg);color:var(--color-badge-warning-ink)',
+        'draft' => 'background:var(--color-badge-draft-bg);color:var(--color-badge-draft-ink)',
+    ];
+    $chip = fn (string $tone, string $text) => '<span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold" style="'.$tint[$tone].'">'.e($text).'</span>';
     $range = $from->format('d').'–'.$to->format('d-m-Y');
     $tabs = array_map(fn (string $b) => ['key' => $b, 'label' => $b.($b === $bank ? ' · '.$range : ''),
         'url' => route('sales_intel.reconcile.index', ['bank' => $b, 'from' => $from->toDateString(), 'to' => $to->toDateString()]), 'active' => $b === $bank], $banks);
@@ -84,7 +92,7 @@
 
     <div class="space-y-4">
         <div class="flex flex-wrap items-center gap-3">
-            <h1 data-page-title class="text-xl font-bold text-(--color-page-title,var(--color-ink))">
+            <h1 data-page-title class="text-xl font-bold text-(--color-ink)">
                 {{ __('sales_intel::menu.reconcile') }} <x-ui.page-info :text="__('sales_intel::reconcile.info')" />
             </h1>
             @if ($banks !== [])

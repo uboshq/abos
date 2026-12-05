@@ -13,7 +13,15 @@
     $link = 'text-(--color-link) underline-offset-2 hover:underline';
     $money = fn ($v) => $v === null ? '—' : '৳'.Money::format($v);
     // ⓘ ছোট অবস্থার চিপ — ব্যাজের টিন্টেড জোড়া (AA ৬.৩:১-এর উপরে, [[badge]])
-    $chip = fn (string $tone, string $text) => new HtmlString('<span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold" style="background:var(--color-badge-'.$tone.'-bg);color:var(--color-badge-'.$tone.'-ink)">'.e($text).'</span>');
+    // ব্যাজের টিন্টেড জোড়া — পুরো টোকেন-নাম লেখা, যাতে থিমের পাহারা প্রতিটা দেখতে পায় (জোড়া নাম চলবে না)
+    $tint = [
+        'success' => 'background:var(--color-badge-success-bg);color:var(--color-badge-success-ink)',
+        'pending' => 'background:var(--color-badge-pending-bg);color:var(--color-badge-pending-ink)',
+        'danger' => 'background:var(--color-badge-danger-bg);color:var(--color-badge-danger-ink)',
+        'warning' => 'background:var(--color-badge-warning-bg);color:var(--color-badge-warning-ink)',
+        'draft' => 'background:var(--color-badge-draft-bg);color:var(--color-badge-draft-ink)',
+    ];
+    $chip = fn (string $tone, string $text) => new HtmlString('<span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold" style="'.$tint[$tone].'">'.e($text).'</span>');
     $tabs = [['key' => 'sr', 'label' => __('sales_intel::today.tab.sr'), 'url' => route('sales_intel.today.index', ['tab' => 'sr']), 'active' => $tab === 'sr']];
     if ($canReview) {
         $tabs[] = ['key' => 'am', 'label' => __('sales_intel::today.tab.am'), 'url' => route('sales_intel.today.index', ['tab' => 'am']), 'active' => $tab === 'am'];
@@ -30,7 +38,7 @@
 
     <div class="space-y-4">
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <{{ $headingTag }} data-page-title class="text-xl font-bold text-(--color-page-title,var(--color-ink))">
+            <{{ $headingTag }} data-page-title class="text-xl font-bold text-(--color-ink)">
                 {{ __('sales_intel::menu.today') }}
                 <x-ui.page-info :text="__('sales_intel::today.info')" />
             </{{ $headingTag }}>
@@ -117,7 +125,7 @@
                                     $fixUrl = $e === null ? null : ($t['kind'] === 'collection' ? route('sales_intel.collections.index') : route('sales_intel.entries.edit', ['entry' => $e->id]));
                                 @endphp
                                 <li data-task="{{ $t['kind'] }}" class="flex items-center gap-3 px-4 py-3">
-                                    <span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-full" style="background:var(--color-badge-{{ $tone }}-bg);color:var(--color-badge-{{ $tone }}-ink)">{{ $glyph }}</span>
+                                    <span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-full" style="{{ $tint[$tone] }}">{{ $glyph }}</span>
                                     <div class="min-w-0 flex-1">
                                         <b class="block text-sm">{{ __('sales_intel::message.entry_kind.'.$t['kind']) }}@if ($e !== null) <span translate="no">{{ $e->drillDocumentNo() }}</span>@endif @if ($route !== null && $e === null) — {{ $route->distributor?->name }}@endif</b>
                                         <span class="block text-xs text-(--color-ink-muted)">
