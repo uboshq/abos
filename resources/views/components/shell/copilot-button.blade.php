@@ -40,7 +40,7 @@
                     <x-ui.ai-mark :size="40" x-bind:data-ai-busy="busy" />
                     {{-- ⓘ দুই তারার চিহ্ন — যে রূপ বারে "Ai"-এর বদলে তারা চায় সে এটা দেখায় (মালিক, ৬ ডিসেম্বর ২০২৬ রাত, "ABOS" রূপ:
                          "কোপাইলটের আইকনটা পাল্টাইয়া দুইটা তারা দেওয়া যে আইকনটা করা আছে এটা দিবা"); বাকি রূপে লুকানো --}}
-                    <x-shell.copilot-mark size="bare" class="cq-bar-star hidden" />
+                    <x-shell.copilot-mark size="star" class="cq-bar-star hidden" />
                 @else
                     <x-shell.copilot-mark size="bare" />
                     <span class="cq-label">{{ $copilot }}</span>
