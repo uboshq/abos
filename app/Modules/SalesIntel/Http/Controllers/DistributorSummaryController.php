@@ -87,9 +87,10 @@ final class DistributorSummaryController implements HasMiddleware
     {
         $under = DistributorBook::territoriesUnder();
         $choices = [];
-        foreach (GeoUnit::query()->where('is_active', true)->orderBy('level')->orderBy('code')->get() as $g) {
+        // ⓘ চাবি ধরে ঘোরা, [[Columns::is()]]-এর মতো — ChoiceFacet চাবি চায় লেখা হিসেবে (`?area=12` যেমন আসে)
+        foreach (GeoUnit::query()->where('is_active', true)->orderBy('level')->orderBy('code')->get()->keyBy('id') as $key => $g) {
             $ids = $under[(int) $g->id] ?? [(int) $g->id];
-            $choices[(string) $g->id] = [
+            $choices[(string) $key] = [
                 'label' => __('sales_intel::geo.level_'.$g->level).' · '.($g->name_bn ?: $g->name_en ?: $g->code),
                 'apply' => fn (Builder $q) => $q->whereIn('si_distributors.territory_id', $ids),
             ];

@@ -97,19 +97,19 @@ final class TheDistributorSummaryKeepsTheFiveKindsApartTest extends TestCase
         $rows = app(DistributorBook::class)->query(Carbon::parse('2026-12-01'), Carbon::parse('2026-12-05'))->get()->keyBy('id');
 
         $r = $rows[$this->rahman->id];
-        $this->assertSame(0, bccomp((string) $r->opening, '125000', 4), '⛔ শুরুর বকেয়ায় আগের মাসের লিফটিং/আদায় নেই: '.$r->opening);
-        $this->assertSame(0, bccomp((string) $r->primary_total, '116659.20', 4), '⛔ খসড়া লিফটিং গোনা হলো: '.$r->primary_total);
-        $this->assertSame(0, bccomp((string) $r->secondary_total, '46500', 4), '⛔ বাতিল সেকেন্ডারি গোনা হলো।');
-        $this->assertSame(0, bccomp((string) $r->delivery_total, '9150', 4));
-        $this->assertSame(0, bccomp((string) $r->return_total, '1260', 4));
-        $this->assertSame(0, bccomp((string) $r->collected, '40000', 4));
-        $this->assertSame(0, bccomp((string) $r->due, '201659.20', 4), '⛔ বকেয়া = শুরুর + লিফটিং − মেলা আদায় নয়: '.$r->due);
-        $this->assertSame(0, bccomp((string) $r->target, '2482110', 4), '⛔ লক্ষ্যে অন্য মাস বা খসড়া সংস্করণ ঢুকেছে: '.$r->target);
+        $this->assertSame(0, bccomp((string) $r->getAttribute('opening'), '125000', 4), '⛔ শুরুর বকেয়ায় আগের মাসের লিফটিং/আদায় নেই: '.$r->getAttribute('opening'));
+        $this->assertSame(0, bccomp((string) $r->getAttribute('primary_total'), '116659.20', 4), '⛔ খসড়া লিফটিং গোনা হলো: '.$r->getAttribute('primary_total'));
+        $this->assertSame(0, bccomp((string) $r->getAttribute('secondary_total'), '46500', 4), '⛔ বাতিল সেকেন্ডারি গোনা হলো।');
+        $this->assertSame(0, bccomp((string) $r->getAttribute('delivery_total'), '9150', 4));
+        $this->assertSame(0, bccomp((string) $r->getAttribute('return_total'), '1260', 4));
+        $this->assertSame(0, bccomp((string) $r->getAttribute('collected'), '40000', 4));
+        $this->assertSame(0, bccomp((string) $r->getAttribute('due'), '201659.20', 4), '⛔ বকেয়া = শুরুর + লিফটিং − মেলা আদায় নয়: '.$r->getAttribute('due'));
+        $this->assertSame(0, bccomp((string) $r->getAttribute('target'), '2482110', 4), '⛔ লক্ষ্যে অন্য মাস বা খসড়া সংস্করণ ঢুকেছে: '.$r->getAttribute('target'));
 
         $m = $rows[$this->madina->id];
-        $this->assertSame(0, bccomp((string) $m->collected, '0', 4), '⛔ ব্যাংকে না-মেলা দাবি আদায়ে গোনা হলো।');
-        $this->assertSame(0, bccomp((string) $m->pending, '35000', 4), '⛔ অপেক্ষার দাবি দেখা যায় না (বা বাতিলটা গোনা হলো)।');
-        $this->assertSame(0, bccomp((string) $m->due, '132000', 4), '⛔ না-মেলা দাবি বকেয়া কমাল।');
+        $this->assertSame(0, bccomp((string) $m->getAttribute('collected'), '0', 4), '⛔ ব্যাংকে না-মেলা দাবি আদায়ে গোনা হলো।');
+        $this->assertSame(0, bccomp((string) $m->getAttribute('pending'), '35000', 4), '⛔ অপেক্ষার দাবি দেখা যায় না (বা বাতিলটা গোনা হলো)।');
+        $this->assertSame(0, bccomp((string) $m->getAttribute('due'), '132000', 4), '⛔ না-মেলা দাবি বকেয়া কমাল।');
 
         $totals = app(DistributorBook::class)->totals(app(DistributorBook::class)->query(Carbon::parse('2026-12-01'), Carbon::parse('2026-12-05')));
         $this->assertSame(0, bccomp($totals['due'], '333659.20', 4), 'মোট বকেয়া: '.$totals['due']);
@@ -125,13 +125,13 @@ final class TheDistributorSummaryKeepsTheFiveKindsApartTest extends TestCase
 
         // ⓘ নভেম্বর: শুরুর বকেয়া মাস্টারের, লিফটিং ১০,০০০, আদায় ৫,০০০ → বকেয়া ১,২৫,০০০ — ডিসেম্বরের শুরুর বকেয়ার সমান
         $nov = collect($this->get(route('sales_intel.summary.index', ['tab' => 'last']))->assertOk()->viewData('rows')->items())->keyBy('id');
-        $this->assertSame(0, bccomp((string) $nov[$this->rahman->id]->opening, '120000', 4));
-        $this->assertSame(0, bccomp((string) $nov[$this->rahman->id]->due, '125000', 4), '⛔ গত মাসের শেষ বকেয়া এ মাসের শুরুর বকেয়ার সমান নয়।');
+        $this->assertSame(0, bccomp((string) $nov[$this->rahman->id]->getAttribute('opening'), '120000', 4));
+        $this->assertSame(0, bccomp((string) $nov[$this->rahman->id]->getAttribute('due'), '125000', 4), '⛔ গত মাসের শেষ বকেয়া এ মাসের শুরুর বকেয়ার সমান নয়।');
 
         // ⓘ বছর: ১ জানুয়ারি থেকে — শুরুর বকেয়া মাস্টারেরটাই, লক্ষ্য নভেম্বর+ডিসেম্বর
         $year = collect($this->get(route('sales_intel.summary.index', ['tab' => 'year']))->assertOk()->viewData('rows')->items())->keyBy('id');
-        $this->assertSame(0, bccomp((string) $year[$this->rahman->id]->primary_total, '126659.20', 4));
-        $this->assertSame(0, bccomp((string) $year[$this->rahman->id]->due, '201659.20', 4));
+        $this->assertSame(0, bccomp((string) $year[$this->rahman->id]->getAttribute('primary_total'), '126659.20', 4));
+        $this->assertSame(0, bccomp((string) $year[$this->rahman->id]->getAttribute('due'), '201659.20', 4));
     }
 
     public function test_every_figure_opens_entries_that_add_up_to_it_and_the_area_filter_narrows(): void

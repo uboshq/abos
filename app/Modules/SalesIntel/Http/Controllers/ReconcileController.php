@@ -90,7 +90,7 @@ final class ReconcileController implements HasMiddleware
         $data = $request->validate(['bank_name' => ['required', 'string', 'max:120'], 'file' => ['required', 'file', 'mimes:csv,txt', 'max:4096']]);
         $rows = array_map('str_getcsv', file((string) $request->file('file')?->getRealPath(), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: []);
 
-        $done = $this->matching->import((string) $data['bank_name'], array_values($rows), $request->user());
+        $done = $this->matching->import((string) $data['bank_name'], $rows, $request->user());
 
         return redirect()->route('sales_intel.reconcile.index', ['bank' => trim((string) $data['bank_name'])])
             ->with('saved', __('sales_intel::reconcile.imported', $done));

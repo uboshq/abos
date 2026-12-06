@@ -69,7 +69,7 @@ final class ProductPrices
     /**
      * একটা পণ্যের দর বসানো।
      *
-     * @param  array{company_rate?: string|int|float|null, distributor_rate?: string|int|float|null, outlet_rate?: string|int|float|null, effective_from: string}  $data
+     * @param  array{company_rate?: string|int|float|null, distributor_rate?: string|int|float|null, outlet_rate?: string|int|float|null, effective_from?: string|null}  $data  ⓘ তারিখ না এলে [[date()]] ঘরের ভুল তোলে
      */
     public function set(Product $product, array $data, User $by): ProductPrice
     {

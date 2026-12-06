@@ -103,7 +103,7 @@ final class ProductController implements HasMiddleware
         $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:2048']]);
         $rows = array_map('str_getcsv', file((string) $request->file('file')?->getRealPath(), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: []);
 
-        $count = $this->prices->import(array_values($rows), $request->user());
+        $count = $this->prices->import($rows, $request->user());
 
         return redirect()->route('sales_intel.products.index')->with('saved', __('sales_intel::product.imported', ['count' => $count]));
     }
