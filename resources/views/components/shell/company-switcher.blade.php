@@ -257,7 +257,7 @@
                                     aria-label="{{ __('core.company.colour_n', ['n' => $i + 1]) }}"
                                     title="{{ __('core.company.colour_n', ['n' => $i + 1]) }}"
                                     data-branch-swatch
-                                    class="size-7 rounded-[8px] border-2 border-transparent aria-checked:border-(--color-ink)
+                                    class="size-7 rounded-[8px] border-2 border-transparent hover:border-(--color-ink-muted) aria-checked:border-(--color-ink)
                                            focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand-500)"
                                     style="background: {{ $swatch }}"></button>
                         @endforeach
