@@ -338,5 +338,3 @@ html:root[data-ui='navy'][data-theme='dark'] main#main .list-filter-open { backg
 html:root[data-ui='navy'][data-theme='dark'] main#main .list-filter-open:hover { background: #22305a !important; }
 html:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-module-launcher]:hover,
 html:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-copilot-button]:hover { background: rgb(255 255 255 / .08) !important; }
-/* রেলের মাথার ABOS-চিহ্নের পাত — ডার্কে আলোর ধূসর (#f1f5f9) পাত জ্বলত; চিহ্নটা নিজেই রঙিন, তাই পাত কালোর এক ধাপ উপরে */
-html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] [data-rail-home] > span { background: #1d1d21 !important; }

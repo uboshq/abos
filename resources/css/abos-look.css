@@ -43,7 +43,8 @@
 }
 
 :root[data-ui='rose'][data-theme='dark'] {
-    --abos-frame: #16336f;
+    /* ⭐ ডার্ক = কালো (মালিক, ৬ ডিসেম্বর ২০২৬ রাত: "একদম কালো স্ক্রিন হবে") — ফ্রেমের নীল #16336f ডার্কে আর নয় */
+    --abos-frame: #0b0b0d;
     --abos-brand: #6c9bff;
     --abos-menu-head: #c3d3f3;
     --abos-menu-group: #a9c2fb;
@@ -51,7 +52,7 @@
 
 @media (prefers-color-scheme: dark) {
     :root[data-ui='rose']:not([data-theme='light']):not([data-theme='dark']) {
-        --abos-frame: #16336f;
+        --abos-frame: #0b0b0d;
     }
 }
 
@@ -1229,3 +1230,19 @@
 [data-folded-acts] :is(a[href], button):hover { background: var(--color-surface-hover); color: var(--color-ink); }
 
 @media print { [data-folded-acts-button] { display: none; } }
+
+/* ── ডার্ক = কালো (মালিক, ৬ ডিসেম্বর ২০২৬ রাত: "অনেক জায়গায় ডার্ক মোডে দিলে সাদা হয়ে থাকে … একদম কালো স্ক্রিন হবে") ──
+   ⛔ demo-তে ডার্কে সাদা থাকত: চালু মেনু-সারি (#fff পিল), মডিউল-বোতামের চিহ্ন, তালিকার খোঁজা (#f7f9fd), ট্যাবের সারি, ছাঁকনির বোতাম ও
+   তার ঘর। নীল কেবল চালু জিনিসে (#8fb0ff on #1a2540 ≈ ৬.৯:১)। ⓘ লোগোর পাত সাদাই — লোগো সাদা জমিনের জন্য আঁকা ([[tokens.css]] logo-plate)। */
+:root[data-ui='rose'][data-theme='dark'] [data-site-map].menu-panel { --rail-item-on-bg: #1a2540; }
+:root[data-ui='rose'][data-theme='dark'] [data-site-map] .rail-item[aria-current],
+:root[data-ui='rose'][data-theme='dark'] [data-site-map] .rail-item.menu-coloured[aria-current='page'] { background: #1a2540; color: #8fb0ff; }
+:root[data-ui='rose'][data-theme='dark'] [data-site-map] .rail-item[aria-current] .menu-icon { background: rgb(143 176 255 / 0.16); color: #8fb0ff; }
+:root[data-ui='rose'][data-theme='dark'] .abos-modpick-btn > i { background: #1a2540; color: #8fb0ff; }
+:root[data-ui='rose'][data-theme='dark'] .toolbar-view [data-quick-find] { background: var(--color-surface-sunken); color: var(--color-ink); }
+:root[data-ui='rose'][data-theme='dark'] [data-head-tabs],
+:root[data-ui='rose'][data-theme='dark'] [data-head-filter] > button,
+:root[data-ui='rose'][data-theme='dark'] [data-head-filter-form] { background: var(--color-surface-card); color: var(--color-ink); }
+:root[data-ui='rose'][data-theme='dark'] [data-head-chips] > span,
+:root[data-ui='rose'][data-theme='dark'] [data-head-tabs-menu] > button { background: #1a2540; border-color: #2c3d66; color: #8fb0ff; }
+:root[data-ui='rose'][data-theme='dark'] [data-head-tabs-menu] > button .num { background: #0b0b0d; color: #8fb0ff; }
