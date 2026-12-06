@@ -51,7 +51,10 @@
             ?? ($glassAll[0] ?? null);
         $glassLooks = $glassCur ? \App\Core\Navigation\MenuLook::forRows($glassCur['code'], $glassCur['rows']) : [];
     @endphp
-    <nav data-glass-nav aria-label="{{ __('core.a11y.main_navigation') }}">
+    {{-- ⓘ ট্যাবলেট (৭৬৮–১০২৩): পাতা খোলে বন্ধ অবস্থায়, ☰-এ পাতার উপরে ভাসে, বাইরে চাপলে বা Esc-এ বন্ধ ([[sidebar-state.js]] foldForTablet) --}}
+    <nav data-glass-nav aria-label="{{ __('core.a11y.main_navigation') }}"
+         x-data x-init="$store.sidebar.foldForTablet()" @click.outside="$store.sidebar.closeTabletOutside($event)"
+         @keydown.escape.window="$store.sidebar.closeTabletOutside()">
         @if ($glassCur)
             <div x-data="modulePicker" data-glass-switch data-save="{{ route('rail.layout') }}"
                  @keydown.escape.window="close()" @click.outside="away()">

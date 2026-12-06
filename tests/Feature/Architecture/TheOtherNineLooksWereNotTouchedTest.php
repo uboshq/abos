@@ -234,8 +234,9 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
     {
         $navy = Ui::all()['navy'];
 
-        $this->assertSame('abos', $navy['accent'], 'ABOS-এর রূপ ব্র্যান্ডের রং ছেড়ে দিয়েছে।');
-        $this->assertSame('#087F91', $navy['swatch']);
+        // ⓘ ৬ ডিসেম্বর ২০২৬ থেকে নমুনার নীল মূল কাজ (মালিক, "ABOS-নেভি-নমুনা", "এইভাবেই করো") — আগে ব্র্যান্ডের টিয়া #087F91
+        $this->assertSame('blue', $navy['accent'], 'ABOS-এর রূপ নমুনার নীল ছেড়ে দিয়েছে।');
+        $this->assertSame('#1f5eff', $navy['swatch']);
         $this->assertSame('#06323C', $navy['ink']);
     }
 
@@ -326,7 +327,8 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
             $this->assertSame('icons', Ui::moduleRail($other), "⛔ {$other}-এর রেল হারিয়েছে।");
             // ⓘ SAP (`tiles`) ২০ নভেম্বর ২০২৬ থেকে `none` — Fiori Horizon-এ breadcrumb-পটি নেই
             // ⓘ Material আর Glass-এ breadcrumb-পটি নেই — Google M3 আর Apple HIG কোনোটাতেই নেই (মালিক, ২–৩ ডিসেম্বর ২০২৬)
-            $this->assertSame(in_array($other, ['tiles', 'material', 'glass'], true) ? 'none' : (Ui::wearsAbosShell($other) ? 'modulebar' : 'crumbs'), Ui::pathBar($other), "⛔ {$other}-এর মাথার সারি বদলেছে।");
+            // ⓘ "ABOS" (navy)-তেও `none` — পথ-রেখা পাতার মাথায় ([[chrome/navy.blade.php]] page-head; মালিক, ৬ ডিসেম্বর ২০২৬)
+            $this->assertSame(in_array($other, ['tiles', 'material', 'glass', 'navy'], true) ? 'none' : (Ui::wearsAbosShell($other) ? 'modulebar' : 'crumbs'), Ui::pathBar($other), "⛔ {$other}-এর মাথার সারি বদলেছে।");
         }
     }
 }

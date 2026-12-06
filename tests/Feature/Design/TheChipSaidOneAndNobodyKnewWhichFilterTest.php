@@ -164,16 +164,17 @@ class TheChipSaidOneAndNobodyKnewWhichFilterTest extends TestCase
      */
     public function test_the_chips_mode_actually_changes_the_button(): void
     {
-        $this->assertSame('chips', Ui::filters('navy'),
-            'navy আর chips মোডে নেই — তাহলে এই পরীক্ষাটা অন্য কিছু মাপছে।');
+        // ⓘ navy ("ABOS") ৬ ডিসেম্বর ২০২৬ থেকে toggle মোডে (মালিক: ছাঁকনি বোতামের ভিতরে, চিপের সারি নেই) — chips মোড এখন rose-এ মাপা
+        $this->assertSame('chips', Ui::filters('rose'),
+            'rose আর chips মোডে নেই — তাহলে এই পরীক্ষাটা অন্য কিছু মাপছে।');
 
-        $this->user->forceFill(['ui' => 'navy'])->save();
+        $this->user->forceFill(['ui' => 'rose'])->save();
 
-        $navy = $this->get(route('customer.index'))->assertOk()->getContent();
+        $chips = $this->get(route('customer.index'))->assertOk()->getContent();
 
         // ⓘ ১৬ নভেম্বর ২০২৬ — ছাঁকনি ইঞ্জিনের তালিকায় (গ্রাহক) অনুমোদিত নমুনার লেখা "ছাঁকনি" ("+" ছাড়া); মোডের চিহ্ন বোতামের গড়ন
         $this->assertMatchesRegularExpression('/data-filter-toggle[^>]*data-look-chip[^>]*>\s*<svg(?:(?!<\/button>).)*'
-            .preg_quote(__('core.list_filter.title'), '/').'/su', (string) $navy,
+            .preg_quote(__('core.list_filter.title'), '/').'/su', (string) $chips,
             'chips মোডে "ছাঁকনি" চিপ-বোতাম নেই — মোডটা তাহলে এখনো কিছুই বদলাচ্ছে না।');
     }
 
@@ -189,7 +190,14 @@ class TheChipSaidOneAndNobodyKnewWhichFilterTest extends TestCase
      */
     public function test_the_other_looks_keep_the_plain_filter_button(): void
     {
-        $others = collect(Ui::keys())->reject(fn (string $key) => Ui::filters($key) === 'chips');
+        // ⓘ "ABOS" (navy) রূপ: toggle মোড, কিন্তু লেখা "ছাঁকনি" (মালিক, ৬ ডিসেম্বর ২০২৬, [[Ui::filterWord()]]) — বোতামের গড়ন chips-এর নয়
+        $this->user->forceFill(['ui' => 'navy'])->save();
+        $abos = (string) $this->get(route('customer.index'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/data-filter-toggle(?:(?!data-look-chip)[^>])*>\s*<svg(?:(?!<\/button>).)*'
+            .preg_quote(__('core.list_filter.title'), '/').'/su', $abos, 'navy: "ছাঁকনি" বোতাম নেই, বা chips-এর গড়নে।');
+        $this->assertStringNotContainsString(__('core.toolbar.add_filter'), $abos, 'navy সাজে chips মোডের বোতামটা ঢুকে পড়েছে।');
+
+        $others = collect(Ui::keys())->reject(fn (string $key) => Ui::filterWord($key));
 
         $this->assertGreaterThan(5, $others->count(),
             'chips ছাড়া সাজ প্রায় নেই — তাহলে এই পাহারাটা কিছুই দেখছে না।');
