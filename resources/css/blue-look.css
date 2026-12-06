@@ -435,3 +435,11 @@
     top: 0;
     margin: 0 0 10px;
 }
+
+/* ── ডার্ক = কালো (মালিক, ৬ ডিসেম্বর ২০২৬ রাত: "একদম কালো স্ক্রিন হবে") — ফ্রেম টোকেন থেকেই কালো ([[Looks/blue.php]]); এখানে যা সাদা বাঁধা
+   ছিল: চালু মেনু-সারি (#fff পিল) ও তার চিহ্ন, "+ তৈরি করুন" বোতাম। নীল কেবল চালু জিনিসে। ⓘ লোগোর পাত সাদাই ([[tokens.css]] logo-plate)। */
+:root[data-ui='blue'][data-theme='dark'] [data-site-map].menu-panel { --rail-item-on-bg: #1a2540; }
+:root[data-ui='blue'][data-theme='dark'] [data-site-map] .rail-item[aria-current] { background: #1a2540; color: #8fb0ff; }
+:root[data-ui='blue'][data-theme='dark'] [data-site-map] .rail-item[aria-current] .menu-icon { background: rgb(143 176 255 / 0.16); color: #8fb0ff; }
+:root[data-ui='blue'][data-theme='dark'] [data-shell-create] > button { background: #1f5eff; color: #ffffff; }
+:root[data-ui='blue'][data-theme='dark'] [data-home-listing] .paper-state { background: #1a2540; color: #8fb0ff; }

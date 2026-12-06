@@ -101,9 +101,10 @@ return [
         '--color-surface-muted' => '#f8fafc',
         '--color-surface-selected' => '#e2ecfa',
         '--color-surface-sunken' => '#f1f5f7',
-        // ⭐ নেভি তালিকার মাথা, সাদা লেখা (মালিক, ৬ ডিসেম্বর ২০২৬, নমুনা "ABOS-নেভি-নমুনা")
-        '--color-table-head' => '#1b3561',
-        '--color-table-head-ink' => '#ffffff',
+        // ⭐ হালকা তালিকার মাথা, নেভি মোটা লেখা (মালিক, ৬ ডিসেম্বর ২০২৬ রাত: "ঠিক আছে, এটা লাইভে এক্ষুনি দাও … সেম এরকম";
+        //    নমুনা "ABOS-রূপ-নমুনা-৪গ-হালকা-সারির-মাথা") — আগে নেভি জমিন #1b3561, সাদা লেখা। নেভি লেখা হালকা জমিনে ১২.৯:১
+        '--color-table-head' => '#edf2fa',
+        '--color-table-head-ink' => '#1c2f55',
         '--color-toolbar' => '#ffffff',
         /*
          * ── উপরের বার ও তার নিচের মেনু-বার — মালিকের দেওয়া রং ──────────
@@ -123,13 +124,15 @@ return [
          * ৪.৫:১ পেরোয়" মাপটা ভুল ছিল: `#838383`-এ সাদা ৩.৭৯:১, আর ফিকে কালি `#ececec` ২.৮২:১ — বারটা "বন্ধ" দেখাত।
          * ⓘ এখন মাপা (WCAG): সাদা বারে ১৩.৪, খোঁজার ঘরে ১০.৫, হোভারে ১১.৫; ফিকে কালি `#d5dfec` বারে ১০.০, ঘরে ৭.৮।
          */
-        // ⭐ নমুনার নেভি (৬ ডিসেম্বর ২০২৬)
-        '--color-topbar' => '#0f1f3d',
-        '--color-topbar-border' => '#0a1830',
-        '--color-topbar-field' => '#1c2f55',
-        '--color-topbar-hover' => '#1b3561',
-        '--color-topbar-ink' => '#ffffff',
-        '--color-topbar-ink-muted' => '#d5dfec',
+        // ⭐ সাদা কাচের বার, নেভি আইকন (মালিক, ৬ ডিসেম্বর ২০২৬ রাত, নমুনা ৪খ/৪গ — "ডিজাইন এইটাই ফাইনাল … এই সাদা যেটা")।
+        //    আগে নেভি বার #0f1f3d, সাদা কালি। কাচের ঝাপসা আর ঝিলিক navy-look.css-এ; এখানে কঠিন রং (ঝাপসা না চললে এটাই দেখায়)।
+        //    মাপা: নেভি কালি #1c2f55 বারে ১৩.৫:১, খোঁজার ঘরে ১৪:১; ফিকে কালি #3d4b66 বারে ৮.৮:১
+        '--color-topbar' => '#f6f8fc',
+        '--color-topbar-border' => '#dde5f1',
+        '--color-topbar-field' => '#ffffff',
+        '--color-topbar-hover' => '#e6edf8',
+        '--color-topbar-ink' => '#1c2f55',
+        '--color-topbar-ink-muted' => '#3d4b66',
 
         /*
          * নিচের মেনু-বারের নিজের টোকেন।
@@ -278,7 +281,8 @@ return [
         '--radius-pill' => '10px',
         '--row-height' => '44px',
         '--row-height-dense' => '36px',
-        '--spacing-header' => '56px',
+        // ⓘ ৪৮px — মালিক, ৬ ডিসেম্বর ২০২৬ রাত ("টপ বারটাকেও আর একটু চিকন"; SAP Fiori / Microsoft 365-এর বারও ৪৮)। আগে ৫৬
+        '--spacing-header' => '48px',
     ],
 
     /*
@@ -289,6 +293,8 @@ return [
      * Salesforce Dark-এর নিজের ধাপ ধরে।
      */
     'dark' => [
+        /* ⭐⭐ ডার্ক মানে কালো — মালিক, ৬ ডিসেম্বর ২০২৬ রাত: "ডার্ক মোড মানে ডার্ক মোড, ওকে, একদম কালো স্ক্রিন হবে"। পাতা #000, কার্ড প্রায়-কালো
+         *   #121214, দাগ ধূসর #26262b, লেখা #ececf1 / ম্লান #a1a1aa (কালোয় ৮:১-এর বেশি) — আগের নেভি-নীল গাঢ় (#0a101c …) বদলে। */
         /*
          * ⛔ ব্যাজের চারটা জোড়া গাঢ় থিমের নিজস্ব — ৬ সেপ্টেম্বর ২০২৬।
          *
@@ -315,7 +321,7 @@ return [
          */
         /* ⚠️ রূপের ঘোষণা থিম নির্বিশেষে জেতে, তাই এটাও এখানে লাগে —
            নাহলে `tokens.css`-এর গাঢ় মানটা পর্দায় পৌঁছাত না। */
-        '--color-surface-success-tint' => '#111a2b',
+        '--color-surface-success-tint' => '#121214',
 
         '--color-badge-success-bg' => '#0a3d26',
         '--color-badge-success-ink' => '#6ee7b7',
@@ -326,17 +332,17 @@ return [
         '--color-badge-warning-bg' => '#502708',
         '--color-badge-warning-ink' => '#fdba74',
 
-        '--color-border' => '#1e2a3d',
-        '--color-border-strong' => '#2b3b55',
-        '--color-cell-line' => '#1e2a3d',
-        '--color-footer' => '#0a101c',
-        '--color-footer-border' => '#1e2a3d',
-        '--color-footer-ink' => '#93a5bf',
-        '--color-ink' => '#e6ecf5',
-        '--color-ink-body' => '#e6ecf5',
-        '--color-ink-muted' => '#93a5bf',
+        '--color-border' => '#26262b',
+        '--color-border-strong' => '#3a3a40',
+        '--color-cell-line' => '#26262b',
+        '--color-footer' => '#000000',
+        '--color-footer-border' => '#26262b',
+        '--color-footer-ink' => '#a1a1aa',
+        '--color-ink' => '#ececf1',
+        '--color-ink-body' => '#ececf1',
+        '--color-ink-muted' => '#a1a1aa',
         '--color-link' => '#7fb2f5',
-        '--color-row-alt' => '#0e1626',
+        '--color-row-alt' => '#0b0b0d',
         /*
          * ⛔ গাঢ় থিমেও রেল **অ্যাকসেন্টের রং পড়ে**, বাঁধা কালো নয়।
          *
@@ -367,25 +373,25 @@ return [
         '--rail-item-on-bg' => 'rgb(255 255 255 / 0.10)',
         '--rail-item-on-ink' => '#a5f3fc',
         '--color-sidebar-active' => '#3b82f6',
-        '--color-sidebar-border' => '#1e2a3d',
-        '--color-sidebar-hover' => '#0e1c3a',
-        '--color-sidebar-icon' => '#93a5bf',
-        '--color-sidebar-panel' => '#0c1422',
-        '--color-surface-app' => '#0a101c',
-        '--color-surface-card' => '#111a2b',
-        '--color-surface-hover' => '#16213a',
-        '--color-surface-muted' => '#0e1626',
-        '--color-surface-selected' => '#1b2b49',
-        '--color-surface-sunken' => '#0e1626',
-        '--color-table-head' => '#0e1626',
-        '--color-table-head-ink' => '#93a5bf',
-        '--color-toolbar' => '#111a2b',
-        '--color-topbar' => '#0d1626',
-        '--color-topbar-border' => '#1e2a3d',
-        '--color-topbar-field' => '#16213a',
-        '--color-topbar-hover' => '#16213a',
-        '--color-topbar-ink' => '#e6ecf5',
-        '--color-topbar-ink-muted' => '#93a5bf',
+        '--color-sidebar-border' => '#26262b',
+        '--color-sidebar-hover' => '#1d1d21',
+        '--color-sidebar-icon' => '#a1a1aa',
+        '--color-sidebar-panel' => '#0b0b0d',
+        '--color-surface-app' => '#000000',
+        '--color-surface-card' => '#121214',
+        '--color-surface-hover' => '#1d1d21',
+        '--color-surface-muted' => '#0b0b0d',
+        '--color-surface-selected' => '#1a2540',
+        '--color-surface-sunken' => '#0b0b0d',
+        '--color-table-head' => '#18181b',
+        '--color-table-head-ink' => '#b4b4bd',
+        '--color-toolbar' => '#121214',
+        '--color-topbar' => '#0b0b0d',
+        '--color-topbar-border' => '#26262b',
+        '--color-topbar-field' => '#1a1a1e',
+        '--color-topbar-hover' => '#222227',
+        '--color-topbar-ink' => '#ececf1',
+        '--color-topbar-ink-muted' => '#a1a1aa',
         /*
          * ⭐ মেনু-বার গাঢ় মোডেও — মালিকের ছবি, ২৮ সেপ্টেম্বর ২০২৬: *"dark mode
          * ei barer color tik korte hobe"*। ⛔ টোকেনটা কেবল হালকা সেটে ছিল, তাই
