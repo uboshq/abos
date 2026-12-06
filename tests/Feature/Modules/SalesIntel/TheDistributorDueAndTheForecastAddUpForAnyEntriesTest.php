@@ -72,7 +72,7 @@ final class TheDistributorDueAndTheForecastAddUpForAnyEntriesTest extends TestCa
 
             foreach ($this->openingDue as $id => $master) {
                 $r = $rows[$id];
-                $opening = bcsub(bcadd($master, $this->sum($id, 'primary', null, $from)), $this->sum($id, 'collection', null, $from), Money::SCALE);
+                $opening = bcsub(bcadd($master, $this->sum($id, 'primary', null, $from), Money::SCALE), $this->sum($id, 'collection', null, $from), Money::SCALE);
                 $primary = $this->sum($id, 'primary', $from, $to);
                 $collected = $this->sum($id, 'collection', $from, $to);
                 $due = bcsub(bcadd($opening, $primary, Money::SCALE), $collected, Money::SCALE);
