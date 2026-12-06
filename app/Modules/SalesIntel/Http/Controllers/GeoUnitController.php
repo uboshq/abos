@@ -82,6 +82,7 @@ final class GeoUnitController implements HasMiddleware
             return $r['unit'];
         });
 
+        // ⓘ পাতায় ভাগ — গাছের ক্রম সব ঘর মিলিয়েই হয়, তাই ক্রম সাজানো সারিগুলোই পাতায় কাটা ([[paginate]])
         $paged = $this->paginate($rows, $request);
 
         $levelCounts = [];
@@ -156,8 +157,8 @@ final class GeoUnitController implements HasMiddleware
      * @return Collection<int, array{unit: GeoUnit, depth: int, ancestors: list<int>, distributors: int}>
      */
     /**
-     * গাছের ক্রমে সাজানো ঘরগুলো পাতায় ভাগ — সাজানো আর বন্ধ-ঘর বাদ দেওয়া PHP-তে হয়, তাই ডাটাবেজের paginate() নয়,
-     * সাজানো তালিকা থেকে এই পাতার অংশ (পাতায় [[PerPage::of()]] সারি, ঠিকানার ছাঁকনি সাথে থাকে)।
+     * গাছের ক্রমে সাজানো সারিগুলো পাতায় কাটা — প্রতি পাতায় PerPage::of(), খোঁজা-ছাঁকনি লিংকে থাকে।
+     * ⓘ কেন query-র paginate() নয়: গাছের ক্রম (মা-ঘরের নিচে ছানা) আর বন্ধ ঘর লুকানো পুরো গাছ দেখে ঠিক হয়।
      *
      * @param  Collection<int, GeoUnit>  $rows
      * @return LengthAwarePaginator<int, GeoUnit>

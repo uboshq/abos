@@ -31,14 +31,14 @@ final class NoDatabaseDumpRidesAlongInACommitTest extends TestCase
         '.pem', '.key', '.p12', '.pfx', '.jks',
     ];
 
-    /**
-     * ⓘ যেগুলো দেখতে ঝুঁকির মতো, কিন্তু নয় — কারণসহ।
+    /*
+     * ⛔ ছাড়ের তালিকা (FINE) উঠে গেছে — abos-82, ৬ ডিসেম্বর ২০২৬।
      *
-     * @var array<string, string>
+     * ⓘ একটাই সারি ছিল: `database/schema/mysql-schema.sql` ("কেবল কাঠামো, ল্যারাভেলের ছাঁচ")। ⚠️ কিন্তু ২৫ সেপ্টেম্বর
+     * থেকে `/database/schema/` উপেক্ষায় (.gitignore: "this machine only") — ডাম্পটা MySQL 8.4-এর, লাইভ MariaDB,
+     * আর খালি ডাটাবেজে `migrate` মাইগ্রেশনের বদলে ওটাই পড়ে, তাই নতুন ইনস্টল ভাঙত। ফাইলটা কোনোদিন কমিটেও ছিল না।
+     * ⛔ অর্থাৎ ছাড়ের কারণটা আর খাটে না, উল্টো এখনকার নিয়মের বিরুদ্ধে: কেউ `git add -f` করলে এখন লাল হয় — সেটাই ঠিক।
      */
-    private const FINE = [
-        'database/schema/mysql-schema.sql' => 'কেবল কাঠামো, কোনো সারি নেই — ল্যারাভেলের নিজের ছাঁচ',
-    ];
 
     public function test_no_dump_or_private_key_is_tracked(): void
     {
@@ -57,10 +57,6 @@ final class NoDatabaseDumpRidesAlongInACommitTest extends TestCase
         $found = [];
 
         foreach ($tracked as $path) {
-            if (isset(self::FINE[$path])) {
-                continue;
-            }
-
             foreach (self::NEVER as $ext) {
                 if (str_ends_with(strtolower($path), $ext)) {
                     $found[] = $path;
@@ -79,7 +75,7 @@ final class NoDatabaseDumpRidesAlongInACommitTest extends TestCase
                 'ক্লোন করলেই পাওয়া যায়। ডাটাবেস ডাম্পে ব্যবহারকারীর সারি',
                 'ও পাসওয়ার্ডের হ্যাশ থাকে।',
                 '',
-                'ⓘ সত্যিই লাগলে উপরের FINE তালিকায় কারণসহ লিখুন।']
+                'ⓘ ছাড়ের তালিকা নেই, আর ফেরানো মানে নতুন ছাড় — [[EveryExcuseWeGrantedIsCountedTest]]-এর ছাদ মালিকের ok ছাড়া বাড়ে না।']
         )));
     }
 

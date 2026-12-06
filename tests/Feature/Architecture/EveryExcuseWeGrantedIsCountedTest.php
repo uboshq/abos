@@ -84,7 +84,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
         'MoneyIsNeverAFloatTest::FLOAT_IS_DELIBERATE',
         'MoneyNeverLandsOnAGroupAccountTest::GROUPS_BELONG_HERE',
         'OnlyTheEngineWritesToTheLedgerTest::WRITES_ONLY_THE_SEAL',
-        'NoDatabaseDumpRidesAlongInACommitTest::FINE',
+        // ⓘ NoDatabaseDumpRidesAlongInACommitTest::FINE উঠে গেছে (৬ ডিসেম্বর ২০২৬) — একমাত্র সারিটা (schema ডাম্প) ২৫ সেপ্টেম্বর
+        //   থেকে উপেক্ষায়, কারণটা আর খাটত না; ১টা ছাড় কমল, SI-র চারটা নতুন দরজা/তালিকা (৫ ডিসেম্বর) ছাদ ৫৮১-এর ভিতরে
         'NoIndexNameStandsAtTheEdgeTest::AT_THE_EDGE',
         'NoSensitiveFieldIsPrintedInTheOpenTest::OPEN_ON_PURPOSE',
         'TheBranchWallStandsOnEveryDocumentTest::NO_WALL_ON_PURPOSE',

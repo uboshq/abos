@@ -42,16 +42,19 @@ return [
         'dashboard' => [
             // ⭐ জাতীয় ড্যাশবোর্ড — তৈরি (১ ডিসেম্বর ২০২৬, নমুনা v2-এর পর্দা ১)
             ['label' => 'sales_intel::menu.dashboard', 'icon' => 'dashboard', 'route' => 'module.dashboard', 'route_params' => ['module' => 'sales_intel'], 'permission' => 'sales_intel.view'],
-            $soon('today', 'today'),
+            // ⭐ নমুনা v4-এর পর্দা ১৩ — তৈরি (৫ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.today', 'icon' => 'list', 'route' => 'sales_intel.today.index', 'permission' => 'sales_intel.view'],
         ],
         'master' => [
             ['label' => 'sales_intel::menu.geography', 'icon' => 'globe', 'route' => 'sales_intel.geography.index', 'permission' => 'sales_intel.master.view'],
             // ⭐ ধাপ ২ — তৈরি (১ ডিসেম্বর ২০২৬)
+            // ⓘ আইকন সেগুলোই যা সত্যিই আঁকে (EveryIconNameActuallyDrawsSomethingTest — truck/store/map আঁকে না)
             ['label' => 'sales_intel::menu.distributors', 'icon' => 'building', 'route' => 'sales_intel.distributors.index', 'permission' => 'sales_intel.master.view'],
             ['label' => 'sales_intel::menu.outlets', 'icon' => 'customer', 'route' => 'sales_intel.outlets.index', 'permission' => 'sales_intel.master.view'],
             ['label' => 'sales_intel::menu.routes', 'icon' => 'globe', 'route' => 'sales_intel.routes.index', 'permission' => 'sales_intel.master.view'],
             ['label' => 'sales_intel::menu.team', 'icon' => 'people', 'route' => 'sales_intel.team.index', 'permission' => 'sales_intel.master.view'],
-            $soon('products', 'products'),
+            // ⭐ নমুনা v4-এর পর্দা ১৪ — তৈরি (৫ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.products', 'icon' => 'list', 'route' => 'sales_intel.products.index', 'permission' => 'sales_intel.master.view'],
         ],
         'transactions' => [
             // ⭐ ধাপ ৩ — তৈরি (১ ডিসেম্বর ২০২৬)
@@ -61,18 +64,22 @@ return [
             ['label' => 'sales_intel::menu.returns', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'return'], 'permission' => 'sales_intel.entry.create'],
             ['label' => 'sales_intel::menu.collection', 'icon' => 'list', 'route' => 'sales_intel.collections.index', 'permission' => 'sales_intel.view'],
             ['label' => 'sales_intel::menu.primary', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'primary'], 'permission' => 'sales_intel.entry.create'],
-            $soon('distributor-summary', 'distributor_summary'),
-            $soon('reconcile', 'reconcile'),
+            // ⭐ নমুনা v4-এর পর্দা ১৫ — তৈরি (৫ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.distributor_summary', 'icon' => 'list', 'route' => 'sales_intel.summary.index', 'permission' => 'sales_intel.report'],
+            // ⭐ নমুনা v4-এর পর্দা ১৬ — তৈরি (৫ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.reconcile', 'icon' => 'list', 'route' => 'sales_intel.reconcile.index', 'permission' => 'sales_intel.view'],
             // ⭐ নমুনা v3-এর পর্দা ১০–১১ (abos-82) — ইনসেনটিভের নিয়ম ও হিসাব, বাজেট ও লক্ষ্য
             ['label' => 'sales_intel::menu.incentive_schemes', 'icon' => 'list', 'route' => 'sales_intel.incentives.index', 'permission' => 'sales_intel.view'],
             ['label' => 'sales_intel::menu.incentive_calc', 'icon' => 'list', 'route' => 'sales_intel.incentives.index', 'route_params' => ['tab' => 'calc'], 'permission' => 'sales_intel.view'],
             ['label' => 'sales_intel::menu.budget', 'icon' => 'list', 'route' => 'sales_intel.targets.index', 'route_params' => ['tab' => 'budget'], 'permission' => 'sales_intel.view'],
             ['label' => 'sales_intel::menu.targets', 'icon' => 'list', 'route' => 'sales_intel.targets.index', 'permission' => 'sales_intel.view'],
-            $soon('forecast', 'forecast'),
+            // ⭐ নমুনা v4-এর পর্দা ১৭ — তৈরি (৫ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.forecast', 'icon' => 'list', 'route' => 'sales_intel.forecast.index', 'permission' => 'sales_intel.report'],
         ],
         'approval' => [
             ['label' => 'sales_intel::menu.waiting', 'icon' => 'check', 'route' => 'sales_intel.review.index', 'permission' => 'sales_intel.entry.approve'],
-            $soon('submitted', 'submitted'),
+            // ⭐ নমুনা v4-এর পর্দা ১৮ — তৈরি (৫ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.submitted', 'icon' => 'list', 'route' => 'sales_intel.submitted.index', 'permission' => 'sales_intel.entry.create'],
         ],
         'reports' => [
             // ⭐ নমুনা v3-এর পর্দা ১২ — রিপোর্ট ইঞ্জিনে ([[SalesIntelReports]]); বারোটাই, নমুনার ক্রমে (৫ ইনসেনটিভ, ১১ বাজেট — fe/si-targets)
@@ -131,6 +138,11 @@ return [
 
     // ⭐ অনুমোদন ABOS-এর ইঞ্জিনে (পরিকল্পনা §৫) — ছক না থাকলে স্বয়ংক্রিয় পাশ নেই, AM-এর যাচাই ([[EntryService]])
     'approvals' => ['entry' => 'sales_intel::message.entry_approval', 'target_plan' => 'sales_intel::target.approval'],
+
+    // ⓘ রিপোর্টের টাকার ঘর থেকে এন্ট্রি খোলে ([[\App\Core\Engines\Drill\DrillResolver]])
+    'drill_sources' => [
+        'si_entry' => \App\Modules\SalesIntel\Models\Entry::class,
+    ],
 
     // ⓘ এলাকার গাছ — একই নামের ঘর দুবার বসলে নকল-পাহারা সতর্ক করে (কাজ আটকায় না; মালিক, ১৮ নভেম্বর ২০২৬)
     'duplicates' => [
