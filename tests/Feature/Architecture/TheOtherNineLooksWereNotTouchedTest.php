@@ -274,17 +274,19 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
      *
      * ⛔ স্বাধীন রূপ — মালিক: "একটা বদলালে অন্যটা বদলাবে না"। নিজের টোকেনের ফাইল (ABOS Blue-র রং **লেখা**, পড়া নয়), নিজের খোলস
      * (`chrome/rose`), নিজের গড়নের CSS (`abos-look.css`, কেবল `[data-ui='rose']`); navy বা blue-র উপর দাঁড়ায় না।
-     * ⓘ মেনু সমতল, ফ্রেমের হুবহু নীল; বাঁয়ের রেল নেই, পাতার মাথায় মডিউল-বার বা পথ নেই; প্রথম রূপ আর ডিফল্ট।
+     * ⓘ মেনু সমতল, ফ্রেমের হুবহু নীল; বাঁয়ের রেল নেই, পাতার মাথায় মডিউল-বার বা পথ নেই; ডিফল্ট (চেহারার পাতায় এখন দ্বিতীয় — মালিক, ৬ ডিসেম্বর)।
      */
-    public function test_the_new_abos_look_stands_alone_in_the_frame_blue_and_comes_first(): void
+    public function test_the_new_abos_look_stands_alone_in_the_frame_blue_and_the_picker_follows_the_owners_order(): void
     {
         $rose = Ui::all()['rose'];
         $light = \App\Core\Support\LookRegistry::tokens('rose', 'light');
         $blueLight = \App\Core\Support\LookRegistry::tokens('blue', 'light');
 
         $this->assertSame('rose', Ui::DEFAULT, '⛔ নতুন "ABOS" ডিফল্ট নয় — মালিকের ১৯ নভেম্বরের সিদ্ধান্ত।');
-        // ⓘ ক্রম মালিকের ৩ ডিসেম্বর ২০২৬-এর তালিকায় — Material, Liquid Glass, তারপর ABOS Smart, Navy, SAP, NetSuite, Microsoft 365, F&O, Odoo (CloudSuite মালিক বাদ দিয়েছেন)
-        $this->assertSame(['material', 'glass', 'rose', 'navy', 'tiles', 'suite', 'dynamic', 'fno', 'apps'], array_slice(Ui::APPEARANCE_ORDER, 0, 9), '⛔ চেহারার পাতার ক্রম মালিকের ৩ ডিসেম্বরের তালিকা নয়।');
+        // ⓘ ক্রম মালিকের ৬ ডিসেম্বর ২০২৬ রাতের তালিকায় (৩ ডিসেম্বরেরটা বদলে) — ABOS, ABOS Smart, Material, Liquid Glass, Dynamic,
+        //   (F&O — এলে), Tiles, Suite, Odoo, ABOS Blue, Redwood, Salesforce, Linear, Classic
+        $this->assertSame(['navy', 'rose', 'material', 'glass', 'dynamic', 'fno', 'tiles', 'suite', 'apps', 'blue', 'redwood', 'salesforce', 'linear', 'classic'], Ui::APPEARANCE_ORDER, '⛔ চেহারার পাতার ক্রম মালিকের ৬ ডিসেম্বরের তালিকা নয়।');
+        $this->assertSame(['navy', 'rose', 'material', 'glass', 'dynamic'], array_slice(array_keys(Ui::inAppearanceOrder()), 0, 5), '⛔ চেহারার পাতায় প্রথম পাঁচটা রূপ মালিকের ক্রমে নয়।');
         // ⓘ দেখানো নাম "ABOS স্মার্ট" / "ABOS Smart" (মালিক, ২০ নভেম্বর ২০২৬) — চাবি `rose` আগের মতো
         $this->assertSame('ABOS স্মার্ট', __('core.ui.rose', [], 'bn'));
         $this->assertSame('ABOS Smart', __('core.ui.rose', [], 'en'));
