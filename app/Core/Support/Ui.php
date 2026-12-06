@@ -617,8 +617,11 @@ final class Ui
      *   ৩ ABOS Smart, ৪ ABOS Navy, ৫ SAP (tiles), ৬ Oracle NetSuite (suite), ৭ Microsoft 365 / BC (dynamic), ৮ Microsoft 365 F&O
      *   (fno — fe/look-fno-তে, main-এ এলে dynamic-এর ঠিক পরে), ৯ Odoo (apps) — Infor CloudSuite মালিক বাদ দিয়েছেন (৩ ডিসেম্বর: "এটা বাদ");
      *   বাকিগুলো আগের ক্রমে পরে।
+     * ⭐⭐⭐ সবচেয়ে নতুন ক্রম — মালিক, ৬ ডিসেম্বর ২০২৬ রাত (নিজের মুখে): ১ ABOS (navy), ২ ABOS Smart (rose), ৩ Material,
+     *   ৪ Liquid Glass, ৫ Dynamic, ৬ Tiles, ৭ Suite (NetSuite), ৮ Odoo (apps), ৯ ABOS Blue, ১০ Redwood, ১১ Salesforce,
+     *   তারপর Linear, Classic। ⓘ fno এখনো main-এ নেই (চেহারার পাতায় দেখায় না) — এলে Dynamic-এর ঠিক পরে, আগের কথামতো।
      */
-    public const APPEARANCE_ORDER = ['material', 'glass', 'rose', 'navy', 'tiles', 'suite', 'dynamic', 'fno', 'apps', 'blue', 'redwood', 'salesforce', 'linear', 'classic'];
+    public const APPEARANCE_ORDER = ['navy', 'rose', 'material', 'glass', 'dynamic', 'fno', 'tiles', 'suite', 'apps', 'blue', 'redwood', 'salesforce', 'linear', 'classic'];
 
     /** @return array<string, array<string, mixed>> চেহারার পাতার ক্রমে সব রূপ */
     public static function inAppearanceOrder(): array
