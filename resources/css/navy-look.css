@@ -295,3 +295,46 @@ html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-ro
 :root[data-ui='navy'] a[data-date-preset] { min-height: 24px; display: inline-flex; align-items: center; }
 /* ⛔ ঘোষণা থামানোর বোতাম ১৪৪০-এ ৩০px হয়ে ২৮px-এর নিচের বার ছাড়িয়ে পর্দার বাইরে যেত (axe target-size) — ঠিক ২৪px */
 :root[data-ui='navy'] footer [data-ticker-toggle] { width: 24px; height: 24px; }
+
+/*
+ * ── ডার্ক = কালো (মালিক, ৬ ডিসেম্বর ২০২৬ রাত: "অনেক জায়গায় ডার্ক মোডে দিলে সাদা হয়ে থাকে … মডিউল মেনু বার … সাদা হয়ে থাকে পুরোটাই,
+ *    এটা ডার্কে যায় না … ডার্ক মোড মানে … একদম কালো স্ক্রিন হবে") ──
+ * ⛔ উপরের রেল, মডিউলের মেনু, পথ-রেখা আর ছাঁকনির বোতামে আলোর রং বাঁধা ছিল (#ffffff, #e8f0ff …) — ডার্কে পুরো বাঁ দিকটা সাদা থাকত
+ *   (demo, Playwright: nav[data-rail] আর [data-site-map] rgb(255,255,255))। এখানে সেগুলোর ডার্ক জোড়া; রং টোকেন থেকে ([[Looks/navy.php]]),
+ *   নীল কেবল চালু জিনিসে (#8fb0ff on #1a2540 ≈ ৬.৯:১)। `html:` — আলোর নিয়মগুলোর চেয়ে ভারী, যাতে ক্রম নির্বিশেষে জেতে।
+ */
+html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] {
+    --color-sidebar: var(--color-sidebar-panel);
+    background: var(--color-sidebar-panel) !important;
+    border-inline-end-color: var(--color-border) !important;
+}
+html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] [data-rail-tile] { --rail-tile-on-bg: #1a2540; --rail-tile-ink: #a1a1aa; color: #a1a1aa !important; }
+html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] [data-rail-module] > a:hover [data-rail-tile] { background: #1d1d21 !important; color: #ececf1 !important; }
+html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] [data-rail-tile][style*='box-shadow'] { color: #8fb0ff !important; }
+html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] [data-rail-sep] { background: var(--color-border) !important; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] { background: var(--color-sidebar-panel) !important; border-inline-end-color: var(--color-border) !important; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .module-head { border-bottom-color: var(--color-border); }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .module-head-name { color: #ececf1; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .menu-kind-head { color: #a1a1aa !important; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .rail-item { color: #d4d4d8; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .rail-item:hover { background: #1d1d21; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .rail-item .menu-icon,
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .rail-item .menu-icon svg { color: #a1a1aa !important; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .rail-item[aria-current='page'] { background: #1a2540 !important; color: #8fb0ff !important; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .rail-item[aria-current='page'] .menu-icon,
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .rail-item[aria-current='page'] .menu-icon svg { color: #8fb0ff !important; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] input[type='search'] { background: #1a1a1e; border-color: #3a3a40; color: #ececf1; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] button.menu-fold-head { color: #a1a1aa; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] button.menu-fold-head:hover { color: #ececf1; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .menu-fold-items > a[data-menu-fold-row] { color: #d4d4d8; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .menu-fold-items > a[data-menu-fold-row]:not([aria-current]):hover { background: #1d1d21; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .menu-fold-items > a[data-menu-fold-row] .menu-icon { color: #a1a1aa; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current] { background: #1a2540; color: #8fb0ff; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current] .menu-icon { color: #8fb0ff; }
+html:root[data-ui='navy'][data-theme='dark'] [data-navy-crumbs] a { color: #8fb0ff; }
+html:root[data-ui='navy'][data-theme='dark'] [data-navy-crumbs] [aria-current='page'] { color: #a1a1aa; }
+html:root[data-ui='navy'][data-theme='dark'] [data-navy-crumbs] .navy-crumb-sep { color: #8a8a93; }
+html:root[data-ui='navy'][data-theme='dark'] main#main .list-filter-open { background: #1a2540 !important; border-color: #2c3d66 !important; color: #8fb0ff !important; }
+html:root[data-ui='navy'][data-theme='dark'] main#main .list-filter-open:hover { background: #22305a !important; }
+html:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-module-launcher]:hover,
+html:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-copilot-button]:hover { background: rgb(255 255 255 / .08) !important; }
