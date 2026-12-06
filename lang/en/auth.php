@@ -16,7 +16,6 @@ return [
 
     /* Greeting by time of day, on the quiet door (/signin). */
     /* Link back to the full page from the quiet door. */
-    'about_abos' => 'About ABOS',
 
     'greeting' => [
         'morning' => 'Good morning',
@@ -95,16 +94,6 @@ return [
      * [[BothLanguagesSayTheSameThingTest]] red, and rightly so.
      */
 
-    'highlight' => [
-        'multi_company' => 'Multi company',
-        'multi_branch' => 'Multi branch',
-        'secure' => 'Secure',
-        'fast' => 'Fast',
-        'audit_trail' => 'Audit trail',
-        'daily_backup' => 'Daily backup',
-        'role_based' => 'Role based',
-        'hyperlinked' => 'Hyperlinked ERP',
-    ],
     'code' => 'Code from your app',
     'code_hint' => 'The six digits from your authenticator app, or one recovery code.',
     'code_needed' => 'Two-step login is on for this account — enter the code.',
