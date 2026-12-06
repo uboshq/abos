@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * করতে পরে আলাদা কমিট লেগেছিল।
  *
  * @property string|null $type শাখার ধরন (self::TYPES); কলামটা hasColumn-পাহারায় যোগ হয়, তাই larastan নিজে দেখে না
+ * @property string|null $colour বারে শাখার নিজের রং (self::COLOURS; মালিক, ৬ ডিসেম্বর ২০২৬) — একই কারণে এখানে ঘোষিত
  */
 class Branch extends Model
 {
