@@ -88,7 +88,18 @@
     background: var(--branch-colour, #ffd23f) !important; border: 0 !important; color: #0b2a66 !important;
     font-size: 14px !important; font-weight: 700 !important; box-shadow: 0 1px 3px rgb(15 31 61 / .15);
 }
+:root[data-ui='navy'] header[data-topbar] [data-shell-branch] { flex: none; max-width: 200px !important; }
 :root[data-ui='navy'] header[data-topbar] [data-shell-branch] [data-branch-dot] { display: none; }
+/* ⛔ ১০২৪/৭৬৮-এ নাম "টেস্ট কোম্পা…" আর শাখা "স…"-এ চেপে যেত (demo ৬ ডিসেম্বর রাত, Playwright) — শাখার খোপ কখনো চাপে না,
+   নাম ছোট হরফে নিজে কাটে, খোঁজা আগে জায়গা ছাড়ে */
+@media (max-width: 1279px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child { font-size: 18px !important; max-width: 22vw; }
+    :root[data-ui='navy'] header[data-topbar] [data-shell-search] { flex: 1 1 160px; min-width: 44px; }
+}
+@media (max-width: 1023px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child { font-size: 16px !important; max-width: 18vw; }
+    :root[data-ui='navy'] header[data-topbar] [data-shell-branch] { max-width: 130px !important; }
+}
 :root[data-ui='navy'] header[data-topbar] [data-shell-branch] [data-branch-chev] { display: block; }
 /* শাখার তালিকায় প্রতিটা শাখা নিজের রঙে, আর রং বাছাইয়ের আটটা বাক্স */
 :root[data-ui='navy'] [data-company-branch] [data-branch-bar] { display: none; }
