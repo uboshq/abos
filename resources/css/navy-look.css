@@ -9,21 +9,106 @@
 
 /* ⓘ হালকা নীল জমিনে নীল লেখা #1a56e8 (৫.১৮:১) — #1f5eff ৪.৪৭:১ ছিল, axe serious (৬ ডিসেম্বর ২০২৬); দাগ আর ভরাট #1f5eff-ই */
 
-/* ── উপরের বার: লোগো সাদা পাত ছাড়া, রঙিন — নেভির উপর সরাসরি ── */
-:root[data-ui='navy'] header[data-topbar] [data-logo-plate] {
-    background: transparent !important;
-    box-shadow: none !important;
-    border-color: transparent !important;
+/*
+ * ── উপরের বার: সাদা কাচ (মালিক, ৬ ডিসেম্বর ২০২৬ রাত — "ডিজাইন এইটাই ফাইনাল … এই সাদা যেটা", "এটা লাইভে এক্ষুনি দাও … সেম এরকম";
+ *    নমুনা `ABOS-রূপ-উপরের-বার-নমুনা-৪খ-নেভি-আইকন` আর `ABOS-রূপ-নমুনা-৪গ-হালকা-সারির-মাথা`) ──
+ * বাঁ থেকে: ☰ · কোম্পানির নাম (বড়, নীল; লোগো নেই — "লোগোর দরকার নেই, শুধু কোম্পানির নাম") · শাখা নিজের রঙের গোল খোপে ▾ │
+ *   ⊞ (চার রং, বাক্স ছাড়া) · খোঁজা │ ＋ (নীল গোল, লেখা নেই) · Ai · অনুমোদন · … · 🔔 · ছবি (নাম ছাড়া)।
+ * ⓘ ABOS-এর লোগো বারে নেই ("অ্যাবসের লোগোটা উঠাইয়া দেবে"); রেলের মাথায় থাকে।
+ * ⓘ কেবল আলোর থিমে — অন্ধকারের বার আগের মতোই গাঢ় (Looks/navy.php-এর অন্ধকার সেট)।
+ */
+:root[data-ui='navy']:not([data-theme='dark']) body {
+    background:
+        radial-gradient(600px 120px at 12% 0, #cfe0ff 0, transparent 70%) no-repeat fixed,
+        radial-gradient(520px 120px at 55% 0, #ffe7b0 0, transparent 70%) no-repeat fixed,
+        radial-gradient(600px 120px at 92% 0, #d9ccff 0, transparent 70%) no-repeat fixed,
+        var(--color-surface-app);
 }
-/* "+ তৈরি করুন" — সাদা বোতাম, নেভি লেখা (নমুনা) */
+:root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] {
+    background: linear-gradient(180deg, rgb(255 255 255 / .66), rgb(255 255 255 / .42)) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+    border-bottom: 1px solid rgb(255 255 255 / .85) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .95), inset 0 -1px 0 rgb(15 31 61 / .06), 0 6px 22px rgb(15 31 61 / .10);
+}
+/* ⓘ ঝাপসা না চললে (পুরোনো ব্রাউজার) কঠিন সাদা-নীল — লেখা তবু পড়া যায় */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] { background: var(--color-topbar) !important; }
+}
+/* লোগো দুইটাই বারে নেই — ABOS-এর জীবন্ত লোগো আর কোম্পানির লোগো/আদ্যক্ষর */
+:root[data-ui='navy'] header[data-topbar] [data-shell-product],
+:root[data-ui='navy'] header[data-topbar] [data-shell-logo] { display: none !important; }
+/* ক্রম, নমুনার মতো: ☰ আগে, তারপর কোম্পানি-শাখা; ⊞ খোঁজার ঠিক বাঁয়ে, দুইটা মাঝখানে; ডানের দল ＋ থেকে ছবি */
+:root[data-ui='navy'] header[data-topbar] [data-menu-toggle],
+:root[data-ui='navy'] header[data-topbar] [data-phone-menu-toggle] { order: 1; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-start] { order: 2; }
+:root[data-ui='navy'] header[data-topbar] [data-menu-cell] {
+    order: 3; width: auto !important; margin-inline-start: auto; border: 0 !important;
+}
+:root[data-ui='navy'] header[data-topbar] [data-shell-search] {
+    order: 4; flex: 0 1 500px; margin-inline-start: 4px; margin-inline-end: auto;
+}
+:root[data-ui='navy'] header[data-topbar] [data-shell-actions] { display: contents; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-create] { order: 5; }
+:root[data-ui='navy'] header[data-topbar] [data-copilot-quick] { order: 6; margin-inline: 0 !important; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-actions] > * { order: 7; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-actions] > [data-notify-bell-root] { order: 8; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-actions] > [data-profile-menu] { order: 9; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-actions] > :is([data-shell-create], [data-copilot-quick]) { order: 5; }
+/* ☰ — ছোট কাচের বোতাম */
+:root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] [data-menu-toggle] {
+    width: 36px; height: 36px; border-radius: 9px; color: var(--color-topbar-ink);
+    border: 1px solid rgb(255 255 255 / .9); background: rgb(255 255 255 / .45); box-shadow: 0 1px 2px rgb(15 31 61 / .08);
+}
+/* ⊞ চার রং — বাক্স ছাড়া, সরাসরি ("এই বক্সটা সরাইতে বলছিলাম") */
+:root[data-ui='navy'] header[data-topbar] [data-module-launcher] { width: 38px; height: 38px; background: none !important; border: 0 !important; }
+:root[data-ui='navy'] header[data-topbar] [data-module-launcher]:hover { background: rgb(255 255 255 / .6) !important; }
+:root[data-ui='navy'] header[data-topbar] [data-module-launcher] > span { gap: 3px; }
+:root[data-ui='navy'] header[data-topbar] [data-module-launcher] > span > span { width: 11px; height: 11px; border-radius: 3px; }
+/* খোঁজা — সাদা কাচের ঘর */
+:root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] [data-search-field] {
+    min-height: 34px; border-radius: 8px; background: rgb(255 255 255 / .62) !important;
+    border: 1px solid rgb(255 255 255 / .95) !important; box-shadow: inset 0 1px 2px rgb(15 31 61 / .06);
+}
+:root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] [data-search-field]:hover { border-color: #c9d6ee !important; }
+/* কোম্পানির নাম — বড়, মোটা, নীল; বারের ৮০% (৪৮-এ ৩৮px সারি) — "কোম্পানির নামটা বারের 80% হবে" */
+:root[data-ui='navy'] header[data-topbar] [data-company-branch] > button { padding-inline: 4px; min-height: 40px; }
+:root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type {
+    flex-direction: row; align-items: center; gap: 10px; max-width: none;
+}
+:root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child {
+    font-size: 22px !important; line-height: 38px; font-weight: 700; color: #1f4fd8 !important; max-width: 28vw;
+}
+:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child { color: #9cc2ff !important; }
+/* ⇄ তীর নেই — শাখার খোপের ভিতরের ▾-ই বলে "বদলানো যায়" */
+:root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > svg { display: none; }
+/* শাখা — নিজের রঙের গোল খোপ, নেভি মোটা লেখা ("গোল্ডেন কালারের মধ্যে দিয়ে ধানমন্ডি শাখা"; প্রতিটা শাখা নিজের রঙে) */
+:root[data-ui='navy'] header[data-topbar] [data-shell-branch] {
+    margin: 0 !important; height: 30px; padding: 0 10px 0 14px !important; gap: 6px !important;
+    background: var(--branch-colour, #ffd23f) !important; border: 0 !important; color: #0b2a66 !important;
+    font-size: 14px !important; font-weight: 700 !important; box-shadow: 0 1px 3px rgb(15 31 61 / .15);
+}
+:root[data-ui='navy'] header[data-topbar] [data-shell-branch] [data-branch-dot] { display: none; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-branch] [data-branch-chev] { display: block; }
+/* শাখার তালিকায় প্রতিটা শাখা নিজের রঙে, আর রং বাছাইয়ের আটটা বাক্স */
+:root[data-ui='navy'] [data-company-branch] [data-branch-bar] { display: none; }
+:root[data-ui='navy'] [data-company-branch] [data-branch-option] {
+    flex: 0 1 auto; padding: 2px 12px; border-radius: 999px; background: var(--branch-colour); color: #0b2a66; font-weight: 700;
+}
+:root[data-ui='navy'] [data-company-branch] [data-branch-colours] { display: block; }
+/* ＋ তৈরি — নীল গোল বোতাম, লেখা নেই (মাউস রাখলে/স্ক্রিন-রিডারে "তৈরি করুন") */
 :root[data-ui='navy'] header[data-topbar] [data-shell-create] > button {
-    background: #ffffff !important;
-    color: #0f1f3d !important;
-    border-color: #ffffff !important;
-    font-weight: 700;
+    width: 34px; min-height: 34px !important; height: 34px; padding: 0 !important; justify-content: center;
+    border-radius: 50% !important; background: #1f5eff !important; color: #ffffff !important; border: 0 !important;
 }
-:root[data-ui='navy'] header[data-topbar] [data-shell-create] > button:hover { background: #e8eefc !important; }
-:root[data-ui='navy'] header[data-topbar] [data-shell-create] > button :is(svg, span) { color: inherit !important; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-create] > button:hover { background: #3b74ff !important; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-create] > button > svg:first-child { width: 20px; height: 20px; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-create] > button > :is(span, svg:last-child) { display: none !important; }
+/* আইকন — নেভি, এক রঙে (মালিকের প্রশ্নে পরামর্শ: সোনালি কেবল শাখায়); সংখ্যার ব্যাজ লাল থাকে */
+:root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] [data-topbar-icon] { color: var(--color-topbar-ink) !important; }
+:root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] [data-topbar-icon] svg { color: inherit !important; }
+/* ছবি — নাম ছাড়া, কেবল গোল ছবি (নমুনা) */
+:root[data-ui='navy'] header[data-topbar] [data-profile-identity] { display: none !important; }
 
 /* ── বাঁয়ের রেল: সাদা, কেবল চিহ্ন; নাম মাউস রাখলে পাশে ভাসে (রেলের নিজের ফ্লাইআউট) ── */
 :root[data-ui='navy'] {

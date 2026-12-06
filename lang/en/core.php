@@ -1334,6 +1334,8 @@ return [
         'all_branches' => 'All branches',
         'branch_of' => 'Branch — :company',
         'stamped_with_branch' => 'Everything you enter is stamped with the branch you are in.',
+        'branch_colour' => 'Colour of :branch',
+        'colour_n' => 'Colour :n',
 
         /* ⚠️ Refusals. Without a reason people think the system is broken
            and call support — and a customer running this on their own

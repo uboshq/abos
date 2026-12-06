@@ -54,6 +54,11 @@
 
     // ⭐ শাখার নাম সবসময় — একটাই উত্তর, পাতার মাথার সাথে একই ([[ShellFacts::branchLabel()]]; ভুল ৪)
     $branchLabel = $shell->branchLabel($user, $branch);
+
+    // ⭐ শাখার নিজের রং (মালিক, ৬ ডিসেম্বর ২০২৬ রাত) — "সব শাখা" দেখলে প্রথম রং (সোনালি)। রংটা কেবল যে রূপ চায় সে আঁকে
+    //    (navy-look.css-এর `--branch-colour`); অন্য রূপে এটা অচল একটা চলক।
+    $branchColour = ($branch && ! $viewAll) ? $branch->colour() : \App\Models\Branch::COLOURS[0];
+    $canColour = $branch && ! $viewAll && (bool) $user?->can('system_admin.company.manage');
 @endphp
 
 {{-- ⓘ min-w-0 আর বোতামের max-w-full — ৩৭৫px-এ নামটা কেটে "…" হয়, পাশের "＋ তৈরি" বোতামের নিচে গড়িয়ে পড়ে না (লাইভ-পরখ, ২১ অক্টোবর ২০২৬) --}}
@@ -107,8 +112,11 @@
             <span class="max-w-full truncate font-bold text-(--color-ink)" style="font-size: 15px;">{{ $company->name() }}</span>
             @if ($branchLabel)
                 <span data-shell-branch class="mt-0.5 inline-flex max-w-full items-center gap-1 truncate rounded-full px-2 text-2xs font-semibold"
-                      style="background: var(--color-topbar-pill-bg); border: 1px solid var(--color-topbar-pill-border); color: var(--color-topbar-pill-ink);">
-                    <span class="size-1.5 rounded-full" style="background: var(--color-topbar-pill-dot);" aria-hidden="true"></span><span data-shell-branch-name class="truncate"{!! ($viewAll || ! $branch) ? ' data-all-branches' : '' !!}>{{ $branchLabel }}</span>
+                      style="background: var(--color-topbar-pill-bg); border: 1px solid var(--color-topbar-pill-border); color: var(--color-topbar-pill-ink); --branch-colour: {{ $branchColour }};">
+                    <span class="size-1.5 rounded-full" data-branch-dot style="background: var(--color-topbar-pill-dot);" aria-hidden="true"></span><span data-shell-branch-name class="truncate"{!! ($viewAll || ! $branch) ? ' data-all-branches' : '' !!}>{{ $branchLabel }}</span>
+                    @if ($canSwitch)
+                        <svg viewBox="0 0 24 24" data-branch-chev class="hidden size-4 shrink-0 fill-current" aria-hidden="true"><path d="M7 10l5 5 5-5H7Z"/></svg>
+                    @endif
                 </span>
             @endif
         </span>
@@ -216,13 +224,13 @@
                             {{-- ছোট দাগটা কেবল সাজ নয়: লোগোর জায়গাটা ধরে
                                  রাখে, তাই কোম্পানি আর শাখার সারিগুলো এক
                                  রেখায় বসে। --}}
-                            <span @class([
+                            <span data-branch-bar @class([
                                 'h-4 w-1 shrink-0 rounded-full',
                                 'bg-(--color-brand-500)' => ! $viewAll && $option->id === $branch?->id,
                                 'bg-(--color-border)' => $viewAll || $option->id !== $branch?->id,
                             ])></span>
 
-                            <span class="min-w-0 flex-1 truncate">{{ $option->name() }}</span>
+                            <span class="min-w-0 flex-1 truncate" data-branch-option style="--branch-colour: {{ $option->colour() }}">{{ $option->name() }}</span>
 
                             @if (! $viewAll && $option->id === $branch?->id)
                                 <svg viewBox="0 0 24 24" class="size-4 shrink-0 fill-(--color-brand-500)"
@@ -233,6 +241,28 @@
                         </button>
                     </form>
                 @endforeach
+            @endif
+
+            {{-- ⭐ এই শাখার রং — আটটা রঙিন বাক্স, চাপলেই বসে (মালিক, ৬ ডিসেম্বর ২০২৬ রাত; নমুনা ২)। কেবল যিনি শাখা সাজাতে পারেন,
+                 আর কেবল যে রূপ শাখাকে রঙে আঁকে (navy-look.css `[data-branch-colours]` দেখায়; অন্য রূপে লুকানো, কারণ সেখানে রং দেখা যায় না) --}}
+            @if ($canColour)
+                <form method="POST" action="{{ route('branch.colour') }}" data-branch-colours
+                      class="hidden border-t border-(--color-border) px-3 pb-2 pt-2">
+                    @csrf
+                    <p class="pb-1.5 text-2xs font-semibold text-(--color-ink-muted)">{{ __('core.company.branch_colour', ['branch' => $branch->name()]) }}</p>
+                    <div class="grid grid-cols-8 gap-1.5">
+                        @foreach (\App\Models\Branch::COLOURS as $i => $swatch)
+                            <button type="submit" name="colour" value="{{ $swatch }}" role="menuitemradio"
+                                    aria-checked="{{ $swatch === $branchColour ? 'true' : 'false' }}"
+                                    aria-label="{{ __('core.company.colour_n', ['n' => $i + 1]) }}"
+                                    title="{{ __('core.company.colour_n', ['n' => $i + 1]) }}"
+                                    data-branch-swatch
+                                    class="size-7 rounded-[8px] border-2 border-transparent aria-checked:border-(--color-ink)
+                                           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand-500)"
+                                    style="background: {{ $swatch }}"></button>
+                        @endforeach
+                    </div>
+                </form>
             @endif
 
             <p class="border-t border-(--color-border) px-3 py-2 text-2xs leading-relaxed text-(--color-ink-muted)">
