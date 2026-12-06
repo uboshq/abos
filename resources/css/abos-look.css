@@ -667,7 +667,9 @@
 
 :root[data-ui='rose'] .toolbar-view [data-command-bar] :is(a, button).is-primary {
     border-radius: 999px;
-    background: #0f9fa8;
+    /* ⓘ ৫ ডিসেম্বর ২০২৬: #0f9fa8 সাদা লেখায় 3.21:1 (WCAG AA 4.5 পার হয় না, axe color-contrast) → একই রং (hue 183.5°→183.8°),
+       সবচেয়ে কম গাঢ় করে #0c838b = 4.53:1; সমন্বয়কের ok, আগে·এখন·প্রস্তাব: মালিকের-ফাইল/প্রধান-বোতামের-রং-আগে-এখন-৫-ডিসেম্বর.html */
+    background: #0c838b;
     color: #ffffff;
     font-weight: 600;
     padding-inline: 16px;
