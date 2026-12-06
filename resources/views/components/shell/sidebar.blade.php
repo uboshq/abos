@@ -573,16 +573,23 @@
                                   style="color: var(--rail-label-ink)">{{ $module['label'] }}</span>
                         </a>
 
-                        <div data-boxed class="rail-flyout invisible fixed z-50 w-60
+                        {{-- ⛔ তিন ABOS রূপে হোভারে কেবল মডিউলের নাম — মালিক, ৬ ডিসেম্বর ২০২৬ রাত (লাইভের ছবি দেখিয়ে): "Module আইকনের
+                             উপরে মাউস রাখলে শুধুমাত্র মডিউলের নামটাই আসার কথা, কিন্তু এখানে পুরো মেনু সহ সব চলে আসতেছে। এটা তো ঠিক না।"
+                             পাতার তালিকা পাশের মেনুতেই আছে, তাই এখানে আর আঁকা হয় না (JSON-ও নয়); নকল রূপে আসলের মতোই পুরো তালিকা। --}}
+                        <div data-boxed class="rail-flyout invisible fixed z-50 {{ $railLazy ? 'w-max max-w-60' : 'w-60' }}
                                     rounded-(--radius-card) border border-(--color-border)
                                     bg-(--color-surface-card) py-1.5 opacity-0 shadow-lg
                                     group-hover/rail:visible group-hover/rail:opacity-100
                                     group-focus-within/rail:visible group-focus-within/rail:opacity-100"
+                             @if ($railLazy) data-rail-name-only @endif
                              role="presentation">
 
                             {{-- মাথায় মডিউলের নাম ও তার নিজের রং — কোন
                                  তালিকাটা খুলল সেটা না বললে পাশাপাশি
                                  দুইটা মডিউলের তালিকা একই রকম দেখাত। --}}
+                            @if ($railLazy)
+                            <span class="block whitespace-nowrap px-3 text-sm font-semibold text-(--color-ink-body)">{{ $module['label'] }}</span>
+                            @else
                             <div class="flex items-center gap-2 px-3 pb-1.5">
                                 <span class="grid size-6 shrink-0 place-items-center rounded-md text-white"
                                       style="background: var(--color-module-{{ $module['code'] }}, var(--color-brand-600))"
@@ -605,13 +612,6 @@
                                 </span>
                             </div>
 
-                            @if ($railLazy)
-                                @php
-                                    $railItems[$module['code']] = collect($module['groups'])->flatten(1)
-                                        ->map(fn ($item) => ['label' => (string) $item['label'], 'url' => $item['url'] ?: null, 'active' => (bool) $item['active']])->values()->all();
-                                @endphp
-                                <div class="max-h-[70vh] overflow-y-auto" data-rail-items="{{ $module['code'] }}"></div>
-                            @else
                             <div class="max-h-[70vh] overflow-y-auto">
                                 @foreach (collect($module['groups'])->flatten(1) as $item)
                                     <a @if ($item['url']) href="{{ $item['url'] }}" @endif
@@ -629,10 +629,6 @@
                         </div>
                     </div>
                 @endforeach
-
-                @if ($railLazy)
-                    <script type="application/json" @nonce data-rail-menu>@json($railItems)</script>
-                @endif
 
                 {{-- ⓘ রেলের সাজ রাখার চিহ্ন — এখানে কোনো ফর্ম নেই, তাই নিজের --}}
                 <input type="hidden" value="{{ csrf_token() }}" data-rail-token>
