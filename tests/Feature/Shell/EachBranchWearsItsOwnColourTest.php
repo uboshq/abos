@@ -20,7 +20,8 @@ use Tests\TestCase;
  *   ক — রং না দেওয়া শাখা সোনালি; বারের খোপ শাখার নিজের রং বহন করে;
  *   খ — যিনি শাখা সাজাতে পারেন তিনি চলতি শাখার রং বাছেন, আর বারে সেটাই বসে;
  *   গ — তালিকার বাইরের রং নেওয়া হয় না; চাবিহীন মানুষ রং বদলাতে পারেন না (বাক্সও দেখেন না);
- *   ঘ — কেবল চলতি কোম্পানির চলতি শাখা বদলায়, অন্য কোনো শাখা নয়।
+ *   ঘ — কেবল চলতি কোম্পানির চলতি শাখা বদলায়, অন্য কোনো শাখা নয়;
+ *   ঙ — অন্য শাখায় খোলা রঙের বাক্স (ট্যাবে শাখা বদলের পরে) চুপচাপ এই শাখা রঙায় না ([[FormBranchPin::CREATE_DOORS]])।
  */
 final class EachBranchWearsItsOwnColourTest extends TestCase
 {
@@ -55,7 +56,7 @@ final class EachBranchWearsItsOwnColourTest extends TestCase
 
     public function test_the_owner_picks_a_colour_and_the_bar_shows_it(): void
     {
-        $this->actingAs($this->owner->fresh())->post(route('branch.colour'), ['colour' => '#7ee3a1'])->assertRedirect();
+        $this->actingAs($this->owner->fresh())->post(route('branch.colour'), ['colour' => '#7ee3a1', '_branch' => $this->branch->public_id])->assertRedirect();
 
         $this->assertSame('#7ee3a1', $this->branch->fresh()->colour);
         $html = $this->actingAs($this->owner->fresh())->get(route('dashboard'))->assertOk()->getContent();
@@ -64,7 +65,7 @@ final class EachBranchWearsItsOwnColourTest extends TestCase
 
     public function test_a_colour_outside_the_list_and_a_person_without_the_key_are_refused(): void
     {
-        $this->actingAs($this->owner->fresh())->post(route('branch.colour'), ['colour' => '#000000'])->assertSessionHasErrors('colour');
+        $this->actingAs($this->owner->fresh())->post(route('branch.colour'), ['colour' => '#000000', '_branch' => $this->branch->public_id])->assertSessionHasErrors('colour');
         $this->assertNull($this->branch->fresh()->colour, '⛔ তালিকার বাইরের রং বসে গেছে।');
 
         $clerk = User::factory()->create(['current_company_id' => $this->company->id, 'current_branch_id' => $this->branch->id,
@@ -72,7 +73,7 @@ final class EachBranchWearsItsOwnColourTest extends TestCase
         $clerk->companies()->attach($this->company->id, ['is_active' => true]);
         $this->app['auth']->forgetGuards();
 
-        $this->actingAs($clerk)->post(route('branch.colour'), ['colour' => '#7ee3a1'])->assertForbidden();
+        $this->actingAs($clerk)->post(route('branch.colour'), ['colour' => '#7ee3a1', '_branch' => $this->branch->public_id])->assertForbidden();
         $this->assertNull($this->branch->fresh()->colour, '⛔ চাবিহীন মানুষ শাখার রং বদলেছেন।');
         $html = $this->actingAs($clerk)->get(route('dashboard'))->assertOk()->getContent();
         $this->assertStringNotContainsString('data-branch-colours', $html, '⛔ চাবিহীন মানুষ রং বাছার বাক্স দেখেন।');
@@ -82,9 +83,20 @@ final class EachBranchWearsItsOwnColourTest extends TestCase
     {
         $others = Branch::query()->withoutGlobalScopes()->whereKeyNot($this->branch->id)->pluck('colour', 'id')->all();
 
-        $this->actingAs($this->owner->fresh())->post(route('branch.colour'), ['colour' => '#c4a8ff'])->assertRedirect();
+        $this->actingAs($this->owner->fresh())->post(route('branch.colour'), ['colour' => '#c4a8ff', '_branch' => $this->branch->public_id])->assertRedirect();
 
         $this->assertSame($others, Branch::query()->withoutGlobalScopes()->whereKeyNot($this->branch->id)->pluck('colour', 'id')->all(),
             '⛔ চলতি শাখা ছাড়া অন্য শাখার রংও বদলেছে।');
+    }
+
+    public function test_a_colour_box_opened_in_another_branch_does_not_paint_this_one(): void
+    {
+        $other = Branch::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->whereKeyNot($this->branch->id)->first()
+            ?? Branch::query()->withoutGlobalScopes()->create(['company_id' => $this->company->id, 'code' => 'B2', 'name_en' => 'Second', 'name_bn' => 'দ্বিতীয়', 'is_active' => true]);
+
+        // ⓘ বাক্সটা $other-এ খোলা ছিল (ছাপ তার), তারপর অন্য ট্যাবে চলতি শাখা $this->branch — জমা থামে
+        $this->actingAs($this->owner->fresh())->post(route('branch.colour'), ['colour' => '#ffa8c5', '_branch' => $other->public_id])->assertRedirect();
+
+        $this->assertNull($this->branch->fresh()->colour, '⛔ অন্য শাখায় খোলা রঙের বাক্স চলতি শাখা রঙিয়ে দিল (ঙ)।');
     }
 }

@@ -62,7 +62,6 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'sales_intel.reconcile.import' => 'imports a bank statement into si_bank_lines for matching only; no paper, no ledger, no branch',
         'sales_intel.reconcile.confirm_all' => 'marks proposed claim/bank-line pairs matched (si_entries.match_status); no paper, no ledger, no branch',
         'branch.switch' => 'the header switch itself',
-        'branch.colour' => 'the current branch\'s own bar colour (owner, 6 Dec 2026); no paper, no money — it names the branch it changes: the header\'s current one, for system_admin.company.manage',
         'company.switch' => 'the header switch itself',
         'customer.binding.handover' => 'moves dealers between salesmen, no paper',
         'customer.binding.supervisor' => 'sets a supervisor, no paper',
