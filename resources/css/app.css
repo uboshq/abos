@@ -2480,6 +2480,12 @@ form[data-page-kind="contra"] input:not([type="checkbox"]):not([type="radio"]):n
     --fold-on-ink: var(--rail-item-on-ink);
 }
 
+/* ⛔ ABOS Blue ডার্কে চালু ভাঁজ-সারি সাদা পিল থাকত (নমুনার মান #fff) — ডার্ক = কালো (মালিক, ৬ ডিসেম্বর ২০২৬ রাত); ভাঁজের রং কেবল এই ফাইলে, রূপে বাঁধা */
+:root[data-ui='blue'][data-theme='dark'] [data-site-map] {
+    --fold-on-bg: #1a2540;
+    --fold-on-ink: #8fb0ff;
+}
+
 .rail-item.menu-coloured {
     border-inline-start: 3px solid var(--menu-g);
     border-radius: 0 var(--radius-field) var(--radius-field) 0;
