@@ -234,6 +234,8 @@ final class Ui
                  * ⓘ আগে `chips` (২ সেপ্টেম্বর ২০২৬) — মালিকের নতুন নির্দেশে বদল।
                  */
                 'filters' => 'toggle',
+                // ⓘ বোতামের লেখা "ছাঁকনি" (chips সাজের মতো), "Filter" নয় — নমুনা আর নেক্সাসের CRM-তালিকা ([[Ui::filterWord()]])
+                'filter_word' => true,
 
                 // ⭐ পথ-রেখা (মডিউল › দল › পাতা) পাতার মাথায় — [[chrome/navy.blade.php]]-এর `page-head`; টপবারের নিচের মডিউল-বার নয়
                 'pathbar' => 'none',
@@ -849,6 +851,17 @@ final class Ui
     public static function filters(?string $key): string
     {
         return self::all()[self::clean($key)]['filters'];
+    }
+
+    /**
+     * ছাঁকনি বোতামের লেখা "ছাঁকনি" কি না (না হলে "Filter") — chips সাজে সবসময়; আর যে রূপ `filter_word` চায় ("ABOS", মালিক,
+     * ৬ ডিসেম্বর ২০২৬)। ⓘ পাতা রূপের নাম জানে না — এই প্রশ্নটাই করে ([[EveryScreenObeysTheThemeTest]])।
+     */
+    public static function filterWord(?string $key): bool
+    {
+        $look = self::all()[self::clean($key)];
+
+        return $look['filters'] === 'chips' || ($look['filter_word'] ?? false) === true;
     }
 
     /**

@@ -5,12 +5,9 @@
             @if ($filterMode === 'chips') data-look-chip @endif>
         <x-ui.icon name="filter" class="size-4" />
         {{-- ⭐ অনুমোদিত নমুনা (১৪ নভেম্বর ২০২৬): বোতামে কেবল "ছাঁকনি" আর পাশে সংখ্যা — "+" নেই; বাকি ন'টা সাজ আগের মতো --}}
-        {{-- ⭐ "ABOS" (navy) রূপেও "ছাঁকনি" — নমুনা আর নেক্সাসের CRM-তালিকার মতো (মালিক, ৬ ডিসেম্বর ২০২৬) --}}
-        @php
-            $filterWord = $filterMode === 'chips'
-                || \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)) === 'navy';
-        @endphp
-        {{ $filterWord ? __('core.list_filter.title') : __('core.toolbar.filter') }}
+        {{-- ⭐ "ABOS" রূপেও "ছাঁকনি" — নমুনা আর নেক্সাসের CRM-তালিকার মতো (মালিক, ৬ ডিসেম্বর ২০২৬); কোন রূপ, সেটা পাতা জানে না:
+             ডাকার জায়গা Ui::filterWord() পাঠায় --}}
+        {{ ($filterWord ?? $filterMode === 'chips') ? __('core.list_filter.title') : __('core.toolbar.filter') }}
         @if ($facets['count'] > 0)
             <span class="list-filter-badge" data-filter-toggle-count>{{ $facets['count'] }}</span>
         @endif
