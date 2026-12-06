@@ -53,7 +53,7 @@ final class DistributorBook
             ->selectRaw($sum("{$ok} AND e.kind = 'secondary' AND {$in}").' as secondary_total')
             ->selectRaw($sum("{$ok} AND e.kind = 'delivery' AND {$in}").' as delivery_total')
             ->selectRaw($sum("{$ok} AND e.kind = 'return' AND {$in}").' as return_total')
-            ->selectRaw($sum("{$ok} AND e.kind = 'collection' AND e.match_status = 'matched' AND {$in}").' as collected')
+            ->selectRaw($sum("{$ok} AND e.kind = 'collection' AND e.match_status IN ('matched', 'claimed') AND {$in}").' as collected')
             // ⓘ মেলানোর অপেক্ষায় — জমা বা অনুমোদিত, বাতিল নয়; বকেয়ায় নয়, কেবল দেখানো
             ->selectRaw($sum("e.status IN ('submitted', 'approved') AND e.kind = 'collection' AND e.match_status = 'claimed' AND {$in}").' as pending');
 
