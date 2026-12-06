@@ -23,14 +23,14 @@
     <form method="POST" action="{{ route('sales_intel.reconcile.confirm', $line) }}" data-confirm-pair>
         @csrf
         <input type="hidden" name="entry_id" value="{{ (int) $proposals[$line->id] }}">
-        <button type="submit" class="rounded-(--radius-field) bg-(--color-brand-600) px-2.5 py-1 text-xs font-semibold text-(--color-brand-ink)">{{ __('sales_intel::reconcile.confirm') }}</button>
+        <button type="submit" class="rounded-(--radius-field) bg-(--color-brand-600) px-2.5 py-1 text-xs font-semibold text-(--color-brand-ink) hover:bg-(--color-brand-700)">{{ __('sales_intel::reconcile.confirm') }}</button>
     </form>
 @else
     @php
         $same = $openClaims->filter(fn ($e) => bccomp((string) $e->net_amount, (string) $line->amount, 4) === 0);
     @endphp
     <details class="relative" data-hand-pair>
-        <summary class="cursor-pointer list-none rounded-(--radius-field) border border-(--color-border) px-2.5 py-1 text-xs font-semibold">{{ __('sales_intel::reconcile.hand_pair') }}</summary>
+        <summary class="cursor-pointer list-none rounded-(--radius-field) border border-(--color-border) px-2.5 py-1 text-xs font-semibold hover:bg-(--color-surface-sunken)">{{ __('sales_intel::reconcile.hand_pair') }}</summary>
         <div class="absolute end-0 z-20 mt-1 w-72 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-3 shadow-lg">
             @if ($same->isEmpty())
                 <p class="text-2xs text-(--color-ink-muted)">{{ __('sales_intel::reconcile.no_same_amount') }}</p>
@@ -38,12 +38,12 @@
                 <form method="POST" action="{{ route('sales_intel.reconcile.confirm', $line) }}" class="space-y-1">
                     @csrf
                     <label class="block text-2xs text-(--color-ink-muted)" for="pick-{{ (int) $line->id }}">{{ __('sales_intel::reconcile.pick_claim') }}</label>
-                    <select id="pick-{{ (int) $line->id }}" name="entry_id" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) text-sm">
+                    <select id="pick-{{ (int) $line->id }}" name="entry_id" class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) text-sm text-(--color-ink)">
                         @foreach ($same as $e)
                             <option value="{{ (int) $e->id }}">{{ $e->entry_date->format('d-m').' · '.($e->distributor?->name ?? '').' · '.($e->reference ?: '—') }}</option>
                         @endforeach
                     </select>
-                    <button type="submit" class="rounded-(--radius-field) bg-(--color-brand-600) px-2.5 py-1 text-xs font-semibold text-(--color-brand-ink)">{{ __('sales_intel::reconcile.confirm') }}</button>
+                    <button type="submit" class="rounded-(--radius-field) bg-(--color-brand-600) px-2.5 py-1 text-xs font-semibold text-(--color-brand-ink) hover:bg-(--color-brand-700)">{{ __('sales_intel::reconcile.confirm') }}</button>
                 </form>
             @endif
             <form method="POST" action="{{ route('sales_intel.reconcile.ours', $line) }}" class="mt-2">
