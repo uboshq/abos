@@ -43,6 +43,18 @@ class EntryLine extends Model
         return 'entry';
     }
 
+    /** ⓘ নিরীক্ষার সারি মাথার এন্ট্রির কোম্পানির খাতায় ([[VoucherAllocation]]-এর একই নিয়ম) */
+    public function auditCompanyId(): ?int
+    {
+        return $this->entry?->company_id === null ? null : (int) $this->entry->company_id;
+    }
+
+    /** ⓘ সেলস ইন্টেলিজেন্সের এন্ট্রি গোটা কোম্পানির, শাখার নয় — তাই শাখা নেই */
+    public function auditBranchId(): ?int
+    {
+        return null;
+    }
+
     protected $table = 'si_entry_lines';
 
     protected $fillable = ['product_id', 'outlet_id', 'rate', 'qty', 'qty_reached', 'qty_returned', 'qty_free', 'reason', 'amount', 'line_no'];
@@ -50,18 +62,6 @@ class EntryLine extends Model
     protected function casts(): array
     {
         return ['rate' => 'decimal:4', 'qty' => 'decimal:3', 'qty_reached' => 'decimal:3', 'qty_returned' => 'decimal:3', 'qty_free' => 'decimal:3', 'amount' => 'decimal:4', 'line_no' => 'integer'];
-    }
-
-    /** ⓘ অডিট-সারি কার খাতায় — মাথার এন্ট্রির কোম্পানিতে (সারির নিজের কোম্পানি-ঘর নেই; [[DeliveryOrderLine]]-এর একই নিয়ম) */
-    public function auditCompanyId(): ?int
-    {
-        return $this->entry?->company_id;
-    }
-
-    /** ⓘ এন্ট্রির শাখা নেই — ডিস্ট্রিবিউটরের হিসাব এলাকার গাছ ধরে, ABOS-এর শাখা ধরে নয় */
-    public function auditBranchId(): ?int
-    {
-        return null;
     }
 
     /** @return BelongsTo<Entry, $this> */

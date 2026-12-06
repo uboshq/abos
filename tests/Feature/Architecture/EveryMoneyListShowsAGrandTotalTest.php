@@ -38,6 +38,7 @@ final class EveryMoneyListShowsAGrandTotalTest extends TestCase
         'Restaurant/Resources/views/production/index.blade.php' => 'একক খরচ — দরের যোগ অর্থহীন',
         'Sales/Resources/views/overview/index.blade.php' => 'ড্যাশবোর্ড — প্রতিটা ঘর নিজেই একটা মোট',
         'Sales/Resources/views/price_list/index.blade.php' => 'দামের তালিকা — দামের যোগ অর্থহীন',
+        'SalesIntel/Resources/views/product/index.blade.php' => 'SI পণ্যের দামের তালিকা (DP/TP/MRP) — দামের যোগ অর্থহীন',
     ];
 
     /** সারির নিজের পাতা নেই — "দেখুন" দেওয়ার জায়গা নেই, সর্বমোট তবু লাগে */

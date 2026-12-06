@@ -14,6 +14,7 @@ use App\Modules\SalesIntel\Models\SalesRoute;
 use App\Modules\SalesIntel\Models\TeamMember;
 use App\Modules\SalesIntel\Services\EntryRules;
 use App\Modules\SalesIntel\Services\EntryService;
+use App\Modules\SalesIntel\Services\ProductRates;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -144,6 +145,7 @@ final class EntryController implements HasMiddleware
         $products = Product::query()->orderBy('code')->get(['id', 'code', 'name_en', 'name_bn', 'sale_price', 'purchase_price']);
         $cartons = ProductUnit::query()->whereIn('product_id', $products->pluck('id'))->where('factor', '>', 1)
             ->get(['product_id', 'factor'])->groupBy('product_id')->map(fn ($units) => (string) $units->max('factor'));
+        $rates = app(ProductRates::class)->forMany($kind, $products, $entry?->entry_date?->toDateString());
 
         return view('sales_intel::entry.form', [
             'menu' => $this->menu->forUser($request->user()),
@@ -156,8 +158,8 @@ final class EntryController implements HasMiddleware
             'outlets' => Outlet::query()->where('is_active', true)->orderBy('code')->get()->mapWithKeys(fn (Outlet $o) => [$o->id => $o->code.' · '.$o->name])->all(),
             'products' => $products->map(fn (Product $p) => [
                 'id' => $p->id, 'code' => $p->code, 'name' => $p->name_bn ?: $p->name_en,
-                // ⓘ সেকেন্ডারি = দোকানের দর (TP, বিক্রয়দর); প্রাইমারি = ডিস্ট্রিবিউটরের দর (DP) — এখন ক্রয়দর থেকে, পরে দামের তালিকা
-                'rate' => (string) ($kind === 'primary' ? $p->purchase_price : $p->sale_price),
+                // ⓘ প্রাইমারি = ডিস্ট্রিবিউটর দর (DP), বাকি = দোকানের দর (TP) — পণ্য ও SKU-র দামের তালিকা থেকে, আজকের; না থাকলে ইনভেন্টরির দর
+                'rate' => $rates[$p->id],
                 'carton' => $cartons->get($p->id, '1'),
             ])->values()->all(),
         ]);
