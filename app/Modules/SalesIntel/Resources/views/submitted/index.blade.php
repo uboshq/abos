@@ -39,7 +39,7 @@
              };
              $html = e($who);
              if (filled($e->decision_note) && in_array($e->status, ['returned', 'rejected'], true)) {
-                 $html .= '<small class="block text-2xs text-(--color-ink-muted)">"'.e($e->decision_note).'"</small>';
+                 $html .= '<small class="block text-2xs text-(--color-ink-muted)">“'.e($e->decision_note).'”</small>';
              }
 
              return new HtmlString($html);
