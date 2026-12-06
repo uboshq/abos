@@ -126,7 +126,9 @@
         <button type="button" data-view-menu
                 @click="open = ! open"
                 :aria-expanded="open ? 'true' : 'false'"
-                aria-haspopup="menu"
+                aria-controls="view-menu-panel-{{ $formId }}"
+                {{-- ⓘ খোলা-বন্ধের বোতাম (disclosure), "menu" নয় — ভেতরে নামের ঘর, টিক আর বোতাম আছে, যা role="menu"-তে বসে না,
+                     আর তীর-চাবিতে চলার কথাও মেনু দেয় যা এখানে নেই (axe aria-required-children, ৫ ডিসেম্বর ২০২৬) --}}
                 {{-- ⓘ ১২৮০px-এর নিচে লেখাটা লুকায় (`hidden xl:inline`) — তখনও বোতামের নাম থাকে (Lighthouse button-name, ৩০ নভেম্বর ২০২৬) --}}
                 @if ($mode !== 'heading') aria-label="{{ $active?->name ?: __('core.view.views') }}" @endif
                 @class([
@@ -152,14 +154,14 @@
         </button>
 
         <div x-show="open" x-cloak x-transition.opacity.duration.100ms
-             role="menu"
+             id="view-menu-panel-{{ $formId }}"
              class="pops-onto-page absolute start-0 top-full z-40 mt-1 w-72 rounded-(--radius-card)
                     border border-(--color-border) bg-(--color-surface-card) py-1
                     shadow-(--shadow-overlay)">
 
             {{-- সব সারি — ছাঁকনি ছাড়া পর্দাটা। এটা সবসময় থাকে, কারণ
                  ছাঁকনি দেওয়ার পর "সবটা আবার দেখি" প্রশ্নটা এমনিতেই আসে। --}}
-            <a href="{{ \App\Core\Support\ScreenAddress::url($screen) }}" role="menuitem"
+            <a href="{{ \App\Core\Support\ScreenAddress::url($screen) }}"
                @class([
                    'flex min-h-(--spacing-touch) items-center gap-2 px-3 text-sm',
                    'bg-(--color-surface-selected) font-semibold' => $currentQuery === '',
@@ -174,7 +176,7 @@
                         'bg-(--color-surface-selected)' => $active?->is($view),
                         'hover:bg-(--color-surface-hover)' => ! $active?->is($view),
                      ])>
-                    <a href="{{ $view->url() }}" role="menuitem"
+                    <a href="{{ $view->url() }}"
                        @class([
                            'flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-sm',
                            'font-semibold' => $active?->is($view),
