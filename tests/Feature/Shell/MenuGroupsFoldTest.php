@@ -189,11 +189,24 @@ final class MenuGroupsFoldTest extends TestCase
 
         // ⓘ ভাঁজের CSS কেবল app.css (তিন ABOS রূপে বাঁধা) আর abos-look.css-এ — SAP (fiori) বা Dynamic-এর ফাইলে নয়
         foreach (glob(resource_path('css/*.css')) ?: [] as $file) {
-            if (in_array(basename($file), ['app.css', 'abos-look.css'], true)) {
+            // ⓘ navy-look.css — "ABOS" (navy) রূপ নিজেও তিন ABOS রূপের একটা; নমুনায় দলের মাথার ডানে ⌄ (মালিক, ৬ ডিসেম্বর ২০২৬)
+            if (in_array(basename($file), ['app.css', 'abos-look.css', 'navy-look.css'], true)) {
                 continue;
             }
             $this->assertStringNotContainsString('menu-fold', (string) file_get_contents($file), '⛔ '.basename($file).': ভাঁজের নিয়ম অন্য রূপের ফাইলে');
             $this->assertStringNotContainsString('--fold-', (string) file_get_contents($file), '⛔ '.basename($file).': ভাঁজের রং অন্য রূপের ফাইলে');
+        }
+
+        // ⓘ navy-look.css-এর ভাঁজের প্রতিটা নিয়ম navy-তেই বাঁধা — অন্য রূপে একটা পিক্সেলও যায় না
+        $navy = (string) file_get_contents(resource_path('css/navy-look.css'));
+        preg_match_all('/([^{}]+)\{([^{}]*)\}/', $navy, $navyRules, PREG_SET_ORDER);
+        foreach ($navyRules as [, $selector, $body]) {
+            $selector = trim((string) preg_replace('#/\*.*?\*/#s', '', $selector));
+            if (str_contains($selector, 'menu-fold') || str_contains($body, '--fold-')) {
+                foreach (explode(',', $selector) as $one) {
+                    $this->assertStringContainsString(":root[data-ui='navy']", $one, '⛔ navy-look.css-এর ভাঁজের নিয়ম navy-তে বাঁধা নয়: '.$one);
+                }
+            }
         }
 
         $abos = (string) file_get_contents(resource_path('css/abos-look.css'));
@@ -235,7 +248,10 @@ final class MenuGroupsFoldTest extends TestCase
             $this->assertSame($name, trim($xpath->query('.//*[contains(@class, "module-head-name")]', $head->item(0))->item(0)?->textContent ?? ''));
         }
 
-        foreach (array_diff(Ui::keys(), ['rose']) as $look) {
+        // ⓘ "ABOS" (navy) রূপেও মাথা — নমুনায় মেনুর উপরে মডিউলের রঙিন চিহ্ন আর নাম (মালিক, ৬ ডিসেম্বর ২০২৬, "এইভাবেই করো")
+        $this->assertStringContainsString('data-module-head="purchase"', $this->pageIn('navy', route('purchase.order.index')),
+            '⛔ navy: নমুনার মডিউলের মাথা নেই');
+        foreach (array_diff(Ui::keys(), ['rose', 'navy']) as $look) {
             $this->assertStringNotContainsString('data-module-head', $this->pageIn($look, route('purchase.order.index')),
                 "⛔ {$look}: মডিউলের নতুন মাথা এই রূপে এল — কেবল ABOS-এ");
         }

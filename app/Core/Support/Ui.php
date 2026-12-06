@@ -215,7 +215,8 @@ final class Ui
                 'label' => 'core.ui.navy',
                 'blurb' => 'core.ui.navy_blurb',
                 'imitates' => null,
-                'accent' => 'abos',
+                // ⭐ নীল মূল কাজ (নমুনার #1f5eff) — আগে ব্র্যান্ডের টিয়া (মালিক, ৬ ডিসেম্বর ২০২৬)
+                'accent' => 'blue',
                 'commands' => 'inline',
 
                 /*
@@ -227,7 +228,17 @@ final class Ui
                  * একটা করে ঘর, আর প্রতিটাতে একটা ✕ — অবস্থাটা দৃশ্যমান
                  * ও ফেরানো যায়।
                  */
-                'filters' => 'chips',
+                /*
+                 * ⭐ ছাঁকনি বোতামের ভিতরে — মালিক, ৬ ডিসেম্বর ২০২৬ (নমুনা "ABOS-নেভি-নমুনা"): "এটা তো আমি চাকনির মধ্যে চাকতেছি,
+                 * আমি জানি … প্রিন্টের সময় খালি বোঝা যাক"। ⓘ বোতামে চালু ছাঁকনির সংখ্যা; ছাপায় ছাঁকনিগুলো লেখা থাকে।
+                 * ⓘ আগে `chips` (২ সেপ্টেম্বর ২০২৬) — মালিকের নতুন নির্দেশে বদল।
+                 */
+                'filters' => 'toggle',
+                // ⓘ বোতামের লেখা "ছাঁকনি" (chips সাজের মতো), "Filter" নয় — নমুনা আর নেক্সাসের CRM-তালিকা ([[Ui::filterWord()]])
+                'filter_word' => true,
+
+                // ⭐ পথ-রেখা (মডিউল › দল › পাতা) পাতার মাথায় — [[chrome/navy.blade.php]]-এর `page-head`; টপবারের নিচের মডিউল-বার নয়
+                'pathbar' => 'none',
 
                 'views' => 'title',
                 'record' => 'facts',
@@ -236,7 +247,7 @@ final class Ui
                 'topnav' => 'none',
                 'band' => 'none',
                 'density' => 'dense',
-                'swatch' => '#087F91',
+                'swatch' => '#1f5eff',
                 'ink' => '#06323C',
                 'panel' => 'light',
 
@@ -636,6 +647,7 @@ final class Ui
     }
 
     /** ⭐ বাঁয়ের মেনুর দল ভাঁজ করা যায় যে রূপগুলোয় — তিন ABOS রূপ (মালিক, ২০ নভেম্বর ২০২৬); [[menu-fold.js]]-এর `FOLD_LOOKS` একই */
+    // ⓘ "ABOS" (navy) রূপেও — নমুনায় (মালিক ৬ ডিসেম্বর ২০২৬) দলের ছোট মাথার ডানে ⌄; একসাথে কাজের বার, জাবেদার ডান কলাম, মেইলের বার, মডিউলের ড্যাশবোর্ডও এই তালিকা পড়ে
     public const FOLD_MENU_LOOKS = ['rose', 'navy', 'blue'];
 
     /**
@@ -681,7 +693,7 @@ final class Ui
      */
     public static function wearsModuleHead(?string $key): bool
     {
-        return self::clean($key) === 'rose';
+        return in_array(self::clean($key), ['rose', 'navy'], true);
     }
 
     /**
@@ -839,6 +851,17 @@ final class Ui
     public static function filters(?string $key): string
     {
         return self::all()[self::clean($key)]['filters'];
+    }
+
+    /**
+     * ছাঁকনি বোতামের লেখা "ছাঁকনি" কি না (না হলে "Filter") — chips সাজে সবসময়; আর যে রূপ `filter_word` চায় ("ABOS", মালিক,
+     * ৬ ডিসেম্বর ২০২৬)। ⓘ পাতা রূপের নাম জানে না — এই প্রশ্নটাই করে ([[EveryScreenObeysTheThemeTest]])।
+     */
+    public static function filterWord(?string $key): bool
+    {
+        $look = self::all()[self::clean($key)];
+
+        return $look['filters'] === 'chips' || ($look['filter_word'] ?? false) === true;
     }
 
     /**

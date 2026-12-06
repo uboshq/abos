@@ -57,8 +57,12 @@ final class APhoneReachesEveryModuleFromItsMenuTest extends TestCase
             '⛔ ফোনের মেনু: পেছনের পর্দা চেপে বন্ধ করা যায় না।');
         $this->assertStringContainsString('@keydown.escape.window="$store.sidebar.phone = false"', $aside, '⛔ ফোনের মেনু: Esc-এ বন্ধ হয় না।');
 
-        // ঘ
-        $this->assertMatchesRegularExpression('/<div data-module-bar[^>]*class="[^"]*max-md:hidden!/s', $html,
+        // ঘ — ⓘ "ABOS" (navy) রূপে মডিউল-বারই নেই (মালিক, ৬ ডিসেম্বর ২০২৬: পথ-রেখা পাতার মাথায়, `pathbar` none) — তখন চিপের সারি
+        //     ফোনেও নেই; বার থাকলে সেটা ফোনে লুকানো (আর এক ABOS রূপ, rose, দিয়ে মাপা)
+        $this->assertStringNotContainsString('data-module-bar', $html, '⛔ navy: মডিউল-বার ফিরে এসেছে।');
+        $owner->forceFill(['ui' => 'rose'])->save();
+        $rose = (string) $this->actingAs($owner->fresh())->get(route('module.dashboard', 'accounts'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<div data-module-bar[^>]*class="[^"]*max-md:hidden!/s', $rose,
             '⛔ ফোনের মেনু: চিপের তিন সারি ফোনে ফিরে এসেছে — একই মেনু দুইবার, পাতার মাথা খেয়ে।');
     }
 }

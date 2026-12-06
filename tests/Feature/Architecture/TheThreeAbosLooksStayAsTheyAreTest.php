@@ -36,7 +36,8 @@ final class TheThreeAbosLooksStayAsTheyAreTest extends TestCase
     ];
 
     /** ⓘ ABOS-এর নিজের রূপের ফাইল — এগুলো ③ ছবির পাহারায় */
-    private const OWN_CSS = ['abos-look.css', 'blue-look.css', 'counter-look.css'];
+    // ⓘ navy-look.css — "ABOS" (navy) রূপের নিজের ফাইল, নেক্সাসের CRM-এর ধাঁচে (মালিক, ৬ ডিসেম্বর ২০২৬, "এইভাবেই করো")
+    private const OWN_CSS = ['abos-look.css', 'blue-look.css', 'navy-look.css', 'counter-look.css'];
 
     public function test_the_three_abos_looks_are_exactly_as_the_owner_has_them(): void
     {

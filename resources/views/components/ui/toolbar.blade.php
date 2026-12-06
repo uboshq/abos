@@ -456,7 +456,7 @@
         --}}
         @if ($facets !== null)
             {{-- ⓘ ছাঁকনির বোতাম আর চিপ — টুলবার ছাড়া পাতার সরু বারেও একই ([[filter-bar]]) --}}
-            @include('components.ui.filter.toggle', ['facets' => $facets, 'filterMode' => $filterMode])
+            @include('components.ui.filter.toggle', ['facets' => $facets, 'filterMode' => $filterMode, 'filterWord' => \App\Core\Support\Ui::filterWord($shellLook)])
         @elseif ($screenFilters->isNotEmpty())
             <span class="order-2 flex flex-wrap items-center gap-1">
                 @foreach ($screenFilters as $key => $value)
