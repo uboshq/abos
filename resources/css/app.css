@@ -2616,6 +2616,11 @@ form[data-page-kind="contra"] input:not([type="checkbox"]):not([type="radio"]):n
     color: var(--page-module-colour, var(--color-brand-600));
 }
 
+/* ⛔ ডার্কে (কালো, মালিক ৬ ডিসেম্বর ২০২৬) মডিউলের গাঢ় রং কালোয় পড়া যেত না (#1d4ed8 on #121214 = ২.৭৯:১, axe) — একই রং, সাদায় মিশিয়ে হালকা */
+:root[data-ui='rose'][data-theme='dark'] main :is([data-page-title], .toolbar-view [data-view-selector], [data-merged-title]):not(.inbox-board-title) {
+    color: color-mix(in srgb, var(--page-module-colour, var(--color-brand-600)) 55%, #ffffff);
+}
+
 :root:is([data-ui='navy'], [data-ui='blue']) main :is([data-page-title], .toolbar-view [data-view-selector], [data-merged-title]):not(.inbox-board-title) {
     color: var(--color-brand-600);
 }
@@ -3245,6 +3250,8 @@ html:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) .toolbar-view labe
 :root:is([data-ui='rose'], [data-ui='blue']):not([data-theme='dark']):not(.dark) .tone-green { --c: #047857; }
 :root:is([data-ui='rose'], [data-ui='blue']):not([data-theme='dark']):not(.dark) .tone-teal { --c: #0f766e; }
 :root:is([data-ui='rose'], [data-ui='blue']):not([data-theme='dark']):not(.dark) .list-filter-option.is-zero { opacity: 1; color: #5f6b7a; }
+/* ⛔ ডার্কে ছাঁকনির শূন্য-সারি ০.৪৫ ঝাপসায় #747477 on #121214 = ৪.০১:১ (axe, ৬ ডিসেম্বর ২০২৬) — তিন ABOS রূপে ঝাপসা নয়, ম্লান রঙে (৫.৪:১) */
+:root:is([data-ui='rose'], [data-ui='blue'], [data-ui='navy'])[data-theme='dark'] .list-filter-option.is-zero { opacity: 1; color: #8a8a93; }
 /* বকেয়ার লাল অঙ্ক — একই লাল, গাঢ় শেড (৪.২ → ৫.৭) */
 :root:is([data-ui='rose'], [data-ui='blue']):not([data-theme='dark']):not(.dark) .text-\(--color-danger\) { color: #b91c1c; }
 :root:is([data-ui='rose'], [data-ui='blue']) .list-filter-tools button { display: inline-flex; align-items: center; min-height: 28px; }

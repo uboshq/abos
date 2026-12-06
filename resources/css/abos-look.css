@@ -1246,3 +1246,6 @@
 :root[data-ui='rose'][data-theme='dark'] [data-head-chips] > span,
 :root[data-ui='rose'][data-theme='dark'] [data-head-tabs-menu] > button { background: #1a2540; border-color: #2c3d66; color: #8fb0ff; }
 :root[data-ui='rose'][data-theme='dark'] [data-head-tabs-menu] > button .num { background: #0b0b0d; color: #8fb0ff; }
+/* ⛔ তালিকার মাথার লেখা #33415c বাঁধা ছিল — ডার্কে #212124-এ ১.৫৬:১ (axe) */
+:root[data-ui='rose'][data-theme='dark'] table.ui-list thead th,
+:root[data-ui='rose'][data-theme='dark'] [data-page-kind] [data-boxed] thead th { color: var(--color-table-head-ink); }
