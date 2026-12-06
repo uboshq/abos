@@ -101,8 +101,9 @@ return [
         '--color-surface-muted' => '#f8fafc',
         '--color-surface-selected' => '#e2ecfa',
         '--color-surface-sunken' => '#f1f5f7',
-        '--color-table-head' => '#f8fafc',
-        '--color-table-head-ink' => '#41525e',
+        // ⭐ নেভি তালিকার মাথা, সাদা লেখা (মালিক, ৬ ডিসেম্বর ২০২৬, নমুনা "ABOS-নেভি-নমুনা")
+        '--color-table-head' => '#1b3561',
+        '--color-table-head-ink' => '#ffffff',
         '--color-toolbar' => '#ffffff',
         /*
          * ── উপরের বার ও তার নিচের মেনু-বার — মালিকের দেওয়া রং ──────────
@@ -122,10 +123,11 @@ return [
          * ৪.৫:১ পেরোয়" মাপটা ভুল ছিল: `#838383`-এ সাদা ৩.৭৯:১, আর ফিকে কালি `#ececec` ২.৮২:১ — বারটা "বন্ধ" দেখাত।
          * ⓘ এখন মাপা (WCAG): সাদা বারে ১৩.৪, খোঁজার ঘরে ১০.৫, হোভারে ১১.৫; ফিকে কালি `#d5dfec` বারে ১০.০, ঘরে ৭.৮।
          */
-        '--color-topbar' => '#0f2f57',
-        '--color-topbar-border' => '#0a2342',
-        '--color-topbar-field' => '#1b406d',
-        '--color-topbar-hover' => '#183a64',
+        // ⭐ নমুনার নেভি (৬ ডিসেম্বর ২০২৬)
+        '--color-topbar' => '#0f1f3d',
+        '--color-topbar-border' => '#0a1830',
+        '--color-topbar-field' => '#1c2f55',
+        '--color-topbar-hover' => '#1b3561',
         '--color-topbar-ink' => '#ffffff',
         '--color-topbar-ink-muted' => '#d5dfec',
 

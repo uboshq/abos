@@ -36,6 +36,8 @@ final class PageCss
         // ⭐ Material 3 Expressive — নিজের রূপ, ১০০% Google (মালিক, ৩ ডিসেম্বর ২০২৬ "Ok")
         'material' => 'resources/css/material-look.css',
         'blue' => 'resources/css/blue-look.css',
+        // ⭐ "ABOS" (চাবি navy) — নেক্সাসের CRM-এর ধাঁচে (মালিক, ৬ ডিসেম্বর ২০২৬, "এইভাবেই করো")
+        'navy' => 'resources/css/navy-look.css',
         'tiles' => 'resources/css/fiori-look.css',
         'dynamic' => 'resources/css/dynamic-look.css',
     ];

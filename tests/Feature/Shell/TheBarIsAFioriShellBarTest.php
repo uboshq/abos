@@ -86,6 +86,12 @@ final class TheBarIsAFioriShellBarTest extends TestCase
 
     public function test_one_search_finds_pages_and_the_panel_has_no_second_box(): void
     {
+        // ⓘ "ABOS" (navy) রূপে প্যানেলের খোঁজার ঘর মালিকের নির্দেশে ফিরেছে (৬ ডিসেম্বর ২০২৬, নমুনা "ABOS-নেভি-নমুনা":
+        //    ServiceNow-এর Filter navigator-এর মতো) — তাই বারের নিচের আরেক ABOS রূপ (rose) দিয়ে Fiori-র এক-খোঁজার নিয়ম মাপা
+        $navy = $this->page(route('accounts.period.index'));
+        $this->assertStringContainsString('x-model="filter"', $navy, '⛔ navy: নমুনার মেনু-খোঁজার ঘর নেই।');
+        $this->owner->forceFill(['ui' => 'rose'])->save();
+        $this->owner = $this->owner->fresh();
         $html = $this->page(route('accounts.period.index'));
         $this->assertStringNotContainsString('x-model="filter"', $html, '⛔ মডিউল-প্যানেলে দ্বিতীয় খোঁজার ঘর।');
 
