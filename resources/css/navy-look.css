@@ -118,6 +118,14 @@
 /* আইকন — নেভি, এক রঙে (মালিকের প্রশ্নে পরামর্শ: সোনালি কেবল শাখায়); সংখ্যার ব্যাজ লাল থাকে */
 :root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] [data-topbar-icon] { color: var(--color-topbar-ink) !important; }
 :root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] [data-topbar-icon] svg { color: inherit !important; }
+/* Ai-চিহ্নের বদলে দুই তারা (মালিক, ৬ ডিসেম্বর ২০২৬ রাত: "কোপাইলটের আইকনটা পাল্টাইয়া দুইটা তারা দেওয়া যে আইকনটা করা আছে এটা দিবা") —
+   বড় চার-কোণা তারা আর ডানের উপরে ছোট তারা, Glass/Material-এর একই চিহ্ন ([[x-shell.copilot-mark]]) */
+:root[data-ui='navy'] header[data-topbar] [data-copilot-button] [data-ai-mark] { display: none !important; }
+:root[data-ui='navy'] header[data-topbar] [data-copilot-button] .cq-bar-star { display: inline-grid !important; width: 28px; height: 28px; }
+:root[data-ui='navy'] header[data-topbar] [data-copilot-button] .cq-bar-star > svg:not(.cq-star) { display: none !important; }
+:root[data-ui='navy'] header[data-topbar] [data-copilot-button] .cq-bar-star .cq-star { display: block; width: 100%; height: 100%; }
+:root[data-ui='navy'] header[data-topbar] [data-copilot-button] { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: none; }
+:root[data-ui='navy'] header[data-topbar] [data-copilot-button]:hover { background: rgb(255 255 255 / .6); }
 /* ছবি — নাম ছাড়া, কেবল গোল ছবি (নমুনা) */
 :root[data-ui='navy'] header[data-topbar] [data-profile-identity] { display: none !important; }
 
