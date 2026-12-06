@@ -81,7 +81,7 @@
     "isEntry": true
   },
   "resources/css/glass-look.css": {
-    "file": "assets/glass-look-PP0g6DtF.css",
+    "file": "assets/glass-look-CvQCYnqg.css",
     "name": "glass-look",
     "names": [
       "glass-look.css"
@@ -100,6 +100,15 @@
     "assets": [
       "assets/material-symbols-outlined-latin-wght-normal-BsBqAFWm.woff2"
     ]
+  },
+  "resources/css/navy-look.css": {
+    "file": "assets/navy-look-CBmoo2cw.css",
+    "name": "navy-look",
+    "names": [
+      "navy-look.css"
+    ],
+    "src": "resources/css/navy-look.css",
+    "isEntry": true
   },
   "resources/css/pages/counter.css": {
     "file": "assets/counter-D_gdkfzs.css",
@@ -138,7 +147,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-C52-okqU.js",
+    "file": "assets/app-BfB-q-le.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

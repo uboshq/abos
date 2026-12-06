@@ -433,6 +433,7 @@
                         @endif
                         {{ __('core.print.printed_at') }}: {{ \App\Core\Support\DateFormat::formatWithTime(now()) }}
                     </p>
+                    @stack('print-filters')
                 </div>
             @endif
 

@@ -702,7 +702,9 @@
 
                     {{-- ⭐ পুরো চওড়া বারের নিচে এই ঘর নেই — SAP Fiori: একটাই খোঁজা (ওয়েবের মান ধাপ ২, ভুল ২)। পাতার নাম আধা মনে
                          থাকলেও বারের খোঁজাতেই মেলে ([[SearchController::pagesMatching()]]), তাই এই কাজ হারায়নি। --}}
-                    @if ($itemCount >= 10 && ! $underBar)
+                    {{-- ⭐ "ABOS" (navy) রূপে বারের নিচেও ঘরটা থাকে — মালিক, ৬ ডিসেম্বর ২০২৬ ("সাইডবারের … সার্চ বার … ইন্টারন্যাশনাল
+                         স্ট্যান্ডার্ড?" — ServiceNow-এর Filter navigator, Azure-এর মেনু-খোঁজা; নমুনা "ABOS-নেভি-নমুনা") --}}
+                    @if ($itemCount >= 10 && (! $underBar || \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)) === 'navy'))
                         <label class="relative shrink-0 px-2 pt-2.5 pb-1">
                             <span class="sr-only">
                                 {{ __('core.a11y.filter_this_menu', ['module' => $activeModule['label']]) }}
