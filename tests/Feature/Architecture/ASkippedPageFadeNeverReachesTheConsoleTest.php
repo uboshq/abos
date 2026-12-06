@@ -43,8 +43,9 @@ final class ASkippedPageFadeNeverReachesTheConsoleTest extends TestCase
             }
         }
 
-        // ⚠️ শূন্য খুঁজে সবুজ থাকা ঠেকাতে — ৬ ডিসেম্বর গোনা: শেল + ৭টা আলাদা পাতা
-        $this->assertGreaterThanOrEqual(8, $loads, 'app.css নামায় এমন পাতা '.$loads.'টা পাওয়া গেল — খোঁজাটা কি ভেঙেছে?');
+        // ⚠️ শূন্য খুঁজে সবুজ থাকা ঠেকাতে — ৬ ডিসেম্বর গোনা: শেল + ৭টা আলাদা পাতা;
+        //   ৭ ডিসেম্বর ওয়েলকাম পাতা (auth/login.blade.php) মোছা (মালিকের আদেশ) → শেল + ৬টা = ৭
+        $this->assertGreaterThanOrEqual(7, $loads, 'app.css নামায় এমন পাতা '.$loads.'টা পাওয়া গেল — খোঁজাটা কি ভেঙেছে?');
         $this->assertSame([], $missing, "এই পাতাগুলো app.css-এর ফেড নামায়, কিন্তু বাদ-পড়া ফেড ধরে না (<x-view-transition-quiet />):\n".implode("\n", $missing));
     }
 
