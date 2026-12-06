@@ -10,6 +10,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ __('sales::portal.login_title') }}</title>
+    <x-view-transition-quiet />
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="grid min-h-screen place-items-center bg-(--color-surface-app) px-4 text-(--color-ink)">
