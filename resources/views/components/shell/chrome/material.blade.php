@@ -97,7 +97,7 @@
                     <a @if ($m3Row['url']) href="{{ $m3Row['url'] }}" @else aria-disabled="true" @endif
                        @if ($m3Row['active'] ?? false) aria-current="page" @endif
                        title="{{ $m3Row['label'] }}">
-                        <span data-m3-sub-icon aria-hidden="true"><span class="m3-sym m3-sym-sm">{{ \App\Core\Support\MaterialSymbols::for($m3Icon ?? 'circle') }}</span></span>
+                        <span data-m3-sub-icon aria-hidden="true">@if (in_array($m3Icon, ['brain', 'assistant'], true))<x-ui.ai-mark :size="20" />@else<span class="m3-sym m3-sym-sm">{{ \App\Core\Support\MaterialSymbols::for($m3Icon ?? 'circle') }}</span>@endif</span>
                         <span data-m3-sub-label>{{ $m3Row['label'] }}</span>
                     </a>
                 @endforeach
