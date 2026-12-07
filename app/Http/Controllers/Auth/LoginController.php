@@ -8,6 +8,7 @@ use App\Core\Security\CredentialCheck;
 use App\Core\Security\IdleClock;
 use App\Core\Security\LastSignIn;
 use App\Core\Security\LoginLock;
+use App\Core\Security\LoginWays;
 use App\Core\Security\MfaCodeRequired;
 use App\Core\Security\MfaService;
 use App\Core\Security\PasskeyRefused;
@@ -64,6 +65,7 @@ class LoginController extends Controller
         private readonly PasskeyService $passkeys,
         private readonly IdleClock $idle,
         private readonly LastSignIn $lastSignIn,
+        private readonly LoginWays $ways,
     ) {}
 
     /**
@@ -137,7 +139,7 @@ class LoginController extends Controller
                     'who' => $who,
                     'typed' => (string) ($who->login_id ?: ($who->email ?: $who->mobile)),
                     'minutes' => (int) ($idle['minutes'] ?? 0),
-                    'hasPasskey' => $this->passkeys->has($who),
+                    'hasPasskey' => $this->passkeys->has($who) && $this->ways->passkeyFor($who),
                     'remember' => (string) $request->cookie(self::REMEMBERED_ID, '') !== '',
                 ];
             }
@@ -159,7 +161,7 @@ class LoginController extends Controller
         if ($remembered !== '' && $request->query('other') !== '1' && ! $request->session()->has('errors')) {
             $who = $this->credentials->identify($remembered);
 
-            if ($who !== null && $who->is_active && $this->passkeys->has($who)) {
+            if ($who !== null && $who->is_active && $this->passkeys->has($who) && $this->ways->passkeyFor($who)) {
                 return ['step' => 'passkey_first', 'who' => $who, 'typed' => $remembered];
             }
         }
@@ -469,7 +471,8 @@ class LoginController extends Controller
      */
     private function offersPasskey(User $user, bool $passkeyOk): bool
     {
-        return $passkeyOk && $user->getAttribute('passkey_offer_off_at') === null;
+        // ⓘ কোম্পানির নীতি বন্ধ রাখলে প্রস্তাবও নেই (পর্দা ২৮; [[LoginWays]])
+        return $passkeyOk && $user->getAttribute('passkey_offer_off_at') === null && $this->ways->passkeyFor($user);
     }
 
     public function destroy(Request $request): RedirectResponse

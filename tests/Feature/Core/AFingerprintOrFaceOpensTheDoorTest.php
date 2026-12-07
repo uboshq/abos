@@ -116,6 +116,26 @@ final class AFingerprintOrFaceOpensTheDoorTest extends TestCase
         $this->get(route('me.devices'))->assertOk()->assertDontSee(__('auth.devices.not_me_title'));
     }
 
+    /** ⭐ কোম্পানির নীতি আঙুল/মুখ বন্ধ করলে চাবি থাকলেও দরজা খোলে না — একই একটাই কথা (পর্দা ২৮, [[LoginWays]]) */
+    public function test_a_company_that_turned_passkeys_off_keeps_the_door_shut(): void
+    {
+        $this->addPasskey();
+        auth()->logout();
+        $this->flushSession();
+
+        app(\App\Core\Services\SettingsService::class)->set(\App\Core\Security\LoginWays::PASSKEY, false);
+
+        $options = $this->postJson(route('login.passkey.options'))->json();
+        $this->postJson(route('login.passkey'), $this->assertion($options['challenge']))
+            ->assertStatus(422)
+            ->assertJson(['message' => __('auth.card.passkey_failed')]);
+        $this->assertGuest();
+
+        // ⓘ নাম মনে থাকলেও বড় বোতাম আর আঙুল/মুখ নয়
+        $this->withCookie(LoginController::REMEMBERED_ID, 'rahim@abos.test')
+            ->get(route('login'))->assertOk()->assertDontSee(__('auth.card.passkey_enter'));
+    }
+
     public function test_the_first_sign_in_ever_has_no_last_line(): void
     {
         $this->addPasskey();

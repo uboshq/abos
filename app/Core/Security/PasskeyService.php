@@ -71,7 +71,7 @@ final class PasskeyService
 
     private ?SerializerInterface $serializer = null;
 
-    public function __construct(private readonly AuditEngine $audit) {}
+    public function __construct(private readonly AuditEngine $audit, private readonly LoginWays $ways) {}
 
     /**
      * চালু করার প্রশ্ন — ব্রাউজারের `navigator.credentials.create()`-এর জন্য JSON (বাইটগুলো base64url)।
@@ -226,6 +226,11 @@ final class PasskeyService
 
         if ($user === null || ! $user->is_active) {
             throw new PasskeyRefused('inactive');
+        }
+
+        // ⭐ কোম্পানির নীতি বন্ধ করেছে (লগইনের নমুনা, পর্দা ২৮; [[LoginWays]]) — পর্দায় একই একটাই কথা
+        if (! $this->ways->passkeyFor($user)) {
+            throw new PasskeyRefused('policy_off');
         }
 
         $key->forceFill([

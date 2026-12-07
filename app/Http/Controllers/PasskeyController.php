@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Core\Security\LoginWays;
 use App\Core\Security\MfaService;
 use App\Core\Security\PasskeyRefused;
 use App\Core\Security\PasskeyService;
@@ -32,11 +33,17 @@ class PasskeyController extends Controller
         private readonly PasskeyService $passkeys,
         private readonly TrustedComputers $trusted,
         private readonly MfaService $mfa,
+        private readonly LoginWays $ways,
     ) {}
 
     /** পর্দা ১৪ — "পরের বার Windows Hello দিয়ে ঢুকবেন?" */
-    public function offer(Request $request): View
+    public function offer(Request $request): View|RedirectResponse
     {
+        // ⓘ কোম্পানির নীতি বন্ধ (পর্দা ২৮; [[LoginWays]]) — প্রস্তাব নেই, সোজা যেখানে যাচ্ছিলেন
+        if (! $this->ways->passkeyHere()) {
+            return redirect()->intended(route('dashboard'));
+        }
+
         return view('auth.signin', [
             'step' => 'passkey_offer',
             'pageTitle' => __('auth.card.passkey_icon'),
@@ -62,6 +69,9 @@ class PasskeyController extends Controller
     /** চালু করার প্রশ্ন — JSON */
     public function options(Request $request): JsonResponse
     {
+        // ⛔ কোম্পানির নীতি বন্ধ — নতুন চাবি নয় (পর্দা ২৮)
+        abort_unless($this->ways->passkeyHere(), 403);
+
         return response()->json($this->passkeys->registrationOptions($this->user($request), $request));
     }
 
@@ -71,6 +81,7 @@ class PasskeyController extends Controller
     public function store(Request $request): JsonResponse
     {
         $user = $this->user($request);
+        abort_unless($this->ways->passkeyHere(), 403);
 
         try {
             $key = $this->passkeys->register($user, $request, (array) $request->json()->all(), Device::name($request->userAgent()));
@@ -123,6 +134,8 @@ class PasskeyController extends Controller
             'computers' => $this->trusted->liveFor($user),
             'twoStep' => $this->mfa->isOn($user),
             'codesLeft' => $this->mfa->recoveryCodesLeft($user),
+            // ⓘ কোম্পানির নীতি বন্ধ — "যোগ করুন" নেই; পুরনো চাবি তালিকায় থাকে, বাদ দেওয়া যায় (পর্দা ২৮)
+            'passkeyAllowed' => $this->ways->passkeyHere(),
             // ⭐ "এটা আমি নই" — মিলে যাওয়ার পর্দার শেষ প্রবেশ চিনতে পারেননি (পর্দা ১৯): কী করবেন, উপরে লাল ঘরে
             'notMe' => $request->query('not_me') === '1',
         ]);

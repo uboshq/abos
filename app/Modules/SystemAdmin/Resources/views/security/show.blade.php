@@ -94,4 +94,11 @@
         {{ __('system_admin::settings.auto_logout_minutes_hint') }}
         <a href="{{ route('system_admin.control-panel', ['find' => __('system_admin::settings.auto_logout_minutes')]) }}" class="font-semibold text-(--color-link)">{{ __('system_admin::security.change') }} →</a>
     </p>
+
+    {{-- ⭐ লগইনের উপায় — কোম্পানির নীতি (লগইনের নমুনা, পর্দা ২৮; [[LoginWaysController]]) --}}
+    @can('system_admin.settings.manage')
+        <p class="mt-2 text-sm">
+            <a href="{{ route('system_admin.login-ways') }}" data-login-ways-link class="font-semibold text-(--color-link)">{{ __('system_admin::security.ways_link') }} →</a>
+        </p>
+    @endcan
 </x-layouts.app>

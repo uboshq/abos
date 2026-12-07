@@ -115,7 +115,7 @@
                         <label class="sig-ck">
                             {{-- ⭐ আগে মনে রাখা থাকলে বাক্সেও টিক — আইডি আবার লিখতে হয় না (মালিক, ২ অক্টোবর ২০২৬) --}}
                             <input type="checkbox" name="remember" value="1"
-                                   @checked(old('remember', request()->cookie(\App\Http\Controllers\Auth\LoginController::REMEMBERED_ID) !== null))>
+                                   @checked(old('remember', request()->cookie(\App\Http\Controllers\Auth\LoginController::REMEMBERED_ID) !== null || app(\App\Core\Security\LoginWays::class)->rememberByDefault()))>
                             <span>{{ __('auth.card.remember') }}</span>
                         </label>
 

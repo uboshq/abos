@@ -37,6 +37,7 @@
     ];
     $rows = $tab === 'people' ? $people : $failed;
     $mayAll = \Illuminate\Support\Facades\Route::has('governance.login.index') && auth()->user()->can('governance.login.view');
+    $mayWays = auth()->user()->can('system_admin.settings.manage');
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -60,9 +61,15 @@
                           :sort="$tab === 'people'
                               ? ['name' => __('system_admin::field.user_name'), 'last_in' => __('system_admin::security.sort_last_in'), 'phones' => __('system_admin::security.sort_phones')]
                               : ['newest' => __('system_admin::security.sort_newest'), 'oldest' => __('system_admin::security.sort_oldest')]">
-                @if ($mayAll)
+                {{-- ⭐ লগইনের উপায় — কোম্পানির নীতি (লগইনের নমুনা, পর্দা ২৮; [[LoginWaysController]]) --}}
+                @if ($mayAll || $mayWays)
                     <x-slot:actions>
-                        <x-ui.button tone="secondary" :href="route('governance.login.index')">{{ __('system_admin::security.all_logins') }}</x-ui.button>
+                        @if ($mayWays)
+                            <x-ui.button tone="secondary" :href="route('system_admin.login-ways')" data-login-ways-link>{{ __('system_admin::security.ways_link') }}</x-ui.button>
+                        @endif
+                        @if ($mayAll)
+                            <x-ui.button tone="secondary" :href="route('governance.login.index')">{{ __('system_admin::security.all_logins') }}</x-ui.button>
+                        @endif
                     </x-slot:actions>
                 @endif
             </x-ui.toolbar>

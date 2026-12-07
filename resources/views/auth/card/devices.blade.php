@@ -24,6 +24,8 @@
 <div class="sig-board">
     <div class="sig-bh">
         <h1><a href="{{ route('me.profile') }}" class="sig-link">{{ __('profile.title') }}</a> › <b>{{ __('auth.devices.title') }}</b></h1>
+        {{-- ⓘ কোম্পানির নীতি আঙুল/মুখ বন্ধ রাখলে "যোগ করুন" নেই ([[LoginWays]], পর্দা ২৮) --}}
+        @if ($passkeyAllowed ?? true)
         <div x-data="passkeyAdd" data-passkey-add
              data-options="{{ route('passkey.options') }}" data-store="{{ route('passkey.store', ['from' => 'devices']) }}">
             <button type="button" class="sig-bb" @click="add" :aria-busy="busy" :disabled="waiting">
@@ -35,6 +37,7 @@
                 <span x-show="unsupported">{{ __('auth.devices.unsupported') }}</span>
             </p>
         </div>
+        @endif
     </div>
 
     @if ($notMe ?? false)
