@@ -436,6 +436,7 @@ export function launcher () {
         open: false,
         q: '',
         none: false,
+        panel: '',
 
         init () {
             this.$watch('q', () => this.filter())
@@ -445,10 +446,36 @@ export function launcher () {
             return this.open ? 'true' : 'false'
         },
 
+        get panelStyle () {
+            return this.panel
+        },
+
+        /*
+         * ⭐ কার্ডটা ⊞ বোতামের ঠিক নিচে, বোতামের মাঝ বরাবর (মালিক, ৭ ডিসেম্বর ২০২৬: "আইকনটার নিচে বরাবর … ছোট্ট করে পপআপ")।
+         * ⓘ পর্দার কিনারা থেকে অন্তত ৮px ভেতরে; ফোনে (৬৪০px-এর নিচে) কিছু বসে না — সেখানে পুরো পর্দা ([[shell.launcher]])।
+         * ⓘ CSP-Alpine: জায়গাটা লেখা হয় `:style`-এর একটা গেটারে — CSSOM দিয়ে বসে, ইনলাইন-স্টাইলের নিষেধে আটকায় না।
+         */
+        place () {
+            const button = this.$refs.button
+            const wide = window.matchMedia('(min-width: 640px)').matches
+
+            if (! wide || ! button || button.offsetParent === null) {
+                this.panel = ''
+                return
+            }
+
+            const r = button.getBoundingClientRect()
+            const width = Math.min(400, window.innerWidth - 16)
+            const left = Math.max(8, Math.min(r.left + r.width / 2 - width / 2, window.innerWidth - width - 8))
+
+            this.panel = `top: ${Math.round(r.bottom + 8)}px; left: ${Math.round(left)}px; width: ${Math.round(width)}px`
+        },
+
         show () {
             // ⭐ ⊞ নিজের পাতা খোলে — মালিক, ১৯ নভেম্বর ২০২৬ রাত: "টপ বারে যে মডিউল আইকনটা … ক্লিক করলে পর্দার মাঝখানে পপআপ আসবে …
             //    মেনু বারের নিচে … সিলেক্টর … এখন যেভাবে আসতেছে এইভাবেই আসবে। তার মানে দুইটা দুই জায়গায়"। "ABOS"-এ পাতাটা মাঝের
             //    পপআপ ([[abos-look.css]]); মেনুর নিচের তালিকা নিজের বোতামেই খোলে ([[chrome/rose.blade.php]])।
+            this.place()
             this.open = true
             this.$nextTick(() => this.$refs.q?.focus())
         },

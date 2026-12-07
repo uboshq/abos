@@ -38,16 +38,23 @@ final class TheLauncherWearsEachModulesOwnColourTest extends TestCase
         $html = (string) $this->actingAs($owner->fresh())->get(route('dashboard'))->assertOk()->getContent();
         $sheet = substr($html, (int) strpos($html, 'data-module-launcher-sheet'));
 
-        preg_match_all('/data-launcher-tile="([^"]+)".*?<span class="relative grid size-\[64px\][^"]*"\s+style="background: ([^"]*)"/s', $sheet, $m, PREG_SET_ORDER);
+        // ⭐ মালিক, ৭ ডিসেম্বর ২০২৬: আইকনের পেছনে কোনো পট নেই — রংটা আঁকা আইকনের কালিতে (`color:`), মডিউলের নিজের টোকেন
+        preg_match_all('/data-launcher-tile="([^"]+)".*?<span data-launcher-icon[^>]*style="color: ([^"]*)"/s', $sheet, $m, PREG_SET_ORDER);
         $this->assertGreaterThan(5, count($m), 'প্রস্তুতিটাই ভুল — লঞ্চারে টাইল নেই।');
 
         $wrong = [];
-        foreach ($m as [, $code, $background]) {
-            if (trim($background) !== 'var(--color-launcher-'.$code.')') {
-                $wrong[] = "{$code}: {$background}";
+        foreach ($m as [, $code, $ink]) {
+            if (trim($ink) !== 'var(--color-launcher-'.$code.')') {
+                $wrong[] = "{$code}: {$ink}";
             }
         }
-        $this->assertSame([], $wrong, "⛔ এই টাইলগুলো লঞ্চারের নিজের রং পরে না:\n".implode("\n", $wrong));
+        $this->assertSame([], $wrong, "⛔ এই আইকনগুলো লঞ্চারের নিজের রং পরে না:\n".implode("\n", $wrong));
+
+        $grid = substr($sheet, (int) strpos($sheet, 'id="module-launcher-grid"'));
+        $this->assertStringNotContainsString('style="background:', substr($grid, 0, (int) strpos($grid, 'data-launcher-none')),
+            '⛔ টাইলে রঙিন পট ফিরেছে — মালিক কেবল আঁকা আইকন চেয়েছেন (৭ ডিসেম্বর ২০২৬)।');
+        $this->assertStringNotContainsString('max-w-6xl', $sheet, '⛔ পুরো পর্দার পাতা ফিরেছে — বোতামের নিচের ছোট পপআপ হওয়ার কথা।');
+        $this->assertStringContainsString('sm:w-[400px]', $sheet, '⛔ পপআপ ছোট নয়।');
     }
 
     public function test_every_module_has_one_unique_readable_launcher_colour_in_one_place(): void
