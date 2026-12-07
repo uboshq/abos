@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * কোম্পানি বদলালে আলাদা কথা: [[SyncService::register()]] তখন ওয়াটারমার্ক
  * মুছে দেয়, নাহলে আগের কোম্পানির ক্যাটালগ ফোনে থেকে যেত।
+ *
+ * @property \Illuminate\Support\Carbon|null $last_seen_at
  */
 class SyncDevice extends Model
 {
