@@ -1,0 +1,209 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules\SystemAdmin;
+
+use App\Core\Security\WholeDatabaseAccess;
+use App\Core\Services\PermissionSyncer;
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\ServerView;
+use App\Models\User;
+use App\Modules\SystemAdmin\ServerWatch\ServerAccess;
+use App\Modules\SystemAdmin\ServerWatch\ViewLog;
+use App\Modules\SystemAdmin\ServerWatch\WatchLevel;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+/**
+ * ⛔ The server screen — only the super admin or the owner, ever (owner, 7 Dec 2026; [[ServerAccess]], [[ViewLog]]).
+ *
+ * Claims:
+ *  - the platform admin (super admin in every company) sees every host and the access table;
+ *  - a company on shared hosting sees only its own use — no host, no section, no CPU;
+ *  - a company on its own server: its super admin sees that server while `server.screen_on` is on, never another host;
+ *    the owner identity only while the super admin's switch `server.owner_may_see` is on;
+ *  - anyone else (an accountant, a guest, an inactive super admin) gets 403;
+ *  - every look is written down, one row per 10-minute sitting, and fills "who viewed".
+ */
+final class OnlyTheSuperAdminOrTheOwnerSeesTheServerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Company $company;
+
+    private User $platform;
+
+    private User $admin;
+
+    private User $owner;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Carbon::setTestNow(Carbon::parse('2026-12-07 11:00:00'));
+        $this->seed(DemoSeeder::class);
+
+        $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
+
+        $this->platform = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+
+        $this->admin = User::query()->where('email', 'accounts@abos.test')->firstOrFail();
+        CompanyContext::forCompany((int) $this->company->id, fn () => $this->admin->assignRole(PermissionSyncer::SUPER_ADMIN_ROLE));
+        $this->admin->forceFill(['current_company_id' => $this->company->id])->save();
+        $this->admin = $this->admin->fresh();
+
+        /* ⓘ "মালিক" is an identity (ABOS_OWNER_EMAILS), not a role — a plain member of the company here */
+        $this->owner = User::query()->where('email', 'sales@abos.test')->firstOrFail();
+        $this->owner->forceFill(['current_company_id' => $this->company->id])->save();
+        $this->owner = $this->owner->fresh();
+        config(['abos.owner_emails' => ['sales@abos.test']]);
+
+        $whole = app(WholeDatabaseAccess::class);
+        $this->assertTrue($whole->allows($this->platform), 'Setup: the demo owner is not super admin in every company.');
+        $this->assertFalse($whole->allows($this->admin), 'Setup: the company super admin is super admin everywhere.');
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    private function hosting(string $kind): void
+    {
+        CompanyContext::forCompany((int) $this->company->id, fn () => app(SettingsService::class)->set('server.hosting', $kind));
+    }
+
+    private function companySetting(string $key, bool $on): void
+    {
+        CompanyContext::forCompany((int) $this->company->id, fn () => app(SettingsService::class)->set($key, $on));
+    }
+
+    public function test_the_platform_admin_sees_every_host_and_the_access_table(): void
+    {
+        $grant = app(ServerAccess::class)->grantFor($this->platform, (int) $this->company->id);
+        $this->assertSame(WatchLevel::Platform, $grant['level'] ?? null);
+
+        $answer = $this->actingAs($this->platform)->getJson(route('system_admin.server.data'))->assertOk()->json();
+
+        $this->assertSame('platform', $answer['level']);
+        $this->assertArrayHasKey('hosts', $answer, '⛔ The platform admin does not see the list of hosts.');
+        $this->assertArrayHasKey('access', $answer, '⛔ The platform admin does not see who may see what.');
+        $this->assertContains((int) $this->company->id, array_column($answer['access'], 'id'));
+        $row = array_column($answer['access'], null, 'id')[(int) $this->company->id];
+        $this->assertSame($this->company->name(), $row['name'], 'The access table shows a company without its name.');
+        $this->assertNotSame('', $row['name']);
+    }
+
+    public function test_shared_hosting_sees_only_its_own_use_never_the_server(): void
+    {
+        /* ⓘ shared is the default: a company nobody classified sees the least */
+        $grant = app(ServerAccess::class)->grantFor($this->admin, (int) $this->company->id);
+        $this->assertSame(WatchLevel::Shared, $grant['level'] ?? null);
+
+        $answer = $this->actingAs($this->admin)->getJson(route('system_admin.server.data'))->assertOk()->json();
+
+        $this->assertSame('shared', $answer['level']);
+
+        foreach (['host', 'hosts', 'sections', 'access', 'charts', 'who_viewed'] as $hidden) {
+            $this->assertArrayNotHasKey($hidden, $answer, "⛔ A shared-hosting customer was shown '{$hidden}' of the server.");
+        }
+
+        $this->assertStringNotContainsString('cpu.', json_encode($answer, JSON_THROW_ON_ERROR), '⛔ A shared-hosting customer saw a CPU figure.');
+        $this->assertArrayHasKey('usage', $answer);
+        $this->assertArrayHasKey('service_level_30d', $answer);
+        $this->assertArrayHasKey('last_backup', $answer);
+    }
+
+    public function test_on_its_own_server_the_super_admin_sees_it_while_the_screen_is_on(): void
+    {
+        $this->hosting('own');
+
+        $answer = $this->actingAs($this->admin)->getJson(route('system_admin.server.data').'?host=elsewhere')->assertOk()->json();
+        $this->assertSame('own_server', $answer['level']);
+        $this->assertSame('super_admin', $answer['as']);
+        $this->assertArrayNotHasKey('hosts', $answer, '⛔ A customer saw the list of every host.');
+        $this->assertArrayNotHasKey('access', $answer, '⛔ A customer saw every company\'s access switches.');
+        $this->assertArrayHasKey('who_viewed', $answer);
+        $this->assertSame('this', $answer['host']['code'] ?? null, '⛔ A customer picked another host through the address.');
+
+        /* ⛔ The platform admin switched the screen off for this company */
+        $this->companySetting('server.screen_on', false);
+        $this->actingAs($this->admin)->getJson(route('system_admin.server.data'))->assertForbidden();
+    }
+
+    public function test_the_owner_sees_it_only_while_the_super_admin_lets_him(): void
+    {
+        $this->hosting('own');
+
+        $this->actingAs($this->owner)->getJson(route('system_admin.server.data'))->assertForbidden();
+
+        $this->companySetting('server.owner_may_see', true);
+        $answer = $this->actingAs($this->owner)->getJson(route('system_admin.server.data'))->assertOk()->json();
+        $this->assertSame('own_server', $answer['level']);
+        $this->assertSame('owner', $answer['as']);
+
+        /* ⓘ Only the super admin of an own-server company turns that switch */
+        $access = app(ServerAccess::class);
+        $this->assertTrue($access->mayLetTheOwnerSee($this->admin, (int) $this->company->id));
+        $this->assertFalse($access->mayLetTheOwnerSee($this->owner, (int) $this->company->id));
+        $this->assertFalse($access->mayChangeHosting($this->admin), '⛔ A company super admin may change its own hosting kind.');
+        $this->assertTrue($access->mayChangeHosting($this->platform));
+    }
+
+    public function test_anyone_else_is_refused(): void
+    {
+        $this->hosting('own');
+
+        /* ⓘ the same person, no longer the owner identity → a plain member */
+        config(['abos.owner_emails' => []]);
+        $this->actingAs($this->owner)->getJson(route('system_admin.server.data'))->assertForbidden();
+
+        $this->admin->forceFill(['is_active' => false])->save();
+        $this->assertNull(app(ServerAccess::class)->grantFor($this->admin->fresh(), (int) $this->company->id),
+            '⛔ An inactive super admin still sees the server.');
+
+        $this->app['auth']->forgetGuards();
+        $this->assertNull(app(ServerAccess::class)->grantFor(null, (int) $this->company->id));
+        $this->getJson(route('system_admin.server.data'))->assertUnauthorized();
+
+        $this->assertSame(0, ServerView::query()->count(), '⛔ A refused look was written down as a look.');
+    }
+
+    public function test_every_look_is_written_down_once_per_sitting_and_shows_who_viewed(): void
+    {
+        $this->hosting('own');
+
+        $this->actingAs($this->admin)->getJson(route('system_admin.server.data'))->assertOk();
+        Carbon::setTestNow(Carbon::now()->addMinutes(5));
+        $this->actingAs($this->admin)->getJson(route('system_admin.server.data'))->assertOk();
+        $this->assertSame(1, ServerView::query()->where('user_id', $this->admin->id)->count(),
+            'A screen refresh inside one sitting was counted as a new look.');
+
+        Carbon::setTestNow(Carbon::now()->addMinutes(ViewLog::SITTING_MINUTES + 1));
+        $this->actingAs($this->admin)->getJson(route('system_admin.server.data'))->assertOk();
+        $this->assertSame(2, ServerView::query()->where('user_id', $this->admin->id)->count(), '⛔ A new sitting was not written down.');
+
+        $this->actingAs($this->platform)->getJson(route('system_admin.server.data'))->assertOk();
+
+        $view = ServerView::query()->where('user_id', $this->admin->id)->latest('id')->firstOrFail();
+        $this->assertSame((int) $this->company->id, (int) $view->company_id);
+        $this->assertSame(ServerAccess::AS_SUPER_ADMIN, $view->as_level);
+        $this->assertSame('this', $view->host);
+
+        $who = app(ViewLog::class)->forCompany((int) $this->company->id);
+        $byAs = array_column($who, null, 'as');
+        $this->assertSame(2, $byAs[ServerAccess::AS_SUPER_ADMIN]['times'] ?? null);
+        $this->assertSame(1, $byAs[ServerAccess::AS_PLATFORM]['times'] ?? null, '⛔ The platform admin\'s look is hidden from the customer.');
+        $this->assertSame($this->admin->name, $byAs[ServerAccess::AS_SUPER_ADMIN]['name']);
+
+        $answer = $this->actingAs($this->admin)->getJson(route('system_admin.server.data'))->assertOk()->json();
+        $this->assertCount(2, $answer['who_viewed']);
+    }
+}

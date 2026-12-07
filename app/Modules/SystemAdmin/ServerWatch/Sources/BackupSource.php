@@ -150,15 +150,54 @@ final class BackupSource implements AppSource
 
             if ($read === null) {
                 /* ⛔ An offsite copy or a drill we cannot see is not "fine" — red, with the reason */
-                $out[] = Reading::fact('backup.status', $role === 'local' ? Reading::WARN : Reading::BAD, $detail, $name, null, null, 'status_not_reachable');
-
-                continue;
+                $reading = Reading::fact('backup.status', $role === 'local' ? Reading::WARN : Reading::BAD, $detail, $name, null, null, 'status_not_reachable');
+            } else {
+                $reading = self::verdictOf('backup.status', $name, $read, $detail, (int) ($row['max_age_hours'] ?? 26));
             }
 
-            $out[] = self::verdictOf('backup.status', $name, $read, $detail, (int) ($row['max_age_hours'] ?? 26));
+            $out[] = self::beingFixed($reading, $read ?? [], self::fixingSince($row['fixing_since'] ?? null));
         }
 
         return $out;
+    }
+
+    /**
+     * ⭐ "Being fixed" (abos-20, 7 Dec 2026: the Drive copy is being repaired — 30-day prune, old copies to the Mac's External
+     * disk). A status row may carry `fixing_since` (a date). While it is set and no good run has been written since that
+     * moment, a red or unreachable row shows amber with the reason `being_fixed` — the failure itself stays in the detail
+     * (`was`, `failing_since`, the line). The first good run after `fixing_since` ends it: from then on the row is judged as
+     * any other, so a new failure is red again even though nobody cleared the setting.
+     *
+     * @param  list<string>  $lines
+     */
+    public static function beingFixed(Reading $reading, array $lines, ?Carbon $since): Reading
+    {
+        if ($since === null || $reading->state === Reading::OK || $reading->state === Reading::INFO) {
+            return $reading;
+        }
+
+        foreach ($lines as $line) {
+            $at = self::kindOf($line) === 'ok' ? self::timeIn($line) : null;
+
+            if ($at !== null && $at->greaterThanOrEqualTo($since)) {
+                return $reading;
+            }
+        }
+
+        return $reading->judged(Reading::WARN, 'being_fixed', ['was' => $reading->reason, 'fixing_since' => $since->toIso8601String()]);
+    }
+
+    private static function fixingSince(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse(trim($value), config('app.timezone'));
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /**

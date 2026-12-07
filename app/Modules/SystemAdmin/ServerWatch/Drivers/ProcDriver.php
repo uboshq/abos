@@ -360,6 +360,6 @@ final class ProcDriver implements HostDriver
      */
     private function glob(string $pattern): array
     {
-        return array_values(@glob($this->root.$pattern) ?: []);
+        return @glob($this->root.$pattern) ?: [];
     }
 }
