@@ -134,7 +134,7 @@ final class CopilotAiMarkOnlyInAbosLooksTest extends TestCase
     public function test_every_own_look_and_no_copied_look_draws_the_stars(): void
     {
         $this->assertSame(['navy', 'rose', 'blue', 'material', 'glass'], AiMark::LOOKS);
-        $this->assertSame(['rose', 'navy', 'blue'], AiMark::TILE_LOOKS, 'Glass/Material module icons must stay Apple/Google — only Copilot's mark is shared');
+        $this->assertSame(['rose', 'navy', 'blue'], AiMark::TILE_LOOKS, 'Glass/Material module icons must stay Apple/Google — only the Copilot mark is shared');
         $this->assertStringContainsString('class="ai-mark-big"', Blade::render('<x-ui.ai-mark />'));
         $this->assertMatchesRegularExpression('/<g class="ai-mark-big"><path transform=/', Blade::render('<x-ui.ai-mark />'), 'the big star is not wrapped — breathing would wipe its placement');
         foreach (['tiles', 'dynamic', 'fno', 'suite', 'apps', 'redwood', 'salesforce', 'linear', 'classic'] as $copied) {
