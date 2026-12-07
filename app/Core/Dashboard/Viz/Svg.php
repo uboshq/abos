@@ -34,7 +34,27 @@ final class Svg
     /**
      * @param  array<string, mixed>  $o
      */
-    public static function render(string $kind, array $o): ?string
+    /**
+     * ⓘ লেখার মাপের গুণক — নিজের রূপের চার-কলামের বোর্ডে কার্ড ছোট (প্রায় ৩৭০px), SVG ছোট হলে লেখাও ছোট হয়; তাই সেখানে ১.২ গুণ
+     *   (মালিক, ৭ ডিসেম্বর ২০২৬, নমুনা dashboards-8-charts)। কেবল [[render()]]-এর ভিতরে, শেষে আবার ১।
+     */
+    private static float $text = 1.0;
+
+    public static function render(string $kind, array $o, float $text = 1.0): ?string
+    {
+        self::$text = $text;
+
+        try {
+            return self::draw($kind, $o);
+        } finally {
+            self::$text = 1.0;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $o
+     */
+    private static function draw(string $kind, array $o): ?string
     {
         return match ($kind) {
             'line' => self::line($o),
@@ -75,7 +95,7 @@ final class Svg
      */
     private static function t(float $x, float $y, string|int|float $s, array $o = []): string
     {
-        return '<text x="'.self::n($x).'" y="'.self::n($y).'" font-size="'.($o['size'] ?? 13).'" fill="'.($o['fill'] ?? self::MUTED)
+        return '<text x="'.self::n($x).'" y="'.self::n($y).'" font-size="'.self::n((float) ($o['size'] ?? 13) * self::$text).'" fill="'.($o['fill'] ?? self::MUTED)
             .'" text-anchor="'.($o['anchor'] ?? 'middle').'" font-family="Inter, Hind Siliguri, sans-serif" font-weight="'.($o['weight'] ?? 500).'">'
             .e((string) $s).'</text>';
     }

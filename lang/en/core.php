@@ -727,6 +727,9 @@ return [
     'viz' => [
         'empty' => 'Nothing in this period.',
         'details' => 'Details',
+        // the own looks' board: figures four to a card, charts past the twelfth below (owner, 7 Dec 2026)
+        'glance' => 'At a glance',
+        'more_charts' => 'More charts',
         'today' => 'Today',
         'weekdays' => ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
     ],

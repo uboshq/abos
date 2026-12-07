@@ -204,6 +204,8 @@ final class Ui
                 'listfoot' => 'totals',
                 'hints' => 'keys',
                 'tabs' => 'strip',
+                // ⭐ হোমে গোটা-ব্যবসার বোর্ড, প্রথম পর্দায় বারোটা চার্ট (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts-7-dec) — [[home()]]
+                'home' => 'board',
                 /*
                  * ⭐ আলাদা থিম, navy-র উপর দাঁড়ানো নয় — মালিক, ১৮ নভেম্বর ২০২৬ রাতে: *"এটাই আলাদা থিম … ABOS-এর অরিজিনাল … পরিবর্তন
                  * হলেও এটার পরিবর্তন হবে না … সব একই গ্রুপে বসাও"*। খোলস নিজের ফাইলে (`chrome/blue`), রং নিজের ফাইলে (`Looks/blue`);
@@ -310,6 +312,8 @@ final class Ui
                 // ⭐ নিচের বারে "Notice" চিহ্ন, ঘোষণা না থাকলে স্থির "আজ কোনো জরুরি নোটিশ নেই" — "ABOS"-এর মতোই (মালিক, ২৩ নভেম্বর
                 //   ২০২৬: "অ্যাবস নেভিতে ফুটারের চলমান নোটিশগুলো দেখাচ্ছে না"); চিহ্ন [[chrome/navy.blade.php]]-এর `ticker-start`
                 'ticker' => 'tag',
+                // ⭐ হোমে গোটা-ব্যবসার বোর্ড, প্রথম পর্দায় বারোটা চার্ট (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts-7-dec) — [[home()]]
+                'home' => 'board',
             ],
             /*
              * ⭐ "ABOS" — আগের Rose-এর চাবিতে নতুন রূপ, ১৯ নভেম্বর ২০২৬ থেকে ডিফল্ট (মালিকের অনুমোদিত নমুনা, claude.ai artifact
@@ -652,6 +656,24 @@ final class Ui
     /** ⭐ বাঁয়ের মেনুর দল ভাঁজ করা যায় যে রূপগুলোয় — তিন ABOS রূপ (মালিক, ২০ নভেম্বর ২০২৬); [[menu-fold.js]]-এর `FOLD_LOOKS` একই */
     // ⓘ "ABOS" (navy) রূপেও — নমুনায় (মালিক ৬ ডিসেম্বর ২০২৬) দলের ছোট মাথার ডানে ⌄; একসাথে কাজের বার, জাবেদার ডান কলাম, মেইলের বার, মডিউলের ড্যাশবোর্ডও এই তালিকা পড়ে
     public const FOLD_MENU_LOOKS = ['rose', 'navy', 'blue'];
+
+    /**
+     * ⭐ ABOS-এর নিজের ড্যাশবোর্ড পরে যে রূপগুলো — তিন ABOS রূপ আর Glass ও Material (দুইটাও ABOS-এর নিজের নকশা বহন করে)।
+     * ⓘ মালিক, ৭ ডিসেম্বর ২০২৬ (নমুনা dashboards-8-charts-7-dec "ঠিক আছে"): প্রথম পর্দায় বারোটা চার্ট, চারটা করে তিন সারি; বাকি সব নিচে।
+     * ⛔ নকল রূপ (SAP, Dynamics, Odoo, Oracle …) হুবহু আসলের মতো — সেখানে এই সাজ নেই, কার্ডও আগের ছয়টাই।
+     */
+    public const OWN_DASHBOARD_LOOKS = ['rose', 'navy', 'blue', 'glass', 'material'];
+
+    public static function wearsOwnDashboard(?string $key): bool
+    {
+        return in_array(self::clean($key), self::OWN_DASHBOARD_LOOKS, true);
+    }
+
+    /** ⓘ এই অনুরোধের মানুষটির রূপ — প্রিভিউ আর নিজের বানানো রূপও তার মূল রূপ ধরে ([[LookRegistry::lookFor()]]) */
+    public static function viewerWearsOwnDashboard(): bool
+    {
+        return self::wearsOwnDashboard(LookRegistry::lookFor(LookPreview::orChosen(auth()->user()?->ui)));
+    }
 
     /**
      * ⛔ যে রূপে তিনটা এক করা মডিউল (হিসাব ও অর্থ, বিক্রয়, ক্রয়) **আলাদাই** থাকে — SAP (`tiles`) আর Dynamic।

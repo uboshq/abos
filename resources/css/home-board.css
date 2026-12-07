@@ -3,12 +3,13 @@
    গ্রাফ আগে (৮টা, চারটা করে দুই সারি) → ৮টা ঘর আর বড় টাকার বাক্স → তিন তালিকা → সব প্রতিষ্ঠান → আজ যা করতে হবে → নজরে রাখুন,
    সদ্য যা হয়েছে ([[workspace.home]], [[x-dashboard.board-chart]])।
 
-   ⛔ কেবল "ABOS"-এ (`[data-ui='rose']`, নিচের মোড়ক) — বোর্ডটা কেবল ওই রূপেই আঁকা হয় ([[Ui::home()]]), আর মালিকের নিয়ম
-   (১৯ নভেম্বর ২০২৬): অন্য রূপের নকশা এক পিক্সেলও বদলাবে না।
+   ⛔ কেবল ABOS-এর তিন রূপে (rose, navy, blue — নিচের মোড়ক; navy আর blue ৭ ডিসেম্বর ২০২৬ থেকে, নমুনা dashboards-8-charts) — বোর্ডটা
+   কেবল ওই রূপেই আঁকা হয় ([[Ui::home()]]), আর মালিকের নিয়ম (১৯ নভেম্বর ২০২৬): অন্য রূপের নকশা এক পিক্সেলও বদলাবে না। ⓘ Glass আর
+   Material-এ সোনালি পাড়, রঙিন টালি নয় (তাদের সংজ্ঞা, [[Ui::all()]]) — তাই সেখানে হোম আগের মতো।
    ⓘ মাপ px-এ — এই অ্যাপে 1rem = 20px।
    ───────────────────────────────────────────────────────────────────── */
 
-:root[data-ui='rose'] {
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) {
 
 .hb-section { display: grid; gap: 14px; margin-bottom: 14px; }
 
@@ -193,9 +194,44 @@ a.hb-bar-name { display: block; min-height: 24px; line-height: 24px; }
 .hb-todo-item[data-level='ok'] > b { color: #107c10; }
 
 .hb-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+/* ── ⭐ প্রথম পর্দার বারোটা চার্ট (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts-7-dec) ──────────────────────────────
+   "এক নজরে" কার্ডে চারটা ঘর ২×২; ঘরের মাথায় রঙের দাগ নয় (মালিক, ২ ডিসেম্বর ২০২৬) — রং নামের আগের ছোট বিন্দুতে।
+   টাকার বাক্স ডোনাট হয়ে ছকে — হলুদ পুরো পাড় আগের মতো। */
+.hb-glance-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.hb-glance .hb-tile {
+    border: 1px solid var(--color-border) !important;
+    border-radius: 10px;
+    box-shadow: none;
+    background: var(--color-surface-muted);
+    padding: 7px 10px;
+    min-width: 0;
+}
+.hb-glance .hb-tile .hb-lb { display: block; padding-inline-end: 58px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-glance .hb-tile .hb-lb::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: 6px;
+    border-radius: 50%;
+    background: var(--hb-tone);
+    vertical-align: 1px;
+}
+.hb-glance .hb-tile .hb-v { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-glance .hb-tile .hb-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-glance .hb-tile svg { right: 8px; top: 8px; width: 54px; height: 22px; }
+
+.hb-money { gap: 6px; }
+.hb-money .hb-h { align-items: baseline; }
+.hb-money .hb-h .hb-more { margin-inline-start: auto; }
+.hb-money .hb-donut { grid-template-columns: 120px minmax(0, 1fr); }
+.hb-money .hb-donut svg { width: 120px; height: 120px; }
+.hb-money .hb-io { padding: 4px 10px; font-size: 12px; }
+
 }
 
 /* ⓘ অন্ধকারে রঙের ছোপ গাঢ় জমিনে — একই রং, কম আলো */
-:root[data-ui='rose'][data-theme='dark'] {
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'])[data-theme='dark'] {
     .hb-io, .hb-row, .hb-todo-item { background: color-mix(in srgb, var(--color-surface-muted) 85%, transparent) !important; }
 }

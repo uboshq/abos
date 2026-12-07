@@ -2,49 +2,78 @@
     ⭐ গ্রাফের বোর্ড — মডিউলের ড্যাশবোর্ডের খোলার পর্দা (মালিক, ২০ নভেম্বর ২০২৬; নমুনা 5gynumii আর RoPEayT7 "ok")।
     এক মাপের কার্ড, সারিতে তিনটা (আটটা হলে চারটা); প্রতিটায় শিরোনাম, ডানে বড় অঙ্ক, নিচে এক লাইনের কথা, গ্রাফ, দরকার হলে রঙের নাম।
     ⓘ গ্রাফ সার্ভারেই SVG ([[App\Core\Dashboard\Viz\Svg]]); আঁকার কিছু না থাকলে "এই সময়ে কিছু নেই" — ফাঁকা অক্ষ নয়।
-    ⓘ মাপ আর রং resources/css/viz-board.css-এ; সব রূপে একই (পাতা রূপ চেনে না)।
+    ⓘ মাপ আর রং resources/css/viz-board.css-এ।
+
+    ⭐ ABOS-এর নিজের পাঁচ রূপে (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts-7-dec "ঠিক আছে"): প্রথম বারোটা কার্ড চারটা করে তিন সারিতে,
+      এক পর্দায় (খাড়া পর্দায় দুইটা করে ছয় সারি) — কার্ডের উচ্চতা পর্দা মেপে ([[viz-fit.js]]); বাকি কার্ড "আরও চার্ট"-এর নিচে।
+      "এক নজরে" (`kpis`) কার্ডে চারটা সূচক, প্রতিটা নিজের উৎসে লিংক। ⛔ নকল রূপে আগের ছক হুবহু।
 --}}
 @php
     $vizCards = array_values($vizCards ?? []);
-    $cols = count($vizCards) % 4 === 0 && count($vizCards) % 3 !== 0 ? 4 : 3;
+    $own = \App\Core\Support\Ui::viewerWearsOwnDashboard();
+    $first = $own ? array_slice($vizCards, 0, 12) : $vizCards;
+    $rest = $own ? array_slice($vizCards, 12) : [];
+    $cols = $own ? 4 : (count($vizCards) % 4 === 0 && count($vizCards) % 3 !== 0 ? 4 : 3);
+    $dots = [\App\Core\Engines\Dashboard\Stat::GOOD => '#16a34a', \App\Core\Engines\Dashboard\Stat::WARN => '#eab308',
+        \App\Core\Engines\Dashboard\Stat::BAD => '#e11d48', \App\Core\Engines\Dashboard\Stat::NEUTRAL => '#2160d8'];
 @endphp
 
 @if ($vizCards !== [])
-    <div class="viz-board" data-viz-board style="--viz-cols: {{ $cols }}">
-        @foreach ($vizCards as $card)
-            @php($svg = \App\Core\Dashboard\Viz\Svg::render($card['kind'], $card['data']))
-            {{-- ⓘ data-chart — সব চার্টের সাধারণ চিহ্ন (হোম আর আগের প্যানেলের মতো), তাই চার্টের দাবিগুলো এখানেও চেনে --}}
-            <section class="viz-card" data-viz-card="{{ $card['kind'] }}" data-chart="{{ $card['kind'] }}" style="--viz-edge: {{ $card['colour'] }}">
-                <header class="viz-head">
-                    <h2>{{ $card['title'] }}</h2>
-                    @if ($card['value'] !== '')
-                        <b class="num">{{ $card['value'] }}</b>
+    @foreach (array_values(array_filter([$first, $rest])) as $part => $cards)
+        @if ($part === 1)
+            <h2 class="viz-more-title" data-viz-more-title>{{ __('core.viz.more_charts') }}</h2>
+        @endif
+        <div class="viz-board" data-viz-board @if ($own) data-viz-own @if ($part === 0) data-viz-first @else data-viz-rest @endif @endif style="--viz-cols: {{ $cols }}">
+            @foreach ($cards as $card)
+                @php($svg = $card['kind'] === 'kpis' ? null : \App\Core\Dashboard\Viz\Svg::render($card['kind'], $card['data'], $own ? 1.2 : 1.0))
+                {{-- ⓘ data-chart — সব চার্টের সাধারণ চিহ্ন (হোম আর আগের প্যানেলের মতো), তাই চার্টের দাবিগুলো এখানেও চেনে --}}
+                <section class="viz-card" data-viz-card="{{ $card['kind'] }}" data-chart="{{ $card['kind'] }}" style="--viz-edge: {{ $card['colour'] }}">
+                    <header class="viz-head">
+                        <h2 @if ($own) title="{{ $card['title'] }}" @endif>{{ $card['title'] }}</h2>
+                        @if ($card['value'] !== '')
+                            <b class="num">{{ $card['value'] }}</b>
+                        @endif
+                    </header>
+                    @if ($card['sub'] !== '')
+                        <p class="viz-sub" @if ($own) title="{{ $card['sub'] }}" @endif>{{ $card['sub'] }}</p>
                     @endif
-                </header>
-                @if ($card['sub'] !== '')
-                    <p class="viz-sub">{{ $card['sub'] }}</p>
-                @endif
 
-                @if ($svg === null)
-                    <div class="viz-empty" data-viz-empty>{{ __('core.viz.empty') }}</div>
-                @else
-                    {{-- ⓘ নাম ঘরটায় (চার্টের শিরোনাম), ভিতরের svg সাজ — axe svg-img-alt: নামহীন role="img" ছিল (১ ডিসেম্বর ২০২৬) --}}
-                    <div class="viz-plot" role="img" aria-label="{{ $card['title'] }}">{!! str_replace('role="img"', 'aria-hidden="true"', $svg) !!}</div>
-                @endif
-
-                <footer class="viz-foot">
-                    @if ($card['legend'] !== [] && $svg !== null)
-                        <span class="viz-legend">
-                            @foreach ($card['legend'] as [$name, $colour])
-                                <span><i style="background: {{ $colour }}"></i>{{ $name }}</span>
+                    @if ($card['kind'] === 'kpis')
+                        {{-- ⭐ এক নজরে — প্রতিটা ঘর একটা লিংক; রং কেবল অঙ্কের পাশের বিন্দুতে (মাথায় রঙের দাগ নয়, মালিক ২ ডিসেম্বর ২০২৬) --}}
+                        <div class="viz-kpis" role="list" aria-label="{{ $card['title'] }}">
+                            @foreach ($card['data']['items'] ?? [] as $item)
+                                <a @if ($item['href'] !== '') href="{{ $item['href'] }}" @endif role="listitem" class="viz-kpi" data-viz-kpi data-stat title="{{ $item['hint'] }}">
+                                    <span class="viz-kpi-label">{{ $item['label'] }}</span>
+                                    <span class="viz-kpi-value num"><i aria-hidden="true" style="background: {{ $dots[$item['tone']] ?? $dots['neutral'] }}"></i>{{ $item['value'] }}</span>
+                                    <span @class(['viz-kpi-note', 'is-up' => $item['up'] === true, 'is-down' => $item['up'] === false])>{{ $item['note'] }}</span>
+                                </a>
                             @endforeach
-                        </span>
+                        </div>
+                    @elseif ($svg === null)
+                        <div class="viz-empty" data-viz-empty>{{ __('core.viz.empty') }}</div>
+                    @else
+                        {{-- ⓘ নাম ঘরটায় (চার্টের শিরোনাম), ভিতরের svg সাজ — axe svg-img-alt: নামহীন role="img" ছিল (১ ডিসেম্বর ২০২৬) --}}
+                        <div class="viz-plot" role="img" aria-label="{{ $card['title'] }}{{ $own && $card['value'] !== '' ? ': '.$card['value'] : '' }}">{!! str_replace('role="img"', 'aria-hidden="true"', $svg) !!}</div>
                     @endif
-                    @if ($card['href'] !== '')
-                        <a href="{{ $card['href'] }}" class="viz-more">{{ __('core.viz.details') }} →</a>
+
+                    @if (($card['legend'] !== [] && $svg !== null) || $card['href'] !== '')
+                        <footer class="viz-foot">
+                            @if ($card['legend'] !== [] && $svg !== null)
+                                <span class="viz-legend">
+                                    @foreach ($card['legend'] as [$name, $colour])
+                                        <span><i style="background: {{ $colour }}"></i>{{ $name }}</span>
+                                    @endforeach
+                                </span>
+                            @endif
+                            @if ($card['href'] !== '')
+                                <a href="{{ $card['href'] }}" class="viz-more">{{ __('core.viz.details') }} →</a>
+                            @endif
+                        </footer>
+                    @elseif (! $own)
+                        <footer class="viz-foot"></footer>
                     @endif
-                </footer>
-            </section>
-        @endforeach
-    </div>
+                </section>
+            @endforeach
+        </div>
+    @endforeach
 @endif
