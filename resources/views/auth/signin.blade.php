@@ -154,10 +154,25 @@
 
         {{-- ফর্ম — পাতার আসল কাজ, তাই <main> --}}
         <main>
-            <div>
+            <div data-card-body>
 
                 {{-- ⭐ কার্ডের ভিতরটা অবস্থা ধরে — লগইন, তালা, দ্বিতীয় ধাপ, পাসওয়ার্ড ভুলে গেছি (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬; [[auth._card]]) --}}
                 @include('auth._card')
+            </div>
+
+            {{--
+                ⭐ আঙুল বা মুখ মিলে গেলে — "স্বাগতম", "ড্যাশবোর্ড খুলছে…", শেষ প্রবেশ আর "এটা আমি নই" (নমুনা, পর্দা ১৯)।
+                ⓘ সার্ভারের উত্তর থেকে ভরে [[signin-passkey.js]] (`showSignedIn`), কার্ডের ভিতরটা লুকিয়ে; দেড় সেকেন্ড পরে পাতা।
+                "এটা আমি নই" — আমার ডিভাইস পাতায়, সতর্কবার্তাসহ (`?not_me=1`)।
+            --}}
+            <div class="sig-okstate" data-passkey-in hidden>
+                <div class="sig-tick" aria-hidden="true">✓</div>
+                <h2 class="sig-tt" data-in-welcome role="status"></h2>
+                <p class="sig-ts">{{ __('auth.card.opening') }}</p>
+                <p class="sig-last" data-in-last-box hidden>
+                    {{ __('auth.card.last_sign_in') }} <span data-in-last></span><br>
+                    <a href="{{ route('me.devices', ['not_me' => 1]) }}" class="sig-link sig-link--warn" data-in-not-me>{{ __('auth.card.not_me') }}</a>
+                </p>
             </div>
         </main>
 

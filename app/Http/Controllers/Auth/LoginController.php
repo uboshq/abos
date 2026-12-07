@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Core\Security\CredentialCheck;
+use App\Core\Security\IdleClock;
+use App\Core\Security\LastSignIn;
 use App\Core\Security\LoginLock;
 use App\Core\Security\MfaCodeRequired;
 use App\Core\Security\MfaService;
@@ -60,6 +62,8 @@ class LoginController extends Controller
         private readonly MfaService $mfa,
         private readonly TrustedComputers $trusted,
         private readonly PasskeyService $passkeys,
+        private readonly IdleClock $idle,
+        private readonly LastSignIn $lastSignIn,
     ) {}
 
     /**
@@ -115,6 +119,30 @@ class LoginController extends Controller
             }
 
             return ['step' => 'two_step', 'who' => $who];
+        }
+
+        /*
+         * ⭐ নিরাপত্তার জন্য বেরিয়ে গেছেন — কে, কত মিনিট; আবার ঢুকলে যে পাতায় ছিলেন সেখানেই (নমুনা, পর্দা ২৬; [[LogsOutWhenIdle]])।
+         * ⓘ দ্বিতীয় ধাপের পরে মাপা — পাসওয়ার্ড মিলে কোড বাকি থাকলে কোডের ঘরই। ভুল পাসওয়ার্ডের পরেও এই পর্দা (ভুলের
+         * বার্তাসহ); "বদলান" ([[restart()]]) বা `?other=1`-এ সাধারণ কার্ড। নতুন ঢোকা ([[IdleClock::start()]]) চিহ্নটা মোছে।
+         */
+        $idle = $request->session()->get(IdleClock::AFTER);
+
+        if (is_array($idle) && $request->query('other') !== '1') {
+            $who = User::query()->find((int) ($idle['user'] ?? 0));
+
+            if ($who !== null && $who->is_active) {
+                return [
+                    'step' => 'idle',
+                    'who' => $who,
+                    'typed' => (string) ($who->login_id ?: ($who->email ?: $who->mobile)),
+                    'minutes' => (int) ($idle['minutes'] ?? 0),
+                    'hasPasskey' => $this->passkeys->has($who),
+                    'remember' => (string) $request->cookie(self::REMEMBERED_ID, '') !== '',
+                ];
+            }
+
+            $request->session()->forget(IdleClock::AFTER);
         }
 
         if ($request->query('via') === 'authenticator') {
@@ -316,12 +344,24 @@ class LoginController extends Controller
 
         $request->session()->forget([self::PENDING, self::LOCKED]);
 
+        // ⓘ আগের ঢোকা — এই ঢোকা খাতায় বসার আগে পড়া ([[LastSignIn]])
+        $last = $this->lastSignIn->lineFor($user);
+
         Auth::login($user);
         $request->session()->regenerate();
+        $this->idle->start($request);
 
         $this->credentials->recordSuccess((string) ($user->login_id ?: ($user->email ?: $user->name)), $user);
 
-        return response()->json(['redirect' => redirect()->intended(route('dashboard'))->getTargetUrl()]);
+        /*
+         * ⭐ "স্বাগতম, রহিম ভাই" · "ড্যাশবোর্ড খুলছে…" · গত লগইন · "এটা আমি নই" — কার্ডে এক মুহূর্ত, তারপর পাতা (নমুনা, পর্দা ১৯)।
+         */
+        return response()->json([
+            'redirect' => redirect()->intended(route('dashboard'))->getTargetUrl(),
+            'welcome' => __('auth.card.welcome', ['name' => $user->name]),
+            'last' => $last,
+            'notMe' => route('me.devices', ['not_me' => 1]),
+        ]);
     }
 
     /**
@@ -330,7 +370,7 @@ class LoginController extends Controller
      */
     public function restart(Request $request): RedirectResponse
     {
-        $request->session()->forget([self::PENDING, self::LOCKED]);
+        $request->session()->forget([self::PENDING, self::LOCKED, IdleClock::AFTER]);
 
         return redirect()->route('login');
     }
@@ -388,6 +428,9 @@ class LoginController extends Controller
     {
         Auth::login($user, $remember);
         $request->session()->regenerate();
+
+        // ⭐ লগইনের দরজা পেরোল — কোম্পানির নীতির মিনিটের ঘড়ি শুরু ([[IdleClock]], পর্দা ২৬)
+        $this->idle->start($request);
 
         /*
          * ⭐ "মনে রাখুন" মানে আইডিও — মালিক, ২ অক্টোবর ২০২৬: *"mone rakun butam thakar poreo id aber likte hoy keno?"*

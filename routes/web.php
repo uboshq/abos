@@ -210,6 +210,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/me/computers/{computer}', [\App\Http\Controllers\PasskeyController::class, 'forgetComputer'])
         ->whereUuid('computer')->name('me.computers.forget');
 
+    // ⭐ "আছি" — অনেকক্ষণ কিছু না করলে বেরিয়ে যাওয়ার ঘড়ি (লগইনের নমুনা, পর্দা ২৬; [[IdleClock]]); ⓘ ব্রাউজার মিনিটে একবার
+    Route::post('/idle/alive', \App\Http\Controllers\IdleAliveController::class)
+        ->middleware('throttle:6,1,idle-alive')->name('idle.alive');
+
     /*
      * সংরক্ষিত দৃশ্য — নিজের ছাঁকনি, নাম দিয়ে রাখা।
      *

@@ -15,6 +15,7 @@
         passkey_first             পর্দা ১৭/১৮/২০  [[auth.card.passkey-first]] ([[LoginController::card()]])
         passkey_offer / _on       পর্দা ১৪–১৫ / ১৬ [[auth.card.passkey-offer]] / [[auth.card.passkey-on]] ([[PasskeyController]])
         devices                   পর্দা ২৭        [[auth.card.devices]] — চওড়া বোর্ড
+        idle                      পর্দা ২৬        [[auth.card.idle]] ([[LogsOutWhenIdle]], [[LoginController::card()]])
 --}}
 @switch($step ?? 'sign_in')
     @case('locked')
@@ -52,6 +53,9 @@
         @break
     @case('devices')
         @include('auth.card.devices')
+        @break
+    @case('idle')
+        @include('auth.card.idle')
         @break
     @default
         @include('auth._form')

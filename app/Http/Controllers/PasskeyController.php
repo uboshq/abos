@@ -123,6 +123,8 @@ class PasskeyController extends Controller
             'computers' => $this->trusted->liveFor($user),
             'twoStep' => $this->mfa->isOn($user),
             'codesLeft' => $this->mfa->recoveryCodesLeft($user),
+            // ⭐ "এটা আমি নই" — মিলে যাওয়ার পর্দার শেষ প্রবেশ চিনতে পারেননি (পর্দা ১৯): কী করবেন, উপরে লাল ঘরে
+            'notMe' => $request->query('not_me') === '1',
         ]);
     }
 

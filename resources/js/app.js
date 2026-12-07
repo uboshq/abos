@@ -44,6 +44,7 @@ import { bottomNav } from './bottom-nav.js'
 import documentScan from './document-scan.js'
 import { listenForColumnChoice } from './columns.js'
 import { listenForFreshData } from './live.js'
+import { watchIdle } from './idle-watch.js'
 import { guardAllBranchesView } from './all-branches-view.js'
 import { pageSkeleton } from './page-skeleton.js'
 import { installCounterMode } from './counter-mode.js'
@@ -204,6 +205,9 @@ listenForColumnChoice()
 // ⭐ রিয়েল-টাইম সিঙ্ক — অন্য কেউ কিছু লিখলে খোলা পাতার বদলানো অংশ নিজে বসে, ১০ সেকেন্ডে (মালিক, ১১ অক্টোবর ২০২৬)
 Alpine.plugin(morph)
 listenForFreshData(document, window.fetch.bind(window), (from, to, options) => Alpine.morph(from, to, options))
+
+// ⭐ অনেকক্ষণ কিছু না করলে বেরিয়ে যাওয়া — "আছি" জানানো আর মিনিট পেরোলে পাতা আবার খোলা (লগইনের নমুনা, পর্দা ২৬; [[idle-watch.js]])
+watchIdle()
 
 /*
  * ⛔ ছাপা ও "বদলালেই জমা" — CSP ইনলাইন হ্যান্ডলার চালাতে দেয় না।

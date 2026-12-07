@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { creationOptions, credentialJson, fromB64u, passkeyAdd, requestOptions, signinPasskey, toB64u } from './signin-passkey.js'
+import { creationOptions, credentialJson, fromB64u, passkeyAdd, requestOptions, showSignedIn, signinPasskey, toB64u } from './signin-passkey.js'
 
 /*
  * ⭐ আঙুল বা মুখ — ব্রাউজারের বার্তাবাহক (লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, ধাপ গ) — [[signin-passkey.js]]।
@@ -110,5 +110,49 @@ describe('পর্দার অবস্থা', () => {
 
         expect(a.failed).toBe(true)
         expect(a.waiting).toBe(false)
+    })
+})
+
+// ⭐ মিলে গেলে — স্বাগতম, শেষ প্রবেশ, "এটা আমি নই" (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ১৯)
+describe('মিলে যাওয়ার পর্দা', () => {
+    function card () {
+        document.body.innerHTML = `<main><div data-card-body>form</div>
+            <div data-passkey-in hidden><h2 data-in-welcome></h2>
+            <p data-in-last-box hidden><span data-in-last></span><a data-in-not-me href="/x"></a></p></div></main>`
+    }
+
+    it('কার্ডের ভিতরটা সরে, স্বাগতম আর শেষ প্রবেশ বসে — লেখা হিসেবে, HTML নয়', () => {
+        card()
+        const shown = showSignedIn(document, { welcome: 'স্বাগতম, <b>রহিম</b>', last: 'গতকাল · Chrome · Windows', notMe: '/me/devices?not_me=1' })
+
+        expect(shown).toBe(true)
+        expect(document.querySelector('[data-card-body]').hidden).toBe(true)
+        expect(document.querySelector('[data-passkey-in]').hidden).toBe(false)
+        expect(document.querySelector('[data-in-welcome]').textContent).toBe('স্বাগতম, <b>রহিম</b>')
+        expect(document.querySelector('[data-in-welcome] b')).toBeNull()
+        expect(document.querySelector('[data-in-last-box]').hidden).toBe(false)
+        expect(document.querySelector('[data-in-last]').textContent).toBe('গতকাল · Chrome · Windows')
+        expect(document.querySelector('[data-in-not-me]').getAttribute('href')).toBe('/me/devices?not_me=1')
+    })
+
+    it('আগে কখনো ঢোকেননি — শেষ প্রবেশের ঘর থাকে না', () => {
+        card()
+        showSignedIn(document, { welcome: 'স্বাগতম', last: null })
+
+        expect(document.querySelector('[data-in-last-box]').hidden).toBe(true)
+    })
+
+    it('পর্দাটা না থাকলে না বলে — তখন সরাসরি পাতা', () => {
+        document.body.innerHTML = '<main></main>'
+
+        expect(showSignedIn(document, { welcome: 'x' })).toBe(false)
+    })
+
+    it('মিলে যাওয়ার পরে বোতামগুলো আর দেখা যায় না', () => {
+        const p = signinPasskey()
+        p.state = 'in'
+
+        expect(p.idle).toBe(false)
+        expect(p.waiting).toBe(false)
     })
 })

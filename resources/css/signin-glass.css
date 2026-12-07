@@ -242,6 +242,14 @@ html.sig-dark .sig-card .sig-key { color: #fff; }
 .sig-fg { margin-top: 8px; text-align: end; }
 .sig-okstate { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0 6px; }
 .sig-tick { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 8px; border-radius: 50%; background: #15803d; color: #fff; font-size: 30px; box-shadow: 0 0 0 8px #dcfce7; }
+/* ⭐ মিলে গেলে — শেষ প্রবেশ আর "এটা আমি নই" (পর্দা ১৯); অনেকক্ষণ পরে "আমার ডিভাইস"-এর সতর্কতা */
+.sig-okstate[hidden], .sig-last[hidden] { display: none; }
+.sig-last { margin-top: 8px; padding: 6px 10px; border: 1px solid var(--sig-line); border-radius: 8px; background: #fff; font-size: 12px; line-height: 1.7; color: #475569; text-align: center; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sig-link--warn { color: #b91c1c; }
+.sig-warnbar { margin: 12px 20px 0; padding: 10px 14px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; color: #991b1b; font-size: 13px; line-height: 1.6; }
+.sig-warnbar b { font-weight: 700; }
+html.sig-dark .sig-card :is(.sig-last, .sig-last span) { color: #475569 !important; text-shadow: none !important; }
+html.sig-dark .sig-card .sig-last a.sig-link--warn { color: #b91c1c !important; text-shadow: none !important; }
 
 .sig-board { overflow: hidden; border-radius: 16px; background: #fff; color: #0f172a; box-shadow: 0 16px 40px rgb(15 23 42 / .12); }
 .sig-bh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 20px; border-bottom: 1px solid #e2e8f0; }

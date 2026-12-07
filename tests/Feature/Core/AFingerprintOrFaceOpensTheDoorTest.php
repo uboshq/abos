@@ -85,6 +85,50 @@ final class AFingerprintOrFaceOpensTheDoorTest extends TestCase
         $this->assertSame(1, $key->fresh()->sign_count);
     }
 
+    /**
+     * ⭐ মিলে গেলে — "স্বাগতম, …", শেষ প্রবেশ (এই ঢোকার **আগেরটা**) আর "এটা আমি নই" (নমুনা, পর্দা ১৯; [[LastSignIn]])।
+     */
+    public function test_the_welcome_names_the_person_and_the_sign_in_before_this_one(): void
+    {
+        $this->addPasskey();
+        auth()->logout();
+        $this->flushSession();
+
+        $this->user->forceFill(['name' => 'রহিম'])->save();
+        \App\Models\LoginAttempt::query()->create([
+            'user_id' => $this->user->id,
+            'identifier' => 'rahim@abos.test',
+            'succeeded' => true,
+            'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+            'place' => 'ময়মনসিংহ',
+        ]);
+
+        $options = $this->postJson(route('login.passkey.options'))->json();
+        $done = $this->postJson(route('login.passkey'), $this->assertion($options['challenge']))->assertOk()->json();
+
+        $this->assertSame(__('auth.card.welcome', ['name' => 'রহিম']), $done['welcome']);
+        $this->assertStringContainsString('Chrome · Windows', (string) $done['last']);
+        $this->assertStringContainsString('ময়মনসিংহ', (string) $done['last']);
+        $this->assertSame(route('me.devices', ['not_me' => 1]), $done['notMe']);
+
+        // ⓘ "এটা আমি নই" — আমার ডিভাইস পাতার উপরে কী করবেন
+        $this->get($done['notMe'])->assertOk()->assertSee(__('auth.devices.not_me_title'));
+        $this->get(route('me.devices'))->assertOk()->assertDontSee(__('auth.devices.not_me_title'));
+    }
+
+    public function test_the_first_sign_in_ever_has_no_last_line(): void
+    {
+        $this->addPasskey();
+        auth()->logout();
+        $this->flushSession();
+        \App\Models\LoginAttempt::query()->where('user_id', $this->user->id)->delete();
+
+        $options = $this->postJson(route('login.passkey.options'))->json();
+        $done = $this->postJson(route('login.passkey'), $this->assertion($options['challenge']))->assertOk()->json();
+
+        $this->assertNull($done['last']);
+    }
+
     public function test_two_step_is_not_asked_again_after_a_passkey(): void
     {
         $this->turnOnTwoStep();

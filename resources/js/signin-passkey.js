@@ -91,6 +91,34 @@ async function post (url, body) {
     return res.json()
 }
 
+/** মিলে যাওয়ার পর্দা কতক্ষণ — নমুনা: "এক সেকেন্ডে ড্যাশবোর্ড"; শেষ প্রবেশের লাইনটা পড়ার সময়টুকু */
+export const SIGNED_IN_MS = 1500
+
+/**
+ * ⭐ মিলে গেলে — কার্ডের ভিতরটা সরে "স্বাগতম, …", "ড্যাশবোর্ড খুলছে…", শেষ প্রবেশ, "এটা আমি নই" (নমুনা, পর্দা ১৯)।
+ * ⓘ মার্কআপ [[auth.signin]]-এ (`data-passkey-in`), লেখা সার্ভারের উত্তর থেকে — textContent, HTML কখনো নয়।
+ * ফেরে: পর্দাটা দেখানো গেল কি না (না গেলে সরাসরি পাতা)।
+ */
+export function showSignedIn (doc, done) {
+    const box = doc.querySelector('[data-passkey-in]')
+    if (! box) return false
+
+    const body = doc.querySelector('[data-card-body]')
+    if (body) body.hidden = true
+
+    box.hidden = false
+    box.querySelector('[data-in-welcome]').textContent = done.welcome || ''
+
+    const lastBox = box.querySelector('[data-in-last-box]')
+    if (done.last) {
+        box.querySelector('[data-in-last]').textContent = done.last
+        if (done.notMe) box.querySelector('[data-in-not-me]').href = done.notMe
+        lastBox.hidden = false
+    }
+
+    return true
+}
+
 /**
  * ঢোকা — `data-options`, `data-verify` ঠিকানা ব্লেডে।
  * state: 'idle' → 'waiting' (পর্দা ১৮) → মিললে ড্যাশবোর্ড; না মিললে 'failed' (পর্দা ২০)।
@@ -114,7 +142,7 @@ export function signinPasskey () {
             return this.chooser ? 'true' : 'false'
         },
         get idle () {
-            return this.state !== 'waiting'
+            return this.state === 'idle' || this.state === 'failed'
         },
         get unsupported () {
             return ! supported()
@@ -141,7 +169,12 @@ export function signinPasskey () {
                 const cred = await navigator.credentials.get({ publicKey: requestOptions(options), signal: this.abort.signal })
                 const done = await post(holder.dataset.verify, credentialJson(cred))
 
-                window.location.assign(done.redirect)
+                this.state = 'in'
+                if (showSignedIn(document, done)) {
+                    window.setTimeout(() => window.location.assign(done.redirect), SIGNED_IN_MS)
+                } else {
+                    window.location.assign(done.redirect)
+                }
             } catch (e) {
                 this.state = 'failed'
             }

@@ -12,6 +12,7 @@
     @param \Illuminate\Support\Collection $computers  [[TrustedComputers::liveFor()]]
     @param bool                           $twoStep
     @param int                            $codesLeft
+    @param bool                           $notMe      "এটা আমি নই" থেকে এলেন (পর্দা ১৯)
 --}}
 @php
     $facts = app(\App\Core\Services\ProfileFacts::class);
@@ -35,6 +36,10 @@
             </p>
         </div>
     </div>
+
+    @if ($notMe ?? false)
+        <p role="alert" class="sig-warnbar"><b>{{ __('auth.devices.not_me_title') }}</b> {{ __('auth.devices.not_me_lead') }}</p>
+    @endif
 
     @if (session('status'))
         <p role="status" class="sig-ok-note sig-board-note">{{ session('status') }}</p>

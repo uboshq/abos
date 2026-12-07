@@ -226,6 +226,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
             ResolveCompanyContext::class,
 
+            // ⭐ কোম্পানির নীতির মিনিট কিছু না করলে বেরিয়ে যাওয়া (লগইনের নমুনা ৭ ডিসেম্বর ২০২৬, পর্দা ২৬) — প্রসঙ্গের পরে, কারণ নীতিটা
+            // কোম্পানির সেটিং; বাকি সব কাজের আগে, যাতে মেয়াদ-পেরোনো সেশন কিছুই না ছোঁয়
+            \App\Http\Middleware\LogsOutWhenIdle::class,
+
             // ⭐ কে কোন পাতা খুলল বা কী নামাল — কোপাইলটের খাতায় (মালিক, ১১ নভেম্বর ২০২৬); উত্তর তৈরির পরে লেখে, কাজ আটকায় না
             \App\Http\Middleware\RecordsVisits::class,
 
