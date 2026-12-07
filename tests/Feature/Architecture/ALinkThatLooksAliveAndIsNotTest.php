@@ -111,7 +111,7 @@ final class ALinkThatLooksAliveAndIsNotTest extends TestCase
     {
         $out = [];
 
-        foreach (Route::getRoutes() as $route) {
+        foreach (Route::getRoutes()->getRoutes() as $route) {
             $name = $route->getName();
 
             if ($name === null || ! str_ends_with($name, '.report.show')) {

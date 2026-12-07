@@ -721,12 +721,6 @@ parameters:
 			path: app/Modules/SystemAdmin/Services/ScheduledReportRunner.php
 
 		-
-			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: tests/Feature/Architecture/ALinkThatLooksAliveAndIsNotTest.php
-
-		-
 			message: '#^Call to function method_exists\(\) with App\\Models\\Company\|App\\Models\\User and ''auditBranchId'' will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -757,40 +751,16 @@ parameters:
 			path: tests/Feature/Architecture/BothLanguagesSayTheSameThingTest.php
 
 		-
-			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: tests/Feature/Architecture/EveryListScreenPaginatesTest.php
-
-		-
-			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: tests/Feature/Architecture/EveryPolicyRuleIsActuallyReachedTest.php
-
-		-
 			message: '#^Call to function array_key_exists\(\) with non\-falsy\-string and array\{\} will always evaluate to false\.$#'
 			identifier: function.impossibleType
 			count: 1
 			path: tests/Feature/Architecture/EveryPolicyRuleIsActuallyReachedTest.php
 
 		-
-			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: tests/Feature/Architecture/EveryPortalScreenAsksTheNarrowPathTest.php
-
-		-
 			message: '#^Method Tests\\Feature\\Architecture\\EveryRawQueryNamesItsCompanyTest\:\:phpFilesIn\(\) should return list\<string\> but returns list\<Symfony\\Component\\Finder\\SplFileInfo\>\.$#'
 			identifier: return.type
 			count: 1
 			path: tests/Feature/Architecture/EveryRawQueryNamesItsCompanyTest.php
-
-		-
-			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: tests/Feature/Architecture/EveryRouteIsGuardedTest.php
 
 		-
 			message: '#^Call to function array_key_exists\(\) with non\-falsy\-string and array\{\} will always evaluate to false\.$#'
@@ -803,12 +773,6 @@ parameters:
 			identifier: isset.offset
 			count: 1
 			path: tests/Feature/Architecture/NobodyAsksTheDatabaseWhatDayItIsTest.php
-
-		-
-			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: tests/Feature/Architecture/TheMenuAsksWhatTheRouteAsksTest.php
 
 		-
 			message: '#^Offset ''discount_percent'' does not exist on string\.$#'
@@ -905,12 +869,6 @@ parameters:
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Feature/Modules/CustomerTest.php
-
-		-
-			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: tests/Feature/Modules/Finance/EveryFinanceScreenIsOnTheMapTest.php
 
 		-
 			message: '#^Method Tests\\Feature\\Modules\\FreeGoodsTest\:\:floorQty\(\) is unused\.$#'
@@ -1055,12 +1013,6 @@ parameters:
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Feature/Modules/SupplierTest.php
-
-		-
-			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: tests/Feature/Modules/TheBackupRanWhereNobodyCouldSeeItTest.php
 
 		-
 			message: '#^Offset 0 does not exist on array\{\}\.$#'

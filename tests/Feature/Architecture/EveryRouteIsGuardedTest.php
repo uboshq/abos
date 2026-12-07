@@ -877,7 +877,7 @@ class EveryRouteIsGuardedTest extends TestCase
     {
         $ours = [];
 
-        foreach (Router::getRoutes() as $route) {
+        foreach (Router::getRoutes()->getRoutes() as $route) {
             $ours[] = $route;
         }
 
