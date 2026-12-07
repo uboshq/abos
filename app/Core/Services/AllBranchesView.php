@@ -89,6 +89,17 @@ final class AllBranchesView
         'mfa.begin',
         'mfa.confirm',
         'mfa.destroy',
+        // ⓘ লগইনের নতুন নিজের দরজা (লগইনের নমুনা ৭ ডিসেম্বর ২০২৬) — আঙুল/মুখ, ব্যাকআপ কোড, আমার ডিভাইস, আর "আছি"।
+        //    ⛔ demo, ৮ ডিসেম্বর: "সব শাখা"-তে "যোগ করুন" ৪০৯ পেত; আর `idle.alive` ৪০৯ পেলে কাজ চলতে চলতেই বের করে দিত।
+        'mfa.codes',
+        'passkey.later',
+        'passkey.never',
+        'passkey.options',
+        'passkey.store',
+        'me.passkeys.forget',
+        'me.devices.sign_out',
+        'me.computers.forget',
+        'idle.alive',
         'governance.session.others',
         'governance.session.destroy',
         'system_admin.look.preview',

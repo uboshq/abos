@@ -22,6 +22,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    {{-- ⛔ আঙুল/মুখের JSON ডাকের CSRF ([[signin-passkey.js]] `post()`) — আমার ডিভাইস পাতায় কোনো ফর্ম না থাকলে (চাবি, ফোন, দুই ধাপ
+         কিছুই নেই) `_token` ঘর থাকত না, আর "যোগ করুন" ৪১৯ পেত (demo-তে ধরা, ৮ ডিসেম্বর ২০২৬) --}}
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $pageTitle ?? __('auth.sign_in') }} — ABOS</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <x-view-transition-quiet />
