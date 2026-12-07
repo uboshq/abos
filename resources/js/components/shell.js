@@ -512,10 +512,11 @@ export function launcher () {
 
             if (! this.railButton() || ! card) return
 
-            const over = card.getBoundingClientRect().bottom - (window.innerHeight - 8)
+            const box = card.getBoundingClientRect()
+            const over = box.bottom - (window.innerHeight - 8)
 
             if (over > 0) {
-                const top = Math.max(8, card.getBoundingClientRect().top - over)
+                const top = Math.max(8, box.top - over)
 
                 this.panel = this.panel.replace(/top: \d+px/, `top: ${Math.round(top)}px`)
             }

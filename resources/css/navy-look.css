@@ -90,6 +90,9 @@
     :root[data-ui='navy'] [data-launcher-panel] { max-height: calc(100dvh - 16px) !important; }
     :root[data-ui='navy'] [data-launcher-panel] [data-launcher-row] { grid-template-columns: repeat(var(--launcher-cols, 3), minmax(0, 1fr)); }
     :root[data-ui='navy'] [data-launcher-panel] [data-launcher-tile] { padding-block: 8px 6px; }
+    /* ⓘ খোলা তালিকা দিনের সতর্কবার্তার (z-40, [[shell.day-check]]) উপরে — তালিকা বারের ভিতরে, আর বারের স্তর z-30; কেবল খোলা থাকলে বার উঠে আসে
+       (Abos team-এর পরীক্ষা, ৭ ডিসেম্বর ২০২৬: ১০২৪/৭৬৮-এ বার্তাটা তালিকার অর্ধেক ঢেকে দিত) */
+    :root[data-ui='navy'] header[data-topbar]:has([data-module-launcher-sheet]:not([x-cloak]):not([style*='display: none'])) { z-index: 60; }
 }
 :root[data-ui='navy'] nav[data-rail] [data-rail-launcher] { margin-bottom: 2px; }
 :root[data-ui='navy'] nav[data-rail] [data-rail-launcher]:hover [data-rail-launcher-tile],
