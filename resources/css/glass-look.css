@@ -434,7 +434,7 @@
     border: 1px solid rgb(255 255 255 / .35) !important; border-radius: 22px !important;
     box-shadow: inset 1px 1px 0 rgb(255 255 255 / .45), 0 24px 60px rgb(10 0 22 / .5) !important;
 }
-:root[data-ui='glass'] [data-day-popup] > section > header { background: rgb(255 176 64 / .22) !important; border-color: rgb(255 255 255 / .2) !important; }
+:root[data-ui='glass'] [data-day-popup] > section > [data-day-popup-head] { background: rgb(255 176 64 / .22) !important; border-color: rgb(255 255 255 / .2) !important; }
 :root[data-ui='glass'] [data-day-popup] :is(h2, p, span, li, a, button) { color: #fff; text-shadow: none; }
 /* ⓘ নোটিশের ভিতরের হলুদ ফিতাও কাচে — হালকা জমিনে সাদা লেখা ফিকে ছিল (demo, ২ ডিসেম্বর রাত) */
 :root[data-ui='glass'] [data-day-popup] {
