@@ -38,6 +38,9 @@ class MfaService
             'mfa_recovery_codes' => null,
         ])->save();
 
+        // ⛔ নতুন চাবি মানে পুরনো বিশ্বাস শেষ — [[turnOff()]]-এর একই কারণ
+        app(TrustedComputers::class)->forgetAll($user);
+
         return $secret;
     }
 
@@ -215,5 +218,9 @@ class MfaService
             'mfa_confirmed_at' => null,
             'mfa_recovery_codes' => null,
         ])->save();
+
+        // ⛔ বিশ্বস্ত কম্পিউটারও যায় — নতুন করে বসানো দুই ধাপে পুরনো "৩০ দিন আর চাইবে না" টিকে থাকলে নতুন তালাটা
+        // ঐ কম্পিউটারে কোনোদিন চাওয়াই হত না ([[TrustedComputers]], মালিকের লগইনের নমুনা ৭ ডিসেম্বর ২০২৬)
+        app(TrustedComputers::class)->forgetAll($user);
     }
 }

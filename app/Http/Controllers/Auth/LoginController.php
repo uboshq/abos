@@ -5,12 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Core\Security\CredentialCheck;
+use App\Core\Security\LoginLock;
 use App\Core\Security\MfaCodeRequired;
+use App\Core\Security\MfaService;
+use App\Core\Security\TrustedComputers;
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Assistant\Support\Device;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -29,26 +35,73 @@ class LoginController extends Controller
     /** "মনে রাখুন"-এর আইডির কুকি — কেবল আইডি, পাসওয়ার্ড কখনো নয় */
     public const REMEMBERED_ID = 'abos_remembered_id';
 
-    public function __construct(private readonly CredentialCheck $credentials) {}
+    /**
+     * ⭐ পাসওয়ার্ড মিলেছে, কোড বাকি — সেশনে কে অপেক্ষায় (মালিকের লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ১২)।
+     * ⓘ আইডি, টাইপ করা নাম, "মনে রাখুন", আর কতক্ষণ — পাসওয়ার্ড কখনো নয়।
+     */
+    public const PENDING = 'login.pending';
+
+    /** ⭐ কোন নামে তালা পড়েছে — কার্ড তালার পর্দা আর উল্টো-গণনা দেখায় (নমুনা, পর্দা ৫)। */
+    public const LOCKED = 'login.locked';
+
+    /** অপেক্ষার আয়ু — পাঁচ মিনিটে কোড না দিলে আবার পাসওয়ার্ড থেকে। */
+    public const PENDING_MINUTES = 5;
+
+    public function __construct(
+        private readonly CredentialCheck $credentials,
+        private readonly LoginLock $lock,
+        private readonly MfaService $mfa,
+        private readonly TrustedComputers $trusted,
+    ) {}
 
     /**
      * ⭐ লগইনের একটাই পাতা — কাচের কার্ড (মালিক, ৭ ডিসেম্বর ২০২৬: "ওয়েলকাম পেজ যেটা আছে লগইন পেজের আগে যেটা আসে এই
      *   পেজটাকে টোটালি ডিলিট করে দাও")।
      * ⛔ আগে নতুন ব্রাউজার আগে আটটা বৈশিষ্ট্যের "পূর্ণ দরজা" দেখত (`auth.login`), আর ব্রাউজারে `abos_returning` কুকি বসলে
      *   তবে এই কার্ড। সেই পাতা, কুকি আর `?full` পথ — তিনটাই মোছা; এখন সবাই প্রথম দিন থেকেই এটা দেখেন।
+     *
+     * ⭐ কার্ডের ভিতরটা অবস্থা ধরে বদলায় — মালিকের অনুমোদিত নমুনা, ৭ ডিসেম্বর ২০২৬ ("সব পর্দা, ক্রমে"):
+     *   তালা (পর্দা ৫) · দ্বিতীয় ধাপ (১২) · Authenticator দিয়ে ঢোকা (১১) · সাধারণ (১)। ⓘ সব একই কার্ডে, নতুন পাতা নয়।
      */
-    public function show(): View
+    public function show(Request $request): View
     {
-        return view('auth.signin');
+        return view('auth.signin', $this->card($request));
     }
 
     /**
      * `/signin` — পুরনো বুকমার্ক আর ভুল লগইনের "ফেরত যাও" ঠিকানা; একই পাতা।
      * ⓘ redirect নয়: ভুল পাসওয়ার্ডের বার্তা (flash) একটা বাড়তি লাফে হারিয়ে যেত।
      */
-    public function calm(): View
+    public function calm(Request $request): View
     {
-        return $this->show();
+        return $this->show($request);
+    }
+
+    /**
+     * কার্ডের কোন অবস্থা — আর তার জন্য যা লাগে।
+     *
+     * @return array<string, mixed>
+     */
+    private function card(Request $request): array
+    {
+        $locked = (string) $request->session()->get(self::LOCKED, '');
+
+        if ($locked !== '') {
+            $until = $this->lock->until($locked);
+
+            if ($until !== null) {
+                return ['step' => 'locked', 'lockedUntil' => $until];
+            }
+
+            // ⓘ সময় পেরিয়েছে — তালার পর্দা আর নয়, সাধারণ কার্ড
+            $request->session()->forget(self::LOCKED);
+        }
+
+        if (($who = $this->pendingUser($request)) !== null) {
+            return ['step' => 'two_step', 'who' => $who];
+        }
+
+        return ['step' => $request->query('via') === 'authenticator' ? 'authenticator' : 'sign_in'];
     }
 
     public function store(Request $request): RedirectResponse
@@ -57,7 +110,12 @@ class LoginController extends Controller
             'identifier' => ['required', 'string', 'max:191'],
             'password' => ['required', 'string'],
             'remember' => ['nullable', 'boolean'],
+            // ⭐ "এই কম্পিউটারে ৩০ দিন আর চাইবে না" — টিক শুরুতে খালি (মালিকের নমুনা, পর্দা ১১)
+            'trust' => ['nullable', 'boolean'],
         ]);
+
+        // ⓘ নতুন চেষ্টা মানে পুরনো অপেক্ষা আর তালার পর্দা শেষ — নইলে অন্য নামে ঢুকতে গেলেও আগের মানুষের কোডের ঘর আসত
+        $request->session()->forget([self::PENDING, self::LOCKED]);
 
         /*
          * যাচাইটা এখানে নেই — [[CredentialCheck]]-এ, আর সেটাই API-র
@@ -79,7 +137,40 @@ class LoginController extends Controller
                 $credentials['password'],
                 $request->input('code'),
             );
+        } catch (ValidationException $refused) {
+            /*
+             * ⭐ তালা পড়ল কি না — পড়লে কার্ড তালার পর্দা দেখায়, উল্টো-গণনাসহ (মালিকের নমুনা, পর্দা ৫)।
+             * ⓘ টাইপ করা নামটাই সেশনে, কারণ তালাও নামের উপর — অ্যাকাউন্ট থাকুক বা না থাকুক একই পর্দা।
+             */
+            if ($this->lock->until($credentials['identifier']) !== null) {
+                $request->session()->put(self::LOCKED, $credentials['identifier']);
+            }
+
+            throw $refused;
         } catch (MfaCodeRequired $needsCode) {
+            $user = $this->credentials->identify($credentials['identifier']);
+
+            /*
+             * ⭐ এই কম্পিউটার ৩০ দিনের বিশ্বাস পেয়েছে — কোড চাওয়া হয় না ([[TrustedComputers]])।
+             * ⛔ কেবল যখন কোড **দেওয়াই হয়নি**; ভুল কোড দিলে বিশ্বাস থাকলেও সেটা ভুলই, আর খাতায় `wrong_code` বসে গেছে।
+             */
+            if ($user !== null && ! $needsCode->wasWrong && $this->trusted->recognises($user, $request)) {
+                return $this->finish($request, $user, $credentials['identifier'], (bool) ($credentials['remember'] ?? false));
+            }
+
+            /*
+             * ⭐ পাসওয়ার্ড মিলেছে — মানুষটা এখন অপেক্ষায়; কার্ড নাম-পাসওয়ার্ড আবার চায় না, কেবল কোড (নমুনা, পর্দা ১২)।
+             * ⓘ `verify()` এই ব্যতিক্রম ছোঁড়ে কেবল পাসওয়ার্ড মেলার পরে, তাই এখানে মানুষটা প্রমাণিত।
+             */
+            if ($user !== null) {
+                $request->session()->put(self::PENDING, [
+                    'user' => $user->getKey(),
+                    'identifier' => $credentials['identifier'],
+                    'remember' => (bool) ($credentials['remember'] ?? false),
+                    'until' => now()->addMinutes(self::PENDING_MINUTES)->getTimestamp(),
+                ]);
+            }
+
             /*
              * দ্বিতীয় ধাপের ঘরটা দেখানো — কোড বাকি, বা ভুল।
              *
@@ -99,7 +190,94 @@ class LoginController extends Controller
                 ->withErrors(['code' => $needsCode->getMessage()]);
         }
 
-        Auth::login($user, (bool) ($credentials['remember'] ?? false));
+        // ⭐ কোড দিয়ে ঢুকলেন আর টিক দিলেন — এই কম্পিউটার ৩০ দিন আর চাইবে না (নমুনা, পর্দা ১১)
+        if ((bool) ($credentials['trust'] ?? false) && $this->mfa->isOn($user)) {
+            $this->trusted->trust($user, $request, Device::name($request->userAgent()));
+        }
+
+        return $this->finish($request, $user, $credentials['identifier'], (bool) ($credentials['remember'] ?? false));
+    }
+
+    /**
+     * ⭐ দ্বিতীয় ধাপ — পাসওয়ার্ড আগেই মিলেছে, কার্ডে কেবল ছয় অঙ্ক (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ১২)।
+     *
+     * ⛔ পাহারা প্রথম ধাপের সমান: রুটে একই `throttle:login`, তালা আগে, ভুল কোড তালা বাড়ায় ([[CredentialCheck::secondStep()]])।
+     * অপেক্ষার আয়ু পাঁচ মিনিট — তারপর আবার পাসওয়ার্ড থেকে।
+     */
+    public function code(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'code' => ['nullable', 'string', 'max:32'],
+            'trust' => ['nullable', 'boolean'],
+        ]);
+
+        $pending = (array) $request->session()->get(self::PENDING, []);
+        $user = $this->pendingUser($request);
+
+        if ($user === null) {
+            $request->session()->forget(self::PENDING);
+
+            return redirect()->route('login')->withErrors(['identifier' => __('auth.two_step_expired')]);
+        }
+
+        $identifier = (string) $pending['identifier'];
+
+        try {
+            $this->credentials->secondStep($user, $identifier, (string) ($data['code'] ?? ''));
+        } catch (MfaCodeRequired $needsCode) {
+            return redirect()->route('login')->withErrors(['code' => $needsCode->getMessage()]);
+        } catch (ValidationException $refused) {
+            $request->session()->forget(self::PENDING);
+
+            if ($this->lock->until($identifier) !== null) {
+                $request->session()->put(self::LOCKED, $identifier);
+            }
+
+            throw $refused;
+        }
+
+        $request->session()->forget(self::PENDING);
+
+        if ((bool) ($data['trust'] ?? false)) {
+            $this->trusted->trust($user, $request, Device::name($request->userAgent()));
+        }
+
+        return $this->finish($request, $user, $identifier, (bool) ($pending['remember'] ?? false));
+    }
+
+    /**
+     * ⭐ "বদলান" — অপেক্ষার মানুষটা নন, অন্য কেউ ঢুকবেন (নমুনা, পর্দা ১২-এর নামের পাশের লিংক)। ⓘ তালার পর্দাও মোছে,
+     * কিন্তু তালা নয় — তালা খাতা থেকে গোনা, সেশন থেকে নয়।
+     */
+    public function restart(Request $request): RedirectResponse
+    {
+        $request->session()->forget([self::PENDING, self::LOCKED]);
+
+        return redirect()->route('login');
+    }
+
+    /**
+     * অপেক্ষার মানুষটা — সময় পেরোলে, অ্যাকাউন্ট বন্ধ হলে বা দুই ধাপ আর চালু না থাকলে null।
+     */
+    private function pendingUser(Request $request): ?User
+    {
+        $pending = $request->session()->get(self::PENDING);
+
+        if (! is_array($pending) || (int) ($pending['until'] ?? 0) < now()->getTimestamp()) {
+            return null;
+        }
+
+        $user = User::query()->find((int) ($pending['user'] ?? 0));
+
+        return $user !== null && $user->is_active && $this->mfa->isOn($user) ? $user : null;
+    }
+
+    /**
+     * ঢোকানো — সব দরজার শেষ ধাপ এক জায়গায়: সেশন, "মনে রাখুন", খাতা।
+     */
+    private function finish(Request $request, User $user, string $identifier, bool $remember): RedirectResponse
+    {
+        Auth::login($user, $remember);
         $request->session()->regenerate();
 
         /*
@@ -107,8 +285,8 @@ class LoginController extends Controller
          * ⓘ বের হলেও পরের বার ঘরটায় আইডি বসানো থাকে (এক বছর, এনক্রিপ্ট করা কুকি); ⛔ পাসওয়ার্ড কখনো নয়।
          * বাক্স খালি রেখে ঢুকলে আগের মনে রাখা আইডিও মুছে যায় — অন্যের যন্ত্রে নিজের আইডি থেকে না যায়।
          */
-        if ((bool) ($credentials['remember'] ?? false)) {
-            Cookie::queue(self::REMEMBERED_ID, (string) $credentials['identifier'], 60 * 24 * 365);
+        if ($remember) {
+            Cookie::queue(self::REMEMBERED_ID, $identifier, 60 * 24 * 365);
         } else {
             Cookie::queue(Cookie::forget(self::REMEMBERED_ID));
         }
@@ -120,7 +298,7 @@ class LoginController extends Controller
          * ঢেকে দেয়। তাই "গত সপ্তাহে ইনি কবে কবে ঢুকেছিলেন" প্রশ্নের
          * উত্তর ওই ঘরটায় কোনোদিন ছিল না।
          */
-        $this->credentials->recordSuccess($credentials['identifier'], $user);
+        $this->credentials->recordSuccess($identifier, $user);
 
         return redirect()->intended(route('dashboard'));
     }

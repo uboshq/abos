@@ -59,10 +59,16 @@ class PasswordResetController extends Controller
 {
     public function __construct(private readonly AuditEngine $audit) {}
 
-    /** ঠিকানা চাওয়ার পর্দা। */
+    /**
+     * ঠিকানা চাওয়ার পর্দা।
+     *
+     * ⭐ এখন লগইনের সেই কার্ডেই — "নাম → কোড → নতুন পাসওয়ার্ড", একই কার্ডে (মালিকের অনুমোদিত নমুনা, ৭ ডিসেম্বর ২০২৬,
+     * পর্দা ৬–৮; [[PasswordCodeController]])। ⓘ আগের আলাদা পাতা (`auth.forgot`) আর লিংকের চিঠি রয়ে গেল — যাঁর ইনবক্সে
+     * আগের লিংক আছে, সেটা মেয়াদ পর্যন্ত চলে; নতুন কার্ড কোড পাঠায়।
+     */
     public function request(): View
     {
-        return view('auth.forgot');
+        return view('auth.signin', ['step' => 'forgot_ask']);
     }
 
     /**

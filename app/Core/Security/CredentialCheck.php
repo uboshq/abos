@@ -113,6 +113,8 @@ final class CredentialCheck
                 },
             );
 
+            $this->alertIfJustLocked($identifier, $user);
+
             throw ValidationException::withMessages([
                 // এক বার্তা, সব ক্ষেত্রে। "এই নামে কেউ নেই" বললে
                 // ব্যবহারকারীর তালিকা বের করা যায়।
@@ -145,6 +147,93 @@ final class CredentialCheck
         }
 
         return $user;
+    }
+
+    /**
+     * ⭐ দ্বিতীয় ধাপ একাই — পাসওয়ার্ড আগেই মিলেছে, এখন কেবল কোড (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ১২)।
+     *
+     * ⓘ আগে দ্বিতীয় ধাপে নাম আর পাসওয়ার্ড আবার টাইপ করতে হত — কার্ডটা কোডের ঘর জুড়ে আবার পুরো ফর্ম দেখাত। এখন
+     * পাসওয়ার্ড মেলার পর ব্যবহারকারী সেশনে "অপেক্ষায়" থাকেন ([[LoginController]]), আর এই পদ্ধতি কেবল কোডটা দেখে।
+     *
+     * ⛔ পাহারা [[verify()]]-এর সমান: তালা আগে (ভুল কোড তালা বাড়ায়), খাতায় `wrong_code`, আর অচল বা বন্ধ অ্যাকাউন্টে
+     * কিছুই খোলে না — মাঝের পাঁচ মিনিটে কেউ অ্যাকাউন্টটা বন্ধ করে দিলে কোড ঠিক হলেও দরজা বন্ধ।
+     *
+     * @throws ValidationException তালাবদ্ধ, বা অ্যাকাউন্ট আর চালু নেই
+     * @throws MfaCodeRequired কোড নেই বা মেলেনি
+     */
+    public function secondStep(User $user, string $identifier, string $code): User
+    {
+        if (($minutes = $this->lock->locked($identifier)) !== null) {
+            $this->logins->failed($identifier, $user, LoginAttempt::LOCKED);
+
+            throw ValidationException::withMessages([
+                'identifier' => __('auth.locked', ['minutes' => $minutes]),
+            ]);
+        }
+
+        $user->refresh();
+
+        if (! $user->is_active || ! $this->mfa->isOn($user)) {
+            $this->logins->failed($identifier, $user, LoginAttempt::INACTIVE);
+
+            throw ValidationException::withMessages(['identifier' => __('auth.failed')]);
+        }
+
+        $code = trim($code);
+
+        if ($code === '') {
+            throw new MfaCodeRequired(__('auth.code_needed'));
+        }
+
+        if (! $this->mfa->verify($user, $code)) {
+            $this->logins->failed($identifier, $user, LoginAttempt::WRONG_CODE);
+
+            throw new MfaCodeRequired(__('auth.code_wrong'), wasWrong: true);
+        }
+
+        return $user;
+    }
+
+    /**
+     * ⭐ এই ভুলেই তালা পড়ল — অ্যাকাউন্টের মানুষটাকে ইমেইলে জানানো (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ৫: "ইমেইলে
+     * সতর্কবার্তা যায়")।
+     *
+     * ⓘ চিঠি যায় কেবল **অ্যাকাউন্টের নিজের** ঠিকানায় — অচেনা নামে কাউকে নয়, আর পর্দায় কিছুই বদলায় না, তাই নাম
+     * চেনার কোনো পথ খোলে না। ⛔ এক তালায় একটাই চিঠি (ক্যাশের `add`, তালার সময় ধরে) — নইলে তালার পরের প্রতিটা
+     * চেষ্টা আরেকটা চিঠি পাঠাত। মেইল বসানো না থাকলে চুপ ([[MailReach]]); চিঠি না গেলেও লগইনের উত্তর একই।
+     */
+    private function alertIfJustLocked(string $identifier, ?User $user): void
+    {
+        if ($user === null || blank($user->email) || \App\Core\Support\MailReach::silent()) {
+            return;
+        }
+
+        if ($this->lock->until($identifier) === null) {
+            return;
+        }
+
+        if (! \Illuminate\Support\Facades\Cache::add('login:lock-alert:'.$user->getKey(), true, now()->addMinutes(LoginLock::MINUTES))) {
+            return;
+        }
+
+        try {
+            $user->notify(new \App\Notifications\LoginLockedAlert(request()->ip(), (string) request()->userAgent()));
+        } catch (\Throwable $e) {
+            // ⓘ চিঠি না গেলে লগইনের উত্তর বদলায় না — খাতার একই নিয়ম ([[LoginJournal]])
+            report($e);
+        }
+    }
+
+    /**
+     * ⭐ টাইপ করা পরিচয়ে কে — "পাসওয়ার্ড ভুলে গেছেন"-এর প্রথম ধাপের জন্য (মালিকের নমুনা, পর্দা ৬: "ইমেইল, মোবাইল বা
+     * ব্যবহারকারী")।
+     *
+     * ⓘ খোঁজার নিয়ম লগইনের সাথে হুবহু এক ([[findUser()]]) — দুই জায়গায় দুই নিয়ম হলে একদিন লগইনে মেলা নাম রিসেটে
+     * মিলত না। ⛔ ফলটা কেবল চিঠি পাঠানোর সিদ্ধান্তে লাগে; পর্দা কখনো বলে না মিলেছে কি না।
+     */
+    public function identify(string $identifier): ?User
+    {
+        return $this->findUser($identifier);
     }
 
     /**
