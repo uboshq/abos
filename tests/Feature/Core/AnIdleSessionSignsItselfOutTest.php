@@ -129,6 +129,34 @@ final class AnIdleSessionSignsItselfOutTest extends TestCase
         $this->travel(8)->hours();
         $this->get(route('me.devices'))->assertOk();
         $this->assertAuthenticatedAs($this->user);
+
+        // ⓘ ০ মানে পাতার দিকটাও নেই — ব্রাউজার "আছি" জানায় না, ফিরে খোলেও না
+        $this->get(route('me.profile'))->assertOk()->assertDontSee('name="abos-idle"', false);
+    }
+
+    /**
+     * ⛔ সমন্বয়ক, ৮ ডিসেম্বর ২০২৬: মিনিট মালিক ঠিক করবেন — শুরুর মান আমরা বদলাইনি, আর বদলানো যায় নিয়ন্ত্রণ-প্যানেল থেকে,
+     * কোনো ডিপ্লয় ছাড়া (সেটিং খাতার সারি, কোড নয়)।
+     */
+    public function test_the_minutes_are_changed_from_the_control_panel_without_a_deploy(): void
+    {
+        $key = 'system.auto_logout_minutes';
+        $settings = app(SettingsService::class);
+
+        // ⓘ শুরুর মান নিয়ন্ত্রণ-প্যানেলের সংজ্ঞারটাই — ১৫, আগের মতো
+        $this->assertSame(IdleClock::DEFAULT_MINUTES, (int) $settings->definitions()[$key]['default']);
+        $this->assertSame(15, IdleClock::DEFAULT_MINUTES);
+
+        $this->seed(\Database\Seeders\DemoSeeder::class);
+        $company = \App\Models\Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        \App\Core\Support\CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+
+        $this->put(route('system_admin.control-panel.update'), ['scope' => [$key], 'settings' => [$key => '30']])->assertRedirect();
+        $this->assertSame(30, app(IdleClock::class)->minutes());
+
+        $this->put(route('system_admin.control-panel.update'), ['scope' => [$key], 'settings' => [$key => '0']])->assertRedirect();
+        $this->assertSame(0, app(IdleClock::class)->minutes());
     }
 
     public function test_the_company_policy_sets_the_minutes(): void
