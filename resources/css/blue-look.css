@@ -443,3 +443,24 @@
 :root[data-ui='blue'][data-theme='dark'] [data-site-map] .rail-item[aria-current] .menu-icon { background: rgb(143 176 255 / 0.16); color: #8fb0ff; }
 :root[data-ui='blue'][data-theme='dark'] [data-shell-create] > button { background: #1f5eff; color: #ffffff; }
 :root[data-ui='blue'][data-theme='dark'] [data-home-listing] .paper-state { background: #1a2540; color: #8fb0ff; }
+
+/* ⛔ ১০২৪/৭৬৮-এ বারের খোঁজা আর কোম্পানির নাম ০px-এ চেপে একে অপরের উপর বসত, ৭৬৮-এ খোঁজার ঘর Ai-বোতাম আর "তৈরি করুন"-এর নিচে
+   পড়ত (ড্যাশবোর্ড এজেন্টের ছবি, demo ৮ ডিসেম্বর ২০২৬)। নেভির ৬ ডিসেম্বরের সারাইয়ের মতো: ১২৮০-র নিচে নিজের নাম, "/" চাবি আর
+   "তৈরি করুন" লেখা লুকায় (+ আর নাম-লেবেল থাকে), কোম্পানির নাম নিজে কাটে, খোঁজা অন্তত ১২০px পায়; ১০২৪-এর নিচে বারের Ai-বোতাম
+   (রেলে আছে) আর কোম্পানির নামের বোতাম লুকায় — কোম্পানির ছাপ (চিপ) থাকে, বদলানো ছবির মেনু থেকে, খোঁজা ৪৪px-এর বোতাম।
+   ⓘ demo-তে মাপা (৮ ডিসেম্বর): ৭৬৮/৯০০/১০২৪/১২৭৯/১৪৪০-এ কিছুই অন্যটার উপর পড়ে না, ডানের ঘর পর্দার ভিতরে, পাশে উপচে পড়া ০। */
+@media (max-width: 1279px) {
+    :root[data-ui='blue'] header[data-topbar] [data-profile-identity] { display: none !important; }
+    :root[data-ui='blue'] header[data-topbar] [data-search-field] kbd { display: none !important; }
+    :root[data-ui='blue'] header[data-topbar] [data-shell-create] .topbar-label { display: none !important; }
+    :root[data-ui='blue'] header[data-topbar] [data-shell-start] { flex: none; }
+    :root[data-ui='blue'] header[data-topbar] [data-shell-company] { max-width: 11vw; }
+    :root[data-ui='blue'] header[data-topbar] [data-shell-company] * { min-width: 0; }
+    :root[data-ui='blue'] header[data-topbar] div:has(> [data-search-field]) { min-width: 120px; }
+}
+@media (max-width: 1023px) {
+    :root[data-ui='blue'] header[data-topbar] [data-copilot-quick] { display: none !important; }
+    /* ⓘ কেবল বোতামটা লুকায়, বাক্সটা নয় — তালিকাটা এই বাক্সেই, ছবির মেনুর "কোম্পানি বদলান" সেটাই খোলে */
+    :root[data-ui='blue'] header[data-topbar] [data-shell-company] [data-company-branch] > button { display: none !important; }
+    :root[data-ui='blue'] header[data-topbar] div:has(> [data-search-field]) { min-width: 44px; }
+}
