@@ -124,7 +124,7 @@ final class SalesOrderSync implements SyncsToDevices
             payload: [
                 'id' => (string) $order->public_id,
                 'documentNo' => $order->document_no,
-                'customerId' => (string) ($order->customer?->public_id ?? ''),
+                'customerId' => (string) ($order->customer->public_id ?? ''),
                 'trxDate' => $order->trx_date->toDateString(),
                 'deliverOn' => $order->deliver_on?->toDateString(),
                 'status' => $order->status,

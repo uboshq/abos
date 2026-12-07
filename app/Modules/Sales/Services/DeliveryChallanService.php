@@ -152,7 +152,7 @@ final class DeliveryChallanService
                 'financial_year_id' => $year->id,
                 'document_no' => $documentNo,
                 'sale_no' => $saleNo,
-                'customer_id' => $order?->customer_id ?? $data['customer_id'],
+                'customer_id' => $order->customer_id ?? $data['customer_id'],
                 'warehouse_id' => $warehouse->id,
                 'sales_order_id' => $order?->id,
                 'trx_date' => $trxDate->toDateString(),

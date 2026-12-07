@@ -91,12 +91,6 @@ parameters:
 			path: app/Core/Engines/Coding/CodeSuggester.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Core/Engines/Coding/CodeSuggester.php
-
-		-
 			message: '#^Offset ''route'' on array\{label\: string, route\: string, icon\?\: string, permission\?\: string, route_params\?\: array\<string, mixed\>, planned\?\: bool, setting\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -113,12 +107,6 @@ parameters:
 			identifier: arrayValues.list
 			count: 2
 			path: app/Core/Engines/Duplication/DuplicationRegistry.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Core/Engines/NumberSeries/NumberSeriesEngine.php
 
 		-
 			message: '#^Method App\\Core\\Engines\\Report\\ReportEngine\:\:addComparison\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
@@ -185,12 +173,6 @@ parameters:
 			identifier: arrayValues.list
 			count: 1
 			path: app/Core/Module/ModuleDefinition.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>password" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Core/Security/CredentialCheck.php
 
 		-
 			message: '#^Empty array passed to foreach\.$#'
@@ -289,12 +271,6 @@ parameters:
 			path: app/Core/Support/LookPreview.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>public_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Core/Support/LookPreview.php
-
-		-
 			message: '#^Parameter \#1 \$array \(list\<array\{status\: string, label\: string\}\>\) of array_values is already a list, call has no effect\.$#'
 			identifier: arrayValues.list
 			count: 1
@@ -317,18 +293,6 @@ parameters:
 			identifier: function.alreadyNarrowedType
 			count: 1
 			path: app/Models/CustomField.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Models/ExportLog.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Models/LoginAttempt.php
 
 		-
 			message: '#^Parameter \#1 \$array \(array\{0\?\: non\-falsy\-string\}\) of array_values is already a list, call has no effect\.$#'
@@ -355,12 +319,6 @@ parameters:
 			path: app/Modules/Accounts/Http/Controllers/CashTillController.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Accounts/Http/Controllers/VoucherPrintController.php
-
-		-
 			message: '#^Strict comparison using \!\=\= between Illuminate\\Support\\Carbon\|null and false will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
 			count: 1
@@ -377,12 +335,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Modules/Accounts/Models/Account.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Accounts/Models/DepreciationEntry.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:pending\(\)\.$#'
@@ -433,12 +385,6 @@ parameters:
 			path: app/Modules/Customer/Imports/CustomerImporter.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Customer/Imports/CustomerImporter.php
-
-		-
 			message: '#^Method App\\Modules\\Customer\\Sync\\CustomerDueSync\:\:movedAt\(\) should return Illuminate\\Support\\Carbon but returns Carbon\\Carbon\.$#'
 			identifier: return.type
 			count: 2
@@ -481,12 +427,6 @@ parameters:
 			path: app/Modules/Finance/Services/HandLoanService.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Governance/Dashboard/GovernanceDashboard.php
-
-		-
 			message: '#^PHPDoc tag @var for constant App\\Modules\\Hr\\Models\\SalaryHead\:\:FIXED with type list\<string\> is incompatible with value ''fixed''\.$#'
 			identifier: classConstant.phpDocType
 			count: 1
@@ -497,18 +437,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Modules/Inventory/Http/Controllers/StockPrintController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Inventory/Http/Controllers/StockPrintController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>depth" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Inventory/Http/Controllers/StorageLocationController.php
 
 		-
 			message: '#^Property App\\Modules\\Inventory\\Models\\CostLayer\:\:\$qty_remaining \(float\) does not accept string\.$#'
@@ -649,37 +577,7 @@ parameters:
 			path: app/Modules/Purchase/Models/PurchaseReturn.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>track_batch" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Purchase/Services/BringsInLots.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>is_inclusive" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Purchase/Services/DirectPurchaseService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>rate" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Purchase/Services/DirectPurchaseService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>supplier_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Purchase/Services/PurchaseReceiptService.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>document_no" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Purchase/Services/PurchaseReturnService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>purchase_receipt_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Modules/Purchase/Services/PurchaseReturnService.php
@@ -689,18 +587,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Modules/Sales/Auth/CustomerProvider.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>is_inclusive" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Http/Controllers/DirectSaleController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>rate" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Http/Controllers/DirectSaleController.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$running_balance\.$#'
@@ -747,12 +633,6 @@ parameters:
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:search\(\)\.$#'
 			identifier: method.notFound
-			count: 1
-			path: app/Modules/Sales/Models/DeliveryChallan.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>registration_no" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Modules/Sales/Models/DeliveryChallan.php
 
@@ -841,12 +721,6 @@ parameters:
 			path: app/Modules/Sales/Models/Scheme.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>registration_no" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Models/Shipment.php
-
-		-
 			message: '#^Method App\\Modules\\Sales\\Services\\BatchTrace\:\:recipients\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
 			identifier: return.type
 			count: 1
@@ -859,46 +733,10 @@ parameters:
 			path: app/Modules/Sales/Services/DeliveryChallanService.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>customer_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Services/DeliveryChallanService.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>account_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Modules/Sales/Services/PosService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Services/PosService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>document_no" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Services/SalesReturnService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>document_no" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Services/ShipmentService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>public_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Sync/CollectionSync.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>public_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Sync/SalesOrderSync.php
 
 		-
 			message: '#^Parameter \#1 \$array \(array\{0\?\: App\\Core\\Dashboard\\Widget\}\) of array_values is already a list, call has no effect\.$#'
@@ -952,12 +790,6 @@ parameters:
 			message: '#^Property App\\Models\\ReportSchedule\:\:\$next_run_at \(string\|null\) does not accept Illuminate\\Support\\Carbon\.$#'
 			identifier: assign.propertyType
 			count: 2
-			path: app/Modules/SystemAdmin/Services/ScheduleService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
 			path: app/Modules/SystemAdmin/Services/ScheduleService.php
 
 		-
@@ -1117,12 +949,6 @@ parameters:
 			path: tests/Feature/Modules/ACostFileLeavesATraceTest.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: tests/Feature/Modules/ANumberNobodyIsWatchingTest.php
-
-		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with int and ''মান দাম বসানো নেই…'' will always evaluate to true\.$#'
 			identifier: method.alreadyNarrowedType
 			count: 1
@@ -1139,12 +965,6 @@ parameters:
 			identifier: nullCoalesce.offset
 			count: 1
 			path: tests/Feature/Modules/AccountsShellTest.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>batch_no" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: tests/Feature/Modules/BatchOnSaleTest.php
 
 		-
 			message: '#^Offset ''groups'' on array\{code\: string, label\: string, icon\: string, section\: string, order\: int, under\: string\|null, codes\: list\<string\>, groups\: array\<string, list\<array\{label\: string, route\: string, url\: string\|null, active\: bool\}\>\>\} on left side of \?\? always exists and is not nullable\.$#'

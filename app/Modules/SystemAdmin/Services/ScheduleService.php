@@ -294,7 +294,7 @@ final class ScheduleService
             if ($user === null || ! $definition->allowsFile($user)) {
                 throw ValidationException::withMessages([
                     'recipients' => __('system_admin::schedule.recipient_cannot_see', [
-                        'name' => $user?->name ?? (string) $id,
+                        'name' => $user->name ?? (string) $id,
                     ]),
                 ]);
             }

@@ -129,7 +129,7 @@ final class CollectionSync implements SyncsToDevices, AnswersAfterSync
             payload: [
                 'id' => (string) $collection->public_id,
                 'documentNo' => $collection->document_no,
-                'customerId' => (string) ($collection->customer?->public_id ?? ''),
+                'customerId' => (string) ($collection->customer->public_id ?? ''),
                 'trxDate' => $collection->trx_date->toDateString(),
                 'amount' => (string) $collection->amount,
                 'status' => $collection->status,

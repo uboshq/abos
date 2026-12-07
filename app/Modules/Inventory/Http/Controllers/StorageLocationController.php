@@ -163,7 +163,7 @@ class StorageLocationController extends Controller implements HasMiddleware
             ? StorageLocation::findOrFail($data['parent_id'])
             : null;
 
-        $depth = ($parent?->depth ?? 0) + 1;
+        $depth = ($parent->depth ?? 0) + 1;
 
         abort_if($depth > StorageLocation::SHELF, 422);
 

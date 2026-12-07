@@ -900,7 +900,7 @@ final class PosService
             $approval,
             $email,
             $password,
-            __('sales::validation.approved_at_counter', ['name' => auth()->user()?->name ?? '']),
+            __('sales::validation.approved_at_counter', ['name' => auth()->user()->name ?? '']),
         );
 
         /*

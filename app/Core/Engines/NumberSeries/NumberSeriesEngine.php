@@ -502,7 +502,7 @@ final class NumberSeriesEngine
                 $series->prefix,
                 $series->suffix,
                 $branchCode,
-                $financialYear?->name ?? '',
+                $financialYear->name ?? '',
                 $date->format('Y'),
                 $date->format('y'),
                 $date->format('m'),

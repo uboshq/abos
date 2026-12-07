@@ -460,7 +460,7 @@ final class PurchaseReturnService
                         ? PurchaseReceipt::STOCK_SOURCE
                         : PurchaseBill::STOCK_SOURCE,
                     fromSourceId: $billLine->purchase_receipt_line_id !== null
-                        ? ($billLine->receiptLine?->purchase_receipt_id ?? 0)
+                        ? ($billLine->receiptLine->purchase_receipt_id ?? 0)
                         : $billLine->purchase_bill_id,
                     sourceType: PurchaseReturn::STOCK_SOURCE,
                     sourceId: $return->id,

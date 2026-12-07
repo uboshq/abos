@@ -161,7 +161,7 @@ class DeliveryChallan extends Model implements \App\Core\Contracts\ExplainsItsCo
      */
     public function vehiclePlate(): string
     {
-        return $this->vehicle?->registration_no ?? (string) $this->vehicle_no;
+        return $this->vehicle->registration_no ?? (string) $this->vehicle_no;
     }
 
     /**

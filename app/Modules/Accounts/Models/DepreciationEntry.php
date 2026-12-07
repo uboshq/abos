@@ -66,7 +66,7 @@ class DepreciationEntry extends Model implements Drillable
 
     public function drillLabel(): string
     {
-        return trim(($this->asset?->name ?? '').' — '.$this->period_end->format('M Y'), ' —');
+        return trim(($this->asset->name ?? '').' — '.$this->period_end->format('M Y'), ' —');
     }
 
     /** @return array{0: string, 1: array<string, mixed>} */

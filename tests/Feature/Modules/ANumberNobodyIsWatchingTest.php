@@ -246,7 +246,7 @@ class ANumberNobodyIsWatchingTest extends TestCase
 
         $this->assertSame(DocumentStatus::DRAFT, $invoice->status);
 
-        $this->assertStringNotContainsString('5,000', $this->receivableWidget()?->value ?? '',
+        $this->assertStringNotContainsString('5,000', $this->receivableWidget()->value ?? '',
             'খসড়া বিলের টাকা বকেয়া হিসেবে গোনা হয়েছে।');
     }
 
