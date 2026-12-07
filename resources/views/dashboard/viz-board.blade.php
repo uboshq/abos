@@ -11,8 +11,10 @@
 @php
     $vizCards = array_values($vizCards ?? []);
     $own = \App\Core\Support\Ui::viewerWearsOwnDashboard();
-    $first = $own ? array_slice($vizCards, 0, 12) : $vizCards;
-    $rest = $own ? array_slice($vizCards, 12) : [];
+    // ⓘ প্রথম পর্দার সারি ভরা (মালিকের নিয়ম): বারোটা, বা ৮–১১টা হলে চারের গুণিতক পর্যন্ত — বাকিগুলো "আরও চার্ট"-এ, সেখানে যতটা ততটা ঘর (চার পর্যন্ত)
+    $lead = count($vizCards) >= 12 ? 12 : (count($vizCards) >= 8 ? count($vizCards) - count($vizCards) % 4 : count($vizCards));
+    $first = $own ? array_slice($vizCards, 0, $lead) : $vizCards;
+    $rest = $own ? array_slice($vizCards, $lead) : [];
     $cols = $own ? 4 : (count($vizCards) % 4 === 0 && count($vizCards) % 3 !== 0 ? 4 : 3);
     $dots = [\App\Core\Engines\Dashboard\Stat::GOOD => '#16a34a', \App\Core\Engines\Dashboard\Stat::WARN => '#eab308',
         \App\Core\Engines\Dashboard\Stat::BAD => '#e11d48', \App\Core\Engines\Dashboard\Stat::NEUTRAL => '#2160d8'];
@@ -23,7 +25,7 @@
         @if ($part === 1)
             <h2 class="viz-more-title" data-viz-more-title>{{ __('core.viz.more_charts') }}</h2>
         @endif
-        <div class="viz-board" data-viz-board @if ($own) data-viz-own @if ($part === 0) data-viz-first @else data-viz-rest @endif @endif style="--viz-cols: {{ $cols }}">
+        <div class="viz-board" data-viz-board @if ($own) data-viz-own @if ($part === 0) data-viz-first @else data-viz-rest @endif @endif style="--viz-cols: {{ $own && $part === 1 ? min(4, count($cards)) : $cols }}">
             @foreach ($cards as $card)
                 @php($svg = $card['kind'] === 'kpis' ? null : \App\Core\Dashboard\Viz\Svg::render($card['kind'], $card['data'], $own ? 1.2 : 1.0))
                 {{-- ⓘ data-chart — সব চার্টের সাধারণ চিহ্ন (হোম আর আগের প্যানেলের মতো), তাই চার্টের দাবিগুলো এখানেও চেনে --}}

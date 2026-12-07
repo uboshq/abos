@@ -38,7 +38,9 @@ final class TheModuleDashboardFillsItsRowsTest extends TestCase
         config(['abos.dashboards_v2' => true]);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
-        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        // ⓘ এই দাবি আগের সাজের (তিন ঘরের সারি, সূচকের ছক) — নকল রূপে পাতাটা হুবহু তাই (D365); ABOS-এর নিজের রূপের চার ঘরের
+        //   বোর্ডের দাবি [[EveryOwnLookBoardOpensOnFullRowsTest]]-এ (মালিক, ৭ ডিসেম্বর ২০২৬)
+        $this->actingAs(tap(User::query()->where('email', 'owner@abos.test')->firstOrFail(), fn (User $u) => $u->forceFill(['ui' => 'dynamic'])->save()));
 
         // ⓘ একটা বিক্রি — যাতে দিনের আর মাসের দল শূন্য না হয় (শূন্য হলে কেন্দ্রে এমনিতেই আসত না, দাবি অন্ধ থাকত)
         app(DirectSaleService::class)->complete(

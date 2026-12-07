@@ -149,7 +149,7 @@ main:has([data-viz-board]) [data-acc-tree] {
 
 @media (min-width: 1280px) and (orientation: landscape) {
     .viz-board[data-viz-own] {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(var(--viz-cols, 4), minmax(0, 1fr));
     }
 }
 
