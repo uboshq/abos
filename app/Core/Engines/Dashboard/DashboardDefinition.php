@@ -69,7 +69,7 @@ final class DashboardDefinition
          * ⓘ `place` = `top` হলে সংখ্যার আগে মাথায়, নাহলে সবার নিচে; `data` একটা Closure-ও হতে পারে — তখন অঙ্ক কেবল পাতা আঁকার
          * সময় গোনা হয় (হোম অন্য মডিউলের সংজ্ঞা তোলে, অংশগুলো আঁকে না)।
          *
-         * @var list<array{view: string, data: array<string, mixed>|\Closure(): array<string, mixed>, permission?: string, place?: 'top'|'bottom'}>
+         * @var list<array{view: string, data: array<string, mixed>|\Closure(): array<string, mixed>, permission?: string, place?: 'top'|'bottom', covers?: list<string>, hide_on_own_board?: bool}>
          */
         public readonly array $sections = [],
 
@@ -109,7 +109,7 @@ final class DashboardDefinition
     {
         $at = null;
         foreach ($this->sections as $i => $section) {
-            if (($section['view'] ?? null) === 'dashboard.viz-board' && ($section['place'] ?? 'bottom') === 'top') {
+            if ($section['view'] === 'dashboard.viz-board' && ($section['place'] ?? 'bottom') === 'top') {
                 $at = $i;
                 break;
             }
@@ -186,9 +186,11 @@ final class DashboardDefinition
         foreach ($l->rows->take(8) as $row) {
             $shown = $text(($amount['render'])($row));
             $digits = preg_replace('/[^0-9.\-]/', '', strtr($shown, ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9', '−' => '-']));
-            $rows[] = [mb_strimwidth($text(($name['render'])($row)), 0, 16, '…'), (float) $digits, $shown];
+            // ⓘ অঙ্ক লেখা হয়েই থাকে (bcmath-এ তুলনা) — float নয় ([[MoneyIsNeverAFloatTest]]); আঁকার মাপ [[Svg]] নিজে নেয়
+            $digits = is_numeric($digits) ? $digits : '0';
+            $rows[] = [mb_strimwidth($text(($name['render'])($row)), 0, 16, '…'), $digits, $shown];
         }
-        usort($rows, fn (array $a, array $b) => $b[1] <=> $a[1]);
+        usort($rows, fn (array $a, array $b) => bccomp($b[1], $a[1], 4));
 
         return \App\Core\Dashboard\Viz\Card::make($l->label, 'hbars', [
             'v' => array_column($rows, 1), 'l' => array_column($rows, 0), 'top' => array_column($rows, 2),

@@ -49,6 +49,6 @@ return [
     'viz_health' => 'মাধ্যমের অবস্থা',
     // ⭐ নিজের রূপের বাড়তি (৭ ডিসেম্বর ২০২৬)
     'by_priority' => 'গুরুত্ব ধরে',
-    'by_priority_hint' => ':range · ঘণ্টার খবর',
-    'by_priority_center' => 'খবর',
+    'by_priority_hint' => ':range · ঘণ্টার বিজ্ঞপ্তি',
+    'by_priority_center' => 'বিজ্ঞপ্তি',
 ];

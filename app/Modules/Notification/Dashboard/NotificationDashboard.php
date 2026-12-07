@@ -192,7 +192,7 @@ final class NotificationDashboard implements ProvidesDashboard
 
         $wd = (array) __('notification::dashboard.weekdays');
 
-        // ⭐ নিজের রূপে আরও একটা — গুরুত্ব ধরে (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts); যোগ = উপরের মোট (গত 30 দিনের ঘণ্টার খবর; গুরুত্বহীন সারি থাকলে কম, মাঝে নিজের যোগ)
+        // ⭐ নিজের রূপে আরও একটা — গুরুত্ব ধরে (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts); যোগ = উপরের মোট (গত 30 দিনের ঘণ্টার বিজ্ঞপ্তি; গুরুত্বহীন সারি থাকলে কম, মাঝে নিজের যোগ)
         $own = [];
         if (Ui::viewerWearsOwnDashboard()) {
             $byPriority = $bells()->where('notifications.created_at', '>=', $since)

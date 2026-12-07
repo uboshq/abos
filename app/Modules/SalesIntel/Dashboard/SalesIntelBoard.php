@@ -117,7 +117,7 @@ final class SalesIntelBoard
     /**
      * ⭐ এ মাসের দিন ধরে সেকেন্ডারি — অনুমোদিত নিট; যোগ = [[monthTotals()]]-এর সেকেন্ডারি (নিজের রূপের বোর্ড, ৭ ডিসেম্বর ২০২৬)।
      *
-     * @return array{v: list<float>, l: list<string>}
+     * @return array{v: list<string>, l: list<string>}
      */
     public function daily(Carbon $today): array
     {
@@ -127,7 +127,7 @@ final class SalesIntelBoard
             ->toBase()->pluck('total', 'd');
         $out = ['v' => [], 'l' => []];
         for ($d = $today->copy()->startOfMonth(); $d->lessThanOrEqualTo($today); $d->addDay()) {
-            $out['v'][] = (float) ($rows[$d->toDateString()] ?? 0);
+            $out['v'][] = bcadd((string) ($rows[$d->toDateString()] ?? '0'), '0', 4);
             $out['l'][] = $d->day === 1 || $d->day % 5 === 0 ? (string) $d->day : '';
         }
 
@@ -137,7 +137,7 @@ final class SalesIntelBoard
     /**
      * ⭐ ডিস্ট্রিবিউটর ধরে এ মাসের প্রাইমারি বনাম সেকেন্ডারি — সেকেন্ডারিতে বড় ছয়টা (নিজের রূপের বোর্ড, ৭ ডিসেম্বর ২০২৬)।
      *
-     * @return list<array{0: string, 1: float, 2: float}>
+     * @return list<array{0: string, 1: string, 2: string}>
      */
     public function distributorPairs(Carbon $today): array
     {
@@ -148,12 +148,12 @@ final class SalesIntelBoard
             ->groupBy('si_entries.distributor_id', 'si_distributors.name', 'si_entries.kind')->toBase()->get();
         $by = [];
         foreach ($rows as $r) {
-            $by[$r->id] ??= [mb_strimwidth((string) $r->name, 0, 12, '…'), 0.0, 0.0];
-            $by[$r->id][$r->kind === 'primary' ? 1 : 2] += (float) $r->total;
+            $by[$r->id] ??= [mb_strimwidth((string) $r->name, 0, 12, '…'), '0', '0'];
+            $by[$r->id][$r->kind === 'primary' ? 1 : 2] = bcadd($by[$r->id][$r->kind === 'primary' ? 1 : 2], (string) $r->total, 4);
         }
-        usort($by, fn (array $a, array $b) => $b[2] <=> $a[2]);
+        usort($by, fn (array $a, array $b) => bccomp($b[2], $a[2], 4));
 
-        return array_slice(array_values($by), 0, 6);
+        return array_slice($by, 0, 6);
     }
 
     /**

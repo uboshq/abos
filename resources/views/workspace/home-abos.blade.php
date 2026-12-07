@@ -123,7 +123,7 @@
     $chartOrder = [];
     $charts = array_values($board['charts']);
     if ($inCharts && $tiles !== []) {
-        $chartOrder[] = ['glance', ['key' => 'glance', 'title' => __('home.board.glance'), 'tiles' => array_slice($tiles, 0, 4)]];
+        $chartOrder[] = ['glance', ['key' => 'glance', 'title' => __('home.board.glance'), 'boxes' => array_slice($tiles, 0, 4)]];
     }
     foreach (array_slice($charts, 0, 2) as $chart) {
         $chartOrder[] = ['chart', $chart];
@@ -135,18 +135,19 @@
         $chartOrder[] = ['chart', $chart];
     }
     if ($board['charts'] !== [] && $boardTodo !== []) {
-        $todoColours = ['urgent' => '#e11d48', 'today' => '#f97316', 'week' => '#eab308'];
+        // ⓘ রং চার্টের একই রঙের সারি থেকে ([[Svg::STATUS]]) — পাতায় হাতে লেখা রং নয় ([[EveryScreenObeysTheThemeTest]])
+        $todoColours = ['urgent' => \App\Core\Dashboard\Viz\Svg::STATUS[3], 'today' => \App\Core\Dashboard\Viz\Svg::STATUS[2], 'week' => \App\Core\Dashboard\Viz\Svg::STATUS[1]];
         $todoTotal = array_sum(array_column($boardTodo, 'count'));
         $chartOrder[] = ['todo', [
             'key' => 'todo', 'type' => 'donut', 'title' => __('home.today_work'), 'sub' => __('home.board.todo_chart_sub'), 'href' => '',
             'centre' => (string) $todoTotal, 'centre_label' => __('home.board.todo_waiting'),
-            'parts' => array_map(fn (array $item) => ['label' => $item['label'], 'value' => (float) $item['count'], 'text' => (string) $item['count'],
+            'parts' => array_map(fn (array $item) => ['label' => $item['label'], 'value' => (int) $item['count'], 'text' => (string) $item['count'],
                 'share' => $todoTotal > 0 ? round($item['count'] / $todoTotal * 100).'%' : '0%',
-                'colour' => $todoColours[$item['level']] ?? '#2160d8'], $boardTodo),
+                'colour' => $todoColours[$item['level']] ?? \App\Core\Dashboard\Viz\Svg::PALETTE[0]], $boardTodo),
         ]];
     }
     if ($inCharts && count($tiles) > 4) {
-        $chartOrder[] = ['glance', ['key' => 'glance_more', 'title' => __('home.board.glance_more'), 'tiles' => array_slice($tiles, 4)]];
+        $chartOrder[] = ['glance', ['key' => 'glance_more', 'title' => __('home.board.glance_more'), 'boxes' => array_slice($tiles, 4)]];
     }
 
     $levelOf = fn ($widget): string => \App\Core\Dashboard\WorkLevel::of($widget);
@@ -304,7 +305,7 @@
                             <section class="hb-card hb-chart hb-glance" data-board-chart="{{ $item['key'] }}" data-kpis data-boxed>
                                 <div class="hb-head"><h2>{{ $item['title'] }}</h2></div>
                                 <div class="hb-glance-tiles">
-                                    @foreach ($item['tiles'] as $tile)
+                                    @foreach ($item['boxes'] as $tile)
                                         @include('workspace.partials.home-tile', ['tile' => $tile])
                                     @endforeach
                                 </div>

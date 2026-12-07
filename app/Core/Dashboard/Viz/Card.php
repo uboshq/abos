@@ -123,7 +123,7 @@ final class Card
                 'hint' => $s->hint,
                 'href' => (string) $s->href,
             ];
-        }, array_values($stats))]);
+        }, $stats)]);
     }
 
     /**

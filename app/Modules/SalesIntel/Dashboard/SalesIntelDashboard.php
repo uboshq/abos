@@ -95,16 +95,18 @@ final class SalesIntelDashboard implements ProvidesDashboard
     private static function ownCharts(SalesIntelBoard $board, Carbon $today, array $totals): array
     {
         $t = fn (string $key, array $with = []): string => (string) __('sales_intel::dashboard.'.$key, $with);
-        $rate = bccomp($totals['primary'], '0', 4) > 0 ? (float) bcdiv($totals['secondary'], $totals['primary'], 4) : null;
+        // ⓘ ভাগ bcmath-এ, লেখা হয়ে — float নয়; দাগ একশোর বেশি টানে না, লেখায় আসল ভাগ
+        $rate = bccomp($totals['primary'], '0', 4) > 0 ? bcdiv($totals['secondary'], $totals['primary'], 4) : null;
+        $percent = $rate === null ? '' : bcadd(bcmul($rate, '100', 4), '0.5', 0).'%';
         $days = $board->daily($today);
         $pairs = $board->distributorPairs($today);
 
         return [
             Card::make($t('c_conversion'), 'gauge', $rate === null ? [] : [
-                'v' => min(1.0, $rate), 'label' => round($rate * 100).'%',
+                'v' => bccomp($rate, '1', 4) > 0 ? '1' : $rate, 'label' => $percent,
                 'sub' => $t('c_conversion_gauge', ['secondary' => Money::format($totals['secondary'], 0), 'primary' => Money::format($totals['primary'], 0)]),
-            ], value: $rate === null ? '' : round($rate * 100).'%', sub: $t('c_conversion_sub'), colour: '#0ea5e9'),
-            Card::make($t('c_daily'), 'bars', array_sum(array_map('floatval', $days['v'])) <= 0 ? [] : [
+            ], value: $percent, sub: $t('c_conversion_sub'), colour: Svg::PALETTE[2]),
+            Card::make($t('c_daily'), 'bars', bccomp(array_reduce($days['v'], fn (string $c, string $v) => bcadd($c, $v, 4), '0'), '0', 4) <= 0 ? [] : [
                 'v' => $days['v'], 'l' => $days['l'], 'top' => array_map(fn () => '', $days['v']), 'color' => Svg::PALETTE[0],
             ], value: Money::format($totals['secondary'], 0), sub: $t('c_daily_sub'), href: route('sales_intel.review.index', ['tab' => 'done']), colour: Svg::PALETTE[0]),
             Card::make($t('c_pairs'), 'pairs', $pairs === [] ? [] : [

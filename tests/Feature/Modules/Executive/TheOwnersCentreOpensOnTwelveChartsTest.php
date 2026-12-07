@@ -49,7 +49,7 @@ final class TheOwnersCentreOpensOnTwelveChartsTest extends TestCase
 
         $this->actingAs($this->owner);
         $this->sellAt('WH-MMS', '3', '1500');
-        $this->sellAt('WH-NTK', '2', '3600');
+        $this->sellAt('WH-NTK', '2', '3600', 'Miniket Rice 50kg');
         CompanyContext::set((int) $this->alpha->id, $this->owner->current_branch_id);
     }
 
@@ -140,16 +140,17 @@ final class TheOwnersCentreOpensOnTwelveChartsTest extends TestCase
         return trim((string) $head->item(0)->textContent);
     }
 
-    private function sellAt(string $warehouseCode, string $qty, string $rate): void
+    private function sellAt(string $warehouseCode, string $qty, string $rate, string $product = 'Cosmos Biscuit 40gm'): void
     {
-        CompanyContext::forCompany((int) $this->alpha->id, function () use ($warehouseCode, $qty, $rate) {
+        // ⓘ নেত্রকোনা গুদামে বিস্কুট নেই, চাল আছে — পাশের [[TheOwnerSeesTheWholeGroupOnOneScreenTest]]-এর একই বিক্রি
+        CompanyContext::forCompany((int) $this->alpha->id, function () use ($warehouseCode, $qty, $rate, $product) {
             $warehouse = Warehouse::query()->where('code', $warehouseCode)->firstOrFail();
             CompanyContext::set((int) $this->alpha->id, (int) $warehouse->branch_id);
 
             $result = app(DirectSaleService::class)->complete(
                 ['customer_id' => Customer::acrossDealers()->where('name_en', 'Rahim Traders')->firstOrFail()->id,
                     'warehouse_id' => $warehouse->id, 'own_transport' => '1', DirectSaleService::REPEAT_FIELD => '1'],
-                [['product_id' => Product::query()->where('name_en', 'Cosmos Biscuit 40gm')->firstOrFail()->id,
+                [['product_id' => Product::query()->where('name_en', $product)->firstOrFail()->id,
                     'qty' => $qty, 'rate' => $rate, 'free_qty' => '0']],
             );
 
