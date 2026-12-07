@@ -236,6 +236,11 @@ a.hb-bar-name { display: block; min-height: 24px; line-height: 24px; }
 /* ⓘ অন্ধকারে রঙের ছোপ গাঢ় জমিনে — একই রং, কম আলো */
 :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'])[data-theme='dark'] {
     .hb-io, .hb-row, .hb-todo-item { background: color-mix(in srgb, var(--color-surface-muted) 85%, transparent) !important; }
+    /* ⓘ অঙ্কের রং অন্ধকারের নিজের টোকেনে — আলোর গাঢ় লাল গাঢ় জমিনে 2.94:1 ছিল (axe color-contrast, ABOS Blue, ৮ ডিসেম্বর ২০২৬) */
+    .hb-todo-item[data-level='urgent'] > b { color: var(--color-status-urgent); }
+    .hb-todo-item[data-level='today'] > b { color: var(--color-status-today); }
+    .hb-todo-item[data-level='week'] > b { color: var(--color-status-week); }
+    .hb-todo-item[data-level='ok'] > b { color: var(--color-status-ok); }
 }
 
 /* ── ⭐ Glass আর Material — একই বোর্ড, তাদের নিজের জমিন (সমন্বয়ক, ৭ ডিসেম্বর ২০২৬) ─────────────────────────────────────────────
