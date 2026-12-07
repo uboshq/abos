@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * SoftDeletes নেই ইচ্ছাকৃতভাবে: একটা বসানো অবচয় মুছে ফেলা যায় না,
  * কারণ ওটা খতিয়ানে বসে গেছে। ভুল হলে সংশোধনী ভাউচার লাগে — মুছে
  * দিলে খাতা আর সারিগুলো আলাদা কথা বলত।
+ *
+ * @property \Illuminate\Support\Carbon $period_end
  */
 class DepreciationEntry extends Model implements Drillable
 {
@@ -64,7 +66,7 @@ class DepreciationEntry extends Model implements Drillable
 
     public function drillLabel(): string
     {
-        return trim(($this->asset?->name ?? '').' — '.$this->period_end?->format('M Y'), ' —');
+        return trim(($this->asset?->name ?? '').' — '.$this->period_end->format('M Y'), ' —');
     }
 
     /** @return array{0: string, 1: array<string, mixed>} */
