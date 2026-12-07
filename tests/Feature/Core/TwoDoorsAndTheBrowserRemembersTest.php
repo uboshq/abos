@@ -73,9 +73,11 @@ class TwoDoorsAndTheBrowserRemembersTest extends TestCase
 
         $this->assertMatchesRegularExpression('/<body\b[^>]*style="background: #EEF5F7;"/', $html, '⛔ শান্ত দরজা: আগের হালকা জমিন নেই।');
         $this->assertStringContainsString('style="max-width: 420px;"', $html, '⛔ শান্ত দরজা: বাক্স সরু নয়।');
-        $this->assertMatchesRegularExpression('/border: 3px solid transparent;\s*background: linear-gradient\(#fff, #fff\) padding-box, linear-gradient\(135deg, #b88a00/', $html,
-            '⛔ শান্ত দরজা: বাক্সের চারদিকে সোনালি পাড় নেই।');
-        $card = strpos($html, 'border: 3px solid transparent;');
+        // ⭐ ২ ডিসেম্বর ২০২৬ (মালিক): বাক্সটা এখন univer.com.bd-এর কাচের কার্ড (সোনালি পাড়ের জায়গায়), জমিন আগেরটাই ([[signin-glass.css]])
+        $this->assertStringContainsString('class="sig-card', $html, '⛔ শান্ত দরজা: কাচের কার্ড নেই।');
+        $this->assertStringContainsString('data-sig-more', $html, '⛔ শান্ত দরজা: ভাষার পাশে ⋮ নেই।');
+        $this->assertGreaterThan(30, substr_count($html, 'data-wm="'), '⛔ শান্ত দরজা: মালিকের প্রতিষ্ঠানের জলছাপ নেই।');
+        $card = strpos($html, 'class="sig-card');
         $status = strpos($html, __('core.status_bar.operational'));
         $this->assertNotFalse($status, '⛔ শান্ত দরজা: "সচল" চিহ্নটাই নেই।');
         $this->assertLessThan($card, $status, '⛔ শান্ত দরজা: "সচল" বাক্সের ভেতরে — বাইরে উপরে বাঁয়ে থাকার কথা।');

@@ -71,7 +71,8 @@ final class EveryPageCssIsBuiltTest extends TestCase
     public function test_each_look_gets_its_own_shell_css_and_no_other_in_the_order_the_single_file_had(): void
     {
         foreach (['rose' => [PageCss::LOOKS['rose']], 'blue' => [PageCss::LOOKS['blue']], 'tiles' => [PageCss::LOOKS['tiles']],
-            'dynamic' => [PageCss::LOOKS['dynamic']], 'navy' => []] as $look => $own) {
+            // ⓘ navy ("ABOS") ৬ ডিসেম্বর ২০২৬ থেকে নিজের ফাইল পায় — নেক্সাসের CRM-এর ধাঁচ (মালিক, "এইভাবেই করো"); আগে কোনো ফাইল নয়
+            'dynamic' => [PageCss::LOOKS['dynamic']], 'navy' => [PageCss::LOOKS['navy']]] as $look => $own) {
             $this->owner->forceFill(['ui' => $look])->save();
             $html = (string) $this->actingAs($this->owner->fresh())->get(route('approval.inbox.index'))->assertOk()->getContent();
 

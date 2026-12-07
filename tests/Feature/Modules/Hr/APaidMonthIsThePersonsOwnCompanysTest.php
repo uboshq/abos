@@ -30,6 +30,7 @@ use App\Modules\Hr\Services\LeaveService;
 use App\Modules\Hr\Services\OvertimeService;
 use App\Modules\Hr\Services\PayrollService;
 use App\Modules\Hr\Services\SalaryTax;
+use App\Modules\Hr\Support\WorkCalendar;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -92,8 +93,19 @@ final class APaidMonthIsThePersonsOwnCompanysTest extends TestCase
     public function test_leave_follows_the_person_from_either_screen(): void
     {
         $type = LeaveType::query()->create(['code' => 'SHLV', 'name_en' => 'Shared leave', 'days_per_year' => '30', 'is_paid' => true, 'is_active' => true]);
+        // ⓘ ছুটি কেবল কাজের দিনে চাওয়া যায় ([[LeaveService]] — WorkCalendar); তাই "মাসের শুরু + n" নয়, মাসের n-তম কাজের দিন।
+        //    আগে "১ তারিখ + ৩" নেওয়া হতো — ডিসেম্বর ২০২৬-এ সেটা শুক্রবার, কাজের দিন ০, তাই পরীক্ষাটা কেবল কোনো কোনো মাসে লাল হতো।
+        $workDay = function (Employee $e, int $nth): string {
+            $day = $this->month->copy()->subDay();
+            for ($found = 0; $found < $nth;) {
+                $day->addDay();
+                $found += app(WorkCalendar::class)->isOffDay($day, (int) $e->company_id, $e->branch_id === null ? null : (int) $e->branch_id) ? 0 : 1;
+            }
+
+            return $day->toDateString();
+        };
         $leave = fn (Employee $e, string $status, int $day) => LeaveApplication::query()->create(['employee_id' => $e->id, 'leave_type_id' => $type->id,
-            'from_date' => $this->month->copy()->addDays($day)->toDateString(), 'to_date' => $this->month->copy()->addDays($day)->toDateString(),
+            'from_date' => $workDay($e, $day), 'to_date' => $workDay($e, $day),
             'days' => 1, 'status' => $status]);
 
         $this->in($this->b);

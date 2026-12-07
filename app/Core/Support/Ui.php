@@ -133,6 +133,56 @@ final class Ui
              * ⛔ মালিক Microsoft Fluent-এর গাঢ় নেভিতে রেগে গিয়েছিলেন — রং তাঁর পাঠানো ছবির: ফ্রেম #3a7be9, রেল/বার #2160d8,
              * কাজের জায়গা #eef3fc, ব্র্যান্ড #2563eb (অ্যাকসেন্ট `blue`-এর ৬০০)।
              */
+            /*
+             * ⭐ লিকুইড গ্লাস — Apple macOS/iOS 26-এর নকশা, নকল রূপ (মালিক, ২ ডিসেম্বর ২০২৬ রাত: "লিকুইড গ্লাস এবং ম্যাটেরিয়াল 100% তাদের
+             *   মতো করে করবা … সব কিছুই"; ABOS Navy আলাদা থাকে)। নমুনা NEXUS-এর "রূপ — লিকুইড গ্লাস ও মেটেরিয়াল, চূড়ান্ত নমুনা"।
+             * ⓘ খোলস [[chrome/glass]] (পিছনের ছবি আর লেন্স), গড়ন [[resources/css/glass-look.css]]; ব্যবহারকারীর কাচ [[GlassPrefs]]।
+             * ⛔ ABOS-এর নিজের কোনো নকশা (রঙিন টালি, রঙিন বোতাম, রঙিন পট্টি) এখানে নয় — Apple-এর নিয়মে।
+             */
+            /*
+             * ⭐ Material 3 Expressive — Google-এর নকশা, নকল রূপ (মালিক, ২ ডিসেম্বর ২০২৬ রাত: "ম্যাটেরিয়াল 100% তাদের মতো"; ৩ ডিসেম্বর
+             *   উপরের বারের নমুনায় "Ok" — বাঁয়ে মডিউলের রেল, মাথায় ☰ আর ＋; উপরে লোগো · কোম্পানির চিপ · খোঁজা · অনুমোদন · ঘণ্টা · ছবি)।
+             * ⓘ খোলস [[chrome/material]] (navigation rail), গড়ন [[resources/css/material-look.css]]। চেহারার পাতায় ১ নম্বরে।
+             * ⛔ ABOS-এর নিজের কোনো নকশা (রঙিন টালি, সোনালি পাড়, রঙিন পট্টি) এখানে নয় — Google-এর রঙের ভূমিকা (colour roles) আর নিয়মে।
+             */
+            'material' => [
+                'label' => 'core.ui.material',
+                'blurb' => 'core.ui.material_blurb',
+                'imitates' => 'Google Material 3 Expressive',
+                'accent' => 'material',
+                'commands' => 'inline',
+                'filters' => 'chips',
+                'views' => 'title',
+                'record' => 'facts',
+                'sections' => 'plain',
+                'nav' => 'rail',
+                'topnav' => 'none',
+                'band' => 'none',
+                'density' => 'comfortable',
+                'swatch' => '#6750a4',
+                'ink' => '#1f1f1f',
+                'panel' => 'light',
+                'pathbar' => 'none',
+            ],
+            'glass' => [
+                'label' => 'core.ui.glass',
+                'blurb' => 'core.ui.glass_blurb',
+                'imitates' => 'Apple Liquid Glass (macOS 26 / iOS 26)',
+                'accent' => 'apple',
+                'commands' => 'inline',
+                'filters' => 'chips',
+                'views' => 'title',
+                'record' => 'facts',
+                'sections' => 'plain',
+                'nav' => 'rail',
+                'topnav' => 'none',
+                'band' => 'none',
+                'density' => 'comfortable',
+                'swatch' => '#0088ff',
+                'ink' => '#1d1d1f',
+                'panel' => 'light',
+                'pathbar' => 'none',
+            ],
             'blue' => [
                 'label' => 'core.ui.blue',
                 'blurb' => 'core.ui.blue_blurb',
@@ -165,7 +215,8 @@ final class Ui
                 'label' => 'core.ui.navy',
                 'blurb' => 'core.ui.navy_blurb',
                 'imitates' => null,
-                'accent' => 'abos',
+                // ⭐ নীল মূল কাজ (নমুনার #1f5eff) — আগে ব্র্যান্ডের টিয়া (মালিক, ৬ ডিসেম্বর ২০২৬)
+                'accent' => 'blue',
                 'commands' => 'inline',
 
                 /*
@@ -177,7 +228,17 @@ final class Ui
                  * একটা করে ঘর, আর প্রতিটাতে একটা ✕ — অবস্থাটা দৃশ্যমান
                  * ও ফেরানো যায়।
                  */
-                'filters' => 'chips',
+                /*
+                 * ⭐ ছাঁকনি বোতামের ভিতরে — মালিক, ৬ ডিসেম্বর ২০২৬ (নমুনা "ABOS-নেভি-নমুনা"): "এটা তো আমি চাকনির মধ্যে চাকতেছি,
+                 * আমি জানি … প্রিন্টের সময় খালি বোঝা যাক"। ⓘ বোতামে চালু ছাঁকনির সংখ্যা; ছাপায় ছাঁকনিগুলো লেখা থাকে।
+                 * ⓘ আগে `chips` (২ সেপ্টেম্বর ২০২৬) — মালিকের নতুন নির্দেশে বদল।
+                 */
+                'filters' => 'toggle',
+                // ⓘ বোতামের লেখা "ছাঁকনি" (chips সাজের মতো), "Filter" নয় — নমুনা আর নেক্সাসের CRM-তালিকা ([[Ui::filterWord()]])
+                'filter_word' => true,
+
+                // ⭐ পথ-রেখা (মডিউল › দল › পাতা) পাতার মাথায় — [[chrome/navy.blade.php]]-এর `page-head`; টপবারের নিচের মডিউল-বার নয়
+                'pathbar' => 'none',
 
                 'views' => 'title',
                 'record' => 'facts',
@@ -186,7 +247,7 @@ final class Ui
                 'topnav' => 'none',
                 'band' => 'none',
                 'density' => 'dense',
-                'swatch' => '#087F91',
+                'swatch' => '#1f5eff',
                 'ink' => '#06323C',
                 'panel' => 'light',
 
@@ -552,8 +613,12 @@ final class Ui
      * ⓘ তালিকায় না থাকা রূপ (ভবিষ্যতের) শেষে বসে, হারায় না।
      *
      * @var list<string>
+     * ⭐⭐ নতুন ক্রম — মালিক, ৩ ডিসেম্বর ২০২৬ (বিশ্বের সেরা ERP-র ক্রমে): ১ Material (বানানো বাকি — এলে প্রথমে), ২ Liquid Glass,
+     *   ৩ ABOS Smart, ৪ ABOS Navy, ৫ SAP (tiles), ৬ Oracle NetSuite (suite), ৭ Microsoft 365 / BC (dynamic), ৮ Microsoft 365 F&O
+     *   (fno — fe/look-fno-তে, main-এ এলে dynamic-এর ঠিক পরে), ৯ Odoo (apps) — Infor CloudSuite মালিক বাদ দিয়েছেন (৩ ডিসেম্বর: "এটা বাদ");
+     *   বাকিগুলো আগের ক্রমে পরে।
      */
-    public const APPEARANCE_ORDER = ['rose', 'navy', 'blue', 'dynamic', 'tiles', 'apps', 'suite', 'redwood', 'salesforce', 'linear', 'classic'];
+    public const APPEARANCE_ORDER = ['material', 'glass', 'rose', 'navy', 'tiles', 'suite', 'dynamic', 'fno', 'apps', 'blue', 'redwood', 'salesforce', 'linear', 'classic'];
 
     /** @return array<string, array<string, mixed>> চেহারার পাতার ক্রমে সব রূপ */
     public static function inAppearanceOrder(): array
@@ -582,6 +647,7 @@ final class Ui
     }
 
     /** ⭐ বাঁয়ের মেনুর দল ভাঁজ করা যায় যে রূপগুলোয় — তিন ABOS রূপ (মালিক, ২০ নভেম্বর ২০২৬); [[menu-fold.js]]-এর `FOLD_LOOKS` একই */
+    // ⓘ "ABOS" (navy) রূপেও — নমুনায় (মালিক ৬ ডিসেম্বর ২০২৬) দলের ছোট মাথার ডানে ⌄; একসাথে কাজের বার, জাবেদার ডান কলাম, মেইলের বার, মডিউলের ড্যাশবোর্ডও এই তালিকা পড়ে
     public const FOLD_MENU_LOOKS = ['rose', 'navy', 'blue'];
 
     /**
@@ -627,7 +693,7 @@ final class Ui
      */
     public static function wearsModuleHead(?string $key): bool
     {
-        return self::clean($key) === 'rose';
+        return in_array(self::clean($key), ['rose', 'navy'], true);
     }
 
     /**
@@ -785,6 +851,17 @@ final class Ui
     public static function filters(?string $key): string
     {
         return self::all()[self::clean($key)]['filters'];
+    }
+
+    /**
+     * ছাঁকনি বোতামের লেখা "ছাঁকনি" কি না (না হলে "Filter") — chips সাজে সবসময়; আর যে রূপ `filter_word` চায় ("ABOS", মালিক,
+     * ৬ ডিসেম্বর ২০২৬)। ⓘ পাতা রূপের নাম জানে না — এই প্রশ্নটাই করে ([[EveryScreenObeysTheThemeTest]])।
+     */
+    public static function filterWord(?string $key): bool
+    {
+        $look = self::all()[self::clean($key)];
+
+        return $look['filters'] === 'chips' || ($look['filter_word'] ?? false) === true;
     }
 
     /**

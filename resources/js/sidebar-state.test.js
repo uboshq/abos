@@ -85,4 +85,58 @@ describe('store', () => {
         store.phone = false
         expect([store.collapsed, storage.box.value, storage.box.writes], '⛔ ফোনের মেনু বড় পর্দার গুটানো/খোলা বাছাই বদলেছে').toEqual([true, 'collapsed', 0])
     })
+
+    it('Material-এর ভাসমান মেনু: বড় পর্দাতেও পাতা গুটানো খোলে, বাইরে চাপলে বন্ধ, বাছাই অক্ষত (মালিক, ৩ ডিসেম্বর ২০২৬)', () => {
+        const doc = page(false)
+        doc.documentElement.setAttribute('data-m3-rail', 'overlay')
+        const storage = memory('open')
+        const store = sidebarStore({ doc, win: { innerWidth: 1600 }, storage })
+
+        store.foldForMedium()
+        expect(store.collapsed, '⛔ ভাসমান মেনু বড় পর্দায় খোলা অবস্থায় শুরু').toBe(true)
+
+        store.toggle()
+        const toggleClick = { target: { closest: (s) => (s === '[data-sidebar-toggle]' ? {} : null) } }
+        store.closeRailOutside(toggleClick)
+        expect(store.collapsed, '⛔ ☰-এর চাপে বন্ধ হল — toggle আবার খুলত').toBe(false)
+        store.closeRailOutside({ target: { closest: () => null } })
+        expect(store.collapsed, '⛔ বাইরে চাপে বন্ধ হল না').toBe(true)
+        expect(storage.box.value, '⛔ বাইরের চাপ মানুষের বাছাই লিখল').toBe('open')
+    })
+
+    it('পাশে-বসা মেনু (ডিফল্ট): বড় পর্দায় বাছাই যেমন, বাইরে চাপে বন্ধ নয়', () => {
+        const store = sidebarStore({ doc: page(false), win: { innerWidth: 1600 }, storage: memory('open') })
+        store.foldForMedium()
+        store.closeRailOutside({ target: { closest: () => null } })
+        expect(store.collapsed).toBe(false)
+    })
+})
+
+/*
+ * ⭐ লিকুইড গ্লাস, ট্যাবলেট (৭৬৮–১০২৩) — আগে এই মাপে কোনো মেনু দেখা যেত না (ডেমো, ৬ ডিসেম্বর ২০২৬); এখন বন্ধ থেকে শুরু, ☰-এ ভাসে।
+ */
+describe('গ্লাস ট্যাবলেট সাইডবার', () => {
+    const outside = { target: { closest: () => null } }
+    const toggleClick = { target: { closest: (s) => (s === '[data-sidebar-toggle]' ? {} : null) } }
+
+    it.each([768, 900, 1023])('%ipx: বন্ধ থেকে শুরু, বাইরে চাপে বন্ধ, ☰-এর চাপ ছোঁয় না, বাছাই লেখে না', (width) => {
+        const storage = memory('open')
+        const store = sidebarStore({ doc: page(false), win: { innerWidth: width }, storage })
+        store.foldForTablet()
+        expect(store.collapsed, '⛔ ট্যাবলেটে খোলা অবস্থায় শুরু — পাতা ঢাকা পড়ত').toBe(true)
+
+        store.toggle()
+        store.closeTabletOutside(toggleClick)
+        expect(store.collapsed, '⛔ ☰-এর চাপে বন্ধ হল — toggle আবার খুলত').toBe(false)
+        store.closeTabletOutside(outside)
+        expect(store.collapsed, '⛔ বাইরে চাপে বন্ধ হল না').toBe(true)
+        expect(storage.box.value, '⛔ বাইরের চাপ মানুষের বাছাই লিখল').toBe('open')
+    })
+
+    it.each([375, 767, 1024, 1920])('%ipx: ট্যাবলেট নয় — কিছুই বদলায় না', (width) => {
+        const store = sidebarStore({ doc: page(false), win: { innerWidth: width }, storage: memory('open') })
+        store.foldForTablet()
+        store.closeTabletOutside(outside)
+        expect(store.collapsed).toBe(false)
+    })
 })

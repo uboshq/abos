@@ -6,8 +6,10 @@ use App\Modules\Documents\Http\Controllers\DocumentAdminController;
 use App\Modules\Documents\Http\Controllers\DocumentAuditController;
 use App\Modules\Documents\Http\Controllers\DocumentBinController;
 use App\Modules\Documents\Http\Controllers\DocumentController;
+use App\Modules\Documents\Http\Controllers\DocumentFavouriteController;
 use App\Modules\Documents\Http\Controllers\DocumentFileController;
 use App\Modules\Documents\Http\Controllers\DocumentGrantController;
+use App\Modules\Documents\Http\Controllers\DocumentInboxController;
 use App\Modules\Documents\Http\Controllers\DocumentIntelligenceController;
 use App\Modules\Documents\Http\Controllers\DocumentLinkController;
 use App\Modules\Documents\Http\Controllers\DocumentReportController;
@@ -42,6 +44,10 @@ Route::middleware(['auth', 'can:documents.view'])->prefix('documents')->group(fu
     Route::get('/center', [DocumentController::class, 'index'])->name('index');
     Route::get('/mine', [DocumentController::class, 'mine'])->name('mine');
     Route::get('/recent', [DocumentController::class, 'recent'])->name('recent');
+
+    // ⭐ ইনবক্স আর প্রিয় — শেষ দুই পরিকল্পনার পাতা, আসল হল (নমুনা, মালিক "ok", ১ ডিসেম্বর ২০২৬)
+    Route::get('/inbox', [DocumentInboxController::class, 'index'])->name('inbox');
+    Route::get('/favourite', [DocumentController::class, 'favourite'])->name('favourite');
 
     // ⭐ দ্বিতীয় ধাপ (৯ অক্টোবর ২০২৬) — আর্কাইভ, রিসাইকেল বিন, বিস্তারিত খোঁজ, প্রশাসন
     Route::get('/archive', [DocumentController::class, 'archived'])->name('archived');
@@ -111,6 +117,9 @@ Route::middleware(['auth', 'can:documents.view'])->prefix('documents')->group(fu
     Route::prefix('/{document}')->whereNumber('document')->group(function () {
         Route::get('/', [DocumentController::class, 'show'])
             ->middleware('can:view,document')->name('show');
+        // ⭐ ★ প্রিয়তে যোগ/বাদ — যিনি দেখতে পান কেবল তিনিই
+        Route::post('/favourite', DocumentFavouriteController::class)
+            ->middleware('can:view,document')->name('favourite.toggle');
         Route::get('/edit', [DocumentController::class, 'edit'])
             ->middleware('can:update,document')->name('edit');
         Route::put('/', [DocumentController::class, 'update'])
@@ -177,7 +186,10 @@ Route::middleware(['auth', 'can:documents.view'])->prefix('documents')->group(fu
             ->middleware('can:restoreVersion,document')->name('version.restore');
     });
 
-    Route::get('/{screen}', [PlanController::class, 'show'])
-        ->whereIn('screen', DocumentPlan::screenSlugs())
-        ->name('screen');
+    // ⓘ সব পর্দা আসল হয়ে গেলে (১ ডিসেম্বর ২০২৬, ইনবক্স আর প্রিয়) তালিকা খালি — তখন এই দরজাই নেই, ফাঁকা নামে কিছু খোলে না
+    if (DocumentPlan::screenSlugs() !== []) {
+        Route::get('/{screen}', [PlanController::class, 'show'])
+            ->whereIn('screen', DocumentPlan::screenSlugs())
+            ->name('screen');
+    }
 });

@@ -36,6 +36,7 @@
     </x-slot:header>
 
     <div class="max-w-screen-2xl space-y-4" data-entry-show>
+        <x-ui.errors />
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <dl class="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-5">
                 @foreach ($facts as [$label, $value])
@@ -64,33 +65,33 @@
 
         @if ($lines->isNotEmpty())
             <section data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-                <table class="w-full text-sm">
+                <table class="ui-grid w-full text-sm">
                     <thead class="border-b border-(--color-border) text-2xs text-(--color-ink-muted)">
                         <tr>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::field.product') }}</th>
-                            <th scope="col" class="px-3 py-2 text-end">{{ __('sales_intel::field.went') }}</th>
-                            <th scope="col" class="px-3 py-2 text-end">{{ __('sales_intel::field.returned') }}</th>
-                            <th scope="col" class="px-3 py-2 text-end">{{ __('sales_intel::field.free') }}</th>
-                            <th scope="col" class="px-3 py-2 text-end">{{ __('sales_intel::field.rate') }}</th>
-                            <th scope="col" class="px-3 py-2 text-end">{{ __('sales_intel::field.amount') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::field.product') }}</th>
+                            <th scope="col" class="text-end">{{ __('sales_intel::field.went') }}</th>
+                            <th scope="col" class="text-end">{{ __('sales_intel::field.returned') }}</th>
+                            <th scope="col" class="text-end">{{ __('sales_intel::field.free') }}</th>
+                            <th scope="col" class="text-end">{{ __('sales_intel::field.rate') }}</th>
+                            <th scope="col" class="text-end">{{ __('sales_intel::field.amount') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach ($lines as $line)
                             <tr class="border-b border-(--color-border)">
-                                <td class="px-3 py-2">{{ $line->product?->name_bn ?: $line->product?->name_en }}</td>
-                                <td class="num px-3 py-2 text-end">{{ rtrim(rtrim((string) $line->qty, '0'), '.') }}</td>
-                                <td class="num px-3 py-2 text-end">{{ rtrim(rtrim((string) $line->qty_returned, '0'), '.') }}</td>
-                                <td class="num px-3 py-2 text-end">{{ rtrim(rtrim((string) $line->qty_free, '0'), '.') }}</td>
-                                <td class="num px-3 py-2 text-end">৳{{ Money::format($line->rate) }}</td>
-                                <td class="num px-3 py-2 text-end">৳{{ Money::format($line->amount) }}</td>
+                                <td>{{ $line->product?->name_bn ?: $line->product?->name_en }}</td>
+                                <td class="num text-end">{{ rtrim(rtrim((string) $line->qty, '0'), '.') }}</td>
+                                <td class="num text-end">{{ rtrim(rtrim((string) $line->qty_returned, '0'), '.') }}</td>
+                                <td class="num text-end">{{ rtrim(rtrim((string) $line->qty_free, '0'), '.') }}</td>
+                                <td class="num text-end">৳{{ Money::format($line->rate) }}</td>
+                                <td class="num text-end">৳{{ Money::format($line->amount) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                     <tfoot>
                         <tr class="font-semibold">
-                            <th scope="row" colspan="5" class="px-3 py-2 text-start">{{ __('core.table.grand_total') }}</th>
-                            <td class="num px-3 py-2 text-end" data-lines-total>৳{{ Money::format(Money::sumOf($lines, fn ($l) => (string) $l->amount)) }}</td>
+                            <th scope="row" colspan="5" class="text-start">{{ __('core.table.grand_total') }}</th>
+                            <td class="num text-end" data-lines-total>৳{{ Money::format(Money::sumOf($lines, fn ($l) => (string) $l->amount)) }}</td>
                         </tr>
                     </tfoot>
                 </table>

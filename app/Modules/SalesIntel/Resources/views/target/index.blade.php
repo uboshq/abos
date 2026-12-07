@@ -116,7 +116,7 @@
                 @csrf
                 <label class="block text-sm">
                     <span class="mb-1 block font-medium"><span aria-hidden="true">⤒</span> {{ __('sales_intel::target.import') }}</span>
-                    <input type="file" name="file" accept=".csv,text/csv" required class="text-sm">
+                    <x-ui.file-input id="target-import-file" name="file" accept=".csv,text/csv" required />
                     <span class="mt-1 block text-2xs text-(--color-ink-muted)">{{ __('sales_intel::target.import_hint') }}</span>
                 </label>
                 <x-ui.button type="submit" tone="secondary">{{ __('sales_intel::target.import') }}</x-ui.button>

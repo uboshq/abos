@@ -57,6 +57,10 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'approval.inbox.bulk' => 'signs existing papers in their own branch',
         // ⓘ একই ধরনের দরজা — থাকা এন্ট্রিতে অনুমোদন; নতুন কাগজ বা টাকা নয়, আর si_entries-এ শাখাই নেই (২ ডিসেম্বর ২০২৬)
         'sales_intel.review.approve_many' => 'approves existing Sales Intelligence entries; no new paper, no money, and si_entries carry no branch',
+        // ⓘ SI-র আরও তিন দরজা (৫ ডিসেম্বর ২০২৬) — SI-র নিজের টেবিলে লেখে, খাতা/ভাউচার ছোঁয় না, আর si_* টেবিলে শাখাই নেই
+        'sales_intel.products.import' => 'imports Sales Intelligence product prices (si_products); no paper, no money, no branch',
+        'sales_intel.reconcile.import' => 'imports a bank statement into si_bank_lines for matching only; no paper, no ledger, no branch',
+        'sales_intel.reconcile.confirm_all' => 'marks proposed claim/bank-line pairs matched (si_entries.match_status); no paper, no ledger, no branch',
         'branch.switch' => 'the header switch itself',
         'company.switch' => 'the header switch itself',
         'customer.binding.handover' => 'moves dealers between salesmen, no paper',
@@ -156,6 +160,8 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'system_admin.module.companies.preview' => 'lists the module switches that would change, writes nothing',
         'system_admin.look.preview.stop' => 'appearance preview',
         'theme.switch' => 'personal theme',
+        'look.glass' => 'personal Liquid Glass choices (wallpaper, glass), own row only',
+        'look.material' => 'personal Material colour scheme, own row only',
     ];
 
     /**

@@ -50,4 +50,9 @@ return [
     'use_template' => 'Fill and make',
     'edit_template' => 'Edit',
     'make_document' => 'Make the document',
+    'favourite' => 'Add to favourites — :name',
+    'unfavourite' => 'Remove from favourites — :name',
+    'favourite_short' => 'Favourite',
+    'mark_seen' => 'Seen',
+    'sign_now' => 'Sign',
 ];

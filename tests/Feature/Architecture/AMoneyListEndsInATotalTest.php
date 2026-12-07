@@ -26,6 +26,10 @@ final class AMoneyListEndsInATotalTest extends TestCase
     private const ALLOWED = [
         // ⓘ ২ ডিসেম্বর ২০২৬ (abos-20-এর ok): ইনসেনটিভের নিয়মের তালিকা — "সর্বোচ্চ" নিয়মের একটা মাপ, যোগের অঙ্ক নয় (খালি = সীমা নেই); হিসাবের ট্যাবে মোট আছে
         'app/Modules/SalesIntel/Resources/views/incentive/index.blade.php',
+        // ⓘ SI পণ্যের দাম (নমুনা v4 পর্দা ১৮, ৫ ডিসেম্বর ২০২৬) — দামের তালিকা আর দামের বদলের ইতিহাস; দামের যোগ অর্থহীন,
+        //   যেমন Inventory/product/index আর Sales/price_book/history
+        'app/Modules/SalesIntel/Resources/views/product/form.blade.php',
+        'app/Modules/SalesIntel/Resources/views/product/index.blade.php',
         'app/Modules/Accounts/Resources/views/asset/run/preview.blade.php',
         'app/Modules/Accounts/Resources/views/asset/run/show.blade.php',
         'app/Modules/Accounts/Resources/views/asset/show.blade.php',

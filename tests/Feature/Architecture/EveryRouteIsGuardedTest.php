@@ -586,6 +586,8 @@ class EveryRouteIsGuardedTest extends TestCase
         'appearance' => 'নিজের চেহারা-পছন্দ',
         'appearance.save' => 'নিজের চেহারা-পছন্দ',
         'theme.switch' => 'নিজের থিম',
+        'look.glass' => 'নিজের কাচের বাছাই (ছবি, স্বচ্ছতা) — কেবল নিজের ঘর',
+        'look.material' => 'নিজের Material রঙের ধাঁচ — কেবল নিজের ঘর',
         'locale.switch' => 'নিজের ভাষা',
 
         /*

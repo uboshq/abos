@@ -4,17 +4,23 @@ declare(strict_types=1);
 
 use App\Modules\SalesIntel\Http\Controllers\CollectionController;
 use App\Modules\SalesIntel\Http\Controllers\DistributorController;
+use App\Modules\SalesIntel\Http\Controllers\DistributorSummaryController;
 use App\Modules\SalesIntel\Http\Controllers\DistributorViewController;
 use App\Modules\SalesIntel\Http\Controllers\EntryController;
 use App\Modules\SalesIntel\Http\Controllers\EntryViewController;
+use App\Modules\SalesIntel\Http\Controllers\ForecastController;
 use App\Modules\SalesIntel\Http\Controllers\IncentiveController;
 use App\Modules\SalesIntel\Http\Controllers\GeoUnitController;
 use App\Modules\SalesIntel\Http\Controllers\OutletController;
+use App\Modules\SalesIntel\Http\Controllers\ProductController;
 use App\Modules\SalesIntel\Http\Controllers\ReviewController;
 use App\Modules\SalesIntel\Http\Controllers\SalesIntelReportController;
 use App\Modules\SalesIntel\Http\Controllers\SettingsPageController;
 use App\Modules\SalesIntel\Http\Controllers\SalesRouteController;
 use App\Modules\SalesIntel\Http\Controllers\SoonController;
+use App\Modules\SalesIntel\Http\Controllers\TodayController;
+use App\Modules\SalesIntel\Http\Controllers\ReconcileController;
+use App\Modules\SalesIntel\Http\Controllers\SubmittedController;
 use App\Modules\SalesIntel\Http\Controllers\TargetController;
 use App\Modules\SalesIntel\Http\Controllers\TeamMemberController;
 use Illuminate\Support\Facades\Route;
@@ -100,6 +106,31 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     Route::post('/team', [TeamMemberController::class, 'store'])->name('team.store');
     Route::get('/team/{teamMember}/edit', [TeamMemberController::class, 'edit'])->name('team.edit');
     Route::put('/team/{teamMember}', [TeamMemberController::class, 'update'])->name('team.update');
+
+    // ⭐ নমুনা v4-এর পর্দা ১৪ — পণ্য ও SKU (দেখা master.view, দর বসানো master.manage — controller-এ)
+    Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+    Route::post('/products/import', [ProductController::class, 'import'])->name('products.import');
+    Route::get('/products/{product}', [ProductController::class, 'edit'])->whereNumber('product')->name('products.edit');
+    Route::put('/products/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('products.update');
+
+    // ⭐ নমুনা v4-এর পর্দা ১৫ — ডিস্ট্রিবিউটর সারাংশ (অনুমতি sales_intel.report — controller-এ)
+    Route::get('/distributor-summary', [DistributorSummaryController::class, 'index'])->name('summary.index');
+
+    // ⭐ নমুনা v4-এর পর্দা ১৭ — পূর্বাভাস (অনুমতি sales_intel.report — controller-এ)
+    Route::get('/forecast', [ForecastController::class, 'index'])->name('forecast.index');
+
+    // ⭐ নমুনা v4-এর পর্দা ১৮ — জমা দেওয়া রিপোর্ট (অনুমতি controller-এ)
+    Route::get('/submitted', [SubmittedController::class, 'index'])->name('submitted.index');
+
+    // ⭐ নমুনা v4-এর পর্দা ১৬ — জমা ব্যাংকের সাথে মেলানো (অনুমতি controller-এ)
+    Route::get('/reconcile', [ReconcileController::class, 'index'])->name('reconcile.index');
+    Route::post('/reconcile/import', [ReconcileController::class, 'import'])->name('reconcile.import');
+    Route::post('/reconcile/confirm-all', [ReconcileController::class, 'confirmAll'])->name('reconcile.confirm_all');
+    Route::post('/reconcile/{line}/confirm', [ReconcileController::class, 'confirm'])->whereNumber('line')->name('reconcile.confirm');
+    Route::post('/reconcile/{line}/ours', [ReconcileController::class, 'ours'])->whereNumber('line')->name('reconcile.ours');
+
+    // ⭐ নমুনা v4-এর পর্দা ১৩ — আজকের কাজ (অনুমতি controller-এ)
+    Route::get('/today', [TodayController::class, 'index'])->name('today.index');
 
     // ⭐ সংযোগ — API চাবি, ABOS সংযোগ, Excel আমদানি (নমুনা v4-এর পর্দা ১৯–২১; সমন্বয়কের অংশ, ৫ ডিসেম্বর ২০২৬) — `{page}`-এর আগে
     if (is_file(__DIR__.'/connect.php')) {

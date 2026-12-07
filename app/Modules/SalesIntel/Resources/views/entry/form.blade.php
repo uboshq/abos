@@ -19,7 +19,7 @@
         'discount' => old('discount', $entry?->discount_amount !== null && bccomp((string) $entry->discount_amount, '0', 4) > 0 ? $entry->discount_amount : ''),
         'lines' => $entry?->lines->map(fn ($l) => ['product_id' => $l->product_id, 'qty' => $l->qty, 'qty_returned' => $l->qty_returned, 'qty_free' => $l->qty_free, 'qty_reached' => $l->qty_reached, 'reason' => $l->reason, 'rate' => $l->rate])->all() ?? [],
     ];
-    $cell = 'h-9 w-16 rounded-(--radius-field) border border-(--color-border-strong) bg-(--color-surface-app) px-2 text-end num';
+    $cell = 'h-(--spacing-field) w-16 rounded-(--radius-field) border border-(--color-border-strong) bg-(--color-surface-app) px-2 text-end num';
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -32,7 +32,7 @@
         <input type="hidden" name="mode" x-bind:value="mode">
 
         <div class="flex flex-wrap items-center gap-3">
-            <h1 class="text-xl font-bold text-(--color-page-title,var(--color-ink))">{{ $title }}</h1>
+            <h1 data-page-title class="text-xl font-bold">{{ $title }}</h1>
             {{-- ⓘ পথের ট্যাব কেবল প্রাইমারি/সেকেন্ডারিতে — ডেলিভারি আর ফেরত সবসময় পণ্য ধরে (নমুনা v3) --}}
             <div role="tablist" class="flex gap-1 {{ $sale ? '' : 'hidden' }}" aria-label="{{ __('sales_intel::message.entry_way') }}">
                 <button type="button" role="tab" class="rounded-(--radius-field) px-3 py-1.5 text-sm hover:bg-(--color-surface-card)"
@@ -79,7 +79,7 @@
                 <label class="sr-only" for="si-find">{{ __('sales_intel::message.add_product') }}</label>
                 <input id="si-find" type="search" x-model="term" x-on:keydown.enter.prevent="addFirst" autocomplete="off"
                        placeholder="{{ __('sales_intel::message.add_product') }}"
-                       class="h-10 w-full rounded-(--radius-field) border border-(--color-border) px-3">
+                       class="h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) px-3">
                 <ul x-show="hasFound" class="absolute inset-x-3 top-full z-20 max-h-72 overflow-auto rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) shadow-lg" role="listbox">
                     <template x-for="p in found" :key="p.id">
                         <li role="option"><button type="button" class="w-full px-3 py-2 text-start hover:bg-(--color-surface-sunken)" x-on:click="add(p)">
@@ -90,49 +90,49 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="ui-grid w-full text-sm">
                     <thead class="bg-(--color-surface-sunken) text-xs text-(--color-ink-muted)">
                         <tr>
-                            <th class="px-3 py-2 text-start">{{ __('sales_intel::field.product') }}</th>
-                            <th class="px-3 py-2 text-end">{{ $kind === 'primary' ? __('sales_intel::field.rate_dp') : __('sales_intel::field.rate_tp') }}</th>
-                            <th class="px-3 py-2 text-end">{{ match ($kind) { 'primary' => __('sales_intel::field.lifted'), 'delivery' => __('sales_intel::field.sent'), 'return' => __('sales_intel::field.lifted'), default => __('sales_intel::field.went') } }}<br><span class="font-normal">{{ __('sales_intel::field.ctn_pcs') }}</span></th>
+                            <th class="text-start">{{ __('sales_intel::field.product') }}</th>
+                            <th class="text-end">{{ $kind === 'primary' ? __('sales_intel::field.rate_dp') : __('sales_intel::field.rate_tp') }}</th>
+                            <th class="text-end">{{ match ($kind) { 'primary' => __('sales_intel::field.lifted'), 'delivery' => __('sales_intel::field.sent'), 'return' => __('sales_intel::field.lifted'), default => __('sales_intel::field.went') } }}<br><span class="font-normal">{{ __('sales_intel::field.ctn_pcs') }}</span></th>
                             @if ($kind === 'delivery')
-                                <th class="px-3 py-2 text-end">{{ __('sales_intel::field.reached') }}<br><span class="font-normal">{{ __('sales_intel::field.ctn_pcs') }}</span></th>
-                                <th class="px-3 py-2 text-end">{{ __('sales_intel::field.short') }}</th>
+                                <th class="text-end">{{ __('sales_intel::field.reached') }}<br><span class="font-normal">{{ __('sales_intel::field.ctn_pcs') }}</span></th>
+                                <th class="text-end">{{ __('sales_intel::field.short') }}</th>
                             @endif
                             @if ($kind === 'return')
-                                <th class="px-3 py-2 text-start">{{ __('sales_intel::field.reason') }}</th>
+                                <th class="text-start">{{ __('sales_intel::field.reason') }}</th>
                             @else
-                                <th class="px-3 py-2 text-end">{{ __('sales_intel::field.returned') }}<br><span class="font-normal">{{ __('sales_intel::field.ctn_pcs') }}</span></th>
+                                <th class="text-end">{{ __('sales_intel::field.returned') }}<br><span class="font-normal">{{ __('sales_intel::field.ctn_pcs') }}</span></th>
                             @endif
                             @if ($sale)
-                                <th class="px-3 py-2 text-end">{{ __('sales_intel::field.free') }}<br><span class="font-normal">{{ __('sales_intel::field.ctn_pcs') }}</span></th>
-                                <th class="px-3 py-2 text-end">{{ __('sales_intel::field.sold') }}</th>
+                                <th class="text-end">{{ __('sales_intel::field.free') }}<br><span class="font-normal">{{ __('sales_intel::field.ctn_pcs') }}</span></th>
+                                <th class="text-end">{{ __('sales_intel::field.sold') }}</th>
                             @endif
-                            <th class="px-3 py-2 text-end">{{ __('sales_intel::field.amount') }}</th>
-                            <th class="px-3 py-2 text-start">{{ __('sales_intel::field.action') }}</th>
+                            <th class="text-end">{{ __('sales_intel::field.amount') }}</th>
+                            <th class="text-start">{{ __('sales_intel::field.action') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         <template x-for="(row, i) in rows" :key="row.productId">
                             <tr class="border-t border-(--color-border)">
-                                <td class="px-3 py-2"><span x-text="row.name"></span> <span class="text-xs text-(--color-ink-muted)" x-text="cartonNote(row)"></span>
+                                <td><span x-text="row.name"></span> <span class="text-xs text-(--color-ink-muted)" x-text="cartonNote(row)"></span>
                                     <input type="hidden" x-bind:name="lineName(i, 'product_id')" x-bind:value="row.productId">
                                     <input type="hidden" x-bind:name="lineName(i, 'qty')" x-bind:value="qtyOf(row)">
                                     <input type="hidden" x-bind:name="lineName(i, 'qty_returned')" x-bind:value="returnedOf(row)">
                                     <input type="hidden" x-bind:name="lineName(i, 'qty_free')" x-bind:value="freeOf(row)">
                                     @if ($kind === 'delivery')<input type="hidden" x-bind:name="lineName(i, 'qty_reached')" x-bind:value="reachedOf(row)">@endif
                                 </td>
-                                <td class="px-3 py-2 text-end"><input class="{{ $cell }} w-24" x-model="row.rate" x-bind:name="lineName(i, 'rate')" inputmode="decimal" aria-label="{{ __('sales_intel::field.rate') }}"></td>
-                                <td class="px-3 py-2 text-end whitespace-nowrap"><input class="{{ $cell }}" x-model="row.ctn" inputmode="numeric" aria-label="{{ __('sales_intel::field.ctn') }}"> <input class="{{ $cell }}" x-model="row.pcs" inputmode="decimal" aria-label="{{ __('sales_intel::field.pcs') }}"></td>
+                                <td class="text-end"><input class="{{ $cell }} w-24" x-model="row.rate" x-bind:name="lineName(i, 'rate')" inputmode="decimal" aria-label="{{ __('sales_intel::field.rate') }}"></td>
+                                <td class="text-end whitespace-nowrap"><input class="{{ $cell }}" x-model="row.ctn" inputmode="numeric" aria-label="{{ __('sales_intel::field.ctn') }}"> <input class="{{ $cell }}" x-model="row.pcs" inputmode="decimal" aria-label="{{ __('sales_intel::field.pcs') }}"></td>
                                 @if ($kind === 'delivery')
-                                    <td class="px-3 py-2 text-end whitespace-nowrap"><input class="{{ $cell }}" x-model="row.ectn" inputmode="numeric" aria-label="{{ __('sales_intel::field.reached') }} {{ __('sales_intel::field.ctn') }}"> <input class="{{ $cell }}" x-model="row.epcs" inputmode="decimal" aria-label="{{ __('sales_intel::field.reached') }} {{ __('sales_intel::field.pcs') }}"></td>
-                                    <td class="px-3 py-2 text-end font-semibold num" x-text="shortText(row)" x-bind:class="soldClass(row)"></td>
+                                    <td class="text-end whitespace-nowrap"><input class="{{ $cell }}" x-model="row.ectn" inputmode="numeric" aria-label="{{ __('sales_intel::field.reached') }} {{ __('sales_intel::field.ctn') }}"> <input class="{{ $cell }}" x-model="row.epcs" inputmode="decimal" aria-label="{{ __('sales_intel::field.reached') }} {{ __('sales_intel::field.pcs') }}"></td>
+                                    <td class="text-end font-semibold num" x-text="shortText(row)" x-bind:class="soldClass(row)"></td>
                                 @endif
                                 @if ($kind === 'return')
-                                    <td class="px-3 py-2">
+                                    <td>
                                         <select x-model="row.reason" x-bind:name="lineName(i, 'reason')" aria-label="{{ __('sales_intel::field.reason') }}" x-bind:class="soldClass(row)"
-                                                class="h-9 rounded-(--radius-field) border border-(--color-border-strong) bg-(--color-surface-app) px-2 text-(--color-ink)">
+                                                class="h-(--spacing-field) rounded-(--radius-field) border border-(--color-border-strong) bg-(--color-surface-app) px-2 text-(--color-ink)">
                                             <option value="">{{ __('sales_intel::message.pick_reason') }}</option>
                                             @foreach (\App\Modules\SalesIntel\Services\EntryCalculator::REASONS as $r)
                                                 <option value="{{ $r }}">{{ __('sales_intel::message.reason.'.$r) }}</option>
@@ -140,22 +140,22 @@
                                         </select>
                                     </td>
                                 @else
-                                    <td class="px-3 py-2 text-end whitespace-nowrap"><input class="{{ $cell }}" x-model="row.rctn" inputmode="numeric" aria-label="{{ __('sales_intel::field.returned') }} {{ __('sales_intel::field.ctn') }}"> <input class="{{ $cell }}" x-model="row.rpcs" inputmode="decimal" aria-label="{{ __('sales_intel::field.returned') }} {{ __('sales_intel::field.pcs') }}"></td>
+                                    <td class="text-end whitespace-nowrap"><input class="{{ $cell }}" x-model="row.rctn" inputmode="numeric" aria-label="{{ __('sales_intel::field.returned') }} {{ __('sales_intel::field.ctn') }}"> <input class="{{ $cell }}" x-model="row.rpcs" inputmode="decimal" aria-label="{{ __('sales_intel::field.returned') }} {{ __('sales_intel::field.pcs') }}"></td>
                                 @endif
                                 @if ($sale)
-                                    <td class="px-3 py-2 text-end whitespace-nowrap"><input class="{{ $cell }}" x-model="row.fctn" inputmode="numeric" aria-label="{{ __('sales_intel::field.free') }} {{ __('sales_intel::field.ctn') }}"> <input class="{{ $cell }}" x-model="row.fpcs" inputmode="decimal" aria-label="{{ __('sales_intel::field.free') }} {{ __('sales_intel::field.pcs') }}"></td>
-                                    <td class="px-3 py-2 text-end font-semibold num" x-text="soldText(row)" x-bind:class="soldClass(row)"></td>
+                                    <td class="text-end whitespace-nowrap"><input class="{{ $cell }}" x-model="row.fctn" inputmode="numeric" aria-label="{{ __('sales_intel::field.free') }} {{ __('sales_intel::field.ctn') }}"> <input class="{{ $cell }}" x-model="row.fpcs" inputmode="decimal" aria-label="{{ __('sales_intel::field.free') }} {{ __('sales_intel::field.pcs') }}"></td>
+                                    <td class="text-end font-semibold num" x-text="soldText(row)" x-bind:class="soldClass(row)"></td>
                                 @endif
-                                <td class="px-3 py-2 text-end font-semibold num" x-text="amountText(row)"></td>
+                                <td class="text-end font-semibold num" x-text="amountText(row)"></td>
                                 {{-- ⓘ সারির কাজ কেবল ⋯ (মালিক, ১৬ নভেম্বর) — খুললে "সারি সরান"; সরাসরি মুছে ফেলা নয় (ধ্বংসাত্মক কাজে এক ধাপ থামা) --}}
-                                <td class="px-3 py-2"><details class="relative">
+                                <td><details class="relative">
                                     <summary class="cursor-pointer list-none rounded px-2 text-lg text-(--color-ink-muted) hover:bg-(--color-surface-sunken)" aria-label="{{ __('sales_intel::field.action') }}">⋯</summary>
                                     <button type="button" class="absolute end-0 z-20 mt-1 whitespace-nowrap rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm text-(--color-danger) shadow-lg hover:bg-(--color-surface-sunken)"
                                             x-on:click="remove(i)">{{ __('sales_intel::action.remove_line') }}</button>
                                 </details></td>
                             </tr>
                         </template>
-                        <tr x-show="noRows"><td colspan="9" class="px-3 py-6 text-center text-(--color-ink-muted)">{{ __('sales_intel::message.no_lines') }}</td></tr>
+                        <tr x-show="noRows"><td colspan="9" class="text-center text-(--color-ink-muted)">{{ __('sales_intel::message.no_lines') }}</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -182,7 +182,7 @@
             @endif
             @if ($kind === 'primary')
                 <label class="text-xs text-(--color-ink-muted)">{{ __('sales_intel::field.discount') }}
-                    <input name="discount" x-model="discount" inputmode="decimal" class="mt-1 block h-9 w-32 rounded-(--radius-field) border border-(--color-border) px-2 text-end num"></label>
+                    <input name="discount" x-model="discount" inputmode="decimal" class="mt-1 block h-(--spacing-field) w-32 rounded-(--radius-field) border border-(--color-border) px-2 text-end num"></label>
             @endif
             <div><div class="text-xs text-(--color-ink-muted)">{{ match ($kind) { 'secondary' => __('sales_intel::field.net_secondary'), 'delivery' => __('sales_intel::field.net_delivery'), 'return' => __('sales_intel::field.total_return'), default => __('sales_intel::field.net_lifting') } }}</div>
                 <div class="text-2xl font-bold text-(--color-link) num" x-text="netText" x-bind:class="netClass"></div></div>
