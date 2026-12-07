@@ -14,6 +14,9 @@
     use App\Core\Support\Money;
     use App\Modules\Executive\Services\Figures;
 
+    // ⓘ রং: চার্টগুলো [[Svg]]-এর আঁকা SVG, রং তার `fill`/`stroke` গুণে — গুণ var(--…) পড়ে না, তাই সিরিজের রং চার্ট-যন্ত্রের নিজের
+    //   ক্রমিক সারি ([[Svg::PALETTE]], আলো আর ডার্ক দুইয়েই পড়া যায় এমন বাছা; সব মডিউলের বোর্ড একই সারি নেয়)। লেখার রং ডার্কে বদলায়
+    //   viz-board.css-এ। HTML অংশের রং (বিন্দু, সেরা পাঁচের দাগ) থিমের টোকেনে।
     // ⓘ অঙ্ক লেখা হয়েই (bcmath) — float নয় ([[MoneyIsNeverAFloatTest]]); আঁকার মাপ [[Svg]] নিজে নেয়
     $num = fn ($v): string => ($v === null || $v === Figures::HIDDEN || ! is_numeric($v)) ? '0' : bcadd((string) $v, '0', 4);
     $many = count($board['companies']) > 1;

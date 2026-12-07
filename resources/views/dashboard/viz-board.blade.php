@@ -16,9 +16,9 @@
     $first = $own ? array_slice($vizCards, 0, $lead) : $vizCards;
     $rest = $own ? array_slice($vizCards, $lead) : [];
     $cols = $own ? 4 : (count($vizCards) % 4 === 0 && count($vizCards) % 3 !== 0 ? 4 : 3);
-    // ⓘ বিন্দুর রং চার্টের রঙের সারি থেকে ([[Svg::STATUS]], [[Svg::PALETTE]]) — পাতায় হাতে লেখা রং নয়
-    $dots = [\App\Core\Engines\Dashboard\Stat::GOOD => \App\Core\Dashboard\Viz\Svg::STATUS[0], \App\Core\Engines\Dashboard\Stat::WARN => \App\Core\Dashboard\Viz\Svg::STATUS[1],
-        \App\Core\Engines\Dashboard\Stat::BAD => \App\Core\Dashboard\Viz\Svg::STATUS[3], \App\Core\Engines\Dashboard\Stat::NEUTRAL => \App\Core\Dashboard\Viz\Svg::PALETTE[0]];
+    // ⓘ বিন্দুর রং থিমের টোকেনে (HTML-এর `background`) — ডার্কে নিজে বদলায়, পাতায় হাতে লেখা রং নয় ([[EveryScreenObeysTheThemeTest]])
+    $dots = [\App\Core\Engines\Dashboard\Stat::GOOD => 'var(--color-status-ok)', \App\Core\Engines\Dashboard\Stat::WARN => 'var(--color-status-week)',
+        \App\Core\Engines\Dashboard\Stat::BAD => 'var(--color-status-urgent)', \App\Core\Engines\Dashboard\Stat::NEUTRAL => 'var(--color-brand-600)'];
 @endphp
 
 @if ($vizCards !== [])

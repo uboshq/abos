@@ -135,15 +135,15 @@
         $chartOrder[] = ['chart', $chart];
     }
     if ($board['charts'] !== [] && $boardTodo !== []) {
-        // ⓘ রং চার্টের একই রঙের সারি থেকে ([[Svg::STATUS]]) — পাতায় হাতে লেখা রং নয় ([[EveryScreenObeysTheThemeTest]])
-        $todoColours = ['urgent' => \App\Core\Dashboard\Viz\Svg::STATUS[3], 'today' => \App\Core\Dashboard\Viz\Svg::STATUS[2], 'week' => \App\Core\Dashboard\Viz\Svg::STATUS[1]];
+        // ⓘ রং থিমের টোকেনে — "আজ যা করতে হবে"-র নিজের তিন রং (জরুরি/আজ/এ সপ্তাহ), ডার্কে নিজে বদলায় ([[EveryScreenObeysTheThemeTest]])
+        $todoColours = ['urgent' => 'var(--color-status-urgent)', 'today' => 'var(--color-status-today)', 'week' => 'var(--color-status-week)'];
         $todoTotal = array_sum(array_column($boardTodo, 'count'));
         $chartOrder[] = ['todo', [
             'key' => 'todo', 'type' => 'donut', 'title' => __('home.today_work'), 'sub' => __('home.board.todo_chart_sub'), 'href' => '',
             'centre' => (string) $todoTotal, 'centre_label' => __('home.board.todo_waiting'),
             'parts' => array_map(fn (array $item) => ['label' => $item['label'], 'value' => (int) $item['count'], 'text' => (string) $item['count'],
                 'share' => $todoTotal > 0 ? round($item['count'] / $todoTotal * 100).'%' : '0%',
-                'colour' => $todoColours[$item['level']] ?? \App\Core\Dashboard\Viz\Svg::PALETTE[0]], $boardTodo),
+                'colour' => $todoColours[$item['level']] ?? 'var(--color-brand-600)'], $boardTodo),
         ]];
     }
     if ($inCharts && count($tiles) > 4) {
