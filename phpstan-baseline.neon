@@ -322,6 +322,12 @@ parameters:
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
+			path: app/Models/ExportLog.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
 			path: app/Models/LoginAttempt.php
 
 		-
@@ -401,12 +407,6 @@ parameters:
 			identifier: method.notFound
 			count: 1
 			path: app/Modules/Accounts/Models/MoneyTransfer.php
-
-		-
-			message: '#^Method App\\Modules\\Accounts\\Reports\\CoreReports\:\:accountName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Accounts/Reports/CoreReports.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$amount\.$#'
@@ -613,18 +613,6 @@ parameters:
 			path: app/Modules/Inventory/Models/Batch.php
 
 		-
-			message: '#^Method App\\Modules\\Inventory\\Reports\\StockReports\:\:productName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Inventory/Reports/StockReports.php
-
-		-
-			message: '#^Method App\\Modules\\Inventory\\Reports\\StockReports\:\:reasonName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Inventory/Reports/StockReports.php
-
-		-
 			message: '#^Property App\\Modules\\Inventory\\Models\\CostLayer\:\:\$qty_remaining \(float\) does not accept string\.$#'
 			identifier: assign.propertyType
 			count: 1
@@ -761,30 +749,6 @@ parameters:
 			identifier: method.notFound
 			count: 1
 			path: app/Modules/Purchase/Models/PurchaseReturn.php
-
-		-
-			message: '#^Method App\\Modules\\Purchase\\Reports\\PurchaseReports\:\:productName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Purchase/Reports/PurchaseReports.php
-
-		-
-			message: '#^Method App\\Modules\\Purchase\\Reports\\PurchaseReports\:\:supplierName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Purchase/Reports/PurchaseReports.php
-
-		-
-			message: '#^Method App\\Modules\\Purchase\\Reports\\ReturnOnCapitalReport\:\:supplierName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Purchase/Reports/ReturnOnCapitalReport.php
-
-		-
-			message: '#^Method App\\Modules\\Purchase\\Reports\\SettlementReport\:\:supplierName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Purchase/Reports/SettlementReport.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>track_batch" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -1045,24 +1009,6 @@ parameters:
 			path: app/Modules/Sales/Models/Shipment.php
 
 		-
-			message: '#^Method App\\Modules\\Sales\\Reports\\SalesReports\:\:brandName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Sales/Reports/SalesReports.php
-
-		-
-			message: '#^Method App\\Modules\\Sales\\Reports\\SalesReports\:\:customerName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Sales/Reports/SalesReports.php
-
-		-
-			message: '#^Method App\\Modules\\Sales\\Reports\\SalesReports\:\:productName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Sales/Reports/SalesReports.php
-
-		-
 			message: '#^Method App\\Modules\\Sales\\Services\\BatchTrace\:\:recipients\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
 			identifier: return.type
 			count: 1
@@ -1139,12 +1085,6 @@ parameters:
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: app/Modules/Supplier/Imports/SupplierImporter.php
-
-		-
-			message: '#^Method App\\Modules\\Supplier\\Reports\\PartyReports\:\:supplierName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Supplier/Reports/PartyReports.php
 
 		-
 			message: '#^Offset ''group'' on array\{type\: string, default\: mixed, module\: string, group\: string, label\: string, holds\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
@@ -1341,18 +1281,6 @@ parameters:
 		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNull\(\) with null will always evaluate to true\.$#'
 			identifier: method.alreadyNarrowedType
-			count: 1
-			path: tests/Feature/Modules/ACostFileLeavesATraceTest.php
-
-		-
-			message: '#^Offset ''from'' on string\|null on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: tests/Feature/Modules/ACostFileLeavesATraceTest.php
-
-		-
-			message: '#^Offset ''to'' on string\|null on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
 			count: 1
 			path: tests/Feature/Modules/ACostFileLeavesATraceTest.php
 

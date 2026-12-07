@@ -18,7 +18,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * নিজে কোনো অডিট লেখে না। যে খাতা বদলানো যায়, সেটা খাতা নয়।
  *
  * @property array<string, mixed>|null $filters
- * @property-read User|null $user   ⓘ user_id nullOnDelete — মুছে যাওয়া ব্যবহারকারীর সারিতে খালি
  */
 class ExportLog extends Model
 {
