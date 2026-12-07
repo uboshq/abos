@@ -18,7 +18,7 @@
     @endphp
     <section data-money-position data-board-chart="money" data-boxed class="hb-card hb-cash hb-chart hb-money">
         <p class="hb-h"><span><b>{{ $position->label }}</b></span><span>{{ __('home.money_as_booked') }}</span>
-            <a href="{{ $position->href }}" data-money-door class="hb-more" @if ($position->definition) title="{{ $position->definition }}" @endif>{{ __('home.details') }} →</a></p>
+            <a href="{{ $position->href }}" data-money-door class="hb-more" @if ($position->definition) title="{{ $position->definition }}" @endif>{{ __('home.details') }} <span aria-hidden="true">→</span></a></p>
         <div class="hb-donut">
             <svg viewBox="0 0 140 140" role="img" aria-label="{{ $position->label }}: ৳{{ $position->value }}">
                 <circle cx="70" cy="70" r="50" fill="none" stroke-width="18" class="hb-ring" />
