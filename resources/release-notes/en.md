@@ -1,5 +1,11 @@
 # What's new
 
+## 1.5.5 — 07-12-2026
+
+- ABOS look: "All modules" in the top bar opens full screen again — before, the bar went hazy and only the search box showed.
+- ABOS look: the module icons on the left sit closer; the menu panel is as wide as its longest row, no spare blank.
+- The bar and the login page show the right version.
+
 ## 1.5.4 — 07-12-2026
 
 - The welcome page before login is gone — everyone gets the glass login card from the first day.
