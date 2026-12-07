@@ -28,6 +28,10 @@ use Illuminate\Support\Carbon;
  * ── এখানে কোনো "কত বাকি" কলাম নেই ────────────────────────────────
  * বকেয়া = খাতায় বসা মাসের দাবি − খাতায় বসা আদায় ও জামানত থেকে কাটা; জামানত = নেওয়া − কাটা − ফেরত। ⓘ কেবল খাতায় বসা ভাউচার
  * গোনে, তাই সইয়ের অপেক্ষার বা বাতিল টাকা কোথাও ঢোকে না, আর সব ভাড়াটের যোগ ১১২৫ আর ২১৫৫-এর জেরের সমান।
+ *
+ * @property \Illuminate\Support\Carbon $starts_on
+ * @property \Illuminate\Support\Carbon $ends_on
+ * @property \Illuminate\Support\Carbon|null $closed_on
  */
 class Tenancy extends Model implements Drillable
 {

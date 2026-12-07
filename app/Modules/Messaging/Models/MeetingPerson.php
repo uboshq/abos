@@ -13,6 +13,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One person of one meeting: role, where they stand, and how long they were in.
+ *
+ * @property \Illuminate\Support\Carbon|null $invited_at
+ * @property \Illuminate\Support\Carbon|null $joined_at
+ * @property \Illuminate\Support\Carbon|null $left_at
+ * @property \Illuminate\Support\Carbon|null $seen_at
  */
 class MeetingPerson extends Model
 {

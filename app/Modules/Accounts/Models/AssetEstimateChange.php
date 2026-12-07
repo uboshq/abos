@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⭐ আয়ু, শেষ দাম, পদ্ধতি বা হার বদল — কবে, কে, কেন, আগে কী ছিল (IAS 16.51 আর IAS 8.36; স্থায়ী সম্পদ ধাপ ২)।
  *
  * ⓘ বদল আগামীর দিকে: আগে বসা অবচয় ছোঁয়া হয় না, পরের মাস থেকে বাকি দাম বাকি আয়ুতে ভাগ হয় ([[DepreciationEngine]])।
+ *
+ * @property \Illuminate\Support\Carbon $changed_on
  */
 class AssetEstimateChange extends Model
 {

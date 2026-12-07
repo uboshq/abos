@@ -32,6 +32,12 @@ use Illuminate\Support\Facades\DB;
  * বিলটা দায়টা সরবরাহকারীর নামে বসায়, আর ঠিক সেই কারণে সরবরাহকারীর প্রদেয়
  * নিজে থেকেই মেলে: প্রদেয়ের সংখ্যাটা কোথাও জমা থাকে না, খতিয়ান থেকে গোনা
  * হয়। জমা রাখলে বিল বাতিল হলে দুই জায়গায় বদলাতে হত, আর একটা বাদ পড়ত।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $received_on
+ * @property \Illuminate\Support\Carbon|null $due_on
+ * @property \Illuminate\Support\Carbon|null $be_date
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Core\Contracts\ShowsItselfForSigning, \App\Core\Contracts\NoteTarget, \App\Core\Contracts\NoteTargetLines, \App\Core\Contracts\ReturnsGoodsForNotes, \App\Core\Contracts\RevaluesStockForNotes
 {

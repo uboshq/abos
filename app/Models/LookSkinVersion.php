@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * করা হত, আর একদিন দুইটা আলাদা উত্তর দিত।
  *
  * @property array<string, array<string, string>>|null $tokens
+ *
+ * @property \Illuminate\Support\Carbon $published_at
  */
 class LookSkinVersion extends Model
 {

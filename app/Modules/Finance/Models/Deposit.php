@@ -52,6 +52,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * জন্যই তিনি এটা চেয়েছেন।
  *
  * সারিটা থাকে দুই ক্ষেত্রেই; কেবল টাকার দাখিলাটা আলাদা।
+ *
+ * @property \Illuminate\Support\Carbon $opened_on
+ * @property \Illuminate\Support\Carbon|null $matures_on
+ * @property \Illuminate\Support\Carbon|null $closed_on
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class Deposit extends Model implements Drillable
 {

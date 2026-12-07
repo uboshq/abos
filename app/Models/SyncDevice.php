@@ -27,6 +27,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * মুছে দেয়, নাহলে আগের কোম্পানির ক্যাটালগ ফোনে থেকে যেত।
  *
  * @property \Illuminate\Support\Carbon|null $last_seen_at
+ *
+ * @property \Illuminate\Support\Carbon|null $second_step_at
  */
 class SyncDevice extends Model
 {

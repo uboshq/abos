@@ -27,6 +27,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * ⓘ একই চালানে পঞ্চাশ বস্তার চল্লিশটা ভালো আর দশটা খারাপ হতে পারে।
  * ⛔ একটা ফল বসালে ঐ চল্লিশটাও আটকে যেত, আর যে মালটা ঠিক আছে সেটাও
  * বিক্রির বাইরে চলে যেত।
+ *
+ * @property \Illuminate\Support\Carbon $inspected_on
  */
 class QualityInspection extends Model
 {

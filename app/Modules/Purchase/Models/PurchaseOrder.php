@@ -30,6 +30,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * বসালে সরবরাহকারী মাল না পাঠালে ওই দায়টা কেউ সরাত না।
  *
  * তাই আদেশের একমাত্র কাজ পরে গোনা: "কত আনতে বলেছি, আর কত এসেছে"।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $expected_on
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class PurchaseOrder extends Model implements Drillable
 {

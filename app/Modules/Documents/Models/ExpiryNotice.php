@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Model;
  * একটা মেয়াদের খবর গেছে — কোন কাগজ, কোন মেয়াদ, কোন ধাপ (§১২; [[DocumentExpiry]])।
  *
  * ⓘ সারি কেবল বসে, বদলায় না — "পাঠানো হয়েছে" একটা ঘটনা।
+ *
+ * @property \Illuminate\Support\Carbon $expiry_date
  */
 class ExpiryNotice extends Model
 {

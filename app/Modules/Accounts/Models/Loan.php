@@ -26,6 +26,10 @@ use Illuminate\Support\Carbon;
  * এই সবটা এক। আলাদা হয় কেবল ফেরতের গড়ন, আর সেটা kind দেখে ঠিক হয়।
  *
  * @property \Illuminate\Support\Carbon|null $due_on
+ *
+ * @property \Illuminate\Support\Carbon $start_date
+ * @property \Illuminate\Support\Carbon|null $first_instalment_on
+ * @property \Illuminate\Support\Carbon|null $matures_on
  */
 class Loan extends Model implements Drillable
 {

@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * ⭐ গোনার অভিযানে একটা সম্পদ — পাওয়া গেল, গেল না, ভাঙা, না ভুল জায়গায় (স্থায়ী সম্পদ ধাপ ৪)।
+ *
+ * @property \Illuminate\Support\Carbon|null $checked_at
  */
 class AssetVerificationLine extends Model implements Drillable
 {

@@ -17,6 +17,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ ঘণ্টা হাজিরা থেকে আসে; টাকার অঙ্ক এখানে নেই — সেটা বেতনের রানে মূল থেকে হিসাব হয়ে বেতনের স্লিপে বসে, তাই এই শিট বেতনের
  * চাবি ছাড়াও দেখা যায়। ⛔ সই হওয়ার পরে ঘণ্টা বদলায় না।
+ *
+ * @property \Illuminate\Support\Carbon $month
+ * @property \Illuminate\Support\Carbon|null $signed_at
  */
 class OvertimeSheet extends Model
 {

@@ -27,6 +27,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * বিলটা বাতিল করা আর ফেরত নেওয়া এক নয়: বাতিল মানে বিক্রিটাই হয়নি,
  * ফেরত মানে হয়েছিল আর তার একটা অংশ ফিরে এসেছে। খাতায় দুইটা আলাদা
  * ঘটনা, আর ইতিহাসেও আলাদা থাকা উচিত।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class SalesReturn extends Model implements Drillable
 {

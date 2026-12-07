@@ -25,6 +25,11 @@ use Illuminate\Support\Carbon;
  * লেখা — কোনো অবস্থা নেই, কোনো তারিখ নেই, ফেরত আসার কোনো পথ নেই।
  * চেকের একটা **জীবন** আছে: হাতে এল, জমা পড়ল, পাশ হলো — নয়তো ফেরত
  * এল। ওই জীবনটা একটা লেখার ঘরে ধরে না।
+ *
+ * @property \Illuminate\Support\Carbon $cheque_date
+ * @property \Illuminate\Support\Carbon $received_on
+ * @property \Illuminate\Support\Carbon|null $deposited_on
+ * @property \Illuminate\Support\Carbon|null $cleared_on
  */
 class Cheque extends Model implements Drillable
 {

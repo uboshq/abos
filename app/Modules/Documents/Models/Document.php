@@ -35,6 +35,10 @@ use Illuminate\Support\Carbon;
  * স্কোপ, তাই ঠিকানায় অন্যের id লিখলে ৪০৪। ⭐ গোপনীয়তা গ্লোবাল স্কোপ নয়, কারণ
  * অডিট আর ড্যাশবোর্ডের গোনা ধাপ না দেখেও কাগজ চেনে; তাই সেটা দুই জায়গায়:
  * তালিকার [[scopeVisibleTo()]] আর ঠিকানা থেকে কাগজ তোলার [[resolveRouteBinding()]]।
+ *
+ * @property \Illuminate\Support\Carbon|null $document_date
+ * @property \Illuminate\Support\Carbon|null $expiry_date
+ * @property \Illuminate\Support\Carbon|null $archived_at
  */
 class Document extends Model implements \App\Core\Contracts\NothingToPostAfterSigning, ShowsItselfForSigning
 {

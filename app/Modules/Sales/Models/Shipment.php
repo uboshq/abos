@@ -30,6 +30,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * স্টকে বা খতিয়ানে এই কাগজ কিছুই বসায় না — মাল আগেই চালানে বেরিয়েছে।
  * এটার কাজ একটাই, আর সেটা কম নয়: **যা ফেরেনি তার নাম বলা**।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $dispatched_at
+ * @property \Illuminate\Support\Carbon|null $returned_at
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class Shipment extends Model implements \App\Core\Contracts\ExplainsItsCostVoucher, Drillable
 {

@@ -36,6 +36,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * দাম এখনো ঠিক হয়নি। আয় বসে বিলের দিনে।
  *
  * @property \Illuminate\Support\Carbon $trx_date
+ *
+ * @property \Illuminate\Support\Carbon|null $ship_date
+ * @property \Illuminate\Support\Carbon|null $goods_issued_at
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class DeliveryChallan extends Model implements \App\Core\Contracts\ExplainsItsCostVoucher, Drillable, ShowsItselfForSigning
 {

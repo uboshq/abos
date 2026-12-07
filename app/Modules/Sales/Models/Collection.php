@@ -29,6 +29,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * প্রশ্নটাই সবচেয়ে বেশি করা হয়।
  *
  * @property \Illuminate\Support\Carbon $trx_date
+ *
+ * @property \Illuminate\Support\Carbon|null $instrument_date
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class Collection extends Model implements Drillable
 {

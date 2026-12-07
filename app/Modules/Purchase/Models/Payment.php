@@ -27,6 +27,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * টাকাটা কোথা থেকে গেল তা বলতেই হবে (account_id): কোন টিল থেকে, নাকি
  * কোন ব্যাংক থেকে। না বললে দিনশেষে "কার হাতে কত রইল" মিলত না।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $instrument_date
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class Payment extends Model implements Drillable
 {

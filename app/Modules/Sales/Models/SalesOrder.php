@@ -31,6 +31,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * @property \Illuminate\Support\Carbon $trx_date
  * @property \Illuminate\Support\Carbon|null $deliver_on
+ *
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
+ * @property \Illuminate\Support\Carbon|null $submitted_at
+ * @property \Illuminate\Support\Carbon|null $approved_at
+ * @property \Illuminate\Support\Carbon|null $credit_held_at
+ * @property \Illuminate\Support\Carbon|null $credit_checked_at
+ * @property \Illuminate\Support\Carbon|null $depot_check_at
+ * @property \Illuminate\Support\Carbon|null $closed_at
  */
 class SalesOrder extends Model implements \App\Modules\Sales\Contracts\CounterSaleSource, Drillable
 {

@@ -39,6 +39,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * সে যাচাই নয়।
  *
  * @property array<string, mixed>|null $detail
+ *
+ * @property \Illuminate\Support\Carbon $verified_at
  */
 class BackupVerification extends Model
 {

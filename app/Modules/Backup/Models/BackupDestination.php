@@ -27,6 +27,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * সার্ভারে। ক্রেতার ঘরে আমাদের কোনো মেশিন নেই, আমাদের কোনো অ্যাকাউন্টও
  * নেই। তাই ইঞ্জিন কোনো মেশিনের নাম জানে না; সে জানে `driver`, আর বাকিটা
  * গ্রাহক নিজে একটা পর্দা থেকে ভরেন।
+ *
+ * @property \Illuminate\Support\Carbon|null $last_checked_at
+ * @property \Illuminate\Support\Carbon|null $last_ok_at
  */
 class BackupDestination extends Model
 {

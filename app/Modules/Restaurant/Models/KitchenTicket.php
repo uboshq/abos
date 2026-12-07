@@ -32,6 +32,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * টিকিট টাকার কাগজ নয়, তাই প্রথমে মনে হয় অডিট লাগে না। লাগে: বিতর্কটা
  * ঠিক এখানেই হয় — "অর্ডার তো দিয়েছিলাম", "রান্নাঘরে আসেইনি", "কে
  * বাতিল করল"। ওই প্রশ্নগুলোর উত্তর অন্য কোথাও লেখা থাকে না।
+ *
+ * @property \Illuminate\Support\Carbon $placed_at
+ * @property \Illuminate\Support\Carbon|null $started_at
+ * @property \Illuminate\Support\Carbon|null $ready_at
+ * @property \Illuminate\Support\Carbon|null $served_at
  */
 class KitchenTicket extends Model
 {

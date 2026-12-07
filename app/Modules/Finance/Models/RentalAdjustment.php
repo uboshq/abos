@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * ⓘ তাই এই সারিটা টাকার দ্বিতীয় কপি নয়; সে কেবল বলে **কোন মাসটা করা
  * হয়েছে**, আর একই মাস দুইবার করা আটকায়।
+ *
+ * @property \Illuminate\Support\Carbon $for_month
  */
 class RentalAdjustment extends Model implements Drillable, SettledByAVoucher, \App\Core\Contracts\SettlementTerms
 {

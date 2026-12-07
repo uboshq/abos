@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ জন্ম রওনার মুহূর্তে, নিজে ([[GatePassService::issueFor()]]); তারপর কেবল দেখা আর ছাপা।
  * ⛔ বদলানো যায় না — কেবল বাতিল, কারণসহ, আর বাতিলটাও নিরীক্ষায় ([[IsAudited]])।
+ *
+ * @property \Illuminate\Support\Carbon $issued_at
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class GatePass extends Model
 {

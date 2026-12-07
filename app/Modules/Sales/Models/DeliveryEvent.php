@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * ⭐ প্রমাণের ঘর — কে মাল বুঝে নিলেন (নাম ও ফোন)। ডেলিভারি নিয়ে প্রশ্ন
  * উঠলে এটাই প্রথম কাগজ; সই করা চালানের ছবি থাকে চালানের সংযুক্তিতে।
+ *
+ * @property \Illuminate\Support\Carbon|null $occurred_at
  */
 class DeliveryEvent extends Model
 {

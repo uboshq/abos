@@ -34,6 +34,10 @@ use Illuminate\Support\Collection;
  * খসড়া অবস্থায় কিছুই নড়ে না — গণনাকারী নিশ্চিন্তে লেখেন, ভুল হলে
  * শুধরান। অনুমোদন আলাদা হাতে, কারণ পার্থক্য মানে মাল কম বা বেশি, আর
  * সেটা গণনাকারী নিজে নিষ্পত্তি করলে গোনার কোনো মানে থাকে না।
+ *
+ * @property \Illuminate\Support\Carbon $count_date
+ * @property \Illuminate\Support\Carbon|null $approved_at
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class StockCount extends Model
 {

@@ -27,6 +27,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * খসড়া অবস্থায় অঙ্ক বদলানো যায় (কাঠামো শুধরে আবার বানানো), কিন্তু
  * নিশ্চিত করার পর নয় — তখন সেটা খাতায় বসে গেছে, আর খাতা বদলাতে হলে
  * বিপরীত এন্ট্রি লাগে, সংশোধন নয়।
+ *
+ * @property \Illuminate\Support\Carbon $month
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class PayrollRun extends Model implements Drillable
 {

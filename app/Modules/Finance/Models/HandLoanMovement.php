@@ -25,6 +25,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * চিহ্ন দিয়ে চললে ওই প্রশ্নটাই ওঠে না। **ঘটনাটার মানে ব্যালেন্স বলে,
  * চলাচল নয়।**
+ *
+ * @property \Illuminate\Support\Carbon $moved_on
+ * @property \Illuminate\Support\Carbon|null $return_on
  */
 class HandLoanMovement extends Model implements Drillable, SettledByAVoucher, \App\Core\Contracts\SettlementTerms
 {

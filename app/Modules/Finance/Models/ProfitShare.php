@@ -29,6 +29,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * ⛔ `share_percent` আর `profit_base` হিসাব করে বের করা হয় না। পরে
  * অনুপাত বদলালে বা বছরের মুনাফা সংশোধিত হলে পুরনো ঘোষণার ভাগ বদলে
  * যেত — আর অনুমোদিত কাগজ নিজে থেকে বদলায় না।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $posted_at
  */
 class ProfitShare extends Model
 {

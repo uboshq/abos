@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ টাকার হিসাব নয় — পাহারা: একই বইয়ের একই নম্বর একবারই সারি পায় (টেবিলের unique), আবার ছাপা মানে `times` বাড়ে আর কারণ লাগে,
  * নষ্ট পাতা `spoiled` হয়ে থাকে, নম্বরটা আর কখনো নয়। হিসাব ছাড়া চেক `off_books` চিহ্নে — কোম্পানির চেকের সাথে মেশে না।
+ *
+ * @property \Illuminate\Support\Carbon|null $cheque_date
  */
 class ChequePrint extends Model
 {

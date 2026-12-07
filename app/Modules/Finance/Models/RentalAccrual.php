@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⭐ এক চুক্তির এক মাসের প্রদেয় ভাড়া — মাসের শুরুতে খরচে বসা অঙ্ক (মালিকের সিদ্ধান্ত প্র২, ৬ অক্টোবর ২০২৬; [[RentalAccrualService]])।
  *
  * ⓘ দেওয়ার দিন মাসের সারি ([[RentalAdjustment]]) এই অঙ্কটাই ২১৪১ থেকে শোধ করে; দর বদলালেও এখানে যা বসেছে সেটাই প্রদেয়।
+ *
+ * @property \Illuminate\Support\Carbon $for_month
  */
 class RentalAccrual extends Model
 {

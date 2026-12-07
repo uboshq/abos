@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * এই সারিগুলোই "৫৫০ টাকা খরচ কোথা থেকে এল" প্রশ্নের উত্তর। একটা
  * বিক্রয়ে দুইটা চালানের মাল গেলে দুইটা সারি হয়, আর দুইটার দাম আলাদা —
  * যোগফলটাই ওই বিক্রয়ের খরচ।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
  */
 class CostLayerUse extends Model
 {

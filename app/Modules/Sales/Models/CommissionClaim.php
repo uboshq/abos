@@ -31,6 +31,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * (নগদে)। বিলের ভেতরে একটা ঘর রাখলে বিল-ছাড়া কমিশনটার কোনো জায়গাই
  * থাকত না, আর "কোম্পানির কাছে মোট কত দাবি" প্রশ্নের উত্তর দিতে হলে
  * প্রতিটা বিল খুলে দেখতে হত।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $decided_on
  */
 class CommissionClaim extends Model implements Drillable
 {

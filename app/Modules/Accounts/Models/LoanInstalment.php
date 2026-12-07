@@ -22,6 +22,9 @@ use Illuminate\Support\Carbon;
  *
  * সারি হিসেবে থাকায় ব্যাংক কোনো কিস্তি বদলালে (পুনঃতফসিল, আংশিক
  * পরিশোধ) সেই সারিটাই শোধরানো যায়।
+ *
+ * @property \Illuminate\Support\Carbon $due_date
+ * @property \Illuminate\Support\Carbon|null $paid_on
  */
 class LoanInstalment extends Model implements Drillable
 {

@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 /**
  * ⭐ একটা মেইল একটা কাগজের সাথে বাঁধা (গ্রাহক, বিল, ক্রয় আদেশ…) — মেইলটা চেনা যায় তার নিজের `message_id` দিয়ে, তাই ফোল্ডার
  * বদলালেও বাঁধন থাকে। ⓘ মেইলের লেখা নয়, কেবল বিষয়, প্রেরক আর সময় — তালিকায় দেখানোর জন্য।
+ *
+ * @property \Illuminate\Support\Carbon|null $sent_at
  */
 class MailLink extends Model
 {

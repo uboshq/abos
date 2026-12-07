@@ -16,6 +16,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * একটা ডেলিভারি অর্ডারের একটা সারির জন্য আটকানো মাল — [[DeliveryOrderStock]] লেখে, অন্য কেউ নয়।
  *
  * ⓘ `firm` মানে মজুদের খাতায় `reserved` বসানো — অন্য কেউ বেচতে পারে না। `soft` মানে কেবল দেখানো — বিক্রি চলে।
+ *
+ * @property \Illuminate\Support\Carbon $held_at
+ * @property \Illuminate\Support\Carbon|null $firm_until
+ * @property \Illuminate\Support\Carbon|null $expires_at
+ * @property \Illuminate\Support\Carbon|null $released_at
  */
 final class DeliveryOrderStockHold extends Model
 {

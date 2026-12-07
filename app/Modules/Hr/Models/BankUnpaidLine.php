@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ `pending` — সইয়ের অপেক্ষায়; `released` — সই পড়ল, মজুরি আবার দেওয়ার তালিকায় (একবারই); `rejected` — "না", সারি যেমন ছিল;
  * `cancelled` — লেখক ফিরিয়ে নিলেন।
+ *
+ * @property \Illuminate\Support\Carbon|null $decided_at
  */
 class BankUnpaidLine extends Model implements ShownInOwnerSelfReport
 {

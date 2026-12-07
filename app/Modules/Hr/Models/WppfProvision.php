@@ -19,6 +19,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * [[WppfService]])।
  *
  * ⓘ `draft` — হিসাব বসেছে, "সই দিন" এখনো পড়েনি (বা কোম্পানির ছকে সইয়ের অপেক্ষায়); `posted` — জাবেদা খাতায়, আর বদলায় না।
+ *
+ * @property \Illuminate\Support\Carbon $period_from
+ * @property \Illuminate\Support\Carbon $period_to
+ * @property \Illuminate\Support\Carbon|null $posted_at
  */
 class WppfProvision extends Model implements Drillable, ShownInOwnerSelfReport
 {

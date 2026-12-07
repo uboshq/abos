@@ -21,6 +21,9 @@ use Illuminate\Support\Carbon;
  *
  * ⚠️ এই মডেল নিজে ডিলারের দেয়ালের বাইরে, ইচ্ছা করে: এটাই দেয়ালের উৎস, আর এর পর্দা
  * কেবল বাঁধার চাবিওয়ালার ([[DealerBindingController]])।
+ *
+ * @property \Illuminate\Support\Carbon $starts_on
+ * @property \Illuminate\Support\Carbon|null $ends_on
  */
 class DealerBinding extends Model
 {

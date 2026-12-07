@@ -35,6 +35,16 @@ use Illuminate\Support\Carbon;
  * ক্রয়ের উদ্ধৃতিও এভাবেই করে ([[Quotation::isStillGood()]])। ⛔ রাতের
  * কাজে "মেয়াদোত্তীর্ণ" লিখলে কাজটা একদিন না চললে সারিটা বাসি থাকত, আর
  * মেয়াদ পেরোনো দরে আদেশ হয়ে যেত। তারিখ থেকে গুনলে উত্তরটা কখনো বাসি হয় না।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon $valid_until
+ * @property \Illuminate\Support\Carbon|null $submitted_at
+ * @property \Illuminate\Support\Carbon|null $approved_at
+ * @property \Illuminate\Support\Carbon|null $sent_at
+ * @property \Illuminate\Support\Carbon|null $answered_at
+ * @property \Illuminate\Support\Carbon|null $converted_at
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
+ * @property \Illuminate\Support\Carbon|null $superseded_at
  */
 class SalesQuotation extends Model implements Drillable
 {

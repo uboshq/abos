@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * ⭐ জরুরি সেটিংয়ের একটা চাওয়া বদল, দ্বিতীয় হাতের অপেক্ষায় — কন্ট্রোল প্যানেলের পরিকল্পনা, দফা ৭ ([[SignedSettings]])।
+ *
+ * @property \Illuminate\Support\Carbon|null $decided_at
  */
 class SettingChange extends Model implements Drillable
 {

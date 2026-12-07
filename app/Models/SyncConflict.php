@@ -29,6 +29,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * অর্ডার দেখতে পান তিনি এই সারিটা দেখতে পাওয়ার কথা নয়।
  *
  * @property \Illuminate\Support\Carbon $detected_at
+ *
+ * @property \Illuminate\Support\Carbon|null $resolved_at
  */
 class SyncConflict extends Model
 {

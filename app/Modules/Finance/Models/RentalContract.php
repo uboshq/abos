@@ -31,6 +31,10 @@ use Illuminate\Support\Carbon;
  * ⚠️ কলাম রাখলে সেটা খতিয়ানের দ্বিতীয় কপি হত, আর দুই কপি একদিন আলাদা
  * হয়ই — সাধারণত যেদিন একটা ভাউচার বাতিল হয় আর একটা কপি উল্টে যায়।
  * তখন কোনটা সত্যি তা বলার কোনো উপায় থাকে না।
+ *
+ * @property \Illuminate\Support\Carbon $starts_on
+ * @property \Illuminate\Support\Carbon $ends_on
+ * @property \Illuminate\Support\Carbon|null $closed_on
  */
 class RentalContract extends Model implements Drillable
 {

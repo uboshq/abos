@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * ⭐ এক মাসে সম্পদটা কত একক চলল — ব্যবহারের এককে ক্ষয়ের ভিত্তি (IAS 16.62; স্থায়ী সম্পদ ধাপ ২)।
+ *
+ * @property \Illuminate\Support\Carbon $period_end
  */
 class AssetUsage extends Model
 {

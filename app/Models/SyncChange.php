@@ -32,6 +32,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * শেষ দুইটা **মুছে ফেলা হয় না, কোনো পাশেই** — সার্ভারে এই সারিতে,
  * ফোনে `SyncEngine.rejectedItems`-এ। যে বদলটা ঘটেনি সেটাও একটা ঘটনা,
  * আর "০টা অপেক্ষমাণ" দেখে সেলসম্যানের ধরে নেওয়ার কথা যে সব পৌঁছে গেছে।
+ *
+ * @property \Illuminate\Support\Carbon $received_at
  */
 class SyncChange extends Model
 {

@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * মাল ঢুকলে একটা স্তর তৈরি হয়; বেরোলে পুরনো স্তর থেকে টানা হয়। স্তরটা
  * কখনো মোছে না — নিঃশেষ হলে qty_remaining শূন্য হয়, সারিটা থেকে যায়।
  * তাতে ছয় মাস পরেও বলা যায় ওই বিক্রয়ের খরচ কোন চালান থেকে এসেছিল।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
  */
 class CostLayer extends Model
 {

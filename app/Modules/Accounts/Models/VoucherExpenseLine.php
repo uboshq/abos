@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ `vat_tax_id` কেবল id — করের সারি MasterData-র, আর MasterData আগে থেকেই Accounts-এর উপর দাঁড়িয়ে; এখানে সম্পর্ক বাঁধলে চক্র হত।
  * হার আর খাত পোস্টিংয়ের সময় সেবা পড়ে; `vat_amount` কাগজ যা বলেছিল তা-ই থাকে।
+ *
+ * @property \Illuminate\Support\Carbon|null $prepaid_start
  */
 final class VoucherExpenseLine extends Model
 {

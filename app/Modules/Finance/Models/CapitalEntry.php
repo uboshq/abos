@@ -41,6 +41,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * তৃতীয় কোনো অবস্থা নেই কারণ তৃতীয় কোনো ঘটনা নেই: হয় টাকাটা এসেছে,
  * নয় আসেনি। "বাতিল" রাখলে একটা না-আসা টাকার সারি চিরকাল তালিকায়
  * থেকে যেত, আর কেউ বলতে পারত না ওটা আসবে না কি ভুলে গেছে।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $posted_at
  */
 class CapitalEntry extends Model implements Drillable, SettledByAVoucher, SettlementTerms
 {

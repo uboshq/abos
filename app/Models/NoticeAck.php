@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⓘ ক্লাসের নাম `NoticeAck`, টেবিলের নাম পুরো — `notice_acknowledgements`.
  * ⚠️ নামটা ছোট রাখা হয়েছে কারণ এটা কোডে বহুবার লেখা হয়, আর টেবিলের
  * নামটা পুরো রাখা হয়েছে কারণ ওটা ডাটাবেজ পড়া মানুষ দেখেন.
+ *
+ * @property \Illuminate\Support\Carbon $acknowledged_at
  */
 final class NoticeAck extends Model
 {

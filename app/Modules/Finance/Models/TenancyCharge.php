@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⭐ ভাড়াটের এক মাসের ভাড়া দাবি — মাসের শুরুতে Dr ১১২৫ / Cr ভাড়া আয় (মালিকের সিদ্ধান্ত প্র৩; [[TenancyService::charge()]])।
  *
  * ⓘ অঙ্কটা বসার দিনের দর — পরে দর বদলালেও এই মাস নড়ে না।
+ *
+ * @property \Illuminate\Support\Carbon $for_month
  */
 class TenancyCharge extends Model
 {

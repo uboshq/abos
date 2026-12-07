@@ -24,6 +24,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * ক্রয় ফেরত — মাল সরবরাহকারীর কাছে ফিরে যাচ্ছে।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class PurchaseReturn extends Model implements Drillable
 {

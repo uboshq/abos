@@ -28,6 +28,9 @@ use Illuminate\Support\Carbon;
  * কত দেওয়ার কথা ছিল সেটা কোথাও লেখা ছিল না, তাই প্রতিবার কেউ হাতে হার
  * বসাতেন। মাস-শেষে কোম্পানির কাছে দাবি করার সময় "এই হারটা কে ঠিক
  * করল" প্রশ্নের উত্তর ছিল একজন মানুষের স্মৃতি।
+ *
+ * @property \Illuminate\Support\Carbon $valid_from
+ * @property \Illuminate\Support\Carbon $valid_to
  */
 class Scheme extends Model
 {

@@ -16,6 +16,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * A meeting — or a group call, when it hangs on a group thread. One engine ([[MeetingService]]).
  *
  * ⛔ The person is the wall: every read goes through [[MeetingService::forUser()]].
+ *
+ * @property \Illuminate\Support\Carbon|null $share_seen_at
+ * @property \Illuminate\Support\Carbon|null $started_at
+ * @property \Illuminate\Support\Carbon|null $empty_since
+ * @property \Illuminate\Support\Carbon|null $ended_at
  */
 class Meeting extends Model
 {

@@ -26,6 +26,9 @@ use LogicException;
  * ⭐ তাই ভুল হলে উল্টো সারি ([[LoyaltyKind::REVERSE]]), আর এই মডেল
  * নিজেই বদলানো ও মোছা ফিরিয়ে দেয় — [[LoyaltyLedger]] ছাড়া অন্য কোনো
  * পথ লিখলেও।
+ *
+ * @property \Illuminate\Support\Carbon|null $expires_on
+ * @property \Illuminate\Support\Carbon $occurred_at
  */
 class LoyaltyEntry extends Model
 {

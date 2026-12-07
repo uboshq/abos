@@ -30,6 +30,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * দায়টা এখনো সরবরাহকারীর নামে নয়, ২১৬০ "প্রাপ্ত মাল, বিল আসেনি"-তে বসে।
  * বিল এলে সেখান থেকে সরে সরবরাহকারীর নামে যায়। কারণটা ধ্রুবকের মন্তব্যে।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class PurchaseReceipt extends Model implements Drillable
 {
