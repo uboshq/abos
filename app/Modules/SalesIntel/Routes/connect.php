@@ -33,3 +33,6 @@ Route::get('/codes', [CodeMapController::class, 'index'])->name('connect.codes')
 Route::post('/codes/{code}/map', [CodeMapController::class, 'map'])->whereNumber('code')->name('connect.codes.map');
 Route::post('/codes/keys/{key}/accept', [CodeMapController::class, 'accept'])->whereNumber('key')->name('connect.codes.accept');
 Route::post('/codes/waiting/{entry}/drop', [CodeMapController::class, 'drop'])->whereNumber('entry')->name('connect.codes.drop');
+
+// ⭐ ডিপোর সম্মতির নতুন লিংক (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬) — কেবল অপেক্ষার চাবিতে
+Route::post('/api/keys/{key}/consent-link', [ApiKeyController::class, 'consentLink'])->whereNumber('key')->name('connect.keys.consent_link');

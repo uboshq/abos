@@ -10,6 +10,7 @@ use App\Core\ListFilter\Panel;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
+use App\Modules\MasterData\Models\Brand;
 use App\Modules\SalesIntel\Models\Connect\ApiCall;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use App\Modules\SalesIntel\Models\Distributor;
@@ -78,6 +79,7 @@ final class ApiKeyController implements HasMiddleware
         return view('sales_intel::connect.keys.form', [
             'menu' => $this->menu->forUser($request->user()),
             'distributors' => self::distributors(),
+            'brands' => self::brands(),
         ]);
     }
 
@@ -92,14 +94,38 @@ final class ApiKeyController implements HasMiddleware
             'scopes' => ['required', 'array', 'min:1'],
             'scopes.*' => [Rule::in(ApiKey::SCOPES)],
             'remote_url' => ['nullable', 'url:https', 'max:190'],
+            // ⭐ অনুমতির সীমা (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬)
+            'data_from' => ['nullable', 'date'],
+            'per_day' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'brand_ids' => ['nullable', 'array'],
+            'brand_ids.*' => ['integer', Rule::in(array_keys(self::brands()))],
         ]);
         $data['scopes'] = array_values(array_intersect(ApiKey::SCOPES, $data['scopes']));
+        $data['brand_ids'] = array_values(array_map('intval', (array) ($data['brand_ids'] ?? []))) ?: null;
 
         [$key, $token] = ApiKey::issue($data, (int) $request->user()->id);
 
+        // ⭐ ডিস্ট্রিবিউটরের চাবি = ডিপোর তথ্য — ডিপোর মালিক "হ্যাঁ" না দেওয়া পর্যন্ত চাবি চলে না (পরিকল্পনার গ-৩)
+        $link = null;
+        if ($key->distributor_id !== null) {
+            $key->forceFill(['consent' => 'pending'])->save();
+            $link = route('sales_intel.consent.show', ['token' => $key->newConsentLink()]);
+        }
+
         return redirect()->route('sales_intel.connect.keys')
-            ->with('si_new_token', ['name' => $key->name, 'token' => $token])
+            ->with('si_new_token', ['name' => $key->name, 'token' => $token, 'consent_link' => $link])
             ->with('saved', __('sales_intel::connect.key_made', ['name' => $key->name]));
+    }
+
+    /** অপেক্ষার চাবির নতুন সম্মতির লিংক — আগের লিংক হারালে বা ভুল মানুষের কাছে গেলে (আগেরটা মরে যায়) */
+    public function consentLink(ApiKey $key): RedirectResponse
+    {
+        abort_if($key->revoked_at !== null, 409);
+        $link = route('sales_intel.consent.show', ['token' => $key->newConsentLink()]);
+
+        return redirect()->route('sales_intel.connect.keys')
+            ->with('si_new_token', ['name' => $key->name, 'token' => null, 'consent_link' => $link])
+            ->with('saved', __('sales_intel::connect.consent_link_made', ['name' => $key->name]));
     }
 
     public function revoke(Request $request, ApiKey $key): RedirectResponse
@@ -115,6 +141,13 @@ final class ApiKeyController implements HasMiddleware
     {
         return Distributor::query()->where('is_active', true)->orderBy('code')->get()
             ->mapWithKeys(fn (Distributor $d) => [$d->id => $d->code.' · '.$d->name])->all();
+    }
+
+    /** @return array<int, string> চালু ব্র্যান্ড — "কেবল এই ব্র্যান্ড" বাছার জন্য */
+    public static function brands(): array
+    {
+        return Brand::query()->where('is_active', true)->orderBy('code')->get()
+            ->mapWithKeys(fn (Brand $b) => [(int) $b->id => $b->code.' · '.(app()->getLocale() === 'bn' && $b->name_bn ? $b->name_bn : $b->name_en)])->all();
     }
 
     /** "কী করতে পারে" — মানুষের ভাষায় */

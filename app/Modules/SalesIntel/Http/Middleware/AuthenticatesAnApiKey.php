@@ -33,7 +33,7 @@ final class AuthenticatesAnApiKey
         $request->attributes->set('si_api_key', $key);
         $request->attributes->set('write_owner', 'si-key:'.$key->id);
 
-        $response = $next($request);
+        $response = $this->refusal($request, $key) ?? $next($request);
 
         try {
             $error = null;
@@ -56,5 +56,29 @@ final class AuthenticatesAnApiKey
         }
 
         return $response;
+    }
+
+    /**
+     * ⭐ ডিপোর সম্মতি আর দিনের সীমা (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ চাবি চেনা গেছে বলেই এখানে কারণটা বলা যায় (৪০৩, ৪২৯) — চাবিওয়ালা সফটওয়্যার জানে কেন থামল, আর ডাকটা খাতায় ওঠে।
+     * ⓘ দিনের সীমা কেবল পাঠানোয় (POST) — পড়া (কোডের তালিকা) সীমার বাইরে, মিনিটের সাধারণ throttle সেখানে যথেষ্ট।
+     */
+    private function refusal(Request $request, ApiKey $key): ?Response
+    {
+        if (! $key->consentAllows()) {
+            return response()->json(['message' => __('sales_intel::connect.consent_'.$key->consent)], 403);
+        }
+
+        if ($key->per_day !== null && $request->isMethod('POST')) {
+            $sent = ApiCall::query()->where('api_key_id', $key->id)->where('method', 'POST')
+                ->where('created_at', '>=', now()->startOfDay())->where('status', '<', 400)->count();
+            if ($sent >= $key->per_day) {
+                return response()->json(['message' => __('sales_intel::connect.per_day_reached', ['n' => $key->per_day])], 429,
+                    ['Retry-After' => (string) (int) now()->diffInSeconds(now()->addDay()->startOfDay(), true)]);
+            }
+        }
+
+        return null;
     }
 }

@@ -41,6 +41,30 @@
             </fieldset>
         </section>
 
+        {{-- ⭐ অনুমতির সীমা (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬) — ডিপোর মালিক সম্মতির লিংকে ঠিক এগুলোই দেখেন --}}
+        <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="text-base font-semibold">{{ __('sales_intel::connect.limits.title') }}</h2>
+            <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <x-ui.field name="data_from" type="date" :label="__('sales_intel::connect.limits.data_from')" :value="old('data_from')" />
+                <x-ui.field name="per_day" type="number" inputmode="numeric" min="1" max="100000" :label="__('sales_intel::connect.limits.per_day')"
+                            :value="old('per_day')" :placeholder="__('sales_intel::connect.limits.per_day_ph')" />
+            </div>
+            @if ($brands !== [])
+                <fieldset class="mt-4">
+                    <legend class="text-sm font-medium">{{ __('sales_intel::connect.limits.brands') }}</legend>
+                    <div class="mt-2 flex flex-wrap gap-x-6 gap-y-2">
+                        @foreach ($brands as $id => $label)
+                            <label class="flex items-center gap-2 text-sm">
+                                <input type="checkbox" name="brand_ids[]" value="{{ $id }}" class="size-4" @checked(in_array((string) $id, array_map('strval', (array) old('brand_ids', [])), true))>
+                                {{ $label }}
+                            </label>
+                        @endforeach
+                    </div>
+                    @error('brand_ids') <p class="mt-1 text-sm text-(--color-badge-danger-ink)">{{ $message }}</p> @enderror
+                </fieldset>
+            @endif
+        </section>
+
         <div class="flex flex-wrap gap-2">
             <x-ui.button type="submit" tone="primary">{{ __('sales_intel::connect.make_key') }}</x-ui.button>
             <x-ui.button tone="secondary" :href="route('sales_intel.connect.keys')">{{ __('core.action.cancel') }}</x-ui.button>

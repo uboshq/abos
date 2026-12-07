@@ -24,12 +24,21 @@
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
     @endif
 
-    @if ($token)
+    @if ($token && $token['token'])
         {{-- ⛔ চাবির লেখা কেবল এখানে, একবার — পাতা ছাড়লে আর দেখা যায় না --}}
         <section role="alert" data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-badge-pending-bg) p-4">
             <h2 class="text-sm font-semibold text-(--color-badge-pending-ink)">{{ __('sales_intel::connect.token_once', ['name' => $token['name']]) }}</h2>
             <p class="mt-1 text-sm text-(--color-badge-pending-ink)">{{ __('sales_intel::connect.token_keep') }}</p>
             <code class="mt-2 block select-all rounded-(--radius-field) bg-(--color-surface-card) px-3 py-2 font-mono text-sm break-all" translate="no">{{ $token['token'] }}</code>
+        </section>
+    @endif
+
+    @if (! empty($token['consent_link']))
+        {{-- ⭐ ডিপোর সম্মতির লিংক (নমুনা v6-এর পর্দা ২৪) — একবারই দেখায়; হারালে সারির মেনুতে "নতুন সম্মতির লিংক" --}}
+        <section role="status" data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-badge-info-bg) p-4">
+            <h2 class="text-sm font-semibold text-(--color-badge-info-ink)">{{ __('sales_intel::connect.consent_link') }} — {{ $token['name'] }}</h2>
+            <p class="mt-1 text-sm text-(--color-badge-info-ink)">{{ __('sales_intel::connect.consent_link_info') }}</p>
+            <code class="mt-2 block select-all rounded-(--radius-field) bg-(--color-surface-card) px-3 py-2 font-mono text-sm break-all" translate="no">{{ $token['consent_link'] }}</code>
         </section>
     @endif
 

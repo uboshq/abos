@@ -29,6 +29,15 @@ use Illuminate\Support\Str;
  * @property string $token_hash
  * @property string $last_four
  * @property string|null $remote_url
+ * @property string $consent
+ * @property string|null $consent_hash
+ * @property string|null $consent_name
+ * @property string|null $consent_phone
+ * @property \Illuminate\Support\Carbon|null $consented_at
+ * @property \Illuminate\Support\Carbon|null $withdrawn_at
+ * @property \Illuminate\Support\Carbon|null $data_from
+ * @property list<int>|null $brand_ids
+ * @property int|null $per_day
  * @property \Illuminate\Support\Carbon|null $last_used_at
  * @property \Illuminate\Support\Carbon|null $revoked_at
  */
@@ -46,15 +55,28 @@ class ApiKey extends Model
     /** কী করতে পারে — পড়া (পণ্য, ডিস্ট্রিবিউটর, দোকান) আর পাঠানো (ধরন ধরে) */
     public const SCOPES = ['read', 'primary', 'secondary', 'delivery', 'return', 'collection'];
 
+    /**
+     * ডিপোর সম্মতি (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬) — none = কোম্পানির নিজের সফটওয়্যার, কারো সম্মতি লাগে না;
+     * pending = লিংক গেছে, "হ্যাঁ" আসেনি; granted = ডিপোর মালিক "হ্যাঁ" দিয়েছেন; withdrawn = তিনি বন্ধ করেছেন (শেষ — নতুন চাবি লাগে)।
+     */
+    public const CONSENTS = ['none', 'pending', 'granted', 'withdrawn'];
+
+    /** সম্মতির লিংকের টোকেনের দৈর্ঘ্য — রুটে আকার বাঁধা */
+    public const CONSENT_TOKEN_LENGTH = 48;
+
     protected $table = 'si_api_keys';
 
-    protected $fillable = ['name', 'kind', 'distributor_id', 'scopes', 'remote_url'];
+    protected $fillable = ['name', 'kind', 'distributor_id', 'scopes', 'remote_url', 'data_from', 'brand_ids', 'per_day'];
 
-    protected $hidden = ['token_hash'];
+    protected $hidden = ['token_hash', 'consent_hash'];
+
+    /** ⓘ ডাটাবেজের মূলের সাথে এক — নইলে সদ্য বানানো চাবিতে `consent` null থাকত আর [[consentAllows()]] মিথ্যা বলত */
+    protected $attributes = ['consent' => 'none'];
 
     protected function casts(): array
     {
-        return ['scopes' => 'array', 'last_used_at' => 'datetime', 'revoked_at' => 'datetime'];
+        return ['scopes' => 'array', 'last_used_at' => 'datetime', 'revoked_at' => 'datetime',
+            'consented_at' => 'datetime', 'withdrawn_at' => 'datetime', 'data_from' => 'date', 'brand_ids' => 'array', 'per_day' => 'integer'];
     }
 
     /**
@@ -81,6 +103,35 @@ class ApiKey extends Model
         }
 
         return self::acrossAllCompanies()->where('token_hash', hash('sha256', $token))->whereNull('revoked_at')->first();
+    }
+
+    /** সম্মতির দিক থেকে চাবি চলতে পারে কি না — কোম্পানির নিজের চাবি (none) বা ডিপো "হ্যাঁ" দিয়েছে (granted) */
+    public function consentAllows(): bool
+    {
+        return in_array($this->consent, ['none', 'granted'], true);
+    }
+
+    /**
+     * ডিপোর মালিকের জন্য নতুন লিংক — টোকেন কেবল এই ফেরতে (চাবির মতোই, ডাটাবেজে ছাপ)। আগের লিংক মরে যায়।
+     * ⛔ কেবল অপেক্ষার চাবিতে — "হ্যাঁ" বা বন্ধ হয়ে গেলে নতুন লিংক বানালে প্রমাণের লিংকটা হারাত।
+     */
+    public function newConsentLink(): string
+    {
+        abort_unless($this->consent === 'pending', 409);
+        $token = Str::random(self::CONSENT_TOKEN_LENGTH);
+        $this->forceFill(['consent_hash' => hash('sha256', $token)])->save();
+
+        return $token;
+    }
+
+    /** লিংকের টোকেন থেকে চাবি — কোম্পানির ছাঁকনি ছাড়া (খোলেন ডিপোর মালিক, লগইন নেই; চাবিই কোম্পানি বলে) */
+    public static function findByConsent(string $token): ?self
+    {
+        if (strlen($token) !== self::CONSENT_TOKEN_LENGTH) {
+            return null;
+        }
+
+        return self::acrossAllCompanies()->where('consent_hash', hash('sha256', $token))->first();
     }
 
     public function may(string $scope): bool

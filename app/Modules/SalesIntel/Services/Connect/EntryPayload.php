@@ -88,6 +88,11 @@ final class EntryPayload
         ]);
         $v->validate();
 
+        // ⭐ ডিপোর দেওয়া সীমা (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬) — "কবে থেকে"-র আগের দিনের খাতা ডিপো দেয়নি
+        if ($key?->data_from !== null && $key->data_from->gt(\Illuminate\Support\Carbon::parse((string) $in['entry_date']))) {
+            throw ValidationException::withMessages(['entry_date' => __('sales_intel::connect.before_data_from', ['date' => $key->data_from->format('d-m-Y')])]);
+        }
+
         $kind = (string) $in['kind'];
         $mode = (string) ($in['mode'] ?? (empty($in['lines']) ? 'value' : 'product'));
 
@@ -119,6 +124,10 @@ final class EntryPayload
                 continue;
             }
             $product = $this->product($l, $i);
+            // ⓘ "কেবল এই ব্র্যান্ড" — ডিপো অন্য কোম্পানির মালও বেচে; সেই খাতা এই চাবিতে আসার কথা নয়
+            if ($product !== null && ! empty($key?->brand_ids) && ! in_array((int) $product->brand_id, array_map('intval', (array) $key->brand_ids), true)) {
+                throw ValidationException::withMessages(["lines.{$i}.product" => __('sales_intel::connect.brand_not_allowed', ['code' => $product->code])]);
+            }
             if ($product === null || $distributor === null) {
                 continue;
             }
