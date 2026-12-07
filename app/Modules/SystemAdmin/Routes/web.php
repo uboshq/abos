@@ -378,6 +378,9 @@ Route::middleware('auth')->prefix('system')->group(function () {
      */
     // ⭐ লগইন নিরাপত্তা — কন্ট্রোল প্যানেলের পরিকল্পনা, দফা ৯; কেবল দেখায়, বদল নিজের নিজের পাতায়
     Route::get('/login-security', [LoginSecurityController::class, 'show'])->name('login-security');
+    // ⭐ লগইনের উপায় — কোম্পানির নীতি (লগইনের নমুনা ৭ ডিসেম্বর ২০২৬, পর্দা ২৮; [[LoginWays]])
+    Route::get('/login-security/ways', [\App\Modules\SystemAdmin\Http\Controllers\LoginWaysController::class, 'show'])->name('login-ways');
+    Route::put('/login-security/ways', [\App\Modules\SystemAdmin\Http\Controllers\LoginWaysController::class, 'update'])->name('login-ways.update');
 
     // ⭐ সার্ভার ড্যাশবোর্ড — কেবল দেখা (মালিক, ৭ ডিসেম্বর ২০২৬); কে দেখবেন তা [[ServerAccess]] ঠিক করে, প্রতিটা দেখা লগে
     Route::get('/server/data', [ServerWatchController::class, 'data'])->name('server.data');

@@ -118,6 +118,18 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:login')
         ->name('login.code');
 
+    /*
+     * ⭐ আঙুল বা মুখ দিয়ে ঢোকা — প্রশ্ন আর উত্তর (লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ৩, ১৭–২০; [[PasskeyService]])।
+     * ⛔ প্রশ্নের নিজের থলে (প্রতিটা সেশনে বসে); উত্তর লগইনের একই থলেতে (`login`) — আলাদা হলে দুই দরজায় দ্বিগুণ চেষ্টা চলত।
+     */
+    Route::post('/login/passkey/options', [LoginController::class, 'passkeyOptions'])
+        ->middleware('throttle:20,1,passkey-options')
+        ->name('login.passkey.options');
+
+    Route::post('/login/passkey', [LoginController::class, 'passkey'])
+        ->middleware('throttle:login')
+        ->name('login.passkey');
+
     Route::post('/login/restart', [LoginController::class, 'restart'])
         ->middleware('throttle:30,1,login-restart')
         ->name('login.restart');

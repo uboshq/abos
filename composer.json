@@ -14,7 +14,8 @@
         "mpdf/mpdf": "^8.3",
         "spatie/laravel-activitylog": "^4.12",
         "spatie/laravel-backup": "^10.3",
-        "spatie/laravel-permission": "^8.3"
+        "spatie/laravel-permission": "^8.3",
+        "web-auth/webauthn-lib": "5.3.18"
     },
     "require-dev": {
         "composer/semver": "^3.4",

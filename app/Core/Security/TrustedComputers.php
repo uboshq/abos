@@ -101,6 +101,34 @@ final class TrustedComputers
     }
 
     /**
+     * ⭐ চালু থাকা বিশ্বস্ত কম্পিউটারগুলো — প্রোফাইল › আমার ডিভাইস (নমুনা, পর্দা ২৭), নতুনটা আগে।
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, TrustedComputer>
+     */
+    public function liveFor(User $user): \Illuminate\Database\Eloquent\Collection
+    {
+        return TrustedComputer::query()->live()->where('user_id', $user->getKey())->latest('last_used_at')->get();
+    }
+
+    /**
+     * ⭐ একটা কম্পিউটার বাতিল — "আমার ডিভাইস"-এর "বাতিল"। ⛔ কেবল নিজের সারি; অন্যের public_id মেলে না → false।
+     */
+    public function forget(User $user, string $publicId): bool
+    {
+        $count = TrustedComputer::query()
+            ->live()
+            ->where('user_id', $user->getKey())
+            ->where('public_id', $publicId)
+            ->update(['revoked_at' => now(), 'updated_at' => now()]);
+
+        if ($count > 0) {
+            $this->audit->recordAction($user, 'two_step_computer_forgotten');
+        }
+
+        return $count > 0;
+    }
+
+    /**
      * এই মানুষের সব বিশ্বস্ত কম্পিউটার বাতিল — পাসওয়ার্ড বা দুই ধাপ বদলালে।
      *
      * @return int কয়টা বাতিল হলো

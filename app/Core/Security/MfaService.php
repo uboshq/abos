@@ -72,6 +72,31 @@ class MfaService
             return null;
         }
 
+        $codes = $this->freshCodes($user);
+
+        $user->forceFill(['mfa_confirmed_at' => now()])->save();
+
+        return $codes;
+    }
+
+    /**
+     * ⭐ নতুন আটটা ব্যাকআপ কোড — পুরনো সব বাতিল (প্রোফাইল › আমার ডিভাইস, "নতুন 8টা বানান"; লগইনের নমুনা ৭ ডিসেম্বর ২০২৬,
+     * পর্দা ২৭)। ⛔ কেবল দুই ধাপ চালু থাকলে; পাসওয়ার্ড মেলানো ডাকার দায় ([[PasskeyController]]-এর পাশে [[MfaController::codes()]])।
+     *
+     * @return list<string>|null চালু না থাকলে null
+     */
+    public function newCodes(User $user): ?array
+    {
+        return $this->isOn($user) ? $this->freshCodes($user) : null;
+    }
+
+    /**
+     * আটটা কোড বানিয়ে কেবল হ্যাশ বসানো — সাদা রূপ ফেরত, এই একবারই।
+     *
+     * @return list<string>
+     */
+    private function freshCodes(User $user): array
+    {
         $codes = [];
         $hashed = [];
 
@@ -88,10 +113,7 @@ class MfaService
             $hashed[] = Hash::make($plain);
         }
 
-        $user->forceFill([
-            'mfa_confirmed_at' => now(),
-            'mfa_recovery_codes' => $hashed,
-        ])->save();
+        $user->forceFill(['mfa_recovery_codes' => $hashed])->save();
 
         return $codes;
     }

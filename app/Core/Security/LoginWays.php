@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Security;
+
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\User;
+
+/**
+ * ⭐ লগইনের উপায় — কোম্পানির নীতি (মালিকের অনুমোদিত লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ২৮: "প্রতিটা কোম্পানি নিজে ঠিক
+ * করে — কোডে নয়")।
+ *
+ * ⓘ নতুন টেবিল নয় — কোম্পানির সেটিং-সারি ([[SettingsService]]), বদলায় সিস্টেম প্রশাসন › লগইন নিরাপত্তা › লগইনের উপায়
+ * ([[LoginWaysController]])। ⛔ ABOS-এ আলাদা `SecurityPolicy` মডেল নেই — কোম্পানির নীতি মানেই কোম্পানির সেটিং।
+ *
+ * ── লগইনের দরজায় কোন কোম্পানি ─────────────────────────────────────
+ * দরজায় এখনো কোম্পানি বসেনি; মানুষটা যে কোম্পানিতে নামবেন, তার নীতি — [[ResolveCompanyContext]]-এর একই নিয়ম:
+ * চলতি কোম্পানি, সেটায় ঢোকার অধিকার না থাকলে প্রথম চালু কোম্পানি।
+ *
+ * ── যা এখনো বানানো হয়নি ────────────────────────────────────────────
+ * QR, Google, Microsoft, অ্যাপের PIN — পাতায় "শীঘ্রই আসছে", বন্ধ সুইচ ([[SOON]]); কোনো সেটিং নেই, কারণ মানার মতো কিছু নেই।
+ * পাসওয়ার্ড সবসময় খোলা — বন্ধ করা যায় না, যাতে ফোন হারালেও কেউ আটকে না থাকেন।
+ */
+final class LoginWays
+{
+    /** আঙুল বা মুখ (passkey) — কোম্পানি ধরে; বন্ধ হলে ঢোকা, প্রস্তাব, নতুন চাবি — তিনটাই বন্ধ */
+    public const PASSKEY = 'security.login.passkey';
+
+    /**
+     * লগইন পাতায় "মনে রাখুন" শুরু থেকে টিক কি না — ⓘ গোটা ব্যবস্থার (`scope => product`): ঘরটা দেখা যায় নাম লেখার আগেই,
+     * তখন কোনো কোম্পানি জানা নেই।
+     */
+    public const REMEMBER_DEFAULT = 'security.login.remember_default';
+
+    /** এখনো বানানো হয়নি — পাতায় "শীঘ্রই আসছে" (সমন্বয়ক, ৮ ডিসেম্বর ২০২৬: কখনো চালু সুইচের মতো নয়) */
+    public const SOON = ['qr', 'google', 'microsoft', 'app_pin'];
+
+    public function __construct(private readonly SettingsService $settings) {}
+
+    /** এই মানুষ আঙুল/মুখ দিয়ে ঢুকতে পারেন কি না — যে কোম্পানিতে নামবেন তার নীতি */
+    public function passkeyFor(User $user): bool
+    {
+        $company = $this->companyOf($user);
+
+        if ($company === null) {
+            return (bool) $this->settings->get(self::PASSKEY, true);
+        }
+
+        return (bool) CompanyContext::forCompany($company, fn () => $this->settings->get(self::PASSKEY, true));
+    }
+
+    /** চলতি কোম্পানির নীতি — পাতার ভিতরে (প্রস্তাব, আমার ডিভাইস) */
+    public function passkeyHere(): bool
+    {
+        return (bool) $this->settings->get(self::PASSKEY, true);
+    }
+
+    public function rememberByDefault(): bool
+    {
+        return (bool) $this->settings->get(self::REMEMBER_DEFAULT, false);
+    }
+
+    /** [[ResolveCompanyContext]]-এর একই বাছাই — লগইনের আগে, কিছু না বদলে */
+    private function companyOf(User $user): ?int
+    {
+        $current = $user->current_company_id;
+
+        if ($current !== null && $user->canAccessCompany((int) $current)) {
+            return (int) $current;
+        }
+
+        $first = $user->companies()->where('companies.is_active', true)->orderBy('companies.id')->value('companies.id');
+
+        return $first === null ? null : (int) $first;
+    }
+}

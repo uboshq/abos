@@ -50,6 +50,8 @@
                     <input type="hidden" name="geo_lat" value="" data-login-geo="lat">
                     <input type="hidden" name="geo_lng" value="" data-login-geo="lng">
                     <input type="hidden" name="geo_acc" value="" data-login-geo="acc">
+                    {{-- ⭐ এই কম্পিউটারে আঙুল/মুখ/PIN-এর তালা আছে কি না — থাকলে ঢোকার পরে একবার প্রস্তাব (নমুনা, পর্দা ১৪; [[LoginController::offersPasskey()]]) --}}
+                    <input type="hidden" name="passkey_ok" value="0" data-passkey-ok>
 
                     {{-- ⭐ লেবেল বাক্সের ভেতরে — খালি থাকলে মাঝখানে, লিখলে উপরের দাগে উঠে যায় (নমুনা, পর্দা ১–২)।
                          ⓘ CSS-এর `:placeholder-shown` দিয়ে, JS ছাড়া; `placeholder=" "` সেই কারণেই। autocomplete ছাড়া
@@ -113,7 +115,7 @@
                         <label class="sig-ck">
                             {{-- ⭐ আগে মনে রাখা থাকলে বাক্সেও টিক — আইডি আবার লিখতে হয় না (মালিক, ২ অক্টোবর ২০২৬) --}}
                             <input type="checkbox" name="remember" value="1"
-                                   @checked(old('remember', request()->cookie(\App\Http\Controllers\Auth\LoginController::REMEMBERED_ID) !== null))>
+                                   @checked(old('remember', request()->cookie(\App\Http\Controllers\Auth\LoginController::REMEMBERED_ID) !== null || app(\App\Core\Security\LoginWays::class)->rememberByDefault()))>
                             <span>{{ __('auth.card.remember') }}</span>
                         </label>
 
@@ -173,11 +175,20 @@
                         মাউস রাখলে নাম (tooltip)।
 
                         ⓘ সারিতে কেবল যেটা সত্যিই চলে — নমুনার কথা: "যে কোম্পানি যেটা বন্ধ রাখে, সেটা দেখা যায় না"। আঙুল/মুখ
-                        আর ফোনে QR নিজের নিজের ধাপে বসবে; Google আর Microsoft কেবল সেগুলো বসানো (কনফিগ করা) থাকলে।
+                        বসেছে ধাপ গ-তে (নিচে); ফোনে QR নিজের ধাপে বসবে; Google আর Microsoft কেবল সেগুলো বসানো (কনফিগ করা) থাকলে।
                         ⛔ কাজ-না-করা আইকন বসানো মানে মিথ্যা বোতাম।
                     --}}
+                    <div x-data="signinPasskey" data-passkey
+                         data-options="{{ route('login.passkey.options') }}" data-verify="{{ route('login.passkey') }}">
                     <div class="sig-or"><span>{{ __('auth.card.or') }}</span></div>
                     <nav class="sig-opts" aria-label="{{ __('auth.card.other_ways') }}">
+                        {{-- ⭐ আঙুল বা মুখ — সারির প্রথমে; চাপলে নিচে "আঙুলের ছাপ দিয়ে · মুখ দিয়ে" (নমুনা, পর্দা ৩) --}}
+                        <button type="button" class="sig-opt" :class="chooser && 'is-sel'" @click="toggle"
+                                :aria-expanded="open" aria-expanded="false" aria-controls="sig-chooser"
+                                title="{{ __('auth.card.passkey_icon') }}" aria-label="{{ __('auth.card.passkey_icon') }}">
+                            @include('auth.card._passkey-icon', ['kind' => 'mark', 'size' => 24])
+                            <span class="sig-tip" aria-hidden="true">{{ __('auth.card.passkey_icon') }}</span>
+                        </button>
                         <a href="{{ route('login', ['via' => 'authenticator']) }}" class="sig-opt"
                            title="{{ __('auth.card.via_authenticator') }}" aria-label="{{ __('auth.card.via_authenticator') }}">
                             <svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true">
@@ -191,6 +202,16 @@
                             <span class="sig-tip" aria-hidden="true">{{ __('auth.card.via_authenticator') }}</span>
                         </a>
                     </nav>
+                    {{--
+                        ⓘ দুটো বোতামই কম্পিউটারের একই জানালা খোলে — আঙুল না মুখ, সেটা Windows/macOS নিজে দেখায় ("More choices"),
+                        ব্রাউজার আগে থেকে বাছতে পারে না (WebAuthn-এর নিয়ম)। নমুনার মতো দুটো নাম, যাতে মানুষ চেনেন কী হবে।
+                    --}}
+                    <div id="sig-chooser" class="sig-chooser" role="group" aria-label="{{ __('auth.card.passkey_choose') }}" x-show="chooser && idle" x-cloak>
+                        <button type="button" @click="start">@include('auth.card._passkey-icon', ['kind' => 'finger']){{ __('auth.card.passkey_finger') }}</button>
+                        <button type="button" @click="start">@include('auth.card._passkey-icon', ['kind' => 'face']){{ __('auth.card.passkey_face') }}</button>
+                    </div>
+                    @include('auth.card._passkey-states')
+                    </div>
                 @endif
 
                 {{-- ⭐ Enter-এ লগইন — সবসময় (মালিক, ২৬ নভেম্বর ২০২৬: "এন্টারে চাপলেও লগইন হয় না")। ⓘ আইডি বা পাসওয়ার্ডের ঘরে Enter ফর্ম
@@ -212,6 +233,8 @@
                         });
                     })();
                 </script>
+
+                @include('auth.card._passkey-ok')
 
                 {{-- ⓘ পাতা খুলতেই একবার চাওয়া — পাসওয়ার্ড লেখার মধ্যে উত্তর এসে যায়, জমা দেওয়া অপেক্ষা করে না --}}
                 <script @nonce>

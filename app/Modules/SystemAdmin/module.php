@@ -718,6 +718,29 @@ return [
             'default' => 15,
             'group' => 'general',
         ],
+        /*
+         * ⭐ লগইনের উপায় — কোম্পানির নীতি (লগইনের নমুনা ৭ ডিসেম্বর ২০২৬, পর্দা ২৮; [[LoginWays]])।
+         * ⓘ বদলায় নিজের পাতায় (`owned_by`) — সিস্টেম প্রশাসন › লগইন নিরাপত্তা › লগইনের উপায়; কন্ট্রোল প্যানেল দেখায় না।
+         */
+        [
+            'key' => \App\Core\Security\LoginWays::PASSKEY,
+            'label' => 'system_admin::settings.login_passkey',
+            'type' => 'boolean',
+            'default' => true,
+            'group' => 'general',
+            'owned_by' => 'system_admin.login-ways',
+        ],
+        [
+            'key' => \App\Core\Security\LoginWays::REMEMBER_DEFAULT,
+            'label' => 'system_admin::settings.login_remember_default',
+            'type' => 'boolean',
+            // ⓘ আগের মতোই — নতুন ব্রাউজারে টিক খালি (ভাগের কম্পিউটারে নাম থেকে না যায়); মালিক চাইলে চালু
+            'default' => false,
+            'group' => 'general',
+            // ⓘ ঘরটা নাম লেখার আগেই দেখা যায় — তখন কোম্পানি জানা নেই, তাই গোটা ব্যবস্থার
+            'scope' => 'product',
+            'owned_by' => 'system_admin.login-ways',
+        ],
         [
             /*
              * ⭐ জমার স্লিপের ছবি সর্বোচ্চ কত KB — মালিক, ১৬ নভেম্বর ২০২৬ (*"ছবিগুলোকে কেবি সাইজে নিয়ে আসা, স্পষ্ট করা"*)।

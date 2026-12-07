@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware;
+
+use App\Core\Security\IdleClock;
+use App\Core\Services\WebInsideApp;
+use App\Models\User;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * ⭐ কোম্পানির নীতির মিনিট পার হলে বেরিয়ে যাওয়া, আর ফিরে ঢুকলে যেখানে ছিলেন সেখানেই — লগইনের নমুনা, পর্দা ২৬ ([[IdleClock]])।
+ *
+ * ⓘ কোম্পানির প্রসঙ্গের পরে বসে — নীতিটা কোম্পানির সেটিং। ⛔ সময় পেরোলে: লগআউট, সেশন নতুন, কার্ডের জন্য কে আর কত মিনিট
+ * ([[IdleClock::AFTER]]), আর পাতা খোলার অনুরোধ হলে সেই ঠিকানা (`url.intended`) — ঢোকার পরে সেখানেই।
+ * পেছনের জিজ্ঞাসা (fetch) পায় ৪০১, রিডাইরেক্ট নয় — রিয়েল-টাইম যেন লগইন-পাতা টেনে এনে পাতায় না বসায়।
+ */
+final class LogsOutWhenIdle
+{
+    public function __construct(private readonly IdleClock $clock) {}
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        if (! $request->hasSession() || ! $request->user() instanceof User) {
+            return $next($request);
+        }
+
+        // ⓘ অ্যাপের ভিতরের ওয়েব-জানালা — ফোনের নিজের তালা আছে
+        if ($request->session()->get(WebInsideApp::SESSION) === true) {
+            return $next($request);
+        }
+
+        // ⓘ "মনে রাখুন"-এর কুকিতে ফেরা সেশন — লগইনের দরজা পেরোয়নি, তবু ঘড়ি চলে
+        if (! $this->clock->running($request) && Auth::viaRemember()) {
+            $this->clock->start($request);
+        }
+
+        if ($this->clock->expired($request)) {
+            return $this->signOut($request);
+        }
+
+        if ($this->clock->isHuman($request)) {
+            $this->clock->touch($request);
+        }
+
+        return $next($request);
+    }
+
+    private function signOut(Request $request): Response
+    {
+        $user = $request->user();
+        $minutes = $this->clock->minutes();
+        $human = $this->clock->isHuman($request) && ! $request->routeIs('idle.alive');
+        $back = $human && $request->isMethod('GET') && ! $request->expectsJson() ? $request->fullUrl() : null;
+
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        $request->session()->put(IdleClock::AFTER, ['user' => $user?->getKey(), 'minutes' => $minutes]);
+
+        if ($back !== null) {
+            $request->session()->put('url.intended', $back);
+        }
+
+        if (! $human || $request->expectsJson()) {
+            return response()->json(['message' => __('auth.card.idle_title'), 'redirect' => route('login')], 401);
+        }
+
+        return redirect()->route('login');
+    }
+}
