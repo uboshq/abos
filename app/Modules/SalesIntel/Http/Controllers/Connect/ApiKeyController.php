@@ -14,6 +14,7 @@ use App\Modules\MasterData\Models\Brand;
 use App\Modules\SalesIntel\Models\Connect\ApiCall;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use App\Modules\SalesIntel\Models\Distributor;
+use App\Modules\SalesIntel\Services\Connect\GoogleSheet;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -99,8 +100,15 @@ final class ApiKeyController implements HasMiddleware
             'per_day' => ['nullable', 'integer', 'min:1', 'max:100000'],
             'brand_ids' => ['nullable', 'array'],
             'brand_ids.*' => ['integer', Rule::in(array_keys(self::brands()))],
+            // ⭐ Google Sheet (মালিক, ৭ ডিসেম্বর ২০২৬) — কেবল docs.google.com-এর শিটের লিংক
+            'sheet_url' => ['nullable', 'string', 'max:500', function (string $attr, mixed $v, \Closure $fail): void {
+                if ($v !== null && $v !== '' && GoogleSheet::csvUrl((string) $v) === null) {
+                    $fail(__('sales_intel::connect.sheet.bad_link'));
+                }
+            }],
         ]);
         $data['scopes'] = array_values(array_intersect(ApiKey::SCOPES, $data['scopes']));
+        $data['sheet_url'] = trim((string) ($data['sheet_url'] ?? '')) ?: null;
         $data['brand_ids'] = array_values(array_map('intval', (array) ($data['brand_ids'] ?? []))) ?: null;
 
         [$key, $token] = ApiKey::issue($data, (int) $request->user()->id);
@@ -126,6 +134,20 @@ final class ApiKeyController implements HasMiddleware
         return redirect()->route('sales_intel.connect.keys')
             ->with('si_new_token', ['name' => $key->name, 'token' => null, 'consent_link' => $link])
             ->with('saved', __('sales_intel::connect.consent_link_made', ['name' => $key->name]));
+    }
+
+    /** শিট এখনই টানা — ১৫ মিনিট অপেক্ষা না করে (মালিক, ৭ ডিসেম্বর ২০২৬) */
+    public function syncSheet(ApiKey $key, GoogleSheet $sheets): RedirectResponse
+    {
+        abort_if($key->sheet_url === null || $key->revoked_at !== null, 409);
+        $s = $sheets->sync($key);
+
+        if ($s['error'] !== null) {
+            return redirect()->route('sales_intel.connect.keys')->withErrors(['sheet' => $s['error']]);
+        }
+
+        return redirect()->route('sales_intel.connect.keys')->with('saved', __('sales_intel::connect.sheet.synced',
+            ['landed' => $s['landed'], 'waiting' => $s['waiting'], 'stopped' => count($s['stopped']), 'changed' => count($s['changed'])]));
     }
 
     public function revoke(Request $request, ApiKey $key): RedirectResponse

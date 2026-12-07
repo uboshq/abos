@@ -166,4 +166,21 @@ return [
         'withdrawn_at' => 'Stopped on :at.',
         'column' => 'Depot consent',
     ],
+
+    // ⭐ Google Sheet (owner, 7 Dec 2026)
+    'sheet' => [
+        'link' => 'Google Sheet link (blank if none)',
+        'link_help' => 'In the sheet choose "Share → Anyone with the link can view". The first row holds the column names, as in the sales template (date, distributor, product, qty …). It is pulled every 15 minutes by itself.',
+        'column' => 'Google Sheet',
+        'never' => 'Not pulled yet',
+        'summary' => ':landed landed · :waiting waiting',
+        'problems' => ':stopped stopped · :changed changed after landing',
+        'sync_now' => 'Pull the sheet now',
+        'synced' => 'Sheet pulled — :landed landed, :waiting waiting, :stopped stopped, :changed changed after landing.',
+        'bad_link' => 'This is not a Google Sheet link (it must be https://docs.google.com/spreadsheets/…), or the connection is not active.',
+        'not_open' => 'The sheet could not be opened — check that it is shared as "Anyone with the link can view".',
+        'too_big' => 'The sheet is over 5 MB — move older months to another sheet.',
+        'columns' => 'The sheet\'s columns were not recognised — match this connection\'s columns once on the "Sales file" page.',
+        'failed' => 'Unknown error pulling the sheet — it will try again.',
+    ],
 ];

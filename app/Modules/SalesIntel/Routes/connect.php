@@ -44,3 +44,6 @@ Route::post('/import/sales/check', [\App\Modules\SalesIntel\Http\Controllers\Con
 Route::post('/import/sales/columns', [\App\Modules\SalesIntel\Http\Controllers\Connect\SalesFileController::class, 'columns'])->name('connect.sales_file.columns');
 Route::post('/import/sales', [\App\Modules\SalesIntel\Http\Controllers\Connect\SalesFileController::class, 'store'])->name('connect.sales_file.store');
 Route::post('/import/sales/reset', [\App\Modules\SalesIntel\Http\Controllers\Connect\SalesFileController::class, 'reset'])->name('connect.sales_file.reset');
+
+// ⭐ Google Sheet এখনই টানা (মালিক, ৭ ডিসেম্বর ২০২৬) — চাবি controller-এ `sales_intel.settings.manage`
+Route::post('/api/keys/{key}/sheet-sync', [ApiKeyController::class, 'syncSheet'])->whereNumber('key')->name('connect.keys.sheet_sync');

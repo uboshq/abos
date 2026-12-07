@@ -106,6 +106,14 @@ Schedule::command('abos:send-to-company')
     ->everyFifteenMinutes()
     ->withoutOverlapping();
 
+/*
+ * ⭐ Google Sheet থেকে বিক্রয় (মালিক, ৭ ডিসেম্বর ২০২৬: "গুগল শিট থেকে … ডাটা কানেক্ট করে নিতে পারে যাতে")।
+ * ⓘ ১৫ মিনিটে একবার — শিটের লিংকওয়ালা প্রতিটা চালু সংযোগ ([[SyncSalesSheets]])।
+ */
+Schedule::command('abos:sales-sheets')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
 Schedule::command('abos:backup-due')
     ->hourlyAt((int) explode(':', (string) config('abos.backup.daily_at'))[1])
     ->when(fn () => now()->format('H:i') >= (string) config('abos.backup.daily_at'))

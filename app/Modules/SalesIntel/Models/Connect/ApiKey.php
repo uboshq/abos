@@ -39,6 +39,9 @@ use Illuminate\Support\Str;
  * @property list<int>|null $brand_ids
  * @property int|null $per_day
  * @property array<string, string>|null $file_columns
+ * @property string|null $sheet_url
+ * @property \Illuminate\Support\Carbon|null $sheet_synced_at
+ * @property array<string, mixed>|null $sheet_status
  * @property \Illuminate\Support\Carbon|null $last_used_at
  * @property \Illuminate\Support\Carbon|null $revoked_at
  */
@@ -67,7 +70,7 @@ class ApiKey extends Model
 
     protected $table = 'si_api_keys';
 
-    protected $fillable = ['name', 'kind', 'distributor_id', 'scopes', 'remote_url', 'data_from', 'brand_ids', 'per_day'];
+    protected $fillable = ['name', 'kind', 'distributor_id', 'scopes', 'remote_url', 'data_from', 'brand_ids', 'per_day', 'sheet_url'];
 
     protected $hidden = ['token_hash', 'consent_hash'];
 
@@ -77,7 +80,8 @@ class ApiKey extends Model
     protected function casts(): array
     {
         return ['scopes' => 'array', 'last_used_at' => 'datetime', 'revoked_at' => 'datetime',
-            'consented_at' => 'datetime', 'withdrawn_at' => 'datetime', 'data_from' => 'date', 'brand_ids' => 'array', 'per_day' => 'integer', 'file_columns' => 'array'];
+            'consented_at' => 'datetime', 'withdrawn_at' => 'datetime', 'data_from' => 'date', 'brand_ids' => 'array', 'per_day' => 'integer', 'file_columns' => 'array',
+            'sheet_synced_at' => 'datetime', 'sheet_status' => 'array'];
     }
 
     /**
