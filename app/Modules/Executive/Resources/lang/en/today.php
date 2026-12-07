@@ -50,4 +50,8 @@ return [
     'credit_overdue' => 'Overdue',
     'credit_blocked' => 'Blocked customers',
     'credit_pending_requests' => 'Limit requests waiting',
+    // Twelve charts on the own looks (owner, 7 Dec 2026)
+    'glance' => 'At a glance',
+    'glance_more' => 'More at a glance',
+    'by_branch' => ':figure by branch',
 ];
