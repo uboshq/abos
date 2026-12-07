@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Schema;
  * - `data_from`      এর আগের তারিখের এন্ট্রি নেওয়া হয় না
  * - `brand_ids`      থাকলে কেবল এই ব্র্যান্ডগুলোর পণ্য (ফাঁকা = সব)
  * - `per_day`        দিনে সর্বোচ্চ কতবার পাঠাতে পারে (ফাঁকা = কেবল মিনিটের সাধারণ সীমা)
+ * - `file_columns`   ডিপোর নিজের Excel-এর কোন কলাম আমাদের কোন ঘর — একবার মেলালে পরের ফাইলে নিজে (পরিকল্পনার গ-৬)
  *
  * ⓘ আগের চাবিগুলো `none`-এ থাকে — যেমন চলছিল তেমনই চলে; নতুন ডিস্ট্রিবিউটর-চাবি পর্দা থেকে বানালে তবে `pending`।
  */
@@ -37,6 +38,7 @@ return new class extends Migration
             $table->date('data_from')->nullable()->after('withdrawn_at');
             $table->json('brand_ids')->nullable()->after('data_from');
             $table->unsignedInteger('per_day')->nullable()->after('brand_ids');
+            $table->json('file_columns')->nullable()->after('per_day');
         });
     }
 
@@ -44,7 +46,7 @@ return new class extends Migration
     {
         Schema::table('si_api_keys', function (Blueprint $table) {
             $table->dropUnique(['consent_hash']);
-            $table->dropColumn(['consent', 'consent_hash', 'consent_name', 'consent_phone', 'consented_at', 'withdrawn_at', 'data_from', 'brand_ids', 'per_day']);
+            $table->dropColumn(['consent', 'consent_hash', 'consent_name', 'consent_phone', 'consented_at', 'withdrawn_at', 'data_from', 'brand_ids', 'per_day', 'file_columns']);
         });
     }
 };

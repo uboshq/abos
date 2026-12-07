@@ -38,6 +38,7 @@ use Illuminate\Support\Str;
  * @property \Illuminate\Support\Carbon|null $data_from
  * @property list<int>|null $brand_ids
  * @property int|null $per_day
+ * @property array<string, string>|null $file_columns
  * @property \Illuminate\Support\Carbon|null $last_used_at
  * @property \Illuminate\Support\Carbon|null $revoked_at
  */
@@ -76,7 +77,7 @@ class ApiKey extends Model
     protected function casts(): array
     {
         return ['scopes' => 'array', 'last_used_at' => 'datetime', 'revoked_at' => 'datetime',
-            'consented_at' => 'datetime', 'withdrawn_at' => 'datetime', 'data_from' => 'date', 'brand_ids' => 'array', 'per_day' => 'integer'];
+            'consented_at' => 'datetime', 'withdrawn_at' => 'datetime', 'data_from' => 'date', 'brand_ids' => 'array', 'per_day' => 'integer', 'file_columns' => 'array'];
     }
 
     /**
