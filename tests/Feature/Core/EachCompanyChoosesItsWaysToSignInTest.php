@@ -120,6 +120,16 @@ final class EachCompanyChoosesItsWaysToSignInTest extends TestCase
         }
     }
 
+    /** ⛔ demo, ৮ ডিসেম্বর ২০২৬: কোম্পানিতে থাকা মানুষের "যোগ করুন" শাখার ছাপের পাহারায় ৪০৯ পেত — নিজের চাবি কোনো শাখার কাগজ নয় */
+    public function test_adding_a_passkey_inside_a_company_is_not_stopped_by_the_branch_stamp(): void
+    {
+        $this->postJson(route('passkey.options'))->assertOk();
+
+        // ⓘ ভুয়া উত্তর — পাহারা পেরোলে লাইব্রেরি ফেরায় (৪২২), শাখার ছাপ নয় (৪০৯)
+        $this->postJson(route('passkey.store', ['from' => 'devices']), ['id' => 'x', 'rawId' => 'x', 'type' => 'public-key', 'response' => []])
+            ->assertStatus(422);
+    }
+
     public function test_only_people_who_manage_settings_open_the_page(): void
     {
         $clerk = User::factory()->create(['is_active' => true]);
