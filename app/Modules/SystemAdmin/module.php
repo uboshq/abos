@@ -919,6 +919,113 @@ return [
         ],
 
         /*
+         * ⭐ সার্ভার ড্যাশবোর্ড — মালিক, ৭ ডিসেম্বর ২০২৬ (docs/server-facts-7-dec.md)। ⓘ প্রতিটা সীমা, নাম আর পথ একটা সারি; কন্ট্রোল প্যানেল
+         *   এগুলো আঁকে না (`owned_by`) — বদল সার্ভারের পর্দার নিজের দরজায়, যেখানে [[ServerAccess]] জানে কে কোনটা বদলাতে পারেন।
+         *
+         * কোম্পানির সারি (তিনটা):
+         * - `server.hosting` — নিজ সার্ভার না শেয়ার্ড; ⛔ কেবল প্ল্যাটফর্ম অ্যাডমিন। ডিফল্ট শেয়ার্ড — যার ঠিক হয়নি সে সবচেয়ে কম দেখে।
+         * - `server.screen_on` — নিজ সার্ভারের গ্রাহকের পর্দা; ডিফল্ট চালু, প্ল্যাটফর্ম অ্যাডমিন বন্ধ করতে পারেন।
+         * - `server.owner_may_see` — "মালিককে দেখতে দিন"; ⛔ কেবল সেই কোম্পানির সুপার অ্যাডমিন; ডিফল্ট বন্ধ।
+         * গোটা ব্যবস্থার সারি (`scope => product`, [[WholeDatabaseAccess]]): কোন সার্ভার কোন চালকে, ডোমেইন, ডিস্কের নাম, ব্যাকআপের
+         * অবস্থা-ফাইল, চালু স্ক্রিপ্টের পথ, আর সীমাগুলো।
+         */
+        [
+            'key' => 'server.hosting',
+            'label' => 'system_admin::server.setting.hosting',
+            'type' => 'choice',
+            'options' => ['own', 'shared'],
+            'option_label' => 'system_admin::server.hosting_',
+            'default' => 'shared',
+            'group' => 'server',
+            'owned_by' => 'system_admin.server.data',
+            'owned_where' => 'system_admin::server.setting.owned_where',
+        ],
+        [
+            'key' => 'server.screen_on',
+            'label' => 'system_admin::server.setting.screen_on',
+            'type' => 'boolean',
+            'default' => true,
+            'group' => 'server',
+            'owned_by' => 'system_admin.server.data',
+            'owned_where' => 'system_admin::server.setting.owned_where',
+        ],
+        [
+            'key' => 'server.owner_may_see',
+            'label' => 'system_admin::server.setting.owner_may_see',
+            'type' => 'boolean',
+            'default' => false,
+            'group' => 'server',
+            'owned_by' => 'system_admin.server.data',
+            'owned_where' => 'system_admin::server.setting.owned_where',
+        ],
+        [
+            'key' => 'server.hosts',
+            'label' => 'system_admin::server.setting.hosts',
+            'type' => 'json',
+            'scope' => 'product',
+            'default' => [['code' => 'this', 'name' => '', 'driver' => 'proc', 'url' => '', 'self' => true]],
+            'group' => 'server',
+            'owned_by' => 'system_admin.server.data',
+            'owned_where' => 'system_admin::server.setting.owned_where',
+        ],
+        [
+            'key' => 'server.domains',
+            'label' => 'system_admin::server.setting.domains',
+            'type' => 'json',
+            'scope' => 'product',
+            'default' => [],
+            'group' => 'server',
+            'owned_by' => 'system_admin.server.data',
+            'owned_where' => 'system_admin::server.setting.owned_where',
+        ],
+        [
+            'key' => 'server.disk_labels',
+            'label' => 'system_admin::server.setting.disk_labels',
+            'type' => 'json',
+            'scope' => 'product',
+            'default' => [],
+            'group' => 'server',
+            'owned_by' => 'system_admin.server.data',
+            'owned_where' => 'system_admin::server.setting.owned_where',
+        ],
+        [
+            'key' => 'server.backup_status_files',
+            'label' => 'system_admin::server.setting.backup_status_files',
+            'type' => 'json',
+            'scope' => 'product',
+            'default' => [],
+            'group' => 'server',
+            'owned_by' => 'system_admin.server.data',
+            'owned_where' => 'system_admin::server.setting.owned_where',
+        ],
+        [
+            'key' => 'server.backup_script_path',
+            'label' => 'system_admin::server.setting.backup_script_path',
+            'type' => 'string',
+            'scope' => 'product',
+            'default' => '',
+            'group' => 'server',
+            'owned_by' => 'system_admin.server.data',
+            'owned_where' => 'system_admin::server.setting.owned_where',
+        ],
+        ...array_map(fn (array $line) => $line + [
+            'type' => 'integer',
+            'scope' => 'product',
+            'group' => 'server',
+            'owned_by' => 'system_admin.server.data',
+            'owned_where' => 'system_admin::server.setting.owned_where',
+        ], [
+            ['key' => 'server.alert.disk_pct', 'label' => 'system_admin::server.setting.disk_pct', 'default' => 85],
+            ['key' => 'server.alert.ram_pct', 'label' => 'system_admin::server.setting.ram_pct', 'default' => 90],
+            ['key' => 'server.temp.warm_c', 'label' => 'system_admin::server.setting.temp_warm_c', 'default' => 70],
+            ['key' => 'server.temp.hot_c', 'label' => 'system_admin::server.setting.temp_hot_c', 'default' => 85],
+            ['key' => 'server.temp.danger_c', 'label' => 'system_admin::server.setting.temp_danger_c', 'default' => 95],
+            ['key' => 'server.alert.ssl_days', 'label' => 'system_admin::server.setting.ssl_days', 'default' => 14],
+            ['key' => 'server.alert.backup_late_hours', 'label' => 'system_admin::server.setting.backup_late_hours', 'default' => 26],
+            ['key' => 'server.alert.offsite_late_hours', 'label' => 'system_admin::server.setting.offsite_late_hours', 'default' => 48],
+        ]),
+
+        /*
          * ⓘ `system.notice` এই তালিকায় আর নেই — ২৩ সেপ্টেম্বর ২০২৬।
          *
          * ⭐ মালিক বললেন *"etar jonno alada menu koro"*, আর ঘরটা

@@ -219,6 +219,9 @@ class EveryRawQueryNamesItsCompanyTest extends TestCase
          */
         'app/Console/Commands/BackupDue.php' => 'ডাম্প ফাইল গোটা ডাটাবেজের; ফাইলের নামে ব্যর্থ যাচাই খোঁজা ইচ্ছাকৃতভাবেই '
             .'সব কোম্পানির ব্যাকআপ-খাতা জুড়ে',
+        // ⭐ সার্ভার ড্যাশবোর্ড (মালিক, ৭ ডিসেম্বর ২০২৬)
+        'app/Modules/SystemAdmin/ServerWatch/Sources/DatabaseSource.php' => 'ডাটাবেস সার্ভারের নিজের অবস্থা — VERSION(), '
+            .'SHOW GLOBAL STATUS / VARIABLES আর information_schema-য় নিজের স্কিমার মাপ; কোনো কোম্পানির টেবিলের সারি পড়ে না',
     ];
 
     /**

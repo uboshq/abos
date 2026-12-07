@@ -26,6 +26,7 @@ use App\Modules\SystemAdmin\Http\Controllers\ReportDownloadController;
 use App\Modules\SystemAdmin\Http\Controllers\ReportScheduleController;
 use App\Modules\SystemAdmin\Http\Controllers\RoleController;
 use App\Modules\SystemAdmin\Http\Controllers\SettingsController;
+use App\Modules\SystemAdmin\Http\Controllers\ServerWatchController;
 use App\Modules\SystemAdmin\Http\Controllers\SetupController;
 use App\Modules\SystemAdmin\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -377,6 +378,9 @@ Route::middleware('auth')->prefix('system')->group(function () {
      */
     // ⭐ লগইন নিরাপত্তা — কন্ট্রোল প্যানেলের পরিকল্পনা, দফা ৯; কেবল দেখায়, বদল নিজের নিজের পাতায়
     Route::get('/login-security', [LoginSecurityController::class, 'show'])->name('login-security');
+
+    // ⭐ সার্ভার ড্যাশবোর্ড — কেবল দেখা (মালিক, ৭ ডিসেম্বর ২০২৬); কে দেখবেন তা [[ServerAccess]] ঠিক করে, প্রতিটা দেখা লগে
+    Route::get('/server/data', [ServerWatchController::class, 'data'])->name('server.data');
 
     Route::prefix('users')->name('user.')->group(function () {
         Route::get('/', [UserController::class, 'index'])->name('index');

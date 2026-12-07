@@ -115,6 +115,9 @@ class EveryChangeableRowRemembersWhoChangedItTest extends TestCase
         'App\Models\LoginAttempt' => 'চেষ্টার ইতিহাস — নিজেই একটা লগ',
         'App\Models\ExportLog' => 'কে কী রপ্তানি করল — নিজেই একটা লগ',
         'App\Models\ErrorEvent' => 'ভুলের খাতা — ব্যবস্থাটা নিজে লেখে, মানুষ নয়',
+        // ⭐ সার্ভার ড্যাশবোর্ড (মালিক, ৭ ডিসেম্বর ২০২৬): যন্ত্রের মাপ আর দেখার খাতা — দুইটাই একবার লেখা, কেউ বদলায় না
+        'App\Models\ServerReading' => 'সার্ভারের মাপ — পাঁচ মিনিট পরপর যন্ত্র লেখে, কেউ সম্পাদনা করে না; সারিটাই মাপের ইতিহাস',
+        'App\Models\ServerView' => 'কে সার্ভারের পর্দা দেখলেন — নিজেই একটা খাতা, একবার লেখা, কখনো বদলায় না (LoginAttempt-এর জাত)',
         'App\Models\Notification' => 'পড়া/না-পড়া ছাড়া কিছু বদলায় না',
         // ⭐ বিজ্ঞপ্তি ব্যবস্থাপনা, ধাপ ১ (১০ অক্টোবর ২০২৬)
         'App\Models\NotificationEvent' => 'খবর একটা ঘটনার প্রতিধ্বনি — আসল ঘটনা নিজের জায়গায় নিরীক্ষিত, খবরের ওপর মানুষের কাজ notification_audit_logs-এ',

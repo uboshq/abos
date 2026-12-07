@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * ⭐ সার্ভার ড্যাশবোর্ড — মালিক, ৭ ডিসেম্বর ২০২৬ (docs/server-facts-7-dec.md)।
+ * ⓘ `reason.*` — why a figure is not given or could not be seen; the screen first says "This server does not give this".
+ */
+return [
+    'not_given' => 'This server does not give this',
+    'disk_account' => 'Account space (cPanel quota)',
+    'hosting_own' => 'Own server',
+    'hosting_shared' => 'Shared',
+
+    'setting' => [
+        'hosting' => 'Hosting — own server or shared',
+        'screen_on' => 'The customer\'s super admin sees the server screen',
+        'owner_may_see' => 'Let the owner see',
+        'hosts' => 'Which servers, read which way',
+        'domains' => 'Domains whose certificate and answer are checked',
+        'disk_labels' => 'Disk names and uses',
+        'backup_status_files' => 'Backup status files (one line per run)',
+        'backup_script_path' => 'Path of the backup script that runs on the server',
+        'disk_pct' => 'Disk alert line (%, on each disk)',
+        'ram_pct' => 'RAM alert line (%)',
+        'temp_warm_c' => 'CPU temperature — warm from (°C)',
+        'temp_hot_c' => 'CPU temperature — hot, alert sent (°C)',
+        'temp_danger_c' => 'CPU temperature — danger (°C)',
+        'ssl_days' => 'SSL expiry warning (days left)',
+        'backup_late_hours' => 'A backup counts as late after (hours)',
+        'offsite_late_hours' => 'The offsite copy counts as late after (hours)',
+        'owned_where' => 'This changes on the server screen',
+    ],
+
+    'band' => [
+        'good' => 'Good',
+        'warm' => 'Warm',
+        'hot' => 'Hot — alert sent',
+        'danger' => 'Danger — the CPU slows down',
+    ],
+
+    'reason' => [
+        'not_collected' => 'Not measured yet — the five-minute reading has not run',
+        'not_this_app' => 'This is not the ABOS on this server, so its own figures are not here',
+        'proc_unreadable' => '/proc cannot be read',
+        'cpuinfo_no_model' => '/proc/cpuinfo does not name the CPU',
+        'cpuinfo_no_clock' => '/proc/cpuinfo does not give the CPU speed',
+        'no_thermal_sensor' => 'No temperature sensor can be read (shared hosting has none)',
+        'disk_unreadable' => 'The disk size cannot be read',
+        'no_nic_counters' => 'Network card counters are not visible (shared hosting shows only lo)',
+        'diskstats_denied' => 'Reading disk I/O (/proc/diskstats) is not permitted',
+        'no_container_runtime' => 'No way to see containers on this server (docker.sock is never opened)',
+        'needs_root' => 'Cannot be read without root',
+        'uapi_failed' => 'cPanel uapi did not answer',
+        'no_proc_open' => 'proc_open is off on this path, so uapi cannot run',
+        'uapi_no_limit' => 'cPanel does not report this limit',
+        'shared_hosting_no_swap' => 'Shared hosting has no swap of its own',
+        'shared_hosting_no_containers' => 'Shared hosting has no containers',
+        'shared_hosting_no_root' => 'No root on shared hosting — this is the hosting company\'s to watch',
+        'prometheus_not_set' => 'No Prometheus address is set for this server',
+        'prometheus_unreachable' => 'Prometheus did not answer — not set up yet, or down',
+        'prometheus_no_series' => 'Prometheus does not keep this figure',
+        'no_cadvisor' => 'Container figures (cAdvisor) are not in Prometheus',
+        'not_in_prometheus' => 'Prometheus does not give this',
+        'not_mysql' => 'The database is not MySQL/MariaDB',
+        'db_status_denied' => 'The database server did not share its status',
+        'no_migration_table' => 'There is no migration table',
+        'no_dump_found' => 'There is no backup file on this server',
+        'backup_late' => 'The last good backup is older than the line',
+        'status_not_reachable' => 'This server cannot read the status file',
+        'no_offsite_receipt' => 'No offsite receipt — there is no proof of a copy elsewhere',
+        'offsite_late' => 'The last offsite receipt is older than the line',
+        'no_restore_drill_recorded' => 'No restore drill result exists',
+        'restore_drill_old' => 'The last restore drill is more than 35 days old',
+        'restore_drill_failed' => 'The last restore drill failed',
+        'not_set' => 'Not set in the settings',
+        'script_differs' => 'The script that runs on the server differs from the one in the repo',
+        'status_empty' => 'The status file is empty',
+        'run_failed' => 'The last run failed',
+        'status_unclear' => 'The last line does not say ok or failed',
+        'tls_handshake_failed' => 'No secure connection to the site',
+        'no_release_receipt' => 'No receipt of which release runs',
+        'first_run' => 'First reading — the rate needs the next one',
+        'counter_reset' => 'The counter started again (the server restarted) — the rate comes with the next reading',
+        'driver_failed' => 'Reading this server went wrong',
+        'source_failed' => 'Reading this part went wrong',
+    ],
+];

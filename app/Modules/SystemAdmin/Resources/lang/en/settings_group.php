@@ -23,4 +23,6 @@ return [
     'counter' => 'Counter',
     /* ⭐ ফোনের মডিউল-সুইচ — [[PhoneModules]], ১ অক্টোবর ২০২৬ */
     'mobile' => 'Mobile app',
+    /* ⭐ সার্ভার ড্যাশবোর্ড — মালিক, ৭ ডিসেম্বর ২০২৬ */
+    'server' => 'Server',
 ];
