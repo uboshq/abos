@@ -12,6 +12,7 @@ use App\Core\Engines\Dashboard\Listing;
 use App\Core\Engines\Dashboard\Stat;
 use App\Core\Engines\Dashboard\Tile;
 use App\Core\Support\Money;
+use App\Core\Support\Ui;
 use App\Modules\Accounts\Models\AssetVerification;
 use App\Modules\Accounts\Models\AssetVerificationLine;
 use App\Modules\Accounts\Models\DepreciationEntry;
@@ -223,6 +224,82 @@ final class FixedAssetDashboard
             ], value: $foundShare === null ? '' : round($foundShare * 100).'%',
                 sub: $count === null ? $t('viz_counted_none') : $t('viz_counted_sub', ['no' => $count->document_no, 'on' => $count->closed_on?->format('d M Y') ?? '—']),
                 href: route('accounts.asset.verify.index'), colour: Svg::PALETTE[7]),
+            ...(Ui::viewerWearsOwnDashboard() ? self::ownCharts($inBooks, $accumulatedOf, $results, $count, $money, $short, $report) : []),
+        ];
+    }
+
+    /**
+     * ⭐ নিজের রূপে আরও চারটা চার্ট — প্রথম পর্দায় অন্তত আটটা (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts)। ⓘ সবই উপরের একবার পড়া
+     *   সম্পদ ([[$inBooks]]) আর শেষ গণনার সারি থেকে — নতুন গোনা নেই, কেবল শাখার নাম একবারে। ⛔ টাকার দুইটা `accounts.report` চাবিতে (আগের মতো)।
+     *   ১ শাখা ধরে খাতার দাম — যোগ = "দাম → খাতার দাম"-এর খাতার দাম; ২ সম্পদের বয়স — যোগ = খাতায় থাকা সম্পদের সংখ্যা;
+     *   ৩ কতটা অবচয় হয়েছে (দামের ভাগে) — যোগ = একই সংখ্যা; ৪ শেষ গণনার ফল — চার ফলই (কাঁটা-মিটার কেবল পাওয়ার ভাগ দেখায়)।
+     *
+     * @param  Collection<int, FixedAsset>  $inBooks
+     * @param  Collection<int, string>  $accumulatedOf
+     * @param  Collection<string, int|string>  $results
+     * @return list<array<string, mixed>>
+     */
+    private static function ownCharts(Collection $inBooks, Collection $accumulatedOf, Collection $results, ?AssetVerification $count, bool $money, \Closure $short, \Closure $report): array
+    {
+        $t = fn (string $key, array $with = []): string => (string) __('accounts::asset_report.'.$key, $with);
+        $nbvOf = fn (FixedAsset $a): string => bcsub((string) $a->cost, (string) $accumulatedOf[$a->id], 4);
+
+        // ── ১. শাখা ধরে খাতার দাম
+        $byBranch = [];
+        if ($money) {
+            $inBooks->loadMissing('branch');
+            foreach ($inBooks as $asset) {
+                $name = $asset->branch?->name() ?? $t('viz_no_branch');
+                $byBranch[$name] = bcadd($byBranch[$name] ?? '0', $nbvOf($asset), 4);
+            }
+            uasort($byBranch, fn (string $a, string $b) => bccomp($b, $a, 4));
+            $byBranch = array_filter(array_slice($byBranch, 0, 8, true), fn (string $v) => bccomp($v, '0', 4) > 0);
+        }
+
+        // ── ২. বয়স — কেনার দিন থেকে আজ, বছরে
+        $ages = [$t('viz_age_1') => 0, $t('viz_age_3') => 0, $t('viz_age_5') => 0, $t('viz_age_more') => 0];
+        $keys = array_keys($ages);
+        foreach ($inBooks as $asset) {
+            $years = $asset->acquired_on === null ? 0.0 : $asset->acquired_on->diffInDays(Carbon::today()) / 365.25;
+            $ages[$keys[$years < 1 ? 0 : ($years < 3 ? 1 : ($years < 5 ? 2 : 3))]]++;
+        }
+
+        // ── ৩. কতটা অবচয় হয়েছে — জমা অবচয় ÷ কেনা দাম
+        $used = ['0–25%' => 0, '25–50%' => 0, '50–75%' => 0, '75–100%' => 0];
+        $bands = array_keys($used);
+        foreach ($inBooks as $asset) {
+            $share = bccomp((string) $asset->cost, '0', 4) > 0 ? (float) bcdiv((string) $accumulatedOf[$asset->id], (string) $asset->cost, 4) : 0.0;
+            $used[$bands[$share < .25 ? 0 : ($share < .5 ? 1 : ($share < .75 ? 2 : 3))]]++;
+        }
+
+        // ── ৪. শেষ গণনার ফল
+        $paint = [AssetVerificationLine::FOUND => Svg::STATUS[0], AssetVerificationLine::NOT_FOUND => Svg::STATUS[3],
+            AssetVerificationLine::DAMAGED => '#f97316', AssetVerificationLine::WRONG_LOCATION => '#eab308'];
+        $parts = [];
+        foreach ($paint as $result => $colour) {
+            $n = (int) ($results[$result] ?? 0);
+            $parts[] = [(string) __('accounts::asset.verify_'.$result), $n, $colour, (string) $n];
+        }
+        $lines = array_sum(array_column($parts, 1));
+
+        return [
+            Card::make($t('viz_by_branch'), 'hbars', $byBranch === [] ? [] : [
+                'v' => array_values($byBranch), 'l' => array_map(fn ($n) => Str::limit((string) $n, 12), array_keys($byBranch)),
+                'top' => array_map($short, array_values($byBranch)),
+            ], value: $byBranch === [] ? '' : $short(array_reduce($byBranch, fn (string $s, string $v) => bcadd($s, $v, 4), '0')),
+                sub: $t('viz_by_branch_sub'), href: $report('asset-nbv'), colour: Svg::PALETTE[0]),
+            Card::make($t('viz_age'), 'bars', $inBooks->isEmpty() ? [] : [
+                'v' => array_values($ages), 'l' => $keys, 'color' => Svg::PALETTE[8],
+            ], value: $inBooks->isEmpty() ? '' : $t('viz_count', ['n' => $inBooks->count()]), sub: $t('viz_age_sub'),
+                href: route('accounts.asset.index'), colour: Svg::PALETTE[8]),
+            Card::make($t('viz_used'), 'bars', $inBooks->isEmpty() || ! $money ? [] : [
+                'v' => array_values($used), 'l' => $bands, 'colors' => [Svg::STATUS[0], Svg::STATUS[1], Svg::STATUS[2], Svg::STATUS[3]],
+            ], value: $inBooks->isEmpty() || ! $money ? '' : $t('viz_count', ['n' => $inBooks->count()]), sub: $t('viz_used_sub'),
+                href: $report('asset-depreciation'), colour: Svg::STATUS[2]),
+            Card::make($t('viz_results'), 'donut', $lines === 0 ? [] : ['c' => (string) $lines, 'cs' => $t('viz_lines'), 'p' => $parts],
+                value: $lines === 0 ? '' : $t('viz_count', ['n' => $lines]),
+                sub: $count === null ? $t('viz_counted_none') : (string) $count->document_no,
+                href: route('accounts.asset.verify.index'), colour: Svg::STATUS[0]),
         ];
     }
 

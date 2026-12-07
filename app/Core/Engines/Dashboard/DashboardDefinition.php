@@ -143,6 +143,8 @@ final class DashboardDefinition
 
         $sections = $this->sections;
         $sections[$at] = $board;
+        // ⓘ যে সারির সব চার্ট বোর্ডে উঠে এসেছে, সে নিজের রূপে নিচে আর আঁকা হয় না (`hide_on_own_board`) — একই অঙ্ক দুইবার নয়
+        $sections = array_values(array_filter($sections, fn (array $s): bool => ($s['hide_on_own_board'] ?? false) !== true));
 
         return new self(
             title: $this->title,

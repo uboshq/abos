@@ -107,4 +107,18 @@ return [
     'viz_counted_sub' => ':no · closed :on · how much of the books was found',
     'viz_counted_none' => 'No count closed yet',
     'viz_counted_gauge' => ':found of :of found · :missing not found',
+    // Own-look extra charts (owner, 7 Dec 2026)
+    'viz_by_branch' => 'Book value by branch',
+    'viz_by_branch_sub' => 'Assets in the books · the eight largest branches',
+    'viz_no_branch' => 'No branch',
+    'viz_age' => 'Asset age',
+    'viz_age_sub' => 'From the purchase date to today',
+    'viz_age_1' => 'Under 1 year',
+    'viz_age_3' => '1–3 years',
+    'viz_age_5' => '3–5 years',
+    'viz_age_more' => 'Over 5 years',
+    'viz_used' => 'How far depreciated',
+    'viz_used_sub' => 'Accumulated depreciation as a share of cost · number of assets',
+    'viz_results' => 'Last count results',
+    'viz_lines' => 'lines',
 ];

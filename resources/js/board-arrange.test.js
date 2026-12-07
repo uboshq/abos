@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { arrangeBoards, BOARD_ORDERS } from './board-arrange.js'
+import { arrangeBoards, BOARD_ORDERS, OWN_LOOKS } from './board-arrange.js'
 
 /* ⭐ ড্যাশবোর্ডের প্রথম পর্দায় গ্রাফ, বাকি নিচে, কেউ হারায় না (মালিক, ২০ নভেম্বর ২০২৬, নমুনা 5gynumii "ok") */
 const ORDERS = {
@@ -36,12 +36,14 @@ describe('arrangeBoards', () => {
         expect(document.querySelector('[data-board-row="rest"]').textContent).toContain('Brand new box')
     })
 
-    it('runs once, and leaves every other look as it was', () => {
-        board('rose')
-        arrangeBoards(document, ORDERS)
-        expect(arrangeBoards(document, ORDERS)).toBeNull()
+    it('runs once, in every own look, and leaves the copied looks as they were', () => {
+        for (const ui of OWN_LOOKS) {
+            board(ui)
+            expect(arrangeBoards(document, ORDERS)).not.toBeNull()
+            expect(arrangeBoards(document, ORDERS)).toBeNull()
+        }
 
-        for (const ui of ['navy', 'blue', 'dynamic', 'tiles']) {
+        for (const ui of ['dynamic', 'tiles', 'apps', 'redwood']) {
             board(ui)
             expect(arrangeBoards(document, ORDERS)).toBeNull()
             expect(document.querySelector('[data-board-row]')).toBeNull()
@@ -49,7 +51,7 @@ describe('arrangeBoards', () => {
     })
 })
 
-/* ⛔ লাইভ 1.3.7 (২১ নভেম্বর ২০২৬): অর্থের প্রথম পর্দায় 4 + 3, তিন রকম চওড়া — এখন দুই সারি, সারিতে তিনটা সমান কার্ড */
+/* ⭐ ৭ ডিসেম্বর ২০২৬ (নমুনা dashboards-8-charts): প্রথম পর্দায় বারোটা — তিন সারি, সারিতে চারটা সমান কার্ড */
 describe('finance board', () => {
     const keys = ['fin-receivable', 'fin-payable', 'fin-ratios', 'fin-cycle', 'fin-loans', 'fin-fund-trend', 'fin-calendar',
         'fin-margins', 'fin-banks', 'fin-owners', 'fund', 'fund-news', 'fin-forecast', 'fin-cash-flow', 'fin-wc', 'fin-budget',
@@ -61,20 +63,21 @@ describe('finance board', () => {
             + keys.map(k => `<section data-${k}>${k}</section>`).join('') + '</div></div></main>'
     }
 
-    it('opens on two rows of three equal cards, and loses no box', () => {
+    it('opens on three rows of four equal cards, and loses no box', () => {
         finance()
         const res = arrangeBoards(document, BOARD_ORDERS)
         const first = [...document.querySelectorAll('[data-board-first]')]
 
-        expect(first).toHaveLength(2)
+        expect(first).toHaveLength(3)
         for (const row of first) {
-            expect(row.children).toHaveLength(3)
-            expect(row.style.gridTemplateColumns).toBe('repeat(3, minmax(0, 1fr))')
+            expect(row.children).toHaveLength(4)
+            expect(row.style.gridTemplateColumns).toBe('repeat(4, minmax(0, 1fr))')
             expect(row.hasAttribute('data-board-equal')).toBe(true)
         }
         expect(first.map(r => [...r.children].map(s => s.textContent))).toEqual([
-            ['fin-receivable', 'fin-payable', 'fin-ratios'],
-            ['fin-cycle', 'fin-fund-trend', 'fin-calendar'],
+            ['fin-receivable', 'fin-payable', 'fin-ratios', 'fin-cycle'],
+            ['fin-fund-trend', 'fin-calendar', 'fin-margins', 'fin-banks'],
+            ['fin-forecast', 'fin-cash-flow', 'fin-wc', 'fin-budget'],
         ])
         expect(res.placed).toBe(keys.length)
         expect(document.querySelectorAll('[data-board-row] > section')).toHaveLength(keys.length)
@@ -85,14 +88,14 @@ describe('finance board', () => {
         finance()
         arrangeBoards(document, BOARD_ORDERS)
 
-        expect(document.querySelectorAll('[data-board-equal]')).toHaveLength(2)
+        expect(document.querySelectorAll('[data-board-equal]')).toHaveLength(3)
     })
 })
 
-/* ⭐ মজুদ আর বিক্রয় — প্রথম পর্দায় দুই সারি, সারিতে তিনটা সমান কার্ড; সমস্যা কেন্দ্র সবার শেষে, কোনো বক্স হারায় না (মালিক, ২১ নভেম্বর ২০২৬) */
+/* ⭐ মজুদ আর বিক্রয় — প্রথম পর্দায় তিন সারি, সারিতে চারটা সমান কার্ড; সমস্যা কেন্দ্র সবার শেষে, কোনো বক্স হারায় না (মালিক, ৭ ডিসেম্বর ২০২৬) */
 describe.each([
-    ['data-inv-board-trend', 'inv-problems', [['inv-trend', 'inv-wh', 'inv-cover'], ['inv-roll', 'inv-brand', 'inv-ageing']]],
-    ['data-sales-board-profit', 'sales-problems', [['sales-ladder', 'sales-target', 'sales-path'], ['sales-branches', 'sales-brands', 'sales-pareto']]],
+    ['data-inv-board-trend', 'inv-problems', [['inv-trend', 'inv-wh', 'inv-cover', 'inv-roll'], ['inv-brand', 'inv-ageing', 'inv-daily-flow', 'inv-health'], ['inv-abc', 'inv-space', 'inv-count', 'inv-otif']]],
+    ['data-sales-board-profit', 'sales-problems', [['sales-ladder', 'sales-target', 'sales-path', 'sales-branches'], ['sales-brands', 'sales-pareto', 'sales-pvm', 'sales-o2c'], ['sales-channels', 'sales-retention', 'sales-cei', 'sales-returns']]],
 ])('%s', (mark, problems, firstRows) => {
     const keys = BOARD_ORDERS[mark].rows.flatMap(r => (Array.isArray(r) ? r : r.keys))
 
@@ -104,19 +107,19 @@ describe.each([
             + order.map(k => `<section data-${k}>${k}</section>`).join('') + '</div></div></main>'
     }
 
-    it('opens on two rows of three equal cards, the problem centre last, no box lost', () => {
+    it('opens on three rows of four equal cards, the problem centre last, no box lost', () => {
         page()
         const res = arrangeBoards(document, BOARD_ORDERS)
         const first = [...document.querySelectorAll('[data-board-first]')]
 
-        expect(first).toHaveLength(2)
+        expect(first).toHaveLength(3)
         for (const row of first) {
-            expect(row.children).toHaveLength(3)
-            expect(row.style.gridTemplateColumns).toBe('repeat(3, minmax(0, 1fr))')
+            expect(row.children).toHaveLength(4)
+            expect(row.style.gridTemplateColumns).toBe('repeat(4, minmax(0, 1fr))')
             expect(row.hasAttribute('data-board-equal')).toBe(true)
         }
         expect(first.map(r => [...r.children].map(s => s.textContent))).toEqual(firstRows)
-        expect(document.querySelectorAll('[data-board-equal]')).toHaveLength(2)
+        expect(document.querySelectorAll('[data-board-equal]')).toHaveLength(3)
 
         const placed = [...document.querySelectorAll('[data-board-row] > section')].map(s => s.textContent)
         expect(placed).toHaveLength(keys.length)

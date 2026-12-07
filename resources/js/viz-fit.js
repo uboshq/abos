@@ -8,6 +8,13 @@
  */
 export const VIZ_MIN = 240
 export const VIZ_MAX = 460
+// ⓘ নিজের সারিতে আঁকা বোর্ডের বক্স (অর্থ, মজুদ, বিক্রয়) 418px-এ আঁকা — চার কলামে তার ছোট করার মাপ, 0.78-এর নিচে নয়
+export const BOX_H = 418
+export const ZOOM_MIN = 0.78
+
+export function boardZoom (h) {
+    return h === null ? 1 : Math.max(ZOOM_MIN, Math.min(1, Math.round(h / BOX_H * 1000) / 1000))
+}
 const FIRST = 12
 const GAP_BELOW = 14
 
@@ -47,12 +54,38 @@ export function vizHeight ({ top, viewport, reserve = 0, cols, cards, gap = 14 }
 
 export function fitVizBoards (doc = document, win = window) {
     const first = doc.querySelector('[data-viz-board][data-viz-first]')
+    // ⓘ নিজের সারিতে আঁকা বোর্ড ([[board-arrange.js]]) — প্রথম তিন সারি এক মাপে
+    const rows = [...doc.querySelectorAll('[data-board-first][data-board-equal]')]
 
-    if (! first) {
+    if (! first && rows.length === 0) {
         return null
     }
 
     const measure = () => {
+        if (! first) {
+            const main = doc.querySelector('main')
+            const style = win.getComputedStyle(rows[0])
+            const cols = style.gridTemplateColumns.split(' ').filter(Boolean).length
+            const h = vizHeight({
+                top: rows[0].getBoundingClientRect().top + win.scrollY,
+                viewport: win.innerHeight,
+                reserve: bottomReserve(doc, win),
+                cols,
+                cards: rows.reduce((n, r) => n + r.children.length, 0),
+                gap: parseFloat(style.rowGap) || 14,
+            })
+
+            if (h === null || cols < 4) {
+                main?.style.removeProperty('--viz-h')
+                main?.style.removeProperty('--board-zoom')
+            } else {
+                main?.style.setProperty('--viz-h', `${h}px`)
+                main?.style.setProperty('--board-zoom', String(boardZoom(h)))
+            }
+
+            return h
+        }
+
         const style = win.getComputedStyle(first)
         const cols = style.gridTemplateColumns.split(' ').filter(Boolean).length
         const gap = parseFloat(style.rowGap) || 14
