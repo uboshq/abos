@@ -31,6 +31,26 @@ class MfaController extends Controller
     {
         $user = $request->user();
 
+        /*
+         * ⭐ বসানো আর ব্যাকআপ কোড — লগইনের একই কাচের কার্ডে (মালিকের অনুমোদিত নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ৯–১০:
+         * "পাসওয়ার্ডে ঢোকার পর · QR স্ক্যান · কোড দিয়ে নিশ্চিত", তারপর আটটা কোড)।
+         *
+         * ⓘ কার্ডটা ABOS-এর নিজের নকশা, তাই অ্যাপের খোলসের বাইরে — নকল চেহারাগুলোয় (SAP, Odoo …) ABOS-এর নকশা ঢোকে না
+         * (মালিক, ২৮ নভেম্বর ২০২৬)। চালু থাকার পরের পাতা (কতগুলো কোড বাকি, বন্ধ করা) আগের মতো অ্যাপের ভিতরে।
+         */
+        if (! $this->mfa->isOn($user)) {
+            return view('auth.signin', [
+                'step' => 'mfa_setup',
+                'pageTitle' => __('auth.mfa_title'),
+                'secret' => $user->mfa_secret,
+                'uri' => $user->mfa_secret ? Totp::uri($user->mfa_secret, $user->email ?: $user->name, config('app.name')) : null,
+            ]);
+        }
+
+        if (is_array($codes = $request->session()->get('recovery_codes'))) {
+            return view('auth.signin', ['step' => 'mfa_codes', 'pageTitle' => __('auth.mfa_title'), 'codes' => $codes]);
+        }
+
         return view('auth.mfa', [
             'menu' => $this->menu->forUser($user),
             'on' => $this->mfa->isOn($user),

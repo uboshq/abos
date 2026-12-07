@@ -6,21 +6,7 @@
 
     @param \App\Models\User $who
 --}}
-@php
-    $initial = mb_substr(trim((string) $who->name), 0, 1) ?: '?';
-    $typed = (string) data_get(session(\App\Http\Controllers\Auth\LoginController::PENDING), 'identifier', '');
-@endphp
-<div class="sig-who">
-    <span class="sig-av" aria-hidden="true">{{ $initial }}</span>
-    <div class="sig-who-name">
-        <b>{{ $who->name }}</b>
-        <small>{{ $typed }}</small>
-    </div>
-    <form method="POST" action="{{ route('login.restart') }}">
-        @csrf
-        <button type="submit" class="sig-link" aria-label="{{ __('auth.card.change_label') }}">{{ __('auth.card.change') }}</button>
-    </form>
-</div>
+@include('auth.card._who')
 
 <h2 class="sig-tt">{{ __('auth.card.two_step_title') }}</h2>
 <p class="sig-ts">{{ __('auth.card.two_step_lead') }}</p>
@@ -47,3 +33,6 @@
         <span x-show="busy" x-cloak>{{ __('auth.card.checking') }}</span>
     </button>
 </form>
+
+{{-- ⭐ ফোন হাতে নেই — ব্যাকআপ কোডের ঘর, একই কার্ডে (নমুনা, পর্দা ১২-এর নিচের লিংক → পর্দা ১৩) --}}
+<p class="sig-ql">{{ __('auth.card.backup_ask') }} <a href="{{ route('login', ['backup' => 1]) }}" class="sig-link">{{ __('auth.card.backup_link') }}</a></p>

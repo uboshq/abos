@@ -7,6 +7,8 @@
         sign_in / authenticator   পর্দা ১–২ / ১১   [[auth._form]]
         locked                    পর্দা ৫         [[auth.card.locked]]
         two_step                  পর্দা ১২        [[auth.card.two-step]]
+        two_step_backup           পর্দা ১৩        [[auth.card.two-step-backup]]
+        mfa_setup / mfa_codes     পর্দা ৯ / ১০    [[auth.card.mfa-setup]] / [[auth.card.mfa-codes]] ([[MfaController::show()]])
         forgot_ask                পর্দা ৬         [[auth.card.forgot-ask]]
         forgot_code               পর্দা ৭         [[auth.card.forgot-code]]
         forgot_new                পর্দা ৮         [[auth.card.forgot-new]]
@@ -17,6 +19,15 @@
         @break
     @case('two_step')
         @include('auth.card.two-step')
+        @break
+    @case('two_step_backup')
+        @include('auth.card.two-step-backup')
+        @break
+    @case('mfa_setup')
+        @include('auth.card.mfa-setup')
+        @break
+    @case('mfa_codes')
+        @include('auth.card.mfa-codes')
         @break
     @case('forgot_ask')
         @include('auth.card.forgot-ask')

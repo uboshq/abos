@@ -44,6 +44,9 @@ class LoginController extends Controller
     /** ⭐ কোন নামে তালা পড়েছে — কার্ড তালার পর্দা আর উল্টো-গণনা দেখায় (নমুনা, পর্দা ৫)। */
     public const LOCKED = 'login.locked';
 
+    /** ⭐ কার্ড ব্যাকআপ কোডের ঘর দেখাক — ভুল ব্যাকআপ কোডের পরে ফিরেও যেন একই ঘর (নমুনা, পর্দা ১৩)। */
+    public const BACKUP = 'login.backup';
+
     /** অপেক্ষার আয়ু — পাঁচ মিনিটে কোড না দিলে আবার পাসওয়ার্ড থেকে। */
     public const PENDING_MINUTES = 5;
 
@@ -98,6 +101,14 @@ class LoginController extends Controller
         }
 
         if (($who = $this->pendingUser($request)) !== null) {
+            /*
+             * ⭐ ফোন হাতে নেই — ব্যাকআপ কোডের ঘর, একই কার্ডে (নমুনা, পর্দা ১৩)। ⓘ কতগুলো বাকি বলা নিরাপদ: পাসওয়ার্ড
+             * আগেই মিলেছে। কোড মেলানো [[MfaService::verify()]]-এর পুরনো পথেই — একটা খরচ হলে আর চলে না।
+             */
+            if ($request->query('backup') === '1' || (bool) $request->session()->get(self::BACKUP)) {
+                return ['step' => 'two_step_backup', 'who' => $who, 'codesLeft' => $this->mfa->recoveryCodesLeft($who)];
+            }
+
             return ['step' => 'two_step', 'who' => $who];
         }
 
@@ -144,9 +155,11 @@ class LoginController extends Controller
              */
             if ($this->lock->until($credentials['identifier']) !== null) {
                 $request->session()->put(self::LOCKED, $credentials['identifier']);
+
+                throw $refused;
             }
 
-            throw $refused;
+            throw $this->withTriesLeft($refused, $credentials['identifier']);
         } catch (MfaCodeRequired $needsCode) {
             $user = $this->credentials->identify($credentials['identifier']);
 
@@ -187,7 +200,7 @@ class LoginController extends Controller
             return back()
                 ->withInput($request->only('identifier', 'remember'))
                 ->with('mfa', true)
-                ->withErrors(['code' => $needsCode->getMessage()]);
+                ->withErrors(['code' => $this->codeMessage($needsCode, $credentials['identifier'])]);
         }
 
         // ⭐ কোড দিয়ে ঢুকলেন আর টিক দিলেন — এই কম্পিউটার ৩০ দিন আর চাইবে না (নমুনা, পর্দা ১১)
@@ -209,6 +222,8 @@ class LoginController extends Controller
         $data = $request->validate([
             'code' => ['nullable', 'string', 'max:32'],
             'trust' => ['nullable', 'boolean'],
+            // ⓘ ব্যাকআপ কোডের ঘর থেকে এল কি না — ভুল হলে কার্ড সেই ঘরেই ফেরে (পর্দা ১৩)
+            'backup' => ['nullable', 'boolean'],
         ]);
 
         $pending = (array) $request->session()->get(self::PENDING, []);
@@ -225,7 +240,9 @@ class LoginController extends Controller
         try {
             $this->credentials->secondStep($user, $identifier, (string) ($data['code'] ?? ''));
         } catch (MfaCodeRequired $needsCode) {
-            return redirect()->route('login')->withErrors(['code' => $needsCode->getMessage()]);
+            return redirect()->route('login')
+                ->with(self::BACKUP, $request->boolean('backup'))
+                ->withErrors(['code' => $this->codeMessage($needsCode, $identifier)]);
         } catch (ValidationException $refused) {
             $request->session()->forget(self::PENDING);
 
@@ -254,6 +271,36 @@ class LoginController extends Controller
         $request->session()->forget([self::PENDING, self::LOCKED]);
 
         return redirect()->route('login');
+    }
+
+    /**
+     * ⭐ "নাম বা পাসওয়ার্ড মেলেনি" + "আর ৪ বার চেষ্টা করা যাবে" (মালিকের অনুমোদিত নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ৪)।
+     *
+     * ⓘ কেবল ওয়েবের কার্ডে — API-র উত্তর আগের মতো ([[CredentialCheck]] ছোঁয়া হয়নি)। ⛔ সংখ্যাটা টাইপ করা নামের
+     * ([[LoginLock::remaining()]]), তাই অচেনা নামেও একই সংখ্যা — কোনটা ভুল, নাম না পাসওয়ার্ড, তা-ও বলে না।
+     */
+    private function withTriesLeft(ValidationException $refused, string $identifier): ValidationException
+    {
+        $message = (string) ($refused->errors()['identifier'][0] ?? '');
+        $left = $this->lock->remaining($identifier);
+
+        if ($message !== __('auth.failed') || $left < 1) {
+            return $refused;
+        }
+
+        return ValidationException::withMessages([
+            'identifier' => $message.' '.trans_choice('auth.card.tries_left', $left, ['count' => $left]),
+        ]);
+    }
+
+    /** ভুল কোডেও একই গোনা — ভুল কোড তালা বাড়ায়, তাই মানুষটা জানুন আর কতবার। "কোড দিন" প্রথমবারে কিছু যোগ হয় না। */
+    private function codeMessage(MfaCodeRequired $needsCode, string $identifier): string
+    {
+        $left = $needsCode->wasWrong ? $this->lock->remaining($identifier) : 0;
+
+        return $left < 1
+            ? $needsCode->getMessage()
+            : $needsCode->getMessage().' '.trans_choice('auth.card.tries_left', $left, ['count' => $left]);
     }
 
     /**

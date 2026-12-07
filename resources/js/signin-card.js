@@ -8,6 +8,7 @@
  *   signinDigits     — ছয়টা ঘর, আসলে একটা ঘর: পেস্ট, ফোনের "কোড বসাও", বাংলা অঙ্ক সব চলে (পর্দা ৭, ১১, ১২)
  *   signinCountdown  — তালার উল্টো-গণনা আর "আবার পাঠান (৫৫ সেকেন্ড)" (পর্দা ৫, ৭)
  *   signinNewPassword — নতুন পাসওয়ার্ডের শক্তি-মাপক আর "আবার লিখুন" মিলল কি না (পর্দা ৮)
+ *   signinCodes      — আটটা ব্যাকআপ কোড: কপি, .txt নামানো, আর "রেখেছি" টিক না দিলে "শেষ" বন্ধ (পর্দা ১০)
  */
 
 const BANGLA = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯']
@@ -198,6 +199,53 @@ function newPasswordParts () {
         },
         get matches () {
             return this.second !== '' && this.second === this.first
+        },
+    }
+}
+
+/**
+ * ⭐ ব্যাকআপ কোডের পর্দা (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ১০)।
+ *
+ * ⓘ কোডগুলো ব্লেডের `data-codes`-এ (একটা লাইনে একটা), মাথার লাইন `data-head`-এ, ফাইলের নাম `data-file`-এ — সব ব্রাউজারের
+ * ভিতরে; সার্ভারে কোনো ফাইল বা ঠিকানা নেই, তাই কোডগুলো আর কোথাও থাকে না।
+ */
+export function signinCodes () {
+    return {
+        saved: false,
+        copied: false,
+
+        holder () {
+            return this.$el.closest('[data-codes]')
+        },
+        get text () {
+            const el = this.holder()
+
+            return String(el.dataset.head ?? '') + '\n\n' + String(el.dataset.codes ?? '') + '\n'
+        },
+        get locked () {
+            return ! this.saved
+        },
+        copy () {
+            if (! navigator.clipboard) return
+
+            // ⓘ কপি না গেলে (অনিরাপদ সংযোগ, অনুমতি নেই) "কপি হয়েছে" দেখানো হয় না — মিথ্যা খবর নয়
+            navigator.clipboard.writeText(this.text).then(() => {
+                this.copied = true
+            }).catch(() => {})
+        },
+        download () {
+            const url = URL.createObjectURL(new Blob([this.text], { type: 'text/plain;charset=utf-8' }))
+            const link = document.createElement('a')
+
+            link.href = url
+            link.download = String(this.holder().dataset.file ?? 'backup-codes.txt')
+            document.body.appendChild(link)
+            link.click()
+            link.remove()
+            URL.revokeObjectURL(url)
+        },
+        tick (event) {
+            this.saved = Boolean(event.target.checked)
         },
     }
 }

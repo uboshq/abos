@@ -202,7 +202,8 @@ final class TheSuperAdminCouldSkipTheSecondDoorTest extends TestCase
         $uri = Totp::uri($user->mfa_secret, $user->email, config('app.name'));
 
         $this->assertStringContainsString(
-            QrCode::svg($uri, scale: 5, quiet: 4),
+            // ⓘ নামসহ (title) — পর্দা-পাঠকের জন্য, লগইনের কার্ডে বসানো (নমুনা, ৭ ডিসেম্বর ২০২৬); দাবি একই: এই চাবিরই QR
+            QrCode::svg($uri, scale: 5, quiet: 4, title: __('auth.card.setup_qr')),
             $html,
             'QR আছে, কিন্তু ওটা এই ব্যবহারকারীর চাবির নয়।',
         );
