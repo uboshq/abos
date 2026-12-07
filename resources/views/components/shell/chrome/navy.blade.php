@@ -73,7 +73,7 @@
 
              ⓘ ফোনে স্ট্যাটাস বার লুকানো থাকে, ওখানে নিচের নেভিগেশন —
              তাই দুই মাপে দুই ফাঁক। --}}
-        <div data-look-listfoot
+        <div data-look-listfoot role="region" aria-label="{{ __('core.a11y.list_totals') }}"
              class="sticky bottom-(--spacing-bottom-nav) z-[3] flex flex-wrap items-center
                     gap-x-5 gap-y-1 border-t border-(--color-border)
                     bg-(--color-surface-card) px-3 py-1.5 text-2xs

@@ -1328,6 +1328,7 @@ return [
         'breadcrumb' => 'Where you are',
         'menu' => 'Menu',
         'home' => 'Home',
+        'list_totals' => 'List totals',
     ],
 
     'company' => [

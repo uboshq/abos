@@ -1857,6 +1857,11 @@ tr[data-account-group] > td:first-child a .num {
     color: color-mix(in srgb, var(--kind-deep) 80%, var(--color-ink));
 }
 
+/* ⭐ অন্ধকারে উল্টো — রং লেখার কালির (হালকা) দিকে: #0b7f57 কালো জমিনে ৩.৩৪:১ ছিল (axe, ৩৭৫/৭৬৮px, ৭ ডিসেম্বর ২০২৬) */
+:root[data-theme='dark']:has([data-page-kind]) [data-look-listfoot] .num {
+    color: color-mix(in srgb, var(--kind) 55%, var(--color-ink));
+}
+
 :root:has([data-page-kind="approval"]) {
     --kind: var(--color-kind-approval);
     --kind-deep: var(--color-kind-approval-deep);
@@ -2255,7 +2260,8 @@ form[data-page-kind="contra"] input:not([type="checkbox"]):not([type="radio"]):n
 [data-mc] > .modulebar-cell-on:hover {
     --modulebar-base: var(--menu-g);
     background: var(--menu-g);
-    color: #fff;
+    /* ⓘ আলোয় সাদা, অন্ধকারে গাঢ় — অন্ধকারে মডিউলের রং হালকা (যেমন #6ca1f8), সাদা লেখা ২.৫৯:১ ছিল (axe, ৭ ডিসেম্বর ২০২৬) */
+    color: var(--color-ink-inverse);
     border-color: var(--menu-g);
 }
 .modulebar-cell-on[data-mc] .modulebar-licon,
