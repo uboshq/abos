@@ -537,7 +537,7 @@ final class CollectionService
         return new CollectionInput(
             customerId: (int) $collection->customer_id,
             accountId: $collection->account_id === null ? null : (int) $collection->account_id,
-            trxDate: (string) $collection->trx_date?->toDateString(),
+            trxDate: (string) $collection->trx_date->toDateString(),
             amount: bcadd((string) $collection->amount, '0', 4),
             method: $collection->instrument,
             reference: $collection->instrument === 'deposit' ? $collection->deposit_slip_no : $collection->instrument_no,

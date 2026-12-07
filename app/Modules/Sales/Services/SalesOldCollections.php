@@ -61,7 +61,7 @@ final class SalesOldCollections implements OldReceiptPapers
             ->get()
             ->map(fn (Collection $c): array => [
                 'no' => (string) $c->document_no,
-                'date' => (string) $c->trx_date?->toDateString(),
+                'date' => (string) $c->trx_date->toDateString(),
                 'party' => (string) ($c->customer?->nameWithPoint() ?? ''),
                 'amount' => (string) $c->amount,
                 'status' => (string) __('core.status.'.$c->status),

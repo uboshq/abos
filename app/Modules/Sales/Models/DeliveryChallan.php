@@ -34,6 +34,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * খতিয়ানে কিছু বসে না। মাল বেরোনো মানে বিক্রি নয় — ফেরত আসতে পারে, আর
  * দাম এখনো ঠিক হয়নি। আয় বসে বিলের দিনে।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
  */
 class DeliveryChallan extends Model implements \App\Core\Contracts\ExplainsItsCostVoucher, Drillable, ShowsItselfForSigning
 {

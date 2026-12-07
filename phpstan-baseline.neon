@@ -649,12 +649,6 @@ parameters:
 			path: app/Modules/Customer/Sync/CustomerSync.php
 
 		-
-			message: '#^Parameter \$updatedAt of class App\\Core\\Engines\\Sync\\SyncRecord constructor expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/Customer/Sync/CustomerSync.php
-
-		-
 			message: '#^Cannot call method translatedFormat\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -857,42 +851,6 @@ parameters:
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: app/Modules/Inventory/Services/ProductService.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Inventory\\Models\\StockMovement\:\:\$floor\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Inventory/Sync/StockOnHandSync.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Inventory\\Models\\StockMovement\:\:\$free\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Inventory/Sync/StockOnHandSync.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Inventory\\Models\\StockMovement\:\:\$free_reserved\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Inventory/Sync/StockOnHandSync.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Inventory\\Models\\StockMovement\:\:\$hold\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/Inventory/Sync/StockOnHandSync.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Inventory\\Models\\StockMovement\:\:\$moved_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Inventory/Sync/StockOnHandSync.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Inventory\\Models\\StockMovement\:\:\$reserved\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/Inventory/Sync/StockOnHandSync.php
 
 		-
 			message: '#^Method App\\Modules\\MasterData\\Models\\Location\:\:gather\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Modules\\MasterData\\Models\\Location\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, \$this\(App\\Modules\\MasterData\\Models\\Location\)\>\.$#'

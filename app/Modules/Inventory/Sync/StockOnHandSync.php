@@ -123,6 +123,8 @@ final class StockOnHandSync implements SyncsToDevices
             ->orderByRaw('MAX(created_at)')
             ->orderBy('product_id')
             ->limit($limit)
+            // ⓘ যোগফলের সারি, মডেল নয় — toBase() কোম্পানির ছাঁকনি রেখেই (applyScopes) সাদা সারি দেয়, যাতে floor/moved_at সোজা পড়া যায়
+            ->toBase()
             ->get();
 
         if ($rows->isEmpty()) {
