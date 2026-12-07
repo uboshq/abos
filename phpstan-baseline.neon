@@ -385,18 +385,6 @@ parameters:
 			path: app/Modules/Accounts/Models/DepreciationEntry.php
 
 		-
-			message: '#^Cannot call method isBefore\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Accounts/Models/LoanInstalment.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Accounts/Models/LoanInstalment.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:pending\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -424,31 +412,7 @@ parameters:
 			message: '#^Cannot call method toDateString\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
-			path: app/Modules/Accounts/Services/BankReconciliationService.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
 			path: app/Modules/Accounts/Services/CashCountService.php
-
-		-
-			message: '#^Cannot call method copy\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Accounts/Services/FixedAssetService.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 3
-			path: app/Modules/Accounts/Services/LoanService.php
-
-		-
-			message: '#^Cannot call method diffInDays\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Backup/Models/BackupDestination.php
 
 		-
 			message: '#^Offset ''tables'' on array\{database\: string, tables\: int\} on left side of \?\? always exists and is not nullable\.$#'
@@ -475,12 +439,6 @@ parameters:
 			path: app/Modules/Customer/Imports/CustomerImporter.php
 
 		-
-			message: '#^Method App\\Modules\\Customer\\Models\\Customer\:\:activeConduct\(\) should return Illuminate\\Support\\Collection\<int, array\{label\: string, severity\: string, recorded_at\: Illuminate\\Support\\Carbon\|null\}\> but returns Illuminate\\Support\\Collection\<int, array\{label\: string, severity\: string, recorded_at\: string\}\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Customer/Models/Customer.php
-
-		-
 			message: '#^Method App\\Modules\\Customer\\Sync\\CustomerDueSync\:\:movedAt\(\) should return Illuminate\\Support\\Carbon but returns Carbon\\Carbon\.$#'
 			identifier: return.type
 			count: 2
@@ -499,21 +457,9 @@ parameters:
 			path: app/Modules/Customer/Sync/CustomerSync.php
 
 		-
-			message: '#^Cannot call method translatedFormat\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Finance/Models/RentalAdjustment.php
-
-		-
 			message: '#^Access to an undefined property App\\Modules\\Finance\\Models\\CapitalEntry\:\:\$total\.$#'
 			identifier: property.notFound
 			count: 2
-			path: app/Modules/Finance/Services/CapitalService.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
 			path: app/Modules/Finance/Services/CapitalService.php
 
 		-
@@ -535,46 +481,16 @@ parameters:
 			path: app/Modules/Finance/Services/HandLoanService.php
 
 		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Finance/Services/WithdrawalService.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Modules/Governance/Dashboard/GovernanceDashboard.php
 
 		-
-			message: '#^Cannot call method translatedFormat\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Hr/Models/PayrollRun.php
-
-		-
 			message: '#^PHPDoc tag @var for constant App\\Modules\\Hr\\Models\\SalaryHead\:\:FIXED with type list\<string\> is incompatible with value ''fixed''\.$#'
 			identifier: classConstant.phpDocType
 			count: 1
 			path: app/Modules/Hr/Models/SalaryHead.php
-
-		-
-			message: '#^Cannot call method copy\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Hr/Services/LeaveService.php
-
-		-
-			message: '#^Cannot call method copy\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Hr/Services/PayrollService.php
-
-		-
-			message: '#^Cannot call method format\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 3
-			path: app/Modules/Hr/Services/PayrollService.php
 
 		-
 			message: '#^Parameter \$lines of class App\\Core\\Engines\\Print\\PrintableDocument constructor expects list\<array\{name\: string, qty\: string, unit\: string, rate\: string, amount\: string\}\>, array\<int, array\{name\: string, qty\: string, unit\: mixed\}\> given\.$#'
@@ -593,18 +509,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Modules/Inventory/Http/Controllers/StorageLocationController.php
-
-		-
-			message: '#^Cannot call method format\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Inventory/Models/Batch.php
-
-		-
-			message: '#^Cannot call method lt\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Inventory/Models/Batch.php
 
 		-
 			message: '#^Property App\\Modules\\Inventory\\Models\\CostLayer\:\:\$qty_remaining \(float\) does not accept string\.$#'
@@ -781,28 +685,10 @@ parameters:
 			path: app/Modules/Purchase/Services/PurchaseReturnService.php
 
 		-
-			message: '#^Cannot call method diffInMinutes\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Restaurant/Models/KitchenTicket.php
-
-		-
 			message: '#^Method App\\Modules\\Sales\\Auth\\CustomerProvider\:\:newModelQuery\(\) should return Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\> but returns Illuminate\\Database\\Eloquent\\Builder\<TModel of Illuminate\\Database\\Eloquent\\Model\>\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Modules/Sales/Auth/CustomerProvider.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Sales/Events/InvoiceConfirmed.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Events/InvoiceConfirmed.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>is_inclusive" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -821,30 +707,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Modules/Sales/Http/Controllers/PortalController.php
-
-		-
-			message: '#^Cannot call method diffForHumans\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Sales/Http/Controllers/PosController.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Sales/Http/Controllers/PosController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,App\\Modules\\Sales\\Models\\SalesInvoice\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Modules/Sales/Http/Controllers/PosController.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Http/Controllers/PosController.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$amount\.$#'
@@ -973,21 +835,9 @@ parameters:
 			path: app/Modules/Sales/Models/SalesReturnLine.php
 
 		-
-			message: '#^Cannot call method isBefore\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Sales/Models/Scheme.php
-
-		-
 			message: '#^Result of && is always true\.$#'
 			identifier: booleanAnd.alwaysTrue
 			count: 1
-			path: app/Modules/Sales/Models/Scheme.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 3
 			path: app/Modules/Sales/Models/Scheme.php
 
 		-
@@ -1031,12 +881,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Modules/Sales/Services/SalesReturnService.php
-
-		-
-			message: '#^Method App\\Modules\\Sales\\Services\\ShiftService\:\:figures\(\) should return array\{opening\: string, cash_in\: string, cash_out\: string, expected\: string, counted\: string\|null, difference\: string\|null, bills\: int, from\: Illuminate\\Support\\Carbon, \.\.\.\} but returns array\{opening\: numeric\-string, cash_in\: numeric\-string, cash_out\: numeric\-string, expected\: numeric\-string, counted\: numeric\-string\|null, difference\: numeric\-string\|null, bills\: int\<0, max\>, from\: string, \.\.\.\}\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Sales/Services/ShiftService.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>document_no" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -1315,34 +1159,16 @@ parameters:
 			path: tests/Feature/Modules/ControlPanelTest.php
 
 		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with string will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 1
-			path: tests/Feature/Modules/Customer/ConductTest.php
-
-		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with App\\Modules\\Customer\\Models\\Customer will always evaluate to true\.$#'
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Feature/Modules/CustomerTest.php
 
 		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Modules/DirectSaleTest.php
-
-		-
 			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
 			count: 1
 			path: tests/Feature/Modules/Finance/EveryFinanceScreenIsOnTheMapTest.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Modules/Finance/TheAdvanceOnTheGodownWasOnlyInTheOwnersHeadTest.php
 
 		-
 			message: '#^Method Tests\\Feature\\Modules\\FreeGoodsTest\:\:floorQty\(\) is unused\.$#'
@@ -1367,12 +1193,6 @@ parameters:
 			identifier: method.alreadyNarrowedType
 			count: 2
 			path: tests/Feature/Modules/Inventory/ProductDuplicateTest.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/Modules/LotsArriveWithGoodsTest.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:auditTrail\(\)\.$#'
@@ -1471,12 +1291,6 @@ parameters:
 			path: tests/Feature/Modules/OpeningStockScreenTest.php
 
 		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Modules/PrintedPriceOnSaleTest.php
-
-		-
 			message: '#^Method Tests\\Feature\\Modules\\PurchaseReturnTest\:\:availableQty\(\) is unused\.$#'
 			identifier: method.unused
 			count: 1
@@ -1537,12 +1351,6 @@ parameters:
 			path: tests/Feature/Modules/TheFreeCartonCameBackAsTwelvePiecesTest.php
 
 		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 6
-			path: tests/Feature/Modules/TheFreeCartonCameBackAsTwelvePiecesTest.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$c\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1595,12 +1403,6 @@ parameters:
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Feature/Modules/VoucherTest.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Modules/WhatTheMonthWasSupposedToBeTest.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$c\.$#'
