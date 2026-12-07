@@ -275,7 +275,7 @@ final class ErrorJournal
 
             $file = $frame['file'] ?? '[internal]';
             $line = $frame['line'] ?? '';
-            $fn = ($frame['class'] ?? '').($frame['type'] ?? '').($frame['function'] ?? '');
+            $fn = ($frame['class'] ?? '').($frame['type'] ?? '').$frame['function'];
 
             $lines[] = $file.':'.$line.' '.$fn;
         }
