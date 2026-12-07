@@ -33,7 +33,6 @@ return [
     // Own-look extra charts (owner, 7 Dec 2026)
     'c_conversion' => 'Primary to secondary conversion',
     'c_conversion_sub' => 'This month · secondary ÷ primary',
-    'c_conversion_gauge' => 'Secondary :secondary · primary :primary',
     'c_daily' => 'Secondary by day',
     'c_daily_sub' => 'This month · approved net',
     'c_pairs' => 'Distributors: primary vs secondary',

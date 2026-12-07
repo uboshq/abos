@@ -103,9 +103,9 @@ final class SalesIntelDashboard implements ProvidesDashboard
 
         return [
             Card::make($t('c_conversion'), 'gauge', $rate === null ? [] : [
+                // ⓘ দুই মোট উপরের "এক নজরে"-তে আছে — এখানে কেবল ভাগ, একই অঙ্ক দুইবার নয়
                 'v' => bccomp($rate, '1', 4) > 0 ? '1' : $rate, 'label' => $percent,
-                'sub' => $t('c_conversion_gauge', ['secondary' => Money::format($totals['secondary'], 0), 'primary' => Money::format($totals['primary'], 0)]),
-            ], value: $percent, sub: $t('c_conversion_sub'), colour: Svg::PALETTE[2]),
+            ], sub: $t('c_conversion_sub'), colour: Svg::PALETTE[2]), // ⓘ ভাগটা ঘড়ির মাঝে একবার — মাথায় আবার নয়
             Card::make($t('c_daily'), 'bars', bccomp(array_reduce($days['v'], fn (string $c, string $v) => bcadd($c, $v, 4), '0'), '0', 4) <= 0 ? [] : [
                 'v' => $days['v'], 'l' => $days['l'], 'top' => array_map(fn () => '', $days['v']), 'color' => Svg::PALETTE[0],
             ], value: Money::format($totals['secondary'], 0), sub: $t('c_daily_sub'), href: route('sales_intel.review.index', ['tab' => 'done']), colour: Svg::PALETTE[0]),
