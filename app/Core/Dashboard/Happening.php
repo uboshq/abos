@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Dashboard;
 
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 use InvalidArgumentException;
 
 /**
@@ -26,7 +26,7 @@ final class Happening
 {
     public function __construct(
         /** কখন — সারিগুলো এটা ধরেই সাজানো হয় */
-        public readonly Carbon $when,
+        public readonly CarbonInterface $when,
 
         /** কী হয়েছে — "INV-0031 · ৳4,050" */
         public readonly string $title,
