@@ -131,7 +131,7 @@ final class SalesPaperApiController extends Controller
                 'id' => (string) $c->public_id,
                 'no' => (string) $c->document_no,
                 'sale_no' => $c->sale_no,
-                'date' => $c->trx_date?->toDateString(),
+                'date' => $c->trx_date->toDateString(),
                 'customer' => (string) ($c->customer?->name() ?? ''),
                 'point' => $c->customer?->pointName(),
                 // ⭐ শাখা — মালিক, ১৯ অক্টোবর ২০২৬ (স্থায়ী নিয়ম): "গ্রাহকের নামের পাশে পয়েন্ট দিতে হবে অবশ্যই, সব জায়গায়, আর শাখার নামও দিতে হবে" ([[Customer::branchName()]]); ⓘ পুরনো অ্যাপ বাড়তি ঘর উপেক্ষা করে
@@ -155,7 +155,7 @@ final class SalesPaperApiController extends Controller
             'id' => (string) $challan->public_id,
             'no' => (string) $challan->document_no,
             'sale_no' => $challan->sale_no,
-            'date' => $challan->trx_date?->toDateString(),
+            'date' => $challan->trx_date->toDateString(),
             'status' => (string) $challan->status,
             'status_label' => __('core.status.'.$challan->status),
             'customer' => (string) ($challan->customer?->name() ?? ''),

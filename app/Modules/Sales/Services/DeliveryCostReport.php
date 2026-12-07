@@ -139,7 +139,7 @@ final class DeliveryCostReport
     public function rows(Collection $challans, string $threshold): array
     {
         $challans = $challans->filter(fn (DeliveryChallan $c) => in_array($c->status, DocumentStatus::POSTED, true))
-            ->sortBy(fn (DeliveryChallan $c) => [$c->trx_date?->format('Y-m-d'), $c->document_no])->values();
+            ->sortBy(fn (DeliveryChallan $c) => [$c->trx_date->format('Y-m-d'), $c->document_no])->values();
 
         if ($challans->isEmpty()) {
             return [];
@@ -190,7 +190,7 @@ final class DeliveryCostReport
                 $vehicleId = $trip->vehicle_id;
             }
 
-            $date = $challan->trx_date instanceof Carbon ? $challan->trx_date : Carbon::parse((string) $challan->trx_date);
+            $date = $challan->trx_date;
 
             $rows[] = [
                 'id' => $id,

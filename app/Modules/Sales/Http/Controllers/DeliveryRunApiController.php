@@ -61,7 +61,7 @@ class DeliveryRunApiController extends Controller implements HasMiddleware
                     'token' => $this->tokens->for($c),
                     'document_no' => (string) $c->document_no,
                     'sale_no' => $c->sale_no,
-                    'date' => $c->trx_date?->toDateString(),
+                    'date' => $c->trx_date->toDateString(),
                     'customer' => (string) ($c->customer?->name() ?? ''),
                     // ⭐ পয়েন্ট — মালিক, ৭ অক্টোবর ২০২৬: "app e sob jaygay customer er pase obosoi point dibe" ([[Customer::pointName()]])
                     'customer_point' => $c->customer?->pointName(),

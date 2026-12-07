@@ -207,7 +207,7 @@ class QrScanController extends Controller
         return [
             'document_no' => $challan->document_no,
             'sale_no' => $challan->sale_no ?? null,
-            'trx_date' => $challan->trx_date?->toDateString(),
+            'trx_date' => $challan->trx_date->toDateString(),
             'status' => (string) $challan->status,
             'stage' => $stage,
             'customer' => ['name' => $challan->customer?->name(), 'code' => $challan->customer?->code, 'point' => $challan->customer?->pointName(),
