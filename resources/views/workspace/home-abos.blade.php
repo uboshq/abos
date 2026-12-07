@@ -184,7 +184,8 @@
             <h1 data-page-title data-home-title class="shrink-0 truncate text-xl font-bold" style="line-height: 1.75rem">{{ $greet }}, {{ $headUser->name }}<x-ui.page-info :text="$headNote" /></h1>
             <p data-home-company data-page-subtitle class="min-w-0 truncate text-sm text-(--color-ink-muted)">{{ $headNote }}</p>
 
-            <div data-home-controls class="ms-auto flex shrink-0 flex-wrap items-center gap-2 xl:flex-nowrap">
+            {{-- ⓘ সরু পর্দায় সারিটা ছোট হয়ে ভাঙে (`min-w-0 max-w-full`), চওড়ায় আগের মতো এক লাইনে — 375-এ পাতা পাশে 199px উপচে পড়ত (গেট, ৮ ডিসেম্বর ২০২৬) --}}
+            <div data-home-controls class="ms-auto flex min-w-0 max-w-full flex-wrap items-center gap-2 xl:shrink-0 xl:flex-nowrap">
                 {{-- ⭐ ছাঁকনি — শাখা (উপরের বারে বাছা; এখানে কেবল লেখা), গুদাম, এলাকা (আর SR); বদলায় বিক্রি আর বকেয়া ([[HomeFilter]]),
                      যে ঘরে খাটে না সে নিজেই বলে --}}
                 <span class="hb-pill" data-home-branch>{{ __('home.board.filter_branch') }}: <b>{{ $branchLabel ?? __('home.board.filter_all') }}</b></span>
@@ -258,7 +259,7 @@
 
                 {{-- সময় — আজ · এই মাস · এই অর্থবছর ([[HomePeriod]]) --}}
                 <nav data-period-menu aria-label="{{ __('home.period') }}"
-                     class="flex items-center gap-1 rounded-(--radius-pill) border border-(--color-border) bg-(--color-surface-card) p-[3px]">
+                     class="flex max-w-full flex-wrap items-center gap-1 rounded-(--radius-pill) border border-(--color-border) bg-(--color-surface-card) p-[3px]">
                     @foreach (\App\Core\Dashboard\Widget::PERIODS as $option)
                         <a href="{{ route('dashboard', ['period' => $option] + $filter->query()) }}"
                            @class([
@@ -406,8 +407,9 @@
             {{-- ── ৫ · আপনার সব প্রতিষ্ঠান — প্রতিটার এক লাইন, নিচে মোট ── --}}
             @if (($board['companies']['rows'] ?? []) !== [] && $layout->shows('kpis'))
                 @php $companies = $board['companies']; @endphp
-                <section data-home-companies data-boxed class="hb-card hb-companies hb-section">
-                    <h2>{{ __('home.board.companies_title') }}</h2>
+                {{-- ⓘ ছক পাশে সরে (900px) — কিবোর্ডেও সরানো যায়, তাই ঘরটা ফোকাস নেয় আর নিজের নাম বলে (axe scrollable-region-focusable, গেট ৮ ডিসেম্বর ২০২৬) --}}
+                <section data-home-companies data-boxed class="hb-card hb-companies hb-section" tabindex="0" aria-labelledby="hb-companies-title">
+                    <h2 id="hb-companies-title">{{ __('home.board.companies_title') }}</h2>
                     <p class="hb-sub">{{ __('home.board.companies_sub') }}</p>
                     <table class="ui-grid">
                         <thead>
