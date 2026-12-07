@@ -637,46 +637,10 @@ parameters:
 			path: app/Modules/Sales/Models/DeliveryChallan.php
 
 		-
-			message: '#^Access to an undefined property App\\Modules\\Sales\\Models\\DeliveryChallanGiftLine\:\:\$entered_qty\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Modules/Sales/Models/DeliveryChallanGiftLine.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Sales\\Models\\DeliveryChallanGiftLine\:\:\$entered_unit_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Sales/Models/DeliveryChallanGiftLine.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Sales\\Models\\DeliveryChallanLine\:\:\$entered_qty\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Modules/Sales/Models/DeliveryChallanLine.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Sales\\Models\\DeliveryChallanLine\:\:\$entered_unit_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Sales/Models/DeliveryChallanLine.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:search\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: app/Modules/Sales/Models/SalesInvoice.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Sales\\Models\\SalesInvoiceLine\:\:\$entered_qty\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Modules/Sales/Models/SalesInvoiceLine.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Sales\\Models\\SalesInvoiceLine\:\:\$entered_unit_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Sales/Models/SalesInvoiceLine.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:search\(\)\.$#'
@@ -685,34 +649,10 @@ parameters:
 			path: app/Modules/Sales/Models/SalesOrder.php
 
 		-
-			message: '#^Access to an undefined property App\\Modules\\Sales\\Models\\SalesOrderLine\:\:\$entered_qty\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Modules/Sales/Models/SalesOrderLine.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Sales\\Models\\SalesOrderLine\:\:\$entered_unit_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Sales/Models/SalesOrderLine.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:search\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: app/Modules/Sales/Models/SalesReturn.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Sales\\Models\\SalesReturnLine\:\:\$entered_qty\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Modules/Sales/Models/SalesReturnLine.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Sales\\Models\\SalesReturnLine\:\:\$entered_unit_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Sales/Models/SalesReturnLine.php
 
 		-
 			message: '#^Method App\\Modules\\Sales\\Services\\BatchTrace\:\:recipients\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
