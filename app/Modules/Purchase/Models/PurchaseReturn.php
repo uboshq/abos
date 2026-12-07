@@ -121,7 +121,7 @@ class PurchaseReturn extends Model implements Drillable
 
         return $query->where(function (Builder $q) use ($term) {
             $q->where('document_no', 'like', "%{$term}%")
-                ->orWhereHas('supplier', fn (Builder $s) => $s->search($term));
+                ->orWhereHas('supplier', /** @param Builder<Supplier> $s */ fn (Builder $s) => $s->search($term));
         });
     }
 

@@ -710,7 +710,7 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
             $q->where('document_no', 'like', "%{$term}%")
                 // ⭐ বিক্রির নম্বরেও (S-0154) — নতুন কাগজের নিজের নম্বর INV-/CHA-/GP-0154, বিক্রিরটা `sale_no`-তে (৬ অক্টোবর ২০২৬)
                 ->orWhere('sale_no', 'like', "%{$term}%")
-                ->orWhereHas('customer', fn (Builder $c) => $c->search($term));
+                ->orWhereHas('customer', /** @param Builder<Customer> $c */ fn (Builder $c) => $c->search($term));
         });
     }
 
