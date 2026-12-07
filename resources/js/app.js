@@ -37,7 +37,7 @@ import { pdfPeek } from './pdf-peek.js'
 import { keepMenusOnScreen } from './keep-on-screen.js'
 import { foldMenuGroups } from './menu-fold.js'
 import { bulkBars, pickColumns } from './bulk-bar.js'
-import { arrangeBoards } from './board-arrange.js'
+import { arrangeBoards, watchScrollingBoxes } from './board-arrange.js'
 import { fitVizBoards } from './viz-fit.js'
 import { sidebarStore } from './sidebar-state.js'
 import { bottomNav } from './bottom-nav.js'
@@ -243,6 +243,8 @@ bulkBars()
 pickColumns()
 // ⭐ ড্যাশবোর্ডের প্রথম পর্দায় গ্রাফ, বাকি নিচে ([[board-arrange.js]])
 arrangeBoards()
+// ⓘ ভেতরে সরা বক্স কিবোর্ডেও সরে ([[board-arrange.js]] focusScrollingBoxes)
+watchScrollingBoxes()
 // ⭐ নিজের রূপের বোর্ড — প্রথম বারোটা চার্ট এক পর্দায় (মালিক, ৭ ডিসেম্বর ২০২৬; [[viz-fit.js]])
 fitVizBoards()
 

@@ -441,6 +441,17 @@ button.viz-kpi:focus-visible,
     height: 100%;
 }
 
+/* ⓘ অন্ধকারে মডিউলের সাদা বক্সে লেখা গাঢ়ই (৮ ডিসেম্বর ২০২৬; demo-তে ABOS Blue অন্ধকার — বিক্রয় আর হিসাবের বোর্ডে লেখা #ececf1 সাদা বক্সে,
+   1.17:1, axe color-contrast)। কারণ মডিউলের বক্সের `$card` লেখাটা `;` ছাড়া শেষ — `{{ $card }} gap: …` মিলে `color` বাতিল হয়, লেখা পাতার
+   আলো-রঙা কালি পায়। বক্স নিজের রঙ যা চেয়েছিল (`--color-dash-111827`) তাই দেওয়া হলো, কেবল ABOS-এর তিন রূপের অন্ধকারে — আলোয় আর নকল রূপে কিছুই
+   বদলায় না; Glass আর Material-এর নিজের নিয়ম আছে। ⓘ গোড়ার `;` ঠিক করা ২৫টা ফাইলে, সব রূপে — সমন্বয়কের কাছে প্রস্তাব। */
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'])[data-theme='dark'] main [style*='background: var(--color-dash-ffffff)'],
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'])[data-theme='dark'] main [style*='background: var(--color-dash-ffffff)'] :is(h2, h3, h4) {
+    /* ⓘ !important কারণ: `color: var(…) gap: …` লেখাটা পড়ার সময় বৈধ (var() আছে), বাতিল হয় কেবল মান বের করার সময় — তবু inline হিসেবে
+       সাধারণ নিয়মকে হারায়। এখানে বাক্সের নিজের চাওয়া রঙই, কিছু ঢাকা নয়। */
+    color: var(--color-dash-111827) !important;
+}
+
 @media (max-width: 1023px) {
     :root [data-board-row] {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -449,6 +460,25 @@ button.viz-kpi:focus-visible,
 
 @media (max-width: 639px) {
     :root [data-board-row] {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+/* ⭐ মডিউলের নিজের বোর্ডের ছকও ছোট পর্দায় ভাঙে (৮ ডিসেম্বর ২০২৬; demo-তে ABOS Blue, 375 চওড়া — হিসাবের বোর্ডে `repeat(4, …)` inline
+   থাকায় চার কার্ড ৭৩px করে, লেখা কার্ডের বাইরে পাতায় ছড়াত)। যে বোর্ড [[board-arrange.js]] সাজায় না (হিসাব, অর্থ, মজুদ), তার ছকও
+   ওপরের সারির মতো: 1024-এর নিচে দুই কলাম, 640-এর নিচে এক। ⓘ কেবল নিজের পাঁচ রূপে; 1024 আর তার ওপরে কিছুই বদলায় না। */
+@media (max-width: 1023px) {
+    :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) main [data-dashboard-v2] > div[style*='grid-template-columns: repeat('] {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) main [data-dashboard-v2] > div[style*='grid-template-columns: repeat('] > section {
+        grid-column: auto !important;
+    }
+}
+
+@media (max-width: 639px) {
+    :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) main [data-dashboard-v2] > div[style*='grid-template-columns: repeat('] {
         grid-template-columns: minmax(0, 1fr) !important;
     }
 }
