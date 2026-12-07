@@ -78,7 +78,7 @@ final class CopilotAiMarkOnlyInAbosLooksTest extends TestCase
      */
     public function test_the_rail_copilot_tile_is_bare_and_the_mark_fills_the_tile_in_the_abos_looks(): void
     {
-        foreach (['rose', 'navy', 'blue'] as $look) {
+        foreach (AiMark::LOOKS as $look) {
             $html = $this->pageAs($look);
 
             if (! str_contains($html, 'data-rail-copilot')) {
@@ -94,7 +94,11 @@ final class CopilotAiMarkOnlyInAbosLooksTest extends TestCase
         }
     }
 
-    public function test_the_component_has_no_background_its_own_gradient_a_golden_dot_and_a_thinking_state(): void
+    /**
+     * ⭐ মালিক, ৭ ডিসেম্বর ২০২৬: "সব জায়গায় কমন এই দুইটা তারাই থাকবে, আর কোনো এর যে আগে ছবিটা ছিল এটা থাকবে না" — চিহ্নটা দুই তারা
+     * (বড় চার-কোণা + ডানের উপরে ছোট), জীবন্ত; পুরোনো "Ai" (A, i, হলুদ বিন্দু, আলো) কোথাও নেই।
+     */
+    public function test_the_component_is_the_two_living_stars_with_no_background_and_its_own_gradient(): void
     {
         $one = Blade::render('<x-ui.ai-mark :size="40" />');
         $two = Blade::render('<x-ui.ai-mark :size="40" />');
@@ -105,20 +109,34 @@ final class CopilotAiMarkOnlyInAbosLooksTest extends TestCase
         $this->assertNotSame($a[1], $b[1] ?? null, 'two marks share one gradient id');
 
         $this->assertStringContainsString('viewBox="0 0 48 48"', $one);
-        $this->assertStringContainsString('animateTransform', $one, 'the gradient does not turn');
-        $this->assertStringContainsString('ai-mark-dot', $one, 'the i has no dot');
-        $this->assertStringContainsString('ai-mark-comet', $one, 'no light runs round the border');
-        $this->assertSame(3, substr_count($one, 'ai-mark-star '), 'not three stars');
-        $this->assertStringNotContainsString('<rect width="48"', $one, 'a tile behind the mark');
-        $this->assertStringNotContainsString('<circle cx="24" cy="24"', $one, 'a disc behind the mark');
+        $this->assertSame(1, substr_count($one, 'class="ai-mark-big"'), 'not one big star');
+        $this->assertSame(1, substr_count($one, 'class="ai-mark-small"'), 'not one small star');
+        foreach (['ai-mark-dot', 'ai-mark-comet', 'ai-mark-la', 'ai-mark-li', 'ai-mark-bd'] as $old) {
+            $this->assertStringNotContainsString($old, $one, "the old Ai mark is still drawn ({$old})");
+        }
+        $this->assertStringNotContainsString('style=', $one, 'an inline style — the CSP refuses it');
+        $this->assertStringNotContainsString('<animate', $one, 'SMIL — it cannot be stopped for reduce-motion');
+        $this->assertStringNotContainsString('<rect', $one, 'a tile behind the mark');
+        $this->assertStringNotContainsString('<circle', $one, 'a disc behind the mark');
         $this->assertStringNotContainsString('data-ai-busy', $one);
 
         $this->assertStringContainsString('data-ai-busy', Blade::render('<x-ui.ai-mark :size="40" :busy="true" />'), 'no "thinking" state');
 
         $css = (string) file_get_contents(resource_path('css/ai-mark.css'));
-        $this->assertStringContainsString('.ai-mark-dot { fill: #fbbf24; filter: drop-shadow(0 0 2px #fde68a); }', $css, 'the i-dot is not golden');
+        $this->assertStringContainsString('@keyframes ai-mark-twinkle', $css, 'the small star does not twinkle');
+        $this->assertStringContainsString('@keyframes ai-mark-breath', $css, 'the big star does not breathe');
         $this->assertStringContainsString('prefers-reduced-motion', $css, 'the mark moves even when motion is reduced');
-        $this->assertStringContainsString("[data-ui='rose']", $css, 'the top-bar sizing is not scoped to the ABOS looks');
+        foreach (AiMark::LOOKS as $look) {
+            $this->assertStringContainsString("[data-ui='{$look}']", $css, "the top-bar sizing misses {$look}");
+        }
+    }
+
+    public function test_every_own_look_and_no_copied_look_draws_the_stars(): void
+    {
+        $this->assertSame(['navy', 'rose', 'blue', 'material', 'glass'], AiMark::LOOKS);
+        foreach (['tiles', 'dynamic', 'fno', 'suite', 'apps', 'redwood', 'salesforce', 'linear', 'classic'] as $copied) {
+            $this->assertFalse(AiMark::isFor($copied), "{$copied} is a copied look — it keeps its own vendor's AI mark");
+        }
     }
 
     private function pageAs(string $look): string
