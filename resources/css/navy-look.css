@@ -86,6 +86,10 @@
     :root[data-ui='navy'] header[data-topbar] [data-menu-cell] { display: contents !important; }
     :root[data-ui='navy'] header[data-topbar] [data-module-launcher] { display: none !important; }
     :root[data-ui='navy'] header[data-topbar] [data-shell-search] { margin-inline-start: auto; }
+    /* ⭐ রেলের পাশের তালিকায় স্ক্রল নেই (মালিক, ৭ ডিসেম্বর ২০২৬) — কলাম JS বসায় (`--launcher-cols`), কার্ড সব সারি ধরে */
+    :root[data-ui='navy'] [data-launcher-panel] { max-height: calc(100dvh - 16px) !important; }
+    :root[data-ui='navy'] [data-launcher-panel] [data-launcher-row] { grid-template-columns: repeat(var(--launcher-cols, 3), minmax(0, 1fr)); }
+    :root[data-ui='navy'] [data-launcher-panel] [data-launcher-tile] { padding-block: 8px 6px; }
 }
 :root[data-ui='navy'] nav[data-rail] [data-rail-launcher] { margin-bottom: 2px; }
 :root[data-ui='navy'] nav[data-rail] [data-rail-launcher]:hover [data-rail-launcher-tile],

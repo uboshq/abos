@@ -465,12 +465,17 @@ export function launcher () {
              * ⓘ নিচে জায়গা না থাকলে উপরে সরে, পর্দার কিনারা থেকে অন্তত ৮px ভেতরে।
              */
             if (wide && rail) {
+                /*
+                 * ⭐ স্ক্রল নেই — মালিক, ৭ ডিসেম্বর ২০২৬: "এই পপআপটা যাতে কোনো স্ক্রল না করতে হয়"। তাই কলাম মডিউলের সংখ্যা ধরে
+                 *   (১৬ পর্যন্ত ৪, ২৫ পর্যন্ত ৫, তার বেশি ৬), কার্ড চওড়া হয়ে সব সারি একবারে ধরে; উচ্চতার সীমা নেই ([[navy-look.css]])।
+                 * ⓘ নিচে না ধরলে উপরে সরে — খোলার পরে আসল উচ্চতা মেপে (`fit()`)।
+                 */
                 const r = rail.getBoundingClientRect()
-                const width = Math.min(400, window.innerWidth - Math.round(r.right) - 16)
-                const tall = Math.min(560, window.innerHeight - 96)
-                const top = Math.max(8, Math.min(r.top, window.innerHeight - tall - 8))
+                const count = this.$root.querySelectorAll('[data-launcher-cell]').length
+                const cols = count <= 16 ? 4 : (count <= 25 ? 5 : 6)
+                const width = Math.min(cols * 112 + 24, window.innerWidth - Math.round(r.right) - 16)
 
-                this.panel = `top: ${Math.round(top)}px; left: ${Math.round(r.right + 8)}px; width: ${Math.round(width)}px`
+                this.panel = `top: ${Math.round(Math.max(8, r.top))}px; left: ${Math.round(r.right + 8)}px; width: ${Math.round(width)}px; --launcher-cols: ${cols}`
                 return
             }
 
@@ -495,7 +500,25 @@ export function launcher () {
             this.place()
             this.open = true
             this.railButton()?.setAttribute('aria-expanded', 'true')
-            this.$nextTick(() => this.$refs.q?.focus())
+            this.$nextTick(() => {
+                this.fit()
+                this.$refs.q?.focus()
+            })
+        },
+
+        /* ⓘ রেলের পাশের কার্ড পর্দার নিচে ছাড়ালে উপরে তোলা — আসল উচ্চতা মেপে, কিনারা থেকে ৮px ভেতরে */
+        fit () {
+            const card = this.$root.querySelector('[data-launcher-panel]')
+
+            if (! this.railButton() || ! card) return
+
+            const over = card.getBoundingClientRect().bottom - (window.innerHeight - 8)
+
+            if (over > 0) {
+                const top = Math.max(8, card.getBoundingClientRect().top - over)
+
+                this.panel = this.panel.replace(/top: \d+px/, `top: ${Math.round(top)}px`)
+            }
         },
 
         close () {
