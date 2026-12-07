@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordCodeController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
@@ -76,6 +77,50 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset-password', [PasswordResetController::class, 'store'])
         ->middleware('throttle:10,1,password-reset')
         ->name('password.store');
+
+    /*
+     * ⭐ নাম → কোড → নতুন পাসওয়ার্ড, লগইনের একই কার্ডে — মালিকের অনুমোদিত নমুনা, ৭ ডিসেম্বর ২০২৬ (পর্দা ৬–৮;
+     * [[PasswordCodeController]])। ⓘ উপরের লিংকের পথ রয়ে গেল — যাঁর ইনবক্সে আগের লিংক, সেটা মেয়াদ পর্যন্ত চলে।
+     *
+     * ⛔ throttle লিংকের পথের চেয়ে ঢিলা নয়: চিঠি পাঠানো দুইটা **একই থলেতে** (`password-email`, মিনিটে ৫) — দুই দরজা
+     * দুই থলে হলে mail bombing দ্বিগুণ হত। কোড মেলানো মিনিটে ১০, আর কোডের নিজের পাঁচ-ভুলের সীমা তার উপরে
+     * ([[PasswordResetCodes::MAX_TRIES]])। পর্দা দুটো (GET) কেবল সেশনের যাত্রা দেখায়, কিছু বদলায় না।
+     */
+    Route::post('/forgot-password/code', [PasswordCodeController::class, 'send'])
+        ->middleware('throttle:5,1,password-email')
+        ->name('password.code.send');
+
+    Route::get('/forgot-password/code', [PasswordCodeController::class, 'showCode'])
+        ->middleware('throttle:30,1,password-code-view')
+        ->name('password.code');
+
+    Route::post('/forgot-password/code/again', [PasswordCodeController::class, 'again'])
+        ->middleware('throttle:5,1,password-email')
+        ->name('password.code.again');
+
+    Route::post('/forgot-password/code/check', [PasswordCodeController::class, 'check'])
+        ->middleware('throttle:10,1,password-code')
+        ->name('password.code.check');
+
+    Route::get('/forgot-password/new', [PasswordCodeController::class, 'showNew'])
+        ->middleware('throttle:30,1,password-code-view')
+        ->name('password.code.new');
+
+    Route::post('/forgot-password/new', [PasswordCodeController::class, 'store'])
+        ->middleware('throttle:10,1,password-reset')
+        ->name('password.code.store');
+
+    /*
+     * ⭐ দ্বিতীয় ধাপ একাই — পাসওয়ার্ড মিলেছে, কার্ডে কেবল ছয় অঙ্ক (নমুনা, পর্দা ১২)। ⛔ লগইনের একই থলে (`login`):
+     * আলাদা থলে হলে কোড আন্দাজ এই দরজা দিয়ে দ্বিগুণ গতিতে চলত। "বদলান" কেবল সেশনের অপেক্ষা মোছে।
+     */
+    Route::post('/login/code', [LoginController::class, 'code'])
+        ->middleware('throttle:login')
+        ->name('login.code');
+
+    Route::post('/login/restart', [LoginController::class, 'restart'])
+        ->middleware('throttle:30,1,login-restart')
+        ->name('login.restart');
 });
 
 /*

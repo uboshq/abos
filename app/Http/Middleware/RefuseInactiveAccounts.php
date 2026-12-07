@@ -96,6 +96,10 @@ final class RefuseInactiveAccounts
         $user->syncOriginalAttribute('remember_token');
 
         $user->tokens()->delete();
+
+        // ⛔ "৩০ দিন আর চাইবে না" কম্পিউটারগুলোও — পাসওয়ার্ড বদল বা অ্যাকাউন্ট বন্ধ মানে পুরনো বিশ্বাস শেষ
+        // ([[TrustedComputers]], মালিকের লগইনের নমুনা ৭ ডিসেম্বর ২০২৬)
+        app(\App\Core\Security\TrustedComputers::class)->forgetAll($user);
     }
 
     /**

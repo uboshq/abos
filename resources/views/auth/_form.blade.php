@@ -13,20 +13,24 @@
                     না নতুন পাসওয়ার্ডটা সত্যিই বসেছে কি না — আর আবার
                     রিসেট চাইতেন।
                 --}}
+                @php
+                    /*
+                     * ⭐ দুই রূপ — সাধারণ (নমুনার পর্দা ১) আর "Authenticator দিয়ে ঢুকুন" (পর্দা ১১: নাম, পাসওয়ার্ড আর ছয় অঙ্ক এক পাতায়)।
+                     * ⓘ দুটোই একই দরজায় যায় (`login.store`) — কোড থাকলে [[CredentialCheck::verify()]] সেটাও মেলায়।
+                     */
+                    $viaAuthenticator = ($step ?? 'sign_in') === 'authenticator';
+                @endphp
+
                 @if (session('password_reset'))
-                    <div role="status"
-                         class="mt-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2
-                                text-sm text-(--color-badge-success-ink)">
-                        {{ __('auth.reset_done') }}
-                    </div>
+                    <div role="status" class="sig-ok-note">{{ __('auth.reset_done') }}</div>
                 @endif
 
                 @if ($errors->any())
-                    <div role="alert"
-                         class="mt-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2
-                                text-sm text-(--color-badge-danger-ink)">
-                        {{ $errors->first() }}
-                    </div>
+                    <div role="alert" id="sig-err" class="sig-err">{{ $errors->first() }}</div>
+                @endif
+
+                @if ($viaAuthenticator)
+                    <h2 class="sig-tt">{{ __('auth.card.authenticator_title') }}</h2>
                 @endif
 
                 {{-- ডাবল ক্লিক ঠেকানো form-এর submit ইভেন্টে, বোতামে নয়।
@@ -38,7 +42,7 @@
                 <form method="POST" action="{{ route('login.store') }}" data-login-form
                       x-data="{ busy: false }"
                       @submit="busy ? $event.preventDefault() : (busy = true)"
-                      class="mt-6 space-y-4">
+                      class="mt-3">
                     @csrf
 
                     {{-- ⭐ কোথা থেকে ঢুকলেন — ব্রাউজার লোকেশন দিলে, ঢোকার খাতার জন্য (মালিক, ১ অক্টোবর ২০২৬; [[LoginPlace]]).
@@ -47,86 +51,41 @@
                     <input type="hidden" name="geo_lng" value="" data-login-geo="lng">
                     <input type="hidden" name="geo_acc" value="" data-login-geo="acc">
 
-                    <div>
-                        <label for="identifier" class="mb-1 block text-sm font-medium text-(--color-ink)">
-                            {{ __('auth.identifier') }}
-                        </label>
-                        {{-- autocomplete ছাড়া "Password Manager Support" কথাটা
-                             লেখা থাকলেও বাস্তবে কাজ করে না (সেকশন ১৬.৭) --}}
-                        <input id="identifier" name="identifier" type="text"
+                    {{-- ⭐ লেবেল বাক্সের ভেতরে — খালি থাকলে মাঝখানে, লিখলে উপরের দাগে উঠে যায় (নমুনা, পর্দা ১–২)।
+                         ⓘ CSS-এর `:placeholder-shown` দিয়ে, JS ছাড়া; `placeholder=" "` সেই কারণেই। autocomplete ছাড়া
+                         পাসওয়ার্ড-ম্যানেজার কাজ করে না (সেকশন ১৬.৭)। --}}
+                    <div class="sig-fl">
+                        <input id="identifier" name="identifier" type="text" placeholder=" "
                                value="{{ old('identifier', request()->cookie(\App\Http\Controllers\Auth\LoginController::REMEMBERED_ID)) }}"
-                               autocomplete="username" required autofocus
-                               class="h-(--spacing-field) w-full rounded-(--radius-field) border
-                                      border-(--color-border) bg-(--color-surface-card) px-3
-                                      text-(--color-ink)">
+                               autocomplete="username" spellcheck="false" autocapitalize="none" required autofocus maxlength="191"
+                               @if ($errors->has('identifier')) aria-invalid="true" aria-describedby="sig-err" @endif>
+                        <label for="identifier">{{ __('auth.card.identifier') }}</label>
                     </div>
 
-                    <div x-data="{ show: false, caps: false }">
-                        <label for="password" class="mb-1 block text-sm font-medium text-(--color-ink)">
-                            {{ __('auth.password') }}
-                        </label>
-                        <div class="relative">
-                            <input id="password" name="password"
-                                   :type="show ? 'text' : 'password'"
-                                   autocomplete="current-password" required
-                                   @keyup="caps = $event.getModifierState && $event.getModifierState('CapsLock')"
-                                   class="h-(--spacing-field) w-full rounded-(--radius-field) border
-                                          border-(--color-border) bg-(--color-surface-card) px-3 pe-12
-                                          text-(--color-ink)">
-                            <button type="button" @click="show = !show"
-                                    class="absolute inset-y-0 end-0 flex w-12 items-center justify-center
-                                           text-(--color-ink-muted)"
-                                    aria-label="{{ __('auth.show_password') }}"
-                                    :aria-label="show ? '{{ __('auth.hide_password') }}' : '{{ __('auth.show_password') }}'">
-                                {{-- দুইটা আলাদা আঁকা, একটা ঘুরিয়ে নয়: কাটা-চোখ
-                                     মানে "এখন লুকানো", আর সেটা চোখের উপর একটা
-                                     দাগ — ইমোজিতে ওই দ্বিতীয় অবস্থাটা ছিলই না,
-                                     তাই বোতামটা চাপার পর কিছু বদলাত না। --}}
-                                <span x-show="! show"><x-ui.icon name="eye" :size="18" /></span>
-                                <span x-show="show" x-cloak><x-ui.icon name="eye_off" :size="18" /></span>
-                            </button>
-                        </div>
-                        <p x-show="caps" x-cloak
-                           class="mt-1 text-xs text-(--color-badge-pending-ink)">
-                            {{ __('auth.caps_lock_on') }}
-                        </p>
+                    <div class="sig-fl sig-fl--pw" x-data="signinPassword">
+                        <input id="password" name="password" :type="type" type="password" placeholder=" "
+                               autocomplete="current-password" required
+                               @keyup="caps" @keydown="caps"
+                               @if ($errors->has('identifier')) aria-invalid="true" aria-describedby="sig-err" @endif>
+                        <label for="password">{{ __('auth.card.password') }}</label>
+                        @include('auth.card._password-icons')
+                        <p x-show="capsOn" x-cloak class="sig-caps" role="status">{{ __('auth.card.caps') }}</p>
                     </div>
 
                     {{--
-                        দ্বিতীয় ধাপের কোড — কেবল যখন চাওয়া হয়েছে।
+                        ⭐ ছয় অঙ্ক — কেবল "Authenticator দিয়ে ঢুকুন" রূপে (নমুনা, পর্দা ১১)।
 
-                        ── কেন সবসময় দেখানো হয় না ──────────────────
-                        বেশিরভাগ ব্যবহারকারীর MFA চালু নেই। ঘরটা
-                        সবসময় থাকলে তাঁরা প্রতিবার ভাবতেন কিছু একটা
-                        লিখতে হবে, আর খালি রেখে জমা দিয়ে ভুল বার্তা
-                        পাওয়ার ভয় পেতেন।
-
-                        ── কেন `autofocus` ────────────────────────
-                        দ্বিতীয় ধাপে মানুষ ফোন হাতে নিয়ে দাঁড়ানো —
-                        কার্সার ঘরটাতেই থাকা উচিত, নাহলে তিনি ছয়টা
-                        অঙ্ক টাইপ করে দেখতেন কোথাও কিছু বসেনি।
+                        ⓘ পাসওয়ার্ডের পরে কোড চাওয়ার ধাপটা (পর্দা ১২) আর এখানে নয় — সেটা কার্ডের নিজের অবস্থা
+                        ([[auth.card.two-step]]): নাম-পাসওয়ার্ড আবার না চেয়ে কেবল ছয় ঘর। ⓘ "এই কম্পিউটারে ৩০ দিন
+                        আর চাইবে না" টিক শুরুতে খালি — মালিকের সিদ্ধান্ত।
                     --}}
-                    @if (session('mfa') || $errors->has('code'))
-                        <div>
-                            <label for="code" class="mb-1 block text-sm font-medium text-(--color-ink)">
-                                {{ __('auth.code') }}
-                            </label>
-
-                            <input id="code" name="code" type="text"
-                                   inputmode="numeric" autocomplete="one-time-code"
-                                   autofocus
-                                   class="num h-(--spacing-field) w-full rounded-(--radius-field)
-                                          border border-(--color-border) bg-(--color-surface-app)
-                                          px-3 text-center tracking-[0.3em]">
-
-                            <p class="mt-1 text-xs text-(--color-ink-muted)">
-                                {{ __('auth.code_hint') }}
-                            </p>
-
-                            @error('code')
-                                <p class="mt-1 text-xs text-(--color-danger)">{{ $message }}</p>
-                            @enderror
-                        </div>
+                    @if ($viaAuthenticator)
+                        <p class="sig-sub" id="sig-code-hint">{{ __('auth.card.authenticator_hint') }}</p>
+                        @include('auth.card._digits', ['name' => 'code', 'id' => 'code', 'autofocus' => false])
+                        <label class="sig-ck">
+                            <input type="checkbox" name="trust" value="1">
+                            <span>{{ __('auth.card.trust', ['days' => \App\Core\Security\TrustedComputers::DAYS]) }}</span>
+                        </label>
                     @endif
 
                     {{--
@@ -149,12 +108,13 @@
                         wrap থাকলে ব্যাজটা নিচে নেমে যায়; `ms-auto`
                         দুই অবস্থাতেই ওটাকে ডান প্রান্তে রাখে।
                     --}}
-                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
+                    @unless ($viaAuthenticator)
+                    <div class="sig-row">
+                        <label class="sig-ck">
                             {{-- ⭐ আগে মনে রাখা থাকলে বাক্সেও টিক — আইডি আবার লিখতে হয় না (মালিক, ২ অক্টোবর ২০২৬) --}}
-                            <input type="checkbox" name="remember" value="1" class="size-4"
+                            <input type="checkbox" name="remember" value="1"
                                    @checked(old('remember', request()->cookie(\App\Http\Controllers\Auth\LoginController::REMEMBERED_ID) !== null))>
-                            {{ __('auth.remember_device') }}
+                            <span>{{ __('auth.card.remember') }}</span>
                         </label>
 
                         {{--
@@ -172,12 +132,9 @@
                             **সত্যিই আছে**, আর না-পৌঁছানো চিঠির জন্য পর্দায়
                             দ্বিতীয় একটা বাক্য লেখা আছে ("ম্যানেজারকে বলুন")।
                         --}}
-                        <a href="{{ route('password.request') }}"
-                           class="ms-auto shrink-0 text-xs text-(--color-brand-600)
-                                  underline-offset-4 hover:underline">
-                            {{ __('auth.forgot_password') }}
-                        </a>
+                        <a href="{{ route('password.request') }}" class="sig-link">{{ __('auth.card.forgot') }}</a>
                     </div>
+                    @endunless
 
                     {{-- দ্বিতীয় ক্লিক pointer-events দিয়ে আটকানো, disabled
                          দিয়ে নয় — নাহলে প্রথম ক্লিকটাও হারিয়ে যায়
@@ -200,15 +157,41 @@
                         তা দেখে না**। রংটা ঠিক ছিল, ব্যবহারটা ভুল।
                     --}}
                     {{-- ⭐ গাঢ় বোতাম — মুক্তা-সাদা নকশা (মালিক, ১ অক্টোবর ২০২৬); সাদা লেখা ১৪:১-এর বেশি --}}
-                    <button type="submit"
+                    <button type="submit" class="sig-go"
                             :aria-busy="busy"
-                            :class="busy && 'pointer-events-none opacity-70'"
-                            class="w-full font-semibold transition-opacity hover:opacity-90"
-                            style="height: 52px; border-radius: 14px; background: #0B2A31; color: #fff; letter-spacing: .3px;">
-                        <span x-show="!busy">{{ __('auth.sign_in') }}</span>
-                        <span x-show="busy" x-cloak>{{ __('auth.authenticating') }}</span>
+                            :class="busy && 'pointer-events-none opacity-70'">
+                        <span x-show="!busy">{{ __('auth.card.enter') }}</span>
+                        <span x-show="busy" x-cloak>{{ __('auth.card.entering') }}</span>
                     </button>
                 </form>
+
+                @if ($viaAuthenticator)
+                    <p class="sig-ql"><a href="{{ route('login') }}" class="sig-link">{{ __('auth.card.other_way_back') }}</a></p>
+                @else
+                    {{--
+                        ⭐ "অথবা" — তারপর ঢোকার অন্য উপায়, এক সারিতে আইকন (নমুনা, পর্দা ১)। প্রতিটায় title, aria-label আর
+                        মাউস রাখলে নাম (tooltip)।
+
+                        ⓘ সারিতে কেবল যেটা সত্যিই চলে — নমুনার কথা: "যে কোম্পানি যেটা বন্ধ রাখে, সেটা দেখা যায় না"। আঙুল/মুখ
+                        আর ফোনে QR নিজের নিজের ধাপে বসবে; Google আর Microsoft কেবল সেগুলো বসানো (কনফিগ করা) থাকলে।
+                        ⛔ কাজ-না-করা আইকন বসানো মানে মিথ্যা বোতাম।
+                    --}}
+                    <div class="sig-or"><span>{{ __('auth.card.or') }}</span></div>
+                    <nav class="sig-opts" aria-label="{{ __('auth.card.other_ways') }}">
+                        <a href="{{ route('login', ['via' => 'authenticator']) }}" class="sig-opt"
+                           title="{{ __('auth.card.via_authenticator') }}" aria-label="{{ __('auth.card.via_authenticator') }}">
+                            <svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true">
+                                <g stroke-width="7" stroke-linecap="round">
+                                    <line x1="24" y1="6" x2="24" y2="20" stroke="#4285F4"/><line x1="24" y1="28" x2="24" y2="42" stroke="#34A853"/>
+                                    <line x1="8.4" y1="15" x2="20.5" y2="22" stroke="#EA4335"/><line x1="27.5" y1="26" x2="39.6" y2="33" stroke="#FBBC04"/>
+                                    <line x1="8.4" y1="33" x2="20.5" y2="26" stroke="#34A853"/><line x1="27.5" y1="22" x2="39.6" y2="15" stroke="#4285F4"/>
+                                </g>
+                                <circle cx="24" cy="24" r="4.5" fill="#5f6368"/>
+                            </svg>
+                            <span class="sig-tip" aria-hidden="true">{{ __('auth.card.via_authenticator') }}</span>
+                        </a>
+                    </nav>
+                @endif
 
                 {{-- ⭐ Enter-এ লগইন — সবসময় (মালিক, ২৬ নভেম্বর ২০২৬: "এন্টারে চাপলেও লগইন হয় না")। ⓘ আইডি বা পাসওয়ার্ডের ঘরে Enter ফর্ম
                      পাঠায়; ব্রাউজারের "পেছনে" দিয়ে ফিরলে আগের "পাঠানো হচ্ছে" অবস্থা মুছে যায় (নইলে বোতাম আর Enter দুটোই মরা থাকত) --}}

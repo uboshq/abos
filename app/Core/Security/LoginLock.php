@@ -46,8 +46,13 @@ use Illuminate\Support\Carbon;
  */
 final class LoginLock
 {
-    /** কয়টা ব্যর্থতার পর তালা। */
-    public const TRIES = 8;
+    /**
+     * কয়টা ব্যর্থতার পর তালা।
+     *
+     * ⭐ আট থেকে পাঁচ — মালিকের অনুমোদিত লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬ ("৫ বার ভুল — ১৫ মিনিট বন্ধ")। ⓘ OWASP-এর
+     * পরামর্শও কম সংখ্যা, আর পর্দা এখন "আর N বার" বলে দেয়, তাই সৎ মানুষ কম চেষ্টাতেই থামেন।
+     */
+    public const TRIES = 5;
 
     /** কত মিনিট বন্ধ থাকবে। */
     public const MINUTES = 15;
@@ -60,6 +65,47 @@ final class LoginLock
      * প্রতিটা চেষ্টা তালাটাকে আরও লম্বা করত।
      */
     public function locked(string $identifier): ?int
+    {
+        $until = $this->until($identifier);
+
+        if ($until === null) {
+            return null;
+        }
+
+        // শূন্য মিনিট বললে "তাহলে এখনই কেন হচ্ছে না" — তাই অন্তত এক
+        return max(1, (int) ceil(now()->diffInSeconds($until) / 60));
+    }
+
+    /**
+     * ⭐ তালা কখন খুলবে — খোলা থাকলে null (লগইনের পর্দার উল্টো-গণনা, মালিকের নমুনা ৭ ডিসেম্বর ২০২৬, পর্দা ৫)।
+     *
+     * ⓘ মিনিটে নয়, মুহূর্তে — পর্দা "১৪:৩২" গোনে, আর মিনিটে গোল করলে শেষ মিনিটে গণনা শূন্যে পৌঁছেও দরজা বন্ধ থাকত।
+     */
+    public function until(string $identifier): ?Carbon
+    {
+        $failures = $this->failuresSinceLastSuccess($identifier, self::TRIES);
+
+        if ($failures === null || $failures->count() < self::TRIES) {
+            return null;
+        }
+
+        /*
+         * তালা খোলে **শেষ** ব্যর্থতার পর থেকে, প্রথমটার পর থেকে নয়।
+         *
+         * প্রথমটা ধরলে আক্রমণকারী পনেরো মিনিট চুপ করে থেকে আবার আটটা
+         * চেষ্টা করতে পারত, আর তালাটা কার্যত হারে সীমা বসাত না।
+         */
+        $until = $failures->first()->copy()->addMinutes(self::MINUTES);
+
+        return $until->isPast() ? null : $until;
+    }
+
+    /**
+     * শেষ সফল লগইনের পরের ব্যর্থতাগুলো, নতুনটা আগে — খালি নাম হলে null।
+     *
+     * @return \Illuminate\Support\Collection<int, Carbon>|null
+     */
+    private function failuresSinceLastSuccess(string $identifier, int $limit): ?\Illuminate\Support\Collection
     {
         $identifier = $this->normalise($identifier);
 
@@ -90,27 +136,10 @@ final class LoginLock
             ])
             ->when($since, fn ($q, Carbon $at) => $q->where('created_at', '>', $at))
             ->orderByDesc('created_at')
-            ->limit(self::TRIES)
+            ->limit($limit)
             ->pluck('created_at');
 
-        if ($failures->count() < self::TRIES) {
-            return null;
-        }
-
-        /*
-         * তালা খোলে **শেষ** ব্যর্থতার পর থেকে, প্রথমটার পর থেকে নয়।
-         *
-         * প্রথমটা ধরলে আক্রমণকারী পনেরো মিনিট চুপ করে থেকে আবার আটটা
-         * চেষ্টা করতে পারত, আর তালাটা কার্যত হারে সীমা বসাত না।
-         */
-        $until = $failures->first()->copy()->addMinutes(self::MINUTES);
-
-        if ($until->isPast()) {
-            return null;
-        }
-
-        // শূন্য মিনিট বললে "তাহলে এখনই কেন হচ্ছে না" — তাই অন্তত এক
-        return max(1, (int) ceil(now()->diffInSeconds($until) / 60));
+        return $failures;
     }
 
     /**

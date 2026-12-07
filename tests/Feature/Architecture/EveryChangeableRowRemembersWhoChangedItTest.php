@@ -122,6 +122,9 @@ class EveryChangeableRowRemembersWhoChangedItTest extends TestCase
         'App\Models\NotificationJob' => 'যন্ত্রের পৌঁছানোর খাতা — হাতে আবার চেষ্টা আর বাতিল notification_audit_logs-এ',
         'App\Models\NotificationDeliveryAttempt' => 'প্রতিটা চেষ্টার একবার-লেখা সারি, কখনো বদলায় না',
         'App\Models\NotificationSubscription' => 'ব্যক্তির নিজের ব্রাউজার — চালু আর বন্ধ notification_audit_logs-এ',
+        // ⭐ "এই কম্পিউটারে ৩০ দিন আর চাইবে না" (মালিকের লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬)
+        'App\Models\TrustedComputer' => 'ব্যক্তির নিজের কম্পিউটারের বিশ্বাস — কবে, কোন IP, কবে বাতিল সারিতেই; বসা আর বাতিলের ঘটনা ব্যবহারকারীর '
+            .'নিজের অডিটে (two_step_computer_trusted / two_step_computers_forgotten); কোম্পানির নয়, হিসাবের কিছু নয়',
         'App\Models\NotificationTemplateVersion' => 'টেমপ্লেটের একবার-লেখা সংস্করণ, কখনো বদলায় না; সংরক্ষণ, প্রকাশ আর ফেরা notification_audit_logs-এ',
         'App\Models\NotificationRuleVersion' => 'নিয়মের সংস্করণের একবার-লেখা ছবি — নিজেই নিয়মের ইতিহাস',
         // ⓘ NotificationPreference এখানে নেই — ১৭ অক্টোবর ২০২৬ থেকে অডিটেড: ছুটির দায়িত্ব

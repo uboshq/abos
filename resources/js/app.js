@@ -23,6 +23,7 @@ import partySearch from './party-search.js'
 import glassControls from './glass-controls.js'
 import materialColors from './material-colors.js'
 import { bootWatermarks, bootSigninGlass, fitSignature } from './signin-watermarks.js'
+import { signinPassword, signinDigits, signinCountdown, signinNewPassword } from './signin-card.js'
 import directSale from './counter/direct-sale.js'
 import directPurchase from './counter/direct-purchase.js'
 import openingCart from './counter/opening-cart.js'
@@ -114,6 +115,11 @@ document.addEventListener('alpine:init', () => {
      */
     Alpine.data('partySearch', partySearch)
     Alpine.data('glassControls', glassControls)
+    // ⭐ লগইনের নতুন কার্ড — চোখ-তালা, ছয় ঘর, উল্টো-গণনা, শক্তি-মাপক (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬; [[signin-card.js]])
+    Alpine.data('signinPassword', signinPassword)
+    Alpine.data('signinDigits', signinDigits)
+    Alpine.data('signinCountdown', signinCountdown)
+    Alpine.data('signinNewPassword', signinNewPassword)
     Alpine.data('materialColors', materialColors)
 
     /*
