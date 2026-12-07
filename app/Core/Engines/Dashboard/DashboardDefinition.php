@@ -115,19 +115,23 @@ final class DashboardDefinition
             }
         }
 
+        // ⓘ "নাম + অঙ্ক" দুই ঘরের তালিকা (সেরা পাঁচ, সবচেয়ে বেশি বকেয়া …) বোর্ডে আড়াআড়ি দাগ হয় — একই সারি, একই অঙ্ক, তালিকার "সব দেখুন"
+        $ranked = $at === null ? [] : array_filter($this->listings, fn (Listing $l): bool => self::chartable($l));
+
         // ⛔ বোর্ডের চাবি যাঁর নেই, তাঁর কাছে বোর্ডই আঁকা হয় না — তখন সূচক আর চার্ট আগের জায়গায়, হারায় না
-        if ($at === null || ($this->stats === [] && $this->panels === [])
+        if ($at === null || ($this->stats === [] && $this->panels === [] && $ranked === [])
             || (isset($this->sections[$at]['permission']) && ! auth()->user()?->can($this->sections[$at]['permission']))) {
             return $this;
         }
 
         $stats = $this->stats;
         $panels = $this->panels;
+        $rankCards = array_map(fn (Listing $l) => self::rankCard($l), array_values($ranked));
         $board = $this->sections[$at];
         $data = $board['data'];
         $label = __('core.viz.glance');
 
-        $board['data'] = function () use ($data, $stats, $panels, $label): array {
+        $board['data'] = function () use ($data, $stats, $panels, $label, $rankCards): array {
             $base = value($data);
             $glances = array_map(
                 fn (array $chunk, int $i) => \App\Core\Dashboard\Viz\Card::glance($i === 0 ? $label : $label.' · '.($i + 1), $chunk),
@@ -136,7 +140,7 @@ final class DashboardDefinition
             $charts = array_map(fn ($panel) => \App\Core\Dashboard\Viz\Card::fromPanel($panel), $panels);
 
             // ⓘ নমুনার ক্রম: "এক নজরে" আগে, তারপর বোর্ডের কার্ড, তারপর আগের চার্টগুলো; বাকি "এক নজরে" শেষে
-            $base['vizCards'] = [...array_slice($glances, 0, 1), ...($base['vizCards'] ?? []), ...$charts, ...array_slice($glances, 1)];
+            $base['vizCards'] = [...array_slice($glances, 0, 1), ...($base['vizCards'] ?? []), ...$charts, ...$rankCards, ...array_slice($glances, 1)];
 
             return $base;
         };
@@ -149,12 +153,46 @@ final class DashboardDefinition
         return new self(
             title: $this->title,
             subtitle: $this->subtitle,
-            listings: $this->listings,
+            listings: array_values(array_filter($this->listings, fn (Listing $l): bool => ! in_array($l, $ranked, true))),
             tiles: $this->tiles,
             reminders: $this->reminders,
             search: $this->search,
             sections: $sections,
         );
+    }
+
+    /**
+     * "নাম + অঙ্ক" তালিকা কি না — ঠিক দুই ঘর, একটা সংখ্যার, অন্তত দুই সারি; নোট, মোট বা বড় নায়কের তালিকা নয় (চার্টে সেগুলো হারাত)।
+     */
+    private static function chartable(Listing $l): bool
+    {
+        if (count($l->columns) !== 2 || $l->note !== null || $l->total !== null || $l->hero || $l->rows->count() < 2) {
+            return false;
+        }
+
+        return count(array_filter($l->columns, fn (array $c): bool => ($c['numeric'] ?? false) === true)) === 1;
+    }
+
+    /** @return array<string, mixed> তালিকার সারিগুলো আড়াআড়ি দাগে — নাম বাঁয়ে, তালিকার একই লেখা অঙ্ক ডানে, বড় থেকে ছোট আটটা পর্যন্ত */
+    private static function rankCard(Listing $l): array
+    {
+        $text = function (mixed $v): string {
+            $v = $v instanceof \Illuminate\Contracts\Support\Htmlable ? $v->toHtml() : ($v instanceof \Illuminate\Contracts\View\View ? $v->render() : (string) $v);
+
+            return trim(html_entity_decode(strip_tags($v), ENT_QUOTES));
+        };
+        [$name, $amount] = ($l->columns[0]['numeric'] ?? false) === true ? [$l->columns[1], $l->columns[0]] : [$l->columns[0], $l->columns[1]];
+        $rows = [];
+        foreach ($l->rows->take(8) as $row) {
+            $shown = $text(($amount['render'])($row));
+            $digits = preg_replace('/[^0-9.\-]/', '', strtr($shown, ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9', '−' => '-']));
+            $rows[] = [mb_strimwidth($text(($name['render'])($row)), 0, 16, '…'), (float) $digits, $shown];
+        }
+        usort($rows, fn (array $a, array $b) => $b[1] <=> $a[1]);
+
+        return \App\Core\Dashboard\Viz\Card::make($l->label, 'hbars', [
+            'v' => array_column($rows, 1), 'l' => array_column($rows, 0), 'top' => array_column($rows, 2),
+        ], href: (string) $l->href);
     }
 
     private function coveredPage(): self
