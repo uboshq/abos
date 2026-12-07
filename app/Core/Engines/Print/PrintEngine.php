@@ -207,7 +207,10 @@ final class PrintEngine
             app()->setLocale($previous);
         }
 
-        return self::named($html, $locale, (string) ($data['doc']->title ?? $company?->name ?? config('app.name')));
+        // ⛔ not $company->name: Company::name() is a method, and reading it as a property threw (voucher sample 500 on demo, 7 Dec)
+        $title = $data['doc']->title ?? $data['title'] ?? null;
+
+        return self::named($html, $locale, is_string($title) && $title !== '' ? $title : (string) config('app.name'));
     }
 
     /**
