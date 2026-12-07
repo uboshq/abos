@@ -265,6 +265,7 @@
 | `sales_quotation` | Sales | SalesQuotation |
 | `sales_return` | Sales | SalesReturn |
 | `shipment` | Sales | Shipment |
+| `si_entry` | SalesIntel | Entry |
 | `stock_transfer` | Inventory | StockTransfer |
 | `supplier` | Supplier | Supplier |
 | `tax` | MasterData | Tax |
