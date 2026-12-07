@@ -19,7 +19,11 @@
 
     @php
         // ⭐ নিজের সারিতে আঁকা ড্যাশবোর্ডে পাতার পথ ("মজুদ › ড্যাশবোর্ড") নেই — নমুনায় সেখানে ছাঁকনির সারি (মালিক, 10 নভেম্বর 2026 রাত)
-        view()->share('ownBoard', $dashboard->stats === [] && $dashboard->panels === [] && $dashboard->sections !== []);
+        // ⓘ গ্রাফের বোর্ডওয়ালা পাতা নিজের সারির নয় — নিজের রূপে তার সূচক-চার্ট বোর্ডেই চলে যায় ([[DashboardDefinition::forPage()]]), তবু পাতাটা সাধারণ
+        // ⛔ কেবল নিজের রূপে — নকল রূপে আগের বিচার হুবহু
+        $vizBoard = \App\Core\Support\Ui::viewerWearsOwnDashboard()
+            && collect($dashboard->sections)->contains(fn (array $s) => ($s['view'] ?? null) === 'dashboard.viz-board');
+        view()->share('ownBoard', $dashboard->stats === [] && $dashboard->panels === [] && $dashboard->sections !== [] && ! $vizBoard);
 
         /*
          * ⭐ উপরের চার — মডিউলের কঠিন রঙে বড় করে; বাকি সব নিচে "আরও অঙ্ক"-এ, একটাও হারায় না (পরিকল্পনা §১, §৪.২, §৪.৫)।
@@ -136,7 +140,7 @@
              * ⭐ নিজের সারিতে আঁকা ড্যাশবোর্ড (কার্ড-চার্ট নেই, কেবল sections) — মালিকের চূড়ান্ত নমুনার হুবহু, 10 নভেম্বর 2026 রাত:
              * "100% স্যাম্পলের সাথে মিল রেখে"। ⓘ নমুনায় "নজরে রাখুন" নেই — ওর কাজ নমুনার সমস্যা কেন্দ্র করে, তাই এখানে আঁকা হয় না।
              */
-            $ownBoard = $dashboard->stats === [] && $dashboard->panels === [] && $dashboard->sections !== [];
+            $ownBoard = $dashboard->stats === [] && $dashboard->panels === [] && $dashboard->sections !== [] && ! $vizBoard;
         @endphp
         @php
             /*
@@ -146,7 +150,8 @@
              */
             // ⛔ কেবল তিন ABOS রূপে (rose, navy, blue) — অর্থ/মজুদ/বিক্রয়ের সাজানোও কেবল ABOS-এ; বাকি রূপের একটা পিক্সেলও নয় (মালিক, ১৯ নভেম্বর ২০২৬)
             $watchLast = ! $ownBoard
-                && in_array(\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)), \App\Core\Support\Ui::FOLD_MENU_LOOKS, true)
+                // ⓘ ৭ ডিসেম্বর ২০২৬ থেকে নিজের পাঁচ রূপেই (Glass, Material-ও) — নমুনায় সমস্যা সবার নিচে
+                && \App\Core\Support\Ui::viewerWearsOwnDashboard()
                 && collect($dashboard->sections)->contains(fn (array $s) => ($s['view'] ?? null) === 'dashboard.viz-board');
 
             // ⭐ নমুনার সারি: বাঁয়ে প্রথম চার্ট (মাথার প্রথম রঙের দাগ), ডানে "নজরে রাখুন" (দ্বিতীয় রঙের দাগ) — পাশাপাশি

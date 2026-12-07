@@ -91,7 +91,71 @@ final class DashboardDefinition
     /**
      * ⭐ মডিউলের নিজের পাতার রূপ — `board` হলে কেবল sections (সংখ্যা, চার্ট, তালিকা, টাইল, করণীয় পাতায় আঁকা হয় না); নাহলে হুবহু এটাই।
      */
-    public function forPage(): self
+    public function forPage(bool $own = false): self
+    {
+        $page = $this->coveredPage();
+
+        return $own ? $page->onOwnBoard() : $page;
+    }
+
+    /**
+     * ⭐ ABOS-এর নিজের রূপে প্রথম পর্দায় অন্তত বারোটা চার্ট — মালিক, ৭ ডিসেম্বর ২০২৬ (নমুনা dashboards-8-charts-7-dec: "ঠিক আছে … চেক দিয়া
+     *   এটার কাজ শুরু করো")। গ্রাফের বোর্ডের কার্ডের পরে মডিউলের বাকি চার্ট (একই Series/Breakdown, বোর্ডের মাপে আঁকা) আর বাকি সূচক
+     *   চারটা করে "এক নজরে" কার্ডে; যা বোর্ডে এল, পাতায় আর আলাদা নয় — একটাও হারায় না, একই অঙ্ক দুইবার নয়।
+     * ⓘ তালিকা, টাইল আর "নজরে রাখুন" আগের মতো নিচে। ⛔ নকল রূপে ডাকা হয় না ([[Ui::wearsOwnDashboard()]]) — সেখানে পাতা হুবহু আগের।
+     * ⓘ বোর্ড না থাকলে (নিজের সারিতে আঁকা অর্থ/মজুদ/বিক্রয়) কিছুই বদলায় না — ওদের সাজ [[board-arrange.js]]-এ।
+     */
+    private function onOwnBoard(): self
+    {
+        $at = null;
+        foreach ($this->sections as $i => $section) {
+            if (($section['view'] ?? null) === 'dashboard.viz-board' && ($section['place'] ?? 'bottom') === 'top') {
+                $at = $i;
+                break;
+            }
+        }
+
+        // ⛔ বোর্ডের চাবি যাঁর নেই, তাঁর কাছে বোর্ডই আঁকা হয় না — তখন সূচক আর চার্ট আগের জায়গায়, হারায় না
+        if ($at === null || ($this->stats === [] && $this->panels === [])
+            || (isset($this->sections[$at]['permission']) && ! auth()->user()?->can($this->sections[$at]['permission']))) {
+            return $this;
+        }
+
+        $stats = $this->stats;
+        $panels = $this->panels;
+        $board = $this->sections[$at];
+        $data = $board['data'];
+        $label = __('core.viz.glance');
+
+        $board['data'] = function () use ($data, $stats, $panels, $label): array {
+            $base = value($data);
+            $glances = array_map(
+                fn (array $chunk, int $i) => \App\Core\Dashboard\Viz\Card::glance($i === 0 ? $label : $label.' · '.($i + 1), $chunk),
+                array_chunk($stats, 4), array_keys(array_chunk($stats, 4)),
+            );
+            $charts = array_map(fn ($panel) => \App\Core\Dashboard\Viz\Card::fromPanel($panel), $panels);
+
+            // ⓘ নমুনার ক্রম: "এক নজরে" আগে, তারপর বোর্ডের কার্ড, তারপর আগের চার্টগুলো; বাকি "এক নজরে" শেষে
+            $base['vizCards'] = [...array_slice($glances, 0, 1), ...($base['vizCards'] ?? []), ...$charts, ...array_slice($glances, 1)];
+
+            return $base;
+        };
+
+        $sections = $this->sections;
+        $sections[$at] = $board;
+
+        return new self(
+            title: $this->title,
+            subtitle: $this->subtitle,
+            listings: $this->listings,
+            tiles: $this->tiles,
+            reminders: $this->reminders,
+            search: $this->search,
+            sections: $sections,
+        );
+    }
+
+    private function coveredPage(): self
     {
         /*
          * ⓘ বোর্ডের কোনো সারির চাবি যাঁর নেই (যেমন কেবল মূলধনের চাবি — অর্থের সব সারি হিসাবের চাবি চায়), তাঁর পাতা খালি হত, আর খালি

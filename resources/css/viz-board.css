@@ -134,3 +134,189 @@ main:has([data-viz-board]) :is([data-acc-glance], [data-acc-income-expense], [da
 main:has([data-viz-board]) [data-acc-tree] {
     grid-column: 1 / -1 !important;
 }
+
+/* ─────────────────────────────────────────────────────────────────────
+   ⭐ ABOS-এর নিজের পাঁচ রূপ — প্রথম পর্দায় বারোটা চার্ট (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts-7-dec "ঠিক আছে")।
+   চারটা করে তিন সারি (১৯২০×১০৮০), খাড়া পর্দায় দুইটা করে ছয় সারি (১০৮০×১৯২০); কার্ডের উচ্চতা পর্দা মেপে `--viz-h`
+   ([[viz-fit.js]])। ⛔ কার্ডের মাথায় রঙের দাগ নেই (মালিক, ২ ডিসেম্বর ২০২৬) — রং অঙ্কে আর ছোট বিন্দুতে।
+   ⓘ `[data-viz-own]` কেবল নিজের রূপে আঁকা হয় ([[Ui::wearsOwnDashboard()]]) — নকল রূপে ওপরের আগের নিয়মই।
+   ───────────────────────────────────────────────────────────────────── */
+.viz-board[data-viz-own] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 0;
+}
+
+@media (min-width: 1280px) and (orientation: landscape) {
+    .viz-board[data-viz-own] {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.viz-board[data-viz-own] .viz-card {
+    height: var(--viz-h, 300px);
+    padding: 11px 14px 9px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgb(15 31 61 / 0.04);
+    overflow: hidden;
+}
+
+.viz-board[data-viz-own] .viz-head {
+    flex: none;
+    min-width: 0;
+}
+
+.viz-board[data-viz-own] .viz-head h2 {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 14.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.viz-board[data-viz-own] .viz-head b {
+    flex: none;
+    font-size: 15.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.viz-board[data-viz-own] .viz-sub {
+    flex: none;
+    margin: 1px 0 4px;
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.viz-board[data-viz-own] .viz-foot {
+    flex: none;
+    min-height: 18px;
+    margin-top: 4px;
+}
+
+.viz-board[data-viz-own] .viz-legend {
+    gap: 4px 12px;
+    font-size: 12px;
+}
+
+.viz-board[data-viz-own] .viz-legend i {
+    width: 10px;
+    height: 10px;
+    margin-right: 5px;
+}
+
+.viz-board[data-viz-own] .viz-more {
+    font-size: 12.5px;
+}
+
+.viz-board[data-viz-own] .viz-empty {
+    font-size: 13px;
+}
+
+/* এক নজরে — চারটা ঘর, ২×২ */
+.viz-kpis {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.viz-kpi {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: 8px 10px 6px;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-surface-muted, #f8fafc);
+    color: var(--color-ink);
+    text-decoration: none;
+}
+
+a.viz-kpi:hover {
+    background: var(--color-surface-hover);
+}
+
+a.viz-kpi:focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+}
+
+.viz-kpi-label,
+.viz-kpi-note {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.viz-kpi-label {
+    font-size: 12px;
+    color: var(--color-ink-muted);
+}
+
+.viz-kpi-value {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.viz-kpi-value i {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.viz-kpi-note {
+    font-size: 11.5px;
+    color: var(--color-ink-muted);
+}
+
+.viz-kpi-note.is-up {
+    color: var(--color-status-ok, #15803d);
+    font-weight: 600;
+}
+
+.viz-kpi-note.is-down {
+    color: var(--color-status-urgent, #b91c1c);
+    font-weight: 600;
+}
+
+/* বারোটার পরের কার্ড — "আরও চার্ট" */
+.viz-more-title {
+    margin: 22px 0 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--color-ink);
+}
+
+@media (max-width: 767px) {
+    .viz-board[data-viz-own] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .viz-board[data-viz-own] .viz-card {
+        height: 340px;
+    }
+}
+
+@media (forced-colors: active) {
+    .viz-board[data-viz-own] .viz-card,
+    .viz-kpi {
+        border: 1px solid CanvasText;
+    }
+}

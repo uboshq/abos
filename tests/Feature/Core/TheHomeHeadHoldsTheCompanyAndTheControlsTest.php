@@ -35,7 +35,7 @@ final class TheHomeHeadHoldsTheCompanyAndTheControlsTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         // ⓘ এই দাবি সাধারণ হোমের (`workspace.home`) — নতুন "ABOS" রূপের বোর্ড আলাদা পাতা, তার দাবি TheHomeBoardDrawsTheOwnersSampleTest-এ
-        $this->actingAs(tap(User::query()->where('email', 'owner@abos.test')->firstOrFail(), fn (User $u) => $u->forceFill(['ui' => 'blue'])->save()));
+        $this->actingAs(tap(User::query()->where('email', 'owner@abos.test')->firstOrFail(), fn (User $u) => $u->forceFill(['ui' => 'material'])->save()));
 
         // ⓘ বিক্রির দণ্ড লম্বা হোক — ভেতরে মান বসার মতো
         app(DirectSaleService::class)->complete(

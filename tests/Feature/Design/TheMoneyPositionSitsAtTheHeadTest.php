@@ -203,8 +203,8 @@ final class TheMoneyPositionSitsAtTheHeadTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
 
-        // ⓘ এই দাবি সাধারণ হোম/রেলের — ১৯ নভেম্বর ২০২৬ থেকে ডিফল্ট নতুন "ABOS" (রেল নেই, নিজের বোর্ড), তাই ABOS Blue-তে বাঁধা
-        return array_map(fn (User $u) => tap($u, fn (User $x) => $x->forceFill(['ui' => 'blue'])->save()), [
+        // ⓘ এই দাবি সাধারণ হোম/রেলের — ১৯ নভেম্বর ২০২৬ থেকে ডিফল্ট নতুন "ABOS" (রেল নেই, নিজের বোর্ড), তাই Material-এ বাঁধা (৭ ডিসেম্বর ২০২৬ থেকে ABOS Blue-তেও বোর্ড)
+        return array_map(fn (User $u) => tap($u, fn (User $x) => $x->forceFill(['ui' => 'material'])->save()), [
             User::query()->where('email', 'owner@abos.test')->firstOrFail(),
             User::query()->where('email', 'sales@abos.test')->firstOrFail(),
         ]);

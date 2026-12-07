@@ -38,6 +38,7 @@ import { keepMenusOnScreen } from './keep-on-screen.js'
 import { foldMenuGroups } from './menu-fold.js'
 import { bulkBars, pickColumns } from './bulk-bar.js'
 import { arrangeBoards } from './board-arrange.js'
+import { fitVizBoards } from './viz-fit.js'
 import { sidebarStore } from './sidebar-state.js'
 import { bottomNav } from './bottom-nav.js'
 import documentScan from './document-scan.js'
@@ -242,6 +243,8 @@ bulkBars()
 pickColumns()
 // ⭐ ড্যাশবোর্ডের প্রথম পর্দায় গ্রাফ, বাকি নিচে ([[board-arrange.js]])
 arrangeBoards()
+// ⭐ নিজের রূপের বোর্ড — প্রথম বারোটা চার্ট এক পর্দায় (মালিক, ৭ ডিসেম্বর ২০২৬; [[viz-fit.js]])
+fitVizBoards()
 
 window.Alpine = Alpine
 // ⭐ ভাসমান তালিকা পর্দার ভেতরে — Dynamic-এর মডিউল-মেনু ([[keep-on-screen.js]])

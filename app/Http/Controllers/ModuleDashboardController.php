@@ -92,7 +92,8 @@ class ModuleDashboardController extends Controller
             'menu' => $this->menu->forUser($user),
             'module' => $module,
             // ⓘ নিজের সারিতে আঁকা বোর্ড পাতায় কেবল সারিগুলো দেখায় ([[DashboardDefinition::forPage()]]); হোম ও ফোন পুরো সংজ্ঞা পড়ে
-            'dashboard' => $dashboard->forPage(),
+            // ⭐ নিজের রূপে প্রথম পর্দায় বারোটা চার্ট — বাকি সূচক আর চার্ট বোর্ডে (মালিক, ৭ ডিসেম্বর ২০২৬); নকল রূপে আগের পাতা
+            'dashboard' => $dashboard->forPage(\App\Core\Support\Ui::viewerWearsOwnDashboard()),
         ]);
     }
 
