@@ -136,7 +136,7 @@ class Collection extends Model implements Drillable
         return $query->where(function (Builder $q) use ($term) {
             $q->where('document_no', 'like', "%{$term}%")
                 ->orWhere('instrument_no', 'like', "%{$term}%")
-                ->orWhereHas('customer', /** @param Builder<Customer> $c */ fn (Builder $c) => $c->search($term));
+                ->orWhereHas('customer', fn (Builder $c) => $c->search($term));
         });
     }
 
