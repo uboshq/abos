@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { VIZ_MAX, VIZ_MIN, vizHeight } from './viz-fit.js'
+import { boardZoom, VIZ_MAX, VIZ_MIN, vizHeight, ZOOM_MIN } from './viz-fit.js'
 
 /*
  * ⭐ নমুনার হিসাব (dashboards-8-charts-7-dec): ১৯২০×১০৮০-এ চার কলাম তিন সারি, খাড়া ১০৮০×১৯২০-এ দুই কলাম ছয় সারি — সব এক পর্দায়।
@@ -34,5 +34,16 @@ describe('vizHeight', () => {
     it('counts only the rows the board has when it holds fewer than twelve', () => {
         const eight = vizHeight({ top: 110, viewport: 1080, cols: 4, cards: 8 })
         expect(eight).toBe(Math.min(VIZ_MAX, Math.floor((1080 - 110 - 14 - 14) / 2)))
+    })
+})
+
+/* ⭐ নিজের সারিতে আঁকা বোর্ডের বক্স (418px) চার কলামে ছোট হয় — 0.78-এর নিচে নয়, বড় নয় */
+describe('boardZoom', () => {
+    it('scales a 418px box to the fitted height, within 0.78 and 1', () => {
+        expect(boardZoom(418)).toBe(1)
+        expect(boardZoom(500)).toBe(1)
+        expect(boardZoom(334.4)).toBe(0.8)
+        expect(boardZoom(240)).toBe(ZOOM_MIN)
+        expect(boardZoom(null)).toBe(1)
     })
 })

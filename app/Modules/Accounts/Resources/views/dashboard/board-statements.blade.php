@@ -7,8 +7,8 @@
     $short = fn (string $v) => \App\Modules\Accounts\Dashboard\AccountsBoard::short($v);
     $sign = fn (string $v, bool $plus = false) => (bccomp($v, '0', 4) > 0 && $plus ? '+' : '').$short($v);
 
-    // ── সেতু: শুরু থেকে ধাপে ধাপে
-    $p = $pnl;
+    // ── সেতু: শুরু থেকে ধাপে ধাপে (নিজের রূপে সেতু উপরের বোর্ডে — `pnl` null; তখন বাকি দুইটা অর্ধেক-অর্ধেক)
+    $p = $pnl ?? ['sales' => '0', 'cogs' => '0', 'gross' => '0', 'people' => '0', 'other_cost' => '0', 'other_income' => '0', 'net' => '0', 'last_net' => '0'];
     $run0 = (float) $p['sales'];
     $run1 = $run0 - (float) $p['cogs'];
     $run2 = $run1 - (float) $p['people'];
@@ -51,7 +51,8 @@
     $tb = $checks;
     $balanced = bccomp($tb['debit'], $tb['credit'], 2) === 0;
 @endphp
-<div data-acc-board-statements style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; width: 100%">
+<div data-acc-board-statements style="display: grid; grid-template-columns: repeat({{ $pnl === null ? 2 : 4 }}, minmax(0, 1fr)); gap: 1rem; width: 100%">
+    @if ($pnl !== null)
     <section data-acc-pnl style="grid-column: span 2; {{ $card }} gap: 0.625rem; border-top: 0.25rem solid var(--color-dash-10b981)">
         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; flex-wrap: wrap">
             <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('accounts::board.st.pnl') }}</h2>
@@ -69,6 +70,7 @@
         </div>
         <div style="display: flex; gap: 0.875rem; padding: 0 0.375rem; font-size: 0.75rem; color: var(--color-dash-4b5563)">@foreach ($bars as $b)<span style="flex: 1 1 0; text-align: center">{{ $b['t'] }}</span>@endforeach</div>
     </section>
+    @endif
 
     <section data-acc-balance-sheet style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-0ea5e9)">
         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem">

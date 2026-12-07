@@ -5,8 +5,14 @@
  *
  * ⓘ বক্সগুলো পাতা আগের মতোই আঁকে (নিজের চিহ্নসহ: `data-fin-loans`, `data-inv-trend` …); এখানে কেবল জায়গা বদলায়, ভেতরে কিছু নয়।
  * ⛔ কোনো বক্স হারায় না: তালিকায় যার নাম নেই (পরে নতুন যোগ হলে), সে সবার শেষের আগে নিজের সারিতে বসে।
- * ⛔ কেবল "ABOS"-এ — বাকি রূপে ড্যাশবোর্ড আগের মতো।
+ * ⛔ কেবল ABOS-এর নিজের পাঁচ রূপে — নকল রূপে ড্যাশবোর্ড আগের মতো।
+ *
+ * ⭐ প্রথম পর্দায় বারোটা — চারটা করে তিন সারি (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts-7-dec "ঠিক আছে")। বক্সগুলো নিজের
+ *   মাপে আঁকা (তিন কলাম, 418px), তাই চার কলামে সেগুলো নিজের মাপেই সাজে আর পুরোটা ছোট হয় (`--board-zoom`, [[viz-fit.js]]) — ভেতরে
+ *   সরে না, কাটে না।
  */
+export const OWN_LOOKS = ['rose', 'navy', 'blue', 'glass', 'material']
+
 export const BOARD_ORDERS = {
     /*
      * ⛔ লাইভ 1.3.7-এ (২১ নভেম্বর ২০২৬) অর্থের প্রথম পর্দায় ওপরে চারটা, নিচে তিনটা, তিন রকম চওড়া — মালিকের নিয়ম "দুই সারি, এক মাপের
@@ -14,42 +20,39 @@ export const BOARD_ORDERS = {
      *   মালিকানার বক্স পূর্বাভাসের পাশে — একটাও হারায়নি।
      */
     'data-fin-board-position': {
-        first: 2,
+        first: 3,
         equal: true,
         rows: [
-            ['fin-receivable', 'fin-payable', 'fin-ratios'],
-            ['fin-cycle', 'fin-fund-trend', 'fin-calendar'],
-            { cols: '1.35fr 1fr 1fr', keys: ['fin-loans', 'fin-margins', 'fin-banks'] },
+            ['fin-receivable', 'fin-payable', 'fin-ratios', 'fin-cycle'],
+            ['fin-fund-trend', 'fin-calendar', 'fin-margins', 'fin-banks'],
+            ['fin-forecast', 'fin-cash-flow', 'fin-wc', 'fin-budget'],
+            { cols: '1.35fr 1fr', keys: ['fin-loans', 'fin-owners'] },
             { cols: '3fr 1fr', keys: ['fund', 'fund-news'] },
-            ['fin-forecast', 'fin-cash-flow', 'fin-owners'],
-            ['fin-wc', 'fin-budget', 'fin-cheques'],
-            ['fin-fdr', 'fin-health', 'fin-flows'],
+            ['fin-cheques', 'fin-fdr', 'fin-health', 'fin-flows'],
         ],
     },
     // ⭐ মজুদ আর বিক্রয়ও এক মাপে (মালিক, ২১ নভেম্বর ২০২৬) — লাইভ/ডেমোতে প্রথম সারি অর্ধেক পর্দার বেশি উঁচু, দ্বিতীয় সারি কাটা পড়ত
     'data-inv-board-trend': {
-        first: 2,
+        first: 3,
         equal: true,
         rows: [
-            ['inv-trend', 'inv-wh', 'inv-cover'],
-            ['inv-roll', 'inv-brand', 'inv-ageing'],
+            ['inv-trend', 'inv-wh', 'inv-cover', 'inv-roll'],
+            ['inv-brand', 'inv-ageing', 'inv-daily-flow', 'inv-health'],
+            ['inv-abc', 'inv-space', 'inv-count', 'inv-otif'],
             ['inv-value-corner'],
-            ['inv-daily-flow', 'inv-health', 'inv-abc'],
-            ['inv-space', 'inv-count', 'inv-otif'],
             ['inv-reorder', 'inv-slow', 'inv-expiry'],
             ['inv-grn', 'inv-transit', 'inv-damage'],
             ['inv-problems'],
         ],
     },
     'data-sales-board-profit': {
-        first: 2,
+        first: 3,
         equal: true,
         rows: [
-            ['sales-ladder', 'sales-target', 'sales-path'],
-            ['sales-branches', 'sales-brands', 'sales-pareto'],
+            ['sales-ladder', 'sales-target', 'sales-path', 'sales-branches'],
+            ['sales-brands', 'sales-pareto', 'sales-pvm', 'sales-o2c'],
+            ['sales-channels', 'sales-retention', 'sales-cei', 'sales-returns'],
             ['sales-glance'],
-            ['sales-pvm', 'sales-o2c', 'sales-channels'],
-            ['sales-retention', 'sales-cei', 'sales-returns'],
             ['sales-sr-targets', 'sales-top-two', 'sales-dealers'],
             ['sales-heat', 'sales-areas'],
             ['sales-products', 'sales-sr-commission'],
@@ -59,7 +62,7 @@ export const BOARD_ORDERS = {
 }
 
 export function arrangeBoards (root = document, orders = BOARD_ORDERS) {
-    if (root.documentElement?.dataset.ui !== 'rose') {
+    if (! OWN_LOOKS.includes(root.documentElement?.dataset.ui)) {
         return null
     }
 
