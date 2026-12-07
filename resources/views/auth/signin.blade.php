@@ -66,7 +66,8 @@
     </svg>
 
     {{-- ⭐ সরু, ছোট বাক্স — মালিকের দেখানো নমুনার মাপে (৩১ অক্টোবর ২০২৬: "slim cuto ekta box … rounde e golden base") --}}
-    <div class="relative mx-auto flex min-h-dvh w-full flex-col justify-center px-4 py-10" style="max-width: 420px;">
+    {{-- ⓘ "আমার ডিভাইস ও লগইন" (নমুনা, পর্দা ২৭) একই জমিনে চওড়া বোর্ড — কার্ড, লোগো, পাদটীকা ছাড়া --}}
+    <div class="relative mx-auto flex min-h-dvh w-full flex-col justify-center px-4 py-10" style="max-width: {{ ($wide ?? false) ? '1032px' : '420px' }};">
 
         {{-- সার্ভার চলছে কিনা — বাক্সের বাইরে, পাতার উপরে বাঁয়ে (মালিক, ৩১ অক্টোবর ২০২৬: "sochol cinnota boxer bahire nupore bampase daw");
              বাক্সটা তাতে আরও ছোট --}}
@@ -117,6 +118,9 @@
         {{-- ⭐ সাদা কার্ড, চারদিকে সোনালি ঢালের গোল পাড় — লোগো, সম্ভাষণ, ফর্ম আর পাদটীকা সব এক বাক্সে।
              ⓘ ঘরের উচ্চতা এখানেই একটু ছোট (৪০px) — `--spacing-field` কেবল এই বাক্সে; ফর্মটা `/login`-এর সাথে একই। --}}
         {{-- ⭐ কার্ড এখন univer.com.bd-এর কাচ — বদলানো যায় ⋮ থেকে; শুরুতে সবচেয়ে স্বচ্ছ (মালিক, ২ ডিসেম্বর ২০২৬; [[signin-glass.css]]) --}}
+        @if ($wide ?? false)
+            <main>@include('auth._card')</main>
+        @else
         <div class="sig-card px-6 pb-5 pt-6" data-sig-card style="--spacing-field: 2.5rem;">
 
         {{-- ব্র্যান্ড — পুরো লকআপ, তারপর সম্ভাষণ --}}
@@ -227,6 +231,7 @@
             </div>
         </footer>
         </div>
+        @endif
     </div>
     {{-- ⭐ লোড হওয়ার পর্দা — পাতা বদলাতে দেরি হলে পুরো জীবন্ত লোগো (মালিক, ১ নভেম্বর ২০২৬: "loding eo Abos er full logo bosbe") --}}
     <div data-abos-loading class="abos-loading" aria-hidden="true"><x-brand.live-logo /></div>

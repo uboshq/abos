@@ -57,6 +57,11 @@ return [
     // "don't ask on this computer for 30 days" (owner's login sample, 7 Dec 2026)
     'two_step_computer_trusted' => 'Computer trusted for 30 days',
     'two_step_computers_forgotten' => 'All trusted computers forgotten',
+    // login sample, phase ga — fingerprint or face, my devices (7 Dec 2026)
+    'two_step_computer_forgotten' => 'One trusted computer forgotten',
+    'two_step_codes_renewed' => 'Eight new backup codes',
+    'passkey_added' => 'Fingerprint or face turned on',
+    'passkey_removed' => 'Fingerprint or face key removed',
     // the profile photo and the phones on the app's profile menu (a6, 20 Oct 2026) — no file bytes in the trail
     'photo_changed' => 'Profile photo changed',
     'photo_removed' => 'Profile photo removed',

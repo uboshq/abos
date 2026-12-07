@@ -1,0 +1,366 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Security;
+
+use App\Core\Engines\Audit\AuditEngine;
+use App\Models\Passkey;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
+use Cose\Algorithm\Manager;
+use Cose\Algorithm\Signature\ECDSA\ES256;
+use Cose\Algorithm\Signature\RSA\RS256;
+use Illuminate\Http\Request;
+use Symfony\Component\Serializer\Encoder\JsonEncode;
+use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
+use Symfony\Component\Serializer\SerializerInterface;
+use Throwable;
+use Webauthn\AttestationStatement\AttestationStatementSupportManager;
+use Webauthn\AttestationStatement\NoneAttestationStatementSupport;
+use Webauthn\AttestationStatement\PackedAttestationStatementSupport;
+use Webauthn\AuthenticatorAssertionResponse;
+use Webauthn\AuthenticatorAssertionResponseValidator;
+use Webauthn\AuthenticatorAttestationResponse;
+use Webauthn\AuthenticatorAttestationResponseValidator;
+use Webauthn\AuthenticatorSelectionCriteria;
+use Webauthn\CeremonyStep\CeremonyStepManagerFactory;
+use Webauthn\CredentialRecord;
+use Webauthn\Denormalizer\WebauthnSerializerFactory;
+use Webauthn\PublicKeyCredential;
+use Webauthn\PublicKeyCredentialCreationOptions;
+use Webauthn\PublicKeyCredentialDescriptor;
+use Webauthn\PublicKeyCredentialParameters;
+use Webauthn\PublicKeyCredentialRequestOptions;
+use Webauthn\PublicKeyCredentialRpEntity;
+use Webauthn\PublicKeyCredentialUserEntity;
+
+/**
+ * ⭐ আঙুল বা মুখ দিয়ে ঢোকা (passkey, WebAuthn Level 3) — মালিকের অনুমোদিত লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬ (পর্দা ৩, ১৪–২০, ২৭)।
+ *
+ * ── কে কী মেলায় ─────────────────────────────────────────────────────────
+ * ⛔ নিজের হাতে লেখা ক্রিপ্টো নয় — যাচাইয়ের সব ধাপ (চ্যালেঞ্জ, origin, RP-আইডির হ্যাশ, সই, গণনা, UV) `web-auth/webauthn-lib`
+ * (5.3.18, সংস্করণ বাঁধা)-এর W3C-র ক্রমে। এখানে কেবল: প্রশ্ন বানানো, সেশনে রাখা, উত্তর মেলাতে লাইব্রেরিকে দেওয়া, আর খাতা।
+ *
+ * ── প্রশ্নটা (challenge) একবারের, দুই মিনিটের ──────────────────────────
+ * ৩২ বাইট এলোমেলো, সেশনে (সার্ভারের ভিতরে; ব্রাউজারে কেবল প্রশ্নটা যায়)। ⛔ মেলানোর সময় **`pull`** — ভুল হোক বা ঠিক, প্রশ্নটা
+ * আর থাকে না, তাই একই উত্তর দ্বিতীয়বার চলে না; দুই মিনিট পেরোলে মেলানোর আগেই বাতিল।
+ *
+ * ── খাতায় কী থাকে ───────────────────────────────────────────────────────
+ * কেবল **সর্বজনীন চাবি** আর গণনা (`passkeys.source`)। মুখ বা আঙুলের ছবি কম্পিউটারের বাইরে কখনো আসে না — সেটাই WebAuthn-এর
+ * নকশা। ডাটাবেজ ফাঁসে কোনো চাবি নকল করা যায় না: গোপন অংশটা কম্পিউটারের চিপে।
+ *
+ * ── ⓘ কেন এক ধাপেই পুরো লগইন ──────────────────────────────────────────
+ * passkey নিজেই দুই প্রমাণ: যন্ত্রটা হাতে আছে (চাবি), আর মানুষটা নিজে (আঙুল/মুখ/PIN — `userVerification: required`)।
+ * NIST SP 800-63B এটাকে বহু-ধাপের প্রমাণ (AAL2) ধরে, তাই দুই ধাপ চালু থাকলেও আলাদা ছয় অঙ্ক চাওয়া হয় না।
+ */
+final class PasskeyService
+{
+    /** সেশনের ঘর — বসানোর প্রশ্ন (মানুষটার) আর ঢোকার প্রশ্ন (নাম জানার আগে) */
+    public const REGISTER = 'passkey.register';
+
+    public const LOGIN = 'passkey.login';
+
+    /** প্রশ্নের আয়ু — দুই মিনিট; কম্পিউটারের জানালাকে বলা হয় এক মিনিট */
+    public const TTL_SECONDS = 120;
+
+    public const TIMEOUT_MS = 60000;
+
+    /** একজনের কয়টা চাবি — অফিসের, বাসার, ফোনের … বিশটা যথেষ্ট; সীমা না থাকলে খাতা ভরানো যেত */
+    public const MAX_PER_USER = 20;
+
+    private ?SerializerInterface $serializer = null;
+
+    public function __construct(private readonly AuditEngine $audit) {}
+
+    /**
+     * চালু করার প্রশ্ন — ব্রাউজারের `navigator.credentials.create()`-এর জন্য JSON (বাইটগুলো base64url)।
+     *
+     * ⓘ `residentKey: required` — চাবিটা কম্পিউটারেই নাম মনে রাখে, তাই পরের বার নাম না লিখেই ঢোকা যায় (পর্দা ৩, ১৭)।
+     * ⓘ একই কম্পিউটারে দ্বিতীয়বার নয় — আগের চাবিগুলো `excludeCredentials`-এ।
+     *
+     * @return array<string, mixed>
+     */
+    public function registrationOptions(User $user, Request $request): array
+    {
+        $options = PublicKeyCredentialCreationOptions::create(
+            PublicKeyCredentialRpEntity::create((string) config('app.name', 'ABOS'), $this->rpId($request)),
+            PublicKeyCredentialUserEntity::create(
+                (string) ($user->login_id ?: ($user->email ?: $user->name)),
+                $this->handle($user),
+                (string) $user->name,
+            ),
+            random_bytes(32),
+            [
+                PublicKeyCredentialParameters::createPk(-7),   // ES256 — Windows Hello, Touch ID, Android
+                PublicKeyCredentialParameters::createPk(-257), // RS256 — পুরনো Windows Hello
+            ],
+            AuthenticatorSelectionCriteria::create(
+                null,
+                AuthenticatorSelectionCriteria::USER_VERIFICATION_REQUIREMENT_REQUIRED,
+                AuthenticatorSelectionCriteria::RESIDENT_KEY_REQUIREMENT_REQUIRED,
+            ),
+            PublicKeyCredentialCreationOptions::ATTESTATION_CONVEYANCE_PREFERENCE_NONE,
+            $user->passkeys()->get()->map(fn (Passkey $key): PublicKeyCredentialDescriptor => $this->record($key)->getPublicKeyCredentialDescriptor())->all(),
+            self::TIMEOUT_MS,
+        );
+
+        $json = $this->serializer()->serialize($options, 'json', $this->context());
+        $request->session()->put(self::REGISTER, ['json' => $json, 'user' => $user->getKey(), 'at' => now()->getTimestamp()]);
+
+        return (array) json_decode($json, true, 32, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * চালু করা — উত্তরটা মিললে চাবি খাতায়।
+     *
+     * @param  array<string, mixed>  $payload  ব্রাউজারের `PublicKeyCredential` (JSON)
+     *
+     * @throws PasskeyRefused প্রশ্ন নেই/পুরনো, উত্তর মেলেনি, বা সীমা পূর্ণ
+     */
+    public function register(User $user, Request $request, array $payload, string $label): Passkey
+    {
+        $options = $this->take($request, self::REGISTER, PublicKeyCredentialCreationOptions::class, $user);
+
+        if ($user->passkeys()->count() >= self::MAX_PER_USER) {
+            throw new PasskeyRefused('limit');
+        }
+
+        try {
+            $credential = $this->credential($payload);
+            $response = $credential->response;
+
+            if (! $response instanceof AuthenticatorAttestationResponse) {
+                throw new PasskeyRefused('shape');
+            }
+
+            $record = AuthenticatorAttestationResponseValidator::create($this->ceremonies($request)->creationCeremony())
+                ->check($response, $options, $this->host($request));
+        } catch (PasskeyRefused $refused) {
+            throw $refused;
+        } catch (Throwable $e) {
+            throw new PasskeyRefused('verify', $e);
+        }
+
+        $id = $record->publicKeyCredentialId;
+
+        // ⛔ একই চাবি দুইবার নয় (অন্য কারো নামেও নয়) — `credential_hash` unique
+        if (Passkey::query()->where('credential_hash', hash('sha256', $id))->exists()) {
+            throw new PasskeyRefused('duplicate');
+        }
+
+        $key = Passkey::query()->create([
+            'user_id' => $user->getKey(),
+            'credential_hash' => hash('sha256', $id),
+            'credential_id' => $this->b64u($id),
+            'source' => $this->serializer()->serialize($record, 'json', $this->context()),
+            'sign_count' => $record->counter,
+            'label' => mb_substr($label, 0, 120),
+            'aaguid' => $record->aaguid->toRfc4122(),
+            'last_used_at' => now(),
+        ]);
+
+        $this->audit->recordAction($user, 'passkey_added', $key->label);
+
+        return $key;
+    }
+
+    /**
+     * ঢোকার প্রশ্ন — নাম ছাড়া (`allowCredentials` খালি): কম্পিউটার নিজেই দেখায় এই ঠিকানার কোন চাবি তার কাছে আছে।
+     * ⓘ নাম চাইলে "এই নামের চাবি আছে কি না" বাইরে বলা হত — অচেনা মানুষের কাছে সেটাও একটা খবর।
+     *
+     * @return array<string, mixed>
+     */
+    public function loginOptions(Request $request): array
+    {
+        $options = PublicKeyCredentialRequestOptions::create(
+            random_bytes(32),
+            $this->rpId($request),
+            [],
+            PublicKeyCredentialRequestOptions::USER_VERIFICATION_REQUIREMENT_REQUIRED,
+            self::TIMEOUT_MS,
+        );
+
+        $json = $this->serializer()->serialize($options, 'json', $this->context());
+        $request->session()->put(self::LOGIN, ['json' => $json, 'user' => null, 'at' => now()->getTimestamp()]);
+
+        return (array) json_decode($json, true, 32, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * ঢোকা — উত্তর মিললে মানুষটা; গণনা আর শেষ ব্যবহার বসে।
+     *
+     * ⛔ বন্ধ অ্যাকাউন্ট ঢোকে না — চাবি থাকলেও। ⛔ গণনা পেছালে (নকল করা চাবির চিহ্ন) লাইব্রেরি ফেরায় ([[CheckCounter]])।
+     *
+     * @param  array<string, mixed>  $payload
+     *
+     * @throws PasskeyRefused
+     */
+    public function login(Request $request, array $payload): User
+    {
+        $options = $this->take($request, self::LOGIN, PublicKeyCredentialRequestOptions::class, null);
+
+        try {
+            $credential = $this->credential($payload);
+            $response = $credential->response;
+
+            if (! $response instanceof AuthenticatorAssertionResponse) {
+                throw new PasskeyRefused('shape');
+            }
+
+            $key = Passkey::query()->where('credential_hash', hash('sha256', $credential->rawId))->first();
+
+            if ($key === null) {
+                throw new PasskeyRefused('unknown');
+            }
+
+            $record = AuthenticatorAssertionResponseValidator::create($this->ceremonies($request)->requestCeremony())
+                ->check($this->record($key), $response, $options, $this->host($request), $this->handle($key->user));
+        } catch (PasskeyRefused $refused) {
+            throw $refused;
+        } catch (Throwable $e) {
+            throw new PasskeyRefused('verify', $e);
+        }
+
+        $user = $key->user;
+
+        if ($user === null || ! $user->is_active) {
+            throw new PasskeyRefused('inactive');
+        }
+
+        $key->forceFill([
+            'source' => $this->serializer()->serialize($record, 'json', $this->context()),
+            'sign_count' => $record->counter,
+            'last_used_at' => now(),
+        ])->save();
+
+        return $user;
+    }
+
+    /** @return Collection<int, Passkey> নতুন ব্যবহার আগে */
+    public function liveFor(User $user): Collection
+    {
+        return $user->passkeys()->latest('last_used_at')->get();
+    }
+
+    public function has(User $user): bool
+    {
+        return $user->passkeys()->exists();
+    }
+
+    /** একটা চাবি বাতিল — "আমার ডিভাইস"-এর "বাতিল"। ⛔ কেবল নিজের; অন্যের public_id → false */
+    public function forget(User $user, string $publicId): bool
+    {
+        $key = $user->passkeys()->where('public_id', $publicId)->first();
+
+        if ($key === null) {
+            return false;
+        }
+
+        $key->delete();
+        $this->audit->recordAction($user, 'passkey_removed', $key->label);
+
+        return true;
+    }
+
+    /**
+     * ⛔ প্রশ্নটা তুলে নেওয়া (`pull`) — একবারই; পুরনো বা অন্য মানুষের হলে বাতিল।
+     *
+     * @template T of object
+     *
+     * @param  class-string<T>  $class
+     * @return T
+     */
+    private function take(Request $request, string $key, string $class, ?User $user): object
+    {
+        $held = $request->session()->pull($key);
+
+        if (! is_array($held) || ! is_string($held['json'] ?? null)) {
+            throw new PasskeyRefused('no_challenge');
+        }
+
+        if ((int) ($held['at'] ?? 0) < now()->getTimestamp() - self::TTL_SECONDS) {
+            throw new PasskeyRefused('expired');
+        }
+
+        if ($user !== null && (int) ($held['user'] ?? 0) !== (int) $user->getKey()) {
+            throw new PasskeyRefused('no_challenge');
+        }
+
+        return $this->serializer()->deserialize($held['json'], $class, 'json');
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function credential(array $payload): PublicKeyCredential
+    {
+        $json = json_encode($payload, JSON_THROW_ON_ERROR);
+
+        return $this->serializer()->deserialize($json, PublicKeyCredential::class, 'json');
+    }
+
+    private function record(Passkey $key): CredentialRecord
+    {
+        return $this->serializer()->deserialize($key->source, CredentialRecord::class, 'json');
+    }
+
+    /**
+     * মানুষটার চাবি-পরিচয় (user handle) — public_id, সংখ্যার আইডি নয়: কম্পিউটারে জমা থাকে, তাই ভিতরের নম্বর বাইরে যায় না।
+     */
+    private function handle(?User $user): string
+    {
+        return (string) $user?->public_id;
+    }
+
+    /**
+     * RP-আইডি — পাতার নিজের ঠিকানা (demo.… বা erp.…), পোর্ট ছাড়া। ⓘ `APP_URL`-এর উপর নয়: একই কোড দুই ঠিকানায় চলে।
+     */
+    private function rpId(Request $request): string
+    {
+        return $request->getHost();
+    }
+
+    private function host(Request $request): string
+    {
+        return $request->getHost();
+    }
+
+    private function ceremonies(Request $request): CeremonyStepManagerFactory
+    {
+        $factory = new CeremonyStepManagerFactory;
+
+        // ⓘ কেবল এই পাতার নিজের origin (স্কিম+ঠিকানা+পোর্ট) চলে; localhost-এ http-ও (পরীক্ষা)
+        $factory->setAllowedOrigins([$request->getSchemeAndHttpHost()]);
+        $factory->setAttestationStatementSupportManager($this->formats());
+
+        return $factory;
+    }
+
+    private function serializer(): SerializerInterface
+    {
+        return $this->serializer ??= (new WebauthnSerializerFactory($this->formats()))->create();
+    }
+
+    /**
+     * কোন প্রমাণ-রূপ চলে — `none` (আমরা `attestation: none` চাই, ব্রাউজার নির্মাতার পরিচয় মুছে দেয়) আর `packed` (কিছু
+     * নিরাপত্তা-চাবি তবু নিজের সই পাঠায়)। ⓘ নির্মাতার তালিকা (FIDO MDS) মেলানো হয় না — কোন কোম্পানির যন্ত্র তা জানার দরকার
+     * নেই, কেবল চাবিটা একই থাকা।
+     */
+    private function formats(): AttestationStatementSupportManager
+    {
+        return new AttestationStatementSupportManager([
+            new NoneAttestationStatementSupport,
+            PackedAttestationStatementSupport::create(Manager::create()->add(ES256::create(), RS256::create())),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function context(): array
+    {
+        return [AbstractObjectNormalizer::SKIP_NULL_VALUES => true, JsonEncode::OPTIONS => JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES];
+    }
+
+    private function b64u(string $bytes): string
+    {
+        return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
+    }
+}

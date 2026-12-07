@@ -12,6 +12,9 @@
         forgot_ask                পর্দা ৬         [[auth.card.forgot-ask]]
         forgot_code               পর্দা ৭         [[auth.card.forgot-code]]
         forgot_new                পর্দা ৮         [[auth.card.forgot-new]]
+        passkey_first             পর্দা ১৭/১৮/২০  [[auth.card.passkey-first]] ([[LoginController::card()]])
+        passkey_offer / _on       পর্দা ১৪–১৫ / ১৬ [[auth.card.passkey-offer]] / [[auth.card.passkey-on]] ([[PasskeyController]])
+        devices                   পর্দা ২৭        [[auth.card.devices]] — চওড়া বোর্ড
 --}}
 @switch($step ?? 'sign_in')
     @case('locked')
@@ -37,6 +40,18 @@
         @break
     @case('forgot_new')
         @include('auth.card.forgot-new')
+        @break
+    @case('passkey_first')
+        @include('auth.card.passkey-first')
+        @break
+    @case('passkey_offer')
+        @include('auth.card.passkey-offer')
+        @break
+    @case('passkey_on')
+        @include('auth.card.passkey-on')
+        @break
+    @case('devices')
+        @include('auth.card.devices')
         @break
     @default
         @include('auth._form')

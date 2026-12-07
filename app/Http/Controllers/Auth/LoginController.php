@@ -8,14 +8,18 @@ use App\Core\Security\CredentialCheck;
 use App\Core\Security\LoginLock;
 use App\Core\Security\MfaCodeRequired;
 use App\Core\Security\MfaService;
+use App\Core\Security\PasskeyRefused;
+use App\Core\Security\PasskeyService;
 use App\Core\Security\TrustedComputers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Assistant\Support\Device;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -55,6 +59,7 @@ class LoginController extends Controller
         private readonly LoginLock $lock,
         private readonly MfaService $mfa,
         private readonly TrustedComputers $trusted,
+        private readonly PasskeyService $passkeys,
     ) {}
 
     /**
@@ -112,7 +117,26 @@ class LoginController extends Controller
             return ['step' => 'two_step', 'who' => $who];
         }
 
-        return ['step' => $request->query('via') === 'authenticator' ? 'authenticator' : 'sign_in'];
+        if ($request->query('via') === 'authenticator') {
+            return ['step' => 'authenticator'];
+        }
+
+        /*
+         * ⭐ পরের দিন — নাম মনে আছে, আর সেই মানুষের আঙুল/মুখ চালু: বড় বোতাম এখন সেটাই, পাসওয়ার্ড নিচে (নমুনা, পর্দা ১৭)।
+         * ⓘ কেবল "মনে রাখুন"-এর এনক্রিপ্ট করা কুকি থেকে — সার্ভারের বসানো, এই ব্রাউজারেরই; টাইপ করা অচেনা নাম দিয়ে "এর চাবি
+         * আছে কি না" কখনো জানা যায় না। ভুল পাসওয়ার্ডের পরে (ভুলের বার্তা) আর `?other=1`-এ সাধারণ কার্ড।
+         */
+        $remembered = (string) $request->cookie(self::REMEMBERED_ID, '');
+
+        if ($remembered !== '' && $request->query('other') !== '1' && ! $request->session()->has('errors')) {
+            $who = $this->credentials->identify($remembered);
+
+            if ($who !== null && $who->is_active && $this->passkeys->has($who)) {
+                return ['step' => 'passkey_first', 'who' => $who, 'typed' => $remembered];
+            }
+        }
+
+        return ['step' => 'sign_in'];
     }
 
     public function store(Request $request): RedirectResponse
@@ -123,6 +147,8 @@ class LoginController extends Controller
             'remember' => ['nullable', 'boolean'],
             // ⭐ "এই কম্পিউটারে ৩০ দিন আর চাইবে না" — টিক শুরুতে খালি (মালিকের নমুনা, পর্দা ১১)
             'trust' => ['nullable', 'boolean'],
+            // ⓘ ব্রাউজার বলল এই কম্পিউটারে আঙুল/মুখের তালা আছে — তবেই ঢোকার পরে প্রস্তাব (পর্দা ১৪; [[offersPasskey()]])
+            'passkey_ok' => ['nullable', 'boolean'],
         ]);
 
         // ⓘ নতুন চেষ্টা মানে পুরনো অপেক্ষা আর তালার পর্দা শেষ — নইলে অন্য নামে ঢুকতে গেলেও আগের মানুষের কোডের ঘর আসত
@@ -180,6 +206,7 @@ class LoginController extends Controller
                     'user' => $user->getKey(),
                     'identifier' => $credentials['identifier'],
                     'remember' => (bool) ($credentials['remember'] ?? false),
+                    'passkey_ok' => (bool) ($credentials['passkey_ok'] ?? false),
                     'until' => now()->addMinutes(self::PENDING_MINUTES)->getTimestamp(),
                 ]);
             }
@@ -208,7 +235,7 @@ class LoginController extends Controller
             $this->trusted->trust($user, $request, Device::name($request->userAgent()));
         }
 
-        return $this->finish($request, $user, $credentials['identifier'], (bool) ($credentials['remember'] ?? false));
+        return $this->finish($request, $user, $credentials['identifier'], (bool) ($credentials['remember'] ?? false), (bool) ($credentials['passkey_ok'] ?? false));
     }
 
     /**
@@ -259,7 +286,42 @@ class LoginController extends Controller
             $this->trusted->trust($user, $request, Device::name($request->userAgent()));
         }
 
-        return $this->finish($request, $user, $identifier, (bool) ($pending['remember'] ?? false));
+        return $this->finish($request, $user, $identifier, (bool) ($pending['remember'] ?? false), (bool) ($pending['passkey_ok'] ?? false));
+    }
+
+    /**
+     * ⭐ আঙুল বা মুখ — প্রশ্ন (নমুনা, পর্দা ৩, ১৭, ১৮)। ⓘ নাম ছাড়া; কম্পিউটার নিজেই নিজের চাবি দেখায় ([[PasskeyService::loginOptions()]])।
+     */
+    public function passkeyOptions(Request $request): JsonResponse
+    {
+        return response()->json($this->passkeys->loginOptions($request));
+    }
+
+    /**
+     * ⭐ আঙুল বা মুখ — উত্তর মিলল তো ভিতরে (পর্দা ১৯-এর আগের ধাপ), না মিললে পর্দা ২০।
+     *
+     * ⛔ পর্দায় একটাই বার্তা — কোন চাবি অচেনা বা কোন অ্যাকাউন্ট বন্ধ, তা বলা হয় না ([[PasskeyRefused]])। ⓘ ব্যর্থতা
+     * `login_history`-তে বসে না: সেটা পাসওয়ার্ডের তালা গোনে, আর চাবির পরিচয় (যা গোপন নয়) দিয়ে ভুল সই পাঠিয়ে অন্যের
+     * পাসওয়ার্ড-তালা নামিয়ে দেওয়া যেত। রুটের throttle-ই দেয়াল।
+     */
+    public function passkey(Request $request): JsonResponse
+    {
+        try {
+            $user = $this->passkeys->login($request, (array) $request->json()->all());
+        } catch (PasskeyRefused $refused) {
+            Log::info('passkey sign-in refused', ['reason' => $refused->reason, 'ip' => $request->ip()]);
+
+            return response()->json(['message' => __('auth.card.passkey_failed')], 422);
+        }
+
+        $request->session()->forget([self::PENDING, self::LOCKED]);
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        $this->credentials->recordSuccess((string) ($user->login_id ?: ($user->email ?: $user->name)), $user);
+
+        return response()->json(['redirect' => redirect()->intended(route('dashboard'))->getTargetUrl()]);
     }
 
     /**
@@ -322,7 +384,7 @@ class LoginController extends Controller
     /**
      * ঢোকানো — সব দরজার শেষ ধাপ এক জায়গায়: সেশন, "মনে রাখুন", খাতা।
      */
-    private function finish(Request $request, User $user, string $identifier, bool $remember): RedirectResponse
+    private function finish(Request $request, User $user, string $identifier, bool $remember, bool $passkeyOk = false): RedirectResponse
     {
         Auth::login($user, $remember);
         $request->session()->regenerate();
@@ -347,7 +409,24 @@ class LoginController extends Controller
          */
         $this->credentials->recordSuccess($identifier, $user);
 
+        if ($this->offersPasskey($user, $passkeyOk)) {
+            return redirect()->route('passkey.offer');
+        }
+
         return redirect()->intended(route('dashboard'));
+    }
+
+    /**
+     * ⭐ "পরের বার Windows Hello দিয়ে ঢুকবেন?" — পাসওয়ার্ডে ঢোকার পরে একবার (মালিকের নমুনা, পর্দা ১৪)।
+     *
+     * ⓘ কেবল যখন ব্রাউজার নিজে বলেছে এই কম্পিউটারে আঙুল/মুখ/PIN-এর তালা আছে (`passkey_ok`, ফর্মের লুকানো ঘর —
+     * `isUserVerifyingPlatformAuthenticatorAvailable()`); নেই তো প্রশ্নও নেই, কারণ "হ্যাঁ" চাপলে কিছুই হত না।
+     * ⛔ "আর জিজ্ঞেস করবেন না" (`passkey_offer_off_at`) চিরকালের — প্রোফাইল › আমার ডিভাইস থেকে নিজে চালু করা যায়।
+     * ⓘ যেতে-চাওয়া ঠিকানা (`url.intended`) সেশনে থেকে যায় — প্রস্তাবের পরে সেখানেই।
+     */
+    private function offersPasskey(User $user, bool $passkeyOk): bool
+    {
+        return $passkeyOk && $user->getAttribute('passkey_offer_off_at') === null;
     }
 
     public function destroy(Request $request): RedirectResponse

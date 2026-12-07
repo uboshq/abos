@@ -78,7 +78,7 @@ final class ProfilePageController extends Controller
         ]);
     }
 
-    /** @return array{password_url: ?string, two_step: bool, two_step_url: ?string, sessions_url: ?string} */
+    /** @return array{password_url: ?string, two_step: bool, two_step_url: ?string, sessions_url: ?string, devices_url: ?string} */
     private function security(User $user): array
     {
         $route = fn (string $name): ?string => \Illuminate\Support\Facades\Route::has($name) ? route($name) : null;
@@ -89,6 +89,8 @@ final class ProfilePageController extends Controller
             'two_step' => $user->getAttribute('mfa_confirmed_at') !== null,
             'two_step_url' => $route('mfa'),
             'sessions_url' => $route('governance.session.index') ?? $route('session.index'),
+            // ⭐ আমার ডিভাইস ও লগইন — আঙুল/মুখ, ফোন, বিশ্বস্ত কম্পিউটার, ব্যাকআপ কোড (লগইনের নমুনা ৭ ডিসেম্বর ২০২৬, পর্দা ২৭)
+            'devices_url' => $route('me.devices'),
         ];
     }
 

@@ -72,7 +72,7 @@ html.sig-dark .sig-card input { color: #0b2a31 !important; }
  *   কাঠামো নমুনার (লেবেল বাক্সের ভেতরে, চোখ + তালা, "অথবা", আইকনের সারি, ছয় ঘর, শক্তি-মাপক); রং আর বোতাম ABOS-এর
  *   কাচের কার্ডের (গাঢ় বোতাম #0B2A31, মালিক ১ অক্টোবর ২০২৬)। ⓘ সব রং সাদায় AA পাশ করে (লেখা ≥ 4.5:1)।
  */
-.sig-card { --sig-ink: #0b2a31; --sig-muted: #46646c; --sig-line: #cddde2; --sig-accent: #0a6f86; --sig-accent-soft: #d8eef3; }
+.sig-card, .sig-board { --sig-ink: #0b2a31; --sig-muted: #46646c; --sig-line: #cddde2; --sig-accent: #0a6f86; --sig-accent-soft: #d8eef3; }
 
 /* ── লেবেল বাক্সের ভেতরে ── */
 .sig-fl { position: relative; margin-top: 14px; }
@@ -221,3 +221,65 @@ html.sig-dark .sig-card button.sig-link { color: #fff; text-decoration: underlin
 .sig-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 html.sig-dark .sig-card :is(.sig-ghost span, .sig-codes code) { color: var(--sig-ink) !important; text-shadow: none !important; }
 html.sig-dark .sig-card .sig-key { color: #fff; }
+
+/* ── ⭐ আঙুল বা মুখ, আমার ডিভাইস (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ৩, ১৪–১৮, ২০, ২৭) ── */
+.sig-opt { color: var(--sig-accent); }
+.sig-opt.is-sel { border-color: var(--sig-accent); box-shadow: 0 0 0 3px var(--sig-accent-soft); }
+.sig-chooser { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.sig-chooser button {
+    display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--sig-line);
+    border-radius: 10px; background: var(--sig-accent-soft); color: var(--sig-ink); font: inherit; font-size: 13px; font-weight: 500;
+    cursor: pointer; touch-action: manipulation;
+}
+.sig-chooser button svg { color: var(--sig-accent); }
+.sig-chooser button:hover { border-color: var(--sig-accent); }
+.sig-chooser button:focus-visible, .sig-bb:focus-visible, .sig-rd:focus-visible { outline: 2px solid var(--sig-accent); outline-offset: 2px; }
+.sig-go--big { gap: 8px; }
+.sig-wait { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 6px 4px; text-align: center; font-size: 13px; line-height: 1.6; color: var(--sig-ink); }
+.sig-spin { width: 34px; height: 34px; border: 3px solid var(--sig-line); border-top-color: var(--sig-accent); border-radius: 50%; animation: sig-turn 1s linear infinite; }
+@keyframes sig-turn { to { transform: rotate(360deg); } }
+.sig-bigic--lg { width: 72px; height: 72px; }
+.sig-fg { margin-top: 8px; text-align: end; }
+.sig-okstate { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0 6px; }
+.sig-tick { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 8px; border-radius: 50%; background: #15803d; color: #fff; font-size: 30px; box-shadow: 0 0 0 8px #dcfce7; }
+
+.sig-board { overflow: hidden; border-radius: 16px; background: #fff; color: #0f172a; box-shadow: 0 16px 40px rgb(15 23 42 / .12); }
+.sig-bh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 20px; border-bottom: 1px solid #e2e8f0; }
+.sig-bh h1 { font-size: 14px; font-weight: 500; color: #475569; }
+.sig-bh h1 b { color: #0f172a; font-weight: 700; }
+.sig-bb {
+    min-height: 34px; padding: 6px 14px; border: 0; border-radius: 8px; background: #0b2a31; color: #fff; font: inherit; font-size: 13px;
+    font-weight: 600; cursor: pointer; touch-action: manipulation;
+}
+.sig-bb:disabled { opacity: .6; cursor: progress; }
+.sig-bb-err { margin-top: 6px; max-width: 320px; font-size: 12.5px; color: #b91c1c; }
+.sig-board-note { margin: 12px 20px 0; }
+.sig-table { overflow-x: auto; }
+.sig-table table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.sig-table th { padding: 10px 20px; border-bottom: 1px solid #e2e8f0; text-align: start; font-size: 12px; font-weight: 600; color: #64748b; white-space: nowrap; }
+.sig-table td { padding: 12px 20px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+.sig-table td:last-child { text-align: end; }
+.sig-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--sig-accent-soft); color: #0b4f5c; font-size: 12px; white-space: nowrap; }
+.sig-rd { min-height: 28px; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: #b91c1c; cursor: pointer; text-decoration: none; }
+.sig-rd:hover { text-decoration: underline; }
+.sig-rd--go { color: var(--sig-accent); }
+.sig-bf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 14px 20px; font-size: 13px; color: #475569; }
+.sig-codes-new summary { list-style: none; display: inline; }
+.sig-codes-new summary::-webkit-details-marker { display: none; }
+.sig-codes-new form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.sig-codes-new label { font-size: 12.5px; color: #475569; }
+.sig-codes-new input { min-height: 34px; padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 13.5px; }
+.sig-codes-new input[aria-invalid='true'] { border-color: #dc2626; }
+@media (prefers-reduced-motion: reduce) {
+    .sig-spin { animation-duration: 3s; }
+}
+html.sig-dark .sig-card :is(.sig-chooser button, .sig-wait) { text-shadow: none !important; }
+html.sig-dark .sig-card .sig-chooser button { color: var(--sig-ink) !important; }
+html.sig-dark .sig-card .sig-wait { color: #fff; }
+html.sig-dark .sig-board, html.sig-dark .sig-board * { text-shadow: none !important; }
+html.sig-dark .sig-card .sig-err span { color: #b91c1c !important; text-shadow: none !important; }
+/* ⓘ web-design-guidelines (ধাপ গ): সংখ্যা/তারিখের ঘর সমান-চওড়া অঙ্কে, লম্বা নাম ভাঙে, ছোট বোতামের hover */
+.sig-table td { font-variant-numeric: tabular-nums; }
+.sig-table td:first-child { overflow-wrap: anywhere; min-width: 9rem; }
+.sig-bb:hover:not(:disabled) { opacity: .9; }
+.sig-table { position: relative; } /* ⓘ sr-only শিরোনাম যেন বোর্ডের বাইরে পাতা চওড়া না করে (390px) */
