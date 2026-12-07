@@ -151,6 +151,8 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'sales.portal.login.attempt' => 'dealer portal sign in',
         'sales.portal.logout' => 'dealer portal sign out',
         'system_admin.import.check' => 'dry run of an import, writes nothing',
+        'sales_intel.connect.import.check' => 'Sales Intelligence master import: dry run of the file (outlets/routes/team), keeps the checked rows in the session, writes nothing; the rows land only at import.apply, which is master data (no paper, no money; si tables have no branch)',
+        'sales_intel.connect.import.reset' => 'Sales Intelligence master import: forgets the checked file kept in the session; writes nothing',
         'system_admin.look.import' => 'appearance import',
         'system_admin.module.branches.apply' => 'writes the listed on/off module switches (settings of companies or branches) after the preview; no paper, no money',
         'system_admin.module.branches.preview' => 'lists the module switches that would change, writes nothing',

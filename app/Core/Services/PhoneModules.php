@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Services;
 
+use App\Core\Licence\LicensedModules;
 use App\Core\Module\ModuleDefinition;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Support\CompanyContext;
@@ -173,6 +174,11 @@ final class PhoneModules
         }
 
         if (! $module->essential && ! $this->settings->get($this->switches->forModule($code), true)) {
+            return false;
+        }
+
+        // ⭐ লাইসেন্সে নেই — ফোনেও নেই (নমুনা v4: "শুধু সেলস ইন্টেলিজেন্স নিলে অ্যাপে শুধু এই অংশ"; [[LicensedModules]])
+        if (! app(LicensedModules::class)->covers($code, $module->essential)) {
             return false;
         }
 

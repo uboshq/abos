@@ -319,6 +319,14 @@ class SyncEngine {
      * no signal. `AttendanceSync::acceptsPush()` has been true all along.
      */
     'Attendance',
+
+    /*
+     * সেলস ইন্টেলিজেন্সের এন্ট্রি — docs/Contract §১১ (মালিক, ৫ ডিসেম্বর
+     * ২০২৬, নমুনা v4-এর পর্দা ২২)। হাজিরার মতোই "কেবল অর্ডার"-এর বাইরে:
+     * নম্বর নেই, মজুদ নড়ে না, খাতায় দাখিলা নেই, টাকা সার্ভারের দরে।
+     * `EntrySync::acceptsPush()` true।
+     */
+    'SalesIntelEntry',
   };
 
   /// Queue one offline create/update, then try to push immediately.

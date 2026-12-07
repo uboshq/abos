@@ -53,6 +53,16 @@
                         <dd class="font-medium">{{ $licence->buyer }}</dd>
                     </div>
 
+                    {{-- ⭐ সংস্করণ — কোন মডিউল কেনা (৫ ডিসেম্বর ২০২৬; [[LicensedModules]]) --}}
+                    <div class="flex items-center justify-between gap-4 px-4 py-2.5">
+                        <dt class="text-(--color-ink-muted)">{{ __('core.licence.edition') }}</dt>
+                        <dd class="font-medium">
+                            {{ $licence->modules !== null
+                                ? __('core.licence.edition_modules', ['list' => implode(', ', $licence->modules)])
+                                : __('core.licence.editions.'.$licence->edition) }}
+                        </dd>
+                    </div>
+
                     <div class="flex items-center justify-between gap-4 px-4 py-2.5">
                         <dt class="text-(--color-ink-muted)">{{ __('core.licence.expires_on') }}</dt>
                         <dd class="font-medium">

@@ -66,6 +66,8 @@ class AppColors {
     'promotion': Color(0xFFDB2777),
     'credit_control': Color(0xFF9F1239),
     'notification': Color(0xFF155E75),
+    // ⭐ সেলস ইন্টেলিজেন্স — ওয়েবের একই আকাশি (tokens.css `--color-module-sales_intel` #075985; ৫ ডিসেম্বর ২০২৬)
+    'sales_intel': Color(0xFF075985),
   };
 
   static Color moduleColor(String code) => module[code] ?? primary;

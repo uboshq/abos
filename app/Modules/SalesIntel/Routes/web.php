@@ -132,10 +132,22 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     // ⭐ নমুনা v4-এর পর্দা ১৩ — আজকের কাজ (অনুমতি controller-এ)
     Route::get('/today', [TodayController::class, 'index'])->name('today.index');
 
-    // ⭐ fe/si-connect: API চাবি, ABOS সংযোগ, Excel আমদানি (abos-20) — দুই শাখা মেলার আগে ফাইলটা না-ও থাকতে পারে
+    // ⭐ সংযোগ — API চাবি, ABOS সংযোগ, Excel আমদানি (নমুনা v4-এর পর্দা ১৯–২১; সমন্বয়কের অংশ, ৫ ডিসেম্বর ২০২৬) — `{page}`-এর আগে
     if (is_file(__DIR__.'/connect.php')) {
         require __DIR__.'/connect.php';
     }
 
     Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
+});
+
+/*
+ * ⭐ ডিপোর সম্মতি — লগইন ছাড়া পাতা (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬; পরিকল্পনার গ-৩)।
+ * ⓘ খোলেন ডিপোর মালিক — তাঁর এই কোম্পানিতে লগইন নেই আর লাগবেও না। চাবি = ৪৮ অক্ষরের টোকেন (ডাটাবেজে কেবল sha256),
+ *   রুটেই আকার বাঁধা; GET কেবল দেখায়, POST কেবল ঐ একটা চাবির সম্মতি বদলায় ("হ্যাঁ" বা বন্ধ) — আর কিছু নয়।
+ */
+Route::prefix('sales-intel/consent')->middleware('throttle:30,1,si-consent')->group(function () {
+    Route::get('/{token}', [\App\Modules\SalesIntel\Http\Controllers\Connect\ConsentController::class, 'show'])
+        ->where('token', '[A-Za-z0-9]{48}')->name('consent.show');
+    Route::post('/{token}', [\App\Modules\SalesIntel\Http\Controllers\Connect\ConsentController::class, 'answer'])
+        ->where('token', '[A-Za-z0-9]{48}')->name('consent.answer');
 });
