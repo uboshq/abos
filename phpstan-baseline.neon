@@ -613,18 +613,6 @@ parameters:
 			path: app/Modules/Inventory/Models/Batch.php
 
 		-
-			message: '#^Access to an undefined property App\\Modules\\Inventory\\Models\\StockTransferLine\:\:\$entered_qty\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Modules/Inventory/Models/StockTransferLine.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Inventory\\Models\\StockTransferLine\:\:\$entered_unit_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Inventory/Models/StockTransferLine.php
-
-		-
 			message: '#^Method App\\Modules\\Inventory\\Reports\\StockReports\:\:productName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
 			identifier: return.type
 			count: 1
@@ -757,34 +745,10 @@ parameters:
 			path: app/Modules/Purchase/Models/PurchaseBill.php
 
 		-
-			message: '#^Access to an undefined property App\\Modules\\Purchase\\Models\\PurchaseBillLine\:\:\$entered_qty\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Modules/Purchase/Models/PurchaseBillLine.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Purchase\\Models\\PurchaseBillLine\:\:\$entered_unit_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Purchase/Models/PurchaseBillLine.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:search\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: app/Modules/Purchase/Models/PurchaseOrder.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Purchase\\Models\\PurchaseOrderLine\:\:\$entered_qty\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Modules/Purchase/Models/PurchaseOrderLine.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Purchase\\Models\\PurchaseOrderLine\:\:\$entered_unit_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Purchase/Models/PurchaseOrderLine.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:search\(\)\.$#'
@@ -793,34 +757,10 @@ parameters:
 			path: app/Modules/Purchase/Models/PurchaseReceipt.php
 
 		-
-			message: '#^Access to an undefined property App\\Modules\\Purchase\\Models\\PurchaseReceiptLine\:\:\$entered_qty\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Modules/Purchase/Models/PurchaseReceiptLine.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Purchase\\Models\\PurchaseReceiptLine\:\:\$entered_unit_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Purchase/Models/PurchaseReceiptLine.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:search\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: app/Modules/Purchase/Models/PurchaseReturn.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Purchase\\Models\\PurchaseReturnLine\:\:\$entered_qty\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Modules/Purchase/Models/PurchaseReturnLine.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Purchase\\Models\\PurchaseReturnLine\:\:\$entered_unit_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Purchase/Models/PurchaseReturnLine.php
 
 		-
 			message: '#^Method App\\Modules\\Purchase\\Reports\\PurchaseReports\:\:productName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
