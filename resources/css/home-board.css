@@ -224,6 +224,17 @@ a.hb-bar-name { display: block; min-height: 24px; line-height: 24px; }
 .hb-glance .hb-tile .hb-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hb-glance .hb-tile svg { right: 8px; top: 8px; width: 54px; height: 22px; }
 
+/* ⭐ সরু কার্ডে নাম কাটা পড়ে না (৮ ডিসেম্বর ২০২৬; demo-তে blue, 1440 চওড়া, মেনু খোলা — সারিতে চার কার্ড ≈ ২৫৮px, ডোনাটের পাশে নামের ঘর
+   নেমেছিল এক অক্ষরে, "আরও এক নজরে"-র ঘরে কেবল "…")। কার্ড নিজেই মাপের পাত্র; ৩০০px-এর কম হলে ডোনাটের নামের তালিকা চাকার নিচে, আর
+   এক নজরের ঘর এক কলামে — কিছু লুকোয় না, কেবল সাজানো বদলায়। চওড়া কার্ডে (1920, 1024, 375) আগের মতোই পাশাপাশি। */
+.hb-chart { container-type: inline-size; }
+@container (max-width: 300px) {
+    .hb-donut, .hb-money .hb-donut { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; }
+    .hb-donut svg, .hb-money .hb-donut svg { width: 120px; height: 120px; }
+    .hb-donut .hb-legend { width: 100%; }
+    .hb-glance-tiles { grid-template-columns: minmax(0, 1fr); }
+}
+
 .hb-money { gap: 6px; }
 .hb-money .hb-h { align-items: baseline; }
 .hb-money .hb-h .hb-more { margin-inline-start: auto; }

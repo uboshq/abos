@@ -113,7 +113,7 @@
             </svg>
             <div class="hb-legend">
                 @foreach ($chart['parts'] as $part)
-                    <div><i style="background: {{ $part['colour'] }}"></i><span>{{ $part['label'] }}</span><b class="num">{{ $part['text'] }}</b><small class="num">{{ $part['share'] }}</small></div>
+                    <div><i style="background: {{ $part['colour'] }}"></i><span title="{{ $part['label'] }}">{{ $part['label'] }}</span><b class="num">{{ $part['text'] }}</b><small class="num">{{ $part['share'] }}</small></div>
                 @endforeach
             </div>
         </div>
