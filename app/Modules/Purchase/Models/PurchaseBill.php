@@ -554,7 +554,7 @@ class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Cor
         return $query->where(function (Builder $q) use ($term) {
             $q->where('document_no', 'like', "%{$term}%")
                 ->orWhere('supplier_bill_no', 'like', "%{$term}%")
-                ->orWhereHas('supplier', fn (Builder $s) => $s->search($term));
+                ->orWhereHas('supplier', fn (Builder $s) => $s->scopes(['search' => [$term]]));
         });
     }
 
