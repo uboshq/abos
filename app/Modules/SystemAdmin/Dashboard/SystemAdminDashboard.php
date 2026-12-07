@@ -15,6 +15,7 @@ use App\Core\Engines\Dashboard\Tile;
 use App\Core\Security\LoginLock;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\Ui;
 use App\Models\AuditTrail;
 use App\Models\Company;
 use App\Models\ErrorEvent;
@@ -218,9 +219,9 @@ final class SystemAdminDashboard implements ProvidesDashboard
                 ->groupBy('r.name')
                 ->selectRaw('r.name as name, COUNT(DISTINCT u.id) as n')
                 ->selectRaw('COUNT(DISTINCT CASE WHEN u.mfa_secret IS NOT NULL AND u.mfa_confirmed_at IS NOT NULL THEN u.id END) as on_')
-                ->orderByDesc('n')->limit(4)->get();
+                ->orderByDesc('n')->limit(8)->get();
             $cards[] = Card::make(__('system_admin::dashboard.two_step'), 'radial', [
-                'p' => $roles->map(fn ($r) => [
+                'p' => $roles->take(4)->map(fn ($r) => [
                     mb_strimwidth(\App\Core\Support\RoleLabel::for((string) $r->name), 0, 18, '…'),
                     (int) $r->n === 0 ? 0 : (int) $r->on_ / (int) $r->n,
                 ])->all(),
@@ -236,6 +237,15 @@ final class SystemAdminDashboard implements ProvidesDashboard
             $cards[] = Card::make(__('system_admin::dashboard.viz_access_changes'), 'bars', [
                 'v' => $changes, 'l' => array_map($weekday, $days), 'color' => '#7c3aed',
             ], value: number_format(array_sum($changes)), sub: __('system_admin::dashboard.access_changes_board_hint'), colour: '#7c3aed');
+
+            // ⭐ নিজের রূপে আরও একটা — রোল ধরে কতজন (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts); দ্বিতীয় ধাপের একই পড়া, বড় আটটা রোল
+            // ⓘ একজনের দুই রোল থাকলে দুই সারিতেই গোনা — তাই মাথায় যোগ নয়
+            if (Ui::viewerWearsOwnDashboard()) {
+                $cards[] = Card::make(__('system_admin::dashboard.by_role'), 'hbars', [
+                    'v' => $roles->map(fn ($r) => (int) $r->n)->all(),
+                    'l' => $roles->map(fn ($r) => mb_strimwidth(\App\Core\Support\RoleLabel::for((string) $r->name), 0, 14, '…'))->all(),
+                ], sub: __('system_admin::dashboard.by_role_hint'), href: route('system_admin.role.index'), colour: '#2160d8');
+            }
         }
 
         if ($v2 && self::superAdminHere()) {

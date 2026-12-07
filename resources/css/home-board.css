@@ -145,6 +145,7 @@ a.hb-bar-name { display: block; min-height: 24px; line-height: 24px; }
 .hb-companies { padding: 14px 16px; overflow-x: auto; }
 .hb-companies h2 { margin: 0 0 2px; font-size: 16px; font-weight: 700; }
 .hb-companies table { min-width: 900px; }
+.hb-companies:focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
 .hb-companies tr.hb-total td { font-weight: 700; }
 .hb-here { font-size: 12px; color: var(--color-link); margin-inline-start: 6px; }
 

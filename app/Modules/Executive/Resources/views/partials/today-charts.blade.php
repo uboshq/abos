@@ -14,7 +14,11 @@
     use App\Core\Support\Money;
     use App\Modules\Executive\Services\Figures;
 
-    $num = fn ($v): float => ($v === null || $v === Figures::HIDDEN) ? 0.0 : (float) $v;
+    // ⓘ রং: চার্টগুলো [[Svg]]-এর আঁকা SVG, রং তার `fill`/`stroke` গুণে — গুণ var(--…) পড়ে না, তাই সিরিজের রং চার্ট-যন্ত্রের নিজের
+    //   ক্রমিক সারি ([[Svg::PALETTE]], আলো আর ডার্ক দুইয়েই পড়া যায় এমন বাছা; সব মডিউলের বোর্ড একই সারি নেয়)। লেখার রং ডার্কে বদলায়
+    //   viz-board.css-এ। HTML অংশের রং (বিন্দু, সেরা পাঁচের দাগ) থিমের টোকেনে।
+    // ⓘ অঙ্ক লেখা হয়েই (bcmath) — float নয় ([[MoneyIsNeverAFloatTest]]); আঁকার মাপ [[Svg]] নিজে নেয়
+    $num = fn ($v): string => ($v === null || $v === Figures::HIDDEN || ! is_numeric($v)) ? '0' : bcadd((string) $v, '0', 4);
     $many = count($board['companies']) > 1;
 
     // ── এক নজরে — আটটা মূল সংখ্যা ──
@@ -50,18 +54,18 @@
             $branchRows[] = ['name' => $many ? $row['name'].' · '.$company['name'] : $row['name'], 'values' => $row['values']];
         }
     }
-    $byBranch = function (string $key, string $colour) use ($branchRows, $num): array {
-        $rows = array_values(array_filter($branchRows, fn (array $r) => $num($r['values'][$key] ?? null) != 0.0));
-        usort($rows, fn (array $a, array $b) => $num($b['values'][$key]) <=> $num($a['values'][$key]));
+    $byBranch = function (string $key, string $colour) use ($branchRows, $num, $board): array {
+        $rows = array_values(array_filter($branchRows, fn (array $r) => bccomp($num($r['values'][$key] ?? null), '0', 4) !== 0));
+        usort($rows, fn (array $a, array $b) => bccomp($num($b['values'][$key]), $num($a['values'][$key]), 4));
         $rows = array_slice($rows, 0, 8);
-        $total = array_sum(array_map(fn (array $r) => $num($r['values'][$key]), $branchRows));
+        $total = array_reduce($branchRows, fn (string $c, array $r) => bcadd($c, $num($r['values'][$key] ?? null), 4), '0');
 
         return Card::make(__('executive::today.by_branch', ['figure' => __('executive::figure.'.$key)]), 'hbars', [
             'v' => array_map(fn (array $r) => $num($r['values'][$key]), $rows),
             'l' => array_map(fn (array $r) => $r['name'], $rows),
             'top' => array_map(fn (array $r) => Svg::short($num($r['values'][$key])), $rows),
             'color' => $colour,
-        ], value: $total != 0.0 ? Svg::short($total) : '', sub: __('executive::today.period_'.$board['period']), href: '#executive-grid');
+        ], value: bccomp($total, '0', 4) !== 0 ? Svg::short($total) : '', sub: __('executive::today.period_'.$board['period']), href: '#executive-grid');
     };
 
     $cards = [];
@@ -74,13 +78,13 @@
         'v2' => array_map(fn (array $p) => $num($p['collections']), $trendRows),
         'l' => array_map(fn (array $p, int $i) => $i % $step === 0 || $i === count($trendRows) - 1 ? $p['label'] : '', $trendRows, array_keys($trendRows)),
         'area' => false,
-    ], legend: [[__('executive::figure.sales'), Svg::PALETTE[0]], [__('executive::figure.collections'), '#f59e0b']]);
+    ], legend: [[__('executive::figure.sales'), Svg::PALETTE[0]], [__('executive::figure.collections'), Svg::PALETTE[4]]]);
 
     // ৪–৭ · শাখা ধরে
     $cards['sales'] = $byBranch(Figures::SALES, Svg::PALETTE[0]);
-    $cards['collections'] = $byBranch(Figures::COLLECTIONS, '#10b981');
-    $cards['receivable'] = $byBranch(Figures::RECEIVABLE, '#e8175d');
-    $cards['stock'] = $byBranch(Figures::STOCK, '#7c3aed');
+    $cards['collections'] = $byBranch(Figures::COLLECTIONS, Svg::PALETTE[3]);
+    $cards['receivable'] = $byBranch(Figures::RECEIVABLE, Svg::PALETTE[5]);
+    $cards['stock'] = $byBranch(Figures::STOCK, Svg::PALETTE[1]);
 
     // ৯ · সতর্কতা — যেগুলো আছে
     $alertParts = array_values(array_filter($alerts, fn (array $a) => $a['total'] > 0));
@@ -97,13 +101,13 @@
         'v' => array_map(fn (array $p) => $num($p['amount']), $paid),
         'l' => array_map(fn (array $p) => $p['label'], $paid),
         'top' => array_map(fn (array $p) => Svg::short($num($p['amount'])), $paid),
-        'color' => '#f59e0b',
+        'color' => Svg::PALETTE[4],
     ], value: (string) count($waiting), href: '#executive-waiting');
 
     // ১১–১২ · সেরা পাঁচ — প্রতিটা নাম বোতাম (কোম্পানি বদলে খাতা বা পণ্য খোলে)
     $ranks = [];
     foreach ([['top_customers', $topCustomers, 'customer_name', 'net_sales'], ['top_products', $topProducts, 'product_name', 'revenue']] as [$title, $list, $labelKey, $measure]) {
-        $peak = max(array_map(fn (array $r) => $num($r[$measure] ?? 0), $list['rows']) ?: [0.0]);
+        $peak = array_reduce($list['rows'], fn (string $m, array $r) => bccomp($num($r[$measure] ?? null), $m, 4) > 0 ? $num($r[$measure] ?? null) : $m, '0');
         $ranks[$title] = ['title' => __('executive::today.'.$title), 'refused' => $list['refused'], 'rows' => array_map(function (array $row) use ($title, $labelKey, $measure, $num, $peak, $go, $many) {
             [$route, $params] = $title === 'top_customers'
                 ? ['accounts.report.show', ['slug' => 'customer-ledger', 'customer_id' => $row['customer_id'] ?? null]]
@@ -112,7 +116,7 @@
             return [
                 'name' => ($row[$labelKey] ?? '—').($many ? ' · '.$row['company_name'] : ''),
                 'value' => Money::format($row[$measure] ?? '0', 0),
-                'width' => $peak > 0 ? round($num($row[$measure] ?? 0) / $peak * 100, 1) : 0,
+                'width' => bccomp($peak, '0', 4) > 0 ? bcdiv(bcmul($num($row[$measure] ?? null), '100', 4), $peak, 1) : '0',
                 'go' => $go($row['company_id'], $row['company_only'] ?? null, $route, $params),
             ];
         }, $list['rows'])];

@@ -83,4 +83,7 @@ return [
     'months_before_chart' => ':year সালের কেনা ও পরিশোধ — :from থেকে :to',
     'months_before_chart_empty' => 'এ বছরে গ্রাফের আগের কোনো মাস নেই।',
     'month' => 'মাস',
+    // ⭐ নিজের রূপের বাড়তি (৭ ডিসেম্বর ২০২৬)
+    'viz_daily' => 'দিন ধরে কেনা',
+    'viz_daily_sub' => 'এ মাস · নিশ্চিত বিল',
 ];

@@ -101,7 +101,8 @@
                 @foreach ($chart['parts'] as $part)
                     @php $dash = $part['value'] / $sum * $ring; @endphp
                     @if ($dash > 0)
-                        <circle cx="70" cy="70" r="50" fill="none" stroke="{{ $part['colour'] }}" stroke-width="18"
+                        {{-- ⓘ রং `style`-এ, গুণে নয় — SVG-র গুণ var(--…) পড়ে না, তাই থিমের টোকেনও চলে (৮ ডিসেম্বর ২০২৬) --}}
+                        <circle cx="70" cy="70" r="50" fill="none" style="stroke: {{ $part['colour'] }}" stroke-width="18"
                                 stroke-dasharray="{{ round($dash, 2) }} {{ round($ring - $dash, 2) }}" stroke-dashoffset="{{ round(-$drawn, 2) }}"
                                 transform="rotate(-90 70 70)"><title>{{ $part['label'] }} · {{ $part['text'] }}</title></circle>
                     @endif

@@ -16,8 +16,9 @@
     $first = $own ? array_slice($vizCards, 0, $lead) : $vizCards;
     $rest = $own ? array_slice($vizCards, $lead) : [];
     $cols = $own ? 4 : (count($vizCards) % 4 === 0 && count($vizCards) % 3 !== 0 ? 4 : 3);
-    $dots = [\App\Core\Engines\Dashboard\Stat::GOOD => '#16a34a', \App\Core\Engines\Dashboard\Stat::WARN => '#eab308',
-        \App\Core\Engines\Dashboard\Stat::BAD => '#e11d48', \App\Core\Engines\Dashboard\Stat::NEUTRAL => '#2160d8'];
+    // ⓘ বিন্দুর রং থিমের টোকেনে (HTML-এর `background`) — ডার্কে নিজে বদলায়, পাতায় হাতে লেখা রং নয় ([[EveryScreenObeysTheThemeTest]])
+    $dots = [\App\Core\Engines\Dashboard\Stat::GOOD => 'var(--color-status-ok)', \App\Core\Engines\Dashboard\Stat::WARN => 'var(--color-status-week)',
+        \App\Core\Engines\Dashboard\Stat::BAD => 'var(--color-status-urgent)', \App\Core\Engines\Dashboard\Stat::NEUTRAL => 'var(--color-brand-600)'];
 @endphp
 
 @if ($vizCards !== [])
@@ -25,19 +26,20 @@
         @if ($part === 1)
             <h2 class="viz-more-title" data-viz-more-title>{{ __('core.viz.more_charts') }}</h2>
         @endif
-        <div class="viz-board" data-viz-board @if ($own) data-viz-own @if ($part === 0) data-viz-first @else data-viz-rest @endif @endif style="--viz-cols: {{ $own && $part === 1 ? min(4, count($cards)) : $cols }}">
+        <div class="viz-board" data-viz-board{{ $own ? ($part === 0 ? ' data-viz-own data-viz-first' : ' data-viz-own data-viz-rest') : '' }} style="--viz-cols: {{ $own && $part === 1 ? min(4, count($cards)) : $cols }}">
             @foreach ($cards as $card)
                 @php($svg = $card['kind'] === 'kpis' ? null : \App\Core\Dashboard\Viz\Svg::render($card['kind'], $card['data'], $own ? 1.2 : 1.0))
                 {{-- ⓘ data-chart — সব চার্টের সাধারণ চিহ্ন (হোম আর আগের প্যানেলের মতো), তাই চার্টের দাবিগুলো এখানেও চেনে --}}
                 <section class="viz-card" data-viz-card="{{ $card['kind'] }}" data-chart="{{ $card['kind'] }}" style="--viz-edge: {{ $card['colour'] }}">
                     <header class="viz-head">
-                        <h2 @if ($own) title="{{ $card['title'] }}" @endif>{{ $card['title'] }}</h2>
+                        {{-- ⛔ `<h2 @if …>` নকল রূপে `<h2 >` লিখত — আগের ছক হুবহু থাকে না (Mac, ৭ ডিসেম্বর ২০২৬); নাম কেবল নিজের রূপে, ফাঁকা ছাড়া --}}
+                        <h2{!! $own ? ' title="'.e($card['title']).'"' : '' !!}>{{ $card['title'] }}</h2>
                         @if ($card['value'] !== '')
                             <b class="num">{{ $card['value'] }}</b>
                         @endif
                     </header>
                     @if ($card['sub'] !== '')
-                        <p class="viz-sub" @if ($own) title="{{ $card['sub'] }}" @endif>{{ $card['sub'] }}</p>
+                        <p class="viz-sub"{!! $own ? ' title="'.e($card['sub']).'"' : '' !!}>{{ $card['sub'] }}</p>
                     @endif
 
                     @if ($card['kind'] === 'kpis')

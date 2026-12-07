@@ -187,7 +187,8 @@
             "listfoot": "totals",
             "hints": "keys",
             "tabs": "strip",
-            "ticker": "tag"
+            "ticker": "tag",
+            "home": "board"
         },
         "tokens": {
             "light": {
@@ -329,6 +330,7 @@
             "listfoot": "totals",
             "hints": "keys",
             "tabs": "strip",
+            "home": "board",
             "group": "colour"
         },
         "tokens": {

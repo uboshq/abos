@@ -22,7 +22,7 @@ use InvalidArgumentException;
 final class Listing
 {
     /**
-     * @param  list<array{key: string, label: string, render: callable, width?: string}>  $columns
+     * @param  list<array{key: string, label: string, render: callable, width?: string, numeric?: bool}>  $columns
      * @param  Collection<int, mixed>  $rows
      */
     public function __construct(

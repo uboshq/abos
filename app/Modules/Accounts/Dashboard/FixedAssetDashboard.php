@@ -247,7 +247,8 @@ final class FixedAssetDashboard
         // ── ১. শাখা ধরে খাতার দাম
         $byBranch = [];
         if ($money) {
-            $inBooks->loadMissing('branch');
+            // ⓘ শাখা একবারে পড়া — একই সম্পদের বস্তুতেই বসে (Eloquent-এর সংগ্রহে মুড়ে)
+            (new \Illuminate\Database\Eloquent\Collection($inBooks->all()))->loadMissing('branch');
             foreach ($inBooks as $asset) {
                 $name = $asset->branch?->name() ?? $t('viz_no_branch');
                 $byBranch[$name] = bcadd($byBranch[$name] ?? '0', $nbvOf($asset), 4);
@@ -260,7 +261,7 @@ final class FixedAssetDashboard
         $ages = [$t('viz_age_1') => 0, $t('viz_age_3') => 0, $t('viz_age_5') => 0, $t('viz_age_more') => 0];
         $keys = array_keys($ages);
         foreach ($inBooks as $asset) {
-            $years = $asset->acquired_on === null ? 0.0 : $asset->acquired_on->diffInDays(Carbon::today()) / 365.25;
+            $years = blank($asset->acquired_on) ? 0 : Carbon::parse($asset->acquired_on)->diffInDays(Carbon::today()) / 365.25;
             $ages[$keys[$years < 1 ? 0 : ($years < 3 ? 1 : ($years < 5 ? 2 : 3))]]++;
         }
 
@@ -268,8 +269,9 @@ final class FixedAssetDashboard
         $used = ['0–25%' => 0, '25–50%' => 0, '50–75%' => 0, '75–100%' => 0];
         $bands = array_keys($used);
         foreach ($inBooks as $asset) {
-            $share = bccomp((string) $asset->cost, '0', 4) > 0 ? (float) bcdiv((string) $accumulatedOf[$asset->id], (string) $asset->cost, 4) : 0.0;
-            $used[$bands[$share < .25 ? 0 : ($share < .5 ? 1 : ($share < .75 ? 2 : 3))]]++;
+            // ⓘ ভাগ bcmath-এ, লেখা হয়ে তুলনা — float নয়
+            $share = bccomp((string) $asset->cost, '0', 4) > 0 ? bcdiv((string) $accumulatedOf[$asset->id], (string) $asset->cost, 4) : '0';
+            $used[$bands[bccomp($share, '0.25', 4) < 0 ? 0 : (bccomp($share, '0.5', 4) < 0 ? 1 : (bccomp($share, '0.75', 4) < 0 ? 2 : 3))]]++;
         }
 
         // ── ৪. শেষ গণনার ফল

@@ -51,4 +51,7 @@ return [
     'axis_attempts' => 'attempts →',
     'axis_wrong' => '↑ wrong %',
     'today' => 'today',
+    // Own-look extra (7 Dec 2026)
+    'who_changed' => 'Who changed the most',
+    'who_changed_hint' => 'Last 30 days · the top six',
 ];

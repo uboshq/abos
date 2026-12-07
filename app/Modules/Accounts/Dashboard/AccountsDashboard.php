@@ -671,7 +671,7 @@ final class AccountsDashboard implements ProvidesDashboard
             Card::make($b('g.tree'), 'treemap', ['items' => array_map(fn (array $box) => [$box['name'], $box['value'], null, $short($box['value'])], $tree['boxes'])],
                 value: $tree['boxes'] === [] ? '' : $short($tree['total']), sub: $t('viz_tree_sub'), href: $pl, colour: '#f59e0b'),
             Card::make($b('r5.flow'), 'stackedArea', [
-                'series' => array_map(fn (string $type) => array_map(fn (array $d) => (float) $d['by'][$type], $flow), $types),
+                'series' => array_map(fn (string $type) => array_map(fn (array $d) => (string) $d['by'][$type], $flow), $types),
                 'colors' => array_values($paint),
                 'l' => array_map(fn (array $d, int $i) => $i % 7 === 0 || $i === count($flow) - 1
                     ? Carbon::parse($d['date'])->day.' '.$monthShort[Carbon::parse($d['date'])->month] : '', $flow, array_keys($flow)),
@@ -679,8 +679,8 @@ final class AccountsDashboard implements ProvidesDashboard
                 legend: array_map(fn (string $type) => [$b('r5.types.'.$type), $paint[$type]], $types),
                 href: Route::has('accounts.voucher.list') ? route('accounts.voucher.list') : '', colour: '#6366f1'),
             Card::make($t('viz_exp_vs_last'), 'pairs', $vs === [] ? [] : [
-                'a' => array_map(fn (array $r) => (float) $r['last'], $vs),
-                'b' => array_map(fn (array $r) => (float) $r['now'], $vs),
+                'a' => array_column($vs, 'last'),
+                'b' => array_column($vs, 'now'),
                 'l' => array_map(fn (array $r) => mb_strimwidth($r['name'], 0, 12, '…'), $vs),
                 'ca' => '#94a3b8', 'cb' => '#f59e0b',
             ], sub: $t('viz_exp_vs_last_sub', ['d' => Carbon::today()->day]),

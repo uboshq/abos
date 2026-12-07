@@ -47,4 +47,8 @@ return [
     'viz_funnel' => 'Sent → delivered → read',
     'viz_by_channel' => 'By channel',
     'viz_health' => 'Channel health',
+    // Own-look extra (7 Dec 2026)
+    'by_priority' => 'By priority',
+    'by_priority_hint' => ':range · bell notifications',
+    'by_priority_center' => 'notifications',
 ];
