@@ -78,6 +78,16 @@ final class Reading
         return new self($this->key, $this->subject, $this->value, $this->unit, $this->state, $this->reason, $extra + $this->detail);
     }
 
+    /**
+     * The same reading with another verdict (a red backup row that is being fixed shows amber) — what it was stays in `$extra`.
+     *
+     * @param  array<string, mixed>  $extra
+     */
+    public function judged(string $state, ?string $reason, array $extra = []): self
+    {
+        return new self($this->key, $this->subject, $this->value, $this->unit, $state, $reason, $extra + $this->detail);
+    }
+
     public function isAvailable(): bool
     {
         return $this->state !== self::UNAVAILABLE;

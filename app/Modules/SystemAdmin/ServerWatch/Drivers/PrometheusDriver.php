@@ -186,7 +186,13 @@ final class PrometheusDriver implements HostDriver
         }
 
         if (! $response->successful() || $response->json('status') !== 'success') {
-            return $response->status() >= 500 || $response->status() === 0 ? null : [];
+            if ($response->status() >= 500 || $response->status() === 0) {
+                $this->reachable = false;
+
+                return null;
+            }
+
+            return [];
         }
 
         $out = [];
