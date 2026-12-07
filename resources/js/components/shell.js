@@ -456,8 +456,25 @@ export function launcher () {
          * ⓘ CSP-Alpine: জায়গাটা লেখা হয় `:style`-এর একটা গেটারে — CSSOM দিয়ে বসে, ইনলাইন-স্টাইলের নিষেধে আটকায় না।
          */
         place () {
-            const button = this.$refs.button
             const wide = window.matchMedia('(min-width: 768px)').matches
+            const rail = this.railButton()
+
+            /*
+             * ⭐ ১ নম্বর রূপে ⊞ রেলের মাথায় — তালিকা বোতামের ঠিক ডান পাশে, মাথা বোতামের মাথা বরাবর (মালিক, ৭ ডিসেম্বর ২০২৬:
+             *   "মডিউলগুলো এটার ডান পাশেই খুলবে … যাতে করে মাউসটা টাইনা দূরে না নিতে হয়"; [[RailLauncher]])।
+             * ⓘ নিচে জায়গা না থাকলে উপরে সরে, পর্দার কিনারা থেকে অন্তত ৮px ভেতরে।
+             */
+            if (wide && rail) {
+                const r = rail.getBoundingClientRect()
+                const width = Math.min(400, window.innerWidth - Math.round(r.right) - 16)
+                const tall = Math.min(560, window.innerHeight - 96)
+                const top = Math.max(8, Math.min(r.top, window.innerHeight - tall - 8))
+
+                this.panel = `top: ${Math.round(top)}px; left: ${Math.round(r.right + 8)}px; width: ${Math.round(width)}px`
+                return
+            }
+
+            const button = this.$refs.button
 
             if (! wide || ! button || button.offsetParent === null) {
                 this.panel = ''
@@ -477,15 +494,26 @@ export function launcher () {
             //    পপআপ ([[abos-look.css]]); মেনুর নিচের তালিকা নিজের বোতামেই খোলে ([[chrome/rose.blade.php]])।
             this.place()
             this.open = true
+            this.railButton()?.setAttribute('aria-expanded', 'true')
             this.$nextTick(() => this.$refs.q?.focus())
         },
 
         close () {
             if (! this.open) return
 
+            const rail = this.railButton()
+
             this.open = false
             this.q = ''
-            this.$nextTick(() => this.$refs.button?.focus())
+            rail?.setAttribute('aria-expanded', 'false')
+            this.$nextTick(() => (rail ?? this.$refs.button)?.focus())
+        },
+
+        /* ⓘ রেলের ⊞ — কেবল ১ নম্বর রূপে আঁকা হয়, আর দেখা গেলে (ফোনে রেল নেই) */
+        railButton () {
+            const rail = document.querySelector('[data-rail-launcher]')
+
+            return rail && rail.offsetParent !== null ? rail : null
         },
 
         shows (name) {

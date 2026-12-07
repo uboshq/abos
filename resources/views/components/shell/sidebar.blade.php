@@ -254,6 +254,29 @@
                     $onDashboard = request()->routeIs('dashboard');
                 @endphp
 
+                @php $railLauncher = $underBar && \App\Core\Support\RailLauncher::on(); @endphp
+                @if ($railLauncher)
+                    {{-- ⭐ ⊞ সব মডিউল রেলের মাথায়, A-র উপরে; চাপলে তালিকা ঠিক ডান পাশে খোলে (মালিক, ৭ ডিসেম্বর ২০২৬; [[RailLauncher]])।
+                         ⓘ তালিকাটা একটাই — উপরের বারের [[shell.launcher]]; এই বোতাম কেবল ডাকে (`open-module-launcher`), আর জায়গাটা
+                         JS এই বোতাম ধরেই মাপে (`place()`)। Alt+M, খোঁজা, তীর-চাবি — সব আগের মতোই। --}}
+                    <button type="button" data-rail-launcher
+                            @click="$dispatch('open-module-launcher')"
+                            aria-haspopup="dialog" aria-controls="module-launcher" aria-expanded="false"
+                            aria-keyshortcuts="Alt+M"
+                            aria-label="{{ __('core.ui.all_modules') }}"
+                            title="{{ __('core.ui.all_modules') }} (Alt+M)"
+                            class="relative flex h-10 w-full shrink-0 items-center justify-center
+                                   focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand-500)">
+                        <span data-rail-launcher-tile class="grid size-10 place-items-center rounded-[10px]" aria-hidden="true">
+                            <span class="grid grid-cols-2 gap-[3px]">
+                                @foreach ([1, 2, 3, 4] as $square)
+                                    <span class="block size-[11px] rounded-[3px]" style="background: var(--color-launcher-{{ $square }})"></span>
+                                @endforeach
+                            </span>
+                        </span>
+                    </button>
+                @endif
+
                 @if ($underBar)
                     {{-- ⭐ রেলের মাথায় ABOS-এর চিহ্ন — সেটাই হোমের বোতাম (মালিক, ২১ অক্টোবর ২০২৬: *"customer brand in the bar,
                          ABOS logo on the rail"*)। বারের বাঁ কোণে এখন গ্রাহকের নিজের লোগো ([[shell.topbar]]), আর পণ্যের চিহ্ন এখানে।
@@ -344,6 +367,10 @@
                     $shownSection = null;
                     // ⭐ রেলের ক্রম এই মানুষের — পিন আর নিজের ক্রম, নইলে খোলা পাতার অনুপাতে ([[MenuBuilder::arranged()]])
                     $railMenu = app(\App\Core\Services\MenuBuilder::class)->arranged($menu ?? [], auth()->user());
+                    // ⭐ ১ নম্বর রূপে কোপাইলট রেলে নয় — উপরের বারে আর ⊞-এর তালিকায় আছে (মালিক, ৭ ডিসেম্বর ২০২৬; [[RailLauncher]])
+                    if ($railLauncher) {
+                        $railMenu = array_values(array_filter($railMenu, fn (array $m): bool => ! in_array($m['code'], \App\Core\Support\RailLauncher::OFF_RAIL, true)));
+                    }
                     // ⭐ তিন ABOS রূপে পাশে খোলা তালিকার সারি পাতায় আঁকা হয় না — এক টুকরো JSON, প্রথমবার মাউস রাখলে তৈরি
                     //   ([[rail-fit.js]] `fillFlyout`; মালিকের নমুনা, ঘণ্টা ও রেল দ্রুত, ২৬ নভেম্বর ২০২৬)। বাকি রূপে আগের মতো আঁকা
                     $railLazy = \App\Core\Support\AbosHead::on();

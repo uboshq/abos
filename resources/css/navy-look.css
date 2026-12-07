@@ -80,6 +80,18 @@
 :root[data-ui='navy'] header[data-topbar] [data-module-launcher]:hover { background: rgb(255 255 255 / .6) !important; }
 :root[data-ui='navy'] header[data-topbar] [data-module-launcher] > span { gap: 3px; }
 :root[data-ui='navy'] header[data-topbar] [data-module-launcher] > span > span { width: 11px; height: 11px; border-radius: 3px; }
+/* ⭐ ⊞ বারে আর নয়, রেলের মাথায় (মালিক, ৭ ডিসেম্বর ২০২৬; [[RailLauncher]]) — ঘরটা `contents`, যাতে তালিকার পাতা (fixed) থাকে আর
+   খোঁজা আগের মতো মাঝখানে বসে; ⓘ ফোনে ⊞ এমনিতেই নিচের "আরও"-তে */
+@media (min-width: 768px) {
+    :root[data-ui='navy'] header[data-topbar] [data-menu-cell] { display: contents !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-module-launcher] { display: none !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-shell-search] { margin-inline-start: auto; }
+}
+:root[data-ui='navy'] nav[data-rail] [data-rail-launcher] { margin-bottom: 2px; }
+:root[data-ui='navy'] nav[data-rail] [data-rail-launcher]:hover [data-rail-launcher-tile],
+:root[data-ui='navy'] nav[data-rail] [data-rail-launcher][aria-expanded='true'] [data-rail-launcher-tile] { background: #f1f4f9; }
+html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] [data-rail-launcher]:hover [data-rail-launcher-tile],
+html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] [data-rail-launcher][aria-expanded='true'] [data-rail-launcher-tile] { background: rgb(255 255 255 / .08); }
 /* খোঁজা — সাদা কাচের ঘর */
 :root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] [data-search-field] {
     min-height: 34px; border-radius: 8px; background: rgb(255 255 255 / .62) !important;
