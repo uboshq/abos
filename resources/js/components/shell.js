@@ -452,12 +452,12 @@ export function launcher () {
 
         /*
          * ⭐ কার্ডটা ⊞ বোতামের ঠিক নিচে, বোতামের মাঝ বরাবর (মালিক, ৭ ডিসেম্বর ২০২৬: "আইকনটার নিচে বরাবর … ছোট্ট করে পপআপ")।
-         * ⓘ পর্দার কিনারা থেকে অন্তত ৮px ভেতরে; ফোনে (৬৪০px-এর নিচে) কিছু বসে না — সেখানে পুরো পর্দা ([[shell.launcher]])।
+         * ⓘ পর্দার কিনারা থেকে অন্তত ৮px ভেতরে; ফোনে আর ছোট ট্যাবলেটে (৭৬৮px-এর নিচে, বোতামটাই নেই) কিছু বসে না — সেখানে পুরো পর্দা ([[shell.launcher]])।
          * ⓘ CSP-Alpine: জায়গাটা লেখা হয় `:style`-এর একটা গেটারে — CSSOM দিয়ে বসে, ইনলাইন-স্টাইলের নিষেধে আটকায় না।
          */
         place () {
             const button = this.$refs.button
-            const wide = window.matchMedia('(min-width: 640px)').matches
+            const wide = window.matchMedia('(min-width: 768px)').matches
 
             if (! wide || ! button || button.offsetParent === null) {
                 this.panel = ''

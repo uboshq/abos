@@ -76,7 +76,7 @@
 @endphp
 
 {{-- ⓘ `max-sm:contents` — ফোনে বোতাম লুকানো, আর বাক্সটাও কোনো ঘর নেয় না (নইলে বারে ১২px ফাঁকা থেকে যেত); পাতাটা `fixed`, তাই দেখায় --}}
-<div x-data="launcher" class="relative shrink-0 max-sm:contents" data-module-launcher-box
+<div x-data="launcher" class="relative shrink-0 max-md:contents" data-module-launcher-box
      @open-module-launcher.window="show()"
      @keydown.window="hotkey($event)"
      @resize.window="place()">
@@ -90,7 +90,7 @@
             aria-haspopup="dialog"
             aria-controls="module-launcher"
             aria-keyshortcuts="Alt+M"
-            class="grid size-[48px] shrink-0 place-items-center rounded-full text-(--color-topbar-ink-muted) max-sm:hidden
+            class="grid size-[48px] shrink-0 place-items-center rounded-full text-(--color-topbar-ink-muted) max-md:hidden
                    transition-colors hover:bg-(--color-topbar-hover) hover:text-(--color-topbar-ink)
                    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand-500)"
             style="--topbar-control-h: 48px"
@@ -109,7 +109,7 @@
         টপ বারে আইকনটা থেকে আইকনটার নিচে বরাবর … মডিউলের আইকনগুলো শুধুমাত্র আঁকা আইকনগুলো থাকবে, এটার ব্যাকগ্রাউন্ডে কোনো কিছু থাকবে না"।
 
         ⓘ বাইরের স্তরটা পুরো পর্দার স্বচ্ছ ঘর — কেবল বাইরে চাপলে বন্ধ করতে; কার্ডটা বোতামের নিচে, তার জায়গা JS মাপে (`panelStyle`,
-          পর্দার কিনারা ছাড়িয়ে যায় না)। ⓘ ফোনে (৬৪০px-এর নিচে) বোতামটা বারে নেই — নিচের "আরও" থেকে খোলে — তাই সেখানে আগের মতো পুরো পর্দা।
+          পর্দার কিনারা ছাড়িয়ে যায় না)। ⓘ ফোনে আর ছোট ট্যাবলেটে (৭৬৮px-এর নিচে) বোতামটা বারে নেই — নিচের "আরও" থেকে খোলে — তাই সেখানে আগের মতো পুরো পর্দা।
         ⓘ টাইল: কেবল আঁকা আইকন, মডিউলের নিজের রঙে (`--color-launcher-<কোড>`, সাদা পটে সবগুলো ৪:১-এর উপরে মাপা, tokens.css); পেছনে কোনো পট নেই।
         ⓘ ARIA: dialog, ভেতরে grid — তীর-চাবি চোখের সারি ধরেই চলে (`move()`)।
     --}}
@@ -118,15 +118,15 @@
          role="dialog" aria-modal="true" aria-label="{{ __('core.ui.all_modules') }}"
          @click.self="close()"
          class="pops-onto-page fixed inset-0 z-50 overflow-y-auto bg-(--color-launcher-scrim) backdrop-blur-sm
-                sm:overflow-visible sm:bg-transparent sm:backdrop-blur-none">
+                md:overflow-visible md:bg-transparent md:backdrop-blur-none">
         <div data-launcher-panel :style="panelStyle"
              class="mx-auto w-full px-4 pt-6 pb-[calc(var(--spacing-bottom-nav)+2rem)]
-                    sm:fixed sm:m-0 sm:flex sm:max-h-[min(560px,calc(100dvh-96px))] sm:w-[400px] sm:flex-col sm:rounded-[16px] sm:border
-                    sm:border-(--color-border) sm:bg-(--color-surface-card) sm:p-3 sm:shadow-[0_16px_48px_rgb(15_31_61/.18)]">
-            <div class="flex items-center gap-2 sm:shrink-0">
+                    md:fixed md:m-0 md:flex md:max-h-[min(560px,calc(100dvh-96px))] md:w-[400px] md:flex-col md:rounded-[16px] md:border
+                    md:border-(--color-border) md:bg-(--color-surface-card) md:p-3 md:shadow-[0_16px_48px_rgb(15_31_61/.18)]">
+            <div class="flex items-center gap-2 md:shrink-0">
                 <label class="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-full border border-(--color-border)
                               bg-(--color-surface-card) px-4 text-(--color-ink-muted)
-                              focus-within:border-(--color-brand-500) sm:min-h-[40px] sm:px-3">
+                              focus-within:border-(--color-brand-500) md:min-h-[40px] md:px-3">
                     <svg viewBox="0 0 24 24" class="size-[18px] shrink-0 fill-current" aria-hidden="true">
                         <path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z"/>
                     </svg>
@@ -143,7 +143,7 @@
 
                 {{-- ⓘ ফোনে বন্ধ করার বোতাম; বড় পর্দায় বাইরে চাপা বা Esc --}}
                 <button type="button" @click="close()"
-                        class="grid size-[44px] shrink-0 place-items-center rounded-full text-(--color-ink-muted) sm:hidden
+                        class="grid size-[44px] shrink-0 place-items-center rounded-full text-(--color-ink-muted) md:hidden
                                hover:bg-(--color-surface-hover)
                                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand-500)"
                         aria-label="{{ __('core.action.close') }} (Esc)">
@@ -154,7 +154,7 @@
             </div>
 
             <div id="module-launcher-grid" role="grid" aria-label="{{ __('core.ui.all_modules') }}"
-                 class="mt-6 sm:mt-2 sm:min-h-0 sm:overflow-y-auto sm:overscroll-contain"
+                 class="mt-6 md:mt-2 md:min-h-0 md:overflow-y-auto md:overscroll-contain"
                  @keydown="move($event)">
                 <div role="row" data-launcher-row class="grid grid-cols-3 gap-1">
                     @foreach ($tiles as $tile)
@@ -187,7 +187,7 @@
                 </div>
             </div>
 
-            <p x-show="none" x-cloak data-launcher-none class="mt-6 text-center text-sm text-(--color-ink-muted) sm:my-4">
+            <p x-show="none" x-cloak data-launcher-none class="mt-6 text-center text-sm text-(--color-ink-muted) md:my-4">
                 {{ __('core.ui.all_modules_none') }}
             </p>
         </div>
