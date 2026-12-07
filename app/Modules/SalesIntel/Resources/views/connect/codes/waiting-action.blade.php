@@ -6,7 +6,7 @@
         data-confirm="{{ __('sales_intel::connect.codes.drop_confirm') }}">
         @csrf
         <input name="reason" required minlength="3" maxlength="255" autocomplete="off"
-            aria-label="{{ __('sales_intel::connect.codes.drop_reason') }}" placeholder="{{ __('sales_intel::connect.codes.drop_reason') }}"
+            aria-label="{{ __('sales_intel::connect.codes.drop_reason') }}" placeholder="{{ __('sales_intel::connect.codes.drop_reason_ph') }}"
             class="h-9 min-w-0 flex-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
         <x-ui.button type="submit" tone="secondary">{{ __('sales_intel::connect.codes.drop') }}</x-ui.button>
     </form>

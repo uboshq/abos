@@ -118,6 +118,7 @@ return [
         'w_empty' => 'No entry is waiting.',
         'drop' => 'Drop',
         'drop_reason' => 'Why drop (at least 3 letters)',
+        'drop_reason_ph' => "e.g. another depot's entry, sent by mistake…",
         'drop_confirm' => 'The entry will not land and stays in the history with its reason — this cannot be undone. Sure?',
         'open_entry' => 'Open entry',
     ],
