@@ -111,6 +111,15 @@ final class EachCompanyChoosesItsWaysToSignInTest extends TestCase
         $this->assertMatchesRegularExpression('/name="remember" value="1"\s+checked/', $this->get(route('login'))->getContent());
     }
 
+    /** ⛔ demo, ৮ ডিসেম্বর ২০২৬: "সব শাখা" দেখায় নিজের লগইনের দরজাগুলো ৪০৯ পেত — "আছি" না গেলে কাজের মাঝেই লগআউট */
+    public function test_ones_own_sign_in_doors_stay_open_in_the_all_branches_view(): void
+    {
+        foreach (['idle.alive', 'passkey.options', 'passkey.store', 'passkey.later', 'passkey.never', 'mfa.codes',
+            'me.passkeys.forget', 'me.devices.sign_out', 'me.computers.forget', 'system_admin.login-ways.update'] as $route) {
+            $this->assertTrue(\App\Core\Services\AllBranchesView::opens($route), $route);
+        }
+    }
+
     public function test_only_people_who_manage_settings_open_the_page(): void
     {
         $clerk = User::factory()->create(['is_active' => true]);

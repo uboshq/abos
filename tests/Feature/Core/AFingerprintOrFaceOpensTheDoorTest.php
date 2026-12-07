@@ -136,6 +136,15 @@ final class AFingerprintOrFaceOpensTheDoorTest extends TestCase
             ->get(route('login'))->assertOk()->assertDontSee(__('auth.card.passkey_enter'));
     }
 
+    /** ⛔ demo, ৮ ডিসেম্বর ২০২৬: কিছুই না থাকা "আমার ডিভাইস"-এ ফর্ম নেই, তাই "যোগ করুন" CSRF পেত না (৪১৯) */
+    public function test_an_empty_devices_page_still_carries_the_csrf_token_for_add(): void
+    {
+        $this->actingAs($this->user)->get(route('me.devices'))
+            ->assertOk()
+            ->assertSee('data-passkey-add', false)
+            ->assertSee('<meta name="csrf-token" content="'.csrf_token().'">', false);
+    }
+
     public function test_the_first_sign_in_ever_has_no_last_line(): void
     {
         $this->addPasskey();

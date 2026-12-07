@@ -17,8 +17,9 @@
         ['key' => 'google', 'kind' => 'soon', 'note' => __('system_admin::security.ways_sso_note')],
         ['key' => 'microsoft', 'kind' => 'soon', 'note' => __('system_admin::security.ways_sso_note')],
         ['key' => 'app_pin', 'kind' => 'soon', 'note' => __('system_admin::security.ways_app_pin_note')],
+        // ⓘ গোটা ব্যবস্থার — সব কোম্পানির মালিক ছাড়া অন্যের কাছে কেবল অবস্থা, আর কেন, ব্যাখ্যার লাইনেই (ফোনেও জায়গা পায়)
         ['key' => 'remember_default', 'kind' => $mayRemember ? 'switch' : 'owner', 'on' => $rememberDefault,
-            'note' => __('system_admin::security.ways_remember_note')],
+            'note' => __('system_admin::security.ways_remember_note').($mayRemember ? '' : ' · '.__('system_admin::security.ways_owner_only'))],
         ['key' => 'lock', 'kind' => 'fixed', 'note' => __('system_admin::security.ways_lock_note', ['tries' => $lockTries, 'minutes' => $lockMinutes])],
         ['key' => 'idle', 'kind' => 'link', 'note' => $idleMinutes > 0
             ? __('system_admin::security.minutes', ['n' => $idleMinutes]) : __('system_admin::security.never'),
@@ -67,8 +68,6 @@
                                 <span class="rounded-full bg-(--color-surface-sunken) px-2 py-0.5 text-2xs font-semibold text-(--color-ink-muted)">{{ __('system_admin::security.ways_soon') }}</span>
                             @elseif ($row['kind'] === 'fixed')
                                 <x-ui.icon name="lock" :size="14" class="text-(--color-ink-muted)" />
-                            @elseif ($row['kind'] === 'owner')
-                                <span class="text-2xs text-(--color-ink-muted)">{{ __('system_admin::security.ways_owner_only') }}</span>
                             @endif
 
                             {{-- ⓘ চেকবক্সটাই সুইচ (role="switch") — বন্ধ থাকলে লুকানো ঘরের 0 যায় ([[notification::party.partials.auto-switch]]-এর একই ছাঁচ);
