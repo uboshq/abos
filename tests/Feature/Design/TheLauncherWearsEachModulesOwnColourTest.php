@@ -54,7 +54,7 @@ final class TheLauncherWearsEachModulesOwnColourTest extends TestCase
         $this->assertStringNotContainsString('style="background:', substr($grid, 0, (int) strpos($grid, 'data-launcher-none')),
             '⛔ টাইলে রঙিন পট ফিরেছে — মালিক কেবল আঁকা আইকন চেয়েছেন (৭ ডিসেম্বর ২০২৬)।');
         $this->assertStringNotContainsString('max-w-6xl', $sheet, '⛔ পুরো পর্দার পাতা ফিরেছে — বোতামের নিচের ছোট পপআপ হওয়ার কথা।');
-        $this->assertStringContainsString('sm:w-[400px]', $sheet, '⛔ পপআপ ছোট নয়।');
+        $this->assertStringContainsString('md:w-[400px]', $sheet, '⛔ পপআপ ছোট নয়।');
     }
 
     public function test_every_module_has_one_unique_readable_launcher_colour_in_one_place(): void

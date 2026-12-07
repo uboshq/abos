@@ -122,7 +122,7 @@
         <div data-launcher-panel :style="panelStyle"
              class="mx-auto w-full px-4 pt-6 pb-[calc(var(--spacing-bottom-nav)+2rem)]
                     md:fixed md:m-0 md:flex md:max-h-[min(560px,calc(100dvh-96px))] md:w-[400px] md:flex-col md:rounded-[16px] md:border
-                    md:border-(--color-border) md:bg-(--color-surface-card) md:p-3 md:shadow-[0_16px_48px_rgb(15_31_61/.18)]">
+                    md:border-(--color-border) md:bg-(--color-surface-card) md:p-3 md:shadow-(--shadow-overlay)">
             <div class="flex items-center gap-2 md:shrink-0">
                 <label class="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-full border border-(--color-border)
                               bg-(--color-surface-card) px-4 text-(--color-ink-muted)
