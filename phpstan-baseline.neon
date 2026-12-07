@@ -481,12 +481,6 @@ parameters:
 			path: app/Modules/Accounts/Models/Account.php
 
 		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/Accounts/Models/CostCenter.php
-
-		-
 			message: '#^Cannot call method format\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -727,18 +721,6 @@ parameters:
 			path: app/Modules/Hr/Models/Employee.php
 
 		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/Hr/Models/Employee.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/Hr/Models/LeaveType.php
-
-		-
 			message: '#^Cannot call method translatedFormat\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -747,12 +729,6 @@ parameters:
 		-
 			message: '#^PHPDoc tag @var for constant App\\Modules\\Hr\\Models\\SalaryHead\:\:FIXED with type list\<string\> is incompatible with value ''fixed''\.$#'
 			identifier: classConstant.phpDocType
-			count: 1
-			path: app/Modules/Hr/Models/SalaryHead.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
 			count: 1
 			path: app/Modules/Hr/Models/SalaryHead.php
 
@@ -779,30 +755,6 @@ parameters:
 			identifier: method.nonObject
 			count: 3
 			path: app/Modules/Hr/Services/PayrollService.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Hr/Sync/AttendanceSync.php
-
-		-
-			message: '#^Method App\\Modules\\Hr\\Sync\\AttendanceSync\:\:requiredPermission\(\) never returns null so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: app/Modules/Hr/Sync/AttendanceSync.php
-
-		-
-			message: '#^Parameter \$updatedAt of class App\\Core\\Engines\\Sync\\SyncRecord constructor expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/Hr/Sync/AttendanceSync.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Hr/Sync/AttendanceSync.php
 
 		-
 			message: '#^Parameter \$lines of class App\\Core\\Engines\\Print\\PrintableDocument constructor expects list\<array\{name\: string, qty\: string, unit\: string, rate\: string, amount\: string\}\>, array\<int, array\{name\: string, qty\: string, unit\: mixed\}\> given\.$#'
@@ -845,18 +797,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Modules/Inventory/Models/StockTransferLine.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/Inventory/Models/StorageLocation.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/Inventory/Models/Warehouse.php
 
 		-
 			message: '#^Method App\\Modules\\Inventory\\Reports\\StockReports\:\:productName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
@@ -919,18 +859,6 @@ parameters:
 			path: app/Modules/Inventory/Services/ProductService.php
 
 		-
-			message: '#^Method App\\Modules\\Inventory\\Sync\\ProductSync\:\:requiredPermission\(\) never returns null so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: app/Modules/Inventory/Sync/ProductSync.php
-
-		-
-			message: '#^Parameter \$updatedAt of class App\\Core\\Engines\\Sync\\SyncRecord constructor expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/Inventory/Sync/ProductSync.php
-
-		-
 			message: '#^Access to an undefined property App\\Modules\\Inventory\\Models\\StockMovement\:\:\$floor\.$#'
 			identifier: property.notFound
 			count: 1
@@ -967,18 +895,6 @@ parameters:
 			path: app/Modules/Inventory/Sync/StockOnHandSync.php
 
 		-
-			message: '#^Method App\\Modules\\Inventory\\Sync\\StockOnHandSync\:\:requiredPermission\(\) never returns null so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: app/Modules/Inventory/Sync/StockOnHandSync.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/Currency.php
-
-		-
 			message: '#^Method App\\Modules\\MasterData\\Models\\Location\:\:gather\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Modules\\MasterData\\Models\\Location\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, \$this\(App\\Modules\\MasterData\\Models\\Location\)\>\.$#'
 			identifier: return.type
 			count: 1
@@ -989,66 +905,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Modules/MasterData/Models/Location.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/PartyType.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/PaymentMethod.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/PaymentTerm.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/PriceList.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/ReasonCode.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/Tax.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/TransferMode.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/Unit.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/Vehicle.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/VehicleType.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
@@ -1525,58 +1381,10 @@ parameters:
 			path: app/Modules/Sales/Services/ShipmentService.php
 
 		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Sales/Sync/CollectionSync.php
-
-		-
-			message: '#^Method App\\Modules\\Sales\\Sync\\CollectionSync\:\:requiredPermission\(\) never returns null so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: app/Modules/Sales/Sync/CollectionSync.php
-
-		-
-			message: '#^Parameter \$updatedAt of class App\\Core\\Engines\\Sync\\SyncRecord constructor expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/Sales/Sync/CollectionSync.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Sync/CollectionSync.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>public_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Modules/Sales/Sync/CollectionSync.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: app/Modules/Sales/Sync/SalesOrderSync.php
-
-		-
-			message: '#^Method App\\Modules\\Sales\\Sync\\SalesOrderSync\:\:requiredPermission\(\) never returns null so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: app/Modules/Sales/Sync/SalesOrderSync.php
-
-		-
-			message: '#^Parameter \$updatedAt of class App\\Core\\Engines\\Sync\\SyncRecord constructor expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/Sales/Sync/SalesOrderSync.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Sync/SalesOrderSync.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>public_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'

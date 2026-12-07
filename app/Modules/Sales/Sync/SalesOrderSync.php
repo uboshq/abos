@@ -78,7 +78,7 @@ final class SalesOrderSync implements SyncsToDevices
     /**
      * ওয়েবের অর্ডার-তালিকা যে চাবি চায়, ঠিক সেটাই।
      */
-    public static function requiredPermission(): ?string
+    public static function requiredPermission(): string
     {
         return 'sales.order.view';
     }
@@ -125,7 +125,7 @@ final class SalesOrderSync implements SyncsToDevices
                 'id' => (string) $order->public_id,
                 'documentNo' => $order->document_no,
                 'customerId' => (string) ($order->customer?->public_id ?? ''),
-                'trxDate' => $order->trx_date?->toDateString(),
+                'trxDate' => $order->trx_date->toDateString(),
                 'deliverOn' => $order->deliver_on?->toDateString(),
                 'status' => $order->status,
                 'total' => (string) $order->total,

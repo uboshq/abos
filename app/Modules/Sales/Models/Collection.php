@@ -27,6 +27,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * টাকাটা কোথায় ঢুকল তা বলতেই হবে (account_id): কারও টিলে, নাকি ব্যাংকে।
  * না বললে "আজ কার হাতে কত আছে" প্রশ্নের উত্তর থাকত না, অথচ দিনশেষে ওই
  * প্রশ্নটাই সবচেয়ে বেশি করা হয়।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
  */
 class Collection extends Model implements Drillable
 {

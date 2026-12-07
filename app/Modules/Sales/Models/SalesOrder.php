@@ -28,6 +28,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * নিশ্চিত হলে মালটা অর্ডারে ধরা পড়ে (Reserved): তাকেই থাকে, শুধু আর বেচা
  * যায় না। না ধরলে একই শেষ কার্টনটা দুইজনকে বেচা হত, আর ভুলটা ধরা পড়ত মাল
  * দিতে গিয়ে — ক্রেতার সামনে।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $deliver_on
  */
 class SalesOrder extends Model implements \App\Modules\Sales\Contracts\CounterSaleSource, Drillable
 {

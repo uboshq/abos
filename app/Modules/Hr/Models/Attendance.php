@@ -19,6 +19,8 @@ use Illuminate\Support\Carbon;
 
 /**
  * একজনের এক দিনের হাজিরা।
+ *
+ * @property \Illuminate\Support\Carbon $work_date
  */
 class Attendance extends Model
 {
