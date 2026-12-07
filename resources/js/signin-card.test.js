@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
-import { clock, onlyDigits, signinCountdown, signinDigits, signinNewPassword, signinPassword, strength } from './signin-card.js'
+import { clock, onlyDigits, signinCodes, signinCountdown, signinDigits, signinNewPassword, signinPassword, strength } from './signin-card.js'
 
 /*
  * ⭐ লগইনের নতুন কার্ডের ছোট কম্পোনেন্ট (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬) — [[signin-card.js]]।
@@ -123,5 +123,54 @@ describe('নতুন পাসওয়ার্ডের শক্তি', ()
         form.toggle()
         expect(form.type).toBe('text')
         expect(form.pressed).toBe('true')
+    })
+})
+
+describe('ব্যাকআপ কোড', () => {
+    function holder () {
+        const el = document.createElement('div')
+        el.dataset.codes = 'AAAAA-BBBBB\nCCCCC-DDDDD'
+        el.dataset.head = 'ABOS — ব্যাকআপ কোড'
+        el.dataset.file = 'abos-backup-codes.txt'
+        const button = document.createElement('button')
+        el.appendChild(button)
+
+        return button
+    }
+
+    it('"রেখেছি" টিক না দিলে "শেষ" বন্ধ', () => {
+        const box = signinCodes()
+        expect(box.locked).toBe(true)
+        box.tick({ target: { checked: true } })
+        expect(box.locked).toBe(false)
+        box.tick({ target: { checked: false } })
+        expect(box.locked).toBe(true)
+    })
+
+    it('কপির লেখায় মাথা আর সব কোড, একটা লাইনে একটা', async () => {
+        const box = signinCodes()
+        box.$el = holder()
+        const writeText = vi.fn(() => Promise.resolve())
+        vi.stubGlobal('navigator', { clipboard: { writeText } })
+
+        box.copy()
+        await Promise.resolve()
+        await Promise.resolve()
+
+        expect(writeText).toHaveBeenCalledWith('ABOS — ব্যাকআপ কোড\n\nAAAAA-BBBBB\nCCCCC-DDDDD\n')
+        expect(box.copied).toBe(true)
+        vi.unstubAllGlobals()
+    })
+
+    it('কপি না গেলে "কপি হয়েছে" বলে না', async () => {
+        const box = signinCodes()
+        box.$el = holder()
+        vi.stubGlobal('navigator', { clipboard: { writeText: () => Promise.reject(new Error('no')) } })
+
+        box.copy()
+        await new Promise((r) => setTimeout(r, 0))
+
+        expect(box.copied).toBe(false)
+        vi.unstubAllGlobals()
     })
 })

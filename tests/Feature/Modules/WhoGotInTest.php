@@ -172,7 +172,11 @@ class WhoGotInTest extends TestCase
         $unknown = $this->tryLogin('nobody-at-all', 'x');
         $wrong = $this->tryLogin($this->owner->email, 'x');
 
-        $message = __('auth.failed');
+        /*
+         * ⭐ ৭ ডিসেম্বর ২০২৬ থেকে বার্তার শেষে "আর 4 বার চেষ্টা করা যাবে" (মালিকের লগইনের নমুনা, পর্দা ৪)। ⛔ দাবি একই থাকে:
+         * অচেনা নাম আর ভুল পাসওয়ার্ড **হুবহু একই লেখা** পায় — সংখ্যাটাও, কারণ সেটা টাইপ করা নামের উপর গোনা।
+         */
+        $message = __('auth.failed').' '.trans_choice('auth.card.tries_left', 4, ['count' => 4]);
 
         $unknown->assertSessionHasErrors(['identifier' => $message]);
         $wrong->assertSessionHasErrors(['identifier' => $message]);

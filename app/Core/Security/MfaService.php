@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 class MfaService
 {
     /** কয়টা পুনরুদ্ধার কোড — আটটা, কারণ একটা করে খরচ হয়। */
-    private const RECOVERY_CODES = 8;
+    public const RECOVERY_CODES = 8;
 
     /**
      * চালু করার প্রস্তুতি — চাবি বসে, কিন্তু MFA এখনো বন্ধ।
@@ -184,6 +184,9 @@ class MfaService
     private function useRecoveryCode(User $user, string $code): bool
     {
         $codes = $user->mfa_recovery_codes ?? [];
+
+        // ⓘ কোডগুলো বড় হাতে তৈরি ([[confirm()]]) — কাগজ দেখে ছোট হাতে লিখলেও যেন মেলে (ব্যাকআপ কোডের ঘর, নমুনা পর্দা ১৩)
+        $code = strtoupper($code);
 
         foreach ($codes as $i => $hash) {
             if (! Hash::check($code, $hash)) {

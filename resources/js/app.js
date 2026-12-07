@@ -23,7 +23,7 @@ import partySearch from './party-search.js'
 import glassControls from './glass-controls.js'
 import materialColors from './material-colors.js'
 import { bootWatermarks, bootSigninGlass, fitSignature } from './signin-watermarks.js'
-import { signinPassword, signinDigits, signinCountdown, signinNewPassword } from './signin-card.js'
+import { signinPassword, signinDigits, signinCountdown, signinNewPassword, signinCodes } from './signin-card.js'
 import directSale from './counter/direct-sale.js'
 import directPurchase from './counter/direct-purchase.js'
 import openingCart from './counter/opening-cart.js'
@@ -122,6 +122,7 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('signinDigits', signinDigits)
     Alpine.data('signinCountdown', signinCountdown)
     Alpine.data('signinNewPassword', signinNewPassword)
+    Alpine.data('signinCodes', signinCodes)
     Alpine.data('materialColors', materialColors)
 
     /*

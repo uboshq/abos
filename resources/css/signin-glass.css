@@ -207,3 +207,17 @@ html.sig-dark .sig-card .sig-info { color: #1e3a8a !important; }
 html.sig-dark .sig-card .sig-tip { color: #fff !important; }
 html.sig-dark .sig-card .sig-count { color: #fecaca !important; }
 html.sig-dark .sig-card button.sig-link { color: #fff; text-decoration: underline; text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
+
+/* ── ⭐ দুই ধাপ বসানো, ব্যাকআপ কোড (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ৯, ১০, ১৩) ── */
+.sig-go:disabled { opacity: .45; cursor: not-allowed; }
+.sig-bigic--green { background: #dcfce7; color: #15803d; }
+.sig-qr { display: flex; justify-content: center; width: fit-content; margin: 12px auto 0; padding: 8px; border: 1px solid var(--sig-line); border-radius: 14px; background: #fff; }
+.sig-qr svg { display: block; width: 184px; max-width: 100%; height: auto; }
+.sig-key { display: block; margin-top: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; letter-spacing: .06em; color: var(--sig-ink); overflow-wrap: anywhere; }
+.sig-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.sig-codes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.sig-codes li { display: flex; justify-content: center; padding: 6px 4px; border: 1px solid var(--sig-line); border-radius: 9px; background: #fff; }
+.sig-codes code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; color: var(--sig-ink); font-variant-numeric: tabular-nums; }
+.sig-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html.sig-dark .sig-card :is(.sig-ghost span, .sig-codes code) { color: var(--sig-ink) !important; text-shadow: none !important; }
+html.sig-dark .sig-card .sig-key { color: #fff; }

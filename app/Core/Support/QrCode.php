@@ -138,8 +138,11 @@ final class QrCode
      * ⓘ ঘরগুলো একটাই `<path>`-এ, হাজারটা `<rect>`-এ নয়: ছোট HTML, আর
      * ব্রাউজারেও দ্রুত। ⭐ কোনো ইনলাইন `style` নেই, তাই CSP-তে কিছু
      * খুলতে হয় না — `fill` একটা সাধারণ অ্যাট্রিবিউট।
+     *
+     * ⭐ `$title` — পাতায় সরাসরি বসানো QR-এর নাম, পর্দা-পাঠকের জন্য (`role="img"` নাম ছাড়া WCAG-এ ভুল; axe `svg-img-alt`,
+     * লগইনের নমুনা ৭ ডিসেম্বর ২০২৬)। ⓘ না দিলে আগের হুবহু একই SVG — বিলের ছাপায় `<img alt>`-এর ভিতরে যা যায়, তা বদলায় না।
      */
-    public static function svg(string $text, int $scale = 6, int $quiet = 4): string
+    public static function svg(string $text, int $scale = 6, int $quiet = 4, ?string $title = null): string
     {
         $matrix = self::matrix($text);
         $size = count($matrix);
@@ -159,10 +162,12 @@ final class QrCode
 
         return sprintf(
             '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" '
-            .'role="img" shape-rendering="crispEdges">'
+            .'role="img" shape-rendering="crispEdges">%s'
             .'<rect width="%d" height="%d" fill="#ffffff"/>'
             .'<path d="%s" fill="#000000"/></svg>',
-            $side, $side, $side, $side, $side, $side, $path,
+            $side, $side, $side, $side,
+            $title === null ? '' : '<title>'.e($title).'</title>',
+            $side, $side, $path,
         );
     }
 

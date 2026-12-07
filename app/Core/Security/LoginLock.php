@@ -101,6 +101,23 @@ final class LoginLock
     }
 
     /**
+     * ⭐ তালার আগে আর কয়টা চেষ্টা — "আর ৪ বার চেষ্টা করা যাবে" (মালিকের অনুমোদিত নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ৪)।
+     *
+     * ⛔ OWASP: গোনা **টাইপ করা নামের** উপর, [[until()]]-এর একই খাতা থেকে — অ্যাকাউন্ট থাকুক বা না থাকুক একই সংখ্যা,
+     * তাই সংখ্যা দেখে কেউ বুঝতে পারেন না নামটা আছে কি না। ⓘ তালা পড়ে থাকলে শূন্য।
+     */
+    public function remaining(string $identifier): int
+    {
+        if ($this->until($identifier) !== null) {
+            return 0;
+        }
+
+        $failures = $this->failuresSinceLastSuccess($identifier, self::TRIES);
+
+        return max(0, self::TRIES - ($failures?->count() ?? 0));
+    }
+
+    /**
      * শেষ সফল লগইনের পরের ব্যর্থতাগুলো, নতুনটা আগে — খালি নাম হলে null।
      *
      * @return \Illuminate\Support\Collection<int, Carbon>|null
