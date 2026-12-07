@@ -115,6 +115,48 @@ final class SalesIntelBoard
     }
 
     /**
+     * ⭐ এ মাসের দিন ধরে সেকেন্ডারি — অনুমোদিত নিট; যোগ = [[monthTotals()]]-এর সেকেন্ডারি (নিজের রূপের বোর্ড, ৭ ডিসেম্বর ২০২৬)।
+     *
+     * @return array{v: list<float>, l: list<string>}
+     */
+    public function daily(Carbon $today): array
+    {
+        $rows = Entry::query()->where('status', 'approved')->where('kind', 'secondary')
+            ->whereBetween('entry_date', [$today->copy()->startOfMonth()->toDateString(), $today->toDateString()])
+            ->selectRaw('DATE(entry_date) as d, COALESCE(SUM(net_amount), 0) as total')->groupByRaw('DATE(entry_date)')
+            ->toBase()->pluck('total', 'd');
+        $out = ['v' => [], 'l' => []];
+        for ($d = $today->copy()->startOfMonth(); $d->lessThanOrEqualTo($today); $d->addDay()) {
+            $out['v'][] = (float) ($rows[$d->toDateString()] ?? 0);
+            $out['l'][] = $d->day === 1 || $d->day % 5 === 0 ? (string) $d->day : '';
+        }
+
+        return $out;
+    }
+
+    /**
+     * ⭐ ডিস্ট্রিবিউটর ধরে এ মাসের প্রাইমারি বনাম সেকেন্ডারি — সেকেন্ডারিতে বড় ছয়টা (নিজের রূপের বোর্ড, ৭ ডিসেম্বর ২০২৬)।
+     *
+     * @return list<array{0: string, 1: float, 2: float}>
+     */
+    public function distributorPairs(Carbon $today): array
+    {
+        $rows = Entry::query()->where('status', 'approved')->whereIn('kind', ['primary', 'secondary'])
+            ->whereBetween('entry_date', [$today->copy()->startOfMonth()->toDateString(), $today->toDateString()])
+            ->join('si_distributors', 'si_distributors.id', '=', 'si_entries.distributor_id')
+            ->selectRaw('si_entries.distributor_id as id, si_distributors.name as name, si_entries.kind as kind, COALESCE(SUM(si_entries.net_amount), 0) as total')
+            ->groupBy('si_entries.distributor_id', 'si_distributors.name', 'si_entries.kind')->toBase()->get();
+        $by = [];
+        foreach ($rows as $r) {
+            $by[$r->id] ??= [mb_strimwidth((string) $r->name, 0, 12, '…'), 0.0, 0.0];
+            $by[$r->id][$r->kind === 'primary' ? 1 : 2] += (float) $r->total;
+        }
+        usort($by, fn (array $a, array $b) => $b[2] <=> $a[2]);
+
+        return array_slice(array_values($by), 0, 6);
+    }
+
+    /**
      * সমস্যা কেন্দ্র — আজ কে দেয়নি, অপেক্ষায় কয়টা ও কত, সংশোধনে ফেরত কয়টা।
      *
      * @return list<array{key: string, severity: string, label: string, count: string, value: string, text: string, action: string, href: string}>

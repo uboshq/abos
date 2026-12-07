@@ -12,6 +12,7 @@ use App\Core\Engines\Dashboard\DateRange;
 use App\Core\Engines\Dashboard\Listing;
 use App\Core\Engines\Dashboard\Stat;
 use App\Core\Engines\Dashboard\Tile;
+use App\Core\Support\Ui;
 use App\Models\AuditTrail;
 use App\Models\DocumentDelivery;
 use App\Models\ExportLog;
@@ -221,6 +222,18 @@ final class GovernanceDashboard implements ProvidesDashboard
                     min(36, 8 + 3 * (int) $r->people),
                 ])->values()->all(),
             ], sub: __('governance::dashboard.logins_by_ip_hint'), href: route('governance.login.index'), colour: '#f97316');
+        }
+
+        // ⭐ নিজের রূপে আরও একটা — কে বেশি বদল করেছেন, গত 30 দিন (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts)
+        // ⓘ উপরের 30 দিনের রেখার একই খাতা; বড় ছয়জন, নামহীন বদল (ব্যবস্থার নিজের) "ব্যবস্থা" নামে
+        if (Ui::viewerWearsOwnDashboard()) {
+            $who = AuditTrail::query()->where('audit_trails.created_at', '>=', $from)
+                ->selectRaw('user_id, COUNT(*) as n')->groupBy('user_id')->orderByDesc('n')->limit(6)->toBase()->get();
+            $names = \App\Models\User::query()->whereKey($who->pluck('user_id')->filter()->all())->pluck('name', 'id');
+            $cards[] = Card::make(__('governance::dashboard.who_changed'), 'hbars', [
+                'v' => $who->map(fn ($r) => (int) $r->n)->all(),
+                'l' => $who->map(fn ($r) => mb_strimwidth($r->user_id === null ? (string) __('governance::message.system') : (string) ($names[$r->user_id] ?? '—'), 0, 14, '…'))->all(),
+            ], sub: __('governance::dashboard.who_changed_hint'), href: route('governance.audit.index'), colour: '#2160d8');
         }
 
         return $cards;

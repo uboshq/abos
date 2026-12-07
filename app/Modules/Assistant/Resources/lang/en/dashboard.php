@@ -29,4 +29,12 @@ return [
     'parts_hint' => ':range · by log kind, page opens left out',
     'weekdays' => [0 => 'Sun', 1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat'],
     'bands' => ['Morning', 'Midday', 'Afternoon', 'Evening', 'Night'],
+    // Own-look extra two (7 Dec 2026)
+    'speed' => 'How fast it answers',
+    'speed_hint' => ':range · answered questions, by time taken',
+    'speed_bands' => ['Under 1 s', '1–3 s', '3–10 s', '10 s+'],
+    'why_not' => 'Why no answer',
+    'why_not_hint' => ':range · questions left without an answer',
+    'why_not_center' => 'no answer',
+    'why' => ['not_understood' => 'Not understood', 'no_key' => 'No access', 'daily_limit' => 'Daily limit reached'],
 ];

@@ -10,6 +10,7 @@ use App\Core\Dashboard\Viz\Svg;
 use App\Core\Engines\Dashboard\DashboardDefinition;
 use App\Core\Engines\Dashboard\Stat;
 use App\Core\Support\Money;
+use App\Core\Support\Ui;
 use Illuminate\Support\Carbon;
 
 /**
@@ -45,7 +46,7 @@ final class SalesIntelDashboard implements ProvidesDashboard
                 $stat('collection'),
             ],
             sections: [
-                Card::board(fn (): array => self::charts($board, $today), permission: 'sales_intel.view'),
+                Card::board(fn (): array => self::charts($board, $today, $totals), permission: 'sales_intel.view'),
                 [
                     'view' => 'sales_intel::dashboard.board-top',
                     'place' => 'top',
@@ -57,7 +58,8 @@ final class SalesIntelDashboard implements ProvidesDashboard
     }
 
     /** @return list<array<string, mixed>> */
-    private static function charts(SalesIntelBoard $board, Carbon $today): array
+    /** @param  array<string, string>  $totals */
+    private static function charts(SalesIntelBoard $board, Carbon $today, array $totals): array
     {
         $trend = $board->trend($today);
         $mix = $board->productMix($today);
@@ -78,6 +80,38 @@ final class SalesIntelDashboard implements ProvidesDashboard
             Card::make(__('sales_intel::dashboard.c_top'), 'hbars', $top === [] ? [] : [
                 'v' => array_map(fn (array $t) => $t[1], $top), 'l' => array_map(fn (array $t) => $t[0], $top),
             ], sub: __('sales_intel::dashboard.c_top_sub'), href: route('sales_intel.distributors.index'), colour: '#16a34a'),
+            ...(Ui::viewerWearsOwnDashboard() ? self::ownCharts($board, $today, $totals) : []),
+        ];
+    }
+
+    /**
+     * ⭐ নিজের রূপে আরও তিনটা — প্রথম পর্দায় আটটা (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts "সেলস ইন্টেলিজেন্স")।
+     * ⓘ সব অনুমোদিত এন্ট্রি থেকে ([[SalesIntelBoard]]-এর একই নিয়ম): প্রাইমারি থেকে সেকেন্ডারি রূপান্তর (উপরের দুই মোটের ভাগ, নতুন গোনা নেই),
+     *   এ মাসের দিন ধরে সেকেন্ডারি (যোগ = সেকেন্ডারির মোট), ডিস্ট্রিবিউটর ধরে প্রাইমারি বনাম সেকেন্ডারি।
+     *
+     * @param  array<string, string>  $totals
+     * @return list<array<string, mixed>>
+     */
+    private static function ownCharts(SalesIntelBoard $board, Carbon $today, array $totals): array
+    {
+        $t = fn (string $key, array $with = []): string => (string) __('sales_intel::dashboard.'.$key, $with);
+        $rate = bccomp($totals['primary'], '0', 4) > 0 ? (float) bcdiv($totals['secondary'], $totals['primary'], 4) : null;
+        $days = $board->daily($today);
+        $pairs = $board->distributorPairs($today);
+
+        return [
+            Card::make($t('c_conversion'), 'gauge', $rate === null ? [] : [
+                'v' => min(1.0, $rate), 'label' => round($rate * 100).'%',
+                'sub' => $t('c_conversion_gauge', ['secondary' => Money::format($totals['secondary'], 0), 'primary' => Money::format($totals['primary'], 0)]),
+            ], value: $rate === null ? '' : round($rate * 100).'%', sub: $t('c_conversion_sub'), colour: '#0ea5e9'),
+            Card::make($t('c_daily'), 'bars', array_sum(array_map('floatval', $days['v'])) <= 0 ? [] : [
+                'v' => $days['v'], 'l' => $days['l'], 'top' => array_map(fn () => '', $days['v']), 'color' => Svg::PALETTE[0],
+            ], value: Money::format($totals['secondary'], 0), sub: $t('c_daily_sub'), href: route('sales_intel.review.index', ['tab' => 'done']), colour: Svg::PALETTE[0]),
+            Card::make($t('c_pairs'), 'pairs', $pairs === [] ? [] : [
+                'a' => array_column($pairs, 1), 'b' => array_column($pairs, 2), 'l' => array_column($pairs, 0),
+                'ca' => Svg::PALETTE[1], 'cb' => Svg::PALETTE[0],
+            ], sub: $t('c_pairs_sub'), legend: [[$t('kpi.primary'), Svg::PALETTE[1]], [$t('kpi.secondary'), Svg::PALETTE[0]]],
+                href: route('sales_intel.distributors.index'), colour: Svg::PALETTE[1]),
         ];
     }
 }
