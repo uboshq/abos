@@ -83,6 +83,6 @@ class ComplianceObligation extends Model
 
     public function isOverdue(): bool
     {
-        return $this->isOpen() && $this->due_on !== null && $this->due_on->lt(now()->startOfDay());
+        return $this->isOpen() && $this->due_on->lt(now()->startOfDay());
     }
 }

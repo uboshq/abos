@@ -764,7 +764,7 @@ final class SalesQuotationService
             throw ValidationException::withMessages([
                 'status' => __('sales::quotation.error.expired', [
                     'no' => $quotation->document_no,
-                    'date' => $quotation->valid_until?->toDateString(),
+                    'date' => $quotation->valid_until->toDateString(),
                 ]),
             ]);
         }

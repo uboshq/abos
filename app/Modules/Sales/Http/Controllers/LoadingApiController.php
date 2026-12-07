@@ -117,7 +117,7 @@ class LoadingApiController extends Controller implements HasMiddleware
         return [
             'id' => (string) $t->public_id,
             'document_no' => (string) $t->document_no,
-            'date' => $t->trx_date?->toDateString(),
+            'date' => $t->trx_date->toDateString(),
             'vehicle' => $t->vehicle_no,
             'driver' => $t->driver_name,
             'driver_phone' => $t->driver_phone,

@@ -164,7 +164,7 @@ final class DocumentLibraryApiController extends Controller implements HasMiddle
                 'signed' => $document->signatures()->with('signer')->orderByDesc('signed_at')->orderByDesc('id')->limit(20)->get()
                     ->map(fn ($s) => [
                         'by' => (string) ($s->signer?->name ?? ''),
-                        'at' => $s->signed_at?->toIso8601String(),
+                        'at' => $s->signed_at->toIso8601String(),
                         'current' => (int) $s->version_id === (int) $document->current_version_id,
                     ])->values(),
             ],

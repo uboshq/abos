@@ -657,10 +657,6 @@ final class ChequeService
      */
     private function mustBeDue(Cheque $cheque, Carbon|string $onDate, string $field): void
     {
-        if ($cheque->cheque_date === null) {
-            return;
-        }
-
         $on = ($onDate instanceof Carbon ? $onDate : Carbon::parse($onDate))->toDateString();
 
         if ($on < $cheque->cheque_date->toDateString()) {

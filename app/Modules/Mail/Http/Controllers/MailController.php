@@ -366,7 +366,7 @@ final class MailController extends Controller implements HasMiddleware
                 $due = $this->dueOf($c);
                 $bills = SalesInvoice::query()->where('customer_id', $c->id)->posted()->withCollected()
                     ->orderByDesc('trx_date')->limit(30)->get()
-                    ->map(fn ($b) => ['no' => (string) $b->document_no, 'id' => $b->id, 'date' => $b->trx_date?->format('d-m'), 'due' => (string) $b->dueAmount()])
+                    ->map(fn ($b) => ['no' => (string) $b->document_no, 'id' => $b->id, 'date' => $b->trx_date->format('d-m'), 'due' => (string) $b->dueAmount()])
                     ->filter(fn ($b) => bccomp($b['due'], '0', 2) > 0)->take(5)->values()
                     ->map(fn ($b) => $b + ['url' => Route::has('sales.invoice.show') ? route('sales.invoice.show', $b['id']) : null]);
                 $limit = (string) $c->effectiveCreditLimit();

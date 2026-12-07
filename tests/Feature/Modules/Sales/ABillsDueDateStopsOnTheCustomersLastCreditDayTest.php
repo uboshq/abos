@@ -93,7 +93,7 @@ final class ABillsDueDateStopsOnTheCustomersLastCreditDayTest extends TestCase
 
         // ⭐ আগের তারিখ চলে
         $this->post(route('sales.invoice.store'), $this->officeBill($this->challan(), $this->day(3)))->assertSessionHasNoErrors();
-        $this->assertSame($this->day(3), $this->latestBill()->due_on?->toDateString(), 'আগের মেয়াদ আটকাল।');
+        $this->assertSame($this->day(3), $this->latestBill()->due_on->toDateString(), 'আগের মেয়াদ আটকাল।');
     }
 
     public function test_an_office_edit_cannot_push_the_due_date_past_the_last_credit_day(): void
@@ -109,7 +109,7 @@ final class ABillsDueDateStopsOnTheCustomersLastCreditDayTest extends TestCase
         $this->assertSame($this->day(10), $bill->fresh()->due_on?->toDateString(), '⛔ সম্পাদনায় মেয়াদ বাকির দিনের বাইরে গেল।');
 
         $edit($this->day(self::DAYS))->assertSessionHasNoErrors();
-        $this->assertSame($this->day(self::DAYS), $bill->fresh()->due_on?->toDateString(), 'সম্পাদনায় ঠিক শেষ দিন আটকাল।');
+        $this->assertSame($this->day(self::DAYS), $bill->fresh()->due_on->toDateString(), 'সম্পাদনায় ঠিক শেষ দিন আটকাল।');
     }
 
     /** ⓘ বাকির দিন ০ (ঘরের ডিফল্ট) = বিলের দিনেই শোধ — নতুন নীতি নয়, [[DueWithinTerms]]-এর মালিকের নিয়ম (১৮ অক্টোবর, D10) */

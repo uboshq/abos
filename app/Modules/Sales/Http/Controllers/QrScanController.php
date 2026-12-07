@@ -76,7 +76,7 @@ class QrScanController extends Controller
         if ($out !== null) {
             return response()->json([
                 'message' => __('sales::qr.already_out', [
-                    'at' => $out->issued_at?->timezone(config('app.timezone'))->format('d/m/Y H:i'),
+                    'at' => $out->issued_at->timezone(config('app.timezone'))->format('d/m/Y H:i'),
                     'by' => $out->issuer?->name ?? '—',
                 ]),
                 'gate_out' => $this->outFacts($out),
@@ -253,7 +253,7 @@ class QrScanController extends Controller
     private function outFacts(GatePass $out): array
     {
         return [
-            'at' => $out->issued_at?->toIso8601String(),
+            'at' => $out->issued_at->toIso8601String(),
             'by' => $out->issuer?->name,
             'vehicle' => $out->vehicle_no,
         ];

@@ -226,7 +226,7 @@ class PurchaseApiController extends Controller implements HasMiddleware
             'kind' => $bill ? 'bill' : 'receipt',
             'id' => (string) $p->public_id,
             'no' => (string) $p->document_no,
-            'date' => $p->trx_date?->toDateString(),
+            'date' => $p->trx_date->toDateString(),
             'principal' => (string) ($p->supplier === null ? '' : (filled($p->supplier->short_name) ? $p->supplier->short_name : $p->supplier->name())),
             // ⭐ সরবরাহকারীর শাখা — "নাম · শাখা" (মালিক, ১৯ অক্টোবর ২০২৬)
             'principal_branch' => $p->supplier === null ? null : self::branchOf($p->supplier),

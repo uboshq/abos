@@ -448,7 +448,7 @@ final class PosService
                 $part['amount'],
                 $method,
                 $reference,
-                (string) ($data['trx_date'] ?? $invoice->trx_date?->toDateString() ?? now()->toDateString()),
+                (string) ($data['trx_date'] ?? $invoice->trx_date->toDateString()),
             ));
         }
     }

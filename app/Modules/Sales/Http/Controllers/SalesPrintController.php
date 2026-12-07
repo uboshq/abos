@@ -384,7 +384,7 @@ class SalesPrintController extends Controller implements HasMiddleware
         $credit = match (true) {
             in_array($term, ['cash', 'cod'], true) => false,
             $term !== '' => true,
-            default => $invoice->due_on !== null && $invoice->trx_date !== null
+            default => $invoice->due_on !== null
                 && $invoice->due_on->greaterThan($invoice->trx_date),
         };
         $type = __('sales::print.classic.'.($credit ? 'credit' : 'cash'), [], 'en');

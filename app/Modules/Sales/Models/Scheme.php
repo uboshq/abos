@@ -118,9 +118,7 @@ class Scheme extends Model
 
         $on = $date instanceof Carbon ? $date : Carbon::parse($date);
 
-        return $this->valid_from !== null
-            && $this->valid_to !== null
-            && ! $on->lt($this->valid_from)
+        return ! $on->lt($this->valid_from)
             && ! $on->gt($this->valid_to);
     }
 
@@ -151,7 +149,6 @@ class Scheme extends Model
     public function hasLapsed(): bool
     {
         return $this->status === self::ACTIVE
-            && $this->valid_to !== null
             && $this->valid_to->isBefore(now()->startOfDay());
     }
 }

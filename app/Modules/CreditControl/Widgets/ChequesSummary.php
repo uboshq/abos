@@ -70,7 +70,7 @@ final class ChequesSummary implements WidgetSummary
                 'name' => $labels[(string) $c->party_type.':'.$c->party_id] ?? '',
                 'bank' => (string) $c->bank_name,
                 'no' => (string) $c->cheque_no,
-                'date' => $c->cheque_date?->toDateString(),
+                'date' => $c->cheque_date->toDateString(),
                 'amount' => bcadd((string) $c->amount, '0', 4),
                 'state' => $c->status === Cheque::BOUNCED ? 'bounced' : 'due',
                 'link' => '/accounts/cheques/'.$c->id,

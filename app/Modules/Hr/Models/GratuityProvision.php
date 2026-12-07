@@ -69,6 +69,6 @@ class GratuityProvision extends Model implements Drillable
 
     public function drillRoute(): array
     {
-        return ['hr.gratuity.report', ['on' => $this->month?->copy()->endOfMonth()->toDateString()]];
+        return ['hr.gratuity.report', ['on' => $this->month->copy()->endOfMonth()->toDateString()]];
     }
 }

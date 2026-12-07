@@ -90,7 +90,7 @@ class LoanInstalment extends Model implements Drillable
      */
     public function isOverdue(): bool
     {
-        return ! $this->isPaid() && $this->due_date?->isBefore(Carbon::today());
+        return ! $this->isPaid() && $this->due_date->isBefore(Carbon::today());
     }
 
     // ── Drillable — নিয়ম ১ ────────────────────────────────────────────

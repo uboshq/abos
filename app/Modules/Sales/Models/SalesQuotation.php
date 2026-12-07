@@ -286,7 +286,7 @@ class SalesQuotation extends Model implements Drillable
      */
     public function isExpired(?Carbon $on = null): bool
     {
-        if (! in_array($this->status, self::EXPIRABLE, true) || $this->valid_until === null) {
+        if (! in_array($this->status, self::EXPIRABLE, true)) {
             return false;
         }
 

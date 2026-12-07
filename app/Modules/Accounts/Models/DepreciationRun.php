@@ -67,7 +67,7 @@ class DepreciationRun extends Model implements Drillable
 
     public function drillLabel(): string
     {
-        return __('accounts::asset.run_label', ['month' => $this->period_end?->format('M Y')]);
+        return __('accounts::asset.run_label', ['month' => $this->period_end->format('M Y')]);
     }
 
     public function drillRoute(): array

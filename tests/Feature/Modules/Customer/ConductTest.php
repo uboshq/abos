@@ -65,7 +65,7 @@ class ConductTest extends TestCase
 
         $this->assertTrue($note->is_active);
         $this->assertSame($this->user->id, $note->recorded_by);
-        $this->assertNotNull($note->recorded_at);
+        $this->assertNotNull($note->getRawOriginal('recorded_at'));
         $this->assertSame('risk', $note->severity());
     }
 

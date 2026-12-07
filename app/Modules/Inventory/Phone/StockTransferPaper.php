@@ -80,7 +80,7 @@ final class StockTransferPaper extends PhonePaper
             facts: [
                 __('inventory::field.from_warehouse') => self::nameOf($paper->fromWarehouse),
                 __('inventory::field.to_warehouse') => self::nameOf($paper->toWarehouse),
-                __('inventory::field.date') => $paper->trx_date === null ? null : DateFormat::format($paper->trx_date),
+                __('inventory::field.date') => DateFormat::format($paper->trx_date),
                 __('inventory::field.dispatched_at') => $paper->dispatched_at === null ? null : DateFormat::formatWithTime($paper->dispatched_at),
                 __('inventory::field.received_at') => $paper->received_at === null ? null : DateFormat::formatWithTime($paper->received_at),
                 __('inventory::field.narration') => $paper->narration,

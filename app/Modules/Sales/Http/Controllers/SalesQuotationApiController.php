@@ -206,8 +206,8 @@ class SalesQuotationApiController extends Controller implements HasMiddleware
         return [
             'id' => (string) $q->public_id,
             'no' => (string) $q->document_no,
-            'date' => $q->trx_date?->toDateString(),
-            'valid_until' => $q->valid_until?->toDateString(),
+            'date' => $q->trx_date->toDateString(),
+            'valid_until' => $q->valid_until->toDateString(),
             'customer' => ['id' => (string) $q->customer?->public_id, 'name' => $q->customer?->name(), 'point' => $q->customer?->pointName(), 'branch' => $q->customer?->branchName()],
             'status' => (string) $q->status,
             'status_label' => __('sales::quotation.status.'.$q->status),

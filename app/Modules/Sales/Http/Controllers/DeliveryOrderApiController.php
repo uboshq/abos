@@ -208,7 +208,7 @@ class DeliveryOrderApiController extends Controller implements HasMiddleware
         return [
             'id' => (string) $o->public_id,
             'no' => (string) $o->document_no,
-            'date' => $o->trx_date?->toDateString(),
+            'date' => $o->trx_date->toDateString(),
             'customer' => ['id' => (string) $o->customer?->public_id, 'name' => $o->customer?->name(), 'point' => $o->customer?->pointName(), 'branch' => $o->customer?->branchName()],
             'status' => (string) $o->status,
             'status_label' => DeliveryOrderStatus::label((string) $o->status),

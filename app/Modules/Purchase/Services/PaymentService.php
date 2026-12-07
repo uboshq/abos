@@ -928,7 +928,7 @@ final class PaymentService
         // ⓘ খাত থেকে বেরোয় টাকা আর চার্জ দুটোই ([[linesFor()]]) — চার্জ বাদে মাপলে খাত ঋণাত্মক হতে পারত
         $out = bcadd(bcsub(bcsub((string) $payment->amount, (string) ($payment->ait_amount ?? '0'), 4), (string) ($payment->vds_amount ?? '0'), 4),
             $this->money($payment->charge_amount ?? '0'), 4);
-        $short = $cash->shortfall($account, $out, $payment->trx_date?->toDateString());
+        $short = $cash->shortfall($account, $out, $payment->trx_date->toDateString());
 
         if ($short !== null) {
             throw ValidationException::withMessages([
