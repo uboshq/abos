@@ -195,7 +195,7 @@ final class PrintEngine
         app()->setLocale($locale);
 
         try {
-            return View::make($view, [
+            $html = View::make($view, [
                 ...$data,
                 'company' => $company,
                 'paper' => $size,
@@ -206,6 +206,23 @@ final class PrintEngine
         } finally {
             app()->setLocale($previous);
         }
+
+        return self::named($html, $locale, (string) ($data['doc']->title ?? $company?->name ?? config('app.name')));
+    }
+
+    /**
+     * ⓘ A paper template is a fragment (styles + the sheet) — the PDF engine needs no more. Shown on its own in a
+     * browser (the sample cards, the print-control preview) it had no language and no title, so a screen reader could
+     * not tell what it was or how to read it (axe html-has-lang + document-title on 7 sample pages, ERP audit 7 Dec 2026).
+     * ⛔ No DOCTYPE: that would switch the sheet from quirks to standards mode and move the designs by pixels.
+     */
+    public static function named(string $html, string $locale, string $title): string
+    {
+        if (stripos($html, '<html') !== false) {
+            return $html;
+        }
+
+        return '<html lang="'.e($locale).'"><head><meta charset="utf-8"><title>'.e($title).'</title></head>'.$html.'</html>';
     }
 
     /**

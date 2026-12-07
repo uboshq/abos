@@ -18,8 +18,15 @@
 <div class="text-2xs"><span class="rounded-(--radius-badge) px-1.5 py-0.5 {{ $tone[$row->kind] ?? 'bg-(--color-surface-sunken) text-(--color-ink)' }}">{{ __('assistant::audit.kinds.'.$row->kind) }}</span></div>
 @elseif ($cell === 'what')
 <div class="max-w-md text-2xs">
-                                    @if ($row->kind === 'visit' && str_starts_with((string) $row->what, '/') === false && isset($pages[strtok((string) $row->page, '?')]))
-                                        {{ $pages[strtok((string) $row->page, '?')] }}
+                                    {{-- ⓘ a page outside the menu (a report's drill-down, a create form) used to show its raw route name
+                                         (accounts.report.tb_ledger — ERP audit 7 Dec 2026): now the nearest menu page above it, then "› …" --}}
+                                    @php
+                                        $at = strtok((string) $row->page, '?') ?: '/';
+                                        $up = $at;
+                                        while ($up !== '/' && ! isset($pages[$up])) { $up = substr($up, 0, (int) strrpos($up, '/')) ?: '/'; }
+                                    @endphp
+                                    @if ($row->kind === 'visit' && str_starts_with((string) $row->what, '/') === false && isset($pages[$up]))
+                                        {{ $pages[$up] }}@if ($up !== $at) › …@endif
                                     @else
                                         {{ $row->what ?? __('assistant::audit.text_gone') }}
                                     @endif
