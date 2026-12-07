@@ -497,7 +497,6 @@ return [
     'brand' => [
         'developed_by' => 'Developed by Al-Amin Shuvo',
         'full_name' => 'A Business Operating System',
-        'tagline' => 'Simple to Run. Powerful to Grow.',
         'powered_by' => 'Powered by',
         // ⭐ সংস্করণ পুরো শব্দে — "v" নয় (মালিক, ২৬ নভেম্বর ২০২৬: "ভার্সন পুরাপুরি ডিটেলসে লিখবা")
         'version_word' => 'সংস্করণ',
