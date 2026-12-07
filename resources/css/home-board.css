@@ -3,13 +3,14 @@
    গ্রাফ আগে (৮টা, চারটা করে দুই সারি) → ৮টা ঘর আর বড় টাকার বাক্স → তিন তালিকা → সব প্রতিষ্ঠান → আজ যা করতে হবে → নজরে রাখুন,
    সদ্য যা হয়েছে ([[workspace.home]], [[x-dashboard.board-chart]])।
 
-   ⛔ কেবল ABOS-এর তিন রূপে (rose, navy, blue — নিচের মোড়ক; navy আর blue ৭ ডিসেম্বর ২০২৬ থেকে, নমুনা dashboards-8-charts) — বোর্ডটা
-   কেবল ওই রূপেই আঁকা হয় ([[Ui::home()]]), আর মালিকের নিয়ম (১৯ নভেম্বর ২০২৬): অন্য রূপের নকশা এক পিক্সেলও বদলাবে না। ⓘ Glass আর
-   Material-এ সোনালি পাড়, রঙিন টালি নয় (তাদের সংজ্ঞা, [[Ui::all()]]) — তাই সেখানে হোম আগের মতো।
+   ⛔ কেবল ABOS-এর নিজের পাঁচ রূপে (rose, navy, blue, glass, material — নিচের মোড়ক; বাকি চারটা ৭ ডিসেম্বর ২০২৬ থেকে, নমুনা
+   dashboards-8-charts) — বোর্ডটা কেবল ওই রূপেই আঁকা হয় ([[Ui::home()]]); নকল রূপের নকশা এক পিক্সেলও বদলাবে না (মালিক, ১৯ নভেম্বর ২০২৬)।
+   ⓘ Glass আর Material-এ একই বারো চার্ট আর একই অঙ্ক, কিন্তু তাদের নিজের নিয়মে: কার্ড [data-boxed] তাদের নিজের css-এ (কাচ ২২px /
+   M3 surface ১২dp), আর সোনালি পাড়, ক্রিম জমিন, রঙিন সারি — ABOS-এর রং — সেখানে নেই (নিচে, ফাইলের শেষে)।
    ⓘ মাপ px-এ — এই অ্যাপে 1rem = 20px।
    ───────────────────────────────────────────────────────────────────── */
 
-:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) {
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) {
 
 .hb-section { display: grid; gap: 14px; margin-bottom: 14px; }
 
@@ -234,4 +235,23 @@ a.hb-bar-name { display: block; min-height: 24px; line-height: 24px; }
 /* ⓘ অন্ধকারে রঙের ছোপ গাঢ় জমিনে — একই রং, কম আলো */
 :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'])[data-theme='dark'] {
     .hb-io, .hb-row, .hb-todo-item { background: color-mix(in srgb, var(--color-surface-muted) 85%, transparent) !important; }
+}
+
+/* ── ⭐ Glass আর Material — একই বোর্ড, তাদের নিজের জমিন (সমন্বয়ক, ৭ ডিসেম্বর ২০২৬) ─────────────────────────────────────────────
+   ⛔ ABOS-এর সোনালি পাড়, ক্রিম বাক্স আর রঙিন সারির ছোপ এখানে নয়: Glass-এ সাদা-স্বচ্ছ কাচ, Material-এ M3-এর surface-container।
+   ⓘ অবস্থার রং (লাল/কমলা/হলুদ/সবুজ) কেবল ছোট বিন্দু আর অঙ্কে — Apple আর Google দুজনেই অবস্থা বোঝাতে রং রাখে। */
+:root[data-ui='glass'] {
+    .hb-cash { border-color: rgb(255 255 255 / .3) !important; }
+    .hb-io, .hb-row, .hb-todo-item, .hb-glance .hb-tile { background: rgb(255 255 255 / .07) !important; }
+    .hb-glance .hb-tile { border-color: rgb(255 255 255 / .18) !important; border-radius: 14px; }
+    .hb-todo-item > b { color: var(--glass-ink) !important; }
+    .hb-chart > svg text { fill: var(--glass-ink); }
+}
+
+:root[data-ui='material'] {
+    .hb-cash { border-color: transparent !important; }
+    .hb-io, .hb-row, .hb-todo-item { background: var(--m3-surface-c-low) !important; }
+    .hb-glance .hb-tile { background: var(--m3-surface-c) !important; border: 0 !important; border-radius: 12px; }
+    .hb-todo-item > b { color: var(--m3-on-surface) !important; }
+    .hb-todo-item[data-level='urgent'] > b { color: var(--m3-error) !important; }
 }

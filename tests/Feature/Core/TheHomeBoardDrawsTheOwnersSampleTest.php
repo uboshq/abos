@@ -193,8 +193,8 @@ final class TheHomeBoardDrawsTheOwnersSampleTest extends TestCase
      */
     public function test_every_other_look_keeps_its_old_home(): void
     {
-        // ⓘ ৭ ডিসেম্বর ২০২৬ থেকে navy আর blue-তেও বোর্ড (তিন ABOS রূপ, নমুনা dashboards-8-charts); Glass আর Material-এ সোনালি পাড়, রঙিন টালি নয়
-        foreach (['glass', 'material', 'dynamic', 'tiles'] as $look) {
+        // ⓘ ৭ ডিসেম্বর ২০২৬ থেকে ABOS-এর নিজের পাঁচ রূপেই বোর্ড (নমুনা dashboards-8-charts; Glass আর Material নিজেদের জমিনে) — নকল রূপে আগের হোম
+        foreach (['dynamic', 'tiles', 'apps', 'redwood'] as $look) {
             $this->owner->forceFill(['ui' => $look])->save();
             $response = $this->actingAs($this->owner->fresh())->get(route('dashboard'))->assertOk();
             $html = (string) $response->getContent();
@@ -210,7 +210,7 @@ final class TheHomeBoardDrawsTheOwnersSampleTest extends TestCase
             $this->assertStringContainsString('hm-pictures', $html, "⛔ {$look}: আগের হোমের চার্টের সারি নেই।");
         }
 
-        foreach (['rose', 'navy', 'blue'] as $look) {
+        foreach (['rose', 'navy', 'blue', 'glass', 'material'] as $look) {
             $this->owner->forceFill(['ui' => $look])->save();
             $this->actingAs($this->owner->fresh())->get(route('dashboard'))->assertOk()->assertViewIs('workspace.home-abos');
         }

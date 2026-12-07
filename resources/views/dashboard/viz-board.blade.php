@@ -40,9 +40,9 @@
 
                     @if ($card['kind'] === 'kpis')
                         {{-- ⭐ এক নজরে — প্রতিটা ঘর একটা লিংক; রং কেবল অঙ্কের পাশের বিন্দুতে (মাথায় রঙের দাগ নয়, মালিক ২ ডিসেম্বর ২০২৬) --}}
-                        <div class="viz-kpis" role="list" aria-label="{{ $card['title'] }}">
+                        <div class="viz-kpis" role="group" aria-label="{{ $card['title'] }}">
                             @foreach ($card['data']['items'] ?? [] as $item)
-                                <a @if ($item['href'] !== '') href="{{ $item['href'] }}" @endif role="listitem" class="viz-kpi" data-viz-kpi data-stat title="{{ $item['hint'] }}">
+                                <a @if ($item['href'] !== '') href="{{ $item['href'] }}" @endif class="viz-kpi" data-viz-kpi data-stat title="{{ $item['hint'] }}">
                                     <span class="viz-kpi-label">{{ $item['label'] }}</span>
                                     <span class="viz-kpi-value num"><i aria-hidden="true" style="background: {{ $dots[$item['tone']] ?? $dots['neutral'] }}"></i>{{ $item['value'] }}</span>
                                     <span @class(['viz-kpi-note', 'is-up' => $item['up'] === true, 'is-down' => $item['up'] === false])>{{ $item['note'] }}</span>

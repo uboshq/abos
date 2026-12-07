@@ -50,4 +50,8 @@ return [
     'credit_overdue' => 'মেয়াদ পেরোনো',
     'credit_blocked' => 'বাকি বন্ধ গ্রাহক',
     'credit_pending_requests' => 'সীমার অনুরোধ অপেক্ষায়',
+    // ⭐ নিজের রূপে বারোটা চার্ট (মালিক, ৭ ডিসেম্বর ২০২৬)
+    'glance' => 'এক নজরে',
+    'glance_more' => 'আরও এক নজরে',
+    'by_branch' => 'শাখা ধরে :figure',
 ];

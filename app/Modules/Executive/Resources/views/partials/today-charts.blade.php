@@ -20,13 +20,21 @@
     // ── এক নজরে — আটটা মূল সংখ্যা ──
     $figure = function (string $key) use ($board, $show, $single, $go): array {
         $hidden = $board['total'][$key] === Figures::HIDDEN;
+        // ⭐ নিট বিক্রির ঘরে বিল আর ফেরত আলাদা (IFRS 15, ২০ অক্টোবর ২০২৬) — আগের আট ঘরের মতোই
+        $hint = __('executive::figure.'.$key.'_hint');
+        if ($key === Figures::SALES && ($board['sales_parts'] ?? null) !== null && ! $hidden) {
+            $hint = __('executive::figure.sales_parts', [
+                'billed' => $show($board['sales_parts']['billed'], $key),
+                'returned' => $show($board['sales_parts']['returned'], $key),
+            ]).' · '.$hint;
+        }
 
         return [
             'key' => $key,
             'label' => __('executive::figure.'.$key),
             'value' => $show($board['total'][$key], $key),
             'note' => $board['partial'][$key] ? __('executive::today.partial') : __('executive::today.period_'.$board['period']),
-            'hint' => __('executive::figure.'.$key.'_hint'),
+            'hint' => $hint,
             'go' => $single !== null && ! $hidden ? $go($single['id'], $single['only'], 'module.dashboard', ['module' => Figures::dashboardOf($key)]) : null,
         ];
     };
@@ -79,12 +87,12 @@
     $alertTotal = array_sum(array_column($alertParts, 'total'));
     $cards['alerts'] = Card::make(__('executive::today.alerts_title'), 'donut', $alertParts === [] ? [] : [
         'c' => (string) $alertTotal, 'cs' => __('executive::today.alerts_title'),
-        'p' => array_map(fn (array $a, int $i) => [__('executive::alert.'.$a['kind']), (int) $a['total'], Svg::STATUS[min(3, 3 - min(3, $i))], (string) $a['total']],
+        'p' => array_map(fn (array $a, int $i) => [__('executive::alert.'.$a['kind']), (int) $a['total'], Svg::PALETTE[$i % count(Svg::PALETTE)], (string) $a['total']],
             $alertParts, array_keys($alertParts)),
     ], value: (string) $alertTotal, href: '#executive-alerts');
 
     // ১০ · অনুমোদনের অপেক্ষায় — টাকা যার আছে
-    $paid = array_values(array_filter($waiting, fn (array $p) => $p['amount'] !== null));
+    $paid = array_slice(array_values(array_filter($waiting, fn (array $p) => $p['amount'] !== null)), 0, 8);
     $cards['waiting'] = Card::make(__('executive::today.waiting_title'), 'hbars', $paid === [] ? [] : [
         'v' => array_map(fn (array $p) => $num($p['amount']), $paid),
         'l' => array_map(fn (array $p) => $p['label'], $paid),
@@ -118,12 +126,12 @@
     @foreach ($glances as $glance)
         <section class="viz-card" data-viz-card="kpis" data-executive-glance>
             <header class="viz-head"><h2 title="{{ $glance['title'] }}">{{ $glance['title'] }}</h2></header>
-            <div class="viz-kpis" role="list" aria-label="{{ $glance['title'] }}">
+            <div class="viz-kpis" role="group" aria-label="{{ $glance['title'] }}" data-headline>
                 @foreach ($glance['items'] as $item)
                     @if ($item['go'] !== null)
-                        <button type="submit" form="executive-open" name="go" value="{{ $item['go'] }}" role="listitem" class="viz-kpi" data-figure="{{ $item['key'] }}" title="{{ $item['hint'] }}">
+                        <button type="submit" form="executive-open" name="go" value="{{ $item['go'] }}" class="viz-kpi" data-figure="{{ $item['key'] }}" title="{{ $item['hint'] }}">
                     @else
-                        <a href="#executive-grid" role="listitem" class="viz-kpi" data-figure="{{ $item['key'] }}" title="{{ $item['hint'] }}">
+                        <a href="#executive-grid" class="viz-kpi" data-figure="{{ $item['key'] }}" title="{{ $item['hint'] }}">
                     @endif
                             <span class="viz-kpi-label">{{ $item['label'] }}</span>
                             <span class="viz-kpi-value num">{{ $item['value'] }}</span>
@@ -146,10 +154,9 @@
     @if ($credit !== null)
         <section class="viz-card" data-viz-card="kpis" data-credit>
             <header class="viz-head"><h2>{{ __('executive::today.credit_title') }}@if ($credit['partial'])<span title="{{ __('executive::today.partial') }}">*</span>@endif</h2></header>
-            <div class="viz-kpis" role="list" aria-label="{{ __('executive::today.credit_title') }}">
+            <div class="viz-kpis" role="group" aria-label="{{ __('executive::today.credit_title') }}">
                 @foreach (\App\Modules\Executive\Services\CreditHeadlines::KEYS as $key)
-                    @php $part = $credit['companies'][0] ?? null; @endphp
-                    <div role="listitem" class="viz-kpi" data-credit-figure="{{ $key }}">
+                    <div class="viz-kpi" data-credit-figure="{{ $key }}">
                         <span class="viz-kpi-label">{{ $creditLabel($key) }}</span>
                         <span class="viz-kpi-value num">{{ in_array($key, ['exposure', 'overdue'], true) ? Money::format($credit['totals'][$key], 0) : (int) $credit['totals'][$key] }}</span>
                     </div>

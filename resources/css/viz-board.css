@@ -241,11 +241,32 @@ main:has([data-viz-board]) [data-acc-tree] {
     text-decoration: none;
 }
 
-a.viz-kpi:hover {
+button.viz-more {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+button.viz-more:hover {
+    text-decoration: underline;
+}
+
+button.viz-kpi {
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+a.viz-kpi:hover,
+button.viz-kpi:hover {
     background: var(--color-surface-hover);
 }
 
-a.viz-kpi:focus-visible {
+a.viz-kpi:focus-visible,
+button.viz-kpi:focus-visible,
+.viz-rank-name:focus-visible {
     outline: 2px solid var(--color-brand-600);
     outline-offset: 2px;
 }
@@ -304,6 +325,64 @@ a.viz-kpi:focus-visible {
     color: var(--color-ink);
 }
 
+/* ⭐ সেরা পাঁচ — নামের পাশে আনুপাতিক দাগ (মালিকের কেন্দ্র); নাম চাপলে খাতা বা পণ্য */
+.viz-rank {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-around;
+    min-height: 0;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.viz-rank li {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.viz-rank-name {
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-brand-700);
+    font: inherit;
+    font-size: 13.5px;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.viz-rank-name:hover {
+    text-decoration: underline;
+}
+
+.viz-rank-bar {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--color-surface-muted, #f1f5f9);
+}
+
+.viz-rank-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--color-brand-600);
+}
+
+.viz-rank b {
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+}
+
 @media (max-width: 767px) {
     .viz-board[data-viz-own] {
         grid-template-columns: minmax(0, 1fr);
@@ -318,5 +397,9 @@ a.viz-kpi:focus-visible {
     .viz-board[data-viz-own] .viz-card,
     .viz-kpi {
         border: 1px solid CanvasText;
+    }
+
+    .viz-rank-bar i {
+        background: CanvasText;
     }
 }
