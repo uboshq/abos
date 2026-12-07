@@ -47,10 +47,14 @@ final class WaitingEntries
         });
     }
 
-    /** সরাসরি ঢোকা — চাবির সব যাচাই পার হলে */
-    public function land(ApiKey $key, array $data): Entry
+    /**
+     * সরাসরি ঢোকা — চাবির সব যাচাই পার হলে। লেখক চাবির মানুষ; পর্দা থেকে ফাইল তুললে যিনি তুললেন ([[SalesFile::bring()]])।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function land(ApiKey $key, array $data, ?User $by = null): Entry
     {
-        $by = self::writer($key);
+        $by ??= self::writer($key);
 
         return $this->entries->submit($this->entries->save($data, $by), $by);
     }

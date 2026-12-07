@@ -27,9 +27,14 @@
                 {{ __('sales_intel::menu.import') }}
                 <x-ui.page-info :text="__('sales_intel::import.info', ['max' => number_format($maxRows)])" />
             </h1>
-            <x-ui.button class="ms-auto" tone="secondary" icon="download" :href="route('sales_intel.connect.import.template', $kind)">
-                {{ __('sales_intel::import.template', ['what' => $kinds[$kind]]) }}
-            </x-ui.button>
+            <div class="ms-auto flex flex-wrap gap-2">
+                @can('sales_intel.entry.create')
+                    <x-ui.button tone="secondary" :href="route('sales_intel.connect.sales_file')">{{ __('sales_intel::import.sales.open') }}</x-ui.button>
+                @endcan
+                <x-ui.button tone="secondary" icon="download" :href="route('sales_intel.connect.import.template', $kind)">
+                    {{ __('sales_intel::import.template', ['what' => $kinds[$kind]]) }}
+                </x-ui.button>
+            </div>
         </div>
 
         @if (session('saved'))

@@ -12,6 +12,9 @@
         ['key' => 'sent', 'label' => __('sales_intel::connect.field.sent_today'), 'width' => '7rem', 'align' => 'end', 'render' => fn ($k) => $k->sent_today],
         ['key' => 'refused', 'label' => __('sales_intel::connect.field.refused_today'), 'width' => '7rem', 'align' => 'end',
          'render' => fn ($k) => $k->refused_today > 0 ? new \Illuminate\Support\HtmlString('<span class="font-semibold text-(--color-badge-danger-ink)">'.$k->refused_today.'</span>') : '0'],
+        // ⭐ Google Sheet-এর শেষ টানা (মালিক, ৭ ডিসেম্বর ২০২৬) — কবে, কত ঢুকল, কিছু থামলে বা পরে বদলালে কতটা
+        ['key' => 'sheet', 'label' => __('sales_intel::connect.sheet.column'), 'width' => '14rem',
+         'render' => fn ($k) => view('sales_intel::connect.keys.sheet-state', ['key' => $k])],
         ['key' => 'status', 'label' => __('sales_intel::field.status'), 'width' => '7rem',
          'render' => fn ($k) => view('sales_intel::connect.keys.state-badge', ['key' => $k])],
     ];

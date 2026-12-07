@@ -36,3 +36,14 @@ Route::post('/codes/waiting/{entry}/drop', [CodeMapController::class, 'drop'])->
 
 // ⭐ ডিপোর সম্মতির নতুন লিংক (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬) — কেবল অপেক্ষার চাবিতে
 Route::post('/api/keys/{key}/consent-link', [ApiKeyController::class, 'consentLink'])->whereNumber('key')->name('connect.keys.consent_link');
+
+// ⭐ বিক্রয়ের ফাইল তোলা (পরিকল্পনার গ-৬; মালিক, ৭ ডিসেম্বর ২০২৬) — চাবি controller-এ `sales_intel.entry.create`
+Route::get('/import/sales', [\App\Modules\SalesIntel\Http\Controllers\Connect\SalesFileController::class, 'create'])->name('connect.sales_file');
+Route::get('/import/sales/template', [\App\Modules\SalesIntel\Http\Controllers\Connect\SalesFileController::class, 'template'])->name('connect.sales_file.template');
+Route::post('/import/sales/check', [\App\Modules\SalesIntel\Http\Controllers\Connect\SalesFileController::class, 'check'])->name('connect.sales_file.check');
+Route::post('/import/sales/columns', [\App\Modules\SalesIntel\Http\Controllers\Connect\SalesFileController::class, 'columns'])->name('connect.sales_file.columns');
+Route::post('/import/sales', [\App\Modules\SalesIntel\Http\Controllers\Connect\SalesFileController::class, 'store'])->name('connect.sales_file.store');
+Route::post('/import/sales/reset', [\App\Modules\SalesIntel\Http\Controllers\Connect\SalesFileController::class, 'reset'])->name('connect.sales_file.reset');
+
+// ⭐ Google Sheet এখনই টানা (মালিক, ৭ ডিসেম্বর ২০২৬) — চাবি controller-এ `sales_intel.settings.manage`
+Route::post('/api/keys/{key}/sheet-sync', [ApiKeyController::class, 'syncSheet'])->whereNumber('key')->name('connect.keys.sheet_sync');

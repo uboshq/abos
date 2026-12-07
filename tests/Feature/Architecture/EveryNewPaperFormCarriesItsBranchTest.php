@@ -153,6 +153,10 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'system_admin.import.check' => 'dry run of an import, writes nothing',
         'sales_intel.connect.import.check' => 'Sales Intelligence master import: dry run of the file (outlets/routes/team), keeps the checked rows in the session, writes nothing; the rows land only at import.apply, which is master data (no paper, no money; si tables have no branch)',
         'sales_intel.connect.import.reset' => 'Sales Intelligence master import: forgets the checked file kept in the session; writes nothing',
+        // ⭐ SI sales file (plan item 6, owner 7 Dec 2026) — the entries land only at connect.sales_file.store (*.store); si_entries carry no branch
+        'sales_intel.connect.sales_file.check' => 'Sales Intelligence sales file: dry run (groups rows into entries, checks codes/limits), keeps the result in the session, writes nothing',
+        'sales_intel.connect.sales_file.columns' => 'Sales Intelligence sales file: remembers which of the depot\'s Excel columns is which field on the connection (si_api_keys.file_columns) and checks again; no paper, no money, no branch',
+        'sales_intel.connect.sales_file.reset' => 'Sales Intelligence sales file: forgets the checked file kept in the session; writes nothing',
         'system_admin.look.import' => 'appearance import',
         'system_admin.module.branches.apply' => 'writes the listed on/off module switches (settings of companies or branches) after the preview; no paper, no money',
         'system_admin.module.branches.preview' => 'lists the module switches that would change, writes nothing',

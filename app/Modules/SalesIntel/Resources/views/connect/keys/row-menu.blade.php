@@ -4,6 +4,8 @@
 ] : array_values(array_filter([
     $key->consent === 'pending' ? ['label' => __('sales_intel::connect.new_consent_link'), 'icon' => 'link', 'method' => 'post',
      'url' => route('sales_intel.connect.keys.consent_link', $key->id)] : null,
+    $key->sheet_url !== null && $key->consentAllows() ? ['label' => __('sales_intel::connect.sheet.sync_now'), 'icon' => 'download', 'method' => 'post',
+     'url' => route('sales_intel.connect.keys.sheet_sync', $key->id)] : null,
     ['label' => __('sales_intel::connect.revoke'), 'icon' => 'x', 'tone' => 'danger', 'method' => 'post',
      'url' => route('sales_intel.connect.keys.revoke', $key->id), 'confirm' => __('sales_intel::connect.revoke_confirm', ['name' => $key->name])],
 ]))" />

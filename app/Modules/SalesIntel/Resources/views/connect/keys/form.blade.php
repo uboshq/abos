@@ -26,6 +26,12 @@
                 <x-ui.field name="remote_url" type="url" inputmode="url" spellcheck="false" :label="__('sales_intel::connect.field.remote_url')"
                             :value="old('remote_url')" placeholder="https://rahman.abos.com.bd…" />
             </div>
+            {{-- ⭐ Google Sheet (মালিক, ৭ ডিসেম্বর ২০২৬) — যে ডিপো সফটওয়্যার চালাতে পারে না, শিটে লেখে; ১৫ মিনিটে একবার টানা হয় --}}
+            <div class="mt-3">
+                <x-ui.field name="sheet_url" type="url" inputmode="url" spellcheck="false" autocomplete="off" :label="__('sales_intel::connect.sheet.link')"
+                            :value="old('sheet_url')" placeholder="https://docs.google.com/spreadsheets/d/…" />
+                <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.sheet.link_help') }}</p>
+            </div>
 
             <fieldset class="mt-4">
                 <legend class="text-sm font-medium">{{ __('sales_intel::connect.field.scopes') }}</legend>
