@@ -201,8 +201,13 @@
                     <button type="button" @click="src = ''"
                             class="text-xs text-(--color-ink-muted) underline underline-offset-2">{{ __('core.peek.close') }}</button>
                 </div>
-                <iframe x-bind:src="src" title="{{ __('system_admin::settings.print_sample') }}"
-                        style="flex:1;width:100%;border:0;background:white"></iframe>
+                {{-- ⛔ not <iframe x-bind:src>: Alpine's CSP build refuses any expression on an iframe ("Evaluating
+                     expressions on an iframe is prohibited"), so the popup opened empty and the page threw (ERP audit
+                     7 Dec 2026). An <object> made fresh each time the popup opens shows the same PDF. --}}
+                <template x-if="src !== ''">
+                    <object x-bind:data="src" type="application/pdf" title="{{ __('system_admin::settings.print_sample') }}"
+                            style="flex:1;width:100%;border:0;background:white"></object>
+                </template>
             </div>
         </div>
         </div>

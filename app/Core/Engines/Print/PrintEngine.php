@@ -221,11 +221,15 @@ final class PrintEngine
      */
     public static function named(string $html, string $locale, string $title): string
     {
+        // ⓘ email_off: Cloudflare (in front of demo/live) rewrites e-mail addresses into "[email protected]" + a decoding
+        //   script; the sample cards are sandboxed iframes without scripts, so the letterhead showed "[email protected]" and
+        //   each card logged a blocked-script error. These two comments are Cloudflare's own "leave this alone" markers.
         if (stripos($html, '<html') !== false) {
-            return $html;
+            return $html; // a whole document already: left exactly as it is
         }
 
-        return '<html lang="'.e($locale).'"><head><meta charset="utf-8"><title>'.e($title).'</title></head>'.$html.'</html>';
+        return '<html lang="'.e($locale).'"><head><meta charset="utf-8"><title>'.e($title).'</title></head>'
+            .'<!--email_off-->'.$html.'<!--/email_off--></html>';
     }
 
     /**
