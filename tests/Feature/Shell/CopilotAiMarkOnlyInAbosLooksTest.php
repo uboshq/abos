@@ -131,12 +131,25 @@ final class CopilotAiMarkOnlyInAbosLooksTest extends TestCase
         }
     }
 
-    public function test_every_own_look_and_no_copied_look_draws_the_stars(): void
+    /** ⭐ Glass আর Material-এ একই দুই তারা, একই চলনে (মালিক, ৭ ডিসেম্বর ২০২৬); নকল রূপগুলো নিজের নিজের AI চিহ্নে */
+    public function test_glass_and_material_show_the_same_living_stars_and_copied_looks_keep_their_own(): void
     {
-        $this->assertSame(['navy', 'rose', 'blue', 'material', 'glass'], AiMark::LOOKS);
+        $this->assertSame(['rose', 'navy', 'blue'], AiMark::LOOKS);
         foreach (['tiles', 'dynamic', 'fno', 'suite', 'apps', 'redwood', 'salesforce', 'linear', 'classic'] as $copied) {
             $this->assertFalse(AiMark::isFor($copied), "{$copied} is a copied look — it keeps its own vendor's AI mark");
         }
+
+        foreach (['glass', 'material'] as $look) {
+            $css = (string) file_get_contents(resource_path("css/{$look}-look.css"));
+            $this->assertStringContainsString(":root[data-ui='{$look}'] .cq-orb-mark > svg:not(.cq-star) { display: none !important; }", $css, "{$look}: the brain shows, not the stars");
+        }
+        $quick = (string) file_get_contents(resource_path('css/copilot-quick.css'));
+        $this->assertStringContainsString('.cq-t1 { animation: ai-mark-c1', $quick, 'the Glass/Material stars do not flow');
+        $this->assertStringContainsString('.cq-orb-mark .cq-star-big {', $quick, 'the big star does not breathe');
+        $this->assertStringContainsString('ai-mark-twinkle', $quick, 'the small star does not twinkle');
+        $this->assertStringContainsString('class="cq-star-big"', Blade::render('<x-shell.copilot-mark size="bare" />'), 'the big star is not wrapped — breathing would wipe its placement');
+
+        $this->assertStringNotContainsString('data-ai-mark', $this->pageAs('glass'), 'Glass: its page changed — only the motion of its stars was asked');
     }
 
     private function pageAs(string $look): string

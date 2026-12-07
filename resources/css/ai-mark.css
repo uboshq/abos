@@ -1,7 +1,7 @@
 /*
  * ⭐ Copilot's mark in ABOS's own looks — the two stars, living (owner, 7 Dec 2026: "সব জায়গায় কমন এই দুইটা তারাই থাকবে").
- *   Markup: [[x-ui.ai-mark]]. Drawn in ABOS's own looks only (navy = ABOS, rose = ABOS Smart, blue, material, glass —
- *   [[AiMark::LOOKS]]); copied looks never render it, and the top-bar sizing below is scoped by data-ui, so those looks do
+ *   Markup: [[x-ui.ai-mark]]. Drawn in ABOS's own three looks (navy = ABOS, rose = ABOS Smart, blue — [[AiMark::LOOKS]]);
+ *   Glass and Material show the same stars through [[x-shell.copilot-mark]] with the same motion (copilot-quick.css); copied looks never render it, and the top-bar sizing below is scoped by data-ui, so those looks do
  *   not change a pixel.
  *   Living: the colours flow blue → purple → pink (the owner's star gradient of 3 Dec), the big star breathes, the small
  *   one twinkles. [data-ai-busy] = Copilot is thinking: the same at twice the speed. Reduce motion: all still.
@@ -38,9 +38,9 @@
 
 /* ⭐ the top-bar Copilot button in ABOS's own looks: the two stars alone, in a 40px button (as tall as the search box);
  *   the stars 28px — the size the owner OK'd on the ABOS bar (6 Dec); no "Copilot" text */
-:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='material'], [data-ui='glass']) .cq-btn.cq-btn-ai {
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) .cq-btn.cq-btn-ai {
     min-width: 0; width: 2.5rem; height: 2.5rem; padding: 0; gap: 0; display: inline-grid; place-items: center;
 }
-:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='material'], [data-ui='glass']) .cq-btn.cq-btn-ai .ai-mark { width: 1.75rem; height: 1.75rem; }
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) .cq-btn.cq-btn-ai .ai-mark { width: 1.75rem; height: 1.75rem; }
 /* ⓘ the quick-ask answer row: the mark sits where the brain sat, no tile behind it */
 .cq-bot > .ai-mark { margin-top: .1rem; }

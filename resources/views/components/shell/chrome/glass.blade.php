@@ -60,7 +60,7 @@
                  @keydown.escape.window="close()" @click.outside="away()">
                 <button type="button" data-glass-now @click="toggle()" :aria-expanded="openFlag" aria-controls="glass-modmenu"
                         aria-label="{{ $glassCur['label'] }} — {{ __('core.ui.material_pick') }}" title="{{ __('core.ui.material_pick') }}">
-                    <span data-glass-tile aria-hidden="true">@if (in_array($glassCur['code'], ['assistant', 'copilot'], true))<x-ui.ai-mark :size="22" class="cq-rail" />@else<x-ui.licon :name="$glassCur['icon']" :size="22" />@endif</span>
+                    <span data-glass-tile aria-hidden="true">@if (in_array($glassCur['code'], ['assistant', 'copilot'], true))<x-shell.copilot-mark size="bare" class="cq-rail" />@else<x-ui.licon :name="$glassCur['icon']" :size="22" />@endif</span>
                     <span data-glass-now-text>
                         <span data-glass-now-cap>{{ __('core.ui.material_current') }}</span>
                         <span data-glass-now-name>{{ $glassCur['label'] }}</span>

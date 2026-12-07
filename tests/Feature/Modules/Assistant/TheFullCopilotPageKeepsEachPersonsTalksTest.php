@@ -49,7 +49,7 @@ final class TheFullCopilotPageKeepsEachPersonsTalksTest extends TestCase
     /** ⭐ ক — the start screen of the sample, in ABOS Smart, Navy and Blue */
     public function test_the_page_draws_the_sample_in_the_abos_looks(): void
     {
-        foreach (\App\Core\Support\AiMark::LOOKS as $look) {
+        foreach (['rose', 'navy', 'blue'] as $look) {
             $this->owner->forceFill(['ui' => $look])->save();
             $html = (string) $this->actingAs($this->owner->fresh())->get(route('assistant.chat'))->assertOk()->getContent();
             $page = $this->pageOf($html);
