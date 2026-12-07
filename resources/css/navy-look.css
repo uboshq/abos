@@ -230,13 +230,14 @@
 /* ── নমুনার সাথে পাশাপাশি মাপ (৬ ডিসেম্বর ২০২৬, ১৯২০×১০৮০): মেনু ২৮০px, মাথা আগে তারপর খোঁজা, হালকা নীল ছাঁকনি ── */
 /*
  * ⭐ মেনুর প্যানেল লেখার মাপে (মালিক, ৭ ডিসেম্বর ২০২৬: "মেনুগুলো যতটুকু বড় হয় সর্বোচ্চ অতটুকু … বাড়তি অংশটা তো রাখার কোনো দরকার নাই")।
- * ⛔ আগে স্থির ৩২০/৩৪৪px — ছোট নামের মডিউলে ডানে অনেকটা ফাঁকা থাকত। এখন সবচেয়ে লম্বা সারির মাপ, তবে ৩৪৪px-এর বেশি নয়।
+ * ⛔ আগে স্থির ৩২০/৩৪৪px — ছোট নামের মডিউলে ডানে অনেকটা ফাঁকা থাকত। এখন রেল ৬৪ + মেনু ২২৪ = ২৮৮px: ডেমোতে মাপা, ৮৮টা সারির
+ *   ৮৬টা এক লাইনে ধরে (সবচেয়ে লম্বা সাধারণ সারি ১৭২px লেখা + ৩৬px ফাঁক); বাকি দুটো দুই লাইনে ভাঙে (line-clamp-2), কাটা পড়ে না।
+ * ⛔ fit-content নয়: ভাঁজের সারি `hidden` থাকে, তাই "রিপোর্ট ও মাস বন্ধ" খুললেই মেনু ২২৪→৩১০px ফুলত আর পুরো পাতা সরে যেত।
  */
 :root[data-ui='navy'] {
-    --spacing-sidebar: fit-content;
-    --spacing-sidebar-wide: fit-content;
+    --spacing-sidebar: 288px;
+    --spacing-sidebar-wide: 288px;
 }
-:root[data-ui='navy'] aside:has(> nav[data-rail]) { max-width: 344px; }
 :root[data-ui='navy'] [data-site-map] .rail-item { padding-inline-end: 14px; }
 :root[data-ui='navy'] [data-site-map] > .module-head { order: -1; display: flex; align-items: center; gap: 10px; }
 :root[data-ui='navy'] [data-site-map] .module-head-icon { display: grid; place-items: center; flex: none; }

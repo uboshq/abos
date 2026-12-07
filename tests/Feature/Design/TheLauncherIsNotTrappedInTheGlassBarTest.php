@@ -40,6 +40,16 @@ final class TheLauncherIsNotTrappedInTheGlassBarTest extends TestCase
         $this->assertSame([], $bad, "⛔ বারের নিজের গায়ে ঝাপসা/রূপান্তর — ভিতরের পূর্ণ-পর্দার তালিকা বারে আটকে যাবে; ::before-এ সরান:\n".implode("\n", $bad));
     }
 
+    /** ⭐ মেনুর চওড়া স্থির — ভাঁজ খুললে পাতা যেন না সরে (ডেমোতে fit-content-এ ২২৪→৩১০px লাফাত, ৭ ডিসেম্বর ২০২৬)। */
+    public function test_the_abos_menu_panel_has_a_fixed_width(): void
+    {
+        $css = preg_replace('#/\*.*?\*/#s', '', File::get(base_path('resources/css/navy-look.css')));
+
+        $this->assertDoesNotMatchRegularExpression('/--spacing-sidebar(-wide)?\s*:\s*(fit|max|min)-content/', (string) $css,
+            '⛔ মেনুর চওড়া লেখার মাপে — লুকানো ভাঁজ খুললেই মেনু ফোলে আর পুরো পাতা সরে যায়; স্থির px দিন।');
+        $this->assertMatchesRegularExpression('/--spacing-sidebar:\s*288px/', (string) $css);
+    }
+
     public function test_the_abos_glass_still_lives_behind_the_bar(): void
     {
         $css = File::get(base_path('resources/css/navy-look.css'));
