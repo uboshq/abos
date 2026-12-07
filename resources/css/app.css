@@ -1556,7 +1556,8 @@ input[type='number'] {
     gap: 2px;
     padding-inline: 4px;
     font-size: 11px;
-    color: #fff;
+    /* ⭐ আলোয় সাদা, অন্ধকারে গাঢ় — অন্ধকারে বারের জমিন হালকা নীল (#6ca1f8), সাদা লেখা সেখানে ২.৫৯:১ ছিল (axe, ৩৭৫px, ৭ ডিসেম্বর ২০২৬) */
+    color: var(--color-ink-inverse);
     transition: opacity 120ms;
 }
 
@@ -3305,3 +3306,10 @@ html:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) .toolbar-view labe
 .si-soon-phase { margin-top: 1rem; display: inline-block; font-size: .85rem; font-weight: 700; color: #075985; background: #e0f2fe;
     border-radius: 999px; padding: .15rem .9rem; }
 .si-soon-pilot { margin-top: .75rem; font-size: .85rem; color: var(--color-ink-muted); }
+
+/* ⭐ উপরের বার পাশে আধা পিক্সেলও বেরোয় না — ৭৬৮px-এ ভগ্নাংশের মাপে ডানের ঘর ৭৫৩.৫-এ শেষ হত, পাতা ১px পাশে স্ক্রল করত
+   (ড্যাশবোর্ড এজেন্টের পরীক্ষা, ৭ ডিসেম্বর ২০২৬)। ⓘ `clip`, `hidden` নয় — স্ক্রলের ঘর বানায় না, আর নিচে খোলা মেনু (y) কাটে না;
+   fixed তালিকা (⊞) এর বাইরে, তাই সেটাও না। ডেমোতে ৩৭৫/৭৬৮/১০২৪/১৪৪০-এ মাপা: উপচে পড়া ০, প্রোফাইলের মেনু পুরো দেখা যায়। */
+header[data-topbar] {
+    overflow-x: clip;
+}
