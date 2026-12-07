@@ -577,30 +577,6 @@ parameters:
 			path: app/Modules/Backup/Models/BackupDestination.php
 
 		-
-			message: '#^Comparison operation "\>" between 0 and 0 is always false\.$#'
-			identifier: greater.alwaysFalse
-			count: 2
-			path: app/Modules/Backup/Models/BackupVerification.php
-
-		-
-			message: '#^Offset ''rows'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Modules/Backup/Models/BackupVerification.php
-
-		-
-			message: '#^Offset ''tables'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Modules/Backup/Models/BackupVerification.php
-
-		-
-			message: '#^Result of \|\| is always false\.$#'
-			identifier: booleanOr.alwaysFalse
-			count: 1
-			path: app/Modules/Backup/Models/BackupVerification.php
-
-		-
 			message: '#^Offset ''tables'' on array\{database\: string, tables\: int\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -695,24 +671,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Modules/Governance/Dashboard/GovernanceDashboard.php
-
-		-
-			message: '#^Cannot call method endOfDay\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Hr/Models/Employee.php
-
-		-
-			message: '#^Cannot call method startOfDay\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Hr/Models/Employee.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between string and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Modules/Hr/Models/Employee.php
 
 		-
 			message: '#^Cannot call method translatedFormat\(\) on string\.$#'
