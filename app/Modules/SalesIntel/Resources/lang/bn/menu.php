@@ -42,4 +42,5 @@ return [
     'api' => 'API ও সংযোগ',
     'abos_link' => 'ডিস্ট্রিবিউটরের ABOS সংযোগ',
     'import' => 'Excel আমদানি',
+    'codes' => 'কোড মেলানো',
 ];

@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
-use App\Core\Support\CompanyContext;
-use App\Models\User;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Models\Entry;
 use App\Modules\SalesIntel\Models\Outlet;
+use App\Modules\SalesIntel\Services\Connect\CodesNotMapped;
 use App\Modules\SalesIntel\Services\Connect\EntryPayload;
-use App\Modules\SalesIntel\Services\EntryService;
+use App\Modules\SalesIntel\Services\Connect\WaitingEntries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -25,12 +24,14 @@ use Illuminate\Http\Request;
  * ⓘ একই পাঠানো দুবার নয় — `Idempotency-Key` বাধ্যতামূলক ([[RemembersAPhoneWrite]] `required`)।
  * ⓘ কোথা থেকে এল: ABOS-সংযোগের চাবি → `abos`; ডিস্ট্রিবিউটরের চাবি → `distributor`; বাকি (কোম্পানির ERP) → `office` (পরিকল্পনা §৪.১)।
  * ⓘ কার নামে লেখা: চাবি যিনি বানালেন — চাবির দায় তাঁর; ⛔ তাই তিনি নিজে এই এন্ট্রিতে সিদ্ধান্ত দেন না (অন্য কেউ দেন)।
+ * ⭐ তাদের কোড আমাদের কোডে বা এই চাবির মেলানো তালিকায় না পেলে — 202: পুরো এন্ট্রি অপেক্ষায়, কোন কোডগুলো মেলাতে হবে সেই তালিকাসহ
+ *    ([[WaitingEntries]]; নমুনা v6, মালিক ৭ ডিসেম্বর ২০২৬)। কোড মেলালে নিজে ঢোকে।
  */
 final class ExternalApiController
 {
     public function __construct(
         private readonly EntryPayload $payload,
-        private readonly EntryService $entries,
+        private readonly WaitingEntries $waiting,
     ) {}
 
     public function products(Request $request): JsonResponse
@@ -66,17 +67,20 @@ final class ExternalApiController
         $kind = (string) $request->input('kind');
         $key = $this->need($request, in_array($kind, Entry::KINDS, true) ? $kind : '—');
 
-        $source = match (true) {
-            $key->kind === 'abos' => 'abos',
-            $key->distributor_id !== null => 'distributor',
-            default => 'office',
-        };
-        // ⛔ চাবি যিনি বানিয়েছেন, এই কোম্পানির মানুষ হিসেবেই — অন্য কোম্পানির মানুষ নাম ধরে আসে না
-        $by = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))
-            ->findOrFail((int) $key->getAttribute('created_by'));
+        // ⛔ লেখক আগে যাচাই — চাবির মানুষ এই কোম্পানিতে না থাকলে অপেক্ষাতেও কিছু রাখা হয় না
+        WaitingEntries::writer($key);
 
-        $data = $this->payload->resolve($request->all(), $source, $key->distributor_id);
-        $entry = $this->entries->submit($this->entries->save($data, $by), $by);
+        try {
+            $data = $this->payload->resolve($request->all(), WaitingEntries::source($key), $key->distributor_id, $key);
+        } catch (CodesNotMapped $why) {
+            $row = $this->waiting->hold($key, $request->all(), $why, $request->header('Idempotency-Key'));
+
+            return response()->json(['message' => __('sales_intel::connect.waiting_for_codes'), 'data' => [
+                'id' => $row->public_id, 'status' => 'waiting',
+                'waiting' => array_map(fn (array $m) => ['kind' => $m['kind'], 'code' => $m['code']], $why->missing),
+            ]], 202);
+        }
+        $entry = $this->waiting->land($key, $data);
         $request->attributes->set('si_entry_id', $entry->id);
 
         return response()->json(['data' => [

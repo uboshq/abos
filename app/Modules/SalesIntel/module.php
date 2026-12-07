@@ -89,6 +89,8 @@ return [
             $soon('api', 'api'),
             $soon('abos-link', 'abos_link'),
             $soon('import', 'import'),
+            // ⭐ নমুনা v6-এর পর্দা ২৫ — বাইরের সফটওয়্যারের কোড মেলানো, অপেক্ষার এন্ট্রি (৭ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.codes', 'icon' => 'list', 'route' => 'sales_intel.connect.codes', 'permission' => 'sales_intel.settings.manage'],
         ],
     ],
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\SalesIntel\Http\Controllers\Connect\AbosLinkController;
 use App\Modules\SalesIntel\Http\Controllers\Connect\ApiKeyController;
+use App\Modules\SalesIntel\Http\Controllers\Connect\CodeMapController;
 use App\Modules\SalesIntel\Http\Controllers\Connect\MasterImportController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,3 +27,9 @@ Route::get('/import/template/{kind}', [MasterImportController::class, 'template'
 Route::post('/import/check', [MasterImportController::class, 'check'])->name('connect.import.check');
 Route::post('/import', [MasterImportController::class, 'store'])->name('connect.import.store');
 Route::post('/import/reset', [MasterImportController::class, 'reset'])->name('connect.import.reset');
+
+// ⭐ কোড মেলানো আর অপেক্ষার এন্ট্রি — নমুনা v6-এর পর্দা ২৫ (মালিক, ৭ ডিসেম্বর ২০২৬); চাবি controller-এ `sales_intel.settings.manage`
+Route::get('/codes', [CodeMapController::class, 'index'])->name('connect.codes');
+Route::post('/codes/{code}/map', [CodeMapController::class, 'map'])->whereNumber('code')->name('connect.codes.map');
+Route::post('/codes/keys/{key}/accept', [CodeMapController::class, 'accept'])->whereNumber('key')->name('connect.codes.accept');
+Route::post('/codes/waiting/{entry}/drop', [CodeMapController::class, 'drop'])->whereNumber('entry')->name('connect.codes.drop');
