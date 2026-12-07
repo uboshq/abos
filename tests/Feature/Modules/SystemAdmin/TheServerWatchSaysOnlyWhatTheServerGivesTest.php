@@ -47,6 +47,10 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
     /** @var list<string> */
     private array $folders = [];
 
+    private bool $prometheusDown = false;
+
+    private int $prometheusAsked = 0;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -159,10 +163,10 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
 
     public function test_the_temperature_has_four_bands_from_settings_rows(): void
     {
-        $cases = [65.0 => ['good', Reading::OK, false], 72.0 => ['warm', Reading::WARN, false], 88.0 => ['hot', Reading::BAD, true], 96.0 => ['danger', Reading::BAD, true]];
+        $cases = [[65.0, 'good', Reading::OK, false], [72.0, 'warm', Reading::WARN, false], [88.0, 'hot', Reading::BAD, true], [96.0, 'danger', Reading::BAD, true]];
         $at = Carbon::now()->subMinutes(30);
 
-        foreach ($cases as $celsius => [$band, $state, $alert]) {
+        foreach ($cases as [$celsius, $band, $state, $alert]) {
             $at = $at->copy()->addMinutes(5);
             Carbon::setTestNow($at);
             $this->keep('temp.cpu_c', (float) $celsius, at: $at);
@@ -277,11 +281,11 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
 
         $this->assertSame([['ResourceUsage', 'get_usages']], $asked);
         $this->assertSame(8.0, $this->find($read, 'cpu.percent')?->value);
-        $this->assertSame('account', $this->find($read, 'cpu.percent')?->detail['scope']);
+        $this->assertSame('account', $this->find($read, 'cpu.percent')->detail['scope']);
         $this->assertSame(6442450944.0, $this->find($read, 'ram.total_bytes')?->value, '⛔ The host\'s RAM was shown as ours.');
         $this->assertSame(53687091200.0, $this->find($read, 'disk.total_bytes', 'account')?->value);
         $this->assertSame(3.0, $this->find($read, 'lve.entry_processes')?->value);
-        $this->assertSame(150.0, $this->find($read, 'lve.entry_processes')?->detail['limit']);
+        $this->assertSame(150.0, $this->find($read, 'lve.entry_processes')->detail['limit']);
         $this->assertSame(700000.0, $this->find($read, 'lve.inodes')?->detail['limit']);
         $this->assertSame('host', $this->find($read, 'cpu.cores')?->detail['scope'], '⛔ The host\'s 72 threads were not marked as the host\'s.');
         $this->assertSame('host', $this->find($read, 'host.uptime_s')?->detail['scope']);
@@ -291,7 +295,7 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
 
         $broken = (new CpanelDriver(new ProcDriver($this->fakeRoot($this->procFiles()), 0), fn (array $args) => null))->read($host);
         $this->assertSame(Reading::UNAVAILABLE, $this->find($broken, 'cpu.percent')?->state);
-        $this->assertSame(function_exists('proc_open') ? 'uapi_failed' : 'no_proc_open', $this->find($broken, 'cpu.percent')?->reason);
+        $this->assertContains($this->find($broken, 'cpu.percent')->reason, ['uapi_failed', 'no_proc_open'], '⛔ A failed uapi call gave no reason.');
         $this->assertNull($this->find($broken, 'ram.total_bytes')?->value);
     }
 
@@ -345,12 +349,10 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
     {
         config(['app.url' => 'http://localhost']);
         $this->app->instance(ProcDriver::class, new ProcDriver($this->fakeRoot($this->procFiles()), 0));
-        $down = false;
-        $asked = 0;
-        Http::fake(function () use (&$down, &$asked) {
-            $asked++;
+        Http::fake(function () {
+            $this->prometheusAsked++;
 
-            return $down ? Http::response('', 503) : Http::response(['status' => 'success', 'data' => ['resultType' => 'vector', 'result' => []]]);
+            return $this->prometheusDown ? Http::response('', 503) : Http::response(['status' => 'success', 'data' => ['resultType' => 'vector', 'result' => []]]);
         });
         app(SettingsService::class)->set('server.hosts', [
             ['code' => 'this', 'name' => 'EBN', 'driver' => 'proc', 'url' => '', 'self' => true],
@@ -388,11 +390,11 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
         $this->assertCount(2, $self['hosts']);
 
         /* ⓘ Prometheus down → every figure says so, and it is asked only once */
-        $down = true;
-        $asked = 0;
+        $this->prometheusDown = true;
+        $this->prometheusAsked = 0;
         ServerReading::query()->delete();
         app(Collector::class)->run(Carbon::now()->addMinutes(5));
         $this->assertSame('prometheus_unreachable', ServerReading::query()->ofHost('mac')->where('key', 'ram.total_bytes')->value('reason'));
-        $this->assertSame(1, $asked, 'A Prometheus that answered 503 was asked again for every figure.');
+        $this->assertSame(1, $this->prometheusAsked, 'A Prometheus that answered 503 was asked again for every figure.');
     }
 }

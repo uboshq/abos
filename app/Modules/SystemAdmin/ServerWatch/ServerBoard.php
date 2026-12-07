@@ -398,10 +398,10 @@ final class ServerBoard
                 $buckets[$slot][] = (float) $p->number();
             }
 
-            $out[$key] = array_values(array_map(
+            $out[$key] = array_map(
                 fn (int $slot, array $values) => ['at' => Carbon::createFromTimestamp($slot, config('app.timezone'))->toIso8601String(), 'value' => round(array_sum($values) / count($values), 2)],
                 array_keys($buckets), $buckets,
-            ));
+            );
         }
 
         return $out;
@@ -444,9 +444,10 @@ final class ServerBoard
      */
     private function accessRows(): array
     {
-        return Company::query()->orderBy('id')->get(['id', 'name', 'is_active'])->map(fn (Company $c) => [
+        return Company::query()->orderBy('id')->get(['id', 'code', 'name_en', 'name_bn', 'is_active'])->map(fn (Company $c) => [
             'id' => $c->id,
-            'name' => (string) $c->name,
+            'code' => (string) $c->code,
+            'name' => $c->name(),
             'active' => (bool) $c->is_active,
             'hosting' => $this->access->hosting($c->id),
             'screen_on' => $this->access->screenOn($c->id),

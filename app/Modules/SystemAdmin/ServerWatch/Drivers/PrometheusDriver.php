@@ -36,9 +36,10 @@ final class PrometheusDriver implements HostDriver
         }
 
         $out = [];
-        $out[] = $this->one('cpu.percent', '100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])))', '%', 1);
+        $out[] = $cpu = $this->one('cpu.percent', '100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])))', '%', 1);
 
-        if (! $this->reachable) {
+        /* ⓘ The first question tells whether Prometheus answers at all — no need to ask twenty more */
+        if ($cpu->reason === 'prometheus_unreachable') {
             return $this->allUnavailable('prometheus_unreachable');
         }
 

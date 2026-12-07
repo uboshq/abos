@@ -96,6 +96,9 @@ final class OnlyTheSuperAdminOrTheOwnerSeesTheServerTest extends TestCase
         $this->assertArrayHasKey('hosts', $answer, '⛔ The platform admin does not see the list of hosts.');
         $this->assertArrayHasKey('access', $answer, '⛔ The platform admin does not see who may see what.');
         $this->assertContains((int) $this->company->id, array_column($answer['access'], 'id'));
+        $row = array_column($answer['access'], null, 'id')[(int) $this->company->id];
+        $this->assertSame($this->company->name(), $row['name'], 'The access table shows a company without its name.');
+        $this->assertNotSame('', $row['name']);
     }
 
     public function test_shared_hosting_sees_only_its_own_use_never_the_server(): void

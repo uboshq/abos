@@ -64,7 +64,7 @@ final class ViewLog
             /** @var ServerView $first */
             $first = $looks->first();
             $out[] = [
-                'name' => (string) ($first->user?->name ?? '—'),
+                'name' => (string) ($first->user->name ?? '—'),
                 'as' => $first->as_level,
                 'last' => $first->viewed_at->toIso8601String(),
                 'times' => $looks->count(),
