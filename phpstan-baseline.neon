@@ -379,18 +379,6 @@ parameters:
 			path: app/Modules/Customer/Sync/CustomerDueSync.php
 
 		-
-			message: '#^Method App\\Modules\\Customer\\Sync\\CustomerDueSync\:\:requiredPermission\(\) never returns null so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: app/Modules/Customer/Sync/CustomerDueSync.php
-
-		-
-			message: '#^Method App\\Modules\\Customer\\Sync\\CustomerSync\:\:requiredPermission\(\) never returns null so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: app/Modules/Customer/Sync/CustomerSync.php
-
-		-
 			message: '#^Access to an undefined property App\\Modules\\Finance\\Models\\CapitalEntry\:\:\$total\.$#'
 			identifier: property.notFound
 			count: 2
