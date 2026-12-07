@@ -86,7 +86,7 @@
             <ul class="mt-3 space-y-2 text-sm">
                 @if ($rentalUrl)
                     <li>
-                        <a href="{{ $rentalUrl }}" class="text-(--color-link) hover:underline">
+                        <a href="{{ $rentalUrl }}" class="text-(--color-link) underline underline-offset-2">
                             {{ __('inventory::warehouse.rental_contracts') }}
                         </a>
                         <span class="block text-2xs text-(--color-ink-muted)">
@@ -97,7 +97,7 @@
 
                 <li>
                     <a href="{{ route('inventory.warehouse.edit', $warehouse) }}"
-                       class="text-(--color-link) hover:underline">{{ __('core.action.edit') }}</a>
+                       class="text-(--color-link) underline underline-offset-2">{{ __('core.action.edit') }}</a>
                 </li>
             </ul>
         </section>

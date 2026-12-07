@@ -99,6 +99,6 @@
     </div>
     </x-ui.filter-layout>
 
-    <div class="mt-3">{{ $reconciliations->links() }}</div>
+    <div class="mt-3"><x-ui.pager :rows="$reconciliations" /></div>
     <x-ui.list-totals :rows="$reconciliations" />
 </x-layouts.app>

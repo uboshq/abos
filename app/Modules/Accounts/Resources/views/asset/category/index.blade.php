@@ -50,6 +50,6 @@
     </div>
     </x-ui.filter-layout>
 
-    <div class="mt-3">{{ $categories->links() }}</div>
+    <div class="mt-3"><x-ui.pager :rows="$categories" /></div>
     <x-ui.list-totals :rows="$categories" :columns="$columns" />
 </x-layouts.app>

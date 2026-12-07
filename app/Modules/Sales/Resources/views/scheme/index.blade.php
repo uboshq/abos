@@ -99,7 +99,7 @@
                     :empty="$q ? __('core.empty.no_results') : __('sales::message.no_scheme')" />
     </div>
 
-    {{ $schemes->links() }}
+    <x-ui.pager :rows="$schemes" />
     <x-ui.list-totals :rows="$schemes" />
     </x-ui.filter-layout>
 </x-layouts.app>
