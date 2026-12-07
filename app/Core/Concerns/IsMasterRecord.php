@@ -66,7 +66,7 @@ trait IsMasterRecord
      */
     public static function supportsDefault(): bool
     {
-        return in_array('is_default', (new static)->getFillable(), true);
+        return in_array('is_default', static::query()->getModel()->getFillable(), true);
     }
 
     /** ডিফল্ট রেকর্ডটা — যে তালিকায় ডিফল্ট আছে সেখানে একটাই। */

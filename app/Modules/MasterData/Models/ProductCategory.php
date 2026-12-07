@@ -23,6 +23,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * "বিস্কুট" ও "বিস্কিট" দুইটা আলাদা শ্রেণি হয়ে বসত। দুইটা একসাথে করা
  * ইচ্ছাকৃত — একই টেবিলে দুইবার মাইগ্রেশন চালানোর চেয়ে একবারই ভালো, আর
  * ভুলটাও হুবহু একই।
+ *
+ * @property string $code
+ * @property string $name_en
+ * @property string|null $name_bn
  */
 class ProductCategory extends Model implements Drillable
 {
