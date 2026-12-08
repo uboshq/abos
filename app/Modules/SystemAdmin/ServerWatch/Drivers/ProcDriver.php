@@ -40,6 +40,7 @@ final class ProcDriver implements HostDriver
             ...$this->memory(),
             $this->temperature(),
             $this->uptime(),
+            $this->os(),
             ...$this->disks(),
             ...$this->network(),
             ...$this->diskIo(),
@@ -190,6 +191,22 @@ final class ProcDriver implements HostDriver
         return is_string($seconds) && is_numeric($seconds)
             ? Reading::measured('host.uptime_s', Measure::of($seconds), 's')
             : Reading::unavailable('host.uptime_s', 'proc_unreadable');
+    }
+
+    /**
+     * The operating system as the machine names it (`/etc/os-release`) and its kernel — for "software and versions".
+     * ⓘ Only what it is; whether an update waits needs root ([[sec.os_updates]]) and is said there.
+     */
+    public function os(): Reading
+    {
+        $release = $this->file('/etc/os-release');
+        $name = $release !== null && preg_match('/^PRETTY_NAME="?([^"\n]+)"?$/m', $release, $m) === 1 ? trim($m[1]) : null;
+        $kernel = $this->file('/proc/sys/kernel/osrelease');
+        $kernel = $kernel === null ? null : trim($kernel);
+
+        return $name === null && $kernel === null
+            ? Reading::unavailable('host.os', 'os_unreadable')
+            : Reading::fact('host.os', Reading::INFO, ['name' => $name, 'kernel' => $kernel]);
     }
 
     /**

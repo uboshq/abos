@@ -95,6 +95,7 @@ final class ServerBoard
                 'temp' => $this->temperature($one),
                 'disks' => $this->disks($host, $many, $one),
                 'uptime' => $this->item($one('host.uptime_s'), 'host.uptime_s'),
+                'os' => $this->item($one('host.os'), 'host.os'),
                 'containers' => $this->containers($one, $many),
                 'network' => [
                     'in' => $this->item($one('net.in_mbps'), 'net.in_mbps'),

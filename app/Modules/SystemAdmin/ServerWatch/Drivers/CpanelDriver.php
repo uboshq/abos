@@ -49,7 +49,7 @@ final class CpanelDriver implements HostDriver
         $out = [];
 
         /* ⓘ The host's own facts — real, but the host's, and said so */
-        foreach ([...$this->proc->cpu(), $this->proc->uptime()] as $reading) {
+        foreach ([...$this->proc->cpu(), $this->proc->uptime(), $this->proc->os()] as $reading) {
             if ($reading->key !== 'cpu.percent') {
                 $out[] = $reading->with(['scope' => 'host']);
             }

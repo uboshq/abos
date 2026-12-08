@@ -21,7 +21,7 @@ interface HostDriver
     public const HOST_KEYS = [
         'cpu.percent', 'cpu.model', 'cpu.cores', 'cpu.ghz', 'cpu.load1', 'cpu.load5', 'cpu.load15',
         'ram.used_bytes', 'ram.total_bytes', 'ram.swap_bytes',
-        'temp.cpu_c', 'host.uptime_s',
+        'temp.cpu_c', 'host.uptime_s', 'host.os',
         'disk.used_bytes',
         'net.in_mbps', 'net.out_mbps', 'io.read_mbs', 'io.write_mbs',
         'ctr.running',

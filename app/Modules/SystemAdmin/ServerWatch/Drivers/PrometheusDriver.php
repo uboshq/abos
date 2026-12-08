@@ -77,6 +77,15 @@ final class PrometheusDriver implements HostDriver
                 ['disks' => count($smart)])
             : Reading::unavailable('sec.smart', 'prometheus_no_series');
 
+        /* ⓘ The OS and kernel are labels on node_exporter's info series (`node_os_info`, `node_uname_info`), not numbers */
+        $os = $this->query('node_os_info')[0]['metric'] ?? [];
+        $uname = $this->query('node_uname_info')[0]['metric'] ?? [];
+        $name = is_string($os['pretty_name'] ?? null) ? $os['pretty_name'] : (is_string($uname['sysname'] ?? null) ? $uname['sysname'] : null);
+        $kernel = is_string($uname['release'] ?? null) ? $uname['release'] : null;
+        $out[] = $name === null && $kernel === null
+            ? Reading::unavailable('host.os', 'prometheus_no_series')
+            : Reading::fact('host.os', Reading::INFO, ['name' => $name, 'kernel' => $kernel]);
+
         return $out;
     }
 

@@ -129,6 +129,8 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
             '/proc/loadavg' => "0.50 0.40 0.30 1/200 1234\n",
             '/proc/meminfo' => "MemTotal:        8000000 kB\nMemFree:         1000000 kB\nMemAvailable:    6000000 kB\nSwapTotal:          1000 kB\nSwapFree:            400 kB\n",
             '/proc/uptime' => "3600.50 7000.00\n",
+            '/etc/os-release' => "NAME=\"AlmaLinux\"\nPRETTY_NAME=\"AlmaLinux 9.6 (Sage Margay)\"\n",
+            '/proc/sys/kernel/osrelease' => "5.14.0-570.el9.x86_64\n",
             '/proc/net/dev' => "Inter-|   Receive\n face |bytes packets\n    lo: 999 9 0 0 0 0 0 0 999 9 0 0 0 0 0 0\n  eth0: 1000 10 0 0 0 0 0 0 2000 20 0 0 0 0 0 0\n",
             '/proc/diskstats' => "   8       0 sda 100 0 2048 0 50 0 4096 0 0 0 0\n   8       1 sda1 100 0 2048 0 50 0 4096 0 0 0 0\n",
             '/sys/class/thermal/thermal_zone0/type' => "acpitz\n",
@@ -248,6 +250,7 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
         $this->assertSame(600.0 * 1024, $this->find($read, 'ram.swap_bytes')?->value);
         $this->assertSame(72.0, $this->find($read, 'temp.cpu_c')?->value, 'The CPU package sensor was not preferred over a hotter board zone.');
         $this->assertSame(3600.5, $this->find($read, 'host.uptime_s')?->value);
+        $this->assertSame(['name' => 'AlmaLinux 9.6 (Sage Margay)', 'kernel' => '5.14.0-570.el9.x86_64'], $this->find($read, 'host.os')?->detail);
         $this->assertSame(1000.0, $this->find($read, 'net.rx_total')?->value, 'The loopback card was counted as network.');
         $this->assertSame(2000.0, $this->find($read, 'net.tx_total')?->value);
         $this->assertSame(2048.0 * 512, $this->find($read, 'io.read_total')?->value, 'A partition was counted on top of its disk.');
@@ -262,7 +265,7 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
 
         foreach (['cpu.model' => 'proc_unreadable', 'cpu.percent' => 'proc_unreadable', 'ram.used_bytes' => 'proc_unreadable',
             'temp.cpu_c' => 'no_thermal_sensor', 'host.uptime_s' => 'proc_unreadable', 'net.in_mbps' => 'no_nic_counters',
-            'io.read_mbs' => 'diskstats_denied'] as $key => $reason) {
+            'io.read_mbs' => 'diskstats_denied', 'host.os' => 'os_unreadable'] as $key => $reason) {
             $reading = $this->find($empty, $key);
             $this->assertSame(Reading::UNAVAILABLE, $reading?->state, "⛔ {$key} was given a value from an empty /proc.");
             $this->assertNull($reading->value);

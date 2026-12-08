@@ -321,16 +321,22 @@
                         </tbody></table>
                     </section>
 
+                    {{-- ⭐ সফটওয়্যার ও সংস্করণ — যন্ত্রের OS সবার জন্য; অ্যাপের সংস্করণ, PHP, ডাটাবেস কেবল এই অ্যাপের সার্ভারে --}}
                     <section class="sv-card" data-sv="app">
-                        <h2>{{ __('system_admin::server.ui.app') }}</h2>
+                        <h2>{{ __('system_admin::server.ui.software') }}</h2>
+                        <table class="sv-tbl"><tbody>
+                            <tr data-soft="os"><td>{{ __('system_admin::server.ui.os') }}</td>
+                                <td>@if ($ok($s['os'] ?? null)){{ $s['os']['detail']['name'] ?? '—' }}@if (! empty($s['os']['detail']['kernel'])) <span class="sv-note" translate="no">{{ __('system_admin::server.ui.kernel') }} {{ $s['os']['detail']['kernel'] }}</span>@endif
+                                    @else @include('system_admin::server.partials.none', ['item' => $s['os'] ?? null]) @endif</td></tr>
+                            @if (($s['app']['state'] ?? null) !== 'unavailable')
+                                <tr data-soft="release"><td>{{ __('system_admin::server.ui.release') }}</td><td>{{ $s['app']['release']['detail']['version'] ?? '—' }} <span class="sv-note" translate="no">{{ $s['app']['release']['detail']['sha'] ?? '' }}</span></td></tr>
+                                <tr><td>{{ __('system_admin::server.ui.deployed') }}</td><td>{{ $when($s['app']['release']['detail']['deployed_at'] ?? null) }}</td></tr>
+                                <tr data-soft="php"><td>PHP</td><td translate="no">{{ $s['app']['php']['detail']['text'] ?? '—' }}</td></tr>
+                                <tr data-soft="db"><td>{{ __('system_admin::server.ui.database') }}</td><td translate="no">{{ $ok($s['database']['version'] ?? null) ? ($s['database']['version']['detail']['text'] ?? '—') : '—' }}</td></tr>
+                            @endif
+                        </tbody></table>
                         @if (($s['app']['state'] ?? null) === 'unavailable')
                             @include('system_admin::server.partials.none', ['item' => $s['app']])
-                        @else
-                            <table class="sv-tbl"><tbody>
-                                <tr><td>{{ __('system_admin::server.ui.release') }}</td><td>{{ $s['app']['release']['detail']['version'] ?? '—' }} <span class="sv-note" translate="no">{{ $s['app']['release']['detail']['sha'] ?? '' }}</span></td></tr>
-                                <tr><td>{{ __('system_admin::server.ui.deployed') }}</td><td>{{ $when($s['app']['release']['detail']['deployed_at'] ?? null) }}</td></tr>
-                                <tr><td>PHP</td><td>{{ $s['app']['php']['detail']['text'] ?? '—' }}</td></tr>
-                            </tbody></table>
                         @endif
                     </section>
                 </div>
