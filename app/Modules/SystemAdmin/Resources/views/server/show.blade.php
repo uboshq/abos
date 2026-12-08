@@ -29,6 +29,10 @@
     </x-slot:header>
 
     <div data-server-board data-level="{{ $level }}">
+        @if (session('saved'))
+            <div role="status" class="sv-saved">{{ session('saved') }}</div>
+        @endif
+        @error('hosting')<div role="alert" class="sv-saved" data-state="bad">{{ $message }}</div>@enderror
         @if ($level === 'shared')
             {{-- ── শেয়ার্ড গ্রাহক: কেবল নিজের ব্যবহার, সেবার মান, শেষ ব্যাকআপ — যন্ত্রের ভেতর কখনো নয় ── --}}
             {{-- ⓘ নমুনার মতো ৭ বা ৩০ দিন; ঘণ্টার মাপ শেয়ার্ড গ্রাহকের কাজে লাগে না --}}
@@ -436,16 +440,40 @@
                 </div>
             @endif
 
+            {{-- ── "মালিককে দেখতে দিন" — নমুনার শেষ সারি; কেবল এই কোম্পানির সুপার অ্যাডমিন, কেবল নিজ সার্ভারে ── --}}
+            @if ($ownerSwitch !== null && ! $isPlatform)
+                <form class="sv-card sv-switchrow" data-sv="owner-switch" method="POST" action="{{ route('system_admin.server.owner') }}">@csrf
+                    @include('system_admin::partials.switch', ['name' => 'owner_may_see', 'label' => __('system_admin::server.setting.owner_may_see'), 'checked' => $ownerSwitch['on']])
+                    <span><span class="sv-note">{{ __('system_admin::server.ui.as_super_admin') }} ›</span> <b>{{ __('system_admin::server.setting.owner_may_see') }}</b>
+                        <span class="sv-note">— {{ __('system_admin::server.ui.owner_switch_note') }}</span></span>
+                    <button type="submit" class="sv-btn">{{ __('system_admin::server.ui.save') }}</button>
+                </form>
+            @elseif (($board['as'] ?? null) === 'owner')
+                <p class="sv-note" data-sv="owner-switch">{{ __('system_admin::server.ui.owner_let_in') }}</p>
+            @endif
+
             @if ($isPlatform)
                 {{-- ── গ্রাহকদের সার্ভার দেখার অনুমতি — কেবল প্ল্যাটফর্ম অ্যাডমিন ── --}}
                 <section class="sv-card" data-sv="access">
                     <h2>{{ __('system_admin::server.ui.access') }} <span class="sv-side">{{ __('system_admin::server.ui.access_note') }}</span></h2>
-                    <div class="sv-wide"><table class="sv-tbl"><thead><tr><th>{{ __('system_admin::server.ui.company') }}</th><th>{{ __('system_admin::server.ui.hosting') }}</th><th>{{ __('system_admin::server.ui.screen') }}</th><th>{{ __('system_admin::server.ui.who_sees') }}</th></tr></thead><tbody>
+                    <div class="sv-wide"><table class="sv-tbl"><thead><tr><th>{{ __('system_admin::server.ui.company') }}</th><th>{{ __('system_admin::server.ui.hosting') }}</th><th>{{ __('system_admin::server.ui.screen') }}</th><th>{{ __('system_admin::server.ui.who_sees') }}</th>@if ($mayChangeHosting)<th><span class="sr-only">{{ __('system_admin::server.ui.change') }}</span></th>@endif</tr></thead><tbody>
                         @foreach ($board['access'] as $a)
                             <tr data-company="{{ $a['id'] }}"><td>{{ $a['name'] }}@unless ($a['active']) <span class="sv-note">({{ __('core.state.inactive') }})</span>@endunless</td>
-                                <td>{{ __('system_admin::server.hosting_'.$a['hosting']) }}</td>
-                                <td>@if ($a['hosting'] === 'own')<span class="sv-pill" data-state="{{ $a['screen_on'] ? 'ok' : 'info' }}">{{ $a['screen_on'] ? __('system_admin::server.ui.on') : __('system_admin::server.ui.off') }}</span>@else<span class="sv-note">{{ __('system_admin::server.ui.not_needed') }}</span>@endif</td>
-                                <td class="sv-note">{{ $a['hosting'] === 'shared' ? __('system_admin::server.ui.sees_usage_only') : ($a['screen_on'] ? ($a['owner_may_see'] ? __('system_admin::server.ui.sees_admin_owner') : __('system_admin::server.ui.sees_admin')) : __('system_admin::server.ui.sees_nobody')) }}</td></tr>
+                                @if ($mayChangeHosting)
+                                    {{-- ⓘ সারির ফর্ম — হোস্টিং আর পর্দার সুইচ; বোতাম শেষ ঘরে (form="…") --}}
+                                    <td><select class="sv-select" name="hosting" form="sv-acc-{{ $a['id'] }}" aria-label="{{ __('system_admin::server.ui.hosting') }} — {{ $a['name'] }}">
+                                        @foreach (['own', 'shared'] as $kind)<option value="{{ $kind }}" @selected($a['hosting'] === $kind)>{{ __('system_admin::server.hosting_'.$kind) }}</option>@endforeach
+                                    </select></td>
+                                    <td>@include('system_admin::partials.switch', ['name' => 'screen_on', 'form' => 'sv-acc-'.$a['id'], 'label' => __('system_admin::server.setting.screen_on').' — '.$a['name'], 'checked' => $a['screen_on']])</td>
+                                @else
+                                    <td>{{ __('system_admin::server.hosting_'.$a['hosting']) }}</td>
+                                    <td>@if ($a['hosting'] === 'own')<span class="sv-pill" data-state="{{ $a['screen_on'] ? 'ok' : 'info' }}">{{ $a['screen_on'] ? __('system_admin::server.ui.on') : __('system_admin::server.ui.off') }}</span>@else<span class="sv-note">{{ __('system_admin::server.ui.not_needed') }}</span>@endif</td>
+                                @endif
+                                <td class="sv-note">{{ $a['hosting'] === 'shared' ? __('system_admin::server.ui.sees_usage_only') : ($a['screen_on'] ? ($a['owner_may_see'] ? __('system_admin::server.ui.sees_admin_owner') : __('system_admin::server.ui.sees_admin')) : __('system_admin::server.ui.sees_nobody')) }}</td>
+                                @if ($mayChangeHosting)
+                                    <td class="sv-r"><form id="sv-acc-{{ $a['id'] }}" method="POST" action="{{ route('system_admin.server.access', $a['id']) }}">@csrf
+                                        <button type="submit" class="sv-btn">{{ __('system_admin::server.ui.save') }}<span class="sr-only"> — {{ $a['name'] }}</span></button></form></td>
+                                @endif</tr>
                         @endforeach
                     </tbody></table></div>
                 </section>

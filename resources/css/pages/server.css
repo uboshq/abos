@@ -139,3 +139,19 @@
 [data-server-board] .sv-card .sv-big + .sv-none, [data-server-board] .sv-card p.sv-note + h2 { margin-top: .75rem; }
 [data-server-board] .sv-big { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; margin: .25rem 0 .5rem; }
 [data-server-board] .sv-card h2 + .sv-none, [data-server-board] .sv-card .sv-note + .sv-chart { margin-top: .25rem; }
+
+/* ── দুইটা সুইচ (দফা গ): প্ল্যাটফর্ম অ্যাডমিনের সারির ফর্ম, সুপার অ্যাডমিনের "মালিককে দেখতে দিন" ── */
+[data-server-board] .sv-btn, [data-server-board] .sv-select {
+    min-height: 2rem; padding: .25rem .75rem; border-radius: .5rem; border: 1px solid var(--color-border);
+    background: var(--color-surface-card); color: var(--color-ink); font-size: .8125rem;
+}
+[data-server-board] .sv-btn { cursor: pointer; font-weight: 600; }
+[data-server-board] .sv-btn:hover, [data-server-board] .sv-select:hover { border-color: var(--color-border-strong); }
+[data-server-board] .sv-btn:focus-visible, [data-server-board] .sv-select:focus-visible { outline: 2px solid var(--color-link); outline-offset: 2px; }
+[data-server-board] .sv-switchrow { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; }
+[data-server-board] .sv-switchrow > span { flex: 1 1 16rem; min-width: 0; }
+[data-server-board] .sv-saved {
+    margin-bottom: .75rem; padding: .5rem .75rem; border-radius: .5rem; font-size: .875rem;
+    background: var(--color-badge-success-bg); color: var(--color-badge-success-ink);
+}
+[data-server-board] .sv-saved[data-state="bad"] { background: var(--color-badge-danger-bg); color: var(--color-badge-danger-ink); }

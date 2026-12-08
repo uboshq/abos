@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\ServerReading;
 use App\Models\User;
 use App\Modules\SystemAdmin\ServerWatch\ServerAccess;
@@ -14,8 +16,10 @@ use App\Modules\SystemAdmin\ServerWatch\ServerBoard;
 use App\Modules\SystemAdmin\ServerWatch\ViewLog;
 use App\Modules\SystemAdmin\ServerWatch\WatchLevel;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -33,18 +37,61 @@ final class ServerWatchController extends Controller
         private readonly ServerBoard $board,
         private readonly ViewLog $views,
         private readonly MenuBuilder $menu,
+        private readonly SettingsService $settings,
     ) {}
 
     public function show(Request $request): View
     {
         [$grant, $board] = $this->look($request);
+        $companyId = (int) CompanyContext::id();
 
         return view('system_admin::server.show', [
             'menu' => $this->menu->forUser($request->user()),
             'board' => $board,
             'grant' => $grant,
             'ranges' => array_keys(ServerBoard::RANGES),
+            /* ⓘ the two switches are drawn only for the one who may turn them — the doors below ask the same question again */
+            'mayChangeHosting' => $grant['level'] === WatchLevel::Platform && $this->access->mayChangeHosting($request->user()),
+            'ownerSwitch' => $grant['level'] !== WatchLevel::Shared && $this->access->mayLetTheOwnerSee($request->user(), $companyId)
+                ? ['on' => $this->access->ownerMaySee($companyId)] : null,
         ]);
+    }
+
+    /**
+     * ⭐ The platform admin's row switch: a company's hosting kind and whether its own-server screen is on (sample "গ্রাহকদের
+     *   সার্ভার দেখার অনুমতি"). ⛔ Only the platform admin ([[ServerAccess::mayChangeHosting()]]); a settings row, audited like
+     *   every setting ([[Setting]] is audited) — nothing here touches a server.
+     */
+    public function access(Request $request, int $company): RedirectResponse
+    {
+        $this->authorize('seeTheServer', ServerReading::class);
+        abort_unless($this->access->mayChangeHosting($request->user()), 403);
+        $target = Company::query()->findOrFail($company);
+
+        $data = $request->validate(['hosting' => ['required', 'string', Rule::in(['own', 'shared'])]]);
+
+        CompanyContext::forCompany((int) $target->id, function () use ($data, $request): void {
+            $this->settings->set('server.hosting', $data['hosting']);
+            $this->settings->set('server.screen_on', $request->boolean('screen_on'));
+        });
+
+        return back()->with('saved', __('system_admin::server.ui.access_saved', ['company' => $target->name()]));
+    }
+
+    /**
+     * ⭐ "মালিককে দেখতে দিন" — the company super admin's own switch, on its own-server screen (sample, bottom row).
+     *   ⛔ Only the super admin of this company, and only on its own server ([[ServerAccess::mayLetTheOwnerSee()]]).
+     */
+    public function owner(Request $request): RedirectResponse
+    {
+        $this->authorize('seeTheServer', ServerReading::class);
+        $companyId = (int) CompanyContext::id();
+        abort_unless($this->access->mayLetTheOwnerSee($request->user(), $companyId), 403);
+
+        $on = $request->boolean('owner_may_see');
+        $this->settings->set('server.owner_may_see', $on);
+
+        return back()->with('saved', __($on ? 'system_admin::server.ui.owner_now_sees' : 'system_admin::server.ui.owner_now_not'));
     }
 
     public function data(Request $request): JsonResponse

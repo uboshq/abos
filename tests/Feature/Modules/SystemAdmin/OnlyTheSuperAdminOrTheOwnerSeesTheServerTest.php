@@ -165,6 +165,49 @@ final class OnlyTheSuperAdminOrTheOwnerSeesTheServerTest extends TestCase
         $this->assertTrue($access->mayChangeHosting($this->platform));
     }
 
+    public function test_the_two_switches_turn_only_for_the_one_who_may(): void
+    {
+        $settings = fn (string $key) => CompanyContext::forCompany((int) $this->company->id, fn () => app(SettingsService::class)->get($key));
+        $door = route('system_admin.server.access', $this->company->id);
+
+        /* ⛔ a company super admin never changes its own hosting kind */
+        $this->actingAs($this->admin)->post($door, ['hosting' => 'own', 'screen_on' => '1'])->assertForbidden();
+        $this->assertSame('shared', $settings('server.hosting'));
+
+        /* ⛔ and on shared hosting there is no owner switch to turn */
+        $this->actingAs($this->admin)->post(route('system_admin.server.owner'), ['owner_may_see' => '1'])->assertForbidden();
+        $this->assertFalse((bool) $settings('server.owner_may_see'));
+
+        /* ⭐ the platform admin's row switch */
+        $this->actingAs($this->platform)->get(route('system_admin.server'))->assertOk()->assertSee($door, false);
+        $this->actingAs($this->platform)->post($door, ['hosting' => 'nonsense'])->assertSessionHasErrors('hosting');
+        $this->assertSame('shared', $settings('server.hosting'), '⛔ A hosting kind outside the list was written.');
+        $this->actingAs($this->platform)->post($door, ['hosting' => 'own', 'screen_on' => '1'])->assertRedirect()->assertSessionHas('saved');
+        $this->assertSame('own', $settings('server.hosting'));
+        $this->assertTrue((bool) $settings('server.screen_on'));
+        $this->actingAs($this->admin)->getJson(route('system_admin.server.data'))->assertOk()->assertJsonPath('level', 'own_server');
+
+        /* ⭐ the super admin's "মালিককে দেখতে দিন": drawn on his own-server page, the owner refused until he turns it */
+        $this->actingAs($this->admin)->get(route('system_admin.server'))->assertOk()
+            ->assertSee('data-sv="owner-switch"', false)->assertSee(route('system_admin.server.owner'), false);
+        $this->actingAs($this->owner)->getJson(route('system_admin.server.data'))->assertForbidden();
+        $this->actingAs($this->admin)->post(route('system_admin.server.owner'), ['owner_may_see' => '1'])->assertRedirect()->assertSessionHas('saved');
+        $this->assertTrue((bool) $settings('server.owner_may_see'));
+
+        $page = $this->actingAs($this->owner)->get(route('system_admin.server'))->assertOk();
+        $page->assertSee(__('system_admin::server.ui.owner_let_in'));
+        $page->assertDontSee(route('system_admin.server.owner'), false);
+        /* ⛔ the owner, let in, cannot turn his own switch or the hosting */
+        $this->actingAs($this->owner)->post(route('system_admin.server.owner'), ['owner_may_see' => '0'])->assertForbidden();
+        $this->actingAs($this->owner)->post($door, ['hosting' => 'shared'])->assertForbidden();
+        $this->assertTrue((bool) $settings('server.owner_may_see'));
+
+        /* ⭐ the platform admin turns the screen off: the switch unticked is "off", and the customer is refused */
+        $this->actingAs($this->platform)->post($door, ['hosting' => 'own'])->assertRedirect();
+        $this->assertFalse((bool) $settings('server.screen_on'));
+        $this->actingAs($this->admin)->getJson(route('system_admin.server.data'))->assertForbidden();
+    }
+
     public function test_anyone_else_is_refused(): void
     {
         $this->hosting('own');

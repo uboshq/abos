@@ -383,6 +383,9 @@ Route::middleware('auth')->prefix('system')->group(function () {
     Route::get('/server', [ServerWatchController::class, 'show'])->name('server');
     Route::get('/server/data', [ServerWatchController::class, 'data'])->name('server.data');
     Route::get('/server/export', [ServerWatchController::class, 'export'])->name('server.export');
+    // ⓘ দুইটা সুইচ — সেটিংসের সারি বদলায়, সার্ভারে কিছু নয়; কে পারেন তা কন্ট্রোলারে [[ServerAccess]] জিজ্ঞেস করে
+    Route::post('/server/access/{company}', [ServerWatchController::class, 'access'])->whereNumber('company')->name('server.access');
+    Route::post('/server/owner', [ServerWatchController::class, 'owner'])->name('server.owner');
 
     Route::prefix('users')->name('user.')->group(function () {
         Route::get('/', [UserController::class, 'index'])->name('index');
