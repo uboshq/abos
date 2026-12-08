@@ -339,7 +339,7 @@ class SettingsController extends Controller implements HasMiddleware
             $groups = [];
 
             foreach ($editable as $key => $definition) {
-                if (($definition['module'] ?? null) !== $module->code) {
+                if ($definition['module'] !== $module->code) {
                     continue;
                 }
 

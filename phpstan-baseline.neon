@@ -247,12 +247,6 @@ parameters:
 			path: app/Models/ReportSchedule.php
 
 		-
-			message: '#^Offset ''module'' on array\{type\: string, default\: mixed, module\: string, group\: string, label\: string, holds\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Modules/Accounts/Http/Controllers/AccountsSettingsController.php
-
-		-
 			message: '#^Method App\\Modules\\Accounts\\Models\\Account\:\:gather\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Modules\\Accounts\\Models\\Account\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, \$this\(App\\Modules\\Accounts\\Models\\Account\)\>\.$#'
 			identifier: return.type
 			count: 1
@@ -415,12 +409,6 @@ parameters:
 			path: app/Modules/SystemAdmin/Http/Controllers/ControlPanelController.php
 
 		-
-			message: '#^Offset ''module'' on array\{type\: string, default\: mixed, module\: string, group\: string, label\: string, holds\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 2
-			path: app/Modules/SystemAdmin/Http/Controllers/ControlPanelController.php
-
-		-
 			message: '#^Access to an undefined property Spatie\\Permission\\Models\\Role\:\:\$company_id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -547,19 +535,7 @@ parameters:
 			path: tests/Feature/Modules/AProfitAndLossThatNeverSaidProfitTest.php
 
 		-
-			message: '#^Offset ''module'' on array\{type\: string, default\: mixed, module\: string, group\: string, label\: string, holds\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: tests/Feature/Modules/AccountsShellTest.php
-
-		-
 			message: '#^Offset ''groups'' on array\{code\: string, label\: string, icon\: string, section\: string, order\: int, under\: string\|null, codes\: list\<string\>, groups\: array\<string, list\<array\{label\: string, route\: string, url\: string\|null, active\: bool\}\>\>\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: tests/Feature/Modules/ControlPanelTest.php
-
-		-
-			message: '#^Offset ''module'' on array\{type\: string, default\: mixed, module\: string, group\: string, label\: string, holds\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: tests/Feature/Modules/ControlPanelTest.php

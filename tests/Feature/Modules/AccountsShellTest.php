@@ -220,7 +220,7 @@ class AccountsShellTest extends TestCase
     public function test_every_declared_switch_appears_on_the_settings_screen(): void
     {
         $declared = collect(app(SettingsService::class)->definitions())
-            ->filter(fn (array $d) => ($d['module'] ?? null) === 'accounts');
+            ->filter(fn (array $d) => $d['module'] === 'accounts');
 
         $this->assertGreaterThan(0, $declared->count(), 'Accounts declares no settings at all.');
 
