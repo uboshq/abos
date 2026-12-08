@@ -33,7 +33,7 @@
         @endif
         <div class="viz-board" data-viz-board{{ $own ? ($part === 0 ? ' data-viz-own data-viz-first' : ' data-viz-own data-viz-rest') : '' }} style="--viz-cols: {{ $own && $part === 1 ? min(4, count($cards)) : $cols }}">
             @foreach ($cards as $card)
-                {{-- ⓘ এক লাইনের @php(…) পরের @php-ব্লক গিলে ফেলে (৩ ডিসেম্বরের শিক্ষা) — তাই খোলা-বন্ধ ব্লক --}}
+                {{-- ⓘ এক লাইনের php(…) পরের php-ব্লক গিলে ফেলে (৩ ডিসেম্বরের শিক্ষা) — তাই খোলা-বন্ধ ব্লক --}}
                 @php $svg = $card['kind'] === 'kpis' ? null : \App\Core\Dashboard\Viz\Svg::render($card['kind'], $card['data'], $own ? 1.2 : 1.0); @endphp
                 {{-- ⓘ data-chart — সব চার্টের সাধারণ চিহ্ন (হোম আর আগের প্যানেলের মতো), তাই চার্টের দাবিগুলো এখানেও চেনে --}}
                 <section class="viz-card" data-viz-card="{{ $card['kind'] }}" data-chart="{{ $card['kind'] }}" style="--viz-edge: {{ $card['colour'] }}">
