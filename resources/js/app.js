@@ -6,9 +6,10 @@ import { reprice } from './pricing.js'
 import { abosDate } from './date.js'
 import { followTheDevice } from './theme.js'
 import { listKeys } from './list-keys.js'
-import { approvalKeys } from './approval-keys.js'
+import { approvalKeys, bulkCount } from './approval-keys.js'
 import { barStays } from './abos-bar-stays.js'
 import { inboxBoard } from './inbox-board.js'
+import { inboxDecideSwap } from './inbox-decide-swap.js'
 import { searchAsYouType, searched } from './search-as-you-type.js'
 import { listSwap } from './list-swap.js'
 import { guardOneSubmit } from './one-submit.js'
@@ -178,6 +179,8 @@ approvalKeys()
 
 // ⭐ the approval inbox board — rose, navy, blue only; no board on the page = nothing wired ([[inbox-board.js]])
 inboxBoard()
+// ⭐ অনুমোদনের সিদ্ধান্তে পুরো পাতা নয়, কেবল কাজের অংশ বদলায় (মালিক, ৮ ডিসেম্বর ২০২৬) — তারপর বোর্ড আর বাছাই-গোনা নতুন অংশে আবার বাঁধা
+inboxDecideSwap(document, window, { after: () => { inboxBoard(); bulkCount() } })
 
 // তালিকার খোঁজ — টাইপ করতেই, Enter ছাড়া; নিয়ম `search-as-you-type.js`-এ
 searchAsYouType()

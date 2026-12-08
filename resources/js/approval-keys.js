@@ -208,25 +208,29 @@ export function approvalKeys(root = document) {
         new MutationObserver(watch).observe(root.body, { attributes: true, attributeFilter: ['style', 'x-cloak'], subtree: true })
     }
 
+    // ⓘ বোতাম প্রতিবার খুঁজে নেওয়া হয় — সিদ্ধান্তের পর তালিকা জায়গায় বদলায় ([[inbox-decide-swap.js]]), পুরনো বোতাম আর থাকে না
+    if (! root.__abosBulkCount) {
+        root.__abosBulkCount = true
+        root.addEventListener('change', (event) => {
+            if (event.target.matches?.('[data-inbox-pick]')) bulkCount(root)
+        })
+    }
+    bulkCount(root)
+}
+
+/** একসাথে অনুমোদনের বোতামের লেখা আর তালিকার বাছাই-গোনা — পাতা খোলার সময় আর তালিকা বদলানোর পর ([[inbox-decide-swap.js]]) */
+export function bulkCount (root = document) {
     const bulk = root.querySelector('[data-bulk-button]')
+    const picked = root.querySelectorAll('[data-inbox-pick]:checked').length
 
     if (bulk) {
-        const count = () => {
-            const picked = root.querySelectorAll('[data-inbox-pick]:checked').length
-
-            bulk.textContent = bulk.dataset.label.replace('__N__', String(picked))
-            bulk.disabled = picked === 0
-
-            const said = root.querySelector('[data-board-picked-count]')
-            const all = root.querySelector('[data-board-pick-all]')
-
-            if (said) said.textContent = said.dataset.label.replace('__N__', String(picked))
-            if (all) all.checked = picked > 0 && picked === root.querySelectorAll('[data-inbox-pick]').length
-        }
-
-        root.addEventListener('change', (event) => {
-            if (event.target.matches?.('[data-inbox-pick]')) count()
-        })
-        count()
+        bulk.textContent = bulk.dataset.label.replace('__N__', String(picked))
+        bulk.disabled = picked === 0
     }
+
+    const said = root.querySelector('[data-board-picked-count]')
+    const all = root.querySelector('[data-board-pick-all]')
+
+    if (said) said.textContent = said.dataset.label.replace('__N__', String(picked))
+    if (all) all.checked = picked > 0 && picked === root.querySelectorAll('[data-inbox-pick]').length
 }
