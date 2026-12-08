@@ -20,7 +20,7 @@ use App\Models\User;
  * চলতি কোম্পানি, সেটায় ঢোকার অধিকার না থাকলে প্রথম চালু কোম্পানি।
  *
  * ── যা এখনো বানানো হয়নি ────────────────────────────────────────────
- * QR, Google, Microsoft, অ্যাপের PIN — পাতায় "শীঘ্রই আসছে", বন্ধ সুইচ ([[SOON]]); কোনো সেটিং নেই, কারণ মানার মতো কিছু নেই।
+ * Google, Microsoft, অ্যাপের PIN — পাতায় "শীঘ্রই আসছে", বন্ধ সুইচ ([[SOON]]); কোনো সেটিং নেই, কারণ মানার মতো কিছু নেই।
  * পাসওয়ার্ড সবসময় খোলা — বন্ধ করা যায় না, যাতে ফোন হারালেও কেউ আটকে না থাকেন।
  */
 final class LoginWays
@@ -34,8 +34,14 @@ final class LoginWays
      */
     public const REMEMBER_DEFAULT = 'security.login.remember_default';
 
+    /**
+     * ফোনে QR দিয়ে কম্পিউটারে ঢোকা (পর্দা ২১–২২, [[QrSignIn]]) — কোম্পানি ধরে; ফোনে মানুষটা যে কোম্পানিতে, তার নীতি।
+     * বন্ধ হলে ফোনের অনুমোদনের পাতা "এই কোম্পানিতে বন্ধ" বলে, কম্পিউটার ঢোকে না।
+     */
+    public const QR = 'security.login.qr';
+
     /** এখনো বানানো হয়নি — পাতায় "শীঘ্রই আসছে" (সমন্বয়ক, ৮ ডিসেম্বর ২০২৬: কখনো চালু সুইচের মতো নয়) */
-    public const SOON = ['qr', 'google', 'microsoft', 'app_pin'];
+    public const SOON = ['google', 'microsoft', 'app_pin'];
 
     public function __construct(private readonly SettingsService $settings) {}
 
@@ -55,6 +61,12 @@ final class LoginWays
     public function passkeyHere(): bool
     {
         return (bool) $this->settings->get(self::PASSKEY, true);
+    }
+
+    /** এই কোম্পানিতে QR দিয়ে ঢোকা চালু কি না — ফোনের কোম্পানি ([[QrSignIn::scan()]]) */
+    public function qrIn(int $companyId): bool
+    {
+        return (bool) CompanyContext::forCompany($companyId, fn () => $this->settings->get(self::QR, true));
     }
 
     public function rememberByDefault(): bool

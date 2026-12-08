@@ -18,7 +18,8 @@ use Tests\TestCase;
  *
  *   আঙুল/মুখ — কোম্পানি ধরে চালু-বন্ধ; বন্ধ হলে প্রস্তাব, নতুন চাবি আর "যোগ করুন" নেই
  *   "মনে রাখুন" শুরু থেকে টিক — গোটা ব্যবস্থার, কেবল সব কোম্পানির মালিকের
- *   QR, Google, Microsoft, অ্যাপের PIN — "শীঘ্রই আসছে", অচল সুইচ, কিছুই পাঠায় না (সমন্বয়ক, ৮ ডিসেম্বর ২০২৬)
+ *   ফোনে QR — কোম্পানি ধরে চালু-বন্ধ (ধাপ চ)
+ *   Google, Microsoft, অ্যাপের PIN — "শীঘ্রই আসছে", অচল সুইচ, কিছুই পাঠায় না (সমন্বয়ক, ৮ ডিসেম্বর ২০২৬)
  *   পাসওয়ার্ড — সবসময় খোলা, তালাবদ্ধ
  */
 final class EachCompanyChoosesItsWaysToSignInTest extends TestCase
@@ -60,6 +61,10 @@ final class EachCompanyChoosesItsWaysToSignInTest extends TestCase
         $this->assertStringNotContainsString('name="ways[password]"', $html);
 
         $this->assertStringContainsString('name="ways[passkey]"', $html);
+        // ⭐ ধাপ চ — QR এখন বানানো, তাই সত্যিকারের সুইচ
+        $this->assertMatchesRegularExpression('/data-way="qr" data-way-kind="switch"/', $html);
+        $this->assertStringContainsString('name="ways[qr]"', $html);
+        $this->assertNotContains('qr', LoginWays::SOON);
     }
 
     public function test_turning_passkeys_off_is_this_companys_choice_only(): void

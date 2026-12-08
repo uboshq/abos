@@ -7,12 +7,23 @@ function page (minutes = '15') {
     document.head.innerHTML = `<meta name="abos-idle" content="/idle/alive" data-minutes="${minutes}" data-token="tok">`
 }
 
+// ⓘ নিজের ছোট localStorage — Node 26-এ (Mac) happy-dom-এর পাতায় localStorage নেই; পাতার কোড কেবল win.localStorage পড়ে
+function memoryStorage () {
+    const items = new Map()
+    return {
+        getItem (k) { return items.has(k) ? items.get(k) : null },
+        setItem (k, v) { items.set(k, String(v)) },
+        removeItem (k) { items.delete(k) },
+        clear () { items.clear() },
+    }
+}
+
 function fakeWindow (clock) {
     const timers = []
     return {
         reloads: 0,
         timers,
-        localStorage: window.localStorage,
+        localStorage: memoryStorage(),
         location: { reload () { this.owner.reloads++ } },
         setTimeout (fn, ms) { timers.push({ fn, at: clock.t + ms }); return timers.length },
         clearTimeout () {},
@@ -32,7 +43,6 @@ describe('watchIdle', () => {
     let watch
 
     beforeEach(() => {
-        window.localStorage.clear()
         clock = { t: 1_000_000 }
         win = fakeWindow(clock)
         win.location.owner = win
@@ -94,7 +104,7 @@ describe('watchIdle', () => {
         watch = watchIdle(document, win, fetcher, () => clock.t)
 
         clock.t += 10 * 60_000
-        window.localStorage.setItem(SHARED_KEY, String(clock.t))
+        win.localStorage.setItem(SHARED_KEY, String(clock.t))
         clock.t += 10 * 60_000
         watch.check()
         expect(win.reloads).toBe(0)

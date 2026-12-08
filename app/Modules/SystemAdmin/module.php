@@ -730,6 +730,15 @@ return [
             'group' => 'general',
             'owned_by' => 'system_admin.login-ways',
         ],
+        // ⭐ ফোনে QR দিয়ে কম্পিউটারে ঢোকা (লগইনের নমুনা, পর্দা ২১–২২; [[QrSignIn]]) — কোম্পানি ধরে, আঙুল/মুখের মতো শুরুতে চালু
+        [
+            'key' => \App\Core\Security\LoginWays::QR,
+            'label' => 'system_admin::settings.login_qr',
+            'type' => 'boolean',
+            'default' => true,
+            'group' => 'general',
+            'owned_by' => 'system_admin.login-ways',
+        ],
         [
             'key' => \App\Core\Security\LoginWays::REMEMBER_DEFAULT,
             'label' => 'system_admin::settings.login_remember_default',

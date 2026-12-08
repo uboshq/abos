@@ -144,7 +144,7 @@ class PasswordCodeController extends Controller
             return redirect()->route('password.request')->withErrors(['identifier' => __('auth.reset_code_dead')]);
         }
 
-        $user = $journey['user'] !== null ? User::query()->find((int) $journey['user']) : null;
+        $user = $journey['user'] !== null ? User::query()->whereKey((int) $journey['user'])->first() : null;
 
         if ($user === null || ! $this->codes->check($user, $data['code'])) {
             $request->session()->put(self::JOURNEY, $journey);
@@ -265,7 +265,7 @@ class PasswordCodeController extends Controller
             return null;
         }
 
-        $user = User::query()->find((int) $journey['user']);
+        $user = User::query()->whereKey((int) $journey['user'])->first();
 
         return $user !== null && $user->is_active ? $user : null;
     }

@@ -582,7 +582,11 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //      ABOS-সংযোগের তালিকা ৫০-এ ভাগ, ইমপোর্টের ফর্ম `create` (তালিকা নয়), বাছাইয়ের দরজায় `{drop}` ঠিকানায়, চাবির মালিক কোম্পানি ধরে
     // ⓘ ৫৮১ → ৫৮৭ (৭ ডিসেম্বর ২০২৬, fe/si-standalone-এ main আর fe/si-connect মেলানো): main-এর ৫৮১ + fe/si-connect-এর উপরের ৬টা (৪ OPEN_TO_THE_WORLD
     //   `api.sales_intel.ext.*` + ২ EXCLUDED `sales_intel.connect.import.{check,reset}`) — দুই শাখা আলাদা ৫৮১ গুনেছিল; নতুন ছাড় নেই।
-    private const CEILING = 587;
+    //   ⓘ লগইনের নতুন নকশা, ধাপ ক–চ (fe/login-v2, মালিকের ok ৮ ডিসেম্বর ২০২৬: "হ্যাঁ, ৬২৭ করো"): ৫৮১ + ৪৬ = ৬২৭ —
+    //   +১৪ OPEN_TO_THE_WORLD (লগইনের আগের দরজা: কোড, পাসকি, QR), +১৫ ANY_SIGNED_IN_USER (নিজের ডিভাইস, পাসকি, ব্যাকআপ কোড, idle,
+    //   QR-এর ফোন), +১৫ শাখার ছাপের EXCLUDED (লগইনের ধাপ, কাগজ নয়), +২ EveryChangeableRowRemembersWhoChangedItTest::EXEMPT
+    // ⓘ demo/7dec-all only: si-connect's 587 + login's 46 = 633 (two branches merged on demo)
+    private const CEILING = 633;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

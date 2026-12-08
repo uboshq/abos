@@ -27,7 +27,7 @@ final class LastSignIn
             ->latestFirst()
             ->first();
 
-        if ($last === null || $last->created_at === null) {
+        if ($last === null) {
             return null;
         }
 

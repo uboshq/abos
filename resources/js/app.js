@@ -25,6 +25,7 @@ import materialColors from './material-colors.js'
 import { bootWatermarks, bootSigninGlass, fitSignature } from './signin-watermarks.js'
 import { signinPassword, signinDigits, signinCountdown, signinNewPassword, signinCodes } from './signin-card.js'
 import { signinPasskey, passkeyAdd } from './signin-passkey.js'
+import { signinQr } from './signin-qr.js'
 import directSale from './counter/direct-sale.js'
 import directPurchase from './counter/direct-purchase.js'
 import openingCart from './counter/opening-cart.js'
@@ -126,6 +127,7 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('signinNewPassword', signinNewPassword)
     Alpine.data('signinCodes', signinCodes)
     Alpine.data('signinPasskey', signinPasskey)
+    Alpine.data('signinQr', signinQr)
     Alpine.data('passkeyAdd', passkeyAdd)
     Alpine.data('materialColors', materialColors)
 

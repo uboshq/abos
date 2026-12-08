@@ -148,6 +148,8 @@ return [
     // ⭐ লগইনের উপায় — লগইনের নমুনা ৭ ডিসেম্বর ২০২৬, পর্দা ২৮
     'login_passkey' => 'Sign in with fingerprint or face (passkey)',
     'login_passkey_hint' => 'When off, nobody in this company can sign in with a fingerprint or face.',
+    'login_qr' => 'Sign in on a computer with a phone QR',
+    'login_qr_hint' => 'When off, nobody in this company can approve a computer sign-in from their phone.',
     'login_remember_default' => '"Remember me" ticked from the start on the sign-in page',
     'login_remember_default_hint' => 'Whether the remember-name box is already ticked in a new browser.',
 ];

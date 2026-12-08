@@ -54,7 +54,7 @@ return [
     'ways_passkey' => 'Fingerprint or face (passkey)',
     'ways_passkey_note' => 'When off, nobody in this company can sign in with a fingerprint or face, and no new keys can be added',
     'ways_qr' => 'Sign in on a computer with a phone QR',
-    'ways_qr_note' => 'Approve by matching a number · not built yet',
+    'ways_qr_note' => 'Scan on the phone, approve by matching a number · the code changes every 60 seconds',
     'ways_authenticator' => 'Authenticator — two-step check',
     'ways_authenticator_note' => 'Always open · can be remembered for 30 days · who must use it is set per user',
     'ways_who_must' => 'Who must use it',

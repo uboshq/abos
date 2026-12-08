@@ -54,23 +54,12 @@ class MfaController extends Controller
 
         return view('auth.mfa', [
             'menu' => $this->menu->forUser($user),
-            'on' => $this->mfa->isOn($user),
+            // ⓘ এখানে পৌঁছায় কেবল চালু থাকলে (বসানো উপরে, কার্ডে) — তাই চাবি আর QR-ঠিকানা কখনো নয়:
+            // একবার বসে গেলে চাবিটা দেখার কারণ নেই, আর পর্দায় খোলা রাখলে কাঁধের উপর দিয়ে কেউ দেখে ফেলতে পারতেন।
+            'on' => true,
             'codesLeft' => $this->mfa->recoveryCodesLeft($user),
-
-            /*
-             * চাবিটা কেবল তখনই, যখন বসানোর কাজ চলছে।
-             *
-             * চালু হয়ে যাওয়ার পর আর দেখানো হয় না — একবার বসে গেলে
-             * চাবিটা দেখার আর কোনো কারণ নেই, আর পর্দায় খোলা রাখলে
-             * কাঁধের উপর দিয়ে কেউ দেখে ফেলতে পারতেন।
-             */
-            'secret' => $this->mfa->isOn($user) ? null : $user->mfa_secret,
-
-            'uri' => $this->mfa->isOn($user) || ! $user->mfa_secret ? null : Totp::uri(
-                $user->mfa_secret,
-                $user->email ?: $user->name,
-                config('app.name'),
-            ),
+            'secret' => null,
+            'uri' => null,
         ]);
     }
 

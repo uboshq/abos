@@ -20,9 +20,9 @@ use Illuminate\View\View;
  * ⭐ লগইন নিরাপত্তা › লগইনের উপায় — মালিকের অনুমোদিত লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ২৮ ([[LoginWays]])।
  *
  * ⓘ সারিগুলো তিন রকম:
- *   ১. সত্যিকারের সুইচ — আঙুল/মুখ (কোম্পানি ধরে), "মনে রাখুন" শুরু থেকে টিক (গোটা ব্যবস্থার; বদলাতে পারেন কেবল
+ *   ১. সত্যিকারের সুইচ — আঙুল/মুখ আর ফোনে QR (কোম্পানি ধরে), "মনে রাখুন" শুরু থেকে টিক (গোটা ব্যবস্থার; বদলাতে পারেন কেবল
  *      সব কোম্পানির মালিক, [[SettingsService::mayChange()]])।
- *   ২. "শীঘ্রই আসছে" — QR, Google, Microsoft, অ্যাপের PIN: বন্ধ সুইচ, কখনো চালু-যোগ্য নয় (সমন্বয়ক, ৮ ডিসেম্বর ২০২৬)।
+ *   ২. "শীঘ্রই আসছে" — Google, Microsoft, অ্যাপের PIN: বন্ধ সুইচ, কখনো চালু-যোগ্য নয় (সমন্বয়ক, ৮ ডিসেম্বর ২০২৬)।
  *   ৩. দেখানো, বদল অন্য জায়গায় — পাসওয়ার্ড (সবসময় খোলা, তালাবদ্ধ), Authenticator (কার জন্য বাধ্যতামূলক — ব্যবহারকারীর
  *      পাতায়), তালা (৫ বার · ১৫ মিনিট — সব দরজার এক দেয়াল, [[LoginLock]]), কিছু না করলে কত মিনিট (কন্ট্রোল প্যানেলে)।
  *   ⛔ একই জিনিস দুই জায়গায় বদলানো যায় না — কোনটা আসল প্রশ্ন ওঠে।
@@ -30,7 +30,7 @@ use Illuminate\View\View;
 final class LoginWaysController extends Controller implements HasMiddleware
 {
     /** এই পাতার নিজের সুইচ — ফর্মে কেবল এগুলোই */
-    private const OWN = [LoginWays::PASSKEY, LoginWays::REMEMBER_DEFAULT];
+    private const OWN = [LoginWays::PASSKEY, LoginWays::QR, LoginWays::REMEMBER_DEFAULT];
 
     public function __construct(private readonly MenuBuilder $menu, private readonly SettingsService $settings) {}
 
@@ -46,6 +46,7 @@ final class LoginWaysController extends Controller implements HasMiddleware
         return view('system_admin::security.ways', [
             'menu' => $this->menu->forUser($user),
             'passkey' => (bool) $this->settings->get(LoginWays::PASSKEY, true),
+            'qr' => (bool) $this->settings->get(LoginWays::QR, true),
             'rememberDefault' => (bool) $this->settings->get(LoginWays::REMEMBER_DEFAULT, false),
             'mayRemember' => $this->settings->mayChange(LoginWays::REMEMBER_DEFAULT, $user),
             'idleMinutes' => $idle->minutes(),
@@ -59,11 +60,13 @@ final class LoginWaysController extends Controller implements HasMiddleware
         $request->validate([
             'ways' => ['nullable', 'array'],
             'ways.passkey' => ['nullable', 'boolean'],
+            'ways.qr' => ['nullable', 'boolean'],
             'ways.remember_default' => ['nullable', 'boolean'],
         ]);
 
         $wanted = [
             LoginWays::PASSKEY => $request->boolean('ways.passkey'),
+            LoginWays::QR => $request->boolean('ways.qr'),
             LoginWays::REMEMBER_DEFAULT => $request->boolean('ways.remember_default'),
         ];
 

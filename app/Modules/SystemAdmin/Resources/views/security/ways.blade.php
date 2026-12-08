@@ -5,13 +5,13 @@
     ⓘ সারির ক্রম নমুনার। সুইচ তিন রকম: চালু-বন্ধ করা যায় (`input`), "শীঘ্রই আসছে" (বন্ধ, অচল), আর তালাবদ্ধ বা অন্য পাতায়
     বদলায় (লিংক)। ⛔ যা বানানো হয়নি তা কখনো চালু-যোগ্য সুইচের মতো দেখায় না (সমন্বয়ক, ৮ ডিসেম্বর ২০২৬)।
 
-    @param bool $passkey  @param bool $rememberDefault  @param bool $mayRemember
+    @param bool $passkey  @param bool $qr  @param bool $rememberDefault  @param bool $mayRemember
     @param int  $idleMinutes  @param int $lockTries  @param int $lockMinutes
 --}}
 @php
     $rows = [
         ['key' => 'passkey', 'kind' => 'switch', 'on' => $passkey, 'note' => __('system_admin::security.ways_passkey_note')],
-        ['key' => 'qr', 'kind' => 'soon', 'note' => __('system_admin::security.ways_qr_note')],
+        ['key' => 'qr', 'kind' => 'switch', 'on' => $qr, 'note' => __('system_admin::security.ways_qr_note')],
         ['key' => 'authenticator', 'kind' => 'link', 'note' => __('system_admin::security.ways_authenticator_note'),
             'href' => route('system_admin.login-security'), 'link' => __('system_admin::security.ways_who_must')],
         ['key' => 'google', 'kind' => 'soon', 'note' => __('system_admin::security.ways_sso_note')],
