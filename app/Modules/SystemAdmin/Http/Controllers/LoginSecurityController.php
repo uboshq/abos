@@ -29,6 +29,8 @@ use Illuminate\View\View;
  * লগইনের খাতা নিয়ন্ত্রণ ও নিরীক্ষায়। ⛔ কোনো বদল এখানে নয় — একই কাজ দুই জায়গায় হলে কোনটা আসল প্রশ্ন ওঠে।
  * ⓘ কেবল এই কোম্পানির মানুষ (পিভট) আর তাঁদের চেষ্টা — অচেনা নামের চেষ্টা কোনো কোম্পানির নয়, আরেক কোম্পানির ইমেইল এখানে ফাঁস হতো;
  *   ওগুলো নিয়ন্ত্রণ ও নিরীক্ষার পুরো খাতায়।
+ *
+ * @phpstan-type PersonRow array{user: \App\Models\User, two_step: bool, required: bool, last_in: mixed, phones: int, phone_used: mixed}
  */
 final class LoginSecurityController extends Controller implements HasMiddleware
 {
@@ -109,8 +111,10 @@ final class LoginSecurityController extends Controller implements HasMiddleware
     /**
      * মানুষের ট্যাব — খোঁজা, ছাঁকনি, সাজানো; মানুষগুলো উপরে এই কোম্পানিরই।
      *
-     * @param  Collection<int, array<string, mixed>>  $rows
-     * @return Collection<int, array<string, mixed>>
+     * ⓘ সারির ধাঁচ নাম ধরে (`PersonRow`) — `array<string, mixed>` লিখলে নতুন PHPStan-এ ধাঁচের সারি মেলে না (জেনেরিক অপরিবর্তী)
+     *
+     * @param  Collection<int, PersonRow>  $rows
+     * @return Collection<int, PersonRow>
      */
     private function narrowed(Collection $rows, Request $request): Collection
     {
@@ -130,7 +134,7 @@ final class LoginSecurityController extends Controller implements HasMiddleware
         };
     }
 
-    /** @param  Collection<int, array<string, mixed>>  $rows */
+    /** @param  Collection<int, PersonRow>  $rows */
     private function page(Collection $rows, Request $request): LengthAwarePaginator
     {
         $size = PerPage::of();
