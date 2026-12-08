@@ -233,7 +233,7 @@ final class DashboardEngine
         }
 
         foreach ($module->menu['dashboard'] ?? [] as $row) {
-            if (($row['route'] ?? null) === 'module.dashboard'
+            if ($row['route'] === 'module.dashboard'
                 && ($row['route_params']['module'] ?? null) === $moduleCode
                 && is_string($row['permission'] ?? null)
                 && $row['permission'] !== '') {
