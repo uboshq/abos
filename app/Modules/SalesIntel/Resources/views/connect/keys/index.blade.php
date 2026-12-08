@@ -80,10 +80,10 @@
     </x-ui.filter-layout>
 
     <div class="mt-4 grid gap-4 lg:grid-cols-2">
-        <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <section data-boxed class="min-w-0 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="text-base font-semibold">{{ __('sales_intel::connect.sample_title') }}</h2>
             <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('sales_intel::connect.sample_note') }}</p>
-            <pre class="mt-3 overflow-x-auto rounded-(--radius-field) bg-(--color-surface-sunken) p-3 font-mono text-xs leading-relaxed" translate="no">POST {{ url('/api/v1/sales-intel/ext/entries') }}
+            <pre tabindex="0" aria-label="{{ __('sales_intel::connect.sample_title') }}" class="mt-3 overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 rounded-(--radius-field) bg-(--color-surface-sunken) p-3 font-mono text-xs leading-relaxed" translate="no">POST {{ url('/api/v1/sales-intel/ext/entries') }}
 Authorization: Bearer abos_si_••••••••
 Idempotency-Key: RT-{{ now()->format('Y-m-d') }}-IMS-0001
 
@@ -97,7 +97,7 @@ Idempotency-Key: RT-{{ now()->format('Y-m-d') }}-IMS-0001
             <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.docs_note') }}</p>
         </section>
 
-        <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <section data-boxed class="min-w-0 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="text-base font-semibold">{{ trans_choice('sales_intel::connect.refused_title', $refused->count(), ['count' => $refused->count()]) }}</h2>
             @forelse ($refused as $call)
                 <div @class(['mt-3 flex items-start gap-3', 'border-t border-(--color-border) pt-3' => ! $loop->first])>
