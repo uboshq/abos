@@ -459,7 +459,7 @@ final class ScheduledReportRunner
 
     private function ownerBranch(User $owner, int $companyId): ?int
     {
-        $branch = $owner->companies()->whereKey($companyId)->first()?->pivot->default_branch_id;
+        $branch = $owner->companies()->whereKey($companyId)->first()?->pivot->getAttribute('default_branch_id');
 
         return $branch === null ? null : (int) $branch;
     }

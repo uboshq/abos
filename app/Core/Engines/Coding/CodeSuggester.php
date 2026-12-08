@@ -7,6 +7,7 @@ namespace App\Core\Engines\Coding;
 use App\Core\Support\CodeFromName;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -231,7 +232,8 @@ final class CodeSuggester
         $query = $model::query()->where('code', $code);
 
         if (in_array(SoftDeletes::class, class_uses_recursive($model), true)) {
-            $query->withTrashed();
+            // ≡ withTrashed(): SoftDeletingScope's macro is exactly this call
+            $query->withoutGlobalScope(SoftDeletingScope::class);
         }
 
         return ! $query->exists();

@@ -597,7 +597,7 @@ class User extends Authenticatable
                 ]);
             }
         } else {
-            $pivotBranch = $this->companies()->whereKey($companyId)->first()?->pivot->default_branch_id;
+            $pivotBranch = $this->companies()->whereKey($companyId)->first()?->pivot->getAttribute('default_branch_id');
 
             $branchId = $pivotBranch ?? CompanyContext::forCompany(
                 $companyId,
