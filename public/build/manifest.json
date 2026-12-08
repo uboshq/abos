@@ -27,11 +27,7 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-<<<<<<< HEAD
-    "file": "assets/app-C_ffccpu.css",
-=======
-    "file": "assets/app-DL5YoIG9.css",
->>>>>>> origin/fe/dark-counter-jv
+    "file": "assets/app-CVLg2-1d.css",
     "name": "app",
     "names": [
       "app.css"
