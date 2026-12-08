@@ -171,6 +171,14 @@ return [
     ],
 
     // ⭐ Google Sheet (owner, 7 Dec 2026)
+    // ⭐ News the other way — webhook (sample v6 screen 27)
+    'webhook' => [
+        'url' => 'News address (webhook)',
+        'url_help' => 'Optional. When an entry lands, waits, is dropped or is decided, their software gets a signed notice at this address. https only.',
+        'not_public' => 'This address is not on the public internet (an inner network or a local computer) — no notice is sent there.',
+        'secret_once' => 'The notice signing secret — also shown only once; give it to their programmer',
+    ],
+
     'sheet' => [
         'link' => 'Google Sheet link (blank if none)',
         'link_help' => 'In the sheet choose "Share → Anyone with the link can view". The first row holds the column names, as in the sales template (date, distributor, product, qty …). It is pulled every 15 minutes by itself.',

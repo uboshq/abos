@@ -32,6 +32,12 @@
                             :value="old('sheet_url')" placeholder="https://docs.google.com/spreadsheets/d/…" />
                 <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.sheet.link_help') }}</p>
             </div>
+            {{-- ⭐ উল্টো দিকে খবর — ওয়েবহুক (নমুনা v6-এর পর্দা ২৭); সইয়ের চাবি চাবির সাথে একবারই দেখায় --}}
+            <div class="mt-3">
+                <x-ui.field name="webhook_url" type="url" inputmode="url" spellcheck="false" autocomplete="off" :label="__('sales_intel::connect.webhook.url')"
+                            :value="old('webhook_url')" placeholder="https://erp.example.com/hooks/abos…" />
+                <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.webhook.url_help') }}</p>
+            </div>
 
             <fieldset class="mt-4">
                 <legend class="text-sm font-medium">{{ __('sales_intel::connect.field.scopes') }}</legend>

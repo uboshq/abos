@@ -15,6 +15,7 @@ use App\Modules\SalesIntel\Models\Connect\ApiCall;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Services\Connect\GoogleSheet;
+use App\Modules\SalesIntel\Services\Connect\PublicAddress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -95,6 +96,12 @@ final class ApiKeyController implements HasMiddleware
             'scopes' => ['required', 'array', 'min:1'],
             'scopes.*' => [Rule::in(ApiKey::SCOPES)],
             'remote_url' => ['nullable', 'url:https', 'max:190'],
+            // ⭐ ওয়েবহুক (নমুনা v6-এর পর্দা ২৭) — কেবল https আর সাধারণ ইন্টারনেট; ভেতরের নেটওয়ার্ক নয় ([[PublicAddress]])
+            'webhook_url' => ['nullable', 'url:https', 'max:255', function (string $attr, mixed $v, \Closure $fail): void {
+                if ($v !== null && $v !== '' && ! PublicAddress::ok((string) $v)) {
+                    $fail(__('sales_intel::connect.webhook.not_public'));
+                }
+            }],
             // ⭐ অনুমতির সীমা (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬)
             'data_from' => ['nullable', 'date'],
             'per_day' => ['nullable', 'integer', 'min:1', 'max:100000'],
@@ -111,7 +118,10 @@ final class ApiKeyController implements HasMiddleware
         $data['sheet_url'] = trim((string) ($data['sheet_url'] ?? '')) ?: null;
         $data['brand_ids'] = array_values(array_map('intval', (array) ($data['brand_ids'] ?? []))) ?: null;
 
+        $data['webhook_url'] = trim((string) ($data['webhook_url'] ?? '')) ?: null;
+
         [$key, $token] = ApiKey::issue($data, (int) $request->user()->id);
+        $secret = $key->webhook_url !== null ? $key->newWebhookSecret() : null;
 
         // ⭐ ডিস্ট্রিবিউটরের চাবি = ডিপোর তথ্য — ডিপোর মালিক "হ্যাঁ" না দেওয়া পর্যন্ত চাবি চলে না (পরিকল্পনার গ-৩)
         $link = null;
@@ -121,7 +131,7 @@ final class ApiKeyController implements HasMiddleware
         }
 
         return redirect()->route('sales_intel.connect.keys')
-            ->with('si_new_token', ['name' => $key->name, 'token' => $token, 'consent_link' => $link])
+            ->with('si_new_token', ['name' => $key->name, 'token' => $token, 'consent_link' => $link, 'webhook_secret' => $secret])
             ->with('saved', __('sales_intel::connect.key_made', ['name' => $key->name]));
     }
 

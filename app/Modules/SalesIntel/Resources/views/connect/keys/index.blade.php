@@ -33,6 +33,10 @@
             <h2 class="text-sm font-semibold text-(--color-badge-pending-ink)">{{ __('sales_intel::connect.token_once', ['name' => $token['name']]) }}</h2>
             <p class="mt-1 text-sm text-(--color-badge-pending-ink)">{{ __('sales_intel::connect.token_keep') }}</p>
             <code class="mt-2 block select-all rounded-(--radius-field) bg-(--color-surface-card) px-3 py-2 font-mono text-sm break-all" translate="no">{{ $token['token'] }}</code>
+            @if (! empty($token['webhook_secret']))
+                <h3 class="mt-3 text-sm font-semibold text-(--color-badge-pending-ink)">{{ __('sales_intel::connect.webhook.secret_once') }}</h3>
+                <code class="mt-2 block select-all rounded-(--radius-field) bg-(--color-surface-card) px-3 py-2 font-mono text-sm break-all" translate="no">{{ $token['webhook_secret'] }}</code>
+            @endif
         </section>
     @endif
 

@@ -26,6 +26,7 @@ final class WaitingEntries
         private readonly EntryPayload $payload,
         private readonly EntryService $entries,
         private readonly CodeBook $codes,
+        private readonly Webhooks $hooks,
     ) {}
 
     /** @param  array<string, mixed>  $in */
@@ -42,6 +43,8 @@ final class WaitingEntries
                 'missing' => self::slim($why->missing),
             ]);
             $row->forceFill(['created_by' => $key->getAttribute('created_by')])->save();
+            // ⭐ ওয়েবহুক "entry.waiting" — কোন কোডগুলো মেলাতে হবে ([[Webhooks]])
+            $this->hooks->waiting($key, $row);
 
             return $row;
         });
@@ -52,11 +55,14 @@ final class WaitingEntries
      *
      * @param  array<string, mixed>  $data
      */
-    public function land(ApiKey $key, array $data, ?User $by = null): Entry
+    public function land(ApiKey $key, array $data, ?User $by = null, ?string $idempotencyKey = null): Entry
     {
         $by ??= self::writer($key);
+        $entry = $this->entries->submit($this->entries->save($data, $by), $by);
+        // ⭐ ওয়েবহুক "entry.landed" — সরাসরি, ফাইল, শিট বা অপেক্ষার পরে, সব পথে একই খবর ([[Webhooks]])
+        $this->hooks->landed($key, $entry, $idempotencyKey);
 
-        return $this->entries->submit($this->entries->save($data, $by), $by);
+        return $entry;
     }
 
     /**
@@ -86,7 +92,7 @@ final class WaitingEntries
                     // ⓘ কোড ছাড়া অন্য ভুল (যেমন দোকান বন্ধ হয়ে গেছে) — অপেক্ষাতেই থাকে, মানুষ দেখে বাদ দেন
                     return false;
                 }
-                $entry = $this->land($key, $data);
+                $entry = $this->land($key, $data, null, $row->idempotency_key);
                 $row->forceFill(['status' => 'landed', 'entry_id' => $entry->id, 'missing' => [], 'settled_at' => now()])->save();
 
                 return true;
@@ -101,6 +107,7 @@ final class WaitingEntries
     {
         abort_if($row->status !== 'waiting', 409);
         $row->forceFill(['status' => 'dropped', 'drop_reason' => $reason, 'settled_at' => now(), 'settled_by' => $by, 'updated_by' => $by])->save();
+        $this->hooks->dropped($row);
     }
 
     public static function source(ApiKey $key): string

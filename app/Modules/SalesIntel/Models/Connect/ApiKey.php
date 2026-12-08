@@ -29,6 +29,8 @@ use Illuminate\Support\Str;
  * @property string $token_hash
  * @property string $last_four
  * @property string|null $remote_url
+ * @property string|null $webhook_url
+ * @property string|null $webhook_secret
  * @property string $consent
  * @property string|null $consent_hash
  * @property string|null $consent_name
@@ -70,9 +72,9 @@ class ApiKey extends Model
 
     protected $table = 'si_api_keys';
 
-    protected $fillable = ['name', 'kind', 'distributor_id', 'scopes', 'remote_url', 'data_from', 'brand_ids', 'per_day', 'sheet_url'];
+    protected $fillable = ['name', 'kind', 'distributor_id', 'scopes', 'remote_url', 'data_from', 'brand_ids', 'per_day', 'sheet_url', 'webhook_url'];
 
-    protected $hidden = ['token_hash', 'consent_hash'];
+    protected $hidden = ['token_hash', 'consent_hash', 'webhook_secret'];
 
     /** ⓘ ডাটাবেজের মূলের সাথে এক — নইলে সদ্য বানানো চাবিতে `consent` null থাকত আর [[consentAllows()]] মিথ্যা বলত */
     protected $attributes = ['consent' => 'none'];
@@ -81,7 +83,7 @@ class ApiKey extends Model
     {
         return ['scopes' => 'array', 'last_used_at' => 'datetime', 'revoked_at' => 'datetime',
             'consented_at' => 'datetime', 'withdrawn_at' => 'datetime', 'data_from' => 'date', 'brand_ids' => 'array', 'per_day' => 'integer', 'file_columns' => 'array',
-            'sheet_synced_at' => 'datetime', 'sheet_status' => 'array'];
+            'sheet_synced_at' => 'datetime', 'sheet_status' => 'array', 'webhook_secret' => 'encrypted'];
     }
 
     /**
@@ -98,6 +100,18 @@ class ApiKey extends Model
         $key->forceFill(['token_hash' => hash('sha256', $token), 'last_four' => substr($token, -4), 'created_by' => $by])->save();
 
         return [$key, $token];
+    }
+
+    /**
+     * ⭐ ওয়েবহুকের নতুন সইয়ের চাবি (নমুনা v6-এর পর্দা ২৭) — `whsec_` + ৪০ অক্ষর; encrypted রাখা, ফেরত দেওয়া লেখাটা একবারই দেখায়।
+     * ⓘ আবার বানালে আগেরটা মরে যায় — তাদের দিকে নতুনটা বসাতে হয়।
+     */
+    public function newWebhookSecret(): string
+    {
+        $secret = 'whsec_'.Str::random(40);
+        $this->forceFill(['webhook_secret' => $secret])->save();
+
+        return $secret;
     }
 
     /** চাবির লেখা থেকে চালু চাবি — কোম্পানির ছাঁকনি ছাড়া (ডাকের আগে কোম্পানি জানা নেই; চাবিই কোম্পানি বলে) */
