@@ -8,6 +8,7 @@ use App\Core\Security\IdleClock;
 use App\Core\Services\WebInsideApp;
 use App\Models\User;
 use Closure;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,6 +27,12 @@ final class LogsOutWhenIdle
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->hasSession() || ! $request->user() instanceof User) {
+            return $next($request);
+        }
+
+        // ⛔ ফোনের চাবি (sanctum) বা অন্য দরজায় ঢোকা — সেখানে সেশনের guard নেই (viaRemember/logout নেই, ৫০০ দিত — Mac ৮ ডিসেম্বর)।
+        //    ঘড়িটা শুধু ওয়েবের সেশন-দরজার; ফোনের নিজের তালা আছে।
+        if (! Auth::guard() instanceof SessionGuard) {
             return $next($request);
         }
 
