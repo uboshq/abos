@@ -121,12 +121,6 @@ parameters:
 			path: app/Core/Services/MenuBuilder.php
 
 		-
-			message: '#^Method App\\Http\\Controllers\\AttachmentController\:\:document\(\) should return Illuminate\\Database\\Eloquent\\Model but returns App\\Core\\Contracts\\Drillable\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/AttachmentController.php
-
-		-
 			message: '#^Offset ''route'' on array\{label\: string, route\: string, icon\?\: string, permission\?\: string, route_params\?\: array\<string, mixed\>, planned\?\: bool, setting\?\: string\} in isset\(\) always exists and is not nullable\.$#'
 			identifier: isset.offset
 			count: 1
