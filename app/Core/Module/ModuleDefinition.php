@@ -853,7 +853,7 @@ final class ModuleDefinition
     }
 
     /**
-     * @param  list<mixed>  $widgets
+     * @param  array<mixed>  $widgets
      * @return list<class-string<WidgetSummary>>
      */
     /**
@@ -1155,7 +1155,7 @@ final class ModuleDefinition
      * ইংরেজি অতীত কাল এতে ধরা পড়বে না, কিন্তু ভুলগুলোর প্রায় সবই ধরা
      * পড়ে — আর যেটা পড়ে না, সেটা অন্তত ইচ্ছাকৃত।
      *
-     * @param  list<mixed>  $events
+     * @param  array<mixed>  $events
      * @return list<class-string<DomainEvent>>
      */
     /**
@@ -1281,7 +1281,7 @@ final class ModuleDefinition
      * ওটা চাইত সে "No metric declared" পেত — বুট-টাইমের ভুল, ব্যবহারের
      * সময় নয়।
      *
-     * @param  list<mixed>  $metrics
+     * @param  array<mixed>  $metrics
      * @return list<class-string<ProvidesMetrics>>
      */
     /**
@@ -1340,7 +1340,7 @@ final class ModuleDefinition
      * ভুল নাম ধরা না পড়লে ওই মডিউলের ঘটনাগুলো কোনোদিন তালিকায় আসত
      * না, আর অনুপস্থিত একটা সারির অনুপস্থিতি কেউ খেয়াল করে না।
      *
-     * @param  list<mixed>  $providers
+     * @param  array<mixed>  $providers
      * @return list<class-string<ContributesActivity>>
      */
     private static function validateActivity(array $providers, string $path): array
@@ -1369,7 +1369,7 @@ final class ModuleDefinition
      * সবুজ" দেখাত — আর একটা যাচাই না-চলা আর তার পাশ করা পর্দায়
      * দেখতে হুবহু এক।
      *
-     * @param  list<mixed>  $checks
+     * @param  array<mixed>  $checks
      * @return list<class-string<ChecksItsOwnBooks>>
      */
     private static function validateIntegrity(array $checks, string $path): array
@@ -1397,7 +1397,7 @@ final class ModuleDefinition
      * ভুল নাম ধরা না পড়লে সারিটা কোনোদিন বসত না, আর অনুপস্থিত একটা
      * সারির অনুপস্থিতি কেউ খেয়াল করে না।
      *
-     * @param  list<mixed>  $facts
+     * @param  array<mixed>  $facts
      * @return list<class-string<ContributesFacts>>
      */
     private static function validateFacts(array $facts, string $path): array
@@ -1426,7 +1426,7 @@ final class ModuleDefinition
      * ভিত্তি সারিগুলো ছাড়া — আর সেটা টের পাওয়া যেত অনেক পরে, প্রথম
      * লেনদেন লিখতে গিয়ে।
      *
-     * @param  list<mixed>  $provisions
+     * @param  array<mixed>  $provisions
      * @return list<class-string<ProvisionsCompany>>
      */
     /**
@@ -1598,7 +1598,7 @@ final class ModuleDefinition
      * যেত, ঘর বানানোও যেত — শুধু কোনো ফর্মে কোনোদিন দেখা যেত না।
      * আর ব্যবহারকারী ভাবতেন ব্যবস্থাটাই কাজ করে না।
      *
-     * @param  list<mixed>  $entities
+     * @param  array<mixed>  $entities
      * @param  array<string, mixed>  $drillSources
      * @return list<string>
      */
@@ -1755,8 +1755,8 @@ final class ModuleDefinition
      * চলে না (কোয়েরি চালাবে, তখনো ডাটাবেজ প্রসঙ্গ নেই)। তাই এখানে
      * কেবল ক্লাস ও চুক্তি, আর অনুমতির মিলটা DashboardTest ধরে।
      *
-     * @param  list<mixed>  $widgets
-     * @param  list<mixed>  $permissions
+     * @param  array<mixed>  $widgets
+     * @param  array<mixed>  $permissions
      * @return list<class-string>
      */
     private static function validateWidgets(array $widgets, array $permissions, string $path): array
@@ -1791,7 +1791,7 @@ final class ModuleDefinition
      * ভুল ক্লাসের নাম বা পদ্ধতি না থাকা ধরা না পড়লে রিপোর্টগুলো নীরবে
      * অনুপস্থিত থাকত, আর কেউ খুঁজতে গিয়ে বুঝত মেনুতে আছে কিন্তু খোলে না।
      *
-     * @param  list<mixed>  $reports
+     * @param  array<mixed>  $reports
      * @return list<class-string>
      */
     private static function validateReports(array $reports, string $path): array
