@@ -83,7 +83,7 @@ class StockPrintController extends Controller implements HasMiddleware
                 // যে প্যাকে পাঠানো হয়েছিল সেটাই কাগজে — ওপারে যিনি
                 // গুনবেন তিনি বাক্স গোনেন, পিস নয়
                 'qty' => $this->qty($line->packedQty()),
-                'unit' => $line->packedUnitName(),
+                'unit' => (string) $line->packedUnitName(),
             ])->values()->all(),
             totals: [],
             signatures: [

@@ -292,6 +292,7 @@ class Location extends Model implements Drillable, MasterRecord
          * সাতটা ধাপ গভীর — দেশ খুলতে গেলে শাখা যত, কোয়েরিও তত।
          * [[Account::selfAndDescendants()]]-এ একই সমস্যা, একই সমাধান।
          */
+        /** @var \Illuminate\Support\Collection<int|string, Collection<int, self>>|null $pool */
         $pool = $this->relationLoaded('children')
             ? null
             : static::query()->select(['id', 'parent_id'])->get()->groupBy('parent_id');
@@ -307,6 +308,8 @@ class Location extends Model implements Drillable, MasterRecord
      */
     private function gather(?\Illuminate\Support\Collection $pool): Collection
     {
+        // ⓘ $this-এর ধরন self-ই (PHPStan-এর Collection অপরিবর্তনীয়, তাই নাম ধরে বলা)
+        /** @var Collection<int, self> $all */
         $all = new Collection([$this]);
 
         $children = $pool === null

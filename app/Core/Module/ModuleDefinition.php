@@ -186,7 +186,7 @@ final class ModuleDefinition
          * কোর কোনো মডিউলের নাম জানে না, তাই হোম পর্দার সংখ্যাগুলো
          * মডিউলের দিক থেকেই আসে (সেকশন ১৯.৭)।
          *
-         * @var list<class-string>
+         * @var list<class-string<DashboardWidgets>>
          */
         public readonly array $widgets,
 
@@ -222,7 +222,7 @@ final class ModuleDefinition
          * ক্লাসের সারি কোন চাবির পেছনে — অর্থাৎ প্রতিটা মডিউলের নাম
          * (সেকশন ১৯.৭)।
          *
-         * @var list<class-string>
+         * @var list<class-string<ContributesActivity>>  ⓘ [[validateActivity()]] যা ফেরত দেয়
          */
         public readonly array $activity,
 
@@ -1757,7 +1757,7 @@ final class ModuleDefinition
      *
      * @param  array<mixed>  $widgets
      * @param  array<mixed>  $permissions
-     * @return list<class-string>
+     * @return list<class-string<DashboardWidgets>>
      */
     private static function validateWidgets(array $widgets, array $permissions, string $path): array
     {

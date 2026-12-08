@@ -212,6 +212,7 @@ class CustomFieldService
             ]);
         }
 
-        return $record::drillSourceType();
+        // ⓘ উদাহরণ ধরে ডাকা — method_exists কেবল উদাহরণের পদ্ধতি চেনে (পাঁচটা মডেলে drillSourceType আছে, Drillable নাম নেই)
+        return (string) $record->drillSourceType();
     }
 }

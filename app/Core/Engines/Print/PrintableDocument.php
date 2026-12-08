@@ -29,7 +29,8 @@ final class PrintableDocument
     /**
      * @param  string  $title  কাগজের মাথায় যা ছাপা হবে
      * @param  array<string, string>  $meta  লেবেল => মান (নম্বর, তারিখ, পক্ষ…)
-     * @param  list<array{name: string, qty: string, unit: string, rate: string, amount: string}>  $lines
+     * @param  list<array{name: string, qty: string, unit: string, rate?: string, amount?: string}>  $lines  ⓘ rate/amount কেবল টাকার কাগজে —
+     *                                                                                                  showMoney বন্ধ হলে ও দুই কলাম বাদ যায় ([[PrintProfile]]), যেমন স্টক স্থানান্তরে
      * @param  array<string, string>  $totals  লেবেল => অঙ্ক; শেষেরটা মোটা করে
      * @param  list<string>  $signatures  স্বাক্ষরের ঘরের লেবেল
      * @param  string|null  $notice  উপরে বড় করে সতর্কবার্তা — যেমন "খসড়া"

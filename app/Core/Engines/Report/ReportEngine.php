@@ -320,7 +320,9 @@ final class ReportEngine
     {
         $total = $totals[$report->rankBy] ?? '0';
 
-        return $rows->map(function (array $row) use ($report, $total): array {
+        // ⓘ সারিতে ঘর কেবল যোগ হয়, তাই এটা পুরনো ধরনেরই (non-empty-array ⊂ array) — ঘোষিত ধরনে ফেরত (PHPStan-এর Collection অপরিবর্তনীয়)
+        /** @var Collection<int, array<string, mixed>> $out */
+        $out = $rows->map(function (array $row) use ($report, $total): array {
             $value = (string) ($row[$report->rankBy] ?? '0');
 
             $row['contribution_percent'] = bccomp($total, '0', 4) === 0
@@ -329,6 +331,8 @@ final class ReportEngine
 
             return $row;
         });
+
+        return $out;
     }
 
     /**
@@ -403,7 +407,9 @@ final class ReportEngine
             }
         }
 
-        return $rows->map(function (array $row) use ($key, $rank, $previous): array {
+        // ⓘ সারিতে ঘর কেবল যোগ হয়, তাই এটা পুরনো ধরনেরই (non-empty-array ⊂ array) — ঘোষিত ধরনে ফেরত (PHPStan-এর Collection অপরিবর্তনীয়)
+        /** @var Collection<int, array<string, mixed>> $out */
+        $out = $rows->map(function (array $row) use ($key, $rank, $previous): array {
             $was = $previous[(string) ($row[$key] ?? '')] ?? null;
 
             $row['previous_value'] = $was ?? '0';
@@ -417,6 +423,8 @@ final class ReportEngine
 
             return $row;
         });
+
+        return $out;
     }
 
     /**
@@ -1199,11 +1207,15 @@ final class ReportEngine
         // আলাদা উত্তর দিত।
         $running = new RunningBalance($opening);
 
-        return $rows->map(function (array $row) use ($running) {
+        // ⓘ সারিতে ঘর কেবল যোগ হয়, তাই এটা পুরনো ধরনেরই (non-empty-array ⊂ array) — ঘোষিত ধরনে ফেরত (PHPStan-এর Collection অপরিবর্তনীয়)
+        /** @var Collection<int, array<string, mixed>> $out */
+        $out = $rows->map(function (array $row) use ($running) {
             $row['balance'] = $running->add($row['debit'] ?? 0, $row['credit'] ?? 0);
 
             return $row;
         });
+
+        return $out;
     }
 
     /**

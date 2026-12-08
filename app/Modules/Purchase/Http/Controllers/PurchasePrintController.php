@@ -19,9 +19,13 @@ use App\Http\Controllers\Controller;
 use App\Models\DocumentDelivery;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Purchase\Models\PurchaseBill;
+use App\Modules\Purchase\Models\PurchaseBillLine;
 use App\Modules\Purchase\Models\PurchaseOrder;
+use App\Modules\Purchase\Models\PurchaseOrderLine;
 use App\Modules\Purchase\Models\PurchaseReceipt;
+use App\Modules\Purchase\Models\PurchaseReceiptLine;
 use App\Modules\Purchase\Models\PurchaseReturn;
+use App\Modules\Purchase\Models\PurchaseReturnLine;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -346,12 +350,14 @@ class PurchasePrintController extends Controller implements HasMiddleware
      * তিনটাই একই জিনিস বলে, কিন্তু আলাদা নামে, কারণ একটা অর্ডারের
      * "চাওয়া" আর একটা চালানের "পাওয়া" এক সংখ্যা না-ও হতে পারে।
      *
-     * @param  Collection<int, object>  $lines
+     * @template TLine of PurchaseBillLine|PurchaseOrderLine|PurchaseReceiptLine|PurchaseReturnLine
+     *
+     * @param  Collection<int, TLine>  $lines
      * @return list<array<string, string>>
      */
     private function lines($lines, string $qtyField, bool $money = true): array
     {
-        return $lines->map(function ($line) use ($qtyField, $money) {
+        return $lines->map(function (PurchaseBillLine|PurchaseOrderLine|PurchaseReceiptLine|PurchaseReturnLine $line) use ($qtyField, $money) {
             // যে প্যাকে লেখা হয়েছিল সেটাই কাগজে — সরবরাহকারীর বিলের
             // সাথে মেলাতে গেলে "১০ বাক্স" খুঁজতে হয়, "১০০০ পিস" নয়
             $row = [
