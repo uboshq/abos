@@ -461,7 +461,7 @@ final class BackupRunner
         try {
             $result = $this->backups->verify($file);
 
-            $passed = ($result['tables'] ?? 0) > 0;
+            $passed = $result['tables'] > 0;
 
             BackupVerification::create([
                 'run_id' => $run->id,

@@ -271,12 +271,6 @@ parameters:
 			path: app/Modules/Accounts/Services/CashCountService.php
 
 		-
-			message: '#^Offset ''tables'' on array\{database\: string, tables\: int\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Modules/Backup/Services/BackupRunner.php
-
-		-
 			message: '#^Method App\\Modules\\Customer\\Sync\\CustomerDueSync\:\:movedAt\(\) should return Illuminate\\Support\\Carbon but returns Carbon\\Carbon\.$#'
 			identifier: return.type
 			count: 2
