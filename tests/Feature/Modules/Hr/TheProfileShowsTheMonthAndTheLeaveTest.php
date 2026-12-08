@@ -93,9 +93,11 @@ final class TheProfileShowsTheMonthAndTheLeaveTest extends TestCase
         $this->assertSame(1, $summary['absent']);
         $this->assertSame(3, $summary['marked']);
 
-        $this->assertStringContainsString('title="02 Sep · '.e(__('hr::profile.late')).'"', $html, '২ তারিখ দেরিতে, অথচ ক্যালেন্ডারে "দেরি" নয়।');
-        $this->assertStringContainsString('title="03 Sep · '.e(__('hr::kind.absent')).'"', $html);
-        $this->assertStringContainsString('title="04 Sep · '.e(__('hr::profile.not_written')).'"', $html, '⛔ যে দিন লেখা হয়নি সেটা অন্য কিছু দেখাচ্ছে।');
+        // ⓘ the calendar writes the day in the page's own language ("02 সেপ্ট"), ERP audit 7 Dec 2026 (520988837)
+        $day = static fn (string $date): string => \Illuminate\Support\Carbon::parse($date)->translatedFormat('d M');
+        $this->assertStringContainsString('title="'.e($day('2026-09-02')).' · '.e(__('hr::profile.late')).'"', $html, '২ তারিখ দেরিতে, অথচ ক্যালেন্ডারে "দেরি" নয়।');
+        $this->assertStringContainsString('title="'.e($day('2026-09-03')).' · '.e(__('hr::kind.absent')).'"', $html);
+        $this->assertStringContainsString('title="'.e($day('2026-09-04')).' · '.e(__('hr::profile.not_written')).'"', $html, '⛔ যে দিন লেখা হয়নি সেটা অন্য কিছু দেখাচ্ছে।');
 
         $leave = $response->viewData('leave');
         $this->assertCount(1, $leave);
