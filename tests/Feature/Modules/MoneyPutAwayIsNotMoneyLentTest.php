@@ -107,7 +107,7 @@ class MoneyPutAwayIsNotMoneyLentTest extends TestCase
             ->selectRaw('COALESCE(SUM(debit), 0) as d, COALESCE(SUM(credit), 0) as c')
             ->first();
 
-        return ['debit' => (string) $row->d, 'credit' => (string) $row->c];
+        return ['debit' => (string) $row->getAttribute('d'), 'credit' => (string) $row->getAttribute('c')];
     }
 
     /** @param  array<string, mixed>  $extra */

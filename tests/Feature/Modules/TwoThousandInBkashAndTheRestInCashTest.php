@@ -206,7 +206,7 @@ class TwoThousandInBkashAndTheRestInCashTest extends TestCase
             ->selectRaw('COALESCE(SUM(debit), 0) as d, COALESCE(SUM(credit), 0) as c')
             ->first();
 
-        $this->assertSame(0, bccomp((string) $row->d, (string) $row->c, 4));
+        $this->assertSame(0, bccomp((string) $row->getAttribute('d'), (string) $row->getAttribute('c'), 4));
     }
 
     // ── ফেরত ────────────────────────────────────────────────────────

@@ -102,7 +102,7 @@ class TheOwnerTookMoneyAndNobodyWroteItDownTest extends TestCase
             ->selectRaw('COALESCE(SUM(debit), 0) as d, COALESCE(SUM(credit), 0) as c')
             ->first();
 
-        return bcsub((string) $row->d, (string) $row->c, 4);
+        return bcsub((string) $row->getAttribute('d'), (string) $row->getAttribute('c'), 4);
     }
 
     /** @param  array<string, mixed>  $extra */

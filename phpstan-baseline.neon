@@ -775,70 +775,10 @@ parameters:
 			path: tests/Feature/Modules/MasterDataTest.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$c\.$#'
-			identifier: property.notFound
-			count: 2
-			path: tests/Feature/Modules/MoneyAtTheCounterTest.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$d\.$#'
-			identifier: property.notFound
-			count: 2
-			path: tests/Feature/Modules/MoneyAtTheCounterTest.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$c\.$#'
-			identifier: property.notFound
-			count: 1
-			path: tests/Feature/Modules/MoneyLentOnAWordIsNotALoanTest.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$d\.$#'
-			identifier: property.notFound
-			count: 1
-			path: tests/Feature/Modules/MoneyLentOnAWordIsNotALoanTest.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$c\.$#'
-			identifier: property.notFound
-			count: 2
-			path: tests/Feature/Modules/MoneyOnTheRoadTest.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$d\.$#'
-			identifier: property.notFound
-			count: 2
-			path: tests/Feature/Modules/MoneyOnTheRoadTest.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$c\.$#'
-			identifier: property.notFound
-			count: 1
-			path: tests/Feature/Modules/MoneyPutAwayIsNotMoneyLentTest.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$d\.$#'
-			identifier: property.notFound
-			count: 1
-			path: tests/Feature/Modules/MoneyPutAwayIsNotMoneyLentTest.php
-
-		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with int will always evaluate to true\.$#'
 			identifier: method.alreadyNarrowedType
 			count: 2
 			path: tests/Feature/Modules/OneCustomerTwoRowsAndHalfTheDuesTest.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$c\.$#'
-			identifier: property.notFound
-			count: 2
-			path: tests/Feature/Modules/OneNumberOneSourceTest.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$d\.$#'
-			identifier: property.notFound
-			count: 2
-			path: tests/Feature/Modules/OneNumberOneSourceTest.php
 
 		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true will always evaluate to true\.$#'
@@ -901,18 +841,6 @@ parameters:
 			path: tests/Feature/Modules/TheFreeCartonCameBackAsTwelvePiecesTest.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$c\.$#'
-			identifier: property.notFound
-			count: 1
-			path: tests/Feature/Modules/TheOwnerTookMoneyAndNobodyWroteItDownTest.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$d\.$#'
-			identifier: property.notFound
-			count: 1
-			path: tests/Feature/Modules/TheOwnerTookMoneyAndNobodyWroteItDownTest.php
-
-		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with object and ''নতুন ইনস্টলে 2111…''\|''নতুন ইনস্টলে 2116…''\|''নতুন ইনস্টলে 2117…''\|''নতুন ইনস্টলে 2118…'' will always evaluate to true\.$#'
 			identifier: method.alreadyNarrowedType
 			count: 1
@@ -937,34 +865,10 @@ parameters:
 			path: tests/Feature/Modules/TwoChecksWithOneNameTest.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$c\.$#'
-			identifier: property.notFound
-			count: 1
-			path: tests/Feature/Modules/TwoThousandInBkashAndTheRestInCashTest.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$d\.$#'
-			identifier: property.notFound
-			count: 1
-			path: tests/Feature/Modules/TwoThousandInBkashAndTheRestInCashTest.php
-
-		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true will always evaluate to true\.$#'
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Feature/Modules/VoucherTest.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$c\.$#'
-			identifier: property.notFound
-			count: 1
-			path: tests/Feature/Modules/YearEndTest.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$d\.$#'
-			identifier: property.notFound
-			count: 1
-			path: tests/Feature/Modules/YearEndTest.php
 
 		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with App\\Models\\FinancialYear will always evaluate to true\.$#'
