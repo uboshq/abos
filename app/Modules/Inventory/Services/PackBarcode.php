@@ -90,7 +90,7 @@ class PackBarcode
             return $empty;
         }
 
-        /*
+        /**
          * ⓘ AI '01', '10', '17' … — PHP অঙ্কের মতো চাবি ('10', '17', '21') নিজে int করে নেয়, '01' string থাকে।
          *   তাই চাবি array-key; পড়ার দিকে $fields['10'] একই int চাবি পায়।
          *
