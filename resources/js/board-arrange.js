@@ -152,7 +152,8 @@ export function arrangeBoards (root = document, orders = BOARD_ORDERS) {
  *   (axe scrollable-region-focusable, WCAG 2.1.1; demo-তে ABOS Blue, ৮ ডিসেম্বর ২০২৬)। ⓘ নিজের tabindex থাকলে ছোঁয়া হয় না।
  */
 // ⓘ `[data-board-scroll-x]` — ছোট পর্দায় পাশে সরা চওড়া তালিকা (মজুদের "আবার আনুন", ৩৭৫-এ ৫৮৭px; ৮ ডিসেম্বর ২০২৬)
-const SCROLLERS = '[data-board-equal] > section, [data-board-scroll-x]'
+// ⓘ তালিকার সারণিও ([[x-ui.table]]) — সরু পর্দায় পাশে সরে, তখন কিবোর্ডে ধরা দেয় (axe, demo ৮ ডিসেম্বর: backup 1440, notification 768)
+const SCROLLERS = '[data-board-equal] > section, [data-board-scroll-x], [data-list-part="table"]'
 
 export function focusScrollingBoxes (root = document) {
     for (const box of root.querySelectorAll(SCROLLERS)) {

@@ -122,8 +122,28 @@ final class Card
                 'tone' => $s->tone,
                 'hint' => $s->hint,
                 'href' => (string) $s->href,
+                ...self::measure($s->value),
             ];
         }, $stats)]);
+    }
+
+    /**
+     * ⭐ "এক নজরে"-র অঙ্কটা চার্টে আঁকার মাপ — মালিক, ২০ নভেম্বর ২০২৬ ("সাধারণ তথ্যও চার্টে"), coordinator ৮ ডিসেম্বর ২০২৬: শতাংশ →
+     *   গোল গেজ, টাকা আর গোনা → নিজের এককের ভেতরে দাগ। অঙ্কটা যা লেখা ছিল তা-ই — এখানে কেবল পড়ে নেওয়া, নতুন হিসাব নয়।
+     * ⓘ টাকা [[Money::format()]]-এর ছাঁদে (`12,34,567.00`), গোনা খালি অঙ্ক, শতাংশ `%`-এ শেষ; বাকিগুলো (সময়, মাপ, ঢাকা) লেখাই থাকে।
+     *
+     * @return array{num: float|null, unit: 'pct'|'money'|'count'|'text'}
+     */
+    public static function measure(?string $value): array
+    {
+        $v = trim((string) $value);
+
+        return match (true) {
+            preg_match('/^-?\d+(\.\d+)?%$/', $v) === 1 => ['num' => (float) rtrim($v, '%'), 'unit' => 'pct'],
+            preg_match('/^-?[\d,]+\.\d{2}$/', $v) === 1 => ['num' => (float) str_replace(',', '', $v), 'unit' => 'money'],
+            preg_match('/^-?\d+$/', $v) === 1 => ['num' => (float) $v, 'unit' => 'count'],
+            default => ['num' => null, 'unit' => 'text'],
+        };
     }
 
     /**
