@@ -34,7 +34,7 @@
     $unit = $total >= 10000000 ? 10000000 : 100000;
     $fig = fn (string $v) => number_format((float) $v / $unit, 2, '.', '');
     $aPaint = ['fixed' => 'var(--color-dash-64748b)', 'stock' => 'var(--color-dash-text-f59e0b)', 'receivable' => 'var(--color-dash-text-10b981)', 'advances' => 'var(--color-dash-a855f7)', 'money' => 'var(--color-dash-text-0ea5e9)'];
-    $cPaint = ['capital' => 'var(--color-dash-text-6366f1)', 'retained' => 'var(--color-dash-818cf8)', 'long_term' => 'var(--color-dash-be123c)', 'payable' => 'var(--color-dash-f43f5e)', 'other_current' => 'var(--color-dash-fb7185)'];
+    $cPaint = ['capital' => 'var(--color-dash-text-6366f1)', 'retained' => 'var(--color-dash-818cf8)', 'long_term' => 'var(--color-dash-be123c)', 'payable' => 'var(--color-dash-text-f43f5e)', 'other_current' => 'var(--color-dash-fb7185)'];
     $col = function (array $parts, array $paint) use ($total, $fig) {
         $out = [];
         foreach ($paint as $k => $c) {
