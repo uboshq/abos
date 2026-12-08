@@ -1,3 +1,5 @@
+// ⛔ প্রথমে, Alpine-এর আগে — নইলে Alpine `window.fence` পড়ে Chrome-এর সতর্কতা তোলে (quiet-fence.js)
+import './quiet-fence.js'
 import Alpine from '@alpinejs/csp'
 import morph from '@alpinejs/morph'
 import { wireActions } from './components/actions.js'
