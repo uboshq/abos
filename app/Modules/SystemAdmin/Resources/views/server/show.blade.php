@@ -241,7 +241,7 @@
                             @php($bk = $s['backups'])
                             <table class="sv-tbl"><tbody>
                                 @forelse ($bk['dumps'] as $dump)
-                                    <tr><td>{{ $when($dump['at']) }}</td><td class="sv-r">{{ Format::bytes($dump['bytes']) }}</td></tr>
+                                    <tr data-backup-day><td>{{ $when($dump['at']) }}@if ($dump['files'] > 1) <span class="sv-note">· {{ __('system_admin::server.ui.files', ['n' => $dump['files']]) }}</span>@endif</td><td class="sv-r">{{ Format::bytes($dump['bytes']) }}</td></tr>
                                 @empty
                                     <tr><td colspan="2"><span class="sv-pill" data-state="bad">{{ __('system_admin::server.reason.no_dump_found') }}</span></td></tr>
                                 @endforelse

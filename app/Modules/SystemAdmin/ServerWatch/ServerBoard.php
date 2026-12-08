@@ -108,7 +108,7 @@ final class ServerBoard
                 'database' => $host->self ? $this->database($one, $many) : $this->notThisApp(),
                 'backups' => $host->self ? $this->backups($one, $many) : $this->notThisApp(),
                 'domains' => $host->self ? $this->domains($host, $many) : $this->notThisApp(),
-                'jobs' => $host->self ? $this->jobs($many) : $this->notThisApp(),
+                'jobs' => $host->self ? $this->jobs($one, $many) : $this->notThisApp(),
                 'services' => $host->self ? $this->services($one, $many, $onlyCompany) : $this->notThisApp(),
                 'security' => $this->security($one, $onlyCompany),
                 'app' => $host->self ? ['release' => $this->item($one('app.release'), 'app.release'), 'php' => $this->item($one('app.php'), 'app.php')] : $this->notThisApp(),
@@ -325,8 +325,13 @@ final class ServerBoard
     {
         return [
             'last' => $this->item($one('backup.last'), 'backup.last'),
-            'dumps' => $many('backup.dump')->map(fn (ServerReading $r) => ['file' => $r->subject, 'bytes' => Measure::of($r->number()), 'at' => $r->detail['at'] ?? null])
-                ->sortByDesc('at')->values()->all(),
+            /* ⓘ one row per day, newest seven (sample "ব্যাকআপ — ৭ দিন") — a day with several dump files shows their count and total,
+               never 35 rows of files (gate 8 Dec) */
+            'dumps' => $many('backup.dump')->filter(fn (ServerReading $r) => is_string($r->detail['at'] ?? null))
+                ->groupBy(fn (ServerReading $r) => Carbon::parse((string) $r->detail['at'])->setTimezone(config('app.timezone'))->toDateString())
+                ->map(fn (Collection $day) => ['at' => $day->max(fn (ServerReading $r) => (string) $r->detail['at']), 'files' => $day->count(),
+                    'bytes' => $day->sum(fn (ServerReading $r) => Measure::of($r->number()))])
+                ->sortByDesc('at')->take(7)->values()->all(),
             'log' => $this->item($one('backup.log', 'backup.log'), 'backup.log'),
             'offsite' => $this->item($one('backup.offsite', 'receipt'), 'backup.offsite'),
             'status' => $many('backup.status')->map(fn (ServerReading $r) => ['name' => $r->subject] + $this->item($r, 'backup.status'))->values()->all(),
@@ -338,16 +343,18 @@ final class ServerBoard
     /**
      * ⭐ Each scheduled job: its last run from the ledger, its next time — problems first, then by name ([[JobsSource]]).
      *
+     * @param  callable(string, string=): ?ServerReading  $one
      * @param  callable(string): Collection<int, ServerReading>  $many
      * @return array<string, mixed>
      */
-    private function jobs(callable $many): array
+    private function jobs(callable $one, callable $many): array
     {
         $rows = $many('job.status');
         $whole = $rows->first(fn (ServerReading $r) => $r->subject === '' && $r->state === Reading::UNAVAILABLE);
 
         if ($rows->isEmpty() || $whole !== null) {
-            return $this->item($whole, 'job.status');
+            /* ⓘ a source that broke says so ("reading this part went wrong"), never "not measured yet" (gate 8 Dec) */
+            return $this->item($whole ?? $one('source.JobsSource'), 'job.status');
         }
 
         $names = (array) __('system_admin::server.job');
@@ -417,6 +424,12 @@ final class ServerBoard
      */
     private function services(callable $one, callable $many, ?int $onlyCompany): array
     {
+        $failed = $one('source.ServicesSource');
+
+        if ($failed !== null) {
+            return $this->item($failed, 'svc.channel');
+        }
+
         $mine = fn (string $key) => $many($key)->filter(fn (ServerReading $r) => $onlyCompany === null || ($r->detail['company'] ?? null) === $onlyCompany)->values();
         $rank = [Reading::BAD => 0, Reading::WARN => 1, Reading::OK => 2, Reading::INFO => 3, Reading::UNAVAILABLE => 4];
         $channels = [];

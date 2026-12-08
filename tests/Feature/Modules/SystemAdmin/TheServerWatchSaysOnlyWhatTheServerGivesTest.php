@@ -516,6 +516,8 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
         $this->assertSame(300, $rate->detail['over_seconds']);
 
         $this->assertNotNull(ServerReading::query()->ofHost('this')->where('key', 'db.version')->first(), 'The database source did not run on the self host.');
+        /* ⛔ gate 8 Dec: two sources were listed by a name that did not resolve, and every run filed them as "source_failed" */
+        $this->assertSame([], ServerReading::query()->where('key', 'like', 'source.%')->pluck('detail')->all(), 'A source of the collector broke.');
         $this->assertNull(ServerReading::query()->ofHost('mac')->where('key', 'db.version')->first(), '⛔ This app\'s database was filed under another host.');
 
         $mac = $this->board('mac');

@@ -312,5 +312,6 @@ return [
         'software' => 'Software and versions',
         'os' => 'Operating system',
         'kernel' => 'Kernel',
+        'files' => ':n files',
     ],
 ];
