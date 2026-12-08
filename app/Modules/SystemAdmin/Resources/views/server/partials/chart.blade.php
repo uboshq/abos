@@ -21,7 +21,7 @@
         return collect($pts)->values()->map(fn ($p, $i) => round($n > 1 ? 300 * $i / ($n - 1) : 150, 2).','.$y(\App\Modules\SystemAdmin\ServerWatch\Measure::of($p['value'])))->implode(' ');
     };
     $tick = fn (float $v) => $v >= 100 ? number_format($v) : rtrim(rtrim(number_format($v, 1), '0'), '.');
-    $time = fn (?string $at) => $at ? \Illuminate\Support\Carbon::parse($at)->setTimezone(config('app.timezone'))->format(count($points) && \Illuminate\Support\Carbon::parse($points[0]['at'])->diffInHours(\Illuminate\Support\Carbon::parse(end($points)['at'])) > 30 ? 'j M' : 'H:i') : '';
+    $time = fn (?string $at) => $at ? \Illuminate\Support\Carbon::parse($at)->setTimezone(config('app.timezone'))->locale(app()->getLocale())->translatedFormat(count($points) && \Illuminate\Support\Carbon::parse($points[0]['at'])->diffInHours(\Illuminate\Support\Carbon::parse(end($points)['at'])) > 30 ? 'j M' : 'H:i') : '';
 @endphp
 
 @if ($all->isEmpty())

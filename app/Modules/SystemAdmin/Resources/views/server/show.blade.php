@@ -273,7 +273,7 @@
                         @else
                             <table class="sv-tbl"><tbody>
                                 @foreach ($s['domains'] as $d)
-                                    <tr><td><a class="sv-src" href="https://{{ $d['domain'] }}" rel="noopener" target="_blank">{{ $d['domain'] }}</a></td>
+                                    <tr><td><a class="sv-src" href="https://{{ $d['domain'] }}" rel="noopener" target="_blank" translate="no">{{ $d['domain'] }}</a></td>
                                         <td><span class="sv-pill" data-state="{{ $d['answers'] === null ? 'unavailable' : ($d['answers'] ? 'ok' : 'bad') }}">{{ $d['answers'] === null ? '—' : ($d['answers'] ? __('system_admin::server.ui.up') : __('system_admin::server.ui.down')) }}</span></td>
                                         <td class="sv-r">@if ($ok($d['ssl']))<span class="sv-pill" data-state="{{ $d['ssl']['state'] }}">SSL {{ __('system_admin::server.ui.days', ['n' => (int) $d['ssl']['value']]) }}</span>@else<span class="sv-note">{{ $d['ssl']['reason_text'] }}</span>@endif</td></tr>
                                     @if ($d['uptime_30d'] !== null)
@@ -307,7 +307,7 @@
                             @include('system_admin::server.partials.none', ['item' => $s['app']])
                         @else
                             <table class="sv-tbl"><tbody>
-                                <tr><td>{{ __('system_admin::server.ui.release') }}</td><td>{{ $s['app']['release']['detail']['version'] ?? '—' }} <span class="sv-note">{{ $s['app']['release']['detail']['sha'] ?? '' }}</span></td></tr>
+                                <tr><td>{{ __('system_admin::server.ui.release') }}</td><td>{{ $s['app']['release']['detail']['version'] ?? '—' }} <span class="sv-note" translate="no">{{ $s['app']['release']['detail']['sha'] ?? '' }}</span></td></tr>
                                 <tr><td>{{ __('system_admin::server.ui.deployed') }}</td><td>{{ $when($s['app']['release']['detail']['deployed_at'] ?? null) }}</td></tr>
                                 <tr><td>PHP</td><td>{{ $s['app']['php']['detail']['text'] ?? '—' }}</td></tr>
                             </tbody></table>
