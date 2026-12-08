@@ -135,6 +135,13 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
         $this->post(route('sales.pos.checkout', ['counter' => 1]), $form)->assertSessionHasNoErrors();
 
         $this->assertSame($before + 1, SalesInvoice::query()->count(), '⛔ দুবার চাপায় দুটো বিল হলো');
+
+        // ⓘ নমুনার "প্রিয়" — কাউন্টারে বিক্রি হওয়া পণ্য প্রিয়-তে আসে, যেটা বিক্রি হয়নি সে আসে না
+        $products = $this->get(route('sales.pos.index', ['counter' => 1]))->viewData('products');
+        $sold = $products->firstWhere('id', $this->product->id);
+        $this->assertNotNull($sold, 'পণ্যটা কাউন্টারের তালিকায় নেই');
+        $this->assertTrue($sold->fav, '⛔ কাউন্টারে বিক্রি হওয়া পণ্য "প্রিয়"-তে নেই');
+        $this->assertFalse((bool) $products->firstWhere('id', '!=', $this->product->id)?->fav, '⛔ না-বিক্রি হওয়া পণ্য "প্রিয়"-তে');
     }
 
     public function test_a_voided_line_lands_in_the_bill_audit_with_its_reason_once(): void

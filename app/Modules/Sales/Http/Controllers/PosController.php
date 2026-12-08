@@ -53,6 +53,8 @@ class PosController extends Controller implements HasMiddleware
      * ⭐ কাউন্টারে সারি বাতিলের কারণ — নমুনার "বাতিল · কারণ" (মালিকের ok করা নমুনা, ৮ ডিসেম্বর ২০২৬)।
      * ⓘ চুরি ঠেকানোর আন্তর্জাতিক চল: বিল থেকে মোছা প্রতিটা সারি কারণসহ খাতায় — কে, কখন, কী, কত।
      */
+    public const FAVOURITES = 24;
+
     public const VOID_REASONS = ['customer_declined', 'wrong_item', 'price_query', 'other'];
 
     public function __construct(
@@ -720,6 +722,8 @@ class PosController extends Controller implements HasMiddleware
             ->where('company_id', CompanyContext::id())
             ->when($warehouse, fn ($q) => $q->where('warehouse_id', $warehouse->id));
 
+        $favourites = $this->favourites();
+
         /** @var Collection<int, object> $rows */
         $rows = Product::query()->soldInViewedBranch()
             ->active()
@@ -747,6 +751,7 @@ class PosController extends Controller implements HasMiddleware
                 'rate' => $prices[(int) $p->id]->price,
                 'barcode' => (string) $p->barcode,
                 'available' => $this->sellable($p, $warehouse),
+                'fav' => isset($favourites[(int) $p->id]),
             ])
             /*
              * ⛔ মজুদ শূন্য হলে খোঁজার তালিকায় আসে না — মালিকের নির্দেশ,
@@ -838,5 +843,27 @@ class PosController extends Controller implements HasMiddleware
                 'reason' => __('sales::counter.void_'.$v['reason']),
             ]));
         }
+    }
+
+    /**
+     * ⭐ নমুনার "প্রিয়" — কাউন্টারের বিলে (চাবিসহ, পোস্ট হওয়া) গত ৩০ দিনে পরিমাণে সবচেয়ে বেশি বিক্রি হওয়া ২৪টা পণ্য।
+     * ⓘ নতুন তথ্য লাগে না, কেউ হাতে বাছেন না — বিক্রিই তালিকা বানায়; কোম্পানির ছাঁকনি লাইনের মডেলেই ([[BelongsToCompanyThroughParent]])।
+     *
+     * @return array<int, true>
+     */
+    private function favourites(): array
+    {
+        $ids = \App\Modules\Sales\Models\SalesInvoiceLine::query()
+            ->whereHas('invoice', fn ($q) => $q
+                ->whereNotNull('idempotency_key')
+                ->whereNull('parked_at')
+                ->where('status', '!=', DocumentStatus::DRAFT)
+                ->where('created_at', '>=', now()->subDays(30)))
+            ->groupBy('product_id')
+            ->orderByRaw('SUM(qty) DESC')
+            ->limit(self::FAVOURITES)
+            ->pluck('product_id');
+
+        return array_fill_keys(array_map('intval', $ids->all()), true);
     }
 }

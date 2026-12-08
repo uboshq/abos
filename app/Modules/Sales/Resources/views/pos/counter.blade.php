@@ -66,6 +66,10 @@
                 <button type="button" @click="chooseCat('')" :aria-pressed="cat === '' ? 'true' : 'false'">
                     {{ __('sales::counter.cat_all') }} <span class="tabular-nums" x-text="catalogue.length"></span>
                 </button>
+                <button type="button" x-show="favCount > 0" x-cloak @click="chooseFav()" :aria-pressed="isFav ? 'true' : 'false'"
+                        title="{{ __('sales::counter.cat_fav_hint') }}">
+                    {{ __('sales::counter.cat_fav') }} <span class="tabular-nums" x-text="favCount"></span>
+                </button>
                 <template x-for="c in cats" :key="c.name">
                     <button type="button" @click="chooseCat(c.name)" :aria-pressed="cat === c.name ? 'true' : 'false'">
                         <span x-text="c.name"></span> <span class="tabular-nums" x-text="c.count"></span>

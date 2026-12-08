@@ -10,6 +10,8 @@
 import { taka } from './components/money.js'
 
 
+const FAV = '\u0000fav';
+
 export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {} } = {}) {
     return {
         catalogue,
@@ -253,9 +255,27 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.cursor = 0;
         },
 
+        /*
+         * ⭐ নমুনার "প্রিয়" — এই কাউন্টারগুলোয় গত ৩০ দিনে সবচেয়ে বেশি বিক্রি হওয়া পণ্য (সার্ভার `fav` দেয়,
+         * [[PosController::favourites()]])। ⓘ আলাদা চিহ্ন, যাতে "প্রিয়" নামের কোনো আসল ভাগের সাথে না মেশে।
+         */
+        get favCount() {
+            return this.catalogue.filter(p => p.fav).length;
+        },
+
+        get isFav() {
+            return this.cat === FAV;
+        },
+
+        chooseFav() {
+            this.chooseCat(FAV);
+        },
+
         get matching() {
             const t = this.term.trim().toLowerCase();
-            const inCat = this.cat === '' ? this.catalogue : this.catalogue.filter(p => p.category === this.cat);
+            const inCat = this.cat === '' ? this.catalogue
+                : this.cat === FAV ? this.catalogue.filter(p => p.fav)
+                : this.catalogue.filter(p => p.category === this.cat);
 
             // খালি ঘরে সব পণ্য — কাউন্টারে বেশিরভাগ সময় লোকে
             // খোঁজে না, চোখে দেখে বেছে নেয়

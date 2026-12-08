@@ -201,3 +201,23 @@ describe('a removed line is voided with a reason, not silently dropped', () => {
         expect(c.lines).toHaveLength(8)
     })
 })
+
+describe('the favourites chip shows only the best sellers', () => {
+    const catalogue = [
+        { id: 1, code: '1', name: 'Tea', category: 'Grocery', barcode: '', fav: true },
+        { id: 2, code: '2', name: 'Water', category: 'Drinks', barcode: '', fav: false },
+        { id: 3, code: '3', name: 'Cola', category: 'Drinks', barcode: '', fav: true },
+    ]
+
+    it('counts and filters favourites, never mixing with a real group', () => {
+        const c = pos(catalogue, 0, [], true, [], false)
+
+        expect(c.favCount).toBe(2)
+        c.chooseFav()
+        expect(c.isFav).toBe(true)
+        expect(c.visible.map((p) => p.id)).toEqual([1, 3])
+        c.chooseFav()
+        expect(c.visible).toHaveLength(3)
+        expect(c.cats.map((x) => x.name)).toEqual(['Grocery', 'Drinks'])
+    })
+})
