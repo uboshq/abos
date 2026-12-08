@@ -159,4 +159,19 @@ describe('focusScrollingBoxes', () => {
         focusScrollingBoxes(document)
         expect(short.getAttribute('tabindex')).toBe('0')
     })
+
+    it('also gives Tab to a wide list marked data-board-scroll-x when it spills sideways on a phone, and only then', () => {
+        document.body.innerHTML = '<main><div data-board-row="rest"><section id="wide" data-board-scroll-x></section>'
+            + '<section id="plain"></section></div></main>'
+        const [wide, plain] = ['wide', 'plain'].map(id => document.getElementById(id))
+        size(wide, 300, 300, 287); size(plain, 300, 300, 287)
+
+        focusScrollingBoxes(document)
+        expect(wide.getAttribute('tabindex')).toBe('0')
+        expect(plain.hasAttribute('tabindex')).toBe(false)
+
+        size(wide, 300, 300, 0)
+        focusScrollingBoxes(document)
+        expect(wide.hasAttribute('tabindex')).toBe(false)
+    })
 })

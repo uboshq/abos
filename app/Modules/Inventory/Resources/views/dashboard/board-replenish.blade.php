@@ -7,7 +7,7 @@
     $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
 @endphp
 <div data-inv-board-replenish style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; width: 100%">
-    <section data-inv-reorder style="grid-column: span 3; {{ $card }} gap: 0.375rem; border-top: 0.3125rem solid var(--color-dash-f97316)">
+    <section data-inv-reorder data-board-scroll-x aria-label="{{ __('inventory::board.r.title', ['n' => $reorder['count']]) }}" style="grid-column: span 3; {{ $card }} gap: 0.375rem; border-top: 0.3125rem solid var(--color-dash-f97316)">
         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 1rem">
             <h2 style="margin: 0; font-size: 1.0625rem; font-weight: 800">{{ __('inventory::board.r.title', ['n' => $reorder['count']]) }}</h2>
             <span style="font-size: 0.75rem; color: var(--color-dash-6b7280)">{{ __('inventory::board.r.formula') }}</span>
