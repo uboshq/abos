@@ -253,12 +253,6 @@ parameters:
 			path: app/Modules/Accounts/Http/Controllers/AccountsSettingsController.php
 
 		-
-			message: '#^Strict comparison using \!\=\= between Illuminate\\Support\\Carbon\|null and false will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Modules/Accounts/Imports/OpeningBalanceImporter.php
-
-		-
 			message: '#^Method App\\Modules\\Accounts\\Models\\Account\:\:gather\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Modules\\Accounts\\Models\\Account\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, \$this\(App\\Modules\\Accounts\\Models\\Account\)\>\.$#'
 			identifier: return.type
 			count: 1
@@ -283,22 +277,10 @@ parameters:
 			path: app/Modules/Backup/Services/BackupRunner.php
 
 		-
-			message: '#^Strict comparison using \!\=\= between Illuminate\\Support\\Carbon\|null and false will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Modules/Customer/Imports/CustomerImporter.php
-
-		-
 			message: '#^Method App\\Modules\\Customer\\Sync\\CustomerDueSync\:\:movedAt\(\) should return Illuminate\\Support\\Carbon but returns Carbon\\Carbon\.$#'
 			identifier: return.type
 			count: 2
 			path: app/Modules/Customer/Sync/CustomerDueSync.php
-
-		-
-			message: '#^Offset ''held_by'' on non\-empty\-array\<string, mixed\> on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Modules/Finance/Services/DepositService.php
 
 		-
 			message: '#^PHPDoc tag @var for constant App\\Modules\\Hr\\Models\\SalaryHead\:\:FIXED with type list\<string\> is incompatible with value ''fixed''\.$#'
@@ -433,12 +415,6 @@ parameters:
 			path: app/Modules/Sales/Services/DeliveryChallanService.php
 
 		-
-			message: '#^Strict comparison using \!\=\= between Illuminate\\Support\\Carbon\|null and false will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Modules/Supplier/Imports/SupplierImporter.php
-
-		-
 			message: '#^Offset ''group'' on array\{type\: string, default\: mixed, module\: string, group\: string, label\: string, holds\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -461,12 +437,6 @@ parameters:
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Modules/SystemAdmin/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Modules/SystemAdmin/Services/ScheduleService.php
 
 		-
 			message: '#^Property App\\Models\\ReportSchedule\:\:\$next_run_at \(string\|null\) does not accept Illuminate\\Support\\Carbon\.$#'

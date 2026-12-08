@@ -324,7 +324,7 @@ final class ScheduleService
     private function hourMinute(string $time): array
     {
         $parts = explode(':', $time);
-        $hour = max(0, min(23, (int) ($parts[0] ?? 0)));
+        $hour = max(0, min(23, (int) $parts[0]));
         $minute = max(0, min(59, (int) ($parts[1] ?? 0)));
 
         return [$hour, $minute];
