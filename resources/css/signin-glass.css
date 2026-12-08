@@ -316,6 +316,10 @@ html.sig-dark .sig-card .sig-err span { color: #b91c1c !important; text-shadow: 
 .sig-qrnum { display: flex; flex-direction: column; align-items: center; padding-top: 6px; }
 .sig-qrbig { margin: 6px 0 2px; font-size: 56px; font-weight: 700; line-height: 1.1; color: var(--sig-accent); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
 .sig-qrmsg:empty { display: none; }
+/* ⓘ নমুনার পর্দা ২২-এর মতো — "ফোনের অপেক্ষায়…" এক সারিতে, ছোট চাকা (demo-র পাশাপাশি তুলনা, ৮ ডিসেম্বর) */
+.sig-qrnum .sig-wait { flex-direction: row; gap: 6px; padding: 4px 0 0; font-size: 12px; color: #64748b; }
+.sig-qrnum .sig-wait .sig-spin { width: 12px; height: 12px; border-width: 2px; }
+html.sig-dark .sig-card .sig-qrpop .sig-wait { color: #64748b; }
 .sig-qrpop .sig-go { margin-top: 12px; }
 .sig-facts { margin: 12px 0 4px; padding: 4px 12px; border: 1px solid var(--sig-line); border-radius: 12px; background: #fff; }
 .sig-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 13px; }
