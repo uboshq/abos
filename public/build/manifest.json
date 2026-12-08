@@ -129,7 +129,7 @@
     "isEntry": true
   },
   "resources/css/pages/pos.css": {
-    "file": "assets/pos-D7KjJ6Ol.css",
+    "file": "assets/pos-D5F4jOOL.css",
     "name": "pos",
     "names": [
       "pos.css"
@@ -156,7 +156,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-D83PyYm-.js",
+    "file": "assets/app-D0d1q72k.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

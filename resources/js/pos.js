@@ -56,6 +56,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.helping = false;
             this.returning = false;
             this.heldOpen = false;
+            this.picking = false;
         },
 
         // ── কাউন্টার থেকেই ফেরত ──────────────────────────
@@ -152,6 +153,13 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         cursor: 0,
         tender: 'cash',
         heldOpen: false,
+        picking: false,
+
+        /** Alt+T — টাকা তোলার প্যানেল, অঙ্কের ঘরে */
+        openPickup() {
+            this.picking = true;
+            this.$nextTick(() => this.$refs.pickAmount?.focus());
+        },
 
         /** ভাগগুলো, প্রতিটায় কয়টা পণ্য — নমুনার "মুদি 136" */
         get cats() {
@@ -375,7 +383,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
-            if (this.helping || this.returning || this.heldOpen) {
+            if (this.helping || this.returning || this.heldOpen || this.picking) {
                 this.closePanels();
 
                 return;
@@ -392,7 +400,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.heldOpen = ! this.heldOpen;
         },
 
-        /** Ctrl+H — শিফটের পাতা, সেখানে গুনে হাতবদল/বন্ধ ([[ShiftController::show()]]) */
+        /** Ctrl+H — না-দেখে গুনে বন্ধের পর্দা ([[CounterDeskController::closing()]]) */
         closeShift() {
             if (urls.close) window.location.assign(urls.close);
         },

@@ -101,6 +101,19 @@ class PosController extends Controller implements HasMiddleware
 
         return view($shift !== null ? 'sales::pos.counter' : 'sales::pos.index', [
             'shift' => $shift,
+
+            /*
+             * ⭐ Ctrl+T টাকা তোলা — কোন নগদ খাতে (সেফ/মূল ক্যাশ; এই ড্রয়ারটা নিজে নয়), আর কে সাক্ষী (আমি ছাড়া কোম্পানির যে কেউ, তাঁর পিনে)।
+             * ⓘ নিয়ম [[ShiftMovements::pickup()]]-এ — এখানে কেবল বাছার তালিকা।
+             */
+            'pickupTo' => $shift === null ? collect() : \App\Modules\Accounts\Models\Account::query()
+                ->ofMoneyKind(\App\Modules\Accounts\Models\Account::CASH)
+                ->whereKeyNot((int) ($shift->till->account_id ?? 0))
+                ->orderBy('code')->get(),
+            'witnesses' => $shift === null ? collect() : \App\Models\User::query()
+                ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))
+                ->whereKeyNot((int) $request->user()->id)
+                ->orderBy('name')->get(['id', 'name']),
             'menu' => $this->menu->forUser($request->user()),
             'products' => $this->catalogue($warehouse),
             'customers' => Customer::query()->inViewedBranch()->active()->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn']),

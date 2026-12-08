@@ -67,6 +67,11 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         // ⭐ কাউন্টার খোলা — নমুনার পর্দা ১ (মালিকের ok, ৮ ডিসেম্বর ২০২৬): চার ধাপ, না-দেখে গোনা, যিনি টাকা দিলেন তাঁর পিন
         Route::get('/open', [\App\Modules\Sales\Http\Controllers\CounterOpenController::class, 'show'])->name('open');
         Route::post('/open', [\App\Modules\Sales\Http\Controllers\CounterOpenController::class, 'store'])->name('open.store');
+
+        // ⭐ নমুনার চাবি Ctrl+T টাকা তোলা · Ctrl+H না-দেখে গুনে বন্ধ (৯ ডিসেম্বর ২০২৬) — নিজের শিফটে, সাক্ষীর পিনে / নোট ধরে গোনায়
+        Route::post('/shift/{shift}/pickup', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'pickup'])->whereNumber('shift')->name('pickup');
+        Route::get('/shift/{shift}/close', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'closing'])->whereNumber('shift')->name('close');
+        Route::post('/shift/{shift}/close', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'close'])->whereNumber('shift')->name('close.store');
         Route::post('/', [PosController::class, 'checkout'])->name('checkout');
         Route::get('/lookup', [PosController::class, 'lookup'])->name('lookup');
 

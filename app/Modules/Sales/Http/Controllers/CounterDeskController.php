@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Sales\Http\Controllers;
+
+use App\Core\Services\MenuBuilder;
+use App\Http\Controllers\Controller;
+use App\Modules\Accounts\Models\CashCount;
+use App\Modules\Sales\Models\CounterShift;
+use App\Modules\Sales\Services\CounterDesk;
+use App\Modules\Sales\Services\ShiftMovements;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\View\View;
+
+/**
+ * ⭐ কাউন্টারের চাবি — নমুনার Ctrl+T "টাকা তোলা" আর Ctrl+H "বন্ধ" (মালিকের ok করা নমুনা, ৮ ডিসেম্বর ২০২৬; পর্দা ২-এর চাবির সারি)।
+ *
+ * ⓘ নিয়ম সবই আগের ধাপের সেবায় ([[ShiftMovements::pickup()]] — সাক্ষীর পিন, ড্রয়ারের চেয়ে বেশি নয়, পাকা কন্ট্রা ভাউচার;
+ *   [[CounterDesk::close()]] — নোট ধরে না-দেখে গোনা, Z)। এখানে কেবল পর্দা আর ফর্ম।
+ * ⛔ নিজের শিফটেই — অন্যের শিফটে তোলা বা বন্ধ সেবাই আটকায় ([[CounterDesk::assertMine()]])।
+ */
+final class CounterDeskController extends Controller implements HasMiddleware
+{
+    public static function middleware(): array
+    {
+        // ⓘ কাউন্টারের একই চাবি ([[PosController]])
+        return [new Middleware('can:sales.pos')];
+    }
+
+    public function __construct(
+        private readonly CounterDesk $desk,
+        private readonly ShiftMovements $movements,
+        private readonly MenuBuilder $menu,
+    ) {}
+
+    /** Ctrl+T — শিফটের মাঝে ড্রয়ার থেকে সেফে/মূল ক্যাশে, সাক্ষীর পিনে */
+    public function pickup(Request $request, CounterShift $shift): RedirectResponse
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'string', 'max:20'],
+            'to_account_id' => ['required', 'integer'],
+            'witnessed_by' => ['required', 'integer'],
+            'witness_pin' => ['required', 'string', 'regex:/^[0-9]{4,8}$/'],
+            'reference' => ['nullable', 'string', 'max:60'],
+        ]);
+
+        $this->movements->pickup($shift, (string) $data['amount'], (int) $data['to_account_id'], (int) $data['witnessed_by'],
+            (string) $data['witness_pin'], $data['reference'] ?? null);
+
+        return redirect()->route('sales.pos.index', ['counter' => 1])
+            ->with('saved', __('sales::counter.picked_up', ['amount' => '৳'.\App\Core\Support\Money::format((string) $data['amount'])]));
+    }
+
+    /** Ctrl+H — বন্ধের পর্দা: নোট ধরে গোনা, আশা করা অঙ্ক দেখানো হয় না */
+    public function closing(Request $request, CounterShift $shift): View|RedirectResponse
+    {
+        $this->desk->assertMine($shift);
+
+        if (! $shift->isOpen()) {
+            return redirect()->route('sales.shift.show', $shift);
+        }
+
+        if (! \App\Core\Support\CounterMode::wanted()) {
+            return redirect()->route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1]);
+        }
+
+        return view('sales::counter.close', [
+            'menu' => $this->menu->forUser($request->user()),
+            'shift' => $shift,
+            'notes' => CashCount::DENOMINATIONS,
+        ]);
+    }
+
+    public function close(Request $request, CounterShift $shift): RedirectResponse
+    {
+        $data = $request->validate([
+            'notes' => ['required', 'array'],
+            'notes.*' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'narration' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $closed = $this->desk->close($shift, $data['notes'], $data['narration'] ?? null);
+
+        // ⓘ Z হয়ে গেছে — এখন পার্থক্যসহ শিফটের পাতা (গোনার পরে দেখানো, আগে নয়)
+        return redirect()->route('sales.shift.show', $closed)
+            ->with('saved', __('sales::counter.closed', ['till' => $closed->till?->name() ?? '']));
+    }
+}

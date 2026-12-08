@@ -18,7 +18,7 @@
 
     <div data-pos-sale
          x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($methods), @js($roundingOn), {
-             urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), close: @js(route('sales.shift.show', $shift)) },
+             urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])) },
              texts: { billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')) },
          })"
          @keydown.window.escape="escape()"
@@ -30,7 +30,8 @@
          @keydown.window.f6.prevent="toggleHeld()"
          @keydown.window.f8.prevent="openReturn()"
          @keydown.window.f9.prevent="pay()"
-         @keydown.window.ctrl.h.prevent="closeShift()">
+         @keydown.window.ctrl.h.prevent="closeShift()"
+         @keydown.window.alt.t.prevent="openPickup()">
         <h1 class="sr-only">{{ __('sales::counter.sale_title') }}</h1>
 
         {{-- ── বাঁয়ে: পণ্য ── --}}
@@ -284,6 +285,7 @@
             @if (session('print_url'))
                 <a class="pos-kb" href="{{ session('print_url') }}" target="_blank" rel="noopener">{{ __('sales::counter.k_last') }}<kbd>F12</kbd></a>
             @endif
+            <button type="button" class="pos-kb" @click="openPickup()">{{ __('sales::counter.k_pickup') }}<kbd>Alt+T</kbd></button>
             <button type="button" class="pos-kb" @click="closeShift()">{{ __('sales::counter.k_close') }}<kbd>Ctrl+H</kbd></button>
             <span class="pos-sp"></span>
             <button type="button" class="pos-kb is-esc" @click="escape()">{{ __('sales::counter.k_cancel') }}<kbd>Esc</kbd></button>
@@ -308,13 +310,50 @@
             </div>
         </div>
 
+        {{-- Alt+T · টাকা তোলা — সাক্ষীর পিনে, সেফ/মূল ক্যাশে ([[ShiftMovements::pickup()]]); ⓘ Ctrl+T ব্রাউজার নিজে রাখে (নতুন ট্যাব), তাই Alt+T --}}
+        <div x-show="picking" x-cloak class="pos-modal" @click.self="picking = false">
+            <form method="POST" action="{{ route('sales.pos.pickup', ['shift' => $shift->id, ...$stay]) }}" class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-pick-h">
+                @csrf
+                <h2 id="pos-pick-h">{{ __('sales::counter.pickup_title') }}</h2>
+                <p class="pos-hint">{{ __('sales::counter.pickup_hint') }}</p>
+                <label class="pos-field-row">{{ __('sales::counter.pickup_amount') }}
+                    <input type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" autocomplete="off" required x-ref="pickAmount" value="{{ old('amount') }}">
+                </label>
+                <label class="pos-field-row">{{ __('sales::counter.pickup_to') }}
+                    <select name="to_account_id" required>
+                        @foreach ($pickupTo as $account)
+                            <option value="{{ $account->id }}" @selected(old('to_account_id') == $account->id)>{{ $account->label() }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="pos-field-row">{{ __('sales::counter.pickup_witness') }}
+                    <select name="witnessed_by" required>
+                        <option value="">{{ __('sales::counter.giver_pick') }}</option>
+                        @foreach ($witnesses as $w)
+                            <option value="{{ $w->id }}" @selected(old('witnessed_by') == $w->id)>{{ $w->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="pos-field-row">{{ __('sales::counter.pickup_pin') }}
+                    <input type="password" name="witness_pin" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required autocomplete="off">
+                </label>
+                <label class="pos-field-row">{{ __('sales::counter.pickup_envelope') }}
+                    <input type="text" name="reference" maxlength="60" autocomplete="off" spellcheck="false" value="{{ old('reference') }}">
+                </label>
+                <div class="pos-row">
+                    <button type="submit" class="pos-kb is-pay">{{ __('sales::counter.pickup_go') }}</button>
+                    <button type="button" class="pos-kb" @click="picking = false">{{ __('core.action.cancel') }}<kbd>Esc</kbd></button>
+                </div>
+            </form>
+        </div>
+
         {{-- F1 · চাবির তালিকা --}}
         <div x-show="helping" x-cloak class="pos-modal" @click.self="helping = false">
             <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-help-h">
                 <h2 id="pos-help-h">{{ __('sales::counter.keys') }}</h2>
                 <dl class="pos-keylist">
                     @foreach (['F1' => 'k_help', 'F2' => 'k_search', 'F3' => 'k_customer', 'F4' => 'k_discount', 'F5' => 'k_hold', 'F6' => 'k_held',
-                               'F8' => 'k_return', 'F9' => 'k_pay', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
+                               'F8' => 'k_return', 'F9' => 'k_pay', 'Alt+T' => 'k_pickup', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
                         <div><dt><kbd>{{ $key }}</kbd></dt><dd>{{ __('sales::counter.'.$label) }}</dd></div>
                     @endforeach
                 </dl>
