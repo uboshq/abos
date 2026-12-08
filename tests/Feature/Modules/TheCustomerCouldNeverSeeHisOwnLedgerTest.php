@@ -268,7 +268,7 @@ class TheCustomerCouldNeverSeeHisOwnLedgerTest extends TestCase
         $this->claimFor($this->karim, '5000', null);
         $second = $this->claimFor($this->karim, '7000', null);
 
-        $this->assertNotNull($second->id);
+        $this->assertModelExists($second);
         $this->assertSame(2, DepositClaim::query()->where('customer_id', $this->karim->id)->count());
     }
 

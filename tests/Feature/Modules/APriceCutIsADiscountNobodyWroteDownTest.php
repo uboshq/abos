@@ -182,7 +182,7 @@ class APriceCutIsADiscountNobodyWroteDownTest extends TestCase
             'trx_date' => now()->toDateString(),
         ], [['product_id' => $product->id, 'qty' => '1', 'rate' => '5000']]);
 
-        $this->assertNotNull($invoice->id,
+        $this->assertTrue($invoice::query()->whereKey($invoice->getKey())->exists(),
             'মান দাম বসানো নেই বলে পণ্যটা আর বেচাই যাচ্ছে না।');
     }
 

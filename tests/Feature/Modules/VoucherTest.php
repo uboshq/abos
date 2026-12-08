@@ -198,12 +198,14 @@ class VoucherTest extends TestCase
 
     public function test_a_zero_or_negative_amount_is_refused(): void
     {
+        $before = Voucher::query()->count();
+
         foreach (['0', '-500'] as $amount) {
             try {
                 $this->simple('receipt', $this->receivable, $this->cash, $amount);
                 $this->fail("{$amount} টাকার ভাউচার তৈরি হয়ে গেল।");
             } catch (ValidationException) {
-                $this->assertTrue(true);
+                $this->assertSame($before, Voucher::query()->count(), "{$amount} টাকায় আটকালেও ভাউচারের সারি বসেছে।");
             }
         }
     }

@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -187,10 +188,16 @@ class NobodyEverHeardItBreakTest extends TestCase
     {
         Schema::drop('error_events');
 
+        $log = Log::spy();
+
         try {
+            // খাতা লিখতে না পারলেও কিছু ছোঁড়া যাবে না — ছুঁড়লে টেস্টটা এখানেই লাল
             $this->journal->record(new RuntimeException('and now the journal is gone too'));
 
-            $this->assertTrue(true, 'খাতা লিখতে না পারলেও কিছু ছোঁড়া যাবে না।');
+            // ⓘ আর চুপও থাকবে না: আসল ভুলটা ফাইল-লগে নামে ([[ErrorJournal::record()]]-এর catch)
+            $log->shouldHaveReceived('critical')->once()->withArgs(
+                fn (string $message, array $context): bool => str_contains((string) ($context['original'] ?? ''), 'and now the journal is gone too'),
+            );
         } finally {
             /*
              * ⛔ টেবিলটা ফিরিয়ে দেওয়া — নাহলে বাকি সুইট ওটা ছাড়াই চলে।

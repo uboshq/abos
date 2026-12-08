@@ -10,13 +10,13 @@
  * চালানো:  php tests/phase0/big_data_report_test.php
  */
 
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
+
 require __DIR__.'/../../vendor/autoload.php';
 
 $app = require_once __DIR__.'/../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
-
-use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Support\Facades\DB;
 
 const ROWS = 100_000;
 const BUDGET_SECONDS = 2.0;   // শেয়ার্ড হোস্টে এর বেশি লাগলে ঝুঁকি

@@ -65,11 +65,14 @@ class NobodyAsksTheDatabaseWhatDayItIsTest extends TestCase
      * ওটা কেবল তখনই বসে যখন অ্যাপ নিজে কিছু বসায়নি, আর ABOS-এ প্রতিটা
      * সারি Eloquent-এর হাত দিয়ে যায় — তাই ওটা একটা জাল, চলার পথ নয়।
      *
-     * @var array<string, string>
+     * @return array<string, string>
      */
-    private const ALLOWED = [
-        // এখানে নাম => কারণ। খালি থাকাই স্বাভাবিক অবস্থা।
-    ];
+    private static function allowed(): array
+    {
+        return [
+            // এখানে নাম => কারণ। খালি থাকাই স্বাভাবিক অবস্থা।
+        ];
+    }
 
     public function test_no_query_reads_the_database_clock(): void
     {
@@ -82,7 +85,7 @@ class NobodyAsksTheDatabaseWhatDayItIsTest extends TestCase
                         || preg_match('/\b'.$clock.'\b(?!\s*\()/i', $sql) && str_contains($clock, '_')) {
                         $short = str_replace(base_path().DIRECTORY_SEPARATOR, '', $file);
 
-                        if (isset(self::ALLOWED[$short])) {
+                        if (isset(self::allowed()[$short])) {
                             continue;
                         }
 

@@ -400,9 +400,9 @@ class EveryRawQueryNamesItsCompanyTest extends TestCase
     /** @return list<string> */
     private function phpFilesIn(string $dir): array
     {
-        return array_values(array_filter(
-            File::allFiles($dir),
-            fn ($file) => $file->getExtension() === 'php',
+        return array_values(array_map(
+            fn ($file): string => $file->getPathname(),
+            array_filter(File::allFiles($dir), fn ($file) => $file->getExtension() === 'php'),
         ));
     }
 

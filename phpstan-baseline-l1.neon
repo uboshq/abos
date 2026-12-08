@@ -116,8 +116,3 @@ parameters:
 			path: tests/Feature/Modules/Sales/TheSaleWaitedForAButtonAfterItsLastSignatureTest.php
 
 		# phase0-র বড়-ডেটার পরখ-স্ক্রিপ্ট, phpunit-এর পরীক্ষা নয়; নিজের Kernel হাতে তোলে
-		-
-			message: '#^Class Kernel not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: tests/phase0/big_data_report_test.php

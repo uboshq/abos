@@ -249,7 +249,10 @@ class ACostFileLeavesATraceTest extends TestCase
     {
         $this->exportByCustomer()->assertOk();
 
-        $this->assertNull(ExportLog::UPDATED_AT);
+        $row = ExportLog::query()->latestFirst()->firstOrFail();
+
+        $this->assertArrayNotHasKey('updated_at', $row->getAttributes(), 'রপ্তানির সারিতে সংশোধনের সময় বসেছে।');
+        $this->assertFalse(Schema::hasColumn($row->getTable(), 'updated_at'), 'রপ্তানির খাতায় updated_at ঘর আছে — তাহলে সারি বদলানো যায়।');
 
         $this->assertFalse(
             Schema::hasColumn('export_log', 'updated_at'),

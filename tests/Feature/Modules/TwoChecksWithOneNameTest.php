@@ -113,8 +113,12 @@ class TwoChecksWithOneNameTest extends TestCase
     /** নামগুলো সত্যিই IntegrityCheck থেকে আসছে — গঠন বদলালে টেস্টটা যেন ভাঙে। */
     public function test_the_registry_returns_checks(): void
     {
-        $this->assertContainsOnlyInstancesOf(
-            IntegrityCheck::class, app(IntegrityRegistry::class)->all()
-        );
+        $all = app(IntegrityRegistry::class)->all();
+
+        $this->assertNotEmpty($all, 'একটাও যাচাই নেই — নামের পাহারা কিছুই দেখছে না।');
+
+        foreach ($all as $key => $check) {
+            $this->assertSame($key, $check->key, "যাচাই {$check->key} অন্য নামে ({$key}) তালিকায় বসেছে।");
+        }
     }
 }

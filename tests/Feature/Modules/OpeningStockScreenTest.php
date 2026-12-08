@@ -202,12 +202,16 @@ class OpeningStockScreenTest extends TestCase
     /** পরিমাণ শূন্য বা ঋণাত্মক হলে কিছুই বসে না। */
     public function test_the_quantity_must_be_positive(): void
     {
+        $moves = StockMovement::query()->count();
+        $entries = LedgerEntry::query()->count();
+
         foreach (['0', '-5'] as $qty) {
             try {
                 $this->service()->bringIn($this->product, $this->warehouse, $qty, '50');
                 $this->fail("{$qty} পরিমাণে খোলা মজুদ বসে গেল।");
             } catch (ValidationException) {
-                $this->assertTrue(true);
+                $this->assertSame($moves, StockMovement::query()->count(), "{$qty} আটকালেও মজুদের চলাচল বসেছে।");
+                $this->assertSame($entries, LedgerEntry::query()->count(), "{$qty} আটকালেও খাতায় দাখিলা বসেছে।");
             }
         }
     }
