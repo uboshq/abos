@@ -1,0 +1,238 @@
+/* ════ অন্ধকার-মোড — সরাসরি বিক্রয় আর সরাসরি ক্রয়ের কাউন্টার (মালিকের ok, ৮ ডিসেম্বর ২০২৬: "যেমন প্রস্তাব, তেমন";
+   নমুনা "নমুনা-অন্ধকার-মোড-কাউন্টার-জাবেদা-৮-ডিসেম্বর.html")।
+   ⓘ কেন: counter-look / counter-v2 / counter-v2-purchase-এ আলোর রং (#fff, হালকা ছোপ) হাতে লেখা — অন্ধকারে ঘর সাদা থেকে যেত,
+     আর লেখা হালকা হয়ে হারাত (axe: সবচেয়ে কম ১.১৬:১)। এখানে কেবল সেই রংগুলোর গাঢ় জোড়া; আকার, মাপ, বিন্যাস একটুও নড়ে না।
+   ⛔ কেবল ABOS-এর তিন রূপে (navy · rose · blue) আর কেবল `data-theme='dark'`-এ — আলোর মোড আর নকল রূপগুলো হুবহু আগের মতো।
+   রং: কার্ড আর লেখা রূপের নিজের টোকেন (`--color-surface-card`, `--color-ink` …); রঙিন সারি নমুনার অনুমোদিত গাঢ় ছোপে
+   (ছাড় #2e1d0b · জমা #0f2a1f · বাকি #2d1219 · আগের বকেয়া #1d1d21 · খরচ #1c1a2e · মোট দেয় #0e4f5c), লেখা তার উজ্জ্বল জোড়ায়
+   (কমলা #fb923c · সবুজ #6ee7b7 · গোলাপি #fda4af · বেগুনি #c4b5fd)। প্রতিটা জোড়া ≥ ৪.৫:১ (নমুনায় মাপা, সবচেয়ে কম ৫.৯৪:১)। ════ */
+
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] :is(form[data-abos-counter], form[data-abos-purchase], [data-many-sheet], dialog.fc-dialog, .ds-cost-pop) {
+    --dk-card: var(--color-surface-card);
+    --dk-line: var(--color-border-strong);
+    --dk-field: color-mix(in srgb, #fff 4%, var(--color-surface-card));
+    --dk-field-line: color-mix(in srgb, #fff 16%, var(--color-surface-card));
+    --dk-ink: var(--color-ink);
+    --dk-muted: var(--color-ink-muted);
+    --dk-alt: color-mix(in srgb, #fff 3%, var(--color-surface-card));
+    --dk-hover: #1a2540;
+    --dk-green-t: #0f2a1f; --dk-green-l: #1f5c45; --dk-green: #6ee7b7;
+    --dk-rose-t: #2d1219; --dk-rose-l: #6b2238; --dk-rose: #fda4af;
+    --dk-orange-t: #2e1d0b; --dk-orange-l: #9a3412; --dk-orange: #fb923c;
+    --dk-amber-t: #2b230b; --dk-amber-l: #92400e; --dk-amber: #fcd34d;
+    --dk-blue-t: #132036; --dk-blue-l: #2c4a80; --dk-blue: #93c5fd;
+    --dk-fuchsia-t: #2a1230; --dk-fuchsia-l: #86198f; --dk-fuchsia: #f0abfc;
+    --dk-violet-t: #1c1a2e; --dk-violet-l: #3b3566; --dk-violet: #c4b5fd;
+    --dk-cyan-t: #0f2a2f; --dk-cyan-l: #1f5560; --dk-cyan: #67e8f9;
+    --dk-slate-t: #1d1d21;
+    --dk-pay: #0e4f5c;
+    /* ⓘ গাড়িভাড়ার পপআপে "এখনো কিছু নেই" এই টোকেনে লেখা — #b45309 অন্ধকারে ৩.৭২:১ ছিল (axe, ৮ ডিসেম্বর) */
+    --color-kind-expense-deep: var(--dk-amber);
+}
+
+/* ══ সরাসরি বিক্রয় ══════════════════════════════════════════════════════════════════════════════ */
+/* ১ · মাথার কার্ড আর কাগজের ঘর */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-head { background: var(--dk-card); border-color: var(--dk-line); border-top-color: #0b6c7a; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-head .ds-paper > label > span:first-child { color: var(--dk-muted) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-head .ds-paper :is(input, select) { background: var(--dk-field) !important; border-color: var(--dk-field-line) !important; color: var(--dk-ink); }
+/* ২ · পণ্যের কার্ড, বাছা পণ্যের নাম, বদলান */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-row2 { background: var(--dk-card); border-color: var(--dk-line); border-top-color: #0b6c7a; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-picked-pill { background: linear-gradient(90deg, var(--dk-cyan-t), transparent) !important; color: var(--dk-cyan) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-pswap { background: var(--dk-cyan-t); color: var(--dk-cyan); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-pswap:hover { background: #12363d; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-pswap.ds-pcost { background: var(--dk-amber-t); color: var(--dk-amber); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-pswap.ds-pcost:hover { background: #3a2e0c; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-sb .ds-lsel option { background: var(--dk-field); color: var(--dk-ink); }
+/* ঘরের সারি — টাইলের রঙের গাঢ় জোড়া */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-qtyrow :is(input, select) { color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-qtyrow > :nth-child(-n+2) :is(input, select) { background: var(--dk-green-t) !important; border-color: var(--dk-green-l) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-qtyrow > :nth-child(-n+2) > span:first-child { color: var(--dk-green) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-qtyrow:not(.ds-nofree) > :is(:nth-child(3), :nth-child(4)) :is(input, select) { background: var(--dk-orange-t) !important; border-color: var(--dk-orange-l) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-qtyrow:not(.ds-nofree) > :is(:nth-child(3), :nth-child(4)) > span:first-child { color: var(--dk-orange) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-qtyrow [data-total-qty] { background: var(--dk-amber-t) !important; border-color: var(--dk-amber-l) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-qtyrow label:has([data-total-qty]) > span:first-child { color: var(--dk-amber) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-qtyrow [data-price-source] { background: var(--dk-blue-t) !important; border-color: var(--dk-blue-l) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-qtyrow label:has([data-price-source]) > span:first-child { color: var(--dk-blue) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-qtyrow :is([data-line-discount], [data-line-amount]) { background: var(--dk-fuchsia-t) !important; border-color: var(--dk-fuchsia-l) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-qtyrow label:has(:is([data-line-discount], [data-line-amount])) > span:first-child { color: var(--dk-fuchsia) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-qtyrow [x-ref='qty']:focus { background: var(--dk-field) !important; box-shadow: 0 0 0 3px rgb(33 96 216 / .45); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-qtyrow > .ds-gift-btn { background: var(--dk-orange-t) !important; color: var(--dk-orange) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-stockrow > .ds-gift-tile { background: var(--dk-orange-t); border-color: var(--dk-orange-l); color: var(--dk-orange); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-stockrow > .ds-gift-tile:hover:not(:disabled) { background: #3d2610; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] :is(form[data-abos-counter], form[data-abos-purchase]) .ds-many-btn { background: var(--dk-field); border-color: #0e7490; color: var(--dk-cyan); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-many-btn:hover:not(:disabled) { background: var(--dk-cyan-t); }
+/* পণ্যের খোঁজার তালিকা — ছয় রঙের গাঢ় ছোপ, পালা করে */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] [data-product-list] > button { border-bottom-color: rgb(255 255 255 / .06); color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+1) { background: #142033; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+2) { background: #12261c; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+3) { background: #2a2110; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+4) { background: #1f1a30; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+5) { background: #10282c; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+6) { background: #2a1520; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] [data-product-list] > button:is(:hover, :focus-visible) { filter: brightness(1.25); box-shadow: inset 3px 0 0 #60a5fa; }
+/* ৩ · কার্ট */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-left > section[data-boxed].ds-gold { border-color: var(--dk-line) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-cart-scroll tbody > tr:first-child > td { background: var(--dk-card) !important; border-bottom-color: var(--dk-line); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-cart-scroll tbody:nth-of-type(even) > tr:first-child > td { background: var(--dk-alt) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-cart-scroll tbody > tr:first-child:hover > td { background: var(--dk-hover) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-cart-scroll tfoot td { background: var(--dk-cyan-t) !important; color: var(--dk-cyan); border-top-color: #1f5560; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-cart-scroll [data-edit-line] { background: var(--dk-field); border-color: var(--dk-field-line); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-cart-scroll [data-edit-line]:hover { border-color: #60a5fa; color: #93c5fd; }
+/* ৪ · মোটের কার্ড — নমুনার "বিক্রয় কাউন্টার — বিলের মোট" */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card { background: var(--dk-card) !important; outline-color: var(--dk-cyan-l); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='sub'],
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-tone] { background: transparent; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='sub'] > span:first-child { color: var(--dk-muted) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-tone] + [data-tone],
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-tone] + .ds-dep-sub + [data-tone],
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card div:has(> [data-tone]) + [data-tone] { border-top-color: var(--dk-line); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-tone='net'] { background: var(--dk-cyan-t); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-tone='net'], :root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-tone='net'] * { color: var(--dk-cyan) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-tone='due'], :root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-tone='due'] * { color: var(--dk-amber) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='disc'] { background: var(--dk-orange-t); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='disc'] > span:first-child, :root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='disc'] .num { color: var(--dk-orange) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='disc'] :is(input, select) { color: var(--dk-orange); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='tax'] { background: var(--dk-violet-t); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='tax'] > span:first-child { color: var(--dk-violet) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='paid'] { background: var(--dk-green-t); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='paid'] > span:first-child, :root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='paid'] .num { color: var(--dk-green) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='prev'] { background: var(--dk-slate-t); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='prev'] > span:first-child { color: var(--dk-muted) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='pay'] { background: var(--dk-pay); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='bal'] { background: var(--dk-rose-t); }
+/* মোট দেয় — গাঢ় টিলে সাদা লেখা (নমুনা); ঘরগুলো মাঠের রঙে, কিনারাসহ (নমুনা #1a1a1e / #3a3a40) — কিনারা ভেতরের ছায়ায়, যাতে আলো↔অন্ধকারে মাপ না নড়ে */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='pay'], :root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='pay'] * { color: #fff !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card :is(input, select) { background-color: var(--dk-field); box-shadow: inset 0 0 0 1px var(--dk-field-line); color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-out > div:not([data-sign='due']) { box-shadow: inset 0 0 0 1px var(--dk-field-line); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='bal'] > span:first-child, :root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-card [data-row='bal'] .num { color: var(--dk-rose) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-out > div { border-color: var(--dk-field-line); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-out > [data-sign='adv'] { background: var(--dk-green-t) !important; border-color: var(--dk-green-l); color: var(--dk-green) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-cbar { background: transparent; border-color: var(--dk-line); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-cbar-l { color: var(--dk-muted); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-cbar-t { background: var(--dk-field-line); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-limit { border-color: var(--dk-field-line); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-dep-sub { background: transparent; color: var(--dk-muted); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-details { border-top-color: var(--dk-line); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-sec-h { color: var(--dk-cyan); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] :is(.ds-tr > :nth-child(odd), .ds-veh-none, .ds-det > b) { color: var(--dk-muted); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-fare { background: var(--dk-cyan-t); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-who-pays { background: var(--dk-field); border-color: var(--dk-line); color: var(--dk-muted); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-det { background: var(--dk-cyan-t); border-color: var(--dk-cyan-l); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-det + .ds-det { background: var(--dk-amber-t); border-color: #6b4a1a; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-det > span { color: var(--dk-ink); }
+/* মাল পৌঁছানো ও খরচ, কাজের বোতামের কার্ড, ঠিক-আছে লাইন */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-cost { background: linear-gradient(180deg, var(--dk-cyan-t), var(--dk-card)); border-color: var(--dk-line); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-ch { color: var(--dk-cyan); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-ch small { color: var(--dk-muted); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-abos > div:last-child { background: var(--dk-card) !important; border-color: var(--dk-line) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-tot-abos .ds-b8.is-on { box-shadow: 0 0 0 2px var(--dk-card), 0 0 0 4px var(--b8-b); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-okline { background: var(--dk-green-t); color: var(--dk-green); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-okline.is-bad { background: var(--dk-rose-t); color: var(--dk-rose); }
+/* কাজের পপআপ আর ✎ লাইনের পপআপের নিচের বোতাম */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-popdel { background: var(--dk-rose-t); color: var(--dk-rose); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-popdel.is-armed { background: #b91c1c; color: #fff; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-counter] .ds-popcancel { background: var(--dk-field); color: var(--dk-ink); }
+/* ক্রয়মূল্যের পপআপ (body-তে বসে) */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] .ds-cost-pop { background: var(--dk-card); color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] .ds-cost-pop :is(.ds-cost-h, .ds-cost-row) { border-bottom-color: var(--dk-line); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] .ds-cost-pop .ds-cost-k { color: var(--dk-cyan); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] .ds-cost-pop .ds-cost-n { color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] .ds-cost-pop :is(.ds-cost-x, .ds-cost-msg, .ds-cost-row.is-soft, .ds-cost-src) { color: var(--dk-muted); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] .ds-cost-pop .ds-cost-row.is-strong { background: var(--dk-cyan-t); color: var(--dk-cyan); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] .ds-cost-pop .ds-cost-notes { background: var(--dk-amber-t); border-color: #6b4a1a; }
+
+/* ══ শেষবার পাকা করা / খসড়ার পপআপ — বিক্রয় আর ক্রয় দুইয়েরই ═══════════════════════════════════════ */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] dialog.fc-dialog { background: var(--dk-card); color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] dialog.fc-dialog .fc-who { color: var(--dk-muted); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] dialog.fc-dialog :is(.fc-no b, .fc-cust b, .fc-big.fc-draft b) { color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] dialog.fc-dialog .fc-big.fc-ok { background: var(--dk-green-t); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] dialog.fc-dialog .fc-big.fc-ok b { color: var(--dk-green); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] dialog.fc-dialog .fc-big.fc-draft { background: var(--dk-slate-t); border-color: #52525b; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] dialog.fc-dialog .fc-big small { color: var(--dk-muted); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] dialog.fc-dialog .fc-due { color: var(--dk-rose); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] dialog.fc-dialog .fc-back { background: var(--dk-field); color: var(--dk-ink); border-color: var(--dk-field-line) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] dialog.fc-dialog .fc-foot button:focus-visible { outline-color: #60a5fa; }
+/* ⓘ hover — আলোয় "একটু গাঢ়" (brightness .93/.96), কালো জমিনে প্রায় অদৃশ্য; অন্ধকারে একটু উজ্জ্বল (guidelines: hover চোখে পড়বে) */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] dialog.fc-dialog .fc-foot button:hover:not(:disabled),
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] :is(.pv2-gift, .pv2-clear):hover:not(:disabled) { filter: brightness(1.15); }
+
+/* ══ সরাসরি ক্রয় ══════════════════════════════════════════════════════════════════════════════ */
+/* ১ · মাথা — নমুনার "ক্রয় কাউন্টার — মাথার ঘরগুলো" */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-head]::before { background: var(--dk-card); border-color: var(--dk-line); border-top-color: #0b6c7a; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-head] > section[data-boxed] label > span:first-child { color: var(--dk-muted) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-head] > section[data-boxed] :is(input, select) { background: var(--dk-field) !important; border-color: var(--dk-field-line) !important; color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] .text-\(--color-ink-muted\) { color: var(--dk-muted) !important; }
+/* ২ · পণ্যের কার্ড */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-direct-entry]:not(.entry-as-popup) { background: var(--dk-card); border-color: var(--dk-line); border-top-color: #0b6c7a; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-direct-entry] .line-clamp-2 { background: linear-gradient(90deg, var(--dk-cyan-t), transparent); color: var(--dk-cyan); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] :is(input, select), :root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] .num.flex { border-color: var(--dk-field-line) !important; color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] label:has(:is([x-model='entry.qty'], [x-model='entry.unit_id'])) :is(input, select) { background: var(--dk-green-t) !important; border-color: var(--dk-green-l) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] label:has(:is([x-model='entry.qty'], [x-model='entry.unit_id'])) > span:first-child { color: var(--dk-green) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] label:has(:is([x-model='entry.free_qty'], [x-model='entry.free_unit_id'])) :is(input, select) { background: var(--dk-orange-t) !important; border-color: var(--dk-orange-l) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] label:has(:is([x-model='entry.free_qty'], [x-model='entry.free_unit_id'])) > span:first-child { color: var(--dk-orange) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] label:has(.num.flex) .num.flex { background: var(--dk-amber-t) !important; border-color: var(--dk-amber-l) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] label:has(.num.flex) > span:first-child { color: var(--dk-amber) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] label:has([x-model='entry.rate']) input { background: var(--dk-blue-t) !important; border-color: var(--dk-blue-l) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] label:has([x-model='entry.rate']) > span:first-child { color: var(--dk-blue) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] label:has(:is([x-model='entry.markup'], [x-model='entry.margin'], [x-model='entry.sales_price'])) input { background: var(--dk-amber-t) !important; border-color: var(--dk-amber-l) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] label:has(:is([x-model='entry.markup'], [x-model='entry.margin'], [x-model='entry.sales_price'])) > span:first-child { color: var(--dk-amber) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] label:has([x-model='entry.discount']) input { background: var(--dk-fuchsia-t) !important; border-color: var(--dk-fuchsia-l) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] label:has([x-model='entry.discount']) > span:first-child { color: var(--dk-fuchsia) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] label:has([x-model='entry.discount']) button { background: var(--dk-fuchsia-t); border-color: var(--dk-fuchsia-l); color: var(--dk-fuchsia); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-entry-row] [x-model='entry.qty']:focus { background: var(--dk-field) !important; box-shadow: 0 0 0 3px rgb(33 96 216 / .45); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] .pv2-gift { background: var(--dk-orange-t); color: var(--dk-orange); border-color: var(--dk-orange-l); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-direct-entry] ul > li { border-bottom-color: rgb(255 255 255 / .06); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-direct-entry] ul > li > button { color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-direct-entry] ul > li:nth-of-type(6n+1) > button { background: #142033; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-direct-entry] ul > li:nth-of-type(6n+2) > button { background: #12261c; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-direct-entry] ul > li:nth-of-type(6n+3) > button { background: #2a2110; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-direct-entry] ul > li:nth-of-type(6n+4) > button { background: #1f1a30; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-direct-entry] ul > li:nth-of-type(6n+5) > button { background: #10282c; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-direct-entry] ul > li:nth-of-type(6n+6) > button { background: #2a1520; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-direct-entry] ul > li > button:is(:hover, :focus-visible) { filter: brightness(1.25); box-shadow: inset 3px 0 0 #2dd4bf; }
+/* ৩ · কার্ট */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] table.ui-grid tbody td[class*='danger'] { background: var(--dk-violet-t) !important; color: var(--dk-violet); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-cart-scroll] tbody > tr:first-child > td.num { color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-cart-scroll] tfoot td { background: var(--dk-blue-t); border-top-color: var(--dk-blue-l); color: var(--dk-blue); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-cart-scroll] tfoot td:nth-last-child(2) { color: var(--dk-violet); }
+/* ৪ · মোটের প্যানেল — নমুনার "ক্রয় কাউন্টার — মোটের প্যানেল" */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-totals] > .pur-tot-scroll > section:first-child { background: var(--dk-card) !important; outline-color: var(--dk-green-l); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-totals] [data-row='sub'] { background: transparent; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-totals] [data-row='disc'] { background: var(--dk-orange-t); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-totals] [data-row='disc'] dt { color: var(--dk-orange) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-totals] [data-row='pay'] { background: var(--dk-pay); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-totals] [data-row='paid'] { background: var(--dk-green-t); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-totals] [data-row='paid'] dt { color: var(--dk-green) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-totals] [data-row='bal'] { background: var(--dk-rose-t); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-totals] [data-row='bal'] :is(dt, dd) { color: var(--dk-rose) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-totals] [data-row='prev'] { background: var(--dk-slate-t); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-totals] [data-row='prev'] dt { color: var(--dk-muted) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-purchase-totals] :is(input, select) { background-color: var(--dk-field); box-shadow: inset 0 0 0 1px var(--dk-field-line); color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] [data-total-owed]:not([data-sign='due']) { box-shadow: inset 0 0 0 1px var(--dk-field-line); }
+/* মাল আনার খরচ, বোতামের কার্ড, ঠিক-আছে লাইন */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] .pv2-cost { background: linear-gradient(180deg, var(--dk-violet-t), var(--dk-card)); border-color: var(--dk-line); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] :is(.pv2-ch, .pv2-landed span, .pv2-landed b) { color: var(--dk-violet); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] :is(.pv2-ch small, .pv2-landed small) { color: var(--dk-muted); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] .pv2-landed { background: linear-gradient(90deg, var(--dk-violet-t), var(--dk-amber-t)); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] .pur-tot-foot > div:first-child { background: var(--dk-card) !important; border-color: var(--dk-line) !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] .pv2-okline { background: var(--dk-green-t); color: var(--dk-green); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] .pv2-okline.is-bad { background: var(--dk-rose-t); color: var(--dk-rose); }
+/* পরিশোধ আর পরিবহনের পপআপ */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-purchase] :is([data-purchase-deposit], [data-purchase-transport]) { background: var(--dk-card); }
+
+/* ══ অনেক পণ্য — পুরো পর্দার শীট (body-তে বসে) ══════════════════════════════════════════════════════ */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] .pm-sheet[data-many-sheet] { background: var(--color-surface-app); color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] :is(.pm-bar, .pm-foot) { background: var(--dk-card); border-color: var(--dk-line); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] :is(.pm-search, .pm-seg) { background: var(--dk-field); border-color: var(--dk-field-line); color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] .pm-seg button { background: var(--dk-field); color: var(--dk-muted); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] .pm-seg button[aria-pressed='true'] { background: #0f7f86; color: #fff; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] :is(.pm-count, .pm-code, .pm-unit, .pm-stock, .pm-none, .pm-hint, .pm-empty, .pm-msg) { color: var(--dk-muted); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] .pm-grid tbody td { background: var(--dk-card); border-bottom-color: var(--dk-line); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] .pm-grid tbody tr:hover td { background: var(--dk-hover); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] .pm-grid tbody tr.is-typed td { background: var(--dk-green-t); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] .pm-in { background: var(--dk-field); border-color: var(--dk-field-line); color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] .pm-in.is-changed { background: var(--dk-orange-t); border-color: #b45309; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] .pm-hint.is-up, :root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] .pm-error { color: var(--dk-rose); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] .pm-hint.is-down { color: var(--dk-green); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] .pm-cancel { background: var(--dk-field); border-color: var(--dk-field-line); color: var(--dk-ink); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] [data-many-sheet] :is(.pm-cancel, .pm-apply):focus-visible { outline-color: #60a5fa; }

@@ -192,7 +192,7 @@
                        text-(--color-ink-muted) hover:text-(--color-ink)',
                     'h-(--spacing-field) w-9' => ! $dense,
                     'h-(--spacing-field-dense) w-7' => $dense])
-                aria-label="{{ __('core.form.pick_date') }}">
+                aria-label="{{ __('core.form.pick_date') }}" data-date-pick>
             <x-ui.icon name="calendar" class="size-4" />
         </button>
     @endunless
