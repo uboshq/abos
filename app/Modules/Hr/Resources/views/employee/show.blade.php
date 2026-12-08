@@ -394,7 +394,7 @@
                                         : ($row['status'] === 'present' && $row['late'] ? 'late' : $row['status']);
                                 @endphp
                                 <div class="rounded-(--radius-field) py-2 tabular {{ $styles[$kind] ?? $styles['none'] }}"
-                                     title="{{ $day->translatedFormat('d M') }} ·{{ $names[$kind] ?? $kind }}">{{ $day->day }}</div>
+                                     title="{{ $day->translatedFormat('d M') }} · {{ $names[$kind] ?? $kind }}">{{ $day->day }}</div>
                             @endfor
                         </div>
 

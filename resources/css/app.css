@@ -3326,3 +3326,9 @@ header[data-topbar] {
 header[data-topbar]:focus-within {
     z-index: 60;
 }
+
+/* ⛔ চলন্ত ঘোষণার লেখা-লিংক ১৬px উঁচু ছিল — ৭৬৮/৩৭৫-এ axe target-size (গোলাপি, demo ৮ ডিসেম্বর ২০২৬)। ABOS-এর তিন রূপে
+   প্রতিটা ঘোষণা অন্তত ২৪px উঁচু; নিচের বার ২৮px, তাই বার বড় হয় না। ⓘ নকল রূপে হাত নেই। */
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) footer [data-ticker-item] {
+    min-height: 24px;
+}
