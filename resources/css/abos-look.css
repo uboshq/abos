@@ -532,9 +532,10 @@
     box-shadow: 0 0 0 3px rgb(255 255 255 / 0.35);
 }
 
+/* ⓘ ২৪px — WCAG 2.2 লক্ষ্যের মাপ (axe target-size, ৭৬৮/৩৭৫, demo ৮ ডিসেম্বর ২০২৬); ২০px ছোট ছিল */
 :root[data-ui='rose'] footer[data-footer] [data-ticker-toggle] {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
 }
 
 /* ── উপরের বার — লাইভের হুবহু (মালিকের ছবি, ১৯ নভেম্বর ২০২৬) ────────────────────── */
@@ -736,6 +737,13 @@
 :root[data-ui='rose'] table.ui-list tbody > tr:nth-child(even) > td,
 :root[data-ui='rose'] [data-page-kind] [data-boxed] tbody > tr:nth-child(even) > td {
     background: var(--abos-zebra);
+}
+
+/* ⛔ হালকা লেখা (#5f6f8a) পালা-রঙে 4.44:1, মাউস-সারিতে 3.97:1 — axe color-contrast (demo ৮ ডিসেম্বর)।
+   ঘরের ভিতরে এক ধাপ গাঢ়: #52617a = 5.47 / 4.89 / সাদায় 6.27 */
+:root[data-ui='rose'] table.ui-list tbody > tr > td,
+:root[data-ui='rose'] [data-page-kind] [data-boxed] tbody > tr > td {
+    --color-ink-muted: #52617a;
 }
 
 :root[data-ui='rose'] table.ui-list tbody > tr > td,
