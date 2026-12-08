@@ -126,6 +126,40 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         $this->assertTrue(CounterShift::query()->findOrFail($this->shift->id)->isOpen(), '⛔ অন্যের শিফট বন্ধ হয়ে গেল');
     }
 
+    public function test_ctrl_x_gives_the_cashier_counts_only_never_the_expected_cash(): void
+    {
+        $first = $this->postJson(route('sales.pos.x', ['shift' => $this->shift->id]))->assertOk();
+        $this->assertSame(1, $first->json('number'), '⛔ প্রথম X-এর নম্বর 1 নয়');
+        $this->assertFalse($first->json('full'));
+        $this->assertNull($first->json('expected'), '⛔ ক্যাশিয়ারের X-এ আশা করা নগদ — না-দেখে গোনা ভাঙল');
+        $this->assertNull($first->json('cash_in'), '⛔ ক্যাশিয়ারের X-এ নগদের মোট — যোগ করলেই আশা করা অঙ্ক বেরিয়ে যায়');
+        $this->assertStringNotContainsString('2370', (string) $first->getContent(), '⛔ ড্রয়ারের অঙ্ক X-এর উত্তরে কোথাও আছে');
+
+        $this->assertSame(2, $this->postJson(route('sales.pos.x', ['shift' => $this->shift->id]))->json('number'), '⛔ X-এর গোনা বাড়েনি');
+    }
+
+    public function test_a_supervisor_at_the_counter_sees_the_full_x(): void
+    {
+        Permission::findOrCreate(CounterDesk::SUPERVISE, 'web');
+        $this->cashier->givePermissionTo(CounterDesk::SUPERVISE);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        // ⓘ হাতে মেলানো: শুরুর গোনা ৳2,370, এখনো কিছু ঢোকেনি/বেরোয়নি → থাকার কথা ৳2,370
+        $x = $this->postJson(route('sales.pos.x', ['shift' => $this->shift->id]))->assertOk();
+        $this->assertTrue($x->json('full'));
+        $this->assertSame(0, bccomp((string) $x->json('expected'), '2370', 4), '⛔ তত্ত্বাবধায়কের X-এ আশা করা নগদ ভুল');
+    }
+
+    public function test_no_x_for_someone_elses_shift_or_after_the_z(): void
+    {
+        $this->actingAs($this->owner);
+        $this->postJson(route('sales.pos.x', ['shift' => $this->shift->id]))->assertStatus(422);
+
+        $this->actingAs($this->cashier);
+        app(CounterDesk::class)->close($this->shift, [1000 => 2, 100 => 3, 50 => 1, 1 => 20]);
+        $this->postJson(route('sales.pos.x', ['shift' => $this->shift->id]))->assertStatus(422);
+    }
+
     public function test_a_witnessed_pickup_moves_cash_to_the_safe(): void
     {
         $this->post(route('sales.pos.pickup', ['shift' => $this->shift->id, 'counter' => 1]), [

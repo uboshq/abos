@@ -123,3 +123,31 @@ describe('price check and stock look (Ctrl+P / F11) add nothing to the bill', ()
         expect(c.lines).toEqual([])
     })
 })
+
+describe('Ctrl+X opens the X report but never steals cut from a text box', () => {
+    const press = (target) => {
+        let prevented = false
+
+        return { event: { target, preventDefault: () => { prevented = true } }, prevented: () => prevented }
+    }
+
+    it('lets Ctrl+X cut when text is selected in a box', () => {
+        const c = pos([], 0, [], true, [], false)
+        const k = press({ tagName: 'INPUT', selectionStart: 0, selectionEnd: 4 })
+
+        c.xKey(k.event)
+        expect(k.prevented()).toBe(false)
+        expect(c.xOpen).toBe(false)
+    })
+
+    it('opens the X panel otherwise, and Esc-style close shuts it', () => {
+        const c = pos([], 0, [], true, [], false)
+        const k = press({ tagName: 'DIV' })
+
+        c.xKey(k.event)
+        expect(k.prevented()).toBe(true)
+        expect(c.xOpen).toBe(true)
+        c.closePanels()
+        expect(c.xOpen).toBe(false)
+    })
+})

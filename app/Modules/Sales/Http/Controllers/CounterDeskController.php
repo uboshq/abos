@@ -10,6 +10,7 @@ use App\Modules\Accounts\Models\CashCount;
 use App\Modules\Sales\Models\CounterShift;
 use App\Modules\Sales\Services\CounterDesk;
 use App\Modules\Sales\Services\ShiftMovements;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -53,6 +54,33 @@ final class CounterDeskController extends Controller implements HasMiddleware
 
         return redirect()->route('sales.pos.index', ['counter' => 1])
             ->with('saved', __('sales::counter.picked_up', ['amount' => '৳'.\App\Core\Support\Money::format((string) $data['amount'])]));
+    }
+
+    /**
+     * Ctrl+X — X রিপোর্ট, শিফট বন্ধ না করে ([[CounterDesk::x()]] গোনা বাড়ায়, অডিটে লেখে — তাই POST)।
+     *
+     * ⛔ না-দেখে গোনা রক্ষা: ক্যাশিয়ার পান কেবল গোনা (বিল কয়টা, কততম X, টাকা তোলার সময় হলো কি না)। নগদ ঢোকা/বেরোনো
+     *   আর আশা করা নগদ পান কেবল তত্ত্বাবধায়ক ([[CounterDesk::SUPERVISE]]) — নগদের মোট দেখালে শুরুর টাকা যোগ করে
+     *   ক্যাশিয়ার নিজেই "কত থাকার কথা" বের করে ফেলতেন, আর বন্ধের গোনাটা আর অন্ধ থাকত না। (বড় POS-গুলোর "manager X")
+     */
+    public function x(Request $request, CounterShift $shift): JsonResponse
+    {
+        $figures = $this->desk->x($shift);
+        $full = (bool) $request->user()?->can(CounterDesk::SUPERVISE);
+
+        return response()->json([
+            'since' => $shift->opened_at?->format('d-m-Y H:i'),
+            'bills' => (int) $figures['bills'],
+            'number' => (int) CounterShift::query()->whereKey($shift->id)->value('x_count'),
+            'pickup_due' => (bool) $figures['pickup_due'],
+            'full' => $full,
+            ...($full ? [
+                'opening' => (string) $figures['opening'],
+                'cash_in' => (string) $figures['cash_in'],
+                'cash_out' => (string) $figures['cash_out'],
+                'expected' => (string) $figures['expected'],
+            ] : []),
+        ]);
     }
 
     /** Ctrl+H — বন্ধের পর্দা: নোট ধরে গোনা, আশা করা অঙ্ক দেখানো হয় না */

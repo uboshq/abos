@@ -20,8 +20,9 @@
          x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($methods), @js($roundingOn), {
              urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
                      lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => '80mm']) : ''),
-                     lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : '') },
-             texts: { billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')) },
+                     lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
+                     x: @js(route('sales.pos.x', ['shift' => $shift->id])), csrf: @js(csrf_token()) },
+             texts: { billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')), xFailed: @js(__('sales::counter.x_failed')) },
          })"
          @keydown.window.escape="escape()"
          @keydown.window.f1.prevent="helping = !helping"
@@ -37,7 +38,8 @@
          @keydown.window.ctrl.p.prevent="openCheck()"
          @keydown.window.f11.prevent="openCheck()"
          @keydown.window.f10.prevent="printLast()"
-         @keydown.window.f12.prevent="openLast()">
+         @keydown.window.f12.prevent="openLast()"
+         @keydown.window.ctrl.x="xKey($event)">
         <h1 class="sr-only">{{ __('sales::counter.sale_title') }}</h1>
 
         {{-- ── বাঁয়ে: পণ্য ── --}}
@@ -297,6 +299,7 @@
             <button type="button" class="pos-kb" @click="openLast()" @disabled(! $lastBill)
                     @if ($lastBill) title="{{ $lastBill->document_no }}" @endif>{{ __('sales::counter.k_last') }}<kbd>F12</kbd></button>
             <button type="button" class="pos-kb" @click="openPickup()">{{ __('sales::counter.k_pickup') }}<kbd>Alt+T</kbd></button>
+            <button type="button" class="pos-kb" @click="openX()">{{ __('sales::counter.k_x') }}<kbd>Ctrl+X</kbd></button>
             <button type="button" class="pos-kb" @click="closeShift()">{{ __('sales::counter.k_close') }}<kbd>Ctrl+H</kbd></button>
             <span class="pos-sp"></span>
             <button type="button" class="pos-kb is-esc" @click="escape()">{{ __('sales::counter.k_cancel') }}<kbd>Esc</kbd></button>
@@ -384,13 +387,46 @@
             </div>
         </div>
 
+        {{-- Ctrl+X · X রিপোর্ট — ক্যাশিয়ার কেবল গোনা দেখেন; নগদের অঙ্ক কেবল তত্ত্বাবধায়ক (না-দেখে গোনা রক্ষা) --}}
+        <div x-show="xOpen" x-cloak class="pos-modal" @click.self="xOpen = false">
+            <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-x-h">
+                <h2 id="pos-x-h">{{ __('sales::counter.x_title', ['till' => $tillName]) }}</h2>
+                <p class="pos-hint" x-show="xData === null && xError === ''">{{ __('sales::counter.x_loading') }}</p>
+                <p class="pos-alert" role="alert" x-show="xError !== ''" x-text="xError"></p>
+                <template x-if="xData">
+                    <div>
+                        <dl class="pos-tot tabular-nums">
+                            <div><dt>{{ __('sales::counter.x_number') }}</dt><dd x-text="xData.number"></dd></div>
+                            <div><dt>{{ __('sales::counter.close_since') }}</dt><dd x-text="xData.since"></dd></div>
+                            <div><dt>{{ __('sales::counter.x_bills') }}</dt><dd x-text="xData.bills"></dd></div>
+                            <template x-if="xData.full">
+                                <div class="is-muted"><dt>{{ __('sales::counter.x_opening') }}</dt><dd x-text="'৳' + money(xData.opening)"></dd></div>
+                            </template>
+                            <template x-if="xData.full">
+                                <div class="is-muted"><dt>{{ __('sales::counter.x_cash_in') }}</dt><dd x-text="'৳' + money(xData.cash_in)"></dd></div>
+                            </template>
+                            <template x-if="xData.full">
+                                <div class="is-muted"><dt>{{ __('sales::counter.x_cash_out') }}</dt><dd x-text="'৳' + money(xData.cash_out)"></dd></div>
+                            </template>
+                            <template x-if="xData.full">
+                                <div><dt><b>{{ __('sales::counter.x_expected') }}</b></dt><dd><b x-text="'৳' + money(xData.expected)"></b></dd></div>
+                            </template>
+                        </dl>
+                        <p class="pos-hint" x-show="!xData.full">{{ __('sales::counter.x_blind') }}</p>
+                        <p class="pos-alert" role="status" x-show="xData.pickup_due">{{ __('sales::counter.x_pickup_due') }}</p>
+                    </div>
+                </template>
+                <button type="button" class="pos-kb" @click="xOpen = false">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
+            </div>
+        </div>
+
         {{-- F1 · চাবির তালিকা --}}
         <div x-show="helping" x-cloak class="pos-modal" @click.self="helping = false">
             <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-help-h">
                 <h2 id="pos-help-h">{{ __('sales::counter.keys') }}</h2>
                 <dl class="pos-keylist">
                     @foreach (['F1' => 'k_help', 'F2' => 'k_search', 'F3' => 'k_customer', 'F4' => 'k_discount', 'F5' => 'k_hold', 'F6' => 'k_held',
-                               'F8' => 'k_return', 'F9' => 'k_pay', 'F10' => 'k_print', 'F11' => 'k_stock', 'F12' => 'k_last', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
+                               'F8' => 'k_return', 'F9' => 'k_pay', 'F10' => 'k_print', 'F11' => 'k_stock', 'F12' => 'k_last', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Ctrl+X' => 'k_x', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
                         <div><dt><kbd>{{ $key }}</kbd></dt><dd>{{ __('sales::counter.'.$label) }}</dd></div>
                     @endforeach
                 </dl>

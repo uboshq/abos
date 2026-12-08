@@ -58,6 +58,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.heldOpen = false;
             this.picking = false;
             this.checking = false;
+            this.xOpen = false;
         },
 
         // ── কাউন্টার থেকেই ফেরত ──────────────────────────
@@ -162,6 +163,54 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         checking: false,
         checkTerm: '',
+
+        /*
+         * Ctrl+X — X রিপোর্ট ([[CounterDeskController::x()]])। ক্যাশিয়ার পান কেবল গোনা; নগদের অঙ্ক কেবল তত্ত্বাবধায়ক।
+         * ⓘ লেখার ঘরে কিছু বাছা থাকলে Ctrl+X = কাটা (cut) — তখন চাবিটা ছেড়ে দেওয়া হয়।
+         */
+        xOpen: false,
+        xData: null,
+        xError: '',
+
+        xKey(event) {
+            const el = event.target;
+
+            if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.selectionStart !== el.selectionEnd) {
+                return;
+            }
+
+            event.preventDefault();
+            this.openX();
+        },
+
+        async openX() {
+            this.closePanels();
+            this.xOpen = true;
+            this.xData = null;
+            this.xError = '';
+
+            if (!urls.x) {
+                return;
+            }
+
+            try {
+                const response = await fetch(urls.x, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'X-CSRF-TOKEN': urls.csrf || '', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+
+                if (!response.ok) {
+                    this.xError = texts.xFailed || '';
+
+                    return;
+                }
+
+                this.xData = await response.json();
+            } catch {
+                this.xError = texts.xFailed || '';
+            }
+        },
 
         openCheck() {
             this.checking = true;
@@ -409,7 +458,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
-            if (this.helping || this.returning || this.heldOpen || this.picking || this.checking) {
+            if (this.helping || this.returning || this.heldOpen || this.picking || this.checking || this.xOpen) {
                 this.closePanels();
 
                 return;
