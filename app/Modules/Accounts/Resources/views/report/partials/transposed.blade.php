@@ -22,7 +22,7 @@
         </thead>
         <tbody>
             @foreach ($table['rows'] as $line)
-                {{-- ⚠️ block @php only — an inline @php(…) in a file that also has @php … @endphp is read up to the next @endphp (demo 500, 24 Nov) --}}
+                {{-- ⚠️ block php only — an inline one-line php(…) in a file that also has a php … endphp block is read up to the next @endphp (demo 500, 24 Nov) --}}
                 @php
                     $column = $line['__column'];
                 @endphp
