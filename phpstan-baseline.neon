@@ -55,18 +55,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Parameter \#1 \$array of function usort contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Core/Dashboard/ActivityRegistry.php
-
-		-
-			message: '#^Parameter \#1 \$array of function usort contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Core/Engines/Dashboard/DashboardEngine.php
-
-		-
 			message: '#^Method App\\Core\\Engines\\Report\\ReportEngine\:\:addComparison\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
 			identifier: return.type
 			count: 1
@@ -95,12 +83,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Modules/Accounts/Models/Account.php
-
-		-
-			message: '#^Parameter \$lines of class App\\Core\\Engines\\Print\\PrintableDocument constructor expects list\<array\{name\: string, qty\: string, unit\: string, rate\: string, amount\: string\}\>, array\<int, array\{name\: string, qty\: string, unit\: mixed\}\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/Inventory/Http/Controllers/StockPrintController.php
 
 		-
 			message: '#^Method App\\Modules\\MasterData\\Models\\Location\:\:gather\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Modules\\MasterData\\Models\\Location\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, \$this\(App\\Modules\\MasterData\\Models\\Location\)\>\.$#'
