@@ -103,6 +103,10 @@
 
             @if (! $board['host'] || ! ($board['taken_at'] ?? null))
                 <x-ui.empty-state :message="__('system_admin::server.ui.nothing_yet')" />
+                {{-- ⓘ কোপাইলটের খাতা সার্ভারের মাপের ওপর নির্ভর করে না — মাপ না থাকলেও এআই বাক্স থাকে --}}
+                @isset($board['ai'])
+                    <div class="sv-gap-top">@include('system_admin::server.partials.ai', ['ai' => $board['ai']])</div>
+                @endisset
             @else
                 {{-- ── উপরের চার কার্ড আর চার সংখ্যা ── --}}
                 <div class="sv-top">
@@ -209,6 +213,11 @@
                             @endforeach
                         </tbody></table></div>
                     </section>
+                @endif
+
+                {{-- ── এআই — কী করছে (দফা ঘ) ── --}}
+                @if (isset($board['ai']))
+                    @include('system_admin::server.partials.ai', ['ai' => $board['ai']])
                 @endif
 
                 {{-- ── নেটওয়ার্ক আর ডিস্ক পড়া/লেখা ── --}}

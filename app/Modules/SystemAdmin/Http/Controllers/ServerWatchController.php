@@ -180,7 +180,7 @@ final class ServerWatchController extends Controller
         $companyId = (int) CompanyContext::id();
         $host = $request->query('host');
         $range = $request->query('range');
-        $board = $this->board->for($grant, $companyId, is_string($host) ? $host : null, is_string($range) ? $range : '24h');
+        $board = $this->board->for($grant, $companyId, is_string($host) ? $host : null, is_string($range) ? $range : '24h', $user);
 
         $this->views->record($user, $companyId, $grant,
             $grant['level'] === WatchLevel::Shared ? null : ($board['host']['code'] ?? null), $request->ip());

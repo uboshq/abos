@@ -8,6 +8,7 @@ use App\Core\Security\WholeDatabaseAccess;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Models\AssistantEvent;
 use App\Models\Company;
 use App\Models\ServerView;
 use App\Models\User;
@@ -206,6 +207,66 @@ final class OnlyTheSuperAdminOrTheOwnerSeesTheServerTest extends TestCase
         $this->actingAs($this->platform)->post($door, ['hosting' => 'own'])->assertRedirect();
         $this->assertFalse((bool) $settings('server.screen_on'));
         $this->actingAs($this->admin)->getJson(route('system_admin.server.data'))->assertForbidden();
+    }
+
+    public function test_the_ai_box_counts_copilot_work_and_the_platform_admin_never_sees_a_question_or_a_name(): void
+    {
+        $this->hosting('own');
+        $this->companySetting('server.owner_may_see', true);
+        $other = Company::query()->where('code', 'FMART')->firstOrFail();
+        $write = fn (int $company, array $row) => AssistantEvent::query()->create($row + ['company_id' => $company, 'user_id' => $this->admin->id, 'channel' => 'web']);
+
+        $mine = (int) $this->company->id;
+        $write($mine, ['kind' => AssistantEvent::QUESTION, 'text' => 'SECRET-QUESTION-ALPHA', 'outcome' => 'answered', 'ms' => 1200, 'model' => 'qwen']);
+        $write($mine, ['kind' => AssistantEvent::QUESTION, 'text' => 'not understood one', 'outcome' => 'not_understood', 'ms' => 800, 'model' => 'qwen']);
+        $write($mine, ['kind' => AssistantEvent::BLOCKED, 'text' => 'too many', 'outcome' => 'daily_limit']);
+        $write($mine, ['kind' => AssistantEvent::BLOCKED, 'text' => 'no key', 'outcome' => 'no_key:sales.top', 'model' => 'qwen', 'ms' => 300]);
+        $write((int) $other->id, ['kind' => AssistantEvent::QUESTION, 'text' => 'SECRET-OTHER-COMPANY', 'outcome' => 'answered', 'ms' => 2000, 'model' => 'qwen']);
+        /* ⓘ yesterday's question is not "today", and a search is not Copilot's work */
+        $write($mine, ['kind' => AssistantEvent::QUESTION, 'text' => 'old', 'outcome' => 'answered', 'ms' => 9000])
+            ->forceFill(['created_at' => Carbon::yesterday()->setTime(10, 0)])->save();
+        $write($mine, ['kind' => AssistantEvent::SEARCH, 'text' => 'SECRET-SEARCH', 'outcome' => '3']);
+
+        /* ⛔ platform admin: every company's counts — never the text, never a name */
+        $answer = $this->actingAs($this->platform)->getJson(route('system_admin.server.data'))->assertOk()->json('ai');
+        $this->assertSame(3, $answer['today']['questions'], 'Questions today = 2 here + 1 in the other company.');
+        $this->assertEqualsWithDelta(66.7, $answer['today']['answered_pct'], 0.05, '2 of 3 answered.');
+        $this->assertSame(1600, $answer['today']['avg_ms'], 'Average of the answered ones only: (1200 + 2000) / 2.');
+        $this->assertSame(1, $answer['today']['blocked_limit']);
+        $this->assertSame(1, $answer['today']['blocked_key']);
+        $this->assertNull($answer['today']['engine_missed'], 'No engine is set — "did not answer" means nothing.');
+        $this->assertSame('unavailable', $answer['cost_month']['state'], '⛔ A cost was shown that no call records.');
+        $this->assertFalse($answer['shows_who']);
+        $this->assertSame(5, array_sum(array_column($answer['chart']['asked'], 'value')), 'The chart counts questions and blocked ones of the last 24 hours (yesterday 10:00 is outside).');
+        $this->assertSame(3, array_sum(array_column($answer['chart']['failed'], 'value')), 'Failed = not understood + 2 blocked.');
+        $ask = array_column($answer['parts'], null, 'part')['ask'];
+        $this->assertSame(3, $ask['today']);
+
+        foreach ($answer['recent'] as $row) {
+            $this->assertArrayNotHasKey('text', $row, '⛔ The platform admin saw a question.');
+            $this->assertArrayNotHasKey('who', $row, '⛔ The platform admin saw who asked.');
+        }
+
+        $json = json_encode($answer, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('SECRET-', $json, '⛔ The platform admin saw a question\'s text.');
+        $this->assertStringNotContainsString((string) $this->admin->name, $json, '⛔ The platform admin saw a person\'s name.');
+        $page = $this->actingAs($this->platform)->get(route('system_admin.server'))->assertOk();
+        $page->assertSee('data-sv="ai"', false)->assertDontSee('SECRET-');
+
+        /* ⭐ the company's super admin, with the Copilot audit key: its own company only, with names and text */
+        CompanyContext::forCompany($mine, fn () => $this->admin->givePermissionTo('assistant.audit'));
+        $own = $this->actingAs($this->admin->fresh())->getJson(route('system_admin.server.data'))->assertOk()->json('ai');
+        $this->assertSame(2, $own['today']['questions'], '⛔ Another company\'s questions were counted.');
+        $this->assertTrue($own['shows_who']);
+        $this->assertContains('SECRET-QUESTION-ALPHA', array_column($own['recent'], 'text'));
+        $this->assertStringNotContainsString('SECRET-OTHER-COMPANY', json_encode($own, JSON_THROW_ON_ERROR));
+        $this->assertStringNotContainsString('SECRET-SEARCH', json_encode($own, JSON_THROW_ON_ERROR), 'A search was listed as Copilot work.');
+        $this->assertArrayNotHasKey('company', $own['recent'][0]);
+
+        /* ⛔ the owner, let in but without the audit key: counts only */
+        $seen = $this->actingAs($this->owner)->getJson(route('system_admin.server.data'))->assertOk()->json('ai');
+        $this->assertFalse($seen['shows_who']);
+        $this->assertStringNotContainsString('SECRET-', json_encode($seen, JSON_THROW_ON_ERROR));
     }
 
     public function test_anyone_else_is_refused(): void

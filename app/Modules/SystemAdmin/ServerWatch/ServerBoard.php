@@ -8,6 +8,7 @@ use App\Core\Services\SettingsService;
 use App\Models\AssistantEvent;
 use App\Models\Company;
 use App\Models\ServerReading;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -34,13 +35,14 @@ final class ServerBoard
         private readonly ServerAccess $access,
         private readonly ViewLog $views,
         private readonly SettingsService $settings,
+        private readonly AiBox $ai,
     ) {}
 
     /**
      * @param  array{level: WatchLevel, as: string}  $grant
      * @return array<string, mixed>
      */
-    public function for(array $grant, int $companyId, ?string $hostCode = null, string $range = '24h'): array
+    public function for(array $grant, int $companyId, ?string $hostCode = null, string $range = '24h', ?User $viewer = null): array
     {
         $range = array_key_exists($range, self::RANGES) ? $range : '24h';
 
@@ -61,6 +63,9 @@ final class ServerBoard
             $out['owner_may_see'] = $this->access->ownerMaySee($companyId);
             $out['who_viewed'] = $this->views->forCompany($companyId);
         }
+
+        /* ⭐ "এআই — কী করছে" (phase d): Copilot's own ledger — every company for the platform admin (counts only), else its own */
+        $out['ai'] = $this->ai->for($grant['level'] === WatchLevel::Platform ? null : $companyId, self::RANGES[$range], $viewer);
 
         if ($host === null) {
             return $out + ['host' => null, 'taken_at' => null, 'sections' => []];
