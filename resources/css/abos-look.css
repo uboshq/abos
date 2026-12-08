@@ -500,6 +500,15 @@
     :root[data-ui='rose'] footer[data-footer] [data-footer-brand] .live-logo {
         max-height: 14px;
     }
+
+    /*
+     * ⓘ জীবন্ত লোগোর ছবি দুটো (Ai চিহ্ন + লেখা) উপরের 14px-এর বাইরে — ওগুলো .abos-live-এর মাপে চলে (aspect-ratio 748/239)।
+     * উপরের ছাদটা শুধু চিহ্নটার উচ্চতা কাটত, চওড়া নয়, তাই 'Ai' চ্যাপ্টা দেখাত (20.2×14, অনুপাত 1.44, আসল 1.12)।
+     * বিকল্প খ (৮ ডিসেম্বর মাপা): চিহ্ন 20×18, লোগো 18px; demo-তে বদলায় লোগোর বাক্সের 251 পিক্সেল, আর কিছু নয়।
+     */
+    :root[data-ui='rose'] footer[data-footer] [data-footer-brand] .abos-live img {
+        max-height: none;
+    }
 }
 
 :root[data-ui='rose'] footer[data-footer] [data-ticker] {
