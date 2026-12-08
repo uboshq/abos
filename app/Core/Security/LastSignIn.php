@@ -6,7 +6,7 @@ namespace App\Core\Security;
 
 use App\Models\LoginAttempt;
 use App\Models\User;
-use App\Modules\Assistant\Support\Device;
+use App\Core\Support\Device;
 use Carbon\CarbonInterface;
 
 /**

@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Models\Passkey;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\WorksInACompany;
 use Tests\TestCase;
 
 /**
@@ -28,6 +29,7 @@ use Tests\TestCase;
  */
 final class AFingerprintOrFaceOpensTheDoorTest extends TestCase
 {
+    use WorksInACompany;
     use RefreshDatabase;
 
     private const PASSWORD = 'Right-pass-2026';
@@ -52,6 +54,9 @@ final class AFingerprintOrFaceOpensTheDoorTest extends TestCase
             'password' => self::PASSWORD,
             'is_active' => true,
         ]);
+        $this->putInACompany($this->user);
+        // ⓘ নিষ্ক্রিয়তার মিনিট আগেই বাছা — নইলে লগইনের পরের প্রথম পাতা বাছাইয়ের কার্ড ([[AsksForIdleMinutesOnce]])
+        $this->user->forceFill(['idle_minutes' => 30])->save();
 
         $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
         $this->assertNotFalse($key);
@@ -67,7 +72,7 @@ final class AFingerprintOrFaceOpensTheDoorTest extends TestCase
         $this->assertSame($this->user->id, $key->user_id);
         $this->assertSame(hash('sha256', $this->credentialId), $key->credential_hash);
         // ⛔ খাতায় কেবল সর্বজনীন চাবি — গোপন অংশ বা মুখ/আঙুলের কিছু নয়
-        $this->assertStringNotContainsString('PRIVATE', (string) $key->source);
+        $this->assertStringNotContainsString('PRIVATE', (string) $key->getRawOriginal('source'));
 
         auth()->logout();
         $this->flushSession();

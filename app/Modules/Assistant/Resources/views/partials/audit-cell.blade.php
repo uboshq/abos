@@ -36,7 +36,7 @@
 <div class="max-w-xs break-all text-2xs">{{ $row->kind === 'change' ? class_basename((string) $row->page) : ($row->page ?? '—') }}</div>
 @elseif ($cell === 'how')
 <div class="whitespace-nowrap text-2xs" title="{{ $row->user_agent }}">
-                                    {{ \App\Modules\Assistant\Support\Device::name($row->user_agent, $channel) }}
+                                    {{ \App\Core\Support\Device::name($row->user_agent, $channel) }}
                                     @if ($channel === 'app' || $channel === 'web')<span class="block text-(--color-ink-muted)">{{ __('assistant::audit.channels.'.$channel) }}</span>@endif
                                 </div>
 @elseif ($cell === 'where')

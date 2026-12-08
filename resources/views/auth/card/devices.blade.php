@@ -49,7 +49,8 @@
     @endif
 
     <div class="sig-table">
-        <table>
+        {{-- ⓘ `ui-list` — থিমের পাহারার নাম; চেহারা নমুনার, signin-glass.css ফেরায় --}}
+        <table class="ui-list">
             <thead>
                 <tr>
                     <th scope="col">{{ __('auth.devices.col_device') }}</th>

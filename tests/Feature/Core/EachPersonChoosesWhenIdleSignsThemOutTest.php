@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Core;
 
 use App\Core\Security\IdleClock;
+use App\Core\Support\CompanyContext;
+use App\Models\Setting;
 use App\Core\Services\SettingsService;
 use App\Core\Services\WebInsideApp;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\WorksInACompany;
 use Tests\TestCase;
 
 /**
@@ -21,6 +24,7 @@ use Tests\TestCase;
  */
 final class EachPersonChoosesWhenIdleSignsThemOutTest extends TestCase
 {
+    use WorksInACompany;
     use RefreshDatabase;
 
     private const PASSWORD = 'Right-pass-2026';
@@ -30,6 +34,8 @@ final class EachPersonChoosesWhenIdleSignsThemOutTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // ⓘ আগের পরীক্ষার কোম্পানি (স্থির চলক) এখানে নয় — মানুষটার নিজের কোম্পানি নিচে ([[WorksInACompany]])
+        CompanyContext::clear();
 
         $this->user = User::factory()->create([
             'name' => 'রহিম',
@@ -37,6 +43,7 @@ final class EachPersonChoosesWhenIdleSignsThemOutTest extends TestCase
             'password' => self::PASSWORD,
             'is_active' => true,
         ]);
+        $this->putInACompany($this->user);
     }
 
     public function test_the_first_sign_in_asks_once_then_goes_where_they_were_going(): void
@@ -131,18 +138,21 @@ final class EachPersonChoosesWhenIdleSignsThemOutTest extends TestCase
 
     public function test_a_company_maximum_between_the_choices_is_offered_too(): void
     {
-        $settings = app(SettingsService::class);
         $clock = app(IdleClock::class);
 
-        $settings->set('system.auto_logout_minutes', 20);
+        $this->oldRow('20');
         $this->assertSame([5, 10, 15, 20], $clock->choices());
         // ⓘ না বাছলে ৩০ — কিন্তু সর্বোচ্চ ২০
         $this->assertSame(20, $clock->minutesFor($this->user));
 
-        $settings->set('system.auto_logout_minutes', 500);
+        $this->oldRow('500');
         $this->assertSame(IdleClock::MAX_MINUTES, $clock->companyMax());
-        $settings->set('system.auto_logout_minutes', 2);
+        $this->oldRow('2');
         $this->assertSame(IdleClock::MIN_MINUTES, $clock->companyMax());
+
+        // ⛔ আজকের দরজা তালিকার বাইরের মান নেয়ই না
+        $this->expectException(\InvalidArgumentException::class);
+        app(SettingsService::class)->set('system.auto_logout_minutes', 20);
     }
 
     public function test_the_profile_changes_the_minutes(): void
@@ -209,5 +219,19 @@ final class EachPersonChoosesWhenIdleSignsThemOutTest extends TestCase
     {
         $this->post(route('login.store'), ['identifier' => 'rahim@abos.test', 'password' => self::PASSWORD])->assertRedirect();
         $this->assertAuthenticatedAs($this->user);
+    }
+
+    /**
+     * ⓘ পুরনো খাতার মান (০ = "কখনো নয়", ২০, ৫০০, ২) — আজকের লেখার দরজা তালিকার বাইরের মান নেয় না
+     * ([[SettingsService::set()]]), তাই সারিটা সরাসরি; পড়ার দিক ([[IdleClock::companyMax()]]) এগুলোও সামলায় কি না দেখা।
+     */
+    private function oldRow(string $value): void
+    {
+        $definition = app(SettingsService::class)->definitions()['system.auto_logout_minutes'];
+        Setting::query()->updateOrCreate(
+            ['company_id' => CompanyContext::id(), 'key' => 'system.auto_logout_minutes'],
+            ['module' => $definition['module'], 'group' => $definition['group'], 'type' => $definition['type'], 'value' => $value],
+        );
+        app(SettingsService::class)->flush();
     }
 }

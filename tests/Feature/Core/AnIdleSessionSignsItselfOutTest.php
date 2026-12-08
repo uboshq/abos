@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Core;
 
 use App\Core\Security\IdleClock;
+use App\Core\Support\CompanyContext;
+use App\Models\Setting;
 use App\Core\Security\LastSignIn;
 use App\Core\Services\SettingsService;
 use App\Core\Services\WebInsideApp;
 use App\Models\LoginAttempt;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\WorksInACompany;
 use Tests\TestCase;
 
 /**
@@ -28,6 +31,7 @@ use Tests\TestCase;
  */
 final class AnIdleSessionSignsItselfOutTest extends TestCase
 {
+    use WorksInACompany;
     use RefreshDatabase;
 
     private const PASSWORD = 'Right-pass-2026';
@@ -37,6 +41,8 @@ final class AnIdleSessionSignsItselfOutTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // ⓘ আগের পরীক্ষার কোম্পানি (স্থির চলক) এখানে নয় — মানুষটার নিজের কোম্পানি নিচে ([[WorksInACompany]])
+        CompanyContext::clear();
 
         $this->user = User::factory()->create([
             'name' => 'রহিম',
@@ -46,6 +52,7 @@ final class AnIdleSessionSignsItselfOutTest extends TestCase
             // ⓘ আগেই বেছে রাখা — নইলে প্রথম পাতায় বাছাইয়ের কার্ড আসে ([[AsksForIdleMinutesOnce]])
             'idle_minutes' => IdleClock::DEFAULT_MINUTES,
         ]);
+        $this->putInACompany($this->user);
     }
 
     public function test_the_policy_minutes_without_work_sign_out_and_the_next_sign_in_returns_to_the_same_page(): void
@@ -129,7 +136,7 @@ final class AnIdleSessionSignsItselfOutTest extends TestCase
     /** ⛔ পুরনো "০ = কখনো নয়" মানদণ্ডে চলে না (NIST SP 800-63B AAL2) — খাতায় ০ থাকলেও শুরুর ৩০ */
     public function test_an_old_policy_of_zero_is_the_standard_thirty_not_never(): void
     {
-        app(SettingsService::class)->set('system.auto_logout_minutes', 0);
+        $this->oldRow('0');
         $this->assertSame(IdleClock::DEFAULT_MINUTES, app(IdleClock::class)->companyMax());
 
         $this->signIn();
@@ -260,5 +267,19 @@ final class AnIdleSessionSignsItselfOutTest extends TestCase
     {
         $this->post(route('login.store'), ['identifier' => 'rahim@abos.test', 'password' => self::PASSWORD])->assertRedirect();
         $this->assertAuthenticatedAs($this->user);
+    }
+
+    /**
+     * ⓘ পুরনো খাতার মান (০ = "কখনো নয়", ২০, ৫০০, ২) — আজকের লেখার দরজা তালিকার বাইরের মান নেয় না
+     * ([[SettingsService::set()]]), তাই সারিটা সরাসরি; পড়ার দিক ([[IdleClock::companyMax()]]) এগুলোও সামলায় কি না দেখা।
+     */
+    private function oldRow(string $value): void
+    {
+        $definition = app(SettingsService::class)->definitions()['system.auto_logout_minutes'];
+        Setting::query()->updateOrCreate(
+            ['company_id' => CompanyContext::id(), 'key' => 'system.auto_logout_minutes'],
+            ['module' => $definition['module'], 'group' => $definition['group'], 'type' => $definition['type'], 'value' => $value],
+        );
+        app(SettingsService::class)->flush();
     }
 }

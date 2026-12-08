@@ -35,6 +35,8 @@ class Passkey extends Model
     protected function casts(): array
     {
         return [
+            // ⓘ সর্বজনীন চাবির খাতা, JSON কলাম ([[PasskeyService::sourceOf()]])
+            'source' => 'array',
             'sign_count' => 'integer',
             'last_used_at' => 'datetime',
         ];

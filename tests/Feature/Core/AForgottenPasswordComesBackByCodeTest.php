@@ -11,6 +11,7 @@ use App\Notifications\PasswordResetCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Tests\Concerns\WorksInACompany;
 use Tests\TestCase;
 
 /**
@@ -22,6 +23,7 @@ use Tests\TestCase;
  */
 final class AForgottenPasswordComesBackByCodeTest extends TestCase
 {
+    use WorksInACompany;
     use RefreshDatabase;
 
     private User $user;
@@ -39,6 +41,9 @@ final class AForgottenPasswordComesBackByCodeTest extends TestCase
             'password' => 'Old-password-2026',
             'is_active' => true,
         ]);
+        $this->putInACompany($this->user);
+        // ⓘ নিষ্ক্রিয়তার মিনিট আগেই বাছা — নইলে লগইনের পরের প্রথম পাতা বাছাইয়ের কার্ড ([[AsksForIdleMinutesOnce]])
+        $this->user->forceFill(['idle_minutes' => 30])->save();
     }
 
     /** চিঠি থেকে কোডটা — পরীক্ষা চিঠিই পড়ে, সার্ভিসের ভিতরে উঁকি দেয় না। */

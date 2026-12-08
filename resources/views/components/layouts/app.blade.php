@@ -153,7 +153,7 @@
     {{-- ⓘ মিনিট এখন প্রত্যেকের নিজের, কোম্পানির সর্বোচ্চ পর্যন্ত (মালিক, ৮ ডিসেম্বর ২০২৬; [[IdleClock::minutesFor()]]) --}}
     {{-- ⛔ ব্লক, এক-লাইনের নয় — এক-লাইনের ধাঁচটা পরের ব্লকটাকে গিলে ফেলে ($navPlacement হারায়, ৩ ডিসেম্বর ২০২৬-এর একই ফাঁদ) --}}
     @php
-        $abosIdleMinutes = auth()->check() && app(\App\Core\Security\IdleClock::class)->running(request())
+        $abosIdleMinutes = auth()->check() && request()->hasSession() && app(\App\Core\Security\IdleClock::class)->running(request())
             ? app(\App\Core\Security\IdleClock::class)->minutesFor(auth()->user())
             : 0;
     @endphp

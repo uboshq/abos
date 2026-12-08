@@ -153,7 +153,7 @@ final class PasskeyService
             'user_id' => $user->getKey(),
             'credential_hash' => hash('sha256', $id),
             'credential_id' => $this->b64u($id),
-            'source' => $this->serializer()->serialize($record, 'json', $this->context()),
+            'source' => $this->sourceOf($record),
             'sign_count' => $record->counter,
             'label' => mb_substr($label, 0, 120),
             'aaguid' => $record->aaguid->toRfc4122(),
@@ -234,7 +234,7 @@ final class PasskeyService
         }
 
         $key->forceFill([
-            'source' => $this->serializer()->serialize($record, 'json', $this->context()),
+            'source' => $this->sourceOf($record),
             'sign_count' => $record->counter,
             'last_used_at' => now(),
         ])->save();
@@ -303,9 +303,26 @@ final class PasskeyService
         return $this->serializer()->deserialize($json, PublicKeyCredential::class, 'json');
     }
 
+    /**
+     * সর্বজনীন চাবির খাতা — `passkeys.source` JSON কলাম, `array` cast ([[AJsonColumnWithoutACastKillsTheInsertTest]])।
+     * ⓘ লাইব্রেরির নিজের JSON লেখাটা **অক্ষরে অক্ষরে** একটা ঘরে (`record`) — অ্যারেতে ভেঙে আবার জোড়া দিলে খালি বস্তু `{}`
+     *   তালিকা `[]` হয়ে যেত, আর চাবিটা আর পড়া যেত না।
+     *
+     * @return array{v: int, record: string}
+     */
+    private function sourceOf(CredentialRecord $record): array
+    {
+        return ['v' => 1, 'record' => $this->serializer()->serialize($record, 'json', $this->context())];
+    }
+
     private function record(Passkey $key): CredentialRecord
     {
-        return $this->serializer()->deserialize($key->source, CredentialRecord::class, 'json');
+        // ⓘ cast-এর আগে বসা সারিতে লাইব্রেরির JSON সরাসরি ছিল — কাঁচা লেখা থেকেই পড়া
+        $raw = (string) $key->getRawOriginal('source');
+        $wrapped = json_decode($raw, true);
+        $json = is_array($wrapped) && is_string($wrapped['record'] ?? null) ? $wrapped['record'] : $raw;
+
+        return $this->serializer()->deserialize($json, CredentialRecord::class, 'json');
     }
 
     /**

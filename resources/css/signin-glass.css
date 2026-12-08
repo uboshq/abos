@@ -291,6 +291,17 @@ html.sig-dark .sig-card .sig-err span { color: #b91c1c !important; text-shadow: 
 .sig-table td:first-child { overflow-wrap: anywhere; min-width: 9rem; }
 .sig-bb:hover:not(:disabled) { opacity: .9; }
 .sig-table { position: relative; } /* ⓘ sr-only শিরোনাম যেন বোর্ডের বাইরে পাতা চওড়া না করে (390px) */
+/* ⓘ বোর্ডের ছক `ui-list` নাম পরে (থিমের পাহারা, [[EveryScreenObeysTheThemeTest]]) — কিন্তু চেহারা অনুমোদিত নমুনার (পর্দা ২৭):
+   app.css-এর তালিকার ঘনত্ব/রং এখানে ফেরানো। ⓘ দ্বিগুণ `.ui-list` = ওদের নিয়মের চেয়ে ভারী, `!important` ছাড়া। */
+.sig-table table.ui-list.ui-list:not(.as-cards) { font-size: 13.5px; }
+.sig-table table.ui-list.ui-list:not(.as-cards) thead tr,
+.sig-table table.ui-list.ui-list:not(.as-cards) tbody tr,
+.sig-table table.ui-list.ui-list:not(.as-cards) tbody tr:hover,
+.sig-table table.ui-list.ui-list:not(.as-cards) tbody tr:nth-child(odd) td { background: transparent; }
+.sig-table table.ui-list.ui-list:not(.as-cards) th {
+    padding: 10px 20px; color: #64748b; font-weight: 600; text-transform: none; letter-spacing: normal; border-right: 0;
+}
+.sig-table table.ui-list.ui-list:not(.as-cards) td { padding: 12px 20px; height: auto; white-space: normal; border-right: 0; }
 
 /* ── ⭐ ফোনে QR (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ২১–২২) — কম্পিউটারের পপআপ আর ফোনের অনুমোদন ── */
 .sig-qrpop {

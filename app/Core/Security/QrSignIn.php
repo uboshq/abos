@@ -8,7 +8,7 @@ use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Services\LoginPlace;
 use App\Models\Company;
 use App\Models\User;
-use App\Modules\Assistant\Support\Device;
+use App\Core\Support\Device;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 

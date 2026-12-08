@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use App\Core\Security\LoginLock;
-use App\Modules\Assistant\Support\Device;
+use App\Core\Support\Device;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 

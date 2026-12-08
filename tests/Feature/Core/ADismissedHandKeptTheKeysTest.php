@@ -48,6 +48,8 @@ class ADismissedHandKeptTheKeysTest extends TestCase
         $this->seed(DemoSeeder::class);
 
         $this->sales = User::query()->where('email', 'sales@abos.test')->firstOrFail();
+        // ⓘ নিষ্ক্রিয়তার মিনিট আগেই বাছা — নইলে লগইনের পরের প্রথম পাতা বাছাইয়ের কার্ড ([[AsksForIdleMinutesOnce]])
+        $this->sales->forceFill(['idle_minutes' => 30])->save();
     }
 
     /* ── ওয়েব ─────────────────────────────────────────────────────── */
