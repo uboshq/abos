@@ -313,24 +313,6 @@ parameters:
 			path: app/Modules/Accounts/Models/MoneyTransfer.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$amount\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Accounts/Services/AccountsFacts.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$c\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Accounts/Services/AccountsFacts.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$d\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Accounts/Services/AccountsFacts.php
-
-		-
 			message: '#^Cannot call method toDateString\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -355,28 +337,10 @@ parameters:
 			path: app/Modules/Customer/Sync/CustomerDueSync.php
 
 		-
-			message: '#^Access to an undefined property App\\Modules\\Finance\\Models\\CapitalEntry\:\:\$total\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/Finance/Services/CapitalService.php
-
-		-
 			message: '#^Offset ''held_by'' on non\-empty\-array\<string, mixed\> on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Modules/Finance/Services/DepositService.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Finance\\Models\\HandLoanMovement\:\:\$came\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Finance/Services/HandLoanService.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Finance\\Models\\HandLoanMovement\:\:\$gone\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Finance/Services/HandLoanService.php
 
 		-
 			message: '#^PHPDoc tag @var for constant App\\Modules\\Hr\\Models\\SalaryHead\:\:FIXED with type list\<string\> is incompatible with value ''fixed''\.$#'
