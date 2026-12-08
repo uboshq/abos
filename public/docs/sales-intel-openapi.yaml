@@ -1,0 +1,295 @@
+openapi: 3.1.0
+info:
+  title: ABOS Sales Intelligence — connect API
+  version: "1.0.0"
+  description: |
+    Send your depot's / company's daily sales into ABOS Sales Intelligence and read back what happened.
+    Bengali guide: on the "API ও সংযোগ" page of Sales Intelligence.
+
+    **Keys.** Every call carries `Authorization: Bearer <key>`. A key starts with `abos_si_`
+    (a test key with `abos_si_test_`). The key decides the company; a depot's key sees only that depot.
+    A key unknown or revoked → 401 (the reason is not told). A depot's key works only after the depot owner said yes → else 403.
+
+    **Test keys** (`abos_si_test_…`) run every live check and keep nothing: the answer is 200 with `"test": true`.
+
+    **The same send twice.** `POST /entries` needs `Idempotency-Key` (your own id for the send, ≤ 64 chars).
+    The same key again returns the first answer; the same key with different content → 409.
+
+    **Money.** The server computes every amount (quantity × rate). A total you send is never taken.
+
+    **Codes.** Send your own codes (SR, outlet, product, depot). A code we do not know yet makes the whole entry wait (202)
+    until a person matches it once; later sends with that code go straight in.
+
+    **Limits.** 120 calls a minute per key; a depot may also set sends per day (→ 429 with Retry-After),
+    the first date it shares, and its brands.
+servers:
+  - url: https://{host}/api/v1/sales-intel/ext
+    variables:
+      host:
+        default: erp.example.com
+security:
+  - key: []
+paths:
+  /products:
+    get:
+      summary: Products and their default rates (scope read)
+      responses:
+        "200":
+          description: Products by code
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code: { type: string }
+                        name: { type: string }
+                        name_bn: { type: [string, "null"] }
+                        shop_rate: { type: string, description: "decimal as text" }
+                        distributor_rate: { type: string, description: "decimal as text" }
+        "401": { $ref: "#/components/responses/NoKey" }
+        "403": { $ref: "#/components/responses/NotAllowed" }
+  /distributors:
+    get:
+      summary: Depots (scope read) — a depot's key sees only itself
+      responses:
+        "200":
+          description: Depots by code
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code: { type: string }
+                        name: { type: string }
+                        phone: { type: [string, "null"] }
+  /outlets:
+    get:
+      summary: Outlets (scope read) — a depot's key sees only its own
+      responses:
+        "200":
+          description: Outlets by code
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code: { type: string }
+                        name: { type: string }
+                        distributor: { type: [string, "null"] }
+  /team:
+    get:
+      summary: SRs (scope read) — code, name and route codes; a depot's key sees only the SRs on its routes; no phone numbers
+      responses:
+        "200":
+          description: SRs by code
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        code: { type: string }
+                        name: { type: string }
+                        routes: { type: array, items: { type: string } }
+  /results:
+    get:
+      summary: My send results — what happened to each of this key's sends
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, description: "Y-m-d; default 6 days before `to`" }
+        - { name: to, in: query, schema: { type: string, format: date }, description: "Y-m-d; default today; at most 31 days in one call" }
+        - { name: idempotency_key, in: query, schema: { type: string, maxLength: 64 } }
+      responses:
+        "200":
+          description: Newest first, up to 500; one result per Idempotency-Key
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        idempotency_key: { type: [string, "null"] }
+                        sent_at: { type: string, format: date-time }
+                        http_status: { type: integer }
+                        result: { type: string, enum: [landed, waiting, dropped, refused, test] }
+                        entry: { $ref: "#/components/schemas/EntryShort" }
+                        waiting: { type: array, items: { $ref: "#/components/schemas/Code" } }
+                        reason: { type: [string, "null"] }
+        "422": { description: "from after to, or more than 31 days" }
+  /entries:
+    post:
+      summary: Send one entry — primary, secondary (IMS), delivery, return or collection
+      description: The key needs the scope named like the kind (for example "secondary").
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, maxLength: 64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Entry" }
+      responses:
+        "200":
+          description: Test key only — nothing kept
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  test: { const: true }
+                  data:
+                    type: object
+                    properties:
+                      status: { type: string, enum: [would_land, waiting] }
+                      net_amount: { type: string }
+                      waiting: { type: array, items: { $ref: "#/components/schemas/Code" } }
+        "201":
+          description: Landed — waits for the area manager's check (never posts itself)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/EntryShort" }
+        "202":
+          description: Some codes are unknown — the whole entry waits; it lands by itself once they are matched
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      status: { const: waiting }
+                      waiting: { type: array, items: { $ref: "#/components/schemas/Code" } }
+        "401": { $ref: "#/components/responses/NoKey" }
+        "403": { $ref: "#/components/responses/NotAllowed" }
+        "409": { description: "Same Idempotency-Key with different content" }
+        "422": { description: "Wrong data — the message says which field (a future date, a date before the depot's first shared date, a brand not shared …)" }
+        "429": { description: "Sends per day reached (Retry-After) or too many calls a minute" }
+webhooks:
+  entryNews:
+    post:
+      summary: News to your address — entry.landed, entry.waiting, entry.dropped, entry.decided
+      description: |
+        Set on the key ("news address", https on the public internet). Headers:
+        `X-SI-Event` (the event), `X-SI-Delivery` (this notice's id — the same notice may come twice; keep the id),
+        `X-SI-Signature: t=<unix seconds>,v1=<hex>` where hex = HMAC-SHA256 of "<t>.<raw body>" with the key's signing secret (whsec_…).
+        Check the signature on the raw body, and drop a notice whose t is more than 5 minutes old.
+        Answer 2xx; otherwise we try again after 1 min, 5 min, 15 min, 1 h and 6 h. Redirects are not followed.
+        News is a convenience: GET /results is the truth.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id: { type: string }
+                event: { type: string, enum: [entry.landed, entry.waiting, entry.dropped, entry.decided] }
+                created_at: { type: string, format: date-time }
+                data:
+                  type: object
+                  properties:
+                    idempotency_key: { type: [string, "null"] }
+                    id: { type: string, description: "entry.waiting / entry.dropped: the waiting row's id (the 202 answer's id)" }
+                    entry:
+                      type: object
+                      description: "entry.landed / entry.decided"
+                      properties:
+                        id: { type: string }
+                        kind: { type: string }
+                        entry_date: { type: string, format: date }
+                        status: { type: string, enum: [submitted, approved, rejected, returned] }
+                        net_amount: { type: string }
+                    waiting: { type: array, items: { $ref: "#/components/schemas/Code" } }
+                    reason: { type: [string, "null"] }
+                    note: { type: [string, "null"], description: "entry.decided: the checker's note" }
+      responses:
+        "200": { description: Received }
+components:
+  securitySchemes:
+    key:
+      type: http
+      scheme: bearer
+      description: "abos_si_… (live) or abos_si_test_… (test)"
+  responses:
+    NoKey:
+      description: Key unknown or revoked
+    NotAllowed:
+      description: The key lacks the scope, or the depot has not said yes / took it back
+  schemas:
+    Code:
+      type: object
+      properties:
+        kind: { type: string, enum: [distributor, sr, outlet, product] }
+        code: { type: string }
+    EntryShort:
+      type: [object, "null"]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [submitted, approved, rejected, returned] }
+        net_amount: { type: string, description: "computed by the server" }
+    Entry:
+      type: object
+      required: [kind, entry_date, distributor]
+      properties:
+        kind: { type: string, enum: [primary, secondary, delivery, return, collection] }
+        mode: { type: string, enum: [product, value], description: "default: product when lines are sent, else value" }
+        entry_date: { type: string, format: date, description: "the day of sale; a future date is refused" }
+        distributor: { type: string, maxLength: 32, description: "depot code (yours or ours)" }
+        distributor_name: { type: string, maxLength: 120, description: "helps us suggest a match for an unknown code" }
+        distributor_phone: { type: string, maxLength: 32 }
+        sr: { type: string, maxLength: 32 }
+        sr_name: { type: string, maxLength: 120 }
+        sr_phone: { type: string, maxLength: 32 }
+        outlet: { type: string, maxLength: 32 }
+        outlet_name: { type: string, maxLength: 120 }
+        outlet_phone: { type: string, maxLength: 32 }
+        outlet_count: { type: integer, minimum: 0 }
+        reference: { type: string, maxLength: 64, description: "your bill / memo number" }
+        note: { type: string, maxLength: 1000 }
+        method: { type: string, enum: [cash, bank, mfs, cheque], description: "collection only" }
+        bank_name: { type: string, maxLength: 64 }
+        gross: { type: number, minimum: 0, description: "value mode only" }
+        return: { type: number, minimum: 0, description: "value mode only" }
+        discount: { type: number, minimum: 0, description: "value mode only" }
+        lines:
+          type: array
+          maxItems: 300
+          items:
+            type: object
+            required: [qty]
+            properties:
+              product: { type: string, maxLength: 64 }
+              product_name: { type: string, maxLength: 120 }
+              barcode: { type: string, maxLength: 64 }
+              qty: { type: number, minimum: 0 }
+              qty_returned: { type: number, minimum: 0 }
+              qty_free: { type: number, minimum: 0 }
+              qty_reached: { type: number, minimum: 0 }
+              rate: { type: number, minimum: 0, description: "optional; default: the product's distributor rate (primary) or shop rate (others). The line amount is always quantity × rate, computed by the server" }

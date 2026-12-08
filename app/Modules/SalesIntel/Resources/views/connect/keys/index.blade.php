@@ -85,6 +85,11 @@ Idempotency-Key: RT-{{ now()->format('Y-m-d') }}-IMS-0001
 { "kind": "secondary", "entry_date": "{{ now()->format('Y-m-d') }}",
   "distributor": "D-0217", "sr": "SR-0142",
   "lines": [ { "product": "P-1001", "qty": 228, "qty_returned": 0 } ] }</pre>
+            {{-- ⭐ পুরো API নথি (পরিকল্পনার গ-৯, নমুনা v6-এর পর্দা ২৭) — স্থির ফাইল, নতুন খোলা ঠিকানা নয় --}}
+            <p class="mt-3 text-sm">
+                <a href="{{ asset('docs/sales-intel-openapi.yaml') }}" download class="font-semibold text-(--color-link) underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2">{{ __('sales_intel::connect.docs_link') }}</a>
+            </p>
+            <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.docs_note') }}</p>
         </section>
 
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
