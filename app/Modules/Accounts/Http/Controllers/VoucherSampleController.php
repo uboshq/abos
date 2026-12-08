@@ -77,7 +77,9 @@ class VoucherSampleController extends Controller implements HasMiddleware
             profile: PrintProfile::for('voucher', $this->settings),
         );
 
-        return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+        // ⓘ no-transform: Cloudflare then leaves the sample as it is — no e-mail rewriting, no analytics script the sandboxed
+        //   sample cards may not run (a blocked-script console error per card; ERP audit 7 Dec 2026)
+        return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'no-cache, private, no-transform']);
     }
 
     /** @return array<string, mixed> */

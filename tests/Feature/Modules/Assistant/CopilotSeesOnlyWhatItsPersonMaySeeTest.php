@@ -222,7 +222,15 @@ final class CopilotSeesOnlyWhatItsPersonMaySeeTest extends TestCase
         $aiMark = \App\Core\Support\AiMark::shows();
         $this->assertGreaterThanOrEqual(3, substr_count($quick, $aiMark ? 'data-ai-mark' : 'cq-orb-mark'), '⛔ বোতাম, মাথা আর উত্তরে জীবন্ত চিহ্ন নেই।');
         $this->assertSame(1, substr_count($html, 'id="cq-grad"'), '⛔ মগজের রঙের ঢাল পাতায় একবার নয়।');
-        $this->assertStringContainsString($aiMark ? 'animateTransform' : 'animateMotion', $quick, '⛔ চিহ্নটা জীবন্ত নয়।');
+        // ⓘ ABOS-এর নিজের রূপে দুই জীবন্ত তারা (মালিক, ৭ ডিসেম্বর ২০২৬) — চলন CSS-এ (ai-mark.css: রং বয়, বড় তারা শ্বাস নেয়, ছোটটা ঝিকমিক করে),
+        //   SMIL নয় (কম-নড়াচড়ায় থামানো যায় না); অন্য রূপে মগজের animateMotion
+        if ($aiMark) {
+            $this->assertStringContainsString('class="ai-mark-big"', $quick, '⛔ চিহ্নটা জীবন্ত নয় — বড় তারা নেই।');
+            $this->assertStringContainsString('class="ai-mark-small"', $quick, '⛔ চিহ্নটা জীবন্ত নয় — ছোট তারা নেই।');
+            $this->assertStringContainsString('@keyframes ai-mark-twinkle', (string) file_get_contents(resource_path('css/ai-mark.css')), '⛔ তারা নড়ে না।');
+        } else {
+            $this->assertStringContainsString('animateMotion', $quick, '⛔ চিহ্নটা জীবন্ত নয়।');
+        }
         foreach (['data-finding', 'data-brief-part', route('assistant.audit'), 'href="'.route('assistant.today').'"'] as $other) {
             $this->assertStringNotContainsString($other, $quick, '⛔ দ্রুত জিজ্ঞাসায় পুরো কোপাইলটের পর্দা: '.$other);
         }

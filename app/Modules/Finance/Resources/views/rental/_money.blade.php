@@ -45,7 +45,9 @@
              লেনদেন নম্বরের কোনো ঘর ছিল না — অথচ ব্যাংক খাত বাছলে
              [[VoucherService::assertBankReferenceIsFree()]] সেটা
              বাধ্যতামূলক করত। এখন দুইটা ঘর একসাথে আসে। --}}
+        {{-- ⓘ aria-label: the caption above is a span (the component's own label stays off, it would nest), so
+             without it a screen reader heard a nameless list (axe select-name, ERP audit 7 Dec 2026) --}}
         <x-ui.money-account :name="$name" :accounts="$money" :blank="$blank" codes compact
-                            :required="$required" />
+                            :required="$required" :aria-label="$label" />
     @endif
 </div>

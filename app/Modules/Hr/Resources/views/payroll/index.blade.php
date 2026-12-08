@@ -67,7 +67,7 @@
             :columns="$columns" />
     </div>
 
-    <div class="mt-4">{{ $runs->links() }}</div>
+    <div class="mt-4"><x-ui.pager :rows="$runs" /></div>
     <x-ui.list-totals :rows="$runs" :grand="$grand ?? []" :columns="$columns" />
     </x-ui.filter-layout>
 </x-layouts.app>

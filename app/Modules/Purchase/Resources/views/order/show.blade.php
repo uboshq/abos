@@ -159,7 +159,8 @@
                 <ul class="space-y-1 text-sm">
                     @foreach ($order->receipts as $receipt)
                         <li>
-                            <x-purchase::doc-link :document="$receipt" route="purchase.receipt.show" />
+                            {{-- ⓘ underlined: a link in running text, colour alone does not mark it (axe link-in-text-block, ERP audit 7 Dec 2026) --}}
+                            <a href="{{ route('purchase.receipt.show', $receipt) }}" class="text-(--color-brand-500) underline underline-offset-2">{{ $receipt->document_no }}</a>
                             <span class="text-(--color-ink-muted)">{{ \App\Core\Support\DateFormat::format($receipt->trx_date) }}</span>
                         </li>
                     @endforeach
