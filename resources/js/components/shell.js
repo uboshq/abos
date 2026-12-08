@@ -456,8 +456,30 @@ export function launcher () {
          * ⓘ CSP-Alpine: জায়গাটা লেখা হয় `:style`-এর একটা গেটারে — CSSOM দিয়ে বসে, ইনলাইন-স্টাইলের নিষেধে আটকায় না।
          */
         place () {
-            const button = this.$refs.button
             const wide = window.matchMedia('(min-width: 768px)').matches
+            const rail = this.railButton()
+
+            /*
+             * ⭐ ১ নম্বর রূপে ⊞ রেলের মাথায় — তালিকা বোতামের ঠিক ডান পাশে, মাথা বোতামের মাথা বরাবর (মালিক, ৭ ডিসেম্বর ২০২৬:
+             *   "মডিউলগুলো এটার ডান পাশেই খুলবে … যাতে করে মাউসটা টাইনা দূরে না নিতে হয়"; [[RailLauncher]])।
+             * ⓘ নিচে জায়গা না থাকলে উপরে সরে, পর্দার কিনারা থেকে অন্তত ৮px ভেতরে।
+             */
+            if (wide && rail) {
+                /*
+                 * ⭐ স্ক্রল নেই — মালিক, ৭ ডিসেম্বর ২০২৬: "এই পপআপটা যাতে কোনো স্ক্রল না করতে হয়"। তাই কলাম মডিউলের সংখ্যা ধরে
+                 *   (১৬ পর্যন্ত ৪, ২৫ পর্যন্ত ৫, তার বেশি ৬), কার্ড চওড়া হয়ে সব সারি একবারে ধরে; উচ্চতার সীমা নেই ([[navy-look.css]])।
+                 * ⓘ নিচে না ধরলে উপরে সরে — খোলার পরে আসল উচ্চতা মেপে (`fit()`)।
+                 */
+                const r = rail.getBoundingClientRect()
+                const count = this.$root.querySelectorAll('[data-launcher-cell]').length
+                const cols = count <= 16 ? 4 : (count <= 25 ? 5 : 6)
+                const width = Math.min(cols * 112 + 24, window.innerWidth - Math.round(r.right) - 16)
+
+                this.panel = `top: ${Math.round(Math.max(8, r.top))}px; left: ${Math.round(r.right + 8)}px; width: ${Math.round(width)}px; --launcher-cols: ${cols}`
+                return
+            }
+
+            const button = this.$refs.button
 
             if (! wide || ! button || button.offsetParent === null) {
                 this.panel = ''
@@ -477,15 +499,45 @@ export function launcher () {
             //    পপআপ ([[abos-look.css]]); মেনুর নিচের তালিকা নিজের বোতামেই খোলে ([[chrome/rose.blade.php]])।
             this.place()
             this.open = true
-            this.$nextTick(() => this.$refs.q?.focus())
+            this.railButton()?.setAttribute('aria-expanded', 'true')
+            this.$nextTick(() => {
+                this.fit()
+                this.$refs.q?.focus()
+            })
+        },
+
+        /* ⓘ রেলের পাশের কার্ড পর্দার নিচে ছাড়ালে উপরে তোলা — আসল উচ্চতা মেপে, কিনারা থেকে ৮px ভেতরে */
+        fit () {
+            const card = this.$root.querySelector('[data-launcher-panel]')
+
+            if (! this.railButton() || ! card) return
+
+            const box = card.getBoundingClientRect()
+            const over = box.bottom - (window.innerHeight - 8)
+
+            if (over > 0) {
+                const top = Math.max(8, box.top - over)
+
+                this.panel = this.panel.replace(/top: \d+px/, `top: ${Math.round(top)}px`)
+            }
         },
 
         close () {
             if (! this.open) return
 
+            const rail = this.railButton()
+
             this.open = false
             this.q = ''
-            this.$nextTick(() => this.$refs.button?.focus())
+            rail?.setAttribute('aria-expanded', 'false')
+            this.$nextTick(() => (rail ?? this.$refs.button)?.focus())
+        },
+
+        /* ⓘ রেলের ⊞ — কেবল ১ নম্বর রূপে আঁকা হয়, আর দেখা গেলে (ফোনে রেল নেই) */
+        railButton () {
+            const rail = document.querySelector('[data-rail-launcher]')
+
+            return rail && rail.offsetParent !== null ? rail : null
         },
 
         shows (name) {

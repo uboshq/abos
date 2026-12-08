@@ -36,7 +36,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-    "file": "assets/base-BHPdvG8N.css",
+    "file": "assets/base-CH3GJF3X.css",
     "name": "base",
     "names": [
       "base.css"
@@ -102,7 +102,7 @@
     ]
   },
   "resources/css/navy-look.css": {
-    "file": "assets/navy-look-d2MyUEsJ.css",
+    "file": "assets/navy-look-C7ANouy4.css",
     "name": "navy-look",
     "names": [
       "navy-look.css"
@@ -147,7 +147,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-CUlDQ7Ez.js",
+    "file": "assets/app-CGmyal2x.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
