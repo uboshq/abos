@@ -105,16 +105,31 @@ final class TheDashboardWearsTheSamplesColoursTest extends TestCase
         // ⓘ গ্রাহকের ড্যাশবোর্ড — বিক্রয়, হিসাব, অর্থ আর মজুদ মালিকের চূড়ান্ত নমুনার বোর্ড (১০ নভেম্বর ২০২৬ রাত), রঙিন কার্ডের সাজ বাকিদের।
         //   ২০ নভেম্বর ২০২৬ থেকে ক্রয়ের দুই কার্ড আর প্রথম চার্ট মাথার গ্রাফের বোর্ডে (একই তথ্য দুইবার নয়), তাই চার কার্ড আর জোড়া-সারি
         //   এখন গ্রাহকের পাতায় দেখা — সেখানে বোর্ডের নিচে আগের সাজ পুরো আছে
-        $html = (string) $this->actingAs($owner)->get(route('module.dashboard', 'customer'))->assertOk()->getContent();
+        $owner->forceFill(['ui' => 'rose'])->save(); // ⓘ ABOS-এর নিজের রূপ (ডিফল্ট) — স্পষ্ট করে
+        $html = (string) $this->actingAs($owner->refresh())->get(route('module.dashboard', 'customer'))->assertOk()->getContent();
 
         // ⛔ মাথার পট্টি, নাম আর উপশিরোনাম নেই — মালিক, ১০ নভেম্বর ২০২৬ রাত: "একদম প্লেন থাকবে, কোনো ড্যাশবোর্ড লেখার দরকার নাই"
         $this->assertStringNotContainsString('data-dashboard-head', $html, '⛔ ড্যাশবোর্ডের মাথায় আবার নাম-উপশিরোনামের পট্টি বসেছে।');
         $accounts = (string) $this->get(route('module.dashboard', 'accounts'))->assertOk()->getContent();
         $this->assertStringNotContainsString(e((string) __('accounts::dashboard.subtitle')), $accounts,
             '⛔ হিসাবের ড্যাশবোর্ডে "টাকা কোথায়, কার কাছে পাওনা…" উপশিরোনাম ফিরে এসেছে।');
-        preg_match_all('/data-stat-colour="([^"]+)"/', $html, $cards);
-        $this->assertCount(4, $cards[1], '⛔ রঙিন ড্যাশবোর্ড: উপরে চারটা রঙিন কার্ড নেই।');
+        /*
+         * ⓘ উপরের চার রঙিন কার্ড এখন কেবল নকল রূপে (এখানে dynamic — আগের ছক হুবহু)। ABOS-এর নিজের রূপে সেই চারটা অঙ্ক গ্রাফের
+         *   বোর্ডের প্রথম কার্ড "এক নজরে"-তে ওঠে (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts-7-dec "ঠিক আছে";
+         *   [[DashboardDefinition::onOwnBoard()]]) — নিচে নিজের রূপের দাবি; একই অঙ্ক দুই জায়গায় নয়।
+         */
+        $owner->forceFill(['ui' => 'dynamic'])->save();
+        $copied = (string) $this->actingAs($owner->refresh())->get(route('module.dashboard', 'customer'))->assertOk()->getContent();
+        preg_match_all('/data-stat-colour="([^"]+)"/', $copied, $cards);
+        $this->assertCount(4, $cards[1], '⛔ রঙিন ড্যাশবোর্ড (নকল রূপ): উপরে চারটা রঙিন কার্ড নেই।');
         $this->assertSame(count($cards[1]), count(array_unique($cards[1])), '⛔ রঙিন ড্যাশবোর্ড: পাতায় একই রঙের দুই কার্ড।');
+
+        $this->assertStringNotContainsString('data-stat-colour=', $html, '⛔ নিজের রূপে রঙিন কার্ডও আছে — একই অঙ্ক "এক নজরে" আর কার্ডে দুইবার।');
+        // ⓘ ৮ ডিসেম্বর ২০২৬ থেকে "এক নজরে" প্রথম পর্দার শেষে (প্রথম পর্দা চার্ট দিয়ে খোলে) — তবু প্রথম পর্দাতেই
+        $this->assertMatchesRegularExpression('~data-viz-first[^>]*>(?:(?!data-viz-rest).)*?<section class="viz-card" data-viz-card="kpis"~s', $html,
+            '⛔ নিজের রূপে প্রথম পর্দায় "এক নজরে" নেই — উপরের চার অঙ্ক কোথাও উঠল না।');
+        preg_match('~<section class="viz-card" data-viz-card="kpis".*?</section>~s', $html, $glance);
+        $this->assertSame(4, substr_count($glance[0] ?? '', 'data-viz-kpi '), '⛔ নিজের রূপে "এক নজরে"-তে উপরের চারটা অঙ্ক নেই।');
 
         /*
          * ছ — নমুনার সারি: প্রথম চার্ট আর "নজরে রাখুন" পাশাপাশি।

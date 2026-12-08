@@ -49,19 +49,47 @@ final class TheBoardsShowedProfitAndCostWithoutTheKeyTest extends TestCase
     {
         $this->grant(['accounts.view']);
 
-        $html = $this->board('accounts');
-        foreach (['data-acc-board-statements', 'data-acc-pnl', 'data-acc-balance-sheet', 'data-acc-tree', 'data-acc-board-trends', 'data-glance="profit"'] as $mark) {
-            $this->assertStringNotContainsString($mark, $html, "⛔ চাবি ছাড়া হিসাবের ড্যাশবোর্ডে {$mark} — লাভ বা খাত ধরে খরচ দেখা গেল।");
+        /*
+         * ⓘ দুই রূপ, কারণ ঘরগুলো দুই জায়গায় থাকে। নকল রূপে (redwood) আগের সারি হুবহু। নিজের রূপে (rose, ডিফল্ট) লাভ-ক্ষতির
+         *   সেতু, খরচের খাতের ট্রি, ভাউচারের প্রবাহ আর "খরচ: এ মাস বনাম গত মাস" নিচের সারি থেকে গ্রাফের বোর্ডে উঠেছে
+         *   (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts-7-dec "ঠিক আছে"; cd1f81872)। ⛔ চারটাই এখনো
+         *   `accounts.report.final`-এর — দুই জায়গাতেই চাবি ছাড়া নেই, চাবিসহ আছে।
+         */
+        $copied = ['data-acc-board-statements', 'data-acc-balance-sheet', 'data-acc-tree', 'data-acc-board-trends'];
+        $ownCharts = [__('accounts::board.st.pnl'), __('accounts::board.g.tree'), __('accounts::board.r5.flow'), __('accounts::dashboard.viz_exp_vs_last')];
+
+        foreach (['redwood', 'rose'] as $look) {
+            $html = $this->board('accounts', $look);
+            foreach (['data-acc-board-statements', 'data-acc-pnl', 'data-acc-balance-sheet', 'data-acc-tree', 'data-acc-board-trends', 'data-glance="profit"'] as $mark) {
+                $this->assertStringNotContainsString($mark, $html, "⛔ {$look}: চাবি ছাড়া হিসাবের ড্যাশবোর্ডে {$mark} — লাভ বা খাত ধরে খরচ দেখা গেল।");
+            }
+            foreach ($ownCharts as $title) {
+                $this->assertDoesNotMatchRegularExpression($this->chartTitled($title), $html, "⛔ {$look}: চাবি ছাড়া বোর্ডে \"{$title}\" চার্ট — লাভ বা খাত ধরে খরচ দেখা গেল।");
+            }
+            $this->assertStringContainsString('data-acc-board-glance', $html, "⛔ {$look}: এক নজরের বাকি সারিগুলোও হারাল — কেবল নিট লাভ লুকানোর কথা।");
         }
-        $this->assertStringContainsString('data-acc-board-glance', $html, '⛔ এক নজরের বাকি সারিগুলোও হারাল — কেবল নিট লাভ লুকানোর কথা।');
 
         $this->grant(['accounts.report.final']);
 
         // ⓘ নিট লাভ এখন কেবল প্রথম গ্রাফে, এক নজরের সারিতে নয় (ড্যাশবোর্ড যাচাই, ২৩ নভেম্বর ২০২৬: "দুইবার নয়")
-        $html = $this->board('accounts');
-        foreach (['data-acc-board-statements', 'data-acc-balance-sheet', 'data-acc-tree', 'data-acc-board-trends'] as $mark) {
-            $this->assertStringContainsString($mark, $html, "⛔ চাবি থাকতেও {$mark} এল না — যার চাবি আছে সে-ও হারাল।");
+        $html = $this->board('accounts', 'redwood');
+        foreach ($copied as $mark) {
+            $this->assertStringContainsString($mark, $html, "⛔ redwood: চাবি থাকতেও {$mark} এল না — যার চাবি আছে সে-ও হারাল।");
         }
+
+        $html = $this->board('accounts', 'rose');
+        foreach (['data-acc-board-statements', 'data-acc-balance-sheet'] as $mark) {
+            $this->assertStringContainsString($mark, $html, "⛔ rose: চাবি থাকতেও {$mark} এল না — যার চাবি আছে সে-ও হারাল।");
+        }
+        foreach ($ownCharts as $title) {
+            $this->assertMatchesRegularExpression($this->chartTitled($title), $html, "⛔ rose: চাবি থাকতেও বোর্ডে \"{$title}\" চার্ট এল না — যার চাবি আছে সে-ও হারাল।");
+        }
+    }
+
+    /** গ্রাফের বোর্ডের একটা কার্ডের শিরোনাম (নিজের রূপে `<h2 title="…">`) */
+    private function chartTitled(string $title): string
+    {
+        return '~<section class="viz-card"[^>]*>\s*<header class="viz-head">\s*(?:\{\{--.*?--\}\}\s*)?<h2[^>]*>'.preg_quote(e($title), '~').'</h2>~su';
     }
 
     public function test_the_purchase_board_shows_the_purchase_rates_only_with_the_cost_key(): void
@@ -104,8 +132,12 @@ final class TheBoardsShowedProfitAndCostWithoutTheKeyTest extends TestCase
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
-    private function board(string $module): string
+    private function board(string $module, ?string $look = null): string
     {
+        if ($look !== null) {
+            $this->clerk->forceFill(['ui' => $look])->save();
+        }
+
         $response = $this->actingAs($this->clerk->fresh())->get(route('module.dashboard', ['module' => $module]));
         $response->assertOk();
 

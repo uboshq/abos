@@ -143,7 +143,7 @@ final class EveryGraphBoardDrawsTheSameWithTheSwitchOnOrOffTest extends TestCase
 
         foreach (array_slice(explode('class="viz-card"', $html), 1) as $chunk) {
             $card = substr($chunk, 0, (int) strpos($chunk, '</section>'));
-            preg_match('~<h2>(.*?)</h2>~su', $card, $m);
+            preg_match('~<h2[^>]*>(.*?)</h2>~su', $card, $m); // ⓘ নিজের রূপে <h2 title="…">
             $out[html_entity_decode(trim($m[1] ?? ''))] = str_contains($card, 'data-viz-empty');
         }
 
