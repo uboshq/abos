@@ -37,7 +37,7 @@ final class SupplierBankWaiting implements SignaturesWaitingElsewhere
                 'kind' => 'supplier-bank',
                 'title' => __('supplier::bank.waiting_title', ['supplier' => $d->supplier->name()]),
                 'detail' => $this->bank->summaryOf($d),
-                'requested_by' => (string) ($d->requester?->name ?? '—'),
+                'requested_by' => (string) ($d->requester->name ?? '—'),
                 'requested_at' => $d->created_at,
                 'url' => $this->bank->cardUrl($d->supplier),
             ])

@@ -105,7 +105,7 @@ final class ShellFacts
     {
         $branches = $this->branches();
 
-        if ($branches->count() > 1 && (bool) ($user?->view_all_branches ?? true)) {
+        if ($branches->count() > 1 && (bool) ($user->view_all_branches ?? true)) {
             return __('core.company.all_branches');
         }
 

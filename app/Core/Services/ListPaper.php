@@ -73,7 +73,7 @@ final class ListPaper
             'branch' => ($branchId = $user === null ? null : ViewedBranch::one($user)) !== null
                 ? (string) Branch::query()->whereKey($branchId)->first()?->name()
                 : (string) __('core.listing.all_branches'),
-            'printedBy' => (string) ($user?->name ?? ''),
+            'printedBy' => (string) ($user->name ?? ''),
             'printedAt' => now()->format('d-m-Y, h:i A'),
             'signatures' => $this->settings->enabled('accounts.print_signature_lines'),
         ], count($columns) > self::PORTRAIT_UP_TO ? PaperSize::A4_LANDSCAPE : PaperSize::A4)['pdf'];

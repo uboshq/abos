@@ -161,7 +161,7 @@ final class DailySummary
                     'code' => (string) $a->code,
                     'name' => $a->name(),
                     'kind' => (string) $a->money_kind,
-                    'holder' => $tills->get($a->id)?->holder?->name ?? $a->keeper?->name ?? '',
+                    'holder' => $tills->get($a->id)?->holder->name ?? $a->keeper->name ?? '',
                     'opening' => $a->balanceOn($prev, $branch),
                     'in' => (string) ($moves->dr ?? '0'),
                     'out' => (string) ($moves->cr ?? '0'),

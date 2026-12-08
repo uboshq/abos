@@ -199,7 +199,7 @@ final class ApprovalExceptions
             ->get()
             ->map(fn (ApprovalDelegation $d) => [
                 'kind' => 'delegation_expired',
-                'what' => $d->to?->name ?? '—',
+                'what' => $d->to->name ?? '—',
                 'detail' => $d->ends_on?->format('d-m-Y') ?? '—',
                 'id' => (int) $d->id,
             ])

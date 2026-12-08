@@ -83,7 +83,7 @@ final class AttendanceSummary implements WidgetSummary
             'today' => [
                 'status' => $row?->status,
                 'in_time' => $row?->in_time === null ? null : substr((string) $row->in_time, 0, 5),
-                'late' => (bool) ($row?->is_late ?? false),
+                'late' => (bool) ($row->is_late ?? false),
             ],
             'month' => [
                 'present' => $month['present'],

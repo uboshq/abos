@@ -70,7 +70,7 @@ final class ProviderCallbacks
             $accepted = 0;
 
             foreach ($events as $event) {
-                $accepted += $this->apply((int) $company->id, $channel, (string) ($config?->provider ?? ''), is_array($event) ? $event : []) ? 1 : 0;
+                $accepted += $this->apply((int) $company->id, $channel, (string) ($config->provider ?? ''), is_array($event) ? $event : []) ? 1 : 0;
             }
 
             return ['status' => 200, 'accepted' => $accepted];

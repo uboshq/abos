@@ -545,7 +545,7 @@ class StockController extends Controller implements HasMiddleware
 
         $this->counts->approve($count, $data['reason']);
 
-        $difference = (string) ($count->lines->first()?->difference ?? '0');
+        $difference = (string) ($count->lines->first()->difference ?? '0');
 
         // মিলে গেলে কোনো সারি বসে না — আর সেটা ব্যবহারকারীকে বলা হয়,
         // নাহলে তিনি ভাবতেন সেভ হয়নি

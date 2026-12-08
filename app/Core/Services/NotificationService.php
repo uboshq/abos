@@ -364,7 +364,7 @@ final class NotificationService
 
         $user = $user instanceof User ? $user : User::query()->withoutGlobalScope('company')->find($user);
         $locale = in_array($user?->locale, ['bn', 'en'], true) ? (string) $user->locale : (string) config('app.locale');
-        $values = $plan['values'] + ['recipient' => (string) ($user?->name ?? '')];
+        $values = $plan['values'] + ['recipient' => (string) ($user->name ?? '')];
 
         $title = NotificationVariables::render($template->part('title', $locale), $values);
         $body = NotificationVariables::render($template->part('body', $locale), $values);

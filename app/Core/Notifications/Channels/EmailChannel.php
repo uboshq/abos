@@ -36,7 +36,7 @@ final class EmailChannel implements DeliveryChannel
 
     public function connected(?NotificationChannel $config): bool
     {
-        return ! MailReach::silent() && ($config?->enabled ?? true);
+        return ! MailReach::silent() && ($config->enabled ?? true);
     }
 
     public function reaches(User $user): bool

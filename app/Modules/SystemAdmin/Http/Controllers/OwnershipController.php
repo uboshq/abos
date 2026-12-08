@@ -115,7 +115,7 @@ class OwnershipController extends Controller implements HasMiddleware
             'candidates' => User::query()
                 ->where('is_active', true)
                 ->whereHas('companies', fn ($q) => $q->whereKey($companyId))
-                ->whereNot('id', $this->ownership->activeOwnersIn($companyId)->first()?->id ?? 0)
+                ->whereNot('id', $this->ownership->activeOwnersIn($companyId)->first()->id ?? 0)
                 ->orderBy('name')
                 ->get(['id', 'name', 'email']),
         ]);

@@ -76,8 +76,8 @@ final class HrRegisterApiController extends Controller implements HasMiddleware
                 'designation' => (string) ($e->designation?->name() ?? ''),
                 'status' => $status,
                 'status_label' => $status === null ? __('hr::kind.unmarked') : __('hr::kind.'.$status),
-                'late' => (bool) ($a?->is_late ?? false),
-                'remarks' => (string) ($a?->remarks ?? ''),
+                'late' => (bool) ($a->is_late ?? false),
+                'remarks' => (string) ($a->remarks ?? ''),
             ];
         })->values();
 
@@ -119,7 +119,7 @@ final class HrRegisterApiController extends Controller implements HasMiddleware
                 'status' => (string) $a->status,
                 'status_label' => __('hr::kind.'.$a->status),
                 'reason' => (string) ($a->reason ?? ''),
-                'decider' => (string) ($a->decider?->name ?? ''),
+                'decider' => (string) ($a->decider->name ?? ''),
                 // ⓘ বোতাম কেবল যেখানে সেবা সই নেবে — চাবি, অপেক্ষমাণ, নিজের নয়, নিজে বসানো নয়, লাইন ([[LeaveSigner::maySign()]])
                 'can_decide' => $signer->maySign($user, $a),
                 // ⭐ ব্যবস্থাপকের নাগালের বাইরের কর্মী — বোতামের বদলে এই কথা (fe, ২১ অক্টোবর ২০২৬)

@@ -110,7 +110,7 @@ final class PayslipApiController extends Controller implements HasMiddleware
         return [
             'id' => (string) $slip->public_id,
             'month' => $slip->run?->month?->toDateString(),
-            'run_no' => (string) ($slip->run?->document_no ?? ''),
+            'run_no' => (string) ($slip->run->document_no ?? ''),
             'gross' => Money::round((string) $slip->gross, 2),
             'deductions' => Money::round((string) $slip->deductions, 2),
             'net' => Money::round((string) $slip->net, 2),

@@ -52,6 +52,6 @@ class MailProfile extends Model
     /** ⓘ খাতায় চেনার নাম ([[AuditEngine]] এটাই পড়ে) */
     public function name(): string
     {
-        return (string) ($this->user?->name ?? '');
+        return (string) ($this->user->name ?? '');
     }
 }

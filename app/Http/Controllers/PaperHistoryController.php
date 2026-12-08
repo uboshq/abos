@@ -96,7 +96,7 @@ class PaperHistoryController extends Controller
             'menu' => $this->menu->forUser($request->user()),
             'type' => $type,
             'id' => $id,
-            'documentNo' => $rows->first()?->document_no
+            'documentNo' => $rows->first()->document_no
                 ?? DocumentDelivery::query()->where('document_type', $type)->where('document_id', $id)->value('document_no'),
             'shares' => $shares,
             'rows' => $rows,

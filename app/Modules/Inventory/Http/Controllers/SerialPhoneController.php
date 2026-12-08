@@ -56,7 +56,7 @@ final class SerialPhoneController extends Controller implements HasMiddleware
         return response()->json([
             'rows' => $page->getCollection()->map(fn (SerialNumber $s) => [
                 'serial_no' => (string) $s->serial_no,
-                'product' => trim(($s->product?->code ?? '').' - '.($s->product?->name() ?? ''), ' -'),
+                'product' => trim(($s->product->code ?? '').' - '.($s->product?->name() ?? ''), ' -'),
                 'warehouse' => $s->warehouse?->name(),
                 'lot' => $s->batch?->batch_no,
                 'status' => (string) $s->status,

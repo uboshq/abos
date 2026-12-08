@@ -203,7 +203,7 @@ final class AssistantEngine
 
         $last = AssistantEvent::query()->where('kind', AssistantEvent::SEARCH)->where('user_id', $user->id)
             ->where('updated_at', '>=', Carbon::now()->subSeconds(self::SEARCH_MERGE_SECONDS))->latest('id')->first();
-        $before = (string) ($last?->text ?? '');
+        $before = (string) ($last->text ?? '');
 
         if ($last !== null && $before !== '' && (str_starts_with($term, $before) || str_starts_with($before, $term))) {
             $last->forceFill(['text' => $term, 'outcome' => (string) $hits])->save();

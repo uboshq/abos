@@ -278,7 +278,7 @@ final class MailAdminController extends Controller implements HasMiddleware
             fputcsv($out, [__('mail::field.admin.col_address'), __('mail::field.admin.col_owner'), __('mail::field.admin.col_kind'), __('mail::field.admin.col_quota'), __('mail::field.admin.col_status')]);
 
             foreach ($rows as $r) {
-                fputcsv($out, [$r->email, (string) ($r->user?->name ?? $r->display_name ?? ''), __('mail::field.admin.kind_'.$r->kind), $r->quota_mb.' MB', __('mail::field.admin.status_'.$r->status)]);
+                fputcsv($out, [$r->email, (string) ($r->user->name ?? $r->display_name ?? ''), __('mail::field.admin.kind_'.$r->kind), $r->quota_mb.' MB', __('mail::field.admin.status_'.$r->status)]);
             }
 
             fclose($out);

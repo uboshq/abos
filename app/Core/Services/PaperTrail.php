@@ -193,8 +193,8 @@ final class PaperTrail
         ?string $fromIp = null,
     ): DocumentDelivery {
         return DocumentDelivery::query()->create([
-            'company_id' => $share?->company_id ?? CompanyContext::id(),
-            'branch_id' => $share?->branch_id ?? CompanyContext::branchId(),
+            'company_id' => $share->company_id ?? CompanyContext::id(),
+            'branch_id' => $share->branch_id ?? CompanyContext::branchId(),
             'document_type' => $documentType,
             'document_id' => $documentId,
             'document_no' => $documentNo,

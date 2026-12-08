@@ -309,10 +309,10 @@ class ProductController extends Controller implements HasMiddleware
                 ->all(),
 
             'packDefaults' => [
-                'purchase' => (string) ($packs->firstWhere('is_purchase_default', true)?->unit_id ?? $base),
-                'sales' => (string) ($packs->firstWhere('is_sales_default', true)?->unit_id ?? $base),
-                'pos' => (string) ($packs->firstWhere('is_pos_default', true)?->unit_id ?? $base),
-                'counter' => (string) ($packs->firstWhere('is_counter_default', true)?->unit_id ?? $base),
+                'purchase' => (string) ($packs->firstWhere('is_purchase_default', true)->unit_id ?? $base),
+                'sales' => (string) ($packs->firstWhere('is_sales_default', true)->unit_id ?? $base),
+                'pos' => (string) ($packs->firstWhere('is_pos_default', true)->unit_id ?? $base),
+                'counter' => (string) ($packs->firstWhere('is_counter_default', true)->unit_id ?? $base),
             ],
         ];
     }

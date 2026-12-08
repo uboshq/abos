@@ -252,8 +252,8 @@ class NotificationManageApiController extends Controller
             'provider' => $j->provider,
             'provider_ref' => $j->provider_ref,
             'last_error' => $j->last_error,
-            'recipient' => (string) ($j->user?->name ?? ''),
-            'notification' => (string) ($j->notification?->title ?? ''),
+            'recipient' => (string) ($j->user->name ?? ''),
+            'notification' => (string) ($j->notification->title ?? ''),
             'sent_at' => $j->sent_at?->toIso8601String(),
         ]);
     }

@@ -408,7 +408,7 @@ final class ApprovalInbox
                     ->where('level', (int) $level)
                     ->sortBy('decided_at')
                     ->map(fn (ApprovalDecision $d) => [
-                        'name' => (string) ($d->user?->name ?? '—'),
+                        'name' => (string) ($d->user->name ?? '—'),
                         'decision' => (string) $d->decision,
                         'at' => $d->decided_at,
                         'remarks' => $d->remarks,

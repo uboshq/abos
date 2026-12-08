@@ -117,7 +117,7 @@ final class CreditControlApiController extends Controller implements HasMiddlewa
             'rows' => array_values(array_map(function (array $row) use ($customers): array {
                 $customer = $customers->get((int) ($row['id'] ?? 0));
                 $out = [
-                    'customer' => (string) ($customer?->public_id ?? ''),
+                    'customer' => (string) ($customer->public_id ?? ''),
                     'code' => (string) ($row['customer_code'] ?? ''),
                     // ⛔ খালি নাম — রিপোর্টের `customer_name`-এ এখন "নাম · পয়েন্ট · শাখা" (রিপোর্টের জায়গা-জোড়া), অথচ পয়েন্ট আর শাখা নিচে
                     // আলাদা যায়; ফোন জোড়ে, তাই দুইবার নয়। দেয়ালের বাইরের সারিতে (গ্রাহক মেলেনি) রিপোর্টের লেখাই।
@@ -202,7 +202,7 @@ final class CreditControlApiController extends Controller implements HasMiddlewa
                     'temp_until' => $r->temp_until?->toDateString(),
                     'reason' => (string) $r->reason,
                     'status' => $r->shownStatus(),
-                    'requested_by' => (string) ($r->requester?->name ?? ''),
+                    'requested_by' => (string) ($r->requester->name ?? ''),
                     'requested_at' => $r->created_at?->toIso8601String(),
                 ])->values(),
             // ⓘ বোতাম দেখানোর প্রশ্ন — ওয়েবের পাতার একই উত্তর; পাহারা দরজায় আর সেবায়

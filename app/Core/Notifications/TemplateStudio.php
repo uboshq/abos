@@ -57,7 +57,7 @@ final class TemplateStudio
     {
         abort_unless((int) $version->template_id === (int) $template->id, 404);
 
-        $rollback = $template->published_version_id !== null && (int) $version->version < (int) ($template->published?->version ?? 0);
+        $rollback = $template->published_version_id !== null && (int) $version->version < (int) ($template->published->version ?? 0);
 
         DB::transaction(function () use ($template, $version): void {
             $version->forceFill(['published_at' => now(), 'published_by' => Actor::userId()])->save();

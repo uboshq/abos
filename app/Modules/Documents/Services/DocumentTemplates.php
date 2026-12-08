@@ -123,7 +123,7 @@ final class DocumentTemplates
             'company_name' => (string) ($company?->name() ?? ''),
             'branch_name' => (string) ($branchId ? Branch::query()->find($branchId)?->name() : ''),
             'today' => Carbon::today()->toDateString(),
-            'user_name' => (string) ($user?->name ?? ''),
+            'user_name' => (string) ($user->name ?? ''),
         ];
     }
 }

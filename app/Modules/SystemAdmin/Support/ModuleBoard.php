@@ -48,7 +48,7 @@ final class ModuleBoard
 
     public function locked(string $code): bool
     {
-        return in_array($code, self::LOCKED, true) || ($this->registry->get($code)?->essential ?? true);
+        return in_array($code, self::LOCKED, true) || ($this->registry->get($code)->essential ?? true);
     }
 
     /** @return list<array{key: string, label: string, codes: list<string>}> */
@@ -76,7 +76,7 @@ final class ModuleBoard
     /** বন্ধ করলে মেনু থেকে কয়টা পর্দা সরে */
     public function screens(string $code): int
     {
-        return collect($this->registry->get($code)?->menu ?? [])->flatten(1)->reject(fn ($item) => (bool) ($item['planned'] ?? false))->count();
+        return collect($this->registry->get($code)->menu ?? [])->flatten(1)->reject(fn ($item) => (bool) ($item['planned'] ?? false))->count();
     }
 
     /** @return list<string> যে মডিউলগুলো সরাসরি এটার উপর দাঁড়ানো */

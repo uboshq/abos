@@ -81,7 +81,7 @@ final class MessengerPresenter
         return [
             'id' => (string) $thread->public_id,
             'kind' => $thread->kind,
-            'title' => $thread->isGroup() ? (string) $thread->title : (string) ($peer?->name ?? ''),
+            'title' => $thread->isGroup() ? (string) $thread->title : (string) ($peer->name ?? ''),
             'subtitle' => $thread->isGroup()
                 ? __('messaging::messenger.group_subtitle', ['count' => $members->count()])
                 : implode(' · ', array_filter([$peer ? $this->designationOf($peer) : null, $peer ? $this->branchOf($peer) : null])),
@@ -91,7 +91,7 @@ final class MessengerPresenter
             'last' => $last ? $this->message($last, $viewer, $members) : null,
             'last_at' => $thread->last_at?->toIso8601String(),
             'unread' => $unread,
-            'muted' => (bool) ($me?->muted ?? false),
+            'muted' => (bool) ($me->muted ?? false),
             'member_count' => $members->count(),
             'online_count' => count(array_filter($online)),
         ];
@@ -113,7 +113,7 @@ final class MessengerPresenter
 
         $sender = null;
         if (! $mine && $message->sender_id !== null) {
-            $user = $members->firstWhere('user_id', $message->sender_id)?->user
+            $user = $members->firstWhere('user_id', $message->sender_id)->user
                 ?? ($message->relationLoaded('sender') ? $message->sender : $message->sender()->first());
             $sender = $user ? $this->person($user, online: false) : null;
         }
@@ -122,7 +122,7 @@ final class MessengerPresenter
         if ($message->reply_to_id && ! $deleted) {
             $r = Message::query()->where('thread_id', $message->thread_id)->with('sender')->find($message->reply_to_id);
             if ($r) {
-                $replySender = $members->firstWhere('user_id', $r->sender_id)?->user ?? $r->sender;
+                $replySender = $members->firstWhere('user_id', $r->sender_id)->user ?? $r->sender;
                 $reply = [
                     'id' => (string) $r->id,
                     'kind' => $r->isDeleted() ? 'deleted' : $r->kind,
@@ -136,7 +136,7 @@ final class MessengerPresenter
 
         return [
             'id' => (string) $message->id,
-            'thread_id' => (string) ($thread?->public_id ?? $message->thread?->public_id ?? ''),
+            'thread_id' => (string) ($thread->public_id ?? $message->thread->public_id ?? ''),
             'client_id' => $message->client_id,
             // ⭐ "delete for everyone" — a tombstone: no text, no file, no paper (contract, sample v7)
             'kind' => $deleted ? 'deleted' : $message->kind,

@@ -43,7 +43,7 @@ final class MobilePushChannel implements DeliveryChannel
 
     public function connected(?NotificationChannel $config): bool
     {
-        return $this->fcm->configured() && ($config?->enabled ?? true);
+        return $this->fcm->configured() && ($config->enabled ?? true);
     }
 
     public function reaches(User $user): bool

@@ -49,14 +49,14 @@ final class ApprovalDelegationApiController extends Controller implements HasMid
                 ->orderByDesc('starts_on')
                 ->limit(100)
                 ->get()
-                ->map(fn (ApprovalDelegation $d) => $this->row($d, (string) ($d->to?->name ?? '')))
+                ->map(fn (ApprovalDelegation $d) => $this->row($d, (string) ($d->to->name ?? '')))
                 ->values(),
             'held' => ApprovalDelegation::query()
                 ->active()
                 ->where('to_user_id', $user->id)
                 ->with('from')
                 ->get()
-                ->map(fn (ApprovalDelegation $d) => $this->row($d, (string) ($d->from?->name ?? '')))
+                ->map(fn (ApprovalDelegation $d) => $this->row($d, (string) ($d->from->name ?? '')))
                 ->values(),
             'people' => User::query()
                 ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id())->where('company_user.is_active', true))
@@ -114,7 +114,7 @@ final class ApprovalDelegationApiController extends Controller implements HasMid
 
         return response()->json([
             'message' => __('approval::message.delegation_saved'),
-            'delegation' => $this->row($delegation->load('to'), (string) ($delegation->to?->name ?? '')),
+            'delegation' => $this->row($delegation->load('to'), (string) ($delegation->to->name ?? '')),
         ], 201);
     }
 
