@@ -82,8 +82,8 @@ class AProfitAndLossThatNeverSaidProfitTest extends TestCase
         );
     }
 
-    /** @return array{label: string, value: string, good: bool}|null */
-    private function summary(): ?array
+    /** @return array{label: string, value: string, good: bool} */
+    private function summary(): array
     {
         $report = app(ReportEngine::class)->get('accounts.profit_loss');
 
