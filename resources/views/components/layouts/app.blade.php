@@ -151,7 +151,12 @@
          [[idle-watch.js]])। ⓘ কেবল যে সেশনে সার্ভারের ঘড়ি চলছে — নীতি ০ হলে, অ্যাপের ভিতরের ওয়েব-জানালায়, বা লগইনের দরজা না
          পেরোনো সেশনে নেই; নইলে পাতা অকারণে ফিরে খুলত। --}}
     {{-- ⓘ মিনিট এখন প্রত্যেকের নিজের, কোম্পানির সর্বোচ্চ পর্যন্ত (মালিক, ৮ ডিসেম্বর ২০২৬; [[IdleClock::minutesFor()]]) --}}
-    @php($abosIdleMinutes = auth()->check() && app(\App\Core\Security\IdleClock::class)->running(request()) ? app(\App\Core\Security\IdleClock::class)->minutesFor(auth()->user()) : 0)
+    {{-- ⛔ ব্লক, এক-লাইনের নয় — এক-লাইনের ধাঁচটা পরের ব্লকটাকে গিলে ফেলে ($navPlacement হারায়, ৩ ডিসেম্বর ২০২৬-এর একই ফাঁদ) --}}
+    @php
+        $abosIdleMinutes = auth()->check() && app(\App\Core\Security\IdleClock::class)->running(request())
+            ? app(\App\Core\Security\IdleClock::class)->minutesFor(auth()->user())
+            : 0;
+    @endphp
     @if ($abosIdleMinutes > 0)
         <meta name="abos-idle"
               content="{{ route('idle.alive') }}"
