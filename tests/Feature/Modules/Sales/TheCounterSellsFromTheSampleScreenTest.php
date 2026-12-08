@@ -226,7 +226,7 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
         $this->post(route('sales.pos.checkout', ['counter' => 1]), $form(['sales_person_id' => $this->owner->id, 'idempotency_key' => 'test-seller']))
             ->assertSessionHasNoErrors();
         $bill = SalesInvoice::query()->where('idempotency_key', 'test-seller')->firstOrFail();
-        $this->assertSame((int) $this->owner->id, (int) $bill->sales_person_id, '⛔ বাছা বিক্রয়কর্মী বিলে বসেনি');
+        $this->assertSame((int) $this->owner->id, (int) $bill->getAttribute('sales_person_id'), '⛔ বাছা বিক্রয়কর্মী বিলে বসেনি');
     }
 
     public function test_home_delivery_needs_an_address_and_prints_it_on_the_receipt(): void
@@ -249,7 +249,7 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
         ]))->assertSessionHasNoErrors();
 
         $bill = SalesInvoice::query()->where('idempotency_key', 'test-deliver')->firstOrFail();
-        $this->assertSame(['delivery', 'Road 7, House 12, Dhanmondi', '01711-234567'], [$bill->fulfilment, $bill->delivery_address, $bill->delivery_phone]);
+        $this->assertSame(['delivery', 'Road 7, House 12, Dhanmondi', '01711-234567'], [$bill->getAttribute('fulfilment'), $bill->getAttribute('delivery_address'), $bill->getAttribute('delivery_phone')]);
 
         // ⓘ রসিদে (৮০mm) ঠিকানা — ডেলিভারির লোক ওখান থেকেই পড়েন
         $receipt = (string) $this->get(route('sales.print.invoice', ['invoice' => $bill->id, 'paper' => '80mm']))->assertOk()->getContent();
