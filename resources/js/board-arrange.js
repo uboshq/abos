@@ -44,10 +44,15 @@ export const BOARD_ORDERS = {
         rows: [
             ['inv-trend', 'inv-wh', 'inv-cover', 'inv-roll'],
             ['inv-brand', 'inv-ageing', 'inv-daily-flow', 'inv-health'],
-            ['inv-abc', 'inv-space', 'inv-count', 'inv-otif'],
+            ['inv-abc', 'inv-grn', 'inv-count', 'inv-otif'],
+            /*
+             * ⭐ মালিক, ৮ ডিসেম্বর ২০২৬ (অর্থের মতো): চার্ট আগে, লেখা আর তালিকা পরে — মাল ঢোকার ধাপের ফানেল প্রথম পর্দায়
+             *   (ফানেল/পিরামিড মালিকের নাম করা ধরন), গুদামের জায়গার দাগ তার জায়গায় নিচের চার্টের সারিতে; তারপর মূল্যের ঘর,
+             *   তালিকাগুলো, সমস্যা কেন্দ্র সবশেষে। কেবল জায়গা বদল — একটাও হারায়নি, কোনো অঙ্ক দুবার নয়।
+             */
+            ['inv-space', 'inv-expiry', 'inv-damage'],
             ['inv-value-corner'],
-            ['inv-reorder', 'inv-slow', 'inv-expiry'],
-            ['inv-grn', 'inv-transit', 'inv-damage'],
+            ['inv-reorder', 'inv-slow', 'inv-transit'],
             ['inv-problems'],
         ],
     },
@@ -152,7 +157,8 @@ const SCROLLERS = '[data-board-equal] > section, [data-board-scroll-x]'
 export function focusScrollingBoxes (root = document) {
     for (const box of root.querySelectorAll(SCROLLERS)) {
         // ⓘ দুই দিকেই — `overflow-y: auto` দিলে ব্রাউজার `overflow-x`-কেও auto করে, তাই চওড়া ভেতরও পাশে সরে
-        const spills = box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1
+        // ⓘ এক পিক্সেলও গোনা হয় — axe তাকেও স্ক্রলের ঘর ধরে (demo ৮ ডিসেম্বর, মজুদ 1024 blue/dark: data-inv-health sw 172 > cw 171)
+        const spills = box.scrollHeight > box.clientHeight || box.scrollWidth > box.clientWidth
         if (spills && ! box.hasAttribute('tabindex')) {
             box.tabIndex = 0
             box.setAttribute('data-board-scroll', '')

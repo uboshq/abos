@@ -1975,6 +1975,7 @@
     --color-dash-tile-0284c7: var(--color-dash-0284c7);
     --color-dash-tile-8b5cf6: var(--color-dash-8b5cf6);
     --color-dash-tile-ink: var(--color-dash-ffffff);
+    --color-dash-tile-6366f1: var(--color-dash-6366f1);
     --color-fin-tag-ea580c: var(--color-fin-ea580c);
     --color-fin-tag-16a34a: var(--color-fin-16a34a);
 }
@@ -2004,6 +2005,10 @@
     --color-dash-tile-0284c7: #0369a1; /* সাদা লেখা 4.10 → 5.93 */
     --color-dash-tile-8b5cf6: #6d28d9; /* সাদা লেখা 4.23 → 7.10 */
     --color-dash-tile-ink: var(--color-dash-111827); /* হালকা টাইলে (AZ, BY, BZ, CX) সাদা 2.14–2.72 → গাঢ় 6.52–10.64 */
+    /* মজুদের মাল-ঢোকার ফানেল (coordinator ৮ ডিসেম্বর, ABC টাইলের নিয়ম): হালকা থেকে গাঢ় গ্রেডিয়েন্টে সাদা লেখা 1.44–4.47 → গাঢ় #111827;
+       প্রতিটা থামা হাতে মাপা: a5b4fc 8.90, 7dd3fc 10.64, 0ea5e9 6.40, 6ee7b7 11.64, 10b981 6.99, fcd34d 12.30, f59e0b 8.26;
+       6366f1-এ গাঢ় লেখাও 3.97, তাই প্রথম বারের শেষ থামা #818cf8 (5.95) */
+    --color-dash-tile-6366f1: #818cf8;
     --color-fin-tag-ea580c: #c2410c; /* ব্যাজ 3.56 → 5.18 */
     --color-fin-tag-16a34a: #15803d; /* ব্যাজ 3.30 → 5.02 */
 }

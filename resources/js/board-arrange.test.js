@@ -94,7 +94,7 @@ describe('finance board', () => {
 
 /* ⭐ মজুদ আর বিক্রয় — প্রথম পর্দায় তিন সারি, সারিতে চারটা সমান কার্ড; সমস্যা কেন্দ্র সবার শেষে, কোনো বক্স হারায় না (মালিক, ৭ ডিসেম্বর ২০২৬) */
 describe.each([
-    ['data-inv-board-trend', 'inv-problems', [['inv-trend', 'inv-wh', 'inv-cover', 'inv-roll'], ['inv-brand', 'inv-ageing', 'inv-daily-flow', 'inv-health'], ['inv-abc', 'inv-space', 'inv-count', 'inv-otif']]],
+    ['data-inv-board-trend', 'inv-problems', [['inv-trend', 'inv-wh', 'inv-cover', 'inv-roll'], ['inv-brand', 'inv-ageing', 'inv-daily-flow', 'inv-health'], ['inv-abc', 'inv-grn', 'inv-count', 'inv-otif']]],
     ['data-sales-board-profit', 'sales-problems', [['sales-ladder', 'sales-target', 'sales-path', 'sales-branches'], ['sales-brands', 'sales-pareto', 'sales-pvm', 'sales-o2c'], ['sales-channels', 'sales-retention', 'sales-cei', 'sales-returns']]],
 ])('%s', (mark, problems, firstRows) => {
     const keys = BOARD_ORDERS[mark].rows.flatMap(r => (Array.isArray(r) ? r : r.keys))
@@ -158,6 +158,11 @@ describe('focusScrollingBoxes', () => {
         size(short, 300, 418, 120)
         focusScrollingBoxes(document)
         expect(short.getAttribute('tabindex')).toBe('0')
+
+        // ⓘ এক পিক্সেল পাশে উপচালেও — axe তাকে স্ক্রলের ঘর ধরে (demo ৮ ডিসেম্বর, data-inv-health 172 > 171)
+        size(long, 300, 418, 1)
+        focusScrollingBoxes(document)
+        expect(long.getAttribute('tabindex')).toBe('0')
     })
 
     it('also gives Tab to a wide list marked data-board-scroll-x when it spills sideways on a phone, and only then', () => {
