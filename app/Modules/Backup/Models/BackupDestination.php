@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * @property \Illuminate\Support\Carbon|null $last_checked_at
  * @property \Illuminate\Support\Carbon|null $last_ok_at
+ * @property array<string, mixed>|null $config  cast 'encrypted:array'
  */
 class BackupDestination extends Model
 {
