@@ -3,7 +3,7 @@
     ⓘ অনুপাতের লক্ষ্য প্রচলিত মাপে: চলতি 1.5+, দ্রুত 1.0+, নগদ 0.2+, সুদ শোধ 3×+; অর্ধবৃত্তের ভরাট নমুনার মাপে।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = function (string $v): string {
         $a = ltrim($v, '-');
         $s = bccomp($v, '0', 4) < 0 ? '−' : '';
@@ -26,7 +26,7 @@
     if ($position['receivable'] !== null) {
         $r = $position['receivable'];
         $dso = end($position['dso']);
-        $boxes[] = ['mark' => 'data-fin-receivable', 'title' => __('finance::board.pos.receivable'), 'total' => $r['total'], 'edge' => 'var(--color-dash-10b981)',
+        $boxes[] = ['mark' => 'data-fin-receivable', 'title' => __('finance::board.pos.receivable'), 'total' => $r['total'], 'edge' => 'var(--color-dash-10b981)', 'ink' => 'var(--color-dash-text-16a34a)',
             'rows' => array_map(fn ($b, $i) => ['b' => __('finance::board.pos.r')[$i], 'v' => $b['amount']], $r['buckets'], array_keys($r['buckets'])),
             'paint' => ['var(--color-dash-10b981)', 'var(--color-dash-eab308)', 'var(--color-dash-f97316)', 'var(--color-dash-ef4444)'],
             'trend' => $spark($position['dso']),
@@ -34,7 +34,7 @@
     }
     $p = $position['payable'];
     $dpo = end($position['dpo']);
-    $boxes[] = ['mark' => 'data-fin-payable', 'title' => __('finance::board.pos.payable'), 'total' => $p['total'], 'edge' => 'var(--color-dash-f97316)',
+    $boxes[] = ['mark' => 'data-fin-payable', 'title' => __('finance::board.pos.payable'), 'total' => $p['total'], 'edge' => 'var(--color-dash-f97316)', 'ink' => 'var(--color-dash-text-f97316)',
         'rows' => array_map(fn ($b, $i) => ['b' => __('finance::board.pos.p')[$i], 'v' => $b['amount']], $p['buckets'], array_keys($p['buckets'])),
         'paint' => ['var(--color-dash-38bdf8)', 'var(--color-dash-eab308)', 'var(--color-dash-f97316)', 'var(--color-dash-ef4444)'],
         'trend' => $spark($position['dpo']),
@@ -48,6 +48,7 @@
             'v' => $v === null ? '—' : ($times ? number_format((float) $v, 0, '.', '').'×' : number_format((float) $v, 2, '.', '')),
             'dash' => $v === null ? '0 200' : round(min(1, max(0, (float) $v / $full)) * 151).' 200',
             'c' => $v === null ? 'var(--color-dash-64748b)' : ($ok ? $okInk : 'var(--color-dash-d97706)'),
+            'ink' => $v === null ? 'var(--color-dash-text-64748b)' : ($ok ? (['var(--color-dash-10b981)' => 'var(--color-dash-text-16a34a)', 'var(--color-dash-3b82f6)' => 'var(--color-dash-text-3b82f6)', 'var(--color-dash-8b5cf6)' => 'var(--color-dash-text-8b5cf6)'][$okInk] ?? $okInk) : 'var(--color-dash-text-d97706)'),
             'soft' => $v === null ? 'var(--color-dash-f8fafc)' : ($ok ? $okSoft : 'var(--color-dash-fffbeb)'),
             's' => $v === null ? __($key === 'interest' ? 'finance::board.pos.no_interest' : 'finance::board.pos.no_debt')
                 : ($times ? __('finance::board.pos.above', ['n' => '3']) : ($ok ? __('finance::board.pos.goal', ['n' => rtrim(rtrim(number_format($goal, 1, '.', ''), '0'), '.')]) : __('finance::board.pos.below_goal', ['n' => rtrim(rtrim(number_format($goal, 1, '.', ''), '0'), '.')]))),
@@ -75,24 +76,39 @@
 @endphp
 <div data-fin-board-position style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; width: 100%">
     @foreach ($boxes as $box)
-        @php $sum = array_reduce($box['rows'], fn (float $c, array $r) => $c + (float) $r['v'], 0.0); @endphp
         <section {{ $box['mark'] }} style="{{ $card }} gap: 0.625rem; border-top: 0.3125rem solid {{ $box['edge'] }}">
             <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem">
                 <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ $box['title'] }}</h2>
                 <span style="font-size: 1.25rem; font-weight: 800">{{ $short($box['total']) }}</span>
             </div>
-            <div style="display: flex; height: 1.5rem; border-radius: 999px; overflow: hidden; gap: 2px; background: var(--color-dash-f1f2f7)">
-                @foreach ($box['rows'] as $i => $row)
-                    @if ($sum > 0 && (float) $row['v'] > 0)<span style="flex: {{ round((float) $row['v'] / $sum * 100, 2) }}; background: {{ $box['paint'][$i] }}"></span>@endif
-                @endforeach
-            </div>
-            @foreach ($box['rows'] as $i => $row)
-                <div style="display: flex; justify-content: space-between; font-size: 0.8125rem; padding: 0.3125rem 0; border-top: 1px solid var(--color-dash-f1f2f7)"><span style="display: flex; align-items: center; gap: 0.5rem"><span style="width: 0.625rem; height: 0.625rem; border-radius: 3px; background: {{ $box['paint'][$i] }}"></span>{{ $row['b'] }}</span><b>{{ $short($row['v']) }}</b></div>
-            @endforeach
+            @php $peak = max(1.0, ...array_map(fn (array $r) => (float) $r['v'], $box['rows'])); @endphp
+            @if ($box['mark'] === 'data-fin-receivable')
+                {{-- ⭐ পিরামিড (মালিক, ৮ ডিসেম্বর ২০২৬: "পিরামিড, গোল, স্তম্ভ" — প্রথম পর্দা কেবল চার্ট): বয়সের চার ধাপ মাঝখান থেকে দুদিকে ছড়ানো বার, চওড়া = টাকা; আগের দাগ আর তালিকার একই চার অঙ্ক --}}
+                <div data-fin-pyramid style="display: flex; flex-direction: column; gap: 0.3125rem">
+                    @foreach ($box['rows'] as $i => $row)
+                        <div style="display: grid; grid-template-columns: 4.25rem minmax(0, 1fr) 3.5rem; gap: 0.5rem; align-items: center; font-size: 0.75rem">
+                            <span>{{ $row['b'] }}</span>
+                            <span aria-hidden="true" style="display: flex; justify-content: center; height: 1.25rem; background: var(--color-dash-f8fafc); border-radius: 0.375rem"><span style="width: {{ (float) $row['v'] > 0 ? max(4, round((float) $row['v'] / $peak * 100, 1)) : 0 }}%; background: {{ $box['paint'][$i] }}; border-radius: 0.375rem"></span></span>
+                            <b style="text-align: right">{{ $short($row['v']) }}</b>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                {{-- ⭐ স্তম্ভ (মালিক, ৮ ডিসেম্বর ২০২৬): দেনার চার ধাপ গোল-মাথা স্তম্ভে, উচ্চতা = টাকা; অঙ্ক মাথায়, ধাপ নিচে --}}
+                <div data-fin-pillars style="display: grid; grid-template-columns: repeat({{ count($box['rows']) }}, minmax(0, 1fr)); gap: 0.625rem; align-items: start">
+                    @foreach ($box['rows'] as $i => $row)
+                        <div style="display: flex; flex-direction: column; align-items: center; gap: 0.25rem; font-size: 0.75rem; text-align: center">
+                            <b>{{ $short($row['v']) }}</b>
+                            <span aria-hidden="true" style="display: flex; align-items: flex-end; width: 100%; height: 5rem; background: var(--color-dash-f8fafc); border-radius: 0.5rem"><span style="width: 100%; height: {{ (float) $row['v'] > 0 ? max(4, round((float) $row['v'] / $peak * 100, 1)) : 0 }}%; background: {{ $box['paint'][$i] }}; border-radius: 0.5rem"></span></span>
+                            <span style="line-height: 1.25">{{ $row['b'] }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
             @if ($box['trend'] !== '')
                 <svg aria-hidden="true" viewBox="0 0 200 40" preserveAspectRatio="none" style="width: 100%; height: 2.5rem"><polyline points="{{ $box['trend'] }}" fill="none" stroke="{{ $box['edge'] }}" stroke-width="3"></polyline></svg>
             @endif
-            <span style="font-size: 0.8125rem; font-weight: 700; color: {{ $box['edge'] }}">{{ $box['metric'] }}</span>
+            <span style="font-size: 0.8125rem; font-weight: 700; color: {{ $box['ink'] }}">{{ $box['metric'] }}</span>
         </section>
     @endforeach
 
@@ -107,7 +123,7 @@
                         <text x="60" y="58" text-anchor="middle" font-size="18" font-weight="800" fill="var(--color-dash-111827)">{{ $g['v'] }}</text>
                     </svg>
                     <span style="font-size: 0.75rem; font-weight: 600; text-align: center">{{ __('finance::board.pos.'.$g['key']) }}</span>
-                    <span style="font-size: 0.6875rem; color: {{ $g['c'] }}; text-align: center">{{ $g['s'] }}</span>
+                    <span style="font-size: 0.6875rem; color: {{ $g['ink'] }}; text-align: center">{{ $g['s'] }}</span>
                 </div>
             @endforeach
         </div>

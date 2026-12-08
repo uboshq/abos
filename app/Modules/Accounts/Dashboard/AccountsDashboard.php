@@ -18,6 +18,7 @@ use App\Core\Engines\Drill\DrillResolver;
 use App\Core\Engines\Report\ReportEngine;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
+use App\Core\Support\Ui;
 use App\Core\Support\ViewedBranch;
 use App\Modules\Accounts\Models\MoneyTransfer;
 use App\Modules\Accounts\Models\Voucher;
@@ -430,7 +431,8 @@ final class AccountsDashboard implements ProvidesDashboard
                     'data' => function (): array {
                         $board = app(AccountsBoard::class);
 
-                        return ['pnl' => $board->pnl(), 'balance' => $board->balanceSheet(), 'checks' => $board->ledgerChecks()];
+                        // ⓘ নিজের রূপে লাভ-ক্ষতির সেতু উপরের বোর্ডে ([[charts()]]) — এখানে আর নয়
+                        return ['pnl' => Ui::viewerWearsOwnDashboard() ? null : $board->pnl(), 'balance' => $board->balanceSheet(), 'checks' => $board->ledgerChecks()];
                     },
                 ],
                 // ⭐ সারি 3 — এক নজরে আর খরচের ট্রিম্যাপ
@@ -446,7 +448,8 @@ final class AccountsDashboard implements ProvidesDashboard
 
                         return [
                             'glance' => $final ? $board->glance() : array_values(array_filter($board->glance(), fn (array $k): bool => $k['key'] !== 'profit')),
-                            'tree' => $final ? $board->expenseTree() : null,
+                            // ⓘ নিজের রূপে খরচের ট্রিম্যাপ উপরের বোর্ডে ([[charts()]]) — এখানে আর নয়
+                            'tree' => $final && ! Ui::viewerWearsOwnDashboard() ? $board->expenseTree() : null,
                         ];
                     },
                 ],
@@ -465,6 +468,8 @@ final class AccountsDashboard implements ProvidesDashboard
                 [
                     'view' => 'accounts::dashboard.board-trends',
                     'place' => 'bottom',
+                    // ⭐ নিজের রূপে তিনটাই উপরের বোর্ডে: প্রবাহ, এ মাস বনাম গত মাস, আর "আগের 6 মাস" বোর্ডের রেখায় মিশে 12 মাস (মালিক, ৭ ডিসেম্বর ২০২৬)
+                    'hide_on_own_board' => true,
                     // ⛔ খাত ধরে খরচ আর আয় বনাম খরচ — খরচ/আয়ের খাতের রিপোর্টের একই চাবি (ড্যাশবোর্ড নিরীক্ষা, 23 Nov 2026)
                     'permission' => ['accounts.view', 'accounts.report.final'],
                     'data' => function (): array {
@@ -530,7 +535,10 @@ final class AccountsDashboard implements ProvidesDashboard
         $t = fn (string $key, array $with = []): string => (string) __('accounts::dashboard.'.$key, $with);
 
         // ── ১. আয় ও ব্যয়, ছয় মাস — [[incomeAndExpense()]]-এর একই মাস; চূড়ান্ত হিসাবের চাবিতে
-        $months = $final ? $facts->incomeExpenseByMonth(6) : [];
+        // ⭐ নিজের রূপে বারো মাস — নিচের "আয় বনাম খরচ · আগের 6 মাস" এই রেখায় মিশেছে (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts):
+        //   বারো মাসই একই সংজ্ঞায় ([[AccountsFacts::incomeExpenseByMonth()]]), তাই রেখার আগের আর পরের অর্ধেক একই নিয়মে গোনা
+        $own = Ui::viewerWearsOwnDashboard();
+        $months = $final ? $facts->incomeExpenseByMonth($own ? 12 : 6) : [];
         $profit = $facts->netProfit($income, $expense);
 
         // ── ২. টাকা কোথায় — হাতে নগদ (ড্রয়ার, আগের ঘরের হুবহু), ব্যাংক আর MFS (চূড়ান্ত চাবিতে)
@@ -583,7 +591,7 @@ final class AccountsDashboard implements ProvidesDashboard
         ]];
 
         return [
-            Card::make($t('viz_ie'), 'line', [
+            Card::make($t($own ? 'viz_ie_12' : 'viz_ie'), 'line', [
                 'v' => array_column($months, 'income'), 'v2' => array_column($months, 'expense'), 'l' => array_column($months, 'month'),
                 'color' => Svg::STATUS[0], 'c2' => '#f59e0b',
             ], value: $final ? $short($profit) : '', sub: $final ? $t('viz_ie_sub', ['income' => Money::format($income), 'expense' => Money::format($expense)]) : $t('viz_ie_hint'),
@@ -609,6 +617,74 @@ final class AccountsDashboard implements ProvidesDashboard
                 'draft' => $counts['draft'], 'awaiting' => $awaiting, 'back' => $activity['backdated_this_month'],
                 'reversed' => $activity['reversed_this_month'], 'cancelled' => $counts['cancelled'],
             ]), href: Route::has('approval.inbox.index') && $awaiting > 0 ? route('approval.inbox.index') : '', colour: '#e11d48'),
+            ...($own && $final ? self::ownCharts() : []),
+        ];
+    }
+
+    /**
+     * ⭐ নিজের রূপে নিচের সারির চারটা চার্ট বোর্ডে — লাভ-ক্ষতির সেতু, খরচের ট্রিম্যাপ, ভাউচারের প্রবাহ, খরচ এ মাস বনাম গত মাস
+     *   (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts: প্রথম পর্দায় বারোটা)। ⓘ অঙ্ক [[AccountsBoard]]-এর একই মেথড থেকে — নিচের
+     *   সারিগুলো নিজের রূপে এগুলো আর আঁকে না (`pnl`/`tree` null, `board-trends` `hide_on_own_board`), তাই একই অঙ্ক দুইবার নয়।
+     * ⛔ চারটাই `accounts.report.final`-এর (লাভ-ক্ষতি আর খরচের খাতের রিপোর্টের চাবি) — নিচের সারিগুলোর মতোই।
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function ownCharts(): array
+    {
+        $board = app(AccountsBoard::class);
+        $b = fn (string $key, array $with = []): string => (string) __('accounts::board.'.$key, $with);
+        $t = fn (string $key, array $with = []): string => (string) __('accounts::dashboard.'.$key, $with);
+        $short = fn (string $v): string => AccountsBoard::short($v);
+        $pl = Route::has('accounts.report.final.profit_loss') ? route('accounts.report.final.profit_loss') : '';
+
+        // ── লাভ-ক্ষতির সেতু · এ মাস — নিচের সেতুর একই ছয় ধাপ; নিট লাভের দণ্ড নেই (প্রথম কার্ডে আছে)
+        $p = $board->pnl();
+        $netPct = bccomp($p['sales'], '0', 4) > 0 ? bcdiv(bcmul($p['net'], '100', 4), $p['sales'], 1) : null;
+        $last = $short($p['last_net']);
+        $steps = [
+            [$b('st.sales'), $p['sales'], 'total', '#10b981', $short($p['sales'])],
+            [$b('st.cogs'), bcmul($p['cogs'], '-1', 4), '', '#e11d48', '−'.$short($p['cogs'])],
+            [$b('st.gross'), $p['gross'], 'total', '#2563eb', $short($p['gross'])],
+            [$b('st.people'), bcmul($p['people'], '-1', 4), '', '#ea580c', '−'.$short($p['people'])],
+            [$b('st.other_cost'), bcmul($p['other_cost'], '-1', 4), '', '#d97706', '−'.$short($p['other_cost'])],
+            [$b('st.other_income'), $p['other_income'], '', '#0d9488', (bccomp($p['other_income'], '0', 4) > 0 ? '+' : '').$short($p['other_income'])],
+        ];
+        $moved = array_filter([$p['sales'], $p['cogs'], $p['people'], $p['other_cost'], $p['other_income']], fn (string $v) => bccomp($v, '0', 4) !== 0);
+
+        // ── খরচের খাত · ট্রিম্যাপ · এ মাস
+        $tree = $board->expenseTree();
+
+        // ── ভাউচারের প্রবাহ · শেষ 30 দিন — ধরন ধরে স্তূপ
+        $flow = $board->voucherFlow()['days'];
+        $paint = ['receipt' => '#10b981', 'payment' => '#f97316', 'expense' => '#ef4444', 'journal' => '#6366f1', 'contra' => '#06b6d4'];
+        $types = array_keys($paint);
+        $monthShort = __('accounts::board.months_short');
+        $flowTotal = array_reduce($flow, fn (string $sum, array $d) => array_reduce($d['by'], fn (string $c, string $v) => bcadd($c, $v, 4), $sum), '0');
+
+        // ── খরচ: এ মাস বনাম গত মাস — একই দিনগুলো, বড় ছয়টা খাত
+        $vs = $board->expenseVsLast();
+
+        return [
+            Card::make($b('st.pnl'), 'waterfall', $moved === [] ? [] : ['steps' => $steps],
+                sub: bccomp($p['net'], '0', 4) < 0 ? $b('st.loss_head', ['last' => $last]) : $b('st.net_head', ['pct' => $netPct ?? '0', 'last' => $last]),
+                href: $pl, colour: '#10b981'),
+            Card::make($b('g.tree'), 'treemap', ['items' => array_map(fn (array $box) => [$box['name'], $box['value'], null, $short($box['value'])], $tree['boxes'])],
+                value: $tree['boxes'] === [] ? '' : $short($tree['total']), sub: $t('viz_tree_sub'), href: $pl, colour: '#f59e0b'),
+            Card::make($b('r5.flow'), 'stackedArea', [
+                'series' => array_map(fn (string $type) => array_map(fn (array $d) => (string) $d['by'][$type], $flow), $types),
+                'colors' => array_values($paint),
+                'l' => array_map(fn (array $d, int $i) => $i % 7 === 0 || $i === count($flow) - 1
+                    ? Carbon::parse($d['date'])->day.' '.$monthShort[Carbon::parse($d['date'])->month] : '', $flow, array_keys($flow)),
+            ], value: bccomp($flowTotal, '0', 4) > 0 ? $short($flowTotal) : '', sub: $b('r5.flow_label'),
+                legend: array_map(fn (string $type) => [$b('r5.types.'.$type), $paint[$type]], $types),
+                href: Route::has('accounts.voucher.list') ? route('accounts.voucher.list') : '', colour: '#6366f1'),
+            Card::make($t('viz_exp_vs_last'), 'pairs', $vs === [] ? [] : [
+                'a' => array_column($vs, 'last'),
+                'b' => array_column($vs, 'now'),
+                'l' => array_map(fn (array $r) => mb_strimwidth($r['name'], 0, 12, '…'), $vs),
+                'ca' => '#94a3b8', 'cb' => '#f59e0b',
+            ], sub: $t('viz_exp_vs_last_sub', ['d' => Carbon::today()->day]),
+                legend: [[$t('viz_last_month'), '#94a3b8'], [$t('viz_this_month'), '#f59e0b']], href: $pl, colour: '#ef4444'),
         ];
     }
 

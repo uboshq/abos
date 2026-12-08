@@ -18,7 +18,7 @@
     "isDynamicEntry": true
   },
   "resources/css/abos-look.css": {
-    "file": "assets/abos-look-DkVBZ8p2.css",
+    "file": "assets/abos-look-BFNUmeGt.css",
     "name": "abos-look",
     "names": [
       "abos-look.css"
@@ -27,7 +27,7 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-Rhi6YIh4.css",
+    "file": "assets/app-DOLyaQkT.css",
     "name": "app",
     "names": [
       "app.css"
@@ -36,7 +36,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-    "file": "assets/base-DuG5BT9J.css",
+    "file": "assets/base-B22bVA66.css",
     "name": "base",
     "names": [
       "base.css"
@@ -147,7 +147,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-CGmyal2x.js",
+    "file": "assets/app-CIyg_pJJ.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

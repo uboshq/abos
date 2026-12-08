@@ -113,6 +113,43 @@
         ->take(8)
         ->values();
 
+
+    /*
+     * ⭐ প্রথম পর্দায় বারোটা চার্ট — মালিক, ৭ ডিসেম্বর ২০২৬ (নমুনা dashboards-8-charts-7-dec "ঠিক আছে")। বোর্ডের আটটা গ্রাফের সাথে:
+     *   ঘরগুলো চারটা করে দুই "এক নজরে" কার্ডে, টাকার বাক্স "টাকা কোথায় আছে" ডোনাটে, আর আজ যা করতে হবে-র ডোনাট (তালিকা নিচে, নমুনার মতো)।
+     * ⓘ ঘর আর টাকার বাক্স তখন নিচে আর আঁকা হয় না — একই অঙ্ক দুইবার নয়। যিনি "লেআউট সাজান"-এ গ্রাফ বা সূচক লুকিয়েছেন, তাঁর পাতা আগের মতো।
+     */
+    $inCharts = $board['charts'] !== [] && $layout->shows('pictures') && $layout->shows('kpis');
+    $chartOrder = [];
+    $charts = array_values($board['charts']);
+    if ($inCharts && $tiles !== []) {
+        $chartOrder[] = ['glance', ['key' => 'glance', 'title' => __('home.board.glance'), 'boxes' => array_slice($tiles, 0, 4)]];
+    }
+    foreach (array_slice($charts, 0, 2) as $chart) {
+        $chartOrder[] = ['chart', $chart];
+    }
+    if ($inCharts && $position) {
+        $chartOrder[] = ['money', null];
+    }
+    foreach (array_slice($charts, 2) as $chart) {
+        $chartOrder[] = ['chart', $chart];
+    }
+    if ($board['charts'] !== [] && $boardTodo !== []) {
+        // ⓘ রং থিমের টোকেনে — "আজ যা করতে হবে"-র নিজের তিন রং (জরুরি/আজ/এ সপ্তাহ), ডার্কে নিজে বদলায় ([[EveryScreenObeysTheThemeTest]])
+        $todoColours = ['urgent' => 'var(--color-status-urgent)', 'today' => 'var(--color-status-today)', 'week' => 'var(--color-status-week)'];
+        $todoTotal = array_sum(array_column($boardTodo, 'count'));
+        $chartOrder[] = ['todo', [
+            'key' => 'todo', 'type' => 'donut', 'title' => __('home.today_work'), 'sub' => __('home.board.todo_chart_sub'), 'href' => '',
+            'centre' => (string) $todoTotal, 'centre_label' => __('home.board.todo_waiting'),
+            'parts' => array_map(fn (array $item) => ['label' => $item['label'], 'value' => (int) $item['count'], 'text' => (string) $item['count'],
+                'share' => $todoTotal > 0 ? round($item['count'] / $todoTotal * 100).'%' : '0%',
+                'colour' => $todoColours[$item['level']] ?? 'var(--color-brand-600)'], $boardTodo),
+        ]];
+    }
+    if ($inCharts && count($tiles) > 4) {
+        $chartOrder[] = ['glance', ['key' => 'glance_more', 'title' => __('home.board.glance_more'), 'boxes' => array_slice($tiles, 4)]];
+    }
+
     $levelOf = fn ($widget): string => \App\Core\Dashboard\WorkLevel::of($widget);
     $tones = ['--color-pal-blue', '--color-pal-orange', '--color-pal-purple', '--color-pal-red', '--color-pal-green', '--color-pal-teal', '--color-pal-pink', '--color-pal-amber'];
 
@@ -147,7 +184,8 @@
             <h1 data-page-title data-home-title class="shrink-0 truncate text-xl font-bold" style="line-height: 1.75rem">{{ $greet }}, {{ $headUser->name }}<x-ui.page-info :text="$headNote" /></h1>
             <p data-home-company data-page-subtitle class="min-w-0 truncate text-sm text-(--color-ink-muted)">{{ $headNote }}</p>
 
-            <div data-home-controls class="ms-auto flex shrink-0 flex-wrap items-center gap-2 xl:flex-nowrap">
+            {{-- ⓘ সরু পর্দায় সারিটা ছোট হয়ে ভাঙে (`min-w-0 max-w-full`), চওড়ায় আগের মতো এক লাইনে — 375-এ পাতা পাশে 199px উপচে পড়ত (গেট, ৮ ডিসেম্বর ২০২৬) --}}
+            <div data-home-controls class="ms-auto flex min-w-0 max-w-full flex-wrap items-center gap-2 xl:shrink-0 xl:flex-nowrap">
                 {{-- ⭐ ছাঁকনি — শাখা (উপরের বারে বাছা; এখানে কেবল লেখা), গুদাম, এলাকা (আর SR); বদলায় বিক্রি আর বকেয়া ([[HomeFilter]]),
                      যে ঘরে খাটে না সে নিজেই বলে --}}
                 <span class="hb-pill" data-home-branch>{{ __('home.board.filter_branch') }}: <b>{{ $branchLabel ?? __('home.board.filter_all') }}</b></span>
@@ -221,7 +259,7 @@
 
                 {{-- সময় — আজ · এই মাস · এই অর্থবছর ([[HomePeriod]]) --}}
                 <nav data-period-menu aria-label="{{ __('home.period') }}"
-                     class="flex items-center gap-1 rounded-(--radius-pill) border border-(--color-border) bg-(--color-surface-card) p-[3px]">
+                     class="flex max-w-full flex-wrap items-center gap-1 rounded-(--radius-pill) border border-(--color-border) bg-(--color-surface-card) p-[3px]">
                     @foreach (\App\Core\Dashboard\Widget::PERIODS as $option)
                         <a href="{{ route('dashboard', ['period' => $option] + $filter->query()) }}"
                            @class([
@@ -261,8 +299,25 @@
         <div data-home-unit="pictures" style="order: {{ $layout->position('pictures') }}">
             @if ($board['charts'] !== [] && $layout->shows('pictures'))
                 <section data-home-board-charts class="hb-charts hb-section" aria-label="{{ __('home.pictures_title') }}">
-                    @foreach ($board['charts'] as $chart)
-                        <x-dashboard.board-chart :chart="$chart" />
+                    {{-- ⭐ বারোটা — নমুনার ক্রমে (মালিক, ৭ ডিসেম্বর ২০২৬): এক নজরে → বিক্রির দুই চার্ট → টাকা কোথায় → বাকি চার্ট → আজ যা করতে হবে →
+                         আরও এক নজরে। ⓘ ঘর আর টাকার বাক্স এখানে চলে এসেছে, নিচে আর নয় — একই অঙ্ক দুইবার নয়। --}}
+                    @foreach ($chartOrder as [$what, $item])
+                        @if ($what === 'glance')
+                            <section class="hb-card hb-chart hb-glance" data-board-chart="{{ $item['key'] }}" data-kpis data-boxed>
+                                <div class="hb-head"><h2>{{ $item['title'] }}</h2></div>
+                                <div class="hb-glance-tiles">
+                                    @foreach ($item['boxes'] as $tile)
+                                        @include('workspace.partials.home-tile', ['tile' => $tile])
+                                    @endforeach
+                                </div>
+                            </section>
+                        @elseif ($what === 'money')
+                            @include('workspace.partials.home-money', ['position' => $position, 'chart' => true])
+                        @elseif ($what === 'todo')
+                            <x-dashboard.board-chart :chart="$item" />
+                        @else
+                            <x-dashboard.board-chart :chart="$item" />
+                        @endif
                     @endforeach
                 </section>
             @endif
@@ -270,107 +325,24 @@
 
         {{-- ── ৩–৫ · ৮টা ঘর আর টাকার বাক্স; তারপর তিন তালিকা আর সব প্রতিষ্ঠান ── --}}
         <div data-home-unit="kpis" style="order: {{ $layout->position('kpis') }}">
-            @if ($layout->shows('kpis') && ($tiles !== [] || $position || $cards !== []))
+            @if ($layout->shows('kpis') && ((! $inCharts && ($tiles !== [] || $position)) || $cards !== []))
+                {{-- ⓘ চার্টের ছকে ঘর আর টাকার বাক্স চলে গেলে ([[$inCharts]]) এই সারি নেই — একই অঙ্ক দুইবার নয় --}}
+                @unless ($inCharts)
                 <div class="hb-top hb-section">
                     {{-- ⓘ DOM-এ টাকার বাক্স আগে, ছবিতে ডানে (home-board.css-এর `order`) — ঘরের সারির পরে কোনো টাকার নাম আর আসে না --}}
                     @if ($position)
-                        {{-- ⭐ নগদ, ব্যাংক ও MFS-এ আছে — আগের টাকার বাক্সই (একই ঘর, একই চাবি), নমুনার সাজে: বড় মোট, চার ভাগ, আজ এসেছে/গেছে --}}
-                        <section data-money-position data-boxed class="hb-card hb-cash">
-                            <a href="{{ $position->href }}" data-money-door class="absolute inset-0 rounded-(--radius-card)"
-                               aria-label="{{ $position->label }}" @if ($position->definition) title="{{ $position->definition }}" @endif></a>
-                            <p class="hb-h"><span><b>{{ $position->label }}</b></span><span>{{ __('home.money_as_booked') }}</span></p>
-                            <div class="hb-v num" data-money-total>৳{{ $position->value }}</div>
-                            <div data-money-parts class="hb-parts">
-                                @foreach ($position->parts as $partLabel => $partValue)
-                                    <div title="{{ $partValue }}" data-part="{{ $loop->iteration }}">{{ $partLabel }}<b>৳{{ $partValue }}</b><i></i></div>
-                                @endforeach
-                            </div>
-                            @if ($position->tiles !== [])
-                                <div data-money-today class="hb-io">
-                                    @foreach ($position->tiles as $heroTile)
-                                        <span data-money-tile="{{ $heroTile['tone'] }}">{{ $heroTile['label'] }}
-                                            <span data-money-tile-value @class(['hb-in' => $heroTile['tone'] === 'in', 'hb-out' => $heroTile['tone'] === 'out'])>{{ $heroTile['sign'] !== '' ? $heroTile['sign'].' ' : '' }}৳{{ $heroTile['value'] }}</span>
-                                            @if (filled($heroTile['hint'] ?? null))
-                                                <span data-money-tile-hint class="sr-only">{{ $heroTile['hint'] }}</span>
-                                            @endif
-                                        </span>
-                                    @endforeach
-                                </div>
-                            @endif
-                        </section>
+                        @include('workspace.partials.home-money', ['position' => $position, 'chart' => false])
                     @endif
                     @if ($tiles !== [])
                         <div data-kpis class="hb-tiles">
                             @foreach ($tiles as $tile)
-                                @php
-                                    $spark = array_map('floatval', $tile['spark'] ?? []);
-                                    $peak = $spark === [] ? 0.0 : max($spark);
-                                    $floor = $spark === [] ? 0.0 : min($spark);
-                                    $widget = $tile['widget'] ?? null;
-                                @endphp
-                                @if ($widget)
-                                    {{-- ⓘ মডিউলের নিজের ঘর (বকেয়া · মজুদ) — নাম, অঙ্ক, ব্যাখ্যা হুবহু; বোর্ডের ছোট লেখা নিচে --}}
-                                    <a href="{{ $widget->href }}" data-kpi data-boxed
-                                       @if ($tile['key'] === 'dues') data-home-owed @elseif ($tile['key'] === 'sales') data-home-sales @else data-home-stock @endif
-                                       class="hb-card hb-tile" style="--hb-tone: {{ $tile['tone'] }}"
-                                       @if ($widget->definition) title="{{ $widget->definition }}" @endif>
-                                        <span class="hb-lb" data-kpi-label>{{ $widget->label }}</span>
-                                        <span class="hb-v">৳<span class="num" data-kpi-value>{{ $widget->value }}</span></span>
-                                        @if ($widget->hint)
-                                            <span class="hb-s"><span data-kpi-hint>{{ $widget->hint }}</span></span>
-                                        @endif
-                                        {{-- ⓘ বোর্ডের তুলনা (▲/▼ শতাংশ) আর তার লেখা একসাথে — লেখাটা ("গত মাসের একই দিন পর্যন্ত") শতাংশ ছাড়া একা বসলে কিছু বলে না --}}
-                                        @if (filled($tile['sub'] ?? null) || ($tile['delta'] ?? null))
-                                            <span class="hb-s" data-board-tile-sub>
-                                                @if ($tile['delta'] ?? null)
-                                                    <span class="{{ $tile['delta']['up'] ? 'hb-up' : 'hb-down' }}" data-board-delta>{{ $tile['delta']['up'] ? '▲' : '▼' }} {{ $tile['delta']['text'] }}</span>
-                                                @endif
-                                                {{ $tile['sub'] ?? '' }}
-                                            </span>
-                                        @endif
-                                        {{-- ⓘ বোর্ডের ছোট রেখা থাকলে সেটাও (বিক্রির ঘরে) — কিছু হারায় না --}}
-                                        @if (count($spark) > 1 && $peak > $floor)
-                                            @php
-                                                $step = 74 / (count($spark) - 1);
-                                                $points = [];
-                                                foreach ($spark as $i => $value) {
-                                                    $points[] = round(2 + $i * $step, 1).','.round(27 - (($value - $floor) / ($peak - $floor)) * 22, 1);
-                                                }
-                                            @endphp
-                                            <svg viewBox="0 0 78 30" aria-hidden="true"><polyline points="{{ implode(' ', $points) }}" fill="none" stroke="{{ $tile['tone'] }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg>
-                                        @endif
-                                    </a>
-                                    @continue
-                                @endif
-                                <a @if ($tile['href'] !== '') href="{{ $tile['href'] }}" @endif data-board-tile="{{ $tile['key'] }}" data-boxed
-                                   class="hb-card hb-tile" style="--hb-tone: {{ $tile['tone'] }}">
-                                    <span class="hb-lb" data-board-tile-label>{{ $tile['label'] }}</span>
-                                    <span class="hb-v num" data-board-tile-value>{{ $tile['value'] }}</span>
-                                    <span class="hb-s" data-board-tile-sub>
-                                        @if ($tile['delta'])
-                                            <span class="{{ $tile['delta']['up'] ? 'hb-up' : 'hb-down' }}" data-board-delta>{{ $tile['delta']['up'] ? '▲' : '▼' }} {{ $tile['delta']['text'] }}</span>
-                                        @endif
-                                        {{ $tile['sub'] }}
-                                    </span>
-                                    @if (filled($tile['note'] ?? null))
-                                        <span class="hb-s" data-board-note>{{ $tile['note'] }}</span>
-                                    @endif
-                                    @if (count($spark) > 1 && $peak > $floor)
-                                        @php
-                                            $step = 74 / (count($spark) - 1);
-                                            $points = [];
-                                            foreach ($spark as $i => $value) {
-                                                $points[] = round(2 + $i * $step, 1).','.round(27 - (($value - $floor) / ($peak - $floor)) * 22, 1);
-                                            }
-                                        @endphp
-                                        <svg viewBox="0 0 78 30" aria-hidden="true"><polyline points="{{ implode(' ', $points) }}" fill="none" stroke="{{ $tile['tone'] }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg>
-                                    @endif
-                                </a>
+                                @include('workspace.partials.home-tile', ['tile' => $tile])
                             @endforeach
                         </div>
                     @endif
 
                 </div>
+                @endunless
 
                 {{-- ⓘ মডিউলের বাকি সূচক — বোর্ডে যা নেই (ক্রয়, অনুমোদন, দেনা …); আগের কার্ডই, হারায় না --}}
                 @if ($cards !== [])
@@ -435,8 +407,9 @@
             {{-- ── ৫ · আপনার সব প্রতিষ্ঠান — প্রতিটার এক লাইন, নিচে মোট ── --}}
             @if (($board['companies']['rows'] ?? []) !== [] && $layout->shows('kpis'))
                 @php $companies = $board['companies']; @endphp
-                <section data-home-companies data-boxed class="hb-card hb-companies hb-section">
-                    <h2>{{ __('home.board.companies_title') }}</h2>
+                {{-- ⓘ ছক পাশে সরে (900px) — কিবোর্ডেও সরানো যায়, তাই ঘরটা ফোকাস নেয় আর নিজের নাম বলে (axe scrollable-region-focusable, গেট ৮ ডিসেম্বর ২০২৬) --}}
+                <section data-home-companies data-boxed class="hb-card hb-companies hb-section" tabindex="0" aria-labelledby="hb-companies-title">
+                    <h2 id="hb-companies-title">{{ __('home.board.companies_title') }}</h2>
                     <p class="hb-sub">{{ __('home.board.companies_sub') }}</p>
                     <table class="ui-grid">
                         <thead>

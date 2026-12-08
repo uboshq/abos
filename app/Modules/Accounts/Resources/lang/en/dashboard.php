@@ -123,4 +123,11 @@ return [
     'viz_signed' => 'Approved',
     'viz_on_date' => 'Dated on time',
     'viz_not_reversed' => 'Not reversed',
+    // Own-look board (owner, 7 Dec 2026; sample dashboards-8-charts)
+    'viz_ie_12' => 'Income and expense — 12 months',
+    'viz_tree_sub' => 'This month’s expense by account · cost of goods sold left out',
+    'viz_exp_vs_last' => 'Expense: this month vs last month',
+    'viz_exp_vs_last_sub' => 'Days 1–:d of both months · the six largest accounts',
+    'viz_last_month' => 'Last month',
+    'viz_this_month' => 'This month',
 ];

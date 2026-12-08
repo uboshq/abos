@@ -27,6 +27,9 @@
     };
 
     $single = count($board['companies']) === 1 ? $board['companies'][0] : null;
+
+    // ⭐ নিজের রূপে প্রথম পর্দায় বারোটা চার্ট (মালিক, ৭ ডিসেম্বর ২০২৬) — আটটা সংখ্যা, ধারা আর সেরা পাঁচ সেখানে; নকল রূপে আগের পাতা
+    $charts = \App\Core\Support\Ui::viewerWearsOwnDashboard();
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('executive::today.title') }}</x-slot:title>
@@ -96,6 +99,9 @@
             <x-ui.empty-state :message="__('executive::today.no_company')" />
         @else
 
+        @if ($charts)
+            @include('executive::partials.today-charts')
+        @else
         {{-- ── আটটা সংখ্যা — ৯০px ──────────────────────────────────────── --}}
         <div data-headline class="grid gap-3">
             @foreach (Figures::KEYS as $key)
@@ -133,6 +139,7 @@
                 @endif
             @endforeach
         </div>
+        @endif
 
         {{-- ── ছক + সতর্কতা — ৪২০px ───────────────────────────────────── --}}
         <div data-fit class="grid gap-3 xl:grid-cols-4" style="height: var(--exec-board)">
@@ -249,7 +256,7 @@
                     </section>
                 @endif
 
-                <section data-alerts class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+                <section id="executive-alerts" data-alerts class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
                     <h2 class="border-b border-(--color-border) px-4 py-2 text-sm font-semibold text-(--color-ink)">{{ __('executive::today.alerts_title') }}</h2>
                     <ul class="min-h-0 flex-1 overflow-auto text-sm">
                         @foreach ($alerts as $alert)
@@ -274,7 +281,7 @@
                     </ul>
                 </section>
 
-                <section data-waiting class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+                <section id="executive-waiting" data-waiting class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
                     <h2 class="border-b border-(--color-border) px-4 py-2 text-sm font-semibold text-(--color-ink)">{{ __('executive::today.waiting_title') }}</h2>
                     <ul class="min-h-0 flex-1 overflow-auto text-sm">
                         @forelse ($waiting as $paper)
@@ -297,7 +304,8 @@
             </aside>
         </div>
 
-        {{-- ── ধারা আর সেরা পাঁচ — ২৬০px ───────────────────────────────── --}}
+        {{-- ── ধারা আর সেরা পাঁচ — ২৬০px (নিজের রূপে উপরের চার্টে) ──────── --}}
+        @unless ($charts)
         <div data-fit class="grid gap-3 xl:grid-cols-4" style="height: var(--exec-trend)">
             <section data-trend class="min-w-0 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) xl:col-span-2">
                 @if ($trend !== null)
@@ -338,6 +346,7 @@
                 </section>
             @endforeach
         </div>
+        @endunless
         @endif
     </div>
 </x-layouts.app>

@@ -82,4 +82,7 @@ return [
     'months_before_chart' => ':year bought and paid — :from to :to',
     'months_before_chart_empty' => 'No months this year before the chart.',
     'month' => 'Month',
+    // Own-look extra (7 Dec 2026)
+    'viz_daily' => 'Purchases by day',
+    'viz_daily_sub' => 'This month · posted bills',
 ];

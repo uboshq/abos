@@ -72,6 +72,11 @@ return [
         'thousand' => 'K',
         'this_fy' => 'This financial year',
         'empty' => 'Nothing in this period.',
+        // the twelve first-screen charts — tiles four to a card, and the to-do donut (owner, 7 Dec 2026)
+        'glance' => 'At a glance',
+        'glance_more' => 'More at a glance',
+        'todo_waiting' => 'waiting',
+        'todo_chart_sub' => 'The list is below, under today’s work',
         'executive_link' => 'Executive Command Center →',
         'filter_branch' => 'Branch',
         'filter_warehouse' => 'Warehouse',

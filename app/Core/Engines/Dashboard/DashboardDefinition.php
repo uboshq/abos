@@ -69,7 +69,7 @@ final class DashboardDefinition
          * ⓘ `place` = `top` হলে সংখ্যার আগে মাথায়, নাহলে সবার নিচে; `data` একটা Closure-ও হতে পারে — তখন অঙ্ক কেবল পাতা আঁকার
          * সময় গোনা হয় (হোম অন্য মডিউলের সংজ্ঞা তোলে, অংশগুলো আঁকে না)।
          *
-         * @var list<array{view: string, data: array<string, mixed>|\Closure(): array<string, mixed>, permission?: string, place?: 'top'|'bottom'}>
+         * @var list<array{view: string, data: array<string, mixed>|\Closure(): array<string, mixed>, permission?: string|list<string>, place?: 'top'|'bottom', covers?: list<string>, hide_on_own_board?: bool}>
          */
         public readonly array $sections = [],
 
@@ -91,7 +91,113 @@ final class DashboardDefinition
     /**
      * ⭐ মডিউলের নিজের পাতার রূপ — `board` হলে কেবল sections (সংখ্যা, চার্ট, তালিকা, টাইল, করণীয় পাতায় আঁকা হয় না); নাহলে হুবহু এটাই।
      */
-    public function forPage(): self
+    public function forPage(bool $own = false): self
+    {
+        $page = $this->coveredPage();
+
+        return $own ? $page->onOwnBoard() : $page;
+    }
+
+    /**
+     * ⭐ ABOS-এর নিজের রূপে প্রথম পর্দায় অন্তত বারোটা চার্ট — মালিক, ৭ ডিসেম্বর ২০২৬ (নমুনা dashboards-8-charts-7-dec: "ঠিক আছে … চেক দিয়া
+     *   এটার কাজ শুরু করো")। গ্রাফের বোর্ডের কার্ডের পরে মডিউলের বাকি চার্ট (একই Series/Breakdown, বোর্ডের মাপে আঁকা) আর বাকি সূচক
+     *   চারটা করে "এক নজরে" কার্ডে; যা বোর্ডে এল, পাতায় আর আলাদা নয় — একটাও হারায় না, একই অঙ্ক দুইবার নয়।
+     * ⓘ তালিকা, টাইল আর "নজরে রাখুন" আগের মতো নিচে। ⛔ নকল রূপে ডাকা হয় না ([[Ui::wearsOwnDashboard()]]) — সেখানে পাতা হুবহু আগের।
+     * ⓘ বোর্ড না থাকলে (নিজের সারিতে আঁকা অর্থ/মজুদ/বিক্রয়) কিছুই বদলায় না — ওদের সাজ [[board-arrange.js]]-এ।
+     */
+    private function onOwnBoard(): self
+    {
+        $at = null;
+        foreach ($this->sections as $i => $section) {
+            if ($section['view'] === 'dashboard.viz-board' && ($section['place'] ?? 'bottom') === 'top') {
+                $at = $i;
+                break;
+            }
+        }
+
+        // ⓘ "নাম + অঙ্ক" দুই ঘরের তালিকা (সেরা পাঁচ, সবচেয়ে বেশি বকেয়া …) বোর্ডে আড়াআড়ি দাগ হয় — একই সারি, একই অঙ্ক, তালিকার "সব দেখুন"
+        $ranked = $at === null ? [] : array_filter($this->listings, fn (Listing $l): bool => self::chartable($l));
+
+        // ⛔ বোর্ডের চাবি যাঁর নেই, তাঁর কাছে বোর্ডই আঁকা হয় না — তখন সূচক আর চার্ট আগের জায়গায়, হারায় না
+        if ($at === null || ($this->stats === [] && $this->panels === [] && $ranked === [])
+            || (isset($this->sections[$at]['permission']) && ! auth()->user()?->can($this->sections[$at]['permission']))) {
+            return $this;
+        }
+
+        $stats = $this->stats;
+        $panels = $this->panels;
+        $rankCards = array_map(fn (Listing $l) => self::rankCard($l), array_values($ranked));
+        $board = $this->sections[$at];
+        $data = $board['data'];
+        $label = __('core.viz.glance');
+
+        $board['data'] = function () use ($data, $stats, $panels, $label, $rankCards): array {
+            $base = value($data);
+            $glances = array_map(
+                fn (array $chunk, int $i) => \App\Core\Dashboard\Viz\Card::glance($i === 0 ? $label : $label.' · '.($i + 1), $chunk),
+                array_chunk($stats, 4), array_keys(array_chunk($stats, 4)),
+            );
+            $charts = array_map(fn ($panel) => \App\Core\Dashboard\Viz\Card::fromPanel($panel), $panels);
+
+            // ⓘ নমুনার ক্রম: "এক নজরে" আগে, তারপর বোর্ডের কার্ড, তারপর আগের চার্টগুলো; বাকি "এক নজরে" শেষে
+            $base['vizCards'] = [...array_slice($glances, 0, 1), ...($base['vizCards'] ?? []), ...$charts, ...$rankCards, ...array_slice($glances, 1)];
+
+            return $base;
+        };
+
+        $sections = $this->sections;
+        $sections[$at] = $board;
+        // ⓘ যে সারির সব চার্ট বোর্ডে উঠে এসেছে, সে নিজের রূপে নিচে আর আঁকা হয় না (`hide_on_own_board`) — একই অঙ্ক দুইবার নয়
+        $sections = array_values(array_filter($sections, fn (array $s): bool => ($s['hide_on_own_board'] ?? false) !== true));
+
+        return new self(
+            title: $this->title,
+            subtitle: $this->subtitle,
+            listings: array_values(array_filter($this->listings, fn (Listing $l): bool => ! in_array($l, $ranked, true))),
+            tiles: $this->tiles,
+            reminders: $this->reminders,
+            search: $this->search,
+            sections: $sections,
+        );
+    }
+
+    /**
+     * "নাম + অঙ্ক" তালিকা কি না — ঠিক দুই ঘর, একটা সংখ্যার, অন্তত দুই সারি; নোট, মোট বা বড় নায়কের তালিকা নয় (চার্টে সেগুলো হারাত)।
+     */
+    private static function chartable(Listing $l): bool
+    {
+        if (count($l->columns) !== 2 || $l->note !== null || $l->total !== null || $l->hero || $l->rows->count() < 2) {
+            return false;
+        }
+
+        return count(array_filter($l->columns, fn (array $c): bool => ($c['numeric'] ?? false) === true)) === 1;
+    }
+
+    /** @return array<string, mixed> তালিকার সারিগুলো আড়াআড়ি দাগে — নাম বাঁয়ে, তালিকার একই লেখা অঙ্ক ডানে, বড় থেকে ছোট আটটা পর্যন্ত */
+    private static function rankCard(Listing $l): array
+    {
+        $text = function (mixed $v): string {
+            $v = $v instanceof \Illuminate\Contracts\Support\Htmlable ? $v->toHtml() : ($v instanceof \Illuminate\Contracts\View\View ? $v->render() : (string) $v);
+
+            return trim(html_entity_decode(strip_tags($v), ENT_QUOTES));
+        };
+        [$name, $amount] = ($l->columns[0]['numeric'] ?? false) === true ? [$l->columns[1], $l->columns[0]] : [$l->columns[0], $l->columns[1]];
+        $rows = [];
+        foreach ($l->rows->take(8) as $row) {
+            $shown = $text(($amount['render'])($row));
+            $digits = preg_replace('/[^0-9.\-]/', '', strtr($shown, ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9', '−' => '-']));
+            // ⓘ অঙ্ক লেখা হয়েই থাকে (bcmath-এ তুলনা) — float নয় ([[MoneyIsNeverAFloatTest]]); আঁকার মাপ [[Svg]] নিজে নেয়
+            $digits = is_numeric($digits) ? $digits : '0';
+            $rows[] = [mb_strimwidth($text(($name['render'])($row)), 0, 16, '…'), $digits, $shown];
+        }
+        usort($rows, fn (array $a, array $b) => bccomp($b[1], $a[1], 4));
+
+        return \App\Core\Dashboard\Viz\Card::make($l->label, 'hbars', [
+            'v' => array_column($rows, 1), 'l' => array_column($rows, 0), 'top' => array_column($rows, 2),
+        ], href: (string) $l->href);
+    }
+
+    private function coveredPage(): self
     {
         /*
          * ⓘ বোর্ডের কোনো সারির চাবি যাঁর নেই (যেমন কেবল মূলধনের চাবি — অর্থের সব সারি হিসাবের চাবি চায়), তাঁর পাতা খালি হত, আর খালি

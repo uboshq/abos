@@ -3,12 +3,12 @@
     (মালিকের চূড়ান্ত নমুনা TErMgXrtgVBkuyuoCZq8NS)। ⓘ সেতুর বার 210 পর্যন্ত, সবচেয়ে বড় ধাপের মাপে; স্থিতিপত্রের দুই স্তম্ভ মোটের মাপে 240।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Accounts\Dashboard\AccountsBoard::short($v);
     $sign = fn (string $v, bool $plus = false) => (bccomp($v, '0', 4) > 0 && $plus ? '+' : '').$short($v);
 
-    // ── সেতু: শুরু থেকে ধাপে ধাপে
-    $p = $pnl;
+    // ── সেতু: শুরু থেকে ধাপে ধাপে (নিজের রূপে সেতু উপরের বোর্ডে — `pnl` null; তখন বাকি দুইটা অর্ধেক-অর্ধেক)
+    $p = $pnl ?? ['sales' => '0', 'cogs' => '0', 'gross' => '0', 'people' => '0', 'other_cost' => '0', 'other_income' => '0', 'net' => '0', 'last_net' => '0'];
     $run0 = (float) $p['sales'];
     $run1 = $run0 - (float) $p['cogs'];
     $run2 = $run1 - (float) $p['people'];
@@ -18,11 +18,11 @@
     $px = fn (float $v) => max(0, round($v / $top * 210));
     $step = fn (float $from, float $to) => ['h' => max(2, abs($px($to) - $px($from))), 'mb' => min($px($from), $px($to))];
     $bars = [
-        ['t' => __('accounts::board.st.sales'), 'v' => $short($p['sales']), 'h' => $px($run0), 'mb' => 0, 'bg' => ['var(--color-dash-34d399)', 'var(--color-dash-10b981)'], 'c' => 'var(--color-dash-059669)'],
+        ['t' => __('accounts::board.st.sales'), 'v' => $short($p['sales']), 'h' => $px($run0), 'mb' => 0, 'bg' => ['var(--color-dash-34d399)', 'var(--color-dash-10b981)'], 'c' => 'var(--color-dash-text-059669)'],
         ['t' => __('accounts::board.st.cogs'), 'v' => '−'.$short($p['cogs'])] + $step($run0, $run1) + ['bg' => ['var(--color-dash-fb7185)', 'var(--color-dash-e11d48)'], 'c' => 'var(--color-dash-e11d48)'],
         ['t' => __('accounts::board.st.gross'), 'v' => $short($p['gross']), 'h' => $px(max(0, $run1)), 'mb' => 0, 'bg' => ['var(--color-dash-60a5fa)', 'var(--color-dash-2563eb)'], 'c' => 'var(--color-dash-2563eb)'],
-        ['t' => __('accounts::board.st.people'), 'v' => '−'.$short($p['people'])] + $step($run1, $run2) + ['bg' => ['var(--color-dash-fb923c)', 'var(--color-dash-ea580c)'], 'c' => 'var(--color-dash-ea580c)'],
-        ['t' => __('accounts::board.st.other_cost'), 'v' => '−'.$short($p['other_cost'])] + $step($run2, $run3) + ['bg' => ['var(--color-dash-fbbf24)', 'var(--color-dash-d97706)'], 'c' => 'var(--color-dash-d97706)'],
+        ['t' => __('accounts::board.st.people'), 'v' => '−'.$short($p['people'])] + $step($run1, $run2) + ['bg' => ['var(--color-dash-fb923c)', 'var(--color-dash-ea580c)'], 'c' => 'var(--color-dash-text-ea580c)'],
+        ['t' => __('accounts::board.st.other_cost'), 'v' => '−'.$short($p['other_cost'])] + $step($run2, $run3) + ['bg' => ['var(--color-dash-fbbf24)', 'var(--color-dash-d97706)'], 'c' => 'var(--color-dash-text-d97706)'],
         ['t' => __('accounts::board.st.other_income'), 'v' => $sign($p['other_income'], true)] + $step($run3, $run4) + ['bg' => ['var(--color-dash-2dd4bf)', 'var(--color-dash-0d9488)'], 'c' => 'var(--color-dash-0d9488)'],
         // ⛔ নিট লাভের দণ্ড নেই — এ মাসের নিট লাভ গ্রাফের বোর্ডের প্রথম কার্ডে (মালিক, ২৩ নভেম্বর ২০২৬: একই অঙ্ক দুইবার নয়); শেষ ধাপের চূড়াই নিট
     ];
@@ -33,8 +33,8 @@
     $total = max(1.0, abs((float) $bs['total']));
     $unit = $total >= 10000000 ? 10000000 : 100000;
     $fig = fn (string $v) => number_format((float) $v / $unit, 2, '.', '');
-    $aPaint = ['fixed' => 'var(--color-dash-64748b)', 'stock' => 'var(--color-dash-f59e0b)', 'receivable' => 'var(--color-dash-10b981)', 'advances' => 'var(--color-dash-a855f7)', 'money' => 'var(--color-dash-0ea5e9)'];
-    $cPaint = ['capital' => 'var(--color-dash-6366f1)', 'retained' => 'var(--color-dash-818cf8)', 'long_term' => 'var(--color-dash-be123c)', 'payable' => 'var(--color-dash-f43f5e)', 'other_current' => 'var(--color-dash-fb7185)'];
+    $aPaint = ['fixed' => 'var(--color-dash-64748b)', 'stock' => 'var(--color-dash-text-f59e0b)', 'receivable' => 'var(--color-dash-text-10b981)', 'advances' => 'var(--color-dash-a855f7)', 'money' => 'var(--color-dash-text-0ea5e9)'];
+    $cPaint = ['capital' => 'var(--color-dash-text-6366f1)', 'retained' => 'var(--color-dash-818cf8)', 'long_term' => 'var(--color-dash-be123c)', 'payable' => 'var(--color-dash-text-f43f5e)', 'other_current' => 'var(--color-dash-fb7185)'];
     $col = function (array $parts, array $paint) use ($total, $fig) {
         $out = [];
         foreach ($paint as $k => $c) {
@@ -51,11 +51,12 @@
     $tb = $checks;
     $balanced = bccomp($tb['debit'], $tb['credit'], 2) === 0;
 @endphp
-<div data-acc-board-statements style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; width: 100%">
+<div data-acc-board-statements style="display: grid; grid-template-columns: repeat({{ $pnl === null ? 2 : 4 }}, minmax(0, 1fr)); gap: 1rem; width: 100%">
+    @if ($pnl !== null)
     <section data-acc-pnl style="grid-column: span 2; {{ $card }} gap: 0.625rem; border-top: 0.25rem solid var(--color-dash-10b981)">
         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; flex-wrap: wrap">
             <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('accounts::board.st.pnl') }}</h2>
-            <span style="font-size: 0.8125rem; font-weight: 700; color: {{ bccomp($p['net'], '0', 4) < 0 ? 'var(--color-dash-dc2626)' : 'var(--color-dash-059669)' }}">
+            <span style="font-size: 0.8125rem; font-weight: 700; color: {{ bccomp($p['net'], '0', 4) < 0 ? 'var(--color-dash-dc2626)' : 'var(--color-dash-text-059669)' }}">
                 @if (bccomp($p['net'], '0', 4) < 0){{ __('accounts::board.st.loss_head', ['last' => $sign($p['last_net'])]) }}@else{{ __('accounts::board.st.net_head', ['pct' => $netPct ?? '0', 'last' => $sign($p['last_net'])]) }}@endif
             </span>
         </div>
@@ -69,11 +70,12 @@
         </div>
         <div style="display: flex; gap: 0.875rem; padding: 0 0.375rem; font-size: 0.75rem; color: var(--color-dash-4b5563)">@foreach ($bars as $b)<span style="flex: 1 1 0; text-align: center">{{ $b['t'] }}</span>@endforeach</div>
     </section>
+    @endif
 
     <section data-acc-balance-sheet style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-0ea5e9)">
         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem">
             <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('accounts::board.st.bs') }}</h2>
-            <span style="font-size: 0.75rem; font-weight: 800; color: {{ $balanced ? 'var(--color-dash-059669)' : 'var(--color-dash-dc2626)' }}">{{ __($balanced ? 'accounts::board.st.bs_ok' : 'accounts::board.st.bs_off') }}</span>
+            <span style="font-size: 0.75rem; font-weight: 800; color: {{ $balanced ? 'var(--color-dash-text-059669)' : 'var(--color-dash-dc2626)' }}">{{ __($balanced ? 'accounts::board.st.bs_ok' : 'accounts::board.st.bs_off') }}</span>
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.875rem; align-items: end">
             @foreach ([[$assetsCol, __('accounts::board.st.assets_total', ['value' => $short($bs['total'])])], [$claimsCol, __('accounts::board.st.claims_total', ['value' => $short($claimsTotal)])]] as [$parts, $label])
@@ -107,7 +109,7 @@
         @foreach ($tb['checks'] as $r)
             @php
                 $ok = $r['ok'];
-                $c = $ok ? 'var(--color-dash-16a34a)' : 'var(--color-dash-d97706)';
+                $c = $ok ? 'var(--color-dash-text-16a34a)' : 'var(--color-dash-text-d97706)';
                 $text = match (true) {
                     $r['key'] === 'bank' => $ok ? __('accounts::board.st.matched') : __('accounts::board.st.gap', ['value' => $r['value']]),
                     $r['key'] === 'closed_months' => $ok ? __('accounts::board.st.none') : $r['value'],

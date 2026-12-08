@@ -34,7 +34,57 @@ final class Svg
     /**
      * @param  array<string, mixed>  $o
      */
-    public static function render(string $kind, array $o): ?string
+    /**
+     * ⓘ লেখার মাপের গুণক — নিজের রূপের চার-কলামের বোর্ডে কার্ড ছোট (প্রায় ৩৭০px), SVG ছোট হলে লেখাও ছোট হয়; তাই সেখানে ১.২ গুণ
+     *   (মালিক, ৭ ডিসেম্বর ২০২৬, নমুনা dashboards-8-charts)। কেবল [[render()]]-এর ভিতরে, শেষে আবার ১।
+     */
+    private static float $text = 1.0;
+
+    public static function render(string $kind, array $o, float $text = 1.0): ?string
+    {
+        self::$text = $text;
+
+        try {
+            return self::draw($kind, $o);
+        } finally {
+            self::$text = 1.0;
+        }
+    }
+
+    /**
+     * ⭐ "এক নজরে"-র চার্ট (৮ ডিসেম্বর ২০২৬) — প্রতিটা ঘরের আঁকার মাপ। অঙ্ক আসে [[Card::measure()]]-এর সংখ্যা-লেখা হয়ে;
+     *   float কেবল এখানে, দাগের দৈর্ঘ্য আর দণ্ডের প্রস্থের জন্য — দেখানো অঙ্ক বদলায় না, খাতায় যায় না।
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array<string, mixed>> প্রতিটা ঘরে 'arc' (শতাংশের বৃত্তচাপ, 113.1-এর মধ্যে) বা 'bar' (একই এককের বড়টার তুলনায় %)
+     */
+    public static function kpiMarks(array $items): array
+    {
+        $size = fn (array $it): float => abs((float) ($it['num'] ?? 0));
+        $top = [];
+        foreach ($items as $it) {
+            if (in_array($it['unit'] ?? 'text', ['money', 'count'], true)) {
+                $top[$it['unit']] = max($top[$it['unit']] ?? 0.0, $size($it));
+            }
+        }
+
+        return array_map(function (array $it) use ($size, $top): array {
+            $unit = $it['unit'] ?? 'text';
+            if ($unit === 'pct') {
+                $it['arc'] = round(max(0.0, min(100.0, (float) ($it['num'] ?? 0))) / 100 * 113.1, 1);
+            } elseif ($unit === 'money' || $unit === 'count') {
+                $max = $top[$unit] ?? 0.0;
+                $it['bar'] = $max > 0 && $size($it) > 0 ? max(3.0, round($size($it) / $max * 100, 1)) : 0.0;
+            }
+
+            return $it;
+        }, $items);
+    }
+
+    /**
+     * @param  array<string, mixed>  $o
+     */
+    private static function draw(string $kind, array $o): ?string
     {
         return match ($kind) {
             'line' => self::line($o),
@@ -75,7 +125,7 @@ final class Svg
      */
     private static function t(float $x, float $y, string|int|float $s, array $o = []): string
     {
-        return '<text x="'.self::n($x).'" y="'.self::n($y).'" font-size="'.($o['size'] ?? 13).'" fill="'.($o['fill'] ?? self::MUTED)
+        return '<text x="'.self::n($x).'" y="'.self::n($y).'" font-size="'.self::n((float) ($o['size'] ?? 13) * self::$text).'" fill="'.($o['fill'] ?? self::MUTED)
             .'" text-anchor="'.($o['anchor'] ?? 'middle').'" font-family="Inter, Hind Siliguri, sans-serif" font-weight="'.($o['weight'] ?? 500).'">'
             .e((string) $s).'</text>';
     }

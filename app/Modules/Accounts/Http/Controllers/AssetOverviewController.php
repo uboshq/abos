@@ -56,7 +56,8 @@ class AssetOverviewController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($user),
             'module' => 'accounts',
             // ⓘ গ্রাফে আসা সংখ্যা-চার্ট-তালিকা পাতায় আর আলাদা নয় ([[DashboardDefinition::forPage()]])
-            'dashboard' => $dashboard->forPage(),
+            // ⭐ নিজের রূপে প্রথম পর্দায় বারোটা চার্ট (মালিক, ৭ ডিসেম্বর ২০২৬); নকল রূপে আগের পাতা
+            'dashboard' => $dashboard->forPage(\App\Core\Support\Ui::viewerWearsOwnDashboard()),
         ]);
     }
 

@@ -4,7 +4,7 @@
     ⓘ ক্যালেন্ডার এই সপ্তাহের শনিবার থেকে 35 দিন; রং দিনের দেনা সবচেয়ে বড় দিনের তুলনায়।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = function (string $v): string {
         $a = ltrim($v, '-');
         $s = bccomp($v, '0', 4) < 0 ? '−' : '';
@@ -96,6 +96,7 @@
                         $p = $v['pct'] ?? 0;
                         $w = min(48, abs($p) * 2);
                         $c = $p === 0 ? 'var(--color-dash-64748b)' : ($v['good'] ? 'var(--color-dash-16a34a)' : 'var(--color-dash-dc2626)');
+                        $cText = $p === 0 ? 'var(--color-dash-text-64748b)' : ($v['good'] ? 'var(--color-dash-text-16a34a)' : 'var(--color-dash-dc2626)');
                     @endphp
                     <div data-variance style="display: grid; grid-template-columns: 5.75rem minmax(0, 1fr) 3rem; gap: 0.5rem; align-items: center; font-size: 0.75rem">
                         <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap" title="{{ $v['name'] }}">{{ $v['name'] }}</span>
@@ -103,10 +104,10 @@
                             <span style="position: absolute; left: 50%; top: -3px; width: 2px; height: 1.375rem; background: var(--color-dash-111827)"></span>
                             <span style="position: absolute; top: 2px; height: 0.75rem; left: {{ $p >= 0 ? 50 : 50 - $w }}%; width: {{ max($w, 1) }}%; background: {{ $c }}; border-radius: 0.25rem"></span>
                         </span>
-                        <b style="text-align: right; color: {{ $c }}">{{ $v['pct'] === null ? '—' : ($p > 0 ? '+' : '').$p.'%' }}</b>
+                        <b style="text-align: right; color: {{ $cText }}">{{ $v['pct'] === null ? '—' : ($p > 0 ? '+' : '').$p.'%' }}</b>
                     </div>
                 @endforeach
-                <span style="font-size: 0.6875rem; color: var(--color-dash-6b7280)"><b style="color: var(--color-dash-16a34a)">{{ __('finance::board.perf.budget_key') }}</b> {{ __('finance::board.perf.favourable') }} · <b style="color: var(--color-dash-dc2626)">{{ __('finance::board.perf.budget_key_bad') }}</b> {{ __('finance::board.perf.adverse_note') }}</span>
+                <span style="font-size: 0.6875rem; color: var(--color-dash-6b7280)"><b style="color: var(--color-dash-text-16a34a)">{{ __('finance::board.perf.budget_key') }}</b> {{ __('finance::board.perf.favourable') }} · <b style="color: var(--color-dash-dc2626)">{{ __('finance::board.perf.budget_key_bad') }}</b> {{ __('finance::board.perf.adverse_note') }}</span>
             @endif
         </section>
     @endif

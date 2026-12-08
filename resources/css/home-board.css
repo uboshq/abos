@@ -3,12 +3,14 @@
    গ্রাফ আগে (৮টা, চারটা করে দুই সারি) → ৮টা ঘর আর বড় টাকার বাক্স → তিন তালিকা → সব প্রতিষ্ঠান → আজ যা করতে হবে → নজরে রাখুন,
    সদ্য যা হয়েছে ([[workspace.home]], [[x-dashboard.board-chart]])।
 
-   ⛔ কেবল "ABOS"-এ (`[data-ui='rose']`, নিচের মোড়ক) — বোর্ডটা কেবল ওই রূপেই আঁকা হয় ([[Ui::home()]]), আর মালিকের নিয়ম
-   (১৯ নভেম্বর ২০২৬): অন্য রূপের নকশা এক পিক্সেলও বদলাবে না।
+   ⛔ কেবল ABOS-এর নিজের পাঁচ রূপে (rose, navy, blue, glass, material — নিচের মোড়ক; বাকি চারটা ৭ ডিসেম্বর ২০২৬ থেকে, নমুনা
+   dashboards-8-charts) — বোর্ডটা কেবল ওই রূপেই আঁকা হয় ([[Ui::home()]]); নকল রূপের নকশা এক পিক্সেলও বদলাবে না (মালিক, ১৯ নভেম্বর ২০২৬)।
+   ⓘ Glass আর Material-এ একই বারো চার্ট আর একই অঙ্ক, কিন্তু তাদের নিজের নিয়মে: কার্ড [data-boxed] তাদের নিজের css-এ (কাচ ২২px /
+   M3 surface ১২dp), আর সোনালি পাড়, ক্রিম জমিন, রঙিন সারি — ABOS-এর রং — সেখানে নেই (নিচে, ফাইলের শেষে)।
    ⓘ মাপ px-এ — এই অ্যাপে 1rem = 20px।
    ───────────────────────────────────────────────────────────────────── */
 
-:root[data-ui='rose'] {
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) {
 
 .hb-section { display: grid; gap: 14px; margin-bottom: 14px; }
 
@@ -67,6 +69,8 @@
 .hb-legend span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hb-legend b { margin-inline-start: auto; font-weight: 600; white-space: nowrap; }
 .hb-legend small { width: 38px; text-align: end; color: var(--color-ink-muted); flex: none; font-size: 12px; }
+/* ⓘ পাশাপাশি অঙ্ক এক চওড়া অঙ্কে (web-design-guidelines, ৮ ডিসেম্বর ২০২৬) — `.num` কেবল টেবিলের ঘরে খাটে, তাই এখানে নিজে */
+.hb-legend b, .hb-legend small, .hb-bars b { font-variant-numeric: tabular-nums; }
 
 .hb-bars { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; font-size: 11.5px; }
 .hb-bars li { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr) auto; align-items: center; gap: 6px; }
@@ -143,6 +147,7 @@ a.hb-bar-name { display: block; min-height: 24px; line-height: 24px; }
 .hb-companies { padding: 14px 16px; overflow-x: auto; }
 .hb-companies h2 { margin: 0 0 2px; font-size: 16px; font-weight: 700; }
 .hb-companies table { min-width: 900px; }
+.hb-companies:focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
 .hb-companies tr.hb-total td { font-weight: 700; }
 .hb-here { font-size: 12px; color: var(--color-link); margin-inline-start: 6px; }
 
@@ -193,9 +198,79 @@ a.hb-bar-name { display: block; min-height: 24px; line-height: 24px; }
 .hb-todo-item[data-level='ok'] > b { color: #107c10; }
 
 .hb-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+/* ── ⭐ প্রথম পর্দার বারোটা চার্ট (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts-7-dec) ──────────────────────────────
+   "এক নজরে" কার্ডে চারটা ঘর ২×২; ঘরের মাথায় রঙের দাগ নয় (মালিক, ২ ডিসেম্বর ২০২৬) — রং নামের আগের ছোট বিন্দুতে।
+   টাকার বাক্স ডোনাট হয়ে ছকে — হলুদ পুরো পাড় আগের মতো। */
+.hb-glance-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.hb-glance .hb-tile {
+    border: 1px solid var(--color-border) !important;
+    border-radius: 10px;
+    box-shadow: none;
+    background: var(--color-surface-muted);
+    padding: 7px 10px;
+    min-width: 0;
+}
+.hb-glance .hb-tile .hb-lb { display: block; padding-inline-end: 58px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-glance .hb-tile .hb-lb::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: 6px;
+    border-radius: 50%;
+    background: var(--hb-tone);
+    vertical-align: 1px;
+}
+.hb-glance .hb-tile .hb-v { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-glance .hb-tile .hb-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-glance .hb-tile svg { right: 8px; top: 8px; width: 54px; height: 22px; }
+
+/* ⭐ সরু কার্ডে নাম কাটা পড়ে না (৮ ডিসেম্বর ২০২৬; demo-তে blue, 1440 চওড়া, মেনু খোলা — সারিতে চার কার্ড ≈ ২৫৮px, ডোনাটের পাশে নামের ঘর
+   নেমেছিল এক অক্ষরে, "আরও এক নজরে"-র ঘরে কেবল "…")। কার্ড নিজেই মাপের পাত্র; ৩০০px-এর কম হলে ডোনাটের নামের তালিকা চাকার নিচে, আর
+   এক নজরের ঘর এক কলামে — কিছু লুকোয় না, কেবল সাজানো বদলায়। চওড়া কার্ডে (1920, 1024, 375) আগের মতোই পাশাপাশি। */
+.hb-chart { container-type: inline-size; }
+@container (max-width: 300px) {
+    .hb-donut, .hb-money .hb-donut { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; }
+    .hb-donut svg, .hb-money .hb-donut svg { width: 120px; height: 120px; }
+    .hb-donut .hb-legend { width: 100%; }
+    .hb-glance-tiles { grid-template-columns: minmax(0, 1fr); }
+}
+
+.hb-money { gap: 6px; }
+.hb-money .hb-h { align-items: baseline; }
+.hb-money .hb-h .hb-more { margin-inline-start: auto; }
+.hb-money .hb-donut { grid-template-columns: 120px minmax(0, 1fr); }
+.hb-money .hb-donut svg { width: 120px; height: 120px; }
+.hb-money .hb-io { padding: 4px 10px; font-size: 12px; }
+
 }
 
 /* ⓘ অন্ধকারে রঙের ছোপ গাঢ় জমিনে — একই রং, কম আলো */
-:root[data-ui='rose'][data-theme='dark'] {
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'])[data-theme='dark'] {
     .hb-io, .hb-row, .hb-todo-item { background: color-mix(in srgb, var(--color-surface-muted) 85%, transparent) !important; }
+    /* ⓘ অঙ্কের রং অন্ধকারের নিজের টোকেনে — আলোর গাঢ় লাল গাঢ় জমিনে 2.94:1 ছিল (axe color-contrast, ABOS Blue, ৮ ডিসেম্বর ২০২৬) */
+    .hb-todo-item[data-level='urgent'] > b { color: var(--color-status-urgent); }
+    .hb-todo-item[data-level='today'] > b { color: var(--color-status-today); }
+    .hb-todo-item[data-level='week'] > b { color: var(--color-status-week); }
+    .hb-todo-item[data-level='ok'] > b { color: var(--color-status-ok); }
+}
+
+/* ── ⭐ Glass আর Material — একই বোর্ড, তাদের নিজের জমিন (সমন্বয়ক, ৭ ডিসেম্বর ২০২৬) ─────────────────────────────────────────────
+   ⛔ ABOS-এর সোনালি পাড়, ক্রিম বাক্স আর রঙিন সারির ছোপ এখানে নয়: Glass-এ সাদা-স্বচ্ছ কাচ, Material-এ M3-এর surface-container।
+   ⓘ অবস্থার রং (লাল/কমলা/হলুদ/সবুজ) কেবল ছোট বিন্দু আর অঙ্কে — Apple আর Google দুজনেই অবস্থা বোঝাতে রং রাখে। */
+:root[data-ui='glass'] {
+    .hb-cash { border-color: rgb(255 255 255 / .3) !important; }
+    .hb-io, .hb-row, .hb-todo-item, .hb-glance .hb-tile { background: rgb(255 255 255 / .07) !important; }
+    .hb-glance .hb-tile { border-color: rgb(255 255 255 / .18) !important; border-radius: 14px; }
+    .hb-todo-item > b { color: var(--glass-ink) !important; }
+    .hb-chart > svg text { fill: var(--glass-ink); }
+}
+
+:root[data-ui='material'] {
+    .hb-cash { border-color: transparent !important; }
+    .hb-io, .hb-row, .hb-todo-item { background: var(--m3-surface-c-low) !important; }
+    .hb-glance .hb-tile { background: var(--m3-surface-c) !important; border: 0 !important; border-radius: 12px; }
+    .hb-todo-item > b { color: var(--m3-on-surface) !important; }
+    .hb-todo-item[data-level='urgent'] > b { color: var(--m3-error) !important; }
 }

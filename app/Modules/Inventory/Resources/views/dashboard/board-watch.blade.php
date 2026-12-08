@@ -3,7 +3,7 @@
     (মালিকের চূড়ান্ত নমুনা HmzeE5CN2wvtyLPE5exjvV; মালিক, 10 নভেম্বর 2026 রাত: গুদাম × অবস্থা অচল মজুদের পুরনো জায়গায়)।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Inventory\Dashboard\InventoryBoard::short($v);
     $hmCols = __('inventory::board.h.cols');
     $shade = function (int $col, int $n): array {
@@ -51,7 +51,7 @@
     <section data-inv-count style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-e11d48)">
         <div style="display: flex; justify-content: space-between; align-items: baseline">
             <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('inventory::board.k.title') }}</h2>
-            <span style="font-size: 0.8125rem; font-weight: 800; color: var(--color-dash-059669)">IRA {{ $counts['ira'] === null ? '—' : $counts['ira'].'%' }}</span>
+            <span style="font-size: 0.8125rem; font-weight: 800; color: var(--color-dash-text-16a34a)">IRA {{ $counts['ira'] === null ? '—' : $counts['ira'].'%' }}</span>
         </div>
         <div style="display: flex; align-items: center; height: 10.625rem; gap: 0.625rem; position: relative">
             <span style="position: absolute; left: 0; right: 0; top: 5.3125rem; height: 0.0625rem; background: var(--color-dash-d1d5db)"></span>

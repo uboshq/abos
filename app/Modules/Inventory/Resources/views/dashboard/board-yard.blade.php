@@ -4,7 +4,7 @@
     ⓘ OTIF-এর ছক নমুনার মাপে: x = 200 + (OTIF − 85) × 10 (85% দাগে), y = লিড দিন × 22, বৃত্ত সবচেয়ে বড় কেনার তুলনায় 8–20।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Inventory\Dashboard\InventoryBoard::short($v);
     $ageKey = explode('|', (string) __('inventory::board.y.ageing_key'));
     $agePaint = ['var(--color-dash-22c55e)', 'var(--color-dash-eab308)', 'var(--color-dash-f97316)', 'var(--color-dash-ef4444)'];
@@ -68,7 +68,7 @@
                 <div title="{{ \Illuminate\Support\Carbon::parse($d['date'])->format('j M') }} · {{ __('inventory::board.y.in') }} {{ $short($d['in']) }} · {{ __('inventory::board.y.out') }} {{ $short($d['out']) }}" style="flex: 1 1 0; display: flex; gap: 1px; align-items: flex-end; height: 100%"><span style="flex: 1 1 0; height: {{ $bar($d['in']) }}rem; background: linear-gradient(180deg, var(--color-dash-4ade80), var(--color-dash-16a34a)); border-radius: 3px 3px 0 0"></span><span style="flex: 1 1 0; height: {{ $bar($d['out']) }}rem; background: linear-gradient(180deg, var(--color-dash-fdba74), var(--color-dash-ea580c)); border-radius: 3px 3px 0 0"></span></div>
             @endforeach
         </div>
-        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)"><b style="color: var(--color-dash-16a34a)">■</b> {{ __('inventory::board.y.in') }} {{ $short($flow['in']) }} &nbsp; <b style="color: var(--color-dash-ea580c)">■</b> {{ __('inventory::board.y.out') }} {{ $short($flow['out']) }}@if ($flow['quiet'] !== null) · {{ __('inventory::board.y.quiet', ['day' => __('inventory::board.y.weekdays')[$flow['quiet']]]) }}@endif</span>
+        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)"><b style="color: var(--color-dash-text-16a34a)">■</b> {{ __('inventory::board.y.in') }} {{ $short($flow['in']) }} &nbsp; <b style="color: var(--color-dash-text-ea580c)">■</b> {{ __('inventory::board.y.out') }} {{ $short($flow['out']) }}@if ($flow['quiet'] !== null) · {{ __('inventory::board.y.quiet', ['day' => __('inventory::board.y.weekdays')[$flow['quiet']]]) }}@endif</span>
     </section>
 
     <section data-inv-space style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-0ea5e9)">

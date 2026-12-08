@@ -59,4 +59,7 @@ return [
     'jobs_in_queue' => ':n in queue',
     'hours_ago' => ':hours hours ago',
     'viz_access_changes' => 'User and permission changes — this week',
+    // Own-look extra (7 Dec 2026)
+    'by_role' => 'Users by role',
+    'by_role_hint' => 'Active users · the eight largest roles',
 ];
