@@ -801,13 +801,38 @@ class AClonePromisedAShapeAndDrewAnotherTest extends TestCase
         ]));
     }
 
-    /** এক রূপে ড্যাশবোর্ডের রেন্ডার করা HTML। */
+    /**
+     * এক রূপে শেলের রেন্ডার করা HTML — ড্যাশবোর্ডে, আর যে রূপ হোমে মডিউলের তালিকা খোলে না তার বেলায় একটা মডিউলের পাতায়।
+     *
+     * ⓘ মালিক, ৮ ডিসেম্বর ২০২৬: ABOS, Liquid Glass আর Material-এ হোমে "হিসাব মডিউলের মেনু বারটা ওপেন হয় … এটা একটা কনফিউশন" —
+     *   তাই ওই তিন রূপে হোমে তালিকার প্যানেল (data-site-map, আর তার ভেতরের data-glass-nav / data-m3-nav) আঁকা হয় না
+     *   ([[Ui::homeOpensNoModule()]])। কঙ্কাল আর স্বাক্ষর তবু পুরোটাই দেখা হয় — মডিউলের পাতায়, যেখানে প্যানেলটা থাকে;
+     *   আর হোমে যে কেবল রেল থাকে, সেটা [[test_home_bare_looks_keep_the_rail_on_home]] দেখে।
+     */
     private function shellFor(string $look): string
     {
         $this->user->forceFill(['ui' => $look])->save();
 
-        return (string) $this->get(route('dashboard'))
+        $page = Ui::homeOpensNoModule($look) ? route('accounts.voucher.index', 'journal') : route('dashboard');
+
+        return (string) $this->get($page)
             ->assertOk()
             ->getContent();
+    }
+
+    /** ⭐ যে রূপ হোমে তালিকা খোলে না, হোমেও তার সাইডবার আছে — কেবল রেলের মাপে, মডিউলে যাওয়ার পথসহ। */
+    public function test_home_bare_looks_keep_the_rail_on_home(): void
+    {
+        $bare = array_values(array_filter(Ui::keys(), fn (string $look) => Ui::homeOpensNoModule($look)));
+        $this->assertNotSame([], $bare, 'কোনো রূপই হোমে তালিকা বন্ধ রাখে না — দাবিটা কিছুই দেখছে না।');
+
+        foreach ($bare as $look) {
+            $this->user->forceFill(['ui' => $look])->save();
+            $body = (string) $this->get(route('dashboard'))->assertOk()->getContent();
+
+            $this->assertStringContainsString('data-home-bare', $body, "⛔ {$look}: হোমে সাইডবারটাই নেই।");
+            $this->assertStringContainsString('data-rail-module=', $body, "⛔ {$look}: হোমে রেল নেই — মডিউলে যাওয়ার পথ হারাল।");
+            $this->assertStringNotContainsString('data-site-map', $body, "⛔ {$look}: হোমে মডিউলের তালিকা আবার খুলেছে।");
+        }
     }
 }
