@@ -75,6 +75,14 @@
         ?? collect($menu)->first(fn ($m) => ! in_array($m['section'], ['top', 'system'], true))
         ?? ($menu[0] ?? null);
 
+    // ⭐ হোম ড্যাশবোর্ডে ABOS, Liquid Glass আর Material-এ কোনো মডিউলের তালিকা খোলা নয় — কেবল রেল (মালিক, ৮ ডিসেম্বর ২০২৬; [[Ui::homeOpensNoModule()]])
+    $homeBare = request()->routeIs('dashboard')
+        && Ui::homeOpensNoModule(\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)));
+
+    if ($homeBare) {
+        $activeModule = null;
+    }
+
     /*
      * ⚠️ "কোন প্যানেল খোলা" আর "আমি কোথায় আছি" — দুইটা আলাদা প্রশ্ন।
      *
@@ -131,7 +139,8 @@
             টপবারের (z-30) নিচে, যাতে তার ড্রপডাউন উপরে থাকে। --}}
        class="relative sticky top-0 z-[25] hidden h-[calc(100dvh-var(--spacing-status-bar))] shrink-0 md:flex
               md:w-(--spacing-sidebar-icon)
-              lg:w-(--spacing-sidebar) xl:w-(--spacing-sidebar-wide)"
+              lg:w-(--spacing-sidebar) xl:w-(--spacing-sidebar-wide) @if ($homeBare) lg:w-(--spacing-sidebar-icon)! xl:w-(--spacing-sidebar-icon)! @endif"
+       @if ($homeBare) data-home-bare @endif
        {{-- ⓘ `rail` = গুটানো, বা দুই-কলামের টাকার ফর্মে ১৫৩৬-এর নিচে খোলা অথচ ভাসমান — জায়গা দুই ক্ষেত্রেই রেলের
             ([[sidebar-state.js]]); ভাসমান মেনুর বাইরে চাপ দিলে বন্ধ, মানুষের বাছাই বদলায় না --}}
        :class="($store.sidebar.rail
@@ -627,6 +636,7 @@
                  টেস্টের জন্য, আর ইচ্ছাকৃতভাবে **কোড**, নাম নয়: নামটা
                  ভাষার সাথে বদলায় আর মেনুর সারিতেও একই শব্দ থাকে, তাই
                  নাম ধরে খুঁজলে গার্ডটা হয় ভঙ্গুর হত নয় সবসময় সবুজ। --}}
+            @unless ($homeBare)
             <div data-site-map
                  @if ($activeModule) data-active-module="{{ $activeModule['code'] }}" @endif
                  class="menu-panel hidden min-h-0 min-w-0 flex-1 flex-col border-e border-(--color-border)
@@ -953,6 +963,7 @@
                     <x-shell.chrome region="rail-foot" :menu="$menu ?? []" />
                 @endif
             </div>
+            @endunless
         </div>
     </div>
 </aside>

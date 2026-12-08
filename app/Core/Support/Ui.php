@@ -156,6 +156,7 @@ final class Ui
                 'record' => 'facts',
                 'sections' => 'plain',
                 'nav' => 'rail',
+                'home_menu' => 'none', // ⭐ হোমে কোনো মডিউলের তালিকা খোলা নয় — কেবল রেল (মালিক, ৮ ডিসেম্বর ২০২৬; [[homeOpensNoModule()]])
                 'topnav' => 'none',
                 'band' => 'none',
                 'density' => 'comfortable',
@@ -175,6 +176,7 @@ final class Ui
                 'record' => 'facts',
                 'sections' => 'plain',
                 'nav' => 'rail',
+                'home_menu' => 'none', // ⭐ হোমে কোনো মডিউলের তালিকা খোলা নয় — কেবল রেল (মালিক, ৮ ডিসেম্বর ২০২৬; [[homeOpensNoModule()]])
                 'topnav' => 'none',
                 'band' => 'none',
                 'density' => 'comfortable',
@@ -244,6 +246,7 @@ final class Ui
                 'record' => 'facts',
                 'sections' => 'plain',
                 'nav' => 'rail',
+                'home_menu' => 'none', // ⭐ হোমে কোনো মডিউলের তালিকা খোলা নয় — কেবল রেল (মালিক, ৮ ডিসেম্বর ২০২৬; [[homeOpensNoModule()]])
                 'topnav' => 'none',
                 'band' => 'none',
                 'density' => 'dense',
@@ -706,6 +709,18 @@ final class Ui
      * ([[chrome/rose.blade.php]]-এর `rail-foot`) আর উপরের রঙিন ⊞ ([[shell.launcher]] সেই তালিকাই খোলে)।
      * ⓘ ঘরটা কেবল যে রূপ চায় তার সারিতে — অনুপস্থিতি মানে আজকের আচরণ।
      */
+    /**
+     * ⭐ হোম ড্যাশবোর্ডে পাশের মডিউল-তালিকা খোলা থাকবে কি না (মালিক, ৮ ডিসেম্বর ২০২৬: হোম চাপলে "হিসাব মডিউলের মেনু বারটা ওপেন হয়,
+     *   এটা তো ওপেন হওয়ার কথা না … এটা একটা কনফিউশন")।
+     *
+     * ⓘ `home_menu => none` হলে হোমে কোনো মডিউল "খোলা" ধরা হয় না, আর তালিকার প্যানেল আঁকা হয় না — কেবল রেল। বাকি রূপে আগের নিয়ম
+     *   ([[shell.sidebar]]-এর শেষ ভরসা: প্রথম কাজের মডিউল), কারণ সেখানে প্যানেলের জায়গা খালি থাকত।
+     */
+    public static function homeOpensNoModule(?string $key): bool
+    {
+        return (self::all()[self::clean($key)]['home_menu'] ?? null) === 'none';
+    }
+
     public static function moduleRail(?string $key): string
     {
         return self::all()[self::clean($key)]['rail'] ?? 'icons';
