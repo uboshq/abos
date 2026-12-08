@@ -167,7 +167,7 @@ final class ModuleDefinition
          * ঘোষণা করে বলেই [[DuplicationRegistry]] নিজে থেকে জেনে যায়,
          * আর একটা গার্ড দাবি করতে পারে নাম-ওয়ালা প্রতিটা মাস্টার ঘোষিত।
          *
-         * @var list<array{model: class-string, name: list<string>, phone?: list<string>}>
+         * @var list<array{model: class-string, name: array<array-key, string>, phone?: array<array-key, string>}>
          */
         public readonly array $duplicates,
         /** @var list<array{key: string, label: string, type: string, default: mixed, group?: string}> */
@@ -1821,7 +1821,7 @@ final class ModuleDefinition
      * কিছু না-করা হয়ে নয়।
      *
      * @param  array<int, mixed>  $duplicates
-     * @return list<array{model: class-string, name: list<string>, phone?: list<string>}>
+     * @return list<array{model: class-string, name: array<array-key, string>, phone?: array<array-key, string>}>
      */
     private static function validateDuplicates(array $duplicates, string $path): array
     {

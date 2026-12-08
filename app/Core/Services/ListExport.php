@@ -81,7 +81,7 @@ class ListExport
      */
     private array $numeric = [];
 
-    /** @param  list<string>  $keys  যে কলামগুলো সংখ্যা */
+    /** @param  array<array-key, string>  $keys  যে কলামগুলো সংখ্যা — রিপোর্টের Blade-ও পাঠায়, তাই তালিকা হওয়া ধরে নেওয়া হয় না; array_values তালিকা বানায় */
     public function numeric(array $keys): void
     {
         $this->numeric = array_values($keys);
