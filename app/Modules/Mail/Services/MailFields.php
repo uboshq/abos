@@ -75,11 +75,11 @@ final class MailFields
         ];
 
         if ($oldest) {
-            $out['{সবচেয়ে পুরনো বিলের তারিখ}'] = $oldest->trx_date?->format('d-m-Y') ?? '';
+            $out['{সবচেয়ে পুরনো বিলের তারিখ}'] = $oldest->trx_date->format('d-m-Y');
         }
 
         if ($last) {
-            $out['{শেষ বিল}'] = (string) $last->document_no.' · '.$last->trx_date?->format('d-m-Y');
+            $out['{শেষ বিল}'] = (string) $last->document_no.' · '.$last->trx_date->format('d-m-Y');
         }
 
         if (class_exists(\App\Modules\Promotion\Services\LoyaltyLedger::class)) {

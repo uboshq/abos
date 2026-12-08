@@ -69,7 +69,7 @@ final class ProcessBand
      *                                                                        অবস্থার ছাঁকনি **ছাড়া** কোয়েরিটা — বাকি সব ছাঁকনি
      *                                                                        (তারিখ, গ্রাহক, খোঁজা) ধরা থাকে, নাহলে তীরের সংখ্যা
      *                                                                        আর নিচের তালিকা দুই কথা বলত।
-     * @param  list<array{status: string, label: string}>  $stages
+     * @param  array<array-key, array{status: string, label: string}>  $stages  ক্রমটাই ধাপের ক্রম; চাবি যা-ই হোক, array_values গোনে ০ থেকে
      * @param  array<string, mixed>  $params  চলতি ছাঁকনিগুলো, লিংকে ধরে রাখার জন্য
      * @return list<array{label: string, count: int, total: string, url: string, current: bool, points: string}>
      */

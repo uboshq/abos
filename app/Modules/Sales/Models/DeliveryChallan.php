@@ -34,6 +34,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * খতিয়ানে কিছু বসে না। মাল বেরোনো মানে বিক্রি নয় — ফেরত আসতে পারে, আর
  * দাম এখনো ঠিক হয়নি। আয় বসে বিলের দিনে।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ *
+ * @property \Illuminate\Support\Carbon|null $ship_date
+ * @property \Illuminate\Support\Carbon|null $goods_issued_at
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class DeliveryChallan extends Model implements \App\Core\Contracts\ExplainsItsCostVoucher, Drillable, ShowsItselfForSigning
 {
@@ -155,7 +161,7 @@ class DeliveryChallan extends Model implements \App\Core\Contracts\ExplainsItsCo
      */
     public function vehiclePlate(): string
     {
-        return $this->vehicle?->registration_no ?? (string) $this->vehicle_no;
+        return $this->vehicle->registration_no ?? (string) $this->vehicle_no;
     }
 
     /**
@@ -268,7 +274,7 @@ class DeliveryChallan extends Model implements \App\Core\Contracts\ExplainsItsCo
                 // ⭐ বিক্রির নম্বরেও (S-0154) — নতুন কাগজের নিজের নম্বর INV-/CHA-/GP-0154, বিক্রিরটা `sale_no`-তে (৬ অক্টোবর ২০২৬)
                 ->orWhere('sale_no', 'like', "%{$term}%")
                 ->orWhere('vehicle_no', 'like', "%{$term}%")
-                ->orWhereHas('customer', fn (Builder $c) => $c->search($term));
+                ->orWhereHas('customer', fn (Builder $c) => $c->scopes(['search' => [$term]]));
         });
     }
 

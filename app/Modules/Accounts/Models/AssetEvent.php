@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⚠️ পাকা ঘটনার `cost_change` আর `accumulated_change` সম্পদের দাম আর সঞ্চিত ক্ষয়ে ঢোকে ([[FixedAsset::accumulated()]])।
  * সইয়ের অপেক্ষায় থাকা ঘটনা কিছুই ছোঁয় না।
+ *
+ * @property \Illuminate\Support\Carbon $happened_on
  */
 class AssetEvent extends Model implements Drillable
 {

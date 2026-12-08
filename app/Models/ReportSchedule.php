@@ -19,6 +19,9 @@ use Illuminate\Support\Collection;
  * ফাইলটা সূচিমতো নিজে থেকে তৈরি হয়, রোজ সকালে কারো হাতে চাওয়ার বদলে।
  * `created_by` অনুমতির মালিক — ক্রন এঁর প্রসঙ্গে রিপোর্ট রেন্ডার করে, তাই
  * যে ক্রয়মূল্য পর্দায় দেখতে পান না তা তাঁর ফাইলেও থাকে না।
+ *
+ * @property \Illuminate\Support\Carbon|null $next_run_at  cast 'datetime'
+ * @property array<array-key, int|string>|null $recipients  cast 'array' — ব্যবহারকারীর id (ফর্মে recipients.* integer)
  */
 class ReportSchedule extends Model
 {

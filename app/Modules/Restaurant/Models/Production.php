@@ -31,6 +31,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * পরে গুনে বলেন কয় প্লেট হলো, আর ততক্ষণে সংখ্যাটা বদলাতে পারে।
  *
  * বাকি সব কাগজের মতোই — বিল, চালান, স্থানান্তর।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $expiry_date
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class Production extends Model
 {

@@ -317,7 +317,7 @@ final class HandLoanService
             ', [HandLoanMovement::OUT, HandLoanMovement::IN])
             ->first();
 
-        $own = bcsub((string) $row->gone, (string) $row->came, 4);
+        $own = bcsub((string) $row->getAttribute('gone'), (string) $row->getAttribute('came'), 4);
 
         /*
          * ⭐ হাতধার খাতে তাঁর নামে সাধারণ ভাউচারের টাকা ([[LoanLedgerReports::looseRows()]]) — তাঁর সবচেয়ে নতুন খোলা

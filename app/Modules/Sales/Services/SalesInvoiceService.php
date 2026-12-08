@@ -801,7 +801,7 @@ final class SalesInvoiceService
                         warehouseId: (int) $warehouse->id,
                         sourceType: SalesInvoice::STOCK_SOURCE,
                         sourceId: $invoice->id,
-                        date: $invoice->trx_date?->toDateString(),
+                        date: $invoice->trx_date->toDateString(),
                         documentNo: $invoice->document_no,
                     );
 

@@ -15,6 +15,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⓘ অবস্থা: waiting (ফোনের অপেক্ষায়) → taken (ফোন নিয়েছে) → sent (সিম থেকে বেরিয়েছে) বা failed (যায়নি)।
  *   পৌঁছানো আলাদা ঘর (`delivered_at`) — অপারেটর খবর দিলে তবেই।
  * ⓘ নেওয়ার পর [[TAKEN_MINUTES]]-এ খবর না এলে আবার waiting — ফোন মাঝপথে বন্ধ হলে SMS হারায় না।
+ *
+ * @property \Illuminate\Support\Carbon|null $taken_at
+ * @property \Illuminate\Support\Carbon|null $sent_at
+ * @property \Illuminate\Support\Carbon|null $delivered_at
+ * @property \Illuminate\Support\Carbon|null $warned_at
  */
 class SmsOutbox extends Model
 {

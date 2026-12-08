@@ -19,7 +19,11 @@ use Illuminate\Database\Eloquent\Collection;
  */
 final class MailAccess
 {
-    /** ⓘ বাম পাশে যা দেখায় — নিজের, দলের, ব্যক্তিগত (অপেক্ষায় থাকাগুলোও, খোলা যায় না) */
+    /**
+     * ⓘ বাম পাশে যা দেখায় — নিজের, দলের, ব্যক্তিগত (অপেক্ষায় থাকাগুলোও, খোলা যায় না)
+     *
+     * @return Collection<int, MailAccount>
+     */
     public function listed(User $user): Collection
     {
         return MailAccount::query()

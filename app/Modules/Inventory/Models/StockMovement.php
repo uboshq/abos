@@ -28,6 +28,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * তিনটা কলাম কেন — module.php-র ব্যাখ্যা দেখুন। সংক্ষেপে: একটা সারি
  * প্রায়ই একসাথে দুইটা অবস্থা বদলায়, আর দুই সারিতে ভাগ করলে একটা বসে
  * অন্যটা না বসার সুযোগ তৈরি হয়।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
  */
 class StockMovement extends Model
 {

@@ -157,7 +157,7 @@ class TheMenuAsksWhatTheRouteAsksTest extends TestCase
     {
         $found = [];
 
-        foreach (Router::getRoutes() as $route) {
+        foreach (Router::getRoutes()->getRoutes() as $route) {
             $name = $route->getName();
 
             if ($name === null) {

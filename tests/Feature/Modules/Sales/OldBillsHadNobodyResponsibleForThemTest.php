@@ -116,12 +116,12 @@ final class OldBillsHadNobodyResponsibleForThemTest extends TestCase
         $this->assertNull($sale->fresh()->sales_person_id, 'প্রস্তুতিটাই ভুল — এলাকা সরানোর আগেই পুরনো বিল কেউ পেলেন।');
 
         $this->artisan('sales:assign-responsible', ['--company' => 'TDEPOT', '--places-from' => $from])->assertSuccessful();
-        $this->assertSame(now()->toDateString(), $open->fresh()->starts_on?->toDateString(), '⛔ দেখার চালানো এলাকার শুরু সরিয়ে দিল।');
+        $this->assertSame(now()->toDateString(), $open->fresh()->starts_on->toDateString(), '⛔ দেখার চালানো এলাকার শুরু সরিয়ে দিল।');
         $this->assertNull($sale->fresh()->sales_person_id, '⛔ দেখার চালানো বিলে লিখে দিল।');
 
         $this->artisan('sales:assign-responsible', ['--company' => 'TDEPOT', '--places-from' => $from, '--apply' => true])->assertSuccessful();
-        $this->assertSame($from, $open->fresh()->starts_on?->toDateString(), '⛔ চালু এলাকার শুরু পেছনে সরেনি।');
-        $this->assertSame(now()->subWeeks(3)->toDateString(), $closed->fresh()->starts_on?->toDateString(), '⛔ শেষ হয়ে যাওয়া (ইতিহাসের) বাঁধনও সরল।');
+        $this->assertSame($from, $open->fresh()->starts_on->toDateString(), '⛔ চালু এলাকার শুরু পেছনে সরেনি।');
+        $this->assertSame(now()->subWeeks(3)->toDateString(), $closed->fresh()->starts_on->toDateString(), '⛔ শেষ হয়ে যাওয়া (ইতিহাসের) বাঁধনও সরল।');
         $this->assertSame($asm->id, (int) $sale->fresh()->sales_person_id, '⛔ আজকের ম্যাপ ধরে পুরনো বিল এলাকার মানুষ পেলেন না।');
     }
 

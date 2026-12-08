@@ -180,7 +180,7 @@ final class AmountInWords
             $parts[] = self::BN_ONES[$n];
         }
 
-        return trim(implode(' ', array_filter($parts)));
+        return trim(implode(' ', $parts));
     }
 
     private static function english(string $whole, int $paisa): string

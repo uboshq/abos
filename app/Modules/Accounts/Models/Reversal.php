@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ মূল কাগজ থাকে, "বাতিল" হয়ে; এর কাজ খাতার উল্টো সারিগুলো নিজের নম্বরে বসানো আর "কে, কখন, কেন" রাখা
  * ([[AccountsReversalService]])।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
  */
 class Reversal extends Model
 {

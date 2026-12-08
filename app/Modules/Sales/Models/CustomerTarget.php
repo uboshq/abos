@@ -15,6 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * একজন ডিলারের এক মাসের আদায়ের লক্ষ্য — [[CustomerTargetService]] লেখে আর পড়ে।
  *
  * ⓘ অর্জন এখানে থাকে না; প্রতিবার খাতা থেকে গোনা হয়।
+ *
+ * @property \Illuminate\Support\Carbon $month
+ * @property \Illuminate\Support\Carbon $closes_on
  */
 final class CustomerTarget extends Model
 {

@@ -55,7 +55,11 @@ final class GoodsWaitingToBePlaced
          * পাওয়া যেত দুইটা — আর তখন কোনটা সত্যি তা বলার উপায় থাকত না।
          * ⓘ ফ্রি মালও গোনা হয়, কারণ ফ্রি কার্টনও বসাতে হয়।
          */
-        return DB::table('inv_stock_movements')
+        /*
+         * ⓘ দলগুলো গোনা হয় ডাটাবেসেই — groupBy-ওয়ালা কোয়েরিতে সরাসরি count() প্রথম দলের সারি গুনত, তাই সেটা
+         *   একটা উপ-কোয়েরিতে মুড়ে বাইরে থেকে গোনা; আগে সব দল PHP-তে টেনে এনে গোনা হত, ফল হুবহু একই।
+         */
+        return DB::query()->fromSub(DB::table('inv_stock_movements')
             ->where('company_id', $companyId)
             /*
              * ⭐ বোর্ডের একই দেয়াল — দেখা শাখার আর মানুষের নিজের গুদাম (Inventory অডিট ম৩০, ৫ অক্টোবর ২০২৬)।
@@ -75,8 +79,7 @@ final class GoodsWaitingToBePlaced
              */
             ->groupBy(DB::raw("REPLACE(REPLACE(source_type, ':cancel', ''), ':free', '')"), 'source_id')
             ->havingRaw('SUM(unplaced_change) > 0 OR SUM(unplaced_free_change) > 0')
-            ->select(DB::raw("REPLACE(REPLACE(source_type, ':cancel', ''), ':free', '') as paper"), 'source_id')
-            ->get()
+            ->select(DB::raw("REPLACE(REPLACE(source_type, ':cancel', ''), ':free', '') as paper"), 'source_id'), 'papers')
             ->count();
     }
 }

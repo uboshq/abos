@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * চাবিটা স্থির, লেবেলটা নয় — লেবেল বদলালে পুরনো মানগুলো ঠিকই থাকে,
  * কিন্তু চাবি বদলালে ওগুলো কোন ঘরের তা আর বলা যেত না।
+ *
+ * @property array<array-key, mixed>|null $options  cast 'array' — JSON-এ যা-ই আছে; [[optionList()]] লেখাগুলো বেছে নেয়
  */
 class CustomField extends Model
 {

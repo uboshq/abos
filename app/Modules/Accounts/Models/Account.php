@@ -668,7 +668,7 @@ class Account extends Model implements Drillable, IsAMasterRecord
         $running = new RunningBalance($opening);
 
         foreach ($entries as $entry) {
-            $entry->running_balance = $running->add($entry->debit, $entry->credit);
+            $entry->setAttribute('running_balance', $running->add($entry->debit, $entry->credit));
         }
     }
 

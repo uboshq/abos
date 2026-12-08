@@ -20,6 +20,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * মঞ্জুর হলে দিনগুলো হাজিরার খাতায় "ছুটি" হয়ে বসে যায় — নাহলে ছুটিতে
  * থাকা লোকটাকে অনুপস্থিত দেখাত, আর বেতন থেকে কাটা যেত।
+ *
+ * @property \Illuminate\Support\Carbon $from_date
+ * @property \Illuminate\Support\Carbon $to_date
+ * @property \Illuminate\Support\Carbon|null $expected_delivery_date
+ * @property \Illuminate\Support\Carbon|null $actual_delivery_date
+ * @property \Illuminate\Support\Carbon|null $decided_at
  */
 class LeaveApplication extends Model
 {

@@ -12,7 +12,12 @@ use App\Modules\Inventory\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** ক্রয় ফেরতের একটা লাইন। */
+/**
+ * ক্রয় ফেরতের একটা লাইন।
+ *
+ * @property numeric-string|null $entered_qty   ⓘ HasEnteredPack পড়ে (decimal:4)
+ * @property int|null $entered_unit_id
+ */
 class PurchaseReturnLine extends Model
 {
     use BelongsToCompany;

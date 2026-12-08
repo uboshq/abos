@@ -42,7 +42,7 @@ final class GoodsReceived extends DomainEvent
             publicId: (string) $receipt->public_id,
             payload: [
                 'document_no' => (string) $receipt->document_no,
-                'received_on' => (string) $receipt->trx_date?->toDateString(),
+                'received_on' => (string) $receipt->trx_date->toDateString(),
 
                 /*
                  * চলাচলের সারিগুলোর জোড়ার চাবি — উপরের ব্যাখ্যা।

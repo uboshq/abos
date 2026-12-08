@@ -26,6 +26,8 @@ use Illuminate\Support\Carbon;
  *
  * শাখার নিজের দায়বদ্ধতা দরকার হলে সেটা আলাদা জিনিস — "আমার মাস শেষ"
  * বলে চিহ্ন দেওয়া, তালা নয়।
+ *
+ * @property \Illuminate\Support\Carbon|null $locked_at
  */
 class PeriodLock extends Model
 {

@@ -148,7 +148,7 @@ final class BackupDashboard implements ProvidesDashboard
             ->whereIn('status', ['success', 'partial', 'local_only', 'failed'])
             ->withExists(['verifications as restore_tested' => fn ($q) => $q->where('kind', 'test_restore')->where('status', 'passed')])
             ->get();
-        $recent = $runs->filter(fn (BackupRun $r) => $r->started_at !== null && $r->started_at->greaterThanOrEqualTo($from))->values();
+        $recent = $runs->filter(fn (BackupRun $r) => $r->started_at->greaterThanOrEqualTo($from))->values();
 
         // ক্যালেন্ডার — শনিবার থেকে, আজ পর্যন্ত (29–35 দিন)
         $safeDays = $runs->filter(fn (BackupRun $r) => $r->status === 'success')->map(fn (BackupRun $r) => $r->started_at->toDateString())->flip();
@@ -346,7 +346,7 @@ final class BackupDashboard implements ProvidesDashboard
             label: __('backup::dashboard.runs_list'),
             columns: [
                 ['key' => 'when', 'label' => __('backup::screen.col_when'), 'width' => '10rem',
-                    'render' => fn (BackupRun $r) => $r->started_at?->format('d M Y, H:i') ?? '—'],
+                    'render' => fn (BackupRun $r) => $r->started_at->format('d M Y, H:i')],
                 ['key' => 'how', 'label' => __('backup::screen.col_how'), 'width' => '8rem',
                     'render' => fn (BackupRun $r) => match ($r->triggered_by ?? 'schedule') {
                         'manual' => __('backup::screen.trigger_manual'),

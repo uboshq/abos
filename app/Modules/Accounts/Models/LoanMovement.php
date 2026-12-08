@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * খতিয়ানে ঋণ নিজে বসে না, এই সারিগুলো বসে। কারণটা মাইগ্রেশনে লেখা:
  * ঋণ একটা চুক্তি, ঘটনা নয়।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
  */
 class LoanMovement extends Model implements Drillable
 {

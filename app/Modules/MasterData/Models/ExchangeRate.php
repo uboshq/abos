@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * পুরনো সারি বদলানো হয় না — নতুন তারিখে নতুন সারি বসে। তাই গত মাসের
  * বিলটা আজ খুললেও ওই মাসের হারেই দেখা যায়, আর "হারটা কে কবে বদলাল"
  * প্রশ্নের উত্তর টেবিলেই থাকে।
+ *
+ * @property \Illuminate\Support\Carbon $effective_from
  */
 class ExchangeRate extends Model
 {

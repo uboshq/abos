@@ -221,7 +221,7 @@ class AccountsSettingsController extends Controller implements HasMiddleware
 
         return array_filter(
             $this->settings->definitions(),
-            fn (array $d) => ($d['module'] ?? null) === 'accounts' && ($mayHideScreens || ! ($d['menu'] ?? false)),
+            fn (array $d) => $d['module'] === 'accounts' && ($mayHideScreens || ! ($d['menu'] ?? false)),
         );
     }
 }

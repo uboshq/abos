@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⭐ এক মাসের এক শাখার গ্র্যাচুইটি সঞ্চিতি — মাস-শেষের দায় আর তা মেলাতে বসা অঙ্ক (fe, ২১ অক্টোবর ২০২৬, দফা ৮; [[Gratuity]])।
  *
  * ⓘ খাতার দাখিলার উৎস — `source_type` = [[Gratuity::SOURCE_TYPE]], `source_id` = এই সারি।
+ *
+ * @property \Illuminate\Support\Carbon $month
  */
 class GratuityProvision extends Model implements Drillable
 {
@@ -67,6 +69,6 @@ class GratuityProvision extends Model implements Drillable
 
     public function drillRoute(): array
     {
-        return ['hr.gratuity.report', ['on' => $this->month?->copy()->endOfMonth()->toDateString()]];
+        return ['hr.gratuity.report', ['on' => $this->month->copy()->endOfMonth()->toDateString()]];
     }
 }

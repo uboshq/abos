@@ -37,7 +37,9 @@ use RuntimeException;
 final class LocalDestination implements Destination
 {
     /**
-     * @param  array{path: string, label?: string}  $config
+     * ⓘ ঘরগুলো ডাটাবেসের গন্তব্য-সারির JSON থেকে আসে ([[DestinationFactory::make()]]) — path না-ও থাকতে পারে, তাই নিচে ?? ''।
+     *
+     * @param  array{path?: string, label?: string}  $config
      */
     public function __construct(private readonly array $config) {}
 

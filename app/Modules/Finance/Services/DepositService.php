@@ -912,7 +912,7 @@ final class DepositService
          * সম্পদ বসে আছে যা ব্যবসার নয়। ততদিনে ওই সংখ্যাটা দিয়ে ঋণের
          * আবেদন হয়ে গেছে।
          */
-        if ($kind->personal_only && ($data['held_by'] ?? '') === Deposit::BUSINESS) {
+        if ($kind->personal_only && $data['held_by'] === Deposit::BUSINESS) {
             throw ValidationException::withMessages([
                 'held_by' => __('finance::validation.kind_is_personal_only', ['kind' => $kind->name()]),
             ]);

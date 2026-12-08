@@ -22,6 +22,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *   `awaiting`  — সইয়ের অপেক্ষায়; বাক্স এখনো আগের জনের
  *   `confirmed` — নতুন জন দায় নিয়েছেন
  *   `cancelled` — সই ফেরত বা বাতিল; বাক্স আগের জনেরই
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $confirmed_at
  */
 class TillHandover extends Model
 {

@@ -40,6 +40,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * ঘরে (`a` · `b` · `c`) রাখলে ধরন বদলালে অর্থ বদলাত কিন্তু সংখ্যা থেকে
  * যেত — নকশার নমুনায় ঠিক সেটাই ঘটেছিল, আর গ্যারান্টির হিসাব দাঁড়িয়েছিল
  * ৩ লক্ষ ৬০ হাজার কোটি টাকা।
+ *
+ * @property \Illuminate\Support\Carbon $sanctioned_on
+ * @property \Illuminate\Support\Carbon|null $renews_on
+ * @property \Illuminate\Support\Carbon|null $first_instalment_on
+ * @property \Illuminate\Support\Carbon|null $last_statement_on
+ * @property \Illuminate\Support\Carbon|null $closed_on
  */
 class BankFacility extends Model implements Drillable, \App\Core\Contracts\AcceptsVouchers
 {

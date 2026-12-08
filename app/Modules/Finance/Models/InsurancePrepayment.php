@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⓘ টাকা খাতায় থাকে ভাউচারে (Dr 1136 অগ্রিম বীমা / Cr পরিশোধ ভাউচারের খরচের খাত), আর পরের মাসের প্রথম দিনে উল্টো
  * ভাউচারে ফেরে; এই সারি বলে কোন মাস, মেয়াদের কত দিন বাকি, কত — যাতে একই মাস দুবার না বসে। ⓘ কে বসাল আর কবে —
  * `created_by` আর নিরীক্ষার খাতা ([[IsAudited]])।
+ *
+ * @property \Illuminate\Support\Carbon $for_month
  */
 class InsurancePrepayment extends Model implements Drillable
 {

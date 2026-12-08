@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * ⛔ সরাসরি `update()` নয় — ধাপ বদলায় কেবল [[DeliveryStageService]]
  * দিয়ে, কারণ বদলের নিয়ম ও ইতিহাসের সারি ওখানেই একসাথে বসে।
+ *
+ * @property \Illuminate\Support\Carbon|null $stage_at
  */
 class DeliveryState extends Model
 {

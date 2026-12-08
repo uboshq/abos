@@ -17,6 +17,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⛔ `system` ঠিকানা (no-reply@) কখনো মোছা যায় না; চালু ঠিকানা সরাসরি মোছে না — আগে বন্ধ।
  * ⛔ মোছা মানে `deleting` — 30 দিন রাখা, এর মধ্যে ফেরানো যায়; তারপর ব্যাকআপ কপি রেখে সার্ভার থেকে মোছে ([[TidyMailAddresses]])।
  * ⓘ প্রতিটা বদল অডিটে (মালিক, ২৬ নভেম্বর ২০২৬): কে, কখন, আগে কী ছিল, পরে কী।
+ *
+ * @property \Illuminate\Support\Carbon|null $resume_on
+ * @property \Illuminate\Support\Carbon|null $delete_on
  */
 class MailAddress extends Model
 {

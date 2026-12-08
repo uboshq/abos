@@ -18,6 +18,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  *
  * ⛔ `secret` আর `oauth` তালাবদ্ধ (encrypted cast) — ডাটাবেস দেখেও পাসওয়ার্ড পড়া যায় না; `$hidden`-এ, তাই JSON-এ যায় না।
  * ⓘ কে দেখতে পারে — [[MailAccess]]; ব্যক্তিগত মেইল কেবল তার মালিক, অন্য কেউ (মালিকও) নয়।
+ *
+ * @property \Illuminate\Support\Carbon|null $expires_on
+ * @property \Illuminate\Support\Carbon|null $decided_at
+ * @property \Illuminate\Support\Carbon|null $checked_at
  */
 class MailAccount extends Model
 {

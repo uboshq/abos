@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *     ভাড়া আদায়         Dr নগদ/ব্যাংক  / Cr ১১২৫
  *     জামানত থেকে কাটা   Dr ২১৫৫        / Cr ১১২৫
  *     জামানত ফেরত        Dr ২১৫৫        / Cr নগদ/ব্যাংক
+ *
+ * @property \Illuminate\Support\Carbon $moved_on
  */
 class TenancyMove extends Model
 {

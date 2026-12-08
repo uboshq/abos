@@ -21,6 +21,8 @@ use Illuminate\Support\Carbon;
  * মাস শেষে টার্গেট নামিয়ে দিলে অর্জন হঠাৎ ১২০% দেখায়, আর কাগজে কোনো
  * চিহ্ন থাকে না। সংখ্যাটা ছোট, কিন্তু ওটার উপর মানুষের কমিশন ও
  * মূল্যায়ন ভর করে — তাই কে কবে কী বদলাল, সেটা লেখা থাকা দরকার।
+ *
+ * @property \Illuminate\Support\Carbon $month
  */
 class SalesTarget extends Model
 {

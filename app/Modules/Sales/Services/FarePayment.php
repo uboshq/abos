@@ -260,7 +260,7 @@ final class FarePayment
         $voucher = $this->vouchers->create(
             [
                 'type' => Voucher::EXPENSE,
-                'trx_date' => $paper->trx_date instanceof \DateTimeInterface ? $paper->trx_date->format('Y-m-d') : (string) $paper->trx_date,
+                'trx_date' => $paper->trx_date->format('Y-m-d'),
                 'branch_id' => $paper->branch_id,
                 'instrument' => $this->instrumentOf($account),
                 'instrument_no' => $paper->fare_reference,

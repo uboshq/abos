@@ -183,7 +183,7 @@ class CashTillController extends Controller implements HasMiddleware
         $running = new RunningBalance($opening);
 
         foreach ($ordered as $entry) {
-            $entry->running_balance = $running->add($entry->debit, $entry->credit);
+            $entry->setAttribute('running_balance', $running->add($entry->debit, $entry->credit));
         }
 
         return view('accounts::till.show', [

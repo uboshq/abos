@@ -24,6 +24,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * ⭐ এই সারিগুলোর আসল কাজ একটাই প্রশ্নের উত্তর দেওয়া: **ব্যাংক যা জানে
  * অথচ আমরা জানি না, সেটা কী** ([[unmatched]])।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $matched_at
  */
 class BankStatementLine extends Model
 {

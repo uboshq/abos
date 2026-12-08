@@ -34,7 +34,7 @@ trait BringsInLots
      */
     private function lotFor(object $line, ?string $supplierRef = null): ?Batch
     {
-        if (! ($line->product?->track_batch ?? false)) {
+        if (! ($line->product->track_batch ?? false)) {
             return null;
         }
 

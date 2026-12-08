@@ -25,6 +25,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * তাই `status` কেবল **সামগ্রিক রায়**, আর সত্যিটা থাকে
  * `destinations_ok` / `destinations_failed`-এ, গন্তব্য ধরে ধরে।
+ *
+ * @property \Illuminate\Support\Carbon $started_at
+ * @property \Illuminate\Support\Carbon|null $finished_at
  */
 class BackupRun extends Model
 {

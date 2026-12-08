@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⭐ দায়িত্বে থাকা কর্মী সম্পদটা বুঝে নিয়েছেন — কবে, কোন অবস্থায় (স্থায়ী সম্পদ ধাপ ৪)।
  *
  * ⓘ ইতিহাস: কর্মী বদলালে নতুন জনকে আবার স্বীকার করতে হয়; পুরনো সারি থাকে।
+ *
+ * @property \Illuminate\Support\Carbon $acknowledged_at
  */
 class AssetAcknowledgement extends Model
 {

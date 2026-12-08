@@ -754,7 +754,7 @@ final class MenuBuilder
         foreach ($this->registry->all() as $module) {
             foreach ($module->menu as $items) {
                 foreach ($items as $item) {
-                    if (isset($item['route']) && request()->routeIs($item['route'])) {
+                    if (request()->routeIs($item['route'])) {
                         return true;
                     }
                 }

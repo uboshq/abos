@@ -27,6 +27,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * লিখলে **সব কোম্পানির সারি ফিরত**, আর কেউ টের পেত না।
  *
  * ⭐ বিদ্যমান দুইটা কোয়েরি এখন দুইবার ছাঁকা হয় — খরচ নেই, ভুলের পথ বন্ধ।
+ *
+ * @property \Illuminate\Support\Carbon|null $settled_at
  */
 class ShipmentLine extends Model
 {

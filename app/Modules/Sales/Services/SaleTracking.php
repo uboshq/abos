@@ -723,7 +723,7 @@ final class SaleTracking
             'id' => (string) $sale->public_id,
             'no' => (string) ($sale instanceof DeliveryChallan && $sale->sale_no ? $sale->sale_no : $sale->document_no),
             'document_no' => (string) $sale->document_no,
-            'date' => $sale->trx_date?->toDateString(),
+            'date' => $sale->trx_date->toDateString(),
             'customer' => $sale->customer?->name(),
             'customer_point' => $sale->customer?->pointName(),
             // ⭐ শাখা — মালিক, ১৯ অক্টোবর ২০২৬ (স্থায়ী নিয়ম): "গ্রাহকের নামের পাশে পয়েন্ট দিতে হবে অবশ্যই, সব জায়গায়, আর শাখার নামও দিতে হবে" ([[Customer::branchName()]]); ⓘ পুরনো অ্যাপ বাড়তি ঘর উপেক্ষা করে

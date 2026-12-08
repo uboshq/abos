@@ -20,7 +20,7 @@ final class LastSaleRates
     private const LOOK_BACK = 200;
 
     /**
-     * @return array<string, array{rate: string, onDate: string, invoiceNo: string}>
+     * @return array<int, array{rate: string, onDate: string, invoiceNo: string}>
      */
     public function forCustomer(int $customerId): array
     {
@@ -45,7 +45,7 @@ final class LastSaleRates
 
                 $rates[$key] = [
                     'rate' => bcadd((string) $line->rate, '0', 2),
-                    'onDate' => (string) $invoice->trx_date?->format('d-m-Y'),
+                    'onDate' => (string) $invoice->trx_date->format('d-m-Y'),
                     'invoiceNo' => (string) $invoice->document_no,
                 ];
             }

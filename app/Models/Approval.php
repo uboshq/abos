@@ -18,7 +18,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 
-/** একটা অনুমোদনের অনুরোধ। polymorphic — যেকোনো ডকুমেন্টে বসে। */
+/**
+ * একটা অনুমোদনের অনুরোধ। polymorphic — যেকোনো ডকুমেন্টে বসে।
+ *
+ * @property array<string, mixed>|null $payload  cast 'array'
+ */
 class Approval extends Model implements Drillable, \App\Core\Contracts\GuardsFieldsPerRow
 {
     use BelongsToCompany;

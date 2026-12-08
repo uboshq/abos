@@ -299,17 +299,13 @@ final class InterestAccrualService
             return [0, '0', '0'];
         }
 
-        $from = $facility->sanctioned_on === null ? null : Carbon::parse($facility->sanctioned_on)->startOfDay();
+        $from = Carbon::parse($facility->sanctioned_on)->startOfDay();
 
         foreach ($this->facilities->datedSchedule($facility, $end)['rows'] ?? [] as $row) {
             if ($row['due_on'] !== null && $row['due_on'] <= $end->toDateString()) {
                 $due = Carbon::parse($row['due_on'])->startOfDay();
-                $from = $from === null || $due->gt($from) ? $due : $from;
+                $from = $due->gt($from) ? $due : $from;
             }
-        }
-
-        if ($from === null) {
-            return [0, '0', '0'];
         }
 
         $days = (int) $from->diffInDays($end);

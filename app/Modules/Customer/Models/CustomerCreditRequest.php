@@ -23,6 +23,10 @@ use Illuminate\Support\Carbon;
  * ⓘ দুই রকম: সাধারণ সীমা (`limit`), বা শেষ দিন পর্যন্ত অস্থায়ী সীমা (`temporary`)। সইয়ের আগে চলতি সীমা এক পয়সাও বদলায়
  * না ([[Customer::effectiveCreditLimit()]] কেবল গ্রাহকের সারি পড়ে)। সই পড়লে বসায় [[CreditLimitRequests::applySigned()]]।
  * ⛔ মোছে না — না হওয়া, ফিরিয়ে নেওয়া বা মেয়াদ পেরোনো অনুরোধও থাকে।
+ *
+ * @property \Illuminate\Support\Carbon|null $temp_until
+ * @property \Illuminate\Support\Carbon|null $decided_at
+ * @property \Illuminate\Support\Carbon|null $applied_at
  */
 class CustomerCreditRequest extends Model implements ShowsItselfForSigning
 {

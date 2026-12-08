@@ -15,6 +15,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⭐ প্রসবের আসল দিনের অনুরোধ — সই পড়লে মাতৃত্বকালীন ছুটির শেষ দিন সরে (ধারা ৪৫, ৪৭; [[MaternityDeliveryService]]; a6, ২১ অক্টোবর ২০২৬)।
  *
  * ⓘ অবস্থা: সইয়ের অপেক্ষায় (`pending`) · অনুমোদিত (`approved`) · প্রত্যাখ্যাত (`rejected`)। অডিট মডেলের ঘটনা থেকে।
+ *
+ * @property \Illuminate\Support\Carbon $actual_delivery_date
+ * @property \Illuminate\Support\Carbon $old_to_date
+ * @property \Illuminate\Support\Carbon $new_to_date
+ * @property \Illuminate\Support\Carbon|null $decided_at
  */
 class MaternityDelivery extends Model
 {

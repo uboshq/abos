@@ -19,6 +19,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * ⓘ অডিট-খাতায় প্রতিটা দর-বদল বসে ([[IsAudited]]), তাই ইতিহাসের আলাদা টেবিল নেই — [[SalePriceBook::history()]]-এর
  * একই কারণে। ⚠️ মেয়াদ বদলালে নতুন সারি (নতুন `valid_from`), পুরনোটা থাকে; দর কোনটা খাটবে তা [[SalesPrice]] বলে।
+ *
+ * @property \Illuminate\Support\Carbon $valid_from
+ * @property \Illuminate\Support\Carbon|null $valid_to
  */
 final class PriceListItem extends Model
 {

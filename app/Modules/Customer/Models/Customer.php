@@ -334,7 +334,7 @@ class Customer extends Model implements AuthenticatableContract, Drillable, IsAM
      * জরুরি, তাই ঝুঁকি আগে। label/severity ভান্ডার ([[ConductType]])
      * থেকে গোনা — লোড করা সম্পর্কের উপর, তাই বাড়তি কোনো কোয়েরি নেই।
      *
-     * @return Collection<int, array{label: string, severity: string, recorded_at: Carbon|null}>
+     * @return Collection<int, array{label: string, severity: string, recorded_at: Carbon}>
      */
     public function activeConduct(?string $locale = null): Collection
     {

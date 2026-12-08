@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⓘ সাপ্তাহিক ছুটি এখানে নেই — সেটা সেটিং `hr.weekly_off` ([[WorkCalendar]])। ⓘ নাম একটা ঘরে, দুই ভাষার আলাদা ঘর নয়: "বিজয় দিবস"
  * প্রতি বছর একই নামে ফেরে, তাই নামে নকল-পাহারা অর্থহীন; পাহারা তারিখ আর শাখায় ([[HolidayController]])।
  * ⓘ অডিট মডেলের ঘটনা থেকে ([[IsAudited]]) — বসানো, বদলানো, মোছা তিনটাই খাতায়।
+ *
+ * @property \Illuminate\Support\Carbon $holiday_date
  */
 class Holiday extends Model
 {

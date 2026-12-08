@@ -162,7 +162,7 @@ class PurchasePrintController extends Controller implements HasMiddleware
             $lineTotal = bcadd($lineTotal, (string) $line->amount, 4);
 
             $lines[] = [
-                'code' => (string) ($line->product?->code ?? ''),
+                'code' => (string) ($line->product->code ?? ''),
                 'name' => (string) ($line->product?->name() ?? ''),
                 'lot' => (string) ($line->batch_no ?? ''),
                 'qty' => $this->qty($qty),
@@ -192,14 +192,14 @@ class PurchasePrintController extends Controller implements HasMiddleware
             'branch' => [
                 'name' => (string) ($branch?->name() ?? ''),
                 'address' => (string) (app()->getLocale() === 'bn' ? ($branch?->address_bn ?: $branch?->address_en) : $branch?->address_en),
-                'phone' => (string) ($branch?->phone ?? ''),
+                'phone' => (string) ($branch->phone ?? ''),
             ],
             'supplier' => [
                 'name' => (string) ($bill->supplier?->name() ?? ''),
                 'address' => (string) (app()->getLocale() === 'bn' ? ($bill->supplier?->address_bn ?: $bill->supplier?->address_en) : $bill->supplier?->address_en),
-                'phone' => (string) ($bill->supplier?->phone ?? ''),
+                'phone' => (string) ($bill->supplier->phone ?? ''),
             ],
-            'warehouse' => (string) ($bill->warehouse?->name_en ?? ''),
+            'warehouse' => (string) ($bill->warehouse->name_en ?? ''),
             'lines' => $lines,
             'qty_total' => $this->qty($qtyTotal),
             'free_total' => $blank($freeTotal) ? '' : $this->qty($freeTotal),
@@ -218,7 +218,7 @@ class PurchasePrintController extends Controller implements HasMiddleware
             ] : [],
             'words' => $price ? AmountInWords::of(Money::round($bill->total), app()->getLocale()) : '',
             'note' => trim((string) ($bill->narration ?? '')),
-            'prepared_by' => (string) ($bill->creator?->name ?? ''),
+            'prepared_by' => (string) ($bill->creator->name ?? ''),
         ];
     }
 
@@ -355,7 +355,7 @@ class PurchasePrintController extends Controller implements HasMiddleware
             // যে প্যাকে লেখা হয়েছিল সেটাই কাগজে — সরবরাহকারীর বিলের
             // সাথে মেলাতে গেলে "১০ বাক্স" খুঁজতে হয়, "১০০০ পিস" নয়
             $row = [
-                'name' => trim(($line->product?->code ?? '').' '.($line->product?->name() ?? '')),
+                'name' => trim(($line->product->code ?? '').' '.($line->product?->name() ?? '')),
                 'qty' => $this->qty($line->packedQty($qtyField)),
                 'unit' => $line->packedUnitName(),
 
@@ -459,14 +459,14 @@ class PurchasePrintController extends Controller implements HasMiddleware
          * বা ফেরতের কাগজ ছাপলে হুবহু বৈধ একটা কাগজ বেরোত, আর সেটা
          * দেখিয়ে সরবরাহকারীর কাছে দাবি করা যেত।
          */
-        $cancelled = ($document?->status ?? null) === DocumentStatus::CANCELLED;
+        $cancelled = ($document->status ?? null) === DocumentStatus::CANCELLED;
 
         if ($cancelled) {
             $doc = $doc->withNotice(__('core.print.cancelled_notice'));
         }
 
         // ⛔ খসড়া ক্রয়ের কাগজেও "খসড়া" — পাকা কাগজের মতো ছাপা হত (পুনঃঅডিট ৯ অক্টোবর ২০২৬, ছাপা ১০)
-        $draft = ($document?->status ?? null) === DocumentStatus::DRAFT;
+        $draft = ($document->status ?? null) === DocumentStatus::DRAFT;
 
         if ($draft) {
             $doc = $doc->withNotice(__('core.print.draft_paper_notice'));
@@ -499,7 +499,7 @@ class PurchasePrintController extends Controller implements HasMiddleware
         $asFile = $request->boolean('download');
 
         $this->trail->record(
-            $kind, (int) ($document?->id ?? 0), $paper,
+            $kind, (int) ($document->id ?? 0), $paper,
             $asFile ? DocumentDelivery::DOWNLOADED : DocumentDelivery::PRINTED,
             $documentNo,
         );

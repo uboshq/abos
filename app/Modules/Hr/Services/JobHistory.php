@@ -10,7 +10,7 @@ use App\Modules\Hr\Models\Employee;
 use App\Modules\MasterData\Models\Department;
 use App\Modules\MasterData\Models\Designation;
 use App\Modules\MasterData\Models\EmploymentType;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 
 /**
  * চাকরির ইতিহাস — প্রোফাইলের সময়রেখা, মালিকের অনুমোদিত নকশা (৪ নম্বর), ২ অক্টোবর ২০২৬।
@@ -38,7 +38,7 @@ final class JobHistory
     /**
      * নতুন থেকে পুরনো।
      *
-     * @return list<array{date: Carbon, field: string, from: ?string, to: ?string, by: ?string}>
+     * @return list<array{date: CarbonInterface, field: string, from: ?string, to: ?string, by: ?string}>
      */
     public function of(Employee $employee): array
     {

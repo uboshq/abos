@@ -9,6 +9,7 @@ use App\Models\AuditTrail;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Collection;
 
 /**
@@ -273,7 +274,8 @@ final class TimeMachine
         $query = $type::query();
 
         if (in_array(SoftDeletes::class, class_uses_recursive($type), true)) {
-            $query->withTrashed();
+            // ≡ withTrashed(): SoftDeletingScope's macro is exactly this call
+            $query->withoutGlobalScope(SoftDeletingScope::class);
         }
 
         return $query->find($id)?->getAttributes();

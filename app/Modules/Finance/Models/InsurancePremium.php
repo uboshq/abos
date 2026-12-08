@@ -20,6 +20,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * `against_type=insurance_premium` নিয়ে, আর ভাউচার পোস্ট হলে
  * [[App\Modules\Accounts\Services\VoucherService]] `drill_sources` দিয়ে
  * ক্লাসটা খুঁজে [[settleWith()]] ডাকে — পোস্টিংয়ের একই লেনদেনে।
+ *
+ * @property \Illuminate\Support\Carbon $period_from
+ * @property \Illuminate\Support\Carbon $period_to
+ * @property \Illuminate\Support\Carbon|null $posted_at
  */
 class InsurancePremium extends Model implements Drillable, SettledByAVoucher, \App\Core\Contracts\SettlementTerms
 {

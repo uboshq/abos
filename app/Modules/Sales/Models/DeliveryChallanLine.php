@@ -14,7 +14,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** চালানের একটা লাইন — এক পণ্য, যত গেল। */
+/**
+ * চালানের একটা লাইন — এক পণ্য, যত গেল।
+ *
+ * @property numeric-string|null $entered_qty   ⓘ HasEnteredPack পড়ে (decimal:4)
+ * @property int|null $entered_unit_id
+ */
 class DeliveryChallanLine extends Model
 {
     use BelongsToCompanyThroughParent;

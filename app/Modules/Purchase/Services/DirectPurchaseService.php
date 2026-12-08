@@ -1010,8 +1010,8 @@ final class DirectPurchaseService
              * ⓘ দুই জায়গায় দুই নিয়ম হলে পর্দা এক সংখ্যা দেখাত আর খাতায়
              * আরেকটা বসত, আর কেউ বলতে পারত না কোনটা সত্যি।
              */
-            'tax_rate' => (float) ($product->tax?->rate ?? 0),
-            'tax_inclusive' => (bool) ($product->tax?->is_inclusive ?? false),
+            'tax_rate' => (float) ($product->tax->rate ?? 0),
+            'tax_inclusive' => (bool) ($product->tax->is_inclusive ?? false),
         ];
     }
 

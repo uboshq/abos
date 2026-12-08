@@ -21,6 +21,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * ধরনটা বেতনের হিসাবে ঢোকে: দৈনিক কর্মীর বেতন হাজিরার সাথে বাঁধা,
  * স্থায়ী কর্মীর নয়। তাই এটা কেবল একটা লেবেল নয়।
+ *
+ * @property string $code
+ * @property string $name_en
+ * @property string|null $name_bn
  */
 class EmploymentType extends Model implements Drillable
 {

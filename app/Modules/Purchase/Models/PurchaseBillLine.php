@@ -14,6 +14,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * বিলের একটা লাইন।
+ *
+ * @property numeric-string|null $entered_qty   ⓘ HasEnteredPack পড়ে (decimal:4)
+ * @property int|null $entered_unit_id
+ * @property numeric-string|null $tax_variance  (decimal:4) হাতে দেওয়া কর, পণ্যের হার থেকে কতটা সরে
  */
 class PurchaseBillLine extends Model
 {

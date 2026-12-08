@@ -931,9 +931,7 @@ class BankFacilityService
             return Carbon::parse($facility->first_instalment_on);
         }
 
-        return $facility->sanctioned_on === null
-            ? null
-            : Carbon::parse($facility->sanctioned_on)->addMonthNoOverflow();
+        return Carbon::parse($facility->sanctioned_on)->addMonthNoOverflow();
     }
 
     /**

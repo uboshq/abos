@@ -22,6 +22,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * ধাপ একটা ডিফল্ট দেয় ("প্রস্তাব" = ৪০%), কিন্তু বিক্রয়কর্মী জানেন এই
  * দোকানটা প্রায় নিশ্চিত। ⓘ ধাপ বদলালে সম্ভাবনা ধাপেরটায় ফেরে; হাতে
  * বদলালে সেটাই থাকে। পাইপলাইনের ওজন-করা অঙ্ক এই ঘর থেকেই গোনা।
+ *
+ * @property \Illuminate\Support\Carbon|null $expected_close_date
+ * @property \Illuminate\Support\Carbon|null $closed_at
  */
 class Opportunity extends Model
 {

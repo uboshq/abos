@@ -23,6 +23,10 @@ use Illuminate\Support\Carbon;
  * ⛔ এই সারি দিয়ে সিস্টেমের আর কোথাও ঢোকা যায় না — না তালিকায়, না
  * অন্য গ্রাহকের কাগজে, না লগইনের পর্দায়। যে রুট আর প্যারামিটার এখানে
  * লেখা, কেবল সেটাই আঁকা হয়।
+ *
+ * @property \Illuminate\Support\Carbon $expires_at
+ * @property \Illuminate\Support\Carbon|null $revoked_at
+ * @property \Illuminate\Support\Carbon|null $last_opened_at
  */
 class DocumentShare extends Model
 {

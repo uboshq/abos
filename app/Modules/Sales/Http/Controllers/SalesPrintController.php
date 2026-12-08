@@ -380,11 +380,11 @@ class SalesPrintController extends Controller implements HasMiddleware
          * (মেয়াদ বিলের তারিখের পরে → CREDIT, নাহলে CASH)। ⚠️ দুইটাই কাগজের নিজের কথা —
          * বকেয়া দেখে আন্দাজ নয়: পরে শোধ হওয়া বাকির বিল তখনো CREDIT থাকে।
          */
-        $term = (string) ($challan?->payment_term ?? '');
+        $term = (string) ($challan->payment_term ?? '');
         $credit = match (true) {
             in_array($term, ['cash', 'cod'], true) => false,
             $term !== '' => true,
-            default => $invoice->due_on !== null && $invoice->trx_date !== null
+            default => $invoice->due_on !== null
                 && $invoice->due_on->greaterThan($invoice->trx_date),
         };
         $type = __('sales::print.classic.'.($credit ? 'credit' : 'cash'), [], 'en');
@@ -455,14 +455,14 @@ class SalesPrintController extends Controller implements HasMiddleware
                 'name' => (string) ($customer?->name($paperLocale) ?? ''),
                 // ⭐ "পয়েন্ট · শাখা" — এক লাইনে, কাগজের মাপ অক্ষত ([[PaperPlace::of()]]; মালিক, ১৯ অক্টোবর ২০২৬)
                 'point' => PaperPlace::of($customer, $point),
-                'phone' => (string) ($customer?->phone ?? ''),
+                'phone' => (string) ($customer->phone ?? ''),
                 'address' => (string) ($customer?->address($paperLocale) ?? ''),
             ],
             'transport' => [
-                'carrier' => (string) ($challan?->carrier_name ?? ''),
+                'carrier' => (string) ($challan->carrier_name ?? ''),
                 // ⓘ ড্রাইভারের নাম — চালানে ছিল, বিলে আসত না ("Special for DB", মালিক, ৩ অক্টোবর ২০২৬)
-                'driver_name' => (string) ($challan?->driver_name ?? ''),
-                'driver_phone' => (string) ($challan?->driver_phone ?? ''),
+                'driver_name' => (string) ($challan->driver_name ?? ''),
+                'driver_phone' => (string) ($challan->driver_phone ?? ''),
                 'vehicle' => $vehicle,
                 'delivery_date' => $challan === null
                     ? ''
@@ -471,9 +471,9 @@ class SalesPrintController extends Controller implements HasMiddleware
             'bill' => [
                 'bill_date' => DateFormat::format($invoice->trx_date),
                 'bill_no' => (string) $invoice->document_no,
-                'order_no' => (string) ($challan?->order?->document_no ?? ''),
+                'order_no' => (string) ($challan?->order->document_no ?? ''),
                 'type' => $type,
-                'created_by' => (string) ($invoice->creator?->name ?? ''),
+                'created_by' => (string) ($invoice->creator->name ?? ''),
             ],
             // ⓘ ছাপা লাইন ধরে — একই পণ্যের লট-সারি মিলে এক লাইন ([[classicItems()]])
             'total_items' => (string) count($items['rows']),
@@ -552,7 +552,7 @@ class SalesPrintController extends Controller implements HasMiddleware
 
             $qty = $line->packedQty('qty');
 
-            $freeBase = (string) ($line->free_qty ?? $line->challanLine?->free_qty ?? '0');
+            $freeBase = (string) ($line->free_qty ?? $line->challanLine->free_qty ?? '0');
             $free = $line->wasEnteredInAPack() && bccomp((string) $line->qty, '0', 6) !== 0
                 ? bcdiv(bcmul($freeBase, (string) $line->entered_qty, 8), (string) $line->qty, 4)
                 : $freeBase;
@@ -572,12 +572,12 @@ class SalesPrintController extends Controller implements HasMiddleware
 
             $rate = $line->packedRate('rate', 'qty');
             $key = $line->product_id.'|'.$short.'|'.$rate;
-            $lot = (string) ($line->challanLine?->batch?->batch_no ?? '');
+            $lot = (string) ($line->challanLine?->batch->batch_no ?? '');
 
             if (! isset($merged[$key])) {
                 $merged[$key] = [
                     'name' => (string) ($line->product?->name($locale) ?? ''),
-                    'code' => $showCode ? (string) ($line->product?->code ?? '') : '',
+                    'code' => $showCode ? (string) ($line->product->code ?? '') : '',
                     'lots' => [],
                     'short' => $short,
                     'rate' => $rate,
@@ -859,9 +859,9 @@ class SalesPrintController extends Controller implements HasMiddleware
             'group' => '',
         ], LoadingSheetController::productTotals($shipment));
 
-        $byChallan = $shipment->lines->map(fn ($tripLine) => trim(($tripLine->challan?->document_no ?? '').' · '
+        $byChallan = $shipment->lines->map(fn ($tripLine) => trim(($tripLine->challan->document_no ?? '').' · '
             .($tripLine->challan?->customer?->nameWithPoint() ?? '')).' — '
-            .($tripLine->challan?->lines ?? collect())->map(fn ($l) => $l->product?->name().' '.$this->qty(bcadd((string) $l->delivered_qty, (string) ($l->free_qty ?? '0'), 4)))->implode(', '))
+            .($tripLine->challan->lines ?? collect())->map(fn ($l) => $l->product?->name().' '.$this->qty(bcadd((string) $l->delivered_qty, (string) ($l->free_qty ?? '0'), 4)))->implode(', '))
             ->implode(' | ');
 
         $doc = new PrintableDocument(
@@ -875,7 +875,7 @@ class SalesPrintController extends Controller implements HasMiddleware
                 'sales::field.driver_phone' => (string) ($shipment->driver_phone ?? ''),
                 'sales::field.carrier_name' => (string) ($shipment->carrier_name ?? ''),
                 'sales::loading.challan_list' => $shipment->lines
-                    ->map(fn ($l) => trim(($l->challan?->document_no ?? '').' '.($l->challan?->customer?->nameWithPoint() ?? '')))
+                    ->map(fn ($l) => trim(($l->challan->document_no ?? '').' '.($l->challan?->customer?->nameWithPoint() ?? '')))
                     ->implode(' · '),
             ],
             lines: $products,
@@ -927,7 +927,7 @@ class SalesPrintController extends Controller implements HasMiddleware
                 'sales::gate_pass.column.challan' => $challan->document_no,
                 'sales::field.customer' => $challan->customer?->nameWithPoint() ?? '',
                 ...$transport,
-                'sales::gate_pass.column.issued_by' => trim(($gatePass->issuer?->name ?? '').' · '.DateFormat::format($gatePass->issued_at), ' ·'),
+                'sales::gate_pass.column.issued_by' => trim(($gatePass->issuer->name ?? '').' · '.DateFormat::format($gatePass->issued_at), ' ·'),
             ],
             lines: $this->freeOnItsOwnLine($challan, $this->productLines(
                 $challan->lines,
@@ -1305,8 +1305,8 @@ class SalesPrintController extends Controller implements HasMiddleware
 
         foreach ($invoice->receiptVouchers()->with('lines.account')->get() as $voucher) {
             $rows[] = [
-                'ref' => (string) $voucher->document_no,
-                'date' => $voucher->trx_date,
+                'ref' => (string) $voucher->getAttribute('document_no'),
+                'date' => $voucher->getAttribute('trx_date'),
 
                 /*
                  * ⓘ "কোন পথে" — খাতার নাম, কারণ ওটাই মানুষ চেনে
@@ -1315,7 +1315,7 @@ class SalesPrintController extends Controller implements HasMiddleware
                  */
                 'method' => $this->methodOf($voucher),
                 'narration' => (string) ($voucher->narration ?? ''),
-                'amount' => (string) $voucher->amount,
+                'amount' => (string) $voucher->getAttribute('amount'),
             ];
         }
 
@@ -1476,7 +1476,7 @@ class SalesPrintController extends Controller implements HasMiddleware
     private function watermarkFor(?object $document): ?string
     {
         return match (true) {
-            ($document?->status ?? null) === DocumentStatus::CANCELLED => __('core.print.cancelled_watermark'),
+            ($document->status ?? null) === DocumentStatus::CANCELLED => __('core.print.cancelled_watermark'),
             $this->isDraftMoney($document) || $this->isDraftPaper($document) => __('core.print.draft_watermark'),
             default => null,
         };
@@ -1762,7 +1762,7 @@ class SalesPrintController extends Controller implements HasMiddleware
              * নাহলে গুদামের কাগজ থেকে কোডটা নীরবে উধাও হত, আর মাল
              * মেলানো হয় কোড ধরে, নাম ধরে নয়।
              */
-            'code' => (string) ($line->product?->code ?? ''),
+            'code' => (string) ($line->product->code ?? ''),
             'name' => (string) ($line->product?->name() ?? ''),
             'qty' => $this->qty($line->packedQty($qtyField)),
             'unit' => $line->packedUnitName(),
@@ -1862,18 +1862,18 @@ class SalesPrintController extends Controller implements HasMiddleware
             ];
         }
 
-        return array_values($out);
+        return $out;
     }
 
     /** সারির লট নম্বর — চালানের সারির নিজের, বা বিলের সারির চালান-সারির; লট না থাকলে খালি */
     private function lotNoOf(object $line): string
     {
         if ($line instanceof DeliveryChallanLine) {
-            return (string) ($line->batch?->batch_no ?? '');
+            return (string) ($line->batch->batch_no ?? '');
         }
 
         if ($line instanceof SalesInvoiceLine) {
-            return (string) ($line->challanLine?->batch?->batch_no ?? '');
+            return (string) ($line->challanLine?->batch->batch_no ?? '');
         }
 
         return '';
@@ -2210,7 +2210,7 @@ class SalesPrintController extends Controller implements HasMiddleware
          * বড়জোর দুইবার দাবি করা যায়, বাতিল কাগজ নিয়ে মাল নেওয়া যায়।
          * খসড়ার সাথে সংঘর্ষ নেই — খসড়া আর বাতিল একসাথে হয় না।
          */
-        $cancelled = ($document?->status ?? null) === DocumentStatus::CANCELLED;
+        $cancelled = ($document->status ?? null) === DocumentStatus::CANCELLED;
 
         if ($cancelled) {
             $doc = $doc->withNotice(__('core.print.cancelled_notice'));

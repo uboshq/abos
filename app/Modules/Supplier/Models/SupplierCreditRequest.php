@@ -19,6 +19,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ সইয়ের আগে চলতি সীমা এক পয়সাও বদলায় না, তাই দেয়াল ([[SupplierCreditWall]]) পুরনো সীমাতেই থামায়।
  * ⛔ মোছে না — না হওয়া বা বাতিল অনুরোধও থাকে।
+ *
+ * @property \Illuminate\Support\Carbon|null $decided_at
+ * @property \Illuminate\Support\Carbon|null $applied_at
  */
 class SupplierCreditRequest extends Model implements ShowsItselfForSigning
 {

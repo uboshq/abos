@@ -227,7 +227,7 @@ final class StockPhoneController extends Controller implements HasMiddleware
         return response()->json(['rows' => $counts->map(fn (StockCount $c) => [
             'id' => (string) $c->public_id,
             'no' => (string) $c->document_no,
-            'date' => $c->count_date?->toDateString(),
+            'date' => $c->count_date->toDateString(),
             'warehouse' => $c->warehouse?->name(),
             'lines' => $c->lines->map(fn ($l) => [
                 'product' => $l->product?->name(),

@@ -28,6 +28,17 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * নিশ্চিত হলে মালটা অর্ডারে ধরা পড়ে (Reserved): তাকেই থাকে, শুধু আর বেচা
  * যায় না। না ধরলে একই শেষ কার্টনটা দুইজনকে বেচা হত, আর ভুলটা ধরা পড়ত মাল
  * দিতে গিয়ে — ক্রেতার সামনে।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $deliver_on
+ *
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
+ * @property \Illuminate\Support\Carbon|null $submitted_at
+ * @property \Illuminate\Support\Carbon|null $approved_at
+ * @property \Illuminate\Support\Carbon|null $credit_held_at
+ * @property \Illuminate\Support\Carbon|null $credit_checked_at
+ * @property \Illuminate\Support\Carbon|null $depot_check_at
+ * @property \Illuminate\Support\Carbon|null $closed_at
  */
 class SalesOrder extends Model implements \App\Modules\Sales\Contracts\CounterSaleSource, Drillable
 {
@@ -178,7 +189,7 @@ class SalesOrder extends Model implements \App\Modules\Sales\Contracts\CounterSa
         return $query->where(function (Builder $q) use ($term) {
             $q->where('document_no', 'like', "%{$term}%")
                 ->orWhere('narration', 'like', "%{$term}%")
-                ->orWhereHas('customer', fn (Builder $c) => $c->search($term));
+                ->orWhereHas('customer', fn (Builder $c) => $c->scopes(['search' => [$term]]));
         });
     }
 

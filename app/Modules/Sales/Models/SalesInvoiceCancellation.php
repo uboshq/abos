@@ -24,6 +24,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * ([[SalesInvoiceCancellationService::confirm()]])।
  *
  * ⛔ গেট পাস হয়ে মাল বেরিয়ে গেলে এই কাগজ নয় — তখন ফেরত (SRT)। মাস বন্ধ থাকলেও নয়।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $confirmed_at
  */
 class SalesInvoiceCancellation extends Model implements Drillable
 {

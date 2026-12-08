@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property array<string, mixed> $proposed
  * @property array<string, mixed>|null $previous
+ *
+ * @property \Illuminate\Support\Carbon|null $decided_at
  */
 class PaymentChange extends Model implements ShownInOwnerSelfReport
 {

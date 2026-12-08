@@ -22,6 +22,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⓘ খাতার দাখিলার উৎস — `source_type` = [[FinalSettlements::SOURCE_TYPE]], `source_id` = এই সারি; বসে কেবল শেষ অনুমোদনে।
  *
  * @property array<string, mixed>|null $details
+ *
+ * @property \Illuminate\Support\Carbon $last_day
+ * @property \Illuminate\Support\Carbon|null $decided_at
  */
 class FinalSettlement extends Model implements ShownInOwnerSelfReport, Drillable
 {

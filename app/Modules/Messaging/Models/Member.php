@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $muted
  * @property int $delivered_id
  * @property int $read_id
+ *
+ * @property \Illuminate\Support\Carbon|null $joined_at
  */
 class Member extends Model
 {

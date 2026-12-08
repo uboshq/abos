@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ ব্যাংক একটা তারিখে যা বলে, কেবল সেটাই রাখা হয়; খাতার জের রাখা হয় না — প্রতিবার খাতা থেকে পড়া
  * ([[BankFacilityService::statementGaps()]]), যাতে দুই সংখ্যা কখনো আলাদা না হয়। টাকা নড়ে না।
+ *
+ * @property \Illuminate\Support\Carbon $statement_on
  */
 class FacilityStatement extends Model
 {

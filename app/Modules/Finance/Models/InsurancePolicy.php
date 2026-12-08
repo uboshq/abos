@@ -22,6 +22,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * ⓘ মেয়াদটা (`starts_on` → `ends_on`) সবসময় **চলতি** মেয়াদ; নবায়ন হলে
  * সামনে সরে। আগের মেয়াদগুলো থাকে প্রিমিয়ামের সারিতে ([[InsurancePremium]]),
  * তাই ইতিহাস হারায় না।
+ *
+ * @property \Illuminate\Support\Carbon $starts_on
+ * @property \Illuminate\Support\Carbon $ends_on
  */
 class InsurancePolicy extends Model
 {

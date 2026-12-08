@@ -24,6 +24,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * মিলে গেলে কোনো হিসাব হয় না। না মিললে পার্থক্যটা একটা জাবেদা হয়ে বসে,
  * কারণ খাতার সংখ্যাটা তখন মিথ্যা — আর মিথ্যা সংখ্যা রেখে দিলে পরদিনের
  * গণনাও ভুল হবে, আর কোন দিনের ভুল তা আর বলা যাবে না।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date  cast 'date', column NOT NULL
  */
 class CashCount extends Model implements Drillable
 {

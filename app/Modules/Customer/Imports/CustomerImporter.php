@@ -179,7 +179,7 @@ final class CustomerImporter implements Importer, ImportNeedsKeys
             'address_en' => $row['address'] ?: null,
             // ধরন না দিলে ডিফল্টটাই (পরিবেশক) — নাহলে ইমপোর্ট করা হাজার
             // গ্রাহক ধরনহীন বসত, আর ধরন ধরে রিপোর্ট তাঁদের কখনো গুনত না
-            'party_type_id' => $this->partyType($row['party_type'])?->id
+            'party_type_id' => $this->partyType($row['party_type'])->id
                 ?? PartyType::query()->for(PartyType::CUSTOMER)->where('is_default', true)->value('id'),
             'location_id' => $this->point((string) ($row['point'] ?? ''))?->id,
             'credit_limit' => $row['credit_limit'] !== '' ? $row['credit_limit'] : 0,
@@ -244,7 +244,7 @@ final class CustomerImporter implements Importer, ImportNeedsKeys
 
             // format() মিলিয়ে দেখা হয় কারণ Carbon "32/13/2026"-ও মেনে
             // নিয়ে পরের মাসে গড়িয়ে যায়, আর তখন ভুলটা নীরবে ঢুকত
-            if ($parsed !== false && $parsed->format($format) === $value) {
+            if ($parsed->format($format) === $value) {
                 return $parsed->startOfDay();
             }
         }

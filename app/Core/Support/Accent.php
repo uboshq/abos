@@ -48,7 +48,7 @@ final class Accent
      * "`dark` বলে কোনো ঘর নেই" — আর তখন সত্যিকারের ছাপার ভুলও ঐ একই
      * কথা শুনত, অর্থাৎ আলাদা করা যেত না।
      *
-     * @return array<string, array{label: string, swatch: string, ink: string, dark: string, dark_600: string, dark_ink: string, scale: array<string, string>, frame?: array{bg: string, ink: string, ink_muted: string, field: string, hover: string, border: string}}>
+     * @return array<string, array{label: string, swatch: string, ink: string, dark: string, dark_600: string, dark_ink: string, scale: array<int, string>, frame?: array{bg: string, ink: string, ink_muted: string, field: string, hover: string, border: string}}>
      */
     public static function all(): array
     {
@@ -511,7 +511,7 @@ final class Accent
         return isset(self::all()[$key]);
     }
 
-    /** @return array{label: string, swatch: string, scale: array<string, string>} */
+    /** @return array{label: string, swatch: string, ink: string, dark: string, dark_600: string, dark_ink: string, scale: array<int, string>, frame?: array{bg: string, ink: string, ink_muted: string, field: string, hover: string, border: string}} */
     public static function get(string $key): array
     {
         return self::all()[$key] ?? self::all()[self::DEFAULT];

@@ -184,7 +184,7 @@ class MoneyTransfer extends Model implements Drillable
     /** যেগুলো এই ব্যবহারকারীর গ্রহণের অপেক্ষায়। */
     public function scopeAwaiting(Builder $query, int $userId): Builder
     {
-        return $query->pending()->where('received_by', $userId);
+        return $query->scopes(['pending'])->where('received_by', $userId);
     }
 
     public function scopeSearch(Builder $query, ?string $term): Builder

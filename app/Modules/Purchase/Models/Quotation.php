@@ -29,6 +29,9 @@ use Illuminate\Support\Carbon;
  *
  * ⭐ তাই তুলনায় চারটা জিনিস পাশাপাশি: **মোট · সরবরাহের দিন · পরিশোধের
  * শর্ত · মেয়াদ**।
+ *
+ * @property \Illuminate\Support\Carbon $quoted_on
+ * @property \Illuminate\Support\Carbon|null $valid_until
  */
 class Quotation extends Model
 {

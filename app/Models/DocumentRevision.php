@@ -24,6 +24,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ `IsAudited` সারিটা **বসার** দাগ রাখে — কে বসালেন, কোন খাতায়। আগে-পরের বড় JSON অডিটে যায় না
  * (তৈরির অডিট ঘর ধরে লেখে না)।
+ *
+ * @property \Illuminate\Support\Carbon $edited_at
  */
 class DocumentRevision extends Model
 {

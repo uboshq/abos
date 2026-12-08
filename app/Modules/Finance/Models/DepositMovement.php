@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * চিহ্ন দিয়ে চালালে "এ পর্যন্ত কত জমেছে" প্রশ্নের উত্তরে মুনাফাও
  * যোগ হয়ে যেত, আর মেয়াদান্তে ব্যাংকের কাগজের সাথে মিলত না।
+ *
+ * @property \Illuminate\Support\Carbon $moved_on
  */
 class DepositMovement extends Model implements Drillable, SettledByAVoucher, \App\Core\Contracts\SettlementTerms
 {

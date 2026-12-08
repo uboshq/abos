@@ -202,8 +202,8 @@ final class QualityPhoneController extends Controller implements HasMiddleware
         return [
             'id' => (string) $i->public_id,
             'no' => (string) $i->document_no,
-            'date' => $i->inspected_on?->toDateString(),
-            'date_label' => $i->inspected_on === null ? null : DateFormat::format($i->inspected_on),
+            'date' => $i->inspected_on->toDateString(),
+            'date_label' => DateFormat::format($i->inspected_on),
             'product' => trim(($i->product?->code ?? '').' - '.($i->product?->name() ?? ''), ' -'),
             'warehouse' => $i->warehouse?->name(),
             'qty' => trim(Money::quantity((string) $i->inspected_qty).' '.($unit ?? '')),

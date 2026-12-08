@@ -176,7 +176,7 @@ final class TheLorryFareNeverReachedTheBooksTest extends TestCase
         $service->confirm($challan->fresh(['lines']));
         $service->cancel($challan->fresh(['lines']), 'ভাড়া ছাড়া বাতিল');
 
-        $this->assertSame('cancelled', $challan->fresh()->status->value ?? (string) $challan->fresh()->status);
+        $this->assertSame('cancelled', (string) $challan->fresh()->status);
     }
 
     /**
@@ -195,7 +195,7 @@ final class TheLorryFareNeverReachedTheBooksTest extends TestCase
 
         $service->cancel($challan->fresh(['lines']), 'ভুল চালান');
 
-        $this->assertSame('cancelled', $challan->fresh()->status->value ?? (string) $challan->fresh()->status,
+        $this->assertSame('cancelled', (string) $challan->fresh()->status,
             '⛔ ভাড়া আগেই উল্টানো চালান বাতিল হলো না।');
     }
 

@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * ⭐ "পরে পাঠান" — এক মেইল, নির্দিষ্ট সময়ের অপেক্ষায় ([[MailOutboxRun]] প্রতি 5 মিনিটে পাঠায়)।
  * ⛔ লেখা তালাবদ্ধ (encrypted) আর কেবল পাঠানো পর্যন্ত — পাঠানো হলেই সারি মোছে; খাতা থাকে [[MailSend]]-এ।
+ *
+ * @property \Illuminate\Support\Carbon $send_at
  */
 class MailOutbox extends Model
 {

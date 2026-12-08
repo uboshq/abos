@@ -27,6 +27,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * টাকাটা কোথা থেকে গেল তা বলতেই হবে (account_id): কোন টিল থেকে, নাকি
  * কোন ব্যাংক থেকে। না বললে দিনশেষে "কার হাতে কত রইল" মিলত না।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $instrument_date
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class Payment extends Model implements Drillable
 {
@@ -142,7 +146,7 @@ class Payment extends Model implements Drillable
         return $query->where(function (Builder $q) use ($term) {
             $q->where('document_no', 'like', "%{$term}%")
                 ->orWhere('instrument_no', 'like', "%{$term}%")
-                ->orWhereHas('supplier', fn (Builder $s) => $s->search($term));
+                ->orWhereHas('supplier', fn (Builder $s) => $s->scopes(['search' => [$term]]));
         });
     }
 

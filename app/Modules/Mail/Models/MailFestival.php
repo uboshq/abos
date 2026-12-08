@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * ⭐ উৎসব ও দিবস (নমুনা v4, পর্দা ৬): ঈদ, পূজা, নববর্ষ… আর জাতীয় দিবস। কোম্পানি নিজে যোগ করে বা লুকায়; চাঁদের তারিখ প্রতি বছর হাতে বসে।
  * ⛔ `quiet` দিবসে (একুশে, স্বাধীনতা, বিজয়, মে দিবস) কেবল শ্রদ্ধা — অফার বা বিক্রির কথা নয়।
+ *
+ * @property \Illuminate\Support\Carbon|null $on_date
  */
 class MailFestival extends Model
 {

@@ -97,7 +97,7 @@ final class InsurancePaper extends PhonePaper
             'note' => trim(implode(' · ', array_filter([
                 $paper->covers ? __('finance::insurance.covers_'.$paper->covers) : null,
                 $paper->subject,
-                $paper->ends_on ? __('finance::insurance.ends_on').' '.DateFormat::format($paper->ends_on) : null,
+                __('finance::insurance.ends_on').' '.DateFormat::format($paper->ends_on),
             ]))),
             'total' => (string) ($paper->premium ?? '0'),
         ];
@@ -128,7 +128,7 @@ final class InsurancePaper extends PhonePaper
                 'period' => trim(DateFormat::format($p->period_from).' – '.DateFormat::format($p->period_to), ' –'),
                 'amount' => Money::format((string) $p->amount),
                 'state' => $p->status === 'posted' ? __('finance::insurance.premium_state_paid')
-                    : ($p->period_from !== null && $p->period_from->isPast() ? __('finance::insurance.premium_state_overdue') : null),
+                    : ($p->period_from->isPast() ? __('finance::insurance.premium_state_overdue') : null),
             ])->all(),
         );
     }
