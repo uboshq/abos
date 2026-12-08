@@ -121,12 +121,6 @@ parameters:
 			path: app/Modules/MasterData/Services/MasterListService.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,object\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Modules/Purchase/Http/Controllers/PurchasePrintController.php
-
-		-
 			message: '#^Method App\\Modules\\Sales\\Auth\\CustomerProvider\:\:newModelQuery\(\) should return Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\> but returns Illuminate\\Database\\Eloquent\\Builder\<TModel of Illuminate\\Database\\Eloquent\\Model\>\.$#'
 			identifier: return.type
 			count: 1
