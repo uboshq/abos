@@ -3,7 +3,7 @@
     ⓘ অনুপাতের লক্ষ্য প্রচলিত মাপে: চলতি 1.5+, দ্রুত 1.0+, নগদ 0.2+, সুদ শোধ 3×+; অর্ধবৃত্তের ভরাট নমুনার মাপে।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = function (string $v): string {
         $a = ltrim($v, '-');
         $s = bccomp($v, '0', 4) < 0 ? '−' : '';

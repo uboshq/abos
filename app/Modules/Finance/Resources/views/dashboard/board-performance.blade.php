@@ -4,7 +4,7 @@
     ⓘ ক্যালেন্ডার এই সপ্তাহের শনিবার থেকে 35 দিন; রং দিনের দেনা সবচেয়ে বড় দিনের তুলনায়।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = function (string $v): string {
         $a = ltrim($v, '-');
         $s = bccomp($v, '0', 4) < 0 ? '−' : '';

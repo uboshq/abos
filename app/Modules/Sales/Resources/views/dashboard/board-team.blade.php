@@ -3,7 +3,7 @@
     (মালিকের চূড়ান্ত নমুনা H8JXFPzh8m7zpsQSedmPDT)। অঙ্ক [[SalesBoard]] থেকে।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Sales\Dashboard\SalesBoard::short($v);
     $tone = fn (int $p, int $due) => $p >= $due ? 'var(--color-dash-10b981)' : ($p >= $due * 0.8 ? 'var(--color-dash-0ea5e9)' : ($p >= $due * 0.6 ? 'var(--color-dash-f59e0b)' : 'var(--color-dash-ef4444)'));
     $medal = ['var(--color-dash-f59e0b)', 'var(--color-dash-94a3b8)', 'var(--color-dash-b45309)'];

@@ -3,7 +3,7 @@
     (মালিকের চূড়ান্ত নমুনা TErMgXrtgVBkuyuoCZq8NS; মালিক এই সারি সমস্যা কেন্দ্রের পরে আনতে বলেছিলেন)।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Accounts\Dashboard\AccountsBoard::short($v);
     $dot = ['today' => 'var(--color-dash-4f46e5)', 'awaiting' => 'var(--color-dash-f59e0b)', 'signed' => 'var(--color-dash-ef4444)', 'bank' => 'var(--color-dash-0ea5e9)', 'profit' => 'var(--color-dash-10b981)', 'money' => 'var(--color-dash-8b5cf6)'];
     $spark = function (array $vals): string {

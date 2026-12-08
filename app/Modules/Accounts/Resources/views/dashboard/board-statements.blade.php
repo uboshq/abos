@@ -3,7 +3,7 @@
     (মালিকের চূড়ান্ত নমুনা TErMgXrtgVBkuyuoCZq8NS)। ⓘ সেতুর বার 210 পর্যন্ত, সবচেয়ে বড় ধাপের মাপে; স্থিতিপত্রের দুই স্তম্ভ মোটের মাপে 240।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Accounts\Dashboard\AccountsBoard::short($v);
     $sign = fn (string $v, bool $plus = false) => (bccomp($v, '0', 4) > 0 && $plus ? '+' : '').$short($v);
 

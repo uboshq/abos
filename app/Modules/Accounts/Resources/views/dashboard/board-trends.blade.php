@@ -3,7 +3,7 @@
     (মালিকের চূড়ান্ত নমুনা TErMgXrtgVBkuyuoCZq8NS)। ⓘ বুলেটে গত মাস = 75%-এর কালো দাগ, এ মাস সেই মাপে; রং: 10%-এর বেশি বাড়লে লাল, বাড়লে সোনালি, কম বা সমান নীল।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Accounts\Dashboard\AccountsBoard::short($v);
     $monthShort = __('accounts::board.months_short');
     $typePaint = ['receipt' => 'var(--color-dash-10b981)', 'payment' => 'var(--color-dash-f97316)', 'expense' => 'var(--color-dash-ef4444)', 'journal' => 'var(--color-dash-6366f1)', 'contra' => 'var(--color-dash-06b6d4)'];

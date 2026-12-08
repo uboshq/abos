@@ -3,7 +3,7 @@
     (মালিকের চূড়ান্ত নমুনা TErMgXrtgVBkuyuoCZq8NS)। ⓘ বাবল: x = টাকা (সবচেয়ে বড় অঙ্কের মাপে), y = ঘণ্টা (8 ঘণ্টা y 88-তে), বৃত্ত টাকার মাপে।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Accounts\Dashboard\AccountsBoard::short($v);
 
     $maxAmount = max(1.0, ...array_map(fn ($b) => (float) $b['amount'], $bubbles ?: [['amount' => '1']]));

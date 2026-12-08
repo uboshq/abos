@@ -5,7 +5,7 @@
     শুরু থেকে আজকের কার্যদিবস পর্যন্ত, রং অবস্থা ধরে (শেষ সবুজ, বাকি থাকলে আজ পর্যন্ত সোনালি — চলছে, তালা ধূসর — বাকি); লাল দাগ লক্ষ্যের দিন।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Accounts\Dashboard\AccountsBoard::short($v);
     $monthShort = __('accounts::board.months_short');
     $date = fn (string $d) => \Illuminate\Support\Carbon::parse($d)->day.' '.$monthShort[\Illuminate\Support\Carbon::parse($d)->month];

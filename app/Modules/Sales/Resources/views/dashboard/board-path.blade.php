@@ -3,7 +3,7 @@
     (মালিকের চূড়ান্ত নমুনা H8JXFPzh8m7zpsQSedmPDT)। ⓘ রেখার এক মাপ — সবচেয়ে বড়টা (লক্ষ্য, গত বছর, পূর্বাভাস) 220 পিক্সেল উঁচু।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Sales\Dashboard\SalesBoard::short($v);
     $c = $cumulative;
     $top = max(1.0, (float) ($c['target'] ?? 0), (float) $c['forecast'], (float) (end($c['last_year']) ?: 0), (float) (end($c['now']) ?: 0));

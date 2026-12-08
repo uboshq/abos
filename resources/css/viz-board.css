@@ -441,16 +441,13 @@ button.viz-kpi:focus-visible,
     height: 100%;
 }
 
-/* ⓘ অন্ধকারে মডিউলের সাদা বক্সে লেখা গাঢ়ই (৮ ডিসেম্বর ২০২৬; demo-তে ABOS Blue অন্ধকার — বিক্রয় আর হিসাবের বোর্ডে লেখা #ececf1 সাদা বক্সে,
-   1.17:1, axe color-contrast)। কারণ মডিউলের বক্সের `$card` লেখাটা `;` ছাড়া শেষ — `{{ $card }} gap: …` মিলে `color` বাতিল হয়, লেখা পাতার
-   আলো-রঙা কালি পায়। বক্স নিজের রঙ যা চেয়েছিল (`--color-dash-111827`) তাই দেওয়া হলো, কেবল ABOS-এর তিন রূপের অন্ধকারে — আলোয় আর নকল রূপে কিছুই
-   বদলায় না; Glass আর Material-এর নিজের নিয়ম আছে। ⓘ গোড়ার `;` ঠিক করা ২৫টা ফাইলে, সব রূপে — সমন্বয়কের কাছে প্রস্তাব। */
-:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'])[data-theme='dark'] main [style*='background: var(--color-dash-ffffff)'],
+/* ⓘ মডিউলের সাদা বক্সের শিরোনাম বক্সের রঙেই (৮ ডিসেম্বর ২০২৬) — সাধারণ নিয়ম `main h2 { color: var(--color-ink) }` পাতার কালি দেয়, যা
+   অন্ধকারে আলো-রঙা, অথচ এই বক্স অন্ধকারেও সাদা (demo-তে ABOS Blue: #ececf1 সাদায় 1.17:1, বিক্রয়ে ১০, হিসাবে ১২টা)। বক্সের লেখা নিজের রং
+   পায় `$card`-এর `;` ঠিক হওয়ায়; এখানে কেবল শিরোনাম সেটা নেয়। ⓘ কেবল ABOS-এর তিন রূপের অন্ধকারে — আলোয় আর নকল রূপে কিছুই বদলায় না। */
 :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'])[data-theme='dark'] main [style*='background: var(--color-dash-ffffff)'] :is(h2, h3, h4) {
-    /* ⓘ !important কারণ: `color: var(…) gap: …` লেখাটা পড়ার সময় বৈধ (var() আছে), বাতিল হয় কেবল মান বের করার সময় — তবু inline হিসেবে
-       সাধারণ নিয়মকে হারায়। এখানে বাক্সের নিজের চাওয়া রঙই, কিছু ঢাকা নয়। */
-    color: var(--color-dash-111827) !important;
+    color: inherit;
 }
+
 
 @media (max-width: 1023px) {
     :root [data-board-row] {
