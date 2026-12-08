@@ -10,7 +10,6 @@ use DateTimeInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\Support\Renderable;
-use Illuminate\Pagination\AbstractPaginator;
 
 /**
  * পর্দায় যে তালিকাটা দেখা যাচ্ছে, সেটাই CSV হয়ে বেরোয়।
@@ -298,7 +297,7 @@ class ListExport
              * চাওয়ার উপায় নেই। চুপচাপ কেটে দেওয়া হবে না — টুলবারের
              * লেখাতেই বলা থাকে কতটা বেরোচ্ছে আর মোট কত।
              */
-            'total' => $rows instanceof AbstractPaginator ? $rows->total() : null,
+            'total' => $rows instanceof LengthAwarePaginator ? $rows->total() : null, // ⓘ total() কেবল এরই আছে — সরল paginator-এ থাকত না
         ];
     }
 

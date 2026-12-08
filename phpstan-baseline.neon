@@ -91,18 +91,6 @@ parameters:
 			path: app/Core/Services/CustomFieldService.php
 
 		-
-			message: '#^Instanceof between iterable\<int, mixed\> and Illuminate\\Pagination\\AbstractPaginator will always evaluate to false\.$#'
-			identifier: instanceof.alwaysFalse
-			count: 1
-			path: app/Core/Services/ListExport.php
-
-		-
-			message: '#^Call to function is_string\(\) with \*NEVER\* will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Models/CustomField.php
-
-		-
 			message: '#^Method App\\Modules\\Accounts\\Models\\Account\:\:gather\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Modules\\Accounts\\Models\\Account\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, \$this\(App\\Modules\\Accounts\\Models\\Account\)\>\.$#'
 			identifier: return.type
 			count: 1
@@ -113,12 +101,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Modules/Inventory/Http/Controllers/StockPrintController.php
-
-		-
-			message: '#^Called ''count'' on Laravel collection, but could have been retrieved as a query\.$#'
-			identifier: larastan.noUnnecessaryCollectionCall
-			count: 1
-			path: app/Modules/Inventory/Services/GoodsWaitingToBePlaced.php
 
 		-
 			message: '#^Method App\\Modules\\MasterData\\Models\\Location\:\:gather\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Modules\\MasterData\\Models\\Location\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, \$this\(App\\Modules\\MasterData\\Models\\Location\)\>\.$#'
