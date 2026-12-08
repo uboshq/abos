@@ -107,6 +107,7 @@ final class ServerBoard
                 'backups' => $host->self ? $this->backups($one, $many) : $this->notThisApp(),
                 'domains' => $host->self ? $this->domains($host, $many) : $this->notThisApp(),
                 'jobs' => $host->self ? $this->jobs($many) : $this->notThisApp(),
+                'services' => $host->self ? $this->services($one, $many, $onlyCompany) : $this->notThisApp(),
                 'security' => $this->security($one, $onlyCompany),
                 'app' => $host->self ? ['release' => $this->item($one('app.release'), 'app.release'), 'php' => $this->item($one('app.php'), 'app.php')] : $this->notThisApp(),
             ],
@@ -401,6 +402,42 @@ final class ServerBoard
             'ssh_sessions' => $this->item($one('sec.ssh_sessions'), 'sec.ssh_sessions'),
             'os_updates' => $this->item($one('sec.os_updates'), 'sec.os_updates'),
             'smart' => $this->item($one('sec.smart'), 'sec.smart'),
+        ];
+    }
+
+    /**
+     * ⭐ Outside services as ABOS knows them ([[ServicesSource]]) — the platform admin sees each channel across companies,
+     *    a customer only its own company's rows; the SMS balance says why it is not known.
+     *
+     * @param  callable(string, string=): ?ServerReading  $one
+     * @param  callable(string): Collection<int, ServerReading>  $many
+     * @return array<string, mixed>
+     */
+    private function services(callable $one, callable $many, ?int $onlyCompany): array
+    {
+        $mine = fn (string $key) => $many($key)->filter(fn (ServerReading $r) => $onlyCompany === null || ($r->detail['company'] ?? null) === $onlyCompany)->values();
+        $rank = [Reading::BAD => 0, Reading::WARN => 1, Reading::OK => 2, Reading::INFO => 3, Reading::UNAVAILABLE => 4];
+        $channels = [];
+
+        foreach ($mine('svc.channel')->groupBy(fn (ServerReading $r) => (string) ($r->detail['channel'] ?? '')) as $channel => $rows) {
+            $on = $rows->filter(fn (ServerReading $r) => $r->reason !== 'channel_off');
+            $worst = $on->sortBy(fn (ServerReading $r) => $rank[$r->state] ?? 5)->first() ?? $rows->first();
+            $channels[] = ['channel' => (string) $channel, 'on' => $on->count(), 'ok' => $on->where('state', Reading::OK)->count(),
+                'checked_at' => $on->map(fn (ServerReading $r) => $r->detail['checked_at'] ?? null)->filter()->min()] + $this->item($worst, 'svc.channel');
+        }
+
+        $waiting = $mine('svc.sms_waiting');
+        $late = $waiting->first(fn (ServerReading $r) => $r->state === Reading::WARN);
+
+        return [
+            'channels' => $channels,
+            'phones' => $mine('svc.sms_phone')->map(fn (ServerReading $r) => ['name' => (string) ($r->detail['name'] ?? '')] + $this->item($r, 'svc.sms_phone'))->all(),
+            'sms_waiting' => $waiting->isEmpty() ? $this->item(null, 'svc.sms_waiting')
+                : ['state' => $late !== null ? Reading::WARN : Reading::OK, 'value' => $waiting->sum(fn (ServerReading $r) => Measure::of($r->number())), 'unit' => null,
+                    'reason' => $late?->reason, 'reason_text' => $late !== null ? __('system_admin::server.reason.'.$late->reason) : null, 'detail' => []],
+            'sms_balance' => ['state' => Reading::UNAVAILABLE, 'value' => null, 'unit' => null, 'reason' => 'no_sms_balance',
+                'reason_text' => __('system_admin::server.reason.no_sms_balance'), 'detail' => []],
+            'drive' => $this->item($one('backup.offsite', 'receipt'), 'backup.offsite'),
         ];
     }
 

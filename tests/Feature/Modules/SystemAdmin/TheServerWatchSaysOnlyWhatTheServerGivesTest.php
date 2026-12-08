@@ -7,7 +7,10 @@ namespace Tests\Feature\Modules\SystemAdmin;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
+use App\Models\NotificationChannel;
 use App\Models\ServerReading;
+use App\Models\SmsGatewayPhone;
+use App\Models\SmsOutbox;
 use App\Modules\SystemAdmin\ServerWatch\Collector;
 use App\Modules\SystemAdmin\ServerWatch\Drivers\CpanelDriver;
 use App\Modules\SystemAdmin\ServerWatch\Drivers\ProcDriver;
@@ -18,6 +21,7 @@ use App\Modules\SystemAdmin\ServerWatch\ServerAccess;
 use App\Modules\SystemAdmin\ServerWatch\ServerBoard;
 use App\Modules\SystemAdmin\ServerWatch\Sources\BackupSource;
 use App\Modules\SystemAdmin\ServerWatch\Sources\JobsSource;
+use App\Modules\SystemAdmin\ServerWatch\Sources\ServicesSource;
 use App\Modules\SystemAdmin\ServerWatch\Thresholds;
 use App\Modules\SystemAdmin\ServerWatch\WatchLevel;
 use Database\Seeders\DemoSeeder;
@@ -43,6 +47,8 @@ use Tests\TestCase;
  *  - a backup log says since when it has failed; a row being fixed is amber until the next good run, then judged again;
  *  - every scheduled run writes its own ledger line; a job is red when its last run failed, amber when its time passed with
  *    no run, grey while the ledger is younger than its time — and the ledger never moves the board's "latest reading";
+ *  - outside services are what ABOS knows: each channel's last health check inside its own company, the office SMS phone,
+ *    the SMS queue; the SMS balance is "not given" with its reason; a customer sees only its own company's rows;
  *  - one collector run keeps every host's rows, counters become rates on the second run, and the board reads them back.
  */
 final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
@@ -423,6 +429,55 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
         $this->assertSame(1500, $kept->first()?->detail['ms'], 'The trim kept an older run instead of the last.');
     }
 
+    public function test_outside_services_are_what_abos_knows_and_a_customer_sees_only_its_own(): void
+    {
+        $other = Company::query()->whereKeyNot($this->company->id)->firstOrFail();
+        NotificationChannel::withoutGlobalScopes()->delete();
+        $channel = fn (int $company, string $key, array $values) => NotificationChannel::withoutGlobalScopes()
+            ->create(['company_id' => $company, 'channel' => $key] + $values);
+        $channel($this->company->id, NotificationChannel::EMAIL, ['enabled' => true, 'last_checked_at' => Carbon::now()->subMinutes(30), 'last_check_ok' => true]);
+        $channel($this->company->id, NotificationChannel::SMS, ['enabled' => true, 'last_checked_at' => Carbon::now()->subMinutes(30), 'last_check_ok' => false]);
+        $channel($this->company->id, NotificationChannel::WEB_PUSH, ['enabled' => true, 'last_checked_at' => Carbon::now()->subHours(5), 'last_check_ok' => true]);
+        $channel($this->company->id, NotificationChannel::MOBILE_PUSH, ['enabled' => false]);
+        $channel($other->id, NotificationChannel::EMAIL, ['enabled' => true, 'last_checked_at' => Carbon::now()->subMinutes(10), 'last_check_ok' => false]);
+        SmsGatewayPhone::withoutGlobalScopes()->delete();
+        SmsOutbox::withoutGlobalScopes()->delete();
+        SmsGatewayPhone::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'name' => 'Office Nokia', 'token_hash' => str_repeat('a', 64),
+            'is_active' => true, 'last_seen_at' => Carbon::now()->subMinutes(30)]);
+        $sms = SmsOutbox::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'phone' => '01700000000', 'body' => 'x',
+            'source' => SmsOutbox::NOTIFICATION, 'status' => SmsOutbox::WAITING]);
+        SmsOutbox::withoutGlobalScopes()->whereKey($sms->id)->update(['created_at' => Carbon::now()->subHours(3)]);
+
+        $readings = app(ServicesSource::class)->read(new HostSpec('this', '', 'proc', '', true));
+        $mine = 'company:'.$this->company->id;
+        $this->assertSame(Reading::OK, $this->find($readings, 'svc.channel', $mine.':email')?->state);
+        $this->assertSame('channel_not_connected', $this->find($readings, 'svc.channel', $mine.':sms')?->reason);
+        $this->assertSame('channel_not_checked', $this->find($readings, 'svc.channel', $mine.':web_push')?->reason, 'A check five hours old (line: 3 h) was taken as fresh.');
+        $this->assertSame('channel_off', $this->find($readings, 'svc.channel', $mine.':mobile_push')?->reason);
+        $this->assertSame('channel_not_connected', $this->find($readings, 'svc.channel', 'company:'.$other->id.':email')?->reason);
+        $this->assertSame('phone_not_seen', $this->find($readings, 'svc.sms_phone', $mine.':'.SmsGatewayPhone::withoutGlobalScopes()->value('id'))?->reason);
+        $waiting = $this->find($readings, 'svc.sms_waiting', $mine);
+        $this->assertSame(1.0, $waiting?->value);
+        $this->assertSame('sms_waiting_long', $waiting->reason);
+
+        /* the board: the platform admin sees each channel across companies; a customer only its own company */
+        app(SettingsService::class)->set('server.hosts', [['code' => 'this', 'name' => 'EBN', 'driver' => 'proc', 'url' => '', 'self' => true]]);
+        foreach ($readings as $r) {
+            $this->keep($r->key, $r->value, $r->subject, $r->state, $r->reason, $r->detail);
+        }
+
+        $platform = collect($this->board()['sections']['services']['channels'])->keyBy('channel');
+        $this->assertSame(2, $platform['email']['on']);
+        $this->assertSame(1, $platform['email']['ok']);
+        $this->assertSame(Reading::BAD, $platform['email']['state'], 'One company whose email does not connect is a problem for the platform.');
+        $this->assertSame('no_sms_balance', $this->board()['sections']['services']['sms_balance']['reason'], 'An SMS balance nobody reports was shown.');
+
+        $own = app(ServerBoard::class)->for(['level' => WatchLevel::OwnServer, 'as' => ServerAccess::AS_SUPER_ADMIN], (int) $other->id);
+        $this->assertSame(['email'], collect($own['sections']['services']['channels'])->pluck('channel')->all(), '⛔ A customer saw another company\'s channels.');
+        $this->assertSame([], $own['sections']['services']['phones'], '⛔ A customer saw another company\'s SMS phone.');
+        $this->assertSame(Reading::UNAVAILABLE, $own['sections']['services']['sms_waiting']['state']);
+    }
+
     public function test_one_run_keeps_every_host_and_the_second_run_turns_counters_into_rates(): void
     {
         config(['app.url' => 'http://localhost']);
@@ -470,7 +525,7 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
         /* ⭐ the page draws every section from these readings — and says "not given" with words where the server gives nothing */
         $platform = \App\Models\User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $page = $this->actingAs($platform)->get(route('system_admin.server', ['range' => '1h']))->assertOk();
-        foreach (['cpu', 'ram', 'temp', 'disks', 'uptime', 'containers', 'last-backup', 'web', 'network', 'io', 'database', 'backups', 'domains', 'jobs', 'security', 'app', 'access'] as $section) {
+        foreach (['cpu', 'ram', 'temp', 'disks', 'uptime', 'containers', 'last-backup', 'web', 'network', 'io', 'database', 'backups', 'domains', 'jobs', 'services', 'security', 'app', 'access'] as $section) {
             $page->assertSee('data-sv="'.$section.'"', false);
         }
         $page->assertSee('data-disk="app"', false)->assertSee(__('system_admin::server.ui.not_given'))

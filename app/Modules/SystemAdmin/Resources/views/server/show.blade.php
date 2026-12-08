@@ -333,6 +333,44 @@
                             </tbody></table>
                         @endif
                     </section>
+                </div>
+
+                {{-- ── বাইরের সেবা · কে দেখেছে ── --}}
+                <div class="sv-g3">
+                    {{-- ⭐ ABOS নিজে যা জানে কেবল তাই — বিজ্ঞপ্তির মাধ্যম, অফিসের SMS ফোন, সারি; ব্যালান্স জানা যায় না, তাই কারণসহ বলা ([[ServicesSource]]) --}}
+                    <section class="sv-card" data-sv="services">
+                        <h2>{{ __('system_admin::server.ui.services') }}</h2>
+                        @if (($s['services']['state'] ?? null) === 'unavailable')
+                            @include('system_admin::server.partials.none', ['item' => $s['services']])
+                        @else
+                            @php($sv = $s['services'])
+                            <table class="sv-tbl"><tbody>
+                                @forelse ($sv['channels'] as $ch)
+                                    <tr data-channel="{{ $ch['channel'] }}"><td>{{ __('system_admin::server.ui.svc_'.$ch['channel']) }}</td>
+                                        <td><span class="sv-pill" data-state="{{ $ch['state'] }}">{{ $ch['state'] === 'ok' ? __('system_admin::server.ui.state_ok') : ($ch['reason_text'] ?? $stateText($ch['state'])) }}</span></td>
+                                        <td class="sv-r sv-note">@if ($isPlatform && $ch['on'] > 0){{ __('system_admin::server.ui.svc_companies', ['ok' => $ch['ok'], 'n' => $ch['on']]) }}<br>@endif
+                                            @if ($ch['checked_at']){{ __('system_admin::server.ui.svc_checked', ['at' => $when($ch['checked_at'])]) }}@endif</td></tr>
+                                @empty
+                                    <tr><td colspan="3" class="sv-note">{{ __('system_admin::server.ui.svc_none') }}</td></tr>
+                                @endforelse
+                                @foreach ($sv['phones'] as $ph)
+                                    <tr data-sms-phone><td>{{ __('system_admin::server.ui.svc_sms_phone') }} <span class="sv-note">{{ $ph['name'] }}</span></td>
+                                        <td><span class="sv-pill" data-state="{{ $ph['state'] }}">{{ $ph['state'] === 'ok' ? __('system_admin::server.ui.state_ok') : ($ph['reason_text'] ?? $stateText($ph['state'])) }}</span></td>
+                                        <td class="sv-r sv-note">{{ __('system_admin::server.ui.svc_seen', ['at' => $when($ph['detail']['last_seen_at'] ?? null)]) }}</td></tr>
+                                @endforeach
+                                <tr data-sms-waiting><td>{{ __('system_admin::server.ui.svc_sms_waiting') }}</td>
+                                    <td colspan="2" class="sv-r">@if ($ok($sv['sms_waiting'])){{ Format::item($sv['sms_waiting'], 0) }}
+                                        @if ($sv['sms_waiting']['state'] === 'warn') <span class="sv-pill" data-state="warn">{{ $sv['sms_waiting']['reason_text'] }}</span>@endif
+                                    @else<span class="sv-note">{{ $sv['sms_waiting']['reason_text'] }}</span>@endif</td></tr>
+                                <tr data-sms-balance><td>{{ __('system_admin::server.ui.svc_sms_balance') }}</td>
+                                    <td colspan="2">@include('system_admin::server.partials.none', ['item' => $sv['sms_balance']])</td></tr>
+                                <tr data-drive><td>{{ __('system_admin::server.ui.svc_drive') }}</td>
+                                    <td colspan="2">@if ($ok($sv['drive']))<span class="sv-pill" data-state="{{ $sv['drive']['state'] }}">{{ $sv['drive']['state'] === 'ok' ? __('system_admin::server.ui.state_ok') : ($sv['drive']['reason_text'] ?? $stateText($sv['drive']['state'])) }}</span>
+                                        @if (! empty($sv['drive']['detail']['at'])) <span class="sv-note">{{ $when($sv['drive']['detail']['at']) }}</span>@endif
+                                    @else @include('system_admin::server.partials.none', ['item' => $sv['drive']]) @endif</td></tr>
+                            </tbody></table>
+                        @endif
+                    </section>
 
                     @unless ($isPlatform)
                         {{-- ⭐ কে দেখেছে — প্রতিটা দেখা লগে (মালিক, ৭ ডিসেম্বর ২০২৬) --}}

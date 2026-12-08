@@ -32,7 +32,7 @@ final class Collector
     public const NUMBER_DAYS = 31;
 
     /** @var list<class-string<AppSource>> */
-    public const SOURCES = [DatabaseSource::class, BackupSource::class, CertificateSource::class, LoginSource::class, ReleaseSource::class, JobsSource::class];
+    public const SOURCES = [DatabaseSource::class, BackupSource::class, CertificateSource::class, LoginSource::class, ReleaseSource::class, JobsSource::class, ServicesSource::class];
 
     public function __construct(
         private readonly Hosts $hosts,
