@@ -619,12 +619,6 @@ parameters:
 			path: tests/Feature/Core/ApprovalEngineTest.php
 
 		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Core/ImportTest.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
 			identifier: property.notFound
 			count: 17
@@ -799,18 +793,6 @@ parameters:
 			path: tests/Feature/Modules/TheCustomerCouldNeverSeeHisOwnLedgerTest.php
 
 		-
-			message: '#^Cannot access property \$month on string\.$#'
-			identifier: property.nonObject
-			count: 3
-			path: tests/Feature/Modules/TheFirstDoorOpensOnlyOnceTest.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/Modules/TheFirstDoorOpensOnlyOnceTest.php
-
-		-
 			message: '#^Access to an undefined property App\\Modules\\Purchase\\Models\\PurchaseBillLine\:\:\$tax_variance\.$#'
 			identifier: property.notFound
 			count: 1
@@ -850,24 +832,6 @@ parameters:
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with App\\Models\\FinancialYear will always evaluate to true\.$#'
 			identifier: method.alreadyNarrowedType
 			count: 2
-			path: tests/Feature/Modules/YearEndTest.php
-
-		-
-			message: '#^Cannot call method copy\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 5
-			path: tests/Feature/Modules/YearEndTest.php
-
-		-
-			message: '#^Cannot call method isSameDay\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Modules/YearEndTest.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 5
 			path: tests/Feature/Modules/YearEndTest.php
 
 		-
