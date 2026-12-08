@@ -16,6 +16,7 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Sales\Models\CounterShift;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Services\PosService;
 use App\Modules\Sales\Services\ShiftService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -85,6 +86,32 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
         if ($products->isNotEmpty()) {
             $this->assertTrue(property_exists($products->first(), 'category'), '⛔ পণ্যের ভাগ পর্দায় যায় না');
         }
+    }
+
+    public function test_f10_and_f12_reach_my_last_bill_of_this_shift_only(): void
+    {
+        app(ShiftService::class)->open($this->till, '0');
+
+        // ⓘ শিফটে এখনো কোনো বিল নেই — F10/F12 থাকে, কিন্তু কোনো বিলে যায় না
+        $first = $this->get(route('sales.pos.index', ['counter' => 1]))->assertOk();
+        $this->assertNull($first->viewData('lastBill'), '⛔ শিফটে বিল না হতেই "আগের বিল" এল');
+        $this->assertStringContainsString('<kbd>F10</kbd>', (string) $first->getContent(), '⛔ F10 ছাপার চাবি নেই');
+
+        // ⓘ কাউন্টারে আসল বিক্রি (হাতে মেলানো: 2 × 100 = ৳200, পুরো নগদ)
+        $bill = app(PosService::class)->checkout(
+            ['warehouse_id' => $this->warehouse->id, 'paid' => '200'],
+            [['product_id' => $this->product->id, 'qty' => '2', 'rate' => '100']],
+        )['invoice'];
+
+        $response = $this->get(route('sales.pos.index', ['counter' => 1]))->assertOk();
+        $this->assertSame((int) $bill->id, (int) $response->viewData('lastBill')?->id, '⛔ আমার শেষ বিল ধরা পড়েনি');
+        $html = str_replace(['\/', '&amp;'], ['/', '&'], (string) $response->getContent());
+        $this->assertStringContainsString(route('sales.print.invoice', ['invoice' => $bill->id, 'paper' => '80mm']), $html, '⛔ F10 শেষ বিল ছাপে না');
+        $this->assertStringContainsString(route('sales.invoice.show', $bill->id), $html, '⛔ F12 শেষ বিল খোলে না');
+
+        // ⓘ শিফটের আগের বিল "আগের বিল" নয়
+        SalesInvoice::query()->whereKey($bill->id)->update(['created_at' => now()->subDay()]);
+        $this->assertNull($this->get(route('sales.pos.index', ['counter' => 1]))->viewData('lastBill'), '⛔ শিফটের আগের বিল "আগের বিল" হয়ে এল');
     }
 
     public function test_the_office_screen_without_counter_mode_stays_as_before(): void

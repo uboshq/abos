@@ -104,6 +104,7 @@ return [
     'k_hold' => 'Hold bill',
     'k_held' => 'Held bills',
     'k_return' => 'Return',
+    'k_print' => 'Print',
     'k_last' => 'Last bill',
     'k_close' => 'Hand over / close',
     'k_cancel' => 'Cancel',

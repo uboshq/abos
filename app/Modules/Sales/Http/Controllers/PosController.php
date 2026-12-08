@@ -114,6 +114,17 @@ class PosController extends Controller implements HasMiddleware
                 ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))
                 ->whereKeyNot((int) $request->user()->id)
                 ->orderBy('name')->get(['id', 'name']),
+            /*
+             * ⭐ F10 ছাপা / F12 আগের বিল — এই শিফট খোলার পরে এই ক্যাশিয়ারের শেষ পোস্ট হওয়া বিল।
+             * ⓘ বিলে শিফটের ঘর নেই; শিফট এক জনের এক ড্রয়ারে, তাই "আমার, শিফট খোলার পরে" = এই শিফটের।
+             */
+            'lastBill' => $shift === null ? null : SalesInvoice::query()
+                ->where('created_by', (int) $request->user()->id)
+                ->where('status', '!=', DocumentStatus::DRAFT)
+                ->whereNull('parked_at')
+                ->where('created_at', '>=', $shift->opened_at)
+                ->latest('id')
+                ->first(['id', 'document_no']),
             'menu' => $this->menu->forUser($request->user()),
             'products' => $this->catalogue($warehouse),
             'customers' => Customer::query()->inViewedBranch()->active()->with(Customer::PLACE)->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn', 'location_id', 'branch_id']),

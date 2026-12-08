@@ -18,7 +18,9 @@
 
     <div data-pos-sale
          x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($methods), @js($roundingOn), {
-             urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])) },
+             urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
+                     lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => '80mm']) : ''),
+                     lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : '') },
              texts: { billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')) },
          })"
          @keydown.window.escape="escape()"
@@ -33,7 +35,9 @@
          @keydown.window.ctrl.h.prevent="closeShift()"
          @keydown.window.alt.t.prevent="openPickup()"
          @keydown.window.ctrl.p.prevent="openCheck()"
-         @keydown.window.f11.prevent="openCheck()">
+         @keydown.window.f11.prevent="openCheck()"
+         @keydown.window.f10.prevent="printLast()"
+         @keydown.window.f12.prevent="openLast()">
         <h1 class="sr-only">{{ __('sales::counter.sale_title') }}</h1>
 
         {{-- ── বাঁয়ে: পণ্য ── --}}
@@ -286,9 +290,10 @@
             <button type="button" class="pos-kb" @click="openReturn()">{{ __('sales::counter.k_return') }}<kbd>F8</kbd></button>
             <button type="button" class="pos-kb" @click="openCheck()">{{ __('sales::counter.k_stock') }}<kbd>F11</kbd></button>
             <button type="button" class="pos-kb" @click="openCheck()">{{ __('sales::counter.k_price') }}<kbd>Ctrl+P</kbd></button>
-            @if (session('print_url'))
-                <a class="pos-kb" href="{{ session('print_url') }}" target="_blank" rel="noopener">{{ __('sales::counter.k_last') }}<kbd>F12</kbd></a>
-            @endif
+            <button type="button" class="pos-kb" @click="printLast()" @disabled(! $lastBill)
+                    @if ($lastBill) title="{{ $lastBill->document_no }}" @endif>{{ __('sales::counter.k_print') }}<kbd>F10</kbd></button>
+            <button type="button" class="pos-kb" @click="openLast()" @disabled(! $lastBill)
+                    @if ($lastBill) title="{{ $lastBill->document_no }}" @endif>{{ __('sales::counter.k_last') }}<kbd>F12</kbd></button>
             <button type="button" class="pos-kb" @click="openPickup()">{{ __('sales::counter.k_pickup') }}<kbd>Alt+T</kbd></button>
             <button type="button" class="pos-kb" @click="closeShift()">{{ __('sales::counter.k_close') }}<kbd>Ctrl+H</kbd></button>
             <span class="pos-sp"></span>
@@ -383,7 +388,7 @@
                 <h2 id="pos-help-h">{{ __('sales::counter.keys') }}</h2>
                 <dl class="pos-keylist">
                     @foreach (['F1' => 'k_help', 'F2' => 'k_search', 'F3' => 'k_customer', 'F4' => 'k_discount', 'F5' => 'k_hold', 'F6' => 'k_held',
-                               'F8' => 'k_return', 'F9' => 'k_pay', 'F11' => 'k_stock', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
+                               'F8' => 'k_return', 'F9' => 'k_pay', 'F10' => 'k_print', 'F11' => 'k_stock', 'F12' => 'k_last', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
                         <div><dt><kbd>{{ $key }}</kbd></dt><dd>{{ __('sales::counter.'.$label) }}</dd></div>
                     @endforeach
                 </dl>

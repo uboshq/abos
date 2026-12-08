@@ -431,6 +431,15 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (urls.close) window.location.assign(urls.close);
         },
 
+        /** F10 — এই শিফটে আমার শেষ পোস্ট হওয়া বিল আবার ছাপা (80mm); F12 — সেই বিলটা খোলা। দুটোই নতুন ট্যাবে, কাউন্টার থাকে। */
+        printLast() {
+            if (urls.lastPrint) window.open(urls.lastPrint, '_blank', 'noopener');
+        },
+
+        openLast() {
+            if (urls.lastShow) window.open(urls.lastShow, '_blank', 'noopener');
+        },
+
         /** F4 — শেষ সারির ছাড়ের ঘরে */
         focusDiscount() {
             const last = this.lines.length - 1;
