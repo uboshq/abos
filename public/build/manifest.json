@@ -1,4 +1,14 @@
 {
+  "../fe-dash8/node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2": {
+    "file": "assets/material-symbols-outlined-latin-wght-normal-BsBqAFWm.woff2",
+    "src": "../fe-dash8/node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2"
+  },
+  "../fe-dash8/node_modules/livekit-client/dist/livekit-client.esm.mjs": {
+    "file": "assets/livekit-client.esm-Cc589mEs.js",
+    "name": "livekit-client.esm",
+    "src": "../fe-dash8/node_modules/livekit-client/dist/livekit-client.esm.mjs",
+    "isDynamicEntry": true
+  },
   "_mail-Du49m7xz.css": {
     "file": "assets/mail-Du49m7xz.css",
     "src": "_mail-Du49m7xz.css"
@@ -6,16 +16,6 @@
   "_preload-helper-BPf9s95w.js": {
     "file": "assets/preload-helper-BPf9s95w.js",
     "name": "preload-helper"
-  },
-  "node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2": {
-    "file": "assets/material-symbols-outlined-latin-wght-normal-BsBqAFWm.woff2",
-    "src": "node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2"
-  },
-  "node_modules/livekit-client/dist/livekit-client.esm.mjs": {
-    "file": "assets/livekit-client.esm-Cc589mEs.js",
-    "name": "livekit-client.esm",
-    "src": "node_modules/livekit-client/dist/livekit-client.esm.mjs",
-    "isDynamicEntry": true
   },
   "resources/css/abos-look.css": {
     "file": "assets/abos-look-WiZNjn9r.css",
@@ -36,7 +36,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-    "file": "assets/base-Bl8Y7q1l.css",
+    "file": "assets/base-B7D58HHo.css",
     "name": "base",
     "names": [
       "base.css"
@@ -193,7 +193,7 @@
       "_preload-helper-BPf9s95w.js"
     ],
     "dynamicImports": [
-      "node_modules/livekit-client/dist/livekit-client.esm.mjs"
+      "../fe-dash8/node_modules/livekit-client/dist/livekit-client.esm.mjs"
     ]
   },
   "resources/js/messenger-call.js": {
@@ -205,7 +205,7 @@
       "_preload-helper-BPf9s95w.js"
     ],
     "dynamicImports": [
-      "node_modules/livekit-client/dist/livekit-client.esm.mjs"
+      "../fe-dash8/node_modules/livekit-client/dist/livekit-client.esm.mjs"
     ]
   },
   "resources/js/messenger-meeting.js": {

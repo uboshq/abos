@@ -71,7 +71,8 @@ final class CompanyLinkController implements HasMiddleware
             'link' => $link,
             'days' => $days,
             'matched' => $link !== null ? $this->matchCount($link) : null,
-            'suppliers' => Supplier::query()->where('is_active', true)
+            // ⓘ বাছার তালিকা হেডারে বাছা শাখা মানে — ক্রয়ের অন্য বাছাইয়ের মতো (EveryPartyListFollowsTheViewedBranchTest)
+            'suppliers' => Supplier::query()->inViewedBranch()->where('is_active', true)
                 ->whereNotIn('id', $links->pluck('supplier_id')->reject(fn ($id) => $id === $link?->supplier_id))
                 ->orderBy('code')->get(['id', 'code', 'name_en', 'name_bn'])
                 ->mapWithKeys(fn (Supplier $s) => [$s->id => $s->code.' · '.($s->name_bn ?: $s->name_en)])->all(),

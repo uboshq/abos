@@ -2,7 +2,8 @@
     ⭐ কোড মেলানো — নমুনা v6-এর পর্দা ২৫ (মালিক, ৭ ডিসেম্বর ২০২৬: অন্য কোম্পানির সফটওয়্যার থেকে সংযোগ)।
     ⓘ একটা চাবি বাছা (= একটা বাইরের সফটওয়্যার)। ট্যাব: ডিস্ট্রিবিউটর · SR · দোকান · পণ্য · অপেক্ষার এন্ট্রি।
     ⓘ চার টালি: মেলানো · প্রস্তাব · হাতে বাছুন · অপেক্ষার এন্ট্রি — রং কেবল সংখ্যায় আর ছোট বিন্দুতে (পাশের রঙিন দাগ নিষেধ, ২ ডিসেম্বর)।
-    ⛔ প্রস্তাব নিজে কিছু পাকা করে না — "পাকা করুন" চাপলে তবে; পাকা হলেই অপেক্ষার এন্ট্রিগুলো আবার দেখা হয়।
+    ⛔ প্রস্তাব নিজে কিছু নিশ্চিত করে না — "নিশ্চিত করুন" চাপলে তবে; নিশ্চিত হলেই অপেক্ষার এন্ট্রিগুলো আবার দেখা হয়।
+    ⓘ পুরো বার (খোঁজা, ক্রম, কলাম, নামানো) আর নিচে সারির পট্টি — প্রতিটা তালিকার মতো (মালিক, ২৪ নভেম্বর ও ৫ অক্টোবর ২০২৬)।
 --}}
 @php
     use Illuminate\Support\HtmlString;
@@ -117,10 +118,19 @@
         </div>
 
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <input type="hidden" name="key" value="{{ $key->id }}">
+                <input type="hidden" name="tab" value="{{ $tab }}">
+                <x-ui.toolbar :title="__('sales_intel::connect.codes.tab.'.$tab)" :filter="false"
+                    :columns="$tab === 'waiting' ? $waitColumns : $codeColumns"
+                    :search-placeholder="__($tab === 'waiting' ? 'sales_intel::connect.codes.w_search' : 'sales_intel::connect.codes.search')"
+                    :sort="\App\Core\ListFilter\ListSort::labels($tab === 'waiting' ? ['newest', 'oldest'] : ['code', 'newest'])" />
+            </form>
             @if ($tab === 'waiting')
-                <x-ui.table :compact="\App\Core\Support\Ui::compact()" :empty="__('sales_intel::connect.codes.w_empty')"
+                <x-ui.table :compact="\App\Core\Support\Ui::compact()" :empty="$q ? __('core.empty.no_results') : __('sales_intel::connect.codes.w_empty')"
                     :rows="$waitingRows" :columns="$waitColumns" />
                 <x-ui.pager :rows="$waitingRows" />
+                <x-ui.list-totals :rows="$waitingRows" />
             @else
                 @if ($kindSuggested > 0)
                     <form method="POST" action="{{ route('sales_intel.connect.codes.accept', $key) }}" class="flex justify-end border-b border-(--color-border) p-3"
@@ -130,9 +140,10 @@
                         <x-ui.button type="submit" tone="primary">{{ __('sales_intel::connect.codes.accept_all', ['n' => $kindSuggested]) }}</x-ui.button>
                     </form>
                 @endif
-                <x-ui.table :compact="\App\Core\Support\Ui::compact()" :empty="__('sales_intel::connect.codes.empty')"
+                <x-ui.table :compact="\App\Core\Support\Ui::compact()" :empty="$q ? __('core.empty.no_results') : __('sales_intel::connect.codes.empty')"
                     :rows="$rows" :columns="$codeColumns" />
                 <x-ui.pager :rows="$rows" />
+                <x-ui.list-totals :rows="$rows" />
             @endif
         </div>
     @endif

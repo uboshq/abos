@@ -103,6 +103,8 @@ return [
         'none_suggested' => 'No suggestion',
         'state' => ['mapped' => 'Matched', 'suggested' => 'Suggested', 'manual' => 'Pick by hand'],
         'pick' => 'Pick…',
+        'search' => 'Search by code or name…',
+        'w_search' => 'Search by send key (Idempotency-Key)…',
         'confirm' => 'Confirm',
         'accept_all' => 'Confirm suggestions (:n)',
         'accept_all_confirm' => ':n suggestions on this tab will be confirmed at once — this cannot be changed later. Sure?',

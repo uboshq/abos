@@ -271,11 +271,14 @@ final class SalesFile
         return null;
     }
 
-    /** সংখ্যা — হাজারের কমা বাদ; ফাঁকা = null; সংখ্যা না হলে null */
+    /**
+     * সংখ্যা — হাজারের কমা বাদ; ফাঁকা = null; সংখ্যা না হলে, ঋণাত্মক হলে বা 1e3-এর মতো লেখায় null।
+     * ⛔ float-এ নয় (MoneyIsNeverAFloatTest) — লেখাটা নিজেই দেখা: কেবল অঙ্ক আর একটা দশমিক বিন্দু।
+     */
     public static function number(string $v): ?string
     {
         $v = str_replace([',', ' '], '', trim($v));
 
-        return $v === '' || ! is_numeric($v) || (float) $v < 0 ? null : $v;
+        return preg_match('/^\d*\.?\d+$/', $v) === 1 ? $v : null;
     }
 }

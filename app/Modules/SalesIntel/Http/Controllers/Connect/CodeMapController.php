@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
+use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
@@ -54,16 +55,23 @@ final class CodeMapController implements HasMiddleware
             ->get()->keyBy('kind');
         $waitingCount = $key === null ? 0 : WaitingEntry::query()->where('api_key_id', $key->id)->where('status', 'waiting')->count();
 
+        $term = trim((string) $request->query('q')) ?: null;
         $rows = null;
         $choices = [];
         if ($key !== null && $tab !== 'waiting') {
+            // ⓘ মূল ক্রম: যা বাকি আগে (হাতে বাছুন, তারপর প্রস্তাব, শেষে মেলানো); বারের ক্রম বাছলে সেটা
             $rows = CodeMap::query()->where('api_key_id', $key->id)->where('kind', $tab)
+                ->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('their_code', 'like', "%{$t}%")->orWhere('hint_name', 'like', "%{$t}%")))
                 ->orderByRaw('our_id is not null')->orderByRaw('suggested_id is null')->orderBy('their_code')
+                ->when($request->filled('sort'), fn ($q) => ListSort::apply($q, $request, ['code' => ['their_code', 'asc'], 'newest' => ['id', 'desc']]))
                 ->paginate(PerPage::of())->withQueryString();
             $choices = $this->choices($key, $tab);
         }
         $waitingRows = $key !== null && $tab === 'waiting'
-            ? WaitingEntry::query()->where('api_key_id', $key->id)->orderByRaw("status <> 'waiting'")->latest('id')
+            ? WaitingEntry::query()->where('api_key_id', $key->id)
+                ->when($term, fn ($q, $t) => $q->where('idempotency_key', 'like', "%{$t}%"))
+                ->orderByRaw("status <> 'waiting'")->latest('id')
+                ->when($request->filled('sort'), fn ($q) => ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]))
                 ->paginate(PerPage::of())->withQueryString()
             : null;
 
@@ -77,6 +85,7 @@ final class CodeMapController implements HasMiddleware
             'rows' => $rows,
             'choices' => $choices,
             'waitingRows' => $waitingRows,
+            'q' => $term,
         ]);
     }
 

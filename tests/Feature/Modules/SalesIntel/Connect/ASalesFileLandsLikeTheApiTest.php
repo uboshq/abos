@@ -154,6 +154,8 @@ final class ASalesFileLandsLikeTheApiTest extends TestCase
         $this->assertSame('1000', SalesFile::number('1,000'));
         $this->assertNull(SalesFile::number('-3'));
         $this->assertNull(SalesFile::number('ten'));
+        $this->assertSame('2.5', SalesFile::number('2.5'));
+        $this->assertNull(SalesFile::number('1e3'), '⛔ 1e3 পড়ে ১০০০ ধরা হল — Excel-এর ভুল লেখা চুপচাপ বড় সংখ্যা হয়');
     }
 
     public function test_a_person_without_entry_rights_cannot_open_it(): void
