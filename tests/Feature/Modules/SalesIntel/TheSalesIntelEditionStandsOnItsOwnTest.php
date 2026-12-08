@@ -92,5 +92,10 @@ final class TheSalesIntelEditionStandsOnItsOwnTest extends TestCase
         $this->post(route('sales_intel.connect.import.store'), ['token' => session('si_import')['token']])->assertSessionHasNoErrors();
 
         $this->assertTrue(Product::query()->where('code', 'SI-ED-1')->exists(), '⛔ আলাদা সংস্করণে নতুন পণ্য তোলার পথ নেই');
+
+        // ⓘ পণ্যের দরের পাতায় "মজুদে খুলুন" বন্ধ দরজায় নেয় না
+        $product = Product::query()->where('code', 'SI-ED-1')->firstOrFail();
+        $this->get(route('sales_intel.products.edit', $product))->assertOk()
+            ->assertDontSee(route('inventory.product.show', $product), false);
     }
 }
