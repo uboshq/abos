@@ -3,18 +3,28 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 
+// Dark baseline (sale/purchase/jv × rose/navy/blue, *-dark-1920.png) is new on 8 Dec 2026 with the owner's OK, taken on
+// demo/8dec-b 5da9e3948. Run: THEME=dark with the user's theme set to dark; the JV needs PAGES=jv and a user with journal
+// rights (Mac: user 5 via COOKIE_FILE) — user 6 gets 403 there.
 // Baseline approved by the owner on 29 Nov 2026 (demo 166c33aeb). Runs on the Mac against a local copy
 // served at BASE, as a test user whose session cookie JSON ({name, value}) is in COOKIE_FILE.
 const BASE = process.env.BASE || 'http://127.0.0.1:8899';
 const cookie = JSON.parse(fs.readFileSync(process.env.COOKIE_FILE || process.env.HOME + '/.abos_try_cookie', 'utf8'));
 const LOOKS = (process.env.LOOKS || 'rose').split(',');
-const PAGES = [['sale', '/sales/direct'], ['purchase', '/purchase/direct']];
+// THEME=dark: the dark-mode lock (owner OK 8 Dec 2026) — the user's theme must be dark too; the JV joins in dark only.
+// Light keeps its own pictures and names, untouched.
+const THEME = process.env.THEME === 'dark' ? 'dark' : 'light';
+const SUFFIX = THEME === 'dark' ? '-dark' : '';
+const PAGES = [['sale', '/sales/direct'], ['purchase', '/purchase/direct'],
+  ...(THEME === 'dark' ? [['jv', '/accounts/vouchers/journal/create']] : [])]
+  // PAGES=jv runs one page only: the JV needs a user with journal rights (Mac: user 5; user 6 gets 403 there).
+  .filter(([n]) => !process.env.PAGES || process.env.PAGES.split(',').includes(n));
 
 test.use({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, locale: 'bn-BD', timezoneId: 'Asia/Dhaka', bypassCSP: true });
 
 for (const look of LOOKS) {
   for (const [name, path] of PAGES) {
-    test(`${name} @ ${look}`, async ({ page, context }) => {
+    test(`${name} @ ${look}${SUFFIX}`, async ({ page, context }) => {
       await context.addCookies([{ name: cookie.name, value: cookie.value, url: BASE }]);
       // ⓘ ঘড়ি থামানো — abos-looks.visual.mjs-এর একই নিয়ম (VISUAL_NOW)
       if (process.env.VISUAL_NOW) await page.clock.setFixedTime(new Date(process.env.VISUAL_NOW));
@@ -37,7 +47,8 @@ for (const look of LOOKS) {
         });
       });
       await expect(page.locator('html')).toHaveAttribute('data-ui', look);
-      await expect(page).toHaveScreenshot(`${name}-${look}-1920.png`, {
+      await expect(page.locator('html')).toHaveAttribute('data-theme', THEME);
+      await expect(page).toHaveScreenshot(`${name}-${look}${SUFFIX}-1920.png`, {
         fullPage: false,
         animations: 'disabled',
         caret: 'hide',
