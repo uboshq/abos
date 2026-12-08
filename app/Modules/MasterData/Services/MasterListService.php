@@ -141,7 +141,7 @@ final class MasterListService implements ProvisionsCompany
                 unset($data['is_default']);
             }
 
-            $record = $model::create([
+            $record = $model::query()->create([
                 ...$data,
                 'code' => $code,
                 'is_active' => $data['is_active'] ?? true,
