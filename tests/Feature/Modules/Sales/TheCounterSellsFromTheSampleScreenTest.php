@@ -197,6 +197,38 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
         $this->assertNull($this->getJson(route('sales.pos.lookup', ['code' => '30005']))->json('qty'));
     }
 
+    public function test_the_salesperson_follows_the_company_setting(): void
+    {
+        app(ShiftService::class)->open($this->till, '0');
+        $form = fn (array $extra = []) => [
+            'warehouse_id' => $this->warehouse->id,
+            'paid' => '150',
+            'lines' => [['product_id' => $this->product->id, 'qty' => '1', 'rate' => '150']],
+            ...$extra,
+        ];
+
+        // ⓘ বন্ধ (ডিফল্ট) — ঘরটা নেওয়াই হয় না, দায়িত্বের নিয়ম চলে
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), $form(['sales_person_id' => $this->owner->id]))
+            ->assertSessionHasErrors('sales_person_id');
+
+        // ⓘ বাধ্যতামূলক — না বাছলে বিল নয়
+        app(SettingsService::class)->set('sales.pos_salesperson', 'required');
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), $form())->assertSessionHasErrors('sales_person_id');
+
+        // ⓘ অন্য কোম্পানির মানুষ — না
+        $stranger = \App\Models\User::factory()->create();
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), $form(['sales_person_id' => $stranger->id]))
+            ->assertSessionHasErrors('sales_person_id');
+
+        // ⓘ ঐচ্ছিক, বাছা হলো — পোস্ট হওয়া বিলে সেই জনই, দায়িত্বের নিয়ম তার উপরে লেখে না
+        app(SettingsService::class)->set('sales.pos_salesperson', 'optional');
+        $this->assertStringContainsString('name="sales_person_id"', (string) $this->get(route('sales.pos.index', ['counter' => 1]))->getContent());
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), $form(['sales_person_id' => $this->owner->id, 'idempotency_key' => 'test-seller']))
+            ->assertSessionHasNoErrors();
+        $bill = SalesInvoice::query()->where('idempotency_key', 'test-seller')->firstOrFail();
+        $this->assertSame((int) $this->owner->id, (int) $bill->sales_person_id, '⛔ বাছা বিক্রয়কর্মী বিলে বসেনি');
+    }
+
     public function test_the_office_screen_without_counter_mode_stays_as_before(): void
     {
         app(ShiftService::class)->open($this->till, '0');

@@ -129,6 +129,8 @@ return [
     'void_log' => ':product × :qty @ :rate · :at · :reason',
     'cat_fav' => 'প্রিয়',
     'cat_fav_hint' => 'গত ৩০ দিনে কাউন্টারে সবচেয়ে বেশি বিক্রি হওয়া পণ্য',
+    'salesperson' => 'বিক্রয়কর্মী',
+    'salesperson_pick' => 'বাছুন…',
     'k_last' => 'আগের বিল',
     'k_close' => 'হাতবদল / বন্ধ',
     'k_cancel' => 'বাতিল',

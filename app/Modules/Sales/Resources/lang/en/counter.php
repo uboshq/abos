@@ -129,6 +129,8 @@ return [
     'void_log' => ':product × :qty @ :rate · :at · :reason',
     'cat_fav' => 'Favourites',
     'cat_fav_hint' => 'Best sellers at the counter in the last 30 days',
+    'salesperson' => 'Salesperson',
+    'salesperson_pick' => 'Choose…',
     'k_last' => 'Last bill',
     'k_close' => 'Hand over / close',
     'k_cancel' => 'Cancel',

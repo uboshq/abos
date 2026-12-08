@@ -2016,6 +2016,14 @@ return [
          * ⓘ ডিফল্টে **বন্ধ**: আজ পর্যন্ত পস-এ রাউন্ডিং ছিলই না, তাই
          * চালু দিলে প্রতিটা চালু কাউন্টারে হঠাৎ একটা নতুন ঘর গজাত।
          */
+        /*
+         * ⭐ কাউন্টারে বিক্রয়কর্মী (নমুনার "বিক্রয়কর্মী: সুমি ▾"; আন্তর্জাতিক চল — Odoo POS salesperson, Lightspeed "sold by")।
+         * ⓘ বন্ধ (ডিফল্ট): আগের মতোই দায়িত্বের নিয়ম ([[SalesResponsibility]], মালিক ২৩ নভেম্বর)। ঐচ্ছিক: বাছলে সেই জন, না
+         *   বাছলে নিয়ম। বাধ্যতামূলক: না বাছলে বিল হয় না। ⛔ কেবল এই কোম্পানির চালু সদস্য।
+         */
+        ['key' => 'sales.pos_salesperson', 'label' => 'sales::settings.pos_salesperson', 'type' => 'select',
+            'options' => ['off', 'optional', 'required'], 'option_label' => 'sales::settings.pos_salesperson_is.',
+            'default' => 'off', 'group' => 'entry'],
         [
             'key' => 'sales.pos_rounding',
             'label' => 'sales::settings.pos_rounding',

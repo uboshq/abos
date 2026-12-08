@@ -272,6 +272,11 @@ final class PosService
                 $invoice->forceFill(['idempotency_key' => $key])->save();
             }
 
+            // ⭐ কাউন্টারে বাছা বিক্রয়কর্মী — পোস্ট করার সময় দায়িত্বের নিয়ম কেবল খালি ঘরই ভরে ([[SalesInvoiceService]] ⓘ sales_person_id === null)
+            if (filled($data['sales_person_id'] ?? null)) {
+                $invoice->forceFill(['sales_person_id' => (int) $data['sales_person_id']])->save();
+            }
+
             return $invoice;
         });
 

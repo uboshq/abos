@@ -224,6 +224,12 @@
                     <x-ui.select name="customer_id" :label="__('sales::counter.customer')"
                                  :options="$customers->mapWithKeys(fn ($c) => [$c->id => $c->nameWithPoint()])"
                                  :selected="$walkinId ?: null" />
+                    @if ($salespersonMode !== 'off')
+                        <x-ui.select name="sales_person_id" :label="__('sales::counter.salesperson')"
+                                     :options="$salespeople->pluck('name', 'id')"
+                                     :placeholder="__('sales::counter.salesperson_pick')"
+                                     :required="$salespersonMode === 'required'" class="mt-2" />
+                    @endif
                 </div>
 
                 <dl class="pos-tot tabular-nums">

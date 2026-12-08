@@ -135,6 +135,11 @@ class PosController extends Controller implements HasMiddleware
                 ->where('created_at', '>=', $shift->opened_at)
                 ->latest('id')
                 ->first(['id', 'document_no']),
+            // ⭐ বিক্রয়কর্মী বাছা — সেটিং বন্ধ থাকলে তালিকাই যায় না
+            'salespersonMode' => (string) $this->settings->get('sales.pos_salesperson', 'off'),
+            'salespeople' => $shift === null || $this->settings->get('sales.pos_salesperson', 'off') === 'off' ? collect() : \App\Models\User::query()
+                ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id())->where('company_user.is_active', true))
+                ->orderBy('name')->get(['id', 'name']),
             'menu' => $this->menu->forUser($request->user()),
             'products' => $this->catalogue($warehouse),
             'customers' => Customer::query()->inViewedBranch()->active()->with(Customer::PLACE)->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn', 'location_id', 'branch_id']),
@@ -254,6 +259,13 @@ class PosController extends Controller implements HasMiddleware
              * Enter চাপা দ্বিতীয় বিল বানায় না।
              */
             'idempotency_key' => ['nullable', 'string', 'max:64'],
+
+            // ⭐ বিক্রয়কর্মী — সেটিং ধরে ([[Sales module.php]] `sales.pos_salesperson`); কেবল এই কোম্পানির চালু সদস্য
+            'sales_person_id' => [
+                $this->settings->get('sales.pos_salesperson', 'off') === 'required' ? 'required' : 'nullable',
+                $this->settings->get('sales.pos_salesperson', 'off') === 'off' ? 'prohibited' : 'integer',
+                Rule::exists('company_user', 'user_id')->where('company_id', $companyId)->where('is_active', true),
+            ],
 
             /*
              * ⭐ পয়সা মেলানো — মালিকের নির্দেশ, ২৩ সেপ্টেম্বর ২০২৬।

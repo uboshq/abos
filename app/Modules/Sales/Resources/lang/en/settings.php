@@ -41,6 +41,8 @@ return [
     'discount_cap_bill_percent' => 'Highest manual discount per bill, % (0 = no limit)',
     'collection_rounding_limit' => 'Largest small difference written off on a collection or payment, taka (above ৳0.50 it needs the owner\'s approval; above the limit it is refused; account 5305) — not the bill-total rounding limit',
     'collection_attachment_required' => 'A collection must carry its slip, advice or screenshot',
+    'pos_salesperson' => 'Pick the salesperson at the counter',
+    'pos_salesperson_is' => ['off' => 'Off — by the responsibility rule', 'optional' => 'Optional', 'required' => 'Required'],
     'pos_rounding' => 'Show the rounding field at the counter',
     'rounding_max' => 'Largest rounding of a bill\'s total, taka (0 = no limit) — not the collection/payment difference limit',
     'commission_max_percent' => 'Highest commission rate % (0 = no limit)',
