@@ -1,0 +1,44 @@
+{
+  "recorded_at": "2026-12-08T04:24:27.932Z",
+  "demo_sha": "6c4833545e24ef3aba7107f374d057e41439b3dc",
+  "preset": "desktop 1920",
+  "lighthouse": "13.6.0",
+  "user": "owner@testco.local (demo test user, id 5)",
+  "pages": {
+    "home": {
+      "url": "/",
+      "runs": 3,
+      "performance": 1,
+      "accessibility": 1,
+      "best-practices": 0.81
+    },
+    "sale-counter": {
+      "url": "/sales/direct",
+      "runs": 3,
+      "performance": 0.99,
+      "accessibility": 0.94,
+      "best-practices": 0.81
+    },
+    "purchase-counter": {
+      "url": "/purchase/direct",
+      "runs": 3,
+      "performance": 0.98,
+      "accessibility": 0.94,
+      "best-practices": 0.81
+    },
+    "sales-list": {
+      "url": "/sales/invoices",
+      "runs": 3,
+      "performance": 0.99,
+      "accessibility": 1,
+      "best-practices": 0.81
+    },
+    "jv-form": {
+      "url": "/accounts/vouchers/journal/create",
+      "runs": 3,
+      "performance": 1,
+      "accessibility": 0.97,
+      "best-practices": 0.81
+    }
+  }
+}
