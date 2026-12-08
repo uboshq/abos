@@ -216,7 +216,7 @@ class YearEndTest extends TestCase
 
         $newYear = $this->service()->close($this->year);
 
-        $this->assertNotNull($newYear);
+        $this->assertModelExists($newYear);
 
         $lines = LedgerEntry::query()
             ->where('source_type', YearEndService::CLOSE_SOURCE)
@@ -271,7 +271,7 @@ class YearEndTest extends TestCase
 
         $newYear = $this->service()->close($this->year);
 
-        $this->assertNotNull($newYear);
+        $this->assertModelExists($newYear);
 
         /*
          * বছর বন্ধের পরেও প্রতিটা পক্ষের বকেয়া অপরিবর্তিত।

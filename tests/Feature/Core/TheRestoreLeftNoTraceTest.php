@@ -104,7 +104,7 @@ final class TheRestoreLeftNoTraceTest extends TestCase
         $file = $this->directory.DIRECTORY_SEPARATOR.'abos-2026-09-29-010000.sql.gz';
         File::put($file, gzencode('-- empty'));
 
-        Log::spy();
+        $log = Log::spy();
         $this->holdElsewhere();
 
         $this->artisan('abos:restore', ['file' => $file, '--force' => true, '--no-safety' => true])->assertFailed();
@@ -117,7 +117,7 @@ final class TheRestoreLeftNoTraceTest extends TestCase
             $this->assertStringContainsString(basename($file), (string) $trail->reason);
         }
 
-        Log::shouldHaveReceived('critical')->withArgs(fn ($message) => $message === 'abos:restore failed')->once();
+        $log->shouldHaveReceived('critical')->withArgs(fn ($message) => $message === 'abos:restore failed')->once();
     }
 
     public function test_a_finished_restore_is_written_in_every_companys_book(): void

@@ -237,14 +237,15 @@ final class TheLorryFareNeverReachedTheBooksTest extends TestCase
         return $challan;
     }
 
-    /** @return Collection<int, object> */
+    /** @return Collection<int, \stdClass> */
     private function ledgerOf(DeliveryChallan $challan): Collection
     {
         return LedgerEntry::query()
             ->join('accounts', 'accounts.id', '=', 'ledger_entries.account_id')
             ->where('ledger_entries.source_type', DeliveryChallan::STOCK_SOURCE)
             ->where('ledger_entries.source_id', $challan->id)
-            ->get(['accounts.code', 'ledger_entries.debit', 'ledger_entries.credit',
+            ->toBase()
+            ->get(['accounts.code', 'accounts.is_group', 'ledger_entries.debit', 'ledger_entries.credit',
                 'ledger_entries.party_type', 'ledger_entries.party_id']);
     }
 

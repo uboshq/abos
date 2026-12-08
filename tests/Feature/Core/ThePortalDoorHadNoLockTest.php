@@ -97,11 +97,11 @@ final class ThePortalDoorHadNoLockTest extends TestCase
     {
         $this->failTimes('LOCK-1', LoginLock::TRIES);
 
-        Hash::spy();
+        $hash = Hash::spy();
 
         $this->attempt('LOCK-1', self::PASSWORD, '10.9.9.3')->assertSessionHasErrors('code');
 
-        Hash::shouldNotHaveReceived('check');
+        $hash->shouldNotHaveReceived('check');
     }
 
     /**
@@ -151,16 +151,16 @@ final class ThePortalDoorHadNoLockTest extends TestCase
      */
     public function test_an_unknown_code_costs_the_same_one_hash_check_as_a_wrong_password(): void
     {
-        Hash::spy();
+        $hash = Hash::spy();
 
         $unknown = $this->attempt('NOBODY-9', 'whatever-pass-1', '10.6.0.1');
 
-        Hash::shouldHaveReceived('check')->once();
+        $hash->shouldHaveReceived('check')->once();
 
         $wrong = $this->attempt('LOCK-1', 'whatever-pass-1', '10.6.0.2');
 
         // ⓘ একই গুপ্তচর, তাই গোনা জমে: আগের একটা আর এইটার একটা
-        Hash::shouldHaveReceived('check')->twice();
+        $hash->shouldHaveReceived('check')->twice();
 
         /*
          * ⭐ আর উত্তর দুইটা হুবহু এক — অবস্থা, ঠিকানা, ঘর, বার্তা।

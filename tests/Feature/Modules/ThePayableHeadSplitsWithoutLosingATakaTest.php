@@ -75,7 +75,7 @@ class ThePayableHeadSplitsWithoutLosingATakaTest extends TestCase
     }
 
     /** কোড ধরে খাতটা — কোম্পানি ধরে, কারণ প্রতিটার নিজের চার্ট। */
-    private function account(Company $company, string $code): object
+    private function account(Company $company, string $code): ?object
     {
         return DB::table('accounts')
             ->where('company_id', $company->id)

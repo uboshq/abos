@@ -100,7 +100,8 @@ class TheBooksCheckThemselvesTest extends TestCase
     {
         $this->sell();
 
-        $this->assertSame([], AccountsChecks::trialBalance()->run());
+        $before = AccountsChecks::trialBalance()->run();
+        $this->assertSame([], $before);
 
         // একটা সারির ডেবিট বাড়িয়ে দেওয়া — ঠিক যেভাবে হাতে চালানো
         // SQL বা আধেক লেখা ট্রানজেকশন খাতা ভাঙে
@@ -153,7 +154,8 @@ class TheBooksCheckThemselvesTest extends TestCase
     {
         $invoice = $this->sell();
 
-        $this->assertSame([], SalesChecks::invoiceMatchesItsLines()->run());
+        $before = SalesChecks::invoiceMatchesItsLines()->run();
+        $this->assertSame([], $before);
 
         DB::table('sal_invoices')->where('id', $invoice->id)
             ->update(['total' => DB::raw('total + 25')]);
@@ -199,7 +201,8 @@ class TheBooksCheckThemselvesTest extends TestCase
     {
         $invoice = $this->sell();
 
-        $this->assertSame([], SalesChecks::confirmedInvoicesReachedTheLedger()->run());
+        $before = SalesChecks::confirmedInvoicesReachedTheLedger()->run();
+        $this->assertSame([], $before);
 
         LedgerEntry::query()
             ->where('source_type', SalesInvoice::drillSourceType())

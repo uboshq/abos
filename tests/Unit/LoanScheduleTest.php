@@ -158,8 +158,8 @@ class LoanScheduleTest extends TestCase
      */
     public function test_cc_interest_follows_the_days_not_the_month_end(): void
     {
-        $heldAllMonth = array_fill(0, 30, '1000000');
-        $paidOnTheLastDay = array_merge(array_fill(0, 29, '1000000'), ['0']);
+        $heldAllMonth = $this->days(array_fill(0, 30, '1000000'));
+        $paidOnTheLastDay = $this->days(array_merge(array_fill(0, 29, '1000000'), ['0']));
 
         $a = LoanSchedule::interestOnDailyBalance($heldAllMonth, '12');
         $b = LoanSchedule::interestOnDailyBalance($paidOnTheLastDay, '12');
@@ -174,7 +174,7 @@ class LoanScheduleTest extends TestCase
     public function test_an_untouched_cc_costs_nothing(): void
     {
         $this->assertSame(0, bccomp(
-            LoanSchedule::interestOnDailyBalance(array_fill(0, 31, '0'), '12'),
+            LoanSchedule::interestOnDailyBalance($this->days(array_fill(0, 31, '0')), '12'),
             '0',
             4,
         ));
@@ -194,5 +194,22 @@ class LoanScheduleTest extends TestCase
         $this->expectException(RuntimeException::class);
 
         LoanSchedule::build('100000', '12', 0, '2026-09-01');
+    }
+
+    /**
+     * দিনের বকেয়া তারিখ ধরে — [[LoanSchedule::interestOnDailyBalance()]] যেমন চায় (তারিখ => বকেয়া)।
+     *
+     * @param  list<string>  $balances
+     * @return array<string, string>
+     */
+    private function days(array $balances, string $from = '2026-08-01'): array
+    {
+        $out = [];
+
+        foreach ($balances as $i => $balance) {
+            $out[date('Y-m-d', (int) strtotime($from.' +'.$i.' days'))] = $balance;
+        }
+
+        return $out;
     }
 }

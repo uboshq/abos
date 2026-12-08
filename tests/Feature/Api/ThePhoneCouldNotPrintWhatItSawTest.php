@@ -101,6 +101,18 @@ final class ThePhoneCouldNotPrintWhatItSawTest extends TestCase
     /** @var list<array<string, mixed>|null> নতুন ক্রয়-বিলের কাগজ যা পেয়েছে */
     private array $billFacts = [];
 
+    /** ধরা কাগজগুলো ভুলে যাওয়া — পরের অনুরোধ যা আঁকে কেবল সেটাই থাকুক। */
+    private function forget(bool $drawn = false, bool $billFacts = false): void
+    {
+        if ($drawn) {
+            $this->drawn = [];
+        }
+
+        if ($billFacts) {
+            $this->billFacts = [];
+        }
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -380,7 +392,7 @@ final class ThePhoneCouldNotPrintWhatItSawTest extends TestCase
         $bill = $this->purchaseBill();
         $this->grant('purchase.bill.view');
 
-        $this->billFacts = [];
+        $this->forget(billFacts: true);
         $this->assertPricelessPaper('PurchaseBill', $bill->public_id);
 
         /* ⛔ নতুন কাগজ সত্যিই আঁকা হয়েছে, আর তার নিজের তথ্যেও দাম নেই — দর, টাকা, মোট, কথায় টাকা */
@@ -392,8 +404,7 @@ final class ThePhoneCouldNotPrintWhatItSawTest extends TestCase
         $this->assertSame('', $facts['words'], '⛔ চাবি ছাড়াই নতুন কাগজে কথায় টাকা।');
 
         $this->grant(self::COST_KEY);
-        $this->drawn = [];
-        $this->billFacts = [];
+        $this->forget(drawn: true, billFacts: true);
 
         $bytes = $this->phone($this->pdfUrl('PurchaseBill', $bill->public_id))
             ->assertOk()->assertHeader('Content-Type', 'application/pdf')->getContent();
@@ -590,7 +601,7 @@ final class ThePhoneCouldNotPrintWhatItSawTest extends TestCase
         $this->grant(self::COST_KEY);
 
         foreach (['PurchaseOrder' => $order->public_id, 'PurchaseReturn' => $return->public_id] as $type => $id) {
-            $this->drawn = [];
+            $this->forget(drawn: true);
             $this->phone($this->pdfUrl($type, $id))->assertOk()->assertHeader('Content-Type', 'application/pdf');
             $doc = $this->drawn[0] ?? null;
             $this->assertInstanceOf(PrintableDocument::class, $doc);
@@ -601,7 +612,7 @@ final class ThePhoneCouldNotPrintWhatItSawTest extends TestCase
     /** চাবি ছাড়া: কাগজ আসে, আঁকা হয় দাম ছাড়া — দর, অঙ্ক, মোট কিছুই নয়। */
     private function assertPricelessPaper(string $type, string $id): void
     {
-        $this->drawn = [];
+        $this->forget(drawn: true);
 
         $bytes = $this->phone($this->pdfUrl($type, $id))->assertOk()->assertHeader('Content-Type', 'application/pdf')->getContent();
         $this->assertStringStartsWith('%PDF', (string) $bytes, "⛔ {$type}: দাম-ছাড়া কাগজটাও আসেনি।");

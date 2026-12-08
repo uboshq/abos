@@ -55,9 +55,12 @@ class WhatWeSayAboutACustomerStaysOnOurSideTest extends TestCase
      * আজ খালি, আর সেটাই ঠিক: গ্রাহকের নিজের পাতায় আমাদের পর্যবেক্ষণের
      * কোনো কাজ নেই।
      *
-     * @var array<string, string>
+     * @return array<string, string>
      */
-    private const ALLOWED = [];
+    private static function allowed(): array
+    {
+        return [];
+    }
 
     /**
      * যে শব্দগুলো পোর্টালের কোডে থাকা মানেই সন্দেহ।
@@ -91,7 +94,7 @@ class WhatWeSayAboutACustomerStaysOnOurSideTest extends TestCase
         $offenders = [];
 
         foreach ($files as $path => $code) {
-            if (isset(self::ALLOWED[$path])) {
+            if (isset(self::allowed()[$path])) {
                 continue;
             }
 

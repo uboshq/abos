@@ -168,10 +168,10 @@ class AnAuditedModelMustSayWhoseBooksItBelongsToTest extends TestCase
         foreach ([User::class, Company::class] as $class) {
             $model = new $class;
 
-            $this->assertTrue(method_exists($model, 'auditCompanyId'),
+            $this->assertContains('auditCompanyId', get_class_methods($model),
                 "{$class} আর বলে না তার অডিট-সারি কোন কোম্পানির খাতায় বসবে।");
 
-            $this->assertTrue(method_exists($model, 'auditBranchId'),
+            $this->assertContains('auditBranchId', get_class_methods($model),
                 "{$class} আর বলে না তার অডিট-সারি কোন শাখার — আর প্রসঙ্গের শাখাটা তার নিজের নয়।");
 
             $this->assertNull($model->auditBranchId(),

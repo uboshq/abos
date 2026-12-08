@@ -181,7 +181,7 @@ class ControlPanelTest extends TestCase
         $menu = app(MenuBuilder::class);
 
         $names = fn () => collect($menu->forUser($this->user->fresh()))
-            ->flatMap(fn ($module) => collect($module['groups'] ?? [])->flatten(1))
+            ->flatMap(fn ($module) => collect($module['groups'])->flatten(1))
             ->pluck('route')
             ->all();
 

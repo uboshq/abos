@@ -87,7 +87,7 @@ final class EveryReportLeavesInEveryFormatWithATraceTest extends TestCase
         $this->assertSame($same($body), $same(array_map(fn (array $r) => array_values(array_map('strval', $r)), $json['rows'])), '⛔ JSON-এর সারি CSV-র সারি নয়।');
 
         // ⭐ তিনটা নামানো, তিনটা রপ্তানির খাতার সারি — এই রিপোর্টের নামে
-        $journal = ExportLog::query()->withoutGlobalScopes()->orderBy('id')->get()->slice($logged)->values();
+        $journal = ExportLog::query()->withoutGlobalScopes()->orderBy('id')->skip($logged)->get();
         $this->assertCount(3, $journal, '⛔ প্রতিটা ফাইল রপ্তানির খাতায় ওঠেনি।');
         foreach ($journal as $entry) {
             $this->assertSame('executive.report.show', $entry->route);

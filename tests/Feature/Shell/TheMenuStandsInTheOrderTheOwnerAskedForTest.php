@@ -403,7 +403,8 @@ class TheMenuStandsInTheOrderTheOwnerAskedForTest extends TestCase
                 "{$module->code} একটা অচেনা দলে বসতে চাইছে।",
             );
 
-            $this->assertIsInt($module->nav['order'], "{$module->code}-এর nav order সংখ্যা নয়।");
+            // ⓘ order পূর্ণসংখ্যা কি না এখানে আর দেখা হয় না: মডিউল লোড হওয়ার সময়ই ModuleDefinition::validateNav()
+            // অপূর্ণসংখ্যা ফিরিয়ে দেয়, আর সেটা ModuleRegistryTest-এ লাল করে দেখানো ('nav order must be an integer')।
         }
     }
 
