@@ -110,6 +110,8 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
     // ⭐ নমুনা v4-এর পর্দা ১৪ — পণ্য ও SKU (দেখা master.view, দর বসানো master.manage — controller-এ)
     Route::get('/products', [ProductController::class, 'index'])->name('products.index');
     Route::post('/products/import', [ProductController::class, 'import'])->name('products.import');
+    // ⭐ নমুনা v7 — নতুন পণ্য এখান থেকেই, একই পণ্যের টেবিলে (চাবি: master.manage + inventory.product.create — controller-এ)
+    Route::post('/products', [ProductController::class, 'store'])->name('products.store');
     Route::get('/products/{product}', [ProductController::class, 'edit'])->whereNumber('product')->name('products.edit');
     Route::put('/products/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('products.update');
 
