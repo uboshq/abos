@@ -385,3 +385,19 @@ form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+4) { backgro
 form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+5) { background: #eaf9fb; }
 form[data-abos-counter] [data-product-list] > button:nth-of-type(6n+6) { background: #fff0f4; }
 form[data-abos-counter] [data-product-list] > button:is(:hover, :focus-visible) { filter: brightness(.94); box-shadow: inset 3px 0 0 #2563eb; }
+
+/* ── ৭৬৮–১২৭৯ চওড়া: মাথার কার্ড দুই সারিতে — উপরে ক্রেতার টাইল, নিচে কাগজের ঘর (Playwright ১০২৪, ৮ ডিসেম্বর ২০২৬: ৪৪০px টাইলের পাশে
+   পাঁচটা ঘর এক সারিতে ধরত না — শর্ত, রেফারেন্স, পেন্ডিং পর্দার ডানে ২৬৯px বেরিয়ে যেত)। ⓘ ১২৮০+ (১৯২০-এর অনুমোদিত নকশা) একটুও নড়ে না। ── */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+    form[data-abos-counter] .ds-party { grid-template-columns: minmax(0, 1fr) !important; row-gap: 10px !important; }
+    form[data-abos-counter] .ds-head .ds-paper { flex-wrap: wrap; padding-inline-start: 0; }
+    form[data-abos-counter] .ds-head .ds-paper > :is(.ds-f-date, .ds-f-no, .ds-f-term, .ds-f-ref, .ds-f-pend) { min-width: 0; flex: 1 1 calc(33.333% - 10px) !important; }
+}
+/* ⓘ ফোনে (< ৭৬৮) মাথার ঘর দুই কলামে — উপরের ফোনের নিয়মটা ঘরের ক্রমের নিয়মের (`.ds-f-*`, বেশি ওজন) কাছে হারত, পাঁচটা ঘর এক সারিতে
+   চেপে তারিখ "08-" পর্যন্ত কেটে যেত (Playwright ৩৭৫, ৮ ডিসেম্বর ২০২৬)। একই বাছাই, পরে বসানো — তাই এটাই জেতে। */
+@media (max-width: 767.98px) {
+    form[data-abos-counter] .ds-head .ds-paper > :is(.ds-f-date, .ds-f-no, .ds-f-term, .ds-f-ref, .ds-f-pend) { flex: 1 1 calc(50% - 10px) !important; }
+}
+/* ⓘ মোটের প্যানেলের ছোট ঘর (খরচ, রাউন্ডিং …) — ১৯২০-এর zoom-এর পরেও চাপার জায়গা অন্তত ২৪px (১২৮০×৭২০-এ ২৮px × ০.৬৬৭ = ১৮.৭ ছিল;
+   WCAG 2.2 · 2.5.8; ৮ ডিসেম্বর ২০২৬)। zoom ১-এ (১৯২০) ঘর ২৮px-ই থাকে। */
+:root[data-fit-on] form[data-abos-counter] .ds-tot-card :is(input, select) { min-height: calc(24px / var(--fit-z, 1)); }
