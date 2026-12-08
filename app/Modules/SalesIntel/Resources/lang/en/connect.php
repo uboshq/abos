@@ -81,6 +81,11 @@ return [
     'edit_needs_network' => 'Changing an entry needs the network — from "My entries" on the phone.',
     // Screen 25 (sample v6) — code matching, waiting entries
     'results_range' => 'The time range is wrong: from comes first, then to, and at most 31 days in one call.',
+    'test_key' => 'Test key',
+    'test_key_help' => 'Another company’s programmer builds and tries the connection — every check is the same as live, but nothing is kept and nothing counts in reports. The key starts with abos_si_test_.',
+    'test_badge' => 'Test',
+    'test_ok' => 'Test: all fine — with a live key this would land. Nothing was kept.',
+    'test_waiting' => 'Test: some codes are not matched yet — with a live key the whole entry would wait. Nothing was kept.',
     'waiting_for_codes' => 'The data is fine, but some codes are not matched yet — the whole entry waits and lands by itself once they are matched.',
     'codes' => [
         'title' => 'Code matching',

@@ -3,7 +3,10 @@
     use App\Modules\SalesIntel\Http\Controllers\Connect\ApiKeyController;
 
     $columns = [
-        ['key' => 'name', 'label' => __('sales_intel::field.name'), 'render' => fn ($k) => $k->name.' · ••••'.$k->last_four],
+        // ⓘ পরীক্ষার চাবি নামের পাশে চিহ্নসহ — আসল চাবির সাথে গুলিয়ে না যায় (নমুনা v6-এর পর্দা ২৭)
+        ['key' => 'name', 'label' => __('sales_intel::field.name'),
+         'render' => fn ($k) => new \Illuminate\Support\HtmlString(e($k->name.' · ••••'.$k->last_four).($k->is_test
+            ? ' <span class="ms-1 inline-flex rounded-full bg-(--color-badge-info-bg) px-2 py-0.5 text-xs font-semibold text-(--color-badge-info-ink)">'.e(__('sales_intel::connect.test_badge')).'</span>' : ''))],
         ['key' => 'owner', 'label' => __('sales_intel::connect.field.whose'), 'width' => '12rem',
          'render' => fn ($k) => $k->distributor ? $k->distributor->code.' · '.$k->distributor->name : __('sales_intel::connect.head_office')],
         ['key' => 'scopes', 'label' => __('sales_intel::connect.field.scopes'), 'render' => fn ($k) => ApiKeyController::scopeLine($k)],

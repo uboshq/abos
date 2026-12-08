@@ -13,12 +13,14 @@ use App\Modules\SalesIntel\Models\Entry;
 use App\Modules\SalesIntel\Models\Outlet;
 use App\Modules\SalesIntel\Models\SalesRoute;
 use App\Modules\SalesIntel\Models\TeamMember;
-use Carbon\CarbonImmutable;
 use App\Modules\SalesIntel\Services\Connect\CodesNotMapped;
 use App\Modules\SalesIntel\Services\Connect\EntryPayload;
 use App\Modules\SalesIntel\Services\Connect\WaitingEntries;
+use App\Modules\SalesIntel\Services\EntryService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * ⭐ বাইরের API — `/api/v1/sales-intel/ext/…` (নমুনা v4-এর পর্দা ১৯; মালিক, ৫ ডিসেম্বর ২০২৬)।
@@ -37,6 +39,7 @@ final class ExternalApiController
     public function __construct(
         private readonly EntryPayload $payload,
         private readonly WaitingEntries $waiting,
+        private readonly EntryService $entries,
     ) {}
 
     public function products(Request $request): JsonResponse
@@ -135,6 +138,7 @@ final class ExternalApiController
             $held = $c->status === 202 && $c->idempotency_key !== null ? $waiting->get($c->idempotency_key) : null;
 
             return match (true) {
+                $c->status === 200 => $row + ['result' => 'test'],
                 $c->entry_id !== null => $row + ['result' => 'landed', 'entry' => $show($entries->get($c->entry_id))],
                 $held instanceof WaitingEntry && $held->status === 'landed' => $row + ['result' => 'landed', 'entry' => $show($held->entry)],
                 $held instanceof WaitingEntry && $held->status === 'dropped' => $row + ['result' => 'dropped', 'reason' => $held->drop_reason],
@@ -152,6 +156,10 @@ final class ExternalApiController
         // ⛔ লেখক আগে যাচাই — চাবির মানুষ এই কোম্পানিতে না থাকলে অপেক্ষাতেও কিছু রাখা হয় না
         WaitingEntries::writer($key);
 
+        if ($key->is_test) {
+            return $this->rehearse($request, $key);
+        }
+
         try {
             $data = $this->payload->resolve($request->all(), WaitingEntries::source($key), $key->distributor_id, $key);
         } catch (CodesNotMapped $why) {
@@ -168,6 +176,34 @@ final class ExternalApiController
         return response()->json(['data' => [
             'id' => $entry->public_id, 'status' => $entry->status, 'net_amount' => (string) $entry->net_amount,
         ]], 201);
+    }
+
+    /**
+     * ⭐ পরীক্ষার চাবির পাঠানো (নমুনা v6-এর পর্দা ২৭; পরিকল্পনার গ-৯) — আসলের সব যাচাই একই পথে চলে (কোড, সীমা, দর, টাকার হিসাব),
+     *   তারপর সব ফিরিয়ে নেওয়া (rollback): এন্ট্রি, অপেক্ষার সারি, কোডের তালিকা, খবর — কিছুই থাকে না, রিপোর্টে কিছু গোনা হয় না।
+     * ⓘ উত্তর ২০০ আর `"test": true` — আসলের ২০১/২০২ থেকে আলাদা, যাতে তাদের সফটওয়্যার ভুলে পরীক্ষাকে আসল না ভাবে।
+     */
+    private function rehearse(Request $request, ApiKey $key): JsonResponse
+    {
+        DB::beginTransaction();
+        try {
+            try {
+                $data = $this->payload->resolve($request->all(), WaitingEntries::source($key), $key->distributor_id, $key);
+            } catch (CodesNotMapped $why) {
+                return response()->json(['message' => __('sales_intel::connect.test_waiting'), 'test' => true, 'data' => [
+                    'status' => 'waiting',
+                    'waiting' => array_map(fn (array $m) => ['kind' => $m['kind'], 'code' => $m['code']], $why->missing),
+                ]], 200);
+            }
+            // ⓘ কেবল রাখা (খসড়া), জমা নয় — জমা দিলে অনুমোদনের ছক যাচাইকারীদের খবর দিত; টাকার হিসাব রাখাতেই হয়
+            $entry = $this->entries->save($data, WaitingEntries::writer($key));
+
+            return response()->json(['message' => __('sales_intel::connect.test_ok'), 'test' => true, 'data' => [
+                'status' => 'would_land', 'net_amount' => (string) $entry->net_amount,
+            ]], 200);
+        } finally {
+            DB::rollBack();
+        }
     }
 
     private function need(Request $request, string $scope): ApiKey

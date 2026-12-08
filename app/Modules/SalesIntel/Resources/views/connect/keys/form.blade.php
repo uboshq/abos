@@ -51,6 +51,15 @@
                 </div>
                 @error('scopes') <p class="mt-1 text-sm text-(--color-badge-danger-ink)">{{ $message }}</p> @enderror
             </fieldset>
+
+            {{-- ⭐ পরীক্ষার চাবি (নমুনা v6-এর পর্দা ২৭) — অন্য কোম্পানির প্রোগ্রামার নিজে সংযোগ বানিয়ে দেখেন; কিছুই রাখা হয় না --}}
+            <label class="mt-4 flex items-start gap-2 text-sm">
+                <input type="checkbox" name="is_test" value="1" class="mt-0.5 size-4" @checked(old('is_test'))>
+                <span>
+                    <span class="font-medium">{{ __('sales_intel::connect.test_key') }}</span>
+                    <span class="block text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.test_key_help') }}</span>
+                </span>
+            </label>
         </section>
 
         {{-- ⭐ অনুমতির সীমা (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬) — ডিপোর মালিক সম্মতির লিংকে ঠিক এগুলোই দেখেন --}}

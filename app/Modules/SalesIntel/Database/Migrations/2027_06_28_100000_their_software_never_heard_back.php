@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * - `si_api_keys.webhook_url`     তাদের ঠিকানা — কেবল https, আর সাধারণ ইন্টারনেটের (ভেতরের/নিজের নেটওয়ার্ক নয়)
  * - `si_api_keys.webhook_secret`  সইয়ের গোপন চাবি — encrypted; বানানোর মুহূর্তে একবার দেখায়
+ * - `si_api_keys.is_test`         পরীক্ষার চাবি — অন্য কোম্পানির প্রোগ্রামার নিজে সংযোগ বানিয়ে দেখেন; সব যাচাই একই, ডাটায় কিছু থাকে না
  * - `si_webhook_sends`            প্রতিটা খবর — কী, কবে, কতবার চেষ্টা, শেষ উত্তর; ব্যর্থ হলে আবার চেষ্টার খাতা
  */
 return new class extends Migration
@@ -21,6 +22,8 @@ return new class extends Migration
         Schema::table('si_api_keys', function (Blueprint $table) {
             $table->string('webhook_url', 255)->nullable()->after('remote_url');
             $table->text('webhook_secret')->nullable()->after('webhook_url');
+            // ⭐ পরীক্ষার চাবি (নমুনা v6-এর পর্দা ২৭, পরিকল্পনার গ-৯) — `abos_si_test_`; সব যাচাই একই, কিছুই থাকে না
+            $table->boolean('is_test')->default(false)->after('kind');
         });
 
         Schema::create('si_webhook_sends', function (Blueprint $table) {
@@ -47,7 +50,7 @@ return new class extends Migration
     {
         Schema::dropIfExists('si_webhook_sends');
         Schema::table('si_api_keys', function (Blueprint $table) {
-            $table->dropColumn(['webhook_url', 'webhook_secret']);
+            $table->dropColumn(['webhook_url', 'webhook_secret', 'is_test']);
         });
     }
 };

@@ -102,6 +102,7 @@ final class ApiKeyController implements HasMiddleware
                     $fail(__('sales_intel::connect.webhook.not_public'));
                 }
             }],
+            'is_test' => ['nullable', 'boolean'],
             // ⭐ অনুমতির সীমা (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬)
             'data_from' => ['nullable', 'date'],
             'per_day' => ['nullable', 'integer', 'min:1', 'max:100000'],
@@ -119,13 +120,15 @@ final class ApiKeyController implements HasMiddleware
         $data['brand_ids'] = array_values(array_map('intval', (array) ($data['brand_ids'] ?? []))) ?: null;
 
         $data['webhook_url'] = trim((string) ($data['webhook_url'] ?? '')) ?: null;
+        $data['is_test'] = (bool) ($data['is_test'] ?? false);
 
         [$key, $token] = ApiKey::issue($data, (int) $request->user()->id);
         $secret = $key->webhook_url !== null ? $key->newWebhookSecret() : null;
 
         // ⭐ ডিস্ট্রিবিউটরের চাবি = ডিপোর তথ্য — ডিপোর মালিক "হ্যাঁ" না দেওয়া পর্যন্ত চাবি চলে না (পরিকল্পনার গ-৩)
         $link = null;
-        if ($key->distributor_id !== null) {
+        // ⓘ পরীক্ষার চাবিতে আসল তথ্য যায় না, তাই ডিপোর সম্মতিও লাগে না
+        if ($key->distributor_id !== null && ! $key->is_test) {
             $key->forceFill(['consent' => 'pending'])->save();
             $link = route('sales_intel.consent.show', ['token' => $key->newConsentLink()]);
         }

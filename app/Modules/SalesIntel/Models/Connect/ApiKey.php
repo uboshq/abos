@@ -24,6 +24,7 @@ use Illuminate\Support\Str;
  * @property string $public_id
  * @property string $name
  * @property string $kind
+ * @property bool $is_test
  * @property int|null $distributor_id
  * @property list<string> $scopes
  * @property string $token_hash
@@ -56,6 +57,9 @@ class ApiKey extends Model
     /** চাবির সামনে — দেখে চেনা যায় কোন সফটওয়্যারের চাবি (GitHub-এর ghp_-এর মতো) */
     public const PREFIX = 'abos_si_';
 
+    /** পরীক্ষার চাবির সামনে — দেখেই বোঝা যায় এটা আসল তথ্য পাঠায় না (Stripe-এর sk_test_-এর মতো); PREFIX দিয়েই শুরু */
+    public const TEST_PREFIX = 'abos_si_test_';
+
     public const KINDS = ['api', 'abos'];
 
     /** কী করতে পারে — পড়া (পণ্য, ডিস্ট্রিবিউটর, দোকান) আর পাঠানো (ধরন ধরে) */
@@ -72,7 +76,7 @@ class ApiKey extends Model
 
     protected $table = 'si_api_keys';
 
-    protected $fillable = ['name', 'kind', 'distributor_id', 'scopes', 'remote_url', 'data_from', 'brand_ids', 'per_day', 'sheet_url', 'webhook_url'];
+    protected $fillable = ['name', 'kind', 'distributor_id', 'scopes', 'remote_url', 'data_from', 'brand_ids', 'per_day', 'sheet_url', 'webhook_url', 'is_test'];
 
     protected $hidden = ['token_hash', 'consent_hash', 'webhook_secret'];
 
@@ -83,7 +87,7 @@ class ApiKey extends Model
     {
         return ['scopes' => 'array', 'last_used_at' => 'datetime', 'revoked_at' => 'datetime',
             'consented_at' => 'datetime', 'withdrawn_at' => 'datetime', 'data_from' => 'date', 'brand_ids' => 'array', 'per_day' => 'integer', 'file_columns' => 'array',
-            'sheet_synced_at' => 'datetime', 'sheet_status' => 'array', 'webhook_secret' => 'encrypted'];
+            'sheet_synced_at' => 'datetime', 'sheet_status' => 'array', 'webhook_secret' => 'encrypted', 'is_test' => 'boolean'];
     }
 
     /**
@@ -94,7 +98,7 @@ class ApiKey extends Model
      */
     public static function issue(array $data, int $by): array
     {
-        $token = self::PREFIX.Str::random(40);
+        $token = (! empty($data['is_test']) ? self::TEST_PREFIX : self::PREFIX).Str::random(40);
 
         $key = new self($data);
         $key->forceFill(['token_hash' => hash('sha256', $token), 'last_four' => substr($token, -4), 'created_by' => $by])->save();
