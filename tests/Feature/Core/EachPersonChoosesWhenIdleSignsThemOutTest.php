@@ -58,7 +58,8 @@ final class EachPersonChoosesWhenIdleSignsThemOutTest extends TestCase
             ->assertOk()
             ->assertSee(__('auth.idle.choose_title'))
             ->assertSee('name="minutes" value="5"', false)
-            ->assertSee('name="minutes" value="60"', false)
+            // ⛔ কোম্পানির সর্বোচ্চ শুরুতে ৩০ — ৬০ বাছার ঘরই নেই ([[IdleClock::choices()]])
+            ->assertDontSee('name="minutes" value="60"', false)
             // ⓘ শুরুতে বাছা প্রস্তাবিত ৩০
             ->assertSee('value="30" required checked', false)
             ->assertSee(__('auth.idle.company_max', ['n' => 30]));
@@ -160,27 +161,29 @@ final class EachPersonChoosesWhenIdleSignsThemOutTest extends TestCase
         $this->user->forceFill(['idle_minutes' => 30])->save();
         $this->signIn();
 
-        $this->get(route('me.profile'))
+        $this->get(route('profile'))
             ->assertOk()
             ->assertSee(__('auth.idle.profile_title'))
             ->assertSee(__('auth.idle.recommended', ['n' => 30]));
 
-        $this->from(route('me.profile'))->post(route('me.idle'), ['minutes' => 10, 'from' => 'profile'])
-            ->assertRedirect(route('me.profile'));
+        $this->from(route('profile'))->post(route('me.idle'), ['minutes' => 10, 'from' => 'profile'])
+            ->assertRedirect(route('profile'));
         $this->assertSame(10, $this->user->fresh()->idle_minutes);
 
-        $this->get(route('me.profile'))
+        $this->get(route('profile'))
             ->assertSee(__('auth.idle.saved', ['n' => 10]))
             ->assertSee('data-minutes="10"', false);
 
         // ⛔ তালিকার বাইরে নয়
-        $this->from(route('me.profile'))->post(route('me.idle'), ['minutes' => 7, 'from' => 'profile'])
+        $this->from(route('profile'))->post(route('me.idle'), ['minutes' => 7, 'from' => 'profile'])
             ->assertSessionHasErrors('minutes');
         $this->assertSame(10, $this->user->fresh()->idle_minutes);
     }
 
     public function test_twelve_hours_after_signing_in_they_sign_in_again_even_while_working(): void
     {
+        // ⓘ কোম্পানির সর্বোচ্চ ৬০ — তবেই নিজের ৬০ চলে; ৫০ মিনিট পরপর কাজ করলেও ১২ ঘণ্টার ছাদ
+        app(SettingsService::class)->set('system.auto_logout_minutes', '60');
         $this->user->forceFill(['idle_minutes' => 60])->save();
         $this->signIn();
 

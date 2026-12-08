@@ -102,6 +102,9 @@ final class AllBranchesView
         'idle.alive',
         // ⓘ নিজের নিষ্ক্রিয়তার মিনিট — নিজের সারি, কোনো শাখার কাগজ নয় (৮ ডিসেম্বর ২০২৬)
         'me.idle',
+        // ⓘ নিজের Google / Microsoft / SSO জোড়া ও খোলা — নিজের সারি, কোনো শাখার কাগজ নয় (৮ ডিসেম্বর ২০২৬; [[SingleSignOn]])
+        'me.sso.link',
+        'me.sso.unlink',
         // ⓘ ফোনে QR-এর অনুমোদন — নিজের ঢোকা, ব্যবসার কাগজ নয় (লগইনের নমুনা, পর্দা ২২)
         'qr.approve',
         'qr.deny',

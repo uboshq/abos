@@ -265,8 +265,8 @@ final class AFingerprintOrFaceOpensTheDoorTest extends TestCase
         $this->turnOnTwoStep();
 
         $this->post(route('login.store'), ['identifier' => 'rahim@abos.test', 'password' => self::PASSWORD, 'passkey_ok' => '1']);
-        $this->travel(31)->seconds();
-        $this->post(route('login.code'), ['code' => Totp::codeFor($this->secret)])->assertRedirect(route('passkey.offer'));
+        // ⓘ পরের ধাপের কোড — Totp গোনে আসল ঘড়ি (`time()`), Carbon-এর travel নয়; একই ধাপের কোড দ্বিতীয়বার চলে না
+        $this->post(route('login.code'), ['code' => Totp::codeFor($this->secret, time() + 30)])->assertRedirect(route('passkey.offer'));
     }
 
     public function test_a_remembered_name_with_a_passkey_shows_the_big_passkey_button_first(): void
@@ -311,7 +311,9 @@ final class AFingerprintOrFaceOpensTheDoorTest extends TestCase
             ->assertSee(route('me.devices'), false);
 
         // ⛔ অন্যের চাবির public_id দিয়ে কিছু দেখা যায় না
+        // ⓘ অন্যজনও নিজের কোম্পানিতে — নইলে কোম্পানি-ছাড়া মানুষ সব পাতাতেই ৪০৩ পান ([[ResolveCompanyContext]])
         $other = User::factory()->create(['is_active' => true]);
+        $this->putInACompany($other, 'OTH');
         $this->actingAs($other)->get(route('passkey.done', ['key' => $key->public_id]))->assertRedirect(route('me.devices'));
     }
 
@@ -357,6 +359,7 @@ final class AFingerprintOrFaceOpensTheDoorTest extends TestCase
         $computer = app(TrustedComputers::class)->trust($this->user, request(), 'Chrome · Windows');
 
         $other = User::factory()->create(['is_active' => true]);
+        $this->putInACompany($other, 'OTH');
 
         $this->actingAs($other)->delete(route('me.passkeys.forget', $key->public_id))->assertNotFound();
         $this->actingAs($other)->delete(route('me.computers.forget', $computer->public_id))->assertNotFound();

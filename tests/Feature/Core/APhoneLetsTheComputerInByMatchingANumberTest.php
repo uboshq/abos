@@ -116,7 +116,8 @@ final class APhoneLetsTheComputerInByMatchingANumberTest extends TestCase
 
         $this->onPhone($this->owner);
         $this->post(route('qr.approve', ['token' => $token]), ['number' => $wrong]);
-        $this->get(route('qr.open', ['token' => $token]))->assertSee(__('auth.card.qr_denied_title'));
+        // ⓘ ভুল সংখ্যার নিজের পর্দা — "সংখ্যা মেলেনি", কেন বাতিল তা-ও বলে ("না" চাপার "বাতিল করা হয়েছে" থেকে আলাদা)
+        $this->get(route('qr.open', ['token' => $token]))->assertSee(__('auth.card.qr_wrong_title'))->assertSee(__('auth.card.qr_wrong_lead'));
         $this->assertDatabaseHas('audit_trails', ['action' => 'qr_sign_in_refused', 'auditable_id' => $this->owner->id]);
 
         // ⛔ দ্বিতীয় চেষ্টা নেই — ঠিক সংখ্যাতেও আর নয়

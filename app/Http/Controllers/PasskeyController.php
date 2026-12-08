@@ -121,7 +121,7 @@ class PasskeyController extends Controller
     /**
      * পর্দা ২৭ — প্রোফাইল › আমার ডিভাইস ও লগইন: আঙুল/মুখের চাবি, ফোন, বিশ্বস্ত কম্পিউটার, Authenticator, ব্যাকআপ কোড।
      */
-    public function devices(Request $request, MeDevicesController $phones): View
+    public function devices(Request $request, MeDevicesController $phones, \App\Core\Security\SingleSignOn $sso): View
     {
         $user = $this->user($request);
 
@@ -138,6 +138,10 @@ class PasskeyController extends Controller
             'passkeyAllowed' => $this->ways->passkeyHere(),
             // ⭐ "এটা আমি নই" — মিলে যাওয়ার পর্দার শেষ প্রবেশ চিনতে পারেননি (পর্দা ১৯): কী করবেন, উপরে লাল ঘরে
             'notMe' => $request->query('not_me') === '1',
+            // ⭐ নিজের Google / Microsoft / SSO জোড়া, আর এই কোম্পানিতে চালু provider ([[SingleSignOn]])
+            'ssoLinks' => $sso->linksOf($user, (int) \App\Core\Support\CompanyContext::id()),
+            'ssoWays' => array_values(array_filter(\App\Models\SsoApp::PROVIDERS,
+                fn (string $p) => $sso->app((int) \App\Core\Support\CompanyContext::id(), $p) !== null)),
         ]);
     }
 

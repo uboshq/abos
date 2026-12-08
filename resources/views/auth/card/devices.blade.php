@@ -13,6 +13,8 @@
     @param bool                           $twoStep
     @param int                            $codesLeft
     @param bool                           $notMe      "এটা আমি নই" থেকে এলেন (পর্দা ১৯)
+    @param \Illuminate\Support\Collection $ssoLinks   নিজের Google / Microsoft / SSO জোড়া ([[SingleSignOn::linksOf()]])
+    @param list<string>                   $ssoWays    এই কোম্পানিতে চালু provider — "যুক্ত করুন" কেবল এগুলোর
 --}}
 @php
     $facts = app(\App\Core\Services\ProfileFacts::class);
@@ -80,7 +82,7 @@
                 @foreach ($phones as $phone)
                     <tr>
                         <td>{{ $phone['name'] }}</td>
-                        <td><span class="sig-chip">{{ __('auth.devices.kind_phone') }}{{ $phone['app_version'] ? ' · '.$phone['app_version'] : '' }}</span></td>
+                        <td><span class="sig-chip">{{ __('auth.devices.kind_phone') }}{{ $phone['app_version'] ? ' · '.$phone['app_version'] : '' }}{{ ($phone['pin'] ?? false) ? ' · '.__('auth.pin.device') : '' }}</span></td>
                         <td>{{ __('auth.devices.never') }}</td>
                         <td>{{ $seen($phone['last_used_at']) }}</td>
                         <td>
@@ -122,6 +124,57 @@
             <p class="sig-board-note">{{ __('auth.devices.empty') }}</p>
         @endif
     </div>
+
+    {{--
+        ⭐ Google · Microsoft · অফিসের SSO — নিজের অ্যাকাউন্ট জোড়া ও খোলা ([[SingleSignOnController]])। ⛔ দুটোতেই আবার
+        পাসওয়ার্ড; লগইন পাতায় মানুষ খোঁজা কেবল এই জোড়া দিয়ে, ইমেইল দিয়ে কখনো নয়।
+    --}}
+    @if (($ssoLinks ?? collect())->isNotEmpty() || ($ssoWays ?? []) !== [] || $errors->has('sso') || $errors->has('sso_password'))
+        <section class="sig-sso-box" aria-labelledby="sso-links-title">
+            <h2 id="sso-links-title">{{ __('auth.sso.title') }}</h2>
+            <p class="sig-board-note">{{ __('auth.sso.lead') }}</p>
+            @error('sso')
+                <p role="alert" class="sig-bb-err">{{ $message }}</p>
+            @enderror
+            @error('sso_password')
+                <p role="alert" class="sig-bb-err">{{ $message }}</p>
+            @enderror
+            <ul class="sig-sso-list">
+                @forelse ($ssoLinks as $link)
+                    <li>
+                        <span>@include('auth.card._sso-icon', ['way' => $link->provider])</span>
+                        <span class="sig-sso-who">
+                            <b translate="no">{{ __('auth.sso.name.'.$link->provider) }}</b>
+                            <small>{{ $link->email ? $link->email.' · ' : '' }}{{ __('auth.sso.linked_on', ['date' => $day($link->created_at)]) }} · {{ __('auth.sso.used_on', ['date' => $seen($link->last_used_at)]) }}</small>
+                        </span>
+                        <details class="sig-codes-new">
+                            <summary class="sig-rd">{{ __('auth.sso.unlink') }}</summary>
+                            <form method="POST" action="{{ route('me.sso.unlink', $link->public_id) }}">
+                                @csrf @method('DELETE')
+                                <label for="sso-unlink-{{ $link->public_id }}">{{ __('auth.sso.password_again') }}</label>
+                                <input id="sso-unlink-{{ $link->public_id }}" name="password" type="password" autocomplete="current-password" required>
+                                <button type="submit" class="sig-bb">{{ __('auth.sso.unlink') }}</button>
+                            </form>
+                        </details>
+                    </li>
+                @empty
+                    <li class="sig-board-note">{{ __('auth.sso.none') }}</li>
+                @endforelse
+            </ul>
+            @foreach ($ssoWays ?? [] as $way)
+                <details class="sig-codes-new">
+                    <summary class="sig-link">{{ __('auth.sso.link', ['provider' => __('auth.sso.name.'.$way)]) }}</summary>
+                    <form method="POST" action="{{ route('me.sso.link') }}">
+                        @csrf
+                        <input type="hidden" name="provider" value="{{ $way }}">
+                        <label for="sso-link-{{ $way }}">{{ __('auth.sso.password_again') }}</label>
+                        <input id="sso-link-{{ $way }}" name="password" type="password" autocomplete="current-password" required>
+                        <button type="submit" class="sig-bb">{{ __('auth.sso.link', ['provider' => __('auth.sso.name.'.$way)]) }}</button>
+                    </form>
+                </details>
+            @endforeach
+        </section>
+    @endif
 
     <div class="sig-bf">
         @if ($twoStep)

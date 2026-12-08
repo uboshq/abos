@@ -119,7 +119,7 @@ final class MeDevicesController extends Controller
             ->sortByDesc(fn (array $d) => $d['last_used_at']?->getTimestamp() ?? 0)
             ->map(fn (array $d): array => [
                 'id' => $d['id'], 'name' => $d['name'], 'platform' => $d['platform'],
-                'app_version' => $d['app_version'], 'last_used_at' => $d['last_used_at'],
+                'app_version' => $d['app_version'], 'last_used_at' => $d['last_used_at'], 'pin' => $d['pin'],
             ])
             ->values()
             ->all();
@@ -188,7 +188,7 @@ final class MeDevicesController extends Controller
         $phones = SyncDevice::query()->withoutGlobalScopes()
             ->where('user_id', $user->id)
             ->whereIn('device_id', $byDevice->keys()->all())
-            ->get(['device_id', 'platform', 'app_version'])
+            ->get(['device_id', 'platform', 'app_version', 'pin_hash'])
             ->keyBy('device_id');
 
         // ⚠️ সংখ্যার মতো deviceId-কে PHP চাবিতে int বানায় — তাই এখানে আবার লেখা-রূপে
@@ -205,6 +205,8 @@ final class MeDevicesController extends Controller
                 'name' => $this->nameOf($phone?->platform, $phone?->app_version, $id),
                 'platform' => $phone?->platform,
                 'app_version' => $phone?->app_version,
+                // ⭐ অ্যাপ PIN দিয়ে খোলে (নমুনা, পর্দা ২৭: "ফোন · PIN + আঙুল"; [[AppPin]]) — কেবল হ্যাঁ/না, ছাপ কখনো নয়
+                'pin' => filled($phone?->getAttribute('pin_hash')),
                 // ⓘ কখনো ব্যবহার হয়নি (এইমাত্র ঢোকা) — তখন টোকেন বানানোর সময়, যাতে সাজানো আর "শেষ কবে" দুটোই অর্থ রাখে
                 'last_used_at' => $used ?? $pair->pluck('created_at')->filter()->max(),
                 // ⚠️ নবায়নে জোড়া নতুন হয়, তাই এটা "শেষ লগইন বা নবায়ন" — প্রথম লগইনের দিন কোথাও লেখা নেই (মাইগ্রেশন ছাড়া)

@@ -17,6 +17,7 @@
         devices                   পর্দা ২৭        [[auth.card.devices]] — চওড়া বোর্ড
         idle                      পর্দা ২৬        [[auth.card.idle]] ([[LogsOutWhenIdle]], [[LoginController::card()]])
         idle_choose               ৮ ডিসেম্বর      [[auth.card.idle-choose]] ([[IdleChoiceController]], [[AsksForIdleMinutesOnce]])
+        sso_welcome               পর্দা ২৫        [[auth.card.sso-welcome]] ([[SingleSignOnController::back()]])
         qr_phone                  পর্দা ২২ (ফোন)   [[auth.card.qr-phone]] ([[QrSignInController::open()]]); কম্পিউটারের পপআপ [[auth.card.qr-pop]]
 --}}
 @switch($step ?? 'sign_in')
@@ -61,6 +62,9 @@
         @break
     @case('idle_choose')
         @include('auth.card.idle-choose')
+        @break
+    @case('sso_welcome')
+        @include('auth.card.sso-welcome')
         @break
     @case('qr_phone')
         @include('auth.card.qr-phone')

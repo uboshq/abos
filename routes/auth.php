@@ -151,6 +151,14 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:30,1,login-qr-cancel')
         ->name('login.qr.cancel');
 
+    /*
+     * ⭐ Google · Microsoft · অফিসের SSO — বোতাম থেকে provider-এর পাতায় (লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ১ ও ২৪;
+     * [[SingleSignOn]])। ⓘ নিজে কাউকে ঢোকায় না — কেবল state, PKCE (S256) আর nonce বানিয়ে পাঠায়; মিনিটে ১০।
+     */
+    Route::post('/login/sso', [\App\Http\Controllers\Auth\SingleSignOnController::class, 'start'])
+        ->middleware('throttle:10,1,login-sso')
+        ->name('login.sso');
+
     Route::post('/login/restart', [LoginController::class, 'restart'])
         ->middleware('throttle:30,1,login-restart')
         ->name('login.restart');
@@ -166,6 +174,15 @@ Route::get('/handoff/{token}', \App\Http\Controllers\Auth\WebHandoffController::
     ->where('token', '[A-Za-z0-9_-]{43}')
     ->middleware('throttle:20,1,web-handoff-open')
     ->name('web_handoff');
+
+/*
+ * ⭐ provider ফেরত পাঠায় এখানে (পর্দা ২৫) — `guest`-এর বাইরে, কারণ নিজের অ্যাকাউন্ট জোড়ার ফেরাও এখানেই (ভিতরে থাকা মানুষ)।
+ * ⛔ state এই ব্রাউজারের সেশনে আর টেবিলে — দুই জায়গায় মিললে তবে, একবারই (মিলেই মোছা), দশ মিনিট; nonce id_token-এ।
+ * লগইনের একই throttle থলে (`login`) — আলাদা হলে এই দরজায় দ্বিগুণ চেষ্টা চলত।
+ */
+Route::get('/login/sso/back', [\App\Http\Controllers\Auth\SingleSignOnController::class, 'back'])
+    ->middleware('throttle:login')
+    ->name('login.sso.back');
 
 Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')

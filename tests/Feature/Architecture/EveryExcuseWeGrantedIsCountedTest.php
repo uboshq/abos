@@ -579,7 +579,12 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   QR-এর ফোন), +১৫ শাখার ছাপের EXCLUDED (লগইনের ধাপ, কাগজ নয়), +২ EveryChangeableRowRemembersWhoChangedItTest::EXEMPT
     //   ⓘ নিষ্ক্রিয়তার মিনিট নিজে বাছা (মালিক, ৮ ডিসেম্বর ২০২৬; সমন্বয়কের ok, মালিকের দেওয়া ক্ষমতায় "যদি লাগে যা ভালো মনে হয় তা করো"):
     //   ৬২৭ + ২ = ৬২৯ — একটাই দরজা `me.idle` (নিজের একটা সেটিং): +১ ANY_SIGNED_IN_USER, +১ শাখার ছাপের EXCLUDED (লগইনের পরের ধাপ, কাগজ নয়)
-    private const CEILING = 629;
+    // ⭐ ৬২৯ → ৬৩৬ (+৭) — লগইনের নতুন সাত দরজা, EveryRouteIsGuardedTest-এ প্রতিটার নিজের কারণসহ: login.sso, login.sso.back,
+    //   me.sso.link, me.sso.unlink, api.auth.pin.store, api.auth.pin.check, api.auth.pin.destroy (Google · Microsoft · SSO ·
+    //   অ্যাপ PIN, মালিকের আদেশ ৮ ডিসেম্বর ২০২৬); ceiling 629→636, coordinator OK 8 Dec (owner delegation)
+    // ⭐ ৬৩৬ → ৬৩৮ (+২) — EveryNewPaperFormCarriesItsBranchTest::EXCLUDED-এ login.sso আর me.sso.link (দুটোই কাগজ নয়; login.code ও
+    //   me.idle-এর একই ধাঁচ); ceiling 636→638, coordinator OK 8 Dec (owner delegation)
+    private const CEILING = 638;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

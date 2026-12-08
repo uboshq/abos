@@ -375,4 +375,49 @@ return [
         'warn_stay' => 'Stay signed in',
         'warn_leave' => 'Sign out now',
     ],
+
+    /*
+     * ⭐ Google · Microsoft · office SSO — login sample, 7 Dec 2026, screens 1, 24, 25, 27, 28 ([[SingleSignOn]]).
+     */
+    'sso' => [
+        'name' => ['google' => 'Google', 'microsoft' => 'Microsoft', 'oidc' => 'Office SSO', 'any' => 'SSO'],
+        'button' => ['google' => 'Sign in with Google', 'microsoft' => 'Sign in with Microsoft', 'oidc' => 'Sign in with office SSO'],
+        'again' => ['google' => 'Another Google account', 'microsoft' => 'Another Microsoft account', 'oidc' => 'Try office SSO again'],
+        'which' => 'We could not tell which office :provider to use. Type your office email in the name box and press it again.',
+        'expired' => 'The return from :provider took too long. Please try again.',
+        'cancelled' => 'Signing in at :provider was cancelled.',
+        'off' => 'Signing in with :provider is off in this company. Use your password, or tell the administrator.',
+        'refused' => 'The return from :provider could not be verified. Try again, or use your password.',
+        'not_linked' => 'This :provider account is not linked to any user of this company. Try your office account, or tell the administrator.',
+        'go_on' => 'Open now',
+        'linked' => ':provider account linked. Next time, press :provider on the sign-in page.',
+        'unlinked' => 'Account unlinked. It can no longer sign you in.',
+        'link_expired' => 'The return from :provider took too long. Link again.',
+        'link_cancelled' => 'Linking at :provider was cancelled.',
+        'link_off' => ':provider is not on in this company.',
+        'link_refused' => 'The return from :provider could not be verified. Try again.',
+        'link_taken' => 'This :provider account is linked to someone else. Choose your own account.',
+        'password_wrong' => 'The password did not match.',
+        'title' => 'Google · Microsoft · office SSO',
+        'lead' => 'Link your own office account and the sign-in page lets you in with one press. Linking or unlinking asks for your password again.',
+        'none' => 'No account linked.',
+        'linked_on' => 'Linked :date',
+        'used_on' => 'Last used :date',
+        'link' => 'Link :provider',
+        'unlink' => 'Unlink',
+        'password_again' => 'Your password',
+    ],
+
+    /*
+     * ⭐ The phone app PIN — login sample, screen 23 ([[AppPin]]).
+     */
+    'pin' => [
+        'weak' => 'This PIN is easy to guess (one digit repeated, or a run). Choose another 4 digits.',
+        'unverified' => 'A PIN can be set only on a phone that signed in with the two-step code. Turn two-step on and sign in again first.',
+        'off' => 'The app PIN is off in this company. Use your password.',
+        'wrong' => '{1} Wrong PIN. 1 more try.|[2,*] Wrong PIN. :count more tries.',
+        'locked' => ':tries wrong PINs — this phone is signed out. Sign in with your password again.',
+        'not_set' => 'No PIN is set on this phone.',
+        'device' => 'PIN',
+    ],
 ];

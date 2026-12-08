@@ -19,8 +19,9 @@ use App\Models\User;
  * দরজায় এখনো কোম্পানি বসেনি; মানুষটা যে কোম্পানিতে নামবেন, তার নীতি — [[ResolveCompanyContext]]-এর একই নিয়ম:
  * চলতি কোম্পানি, সেটায় ঢোকার অধিকার না থাকলে প্রথম চালু কোম্পানি।
  *
- * ── যা এখনো বানানো হয়নি ────────────────────────────────────────────
- * Google, Microsoft, অ্যাপের PIN — পাতায় "শীঘ্রই আসছে", বন্ধ সুইচ ([[SOON]]); কোনো সেটিং নেই, কারণ মানার মতো কিছু নেই।
+ * ── Google, Microsoft, অফিসের SSO, অ্যাপের PIN (মালিকের আদেশ, ৮ ডিসেম্বর ২০২৬) ───────────
+ * প্রথম তিনটা সেটিং-সারি নয় — কোম্পানির নিজের অ্যাপ ([[SsoApp]], [[SingleSignOn]]); চালু মানে অ্যাপ বসানো আর চালু।
+ * অ্যাপের PIN সাধারণ সুইচ ([[APP_PIN]], [[AppPin]])। ⓘ আগের "শীঘ্রই আসছে" (`SOON`) আর নেই — সব বানানো।
  * পাসওয়ার্ড সবসময় খোলা — বন্ধ করা যায় না, যাতে ফোন হারালেও কেউ আটকে না থাকেন।
  */
 final class LoginWays
@@ -40,8 +41,11 @@ final class LoginWays
      */
     public const QR = 'security.login.qr';
 
-    /** এখনো বানানো হয়নি — পাতায় "শীঘ্রই আসছে" (সমন্বয়ক, ৮ ডিসেম্বর ২০২৬: কখনো চালু সুইচের মতো নয়) */
-    public const SOON = ['google', 'microsoft', 'app_pin'];
+    /**
+     * ⭐ ফোনের অ্যাপ PIN দিয়ে খোলে (নমুনা, পর্দা ২৩; [[AppPin]]) — কোম্পানি ধরে; বন্ধ হলে নতুন PIN বসে না আর পুরনো PIN-এ
+     * খোলে না (পাসওয়ার্ড লাগে)।
+     */
+    public const APP_PIN = 'security.login.app_pin';
 
     public function __construct(private readonly SettingsService $settings) {}
 
@@ -67,6 +71,12 @@ final class LoginWays
     public function qrIn(int $companyId): bool
     {
         return (bool) CompanyContext::forCompany($companyId, fn () => $this->settings->get(self::QR, true));
+    }
+
+    /** এই কোম্পানিতে অ্যাপের PIN চালু কি না — ফোনের কোম্পানি ([[AppPin]]) */
+    public function appPinIn(int $companyId): bool
+    {
+        return (bool) CompanyContext::forCompany($companyId, fn () => $this->settings->get(self::APP_PIN, true));
     }
 
     public function rememberByDefault(): bool

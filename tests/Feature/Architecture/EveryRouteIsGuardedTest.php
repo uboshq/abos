@@ -158,6 +158,9 @@ class EveryRouteIsGuardedTest extends TestCase
         'login.qr.finish' => 'QR-এর শেষ ধাপ — ফোনে সংখ্যা মিলিয়ে অনুমোদিত হলে একবারই (Cache::add); এই সেশনের চাবি ছাড়া কিছু নয়; লগইনের একই throttle থলে',
         'login.qr.cancel' => 'QR বন্ধ — কেবল এই সেশনের অপেক্ষা মোছে; throttle:30,1',
         'login.passkey' => 'আঙুল/মুখের উত্তর — W3C-র পুরো যাচাই web-auth/webauthn-lib-এ, প্রশ্ন একবারের (pull); লগইনের একই throttle থলে',
+        // ⭐ Google · Microsoft · অফিসের SSO (নমুনা, পর্দা ১, ২৪, ২৫; [[SingleSignOn]]; সমন্বয়কের OK ৮ ডিসেম্বর ২০২৬, ছাদ ৬২৯→৬৩৬)
+        'login.sso' => 'SSO-র বোতাম — নিজে কাউকে ঢোকায় না; state (৪৮ hex), PKCE S256 আর nonce বানিয়ে provider-এর পাতায় পাঠায়, state এই সেশনে বাঁধা; throttle:10,1',
+        'login.sso.back' => 'provider-এর ফেরা — state সেশন আর টেবিল দুই জায়গায় মিলে একবারই (মিলেই মোছা, ১০ মিনিট), id_token-এর iss/aud/exp/nonce/tid যাচাই; মানুষ খোঁজা কেবল (কোম্পানি, provider, issuer, subject) জোড়ায়; দুই ধাপ আর তালা আগের মতো; লগইনের একই throttle থলে',
         'sales.portal.login' => 'গ্রাহকের দরজা — গ্রাহক পোর্টালের লগইন পর্দা',
         'sales.portal.login.attempt' => 'গ্রাহকের দরজা; এখানেও চাবির বদলে throttle',
         'sales.scan' => 'কাগজের QR-এর দরজা (মালিক, ৩০ সেপ্টেম্বর ২০২৬) — নিজে কিছু দেখায় না, বদলায় না; কর্মী হলে ডেলিভারির পাতায়, গ্রাহক হলে পোর্টালে, কেউ না হলে দুই লগইনের বোতাম ([[DeliveryScanController::open()]])',
@@ -286,6 +289,10 @@ class EveryRouteIsGuardedTest extends TestCase
          */
         'api.devices.push_token' => 'নিজের ফোনে নিজের FCM টোকেন — সারিটা এই ব্যবহারকারীর এই deviceId-র, অন্যেরটায় ৪০৪',
         'api.auth.logout' => 'নিজের টোকেন বাতিল — ঢুকতে পারলে বেরোতেও পারতে হবে',
+        // ⭐ ফোনের অ্যাপ PIN (নমুনা, পর্দা ২৩; [[AppPin]]; সমন্বয়কের OK ৮ ডিসেম্বর ২০২৬, ছাদ ৬২৯→৬৩৬)
+        'api.auth.pin.store' => 'নিজের ফোনের PIN বসানো — ফোন টোকেনের নিজের নাম থেকে, আবার পাসওয়ার্ড, কেবল দুই ধাপ পেরোনো ফোনে, কেবল bcrypt ছাপ; abilities:app; throttle:10,1',
+        'api.auth.pin.check' => 'নিজের ফোনের PIN মেলানো — ফোন টোকেনের নাম থেকে, সারি তালা দিয়ে গোনা, ৫ ভুলে এই ফোনের দুই টোকেন বাতিল; abilities:app; throttle:10,1',
+        'api.auth.pin.destroy' => 'নিজের ফোনের PIN সরানো — ফোন টোকেনের নিজের নাম থেকে, কেবল নিজের সারি; abilities:app; throttle:10,1',
 
         /*
          * নোটিশ — ২৪ সেপ্টেম্বর ২০২৬।
@@ -618,6 +625,9 @@ class EveryRouteIsGuardedTest extends TestCase
         'me.computers.forget' => 'নিজের একটা বিশ্বস্ত কম্পিউটার বাতিল — কেবল নিজের সারিতে খোঁজা, অন্যের public_id ৪০৪',
         'idle.alive' => '"আছি" — নিজের সেশনের ঘড়ি ([[IdleClock]]); কিছু দেখায় না, বদলায় কেবল নিজের সেশন; throttle:6,1',
         'me.idle' => 'নিজের নিষ্ক্রিয়তার মিনিট — কেবল নিজের সারির একটা ঘর, কোম্পানির সর্বোচ্চের মধ্যে ([[IdleChoiceController]]); throttle:20,1',
+        // ⭐ নিজের Google / Microsoft / SSO জোড়া (নমুনা, পর্দা ২৭; [[SingleSignOnController]]; সমন্বয়কের OK ৮ ডিসেম্বর ২০২৬, ছাদ ৬২৯→৬৩৬)
+        'me.sso.link' => 'নিজের অ্যাকাউন্ট জোড়া শুরু — আবার পাসওয়ার্ড, কেবল নিজের নামে আর এই কোম্পানিতে; ফেরার সময় একই মানুষ ভিতরে থাকতে হয়; throttle:10,1',
+        'me.sso.unlink' => 'নিজের জোড়া খোলা — আবার পাসওয়ার্ড, কেবল নিজের সারি এই কোম্পানির (company_id + user_id + public_id), অন্যেরটায় ৪০৪; throttle:10,1',
         'qr.open' => 'ফোনে QR — নিজের ঢোকার অনুমোদনের পাতা; চাবি ছাড়া কিছু নেই, অন্য কেউ স্ক্যান করা চাবি নিতে পারেন না ([[QrSignIn]]); throttle:20,1',
         'qr.approve' => 'ফোনে QR — নিজের অনুমোদন; সংখ্যা না মিললে বাতিল, একবারের; কোম্পানির নীতি বন্ধ হলে না; throttle:10,1',
         'qr.deny' => 'ফোনে QR — "না, আমি নই"; কেবল নিজের স্ক্যান করা চাবি; throttle:10,1',

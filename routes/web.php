@@ -203,6 +203,11 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:10,1,passkey-add')->name('passkey.store');
     Route::get('/passkey/done', [\App\Http\Controllers\PasskeyController::class, 'done'])->name('passkey.done');
     Route::get('/me/devices', [\App\Http\Controllers\PasskeyController::class, 'devices'])->name('me.devices');
+    // ⭐ নিজের Google / Microsoft / SSO অ্যাকাউন্ট জোড়া ও খোলা — ⛔ আবার পাসওয়ার্ড, কেবল নিজের, এই কোম্পানির ([[SingleSignOnController]])
+    Route::post('/me/sso', [\App\Http\Controllers\Auth\SingleSignOnController::class, 'link'])
+        ->middleware('throttle:10,1,me-sso')->name('me.sso.link');
+    Route::delete('/me/sso/{link}', [\App\Http\Controllers\Auth\SingleSignOnController::class, 'unlink'])
+        ->whereUuid('link')->middleware('throttle:10,1,me-sso')->name('me.sso.unlink');
     Route::delete('/me/passkeys/{passkey}', [\App\Http\Controllers\PasskeyController::class, 'destroy'])
         ->whereUuid('passkey')->name('me.passkeys.forget');
     Route::delete('/me/devices/{device}/sign-out', [\App\Http\Controllers\PasskeyController::class, 'signOutPhone'])

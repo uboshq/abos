@@ -220,7 +220,8 @@ final class BackupCodesAndTriesLeftFollowTheSampleTest extends TestCase
         $this->attempt('rahim@abos.test', self::PASSWORD);
         $this->get(route('login', ['backup' => 1]))->assertOk()
             ->assertSee(__('auth.card.backup_none'))
-            ->assertDontSee(__('auth.card.backup_label'));
+            // ⓘ কোডের ঘরটাই নেই — লেবেলের শব্দ শিরোনামেও আছে ("ব্যাকআপ কোড দিন"), তাই ঘরের লেবেল ধরে দেখা
+            ->assertDontSee('<label for="code">'.__('auth.card.backup_label').'</label>', false);
     }
 
     public function test_the_backup_way_needs_the_password_first(): void

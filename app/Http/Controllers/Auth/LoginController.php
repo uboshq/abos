@@ -13,6 +13,7 @@ use App\Core\Security\MfaCodeRequired;
 use App\Core\Security\MfaService;
 use App\Core\Security\PasskeyRefused;
 use App\Core\Security\PasskeyService;
+use App\Core\Security\SingleSignOn;
 use App\Core\Security\TrustedComputers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -66,6 +67,7 @@ class LoginController extends Controller
         private readonly IdleClock $idle,
         private readonly LastSignIn $lastSignIn,
         private readonly LoginWays $ways,
+        private readonly SingleSignOn $sso,
     ) {}
 
     /**
@@ -79,7 +81,18 @@ class LoginController extends Controller
      */
     public function show(Request $request): View
     {
-        return view('auth.signin', $this->card($request));
+        $card = $this->card($request);
+
+        /*
+         * ⭐ Google · Microsoft · অফিসের SSO — সারিতে কেবল যেটা কোনো কোম্পানিতে চালু আর চাবি বসানো (নমুনা, পর্দা ১;
+         * [[SingleSignOn::offeredAnywhere()]])। "অন্য … অ্যাকাউন্ট" — না মেলার পরে একই provider আবার (পর্দা ২৫)।
+         */
+        if (in_array($card['step'], ['sign_in', 'authenticator'], true)) {
+            $card['ssoWays'] = $this->sso->offeredAnywhere();
+            $card['ssoAgain'] = $request->session()->get('sso_again');
+        }
+
+        return view('auth.signin', $card);
     }
 
     /**
@@ -299,6 +312,17 @@ class LoginController extends Controller
         try {
             $this->credentials->secondStep($user, $identifier, (string) ($data['code'] ?? ''));
         } catch (MfaCodeRequired $needsCode) {
+            /*
+             * ⭐ এই ভুল কোডেই তালা পড়ল — কার্ড তালার পর্দা দেখায়, উল্টো-গণনাসহ (নমুনা, পর্দা ৫); অপেক্ষা শেষ। ⓘ আগে কার্ড
+             * কোডের ঘরেই থেকে যেত, আর পরের চেষ্টায় তবে "বন্ধ" বলত — অথচ তালা পড়েছে এখনই।
+             */
+            if ($needsCode->wasWrong && $this->lock->until($identifier) !== null) {
+                $request->session()->forget(self::PENDING);
+                $request->session()->put(self::LOCKED, $identifier);
+
+                return redirect()->route('login');
+            }
+
             return redirect()->route('login')
                 ->with(self::BACKUP, $request->boolean('backup'))
                 ->withErrors(['code' => $this->codeMessage($needsCode, $identifier)]);
@@ -314,11 +338,21 @@ class LoginController extends Controller
 
         $request->session()->forget(self::PENDING);
 
+        /*
+         * ⭐ Google / Microsoft / SSO-র পরে কোড মিলল — ⛔ টিকিট খরচ এখন, কোড মেলার পরে (NEXUS-এর শিক্ষা খ, ৮ ডিসেম্বর
+         * ২০২৬): ভুল কোডে উপরের `catch` ফিরিয়ে দেয়, টিকিট অক্ষত থাকে। মেয়াদ গেলে বা জোড়া খুললে আবার গোড়া থেকে।
+         */
+        $sso = is_array($pending['sso'] ?? null) ? $pending['sso'] : null;
+
+        if ($sso !== null && ! $this->sso->spend((string) $sso['ticket'], (int) $sso['company'])) {
+            return redirect()->route('login')->withErrors(['sso' => __('auth.sso.expired', ['provider' => __('auth.sso.name.'.$sso['provider'])])]);
+        }
+
         if ((bool) ($data['trust'] ?? false)) {
             $this->trusted->trust($user, $request, Device::name($request->userAgent()));
         }
 
-        return $this->finish($request, $user, $identifier, (bool) ($pending['remember'] ?? false), (bool) ($pending['passkey_ok'] ?? false));
+        return $this->finish($request, $user, $identifier, (bool) ($pending['remember'] ?? false), (bool) ($pending['passkey_ok'] ?? false), $sso === null ? null : (string) $sso['journal']);
     }
 
     /**
@@ -428,7 +462,7 @@ class LoginController extends Controller
     /**
      * ঢোকানো — সব দরজার শেষ ধাপ এক জায়গায়: সেশন, "মনে রাখুন", খাতা।
      */
-    private function finish(Request $request, User $user, string $identifier, bool $remember, bool $passkeyOk = false): RedirectResponse
+    private function finish(Request $request, User $user, string $identifier, bool $remember, bool $passkeyOk = false, ?string $journal = null): RedirectResponse
     {
         Auth::login($user, $remember);
         $request->session()->regenerate();
@@ -441,7 +475,9 @@ class LoginController extends Controller
          * ⓘ বের হলেও পরের বার ঘরটায় আইডি বসানো থাকে (এক বছর, এনক্রিপ্ট করা কুকি); ⛔ পাসওয়ার্ড কখনো নয়।
          * বাক্স খালি রেখে ঢুকলে আগের মনে রাখা আইডিও মুছে যায় — অন্যের যন্ত্রে নিজের আইডি থেকে না যায়।
          */
-        if ($remember) {
+        if ($journal !== null) {
+            // ⓘ Google / Microsoft / SSO দিয়ে ঢোকা — নাম লেখা হয়নি, তাই "মনে রাখুন"-এর কুকি যেমন ছিল তেমন থাকে
+        } elseif ($remember) {
             Cookie::queue(self::REMEMBERED_ID, $identifier, 60 * 24 * 365);
         } else {
             Cookie::queue(Cookie::forget(self::REMEMBERED_ID));
@@ -454,7 +490,7 @@ class LoginController extends Controller
          * ঢেকে দেয়। তাই "গত সপ্তাহে ইনি কবে কবে ঢুকেছিলেন" প্রশ্নের
          * উত্তর ওই ঘরটায় কোনোদিন ছিল না।
          */
-        $this->credentials->recordSuccess($identifier, $user);
+        $this->credentials->recordSuccess($journal ?? $identifier, $user);
 
         if ($this->offersPasskey($user, $passkeyOk)) {
             return redirect()->route('passkey.offer');

@@ -744,6 +744,15 @@ return [
             'group' => 'general',
             'owned_by' => 'system_admin.login-ways',
         ],
+        // ⭐ ফোনের অ্যাপ PIN দিয়ে খোলা (লগইনের নমুনা, পর্দা ২৩; [[AppPin]]) — কোম্পানি ধরে, আঙুল/মুখের মতো শুরুতে চালু
+        [
+            'key' => \App\Core\Security\LoginWays::APP_PIN,
+            'label' => 'system_admin::settings.login_app_pin',
+            'type' => 'boolean',
+            'default' => true,
+            'group' => 'general',
+            'owned_by' => 'system_admin.login-ways',
+        ],
         [
             'key' => \App\Core\Security\LoginWays::REMEMBER_DEFAULT,
             'label' => 'system_admin::settings.login_remember_default',

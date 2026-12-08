@@ -180,6 +180,17 @@
                     --}}
                     <div x-data="signinPasskey" data-passkey
                          data-options="{{ route('login.passkey.options') }}" data-verify="{{ route('login.passkey') }}">
+                    {{-- ⭐ না মেলার পরে "অন্য Google অ্যাকাউন্ট" — একই provider, অ্যাকাউন্ট বাছাইয়ের পাতা আবার (নমুনা, পর্দা ২৫) --}}
+                    @if (! empty($ssoAgain) && in_array($ssoAgain, $ssoWays ?? [], true))
+                        <form method="POST" action="{{ route('login.sso') }}" data-sso-form>
+                            @csrf
+                            <input type="hidden" name="identifier" value="" data-sso-identifier>
+                            <button type="submit" name="provider" value="{{ $ssoAgain }}" class="sig-ghost sig-sso-again">
+                                @include('auth.card._sso-icon', ['way' => $ssoAgain])
+                                {{ __('auth.sso.again.'.$ssoAgain) }}
+                            </button>
+                        </form>
+                    @endif
                     <div class="sig-or"><span>{{ __('auth.card.or') }}</span></div>
                     <nav class="sig-opts" aria-label="{{ __('auth.card.other_ways') }}">
                         {{-- ⭐ আঙুল বা মুখ — সারির প্রথমে; চাপলে নিচে "আঙুলের ছাপ দিয়ে · মুখ দিয়ে" (নমুনা, পর্দা ৩) --}}
@@ -215,6 +226,25 @@
                             </svg>
                             <span class="sig-tip" aria-hidden="true">{{ __('auth.card.via_authenticator') }}</span>
                         </a>
+                        {{--
+                            ⭐ Google · Microsoft · অফিসের SSO — কেবল কোনো কোম্পানিতে চালু আর চাবি বসানো থাকলে (নমুনা, পর্দা ১ ও ২৮;
+                            [[SingleSignOn::offeredAnywhere()]])। ⓘ ঘরে লেখা ইমেইলটাও যায় — তার ডোমেইন দেখে কোন কোম্পানির অ্যাপ;
+                            পাসওয়ার্ড কখনো নয় (আলাদা ফর্ম)।
+                        --}}
+                        @if (! empty($ssoWays))
+                            <form method="POST" action="{{ route('login.sso') }}" class="contents" data-sso-form>
+                                @csrf
+                                <input type="hidden" name="identifier" value="" data-sso-identifier>
+                                @foreach (['google', 'microsoft', 'oidc'] as $way)
+                                    @continue(! in_array($way, $ssoWays, true))
+                                    <button type="submit" name="provider" value="{{ $way }}" class="sig-opt"
+                                            title="{{ __('auth.sso.button.'.$way) }}" aria-label="{{ __('auth.sso.button.'.$way) }}">
+                                        @include('auth.card._sso-icon', ['way' => $way])
+                                        <span class="sig-tip" aria-hidden="true">{{ __('auth.sso.button.'.$way) }}</span>
+                                    </button>
+                                @endforeach
+                            </form>
+                        @endif
                     </nav>
                     {{--
                         ⓘ দুটো বোতামই কম্পিউটারের একই জানালা খোলে — আঙুল না মুখ, সেটা Windows/macOS নিজে দেখায় ("More choices"),
@@ -244,6 +274,19 @@
                         window.addEventListener('pageshow', function (e) {
                             if (!e.persisted || !window.Alpine) { return; }
                             try { window.Alpine.$data(form).busy = false; } catch (err) {}
+                        });
+                    })();
+                </script>
+
+                {{-- ⓘ SSO-র ফর্মে কেবল লেখা নাম/ইমেইল যায় (ডোমেইন দেখে কোম্পানি) — পাসওয়ার্ডের ঘর অন্য ফর্মে, কখনো যায় না --}}
+                <script @nonce>
+                    (function () {
+                        document.querySelectorAll('[data-sso-form]').forEach(function (f) {
+                            f.addEventListener('submit', function () {
+                                var typed = document.getElementById('identifier');
+                                var box = f.querySelector('[data-sso-identifier]');
+                                if (typed && box) { box.value = typed.value; }
+                            });
                         });
                     })();
                 </script>

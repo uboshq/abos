@@ -155,6 +155,8 @@ return [
     'login_passkey_hint' => 'When off, nobody in this company can sign in with a fingerprint or face.',
     'login_qr' => 'Sign in on a computer with a phone QR',
     'login_qr_hint' => 'When off, nobody in this company can approve a computer sign-in from their phone.',
+    'login_app_pin' => 'Open the mobile app with a PIN',
+    'login_app_pin_hint' => 'When off, nobody in this company can open the phone app with a PIN; the password is needed.',
     'login_remember_default' => '"Remember me" ticked from the start on the sign-in page',
     'login_remember_default_hint' => 'Whether the remember-name box is already ticked in a new browser.',
 ];

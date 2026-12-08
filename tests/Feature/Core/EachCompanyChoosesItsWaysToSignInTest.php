@@ -19,7 +19,8 @@ use Tests\TestCase;
  *   আঙুল/মুখ — কোম্পানি ধরে চালু-বন্ধ; বন্ধ হলে প্রস্তাব, নতুন চাবি আর "যোগ করুন" নেই
  *   "মনে রাখুন" শুরু থেকে টিক — গোটা ব্যবস্থার, কেবল সব কোম্পানির মালিকের
  *   ফোনে QR — কোম্পানি ধরে চালু-বন্ধ (ধাপ চ)
- *   Google, Microsoft, অ্যাপের PIN — "শীঘ্রই আসছে", অচল সুইচ, কিছুই পাঠায় না (সমন্বয়ক, ৮ ডিসেম্বর ২০২৬)
+ *   Google, Microsoft, অফিসের SSO — কোম্পানির নিজের অ্যাপ, অবস্থা সারিতে, চাবি নিচের ঘরে; অ্যাপের PIN — সত্যিকারের সুইচ
+ *   (মালিকের আদেশ ৮ ডিসেম্বর ২০২৬; আগের "শীঘ্রই আসছে" আর নেই)
  *   পাসওয়ার্ড — সবসময় খোলা, তালাবদ্ধ
  */
 final class EachCompanyChoosesItsWaysToSignInTest extends TestCase
@@ -45,16 +46,24 @@ final class EachCompanyChoosesItsWaysToSignInTest extends TestCase
     {
         $html = $this->get(route('system_admin.login-ways'))->assertOk()->getContent();
 
-        foreach (['passkey', 'qr', 'authenticator', 'google', 'microsoft', 'app_pin', 'remember_default', 'lock', 'idle', 'password'] as $row) {
+        foreach (['passkey', 'qr', 'authenticator', 'google', 'microsoft', 'oidc', 'app_pin', 'remember_default', 'lock', 'idle', 'password'] as $row) {
             $this->assertStringContainsString('data-way="'.$row.'"', $html, "সারি নেই: {$row}");
         }
 
-        // ⛔ যা বানানো হয়নি তা কখনো চালু-যোগ্য নয়
-        foreach (LoginWays::SOON as $row) {
-            $this->assertMatchesRegularExpression('/data-way="'.$row.'" data-way-kind="soon"/', $html);
+        // ⭐ Google · Microsoft · অফিসের SSO — অবস্থা সারিতে ("চাবি বসানো নেই"), চাবি নিচের নিজের ঘরে; ⛔ "শীঘ্রই আসছে" আর কোথাও নেই
+        foreach (['google', 'microsoft', 'oidc'] as $row) {
+            $this->assertMatchesRegularExpression('/data-way="'.$row.'" data-way-kind="sso"/', $html);
             $this->assertStringNotContainsString('name="ways['.$row.']"', $html);
+            $this->assertStringContainsString('id="sso-'.$row.'"', $html);
+            $this->assertStringContainsString(route('system_admin.login-ways.sso', $row), $html);
         }
-        $this->assertSame(count(LoginWays::SOON), substr_count($html, __('system_admin::security.ways_soon')));
+        $this->assertSame(3, substr_count($html, __('system_admin::security.sso_not_set')));
+        $this->assertStringContainsString(__('system_admin::security.sso_no_saml'), $html);
+        $this->assertStringContainsString(route('login.sso.back'), $html);
+
+        // ⭐ অ্যাপের PIN — সত্যিকারের সুইচ, শুরুতে চালু
+        $this->assertMatchesRegularExpression('/data-way="app_pin" data-way-kind="switch"/', $html);
+        $this->assertStringContainsString('name="ways[app_pin]"', $html);
 
         // ⓘ পাসওয়ার্ড তালাবদ্ধ, সবসময় চালু
         $this->assertMatchesRegularExpression('/data-way="password" data-way-kind="fixed"/', $html);
@@ -64,7 +73,6 @@ final class EachCompanyChoosesItsWaysToSignInTest extends TestCase
         // ⭐ ধাপ চ — QR এখন বানানো, তাই সত্যিকারের সুইচ
         $this->assertMatchesRegularExpression('/data-way="qr" data-way-kind="switch"/', $html);
         $this->assertStringContainsString('name="ways[qr]"', $html);
-        $this->assertNotContains('qr', LoginWays::SOON);
     }
 
     public function test_turning_passkeys_off_is_this_companys_choice_only(): void
