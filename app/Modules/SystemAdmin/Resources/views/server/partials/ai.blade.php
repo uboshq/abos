@@ -9,8 +9,8 @@
 @endphp
 <section class="sv-card sv-ai" data-sv="ai" aria-labelledby="sv-ai-h">
     <h2 id="sv-ai-h">{{ __('system_admin::server.ui.ai') }}
-        <span class="sv-side">@forelse ($ai['engines'] as $e){{ __('system_admin::server.ui.ai_engine_'.$e['kind']) }} · <span translate="no">{{ $e['model'] }}</span>@if ($isPlatform) · {{ __('system_admin::server.ui.ai_in_companies', ['n' => $e['companies']]) }}@endif@if (! $loop->last); @endif
-            @empty{{ __('system_admin::server.ui.ai_engine_none') }}@endforelse</span></h2>
+        <span class="sv-side">{{ $ai['engines'] === [] ? __('system_admin::server.ui.ai_engine_none')
+            : collect($ai['engines'])->map(fn ($e) => __('system_admin::server.ui.ai_engine_'.$e['kind']).' · '.$e['model'].($isPlatform ? ' · '.__('system_admin::server.ui.ai_in_companies', ['n' => $e['companies']]) : ''))->implode('; ') }}</span></h2>
 
     <div class="sv-ai-top">
         <div>
