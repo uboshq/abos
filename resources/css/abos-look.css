@@ -532,9 +532,10 @@
     box-shadow: 0 0 0 3px rgb(255 255 255 / 0.35);
 }
 
+/* ⓘ ২৪px — WCAG 2.2 লক্ষ্যের মাপ (axe target-size, ৭৬৮/৩৭৫, demo ৮ ডিসেম্বর ২০২৬); ২০px ছোট ছিল */
 :root[data-ui='rose'] footer[data-footer] [data-ticker-toggle] {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
 }
 
 /* ── উপরের বার — লাইভের হুবহু (মালিকের ছবি, ১৯ নভেম্বর ২০২৬) ────────────────────── */
