@@ -133,7 +133,7 @@
                     :empty="$q ? __('core.empty.no_results') : __('accounts::message.no_cheques')" />
     </div>
 
-    <div class="mt-3">{{ $cheques->links() }}</div>
+    <div class="mt-3"><x-ui.pager :rows="$cheques" /></div>
     <x-ui.list-totals :rows="$cheques" :grand="$grand ?? []" :columns="$columns" />
     </x-ui.filter-layout>
 </x-layouts.app>

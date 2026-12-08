@@ -75,7 +75,7 @@
             :columns="$columns" />
     </div>
 
-    <div class="mt-4">{{ $applications->links() }}</div>
+    <div class="mt-4"><x-ui.pager :rows="$applications" /></div>
     <x-ui.list-totals :rows="$applications" />
     </x-ui.filter-layout>
 </x-layouts.app>

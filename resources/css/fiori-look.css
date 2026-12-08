@@ -449,11 +449,11 @@
     box-shadow: 0 0.625rem 1.875rem 0 rgb(34 53 72 / 0.25), 0 0 0.125rem 0 rgb(34 53 72 / 0.2);
 }
 
-:root[data-ui='tiles'] [data-day-popup] > section > header {
+:root[data-ui='tiles'] [data-day-popup] > section > [data-day-popup-head] {
     background: var(--color-surface-card);
 }
 
-:root[data-ui='tiles'] [data-day-popup] > section > header h2 {
+:root[data-ui='tiles'] [data-day-popup] > section > [data-day-popup-head] h2 {
     font-weight: 700;
 }
 

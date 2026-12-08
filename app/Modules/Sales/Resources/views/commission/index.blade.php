@@ -103,6 +103,6 @@
     </div>
     </x-ui.filter-layout>
 
-    <div class="mt-3">{{ $claims->links() }}</div>
+    <div class="mt-3"><x-ui.pager :rows="$claims" /></div>
     <x-ui.list-totals :rows="$claims" :grand="$grand ?? []" :columns="$columns" />
 </x-layouts.app>

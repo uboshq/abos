@@ -150,7 +150,7 @@
         'notification' => 'bell', 'messaging' => 'messages-square', 'mail' => 'mail-open', 'credit_control' => 'credit-card',
         'sales_intel' => 'chart-line',
     ];
-    $tile = ! $aiMark && ! $drawn && isset($moduleTiles[$name]) && \App\Core\Support\AiMark::shows() ? $moduleTiles[$name] : null;
+    $tile = ! $aiMark && ! $drawn && isset($moduleTiles[$name]) && \App\Core\Support\AiMark::tiles() ? $moduleTiles[$name] : null;
 @endphp
 
 @if ($aiMark)

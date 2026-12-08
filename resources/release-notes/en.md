@@ -1,5 +1,23 @@
 # What's new
 
+## 1.5.5 — 07-12-2026
+
+- ABOS look: "All modules" in the top bar opens full screen again — before, the bar went hazy and only the search box showed.
+- ABOS look: the module icons on the left sit closer; the menu panel is as wide as its longest row, no spare blank.
+- The bar and the login page show the right version.
+
+## 1.5.4 — 07-12-2026
+
+- The welcome page before login is gone — everyone gets the glass login card from the first day.
+- The "ABOS" look (navy): a white-glass top bar — company name big in blue, the branch in its own colour (8 to choose from); a unique mark on every menu; coloured logo.
+- The Copilot mark is now two stars.
+- The look list in the owner's new order: ABOS, ABOS Smart, Material, Liquid Glass, Dynamic, Tiles, Suite, Odoo, ABOS Blue, Redwood, Salesforce, Linear, Classic.
+- Hovering a module icon on the left shows only the module's name, not its whole menu.
+- In ABOS's three looks dark means a fully black screen — menu, bar, tables and filters no longer stay white; the theme choices are Light / Dark / Same as device.
+- Material and Liquid Glass sidebars: the current module on top, its pages below; the Glass sidebar on tablets.
+- Six more Sales Intelligence pages: today's work, products & SKU rates, distributor summary, forecast, my submitted reports, bank match.
+- The big code on error pages now reads clearly; a first page load no longer throws in the console.
+
 ## 1.4.0 — 05-12-2026
 
 - Two new looks: "Liquid Glass" (Apple's rules, glass top bar and sidebar) and "Material" (Google's M3, navigation rail, 11 colour schemes); the look list in the owner's order.

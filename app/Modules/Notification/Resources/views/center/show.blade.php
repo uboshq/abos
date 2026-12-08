@@ -20,7 +20,7 @@
 
             <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-3">
                 <div><dt class="text-2xs text-(--color-ink-muted)">{{ __('notification::center.col_source') }}</dt><dd>{{ \App\Core\Support\NotificationKinds::sourceLabel($event->module) }}</dd></div>
-                <div><dt class="text-2xs text-(--color-ink-muted)">{{ __('notification::center.type') }}</dt><dd class="font-mono text-2xs">{{ $event->type }}</dd></div>
+                <div><dt class="text-2xs text-(--color-ink-muted)">{{ __('notification::center.type') }}</dt><dd>{{ __(\App\Core\Support\NotificationKinds::all()[$event->type] ?? $event->type) }}</dd></div>
                 <div><dt class="text-2xs text-(--color-ink-muted)">{{ __('notification::center.col_priority') }}</dt><dd>{{ __('core.notify.priority.'.$event->priority) }} · {{ __('core.notify.category.'.$event->category) }}</dd></div>
                 <div><dt class="text-2xs text-(--color-ink-muted)">{{ __('notification::center.col_branch') }}</dt><dd>{{ $event->branch?->name() ?? __('notification::center.no_branch') }}</dd></div>
                 <div><dt class="text-2xs text-(--color-ink-muted)">{{ __('notification::center.by') }}</dt><dd>{{ $event->actor?->name ?? __('notification::center.nobody') }}</dd></div>

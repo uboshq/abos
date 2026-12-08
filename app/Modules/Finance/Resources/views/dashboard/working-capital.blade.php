@@ -120,7 +120,8 @@
         </div>
     </div>
 
-    <div role="img" aria-label="{{ __('finance::working_capital.aria', ['date' => $dayText]) }}"
+    {{-- ⓘ role="group", not "img": its steps are links you can tab to, and an image hides what is inside it (axe nested-interactive, ERP audit 7 Dec 2026) --}}
+    <div role="group" aria-label="{{ __('finance::working_capital.aria', ['date' => $dayText]) }}"
          style="display: flex; gap: 10px; background: var(--color-fin-ffffff); border-radius: 16px; padding: 30px 18px 14px 10px; box-shadow: inset 0 0 0 1px var(--color-fin-245-199-107-a45)">
         <div style="position: relative; width: 64px; height: {{ $plot }}px; flex: none">
             @foreach ($grid as $g)

@@ -94,7 +94,7 @@
                     :empty="$q !== '' || filled(request('kind')) || filled(request('from')) || filled(request('to')) ? __('core.empty.no_results') : __('accounts::obligation.empty.'.$tab)" />
     </div>
 
-    <div class="mt-3">{{ $rows->links() }}</div>
+    <div class="mt-3"><x-ui.pager :rows="$rows" /></div>
     <x-ui.list-totals :rows="$rows" :grand="$grand ?? []" :columns="$columns" />
     </x-ui.filter-layout>
 </x-layouts.app>

@@ -147,13 +147,23 @@ class AssistantController extends Controller
         // ⓘ পাতার মানুষের পড়ার মতো নাম — মেনুর নামই (ঠিকানা → নাম); না মিললে ঠিকানা
         $menu = $this->menu->forUser($request->user());
         $pages = [];
+        $tops = [];
         foreach ($menu as $module) {
             foreach (collect($module['groups'] ?? [])->flatten(1) as $item) {
                 if (! empty($item['url'])) {
-                    $pages['/'.ltrim((string) parse_url((string) $item['url'], PHP_URL_PATH), '/')] ??= (string) $module['label'].' › '.(string) ($item['label'] ?? '');
+                    $path = '/'.ltrim((string) parse_url((string) $item['url'], PHP_URL_PATH), '/');
+                    $pages[$path] ??= (string) $module['label'].' › '.(string) ($item['label'] ?? '');
+                    // ⓘ the module's own first path part → its name: the last stop for a page no menu item sits above
+                    //   (/system/print-control/preview showed system_admin.print_control.preview — ERP audit 7 Dec 2026)
+                    $top = '/'.strtok(ltrim($path, '/'), '/');
+                    if ($top !== '/') {
+                        $tops[$top] ??= (string) $module['label'];
+                    }
                 }
             }
         }
+
+        $pages += $tops; // ⓘ a real menu page at the same address keeps its own fuller name
 
         return view('assistant::audit', [
             'menu' => $menu,

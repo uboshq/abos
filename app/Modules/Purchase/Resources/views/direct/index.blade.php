@@ -678,14 +678,14 @@
             <section role="dialog" aria-modal="true" aria-labelledby="unloading-title"
                      class="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-(--radius-card)
                             bg-(--color-surface-card) text-(--color-ink) shadow-xl">
-                <header class="flex items-center justify-between gap-2 px-4 py-3 text-(--color-ink-inverse)" data-unload-head
+                <div class="flex items-center justify-between gap-2 px-4 py-3 text-(--color-ink-inverse)" data-unload-head
                         style="background: var(--color-info)">
                     <h2 id="unloading-title" class="text-base font-semibold">
                         {{ __('purchase::field.unloading_bill') }}<span x-show="unloadSplit === 'product'" x-cloak> — {{ __('supplier::labour.split_product') }}</span>
                     </h2>
                     <button type="button" @click="unloadOpen = false" aria-label="{{ __('purchase::action.close_panel') }}"
                             class="rounded-(--radius-field) px-2 text-xl leading-none hover:opacity-80">&times;</button>
-                </header>
+                </div>
 
                 <div class="min-h-0 space-y-3 overflow-y-auto p-4 text-sm">
                     <div>
@@ -836,13 +836,13 @@
                     @endforeach
                 </div>
 
-                <footer class="border-t border-(--color-border) p-4">
+                <div data-unload-foot class="border-t border-(--color-border) p-4">
                     <button type="button" @click="saveUnloading()"
                             class="w-full rounded-(--radius-field) bg-(--color-success) px-4 py-2.5 text-base font-semibold
                                    text-(--color-ink-inverse) hover:bg-(--color-success-hover)">
                         {{ __('supplier::labour.put_on_bill') }}<span x-show="unloadCostsUs" x-cloak class="num"> · ৳<span x-text="money(unloadTotal)"></span></span>
                     </button>
-                </footer>
+                </div>
             </section>
         </div>
     </form>

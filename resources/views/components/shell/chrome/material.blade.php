@@ -57,7 +57,7 @@
                  @keydown.escape.window="close()" @click.outside="away()">
                 <button type="button" data-m3-now @click="toggle()" :aria-expanded="openFlag" aria-controls="m3-modmenu"
                         aria-label="{{ $m3Cur['label'] }} — {{ __('core.ui.material_pick') }}" title="{{ __('core.ui.material_pick') }}">
-                    <span data-m3-badge aria-hidden="true">@if (in_array($m3Cur['code'], ['assistant', 'copilot'], true))<x-shell.copilot-mark size="bare" class="cq-rail" />@else<span class="m3-sym">{{ $m3Cur['sym'] }}</span>@endif</span>
+                    <span data-m3-badge aria-hidden="true">@if (in_array($m3Cur['code'], ['assistant', 'copilot'], true))<x-ui.ai-mark :size="22" class="cq-rail" />@else<span class="m3-sym">{{ $m3Cur['sym'] }}</span>@endif</span>
                     <span data-m3-now-text>
                         <span data-m3-now-cap>{{ __('core.ui.material_current') }}</span>
                         <span data-m3-now-name>{{ $m3Cur['label'] }}</span>
@@ -97,7 +97,7 @@
                     <a @if ($m3Row['url']) href="{{ $m3Row['url'] }}" @else aria-disabled="true" @endif
                        @if ($m3Row['active'] ?? false) aria-current="page" @endif
                        title="{{ $m3Row['label'] }}">
-                        <span data-m3-sub-icon aria-hidden="true"><span class="m3-sym m3-sym-sm">{{ \App\Core\Support\MaterialSymbols::for($m3Icon ?? 'circle') }}</span></span>
+                        <span data-m3-sub-icon aria-hidden="true">@if (in_array($m3Icon, ['brain', 'assistant'], true))<x-ui.ai-mark :size="20" />@else<span class="m3-sym m3-sym-sm">{{ \App\Core\Support\MaterialSymbols::for($m3Icon ?? 'circle') }}</span>@endif</span>
                         <span data-m3-sub-label>{{ $m3Row['label'] }}</span>
                     </a>
                 @endforeach

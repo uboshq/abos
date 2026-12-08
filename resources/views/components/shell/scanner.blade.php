@@ -41,7 +41,7 @@
     aria-modal="true"
     aria-labelledby="scanner-title"
 >
-    <header class="flex items-center justify-between gap-3 border-b border-(--color-border) px-4 py-3">
+    <div data-scanner-head class="flex items-center justify-between gap-3 border-b border-(--color-border) px-4 py-3">
         <div class="min-w-0">
             <h2 id="scanner-title" class="truncate text-sm font-semibold text-(--color-ink)">
                 <span x-show="$store.scanner.mode === 'paper'">{{ __('core.scan.title_paper') }}</span>
@@ -66,7 +66,7 @@
         >
             {{ __('core.scan.skip') }}
         </button>
-    </header>
+    </div>
 
     <div class="flex flex-1 items-center justify-center overflow-auto p-4">
         <div
@@ -134,7 +134,7 @@
         </div>
     </div>
 
-    <footer class="flex items-center justify-between gap-3 border-t border-(--color-border) px-4 py-3">
+    <div data-scanner-foot class="flex items-center justify-between gap-3 border-t border-(--color-border) px-4 py-3">
         {{-- মুখের মাপ: একটাই হাতল, কারণ বর্গের একটাই সংখ্যা --}}
         <label class="flex flex-1 items-center gap-2 text-xs text-(--color-ink-muted)" x-show="$store.scanner.mode === 'face'">
             {{ __('core.scan.size') }}
@@ -175,5 +175,5 @@
             <span x-show="! $store.scanner.busy">{{ __('core.scan.apply') }}</span>
             <span x-show="$store.scanner.busy">{{ __('core.scan.working') }}</span>
         </button>
-    </footer>
+    </div>
 </div>

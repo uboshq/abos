@@ -1556,7 +1556,8 @@ input[type='number'] {
     gap: 2px;
     padding-inline: 4px;
     font-size: 11px;
-    color: #fff;
+    /* ⭐ আলোয় সাদা, অন্ধকারে গাঢ় — অন্ধকারে বারের জমিন হালকা নীল (#6ca1f8), সাদা লেখা সেখানে ২.৫৯:১ ছিল (axe, ৩৭৫px, ৭ ডিসেম্বর ২০২৬) */
+    color: var(--color-ink-inverse);
     transition: opacity 120ms;
 }
 
@@ -1848,6 +1849,17 @@ tr[data-account-group] > td:first-child a .num {
 
 :root:has([data-page-kind]) [data-look-listfoot] .num {
     color: var(--kind-deep);
+}
+
+/* ⭐ আলোয় সংখ্যা আরেকটু গাঢ় — WCAG 2.2 AA ৪.৫:১ (axe, ৭ ডিসেম্বর ২০২৬: আদায়ের পাতায় #0b7f57 হালকা সবুজের উপর ৪.৪৬); রংটা একই, কেবল ২০% লেখার কালি (`--color-ink`) মেশানো।
+   ⓘ অন্ধকারে মেশানো হয় না — সেখানে কালো মেশালে উল্টো অস্পষ্ট হত */
+:root:not([data-theme='dark']):has([data-page-kind]) [data-look-listfoot] .num {
+    color: color-mix(in srgb, var(--kind-deep) 80%, var(--color-ink));
+}
+
+/* ⭐ অন্ধকারে উল্টো — রং লেখার কালির (হালকা) দিকে: #0b7f57 কালো জমিনে ৩.৩৪:১ ছিল (axe, ৩৭৫/৭৬৮px, ৭ ডিসেম্বর ২০২৬) */
+:root[data-theme='dark']:has([data-page-kind]) [data-look-listfoot] .num {
+    color: color-mix(in srgb, var(--kind) 55%, var(--color-ink));
 }
 
 :root:has([data-page-kind="approval"]) {
@@ -2248,7 +2260,8 @@ form[data-page-kind="contra"] input:not([type="checkbox"]):not([type="radio"]):n
 [data-mc] > .modulebar-cell-on:hover {
     --modulebar-base: var(--menu-g);
     background: var(--menu-g);
-    color: #fff;
+    /* ⓘ আলোয় সাদা, অন্ধকারে গাঢ় — অন্ধকারে মডিউলের রং হালকা (যেমন #6ca1f8), সাদা লেখা ২.৫৯:১ ছিল (axe, ৭ ডিসেম্বর ২০২৬) */
+    color: var(--color-ink-inverse);
     border-color: var(--menu-g);
 }
 .modulebar-cell-on[data-mc] .modulebar-licon,
@@ -3299,3 +3312,17 @@ html:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) .toolbar-view labe
 .si-soon-phase { margin-top: 1rem; display: inline-block; font-size: .85rem; font-weight: 700; color: #075985; background: #e0f2fe;
     border-radius: 999px; padding: .15rem .9rem; }
 .si-soon-pilot { margin-top: .75rem; font-size: .85rem; color: var(--color-ink-muted); }
+
+/* ⭐ উপরের বার পাশে আধা পিক্সেলও বেরোয় না — ৭৬৮px-এ ভগ্নাংশের মাপে ডানের ঘর ৭৫৩.৫-এ শেষ হত, পাতা ১px পাশে স্ক্রল করত
+   (ড্যাশবোর্ড এজেন্টের পরীক্ষা, ৭ ডিসেম্বর ২০২৬)। ⓘ `clip`, `hidden` নয় — স্ক্রলের ঘর বানায় না, আর নিচে খোলা মেনু (y) কাটে না;
+   fixed তালিকা (⊞) এর বাইরে, তাই সেটাও না। ডেমোতে ৩৭৫/৭৬৮/১০২৪/১৪৪০-এ মাপা: উপচে পড়া ০, প্রোফাইলের মেনু পুরো দেখা যায়। */
+header[data-topbar] {
+    overflow-x: clip;
+}
+
+/* ⛔ বারের যেকোনো খোলা মেনু (প্রোফাইল, তৈরি করুন, ঘণ্টা …) দিনের-খবরের popup-এর (z 40) নিচে চাপা পড়ত — ৭৬৮-এ প্রোফাইলের
+   "কোম্পানি বদলান" চাপা যেত না (demo ৮ ডিসেম্বর ২০২৬, Playwright: elementFromPoint = popup)। বারের ভিতরে কাজ চললেই
+   (ফোকাস ভিতরে) বারটা উপরে ওঠে; এমনিতে আগের মতো z 30। ⓘ ক্রম কেবল — কোনো রূপের চেহারা বদলায় না। */
+header[data-topbar]:focus-within {
+    z-index: 60;
+}
