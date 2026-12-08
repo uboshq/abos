@@ -271,7 +271,7 @@ final class BackupService
             return $byTime !== 0 ? $byTime : strcmp($a, $b);
         });
 
-        return array_values($files);
+        return $files;
     }
 
     /**
