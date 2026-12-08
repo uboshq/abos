@@ -272,3 +272,10 @@ form[data-abos-journal] [data-jv-panel] h2 { margin-bottom: .5rem; }
 @media (min-width: 1024px) and (max-width: 1919.98px) {
     form[data-abos-journal] table.ui-grid [data-journal-account] { min-width: min(12rem, 100%); }
 }
+/* ── ফাইলের ঘরের ইঙ্গিত ("বা এখানে টেনে আনুন") JV-র নীলচে জমিনে (#eef0ff) ৪.৪৯:১ ছিল — ৪.৫ চাই (Lighthouse/axe color-contrast, rose ও blue
+   হালকা মোড, demo 5da9e3948, ৮ ডিসেম্বর ২০২৬)। ⓘ রং একই ঘরানার — মলিন লেখায় ১৫% মূল লেখার রং: হালকায় ৫.৪৪:১।
+   কেবল হালকা মোডে: অন্ধকারে আগেই ১২:১-এর উপরে, আর অন্ধকারের অনুমোদিত JV ছবি (৮ ডিসেম্বর) হুবহু থাকে।
+   কেবল JV ফর্মে আর ABOS-এর নিজের ৩ রূপে; নকল রূপ আর অন্য পর্দার ফাইলের ঘর ছোঁয় না। ── */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue']):not([data-theme='dark']) form[data-abos-journal] [data-file-drop-hint] {
+    color: color-mix(in srgb, var(--color-ink-muted) 85%, var(--color-ink));
+}
