@@ -76,7 +76,7 @@ final class CounterDesk
         $mayGive = $giver !== null && ($handedBy === $me || (int) $till->holder_id === $handedBy || $giver->can(self::SUPERVISE));
 
         if (! $mayGive) {
-            throw ValidationException::withMessages(['handed_by' => __('sales::shift.giver_not_allowed', ['name' => $giver?->name ?? ''])]);
+            throw ValidationException::withMessages(['handed_by' => __('sales::shift.giver_not_allowed', ['name' => $giver->name ?? ''])]);
         }
 
         /*
@@ -101,7 +101,7 @@ final class CounterDesk
          *   ⛔ যেভাবেই খুলুক, কম-বেশি খাতায় যায় কেবল দ্বিতীয় জনের সইয়ে (গণনার কাগজ)।
          */
         $limit = $this->limit(self::DIFFERENCE_LIMIT, '50');
-        if (bccomp(ltrim(bcsub($counted, $expected, 4), '-'), $limit, 4) > 0 && ! (bool) $giver?->can(self::SUPERVISE)) {
+        if (bccomp(ltrim(bcsub($counted, $expected, 4), '-'), $limit, 4) > 0 && ! (bool) $giver->can(self::SUPERVISE)) {
             throw ValidationException::withMessages(['notes' => __('sales::shift.difference_over_limit', [
                 'difference' => Money::format(bcsub($counted, $expected, 4)), 'limit' => Money::format($limit),
             ])]);

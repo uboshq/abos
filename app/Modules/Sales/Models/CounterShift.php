@@ -21,6 +21,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * শিফট কোনো ডকুমেন্ট নয়: খাতায় কিছু বসে না, বাতিল হয় না, অনুমোদন
  * লাগে না। খোলা বা বন্ধ — এর বেশি অবস্থা নেই, আর ডকুমেন্টের ছয়টা
  * অবস্থার ছাঁচে ঢোকালে বাকি চারটার মানে কী তা কেউ বলতে পারত না।
+ *
+ * @property \Illuminate\Support\Carbon|null $opened_at
+ * @property \Illuminate\Support\Carbon|null $closed_at
+ * @property \Illuminate\Support\Carbon|null $z_at
  */
 class CounterShift extends Model
 {

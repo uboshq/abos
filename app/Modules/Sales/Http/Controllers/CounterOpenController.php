@@ -60,7 +60,7 @@ final class CounterOpenController extends Controller implements HasMiddleware
         }
 
         $tills = $this->tills();
-        $chosen = $request->integer('till') ?: (int) ($tills->first(fn (object $t) => $t->state === 'free')?->id ?? 0);
+        $chosen = $request->integer('till') ?: (int) ($tills->first(fn (object $t) => $t->state === 'free')->id ?? 0);
 
         return view('sales::counter.open', [
             'menu' => $this->menu->forUser($me),
@@ -108,20 +108,23 @@ final class CounterOpenController extends Controller implements HasMiddleware
         $last = CounterShift::query()->where('status', CounterShift::CLOSED)->with('user')
             ->whereIn('cash_till_id', $tills->pluck('id'))->orderByDesc('closed_at')->get()->unique('cash_till_id')->keyBy('cash_till_id');
 
-        return $tills->map(function (CashTill $till) use ($open, $last): object {
+        /** @var Collection<int, object{id: int, name: string, holder_id: int|null, state: string, note: string}> $rows */
+        $rows = $tills->map(function (CashTill $till) use ($open, $last): object {
             $running = $open->get($till->id);
             $closed = $last->get($till->id);
 
             [$state, $note] = match (true) {
                 ! $till->is_active => ['shut', __('sales::counter.till_shut')],
-                $running !== null => ['busy', __('sales::counter.till_busy', ['name' => $running->user?->name ?? '—', 'time' => $running->opened_at?->format('H:i') ?? ''])],
-                $closed !== null => ['free', __('sales::counter.till_last_closed', ['name' => $closed->user?->name ?? '—', 'time' => $closed->closed_at?->format('d-m-Y H:i') ?? ''])],
+                $running !== null => ['busy', __('sales::counter.till_busy', ['name' => $running->user->name ?? '—', 'time' => $running->opened_at?->format('H:i') ?? ''])],
+                $closed !== null => ['free', __('sales::counter.till_last_closed', ['name' => $closed->user->name ?? '—', 'time' => $closed->closed_at?->format('d-m-Y H:i') ?? ''])],
                 default => ['free', __('sales::counter.till_never')],
             };
 
             return (object) ['id' => (int) $till->id, 'name' => $till->name(), 'holder_id' => $till->holder_id !== null ? (int) $till->holder_id : null,
-                'state' => $state, 'note' => $note];
+                'state' => $state, 'note' => (string) $note];
         })->values();
+
+        return $rows;
     }
 
     /**

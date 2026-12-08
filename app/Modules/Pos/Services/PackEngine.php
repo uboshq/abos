@@ -67,10 +67,13 @@ final class PackEngine
             return null;
         }
 
-        return CategoryKind::query()->withoutGlobalScope('company')
+        /** @var BusinessKind|null $kind */
+        $kind = CategoryKind::query()->withoutGlobalScope('company')
             ->where('company_id', $product->company_id)
             ->where('product_category_id', $product->category_id)
             ->first()?->kind;
+
+        return $kind;
     }
 
     /**

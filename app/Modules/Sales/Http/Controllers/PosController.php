@@ -678,7 +678,8 @@ class PosController extends Controller implements HasMiddleware
             ->where('company_id', CompanyContext::id())
             ->when($warehouse, fn ($q) => $q->where('warehouse_id', $warehouse->id));
 
-        return Product::query()->soldInViewedBranch()
+        /** @var Collection<int, object> $rows */
+        $rows = Product::query()->soldInViewedBranch()
             ->active()
             ->with(['unit', 'categoryRow'])
             ->select('inv_products.*')
@@ -720,6 +721,8 @@ class PosController extends Controller implements HasMiddleware
              */
             ->filter(fn (object $p) => bccomp((string) $p->available, '0', 4) > 0)
             ->values();
+
+        return $rows;
     }
 
     /**

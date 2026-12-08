@@ -63,7 +63,7 @@ final class CounterPins
         $row = CounterPin::query()->where('user_id', $userId)->first();
 
         if ($row === null) {
-            throw ValidationException::withMessages([$field => __('sales::shift.pin_not_set', ['name' => User::query()->find($userId)?->name ?? ''])]);
+            throw ValidationException::withMessages([$field => __('sales::shift.pin_not_set', ['name' => User::query()->find($userId)->name ?? ''])]);
         }
         if ($row->isLocked()) {
             throw ValidationException::withMessages([$field => __('sales::shift.pin_locked', ['minutes' => (int) ceil(now()->diffInSeconds($row->locked_until) / 60)])]);

@@ -72,7 +72,7 @@ final class ShiftMovements
             throw ValidationException::withMessages(['witnessed_by' => __('sales::shift.witness_is_you')]);
         }
 
-        $drawer = (int) ($shift->till?->account_id ?? 0);
+        $drawer = (int) ($shift->till->account_id ?? 0);
         $to = Account::query()->whereKey($toAccountId)->where('is_group', false)->first();
 
         $rightKind = $kind === ShiftMovement::PICKUP ? $to?->isCash() : $to?->isBank();
@@ -92,7 +92,7 @@ final class ShiftMovements
                 throw ValidationException::withMessages(['amount' => __('sales::shift.movement_over_drawer', ['expected' => Money::format($expected)])]);
             }
 
-            $witness = User::query()->find($witnessId)?->name ?? '';
+            $witness = User::query()->find($witnessId)->name ?? '';
             $note = $kind === ShiftMovement::PICKUP
                 ? __('sales::shift.movement_pickup', ['till' => $locked->till?->name(), 'to' => $to->label(), 'witness' => $witness])
                 : __('sales::shift.movement_bank_deposit', ['till' => $locked->till?->name(), 'to' => $to->label(), 'slip' => $reference, 'witness' => $witness]);
