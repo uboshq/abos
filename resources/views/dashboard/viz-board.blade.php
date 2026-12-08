@@ -14,6 +14,11 @@
     // ⓘ প্রথম পর্দার সারি ভরা (মালিকের নিয়ম): বারোটা, বা ৮–১১টা হলে চারের গুণিতক পর্যন্ত — বাকিগুলো "আরও চার্ট"-এ, সেখানে যতটা ততটা ঘর (চার পর্যন্ত)
     $lead = count($vizCards) >= 12 ? 12 : (count($vizCards) >= 8 ? count($vizCards) - count($vizCards) % 4 : count($vizCards));
     $first = $own ? array_slice($vizCards, 0, $lead) : $vizCards;
+    // ⭐ মালিক, ৮ ডিসেম্বর ২০২৬ (coordinator মারফত): প্রথম পর্দা চার্ট দিয়ে খোলে, লেখার ঘর চার্টের পরে — "এক নজরে"-র সূচকের ঘর
+    //   (`kpis`) প্রথম পর্দার শেষে; একই কার্ড, একই পর্দা, কেবল ক্রম (একটাও হারায় না, কোনো অঙ্ক দুবার নয়)। ⛔ নকল রূপে আগের ক্রম।
+    if ($own) {
+        $first = [...array_filter($first, fn (array $c) => $c['kind'] !== 'kpis'), ...array_filter($first, fn (array $c) => $c['kind'] === 'kpis')];
+    }
     $rest = $own ? array_slice($vizCards, $lead) : [];
     $cols = $own ? 4 : (count($vizCards) % 4 === 0 && count($vizCards) % 3 !== 0 ? 4 : 3);
     // ⓘ বিন্দুর রং থিমের টোকেনে (HTML-এর `background`) — ডার্কে নিজে বদলায়, পাতায় হাতে লেখা রং নয় ([[EveryScreenObeysTheThemeTest]])
