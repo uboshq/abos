@@ -19,13 +19,6 @@ parameters:
 
 		# trait বা বিমূর্ত শ্রেণিতে new static — প্রতিটা উপশ্রেণি Eloquent/ফিল্টারের একই constructor নেয়, তাই নিরাপদ
 		-
-			message: '#^Called ''count'' on Laravel collection, but could have been retrieved as a query\.$#'
-			identifier: larastan.noUnnecessaryCollectionCall
-			count: 1
-			path: app/Modules/Inventory/Services/GoodsWaitingToBePlaced.php
-
-		# ঘরটা আছে — অনেক টেবিলে এক লুপে বসানো মাইগ্রেশন বা ভাগের trait-এর ঘর larastan ধরে না; নামটা মাইগ্রেশনে মিলিয়ে দেখা (২২ অক্টোবর ২০২৬)
-		-
 			message: '#^Unsafe usage of new static\(\)\.$#'
 			identifier: new.static
 			count: 1
