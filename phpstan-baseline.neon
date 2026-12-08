@@ -523,12 +523,6 @@ parameters:
 			path: tests/Feature/Modules/TheCustomerCouldNeverSeeHisOwnLedgerTest.php
 
 		-
-			message: '#^Access to an undefined property App\\Modules\\Purchase\\Models\\PurchaseBillLine\:\:\$tax_variance\.$#'
-			identifier: property.notFound
-			count: 1
-			path: tests/Feature/Modules/TheFreeCartonCameBackAsTwelvePiecesTest.php
-
-		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with object and ''নতুন ইনস্টলে 2111…''\|''নতুন ইনস্টলে 2116…''\|''নতুন ইনস্টলে 2117…''\|''নতুন ইনস্টলে 2118…'' will always evaluate to true\.$#'
 			identifier: method.alreadyNarrowedType
 			count: 1
@@ -557,30 +551,6 @@ parameters:
 			identifier: method.alreadyNarrowedType
 			count: 2
 			path: tests/Feature/Modules/YearEndTest.php
-
-		-
-			message: '#^Match expression does not handle remaining value\: string$#'
-			identifier: match.unhandled
-			count: 1
-			path: tests/Feature/ProfileAvatarTest.php
-
-		-
-			message: '#^Offset ''500'' does not exist on array\<string, string\>\.$#'
-			identifier: offsetAccess.notFound
-			count: 2
-			path: tests/Feature/Shell/AppearanceTest.php
-
-		-
-			message: '#^Offset ''600'' does not exist on array\<string, string\>\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: tests/Feature/Shell/AppearanceTest.php
-
-		-
-			message: '#^Offset ''600''\|''700'' does not exist on array\<string, string\>\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: tests/Feature/Shell/AppearanceTest.php
 
 		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertIsInt\(\) with int and non\-falsy\-string will always evaluate to true\.$#'
