@@ -31,16 +31,45 @@
     <div data-server-board data-level="{{ $level }}">
         @if ($level === 'shared')
             {{-- ── শেয়ার্ড গ্রাহক: কেবল নিজের ব্যবহার, সেবার মান, শেষ ব্যাকআপ — যন্ত্রের ভেতর কখনো নয় ── --}}
-            <div class="sv-kpis">
-                <div class="sv-card"><span class="sv-note">{{ __('system_admin::server.ui.service_level') }}</span>
-                    <b>{{ $board['service_level_30d'] !== null ? number_format($board['service_level_30d'], 2).'%' : '—' }}</b>
-                    <span class="sv-note">{{ __('system_admin::server.ui.last_30_days') }}</span></div>
-                <div class="sv-card"><span class="sv-note">{{ __('system_admin::server.ui.last_backup') }}</span>
-                    <b>{{ $when($board['last_backup']['at'] ?? null) }}</b>
-                    @if ($board['last_backup'])<span class="sv-pill" data-state="{{ $board['last_backup']['state'] }}">{{ $stateText($board['last_backup']['state']) }}</span>@endif</div>
-                <div class="sv-card"><span class="sv-note">{{ __('system_admin::server.ui.users') }}</span><b>{{ $board['usage']['users'] }}</b></div>
-                <div class="sv-card"><span class="sv-note">{{ __('system_admin::server.ui.branches') }}</span><b>{{ $board['usage']['branches'] }}</b></div>
+            {{-- ⓘ নমুনার মতো ৭ বা ৩০ দিন; ঘণ্টার মাপ শেয়ার্ড গ্রাহকের কাজে লাগে না --}}
+            <div class="sv-bar">
+                @foreach (['7d', '30d'] as $r)
+                    <a class="sv-chip" href="{{ route('system_admin.server', ['range' => $r]) }}" aria-current="{{ $board['days'] === ($r === '7d' ? 7 : 30) ? 'true' : 'false' }}">{{ __('system_admin::server.ui.range_'.$r) }}</a>
+                @endforeach
             </div>
+            @php
+                $daily = $board['daily'];
+                $at = fn (string $d) => \Illuminate\Support\Carbon::parse($d, config('app.timezone'))->toIso8601String();
+            @endphp
+            <div class="sv-g2" data-sv="shared-top">
+                <section class="sv-card" data-sv="daily">
+                    <h2>{{ __('system_admin::server.ui.daily_use') }} <span class="sv-side">{{ __('system_admin::server.ui.last_n_days', ['n' => $board['days']]) }}</span></h2>
+                    <span class="sv-note">{{ __('system_admin::server.ui.daily_people') }}</span>
+                    @include('system_admin::server.partials.chart', ['series' => [['points' => array_map(fn ($d) => ['at' => $at($d['day']), 'value' => $d['people']], $daily), 'name' => __('system_admin::server.ui.daily_people'), 'tone' => 1]], 'label' => __('system_admin::server.ui.daily_people')])
+                    <span class="sv-note">{{ __('system_admin::server.ui.daily_records') }}</span>
+                    @include('system_admin::server.partials.chart', ['series' => [['points' => array_map(fn ($d) => ['at' => $at($d['day']), 'value' => $d['records']], $daily), 'name' => __('system_admin::server.ui.daily_records'), 'tone' => 2]], 'label' => __('system_admin::server.ui.daily_records')])
+                </section>
+                <section class="sv-card" data-sv="service">
+                    <h2>{{ __('system_admin::server.ui.service_level') }} <span class="sv-side">{{ __('system_admin::server.ui.last_30_days') }}</span></h2>
+                    <div class="sv-big">{{ $board['service_level_30d'] !== null ? number_format($board['service_level_30d'], 2).'%' : '—' }}</div>
+                    @if ($board['service_level_30d'] === null)
+                        @include('system_admin::server.partials.none', ['item' => ['reason' => 'no_uptime_checks', 'reason_text' => __('system_admin::server.reason.no_uptime_checks')]])
+                    @endif
+                    <p class="sv-note">{{ __('system_admin::server.ui.last_backup') }}: {{ $when($board['last_backup']['at'] ?? null) }}
+                        @if ($board['last_backup'])<span class="sv-pill" data-state="{{ $board['last_backup']['state'] }}">{{ $stateText($board['last_backup']['state']) }}</span>@endif</p>
+                    <h2>{{ __('system_admin::server.ui.space') }}</h2>
+                    @include('system_admin::server.partials.none', ['item' => ['reason' => 'no_package', 'reason_text' => __('system_admin::server.reason.no_package')]])
+                </section>
+            </div>
+            <div class="sv-kpis" data-sv="shared-kpis">
+                <div class="sv-card"><span class="sv-note">{{ __('system_admin::server.ui.users') }}</span><b>{{ number_format($board['usage']['users']) }}</b></div>
+                <div class="sv-card"><span class="sv-note">{{ __('system_admin::server.ui.branches') }}</span><b>{{ number_format($board['usage']['branches']) }}</b></div>
+                <div class="sv-card"><span class="sv-note">{{ __('system_admin::server.ui.files_pictures') }}</span><b>{{ Format::bytes($board['usage']['file_bytes']) }}</b></div>
+                <div class="sv-card"><span class="sv-note">{{ __('system_admin::server.ui.mail_month') }}</span>
+                    @if ($board['usage']['mail_month'] !== null)<b>{{ number_format($board['usage']['mail_month']) }}</b>
+                    @else @include('system_admin::server.partials.none', ['item' => ['reason' => 'no_mail_module', 'reason_text' => __('system_admin::server.reason.no_mail_module')]]) @endif</div>
+            </div>
+            <p class="sv-note" data-sv="shared-why">{{ __('system_admin::server.ui.shared_why') }}</p>
         @else
             {{-- ── সার্ভার আর সময় বাছাই; সরাসরি; সতর্কসীমা; নামান ── --}}
             <div class="sv-bar">

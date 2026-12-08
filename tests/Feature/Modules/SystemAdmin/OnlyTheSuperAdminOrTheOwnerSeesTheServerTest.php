@@ -119,6 +119,14 @@ final class OnlyTheSuperAdminOrTheOwnerSeesTheServerTest extends TestCase
         $this->assertArrayHasKey('usage', $answer);
         $this->assertArrayHasKey('service_level_30d', $answer);
         $this->assertArrayHasKey('last_backup', $answer);
+
+        /* ⭐ use per day (sample "দিনে ব্যবহারকারী ও লেনদেন"): every day of the range has a point, and only this company counts */
+        $this->assertCount(30, $answer['daily'], 'The shared view is 30 days unless 7 is chosen.');
+        $this->assertSame(\Illuminate\Support\Carbon::today()->toDateString(), end($answer['daily'])['day']);
+        $this->assertSame(\Illuminate\Support\Facades\DB::table('audit_trails')->where('company_id', $this->company->id)
+            ->where('created_at', '>=', \Illuminate\Support\Carbon::today())->count(), end($answer['daily'])['records'], 'Records of another company were counted.');
+        $this->assertCount(7, $this->actingAs($this->admin)->getJson(route('system_admin.server.data', ['range' => '7d']))->json('daily'));
+        $this->assertSame((float) \Illuminate\Support\Facades\DB::table('attachments')->where('company_id', $this->company->id)->sum('size_bytes'), (float) $answer['usage']['file_bytes']);
     }
 
     public function test_on_its_own_server_the_super_admin_sees_it_while_the_screen_is_on(): void
@@ -192,7 +200,8 @@ final class OnlyTheSuperAdminOrTheOwnerSeesTheServerTest extends TestCase
 
         /* shared: own use only — no CPU card, no access table */
         $this->actingAs($this->admin)->get(route('system_admin.server'))->assertOk()
-            ->assertSee('data-level="shared"', false)->assertDontSee('data-sv="cpu"', false)->assertDontSee('data-sv="access"', false);
+            ->assertSee('data-level="shared"', false)->assertDontSee('data-sv="cpu"', false)->assertDontSee('data-sv="access"', false)
+            ->assertSee('data-sv="daily"', false)->assertSee('data-sv="service"', false)->assertSee(__('system_admin::server.reason.no_package'));
 
         /* own server: its super admin, no access table */
         $this->hosting('own');

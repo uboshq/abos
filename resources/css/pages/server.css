@@ -131,3 +131,7 @@
 /* ── নির্ধারিত কাজ — অনেক কাজ, তাই কার্ডের ভেতরে নিজের স্ক্রল; সমস্যাগুলো সবার ওপরে থাকে ── */
 [data-server-board] .sv-scroll { max-height: 20rem; overflow-y: auto; overscroll-behavior: contain; border-radius: .375rem; }
 [data-server-board] .sv-scroll:focus-visible { outline: 2px solid var(--color-link); outline-offset: 2px; }
+
+/* ── শেয়ার্ড গ্রাহক — সেবার মানের বড় সংখ্যা (নমুনা "সেবার মান — এই মাস") ── */
+[data-server-board] .sv-big { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; margin: .25rem 0 .5rem; }
+[data-server-board] .sv-card h2 + .sv-none, [data-server-board] .sv-card .sv-note + .sv-chart { margin-top: .25rem; }

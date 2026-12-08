@@ -11,6 +11,7 @@ use App\Models\ServerReading;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * ⭐ The read side of the server dashboard: what one person may see, shaped for the screen (owner, 7 Dec 2026).
@@ -493,7 +494,8 @@ final class ServerBoard
     private function shared(int $companyId, string $range): array
     {
         $self = $this->hosts->self();
-        $days = max(1, (int) ceil(self::RANGES[$range] / 24));
+        /* ⓘ the shared customer looks in days (7 or 30, sample); an hour range means the default 30 */
+        $days = $range === '7d' ? 7 : 30;
         $service = null;
         $backup = null;
 
@@ -510,9 +512,37 @@ final class ServerBoard
             'usage' => [
                 'users' => DB::table('company_user')->where('company_id', $companyId)->where('is_active', true)->count(),
                 'branches' => DB::table('branches')->where('company_id', $companyId)->count(),
+                /* ⓘ files and pictures this company keeps (attachments' own sizes) and mail sent this month — counts it owns */
+                'file_bytes' => Measure::of(DB::table('attachments')->where('company_id', $companyId)->sum('size_bytes')),
+                'mail_month' => Schema::hasTable('mail_sends')
+                    ? DB::table('mail_sends')->where('company_id', $companyId)->where('sent_at', '>=', Carbon::now()->startOfMonth())->count() : null,
             ],
+            'daily' => $this->dailyUse($companyId, $days),
             'days' => $days,
         ];
+    }
+
+    /**
+     * ⭐ Per day, for one company: people who signed in and records written (the audit trail) — the shared customer's chart
+     *    (sample "দিনে ব্যবহারকারী ও লেনদেন"). ⓘ Every day of the range has a point; a quiet day is a measured 0.
+     *
+     * @return list<array{day: string, people: int, records: int}>
+     */
+    private function dailyUse(int $companyId, int $days): array
+    {
+        $from = Carbon::today()->subDays($days - 1);
+        $people = DB::table('login_history')->where('company_id', $companyId)->where('succeeded', true)->where('created_at', '>=', $from)
+            ->groupByRaw('DATE(created_at)')->selectRaw('DATE(created_at) as d, COUNT(DISTINCT user_id) as n')->pluck('n', 'd');
+        $records = DB::table('audit_trails')->where('company_id', $companyId)->where('created_at', '>=', $from)
+            ->groupByRaw('DATE(created_at)')->selectRaw('DATE(created_at) as d, COUNT(*) as n')->pluck('n', 'd');
+        $out = [];
+
+        for ($day = $from->copy(); $day->lte(Carbon::today()); $day->addDay()) {
+            $key = $day->toDateString();
+            $out[] = ['day' => $key, 'people' => (int) ($people[$key] ?? 0), 'records' => (int) ($records[$key] ?? 0)];
+        }
+
+        return $out;
     }
 
     /**

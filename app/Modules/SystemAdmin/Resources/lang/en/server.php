@@ -102,6 +102,9 @@ return [
         'no_sms_balance' => 'SMS go through the office phone SIM — no gateway reports a balance',
         'one_database' => 'Data size per company — every company shares one database, and its size is not split by company',
         'os_unreadable' => 'The operating system name cannot be read (/etc/os-release is missing)',
+        'no_uptime_checks' => 'Service level not measured — no domain is set for the outside answer check',
+        'no_package' => 'No space package limit is set — so "how much is left" cannot be said',
+        'no_mail_module' => 'The mail part is not on this server',
     ],
 
     'no_points' => 'No readings yet',
@@ -313,5 +316,13 @@ return [
         'os' => 'Operating system',
         'kernel' => 'Kernel',
         'files' => ':n files',
+        'daily_use' => 'Use per day',
+        'last_n_days' => 'last :n days',
+        'daily_people' => 'People who signed in per day',
+        'daily_records' => 'Records written per day',
+        'space' => 'Space',
+        'files_pictures' => 'Files and pictures',
+        'mail_month' => 'Email this month',
+        'shared_why' => 'CPU, temperature, containers and software of the server are not shown on shared hosting; we look after the server.',
     ],
 ];
