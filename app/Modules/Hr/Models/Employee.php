@@ -11,6 +11,7 @@ use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Concerns\SharedAcrossCompaniesWhenAsked;
 use App\Core\Contracts\Drillable;
+use App\Core\Contracts\MasterRecord;
 use App\Core\Security\FieldSecurity;
 use App\Models\Attachment;
 use App\Models\Branch;
@@ -38,7 +39,7 @@ use Illuminate\Support\Carbon;
  * @property \Illuminate\Support\Carbon|null $leaving_date
  * @property \Illuminate\Support\Carbon|null $date_of_birth
  */
-class Employee extends Model implements Drillable
+class Employee extends Model implements Drillable, MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

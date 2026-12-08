@@ -9,6 +9,7 @@ use App\Core\Concerns\HasActiveState;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
+use App\Core\Contracts\MasterRecord;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\Model;
  * ⓘ মালিকের দেওয়া তালিকা কোডেই থাকে ([[DocumentCatalog]]); এই সারি কেবল যা কোম্পানি নিজে
  * যোগ করে। ⚠️ `code` কাগজের সারিতে লেখা থাকে, তাই একবার বসলে বদলায় না — নাম বদলায়, বন্ধ হয়।
  */
-class DocumentType extends Model
+class DocumentType extends Model implements MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

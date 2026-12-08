@@ -10,6 +10,7 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Contracts\Drillable;
+use App\Core\Contracts\MasterRecord;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * সারি, enum নয়: কোন কোন বাহনে মাল যায় তা ব্যবসাভেদে আলাদা, আর নতুন
  * একটা যোগ করতে রিলিজ লাগলে সেটা আর মাস্টার ডাটা থাকে না।
  */
-class VehicleType extends Model implements Drillable
+class VehicleType extends Model implements Drillable, MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

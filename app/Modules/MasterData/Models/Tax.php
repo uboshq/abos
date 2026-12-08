@@ -10,6 +10,7 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Contracts\Drillable;
+use App\Core\Contracts\MasterRecord;
 use App\Models\User;
 use App\Modules\Accounts\Models\Account;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * হার এখানে সংরক্ষিত, কিন্তু লেনদেনে বসার সময় হারটা কপি হয়ে যায়:
  * হার বদলায়, আর ৭.৫% থেকে ১০% হলে পুরনো বিলগুলোর কর বদলে যাওয়া চলবে না।
  */
-class Tax extends Model implements Drillable
+class Tax extends Model implements Drillable, MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

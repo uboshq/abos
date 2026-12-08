@@ -10,6 +10,7 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Contracts\Drillable;
+use App\Core\Contracts\MasterRecord;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * "১ কার্টন = ১২ পিস"। আলাদা টেবিলে রাখলে একই এককের দুইটা রূপান্তর
  * বসানো যেত, আর তখন কোনটা সত্যি তা বলার উপায় থাকত না।
  */
-class Unit extends Model implements Drillable
+class Unit extends Model implements Drillable, MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;
