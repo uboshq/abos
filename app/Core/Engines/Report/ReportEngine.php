@@ -320,7 +320,9 @@ final class ReportEngine
     {
         $total = $totals[$report->rankBy] ?? '0';
 
-        return $rows->map(function (array $row) use ($report, $total): array {
+        /* ⓘ সারিতে ঘর যোগ হলে PHPStan সারিটাকে non-empty-array ধরে, আর Collection-এর TValue invariant — ধরনটা একই, কেবল চওড়া করে বলা */
+        /** @var Collection<int, array<string, mixed>> $withShare */
+        $withShare = $rows->map(function (array $row) use ($report, $total): array {
             $value = (string) ($row[$report->rankBy] ?? '0');
 
             $row['contribution_percent'] = bccomp($total, '0', 4) === 0
@@ -329,6 +331,8 @@ final class ReportEngine
 
             return $row;
         });
+
+        return $withShare;
     }
 
     /**
@@ -403,7 +407,9 @@ final class ReportEngine
             }
         }
 
-        return $rows->map(function (array $row) use ($key, $rank, $previous): array {
+        /* ⓘ সারিতে ঘর যোগ হলে PHPStan সারিটাকে non-empty-array ধরে, আর Collection-এর TValue invariant — ধরনটা একই, কেবল চওড়া করে বলা */
+        /** @var Collection<int, array<string, mixed>> $compared */
+        $compared = $rows->map(function (array $row) use ($key, $rank, $previous): array {
             $was = $previous[(string) ($row[$key] ?? '')] ?? null;
 
             $row['previous_value'] = $was ?? '0';
@@ -417,6 +423,8 @@ final class ReportEngine
 
             return $row;
         });
+
+        return $compared;
     }
 
     /**
@@ -1199,11 +1207,15 @@ final class ReportEngine
         // আলাদা উত্তর দিত।
         $running = new RunningBalance($opening);
 
-        return $rows->map(function (array $row) use ($running) {
+        /* ⓘ সারিতে ঘর যোগ হলে PHPStan সারিটাকে non-empty-array ধরে, আর Collection-এর TValue invariant — ধরনটা একই, কেবল চওড়া করে বলা */
+        /** @var Collection<int, array<string, mixed>> $balanced */
+        $balanced = $rows->map(function (array $row) use ($running): array {
             $row['balance'] = $running->add($row['debit'] ?? 0, $row['credit'] ?? 0);
 
             return $row;
         });
+
+        return $balanced;
     }
 
     /**

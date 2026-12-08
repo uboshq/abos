@@ -263,7 +263,7 @@ final class ScheduledReportRunner
      */
     public static function filtersOf(ReportSchedule $schedule): array
     {
-        $filters = (array) ($schedule->filters ?? []);
+        $filters = $schedule->filters ?? [];
         $period = $filters[\App\Core\Engines\Report\ReportDefinition::SCHEDULE_PERIOD] ?? null;
         unset($filters[\App\Core\Engines\Report\ReportDefinition::SCHEDULE_PERIOD]);
 

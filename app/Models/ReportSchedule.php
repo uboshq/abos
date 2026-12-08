@@ -21,6 +21,7 @@ use Illuminate\Support\Collection;
  * যে ক্রয়মূল্য পর্দায় দেখতে পান না তা তাঁর ফাইলেও থাকে না।
  *
  * @property \Illuminate\Support\Carbon|null $next_run_at  cast 'datetime'
+ * @property array<string, mixed>|null $filters  cast 'array' — ছাঁকনির নাম → মান (লুকানো [[ReportDefinition::SCHEDULE_PERIOD]] সহ)
  * @property array<array-key, int|string>|null $recipients  cast 'array' — ব্যবহারকারীর id (ফর্মে recipients.* integer)
  */
 class ReportSchedule extends Model

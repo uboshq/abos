@@ -59,7 +59,7 @@ final class FreeRatio
      * লটের ঘরেই "২৪:১")। ⓘ নিয়মটা [[arrivedIn()]]-এর হুবহু, কেবল লট ধরে ভাগ করা।
      *
      * @param  list<int|string>  $batchIds
-     * @return array<string, array{paid: string, free: string}>
+     * @return array<int, array{paid: string, free: string}> লটের id → অনুপাত (ⓘ সংখ্যার চাবি PHP সবসময় int রাখে)
      */
     public function arrivedInMany(array $batchIds): array
     {
@@ -81,7 +81,7 @@ final class FreeRatio
             ->selectRaw('GREATEST(COALESCE(SUM(unplaced_change + floor_change), 0), 0) as paid')
             ->selectRaw('GREATEST(COALESCE(SUM(unplaced_free_change + free_change), 0), 0) as free')
             ->get()
-            ->mapWithKeys(fn ($row) => [(string) $row->batch_id => [
+            ->mapWithKeys(fn ($row) => [(int) $row->batch_id => [
                 'paid' => (string) $row->paid,
                 'free' => (string) $row->free,
             ]])

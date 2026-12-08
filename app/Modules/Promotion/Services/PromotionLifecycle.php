@@ -81,7 +81,7 @@ final class PromotionLifecycle
             ?? PromotionCombines::tryFrom((string) $this->settings->get('promotion.combines_default', 'best'))
             ?? PromotionCombines::BEST;
 
-        return DB::transaction(function () use ($data, $type, $combines) {
+        return DB::transaction(function () use ($data, $type, $combines): Promotion {
             /*
              * ⛔ কেবল `fillable` ঘরগুলো ঢালা — পুরো ফর্ম নয়।
              *
@@ -194,7 +194,7 @@ final class PromotionLifecycle
          * থাকলে (যেমন UB) কিছুই বদলায় না।
          */
         if ($this->needsApproval()) {
-            return DB::transaction(function () use ($offer) {
+            return DB::transaction(function () use ($offer): Promotion {
                 $this->lockAndReread($offer);
                 $this->assertTheOwnerSigned($offer);
 
@@ -247,7 +247,7 @@ final class PromotionLifecycle
      */
     public function reschedule(Promotion $offer, string $endsOn, ?string $endsAt = null): Promotion
     {
-        return DB::transaction(function () use ($offer, $endsOn, $endsAt) {
+        return DB::transaction(function () use ($offer, $endsOn, $endsAt): Promotion {
             /* ⛔ অবস্থা তালা-দেওয়া সারি থেকে — [[moveTo()]]-এর একই কারণ (Promotion লাইন-ধরা নিরীক্ষা, ১৪ অক্টোবর ২০২৬) */
             $this->lockAndReread($offer);
 
@@ -279,7 +279,7 @@ final class PromotionLifecycle
      */
     private function moveTo(Promotion $offer, PromotionStatus $next, array $also = []): Promotion
     {
-        return DB::transaction(function () use ($offer, $next, $also) {
+        return DB::transaction(function () use ($offer, $next, $also): Promotion {
             /*
              * ⛔ পুরনো কপির অবস্থা সিদ্ধান্ত নেয় না — Promotion লাইন-ধরা নিরীক্ষা, ১৪ অক্টোবর ২০২৬।
              *

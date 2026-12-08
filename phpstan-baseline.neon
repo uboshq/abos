@@ -67,24 +67,6 @@ parameters:
 			path: app/Core/Engines/Dashboard/DashboardEngine.php
 
 		-
-			message: '#^Method App\\Core\\Engines\\Report\\ReportEngine\:\:addComparison\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Core/Engines/Report/ReportEngine.php
-
-		-
-			message: '#^Method App\\Core\\Engines\\Report\\ReportEngine\:\:addContribution\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Core/Engines/Report/ReportEngine.php
-
-		-
-			message: '#^Method App\\Core\\Engines\\Report\\ReportEngine\:\:addRunningBalance\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Core/Engines/Report/ReportEngine.php
-
-		-
 			message: '#^Static call to instance method stdClass\:\:drillSourceType\(\)\.$#'
 			identifier: method.staticCall
 			count: 1
