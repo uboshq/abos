@@ -277,12 +277,6 @@ parameters:
 			path: app/Core/Services/ImportRunner.php
 
 		-
-			message: '#^Instanceof between iterable\<int, mixed\> and Illuminate\\Pagination\\AbstractPaginator will always evaluate to false\.$#'
-			identifier: instanceof.alwaysFalse
-			count: 1
-			path: app/Core/Services/ListExport.php
-
-		-
 			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
 			identifier: arrayValues.list
 			count: 1
