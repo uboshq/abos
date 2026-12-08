@@ -578,6 +578,8 @@ return [
             'purchase::menu.direct' => ['papers', 'shopping-bag'],
             'purchase::menu.bills' => ['papers', 'receipt'],
             'purchase::menu.returns' => ['papers', 'rotate-ccw'],
+            // ⓘ কোম্পানির সাথে সংযোগ — দিনের কাগজ কোম্পানির সেলস ইন্টেলিজেন্সে যায় (নমুনা v5, ৫ ডিসেম্বর ২০২৬)
+            'purchase::company_link.title' => ['papers', 'link'],
             'purchase::register.title' => ['papers', 'library'],
             'purchase::due.title' => ['payable', 'calendar-clock'],
             'supplier::menu.payable_list' => ['payable', 'wallet'],

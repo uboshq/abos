@@ -78,7 +78,7 @@
     <x-ui.errors />
 
     <div class="mb-4 flex flex-wrap items-center gap-3">
-        <h1 class="flex items-center gap-2 text-xl font-bold text-(--color-page-title,var(--color-ink))">
+        <h1 data-page-title class="flex items-center gap-2 text-xl font-bold">
             {{ __('sales_intel::connect.codes.title') }}
             <x-ui.page-info :text="__('sales_intel::connect.codes.info')" />
         </h1>
@@ -88,7 +88,7 @@
                 <input type="hidden" name="tab" value="{{ $tab }}">
                 <label class="text-sm">
                     <span class="mb-1 block text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.codes.software') }}</span>
-                    <select name="key" class="h-9 min-w-64 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm text-(--color-ink)">
+                    h-(--spacing-field-compact) min-w-64 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm text-(--color-ink)">
                         @foreach ($keys as $k)
                             <option value="{{ $k->id }}" @selected($key && $k->id === $key->id)>{{ $k->name }} · ••••{{ $k->last_four }}</option>
                         @endforeach

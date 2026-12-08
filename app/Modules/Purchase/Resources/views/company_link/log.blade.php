@@ -22,7 +22,7 @@
 
     <div class="space-y-4">
         <div class="flex flex-wrap items-center gap-3">
-            <h1 class="flex items-center gap-2 text-xl font-bold text-(--color-page-title,var(--color-ink))">
+            <h1 data-page-title class="flex items-center gap-2 text-xl font-bold">
                 {{ __('purchase::company_link.log_title') }}
                 <x-ui.page-info :text="__('purchase::company_link.log_info')" />
             </h1>
@@ -40,25 +40,25 @@
         @include('purchase::company_link._flash')
 
         <div data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-            <table class="w-full text-sm">
-                <thead class="bg-(--color-surface-muted) text-xs text-(--color-ink-muted)">
+            <table class="ui-list w-full">
+                <thead>
                     <tr>
-                        <th scope="col" class="px-3 py-2 text-start">{{ __('purchase::company_link.day') }}</th>
-                        <th scope="col" class="px-3 py-2 text-start">{{ __('purchase::company_link.col.what') }}</th>
-                        <th scope="col" class="px-3 py-2 text-start">{{ __('purchase::company_link.col.from') }}</th>
-                        <th scope="col" class="px-3 py-2 text-end">{{ __('purchase::company_link.col.amount') }}</th>
-                        <th scope="col" class="px-3 py-2 text-start">{{ __('purchase::company_link.col.sent_at') }}</th>
-                        <th scope="col" class="px-3 py-2 text-start">{{ __('purchase::company_link.col.answer') }}</th>
-                        <th scope="col" class="px-3 py-2 text-start">{{ __('purchase::company_link.col.action') }}</th>
+                        <th scope="col" class="text-start">{{ __('purchase::company_link.day') }}</th>
+                        <th scope="col" class="text-start">{{ __('purchase::company_link.col.what') }}</th>
+                        <th scope="col" class="text-start">{{ __('purchase::company_link.col.from') }}</th>
+                        <th scope="col" class="text-end">{{ __('purchase::company_link.col.amount') }}</th>
+                        <th scope="col" class="text-start">{{ __('purchase::company_link.col.sent_at') }}</th>
+                        <th scope="col" class="text-start">{{ __('purchase::company_link.col.answer') }}</th>
+                        <th scope="col" class="text-start">{{ __('purchase::company_link.col.action') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($sends as $s)
                         @php $href = $s->source_id ? $source($s) : null; @endphp
                         <tr class="border-t border-(--color-border) hover:bg-(--color-surface-hover)">
-                            <td class="px-3 py-2 tabular-nums">{{ $s->for_date->format('d-m-Y') }}</td>
-                            <td class="px-3 py-2">{{ __('purchase::company_link.kind.'.$s->kind) }}</td>
-                            <td class="px-3 py-2">
+                            <td class="tabular-nums">{{ $s->for_date->format('d-m-Y') }}</td>
+                            <td>{{ __('purchase::company_link.kind.'.$s->kind) }}</td>
+                            <td>
                                 @if ($href)
                                     <a href="{{ $href }}" class="text-(--color-link) hover:underline">{{ $s->source_label }}</a>
                                 @else
@@ -68,11 +68,11 @@
                                     · {{ __('purchase::company_link.method.'.$s->payload['method']) }}
                                 @endif
                             </td>
-                            <td class="px-3 py-2 text-end tabular-nums">
+                            <td class="text-end tabular-nums">
                                 {{ $s->kind === 'collection' ? '৳'.Money::format((string) $s->amount) : __('purchase::company_link.pieces', ['p' => $s->lines, 'q' => $qty($s->qty)]) }}
                             </td>
-                            <td class="px-3 py-2 tabular-nums">{{ $s->sent_at->format('d-m H:i') }}</td>
-                            <td class="px-3 py-2">
+                            <td class="tabular-nums">{{ $s->sent_at->format('d-m H:i') }}</td>
+                            <td>
                                 <x-ui.badge :tone="match ($s->status) { 'sent' => 'success', 'failed' => 'pending', default => 'danger' }">{{ __('purchase::company_link.answer.'.$s->status) }}</x-ui.badge>
                                 @if ($s->status === 'sent' && $s->kind !== 'collection')
                                     <span class="text-(--color-ink-muted)">{{ __('purchase::company_link.waiting_check') }}</span>
@@ -80,7 +80,7 @@
                                     <span class="break-words text-(--color-badge-danger-ink)">{{ $s->message }}</span>
                                 @endif
                             </td>
-                            <td class="px-3 py-2">
+                            <td>
                                 @if ($s->status !== 'sent')
                                     <form method="POST" action="{{ route('purchase.company_link.resend', $s) }}">
                                         @csrf
@@ -92,7 +92,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="px-3 py-6 text-center text-(--color-ink-muted)">{{ __('purchase::company_link.no_sends') }}</td></tr>
+                        <tr><td colspan="7" class="text-center text-(--color-ink-muted)">{{ __('purchase::company_link.no_sends') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
