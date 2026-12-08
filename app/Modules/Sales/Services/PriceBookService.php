@@ -270,7 +270,7 @@ final class PriceBookService
             ->whereIn('auditable_id', $items->keys())
             ->select('id');
 
-        /*
+        /**
          * ⓘ PHPStan সারিটাকে আরও সরু ধরে (when: Carbon|null, from: non-falsy-string|null, &stdClass), আর Collection-এর TValue
          * invariant — ধরনটা একই, কেবল চওড়া করে বলা
          *
