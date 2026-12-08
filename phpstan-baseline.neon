@@ -151,12 +151,6 @@ parameters:
 			path: app/Core/Module/ModuleDefinition.php
 
 		-
-			message: '#^Empty array passed to foreach\.$#'
-			identifier: foreach.emptyArray
-			count: 1
-			path: app/Core/Security/MfaService.php
-
-		-
 			message: '#^Property App\\Core\\Services\\CustomFieldService\:\:\$drill is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
@@ -257,12 +251,6 @@ parameters:
 			identifier: return.type
 			count: 2
 			path: app/Modules/Customer/Sync/CustomerDueSync.php
-
-		-
-			message: '#^PHPDoc tag @var for constant App\\Modules\\Hr\\Models\\SalaryHead\:\:FIXED with type list\<string\> is incompatible with value ''fixed''\.$#'
-			identifier: classConstant.phpDocType
-			count: 1
-			path: app/Modules/Hr/Models/SalaryHead.php
 
 		-
 			message: '#^Parameter \$lines of class App\\Core\\Engines\\Print\\PrintableDocument constructor expects list\<array\{name\: string, qty\: string, unit\: string, rate\: string, amount\: string\}\>, array\<int, array\{name\: string, qty\: string, unit\: mixed\}\> given\.$#'

@@ -53,6 +53,7 @@ use Spatie\Permission\Traits\HasRoles;
  */
 /**
  * @property string $public_id বাইরের চাবি ([[HasPublicId]]) — ছবির ঠিকানা আর API এটা দিয়েই মানুষ চেনে
+ * @property array<int, string>|null $mfa_recovery_codes  cast 'encrypted:array' — হ্যাশ করা কোড
  */
 #[Fillable([
     'name', 'email', 'password', 'locale', 'theme', 'ui', 'accent', 'is_active', 'compact_rows',
