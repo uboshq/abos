@@ -252,15 +252,22 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
         $this->assertSame(['delivery', 'Road 7, House 12, Dhanmondi', '01711-234567'], [$bill->getAttribute('fulfilment'), $bill->getAttribute('delivery_address'), $bill->getAttribute('delivery_phone')]);
 
         // ⓘ রসিদে (৮০mm) ঠিকানা — ডেলিভারির লোক ওখান থেকেই পড়েন
-        $receipt = (string) $this->get(route('sales.print.invoice', ['invoice' => $bill->id, 'paper' => '80mm']))->assertOk()->getContent();
-        $this->assertStringContainsString('data-deliver-to', $receipt, '⛔ রসিদে পৌঁছানোর ঠিকানা নেই');
-        $this->assertStringContainsString('Road 7, House 12, Dhanmondi', $receipt);
+        // ⓘ কাগজ PDF (চাপা লেখা) — তাই ছাপা হয় কি না দেখা, আর লেখাটা নকশার তথ্যে (সব ২৮ রসিদ-নকশা একই `deliver_to` পড়ে)
+        $receipt = $this->get(route('sales.print.invoice', ['invoice' => $bill->id, 'paper' => '80mm']))->assertOk();
+        $this->assertSame('application/pdf', $receipt->headers->get('Content-Type'), '⛔ রসিদ ছাপা হলো না');
+        $facts = (new \ReflectionMethod(\App\Modules\Sales\Http\Controllers\SalesPrintController::class, 'classicFacts'))
+            ->invoke(app(\App\Modules\Sales\Http\Controllers\SalesPrintController::class), $bill->fresh());
+        $this->assertSame(['address' => 'Road 7, House 12, Dhanmondi', 'phone' => '01711-234567'], $facts['deliver_to'], '⛔ রসিদে পৌঁছানোর ঠিকানা নেই');
+        $thermal = (string) file_get_contents(base_path('app/Modules/Sales/Resources/views/print/partials/invoice-thermal.blade.php'));
+        $this->assertStringContainsString("data-deliver-to><strong>{{ \$L('deliver_to') }}</strong> {{ \$facts['deliver_to']['address'] }}", $thermal, '⛔ রসিদের নকশা ঠিকানা ছাপে না');
 
         // ⓘ দোকানে নিলে রসিদে কিছু বাড়তি নেই
         $this->post(route('sales.pos.checkout', ['counter' => 1]), $form(['idempotency_key' => 'test-pickup']))->assertSessionHasNoErrors();
         $pickup = SalesInvoice::query()->where('idempotency_key', 'test-pickup')->firstOrFail();
-        $this->assertSame('pickup', $pickup->fresh()?->fulfilment);
-        $this->assertStringNotContainsString('data-deliver-to', (string) $this->get(route('sales.print.invoice', ['invoice' => $pickup->id, 'paper' => '80mm']))->getContent());
+        $this->assertSame('pickup', $pickup->fresh()?->getAttribute('fulfilment'));
+        $pickupFacts = (new \ReflectionMethod(\App\Modules\Sales\Http\Controllers\SalesPrintController::class, 'classicFacts'))
+            ->invoke(app(\App\Modules\Sales\Http\Controllers\SalesPrintController::class), $pickup->fresh());
+        $this->assertSame(['address' => '', 'phone' => ''], $pickupFacts['deliver_to'], '⛔ দোকানে নেওয়া বিলের রসিদে পৌঁছানোর ঠিকানা');
     }
 
     public function test_the_office_screen_without_counter_mode_stays_as_before(): void

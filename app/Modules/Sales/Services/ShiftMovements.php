@@ -104,6 +104,9 @@ final class ShiftMovements
                 'narration' => $note,
                 'branch_id' => $locked->branch_id,
                 'origin' => Voucher::ORIGIN_SHIFT_MOVEMENT,
+                // ⭐ ব্যাংকে জমার স্লিপ নম্বর — ব্যাংকের খাতে টাকা গেলে খাতার নিয়মই এটা চায় ([[VoucherService::bankReferenceAccount()]]);
+                //   সেফে তোলায় থাকলে খাম নম্বরও কাগজে থাকে
+                'instrument_no' => $reference !== null && trim($reference) !== '' ? trim($reference) : null,
             ], [
                 ['account_id' => (int) $to->id, 'debit' => $amount, 'credit' => '0', 'narration' => $note],
                 ['account_id' => $drawer, 'debit' => '0', 'credit' => $amount, 'narration' => $note],
