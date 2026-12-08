@@ -574,7 +574,10 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   +২ EXCLUDED একই দুই দরজা — কাগজ বানায় না, শাখার ছাপ লাগে না; +১ FLOAT_IS_DELIBERATE `GlassPrefs` — কাচের স্বচ্ছতা/চকচক (০–১.৫), CSS-এর মান, টাকা নয়।
     //   ⓘ মেনু খোলার ধরন একই `look.material`-এ জমা — নতুন দরজা নয়, তাই নতুন ছাড়ও নয়
     //   ⓘ তিন দফা একসাথে (৩ ডিসেম্বর ২০২৬, fe/demo-1204): ৫৭১ + ৪ (SI লক্ষ্য) + ১ (ডকুমেন্টের ইনবক্স) + ৫ (Glass/Material) = ৫৮১
-    private const CEILING = 581;
+    //   ⓘ লগইনের নতুন নকশা, ধাপ ক–চ (fe/login-v2, মালিকের ok ৮ ডিসেম্বর ২০২৬: "হ্যাঁ, ৬২৭ করো"): ৫৮১ + ৪৬ = ৬২৭ —
+    //   +১৪ OPEN_TO_THE_WORLD (লগইনের আগের দরজা: কোড, পাসকি, QR), +১৫ ANY_SIGNED_IN_USER (নিজের ডিভাইস, পাসকি, ব্যাকআপ কোড, idle,
+    //   QR-এর ফোন), +১৫ শাখার ছাপের EXCLUDED (লগইনের ধাপ, কাগজ নয়), +২ EveryChangeableRowRemembersWhoChangedItTest::EXEMPT
+    private const CEILING = 627;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
