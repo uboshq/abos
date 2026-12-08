@@ -443,8 +443,9 @@ button.viz-kpi:focus-visible,
 
 /* ⓘ মডিউলের সাদা বক্সের শিরোনাম বক্সের রঙেই (৮ ডিসেম্বর ২০২৬) — সাধারণ নিয়ম `main h2 { color: var(--color-ink) }` পাতার কালি দেয়, যা
    অন্ধকারে আলো-রঙা, অথচ এই বক্স অন্ধকারেও সাদা (demo-তে ABOS Blue: #ececf1 সাদায় 1.17:1, বিক্রয়ে ১০, হিসাবে ১২টা)। বক্সের লেখা নিজের রং
-   পায় `$card`-এর `;` ঠিক হওয়ায়; এখানে কেবল শিরোনাম সেটা নেয়। ⓘ কেবল ABOS-এর তিন রূপের অন্ধকারে — আলোয় আর নকল রূপে কিছুই বদলায় না। */
-:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'])[data-theme='dark'] main [style*='background: var(--color-dash-ffffff)'] :is(h2, h3, h4) {
+   পায় `$card`-এর `;` ঠিক হওয়ায়; এখানে কেবল শিরোনাম সেটা নেয়। অর্থের "আজকের খবর" বক্স `--color-fin-ffffff`-এ (ABOS Blue অন্ধকারে 1.17:1, ৮ ডিসেম্বর)। ⓘ কেবল ABOS-এর তিন রূপের অন্ধকারে — আলোয় আর নকল রূপে কিছুই বদলায় না। */
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'])[data-theme='dark'] main [style*='background: var(--color-dash-ffffff)'] :is(h2, h3, h4),
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'])[data-theme='dark'] main [style*='background: var(--color-fin-ffffff)'] :is(h2, h3, h4) {
     color: inherit;
 }
 
