@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { inboxDecideSwap } from './inbox-decide-swap.js'
+import { ANNOUNCE_MS, inboxDecideSwap } from './inbox-decide-swap.js'
 
 /*
  * ⭐ অনুমোদনের সিদ্ধান্তে পুরো পাতা নতুন করে আসে না — কেবল `main#main` বদলায় (মালিক, ৮ ডিসেম্বর ২০২৬)।
@@ -81,6 +81,9 @@ describe('approval decision swaps the page body, not the page', () => {
 
         expect(document.getElementById('bar').textContent).toBe('বার')
         expect(document.querySelector('[data-old]')).toBeNull()
+        // ⓘ বার্তা প্রথমে খালি, একটু পরে আবার বসে — পর্দা-পাঠক যেন বদল হিসেবে শোনে
+        expect(document.querySelector('main#main [role="status"]').textContent).toBe('')
+        await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_MS + 20))
         expect(document.querySelector('main#main [role="status"]').textContent).toBe('অনুমোদন হয়েছে।')
         expect(document.title).toBe('ইনবক্স (৩)')
         expect(win.history.replaceState).toHaveBeenCalledWith(null, '', 'http://localhost/approval/inbox?tab=pending')

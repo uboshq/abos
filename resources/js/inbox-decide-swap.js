@@ -13,6 +13,7 @@
  *     বা উত্তরের ঠিকানায় যাওয়া হয়। অর্থাৎ সবচেয়ে খারাপ অবস্থাও আগের আচরণ, তার চেয়ে খারাপ নয়।
  */
 const DECIDE = '[data-approval-decide-wrap] form'
+export const ANNOUNCE_MS = 100
 
 export function inboxDecideSwap (doc = document, win = window, { after = () => {} } = {}) {
     if (typeof win.fetch !== 'function' || typeof win.DOMParser !== 'function') {
@@ -131,5 +132,13 @@ async function send (doc, win, form, submitter, main, after) {
 
     if (land && typeof land.focus === 'function') {
         land.focus({ preventScroll: true })
+    }
+
+    // ⓘ নতুন ঢোকা role=status-এর লেখা অনেক পর্দা-পাঠক পড়ে না (জায়গাটা আগে থেকে ছিল না) — তাই খালি করে একটু পরে আবার বসানো,
+    //   তখন এটা "বদল" হিসেবে শোনা যায় (WCAG 2.2 §4.1.3)
+    if (said) {
+        const words = said.textContent
+        said.textContent = ''
+        setTimeout(() => { said.textContent = words }, ANNOUNCE_MS)
     }
 }
