@@ -79,9 +79,12 @@ final class MasterListService implements ProvisionsCompany
     ) {}
 
     /**
-     * @param  class-string<Model>  $model
+     * @template T of Model
+     *
+     * @param  class-string<T>  $model
      * @param  array<string, mixed>  $data
      * @param  string  $kind  URL-এ যে নামে তালিকাটা চেনা যায় — `units`, `currencies`
+     * @return T  `$model::create(...)->fresh()` — ঠিক সেই ক্লাসের সারি
      */
     public function create(string $model, array $data, string $kind = ''): Model
     {
@@ -167,7 +170,11 @@ final class MasterListService implements ProvisionsCompany
     }
 
     /**
+     * @template T of Model
+     *
+     * @param  T  $record
      * @param  array<string, mixed>  $data
+     * @return T  `$record->fresh()` — একই ক্লাসের সারি
      */
     public function update(Model $record, array $data): Model
     {
