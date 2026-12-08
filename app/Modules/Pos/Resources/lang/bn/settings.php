@@ -11,4 +11,9 @@ return [
     'scale_value' => 'ওজনের বারকোডের মান',
     'scale_value_is' => ['weight' => 'ওজন', 'price' => 'দাম'],
     'scale_decimals' => 'মানের দশমিক ঘর (ওজন গ্রামে হলে 3)',
+    'drawer_port' => 'ড্রয়ার খোলার পথ (রসিদ প্রিন্টার)',
+    'drawer_baud' => 'ড্রয়ার/প্রিন্টারের গতি (baud)',
+    'scale_port' => 'ওজনের মেশিনের পথ',
+    'scale_baud' => 'ওজনের মেশিনের গতি (baud)',
+    'port_is' => ['none' => 'নেই', 'serial' => 'সিরিয়াল/USB (Web Serial)'],
 ];

@@ -6,4 +6,5 @@ declare(strict_types=1);
 return [
     'limits' => 'কাউন্টারের টাকার সীমা',
     'scale' => 'ওজনের মেশিনের বারকোড',
+    'devices' => 'কাউন্টারের যন্ত্র',
 ];

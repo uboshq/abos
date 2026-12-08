@@ -21,8 +21,12 @@
              urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
                      lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => '80mm']) : ''),
                      lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
-                     x: @js(route('sales.pos.x', ['shift' => $shift->id])), csrf: @js(csrf_token()) },
-             texts: { billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')), xFailed: @js(__('sales::counter.x_failed')) },
+                     x: @js(route('sales.pos.x', ['shift' => $shift->id])), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()) },
+             devices: @js($devices),
+             texts: { billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')), xFailed: @js(__('sales::counter.x_failed')),
+                     drawerFailed: @js(__('sales::counter.drawer_failed')), drawerLogged: @js(__('sales::counter.drawer_logged')),
+                     drawerOpened: @js(__('sales::counter.drawer_opened')), drawerNoDevice: @js(__('sales::counter.drawer_no_device')),
+                     scaleUnstable: @js(__('sales::counter.scale_unstable')), scaleNone: @js(__('sales::counter.scale_none')), weightBad: @js(__('sales::counter.weight_bad')) },
          })"
          @keydown.window.escape="escape()"
          @keydown.window.f1.prevent="helping = !helping"
@@ -41,6 +45,8 @@
          @keydown.window.f12.prevent="openLast()"
          @keydown.window.ctrl.x="xKey($event)"
          @keydown.window.delete="delKey($event)"
+         @keydown.window.ctrl.d.prevent="openDrawer()"
+         @keydown.window.alt.w.prevent="openWeigh()"
          @keydown.window="voidDigit($event, @js(\App\Modules\Sales\Http\Controllers\PosController::VOID_REASONS))">
         <h1 class="sr-only">{{ __('sales::counter.sale_title') }}</h1>
 
@@ -339,6 +345,8 @@
             <button type="button" class="pos-kb" @click="openLast()" @disabled(! $lastBill)
                     @if ($lastBill) title="{{ $lastBill->document_no }}" @endif>{{ __('sales::counter.k_last') }}<kbd>F12</kbd></button>
             <button type="button" class="pos-kb" @click="openPickup()">{{ __('sales::counter.k_pickup') }}<kbd>Alt+T</kbd></button>
+            <button type="button" class="pos-kb" @click="openDrawer()">{{ __('sales::counter.k_drawer') }}<kbd>Ctrl+D</kbd></button>
+            <button type="button" class="pos-kb" @click="openWeigh()" :disabled="lines.length === 0">{{ __('sales::counter.k_scale') }}<kbd>Alt+W</kbd></button>
             <button type="button" class="pos-kb" @click="openX()">{{ __('sales::counter.k_x') }}<kbd>Ctrl+X</kbd></button>
             <button type="button" class="pos-kb" @click="closeShift()">{{ __('sales::counter.k_close') }}<kbd>Ctrl+H</kbd></button>
             <span class="pos-sp"></span>
@@ -460,6 +468,24 @@
             </div>
         </div>
 
+        {{-- Ctrl+D / Alt+W · যন্ত্রের খবর --}}
+        <p class="pos-device-msg" role="status" aria-live="polite" x-show="deviceMsg !== ''" x-cloak x-text="deviceMsg"></p>
+
+        {{-- Alt+W · শেষ সারির ওজন — মেশিন থেকে, নাহলে হাতে --}}
+        <div x-show="weighing" x-cloak class="pos-modal" @click.self="weighing = false">
+            <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-weigh-h">
+                <h2 id="pos-weigh-h">{{ __('sales::counter.weigh_title') }}</h2>
+                <p class="pos-hint" x-text="lines.length ? lines[lines.length - 1].name : ''"></p>
+                <label class="pos-field-row">{{ __('sales::counter.weigh_kg') }}
+                    <input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" x-ref="weighInput"
+                           x-model="weighInput" @keydown.enter.prevent="applyWeight()" class="tabular-nums">
+                </label>
+                <p class="pos-alert" role="alert" x-show="weighMsg !== ''" x-text="weighMsg"></p>
+                <button type="button" class="pos-kb is-pay" @click="applyWeight()">{{ __('sales::counter.weigh_apply') }}<kbd>Enter</kbd></button>
+                <button type="button" class="pos-kb" @click="weighing = false">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
+            </div>
+        </div>
+
         {{-- Del / ✕ · সারি বাতিলের কারণ --}}
         <div x-show="voiding !== null" x-cloak class="pos-modal" @click.self="voiding = null">
             <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-void-h">
@@ -480,7 +506,7 @@
                 <h2 id="pos-help-h">{{ __('sales::counter.keys') }}</h2>
                 <dl class="pos-keylist">
                     @foreach (['F1' => 'k_help', 'F2' => 'k_search', 'F3' => 'k_customer', 'F4' => 'k_discount', 'F5' => 'k_hold', 'F6' => 'k_held',
-                               'F8' => 'k_return', 'F9' => 'k_pay', 'F10' => 'k_print', 'F11' => 'k_stock', 'F12' => 'k_last', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Ctrl+X' => 'k_x', 'Del' => 'k_void', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
+                               'F8' => 'k_return', 'F9' => 'k_pay', 'F10' => 'k_print', 'F11' => 'k_stock', 'F12' => 'k_last', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Ctrl+X' => 'k_x', 'Del' => 'k_void', 'Ctrl+D' => 'k_drawer', 'Alt+W' => 'k_scale', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
                         <div><dt><kbd>{{ $key }}</kbd></dt><dd>{{ __('sales::counter.'.$label) }}</dd></div>
                     @endforeach
                 </dl>

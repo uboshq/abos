@@ -65,6 +65,29 @@ final class CounterDeskController extends Controller implements HasMiddleware
      */
     public function x(Request $request, CounterShift $shift): JsonResponse
     {
+        return $this->xReport($request, $shift);
+    }
+
+    /**
+     * Ctrl+D — বিক্রি ছাড়া ড্রয়ার খোলা ("no sale"), আগে খাতায়, তারপর খোলা।
+     *
+     * ⓘ আন্তর্জাতিক চল (চুরি ঠেকানো): প্রতিটা বিক্রি-ছাড়া খোলা কে, কখন, কেন — শিফটের অডিটে। ড্রয়ার খোলার
+     *   যন্ত্র-কমান্ড পর্দা পাঠায় এই উত্তরের পরেই ([[pos.js]] openDrawer) — খাতায় না বসলে খোলে না।
+     * ⛔ নিজের খোলা শিফটেই ([[CounterDesk::assertMine()]], [[CounterDesk::assertWritable()]])।
+     */
+    public function drawer(Request $request, CounterShift $shift): JsonResponse
+    {
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:200']]);
+
+        $this->desk->assertMine($shift);
+        $this->desk->assertWritable($shift);
+        $shift->auditAction('drawer_opened', trim((string) ($data['reason'] ?? '')) ?: __('sales::counter.drawer_no_sale'));
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function xReport(Request $request, CounterShift $shift): JsonResponse
+    {
         $figures = $this->desk->x($shift);
         $full = (bool) $request->user()?->can(CounterDesk::SUPERVISE);
 

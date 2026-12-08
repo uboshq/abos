@@ -260,3 +260,41 @@ describe('a scan matches whole codes first; a scale label goes to the server', (
         expect(c.lines[0].qty).toBe(2.5)
     })
 })
+
+describe('Alt+W puts the weight on the last line; no machine means typing it', () => {
+    const alpine = (c) => Object.assign(c, { $nextTick: () => {}, $refs: {} })
+    const catalogue = [{ id: 4, code: '30005', name: 'Sugar', barcode: '', rate: '135' }]
+    const texts = { weightBad: 'bad' }
+
+    it('typed 1.250 kg becomes the quantity (hand: 1.25 × 135 = 168.75)', async () => {
+        const c = alpine(pos(catalogue, 0, [], true, [], false, { texts }))
+        c.add({ id: 4, name: 'Sugar', rate: '135' })
+
+        await c.openWeigh()
+        expect(c.weighing).toBe(true)
+        c.weighInput = '1.250'
+        c.applyWeight()
+        expect(c.weighing).toBe(false)
+        expect(c.lines[0].qty).toBe(1.25)
+        expect(c.lineTotal(c.lines[0])).toBe(168.75)
+    })
+
+    it('a word or zero is refused and the line keeps its quantity', async () => {
+        const c = alpine(pos(catalogue, 0, [], true, [], false, { texts }))
+        c.add({ id: 4, name: 'Sugar', rate: '135' })
+
+        await c.openWeigh()
+        c.weighInput = '0'
+        c.applyWeight()
+        expect(c.weighMsg).toBe('bad')
+        expect(c.weighing).toBe(true)
+        expect(c.lines[0].qty).toBe(1)
+    })
+
+    it('no line, no weighing box', async () => {
+        const c = alpine(pos(catalogue, 0, [], true, [], false, { texts }))
+
+        await c.openWeigh()
+        expect(c.weighing).toBe(false)
+    })
+})

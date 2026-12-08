@@ -73,6 +73,7 @@ return [
     'shift_x' => 'X report viewed',
     'shift_z' => 'Z — shift closed on a blind count',
     'pos_line_voided' => 'Line voided at the counter',
+    'drawer_opened' => 'Drawer opened without a sale',
     'sent_back' => 'Sent back',
     // Credit block set and cleared, with a reason (credit and collections, 5 Oct 2026)
     'credit_blocked' => 'Credit blocked',

@@ -73,6 +73,7 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::get('/shift/{shift}/close', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'closing'])->whereNumber('shift')->name('close');
         Route::post('/shift/{shift}/close', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'close'])->whereNumber('shift')->name('close.store');
         Route::post('/shift/{shift}/x', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'x'])->whereNumber('shift')->name('x');
+        Route::post('/shift/{shift}/drawer', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'drawer'])->whereNumber('shift')->name('drawer');
         Route::post('/', [PosController::class, 'checkout'])->name('checkout');
         Route::get('/lookup', [PosController::class, 'lookup'])->name('lookup');
 

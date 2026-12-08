@@ -73,6 +73,16 @@ return [
         ['key' => 'pos.scale.code_digits', 'label' => 'pos::settings.scale_code_digits', 'type' => 'integer', 'default' => 6, 'group' => 'scale'],
         ['key' => 'pos.scale.value', 'label' => 'pos::settings.scale_value', 'type' => 'select', 'options' => ['weight', 'price'],
             'option_label' => 'pos::settings.scale_value_is.', 'default' => 'weight', 'group' => 'scale'],
+        /*
+         * ⭐ কাউন্টারের যন্ত্র — Web Serial (Chrome/Edge)। ডিফল্টে বন্ধ: যন্ত্র না থাকলে কিছু খোঁজে না, ওজন হাতে লেখা যায়।
+         * ড্রয়ার খোলে রসিদ প্রিন্টারের ESC/POS কমান্ডে (ESC p 0 25 250); ওজন আসে মেশিনের পাঠানো লেখা থেকে।
+         */
+        ['key' => 'pos.drawer.port', 'label' => 'pos::settings.drawer_port', 'type' => 'select', 'options' => ['none', 'serial'],
+            'option_label' => 'pos::settings.port_is.', 'default' => 'none', 'group' => 'devices'],
+        ['key' => 'pos.drawer.baud', 'label' => 'pos::settings.drawer_baud', 'type' => 'integer', 'default' => 9600, 'group' => 'devices'],
+        ['key' => 'pos.scale.port', 'label' => 'pos::settings.scale_port', 'type' => 'select', 'options' => ['none', 'serial'],
+            'option_label' => 'pos::settings.port_is.', 'default' => 'none', 'group' => 'devices'],
+        ['key' => 'pos.scale.baud', 'label' => 'pos::settings.scale_baud', 'type' => 'integer', 'default' => 9600, 'group' => 'devices'],
         ['key' => 'pos.scale.decimals', 'label' => 'pos::settings.scale_decimals', 'type' => 'integer', 'default' => 3, 'group' => 'scale'],
     ],
 

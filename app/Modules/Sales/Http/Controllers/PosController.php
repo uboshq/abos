@@ -135,6 +135,13 @@ class PosController extends Controller implements HasMiddleware
                 ->where('created_at', '>=', $shift->opened_at)
                 ->latest('id')
                 ->first(['id', 'document_no']),
+            // ⭐ কাউন্টারের যন্ত্র (Ctrl+D ড্রয়ার, Alt+W ওজন) — কোম্পানির সেটিং ([[Pos module.php]] devices)
+            'devices' => [
+                'drawer' => (string) $this->settings->get('pos.drawer.port', 'none'),
+                'drawerBaud' => (int) $this->settings->get('pos.drawer.baud', 9600),
+                'scale' => (string) $this->settings->get('pos.scale.port', 'none'),
+                'scaleBaud' => (int) $this->settings->get('pos.scale.baud', 9600),
+            ],
             // ⭐ বিক্রয়কর্মী বাছা — সেটিং বন্ধ থাকলে তালিকাই যায় না
             'salespersonMode' => (string) $this->settings->get('sales.pos_salesperson', 'off'),
             'salespeople' => $shift === null || $this->settings->get('sales.pos_salesperson', 'off') === 'off' ? collect() : \App\Models\User::query()

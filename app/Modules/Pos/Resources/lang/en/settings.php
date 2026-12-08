@@ -11,4 +11,9 @@ return [
     'scale_value' => 'Scale barcode value',
     'scale_value_is' => ['weight' => 'Weight', 'price' => 'Price'],
     'scale_decimals' => 'Decimal places of the value (3 when the weight is in grams)',
+    'drawer_port' => 'Drawer kick through (receipt printer)',
+    'drawer_baud' => 'Drawer/printer speed (baud)',
+    'scale_port' => 'Scale connected through',
+    'scale_baud' => 'Scale speed (baud)',
+    'port_is' => ['none' => 'None', 'serial' => 'Serial/USB (Web Serial)'],
 ];

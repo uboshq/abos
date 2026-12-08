@@ -160,6 +160,32 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         $this->postJson(route('sales.pos.x', ['shift' => $this->shift->id]))->assertStatus(422);
     }
 
+    public function test_ctrl_d_writes_the_no_sale_drawer_open_in_the_shift_book(): void
+    {
+        $this->postJson(route('sales.pos.drawer', ['shift' => $this->shift->id]), ['reason' => 'খুচরা দিতে'])->assertOk();
+        $this->postJson(route('sales.pos.drawer', ['shift' => $this->shift->id]))->assertOk();
+
+        $logs = \App\Models\AuditTrail::query()->forRecord(CounterShift::class, (int) $this->shift->id)
+            ->where('action', 'drawer_opened')->orderBy('id')->get();
+
+        $this->assertCount(2, $logs, '⛔ বিক্রি ছাড়া ড্রয়ার খোলা খাতায় বসেনি');
+        $this->assertStringContainsString('খুচরা দিতে', (string) $logs[0]->reason, '⛔ দেওয়া কারণ খাতায় নেই');
+        $this->assertStringContainsString(__('sales::counter.drawer_no_sale'), (string) $logs[1]->reason, '⛔ কারণ ছাড়া খোলায় নিজের লেখা নেই');
+    }
+
+    public function test_no_drawer_open_on_someone_elses_shift_or_after_the_z(): void
+    {
+        $this->actingAs($this->owner);
+        $this->postJson(route('sales.pos.drawer', ['shift' => $this->shift->id]))->assertStatus(422);
+
+        $this->actingAs($this->cashier);
+        app(CounterDesk::class)->close($this->shift, [1000 => 2, 100 => 3, 50 => 1, 1 => 20]);
+        $this->postJson(route('sales.pos.drawer', ['shift' => $this->shift->id]))->assertStatus(422);
+
+        $this->assertSame(0, \App\Models\AuditTrail::query()->forRecord(CounterShift::class, (int) $this->shift->id)
+            ->where('action', 'drawer_opened')->count(), '⛔ অন্যের বা বন্ধ শিফটে ড্রয়ার খোলা খাতায় বসল');
+    }
+
     public function test_a_witnessed_pickup_moves_cash_to_the_safe(): void
     {
         $this->post(route('sales.pos.pickup', ['shift' => $this->shift->id, 'counter' => 1]), [

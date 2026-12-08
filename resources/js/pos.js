@@ -8,11 +8,12 @@
  */
 
 import { taka } from './components/money.js'
+import { kickDrawer, readWeight, weighOnce } from './pos-devices.js'
 
 
 const FAV = '\u0000fav';
 
-export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {} } = {}) {
+export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {} } = {}) {
     return {
         catalogue,
         walkinId,
@@ -62,6 +63,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.checking = false;
             this.xOpen = false;
             this.voiding = null;
+            this.weighing = false;
         },
 
         // ── কাউন্টার থেকেই ফেরত ──────────────────────────
@@ -231,6 +233,97 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 || p.code.toLowerCase().includes(t)
                 || (p.barcode || '').toLowerCase() === t
             ).slice(0, 8);
+        },
+
+        /*
+         * ⭐ Ctrl+D — বিক্রি ছাড়া ড্রয়ার খোলা: আগে শিফটের খাতায় ([[CounterDeskController::drawer()]]), তারপর প্রিন্টারে
+         * ESC/POS কমান্ড (সেটিং "সিরিয়াল" হলে; [[pos-devices.js]])। ⛔ খাতায় না বসলে খোলে না।
+         */
+        deviceMsg: '',
+
+        async openDrawer() {
+            this.deviceMsg = '';
+
+            try {
+                const response = await fetch(urls.drawer, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'X-CSRF-TOKEN': urls.csrf || '', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+
+                if (!response.ok) {
+                    this.deviceMsg = texts.drawerFailed || '';
+
+                    return;
+                }
+            } catch {
+                this.deviceMsg = texts.drawerFailed || '';
+
+                return;
+            }
+
+            if (devices.drawer !== 'serial') {
+                this.deviceMsg = texts.drawerLogged || '';
+
+                return;
+            }
+
+            try {
+                await kickDrawer(devices.drawerBaud || 9600);
+                this.deviceMsg = texts.drawerOpened || '';
+            } catch {
+                this.deviceMsg = texts.drawerNoDevice || '';
+            }
+        },
+
+        /*
+         * ⭐ Alt+W — শেষ সারির পরিমাণ ওজন থেকে: মেশিন থাকলে সেখান থেকে পড়া (স্থির ওজন), নাহলে হাতে লেখা।
+         * ⓘ ওজনের ছাপা লেবেল ([[ScaleBarcode]]) আলাদা পথ — এটা মেশিন সরাসরি কাউন্টারে লাগানো থাকলে।
+         */
+        weighing: false,
+        weighInput: '',
+        weighMsg: '',
+
+        async openWeigh() {
+            if (this.lines.length === 0) {
+                return;
+            }
+
+            this.closePanels();
+            this.weighing = true;
+            this.weighInput = '';
+            this.weighMsg = '';
+            this.$nextTick?.(() => this.$refs.weighInput?.focus());
+
+            if (devices.scale !== 'serial') {
+                return;
+            }
+
+            try {
+                const weight = await weighOnce(devices.scaleBaud || 9600);
+
+                if (weight === null) {
+                    this.weighMsg = texts.scaleUnstable || '';
+                } else {
+                    this.weighInput = String(weight);
+                }
+            } catch {
+                this.weighMsg = texts.scaleNone || '';
+            }
+        },
+
+        applyWeight() {
+            const weight = readWeight(this.weighInput);
+            const last = this.lines[this.lines.length - 1];
+
+            if (weight === null || !last) {
+                this.weighMsg = texts.weightBad || '';
+
+                return;
+            }
+
+            last.qty = weight;
+            this.weighing = false;
         },
 
         /** Alt+T — টাকা তোলার প্যানেল, অঙ্কের ঘরে */
@@ -561,7 +654,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
-            if (this.helping || this.returning || this.heldOpen || this.picking || this.checking || this.xOpen || this.voiding !== null) {
+            if (this.helping || this.returning || this.heldOpen || this.picking || this.checking || this.xOpen || this.voiding !== null || this.weighing) {
                 this.closePanels();
 
                 return;
