@@ -58,7 +58,11 @@ final class EveryOwnLookBoardOpensOnFullRowsTest extends TestCase
             }
 
             $response = $this->get(route('module.dashboard', ['module' => $module->code]));
+            // ⛔ 8 ডিসেম্বর: আগে 200 না পেলে চুপচাপ পরের মডিউলে যেত — demo-তে ১৬টা বোর্ড 500 দিলেও এই দাবি সবুজ ছিল।
             if ($response->getStatusCode() !== 200) {
+                $wrong[] = "{$module->code}: নিজের রূপে বোর্ড খোলে না — HTTP {$response->getStatusCode()}";
+                $seen[$module->code] = $response->getStatusCode();
+
                 continue;
             }
             $html = (string) $response->getContent();
