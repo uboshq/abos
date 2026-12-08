@@ -18,11 +18,7 @@
     "isDynamicEntry": true
   },
   "resources/css/abos-look.css": {
-<<<<<<< HEAD
-    "file": "assets/abos-look-iPn7Xw04.css",
-=======
-    "file": "assets/abos-look-D7CxOOV1.css",
->>>>>>> origin/fe/dashboards-8-charts
+    "file": "assets/abos-look-DOaVP_WK.css",
     "name": "abos-look",
     "names": [
       "abos-look.css"
@@ -31,11 +27,7 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-<<<<<<< HEAD
-    "file": "assets/app-6m20TPF6.css",
-=======
-    "file": "assets/app-CcB1GO7Y.css",
->>>>>>> origin/fe/dashboards-8-charts
+    "file": "assets/app-B13aGAIx.css",
     "name": "app",
     "names": [
       "app.css"
@@ -44,11 +36,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-<<<<<<< HEAD
-    "file": "assets/base-DuG5BT9J.css",
-=======
-    "file": "assets/base-0YO6Kjaq.css",
->>>>>>> origin/fe/dashboards-8-charts
+    "file": "assets/base-DnOSs-uD.css",
     "name": "base",
     "names": [
       "base.css"
@@ -159,11 +147,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-<<<<<<< HEAD
-    "file": "assets/app-CGmyal2x.js",
-=======
-    "file": "assets/app-B-CYKZSK.js",
->>>>>>> origin/fe/dashboards-8-charts
+    "file": "assets/app-AV-0tSAX.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
