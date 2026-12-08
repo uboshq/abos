@@ -1305,8 +1305,8 @@ class SalesPrintController extends Controller implements HasMiddleware
 
         foreach ($invoice->receiptVouchers()->with('lines.account')->get() as $voucher) {
             $rows[] = [
-                'ref' => (string) $voucher->document_no,
-                'date' => $voucher->trx_date,
+                'ref' => (string) $voucher->getAttribute('document_no'),
+                'date' => $voucher->getAttribute('trx_date'),
 
                 /*
                  * ⓘ "কোন পথে" — খাতার নাম, কারণ ওটাই মানুষ চেনে
@@ -1315,7 +1315,7 @@ class SalesPrintController extends Controller implements HasMiddleware
                  */
                 'method' => $this->methodOf($voucher),
                 'narration' => (string) ($voucher->narration ?? ''),
-                'amount' => (string) $voucher->amount,
+                'amount' => (string) $voucher->getAttribute('amount'),
             ];
         }
 

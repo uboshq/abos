@@ -125,7 +125,7 @@ class CustomFieldService
                         'entity_id' => $record->getKey(),
                     ],
                     [
-                        'company_id' => $record->company_id,
+                        'company_id' => $record->getAttribute('company_id'),
                         'entity' => $entity,
                         'value' => $value,
                     ],

@@ -181,12 +181,6 @@ parameters:
 			path: app/Core/Services/BackupService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$company_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Core/Services/CustomFieldService.php
-
-		-
 			message: '#^Property App\\Core\\Services\\CustomFieldService\:\:\$drill is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
@@ -415,12 +409,6 @@ parameters:
 			path: app/Modules/MasterData/Models/Location.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/MasterData/Services/MasterListService.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:withTrashed\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -473,12 +461,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Modules/Sales/Auth/CustomerProvider.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$amount\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Sales/Http/Controllers/SalesPrintController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>document_no" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
