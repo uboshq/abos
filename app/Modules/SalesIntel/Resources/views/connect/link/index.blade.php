@@ -17,7 +17,7 @@
 
     <div class="space-y-4">
         <div class="flex flex-wrap items-center gap-3">
-            <h1 class="flex items-center gap-2 text-xl font-bold text-(--color-page-title,var(--color-ink))">
+            <h1 data-page-title class="flex items-center gap-2 text-xl font-bold">
                 {{ __('sales_intel::menu.abos_link') }}
                 <x-ui.page-info :text="__('sales_intel::connect.link_info')" />
             </h1>
@@ -41,15 +41,15 @@
 
         @if ($tab !== 'twice')
             <div data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-                <table class="w-full text-sm">
-                    <thead class="bg-(--color-surface-muted) text-start text-xs text-(--color-ink-muted)">
+                <table class="ui-list w-full">
+                    <thead>
                         <tr>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::field.distributor') }}</th>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::connect.field.their_abos') }}</th>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::connect.field.products_matched') }}</th>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::connect.field.last_arrived') }}</th>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::connect.field.arrived_today') }}</th>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::field.status') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::field.distributor') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::connect.field.their_abos') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::connect.field.products_matched') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::connect.field.last_arrived') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::connect.field.arrived_today') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::field.status') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -59,26 +59,26 @@
                                 $refusedToday = (int) ($refused[$k->id] ?? 0);
                             @endphp
                             <tr class="border-t border-(--color-border)">
-                                <td class="px-3 py-2">
+                                <td>
                                     @if ($k->distributor)
                                         <a class="text-(--color-link) underline-offset-2 hover:underline" href="{{ route('sales_intel.distributors.show', $k->distributor_id) }}">{{ $k->distributor->code }} · {{ $k->distributor->name }}</a>
                                     @else — @endif
                                 </td>
-                                <td class="px-3 py-2" translate="no">{{ $k->remote_url ? parse_url($k->remote_url, PHP_URL_HOST) : __('sales_intel::connect.code_sent') }}</td>
-                                <td class="px-3 py-2">
+                                <td translate="no">{{ $k->remote_url ? parse_url($k->remote_url, PHP_URL_HOST) : __('sales_intel::connect.code_sent') }}</td>
+                                <td>
                                     {{ isset($products[$k->distributor_id]) ? __('sales_intel::connect.products_count', ['n' => $products[$k->distributor_id]]) : '—' }}
-                                    @if ($refusedToday > 0)
+                                    @if ($refusedToday> 0)
                                         <span class="text-(--color-badge-danger-ink)">· {{ __('sales_intel::connect.refused_count', ['n' => $refusedToday]) }}</span>
                                     @endif
                                 </td>
-                                <td class="px-3 py-2 tabular-nums">{{ $k->last_used_at?->format('d-m-Y H:i') ?? '—' }}</td>
-                                <td class="px-3 py-2">{{ $today ?: '—' }}</td>
-                                <td class="px-3 py-2">
+                                <td class="tabular-nums">{{ $k->last_used_at?->format('d-m-Y H:i') ?? '—' }}</td>
+                                <td>{{ $today ?: '—' }}</td>
+                                <td>
                                     <x-ui.badge :tone="$k->last_used_at ? 'success' : 'pending'">{{ $k->last_used_at ? __('sales_intel::connect.linked') : __('sales_intel::connect.waiting_yes') }}</x-ui.badge>
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="px-3 py-8 text-center text-(--color-ink-muted)">{{ __('sales_intel::connect.no_links_'.$tab) }}</td></tr>
+                            <tr><td colspan="6" class="text-center text-(--color-ink-muted)">{{ __('sales_intel::connect.no_links_'.$tab) }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -105,23 +105,23 @@
                     </div>
 
                     @if ($p['rows'] !== [])
-                        <table class="mt-3 w-full text-sm">
+                        <table class="ui-list mt-3 w-full">
                             <caption class="sr-only">{{ __('sales_intel::connect.diff_caption') }}</caption>
-                            <thead class="text-xs text-(--color-ink-muted)">
+                            <thead>
                                 <tr>
-                                    <th scope="col" class="py-1 text-start">{{ __('sales_intel::field.product') }}</th>
-                                    <th scope="col" class="py-1 text-end">{{ $who($o) }}</th>
-                                    <th scope="col" class="py-1 text-end">{{ $who($a) }}</th>
-                                    <th scope="col" class="py-1 text-end">{{ __('sales_intel::connect.difference') }}</th>
+                                    <th scope="col" class="text-start">{{ __('sales_intel::field.product') }}</th>
+                                    <th scope="col" class="text-end">{{ $who($o) }}</th>
+                                    <th scope="col" class="text-end">{{ $who($a) }}</th>
+                                    <th scope="col" class="text-end">{{ __('sales_intel::connect.difference') }}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach ($p['rows'] as $r)
                                     <tr class="border-t border-(--color-border)">
-                                        <td class="py-1" translate="no">{{ $r['product'] }}</td>
-                                        <td class="py-1 text-end tabular-nums">{{ $qty($r['a']) }}</td>
-                                        <td class="py-1 text-end tabular-nums">{{ $qty($r['b']) }}</td>
-                                        <td class="py-1 text-end font-semibold tabular-nums">{{ $qty(bcsub($r['b'], $r['a'], 3)) }}</td>
+                                        <td translate="no">{{ $r['product'] }}</td>
+                                        <td class="text-end tabular-nums">{{ $qty($r['a']) }}</td>
+                                        <td class="text-end tabular-nums">{{ $qty($r['b']) }}</td>
+                                        <td class="text-end font-semibold tabular-nums">{{ $qty(bcsub($r['b'], $r['a'], 3)) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

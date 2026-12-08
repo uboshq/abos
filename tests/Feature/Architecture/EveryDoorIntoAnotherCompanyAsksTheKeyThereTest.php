@@ -41,6 +41,9 @@ final class EveryDoorIntoAnotherCompanyAsksTheKeyThereTest extends TestCase
         // ⭐ বিক্রির দায়িত্ব (মালিক, ২৩ নভেম্বর ২০২৬)
         'app/Modules/Sales/Services/SalesResponsibility.php' => 'কাগজের নিজের কোম্পানির একটা সেটিং পড়া (sales.default_sales_person) — চলতি কোম্পানি আলাদা হলে (কনসোলের sales:assign-responsible, যা প্রতিটা কোম্পানি ধরে চলে) কেবল পড়তে সেখানে বসে; '
             .'কিছু লেখে না, আর মানুষটা সেই কোম্পানির সদস্য না হলে বসায় না (isMember)',
+        // ⭐ SI-র বাইরের সফটওয়্যারকে খবর (নমুনা v6-এর পর্দা ২৭, মালিক ৭ ডিসেম্বর ২০২৬)
+        'app/Modules/SalesIntel/Services/Connect/Webhooks.php' => 'inCompany(): কেবল সারির কাজ SendWebhook ডাকে — মানুষ নেই, লগইন নেই; কোম্পানিটা খবরের নিজের চাবির '
+            .'company_id (tell() পাঠানোর সময় লেখে), সেখানে ঢুকে কেবল ঐ চাবির নিজের ঠিকানায় ঐ খবরটা পাঠায় আর নিজের WebhookSend সারি লেখে; কারও চাবিতে কিছু খোলে না',
         'app/Core/Services/WhatsAppCloud.php' => 'Meta-র webhook-এর দেহ (receive) — মানুষ নেই; সই আগেই ঠিকানার কোম্পানির app secret-এ মেলানো (WhatsAppWebhookController), '
             .'তারপর কেবল সেই কোম্পানিতে ঢুকে তার নিজের নম্বর/অ্যাকাউন্টের ঘটনা নেয় (phone_number_id, waba_id মিলিয়ে); বার্তার অবস্থা আর লেখার অনুমোদন ছাড়া কিছু বদলায় না',
         'app/Modules/Accounts/Http/Controllers/InterCompanyController.php' => null,
