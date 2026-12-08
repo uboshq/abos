@@ -11,7 +11,7 @@ return [
     'what' => 'What to bring in',
     'file_label' => 'File (CSV, saved from Excel)',
     'check' => 'Check',
-    'kind' => ['outlets' => 'Outlets', 'distributors' => 'Distributors', 'routes' => 'Routes', 'team' => 'Sales team', 'si_outlets' => 'Outlets'],
+    'kind' => ['outlets' => 'Outlets', 'distributors' => 'Distributors', 'routes' => 'Routes', 'team' => 'Sales team', 'si_outlets' => 'Outlets', 'products' => 'Products'],
     'tile' => [
         'new' => 'New :what',
         'update' => 'Already there — will be changed',

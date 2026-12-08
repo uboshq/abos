@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 final class MasterImportController implements HasMiddleware
 {
     /** পর্দার নাম → কোরের ইমপোর্টারের চাবি (module.php `imports`) */
-    public const KINDS = ['outlets' => 'si_outlets', 'distributors' => 'si_distributors', 'routes' => 'si_routes', 'team' => 'si_team'];
+    public const KINDS = ['outlets' => 'si_outlets', 'distributors' => 'si_distributors', 'routes' => 'si_routes', 'team' => 'si_team', 'products' => 'si_products'];
 
     private const DIR = 'si-import';
 
@@ -44,15 +44,30 @@ final class MasterImportController implements HasMiddleware
         return [new Middleware('can:sales_intel.master.manage')];
     }
 
+    /**
+     * ⛔ যে ধরনগুলো এই মানুষ চালাতে পারেন — পণ্যে Inventory-র "পণ্য বানানো" চাবিও লাগে ([[ImportRunner::available()]]);
+     *   চাবি নেই তো তালিকায় দেখায় না, আর হাতে লিখে পাঠালেও "ধরন ভুল" — 500 নয়।
+     *
+     * @return array<string, string>
+     */
+    private function mine(): array
+    {
+        $runnable = $this->imports->available();
+
+        return array_filter(self::KINDS, fn (string $key): bool => isset($runnable[$key]));
+    }
+
     /** ⓘ ইমপোর্টের ফর্ম (ফাইল বাছা → যাচাই → বসানো) — তালিকা নয়, কোনো সারি আনে না */
     public function create(Request $request): View
     {
         $checked = $request->session()->get('si_import');
-        $kind = $checked['kind'] ?? (isset(self::KINDS[$request->query('kind')]) ? (string) $request->query('kind') : 'outlets');
+        $mine = $this->mine();
+        $kind = $checked['kind'] ?? (isset($mine[$request->query('kind')]) ? (string) $request->query('kind') : 'outlets');
 
         return view('sales_intel::connect.import.index', [
             'menu' => $this->menu->forUser($request->user()),
             'kind' => $kind,
+            'kindKeys' => array_keys($mine),
             'checked' => $checked,
             'result' => $request->session()->get('si_import_result'),
             'maxRows' => ImportRunner::MAX_ROWS,
@@ -61,7 +76,7 @@ final class MasterImportController implements HasMiddleware
 
     public function template(string $kind): StreamedResponse
     {
-        abort_unless(isset(self::KINDS[$kind]), 404);
+        abort_unless(isset($this->mine()[$kind]), 404);
 
         $csv = $this->imports->template(self::KINDS[$kind]);
 
@@ -72,7 +87,7 @@ final class MasterImportController implements HasMiddleware
     public function check(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'kind' => ['required', Rule::in(array_keys(self::KINDS))],
+            'kind' => ['required', Rule::in(array_keys($this->mine()))],
             'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
         ]);
         $this->forget($request);
@@ -83,7 +98,7 @@ final class MasterImportController implements HasMiddleware
         Storage::disk('local')->putFileAs(self::DIR, $file, $token.'.csv');
 
         $key = self::KINDS[$data['kind']];
-        /** @var class-string<MasterImporter> $class */
+        /** @var class-string<MasterImporter|\App\Modules\SalesIntel\Imports\ProductImporter> $class */
         $class = $this->imports->importerFor($key);
         $checked = $this->imports->check($key, $file);
 

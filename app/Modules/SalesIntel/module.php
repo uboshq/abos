@@ -137,6 +137,8 @@ return [
         'si_routes' => \App\Modules\SalesIntel\Imports\SalesRouteImporter::class,
         'si_outlets' => \App\Modules\SalesIntel\Imports\OutletImporter::class,
         'si_team' => \App\Modules\SalesIntel\Imports\TeamMemberImporter::class,
+        // ⓘ পণ্য — Inventory-র আসল আমদানি, একই টেবিল (পরিকল্পনার কাজ ১৩, "শুধু সেলস ইন্টেলিজেন্স" সংস্করণ)
+        'si_products' => \App\Modules\SalesIntel\Imports\ProductImporter::class,
     ],
 
     // ⓘ এন্ট্রির তালিকার ছাঁকনি — সারাংশের অঙ্ক থেকে সেই সারির এন্ট্রিগুলো খোলে ([[SalesIntelReports::entries()]]); নাম `si_`-দিয়ে, অন্য মডিউলের সাথে না মিশতে

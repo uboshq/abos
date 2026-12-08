@@ -6,7 +6,7 @@
 @php
     use App\Modules\SalesIntel\Http\Controllers\Connect\MasterImportController;
 
-    $kinds = collect(MasterImportController::KINDS)->keys()->mapWithKeys(fn ($k) => [$k => __('sales_intel::import.kind.'.$k)])->all();
+    $kinds = collect($kindKeys ?? array_keys(MasterImportController::KINDS))->mapWithKeys(fn ($k) => [$k => __('sales_intel::import.kind.'.$k)])->all();
     $step = $checked ? 3 : 1;
     $tone = ['new' => 'success', 'update' => 'pending', 'stop' => 'danger'];
     $tiles = $checked ? [

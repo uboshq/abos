@@ -11,7 +11,7 @@ return [
     'what' => 'কী আনবেন',
     'file_label' => 'ফাইল (CSV, Excel থেকে রাখা)',
     'check' => 'দেখে নিন',
-    'kind' => ['outlets' => 'দোকান', 'distributors' => 'ডিস্ট্রিবিউটর', 'routes' => 'রুট', 'team' => 'বিক্রয় দল', 'si_outlets' => 'দোকান'],
+    'kind' => ['outlets' => 'দোকান', 'distributors' => 'ডিস্ট্রিবিউটর', 'routes' => 'রুট', 'team' => 'বিক্রয় দল', 'si_outlets' => 'দোকান', 'products' => 'পণ্য'],
     'tile' => [
         'new' => 'নতুন :what',
         'update' => 'আগে থেকে আছে — বদল হবে',
