@@ -3,7 +3,7 @@
     (মালিকের চূড়ান্ত নমুনা 4h63xhNiy4m9KaJkZZQaEL)। ⓘ অঙ্ক [[FinanceBoard]] থেকে; মূলধনের ঘর মূলধনের চাবিতে।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = function (string $v): string {
         $a = ltrim($v, '-');
         $s = bccomp($v, '0', 4) < 0 ? '−' : '';
@@ -76,7 +76,7 @@
                 <text x="{{ $c['xc'] }}" y="196" text-anchor="middle" font-size="10" fill="var(--color-dash-6b7280)">{{ __('finance::board.r6.week', ['n' => $i + 1]) }}</text>
             @endforeach
         </svg>
-        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)"><b style="color: var(--color-dash-16a34a)">■</b> {{ __('finance::board.r6.in', ['value' => $short($cheques['in'])]) }} · <b style="color: var(--color-dash-ea580c)">■</b> {{ __('finance::board.r6.out', ['value' => $short($cheques['out'])]) }}@if ($cheques['bounce'] !== null) · {{ __('finance::board.r6.bounce', ['n' => $cheques['bounce']]) }}@endif</span>
+        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)"><b style="color: var(--color-dash-text-16a34a)">■</b> {{ __('finance::board.r6.in', ['value' => $short($cheques['in'])]) }} · <b style="color: var(--color-dash-text-ea580c)">■</b> {{ __('finance::board.r6.out', ['value' => $short($cheques['out'])]) }}@if ($cheques['bounce'] !== null) · {{ __('finance::board.r6.bounce', ['n' => $cheques['bounce']]) }}@endif</span>
     </section>
 
     <section data-fin-fdr style="{{ $card }} gap: 0.5625rem; border-top: 0.3125rem solid var(--color-dash-14b8a6)">

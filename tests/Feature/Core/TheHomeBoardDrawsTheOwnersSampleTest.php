@@ -62,8 +62,10 @@ final class TheHomeBoardDrawsTheOwnersSampleTest extends TestCase
         $page = $this->xpath($html);
 
         $charts = array_map(fn ($n) => $n->getAttribute('data-board-chart'), iterator_to_array($page->query('//*[@data-board-chart]')));
-        $this->assertSame(['sales_trend', 'sales_collection', 'dues_ageing', 'stock_category', 'top_products', 'top_shops',
-            'collection_channel', 'working_capital'], $charts, '⛔ ৮টা গ্রাফ নমুনার ক্রমে নয় (গ্রাফ আগে — মালিকের নিয়ম)।');
+        // ⭐ ৭ ডিসেম্বর ২০২৬ (নমুনা dashboards-8-charts-7-dec "ঠিক আছে"): প্রথম পর্দায় বারোটা — আটটা গ্রাফের সাথে দুই "এক নজরে" (ঘরগুলো),
+        //    "টাকা কোথায় আছে" (টাকার বাক্স) আর আজ যা করতে হবে-র ডোনাট
+        $this->assertSame(['glance', 'sales_trend', 'sales_collection', 'money', 'dues_ageing', 'stock_category', 'top_products', 'top_shops',
+            'collection_channel', 'working_capital', 'todo', 'glance_more'], $charts, '⛔ বারোটা গ্রাফ নমুনার ক্রমে নয় (গ্রাফ আগে — মালিকের নিয়ম)।');
 
         $lists = array_map(fn ($n) => $n->getAttribute('data-board-list'), iterator_to_array($page->query('//*[@data-board-list]')));
         $this->assertSame(['principals', 'commission', 'points'], $lists, '⛔ তিন তালিকা নমুনার নয়।');
@@ -191,7 +193,8 @@ final class TheHomeBoardDrawsTheOwnersSampleTest extends TestCase
      */
     public function test_every_other_look_keeps_its_old_home(): void
     {
-        foreach (['navy', 'blue', 'dynamic', 'tiles'] as $look) {
+        // ⓘ ৭ ডিসেম্বর ২০২৬ থেকে ABOS-এর নিজের পাঁচ রূপেই বোর্ড (নমুনা dashboards-8-charts; Glass আর Material নিজেদের জমিনে) — নকল রূপে আগের হোম
+        foreach (['dynamic', 'tiles', 'apps', 'redwood'] as $look) {
             $this->owner->forceFill(['ui' => $look])->save();
             $response = $this->actingAs($this->owner->fresh())->get(route('dashboard'))->assertOk();
             $html = (string) $response->getContent();
@@ -207,8 +210,10 @@ final class TheHomeBoardDrawsTheOwnersSampleTest extends TestCase
             $this->assertStringContainsString('hm-pictures', $html, "⛔ {$look}: আগের হোমের চার্টের সারি নেই।");
         }
 
-        $this->owner->forceFill(['ui' => 'rose'])->save();
-        $this->actingAs($this->owner->fresh())->get(route('dashboard'))->assertOk()->assertViewIs('workspace.home-abos');
+        foreach (['rose', 'navy', 'blue', 'glass', 'material'] as $look) {
+            $this->owner->forceFill(['ui' => $look])->save();
+            $this->actingAs($this->owner->fresh())->get(route('dashboard'))->assertOk()->assertViewIs('workspace.home-abos');
+        }
     }
 
     private function sellToday(): void

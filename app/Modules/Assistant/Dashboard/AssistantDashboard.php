@@ -10,6 +10,7 @@ use App\Core\Engines\Assistant\AssistantEngine;
 use App\Core\Engines\Dashboard\DashboardDefinition;
 use App\Core\Engines\Dashboard\DateRange;
 use App\Core\Module\ModuleRegistry;
+use App\Core\Support\Ui;
 use App\Models\AssistantEvent;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -123,6 +124,37 @@ final class AssistantDashboard implements ProvidesDashboard
 
         $audit = $whole ? route('assistant.audit') : '';
 
+        // ⭐ নিজের রূপে আরও দুটা — প্রথম পর্দায় আটটা (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts)
+        // ⓘ উত্তর কত দ্রুত (`ms`, উত্তর পাওয়া প্রশ্ন) আর কেন উত্তর হয়নি (`outcome`) — একই খাতা, একই 30 দিন; যোগ = উত্তর / জিজ্ঞাসা − উত্তর
+        $own = [];
+        if (Ui::viewerWearsOwnDashboard()) {
+            $speedBands = [[0, 1000], [1000, 3000], [3000, 10000], [10000, PHP_INT_MAX]];
+            $speed = array_fill(0, count($speedBands), 0);
+            foreach ($asked()->where('outcome', 'answered')->pluck('ms') as $ms) {
+                foreach ($speedBands as $k => [$a, $b]) {
+                    if ((int) $ms >= $a && (int) $ms < $b) {
+                        $speed[$k]++;
+                    }
+                }
+            }
+            $why = ['not_understood' => 0, 'no_key' => 0, 'daily_limit' => 0];
+            foreach ($asked()->where('outcome', '!=', 'answered')->pluck('outcome') as $outcome) {
+                $key = explode(':', (string) $outcome)[0];
+                if (array_key_exists($key, $why)) {
+                    $why[$key]++;
+                }
+            }
+            $own = [
+                Card::make(__('assistant::dashboard.speed'), 'bars', [
+                    'v' => $speed, 'l' => (array) __('assistant::dashboard.speed_bands'), 'color' => '#0ea5e9',
+                ], sub: __('assistant::dashboard.speed_hint', ['range' => $range]), href: $audit, colour: '#0ea5e9'),
+                Card::make(__('assistant::dashboard.why_not'), 'donut', [
+                    'c' => (string) array_sum($why), 'cs' => __('assistant::dashboard.why_not_center'),
+                    'p' => array_map(fn (string $k, int $n) => [(string) __('assistant::dashboard.why.'.$k), $n, null, (string) $n], array_keys($why), array_values($why)),
+                ], sub: __('assistant::dashboard.why_not_hint', ['range' => $range]), href: $audit, colour: '#e11d48'),
+            ];
+        }
+
         return [
             Card::make(__('assistant::dashboard.per_day'), 'line', [
                 'v' => $askedDays, 'v2' => $answeredDays, 'l' => $labels, 'color' => '#2160d8', 'c2' => '#16a34a',
@@ -151,6 +183,7 @@ final class AssistantDashboard implements ProvidesDashboard
             ], sub: __('assistant::dashboard.when_hint', ['range' => $range]), colour: '#f59e0b'),
             Card::make(__('assistant::dashboard.parts'), 'treemap', ['items' => $parts],
                 sub: __('assistant::dashboard.parts_hint', ['range' => $range]), href: $audit, colour: '#14b8a6'),
+            ...$own,
         ];
     }
 

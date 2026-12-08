@@ -37,7 +37,9 @@ final class TheAccountsDashboardLosesNothingAndSaysNothingTwiceTest extends Test
 
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
-        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        // ⓘ এই দাবি নিচের সারিগুলোর পুরো পাতার — নকল রূপে পাতাটা হুবহু তাই (D365); ABOS-এর নিজের রূপে নিচের চারটা চার্ট উপরের বোর্ডে
+        //   উঠেছে (মালিক, ৭ ডিসেম্বর ২০২৬), তার দাবি [[TheAccountsBoardOpensOnTwelveChartsTest]]-এ
+        $this->actingAs(tap(User::query()->where('email', 'owner@abos.test')->firstOrFail(), fn (User $u) => $u->forceFill(['ui' => 'dynamic'])->save()));
         app(StandardChart::class)->install();
         config(['abos.dashboards_v2' => true]);
     }

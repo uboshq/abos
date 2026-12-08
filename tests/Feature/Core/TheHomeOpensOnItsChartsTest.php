@@ -32,7 +32,8 @@ final class TheHomeOpensOnItsChartsTest extends TestCase
 
         // ⭐ ১৯ নভেম্বর ২০২৬ (মালিকের অনুমোদিত নমুনা, "ABOS"): মাথা → ৮টা গ্রাফ → টাকার বাক্স আর ৮টা ঘর → তিন তালিকা → সব প্রতিষ্ঠান →
         //    আজ যা করতে হবে → নজরে রাখুন → একদম শেষে আগের মডিউলের চিত্র (বাদ নয়)
-        $marks = ['data-command-head', 'data-home-board-charts', 'data-money-position', 'data-kpis', 'data-home-lists',
+        // ⭐ ৭ ডিসেম্বর ২০২৬ (নমুনা dashboards-8-charts-7-dec): ঘর ("এক নজরে") আর টাকার বাক্স চার্টের ছকের ভিতরে — এক নজরে আগে, টাকা পরে
+        $marks = ['data-command-head', 'data-home-board-charts', 'data-kpis', 'data-money-position', 'data-home-lists',
             'data-home-companies', 'data-home-today-work', 'data-exception-center', 'data-business-pictures'];
         $at = [];
         foreach ($marks as $mark) {

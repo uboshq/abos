@@ -3,7 +3,7 @@
     (মালিকের চূড়ান্ত নমুনা HmzeE5CN2wvtyLPE5exjvV)। ⓘ বার এক ভিত্তি থেকে মাপা (সবচেয়ে ছোট মাসের 60%) — নমুনার মতো ওঠানামা চোখে পড়ে।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Inventory\Dashboard\InventoryBoard::short($v);
     $bars = [];
     $dioLine = '';

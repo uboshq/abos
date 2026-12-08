@@ -3,7 +3,7 @@
     (মালিকের চূড়ান্ত নমুনা H8JXFPzh8m7zpsQSedmPDT)। ⓘ রেখার এক মাপ — সবচেয়ে বড়টা (লক্ষ্য, গত বছর, পূর্বাভাস) 220 পিক্সেল উঁচু।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Sales\Dashboard\SalesBoard::short($v);
     $c = $cumulative;
     $top = max(1.0, (float) ($c['target'] ?? 0), (float) $c['forecast'], (float) (end($c['last_year']) ?: 0), (float) (end($c['now']) ?: 0));
@@ -44,7 +44,7 @@
     <section data-sales-path style="grid-column: span 2; {{ $card }} gap: 0.5rem; border-top: 0.25rem solid var(--color-dash-10b981)">
         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; flex-wrap: wrap">
             <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('sales::board.r3.path') }}</h2>
-            <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)"><b style="color: var(--color-dash-10b981)">—</b> {{ __('sales::board.r3.this_month') }} &nbsp; @if ($c['target'] !== null)<b style="color: var(--color-dash-94a3b8)">- -</b> {{ __('sales::board.r3.target_path') }} &nbsp; @endif<b style="color: var(--color-dash-f59e0b)">—</b> {{ __('sales::board.r3.last_year') }} &nbsp; <b style="color: var(--color-dash-8b5cf6)">· ·</b> {{ __('sales::board.r3.forecast') }}</span>
+            <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)"><b style="color: var(--color-dash-text-10b981)">—</b> {{ __('sales::board.r3.this_month') }} &nbsp; @if ($c['target'] !== null)<b style="color: var(--color-dash-text-94a3b8)">- -</b> {{ __('sales::board.r3.target_path') }} &nbsp; @endif<b style="color: var(--color-dash-text-f59e0b)">—</b> {{ __('sales::board.r3.last_year') }} &nbsp; <b style="color: var(--color-dash-text-8b5cf6)">· ·</b> {{ __('sales::board.r3.forecast') }}</span>
         </div>
         <svg role="img" aria-label="{{ __('sales::board.r3.path_label') }}" viewBox="0 0 760 270" style="width: 100%; height: 16.875rem">
             <defs><linearGradient id="salesPathFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-dash-10b981)" stop-opacity="0.4"></stop><stop offset="1" stop-color="var(--color-dash-10b981)" stop-opacity="0"></stop></linearGradient></defs>

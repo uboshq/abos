@@ -5,9 +5,9 @@
 @php
     $tones = [
         'urgent' => ['var(--color-fin-fef2f2)', 'var(--color-fin-dc2626)', 'var(--color-fin-ffffff)'],
-        'soon' => ['var(--color-fin-fff7ed)', 'var(--color-fin-ea580c)', 'var(--color-fin-ffffff)'],
+        'soon' => ['var(--color-fin-fff7ed)', 'var(--color-fin-tag-ea580c)', 'var(--color-fin-ffffff)'],
         'budget' => ['var(--color-fin-fefce8)', 'var(--color-fin-facc15)', 'var(--color-fin-422006)'],
-        'good' => ['var(--color-fin-f0fdf4)', 'var(--color-fin-16a34a)', 'var(--color-fin-ffffff)'],
+        'good' => ['var(--color-fin-f0fdf4)', 'var(--color-fin-tag-16a34a)', 'var(--color-fin-ffffff)'],
     ];
 @endphp
 <section data-fund-news

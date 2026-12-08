@@ -17,6 +17,7 @@ use App\Core\Services\DataScope;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
+use App\Core\Support\Ui;
 use App\Modules\Accounts\Services\AccountsFacts;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\MasterData\Models\ProductCategory;
@@ -241,6 +242,23 @@ final class PurchaseDashboard implements ProvidesDashboard
         // ── ৬. পণ্যের দল — এ মাস বনাম গত মাস, বিলের সারির টাকা (বিল দেখার চাবিতে)
         $mix = $user?->can('purchase.bill.view') ? self::categoryMix() : ['rows' => [], 'names' => []];
 
+        // ── ⭐ ৭ (নিজের রূপে; মালিক, ৭ ডিসেম্বর ২০২৬, নমুনা dashboards-8-charts) — এ মাসে দিন ধরে কেনা: উপরের "এ মাসে কেনা"-র একই সংজ্ঞা
+        //   (নিশ্চিত বিল, `trx_date`, `total`), তাই দিনগুলোর যোগ = সেই অঙ্ক; মাথায় অঙ্কটা আবার নয় (কেনা বনাম পরিশোধের কার্ডে আছে)
+        $own = [];
+        if (Ui::viewerWearsOwnDashboard() && $user?->can('purchase.bill.view')) {
+            $monthStart = $today->copy()->startOfMonth();
+            $perDay = PurchaseBill::query()->whereIn('status', DocumentStatus::POSTED)->where('trx_date', '>=', $monthStart->toDateString())
+                ->selectRaw('DATE(trx_date) as d, COALESCE(SUM(total), 0) as amount')->groupByRaw('DATE(trx_date)')->toBase()->pluck('amount', 'd');
+            $days = ['v' => [], 'l' => []];
+            for ($d = $monthStart->copy(); $d->lessThanOrEqualTo($today); $d->addDay()) {
+                $days['v'][] = (string) ($perDay[$d->toDateString()] ?? '0');
+                $days['l'][] = $d->day === 1 || $d->day % 5 === 0 ? (string) $d->day : '';
+            }
+            $own[] = Card::make($t('viz_daily'), 'bars', bccomp($bought, '0', 4) === 0 ? [] : [
+                'v' => $days['v'], 'l' => $days['l'], 'top' => array_map(fn () => '', $days['v']), 'color' => Svg::PALETTE[0],
+            ], sub: $t('viz_daily_sub'), href: route('purchase.bill.index'), colour: Svg::PALETTE[0]);
+        }
+
         return [
             Card::make($t('viz_bought_paid'), 'line', $line + ['color' => Svg::PALETTE[0], 'c2' => '#f59e0b'],
                 value: $short($bought), sub: $t('viz_bought_paid_sub', ['paid' => Money::format($paid)]),
@@ -264,6 +282,7 @@ final class PurchaseDashboard implements ProvidesDashboard
             Card::make($t('viz_mix'), 'stack100', ['rows' => $mix['rows'], 'colors' => array_slice(Svg::PALETTE, 0, 5)],
                 sub: $t('viz_mix_sub'), legend: array_map(fn (string $n, int $i) => [$n, Svg::PALETTE[$i]], $mix['names'], array_keys($mix['names'])),
                 href: route('purchase.bill.index'), colour: Svg::PALETTE[7]),
+            ...$own,
         ];
     }
 

@@ -61,9 +61,12 @@ final class TheWatchBoxSitsLastUnderTheChartsTest extends TestCase
             }
 
             // ⛔ জোড়া-সারির প্রথম চার্ট হারায়নি — SAP রূপে (আগের সাজ) যত চার্ট, এখানেও তত
+            // ⓘ ৭ ডিসেম্বর ২০২৬ থেকে নিজের রূপে আগের চার্টগুলো বোর্ডের কার্ড হয়ে ওঠে — তাই গোনা চার্ট + কার্ড ("এক নজরে" বাদ, ওগুলো সূচক)
+            $charts = fn (string $page): int => preg_match_all('/<section[^>]*data-panel[ >=]/', $page)
+                + preg_match_all('/data-viz-card="(?!kpis")/', $page);
             $this->assertSame(
-                preg_match_all('/<section[^>]*data-panel[ >=]/', $this->page($code, 'tiles')),
-                preg_match_all('/<section[^>]*data-panel[ >=]/', $html),
+                $charts($this->page($code, 'tiles')),
+                $charts($html),
                 "⛔ {$code}: \"নজরে রাখুন\" সরাতে গিয়ে একটা চার্ট হারিয়েছে।",
             );
         }

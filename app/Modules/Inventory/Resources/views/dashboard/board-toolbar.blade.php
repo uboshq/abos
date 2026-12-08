@@ -19,7 +19,7 @@
             </div>
         </details>
     @endforeach
-    <span style="margin-left: auto; color: var(--color-dash-6b7280)">{{ $bar['updated'] }}</span>
+    <span style="margin-left: auto; color: var(--color-dash-text-6b7280)">{{ $bar['updated'] }}</span>
     @if ($bar['export'])
         <a href="{{ $bar['export'] }}" style="{{ $btn }} text-decoration: none">PDF · Excel</a>
     @endif

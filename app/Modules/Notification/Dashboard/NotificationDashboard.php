@@ -14,6 +14,7 @@ use App\Core\Engines\Dashboard\Series;
 use App\Core\Engines\Dashboard\Stat;
 use App\Core\Engines\Dashboard\Tile;
 use App\Core\Support\NotificationKinds;
+use App\Core\Support\Ui;
 use App\Core\Support\ViewedBranch;
 use App\Models\Notification;
 use App\Models\NotificationChannel;
@@ -191,6 +192,19 @@ final class NotificationDashboard implements ProvidesDashboard
 
         $wd = (array) __('notification::dashboard.weekdays');
 
+        // ⭐ নিজের রূপে আরও একটা — গুরুত্ব ধরে (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts); যোগ = উপরের মোট (গত 30 দিনের ঘণ্টার বিজ্ঞপ্তি; গুরুত্বহীন সারি থাকলে কম, মাঝে নিজের যোগ)
+        $own = [];
+        if (Ui::viewerWearsOwnDashboard()) {
+            $byPriority = $bells()->where('notifications.created_at', '>=', $since)
+                ->selectRaw('notifications.priority as p, COUNT(*) as n')->groupBy('notifications.priority')->pluck('n', 'p');
+            $tones = ['critical' => '#e11d48', 'high' => '#f59e0b', 'normal' => '#2160d8', 'low' => '#94a3b8'];
+            $own[] = Card::make(__('notification::dashboard.by_priority'), 'donut', [
+                'c' => (string) array_sum(array_map(fn (string $p) => (int) ($byPriority[$p] ?? 0), array_keys($tones))), 'cs' => __('notification::dashboard.by_priority_center'),
+                'p' => array_map(fn (string $p, string $tone) => [(string) __('core.notify.priority.'.$p), (int) ($byPriority[$p] ?? 0), $tone, (string) (int) ($byPriority[$p] ?? 0)],
+                    array_keys($tones), array_values($tones)),
+            ], sub: __('notification::dashboard.by_priority_hint', ['range' => $range]), href: route('notification.center.index'), colour: '#e11d48');
+        }
+
         return [
             Card::make(__('notification::dashboard.viz_funnel'), 'funnel', ['p' => [
                 [__('notification::dashboard.funnel_bell'), $total, number_format($total)],
@@ -221,6 +235,7 @@ final class NotificationDashboard implements ProvidesDashboard
                 'cols' => (array) __('notification::dashboard.bands'),
                 'v' => array_values($grid), 'color' => '#e8175d',
             ], sub: __('notification::dashboard.when_read_hint', ['range' => $range]), colour: '#e8175d'),
+            ...$own,
         ];
     }
 

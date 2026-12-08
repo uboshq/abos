@@ -53,8 +53,8 @@ final class TheHomeShowsOnlyYourOwnWorkTest extends TestCase
     /** @return list<string> টাইলের মডিউলগুলো */
     private function tiles(User $user): array
     {
-        // ⓘ এই দাবি সাধারণ হোম/রেলের — ১৯ নভেম্বর ২০২৬ থেকে ডিফল্ট নতুন "ABOS" (রেল নেই, নিজের বোর্ড), তাই ABOS Blue-তে বাঁধা
-        $user->forceFill(['ui' => 'blue'])->save();
+        // ⓘ এই দাবি সাধারণ হোম/রেলের — ১৯ নভেম্বর ২০২৬ থেকে ডিফল্ট নতুন "ABOS" (রেল নেই, নিজের বোর্ড), তাই Dynamics 365-এ বাঁধা (৭ ডিসেম্বর ২০২৬ থেকে ABOS-এর পাঁচ রূপেই বোর্ড; D365-এ রেল আর সাধারণ হোম)
+        $user->forceFill(['ui' => 'dynamic'])->save();
         $response = $this->actingAs($user)->get(route('dashboard'))->assertOk();
 
         return array_values(array_map(fn (array $row) => (string) $row['module'], $response->viewData('overall')));

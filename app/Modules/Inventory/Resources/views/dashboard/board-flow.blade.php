@@ -5,7 +5,7 @@
 --}}
 @php
 
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $steps = collect($roll['steps'])->keyBy('key');
     $open = $steps['open']['value'];
     $close = $steps['close']['value'];
@@ -42,7 +42,7 @@
     }
     $maxN = max(1, max(array_column($cover['buckets'], 'n')));
     $coverPaint = ['var(--color-dash-dc2626)', 'var(--color-dash-f97316)', 'var(--color-dash-facc15)', 'var(--color-dash-22c55e)', 'var(--color-dash-16a34a)', 'var(--color-dash-c084fc)', 'var(--color-dash-7c3aed)'];
-    $abcPaint = ['A' => ['var(--color-dash-7c3aed)', 'var(--color-dash-8b5cf6)', 'var(--color-dash-a78bfa)'], 'B' => ['var(--color-dash-0284c7)', 'var(--color-dash-38bdf8)', 'var(--color-dash-7dd3fc)'], 'C' => ['var(--color-dash-94a3b8)', 'var(--color-dash-cbd5e1)', 'var(--color-dash-e2e8f0)']];
+    $abcPaint = ['A' => ['var(--color-dash-7c3aed)', 'var(--color-dash-tile-8b5cf6)', 'var(--color-dash-a78bfa)'], 'B' => ['var(--color-dash-tile-0284c7)', 'var(--color-dash-38bdf8)', 'var(--color-dash-7dd3fc)'], 'C' => ['var(--color-dash-94a3b8)', 'var(--color-dash-cbd5e1)', 'var(--color-dash-e2e8f0)']];
 @endphp
 <div data-inv-board-flow style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; width: 100%">
     <section data-inv-roll style="grid-column: span 2; {{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-0ea5e9)">
@@ -86,7 +86,7 @@
                 <span style="height: 3.375rem; display: flex; align-items: center; justify-content: center; font-size: 1.125rem; font-weight: 700">{{ $a }}</span>
                 @foreach (['X', 'Y', 'Z'] as $i => $x)
                     @php $cell = $abc[$a.$x]; @endphp
-                    <span data-inv-abc-cell="{{ $a.$x }}" style="height: 3.375rem; border-radius: 0.625rem; background: {{ $abcPaint[$a][$i] }}; color: {{ $a === 'C' && $i > 0 ? 'var(--color-dash-111827)' : 'var(--color-dash-ffffff)' }}; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700"><b style="font-size: 0.8125rem">{{ $a.$x }} · {{ $cell['n'] }}</b><span style="font-size: 0.625rem">{{ __('inventory::board.x.share', ['p' => $cell['share']]) }}</span></span>
+                    <span data-inv-abc-cell="{{ $a.$x }}" style="height: 3.375rem; border-radius: 0.625rem; background: {{ $abcPaint[$a][$i] }}; color: {{ $a === 'C' && $i > 0 ? 'var(--color-dash-111827)' : (in_array($a.$x, ['AZ', 'BY', 'BZ', 'CX'], true) ? 'var(--color-dash-tile-ink)' : 'var(--color-dash-ffffff)') }}; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700"><b style="font-size: 0.8125rem">{{ $a.$x }} · {{ $cell['n'] }}</b><span style="font-size: 0.625rem">{{ __('inventory::board.x.share', ['p' => $cell['share']]) }}</span></span>
                 @endforeach
             @endforeach
         </div>

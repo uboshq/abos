@@ -42,7 +42,8 @@ final class EveryChartBarShowsItsValueTest extends TestCase
         $this->assertStringContainsString('hb-charts', (string) $home->query('//div[@data-pictures-row]')->item(0)?->getAttribute('class'));
         $this->assertMatchesRegularExpression('/\.hb-charts\s*\{\s*grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\)/',
             (string) file_get_contents(resource_path('css/home-board.css')), '⛔ চার্ট ৪টা করে সারিতে নয়।');
-        $this->assertSame(8, $home->query('//section[@data-home-board-charts]/section[@data-board-chart]')->length, '⛔ বোর্ডে ৮টা গ্রাফ নেই।');
+        // ⭐ ৭ ডিসেম্বর ২০২৬ থেকে বারোটা — আটটা গ্রাফ, দুই "এক নজরে", টাকা কোথায় আছে, আজ যা করতে হবে (নমুনা dashboards-8-charts-7-dec)
+        $this->assertSame(12, $home->query('//section[@data-home-board-charts]/section[@data-board-chart]')->length, '⛔ বোর্ডে ১২টা গ্রাফ নেই।');
 
         $this->assertBarsHaveValues($home, 'হোম');
 

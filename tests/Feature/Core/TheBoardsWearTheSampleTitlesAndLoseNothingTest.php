@@ -153,7 +153,9 @@ final class TheBoardsWearTheSampleTitlesAndLoseNothingTest extends TestCase
 
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
-        $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        // ⓘ এই দাবি বোর্ড আর নিচের সারির ভাগের (`forPage()`) — নকল রূপে পাতাটা হুবহু তাই (D365); ABOS-এর নিজের রূপে বাকি সংখ্যা-চার্টও
+        //   বোর্ডে ওঠে (মালিক, ৭ ডিসেম্বর ২০২৬), তার দাবি [[EveryOwnLookBoardOpensOnFullRowsTest]]-এ
+        $this->owner = tap(User::query()->where('email', 'owner@abos.test')->firstOrFail(), fn (User $u) => $u->forceFill(['ui' => 'dynamic'])->save());
         $this->actingAs($this->owner);
     }
 
