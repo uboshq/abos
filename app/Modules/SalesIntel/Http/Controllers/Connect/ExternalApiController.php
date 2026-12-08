@@ -13,8 +13,10 @@ use App\Modules\SalesIntel\Models\Entry;
 use App\Modules\SalesIntel\Models\Outlet;
 use App\Modules\SalesIntel\Models\SalesRoute;
 use App\Modules\SalesIntel\Models\TeamMember;
+use App\Modules\SalesIntel\Services\Connect\CodeBook;
 use App\Modules\SalesIntel\Services\Connect\CodesNotMapped;
 use App\Modules\SalesIntel\Services\Connect\EntryPayload;
+use App\Modules\SalesIntel\Services\Connect\StockCounts;
 use App\Modules\SalesIntel\Services\Connect\WaitingEntries;
 use App\Modules\SalesIntel\Services\EntryService;
 use Carbon\CarbonImmutable;
@@ -40,6 +42,8 @@ final class ExternalApiController
         private readonly EntryPayload $payload,
         private readonly WaitingEntries $waiting,
         private readonly EntryService $entries,
+        private readonly StockCounts $stock,
+        private readonly CodeBook $codes,
     ) {}
 
     public function products(Request $request): JsonResponse
@@ -176,6 +180,46 @@ final class ExternalApiController
         return response()->json(['data' => [
             'id' => $entry->public_id, 'status' => $entry->status, 'net_amount' => (string) $entry->net_amount,
         ]], 201);
+    }
+
+    /**
+     * ⭐ ডিপোর মজুদ — `POST /stock` (পরিকল্পনার গ-৫; নমুনা v6-এর পর্দা ২৭ "POST মজুদ")।
+     *
+     * ⓘ দিনশেষের ছবি: ডিপো, দিন, পণ্য ধরে পরিমাণ ([[StockCounts]])। একই দিনে আবার পাঠালে নতুনটা বসে — তাই একই পাঠানো দুবার এলেও
+     *   ক্ষতি নেই; তবু `Idempotency-Key` এন্ট্রির মতোই বাধ্যতামূলক (একই উত্তর ফেরে)।
+     * ⛔ মজুদ একটা ছবি, অপেক্ষায় রাখার মতো লেনদেন নয়: অচেনা কোড থাকলে পুরোটা ফেরে (422, কোন কোড), কোডগুলো মেলানোর তালিকায় ওঠে;
+     *   মেলানোর পরের পাঠানো সোজা বসে।
+     */
+    public function stock(Request $request): JsonResponse
+    {
+        $key = $this->need($request, 'stock');
+
+        DB::beginTransaction();
+        $keep = false;
+        try {
+            try {
+                $stock = $this->payload->resolveStock($request->all(), $key->distributor_id, $key);
+            } catch (CodesNotMapped $why) {
+                if (! $key->is_test) {
+                    $this->codes->remember($key, $why->missing);
+                    $keep = true;
+                }
+
+                return response()->json(['message' => __('sales_intel::connect.stock_codes'), 'test' => $key->is_test ?: null,
+                    'errors' => ['codes' => array_map(fn (array $m) => ['kind' => $m['kind'], 'code' => $m['code']], $why->missing)]], $key->is_test ? 200 : 422);
+            }
+            $r = $this->stock->record($key, $stock);
+            if ($key->is_test) {
+                return response()->json(['message' => __('sales_intel::connect.test_ok'), 'test' => true,
+                    'data' => ['status' => 'would_land', 'as_of' => $stock['as_of'], 'products' => $r['products']]], 200);
+            }
+            $keep = true;
+
+            return response()->json(['data' => ['status' => 'landed', 'as_of' => $stock['as_of'], 'products' => $r['products'], 'removed' => $r['removed']]], 201);
+        } finally {
+            // ⓘ পরীক্ষার চাবিতে কিছুই থাকে না; আসলে ভুল (422-এর যাচাই) হলেও আধা-লেখা থাকে না
+            $keep ? DB::commit() : DB::rollBack();
+        }
     }
 
     /**

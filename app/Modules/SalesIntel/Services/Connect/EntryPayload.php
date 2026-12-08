@@ -171,6 +171,63 @@ final class EntryPayload
         ];
     }
 
+    /**
+     * ⭐ ডিপোর মজুদ (পরিকল্পনার গ-৫) — এন্ট্রির একই কোড মেলানো, একই সীমা (ডিপো, "কবে থেকে", ব্র্যান্ড)।
+     *
+     * @param  array<string, mixed>  $in  distributor, as_of, lines[{product, qty, product_name?, barcode?}]
+     * @return array{distributor_id: int, as_of: string, lines: array<int, string>} পণ্যের id → পরিমাণ (একই পণ্য দুবার এলে যোগ)
+     *
+     * @throws ValidationException
+     * @throws CodesNotMapped
+     */
+    public function resolveStock(array $in, ?int $onlyDistributor, ApiKey $key): array
+    {
+        $this->key = $key;
+        $this->missing = [];
+
+        Validator::make($in, [
+            'as_of' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'distributor' => ['required', 'string', 'max:32'],
+            'distributor_name' => ['nullable', 'string', 'max:120'],
+            'distributor_phone' => ['nullable', 'string', 'max:32'],
+            'lines' => ['required', 'array', 'min:1', 'max:2000'],
+            'lines.*.product' => ['required', 'string', 'max:64'],
+            // ⓘ কেবল অঙ্ক আর একটা দশমিক বিন্দু — 1e3-এর মতো লেখা "numeric" পেরোয় কিন্তু bcmath-এ ভাঙে
+            'lines.*.qty' => ['required', 'numeric', 'min:0', 'max:999999999', 'regex:/^\d*\.?\d+$/'],
+            'lines.*.product_name' => ['nullable', 'string', 'max:120'],
+            'lines.*.barcode' => ['nullable', 'string', 'max:64'],
+        ])->validate();
+
+        if ($key->data_from !== null && $key->data_from->gt(\Illuminate\Support\Carbon::parse((string) $in['as_of']))) {
+            throw ValidationException::withMessages(['as_of' => __('sales_intel::connect.before_data_from', ['date' => $key->data_from->format('d-m-Y')])]);
+        }
+
+        $distributor = $this->find(Distributor::query()->where('is_active', true), null, $in['distributor'], 'distributor',
+            ['name' => $in['distributor_name'] ?? null, 'phone' => $in['distributor_phone'] ?? null]);
+        if ($distributor !== null && $onlyDistributor !== null && (int) $distributor->id !== $onlyDistributor) {
+            throw ValidationException::withMessages(['distributor' => __('sales_intel::connect.not_your_distributor')]);
+        }
+
+        $lines = [];
+        foreach (array_values((array) $in['lines']) as $i => $l) {
+            $product = $this->product($l, $i);
+            if ($product !== null && ! empty($key->brand_ids) && ! in_array((int) $product->brand_id, array_map('intval', (array) $key->brand_ids), true)) {
+                throw ValidationException::withMessages(["lines.{$i}.product" => __('sales_intel::connect.brand_not_allowed', ['code' => $product->code])]);
+            }
+            if ($product !== null) {
+                // ⓘ টাকা নয়, পরিমাণ — তবু float নয়: লেখা থেকে bcmath-এ যোগ
+                $lines[(int) $product->id] = bcadd($lines[(int) $product->id] ?? '0', (string) $l['qty'], 3);
+            }
+        }
+
+        if ($this->missing !== []) {
+            throw new CodesNotMapped(array_values($this->missing));
+        }
+        assert($distributor !== null);
+
+        return ['distributor_id' => (int) $distributor->id, 'as_of' => (string) $in['as_of'], 'lines' => $lines];
+    }
+
     /** বাইরের চাবি — কেবল এই এক ডাকের জন্য */
     private ?ApiKey $key = null;
 

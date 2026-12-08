@@ -64,8 +64,8 @@ class ApiKey extends Model
 
     public const KINDS = ['api', 'abos'];
 
-    /** কী করতে পারে — পড়া (পণ্য, ডিস্ট্রিবিউটর, দোকান) আর পাঠানো (ধরন ধরে) */
-    public const SCOPES = ['read', 'primary', 'secondary', 'delivery', 'return', 'collection'];
+    /** কী করতে পারে — পড়া (পণ্য, ডিস্ট্রিবিউটর, দোকান), পাঠানো (ধরন ধরে) আর ডিপোর মজুদ (পরিকল্পনার গ-৫) */
+    public const SCOPES = ['read', 'primary', 'secondary', 'delivery', 'return', 'collection', 'stock'];
 
     /**
      * ডিপোর সম্মতি (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬) — none = কোম্পানির নিজের সফটওয়্যার, কারো সম্মতি লাগে না;

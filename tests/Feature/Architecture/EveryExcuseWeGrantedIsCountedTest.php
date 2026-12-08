@@ -590,7 +590,10 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⓘ ৫৯২ → ৫৯৪ (৮ ডিসেম্বর ২০২৬, fe/si-standalone ধাপ ৪ — নমুনা v6 পর্দা ২৭-এর "GET SR" আর "GET আমার পাঠানোর ফল"; মালিকের স্থায়ী অনুমতিতে
     //   সমন্বয়কের ok, মালিককে জানানো): +২ EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD `api.sales_intel.ext.{team,results}` — একই বাইরের
     //   দরজা, নিজের API চাবি; team-এ scope read আর ডিপোর চাবিতে কেবল নিজের রুটের SR (ফোন নম্বর নয়); results কেবল নিজের চাবির পাঠানো।
-    private const CEILING = 594;
+    // ⓘ ৫৯৪ → ৫৯৫ (৮ ডিসেম্বর ২০২৬, fe/si-standalone ধাপ ৯ — পরিকল্পনার গ-৫ ডিপোর মজুদ, নমুনা v6 পর্দা ২৭ "POST মজুদ"; মালিকের স্থায়ী
+    //   অনুমতিতে সমন্বয়কের ok, মালিককে জানানো): +১ EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD `api.sales_intel.ext.stock.store` — একই
+    //   বাইরের দরজা, নিজের API চাবি, scope stock; ডিপোর চাবিতে কেবল নিজের ডিপো।
+    private const CEILING = 595;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

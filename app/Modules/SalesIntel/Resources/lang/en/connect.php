@@ -55,7 +55,9 @@ return [
         'delivery' => 'Send delivery',
         'return' => 'Send returns',
         'collection' => 'Send collections',
+        'stock' => 'Send depot stock',
     ],
+    'stock_codes' => 'Some stock codes are not known — nothing was saved. The codes are now on the "Code matching" list; send again once they are matched.',
     // Screen 20 — ABOS link
     'link_info' => 'A distributor who runs ABOS sends their "bought from the company" as primary, "sold to shops" as IMS and "paid to the company" as collection — on their own at day end, no SR typing. When the two places disagree, both are shown side by side.',
     'link_new' => 'Link a distributor',

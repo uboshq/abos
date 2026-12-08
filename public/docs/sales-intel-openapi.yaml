@@ -192,6 +192,61 @@ paths:
         "409": { description: "Same Idempotency-Key with different content" }
         "422": { description: "Wrong data — the message says which field (a future date, a date before the depot's first shared date, a brand not shared …)" }
         "429": { description: "Sends per day reached (Retry-After) or too many calls a minute" }
+  /stock:
+    post:
+      summary: Send the depot's day-end stock (scope stock)
+      description: |
+        A picture of one day: depot × day × product. Sending the same day again replaces this key's picture for that day
+        (products not sent again are removed). Stock is a picture, not a transaction: if any code is unknown nothing is
+        saved (422 with the codes), and the codes go to the "code matching" list; send again once they are matched.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, maxLength: 64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [distributor, as_of, lines]
+              properties:
+                distributor: { type: string, maxLength: 32 }
+                distributor_name: { type: string, maxLength: 120 }
+                distributor_phone: { type: string, maxLength: 32 }
+                as_of: { type: string, format: date, description: "the day the stock is counted for; a future day is refused" }
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 2000
+                  items:
+                    type: object
+                    required: [product, qty]
+                    properties:
+                      product: { type: string, maxLength: 64 }
+                      product_name: { type: string, maxLength: 120 }
+                      barcode: { type: string, maxLength: 64 }
+                      qty: { type: [number, string], description: "≥ 0; digits and one decimal point only (no 1e3). The same product twice is added up. 0 = none left" }
+      responses:
+        "200": { description: "Test key only — the answer it would get; nothing kept" }
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      status: { const: landed }
+                      as_of: { type: string, format: date }
+                      products: { type: integer }
+                      removed: { type: integer, description: "products this key sent earlier for the same day and not now" }
+        "401": { $ref: "#/components/responses/NoKey" }
+        "403": { $ref: "#/components/responses/NotAllowed" }
+        "409": { description: "Same Idempotency-Key with different content" }
+        "422":
+          description: Wrong data, or unknown codes (errors.codes lists them; nothing was saved)
+        "429": { description: "Sends per day reached (Retry-After) or too many calls a minute" }
 webhooks:
   entryNews:
     post:

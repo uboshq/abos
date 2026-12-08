@@ -44,4 +44,6 @@ Route::prefix('v1/sales-intel/ext')
         Route::get('/team', [ExternalApiController::class, 'team'])->name('ext.team');
         Route::get('/results', [ExternalApiController::class, 'results'])->name('ext.results');
         Route::post('/entries', [ExternalApiController::class, 'store'])->middleware(RemembersAPhoneWrite::class.':required')->name('ext.entries.store');
+        // ⭐ ডিপোর মজুদ (পরিকল্পনার গ-৫) — দিনশেষের ছবি
+        Route::post('/stock', [ExternalApiController::class, 'stock'])->middleware(RemembersAPhoneWrite::class.':required')->name('ext.stock.store');
     });
