@@ -53,9 +53,4 @@
 # সারি অভিযোগ।
 
 parameters:
-	ignoreErrors:
-		-
-			message: '#^Strict comparison using \=\=\= between numeric\-string&uppercase\-string and '''' will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Modules/Sales/Services/DeliveryChallanService.php
+	ignoreErrors: []
