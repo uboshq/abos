@@ -45,6 +45,6 @@
         <x-ui.table :rows="$prints" :grand="$grand ?? []" :columns="$columns" :empty="__('accounts::cheque_print.log_none')" />
     </div>
 
-    <div class="mt-3">{{ $prints->links() }}</div>
+    <div class="mt-3"><x-ui.pager :rows="$prints" /></div>
     <x-ui.list-totals :rows="$prints" :grand="$grand ?? []" :columns="$columns" />
 </x-layouts.app>

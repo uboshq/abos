@@ -73,7 +73,7 @@
 
              ⓘ ফোনে স্ট্যাটাস বার লুকানো থাকে, ওখানে নিচের নেভিগেশন —
              তাই দুই মাপে দুই ফাঁক। --}}
-        <div data-look-listfoot
+        <div data-look-listfoot role="region" aria-label="{{ __('core.a11y.list_totals') }}"
              class="sticky bottom-(--spacing-bottom-nav) z-[3] flex flex-wrap items-center
                     gap-x-5 gap-y-1 border-t border-(--color-border)
                     bg-(--color-surface-card) px-3 py-1.5 text-2xs
@@ -114,5 +114,41 @@
                 </span>
             @endif
         </div>
+    @endif
+@endif
+
+{{-- ⭐ পথ-রেখা (breadcrumb) — মডিউল › দল › পাতা (মালিক, ৫–৬ ডিসেম্বর ২০২৬: "ইন্টারন্যাশনাল স্ট্যান্ডার্ডে কিন্তু ব্রেডক্রাম থাকে";
+     নমুনা "ABOS-নেভি-নমুনা (৬ ডিসেম্বর ২০২৬)")। প্রতিটা ধাপ চাপা যায়: মডিউল → তার প্রথম পাতা, দল → দলের প্রথম পাতা; শেষ ধাপ এই পাতা।
+     ⓘ দলের নাম মেনুরই ([[MenuLook::forRows()]]) — পথ আর মেনু কখনো আলাদা কথা বলে না। কোনো মডিউলের পাতা না হলে (হোম) কিছু আঁকে না।
+     ⛔ এক-লাইনের php-নির্দেশ নয় — এই ফাইলে php-ব্লক আছে ([[blade-inline-php-swallowed-3-dec]])। --}}
+@if ($region === 'page-head')
+    @php
+        $crumbModule = collect($menu ?? [])->first(fn ($m) => collect($m['groups'] ?? [])->flatten(1)->contains('active', true));
+        $crumbRows = $crumbModule ? \App\Core\Navigation\MenuLook::arrange((string) $crumbModule['code'], collect($crumbModule['groups'])->flatten(1)->values()->all()) : [];
+        $crumbLooks = $crumbModule ? \App\Core\Navigation\MenuLook::forRows((string) $crumbModule['code'], $crumbRows) : [];
+        $crumbAt = collect($crumbRows)->search(fn ($r) => (bool) ($r['active'] ?? false));
+        $crumbGroup = null;
+        $crumbGroupUrl = null;
+        if ($crumbAt !== false && ($crumbLooks[$crumbAt]['kind'] ?? 'start') !== 'start') {
+            $crumbGroup = $crumbLooks[$crumbAt]['name'];
+            foreach ($crumbRows as $crumbI => $crumbRow) {
+                if (($crumbLooks[$crumbI]['kind'] ?? null) === $crumbLooks[$crumbAt]['kind'] && $crumbRow['url']) {
+                    $crumbGroupUrl = $crumbRow['url'];
+                    break;
+                }
+            }
+        }
+        $crumbModuleUrl = collect($crumbRows)->firstWhere('url', '!==', null)['url'] ?? null;
+    @endphp
+    @if ($crumbModule && $crumbAt !== false)
+        <nav class="print-hide" data-navy-crumbs aria-label="{{ __('core.a11y.breadcrumb') }}">
+            <ol>
+                <li>@if ($crumbModuleUrl)<a href="{{ $crumbModuleUrl }}">{{ $crumbModule['label'] }}</a>@else<span>{{ $crumbModule['label'] }}</span>@endif</li>
+                @if ($crumbGroup)
+                    <li><span class="navy-crumb-sep" aria-hidden="true"><x-ui.licon name="chevron-right" :size="13" /></span>@if ($crumbGroupUrl && $crumbGroupUrl !== $crumbRows[$crumbAt]['url'])<a href="{{ $crumbGroupUrl }}">{{ $crumbGroup }}</a>@else<span>{{ $crumbGroup }}</span>@endif</li>
+                @endif
+                <li><span class="navy-crumb-sep" aria-hidden="true"><x-ui.licon name="chevron-right" :size="13" /></span><span aria-current="page">{{ $crumbRows[$crumbAt]['label'] }}</span></li>
+            </ol>
+        </nav>
     @endif
 @endif

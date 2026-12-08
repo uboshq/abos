@@ -1,5 +1,5 @@
         {{-- ⓘ আটকে থাকা (sticky) এখন মোড়কের — ক্রেতা আর বিলের মোট একসাথে ([[direct/index]] `ds-side`) --}}
-        <aside class="ds-gold {{ ($abosLook ?? false) ? 'ds-tot-abos' : '' }} flex flex-col self-start overflow-hidden rounded-(--radius-card) border
+        <aside class="ds-gold {{ 'ds-tot-abos' }} flex flex-col self-start overflow-hidden rounded-(--radius-card) border
                       border-(--color-border) bg-(--color-surface-selected) shadow-sm">
 
             <div class="min-h-0 flex-1 overflow-y-auto">
@@ -16,7 +16,7 @@
 
                  ⚠️ উপরের `pt-3` রাখা হয়েছে: ওখানে প্যানেলের কিনারা, আর
                  কিনারা ঘেঁষা লেখা সস্তা দেখায়। --}}
-            @if (($abosLook ?? false))<div class="ds-tot-card">@endif
+            <div class="ds-tot-card">
             <div class="space-y-1 px-3 pt-3 pb-1 text-2xs">
                 {{--
                     ── বিলের মোট টাকা — প্যানেলের মাথায়, বড় করে ────────────
@@ -60,7 +60,7 @@
                 </div>
 
                 @if ($show['sub_total'])
-                    <x-sales::panel-row :label="($abosLook ?? false) ? __('sales::field.v2_sub_total') : __('sales::field.sub_total_no_vat')" data-row="sub" tone="w">
+                    <x-sales::panel-row :label="__('sales::field.v2_sub_total') " data-row="sub" tone="w">
                         <span class="num" x-text="'৳' + money(subTotal)"></span>
                     </x-sales::panel-row>
                 @endif
@@ -89,7 +89,7 @@
                     **টাকা** পাঠায়, শতাংশ নয়। পর্দা হিসাব করে, সার্ভার
                     আগের মতোই টাকা পায় — উপহারের সাথে একই কৌশল।
                 --}}
-                <x-sales::panel-row :label="($abosLook ?? false) ? __('sales::field.v2_bill_discount') : __('sales::field.discount_amount')" data-row="disc" tone="l">
+                <x-sales::panel-row :label="__('sales::field.v2_bill_discount') " data-row="disc" tone="l">
                     <span class="flex flex-1 items-center gap-2">
                         <input type="text" inputmode="decimal" x-model="discountInput"
                                placeholder="{{ __('sales::field.amount_or_pct') }}"
@@ -294,7 +294,7 @@
                     </x-sales::panel-row>
                 </div>
 
-                <x-sales::panel-row :label="($abosLook ?? false) ? __('sales::field.v2_total_payable') : __('sales::field.net_payable')" data-row="pay" strong tone="net">
+                <x-sales::panel-row :label="__('sales::field.v2_total_payable') " data-row="pay" strong tone="net">
                     <span class="num text-sm" x-text="'৳' + money(netPayable)"></span>
                 </x-sales::panel-row>
 
@@ -319,12 +319,12 @@
                         <span class="num" x-text="$num(deposit) > 0 ? '৳' + money(deposit) : '—'"></span>
                     </x-sales::panel-row>
                     {{-- ⭐ কোন পথে কত — "টাকা নিন"-এর বিস্তারিত এখানেই (মালিক, ২৬ নভেম্বর ২০২৬) --}}
-                    @if (($abosLook ?? false))
+                    
                         <div class="ds-dep-sub" x-show="deposits.length > 0" x-cloak x-text="depositBreakdown" data-deposit-breakdown></div>
-                    @endif
+                    
                 @endif
 
-                <x-sales::panel-row :label="($abosLook ?? false) ? __('sales::field.v2_bill_left') : __('sales::field.invoice_due')" data-row="bal" strong tone="due">
+                <x-sales::panel-row :label="__('sales::field.v2_bill_left') " data-row="bal" strong tone="due">
                     <span class="num" x-text="'৳' + money(invoiceDue)"></span>
                 </x-sales::panel-row>
 
@@ -410,7 +410,7 @@
                     <span class="text-2xs font-semibold uppercase tracking-wide"
                           x-text="outstanding < 0
                             ? @js(__('sales::field.advance'))
-                            : @js(($abosLook ?? false) ? __('sales::field.total_owed') : __('sales::field.due'))"></span>
+                            : @js(__('sales::field.total_owed') )"></span>
 
                     <span class="num text-sm font-bold"
                           x-text="'৳' + money($abs(outstanding))"></span>
@@ -447,7 +447,7 @@
                     </template>
 
                     {{-- ABOS-এ সীমা থাকলে "আরো ৳…" দাগের পাশেই (নমুনা) — এই সারি কেবল সীমা না থাকলে ("বাকি বন্ধ") --}}
-                    <div class="ds-limit flex items-center justify-between gap-2" @if (($abosLook ?? false)) x-show="! hasCreditLimit" @endif>
+                    <div class="ds-limit flex items-center justify-between gap-2"  x-show="! hasCreditLimit" >
                         <span class="text-(--color-ink-muted)">
                             {{ __('sales::field.credit_left') }}
                         </span>
@@ -469,18 +469,21 @@
                         </template>
                     </div>
 
-                    @if (($abosLook ?? false))
+                    
                         <template x-if="hasCreditLimit">
                             <div class="ds-cbar" data-credit-bar>
                                 <div class="ds-cbar-l">
-                                    <span>{{ __('sales::field.credit_limit') }} <b class="num" x-text="creditLimitText"></b></span>
+                                    {{-- ⓘ সীমার সংখ্যা সুইচ মানে (`sales.field_credit_limit`) — গ্রাহকের টাইলের মতোই; দাগ আর "আরো ৳…" থাকে (রিলিজ ১.৪.০, Mac) --}}
+                                    @if ($show['credit_limit'] ?? true)
+                                        <span>{{ __('sales::field.credit_limit') }} <b class="num" x-text="creditLimitText"></b></span>
+                                    @endif
                                     <span><b class="num" x-text="creditUsedPct + '%'"></b> {{ __('sales::field.credit_used') }} · {{ __('sales::field.credit_left_more') }} <span class="num" x-text="creditLeftText"></span></span>
                                 </div>
                                 <div class="ds-cbar-t" role="meter" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="creditUsedPct"
                                      aria-label="{{ __('sales::field.credit_used') }}"><i :style="creditBarStyle" :class="creditBarTone"></i></div>
                             </div>
                         </template>
-                    @endif
+                    
 
                     <template x-if="hasCreditLimit && creditOver > 0">
                         <div class="flex items-center justify-between gap-2 rounded-(--radius-field)
@@ -502,32 +505,13 @@
                 ৳-চিহ্ন খুঁজে খুঁজে আলাদা করত।
             --}}
             {{-- ⭐ টালিতে, পাশাপাশি — মালিকের নমুনা, ৪ অক্টোবর ২০২৬ ("evabe bosiyecho?") --}}
-            @if (($abosLook ?? false))</div>{{-- ds-tot-card --}}@endif
+            </div>{{-- ds-tot-card --}}
             {{-- ⓘ ABOS-এর রূপে চার সারাংশ-বাক্স নেই — তালিকার নিচে "সর্বমোট" সারিতে (মালিক, ২৬ নভেম্বর ২০২৬) --}}
-            @unless (($abosLook ?? false))
-            <div class="grid gap-1.5 border-t border-(--color-border) bg-(--color-surface-sunken) px-3 py-2"
-                 style="grid-template-columns: repeat(auto-fit, minmax(0, 1fr))" data-count-tiles>
-                @foreach ([
-                    ['label' => 'sales::field.total_item', 'expr' => 'counts.totalItem', 'on' => 'total_item'],
-                    ['label' => 'sales::field.total_sales_qty', 'expr' => 'counts.totalSalesQty', 'on' => 'sales_qty'],
-                    ['label' => 'sales::field.total_free_qty', 'expr' => 'counts.totalFreeQty', 'on' => 'free_qty_total'],
-                    ['label' => 'sales::field.total_free_plus_sales', 'expr' => 'counts.totalQty', 'on' => 'total_qty'],
-                ] as $row)
-                    @if ($show[$row['on']])
-                        <div class="min-w-0 rounded-(--radius-field) border border-(--color-border)
-                                    bg-(--color-surface-card) px-1 py-1 text-center" data-tile="{{ $row['on'] }}">
-                            <span class="block text-2xs leading-tight text-(--color-ink-muted)">{{ __($row['label']) }}</span>
-                            <span class="num block text-sm font-bold text-(--color-ink)"
-                                  x-text="{{ $row['expr'] }} || '0'"></span>
-                        </div>
-                    @endif
-                @endforeach
-            </div>
-            @endunless
+            
 
             {{-- ⭐ গাড়ি ও ভাড়া · ডেলিভারি · মন্তব্য — বোতামের ঠিক উপরে, এক লাইনে একটা; চাপলে নিজের পপ-আপ
                  (মালিক, ২৬ নভেম্বর ২০২৬: নিচের চার কার্ডের বদলে) --}}
-            @if (($abosLook ?? false))
+            
                 {{-- ⭐ গাড়ি ও ভাড়া আলাদা আলাদা লাইনে — গাড়ি · চালক · পরিবহন · ভাড়া আর কে দেবে (মালিক, ২৬ নভেম্বর ২০২৬) --}}
                 {{-- 🚚 v2 (নমুনা ২৭ নভেম্বর): "মাল পৌঁছানো ও খরচ" — রঙিন টাইল, প্রতিটা চাপলে নিজের পপআপ (আগের লাইনগুলোর বদলে) --}}
                 <div class="ds-cost" data-counter-details>
@@ -556,7 +540,7 @@
                         <span class="ds-cv ds-cv-text" :title="noteText" x-text="noteTileText"></span>
                     </button>
                 </div>
-            @endif
+            
 
             </div>
 
@@ -628,11 +612,11 @@
                      সারি ২ "খসড়া রাখুন, খসড়া খুলুন, আবার ছাপুন, বিল বাতিল"; সারি ৩ "নিশ্চিত করুন" একা, পুরো প্রস্থে।
                      ⓘ "দাম দেখুন" এখানে নেই — ক্রেতার ঘরের নিচে, মন্তব্যের লাইনের একদম ডানে ([[direct/partials/party]])। --}}
                 {{-- ⭐ ABOS-এর রূপে ৯টা বোতাম, তিনটা করে — "মন্তব্য" যোগ, "খসড়া রাখুন" আর "ফেরত নিন" জায়গা বদল (মালিক, ২৬ নভেম্বর ২০২৬) --}}
-                <div class="grid {{ ($abosLook ?? false) ? 'grid-cols-3' : 'grid-cols-4' }} gap-1" data-counter-buttons>
+                <div class="grid {{ 'grid-cols-3' }} gap-1" data-counter-buttons>
                     @if ($show['deposit'])
                     <button type="button" @click="openPanel('deposit')" class="ds-b8 ds-b8-success" data-counter-button="deposit"
                             :class="panel === 'deposit' ? 'is-on' : ''">
-                        @if (($abosLook ?? false))<x-ui.licon name="banknote" :size="18" />@endif
+                        <x-ui.licon name="banknote" :size="18" />
                         <span>{{ __('sales::field.btn_money') }}</span>
                         <small>F2</small>
                     </button>
@@ -640,61 +624,54 @@
                     @if ($show['transport'])
                     <button type="button" @click="openPanel('transport')" class="ds-b8 ds-b8-pending" data-counter-button="transport"
                             :class="panel === 'transport' ? 'is-on' : ''">
-                        @if (($abosLook ?? false))<x-ui.licon name="truck" :size="18" />@endif
+                        <x-ui.licon name="truck" :size="18" />
                         <span>{{ __('sales::field.btn_transport') }}</span>
                         <small>F4</small>
                     </button>
                     @endif
                     <button type="button" @click="openPanel('delivery')" class="ds-b8 ds-b8-inventory" data-counter-button="delivery"
                             :class="panel === 'delivery' ? 'is-on' : ''">
-                        @if (($abosLook ?? false))<x-ui.licon name="package" :size="18" />@endif
+                        <x-ui.licon name="package" :size="18" />
                         <span>{{ __('sales::field.btn_delivery') }}</span>
                         <small><span x-text="'F7 · ' + deliveryModeLabel"></span></small>
                     </button>
-                    @unless (($abosLook ?? false))
-                    <button type="button" @click="openPanel('return')" class="ds-b8 ds-b8-draft" data-counter-button="return"
-                            :class="panel === 'return' ? 'is-on' : ''">
-                        @if (($abosLook ?? false))<x-ui.licon name="undo-2" :size="18" />@endif
-                        <span>{{ __('sales::field.btn_return') }}</span>
-                        <small>F9</small>
-                    </button>
-                    @endunless
+                    
 
                     {{-- সারি ২ — "খসড়া রাখুন" ফর্মের নিজের submit (নাম আর মান কেবল চাপলে যায় — নিচের ব্যাখ্যা দেখুন) --}}
                     <button type="submit" name="save_as_draft" value="1" class="ds-b8 ds-b8-grey bg-(--color-border-strong)" data-counter-button="save_draft"
                             :disabled="! canConfirm">
-                        @if (($abosLook ?? false))<x-ui.licon name="archive" :size="18" />@endif
+                        <x-ui.licon name="archive" :size="18" />
                         <span>{{ __('sales::action.save_draft') }}</span>
                     </button>
-                    @if (($abosLook ?? false))
+                    
                     <button type="button" @click="openPanel('note')" class="ds-b8 ds-b8-info" data-counter-button="note"
                             :class="panel === 'note' ? 'is-on' : ''">
-                        @if (($abosLook ?? false))<x-ui.licon name="file-text" :size="18" />@endif
+                        <x-ui.licon name="file-text" :size="18" />
                         <span>{{ __('sales::field.note') }}</span>
                         <small x-show="noteText !== ''" x-cloak>✓</small>
                     </button>
                     <button type="button" @click="openPanel('return')" class="ds-b8 ds-b8-draft" data-counter-button="return"
                             :class="panel === 'return' ? 'is-on' : ''">
-                        @if (($abosLook ?? false))<x-ui.licon name="undo-2" :size="18" />@endif
+                        <x-ui.licon name="undo-2" :size="18" />
                         <span>{{ __('sales::field.btn_return') }}</span>
                         <small>F9</small>
                     </button>
-                    @endif
+                    
                     <button type="button" @click="openPanel('drafts')" class="ds-b8 ds-b8-neutral" data-counter-button="drafts"
                             :class="panel === 'drafts' ? 'is-on' : ''">
-                        @if (($abosLook ?? false))<x-ui.licon name="folder-open" :size="18" />@endif
+                        <x-ui.licon name="folder-open" :size="18" />
                         <span>{{ __('sales::field.btn_drafts') }}</span>
                         <small>F6</small>
                     </button>
                     <button type="button" @click="openPanel('reprint')" class="ds-b8 ds-b8-neutral" data-counter-button="reprint"
                             :class="panel === 'reprint' ? 'is-on' : ''">
-                        @if (($abosLook ?? false))<x-ui.licon name="printer" :size="18" />@endif
+                        <x-ui.licon name="printer" :size="18" />
                         <span>{{ __('sales::field.btn_reprint') }}</span>
                         <small>F8</small>
                     </button>
                     <button type="button" @click="openPanel('cancel')" class="ds-b8 ds-b8-danger" data-counter-button="cancel"
                             :class="panel === 'cancel' ? 'is-on' : ''">
-                        @if (($abosLook ?? false))<x-ui.licon name="circle-x" :size="18" />@endif
+                        <x-ui.licon name="circle-x" :size="18" />
                         <span>{{ __('sales::field.btn_cancel') }}</span>
                         <small>Ctrl+X</small>
                     </button>
@@ -755,13 +732,13 @@
                      ডেলিভারি প্রসেসিংয়ে, নয়তো চালান বা বিল ছাপার আগে পপআপে ([[RequireTransportBeforePrint]])। --}}
                 {{-- ⭐ সারি ৩ — "নিশ্চিত করুন" একা, পুরো প্রস্থে (মালিক, ৪ অক্টোবর ২০২৬)। "খসড়া রাখুন" উপরে, সারি ২-এ। --}}
                 {{-- ✓/⚠ নমুনার .ok লাইন — বোতাম ধূসর কেন, বা সব ঠিক (v2 A6, কেবল ABOS-এর রূপে) --}}
-                @if (($abosLook ?? false))
+                
                     <p class="ds-okline" :class="confirmProblem ? 'is-bad' : ''" role="status" aria-live="polite" data-confirm-line>
                         <span x-show="! confirmProblem"><x-ui.licon name="circle-check-big" :size="15" /></span>
                         <span x-show="confirmProblem" x-cloak><x-ui.licon name="triangle-alert" :size="15" /></span>
                         <span x-text="confirmLine"></span>
                     </p>
-                @endif
+                
                 <div class="mt-2 grid grid-cols-1 gap-2">
                     {{-- ⭐ `data-opens-print` — চাপার মুহূর্তে ছাপার ট্যাব খোলে, কাউন্টার এখানেই থাকে (মালিক, ২৩ নভেম্বর ২০২৬; [[print-tab.js]]) --}}
                     <x-ui.button type="submit" tone="primary" class="py-2" x-ref="confirm" data-overview-trigger data-opens-print

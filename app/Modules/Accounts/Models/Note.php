@@ -64,14 +64,20 @@ class Note extends Model implements Drillable
     public const TYPES = [self::TYPE_CN => self::CREDIT, self::TYPE_CDN => self::DEBIT, self::TYPE_DN => self::DEBIT];
 
     /**
-     * ভাগ => যে পক্ষগুলো চলে (প্রথমটা আগে থেকে বাছা)। ⓘ "অন্য পক্ষ" = ব্যক্তি; সরবরাহকারীকে ক্রেডিট নোট পুরনো নিয়মেই চলে।
+     * ভাগ => যে পক্ষগুলো চলে (প্রথমটা আগে থেকে বাছা)।
+     *
+     * ⭐ তিন ভাগেই সব পক্ষ — মালিক, ২ ডিসেম্বর ২০২৬: ডেবিট নোটে কেবল সরবরাহকারী আর ব্যক্তি, ক্রেডিট নোটে তার সাথে ডিলার — কম; পরিশোধ
+     *   ভাউচারের মতো কোম্পানির সব পক্ষ চাই (প্রিন্সিপাল ও অন্য সরবরাহকারী, পরিবহনকারী-হাম্মালি-সেবাদাতা, কর্মী, ব্যক্তি)।
+     *   ⓘ পক্ষের তালিকা ভাউচারের একই উৎস থেকে ([[NoteAccounts::partyOptions()]] → [[PartyRegistry::forPicker()]]), আর কোনো ঘোষিত পক্ষ
+     *   এখানে বাদ পড়লে পাহারা লাল ([[ANoteOffersEveryPartyTheVoucherOffersTest]]) — দুই তালিকা আর আলাদা হয় না।
      *
      * @var array<string, list<string>>
      */
     public const TYPE_KINDS = [
-        self::TYPE_CN => [self::KIND_CUSTOMER, self::KIND_SUPPLIER, self::KIND_PERSON],
+        self::TYPE_CN => [self::KIND_CUSTOMER, self::KIND_SUPPLIER, self::KIND_SERVICE_PROVIDER, self::KIND_EMPLOYEE, self::KIND_PERSON],
+        // ⓘ ডেবিটের দুই কাগজ: গ্রাহকেরটা নিজের (মূসক-৬.৮, [[TYPE_CDN]]), বাকি সব পক্ষের সরবরাহকারী-পাশের ডেবিট নোট — সেবা নিজেই ধরন দেখে ভাগ বসায়
         self::TYPE_CDN => [self::KIND_CUSTOMER, self::KIND_PERSON],
-        self::TYPE_DN => [self::KIND_SUPPLIER, self::KIND_PERSON],
+        self::TYPE_DN => [self::KIND_SUPPLIER, self::KIND_SERVICE_PROVIDER, self::KIND_EMPLOYEE, self::KIND_PERSON],
     ];
 
     /**
@@ -106,11 +112,15 @@ class Note extends Model implements Drillable
 
     public const KIND_PERSON = 'person';
 
+    /** ⭐ কর্মী — ২ ডিসেম্বর ২০২৬; খাতার `employee` পক্ষ (অগ্রিম, বেতনের দেনা) */
+    public const KIND_EMPLOYEE = 'employee';
+
     /** ধরন => খাতার `party_type` */
     public const KINDS = [
         self::KIND_CUSTOMER => 'customer',
         self::KIND_SUPPLIER => 'supplier',
         self::KIND_SERVICE_PROVIDER => 'supplier',
+        self::KIND_EMPLOYEE => 'employee',
         self::KIND_PERSON => 'person',
     ];
 

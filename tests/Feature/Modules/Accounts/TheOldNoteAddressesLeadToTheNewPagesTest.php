@@ -54,8 +54,12 @@ final class TheOldNoteAddressesLeadToTheNewPagesTest extends TestCase
         $this->get(route('accounts.note.create', ['direction' => Note::CREDIT]))
             ->assertStatus(301)->assertRedirect(route('accounts.note.cn.create'));
 
-        // ⓘ ভাগে না চলা ধরন পথে থাকে না — সেবাদাতা ডেবিট নোটে নেই
+        // ⭐ ২ ডিসেম্বর ২০২৬ থেকে সেবাদাতা ডেবিট নোটে আছে (মালিক: সব পক্ষ, [[ANoteOffersEveryPartyTheVoucherOffersTest]]) — ধরনটা পথে থাকে
         $this->get(route('accounts.note.create', ['direction' => Note::DEBIT, 'kind' => Note::KIND_SERVICE_PROVIDER]))
+            ->assertStatus(301)->assertRedirect(route('accounts.note.dn.create', ['kind' => Note::KIND_SERVICE_PROVIDER]));
+
+        // ⓘ ভাগে না চলা ধরন পথে থাকে না — অচেনা ধরন বাদ পড়ে
+        $this->get(route('accounts.note.create', ['direction' => Note::DEBIT, 'kind' => 'nobody']))
             ->assertStatus(301)->assertRedirect(route('accounts.note.dn.create'));
     }
 

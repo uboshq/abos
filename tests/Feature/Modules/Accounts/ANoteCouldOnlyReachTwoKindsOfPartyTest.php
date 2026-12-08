@@ -79,7 +79,8 @@ final class ANoteCouldOnlyReachTwoKindsOfPartyTest extends TestCase
 
         /*
          * ⓘ ফর্মের "আগে থেকে বাছা খাত" দাবিটা গেল — নকশা v5 (২৩ নভেম্বর ২০২৬): নতুন ফর্মে পক্ষের খাত/অন্য পাশের বাছাই নেই, সারির
-         * ছক; আর নোটের তিন পাতায় সেবাদাতা ধরন নেই ([[Note::TYPE_KINDS]])। পুরনো এক-অঙ্কের পথ (API) সেবাদাতায় আগের মতোই চলে — নিচে।
+         * ছক। ⭐ ২ ডিসেম্বর ২০২৬ থেকে নোটের পাতায় সেবাদাতা (পরিবহনকারী, হাম্মালি …) আর কর্মীও আছে ([[Note::TYPE_KINDS]],
+         * [[ANoteOffersEveryPartyTheVoucherOffersTest]])। পুরনো এক-অঙ্কের পথ (API) সেবাদাতায় আগের মতোই চলে — নিচে।
          */
         $this->assertSame($this->id(StandardChart::TRANSPORT_PAYABLE),
             (int) app(\App\Modules\Accounts\Services\NoteAccounts::class)->defaultControl(Note::KIND_SERVICE_PROVIDER, (int) $provider->id),

@@ -99,6 +99,16 @@
             @endforeach
         </form>
 
+        {{-- ⭐ লিকুইড গ্লাসে কাচের নিয়ন্ত্রণ — ছবি আর কাচ (মালিক, ২ ডিসেম্বর ২০২৬; [[shell/glass-controls]]) --}}
+        @if (\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen($user?->ui)) === 'glass')
+            <x-shell.glass-controls />
+        @endif
+
+        {{-- ⭐ Material রূপে রঙের ধাঁচ — বেগুনি ডিফল্ট, Google নীল, সবুজ … (মালিক, ৩ ডিসেম্বর ২০২৬; [[shell/material-colors]]) --}}
+        @if (\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen($user?->ui)) === 'material')
+            <x-shell.material-colors />
+        @endif
+
         {{-- পূর্ণপর্দা — বারের বোতামের একই যন্ত্র ([[fullscreenToggle]]) --}}
         <button type="button" role="menuitem" class="{{ $row }}" data-menu-fullscreen
                 x-data="fullscreenToggle" x-init="sync()" @fullscreenchange.document="sync()" @click="toggle()">
@@ -166,5 +176,13 @@
                 {{ __('core.action.logout') }}
             </button>
         </form>
+
+        {{-- ⭐ Material আর Liquid Glass-এ নিচের বার নেই (Google/Apple-এর অ্যাপে পাতার নিচে বার থাকে না) — পরিচয় আর স্বত্বের লাইন
+             তাই এখানে, প্রোফাইল মেনুর একদম নিচে ছোট লেখায়, Google-এর অ্যাকাউন্ট মেনুর মতো (মালিক, ৩ ডিসেম্বর ২০২৬: "ওকে, এরকম করেই") --}}
+        @if (in_array(\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen($user?->ui)), ['material', 'glass'], true))
+            <p class="border-t border-(--color-border) px-3 py-2 text-2xs text-(--color-ink-muted)" data-menu-legal>
+                Powered by <b class="font-semibold">UNIVER BANGLADESH</b><br>© {{ now()->year }} {{ __('core.brand.rights') }}
+            </p>
+        @endif
     </div>
 </div>

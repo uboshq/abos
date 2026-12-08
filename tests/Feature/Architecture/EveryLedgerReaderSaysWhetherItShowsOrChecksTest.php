@@ -34,6 +34,8 @@ final class EveryLedgerReaderSaysWhetherItShowsOrChecksTest extends TestCase
 
     /** @var array<string, string> দেখায় — দেখার শাখা মানবে (ধাপ খ) */
     private const SHOWS = [
+        'app/Modules/Accounts/Http/Controllers/VoucherController.php' => 'জার্নালের "পোস্টের আগে ও পরে জের" (মালিকের ok, ২ ডিসেম্বর ২০২৬) — '
+            .'কেবল দেখানো, balanceInView() দিয়ে দেখার শাখা ধরে; পোস্টিং নিজে PostingEngine-এ, এখানে নয়',
         'app/Modules/Accounts/Support/PartyStatement.php' => 'লেজার (হিসাব বিবরণী, মালিক ১৫ নভেম্বর ২০২৬) — দলের পাতার খাতার হুবহু: দেখার শাখা ধরে '
             .'(ViewedBranch::narrow), তাই শেষ জের পাতার বকেয়া/দেনার সমান; অপর পাশের নাম খুঁজতে একই কাগজের সারি — কেবল নাম, অঙ্ক নয়',
         'app/Modules/Accounts/Dashboard/AccountsBoard.php' => 'হিসাবের বোর্ড (মালিকের চূড়ান্ত নমুনা, ১০ নভেম্বর ২০২৬ রাত) — আয়-ব্যয়, জের, খাতের যোগ সবই দেখার শাখা ধরে '
@@ -121,6 +123,7 @@ final class EveryLedgerReaderSaysWhetherItShowsOrChecksTest extends TestCase
         'app/Core/Engines/Posting/PostingEngine.php' => 'খাতায় লেখা — পোস্টিং',
         'app/Core/Security/LedgerChain.php' => 'খাতার সিল — প্রতিটা সারি দেখতেই হয়',
         'app/Console/Commands/HandLoanParty.php' => 'পুরনো হাতধারের ভাউচারে নাম বসানো — একটা কাগজের নিজের খোলা দাখিলা উল্টে আবার বসায়, গোটা কোম্পানি ধরে; দেখার শাখা খাটলে অন্য শাখার সারি বাদ পড়ত (৫ অক্টোবর ২০২৬)',
+        'app/Console/Commands/CustomerReceiptAccount.php' => 'বাগে ভুল খাতে বসা গ্রাহকের রসিদ — খোলা দাখিলা পড়ে উল্টে একই দিনে ঠিক খাতে (লাইভ, ৪ ডিসেম্বর ২০২৬)',
         'app/Core/Services/RevisionKeeper.php' => 'সংশোধনের আগে-পরের ছবি — একটা কাগজের নিজের খোলা দাখিলা, গোটা কোম্পানি ধরে; দেখার শাখা খাটলে অন্য শাখার সারি "আগে" থেকে বাদ পড়ত (৩ অক্টোবর ২০২৬)',
         'app/Core/Services/LedgerBalances.php' => 'মূল উপকরণ — ডাকার জন ঠিক করে শাখা',
         'app/Models/Company.php' => 'কোম্পানিতে পোস্টিং আছে কি না',

@@ -220,7 +220,7 @@
 
     </x-ui.filter-layout>
 
-    {{ $users->links() }}
+    <x-ui.pager :rows="$users" />
     <x-ui.list-totals :rows="$users" />
 
 </x-layouts.app>

@@ -20,15 +20,20 @@ import { stockPlacement } from './placement.js'
 import { scannerStore } from './scanner.js'
 import partyVoucher from './party-voucher.js'
 import partySearch from './party-search.js'
+import glassControls from './glass-controls.js'
+import materialColors from './material-colors.js'
+import { bootWatermarks, bootSigninGlass, fitSignature } from './signin-watermarks.js'
 import directSale from './counter/direct-sale.js'
 import directPurchase from './counter/direct-purchase.js'
 import openingCart from './counter/opening-cart.js'
+import siEntry from './sales-intel/entry.js'
 import { registerComponents } from './components/index.js'
 import { installFieldNames } from './name-bare-fields.js'
 import { foldRowActs } from './fold-row-acts.js'
 import { installSelectSearch } from './select-search.js'
 import { cardsUnderHead, compactPageHead, foldPageNotes, mergeMoneyHead } from './abos-list-head.js'
 import { infoTap } from './info-tap.js'
+import { pdfPeek } from './pdf-peek.js'
 import { keepMenusOnScreen } from './keep-on-screen.js'
 import { foldMenuGroups } from './menu-fold.js'
 import { bulkBars, pickColumns } from './bulk-bar.js'
@@ -109,6 +114,8 @@ document.addEventListener('alpine:init', () => {
      * পার্টি সার্চ দেয়ার অপশন নাই"*। ⓘ ব্লেডের দিক [[x-ui.party-search]]।
      */
     Alpine.data('partySearch', partySearch)
+    Alpine.data('glassControls', glassControls)
+    Alpine.data('materialColors', materialColors)
 
     /*
      * ⭐ কাউন্টারের বিক্রয় — ১৮ সেপ্টেম্বর ২০২৬, নিরীক্ষার ধাপ ৪.১।
@@ -120,6 +127,8 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('directPurchase', directPurchase)
     // ⭐ খোলা মজুদের কার্ট — সার্চ, ফ্রি, দাম, Enter = পরের ঘর (মালিক, ৬ অক্টোবর ২০২৬)
     Alpine.data('openingCart', openingCart)
+    // ⭐ সেলস ইন্টেলিজেন্সের এন্ট্রি — কার্টন + পিস, পণ্য ধরে / মোট টাকায় (মালিক "ok", ১ ডিসেম্বর ২০২৬)
+    Alpine.data('siEntry', siEntry)
 
     /*
      * ⭐ ডকুমেন্টের স্ক্যান ও OCR — ব্রাউজারে, নিজের সার্ভারের ফাইলে (ডকুমেন্ট পরিকল্পনা §৭; ৯ অক্টোবর ২০২৬)।
@@ -228,6 +237,7 @@ barStays()
 foldPageNotes()
 // ⭐ ⓘ ছুঁলে বা কীবোর্ডে খোলে — তিন ABOS রূপে (WCAG 2.1.1, 1.4.13; [[info-tap.js]]); ⓘ-গুলো তৈরি হওয়ার পরে
 infoTap()
+pdfPeek()
 bulkBars()
 pickColumns()
 // ⭐ ড্যাশবোর্ডের প্রথম পর্দায় গ্রাফ, বাকি নিচে ([[board-arrange.js]])
@@ -239,6 +249,12 @@ keepMenusOnScreen()
 // ⭐ বাঁয়ের মেনুর দল ভাঁজ করা — তিন ABOS রূপে (মালিক, ২০ নভেম্বর ২০২৬; [[menu-fold.js]])
 foldMenuGroups()
 Alpine.start()
+
+// ⭐ লগইনের জলছাপ, ⋮ নিয়ন্ত্রণ আর স্বাক্ষরের মাপ — কেবল লগইনের পাতায় কাজ করে ([[signin-watermarks.js]]; মালিক, ২ ডিসেম্বর ২০২৬)
+bootWatermarks()
+bootSigninGlass()
+document.fonts?.ready.then(fitSignature)
+addEventListener('load', fitSignature)
 
 // ⭐ জীবন্ত ABOS লোগো আর লোড হওয়ার পর্দা (মালিক, ১ নভেম্বর ২০২৬)
 bootLiveLogos()

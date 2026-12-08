@@ -1,4 +1,14 @@
 {
+  "../fe-rail/node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2": {
+    "file": "assets/material-symbols-outlined-latin-wght-normal-BsBqAFWm.woff2",
+    "src": "../fe-rail/node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2"
+  },
+  "../fe-rail/node_modules/livekit-client/dist/livekit-client.esm.mjs": {
+    "file": "assets/livekit-client.esm-Cc589mEs.js",
+    "name": "livekit-client.esm",
+    "src": "../fe-rail/node_modules/livekit-client/dist/livekit-client.esm.mjs",
+    "isDynamicEntry": true
+  },
   "_mail-Du49m7xz.css": {
     "file": "assets/mail-Du49m7xz.css",
     "src": "_mail-Du49m7xz.css"
@@ -7,14 +17,8 @@
     "file": "assets/preload-helper-BPf9s95w.js",
     "name": "preload-helper"
   },
-  "node_modules/livekit-client/dist/livekit-client.esm.mjs": {
-    "file": "assets/livekit-client.esm-Cc589mEs.js",
-    "name": "livekit-client.esm",
-    "src": "node_modules/livekit-client/dist/livekit-client.esm.mjs",
-    "isDynamicEntry": true
-  },
   "resources/css/abos-look.css": {
-    "file": "assets/abos-look-DWJrVmyc.css",
+    "file": "assets/abos-look-CsXCF-Ya.css",
     "name": "abos-look",
     "names": [
       "abos-look.css"
@@ -23,7 +27,7 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-D6C1u7Ad.css",
+    "file": "assets/app-Rhi6YIh4.css",
     "name": "app",
     "names": [
       "app.css"
@@ -32,7 +36,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-    "file": "assets/base-Bs_qEjoP.css",
+    "file": "assets/base-DuG5BT9J.css",
     "name": "base",
     "names": [
       "base.css"
@@ -41,7 +45,7 @@
     "isEntry": true
   },
   "resources/css/blue-look.css": {
-    "file": "assets/blue-look-9iYc-k2D.css",
+    "file": "assets/blue-look-BHTBHdYG.css",
     "name": "blue-look",
     "names": [
       "blue-look.css"
@@ -68,7 +72,7 @@
     "isEntry": true
   },
   "resources/css/fiori-look.css": {
-    "file": "assets/fiori-look-BlPSGAdr.css",
+    "file": "assets/fiori-look-DShsoLqq.css",
     "name": "fiori-look",
     "names": [
       "fiori-look.css"
@@ -76,13 +80,61 @@
     "src": "resources/css/fiori-look.css",
     "isEntry": true
   },
+  "resources/css/glass-look.css": {
+    "file": "assets/glass-look-DKRx76Cd.css",
+    "name": "glass-look",
+    "names": [
+      "glass-look.css"
+    ],
+    "src": "resources/css/glass-look.css",
+    "isEntry": true
+  },
+  "resources/css/material-look.css": {
+    "file": "assets/material-look-DvPKmPAY.css",
+    "name": "material-look",
+    "names": [
+      "material-look.css"
+    ],
+    "src": "resources/css/material-look.css",
+    "isEntry": true,
+    "assets": [
+      "assets/material-symbols-outlined-latin-wght-normal-BsBqAFWm.woff2"
+    ]
+  },
+  "resources/css/navy-look.css": {
+    "file": "assets/navy-look-C7ANouy4.css",
+    "name": "navy-look",
+    "names": [
+      "navy-look.css"
+    ],
+    "src": "resources/css/navy-look.css",
+    "isEntry": true
+  },
   "resources/css/pages/counter.css": {
-    "file": "assets/counter-COqHiXWA.css",
+    "file": "assets/counter-D_gdkfzs.css",
     "name": "counter",
     "names": [
       "counter.css"
     ],
     "src": "resources/css/pages/counter.css",
+    "isEntry": true
+  },
+  "resources/css/pages/journal.css": {
+    "file": "assets/journal-v888cCJ0.css",
+    "name": "journal",
+    "names": [
+      "journal.css"
+    ],
+    "src": "resources/css/pages/journal.css",
+    "isEntry": true
+  },
+  "resources/css/signin-glass.css": {
+    "file": "assets/signin-glass-DnTGjxRD.css",
+    "name": "signin-glass",
+    "names": [
+      "signin-glass.css"
+    ],
+    "src": "resources/css/signin-glass.css",
     "isEntry": true
   },
   "resources/css/trade-voucher.css": {
@@ -95,7 +147,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BSHBXFsj.js",
+    "file": "assets/app-CGmyal2x.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -141,7 +193,7 @@
       "_preload-helper-BPf9s95w.js"
     ],
     "dynamicImports": [
-      "node_modules/livekit-client/dist/livekit-client.esm.mjs"
+      "../fe-rail/node_modules/livekit-client/dist/livekit-client.esm.mjs"
     ]
   },
   "resources/js/messenger-call.js": {
@@ -153,7 +205,7 @@
       "_preload-helper-BPf9s95w.js"
     ],
     "dynamicImports": [
-      "node_modules/livekit-client/dist/livekit-client.esm.mjs"
+      "../fe-rail/node_modules/livekit-client/dist/livekit-client.esm.mjs"
     ]
   },
   "resources/js/messenger-meeting.js": {

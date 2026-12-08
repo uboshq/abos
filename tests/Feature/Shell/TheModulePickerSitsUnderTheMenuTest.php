@@ -134,7 +134,9 @@ final class TheModulePickerSitsUnderTheMenuTest extends TestCase
         // ⓘ দুইটা দুই জায়গায় (মালিক, ১৯ নভেম্বর ২০২৬ রাত): উপরের ⊞ মাঝের পপআপ খোলে, মেনুর নিচের তালিকা নিজের বোতামে
         $shell = (string) file_get_contents(resource_path('js/components/shell.js'));
         $this->assertStringNotContainsString("new CustomEvent('open-module-picker')", $shell, '⛔ ⊞ আবার মেনুর নিচের তালিকা খুলছে — ওটার নিজের পপআপ।');
-        $this->assertMatchesRegularExpression("/:root\\[data-ui='rose'\\] \\[data-module-launcher-sheet\\]/", $css, '⛔ ⊞-এর পাতা মাঝের পপআপ নয়।');
+        // ⭐ মালিক, ৭ ডিসেম্বর ২০২৬: ⊞ এখন সব রূপে বোতামের ঠিক নিচের ছোট পপআপ ([[shell.launcher]]) — রোজের মাঝের বড় পপআপ বাদ
+        $this->assertStringNotContainsString("[data-ui='rose'] [data-module-launcher-sheet]", $css, '⛔ রোজে মাঝের বড় পপআপ ফিরেছে।');
+        $this->assertStringContainsString('data-launcher-panel :style="panelStyle"', (string) file_get_contents(resource_path('views/components/shell/launcher.blade.php')), '⛔ ⊞-এর পপআপ বোতামের নিচে বসে না।');
         $this->assertStringContainsString('@open-module-picker.window="toggle()"', $chrome);
     }
 

@@ -124,7 +124,7 @@
                     :empty="filled(request('q')) ? __('core.empty.no_results') : __('finance::message.no_kinds')" />
     </div>
 
-    <div class="mt-3">{{ $kinds->links() }}</div>
+    <div class="mt-3"><x-ui.pager :rows="$kinds" /></div>
     <x-ui.list-totals :rows="$kinds" />
     </x-ui.filter-layout>
 </x-layouts.app>

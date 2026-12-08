@@ -116,8 +116,10 @@
             ⓘ বারের রং পুরো চওড়ায়, রেলের রং বারের নিচ থেকে — কোণে দুই রং কাটাকাটি করে না।
             ⓘ ফোনে রেল নেই (নিচের নেভিগেশন), তাই "≡"-ও নেই — কাজহীন বোতাম রাখা হয় না; ⊞ আর লোগো একই সারিতে থাকে।
         --}}
+        {{-- ⓘ ফোনে ঘরটা `contents` (দেখা যায় না, ঘর নেয় না) — `hidden` হলে ভেতরের ⊞-এর পাতাও লুকাত, আর নিচের "আরও" কিছুই খুলত না
+             (ডেমোতে মাপা, ৭ ডিসেম্বর ২০২৬: তিন রূপেই open=true কিন্তু পাতা display:none) --}}
         <div data-menu-cell
-             class="hidden w-(--spacing-sidebar-icon) shrink-0 items-center justify-center border-e border-transparent md:flex">
+             class="w-(--spacing-sidebar-icon) shrink-0 items-center justify-center border-e border-transparent max-md:contents md:flex">
             {{-- ⭐ রঙিন ⊞ রেলের কলামে, তারপর ABOS-এর লেখা আর ☰ (মালিক, ১ নভেম্বর ২০২৬: NEXUS-এর ছবি — "Top barta ei rokom desine koro") --}}
             <x-shell.launcher :menu="$menu ?? []" />
         </div>

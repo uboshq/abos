@@ -254,6 +254,29 @@
                     $onDashboard = request()->routeIs('dashboard');
                 @endphp
 
+                @php $railLauncher = $underBar && \App\Core\Support\RailLauncher::on(); @endphp
+                @if ($railLauncher)
+                    {{-- ⭐ ⊞ সব মডিউল রেলের মাথায়, A-র উপরে; চাপলে তালিকা ঠিক ডান পাশে খোলে (মালিক, ৭ ডিসেম্বর ২০২৬; [[RailLauncher]])।
+                         ⓘ তালিকাটা একটাই — উপরের বারের [[shell.launcher]]; এই বোতাম কেবল ডাকে (`open-module-launcher`), আর জায়গাটা
+                         JS এই বোতাম ধরেই মাপে (`place()`)। Alt+M, খোঁজা, তীর-চাবি — সব আগের মতোই। --}}
+                    <button type="button" data-rail-launcher
+                            @click="$dispatch('open-module-launcher')"
+                            aria-haspopup="dialog" aria-controls="module-launcher" aria-expanded="false"
+                            aria-keyshortcuts="Alt+M"
+                            aria-label="{{ __('core.ui.all_modules') }}"
+                            title="{{ __('core.ui.all_modules') }} (Alt+M)"
+                            class="relative flex h-10 w-full shrink-0 items-center justify-center
+                                   focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand-500)">
+                        <span data-rail-launcher-tile class="grid size-10 place-items-center rounded-[10px]" aria-hidden="true">
+                            <span class="grid grid-cols-2 gap-[3px]">
+                                @foreach ([1, 2, 3, 4] as $square)
+                                    <span class="block size-[11px] rounded-[3px]" style="background: var(--color-launcher-{{ $square }})"></span>
+                                @endforeach
+                            </span>
+                        </span>
+                    </button>
+                @endif
+
                 @if ($underBar)
                     {{-- ⭐ রেলের মাথায় ABOS-এর চিহ্ন — সেটাই হোমের বোতাম (মালিক, ২১ অক্টোবর ২০২৬: *"customer brand in the bar,
                          ABOS logo on the rail"*)। বারের বাঁ কোণে এখন গ্রাহকের নিজের লোগো ([[shell.topbar]]), আর পণ্যের চিহ্ন এখানে।
@@ -344,6 +367,10 @@
                     $shownSection = null;
                     // ⭐ রেলের ক্রম এই মানুষের — পিন আর নিজের ক্রম, নইলে খোলা পাতার অনুপাতে ([[MenuBuilder::arranged()]])
                     $railMenu = app(\App\Core\Services\MenuBuilder::class)->arranged($menu ?? [], auth()->user());
+                    // ⭐ ১ নম্বর রূপে কোপাইলট রেলে নয় — উপরের বারে আর ⊞-এর তালিকায় আছে (মালিক, ৭ ডিসেম্বর ২০২৬; [[RailLauncher]])
+                    if ($railLauncher) {
+                        $railMenu = array_values(array_filter($railMenu, fn (array $m): bool => ! in_array($m['code'], \App\Core\Support\RailLauncher::OFF_RAIL, true)));
+                    }
                     // ⭐ তিন ABOS রূপে পাশে খোলা তালিকার সারি পাতায় আঁকা হয় না — এক টুকরো JSON, প্রথমবার মাউস রাখলে তৈরি
                     //   ([[rail-fit.js]] `fillFlyout`; মালিকের নমুনা, ঘণ্টা ও রেল দ্রুত, ২৬ নভেম্বর ২০২৬)। বাকি রূপে আগের মতো আঁকা
                     $railLazy = \App\Core\Support\AbosHead::on();
@@ -573,16 +600,23 @@
                                   style="color: var(--rail-label-ink)">{{ $module['label'] }}</span>
                         </a>
 
-                        <div data-boxed class="rail-flyout invisible fixed z-50 w-60
+                        {{-- ⛔ তিন ABOS রূপে হোভারে কেবল মডিউলের নাম — মালিক, ৬ ডিসেম্বর ২০২৬ রাত (লাইভের ছবি দেখিয়ে): "Module আইকনের
+                             উপরে মাউস রাখলে শুধুমাত্র মডিউলের নামটাই আসার কথা, কিন্তু এখানে পুরো মেনু সহ সব চলে আসতেছে। এটা তো ঠিক না।"
+                             পাতার তালিকা পাশের মেনুতেই আছে, তাই এখানে আর আঁকা হয় না (JSON-ও নয়); নকল রূপে আসলের মতোই পুরো তালিকা। --}}
+                        <div data-boxed class="rail-flyout invisible fixed z-50 {{ $railLazy ? 'w-max max-w-60' : 'w-60' }}
                                     rounded-(--radius-card) border border-(--color-border)
                                     bg-(--color-surface-card) py-1.5 opacity-0 shadow-lg
                                     group-hover/rail:visible group-hover/rail:opacity-100
                                     group-focus-within/rail:visible group-focus-within/rail:opacity-100"
+                             @if ($railLazy) data-rail-name-only @endif
                              role="presentation">
 
                             {{-- মাথায় মডিউলের নাম ও তার নিজের রং — কোন
                                  তালিকাটা খুলল সেটা না বললে পাশাপাশি
                                  দুইটা মডিউলের তালিকা একই রকম দেখাত। --}}
+                            @if ($railLazy)
+                            <span class="block whitespace-nowrap px-3 text-sm font-semibold text-(--color-ink-body)">{{ $module['label'] }}</span>
+                            @else
                             <div class="flex items-center gap-2 px-3 pb-1.5">
                                 <span class="grid size-6 shrink-0 place-items-center rounded-md text-white"
                                       style="background: var(--color-module-{{ $module['code'] }}, var(--color-brand-600))"
@@ -605,13 +639,6 @@
                                 </span>
                             </div>
 
-                            @if ($railLazy)
-                                @php
-                                    $railItems[$module['code']] = collect($module['groups'])->flatten(1)
-                                        ->map(fn ($item) => ['label' => (string) $item['label'], 'url' => $item['url'] ?: null, 'active' => (bool) $item['active']])->values()->all();
-                                @endphp
-                                <div class="max-h-[70vh] overflow-y-auto" data-rail-items="{{ $module['code'] }}"></div>
-                            @else
                             <div class="max-h-[70vh] overflow-y-auto">
                                 @foreach (collect($module['groups'])->flatten(1) as $item)
                                     <a @if ($item['url']) href="{{ $item['url'] }}" @endif
@@ -629,10 +656,6 @@
                         </div>
                     </div>
                 @endforeach
-
-                @if ($railLazy)
-                    <script type="application/json" @nonce data-rail-menu>@json($railItems)</script>
-                @endif
 
                 {{-- ⓘ রেলের সাজ রাখার চিহ্ন — এখানে কোনো ফর্ম নেই, তাই নিজের --}}
                 <input type="hidden" value="{{ csrf_token() }}" data-rail-token>
@@ -702,7 +725,9 @@
 
                     {{-- ⭐ পুরো চওড়া বারের নিচে এই ঘর নেই — SAP Fiori: একটাই খোঁজা (ওয়েবের মান ধাপ ২, ভুল ২)। পাতার নাম আধা মনে
                          থাকলেও বারের খোঁজাতেই মেলে ([[SearchController::pagesMatching()]]), তাই এই কাজ হারায়নি। --}}
-                    @if ($itemCount >= 10 && ! $underBar)
+                    {{-- ⭐ "ABOS" (navy) রূপে বারের নিচেও ঘরটা থাকে — মালিক, ৬ ডিসেম্বর ২০২৬ ("সাইডবারের … সার্চ বার … ইন্টারন্যাশনাল
+                         স্ট্যান্ডার্ড?" — ServiceNow-এর Filter navigator, Azure-এর মেনু-খোঁজা; নমুনা "ABOS-নেভি-নমুনা") --}}
+                    @if ($itemCount >= 10 && (! $underBar || \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)) === 'navy'))
                         <label class="relative shrink-0 px-2 pt-2.5 pb-1">
                             <span class="sr-only">
                                 {{ __('core.a11y.filter_this_menu', ['module' => $activeModule['label']]) }}

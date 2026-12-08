@@ -213,6 +213,9 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/company/switch', [WorkspaceController::class, 'switchCompany'])->name('company.switch');
     Route::post('/branch/switch', [WorkspaceController::class, 'switchBranch'])->name('branch.switch');
+    // ⭐ চলতি শাখার রং — কেবল যিনি শাখা সাজাতে পারেন (`system_admin.company.manage`); মালিক, ৬ ডিসেম্বর ২০২৬ রাত
+    Route::post('/branch/colour', [WorkspaceController::class, 'colourBranch'])
+        ->middleware('can:system_admin.company.manage')->name('branch.colour');
     /*
      * "গ্রাহককে পাঠান" — কাগজটার গোপন লিংক বানানো।
      * ⓘ অনুমতি ঐ কাগজের ছাপার রুট থেকেই নেওয়া হয়, আলাদা ক্ষমতা নয়
@@ -246,6 +249,10 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/locale/switch', [WorkspaceController::class, 'switchLocale'])->name('locale.switch');
     Route::post('/theme/switch', [WorkspaceController::class, 'switchTheme'])->name('theme.switch');
+    // ⭐ লিকুইড গ্লাসের নিজের বাছাই — ছবি আর কাচের নিয়ন্ত্রণ (মালিক, ২ ডিসেম্বর ২০২৬; [[GlassPrefsController]])
+    Route::post('/look/glass', [\App\Http\Controllers\GlassPrefsController::class, 'update'])->middleware('throttle:120,1')->name('look.glass');
+    // ⭐ Material রূপের রঙের ধাঁচ — বেগুনি ডিফল্ট, Google নীল, সবুজ … (মালিক, ৩ ডিসেম্বর ২০২৬; [[MaterialColorsController]])
+    Route::post('/look/material', [\App\Http\Controllers\MaterialColorsController::class, 'update'])->middleware('throttle:120,1')->name('look.material');
 });
 
 /*

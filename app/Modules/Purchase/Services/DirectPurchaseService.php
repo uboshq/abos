@@ -289,7 +289,22 @@ final class DirectPurchaseService
             return '0';
         }
 
-        return self::payingNowOf(['deposits' => (array) (((array) $asked->payload)[self::HELD_DIRECT]['pay_now'] ?? [])]);
+        return self::payingNowOf(['deposits' => self::heldPayNow($asked)]);
+    }
+
+    /**
+     * সইয়ের সারিতে রাখা "এখনই দিলাম"-এর সারিগুলো ([[rememberWhatTheScreenAsked()]]); না থাকলে খালি।
+     *
+     * @return array<int|string, mixed>
+     */
+    private static function heldPayNow(Approval $asked): array
+    {
+        // ⓘ payload JSON-cast array; ঘোষণা ছাড়া phpstan (array)-কে string-এর কাস্ট ভাবে
+        /** @var array<string, mixed> $payload */
+        $payload = (array) $asked->payload;
+        $held = $payload[self::HELD_DIRECT] ?? null;
+
+        return is_array($held) && is_array($held['pay_now'] ?? null) ? $held['pay_now'] : [];
     }
 
     /** সইয়ের সারিতে চিহ্ন — এটা সরাসরি ক্রয়, শেষ সইয়ে বাকিটা ([[finishAfterTheSignature()]]) */
@@ -349,7 +364,7 @@ final class DirectPurchaseService
 
         $this->bringInGifts($bill->fresh(['giftLines.product']));
         $this->stampSalesPrices($bill->fresh(['lines.product']));
-        $this->payNow(['deposits' => (array) (((array) $asked->payload)[self::HELD_DIRECT]['pay_now'] ?? [])], $bill->fresh());
+        $this->payNow(['deposits' => self::heldPayNow($asked)], $bill->fresh());
 
         $payload = (array) $asked->payload;
         $payload[self::HELD_DIRECT]['done_at'] = now()->toDateTimeString();

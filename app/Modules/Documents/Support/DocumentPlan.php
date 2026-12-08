@@ -108,14 +108,18 @@ final class DocumentPlan
      * ⓘ `systems` — উপরের [[SYSTEMS]]-এর চাবি।
      * ⓘ `new` — এমন কিছু লাগবে যা ABOS-এ আজ একেবারেই নেই (lang-এ `new` লেখা)।
      *
+     * ⭐ অষ্টম ধাপ (১ ডিসেম্বর ২০২৬, নমুনা — মালিক "ok"): ইনবক্স আর প্রিয়ও আসল — পরিকল্পনার পাতা আর একটাও বাকি নেই।
+     * ⓘ খালি তালিকার আসল ধরন পড়তে [[screens()]] — ধ্রুবক নিজে খালি `array{}` বলে পড়া হয়।
+     *
      * @var array<string, array{icon: string, group: string, sections: list<int>, systems: list<string>, new: bool}>
      */
-    public const SCREENS = [
-        'inbox' => ['icon' => 'inbox', 'group' => 'transactions', 'sections' => [2, 10, 11, 23],
-            'systems' => ['notification', 'approval'], 'new' => false],
-        'favourite' => ['icon' => 'star', 'group' => 'transactions', 'sections' => [2],
-            'systems' => ['data_scope'], 'new' => true],
-    ];
+    public const SCREENS = [];
+
+    /** @return array<string, array{icon: string, group: string, sections: list<int>, systems: list<string>, new: bool}> */
+    public static function screens(): array
+    {
+        return self::SCREENS;
+    }
 
     /**
      * পরিকল্পনার ২৫টা অংশ — অবস্থা, আর কীসের উপর দাঁড়াবে।

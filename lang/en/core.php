@@ -423,7 +423,6 @@ return [
     'brand' => [
         'developed_by' => 'Developed by Al-Amin Shuvo',
         'full_name' => 'A Business Operating System',
-        'tagline' => 'Simple to Run. Powerful to Grow.',
         'powered_by' => 'Powered by',
         // ⭐ সংস্করণ পুরো শব্দে — "v" নয় (মালিক, ২৬ নভেম্বর ২০২৬: "ভার্সন পুরাপুরি ডিটেলসে লিখবা")
         'version_word' => 'Version',
@@ -528,6 +527,8 @@ return [
         'salesforce' => 'Lightning blue',
         'linear' => 'Linear indigo',
         'crimson' => 'Crimson',
+        'material' => 'Material purple',
+        'apple' => 'Apple blue',
         'fiori' => 'Fiori blue',
         'netsuite' => 'Suite blue',
         'fluent' => 'Fluent blue',
@@ -567,8 +568,15 @@ return [
         // Shown as "ABOS Smart" (owner, 20 Nov 2026) — the key `rose`, data-ui, CSS and saved choices are unchanged
         'rose' => 'ABOS Smart',
         'rose_blurb' => 'An ABOS original — a flat menu in the frame blue, the module list at its foot, a rounded work panel.',
-        'navy' => 'ABOS Navy',
-        'navy_blurb' => 'An ABOS original — the brand teal, dense and quiet.',
+        'navy' => 'ABOS',
+        'navy_blurb' => 'An ABOS original — navy bar, white icon rail, module menu, breadcrumb.',
+        'material' => 'Material',
+        'material_blurb' => 'Like Google — a navigation rail on the left, clean calm screens, blue for the main action.',
+        'material_more' => 'More',
+        'material_current' => 'Current module',
+        'material_pick' => 'Choose a module',
+        'glass' => 'Liquid Glass',
+        'glass_blurb' => 'Like Apple — clear glass over a wallpaper, blur to taste.',
         'blue' => 'ABOS Blue',
         'blue_blurb' => 'An ABOS original — a bright blue frame, white floating panels, clearly round corners.',
         'like' => 'Like :erp',
@@ -1314,6 +1322,7 @@ return [
         'breadcrumb' => 'Where you are',
         'menu' => 'Menu',
         'home' => 'Home',
+        'list_totals' => 'List totals',
     ],
 
     'company' => [
@@ -1325,6 +1334,8 @@ return [
         'all_branches' => 'All branches',
         'branch_of' => 'Branch — :company',
         'stamped_with_branch' => 'Everything you enter is stamped with the branch you are in.',
+        'branch_colour' => 'Colour of :branch',
+        'colour_n' => 'Colour :n',
 
         /* ⚠️ Refusals. Without a reason people think the system is broken
            and call support — and a customer running this on their own

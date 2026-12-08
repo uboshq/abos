@@ -61,7 +61,7 @@ class EveryRouteIsGuardedTest extends TestCase
          * দুইটা দরজার পার্থক্য কেবল নকশার — যিনি ABOS প্রথমবার দেখছেন
          * তিনি `login`, যিনি রোজ ঢোকেন তিনি এটা।
          */
-        'login.calm' => 'দ্বিতীয় দরজা — শান্ত লগইন পর্দা, একই ফর্ম',
+        'login.calm' => 'পুরনো `/signin` ঠিকানা — `/login`-এর সেই একই লগইন পাতা (ওয়েলকাম পাতা মোছা, ৭ ডিসেম্বর ২০২৬)',
 
         /*
          * ⭐ ইমেইল বদলের নিশ্চিতকরণ — ২০ সেপ্টেম্বর ২০২৬।
@@ -579,6 +579,8 @@ class EveryRouteIsGuardedTest extends TestCase
         'appearance' => 'নিজের চেহারা-পছন্দ',
         'appearance.save' => 'নিজের চেহারা-পছন্দ',
         'theme.switch' => 'নিজের থিম',
+        'look.glass' => 'নিজের কাচের বাছাই (ছবি, স্বচ্ছতা) — কেবল নিজের ঘর',
+        'look.material' => 'নিজের Material রঙের ধাঁচ — কেবল নিজের ঘর',
         'locale.switch' => 'নিজের ভাষা',
 
         /*

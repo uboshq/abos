@@ -160,3 +160,25 @@
     .cq-orb, .cq-wave b, .cq-mini b, .cq-sheet[data-glow="1"]::after, .cq-orb-mark::before, .cq-orb-mark svg, .cq-label { animation: none; }
     .cq-orb-mark .cq-spark { display: none; }
 }
+
+/* ⭐ নতুন কোপাইলট তারা-চিহ্ন (মালিক, ৩ ডিসেম্বর ২০২৬) — সাধারণভাবে লুকানো; Glass আর Material রূপ নিজের ফাইলে দেখায় আর মগজ লুকায়।
+   ঢালের রং: নীল → বেগুনি → গোলাপি। উত্তর খোঁজার সময় (.cq-think) ছোট তারাটা ঝিকমিক করে; শোনার সময় (.cq-fast) একটু দ্রুত। */
+.cq-orb-mark .cq-star { display: none; }
+.cq-t1 { stop-color: #4f8bff; }
+.cq-t2 { stop-color: #9b5cff; }
+.cq-t3 { stop-color: #ff5fa2; }
+@keyframes cq-twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+.cq-orb-mark .cq-star-small { transform-box: fill-box; transform-origin: center; }
+.cq-orb-mark.cq-think .cq-star-small { animation: cq-twinkle 1.1s ease-in-out infinite; }
+.cq-orb-mark.cq-fast .cq-star-small { animation: cq-twinkle .6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .cq-orb-mark .cq-star-small { animation: none !important; } }
+
+/* ⭐ জীবন্ত দুই তারা (মালিক, ৭ ডিসেম্বর ২০২৬: "এই তারাটাকে লাইভ করো … সব জায়গায় কমন এই দুইটা তারাই থাকবে") — ABOS-এর তিন রূপের
+   [[x-ui.ai-mark]]-এর একই চলন: রং বয় নীল → বেগুনি → গোলাপি, বড় তারা শ্বাস নেয়, ছোট তারা ঝিকমিক করে; চুপচাপ অবস্থাতেও।
+   ⓘ ধারা আর চলন ai-mark.css-এর একই keyframes (ai-mark-c1–3, ai-mark-breath, ai-mark-twinkle); ভাবার সময় ওপরের দ্রুত ঝিকমিক জেতে। */
+.cq-t1 { animation: ai-mark-c1 6s linear infinite; }
+.cq-t2 { animation: ai-mark-c2 6s linear infinite; }
+.cq-t3 { animation: ai-mark-c3 6s linear infinite; }
+.cq-orb-mark .cq-star-big { transform-box: fill-box; transform-origin: center; animation: ai-mark-breath 4s ease-in-out infinite; }
+.cq-orb-mark:not(.cq-think, .cq-fast) .cq-star-small { animation: ai-mark-twinkle 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .cq-t1, .cq-t2, .cq-t3, .cq-orb-mark .cq-star-big, .cq-orb-mark .cq-star-small { animation: none !important; } }

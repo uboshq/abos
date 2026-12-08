@@ -316,6 +316,10 @@
 .list-filter-quick button,
 .list-filter-quick a {
     padding: 0.1rem 0.55rem;
+    /* ⓘ WCAG 2.2 লক্ষ্যের মাপ — অন্তত ২৪px উঁচু (ফোনে ২২.৪px ছিল; axe, ৭ ডিসেম্বর ২০২৬) */
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
     border: 1px solid var(--color-border);
     border-radius: 0.9rem;
     background: var(--color-surface-card);

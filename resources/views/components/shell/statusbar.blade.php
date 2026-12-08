@@ -147,7 +147,8 @@
             <button type="button" data-ticker-toggle @click="toggle"
                     :aria-label="label" :title="label"
                     aria-label="{{ __('core.notice.ticker_pause') }}" title="{{ __('core.notice.ticker_pause') }}"
-                    class="grid size-6 shrink-0 place-items-center rounded-(--radius-field) text-(--color-ink-muted)
+                    {{-- ⓘ `relative z-[1]` — চলন্ত লেখার স্তরের উপরে; নইলে axe (WCAG 2.2 লক্ষ্যের মাপ) বোতামটা "আংশিক ঢাকা" ধরত (৭ ডিসেম্বর ২০২৬) --}}
+                    class="relative z-[1] grid size-6 shrink-0 place-items-center rounded-(--radius-field) text-(--color-ink-muted)
                            hover:bg-(--color-surface-hover) hover:text-(--color-ink) motion-reduce:hidden">
                 {{-- ⭐ আঁকা চিহ্ন, লেখা নয় (fe, ২১ অক্টোবর ২০২৬) — ⛔ ⏸ লেখাটা বাংলা ফন্টে "॥" দেখাত --}}
                 {{-- ⓘ ভরাট Material চিহ্ন, ১৮px, বোতাম ২৪px (size-6) — রেখার ⏸ ১৪px-এ "॥" পড়াত --}}

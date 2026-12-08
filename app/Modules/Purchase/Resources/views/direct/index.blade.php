@@ -19,13 +19,8 @@
     <x-slot:title>{{ __('purchase::menu.direct') }}</x-slot:title>
 
     {{-- ⓘ `data-confirm-overview` — নিশ্চিতের আগে সারাংশের পপ-আপ ([[confirm-overview.js]], ৪ অক্টোবর ২০২৬) --}}
-    {{-- ⭐ সরাসরি ক্রয় v2 — মালিকের নমুনা (২৭ নভেম্বর ২০২৬), কেবল ABOS-এর তিন রূপে (ABOS · Navy · Blue); SAP/Dynamics/Odoo আগের মতো --}}
-    @php
-        $abosLook = in_array(
-            \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)),
-            \App\Core\Support\Ui::FOLD_MENU_LOOKS, true);
-    @endphp
-    <form method="POST" action="{{ route('purchase.direct.store') }}" data-confirm-overview="{{ route('purchase.direct.overview') }}" @if ($abosLook) data-abos-purchase data-final-confirm @keydown.window.f2.prevent="depositOpen = ! depositOpen" @keydown.window.f4.prevent="openUnloading()" @keydown.window.f7.prevent="transportOpen = ! transportOpen" @endif
+    {{-- ⭐ এক কাউন্টার সব রূপে — পুরনো কাউন্টার মুছে ফেলা (মালিক, ৩ ডিসেম্বর ২০২৬: "পুরাতন যত জঞ্জাল আছে এগুলো একটাও রাখবে না"); রূপ কেবল সাজ বদলায় --}}
+    <form method="POST" action="{{ route('purchase.direct.store') }}" data-confirm-overview="{{ route('purchase.direct.overview') }}"  data-abos-purchase data-final-confirm @keydown.window.f2.prevent="depositOpen = ! depositOpen" @keydown.window.f4.prevent="openUnloading()" @keydown.window.f7.prevent="transportOpen = ! transportOpen" 
           x-data="directPurchase({
               catalogue: @js($products),
               vatEnabled: {{ $show['vat'] ? 'true' : 'false' }},
@@ -86,6 +81,12 @@
                   'needRate' => __('purchase::message.need_rate'),
                   'needSalesPrice' => __('purchase::message.need_sales_price'),
                   'needPricedLines' => __('purchase::message.need_priced_lines'),
+
+                  {{-- ⭐ অনেক পণ্যের শীট (মালিকের ok, ৩০ নভেম্বর ২০২৬) — কেন খুলল না, কোন সারিতে থামল --}}
+                  'manyNeedSupplier' => __('purchase::message.many_need_supplier'),
+                  'manyStopped' => __('purchase::message.many_stopped'),
+                  'manyNeedQty' => __('purchase::message.many_need_qty'),
+                  'manyLast' => __('purchase::field.many_last'),
 
                   {{-- ⭐ আনলোডিং বিলের পপআপ — ডানের এক লাইন আর পাঠানোর আগের পাহারা ([[LabourCost::read()]]-এর একই বার্তা) --}}
                   'unloadModes' => collect(\App\Modules\Supplier\Services\LabourCost::UNLOADING)
@@ -483,12 +484,12 @@
                 <div x-show="transportOpen" x-cloak data-purchase-transport @keydown.escape.window="transportOpen = false"
                      class="mt-3 space-y-2 border-t border-(--color-border) pt-3">
                     {{-- v2 (নমুনা): ABOS-এর রূপে পর্দার মাঝের পপআপ — সোনালি মাথা, বন্ধের বোতাম, Esc --}}
-                    @if ($abosLook)
+                    
                         <div class="pv2-pophead pv2-pophead-amber">
                             <h2>{{ __('purchase::action.transportation') }} <kbd>F7</kbd></h2>
                             <button type="button" @click="transportOpen = false" aria-label="{{ __('purchase::action.close_panel') }}">&times;</button>
                         </div>
-                    @endif
+                    
                     <div class="text-2xs font-medium text-(--color-ink-muted)">
                         {{ __('purchase::field.carrier') }}
                     </div>
@@ -657,9 +658,10 @@
              বোঝা যেত না। --}}
         @include('purchase::direct.partials.totals')
         {{-- ✓ শেষবার পাকা করার পপআপ (মালিক, ২৮ নভেম্বর ২০২৬) — কেবল ABOS-এর রূপে --}}
-        @if ($abosLook)
+        
             @include('purchase::direct.partials.final-confirm')
-        @endif
+            {{-- ⭐ অনেক পণ্য — পুরো পর্দার শীট (মালিকের ok, ৩০ নভেম্বর ২০২৬) --}}
+            @include('purchase::direct.partials.many-sheet')
 
         {{-- ══ আনলোডিং বিল — পপআপ, পর্দার ঠিক মাঝে ═══════════════════════
              মালিক, ২৬ নভেম্বর ২০২৬ (নমুনা v9 "ঠিক আছে"): "পপ আপটা স্ক্রিনের মাঝামাঝিতে আসবে, এটার কাজটা কমপ্লিট করে অন্য কাজে
@@ -676,14 +678,14 @@
             <section role="dialog" aria-modal="true" aria-labelledby="unloading-title"
                      class="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-(--radius-card)
                             bg-(--color-surface-card) text-(--color-ink) shadow-xl">
-                <header class="flex items-center justify-between gap-2 px-4 py-3 text-(--color-ink-inverse)" data-unload-head
+                <div class="flex items-center justify-between gap-2 px-4 py-3 text-(--color-ink-inverse)" data-unload-head
                         style="background: var(--color-info)">
                     <h2 id="unloading-title" class="text-base font-semibold">
                         {{ __('purchase::field.unloading_bill') }}<span x-show="unloadSplit === 'product'" x-cloak> — {{ __('supplier::labour.split_product') }}</span>
                     </h2>
                     <button type="button" @click="unloadOpen = false" aria-label="{{ __('purchase::action.close_panel') }}"
                             class="rounded-(--radius-field) px-2 text-xl leading-none hover:opacity-80">&times;</button>
-                </header>
+                </div>
 
                 <div class="min-h-0 space-y-3 overflow-y-auto p-4 text-sm">
                     <div>
@@ -834,13 +836,13 @@
                     @endforeach
                 </div>
 
-                <footer class="border-t border-(--color-border) p-4">
+                <div data-unload-foot class="border-t border-(--color-border) p-4">
                     <button type="button" @click="saveUnloading()"
                             class="w-full rounded-(--radius-field) bg-(--color-success) px-4 py-2.5 text-base font-semibold
                                    text-(--color-ink-inverse) hover:bg-(--color-success-hover)">
                         {{ __('supplier::labour.put_on_bill') }}<span x-show="unloadCostsUs" x-cloak class="num"> · ৳<span x-text="money(unloadTotal)"></span></span>
                     </button>
-                </footer>
+                </div>
             </section>
         </div>
     </form>

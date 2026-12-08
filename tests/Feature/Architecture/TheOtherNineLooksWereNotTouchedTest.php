@@ -196,6 +196,10 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         // ⓘ `blue` (নীল প্যানেল, ১৮ নভেম্বর ২০২৬) ABOS-এর নিজের নতুন রূপ, navy-র গড়নে — এই ন'টার একটাও নয়; নিচে আলাদা দাবি
         // ⓘ `rose` ১৯ নভেম্বর ২০২৬ থেকে নতুন "ABOS" — মালিকের অনুমোদিত নতুন রূপ, নিচে নিজের দাবি; বাকি আটটা অটুট
         unset($now['navy'], $now['blue'], $now['rose']);
+        // ⓘ `material` আর `glass` (মালিক, ২–৩ ডিসেম্বর ২০২৬: Google M3 আর Apple Liquid Glass) নতুন রূপ — এই ন'টার কোনোটা নয়;
+        //   ওদের নিজের দাবি TheMaterialLookKeepsEachPersonsColourTest আর TheGlassLookKeepsEachPersonsGlassTest-এ, আর নিচে মাথার সারিতে।
+        //   ন'টা পুরনো রূপ আগের মতোই হুবহু মেলানো হয় (AS_SHIPPED অপরিবর্তিত)।
+        unset($now['material'], $now['glass']);
 
         foreach ($now as $key => $look) {
             ksort($look);
@@ -230,8 +234,9 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
     {
         $navy = Ui::all()['navy'];
 
-        $this->assertSame('abos', $navy['accent'], 'ABOS-এর রূপ ব্র্যান্ডের রং ছেড়ে দিয়েছে।');
-        $this->assertSame('#087F91', $navy['swatch']);
+        // ⓘ ৬ ডিসেম্বর ২০২৬ থেকে নমুনার নীল মূল কাজ (মালিক, "ABOS-নেভি-নমুনা", "এইভাবেই করো") — আগে ব্র্যান্ডের টিয়া #087F91
+        $this->assertSame('blue', $navy['accent'], 'ABOS-এর রূপ নমুনার নীল ছেড়ে দিয়েছে।');
+        $this->assertSame('#1f5eff', $navy['swatch']);
         $this->assertSame('#06323C', $navy['ink']);
     }
 
@@ -269,16 +274,19 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
      *
      * ⛔ স্বাধীন রূপ — মালিক: "একটা বদলালে অন্যটা বদলাবে না"। নিজের টোকেনের ফাইল (ABOS Blue-র রং **লেখা**, পড়া নয়), নিজের খোলস
      * (`chrome/rose`), নিজের গড়নের CSS (`abos-look.css`, কেবল `[data-ui='rose']`); navy বা blue-র উপর দাঁড়ায় না।
-     * ⓘ মেনু সমতল, ফ্রেমের হুবহু নীল; বাঁয়ের রেল নেই, পাতার মাথায় মডিউল-বার বা পথ নেই; প্রথম রূপ আর ডিফল্ট।
+     * ⓘ মেনু সমতল, ফ্রেমের হুবহু নীল; বাঁয়ের রেল নেই, পাতার মাথায় মডিউল-বার বা পথ নেই; ডিফল্ট (চেহারার পাতায় এখন দ্বিতীয় — মালিক, ৬ ডিসেম্বর)।
      */
-    public function test_the_new_abos_look_stands_alone_in_the_frame_blue_and_comes_first(): void
+    public function test_the_new_abos_look_stands_alone_in_the_frame_blue_and_the_picker_follows_the_owners_order(): void
     {
         $rose = Ui::all()['rose'];
         $light = \App\Core\Support\LookRegistry::tokens('rose', 'light');
         $blueLight = \App\Core\Support\LookRegistry::tokens('blue', 'light');
 
         $this->assertSame('rose', Ui::DEFAULT, '⛔ নতুন "ABOS" ডিফল্ট নয় — মালিকের ১৯ নভেম্বরের সিদ্ধান্ত।');
-        $this->assertSame('rose', Ui::APPEARANCE_ORDER[0], '⛔ চেহারার পাতায় "ABOS" প্রথমে নয়।');
+        // ⓘ ক্রম মালিকের ৬ ডিসেম্বর ২০২৬ রাতের তালিকায় (৩ ডিসেম্বরেরটা বদলে) — ABOS, ABOS Smart, Material, Liquid Glass, Dynamic,
+        //   (F&O — এলে), Tiles, Suite, Odoo, ABOS Blue, Redwood, Salesforce, Linear, Classic
+        $this->assertSame(['navy', 'rose', 'material', 'glass', 'dynamic', 'fno', 'tiles', 'suite', 'apps', 'blue', 'redwood', 'salesforce', 'linear', 'classic'], Ui::APPEARANCE_ORDER, '⛔ চেহারার পাতার ক্রম মালিকের ৬ ডিসেম্বরের তালিকা নয়।');
+        $this->assertSame(['navy', 'rose', 'material', 'glass', 'dynamic'], array_slice(array_keys(Ui::inAppearanceOrder()), 0, 5), '⛔ চেহারার পাতায় প্রথম পাঁচটা রূপ মালিকের ক্রমে নয়।');
         // ⓘ দেখানো নাম "ABOS স্মার্ট" / "ABOS Smart" (মালিক, ২০ নভেম্বর ২০২৬) — চাবি `rose` আগের মতো
         $this->assertSame('ABOS স্মার্ট', __('core.ui.rose', [], 'bn'));
         $this->assertSame('ABOS Smart', __('core.ui.rose', [], 'en'));
@@ -320,7 +328,9 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         foreach (array_diff(Ui::keys(), ['rose']) as $other) {
             $this->assertSame('icons', Ui::moduleRail($other), "⛔ {$other}-এর রেল হারিয়েছে।");
             // ⓘ SAP (`tiles`) ২০ নভেম্বর ২০২৬ থেকে `none` — Fiori Horizon-এ breadcrumb-পটি নেই
-            $this->assertSame($other === 'tiles' ? 'none' : (Ui::wearsAbosShell($other) ? 'modulebar' : 'crumbs'), Ui::pathBar($other), "⛔ {$other}-এর মাথার সারি বদলেছে।");
+            // ⓘ Material আর Glass-এ breadcrumb-পটি নেই — Google M3 আর Apple HIG কোনোটাতেই নেই (মালিক, ২–৩ ডিসেম্বর ২০২৬)
+            // ⓘ "ABOS" (navy)-তেও `none` — পথ-রেখা পাতার মাথায় ([[chrome/navy.blade.php]] page-head; মালিক, ৬ ডিসেম্বর ২০২৬)
+            $this->assertSame(in_array($other, ['tiles', 'material', 'glass', 'navy'], true) ? 'none' : (Ui::wearsAbosShell($other) ? 'modulebar' : 'crumbs'), Ui::pathBar($other), "⛔ {$other}-এর মাথার সারি বদলেছে।");
         }
     }
 }

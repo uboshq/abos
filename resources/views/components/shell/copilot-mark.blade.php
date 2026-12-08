@@ -15,4 +15,11 @@
         <circle class="cq-spark cq-spark-a" r="1.2" stroke="none"><animateMotion dur="2.4s" repeatCount="indefinite" path="{{ $left }}"/></circle>
         <circle class="cq-spark cq-spark-b" r="1.2" stroke="none"><animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite" path="{{ $right }}"/></circle>
     </svg>
+    {{-- ⭐ নতুন কোপাইলট চিহ্ন — বড় চার কোণার তারা, ডান পাশের উপরে ছোট তারা (মালিক, ৩ ডিসেম্বর ২০২৬: নমুনা ২-এ "উপর দিয়ে আরেকটা তারা দাও,
+         ডান পাশের উপরে" → "ok etai bosaw")। কেবল Glass আর Material রূপে দেখা যায় (glass-look.css / material-look.css);
+         ABOS-এর নিজের তিন রূপে আগের মগজই থাকে (দেয়ালের ছবি অপরিবর্তিত)। রং CSS-এর ঢাল #cq-star-grad থেকে ([[x-shell.copilot-button]])। --}}
+    <svg class="cq-star" viewBox="0 0 24 24">
+        <g class="cq-star-big"><path fill="url(#cq-star-grad)" transform="translate(-.6 3) scale(.84)" d="M12 1.8c.7 5.4 3.4 8.1 8.8 8.8.5.06.5.74 0 .8-5.4.7-8.1 3.4-8.8 8.8-.06.5-.74.5-.8 0-.7-5.4-3.4-8.1-8.8-8.8-.5-.06-.5-.74 0-.8 5.4-.7 8.1-3.4 8.8-8.8.06-.5.74-.5.8 0Z"/></g>
+        <path class="cq-star-small" fill="url(#cq-star-grad)" d="M19.6 1.2c.26 2 1.26 3 3.26 3.26.2.03.2.3 0 .33-2 .26-3 1.26-3.26 3.26-.03.2-.3.2-.33 0-.26-2-1.26-3-3.26-3.26-.2-.03-.2-.3 0-.33 2-.26 3-1.26 3.26-3.26.03-.2.3-.2.33 0Z"/>
+    </svg>
 </span>

@@ -74,7 +74,7 @@
                      ⓘ তাই ধাপটা তুলে দেওয়া হলো — সব মাপে `text-lg`। বড় পর্দায়
                      জায়গা আছে বলেই হরফ বড় করতে হবে, এমন নয়; **নামটা পুরো
                      দেখা যাওয়াই বড় হওয়ার চেয়ে দামি**। --}}
-                <span class="min-w-0 flex-1 truncate text-base font-semibold text-(--color-ink)"
+                <span class="min-w-0 flex-1 truncate text-base font-semibold text-(--color-ink)" data-supplier-name
                       :title="(supplier && supplier.name)"
                       x-text="(supplier && supplier.name) || @js(__('purchase::message.search_supplier'))"></span>
             </div>
@@ -91,10 +91,10 @@
                        x-text="creditRoom === null ? @js(__('purchase::field.no_limit')) : money(creditRoom)"></b>
                 </span>
                 {{-- v2 (মালিকের অনুমোদিত নমুনা ২৭ নভেম্বর, ২৬ নভেম্বরের "কেবল একটা"-র জায়গায়): ফোন আগে, আগের বকেয়া পরে — কেবল ABOS-এর রূপে --}}
-                @if (($abosLook ?? false))
+                
                     <span class="pv2-sphone num" x-show="supplier && supplier.phone" x-text="supplier && supplier.phone"></span>
                     <span class="pv2-sprev">{{ __('purchase::field.previous_due') }} <b class="num" x-text="'৳' + money($abs(previousDue))"></b></span>
-                @endif
+                
             </div>
 
             <input type="hidden" name="supplier_id" x-model="supplierId">

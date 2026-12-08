@@ -88,6 +88,11 @@ final class ADrawnFilterBoxThatChangesNothingTest extends TestCase
         'principal' => ['principal' => 987638],
         'from' => ['from' => '1997-03-11'],
         'to' => ['to' => '1997-04-17'],
+        // ⓘ সেলস ইন্টেলিজেন্সের রিপোর্ট (অনুমোদিত এন্ট্রির খাতা আর ছয় সারাংশ, ৫ ডিসেম্বর ২০২৬) — ধরন, ডিস্ট্রিবিউটর, SR আর এলাকার গাছ
+        'si_kind' => [['si_kind' => 'primary'], ['si_kind' => 'secondary']],
+        'si_distributor_id' => ['si_distributor_id' => 987637],
+        'si_sr_id' => ['si_sr_id' => 987636],
+        'si_geo_id' => ['si_geo_id' => 987635],
 
         /*
          * ⭐ নোটিফিকেশন রিপোর্টের ছাঁকনি — ১২ অক্টোবর ২০২৬। ⓘ মডিউল, গুরুত্ব, মাধ্যম আর অবস্থার আইডি একটা স্থির তালিকার ক্রম (১ থেকে,

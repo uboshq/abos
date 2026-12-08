@@ -142,6 +142,12 @@ return [
         'documents' => 'পুরো ডকুমেন্ট মডিউল',
         'notification' => 'পুরো বিজ্ঞপ্তি মডিউল',
         'sales_intel' => 'পুরো সেলস ইন্টেলিজেন্স মডিউল',
+        'sales_intel.master' => 'এলাকা, দল, ডিস্ট্রিবিউটর ও দোকান',
+        'sales_intel.entry' => 'সেলস ইন্টেলিজেন্সের এন্ট্রি',
+        'sales_intel.settings' => 'সেলস ইন্টেলিজেন্সের সেটিংস',
+        'sales_intel.collection' => 'আদায় ব্যাংকের সাথে মেলানো',
+        'sales_intel.target' => 'টার্গেট',
+        'sales_intel.incentive' => 'ইনসেনটিভ',
         // ⓘ বার্তা ও কল (মালিক "ok", ২১ নভেম্বর ২০২৬)
         'messaging' => 'বার্তা ও কল',
         'messaging.group' => 'বার্তার দল',

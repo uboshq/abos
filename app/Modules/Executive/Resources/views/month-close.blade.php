@@ -30,7 +30,7 @@
         :count="$p['label'].' ('.$p['range'].') · '.$p['branch']">
         <x-slot:actions>
             <form method="GET" action="{{ route('executive.month_close') }}" class="flex flex-wrap items-center gap-2" data-month-pick>
-                <x-ui.month name="month" :value="$p['key']" :max="now()->format('Y-m')"
+                <x-ui.month name="month" :value="$p['key']" :max="now()->format('Y-m')" :aria-label="$t('info.month')"
                             class="min-h-(--spacing-touch) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-(--color-ink)" />
                 <x-ui.button type="submit" tone="secondary">{{ $t('show') }}</x-ui.button>
             </form>
@@ -350,7 +350,7 @@
         @else
             <b>{{ $t('lock.open_title') }}</b> {{ $pending > 0 ? $t('lock.open_pending', ['month' => $p['label'], 'n' => $pending]) : $t('lock.open_ready', ['month' => $p['label']]) }}
             @can('accounts.period.close')
-                <a class="ms-2 text-(--color-link) hover:underline" href="{{ route('accounts.period.index') }}" data-close-link>{{ $t('lock.go_close') }}</a>
+                <a class="ms-2 text-(--color-link) underline underline-offset-2" href="{{ route('accounts.period.index') }}" data-close-link>{{ $t('lock.go_close') }}</a>
             @endcan
         @endif
     </section>

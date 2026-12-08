@@ -1,0 +1,378 @@
+/*
+ * ⭐ "ABOS" রূপ (চাবি `navy`) — মালিক, ৬ ডিসেম্বর ২০২৬: "abos navy তাই এরকম হবে" (নেক্সাসের CRM-লিডের পাতা) · "ঠিক আছে, এইভাবেই করো" ·
+ *   "লোগো রঙিন লাগবে" · "প্রত্যেকটার জন্য ইউনিক আইকন" · "নাম … শুধু অ্যাবস"। নমুনা: `E:\ABOS\মালিকের-ফাইল\ABOS-নেভি-নমুনা (৬ ডিসেম্বর ২০২৬).html`।
+ *
+ * ⓘ কেবল এই রূপে লোড হয় ([[PageCss::LOOKS]]) — তবু প্রতিটা নিয়ম `:root[data-ui='navy']`-এ বাঁধা, যাতে ভুলে অন্য রূপে না লাগে।
+ * ⓘ রং টোকেনে ([[Looks/navy.php]]); এখানে কেবল গড়ন: নেভি মাথায় রঙিন লোগো, সাদা আইকনের রেল (নাম ভাসে), মডিউলের মেনু
+ *   (মাথা · খোঁজা · দলের ছোট মাথা · নিজের আইকনসহ পাতা), পথ-রেখা, নেভি তালিকার মাথা।
+ */
+
+/* ⓘ হালকা নীল জমিনে নীল লেখা #1a56e8 (৫.১৮:১) — #1f5eff ৪.৪৭:১ ছিল, axe serious (৬ ডিসেম্বর ২০২৬); দাগ আর ভরাট #1f5eff-ই */
+
+/*
+ * ── উপরের বার: সাদা কাচ (মালিক, ৬ ডিসেম্বর ২০২৬ রাত — "ডিজাইন এইটাই ফাইনাল … এই সাদা যেটা", "এটা লাইভে এক্ষুনি দাও … সেম এরকম";
+ *    নমুনা `ABOS-রূপ-উপরের-বার-নমুনা-৪খ-নেভি-আইকন` আর `ABOS-রূপ-নমুনা-৪গ-হালকা-সারির-মাথা`) ──
+ * বাঁ থেকে: ☰ · কোম্পানির নাম (বড়, নীল; লোগো নেই — "লোগোর দরকার নেই, শুধু কোম্পানির নাম") · শাখা নিজের রঙের গোল খোপে ▾ │
+ *   ⊞ (চার রং, বাক্স ছাড়া) · খোঁজা │ ＋ (নীল গোল, লেখা নেই) · Ai · অনুমোদন · … · 🔔 · ছবি (নাম ছাড়া)।
+ * ⓘ ABOS-এর লোগো বারে নেই ("অ্যাবসের লোগোটা উঠাইয়া দেবে"); রেলের মাথায় থাকে।
+ * ⓘ কেবল আলোর থিমে — অন্ধকারের বার আগের মতোই গাঢ় (Looks/navy.php-এর অন্ধকার সেট)।
+ */
+:root[data-ui='navy']:not([data-theme='dark']) body {
+    background:
+        radial-gradient(600px 120px at 12% 0, #cfe0ff 0, transparent 70%) no-repeat fixed,
+        radial-gradient(520px 120px at 55% 0, #ffe7b0 0, transparent 70%) no-repeat fixed,
+        radial-gradient(600px 120px at 92% 0, #d9ccff 0, transparent 70%) no-repeat fixed,
+        var(--color-surface-app);
+}
+/*
+ * ⛔ ঝাপসা কাচটা বারের নিজের গায়ে নয়, পেছনের ::before স্তরে (মালিক, ৭ ডিসেম্বর ২০২৬, লাইভের ছবি: "সব মডিউল" খুললে পুরো বার ঘোলা,
+ *   তালিকা দেখা যায় না)। কারণ: `backdrop-filter` যে উপাদানে বসে, তার ভেতরের `position: fixed` সেটার মাপেই আটকে যায় — তাই বারের
+ *   ভেতরের পূর্ণ-পর্দার মডিউল তালিকা (fixed inset-0) ৪৭px-এর ফালি হয়ে গিয়েছিল। ::before-এ রাখলে বার আর আটকানোর বাক্স হয় না।
+ *   পাহারা: [[TheLauncherIsNotTrappedInTheGlassBarTest]]।
+ */
+:root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] {
+    background: transparent !important;
+    isolation: isolate;
+    border-bottom: 1px solid rgb(255 255 255 / .85) !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .95), inset 0 -1px 0 rgb(15 31 61 / .06), 0 6px 22px rgb(15 31 61 / .10);
+}
+:root[data-ui='navy']:not([data-theme='dark']) header[data-topbar]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgb(255 255 255 / .66), rgb(255 255 255 / .42));
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+}
+/* ⓘ ঝাপসা না চললে (পুরোনো ব্রাউজার) কঠিন সাদা-নীল — লেখা তবু পড়া যায় */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] { background: var(--color-topbar) !important; }
+}
+/* লোগো দুইটাই বারে নেই — ABOS-এর জীবন্ত লোগো আর কোম্পানির লোগো/আদ্যক্ষর */
+:root[data-ui='navy'] header[data-topbar] [data-shell-product],
+:root[data-ui='navy'] header[data-topbar] [data-shell-logo] { display: none !important; }
+/* ক্রম, নমুনার মতো: ☰ আগে, তারপর কোম্পানি-শাখা; ⊞ খোঁজার ঠিক বাঁয়ে, দুইটা মাঝখানে; ডানের দল ＋ থেকে ছবি */
+:root[data-ui='navy'] header[data-topbar] [data-menu-toggle],
+:root[data-ui='navy'] header[data-topbar] [data-phone-menu-toggle] { order: 1; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-start] { order: 2; }
+:root[data-ui='navy'] header[data-topbar] [data-menu-cell] {
+    order: 3; width: auto !important; margin-inline-start: auto; border: 0 !important;
+}
+:root[data-ui='navy'] header[data-topbar] [data-shell-search] {
+    order: 4; flex: 0 1 500px; margin-inline-start: 4px; margin-inline-end: auto;
+}
+:root[data-ui='navy'] header[data-topbar] [data-shell-actions] { display: contents; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-create] { order: 5; }
+:root[data-ui='navy'] header[data-topbar] [data-copilot-quick] { order: 6; margin-inline: 0 !important; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-actions] > * { order: 7; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-actions] > [data-notify-bell-root] { order: 8; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-actions] > [data-profile-menu] { order: 9; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-actions] > :is([data-shell-create], [data-copilot-quick]) { order: 5; }
+/* ☰ — ছোট কাচের বোতাম */
+:root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] [data-menu-toggle] {
+    width: 36px; height: 36px; border-radius: 9px; color: var(--color-topbar-ink);
+    border: 1px solid rgb(255 255 255 / .9); background: rgb(255 255 255 / .45); box-shadow: 0 1px 2px rgb(15 31 61 / .08);
+}
+/* ⊞ চার রং — বাক্স ছাড়া, সরাসরি ("এই বক্সটা সরাইতে বলছিলাম") */
+:root[data-ui='navy'] header[data-topbar] [data-module-launcher] { width: 38px; height: 38px; background: none !important; border: 0 !important; }
+:root[data-ui='navy'] header[data-topbar] [data-module-launcher]:hover { background: rgb(255 255 255 / .6) !important; }
+:root[data-ui='navy'] header[data-topbar] [data-module-launcher] > span { gap: 3px; }
+:root[data-ui='navy'] header[data-topbar] [data-module-launcher] > span > span { width: 11px; height: 11px; border-radius: 3px; }
+/* ⭐ ⊞ বারে আর নয়, রেলের মাথায় (মালিক, ৭ ডিসেম্বর ২০২৬; [[RailLauncher]]) — ঘরটা `contents`, যাতে তালিকার পাতা (fixed) থাকে আর
+   খোঁজা আগের মতো মাঝখানে বসে; ⓘ ফোনে ⊞ এমনিতেই নিচের "আরও"-তে */
+@media (min-width: 768px) {
+    :root[data-ui='navy'] header[data-topbar] [data-menu-cell] { display: contents !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-module-launcher] { display: none !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-shell-search] { margin-inline-start: auto; }
+    /* ⭐ রেলের পাশের তালিকায় স্ক্রল নেই (মালিক, ৭ ডিসেম্বর ২০২৬) — কলাম JS বসায় (`--launcher-cols`), কার্ড সব সারি ধরে */
+    :root[data-ui='navy'] [data-launcher-panel] { max-height: calc(100dvh - 16px) !important; }
+    :root[data-ui='navy'] [data-launcher-panel] [data-launcher-row] { grid-template-columns: repeat(var(--launcher-cols, 3), minmax(0, 1fr)); }
+    :root[data-ui='navy'] [data-launcher-panel] [data-launcher-tile] { padding-block: 8px 6px; }
+    /* ⓘ খোলা তালিকা দিনের সতর্কবার্তার (z-40, [[shell.day-check]]) উপরে — তালিকা বারের ভিতরে, আর বারের স্তর z-30; কেবল খোলা থাকলে বার উঠে আসে
+       (Abos team-এর পরীক্ষা, ৭ ডিসেম্বর ২০২৬: ১০২৪/৭৬৮-এ বার্তাটা তালিকার অর্ধেক ঢেকে দিত) */
+    :root[data-ui='navy'] header[data-topbar]:has([data-module-launcher-sheet]:not([x-cloak]):not([style*='display: none'])) { z-index: 60; }
+}
+:root[data-ui='navy'] nav[data-rail] [data-rail-launcher] { margin-bottom: 2px; }
+:root[data-ui='navy'] nav[data-rail] [data-rail-launcher]:hover [data-rail-launcher-tile],
+:root[data-ui='navy'] nav[data-rail] [data-rail-launcher][aria-expanded='true'] [data-rail-launcher-tile] { background: #f1f4f9; }
+html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] [data-rail-launcher]:hover [data-rail-launcher-tile],
+html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] [data-rail-launcher][aria-expanded='true'] [data-rail-launcher-tile] { background: rgb(255 255 255 / .08); }
+/* খোঁজা — সাদা কাচের ঘর */
+:root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] [data-search-field] {
+    min-height: 34px; border-radius: 8px; background: rgb(255 255 255 / .62) !important;
+    border: 1px solid rgb(255 255 255 / .95) !important; box-shadow: inset 0 1px 2px rgb(15 31 61 / .06);
+}
+:root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] [data-search-field]:hover { border-color: #c9d6ee !important; }
+/* কোম্পানির নাম — বড়, মোটা, নীল; বারের ৮০% (৪৮-এ ৩৮px সারি) — "কোম্পানির নামটা বারের 80% হবে" */
+:root[data-ui='navy'] header[data-topbar] [data-company-branch] > button { padding-inline: 4px; min-height: 40px; }
+:root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type {
+    flex-direction: row; align-items: center; gap: 10px; max-width: none;
+}
+:root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child {
+    font-size: 22px !important; line-height: 38px; font-weight: 700; color: #1f4fd8 !important; max-width: 28vw;
+}
+:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child { color: #9cc2ff !important; }
+/* ⇄ তীর নেই — শাখার খোপের ভিতরের ▾-ই বলে "বদলানো যায়" */
+:root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > svg { display: none; }
+/* শাখা — নিজের রঙের গোল খোপ, নেভি মোটা লেখা ("গোল্ডেন কালারের মধ্যে দিয়ে ধানমন্ডি শাখা"; প্রতিটা শাখা নিজের রঙে) */
+:root[data-ui='navy'] header[data-topbar] [data-shell-branch] {
+    margin: 0 !important; height: 30px; padding: 0 10px 0 14px !important; gap: 6px !important;
+    background: var(--branch-colour, #ffd23f) !important; border: 0 !important; color: #0b2a66 !important;
+    font-size: 14px !important; font-weight: 700 !important; box-shadow: 0 1px 3px rgb(15 31 61 / .15);
+}
+:root[data-ui='navy'] header[data-topbar] [data-shell-branch] { flex: none; max-width: 200px !important; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-branch] [data-branch-dot] { display: none; }
+/* ⛔ ১০২৪/৭৬৮-এ নাম "টেস্ট কোম্পা…" আর শাখা "স…"-এ চেপে যেত (demo ৬ ডিসেম্বর রাত, Playwright) — শাখার খোপ কখনো চাপে না,
+   নাম ছোট হরফে নিজে কাটে, খোঁজা আগে জায়গা ছাড়ে */
+@media (max-width: 1279px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child { font-size: 18px !important; max-width: 22vw; }
+    :root[data-ui='navy'] header[data-topbar] [data-shell-search] { flex: 1 1 160px; min-width: 44px; }
+}
+@media (max-width: 1023px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child { font-size: 16px !important; max-width: 18vw; }
+    :root[data-ui='navy'] header[data-topbar] [data-shell-branch] { max-width: 130px !important; }
+}
+:root[data-ui='navy'] header[data-topbar] [data-shell-branch] [data-branch-chev] { display: block; }
+/* শাখার তালিকায় প্রতিটা শাখা নিজের রঙে, আর রং বাছাইয়ের আটটা বাক্স */
+:root[data-ui='navy'] [data-company-branch] [data-branch-bar] { display: none; }
+:root[data-ui='navy'] [data-company-branch] [data-branch-option] {
+    flex: 0 1 auto; padding: 2px 12px; border-radius: 999px; background: var(--branch-colour); color: #0b2a66; font-weight: 700;
+}
+:root[data-ui='navy'] [data-company-branch] [data-branch-colours] { display: block; }
+/* ＋ তৈরি — নীল গোল বোতাম, লেখা নেই (মাউস রাখলে/স্ক্রিন-রিডারে "তৈরি করুন") */
+:root[data-ui='navy'] header[data-topbar] [data-shell-create] > button {
+    width: 34px; min-height: 34px !important; height: 34px; padding: 0 !important; justify-content: center;
+    border-radius: 50% !important; background: #1f5eff !important; color: #ffffff !important; border: 0 !important;
+}
+:root[data-ui='navy'] header[data-topbar] [data-shell-create] > button:hover { background: #3b74ff !important; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-create] > button > svg:first-child { width: 20px; height: 20px; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-create] > button > :is(span, svg:last-child) { display: none !important; }
+/* আইকন — নেভি, এক রঙে (মালিকের প্রশ্নে পরামর্শ: সোনালি কেবল শাখায়); সংখ্যার ব্যাজ লাল থাকে */
+:root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] [data-topbar-icon] { color: var(--color-topbar-ink) !important; }
+:root[data-ui='navy']:not([data-theme='dark']) header[data-topbar] [data-topbar-icon] svg { color: inherit !important; }
+/* ⓘ দুই তারা এখন [[x-ui.ai-mark]] নিজেই (মালিক, ৭ ডিসেম্বর ২০২৬: আমাদের সব রূপে সব জায়গায় একই দুই তারা) — আগের লুকানো-দেখানো কৌশল বাদ */
+:root[data-ui='navy'] header[data-topbar] [data-copilot-button] { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: none; }
+:root[data-ui='navy'] header[data-topbar] [data-copilot-button]:hover { background: rgb(255 255 255 / .6); }
+/* ছবি — নাম ছাড়া, কেবল গোল ছবি (নমুনা) */
+:root[data-ui='navy'] header[data-topbar] [data-profile-identity] { display: none !important; }
+
+/* ── বাঁয়ের রেল: সাদা, কেবল চিহ্ন; নাম মাউস রাখলে পাশে ভাসে (রেলের নিজের ফ্লাইআউট) ── */
+:root[data-ui='navy'] {
+    --spacing-sidebar-icon: 64px;
+}
+:root[data-ui='navy'] nav[data-rail] {
+    --color-sidebar: #ffffff;
+    background: #ffffff !important;
+    border-inline-end: 1px solid #e3e8ef !important;
+    /* ⭐ আইকনগুলো কাছাকাছি (মালিক, ৭ ডিসেম্বর ২০২৬: "আইকনগুলা মানে গ্যাপগুলা বেশি … কাছাকাছি করে দাও") — দূরত্ব ৫৩px → ৪০px */
+    gap: 0;
+}
+:root[data-ui='navy'] nav[data-rail] [data-rail-module] > a { padding-block: 0 !important; gap: 0 !important; }
+:root[data-ui='navy'] nav[data-rail] [data-rail-tile] {
+    --rail-tile-bg: transparent;
+    --rail-tile-on-bg: #e8f0ff;
+    --rail-tile-ink: #4f5b6d;
+    --rail-tile-on-edge: #1f5eff;
+    --rail-tile-on-edge-w: 0px;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 10px !important;
+    color: #4f5b6d !important;
+}
+:root[data-ui='navy'] nav[data-rail] [data-rail-module] > a:hover [data-rail-tile] { background: #f1f4f9 !important; color: #16222d !important; }
+/* চলতি মডিউল — হালকা নীল টাইল, নীল চিহ্ন, বাঁয়ে নীল দাগ */
+:root[data-ui='navy'] nav[data-rail] [data-rail-tile][style*='box-shadow'] { color: #1a56e8 !important; box-shadow: none !important; position: relative; }
+:root[data-ui='navy'] nav[data-rail] [data-rail-tile][style*='box-shadow']::before {
+    content: ''; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px; border-radius: 3px; background: #1f5eff;
+}
+:root[data-ui='navy'] nav[data-rail] [data-rail-tile] :is(svg, img) { color: currentColor; }
+:root[data-ui='navy'] nav[data-rail] [data-rail-label] {
+    position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important;
+    clip: rect(0 0 0 0) !important; white-space: nowrap !important;
+}
+:root[data-ui='navy'] nav[data-rail] [data-rail-sep] { background: #e3e8ef !important; }
+
+/* ── মডিউলের মেনু ── */
+:root[data-ui='navy'] [data-site-map] { background: #ffffff !important; border-inline-end: 1px solid #e3e8ef !important; }
+:root[data-ui='navy'] [data-site-map] .module-head { padding: 12px 14px; border-bottom: 1px solid #eef1f5; margin: 0; }
+:root[data-ui='navy'] [data-site-map] .module-head-icon { width: 32px; height: 32px; border-radius: 8px; background: #1f5eff !important; color: #ffffff; }
+:root[data-ui='navy'] [data-site-map] .module-head-name { font-size: 15px; font-weight: 700; color: #16222d; }
+/* দলের ছোট মাথা (নেক্সাসের "শুরু", "লেনদেন ও কাগজ"-এর মতো) — রঙিন টাইল নয় */
+:root[data-ui='navy'] [data-site-map] .menu-kind-head {
+    font-size: 12px !important; font-weight: 700 !important; color: #5f6b7d !important;
+    padding: 10px 10px 4px !important; margin: 0 !important; background: none !important; border: 0 !important;
+    letter-spacing: 0 !important; text-transform: none !important;
+}
+:root[data-ui='navy'] [data-site-map] .menu-kind-head::before,
+:root[data-ui='navy'] [data-site-map] .menu-kind-head::after { content: none !important; display: none !important; }
+/* পাতার সারি — নিজের চিহ্ন (মডিউলের ভিতরে কোনো চিহ্ন দুবার নেই, [[EveryMenuRowHasItsOwnIconTest]]), এক রঙে */
+:root[data-ui='navy'] [data-site-map] .rail-item {
+    min-height: 32px; border-radius: 7px; font-size: 14px; gap: 10px; padding-inline: 10px; color: #232c3b;
+    background: none; box-shadow: none !important; border: 0 !important;
+}
+:root[data-ui='navy'] [data-site-map] .rail-item:hover { background: #f3f6fa; }
+:root[data-ui='navy'] [data-site-map] .rail-item .menu-icon,
+:root[data-ui='navy'] [data-site-map] .rail-item .menu-icon svg {
+    color: #4f5b6d !important; background: none !important; box-shadow: none !important;
+}
+:root[data-ui='navy'] [data-site-map] .rail-item .menu-icon { width: 17px; height: 17px; display: grid; place-items: center; flex: none; }
+:root[data-ui='navy'] [data-site-map] .rail-item[aria-current='page'] {
+    background: #e8f0ff !important; color: #1a56e8 !important; font-weight: 700; position: relative;
+}
+:root[data-ui='navy'] [data-site-map] .rail-item[aria-current='page'] .menu-icon,
+:root[data-ui='navy'] [data-site-map] .rail-item[aria-current='page'] .menu-icon svg { color: #1a56e8 !important; }
+:root[data-ui='navy'] [data-site-map] .rail-item[aria-current='page']::before {
+    content: ''; position: absolute; left: -6px; top: 6px; bottom: 6px; width: 3px; border-radius: 3px; background: #1f5eff;
+}
+:root[data-ui='navy'] [data-site-map] input[type='search'] { border-color: #d4dbe6; border-radius: 8px; height: 34px; font-size: 13px; }
+:root[data-ui='navy'] [data-site-map] input[type='search']:focus { border-color: #1a56e8; outline: 2px solid rgb(31 94 255 / .18); outline-offset: 0; }
+:root[data-ui='navy'] [data-site-map] nav { scrollbar-width: none; }
+:root[data-ui='navy'] [data-site-map] nav::-webkit-scrollbar { width: 0; height: 0; }
+
+/* ── পথ-রেখা — পাতার মাথায়, ছোট নীল লিংক, শেষ ধাপ ধূসর ([[chrome/navy.blade.php]] `page-head`) ── */
+:root[data-ui='navy'] [data-navy-crumbs] { padding: 8px 20px 0; font-size: 12px; line-height: 16px; }
+:root[data-ui='navy'] [data-navy-crumbs] ol { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; }
+:root[data-ui='navy'] [data-navy-crumbs] li { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+:root[data-ui='navy'] [data-navy-crumbs] a { color: #1a56e8; text-decoration: none; }
+:root[data-ui='navy'] [data-navy-crumbs] a:hover { text-decoration: underline; text-underline-offset: 2px; }
+:root[data-ui='navy'] [data-navy-crumbs] [aria-current='page'] { color: #5b6677; }
+:root[data-ui='navy'] [data-navy-crumbs] .navy-crumb-sep { display: inline-grid; color: #5d6878; margin-inline: 3px; }
+@media print { :root[data-ui='navy'] [data-navy-crumbs] { display: none; } }
+
+/* ── নমুনার সাথে পাশাপাশি মাপ (৬ ডিসেম্বর ২০২৬, ১৯২০×১০৮০): মেনু ২৮০px, মাথা আগে তারপর খোঁজা, হালকা নীল ছাঁকনি ── */
+/*
+ * ⭐ মেনুর প্যানেল লেখার মাপে (মালিক, ৭ ডিসেম্বর ২০২৬: "মেনুগুলো যতটুকু বড় হয় সর্বোচ্চ অতটুকু … বাড়তি অংশটা তো রাখার কোনো দরকার নাই")।
+ * ⛔ আগে স্থির ৩২০/৩৪৪px — ছোট নামের মডিউলে ডানে অনেকটা ফাঁকা থাকত। এখন রেল ৬৪ + মেনু ২২৪ = ২৮৮px: ডেমোতে মাপা, ৮৮টা সারির
+ *   ৮৬টা এক লাইনে ধরে (সবচেয়ে লম্বা সাধারণ সারি ১৭২px লেখা + ৩৬px ফাঁক); বাকি দুটো দুই লাইনে ভাঙে (line-clamp-2), কাটা পড়ে না।
+ * ⛔ fit-content নয়: ভাঁজের সারি `hidden` থাকে, তাই "রিপোর্ট ও মাস বন্ধ" খুললেই মেনু ২২৪→৩১০px ফুলত আর পুরো পাতা সরে যেত।
+ */
+:root[data-ui='navy'] {
+    --spacing-sidebar: 288px;
+    --spacing-sidebar-wide: 288px;
+}
+:root[data-ui='navy'] [data-site-map] .rail-item { padding-inline-end: 14px; }
+:root[data-ui='navy'] [data-site-map] > .module-head { order: -1; display: flex; align-items: center; gap: 10px; }
+:root[data-ui='navy'] [data-site-map] .module-head-icon { display: grid; place-items: center; flex: none; }
+:root[data-ui='navy'] [data-site-map] > label { padding: 10px 12px 6px; }
+:root[data-ui='navy'] main#main .list-filter-open {
+    background: #e8f0ff !important;
+    border: 1px solid #b9cdfd !important;
+    box-shadow: none !important;
+    color: #1a56e8 !important;
+    font-weight: 600;
+}
+:root[data-ui='navy'] main#main .list-filter-open:hover { background: #dbe7ff !important; filter: none; }
+:root[data-ui='navy'] main#main .list-filter-open .list-filter-badge {
+    min-width: 18px; padding: 0 5px; border-radius: 9px; background: #1f5eff !important; color: #ffffff !important; text-align: center;
+}
+/* ⭐ চালু ছাঁকনির চিপ-সারি পর্দায় নেই — ছাঁকনির ভিতরেই বাছা থাকে, বোতামে সংখ্যা; কাগজের মাথায় "ছাঁকনি: …" (মালিক, ৬ ডিসেম্বর ২০২৬) */
+:root[data-ui='navy'] [data-chip-row] { display: none !important; }
+/* ⛔ কাগজে নেভি মাথার রং ছাপা হয় না, তখন সাদা লেখা সাদায় মিশে কলামের নাম হারাত (demo ৬ ডিসেম্বর, ছাপার দৃশ্য) — কাগজে কালো লেখা, ধূসর দাগ */
+@media print {
+    :root[data-ui='navy'] {
+        --color-table-head: #ffffff !important;
+        --color-table-head-ink: #000000 !important;
+    }
+    :root[data-ui='navy'] thead th { border-bottom: 1px solid #000 !important; }
+}
+/* ⛔ ১০২৪/৭৬৮-এ বারের খোঁজা ০px-এ চেপে যেত, "/" চাবিটা Ai-চিহ্নের উপর পড়ত (demo ৬ ডিসেম্বর, Playwright) —
+   ১২৮০-র নিচে নিজের নাম লুকায় (ছবিটা থাকে), চাবিটা লুকায়, খোঁজার জন্য জায়গা ধরা থাকে */
+@media (max-width: 1279px) {
+    :root[data-ui='navy'] header[data-topbar] [data-profile-identity] { display: none !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-search-field] kbd { display: none !important; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+    :root[data-ui='navy'] header[data-topbar] div:has(> [data-search-field]) { min-width: 180px; }
+}
+/* ⛔ ছাঁকনির ড্রয়ারের মাথা (নাম, ✕) নেভি বারের নিচে চাপা পড়ত (demo ৬ ডিসেম্বর, ১৪৪০) — ড্রয়ার বারের ঠিক নিচ থেকে শুরু */
+/* ⓘ নিচেও তাই: ড্রয়ারটা পাতার ভিতরের এক স্তরে আঁকা হয়, তাই উপরের বার, তালিকার পা (৩৯px) আর নিচের বার তার উপরে আঁকা হয় —
+   "দেখান" বোতাম ঢাকা পড়ত। ড্রয়ার ওদের মাঝখানে বসে। */
+:root[data-ui='navy'] .list-filter-drawer {
+    top: var(--spacing-header, 56px);
+    bottom: calc(var(--spacing-status-bar, 0px) + var(--spacing-bottom-nav, 0px) + 40px);
+}
+
+/* ── ভাঁজের দল, নমুনার মতো (৬ ডিসেম্বর ২০২৬): ছোট ধূসর মাথা (ⓘ `html:` — এই ফাইল app.css-এর আগে লোড হয়, সমান ওজনের app.css-এর ভাঁজ-নিয়ম তাই জিতত), ডানে ⌄, রঙিন টাইল নেই, গাঢ় জমিন নেই; পাতার সারিতে এক রঙের চিহ্ন ── */
+html:root[data-ui='navy'] [data-site-map] .menu-fold-grp { border-top: 0; }
+html:root[data-ui='navy'] [data-site-map] button.menu-fold-head {
+    padding: 10px 12px 4px 12px;
+    color: #5f6b7d;
+    font-size: 12px;
+    font-weight: 700;
+    background: none !important;
+}
+html:root[data-ui='navy'] [data-site-map] button.menu-fold-head:hover { color: #16222d; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-icon { display: none; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-chev { width: 14px; height: 14px; opacity: .7; transform: rotate(0deg); }
+html:root[data-ui='navy'] [data-site-map] button.menu-fold-head[aria-expanded='true'] .menu-fold-chev { transform: rotate(90deg); }
+html:root[data-ui='navy'] [data-site-map] button.menu-fold-head:focus-visible,
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row]:focus-visible { outline: 2px solid #1f5eff; outline-offset: -2px; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items { padding: 0 0 4px; background: none; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row] {
+    margin: 0 8px; padding: 6px 10px; border-radius: 7px; color: #232c3b; font-size: 14px; line-height: 1.45;
+}
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row]::before { content: none; display: none; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row]:not([aria-current]):hover { background: #f3f6fa; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row] .menu-icon { color: #4f5b6d; opacity: 1; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current] {
+    margin: 0 8px; border-radius: 7px; background: #e8f0ff; color: #1a56e8; font-weight: 700;
+}
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current] .menu-icon { color: #1a56e8; }
+html:root[data-ui='navy'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current]::after {
+    content: ''; position: absolute; left: -8px; top: 6px; bottom: 6px; width: 3px; border-radius: 3px; background: #1f5eff;
+}
+/* ⛔ ৭৬৮-এ বারের খোঁজা Ai-বোতামের উপর আধা চেপে বসত (axe target-size, ৬ ডিসেম্বর ২০২৬) — ১০২৪-এর নিচে বারের Ai-বোতাম নেই
+   (রেলে Ai আছে), খোঁজা নিজের ৪৪px পায় */
+@media (max-width: 1023px) {
+    :root[data-ui='navy'] header[data-topbar] [data-copilot-quick] { display: none !important; }
+    :root[data-ui='navy'] header[data-topbar] div:has(> [data-search-field]) { min-width: 44px; }
+}
+/* ⛔ ছাঁকনির তারিখের চিপ ২২px উঁচু ছিল (axe target-size, ৩৭৫) — আঙুলের জন্য অন্তত ২৪px */
+:root[data-ui='navy'] a[data-date-preset] { min-height: 24px; display: inline-flex; align-items: center; }
+/* ⛔ ঘোষণা থামানোর বোতাম ১৪৪০-এ ৩০px হয়ে ২৮px-এর নিচের বার ছাড়িয়ে পর্দার বাইরে যেত (axe target-size) — ঠিক ২৪px */
+:root[data-ui='navy'] footer [data-ticker-toggle] { width: 24px; height: 24px; }
+
+/*
+ * ── ডার্ক = কালো (মালিক, ৬ ডিসেম্বর ২০২৬ রাত: "অনেক জায়গায় ডার্ক মোডে দিলে সাদা হয়ে থাকে … মডিউল মেনু বার … সাদা হয়ে থাকে পুরোটাই,
+ *    এটা ডার্কে যায় না … ডার্ক মোড মানে … একদম কালো স্ক্রিন হবে") ──
+ * ⛔ উপরের রেল, মডিউলের মেনু, পথ-রেখা আর ছাঁকনির বোতামে আলোর রং বাঁধা ছিল (#ffffff, #e8f0ff …) — ডার্কে পুরো বাঁ দিকটা সাদা থাকত
+ *   (demo, Playwright: nav[data-rail] আর [data-site-map] rgb(255,255,255))। এখানে সেগুলোর ডার্ক জোড়া; রং টোকেন থেকে ([[Looks/navy.php]]),
+ *   নীল কেবল চালু জিনিসে (#8fb0ff on #1a2540 ≈ ৬.৯:১)। `html:` — আলোর নিয়মগুলোর চেয়ে ভারী, যাতে ক্রম নির্বিশেষে জেতে।
+ */
+html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] {
+    --color-sidebar: var(--color-sidebar-panel);
+    background: var(--color-sidebar-panel) !important;
+    border-inline-end-color: var(--color-border) !important;
+}
+html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] [data-rail-tile] { --rail-tile-on-bg: #1a2540; --rail-tile-ink: #a1a1aa; color: #a1a1aa !important; }
+html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] [data-rail-module] > a:hover [data-rail-tile] { background: #1d1d21 !important; color: #ececf1 !important; }
+html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] [data-rail-tile][style*='box-shadow'] { color: #8fb0ff !important; }
+html:root[data-ui='navy'][data-theme='dark'] nav[data-rail] [data-rail-sep] { background: var(--color-border) !important; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] { background: var(--color-sidebar-panel) !important; border-inline-end-color: var(--color-border) !important; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .module-head { border-bottom-color: var(--color-border); }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .module-head-name { color: #ececf1; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .menu-kind-head { color: #a1a1aa !important; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .rail-item { color: #d4d4d8; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .rail-item:hover { background: #1d1d21; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .rail-item .menu-icon,
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .rail-item .menu-icon svg { color: #a1a1aa !important; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .rail-item[aria-current='page'] { background: #1a2540 !important; color: #8fb0ff !important; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .rail-item[aria-current='page'] .menu-icon,
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .rail-item[aria-current='page'] .menu-icon svg { color: #8fb0ff !important; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] input[type='search'] { background: #1a1a1e; border-color: #3a3a40; color: #ececf1; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] button.menu-fold-head { color: #a1a1aa; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] button.menu-fold-head:hover { color: #ececf1; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .menu-fold-items > a[data-menu-fold-row] { color: #d4d4d8; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .menu-fold-items > a[data-menu-fold-row]:not([aria-current]):hover { background: #1d1d21; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .menu-fold-items > a[data-menu-fold-row] .menu-icon { color: #a1a1aa; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current] { background: #1a2540; color: #8fb0ff; }
+html:root[data-ui='navy'][data-theme='dark'] [data-site-map] .menu-fold-items > a[data-menu-fold-row][aria-current] .menu-icon { color: #8fb0ff; }
+html:root[data-ui='navy'][data-theme='dark'] [data-navy-crumbs] a { color: #8fb0ff; }
+html:root[data-ui='navy'][data-theme='dark'] [data-navy-crumbs] [aria-current='page'] { color: #a1a1aa; }
+html:root[data-ui='navy'][data-theme='dark'] [data-navy-crumbs] .navy-crumb-sep { color: #8a8a93; }
+html:root[data-ui='navy'][data-theme='dark'] main#main .list-filter-open { background: #1a2540 !important; border-color: #2c3d66 !important; color: #8fb0ff !important; }
+html:root[data-ui='navy'][data-theme='dark'] main#main .list-filter-open:hover { background: #22305a !important; }
+html:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-module-launcher]:hover,
+html:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-copilot-button]:hover { background: rgb(255 255 255 / .08) !important; }

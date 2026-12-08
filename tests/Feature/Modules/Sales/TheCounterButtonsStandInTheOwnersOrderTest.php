@@ -12,7 +12,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * কাউন্টারের বোতাম মালিকের ক্রমে — মালিক, ৪ অক্টোবর ২০২৬ (ছবিসহ):
+ * কাউন্টারের বোতাম মালিকের ক্রমে — ৩ ডিসেম্বর ২০২৬ থেকে v2 নমুনার ক্রম (নিচের ৪ অক্টোবরের ক্রম ক্লাসিক কাউন্টারের, সেটা মোছা)।
+ * মালিক, ৪ অক্টোবর ২০২৬ (ছবিসহ):
  *   সারি ১: টাকা নিন, গাড়ি ও ভাড়া, মাল কীভাবে নেবে, ফেরত নিন
  *   সারি ২: খসড়া রাখুন, খসড়া খুলুন, আবার ছাপুন, বিল বাতিল
  *   সারি ৩: নিশ্চিত করুন
@@ -28,8 +29,8 @@ final class TheCounterButtonsStandInTheOwnersOrderTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
 
-        // ⓘ এই দাবি ক্লাসিক কাউন্টারের (SAP/Dynamic/Odoo) — ABOS রূপের কাউন্টার মালিকের ২৬ নভেম্বরের নির্দেশে আলাদা,
-        // তার দাবি [[TheAbosCounterFollowsTheOwners26NovOrdersTest]]-এ
+        // ⭐ ৩ ডিসেম্বর ২০২৬ থেকে সব রূপে একটাই কাউন্টার — মালিকের অনুমোদিত v2 নমুনা (২৭–২৮ নভেম্বর); ক্লাসিক কাউন্টার মালিকের আদেশে
+        //   মোছা ("পুরাতন কাউন্টারের কোডগুলো সব ডিলিট করে ফেলাই দেও")। তাই দাবিটা এখন নকল রূপেও (Dynamic) v2-র ক্রম মাপে।
         $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $owner->forceFill(['ui' => 'dynamic'])->save();
         $html = (string) $this->actingAs($owner->fresh())
@@ -44,7 +45,8 @@ final class TheCounterButtonsStandInTheOwnersOrderTest extends TestCase
 
         // ⓘ টাকা নিন আর গাড়ি-ভাড়া সুইচের পেছনে — যেগুলো আছে কেবল সেগুলোর ক্রম মাপা হয়
         $order = array_values(array_filter(
-            ['deposit', 'transport', 'delivery', 'return', 'save_draft', 'drafts', 'reprint', 'cancel'],
+            // v2 নমুনার তিন সারি: টাকা নিন · গাড়ি ও ভাড়া · ডেলিভারি ‖ খসড়া রাখুন · (মন্তব্য) · ফেরত নিন ‖ খসড়া খুলুন · আবার ছাপুন · বিল বাতিল
+            ['deposit', 'transport', 'delivery', 'save_draft', 'return', 'drafts', 'reprint', 'cancel'],
             fn (string $b) => str_contains($html, 'data-counter-button="'.$b.'"'),
         ));
         $this->assertContains('delivery', $order, 'প্রস্তুতিটাই ভুল — বোতামগুলো পাতায় নেই।');
@@ -61,10 +63,7 @@ final class TheCounterButtonsStandInTheOwnersOrderTest extends TestCase
 
         $this->assertGreaterThan($at('data-counter-button="cancel"'), $at('x-ref="confirm"'), '⛔ "নিশ্চিত করুন" শেষ সারিতে নেই।');
 
-        $memo = $at('data-memo');
-        $price = $at('data-counter-button="price"');
-        $this->assertGreaterThan($memo, $price, '⛔ "দাম দেখুন" মন্তব্যের লাইনে, তার ডানে নেই।');
-        $this->assertLessThan($at('name="customer_id"'), $price, '⛔ "দাম দেখুন" ক্রেতার ঘরের নিচের লাইনে নেই।');
-        $this->assertLessThan($at('data-counter-buttons>'), $price, '⛔ "দাম দেখুন" এখনো আট বোতামের সারিতে।');
+        // ⓘ ক্লাসিক কাউন্টারের "দাম দেখুন মন্তব্যের লাইনে" দাবি নেই — v2-তে দাম দেখুন বিলের মাথার সারিতে (নমুনা), সেটা মাপে
+        //   [[TheAbosCounterFollowsTheOwners26NovOrdersTest]]
     }
 }

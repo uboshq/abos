@@ -238,7 +238,7 @@
                                     <td class="cell-input" data-label="{{ __('sales::field.not_sellable') }}">
                                         <input type="hidden" :name="'lines[' + (i) + '][to_hold]'" value="0">
                                         <input type="checkbox" :name="'lines[' + (i) + '][to_hold]'" value="1"
-                                               x-model="row.to_hold" class="size-4">
+                                               x-model="row.to_hold" class="size-4" aria-label="{{ __('sales::field.not_sellable') }}">
                                     </td>
 
                                     <td class="num cell-input" data-label="{{ __('sales::field.amount') }}"

@@ -76,6 +76,10 @@
       {{-- ⭐ দুই-কলামের টাকার ফর্ম (`<x-layouts.app two-column-form>`) — ১৫৩৬-এর নিচে মেনু রেলে বা ভাসমান, যাতে নকশার
            দুই কলাম মালিকের ১৩৬৬-এর পর্দায় ধরে ([[sidebar-state.js]]; মালিক আর fe, ২৪ অক্টোবর ২০২৬) --}}
       @if ($twoColumnForm ?? false) data-two-column-form @endif
+      {{-- ⭐ লিকুইড গ্লাসে হালকা ছবি বাছা থাকলে লেখা কালো (iOS-এর মতো; [[glass-look.css]], মালিক ২ ডিসেম্বর ২০২৬) --}}
+      @if (\App\Core\Support\GlassWalls::lightFor(auth()->user())) data-glass-light @endif
+      {{-- ⭐ Material রূপের রঙের ধাঁচ — বেগুনি ডিফল্ট (M3 baseline), Google নীল, সবুজ … (মালিক, ৩ ডিসেম্বর ২০২৬; [[MaterialColors]], রং [[material-colors.css]]) --}}
+      @if (\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)) === 'material') data-m3-color="{{ \App\Core\Support\MaterialColors::chosen(auth()->user()) }}" data-m3-rail="{{ \App\Core\Support\MaterialColors::railOf(auth()->user()) }}" @endif
       {{-- ⭐ ১৯২০-এর এক মাপ (মালিক, ২৮ নভেম্বর ২০২৬: "একটা মাপে রাখবা স্ক্রিনটা") — কেবল ABOS-এর তিন রূপে, যে পাতা চায় (`fit1920`);
            নকল রূপ (SAP, Dynamic…) নিজেদের আসল আচরণে থাকে। নিচের <head>-এর স্ক্রিপ্ট আর [[vite.config.js]]-এর fitUnits দেখুন। --}}
       @if (($fit1920 ?? false) && \App\Core\Support\Ui::foldsMenuGroups(\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)))) data-fit-1920 @endif
@@ -107,13 +111,15 @@
       --}}
       {{-- ⭐ রূপের রং আর inline নয় — `<head>`-এর `<style data-look>`-এ, আলো আর অন্ধকার আলাদা ([[LookRegistry::sheetForUser()]]);
            inline থাকলে "ফোনের মতো" বাছা মানুষের পাতা যন্ত্র অন্ধকারে গেলেও সাদা থাকত। ⓘ কেবল প্রিভিউ (নিজের হাতে চাওয়া এক থিম) inline-এ থাকে। --}}
-      style="{{ \App\Core\Support\Accent::styleFor(auth()->user()?->accent ?? \App\Core\Support\Accent::DEFAULT) }}{{ \App\Core\Support\LookPreview::style(auth()->user()?->theme ?? 'light') }}">
+      style="{{ \App\Core\Support\Accent::styleFor(auth()->user()?->accent ?? \App\Core\Support\Accent::DEFAULT) }}{{ \App\Core\Support\LookPreview::style(auth()->user()?->theme ?? 'light') }}{{ \App\Core\Support\GlassPrefs::style(auth()->user()) }}">
 <head>
     <meta charset="utf-8">
 
     {{-- এই লাইনটা ছাড়া মোবাইল ব্রাউজার ৯৮০px চওড়া একটা কাল্পনিক ডেস্কটপ
          ধরে নেয় আর কোনো media query কাজ করে না (সেকশন ২০.১)। --}}
     <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <x-view-transition-quiet />
 
     {{-- ⭐ ১৯২০-এর এক মাপ: পাতা সবসময় ১৯২০ চওড়ায় সাজানো, জানালার মাপে পুরোটা একসাথে বড়-ছোট (zoom) — ব্রাউজারে জুম করলে
          কিছু ভাঙে না, চাপে না, ফাঁকা হয় না। vh/vw এই মাপে আনতে --fit-vh/--fit-vw ([[vite.config.js]] fitUnits)।
@@ -429,6 +435,7 @@
                         @endif
                         {{ __('core.print.printed_at') }}: {{ \App\Core\Support\DateFormat::formatWithTime(now()) }}
                     </p>
+                    @stack('print-filters')
                 </div>
             @endif
 

@@ -1,18 +1,14 @@
 {{--
-    শান্ত দরজা — `/signin`।
+    ⭐ ABOS-এর একমাত্র লগইন পাতা — `/login` (আর পুরনো ঠিকানা `/signin`)।
 
-    ── কেন দুইটা দরজা ───────────────────────────────────────────────────
-    `/login` পূর্ণ ব্র্যান্ড প্যানেলসহ — যিনি ABOS প্রথমবার দেখছেন, তাঁর
-    জন্য। এই পাতাটা তার উল্টো: **যিনি রোজ ঢোকেন**, তাঁর কাছে আটটা
-    বৈশিষ্ট্যের তালিকা পঞ্চাশতম দিনে আর কোনো খবর নয় — কেবল দুইটা ঘর আর
-    একটা বোতামের মাঝে দাঁড়ানো একটা দেয়াল।
-
-    NEXUS-এ এই ভাগটা আগে থেকেই আছে (`/welcome` আর `/login`), আর সেখানে
-    কাজ করতে দেখে মালিক ABOS-এও চেয়েছেন।
+    ── আগে দুইটা দরজা ছিল ───────────────────────────────────────────────
+    নতুন ব্রাউজার আগে একটা "পূর্ণ দরজা" (ওয়েলকাম পাতা, আটটা বৈশিষ্ট্য)
+    দেখত, তারপর এটা। মালিক, ৭ ডিসেম্বর ২০২৬: "ওয়েলকাম পেজ যেটা আছে
+    লগইন পেজের আগে যেটা আসে এই পেজটাকে টোটালি ডিলিট করে দাও" — সেটা মোছা,
+    এখন সবাই প্রথম দিন থেকেই এই কার্ড দেখেন।
 
     ── ফর্মটা এখানে লেখা নেই ────────────────────────────────────────────
-    দুইটা দরজার একটাই ফর্ম — [[auth._form]]। কপি করে রাখলে একদিন দুইটা
-    আলাদা হয়ে যেত, আর ভুলটা ধরা পড়ত যে দরজাটা কম ব্যবহার হয় সেখানে।
+    ফর্মটা [[auth._form]]-এ।
 
     ── কোম্পানির ঘর নেই, আর সেটা ইচ্ছাকৃত ───────────────────────────────
     NEXUS-এর পাতায় "কোম্পানি আইডি" নামে একটা ঘর আছে; ABOS-এ নেই, আর
@@ -28,14 +24,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ __('auth.sign_in') }} — ABOS</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
-    @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/js/app.js'])
+    <x-view-transition-quiet />
+    @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/css/signin-glass.css', 'resources/js/app.js'])
 </head>
 
 {{--
     জমিন হালকা, আলপনা নেই।
 
     ── কেন এখানে সোনা প্রায় নেই ─────────────────────────────────────────
-    আলপনা আর সোনা ABOS-এর অলংকার, আর তার জায়গা `/login`। এই পাতাটার
+    আলপনা আর সোনা ABOS-এর অলংকার (আগে ওয়েলকাম পাতায় ছিল)। এই পাতাটার
     পুরো কারণই "কম" — নকশা সরিয়ে দিলে যেটুকু থাকে সেটাই কাজ। তবু
     একটামাত্র সোনালি চুল-দাগ রাখা হয়েছে লোগোর নিচে: ওটুকু না থাকলে
     পাতাটা যেকোনো লগইন পাতার মতো দেখাত, ABOS-এর মতো নয়।
@@ -47,22 +44,33 @@
 --}}
 <body class="relative min-h-dvh overflow-x-hidden" style="background: #EEF5F7;">
 
-    <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden">
-        <div style="position: absolute; width: 640px; height: 640px; border-radius: 50%; left: -200px; top: -260px; opacity: .55;
+    <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden" data-sig-ground>
+        <div data-sig-circle style="position: absolute; width: 640px; height: 640px; border-radius: 50%; left: -200px; top: -260px; opacity: .55;
                     background: radial-gradient(circle at 35% 35%, #BFF0F8, #8EDCEA 60%, #6CCBDD);"></div>
-        <div style="position: absolute; width: 520px; height: 520px; border-radius: 50%; right: -170px; bottom: -230px; opacity: .7;
+        <div data-sig-circle style="position: absolute; width: 520px; height: 520px; border-radius: 50%; right: -170px; bottom: -230px; opacity: .7;
                     background: radial-gradient(circle at 40% 40%, #D3F4EC, #A7E3D6);"></div>
-        <div style="position: absolute; width: 170px; height: 170px; border-radius: 50%; right: 18%; top: 9%; opacity: .8; background: #CFEFF5;"></div>
-        <img src="{{ asset('brand/abos-icon-transparent.png') }}" alt=""
+        <div data-sig-circle style="position: absolute; width: 170px; height: 170px; border-radius: 50%; right: 18%; top: 9%; opacity: .8; background: #CFEFF5;"></div>
+        <img data-sig-big src="{{ asset('brand/abos-icon-transparent.png') }}" alt=""
              style="position: absolute; width: 520px; max-width: 90vw; height: auto; left: 4%; bottom: -120px; opacity: .07; transform: rotate(-12deg);">
+        {{-- ⭐ ছবির পটভূমি (⋮ থেকে বাছলে) আর মালিকের সব প্রতিষ্ঠানের জলছাপ — মালিক, ২ ডিসেম্বর ২০২৬ --}}
+        <div data-sig-pic></div>
+        @include('auth._watermarks')
     </div>
+    {{-- ⓘ কার্ডের কাচের বাঁকানো আলো — নমুনার একই লেন্স (কেবল Chromium; বাকিতে কেবল ঝাপসা) --}}
+    <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+        <filter id="sig-lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="0.004 0.006" numOctaves="1" seed="3" result="n"/>
+            <feGaussianBlur in="n" stdDeviation="6" result="nb"/>
+            <feDisplacementMap id="sig-lens-map" in="SourceGraphic" in2="nb" scale="60" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+    </svg>
 
     {{-- ⭐ সরু, ছোট বাক্স — মালিকের দেখানো নমুনার মাপে (৩১ অক্টোবর ২০২৬: "slim cuto ekta box … rounde e golden base") --}}
     <div class="relative mx-auto flex min-h-dvh w-full flex-col justify-center px-4 py-10" style="max-width: 420px;">
 
         {{-- সার্ভার চলছে কিনা — বাক্সের বাইরে, পাতার উপরে বাঁয়ে (মালিক, ৩১ অক্টোবর ২০২৬: "sochol cinnota boxer bahire nupore bampase daw");
              বাক্সটা তাতে আরও ছোট --}}
-        <div style="position: fixed; top: 16px; inset-inline-start: 16px;"
+        <div data-sig-corner style="position: fixed; top: 16px; inset-inline-start: 16px;"
              class="flex min-h-(--spacing-touch) items-center gap-1.5 rounded-(--radius-field) border border-(--color-border)
                     bg-(--color-surface-card) px-3 text-xs text-(--color-ink-muted)">
             <span class="size-2 rounded-full bg-(--color-success)" aria-hidden="true"></span>
@@ -70,59 +78,54 @@
         </div>
 
         {{-- ভাষা — কোণে, কারণ এটা পাতার কাজ নয়, পাতার সেটিং --}}
-        <a href="?locale={{ app()->getLocale() === 'bn' ? 'en' : 'bn' }}"
-           style="position: fixed; top: 16px; inset-inline-end: 16px;"
-           class="flex min-h-(--spacing-touch) items-center rounded-(--radius-field)
-                  border border-(--color-border) bg-(--color-surface-card) px-3 text-xs
-                  text-(--color-ink-muted) transition-colors hover:text-(--color-ink)">
-            <x-ui.icon name="globe" :size="14" class="me-1.5" />
-            {{ app()->getLocale() === 'bn' ? 'English' : 'বাংলা' }}
-        </a>
+        {{-- ⭐ ভাষার পাশে ⋮ — পর্দার সব সেটিং এর ভিতরে, পর্দায় আলগা কিছু নয় (মালিক, ২ ডিসেম্বর ২০২৬) --}}
+        <div data-sig-corner style="position: fixed; top: 16px; inset-inline-end: 16px;" class="flex items-center gap-1.5">
+            <a href="?locale={{ app()->getLocale() === 'bn' ? 'en' : 'bn' }}"
+               class="flex min-h-(--spacing-touch) items-center rounded-(--radius-field)
+                      border border-(--color-border) bg-(--color-surface-card) px-3 text-xs
+                      text-(--color-ink-muted) transition-colors hover:text-(--color-ink)">
+                <x-ui.icon name="globe" :size="14" class="me-1.5" />
+                {{ app()->getLocale() === 'bn' ? 'English' : 'বাংলা' }}
+            </a>
+            <button type="button" data-sig-more aria-expanded="false" aria-controls="sig-sheet" aria-label="{{ __('glass.screen_settings') }}"
+                    class="grid min-h-(--spacing-touch) w-(--spacing-touch) place-items-center rounded-(--radius-field)
+                           border border-(--color-border) bg-(--color-surface-card) text-lg font-bold text-(--color-ink-muted) hover:text-(--color-ink)">⋮</button>
+        </div>
+
+        <div id="sig-sheet" data-sig-sheet class="sig-sheet" hidden role="dialog" aria-label="{{ __('glass.screen_settings') }}">
+            <h3>{{ __('glass.wall') }}</h3>
+            <div class="sig-grounds">
+                <button type="button" data-ground="abos" data-src="" data-dark="0" aria-pressed="true" aria-label="ABOS"
+                        style="background-image: radial-gradient(circle at 30% 30%, #BFF0F8, #6CCBDD 45%, #EEF5F7 46%, #EEF5F7)"></button>
+                @foreach (\App\Core\Support\GlassWalls::all() as $key => $wall)
+                    <button type="button" data-ground="{{ $key }}" data-src="{{ asset('looks/glass/'.$wall['file']) }}" data-dark="{{ $wall['light'] ? '0' : '1' }}"
+                            aria-pressed="false" aria-label="{{ $wall['label'] }}" title="{{ $wall['label'] }}"
+                            style="background-image: url('{{ asset('looks/glass/'.$wall['file']) }}')"></button>
+                @endforeach
+            </div>
+            <h3>{{ __('glass.title') }}</h3>
+            @foreach (['t' => ['transparency', 0, 100], 'b' => ['blur', 0, 40], 's' => ['gloss', 0, 100], 'r' => ['lens', 0, 120]] as $key => [$label, $min, $max])
+                <label>{{ __('glass.'.$label) }} <input type="range" name="{{ $key }}" min="{{ $min }}" max="{{ $max }}" step="1"></label>
+            @endforeach
+            <div class="sig-presets">
+                <button type="button" data-preset="max" aria-pressed="false">{{ __('glass.preset_max') }}</button>
+                <button type="button" data-preset="site" aria-pressed="false">{{ __('glass.preset_site') }}</button>
+                <button type="button" data-preset="frost" aria-pressed="false">{{ __('glass.preset_frosted') }}</button>
+            </div>
+        </div>
 
         {{-- ⭐ সাদা কার্ড, চারদিকে সোনালি ঢালের গোল পাড় — লোগো, সম্ভাষণ, ফর্ম আর পাদটীকা সব এক বাক্সে।
              ⓘ ঘরের উচ্চতা এখানেই একটু ছোট (৪০px) — `--spacing-field` কেবল এই বাক্সে; ফর্মটা `/login`-এর সাথে একই। --}}
-        <div class="px-6 pb-5 pt-6"
-             style="--spacing-field: 2.5rem; border-radius: 26px; border: 3px solid transparent;
-                    background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #b88a00, #f5b800 50%, #ffd54f) border-box;
-                    box-shadow: 0 30px 70px rgba(11,60,72,.16);">
+        {{-- ⭐ কার্ড এখন univer.com.bd-এর কাচ — বদলানো যায় ⋮ থেকে; শুরুতে সবচেয়ে স্বচ্ছ (মালিক, ২ ডিসেম্বর ২০২৬; [[signin-glass.css]]) --}}
+        <div class="sig-card px-6 pb-5 pt-6" data-sig-card style="--spacing-field: 2.5rem;">
 
         {{-- ব্র্যান্ড — পুরো লকআপ, তারপর সম্ভাষণ --}}
         <div class="mb-3 text-center">
-            {{--
-                লোগোটাই পূর্ণ পাতায় ফেরার পথ।
-
-                ── কেন পথটা থাকতেই হবে ──────────────────────────────
-                একবার ঢোকার পর ব্রাউজারে চিহ্ন বসে যায়, আর `/login`
-                তখন এখানেই ফেরত পাঠায়। কোনো পথ না থাকলে **পূর্ণ
-                পাতাটায় আর কোনোদিন পৌঁছানোই যেত না** — আর যে পাতা কেউ
-                দেখে না, সেটা একদিন নীরবে ভেঙে পড়ে থাকে।
-
-                `?full` ওখানকার ফেরত-পাঠানোটা এড়ায়।
-
-                ── কেন লেখাটা সরল (২ সেপ্টেম্বর ২০২৬) ───────────────
-                আগে পাদটীকার সবচেয়ে নিচে "ABOS সম্পর্কে জানুন" লেখা
-                একটা লিংক ছিল। মালিক ওটা বাদ দিতে বলেছেন — কিন্তু
-                **আপত্তিটা ছিল লেখাটার, দরজাটার নয়**: শান্ত পাতাটার
-                পুরো কারণই "কম", আর ওই বাক্যটা নিজের অস্তিত্ব ব্যাখ্যা
-                করে বেড়াচ্ছিল।
-
-                লোগো নিজেই সেই কাজটা করে, একটা শব্দও না লিখে। আর
-                লোগোয় চাপ দিলে ঘরের পরিচয়ে ফেরা — মানুষ এমনিতেই আশা
-                করেন।
-
-                ── কেন wordmark-এর `alt` লিংকের নাম ─────────────────
-                চিহ্নটা `aria-hidden`, তাই পর্দা-পাঠক লিংকটার নাম পায়
-                wordmark-এর `alt` থেকে — "ABOS"। `title` তার সাথে
-                যোগ করে **কোথায় নিয়ে যাবে**, যেটা শুধু নাম বলে না।
-            --}}
-            <a href="{{ route('login', ['full' => 1]) }}"
-               title="{{ __('auth.about_abos') }}"
-               class="mx-auto block w-fit rounded-(--radius-field) transition-opacity hover:opacity-80
-                      focus-visible:outline-2 focus-visible:outline-offset-4
-                      focus-visible:outline-(--color-brand-600)">
+            {{-- ⭐ লোগো এখন শুধু লোগো — লিংক নয় (মালিক, ৭ ডিসেম্বর ২০২৬: ওয়েলকাম পেজ মোছা; আগে এটা `?full` দিয়ে সেই পাতায় নিত) --}}
+            <div class="mx-auto block w-fit">
                 {{-- ⭐ জীবন্ত লোগো — দশটা নড়াচড়া এলোমেলো ক্রমে (মালিক, ১ নভেম্বর ২০২৬) --}}
                 <x-brand.live-logo style="width: 132px;" />
-            </a>
+            </div>
 
             @php
                 /*
@@ -156,8 +159,7 @@
         {{--
             পাদটীকা — কে বানাল, কার নামে, আর কোন সংস্করণ।
 
-            `/login`-এ এগুলো বাঁ পাশের প্যানেলে; এখানে প্যানেল নেই, তাই
-            নিচে। তিনটাই থাকতে হবে — সংস্করণটা সবচেয়ে বেশি কাজে লাগে
+            কার্ডের নিচে। তিনটাই থাকতে হবে — সংস্করণটা সবচেয়ে বেশি কাজে লাগে
             যখন কেউ ফোন থেকে সমস্যার কথা বলেন।
         --}}
         {{--
@@ -198,22 +200,20 @@
                     <img src="{{ asset('brand/univer-mark.png') }}" alt="" aria-hidden="true"
                          class="size-9 shrink-0 object-contain">
 
-                    <span class="text-start leading-tight">
-                        <span class="block font-semibold tracking-wide" style="color: #007A99; font-size: 15px;">{{-- ⓘ UNIVER-চিহ্নের নীল, সাদায় পড়ার মতো গাঢ় (মালিক, ৩১ অক্টোবর ২০২৬) --}}
-                            {{ __('core.brand.powered_by_name') }}
-                        </span>
-
-                        <span class="block text-(--color-brand-gold-deep)" style="font-size: 12.5px;">
-                            {{ __('core.brand.powered_by_slogan') }}
-                        </span>
+                    {{-- ⭐ "Empowering Tomorrow" সোনালি, নামের ঠিক সমান চওড়া — ফাঁক অক্ষরের মাঝে ([[fitSignature]]; মালিক, ২ ডিসেম্বর ২০২৬) --}}
+                    <span class="sig-name text-start leading-tight" data-sig-name>
+                        <b class="font-semibold tracking-wide" style="color: #007A99; font-size: 15px;">{{-- ⓘ UNIVER-চিহ্নের নীল, সাদায় পড়ার মতো গাঢ় (মালিক, ৩১ অক্টোবর ২০২৬) --}}{{ __('core.brand.powered_by_name') }}</b>
+                        <em class="font-semibold text-(--color-brand-gold-deep)" style="font-size: 12.5px;">{{ __('core.brand.powered_by_slogan') }}</em>
                     </span>
                 </div>
 
                 <p class="mt-2">{{ __('core.brand.developed_by') }}</p>
-                {{-- ⭐ সংস্করণের পুরো বিবরণ ঘরের একদম নিচে — মালিক, ৬ নভেম্বর ২০২৬ (ফুটার থেকে এখানে সরল; build-এর নম্বর নয়) --}}
-                {{-- ⭐ সংস্করণ নিজের লাইনে, একটু বড় আর আধা-মোটা; প্রকাশ · হালনাগাদ নিচের লাইনে (মালিক, ২৬ নভেম্বর ২০২৬) --}}
-                <p class="mt-1 tabular-nums text-sm font-semibold text-(--color-ink)" data-release-line>
-                    ABOS {{ __('core.brand.version_word') }} {{ \App\Core\Support\Release::padded() }}
+                {{-- ⭐ সফটওয়্যার নিজের নামে সই করে — রঙিন ABOS লোগো + "Version x", তারিখের লাইনের সমান চওড়া; লোগো বাড়ে (মালিক, ২ ডিসেম্বর ২০২৬) --}}
+                <p class="mt-1.5 tabular-nums text-sm font-semibold text-(--color-ink)" data-release-line>
+                    <span class="sig-ver" data-sig-ver>
+                        <img src="{{ asset('brand/abos-logo-lockup-transparent.png') }}" alt="ABOS" style="width: 70px">
+                        <span>Version {{ \App\Core\Support\Release::padded() }}</span>
+                    </span>
                 </p>
                 <p class="tabular-nums" data-release-dates>
                     @if (\App\Core\Support\Release::shownDate() !== '')

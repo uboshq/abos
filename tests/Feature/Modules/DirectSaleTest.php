@@ -562,14 +562,14 @@ class DirectSaleTest extends TestCase
      */
     public function test_every_field_switch_really_hides_its_field(): void
     {
-        // ⓘ এই দাবি ক্লাসিক কাউন্টারের (SAP/Dynamic/Odoo) — ABOS রূপের কাউন্টার মালিকের ২৬ নভেম্বরের নির্দেশে আলাদা,
-        // তার দাবি [[TheAbosCounterFollowsTheOwners26NovOrdersTest]]-এ
+        // ⭐ ৩ ডিসেম্বর ২০২৬ থেকে সব রূপে একটাই (v2) কাউন্টার — ক্লাসিক মালিকের আদেশে মোছা; দাবিটা এখন নকল রূপেও (Dynamic) v2 মাপে
         $this->user->forceFill(['ui' => 'dynamic'])->save();
         $settings = app(SettingsService::class);
 
         $cases = [
             'sales.field_do_no' => __('sales::field.do_no'),
-            'sales.field_free_qty' => __('sales::field.free_qty'),
+            // ⓘ v2-তে ফ্রির ঘর কার্টের কলাম "ফ্রি একক"
+            'sales.field_free_qty' => __('sales::field.free_unit'),
             'sales.field_gift' => __('sales::field.gift_item'),
             /*
              * ⚠️ লেবেলটা বদলেছে — ৩ সেপ্টেম্বর ২০২৬ কাউন্টারের পর্দা নতুন
@@ -619,11 +619,12 @@ class DirectSaleTest extends TestCase
              * থেকে সরানো হয়েছে যাতে গার্ডটা এমন কিছু দাবি না করে যা
              * পর্দায় আর নেই; সুইচটা ফিরে এলে সারিটাও ফিরবে।
              */
-            'sales.field_sub_total' => __('sales::field.sub_total_no_vat'),
-            'sales.field_total_item' => __('sales::field.total_item'),
-            'sales.field_sales_qty' => __('sales::field.total_sales_qty'),
-            'sales.field_free_qty_total' => __('sales::field.total_free_qty'),
-            'sales.field_total_qty' => __('sales::field.total_free_plus_sales'),
+            /*
+             * ⓘ ৩ ডিসেম্বর ২০২৬: মোটের নিচের পাঁচটা টালি (VAT ছাড়া উপমোট, আইটেম, বিক্রির পরিমাণ, ফ্রির পরিমাণ, মোট পরিমাণ) v2
+             *   কাউন্টারে নেই — মালিকের অনুমোদিত নমুনায় নেই (২৭–২৮ নভেম্বর), আর ক্লাসিক কাউন্টার মোছা। তাই ওদের সুইচের দাবি এখানে
+             *   নেই। ⚠️ সুইচগুলো (`sales.field_sub_total`, `_total_item`, `_sales_qty`, `_free_qty_total`, `_total_qty`) সেটিং-এ
+             *   রয়ে গেছে — মোছা মালিকের সিদ্ধান্ত, তাঁকে জানানো হয়েছে (৪ ডিসেম্বর ২০২৬)।
+             */
         ];
 
         /*
@@ -746,8 +747,8 @@ class DirectSaleTest extends TestCase
      */
     public function test_the_customer_box_stands_in_four_rows(): void
     {
-        // ⓘ এই দাবি ক্লাসিক কাউন্টারের (SAP/Dynamic/Odoo) — ABOS রূপের কাউন্টার মালিকের ২৬ নভেম্বরের নির্দেশে আলাদা,
-        // তার দাবি [[TheAbosCounterFollowsTheOwners26NovOrdersTest]]-এ
+        // ⭐ ৩ ডিসেম্বর ২০২৬ থেকে সব রূপে v2 কাউন্টার (ক্লাসিক মোছা) — ক্রেতার বাক্স নমুনার মতো: খোঁজা · নাম · পয়েন্ট · ফোন · বকেয়া
+        //   (ঠিকানা v2 নমুনায় বাক্সে নেই — নামের খোঁজার তালিকায় থাকে)
         $this->user->forceFill(['ui' => 'dynamic'])->save();
         $html = $this->actingAs($this->user)
             ->get(route('sales.direct.create'))->assertOk()->getContent();
@@ -766,9 +767,8 @@ class DirectSaleTest extends TestCase
          */
         $picker = $at('data-customer-picker');
         $name = $at('customer.name || ');
-        $point = $at('x-text="customer.location"');
+        $point = $at(':title="customer.location"');
         $phone = $at('x-text="customer.phone"');
-        $address = $at('x-text="customer.address"');
         /*
          * ⚠️ HTML-এ **অনুবাদটা** বসে, চাবিটা নয়।
          *
@@ -781,13 +781,12 @@ class DirectSaleTest extends TestCase
          * এখন পাতায় আরও আগে আছে (খসড়ার পপ-আপ ও উপরের ঘর), তাই লেখা ধরে
          * খুঁজলে প্রথমটা ক্রেতার বাক্সের বাইরে পড়ত।
          */
-        $money = $at('x-text="money($abs(customer.due || 0))"');
+        $money = $at('data-customer-due');
 
         $this->assertLessThan($name, $picker, 'চিহ্নটা নামের পরে বসে আছে।');
         $this->assertLessThan($point, $name, 'নামের আগে পয়েন্ট বসেছে।');
         $this->assertLessThan($phone, $point, 'পয়েন্টের আগে ফোন বসেছে।');
-        $this->assertLessThan($address, $phone, 'ফোনের আগে ঠিকানা বসেছে।');
-        $this->assertLessThan($money, $address, 'ঠিকানার আগে টাকার সারি বসেছে।');
+        $this->assertLessThan($money, $phone, 'ফোনের আগে বকেয়ার সারি বসেছে।');
 
         /*
          * ⭐ চার নম্বর সারিতে **দুইটা** সংখ্যা — বকেয়া আর সীমা।

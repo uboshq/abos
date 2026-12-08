@@ -36,7 +36,7 @@
             <button type="button" @class(['cq-btn', 'cq-btn-ai' => $aiMark]) data-copilot-button @click="show()"
                     title="{{ __('assistant::quick.open', ['name' => $copilot]) }}" aria-label="{{ __('assistant::quick.open', ['name' => $copilot]) }}">
                 @if ($aiMark)
-                    {{-- ⓘ the mark alone, as tall as the search box; no "Copilot" text (owner, 21 Nov 2026) --}}
+                    {{-- ⓘ the two stars alone, in a button as tall as the search box; no "Copilot" text (owner, 21 Nov and 7 Dec 2026) --}}
                     <x-ui.ai-mark :size="40" x-bind:data-ai-busy="busy" />
                 @else
                     <x-shell.copilot-mark size="bare" />
@@ -51,6 +51,12 @@
                         <stop class="cq-s1" offset="0%"/>
                         <stop class="cq-s2" offset="50%"/>
                         <stop class="cq-s3" offset="100%"/>
+                    </linearGradient>
+                    {{-- ⓘ নতুন তারা-চিহ্নের ঢাল (নীল → বেগুনি → গোলাপি); রং [[copilot-quick.css]]-এর .cq-t1–3 --}}
+                    <linearGradient id="cq-star-grad" x1="0" y1="0" x2="1" y2="1">
+                        <stop class="cq-t1" offset="0%"/>
+                        <stop class="cq-t2" offset="50%"/>
+                        <stop class="cq-t3" offset="100%"/>
                     </linearGradient>
                 </defs>
             </svg>

@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'level' => 'Level',
+    'level_division' => 'Division',
+    'level_region' => 'Region',
+    'level_area' => 'Area',
+    'level_territory' => 'Territory',
+    'parent' => 'Parent',
+    'manager' => 'Manager',
+    'below' => 'Below',
+    'below_count' => ':count :level',
+    'count' => '{0} No units|{1} :count unit|[2,*] :count units',
+    'search' => 'Search by code or name…',
+    'sort_tree' => 'Tree order',
+    'new' => 'New unit',
+    'new_title' => 'New unit — geography',
+    'none' => 'No units yet. Start with a division.',
+    'fold' => 'Fold the units under :name',
+    'unfold' => 'Unfold the units under :name',
+    'place' => 'Place in the tree',
+    'this_new' => 'New unit',
+    'name_bn' => 'Name (Bengali)',
+    'name_en' => 'Name (English)',
+    'no_parent' => '— None (division) —',
+    'parent_hint' => 'Pick the unit exactly one level up: an area over a territory, a region over an area, a division over a region. Nothing sits over a division.',
+    'code_hint' => 'Unique in this company',
+    'no_manager' => '— None —',
+    'manager_hint' => 'From the users of this company',
+    'parent_must_be' => 'The parent must be a :level — exactly one level up.',
+    'no_parent_for_division' => 'Nothing sits over a division.',
+    'not_under_itself' => 'A unit cannot sit under itself or under one of its own units.',
+    'level_locked' => 'Units or distributors sit under this one, so its level cannot change. Move them to another unit first.',
+];

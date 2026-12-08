@@ -98,7 +98,7 @@
                     :empty="filled(request('q')) ? __('core.empty.no_results') : __('sales::message.no_orders_to_track')" />
     </div>
 
-    <div class="mt-3">{{ $orders->links() }}</div>
+    <div class="mt-3"><x-ui.pager :rows="$orders" /></div>
     <x-ui.list-totals :rows="$orders" :grand="$grand ?? []" :columns="$columns" />
     </x-ui.filter-layout>
 </x-layouts.app>

@@ -51,18 +51,7 @@
     </div>
 
     {{-- ⓘ ABOS-এর রূপে "অবশিষ্ট সীমা" এখানে নেই — ডানের বাক্সে আছে (মালিক, ২৬ নভেম্বর ২০২৬) --}}
-    @unless (($abosLook ?? false))
-    <template x-if="hasCustomer && hasCreditLimit">
-            <div class="flex justify-between">
-                <span class="text-(--color-ink-muted)">{{ __('sales::field.credit_left') }}</span>
-                <span class="num font-semibold"
-                      :class="! termUsesCredit
-                        ? 'text-(--color-ink-muted)'
-                        : (creditLeft > 0 ? 'text-(--color-success)' : 'text-(--color-danger)')"
-                      x-text="'৳' + money(creditLeft > 0 ? creditLeft : 0)"></span>
-            </div>
-        </template>
-    @endunless
+    
 
     <template x-if="hasCustomer && hasCreditLimit && creditOver > 0">
             <div class="mt-0.5 flex justify-between rounded-(--radius-field) bg-(--color-danger)
@@ -116,29 +105,12 @@
      দুই লাইনে ভাঁজ হয়, আর `leading-tight` তাতে উচ্চতা ধরে রাখে। --}}
 <div class="ds-tl-row grid grid-cols-3 items-start gap-1">
     {{-- ⭐ ABOS-এর রূপে উপহারের জায়গায় "দাম দেখুন" (F3) — উপহার এখন কার্টের আগে (মালিক, ২৬ নভেম্বর ২০২৬) --}}
-    @if (($abosLook ?? false))
+    
         <button type="button" @click="openPanel('price')" data-counter-button="price" :class="panel === 'price' ? 'is-on' : ''"
                 class="ds-tl-price w-full rounded-(--radius-field) leading-tight px-1 py-1.5 text-2xs font-medium">
             {{ __('sales::field.btn_price') }} <small class="opacity-75">F3</small>
         </button>
-    @elseif ($show['gift'])
-        {{-- ⚠️ এখানে `:disabled`, একটা কোলন — আর নিচে
-             "নিশ্চিত করুন" বোতামে `::disabled`, দুইটা।
-             **দুইটাই ঠিক**: Blade কেবল কম্পোনেন্ট ট্যাগে
-             `::`-কে `:`-এ নামায়। সাধারণ ট্যাগে দুইটা দিলে
-             অ্যাট্রিবিউটটা হুবহু `::disabled` হয়ে ব্রাউজারে
-             যায়, আর **Alpine নীরবে উপেক্ষা করে** — বোতামটা
-             সক্রিয় দেখাত, চাপলে কিছু হত না।
-
-             ⭐ পর্দায় কিছুই ভাঙা দেখাত না, JS ত্রুটিও ছিল না।
-             ধরেছে `AlpineBindingsReachTheBrowserTest`। --}}
-        <button type="button" @click="openGift()" :disabled="! picked"
-                class="w-full rounded-(--radius-field) leading-tight border border-(--color-badge-pending-ink)/30 disabled:opacity-40
-                       bg-(--color-badge-pending-bg) px-1 py-1.5 text-2xs font-medium
-                       text-(--color-badge-pending-ink)">
-            {{ __('sales::field.gift') }}
-        </button>
-    @endif
+    
 
     {{-- ক্রয়মূল্য — ভেতরের কথা, গ্রাহককে পড়ে শোনানোর
          জন্য নয়। তাই বোতামের পেছনে: চোখে পড়ে না,
@@ -147,17 +119,17 @@
          সংখ্যাটাও নিয়ামক পাঠায় না। --}}
     @can('sales.cost.view')
     {{-- ⭐ ABOS-এর রূপে চাপলে পর্দার মাঝে পপআপ — দর, আনলোডিং, মোট খরচ, নোট (মালিক, ২৬ নভেম্বর ২০২৬) --}}
-    <button type="button" @if ($abosLook ?? false) @click="openCost($event)" data-cost-url="{{ route('sales.direct.cost', ['product' => 0]) }}" @else @click="showCosting = ! showCosting" @endif
+    <button type="button"  @click="openCost($event)" data-cost-url="{{ route('sales.direct.cost', ['product' => 0]) }}" 
             class="ds-tl-cost w-full rounded-(--radius-field) leading-tight border border-(--color-border)
                    px-1 py-1.5 text-2xs font-medium">
-        {{ ($abosLook ?? false) ? __('sales::field.cost_short') : __('sales::field.costing') }}
+        {{ __('sales::field.cost_short') }}
     </button>
     @endcan
 
     <button type="button" @click="clearEntry()"
             class="ds-tl-clear w-full rounded-(--radius-field) leading-tight bg-(--color-danger)/10 px-2 py-1.5
                    text-2xs font-medium text-(--color-danger) hover:bg-(--color-danger)/20">
-        {{ ($abosLook ?? false) ? __('sales::field.clear_short') : __('sales::action.clear_data') }}
+        {{ __('sales::field.clear_short') }}
     </button>
 
     {{-- ⓘ ক্রয়মূল্যের সংখ্যাটা তিন কলাম জুড়ে, বোতামের সারির নিচে।
@@ -181,7 +153,7 @@
 </div>{{-- ডান কলামের মোড়ক শেষ --}}
 
 {{-- ⭐ ক্রয়মূল্যের পপআপ — পর্দার মাঝখানে, উপর থেকে একটু নিচে (মালিক, ২৬ নভেম্বর ২০২৬) --}}
-@if (($abosLook ?? false))
+
     @can('sales.cost.view')
     {{-- ⓘ `x-teleport` — পাতার একদম উপরের স্তরে, তাই পেছনের পুরো পর্দা (ডান বাক্স আর উপরের বারসহ) ঝাপসা হয় --}}
     <template x-teleport="body">
@@ -213,7 +185,7 @@
     </div>
     </template>
     @endcan
-@endif
+
 
 
 {{-- ⭐ বার্তা তিনটা বাক্সের নিচে, পুরো প্রস্থে — মালিক, ৪ অক্টোবর ২০২৬: ⛔ পরিমাণের সারির ভিতরে থাকলে

@@ -31,7 +31,13 @@ final class PageCss
     /** @var array<string, string> রূপ (`data-ui`) → তার খোলসের ফাইল */
     public const LOOKS = [
         'rose' => 'resources/css/abos-look.css',
+        // ⭐ লিকুইড গ্লাস — নিজের রূপ, ১০০% Apple (মালিক, ২ ডিসেম্বর ২০২৬ রাত: Navy আলাদা থাকে)
+        'glass' => 'resources/css/glass-look.css',
+        // ⭐ Material 3 Expressive — নিজের রূপ, ১০০% Google (মালিক, ৩ ডিসেম্বর ২০২৬ "Ok")
+        'material' => 'resources/css/material-look.css',
         'blue' => 'resources/css/blue-look.css',
+        // ⭐ "ABOS" (চাবি navy) — নেক্সাসের CRM-এর ধাঁচে (মালিক, ৬ ডিসেম্বর ২০২৬, "এইভাবেই করো")
+        'navy' => 'resources/css/navy-look.css',
         'tiles' => 'resources/css/fiori-look.css',
         'dynamic' => 'resources/css/dynamic-look.css',
     ];
@@ -41,6 +47,10 @@ final class PageCss
         'counter' => 'resources/css/pages/counter.css',
         'copilot' => 'resources/css/copilot-page.css',
         'trade-voucher' => 'resources/css/trade-voucher.css',
+        // ⭐ জাবেদা ভাউচার — ABOS-এর তিন রূপের নকশা (মালিক "ok", ২ ডিসেম্বর ২০২৬)
+        'journal' => 'resources/css/pages/journal.css',
+        // ⭐ লগইনের কাচের কার্ড আর জলছাপ (মালিক, ২ ডিসেম্বর ২০২৬; [[auth/signin]])
+        'signin' => 'resources/css/signin-glass.css',
     ];
 
     /** @return list<string> রূপের ফাইল — থাকলে একটা, না থাকলে কিছু না */

@@ -72,6 +72,23 @@ class VoucherRequest extends FormRequest
         }
 
         /*
+         * ⭐ সারির অঙ্কেও কমা — জাবেদার নতুন পর্দা ঘর ছাড়লে কমা বসায় (মালিক "ok", ২ ডিসেম্বর ২০২৬)। পর্দা পাঠানোর আগে কমা তোলে,
+         * ⛔ তবু কমাসহ পৌঁছালে খাতার গোনা (bcmath) ভেঙে ৫০০ দিত — demo-তে ধরা; তাই এখানেও ছাঁটা।
+         */
+        $lines = $this->input('lines');
+
+        if (is_array($lines)) {
+            foreach ($lines as $at => $line) {
+                foreach (['debit', 'credit'] as $side) {
+                    if (is_array($line) && is_string($line[$side] ?? null) && str_contains($line[$side], ',')) {
+                        $lines[$at][$side] = str_replace(',', '', trim($line[$side]));
+                    }
+                }
+            }
+            $this->merge(['lines' => $lines]);
+        }
+
+        /*
          * ⭐ কম-বেশি — `difference[kind]` (discount|rounding) আর `difference[amount]` (দফা ৪; cb-ma-5; আদায়ের একই আকার)। ⓘ মাথার দুই ঘরে
          * নামানো, লাখ-কমা ছেঁটে; ঋণাত্মক লিখলে আকারটাই ধরা (ফোনের আদায়ের একই নিয়ম — চিহ্ন দিক বোঝায় না, ধরন বোঝায়)।
          */
@@ -308,14 +325,25 @@ class VoucherRequest extends FormRequest
          * কমে সরবরাহকারীর পোস্টযোগ্য খাতে (২১১১, `to`)।
          */
         if ((string) $this->input('type') === Voucher::PAYMENT) {
-            if ($type === 'supplier' && trim((string) $this->input('to_account_id', '')) === '') {
-                $payable = Account::query()
+            /*
+             * ⭐ গ্রাহককে দেওয়া টাকা (অগ্রিম বা বেশি দেওয়া টাকা ফেরত) তাঁর প্রাপ্যে (১১১০) ডেবিট — আদায়ের উল্টো পথ
+             * (মালিক, ২ ডিসেম্বর ২০২৬: *"কাস্টমারকে পেমেন্ট দিতে চাইলে হচ্ছে না"*)। ⛔ আগে কেবল সরবরাহকারীর খাত বসত; পর্দায় পক্ষ
+             * উপরে বলে খাতের সারি লুকানো, তাই গ্রাহকের পরিশোধ খালি খাতে এসে ফিরত ([[APaymentToACustomerFindsItsAccountTest]])।
+             */
+            $code = match ($type) {
+                'supplier' => StandardChart::PAYABLE,
+                'customer' => StandardChart::RECEIVABLE,
+                default => null,
+            };
+
+            if ($code !== null && trim((string) $this->input('to_account_id', '')) === '') {
+                $account = Account::query()
                     ->where('company_id', CompanyContext::id())
-                    ->where('code', StandardChart::PAYABLE)
+                    ->where('code', $code)
                     ->value('id');
 
-                if ($payable !== null) {
-                    $this->merge(['to_account_id' => $payable]);
+                if ($account !== null) {
+                    $this->merge(['to_account_id' => $account]);
                 }
             }
 
@@ -649,6 +677,9 @@ class VoucherRequest extends FormRequest
 
         if ($this->isJournal()) {
             return $rules + [
+                // ⛔ কাগজের তারিখ জাবেদার ফর্মে আছে (আন্তর্জাতিক নকশা, ২ ডিসেম্বর ২০২৬), কিন্তু নিয়ম কেবল অন্য ভাউচারের শাখায় ছিল —
+                //    validated()-এ না থাকায় নীরবে হারাত (AJournalCouldNotTakeASixthLineTest, রিলিজ 1.4.0-এর Mac রান)
+                'ref_date' => ['nullable', 'date'],
                 'lines' => ['required', 'array', 'min:2'],
                 /*
                  * ⛔ কোম্পানি যাচাই — ২১ সেপ্টেম্বর ২০২৬ (অডিট ঙ২)।
@@ -1044,6 +1075,41 @@ class VoucherRequest extends FormRequest
                     if ($rule !== null && ! $rule[0]($account)) {
                         $validator->errors()->add($field, __('accounts::validation.'.$rule[1], ['account' => $account->label()]));
                     }
+                }
+            },
+
+            /*
+             * ⛔ গ্রাহকের রসিদ গ্রাহকের খাতে, সরবরাহকারীর পরিশোধ সরবরাহকারীর খাতে — লাইভ, ৪ ডিসেম্বর ২০২৬।
+             *
+             * ⓘ ফোন থেকে আসা ৮টা রসিদে (RCV-0665…0672, ৳৩,১৫,৬৪০) মাথায় গ্রাহক, অথচ অন্য পাশে "কর্মীর অগ্রিম" (১১৩১) — ঐ খাত গ্রাহক
+             * রাখে না, তাই খাতায় পক্ষ বসেনি আর গ্রাহকের লেজারে টাকাটা আসেনি। [[fillAccountFromParty()]] পাঠানো খাত থাকলে নিজে ভরে
+             * না, আর এখানেও কেউ মেলাত না। ⭐ এখন পক্ষের খাত ([[Account::takesParty()]]) না হলে বাংলায় থামে — চুপচাপ ভুল খাতে বসার চেয়ে।
+             */
+            function (Validator $validator): void {
+                if ($this->isJournal() || $validator->errors()->hasAny(['from_account_id', 'to_account_id', 'party_id'])) {
+                    return;
+                }
+
+                $type = $this->route('voucher')?->type ?? $this->input('type');
+                $party = trim((string) $this->input('party_type', ''));
+
+                $field = match ([$type, $party]) {
+                    [Voucher::RECEIPT, 'customer'] => 'from_account_id',
+                    [Voucher::PAYMENT, 'supplier'] => 'to_account_id',
+                    default => null,
+                };
+
+                if ($field === null || (int) $this->input('party_id', 0) <= 0) {
+                    return;
+                }
+
+                $account = Account::query()->find((int) $this->input($field));
+
+                if ($account !== null && ! $account->takesParty($party)) {
+                    $validator->errors()->add($field, __('accounts::validation.account_must_hold_party', [
+                        'account' => $account->label(),
+                        'party' => __('accounts::validation.party_kind_'.$party),
+                    ]));
                 }
             },
 

@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { blades, debt as scan, expressions, problem, root } from './csp-scan.js'
+import { blades, debt as scan, expressions, problem, root } from '../../tests/js/csp-scan.js'
 
 // ⓘ গোটা স্ক্যান একবারই — দুইশো ব্লেড পড়া ধীর, আর ব্যস্ত মেশিনে ৫ সেকেন্ড ছাড়াত
 let memo = null
@@ -11,7 +11,7 @@ const SLOW = 60_000
 
 /*
  * প্রতিটা Alpine এক্সপ্রেশন CSP-Alpine-এর নিজের পার্সার দিয়ে পড়া —
- * কেন আর কীভাবে, [[csp-scan.js]]-এর মাথায়।
+ * কেন আর কীভাবে, [[tests/js/csp-scan.js]]-এর মাথায়।
  */
 describe('CSP-Alpine-এর পার্সার', () => {
     it('যা চলে আর যা চলে না — পার্সারটা সত্যিই আসল', () => {
