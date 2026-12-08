@@ -225,7 +225,7 @@ final class ErrorJournal
              * `?token=…` বা `?key=…` ঠিকানায় বসতে পারে, আর সেটা খাতায়
              * তুলে রাখা মানে গোপন জিনিস একটা পড়ার-পর্দায় নিয়ে আসা।
              */
-            'path' => $this->trim('/'.ltrim((string) (request()->path() ?? ''), '/'), 500),
+            'path' => $this->trim('/'.ltrim(request()->path(), '/'), 500),
 
             'trace' => $this->shortTrace($e),
             'times' => 1,

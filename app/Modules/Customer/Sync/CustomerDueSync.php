@@ -13,6 +13,7 @@ use App\Core\Engines\Sync\SyncRejection;
 use App\Models\LedgerEntry;
 use App\Models\User;
 use App\Modules\Customer\Models\Customer;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 /**
@@ -166,7 +167,7 @@ final class CustomerDueSync implements SyncsToDevices
      * দুইটার বড়টাই ওয়াটারমার্ক, কারণ যেকোনো একটা বদলালেই ফোনের কাছে
      * থাকা সংখ্যাটা পুরনো হয়ে যায়।
      */
-    private function movedAt(Customer $customer): Carbon
+    private function movedAt(Customer $customer): CarbonInterface
     {
         $ledger = $customer->getAttribute('due_moved_at');
         $ledgerAt = $ledger === null ? null : Carbon::parse((string) $ledger);

@@ -109,12 +109,6 @@ parameters:
 			path: app/Core/Services/CustomFieldService.php
 
 		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 1
-			path: app/Core/Services/ErrorJournal.php
-
-		-
 			message: '#^Instanceof between iterable\<int, mixed\> and Illuminate\\Pagination\\AbstractPaginator will always evaluate to false\.$#'
 			identifier: instanceof.alwaysFalse
 			count: 1
@@ -149,12 +143,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Modules/Accounts/Models/Account.php
-
-		-
-			message: '#^Method App\\Modules\\Customer\\Sync\\CustomerDueSync\:\:movedAt\(\) should return Illuminate\\Support\\Carbon but returns Carbon\\Carbon\.$#'
-			identifier: return.type
-			count: 2
-			path: app/Modules/Customer/Sync/CustomerDueSync.php
 
 		-
 			message: '#^Parameter \$lines of class App\\Core\\Engines\\Print\\PrintableDocument constructor expects list\<array\{name\: string, qty\: string, unit\: string, rate\: string, amount\: string\}\>, array\<int, array\{name\: string, qty\: string, unit\: mixed\}\> given\.$#'
