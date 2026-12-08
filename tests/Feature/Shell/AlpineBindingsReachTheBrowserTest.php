@@ -156,37 +156,6 @@ class AlpineBindingsReachTheBrowserTest extends TestCase
         return $found;
     }
 
-    /**
-     * `x-for` টেমপ্লেটের ভেতরের input/select/textarea ট্যাগগুলো।
-     *
-     * @return list<string>
-     */
-    private function inputsIn(string $source): array
-    {
-        $tags = [];
-
-        // টেমপ্লেটের শুরু থেকে তার শেষ পর্যন্ত — নেস্টেড টেমপ্লেট নেই
-        // বলে সরল খোঁজাই যথেষ্ট।
-        if (preg_match_all('/<template[^>]*x-for[^>]*>(.*?)<\/template>/s', $source, $blocks) === 0) {
-            return [];
-        }
-
-        foreach ($blocks[1] as $block) {
-            preg_match_all('/<(?:input|select|textarea)\b[^>]*>/s', $block, $found);
-
-            foreach ($found[0] as $tag) {
-                // hidden হোক বা দৃশ্যমান, দুইটাতেই name লাগে। কেবল
-                // যেগুলো ইচ্ছাকৃতভাবে পাঠানো হয় না (x-model ছাড়া
-                // নিছক প্রদর্শন) সেগুলো বাদ — ওগুলোয় x-model থাকে না।
-                if (str_contains($tag, 'x-model') || str_contains($tag, 'type="hidden"')) {
-                    $tags[] = $tag;
-                }
-            }
-        }
-
-        return $tags;
-    }
-
     private function relative(string $path): string
     {
         return str_replace(base_path().DIRECTORY_SEPARATOR, '', $path);

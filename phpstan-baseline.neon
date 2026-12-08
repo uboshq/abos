@@ -253,18 +253,6 @@ parameters:
 			path: app/Modules/Accounts/Models/Account.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:pending\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Modules/Accounts/Models/MoneyTransfer.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Modules/Accounts/Services/CashCountService.php
-
-		-
 			message: '#^Method App\\Modules\\Customer\\Sync\\CustomerDueSync\:\:movedAt\(\) should return Illuminate\\Support\\Carbon but returns Carbon\\Carbon\.$#'
 			identifier: return.type
 			count: 2
@@ -281,12 +269,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Modules/Inventory/Http/Controllers/StockPrintController.php
-
-		-
-			message: '#^Property App\\Modules\\Inventory\\Models\\CostLayer\:\:\$qty_remaining \(float\) does not accept string\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Modules/Inventory/Services/CostLayerService.php
 
 		-
 			message: '#^Called ''count'' on Laravel collection, but could have been retrieved as a query\.$#'
@@ -391,12 +373,6 @@ parameters:
 			path: app/Modules/Sales/Models/CommissionRule.php
 
 		-
-			message: '#^Method App\\Modules\\Sales\\Services\\BatchTrace\:\:recipients\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, stdClass\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Sales/Services/BatchTrace.php
-
-		-
 			message: '#^Strict comparison using \=\=\= between numeric\-string&uppercase\-string and '''' will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 1
@@ -409,22 +385,10 @@ parameters:
 			path: app/Modules/SystemAdmin/Http/Controllers/ControlPanelController.php
 
 		-
-			message: '#^Access to an undefined property Spatie\\Permission\\Models\\Role\:\:\$company_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/SystemAdmin/Http/Controllers/RoleController.php
-
-		-
 			message: '#^Offset ''group'' on array\{type\: string, default\: mixed, module\: string, group\: string, label\: string, holds\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Modules/SystemAdmin/Http/Controllers/SettingsController.php
-
-		-
-			message: '#^Property App\\Models\\ReportSchedule\:\:\$next_run_at \(string\|null\) does not accept Illuminate\\Support\\Carbon\.$#'
-			identifier: assign.propertyType
-			count: 2
-			path: app/Modules/SystemAdmin/Services/ScheduleService.php
 
 		-
 			message: '#^Call to function method_exists\(\) with App\\Models\\Company\|App\\Models\\User and ''auditBranchId'' will always evaluate to true\.$#'
@@ -523,12 +487,6 @@ parameters:
 			path: tests/Feature/Modules/CustomerTest.php
 
 		-
-			message: '#^Method Tests\\Feature\\Modules\\FreeGoodsTest\:\:floorQty\(\) is unused\.$#'
-			identifier: method.unused
-			count: 1
-			path: tests/Feature/Modules/FreeGoodsTest.php
-
-		-
 			message: '#^Offset ''groups'' on array\{code\: string, label\: string, icon\: string, section\: string, order\: int, under\: string\|null, codes\: list\<string\>, groups\: array\<string, list\<array\{label\: string, route\: string, url\: string\|null, active\: bool\}\>\>\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -581,12 +539,6 @@ parameters:
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Feature/Modules/OpeningStockScreenTest.php
-
-		-
-			message: '#^Method Tests\\Feature\\Modules\\PurchaseReturnTest\:\:availableQty\(\) is unused\.$#'
-			identifier: method.unused
-			count: 1
-			path: tests/Feature/Modules/PurchaseReturnTest.php
 
 		-
 			message: '#^Cannot access property \$value on string\.$#'
@@ -659,12 +611,6 @@ parameters:
 			identifier: match.unhandled
 			count: 1
 			path: tests/Feature/ProfileAvatarTest.php
-
-		-
-			message: '#^Method Tests\\Feature\\Shell\\AlpineBindingsReachTheBrowserTest\:\:inputsIn\(\) is unused\.$#'
-			identifier: method.unused
-			count: 1
-			path: tests/Feature/Shell/AlpineBindingsReachTheBrowserTest.php
 
 		-
 			message: '#^Offset ''500'' does not exist on array\<string, string\>\.$#'

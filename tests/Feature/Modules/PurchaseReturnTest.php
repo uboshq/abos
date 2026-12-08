@@ -280,11 +280,6 @@ class PurchaseReturnTest extends TestCase
         )->load('lines');
     }
 
-    private function availableQty(): string
-    {
-        return app(StockService::class)->availableQty($this->product, $this->warehouse);
-    }
-
     /**
      * গুদামে মোট কত — তাকে যা আছে **আর** যা এখনো বসানো হয়নি।
      *

@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * তাতে ছয় মাস পরেও বলা যায় ওই বিক্রয়ের খরচ কোন চালান থেকে এসেছিল।
  *
  * @property \Illuminate\Support\Carbon $trx_date
+ * @property numeric-string $qty_remaining  cast 'decimal:4' → bcmath string, never float (see casts())
  */
 class CostLayer extends Model
 {
@@ -57,8 +58,9 @@ class CostLayer extends Model
              * এখানে `decimal:4`, আর যা বসে তা bcmath-এর string — অর্থাৎ
              * সবই ঠিক। ভুলটা যন্ত্রের: larastan মাইগ্রেশন পড়ার সময়
              * `decimal` কলামকে `float` ধরে নেয়, তাই সে string-কে আপত্তি
-             * করে। অভিযোগটা phpstan-baseline.neon-এ ধরা আছে, আর ওখানেই
-             * থাকার কথা।
+             * করে। ⓘ ৮ ডিসেম্বর ২০২৬ থেকে ক্লাসের `@property numeric-string
+             * $qty_remaining` যন্ত্রকে আসল ধরনটা বলে দেয় — baseline-এ আর রাখা নেই;
+             * ঘোষণাটা string-এর, float-এর নয়।
              *
              * ⚠️ কেউ এটা "সারাতে" `(float)` কাস্ট বসালে সে রিপোর সবচেয়ে
              * কঠিন নিয়মটা ভাঙবে — আর **টেস্টও হয়তো পাশ করত**, কারণ ছোট

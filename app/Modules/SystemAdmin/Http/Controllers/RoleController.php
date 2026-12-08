@@ -697,7 +697,7 @@ class RoleController extends Controller implements HasMiddleware
 
     private function mustBeInThisCompany(Role $role): void
     {
-        abort_unless((int) $role->company_id === (int) CompanyContext::id(), 404);
+        abort_unless((int) $role->getAttribute('company_id') === (int) CompanyContext::id(), 404);
     }
 
     private function assertNotTheOwnerRole(Role $role): void
