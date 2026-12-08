@@ -29,6 +29,10 @@ final class TheWatchBoxSitsLastUnderTheChartsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // ⛔ স্থির ঘড়ি (৯ ডিসেম্বর ২০২৬): Mac-এ একই কোডে ৮ ডিসেম্বর ১৩:৪৩-এ সবুজ, ১৬:০৫-এ লাল (purchase: SAP 7, rose 6), ৯ ডিসেম্বর
+        //   ০১:০০-এ সবুজ। বীজ বসানো আর দুই পাতা আঁকা একই স্থির মুহূর্তে — আজকের তারিখ, দুপুর ১টা (ডাটাবেজের নিজের তারিখের সাথেও মেলে)।
+        //   চার্টের গোনা বদলায়নি, কমেওনি।
+        $this->travelTo(\Illuminate\Support\Carbon::today()->setTime(13, 0));
         config(['abos.dashboards_v2' => true]);
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
