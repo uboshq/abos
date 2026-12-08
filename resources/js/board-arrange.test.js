@@ -76,8 +76,8 @@ describe('finance board', () => {
         }
         expect(first.map(r => [...r.children].map(s => s.textContent))).toEqual([
             ['fin-receivable', 'fin-payable', 'fin-ratios', 'fin-cycle'],
-            ['fin-fund-trend', 'fin-calendar', 'fin-margins', 'fin-banks'],
-            ['fin-forecast', 'fin-cash-flow', 'fin-wc', 'fin-budget'],
+            ['fin-fund-trend', 'fin-health', 'fin-margins', 'fin-banks'],
+            ['fin-forecast', 'fin-cash-flow', 'fin-wc', 'fin-owners'],
         ])
         expect(res.placed).toBe(keys.length)
         expect(document.querySelectorAll('[data-board-row] > section')).toHaveLength(keys.length)
