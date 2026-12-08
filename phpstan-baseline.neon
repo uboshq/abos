@@ -499,12 +499,6 @@ parameters:
 			path: tests/Feature/Modules/OpeningStockScreenTest.php
 
 		-
-			message: '#^Cannot access property \$value on string\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: tests/Feature/Modules/Sales/TheLorryFareNeverReachedTheBooksTest.php
-
-		-
 			message: '#^Method Tests\\Feature\\Modules\\Sales\\TheLorryFareNeverReachedTheBooksTest\:\:ledgerOf\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\LedgerEntry\>\.$#'
 			identifier: return.type
 			count: 1
