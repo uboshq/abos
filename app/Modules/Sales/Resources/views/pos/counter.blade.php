@@ -153,23 +153,23 @@
                                     </td>
                                     <td>
                                         <span class="pos-qty">
-                                            <button type="button" @click="line.qty = $max(1, $num(line.qty) - 1)" aria-label="−">−</button>
-                                            <input type="number" step="any" min="0.001" x-model="line.qty" :name="'lines[' + i + '][qty]'"
-                                                   :aria-labelledby="'pos-' + i + '-product'" aria-label="{{ __('sales::counter.col_qty') }}">
-                                            <button type="button" @click="line.qty = $num(line.qty) + 1" aria-label="+">+</button>
+                                            <button type="button" @click="line.qty = $max(1, $num(line.qty) - 1)" :aria-label="@js(__('sales::counter.qty_less')) + ' · ' + line.name">−</button>
+                                            <input type="number" step="any" min="0.001" inputmode="decimal" autocomplete="off" x-model="line.qty" :name="'lines[' + i + '][qty]'"
+                                                   :aria-label="@js(__('sales::counter.col_qty')) + ' · ' + line.name">
+                                            <button type="button" @click="line.qty = $num(line.qty) + 1" :aria-label="@js(__('sales::counter.qty_more')) + ' · ' + line.name">+</button>
                                         </span>
                                     </td>
                                     <td class="pos-r">
-                                        <input type="number" step="0.01" min="0" x-model="line.rate" :name="'lines[' + i + '][rate]'" class="pos-cell"
-                                               aria-label="{{ __('sales::counter.col_price') }}">
+                                        <input type="number" step="0.01" min="0" inputmode="decimal" autocomplete="off" x-model="line.rate" :name="'lines[' + i + '][rate]'" class="pos-cell"
+                                               :aria-label="@js(__('sales::counter.col_price')) + ' · ' + line.name">
                                     </td>
                                     <td class="pos-r" x-show="discountOn">
-                                        <input type="number" step="0.01" min="0" :id="'discount-' + i" x-model="line.discount" :max="lineBase(line)"
-                                               :name="'lines[' + i + '][discount]'" class="pos-cell" aria-label="{{ __('sales::counter.col_disc') }}">
+                                        <input type="number" step="0.01" min="0" inputmode="decimal" autocomplete="off" :id="'discount-' + i" x-model="line.discount" :max="lineBase(line)"
+                                               :name="'lines[' + i + '][discount]'" class="pos-cell" :aria-label="@js(__('sales::counter.col_disc')) + ' · ' + line.name">
                                     </td>
                                     <td class="pos-r"><b x-text="'৳' + money(lineTotal(line))"></b></td>
                                     <td>
-                                        <button type="button" class="pos-del" @click="remove(i)" aria-label="{{ __('sales::action.remove_line') }}">
+                                        <button type="button" class="pos-del" @click="remove(i)" :aria-label="@js(__('sales::action.remove_line')) + ' · ' + line.name">
                                             <x-ui.icon name="x" :size="16" />
                                         </button>
                                     </td>
@@ -202,7 +202,7 @@
                             <dt><label for="rounding">{{ __('sales::field.rounding') }}</label></dt>
                             <dd class="pos-round">
                                 <select x-model="roundingSign" aria-label="{{ __('sales::field.rounding') }}"><option value="+">+</option><option value="-">−</option></select>
-                                <input id="rounding" type="number" step="0.01" min="0" x-model="roundingInput" inputmode="decimal">
+                                <input id="rounding" type="number" step="0.01" min="0" x-model="roundingInput" inputmode="decimal" autocomplete="off">
                                 <input type="hidden" name="rounding_amount" :value="roundingValue">
                             </dd>
                         </div>
@@ -240,7 +240,7 @@
 
                 <div class="pos-paid">
                     <label for="paid">{{ __('sales::counter.paid') }}</label>
-                    <input id="paid" name="paid" type="number" step="0.01" min="0" inputmode="decimal" x-model="paid" x-ref="paid"
+                    <input id="paid" name="paid" type="number" step="0.01" min="0" inputmode="decimal" x-model="paid" x-ref="paid" autocomplete="off"
                            @keydown.enter.prevent="pay()" class="tabular-nums">
                     <p class="pos-change tabular-nums" x-show="change > 0" x-cloak>
                         <span>{{ __('sales::counter.change') }}</span><b x-text="'৳' + money(change)"></b>
@@ -329,7 +329,7 @@
                 <input type="hidden" name="warehouse_id" value="{{ $warehouse?->id }}">
                 <h2 id="pos-ret-h">{{ __('sales::message.pos_return') }}</h2>
                 <div class="pos-row">
-                    <input type="text" x-model="billNo" name="document_no" x-ref="billNo" @keydown.enter.prevent="findBill()"
+                    <input type="text" x-model="billNo" name="document_no" x-ref="billNo" autocomplete="off" spellcheck="false" @keydown.enter.prevent="findBill()"
                            placeholder="{{ __('sales::field.inv_number') }}" aria-label="{{ __('sales::field.inv_number') }}">
                     <button type="button" class="pos-kb" @click="findBill()">{{ __('core.action.search') }}</button>
                 </div>

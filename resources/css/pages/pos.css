@@ -204,3 +204,5 @@
 [data-pos-sale] .pos-row input[type='text'] { margin: 0; flex: 1; }
 [data-pos-sale] .pos-grow { flex: 1; min-width: 0; }
 [data-pos-sale] .pos-hint { margin: 0; color: var(--color-ink-muted); font-size: 13.5px; }
+[data-pos-sale] :is(button, .pos-kb, input) { touch-action: manipulation; }
+[data-pos-sale] .pos-modal { overscroll-behavior: contain; }
