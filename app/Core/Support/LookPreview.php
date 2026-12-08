@@ -73,7 +73,7 @@ final class LookPreview
      */
     public static function skin(): ?LookSkin
     {
-        /** @var array{skin: string, until: int}|null $said */
+        /** @var array{skin: string, until?: int}|null $said  ⓘ সেশনে যা আছে — পুরনো সেশনে until না-ও থাকতে পারে, তাই নিচে ?? 0 */
         $said = Session::get(self::KEY);
 
         if ($said === null) {

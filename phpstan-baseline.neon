@@ -97,12 +97,6 @@ parameters:
 			path: app/Core/Engines/Report/ReportEngine.php
 
 		-
-			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 2
-			path: app/Core/Engines/Sync/SyncService.php
-
-		-
 			message: '#^Property App\\Core\\Services\\CustomFieldService\:\:\$drill is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
@@ -121,18 +115,6 @@ parameters:
 			path: app/Core/Services/ErrorJournal.php
 
 		-
-			message: '#^Offset ''required'' on array\{label\: string, required\: bool\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Core/Services/ImportRunner.php
-
-		-
-			message: '#^Parameter \#1 \$importer of method App\\Core\\Services\\ImportRunner\:\:runAllOrNothing\(\) expects App\\Core\\Contracts\\Importer&App\\Core\\Contracts\\RefusesAPartialImport, App\\Core\\Contracts\\RefusesAPartialImport given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Core/Services/ImportRunner.php
-
-		-
 			message: '#^Instanceof between iterable\<int, mixed\> and Illuminate\\Pagination\\AbstractPaginator will always evaluate to false\.$#'
 			identifier: instanceof.alwaysFalse
 			count: 1
@@ -143,12 +125,6 @@ parameters:
 			identifier: isset.offset
 			count: 1
 			path: app/Core/Services/MenuBuilder.php
-
-		-
-			message: '#^Offset ''until'' on array\{skin\: string, until\: int\} on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Core/Support/LookPreview.php
 
 		-
 			message: '#^Method App\\Http\\Controllers\\AttachmentController\:\:document\(\) should return Illuminate\\Database\\Eloquent\\Model but returns App\\Core\\Contracts\\Drillable\.$#'

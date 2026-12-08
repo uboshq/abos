@@ -346,7 +346,7 @@ final class ImportRunner
         $errors = [];
 
         foreach ($columns as $name => $spec) {
-            if (($spec['required'] ?? false) && ($data[$name] ?? '') === '') {
+            if ($spec['required'] && ($data[$name] ?? '') === '') {
                 $errors[] = __('core.import.missing_column', ['column' => $name]);
             }
         }
