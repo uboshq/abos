@@ -111,7 +111,7 @@ final class MeDevicesController extends Controller
      * ⭐ ওয়েবের "আমার প্রোফাইল"-এর "আমার ফোনগুলো" — একই তালিকা, নতুনটা আগে (২০ নভেম্বর ২০২৬, মালিকের ok — প্রোফাইলের নমুনা গ)।
      * ⓘ ফোনের তালিকার মতো পাতা নেই — একজনের ফোন হাতে গোনা।
      *
-     * @return list<array{id: string, name: string, platform: ?string, app_version: ?string, last_used_at: ?Carbon}>
+     * @return list<array{id: string, name: string, platform: ?string, app_version: ?string, last_used_at: ?Carbon, pin: bool}>
      */
     public function listFor(User $user): array
     {
@@ -166,7 +166,7 @@ final class MeDevicesController extends Controller
     /**
      * @param  list<string>|null  $only  কেবল এই deviceId-গুলো (তালিকার এক পাতা); null = সব (বের করার খোঁজ)
      * @return Collection<int, array{id: string, device: string, name: string, platform: ?string, app_version: ?string,
-     *     last_used_at: ?Carbon, created_at: ?Carbon}>
+     *     pin: bool, last_used_at: ?Carbon, created_at: ?Carbon}>
      */
     private function devicesOf(User $user, ?array $only = null): Collection
     {

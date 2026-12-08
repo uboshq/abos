@@ -195,7 +195,7 @@ final class SingleSignOn
     /**
      * ⭐ provider ব্রাউজার ফেরত পাঠাল। ফল একটা ছোট বিবরণ — কেন, কী; ⛔ provider-এর নিজের কোনো কথা পর্দায় যায় না।
      *
-     * @return array{purpose: string, provider: string, company: int, error?: string, user?: int, link?: int, ticket?: string, email?: string|null}
+     * @return array{purpose: string, provider: string, company: int, error?: string, subject?: string, user?: int, link?: int, ticket?: string, email?: string|null}
      */
     public function back(Request $request): array
     {
