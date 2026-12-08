@@ -1965,6 +1965,16 @@
     --color-dash-text-6366f1: var(--color-dash-6366f1);
     --color-dash-text-cbd5e1: var(--color-dash-cbd5e1);
     --color-dash-text-f43f5e: var(--color-dash-f43f5e);
+    --color-dash-text-3b82f6: var(--color-dash-3b82f6);
+    --color-dash-text-f97316: var(--color-dash-f97316);
+    --color-dash-text-64748b: var(--color-dash-64748b);
+    --color-dash-text-6b7280: var(--color-dash-6b7280);
+    --color-dash-text-84cc16: var(--color-dash-84cc16);
+    --color-dash-tile-0284c7: var(--color-dash-0284c7);
+    --color-dash-tile-8b5cf6: var(--color-dash-8b5cf6);
+    --color-dash-tile-ink: var(--color-dash-ffffff);
+    --color-fin-tag-ea580c: var(--color-fin-ea580c);
+    --color-fin-tag-16a34a: var(--color-fin-16a34a);
 }
 
 :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) {
@@ -1981,6 +1991,17 @@
     --color-dash-text-6366f1: #4f46e5; /* ব্যাজ 4.47 → 6.29 */
     --color-dash-text-cbd5e1: #64748b; /* ব্যাজ 1.48 → 4.76 */
     --color-dash-text-f43f5e: #b91c1c; /* ব্যাজ 3.67 → 6.47 = --color-pal-red (coordinator, ৮ ডিসেম্বর: হিসাবের বোর্ড মালিকের রঙের OK-র ভেতরে) */
+    /* অর্থ + মজুদ (মালিকের OK, ৮ ডিসেম্বর; নমুনা E:\ABOS\মালিকের-ফাইল\অর্থ-মজুদ-ড্যাশবোর্ডের-রং-প্রস্তাব-৮-ডিসেম্বর-২০২৬) — কেবল --color-pal-* 700 ধাপ */
+    --color-dash-text-3b82f6: #1d4ed8; /* ব্যাজ/গেজ 3.68 → 6.70 */
+    --color-dash-text-f97316: #c2410c; /* 2.80 → 5.18 */
+    --color-dash-text-64748b: #475569; /* f1f5f9-এ 4.34 → 6.92 */
+    --color-dash-text-6b7280: #4b5563; /* eef3fc-এ 4.34 → 6.79 */
+    --color-dash-text-84cc16: #4d7c0f; /* 1.98 → 4.99 */
+    --color-dash-tile-0284c7: #0369a1; /* সাদা লেখা 4.10 → 5.93 */
+    --color-dash-tile-8b5cf6: #6d28d9; /* সাদা লেখা 4.23 → 7.10 */
+    --color-dash-tile-ink: var(--color-dash-111827); /* হালকা টাইলে (AZ, BY, BZ, CX) সাদা 2.14–2.72 → গাঢ় 6.52–10.64 */
+    --color-fin-tag-ea580c: #c2410c; /* ব্যাজ 3.56 → 5.18 */
+    --color-fin-tag-16a34a: #15803d; /* ব্যাজ 3.30 → 5.02 */
 }
 
 /* ⭐ ১৯২০-এর এক মাপ (মালিক, ২৮ নভেম্বর ২০২৬): জানালার এক ভাগ উঁচু/চওড়া, zoom-এর হিসাবে।

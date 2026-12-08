@@ -26,7 +26,7 @@
     if ($position['receivable'] !== null) {
         $r = $position['receivable'];
         $dso = end($position['dso']);
-        $boxes[] = ['mark' => 'data-fin-receivable', 'title' => __('finance::board.pos.receivable'), 'total' => $r['total'], 'edge' => 'var(--color-dash-10b981)',
+        $boxes[] = ['mark' => 'data-fin-receivable', 'title' => __('finance::board.pos.receivable'), 'total' => $r['total'], 'edge' => 'var(--color-dash-10b981)', 'ink' => 'var(--color-dash-text-16a34a)',
             'rows' => array_map(fn ($b, $i) => ['b' => __('finance::board.pos.r')[$i], 'v' => $b['amount']], $r['buckets'], array_keys($r['buckets'])),
             'paint' => ['var(--color-dash-10b981)', 'var(--color-dash-eab308)', 'var(--color-dash-f97316)', 'var(--color-dash-ef4444)'],
             'trend' => $spark($position['dso']),
@@ -34,7 +34,7 @@
     }
     $p = $position['payable'];
     $dpo = end($position['dpo']);
-    $boxes[] = ['mark' => 'data-fin-payable', 'title' => __('finance::board.pos.payable'), 'total' => $p['total'], 'edge' => 'var(--color-dash-f97316)',
+    $boxes[] = ['mark' => 'data-fin-payable', 'title' => __('finance::board.pos.payable'), 'total' => $p['total'], 'edge' => 'var(--color-dash-f97316)', 'ink' => 'var(--color-dash-text-f97316)',
         'rows' => array_map(fn ($b, $i) => ['b' => __('finance::board.pos.p')[$i], 'v' => $b['amount']], $p['buckets'], array_keys($p['buckets'])),
         'paint' => ['var(--color-dash-38bdf8)', 'var(--color-dash-eab308)', 'var(--color-dash-f97316)', 'var(--color-dash-ef4444)'],
         'trend' => $spark($position['dpo']),
@@ -48,6 +48,7 @@
             'v' => $v === null ? '—' : ($times ? number_format((float) $v, 0, '.', '').'×' : number_format((float) $v, 2, '.', '')),
             'dash' => $v === null ? '0 200' : round(min(1, max(0, (float) $v / $full)) * 151).' 200',
             'c' => $v === null ? 'var(--color-dash-64748b)' : ($ok ? $okInk : 'var(--color-dash-d97706)'),
+            'ink' => $v === null ? 'var(--color-dash-text-64748b)' : ($ok ? (['var(--color-dash-10b981)' => 'var(--color-dash-text-16a34a)', 'var(--color-dash-3b82f6)' => 'var(--color-dash-text-3b82f6)', 'var(--color-dash-8b5cf6)' => 'var(--color-dash-text-8b5cf6)'][$okInk] ?? $okInk) : 'var(--color-dash-text-d97706)'),
             'soft' => $v === null ? 'var(--color-dash-f8fafc)' : ($ok ? $okSoft : 'var(--color-dash-fffbeb)'),
             's' => $v === null ? __($key === 'interest' ? 'finance::board.pos.no_interest' : 'finance::board.pos.no_debt')
                 : ($times ? __('finance::board.pos.above', ['n' => '3']) : ($ok ? __('finance::board.pos.goal', ['n' => rtrim(rtrim(number_format($goal, 1, '.', ''), '0'), '.')]) : __('finance::board.pos.below_goal', ['n' => rtrim(rtrim(number_format($goal, 1, '.', ''), '0'), '.')]))),
@@ -92,7 +93,7 @@
             @if ($box['trend'] !== '')
                 <svg aria-hidden="true" viewBox="0 0 200 40" preserveAspectRatio="none" style="width: 100%; height: 2.5rem"><polyline points="{{ $box['trend'] }}" fill="none" stroke="{{ $box['edge'] }}" stroke-width="3"></polyline></svg>
             @endif
-            <span style="font-size: 0.8125rem; font-weight: 700; color: {{ $box['edge'] }}">{{ $box['metric'] }}</span>
+            <span style="font-size: 0.8125rem; font-weight: 700; color: {{ $box['ink'] }}">{{ $box['metric'] }}</span>
         </section>
     @endforeach
 
@@ -107,7 +108,7 @@
                         <text x="60" y="58" text-anchor="middle" font-size="18" font-weight="800" fill="var(--color-dash-111827)">{{ $g['v'] }}</text>
                     </svg>
                     <span style="font-size: 0.75rem; font-weight: 600; text-align: center">{{ __('finance::board.pos.'.$g['key']) }}</span>
-                    <span style="font-size: 0.6875rem; color: {{ $g['c'] }}; text-align: center">{{ $g['s'] }}</span>
+                    <span style="font-size: 0.6875rem; color: {{ $g['ink'] }}; text-align: center">{{ $g['s'] }}</span>
                 </div>
             @endforeach
         </div>

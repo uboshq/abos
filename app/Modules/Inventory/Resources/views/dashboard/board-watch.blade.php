@@ -51,7 +51,7 @@
     <section data-inv-count style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-e11d48)">
         <div style="display: flex; justify-content: space-between; align-items: baseline">
             <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('inventory::board.k.title') }}</h2>
-            <span style="font-size: 0.8125rem; font-weight: 800; color: var(--color-dash-059669)">IRA {{ $counts['ira'] === null ? '—' : $counts['ira'].'%' }}</span>
+            <span style="font-size: 0.8125rem; font-weight: 800; color: var(--color-dash-text-16a34a)">IRA {{ $counts['ira'] === null ? '—' : $counts['ira'].'%' }}</span>
         </div>
         <div style="display: flex; align-items: center; height: 10.625rem; gap: 0.625rem; position: relative">
             <span style="position: absolute; left: 0; right: 0; top: 5.3125rem; height: 0.0625rem; background: var(--color-dash-d1d5db)"></span>

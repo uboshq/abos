@@ -121,10 +121,11 @@
                     @php
                         $v = $c['val'];
                         $ink = $v === null ? 'var(--color-dash-64748b)' : (($c['ok'])($v) ? 'var(--color-dash-16a34a)' : 'var(--color-dash-dc2626)');
+                        $inkText = $v === null ? 'var(--color-dash-text-64748b)' : (($c['ok'])($v) ? 'var(--color-dash-text-16a34a)' : 'var(--color-dash-dc2626)');
                         $w = $v === null ? 0 : max(2, min(100, round(($c['w'])($v))));
                     @endphp
                     <div data-covenant style="display: flex; flex-direction: column; gap: 2px; font-size: 0.75rem">
-                        <span style="display: flex; justify-content: space-between; gap: 0.375rem"><span>{{ $c['t'] }}</span><b style="color: {{ $ink }}">{{ $c['show'] }}</b></span>
+                        <span style="display: flex; justify-content: space-between; gap: 0.375rem"><span>{{ $c['t'] }}</span><b style="color: {{ $inkText }}">{{ $c['show'] }}</b></span>
                         <span style="position: relative; height: 0.625rem; border-radius: 999px; background: var(--color-dash-f1f2f7)"><span style="position: absolute; left: 0; top: 0; height: 0.625rem; width: {{ $w }}%; background: {{ $ink }}; border-radius: 999px"></span><span style="position: absolute; left: {{ $c['lim'] }}%; top: -3px; width: 2px; height: 1rem; background: var(--color-dash-111827)"></span></span>
                         <span style="font-size: 0.625rem; color: var(--color-dash-6b7280)">{{ $c['rule'] }}</span>
                     </div>
