@@ -198,6 +198,8 @@ final class MeDevicesController extends Controller
             $phone = $phones->get($device);
 
             $used = $pair->pluck('last_used_at')->filter()->max();
+            $last = $used ?? $pair->pluck('created_at')->filter()->max();
+            $first = $pair->pluck('created_at')->filter()->min();
 
             return [
                 'id' => $id,
@@ -208,9 +210,9 @@ final class MeDevicesController extends Controller
                 // ⭐ অ্যাপ PIN দিয়ে খোলে (নমুনা, পর্দা ২৭: "ফোন · PIN + আঙুল"; [[AppPin]]) — কেবল হ্যাঁ/না, ছাপ কখনো নয়
                 'pin' => filled($phone?->getAttribute('pin_hash')),
                 // ⓘ কখনো ব্যবহার হয়নি (এইমাত্র ঢোকা) — তখন টোকেন বানানোর সময়, যাতে সাজানো আর "শেষ কবে" দুটোই অর্থ রাখে
-                'last_used_at' => $used ?? $pair->pluck('created_at')->filter()->max(),
+                'last_used_at' => $last instanceof Carbon ? $last : null,
                 // ⚠️ নবায়নে জোড়া নতুন হয়, তাই এটা "শেষ লগইন বা নবায়ন" — প্রথম লগইনের দিন কোথাও লেখা নেই (মাইগ্রেশন ছাড়া)
-                'created_at' => $pair->pluck('created_at')->filter()->min(),
+                'created_at' => $first instanceof Carbon ? $first : null,
             ];
         })->values();
     }
