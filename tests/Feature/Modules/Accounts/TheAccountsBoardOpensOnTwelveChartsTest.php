@@ -72,6 +72,7 @@ final class TheAccountsBoardOpensOnTwelveChartsTest extends TestCase
             $this->assertStringContainsString(e(__('accounts::dashboard.'.$key)), $html, '⛔ "'.__('accounts::dashboard.'.$key).'" তালিকা হারিয়েছে।');
         }
         foreach ($x->query('//*[@data-viz-board]//*[@role="img"]') as $plot) {
+            $this->assertInstanceOf(\DOMElement::class, $plot);
             $this->assertNotSame('', trim((string) $plot->getAttribute('aria-label')), '⛔ চার্টের নাম নেই।');
         }
     }

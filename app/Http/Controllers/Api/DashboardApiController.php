@@ -185,14 +185,14 @@ final class DashboardApiController extends Controller
      */
     private function listing(Listing $listing): array
     {
-        $columns = array_values($listing->columns);
+        $columns = $listing->columns; // ⓘ [[Listing]]-এর কলাম list, আর প্রতিটায় `render` থাকে
 
         return [
             'label' => $listing->label,
             'empty' => $listing->empty,
             'columns' => array_map(fn (array $c) => ['key' => $c['key'], 'label' => $c['label']], $columns),
             'rows' => $listing->rows->take(self::MAX_ROWS)->values()->map(fn ($row, int $i) => array_map(
-                fn (array $c) => $this->text(isset($c['render']) && is_callable($c['render']) ? ($c['render'])($row, $i) : data_get($row, $c['key'])),
+                fn (array $c) => $this->text(($c['render'])($row, $i)),
                 $columns,
             ))->all(),
             /*

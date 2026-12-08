@@ -90,6 +90,7 @@ final class EveryOwnLookBoardOpensOnFullRowsTest extends TestCase
             }
 
             foreach ($x->query('//*[@data-viz-rest]') as $rest) {
+                $this->assertInstanceOf(\DOMElement::class, $rest);
                 $cards = $x->query('./section[contains(@class, "viz-card")]', $rest)->length;
                 preg_match('/--viz-cols:\s*(\d+)/', (string) $rest->getAttribute('style'), $m);
                 if ((int) ($m[1] ?? 0) !== min(4, $cards)) {
@@ -98,6 +99,7 @@ final class EveryOwnLookBoardOpensOnFullRowsTest extends TestCase
             }
 
             foreach ($x->query('//*[@data-viz-board]//*[@role="img"]') as $plot) {
+                $this->assertInstanceOf(\DOMElement::class, $plot);
                 if (trim((string) $plot->getAttribute('aria-label')) === '') {
                     $wrong[] = "{$module->code}: নামহীন চার্ট";
                 }

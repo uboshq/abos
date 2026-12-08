@@ -63,6 +63,7 @@ final class TheOwnersCentreOpensOnTwelveChartsTest extends TestCase
             $this->assertSame(12, $cards->length, "⛔ {$look}: প্রথম পর্দায় বারোটা কার্ড নেই।");
 
             foreach ($x->query('//*[@data-executive-charts]//*[@role="img"]') as $plot) {
+                $this->assertInstanceOf(\DOMElement::class, $plot);
                 $this->assertNotSame('', trim((string) $plot->getAttribute('aria-label')), "⛔ {$look}: চার্টের নাম নেই।");
             }
 

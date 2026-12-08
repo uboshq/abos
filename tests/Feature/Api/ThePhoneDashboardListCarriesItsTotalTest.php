@@ -19,7 +19,10 @@ final class ThePhoneDashboardListCarriesItsTotalTest extends TestCase
 {
     public function test_a_listing_total_reaches_the_phone_as_the_server_wrote_it(): void
     {
-        $columns = [['key' => 'name', 'label' => 'নাম'], ['key' => 'amount', 'label' => 'টাকা']];
+        $columns = [
+            ['key' => 'name', 'label' => 'নাম', 'render' => fn (array $r) => $r['name']],
+            ['key' => 'amount', 'label' => 'টাকা', 'render' => fn (array $r) => $r['amount']],
+        ];
         $rows = collect([['name' => 'ক', 'amount' => '100.00'], ['name' => 'খ', 'amount' => '250.00']]);
 
         $with = $this->shape(new Listing('কমিশন', $columns, $rows, 'কিছু নেই', total: ['name' => 'সর্বমোট', 'amount' => '18,42,650.00']));

@@ -270,7 +270,13 @@ final class PriceBookService
             ->whereIn('auditable_id', $items->keys())
             ->select('id');
 
-        return AuditFieldChange::query()
+        /*
+         * ⓘ PHPStan সারিটাকে আরও সরু ধরে (when: Carbon|null, from: non-falsy-string|null, &stdClass), আর Collection-এর TValue
+         * invariant — ধরনটা একই, কেবল চওড়া করে বলা
+         *
+         * @var Collection<int, object{when: mixed, user: ?string, field: string, old: ?string, new: ?string, from: ?string}> $rows
+         */
+        $rows = AuditFieldChange::query()
             ->whereIn('field', ['price', 'valid_to'])
             ->whereIn('audit_trail_id', $trails)
             ->with('trail.user')
@@ -284,6 +290,8 @@ final class PriceBookService
                 'new' => $c->new_value,
                 'from' => $items->get((int) $c->trail?->auditable_id)?->valid_from?->format('d-m-Y'),
             ]);
+
+        return $rows;
     }
 
     private function day(mixed $value, string $field): string
