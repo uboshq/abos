@@ -258,7 +258,7 @@ class SupplierController extends Controller implements HasMiddleware
         $entries = PartyLedger::page($ledger, $request, openAtEnd: true);
 
         $entries->getCollection()->each(function (LedgerEntry $entry) {
-            $entry->running_balance = bcmul($entry->net_balance, '-1', 4);
+            $entry->setAttribute('running_balance', bcmul($entry->net_balance, '-1', 4));
         });
 
         return view('supplier::show', [

@@ -339,7 +339,7 @@ class PortalController extends Controller
 
         foreach ($rows as $row) {
             $balance = bcsub(bcadd($balance, (string) $row->debit, 4), (string) $row->credit, 4);
-            $row->running_balance = $balance;
+            $row->setAttribute('running_balance', $balance);
         }
 
         return $balance;

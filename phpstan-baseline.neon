@@ -295,22 +295,10 @@ parameters:
 			path: app/Modules/Accounts/Http/Controllers/AccountsSettingsController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$running_balance\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Accounts/Http/Controllers/CashTillController.php
-
-		-
 			message: '#^Strict comparison using \!\=\= between Illuminate\\Support\\Carbon\|null and false will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: app/Modules/Accounts/Imports/OpeningBalanceImporter.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$running_balance\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Accounts/Models/Account.php
 
 		-
 			message: '#^Method App\\Modules\\Accounts\\Models\\Account\:\:gather\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Modules\\Accounts\\Models\\Account\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, \$this\(App\\Modules\\Accounts\\Models\\Account\)\>\.$#'
@@ -353,12 +341,6 @@ parameters:
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Modules/Backup/Services/BackupRunner.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$running_balance\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Customer/Http/Controllers/CustomerController.php
 
 		-
 			message: '#^Strict comparison using \!\=\= between Illuminate\\Support\\Carbon\|null and false will always evaluate to true\.$#'
@@ -529,12 +511,6 @@ parameters:
 			path: app/Modules/Sales/Auth/CustomerProvider.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$running_balance\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Sales/Http/Controllers/PortalController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$amount\.$#'
 			identifier: property.notFound
 			count: 1
@@ -587,12 +563,6 @@ parameters:
 			identifier: arrayValues.list
 			count: 1
 			path: app/Modules/Supplier/Dashboard/SupplierWidgets.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$running_balance\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/Supplier/Http/Controllers/SupplierController.php
 
 		-
 			message: '#^Strict comparison using \!\=\= between Illuminate\\Support\\Carbon\|null and false will always evaluate to true\.$#'
