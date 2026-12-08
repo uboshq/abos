@@ -582,7 +582,10 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //      ABOS-সংযোগের তালিকা ৫০-এ ভাগ, ইমপোর্টের ফর্ম `create` (তালিকা নয়), বাছাইয়ের দরজায় `{drop}` ঠিকানায়, চাবির মালিক কোম্পানি ধরে
     // ⓘ ৫৮১ → ৫৮৭ (৭ ডিসেম্বর ২০২৬, fe/si-standalone-এ main আর fe/si-connect মেলানো): main-এর ৫৮১ + fe/si-connect-এর উপরের ৬টা (৪ OPEN_TO_THE_WORLD
     //   `api.sales_intel.ext.*` + ২ EXCLUDED `sales_intel.connect.import.{check,reset}`) — দুই শাখা আলাদা ৫৮১ গুনেছিল; নতুন ছাড় নেই।
-    private const CEILING = 587;
+    // ⓘ ৫৮৭ → ৫৮৯ (৮ ডিসেম্বর ২০২৬, fe/si-standalone ধাপ ৪ — নমুনা v6 পর্দা ২৭-এর "GET SR" আর "GET আমার পাঠানোর ফল"; মালিকের স্থায়ী অনুমতিতে
+    //   সমন্বয়কের ok, মালিককে জানানো): +২ EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD `api.sales_intel.ext.{team,results}` — একই বাইরের
+    //   দরজা, নিজের API চাবি; team-এ scope read আর ডিপোর চাবিতে কেবল নিজের রুটের SR (ফোন নম্বর নয়); results কেবল নিজের চাবির পাঠানো।
+    private const CEILING = 589;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

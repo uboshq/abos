@@ -41,5 +41,7 @@ Route::prefix('v1/sales-intel/ext')
         Route::get('/products', [ExternalApiController::class, 'products'])->name('ext.products');
         Route::get('/distributors', [ExternalApiController::class, 'distributors'])->name('ext.distributors');
         Route::get('/outlets', [ExternalApiController::class, 'outlets'])->name('ext.outlets');
+        Route::get('/team', [ExternalApiController::class, 'team'])->name('ext.team');
+        Route::get('/results', [ExternalApiController::class, 'results'])->name('ext.results');
         Route::post('/entries', [ExternalApiController::class, 'store'])->middleware(RemembersAPhoneWrite::class.':required')->name('ext.entries.store');
     });

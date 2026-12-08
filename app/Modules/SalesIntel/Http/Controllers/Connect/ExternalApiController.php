@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace App\Modules\SalesIntel\Http\Controllers\Connect;
 
 use App\Modules\Inventory\Models\Product;
+use App\Modules\SalesIntel\Models\Connect\ApiCall;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
+use App\Modules\SalesIntel\Models\Connect\WaitingEntry;
 use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Models\Entry;
 use App\Modules\SalesIntel\Models\Outlet;
+use App\Modules\SalesIntel\Models\SalesRoute;
+use App\Modules\SalesIntel\Models\TeamMember;
+use Carbon\CarbonImmutable;
 use App\Modules\SalesIntel\Services\Connect\CodesNotMapped;
 use App\Modules\SalesIntel\Services\Connect\EntryPayload;
 use App\Modules\SalesIntel\Services\Connect\WaitingEntries;
@@ -60,6 +65,83 @@ final class ExternalApiController
             ->when($key->distributor_id !== null, fn ($q) => $q->where('distributor_id', $key->distributor_id))
             ->with('distributor:id,code')->orderBy('code')->get()
             ->map(fn (Outlet $o) => ['code' => $o->code, 'name' => $o->name, 'distributor' => $o->distributor?->code])->values()]);
+    }
+
+    /**
+     * ⭐ SR-দের তালিকা (নমুনা v6-এর পর্দা ২৭, "GET SR"; মালিক ৭ ডিসেম্বর ২০২৬) — তাদের সফটওয়্যার আমাদের SR-কোড শিখে নেয়।
+     * ⛔ ডিপোর চাবিতে কেবল সেই ডিপোর রুটের SR; ফোন নম্বর বাইরে যায় না (মানুষের নিজের তথ্য — কোড আর নামই যথেষ্ট)।
+     */
+    public function team(Request $request): JsonResponse
+    {
+        $key = $this->need($request, 'read');
+
+        $routes = SalesRoute::query()->where('is_active', true)->whereNotNull('sr_member_id')
+            ->when($key->distributor_id !== null, fn ($q) => $q->where('distributor_id', $key->distributor_id))
+            ->orderBy('code')->get(['sr_member_id', 'code'])->groupBy('sr_member_id');
+
+        return response()->json(['data' => TeamMember::query()->where('is_active', true)->where('position', 'sr')
+            ->when($key->distributor_id !== null, fn ($q) => $q->whereIn('id', $routes->keys()))
+            ->orderBy('code')->get(['id', 'code', 'name'])
+            ->map(fn (TeamMember $m) => ['code' => $m->code, 'name' => $m->name,
+                'routes' => ($routes->get($m->id) ?? collect())->pluck('code')->values()->all()])->values()]);
+    }
+
+    /**
+     * ⭐ "আমার পাঠানোর ফল" (নমুনা v6-এর পর্দা ২৭) — এই চাবির প্রতিটা পাঠানো এখন কোথায়: ঢুকেছে (আর যাচাইয়ে কী হল),
+     * অপেক্ষায় (কোন কোড বাকি), বাদ (কারণ), না ফেরানো (কারণ)।
+     * ⓘ কেবল নিজের চাবির — অন্য চাবির কিছু দেখা যায় না। একই Idempotency-Key-এর ফল একটাই (শেষ ডাক)।
+     * ⓘ সময়: `from`/`to` (Y-m-d), না দিলে শেষ ৭ দিন; ৩১ দিনের বেশি এক ডাকে নয়। `idempotency_key` দিলে কেবল সেটা।
+     */
+    public function results(Request $request): JsonResponse
+    {
+        /** @var ApiKey $key */
+        $key = $request->attributes->get('si_api_key');
+        $in = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+            'idempotency_key' => ['nullable', 'string', 'max:64'],
+        ]);
+        $to = isset($in['to']) ? CarbonImmutable::parse($in['to'])->endOfDay() : CarbonImmutable::now()->endOfDay();
+        $from = isset($in['from']) ? CarbonImmutable::parse($in['from'])->startOfDay() : $to->subDays(6)->startOfDay();
+        abort_if($from->greaterThan($to), 422, __('sales_intel::connect.results_range'));
+        abort_if($from->diffInDays($to) > 31, 422, __('sales_intel::connect.results_range'));
+
+        $calls = ApiCall::query()->where('api_key_id', $key->id)->where('method', 'POST')
+            ->where('path', 'like', '%/ext/entries')
+            ->whereBetween('created_at', [$from, $to])
+            ->when(isset($in['idempotency_key']), fn ($q) => $q->where('idempotency_key', $in['idempotency_key']))
+            ->orderByDesc('id')->limit(500)->get();
+
+        // ⓘ একই Idempotency-Key-এর কয়েকটা ডাক — যে ডাকটা আসলে কাজ করেছে (প্রথম 201/202) সেটাই ফল; পরের ডাকগুলো তার উত্তরের
+        //    পুনরাবৃত্তি, তাতে এন্ট্রির id লেখা থাকে না। কোনোটা না খাটলে শেষ ফেরানোটাই ফল।
+        $calls = $calls->groupBy(fn (ApiCall $c) => $c->idempotency_key ?? 'call-'.$c->id)
+            ->map(fn ($same) => $same->filter(fn (ApiCall $c) => in_array($c->status, [201, 202], true))->sortBy('id')->first() ?? $same->sortByDesc('id')->first())
+            ->sortByDesc('id')->values();
+        // ⓘ আসল ডাকটা সময়ের ঘরের আগে পড়লে এখানে কেবল পুনরাবৃত্তি — এন্ট্রির id আসল ডাক থেকে নেওয়া
+        foreach ($calls->filter(fn (ApiCall $c) => $c->status === 201 && $c->entry_id === null && $c->idempotency_key !== null) as $replay) {
+            $replay->entry_id = ApiCall::query()->where('api_key_id', $key->id)->where('idempotency_key', $replay->idempotency_key)
+                ->whereNotNull('entry_id')->orderBy('id')->value('entry_id');
+        }
+        $entries = Entry::query()->whereIn('id', $calls->pluck('entry_id')->filter())->get(['id', 'public_id', 'status', 'net_amount'])->keyBy('id');
+        $waiting = WaitingEntry::query()->where('api_key_id', $key->id)
+            ->whereIn('idempotency_key', $calls->where('status', 202)->pluck('idempotency_key')->filter())
+            ->with('entry:id,public_id,status,net_amount')->get()->keyBy('idempotency_key');
+
+        $show = fn (?Entry $e): ?array => $e === null ? null
+            : ['id' => $e->public_id, 'status' => $e->status, 'net_amount' => (string) $e->net_amount];
+
+        return response()->json(['from' => $from->toDateString(), 'to' => $to->toDateString(), 'data' => $calls->map(function (ApiCall $c) use ($entries, $waiting, $show): array {
+            $row = ['idempotency_key' => $c->idempotency_key, 'sent_at' => $c->created_at->toIso8601String(), 'http_status' => $c->status];
+            $held = $c->status === 202 && $c->idempotency_key !== null ? $waiting->get($c->idempotency_key) : null;
+
+            return match (true) {
+                $c->entry_id !== null => $row + ['result' => 'landed', 'entry' => $show($entries->get($c->entry_id))],
+                $held instanceof WaitingEntry && $held->status === 'landed' => $row + ['result' => 'landed', 'entry' => $show($held->entry)],
+                $held instanceof WaitingEntry && $held->status === 'dropped' => $row + ['result' => 'dropped', 'reason' => $held->drop_reason],
+                $held instanceof WaitingEntry => $row + ['result' => 'waiting', 'waiting' => $held->missing],
+                default => $row + ['result' => 'refused', 'reason' => $c->error],
+            };
+        })->all()]);
     }
 
     public function store(Request $request): JsonResponse

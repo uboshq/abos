@@ -80,6 +80,7 @@ return [
     'pick_confirm' => 'The one you keep stays and the other is rejected with its reason — this cannot be undone. Sure?',
     'edit_needs_network' => 'Changing an entry needs the network — from "My entries" on the phone.',
     // Screen 25 (sample v6) — code matching, waiting entries
+    'results_range' => 'The time range is wrong: from comes first, then to, and at most 31 days in one call.',
     'waiting_for_codes' => 'The data is fine, but some codes are not matched yet — the whole entry waits and lands by itself once they are matched.',
     'codes' => [
         'title' => 'Code matching',
