@@ -100,6 +100,7 @@ return [
         'phone_not_seen' => 'The phone has not answered for a while',
         'sms_waiting_long' => 'SMS have waited in the queue for over two hours',
         'no_sms_balance' => 'SMS go through the office phone SIM — no gateway reports a balance',
+        'one_database' => 'Data size per company — every company shares one database, and its size is not split by company',
     ],
 
     'no_points' => 'No readings yet',
@@ -304,5 +305,8 @@ return [
         'svc_checked' => 'checked :at',
         'svc_seen' => 'last seen :at',
         'svc_none' => 'No channel is set up',
+        'usage' => 'Use per company',
+        'sign_ins' => 'Sign-ins',
+        'copilot_questions' => 'Copilot questions',
     ],
 ];

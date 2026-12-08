@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SystemAdmin\ServerWatch;
 
 use App\Core\Services\SettingsService;
+use App\Models\AssistantEvent;
 use App\Models\Company;
 use App\Models\ServerReading;
 use Illuminate\Support\Carbon;
@@ -507,6 +508,19 @@ final class ServerBoard
      */
     private function accessRows(): array
     {
+        /*
+         * ⭐ Use per company, 30 days — who takes the server most, whose package should change (sample "কোম্পানিভেদে ব্যবহার").
+         * ⓘ Counts only, from what ABOS already keeps: active people, branches, good sign-ins, Copilot questions (never their text).
+         * ⛔ Not the data size: all companies share one database, and its size is not split by company — the screen says so.
+         */
+        $from = Carbon::now()->subDays(30);
+        $people = DB::table('company_user')->where('is_active', true)->groupBy('company_id')->selectRaw('company_id, COUNT(*) as n')->pluck('n', 'company_id');
+        $branches = DB::table('branches')->groupBy('company_id')->selectRaw('company_id, COUNT(*) as n')->pluck('n', 'company_id');
+        $signIns = DB::table('login_history')->where('succeeded', true)->where('created_at', '>=', $from)->whereNotNull('company_id')
+            ->groupBy('company_id')->selectRaw('company_id, COUNT(*) as n')->pluck('n', 'company_id');
+        $questions = DB::table('assistant_events')->where('kind', AssistantEvent::QUESTION)->where('created_at', '>=', $from)
+            ->groupBy('company_id')->selectRaw('company_id, COUNT(*) as n')->pluck('n', 'company_id');
+
         return Company::query()->orderBy('id')->get(['id', 'code', 'name_en', 'name_bn', 'is_active'])->map(fn (Company $c) => [
             'id' => $c->id,
             'code' => (string) $c->code,
@@ -515,6 +529,12 @@ final class ServerBoard
             'hosting' => $this->access->hosting($c->id),
             'screen_on' => $this->access->screenOn($c->id),
             'owner_may_see' => $this->access->ownerMaySee($c->id),
+            'usage' => [
+                'people' => (int) ($people[$c->id] ?? 0),
+                'branches' => (int) ($branches[$c->id] ?? 0),
+                'sign_ins_30d' => (int) ($signIns[$c->id] ?? 0),
+                'questions_30d' => (int) ($questions[$c->id] ?? 0),
+            ],
         ])->all();
     }
 

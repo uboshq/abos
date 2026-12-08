@@ -372,7 +372,20 @@
                         @endif
                     </section>
 
-                    @unless ($isPlatform)
+                    @if ($isPlatform)
+                        {{-- ⭐ কোম্পানিভেদে ব্যবহার, ৩০ দিন — কেবল গোনা; ডাটার মাপ কোম্পানি ধরে ভাগ হয় না, তাই কারণসহ বলা --}}
+                        <section class="sv-card" data-sv="usage">
+                            <h2>{{ __('system_admin::server.ui.usage') }} <span class="sv-side">{{ __('system_admin::server.ui.last_30_days') }}</span></h2>
+                            <div class="sv-wide"><table class="sv-tbl"><thead><tr><th>{{ __('system_admin::server.ui.company') }}</th><th class="sv-r">{{ __('system_admin::server.ui.users') }}</th><th class="sv-r">{{ __('system_admin::server.ui.branches') }}</th><th class="sv-r">{{ __('system_admin::server.ui.sign_ins') }}</th><th class="sv-r">{{ __('system_admin::server.ui.copilot_questions') }}</th></tr></thead><tbody>
+                                @foreach ($board['access'] as $a)
+                                    <tr data-usage="{{ $a['id'] }}"><td>{{ $a['name'] }}</td>
+                                        <td class="sv-r">{{ number_format($a['usage']['people']) }}</td><td class="sv-r">{{ number_format($a['usage']['branches']) }}</td>
+                                        <td class="sv-r">{{ number_format($a['usage']['sign_ins_30d']) }}</td><td class="sv-r">{{ number_format($a['usage']['questions_30d']) }}</td></tr>
+                                @endforeach
+                            </tbody></table></div>
+                            @include('system_admin::server.partials.none', ['item' => ['reason' => 'one_database', 'reason_text' => __('system_admin::server.reason.one_database')]])
+                        </section>
+                    @else
                         {{-- ⭐ কে দেখেছে — প্রতিটা দেখা লগে (মালিক, ৭ ডিসেম্বর ২০২৬) --}}
                         <section class="sv-card" data-sv="who-viewed">
                             <h2>{{ __('system_admin::server.ui.who_viewed') }} <span class="sv-side">{{ __('system_admin::server.ui.last_7_days') }}</span></h2>
@@ -384,7 +397,7 @@
                                 @endforelse
                             </tbody></table>
                         </section>
-                    @endunless
+                    @endif
                 </div>
             @endif
 

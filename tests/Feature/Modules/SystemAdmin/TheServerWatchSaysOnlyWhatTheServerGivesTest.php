@@ -472,6 +472,11 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
         $this->assertSame(Reading::BAD, $platform['email']['state'], 'One company whose email does not connect is a problem for the platform.');
         $this->assertSame('no_sms_balance', $this->board()['sections']['services']['sms_balance']['reason'], 'An SMS balance nobody reports was shown.');
 
+        /* ⭐ use per company (platform only): counts that match the tables they come from */
+        $row = collect($this->board()['access'])->firstWhere('id', $this->company->id);
+        $this->assertSame(\Illuminate\Support\Facades\DB::table('company_user')->where('company_id', $this->company->id)->where('is_active', true)->count(), $row['usage']['people']);
+        $this->assertSame(\Illuminate\Support\Facades\DB::table('branches')->where('company_id', $this->company->id)->count(), $row['usage']['branches']);
+
         $own = app(ServerBoard::class)->for(['level' => WatchLevel::OwnServer, 'as' => ServerAccess::AS_SUPER_ADMIN], (int) $other->id);
         $this->assertSame(['email'], collect($own['sections']['services']['channels'])->pluck('channel')->all(), '⛔ A customer saw another company\'s channels.');
         $this->assertSame([], $own['sections']['services']['phones'], '⛔ A customer saw another company\'s SMS phone.');
@@ -525,7 +530,7 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
         /* ⭐ the page draws every section from these readings — and says "not given" with words where the server gives nothing */
         $platform = \App\Models\User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $page = $this->actingAs($platform)->get(route('system_admin.server', ['range' => '1h']))->assertOk();
-        foreach (['cpu', 'ram', 'temp', 'disks', 'uptime', 'containers', 'last-backup', 'web', 'network', 'io', 'database', 'backups', 'domains', 'jobs', 'services', 'security', 'app', 'access'] as $section) {
+        foreach (['cpu', 'ram', 'temp', 'disks', 'uptime', 'containers', 'last-backup', 'web', 'network', 'io', 'database', 'backups', 'domains', 'jobs', 'services', 'usage', 'security', 'app', 'access'] as $section) {
             $page->assertSee('data-sv="'.$section.'"', false);
         }
         $page->assertSee('data-disk="app"', false)->assertSee(__('system_admin::server.ui.not_given'))
