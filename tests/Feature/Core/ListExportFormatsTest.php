@@ -6,6 +6,8 @@ namespace Tests\Feature\Core;
 
 use App\Core\Services\ListExport;
 use DOMDocument;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
@@ -125,5 +127,51 @@ class ListExportFormatsTest extends TestCase
 
         $this->assertStringContainsString('Name', $csv);
         $this->assertStringContainsString('নেসলে', $csv);
+    }
+
+    /**
+     * পাতা-ভাগ তালিকার "মোট কত" — পূর্ণ paginator মোট জানে, সরল paginator জানে না।
+     *
+     * ⛔ আগে পরীক্ষাটা ছিল `instanceof AbstractPaginator` → `total()`। কিন্তু
+     * `simplePaginate()`-এর Paginator-ও AbstractPaginator, অথচ তার `total()`
+     * নেই — ওরকম একটা তালিকা রপ্তানি করতে গেলেই 500। আজ কোনো তালিকা
+     * simplePaginate ব্যবহার করে না বলে কেউ টের পায়নি; প্রথম যে করত সে পেত।
+     * এখন মোট আসে কেবল LengthAwarePaginator থেকে; সরল পাতায় JSON-এর `total`
+     * হয় এই পাতার সারির সংখ্যা ([[ListExport::json()]]-এর `count($rows)`)।
+     */
+    public function test_a_simple_paginator_exports_without_asking_for_a_total(): void
+    {
+        $rows = [
+            ['name' => 'A', 'amount' => '1'],
+            ['name' => 'B', 'amount' => '2'],
+            ['name' => 'C', 'amount' => '3'],
+        ];
+
+        $export = new ListExport;
+        $export->capture(
+            [['key' => 'name', 'label' => 'Name', 'render' => null], ['key' => 'amount', 'label' => 'Amount', 'render' => null]],
+            new Paginator($rows, 2, 1),
+            fn (array $row, array $col): string => $row[$col['key']],
+        );
+
+        $json = json_decode((string) $export->json(), true);
+
+        $this->assertCount(2, $json['rows'], 'সরল paginator-এর প্রথম পাতায় দুই সারি।');
+        $this->assertSame(2, $json['total'], 'সরল পাতায় মোট অজানা — এই পাতার সারিই গোনা হয়।');
+    }
+
+    public function test_a_length_aware_paginator_still_reports_the_whole_total(): void
+    {
+        $export = new ListExport;
+        $export->capture(
+            [['key' => 'name', 'label' => 'Name', 'render' => null]],
+            new LengthAwarePaginator([['name' => 'A'], ['name' => 'B']], 40, 2, 1),
+            fn (array $row, array $col): string => $row[$col['key']],
+        );
+
+        $json = json_decode((string) $export->json(), true);
+
+        $this->assertCount(2, $json['rows']);
+        $this->assertSame(40, $json['total'], 'পূর্ণ paginator-এর মোটটা হারিয়ে গেছে।');
     }
 }
