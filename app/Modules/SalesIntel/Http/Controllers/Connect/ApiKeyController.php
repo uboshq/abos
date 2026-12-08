@@ -13,6 +13,7 @@ use App\Core\Support\PerPage;
 use App\Modules\MasterData\Models\Brand;
 use App\Modules\SalesIntel\Models\Connect\ApiCall;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
+use App\Modules\SalesIntel\Models\Connect\MailReceipt;
 use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Services\Connect\GoogleSheet;
 use App\Modules\SalesIntel\Services\Connect\PublicAddress;
@@ -73,6 +74,8 @@ final class ApiKeyController implements HasMiddleware
             'refused' => ApiCall::query()->where('created_at', '>=', $today)->where('status', '>=', 400)
                 ->with('key:id,name')->latest('id')->limit(20)->get(),
             'token' => $request->session()->get('si_new_token'),
+            // ⭐ আজ ইমেইলে যা এল (পরিকল্পনার গ-৭) — কে, কোন সংযোগ, কী হল
+            'receipts' => MailReceipt::query()->where('created_at', '>=', $today)->with('key:id,name')->latest('id')->limit(20)->get(),
         ]);
     }
 
@@ -103,6 +106,16 @@ final class ApiKeyController implements HasMiddleware
                 }
             }],
             'is_test' => ['nullable', 'boolean'],
+            // ⭐ ইমেইলে ফাইল (পরিকল্পনার গ-৭) — এক লাইনে একটা প্রেরকের ঠিকানা; এর বাইরের মেইল ফেরে
+            'mail_senders' => ['nullable', 'string', 'max:2000', function (string $attr, mixed $v, \Closure $fail): void {
+                foreach (self::senders((string) $v) as $address) {
+                    if (filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
+                        $fail(__('sales_intel::connect.mail.bad_sender', ['value' => $address]));
+
+                        return;
+                    }
+                }
+            }],
             // ⭐ অনুমতির সীমা (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬)
             'data_from' => ['nullable', 'date'],
             'per_day' => ['nullable', 'integer', 'min:1', 'max:100000'],
@@ -121,9 +134,13 @@ final class ApiKeyController implements HasMiddleware
 
         $data['webhook_url'] = trim((string) ($data['webhook_url'] ?? '')) ?: null;
         $data['is_test'] = (bool) ($data['is_test'] ?? false);
+        $data['mail_senders'] = self::senders((string) ($data['mail_senders'] ?? '')) ?: null;
 
         [$key, $token] = ApiKey::issue($data, (int) $request->user()->id);
         $secret = $key->webhook_url !== null ? $key->newWebhookSecret() : null;
+        if ($key->mail_senders !== null) {
+            $key->newMailName();
+        }
 
         // ⭐ ডিস্ট্রিবিউটরের চাবি = ডিপোর তথ্য — ডিপোর মালিক "হ্যাঁ" না দেওয়া পর্যন্ত চাবি চলে না (পরিকল্পনার গ-৩)
         $link = null;
@@ -183,6 +200,13 @@ final class ApiKeyController implements HasMiddleware
     {
         return Brand::query()->where('is_active', true)->orderBy('code')->get()
             ->mapWithKeys(fn (Brand $b) => [(int) $b->id => $b->code.' · '.(app()->getLocale() === 'bn' && $b->name_bn ? $b->name_bn : $b->name_en)])->all();
+    }
+
+    /** @return list<string> প্রেরকের তালিকা — লাইন, কমা বা ফাঁকা দিয়ে আলাদা; ছোট হাতের, একটাই করে */
+    public static function senders(string $text): array
+    {
+        return array_values(array_unique(array_filter(array_map(fn ($s) => mb_strtolower(trim($s)), preg_split('/[\s,;]+/u', $text) ?: []),
+            fn ($s) => $s !== '')));
     }
 
     /** "কী করতে পারে" — মানুষের ভাষায় */

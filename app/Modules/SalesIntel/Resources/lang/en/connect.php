@@ -201,4 +201,33 @@ return [
         'columns' => 'The sheet\'s columns were not recognised — match this connection\'s columns once on the "Sales file" page.',
         'failed' => 'Unknown error pulling the sheet — it will try again.',
     ],
+    // ⭐ Sales by email (plan item 7) — reply text and the screen
+    'mail' => [
+        'senders' => 'Sales by email — addresses allowed to send',
+        'senders_help' => 'One address per line. A .csv or .xlsx attachment from these lands by itself (within 2 minutes); mail from any other address is returned with the reason. Empty = email off.',
+        'address' => 'Address to send to',
+        'address_off' => 'The sales inbox is not set up on this server — the address will show later.',
+        'bad_sender' => '":value" is not a valid email address.',
+        'receipts_title' => '{0} Nothing came by email today|{1} :count came by email today|[2,*] :count came by email today',
+        'state' => [
+            'landed' => 'Landed', 'waiting' => 'Waiting', 'stopped' => 'Stopped', 'refused' => 'Returned', 'already' => 'Already in',
+        ],
+        'unknown_address' => 'There is no connection at this address, so the mail was not taken. Check the address, or ask the company that gave it to you.',
+        'refused' => [
+            'revoked' => 'This connection was revoked — nothing was taken.',
+            'no_consent' => 'The depot owner has not said yes (or took it back) — nothing was taken.',
+            'test_key' => 'This is a test connection — real data is not taken by email.',
+            'sender' => 'This address may not send here — nothing was taken. Ask the company to add the address to the allowed list.',
+            'scope' => 'This connection may not send sales (secondary) — nothing was taken.',
+        ],
+        'no_file' => 'No .csv or .xlsx file was found in the mail — attach the sales file and send again.',
+        'columns' => 'The file’s columns were not recognised — match this connection’s columns once on the "Sales file" page; email runs by itself after that.',
+        'file_done' => ':landed entries landed, :waiting waiting for unknown codes',
+        'result' => [
+            'landed' => 'File received — :landed entries landed, waiting for approval.',
+            'waiting' => 'File received — :landed entries landed, :waiting waiting (some codes are not matched yet; they land by themselves once matched).',
+            'stopped' => 'Some files have mistakes — nothing from those files was taken. Fix them and send again:',
+            'already' => 'This file came in before — it was not taken again.',
+        ],
+    ],
 ];

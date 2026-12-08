@@ -114,6 +114,14 @@ Schedule::command('abos:sales-sheets')
     ->everyFifteenMinutes()
     ->withoutOverlapping();
 
+/*
+ * ⭐ ইমেইলে বিক্রয়ের ফাইল (পরিকল্পনার গ-৭; নমুনা v6: "ইমেইল আসার 2 মিনিটে")।
+ * ⓘ দুই মিনিটে একবার — সার্ভারে ইনবক্স না থাকলে কিছুই করে না ([[PullMailedSales]])।
+ */
+Schedule::command('abos:sales-mail')
+    ->everyTwoMinutes()
+    ->withoutOverlapping();
+
 Schedule::command('abos:backup-due')
     ->hourlyAt((int) explode(':', (string) config('abos.backup.daily_at'))[1])
     ->when(fn () => now()->format('H:i') >= (string) config('abos.backup.daily_at'))

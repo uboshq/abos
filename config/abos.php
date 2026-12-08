@@ -337,6 +337,22 @@ return [
      *   cards — চার কার্ডের রং, নমুনার ক্রমে; "এখনই দেখুন" অঙ্ক লাল আর "নজর দিন" হলুদ (নমুনার মানে), বাকিগুলো এই তালিকা থেকে পরপর।
      * রঙের নাম `tokens.css`-এর `--color-pal-*` (নমুনার বারো রং, ৭০০ ধাপ — সাদা লেখা ৪.৫ঃ১)। নমুনায় নেই এমন মডিউল: মডিউলের নিজের রং দিয়ে শুরু।
      */
+    /*
+     * ⭐ সেলস ইন্টেলিজেন্সের ইমেইল-ইনবক্স — পরিকল্পনার গ-৭ (নমুনা v6: "প্রতিটা ডিপোর নিজের ঠিকানা, যেমন madina@in.si-abos.com")।
+     *
+     * ⓘ সার্ভারে একটাই ইনবক্স, যাতে ঐ ডোমেইনের সব ঠিকানার মেইল আসে (catch-all) — অথবা একটা ঠিকানার "+" ভাগ
+     *   (`si+{name}@example.com`)। `address`-এ `{name}`-এর জায়গায় সংযোগের নিজের নাম বসে, ওটা দেখেই সংযোগ চেনা যায়।
+     * ⛔ গোপন তথ্য কেবল .env-এ — ডাটাবেজে বা পর্দায় নয়। `host` ফাঁকা = ইমেইল-পথ বন্ধ (ঠিকানাও দেখায় না)।
+     */
+    'sales_intel_inbox' => [
+        'address' => (string) env('SI_INBOX_ADDRESS', ''),
+        'host' => (string) env('SI_INBOX_HOST', ''),
+        'port' => (int) env('SI_INBOX_PORT', 993),
+        'secure' => (string) env('SI_INBOX_SECURE', 'ssl'),
+        'username' => (string) env('SI_INBOX_USERNAME', ''),
+        'password' => (string) env('SI_INBOX_PASSWORD', ''),
+    ],
+
     'dashboard_colours' => [
         'sales' => ['head' => ['blue', 'sky'], 'cards' => ['blue', 'sky', 'orange', 'green']],
         'purchase' => ['head' => ['orange', 'amber'], 'cards' => ['orange', 'amber', 'purple', 'red']],

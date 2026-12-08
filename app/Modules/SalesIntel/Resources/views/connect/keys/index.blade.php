@@ -18,6 +18,11 @@
         // ⭐ Google Sheet-এর শেষ টানা (মালিক, ৭ ডিসেম্বর ২০২৬) — কবে, কত ঢুকল, কিছু থামলে বা পরে বদলালে কতটা
         ['key' => 'sheet', 'label' => __('sales_intel::connect.sheet.column'), 'width' => '14rem',
          'render' => fn ($k) => view('sales_intel::connect.keys.sheet-state', ['key' => $k])],
+        // ⭐ ইমেইলে ফাইল (পরিকল্পনার গ-৭) — সংযোগের নিজের ঠিকানা; সার্ভারে ইনবক্স না থাকলে কেন নেই
+        ['key' => 'mail', 'label' => __('sales_intel::connect.mail.address'), 'width' => '16rem',
+         'render' => fn ($k) => $k->mail_name === null ? '—' : ($k->mailAddress() !== null
+            ? new \Illuminate\Support\HtmlString('<span class="font-mono text-xs break-all select-all" translate="no">'.e($k->mailAddress()).'</span>')
+            : new \Illuminate\Support\HtmlString('<span class="text-xs text-(--color-ink-muted)">'.e(__('sales_intel::connect.mail.address_off')).'</span>'))],
         ['key' => 'status', 'label' => __('sales_intel::field.status'), 'width' => '7rem',
          'render' => fn ($k) => view('sales_intel::connect.keys.state-badge', ['key' => $k])],
     ];
@@ -107,4 +112,28 @@ Idempotency-Key: RT-{{ now()->format('Y-m-d') }}-IMS-0001
             @endforelse
         </section>
     </div>
+
+    {{-- ⭐ আজ ইমেইলে যা এল (পরিকল্পনার গ-৭) — ঢুকেছে / অপেক্ষায় / থেমেছে / ফেরানো, কারণসহ --}}
+    <section data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="text-base font-semibold">{{ trans_choice('sales_intel::connect.mail.receipts_title', $receipts->count(), ['count' => $receipts->count()]) }}</h2>
+        @foreach ($receipts as $mail)
+            @php
+                $tone = match ($mail->result) {
+                    'landed' => 'bg-(--color-badge-success-bg) text-(--color-badge-success-ink)',
+                    'waiting', 'already' => 'bg-(--color-badge-pending-bg) text-(--color-badge-pending-ink)',
+                    default => 'bg-(--color-badge-danger-bg) text-(--color-badge-danger-ink)',
+                };
+            @endphp
+            <div @class(['mt-3 flex items-start gap-3', 'border-t border-(--color-border) pt-3' => ! $loop->first])>
+                <span class="inline-flex shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold {{ $tone }}">{{ __('sales_intel::connect.mail.state.'.$mail->result) }}</span>
+                <div class="min-w-0 text-sm">
+                    <b class="tabular-nums">{{ $mail->created_at->format('H:i') }} · {{ $mail->key?->name }} · <span translate="no">{{ $mail->sender }}</span></b>
+                    @if ($mail->subject)<span class="text-(--color-ink-muted)"> — {{ $mail->subject }}</span>@endif
+                    @foreach ((array) $mail->detail as $line)
+                        <p class="text-(--color-ink-muted) break-words">{{ $line }}</p>
+                    @endforeach
+                </div>
+            </div>
+        @endforeach
+    </section>
 </x-layouts.app>

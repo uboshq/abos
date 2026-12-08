@@ -45,6 +45,8 @@ use Illuminate\Support\Str;
  * @property string|null $sheet_url
  * @property \Illuminate\Support\Carbon|null $sheet_synced_at
  * @property array<string, mixed>|null $sheet_status
+ * @property string|null $mail_name
+ * @property list<string>|null $mail_senders
  * @property \Illuminate\Support\Carbon|null $last_used_at
  * @property \Illuminate\Support\Carbon|null $revoked_at
  */
@@ -76,7 +78,7 @@ class ApiKey extends Model
 
     protected $table = 'si_api_keys';
 
-    protected $fillable = ['name', 'kind', 'distributor_id', 'scopes', 'remote_url', 'data_from', 'brand_ids', 'per_day', 'sheet_url', 'webhook_url', 'is_test'];
+    protected $fillable = ['name', 'kind', 'distributor_id', 'scopes', 'remote_url', 'data_from', 'brand_ids', 'per_day', 'sheet_url', 'webhook_url', 'is_test', 'mail_senders'];
 
     protected $hidden = ['token_hash', 'consent_hash', 'webhook_secret'];
 
@@ -87,7 +89,7 @@ class ApiKey extends Model
     {
         return ['scopes' => 'array', 'last_used_at' => 'datetime', 'revoked_at' => 'datetime',
             'consented_at' => 'datetime', 'withdrawn_at' => 'datetime', 'data_from' => 'date', 'brand_ids' => 'array', 'per_day' => 'integer', 'file_columns' => 'array',
-            'sheet_synced_at' => 'datetime', 'sheet_status' => 'array', 'webhook_secret' => 'encrypted', 'is_test' => 'boolean'];
+            'sheet_synced_at' => 'datetime', 'sheet_status' => 'array', 'webhook_secret' => 'encrypted', 'is_test' => 'boolean', 'mail_senders' => 'array'];
     }
 
     /**
@@ -116,6 +118,37 @@ class ApiKey extends Model
         $this->forceFill(['webhook_secret' => $secret])->save();
 
         return $secret;
+    }
+
+    /**
+     * ⭐ ইমেইলে ফাইল (পরিকল্পনার গ-৭) — সংযোগের নিজের ঠিকানার নাম: নামের সহজ অংশ + ৪টা এলোমেলো অক্ষর (madina-7k2q)।
+     * ⓘ পুরো সার্ভারে একটাই (ডাটাবেজে unique) — ঠিকানা দেখেই সংযোগ, আর তা থেকে কোম্পানি।
+     */
+    public function newMailName(): string
+    {
+        $base = Str::of(Str::ascii($this->name))->lower()->replaceMatches('/[^a-z0-9]+/', '-')->trim('-')->limit(24, '')->trim('-')->value() ?: 'depot';
+        do {
+            $name = $base.'-'.Str::lower(Str::random(4));
+        } while (self::acrossAllCompanies()->where('mail_name', $name)->exists());
+        $this->forceFill(['mail_name' => $name])->save();
+
+        return $name;
+    }
+
+    /** পুরো ঠিকানা — সার্ভারে ইনবক্স বসানো না থাকলে null (`abos.sales_intel_inbox.address`) */
+    public function mailAddress(): ?string
+    {
+        $pattern = (string) config('abos.sales_intel_inbox.address');
+
+        return $this->mail_name === null || ! str_contains($pattern, '{name}') ? null : str_replace('{name}', $this->mail_name, $pattern);
+    }
+
+    /** এই ঠিকানা থেকে পাঠাতে পারে কি না — ছোট-বড় হাতের পার্থক্য ছাড়া, হুবহু মিল */
+    public function mayMailFrom(string $sender): bool
+    {
+        $sender = mb_strtolower(trim($sender));
+
+        return $sender !== '' && in_array($sender, array_map(fn ($s) => mb_strtolower(trim((string) $s)), (array) $this->mail_senders), true);
     }
 
     /** চাবির লেখা থেকে চালু চাবি — কোম্পানির ছাঁকনি ছাড়া (ডাকের আগে কোম্পানি জানা নেই; চাবিই কোম্পানি বলে) */

@@ -38,6 +38,17 @@
                             :value="old('webhook_url')" placeholder="https://erp.example.com/hooks/abos…" />
                 <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.webhook.url_help') }}</p>
             </div>
+            {{-- ⭐ ইমেইলে ফাইল (পরিকল্পনার গ-৭) — কোন ঠিকানা থেকে; সংযোগের নিজের ঠিকানা বানানোর পরে তালিকায় দেখায় --}}
+            <div class="mt-3">
+                <label for="mail_senders" class="block text-sm font-medium">{{ __('sales_intel::connect.mail.senders') }}</label>
+                <textarea id="mail_senders" name="mail_senders" rows="2" maxlength="2000" spellcheck="false" autocomplete="off" inputmode="email"
+                          placeholder="report@madina-store.com…" aria-describedby="mail_senders_help"
+                          @class(['mt-1 w-full rounded-(--radius-field) border bg-(--color-surface-card) px-3 py-2 font-mono text-sm',
+                                  'border-(--color-badge-danger-ink)' => $errors->has('mail_senders'), 'border-(--color-border)' => ! $errors->has('mail_senders')])
+                          @error('mail_senders') aria-invalid="true" @enderror>{{ old('mail_senders') }}</textarea>
+                <p id="mail_senders_help" class="mt-1 text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.mail.senders_help') }}</p>
+                @error('mail_senders') <p class="mt-1 text-sm text-(--color-badge-danger-ink)">{{ $message }}</p> @enderror
+            </div>
 
             <fieldset class="mt-4">
                 <legend class="text-sm font-medium">{{ __('sales_intel::connect.field.scopes') }}</legend>
