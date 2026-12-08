@@ -55,46 +55,10 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Method App\\Core\\Engines\\Report\\ReportEngine\:\:addComparison\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Core/Engines/Report/ReportEngine.php
-
-		-
-			message: '#^Method App\\Core\\Engines\\Report\\ReportEngine\:\:addContribution\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Core/Engines/Report/ReportEngine.php
-
-		-
-			message: '#^Method App\\Core\\Engines\\Report\\ReportEngine\:\:addRunningBalance\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Core/Engines/Report/ReportEngine.php
-
-		-
 			message: '#^Static call to instance method stdClass\:\:drillSourceType\(\)\.$#'
 			identifier: method.staticCall
 			count: 1
 			path: app/Core/Services/CustomFieldService.php
-
-		-
-			message: '#^Method App\\Modules\\Accounts\\Models\\Account\:\:gather\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Modules\\Accounts\\Models\\Account\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, \$this\(App\\Modules\\Accounts\\Models\\Account\)\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Accounts/Models/Account.php
-
-		-
-			message: '#^Method App\\Modules\\MasterData\\Models\\Location\:\:gather\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Modules\\MasterData\\Models\\Location\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, \$this\(App\\Modules\\MasterData\\Models\\Location\)\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/MasterData/Models/Location.php
-
-		-
-			message: '#^Parameter \#1 \$pool of method App\\Modules\\MasterData\\Models\\Location\:\:gather\(\) expects Illuminate\\Support\\Collection\<int\|string, Illuminate\\Database\\Eloquent\\Collection\<int, App\\Modules\\MasterData\\Models\\Location\>\>\|null, Illuminate\\Database\\Eloquent\\Collection\<\(int\|string\), Illuminate\\Database\\Eloquent\\Collection\<int, static\(App\\Modules\\MasterData\\Models\\Location\)\>\>\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/MasterData/Models/Location.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:withTrashed\(\)\.$#'
@@ -119,18 +83,6 @@ parameters:
 			identifier: staticMethod.notFound
 			count: 3
 			path: app/Modules/MasterData/Services/MasterListService.php
-
-		-
-			message: '#^Method App\\Modules\\Sales\\Auth\\CustomerProvider\:\:newModelQuery\(\) should return Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\> but returns Illuminate\\Database\\Eloquent\\Builder\<TModel of Illuminate\\Database\\Eloquent\\Model\>\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Modules/Sales/Auth/CustomerProvider.php
-
-		-
-			message: '#^Parameter \#3 \$sorts of method App\\Modules\\Sales\\Http\\Controllers\\SchemeController\:\:applySort\(\) expects array\<string, callable\(Illuminate\\Contracts\\Database\\Query\\Builder\)\: mixed\>, array\<string, callable\(Illuminate\\Database\\Eloquent\\Builder\)\: mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/Sales/Http/Controllers/SchemeController.php
 
 		-
 			message: '#^Strict comparison using \=\=\= between numeric\-string&uppercase\-string and '''' will always evaluate to false\.$#'

@@ -16,7 +16,7 @@ use App\Modules\Sales\Models\CommissionRule;
 use App\Modules\Sales\Models\Scheme;
 use App\Modules\Sales\Services\CommissionEngine;
 use App\Modules\Sales\Services\SchemeService;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
