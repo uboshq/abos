@@ -3332,3 +3332,16 @@ header[data-topbar]:focus-within {
 :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) footer [data-ticker-item] {
     min-height: 24px;
 }
+
+/* ⛔ অন্ধকার রঙে তালিকার ছোট চিপগুলো হালকা (#38bdf8, #7c9bff …) — তার উপর সাদা লেখা 2.14:1 ("যেকোনো তারিখ", navy অন্ধকার
+   ৩৭৫, axe color-contrast, demo ৮ ডিসেম্বর ২০২৬)। ABOS-এর তিন রূপের অন্ধকারে বাছা চিপের লেখা গাঢ় কালি — সব রঙে ৬:১-এর উপরে।
+   ⓘ নকল রূপে হাত নেই। */
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']):is(.dark, [data-theme='dark']) .list-filter-quick a.is-on {
+    color: #0f172a;
+}
+
+/* ⛔ ডেলিভারির "পরের ধাপ" বোতাম (পৌঁছেছে …) অন্ধকারে #3b82f6-এ সাদা লেখা 3.67:1 (navy অন্ধকার ৩৭৫, demo ৮ ডিসেম্বর ২০২৬)।
+   ABOS-এর তিন রূপের অন্ধকারে এক ধাপ গাঢ় নীল #2563eb = 5.17:1। */
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']):is(.dark, [data-theme='dark']) [data-row-next] :is(summary, button[type='submit']) {
+    background: #2563eb;
+}
