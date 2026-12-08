@@ -109,12 +109,6 @@ parameters:
 			path: app/Core/Engines/Sync/SyncService.php
 
 		-
-			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 9
-			path: app/Core/Module/ModuleDefinition.php
-
-		-
 			message: '#^Property App\\Core\\Services\\CustomFieldService\:\:\$drill is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
