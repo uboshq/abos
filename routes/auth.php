@@ -130,6 +130,27 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:login')
         ->name('login.passkey');
 
+    /*
+     * ⭐ ফোনে QR দিয়ে ঢোকা — কম্পিউটারের দিক (লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ২১–২২; [[QrSignIn]])।
+     * ⓘ নতুন QR মিনিটে বড়জোর একবার লাগে, তাই ১০; "কী হলো?" প্রতি দুই সেকেন্ডে, তাই ৯০; শেষ ধাপ লগইনের একই থলেতে।
+     * ⛔ চারটাই কেবল এই সেশনের চাবি দেখে — অন্যের QR-এর খবর এখানে পাওয়া যায় না।
+     */
+    Route::post('/login/qr', [\App\Http\Controllers\Auth\QrSignInController::class, 'start'])
+        ->middleware('throttle:10,1,login-qr-start')
+        ->name('login.qr');
+
+    Route::get('/login/qr/status', [\App\Http\Controllers\Auth\QrSignInController::class, 'status'])
+        ->middleware('throttle:90,1,login-qr-status')
+        ->name('login.qr.status');
+
+    Route::post('/login/qr/finish', [\App\Http\Controllers\Auth\QrSignInController::class, 'finish'])
+        ->middleware('throttle:login')
+        ->name('login.qr.finish');
+
+    Route::post('/login/qr/cancel', [\App\Http\Controllers\Auth\QrSignInController::class, 'cancel'])
+        ->middleware('throttle:30,1,login-qr-cancel')
+        ->name('login.qr.cancel');
+
     Route::post('/login/restart', [LoginController::class, 'restart'])
         ->middleware('throttle:30,1,login-restart')
         ->name('login.restart');

@@ -100,6 +100,9 @@ final class AllBranchesView
         'me.devices.sign_out',
         'me.computers.forget',
         'idle.alive',
+        // ⓘ ফোনে QR-এর অনুমোদন — নিজের ঢোকা, ব্যবসার কাগজ নয় (লগইনের নমুনা, পর্দা ২২)
+        'qr.approve',
+        'qr.deny',
         'governance.session.others',
         'governance.session.destroy',
         'system_admin.look.preview',

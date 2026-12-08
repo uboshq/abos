@@ -210,6 +210,20 @@ Route::middleware('auth')->group(function () {
     Route::delete('/me/computers/{computer}', [\App\Http\Controllers\PasskeyController::class, 'forgetComputer'])
         ->whereUuid('computer')->name('me.computers.forget');
 
+    /*
+     * ⭐ ফোনে QR — ফোনের দিক: স্ক্যান করা ঠিকানা, অনুমোদন, "না, আমি নই" (লগইনের নমুনা, পর্দা ২২; [[QrSignIn]])।
+     * ⓘ ফোনে আগে থেকে ঢোকা থাকতে হয় — না থাকলে লগইন, তারপর এখানেই ফেরা। ⛔ চাবি ৪৩ অক্ষরের, অন্য কিছু ৪০৪।
+     */
+    Route::get('/qr/{token}', [\App\Http\Controllers\Auth\QrSignInController::class, 'open'])
+        ->where('token', \App\Core\Security\QrSignIn::TOKEN_PATTERN)
+        ->middleware('throttle:20,1,qr-open')->name('qr.open');
+    Route::post('/qr/{token}/approve', [\App\Http\Controllers\Auth\QrSignInController::class, 'approve'])
+        ->where('token', \App\Core\Security\QrSignIn::TOKEN_PATTERN)
+        ->middleware('throttle:10,1,qr-decide')->name('qr.approve');
+    Route::post('/qr/{token}/deny', [\App\Http\Controllers\Auth\QrSignInController::class, 'deny'])
+        ->where('token', \App\Core\Security\QrSignIn::TOKEN_PATTERN)
+        ->middleware('throttle:10,1,qr-decide')->name('qr.deny');
+
     // ⭐ "আছি" — অনেকক্ষণ কিছু না করলে বেরিয়ে যাওয়ার ঘড়ি (লগইনের নমুনা, পর্দা ২৬; [[IdleClock]]); ⓘ ব্রাউজার মিনিটে একবার
     Route::post('/idle/alive', \App\Http\Controllers\IdleAliveController::class)
         ->middleware('throttle:6,1,idle-alive')->name('idle.alive');

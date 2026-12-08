@@ -175,7 +175,7 @@
                         মাউস রাখলে নাম (tooltip)।
 
                         ⓘ সারিতে কেবল যেটা সত্যিই চলে — নমুনার কথা: "যে কোম্পানি যেটা বন্ধ রাখে, সেটা দেখা যায় না"। আঙুল/মুখ
-                        বসেছে ধাপ গ-তে (নিচে); ফোনে QR নিজের ধাপে বসবে; Google আর Microsoft কেবল সেগুলো বসানো (কনফিগ করা) থাকলে।
+                        বসেছে ধাপ গ-তে, ফোনে QR ধাপ চ-তে (নিচে); Google আর Microsoft কেবল সেগুলো বসানো (কনফিগ করা) থাকলে।
                         ⛔ কাজ-না-করা আইকন বসানো মানে মিথ্যা বোতাম।
                     --}}
                     <div x-data="signinPasskey" data-passkey
@@ -189,6 +189,20 @@
                             @include('auth.card._passkey-icon', ['kind' => 'mark', 'size' => 24])
                             <span class="sig-tip" aria-hidden="true">{{ __('auth.card.passkey_icon') }}</span>
                         </button>
+                        {{-- ⭐ ফোনে QR — আঙুল/মুখের পরে, Authenticator-এর আগে (নমুনা, পর্দা ২১-এর সারি); চাপলে পপআপ [[auth.card.qr-pop]] --}}
+                        <span class="contents" x-data="signinQr"
+                              data-start="{{ route('login.qr') }}" data-status="{{ route('login.qr.status') }}"
+                              data-finish="{{ route('login.qr.finish') }}" data-cancel="{{ route('login.qr.cancel') }}">
+                            <button type="button" class="sig-opt" @click="open" aria-haspopup="dialog"
+                                    title="{{ __('auth.card.qr_icon') }}" aria-label="{{ __('auth.card.qr_icon') }}">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                                    <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                                    <path d="M14 14h3v3M21 14v.01M14 21h3M21 18v3M17.5 17.5v.01"/>
+                                </svg>
+                                <span class="sig-tip" aria-hidden="true">{{ __('auth.card.qr_icon') }}</span>
+                            </button>
+                            @include('auth.card.qr-pop')
+                        </span>
                         <a href="{{ route('login', ['via' => 'authenticator']) }}" class="sig-opt"
                            title="{{ __('auth.card.via_authenticator') }}" aria-label="{{ __('auth.card.via_authenticator') }}">
                             <svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true">
