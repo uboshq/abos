@@ -99,7 +99,7 @@ final class CounterOpenController extends Controller implements HasMiddleware
     /**
      * শাখার সব কাউন্টার — চলছে (কে, কখন থেকে) · খালি (শেষ কে বন্ধ করেছেন) · বন্ধ (নিষ্ক্রিয়)।
      *
-     * @return Collection<int, object{id: int, name: string, holder_id: int|null, state: string, note: string}>
+     * @return Collection<int, \stdClass> প্রতিটা: id, name, holder_id, state (free|busy|shut), note
      */
     private function tills(): Collection
     {
@@ -108,7 +108,7 @@ final class CounterOpenController extends Controller implements HasMiddleware
         $last = CounterShift::query()->where('status', CounterShift::CLOSED)->with('user')
             ->whereIn('cash_till_id', $tills->pluck('id'))->orderByDesc('closed_at')->get()->unique('cash_till_id')->keyBy('cash_till_id');
 
-        /** @var Collection<int, object{id: int, name: string, holder_id: int|null, state: string, note: string}> $rows */
+        /** @var Collection<int, \stdClass> $rows */
         $rows = $tills->map(function (CashTill $till) use ($open, $last): object {
             $running = $open->get($till->id);
             $closed = $last->get($till->id);
