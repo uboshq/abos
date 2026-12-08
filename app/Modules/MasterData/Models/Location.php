@@ -293,7 +293,7 @@ class Location extends Model implements Drillable
          */
         $pool = $this->relationLoaded('children')
             ? null
-            : static::query()->select(['id', 'parent_id'])->get()->groupBy('parent_id');
+            : self::query()->select(['id', 'parent_id'])->get()->groupBy('parent_id');
 
         return $this->gather($pool);
     }
@@ -306,6 +306,7 @@ class Location extends Model implements Drillable
      */
     private function gather(?\Illuminate\Support\Collection $pool): Collection
     {
+        /** @var Collection<int, self> $all  এই সারিটা নিজেই প্রথম — `$this` একটা self, আর তালিকাটা self-এর */
         $all = new Collection([$this]);
 
         $children = $pool === null

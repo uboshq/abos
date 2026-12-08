@@ -98,7 +98,7 @@ class SchemeController extends Controller implements HasMiddleware
      * ওগুলোই নবায়ন বা থামানোর সিদ্ধান্ত চায়। কোড ধরে সাজালে সবচেয়ে
      * পুরনো স্কিমটা উপরে থাকত, যেটা কারও কাজে লাগে না।
      *
-     * @return array<string, callable(Builder): mixed>
+     * @return array<string, callable(\Illuminate\Contracts\Database\Query\Builder): mixed>  orderBy() চলে যেকোনো কোয়েরিতে — [[SortsLists::applySort()]] যা দেয়
      */
     private function sorts(): array
     {

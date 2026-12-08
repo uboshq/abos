@@ -645,6 +645,7 @@ class Account extends Model implements Drillable, IsAMasterRecord
      */
     private function gather(?\Illuminate\Support\Collection $pool): Collection
     {
+        /** @var Collection<int, self> $all  এই সারিটা নিজেই প্রথম — `$this` একটা self, আর তালিকাটা self-এর */
         $all = new Collection([$this]);
 
         $children = $pool === null

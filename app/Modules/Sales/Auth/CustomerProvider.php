@@ -42,7 +42,10 @@ use Illuminate\Database\Eloquent\Model;
 class CustomerProvider extends EloquentUserProvider
 {
     /**
-     * @return Builder<Model>
+     * @template TModel of Model
+     *
+     * @param  TModel|null  $model
+     * @return Builder<TModel>
      */
     protected function newModelQuery($model = null)
     {
