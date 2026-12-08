@@ -789,7 +789,8 @@ class ControlPanelController extends Controller implements HasMiddleware
                     continue;
                 }
 
-                $group = $definition['group'] ?? 'general';
+                // ⓘ ফাঁকা 'group' [[SettingsService::definitions()]] আগেই 'general' দিয়ে ভরে — এখানে আবার ভরা মৃত কোড
+                $group = $definition['group'];
 
                 $groups[$group][] = [
                     ...$definition,
