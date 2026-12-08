@@ -122,6 +122,14 @@ Schedule::command('abos:sales-mail')
     ->everyTwoMinutes()
     ->withoutOverlapping();
 
+/*
+ * ⭐ সেলস ইন্টেলিজেন্সের রোজ সকালের সারাংশ (পরিকল্পনার গ-১০) — ১৫ মিনিটে একবার দেখে কার সময় হয়েছে; দিন + মানুষ একবারই
+ *   ([[SendMorningSummaries]])।
+ */
+Schedule::command('abos:si-morning-mail')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
 Schedule::command('abos:backup-due')
     ->hourlyAt((int) explode(':', (string) config('abos.backup.daily_at'))[1])
     ->when(fn () => now()->format('H:i') >= (string) config('abos.backup.daily_at'))

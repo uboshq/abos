@@ -21,4 +21,17 @@ return [
     'col_achieved' => 'Target achieved',
     'pending' => ':amount waiting',
     'none' => 'No distributors.',
+    // ⭐ Morning summary email (plan item 10)
+    'morning' => [
+        'subject' => ':company — sales summary, :date',
+        'greeting' => 'Good morning,',
+        'intro' => 'What your team sent on :date (drafts and rejected left out):',
+        'month' => 'Approved secondary (IMS) this month: :amount',
+        'reported' => ':reported of :srs SRs sent their IMS.',
+        'missing' => 'Did not send: :names',
+        'and_more' => 'and :n more',
+        'waiting' => 'Waiting for approval: :n, :amount',
+        'open' => 'Open the dashboard',
+        'outro' => 'This mail goes every morning by itself. To stop it: Sales Intelligence → Settings.',
+    ],
 ];

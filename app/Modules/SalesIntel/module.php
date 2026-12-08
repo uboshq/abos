@@ -179,6 +179,9 @@ return [
         ['key' => 'sales_intel.free_goods_separate', 'label' => 'sales_intel::settings.free_goods_separate', 'type' => 'boolean', 'default' => true, 'group' => 'entry'],
         // ⓘ দৈনিক এন্ট্রির শেষ সময় — পেরোলে AM "কে দেয়নি" তালিকা পান; কাজ আটকায় না (মালিক, ১৮ নভেম্বর: সতর্কতা কাজ থামায় না)
         ['key' => 'sales_intel.entry_deadline', 'label' => 'sales_intel::settings.entry_deadline', 'type' => 'string', 'default' => '22:00', 'group' => 'entry'],
+        // ⭐ রোজ সকালের সারাংশ ইমেইল (পরিকল্পনার গ-১০; নমুনা v6 "রোজ সকালে ইমেইলে সারাংশ") — বন্ধ ডিফল্ট: কোম্পানি নিজে চালু করে
+        ['key' => 'sales_intel.morning_mail', 'label' => 'sales_intel::settings.morning_mail', 'type' => 'boolean', 'default' => false, 'group' => 'mail'],
+        ['key' => 'sales_intel.morning_mail_at', 'label' => 'sales_intel::settings.morning_mail_at', 'type' => 'string', 'default' => '07:30', 'group' => 'mail'],
     ],
 
     'moves_money' => [],
