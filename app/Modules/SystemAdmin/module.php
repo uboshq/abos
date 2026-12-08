@@ -1030,6 +1030,7 @@ return [
             ['key' => 'server.alert.ssl_days', 'label' => 'system_admin::server.setting.ssl_days', 'default' => 14],
             ['key' => 'server.alert.backup_late_hours', 'label' => 'system_admin::server.setting.backup_late_hours', 'default' => 26],
             ['key' => 'server.alert.offsite_late_hours', 'label' => 'system_admin::server.setting.offsite_late_hours', 'default' => 48],
+            ['key' => 'server.alert.job_late_minutes', 'label' => 'system_admin::server.setting.job_late_minutes', 'default' => 15],
         ]),
 
         /*

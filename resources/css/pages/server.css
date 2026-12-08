@@ -63,6 +63,8 @@
 
 /* ── অবস্থার বড়ি — রং একা কিছু বলে না, লেখাও থাকে ── */
 [data-server-board] .sv-pill { display: inline-block; padding: .0625rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+/* ⓘ A pill that carries a whole reason sentence wraps inside its cell instead of pushing the table past the card (gate 8 Dec: backups at 375/768/1024) */
+[data-server-board] .sv-tbl .sv-pill { white-space: normal; overflow-wrap: anywhere; border-radius: .625rem; }
 [data-server-board] .sv-pill[data-state="ok"] { background: var(--color-badge-success-bg); color: var(--color-badge-success-ink); }
 [data-server-board] .sv-pill[data-state="warn"] { background: var(--color-badge-warning-bg); color: var(--color-badge-warning-ink); }
 [data-server-board] .sv-pill[data-state="bad"] { background: var(--color-badge-danger-bg); color: var(--color-badge-danger-ink); }
@@ -121,3 +123,7 @@
 @media (prefers-reduced-motion: reduce) {
     [data-server-board] * { transition: none !important; }
 }
+
+/* ── নির্ধারিত কাজ — অনেক কাজ, তাই কার্ডের ভেতরে নিজের স্ক্রল; সমস্যাগুলো সবার ওপরে থাকে ── */
+[data-server-board] .sv-scroll { max-height: 20rem; overflow-y: auto; overscroll-behavior: contain; border-radius: .375rem; }
+[data-server-board] .sv-scroll:focus-visible { outline: 2px solid var(--color-link); outline-offset: 2px; }

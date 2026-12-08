@@ -32,7 +32,7 @@ final class Collector
     public const NUMBER_DAYS = 31;
 
     /** @var list<class-string<AppSource>> */
-    public const SOURCES = [DatabaseSource::class, BackupSource::class, CertificateSource::class, LoginSource::class, ReleaseSource::class];
+    public const SOURCES = [DatabaseSource::class, BackupSource::class, CertificateSource::class, LoginSource::class, ReleaseSource::class, JobsSource::class];
 
     public function __construct(
         private readonly Hosts $hosts,
@@ -144,6 +144,9 @@ final class Collector
     private function trim(Carbon $at): void
     {
         ServerReading::query()->where('taken_at', '<', $at->copy()->subDays(self::NUMBER_DAYS))->delete();
-        ServerReading::query()->whereNull('value')->where('taken_at', '<', $at->copy()->subDays(self::FACT_DAYS))->delete();
+        // ⓘ The last run of each scheduled job stays, however old — a weekly job's failure must not vanish after two days
+        $lastRuns = ServerReading::query()->where('key', JobLedger::KEY)->groupBy('host', 'subject')->selectRaw('MAX(id) as id')->pluck('id')->all();
+        ServerReading::query()->whereNull('value')->where('taken_at', '<', $at->copy()->subDays(self::FACT_DAYS))
+            ->when($lastRuns !== [], fn ($q) => $q->whereNotIn('id', $lastRuns))->delete();
     }
 }

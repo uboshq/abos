@@ -12,13 +12,18 @@ use App\Modules\SystemAdmin\ServerWatch\Collector;
 use App\Modules\SystemAdmin\ServerWatch\Drivers\CpanelDriver;
 use App\Modules\SystemAdmin\ServerWatch\Drivers\ProcDriver;
 use App\Modules\SystemAdmin\ServerWatch\HostSpec;
+use App\Modules\SystemAdmin\ServerWatch\JobLedger;
 use App\Modules\SystemAdmin\ServerWatch\Reading;
 use App\Modules\SystemAdmin\ServerWatch\ServerAccess;
 use App\Modules\SystemAdmin\ServerWatch\ServerBoard;
 use App\Modules\SystemAdmin\ServerWatch\Sources\BackupSource;
+use App\Modules\SystemAdmin\ServerWatch\Sources\JobsSource;
 use App\Modules\SystemAdmin\ServerWatch\Thresholds;
 use App\Modules\SystemAdmin\ServerWatch\WatchLevel;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Console\Events\ScheduledTaskFailed;
+use Illuminate\Console\Events\ScheduledTaskFinished;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
@@ -36,6 +41,8 @@ use Tests\TestCase;
  *  - `/proc` is read as it is (fixed files), and an empty `/proc` gives reasons, not zeros;
  *  - on shared cPanel the CPU, RAM and disk are our own LVE share, and the host's facts are marked as the host's;
  *  - a backup log says since when it has failed; a row being fixed is amber until the next good run, then judged again;
+ *  - every scheduled run writes its own ledger line; a job is red when its last run failed, amber when its time passed with
+ *    no run, grey while the ledger is younger than its time — and the ledger never moves the board's "latest reading";
  *  - one collector run keeps every host's rows, counters become rates on the second run, and the board reads them back.
  */
 final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
@@ -345,6 +352,77 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
         $this->assertSame('status_empty', BackupSource::verdictOf('backup.status', 'drive', [], [], 48)->reason);
     }
 
+    public function test_each_scheduled_run_is_written_and_a_failed_or_missed_job_is_said_so(): void
+    {
+        app(SettingsService::class)->set('server.hosts', [['code' => 'this', 'name' => 'EBN', 'driver' => 'proc', 'url' => '', 'self' => true]]);
+        $schedule = new Schedule;
+        $books = $schedule->command('abos:books-check')->dailyAt('02:00');
+        $mail = $schedule->command('abos:mail-outbox')->everyFiveMinutes();
+        $offers = $schedule->command('promotion:expire')->dailyAt('03:00');
+        $this->app->instance(Schedule::class, $schedule);
+        $self = new HostSpec('this', '', 'proc', '', true);
+
+        /* ⓘ the scheduler's own command string ('php' 'artisan' abos:x) is named by the command, without php or artisan */
+        $this->assertSame('abos:books-check', JobLedger::nameOf($books));
+
+        /* ⭐ a run that ended writes when, how long and the exit code; a failed one writes the class, never the message */
+        Carbon::setTestNow(Carbon::parse('2026-12-06 02:00:40'));
+        $books->exitCode = 0;
+        event(new ScheduledTaskFinished($books, 40.0));
+        $this->keep('cpu.percent', 10.0, '', Reading::OK, null, [], Carbon::parse('2026-12-06 01:55:00'));
+        $offers->exitCode = 0;
+        Carbon::setTestNow(Carbon::parse('2026-12-07 03:00:05'));
+        event(new ScheduledTaskFailed($offers, new \RuntimeException('customer 01711-000000 secret')));
+
+        $row = ServerReading::query()->where('key', JobLedger::KEY)->where('subject', 'abos:books-check')->firstOrFail();
+        $this->assertSame(Reading::OK, $row->state);
+        $this->assertSame(40000, $row->detail['ms']);
+        $failed = ServerReading::query()->where('key', JobLedger::KEY)->where('subject', 'promotion:expire')->firstOrFail();
+        $this->assertSame('RuntimeException', $failed->detail['error']);
+        $this->assertStringNotContainsString('01711', (string) json_encode($failed->detail), '⛔ The error text (customer data) was written.');
+
+        /* ⓘ 11:00 on the 7th: books-check was due 02:00 today and its last run is yesterday → missed (amber) */
+        Carbon::setTestNow(Carbon::parse('2026-12-07 11:00:00'));
+        $readings = app(JobsSource::class)->read($self);
+        $this->assertSame('job_missed', $this->find($readings, 'job.status', 'abos:books-check')?->reason);
+        $this->assertSame(Reading::WARN, $this->find($readings, 'job.status', 'abos:books-check')?->state);
+        $this->assertSame('job_failed', $this->find($readings, 'job.status', 'promotion:expire')?->reason);
+        $this->assertSame(Reading::BAD, $this->find($readings, 'job.status', 'promotion:expire')?->state);
+        /* the five-minute job was due 10:45 at the latest; the ledger began on the 6th, so it is truly missed */
+        $this->assertSame('job_missed', $this->find($readings, 'job.status', 'abos:mail-outbox')?->reason);
+
+        /* ⭐ a good run after its time → OK, with the next time */
+        Carbon::setTestNow(Carbon::parse('2026-12-07 11:01:00'));
+        $books->exitCode = 0;
+        event(new ScheduledTaskFinished($books, 2.5));
+        $readings = app(JobsSource::class)->read($self);
+        $ok = $this->find($readings, 'job.status', 'abos:books-check');
+        $this->assertSame(Reading::OK, $ok?->state);
+        $this->assertSame(Carbon::parse('2026-12-08 02:00:00')->toIso8601String(), Carbon::parse((string) $ok->detail['next'])->setTimezone(config('app.timezone'))->toIso8601String());
+        $this->assertSame(2500, $ok->detail['last_ms']);
+
+        /* ⓘ a ledger younger than the time a job was due never calls it missed */
+        ServerReading::query()->where('key', JobLedger::KEY)->delete();
+        $this->assertSame('ledger_too_new', $this->find(app(JobsSource::class)->read($self), 'job.status', 'abos:books-check')?->reason);
+
+        /* ⛔ a ledger line written after the five-minute reading never becomes the board's "latest reading" */
+        event(new ScheduledTaskFinished($books, 1.0));
+        $this->assertSame(Carbon::parse('2026-12-06 01:55:00')->toIso8601String(), Carbon::parse((string) $this->board()['taken_at'])->toIso8601String());
+
+        /* ⓘ the trim keeps each job's last run, however old; its older runs go after two days like every fact */
+        Carbon::setTestNow(Carbon::parse('2026-12-07 12:00:00'));
+        event(new ScheduledTaskFinished($books, 1.5));
+        Carbon::setTestNow(Carbon::parse('2026-12-20 11:00:00'));
+        Http::fake();
+        config(['app.url' => 'http://localhost']);
+        $this->app->instance(ProcDriver::class, new ProcDriver($this->fakeRoot($this->procFiles()), 0));
+        $this->app->instance(Schedule::class, new Schedule);
+        app(Collector::class)->run();
+        $kept = ServerReading::query()->where('key', JobLedger::KEY)->where('subject', 'abos:books-check')->get();
+        $this->assertCount(1, $kept, 'The trim kept old runs, or took the last one away.');
+        $this->assertSame(1500, $kept->first()?->detail['ms'], 'The trim kept an older run instead of the last.');
+    }
+
     public function test_one_run_keeps_every_host_and_the_second_run_turns_counters_into_rates(): void
     {
         config(['app.url' => 'http://localhost']);
@@ -392,7 +470,7 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
         /* ⭐ the page draws every section from these readings — and says "not given" with words where the server gives nothing */
         $platform = \App\Models\User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $page = $this->actingAs($platform)->get(route('system_admin.server', ['range' => '1h']))->assertOk();
-        foreach (['cpu', 'ram', 'temp', 'disks', 'uptime', 'containers', 'last-backup', 'web', 'network', 'io', 'database', 'backups', 'domains', 'security', 'app', 'access'] as $section) {
+        foreach (['cpu', 'ram', 'temp', 'disks', 'uptime', 'containers', 'last-backup', 'web', 'network', 'io', 'database', 'backups', 'domains', 'jobs', 'security', 'app', 'access'] as $section) {
             $page->assertSee('data-sv="'.$section.'"', false);
         }
         $page->assertSee('data-disk="app"', false)->assertSee(__('system_admin::server.ui.not_given'))

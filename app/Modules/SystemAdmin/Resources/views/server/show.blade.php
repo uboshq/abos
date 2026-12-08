@@ -285,8 +285,28 @@
                     </section>
                 </div>
 
-                {{-- ── নিরাপত্তা · অ্যাপের ভেতর ── --}}
+                {{-- ── নির্ধারিত কাজ · নিরাপত্তা · অ্যাপের ভেতর ── --}}
                 <div class="sv-g3">
+                    {{-- ⭐ প্রতিটা কাজের শেষ চলা তার নিজের খাতার লাইন থেকে, পরেরবার সময়সূচি থেকে ([[JobsSource]]) --}}
+                    <section class="sv-card" data-sv="jobs">
+                        <h2>{{ __('system_admin::server.ui.jobs') }} <span class="sv-side">{{ __('system_admin::server.ui.jobs_side') }}</span></h2>
+                        @if (! isset($s['jobs']['rows']))
+                            @include('system_admin::server.partials.none', ['item' => $s['jobs'] ?? null])
+                        @else
+                            <div class="sv-scroll" tabindex="0" role="region" aria-label="{{ __('system_admin::server.ui.jobs') }}">
+                                <table class="sv-tbl"><tbody>
+                                    @foreach ($s['jobs']['rows'] as $job)
+                                        <tr data-job="{{ $job['command'] }}"><td>{{ $job['name'] }}</td>
+                                            <td><span class="sv-pill" data-state="{{ $job['state'] }}">{{ $job['state'] === 'ok' ? __('system_admin::server.ui.state_ok') : ($job['reason_text'] ?? $stateText($job['state'])) }}</span>
+                                                @if (! empty($job['detail']['last_error']))<div class="sv-note" translate="no">{{ $job['detail']['last_error'] }}</div>@endif</td>
+                                            <td class="sv-r sv-note">{{ empty($job['detail']['last_at']) ? __('system_admin::server.ui.job_not_run_yet') : $when($job['detail']['last_at']) }}
+                                                · {{ $when($job['detail']['next'] ?? null) }}</td></tr>
+                                    @endforeach
+                                </tbody></table>
+                            </div>
+                        @endif
+                    </section>
+
                     <section class="sv-card" data-sv="security">
                         <h2>{{ __('system_admin::server.ui.security') }}</h2>
                         <table class="sv-tbl"><tbody>

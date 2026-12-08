@@ -1,6 +1,10 @@
 <?php
 
 use App\Core\Services\FormIsNotSubmittedTwice;
+use App\Modules\SystemAdmin\ServerWatch\JobLedger;
+use Illuminate\Console\Events\ScheduledTaskFailed;
+use Illuminate\Console\Events\ScheduledTaskFinished;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -467,3 +471,8 @@ Schedule::command('abos:mail-auto')
 Schedule::command('abos:mail-outbox')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+// ⭐ সার্ভার ড্যাশবোর্ড — প্রতিটা নির্ধারিত কাজ চলার পর নিজের একটা লাইন লেখে (কখন, কত সময়, ফল); "নির্ধারিত কাজ" প্যানেল এটাই পড়ে,
+//   কাজটা আছে কি না নয় (মালিক, ৭ ডিসেম্বর ২০২৬; [[JobLedger]])
+Event::listen(ScheduledTaskFinished::class, fn (ScheduledTaskFinished $e) => app(JobLedger::class)->finished($e));
+Event::listen(ScheduledTaskFailed::class, fn (ScheduledTaskFailed $e) => app(JobLedger::class)->failed($e));

@@ -72,7 +72,7 @@ final class ServerBoard
      */
     private function server(HostSpec $host, string $range, ?int $onlyCompany): array
     {
-        $at = ServerReading::query()->ofHost($host->code)->max('taken_at');
+        $at = ServerReading::query()->ofHost($host->code)->where('key', '!=', JobLedger::KEY)->max('taken_at');
 
         if ($at === null) {
             return ['host' => $host->forScreen(), 'taken_at' => null, 'sections' => []];
@@ -106,6 +106,7 @@ final class ServerBoard
                 'database' => $host->self ? $this->database($one, $many) : $this->notThisApp(),
                 'backups' => $host->self ? $this->backups($one, $many) : $this->notThisApp(),
                 'domains' => $host->self ? $this->domains($host, $many) : $this->notThisApp(),
+                'jobs' => $host->self ? $this->jobs($many) : $this->notThisApp(),
                 'security' => $this->security($one, $onlyCompany),
                 'app' => $host->self ? ['release' => $this->item($one('app.release'), 'app.release'), 'php' => $this->item($one('app.php'), 'app.php')] : $this->notThisApp(),
             ],
@@ -329,6 +330,31 @@ final class ServerBoard
             'restore_drill' => $this->item($one('backup.restore_drill', 'abos'), 'backup.restore_drill'),
             'script' => $this->item($one('backup.script'), 'backup.script'),
         ];
+    }
+
+    /**
+     * ⭐ Each scheduled job: its last run from the ledger, its next time — problems first, then by name ([[JobsSource]]).
+     *
+     * @param  callable(string): Collection<int, ServerReading>  $many
+     * @return array<string, mixed>
+     */
+    private function jobs(callable $many): array
+    {
+        $rows = $many('job.status');
+        $whole = $rows->first(fn (ServerReading $r) => $r->subject === '' && $r->state === Reading::UNAVAILABLE);
+
+        if ($rows->isEmpty() || $whole !== null) {
+            return $this->item($whole, 'job.status');
+        }
+
+        $names = (array) __('system_admin::server.job');
+        $order = [Reading::BAD => 0, Reading::WARN => 1, Reading::UNAVAILABLE => 2, Reading::INFO => 3, Reading::OK => 4];
+
+        return ['rows' => $rows->map(function (ServerReading $r) use ($names) {
+            $command = (string) strtok($r->subject, ' ');
+
+            return ['command' => $r->subject, 'name' => is_string($names[$command] ?? null) ? $names[$command] : $r->subject] + $this->item($r, 'job.status');
+        })->sortBy(fn (array $row) => [$order[$row['state']] ?? 5, $row['name']])->values()->all()];
     }
 
     /**
