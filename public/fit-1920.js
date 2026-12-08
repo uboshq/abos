@@ -13,6 +13,7 @@
             r.style.zoom = ''
             r.style.removeProperty('--fit-vh')
             r.style.removeProperty('--fit-vw')
+            r.style.removeProperty('--fit-z')
             r.removeAttribute('data-fit-on')
             return
         }
@@ -20,6 +21,8 @@
         r.style.zoom = String(z)
         r.style.setProperty('--fit-vh', (window.innerHeight / z / 100) + 'px')
         r.style.setProperty('--fit-vw', (w / z / 100) + 'px')
+        // ⓘ zoom নিজেও — ছোট চাপার জায়গা (মেনুর ভাঁজ, ক্যালেন্ডার) zoom-এর পরেও ২৪px থাকে: min = 24px / z (WCAG 2.2 · 2.5.8; ৮ ডিসেম্বর ২০২৬)
+        r.style.setProperty('--fit-z', String(z))
         r.setAttribute('data-fit-on', '')
     }
     fit()

@@ -2319,7 +2319,8 @@ form[data-page-kind="contra"] input:not([type="checkbox"]):not([type="radio"]):n
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 0;
+    /* ⓘ চাপার জায়গা অন্তত ২৪px, ১৯২০-এর zoom-এর পরেও (Lighthouse ১৩৫০: ৩৩px × ০.৭০৩ = ২২.৮ ছিল; WCAG 2.2 · 2.5.8; মালিকের ok ৮ ডিসেম্বর ২০২৬) */
+    min-height: max(24px, calc(24px / var(--fit-z, 1)));
     margin: 0;
     padding: 10px 12px 10px 10px;
     border: 0;
@@ -3325,4 +3326,23 @@ header[data-topbar] {
    (ফোকাস ভিতরে) বারটা উপরে ওঠে; এমনিতে আগের মতো z 30। ⓘ ক্রম কেবল — কোনো রূপের চেহারা বদলায় না। */
 header[data-topbar]:focus-within {
     z-index: 60;
+}
+
+/* ⭐ চাপার জায়গা ১৯২০-এর zoom-এর পরেও অন্তত ২৪px (WCAG 2.2 · 2.5.8; মালিকের ok ৮ ডিসেম্বর ২০২৬)। ⓘ কেবল zoom চলা পাতায়
+   ([data-fit-on] — ABOS-এর তিন রূপ); zoom ১-এ (১৯২০) কিছুই বদলায় না, বাকি সব পাতা অক্ষত।
+   মেনুর পাতার সারি (খোলা দলের লিংক) — Lighthouse ১৩৫০-এ ৩২px × ০.৭০৩ = ২২.৭ ছিল।
+   ⓘ max() — রূপের নিজের সর্বনিম্ন (নেভি ৩২px, রোজ/ব্লু --rail-item-h) কখনো কমে না; zoom ১-এ (১৯২০) মাপ হুবহু আগের মতো */
+:root[data-fit-on]:is([data-ui='rose'], [data-ui='blue']) [data-site-map] .rail-item {
+    min-height: max(var(--rail-item-h, 0px), calc(24px / var(--fit-z, 1)));
+}
+:root[data-fit-on][data-ui='navy'] [data-site-map] .rail-item {
+    min-height: max(32px, calc(24px / var(--fit-z, 1)));
+}
+:root[data-fit-on]:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) [data-site-map] .menu-fold-items > a[data-menu-fold-row] {
+    min-height: calc(24px / var(--fit-z, 1));
+}
+/* তারিখের ঘরের ক্যালেন্ডার বোতাম — ৩৫×৩২ × ০.৭০৩ = ২৪.৬×২২.৫ ছিল */
+:root[data-fit-on] button[data-date-pick] {
+    min-width: calc(24px / var(--fit-z, 1));
+    min-height: calc(24px / var(--fit-z, 1));
 }

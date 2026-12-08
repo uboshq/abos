@@ -211,3 +211,71 @@ form[data-abos-journal] [data-jv-panel] h2 { margin-bottom: .5rem; }
     form[data-abos-journal] [data-jv-panel=route] p[data-jv-route] { display: inline; }
     form[data-abos-journal] [data-jv-panel=effect] { min-height: 11rem; }
 }
+
+/* ════ 🌙 অন্ধকার-মোড — মালিকের ok, ৮ ডিসেম্বর ২০২৬ ("যেমন প্রস্তাব, তেমন"; নমুনা "নমুনা-অন্ধকার-মোড-কাউন্টার-জাবেদা-৮-ডিসেম্বর.html")।
+   ⓘ উপরের প্যানেলের হালকা জমিন (#eef0ff, #e3f7ee …) আর সাদা ঘর অন্ধকারেও থেকে যেত, লেখা হালকা হয়ে হারাত। এখানে কেবল রং —
+   জমিন নমুনার গাঢ় ছোপে (মাথা #1c1f3d · যাচাই #0f2a1f · ডেবিট #132520 · ক্রেডিট #2d1219), লেখা উজ্জ্বল জোড়ায়; মাপ নড়ে না।
+   ⛔ কেবল ABOS-এর তিন রূপে আর `data-theme='dark'`-এ — আলোর মোড হুবহু আগের মতো। ════ */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] {
+    --jv-line: color-mix(in srgb, #fff 16%, var(--color-surface-card));
+    --jv-ind-t: #1c1f3d; --jv-ind-l: #2f3466;
+    --jv-grn-t: #0f2a1f; --jv-grn-l: #1f5c45;
+    --jv-ros-t: #2d1219; --jv-ros-l: #6b2238;
+    --jv-tea-t: #0d2a28; --jv-tea-l: #1f5550;
+    --jv-amb-t: #2e1d0b; --jv-amb-l: #6b4a1a;
+    --jv-field: color-mix(in srgb, #fff 4%, var(--color-surface-card));
+}
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] :is([data-jv-grid], [data-jv-foot]) { background: var(--color-surface-card); border-color: var(--color-border-strong); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-panel=balance] h2,
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-gridbar] h2 { color: #a5b4fc; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-panel=route] h2 { color: #5eead4; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-panel=checks] h2 { color: #6ee7b7; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-panel=effect] h2 { color: #fcd34d; }
+/* মিলছে কি — তিন ঘর */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-tile] { background: var(--jv-field); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-tile] small { color: var(--color-ink-muted); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-tile=debit] b { color: #6ee7b7; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-tile=credit] b { color: #fda4af; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-route-note] { color: #99f6e4; }
+/* যাচাই — ✓ সবুজ, ✕ গোলাপি (নমুনা) */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-checks] li::before,
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-checks] small { color: #fb7185; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-checks] li[data-ok=true]::before { color: #6ee7b7; }
+/* পোস্ট হলে জের */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-effect] { background: var(--jv-field); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-effect] td { border-bottom-color: var(--jv-amb-l); }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-effect] td[data-up=true] { color: #6ee7b7; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-effect] td[data-up=false] { color: #fda4af; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-effect] p { color: var(--color-ink-muted); }
+/* সারির ছক — ডেবিট/ক্রেডিটের ঘর আর ছয় রঙের পালা, গাঢ় ছোপে */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-amount=debit] { background: #132520; border-color: #1f5c45; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-amount=credit] { background: #2d1219; border-color: #6b2238; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] table.ui-grid [data-jv-line]:nth-child(6n+1) > td { background: #121a26 !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] table.ui-grid [data-jv-line]:nth-child(6n+2) > td { background: #111d17 !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] table.ui-grid [data-jv-line]:nth-child(6n+3) > td { background: #1c1810 !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] table.ui-grid [data-jv-line]:nth-child(6n+4) > td { background: #17142a !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] table.ui-grid [data-jv-line]:nth-child(6n+5) > td { background: #0f1d20 !important; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] table.ui-grid [data-jv-line]:nth-child(6n+6) > td { background: #1d1218 !important; }
+/* বোতাম — নিজের রঙের উজ্জ্বল লেখা */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] [data-jv-fill] { color: #fcd34d; }
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue'])[data-theme='dark'] form[data-abos-journal] :is([data-jv-add], [data-jv-add5]) { color: #a5b4fc; }
+
+/* ── ১০২৪–১২৭৯ চওড়া: মাথার সারি পর্দায় ধরে — ধরনের তিন বোতাম নিজের সারিতে (Playwright ১০২৪, ৮ ডিসেম্বর ২০২৬: আগে রেফারেন্সের ঘরের
+   উপর চড়ত, পাতা ৪px পাশে উপচাত)। ⓘ ১২৮০+ (১৯২০-এর অনুমোদিত নকশা) একটুও নড়ে না। ── */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+    form[data-abos-journal] [data-jv-head-row] { grid-template-columns: 9.5rem 9.5rem minmax(0, 1fr); }
+    form[data-abos-journal] [data-jv-head-row] > [data-jv-kind] { grid-column: 1 / -1; }
+}
+/* ── সারির "হিসাব" ঘর নিজের কলামেই থাকে: খোঁজার ঘরের min-w-48 (১২rem = ২৪০px) কলামের চেয়ে চওড়া হলে বিবরণের ঘর ঢেকে দিত — ১৯২০-এর
+   নিচে সব চওড়ায় (১২৮০-এ বিবরণের ঘরের মাত্র ৮১×২px খোলা থাকত; axe target-size, ৮ ডিসেম্বর ২০২৬)। ⓘ min(12rem, 100%) — ছোট পর্দায়
+   কলামের মাপে নামে। কেবল ১০২৪–১৯১৯-এ: ছকের কলাম সেখানে নির্দিষ্ট (table-layout: fixed), আর ১৯২০-এর অনুমোদিত নকশা হুবহু থাকে। ── */
+@media (min-width: 1024px) and (max-width: 1919.98px) {
+    form[data-abos-journal] table.ui-grid [data-journal-account] { min-width: min(12rem, 100%); }
+}
+/* ── ফাইলের ঘরের ইঙ্গিত ("বা এখানে টেনে আনুন") JV-র নীলচে জমিনে (#eef0ff) ৪.৪৯:১ ছিল — ৪.৫ চাই (Lighthouse/axe color-contrast, rose ও blue
+   হালকা মোড, demo 5da9e3948, ৮ ডিসেম্বর ২০২৬)। ⓘ রং একই ঘরানার — মলিন লেখায় ১৫% মূল লেখার রং: হালকায় ৫.৪৪:১।
+   কেবল হালকা মোডে: অন্ধকারে আগেই ১২:১-এর উপরে, আর অন্ধকারের অনুমোদিত JV ছবি (৮ ডিসেম্বর) হুবহু থাকে।
+   কেবল JV ফর্মে আর ABOS-এর নিজের ৩ রূপে; নকল রূপ আর অন্য পর্দার ফাইলের ঘর ছোঁয় না। ── */
+:root:is([data-ui='navy'], [data-ui='rose'], [data-ui='blue']):not([data-theme='dark']) form[data-abos-journal] [data-file-drop-hint] {
+    color: color-mix(in srgb, var(--color-ink-muted) 85%, var(--color-ink));
+}
