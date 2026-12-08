@@ -350,7 +350,9 @@ class PurchasePrintController extends Controller implements HasMiddleware
      * তিনটাই একই জিনিস বলে, কিন্তু আলাদা নামে, কারণ একটা অর্ডারের
      * "চাওয়া" আর একটা চালানের "পাওয়া" এক সংখ্যা না-ও হতে পারে।
      *
-     * @param  Collection<int, PurchaseBillLine|PurchaseOrderLine|PurchaseReceiptLine|PurchaseReturnLine>  $lines
+     * @template TLine of PurchaseBillLine|PurchaseOrderLine|PurchaseReceiptLine|PurchaseReturnLine
+     *
+     * @param  Collection<int, TLine>  $lines
      * @return list<array<string, string>>
      */
     private function lines($lines, string $qtyField, bool $money = true): array
