@@ -94,7 +94,7 @@ describe('finance board', () => {
 
 /* ⭐ মজুদ আর বিক্রয় — প্রথম পর্দায় তিন সারি, সারিতে চারটা সমান কার্ড; সমস্যা কেন্দ্র সবার শেষে, কোনো বক্স হারায় না (মালিক, ৭ ডিসেম্বর ২০২৬) */
 describe.each([
-    ['data-inv-board-trend', 'inv-problems', [['inv-trend', 'inv-wh', 'inv-cover', 'inv-roll'], ['inv-brand', 'inv-ageing', 'inv-daily-flow', 'inv-health'], ['inv-abc', 'inv-space', 'inv-count', 'inv-otif']]],
+    ['data-inv-board-trend', 'inv-problems', [['inv-trend', 'inv-wh', 'inv-cover', 'inv-roll'], ['inv-brand', 'inv-ageing', 'inv-daily-flow', 'inv-health'], ['inv-abc', 'inv-grn', 'inv-count', 'inv-otif']]],
     ['data-sales-board-profit', 'sales-problems', [['sales-ladder', 'sales-target', 'sales-path', 'sales-branches'], ['sales-brands', 'sales-pareto', 'sales-pvm', 'sales-o2c'], ['sales-channels', 'sales-retention', 'sales-cei', 'sales-returns']]],
 ])('%s', (mark, problems, firstRows) => {
     const keys = BOARD_ORDERS[mark].rows.flatMap(r => (Array.isArray(r) ? r : r.keys))

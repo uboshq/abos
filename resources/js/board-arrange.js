@@ -44,10 +44,15 @@ export const BOARD_ORDERS = {
         rows: [
             ['inv-trend', 'inv-wh', 'inv-cover', 'inv-roll'],
             ['inv-brand', 'inv-ageing', 'inv-daily-flow', 'inv-health'],
-            ['inv-abc', 'inv-space', 'inv-count', 'inv-otif'],
+            ['inv-abc', 'inv-grn', 'inv-count', 'inv-otif'],
+            /*
+             * ⭐ মালিক, ৮ ডিসেম্বর ২০২৬ (অর্থের মতো): চার্ট আগে, লেখা আর তালিকা পরে — মাল ঢোকার ধাপের ফানেল প্রথম পর্দায়
+             *   (ফানেল/পিরামিড মালিকের নাম করা ধরন), গুদামের জায়গার দাগ তার জায়গায় নিচের চার্টের সারিতে; তারপর মূল্যের ঘর,
+             *   তালিকাগুলো, সমস্যা কেন্দ্র সবশেষে। কেবল জায়গা বদল — একটাও হারায়নি, কোনো অঙ্ক দুবার নয়।
+             */
+            ['inv-space', 'inv-expiry', 'inv-damage'],
             ['inv-value-corner'],
-            ['inv-reorder', 'inv-slow', 'inv-expiry'],
-            ['inv-grn', 'inv-transit', 'inv-damage'],
+            ['inv-reorder', 'inv-slow', 'inv-transit'],
             ['inv-problems'],
         ],
     },
