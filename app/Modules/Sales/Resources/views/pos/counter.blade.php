@@ -365,7 +365,7 @@
                 <p class="pos-hint">{{ __('sales::counter.check_hint') }}</p>
                 <input type="search" x-model="checkTerm" x-ref="checkTerm" autocomplete="off" spellcheck="false"
                        placeholder="{{ __('sales::counter.search') }}" aria-label="{{ __('sales::counter.search') }}" class="pos-check-in">
-                <table class="pos-grid tabular-nums" x-show="checked.length > 0">
+                <table class="ui-lines pos-grid tabular-nums" x-show="checked.length > 0">
                     <thead><tr>
                         <th scope="col">{{ __('sales::counter.col_product') }}</th>
                         <th scope="col" class="pos-r">{{ __('sales::counter.col_price') }}</th>
