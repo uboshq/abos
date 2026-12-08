@@ -60,7 +60,7 @@ class BothLanguagesSayTheSameThingTest extends TestCase
         }
 
         sort($problems);
-        $problems = array_values(array_unique(array_filter($problems)));
+        $problems = array_values(array_unique($problems));
 
         $this->assertGreaterThan(500, $checked,
             'অনুবাদের ফাইলগুলোই পড়া হয়নি — এই পরীক্ষাটা তখন কিছুই দেখছে না।');
