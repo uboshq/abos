@@ -22,13 +22,19 @@ export const BOARD_ORDERS = {
     'data-fin-board-position': {
         first: 3,
         equal: true,
+        /*
+         * ⭐ মালিক, ৮ ডিসেম্বর ২০২৬ (coordinator মারফত, তাঁর নিজের কথা): প্রথম পর্দা কেবল চার্ট — লেখা, ক্যালেন্ডার, তালিকা আর খবর নিচে।
+         *   তাই পরিশোধের ক্যালেন্ডার আর বাজেটের ফারাক (বাজেট না বসালে কেবল এক লাইন লেখা) প্রথম পর্দা থেকে নিচে; তাদের জায়গায় আর্থিক
+         *   স্বাস্থ্যের রাডার (গোল) আর মূলধন-উত্তোলন-লাভ বণ্টনের স্তম্ভ। চেকের পাইপলাইন ঋণের পাশে; সবশেষে তহবিলের ঘর আর আজকের খবর।
+         *   একটাও হারায়নি, কোনো অঙ্ক দুবার নয় — কেবল জায়গা বদল।
+         */
         rows: [
             ['fin-receivable', 'fin-payable', 'fin-ratios', 'fin-cycle'],
-            ['fin-fund-trend', 'fin-calendar', 'fin-margins', 'fin-banks'],
-            ['fin-forecast', 'fin-cash-flow', 'fin-wc', 'fin-budget'],
-            { cols: '1.35fr 1fr', keys: ['fin-loans', 'fin-owners'] },
+            ['fin-fund-trend', 'fin-health', 'fin-margins', 'fin-banks'],
+            ['fin-forecast', 'fin-cash-flow', 'fin-wc', 'fin-owners'],
+            { cols: '1.35fr 1fr', keys: ['fin-loans', 'fin-cheques'] },
+            ['fin-calendar', 'fin-budget', 'fin-fdr', 'fin-flows'],
             { cols: '3fr 1fr', keys: ['fund', 'fund-news'] },
-            ['fin-cheques', 'fin-fdr', 'fin-health', 'fin-flows'],
         ],
     },
     // ⭐ মজুদ আর বিক্রয়ও এক মাপে (মালিক, ২১ নভেম্বর ২০২৬) — লাইভ/ডেমোতে প্রথম সারি অর্ধেক পর্দার বেশি উঁচু, দ্বিতীয় সারি কাটা পড়ত
@@ -166,8 +172,11 @@ export function watchScrollingBoxes (root = document, win = window) {
     const later = () => { clearTimeout(wait); wait = setTimeout(run, 150) }
     win.addEventListener('resize', later)
     // ⓘ বক্সের মাপ পরে বদলায় ([[viz-fit.js]]-এর zoom, ছবি, ফন্ট) — তখনও আবার দেখা
+    // ⓘ ফন্ট দেরিতে এলে লেখা চওড়া হয়, বক্সের মাপ একই থাকে, ভেতরটা উপচায় (axe, demo ৮ ডিসেম্বর, মজুদ 1024: data-inv-health) — তখনও আবার
+    root.fonts?.ready?.then(run)
     if ('ResizeObserver' in win) {
         const seen = new win.ResizeObserver(later)
-        root.querySelectorAll(SCROLLERS).forEach(box => seen.observe(box))
+        // ⓘ বক্স আর তার ভেতরের সরাসরি ঘরগুলো — বক্স একই মাপে থাকলেও ভেতর বাড়লে খবর আসে
+        root.querySelectorAll(SCROLLERS).forEach(box => { seen.observe(box); [...box.children].forEach(c => seen.observe(c)) })
     }
 }

@@ -49,7 +49,7 @@
     <section data-inv-damage style="{{ $card }} gap: 0.5625rem; border-top: 0.3125rem solid var(--color-dash-a855f7)">
         <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('inventory::board.i.damage') }}</h2>
         @foreach ($rows as $r)
-            <div style="display: grid; grid-template-columns: 8.75rem minmax(0, 1fr) 5rem; gap: 0.625rem; align-items: center; font-size: 0.8125rem">
+            <div style="display: grid; grid-template-columns: minmax(0, 8.75rem) minmax(1.5rem, 1fr) minmax(0, 5rem); gap: 0.625rem; align-items: center; font-size: 0.8125rem">
                 <span>{{ $r['t'] }}</span>
                 <span style="height: 0.875rem; border-radius: 999px; background: var(--color-dash-f1f2f7)"><span style="display: block; height: 0.875rem; width: {{ $top > 0 ? round((float) $r['v'] / $top * 100) : 0 }}%; background: {{ $r['c'] }}; border-radius: 999px"></span></span>
                 <b style="text-align: right">{{ $short($r['v']) }}</b>
