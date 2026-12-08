@@ -59,7 +59,7 @@
                 @if ($board['taken_at'] ?? null)
                     <span class="sv-live" @if ($stale) data-stale @endif><i aria-hidden="true"></i>{{ __($stale ? 'system_admin::server.ui.stale' : 'system_admin::server.ui.live', ['age' => Format::duration(\App\Modules\SystemAdmin\ServerWatch\Measure::of($board['age_seconds']))]) }}</span>
                 @endif
-                <details class="sv-menu">
+                <details class="sv-menu" data-esc-menu>
                     <summary>{{ __('system_admin::server.ui.download') }} <span aria-hidden="true">▾</span></summary>
                     <div>
                         <a href="{{ route('system_admin.server.export', array_filter(['host' => $board['host']['code'] ?? null, 'range' => $board['range'], 'format' => 'csv'])) }}">{{ __('system_admin::server.ui.download_csv') }}</a>

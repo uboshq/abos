@@ -34,6 +34,7 @@ import { installSelectSearch } from './select-search.js'
 import { cardsUnderHead, compactPageHead, foldPageNotes, mergeMoneyHead } from './abos-list-head.js'
 import { infoTap } from './info-tap.js'
 import { keepMenusOnScreen } from './keep-on-screen.js'
+import { detailsMenus } from './details-menu.js'
 import { foldMenuGroups } from './menu-fold.js'
 import { bulkBars, pickColumns } from './bulk-bar.js'
 import { arrangeBoards } from './board-arrange.js'
@@ -244,6 +245,7 @@ arrangeBoards()
 window.Alpine = Alpine
 // ⭐ ভাসমান তালিকা পর্দার ভেতরে — Dynamic-এর মডিউল-মেনু ([[keep-on-screen.js]])
 keepMenusOnScreen()
+detailsMenus()
 // ⭐ বাঁয়ের মেনুর দল ভাঁজ করা — তিন ABOS রূপে (মালিক, ২০ নভেম্বর ২০২৬; [[menu-fold.js]])
 foldMenuGroups()
 Alpine.start()
