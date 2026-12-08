@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { quietFence } from './quiet-fence.js'
 
 // ⭐ Chrome-এর Fenced Frame সতর্কতা — getter না ডেকে `fence` = null (৮ ডিসেম্বর ২০২৬)
@@ -50,7 +51,8 @@ describe('quietFence', () => {
     })
 
     it('is imported by app.js before Alpine, or Alpine reads the getter first', () => {
-        const lines = readFileSync(new URL('./app.js', import.meta.url), 'utf8')
+        // ⓘ happy-dom-এ import.meta.url ফাইলের ঠিকানা নয় — পথ রিপোর গোড়া থেকে
+        const lines = readFileSync(join(process.cwd(), 'resources/js/app.js'), 'utf8')
             .split('\n').filter((l) => /^import\b/.test(l))
 
         expect(lines[0]).toBe("import './quiet-fence.js'")
