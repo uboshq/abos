@@ -262,7 +262,7 @@ final class AllBranchesView
         $patterns = [];
 
         $names = self::ALLOWED;
-        foreach ($routes as $any) {
+        foreach ($routes->getRoutes() as $any) {
             $anyName = (string) $any->getName();
             if ($anyName !== '' && ! in_array($anyName, self::ALLOWED, true) && self::opens($anyName)) {
                 $names[] = $anyName;

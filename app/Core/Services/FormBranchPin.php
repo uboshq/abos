@@ -236,6 +236,6 @@ final class FormBranchPin
     {
         $branch = $branchId === null ? null : Branch::acrossAllCompanies()->whereKey($branchId)->first();
 
-        return $branch?->name() ?? __('core.branch_pin.no_branch');
+        return $branch instanceof Branch ? $branch->name() : __('core.branch_pin.no_branch');
     }
 }
