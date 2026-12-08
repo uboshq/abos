@@ -8,7 +8,6 @@ use App\Core\Security\IdleClock;
 use App\Core\Services\WebInsideApp;
 use App\Models\User;
 use Closure;
-use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,7 +31,9 @@ final class LogsOutWhenIdle
 
         // ⛔ ফোনের চাবি (sanctum) বা অন্য দরজায় ঢোকা — সেখানে সেশনের guard নেই (viaRemember/logout নেই, ৫০০ দিত — Mac ৮ ডিসেম্বর)।
         //    ঘড়িটা শুধু ওয়েবের সেশন-দরজার; ফোনের নিজের তালা আছে।
-        if (! Auth::guard() instanceof SessionGuard) {
+        // ⓘ নাম দিয়ে দেখা (Sanctum::actingAs / auth:sanctum ডিফল্ট guard বদলায়) — Larastan guard()-কে সবসময় SessionGuard ভাবে,
+        //    তাই `instanceof` তার চোখে "সবসময় সত্য" ছিল (PHPStan, Mac ৮ ডিসেম্বর)
+        if (config('auth.guards.'.Auth::getDefaultDriver().'.driver') !== 'session') {
             return $next($request);
         }
 
