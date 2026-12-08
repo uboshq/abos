@@ -317,7 +317,6 @@ return [
         'kernel' => 'কার্নেল',
         'files' => ':n টা ফাইল',
         'daily_use' => 'দিনে ব্যবহার',
-        'last_n_days' => 'শেষ :n দিন',
         'daily_people' => 'দিনে লগইন করা মানুষ',
         'daily_records' => 'দিনে রেকর্ডে লেখা',
         'space' => 'জায়গা',

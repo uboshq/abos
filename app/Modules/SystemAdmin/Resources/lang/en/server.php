@@ -317,7 +317,6 @@ return [
         'kernel' => 'Kernel',
         'files' => ':n files',
         'daily_use' => 'Use per day',
-        'last_n_days' => 'last :n days',
         'daily_people' => 'People who signed in per day',
         'daily_records' => 'Records written per day',
         'space' => 'Space',

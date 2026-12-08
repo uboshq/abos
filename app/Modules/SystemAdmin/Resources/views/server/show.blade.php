@@ -43,7 +43,7 @@
             @endphp
             <div class="sv-g2" data-sv="shared-top">
                 <section class="sv-card" data-sv="daily">
-                    <h2>{{ __('system_admin::server.ui.daily_use') }} <span class="sv-side">{{ __('system_admin::server.ui.last_n_days', ['n' => $board['days']]) }}</span></h2>
+                    <h2>{{ __('system_admin::server.ui.daily_use') }} <span class="sv-side">{{ __($board['days'] === 7 ? 'system_admin::server.ui.last_7_days' : 'system_admin::server.ui.last_30_days') }}</span></h2>
                     <span class="sv-note">{{ __('system_admin::server.ui.daily_people') }}</span>
                     @include('system_admin::server.partials.chart', ['series' => [['points' => array_map(fn ($d) => ['at' => $at($d['day']), 'value' => $d['people']], $daily), 'name' => __('system_admin::server.ui.daily_people'), 'tone' => 1]], 'label' => __('system_admin::server.ui.daily_people')])
                     <span class="sv-note">{{ __('system_admin::server.ui.daily_records') }}</span>
