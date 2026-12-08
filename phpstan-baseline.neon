@@ -487,12 +487,6 @@ parameters:
 			path: tests/Feature/Core/OurOwnMigrationBrokeTheSealTest.php
 
 		-
-			message: '#^Property Tests\\Feature\\Core\\ThirtyOneCustomersWereAlreadyThereTest\:\:\$user is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: tests/Feature/Core/ThirtyOneCustomersWereAlreadyThereTest.php
-
-		-
 			message: '#^Offset string on array\{\} in isset\(\) does not exist\.$#'
 			identifier: isset.offset
 			count: 1
@@ -635,12 +629,6 @@ parameters:
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Feature/Modules/ThePayableHeadSplitsWithoutLosingATakaTest.php
-
-		-
-			message: '#^Property Tests\\Feature\\Modules\\TheSameSlipWentInTwiceAndTheMoneyDoubledTest\:\:\$supplier is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: tests/Feature/Modules/TheSameSlipWentInTwiceAndTheMoneyDoubledTest.php
 
 		-
 			message: '#^Offset ''group'' on array\{type\: string, default\: mixed, module\: string, group\: string, label\: string, holds\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
