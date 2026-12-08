@@ -61,12 +61,6 @@ parameters:
 			path: app/Core/Dashboard/ActivityRegistry.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>steps" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Core/Engines/Approval/ApprovalEngine.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:withTrashed\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -190,12 +184,6 @@ parameters:
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.expr
 			count: 1
-			path: app/Core/Services/ErrorJournal.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
 			path: app/Core/Services/ErrorJournal.php
 
 		-
@@ -433,40 +421,10 @@ parameters:
 			path: app/Modules/Purchase/Http/Controllers/PurchasePrintController.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Purchase/Http/Controllers/PurchasePrintController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>status" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Purchase/Http/Controllers/PurchasePrintController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>document_no" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Purchase/Services/PurchaseReturnService.php
-
-		-
 			message: '#^Method App\\Modules\\Sales\\Auth\\CustomerProvider\:\:newModelQuery\(\) should return Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\> but returns Illuminate\\Database\\Eloquent\\Builder\<TModel of Illuminate\\Database\\Eloquent\\Model\>\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Modules/Sales/Auth/CustomerProvider.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>document_no" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Http/Controllers/SalesPrintController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>status" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Http/Controllers/SalesPrintController.php
 
 		-
 			message: '#^Parameter \#3 \$sorts of method App\\Modules\\Sales\\Http\\Controllers\\SchemeController\:\:applySort\(\) expects array\<string, callable\(Illuminate\\Contracts\\Database\\Query\\Builder\)\: mixed\>, array\<string, callable\(Illuminate\\Database\\Eloquent\\Builder\)\: mixed\> given\.$#'
@@ -491,18 +449,6 @@ parameters:
 			identifier: identical.alwaysFalse
 			count: 1
 			path: app/Modules/Sales/Services/DeliveryChallanService.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>account_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Services/PosService.php
-
-		-
-			message: '#^Parameter \#1 \$array \(array\{0\?\: App\\Core\\Dashboard\\Widget\}\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: app/Modules/Supplier/Dashboard/SupplierWidgets.php
 
 		-
 			message: '#^Strict comparison using \!\=\= between Illuminate\\Support\\Carbon\|null and false will always evaluate to true\.$#'
@@ -561,18 +507,6 @@ parameters:
 		-
 			message: '#^Call to function method_exists\(\) with App\\Models\\Company\|App\\Models\\User and ''auditCompanyId'' will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
-			count: 1
-			path: tests/Feature/Architecture/AnAuditedModelMustSayWhoseBooksItBelongsToTest.php
-
-		-
-			message: '#^Parameter \#1 \$array \(list\<''App\\\\Modules…''\|''App\\\\Modules\\\\Sales…''\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: tests/Feature/Architecture/AnAuditedModelMustSayWhoseBooksItBelongsToTest.php
-
-		-
-			message: '#^Parameter \#1 \$array \(list\<class\-string\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
 			count: 1
 			path: tests/Feature/Architecture/AnAuditedModelMustSayWhoseBooksItBelongsToTest.php
 

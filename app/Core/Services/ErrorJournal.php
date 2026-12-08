@@ -216,8 +216,8 @@ final class ErrorJournal
             'message' => $this->trim($e->getMessage(), 2000),
             'file' => $this->trim((string) $e->getFile(), 500),
             'line' => $e->getLine(),
-            'route' => $this->trim((string) (request()?->route()?->getName() ?? ''), 191) ?: null,
-            'method' => request()?->method(),
+            'route' => $this->trim((string) (request()->route()?->getName() ?? ''), 191) ?: null,
+            'method' => request()->method(),
 
             /*
              * কেবল পথ, প্রশ্নাংশ নয়।
@@ -225,7 +225,7 @@ final class ErrorJournal
              * `?token=…` বা `?key=…` ঠিকানায় বসতে পারে, আর সেটা খাতায়
              * তুলে রাখা মানে গোপন জিনিস একটা পড়ার-পর্দায় নিয়ে আসা।
              */
-            'path' => $this->trim('/'.ltrim((string) (request()?->path() ?? ''), '/'), 500),
+            'path' => $this->trim('/'.ltrim((string) (request()->path() ?? ''), '/'), 500),
 
             'trace' => $this->shortTrace($e),
             'times' => 1,

@@ -674,7 +674,7 @@ final class PurchaseReturnService
 
                 if ($bill === null || ! in_array($bill->status, DocumentStatus::POSTED, true)) {
                     throw ValidationException::withMessages([
-                        'lines' => __('purchase::validation.bill_not_confirmed', ['no' => $bill?->document_no ?? '']),
+                        'lines' => __('purchase::validation.bill_not_confirmed', ['no' => $bill->document_no ?? '']),
                     ]);
                 }
 
@@ -857,7 +857,7 @@ final class PurchaseReturnService
         if (bccomp((string) $line->qty, $room, 4) > 0) {
             throw ValidationException::withMessages([
                 'lines' => __('purchase::validation.over_returned', [
-                    'no' => $billLine->bill?->document_no ?? '',
+                    'no' => $billLine->bill->document_no ?? '',
                     'room' => rtrim(rtrim($room, '0'), '.'),
                 ]),
             ]);
@@ -941,7 +941,7 @@ final class PurchaseReturnService
      */
     private function lotPlan(PurchaseReturnLine $line, ?Warehouse $warehouse): ?array
     {
-        if ($warehouse === null || ! ($line->product?->track_batch ?? false)) {
+        if ($warehouse === null || ! ($line->product->track_batch ?? false)) {
             return null;
         }
 
