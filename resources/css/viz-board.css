@@ -441,6 +441,14 @@ button.viz-kpi:focus-visible,
     height: 100%;
 }
 
+/* ⓘ মডিউলের সাদা বক্সের শিরোনাম বক্সের রঙেই (৮ ডিসেম্বর ২০২৬) — সাধারণ নিয়ম `main h2 { color: var(--color-ink) }` পাতার কালি দেয়, যা
+   অন্ধকারে আলো-রঙা, অথচ এই বক্স অন্ধকারেও সাদা (demo-তে ABOS Blue: #ececf1 সাদায় 1.17:1, বিক্রয়ে ১০, হিসাবে ১২টা)। বক্সের লেখা নিজের রং
+   পায় `$card`-এর `;` ঠিক হওয়ায়; এখানে কেবল শিরোনাম সেটা নেয়। ⓘ কেবল ABOS-এর তিন রূপের অন্ধকারে — আলোয় আর নকল রূপে কিছুই বদলায় না। */
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'])[data-theme='dark'] main [style*='background: var(--color-dash-ffffff)'] :is(h2, h3, h4) {
+    color: inherit;
+}
+
+
 @media (max-width: 1023px) {
     :root [data-board-row] {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -449,6 +457,25 @@ button.viz-kpi:focus-visible,
 
 @media (max-width: 639px) {
     :root [data-board-row] {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+/* ⭐ মডিউলের নিজের বোর্ডের ছকও ছোট পর্দায় ভাঙে (৮ ডিসেম্বর ২০২৬; demo-তে ABOS Blue, 375 চওড়া — হিসাবের বোর্ডে `repeat(4, …)` inline
+   থাকায় চার কার্ড ৭৩px করে, লেখা কার্ডের বাইরে পাতায় ছড়াত)। যে বোর্ড [[board-arrange.js]] সাজায় না (হিসাব, অর্থ, মজুদ), তার ছকও
+   ওপরের সারির মতো: 1024-এর নিচে দুই কলাম, 640-এর নিচে এক। ⓘ কেবল নিজের পাঁচ রূপে; 1024 আর তার ওপরে কিছুই বদলায় না। */
+@media (max-width: 1023px) {
+    :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) main [data-dashboard-v2] > div[style*='grid-template-columns: repeat('] {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) main [data-dashboard-v2] > div[style*='grid-template-columns: repeat('] > section {
+        grid-column: auto !important;
+    }
+}
+
+@media (max-width: 639px) {
+    :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) main [data-dashboard-v2] > div[style*='grid-template-columns: repeat('] {
         grid-template-columns: minmax(0, 1fr) !important;
     }
 }

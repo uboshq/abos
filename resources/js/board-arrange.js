@@ -134,3 +134,37 @@ export function arrangeBoards (root = document, orders = BOARD_ORDERS) {
 
     return { rows: rows.length, boxes: boxes.length, placed: used.size + rest.length }
 }
+
+/*
+ * ⭐ এক মাপের সারিতে লম্বা বক্স ভেতরে সরে (418px, [[viz-board.css]]) — তাই কিবোর্ডেও সরানো যায়: যে বক্সের ভেতর উপচে পড়ে সে Tab-এ
+ *   ধরা দেয় (`tabindex="0"`, চেনার জন্য `data-board-scroll`), উপচে না পড়লে আবার সরিয়ে নেওয়া হয় — বাড়তি Tab-থামা নয়
+ *   (axe scrollable-region-focusable, WCAG 2.1.1; demo-তে ABOS Blue, ৮ ডিসেম্বর ২০২৬)। ⓘ নিজের tabindex থাকলে ছোঁয়া হয় না।
+ */
+export function focusScrollingBoxes (root = document) {
+    for (const box of root.querySelectorAll('[data-board-equal] > section')) {
+        // ⓘ দুই দিকেই — `overflow-y: auto` দিলে ব্রাউজার `overflow-x`-কেও auto করে, তাই চওড়া ভেতরও পাশে সরে
+        const spills = box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1
+        if (spills && ! box.hasAttribute('tabindex')) {
+            box.tabIndex = 0
+            box.setAttribute('data-board-scroll', '')
+        } else if (! spills && box.hasAttribute('data-board-scroll')) {
+            box.removeAttribute('tabindex')
+            box.removeAttribute('data-board-scroll')
+        }
+    }
+}
+
+export function watchScrollingBoxes (root = document, win = window) {
+    if (! root.querySelector('[data-board-equal]')) return
+    const run = () => focusScrollingBoxes(root)
+    win.requestAnimationFrame(run)
+    win.addEventListener('load', run)
+    let wait
+    const later = () => { clearTimeout(wait); wait = setTimeout(run, 150) }
+    win.addEventListener('resize', later)
+    // ⓘ বক্সের মাপ পরে বদলায় ([[viz-fit.js]]-এর zoom, ছবি, ফন্ট) — তখনও আবার দেখা
+    if ('ResizeObserver' in win) {
+        const seen = new win.ResizeObserver(later)
+        root.querySelectorAll('[data-board-equal] > section').forEach(box => seen.observe(box))
+    }
+}

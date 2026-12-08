@@ -3,9 +3,10 @@
     (মালিকের চূড়ান্ত নমুনা TErMgXrtgVBkuyuoCZq8NS; মালিক এই সারি সমস্যা কেন্দ্রের পরে আনতে বলেছিলেন)।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Accounts\Dashboard\AccountsBoard::short($v);
     $dot = ['today' => 'var(--color-dash-4f46e5)', 'awaiting' => 'var(--color-dash-f59e0b)', 'signed' => 'var(--color-dash-ef4444)', 'bank' => 'var(--color-dash-0ea5e9)', 'profit' => 'var(--color-dash-10b981)', 'money' => 'var(--color-dash-8b5cf6)'];
+    $ink = ['awaiting' => 'var(--color-dash-text-f59e0b)', 'bank' => 'var(--color-dash-text-0ea5e9)', 'profit' => 'var(--color-dash-text-10b981)', 'money' => 'var(--color-dash-text-8b5cf6)']; // ⓘ লেখার রং (৮ ডিসেম্বর ২০২৬); বিন্দু আর রেখা $dot-এ
     $spark = function (array $vals): string {
         if (count($vals) < 2) { return ''; }
         $hi = max($vals); $lo = min($vals); $span = max(0.0001, $hi - $lo); $n = count($vals) - 1;
@@ -30,7 +31,7 @@
                     @else
                         <span></span>
                     @endif
-                    <span style="display: flex; flex-direction: column; align-items: flex-end"><b style="font-size: 1.0625rem">{{ $k['value'] }}</b>@if ($k['delta'] !== '')<span style="font-size: 0.6875rem; font-weight: 700; color: {{ $c }}; white-space: nowrap">{{ $k['up'] === null ? '' : ($k['up'] ? '▲ ' : '▼ ') }}{{ $k['delta'] }}</span>@endif</span>
+                    <span style="display: flex; flex-direction: column; align-items: flex-end"><b style="font-size: 1.0625rem">{{ $k['value'] }}</b>@if ($k['delta'] !== '')<span style="font-size: 0.6875rem; font-weight: 700; color: {{ $ink[$k['key']] ?? $c }}; white-space: nowrap">{{ $k['up'] === null ? '' : ($k['up'] ? '▲ ' : '▼ ') }}{{ $k['delta'] }}</span>@endif</span>
                 </a>
             @endforeach
         </div>

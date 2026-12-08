@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { arrangeBoards, BOARD_ORDERS, OWN_LOOKS } from './board-arrange.js'
+import { arrangeBoards, BOARD_ORDERS, focusScrollingBoxes, OWN_LOOKS } from './board-arrange.js'
 
 /* ⭐ ড্যাশবোর্ডের প্রথম পর্দায় গ্রাফ, বাকি নিচে, কেউ হারায় না (মালিক, ২০ নভেম্বর ২০২৬, নমুনা 5gynumii "ok") */
 const ORDERS = {
@@ -125,5 +125,38 @@ describe.each([
         expect(placed).toHaveLength(keys.length)
         expect(placed.at(-1)).toBe(problems)
         expect(res.placed).toBe(keys.length)
+    })
+})
+
+/* ⭐ ভেতরে সরা বক্স কিবোর্ডে ধরা দেয়, না সরলে বাড়তি Tab-থামা নয় (axe scrollable-region-focusable, ৮ ডিসেম্বর ২০২৬) */
+describe('focusScrollingBoxes', () => {
+    const size = (el, scroll, client, wide = 0) => {
+        Object.defineProperty(el, 'scrollHeight', { configurable: true, value: scroll })
+        Object.defineProperty(el, 'clientHeight', { configurable: true, value: client })
+        Object.defineProperty(el, 'scrollWidth', { configurable: true, value: 300 + wide })
+        Object.defineProperty(el, 'clientWidth', { configurable: true, value: 300 })
+    }
+
+    it('gives Tab to a box that spills, takes it back when it no longer spills, and leaves its own tabindex alone', () => {
+        document.body.innerHTML = '<main><div data-board-equal><section id="long"></section><section id="short"></section>'
+            + '<section id="own" tabindex="-1"></section></div><div data-board-row="rest"><section id="below"></section></div></main>'
+        const [long, short, own, below] = ['long', 'short', 'own', 'below'].map(id => document.getElementById(id))
+        size(long, 900, 418); size(short, 300, 418); size(own, 900, 418); size(below, 900, 418)
+
+        focusScrollingBoxes(document)
+        expect(long.getAttribute('tabindex')).toBe('0')
+        expect(short.hasAttribute('tabindex')).toBe(false)
+        expect(own.getAttribute('tabindex')).toBe('-1')
+        expect(below.hasAttribute('tabindex')).toBe(false)
+
+        size(long, 400, 418)
+        focusScrollingBoxes(document)
+        expect(long.hasAttribute('tabindex')).toBe(false)
+        expect(long.hasAttribute('data-board-scroll')).toBe(false)
+
+        // ⓘ পাশে উপচে পড়লেও (চওড়া সারণি)
+        size(short, 300, 418, 120)
+        focusScrollingBoxes(document)
+        expect(short.getAttribute('tabindex')).toBe('0')
     })
 })

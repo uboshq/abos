@@ -3,7 +3,7 @@
     (মালিকের চূড়ান্ত নমুনা TErMgXrtgVBkuyuoCZq8NS)। ⓘ বাবল: x = টাকা (সবচেয়ে বড় অঙ্কের মাপে), y = ঘণ্টা (8 ঘণ্টা y 88-তে), বৃত্ত টাকার মাপে।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Accounts\Dashboard\AccountsBoard::short($v);
 
     $maxAmount = max(1.0, ...array_map(fn ($b) => (float) $b['amount'], $bubbles ?: [['amount' => '1']]));
@@ -53,7 +53,7 @@
     <section data-acc-health style="{{ $card }} gap: 0.375rem; border-top: 0.25rem solid var(--color-dash-22c55e)">
         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem">
             <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('accounts::board.r7.health') }}</h2>
-            @if ($health['score'] !== null)<span style="font-size: 0.8125rem; font-weight: 800; color: var(--color-dash-16a34a)">{{ $health['score'] }} / 100</span>@endif
+            @if ($health['score'] !== null)<span style="font-size: 0.8125rem; font-weight: 800; color: var(--color-dash-text-16a34a)">{{ $health['score'] }} / 100</span>@endif
         </div>
         <svg role="img" aria-label="{{ __('accounts::board.r7.health_label') }}" viewBox="0 0 320 250" style="width: 100%; height: 15.625rem">
             @foreach ([1 / 3, 2 / 3, 1] as $fr)<polygon points="{{ $poly(array_fill(0, 6, $fr)) }}" fill="none" stroke="var(--color-dash-e5e7f0)"></polygon>@endforeach
@@ -61,7 +61,7 @@
             <polygon points="{{ $poly($toF($health['now'])) }}" fill="var(--color-dash-34-197-94-a25)" stroke="var(--color-dash-16a34a)" stroke-width="3"></polygon>
             @foreach ($labels as $l)<text x="{{ $l['x'] }}" y="{{ $l['y'] }}" text-anchor="{{ $l['a'] }}" font-size="10" fill="var(--color-dash-374151)">{{ $l['t'] }}</text>@endforeach
         </svg>
-        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)"><b style="color: var(--color-dash-16a34a)">{{ __('accounts::board.r7.green') }}</b> {{ __('accounts::board.r7.this_month') }} · <b style="color: var(--color-dash-94a3b8)">{{ __('accounts::board.r7.grey') }}</b> {{ __('accounts::board.r7.last_month') }}</span>
+        <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)"><b style="color: var(--color-dash-text-16a34a)">{{ __('accounts::board.r7.green') }}</b> {{ __('accounts::board.r7.this_month') }} · <b style="color: var(--color-dash-text-94a3b8)">{{ __('accounts::board.r7.grey') }}</b> {{ __('accounts::board.r7.last_month') }}</span>
     </section>
 
     <section data-acc-top style="{{ $card }} gap: 0.5625rem; border-top: 0.25rem solid var(--color-dash-0ea5e9)">

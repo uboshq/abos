@@ -18,7 +18,7 @@
     <div class="hb-head">
         <h2>{{ $chart['title'] }}</h2>
         @if ($href !== '')
-            <a href="{{ $href }}" class="hb-more">{{ __('home.details') }} →</a>
+            <a href="{{ $href }}" class="hb-more">{{ __('home.details') }} <span aria-hidden="true">→</span></a>
         @endif
     </div>
     <div class="hb-sub">

@@ -3,7 +3,7 @@
     (মালিকের চূড়ান্ত নমুনা H8JXFPzh8m7zpsQSedmPDT)। ⓘ সিঁড়ি গ্রস লাভ থেকে শুরু (200 পর্যন্ত), প্রতিটা ধাপ সেই মাপে; শতাংশ বিক্রির।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Sales\Dashboard\SalesBoard::short($v);
     // ⛔ কেনা দাম আর গ্রস লাভ — খরচের চাবি (sales.cost.view) ছাড়া সিঁড়িটা আসে না (null), ঘরে কেবল সেই কথা
     $l = $ladder;

@@ -13,7 +13,7 @@
     $small = fn (string $a, string $b): string => bccomp($a, $b, 4) <= 0 ? $a : $b;
     $scale = fn (string $v, string $max, string $height): string => bccomp($max, '0', 4) > 0 ? bcdiv(bcmul($v, $height, 4), $max, 1) : '0';
     $months = __('finance::fund.months');
-    $card = 'background: var(--color-fin-ffffff); color: var(--color-fin-0f172a); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 2px var(--color-fin-15-23-42-a8); min-width: 0';
+    $card = 'background: var(--color-fin-ffffff); color: var(--color-fin-0f172a); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 2px var(--color-fin-15-23-42-a8); min-width: 0;';
     $badge = fn (string $fg, string $bg): string => "font-size: 12px; font-weight: 700; color: {$fg}; background: {$bg}; border-radius: 999px; padding: 1px 8px; white-space: nowrap";
     $head = 'display: flex; justify-content: space-between; align-items: center; gap: 8px';
     $h3 = 'margin: 0; font-size: 14px; font-weight: 700; color: var(--color-fin-334155)';

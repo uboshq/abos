@@ -3,7 +3,7 @@
     (মালিকের চূড়ান্ত নমুনা H8JXFPzh8m7zpsQSedmPDT)। অঙ্ক [[SalesBoard]] থেকে।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Sales\Dashboard\SalesBoard::short($v);
     $brandPaint = [['var(--color-dash-10b981)', 'var(--color-dash-047857)'], ['var(--color-dash-6366f1)', 'var(--color-dash-4338ca)'], ['var(--color-dash-f59e0b)', 'var(--color-dash-d97706)'], ['var(--color-dash-0ea5e9)', 'var(--color-dash-0284c7)'], ['var(--color-dash-ec4899)', 'var(--color-dash-db2777)'], ['var(--color-dash-8b5cf6)', 'var(--color-dash-7c3aed)'], ['var(--color-dash-64748b)', 'var(--color-dash-94a3b8)']];
     $chPaint = ['var(--color-dash-10b981)', 'var(--color-dash-0ea5e9)', 'var(--color-dash-f59e0b)', 'var(--color-dash-8b5cf6)', 'var(--color-dash-ec4899)', 'var(--color-dash-64748b)'];

@@ -1946,6 +1946,41 @@
     --color-dash-99-102-241-a35: rgb(99 102 241 / 0.35);
 }
 
+/* ⭐ ড্যাশবোর্ডের রঙিন লেখা আর সাদা-লেখার ব্যাজ — মালিকের OK, ৮ ডিসেম্বর ২০২৬ ("রঙের প্রস্তাব বসাও";
+ * নমুনা E:\ABOS\samples\dash-palette-contrast-8-dec): এই ১২টা রঙে লেখা সাদায় ৪.৫:১-এর নিচে ছিল (axe, WCAG 2.2 AA)।
+ * নাম পুরোনো রঙের হেক্সে — নিজের তিন রূপে (rose, navy, blue) একই রঙের এক ধাপ গাঢ় ছায়া, অন্য সব রূপে আগের রং
+ * (নকল রূপ হুবহু মূল; Glass তার নিজের --color-dash-<hex> বদলটাই পায়)।
+ * ⛔ কেবল লেখা, লেখার পাশের চিহ্ন আর সাদা-লেখা বসা ব্যাজে — চার্টের ভরাট, রেখা আর পাড় আগের --color-dash-<hex>-এ। */
+:root {
+    --color-dash-text-16a34a: var(--color-dash-16a34a);
+    --color-dash-text-ca8a04: var(--color-dash-ca8a04);
+    --color-dash-text-ea580c: var(--color-dash-ea580c);
+    --color-dash-text-d97706: var(--color-dash-d97706);
+    --color-dash-text-059669: var(--color-dash-059669);
+    --color-dash-text-94a3b8: var(--color-dash-94a3b8);
+    --color-dash-text-8b5cf6: var(--color-dash-8b5cf6);
+    --color-dash-text-f59e0b: var(--color-dash-f59e0b);
+    --color-dash-text-10b981: var(--color-dash-10b981);
+    --color-dash-text-0ea5e9: var(--color-dash-0ea5e9);
+    --color-dash-text-6366f1: var(--color-dash-6366f1);
+    --color-dash-text-cbd5e1: var(--color-dash-cbd5e1);
+}
+
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) {
+    --color-dash-text-16a34a: #15803d; /* 3.30 → 5.02 */
+    --color-dash-text-ca8a04: #a16207; /* 2.94 → 4.92 */
+    --color-dash-text-ea580c: #c2410c; /* 3.56 → 5.18 */
+    --color-dash-text-d97706: #b45309; /* 3.19 → 5.02 */
+    --color-dash-text-059669: #047857; /* 3.77 → 5.48 */
+    --color-dash-text-94a3b8: #64748b; /* 2.56 → 4.76 */
+    --color-dash-text-8b5cf6: #7c3aed; /* 4.23 → 5.70 */
+    --color-dash-text-f59e0b: #b45309; /* ব্যাজ, সাদা লেখা 2.15 → 5.02 */
+    --color-dash-text-10b981: #047857; /* ব্যাজ 2.54 → 5.48 */
+    --color-dash-text-0ea5e9: #0369a1; /* ব্যাজ 2.77 → 5.93 */
+    --color-dash-text-6366f1: #4f46e5; /* ব্যাজ 4.47 → 6.29 */
+    --color-dash-text-cbd5e1: #64748b; /* ব্যাজ 1.48 → 4.76 */
+}
+
 /* ⭐ ১৯২০-এর এক মাপ (মালিক, ২৮ নভেম্বর ২০২৬): জানালার এক ভাগ উঁচু/চওড়া, zoom-এর হিসাবে।
    আসল মান public/fit-1920.js <html>-এর inline style-এ বসায় (সেটাই জেতে); এখানে কেবল ঘোষণা, যাতে টোকেনটা চেনা থাকে।
    ⓘ কেবল [data-fit-on]-এ: অন্য পাতায় var(--fit-vh, 1dvh)-এর নিজের ফলব্যাকই চলে (1dvh বদলে 1vh হয় না)। */

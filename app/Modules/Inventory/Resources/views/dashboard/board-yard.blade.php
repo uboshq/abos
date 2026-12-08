@@ -4,7 +4,7 @@
     ⓘ OTIF-এর ছক নমুনার মাপে: x = 200 + (OTIF − 85) × 10 (85% দাগে), y = লিড দিন × 22, বৃত্ত সবচেয়ে বড় কেনার তুলনায় 8–20।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; box-shadow: 0 1px 3px var(--color-dash-17-24-39-a06); display: flex; flex-direction: column; color: var(--color-dash-111827);';
     $short = fn (string $v) => \App\Modules\Inventory\Dashboard\InventoryBoard::short($v);
     $ageKey = explode('|', (string) __('inventory::board.y.ageing_key'));
     $agePaint = ['var(--color-dash-22c55e)', 'var(--color-dash-eab308)', 'var(--color-dash-f97316)', 'var(--color-dash-ef4444)'];

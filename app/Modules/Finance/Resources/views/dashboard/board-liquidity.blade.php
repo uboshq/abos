@@ -4,7 +4,7 @@
     ⓘ পূর্বাভাসের ছক নমুনার মাপে: x = 30 + সপ্তাহ × 54, তহবিল 15–205-এর মধ্যে, নিট বার 262-র দাগ থেকে (সবচেয়ে বড় 50)।
 --}}
 @php
-    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; color: var(--color-dash-111827)';
+    $card = 'background: var(--color-dash-ffffff); border-radius: 1.125rem; padding: 1.125rem 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; color: var(--color-dash-111827);';
     $short = function (string $v, bool $sign = false): string {
         $neg = bccomp($v, '0', 4) < 0;
         $a = ltrim($v, '-');
