@@ -279,7 +279,8 @@ final class MenuGroupsFoldTest extends TestCase
             }
 
             $found++;
-            $this->assertMatchesRegularExpression("/:root:is\\(\\[data-ui='rose'\\](, \\[data-ui='navy'\\])?, \\[data-ui='blue'\\]\\)/", $selector,
+            // ⓘ `[data-fit-on]` (১৯২০-এর zoom-এ বোতাম ২৪px, 0164ea7cc) নিয়মটাকে আরও সরু করে — তিন রূপে বাঁধা থাকতেই হবে
+            $this->assertMatchesRegularExpression("/:root(\\[data-fit-on\\])?:is\\(\\[data-ui='rose'\\](, \\[data-ui='navy'\\])?, \\[data-ui='blue'\\]\\)/", $selector,
                 '⛔ ভাঁজের CSS নিয়ম রূপে বাঁধা নয় — SAP/Dynamic বদলে যেতে পারে: '.trim($selector));
         }
 
