@@ -124,7 +124,7 @@ class EveryChangeableRowRemembersWhoChangedItTest extends TestCase
         'App\Models\NotificationSubscription' => 'ব্যক্তির নিজের ব্রাউজার — চালু আর বন্ধ notification_audit_logs-এ',
         // ⭐ "এই কম্পিউটারে ৩০ দিন আর চাইবে না" (মালিকের লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬)
         'App\Models\TrustedComputer' => 'ব্যক্তির নিজের কম্পিউটারের বিশ্বাস — কবে, কোন IP, কবে বাতিল সারিতেই; বসা আর বাতিলের ঘটনা ব্যবহারকারীর '
-            .'নিজের অডিটে (two_step_computer_trusted / two_step_computer_forgotten / two_step_computers_forgotten); কোম্পানির নয়, হিসাবের কিছু নয়',
+            .'নিজের অডিটে (two_step_pc_trusted / two_step_pc_forgotten / two_step_pcs_forgotten); কোম্পানির নয়, হিসাবের কিছু নয়',
         // ⭐ আঙুল বা মুখের চাবি (লগইনের নমুনা, ধাপ গ)
         'App\Models\Passkey' => 'ব্যক্তির নিজের যন্ত্রের সর্বজনীন চাবি — বদলায় কেবল গণনা আর শেষ ব্যবহার (প্রতি ঢোকায়, যন্ত্রের লেখা); '
             .'বসা আর বাতিল ব্যবহারকারীর নিজের অডিটে (passkey_added / passkey_removed); কোম্পানির নয়, হিসাবের কিছু নয়',

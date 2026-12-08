@@ -67,7 +67,7 @@ final class TrustedComputers
             (string) (config('session.same_site') ?: 'lax'),
         ));
 
-        $this->audit->recordAction($user, 'two_step_computer_trusted');
+        $this->audit->recordAction($user, 'two_step_pc_trusted');
 
         return $row;
     }
@@ -122,7 +122,7 @@ final class TrustedComputers
             ->update(['revoked_at' => now(), 'updated_at' => now()]);
 
         if ($count > 0) {
-            $this->audit->recordAction($user, 'two_step_computer_forgotten');
+            $this->audit->recordAction($user, 'two_step_pc_forgotten');
         }
 
         return $count > 0;
@@ -141,7 +141,7 @@ final class TrustedComputers
             ->update(['revoked_at' => now(), 'updated_at' => now()]);
 
         if ($count > 0) {
-            $this->audit->recordAction($user, 'two_step_computers_forgotten');
+            $this->audit->recordAction($user, 'two_step_pcs_forgotten');
         }
 
         return $count;

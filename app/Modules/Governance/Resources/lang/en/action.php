@@ -55,10 +55,10 @@ return [
     'two_step_reset' => 'Two-step reset',
     'two_step_off' => 'Two-step turned off',
     // "don't ask on this computer for 30 days" (owner's login sample, 7 Dec 2026)
-    'two_step_computer_trusted' => 'Computer trusted for 30 days',
-    'two_step_computers_forgotten' => 'All trusted computers forgotten',
+    'two_step_pc_trusted' => 'Computer trusted for 30 days',
+    'two_step_pcs_forgotten' => 'All trusted computers forgotten',
     // login sample, phase ga — fingerprint or face, my devices (7 Dec 2026)
-    'two_step_computer_forgotten' => 'One trusted computer forgotten',
+    'two_step_pc_forgotten' => 'One trusted computer forgotten',
     'two_step_codes_renewed' => 'Eight new backup codes',
     'passkey_added' => 'Fingerprint or face turned on',
     'passkey_removed' => 'Fingerprint or face key removed',
