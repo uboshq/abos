@@ -157,7 +157,8 @@ const SCROLLERS = '[data-board-equal] > section, [data-board-scroll-x]'
 export function focusScrollingBoxes (root = document) {
     for (const box of root.querySelectorAll(SCROLLERS)) {
         // ⓘ দুই দিকেই — `overflow-y: auto` দিলে ব্রাউজার `overflow-x`-কেও auto করে, তাই চওড়া ভেতরও পাশে সরে
-        const spills = box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1
+        // ⓘ এক পিক্সেলও গোনা হয় — axe তাকেও স্ক্রলের ঘর ধরে (demo ৮ ডিসেম্বর, মজুদ 1024 blue/dark: data-inv-health sw 172 > cw 171)
+        const spills = box.scrollHeight > box.clientHeight || box.scrollWidth > box.clientWidth
         if (spills && ! box.hasAttribute('tabindex')) {
             box.tabIndex = 0
             box.setAttribute('data-board-scroll', '')

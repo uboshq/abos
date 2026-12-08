@@ -158,6 +158,11 @@ describe('focusScrollingBoxes', () => {
         size(short, 300, 418, 120)
         focusScrollingBoxes(document)
         expect(short.getAttribute('tabindex')).toBe('0')
+
+        // ⓘ এক পিক্সেল পাশে উপচালেও — axe তাকে স্ক্রলের ঘর ধরে (demo ৮ ডিসেম্বর, data-inv-health 172 > 171)
+        size(long, 300, 418, 1)
+        focusScrollingBoxes(document)
+        expect(long.getAttribute('tabindex')).toBe('0')
     })
 
     it('also gives Tab to a wide list marked data-board-scroll-x when it spills sideways on a phone, and only then', () => {
