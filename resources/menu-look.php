@@ -541,6 +541,7 @@ return [
             'sales_intel::menu.api' => ['setup', 'key-round'],
             'sales_intel::menu.abos_link' => ['setup', 'link'],
             'sales_intel::menu.import' => ['setup', 'import'],
+            'sales_intel::menu.codes' => ['setup', 'git-compare-arrows'], // ⭐ কোড মেলানো — নমুনা v6-এর পর্দা ২৫
         ],
         'promotion' => [
             'promotion::dashboard.title' => ['start', 'layout-dashboard'],
