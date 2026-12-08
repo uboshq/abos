@@ -29,7 +29,9 @@
     outline: 2px solid var(--color-link); outline-offset: 2px;
 }
 [data-server-board] .sv-live { display: inline-flex; align-items: center; gap: .375rem; font-size: .8125rem; color: var(--sv-ok); }
-[data-server-board] .sv-live[data-stale] { color: var(--sv-bad); }
+[data-server-board] .sv-live[data-stale] { color: var(--color-badge-danger-ink); }
+/* ⓘ the words take the badge ink (contrast ≥ 4.5:1 in every look — gate 8 Dec: rose/blue light failed with the plain danger red); the dot stays red */
+[data-server-board] .sv-live[data-stale] i { background: var(--sv-bad); }
 [data-server-board] .sv-live i { width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
 
 [data-server-board] .sv-card {
@@ -76,6 +78,8 @@
 /* ⛔ সার্ভার যা দেয় না — ফাঁকা নয়, কারণসহ */
 [data-server-board] .sv-none { display: block; padding: .5rem .625rem; border: 1px dashed var(--color-border); border-radius: .5rem; font-size: .75rem; color: var(--color-ink-muted); }
 [data-server-board] .sv-none b { color: var(--color-ink); font-weight: 600; }
+/* ⓘ "not given" inside a KPI tile stays the size of a note — not the tile's big figure (gate 8 Dec: it filled the tile at 2rem) */
+[data-server-board] .sv-kpis .sv-card .sv-none b { display: inline; font-size: .8125rem; font-weight: 600; }
 
 /* ── চার্ট: আঁকা SVG-তে, লেখা HTML-এ (১২px-এর নিচে নয়) ── */
 [data-server-board] .sv-chart { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .375rem; margin: .25rem 0; }

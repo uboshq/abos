@@ -168,6 +168,7 @@ return [
 
     'ui' => [
         'title' => 'Server',
+        'this_server' => 'This server',
         'who_platform' => 'Platform admin — every server; which customer may see their own server is below. View only — nothing changes.',
         'who_own_server' => 'Your own server — view only, nothing changes. Every look is written down.',
         'who_shared' => 'You are on a shared server — here only your own use, the service level and the last backup.',

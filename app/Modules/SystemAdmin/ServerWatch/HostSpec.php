@@ -49,6 +49,9 @@ final class HostSpec
      */
     public function forScreen(): array
     {
-        return ['code' => $this->code, 'name' => $this->name !== '' ? $this->name : $this->code, 'driver' => $this->driver, 'self' => $this->self];
+        /* ⓘ An unnamed host is named in the reader's words ("this server"), never by its settings code (gate 8 Dec: chip read "this") */
+        $name = $this->name !== '' ? $this->name : ($this->self ? (string) __('system_admin::server.ui.this_server') : $this->code);
+
+        return ['code' => $this->code, 'name' => $name, 'driver' => $this->driver, 'self' => $this->self];
     }
 }
