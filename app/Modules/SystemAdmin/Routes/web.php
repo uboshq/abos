@@ -380,7 +380,9 @@ Route::middleware('auth')->prefix('system')->group(function () {
     Route::get('/login-security', [LoginSecurityController::class, 'show'])->name('login-security');
 
     // ⭐ সার্ভার ড্যাশবোর্ড — কেবল দেখা (মালিক, ৭ ডিসেম্বর ২০২৬); কে দেখবেন তা [[ServerAccess]] ঠিক করে, প্রতিটা দেখা লগে
+    Route::get('/server', [ServerWatchController::class, 'show'])->name('server');
     Route::get('/server/data', [ServerWatchController::class, 'data'])->name('server.data');
+    Route::get('/server/export', [ServerWatchController::class, 'export'])->name('server.export');
 
     Route::prefix('users')->name('user.')->group(function () {
         Route::get('/', [UserController::class, 'index'])->name('index');

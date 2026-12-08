@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SystemAdmin\ServerWatch\Drivers;
 
 use App\Modules\SystemAdmin\ServerWatch\HostSpec;
+use App\Modules\SystemAdmin\ServerWatch\Measure;
 use App\Modules\SystemAdmin\ServerWatch\Reading;
 
 /**
@@ -63,13 +64,19 @@ final class ProcDriver implements HostDriver
                 $out[] = Reading::unavailable($key, 'proc_unreadable');
             }
         } else {
-            preg_match('/^(?:model name|Hardware|Processor)\s*:\s*(.+)$/mi', $info, $model);
+            /*
+             * ⛔ x86 lists "processor : 0" first — a case-blind "Processor" took the CPU number as its name (Mac run, 8 Dec 2026).
+             * ⓘ x86 names it "model name"; ARM boards "Hardware", or a capital "Processor" followed by words, never a bare number.
+             */
+            preg_match('/^model name\s*:\s*(.+)$/m', $info, $model) === 1
+                || preg_match('/^Hardware\s*:\s*(.+)$/m', $info, $model) === 1
+                || preg_match('/^Processor\s*:\s*(\D.*)$/m', $info, $model);
             $out[] = isset($model[1]) && trim($model[1]) !== ''
                 ? Reading::fact('cpu.model', Reading::INFO, ['text' => trim($model[1])])
                 : Reading::unavailable('cpu.model', 'cpuinfo_no_model');
 
             $cores = preg_match_all('/^processor\s*:/mi', $info);
-            $out[] = $cores > 0 ? Reading::measured('cpu.cores', (float) $cores) : Reading::unavailable('cpu.cores', 'cpuinfo_no_model');
+            $out[] = $cores > 0 ? Reading::measured('cpu.cores', Measure::of($cores)) : Reading::unavailable('cpu.cores', 'cpuinfo_no_model');
 
             preg_match_all('/^cpu MHz\s*:\s*([\d.]+)/mi', $info, $mhz);
             $out[] = $mhz[1] !== []
@@ -96,7 +103,7 @@ final class ProcDriver implements HostDriver
 
         foreach (['cpu.load1' => 0, 'cpu.load5' => 1, 'cpu.load15' => 2] as $key => $at) {
             $out[] = isset($parts[$at]) && is_numeric($parts[$at])
-                ? Reading::measured($key, (float) $parts[$at])
+                ? Reading::measured($key, Measure::of($parts[$at]))
                 : Reading::unavailable($key, 'proc_unreadable');
         }
 
@@ -113,7 +120,7 @@ final class ProcDriver implements HostDriver
 
         foreach ($info === null ? [] : explode("\n", $info) as $line) {
             if (preg_match('/^(\w+):\s+(\d+)\s*kB/', $line, $m) === 1) {
-                $kb[$m[1]] = (float) $m[2];
+                $kb[$m[1]] = Measure::of($m[2]);
             }
         }
 
@@ -181,7 +188,7 @@ final class ProcDriver implements HostDriver
         $seconds = $raw === null ? null : strtok(trim($raw), ' ');
 
         return is_string($seconds) && is_numeric($seconds)
-            ? Reading::measured('host.uptime_s', (float) $seconds, 's')
+            ? Reading::measured('host.uptime_s', Measure::of($seconds), 's')
             : Reading::unavailable('host.uptime_s', 'proc_unreadable');
     }
 
@@ -262,8 +269,8 @@ final class ProcDriver implements HostDriver
                 continue;
             }
 
-            $rx += (float) $cols[0];
-            $tx += (float) $cols[8];
+            $rx += Measure::of($cols[0]);
+            $tx += Measure::of($cols[8]);
             $nics++;
         }
 
@@ -299,8 +306,8 @@ final class ProcDriver implements HostDriver
                 continue;
             }
 
-            $read += (float) $cols[5] * 512;
-            $written += (float) $cols[9] * 512;
+            $read += Measure::of($cols[5]) * 512;
+            $written += Measure::of($cols[9]) * 512;
         }
 
         return [
@@ -352,7 +359,7 @@ final class ProcDriver implements HostDriver
     {
         $raw = $this->rawFile($fullPath);
 
-        return $raw !== null && is_numeric(trim($raw)) ? (float) trim($raw) : null;
+        return $raw !== null && is_numeric(trim($raw)) ? Measure::of(trim($raw)) : null;
     }
 
     /**

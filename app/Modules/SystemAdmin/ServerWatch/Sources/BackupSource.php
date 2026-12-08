@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SystemAdmin\ServerWatch\Sources;
 
 use App\Core\Services\BackupService;
+use App\Modules\SystemAdmin\ServerWatch\Measure;
 use App\Core\Services\SettingsService;
 use App\Models\Company;
 use App\Modules\SystemAdmin\ServerWatch\HostSpec;
@@ -68,7 +69,7 @@ final class BackupSource implements AppSource
             $at = (int) (@filemtime($file) ?: 0);
 
             if ($at >= $since) {
-                $out[] = Reading::measured('backup.dump', (float) (@filesize($file) ?: 0), 'B', basename($file),
+                $out[] = Reading::measured('backup.dump', Measure::of((@filesize($file) ?: 0)), 'B', basename($file),
                     ['at' => Carbon::createFromTimestamp($at, config('app.timezone'))->toIso8601String()]);
             }
         }

@@ -1,0 +1,121 @@
+/*
+ * ⭐ সার্ভার ড্যাশবোর্ড — মালিকের অনুমোদিত নমুনা (NEXUS samples/server-dashboard-7-dec, ৭ ডিসেম্বর ২০২৬), ABOS-এর নিজের রূপে।
+ *   • উপরে চার কার্ড: CPU · RAM · CPU তাপ · ডিস্ক (ডিস্ক দুই সারি উঁচু, ডানে); নিচে চারটা ছোট সংখ্যা
+ *   • রং কেবল ABOS-এর টোকেন — তিন রূপ (rose/navy/blue) নিজের রং দেয়, অন্ধকারে পুরো কালো রূপের নিজের নিয়মে
+ * ⛔ কেবল `[data-server-board]`-এর ভিতরে — অন্য কোনো পাতা ছোঁয় না।
+ */
+[data-server-board] {
+    --sv-gap: .875rem;
+    --sv-r: var(--radius-card, .75rem);
+    --sv-ok: var(--color-success);
+    --sv-warn: var(--color-warning);
+    --sv-bad: var(--color-danger);
+    --sv-grid: color-mix(in srgb, var(--color-border) 70%, transparent);
+    display: grid;
+    gap: var(--sv-gap);
+    color: var(--color-ink);
+}
+
+[data-server-board] .sv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+[data-server-board] .sv-bar .sv-sp { flex: 1; }
+[data-server-board] .sv-chip {
+    display: inline-flex; align-items: center; min-height: 2rem; padding: .25rem .75rem; border-radius: 999px;
+    border: 1px solid var(--color-border); background: var(--color-surface-card); color: var(--color-ink-muted);
+    font-size: .8125rem; text-decoration: none;
+}
+[data-server-board] .sv-chip[aria-current="true"] { border-color: var(--color-link); color: var(--color-link); font-weight: 600; }
+[data-server-board] .sv-chip:focus-visible, [data-server-board] a:focus-visible, [data-server-board] summary:focus-visible {
+    outline: 2px solid var(--color-link); outline-offset: 2px;
+}
+[data-server-board] .sv-live { display: inline-flex; align-items: center; gap: .375rem; font-size: .8125rem; color: var(--sv-ok); }
+[data-server-board] .sv-live[data-stale] { color: var(--sv-bad); }
+[data-server-board] .sv-live i { width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
+
+[data-server-board] .sv-card {
+    min-width: 0; padding: .875rem 1rem; border-radius: var(--sv-r);
+    border: 1px solid var(--color-border); background: var(--color-surface-card);
+}
+[data-server-board] .sv-card h2 { display: flex; align-items: baseline; gap: .5rem; margin: 0 0 .5rem; font-size: .875rem; font-weight: 600; }
+[data-server-board] .sv-card h2 .sv-side { margin-inline-start: auto; font-weight: 400; font-size: .75rem; color: var(--color-ink-muted); text-align: end; }
+[data-server-board] .sv-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; margin-bottom: .25rem; }
+[data-server-board] .sv-big b { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+[data-server-board] .sv-note { font-size: .75rem; color: var(--color-ink-muted); }
+[data-server-board] .sv-num { font-variant-numeric: tabular-nums; }
+
+[data-server-board] .sv-top { display: grid; gap: var(--sv-gap); grid-template-columns: 1fr; }
+[data-server-board] .sv-kpis { display: grid; gap: var(--sv-gap); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-server-board] .sv-kpis .sv-card b { display: block; font-size: 1.375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+[data-server-board] .sv-g2, [data-server-board] .sv-g3 { display: grid; gap: var(--sv-gap); grid-template-columns: 1fr; align-items: start; }
+
+@media (min-width: 768px) {
+    [data-server-board] .sv-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-server-board] .sv-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-column: 1 / -1; }
+    [data-server-board] .sv-g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1280px) {
+    [data-server-board] .sv-top { grid-template-columns: 1fr 1fr 1fr 1.15fr; align-items: start; }
+    [data-server-board] .sv-disk { grid-column: 4; grid-row: 1 / span 2; }
+    [data-server-board] .sv-kpis { grid-column: 1 / 4; grid-row: 2; }
+    [data-server-board] .sv-g2 { grid-template-columns: 1.4fr 1fr; }
+    [data-server-board] .sv-g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ── অবস্থার বড়ি — রং একা কিছু বলে না, লেখাও থাকে ── */
+[data-server-board] .sv-pill { display: inline-block; padding: .0625rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+[data-server-board] .sv-pill[data-state="ok"] { background: var(--color-badge-success-bg); color: var(--color-badge-success-ink); }
+[data-server-board] .sv-pill[data-state="warn"] { background: var(--color-badge-warning-bg); color: var(--color-badge-warning-ink); }
+[data-server-board] .sv-pill[data-state="bad"] { background: var(--color-badge-danger-bg); color: var(--color-badge-danger-ink); }
+[data-server-board] .sv-pill[data-state="info"], [data-server-board] .sv-pill[data-state="unavailable"] { background: var(--color-badge-draft-bg); color: var(--color-badge-draft-ink); }
+[data-server-board] [data-tone="ok"] { color: var(--sv-ok); }
+[data-server-board] [data-tone="warn"] { color: var(--color-warning-ink, var(--sv-warn)); }
+[data-server-board] [data-tone="bad"] { color: var(--sv-bad); }
+
+/* ⛔ সার্ভার যা দেয় না — ফাঁকা নয়, কারণসহ */
+[data-server-board] .sv-none { display: block; padding: .5rem .625rem; border: 1px dashed var(--color-border); border-radius: .5rem; font-size: .75rem; color: var(--color-ink-muted); }
+[data-server-board] .sv-none b { color: var(--color-ink); font-weight: 600; }
+
+/* ── চার্ট: আঁকা SVG-তে, লেখা HTML-এ (১২px-এর নিচে নয়) ── */
+[data-server-board] .sv-chart { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .375rem; margin: .25rem 0; }
+[data-server-board] .sv-chart .sv-y { display: flex; flex-direction: column; justify-content: space-between; height: 6rem; font-size: .75rem; color: var(--color-ink-muted); text-align: end; }
+[data-server-board] .sv-chart svg { display: block; width: 100%; height: 6rem; overflow: visible; }
+[data-server-board] .sv-chart .sv-x { grid-column: 2; display: flex; justify-content: space-between; font-size: .75rem; color: var(--color-ink-muted); }
+[data-server-board] .sv-chart[data-tall] .sv-y, [data-server-board] .sv-chart[data-tall] svg { height: 9rem; }
+[data-server-board] .sv-legend { display: flex; flex-wrap: wrap; gap: .25rem .75rem; font-size: .75rem; color: var(--color-ink-muted); }
+[data-server-board] .sv-legend i { display: inline-block; width: .625rem; height: .625rem; margin-inline-end: .25rem; border-radius: 2px; background: var(--sv-c); vertical-align: -1px; }
+
+/* ── ডিস্ক — প্রতিটা আলাদা সারি ── */
+[data-server-board] .sv-dk { padding: .5625rem 0; border-top: 1px solid var(--color-border); }
+[data-server-board] .sv-dk:first-of-type { border-top: 0; }
+[data-server-board] .sv-dk .sv-h { display: flex; justify-content: space-between; gap: .5rem; font-size: .8125rem; }
+[data-server-board] .sv-meter { height: .5625rem; margin: .3125rem 0 .1875rem; border-radius: 9px; background: var(--sv-grid); overflow: hidden; }
+[data-server-board] .sv-meter i { display: block; height: 100%; border-radius: 9px; background: var(--sv-ok); }
+[data-server-board] .sv-meter i[data-state="warn"] { background: var(--sv-warn); }
+[data-server-board] .sv-meter i[data-state="bad"] { background: var(--sv-bad); }
+
+/* ── সারণি ── */
+[data-server-board] .sv-tbl { width: 100%; border-collapse: collapse; font-size: .8125rem; }
+[data-server-board] .sv-tbl th { padding: .4375rem .5rem; border-bottom: 1px solid var(--color-border); color: var(--color-ink-muted); font-weight: 500; text-align: start; }
+[data-server-board] .sv-tbl td { padding: .4375rem .5rem; border-bottom: 1px solid var(--color-border); vertical-align: top; overflow-wrap: anywhere; }
+[data-server-board] .sv-tbl td.sv-r, [data-server-board] .sv-tbl th.sv-r { text-align: end; font-variant-numeric: tabular-nums; }
+[data-server-board] .sv-wide { overflow-x: auto; }
+
+/* ── নামান ▾ — জাভাস্ক্রিপ্ট ছাড়া খোলে (details) ── */
+[data-server-board] .sv-menu { position: relative; }
+[data-server-board] .sv-menu summary {
+    display: inline-flex; align-items: center; gap: .25rem; min-height: 2rem; padding: .25rem .75rem; border-radius: .5rem;
+    border: 1px solid var(--color-border); background: var(--color-surface-card); font-size: .8125rem; cursor: pointer; list-style: none;
+}
+[data-server-board] .sv-menu summary::-webkit-details-marker { display: none; }
+[data-server-board] .sv-menu[open] > div {
+    position: absolute; inset-inline-end: 0; z-index: 20; min-width: 11rem; margin-top: .25rem; padding: .25rem;
+    border: 1px solid var(--color-border); border-radius: .5rem; background: var(--color-surface-card); box-shadow: 0 8px 24px rgb(0 0 0 / .14);
+}
+[data-server-board] .sv-menu a { display: block; padding: .4375rem .625rem; border-radius: .375rem; font-size: .8125rem; color: var(--color-ink); text-decoration: none; }
+[data-server-board] .sv-menu a:hover { background: var(--color-surface-hover); }
+
+[data-server-board] a.sv-src { color: inherit; text-decoration: none; }
+[data-server-board] a.sv-src:hover { text-decoration: underline; }
+
+@media (prefers-reduced-motion: reduce) {
+    [data-server-board] * { transition: none !important; }
+}

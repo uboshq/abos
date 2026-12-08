@@ -51,6 +51,8 @@ final class PageCss
         'journal' => 'resources/css/pages/journal.css',
         // ⭐ লগইনের কাচের কার্ড আর জলছাপ (মালিক, ২ ডিসেম্বর ২০২৬; [[auth/signin]])
         'signin' => 'resources/css/signin-glass.css',
+        // ⭐ সার্ভার ড্যাশবোর্ড (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা NEXUS samples/server-dashboard-7-dec)
+        'server' => 'resources/css/pages/server.css',
     ];
 
     /** @return list<string> রূপের ফাইল — থাকলে একটা, না থাকলে কিছু না */

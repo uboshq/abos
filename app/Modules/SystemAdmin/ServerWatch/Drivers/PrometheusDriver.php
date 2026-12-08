@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SystemAdmin\ServerWatch\Drivers;
 
 use App\Modules\SystemAdmin\ServerWatch\HostSpec;
+use App\Modules\SystemAdmin\ServerWatch\Measure;
 use App\Modules\SystemAdmin\ServerWatch\Reading;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -72,7 +73,7 @@ final class PrometheusDriver implements HostDriver
 
         $smart = $this->query('smartctl_device_smart_status');
         $out[] = is_array($smart) && $smart !== []
-            ? Reading::fact('sec.smart', min(array_map(fn (array $r) => (float) $r['value'], $smart)) >= 1 ? Reading::OK : Reading::BAD,
+            ? Reading::fact('sec.smart', min(array_map(fn (array $r) => Measure::of($r['value']), $smart)) >= 1 ? Reading::OK : Reading::BAD,
                 ['disks' => count($smart)])
             : Reading::unavailable('sec.smart', 'prometheus_no_series');
 
@@ -94,7 +95,7 @@ final class PrometheusDriver implements HostDriver
         $free = [];
 
         foreach ($avail as $row) {
-            $free[(string) ($row['metric']['mountpoint'] ?? '')] = (float) $row['value'];
+            $free[(string) ($row['metric']['mountpoint'] ?? '')] = Measure::of($row['value']);
         }
 
         $out = [];
@@ -104,12 +105,12 @@ final class PrometheusDriver implements HostDriver
             $mount = (string) ($row['metric']['mountpoint'] ?? '');
             $device = (string) ($row['metric']['device'] ?? $mount);
 
-            if ($mount === '' || isset($seen[$device]) || ! isset($free[$mount]) || (float) $row['value'] <= 0) {
+            if ($mount === '' || isset($seen[$device]) || ! isset($free[$mount]) || Measure::of($row['value']) <= 0) {
                 continue;
             }
 
             $seen[$device] = true;
-            $total = (float) $row['value'];
+            $total = Measure::of($row['value']);
             $detail = ['device' => $device, 'fs' => $row['metric']['fstype'] ?? null, 'path' => $mount];
             $out[] = Reading::measured('disk.used_bytes', $total - $free[$mount], 'B', $mount, $detail);
             $out[] = Reading::measured('disk.total_bytes', $total, 'B', $mount, $detail);
@@ -132,21 +133,21 @@ final class PrometheusDriver implements HostDriver
         $limit = [];
 
         foreach ($this->query('container_spec_memory_limit_bytes{name!=""}') ?? [] as $row) {
-            $limit[(string) ($row['metric']['name'] ?? '')] = (float) $row['value'];
+            $limit[(string) ($row['metric']['name'] ?? '')] = Measure::of($row['value']);
         }
 
         $cpu = [];
 
         foreach ($this->query('sum by (name) (rate(container_cpu_usage_seconds_total{name!=""}[5m])) * 100') ?? [] as $row) {
-            $cpu[(string) ($row['metric']['name'] ?? '')] = (float) $row['value'];
+            $cpu[(string) ($row['metric']['name'] ?? '')] = Measure::of($row['value']);
         }
 
-        $out = [Reading::measured('ctr.running', (float) count($memory))];
+        $out = [Reading::measured('ctr.running', Measure::of(count($memory)))];
 
         foreach ($memory as $row) {
             $name = (string) ($row['metric']['name'] ?? '');
             $detail = ['limit_bytes' => ($limit[$name] ?? 0) > 0 ? $limit[$name] : null, 'image' => $row['metric']['image'] ?? null];
-            $out[] = Reading::measured('ctr.mem_bytes', (float) $row['value'], 'B', $name, $detail);
+            $out[] = Reading::measured('ctr.mem_bytes', Measure::of($row['value']), 'B', $name, $detail);
 
             if (isset($cpu[$name])) {
                 $out[] = Reading::measured('ctr.cpu_percent', round($cpu[$name], 1), '%', $name);
@@ -164,9 +165,9 @@ final class PrometheusDriver implements HostDriver
             return Reading::unavailable($key, 'prometheus_unreachable');
         }
 
-        return $rows === [] || ! is_finite((float) $rows[0]['value'])
+        return $rows === [] || ! is_finite(Measure::of($rows[0]['value']))
             ? Reading::unavailable($key, 'prometheus_no_series')
-            : Reading::measured($key, round((float) $rows[0]['value'], $decimals), $unit);
+            : Reading::measured($key, round(Measure::of($rows[0]['value']), $decimals), $unit);
     }
 
     /**

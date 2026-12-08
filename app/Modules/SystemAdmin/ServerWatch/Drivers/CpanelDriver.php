@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SystemAdmin\ServerWatch\Drivers;
 
 use App\Modules\SystemAdmin\ServerWatch\HostSpec;
+use App\Modules\SystemAdmin\ServerWatch\Measure;
 use App\Modules\SystemAdmin\ServerWatch\Reading;
 use Closure;
 use Symfony\Component\Process\Process;
@@ -96,14 +97,14 @@ final class CpanelDriver implements HostDriver
 
         /* ⓘ lvecpu is per cent of one core and its maximum is the account's ceiling — shown as a share of that ceiling */
         $out[] = $cpu !== null && ($cpu['maximum'] ?? 0) > 0
-            ? Reading::measured('cpu.percent', round(100 * $cpu['usage'] / (float) $cpu['maximum'], 1), '%', '', ['scope' => 'account', 'limit_pct_of_core' => $cpu['maximum']])
+            ? Reading::measured('cpu.percent', round(100 * $cpu['usage'] / Measure::of($cpu['maximum']), 1), '%', '', ['scope' => 'account', 'limit_pct_of_core' => $cpu['maximum']])
             : Reading::unavailable('cpu.percent', 'uapi_no_limit');
 
         $ram = $usage['lvememphy'] ?? null;
 
         if ($ram !== null && ($ram['maximum'] ?? 0) > 0) {
             $out[] = Reading::measured('ram.used_bytes', $ram['usage'], 'B', '', ['scope' => 'account']);
-            $out[] = Reading::measured('ram.total_bytes', (float) $ram['maximum'], 'B', '', ['scope' => 'account']);
+            $out[] = Reading::measured('ram.total_bytes', Measure::of($ram['maximum']), 'B', '', ['scope' => 'account']);
         } else {
             $out[] = Reading::unavailable('ram.used_bytes', 'uapi_no_limit');
             $out[] = Reading::unavailable('ram.total_bytes', 'uapi_no_limit');
@@ -113,7 +114,7 @@ final class CpanelDriver implements HostDriver
 
         if ($disk !== null && ($disk['maximum'] ?? 0) > 0) {
             $out[] = Reading::measured('disk.used_bytes', $disk['usage'], 'B', 'account', ['scope' => 'account']);
-            $out[] = Reading::measured('disk.total_bytes', (float) $disk['maximum'], 'B', 'account', ['scope' => 'account']);
+            $out[] = Reading::measured('disk.total_bytes', Measure::of($disk['maximum']), 'B', 'account', ['scope' => 'account']);
         } else {
             $out[] = Reading::unavailable('disk.used_bytes', 'uapi_no_limit');
         }
@@ -148,8 +149,8 @@ final class CpanelDriver implements HostDriver
             }
 
             $out[(string) $row['id']] = [
-                'usage' => (float) $row['usage'],
-                'maximum' => is_numeric($row['maximum'] ?? null) ? (float) $row['maximum'] : null,
+                'usage' => Measure::of($row['usage']),
+                'maximum' => is_numeric($row['maximum'] ?? null) ? Measure::of($row['maximum']) : null,
             ];
         }
 

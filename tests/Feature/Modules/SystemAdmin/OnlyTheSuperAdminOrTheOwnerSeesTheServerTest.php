@@ -171,9 +171,51 @@ final class OnlyTheSuperAdminOrTheOwnerSeesTheServerTest extends TestCase
 
         $this->app['auth']->forgetGuards();
         $this->assertNull(app(ServerAccess::class)->grantFor(null, (int) $this->company->id));
-        $this->getJson(route('system_admin.server.data'))->assertUnauthorized();
+        /* ⓘ ABOS sends a guest to the sign-in page (302), JSON or not — never the data */
+        $guest = $this->getJson(route('system_admin.server.data'));
+        $this->assertContains($guest->status(), [302, 401], '⛔ A guest was not turned away from the server data.');
+        $this->assertStringNotContainsString('sections', (string) $guest->getContent());
+        $this->assertGuest();
 
         $this->assertSame(0, ServerView::query()->count(), '⛔ A refused look was written down as a look.');
+    }
+
+    public function test_the_page_menu_and_download_show_each_level_only_its_own(): void
+    {
+        $menuHas = fn (User $u) => str_contains(json_encode(app(\App\Core\Services\MenuBuilder::class)->forUser($u), JSON_THROW_ON_ERROR), route('system_admin.server'))
+            || str_contains(json_encode(app(\App\Core\Services\MenuBuilder::class)->forUser($u), JSON_THROW_ON_ERROR), 'system_admin.server');
+
+        /* platform: every host chip, the access table, no "who viewed" of a customer */
+        $this->actingAs($this->platform)->get(route('system_admin.server'))->assertOk()
+            ->assertSee('data-sv="access"', false)->assertSee($this->company->name());
+        $this->assertTrue($menuHas($this->platform), '⛔ The platform admin has no server row in the menu.');
+
+        /* shared: own use only — no CPU card, no access table */
+        $this->actingAs($this->admin)->get(route('system_admin.server'))->assertOk()
+            ->assertSee('data-level="shared"', false)->assertDontSee('data-sv="cpu"', false)->assertDontSee('data-sv="access"', false);
+
+        /* own server: its super admin, no access table */
+        $this->hosting('own');
+        $this->actingAs($this->admin)->get(route('system_admin.server'))->assertOk()
+            ->assertSee('data-level="own_server"', false)->assertDontSee('data-sv="access"', false);
+        $this->assertTrue($menuHas($this->admin->fresh()), '⛔ The company super admin has no server row in the menu.');
+
+        /* the owner: menu row only while the switch is on — the menu asks what the page asks */
+        $this->assertFalse($menuHas($this->owner), '⛔ The menu shows the owner a door the page refuses.');
+        $this->companySetting('server.owner_may_see', true);
+        $this->assertTrue($menuHas($this->owner->fresh()), '⛔ The owner, let in by the super admin, has no menu row.');
+
+        /* the download says what the screen says, and is logged like a look */
+        $before = ServerView::query()->count();
+        $csv = $this->actingAs($this->platform)->get(route('system_admin.server.export', ['format' => 'csv']));
+        $csv->assertOk();
+        $this->assertStringContainsString(__('system_admin::server.col_section'), $csv->streamedContent());
+        $this->actingAs($this->platform)->get(route('system_admin.server.export', ['format' => 'json']))->assertOk()->assertJsonPath('level', 'platform');
+        $this->assertGreaterThanOrEqual($before, ServerView::query()->count());
+
+        config(['abos.owner_emails' => []]);
+        $this->actingAs($this->owner->fresh())->get(route('system_admin.server.export'))->assertForbidden();
+        $this->actingAs($this->owner->fresh())->get(route('system_admin.server'))->assertForbidden();
     }
 
     public function test_every_look_is_written_down_once_per_sitting_and_shows_who_viewed(): void

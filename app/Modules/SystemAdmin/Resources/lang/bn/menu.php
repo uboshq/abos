@@ -7,6 +7,7 @@ return [
     'branches' => 'শাখা',
     'users' => 'ব্যবহারকারী',
     'ownership' => 'মালিকানা হস্তান্তর',
+    'server' => 'সার্ভার',
     'roles' => 'রোল ও অনুমতি',
     'financial_years' => 'অর্থবছর',
     'number_series' => 'ডকুমেন্ট নম্বর সিরিজ',

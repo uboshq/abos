@@ -101,7 +101,7 @@ final class Collector
             }
 
             $seconds = $previous->taken_at->diffInSeconds($at);
-            $delta = $reading->value - (float) $previous->number();
+            $delta = $reading->value - Measure::of($previous->number());
 
             if ($seconds <= 0 || $delta < 0) {
                 $out[] = Reading::unavailable($rateOf, 'counter_reset', $reading->subject);
@@ -110,7 +110,7 @@ final class Collector
             }
 
             $detail = array_intersect_key($reading->detail, ['scope' => true]) + ['over_seconds' => (int) $seconds];
-            $out[] = Reading::measured($rateOf, round($delta / $seconds * (float) ($reading->detail['factor'] ?? 1), 4),
+            $out[] = Reading::measured($rateOf, round($delta / $seconds * Measure::of(($reading->detail['factor'] ?? 1)), 4),
                 is_string($reading->detail['rate_unit'] ?? null) ? $reading->detail['rate_unit'] : null, $reading->subject, $detail);
         }
 

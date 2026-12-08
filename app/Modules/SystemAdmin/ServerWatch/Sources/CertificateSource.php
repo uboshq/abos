@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SystemAdmin\ServerWatch\Sources;
 
 use App\Core\Services\SettingsService;
+use App\Modules\SystemAdmin\ServerWatch\Measure;
 use App\Modules\SystemAdmin\ServerWatch\HostSpec;
 use App\Modules\SystemAdmin\ServerWatch\Reading;
 use Illuminate\Support\Carbon;
@@ -87,7 +88,7 @@ final class CertificateSource implements AppSource
         }
 
         $until = Carbon::createFromTimestamp((int) $parsed['validTo_time_t'], config('app.timezone'));
-        $days = (float) floor(Carbon::now()->diffInMinutes($until, false) / 1440);
+        $days = Measure::of(floor(Carbon::now()->diffInMinutes($until, false) / 1440));
 
         return Reading::measured('ssl.days', $days, 'd', $domain, [
             'until' => $until->toIso8601String(),

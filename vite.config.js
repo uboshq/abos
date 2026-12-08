@@ -25,7 +25,7 @@ export default defineConfig({
             input: [
                 'resources/css/base.css',
                 'resources/css/abos-look.css', 'resources/css/glass-look.css', 'resources/css/material-look.css', 'resources/css/blue-look.css', 'resources/css/navy-look.css', 'resources/css/fiori-look.css', 'resources/css/dynamic-look.css',
-                'resources/css/pages/counter.css', 'resources/css/copilot-page.css', 'resources/css/trade-voucher.css', 'resources/css/pages/journal.css', 'resources/css/signin-glass.css',
+                'resources/css/pages/counter.css', 'resources/css/copilot-page.css', 'resources/css/trade-voucher.css', 'resources/css/pages/journal.css', 'resources/css/signin-glass.css', 'resources/css/pages/server.css',
                 'resources/css/app.css',
                 'resources/js/app.js', 'resources/js/messenger-page.js', 'resources/js/meeting-page.js', 'resources/js/mail-page.js', 'resources/js/mail-admin.js', 'resources/js/mail-badge.js'],
             refresh: true,

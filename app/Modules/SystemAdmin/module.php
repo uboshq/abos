@@ -128,6 +128,13 @@ return [
              */
             ['label' => 'system_admin::menu.ownership', 'icon' => 'handover', 'route' => 'system_admin.ownership.show', 'section' => 'org', 'loose' => true, 'permission' => 'system_admin.ownership.transfer'],
             /*
+             * ⭐ সার্ভার ড্যাশবোর্ড (মালিক, ৭ ডিসেম্বর ২০২৬) — কেবল সুপার অ্যাডমিন বা মালিক। ⓘ চাবি একটা ঘর মাত্র (কোম্পানির
+             * সুপার অ্যাডমিনের হাতেই থাকে); আসল প্রশ্নটা `policy` — পাতার নিজের `authorize()`-এর হুবহু ([[ServerReadingPolicy]]),
+             * তাই মালিক (যাঁর ভূমিকা নেই, পরিচয় আছে) সুইচ চালু থাকলে মেনুতেও পান।
+             */
+            ['label' => 'system_admin::menu.server', 'icon' => 'server', 'route' => 'system_admin.server', 'section' => 'org', 'loose' => true,
+                'permission' => 'system_admin.ownership.transfer', 'policy' => ['seeTheServer', \App\Models\ServerReading::class]],
+            /*
              * ⭐ সপ্তম ভাগ "নিরীক্ষা" — কন্ট্রোল প্যানেলের পরিকল্পনা, দফা ১ — "৭টা ভাগে: … · নিরীক্ষা"; নমুনার কার্ড: "বদলের ইতিহাস · সইয়ের হিসাব · নোটিশ রেজিস্টার"।
              * ⓘ ভাগটা ভরে নোটিশের দুই রিপোর্টে (নিচে `reports`, `section => audit`)। ⛔ বদলের ইতিহাসের মেনু-সারি এখানে নয়: পর্দাটা
              * Governance-এর, আর এক পর্দা এক মালিক (নিচের নোট) — দুই মেনুতে বসালে সুইচের চাবি জোড়া পড়ে আর সারির চাবি রুটের চাবির

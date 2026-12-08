@@ -389,6 +389,17 @@ final class TheServerWatchSaysOnlyWhatTheServerGivesTest extends TestCase
         $this->assertArrayHasKey('offsite', $self['sections']['backups']);
         $this->assertCount(2, $self['hosts']);
 
+        /* ⭐ the page draws every section from these readings — and says "not given" with words where the server gives nothing */
+        $platform = \App\Models\User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $page = $this->actingAs($platform)->get(route('system_admin.server', ['range' => '1h']))->assertOk();
+        foreach (['cpu', 'ram', 'temp', 'disks', 'uptime', 'containers', 'last-backup', 'web', 'network', 'io', 'database', 'backups', 'domains', 'security', 'app', 'access'] as $section) {
+            $page->assertSee('data-sv="'.$section.'"', false);
+        }
+        $page->assertSee('data-disk="app"', false)->assertSee(__('system_admin::server.ui.not_given'))
+            ->assertSee(__('system_admin::server.reason.not_measured_yet'));
+        $this->actingAs($platform)->get(route('system_admin.server', ['host' => 'mac']))->assertOk()
+            ->assertSee(__('system_admin::server.reason.prometheus_no_series'));
+
         /* ⓘ Prometheus down → every figure says so, and it is asked only once */
         $this->prometheusDown = true;
         $this->prometheusAsked = 0;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\SystemAdmin\ServerWatch\Sources;
 
 use App\Modules\SystemAdmin\ServerWatch\HostSpec;
+use App\Modules\SystemAdmin\ServerWatch\Measure;
 use App\Modules\SystemAdmin\ServerWatch\Reading;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -42,16 +43,16 @@ final class DatabaseSource implements AppSource
             $out[] = Reading::fact('db.version', Reading::INFO, ['text' => (string) ($version[0]->v ?? '')]);
 
             $size = DB::select('SELECT COALESCE(SUM(data_length + index_length), 0) AS bytes FROM information_schema.tables WHERE table_schema = ?', [$schema]);
-            $out[] = Reading::measured('db.size_bytes', (float) ($size[0]->bytes ?? 0), 'B', $schema);
+            $out[] = Reading::measured('db.size_bytes', Measure::of(($size[0]->bytes ?? 0)), 'B', $schema);
 
             $status = [];
 
             foreach (DB::select('SHOW GLOBAL STATUS WHERE Variable_name IN ('.implode(',', array_fill(0, count(self::STATUS), '?')).')', self::STATUS) as $row) {
-                $status[(string) $row->Variable_name] = (float) $row->Value;
+                $status[(string) $row->Variable_name] = Measure::of($row->Value);
             }
 
             $max = DB::select("SHOW VARIABLES LIKE 'max_connections'");
-            $limit = isset($max[0]->Value) ? (float) $max[0]->Value : null;
+            $limit = isset($max[0]->Value) ? Measure::of($max[0]->Value) : null;
         } catch (Throwable $e) {
             return [...$out, Reading::unavailable('db.connections', 'db_status_denied', '', ['error' => mb_substr($e->getMessage(), 0, 160)])];
         }
@@ -96,7 +97,7 @@ final class DatabaseSource implements AppSource
             $pending = array_values(array_diff($files, $ran));
 
             return Reading::fact('db.migrations_pending', $pending === [] ? Reading::OK : Reading::BAD,
-                ['files' => count($files), 'ran' => count($ran), 'first_pending' => $pending[0] ?? null], '', (float) count($pending));
+                ['files' => count($files), 'ran' => count($ran), 'first_pending' => $pending[0] ?? null], '', Measure::of(count($pending)));
         } catch (Throwable) {
             return Reading::unavailable('db.migrations_pending', 'db_status_denied');
         }

@@ -237,7 +237,9 @@ class MoneyIsNeverAFloatTest extends TestCase
     private const BOARD_FIGURES = 'বোর্ডের দেখানো অঙ্ক — ভাগ, বৃদ্ধি %, চার্টের মাপ, ছোট করে দেখানো টাকা (৳ লাখ/কোটি); জমা বা পোস্ট হয় না, সমান-কিনা মেলানো হয় না';
 
     private const FLOAT_IS_DELIBERATE = [
-        'app/Modules/Mail/Http/Controllers/MailAdminController.php' => 'মেইলবক্সের জায়গার যোগ MB থেকে GB — দেখানোর মাপ, টাকা নয়',
+        // ⭐ সার্ভার ড্যাশবোর্ড (মালিক, ৭ ডিসেম্বর ২০২৬) — সব মাপ এক ফাইলে সংখ্যা হয়; ১৩টা ফাইলের বদলে একটা সারি
+        'app/Modules/SystemAdmin/ServerWatch/Measure.php' => 'সার্ভারের মাপ — CPU %, বাইট, °C, সেকেন্ড, Mbps; খাতা, মজুদ বা বিলে কখনো যায় না',
+        'app/Modules/Mail/Http/Controllers/MailAdminController.php' =>'মেইলবক্সের জায়গার যোগ MB থেকে GB — দেখানোর মাপ, টাকা নয়',
         'app/Modules/Mail/Services/CpanelMailHost.php' => 'মেইলবক্সের ব্যবহৃত জায়গা (MB) — সার্ভারের মাপ, টাকা নয়',
         'app/Modules/Mail/Resources/views/admin/index.blade.php' => 'মেইলবক্সের জায়গা GB-তে আর ভরা % — দেখানোর মাপ, টাকা নয়',
         // ⭐ বার্তা ও কল (মালিক "ok", ২১ নভেম্বর ২০২৬) — টাকা বা পরিমাণ নয়; কোথাও জমা, খাতা বা মেলানোয় যায় না

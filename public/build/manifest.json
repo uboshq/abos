@@ -128,6 +128,15 @@
     "src": "resources/css/pages/journal.css",
     "isEntry": true
   },
+  "resources/css/pages/server.css": {
+    "file": "assets/server-DBwL-xNF.css",
+    "name": "server",
+    "names": [
+      "server.css"
+    ],
+    "src": "resources/css/pages/server.css",
+    "isEntry": true
+  },
   "resources/css/signin-glass.css": {
     "file": "assets/signin-glass-DnTGjxRD.css",
     "name": "signin-glass",

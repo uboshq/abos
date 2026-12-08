@@ -7,6 +7,7 @@ return [
     'branches' => 'Branches',
     'users' => 'Users',
     'ownership' => 'Transfer ownership',
+    'server' => 'Server',
     'roles' => 'Roles & Permissions',
     'financial_years' => 'Financial Years',
     'number_series' => 'Document Number Series',

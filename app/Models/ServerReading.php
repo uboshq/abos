@@ -47,6 +47,6 @@ class ServerReading extends Model
 
     public function number(): ?float
     {
-        return $this->value === null ? null : (float) $this->value;
+        return $this->value === null ? null : \App\Modules\SystemAdmin\ServerWatch\Measure::of($this->value);
     }
 }

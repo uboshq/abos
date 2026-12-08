@@ -124,7 +124,7 @@ final class ServerBoard
 
         return [
             'percent' => $this->item($one('cpu.percent'), 'cpu.percent'),
-            'peak_24h' => $peak === null ? null : round((float) $peak, 1),
+            'peak_24h' => $peak === null ? null : round(Measure::of($peak), 1),
             'model' => $this->item($one('cpu.model'), 'cpu.model'),
             'cores' => $this->item($one('cpu.cores'), 'cpu.cores'),
             'ghz' => $this->item($one('cpu.ghz'), 'cpu.ghz'),
@@ -151,7 +151,7 @@ final class ServerBoard
         ];
 
         if ($used?->number() !== null && $total?->number() !== null) {
-            $out['judged'] = $this->lines->ram((float) $used->number(), (float) $total->number());
+            $out['judged'] = $this->lines->ram(Measure::of($used->number()), Measure::of($total->number()));
         }
 
         return $out;
@@ -167,7 +167,7 @@ final class ServerBoard
         $item = $this->item($reading, 'temp.cpu_c');
 
         if ($reading?->number() !== null) {
-            $judged = $this->lines->temperature((float) $reading->number());
+            $judged = $this->lines->temperature(Measure::of($reading->number()));
             $item['state'] = $judged['state'];
             $item['band'] = $judged['band'];
             $item['band_text'] = __('system_admin::server.band.'.$judged['band']);
@@ -201,18 +201,18 @@ final class ServerBoard
                 continue;
             }
 
-            $judged = $this->lines->disk((float) $used->number(), (float) $total->number());
+            $judged = $this->lines->disk(Measure::of($used->number()), Measure::of($total->number()));
             $label = is_array($labels[$host->code.':'.$used->subject] ?? null) ? $labels[$host->code.':'.$used->subject] : [];
             $rows[] = [
                 'subject' => $used->subject,
                 'name' => trim((string) ($label['name'] ?? '')) !== '' ? (string) $label['name'] : ($used->subject === 'account' ? __('system_admin::server.disk_account') : $used->subject),
                 'use' => trim((string) ($label['use'] ?? '')),
-                'used' => (float) $used->number(),
-                'total' => (float) $total->number(),
+                'used' => Measure::of($used->number()),
+                'total' => Measure::of($total->number()),
                 'percent' => $judged['percent'],
                 'state' => $judged['state'],
                 'scope' => $used->detail['scope'] ?? 'host',
-                'full_in_days' => $this->daysToFull($host, $used->subject, (float) $total->number()),
+                'full_in_days' => $this->daysToFull($host, $used->subject, Measure::of($total->number())),
             ];
         }
 
@@ -250,7 +250,7 @@ final class ServerBoard
         }
 
         $xs = $points->map(fn (ServerReading $p) => $first->diffInSeconds($p->taken_at) / 86400)->all();
-        $ys = $points->map(fn (ServerReading $p) => (float) $p->number())->all();
+        $ys = $points->map(fn (ServerReading $p) => Measure::of($p->number()))->all();
         $n = count($xs);
         $mx = array_sum($xs) / $n;
         $my = array_sum($ys) / $n;
@@ -263,7 +263,7 @@ final class ServerBoard
         }
 
         $slope = $den > 0 ? $num / $den : 0.0;
-        $left = $total - (float) end($ys);
+        $left = $total - Measure::of(end($ys));
 
         return $slope > 0 ? (int) ceil($left / $slope) : null;
     }
@@ -287,9 +287,9 @@ final class ServerBoard
             'running' => $this->item($running, 'ctr.running'),
             'rows' => $many('ctr.mem_bytes')->map(fn (ServerReading $r) => [
                 'name' => $r->subject,
-                'mem' => (float) $r->number(),
+                'mem' => Measure::of($r->number()),
                 'limit' => $r->detail['limit_bytes'] ?? null,
-                'cpu' => isset($cpu[$r->subject]) ? (float) $cpu[$r->subject]->number() : null,
+                'cpu' => isset($cpu[$r->subject]) ? Measure::of($cpu[$r->subject]->number()) : null,
             ])->sortByDesc('mem')->values()->all(),
         ];
     }
@@ -303,7 +303,7 @@ final class ServerBoard
     {
         return [
             'version' => $this->item($one('db.version'), 'db.version'),
-            'sizes' => $many('db.size_bytes')->map(fn (ServerReading $r) => ['name' => $r->subject, 'bytes' => (float) $r->number()])->all(),
+            'sizes' => $many('db.size_bytes')->map(fn (ServerReading $r) => ['name' => $r->subject, 'bytes' => Measure::of($r->number())])->all(),
             'connections' => $this->item($one('db.connections'), 'db.connections'),
             'cache_hit' => $this->item($one('db.cache_hit_pct'), 'db.cache_hit_pct'),
             'slow_per_hour' => $this->item($one('db.slow_per_hour'), 'db.slow_per_hour'),
@@ -321,7 +321,7 @@ final class ServerBoard
     {
         return [
             'last' => $this->item($one('backup.last'), 'backup.last'),
-            'dumps' => $many('backup.dump')->map(fn (ServerReading $r) => ['file' => $r->subject, 'bytes' => (float) $r->number(), 'at' => $r->detail['at'] ?? null])
+            'dumps' => $many('backup.dump')->map(fn (ServerReading $r) => ['file' => $r->subject, 'bytes' => Measure::of($r->number()), 'at' => $r->detail['at'] ?? null])
                 ->sortByDesc('at')->values()->all(),
             'log' => $this->item($one('backup.log', 'backup.log'), 'backup.log'),
             'offsite' => $this->item($one('backup.offsite', 'receipt'), 'backup.offsite'),
@@ -345,14 +345,14 @@ final class ServerBoard
             $item = $this->item($r, 'ssl.days');
 
             if ($r->number() !== null) {
-                $item['state'] = $this->lines->certificate((float) $r->number());
+                $item['state'] = $this->lines->certificate(Measure::of($r->number()));
             }
 
             $share = $up[$r->subject] ?? null;
 
             return ['domain' => $r->subject, 'ssl' => $item,
-                'answers' => isset($answers[$r->subject]) ? (float) $answers[$r->subject]->number() === 1.0 : null,
-                'uptime_30d' => $share === null ? null : round(100 * (float) $share->getAttribute('share'), 2),
+                'answers' => isset($answers[$r->subject]) ? Measure::of($answers[$r->subject]->number()) === 1.0 : null,
+                'uptime_30d' => $share === null ? null : round(100 * Measure::of($share->getAttribute('share')), 2),
                 'checks_30d' => $share === null ? 0 : (int) $share->getAttribute('n')];
         })->values()->all();
     }
@@ -395,7 +395,7 @@ final class ServerBoard
 
             foreach ($points as $p) {
                 $slot = intdiv($p->taken_at->getTimestamp(), $bucket) * $bucket;
-                $buckets[$slot][] = (float) $p->number();
+                $buckets[$slot][] = Measure::of($p->number());
             }
 
             $out[$key] = array_map(
@@ -421,7 +421,7 @@ final class ServerBoard
 
         if ($self !== null) {
             $share = ServerReading::query()->ofHost($self->code)->where('key', 'site.up')->where('taken_at', '>=', Carbon::now()->subDays(30))->avg('value');
-            $service = $share === null ? null : round(100 * (float) $share, 2);
+            $service = $share === null ? null : round(100 * Measure::of($share), 2);
             $last = ServerReading::query()->ofHost($self->code)->where('key', 'backup.last')->orderByDesc('taken_at')->first();
             $backup = $last === null ? null : ['state' => $last->state, 'at' => $last->detail['at'] ?? null];
         }
