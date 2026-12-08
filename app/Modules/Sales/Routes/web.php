@@ -63,6 +63,10 @@ Route::middleware('auth')->prefix('sales')->group(function () {
      */
     Route::prefix('pos')->name('pos.')->group(function () {
         Route::get('/', [PosController::class, 'index'])->name('index');
+
+        // ⭐ কাউন্টার খোলা — নমুনার পর্দা ১ (মালিকের ok, ৮ ডিসেম্বর ২০২৬): চার ধাপ, না-দেখে গোনা, যিনি টাকা দিলেন তাঁর পিন
+        Route::get('/open', [\App\Modules\Sales\Http\Controllers\CounterOpenController::class, 'show'])->name('open');
+        Route::post('/open', [\App\Modules\Sales\Http\Controllers\CounterOpenController::class, 'store'])->name('open.store');
         Route::post('/', [PosController::class, 'checkout'])->name('checkout');
         Route::get('/lookup', [PosController::class, 'lookup'])->name('lookup');
 
