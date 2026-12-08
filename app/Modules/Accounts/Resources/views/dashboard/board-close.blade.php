@@ -18,7 +18,7 @@
     <section data-acc-timeline style="grid-column: span 2; {{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-6366f1)">
         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; flex-wrap: wrap">
             <h2 style="margin: 0; font-size: 1.0625rem; font-weight: 800">{{ __('accounts::board.r4.timeline', ['month' => __('accounts::board.months')[$c['month']]]) }}</h2>
-            <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)"><b style="color: var(--color-dash-10b981)">■</b> {{ __('accounts::board.r4.done') }} &nbsp; <b style="color: var(--color-dash-f59e0b)">■</b> {{ __('accounts::board.r4.doing') }} &nbsp; <b style="color: var(--color-dash-cbd5e1)">■</b> {{ __('accounts::board.r4.todo') }} &nbsp; <b style="color: var(--color-dash-ef4444)">|</b> {{ __('accounts::board.r4.target', ['n' => $target]) }}</span>
+            <span style="font-size: 0.75rem; color: var(--color-dash-4b5563)"><b style="color: var(--color-dash-text-10b981)">■</b> {{ __('accounts::board.r4.done') }} &nbsp; <b style="color: var(--color-dash-text-f59e0b)">■</b> {{ __('accounts::board.r4.doing') }} &nbsp; <b style="color: var(--color-dash-text-cbd5e1)">■</b> {{ __('accounts::board.r4.todo') }} &nbsp; <b style="color: var(--color-dash-ef4444)">|</b> {{ __('accounts::board.r4.target', ['n' => $target]) }}</span>
         </div>
         <div style="display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.375rem 0.75rem; font-size: 0.75rem; align-items: center">
             <span></span>
@@ -26,7 +26,7 @@
             @foreach ($c['steps'] as $s)
                 @php
                     $state = $s['done'] ? 'done' : ($s['key'] === 'locked' ? 'todo' : 'doing');
-                    $paint = ['done' => 'var(--color-dash-10b981)', 'doing' => 'var(--color-dash-f59e0b)', 'todo' => 'var(--color-dash-cbd5e1)'][$state];
+                    $paint = ['done' => 'var(--color-dash-text-10b981)', 'doing' => 'var(--color-dash-text-f59e0b)', 'todo' => 'var(--color-dash-text-cbd5e1)'][$state];
                     $w = $state === 'todo' ? 1 : min($span, max(1, $c['day']));
                 @endphp
                 <a href="{{ $s['href'] }}" style="font-weight: 600; color: var(--color-dash-111827); text-decoration: none">{{ __('accounts::board.close.step.'.$s['key']) }}</a>
@@ -44,7 +44,7 @@
             @if (\Illuminate\Support\Facades\Route::has('accounts.reconciliation.index'))<a href="{{ route('accounts.reconciliation.index') }}" style="font-size: 0.8125rem; font-weight: 600">{{ __('accounts::board.r4.go') }}</a>@endif
         </div>
         @forelse ($banks as $b)
-            @php $chip = $b['statement'] === null ? 'var(--color-dash-94a3b8)' : ($b['unmatched'] === 0 ? 'var(--color-dash-10b981)' : ($b['unmatched'] > 5 ? 'var(--color-dash-ef4444)' : 'var(--color-dash-f59e0b)')); @endphp
+            @php $chip = $b['statement'] === null ? 'var(--color-dash-text-94a3b8)' : ($b['unmatched'] === 0 ? 'var(--color-dash-text-10b981)' : ($b['unmatched'] > 5 ? 'var(--color-dash-ef4444)' : 'var(--color-dash-text-f59e0b)')); @endphp
             <div data-acc-bank style="display: flex; flex-direction: column; gap: 0.3125rem; padding: 0.5rem 0; border-top: 1px solid var(--color-dash-f1f2f7)">
                 <span style="display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.8125rem"><b style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ $b['name'] }}</b><span style="flex: none; font-size: 0.75rem; font-weight: 700; color: var(--color-dash-ffffff); background: {{ $chip }}; border-radius: 999px; padding: 1px 0.5625rem">{{ $b['statement'] === null ? __('accounts::board.r4.no_statement') : ($b['unmatched'] === 0 ? __('accounts::board.r4.matched') : __('accounts::board.r4.left', ['n' => $b['unmatched']])) }}</span></span>
                 <span style="display: flex; height: 0.625rem; border-radius: 999px; overflow: hidden; background: var(--color-dash-eef0f6)"><span style="width: {{ $b['pct'] ?? 0 }}%; background: linear-gradient(90deg, var(--color-dash-3b82f6), var(--color-dash-06b6d4))"></span></span>

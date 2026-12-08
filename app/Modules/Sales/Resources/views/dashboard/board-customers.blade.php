@@ -24,7 +24,7 @@
     <section data-sales-retention style="{{ $card }} gap: 0.5rem; border-top: 0.3125rem solid var(--color-dash-10b981)">
         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem">
             <h2 style="margin: 0; font-size: 1rem; font-weight: 700">{{ __('sales::board.r4.retention') }}</h2>
-            @if ($r['kept'] !== null)<span style="font-size: 0.8125rem; font-weight: 800; color: var(--color-dash-059669)">{{ __('sales::board.r4.kept', ['n' => $r['kept']]) }}</span>@endif
+            @if ($r['kept'] !== null)<span style="font-size: 0.8125rem; font-weight: 800; color: var(--color-dash-text-059669)">{{ __('sales::board.r4.kept', ['n' => $r['kept']]) }}</span>@endif
         </div>
         <div style="display: flex; align-items: flex-end; gap: 0.5rem; height: 9.375rem; border-bottom: 1px solid var(--color-dash-e5e7f0)">
             @foreach ($r['months'] as $i => $m)
@@ -50,11 +50,11 @@
         @else
             <div style="display: grid; grid-template-columns: 4rem minmax(0, 1fr) 2.5rem 3.375rem; gap: 0.5rem; font-size: 0.625rem; color: var(--color-dash-6b7280)"><span>{{ __('sales::board.r4.sr') }}</span><span>{{ __('sales::board.r4.effectiveness') }}</span><span></span><span style="text-align: right">{{ __('sales::board.r4.dso') }}</span></div>
             @foreach ($cei['rows'] as $c)
-                @php $ink = $c['pct'] >= 85 ? 'var(--color-dash-16a34a)' : ($c['pct'] >= 70 ? 'var(--color-dash-d97706)' : 'var(--color-dash-dc2626)'); @endphp
+                @php $ink = $c['pct'] >= 85 ? 'var(--color-dash-16a34a)' : ($c['pct'] >= 70 ? 'var(--color-dash-d97706)' : 'var(--color-dash-dc2626)'); $inkText = $c['pct'] >= 85 ? 'var(--color-dash-text-16a34a)' : ($c['pct'] >= 70 ? 'var(--color-dash-text-d97706)' : 'var(--color-dash-dc2626)'); @endphp
                 <div data-cei-row style="display: grid; grid-template-columns: 4rem minmax(0, 1fr) 2.5rem 3.375rem; gap: 0.5rem; align-items: center; font-size: 0.75rem">
                     <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ $c['name'] }}</span>
                     <span style="position: relative; display: block; height: 0.75rem; border-radius: 999px; background: var(--color-dash-f1f2f7)"><span style="position: absolute; left: 0; top: 0; height: 0.75rem; width: {{ $c['pct'] }}%; background: {{ $ink }}; border-radius: 999px"></span><span style="position: absolute; left: 85%; top: -2px; width: 2px; height: 1rem; background: var(--color-dash-111827)"></span></span>
-                    <b style="text-align: right; color: {{ $ink }}">{{ $c['pct'] }}%</b><span style="text-align: right; color: var(--color-dash-4b5563)">{{ $c['dso'] === null ? '—' : __('sales::board.r4.days', ['n' => $c['dso']]) }}</span>
+                    <b style="text-align: right; color: {{ $inkText }}">{{ $c['pct'] }}%</b><span style="text-align: right; color: var(--color-dash-4b5563)">{{ $c['dso'] === null ? '—' : __('sales::board.r4.days', ['n' => $c['dso']]) }}</span>
                 </div>
             @endforeach
             <span style="font-size: 0.6875rem; color: var(--color-dash-6b7280)">{{ __('sales::board.r4.cei_note') }}</span>

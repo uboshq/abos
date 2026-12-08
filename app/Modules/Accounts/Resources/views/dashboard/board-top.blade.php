@@ -6,9 +6,9 @@
 @php
     $paint = [
         'urgent' => ['bg' => 'linear-gradient(145deg, var(--color-dash-fb7185) 0%, var(--color-dash-e11d48) 45%, var(--color-dash-9f1239) 100%)', 'glow' => 'var(--color-dash-225-29-72-a35)', 'ink' => 'var(--color-dash-dc2626)'],
-        'today' => ['bg' => 'linear-gradient(145deg, var(--color-dash-fdba74) 0%, var(--color-dash-f97316) 45%, var(--color-dash-c2410c) 100%)', 'glow' => 'var(--color-dash-249-115-22-a33)', 'ink' => 'var(--color-dash-ea580c)'],
-        'week' => ['bg' => 'linear-gradient(145deg, var(--color-dash-fcd34d) 0%, var(--color-dash-f59e0b) 45%, var(--color-dash-b45309) 100%)', 'glow' => 'var(--color-dash-245-158-11-a32)', 'ink' => 'var(--color-dash-ca8a04)'],
-        'ok' => ['bg' => 'linear-gradient(145deg, var(--color-dash-6ee7b7) 0%, var(--color-dash-10b981) 45%, var(--color-dash-047857) 100%)', 'glow' => 'var(--color-dash-16-185-129-a32)', 'ink' => 'var(--color-dash-16a34a)'],
+        'today' => ['bg' => 'linear-gradient(145deg, var(--color-dash-fdba74) 0%, var(--color-dash-f97316) 45%, var(--color-dash-c2410c) 100%)', 'glow' => 'var(--color-dash-249-115-22-a33)', 'ink' => 'var(--color-dash-text-ea580c)'],
+        'week' => ['bg' => 'linear-gradient(145deg, var(--color-dash-fcd34d) 0%, var(--color-dash-f59e0b) 45%, var(--color-dash-b45309) 100%)', 'glow' => 'var(--color-dash-245-158-11-a32)', 'ink' => 'var(--color-dash-text-ca8a04)'],
+        'ok' => ['bg' => 'linear-gradient(145deg, var(--color-dash-6ee7b7) 0%, var(--color-dash-10b981) 45%, var(--color-dash-047857) 100%)', 'glow' => 'var(--color-dash-16-185-129-a32)', 'ink' => 'var(--color-dash-text-16a34a)'],
     ];
     $word = fn (string $k) => \Illuminate\Support\Facades\Lang::has('accounts::board.p.'.$k) ? __('accounts::board.p.'.$k) : '';
     $c = $close;
@@ -23,9 +23,9 @@
             <h2 style="margin: 0; font-size: 1.1875rem; font-weight: 800">{{ __('accounts::board.p.title') }}</h2>
             <span style="font-size: 0.8125rem; color: var(--color-dash-4b5563)">
                 <b style="color: var(--color-dash-dc2626)">●</b> {{ __('accounts::board.sev.urgent') }} &nbsp;
-                <b style="color: var(--color-dash-ea580c)">●</b> {{ __('accounts::board.sev.today_long') }} &nbsp;
-                <b style="color: var(--color-dash-ca8a04)">●</b> {{ __('accounts::board.sev.week') }} &nbsp;
-                <b style="color: var(--color-dash-16a34a)">●</b> {{ __('accounts::board.sev.ok') }}
+                <b style="color: var(--color-dash-text-ea580c)">●</b> {{ __('accounts::board.sev.today_long') }} &nbsp;
+                <b style="color: var(--color-dash-text-ca8a04)">●</b> {{ __('accounts::board.sev.week') }} &nbsp;
+                <b style="color: var(--color-dash-text-16a34a)">●</b> {{ __('accounts::board.sev.ok') }}
             </span>
         </div>
         <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem">

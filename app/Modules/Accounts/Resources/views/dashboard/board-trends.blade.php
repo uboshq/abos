@@ -46,10 +46,11 @@
         @forelse ($bullets as $b)
             @php
                 $c = $b['pct'] === null ? 'var(--color-dash-f59e0b)' : ($b['pct'] > 10 ? 'var(--color-dash-ef4444)' : ($b['pct'] > 0 ? 'var(--color-dash-f59e0b)' : 'var(--color-dash-6366f1)'));
+                $cText = $b['pct'] === null ? 'var(--color-dash-text-f59e0b)' : ($b['pct'] > 10 ? 'var(--color-dash-ef4444)' : ($b['pct'] > 0 ? 'var(--color-dash-text-f59e0b)' : 'var(--color-dash-text-6366f1)')); // ⓘ লেখার রং (৮ ডিসেম্বর ২০২৬)
                 $w = bccomp($b['last'], '0', 4) > 0 ? min(100, round((float) $b['now'] / (float) $b['last'] * 75)) : 100;
             @endphp
             <div data-bullet style="display: flex; flex-direction: column; gap: 3px">
-                <span style="display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ $b['name'] }}</span><b style="flex: none; color: {{ $c }}">{{ $b['pct'] === null ? __('accounts::board.r5.new') : ($b['pct'] > 0 ? '▲ ' : ($b['pct'] < 0 ? '▼ ' : '— ')).abs($b['pct']).'%' }}</b></span>
+                <span style="display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.75rem"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ $b['name'] }}</span><b style="flex: none; color: {{ $cText }}">{{ $b['pct'] === null ? __('accounts::board.r5.new') : ($b['pct'] > 0 ? '▲ ' : ($b['pct'] < 0 ? '▼ ' : '— ')).abs($b['pct']).'%' }}</b></span>
                 <span title="{{ $short($b['now']) }} · {{ $short($b['last']) }}" style="position: relative; height: 0.875rem; border-radius: 0.375rem; background: linear-gradient(90deg, var(--color-dash-eef0f6) 0 60%, var(--color-dash-e2e5ef) 60% 90%, var(--color-dash-d6dae6) 90% 100%)">
                     <span style="position: absolute; left: 0; top: 3px; height: 0.5rem; width: {{ $w }}%; background: {{ $c }}; border-radius: 0.25rem"></span>
                     @if (bccomp($b['last'], '0', 4) > 0)<span style="position: absolute; left: 75%; top: -2px; width: 3px; height: 1.125rem; background: var(--color-dash-111827); border-radius: 2px"></span>@endif
