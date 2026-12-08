@@ -81,11 +81,26 @@ class PosController extends Controller implements HasMiddleware
      *
      * কারণটা `EveryListScreenPaginatesTest`-এর ছাড়ের তালিকাতেও আছে।
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $warehouse = $this->warehouse($request);
 
-        return view('sales::pos.index', [
+        /*
+         * ⭐ কাউন্টার মোডে নমুনার বিক্রির পর্দা (মালিকের ok, ৮ ডিসেম্বর ২০২৬; নমুনা-২ পর্দা ২)।
+         * ⛔ শিফট খোলা না থাকলে বিক্রি নয় — আগে কাউন্টার খোলা ([[CounterOpenController]]), কারণ ড্রয়ারের দায় কারও নামে থাকতেই হবে।
+         * ⓘ অফিসের সাধারণ পর্দা (কাউন্টার মোড ছাড়া) আগের মতোই।
+         */
+        $shift = null;
+        if (\App\Core\Support\CounterMode::wanted()) {
+            $shift = app(\App\Modules\Sales\Services\ShiftService::class)->openFor((int) $request->user()->id);
+
+            if ($shift === null) {
+                return redirect()->route('sales.pos.open', ['counter' => 1]);
+            }
+        }
+
+        return view($shift !== null ? 'sales::pos.counter' : 'sales::pos.index', [
+            'shift' => $shift,
             'menu' => $this->menu->forUser($request->user()),
             'products' => $this->catalogue($warehouse),
             'customers' => Customer::query()->inViewedBranch()->active()->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn']),
@@ -150,6 +165,17 @@ class PosController extends Controller implements HasMiddleware
              */
             'awaitingApproval' => $this->awaitingApproval($request),
         ]);
+    }
+
+    /**
+     * ⓘ কাউন্টার মোডে থাকলে ফেরার ঠিকানাতেও কাউন্টার মোড — নাহলে বিক্রির পরে মেনু-বারসহ অফিসের পর্দা খুলে যেত।
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private function stay(array $params = []): array
+    {
+        return \App\Core\Support\CounterMode::wanted() ? [...$params, \App\Core\Support\CounterMode::PARAM => 1] : $params;
     }
 
     /** ঠিকানায় বলা খসড়াটা — থাকলে, আর সেটা এখনো খসড়া হলে। */
@@ -327,7 +353,7 @@ class PosController extends Controller implements HasMiddleware
          */
         // ⭐ ছাপা নতুন ট্যাবে, POS খালি হয়ে পরের ক্রেতার জন্য (মালিক, ২৩ নভেম্বর ২০২৬; [[print-tab.js]], [[x-ui.print-ready]])
         return redirect()
-            ->route('sales.pos.index')
+            ->route('sales.pos.index', $this->stay())
             ->with('saved', __('sales::message.pos_done', [
                 'no' => $result['invoice']->document_no,
                 'change' => Money::format($result['change']),
@@ -442,7 +468,7 @@ class PosController extends Controller implements HasMiddleware
         $invoice = $this->pos->park($data, $data['lines']);
 
         return redirect()
-            ->route('sales.pos.index')
+            ->route('sales.pos.index', $this->stay())
             ->with('saved', __('sales::message.pos_parked', ['no' => $invoice->document_no]));
     }
 
@@ -465,7 +491,7 @@ class PosController extends Controller implements HasMiddleware
         $resumed = $this->pos->resume($invoice);
 
         return redirect()
-            ->route('sales.pos.index', ['resume' => $resumed->id])
+            ->route('sales.pos.index', $this->stay(['resume' => $resumed->id]))
             ->with('saved', __('sales::message.pos_resumed', ['no' => $resumed->document_no]));
     }
 
@@ -536,7 +562,7 @@ class PosController extends Controller implements HasMiddleware
         $result = $this->pos->takeBack($data, $data['lines']);
 
         return redirect()
-            ->route('sales.pos.index')
+            ->route('sales.pos.index', $this->stay())
             ->with('status', __('sales::message.pos_returned', [
                 'no' => $result['return']->document_no,
                 'amount' => Money::format((string) $result['return']->total, 2),
@@ -654,7 +680,7 @@ class PosController extends Controller implements HasMiddleware
 
         return Product::query()->soldInViewedBranch()
             ->active()
-            ->with('unit')
+            ->with(['unit', 'categoryRow'])
             ->select('inv_products.*')
             // ⓘ বিক্রয়যোগ্য মজুদের একটাই সূত্রে — মেয়াদ পেরোনো লট বাদ ([[StockService::availableSql()]], মজুদ M27)
             ->selectSub($sum(StockService::availableSql()), 'available_total')
@@ -673,6 +699,8 @@ class PosController extends Controller implements HasMiddleware
                 'code' => $p->code,
                 'name' => $p->name(),
                 'unit' => $p->unit?->name() ?? '',
+                // ⓘ নমুনার ভাগের বোতাম (মুদি, পানীয়…) — কাউন্টারের পর্দা ভাগ ধরে ছাঁকে
+                'category' => $p->categoryRow?->name() ?? '',
                 'rate' => $prices[(int) $p->id]->price,
                 'barcode' => (string) $p->barcode,
                 'available' => $this->sellable($p, $warehouse),

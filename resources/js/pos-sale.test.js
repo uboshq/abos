@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+import { pos } from './pos.js'
+
+// ⭐ কাউন্টারে বিক্রি — নমুনার পর্দা ২-এর হাতে মেলানো বিল (মালিকের ok, ৮ ডিসেম্বর ২০২৬; শেষ যাচাই)।
+// ⓘ চা 2×230 − ছাড় 46 · বিস্কুট 3×20 · সাবান 85 · চিনি ওজনে 1.25×135 = 168.75 (পয়সাসহ) · দুধ 2×100 · চাল 420 · ডিম 2×52 · কেচাপ 190
+const sample = [
+    { id: 1, name: 'চা', rate: '230', qty: 2, discount: '46' },
+    { id: 2, name: 'বিস্কুট', rate: '20', qty: 3, discount: '' },
+    { id: 3, name: 'সাবান', rate: '85', qty: 1, discount: '' },
+    { id: 4, name: 'চিনি', rate: '135', qty: '1.25', discount: '' },
+    { id: 5, name: 'দুধ', rate: '100', qty: 2, discount: '' },
+    { id: 6, name: 'চাল', rate: '420', qty: 1, discount: '' },
+    { id: 7, name: 'ডিম', rate: '52', qty: 2, discount: '' },
+    { id: 8, name: 'কেচাপ', rate: '190', qty: 1, discount: '' },
+]
+
+const counter = ({ rounding = false, catalogue = [] } = {}) => {
+    const c = pos(catalogue, 0, [], true, [{ id: 7, needs_reference: true }], rounding)
+    c.lines = sample.map((l) => ({ ...l }))
+
+    return c
+}
+
+describe('the sale screen adds the sample bill up by hand', () => {
+    it('keeps paisa on the weighed line and rounds only the bill', () => {
+        const c = counter({ rounding: true })
+
+        expect(c.lineTotal(c.lines[3])).toBe(168.75)
+        expect(c.grossSum).toBe(1687.75)
+        expect(c.discountSum).toBe(46)
+        expect(c.lineSum).toBe(1641.75)
+
+        c.roundingSign = '+'
+        c.roundingInput = '0.25'
+        expect(c.total).toBe(1642)
+    })
+
+    it('never lets a discount pass the line itself', () => {
+        const c = counter()
+        c.lines[1].discount = '999'
+
+        expect(c.lineTotal(c.lines[1])).toBe(0)
+        expect(c.discountSum).toBe(46 + 60)
+    })
+
+    it('a payment method takes the whole bill in one part; cash and credit clear it', () => {
+        const c = counter()
+
+        c.useTender(7)
+        expect(c.splitting).toBe(true)
+        expect(c.payments).toEqual([{ method_id: '7', amount: '1641.75', reference: '' }])
+        expect(c.paid).toBe('1641.75')
+        expect(c.needsReference(c.payments[0])).toBe(true)
+
+        c.useTender('credit')
+        expect(c.payments).toEqual([])
+        expect(c.paid).toBe('0')
+
+        c.useTender('cash')
+        expect(c.splitting).toBe(false)
+        expect(c.isTender('cash')).toBe(true)
+    })
+
+    it('gives the change back only when more was handed over', () => {
+        const c = counter()
+
+        c.paid = '2000'
+        expect(c.change).toBeCloseTo(358.25, 2)
+        c.paid = '1000'
+        expect(c.change).toBe(0)
+    })
+})
+
+describe('the product list on the left', () => {
+    const catalogue = [
+        { id: 1, code: '10231', name: 'Tea', category: 'Grocery', barcode: '' },
+        { id: 2, code: '10412', name: 'Water', category: 'Drinks', barcode: '' },
+        { id: 3, code: '10415', name: 'Cola', category: 'Drinks', barcode: '' },
+        { id: 4, code: '20118', name: 'Soap', category: '', barcode: '' },
+    ]
+
+    it('counts each group and filters by the chosen one', () => {
+        const c = pos(catalogue, 0, [], true, [], false)
+
+        expect(c.cats).toEqual([{ name: 'Grocery', count: 1 }, { name: 'Drinks', count: 2 }])
+        c.chooseCat('Drinks')
+        expect(c.visible.map((p) => p.id)).toEqual([2, 3])
+        c.chooseCat('Drinks')
+        expect(c.visible).toHaveLength(4)
+    })
+
+    it('moves the cursor within the list, never past either end', () => {
+        const c = pos(catalogue, 0, [], true, [], false)
+
+        c.move(-1)
+        expect(c.cursor).toBe(0)
+        c.move(10)
+        expect(c.cursor).toBe(3)
+        expect(c.isCursor(3)).toBe(true)
+        c.term = 'cola'
+        c.restartCursor()
+        expect(c.visible[c.cursor].id).toBe(3)
+    })
+})

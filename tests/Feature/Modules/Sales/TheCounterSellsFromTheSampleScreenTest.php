@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules\Sales;
+
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\User;
+use App\Modules\Accounts\Models\CashTill;
+use App\Modules\Accounts\Services\CashTillService;
+use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Sales\Models\CounterShift;
+use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Services\ShiftService;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * ⭐ POS কাউন্টারে বিক্রি — মালিকের ok করা নমুনার পর্দা ২ (৮ ডিসেম্বর ২০২৬)।
+ *
+ * দাবি:
+ *   - কাউন্টার মোডে শিফট খোলা না থাকলে বিক্রি নয়, আগে কাউন্টার খোলা (পর্দা ১)।
+ *   - শিফট খোলা থাকলে নমুনার পর্দা: তিন কলাম, নিচে চাবির সারি (F9 পরিশোধ, Ctrl+H হাতবদল), কাউন্টারের নাম পট্টিতে।
+ *   - অফিসের সাধারণ পর্দা (কাউন্টার মোড ছাড়া) আগের মতোই।
+ *   - বিল রাখা/তোলার পরে কাউন্টার মোডেই ফেরে — মেনু-বারসহ অফিসের পর্দায় নয়।
+ */
+final class TheCounterSellsFromTheSampleScreenTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $owner;
+
+    private CashTill $till;
+
+    private Product $product;
+
+    private Warehouse $warehouse;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DemoSeeder::class);
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $this->actingAs($this->owner);
+        app(StandardChart::class)->install();
+        app(SettingsService::class)->set('sales.screen_pos', true);
+
+        $this->till = app(CashTillService::class)->create(['name_en' => 'Counter 2', 'name_bn' => 'কাউন্টার 2', 'holder_id' => $this->owner->id]);
+        $this->product = Product::query()->firstOrFail();
+        $this->warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
+    }
+
+    public function test_without_an_open_shift_the_counter_opens_first(): void
+    {
+        $this->get(route('sales.pos.index', ['counter' => 1]))->assertRedirect(route('sales.pos.open', ['counter' => 1]));
+    }
+
+    public function test_with_an_open_shift_the_sample_sale_screen_shows(): void
+    {
+        $shift = app(ShiftService::class)->open($this->till, '0');
+
+        $response = $this->get(route('sales.pos.index', ['counter' => 1]))->assertOk()->assertViewIs('sales::pos.counter');
+        $html = (string) $response->getContent();
+
+        $this->assertStringContainsString('data-pos-sale', $html, '⛔ নমুনার বিক্রির পর্দা আসেনি');
+        $this->assertStringContainsString('data-counter-strip', $html, '⛔ কাউন্টার মোডের চিকন পট্টি নেই');
+        $this->assertStringContainsString(e(__('sales::counter.sale_strip', ['till' => $this->till->name()])), $html, '⛔ পট্টিতে কাউন্টারের নাম নেই');
+        foreach (['k_help', 'k_hold', 'k_held', 'k_return', 'k_close', 'k_pay', 'pay', 'tender_cash', 'tender_credit'] as $key) {
+            $this->assertStringContainsString(e(__('sales::counter.'.$key)), $html, "⛔ চাবি/বোতাম {$key} পর্দায় নেই");
+        }
+        $this->assertStringContainsString('<kbd>F9</kbd>', $html, '⛔ পরিশোধের F9 লেখা নেই');
+        $this->assertStringContainsString(e(route('sales.shift.show', $shift)), str_replace('\/', '/', $html), '⛔ Ctrl+H শিফটের পাতায় যায় না');
+        $this->assertStringContainsString(e(route('sales.pos.checkout', ['counter' => 1])), $html, '⛔ বিক্রির পরে কাউন্টার মোড হারাবে');
+
+        // ⓘ ভাগের বোতামের জন্য প্রতিটা পণ্যের সাথে তার ভাগ যায়
+        $products = $response->viewData('products');
+        if ($products->isNotEmpty()) {
+            $this->assertTrue(property_exists($products->first(), 'category'), '⛔ পণ্যের ভাগ পর্দায় যায় না');
+        }
+    }
+
+    public function test_the_office_screen_without_counter_mode_stays_as_before(): void
+    {
+        app(ShiftService::class)->open($this->till, '0');
+
+        $this->get(route('sales.pos.index'))->assertOk()->assertViewIs('sales::pos.index');
+    }
+
+    public function test_hold_and_resume_come_back_in_counter_mode(): void
+    {
+        app(ShiftService::class)->open($this->till, '0');
+
+        $this->post(route('sales.pos.park', ['counter' => 1]), [
+            'customer_id' => Customer::query()->firstOrFail()->id,
+            'warehouse_id' => $this->warehouse->id,
+            'lines' => [['product_id' => $this->product->id, 'qty' => '1', 'rate' => '100']],
+        ])->assertSessionHasNoErrors()->assertRedirect(route('sales.pos.index', ['counter' => 1]));
+
+        $bill = SalesInvoice::query()->whereNotNull('parked_at')->latest('id')->firstOrFail();
+
+        $this->post(route('sales.pos.resume', ['invoice' => $bill->id, 'counter' => 1]))
+            ->assertRedirect(route('sales.pos.index', ['resume' => $bill->id, 'counter' => 1]));
+    }
+
+    public function test_a_closed_shift_sends_the_cashier_back_to_open_the_counter(): void
+    {
+        $shift = app(ShiftService::class)->open($this->till, '0');
+        CounterShift::query()->whereKey($shift->id)->update(['status' => CounterShift::CLOSED, 'closed_at' => now()]);
+
+        $this->get(route('sales.pos.index', ['counter' => 1]))->assertRedirect(route('sales.pos.open', ['counter' => 1]));
+    }
+}

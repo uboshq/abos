@@ -55,6 +55,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         closePanels() {
             this.helping = false;
             this.returning = false;
+            this.heldOpen = false;
         },
 
         // ── কাউন্টার থেকেই ফেরত ──────────────────────────
@@ -143,18 +144,63 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         notFound: '',
 
-        get visible() {
+        /*
+         * ⭐ নমুনার বিক্রির পর্দা (মালিকের ok, ৮ ডিসেম্বর ২০২৬) — ভাগের বোতাম, ↑↓ দিয়ে বাছা সারি, টাকার উপায়, রাখা বিলের প্যানেল।
+         * ⓘ সবই কেবল চোখ আর হাতের জন্য; টাকার হিসাব আগের মতোই সার্ভারে ([[PosService::checkout()]])।
+         */
+        cat: '',
+        cursor: 0,
+        tender: 'cash',
+        heldOpen: false,
+
+        /** ভাগগুলো, প্রতিটায় কয়টা পণ্য — নমুনার "মুদি 136" */
+        get cats() {
+            const counts = new Map();
+
+            for (const p of this.catalogue) {
+                if (p.category) counts.set(p.category, (counts.get(p.category) || 0) + 1);
+            }
+
+            return [...counts].map(([name, count]) => ({ name, count }));
+        },
+
+        chooseCat(name) {
+            this.cat = this.cat === name ? '' : name;
+            this.cursor = 0;
+        },
+
+        get matching() {
             const t = this.term.trim().toLowerCase();
+            const inCat = this.cat === '' ? this.catalogue : this.catalogue.filter(p => p.category === this.cat);
 
             // খালি ঘরে সব পণ্য — কাউন্টারে বেশিরভাগ সময় লোকে
             // খোঁজে না, চোখে দেখে বেছে নেয়
-            if (t === '') return this.catalogue.slice(0, 60);
+            if (t === '') return inCat;
 
-            return this.catalogue.filter(p =>
+            return inCat.filter(p =>
                 p.name.toLowerCase().includes(t)
                 || p.code.toLowerCase().includes(t)
                 || (p.barcode || '').toLowerCase().includes(t)
-            ).slice(0, 60);
+            );
+        },
+
+        get visible() {
+            return this.matching.slice(0, 60);
+        },
+
+        /** ↑↓ দিয়ে সারি বাছা — বাছা সারি Enter-এ বিলে যায় */
+        move(step) {
+            const last = this.visible.length - 1;
+
+            this.cursor = Math.min(Math.max(0, this.cursor + step), Math.max(0, last));
+        },
+
+        isCursor(i) {
+            return i === this.cursor;
+        },
+
+        restartCursor() {
+            this.cursor = 0;
         },
 
         /*
@@ -165,7 +211,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ঝুড়িতে চলে যায়, কোনো ক্লিক ছাড়াই।
          */
         takeFirst() {
-            const first = this.visible[0];
+            const first = this.visible[this.cursor] ?? this.visible[0];
 
             if (first) {
                 this.add(first);
@@ -264,11 +310,117 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             }
 
             this.term = '';
+            this.cursor = 0;
             this.$nextTick(() => this.$refs.search.focus());
         },
 
         remove(index) {
             this.lines.splice(index, 1);
+        },
+
+        /*
+         * ⭐ টাকার উপায় — নমুনার চার বোতাম: নগদ · প্রতিটা উপায় (কার্ড, বিকাশ…) · বাকি।
+         *
+         * ⓘ উপায় বাছলে পুরো টাকা ঐ উপায়ে এক ভাগ হয়ে যায় (আগের "ভাগ করে দিন"-এর একই ঘর), তাই সার্ভারে নতুন কিছু লাগে না।
+         * ⓘ "বাকি" মানে পাওয়া ০ — ধারের সীমা সার্ভার নিজেই মাপে ([[CreditExposure]]); নগদ খদ্দেরের সীমা ০, তাই সেখানে আটকায়।
+         */
+        useTender(kind) {
+            this.tender = String(kind);
+
+            if (this.tender === 'cash') {
+                this.splitting = false;
+                this.payments = [];
+
+                return;
+            }
+
+            if (this.tender === 'credit') {
+                this.splitting = false;
+                this.payments = [];
+                this.paid = '0';
+
+                return;
+            }
+
+            this.splitting = true;
+            this.payments = [{ method_id: this.tender, amount: this.total.toFixed(2), reference: '' }];
+            this.paid = this.total.toFixed(2);
+        },
+
+        isTender(kind) {
+            return this.tender === String(kind);
+        },
+
+        /** F9 / সবুজ বোতাম — টাকার ঘর খালি থাকলে ঠিক মোটটা ধরে, তারপর বিল জমা */
+        pay() {
+            if (this.lines.length === 0) return;
+
+            if (String(this.paid).trim() === '' && this.tender !== 'credit') {
+                this.paid = this.total.toFixed(2);
+            }
+
+            if (this.splitting && this.payments.length === 1) {
+                this.payments[0].amount = this.total.toFixed(2);
+                this.paid = this.total.toFixed(2);
+            }
+
+            this.$nextTick(() => this.$refs.checkout?.form?.requestSubmit(this.$refs.checkout));
+        },
+
+        /** Esc — আগে খোঁজার লেখা, তারপর খোলা প্যানেল, শেষে (জিজ্ঞেস করে) পুরো বিল */
+        escape() {
+            if (this.term) {
+                this.term = '';
+
+                return;
+            }
+
+            if (this.helping || this.returning || this.heldOpen) {
+                this.closePanels();
+
+                return;
+            }
+
+            if (this.lines.length > 0 && window.confirm(texts.cancelBill || '?')) {
+                this.lines = [];
+                this.paid = '';
+                this.useTender('cash');
+            }
+        },
+
+        toggleHeld() {
+            this.heldOpen = ! this.heldOpen;
+        },
+
+        /** Ctrl+H — শিফটের পাতা, সেখানে গুনে হাতবদল/বন্ধ ([[ShiftController::show()]]) */
+        closeShift() {
+            if (urls.close) window.location.assign(urls.close);
+        },
+
+        /** F4 — শেষ সারির ছাড়ের ঘরে */
+        focusDiscount() {
+            const last = this.lines.length - 1;
+
+            if (last >= 0) document.getElementById('discount-' + last)?.focus();
+        },
+
+        /** MRP মোট — ছাড়ের আগে */
+        get grossSum() {
+            return this.lines.reduce((sum, l) => sum + this.lineBase(l), 0);
+        },
+
+        /** ছাড়ের মোট — প্রতি সারিতে সারির চেয়ে বেশি নয় */
+        get discountSum() {
+            return this.grossSum - this.lineSum;
+        },
+
+        /** বিলের পাদটীকা — কয় সারি, মোট কয়টা */
+        get pieces() {
+            return this.lines.reduce((sum, l) => sum + (Number(l.qty) || 0), 0);
+        },
+
+        get change() {
+            return Math.max(0, (Number(this.paid) || 0) - this.total);
         },
 
         /*

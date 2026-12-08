@@ -53,6 +53,9 @@ final class TheCounterOpensFromTheSampleScreenTest extends TestCase
         $this->actingAs($this->owner);
         app(StandardChart::class)->install();
 
+        // ⓘ কাউন্টারের পর্দা ডিফল্টে বন্ধ (Sales module.php) — যে ব্যবসা POS চালায় সে চালু করে
+        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
+
         $this->cashier = User::factory()->create(['name' => 'Rakib Cashier', 'current_company_id' => $this->company->id]);
         $this->cashier->companies()->attach($this->company->id, ['is_active' => true]);
         $this->grant($this->cashier, 'sales.pos');
