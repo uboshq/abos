@@ -27,7 +27,11 @@
     "isEntry": true
   },
   "resources/css/app.css": {
+<<<<<<< HEAD
     "file": "assets/app-CVLg2-1d.css",
+=======
+    "file": "assets/app-HUiaccx9.css",
+>>>>>>> origin/fe/dashboards-8-charts
     "name": "app",
     "names": [
       "app.css"
@@ -147,7 +151,11 @@
     "isEntry": true
   },
   "resources/js/app.js": {
+<<<<<<< HEAD
     "file": "assets/app-BAv67k2J.js",
+=======
+    "file": "assets/app-UYOm-pTD.js",
+>>>>>>> origin/fe/dashboards-8-charts
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

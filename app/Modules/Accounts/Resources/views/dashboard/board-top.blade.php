@@ -48,7 +48,8 @@
 
     <section data-acc-close style="border-radius: 1.375rem; padding: 1.125rem 1.25rem; background: linear-gradient(160deg, var(--color-dash-1e1b4b), var(--color-dash-3730a3) 55%, var(--color-dash-6d28d9)); color: var(--color-dash-ffffff); display: flex; flex-direction: column; gap: 0.5rem; box-shadow: 0 0.875rem 2.125rem var(--color-dash-67-56-202-a32)">
         <h2 style="margin: 0; font-size: 1rem; font-weight: 700; color: var(--color-dash-ffffff)">{{ __('accounts::board.close.title', ['month' => $monthName]) }}</h2>
-        <div style="display: flex; align-items: center; gap: 0.875rem">
+        {{-- ⓘ সরু ঘরে (1024-এ 156px) লেখা গোলের নিচে নামে — পাশে উপচে পাতা চওড়া হত (axe, demo ৮ ডিসেম্বর: 47px) --}}
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.875rem">
             <svg role="img" aria-label="{{ __('accounts::board.close.label', ['month' => $monthName, 'pct' => $pct]) }}" viewBox="0 0 120 120" style="width: 7rem; height: 7rem; flex-shrink: 0">
                 <circle cx="60" cy="60" r="48" fill="none" stroke="var(--color-dash-255-255-255-a15)" stroke-width="14"></circle>
                 @if ($pct > 0)<circle cx="60" cy="60" r="48" fill="none" stroke="var(--color-dash-a5f3fc)" stroke-width="14" stroke-linecap="round" stroke-dasharray="{{ round($C * $pct / 100) }} 400" transform="rotate(-90 60 60)"></circle>@endif

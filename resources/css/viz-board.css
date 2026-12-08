@@ -302,6 +302,59 @@ button.viz-kpi:focus-visible,
     border-radius: 50%;
 }
 
+/* ⭐ এক নজরে, চার্টে (coordinator ৮ ডিসেম্বর ২০২৬): শতাংশ — গোল গেজ বাঁয়ে, নাম-অঙ্ক-তুলনা ডানে; টাকা/গোনা — নামের নিচে দাগ, দৈর্ঘ্য
+   নিজের এককের সবচেয়ে বড়টার তুলনায় */
+.viz-kpichart .viz-kpi {
+    gap: 3px;
+}
+
+.viz-kpichart .viz-kpi-pct {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-areas: 'gauge label' 'gauge value' 'gauge note';
+    column-gap: 8px;
+    align-content: center;
+}
+
+.viz-kpi-pct .viz-kpi-gauge { grid-area: gauge; align-self: center; }
+.viz-kpi-pct .viz-kpi-label { grid-area: label; }
+.viz-kpi-pct .viz-kpi-value { grid-area: value; }
+.viz-kpi-pct .viz-kpi-note { grid-area: note; }
+
+.viz-kpi-gauge svg {
+    display: block;
+    width: 44px;
+    height: 44px;
+    transform: rotate(-90deg);
+}
+
+.viz-kpi-gauge circle {
+    fill: none;
+    stroke-width: 6;
+}
+
+.viz-kpi-track {
+    stroke: var(--color-border);
+}
+
+.viz-kpi-arc {
+    stroke-linecap: round;
+}
+
+.viz-kpi-bar {
+    display: block;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--color-border);
+    overflow: hidden;
+}
+
+.viz-kpi-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+}
+
 .viz-kpi-note {
     font-size: 11.5px;
     color: var(--color-ink-muted);

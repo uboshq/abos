@@ -95,7 +95,7 @@
         @if ($tring === [])
             <span style="font-size: 0.8125rem; color: var(--color-dash-6b7280)">{{ __('accounts::board.r6.no_tills') }}</span>
         @else
-            <div style="display: flex; align-items: center; gap: 0.875rem">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.875rem">
                 <svg role="img" aria-label="{{ __('accounts::board.r6.tills_label') }}" viewBox="0 0 140 140" style="width: 8.125rem; height: 8.125rem; flex-shrink: 0">
                     <g transform="rotate(-90 70 70)">@foreach ($tring as $d)<circle cx="70" cy="70" r="50" fill="none" stroke="{{ $d['c'] }}" stroke-width="20" stroke-dasharray="{{ $d['dash'] }}" stroke-dashoffset="{{ $d['off'] }}"></circle>@endforeach</g>
                     <text x="70" y="74" text-anchor="middle" font-size="15" font-weight="800" fill="var(--color-dash-111827)">{{ $short($tillTotal) }}</text>

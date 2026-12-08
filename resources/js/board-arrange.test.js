@@ -179,4 +179,16 @@ describe('focusScrollingBoxes', () => {
         focusScrollingBoxes(document)
         expect(wide.hasAttribute('tabindex')).toBe(false)
     })
+
+    it('gives Tab to a list table that scrolls sideways on a narrow screen (axe, demo 8 Dec: backup 1440, notification 768)', () => {
+        document.body.innerHTML = '<main><div class="table-responsive" id="list" data-list-part="table"><table></table></div></main>'
+        const list = document.getElementById('list')
+        size(list, 300, 300, 40)
+        focusScrollingBoxes(document)
+        expect(list.getAttribute('tabindex')).toBe('0')
+
+        size(list, 300, 300, 0)
+        focusScrollingBoxes(document)
+        expect(list.hasAttribute('tabindex')).toBe(false)
+    })
 })
