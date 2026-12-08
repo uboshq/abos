@@ -205,6 +205,7 @@ return [
     ],
     // ⭐ Sales by email (plan item 7) — reply text and the screen
     'mail' => [
+        'none_today' => 'No mail has come in today.',
         'senders' => 'Sales by email — addresses allowed to send',
         'senders_help' => 'One address per line. A .csv or .xlsx attachment from these lands by itself (within 2 minutes); mail from any other address is returned with the reason. Empty = email off.',
         'address' => 'Address to send to',

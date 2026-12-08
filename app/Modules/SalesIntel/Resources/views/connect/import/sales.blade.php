@@ -50,7 +50,7 @@
                 <li @if ($on) aria-current="step" @endif
                     class="flex items-center gap-2 rounded-full border px-3 py-1 {{ $on ? 'border-(--color-brand-500) font-semibold' : 'border-(--color-border)' }} {{ $done ? 'text-(--color-badge-success-ink)' : '' }}">
                     <span aria-hidden="true" class="grid size-5 place-items-center rounded-full text-xs {{ $done ? 'bg-(--color-badge-success-bg)' : 'bg-(--color-surface-muted)' }}">{{ $done ? '✓' : $n }}</span>
-                    <span class="max-w-72 truncate">{{ $label }}</span>
+                    <span class="max-w-72 truncate" title="{{ $label }}">{{ $label }}</span>
                 </li>
             @endforeach
         </ol>
@@ -89,7 +89,7 @@
                         <label class="flex flex-col gap-1 text-sm">
                             <span>{{ __('sales_intel::import.sales.field.'.$field) }}@if ($required)<span aria-hidden="true" class="text-(--color-badge-danger-ink)"> *</span>@endif</span>
                             <select name="map[{{ $field }}]" @required($required)
-                                class="h-9 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
+                                class="h-9 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm text-(--color-ink)">
                                 <option value="">{{ __('sales_intel::import.sales.not_in_file') }}</option>
                                 @foreach ($state['headers'] as $h)
                                     <option value="{{ $h }}" @selected(($state['map'][$field] ?? null) === $h)>{{ $h }}</option>
@@ -132,7 +132,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($state['entries'] as $e)
+                        @forelse ($state['entries'] as $e)
                             <tr class="border-t border-(--color-border)">
                                 <td class="px-3 py-2 tabular-nums">{{ $e['lines'][0] }}@if (count($e['lines']) > 1)–{{ end($e['lines']) }}@endif</td>
                                 <td class="px-3 py-2 tabular-nums">{{ $e['date'] }}</td>
@@ -143,7 +143,9 @@
                                 <td class="px-3 py-2"><x-ui.badge :tone="$tone[$e['will']]">{{ __('sales_intel::import.sales.will.'.$e['will']) }}</x-ui.badge></td>
                                 <td class="min-w-64 px-3 py-2 break-words {{ $e['will'] === 'stop' ? 'text-(--color-badge-danger-ink)' : '' }}">{{ $e['why'] === [] ? '—' : implode(' · ', $e['why']) }}</td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr><td colspan="8" class="px-3 py-8 text-center text-(--color-ink-muted)">{{ __('sales_intel::import.sales.no_entries') }}</td></tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>

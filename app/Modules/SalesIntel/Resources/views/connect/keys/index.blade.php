@@ -116,7 +116,7 @@ Idempotency-Key: RT-{{ now()->format('Y-m-d') }}-IMS-0001
     {{-- ⭐ আজ ইমেইলে যা এল (পরিকল্পনার গ-৭) — ঢুকেছে / অপেক্ষায় / থেমেছে / ফেরানো, কারণসহ --}}
     <section data-boxed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="text-base font-semibold">{{ trans_choice('sales_intel::connect.mail.receipts_title', $receipts->count(), ['count' => $receipts->count()]) }}</h2>
-        @foreach ($receipts as $mail)
+        @forelse ($receipts as $mail)
             @php
                 $tone = match ($mail->result) {
                     'landed' => 'bg-(--color-badge-success-bg) text-(--color-badge-success-ink)',
@@ -134,6 +134,8 @@ Idempotency-Key: RT-{{ now()->format('Y-m-d') }}-IMS-0001
                     @endforeach
                 </div>
             </div>
-        @endforeach
+        @empty
+            <p class="mt-2 text-sm text-(--color-ink-muted)">{{ __('sales_intel::connect.mail.none_today') }}</p>
+        @endforelse
     </section>
 </x-layouts.app>

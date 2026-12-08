@@ -88,7 +88,7 @@
                 <input type="hidden" name="tab" value="{{ $tab }}">
                 <label class="text-sm">
                     <span class="mb-1 block text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.codes.software') }}</span>
-                    <select name="key" class="h-9 min-w-64 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
+                    <select name="key" class="h-9 min-w-64 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm text-(--color-ink)">
                         @foreach ($keys as $k)
                             <option value="{{ $k->id }}" @selected($key && $k->id === $key->id)>{{ $k->name }} · ••••{{ $k->last_four }}</option>
                         @endforeach

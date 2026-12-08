@@ -62,6 +62,7 @@ return [
 
     // ⭐ Sales file (plan item 6; owner, 7 Dec 2026)
     'sales' => [
+        'no_entries' => 'No entries were found in the file.',
         'title' => 'Sales file upload',
         'info' => 'For a depot whose software has no API — the daily sales CSV. One row = one product; rows with the same date, distributor, SR and outlet make one entry. For the depot\'s own Excel, match the columns once — the next file is recognised by itself. The same checks as the API: unknown codes wait, any error stops the whole file, the same file never lands twice. Up to :max rows at a time.',
         'open' => 'Sales file',

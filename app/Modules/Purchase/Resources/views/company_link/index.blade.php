@@ -28,7 +28,7 @@
                 @endforeach
                 <a href="{{ route('purchase.company_link.index', ['new' => 1]) }}" @if ($link === null) aria-current="page" @endif
                    class="rounded-(--radius-field) px-3 py-1.5 text-sm {{ $link === null ? 'bg-(--color-surface-card) font-bold shadow-sm' : 'text-(--color-ink-muted) hover:bg-(--color-surface-hover) hover:text-(--color-ink)' }}">
-                    ＋ {{ $links->isEmpty() ? __('purchase::company_link.first') : __('purchase::company_link.another') }}
+                    <span aria-hidden="true">＋</span> {{ $links->isEmpty() ? __('purchase::company_link.first') : __('purchase::company_link.another') }}
                 </a>
             </nav>
             @if ($link !== null)
@@ -82,7 +82,7 @@
                     <x-ui.field name="remote_url" type="url" inputmode="url" spellcheck="false" autocomplete="off"
                                 :label="__('purchase::company_link.field.remote_url')" :value="old('remote_url', $link?->remote_url)"
                                 placeholder="https://erp.example.com…" required />
-                    <x-ui.field name="token" type="password" spellcheck="false" autocomplete="off"
+                    <x-ui.field name="token" type="password" spellcheck="false" autocomplete="new-password"
                                 :label="__('purchase::company_link.field.token')"
                                 :hint="$link ? __('purchase::company_link.field.token_keep', ['last' => $link->token_last_four]) : null"
                                 placeholder="abos_si_…" :required="$link === null" />
@@ -124,7 +124,7 @@
                             <input type="hidden" name="sends_{{ $k }}" value="0">
                             <input type="checkbox" role="switch" name="sends_{{ $k }}" value="1" class="peer sr-only"
                                    @checked(old('sends_'.$k, $link ? $link->carries($k) : true))>
-                            <span aria-hidden="true" class="relative h-7 w-12 flex-none rounded-full bg-(--color-border) transition-colors
+                            <span aria-hidden="true" class="relative h-7 w-12 flex-none rounded-full bg-(--color-border) transition-colors motion-reduce:transition-none motion-reduce:after:transition-none
                                   peer-checked:bg-(--color-badge-success-ink) peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--color-brand-500)
                                   after:absolute after:start-1 after:top-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform
                                   peer-checked:after:translate-x-5 rtl:peer-checked:after:-translate-x-5"></span>
@@ -170,11 +170,11 @@
                                 @endphp
                                 <tr class="border-t border-(--color-border)">
                                     <td class="px-3 py-2 tabular-nums">{{ \Illuminate\Support\Carbon::parse($date)->format('d-m-Y') }}</td>
-                                    <td class="px-3 py-2 text-end">
+                                    <td class="px-3 py-2 text-end tabular-nums">
                                         @php $p = $of('primary'); @endphp
                                         {{ $p->isEmpty() ? '—' : __('purchase::company_link.bills_n', ['n' => $p->count(), 'p' => $p->sum('lines')]) }}
                                     </td>
-                                    <td class="px-3 py-2 text-end">
+                                    <td class="px-3 py-2 text-end tabular-nums">
                                         @php $s = $of('secondary')->first(); @endphp
                                         {{ $s ? __('purchase::company_link.products_pieces', ['p' => $s->lines, 'q' => \App\Core\Support\Money::quantity($s->qty, 3)]) : '—' }}
                                     </td>

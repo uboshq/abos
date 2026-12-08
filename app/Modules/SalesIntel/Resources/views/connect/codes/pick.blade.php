@@ -5,7 +5,7 @@
     <form method="POST" action="{{ route('sales_intel.connect.codes.map', $row) }}" class="flex items-center gap-2">
         @csrf
         <select name="our_id" required aria-label="{{ __('sales_intel::connect.codes.ours') }} — {{ $row->their_code }}"
-            class="h-9 min-w-0 flex-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
+            class="h-9 min-w-0 flex-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm text-(--color-ink)">
             <option value="">{{ __('sales_intel::connect.codes.pick') }}</option>
             @foreach ($choices as $id => $label)
                 <option value="{{ $id }}" @selected((int) $row->suggested_id === (int) $id)>{{ $label }}</option>

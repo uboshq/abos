@@ -52,7 +52,7 @@
                 <li @if ($on) aria-current="step" @endif
                     class="flex items-center gap-2 rounded-full border px-3 py-1 {{ $on ? 'border-(--color-brand-500) font-semibold' : 'border-(--color-border)' }} {{ $done ? 'text-(--color-badge-success-ink)' : '' }}">
                     <span aria-hidden="true" class="grid size-5 place-items-center rounded-full text-xs {{ $done ? 'bg-(--color-badge-success-bg)' : 'bg-(--color-surface-muted)' }}">{{ $done ? '✓' : $n }}</span>
-                    <span class="max-w-72 truncate">{{ $label }}</span>
+                    <span class="max-w-72 truncate" title="{{ $label }}">{{ $label }}</span>
                 </li>
             @endforeach
         </ol>

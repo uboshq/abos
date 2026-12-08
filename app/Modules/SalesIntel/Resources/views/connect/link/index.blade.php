@@ -21,7 +21,7 @@
                 {{ __('sales_intel::menu.abos_link') }}
                 <x-ui.page-info :text="__('sales_intel::connect.link_info')" />
             </h1>
-            <nav class="flex gap-1" aria-label="{{ __('sales_intel::menu.abos_link') }}">
+            <nav class="flex flex-wrap gap-1" aria-label="{{ __('sales_intel::menu.abos_link') }}">
                 @foreach (AbosLinkController::TABS as $t)
                     <a href="{{ route('sales_intel.connect.link', ['tab' => $t]) }}" @if ($tab === $t) aria-current="page" @endif
                        class="rounded-(--radius-field) px-3 py-1.5 text-sm {{ $tab === $t ? 'bg-(--color-surface-card) font-bold shadow-sm' : 'text-(--color-ink-muted) hover:bg-(--color-surface-hover) hover:text-(--color-ink)' }}">
@@ -99,7 +99,7 @@
                             <a href="{{ route('sales_intel.entries.show', $e->id) }}" class="block rounded-(--radius-field) border p-3 text-sm hover:bg-(--color-surface-hover) {{ $e->source === 'abos' ? 'border-(--color-brand-500) bg-(--color-surface-selected)' : 'border-(--color-border)' }}">
                                 <b>{{ $who($e) }}</b><br>
                                 {{ __('sales_intel::connect.pair_line', ['n' => $e->lines->count(), 'pcs' => $pieces($e)]) }} ·
-                                <b class="tabular-nums">{{ Money::format($e->net_amount) }}</b>
+                                <b class="tabular-nums">৳{{ Money::format($e->net_amount) }}</b>
                             </a>
                         @endforeach
                     </div>
