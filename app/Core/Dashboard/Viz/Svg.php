@@ -78,7 +78,7 @@ final class Svg
             }
 
             return $it;
-        }, array_values($items));
+        }, $items);
     }
 
     /**
