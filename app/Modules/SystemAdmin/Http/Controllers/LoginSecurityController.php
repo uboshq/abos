@@ -6,7 +6,6 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
-use App\Core\Services\SettingsService;
 use App\Core\Support\AbosHead;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -73,7 +72,8 @@ final class LoginSecurityController extends Controller implements HasMiddleware
         $facts = [
             'menu' => $this->menu->forUser($request->user()),
             'failedCount' => $failedCount,
-            'logoutMinutes' => (int) app(SettingsService::class)->get('system.auto_logout_minutes', 0),
+            // ⓘ কোম্পানির সর্বোচ্চ — প্রত্যেকের নিজের মিনিট এর মধ্যে ([[IdleClock::companyMax()]], ৮ ডিসেম্বর ২০২৬)
+            'logoutMinutes' => app(\App\Core\Security\IdleClock::class)->companyMax(),
         ];
 
         // ⭐ এক সারির বার কেবল তিন ABOS রূপে (মালিকের "ok", ২৫ নভেম্বর ২০২৬; নমুনা BNUbjUdEXdfYqxgyjbcn2m) — বাকি রূপে আগের পাতা

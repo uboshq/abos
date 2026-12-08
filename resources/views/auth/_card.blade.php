@@ -16,6 +16,7 @@
         passkey_offer / _on       পর্দা ১৪–১৫ / ১৬ [[auth.card.passkey-offer]] / [[auth.card.passkey-on]] ([[PasskeyController]])
         devices                   পর্দা ২৭        [[auth.card.devices]] — চওড়া বোর্ড
         idle                      পর্দা ২৬        [[auth.card.idle]] ([[LogsOutWhenIdle]], [[LoginController::card()]])
+        idle_choose               ৮ ডিসেম্বর      [[auth.card.idle-choose]] ([[IdleChoiceController]], [[AsksForIdleMinutesOnce]])
         qr_phone                  পর্দা ২২ (ফোন)   [[auth.card.qr-phone]] ([[QrSignInController::open()]]); কম্পিউটারের পপআপ [[auth.card.qr-pop]]
 --}}
 @switch($step ?? 'sign_in')
@@ -57,6 +58,9 @@
         @break
     @case('idle')
         @include('auth.card.idle')
+        @break
+    @case('idle_choose')
+        @include('auth.card.idle-choose')
         @break
     @case('qr_phone')
         @include('auth.card.qr-phone')

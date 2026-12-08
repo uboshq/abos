@@ -337,6 +337,12 @@ html.sig-dark .sig-card .sig-qrpop .sig-wait { color: #64748b; }
 }
 .sig-pick-n:hover span { border-color: var(--sig-accent); }
 .sig-pick-n input:checked + span { border: 2px solid var(--sig-accent); box-shadow: 0 0 0 3px var(--sig-accent-soft); color: var(--sig-accent); }
+/* ⭐ নিষ্ক্রিয়তার মিনিট (মালিক, ৮ ডিসেম্বর ২০২৬; [[auth.card.idle-choose]]) — পাঁচটা ঘর এক সারিতে, ৩৭৫ পর্দায় না ভেঙে */
+.sig-pick-row--min { gap: 8px; }
+.sig-pick-row--min .sig-pick-n span { width: 58px; height: 58px; font-size: 20px; line-height: 1.05; align-content: center; gap: 2px; }
+.sig-pick-row--min .sig-pick-n small { display: block; font-size: 11px; font-weight: 500; color: var(--sig-muted); }
+.sig-pick-row--min .sig-pick-n input:checked + span small { color: inherit; }
+.sig-ts--note { margin-bottom: 12px; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) {
     .sig-ring { animation: none; }
 }

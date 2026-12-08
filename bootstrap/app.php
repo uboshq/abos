@@ -230,6 +230,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // কোম্পানির সেটিং; বাকি সব কাজের আগে, যাতে মেয়াদ-পেরোনো সেশন কিছুই না ছোঁয়
             \App\Http\Middleware\LogsOutWhenIdle::class,
 
+            // ⭐ লগইনের পরে একবার — "কতক্ষণ কিছু না করলে বেরিয়ে যাবেন?" (মালিক, ৮ ডিসেম্বর ২০২৬); ঘড়ির পরে, যাতে মেয়াদ-পেরোনো সেশন আগে বের হয়
+            \App\Http\Middleware\AsksForIdleMinutesOnce::class,
+
             // ⭐ কে কোন পাতা খুলল বা কী নামাল — কোপাইলটের খাতায় (মালিক, ১১ নভেম্বর ২০২৬); উত্তর তৈরির পরে লেখে, কাজ আটকায় না
             \App\Http\Middleware\RecordsVisits::class,
 

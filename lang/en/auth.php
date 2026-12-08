@@ -252,6 +252,7 @@ return [
         // ⭐ মিলে গেলে (পর্দা ১৯) আর অনেকক্ষণ কিছু না করলে (পর্দা ২৬) — মালিকের লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬
         'idle_title' => 'Signed out for your safety',
         'idle_lead' => 'Nothing was done for :minutes minute. Sign in again to return to the page you were on.|Nothing was done for :minutes minutes. Sign in again to return to the page you were on.',
+        'idle_capped_lead' => ':hours hours have passed since you signed in — for your safety, sign in again. You will return to the page you were on.',
         'welcome' => 'Welcome, :name',
         'opening' => 'Opening your dashboard…',
         'last_sign_in' => 'Last sign-in:',
@@ -351,5 +352,27 @@ return [
         'not_me_lead' => 'Change your password now, and remove any phone, computer or key below that you don’t recognise.',
         'change_password' => 'Change password',
         'unsupported' => 'This browser cannot add fingerprint or face.',
+    ],
+    /*
+     * ⭐ Signing out when idle — each person's own minutes (owner, 8 Dec 2026; [[IdleClock]], [[IdleChoiceController]]).
+     */
+    'idle' => [
+        'choose_title' => 'Sign out after how long without activity?',
+        'choose_lead' => 'If you leave the computer open, nobody else should see your books. Signing back in with your fingerprint or face is quick.',
+        'choose_legend' => 'Sign out when idle',
+        'choose_save' => 'Keep this',
+        'choose_saving' => 'Saving…',
+        'choose_later_note' => 'You can change it later in your profile.',
+        'minutes_unit' => 'min',
+        'minutes' => ':n minutes',
+        'recommended' => ':n minutes (recommended)',
+        'company_max' => 'Your company allows at most :n minutes.',
+        'profile_title' => 'Sign out when idle',
+        'profile_note' => 'After this long without activity you are signed out for your safety. Even while working, you sign in again :hours hours after signing in.',
+        'saved' => 'Saved — :n minutes.',
+        'warn_title' => 'You will be signed out soon',
+        'warn_lead' => 'You will be signed out in :seconds seconds.',
+        'warn_stay' => 'Stay signed in',
+        'warn_leave' => 'Sign out now',
     ],
 ];

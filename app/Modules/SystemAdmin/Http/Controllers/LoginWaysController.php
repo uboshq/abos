@@ -49,7 +49,7 @@ final class LoginWaysController extends Controller implements HasMiddleware
             'qr' => (bool) $this->settings->get(LoginWays::QR, true),
             'rememberDefault' => (bool) $this->settings->get(LoginWays::REMEMBER_DEFAULT, false),
             'mayRemember' => $this->settings->mayChange(LoginWays::REMEMBER_DEFAULT, $user),
-            'idleMinutes' => $idle->minutes(),
+            'idleMinutes' => $idle->companyMax(),
             'lockTries' => LoginLock::TRIES,
             'lockMinutes' => LoginLock::MINUTES,
         ]);

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ALIVE_MS, MARGIN_MS, SHARED_KEY, watchIdle } from './idle-watch.js'
+import { ALIVE_MS, MARGIN_MS, SHARED_KEY, WARN_MS, watchIdle } from './idle-watch.js'
 
 // ⭐ অনেকক্ষণ কিছু না করলে বেরিয়ে যাওয়া — পাতার দিক (মালিকের লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ২৬)
 function page (minutes = '15') {
@@ -53,6 +53,7 @@ describe('watchIdle', () => {
         watch?.stop()
         watch = null
         document.head.innerHTML = ''
+        document.body.innerHTML = ''
     })
 
     it('does nothing without the policy meta, or when the policy is 0', () => {
@@ -131,5 +132,117 @@ describe('watchIdle', () => {
         await Promise.resolve()
         await Promise.resolve()
         expect(win.reloads).toBe(1)
+    })
+
+    // ⭐ ৬০ সেকেন্ড আগের সতর্কতা (মালিক, ৮ ডিসেম্বর ২০২৬)
+    describe('the warning before sign-out', () => {
+        function warning () {
+            document.body.innerHTML = `
+                <button id="outside">x</button>
+                <dialog id="abos-idle-warn" role="alertdialog">
+                    <p data-idle-lead data-template="আপনি :seconds সেকেন্ড পরে বেরিয়ে যাবেন।"></p>
+                    <p data-idle-spoken aria-live="assertive"></p>
+                    <form method="POST" action="/logout" data-idle-leave>
+                        <button type="button" data-idle-stay>থাকছি</button>
+                        <button type="button" data-idle-leave-button>এখনই বেরোই</button>
+                    </form>
+                </dialog>`
+            return document.getElementById('abos-idle-warn')
+        }
+        const lead = () => document.querySelector('[data-idle-lead]').textContent
+        const spoken = () => document.querySelector('[data-idle-spoken]').textContent
+
+        it('opens 60 seconds before and counts down, speaking only at the steps', () => {
+            page('15')
+            const dialog = warning()
+            watch = watchIdle(document, win, fetcher, () => clock.t)
+
+            clock.t += 15 * 60_000 - WARN_MS - 1_000
+            watch.check()
+            expect(dialog.open).toBe(false)
+
+            clock.t += 1_000
+            watch.check()
+            expect(dialog.open).toBe(true)
+            expect(lead()).toBe('আপনি 60 সেকেন্ড পরে বেরিয়ে যাবেন।')
+            expect(spoken()).toBe(lead())
+
+            clock.t += 20_000
+            watch.check()
+            expect(lead()).toBe('আপনি 40 সেকেন্ড পরে বেরিয়ে যাবেন।')
+            expect(spoken()).toBe('আপনি 60 সেকেন্ড পরে বেরিয়ে যাবেন।')
+
+            clock.t += 10_000
+            watch.check()
+            expect(spoken()).toBe('আপনি 30 সেকেন্ড পরে বেরিয়ে যাবেন।')
+
+            clock.t += 30_000 + MARGIN_MS
+            watch.check()
+            expect(win.reloads).toBe(1)
+            expect(dialog.open).toBe(false)
+        })
+
+        it('"stay" tells the server at once and closes', () => {
+            page('15')
+            const dialog = warning()
+            watch = watchIdle(document, win, fetcher, () => clock.t)
+
+            clock.t += 15 * 60_000 - 30_000
+            watch.check()
+            expect(dialog.open).toBe(true)
+
+            document.querySelector('[data-idle-stay]').click()
+            expect(dialog.open).toBe(false)
+            expect(fetcher).toHaveBeenCalledTimes(1)
+            expect(fetcher.mock.calls[0][0]).toBe('/idle/alive')
+
+            clock.t += 10 * 60_000
+            watch.check()
+            expect(dialog.open).toBe(false)
+            expect(win.reloads).toBe(0)
+        })
+
+        it('"sign out now" sends the sign-out form', () => {
+            page('15')
+            warning()
+            const form = document.querySelector('form[data-idle-leave]')
+            form.submit = vi.fn()
+            watch = watchIdle(document, win, fetcher, () => clock.t)
+
+            clock.t += 15 * 60_000 - 30_000
+            watch.check()
+            document.querySelector('[data-idle-leave-button]').click()
+            expect(form.submit).toHaveBeenCalledTimes(1)
+        })
+
+        it('a press inside the warning is not work, a press outside is', () => {
+            page('15')
+            const dialog = warning()
+            watch = watchIdle(document, win, fetcher, () => clock.t)
+
+            clock.t += 15 * 60_000 - 30_000
+            watch.check()
+            dialog.querySelector('p').dispatchEvent(new Event('pointerdown', { bubbles: true }))
+            expect(dialog.open).toBe(true)
+
+            document.getElementById('outside').dispatchEvent(new Event('pointerdown', { bubbles: true }))
+            expect(dialog.open).toBe(false)
+        })
+
+        it('work in another tab closes the warning here', () => {
+            page('15')
+            const dialog = warning()
+            watch = watchIdle(document, win, fetcher, () => clock.t)
+
+            clock.t += 15 * 60_000 - 30_000
+            watch.check()
+            expect(dialog.open).toBe(true)
+
+            win.localStorage.setItem(SHARED_KEY, String(clock.t))
+            clock.t += 1_000
+            watch.check()
+            expect(dialog.open).toBe(false)
+            expect(win.reloads).toBe(0)
+        })
     })
 })

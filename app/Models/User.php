@@ -156,6 +156,8 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             // ⓘ "আঙুল বা মুখ চালু করবেন?" — "আর জিজ্ঞেস করবেন না" কবে ([[PasskeyController]]; লগইনের নমুনা ৭ ডিসেম্বর ২০২৬, পর্দা ১৪)
             'passkey_offer_off_at' => 'datetime',
+            // ⓘ নিষ্ক্রিয় থাকলে কত মিনিটে বেরিয়ে যাওয়া — নিজের বাছাই, খালি = এখনো বাছেননি ([[IdleClock::minutesFor()]], ৮ ডিসেম্বর ২০২৬)
+            'idle_minutes' => 'integer',
             // ⓘ হোমের সাজ — ক্রম আর লুকানো অংশ ([[HomeLayout]], ৪ অক্টোবর ২০২৬)
             'home_layout' => 'array',
             // ⓘ লিকুইড গ্লাসের নিজের বাছাই — ছবি, স্বচ্ছতা, চকচকে, ঝাপসা, বাঁকানো আলো ([[GlassPrefs]]; মালিক, ২ ডিসেম্বর ২০২৬)

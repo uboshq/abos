@@ -445,6 +445,8 @@ class CustomerTest extends TestCase
         $customer = $this->make();
 
         CompanyContext::clear();
+        // ⓘ নিষ্ক্রিয়তার মিনিট আগেই বাছা — নইলে লগইনের পরের প্রথম পাতা বাছাইয়ের কার্ড ([[AsksForIdleMinutesOnce]])
+        $this->user->forceFill(['idle_minutes' => 30])->save();
 
         /*
          * ⓘ মালিক সুপার অ্যাডমিন, আর ২৮ সেপ্টেম্বর ২০২৬ থেকে তাঁর দুই ধাপ

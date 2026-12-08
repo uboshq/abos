@@ -577,7 +577,9 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   ⓘ লগইনের নতুন নকশা, ধাপ ক–চ (fe/login-v2, মালিকের ok ৮ ডিসেম্বর ২০২৬: "হ্যাঁ, ৬২৭ করো"): ৫৮১ + ৪৬ = ৬২৭ —
     //   +১৪ OPEN_TO_THE_WORLD (লগইনের আগের দরজা: কোড, পাসকি, QR), +১৫ ANY_SIGNED_IN_USER (নিজের ডিভাইস, পাসকি, ব্যাকআপ কোড, idle,
     //   QR-এর ফোন), +১৫ শাখার ছাপের EXCLUDED (লগইনের ধাপ, কাগজ নয়), +২ EveryChangeableRowRemembersWhoChangedItTest::EXEMPT
-    private const CEILING = 627;
+    //   ⓘ নিষ্ক্রিয়তার মিনিট নিজে বাছা (মালিক, ৮ ডিসেম্বর ২০২৬; সমন্বয়কের ok, মালিকের দেওয়া ক্ষমতায় "যদি লাগে যা ভালো মনে হয় তা করো"):
+    //   ৬২৭ + ২ = ৬২৯ — একটাই দরজা `me.idle` (নিজের একটা সেটিং): +১ ANY_SIGNED_IN_USER, +১ শাখার ছাপের EXCLUDED (লগইনের পরের ধাপ, কাগজ নয়)
+    private const CEILING = 629;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

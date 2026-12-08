@@ -713,9 +713,14 @@ return [
         [
             'key' => 'system.auto_logout_minutes',
             'label' => 'system_admin::settings.auto_logout_minutes',
-            'type' => 'integer',
-            // সেকশন ৮-এর চেকলিস্ট
-            'default' => 15,
+            /*
+             * ⭐ এখন কোম্পানির **সর্বোচ্চ** — প্রত্যেকে নিজের মিনিট বাছেন, এর বেশি নয় (মালিক, ৮ ডিসেম্বর ২০২৬; NIST SP 800-63B
+             * AAL2 / OWASP ASVS V3, [[IdleClock]])। ⓘ বাছাই ৫–৬০, শুরুতে ৩০; পুরনো "০ = কখনো নয়" আর মানা হয় না।
+             */
+            'type' => 'choice',
+            'options' => ['5', '10', '15', '30', '60'],
+            'option_label' => 'system_admin::settings.auto_logout_minutes_',
+            'default' => '30',
             'group' => 'general',
         ],
         /*

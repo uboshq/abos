@@ -36,7 +36,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-    "file": "assets/base-Do55ZK38.css",
+    "file": "assets/base-D_igfeWS.css",
     "name": "base",
     "names": [
       "base.css"
@@ -129,7 +129,7 @@
     "isEntry": true
   },
   "resources/css/signin-glass.css": {
-    "file": "assets/signin-glass-B0NPlk4N.css",
+    "file": "assets/signin-glass-BjYvmt5u.css",
     "name": "signin-glass",
     "names": [
       "signin-glass.css"
@@ -147,7 +147,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-CcDufXH8.js",
+    "file": "assets/app-xsEfFbkY.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

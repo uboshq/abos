@@ -210,6 +210,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/me/computers/{computer}', [\App\Http\Controllers\PasskeyController::class, 'forgetComputer'])
         ->whereUuid('computer')->name('me.computers.forget');
 
+    // ⭐ নিষ্ক্রিয় থাকলে কত মিনিটে বেরিয়ে যাওয়া — লগইনের পরে একবার (কার্ড), আর প্রোফাইল থেকে বদলানো (মালিক, ৮ ডিসেম্বর ২০২৬; [[IdleChoiceController]])
+    Route::match(['get', 'post'], '/me/idle', \App\Http\Controllers\IdleChoiceController::class)
+        ->middleware('throttle:20,1,me-idle')->name('me.idle');
+
     /*
      * ⭐ ফোনে QR — ফোনের দিক: স্ক্যান করা ঠিকানা, অনুমোদন, "না, আমি নই" (লগইনের নমুনা, পর্দা ২২; [[QrSignIn]])।
      * ⓘ ফোনে আগে থেকে ঢোকা থাকতে হয় — না থাকলে লগইন, তারপর এখানেই ফেরা। ⛔ চাবি ৪৩ অক্ষরের, অন্য কিছু ৪০৪।

@@ -139,6 +139,8 @@ class LoginController extends Controller
                     'who' => $who,
                     'typed' => (string) ($who->login_id ?: ($who->email ?: $who->mobile)),
                     'minutes' => (int) ($idle['minutes'] ?? 0),
+                    // ⓘ ১২ ঘণ্টার ছাদে বের হলে অন্য কথা — নিষ্ক্রিয়তা নয় ([[IdleClock::capped()]])
+                    'capped' => (bool) ($idle['capped'] ?? false),
                     'hasPasskey' => $this->passkeys->has($who) && $this->ways->passkeyFor($who),
                     'remember' => (string) $request->cookie(self::REMEMBERED_ID, '') !== '',
                 ];

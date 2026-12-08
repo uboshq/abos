@@ -9,6 +9,7 @@
     @param \App\Models\User $who
     @param string           $typed       ঢোকার পরিচয় (লগইন আইডি, ইমেইল বা মোবাইল)
     @param int              $minutes
+    @param bool             $capped      ঢোকার ১২ ঘণ্টার ছাদে বের হয়েছেন ([[IdleClock::capped()]])
     @param bool             $hasPasskey
     @param bool             $remember    এই ব্রাউজারে নাম মনে রাখা আছে কি না
 --}}
@@ -31,7 +32,11 @@
         </svg>
     </div>
     <h2 class="sig-tt">{{ __('auth.card.idle_title') }}</h2>
-    <p class="sig-ts">{{ trans_choice('auth.card.idle_lead', $minutes, ['minutes' => $minutes]) }}</p>
+    @if ($capped ?? false)
+        <p class="sig-ts">{{ __('auth.card.idle_capped_lead', ['hours' => \App\Core\Security\IdleClock::ABSOLUTE_HOURS]) }}</p>
+    @else
+        <p class="sig-ts">{{ trans_choice('auth.card.idle_lead', $minutes, ['minutes' => $minutes]) }}</p>
+    @endif
 </div>
 
 <div @if ($hasPasskey) x-data="signinPasskey" data-passkey

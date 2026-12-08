@@ -94,7 +94,8 @@ final class AFingerprintOrFaceOpensTheDoorTest extends TestCase
         auth()->logout();
         $this->flushSession();
 
-        $this->user->forceFill(['name' => 'রহিম'])->save();
+        // ⓘ নিষ্ক্রিয়তার মিনিট আগেই বাছা — নইলে লগইনের পরের প্রথম পাতা বাছাইয়ের কার্ড ([[AsksForIdleMinutesOnce]])
+        $this->user->forceFill(['name' => 'রহিম', 'idle_minutes' => 30])->save();
         \App\Models\LoginAttempt::query()->create([
             'user_id' => $this->user->id,
             'identifier' => 'rahim@abos.test',

@@ -21,7 +21,10 @@ use Tests\TestCase;
  *   কোম্পানির নীতির মিনিট কিছু না করলে → বেরিয়ে যান; কার্ড বলে কে, কত মিনিট; আবার ঢুকলে সেই পাতাতেই
  *   পেছনের জিজ্ঞাসা (রিয়েল-টাইম) কাজ নয় — আর মেয়াদ পেরোলে তারা পায় ৪০১, লগইনের পাতা নয়
  *   পাতার ভিতরের কাজ ("আছি", `idle.alive`) ঘড়ি নতুন করে
- *   নীতি ০ = কখনো নয় · অ্যাপের ভিতরের ওয়েব-জানালা বাদ · লগইনের দরজা না পেরোনো সেশন (পরীক্ষার actingAs) বাদ
+ *   অ্যাপের ভিতরের ওয়েব-জানালা বাদ · লগইনের দরজা না পেরোনো সেশন (পরীক্ষার actingAs) বাদ
+ *
+ * ⓘ ৮ ডিসেম্বর ২০২৬ থেকে মিনিট প্রত্যেকের নিজের, কোম্পানির সর্বোচ্চ পর্যন্ত, আর "০ = কখনো নয়" আর নেই (NIST/OWASP) —
+ *   এখানের মানুষ আগেই ৩০ বেছে রেখেছেন; বাছাই, ছাদ আর ১২ ঘণ্টা [[EachPersonChoosesWhenIdleSignsThemOutTest]]-এ।
  */
 final class AnIdleSessionSignsItselfOutTest extends TestCase
 {
@@ -40,6 +43,8 @@ final class AnIdleSessionSignsItselfOutTest extends TestCase
             'email' => 'rahim@abos.test',
             'password' => self::PASSWORD,
             'is_active' => true,
+            // ⓘ আগেই বেছে রাখা — নইলে প্রথম পাতায় বাছাইয়ের কার্ড আসে ([[AsksForIdleMinutesOnce]])
+            'idle_minutes' => IdleClock::DEFAULT_MINUTES,
         ]);
     }
 
@@ -121,17 +126,18 @@ final class AnIdleSessionSignsItselfOutTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_a_policy_of_zero_means_never(): void
+    /** ⛔ পুরনো "০ = কখনো নয়" মানদণ্ডে চলে না (NIST SP 800-63B AAL2) — খাতায় ০ থাকলেও শুরুর ৩০ */
+    public function test_an_old_policy_of_zero_is_the_standard_thirty_not_never(): void
     {
         app(SettingsService::class)->set('system.auto_logout_minutes', 0);
+        $this->assertSame(IdleClock::DEFAULT_MINUTES, app(IdleClock::class)->companyMax());
+
         $this->signIn();
+        $this->get(route('me.profile'))->assertOk()->assertSee('data-minutes="'.IdleClock::DEFAULT_MINUTES.'"', false);
 
-        $this->travel(8)->hours();
-        $this->get(route('me.devices'))->assertOk();
-        $this->assertAuthenticatedAs($this->user);
-
-        // ⓘ ০ মানে পাতার দিকটাও নেই — ব্রাউজার "আছি" জানায় না, ফিরে খোলেও না
-        $this->get(route('me.profile'))->assertOk()->assertDontSee('name="abos-idle"', false);
+        $this->travel(IdleClock::DEFAULT_MINUTES + 1)->minutes();
+        $this->get(route('me.devices'))->assertRedirect(route('login'));
+        $this->assertGuest();
     }
 
     /**
@@ -143,20 +149,23 @@ final class AnIdleSessionSignsItselfOutTest extends TestCase
         $key = 'system.auto_logout_minutes';
         $settings = app(SettingsService::class);
 
-        // ⓘ শুরুর মান নিয়ন্ত্রণ-প্যানেলের সংজ্ঞারটাই — ১৫, আগের মতো
+        // ⓘ শুরুর মান নিয়ন্ত্রণ-প্যানেলের সংজ্ঞারটাই — ৩০ (মালিক, ৮ ডিসেম্বর ২০২৬; আগে ১৫)
         $this->assertSame(IdleClock::DEFAULT_MINUTES, (int) $settings->definitions()[$key]['default']);
-        $this->assertSame(15, IdleClock::DEFAULT_MINUTES);
+        $this->assertSame(30, IdleClock::DEFAULT_MINUTES);
 
         $this->seed(\Database\Seeders\DemoSeeder::class);
         $company = \App\Models\Company::query()->where('code', 'TDEPOT')->firstOrFail();
         \App\Core\Support\CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
 
-        $this->put(route('system_admin.control-panel.update'), ['scope' => [$key], 'settings' => [$key => '30']])->assertRedirect();
-        $this->assertSame(30, app(IdleClock::class)->minutes());
+        $this->put(route('system_admin.control-panel.update'), ['scope' => [$key], 'settings' => [$key => '10']])->assertRedirect();
+        $this->assertSame(10, app(IdleClock::class)->companyMax());
 
-        $this->put(route('system_admin.control-panel.update'), ['scope' => [$key], 'settings' => [$key => '0']])->assertRedirect();
-        $this->assertSame(0, app(IdleClock::class)->minutes());
+        // ⛔ তালিকার বাইরের (০ = কখনো নয়, ৯০) বসে না — যা ছিল তাই থাকে
+        foreach (['0', '90'] as $outside) {
+            $this->put(route('system_admin.control-panel.update'), ['scope' => [$key], 'settings' => [$key => $outside]])->assertRedirect();
+            $this->assertSame(10, app(IdleClock::class)->companyMax());
+        }
     }
 
     public function test_the_company_policy_sets_the_minutes(): void

@@ -25,7 +25,9 @@ final class LogsOutWhenIdle
 
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->hasSession() || ! $request->user() instanceof User) {
+        $user = $request->user();
+
+        if (! $request->hasSession() || ! $user instanceof User) {
             return $next($request);
         }
 
@@ -47,8 +49,14 @@ final class LogsOutWhenIdle
             $this->clock->start($request);
         }
 
-        if ($this->clock->expired($request)) {
-            return $this->signOut($request);
+        // ⛔ ঢোকার ১২ ঘণ্টা পরে — কাজ চললেও আবার পরিচয় ([[IdleClock::capped()]])
+        if ($this->clock->capped($request)) {
+            return $this->signOut($request, $user, true);
+        }
+
+        // ⓘ এই মানুষের মিনিটে — নিজের বাছাই, কোম্পানির সর্বোচ্চের মধ্যে ([[IdleClock::minutesFor()]])
+        if ($this->clock->expired($request, $user)) {
+            return $this->signOut($request, $user);
         }
 
         if ($this->clock->isHuman($request)) {
@@ -58,10 +66,9 @@ final class LogsOutWhenIdle
         return $next($request);
     }
 
-    private function signOut(Request $request): Response
+    private function signOut(Request $request, User $user, bool $capped = false): Response
     {
-        $user = $request->user();
-        $minutes = $this->clock->minutes();
+        $minutes = $this->clock->minutesFor($user);
         $human = $this->clock->isHuman($request) && ! $request->routeIs('idle.alive');
         $back = $human && $request->isMethod('GET') && ! $request->expectsJson() ? $request->fullUrl() : null;
 
@@ -69,7 +76,7 @@ final class LogsOutWhenIdle
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        $request->session()->put(IdleClock::AFTER, ['user' => $user?->getKey(), 'minutes' => $minutes]);
+        $request->session()->put(IdleClock::AFTER, ['user' => $user->getKey(), 'minutes' => $minutes, 'capped' => $capped]);
 
         if ($back !== null) {
             $request->session()->put('url.intended', $back);

@@ -131,6 +131,7 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'passkey.later' => 'own sign-in offer, "not now"',
         'passkey.never' => 'own sign-in offer, "do not ask again" — a date on one\'s own row',
         'idle.alive' => 'own session clock ("still here"), writes only the session',
+        'me.idle' => 'own idle-logout minutes, one field on the own user row, not a paper',
         // ⓘ বার্তা ও কল (মালিক "ok", ২১ নভেম্বর ২০২৬) — কথা কোম্পানি-জুড়ে, শাখার নয়; কোনো কাগজ বা টাকা নয়
         'messaging.x.direct' => 'opens (or finds) a 1:1 chat thread with a colleague, company-wide; no paper, no money, no branch (claimed: tests/Feature/Modules/Messaging)',
         'messaging.x.groups' => 'creates a chat group, behind messaging.group.create; no paper, no money, no branch',
