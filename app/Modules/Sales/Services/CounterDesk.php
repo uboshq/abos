@@ -154,6 +154,10 @@ final class CounterDesk
         $counted = CashCount::totalOf($notes);
 
         return DB::transaction(function () use ($shift, $notes, $counted, $narration): CounterShift {
+            // ⓘ সারিতে তালা দিয়ে আবার দেখা — দুই জানালা থেকে একসাথে বন্ধ চাপলে দ্বিতীয়টা থামে
+            $shift = CounterShift::query()->whereKey($shift->id)->lockForUpdate()->firstOrFail();
+            $this->assertWritable($shift);
+
             $closed = $this->shifts->close($shift, $counted, $narration);
             $expected = $this->shifts->figures($closed)['expected'];
             $countId = null;
@@ -186,7 +190,7 @@ final class CounterDesk
             throw ValidationException::withMessages(['shift' => __('sales::shift.x_only_open')]);
         }
 
-        DB::table('sal_counter_shifts')->where('id', $shift->id)->increment('x_count');
+        CounterShift::query()->whereKey($shift->id)->increment('x_count');
         $shift->auditAction('shift_x');
 
         $figures = $this->shifts->figures($shift->fresh() ?? $shift);

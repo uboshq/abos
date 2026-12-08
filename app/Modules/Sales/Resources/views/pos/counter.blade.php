@@ -67,7 +67,7 @@
 
             <div class="pos-card pos-plist">
                 <div class="pos-scroll">
-                    <table class="pos-grid tabular-nums">
+                    <table class="ui-lines pos-grid tabular-nums">
                         <thead>
                             <tr>
                                 <th scope="col">{{ __('sales::counter.col_code') }}</th>
@@ -131,7 +131,7 @@
                 @endif
 
                 <div class="pos-scroll">
-                    <table class="pos-lines tabular-nums">
+                    <table class="ui-lines pos-lines tabular-nums">
                         <thead>
                             <tr>
                                 <th scope="col">{{ __('sales::counter.col_no') }}</th>
@@ -156,23 +156,23 @@
                                     </td>
                                     <td>
                                         <span class="pos-qty">
-                                            <button type="button" @click="line.qty = $max(1, $num(line.qty) - 1)" :aria-label="@js(__('sales::counter.qty_less')) + ' · ' + line.name">−</button>
+                                            <button type="button" @click="line.qty = $max(1, $num(line.qty) - 1)" aria-label="{{ __('sales::counter.qty_less') }}" :aria-label="@js(__('sales::counter.qty_less')) + ' · ' + line.name">−</button>
                                             <input type="number" step="any" min="0.001" inputmode="decimal" autocomplete="off" x-model="line.qty" :name="'lines[' + i + '][qty]'"
-                                                   :aria-label="@js(__('sales::counter.col_qty')) + ' · ' + line.name">
-                                            <button type="button" @click="line.qty = $num(line.qty) + 1" :aria-label="@js(__('sales::counter.qty_more')) + ' · ' + line.name">+</button>
+                                                   aria-label="{{ __('sales::counter.col_qty') }}" :aria-label="@js(__('sales::counter.col_qty')) + ' · ' + line.name">
+                                            <button type="button" @click="line.qty = $num(line.qty) + 1" aria-label="{{ __('sales::counter.qty_more') }}" :aria-label="@js(__('sales::counter.qty_more')) + ' · ' + line.name">+</button>
                                         </span>
                                     </td>
                                     <td class="pos-r">
                                         <input type="number" step="0.01" min="0" inputmode="decimal" autocomplete="off" x-model="line.rate" :name="'lines[' + i + '][rate]'" class="pos-cell"
-                                               :aria-label="@js(__('sales::counter.col_price')) + ' · ' + line.name">
+                                               aria-label="{{ __('sales::counter.col_price') }}" :aria-label="@js(__('sales::counter.col_price')) + ' · ' + line.name">
                                     </td>
                                     <td class="pos-r" x-show="discountOn">
                                         <input type="number" step="0.01" min="0" inputmode="decimal" autocomplete="off" :id="'discount-' + i" x-model="line.discount" :max="lineBase(line)"
-                                               :name="'lines[' + i + '][discount]'" class="pos-cell" :aria-label="@js(__('sales::counter.col_disc')) + ' · ' + line.name">
+                                               :name="'lines[' + i + '][discount]'" class="pos-cell" aria-label="{{ __('sales::counter.col_disc') }}" :aria-label="@js(__('sales::counter.col_disc')) + ' · ' + line.name">
                                     </td>
                                     <td class="pos-r"><b x-text="'৳' + money(lineTotal(line))"></b></td>
                                     <td>
-                                        <button type="button" class="pos-del" @click="remove(i)" :aria-label="@js(__('sales::action.remove_line')) + ' · ' + line.name">
+                                        <button type="button" class="pos-del" @click="remove(i)" aria-label="{{ __('sales::action.remove_line') }}" :aria-label="@js(__('sales::action.remove_line')) + ' · ' + line.name">
                                             <x-ui.icon name="x" :size="16" />
                                         </button>
                                     </td>
@@ -193,7 +193,7 @@
             <section class="pos-card pos-pay" aria-label="{{ __('sales::counter.grand') }}">
                 <div class="pos-cust">
                     <x-ui.select name="customer_id" :label="__('sales::counter.customer')"
-                                 :options="$customers->mapWithKeys(fn ($c) => [$c->id => $c->name()])"
+                                 :options="$customers->mapWithKeys(fn ($c) => [$c->id => $c->nameWithPoint()])"
                                  :selected="$walkinId ?: null" />
                 </div>
 

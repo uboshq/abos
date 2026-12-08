@@ -30,7 +30,7 @@
         <section class="pos-card" aria-labelledby="pos-count">
             <div class="pos-step"><span class="pos-n" aria-hidden="true">2</span><h2 id="pos-count">{{ __('sales::counter.close_count') }}</h2></div>
             <div class="pos-blind"><x-ui.icon name="eye_off" :size="20" class="shrink-0" /><span>{{ __('sales::counter.blind') }}</span></div>
-            <table class="pos-denom tabular-nums">
+            <table class="ui-lines pos-denom tabular-nums">
                 <thead><tr><th scope="col">{{ __('sales::counter.col_note') }}</th><th scope="col">{{ __('sales::counter.col_count') }}</th><th scope="col">{{ __('sales::counter.col_amount') }}</th></tr></thead>
                 <tbody>
                     @foreach ($notesShown as $note)
