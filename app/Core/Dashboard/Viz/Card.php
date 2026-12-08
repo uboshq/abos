@@ -132,16 +132,18 @@ final class Card
      *   গোল গেজ, টাকা আর গোনা → নিজের এককের ভেতরে দাগ। অঙ্কটা যা লেখা ছিল তা-ই — এখানে কেবল পড়ে নেওয়া, নতুন হিসাব নয়।
      * ⓘ টাকা [[Money::format()]]-এর ছাঁদে (`12,34,567.00`), গোনা খালি অঙ্ক, শতাংশ `%`-এ শেষ; বাকিগুলো (সময়, মাপ, ঢাকা) লেখাই থাকে।
      *
-     * @return array{num: float|null, unit: 'pct'|'money'|'count'|'text'}
+     * ⛔ অঙ্কটা সংখ্যা-লেখা (numeric-string) হয়েই থাকে — float নয় (MoneyIsNeverAFloatTest); আঁকার মাপ [[Svg::kpiMarks()]]-এ।
+     *
+     * @return array{num: numeric-string|null, unit: 'pct'|'money'|'count'|'text'}
      */
     public static function measure(?string $value): array
     {
         $v = trim((string) $value);
 
         return match (true) {
-            preg_match('/^-?\d+(\.\d+)?%$/', $v) === 1 => ['num' => (float) rtrim($v, '%'), 'unit' => 'pct'],
-            preg_match('/^-?[\d,]+\.\d{2}$/', $v) === 1 => ['num' => (float) str_replace(',', '', $v), 'unit' => 'money'],
-            preg_match('/^-?\d+$/', $v) === 1 => ['num' => (float) $v, 'unit' => 'count'],
+            preg_match('/^-?\d+(\.\d+)?%$/', $v) === 1 => ['num' => rtrim($v, '%'), 'unit' => 'pct'],
+            preg_match('/^-?[\d,]+\.\d{2}$/', $v) === 1 => ['num' => str_replace(',', '', $v), 'unit' => 'money'],
+            preg_match('/^-?\d+$/', $v) === 1 => ['num' => $v, 'unit' => 'count'],
             default => ['num' => null, 'unit' => 'text'],
         };
     }
@@ -151,7 +153,7 @@ final class Card
      *
      * @param  \Closure(): list<CardArray>  $cards
      * @param  list<string>  $covers  আগের যে সংখ্যা/চার্ট/তালিকার নাম এই গ্রাফগুলোয় এসেছে — পাতায় সেগুলো আর আলাদা আঁকা হয় না
-     * @return array{view: string, place: string, permission?: string, covers: list<string>, data: \Closure(): array<string, mixed>}
+     * @return array{view: string, place: 'top', permission?: string, covers: list<string>, data: \Closure(): array<string, mixed>}
      */
     public static function board(\Closure $cards, array $covers = [], ?string $permission = null): array
     {

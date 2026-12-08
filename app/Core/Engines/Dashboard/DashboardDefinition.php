@@ -69,7 +69,7 @@ final class DashboardDefinition
          * ⓘ `place` = `top` হলে সংখ্যার আগে মাথায়, নাহলে সবার নিচে; `data` একটা Closure-ও হতে পারে — তখন অঙ্ক কেবল পাতা আঁকার
          * সময় গোনা হয় (হোম অন্য মডিউলের সংজ্ঞা তোলে, অংশগুলো আঁকে না)।
          *
-         * @var list<array{view: string, data: array<string, mixed>|\Closure(): array<string, mixed>, permission?: string, place?: 'top'|'bottom', covers?: list<string>, hide_on_own_board?: bool}>
+         * @var list<array{view: string, data: array<string, mixed>|\Closure(): array<string, mixed>, permission?: string|list<string>, place?: 'top'|'bottom', covers?: list<string>, hide_on_own_board?: bool}>
          */
         public readonly array $sections = [],
 
