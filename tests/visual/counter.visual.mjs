@@ -30,6 +30,11 @@ for (const look of LOOKS) {
       if (process.env.VISUAL_NOW) await page.clock.setFixedTime(new Date(process.env.VISUAL_NOW));
       const errors = [];
       page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+      // the planted fault rides on every document load: a fresh server reloads the page once after the first paint,
+      // and a style added only after goto was lost then (rose JV stayed green with the fault, 8 Dec)
+      if (process.env.FAULT) await page.addInitScript((css) => document.addEventListener('DOMContentLoaded', () => {
+        const s = document.createElement('style'); s.textContent = css; document.head.append(s);
+      }), process.env.FAULT);
       await page.goto(BASE + path, { waitUntil: 'networkidle' });
       if (process.env.FAULT) await page.addStyleTag({ content: process.env.FAULT });
       await page.evaluate(() => document.fonts.ready);
