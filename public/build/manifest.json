@@ -36,11 +36,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-<<<<<<< HEAD
-    "file": "assets/base-B4Pz5laG.css",
-=======
-    "file": "assets/base-ATHHbdGZ.css",
->>>>>>> origin/fe/dashboards-8-charts
+    "file": "assets/base-B2xAi9vh.css",
     "name": "base",
     "names": [
       "base.css"
@@ -151,11 +147,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-<<<<<<< HEAD
-    "file": "assets/app-D3L2SGU-.js",
-=======
-    "file": "assets/app-DF2vcGx8.js",
->>>>>>> origin/fe/dashboards-8-charts
+    "file": "assets/app-BAv67k2J.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
