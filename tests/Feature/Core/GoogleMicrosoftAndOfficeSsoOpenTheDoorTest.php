@@ -97,7 +97,7 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
     }
 
     /** @param array<string, mixed> $override */
-    private function provides(string $provider, string $nonce, string $subject = 'sub-123', array $override = []): void
+    private function providerAnswers(string $provider, string $nonce, string $subject = 'sub-123', array $override = []): void
     {
         $claims = match ($provider) {
             SsoApp::GOOGLE => ['iss' => 'https://accounts.google.com', 'aud' => 'google-client', 'email' => 'alamin@univer.test', 'email_verified' => true],
@@ -142,7 +142,7 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
     {
         $this->linkAs($this->user, $this->company, SsoApp::GOOGLE, 'https://accounts.google.com');
         $trip = $this->trip(SsoApp::GOOGLE);
-        $this->provides(SsoApp::GOOGLE, $trip['nonce']);
+        $this->providerAnswers(SsoApp::GOOGLE, $trip['nonce']);
 
         $this->back($trip['state'])->assertOk()
             ->assertSee(__('auth.card.welcome', ['name' => $this->user->name]))
@@ -172,7 +172,7 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
     {
         // ⓘ provider-এর ইমেইল হুবহু এই মানুষের — তবু জোড়া নেই, তাই না (nOAuth)
         $trip = $this->trip(SsoApp::GOOGLE);
-        $this->provides(SsoApp::GOOGLE, $trip['nonce'], 'someone-else');
+        $this->providerAnswers(SsoApp::GOOGLE, $trip['nonce'], 'someone-else');
 
         $this->refusedWith($this->back($trip['state']), 'not_linked', SsoApp::GOOGLE);
         $this->assertDatabaseHas('login_history', ['user_id' => null, 'succeeded' => false, 'reason' => LoginAttempt::SSO_NOT_LINKED]);
@@ -191,7 +191,7 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
             'two audiences without azp' => ['aud' => ['google-client', 'other']],
         ] as $why => $override) {
             $trip = $this->trip(SsoApp::GOOGLE);
-            $this->provides(SsoApp::GOOGLE, $trip['nonce'], 'sub-123', $override);
+            $this->providerAnswers(SsoApp::GOOGLE, $trip['nonce'], 'sub-123', $override);
 
             $this->refusedWith($this->back($trip['state']), 'refused', SsoApp::GOOGLE);
             $this->assertSame(0, DB::table('sso_tickets')->count(), $why);
@@ -206,12 +206,12 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
 
         // ⓘ ভুল state — বানানো
         $trip = $this->trip(SsoApp::GOOGLE);
-        $this->provides(SsoApp::GOOGLE, $trip['nonce']);
+        $this->providerAnswers(SsoApp::GOOGLE, $trip['nonce']);
         $this->refusedWith($this->back(str_repeat('a', 48)), 'expired', SsoApp::GOOGLE);
 
         // ⓘ অন্য ব্রাউজারে ফেরা — state টেবিলে আছে, কিন্তু এই সেশনের নয় (login CSRF)
         $trip = $this->trip(SsoApp::GOOGLE);
-        $this->provides(SsoApp::GOOGLE, $trip['nonce']);
+        $this->providerAnswers(SsoApp::GOOGLE, $trip['nonce']);
         $this->flushSession();
         $this->refusedWith($this->back($trip['state']), 'expired', SsoApp::GOOGLE);
 
@@ -221,7 +221,7 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
 
         // ⓘ দশ মিনিটের বেশি পুরনো state
         $trip = $this->trip(SsoApp::GOOGLE);
-        $this->provides(SsoApp::GOOGLE, $trip['nonce']);
+        $this->providerAnswers(SsoApp::GOOGLE, $trip['nonce']);
         $this->travel(SingleSignOn::STATE_MINUTES + 1)->minutes();
         $this->refusedWith($this->back($trip['state']), 'expired', SsoApp::GOOGLE);
     }
@@ -232,18 +232,18 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
 
         $trip = $this->trip(SsoApp::MICROSOFT);
         $this->assertStringStartsWith('https://login.microsoftonline.com/'.self::TENANT.'/oauth2/v2.0/authorize?', $trip['url']);
-        $this->provides(SsoApp::MICROSOFT, $trip['nonce'], 'sub-123', [
+        $this->providerAnswers(SsoApp::MICROSOFT, $trip['nonce'], 'sub-123', [
             'tid' => self::OTHER_TENANT, 'iss' => 'https://login.microsoftonline.com/'.self::OTHER_TENANT.'/v2.0',
         ]);
         $this->refusedWith($this->back($trip['state']), 'refused', SsoApp::MICROSOFT);
 
         // ⓘ issuer-এর tenant আর tid না মিললেও না
         $trip = $this->trip(SsoApp::MICROSOFT);
-        $this->provides(SsoApp::MICROSOFT, $trip['nonce'], 'sub-123', ['iss' => 'https://login.microsoftonline.com/'.self::OTHER_TENANT.'/v2.0']);
+        $this->providerAnswers(SsoApp::MICROSOFT, $trip['nonce'], 'sub-123', ['iss' => 'https://login.microsoftonline.com/'.self::OTHER_TENANT.'/v2.0']);
         $this->refusedWith($this->back($trip['state']), 'refused', SsoApp::MICROSOFT);
 
         $trip = $this->trip(SsoApp::MICROSOFT);
-        $this->provides(SsoApp::MICROSOFT, $trip['nonce']);
+        $this->providerAnswers(SsoApp::MICROSOFT, $trip['nonce']);
         $this->back($trip['state'])->assertOk();
         $this->assertAuthenticatedAs($this->user);
     }
@@ -252,15 +252,15 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
     {
         $this->linkAs($this->user, $this->company, SsoApp::OIDC, self::ISSUER);
 
-        $this->provides(SsoApp::OIDC, 'later');
+        $this->providerAnswers(SsoApp::OIDC, 'later');
         $trip = $this->trip(SsoApp::OIDC);
         $this->assertStringStartsWith(self::ISSUER.'/authorize?', $trip['url']);
 
-        $this->provides(SsoApp::OIDC, $trip['nonce'], 'sub-123', ['iss' => 'https://idp.evil.example']);
+        $this->providerAnswers(SsoApp::OIDC, $trip['nonce'], 'sub-123', ['iss' => 'https://idp.evil.example']);
         $this->refusedWith($this->back($trip['state']), 'refused', SsoApp::OIDC);
 
         $trip = $this->trip(SsoApp::OIDC);
-        $this->provides(SsoApp::OIDC, $trip['nonce']);
+        $this->providerAnswers(SsoApp::OIDC, $trip['nonce']);
         $this->back($trip['state'])->assertOk();
         $this->assertAuthenticatedAs($this->user);
         $this->assertDatabaseHas('login_history', ['user_id' => $this->user->id, 'identifier' => 'oidc:alamin', 'succeeded' => true]);
@@ -275,7 +275,7 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
 
         $this->linkAs($this->user, $this->company, SsoApp::GOOGLE, 'https://accounts.google.com');
         $trip = $this->trip(SsoApp::GOOGLE);
-        $this->provides(SsoApp::GOOGLE, $trip['nonce']);
+        $this->providerAnswers(SsoApp::GOOGLE, $trip['nonce']);
 
         $this->back($trip['state'])->assertRedirect(route('login'));
         $this->assertGuest();
@@ -309,13 +309,13 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
         $this->linkAs($other, $otherCompany, SsoApp::GOOGLE, 'https://accounts.google.com');
 
         $trip = $this->trip(SsoApp::GOOGLE, 'alamin@univer.test');
-        $this->provides(SsoApp::GOOGLE, $trip['nonce']);
+        $this->providerAnswers(SsoApp::GOOGLE, $trip['nonce']);
         $this->refusedWith($this->back($trip['state']), 'not_linked', SsoApp::GOOGLE);
 
         // ⓘ এই কোম্পানিতে জোড়া — ঢোকেন এই মানুষ, অন্যজন নন
         $this->linkAs($this->user, $this->company, SsoApp::GOOGLE, 'https://accounts.google.com');
         $trip = $this->trip(SsoApp::GOOGLE, 'alamin@univer.test');
-        $this->provides(SsoApp::GOOGLE, $trip['nonce']);
+        $this->providerAnswers(SsoApp::GOOGLE, $trip['nonce']);
         $this->back($trip['state'])->assertOk();
         $this->assertAuthenticatedAs($this->user);
 
@@ -340,14 +340,14 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
         $this->user->forceFill(['is_active' => false])->save();
 
         $trip = $this->trip(SsoApp::GOOGLE);
-        $this->provides(SsoApp::GOOGLE, $trip['nonce']);
+        $this->providerAnswers(SsoApp::GOOGLE, $trip['nonce']);
         $this->refusedWith($this->back($trip['state']), 'off', SsoApp::GOOGLE);
         $this->assertDatabaseHas('login_history', ['user_id' => $this->user->id, 'reason' => LoginAttempt::SSO_OFF]);
 
         // ⓘ কোম্পানি বন্ধ করল — চালু সুইচ নিভলে জোড়া থাকলেও না
         $this->user->forceFill(['is_active' => true])->save();
         $trip = $this->trip(SsoApp::GOOGLE);
-        $this->provides(SsoApp::GOOGLE, $trip['nonce']);
+        $this->providerAnswers(SsoApp::GOOGLE, $trip['nonce']);
         SsoApp::query()->where('company_id', $this->company->id)->where('provider', SsoApp::GOOGLE)->update(['enabled' => false]);
         $this->refusedWith($this->back($trip['state']), 'off', SsoApp::GOOGLE);
     }
@@ -410,7 +410,7 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
 
         $response = $this->post(route('me.sso.link'), ['provider' => 'google', 'password' => self::PASSWORD]);
         parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $q);
-        $this->provides(SsoApp::GOOGLE, (string) $q['nonce'], 'my-google-sub');
+        $this->providerAnswers(SsoApp::GOOGLE, (string) $q['nonce'], 'my-google-sub');
 
         $this->back((string) $q['state'])->assertRedirect(route('me.devices'))->assertSessionHas('status');
         $link = UserSsoLink::query()->where('company_id', $this->company->id)->where('user_id', $this->user->id)->firstOrFail();
@@ -424,7 +424,7 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
         $this->actingAs($other);
         $response = $this->post(route('me.sso.link'), ['provider' => 'google', 'password' => self::PASSWORD]);
         parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $q);
-        $this->provides(SsoApp::GOOGLE, (string) $q['nonce'], 'my-google-sub');
+        $this->providerAnswers(SsoApp::GOOGLE, (string) $q['nonce'], 'my-google-sub');
         $this->back((string) $q['state'])->assertSessionHasErrors('sso');
         $this->assertSame(1, UserSsoLink::query()->count());
 
