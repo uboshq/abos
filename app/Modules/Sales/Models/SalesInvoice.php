@@ -103,6 +103,8 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
          * ⓘ পাকা করার সময় একবার বসে ([[SalesResponsibility]]); `created_by` = "বিল করেছেন", আলাদা থাকে।
          */
         'sales_person_id',
+        // ⭐ কাউন্টারের "বাসায় পৌঁছানো" (২০২৭_০৬_২২ মাইগ্রেশন)
+        'fulfilment', 'delivery_address', 'delivery_phone',
     ];
 
     protected function casts(): array

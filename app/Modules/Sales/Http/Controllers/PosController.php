@@ -260,6 +260,11 @@ class PosController extends Controller implements HasMiddleware
              */
             'idempotency_key' => ['nullable', 'string', 'max:64'],
 
+            // ⭐ দোকানে নেবেন / বাসায় পৌঁছানো — পৌঁছাতে হলে ঠিকানা লাগবেই
+            'fulfilment' => ['nullable', Rule::in(['pickup', 'delivery'])],
+            'delivery_address' => ['nullable', 'required_if:fulfilment,delivery', 'string', 'max:500'],
+            'delivery_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s]+$/'],
+
             // ⭐ বিক্রয়কর্মী — সেটিং ধরে ([[Sales module.php]] `sales.pos_salesperson`); কেবল এই কোম্পানির চালু সদস্য
             'sales_person_id' => [
                 $this->settings->get('sales.pos_salesperson', 'off') === 'required' ? 'required' : 'nullable',

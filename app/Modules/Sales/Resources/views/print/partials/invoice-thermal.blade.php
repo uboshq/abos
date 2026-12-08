@@ -173,6 +173,12 @@
 @if (filled($facts['bill_to']['point']))<div class="small" data-place>{{ mb_strimwidth($facts['bill_to']['point'], 0, 40, '…') }}</div>@endif
 @if (filled($facts['bill_to']['address']))<div class="small">{{ $facts['bill_to']['address'] }}</div>@endif
 @if (filled($facts['bill_to']['phone']))<div class="small">{{ $facts['bill_to']['phone'] }}</div>@endif
+{{-- ⭐ কাউন্টারের "বাসায় পৌঁছানো" — ডেলিভারির লোক রসিদ থেকেই ঠিকানা পড়েন --}}
+@if (filled($facts['deliver_to']['address'] ?? null))
+    <div class="rule"></div>
+    <div data-deliver-to><strong>{{ $L('deliver_to') }}</strong> {{ $facts['deliver_to']['address'] }}</div>
+    @if (filled($facts['deliver_to']['phone'] ?? null))<div class="small">{{ $facts['deliver_to']['phone'] }}</div>@endif
+@endif
 @if ($v->shows('transport'))
     <div class="small" data-transport>{{ $L('transport') }}: {{ implode(' · ', array_filter([$facts['transport']['carrier'], $facts['transport']['vehicle'], $facts['transport']['driver_phone']])) }}</div>
 @endif

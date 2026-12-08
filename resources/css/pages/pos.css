@@ -219,3 +219,9 @@
 [data-pos-sale] .pos-voided { list-style: none; margin: 0; padding: 6px 12px; border-top: 1px dashed var(--color-border); font-size: 13.5px; color: var(--color-ink-muted); }
 [data-pos-sale] .pos-voided li { display: flex; gap: 10px; justify-content: space-between; padding: 2px 0; }
 [data-pos-sale] .pos-void-reasons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+
+/* ⭐ দোকানে নেবেন / বাসায় পৌঁছানো */
+[data-pos-sale] .pos-fulfil { display: flex; gap: 16px; margin-top: 8px; font-size: 14.5px; }
+[data-pos-sale] .pos-fulfil label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+[data-pos-sale] .pos-deliver { display: grid; gap: 4px; margin-top: 8px; font-size: 13.5px; }
+[data-pos-sale] .pos-deliver textarea, [data-pos-sale] .pos-deliver input { width: 100%; }

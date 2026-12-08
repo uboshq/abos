@@ -229,6 +229,40 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
         $this->assertSame((int) $this->owner->id, (int) $bill->sales_person_id, '⛔ বাছা বিক্রয়কর্মী বিলে বসেনি');
     }
 
+    public function test_home_delivery_needs_an_address_and_prints_it_on_the_receipt(): void
+    {
+        app(ShiftService::class)->open($this->till, '0');
+        $form = fn (array $extra = []) => [
+            'warehouse_id' => $this->warehouse->id,
+            'paid' => '150',
+            'lines' => [['product_id' => $this->product->id, 'qty' => '1', 'rate' => '150']],
+            ...$extra,
+        ];
+
+        // ⓘ পৌঁছাতে হলে ঠিকানা লাগবেই
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), $form(['fulfilment' => 'delivery']))
+            ->assertSessionHasErrors('delivery_address');
+
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), $form([
+            'fulfilment' => 'delivery', 'delivery_address' => 'Road 7, House 12, Dhanmondi', 'delivery_phone' => '01711-234567',
+            'idempotency_key' => 'test-deliver',
+        ]))->assertSessionHasNoErrors();
+
+        $bill = SalesInvoice::query()->where('idempotency_key', 'test-deliver')->firstOrFail();
+        $this->assertSame(['delivery', 'Road 7, House 12, Dhanmondi', '01711-234567'], [$bill->fulfilment, $bill->delivery_address, $bill->delivery_phone]);
+
+        // ⓘ রসিদে (৮০mm) ঠিকানা — ডেলিভারির লোক ওখান থেকেই পড়েন
+        $receipt = (string) $this->get(route('sales.print.invoice', ['invoice' => $bill->id, 'paper' => '80mm']))->assertOk()->getContent();
+        $this->assertStringContainsString('data-deliver-to', $receipt, '⛔ রসিদে পৌঁছানোর ঠিকানা নেই');
+        $this->assertStringContainsString('Road 7, House 12, Dhanmondi', $receipt);
+
+        // ⓘ দোকানে নিলে রসিদে কিছু বাড়তি নেই
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), $form(['idempotency_key' => 'test-pickup']))->assertSessionHasNoErrors();
+        $pickup = SalesInvoice::query()->where('idempotency_key', 'test-pickup')->firstOrFail();
+        $this->assertSame('pickup', $pickup->fresh()?->fulfilment);
+        $this->assertStringNotContainsString('data-deliver-to', (string) $this->get(route('sales.print.invoice', ['invoice' => $pickup->id, 'paper' => '80mm']))->getContent());
+    }
+
     public function test_the_office_screen_without_counter_mode_stays_as_before(): void
     {
         app(ShiftService::class)->open($this->till, '0');

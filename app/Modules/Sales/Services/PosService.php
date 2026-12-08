@@ -272,6 +272,15 @@ final class PosService
                 $invoice->forceFill(['idempotency_key' => $key])->save();
             }
 
+            // ⭐ বাসায় পৌঁছানো — চিহ্ন, ঠিকানা, ফোন বিলের গায়ে (রসিদে ছাপা হয়, [[SalesPrintController]] deliver_to)
+            if (($data['fulfilment'] ?? 'pickup') === 'delivery') {
+                $invoice->forceFill([
+                    'fulfilment' => 'delivery',
+                    'delivery_address' => trim((string) ($data['delivery_address'] ?? '')),
+                    'delivery_phone' => trim((string) ($data['delivery_phone'] ?? '')) ?: null,
+                ])->save();
+            }
+
             // ⭐ কাউন্টারে বাছা বিক্রয়কর্মী — পোস্ট করার সময় দায়িত্বের নিয়ম কেবল খালি ঘরই ভরে ([[SalesInvoiceService]] ⓘ sales_person_id === null)
             if (filled($data['sales_person_id'] ?? null)) {
                 $invoice->forceFill(['sales_person_id' => (int) $data['sales_person_id']])->save();

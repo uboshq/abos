@@ -224,6 +224,19 @@
                     <x-ui.select name="customer_id" :label="__('sales::counter.customer')"
                                  :options="$customers->mapWithKeys(fn ($c) => [$c->id => $c->nameWithPoint()])"
                                  :selected="$walkinId ?: null" />
+                    {{-- ⭐ নমুনার "দোকানে নেবেন / বাসায় পৌঁছানো" — পৌঁছাতে হলে ঠিকানা (রসিদে ছাপা হয়) --}}
+                    <div class="pos-fulfil" role="radiogroup" aria-label="{{ __('sales::counter.fulfil') }}">
+                        <label><input type="radio" name="fulfilment" value="pickup" x-model="fulfil"> {{ __('sales::counter.fulfil_pickup') }}</label>
+                        <label><input type="radio" name="fulfilment" value="delivery" x-model="fulfil"> {{ __('sales::counter.fulfil_delivery') }}</label>
+                    </div>
+                    <div x-show="fulfil === 'delivery'" x-cloak class="pos-deliver">
+                        <label for="pos-deliver-addr">{{ __('sales::counter.deliver_address') }}</label>
+                        <textarea id="pos-deliver-addr" name="delivery_address" rows="2" maxlength="500" autocomplete="street-address"
+                                  :required="fulfil === 'delivery'" :disabled="fulfil !== 'delivery'">{{ old('delivery_address') }}</textarea>
+                        <label for="pos-deliver-phone">{{ __('sales::counter.deliver_phone') }}</label>
+                        <input id="pos-deliver-phone" type="tel" name="delivery_phone" maxlength="30" inputmode="tel" autocomplete="tel"
+                               value="{{ old('delivery_phone') }}" :disabled="fulfil !== 'delivery'">
+                    </div>
                     @if ($salespersonMode !== 'off')
                         <x-ui.select name="sales_person_id" :label="__('sales::counter.salesperson')"
                                      :options="$salespeople->pluck('name', 'id')"

@@ -448,6 +448,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         voided: [],
         voiding: null,
 
+        // ⭐ দোকানে নেবেন / বাসায় পৌঁছানো (নমুনা) — ঠিকানার ঘর কেবল পৌঁছাতে হলে
+        fulfil: 'pickup',
+
         remove(index) {
             if (index >= 0 && index < this.lines.length) {
                 this.voiding = index;

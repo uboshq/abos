@@ -458,6 +458,11 @@ class SalesPrintController extends Controller implements HasMiddleware
                 'phone' => (string) ($customer?->phone ?? ''),
                 'address' => (string) ($customer?->address($paperLocale) ?? ''),
             ],
+            // ⭐ কাউন্টারের "বাসায় পৌঁছানো" — বিলের নিজের ঠিকানা (গ্রাহকের নয়); দোকানে নিলে ফাঁকা
+            'deliver_to' => [
+                'address' => $invoice->fulfilment === 'delivery' ? (string) $invoice->delivery_address : '',
+                'phone' => $invoice->fulfilment === 'delivery' ? (string) $invoice->delivery_phone : '',
+            ],
             'transport' => [
                 'carrier' => (string) ($challan?->carrier_name ?? ''),
                 // ⓘ ড্রাইভারের নাম — চালানে ছিল, বিলে আসত না ("Special for DB", মালিক, ৩ অক্টোবর ২০২৬)
