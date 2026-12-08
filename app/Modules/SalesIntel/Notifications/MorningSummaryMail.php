@@ -16,12 +16,20 @@ use Illuminate\Support\Carbon;
  */
 final class MorningSummaryMail extends Notification
 {
-    /** @param array{day: string, sent: array<string, string>, month_secondary: string, waiting: int, waiting_amount: string, srs: int, reported: int, missing: list<string>} $s */
+    /**
+     * ⛔ ভাষা Laravel-এর নিজের Notification::$locale-এ — একই নামের `readonly` promoted property দিলে PHP ক্লাসই লোড করে না
+     *    ("Cannot redeclare non-readonly property … as readonly", Mac Architecture, ৮ ডিসেম্বর ২০২৬)।
+     *    ⓘ পাঠানোর সময় Laravel নিজেও এই ভাষায় চলে।
+     *
+     * @param array{day: string, sent: array<string, string>, month_secondary: string, waiting: int, waiting_amount: string, srs: int, reported: int, missing: list<string>} $s
+     */
     public function __construct(
         private readonly array $s,
         private readonly string $companyName,
-        private readonly string $locale,
-    ) {}
+        string $locale,
+    ) {
+        $this->locale = $locale;
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -31,7 +39,7 @@ final class MorningSummaryMail extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $l = $this->locale;
+        $l = (string) ($this->locale ?? 'bn');
         $t = fn (string $key, array $r = []): string => (string) __('sales_intel::summary.morning.'.$key, $r, $l);
         $day = Carbon::parse($this->s['day'])->format('d-m-Y');
 
