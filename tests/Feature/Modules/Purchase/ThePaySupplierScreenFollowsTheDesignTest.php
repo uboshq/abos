@@ -394,7 +394,7 @@ final class ThePaySupplierScreenFollowsTheDesignTest extends TestCase
         $this->assertNull($bill->fresh()->withheld_at, '⛔ #৫: চেক ফেরতের পরেও বিলে "পরিশোধে কাটা" দাগ');
     }
 
-    /** @return array<string, array{debit: string, credit: string}> পরিশোধ আর তার চেক — দুই কাগজের দাখিলা খাত ধরে */
+    /** @return array<int|string, array{debit: string, credit: string}> (খাতের কোড সংখ্যার মতো, তাই PHP চাবিটা int রাখে) পরিশোধ আর তার চেক — দুই কাগজের দাখিলা খাত ধরে */
     private function bothPapers(Payment $payment): array
     {
         $book = [];
