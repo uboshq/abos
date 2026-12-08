@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Core\Services;
 
-use App\Core\Engines\Drill\DrillResolver;
 use App\Core\Module\ModuleRegistry;
 use App\Models\CustomField;
 use App\Models\CustomFieldValue;
@@ -30,7 +29,6 @@ class CustomFieldService
 
     public function __construct(
         private readonly ModuleRegistry $modules,
-        private readonly DrillResolver $drill,
     ) {}
 
     /**

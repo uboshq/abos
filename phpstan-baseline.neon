@@ -61,12 +61,6 @@ parameters:
 			path: app/Core/Dashboard/ActivityRegistry.php
 
 		-
-			message: '#^Property App\\Core\\Engines\\Backup\\Drivers\\LocalDestination\:\:\$config on left side of \?\? is not nullable nor uninitialized\.$#'
-			identifier: nullCoalesce.initializedProperty
-			count: 4
-			path: app/Core/Engines/Backup/Drivers/LocalDestination.php
-
-		-
 			message: '#^Parameter \#1 \$array of function usort contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
 			count: 1
@@ -89,12 +83,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Core/Engines/Report/ReportEngine.php
-
-		-
-			message: '#^Property App\\Core\\Services\\CustomFieldService\:\:\$drill is never read, only written\.$#'
-			identifier: property.onlyWritten
-			count: 1
-			path: app/Core/Services/CustomFieldService.php
 
 		-
 			message: '#^Static call to instance method stdClass\:\:drillSourceType\(\)\.$#'
