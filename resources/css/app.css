@@ -3319,3 +3319,10 @@ html:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) .toolbar-view labe
 header[data-topbar] {
     overflow-x: clip;
 }
+
+/* ⛔ বারের যেকোনো খোলা মেনু (প্রোফাইল, তৈরি করুন, ঘণ্টা …) দিনের-খবরের popup-এর (z 40) নিচে চাপা পড়ত — ৭৬৮-এ প্রোফাইলের
+   "কোম্পানি বদলান" চাপা যেত না (demo ৮ ডিসেম্বর ২০২৬, Playwright: elementFromPoint = popup)। বারের ভিতরে কাজ চললেই
+   (ফোকাস ভিতরে) বারটা উপরে ওঠে; এমনিতে আগের মতো z 30। ⓘ ক্রম কেবল — কোনো রূপের চেহারা বদলায় না। */
+header[data-topbar]:focus-within {
+    z-index: 60;
+}
