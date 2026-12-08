@@ -31,9 +31,10 @@
             </{{ $headingTag }}>
             <div class="ms-auto flex gap-2">
                 <x-ui.button tone="secondary" :href="route('sales_intel.products.index')">{{ __('sales_intel::product.back') }}</x-ui.button>
-                @can('inventory.product.view')
+                {{-- ⓘ শুধু সেলস ইন্টেলিজেন্সের সংস্করণে মজুদের দরজা বন্ধ — তখন বোতামটা ৪০৪-এ নিত, তাই দেখায় না --}}
+                @if (auth()->user()?->can('inventory.product.view') && ! app(\App\Http\Middleware\RefuseSwitchedOffScreens::class)->refuses('inventory.product.show'))
                     <x-ui.button tone="secondary" :href="route('inventory.product.show', $product)">{{ __('sales_intel::product.open_inventory') }}</x-ui.button>
-                @endcan
+                @endif
             </div>
         </div>
 

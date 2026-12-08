@@ -8,6 +8,7 @@ use App\Core\Engines\Approval\ApprovalEngine;
 use App\Models\Approval;
 use App\Models\User;
 use App\Modules\SalesIntel\Models\Entry;
+use App\Modules\SalesIntel\Services\Connect\Webhooks;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -178,6 +179,8 @@ final class EntryService
         }
 
         $entry->forceFill(['status' => $outcome, 'decided_by' => $by->id, 'decided_at' => now(), 'decision_note' => $note])->save();
+        // ⭐ বাইরের সফটওয়্যারের পাঠানো হলে তাদের খবর ("entry.decided"; নমুনা v6-এর পর্দা ২৭)
+        app(Webhooks::class)->decided($entry);
 
         return $entry;
     }
@@ -200,6 +203,8 @@ final class EntryService
 
         if ($status !== null) {
             $entry->forceFill(['status' => $status, 'decided_at' => now()])->save();
+            // ⭐ বাইরের সফটওয়্যারের পাঠানো হলে তাদের খবর ("entry.decided"; নমুনা v6-এর পর্দা ২৭)
+            app(Webhooks::class)->decided($entry);
         }
     }
 

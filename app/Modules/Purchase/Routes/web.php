@@ -241,4 +241,7 @@ Route::middleware('auth')->prefix('purchase')->group(function () {
     Route::get('/landed-cost', [\App\Modules\Purchase\Http\Controllers\PurchaseCostReportController::class, 'index'])->name('cost_report.index');
 
     Route::get('/reports/{slug}', [PurchaseReportController::class, 'show'])->name('report.show');
+
+    // ⭐ কোম্পানির সাথে সংযোগ — ডিস্ট্রিবিউটরের ABOS থেকে কোম্পানির সেলস ইন্টেলিজেন্সে (নমুনা v5 পর্দা ২৩–২৫, ৫ ডিসেম্বর ২০২৬)
+    require __DIR__.'/company_link.php';
 });

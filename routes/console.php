@@ -98,6 +98,38 @@ Schedule::command('abos:notices-due')
     ->hourly()
     ->withoutOverlapping();
 
+/*
+ * ⭐ দিনশেষে কোম্পানিতে — ডিস্ট্রিবিউটরের ABOS থেকে কোম্পানির সেলস ইন্টেলিজেন্সে (নমুনা v5; ৫ ডিসেম্বর ২০২৬)।
+ * ⓘ ১৫ মিনিটে একবার: প্রতিটা সংযোগের নিজের সময় (ডিফল্ট ২২:০০) পেরোলে সেদিনেরটা যায়; আগে গেলে কিছুই করে না।
+ */
+Schedule::command('abos:send-to-company')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
+/*
+ * ⭐ Google Sheet থেকে বিক্রয় (মালিক, ৭ ডিসেম্বর ২০২৬: "গুগল শিট থেকে … ডাটা কানেক্ট করে নিতে পারে যাতে")।
+ * ⓘ ১৫ মিনিটে একবার — শিটের লিংকওয়ালা প্রতিটা চালু সংযোগ ([[SyncSalesSheets]])।
+ */
+Schedule::command('abos:sales-sheets')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
+/*
+ * ⭐ ইমেইলে বিক্রয়ের ফাইল (পরিকল্পনার গ-৭; নমুনা v6: "ইমেইল আসার 2 মিনিটে")।
+ * ⓘ দুই মিনিটে একবার — সার্ভারে ইনবক্স না থাকলে কিছুই করে না ([[PullMailedSales]])।
+ */
+Schedule::command('abos:sales-mail')
+    ->everyTwoMinutes()
+    ->withoutOverlapping();
+
+/*
+ * ⭐ সেলস ইন্টেলিজেন্সের রোজ সকালের সারাংশ (পরিকল্পনার গ-১০) — ১৫ মিনিটে একবার দেখে কার সময় হয়েছে; দিন + মানুষ একবারই
+ *   ([[SendMorningSummaries]])।
+ */
+Schedule::command('abos:si-morning-mail')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
 Schedule::command('abos:backup-due')
     ->hourlyAt((int) explode(':', (string) config('abos.backup.daily_at'))[1])
     ->when(fn () => now()->format('H:i') >= (string) config('abos.backup.daily_at'))

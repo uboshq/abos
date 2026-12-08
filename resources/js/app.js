@@ -34,6 +34,7 @@ import { installSelectSearch } from './select-search.js'
 import { cardsUnderHead, compactPageHead, foldPageNotes, mergeMoneyHead } from './abos-list-head.js'
 import { infoTap } from './info-tap.js'
 import { pdfPeek } from './pdf-peek.js'
+import { wireDialogs } from './dialog-open.js'
 import { keepMenusOnScreen } from './keep-on-screen.js'
 import { foldMenuGroups } from './menu-fold.js'
 import { bulkBars, pickColumns } from './bulk-bar.js'
@@ -239,6 +240,7 @@ foldPageNotes()
 // ⭐ ⓘ ছুঁলে বা কীবোর্ডে খোলে — তিন ABOS রূপে (WCAG 2.1.1, 1.4.13; [[info-tap.js]]); ⓘ-গুলো তৈরি হওয়ার পরে
 infoTap()
 pdfPeek()
+wireDialogs()
 bulkBars()
 pickColumns()
 // ⭐ ড্যাশবোর্ডের প্রথম পর্দায় গ্রাফ, বাকি নিচে ([[board-arrange.js]])

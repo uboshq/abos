@@ -32,13 +32,38 @@ final class Licence
      * @param  string  $buyer  ক্রেতার নাম, যেমন কাগজে লেখা থাকবে
      * @param  int  $companies  সর্বোচ্চ কয়টা কোম্পানি (0 = সীমা নেই)
      * @param  Carbon|null  $expiresOn  শেষ দিন; null মানে চিরকালীন
+     * @param  string  $edition  সংস্করণ — `full` বা `sales_intel` (config `abos.licence.editions`)
+     * @param  list<string>|null  $modules  সরাসরি মডিউলের তালিকা; null = সংস্করণ যা বলে
      */
     private function __construct(
         public readonly string $buyer,
         public readonly int $companies,
         public readonly ?Carbon $expiresOn,
         public readonly string $issuedTo,
+        public readonly string $edition = 'full',
+        public readonly ?array $modules = null,
     ) {}
+
+    /**
+     * ⭐ এই কাগজে মডিউলটা আছে কি না — সংস্করণ ধরে (config `abos.licence.editions`)।
+     *
+     * ⓘ `modules` লেখা থাকলে সেটাই, নাহলে সংস্করণের তালিকা; দুটোই না থাকলে পুরো ABOS — পুরনো কাগজ যেমন চলত তেমনই।
+     * ⛔ অজানা সংস্করণ মানে "কিছুই নয়", "সব" নয় — বানান ভুলে পুরো ABOS খুলে যাওয়ার চেয়ে বন্ধ থাকা ভালো (তালা সৎ)।
+     */
+    public function covers(string $module): bool
+    {
+        if ($this->modules !== null) {
+            return in_array($module, $this->modules, true);
+        }
+
+        $editions = (array) config('abos.licence.editions', []);
+        if (! array_key_exists($this->edition, $editions)) {
+            return false;
+        }
+        $list = $editions[$this->edition];
+
+        return $list === null || in_array($module, (array) $list, true);
+    }
 
     /**
      * ⓘ কেবল [[LicenceReader]] ডাকে — সই যাচাই করার **পরে**।
@@ -67,6 +92,12 @@ final class Licence
                 : null,
 
             issuedTo: (string) ($claims['issued_to'] ?? ''),
+
+            // ⭐ সংস্করণ — না লেখা পুরনো কাগজ = পুরো ABOS
+            edition: (string) ($claims['edition'] ?? 'full'),
+            modules: isset($claims['modules']) && is_array($claims['modules'])
+                ? array_values(array_map('strval', $claims['modules']))
+                : null,
         );
     }
 

@@ -1,0 +1,142 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\SalesIntel\Http\Controllers\Connect;
+
+use App\Core\ListFilter\ListSort;
+use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
+use App\Modules\SalesIntel\Models\Connect\ApiKey;
+use App\Modules\SalesIntel\Models\Connect\CodeMap;
+use App\Modules\SalesIntel\Models\Connect\WaitingEntry;
+use App\Modules\SalesIntel\Services\Connect\CodeBook;
+use App\Modules\SalesIntel\Services\Connect\WaitingEntries;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * ⭐ কোড মেলানো — নমুনা v6-এর পর্দা ২৫ (মালিক, ৭ ডিসেম্বর ২০২৬: অন্য কোম্পানির সফটওয়্যার থেকে সংযোগ)।
+ *
+ * ⓘ একটা চাবি বাছা থাকে (একটা বাইরের সফটওয়্যার); ট্যাব — ডিস্ট্রিবিউটর, SR, দোকান, পণ্য, আর "অপেক্ষার এন্ট্রি"।
+ * ⓘ চাবি বানানো/বাতিলের একই মানুষ (`sales_intel.settings.manage`) — নতুন অনুমতি যোগ হয়নি।
+ * ⛔ পাকা করার পরেই অপেক্ষার এন্ট্রিগুলো আবার দেখা হয় ([[WaitingEntries::retry()]]) — সব কোড চেনা হলে পুরোটা ঢোকে।
+ */
+final class CodeMapController implements HasMiddleware
+{
+    public const TABS = ['distributor', 'sr', 'outlet', 'product', 'waiting'];
+
+    public function __construct(
+        private readonly MenuBuilder $menu,
+        private readonly CodeBook $codes,
+        private readonly WaitingEntries $waiting,
+    ) {}
+
+    public static function middleware(): array
+    {
+        return [new Middleware('can:sales_intel.settings.manage')];
+    }
+
+    public function index(Request $request): View
+    {
+        $keys = ApiKey::query()->whereNull('revoked_at')->orderBy('name')->get(['id', 'name', 'last_four', 'distributor_id']);
+        $key = $keys->firstWhere('id', (int) $request->query('key')) ?? $keys->first();
+        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'sr';
+
+        $counts = $key === null ? collect() : CodeMap::query()->where('api_key_id', $key->id)->groupBy('kind')
+            ->select('kind', DB::raw('count(*) as total'), DB::raw('sum(case when our_id is not null then 1 else 0 end) as mapped'),
+                DB::raw('sum(case when our_id is null and suggested_id is not null then 1 else 0 end) as suggested'))
+            ->get()->keyBy('kind');
+        $waitingCount = $key === null ? 0 : WaitingEntry::query()->where('api_key_id', $key->id)->where('status', 'waiting')->count();
+
+        $term = trim((string) $request->query('q')) ?: null;
+        $rows = null;
+        $choices = [];
+        if ($key !== null && $tab !== 'waiting') {
+            // ⓘ মূল ক্রম: যা বাকি আগে (হাতে বাছুন, তারপর প্রস্তাব, শেষে মেলানো); বারের ক্রম বাছলে সেটা
+            $rows = CodeMap::query()->where('api_key_id', $key->id)->where('kind', $tab)
+                ->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('their_code', 'like', "%{$t}%")->orWhere('hint_name', 'like', "%{$t}%")))
+                ->orderByRaw('our_id is not null')->orderByRaw('suggested_id is null')->orderBy('their_code')
+                ->when($request->filled('sort'), fn ($q) => ListSort::apply($q, $request, ['code' => ['their_code', 'asc'], 'newest' => ['id', 'desc']]))
+                ->paginate(PerPage::of())->withQueryString();
+            $choices = $this->choices($key, $tab);
+        }
+        $waitingRows = $key !== null && $tab === 'waiting'
+            ? WaitingEntry::query()->where('api_key_id', $key->id)
+                ->when($term, fn ($q, $t) => $q->where('idempotency_key', 'like', "%{$t}%"))
+                ->orderByRaw("status <> 'waiting'")->latest('id')
+                ->when($request->filled('sort'), fn ($q) => ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]))
+                ->paginate(PerPage::of())->withQueryString()
+            : null;
+
+        return view('sales_intel::connect.codes.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'keys' => $keys,
+            'key' => $key,
+            'tab' => $tab,
+            'counts' => $counts,
+            'waitingCount' => $waitingCount,
+            'rows' => $rows,
+            'choices' => $choices,
+            'waitingRows' => $waitingRows,
+            'q' => $term,
+        ]);
+    }
+
+    public function map(Request $request, CodeMap $code): RedirectResponse
+    {
+        $data = $request->validate(['our_id' => ['required', 'integer']]);
+        abort_if($code->isMapped(), 409);
+        $this->codes->map($code, (int) $data['our_id'], (int) $request->user()->id);
+        $done = $this->waiting->retry($code->key);
+
+        return $this->back($code->key, $code->kind)->with('saved', __('sales_intel::connect.codes.mapped', [
+            'code' => $code->their_code, 'landed' => $done['landed'], 'waiting' => $done['waiting'],
+        ]));
+    }
+
+    /** "প্রস্তাবগুলো পাকা" — এই চাবির এই ট্যাবের প্রস্তাবিত সব সারি, একবারে */
+    public function accept(Request $request, ApiKey $key): RedirectResponse
+    {
+        $data = $request->validate(['kind' => ['required', Rule::in(CodeMap::KINDS)]]);
+        $rows = CodeMap::query()->where('api_key_id', $key->id)->where('kind', $data['kind'])
+            ->whereNull('our_id')->whereNotNull('suggested_id')->get();
+        DB::transaction(function () use ($rows, $request): void {
+            foreach ($rows as $row) {
+                $this->codes->map($row, (int) $row->suggested_id, (int) $request->user()->id);
+            }
+        });
+        $done = $this->waiting->retry($key);
+
+        return $this->back($key, $data['kind'])->with('saved', __('sales_intel::connect.codes.accepted', [
+            'n' => $rows->count(), 'landed' => $done['landed'], 'waiting' => $done['waiting'],
+        ]));
+    }
+
+    public function drop(Request $request, WaitingEntry $entry): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:255']]);
+        $this->waiting->drop($entry, $data['reason'], (int) $request->user()->id);
+
+        return $this->back($entry->key, 'waiting')->with('saved', __('sales_intel::connect.codes.dropped'));
+    }
+
+    /** @return array<int, string> আমাদের যে সারিগুলোর মধ্যে বাছা যায় — "কোড · নাম" */
+    private function choices(ApiKey $key, string $kind): array
+    {
+        return $this->codes->candidates($key, $kind)->orderBy('code')->limit(5000)->get()
+            ->mapWithKeys(fn (Model $m) => [(int) $m->getKey() => $m->getAttribute('code').' · '.($m->getAttribute('name') ?? $m->getAttribute('name_bn') ?? $m->getAttribute('name_en'))])
+            ->all();
+    }
+
+    private function back(ApiKey $key, string $tab): RedirectResponse
+    {
+        return redirect()->route('sales_intel.connect.codes', ['key' => $key->id, 'tab' => $tab]);
+    }
+}

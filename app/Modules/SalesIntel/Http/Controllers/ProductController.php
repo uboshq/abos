@@ -7,6 +7,14 @@ namespace App\Modules\SalesIntel\Http\Controllers;
 use App\Core\ListFilter\ListSort;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\PerPage;
+use App\Core\Support\ViewedBranch;
+use App\Http\Middleware\RefuseSwitchedOffScreens;
+use App\Modules\Inventory\Services\ProductService;
+use App\Modules\MasterData\Models\Brand;
+use App\Modules\MasterData\Models\ProductCategory;
+use App\Modules\MasterData\Models\Unit;
+use App\Modules\SalesIntel\Http\Requests\NewProductRequest;
+use Illuminate\Support\Arr;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\SalesIntel\Models\ProductPrice;
 use App\Modules\SalesIntel\Services\ProductPrices;
@@ -38,7 +46,7 @@ final class ProductController implements HasMiddleware
     {
         return [
             new Middleware('can:sales_intel.master.view', only: ['index', 'edit']),
-            new Middleware('can:sales_intel.master.manage', only: ['update', 'import']),
+            new Middleware('can:sales_intel.master.manage', only: ['update', 'import', 'store']),
         ];
     }
 
@@ -69,7 +77,78 @@ final class ProductController implements HasMiddleware
             'prices' => $this->prices->current($ids),
             'cartons' => $this->prices->cartons($ids),
             'q' => $term,
+            'newProduct' => $this->newProductForm($request),
         ]);
+    }
+
+    /**
+     * ⭐ নতুন পণ্য — নমুনা v7 (মালিক, ৮ ডিসেম্বর ২০২৬; সমন্বয়কের শেষ যাচাইয়ের পর ok)।
+     *
+     * ⛔ পণ্যের টেবিল একটাই: মজুদের [[ProductService::create()]] — নামের জোড়া, কোড/বারকোড ফাঁকা কি না, নম্বর-ধারা (PRD),
+     *   প্যাক, শাখা, লটের সুইচ সব সেখানকার নিয়মেই। তিন দর একই লেনদেনে — দর ভুল হলে পণ্যটাও বসে না।
+     * ⓘ শাখা: হেডারে শাখা বাছা থাকলে পণ্যটা সেই শাখার (মজুদের আমদানির একই নিয়ম)।
+     */
+    public function store(NewProductRequest $request): RedirectResponse
+    {
+        abort_unless($request->user()->can('inventory.product.create'), 403);
+
+        $data = $request->validated();
+        $rates = Arr::only($data, [...NewProductRequest::RATES, 'effective_from']);
+        $another = (bool) ($data['another'] ?? false);
+        $data = Arr::except($data, [...NewProductRequest::RATES, 'effective_from', 'another']);
+
+        // ⓘ বড় প্যাক কেবল "তাতে কত" লিখলে — একক আগে থেকে বাছা থাকে (কার্টন), ফাঁকা সংখ্যায় প্যাক হয় না
+        if (trim((string) ($data['packs'][0]['per_qty'] ?? '')) === '') {
+            unset($data['packs']);
+        } else {
+            $data['pack_table'] = '1';
+        }
+
+        $branch = ViewedBranch::one();
+        if ($branch !== null) {
+            $data['branch_table'] = '1';
+            $data['branch_ids'] = [$branch];
+        }
+
+        $product = DB::transaction(function () use ($data, $rates, $request) {
+            $product = app(ProductService::class)->create($data);
+            if (array_filter(Arr::only($rates, NewProductRequest::RATES), fn ($v) => trim((string) $v) !== '') !== []) {
+                $this->prices->set($product, $rates, $request->user());
+            }
+
+            return $product;
+        });
+
+        return redirect()->route('sales_intel.products.index', $another ? ['new' => 1] : [])
+            ->with('saved', __('sales_intel::product.new.saved', ['name' => $product->name_bn ?: $product->name_en, 'code' => $product->code]));
+    }
+
+    /**
+     * নতুন পণ্যের ফর্মের তালিকা; মজুদের দরজা খোলা থাকলে কেবল সেখানকার "নতুন পণ্য"-এর ঠিকানা (পুরো ABOS-এ দুই রকম ফর্ম নয়);
+     * চাবি না থাকলে null।
+     *
+     * @return array<string, mixed>|null
+     */
+    private function newProductForm(Request $request): ?array
+    {
+        $user = $request->user();
+        if (! $user->can('sales_intel.master.manage') || ! $user->can('inventory.product.create')) {
+            return null;
+        }
+        if (! app(RefuseSwitchedOffScreens::class)->refuses('inventory.product.create')) {
+            return ['link' => route('inventory.product.create')];
+        }
+
+        $name = fn ($m): string => (string) (($m->name_bn ?? null) ?: $m->name_en);
+        $units = Unit::query()->orderBy('code')->get();
+
+        return [
+            'units' => $units->mapWithKeys(fn ($u) => [$u->id => $name($u)])->all(),
+            'brands' => Brand::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $name($b)])->all(),
+            'categories' => ProductCategory::query()->orderBy('name_en')->get()->mapWithKeys(fn ($c) => [$c->id => $name($c)])->all(),
+            'unit' => $units->firstWhere('code', 'PCS')?->id,
+            'carton' => $units->firstWhere('code', 'CTN')?->id,
+        ];
     }
 
     /** দরের পাতা — এখনকার দর, নতুন দর বসানো, আগের সব দর */

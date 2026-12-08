@@ -574,7 +574,26 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   +২ EXCLUDED একই দুই দরজা — কাগজ বানায় না, শাখার ছাপ লাগে না; +১ FLOAT_IS_DELIBERATE `GlassPrefs` — কাচের স্বচ্ছতা/চকচক (০–১.৫), CSS-এর মান, টাকা নয়।
     //   ⓘ মেনু খোলার ধরন একই `look.material`-এ জমা — নতুন দরজা নয়, তাই নতুন ছাড়ও নয়
     //   ⓘ তিন দফা একসাথে (৩ ডিসেম্বর ২০২৬, fe/demo-1204): ৫৭১ + ৪ (SI লক্ষ্য) + ১ (ডকুমেন্টের ইনবক্স) + ৫ (Glass/Material) = ৫৮১
-    private const CEILING = 581;
+    // ⓘ ৫৭৫ → ৫৮১ (৫ ডিসেম্বর ২০২৬, fe/si-connect — বিক্রয় বুদ্ধিমত্তার সংযোগ, নমুনা v4 পর্দা ১৯–২২; মালিকের স্থায়ী অনুমতিতে সমন্বয়কের ok):
+    //   +৪ EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD `api.sales_intel.ext.*` — বাইরের সফটওয়্যারের দরজা, মানুষের লগইন নয়, নিজের API চাবি
+    //      (SMS ফোনের দরজার একই ছাঁচ); +২ EveryNewPaperFormCarriesItsBranchTest::EXCLUDED `sales_intel.connect.import.{check,reset}` —
+    //      ফাইলের যাচাই আর ভুলে যাওয়া, কিছু লেখে না।
+    //   ⓘ ছাড় নেয়নি (সারানো): ফোনের ৬ দরজায় can: (কন্ট্রোলারের middleware), ApiCall/LinkSend/LinkProduct-এ অডিট ও public_id,
+    //      ABOS-সংযোগের তালিকা ৫০-এ ভাগ, ইমপোর্টের ফর্ম `create` (তালিকা নয়), বাছাইয়ের দরজায় `{drop}` ঠিকানায়, চাবির মালিক কোম্পানি ধরে
+    // ⓘ ৫৮১ → ৫৮৭ (৭ ডিসেম্বর ২০২৬, fe/si-standalone-এ main আর fe/si-connect মেলানো): main-এর ৫৮১ + fe/si-connect-এর উপরের ৬টা (৪ OPEN_TO_THE_WORLD
+    //   `api.sales_intel.ext.*` + ২ EXCLUDED `sales_intel.connect.import.{check,reset}`) — দুই শাখা আলাদা ৫৮১ গুনেছিল; নতুন ছাড় নেই।
+    // ⓘ ৫৮৭ → ৫৯২ (৭ ডিসেম্বর ২০২৬, fe/si-standalone ধাপ ২ ও ৩ — ছাদ তখন বাড়ানো হয়নি, Mac রান ৮ ডিসেম্বর লাল ধরল; মালিকের স্থায়ী
+    //   অনুমতিতে সমন্বয়কের ok, মালিককে জানানো): +২ EveryRouteIsGuardedTest `sales_intel.consent.{show,answer}` — ডিপোর মালিক লগইন
+    //   ছাড়াই লিংকে দেখেন কী চাওয়া হচ্ছে আর হ্যাঁ/না দেন; টোকেন একটা চাবিরই, ৪৮ অক্ষর, কেবল তার সম্মতি বদলায় (নমুনা v6 পর্দা ২৪);
+    //   +৩ EveryNewPaperFormCarriesItsBranchTest::EXCLUDED `sales_intel.connect.sales_file.{check,columns,reset}` — ফাইলের যাচাই,
+    //   কলামের নাম মনে রাখা আর ভুলে যাওয়া; কাগজ বানায় না (এন্ট্রি API-র পথেই ঢোকে, শাখা সেখানে)।
+    // ⓘ ৫৯২ → ৫৯৪ (৮ ডিসেম্বর ২০২৬, fe/si-standalone ধাপ ৪ — নমুনা v6 পর্দা ২৭-এর "GET SR" আর "GET আমার পাঠানোর ফল"; মালিকের স্থায়ী অনুমতিতে
+    //   সমন্বয়কের ok, মালিককে জানানো): +২ EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD `api.sales_intel.ext.{team,results}` — একই বাইরের
+    //   দরজা, নিজের API চাবি; team-এ scope read আর ডিপোর চাবিতে কেবল নিজের রুটের SR (ফোন নম্বর নয়); results কেবল নিজের চাবির পাঠানো।
+    // ⓘ ৫৯৪ → ৫৯৫ (৮ ডিসেম্বর ২০২৬, fe/si-standalone ধাপ ৯ — পরিকল্পনার গ-৫ ডিপোর মজুদ, নমুনা v6 পর্দা ২৭ "POST মজুদ"; মালিকের স্থায়ী
+    //   অনুমতিতে সমন্বয়কের ok, মালিককে জানানো): +১ EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD `api.sales_intel.ext.stock.store` — একই
+    //   বাইরের দরজা, নিজের API চাবি, scope stock; ডিপোর চাবিতে কেবল নিজের ডিপো।
+    private const CEILING = 595;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

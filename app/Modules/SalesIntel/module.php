@@ -95,6 +95,8 @@ return [
             $soon('api', 'api'),
             $soon('abos-link', 'abos_link'),
             $soon('import', 'import'),
+            // ⭐ নমুনা v6-এর পর্দা ২৫ — বাইরের সফটওয়্যারের কোড মেলানো, অপেক্ষার এন্ট্রি (৭ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.codes', 'icon' => 'list', 'route' => 'sales_intel.connect.codes', 'permission' => 'sales_intel.settings.manage'],
         ],
     ],
 
@@ -128,6 +130,16 @@ return [
 
     // ⭐ রিপোর্টের সংজ্ঞা — ReportEngine এখান থেকে নিবন্ধন করে (নমুনা v3-এর পর্দা ১২)
     'reports' => [\App\Modules\SalesIntel\Reports\SalesIntelReports::class],
+
+    // ⭐ মাস্টার তালিকার আমদানি — নমুনা v4-এর পর্দা ২১ (সমন্বয়কের অংশ, ৫ ডিসেম্বর ২০২৬); সব, নয়তো কিছুই না ([[MasterImporter]])
+    'imports' => [
+        'si_distributors' => \App\Modules\SalesIntel\Imports\DistributorImporter::class,
+        'si_routes' => \App\Modules\SalesIntel\Imports\SalesRouteImporter::class,
+        'si_outlets' => \App\Modules\SalesIntel\Imports\OutletImporter::class,
+        'si_team' => \App\Modules\SalesIntel\Imports\TeamMemberImporter::class,
+        // ⓘ পণ্য — Inventory-র আসল আমদানি, একই টেবিল (পরিকল্পনার কাজ ১৩, "শুধু সেলস ইন্টেলিজেন্স" সংস্করণ)
+        'si_products' => \App\Modules\SalesIntel\Imports\ProductImporter::class,
+    ],
 
     // ⓘ এন্ট্রির তালিকার ছাঁকনি — সারাংশের অঙ্ক থেকে সেই সারির এন্ট্রিগুলো খোলে ([[SalesIntelReports::entries()]]); নাম `si_`-দিয়ে, অন্য মডিউলের সাথে না মিশতে
     'report_filters' => [
@@ -169,6 +181,9 @@ return [
         ['key' => 'sales_intel.free_goods_separate', 'label' => 'sales_intel::settings.free_goods_separate', 'type' => 'boolean', 'default' => true, 'group' => 'entry'],
         // ⓘ দৈনিক এন্ট্রির শেষ সময় — পেরোলে AM "কে দেয়নি" তালিকা পান; কাজ আটকায় না (মালিক, ১৮ নভেম্বর: সতর্কতা কাজ থামায় না)
         ['key' => 'sales_intel.entry_deadline', 'label' => 'sales_intel::settings.entry_deadline', 'type' => 'string', 'default' => '22:00', 'group' => 'entry'],
+        // ⭐ রোজ সকালের সারাংশ ইমেইল (পরিকল্পনার গ-১০; নমুনা v6 "রোজ সকালে ইমেইলে সারাংশ") — বন্ধ ডিফল্ট: কোম্পানি নিজে চালু করে
+        ['key' => 'sales_intel.morning_mail', 'label' => 'sales_intel::settings.morning_mail', 'type' => 'boolean', 'default' => false, 'group' => 'mail'],
+        ['key' => 'sales_intel.morning_mail_at', 'label' => 'sales_intel::settings.morning_mail_at', 'type' => 'string', 'default' => '07:30', 'group' => 'mail'],
     ],
 
     'moves_money' => [],

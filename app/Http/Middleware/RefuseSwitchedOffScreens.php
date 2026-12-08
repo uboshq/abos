@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Core\Licence\LicensedModules;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
@@ -122,6 +123,11 @@ final class RefuseSwitchedOffScreens
         $module = $this->moduleFor($name, $params);
 
         if ($module !== null && $this->switchedOffInThisBranch($module)) {
+            return true;
+        }
+
+        // ⭐ লাইসেন্সে নেই এমন মডিউলের পর্দা — মেনুর একই উত্তর ([[LicensedModules]], ৫ ডিসেম্বর ২০২৬)
+        if ($module !== null && ! app(LicensedModules::class)->covers($module)) {
             return true;
         }
 

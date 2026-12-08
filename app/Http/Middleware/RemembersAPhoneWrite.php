@@ -45,7 +45,9 @@ final class RemembersAPhoneWrite
 
         abort_unless(preg_match('/^[A-Za-z0-9_-]{8,64}$/', $key) === 1, 422, __('validation.regex', ['attribute' => 'Idempotency-Key']));
 
-        $slot = 'phone-write:'.sha1(implode('|', [CompanyContext::id(), $request->user()?->getAuthIdentifier(), $request->path(), $key]));
+        // ⓘ লগইন ছাড়া দরজায় (সেলস ইন্টেলিজেন্সের API চাবি, ৫ ডিসেম্বর ২০২৬) লেখক = চাবি — নইলে একই কোম্পানির দুই চাবির একই Idempotency-Key মিশে যেত
+        $owner = $request->attributes->get('write_owner') ?? $request->user()?->getAuthIdentifier();
+        $slot = 'phone-write:'.sha1(implode('|', [CompanyContext::id(), $owner, $request->path(), $key]));
 
         if (($seen = Cache::get($slot)) !== null) {
             return $this->replay($seen, $request);

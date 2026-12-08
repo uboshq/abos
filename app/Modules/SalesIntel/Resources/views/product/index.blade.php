@@ -48,6 +48,11 @@
                 :quiet="['tab']"
                 view>
                 <x-slot:actions>
+                    @if (isset($newProduct['link']))
+                        <x-ui.button tone="primary" :href="$newProduct['link']"><span aria-hidden="true">＋</span> {{ __('sales_intel::product.new.button') }}</x-ui.button>
+                    @elseif ($newProduct !== null)
+                        <x-ui.button type="button" tone="primary" data-opens="si-new-product" aria-haspopup="dialog"><span aria-hidden="true">＋</span> {{ __('sales_intel::product.new.button') }}</x-ui.button>
+                    @endif
                     @can('sales_intel.master.manage')
                         <x-ui.button tone="secondary" :href="route('sales_intel.products.index', ['tab' => $tab === 'active' ? null : $tab, 'import' => 1])">
                             <span aria-hidden="true">⤒</span> {{ __('sales_intel::product.import') }}
@@ -82,4 +87,9 @@
         <x-ui.pager :rows="$rows" />
         <x-ui.list-totals :rows="$rows" :columns="$columns" />
     </div>
+
+    {{-- ⭐ নমুনা v7 — নতুন পণ্য (শুধু সেলস ইন্টেলিজেন্স সংস্করণে, মজুদের দরজা বন্ধ থাকলে; নইলে বোতামটা মজুদের পাতা খোলে) --}}
+    @if ($newProduct !== null && ! isset($newProduct['link']))
+        @include('sales_intel::product._new', ['form' => $newProduct])
+    @endif
 </x-layouts.app>

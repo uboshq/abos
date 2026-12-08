@@ -206,6 +206,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(PrintScale::class);
 
         /*
+         * ⭐ লাইসেন্সের কাগজ অনুরোধ-প্রতি একবার পড়া ([[LicensedModules]], ৫ ডিসেম্বর ২০২৬): মেনু প্রতিটা মডিউলে জিজ্ঞেস করে,
+         * আর scoped না হলে প্রতিবার ফাইল পড়া + সই যাচাই হত (২৫টা মডিউল = ২৫ বার)।
+         */
+        $this->app->scoped(\App\Core\Licence\LicenceReader::class);
+
+        /*
          * অনুমোদনের ইঞ্জিনও অনুরোধ প্রতি একটা।
          *
          * ছকগুলো ভেতরে জমিয়ে রাখে (একই ছক বিশবার খোঁজা হয় না)। বাঁধন

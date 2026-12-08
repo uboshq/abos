@@ -22,4 +22,6 @@ return [
     'example_primary' => 'Example: Rahman Traders typed only the invoice total: ৳1,19,040 − discount ৳2,380.80 = net ৳1,16,659.20. With the switch on this is refused; the products must be entered.',
     'example_secondary' => 'Example: Rafiq gave only totals: out ৳47,760 − returned ৳1,260 = net ৳46,500. Product reports show it as "Without product (value only)", so totals match.',
     'deadline_hint' => 'If nothing is submitted by then, the Area Manager gets the "not reported" list. Work is never blocked.',
+    'morning_mail' => 'Morning summary email (AM and above with a login — each sees their own team)',
+    'morning_mail_at' => 'When the morning summary goes (HH:MM)',
 ];

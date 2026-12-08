@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Services;
 
+use App\Core\Licence\LicensedModules;
 use App\Core\Module\ModuleDefinition;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Support\CompanyContext;
@@ -198,6 +199,11 @@ final class MenuSwitches
             return true;
         }
 
+        // ⭐ লাইসেন্সে না থাকলে কোম্পানির সুইচ যাই বলুক বন্ধ — "শুধু সেলস ইন্টেলিজেন্স" সংস্করণ ([[LicensedModules]], ৫ ডিসেম্বর ২০২৬)
+        if (! app(LicensedModules::class)->covers($module->code)) {
+            return false;
+        }
+
         if (! (bool) $settings->get($this->forModule($module->code), true)) {
             return false;
         }
@@ -220,7 +226,7 @@ final class MenuSwitches
     public function itemIsOn(SettingsService $settings, ModuleDefinition $module, string $group, array $item): bool
     {
         // ⓘ অপরিহার্য মডিউলের সুইচ পড়াই হয় না — দরজার নিয়মটাই ([[moduleIsOn()]]; ec, Core লাইন-নিরীক্ষা, ১৫ অক্টোবর ২০২৬)
-        if (! $module->essential && ! $settings->get($this->forModule($module->code), true)) {
+        if (! $module->essential && (! $settings->get($this->forModule($module->code), true) || ! app(LicensedModules::class)->covers($module->code))) {
             return false;
         }
 

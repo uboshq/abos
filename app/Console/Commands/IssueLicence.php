@@ -31,6 +31,8 @@ final class IssueLicence extends Command
         {--issued-to= : কোন সার্ভার বা ডোমেইনের জন্য}
         {--companies=0 : সর্বোচ্চ কয়টা কোম্পানি (০ = সীমা নেই)}
         {--expires= : শেষ দিন YYYY-MM-DD (খালি = চিরকালীন)}
+        {--edition=full : সংস্করণ — full (পুরো ABOS) বা sales_intel (শুধু সেলস ইন্টেলিজেন্স); config abos.licence.editions}
+        {--modules= : সংস্করণের বদলে সরাসরি মডিউলের কোড, কমা দিয়ে (যেমন sales_intel,approval)}
         {--out=licence.json : কোথায় লেখা হবে}';
 
     protected $description = 'একটা সই করা লাইসেন্স কাগজ তৈরি করে (গোপন চাবি লাগে)';
@@ -60,6 +62,15 @@ final class IssueLicence extends Command
          * ⓘ `secret()` পর্দায় কিছু দেখায় না, আর মানটা shell-এর
          * ইতিহাসে বা `ps`-এ যায় না।
          */
+        // ⭐ সংস্করণ — অজানা নাম কাগজে উঠলে ক্রেতার সব বন্ধ হত ([[Licence::covers()]]), তাই এখানেই থামানো (৫ ডিসেম্বর ২০২৬)
+        $edition = (string) $this->option('edition');
+        if (! array_key_exists($edition, (array) config('abos.licence.editions', []))) {
+            $this->error('অজানা সংস্করণ: '.$edition.' — জানা: '.implode(', ', array_keys((array) config('abos.licence.editions', []))));
+
+            return self::FAILURE;
+        }
+        $modules = array_values(array_filter(array_map('trim', explode(',', (string) ($this->option('modules') ?? '')))));
+
         $secret = (string) $this->secret('গোপন চাবি (base64) — পর্দায় দেখাবে না');
 
         if (trim($secret) === '') {
@@ -73,7 +84,9 @@ final class IssueLicence extends Command
             'issued_to' => $issuedTo,
             'companies' => (int) $this->option('companies'),
             'issued_on' => now()->toDateString(),
-        ] + ($expires !== '' ? ['expires_on' => $expires] : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            'edition' => $edition,
+        ] + ($expires !== '' ? ['expires_on' => $expires] : [])
+          + ($modules !== [] ? ['modules' => $modules] : []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         if ($claims === false) {
             $this->error('দাবিগুলো লেখা গেল না।');

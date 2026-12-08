@@ -60,6 +60,8 @@ class ModuleGate {
     'hand-loans': 'finance',
     'documents': 'documents',
     'offers': 'promotion',
+    // ⭐ সেলস ইন্টেলিজেন্স — SR-এর এন্ট্রি (নমুনা v4-এর পর্দা ২২, ৫ ডিসেম্বর ২০২৬)
+    'si-entries': 'sales_intel',
     'leave': 'hr',
     'payslips': 'hr',
     // ── ⭐ ১৩ অক্টোবর ২০২৬ — নোটিশ বোর্ড কোনো মডিউলের নয় (কোরের, সবার), তাই এখানে নেই ──

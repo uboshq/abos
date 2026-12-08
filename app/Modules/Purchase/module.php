@@ -193,6 +193,9 @@ return [
              * আর বিলের পাতার লিংক ওখানেই খোলে।
              */
             ['label' => 'purchase::menu.returns', 'icon' => 'refresh', 'route' => 'purchase.return.index', 'permission' => 'purchase.return.view'],
+
+            // ⭐ কোম্পানির সাথে সংযোগ — দিনশেষে কেনা, বেচা আর পরিশোধ কোম্পানির সেলস ইন্টেলিজেন্সে (নমুনা v5, ৫ ডিসেম্বর ২০২৬)
+            ['label' => 'purchase::company_link.title', 'icon' => 'link', 'route' => 'purchase.company_link.index', 'permission' => 'purchase.manage'],
         ],
         'reports' => [
             // ⭐ কাগজের খাতা — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)
