@@ -223,13 +223,15 @@ describe('the favourites chip shows only the best sellers', () => {
 })
 
 describe('a scan matches whole codes first; a scale label goes to the server', () => {
+    // ⓘ add() খোঁজার ঘরে ফোকাস ফেরায় Alpine-এর $nextTick দিয়ে — পরীক্ষায় Alpine নেই, তাই চুপ থাকা একটা
+    const alpine = (c) => Object.assign(c, { $nextTick: () => {}, $refs: {} })
     const catalogue = [
         { id: 4, code: '30005', name: 'Sugar', barcode: '', rate: '135' },
         { id: 9, code: '10231', name: 'Tea', barcode: '8941100500018', rate: '230' },
     ]
 
     it('never takes the sugar inside 2030005012508 as one piece', () => {
-        const c = pos(catalogue, 0, [], true, [], false)
+        const c = alpine(pos(catalogue, 0, [], true, [], false))
         const asked = []
         c.askServer = (code) => asked.push(code)
 
@@ -240,7 +242,7 @@ describe('a scan matches whole codes first; a scale label goes to the server', (
     })
 
     it('an exact barcode wins at once', () => {
-        const c = pos(catalogue, 0, [], true, [], false)
+        const c = alpine(pos(catalogue, 0, [], true, [], false))
 
         c.term = '8941100500018'
         c.takeFirst()
@@ -248,7 +250,7 @@ describe('a scan matches whole codes first; a scale label goes to the server', (
     })
 
     it('the weight from the label is the quantity, and two labels add up (1.25 + 1.25 = 2.5 kg)', () => {
-        const c = pos(catalogue, 0, [], true, [], false)
+        const c = alpine(pos(catalogue, 0, [], true, [], false))
 
         c.add({ id: 4, name: 'Sugar', rate: '135', qty: '1.250' })
         expect(c.lines[0].qty).toBe(1.25)
