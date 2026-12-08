@@ -15,8 +15,8 @@ use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Sales\Models\CounterShift;
 use App\Modules\Sales\Models\ShiftMovement;
+use App\Modules\Sales\Services\CounterDesk;
 use App\Modules\Sales\Services\CounterPins;
-use App\Modules\Sales\Services\ShiftService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
@@ -81,8 +81,9 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
             app(CounterPins::class)->set($user, '2580');
         }
 
+        // ⓘ আসল পথে খোলা — মালিক (ড্রয়ারের ধারক) পিনে হাতে দেন, ড্রয়ার ক্যাশিয়ারের হাতে যায় ([[CounterDesk::open()]])
         $this->actingAs($this->cashier);
-        $this->shift = app(ShiftService::class)->open($this->drawer, '2370');
+        $this->shift = app(CounterDesk::class)->open($this->drawer, [1000 => 2, 100 => 3, 50 => 1, 1 => 20], $this->owner->id, '2580');
     }
 
     public function test_the_close_screen_counts_blind_in_counter_mode(): void

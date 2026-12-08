@@ -209,7 +209,12 @@ final class TheCounterOpensOnlyWhenTheGiverSaysSoTest extends TestCase
         $this->assertNull($closed->closing_count_id, 'মিলে গেছে — গণনার কাগজ নয়');
         $this->assertRefused(fn () => $moves->pickup($closed, '100', (int) $this->safe->account_id, $this->witness->id, '2580'), 'shift', '⛔ Z-এর পরে তোলা');
 
-        $bank = (int) Account::query()->where('money_kind', Account::BANK)->where('is_group', false)->orderBy('code')->value('id');
+        // ⓘ ছক নিজে কোনো ব্যাংক খাত বানায় না (কেবল ১১০২ মাথা) — পরীক্ষা নিজেরটা বানায়; নাহলে "ব্যাংক নয়" বলে ভুল কারণে ফিরত
+        $bank = (int) Account::query()->create([
+            'company_id' => $this->company->id, 'code' => '1102-POS', 'name_en' => 'Counter bank', 'name_bn' => 'কাউন্টারের ব্যাংক',
+            'parent_id' => StandardChart::find(StandardChart::BANK)->id,
+            'type' => Account::ASSET, 'nature' => Account::DEBIT, 'money_kind' => Account::BANK,
+        ])->id;
         $this->assertRefused(fn () => $moves->bankDeposit($closed, '500', $bank, $this->witness->id, '2580', ' '), 'reference', '⛔ স্লিপ ছাড়া জমা');
         $this->assertRefused(fn () => $moves->bankDeposit($closed, '600', $bank, $this->witness->id, '2580', 'SLIP-1'), 'amount', '⛔ গোনা টাকার বেশি জমা');
         $deposit = $moves->bankDeposit($closed, '500', $bank, $this->witness->id, '2580', 'SLIP-1');

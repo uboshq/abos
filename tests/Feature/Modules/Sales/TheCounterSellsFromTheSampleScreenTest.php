@@ -77,7 +77,7 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
             $this->assertStringContainsString(e(__('sales::counter.'.$key)), $html, "⛔ চাবি/বোতাম {$key} পর্দায় নেই");
         }
         $this->assertStringContainsString('<kbd>F9</kbd>', $html, '⛔ পরিশোধের F9 লেখা নেই');
-        $this->assertStringContainsString(e(route('sales.shift.show', $shift)), str_replace('\/', '/', $html), '⛔ Ctrl+H শিফটের পাতায় যায় না');
+        $this->assertStringContainsString(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1]), str_replace(['\/', '&amp;'], ['/', '&'], $html), '⛔ Ctrl+H না-দেখে গুনে বন্ধের পর্দায় যায় না');
         $this->assertStringContainsString(e(route('sales.pos.checkout', ['counter' => 1])), $html, '⛔ বিক্রির পরে কাউন্টার মোড হারাবে');
 
         // ⓘ ভাগের বোতামের জন্য প্রতিটা পণ্যের সাথে তার ভাগ যায়

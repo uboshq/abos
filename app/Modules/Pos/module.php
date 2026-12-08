@@ -45,6 +45,27 @@ return [
         'settings' => [$soon('kinds'), $soon('settings')],
     ],
 
+    /*
+     * ⭐ কাউন্টারের টাকার সীমা — মালিকের ok করা নমুনার "পার্থক্যের সীমা ৳50" আর "ড্রয়ারে নগদের সীমা ৳50,000" ([[CounterDesk]])।
+     * ⓘ আগে কেবল পড়া হত, ঘোষণা ছিল না — তাই কোম্পানি বদলাতেই পারত না (SettingsService::set() অঘোষিত চাবি নেয় না)।
+     */
+    'settings' => [
+        [
+            'key' => 'pos.shift.difference_limit',
+            'label' => 'pos::settings.difference_limit',
+            'type' => 'number',
+            'default' => 50,
+            'group' => 'limits',
+        ],
+        [
+            'key' => 'pos.shift.drawer_limit',
+            'label' => 'pos::settings.drawer_limit',
+            'type' => 'number',
+            'default' => 50000,
+            'group' => 'limits',
+        ],
+    ],
+
     // ব্যবসার ধরনের নাম দুবার নয় (বীজের ১০৪টা আর কোম্পানির নিজের যোগ করা ধরন একসাথে)
     'duplicates' => [
         ['model' => BusinessKind::class, 'name' => ['name_en', 'name_bn']],

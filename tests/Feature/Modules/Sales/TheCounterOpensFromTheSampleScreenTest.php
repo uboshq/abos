@@ -86,7 +86,8 @@ final class TheCounterOpensFromTheSampleScreenTest extends TestCase
         $this->actingAs($this->cashier);
         $this->get(route('sales.pos.open'))->assertRedirect(route('sales.pos.open', ['counter' => 1]));
 
-        $html = (string) $this->get(route('sales.pos.open', ['counter' => 1]))->assertOk()->getContent();
+        // ⓘ ছকে আরও খালি কাউন্টার থাকতে পারে (প্রধান ক্যাশ বাক্স) — কোনটায় বসবেন তা ঠিকানায় বলা, যেমন কাউন্টারের মেনু থেকে আসে
+        $html = (string) $this->get(route('sales.pos.open', ['counter' => 1, 'till' => $this->drawer->id]))->assertOk()->getContent();
 
         foreach (['step_who', 'step_till', 'step_count', 'step_giver', 'open'] as $key) {
             $this->assertStringContainsString(e(__('sales::counter.'.$key)), $html, "⛔ ধাপ {$key} পর্দায় নেই");
@@ -97,7 +98,8 @@ final class TheCounterOpensFromTheSampleScreenTest extends TestCase
 
         // ⓘ চলমান কাউন্টার বাছা যায় না, খালিটা আগে থেকে বাছা
         $this->assertMatchesRegularExpression('/value="'.$this->busy->id.'"[^>]*disabled/', $html, '⛔ চলমান কাউন্টার বাছা যায়');
-        $this->assertMatchesRegularExpression('/value="'.$this->drawer->id.'"[^>]*checked/', $html, '⛔ খালি কাউন্টার আগে থেকে বাছা নেই');
+        $this->assertMatchesRegularExpression('/value="'.$this->drawer->id.'"[^>]*checked/', $html, '⛔ বলা খালি কাউন্টার আগে থেকে বাছা নেই');
+        $this->assertDoesNotMatchRegularExpression('/value="'.$this->busy->id.'"[^>]*checked/', $html, '⛔ চলমান কাউন্টার বাছা হয়ে আছে');
         $this->assertStringContainsString('value="'.$this->owner->id.'"', $html, '⛔ ড্রয়ারের ধারক "দিলেন" তালিকায় নেই');
     }
 
