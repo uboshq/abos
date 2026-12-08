@@ -3080,6 +3080,12 @@ body:has([data-counter-strip]) #main { border-radius: 0 !important; margin: 0 !i
     white-space: nowrap;
 }
 
+/* ⓘ গাঢ় মোডে brand-700 গাঢ় পেছনে ৪.২:১ — axe color-contrast (৮ ডিসেম্বর ২০২৬); link-রং ≥ ৪.৫:১, হালকা মোড অপরিবর্তিত */
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):is([data-theme='dark'], .dark) [data-head-tabs-menu] > button,
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):is([data-theme='dark'], .dark) [data-head-tabs-menu] > button .num {
+    color: var(--color-link);
+}
+
 :root:is([data-ui='navy'], [data-ui='blue']) [data-head-tabs-menu] > button .num {
     padding: 1px 6px;
     background: var(--color-surface-card);
