@@ -1970,6 +1970,8 @@
     --color-dash-text-64748b: var(--color-dash-64748b);
     --color-dash-text-6b7280: var(--color-dash-6b7280);
     --color-dash-text-84cc16: var(--color-dash-84cc16);
+    --color-dash-text-ef4444: var(--color-dash-ef4444);
+    --color-dash-text-eab308: var(--color-dash-eab308);
     --color-dash-tile-0284c7: var(--color-dash-0284c7);
     --color-dash-tile-8b5cf6: var(--color-dash-8b5cf6);
     --color-dash-tile-ink: var(--color-dash-ffffff);
@@ -1997,6 +1999,8 @@
     --color-dash-text-64748b: #475569; /* f1f5f9-এ 4.34 → 6.92 */
     --color-dash-text-6b7280: #4b5563; /* eef3fc-এ 4.34 → 6.79 */
     --color-dash-text-84cc16: #4d7c0f; /* 1.98 → 4.99 */
+    --color-dash-text-ef4444: #b91c1c; /* reorder দিন 3.76 → 6.47 = --color-pal-red (coordinator, ৮ ডিসেম্বর) */
+    --color-dash-text-eab308: #a16207; /* reorder দিন 1.92 → 4.92 = --color-pal-yellow */
     --color-dash-tile-0284c7: #0369a1; /* সাদা লেখা 4.10 → 5.93 */
     --color-dash-tile-8b5cf6: #6d28d9; /* সাদা লেখা 4.23 → 7.10 */
     --color-dash-tile-ink: var(--color-dash-111827); /* হালকা টাইলে (AZ, BY, BZ, CX) সাদা 2.14–2.72 → গাঢ় 6.52–10.64 */
