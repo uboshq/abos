@@ -104,6 +104,8 @@
         {{-- ── মাঝে + ডানে: একটাই ফর্ম (আগের কাউন্টারের হুবহু ঘর) ── --}}
         <form method="POST" action="{{ route('sales.pos.checkout', $stay) }}" class="pos-billform">
             @csrf
+            {{-- ⛔ দুবার Enter = একই বিক্রি, দ্বিতীয় বিল নয় — প্রতিবার পাতা খোলায় নতুন চাবি ([[PosService::checkout()]] খুঁজে আগেরটা ফেরত দেয়) --}}
+            <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
             <input type="hidden" name="warehouse_id" value="{{ $warehouse?->id }}">
             @if ($resumedId)
                 <input type="hidden" name="resumed_invoice_id" value="{{ $resumedId }}">

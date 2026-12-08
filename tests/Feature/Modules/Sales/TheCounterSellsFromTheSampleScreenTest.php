@@ -99,7 +99,7 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
 
         // ⓘ কাউন্টারে আসল বিক্রি (হাতে মেলানো: 2 × 100 = ৳200, পুরো নগদ)
         $bill = app(PosService::class)->checkout(
-            ['warehouse_id' => $this->warehouse->id, 'paid' => '200'],
+            ['warehouse_id' => $this->warehouse->id, 'paid' => '200', 'idempotency_key' => 'test-f10-f12'],
             [['product_id' => $this->product->id, 'qty' => '2', 'rate' => '100']],
         )['invoice'];
 
@@ -112,6 +112,29 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
         // ⓘ শিফটের আগের বিল "আগের বিল" নয়
         SalesInvoice::query()->whereKey($bill->id)->update(['created_at' => now()->subDay()]);
         $this->assertNull($this->get(route('sales.pos.index', ['counter' => 1]))->viewData('lastBill'), '⛔ শিফটের আগের বিল "আগের বিল" হয়ে এল');
+    }
+
+    public function test_pressing_pay_twice_makes_one_bill_not_two(): void
+    {
+        app(ShiftService::class)->open($this->till, '0');
+
+        // ⓘ পর্দা নিজেই প্রতি বিলে একটা চাবি পাঠায় — আগে পাঠাত না, তাই সার্ভারের পাহারা ঘুমিয়ে ছিল
+        $html = (string) $this->get(route('sales.pos.index', ['counter' => 1]))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/name="idempotency_key" value="[0-9a-f-]{36}"/', $html, '⛔ পর্দা দুবার-চাপার চাবি পাঠায় না');
+        preg_match('/name="idempotency_key" value="([0-9a-f-]{36})"/', $html, $m);
+
+        // ⓘ হাতে মেলানো: 2 × 150 = ৳300; একই চাবিতে দুবার জমা = একটাই বিল
+        $form = [
+            'warehouse_id' => $this->warehouse->id,
+            'paid' => '300',
+            'idempotency_key' => $m[1],
+            'lines' => [['product_id' => $this->product->id, 'qty' => '2', 'rate' => '150']],
+        ];
+        $before = SalesInvoice::query()->count();
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), $form)->assertSessionHasNoErrors();
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), $form)->assertSessionHasNoErrors();
+
+        $this->assertSame($before + 1, SalesInvoice::query()->count(), '⛔ দুবার চাপায় দুটো বিল হলো');
     }
 
     public function test_the_office_screen_without_counter_mode_stays_as_before(): void

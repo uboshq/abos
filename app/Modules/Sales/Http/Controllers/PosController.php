@@ -116,12 +116,14 @@ class PosController extends Controller implements HasMiddleware
                 ->orderBy('name')->get(['id', 'name']),
             /*
              * ⭐ F10 ছাপা / F12 আগের বিল — এই শিফট খোলার পরে এই ক্যাশিয়ারের শেষ পোস্ট হওয়া বিল।
-             * ⓘ বিলে শিফটের ঘর নেই; শিফট এক জনের এক ড্রয়ারে, তাই "আমার, শিফট খোলার পরে" = এই শিফটের।
+             * ⓘ বিলে শিফটের ঘর নেই; শিফট এক জনের এক ড্রয়ারে, তাই "আমার, শিফট খোলার পরে, কাউন্টারের চাবিসহ" = এই শিফটের
+             *   (শিফটের বিল-গোনা [[ShiftService::figures()]]-এর একই সংজ্ঞা — অফিসের বিল আসে না)।
              */
             'lastBill' => $shift === null ? null : SalesInvoice::query()
                 ->where('created_by', (int) $request->user()->id)
                 ->where('status', '!=', DocumentStatus::DRAFT)
                 ->whereNull('parked_at')
+                ->whereNotNull('idempotency_key')
                 ->where('created_at', '>=', $shift->opened_at)
                 ->latest('id')
                 ->first(['id', 'document_no']),
