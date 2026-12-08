@@ -172,7 +172,7 @@ final class TheInboxReadsAloudAndAnswersTheKeysTest extends TestCase
         }
 
         $app = (string) file_get_contents(resource_path('js/app.js'));
-        $this->assertMatchesRegularExpression("/^import \\{ approvalKeys \\} from '\\.\\/approval-keys\\.js'$/m", $app,
+        $this->assertMatchesRegularExpression("/^import \\{ approvalKeys(, \\w+)* \\} from '\\.\\/approval-keys\\.js'$/m", $app,
             '⛔ দফা ২০: বান্ডেল approval-keys.js আনে না।');
         $this->assertMatchesRegularExpression('/^approvalKeys\(\)$/m', $app, '⛔ দফা ২০: বান্ডেল approvalKeys() ডাকে না — চাবি একটাও চলে না।');
     }

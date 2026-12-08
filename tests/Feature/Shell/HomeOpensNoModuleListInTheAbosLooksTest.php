@@ -61,7 +61,7 @@ final class HomeOpensNoModuleListInTheAbosLooksTest extends TestCase
 
     public function test_a_module_page_still_opens_its_own_list(): void
     {
-        $html = $this->pageAs('glass', route('accounts.voucher.index'));
+        $html = $this->pageAs('glass', route('accounts.voucher.index', 'journal'));
 
         $this->assertStringContainsString('data-active-module="accounts"', $html, '⛔ মডিউলের পাতায় তার তালিকা আর খোলে না।');
         $this->assertStringNotContainsString('data-home-bare', $html);
