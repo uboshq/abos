@@ -10,6 +10,7 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Contracts\Drillable;
+use App\Core\Contracts\MasterRecord;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,7 +24,7 @@ use Illuminate\Support\Carbon;
  * গ্রাহকের ঘরে সাধারণ শর্ত থাকে, কিন্তু একটা নির্দিষ্ট বিলে অন্য শর্ত
  * দেওয়া যায় — তাই এটা গ্রাহকের কলাম নয়, নিজের একটা মাস্টার।
  */
-class PaymentTerm extends Model implements Drillable
+class PaymentTerm extends Model implements Drillable, MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

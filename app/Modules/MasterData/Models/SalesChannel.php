@@ -10,6 +10,7 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Contracts\Drillable;
+use App\Core\Contracts\MasterRecord;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,7 +33,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * কোনো কোম্পানি নতুন দরজা যোগ করতে পারে না। পথ ব্যবসার তালিকা —
  * প্রতিটা কোম্পানি নিজের মতো সাজায়। তাই সারি, enum নয়।
  */
-class SalesChannel extends Model implements Drillable
+class SalesChannel extends Model implements Drillable, MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

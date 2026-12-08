@@ -10,6 +10,7 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Contracts\Drillable;
+use App\Core\Contracts\MasterRecord;
 use App\Core\Services\DataScope;
 use App\Core\Services\SettingsService;
 use App\Models\Branch;
@@ -37,7 +38,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * বাধ্যতামূলক করলে সবাই একটা ভুয়া "মূল অঞ্চল" বানিয়ে রাখত — আর ভুয়া
  * সারি একবার ঢুকলে আর কখনো বেরোয় না।
  */
-class Location extends Model implements Drillable
+class Location extends Model implements Drillable, MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

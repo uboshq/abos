@@ -10,6 +10,7 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Concerns\SharedAcrossCompaniesWhenAsked;
+use App\Core\Contracts\MasterRecord;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,7 +24,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * হয় মঞ্জুর হওয়া আবেদন থেকে। জমা রাখলে সংখ্যাটা একদিন সত্যি থেকে
  * সরে যেত, আর কোনটা ঠিক তা বলার উপায় থাকত না।
  */
-class LeaveType extends Model
+class LeaveType extends Model implements MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

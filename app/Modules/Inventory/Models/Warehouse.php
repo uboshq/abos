@@ -12,6 +12,7 @@ use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Concerns\ScopedToUserWarehouse;
 use App\Core\Contracts\Drillable;
+use App\Core\Contracts\MasterRecord;
 use App\Core\Support\ViewedBranch;
 use App\Models\Branch;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,7 +27,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * ময়মনসিংহের তালিকায় দেখানো মানে সেলসম্যান এমন জিনিস বেচবেন যা তার
  * শাখায় নেই — আর সেটা ধরা পড়বে মাল দিতে গিয়ে, ক্রেতার সামনে।
  */
-class Warehouse extends Model implements Drillable
+class Warehouse extends Model implements Drillable, MasterRecord
 {
     use BelongsToCompany;
     use EmptiesTheReadWindow;

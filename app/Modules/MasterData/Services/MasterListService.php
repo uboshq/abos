@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\MasterData\Services;
 
+use App\Core\Contracts\MasterRecord;
 use App\Core\Contracts\ProvisionsCompany;
 use App\Core\Engines\Coding\CodeSuggester;
 use App\Core\Engines\Duplication\DuplicationEngine;
@@ -27,6 +28,7 @@ use App\Modules\MasterData\Models\VehicleType;
 use App\Modules\MasterData\Support\CodeConventions;
 use App\Modules\MasterData\Support\SalesReturnReasons;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -79,9 +81,10 @@ final class MasterListService implements ProvisionsCompany
     ) {}
 
     /**
-     * @param  class-string<Model>  $model
+     * @param  class-string<Model&MasterRecord>  $model
      * @param  array<string, mixed>  $data
      * @param  string  $kind  URL-এ যে নামে তালিকাটা চেনা যায় — `units`, `currencies`
+     * @return Model&MasterRecord
      */
     public function create(string $model, array $data, string $kind = ''): Model
     {
@@ -167,6 +170,7 @@ final class MasterListService implements ProvisionsCompany
     }
 
     /**
+     * @param  Model&MasterRecord  $record
      * @param  array<string, mixed>  $data
      */
     public function update(Model $record, array $data): Model
@@ -530,7 +534,7 @@ final class MasterListService implements ProvisionsCompany
     }
 
     /**
-     * @param  class-string<Model>  $model
+     * @param  class-string<Model&MasterRecord>  $model
      */
     private function assertCodeIsFree(string $model, string $code, int|string|null $exceptId = null): void
     {
@@ -543,7 +547,9 @@ final class MasterListService implements ProvisionsCompany
         $taken = $model::query()
             ->where('code', $code)
             ->when($exceptId, fn ($q, $id) => $q->whereKeyNot($id))
-            ->withTrashed()
+            // মুছে ফেলা সারির কোডও দখলে — `withTrashed()`-এর হুবহু কাজ, কিন্তু যে তালিকা soft-delete করে না
+            // (ডকুমেন্টের তিন মাস্টার) সেখানেও চলে; তাই [[MasterRecord]] withTrashed-এর প্রতিশ্রুতি দেয় না
+            ->withoutGlobalScope(SoftDeletingScope::class)
             ->exists();
 
         if ($taken) {
@@ -936,10 +942,6 @@ final class MasterListService implements ProvisionsCompany
     }
 
     /**
-     * @param  class-string<Model>  $model
-     * @param  list<array{0:string,1:string,2:string,3:array<string,mixed>}>  $rows
-     */
-    /**
      * ⭐ কারণ কোডের আদি তালিকা — এক জায়গায়, ২৫ সেপ্টেম্বর ২০২৬।
      *
      * ── ⛔ কেন আলাদা পদ্ধতিতে সরানো হলো ──────────────────────────────
@@ -1131,6 +1133,10 @@ final class MasterListService implements ProvisionsCompany
         return $added;
     }
 
+    /**
+     * @param  class-string<Model&MasterRecord>  $model
+     * @param  list<array{0:string,1:string,2:string,3:array<string,mixed>}>  $rows
+     */
     private function seed(string $model, array $rows): int
     {
         if ($model::query()->exists()) {

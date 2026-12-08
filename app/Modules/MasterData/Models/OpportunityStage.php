@@ -9,6 +9,7 @@ use App\Core\Concerns\HasActiveState;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
+use App\Core\Contracts\MasterRecord;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,7 +30,7 @@ use Illuminate\Validation\ValidationException;
  * ⓘ কোডে কেবল দুইটা জিনিস বাঁধা: কোন ধাপ মানে **জেতা** আর কোনটা
  * **হারা**। বাকি সব ধাপ চলমান।
  */
-class OpportunityStage extends Model
+class OpportunityStage extends Model implements MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

@@ -9,6 +9,7 @@ use App\Core\Concerns\HasActiveState;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
+use App\Core\Contracts\MasterRecord;
 use App\Models\Branch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -40,7 +41,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * যে গুদামে মাল এসেছে, সেই গুদামের তাকগুলোই দেখানো হয় — আর সেটাই
  * সঠিক সীমা।
  */
-class StorageLocation extends Model
+class StorageLocation extends Model implements MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;
