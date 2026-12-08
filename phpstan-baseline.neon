@@ -223,36 +223,6 @@ parameters:
 			path: app/Modules/Inventory/Services/GoodsWaitingToBePlaced.php
 
 		-
-			message: '#^Offset ''10'' on array\<string, string\> in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Modules/Inventory/Services/PackBarcode.php
-
-		-
-			message: '#^Offset ''10'' on array\<string, string\> on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Modules/Inventory/Services/PackBarcode.php
-
-		-
-			message: '#^Offset ''17'' on array\<string, string\> in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Modules/Inventory/Services/PackBarcode.php
-
-		-
-			message: '#^Offset ''21'' on array\<string, string\> on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Modules/Inventory/Services/PackBarcode.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between '''' and '''' will always evaluate to false\.$#'
-			identifier: notIdentical.alwaysFalse
-			count: 2
-			path: app/Modules/Inventory/Services/PackBarcode.php
-
-		-
 			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
 			count: 1
