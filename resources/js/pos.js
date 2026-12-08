@@ -315,6 +315,26 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ঝুড়িতে চলে যায়, কোনো ক্লিক ছাড়াই।
          */
         takeFirst() {
+            const scanned = this.term.trim();
+
+            /*
+             * ⭐ স্ক্যান আগে হুবহু মেলে — বারকোড বা কোড পুরোটাই এক হলে সেই পণ্য। ⛔ ৯ ডিসেম্বর ২০২৬: আগে আংশিক মিল
+             * নিত, আর ওজনের মেশিনের বারকোড "2 30005 01250 5"-এর ভেতরে পণ্যের কোড 30005 থাকায় চিনি ১ কেজি ধরা পড়ত,
+             * ১.২৫০ নয়। ১৩ অঙ্কের স্ক্যান কারও সাথে হুবহু না মিললে সার্ভার পড়ে ([[ScaleBarcode]], যাচাই অঙ্কসহ)।
+             */
+            const exact = scanned === '' ? null
+                : this.catalogue.find(p => (p.barcode && p.barcode === scanned) || p.code === scanned);
+
+            if (exact) {
+                this.add(exact);
+                return;
+            }
+
+            if (/^\d{13}$/.test(scanned)) {
+                this.askServer(scanned);
+                return;
+            }
+
             const first = this.visible[this.cursor] ?? this.visible[0];
 
             if (first) {
@@ -336,8 +356,6 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
              * সার্ভারের lookup বারকোডটা ভেঙে GTIN বের করে,
              * আর সাথে লট ও মেয়াদও ফেরত দেয়।
              */
-            const scanned = this.term.trim();
-
             if (scanned === '') return;
 
             this.askServer(scanned);
@@ -363,6 +381,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     rate: product.rate,
                     batch: product.scanned_batch,
                     expiry: product.scanned_expiry,
+                    // ⓘ ওজনের বারকোডে মেশিনের ওজন; সাধারণ স্ক্যানে null = এক পিস
+                    qty: product.qty,
                 });
             } catch {
                 /*
@@ -385,14 +405,17 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             // একই পণ্য দ্বিতীয়বার স্ক্যান করলে নতুন সারি নয়,
             // পরিমাণ এক বাড়ে — রসিদে একই জিনিস দুই সারিতে
             // দেখলে গ্রাহক ভাবেন দুইবার ধরা হয়েছে
+            // ⓘ ওজনের বারকোড পরিমাণ সাথে আনে (1.250); নাহলে এক পিস। দশমিক যোগে ভাসমান-বিন্দুর লেজ কাটা হয় (3 ঘর)
+            const step = product.qty != null && Number(product.qty) > 0 ? Number(product.qty) : 1;
+
             if (existing) {
-                existing.qty = Number(existing.qty) + 1;
+                existing.qty = Math.round((Number(existing.qty) + step) * 1000) / 1000;
             } else {
                 this.lines.push({
                     id: product.id,
                     name: product.name,
                     rate: product.rate,
-                    qty: 1,
+                    qty: step,
 
                     // ছাড় শুরুতে খালি — শূন্য লিখলে ঘরটায়
                     // "0" বসে থাকত আর টাইপ করতে আগে মুছতে হত

@@ -181,6 +181,22 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
         ])->assertSessionHasErrors('voided.0.reason');
     }
 
+    public function test_a_scale_label_brings_its_weight_to_the_bill(): void
+    {
+        // ⓘ হাতে মেলানো লেবেল (চিনি, কোড 30005, 1.250 কেজি): 2030005012508 — [[TheScaleBarcodeReadsWhatTheScalePrintedTest]]
+        Product::query()->whereKey($this->product->id)->update(['code' => '30005', 'barcode' => null]);
+
+        $hit = $this->getJson(route('sales.pos.lookup', ['code' => '2030005012508']))->assertOk();
+        $this->assertSame((int) $this->product->id, (int) $hit->json('id'), '⛔ ওজনের লেবেল থেকে পণ্য চেনা গেল না');
+        $this->assertSame('1.250', $hit->json('qty'), '⛔ লেবেলের ওজন বিলে আসে না');
+
+        // ⓘ যাচাই অঙ্ক ভুল (8 → 7) — পণ্য নয়, "পাওয়া গেল না"
+        $this->getJson(route('sales.pos.lookup', ['code' => '2030005012507']))->assertNotFound();
+
+        // ⓘ সাধারণ স্ক্যানে পরিমাণ নেই (এক পিস)
+        $this->assertNull($this->getJson(route('sales.pos.lookup', ['code' => '30005']))->json('qty'));
+    }
+
     public function test_the_office_screen_without_counter_mode_stays_as_before(): void
     {
         app(ShiftService::class)->open($this->till, '0');

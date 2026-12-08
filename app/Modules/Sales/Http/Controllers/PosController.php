@@ -661,6 +661,21 @@ class PosController extends Controller implements HasMiddleware
             ->with('unit')
             ->first();
 
+        /*
+         * ⭐ ওজনের মেশিনের বারকোড ([[ScaleBarcode]]) — পণ্যের নিজের বারকোডে না মিললে তবেই। পণ্য PLU দিয়ে (`code`, সামনের
+         * শূন্যসহ বা ছাড়া), পরিমাণ বারকোডের ওজন — বা দাম ÷ দর। ⓘ দর আসে আগের মতোই দর তালিকা থেকে; বারকোড দর ঠিক করে না।
+         */
+        $weighed = null;
+
+        if ($product === null && ($weighed = app(\App\Modules\Sales\Services\ScaleBarcode::class)->read($raw)) !== null) {
+            $plu = $weighed['plu'];
+            $product = Product::query()
+                ->active()
+                ->where(fn ($q) => $q->where('code', $plu)->orWhere('code', ltrim($plu, '0')))
+                ->with('unit')
+                ->first();
+        }
+
         if ($product === null) {
             return response()->json(null, 404);
         }
@@ -678,16 +693,23 @@ class PosController extends Controller implements HasMiddleware
             ->where('batch_no', $parsed['batch_no'])
             ->first();
 
+        // ⭐ বাছা গ্রাহকের (`?customer=`, নাহলে হাঁটা খদ্দেরের) দর তালিকার দাম ([[SalesPrice]], ৫ অক্টোবর ২০২৬)
+        $rate = (string) app(\App\Modules\Sales\Services\SalesPrice::class)->for(
+            Customer::query()->inViewedBranch()->find((int) ($request->query('customer') ?: $this->settings->get('sales.walkin_customer_id', 0))),
+            $product,
+        )->price;
+
         return response()->json([
             'id' => $product->id,
             'code' => $product->code,
             'name' => $product->name(),
             'unit' => $product->unit?->name(),
-            // ⭐ বাছা গ্রাহকের (`?customer=`, নাহলে হাঁটা খদ্দেরের) দর তালিকার দাম ([[SalesPrice]], ৫ অক্টোবর ২০২৬)
-            'rate' => app(\App\Modules\Sales\Services\SalesPrice::class)->for(
-                Customer::query()->inViewedBranch()->find((int) ($request->query('customer') ?: $this->settings->get('sales.walkin_customer_id', 0))),
-                $product,
-            )->price,
+            'rate' => $rate,
+
+            // ⓘ ওজনের বারকোডে পরিমাণ — ওজন সোজা, দাম হলে দাম ÷ দর (3 দশমিক); সাধারণ স্ক্যানে null (এক পিস)
+            'qty' => $weighed === null ? null : ($weighed['kind'] === 'weight'
+                ? $weighed['value']
+                : (bccomp($rate, '0', 4) > 0 ? bcdiv($weighed['value'], $rate, 3) : null)),
             'barcode' => $product->barcode,
 
             /*

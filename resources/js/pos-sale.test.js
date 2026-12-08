@@ -221,3 +221,40 @@ describe('the favourites chip shows only the best sellers', () => {
         expect(c.cats.map((x) => x.name)).toEqual(['Grocery', 'Drinks'])
     })
 })
+
+describe('a scan matches whole codes first; a scale label goes to the server', () => {
+    const catalogue = [
+        { id: 4, code: '30005', name: 'Sugar', barcode: '', rate: '135' },
+        { id: 9, code: '10231', name: 'Tea', barcode: '8941100500018', rate: '230' },
+    ]
+
+    it('never takes the sugar inside 2030005012508 as one piece', () => {
+        const c = pos(catalogue, 0, [], true, [], false)
+        const asked = []
+        c.askServer = (code) => asked.push(code)
+
+        c.term = '2030005012508'
+        c.takeFirst()
+        expect(asked).toEqual(['2030005012508'])
+        expect(c.lines).toEqual([])
+    })
+
+    it('an exact barcode wins at once', () => {
+        const c = pos(catalogue, 0, [], true, [], false)
+
+        c.term = '8941100500018'
+        c.takeFirst()
+        expect(c.lines.map((l) => [l.id, l.qty])).toEqual([[9, 1]])
+    })
+
+    it('the weight from the label is the quantity, and two labels add up (1.25 + 1.25 = 2.5 kg)', () => {
+        const c = pos(catalogue, 0, [], true, [], false)
+
+        c.add({ id: 4, name: 'Sugar', rate: '135', qty: '1.250' })
+        expect(c.lines[0].qty).toBe(1.25)
+        // ⓘ হাতে: 1.25 × 135 = 168.75
+        expect(c.lineTotal(c.lines[0])).toBe(168.75)
+        c.add({ id: 4, name: 'Sugar', rate: '135', qty: '1.250' })
+        expect(c.lines[0].qty).toBe(2.5)
+    })
+})

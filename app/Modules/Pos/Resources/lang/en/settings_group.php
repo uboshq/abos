@@ -1,0 +1,8 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'limits' => 'Counter cash limits',
+    'scale' => 'Scale barcode',
+];

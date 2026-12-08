@@ -64,6 +64,16 @@ return [
             'default' => 50000,
             'group' => 'limits',
         ],
+
+        /*
+         * ⭐ ওজনের মেশিনের বারকোড ([[ScaleBarcode]]) — দোকান ভেদে মেশিনের গড়ন বদলায়, তাই কোম্পানির সেটিং।
+         * ডিফল্ট আন্তর্জাতিক সাধারণ রূপ: 2 + ৬ অঙ্ক পণ্যের কোড + ৫ অঙ্ক গ্রামে ওজন + যাচাই অঙ্ক (DIGI/Mettler)।
+         */
+        ['key' => 'pos.scale.prefix', 'label' => 'pos::settings.scale_prefix', 'type' => 'string', 'default' => '2', 'group' => 'scale'],
+        ['key' => 'pos.scale.code_digits', 'label' => 'pos::settings.scale_code_digits', 'type' => 'integer', 'default' => 6, 'group' => 'scale'],
+        ['key' => 'pos.scale.value', 'label' => 'pos::settings.scale_value', 'type' => 'select', 'options' => ['weight', 'price'],
+            'option_label' => 'pos::settings.scale_value_is.', 'default' => 'weight', 'group' => 'scale'],
+        ['key' => 'pos.scale.decimals', 'label' => 'pos::settings.scale_decimals', 'type' => 'integer', 'default' => 3, 'group' => 'scale'],
     ],
 
     // ব্যবসার ধরনের নাম দুবার নয় (বীজের ১০৪টা আর কোম্পানির নিজের যোগ করা ধরন একসাথে)
