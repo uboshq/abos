@@ -102,3 +102,24 @@ describe('the product list on the left', () => {
         expect(c.visible[c.cursor].id).toBe(3)
     })
 })
+
+describe('price check and stock look (Ctrl+P / F11) add nothing to the bill', () => {
+    const catalogue = [
+        { id: 1, code: '10231', name: 'Tea 400g', barcode: '8941100500018', rate: '230', available: '48', unit: 'pack' },
+        { id: 2, code: '10412', name: 'Water', barcode: '', rate: '30', available: '3', unit: 'bottle' },
+    ]
+
+    it('finds by name, code or the whole barcode and leaves the lines alone', () => {
+        const c = pos(catalogue, 0, [], true, [], false)
+
+        c.checkTerm = 'tea'
+        expect(c.checked.map((p) => p.id)).toEqual([1])
+        c.checkTerm = '10412'
+        expect(c.checked.map((p) => p.id)).toEqual([2])
+        c.checkTerm = '8941100500018'
+        expect(c.checked.map((p) => p.id)).toEqual([1])
+        c.checkTerm = '   '
+        expect(c.checked).toEqual([])
+        expect(c.lines).toEqual([])
+    })
+})

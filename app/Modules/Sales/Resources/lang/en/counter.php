@@ -133,4 +133,9 @@ return [
     'close_z_hint' => 'The system checks your count when you submit; the difference shows on the next page.',
     'close_go' => 'Close the counter · Z',
     'closed' => ':till closed — Z taken.',
+    // ⭐ Ctrl+P দাম যাচাই · F11 মজুদ (৯ ডিসেম্বর ২০২৬)
+    'k_stock' => 'Stock',
+    'k_price' => 'Price check',
+    'check_title' => 'Price and stock',
+    'check_hint' => 'Scan or type a name — nothing is added to the bill.',
 ];

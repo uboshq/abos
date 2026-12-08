@@ -57,6 +57,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.returning = false;
             this.heldOpen = false;
             this.picking = false;
+            this.checking = false;
         },
 
         // ── কাউন্টার থেকেই ফেরত ──────────────────────────
@@ -154,6 +155,31 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         tender: 'cash',
         heldOpen: false,
         picking: false,
+
+        /*
+         * ⭐ Ctrl+P দাম যাচাই · F11 মজুদ দেখা — নমুনার চাবি। ⓘ বিলে কিছু যোগ হয় না: ক্রেতা "এটার দাম কত?" জিজ্ঞেস করলে
+         * স্ক্যান বা নাম লিখে দাম আর বিক্রয়যোগ্য মজুদ দেখা, তারপর Esc। ⓘ একই পণ্যতালিকা থেকে, সার্ভারে যায় না।
+         */
+        checking: false,
+        checkTerm: '',
+
+        openCheck() {
+            this.checking = true;
+            this.checkTerm = '';
+            this.$nextTick(() => this.$refs.checkTerm?.focus());
+        },
+
+        get checked() {
+            const t = String(this.checkTerm || '').trim().toLowerCase();
+
+            if (t === '') return [];
+
+            return this.catalogue.filter(p =>
+                p.name.toLowerCase().includes(t)
+                || p.code.toLowerCase().includes(t)
+                || (p.barcode || '').toLowerCase() === t
+            ).slice(0, 8);
+        },
 
         /** Alt+T — টাকা তোলার প্যানেল, অঙ্কের ঘরে */
         openPickup() {
@@ -383,7 +409,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
-            if (this.helping || this.returning || this.heldOpen || this.picking) {
+            if (this.helping || this.returning || this.heldOpen || this.picking || this.checking) {
                 this.closePanels();
 
                 return;

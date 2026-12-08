@@ -211,3 +211,6 @@
     background: var(--color-surface-card); color: var(--color-ink); }
 [data-pos-open] .pos-back { display: inline-block; margin-top: 16px; font-weight: 600; color: var(--color-brand-700); }
 [data-pos-open] .pos-back:hover { text-decoration: underline; }
+[data-pos-sale] .pos-check-in { height: 48px; border: 2px solid var(--color-brand-600); border-radius: var(--pos-r-s); padding: 0 14px; font: inherit; font-size: 17px;
+    background: var(--color-surface-card); color: var(--color-ink); }
+[data-pos-sale] .pos-check-in:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--color-brand-50); }

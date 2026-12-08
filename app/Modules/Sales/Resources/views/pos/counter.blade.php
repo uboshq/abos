@@ -31,7 +31,9 @@
          @keydown.window.f8.prevent="openReturn()"
          @keydown.window.f9.prevent="pay()"
          @keydown.window.ctrl.h.prevent="closeShift()"
-         @keydown.window.alt.t.prevent="openPickup()">
+         @keydown.window.alt.t.prevent="openPickup()"
+         @keydown.window.ctrl.p.prevent="openCheck()"
+         @keydown.window.f11.prevent="openCheck()">
         <h1 class="sr-only">{{ __('sales::counter.sale_title') }}</h1>
 
         {{-- ── বাঁয়ে: পণ্য ── --}}
@@ -282,6 +284,8 @@
                 <span>{{ __('sales::counter.k_held') }}@if ($parked->isNotEmpty())<span class="pos-badge tabular-nums">{{ $parked->count() }}</span>@endif</span><kbd>F6</kbd>
             </button>
             <button type="button" class="pos-kb" @click="openReturn()">{{ __('sales::counter.k_return') }}<kbd>F8</kbd></button>
+            <button type="button" class="pos-kb" @click="openCheck()">{{ __('sales::counter.k_stock') }}<kbd>F11</kbd></button>
+            <button type="button" class="pos-kb" @click="openCheck()">{{ __('sales::counter.k_price') }}<kbd>Ctrl+P</kbd></button>
             @if (session('print_url'))
                 <a class="pos-kb" href="{{ session('print_url') }}" target="_blank" rel="noopener">{{ __('sales::counter.k_last') }}<kbd>F12</kbd></a>
             @endif
@@ -347,13 +351,39 @@
             </form>
         </div>
 
+        {{-- Ctrl+P / F11 · দাম আর মজুদ দেখা — বিলে কিছু যোগ হয় না --}}
+        <div x-show="checking" x-cloak class="pos-modal" @click.self="checking = false">
+            <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-check-h">
+                <h2 id="pos-check-h">{{ __('sales::counter.check_title') }}</h2>
+                <p class="pos-hint">{{ __('sales::counter.check_hint') }}</p>
+                <input type="search" x-model="checkTerm" x-ref="checkTerm" autocomplete="off" spellcheck="false"
+                       placeholder="{{ __('sales::counter.search') }}" aria-label="{{ __('sales::counter.search') }}" class="pos-check-in">
+                <table class="pos-grid tabular-nums" x-show="checked.length > 0">
+                    <thead><tr>
+                        <th scope="col">{{ __('sales::counter.col_product') }}</th>
+                        <th scope="col" class="pos-r">{{ __('sales::counter.col_price') }}</th>
+                        <th scope="col" class="pos-r">{{ __('sales::counter.col_stock') }}</th>
+                    </tr></thead>
+                    <tbody>
+                        <template x-for="p in checked" :key="p.id">
+                            <tr><td><b x-text="p.name"></b> <small class="pos-hint" x-text="p.code"></small></td>
+                                <td class="pos-r" x-text="'৳' + money(p.rate)"></td>
+                                <td class="pos-r" :class="$num(p.available) <= 5 ? 'pos-low' : ''"><span x-text="qty(p.available)"></span> <span x-text="p.unit"></span></td></tr>
+                        </template>
+                    </tbody>
+                </table>
+                <p class="pos-empty" x-show="checkTerm.trim() !== '' && checked.length === 0" x-cloak>{{ __('sales::counter.no_match') }}</p>
+                <button type="button" class="pos-kb" @click="checking = false">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
+            </div>
+        </div>
+
         {{-- F1 · চাবির তালিকা --}}
         <div x-show="helping" x-cloak class="pos-modal" @click.self="helping = false">
             <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-help-h">
                 <h2 id="pos-help-h">{{ __('sales::counter.keys') }}</h2>
                 <dl class="pos-keylist">
                     @foreach (['F1' => 'k_help', 'F2' => 'k_search', 'F3' => 'k_customer', 'F4' => 'k_discount', 'F5' => 'k_hold', 'F6' => 'k_held',
-                               'F8' => 'k_return', 'F9' => 'k_pay', 'Alt+T' => 'k_pickup', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
+                               'F8' => 'k_return', 'F9' => 'k_pay', 'F11' => 'k_stock', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
                         <div><dt><kbd>{{ $key }}</kbd></dt><dd>{{ __('sales::counter.'.$label) }}</dd></div>
                     @endforeach
                 </dl>
