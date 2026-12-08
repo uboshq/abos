@@ -39,7 +39,9 @@
          @keydown.window.f11.prevent="openCheck()"
          @keydown.window.f10.prevent="printLast()"
          @keydown.window.f12.prevent="openLast()"
-         @keydown.window.ctrl.x="xKey($event)">
+         @keydown.window.ctrl.x="xKey($event)"
+         @keydown.window.delete="delKey($event)"
+         @keydown.window="voidDigit($event, @js(\App\Modules\Sales\Http\Controllers\PosController::VOID_REASONS))">
         <h1 class="sr-only">{{ __('sales::counter.sale_title') }}</h1>
 
         {{-- ── বাঁয়ে: পণ্য ── --}}
@@ -189,6 +191,21 @@
                         </tbody>
                     </table>
                     <p x-show="lines.length === 0" x-cloak class="pos-empty">{{ __('sales::counter.empty_bill') }}</p>
+
+                    {{-- বাতিল সারি — বিলের সাথে যায়, বিলের অডিটে বসে --}}
+                    <ul class="pos-voided tabular-nums" x-show="voided.length > 0" x-cloak aria-label="{{ __('sales::counter.voided_list') }}">
+                        <template x-for="(v, k) in voided" :key="k">
+                            <li>
+                                <s x-text="v.name + ' × ' + qty(v.qty)"></s>
+                                <span x-text="@js(__('sales::counter.voided_row', ['at' => '__A__'])).replace('__A__', v.at)"></span>
+                                <input type="hidden" :name="'voided[' + k + '][product_id]'" :value="v.product_id">
+                                <input type="hidden" :name="'voided[' + k + '][qty]'" :value="v.qty">
+                                <input type="hidden" :name="'voided[' + k + '][rate]'" :value="v.rate">
+                                <input type="hidden" :name="'voided[' + k + '][reason]'" :value="v.reason">
+                                <input type="hidden" :name="'voided[' + k + '][at]'" :value="v.at">
+                            </li>
+                        </template>
+                    </ul>
                 </div>
 
                 <div class="pos-bfoot tabular-nums">
@@ -420,13 +437,27 @@
             </div>
         </div>
 
+        {{-- Del / ✕ · সারি বাতিলের কারণ --}}
+        <div x-show="voiding !== null" x-cloak class="pos-modal" @click.self="voiding = null">
+            <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-void-h">
+                <h2 id="pos-void-h">{{ __('sales::counter.void_title') }}</h2>
+                <p class="pos-hint">{{ __('sales::counter.void_hint') }}</p>
+                <div class="pos-void-reasons">
+                    @foreach (\App\Modules\Sales\Http\Controllers\PosController::VOID_REASONS as $n => $reason)
+                        <button type="button" class="pos-kb" @click="voidWith(@js($reason))">{{ __('sales::counter.void_'.$reason) }}<kbd>{{ $n + 1 }}</kbd></button>
+                    @endforeach
+                </div>
+                <button type="button" class="pos-kb" @click="voiding = null">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
+            </div>
+        </div>
+
         {{-- F1 · চাবির তালিকা --}}
         <div x-show="helping" x-cloak class="pos-modal" @click.self="helping = false">
             <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-help-h">
                 <h2 id="pos-help-h">{{ __('sales::counter.keys') }}</h2>
                 <dl class="pos-keylist">
                     @foreach (['F1' => 'k_help', 'F2' => 'k_search', 'F3' => 'k_customer', 'F4' => 'k_discount', 'F5' => 'k_hold', 'F6' => 'k_held',
-                               'F8' => 'k_return', 'F9' => 'k_pay', 'F10' => 'k_print', 'F11' => 'k_stock', 'F12' => 'k_last', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Ctrl+X' => 'k_x', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
+                               'F8' => 'k_return', 'F9' => 'k_pay', 'F10' => 'k_print', 'F11' => 'k_stock', 'F12' => 'k_last', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Ctrl+X' => 'k_x', 'Del' => 'k_void', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
                         <div><dt><kbd>{{ $key }}</kbd></dt><dd>{{ __('sales::counter.'.$label) }}</dd></div>
                     @endforeach
                 </dl>

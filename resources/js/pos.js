@@ -59,6 +59,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.picking = false;
             this.checking = false;
             this.xOpen = false;
+            this.voiding = null;
         },
 
         // ── কাউন্টার থেকেই ফেরত ──────────────────────────
@@ -397,8 +398,64 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.$nextTick(() => this.$refs.search.focus());
         },
 
+        /*
+         * ⭐ সারি মোছা = বাতিল, কারণসহ (নমুনার "বাতিল 11:39 · কারণ")। মোছা সারি বিলের সাথে যায় আর বিলের অডিটে বসে
+         * ([[PosController::logVoided()]])। ⓘ Del — লেখার ঘরের বাইরে থাকলে শেষ সারি।
+         */
+        voided: [],
+        voiding: null,
+
         remove(index) {
-            this.lines.splice(index, 1);
+            if (index >= 0 && index < this.lines.length) {
+                this.voiding = index;
+                this.$nextTick?.(() => document.querySelector('.pos-void-reasons button')?.focus());
+            }
+        },
+
+        /** কারণের জানালায় 1–4 চাপলে সেই কারণ */
+        voidDigit(event, reasons) {
+            if (this.voiding === null) {
+                return;
+            }
+
+            const n = Number(event.key);
+
+            if (Number.isInteger(n) && n >= 1 && n <= reasons.length) {
+                event.preventDefault();
+                this.voidWith(reasons[n - 1]);
+            }
+        },
+
+        voidWith(reason) {
+            const line = this.lines[this.voiding];
+
+            if (line) {
+                const now = new Date();
+                const pad = (n) => String(n).padStart(2, '0');
+
+                this.voided.push({
+                    product_id: line.id,
+                    name: line.name,
+                    qty: String(line.qty),
+                    rate: String(line.rate),
+                    reason,
+                    at: pad(now.getHours()) + ':' + pad(now.getMinutes()),
+                });
+                this.lines.splice(this.voiding, 1);
+            }
+
+            this.voiding = null;
+        },
+
+        delKey(event) {
+            const el = event.target;
+
+            if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
+                return;
+            }
+
+            event.preventDefault();
+            this.remove(this.lines.length - 1);
         },
 
         /*
@@ -458,7 +515,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
-            if (this.helping || this.returning || this.heldOpen || this.picking || this.checking || this.xOpen) {
+            if (this.helping || this.returning || this.heldOpen || this.picking || this.checking || this.xOpen || this.voiding !== null) {
                 this.closePanels();
 
                 return;

@@ -68,6 +68,11 @@ return [
     'repriced' => 'Lot repriced',
     'expiry_corrected' => 'Expiry corrected',
     'shift_closed' => 'Shift closed',
+    // POS counter (9 Dec 2026)
+    'shift_opened_with_pin' => 'Counter opened on the giver PIN',
+    'shift_x' => 'X report viewed',
+    'shift_z' => 'Z — shift closed on a blind count',
+    'pos_line_voided' => 'Line voided at the counter',
     'sent_back' => 'Sent back',
     // Credit block set and cleared, with a reason (credit and collections, 5 Oct 2026)
     'credit_blocked' => 'Credit blocked',

@@ -137,6 +137,43 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
         $this->assertSame($before + 1, SalesInvoice::query()->count(), '⛔ দুবার চাপায় দুটো বিল হলো');
     }
 
+    public function test_a_voided_line_lands_in_the_bill_audit_with_its_reason_once(): void
+    {
+        app(ShiftService::class)->open($this->till, '0');
+
+        // ⓘ হাতে মেলানো: বিলে 2 × 150 = ৳300; বাতিল সারি 1 × 150 — বিলে নেই, খাতায় আছে
+        $form = [
+            'warehouse_id' => $this->warehouse->id,
+            'paid' => '300',
+            'idempotency_key' => 'test-void-once',
+            'lines' => [['product_id' => $this->product->id, 'qty' => '2', 'rate' => '150']],
+            'voided' => [['product_id' => $this->product->id, 'qty' => '1', 'rate' => '150', 'reason' => 'customer_declined', 'at' => '11:39']],
+        ];
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), $form)->assertSessionHasNoErrors();
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), $form)->assertSessionHasNoErrors();
+
+        $bill = SalesInvoice::query()->where('idempotency_key', 'test-void-once')->firstOrFail();
+        $logs = \App\Models\AuditTrail::query()->forRecord(SalesInvoice::class, (int) $bill->id)->where('action', 'pos_line_voided')->get();
+
+        $this->assertCount(1, $logs, '⛔ বাতিল সারি খাতায় নেই, বা দুবার জমায় দুবার লেখা হলো');
+        $this->assertStringContainsString($this->product->name(), (string) $logs->first()?->reason, '⛔ কোন পণ্য বাতিল, খাতায় নেই');
+        $this->assertStringContainsString(__('sales::counter.void_customer_declined'), (string) $logs->first()?->reason, '⛔ বাতিলের কারণ খাতায় নেই');
+        $this->assertStringContainsString('11:39', (string) $logs->first()?->reason);
+        $this->assertSame(0, bccomp((string) $bill->total, '300', 4), '⛔ বাতিল সারি বিলের মোটে ঢুকল');
+    }
+
+    public function test_an_unknown_void_reason_is_refused(): void
+    {
+        app(ShiftService::class)->open($this->till, '0');
+
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [
+            'warehouse_id' => $this->warehouse->id,
+            'paid' => '150',
+            'lines' => [['product_id' => $this->product->id, 'qty' => '1', 'rate' => '150']],
+            'voided' => [['product_id' => $this->product->id, 'qty' => '1', 'reason' => 'just_because']],
+        ])->assertSessionHasErrors('voided.0.reason');
+    }
+
     public function test_the_office_screen_without_counter_mode_stays_as_before(): void
     {
         app(ShiftService::class)->open($this->till, '0');

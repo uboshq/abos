@@ -49,6 +49,12 @@ class PosController extends Controller implements HasMiddleware
     /** এর বেশি পণ্য হলে পাতার সাথে পাঠানো বন্ধ, সার্ভারে খোঁজা শুরু। */
     private const INLINE_CATALOGUE_LIMIT = 2000;
 
+    /**
+     * ⭐ কাউন্টারে সারি বাতিলের কারণ — নমুনার "বাতিল · কারণ" (মালিকের ok করা নমুনা, ৮ ডিসেম্বর ২০২৬)।
+     * ⓘ চুরি ঠেকানোর আন্তর্জাতিক চল: বিল থেকে মোছা প্রতিটা সারি কারণসহ খাতায় — কে, কখন, কী, কত।
+     */
+    public const VOID_REASONS = ['customer_declined', 'wrong_item', 'price_query', 'other'];
+
     public function __construct(
         private readonly PosService $pos,
         private readonly SettingsService $settings,
@@ -349,6 +355,15 @@ class PosController extends Controller implements HasMiddleware
                 Rule::exists('mdm_payment_methods', 'id')->where('company_id', $companyId)],
             'payments.*.amount' => ['nullable', 'numeric', 'min:0'],
             'payments.*.reference' => ['nullable', 'string', 'max:100'],
+
+            // ⭐ কাউন্টারে বাতিল করা সারি, কারণসহ — বিলের অডিটে বসে ([[self::logVoided()]]; নমুনার "বাতিল 11:39 · কারণ")
+            'voided' => ['nullable', 'array', 'max:200'],
+            'voided.*.product_id' => ['required', 'integer',
+                Rule::exists('inv_products', 'id')->where('company_id', $companyId)],
+            'voided.*.qty' => ['required', 'numeric', 'gt:0'],
+            'voided.*.rate' => ['nullable', 'numeric', 'min:0'],
+            'voided.*.reason' => ['required', Rule::in(self::VOID_REASONS)],
+            'voided.*.at' => ['nullable', 'date_format:H:i'],
         ]);
 
         $this->assertTheSplitAddsUp($data);
@@ -370,6 +385,7 @@ class PosController extends Controller implements HasMiddleware
         }
 
         $result = $this->pos->checkout($data, $data['lines']);
+        $this->logVoided($result['invoice'], $data['voided'] ?? []);
 
         /*
          * সোজা রসিদে — কাউন্টারে বিক্রির পরের কাজটা ছাপা, আর কিছু নয়।
@@ -790,5 +806,37 @@ class PosController extends Controller implements HasMiddleware
             ? Warehouse::query()->find($id)
             // ⭐ প্রধান না থাকলে শাখার একমাত্র চালু গুদাম ([[Warehouse::defaultInView()]], ৬ অক্টোবর ২০২৬)
             : Warehouse::defaultInView();
+    }
+
+    /**
+     * বাতিল সারিগুলো বিলের অডিটে — প্রতিটা আলাদা লেখা ("চা 400 গ্রাম × 2 @ ৳230 · 11:39 · গ্রাহক নিলেন না")।
+     *
+     * ⓘ একই চাবিতে দ্বিতীয়বার জমা ([[PosService::checkout()]] আগের বিলই ফেরায়) — তখন আবার লেখা হয় না।
+     *
+     * @param  array<int, array<string, mixed>>  $voided
+     */
+    private function logVoided(SalesInvoice $invoice, array $voided): void
+    {
+        if ($voided === [] || \App\Models\AuditTrail::query()
+            ->forRecord(SalesInvoice::class, (int) $invoice->id)
+            ->where('action', 'pos_line_voided')
+            ->exists()) {
+            return;
+        }
+
+        $names = Product::query()
+            ->whereIn('id', array_map(fn (array $v): int => (int) $v['product_id'], $voided))
+            ->get(['id', 'name_en', 'name_bn'])
+            ->mapWithKeys(fn (Product $p): array => [(int) $p->id => $p->name()]);
+
+        foreach ($voided as $v) {
+            $invoice->auditAction('pos_line_voided', __('sales::counter.void_log', [
+                'product' => $names[(int) $v['product_id']] ?? '#'.$v['product_id'],
+                'qty' => rtrim(rtrim(bcadd((string) $v['qty'], '0', 3), '0'), '.'),
+                'rate' => Money::format((string) ($v['rate'] ?? '0')),
+                'at' => (string) ($v['at'] ?? now()->format('H:i')),
+                'reason' => __('sales::counter.void_'.$v['reason']),
+            ]));
+        }
     }
 }

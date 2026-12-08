@@ -151,3 +151,53 @@ describe('Ctrl+X opens the X report but never steals cut from a text box', () =>
         expect(c.xOpen).toBe(false)
     })
 })
+
+describe('a removed line is voided with a reason, not silently dropped', () => {
+    const reasons = ['customer_declined', 'wrong_item', 'price_query', 'other']
+    const key = (key, target = { tagName: 'DIV' }) => ({ key, target, preventDefault() { this.prevented = true }, prevented: false })
+
+    it('asks why, then keeps the line in the voided list with its reason and time', () => {
+        const c = counter()
+
+        c.remove(7)
+        expect(c.voiding).toBe(7)
+        expect(c.lines).toHaveLength(8)
+
+        c.voidWith('customer_declined')
+        expect(c.lines).toHaveLength(7)
+        expect(c.voided).toHaveLength(1)
+        expect(c.voided[0]).toMatchObject({ product_id: 8, name: 'কেচাপ', qty: '1', rate: '190', reason: 'customer_declined' })
+        expect(c.voided[0].at).toMatch(/^\d{2}:\d{2}$/)
+        expect(c.voiding).toBe(null)
+
+        // ⓘ হাতে মেলানো: বাতিল কেচাপ ৳190 বাদে 1641.75 − 190 = 1451.75
+        expect(c.lineSum).toBe(1451.75)
+    })
+
+    it('Del voids the last line only outside a text box; 1–4 pick the reason', () => {
+        const c = counter()
+
+        const inBox = key('Delete', { tagName: 'INPUT' })
+        c.delKey(inBox)
+        expect(inBox.prevented).toBe(false)
+        expect(c.voiding).toBe(null)
+
+        c.delKey(key('Delete'))
+        expect(c.voiding).toBe(7)
+
+        const two = key('2')
+        c.voidDigit(two, reasons)
+        expect(two.prevented).toBe(true)
+        expect(c.voided[0].reason).toBe('wrong_item')
+    })
+
+    it('Esc closes the reason box and nothing is voided', () => {
+        const c = counter()
+
+        c.remove(0)
+        c.closePanels()
+        expect(c.voiding).toBe(null)
+        expect(c.voided).toEqual([])
+        expect(c.lines).toHaveLength(8)
+    })
+})

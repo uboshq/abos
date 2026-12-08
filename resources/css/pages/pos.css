@@ -214,3 +214,8 @@
 [data-pos-sale] .pos-check-in { height: 48px; border: 2px solid var(--color-brand-600); border-radius: var(--pos-r-s); padding: 0 14px; font: inherit; font-size: 17px;
     background: var(--color-surface-card); color: var(--color-ink); }
 [data-pos-sale] .pos-check-in:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--color-brand-50); }
+
+/* ⭐ বাতিল সারি (কারণসহ) — বিলের নিচে কাটা দাগে; কারণের জানালায় চারটা বোতাম */
+[data-pos-sale] .pos-voided { list-style: none; margin: 0; padding: 6px 12px; border-top: 1px dashed var(--color-border); font-size: 13.5px; color: var(--color-ink-muted); }
+[data-pos-sale] .pos-voided li { display: flex; gap: 10px; justify-content: space-between; padding: 2px 0; }
+[data-pos-sale] .pos-void-reasons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
