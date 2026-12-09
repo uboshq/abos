@@ -7,6 +7,7 @@ namespace App\Modules\Sales\Services;
 use App\Core\Concerns\ReadsTheRowUnderLock;
 use App\Core\Contracts\RecipeBook;
 use App\Core\Contracts\SalesOffers;
+use App\Modules\Sales\Services\CounterOffers;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Engines\Approval\DocumentFingerprint;
 use App\Core\Engines\Approval\HeldForApproval;
@@ -591,6 +592,13 @@ final class SalesInvoiceService
                 'discount_reason' => array_key_exists('discount_reason', $data) ? $data['discount_reason'] : $invoice->discount_reason,
                 'freight_charge' => $data['freight_charge'] ?? $invoice->freight_charge,
             ]);
+
+            /*
+             * ⭐ বিলের নিজের সারিতে বসা অফার (কাউন্টার) — সারি নতুন করে বসার আগে উল্টানো।
+             * ⚠️ পুরনো সারির আইডিতে বাঁধা অফার নইলে অনাথ থাকত: ছাদের টাকা "খরচ" ধরে থাকত এমন সারিতে যেটা আর নেই
+             *   (চালানের একই কারণ, [[ChallanOffers::reverseAll()]])। ⓘ নতুন সারিতে পর্দা আবার পাঠায় ([[replaceLines()]] `offers`)।
+             */
+            app(SalesOffers::class)->reverseAll(SalesInvoice::drillSourceType(), (int) $invoice->id);
 
             $this->replaceLines($invoice, $lines);
 
@@ -1292,6 +1300,10 @@ final class SalesInvoiceService
              */
             $promotion = app(ChallanOfferShare::class)->of($challanLine, $qty, (int) $invoice->id);
 
+            // ⭐ কাউন্টারের সারির অফার — আগে ইঞ্জিনের দাম, সারি বসার পরে ইঞ্জিনেই বসানো ([[CounterOffers]])
+            $offers = app(CounterOffers::class)->quote($invoice, $product, $qty, $rate, $line['offers'] ?? [], $challanLine !== null);
+            $promotion = bcadd($promotion, $offers['worth'], 4);
+
             // ⓘ কাউন্টারের পুরো-কাগজের ভ্যাট বাছাই ([[CounterVat]]) — কেবল ভেতর থেকে আসে, ফর্মের লেখা নয়
             $standard = ($line['vat_rule'] ?? null) instanceof \App\Modules\MasterData\Models\Tax ? $line['vat_rule'] : $product->tax;
             $figures = $this->lineFigures($qty, $rate, bcadd($this->money($line['discount'] ?? '0'), $promotion, 4), $line['tax'] ?? null, $standard);
@@ -1393,6 +1405,8 @@ final class SalesInvoiceService
                 'line_no' => ++$lineNo,
                 'narration' => $line['narration'] ?? null,
             ]);
+
+            app(CounterOffers::class)->seat($invoice, $created, $offers);
 
             $inclusiveLines[(int) $created->id] = (bool) $figures['inclusive'];
             $totals = $this->addToTotals($totals, $figures);

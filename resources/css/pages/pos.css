@@ -229,3 +229,10 @@
 /* ⭐ যন্ত্রের খবর (Ctrl+D / Alt+W) — চাবির সারির ঠিক উপরে, পর্দা না সরিয়ে */
 [data-pos-sale] .pos-device-msg { position: fixed; inset-inline: 0; bottom: 64px; margin: 0 auto; width: fit-content; max-width: 90vw;
     padding: 8px 14px; border-radius: 8px; background: var(--color-surface-card); border: 1px solid var(--color-border); font-size: 14px; z-index: 40; }
+
+/* ⭐ "অফারে" চিপ — সারির নামের নিচে; বাছা হলে ভরাট (aria-pressed) */
+[data-pos-sale] .pos-offers { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+[data-pos-sale] .pos-offer { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px;
+    border: 1px solid var(--color-success); color: var(--color-success); background: transparent; cursor: pointer; }
+[data-pos-sale] .pos-offer[aria-pressed="true"] { background: var(--color-success); color: var(--color-ink-inverse); }
+[data-pos-sale] .pos-offer:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

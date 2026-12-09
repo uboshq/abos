@@ -20,4 +20,11 @@ return [
     'paper_missing' => 'The paper of this offer was not found; nothing was changed.',
     'counter_later' => 'Offers on a counter challan are applied at the counter, not here.',
     'line_not_here' => 'That line is not on this challan.',
+    'challan_line_has_its_own' => 'A challan line takes its offer on the challan — not again at the counter.',
+    'not_on_this_line' => 'This offer no longer fits the :product line, or it is not a money discount — check the chip again.',
+    'more_than_the_line' => 'The offers on the :product line come to more than the line itself — take one off.',
+    'changed_while_billing' => 'The offer changed while billing (its cap ran out or its amount moved) — the cart is kept, press again.',
+    'chip' => 'On offer',
+    'chip_hint' => 'Press to put this offer on the line — the discount goes on the bill.',
+    'chip_off' => 'Take the offer off',
 ];

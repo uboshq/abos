@@ -76,6 +76,7 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::post('/shift/{shift}/drawer', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'drawer'])->whereNumber('shift')->name('drawer');
         Route::post('/', [PosController::class, 'checkout'])->name('checkout');
         Route::get('/lookup', [PosController::class, 'lookup'])->name('lookup');
+        Route::post('/offers', [PosController::class, 'offers'])->name('offers');
 
         /*
          * কাউন্টারে ধরে রাখা বিল — ক্রেতা টাকা আনতে গেছেন।

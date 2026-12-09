@@ -21,7 +21,7 @@
              urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
                      lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => '80mm']) : ''),
                      lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
-                     x: @js(route('sales.pos.x', ['shift' => $shift->id])), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()) },
+                     x: @js(route('sales.pos.x', ['shift' => $shift->id])), offers: @js(route('sales.pos.offers')), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()) },
              devices: @js($devices),
              texts: { billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')), xFailed: @js(__('sales::counter.x_failed')),
                      drawerFailed: @js(__('sales::counter.drawer_failed')), drawerLogged: @js(__('sales::counter.drawer_logged')),
@@ -31,6 +31,7 @@
          @keydown.window.escape="escape()"
          @keydown.window.f1.prevent="helping = !helping"
          @keydown.window.f2.prevent="$focus($refs.search)"
+         @change="customerChanged($event)"
          @keydown.window.f3.prevent="$focus('[name=customer_id]')"
          @keydown.window.f4.prevent="focusDiscount()"
          @keydown.window.f5.prevent="$press($refs.hold)"
@@ -173,6 +174,18 @@
                                             <span x-text="line.batch"></span><span x-show="line.batch && line.expiry"> · </span><span x-text="line.expiry"></span>
                                         </small>
                                         <input type="hidden" :name="'lines[' + i + '][product_id]'" :value="line.id">
+                                        {{-- ⭐ "অফারে" চিপ — চাপলে সারিতে অফার বসে; বিল পাকা হওয়ার সময় ইঞ্জিন আবার দেখে ([[CounterOffers]]) --}}
+                                        <span class="pos-offers" x-show="offersOf(line).length > 0" x-cloak>
+                                            <template x-for="offer in offersOf(line)" :key="offer.id">
+                                                <button type="button" class="pos-offer" @click="toggleOffer(line, offer)" :aria-pressed="isChosen(line, offer) ? 'true' : 'false'"
+                                                        title="{{ __('sales::offers.chip_hint') }}">
+                                                    <span>{{ __('sales::offers.chip') }}</span> <span x-text="offer.name"></span> <b x-text="'−৳' + money(offer.worth)"></b>
+                                                </button>
+                                            </template>
+                                        </span>
+                                        <template x-if="chosenOffer(line)">
+                                            <input type="hidden" :name="'lines[' + i + '][offers][]'" :value="chosenOffer(line).id">
+                                        </template>
                                     </td>
                                     <td>
                                         <span class="pos-qty">

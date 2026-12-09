@@ -326,6 +326,91 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.weighing = false;
         },
 
+        /*
+         * ⭐ "অফারে" চিপ — কার্ট বদলালে সার্ভার বলে কোন সারিতে কোন টাকার ছাড় খাটে ([[CounterOffers::forScreen()]])।
+         * ⓘ বাছাটা সারির বাইরে রাখা (`chosen`, পণ্য ধরে) — সারির ভেতরে লিখলে সারির পাহারা আবার জিজ্ঞেস করত, চক্রে।
+         * ⛔ অঙ্কটা কেবল চোখের: বিল পাকা হওয়ার সময় ইঞ্জিন আবার দাম বলে, আর না মিললে বিল থামে।
+         */
+        offerChoices: {},
+        chosen: {},
+        offerTimer: null,
+
+        init() {
+            if (urls.offers) {
+                this.$watch?.('lines', () => this.queueOffers());
+            }
+        },
+
+        queueOffers() {
+            clearTimeout(this.offerTimer);
+            this.offerTimer = setTimeout(() => this.refreshOffers(), 350);
+        },
+
+        customerChanged(event) {
+            if (event?.target?.name === 'customer_id') {
+                this.queueOffers();
+            }
+        },
+
+        async refreshOffers() {
+            const asked = this.lines.filter((l) => Number(l.qty) > 0 && Number(l.rate) > 0);
+
+            if (!urls.offers || asked.length === 0) {
+                this.offerChoices = {};
+
+                return;
+            }
+
+            try {
+                const response = await fetch(urls.offers, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': urls.csrf || '', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        customer_id: document.querySelector('[name=customer_id]')?.value || null,
+                        warehouse_id: document.querySelector('[name=warehouse_id]')?.value || null,
+                        lines: asked.map((l) => ({ product_id: l.id, qty: String(l.qty), rate: String(l.rate) })),
+                    }),
+                });
+
+                if (!response.ok) {
+                    return;
+                }
+
+                const found = (await response.json()).lines || [];
+                const choices = {};
+
+                asked.forEach((l, k) => { choices[l.id] = found[k] || []; });
+                this.offerChoices = choices;
+            } catch {
+                // ⓘ জাল না পেলে চিপ আসে না — বিক্রি চলে, অফার ছাড়া
+            }
+        },
+
+        offersOf(line) {
+            return this.offerChoices[line.id] || [];
+        },
+
+        chosenOffer(line) {
+            const id = this.chosen[line.id];
+
+            return id ? this.offersOf(line).find((o) => o.id === id) || null : null;
+        },
+
+        offerWorth(line) {
+            const offer = this.chosenOffer(line);
+
+            return offer ? Number(offer.worth) || 0 : 0;
+        },
+
+        isChosen(line, offer) {
+            return this.chosen[line.id] === offer.id;
+        },
+
+        toggleOffer(line, offer) {
+            this.chosen = { ...this.chosen, [line.id]: this.chosen[line.id] === offer.id ? null : offer.id };
+        },
+
         /** Alt+T — টাকা তোলার প্যানেল, অঙ্কের ঘরে */
         openPickup() {
             this.picking = true;
@@ -754,7 +839,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         lineTotal(line) {
             const base = this.lineBase(line);
-            const off = Math.min(Number(line.discount) || 0, base);
+            const off = Math.min((Number(line.discount) || 0) + this.offerWorth(line), base);
 
             return base - off;
         },

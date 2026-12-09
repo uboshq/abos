@@ -298,3 +298,40 @@ describe('Alt+W puts the weight on the last line; no machine means typing it', (
         expect(c.weighing).toBe(false)
     })
 })
+
+describe('the "on offer" chip takes the engine\'s discount off the line, and only when pressed', () => {
+    const catalogue = [{ id: 7, code: 'B40', name: 'Biscuit', barcode: '', rate: '150' }]
+
+    it('3 × 150 = 450; pressing the 10% chip gives 405, pressing again gives 450 back', () => {
+        const c = pos(catalogue, 0, [], true, [], false)
+        c.lines.push({ id: 7, name: 'Biscuit', rate: '150', qty: 3, discount: '' })
+        c.offerChoices = { 7: [{ id: 11, name: 'Ten off', worth: '45.0000' }] }
+
+        expect(c.lineTotal(c.lines[0])).toBe(450)
+        c.toggleOffer(c.lines[0], c.offersOf(c.lines[0])[0])
+        expect(c.isChosen(c.lines[0], { id: 11 })).toBe(true)
+        expect(c.lineTotal(c.lines[0])).toBe(405)
+        expect(c.total).toBe(405)
+        c.toggleOffer(c.lines[0], { id: 11 })
+        expect(c.lineTotal(c.lines[0])).toBe(450)
+    })
+
+    it('an offer the server no longer lists takes nothing off', () => {
+        const c = pos(catalogue, 0, [], true, [], false)
+        c.lines.push({ id: 7, name: 'Biscuit', rate: '150', qty: 3, discount: '' })
+        c.chosen = { 7: 11 }
+        c.offerChoices = { 7: [] }
+
+        expect(c.chosenOffer(c.lines[0])).toBeNull()
+        expect(c.lineTotal(c.lines[0])).toBe(450)
+    })
+
+    it('offer plus hand discount never takes the line below zero', () => {
+        const c = pos(catalogue, 0, [], true, [], false)
+        c.lines.push({ id: 7, name: 'Biscuit', rate: '150', qty: 1, discount: '140' })
+        c.offerChoices = { 7: [{ id: 11, name: 'Ten off', worth: '15' }] }
+        c.toggleOffer(c.lines[0], c.offersOf(c.lines[0])[0])
+
+        expect(c.lineTotal(c.lines[0])).toBe(0)
+    })
+})

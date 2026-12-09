@@ -20,6 +20,7 @@ use App\Modules\Inventory\Services\StockService;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\CounterApproval;
+use App\Modules\Sales\Services\CounterOffers;
 use App\Modules\Sales\Services\PosService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -355,6 +356,9 @@ class PosController extends Controller implements HasMiddleware
              */
             'lines.*.rate' => ['required', 'numeric', 'gt:0'],
             'lines.*.discount' => ['nullable', 'numeric', 'min:0'],
+            // ⭐ সারির অফার ("অফারে" চিপ) — খাটে কি না ইঞ্জিন দেখে ([[CounterOffers::quote()]]); এখানে কেবল আকার
+            'lines.*.offers' => ['nullable', 'array', 'max:3'],
+            'lines.*.offers.*' => ['integer', 'min:1'],
 
             /*
              * ম্যানেজারের নিজের লগইন — ছাড় সীমা ছাড়ালে তবেই লাগে।
@@ -635,6 +639,34 @@ class PosController extends Controller implements HasMiddleware
                 'no' => $result['return']->document_no,
                 'amount' => Money::format((string) $result['return']->total, 2),
             ]));
+    }
+
+    /**
+     * ⭐ কার্টের সারিতে কোন অফার খাটে — পর্দার "অফারে" চিপ (কেবল দেখানো; বসে বিল পাকা হওয়ার সময়, [[CounterOffers]])।
+     */
+    public function offers(Request $request, CounterOffers $offers): JsonResponse
+    {
+        $companyId = CompanyContext::id();
+
+        $data = $request->validate([
+            'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->where('company_id', $companyId)],
+            'warehouse_id' => ['nullable', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', $companyId)],
+            'lines' => ['required', 'array', 'max:200'],
+            'lines.*.product_id' => ['required', 'integer'],
+            'lines.*.qty' => ['required', 'numeric', 'gt:0'],
+            'lines.*.rate' => ['required', 'numeric', 'gt:0'],
+        ]);
+
+        $customer = filled($data['customer_id'] ?? null) ? Customer::query()->find((int) $data['customer_id']) : null;
+        $lines = array_map(fn (array $l) => [
+            'product_id' => (int) $l['product_id'],
+            'qty' => Money::of($l['qty']),
+            'rate' => Money::of($l['rate']),
+        ], array_values($data['lines']));
+
+        return response()->json([
+            'lines' => $offers->forScreen($customer, CompanyContext::branchId(), filled($data['warehouse_id'] ?? null) ? (int) $data['warehouse_id'] : null, $lines),
+        ]);
     }
 
     public function lookup(Request $request, PackBarcode $barcodes): JsonResponse
