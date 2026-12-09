@@ -227,7 +227,7 @@
                             <span class="sig-tip" aria-hidden="true">{{ __('auth.card.via_authenticator') }}</span>
                         </a>
                         {{--
-                            ⭐ Google · Microsoft · অফিসের SSO — কেবল কোনো কোম্পানিতে চালু আর চাবি বসানো থাকলে (নমুনা, পর্দা ১ ও ২৮;
+                            ⭐ Google · Microsoft · অফিসের SSO — কাজ করে কেবল কোনো কোম্পানিতে চালু আর চাবি বসানো থাকলে (নমুনা, পর্দা ১ ও ২৮;
                             [[SingleSignOn::offeredAnywhere()]])। ⓘ ঘরে লেখা ইমেইলটাও যায় — তার ডোমেইন দেখে কোন কোম্পানির অ্যাপ;
                             পাসওয়ার্ড কখনো নয় (আলাদা ফর্ম)।
                         --}}
@@ -251,7 +251,7 @@
                                         <span class="sig-tip" aria-hidden="true">{{ __('auth.sso.button.'.$way) }}</span>
                                     </button>
                                 @else
-                                    <button type="button" class="sig-opt is-off" aria-disabled="true" data-way-off aria-describedby="sig-way-off"
+                                    <button type="button" class="sig-opt is-off" aria-disabled="true" data-way-off
                                             title="{{ __('auth.sso.button.'.$way) }} — {{ __('auth.card.way_off') }}"
                                             aria-label="{{ __('auth.sso.button.'.$way) }} — {{ __('auth.card.way_off') }}">
                                         @include('auth.card._sso-icon', ['way' => $way])
@@ -261,8 +261,9 @@
                             @endforeach
                         </form>
                     </nav>
-                    {{-- ⭐ চালু-না-থাকা আইকনে চাপলে — ছোট বার্তা, স্ক্রিন-রিডারও পড়ে (role=status) --}}
-                    <p id="sig-way-off" class="sig-way-off" role="status" data-way-off-note hidden>{{ __('auth.card.way_off') }}</p>
+                    {{-- ⭐ চালু-না-থাকা আইকনে চাপলে — ছোট বার্তা, স্ক্রিন-রিডারও পড়ে (role=status)। ⓘ ঘরটা সবসময় পাতায়, খালি থাকলে
+                         দেখা যায় না — লেখা ঢুকলে তবেই স্ক্রিন-রিডার শোনে (লুকানো ঘর হঠাৎ দেখা দিলে অনেকে শোনে না) --}}
+                    <p class="sig-way-off" role="status" data-way-off-note data-text="{{ __('auth.card.way_off') }}"></p>
                     {{--
                         ⓘ দুটো বোতামই কম্পিউটারের একই জানালা খোলে — আঙুল না মুখ, সেটা Windows/macOS নিজে দেখায় ("More choices"),
                         ব্রাউজার আগে থেকে বাছতে পারে না (WebAuthn-এর নিয়ম)। নমুনার মতো দুটো নাম, যাতে মানুষ চেনেন কী হবে।
@@ -304,9 +305,9 @@
                         document.querySelectorAll('[data-way-off]').forEach(function (b) {
                             b.addEventListener('click', function (e) {
                                 e.preventDefault();
-                                note.hidden = false;
+                                note.textContent = note.getAttribute('data-text');
                                 clearTimeout(timer);
-                                timer = setTimeout(function () { note.hidden = true; }, 4000);
+                                timer = setTimeout(function () { note.textContent = ''; }, 4000);
                             });
                         });
                     })();
