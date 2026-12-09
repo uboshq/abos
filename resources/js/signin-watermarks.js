@@ -107,7 +107,16 @@ export function bootWatermarks() {
     if (!ground) return;
     const marks = [...ground.querySelectorAll('[data-wm]')];
     const go = () => requestAnimationFrame(() => placeWatermarks(ground));
-    Promise.all(marks.map((m) => (m.complete ? 1 : new Promise((r) => { m.onload = r; m.onerror = r; })))).then(go);
+    // ⓘ ছবি নামে পাতা পুরো খোলার পরে (`data-src`) — প্রথম পর্দা (কার্ড, লোগো) আগে; জায়গা বসে সব ছবি এলে, আগের মতোই একবারে
+    const fetchAll = () => Promise.all(marks.map((m) => new Promise((r) => {
+        m.onload = r;
+        m.onerror = r;
+        if (m.dataset.src && !m.getAttribute('src')) m.src = m.dataset.src;
+        if (m.complete && m.getAttribute('src')) r();
+    }))).then(go);
+    const later = () => ('requestIdleCallback' in window ? requestIdleCallback(fetchAll, { timeout: 1500 }) : setTimeout(fetchAll, 200));
+    if (document.readyState === 'complete') later();
+    else addEventListener('load', later, { once: true });
     let t;
     addEventListener('resize', () => {
         clearTimeout(t);

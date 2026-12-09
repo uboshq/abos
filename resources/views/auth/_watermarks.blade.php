@@ -22,5 +22,6 @@
     ];
 @endphp
 @foreach ($wm as [$kind, $file])
-    <img src="{{ asset('brand/wm/'.$file) }}" alt="" decoding="async" data-wm="{{ $kind }}" class="sig-wm" style="display: none">
+    {{-- ⓘ ছবি নামে পাতা পুরো খোলার পরে ([[bootWatermarks]]; data-src) — ৪২টা লোগো (~১.৪ MB) প্রথম পর্দার সাথে লড়ত (মোবাইল Lighthouse, ৯ ডিসেম্বর ২০২৬: LCP 5.1s); জায়গা না পাওয়া পর্যন্ত লুকানোই থাকে, তাই চেহারা একই --}}
+    <img data-src="{{ asset('brand/wm/'.$file) }}" alt="" decoding="async" data-wm="{{ $kind }}" class="sig-wm" style="display: none">
 @endforeach
