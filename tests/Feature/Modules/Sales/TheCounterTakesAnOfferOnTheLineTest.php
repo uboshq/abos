@@ -6,6 +6,8 @@ namespace Tests\Feature\Modules\Sales;
 
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\DocumentStatus;
+use App\Models\Approval;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Accounts\Models\CashTill;
@@ -44,7 +46,11 @@ use Tests\TestCase;
  * - পর্দা দেখায় এক ছাড়, বিলে বসে আরেক (ইঞ্জিনের দাম আর বসানো না মিললে);
  * - না-খাটা অফার পর্দার পাঠানো আইডিতে বসে যায়;
  * - প্রচার বন্ধ, তবু অফার বসে;
- * - অফারের ছাড় মানুষের ছাড় বলে গোনা হয় (`promotion_discount` আলাদা না থাকলে ছাড়ের সই চাইত)।
+ * - অফারের ছাড় `promotion_discount`-এ আলাদা না বসে (হাতের ছাড়ের সীমায় গোনা হত)।
+ *
+ * ⓘ অফার, কুপন আর পয়েন্টের ছাড়ও প্রতিটা বিলে মালিকের সই চায় — মালিক, ৫ অক্টোবর ২০২৬: "অফার-ছাড়ে সই মালিক দেবেন"
+ *   ([[SalesInvoiceService::discountAwaitingSignature()]])। তাই বিক্রির ফর্মে মালিক কাউন্টারেই সই দেন (`approver_*`);
+ *   সই ছাড়া বিল খসড়ায় ঝুলে থাকে — [[test_an_offer_bill_waits_for_the_owner_and_earns_no_points_until_signed()]]।
  */
 final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
 {
@@ -221,6 +227,39 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
     }
 
     /**
+     * ⛔ সই ছাড়া অফারের বিল — খসড়া, কাউন্টারে ঝুলে, সইয়ের অনুরোধ বসে, আর পয়েন্ট জমে না (কেবল নিশ্চিত বিলে জমে)।
+     * সই দিয়ে আবার চাপলে সেই খসড়াটাই বিল হয়, আর তখন পয়েন্ট জমে — একবারই।
+     */
+    public function test_an_offer_bill_waits_for_the_owner_and_earns_no_points_until_signed(): void
+    {
+        $offer = $this->offer('1');
+        $this->offer('1', PromotionType::QUANTITY_SLAB, 'PROM-POS-PTS', BenefitKind::POINTS, '50');
+        $customer = Customer::query()->whereKeyNot((int) app(SettingsService::class)->get('sales.walkin_customer_id', 0))->firstOrFail();
+        $ledger = app(LoyaltyLedger::class);
+        $unsigned = array_diff_key($this->form([(int) $offer->id], '405', 'test-wait'), ['approver_email' => 1, 'approver_password' => 1]);
+
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$unsigned, 'customer_id' => $customer->id])->assertSessionHasErrors('discount');
+
+        $draft = SalesInvoice::query()->where('idempotency_key', 'test-wait')->firstOrFail();
+        $this->assertSame(DocumentStatus::DRAFT, $draft->status, '⛔ সই ছাড়াই অফারের বিল নিশ্চিত হল');
+        $this->assertNotNull($draft->parked_at, '⛔ সইয়ের অপেক্ষার বিল কাউন্টারে ঝুলে নেই');
+        $asked = Approval::query()->where('action', 'discount')->where('status', Approval::PENDING)->sole();
+        $this->assertSame(0, bccomp((string) $asked->amount, '45', 4), '⛔ সইয়ের অনুরোধ অফারের ছাড় 45-এর নয়');
+        $this->assertSame(0, bccomp($ledger->balance((int) $customer->id), '0', 4), '⛔ সই না পাওয়া খসড়াতেও পয়েন্ট জমল');
+
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [
+            ...$this->form([(int) $offer->id], '405', 'test-wait-2'), 'customer_id' => $customer->id, 'resumed_invoice_id' => $draft->id,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(DocumentStatus::CONFIRMED, $draft->fresh()->status, '⛔ সইয়ের পরে সেই খসড়াটা বিল হয়নি');
+        $this->assertSame(0, bccomp($ledger->balance((int) $customer->id), '50', 4), '⛔ নিশ্চিত বিলে পয়েন্ট একবার (50) জমেনি');
+        $this->assertSame(1, PromotionApplication::query()->where('source_id', $draft->id)->where('promotion_id', $offer->id)->whereNull('reversed_at')->count(),
+            '⛔ তুলে আনা বিলে অফার দুবার বসল');
+    }
+
+    /**
+     * ⓘ মালিক কাউন্টারেই সই দেন (`approver_*`) — অফারের ছাড়েও সই লাগে, মালিক ৫ অক্টোবর ২০২৬।
+     *
      * @param  list<int>  $offers
      * @return array<string, mixed>
      */
@@ -237,6 +276,8 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
             'paid' => $paid,
             'idempotency_key' => $key,
             'lines' => [$line],
+            'approver_email' => $this->owner->email,
+            'approver_password' => 'password',
         ];
     }
 
