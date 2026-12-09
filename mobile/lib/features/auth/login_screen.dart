@@ -201,7 +201,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _loadPasskeyHere() async {
-    final here = await (widget.passkeyHere ?? TokenStorage.instance.passkeyHere)();
+    bool here;
+    try {
+      here = await (widget.passkeyHere ?? TokenStorage.instance.passkeyHere)();
+    } catch (_) {
+      here = false; // ⓘ পড়া না গেলে ঝাপসা — আইকন তবু পর্দায় থাকে
+    }
     if (!mounted) return;
     setState(() => _passkeyHere = here);
   }
