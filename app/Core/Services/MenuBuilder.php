@@ -628,7 +628,7 @@ final class MenuBuilder
     public function phoneKind(?User $user): ?string
     {
         $kinds = [];
-        foreach ($user?->roles ?? [] as $role) {
+        foreach ($user->roles ?? [] as $role) {
             $key = (string) preg_replace('/[^a-z]/', '', strtolower((string) $role->name));
             if (isset(self::ROLE_KIND[$key])) {
                 $kinds[self::ROLE_KIND[$key]] = true;

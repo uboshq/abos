@@ -419,7 +419,7 @@ final class StockPhoneController extends Controller implements HasMiddleware
             return $this->held($count, (string) collect($held->errors())->flatten()->first());
         }
 
-        $difference = (string) ($count->fresh(['lines'])->lines->first()?->difference ?? '0');
+        $difference = (string) ($count->fresh(['lines'])->lines->first()->difference ?? '0');
 
         return response()->json(['status' => 'done', 'id' => (string) $count->public_id, 'no' => (string) $count->document_no,
             'notice' => bccomp($difference, '0', 4) === 0

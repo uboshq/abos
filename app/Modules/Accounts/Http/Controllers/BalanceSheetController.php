@@ -199,7 +199,7 @@ class BalanceSheetController extends Controller implements HasMiddleware
         $to = is_string($request->query('to')) && $request->query('to') !== '' ? (string) $request->query('to') : now()->toDateString();
         $from = is_string($request->query('from')) && $request->query('from') !== ''
             ? (string) $request->query('from')
-            : Carbon::parse(FinancialYear::forDate($to)?->starts_on ?? Carbon::parse($to)->startOfYear())->toDateString();
+            : Carbon::parse(FinancialYear::forDate($to)->starts_on ?? Carbon::parse($to)->startOfYear())->toDateString();
 
         // ⓘ "থেকে" নিজে না দিলে বছরের শুরু; শেষের তারিখ তার আগে হলে খালি সময় — শুরুটা শেষের দিনে নামে
         $from = min($from, $to);

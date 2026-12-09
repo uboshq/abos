@@ -85,7 +85,7 @@ class SupplierCreditRequest extends Model implements ShowsItselfForSigning
             ['label' => __('supplier::credit_request.from_to'), 'value' => Money::format((string) $this->current_limit).' → '.Money::format((string) $this->requested_limit)],
             ['label' => __('supplier::credit_request.used_now'), 'value' => $used === null ? '' : Money::format($used)],
             ['label' => __('supplier::credit_request.reason'), 'value' => (string) $this->reason],
-            ['label' => __('supplier::credit_request.asked_by'), 'value' => (string) ($this->requester?->name ?? '')],
+            ['label' => __('supplier::credit_request.asked_by'), 'value' => (string) ($this->requester->name ?? '')],
         ];
 
         return [

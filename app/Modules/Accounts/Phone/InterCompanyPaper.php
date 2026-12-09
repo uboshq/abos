@@ -68,7 +68,7 @@ final class InterCompanyPaper extends PhonePaper
     public function numberOf(Model $paper): string
     {
         /** @var InterCompanyTransfer $paper */
-        return (string) ($paper->outVoucher?->document_no ?? '#'.$paper->getKey());
+        return (string) ($paper->outVoucher->document_no ?? '#'.$paper->getKey());
     }
 
     public function row(Model $paper, User $user): array
@@ -87,7 +87,7 @@ final class InterCompanyPaper extends PhonePaper
             __('accounts::field.date') => DateFormat::format($paper->trx_date),
             __('accounts::field.amount') => Money::format((string) $paper->amount),
             __('accounts::field.inter_company_purpose') => $paper->purpose,
-            __('accounts::field.inter_company_both_sides') => trim(($paper->outVoucher?->document_no ?? '').' · '.($paper->inVoucher?->document_no ?? ''), ' ·'),
+            __('accounts::field.inter_company_both_sides') => trim(($paper->outVoucher->document_no ?? '').' · '.($paper->inVoucher->document_no ?? ''), ' ·'),
         ]);
     }
 }

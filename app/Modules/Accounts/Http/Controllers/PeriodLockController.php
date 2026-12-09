@@ -77,7 +77,7 @@ class PeriodLockController extends Controller implements HasMiddleware
         $sort = $request->query('sort') === 'oldest' ? 'oldest' : 'recent';
 
         $months = array_values(array_filter($this->monthsOf($year), fn (array $m): bool => ($state === '' || ($state === 'closed') === ($m['lock'] !== null))
-            && ($term === '' || str_contains(mb_strtolower($m['label'].' '.sprintf('%02d/%04d', $m['month'], $m['year']).' '.($m['lock']?->reason ?? '')), $term))));
+            && ($term === '' || str_contains(mb_strtolower($m['label'].' '.sprintf('%02d/%04d', $m['month'], $m['year']).' '.($m['lock']->reason ?? '')), $term))));
 
         return view('accounts::period.index', [
             'menu' => $this->menu->forUser($request->user()),

@@ -340,7 +340,7 @@ final class MoneyPhoneController extends Controller implements HasMiddleware
             },
             // ⓘ আমার নেওয়ার — প্রাপক বা টিলের দায়িত্বে; শেষ কথা সেবার ([[MoneyTransferService::confirm()]])
             'mine_to_receive' => $status === 'draft' && $user !== null
-                && ((int) $t->received_by === (int) $user->id || (int) ($t->toTill?->holder_id ?? 0) === (int) $user->id),
+                && ((int) $t->received_by === (int) $user->id || (int) ($t->toTill->holder_id ?? 0) === (int) $user->id),
         ];
     }
 

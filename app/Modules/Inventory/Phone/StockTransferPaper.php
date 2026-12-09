@@ -90,7 +90,7 @@ final class StockTransferPaper extends PhonePaper
                 'qty' => [__('inventory::field.quantity'), true],
             ],
             rows: $paper->lines->map(fn (StockTransferLine $l) => [
-                'product' => trim(($l->product?->code ?? '').' - '.(self::nameOf($l->product) ?? ''), ' -'),
+                'product' => trim(($l->product->code ?? '').' - '.(self::nameOf($l->product) ?? ''), ' -'),
                 'qty' => trim(Money::format((string) $l->qty).' '.(self::nameOf($l->product?->unit) ?? '')),
             ])->values()->all(),
         );

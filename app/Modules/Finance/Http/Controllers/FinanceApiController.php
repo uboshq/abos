@@ -132,7 +132,7 @@ final class FinanceApiController extends Controller implements HasMiddleware
             'id' => (string) $d->public_id,
             'no' => (string) $d->document_no,
             'kind' => (string) ($d->kind?->name() ?? ''),
-            'issuer' => (string) ($d->kind?->issuer ?? ''),
+            'issuer' => (string) ($d->kind->issuer ?? ''),
             'institution' => (string) ($d->institution ?? ''),
             'held_by' => (string) $d->held_by,
             'principal' => Money::round((string) $d->principal, 2),
@@ -459,7 +459,7 @@ final class FinanceApiController extends Controller implements HasMiddleware
         return [
             'id' => (string) $account->public_id,
             'name' => (string) ($account->person?->name() ?? ''),
-            'mobile' => (string) ($account->person?->mobile ?? ''),
+            'mobile' => (string) ($account->person->mobile ?? ''),
             // ⓘ ধনাত্মক = তিনি আমাদের দেবেন; ঋণাত্মক = আমরা তাঁকে দেব ([[HandLoanService::balanceOf()]])
             'balance' => Money::round($balance, 2),
             // ⓘ কবে ফেরতের কথা — পরের কিস্তির দিন, না থাকলে শেষ দিন ([[DueNotices]]-এর একই নিয়ম)

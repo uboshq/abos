@@ -113,7 +113,7 @@ class CustomerCreditRequest extends Model implements ShowsItselfForSigning
             ['label' => __('customer::credit_request.from_to'), 'value' => Money::format((string) $this->current_limit).' → '.Money::format((string) $this->requested_limit)],
             ['label' => __('customer::credit_request.temp_until'), 'value' => $this->temp_until === null ? '' : DateFormat::format($this->temp_until)],
             ['label' => __('customer::credit_request.reason'), 'value' => (string) $this->reason],
-            ['label' => __('customer::credit_request.asked_by'), 'value' => (string) ($this->requester?->name ?? '')],
+            ['label' => __('customer::credit_request.asked_by'), 'value' => (string) ($this->requester->name ?? '')],
         ];
 
         return [

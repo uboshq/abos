@@ -244,13 +244,13 @@ class VoucherPrintController extends Controller implements HasMiddleware
             'bill_no' => (string) ($voucher->bill_no ?? ''),
             'notes' => array_filter((array) ($voucher->note_counts ?? []), fn ($n) => (int) $n > 0),
             'entered_on' => $voucher->created_at === null ? '' : $voucher->created_at->format('d/m/Y h:i:s A'),
-            'prepared_by' => (string) ($voucher->creator?->name ?? ''),
-            'approved_by' => (string) ($voucher->approver?->name ?? ''),
+            'prepared_by' => (string) ($voucher->creator->name ?? ''),
+            'approved_by' => (string) ($voucher->approver->name ?? ''),
             'approved_on' => $voucher->approved_at === null ? '' : $voucher->approved_at->format('d/m/Y h:i A'),
             'trail' => $this->trail($voucher),
             'history' => $this->history($voucher),
             'printed_on' => now()->format('d/m/Y h:i A'),
-            'printed_by' => (string) (auth()->user()?->name ?? ''),
+            'printed_by' => (string) (auth()->user()->name ?? ''),
         ];
     }
 
@@ -273,7 +273,7 @@ class VoucherPrintController extends Controller implements HasMiddleware
 
         return $approval->decisions()->with('user')->orderBy('id')->get()->map(fn ($d) => [
             'step' => (string) $d->level,
-            'name' => (string) ($d->user?->name ?? ''),
+            'name' => (string) ($d->user->name ?? ''),
             'decision' => (string) __('accounts::vx.decision.'.$d->decision),
             'at' => $d->decided_at === null ? '' : $d->decided_at->format('d/m/Y h:i A'),
             'remarks' => (string) ($d->remarks ?? ''),
@@ -296,7 +296,7 @@ class VoucherPrintController extends Controller implements HasMiddleware
             ->get()
             ->map(fn (AuditTrail $t) => [
                 'at' => $t->created_at === null ? '' : $t->created_at->format('d/m/Y h:i:s A'),
-                'who' => (string) ($t->user?->name ?? ''),
+                'who' => (string) ($t->user->name ?? ''),
                 'what' => trim(implode(' — ', array_filter([(string) $t->action, (string) $t->reason]))),
             ])->values()->all();
     }

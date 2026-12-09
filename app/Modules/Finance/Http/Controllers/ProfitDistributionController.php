@@ -153,7 +153,7 @@ final class ProfitDistributionController implements HasMiddleware
                 // ⓘ সইয়ের অপেক্ষায় থাকলে সেটাই বলা (অডিট গ১৪)
                 ? __('finance::message.awaiting_signature')
                 : __('finance::message.profit_capitalised', [
-                    'no' => $entries[0]->voucher?->document_no ?? $entries[0]->document_no,
+                    'no' => $entries[0]->voucher->document_no ?? $entries[0]->document_no,
                     'count' => count($entries),
                 ]));
     }

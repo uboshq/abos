@@ -292,8 +292,8 @@ class PaymentScheduleController extends Controller implements HasMiddleware
 
         return collect(self::TABS)
             ->mapWithKeys(fn (string $tab) => [$tab => [
-                'count' => (int) ($row?->{$tab.'_n'} ?? 0),
-                'amount' => (string) ($row?->{$tab.'_t'} ?? '0'),
+                'count' => (int) ($row->{$tab.'_n'} ?? 0),
+                'amount' => (string) ($row->{$tab.'_t'} ?? '0'),
             ]])
             ->all();
     }

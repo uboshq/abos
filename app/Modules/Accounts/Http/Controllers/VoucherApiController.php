@@ -323,7 +323,7 @@ final class VoucherApiController extends Controller implements HasMiddleware
             $dr = bcadd($dr, $line['debit'], 4);
             $cr = bcadd($cr, $line['credit'], 4);
             $rows[] = [
-                'account' => ['id' => (int) $line['account_id'], 'code' => (string) ($account?->code ?? ''), 'name' => (string) ($account?->name() ?? '')],
+                'account' => ['id' => (int) $line['account_id'], 'code' => (string) ($account->code ?? ''), 'name' => (string) ($account?->name() ?? '')],
                 'debit' => bcadd($line['debit'], '0', 4),
                 'credit' => bcadd($line['credit'], '0', 4),
             ];
@@ -591,7 +591,7 @@ final class VoucherApiController extends Controller implements HasMiddleware
             }),
             'narration' => (string) ($v->narration ?? ''),
             // ⭐ কে তুলেছেন — তালিকাতেই (মালিক, ১৫ অক্টোবর ২০২৬)
-            'written_by' => (string) ($v->creator?->name ?? ''),
+            'written_by' => (string) ($v->creator->name ?? ''),
         ];
     }
 
@@ -620,7 +620,7 @@ final class VoucherApiController extends Controller implements HasMiddleware
             ...$row,
             'instrument' => $v->instrument,
             'instrument_no' => $v->instrument_no,
-            'written_by' => (string) ($v->creator?->name ?? ''),
+            'written_by' => (string) ($v->creator->name ?? ''),
             /*
              * ⭐ টাকার খাত — পক্ষের উল্টো দিক (মালিক, ৭ অক্টোবর ২০২৬: "Received from R paid into … Paid from R Paid to")।
              * আদায়ে "কোথায় জমা হলো" (নগদ/ব্যাংক/বিকাশ), পরিশোধ আর খরচে "কোথা থেকে গেল"। পোস্টের আগে `money_account_id` বসে না,
@@ -629,7 +629,7 @@ final class VoucherApiController extends Controller implements HasMiddleware
             ...$this->moneySide($v),
             'cancel_reason' => $v->cancel_reason,
             'lines' => $v->lines->map(fn (VoucherLine $l) => [
-                'account' => trim(($l->account?->code ?? '').' '.($l->account?->name() ?? '')),
+                'account' => trim(($l->account->code ?? '').' '.($l->account?->name() ?? '')),
                 'debit' => bcadd((string) $l->debit, '0', 2),
                 'credit' => bcadd((string) $l->credit, '0', 2),
                 'narration' => (string) ($l->narration ?? ''),

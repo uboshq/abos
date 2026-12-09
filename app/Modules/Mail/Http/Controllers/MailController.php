@@ -83,7 +83,7 @@ final class MailController extends Controller implements HasMiddleware
         $requests = $user->can('mail.personal.approve')
             ? MailAccount::query()->with('user:id,name')->where('kind', MailAccount::PERSONAL)->where('status', MailAccount::PENDING)
                 ->where('user_id', '!=', $user->id)->latest()->get()
-                ->map(fn (MailAccount $a) => ['id' => $a->public_id, 'email' => $a->email, 'who' => (string) ($a->user?->name ?? ''),
+                ->map(fn (MailAccount $a) => ['id' => $a->public_id, 'email' => $a->email, 'who' => (string) ($a->user->name ?? ''),
                     'reason' => (string) $a->reason, 'expires' => $a->expires_on?->format('d-m-Y')])->values()
             : [];
 
