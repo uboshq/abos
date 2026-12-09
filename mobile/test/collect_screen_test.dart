@@ -14,7 +14,7 @@ const _cash =
 const _bkash =
     CollectionAccount(id: 'acc-bkash', name: 'bKash মার্চেন্ট', kind: 'mfs');
 
-final _shop = const CustomerRecord(
+const _shop = CustomerRecord(
     {'id': 'cus-1', 'nameBn': 'রহিম স্টোর', 'pointName': 'ফুলপুর বাজার'});
 
 /// ⓘ পর্দার পরীক্ষা — তারে কী যায় তার পরীক্ষা আসল পথে: collection_goes_online_test
@@ -89,7 +89,7 @@ void main() {
       (tester) async {
     final api = _FakeEntry();
     await _pump(tester,
-        CollectScreen(api: api, books: _FakeBooks(), customers: [_shop], newChangeId: _key));
+        CollectScreen(api: api, books: _FakeBooks(), customers: const [_shop], newChangeId: _key));
 
     await tester.enterText(find.byKey(const ValueKey('collect-amount')), '500');
     await tester.tap(find.byKey(const ValueKey('collect-send')));
@@ -113,7 +113,7 @@ void main() {
         CollectScreen(
             api: api,
             books: _FakeBooks(),
-            customers: [_shop],
+            customers: const [_shop],
             newChangeId: _key,
             today: DateTime(2026, 10, 7)));
 
@@ -151,7 +151,7 @@ void main() {
       (tester) async {
     final api = _FakeEntry(lands: 'col-1', offlineTimes: 1);
     await _pump(tester,
-        CollectScreen(api: api, books: _FakeBooks(), customers: [_shop], newChangeId: _key));
+        CollectScreen(api: api, books: _FakeBooks(), customers: const [_shop], newChangeId: _key));
 
     await _pickTheShop(tester);
     await tester.enterText(find.byKey(const ValueKey('collect-amount')), '750.50');
@@ -172,7 +172,7 @@ void main() {
       (tester) async {
     final api = _FakeEntry(lands: 'col-1');
     await _pump(tester,
-        CollectScreen(api: api, books: _FakeBooks(), customers: [_shop], newChangeId: _key));
+        CollectScreen(api: api, books: _FakeBooks(), customers: const [_shop], newChangeId: _key));
 
     await _pickTheShop(tester);
     await tester.enterText(
@@ -213,7 +213,7 @@ void main() {
   testWidgets('a timed-out collection does not say nothing was saved, and the retry is the same action (phone line audit, 15 Oct 2026)',
       (tester) async {
     final api = _FakeEntry(lands: 'col-1', slow: true);
-    await _pump(tester, CollectScreen(api: api, books: _FakeBooks(), customers: [_shop], newChangeId: _key));
+    await _pump(tester, CollectScreen(api: api, books: _FakeBooks(), customers: const [_shop], newChangeId: _key));
     await _pickTheShop(tester);
     await tester.enterText(find.byKey(const ValueKey('collect-amount')), '500');
     await tester.tap(find.byKey(const ValueKey('collect-send')));
