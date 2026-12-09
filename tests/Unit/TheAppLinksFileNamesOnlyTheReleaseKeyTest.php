@@ -27,10 +27,25 @@ final class TheAppLinksFileNamesOnlyTheReleaseKeyTest extends TestCase
         $statements = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
 
         $this->assertCount(1, $statements);
-        $this->assertSame(['delegate_permission/common.handle_all_urls'], $statements[0]['relation']);
+        // ⭐ get_login_creds — ফোনের আঙুলের ছাপ (Android passkey) এই ঠিকানার চাবি ব্যবহার করতে পারে (৯ ডিসেম্বর ২০২৬, owner OK)
+        $this->assertSame(['delegate_permission/common.handle_all_urls', 'delegate_permission/common.get_login_creds'], $statements[0]['relation']);
         $this->assertSame('android_app', $statements[0]['target']['namespace']);
         $this->assertSame('com.abos.abos_mobile', $statements[0]['target']['package_name']);
         $this->assertSame([self::RELEASE_KEY], $statements[0]['target']['sha256_cert_fingerprints']);
+    }
+
+    /**
+     * ⛔ ফোনের passkey-র origin (`android:apk-key-hash:…`, config `mobile.android.apk_key_hashes`) আর এই ফাইলের ছাপ একই চাবির —
+     * একটা বদলালে অন্যটাও; নইলে ফোনে চাবি বসত কিন্তু সার্ভার মানত না, বা উল্টো।
+     */
+    public function test_the_phone_passkey_origin_is_the_same_release_key(): void
+    {
+        $raw = hex2bin(str_replace(':', '', self::RELEASE_KEY));
+        $this->assertNotFalse($raw);
+        $b64u = rtrim(strtr(base64_encode($raw), '+/', '-_'), '=');
+
+        $config = (string) file_get_contents(dirname(__DIR__, 2).'/config/mobile.php');
+        $this->assertStringContainsString("env('ANDROID_APK_KEY_HASHES', '".$b64u."')", $config);
     }
 
     public function test_the_file_is_served_as_it_is_not_through_laravel(): void

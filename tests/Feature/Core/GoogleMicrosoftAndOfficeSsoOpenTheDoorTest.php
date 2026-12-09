@@ -381,9 +381,17 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
         $this->assertStringNotContainsString('value="google"', $html);
         $this->assertStringNotContainsString('value="microsoft"', $html);
         $this->assertStringContainsString('value="oidc"', $html);
+        // ⭐ মালিক, ৯ ডিসেম্বর ২০২৬: আইকন কখনো পর্দা ছাড়ে না — বন্ধ Google/Microsoft ঝাপসা, aria-disabled, কিছু পাঠায় না
+        $this->assertSame(2, substr_count($html, 'aria-disabled="true" data-way-off'), '⛔ বন্ধ Google আর Microsoft-এর আইকন পর্দা থেকে সরে গেছে');
+        $this->assertSame(2, substr_count($html, 'type="button" class="sig-opt is-off"'), 'বন্ধ আইকন কিছু পাঠায় না');
+        $this->assertStringContainsString('role="status" data-way-off-note', $html, 'চাপলে বার্তাটা স্ক্রিন-রিডারও শোনে');
+        $this->assertStringContainsString(e(__('auth.card.way_off')), $html);
 
         SsoApp::query()->delete();
-        $this->assertStringNotContainsString('name="provider"', $this->get(route('login'))->getContent());
+        $html = $this->get(route('login'))->getContent();
+        $this->assertStringNotContainsString('name="provider"', $html);
+        $this->assertSame(2, substr_count($html, 'aria-disabled="true" data-way-off'), '⛔ চাবি ফাঁকা হলেও Google আর Microsoft থাকে, ঝাপসা');
+        $this->assertStringNotContainsString(e(__('auth.sso.button.oidc')), $html, 'অফিসের SSO নমুনার পাঁচটার বাইরে — বন্ধ হলে দেখা যায় না');
     }
 
     public function test_the_administrator_keeps_the_secret_sealed_and_microsoft_needs_its_tenant(): void

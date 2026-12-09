@@ -282,9 +282,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('অ্যাপ হালনাগাদ'), findsOneWidget);
+    final list = find.byWidget(tester.widget<ListView>(
+        find.ancestor(of: find.byKey(const ValueKey('me-sync-status')), matching: find.byType(ListView)).first));
     await tester.tap(find.byKey(const ValueKey('me-sync-status')));
     await tester.pumpAndSettle();
     expect(opened, ['sync-status']);
+
+    // ⭐ আঙুলের ছাপ — অ্যাপ PIN-এর ঠিক নিচে (মালিকের ok, ৯ ডিসেম্বর ২০২৬)
+    await tester.dragUntilVisible(find.byKey(const ValueKey('me-passkey')), list, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(const ValueKey('me-passkey'))).top,
+        greaterThan(tester.getRect(find.byKey(const ValueKey('me-app-pin'))).bottom));
   });
 
   testWidgets('the bottom bar opens the approvals and the notifications', (tester) async {

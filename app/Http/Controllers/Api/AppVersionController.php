@@ -76,7 +76,7 @@ class AppVersionController extends Controller
      */
     private static function ssoWays(): array
     {
-        return array_values(app(SingleSignOn::class)->offeredAnywhere());
+        return app(SingleSignOn::class)->offeredAnywhere();
     }
 
     /**

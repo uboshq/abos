@@ -157,6 +157,12 @@ html.sig-dark .sig-card input { color: #0b2a31 !important; }
     border-radius: 10px; background: #fff; cursor: pointer; touch-action: manipulation;
 }
 .sig-opt:hover { border-color: var(--sig-accent); }
+/* ⭐ চালু-না-থাকা উপায় — ঝাপসা, কিন্তু পর্দায় থাকে (মালিক, ৯ ডিসেম্বর ২০২৬: "আইকন কখনো পর্দা ছাড়ে না") */
+.sig-opt.is-off { cursor: default; }
+.sig-opt.is-off > svg { opacity: .38; filter: grayscale(1) blur(.4px); }
+.sig-opt.is-off:hover { border-color: var(--sig-line); }
+.sig-way-off { margin: 8px 0 0; padding: 7px 12px; border-radius: 10px; background: var(--sig-ink, #0b2a31); color: #fff; font-size: 12.5px; text-align: center; text-wrap: pretty; }
+.sig-way-off:empty { display: none; }
 .sig-tip {
     position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 3px 8px; border-radius: 6px;
     background: var(--sig-ink, #0b2a31); color: #fff; font-size: 11.5px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s;

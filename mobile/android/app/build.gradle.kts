@@ -106,3 +106,11 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// ⭐ আঙুলের ছাপ দিয়ে লগইন (Android passkey) — Google-এর নিজের Credential Manager লাইব্রেরি, সংস্করণ বাঁধা
+// (মালিক, ৯ ডিসেম্বর ২০২৬: "androidx.credentials 1.3.0 pinned")। ⛔ "+" বা পরিসর নয় — বদলাতে হলে commit-এ নাম লিখে।
+// play-services-auth অংশটা Android 13 ও নিচের ফোনে Google Play services দিয়ে একই কাজ করায়।
+dependencies {
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+}

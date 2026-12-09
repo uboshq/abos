@@ -290,7 +290,7 @@ void main() {
     SignOutNotice.set('৫ বার ভুল PIN — পাসওয়ার্ড দিয়ে আবার লগইন করুন।');
     await tester.pumpWidget(ProviderScope(
       overrides: [authStateProvider.overrideWith((ref) => auth)],
-      child: MaterialApp(home: LoginScreen(readRemembered: () async => null, saveRemembered: (_) async {})),
+      child: MaterialApp(home: LoginScreen(readRemembered: () async => null, saveRemembered: (_) async {}, ssoWays: () async => const [], ssoReturns: const Stream.empty(), passkeyHere: () async => false)),
     ));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('login-notice')), findsOneWidget);

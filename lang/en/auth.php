@@ -155,6 +155,7 @@ return [
         'or' => 'or',
         'other_ways' => 'Other ways to sign in',
         'via_authenticator' => 'Code from Google Authenticator',
+        'way_off' => 'This is not set up yet — it does not work for now',
         'authenticator_title' => 'Sign in with Authenticator',
         'authenticator_hint' => 'The 6 digits from your Authenticator app (they change every 30 seconds)',
         'trust' => "Don't ask again on this computer for :days days",
@@ -264,6 +265,7 @@ return [
         'devices_hint' => 'To see every device:',
         'devices_path' => 'Profile › My devices',
         'passkey_add_failed' => 'It could not be turned on — try again, or later from Profile › My devices.',
+        'passkey_off' => 'Fingerprint sign-in is off in this company. Use your password, or tell the administrator.',
         // ⭐ ফোনে QR দিয়ে ঢোকা (পর্দা ২১–২২) — মালিকের লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬
         'qr_icon' => 'Phone QR',
         'qr_title' => 'Sign in with your phone',

@@ -9,6 +9,8 @@ use App\Core\Security\CredentialCheck;
 use App\Core\Security\LoginLock;
 use App\Core\Security\MfaCodeRequired;
 use App\Core\Security\MfaService;
+use App\Core\Security\PasskeyRefused;
+use App\Core\Security\PasskeyService;
 use App\Core\Security\SingleSignOn;
 use App\Core\Services\LoginJournal;
 use App\Core\Support\CompanyContext;
@@ -202,6 +204,43 @@ class AuthController extends Controller
         }
 
         return $this->signIn($user, $company, $data, $journalName);
+    }
+
+    /**
+     * ⭐ ফোনের আঙুলের ছাপ (Android passkey) — প্রশ্ন (ফোনের অ্যাপ, ৯ ডিসেম্বর ২০২৬; ওয়েবের [[PasskeyService]], প্রশ্ন session-এর
+     * বদলে এককালীন প্রশ্ন-আইডিতে, ১২০ সেকেন্ড)। নাম চায় না — ফোন নিজেই দেখায় এই ঠিকানার কোন চাবি তার কাছে আছে।
+     */
+    public function passkeyOptions(Request $request, PasskeyService $passkeys): JsonResponse
+    {
+        return response()->json($passkeys->appLoginOptions($request));
+    }
+
+    /**
+     * ⭐ আঙুলের ছাপের উত্তর → টোকেন। ওয়েবের passkey-র নিয়ম: আলাদা ৬ অঙ্ক নয় (চাবি নিজেই দুই ধাপ — ফোন + আঙুল, UV
+     * বাধ্যতামূলক); বন্ধ অ্যাকাউন্ট বা কোম্পানির বন্ধ নীতি খোলে না; না মিললে একটাই কথা, কারণ খাতায় (লগে)।
+     * ⛔ origin কেবল এই অ্যাপের সইয়ের ছাপ (`android:apk-key-hash:…`) — ওয়েবের পাতার উত্তর এখানে খাটে না।
+     */
+    public function passkey(Request $request, PasskeyService $passkeys): JsonResponse
+    {
+        $data = $request->validate([
+            'challengeId' => ['required', 'string', 'max:64'],
+            'credential' => ['required', 'array'],
+            'deviceId' => ['required', 'string', 'max:64'],
+            'appVersion' => ['nullable', 'string', 'max:32'],
+            'platform' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        try {
+            $user = $passkeys->appLogin($request, $data['challengeId'], (array) $data['credential']);
+        } catch (PasskeyRefused $refused) {
+            \Illuminate\Support\Facades\Log::info('app passkey sign-in refused', ['reason' => $refused->reason, 'ip' => $request->ip()]);
+
+            return response()->json(['reason' => 'passkey', 'message' => __('auth.card.passkey_failed')], 401);
+        }
+
+        $name = (string) ($user->login_id ?: ($user->email ?: $user->name));
+
+        return $this->signIn($user, null, $data, 'passkey:'.$name);
     }
 
     /**

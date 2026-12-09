@@ -178,4 +178,7 @@ return [
     'mail_members_changed' => 'Mailbox members changed',
     'mail_password_reset' => 'Mail password reset',
     'mail_send_failed' => 'Mail send failed',
+    'invite_made' => 'Invitation link made',
+    'invite_revoked' => 'Invitation link cancelled',
+    'password_set_by_invite' => 'Password set through the invitation link',
 ];
