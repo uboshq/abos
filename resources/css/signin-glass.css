@@ -272,7 +272,7 @@ html.sig-dark .sig-card .sig-last a.sig-link--warn { color: #b91c1c !important; 
 }
 .sig-bb:disabled { opacity: .6; cursor: progress; }
 .sig-bb-err { margin-top: 6px; max-width: 320px; font-size: 12.5px; color: #b91c1c; }
-.sig-board-note { margin: 12px 20px 0; }
+.sig-board-note { margin: 12px 20px 0; font-size: 13.5px; }
 .sig-table { overflow-x: auto; }
 .sig-table table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .sig-table th { padding: 10px 20px; border-bottom: 1px solid #e2e8f0; text-align: start; font-size: 12px; font-weight: 600; color: #64748b; white-space: nowrap; }
@@ -381,7 +381,10 @@ html.sig-dark .sig-card .sig-facts dd, html.sig-dark .sig-card .sig-pick-n span 
 .sig-qrsteps li::marker { color: #64748b; font-variant-numeric: tabular-nums; }
 
 /* ── আমার ডিভাইস › Google · Microsoft · অফিসের SSO (নমুনা, পর্দা ২৭; [[auth.card.devices]]) ── */
-.sig-sso-box { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--sig-line); }
+/* ⓘ বোর্ডের বাকি অংশের মতো দুই পাশে ২০px আর ১৩.৫px লেখা — আগে বাক্সটা কিনারায় লেগে ছিল, লেখা বড় (demo gate, ৯ ডিসেম্বর ২০২৬) */
+.sig-sso-box { margin-top: 16px; padding: 12px 20px 14px; border-top: 1px solid var(--sig-line); font-size: 13.5px; }
+.sig-sso-box .sig-board-note { margin-inline: 0; }
+.sig-sso-box .sig-codes-new { margin-top: 10px; }
 .sig-sso-box h2 { font-size: 14.5px; font-weight: 600; color: var(--sig-ink); }
 .sig-sso-list { margin: 8px 0 4px; padding: 0; list-style: none; }
 .sig-sso-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--sig-line); }
