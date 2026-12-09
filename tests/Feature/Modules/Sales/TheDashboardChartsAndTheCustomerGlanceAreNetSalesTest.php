@@ -211,13 +211,37 @@ final class TheDashboardChartsAndTheCustomerGlanceAreNetSalesTest extends TestCa
         ];
     }
 
+    /**
+     * "এ মাসের নিট বিক্রি" — দুই রূপে, একই অঙ্ক।
+     *
+     * ⓘ নকল রূপে (redwood) আগের সারি হুবহু: অঙ্কটা ওপরের কার্ডে (`stats`)। নিজের রূপে (rose, ডিফল্ট) সেই কার্ডগুলোই বোর্ডের
+     *   প্রথম "এক নজরে" কার্ডে উঠেছে (মালিক, ৭ ডিসেম্বর ২০২৬; নমুনা dashboards-8-charts-7-dec "ঠিক আছে"; [[DashboardDefinition::onOwnBoard()]]),
+     *   তাই সেখানে `stats` খালি। ⛔ দুই জায়গাতেই অঙ্কটা থাকতে হবে, আর দুইটা একই।
+     */
     private function customerStat(): string
     {
+        $ui = $this->owner->ui;
+
+        $this->owner->forceFill(['ui' => 'redwood'])->save();
         $this->web();
         config(['abos.dashboards_v2' => true]);
         $stat = collect($this->get('/dashboard/customer')->assertOk()->viewData('dashboard')->stats)
             ->first(fn (Stat $s) => $s->label === __('customer::dashboard.sales_month'));
-        $this->assertNotNull($stat, 'প্রস্তুতিটাই ভুল — গ্রাহকের ড্যাশবোর্ডে এ মাসের বিক্রির কার্ড নেই।');
+        $this->assertNotNull($stat, 'প্রস্তুতিটাই ভুল — গ্রাহকের ড্যাশবোর্ডে (redwood) এ মাসের বিক্রির কার্ড নেই।');
+
+        $this->owner->forceFill(['ui' => 'rose'])->save();
+        $this->web();
+        $board = collect($this->get('/dashboard/customer')->assertOk()->viewData('dashboard')->sections)
+            ->first(fn (array $s) => $s['view'] === 'dashboard.viz-board');
+        $this->assertNotNull($board, 'প্রস্তুতিটাই ভুল — গ্রাহকের ড্যাশবোর্ডে (rose) গ্রাফের বোর্ড নেই।');
+        $item = collect(value($board['data'])['vizCards'] ?? [])
+            ->filter(fn (array $c) => $c['kind'] === 'kpis')
+            ->flatMap(fn (array $c) => $c['data']['items'])
+            ->firstWhere('label', __('customer::dashboard.sales_month'));
+        $this->assertNotNull($item, '⛔ rose: এ মাসের নিট বিক্রি বোর্ডের "এক নজরে" কার্ডে নেই — সরতে গিয়ে অঙ্কটা হারাল।');
+        $this->assertSame((string) $stat->value, (string) $item['value'], '⛔ rose-এর "এক নজরে" আর redwood-এর কার্ড একই অঙ্ক দেখায় না।');
+
+        $this->owner->forceFill(['ui' => $ui])->save();
 
         return bcadd(str_replace(',', '', (string) $stat->value), '0', 4);
     }
