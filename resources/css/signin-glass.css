@@ -72,7 +72,9 @@ html.sig-dark .sig-card input { color: #0b2a31 !important; }
  *   কাঠামো নমুনার (লেবেল বাক্সের ভেতরে, চোখ + তালা, "অথবা", আইকনের সারি, ছয় ঘর, শক্তি-মাপক); রং আর বোতাম ABOS-এর
  *   কাচের কার্ডের (গাঢ় বোতাম #0B2A31, মালিক ১ অক্টোবর ২০২৬)। ⓘ সব রং সাদায় AA পাশ করে (লেখা ≥ 4.5:1)।
  */
-.sig-card, .sig-board { --sig-ink: #0b2a31; --sig-muted: #46646c; --sig-line: #cddde2; --sig-accent: #0a6f86; --sig-accent-soft: #d8eef3; }
+.sig-card, .sig-board { --sig-ink: #0b2a31; --sig-muted: #46646c; --sig-line: #cddde2; --sig-accent: #0a6f86; --sig-accent-soft: #d8eef3;
+    /* ⓘ impeccable audit (৯ ডিসেম্বর ২০২৬): ভুলের লাল আর কালির রং ১৩ + ৫ জায়গায় হাতে লেখা ছিল — এখন এক টোকেন, রং একই */
+    --sig-danger: #b91c1c; }
 
 /* ── লেবেল বাক্সের ভেতরে ── */
 .sig-fl { position: relative; margin-top: 14px; }
@@ -93,7 +95,7 @@ html.sig-dark .sig-card input { color: #0b2a31 !important; }
 }
 .sig-fl input:focus { outline: none; border-color: var(--sig-accent); box-shadow: 0 0 0 3px var(--sig-accent-soft); }
 .sig-fl input[aria-invalid='true'] { border-color: #dc2626; }
-.sig-fl input[aria-invalid='true'] + label { color: #b91c1c; }
+.sig-fl input[aria-invalid='true'] + label { color: var(--sig-danger, #b91c1c); }
 .sig-ics { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); display: flex; gap: 2px; }
 .sig-ib {
     display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: none;
@@ -120,7 +122,7 @@ html.sig-dark .sig-card input { color: #0b2a31 !important; }
 /* ── বোতাম ── */
 .sig-go {
     display: flex; align-items: center; justify-content: center; width: 100%; height: 48px; margin-top: 12px; border: 0;
-    border-radius: 14px; background: #0b2a31; color: #fff; font-weight: 600; letter-spacing: .3px; cursor: pointer;
+    border-radius: 14px; background: var(--sig-ink, #0b2a31); color: #fff; font-weight: 600; letter-spacing: .3px; cursor: pointer;
     transition: opacity .15s; touch-action: manipulation;
 }
 .sig-go:hover { opacity: .92; }
@@ -153,7 +155,7 @@ html.sig-dark .sig-card input { color: #0b2a31 !important; }
 .sig-opt:hover { border-color: var(--sig-accent); }
 .sig-tip {
     position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 3px 8px; border-radius: 6px;
-    background: #0b2a31; color: #fff; font-size: 11.5px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s;
+    background: var(--sig-ink, #0b2a31); color: #fff; font-size: 11.5px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s;
 }
 .sig-opt:hover .sig-tip, .sig-opt:focus-visible .sig-tip { opacity: 1; }
 
@@ -163,13 +165,13 @@ html.sig-dark .sig-card input { color: #0b2a31 !important; }
 .sig-sub { margin-top: 12px; text-align: center; font-size: 12.5px; color: var(--sig-muted); }
 .sig-sub--left { margin-top: 4px; text-align: start; font-size: 12px; }
 .sig-ql { margin-top: 10px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; text-align: center; font-size: 12.5px; color: var(--sig-muted); }
-.sig-err { margin-top: 10px; padding: 8px 11px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 13px; line-height: 1.55; }
+.sig-err { margin-top: 10px; padding: 8px 11px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; color: var(--sig-danger, #b91c1c); font-size: 13px; line-height: 1.55; }
 .sig-ok-note { margin-top: 10px; padding: 8px 11px; border: 1px solid #bbf7d0; border-radius: 10px; background: #f0fdf4; color: #166534; font-size: 13px; line-height: 1.55; }
 .sig-info { margin-top: 12px; padding: 8px 11px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; color: #1e3a8a; font-size: 12.5px; line-height: 1.55; }
 .sig-state { display: flex; flex-direction: column; align-items: center; }
 .sig-bigic { display: grid; place-items: center; width: 56px; height: 56px; margin: 4px auto 6px; border-radius: 50%; background: var(--sig-accent-soft); color: var(--sig-accent); }
-.sig-bigic--red { background: #fee2e2; color: #b91c1c; }
-.sig-count { margin: 8px 0 4px; text-align: center; font-size: 30px; font-weight: 700; color: #b91c1c; font-variant-numeric: tabular-nums; }
+.sig-bigic--red { background: #fee2e2; color: var(--sig-danger, #b91c1c); }
+.sig-count { margin: 8px 0 4px; text-align: center; font-size: 30px; font-weight: 700; color: var(--sig-danger, #b91c1c); font-variant-numeric: tabular-nums; }
 
 /* ── ছয় ঘর — আসলে একটা ইনপুট, ঘরগুলোর উপরে স্বচ্ছ ── */
 .sig-dgs { position: relative; display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
@@ -186,17 +188,17 @@ html.sig-dark .sig-card input { color: #0b2a31 !important; }
 
 /* ── নামের চিপ (দ্বিতীয় ধাপ) ── */
 .sig-who { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; padding: 8px 11px; border: 1px solid var(--sig-line); border-radius: 12px; background: #fff; }
-.sig-av { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #0b2a31; color: #fff; font-weight: 700; font-size: 14px; }
+.sig-av { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--sig-ink, #0b2a31); color: #fff; font-weight: 700; font-size: 14px; }
 .sig-who-name { flex: 1; min-width: 0; line-height: 1.25; }
 .sig-who-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--sig-ink); }
 .sig-who-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--sig-muted); }
 
 /* ── শক্তি-মাপক ── */
 .sig-meter { height: 6px; margin-top: 8px; overflow: hidden; border-radius: 3px; background: #e2e8f0; }
-.sig-meter i { display: block; height: 100%; background: #b91c1c; transform: scaleX(0); transform-origin: 0 50%; transition: transform .2s; }
+.sig-meter i { display: block; height: 100%; background: var(--sig-danger, #b91c1c); transform: scaleX(0); transform-origin: 0 50%; transition: transform .2s; }
 .sig-meter.is-fair i { background: #b45309; }
 .sig-meter.is-strong i { background: #15803d; }
-.sig-mtx { margin: 5px 0 2px; font-size: 12px; color: #b91c1c; }
+.sig-mtx { margin: 5px 0 2px; font-size: 12px; color: var(--sig-danger, #b91c1c); }
 .sig-mtx.is-fair { color: #92400e; }
 .sig-mtx.is-strong { color: #15803d; }
 
@@ -212,7 +214,7 @@ html.sig-dark .sig-card .sig-fl label { color: var(--sig-muted) !important; }
 html.sig-dark .sig-card .sig-fl input:focus + label, html.sig-dark .sig-card .sig-fl input:not(:placeholder-shown) + label { color: var(--sig-accent) !important; }
 html.sig-dark .sig-card :is(.sig-dg, .sig-who-name b, .sig-ghost) { color: var(--sig-ink) !important; }
 html.sig-dark .sig-card .sig-who-name small { color: var(--sig-muted) !important; }
-html.sig-dark .sig-card .sig-err { color: #b91c1c !important; }
+html.sig-dark .sig-card .sig-err { color: var(--sig-danger, #b91c1c) !important; }
 html.sig-dark .sig-card .sig-ok-note { color: #166534 !important; }
 html.sig-dark .sig-card .sig-info { color: #1e3a8a !important; }
 html.sig-dark .sig-card .sig-tip { color: #fff !important; }
@@ -256,22 +258,22 @@ html.sig-dark .sig-card .sig-key { color: #fff; }
 /* ⭐ মিলে গেলে — শেষ প্রবেশ আর "এটা আমি নই" (পর্দা ১৯); অনেকক্ষণ পরে "আমার ডিভাইস"-এর সতর্কতা */
 .sig-okstate[hidden], .sig-last[hidden] { display: none; }
 .sig-last { margin-top: 8px; padding: 6px 10px; border: 1px solid var(--sig-line); border-radius: 8px; background: #fff; font-size: 12px; line-height: 1.7; color: #475569; text-align: center; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.sig-link--warn { color: #b91c1c; }
+.sig-link--warn { color: var(--sig-danger, #b91c1c); }
 .sig-warnbar { margin: 12px 20px 0; padding: 10px 14px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; color: #991b1b; font-size: 13px; line-height: 1.6; }
 .sig-warnbar b { font-weight: 700; }
 html.sig-dark .sig-card :is(.sig-last, .sig-last span) { color: #475569 !important; text-shadow: none !important; }
-html.sig-dark .sig-card .sig-last a.sig-link--warn { color: #b91c1c !important; text-shadow: none !important; }
+html.sig-dark .sig-card .sig-last a.sig-link--warn { color: var(--sig-danger, #b91c1c) !important; text-shadow: none !important; }
 
 .sig-board { overflow: hidden; border-radius: 16px; background: #fff; color: #0f172a; box-shadow: 0 16px 40px rgb(15 23 42 / .12); }
 .sig-bh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 20px; border-bottom: 1px solid #e2e8f0; }
 .sig-bh h1 { font-size: 14px; font-weight: 500; color: #475569; }
 .sig-bh h1 b { color: #0f172a; font-weight: 700; }
 .sig-bb {
-    min-height: 34px; padding: 6px 14px; border: 0; border-radius: 8px; background: #0b2a31; color: #fff; font: inherit; font-size: 13px;
+    min-height: 34px; padding: 6px 14px; border: 0; border-radius: 8px; background: var(--sig-ink, #0b2a31); color: #fff; font: inherit; font-size: 13px;
     font-weight: 600; cursor: pointer; touch-action: manipulation;
 }
 .sig-bb:disabled { opacity: .6; cursor: progress; }
-.sig-bb-err { margin-top: 6px; max-width: 320px; font-size: 12.5px; color: #b91c1c; }
+.sig-bb-err { margin-top: 6px; max-width: 320px; font-size: 12.5px; color: var(--sig-danger, #b91c1c); }
 .sig-board-note { margin: 12px 20px 0; font-size: 13.5px; }
 .sig-table { overflow-x: auto; }
 .sig-table table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
@@ -279,7 +281,7 @@ html.sig-dark .sig-card .sig-last a.sig-link--warn { color: #b91c1c !important; 
 .sig-table td { padding: 12px 20px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
 .sig-table td:last-child { text-align: end; }
 .sig-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--sig-accent-soft); color: #0b4f5c; font-size: 12px; white-space: nowrap; }
-.sig-rd { min-height: 28px; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: #b91c1c; cursor: pointer; text-decoration: none; }
+.sig-rd { min-height: 28px; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--sig-danger, #b91c1c); cursor: pointer; text-decoration: none; }
 .sig-rd:hover { text-decoration: underline; }
 .sig-rd--go { color: var(--sig-accent); }
 .sig-bf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 14px 20px; font-size: 13px; color: #475569; }
@@ -296,7 +298,7 @@ html.sig-dark .sig-card :is(.sig-chooser button, .sig-wait) { text-shadow: none 
 html.sig-dark .sig-card .sig-chooser button { color: var(--sig-ink) !important; }
 html.sig-dark .sig-card .sig-wait { color: #fff; }
 html.sig-dark .sig-board, html.sig-dark .sig-board * { text-shadow: none !important; }
-html.sig-dark .sig-card .sig-err span { color: #b91c1c !important; text-shadow: none !important; }
+html.sig-dark .sig-card .sig-err span { color: var(--sig-danger, #b91c1c) !important; text-shadow: none !important; }
 /* ⓘ web-design-guidelines (ধাপ গ): সংখ্যা/তারিখের ঘর সমান-চওড়া অঙ্কে, লম্বা নাম ভাঙে, ছোট বোতামের hover */
 .sig-table td { font-variant-numeric: tabular-nums; }
 .sig-table td:first-child { overflow-wrap: anywhere; min-width: 9rem; }
@@ -371,7 +373,7 @@ html.sig-dark .sig-card .sig-qrpop .sig-wait { color: #64748b; }
 /* ⓘ পপআপ কার্ডের ভিতরের DOM-এ — গাঢ় ছবির সাদা-লেখার নিয়ম এখানে খাটে না (সাদা পটে সাদা লেখা হত) */
 html.sig-dark .sig-card .sig-qrpop :is(p, h2, li, span, ol) { color: inherit !important; text-shadow: none !important; }
 html.sig-dark .sig-card .sig-qrpop .sig-qrbig { color: var(--sig-accent) !important; }
-html.sig-dark .sig-card .sig-qrpop .sig-err { color: #b91c1c !important; }
+html.sig-dark .sig-card .sig-qrpop .sig-err { color: var(--sig-danger, #b91c1c) !important; }
 html.sig-dark .sig-card .sig-qrpop .sig-info { color: #1e3a8a !important; }
 html.sig-dark .sig-card .sig-qrpop .sig-go span, html.sig-dark .sig-card .sig-qrpop .sig-go { color: #fff !important; }
 html.sig-dark .sig-card :is(.sig-facts dt, .sig-facts dd, .sig-pick-n span) { text-shadow: none !important; }
