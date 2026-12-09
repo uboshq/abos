@@ -517,6 +517,14 @@ class NavCatalog {
         label: 'বিজ্ঞপ্তি',
         icon: Icons.notifications_outlined,
         aliases: ['notification', 'নোটিফিকেশন', 'বার্তা']),
+    // ⭐ অ্যাপ PIN — "আমি" পাতা থেকে (লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ২৩)
+    NavScreenDef(
+        path: 'app-pin',
+        module: '',
+        group: '',
+        label: 'অ্যাপ PIN',
+        icon: Icons.pin_outlined,
+        aliases: ['pin', 'পিন', 'তালা', 'লগইন']),
   ];
 
   static NavModuleDef? moduleDef(String code) {

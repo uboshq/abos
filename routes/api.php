@@ -101,6 +101,20 @@ Route::prefix('v1/auth')
         Route::post('/logout', [AuthController::class, 'logout'])
             ->middleware(['auth:sanctum', 'throttle:30,1,api-token'])
             ->name('logout');
+
+        /*
+         * ⭐ ফোনের অ্যাপ PIN (লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ২৩; [[AppPinController]], [[AppPin]])।
+         * ⛔ প্রবেশ-টোকেন (`abilities:app`) — নবায়ন-টোকেনে খোলে না; ফোন টোকেনের নাম থেকে; মেলানো মিনিটে ১০, আর নিজের পাঁচ-ভুলের
+         * সীমা তার উপরে (পঞ্চমে ফোনের টোকেন বাতিল)। কোম্পানির নীতি ([[LoginWays::APP_PIN]]) সার্ভিসে।
+         */
+        Route::middleware(['auth:sanctum', 'abilities:'.AuthController::APP, ResolveCompanyContext::class])->group(function (): void {
+            Route::put('/pin', [\App\Http\Controllers\Api\AppPinController::class, 'store'])
+                ->middleware('throttle:10,1,app-pin-set')->name('pin.store');
+            Route::post('/pin/check', [\App\Http\Controllers\Api\AppPinController::class, 'check'])
+                ->middleware('throttle:10,1,app-pin-check')->name('pin.check');
+            Route::delete('/pin', [\App\Http\Controllers\Api\AppPinController::class, 'destroy'])
+                ->middleware('throttle:10,1,app-pin-set')->name('pin.destroy');
+        });
     });
 
 /*

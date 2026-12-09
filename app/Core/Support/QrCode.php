@@ -97,7 +97,7 @@ final class QrCode
     /**
      * একটা লেখার জন্য মডিউলের ছক — `true` মানে কালো ঘর।
      *
-     * @return list<list<bool>>
+     * @return array<int, array<int, bool>>
      */
     public static function matrix(string $text): array
     {
@@ -138,8 +138,11 @@ final class QrCode
      * ⓘ ঘরগুলো একটাই `<path>`-এ, হাজারটা `<rect>`-এ নয়: ছোট HTML, আর
      * ব্রাউজারেও দ্রুত। ⭐ কোনো ইনলাইন `style` নেই, তাই CSP-তে কিছু
      * খুলতে হয় না — `fill` একটা সাধারণ অ্যাট্রিবিউট।
+     *
+     * ⭐ `$title` — পাতায় সরাসরি বসানো QR-এর নাম, পর্দা-পাঠকের জন্য (`role="img"` নাম ছাড়া WCAG-এ ভুল; axe `svg-img-alt`,
+     * লগইনের নমুনা ৭ ডিসেম্বর ২০২৬)। ⓘ না দিলে আগের হুবহু একই SVG — বিলের ছাপায় `<img alt>`-এর ভিতরে যা যায়, তা বদলায় না।
      */
-    public static function svg(string $text, int $scale = 6, int $quiet = 4): string
+    public static function svg(string $text, int $scale = 6, int $quiet = 4, ?string $title = null): string
     {
         $matrix = self::matrix($text);
         $size = count($matrix);
@@ -159,10 +162,12 @@ final class QrCode
 
         return sprintf(
             '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" '
-            .'role="img" shape-rendering="crispEdges">'
+            .'role="img" shape-rendering="crispEdges">%s'
             .'<rect width="%d" height="%d" fill="#ffffff"/>'
             .'<path d="%s" fill="#000000"/></svg>',
-            $side, $side, $side, $side, $side, $side, $path,
+            $side, $side, $side, $side,
+            $title === null ? '' : '<title>'.e($title).'</title>',
+            $side, $side, $path,
         );
     }
 
@@ -368,7 +373,7 @@ final class QrCode
     /**
      * ফাইন্ডার, টাইমিং, সারিবদ্ধকরণ — আর কোন ঘরগুলো সংরক্ষিত।
      *
-     * @return array{0: list<list<bool>>, 1: list<list<bool>>}
+     * @return array{0: array<int, array<int, bool>>, 1: array<int, array<int, bool>>}
      */
     private static function skeleton(int $version, int $size): array
     {
@@ -468,8 +473,8 @@ final class QrCode
     /**
      * ডেটা বসানো — ডান-নিচ থেকে, দুই কলাম করে, সাপের মতো।
      *
-     * @param  list<list<bool>>  $matrix
-     * @param  list<list<bool>>  $reserved
+     * @param  array<int, array<int, bool>>  $matrix
+     * @param  array<int, array<int, bool>>  $reserved
      * @param  list<int>  $codewords
      */
     private static function placeData(array &$matrix, array $reserved, array $codewords, int $size, int $version): void
@@ -511,9 +516,9 @@ final class QrCode
     // ── ৪ · মাস্ক ও জরিমানা ─────────────────────────────────────────────
 
     /**
-     * @param  list<list<bool>>  $matrix
-     * @param  list<list<bool>>  $reserved
-     * @return list<list<bool>>
+     * @param  array<int, array<int, bool>>  $matrix
+     * @param  array<int, array<int, bool>>  $reserved
+     * @return array<int, array<int, bool>>
      */
     private static function applyMask(array $matrix, array $reserved, int $size, int $mask): array
     {
@@ -550,7 +555,7 @@ final class QrCode
      * ⓘ নিয়মগুলো স্পেকের: টানা একরঙা, ২×২ চৌকো, ফাইন্ডারের মতো ছক,
      * আর কালো-সাদার অনুপাত।
      *
-     * @param  list<list<bool>>  $m
+     * @param  array<int, array<int, bool>>  $m
      */
     private static function penalty(array $m, int $size): int
     {
@@ -644,7 +649,7 @@ final class QrCode
 
     // ── ৫ · ফরম্যাট ও সংস্করণের তথ্য ────────────────────────────────────
 
-    /** @param  list<list<bool>>  $m */
+    /** @param  array<int, array<int, bool>>  $m */
     private static function placeFormat(array &$m, int $size, int $mask): void
     {
         $bits = self::formatBits($mask);
@@ -707,7 +712,7 @@ final class QrCode
         return (($data << 10) | $rest) ^ 0b101010000010010;
     }
 
-    /** @param  list<list<bool>>  $m */
+    /** @param  array<int, array<int, bool>>  $m */
     private static function placeVersion(array &$m, int $size, int $version): void
     {
         $rest = $version << 12;

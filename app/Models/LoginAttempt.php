@@ -63,6 +63,25 @@ class LoginAttempt extends Model
      */
     public const HANDOFF_REFUSED = 'handoff_refused';
 
+    /**
+     * ⭐ Google / Microsoft / অফিসের SSO-র অ্যাকাউন্ট কারও সাথে জোড়া নেই ([[SingleSignOn]], ৮ ডিসেম্বর ২০২৬)।
+     * ⓘ পরিচয় (`google:` + subject-এর ছাপ) — ইমেইল নয়, কারণ সেটা কোনো ব্যবহারকারীর নাও হতে পারে। তালায় গোনা হয় না: আন্দাজ
+     * করার মতো কিছু নেই, provider নিজেই মানুষটাকে চিনেছে।
+     */
+    public const SSO_NOT_LINKED = 'sso_not_linked';
+
+    /** ⭐ SSO-র ফেরা প্রমাণিত হয়নি — ভুল state, nonce, issuer, audience, tenant, মেয়াদ বা provider নিজেই ফেরাল */
+    public const SSO_REFUSED = 'sso_refused';
+
+    /** ⭐ জোড়া আছে, কিন্তু কোম্পানি উপায়টা বন্ধ করেছে, বা মানুষটা আর এই কোম্পানির নন */
+    public const SSO_OFF = 'sso_off';
+
+    /** ⭐ ফোনের অ্যাপ-PIN ভুল ([[AppPin]]) — নিজের গোনা ফোনের সারিতে, ৫ ভুলে ফোনের চাবি বাতিল */
+    public const WRONG_PIN = 'wrong_pin';
+
+    /** ⭐ ৫ বার ভুল PIN — ফোনের চাবি বাতিল, আবার পাসওয়ার্ড লাগবে (নমুনা, পর্দা ২৩) */
+    public const PIN_LOCKED = 'pin_locked';
+
     protected $fillable = [
         'company_id', 'user_id', 'identifier', 'succeeded',
         'reason', 'ip_address', 'user_agent',

@@ -147,6 +147,22 @@
               data-message="{{ __('live.fresh') }}"
               data-action="{{ __('live.refresh') }}">
     @endif
+    {{-- ⭐ অনেকক্ষণ কিছু না করলে বেরিয়ে যাওয়া — কোম্পানির নীতির মিনিট আর "আছি"-র ঠিকানা (লগইনের নমুনা, পর্দা ২৬; [[IdleClock]],
+         [[idle-watch.js]])। ⓘ কেবল যে সেশনে সার্ভারের ঘড়ি চলছে — নীতি ০ হলে, অ্যাপের ভিতরের ওয়েব-জানালায়, বা লগইনের দরজা না
+         পেরোনো সেশনে নেই; নইলে পাতা অকারণে ফিরে খুলত। --}}
+    {{-- ⓘ মিনিট এখন প্রত্যেকের নিজের, কোম্পানির সর্বোচ্চ পর্যন্ত (মালিক, ৮ ডিসেম্বর ২০২৬; [[IdleClock::minutesFor()]]) --}}
+    {{-- ⛔ ব্লক, এক-লাইনের নয় — এক-লাইনের ধাঁচটা পরের ব্লকটাকে গিলে ফেলে ($navPlacement হারায়, ৩ ডিসেম্বর ২০২৬-এর একই ফাঁদ) --}}
+    @php
+        $abosIdleMinutes = auth()->check() && request()->hasSession() && app(\App\Core\Security\IdleClock::class)->running(request())
+            ? app(\App\Core\Security\IdleClock::class)->minutesFor(auth()->user())
+            : 0;
+    @endphp
+    @if ($abosIdleMinutes > 0)
+        <meta name="abos-idle"
+              content="{{ route('idle.alive') }}"
+              data-minutes="{{ $abosIdleMinutes }}"
+              data-token="{{ csrf_token() }}">
+    @endif
     {{-- ⭐ CSS চার ধাপে, ঠিক এই ক্রমে — base.css, নিজের রূপ, নিজের পাতা, app.css ([[PageCss]]; কেন এই ক্রম, সেখানে) --}}
     @vite([\App\Core\Support\PageCss::HEAD, ...\App\Core\Support\PageCss::look(\App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)))])
     {{-- ⓘ কাউন্টার মোডের সারি ([[x-shell.counter-strip]]) যেকোনো পাতায় বসে, আর তার চেহারা কাউন্টারের CSS-এ — তাই মোড চালু থাকলে সেটাও (একবারই) --}}
@@ -630,6 +646,11 @@
          (ওয়েব নমুনা M1UddRxK v7; [[MessengerChrome]])। ⛔ SAP ও Dynamic-এ কিছুই বসে না --}}
     @if (class_exists(\App\Modules\Messaging\Support\MessengerChrome::class) && \App\Modules\Messaging\Support\MessengerChrome::on())
         @include('messaging::partials.chrome')
+    @endif
+
+    {{-- ⭐ বের হওয়ার ৬০ সেকেন্ড আগের সতর্কতা — মিটার যেখানে চলে, কেবল সেখানে ([[x-shell.idle-warn]]) --}}
+    @if ($abosIdleMinutes > 0)
+        <x-shell.idle-warn />
     @endif
 
     @stack('scripts')

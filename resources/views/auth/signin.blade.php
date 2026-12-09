@@ -22,7 +22,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ __('auth.sign_in') }} — ABOS</title>
+    {{-- ⛔ আঙুল/মুখের JSON ডাকের CSRF ([[signin-passkey.js]] `post()`) — আমার ডিভাইস পাতায় কোনো ফর্ম না থাকলে (চাবি, ফোন, দুই ধাপ
+         কিছুই নেই) `_token` ঘর থাকত না, আর "যোগ করুন" ৪১৯ পেত (demo-তে ধরা, ৮ ডিসেম্বর ২০২৬) --}}
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ $pageTitle ?? __('auth.sign_in') }} — ABOS</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
     <x-view-transition-quiet />
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/css/signin-glass.css', 'resources/js/app.js'])
@@ -66,7 +69,8 @@
     </svg>
 
     {{-- ⭐ সরু, ছোট বাক্স — মালিকের দেখানো নমুনার মাপে (৩১ অক্টোবর ২০২৬: "slim cuto ekta box … rounde e golden base") --}}
-    <div class="relative mx-auto flex min-h-dvh w-full flex-col justify-center px-4 py-10" style="max-width: 420px;">
+    {{-- ⓘ "আমার ডিভাইস ও লগইন" (নমুনা, পর্দা ২৭) একই জমিনে চওড়া বোর্ড — কার্ড, লোগো, পাদটীকা ছাড়া --}}
+    <div class="relative mx-auto flex min-h-dvh w-full flex-col justify-center px-4 py-10" style="max-width: {{ ($wide ?? false) ? '1032px' : '420px' }};">
 
         {{-- সার্ভার চলছে কিনা — বাক্সের বাইরে, পাতার উপরে বাঁয়ে (মালিক, ৩১ অক্টোবর ২০২৬: "sochol cinnota boxer bahire nupore bampase daw");
              বাক্সটা তাতে আরও ছোট --}}
@@ -117,6 +121,9 @@
         {{-- ⭐ সাদা কার্ড, চারদিকে সোনালি ঢালের গোল পাড় — লোগো, সম্ভাষণ, ফর্ম আর পাদটীকা সব এক বাক্সে।
              ⓘ ঘরের উচ্চতা এখানেই একটু ছোট (৪০px) — `--spacing-field` কেবল এই বাক্সে; ফর্মটা `/login`-এর সাথে একই। --}}
         {{-- ⭐ কার্ড এখন univer.com.bd-এর কাচ — বদলানো যায় ⋮ থেকে; শুরুতে সবচেয়ে স্বচ্ছ (মালিক, ২ ডিসেম্বর ২০২৬; [[signin-glass.css]]) --}}
+        @if ($wide ?? false)
+            <main>@include('auth._card')</main>
+        @else
         <div class="sig-card px-6 pb-5 pt-6" data-sig-card style="--spacing-field: 2.5rem;">
 
         {{-- ব্র্যান্ড — পুরো লকআপ, তারপর সম্ভাষণ --}}
@@ -150,9 +157,25 @@
 
         {{-- ফর্ম — পাতার আসল কাজ, তাই <main> --}}
         <main>
-            <div>
+            <div data-card-body>
 
-                @include('auth._form')
+                {{-- ⭐ কার্ডের ভিতরটা অবস্থা ধরে — লগইন, তালা, দ্বিতীয় ধাপ, পাসওয়ার্ড ভুলে গেছি (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬; [[auth._card]]) --}}
+                @include('auth._card')
+            </div>
+
+            {{--
+                ⭐ আঙুল বা মুখ মিলে গেলে — "স্বাগতম", "ড্যাশবোর্ড খুলছে…", শেষ প্রবেশ আর "এটা আমি নই" (নমুনা, পর্দা ১৯)।
+                ⓘ সার্ভারের উত্তর থেকে ভরে [[signin-passkey.js]] (`showSignedIn`), কার্ডের ভিতরটা লুকিয়ে; দেড় সেকেন্ড পরে পাতা।
+                "এটা আমি নই" — আমার ডিভাইস পাতায়, সতর্কবার্তাসহ (`?not_me=1`)।
+            --}}
+            <div class="sig-okstate" data-passkey-in hidden>
+                <div class="sig-tick" aria-hidden="true">✓</div>
+                <h2 class="sig-tt" data-in-welcome role="status"></h2>
+                <p class="sig-ts">{{ __('auth.card.opening') }}</p>
+                <p class="sig-last" data-in-last-box hidden>
+                    {{ __('auth.card.last_sign_in') }} <span data-in-last></span><br>
+                    <a href="{{ route('me.devices', ['not_me' => 1]) }}" class="sig-link sig-link--warn" data-in-not-me>{{ __('auth.card.not_me') }}</a>
+                </p>
             </div>
         </main>
 
@@ -226,6 +249,7 @@
             </div>
         </footer>
         </div>
+        @endif
     </div>
     {{-- ⭐ লোড হওয়ার পর্দা — পাতা বদলাতে দেরি হলে পুরো জীবন্ত লোগো (মালিক, ১ নভেম্বর ২০২৬: "loding eo Abos er full logo bosbe") --}}
     <div data-abos-loading class="abos-loading" aria-hidden="true"><x-brand.live-logo /></div>

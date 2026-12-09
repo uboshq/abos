@@ -25,6 +25,9 @@ import partySearch from './party-search.js'
 import glassControls from './glass-controls.js'
 import materialColors from './material-colors.js'
 import { bootWatermarks, bootSigninGlass, fitSignature } from './signin-watermarks.js'
+import { signinPassword, signinDigits, signinCountdown, signinNewPassword, signinCodes } from './signin-card.js'
+import { signinPasskey, passkeyAdd } from './signin-passkey.js'
+import { signinQr } from './signin-qr.js'
 import directSale from './counter/direct-sale.js'
 import directPurchase from './counter/direct-purchase.js'
 import openingCart from './counter/opening-cart.js'
@@ -47,6 +50,7 @@ import { bottomNav } from './bottom-nav.js'
 import documentScan from './document-scan.js'
 import { listenForColumnChoice } from './columns.js'
 import { listenForFreshData } from './live.js'
+import { watchIdle } from './idle-watch.js'
 import { guardAllBranchesView } from './all-branches-view.js'
 import { pageSkeleton } from './page-skeleton.js'
 import { installCounterMode } from './counter-mode.js'
@@ -119,6 +123,15 @@ document.addEventListener('alpine:init', () => {
      */
     Alpine.data('partySearch', partySearch)
     Alpine.data('glassControls', glassControls)
+    // ⭐ লগইনের নতুন কার্ড — চোখ-তালা, ছয় ঘর, উল্টো-গণনা, শক্তি-মাপক (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬; [[signin-card.js]])
+    Alpine.data('signinPassword', signinPassword)
+    Alpine.data('signinDigits', signinDigits)
+    Alpine.data('signinCountdown', signinCountdown)
+    Alpine.data('signinNewPassword', signinNewPassword)
+    Alpine.data('signinCodes', signinCodes)
+    Alpine.data('signinPasskey', signinPasskey)
+    Alpine.data('signinQr', signinQr)
+    Alpine.data('passkeyAdd', passkeyAdd)
     Alpine.data('materialColors', materialColors)
 
     /*
@@ -199,6 +212,9 @@ listenForColumnChoice()
 // ⭐ রিয়েল-টাইম সিঙ্ক — অন্য কেউ কিছু লিখলে খোলা পাতার বদলানো অংশ নিজে বসে, ১০ সেকেন্ডে (মালিক, ১১ অক্টোবর ২০২৬)
 Alpine.plugin(morph)
 listenForFreshData(document, window.fetch.bind(window), (from, to, options) => Alpine.morph(from, to, options))
+
+// ⭐ অনেকক্ষণ কিছু না করলে বেরিয়ে যাওয়া — "আছি" জানানো আর মিনিট পেরোলে পাতা আবার খোলা (লগইনের নমুনা, পর্দা ২৬; [[idle-watch.js]])
+watchIdle()
 
 /*
  * ⛔ ছাপা ও "বদলালেই জমা" — CSP ইনলাইন হ্যান্ডলার চালাতে দেয় না।

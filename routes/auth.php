@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordCodeController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
@@ -76,6 +77,91 @@ Route::middleware('guest')->group(function () {
     Route::post('/reset-password', [PasswordResetController::class, 'store'])
         ->middleware('throttle:10,1,password-reset')
         ->name('password.store');
+
+    /*
+     * ⭐ নাম → কোড → নতুন পাসওয়ার্ড, লগইনের একই কার্ডে — মালিকের অনুমোদিত নমুনা, ৭ ডিসেম্বর ২০২৬ (পর্দা ৬–৮;
+     * [[PasswordCodeController]])। ⓘ উপরের লিংকের পথ রয়ে গেল — যাঁর ইনবক্সে আগের লিংক, সেটা মেয়াদ পর্যন্ত চলে।
+     *
+     * ⛔ throttle লিংকের পথের চেয়ে ঢিলা নয়: চিঠি পাঠানো দুইটা **একই থলেতে** (`password-email`, মিনিটে ৫) — দুই দরজা
+     * দুই থলে হলে mail bombing দ্বিগুণ হত। কোড মেলানো মিনিটে ১০, আর কোডের নিজের পাঁচ-ভুলের সীমা তার উপরে
+     * ([[PasswordResetCodes::MAX_TRIES]])। পর্দা দুটো (GET) কেবল সেশনের যাত্রা দেখায়, কিছু বদলায় না।
+     */
+    Route::post('/forgot-password/code', [PasswordCodeController::class, 'send'])
+        ->middleware('throttle:5,1,password-email')
+        ->name('password.code.send');
+
+    Route::get('/forgot-password/code', [PasswordCodeController::class, 'showCode'])
+        ->middleware('throttle:30,1,password-code-view')
+        ->name('password.code');
+
+    Route::post('/forgot-password/code/again', [PasswordCodeController::class, 'again'])
+        ->middleware('throttle:5,1,password-email')
+        ->name('password.code.again');
+
+    Route::post('/forgot-password/code/check', [PasswordCodeController::class, 'check'])
+        ->middleware('throttle:10,1,password-code')
+        ->name('password.code.check');
+
+    Route::get('/forgot-password/new', [PasswordCodeController::class, 'showNew'])
+        ->middleware('throttle:30,1,password-code-view')
+        ->name('password.code.new');
+
+    Route::post('/forgot-password/new', [PasswordCodeController::class, 'store'])
+        ->middleware('throttle:10,1,password-reset')
+        ->name('password.code.store');
+
+    /*
+     * ⭐ দ্বিতীয় ধাপ একাই — পাসওয়ার্ড মিলেছে, কার্ডে কেবল ছয় অঙ্ক (নমুনা, পর্দা ১২)। ⛔ লগইনের একই থলে (`login`):
+     * আলাদা থলে হলে কোড আন্দাজ এই দরজা দিয়ে দ্বিগুণ গতিতে চলত। "বদলান" কেবল সেশনের অপেক্ষা মোছে।
+     */
+    Route::post('/login/code', [LoginController::class, 'code'])
+        ->middleware('throttle:login')
+        ->name('login.code');
+
+    /*
+     * ⭐ আঙুল বা মুখ দিয়ে ঢোকা — প্রশ্ন আর উত্তর (লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ৩, ১৭–২০; [[PasskeyService]])।
+     * ⛔ প্রশ্নের নিজের থলে (প্রতিটা সেশনে বসে); উত্তর লগইনের একই থলেতে (`login`) — আলাদা হলে দুই দরজায় দ্বিগুণ চেষ্টা চলত।
+     */
+    Route::post('/login/passkey/options', [LoginController::class, 'passkeyOptions'])
+        ->middleware('throttle:20,1,passkey-options')
+        ->name('login.passkey.options');
+
+    Route::post('/login/passkey', [LoginController::class, 'passkey'])
+        ->middleware('throttle:login')
+        ->name('login.passkey');
+
+    /*
+     * ⭐ ফোনে QR দিয়ে ঢোকা — কম্পিউটারের দিক (লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ২১–২২; [[QrSignIn]])।
+     * ⓘ নতুন QR মিনিটে বড়জোর একবার লাগে, তাই ১০; "কী হলো?" প্রতি দুই সেকেন্ডে, তাই ৯০; শেষ ধাপ লগইনের একই থলেতে।
+     * ⛔ চারটাই কেবল এই সেশনের চাবি দেখে — অন্যের QR-এর খবর এখানে পাওয়া যায় না।
+     */
+    Route::post('/login/qr', [\App\Http\Controllers\Auth\QrSignInController::class, 'start'])
+        ->middleware('throttle:10,1,login-qr-start')
+        ->name('login.qr');
+
+    Route::get('/login/qr/status', [\App\Http\Controllers\Auth\QrSignInController::class, 'status'])
+        ->middleware('throttle:90,1,login-qr-status')
+        ->name('login.qr.status');
+
+    Route::post('/login/qr/finish', [\App\Http\Controllers\Auth\QrSignInController::class, 'finish'])
+        ->middleware('throttle:login')
+        ->name('login.qr.finish');
+
+    Route::post('/login/qr/cancel', [\App\Http\Controllers\Auth\QrSignInController::class, 'cancel'])
+        ->middleware('throttle:30,1,login-qr-cancel')
+        ->name('login.qr.cancel');
+
+    /*
+     * ⭐ Google · Microsoft · অফিসের SSO — বোতাম থেকে provider-এর পাতায় (লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ১ ও ২৪;
+     * [[SingleSignOn]])। ⓘ নিজে কাউকে ঢোকায় না — কেবল state, PKCE (S256) আর nonce বানিয়ে পাঠায়; মিনিটে ১০।
+     */
+    Route::post('/login/sso', [\App\Http\Controllers\Auth\SingleSignOnController::class, 'start'])
+        ->middleware('throttle:10,1,login-sso')
+        ->name('login.sso');
+
+    Route::post('/login/restart', [LoginController::class, 'restart'])
+        ->middleware('throttle:30,1,login-restart')
+        ->name('login.restart');
 });
 
 /*
@@ -88,6 +174,15 @@ Route::get('/handoff/{token}', \App\Http\Controllers\Auth\WebHandoffController::
     ->where('token', '[A-Za-z0-9_-]{43}')
     ->middleware('throttle:20,1,web-handoff-open')
     ->name('web_handoff');
+
+/*
+ * ⭐ provider ফেরত পাঠায় এখানে (পর্দা ২৫) — `guest`-এর বাইরে, কারণ নিজের অ্যাকাউন্ট জোড়ার ফেরাও এখানেই (ভিতরে থাকা মানুষ)।
+ * ⛔ state এই ব্রাউজারের সেশনে আর টেবিলে — দুই জায়গায় মিললে তবে, একবারই (মিলেই মোছা), দশ মিনিট; nonce id_token-এ।
+ * লগইনের একই throttle থলে (`login`) — আলাদা হলে এই দরজায় দ্বিগুণ চেষ্টা চলত।
+ */
+Route::get('/login/sso/back', [\App\Http\Controllers\Auth\SingleSignOnController::class, 'back'])
+    ->middleware('throttle:login')
+    ->name('login.sso.back');
 
 Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')

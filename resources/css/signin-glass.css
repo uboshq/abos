@@ -66,3 +66,324 @@ html.sig-dark .sig-card input { color: #0b2a31 !important; }
 .sig-name em { display: block; font-style: normal; white-space: nowrap; }
 .sig-ver { display: inline-flex; align-items: center; column-gap: 8px; }
 .sig-ver img { height: auto; }
+
+/*
+ * ⭐ নতুন লগইন কার্ডের ভিতর — মালিকের অনুমোদিত নমুনা, ৭ ডিসেম্বর ২০২৬ ("সব পর্দা, ক্রমে")।
+ *   কাঠামো নমুনার (লেবেল বাক্সের ভেতরে, চোখ + তালা, "অথবা", আইকনের সারি, ছয় ঘর, শক্তি-মাপক); রং আর বোতাম ABOS-এর
+ *   কাচের কার্ডের (গাঢ় বোতাম #0B2A31, মালিক ১ অক্টোবর ২০২৬)। ⓘ সব রং সাদায় AA পাশ করে (লেখা ≥ 4.5:1)।
+ */
+.sig-card, .sig-board { --sig-ink: #0b2a31; --sig-muted: #46646c; --sig-line: #cddde2; --sig-accent: #0a6f86; --sig-accent-soft: #d8eef3; }
+
+/* ── লেবেল বাক্সের ভেতরে ── */
+.sig-fl { position: relative; margin-top: 14px; }
+.sig-fl input {
+    display: block; width: 100%; height: 46px; padding: 16px 12px 4px; border-radius: 10px;
+    border: 1px solid var(--sig-line); background: #fff; color: var(--sig-ink); font-size: 15px;
+    transition: border-color .15s, box-shadow .15s;
+}
+.sig-fl--pw input { padding-inline-end: 80px; }
+.sig-fl label {
+    position: absolute; inset-inline-start: 12px; top: 23px; transform: translateY(-50%); transform-origin: 0 50%;
+    color: var(--sig-muted); font-size: 14px; line-height: 1.2; pointer-events: none; padding: 0 4px; margin-inline-start: -4px;
+    border-radius: 4px; transition: transform .15s, color .15s;
+}
+/* ⓘ উপরে ওঠা কেবল transform দিয়ে (top/font-size নয়) — কম্পোজিটরে চলে, লেখার মাপ নড়ে না */
+.sig-fl input:focus + label, .sig-fl input:not(:placeholder-shown) + label {
+    transform: translateY(calc(-50% - 23px)) scale(.82); color: var(--sig-accent); background: #fff;
+}
+.sig-fl input:focus { outline: none; border-color: var(--sig-accent); box-shadow: 0 0 0 3px var(--sig-accent-soft); }
+.sig-fl input[aria-invalid='true'] { border-color: #dc2626; }
+.sig-fl input[aria-invalid='true'] + label { color: #b91c1c; }
+.sig-ics { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); display: flex; gap: 2px; }
+.sig-ib {
+    display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: none;
+    color: #5b6f75; cursor: pointer; touch-action: manipulation;
+}
+.sig-ib:hover { background: #eef4f6; color: var(--sig-ink); }
+.sig-ib:focus-visible, .sig-opt:focus-visible, .sig-link:focus-visible, .sig-go:focus-visible, .sig-ghost:focus-visible,
+.sig-ck input:focus-visible { outline: 2px solid var(--sig-accent); outline-offset: 2px; }
+.sig-ib--lock[aria-pressed='true'] { background: var(--sig-accent-soft); color: var(--sig-accent); }
+.sig-okm { position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); color: #15803d; font-weight: 700; }
+.sig-caps { margin-top: 4px; font-size: 12px; color: #92400e; }
+
+/* ── মনে রাখুন · ভুলে গেছেন ── */
+.sig-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 10px 0 12px; }
+.sig-ck { display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13.5px; color: var(--sig-ink); cursor: pointer; }
+.sig-ck input { width: 16px; height: 16px; accent-color: var(--sig-accent); flex: none; }
+.sig-link {
+    border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--sig-accent); cursor: pointer;
+    text-decoration: none; text-underline-offset: 3px; min-height: 24px;
+}
+.sig-link:hover { text-decoration: underline; }
+.sig-link:disabled { color: var(--sig-muted); cursor: default; text-decoration: none; }
+
+/* ── বোতাম ── */
+.sig-go {
+    display: flex; align-items: center; justify-content: center; width: 100%; height: 48px; margin-top: 12px; border: 0;
+    border-radius: 14px; background: #0b2a31; color: #fff; font-weight: 600; letter-spacing: .3px; cursor: pointer;
+    transition: opacity .15s; touch-action: manipulation;
+}
+.sig-go:hover { opacity: .92; }
+.sig-ghost {
+    display: flex; align-items: center; justify-content: center; width: 100%; min-height: 42px; margin-top: 10px; padding: 6px 10px;
+    border: 1px solid var(--sig-line); border-radius: 12px; background: rgb(255 255 255 / .9); color: var(--sig-ink);
+    font-size: 13.5px; font-weight: 500; text-align: center; text-decoration: none;
+}
+.sig-ghost:hover { border-color: var(--sig-accent); }
+
+/* ── "অথবা" আর আইকনের সারি ── */
+.sig-or { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; color: var(--sig-muted); font-size: 12.5px; }
+.sig-or::before, .sig-or::after { content: ''; flex: 1; height: 1px; background: var(--sig-line); }
+.sig-opts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+/* ⓘ "অন্য Google অ্যাকাউন্ট" — চিহ্ন আর লেখা এক সারিতে (নমুনা, পর্দা ২৫) */
+.sig-sso-again { gap: 8px; }
+/* Google আর Microsoft-এর নিজের রং — ব্র্যান্ড নির্দেশিকা, থিমে বদলায় না */
+.sig-brand-g1 { fill: #EA4335; }
+.sig-brand-g2 { fill: #4285F4; }
+.sig-brand-g3 { fill: #FBBC05; }
+.sig-brand-g4 { fill: #34A853; }
+.sig-brand-m1 { fill: #F25022; }
+.sig-brand-m2 { fill: #7FBA00; }
+.sig-brand-m3 { fill: #00A4EF; }
+.sig-brand-m4 { fill: #FFB900; }
+.sig-opt {
+    position: relative; display: grid; place-items: center; width: 52px; height: 44px; border: 1px solid var(--sig-line);
+    border-radius: 10px; background: #fff; cursor: pointer; touch-action: manipulation;
+}
+.sig-opt:hover { border-color: var(--sig-accent); }
+.sig-tip {
+    position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 3px 8px; border-radius: 6px;
+    background: #0b2a31; color: #fff; font-size: 11.5px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s;
+}
+.sig-opt:hover .sig-tip, .sig-opt:focus-visible .sig-tip { opacity: 1; }
+
+/* ── শিরোনাম, বার্তা ── */
+.sig-tt { margin-top: 4px; text-align: center; font-size: 16px; font-weight: 700; color: var(--sig-ink); text-wrap: balance; }
+.sig-ts { margin: 4px 0 2px; text-align: center; font-size: 13px; line-height: 1.6; color: var(--sig-muted); text-wrap: pretty; }
+.sig-sub { margin-top: 12px; text-align: center; font-size: 12.5px; color: var(--sig-muted); }
+.sig-sub--left { margin-top: 4px; text-align: start; font-size: 12px; }
+.sig-ql { margin-top: 10px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; text-align: center; font-size: 12.5px; color: var(--sig-muted); }
+.sig-err { margin-top: 10px; padding: 8px 11px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 13px; line-height: 1.55; }
+.sig-ok-note { margin-top: 10px; padding: 8px 11px; border: 1px solid #bbf7d0; border-radius: 10px; background: #f0fdf4; color: #166534; font-size: 13px; line-height: 1.55; }
+.sig-info { margin-top: 12px; padding: 8px 11px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; color: #1e3a8a; font-size: 12.5px; line-height: 1.55; }
+.sig-state { display: flex; flex-direction: column; align-items: center; }
+.sig-bigic { display: grid; place-items: center; width: 56px; height: 56px; margin: 4px auto 6px; border-radius: 50%; background: var(--sig-accent-soft); color: var(--sig-accent); }
+.sig-bigic--red { background: #fee2e2; color: #b91c1c; }
+.sig-count { margin: 8px 0 4px; text-align: center; font-size: 30px; font-weight: 700; color: #b91c1c; font-variant-numeric: tabular-nums; }
+
+/* ── ছয় ঘর — আসলে একটা ইনপুট, ঘরগুলোর উপরে স্বচ্ছ ── */
+.sig-dgs { position: relative; display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
+.sig-dgs-input {
+    position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0;
+    color: transparent; caret-color: transparent; letter-spacing: 1em; font-size: 16px; cursor: text;
+}
+.sig-dg {
+    display: grid; place-items: center; width: 40px; height: 48px; border: 1px solid var(--sig-line); border-radius: 10px;
+    background: #fff; color: var(--sig-ink); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.sig-dg.is-current { border: 2px solid var(--sig-accent); box-shadow: 0 0 0 3px var(--sig-accent-soft); }
+.sig-dgs-input[aria-invalid='true'] ~ .sig-dg { border-color: #dc2626; }
+
+/* ── নামের চিপ (দ্বিতীয় ধাপ) ── */
+.sig-who { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; padding: 8px 11px; border: 1px solid var(--sig-line); border-radius: 12px; background: #fff; }
+.sig-av { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #0b2a31; color: #fff; font-weight: 700; font-size: 14px; }
+.sig-who-name { flex: 1; min-width: 0; line-height: 1.25; }
+.sig-who-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--sig-ink); }
+.sig-who-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--sig-muted); }
+
+/* ── শক্তি-মাপক ── */
+.sig-meter { height: 6px; margin-top: 8px; overflow: hidden; border-radius: 3px; background: #e2e8f0; }
+.sig-meter i { display: block; height: 100%; background: #b91c1c; transform: scaleX(0); transform-origin: 0 50%; transition: transform .2s; }
+.sig-meter.is-fair i { background: #b45309; }
+.sig-meter.is-strong i { background: #15803d; }
+.sig-mtx { margin: 5px 0 2px; font-size: 12px; color: #b91c1c; }
+.sig-mtx.is-fair { color: #92400e; }
+.sig-mtx.is-strong { color: #15803d; }
+
+@media (prefers-reduced-motion: reduce) {
+    .sig-fl input, .sig-fl label, .sig-go, .sig-tip, .sig-meter i { transition: none; }
+}
+
+/* ⓘ গাঢ় ছবির পটভূমিতে কার্ডের খোলা লেখা সাদা হয় (উপরে) — কিন্তু সাদা বাক্সের ভেতরের লেখা গাঢ়ই থাকে */
+html.sig-dark .sig-card :is(.sig-fl label, .sig-dg, .sig-who-name b, .sig-who-name small, .sig-err, .sig-ok-note, .sig-info, .sig-ghost, .sig-tip, .sig-okm) {
+    text-shadow: none !important;
+}
+html.sig-dark .sig-card .sig-fl label { color: var(--sig-muted) !important; }
+html.sig-dark .sig-card .sig-fl input:focus + label, html.sig-dark .sig-card .sig-fl input:not(:placeholder-shown) + label { color: var(--sig-accent) !important; }
+html.sig-dark .sig-card :is(.sig-dg, .sig-who-name b, .sig-ghost) { color: var(--sig-ink) !important; }
+html.sig-dark .sig-card .sig-who-name small { color: var(--sig-muted) !important; }
+html.sig-dark .sig-card .sig-err { color: #b91c1c !important; }
+html.sig-dark .sig-card .sig-ok-note { color: #166534 !important; }
+html.sig-dark .sig-card .sig-info { color: #1e3a8a !important; }
+html.sig-dark .sig-card .sig-tip { color: #fff !important; }
+html.sig-dark .sig-card .sig-count { color: #fecaca !important; }
+html.sig-dark .sig-card button.sig-link { color: #fff; text-decoration: underline; text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
+
+/* ── ⭐ দুই ধাপ বসানো, ব্যাকআপ কোড (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ৯, ১০, ১৩) ── */
+.sig-go:disabled { opacity: .45; cursor: not-allowed; }
+.sig-bigic--green { background: #dcfce7; color: #15803d; }
+.sig-qr { display: flex; justify-content: center; width: fit-content; margin: 12px auto 0; padding: 8px; border: 1px solid var(--sig-line); border-radius: 14px; background: #fff; }
+.sig-qr svg { display: block; width: 184px; max-width: 100%; height: auto; }
+.sig-key { display: block; margin-top: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; letter-spacing: .06em; color: var(--sig-ink); overflow-wrap: anywhere; }
+.sig-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.sig-codes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.sig-codes li { display: flex; justify-content: center; padding: 6px 4px; border: 1px solid var(--sig-line); border-radius: 9px; background: #fff; }
+.sig-codes code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; color: var(--sig-ink); font-variant-numeric: tabular-nums; }
+.sig-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html.sig-dark .sig-card :is(.sig-ghost span, .sig-codes code) { color: var(--sig-ink) !important; text-shadow: none !important; }
+html.sig-dark .sig-card .sig-key { color: #fff; }
+
+/* ── ⭐ আঙুল বা মুখ, আমার ডিভাইস (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ৩, ১৪–১৮, ২০, ২৭) ── */
+.sig-opt { color: var(--sig-accent); }
+.sig-opt.is-sel { border-color: var(--sig-accent); box-shadow: 0 0 0 3px var(--sig-accent-soft); }
+.sig-chooser { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.sig-chooser button {
+    display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--sig-line);
+    border-radius: 10px; background: var(--sig-accent-soft); color: var(--sig-ink); font: inherit; font-size: 13px; font-weight: 500;
+    cursor: pointer; touch-action: manipulation;
+}
+.sig-chooser button svg { color: var(--sig-accent); }
+.sig-chooser button:hover { border-color: var(--sig-accent); }
+.sig-chooser button:focus-visible, .sig-bb:focus-visible, .sig-rd:focus-visible { outline: 2px solid var(--sig-accent); outline-offset: 2px; }
+.sig-go--big { gap: 8px; }
+.sig-wait { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 6px 4px; text-align: center; font-size: 13px; line-height: 1.6; color: var(--sig-ink); }
+.sig-spin { width: 34px; height: 34px; border: 3px solid var(--sig-line); border-top-color: var(--sig-accent); border-radius: 50%; animation: sig-turn 1s linear infinite; }
+@keyframes sig-turn { to { transform: rotate(360deg); } }
+.sig-bigic--lg { width: 72px; height: 72px; }
+.sig-fg { margin-top: 8px; text-align: end; }
+.sig-okstate { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 0 6px; }
+.sig-tick { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 8px; border-radius: 50%; background: #15803d; color: #fff; font-size: 30px; box-shadow: 0 0 0 8px #dcfce7; }
+/* ⭐ মিলে গেলে — শেষ প্রবেশ আর "এটা আমি নই" (পর্দা ১৯); অনেকক্ষণ পরে "আমার ডিভাইস"-এর সতর্কতা */
+.sig-okstate[hidden], .sig-last[hidden] { display: none; }
+.sig-last { margin-top: 8px; padding: 6px 10px; border: 1px solid var(--sig-line); border-radius: 8px; background: #fff; font-size: 12px; line-height: 1.7; color: #475569; text-align: center; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sig-link--warn { color: #b91c1c; }
+.sig-warnbar { margin: 12px 20px 0; padding: 10px 14px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; color: #991b1b; font-size: 13px; line-height: 1.6; }
+.sig-warnbar b { font-weight: 700; }
+html.sig-dark .sig-card :is(.sig-last, .sig-last span) { color: #475569 !important; text-shadow: none !important; }
+html.sig-dark .sig-card .sig-last a.sig-link--warn { color: #b91c1c !important; text-shadow: none !important; }
+
+.sig-board { overflow: hidden; border-radius: 16px; background: #fff; color: #0f172a; box-shadow: 0 16px 40px rgb(15 23 42 / .12); }
+.sig-bh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 20px; border-bottom: 1px solid #e2e8f0; }
+.sig-bh h1 { font-size: 14px; font-weight: 500; color: #475569; }
+.sig-bh h1 b { color: #0f172a; font-weight: 700; }
+.sig-bb {
+    min-height: 34px; padding: 6px 14px; border: 0; border-radius: 8px; background: #0b2a31; color: #fff; font: inherit; font-size: 13px;
+    font-weight: 600; cursor: pointer; touch-action: manipulation;
+}
+.sig-bb:disabled { opacity: .6; cursor: progress; }
+.sig-bb-err { margin-top: 6px; max-width: 320px; font-size: 12.5px; color: #b91c1c; }
+.sig-board-note { margin: 12px 20px 0; }
+.sig-table { overflow-x: auto; }
+.sig-table table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.sig-table th { padding: 10px 20px; border-bottom: 1px solid #e2e8f0; text-align: start; font-size: 12px; font-weight: 600; color: #64748b; white-space: nowrap; }
+.sig-table td { padding: 12px 20px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+.sig-table td:last-child { text-align: end; }
+.sig-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--sig-accent-soft); color: #0b4f5c; font-size: 12px; white-space: nowrap; }
+.sig-rd { min-height: 28px; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: #b91c1c; cursor: pointer; text-decoration: none; }
+.sig-rd:hover { text-decoration: underline; }
+.sig-rd--go { color: var(--sig-accent); }
+.sig-bf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 14px 20px; font-size: 13px; color: #475569; }
+.sig-codes-new summary { list-style: none; display: inline; }
+.sig-codes-new summary::-webkit-details-marker { display: none; }
+.sig-codes-new form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.sig-codes-new label { font-size: 12.5px; color: #475569; }
+.sig-codes-new input { min-height: 34px; padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 13.5px; }
+.sig-codes-new input[aria-invalid='true'] { border-color: #dc2626; }
+@media (prefers-reduced-motion: reduce) {
+    .sig-spin { animation-duration: 3s; }
+}
+html.sig-dark .sig-card :is(.sig-chooser button, .sig-wait) { text-shadow: none !important; }
+html.sig-dark .sig-card .sig-chooser button { color: var(--sig-ink) !important; }
+html.sig-dark .sig-card .sig-wait { color: #fff; }
+html.sig-dark .sig-board, html.sig-dark .sig-board * { text-shadow: none !important; }
+html.sig-dark .sig-card .sig-err span { color: #b91c1c !important; text-shadow: none !important; }
+/* ⓘ web-design-guidelines (ধাপ গ): সংখ্যা/তারিখের ঘর সমান-চওড়া অঙ্কে, লম্বা নাম ভাঙে, ছোট বোতামের hover */
+.sig-table td { font-variant-numeric: tabular-nums; }
+.sig-table td:first-child { overflow-wrap: anywhere; min-width: 9rem; }
+.sig-bb:hover:not(:disabled) { opacity: .9; }
+.sig-table { position: relative; } /* ⓘ sr-only শিরোনাম যেন বোর্ডের বাইরে পাতা চওড়া না করে (390px) */
+/* ⓘ বোর্ডের ছক `ui-list` নাম পরে (থিমের পাহারা, [[EveryScreenObeysTheThemeTest]]) — কিন্তু চেহারা অনুমোদিত নমুনার (পর্দা ২৭):
+   app.css-এর তালিকার ঘনত্ব/রং এখানে ফেরানো। ⓘ দ্বিগুণ `.ui-list` = ওদের নিয়মের চেয়ে ভারী, `!important` ছাড়া। */
+.sig-table table.ui-list.ui-list:not(.as-cards) { font-size: 13.5px; }
+.sig-table table.ui-list.ui-list:not(.as-cards) thead tr,
+.sig-table table.ui-list.ui-list:not(.as-cards) tbody tr,
+.sig-table table.ui-list.ui-list:not(.as-cards) tbody tr:hover,
+.sig-table table.ui-list.ui-list:not(.as-cards) tbody tr:nth-child(odd) td { background: transparent; }
+.sig-table table.ui-list.ui-list:not(.as-cards) th {
+    padding: 10px 20px; color: #64748b; font-weight: 600; text-transform: none; letter-spacing: normal; border-right: 0;
+}
+.sig-table table.ui-list.ui-list:not(.as-cards) td { padding: 12px 20px; height: auto; white-space: normal; border-right: 0; }
+
+/* ── ⭐ ফোনে QR (মালিকের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ২১–২২) — কম্পিউটারের পপআপ আর ফোনের অনুমোদন ── */
+.sig-qrpop {
+    width: min(340px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 24px 24px 20px; overflow: auto;
+    border: 0; border-radius: 20px; background: #fff; color: var(--sig-ink); box-shadow: 0 30px 60px rgb(15 23 42 / .3);
+    overscroll-behavior: contain;
+}
+.sig-qrpop::backdrop { background: rgb(15 23 42 / .35); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.sig-qrx {
+    position: absolute; top: 10px; inset-inline-end: 12px; display: grid; place-items: center; width: 32px; height: 32px; border: 0;
+    border-radius: 50%; background: #f1f5f9; color: #475569; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.sig-qrx:hover { background: #e2e8f0; color: #0f172a; }
+.sig-qrx:focus-visible, .sig-pick-n input:focus-visible + span { outline: 2px solid var(--sig-accent); outline-offset: 2px; }
+.sig-qr--pop { min-width: 196px; min-height: 196px; align-items: center; }
+.sig-qr-img { position: relative; }
+.sig-qr-img svg { display: block; width: 184px; height: auto; }
+.sig-qr-mark { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 36px; height: 36px; transform: translate(-50%, -50%); border-radius: 8px; background: #fff; }
+.sig-qr-mark img { display: block; width: 26px; height: 26px; object-fit: contain; }
+.sig-qrtick { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 9px; font-size: 12px; color: #64748b; font-variant-numeric: tabular-nums; }
+.sig-ring { width: 12px; height: 12px; border: 2px solid var(--sig-accent); border-inline-end-color: var(--sig-line); border-radius: 50%; animation: sig-turn 1.4s linear infinite; }
+.sig-qrsteps { margin: 12px 0 0; padding-inline-start: 18px; list-style: decimal; font-size: 12.5px; line-height: 1.8; color: #334155; text-wrap: pretty; }
+.sig-qrnum { display: flex; flex-direction: column; align-items: center; padding-top: 6px; }
+.sig-qrbig { margin: 6px 0 2px; font-size: 56px; font-weight: 700; line-height: 1.1; color: var(--sig-accent); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.sig-qrmsg:empty { display: none; }
+/* ⓘ নমুনার পর্দা ২২-এর মতো — "ফোনের অপেক্ষায়…" এক সারিতে, ছোট চাকা (demo-র পাশাপাশি তুলনা, ৮ ডিসেম্বর) */
+.sig-qrnum .sig-wait { flex-direction: row; gap: 6px; padding: 4px 0 0; font-size: 12px; color: #64748b; }
+.sig-qrnum .sig-wait .sig-spin { width: 12px; height: 12px; border-width: 2px; }
+html.sig-dark .sig-card .sig-qrpop .sig-wait { color: #64748b; }
+.sig-qrpop .sig-go { margin-top: 12px; }
+.sig-facts { margin: 12px 0 4px; padding: 4px 12px; border: 1px solid var(--sig-line); border-radius: 12px; background: #fff; }
+.sig-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 13px; }
+.sig-facts div + div { border-top: 1px solid #f1f5f9; }
+.sig-facts dt { color: #64748b; }
+.sig-facts dd { margin: 0; color: var(--sig-ink); font-weight: 600; text-align: end; overflow-wrap: anywhere; }
+.sig-pick { margin: 8px 0 12px; padding: 0; border: 0; }
+.sig-pick legend { display: block; width: 100%; padding: 0; }
+.sig-pick-row { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+.sig-pick-n { position: relative; cursor: pointer; }
+.sig-pick-n input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.sig-pick-n span {
+    display: grid; place-items: center; width: 68px; height: 56px; border: 1px solid var(--sig-line); border-radius: 12px; background: #fff;
+    font-size: 24px; font-weight: 700; color: var(--sig-ink); font-variant-numeric: tabular-nums; touch-action: manipulation;
+}
+.sig-pick-n:hover span { border-color: var(--sig-accent); }
+.sig-pick-n input:checked + span { border: 2px solid var(--sig-accent); box-shadow: 0 0 0 3px var(--sig-accent-soft); color: var(--sig-accent); }
+/* ⭐ নিষ্ক্রিয়তার মিনিট (মালিক, ৮ ডিসেম্বর ২০২৬; [[auth.card.idle-choose]]) — পাঁচটা ঘর এক সারিতে, ৩৭৫ পর্দায় না ভেঙে */
+.sig-pick-row--min { gap: 8px; }
+.sig-pick-row--min .sig-pick-n span { width: 58px; height: 58px; font-size: 20px; line-height: 1.05; align-content: center; gap: 2px; }
+.sig-pick-row--min .sig-pick-n small { display: block; font-size: 11px; font-weight: 500; color: var(--sig-muted); }
+.sig-pick-row--min .sig-pick-n input:checked + span small { color: inherit; }
+.sig-ts--note { margin-bottom: 12px; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) {
+    .sig-ring { animation: none; }
+}
+/* ⓘ পপআপ কার্ডের ভিতরের DOM-এ — গাঢ় ছবির সাদা-লেখার নিয়ম এখানে খাটে না (সাদা পটে সাদা লেখা হত) */
+html.sig-dark .sig-card .sig-qrpop :is(p, h2, li, span, ol) { color: inherit !important; text-shadow: none !important; }
+html.sig-dark .sig-card .sig-qrpop .sig-qrbig { color: var(--sig-accent) !important; }
+html.sig-dark .sig-card .sig-qrpop .sig-err { color: #b91c1c !important; }
+html.sig-dark .sig-card .sig-qrpop .sig-info { color: #1e3a8a !important; }
+html.sig-dark .sig-card .sig-qrpop .sig-go span, html.sig-dark .sig-card .sig-qrpop .sig-go { color: #fff !important; }
+html.sig-dark .sig-card :is(.sig-facts dt, .sig-facts dd, .sig-pick-n span) { text-shadow: none !important; }
+html.sig-dark .sig-card .sig-facts dt { color: #64748b !important; }
+html.sig-dark .sig-card .sig-facts dd, html.sig-dark .sig-card .sig-pick-n span { color: var(--sig-ink) !important; }
+.sig-pair > .sig-go, .sig-pair > form > .sig-ghost { height: 48px; margin-top: 0; }
+.sig-qrsteps li::marker { color: #64748b; font-variant-numeric: tabular-nums; }
+
+/* ── আমার ডিভাইস › Google · Microsoft · অফিসের SSO (নমুনা, পর্দা ২৭; [[auth.card.devices]]) ── */
+.sig-sso-box { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--sig-line); }
+.sig-sso-box h2 { font-size: 14.5px; font-weight: 600; color: var(--sig-ink); }
+.sig-sso-list { margin: 8px 0 4px; padding: 0; list-style: none; }
+.sig-sso-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--sig-line); }
+.sig-sso-who { display: grid; flex: 1 1 200px; min-width: 0; }
+.sig-sso-who small { color: var(--sig-muted); font-size: 12.5px; overflow-wrap: anywhere; }

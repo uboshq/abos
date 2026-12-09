@@ -111,7 +111,7 @@ final class MeDevicesController extends Controller
      * ⭐ ওয়েবের "আমার প্রোফাইল"-এর "আমার ফোনগুলো" — একই তালিকা, নতুনটা আগে (২০ নভেম্বর ২০২৬, মালিকের ok — প্রোফাইলের নমুনা গ)।
      * ⓘ ফোনের তালিকার মতো পাতা নেই — একজনের ফোন হাতে গোনা।
      *
-     * @return list<array{id: string, name: string, platform: ?string, app_version: ?string, last_used_at: ?Carbon}>
+     * @return list<array{id: string, name: string, platform: ?string, app_version: ?string, last_used_at: ?Carbon, pin: bool}>
      */
     public function listFor(User $user): array
     {
@@ -119,7 +119,7 @@ final class MeDevicesController extends Controller
             ->sortByDesc(fn (array $d) => $d['last_used_at']?->getTimestamp() ?? 0)
             ->map(fn (array $d): array => [
                 'id' => $d['id'], 'name' => $d['name'], 'platform' => $d['platform'],
-                'app_version' => $d['app_version'], 'last_used_at' => $d['last_used_at'],
+                'app_version' => $d['app_version'], 'last_used_at' => $d['last_used_at'], 'pin' => $d['pin'],
             ])
             ->values()
             ->all();
@@ -166,7 +166,7 @@ final class MeDevicesController extends Controller
     /**
      * @param  list<string>|null  $only  কেবল এই deviceId-গুলো (তালিকার এক পাতা); null = সব (বের করার খোঁজ)
      * @return Collection<int, array{id: string, device: string, name: string, platform: ?string, app_version: ?string,
-     *     last_used_at: ?Carbon, created_at: ?Carbon}>
+     *     pin: bool, last_used_at: ?Carbon, created_at: ?Carbon}>
      */
     private function devicesOf(User $user, ?array $only = null): Collection
     {
@@ -188,29 +188,37 @@ final class MeDevicesController extends Controller
         $phones = SyncDevice::query()->withoutGlobalScopes()
             ->where('user_id', $user->id)
             ->whereIn('device_id', $byDevice->keys()->all())
-            ->get(['device_id', 'platform', 'app_version'])
+            ->get(['device_id', 'platform', 'app_version', 'pin_hash'])
             ->keyBy('device_id');
 
         // ⚠️ সংখ্যার মতো deviceId-কে PHP চাবিতে int বানায় — তাই এখানে আবার লেখা-রূপে
-        return $byDevice->map(function (Collection $pair, int|string $device) use ($user, $phones): array {
+        $rows = [];
+
+        foreach ($byDevice as $device => $pair) {
             $device = (string) $device;
             $id = substr(hash_hmac('sha256', $user->id.'|'.$device, (string) config('app.key')), 0, 32);
             $phone = $phones->get($device);
 
             $used = $pair->pluck('last_used_at')->filter()->max();
+            $last = $used ?? $pair->pluck('created_at')->filter()->max();
+            $first = $pair->pluck('created_at')->filter()->min();
 
-            return [
+            $rows[] = [
                 'id' => $id,
                 'device' => $device,
                 'name' => $this->nameOf($phone?->platform, $phone?->app_version, $id),
                 'platform' => $phone?->platform,
                 'app_version' => $phone?->app_version,
+                // ⭐ অ্যাপ PIN দিয়ে খোলে (নমুনা, পর্দা ২৭: "ফোন · PIN + আঙুল"; [[AppPin]]) — কেবল হ্যাঁ/না, ছাপ কখনো নয়
+                'pin' => filled($phone?->getAttribute('pin_hash')),
                 // ⓘ কখনো ব্যবহার হয়নি (এইমাত্র ঢোকা) — তখন টোকেন বানানোর সময়, যাতে সাজানো আর "শেষ কবে" দুটোই অর্থ রাখে
-                'last_used_at' => $used ?? $pair->pluck('created_at')->filter()->max(),
+                'last_used_at' => $last instanceof Carbon ? $last : null,
                 // ⚠️ নবায়নে জোড়া নতুন হয়, তাই এটা "শেষ লগইন বা নবায়ন" — প্রথম লগইনের দিন কোথাও লেখা নেই (মাইগ্রেশন ছাড়া)
-                'created_at' => $pair->pluck('created_at')->filter()->min(),
+                'created_at' => $first instanceof Carbon ? $first : null,
             ];
-        })->values();
+        }
+
+        return collect($rows);
     }
 
     private function deviceIn(string $name): ?string

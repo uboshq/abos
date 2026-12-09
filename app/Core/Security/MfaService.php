@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 class MfaService
 {
     /** কয়টা পুনরুদ্ধার কোড — আটটা, কারণ একটা করে খরচ হয়। */
-    private const RECOVERY_CODES = 8;
+    public const RECOVERY_CODES = 8;
 
     /**
      * চালু করার প্রস্তুতি — চাবি বসে, কিন্তু MFA এখনো বন্ধ।
@@ -37,6 +37,9 @@ class MfaService
             'mfa_confirmed_at' => null,
             'mfa_recovery_codes' => null,
         ])->save();
+
+        // ⛔ নতুন চাবি মানে পুরনো বিশ্বাস শেষ — [[turnOff()]]-এর একই কারণ
+        app(TrustedComputers::class)->forgetAll($user);
 
         return $secret;
     }
@@ -69,6 +72,31 @@ class MfaService
             return null;
         }
 
+        $codes = $this->freshCodes($user);
+
+        $user->forceFill(['mfa_confirmed_at' => now()])->save();
+
+        return $codes;
+    }
+
+    /**
+     * ⭐ নতুন আটটা ব্যাকআপ কোড — পুরনো সব বাতিল (প্রোফাইল › আমার ডিভাইস, "নতুন 8টা বানান"; লগইনের নমুনা ৭ ডিসেম্বর ২০২৬,
+     * পর্দা ২৭)। ⛔ কেবল দুই ধাপ চালু থাকলে; পাসওয়ার্ড মেলানো ডাকার দায় ([[PasskeyController]]-এর পাশে [[MfaController::codes()]])।
+     *
+     * @return list<string>|null চালু না থাকলে null
+     */
+    public function newCodes(User $user): ?array
+    {
+        return $this->isOn($user) ? $this->freshCodes($user) : null;
+    }
+
+    /**
+     * আটটা কোড বানিয়ে কেবল হ্যাশ বসানো — সাদা রূপ ফেরত, এই একবারই।
+     *
+     * @return list<string>
+     */
+    private function freshCodes(User $user): array
+    {
         $codes = [];
         $hashed = [];
 
@@ -85,10 +113,7 @@ class MfaService
             $hashed[] = Hash::make($plain);
         }
 
-        $user->forceFill([
-            'mfa_confirmed_at' => now(),
-            'mfa_recovery_codes' => $hashed,
-        ])->save();
+        $user->forceFill(['mfa_recovery_codes' => $hashed])->save();
 
         return $codes;
     }
@@ -182,6 +207,9 @@ class MfaService
     {
         $codes = $user->mfa_recovery_codes ?? [];
 
+        // ⓘ কোডগুলো বড় হাতে তৈরি ([[confirm()]]) — কাগজ দেখে ছোট হাতে লিখলেও যেন মেলে (ব্যাকআপ কোডের ঘর, নমুনা পর্দা ১৩)
+        $code = strtoupper($code);
+
         foreach ($codes as $i => $hash) {
             if (! Hash::check($code, $hash)) {
                 continue;
@@ -215,5 +243,9 @@ class MfaService
             'mfa_confirmed_at' => null,
             'mfa_recovery_codes' => null,
         ])->save();
+
+        // ⛔ বিশ্বস্ত কম্পিউটারও যায় — নতুন করে বসানো দুই ধাপে পুরনো "৩০ দিন আর চাইবে না" টিকে থাকলে নতুন তালাটা
+        // ঐ কম্পিউটারে কোনোদিন চাওয়াই হত না ([[TrustedComputers]], মালিকের লগইনের নমুনা ৭ ডিসেম্বর ২০২৬)
+        app(TrustedComputers::class)->forgetAll($user);
     }
 }

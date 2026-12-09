@@ -38,6 +38,8 @@ final class TheLoginJournalSaysWhereTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        // ⓘ নিষ্ক্রিয়তার মিনিট আগেই বাছা — নইলে লগইনের পরের প্রথম পাতা বাছাইয়ের কার্ড ([[AsksForIdleMinutesOnce]])
+        $this->owner->forceFill(['idle_minutes' => 30])->save();
 
         Http::fake([
             'nominatim.openstreetmap.org/*' => Http::response([

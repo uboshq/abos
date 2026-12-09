@@ -422,5 +422,51 @@
                 </div>
             </section>
         </form>
+
+        {{-- ⭐ নিষ্ক্রিয় থাকলে বেরিয়ে যাওয়া — প্রত্যেকে নিজে বাছেন, কোম্পানির সর্বোচ্চ পর্যন্ত (মালিক, ৮ ডিসেম্বর ২০২৬;
+             [[IdleChoiceController]], [[IdleClock::choices()]])। ⓘ নিজের ফর্ম, পাসওয়ার্ডের মতোই — অন্য ঘরের সাথে জোড়া নয়। --}}
+        @php
+            $idleClock = app(\App\Core\Security\IdleClock::class);
+            $idleNow = $idleClock->minutesFor(auth()->user());
+        @endphp
+        <form method="POST" action="{{ route('me.idle') }}" data-idle-profile>
+            @csrf
+            <input type="hidden" name="from" value="profile">
+
+            <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="font-semibold">{{ __('auth.idle.profile_title') }}</h2>
+                <p class="mt-0.5 mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">
+                    {{ __('auth.idle.profile_note', ['hours' => \App\Core\Security\IdleClock::ABSOLUTE_HOURS]) }}
+                    {{ __('auth.idle.company_max', ['n' => $idleClock->companyMax()]) }}
+                </p>
+
+                @if (session('idle_saved'))
+                    <div role="status"
+                         class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm
+                                text-(--color-badge-success-ink)">
+                        {{ __('auth.idle.saved', ['n' => session('idle_saved')]) }}
+                    </div>
+                @endif
+
+                <label class="block max-w-xs">
+                    <span class="mb-1 block text-sm font-medium">{{ __('auth.idle.choose_legend') }}</span>
+                    <select name="minutes" class="{{ $field }}" required
+                            @error('minutes') aria-invalid="true" aria-describedby="idle-minutes-error" @enderror>
+                        @foreach ($idleClock->choices() as $n)
+                            <option value="{{ $n }}" @selected($n === $idleNow)>
+                                {{ $n === \App\Core\Security\IdleClock::DEFAULT_MINUTES ? __('auth.idle.recommended', ['n' => $n]) : __('auth.idle.minutes', ['n' => $n]) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </label>
+                @error('minutes')
+                    <p id="idle-minutes-error" class="mt-1 text-sm text-(--color-danger)">{{ $message }}</p>
+                @enderror
+
+                <div class="mt-3">
+                    <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
+                </div>
+            </section>
+        </form>
     </div>
 </x-layouts.app>

@@ -266,6 +266,7 @@
                         @foreach (array_filter([
                             $security['password_url'] ? ['key', 'password', __('profile.password_note'), $security['password_url']] : null,
                             $security['two_step_url'] ? ['shield', 'two_step', $security['two_step'] ? __('profile.two_step_on') : __('profile.two_step_off'), $security['two_step_url']] : null,
+                            ($security['devices_url'] ?? null) ? ['device', 'devices', __('profile.devices_note'), $security['devices_url']] : null,
                             $security['sessions_url'] ? ['browser', 'sessions', __('profile.sessions_note'), $security['sessions_url']] : null,
                         ]) as [$icon, $label, $note, $url])
                             <a href="{{ $url }}" class="{{ $row }} hover:text-(--color-brand-700)">

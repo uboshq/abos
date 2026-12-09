@@ -89,6 +89,25 @@ final class AllBranchesView
         'mfa.begin',
         'mfa.confirm',
         'mfa.destroy',
+        // ⓘ লগইনের নতুন নিজের দরজা (লগইনের নমুনা ৭ ডিসেম্বর ২০২৬) — আঙুল/মুখ, ব্যাকআপ কোড, আমার ডিভাইস, আর "আছি"।
+        //    ⛔ demo, ৮ ডিসেম্বর: "সব শাখা"-তে "যোগ করুন" ৪০৯ পেত; আর `idle.alive` ৪০৯ পেলে কাজ চলতে চলতেই বের করে দিত।
+        'mfa.codes',
+        'passkey.later',
+        'passkey.never',
+        'passkey.options',
+        'passkey.store',
+        'me.passkeys.forget',
+        'me.devices.sign_out',
+        'me.computers.forget',
+        'idle.alive',
+        // ⓘ নিজের নিষ্ক্রিয়তার মিনিট — নিজের সারি, কোনো শাখার কাগজ নয় (৮ ডিসেম্বর ২০২৬)
+        'me.idle',
+        // ⓘ নিজের Google / Microsoft / SSO জোড়া ও খোলা — নিজের সারি, কোনো শাখার কাগজ নয় (৮ ডিসেম্বর ২০২৬; [[SingleSignOn]])
+        'me.sso.link',
+        'me.sso.unlink',
+        // ⓘ ফোনে QR-এর অনুমোদন — নিজের ঢোকা, ব্যবসার কাগজ নয় (লগইনের নমুনা, পর্দা ২২)
+        'qr.approve',
+        'qr.deny',
         'governance.session.others',
         'governance.session.destroy',
         'system_admin.look.preview',
@@ -248,7 +267,7 @@ final class AllBranchesView
         $patterns = [];
 
         $names = self::ALLOWED;
-        foreach ($routes as $any) {
+        foreach ($routes->getRoutes() as $any) {
             $anyName = (string) $any->getName();
             if ($anyName !== '' && ! in_array($anyName, self::ALLOWED, true) && self::opens($anyName)) {
                 $names[] = $anyName;

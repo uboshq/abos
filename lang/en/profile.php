@@ -44,6 +44,8 @@ return [
     'two_step_on' => 'On',
     'two_step_off' => 'Off — turn on',
     'sessions' => 'Signed-in browsers',
+    'devices' => 'My devices and sign-ins',
+    'devices_note' => 'Fingerprint or face, phones, backup codes',
     'sessions_note' => 'Where you are signed in',
 
     'my_month' => 'My work this month',

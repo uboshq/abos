@@ -713,10 +713,56 @@ return [
         [
             'key' => 'system.auto_logout_minutes',
             'label' => 'system_admin::settings.auto_logout_minutes',
-            'type' => 'integer',
-            // সেকশন ৮-এর চেকলিস্ট
-            'default' => 15,
+            /*
+             * ⭐ এখন কোম্পানির **সর্বোচ্চ** — প্রত্যেকে নিজের মিনিট বাছেন, এর বেশি নয় (মালিক, ৮ ডিসেম্বর ২০২৬; NIST SP 800-63B
+             * AAL2 / OWASP ASVS V3, [[IdleClock]])। ⓘ বাছাই ৫–৬০, শুরুতে ৩০; পুরনো "০ = কখনো নয়" আর মানা হয় না।
+             */
+            'type' => 'choice',
+            'options' => ['5', '10', '15', '30', '60'],
+            'option_label' => 'system_admin::settings.auto_logout_minutes_',
+            'default' => '30',
             'group' => 'general',
+        ],
+        /*
+         * ⭐ লগইনের উপায় — কোম্পানির নীতি (লগইনের নমুনা ৭ ডিসেম্বর ২০২৬, পর্দা ২৮; [[LoginWays]])।
+         * ⓘ বদলায় নিজের পাতায় (`owned_by`) — সিস্টেম প্রশাসন › লগইন নিরাপত্তা › লগইনের উপায়; কন্ট্রোল প্যানেল দেখায় না।
+         */
+        [
+            'key' => \App\Core\Security\LoginWays::PASSKEY,
+            'label' => 'system_admin::settings.login_passkey',
+            'type' => 'boolean',
+            'default' => true,
+            'group' => 'general',
+            'owned_by' => 'system_admin.login-ways',
+        ],
+        // ⭐ ফোনে QR দিয়ে কম্পিউটারে ঢোকা (লগইনের নমুনা, পর্দা ২১–২২; [[QrSignIn]]) — কোম্পানি ধরে, আঙুল/মুখের মতো শুরুতে চালু
+        [
+            'key' => \App\Core\Security\LoginWays::QR,
+            'label' => 'system_admin::settings.login_qr',
+            'type' => 'boolean',
+            'default' => true,
+            'group' => 'general',
+            'owned_by' => 'system_admin.login-ways',
+        ],
+        // ⭐ ফোনের অ্যাপ PIN দিয়ে খোলা (লগইনের নমুনা, পর্দা ২৩; [[AppPin]]) — কোম্পানি ধরে, আঙুল/মুখের মতো শুরুতে চালু
+        [
+            'key' => \App\Core\Security\LoginWays::APP_PIN,
+            'label' => 'system_admin::settings.login_app_pin',
+            'type' => 'boolean',
+            'default' => true,
+            'group' => 'general',
+            'owned_by' => 'system_admin.login-ways',
+        ],
+        [
+            'key' => \App\Core\Security\LoginWays::REMEMBER_DEFAULT,
+            'label' => 'system_admin::settings.login_remember_default',
+            'type' => 'boolean',
+            // ⓘ আগের মতোই — নতুন ব্রাউজারে টিক খালি (ভাগের কম্পিউটারে নাম থেকে না যায়); মালিক চাইলে চালু
+            'default' => false,
+            'group' => 'general',
+            // ⓘ ঘরটা নাম লেখার আগেই দেখা যায় — তখন কোম্পানি জানা নেই, তাই গোটা ব্যবস্থার
+            'scope' => 'product',
+            'owned_by' => 'system_admin.login-ways',
         ],
         [
             /*

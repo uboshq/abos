@@ -187,6 +187,55 @@ Route::middleware('auth')->group(function () {
     Route::post('/two-step', [MfaController::class, 'begin'])->name('mfa.begin');
     Route::post('/two-step/confirm', [MfaController::class, 'confirm'])->name('mfa.confirm');
     Route::delete('/two-step', [MfaController::class, 'destroy'])->name('mfa.destroy');
+    // ⭐ নতুন আটটা ব্যাকআপ কোড — পাসওয়ার্ড দিয়ে (লগইনের নমুনা ৭ ডিসেম্বর ২০২৬, পর্দা ২৭); ⛔ পাসওয়ার্ড আন্দাজের দরজা নয়
+    Route::post('/two-step/codes', [MfaController::class, 'codes'])->middleware('throttle:5,1,mfa-codes')->name('mfa.codes');
+
+    /*
+     * ⭐ আঙুল বা মুখ (passkey) আর "আমার ডিভাইস ও লগইন" — লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬ (পর্দা ১৪–১৬, ২৭; [[PasskeyController]])।
+     * ⛔ প্রশ্ন আর চালু করা throttle-এ — প্রতিটা প্রশ্ন সেশনে বসে, আর চাবি খাতায়।
+     */
+    Route::get('/passkey/offer', [\App\Http\Controllers\PasskeyController::class, 'offer'])->name('passkey.offer');
+    Route::post('/passkey/offer/later', [\App\Http\Controllers\PasskeyController::class, 'later'])->name('passkey.later');
+    Route::post('/passkey/offer/never', [\App\Http\Controllers\PasskeyController::class, 'never'])->name('passkey.never');
+    Route::post('/passkey/options', [\App\Http\Controllers\PasskeyController::class, 'options'])
+        ->middleware('throttle:10,1,passkey-add')->name('passkey.options');
+    Route::post('/passkey', [\App\Http\Controllers\PasskeyController::class, 'store'])
+        ->middleware('throttle:10,1,passkey-add')->name('passkey.store');
+    Route::get('/passkey/done', [\App\Http\Controllers\PasskeyController::class, 'done'])->name('passkey.done');
+    Route::get('/me/devices', [\App\Http\Controllers\PasskeyController::class, 'devices'])->name('me.devices');
+    // ⭐ নিজের Google / Microsoft / SSO অ্যাকাউন্ট জোড়া ও খোলা — ⛔ আবার পাসওয়ার্ড, কেবল নিজের, এই কোম্পানির ([[SingleSignOnController]])
+    Route::post('/me/sso', [\App\Http\Controllers\Auth\SingleSignOnController::class, 'link'])
+        ->middleware('throttle:10,1,me-sso')->name('me.sso.link');
+    Route::delete('/me/sso/{link}', [\App\Http\Controllers\Auth\SingleSignOnController::class, 'unlink'])
+        ->whereUuid('link')->middleware('throttle:10,1,me-sso')->name('me.sso.unlink');
+    Route::delete('/me/passkeys/{passkey}', [\App\Http\Controllers\PasskeyController::class, 'destroy'])
+        ->whereUuid('passkey')->name('me.passkeys.forget');
+    Route::delete('/me/devices/{device}/sign-out', [\App\Http\Controllers\PasskeyController::class, 'signOutPhone'])
+        ->where('device', '[0-9a-f]{32}')->name('me.devices.sign_out');
+    Route::delete('/me/computers/{computer}', [\App\Http\Controllers\PasskeyController::class, 'forgetComputer'])
+        ->whereUuid('computer')->name('me.computers.forget');
+
+    // ⭐ নিষ্ক্রিয় থাকলে কত মিনিটে বেরিয়ে যাওয়া — লগইনের পরে একবার (কার্ড), আর প্রোফাইল থেকে বদলানো (মালিক, ৮ ডিসেম্বর ২০২৬; [[IdleChoiceController]])
+    Route::match(['get', 'post'], '/me/idle', \App\Http\Controllers\IdleChoiceController::class)
+        ->middleware('throttle:20,1,me-idle')->name('me.idle');
+
+    /*
+     * ⭐ ফোনে QR — ফোনের দিক: স্ক্যান করা ঠিকানা, অনুমোদন, "না, আমি নই" (লগইনের নমুনা, পর্দা ২২; [[QrSignIn]])।
+     * ⓘ ফোনে আগে থেকে ঢোকা থাকতে হয় — না থাকলে লগইন, তারপর এখানেই ফেরা। ⛔ চাবি ৪৩ অক্ষরের, অন্য কিছু ৪০৪।
+     */
+    Route::get('/qr/{token}', [\App\Http\Controllers\Auth\QrSignInController::class, 'open'])
+        ->where('token', \App\Core\Security\QrSignIn::TOKEN_PATTERN)
+        ->middleware('throttle:20,1,qr-open')->name('qr.open');
+    Route::post('/qr/{token}/approve', [\App\Http\Controllers\Auth\QrSignInController::class, 'approve'])
+        ->where('token', \App\Core\Security\QrSignIn::TOKEN_PATTERN)
+        ->middleware('throttle:10,1,qr-decide')->name('qr.approve');
+    Route::post('/qr/{token}/deny', [\App\Http\Controllers\Auth\QrSignInController::class, 'deny'])
+        ->where('token', \App\Core\Security\QrSignIn::TOKEN_PATTERN)
+        ->middleware('throttle:10,1,qr-decide')->name('qr.deny');
+
+    // ⭐ "আছি" — অনেকক্ষণ কিছু না করলে বেরিয়ে যাওয়ার ঘড়ি (লগইনের নমুনা, পর্দা ২৬; [[IdleClock]]); ⓘ ব্রাউজার মিনিটে একবার
+    Route::post('/idle/alive', \App\Http\Controllers\IdleAliveController::class)
+        ->middleware('throttle:6,1,idle-alive')->name('idle.alive');
 
     /*
      * সংরক্ষিত দৃশ্য — নিজের ছাঁকনি, নাম দিয়ে রাখা।

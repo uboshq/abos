@@ -6,7 +6,6 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 
 use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
-use App\Core\Services\SettingsService;
 use App\Core\Support\AbosHead;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
@@ -30,6 +29,8 @@ use Illuminate\View\View;
  * লগইনের খাতা নিয়ন্ত্রণ ও নিরীক্ষায়। ⛔ কোনো বদল এখানে নয় — একই কাজ দুই জায়গায় হলে কোনটা আসল প্রশ্ন ওঠে।
  * ⓘ কেবল এই কোম্পানির মানুষ (পিভট) আর তাঁদের চেষ্টা — অচেনা নামের চেষ্টা কোনো কোম্পানির নয়, আরেক কোম্পানির ইমেইল এখানে ফাঁস হতো;
  *   ওগুলো নিয়ন্ত্রণ ও নিরীক্ষার পুরো খাতায়।
+ *
+ * @phpstan-type PersonRow array{user: \App\Models\User, two_step: bool, required: bool, last_in: mixed, phones: int, phone_used: mixed}
  */
 final class LoginSecurityController extends Controller implements HasMiddleware
 {
@@ -73,7 +74,8 @@ final class LoginSecurityController extends Controller implements HasMiddleware
         $facts = [
             'menu' => $this->menu->forUser($request->user()),
             'failedCount' => $failedCount,
-            'logoutMinutes' => (int) app(SettingsService::class)->get('system.auto_logout_minutes', 0),
+            // ⓘ কোম্পানির সর্বোচ্চ — প্রত্যেকের নিজের মিনিট এর মধ্যে ([[IdleClock::companyMax()]], ৮ ডিসেম্বর ২০২৬)
+            'logoutMinutes' => app(\App\Core\Security\IdleClock::class)->companyMax(),
         ];
 
         // ⭐ এক সারির বার কেবল তিন ABOS রূপে (মালিকের "ok", ২৫ নভেম্বর ২০২৬; নমুনা BNUbjUdEXdfYqxgyjbcn2m) — বাকি রূপে আগের পাতা
@@ -109,8 +111,10 @@ final class LoginSecurityController extends Controller implements HasMiddleware
     /**
      * মানুষের ট্যাব — খোঁজা, ছাঁকনি, সাজানো; মানুষগুলো উপরে এই কোম্পানিরই।
      *
-     * @param  Collection<int, array<string, mixed>>  $rows
-     * @return Collection<int, array<string, mixed>>
+     * ⓘ সারির ধাঁচ নাম ধরে (`PersonRow`) — `array<string, mixed>` লিখলে নতুন PHPStan-এ ধাঁচের সারি মেলে না (জেনেরিক অপরিবর্তী)
+     *
+     * @param  Collection<int, PersonRow>  $rows
+     * @return Collection<int, PersonRow>
      */
     private function narrowed(Collection $rows, Request $request): Collection
     {
@@ -130,7 +134,7 @@ final class LoginSecurityController extends Controller implements HasMiddleware
         };
     }
 
-    /** @param  Collection<int, array<string, mixed>>  $rows */
+    /** @param  Collection<int, PersonRow>  $rows */
     private function page(Collection $rows, Request $request): LengthAwarePaginator
     {
         $size = PerPage::of();

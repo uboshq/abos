@@ -89,6 +89,20 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// এখনই তালা — অ্যাপ PIN যাচাই করা গেল না (সংযোগ নেই), তাই ফোনের নিজের তালা পাহারা দেয় ([PinGate.stepAside])
+  void lockNow() {
+    if (!signedIn) return;
+    _locked = true;
+    notifyListeners();
+  }
+
+  /// অ্যাপ PIN সার্ভারে মিলল — একই মুহূর্তে আবার আঙুল চাওয়া হয় না (নমুনা, পর্দা ২৩: "PIN বা আঙুল")
+  void openedByPin() {
+    _locked = false;
+    _leftAt = null;
+    notifyListeners();
+  }
+
   static Future<bool> _deviceHasALock() => LocalAuthentication().isDeviceSupported();
 
   static Future<bool> _deviceAuthenticate() => LocalAuthentication().authenticate(

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Core\Security\LoginLock;
 use App\Core\Security\Totp;
 use App\Core\Services\SettingsService;
 use App\Core\Services\WebInsideApp;
@@ -282,7 +283,8 @@ final class TheAppCouldNotOpenTheWebScreensTest extends TestCase
         // ⓘ তালা গোনে শেষ সফল ঢোকার **পরের** ভুল — একই সেকেন্ডের নয়
         $this->travel(2)->seconds();
 
-        for ($i = 0; $i < 8; $i++) {
+        // ⓘ তালার সীমা নমুনার মতো ৫ (লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬) — সংখ্যা হাতে লেখা নয়, [[LoginLock::TRIES]] থেকে
+        for ($i = 0; $i < LoginLock::TRIES; $i++) {
             $this->key($access, $path, '000000')->assertStatus(409);
         }
 

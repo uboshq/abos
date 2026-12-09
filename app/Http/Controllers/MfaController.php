@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Security\MfaService;
 use App\Core\Security\Totp;
 use App\Core\Services\MenuBuilder;
@@ -31,25 +32,34 @@ class MfaController extends Controller
     {
         $user = $request->user();
 
+        /*
+         * ⭐ বসানো আর ব্যাকআপ কোড — লগইনের একই কাচের কার্ডে (মালিকের অনুমোদিত নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ৯–১০:
+         * "পাসওয়ার্ডে ঢোকার পর · QR স্ক্যান · কোড দিয়ে নিশ্চিত", তারপর আটটা কোড)।
+         *
+         * ⓘ কার্ডটা ABOS-এর নিজের নকশা, তাই অ্যাপের খোলসের বাইরে — নকল চেহারাগুলোয় (SAP, Odoo …) ABOS-এর নকশা ঢোকে না
+         * (মালিক, ২৮ নভেম্বর ২০২৬)। চালু থাকার পরের পাতা (কতগুলো কোড বাকি, বন্ধ করা) আগের মতো অ্যাপের ভিতরে।
+         */
+        if (! $this->mfa->isOn($user)) {
+            return view('auth.signin', [
+                'step' => 'mfa_setup',
+                'pageTitle' => __('auth.mfa_title'),
+                'secret' => $user->mfa_secret,
+                'uri' => $user->mfa_secret ? Totp::uri($user->mfa_secret, $user->email ?: $user->name, config('app.name')) : null,
+            ]);
+        }
+
+        if (is_array($codes = $request->session()->get('recovery_codes'))) {
+            return view('auth.signin', ['step' => 'mfa_codes', 'pageTitle' => __('auth.mfa_title'), 'codes' => $codes]);
+        }
+
         return view('auth.mfa', [
             'menu' => $this->menu->forUser($user),
-            'on' => $this->mfa->isOn($user),
+            // ⓘ এখানে পৌঁছায় কেবল চালু থাকলে (বসানো উপরে, কার্ডে) — তাই চাবি আর QR-ঠিকানা কখনো নয়:
+            // একবার বসে গেলে চাবিটা দেখার কারণ নেই, আর পর্দায় খোলা রাখলে কাঁধের উপর দিয়ে কেউ দেখে ফেলতে পারতেন।
+            'on' => true,
             'codesLeft' => $this->mfa->recoveryCodesLeft($user),
-
-            /*
-             * চাবিটা কেবল তখনই, যখন বসানোর কাজ চলছে।
-             *
-             * চালু হয়ে যাওয়ার পর আর দেখানো হয় না — একবার বসে গেলে
-             * চাবিটা দেখার আর কোনো কারণ নেই, আর পর্দায় খোলা রাখলে
-             * কাঁধের উপর দিয়ে কেউ দেখে ফেলতে পারতেন।
-             */
-            'secret' => $this->mfa->isOn($user) ? null : $user->mfa_secret,
-
-            'uri' => $this->mfa->isOn($user) || ! $user->mfa_secret ? null : Totp::uri(
-                $user->mfa_secret,
-                $user->email ?: $user->name,
-                config('app.name'),
-            ),
+            'secret' => null,
+            'uri' => null,
         ]);
     }
 
@@ -93,6 +103,31 @@ class MfaController extends Controller
          * উপর দিয়ে যে কেউ পড়ে নিতে পারতেন।
          */
         return back()->with('recovery_codes', $codes);
+    }
+
+    /**
+     * ⭐ নতুন আটটা ব্যাকআপ কোড — পুরনো সব বাতিল (প্রোফাইল › আমার ডিভাইস, লগইনের নমুনা ৭ ডিসেম্বর ২০২৬, পর্দা ২৭)।
+     *
+     * ⛔ পাসওয়ার্ড আবার চাওয়া — বন্ধ করার একই কারণে: খোলা কম্পিউটারের সামনে বসা কেউ নতুন কোড বানিয়ে নিলে তাঁর হাতে দ্বিতীয়
+     * ধাপ চলে যেত। কোডগুলো দেখায় লগইনের কার্ড (পর্দা ১০) — একবারই।
+     */
+    public function codes(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['password' => ['required', 'string']]);
+
+        if (! Hash::check($data['password'], $request->user()->password)) {
+            return back()->withErrors(['codes_password' => __('auth.password_wrong')]);
+        }
+
+        $codes = $this->mfa->newCodes($request->user());
+
+        if ($codes === null) {
+            return redirect()->route('mfa');
+        }
+
+        app(AuditEngine::class)->recordAction($request->user(), 'two_step_codes_renewed');
+
+        return redirect()->route('mfa')->with('recovery_codes', $codes);
     }
 
     /**

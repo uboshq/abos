@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Assistant\Support;
+namespace App\Core\Support;
 
 /**
  * ⓘ ব্রাউজারের লম্বা লেখা (User-Agent) থেকে মানুষের পড়ার মতো নাম — "Chrome · Windows", "ABOS অ্যাপ · Android"।
  * ⓘ পুরো লেখাটা খাতায় থাকে, পাতায় সারির ওপর ধরলে দেখা যায় — এখানে কেবল ছোট নাম।
+ * ⓘ কোরে (৮ ডিসেম্বর ২০২৬): লগইনের কার্ড, QR আর শেষ প্রবেশের লাইনও এটা পড়ে — কোর কোনো মডিউলের নাম জানে না
+ *   ([[BoundariesTest]]), তাই আগের `Assistant\Support\Device` এখানে সরল, লেখাগুলো `core.device.*`-এ।
  */
 final class Device
 {
@@ -15,7 +17,7 @@ final class Device
         $ua = (string) $agent;
 
         if ($ua === '' && $channel === 'system') {
-            return (string) __('assistant::audit.system');
+            return (string) __('core.device.system');
         }
 
         if ($ua === '') {
@@ -24,14 +26,14 @@ final class Device
 
         $app = $channel === 'app' || str_contains($ua, 'Dart/') || str_contains($ua, 'okhttp') || str_contains($ua, 'ABOS');
         $browser = match (true) {
-            $app => (string) __('assistant::audit.app'),
+            $app => (string) __('core.device.app'),
             str_contains($ua, 'Edg/') => 'Edge',
             str_contains($ua, 'OPR/') => 'Opera',
             str_contains($ua, 'SamsungBrowser') => 'Samsung',
             str_contains($ua, 'Firefox/') => 'Firefox',
             str_contains($ua, 'Chrome/') => 'Chrome',
             str_contains($ua, 'Safari/') => 'Safari',
-            default => (string) __('assistant::audit.browser'),
+            default => (string) __('core.device.browser'),
         };
         $os = match (true) {
             str_contains($ua, 'Android') => 'Android',

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 /** Core strings, English. Every key here must also exist in lang/bn/core.php — rule 9. */
 return [
+    // ⓘ যন্ত্রের ছোট নাম ([[Device]], কোরে, ৮ ডিসেম্বর ২০২৬)
+    'device' => ['system' => 'Night job (system)', 'app' => 'ABOS app', 'browser' => 'Browser'],
     'band' => [
         'process' => 'Where the papers stand',
     ],

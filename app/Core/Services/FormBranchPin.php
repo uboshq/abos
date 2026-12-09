@@ -93,7 +93,9 @@ final class FormBranchPin
      * শাখাহীন `*.store` — উপরের শাখা কখনো পড়ে না: সংযুক্তি নিজের কাগজের (আর ফাইল বোতামে আবার যায় না), তালিকার
      * সংরক্ষিত দৃশ্য মানুষের নিজের।
      */
-    public const BRANCHLESS = ['attachment.store', 'views.store'];
+    // ⓘ `passkey.store` — নিজের আঙুল/মুখের চাবি, কোনো শাখার কাগজ নয়; JSON ডাকে শাখার ছাপ থাকে না, তাই "সব শাখা" বা যেকোনো
+    //    শাখায় ৪০৯ পেত (demo, ৮ ডিসেম্বর ২০২৬, লগইনের নমুনা পর্দা ২৭)
+    public const BRANCHLESS = ['attachment.store', 'views.store', 'passkey.store'];
 
     /**
      * ⛔ নতুন কাগজ বানায় বা টাকা নাড়ায়, অথচ নাম `*.store` নয় — হাতে দেখা তালিকা, ঢিলা ছাঁচ নয় (ec, ১৯ অক্টোবর ২০২৬)।
@@ -234,6 +236,6 @@ final class FormBranchPin
     {
         $branch = $branchId === null ? null : Branch::acrossAllCompanies()->whereKey($branchId)->first();
 
-        return $branch?->name() ?? __('core.branch_pin.no_branch');
+        return $branch instanceof Branch ? $branch->name() : __('core.branch_pin.no_branch');
     }
 }

@@ -593,7 +593,19 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⓘ ৫৯৪ → ৫৯৫ (৮ ডিসেম্বর ২০২৬, fe/si-standalone ধাপ ৯ — পরিকল্পনার গ-৫ ডিপোর মজুদ, নমুনা v6 পর্দা ২৭ "POST মজুদ"; মালিকের স্থায়ী
     //   অনুমতিতে সমন্বয়কের ok, মালিককে জানানো): +১ EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD `api.sales_intel.ext.stock.store` — একই
     //   বাইরের দরজা, নিজের API চাবি, scope stock; ডিপোর চাবিতে কেবল নিজের ডিপো।
-    private const CEILING = 595;
+    //   ⓘ লগইনের নতুন নকশা, ধাপ ক–চ (fe/login-v2, মালিকের ok ৮ ডিসেম্বর ২০২৬: "হ্যাঁ, ৬২৭ করো"): ৫৮১ + ৪৬ = ৬২৭ —
+    //   +১৪ OPEN_TO_THE_WORLD (লগইনের আগের দরজা: কোড, পাসকি, QR), +১৫ ANY_SIGNED_IN_USER (নিজের ডিভাইস, পাসকি, ব্যাকআপ কোড, idle,
+    //   QR-এর ফোন), +১৫ শাখার ছাপের EXCLUDED (লগইনের ধাপ, কাগজ নয়), +২ EveryChangeableRowRemembersWhoChangedItTest::EXEMPT
+    //   ⓘ নিষ্ক্রিয়তার মিনিট নিজে বাছা (মালিক, ৮ ডিসেম্বর ২০২৬; সমন্বয়কের ok, মালিকের দেওয়া ক্ষমতায় "যদি লাগে যা ভালো মনে হয় তা করো"):
+    //   ৬২৭ + ২ = ৬২৯ — একটাই দরজা `me.idle` (নিজের একটা সেটিং): +১ ANY_SIGNED_IN_USER, +১ শাখার ছাপের EXCLUDED (লগইনের পরের ধাপ, কাগজ নয়)
+    // ⭐ ৬২৯ → ৬৩৬ (+৭) — লগইনের নতুন সাত দরজা, EveryRouteIsGuardedTest-এ প্রতিটার নিজের কারণসহ: login.sso, login.sso.back,
+    //   me.sso.link, me.sso.unlink, api.auth.pin.store, api.auth.pin.check, api.auth.pin.destroy (Google · Microsoft · SSO ·
+    //   অ্যাপ PIN, মালিকের আদেশ ৮ ডিসেম্বর ২০২৬); ceiling 629→636, coordinator OK 8 Dec (owner delegation)
+    // ⭐ ৬৩৬ → ৬৩৮ (+২) — EveryNewPaperFormCarriesItsBranchTest::EXCLUDED-এ login.sso আর me.sso.link (দুটোই কাগজ নয়; login.code ও
+    //   me.idle-এর একই ধাঁচ); ceiling 636→638, coordinator OK 8 Dec (owner delegation)
+    // ⓘ ৬৩৮ + ১৪ = ৬৫২ (৯ ডিসেম্বর ২০২৬, demo/9dec-login-এ demo/8dec-b আর fe/login-v2 মেলানো): দুই শাখাই main-এর ৫৮১ থেকে গুনেছিল —
+    //   demo-র দিকের +১৪ (৫৮১ → ৫৯৫, si-connect/si-standalone) + login-এর দিকের +৫৭ (৫৮১ → ৬৩৮); নতুন ছাড় নেই।
+    private const CEILING = 652;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
