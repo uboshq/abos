@@ -85,10 +85,10 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
     {
         $offer = $this->offer('1');
 
-        $found = $this->postJson(route('sales.pos.offers'), [
+        $found = $this->getJson(route('sales.pos.offers', [
             'warehouse_id' => $this->warehouse->id,
             'lines' => [['product_id' => $this->product->id, 'qty' => '3', 'rate' => '150']],
-        ])->assertOk()->json('lines');
+        ]))->assertOk()->json('lines');
 
         $this->assertCount(1, $found);
         $this->assertSame([(int) $offer->id], array_column($found[0], 'id'), '⛔ খাটা অফার চিপে নেই');
@@ -134,9 +134,9 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
         $offer = $this->offer('1');
         app(SettingsService::class)->set('promotion.enabled', false);
 
-        $found = $this->postJson(route('sales.pos.offers'), [
+        $found = $this->getJson(route('sales.pos.offers', [
             'lines' => [['product_id' => $this->product->id, 'qty' => '3', 'rate' => '150']],
-        ])->assertOk()->json('lines');
+        ]))->assertOk()->json('lines');
         $this->assertSame([[]], $found, '⛔ প্রচার বন্ধ, তবু চিপে অফার');
 
         $this->post(route('sales.pos.checkout', ['counter' => 1]), $this->form([(int) $offer->id], '405', 'test-off'))
@@ -158,16 +158,16 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
     {
         $this->coupon('SAVE10', 1);
 
-        $found = $this->postJson(route('sales.pos.coupon'), [
+        $found = $this->getJson(route('sales.pos.coupon', [
             'code' => ' save10 ',
             'lines' => [['product_id' => $this->product->id, 'qty' => '3', 'rate' => '150']],
-        ])->assertOk()->json();
+        ]))->assertOk()->json();
         $this->assertSame(0, bccomp((string) $found['lines'][0], '45', 4), '⛔ কুপনের ছাড় 450-এর 10% = 45 নয়');
 
-        $this->postJson(route('sales.pos.coupon'), [
+        $this->getJson(route('sales.pos.coupon', [
             'code' => 'NOPE',
             'lines' => [['product_id' => $this->product->id, 'qty' => '3', 'rate' => '150']],
-        ])->assertStatus(422);
+        ]))->assertStatus(422);
     }
 
     /** ⭐ কুপন বিলের সারিতে: হাতে 450 − 45 = 405; ব্যবহার লেখা; একবারের কুপন দ্বিতীয় বিলে খাটে না */
@@ -201,10 +201,10 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
         $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '450', 'test-earn'), 'customer_id' => $customer->id])->assertSessionHasNoErrors();
         $this->assertSame(0, bccomp($ledger->balance((int) $customer->id), '50', 4), '⛔ নামের বিলে পয়েন্ট জমেনি');
 
-        $screen = $this->postJson(route('sales.pos.offers'), [
+        $screen = $this->getJson(route('sales.pos.offers', [
             'customer_id' => $customer->id,
             'lines' => [['product_id' => $this->product->id, 'qty' => '3', 'rate' => '150']],
-        ])->assertOk()->json('points');
+        ]))->assertOk()->json('points');
         $this->assertSame(0, bccomp((string) $screen['points'], '50', 4), '⛔ পর্দায় ব্যালান্স নেই');
         $this->assertSame(0, bccomp((string) $screen['earn'], '50', 4), '⛔ পর্দায় "এই বিলে জমবে" নেই');
 
@@ -233,7 +233,14 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
     public function test_an_offer_bill_waits_for_the_owner_and_earns_no_points_until_signed(): void
     {
         $offer = $this->offer('1');
-        $this->offer('1', PromotionType::QUANTITY_SLAB, 'PROM-POS-PTS', BenefitKind::POINTS, '50');
+        $points = $this->offer('1', PromotionType::QUANTITY_SLAB, 'PROM-POS-PTS', BenefitKind::POINTS, '50');
+
+        // ⓘ দুটোই "সেরাটা একা" হলে ইঞ্জিন একটাই রাখে — এখানে দুটো একসাথে খাটে (অফারের নিজের ঘোষণা, [[PromotionCombines::ADDS]])
+        foreach ([$offer, $points] as $each) {
+            $each->combines = PromotionCombines::ADDS;
+            $each->save();
+        }
+
         $customer = Customer::query()->whereKeyNot((int) app(SettingsService::class)->get('sales.walkin_customer_id', 0))->firstOrFail();
         $ledger = app(LoyaltyLedger::class);
         $unsigned = array_diff_key($this->form([(int) $offer->id], '405', 'test-wait'), ['approver_email' => 1, 'approver_password' => 1]);

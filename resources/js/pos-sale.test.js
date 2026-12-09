@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pos } from './pos.js'
+import { cartUrl, pos } from './pos.js'
 
 // ⭐ কাউন্টারে বিক্রি — নমুনার পর্দা ২-এর হাতে মেলানো বিল (মালিকের ok, ৮ ডিসেম্বর ২০২৬; শেষ যাচাই)।
 // ⓘ চা 2×230 − ছাড় 46 · বিস্কুট 3×20 · সাবান 85 · চিনি ওজনে 1.25×135 = 168.75 (পয়সাসহ) · দুধ 2×100 · চাল 420 · ডিম 2×52 · কেচাপ 190
@@ -392,5 +392,25 @@ describe('points come off the grand total at the balance rate', () => {
         c.pointsInput = '5000'
         expect(c.pointsTaka).toBe(450)
         expect(c.total).toBe(0)
+    })
+})
+
+describe('offers and coupon are asked by GET with the cart in the address', () => {
+    const doc = { querySelector: (q) => ({ '[name=customer_id]': { value: '9' }, '[name=warehouse_id]': { value: '' } })[q] }
+
+    it('puts each line, the typed code and the customer in the query; an empty field is left out', () => {
+        const url = new URL(cartUrl('/sales/pos/coupon', { code: 'EID10' }, [{ id: 4, qty: '1.25', rate: '135' }], doc))
+        expect(url.pathname).toBe('/sales/pos/coupon')
+        expect(url.searchParams.get('code')).toBe('EID10')
+        expect(url.searchParams.get('customer_id')).toBe('9')
+        expect(url.searchParams.has('warehouse_id')).toBe(false)
+        expect(url.searchParams.get('lines[0][product_id]')).toBe('4')
+        expect(url.searchParams.get('lines[0][qty]')).toBe('1.25')
+        expect(url.searchParams.get('lines[0][rate]')).toBe('135')
+    })
+
+    it('an empty cart asks with no lines at all', () => {
+        const url = new URL(cartUrl('/sales/pos/offers', {}, [], doc))
+        expect([...url.searchParams.keys()].some((k) => k.startsWith('lines'))).toBe(false)
     })
 })

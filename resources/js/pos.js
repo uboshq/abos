@@ -13,6 +13,26 @@ import { kickDrawer, readWeight, weighOnce } from './pos-devices.js'
 
 const FAV = '\u0000fav';
 
+/**
+ * ⭐ অফার আর কুপনের দাম জিজ্ঞেসের ঠিকানা — কার্টটা query-তে (`lines[0][product_id]=…`), কারণ জিজ্ঞেসটা কিছু লেখে না (GET)।
+ * গ্রাহক আর গুদাম পর্দার ফর্ম থেকে; ফাঁকা ঘর যায় না।
+ */
+export function cartUrl(base, extra, lines, doc = globalThis.document) {
+    const url = new URL(base, globalThis.location?.href || 'http://localhost/');
+    const put = (k, v) => { if (v !== null && v !== undefined && String(v) !== '') url.searchParams.append(k, String(v)); };
+
+    Object.entries(extra || {}).forEach(([k, v]) => put(k, v));
+    put('customer_id', doc?.querySelector?.('[name=customer_id]')?.value);
+    put('warehouse_id', doc?.querySelector?.('[name=warehouse_id]')?.value);
+    lines.forEach((l, i) => {
+        put(`lines[${i}][product_id]`, l.id);
+        put(`lines[${i}][qty]`, l.qty);
+        put(`lines[${i}][rate]`, l.rate);
+    });
+
+    return url.toString();
+}
+
 export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {} } = {}) {
     return {
         catalogue,
@@ -363,15 +383,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             }
 
             try {
-                const response = await fetch(urls.offers, {
-                    method: 'POST',
-                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': urls.csrf || '', 'X-Requested-With': 'XMLHttpRequest' },
+                const response = await fetch(cartUrl(urls.offers, {}, asked), {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin',
-                    body: JSON.stringify({
-                        customer_id: document.querySelector('[name=customer_id]')?.value || null,
-                        warehouse_id: document.querySelector('[name=warehouse_id]')?.value || null,
-                        lines: asked.map((l) => ({ product_id: l.id, qty: String(l.qty), rate: String(l.rate) })),
-                    }),
                 });
 
                 if (!response.ok) {
@@ -421,16 +435,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             }
 
             try {
-                const response = await fetch(urls.coupon, {
-                    method: 'POST',
-                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': urls.csrf || '', 'X-Requested-With': 'XMLHttpRequest' },
+                const response = await fetch(cartUrl(urls.coupon, { code: typed }, asked), {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin',
-                    body: JSON.stringify({
-                        code: typed,
-                        customer_id: document.querySelector('[name=customer_id]')?.value || null,
-                        warehouse_id: document.querySelector('[name=warehouse_id]')?.value || null,
-                        lines: asked.map((l) => ({ product_id: l.id, qty: String(l.qty), rate: String(l.rate) })),
-                    }),
                 });
                 const body = await response.json().catch(() => ({}));
 
@@ -977,6 +984,15 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const p = this.pointsInfo ? Number(this.pointsInfo.points) : 0;
 
             return p > 0 ? Number(this.pointsInfo.worth) / p : 0;
+        },
+
+        /** ⓘ পর্দার শর্ত getter-এ — Alpine CSP বাঁধনে `Number()` ডাকা যায় না (NoAlpineBindingCallsAGlobalTest) */
+        get pointsCanSpend() {
+            return this.pointsInfo !== null && Number(this.pointsInfo.points) > 0;
+        },
+
+        get pointsWillEarn() {
+            return this.pointsInfo !== null && Number(this.pointsInfo.earn) > 0;
         },
 
         get pointsTaka() {

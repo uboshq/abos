@@ -76,8 +76,9 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::post('/shift/{shift}/drawer', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'drawer'])->whereNumber('shift')->name('drawer');
         Route::post('/', [PosController::class, 'checkout'])->name('checkout');
         Route::get('/lookup', [PosController::class, 'lookup'])->name('lookup');
-        Route::post('/offers', [PosController::class, 'offers'])->name('offers');
-        Route::post('/coupon', [PosController::class, 'coupon'])->name('coupon');
+        // ⓘ কেবল দাম জিজ্ঞেস — কিছু লেখে না, তাই GET (কার্টটা query-তে); বসে বিল পাকা হওয়ার সময়
+        Route::get('/offers', [PosController::class, 'offers'])->name('offers');
+        Route::get('/coupon', [PosController::class, 'coupon'])->name('coupon');
 
         /*
          * কাউন্টারে ধরে রাখা বিল — ক্রেতা টাকা আনতে গেছেন।

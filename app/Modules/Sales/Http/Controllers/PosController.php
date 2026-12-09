@@ -661,7 +661,7 @@ class PosController extends Controller implements HasMiddleware
             'lines.*.rate' => ['required', 'numeric', 'gt:0'],
         ]);
 
-        $customer = filled($data['customer_id'] ?? null) ? Customer::query()->find((int) $data['customer_id']) : null;
+        $customer = filled($data['customer_id'] ?? null) ? Customer::query()->inViewedBranch()->find((int) $data['customer_id']) : null;
         $lines = array_map(fn (array $l) => [
             'product_id' => (int) $l['product_id'],
             'qty' => Money::of($l['qty']),
@@ -694,7 +694,7 @@ class PosController extends Controller implements HasMiddleware
             'lines.*.rate' => ['required', 'numeric', 'gt:0'],
         ]);
 
-        $customer = filled($data['customer_id'] ?? null) ? Customer::query()->find((int) $data['customer_id']) : null;
+        $customer = filled($data['customer_id'] ?? null) ? Customer::query()->inViewedBranch()->find((int) $data['customer_id']) : null;
         $lines = array_map(fn (array $l) => [
             'product_id' => (int) $l['product_id'],
             'qty' => Money::of($l['qty']),

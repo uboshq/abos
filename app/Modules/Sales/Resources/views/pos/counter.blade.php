@@ -293,12 +293,12 @@
                 {{-- ⭐ পয়েন্ট — নামের ক্রেতার ব্যালান্স, খরচ, আর এই বিলে কত জমবে (নমুনা) --}}
                 <div class="pos-points tabular-nums" x-show="pointsInfo !== null" x-cloak>
                     <p x-text="pointsInfo ? @js(__('sales::counter.points_have', ['points' => '__P__', 'worth' => '__W__'])).replace('__P__', qty(pointsInfo.points)).replace('__W__', money(pointsInfo.worth)) : ''"></p>
-                    <label class="pos-field-row" x-show="pointsInfo && Number(pointsInfo.points) > 0">{{ __('sales::counter.points_spend') }}
+                    <label class="pos-field-row" x-show="pointsCanSpend">{{ __('sales::counter.points_spend') }}
                         <input type="number" name="points" min="0" step="1" inputmode="numeric" autocomplete="off" x-model="pointsInput"
-                               :max="pointsInfo ? pointsInfo.points : 0" :disabled="!pointsInfo || Number(pointsInfo.points) <= 0">
+                               :max="pointsInfo ? pointsInfo.points : 0" :disabled="!pointsCanSpend">
                     </label>
                     <p class="pos-hint" x-show="pointsTaka > 0" x-text="'−৳' + money(pointsTaka)"></p>
-                    <p class="pos-save" x-show="pointsInfo && Number(pointsInfo.earn) > 0"
+                    <p class="pos-save" x-show="pointsWillEarn"
                        x-text="pointsInfo ? @js(__('sales::counter.points_earn', ['points' => '__E__'])).replace('__E__', qty(pointsInfo.earn)) : ''"></p>
                 </div>
 
