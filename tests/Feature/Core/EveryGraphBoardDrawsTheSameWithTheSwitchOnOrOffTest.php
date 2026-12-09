@@ -26,7 +26,8 @@ use Tests\TestCase;
  *   · সিস্টেম প্রশাসন — ছয়টার পাঁচটা কার্ডই নেই; নিরীক্ষা — চারটা ফাঁকা বা নেই
  *
  * দাবি (মালিকের OK, ৯ ডিসেম্বর ২০২৬ — দাবি ঘষে-মাজা, আলগা নয়): প্রতিটা বোর্ডে
- *   ১. সুইচ বন্ধের প্রতিটা কার্ড সুইচ চালুতেও আছে, একই আপেক্ষিক ক্রমে (চালু ⊇ বন্ধ);
+ *   ১. সুইচ বন্ধের প্রতিটা কার্ড সুইচ চালুতেও আছে, চার্টগুলো একই আপেক্ষিক ক্রমে (চালু ⊇ বন্ধ; "এক নজরে" প্রথম পর্দার শেষে বসে, তাই
+ *      তার জায়গা কার্ডের সংখ্যায় সরে — Mac swt, ৯ ডিসেম্বর ২০২৬: হিসাবের বোর্ড);
  *   ২. দুই অবস্থার একই কার্ড ফাঁকা হলে দুই অবস্থাতেই ফাঁকা — ফাঁকা কেবল তথ্য না থাকলে, সুইচের জন্য নয়;
  *   ৩. চালুতে বাড়তি কার্ড কেবল নিজের রূপের বোর্ড যা তুলে আনে ([[DashboardDefinition::onOwnBoard()]], মালিক ৭–৮ ডিসেম্বর:
  *      ৮/১২ চার্ট) — বাকি সূচকের "এক নজরে", বাকি চার্ট আর "নাম + অঙ্ক" তালিকা; বাড়তি শিরোনামগুলো **হুবহু** সংজ্ঞা থেকে গোনা
@@ -76,8 +77,11 @@ final class EveryGraphBoardDrawsTheSameWithTheSwitchOnOrOffTest extends TestCase
 
             // ১. চালু ⊇ বন্ধ, একই আপেক্ষিক ক্রমে
             $this->assertSame([], array_values(array_diff(array_keys($off), array_keys($on))), "⛔ {$module}: সুইচ চালুতে বন্ধের কার্ড নেই।");
-            $this->assertSame(array_keys($off), array_values(array_filter(array_keys($on), fn (string $t): bool => array_key_exists($t, $off))),
-                "⛔ {$module}: দুই অবস্থার কার্ড অন্য ক্রমে।");
+            // ⓘ "এক নজরে" (`kpis`) কার্ড নিজের রূপে প্রথম পর্দার শেষে বসে (মালিক, ৮ ডিসেম্বর ২০২৬; [[dashboard.viz-board]]) — চালুতে কার্ড
+            //   বেশি হলে প্রথম পর্দার শেষটাও সরে, তাই ক্রম মাপা হয় চার্টের; "এক নজরে" থাকা আর ফাঁকা হওয়া নিচে আর উপরে মাপা
+            $charts = fn (array $titles): array => array_values(array_filter($titles, fn (string $t): bool => ! str_starts_with($t, (string) __('core.viz.glance'))));
+            $this->assertSame($charts(array_keys($off)), $charts(array_values(array_filter(array_keys($on), fn (string $t): bool => array_key_exists($t, $off)))),
+                "⛔ {$module}: দুই অবস্থার চার্ট অন্য ক্রমে।");
 
             // ২. একই কার্ড, একই ফাঁকা
             $this->assertSame($off, array_intersect_key($on, $off), "⛔ {$module}: কোনো কার্ড এক অবস্থায় ফাঁকা, অন্যটায় ভরা — অঙ্ক সুইচ দেখছে।");
