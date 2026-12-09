@@ -45,10 +45,11 @@ final class ScaleBarcode
     {
         return self::parse(
             $scanned,
-            (string) $this->settings->get(self::PREFIX, '2'),
-            (int) $this->settings->get(self::CODE_DIGITS, 6),
-            (string) $this->settings->get(self::VALUE, 'weight'),
-            (int) $this->settings->get(self::DECIMALS, 3),
+            // ⓘ ডিফল্ট একটাই জায়গায় — [[Pos module.php]]-এর সেটিং-তালিকা (2 · 6 · weight · 3)। সেটিং না পেলে 0/'' → কিছুই পড়া হয় না (ভুল ওজনের চেয়ে "পাওয়া গেল না" ভালো)
+            (string) $this->settings->get(self::PREFIX),
+            (int) $this->settings->get(self::CODE_DIGITS),
+            (string) $this->settings->get(self::VALUE),
+            (int) $this->settings->get(self::DECIMALS),
         );
     }
 
@@ -94,10 +95,16 @@ final class ScaleBarcode
     /** EAN-13 যাচাই অঙ্ক — প্রথম ১২ অঙ্ক থেকে (ডান থেকে বিজোড় ঘরে ×3) */
     public static function checkDigit(string $twelve): int
     {
+        // ⛔ ঠিক ১২টা অঙ্ক — ১৩ অঙ্কের পুরো কোড বা অক্ষর দিলে চুপচাপ ভুল যাচাই নয়, সোজা থামা
+        if (preg_match('/^\d{12}$/', $twelve) !== 1) {
+            throw new \InvalidArgumentException('A check digit is computed from exactly 12 digits.');
+        }
+
         $sum = 0;
 
         for ($i = 0; $i < 12; $i++) {
-            $sum += (int) $twelve[$i] * ($i % 2 === 0 ? 1 : 3);
+            // ⓘ অঙ্কের মান = অক্ষরের সংকেত − '0'-এর সংকেত (উপরে শুধু অঙ্ক নিশ্চিত)
+            $sum += (ord($twelve[$i]) - 48) * ($i % 2 === 0 ? 1 : 3);
         }
 
         return (10 - $sum % 10) % 10;
