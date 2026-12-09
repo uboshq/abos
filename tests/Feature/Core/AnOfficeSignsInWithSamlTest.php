@@ -13,7 +13,6 @@ use App\Models\UserSsoLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
-use OneLogin\Saml2\Utils;
 use RobRichards\XMLSecLibs\XMLSecurityDSig;
 use RobRichards\XMLSecLibs\XMLSecurityKey;
 use Tests\Concerns\WorksInACompany;
@@ -147,8 +146,22 @@ final class AnOfficeSignsInWithSamlTest extends TestCase
 
         if (($o['sign'] ?? true) === true) {
             $pair = $o['pair'] ?? self::idp();
-            $signed = Utils::addSign($assertion, $pair['key'], $pair['cert'], XMLSecurityKey::RSA_SHA256, XMLSecurityDSig::SHA256);
-            $assertion = (string) preg_replace('/^<\?xml[^>]*>\s*/', '', $signed);
+            // ⓘ Utils::addSign সই বসায় প্রথম ঘরের আগে (Issuer-এর আগে) — Assertion-এ XSD চায় Issuer, তারপর Signature
+            //   (Mac, ১০ ডিসেম্বর ২০২৬: "Not match the saml-schema-protocol-2.0.xsd")। তাই আসল IdP-র মতো সই হাতে, Issuer-এর পরে।
+            $dom = new \DOMDocument();
+            $dom->loadXML($assertion);
+            $root = $dom->documentElement;
+            $dsig = new XMLSecurityDSig();
+            $dsig->setCanonicalMethod(XMLSecurityDSig::EXC_C14N);
+            $dsig->addReferenceList([$root], XMLSecurityDSig::SHA256,
+                ['http://www.w3.org/2000/09/xmldsig#enveloped-signature', XMLSecurityDSig::EXC_C14N], ['id_name' => 'ID', 'overwrite' => false]);
+            $key = new XMLSecurityKey(XMLSecurityKey::RSA_SHA256, ['type' => 'private']);
+            $key->loadKey($pair['key'], false);
+            $dsig->sign($key);
+            $dsig->add509Cert($pair['cert'], true);
+            $issuer = $root->getElementsByTagNameNS('urn:oasis:names:tc:SAML:2.0:assertion', 'Issuer')->item(0);
+            $dsig->insertSignature($root, $issuer?->nextSibling);
+            $assertion = (string) $dom->saveXML($root);
         }
 
         $response = '<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" '
@@ -286,7 +299,7 @@ final class AnOfficeSignsInWithSamlTest extends TestCase
     {
         // ⓘ একই IdP-র একই NameID — কিন্তু জোড়াটা অন্য কোম্পানিতে, অন্য মানুষের
         $other = User::factory()->create(['email' => 'rahim@other.test', 'login_id' => 'rahim', 'password' => self::PASSWORD, 'is_active' => true]);
-        $otherCompany = $this->putInACompany($other);
+        $otherCompany = $this->putInACompany($other, 'LGN2');
         auth()->logout();
         $this->linkAs($other, $otherCompany);
 
@@ -299,7 +312,7 @@ final class AnOfficeSignsInWithSamlTest extends TestCase
     public function test_an_answer_sent_to_another_companys_acs_is_refused(): void
     {
         $other = User::factory()->create(['email' => 'rahim@other.test', 'login_id' => 'rahim', 'password' => self::PASSWORD, 'is_active' => true]);
-        $otherCompany = $this->putInACompany($other);
+        $otherCompany = $this->putInACompany($other, 'LGN2');
         $this->samlApp($otherCompany, self::strangerIdp()['cert']);
         auth()->logout();
         $this->linkAs($this->user, $this->company);

@@ -223,8 +223,8 @@ final class SingleSignOn
 
         $request->session()->put(self::SESSION, ['state' => $state, 'company' => $companyId, 'provider' => $provider]);
 
-        if ($samlTrip !== null || $endpoints === null) {
-            return $samlTrip['url'] ?? null;
+        if ($samlTrip !== null) {
+            return $samlTrip['url'];
         }
 
         return $endpoints['authorize'].'?'.http_build_query([
@@ -283,10 +283,6 @@ final class SingleSignOn
             }
 
             $who = $this->exchange($app, $waiting, $code);
-        }
-
-        if ($app === null) {
-            return $base + ['error' => 'off'];
         }
 
         if ($who === null) {
