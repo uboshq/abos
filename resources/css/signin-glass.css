@@ -385,6 +385,8 @@ html.sig-dark .sig-card .sig-facts dd, html.sig-dark .sig-card .sig-pick-n span 
 .sig-sso-box { margin-top: 16px; padding: 12px 20px 14px; border-top: 1px solid var(--sig-line); font-size: 13.5px; }
 .sig-sso-box .sig-board-note { margin-inline: 0; }
 .sig-sso-box .sig-codes-new { margin-top: 10px; }
+/* ⓘ উপরের ভাসমান বোতাম (নিচ ৬০px) fixed — Tab-এ নামতে থাকলে কেন্দ্রের ঘর যেন ওদের নিচে না লুকায় (web-design-guidelines, ৯ ডিসেম্বর ২০২৬) */
+.sig-board :is(a, button, input, summary) { scroll-margin-top: 72px; }
 .sig-sso-box h2 { font-size: 14.5px; font-weight: 600; color: var(--sig-ink); }
 .sig-sso-list { margin: 8px 0 4px; padding: 0; list-style: none; }
 .sig-sso-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--sig-line); }
