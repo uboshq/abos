@@ -192,9 +192,10 @@ final class MeDevicesController extends Controller
             ->keyBy('device_id');
 
         // ⚠️ সংখ্যার মতো deviceId-কে PHP চাবিতে int বানায় — তাই এখানে আবার লেখা-রূপে
-        return $byDevice->map(function (Collection $pair, int|string $device) use ($user, $phones): array {
+        $rows = [];
+
+        foreach ($byDevice as $device => $pair) {
             $device = (string) $device;
-            /** @var string $id */
             $id = substr(hash_hmac('sha256', $user->id.'|'.$device, (string) config('app.key')), 0, 32);
             $phone = $phones->get($device);
 
@@ -202,7 +203,7 @@ final class MeDevicesController extends Controller
             $last = $used ?? $pair->pluck('created_at')->filter()->max();
             $first = $pair->pluck('created_at')->filter()->min();
 
-            return [
+            $rows[] = [
                 'id' => $id,
                 'device' => $device,
                 'name' => $this->nameOf($phone?->platform, $phone?->app_version, $id),
@@ -215,7 +216,9 @@ final class MeDevicesController extends Controller
                 // ⚠️ নবায়নে জোড়া নতুন হয়, তাই এটা "শেষ লগইন বা নবায়ন" — প্রথম লগইনের দিন কোথাও লেখা নেই (মাইগ্রেশন ছাড়া)
                 'created_at' => $first instanceof Carbon ? $first : null,
             ];
-        })->values();
+        }
+
+        return collect($rows);
     }
 
     private function deviceIn(string $name): ?string
