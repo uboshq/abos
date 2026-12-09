@@ -233,7 +233,7 @@ final class PhonePaperApiController extends Controller
                         'decision' => (string) $d->decision,
                         'decision_label' => __('approval::status.'.$d->decision),
                         'remarks' => $d->remarks,
-                        'at' => $d->decided_at === null ? null : DateFormat::formatWithTime($d->decided_at),
+                        'at' => DateFormat::formatWithTime($d->decided_at), // ⓘ decided_at কখনো খালি নয় (approval_decisions NOT NULL)
                     ])->all(),
                     'can_sign' => $canSign,
                     'approval_id' => $canSign ? (string) $a->public_id : null,

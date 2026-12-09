@@ -341,8 +341,8 @@ final class ApprovalInbox
          * হত **দুই সইয়ের মাঝের ফাঁক** — অর্থাৎ যে ধাপে কিছু দিন
          * কেউ তাকাননি, সেটাই সবচেয়ে ছোট দেখাত।
          */
+        // ⓘ decided_at কখনো খালি নয় (approval_decisions NOT NULL), তাই আলাদা ছাঁকনি লাগে না।
         $endOfLevel = $approval->decisions
-            ->filter(fn ($d) => $d->decided_at !== null)
             ->groupBy('level')
             ->map(fn ($rows) => $rows->max('decided_at'))
             ->sortKeys();

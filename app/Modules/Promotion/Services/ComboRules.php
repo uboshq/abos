@@ -107,7 +107,7 @@ final class ComboRules
         }
 
         $goodsScope = $offer->scopes()->get()
-            ->contains(fn ($s) => $s->kind instanceof ScopeKind && $s->kind->isAboutTheGoods());
+            ->contains(fn ($s) => $s->kind->isAboutTheGoods()); // ⓘ kind সবসময় ScopeKind (casts, NOT NULL)
 
         if ($goodsScope) {
             throw ValidationException::withMessages([

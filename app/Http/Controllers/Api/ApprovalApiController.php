@@ -360,6 +360,7 @@ final class ApprovalApiController extends Controller
             ->orderByDesc('id')
             ->cursorPaginate((int) ($validated['limit'] ?? self::DEFAULT_LIMIT));
 
+        /** @var \Illuminate\Support\Collection<int, Approval> $approvals */
         $approvals = collect($page->items());
         $facts = app(ApprovalFacts::class)->of($approvals, false);
         $documents = $this->documentsOf($approvals);

@@ -275,7 +275,7 @@ class VoucherPrintController extends Controller implements HasMiddleware
             'step' => (string) $d->level,
             'name' => (string) ($d->user?->name ?? ''),
             'decision' => (string) __('accounts::vx.decision.'.$d->decision),
-            'at' => $d->decided_at === null ? '' : $d->decided_at->format('d/m/Y h:i A'),
+            'at' => $d->decided_at->format('d/m/Y h:i A'), // ⓘ decided_at কখনো খালি নয় (approval_decisions NOT NULL)
             'remarks' => (string) ($d->remarks ?? ''),
         ])->values()->all();
     }
