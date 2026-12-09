@@ -103,7 +103,7 @@ final class ThePhoneSignsInWithGoogleOrMicrosoftTest extends TestCase
     }
 
     /** @return array<string, string> */
-    private static function query(string $appUrl): array
+    private static function returnQuery(string $appUrl): array
     {
         parse_str((string) parse_url($appUrl, PHP_URL_QUERY), $q);
 
@@ -128,7 +128,7 @@ final class ThePhoneSignsInWithGoogleOrMicrosoftTest extends TestCase
         $back = $this->browserTrip($pkce['challenge']);
 
         $this->assertStringStartsWith(SingleSignOn::APP_SCHEME.':/sso?', $back);
-        $q = self::query($back);
+        $q = self::returnQuery($back);
         $this->assertSame('google', $q['provider']);
         // ⛔ ফোনের browser-এ কেউ ঢোকেন না
         $this->assertGuest();
@@ -146,7 +146,7 @@ final class ThePhoneSignsInWithGoogleOrMicrosoftTest extends TestCase
     public function test_the_ticket_opens_only_with_the_apps_verifier_on_the_same_phone_and_within_five_minutes(): void
     {
         $pkce = self::pkce();
-        $q = self::query($this->browserTrip($pkce['challenge']));
+        $q = self::returnQuery($this->browserTrip($pkce['challenge']));
 
         // ⛔ scheme দখল করা অন্য অ্যাপ — টিকিট আছে, verifier নেই
         $this->exchange($q['code'], self::pkce()['verifier'])->assertStatus(401);
@@ -157,7 +157,7 @@ final class ThePhoneSignsInWithGoogleOrMicrosoftTest extends TestCase
 
         // ⓘ পাঁচ মিনিটের বেশি পুরনো
         $pkce = self::pkce();
-        $q = self::query($this->browserTrip($pkce['challenge']));
+        $q = self::returnQuery($this->browserTrip($pkce['challenge']));
         $this->travel(SingleSignOn::TICKET_MINUTES + 1)->minutes();
         $this->exchange($q['code'], $pkce['verifier'])->assertStatus(401);
     }
@@ -166,7 +166,7 @@ final class ThePhoneSignsInWithGoogleOrMicrosoftTest extends TestCase
     {
         $sso = app(SingleSignOn::class);
         $pkce = self::pkce();
-        $q = self::query($this->browserTrip($pkce['challenge']));
+        $q = self::returnQuery($this->browserTrip($pkce['challenge']));
 
         // ⛔ অ্যাপের টিকিট ব্রাউজারের দরজায়
         $this->assertNull($sso->peek($q['code'], (int) $this->company->id));
@@ -206,7 +206,7 @@ final class ThePhoneSignsInWithGoogleOrMicrosoftTest extends TestCase
     public function test_an_unlinked_google_account_goes_back_to_the_app_as_not_linked_and_is_journaled(): void
     {
         $pkce = self::pkce();
-        $q = self::query($this->browserTrip($pkce['challenge'], self::PHONE, 'someone-else'));
+        $q = self::returnQuery($this->browserTrip($pkce['challenge'], self::PHONE, 'someone-else'));
 
         $this->assertSame('not_linked', $q['error'] ?? null);
         $this->assertArrayNotHasKey('code', $q);
@@ -229,21 +229,21 @@ final class ThePhoneSignsInWithGoogleOrMicrosoftTest extends TestCase
     public function test_a_switched_off_account_a_company_that_turned_google_off_or_a_locked_name_does_not_get_in(): void
     {
         $pkce = self::pkce();
-        $q = self::query($this->browserTrip($pkce['challenge']));
+        $q = self::returnQuery($this->browserTrip($pkce['challenge']));
         $this->user->forceFill(['is_active' => false])->save();
         $this->exchange($q['code'], $pkce['verifier'])->assertStatus(403)->assertJson(['reason' => 'off']);
         $this->assertDatabaseHas('login_history', ['user_id' => $this->user->id, 'reason' => LoginAttempt::SSO_OFF]);
 
         $this->user->forceFill(['is_active' => true])->save();
         $pkce = self::pkce();
-        $q = self::query($this->browserTrip($pkce['challenge']));
+        $q = self::returnQuery($this->browserTrip($pkce['challenge']));
         SsoApp::query()->where('company_id', $this->company->id)->update(['enabled' => false]);
         $this->exchange($q['code'], $pkce['verifier'])->assertStatus(403)->assertJson(['reason' => 'off']);
 
         // ⓘ পাসওয়ার্ডে তালা পড়া নাম — SSO দিয়েও না
         SsoApp::query()->where('company_id', $this->company->id)->update(['enabled' => true]);
         $pkce = self::pkce();
-        $q = self::query($this->browserTrip($pkce['challenge']));
+        $q = self::returnQuery($this->browserTrip($pkce['challenge']));
         foreach (range(1, \App\Core\Security\LoginLock::TRIES) as $i) {
             $this->postJson('/api/v1/auth/login', ['identifier' => 'rahim', 'password' => 'wrong-'.$i, 'deviceId' => self::PHONE]);
         }
@@ -259,7 +259,7 @@ final class ThePhoneSignsInWithGoogleOrMicrosoftTest extends TestCase
         $this->assertIsArray($mfa->confirm($this->user->fresh(), Totp::codeFor($secret)));
 
         $pkce = self::pkce();
-        $q = self::query($this->browserTrip($pkce['challenge']));
+        $q = self::returnQuery($this->browserTrip($pkce['challenge']));
 
         $this->exchange($q['code'], $pkce['verifier'])->assertStatus(409)->assertJson(['needsCode' => true, 'codeWasWrong' => false]);
         $this->exchange($q['code'], $pkce['verifier'], self::PHONE, ['code' => '000000'])->assertStatus(409)->assertJson(['codeWasWrong' => true]);
@@ -279,7 +279,7 @@ final class ThePhoneSignsInWithGoogleOrMicrosoftTest extends TestCase
         $this->user->forceFill(['current_company_id' => $otherCompany->id])->save();
 
         $pkce = self::pkce();
-        $q = self::query($this->browserTrip($pkce['challenge']));
+        $q = self::returnQuery($this->browserTrip($pkce['challenge']));
         $this->exchange($q['code'], $pkce['verifier'])->assertOk();
 
         $this->assertSame((int) $this->company->id, (int) $this->user->fresh()->current_company_id);

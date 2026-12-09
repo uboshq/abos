@@ -198,4 +198,7 @@ return [
     'mail_members_changed' => 'মেইলবক্স কারা দেখবেন বদল',
     'mail_password_reset' => 'মেইলের পাসওয়ার্ড নতুন',
     'mail_send_failed' => 'মেইল পাঠানো যায়নি',
+    'invite_made' => 'আমন্ত্রণের লিংক তৈরি',
+    'invite_revoked' => 'আমন্ত্রণের লিংক বাতিল',
+    'password_set_by_invite' => 'আমন্ত্রণের লিংকে পাসওয়ার্ড বসানো',
 ];

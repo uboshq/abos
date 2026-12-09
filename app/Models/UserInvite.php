@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⭐ লগইনের আমন্ত্রণ — একবারের লিংক, ৭২ ঘণ্টা ([[InviteLinks]])।
  *
  * ⛔ `token_hash` কেবল sha256 — অডিটেও যায় না ([[auditIgnores()]]), পর্দাতেও নয় ($hidden)।
- * ⓘ তৈরি, খরচ আর বাতিল তিনটাই খাতায় ([[IsAudited]]), আর মানুষটির নিজের ইতিহাসেও এক লাইন ([[AuditEngine::recordAction()]])।
+ * ⓘ তৈরি, খরচ আর বাতিল তিনটাই খাতায় ([[IsAudited]]), আর মানুষটির নিজের ইতিহাসেও এক লাইন ([[AuditEngine]]-এর কাজের লাইন)।
  *
  * @property int $id
  * @property int $company_id
