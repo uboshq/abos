@@ -362,3 +362,35 @@ describe('F7 coupon goes on the line where it saves the most', () => {
         expect(c.couponMsg).toBe('none')
     })
 })
+
+describe('points come off the grand total at the balance rate', () => {
+    const catalogue = [{ id: 7, code: 'B40', name: 'Biscuit', barcode: '', rate: '150' }]
+    const bill = () => {
+        const c = pos(catalogue, 0, [], true, [], false, {})
+        c.lines.push({ id: 7, name: 'Biscuit', rate: '150', qty: 3, discount: '' })
+
+        return c
+    }
+
+    it('100 points worth ৳50, spend 30 → ৳15 off: 450 − 15 = 435', () => {
+        const c = bill()
+        c.pointsInfo = { points: '100', worth: '50', earn: '0' }
+        c.pointsInput = '30'
+        expect(c.pointsTaka).toBe(15)
+        expect(c.total).toBe(435)
+    })
+
+    it('never more than the balance, never more than the bill, nothing without a balance', () => {
+        const c = bill()
+        expect(c.pointsTaka).toBe(0)
+
+        c.pointsInfo = { points: '100', worth: '50', earn: '0' }
+        c.pointsInput = '999'
+        expect(c.pointsTaka).toBe(50)
+
+        c.pointsInfo = { points: '5000', worth: '5000', earn: '0' }
+        c.pointsInput = '5000'
+        expect(c.pointsTaka).toBe(450)
+        expect(c.total).toBe(0)
+    })
+})
