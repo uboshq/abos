@@ -40,6 +40,23 @@ class AppPinRules {
   static bool wellFormed(String pin) => RegExp('^\\d{$digits}\$').hasMatch(pin);
 }
 
+/// ⭐ কেন বেরোতে হলো — যেমন ৫ বার ভুল অ্যাপ PIN ([PinGate]); লগইনের পর্দা একবার দেখায়, তারপর মোছে।
+/// ⓘ [AuthState]-এ নয়: লগইনের পর্দা তবে auth-এর provider দেখত, অথচ পর্দাটা কেবল লগইন চাপলে সেটা ছোঁয়।
+class SignOutNotice {
+  SignOutNotice._();
+
+  static String? _pending;
+
+  static void set(String? notice) => _pending = (notice == null || notice.isEmpty) ? null : notice;
+
+  /// একবারই — পড়লেই মোছে
+  static String? take() {
+    final notice = _pending;
+    _pending = null;
+    return notice;
+  }
+}
+
 enum PinOutcome { ok, wrong, locked, notSet, off, unverified, weak, wrongPassword, offline, failed }
 
 class PinAnswer {

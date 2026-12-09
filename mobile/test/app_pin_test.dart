@@ -285,8 +285,9 @@ void main() {
     });
   });
 
-  testWidgets('the login screen says why the session ended (five wrong PINs)', (tester) async {
-    final auth = _EndedAuth();
+  testWidgets('the login screen says why the session ended (five wrong PINs), once', (tester) async {
+    final auth = AuthController();
+    SignOutNotice.set('৫ বার ভুল PIN — পাসওয়ার্ড দিয়ে আবার লগইন করুন।');
     await tester.pumpWidget(ProviderScope(
       overrides: [authStateProvider.overrideWith((ref) => auth)],
       child: MaterialApp(home: LoginScreen(readRemembered: () async => null, saveRemembered: (_) async {})),
@@ -294,11 +295,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('login-notice')), findsOneWidget);
     expect(find.text('৫ বার ভুল PIN — পাসওয়ার্ড দিয়ে আবার লগইন করুন।'), findsOneWidget);
+    expect(SignOutNotice.take(), isNull, reason: '⛔ কারণটা পরের লগইন-পর্দাতেও থেকে গেল');
   });
-}
-
-class _EndedAuth extends AuthController {
-  _EndedAuth() {
-    state = const AuthState.signedOut('৫ বার ভুল PIN — পাসওয়ার্ড দিয়ে আবার লগইন করুন।');
-  }
 }

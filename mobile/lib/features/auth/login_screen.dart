@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/auth/app_pin.dart';
 import '../../core/auth/auth_exceptions.dart';
 import '../../core/auth/auth_state.dart';
 import '../../core/auth/remembered_login.dart';
@@ -104,11 +105,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _bangla = true;
   String? _error;
 
+  /// কেন বেরোতে হলো — যেমন ৫ বার ভুল অ্যাপ PIN ([SignOutNotice]); একবার দেখানো
+  String? _notice;
+
   _Words get _w => _Words(_bangla);
 
   @override
   void initState() {
     super.initState();
+    _notice = SignOutNotice.take();
     _restoreRemembered();
   }
 
@@ -289,7 +294,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 style: const TextStyle(fontSize: 15, color: _Palette.muted)),
             gap,
             // ⭐ কেন বেরোতে হলো — যেমন ৫ বার ভুল অ্যাপ PIN ([PinGate]); নতুন চেষ্টার ভুল এলে সেটাই আগে
-            if (_error == null && (ref.watch(authStateProvider).notice ?? '').isNotEmpty) ...[
+            if (_error == null && _notice != null) ...[
               Semantics(
                 liveRegion: true,
                 child: Container(
@@ -299,7 +304,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     color: _Palette.dangerSurface,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Text(ref.watch(authStateProvider).notice!,
+                  child: Text(_notice!,
                       style: const TextStyle(color: _Palette.danger, fontSize: 13)),
                 ),
               ),

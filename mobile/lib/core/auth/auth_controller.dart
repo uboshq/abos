@@ -170,6 +170,7 @@ class AuthController extends StateNotifier<AuthState> {
     unawaited(PushService.instance.forget());
     // ⛔ "এই ফোনে PIN চালু" আর "জিজ্ঞেস হয়েছে" এই মানুষের — পরের জন আগের জনের PIN-পর্দায় পড়েন না
     await PinStore.instance.clear();
-    state = AuthState.signedOut(notice);
+    SignOutNotice.set(notice);
+    state = const AuthState.signedOut();
   }
 }
