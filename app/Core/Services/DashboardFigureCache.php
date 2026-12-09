@@ -200,6 +200,11 @@ final class DashboardFigureCache
             $branches === null ? 'all' : implode(',', $branches),
             $this->keysOf($user),
             (string) ($user->updated_at?->getTimestamp() ?? ''),
+            // ⛔ the look the viewer wears (preview included) — a board counts its cards by the look (own looks draw more
+            //   charts, [[Ui::viewerWearsOwnDashboard()]]); the row version above moves only by the second, so a look changed
+            //   within the same second read the other look's board (1.5.6 Mac run, 10 Dec 2026: the rose accounts board
+            //   came back without its four own charts, from the redwood board remembered a moment before)
+            (string) \App\Core\Support\LookPreview::orChosen($user->ui),
             app()->getLocale(),
             Carbon::today()->toDateString(),
             (string) HomePeriod::chosen(),

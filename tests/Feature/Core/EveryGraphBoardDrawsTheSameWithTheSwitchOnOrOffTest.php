@@ -84,7 +84,12 @@ final class EveryGraphBoardDrawsTheSameWithTheSwitchOnOrOffTest extends TestCase
                 "⛔ {$module}: দুই অবস্থার চার্ট অন্য ক্রমে।");
 
             // ২. একই কার্ড, একই ফাঁকা
-            $this->assertSame($off, array_intersect_key($on, $off), "⛔ {$module}: কোনো কার্ড এক অবস্থায় ফাঁকা, অন্যটায় ভরা — অঙ্ক সুইচ দেখছে।");
+            // ⓘ ফাঁকা-ভরা মেলানো ক্রম ছাড়া — ক্রম উপরে চার্ট ধরে আলাদা মেলানো; "এক নজরে" নিজের রূপে প্রথম পর্দার শেষে যায় নকশামতো (Mac, ১০ ডিসেম্বর ২০২৬)
+            $same = array_intersect_key($on, $off);
+            $offSorted = $off;
+            ksort($offSorted);
+            ksort($same);
+            $this->assertSame($offSorted, $same, "⛔ {$module}: কোনো কার্ড এক অবস্থায় ফাঁকা, অন্যটায় ভরা — অঙ্ক সুইচ দেখছে।");
 
             // ৩. বাড়তি কার্ড = বোর্ডে তুলে আনা জিনিস, যা বন্ধে নেই — হুবহু
             $extra = array_values(array_diff(array_keys($on), array_keys($off)));
