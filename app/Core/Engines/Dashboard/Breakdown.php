@@ -44,6 +44,8 @@ final class Breakdown
          * কমায় (বাকি নিয়ন্ত্রণ, ১১ অক্টোবর ২০২৬: "প্রতিটা পর্দা এক ১৯২০×১০৮০-এ")। না বললে আগের মতোই।
          */
         public readonly bool $dense = false,
+        /** ⛔ কেবল সুইচ চালুতে জন্মায় — অর্থ ও নিয়ম এক জায়গায়: [[Stat::$onlyWithNewBoards]] */
+        public readonly bool $onlyWithNewBoards = false,
     ) {
         if ($chart !== null && ! in_array($chart, self::CHARTS, true)) {
             throw new InvalidArgumentException("Breakdown '{$label}' asks for an unknown chart '{$chart}'.");

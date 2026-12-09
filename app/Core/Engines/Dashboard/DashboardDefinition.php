@@ -116,16 +116,19 @@ final class DashboardDefinition
         }
 
         // ⓘ "নাম + অঙ্ক" দুই ঘরের তালিকা (সেরা পাঁচ, সবচেয়ে বেশি বকেয়া …) বোর্ডে আড়াআড়ি দাগ হয় — একই সারি, একই অঙ্ক, তালিকার "সব দেখুন"
-        $ranked = $at === null ? [] : array_filter($this->listings, fn (Listing $l): bool => self::chartable($l));
+        // ⛔ সুইচে-জন্মানো জিনিস ([[Stat::$onlyWithNewBoards]]) বোর্ডে ওঠে না — live 1.5.5-এর মতো নিজের টাইল/প্যানেল/তালিকায় থাকে
+        $ranked = $at === null ? [] : array_filter($this->listings, fn (Listing $l): bool => ! $l->onlyWithNewBoards && self::chartable($l));
+        $foldStats = array_values(array_filter($this->stats, fn (Stat $s): bool => ! $s->onlyWithNewBoards));
+        $foldPanels = array_values(array_filter($this->panels, fn (Series|Breakdown $p): bool => ! $p->onlyWithNewBoards));
 
         // ⛔ বোর্ডের চাবি যাঁর নেই, তাঁর কাছে বোর্ডই আঁকা হয় না — তখন সূচক আর চার্ট আগের জায়গায়, হারায় না
-        if ($at === null || ($this->stats === [] && $this->panels === [] && $ranked === [])
+        if ($at === null || ($foldStats === [] && $foldPanels === [] && $ranked === [])
             || (isset($this->sections[$at]['permission']) && ! auth()->user()?->can($this->sections[$at]['permission']))) {
             return $this;
         }
 
-        $stats = $this->stats;
-        $panels = $this->panels;
+        $stats = $foldStats;
+        $panels = $foldPanels;
         $rankCards = array_map(fn (Listing $l) => self::rankCard($l), array_values($ranked));
         $board = $this->sections[$at];
         $data = $board['data'];
@@ -153,6 +156,8 @@ final class DashboardDefinition
         return new self(
             title: $this->title,
             subtitle: $this->subtitle,
+            stats: array_values(array_filter($this->stats, fn (Stat $s): bool => $s->onlyWithNewBoards)),
+            panels: array_values(array_filter($this->panels, fn (Series|Breakdown $p): bool => $p->onlyWithNewBoards)),
             listings: array_values(array_filter($this->listings, fn (Listing $l): bool => ! in_array($l, $ranked, true))),
             tiles: $this->tiles,
             reminders: $this->reminders,

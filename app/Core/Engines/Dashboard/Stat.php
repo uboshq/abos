@@ -65,6 +65,16 @@ final class Stat
 
         /** তুলনাটা কীসের সাথে — "গতকালের চেয়ে", "গত মাসের চেয়ে"। */
         public readonly ?string $previousLabel = null,
+
+        /*
+         * ⛔ `onlyWithNewBoards` — চিহ্নের একমাত্র সংজ্ঞা (Stat, [[Breakdown]] আর [[Listing]] তিনটাতেই একই অর্থ):
+         *   (Series-এও) জিনিসটা সংজ্ঞায় তৈরিই হয় কেবল নতুন-ড্যাশবোর্ডের সুইচ (`abos.dashboards_v2`) চালু থাকলে।
+         * ⓘ নিজের রূপের গ্রাফের বোর্ড ([[DashboardDefinition::onOwnBoard()]]) চিহ্ন-ওয়ালা জিনিস তোলে না — সেগুলো live 1.5.5-এর মতো
+         *   নিজের টাইল / প্যানেল / তালিকায় থাকে। কারণ: বোর্ড সুইচ চালু-বন্ধে একই কার্ড আঁকে ([[EveryGraphBoardDrawsTheSameWithTheSwitchOnOrOffTest]]);
+         *   সুইচে-জন্মানো সূচক বোর্ডে উঠলে কার্ডটা কেবল এক দিকে থাকত (Mac run r156e, ৯ ডিসেম্বর ২০২৬: ক্রয়ের "এক নজরে")।
+         * ⛔ চিহ্ন কেবল সেখানে, যা সত্যিই সুইচ-শর্তে জন্মায় — বেশিও নয়, কমও নয়; পাহারা [[EveryItemBornOfTheSwitchCarriesItsMarkTest]]।
+         */
+        public readonly bool $onlyWithNewBoards = false,
     ) {
         if (trim($label) === '') {
             throw new InvalidArgumentException('A stat with no label is a number nobody can read.');
@@ -122,6 +132,7 @@ final class Stat
             permission: $this->permission,
             previous: null,
             previousLabel: null,
+            onlyWithNewBoards: $this->onlyWithNewBoards,
         );
     }
 }

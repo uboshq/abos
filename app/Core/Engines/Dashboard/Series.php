@@ -60,6 +60,8 @@ final class Series
          * ⓘ গোনা (কাগজ কয়টা, কুপন কয়টা) বা পরিমাণ হলে `false` — সেখানে "টাকা" লেখা ভুল হত।
          */
         public readonly bool $money = false,
+        /** ⛔ কেবল সুইচ চালুতে জন্মায় — অর্থ ও নিয়ম এক জায়গায়: [[Stat::$onlyWithNewBoards]] */
+        public readonly bool $onlyWithNewBoards = false,
     ) {
         if (! in_array($chart, self::CHARTS, true)) {
             throw new InvalidArgumentException("Series '{$label}' asks for an unknown chart '{$chart}'.");

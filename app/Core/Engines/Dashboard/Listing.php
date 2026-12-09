@@ -53,6 +53,8 @@ final class Listing
          * অনুমোদনের কার্ডে "কাগজ · পক্ষ" আর অবস্থার চিপ)। ⓘ মডিউল একটাই চিহ্নিত করে; না করলে হোমে আগের মতো প্রথম চার্ট।
          */
         public readonly bool $onHome = false,
+        /** ⛔ কেবল সুইচ চালুতে জন্মায় — অর্থ ও নিয়ম এক জায়গায়: [[Stat::$onlyWithNewBoards]] */
+        public readonly bool $onlyWithNewBoards = false,
     ) {
         if ($columns === []) {
             throw new InvalidArgumentException("Listing '{$label}' has no columns.");
