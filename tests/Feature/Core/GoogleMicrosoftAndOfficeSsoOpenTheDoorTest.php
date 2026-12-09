@@ -47,6 +47,8 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
 
     private Company $company;
 
+    private string $idTokenNow = '';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -69,6 +71,7 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
         }
 
         auth()->logout();
+        $this->fakeTheProviders();
     }
 
     // ── সাহায্যকারী ──────────────────────────────────────────────────
@@ -105,15 +108,24 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
             default => ['iss' => self::ISSUER, 'aud' => 'oidc-client', 'email' => 'alamin@univer.test'],
         };
 
-        $token = self::idToken(array_merge($claims, ['sub' => $subject, 'nonce' => $nonce, 'exp' => time() + 600, 'iat' => time()], $override));
+        $this->idTokenNow = self::idToken(array_merge($claims, ['sub' => $subject, 'nonce' => $nonce, 'exp' => time() + 600, 'iat' => time()], $override));
+    }
+
+    /**
+     * ⓘ একটাই fake, পুরো test-এ — প্রতিবার কেবল ফেরত দেওয়া id_token বদলায় ([[providerAnswers()]])। ⚠️ `Http::fake()` আবার ডাকলে
+     * নতুন stub পুরনোর পিছনে বসে, আর প্রথম মেলাটাই জেতে — তাই দ্বিতীয় যাত্রা প্রথমটার nonce পেত।
+     */
+    private function fakeTheProviders(): void
+    {
+        $token = fn () => Http::response(['id_token' => $this->idTokenNow, 'access_token' => 'x']);
 
         Http::fake([
             self::ISSUER.'/.well-known/openid-configuration' => Http::response([
                 'issuer' => self::ISSUER, 'authorization_endpoint' => self::ISSUER.'/authorize', 'token_endpoint' => self::ISSUER.'/token',
             ]),
-            'oauth2.googleapis.com/*' => Http::response(['id_token' => $token, 'access_token' => 'x']),
-            'login.microsoftonline.com/*' => Http::response(['id_token' => $token, 'access_token' => 'x']),
-            self::ISSUER.'/token' => Http::response(['id_token' => $token, 'access_token' => 'x']),
+            'oauth2.googleapis.com/*' => $token,
+            'login.microsoftonline.com/*' => $token,
+            self::ISSUER.'/token' => $token,
         ]);
     }
 
@@ -163,9 +175,9 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
         $this->assertDatabaseHas('login_history', ['user_id' => $this->user->id, 'identifier' => 'google:alamin', 'succeeded' => true]);
         $this->assertSame(1, DB::table('sso_tickets')->where('company_id', $this->company->id)->whereNotNull('used_at')->count());
 
-        // ⛔ একই ফেরা আবার — state আর নেই
+        // ⛔ একই ফেরা আবার — state আর নেই; যাত্রাও শেষ, তাই বার্তায় সাধারণ "SSO"
         auth()->logout();
-        $this->refusedWith($this->back($trip['state']), 'expired', SsoApp::GOOGLE);
+        $this->refusedWith($this->back($trip['state']), 'expired', 'any');
     }
 
     public function test_a_matching_email_without_a_link_never_gets_in_and_says_nothing_about_who_exists(): void
@@ -213,7 +225,7 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
         $trip = $this->trip(SsoApp::GOOGLE);
         $this->providerAnswers(SsoApp::GOOGLE, $trip['nonce']);
         $this->flushSession();
-        $this->refusedWith($this->back($trip['state']), 'expired', SsoApp::GOOGLE);
+        $this->refusedWith($this->back($trip['state']), 'expired', 'any');
 
         // ⓘ provider নিজেই "বাতিল" (error=access_denied), code ছাড়া
         $trip = $this->trip(SsoApp::GOOGLE);
@@ -371,7 +383,7 @@ final class GoogleMicrosoftAndOfficeSsoOpenTheDoorTest extends TestCase
         $this->assertStringContainsString('value="oidc"', $html);
 
         SsoApp::query()->delete();
-        $this->assertStringNotContainsString('data-sso-form', $this->get(route('login'))->getContent());
+        $this->assertStringNotContainsString('name="provider"', $this->get(route('login'))->getContent());
     }
 
     public function test_the_administrator_keeps_the_secret_sealed_and_microsoft_needs_its_tenant(): void

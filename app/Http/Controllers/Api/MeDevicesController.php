@@ -194,6 +194,7 @@ final class MeDevicesController extends Controller
         // ⚠️ সংখ্যার মতো deviceId-কে PHP চাবিতে int বানায় — তাই এখানে আবার লেখা-রূপে
         return $byDevice->map(function (Collection $pair, int|string $device) use ($user, $phones): array {
             $device = (string) $device;
+            /** @var string $id */
             $id = substr(hash_hmac('sha256', $user->id.'|'.$device, (string) config('app.key')), 0, 32);
             $phone = $phones->get($device);
 

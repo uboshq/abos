@@ -177,7 +177,7 @@ final class SingleSignOn
             'created_at' => now(),
         ]);
 
-        $request->session()->put(self::SESSION, ['state' => $state, 'company' => $companyId]);
+        $request->session()->put(self::SESSION, ['state' => $state, 'company' => $companyId, 'provider' => $provider]);
 
         return $endpoints['authorize'].'?'.http_build_query([
             'client_id' => $app->client_id,
@@ -202,16 +202,18 @@ final class SingleSignOn
         $trip = (array) $request->session()->pull(self::SESSION, []);
         $state = (string) $request->query('state', '');
         $companyId = (int) ($trip['company'] ?? 0);
+        // ⓘ কেবল বার্তায় নাম দেখাতে — এই ব্রাউজারের নিজের যাত্রা থেকে; না থাকলে "SSO"
+        $tripProvider = in_array($trip['provider'] ?? null, SsoApp::PROVIDERS, true) ? (string) $trip['provider'] : '';
 
         // ⛔ state এই ব্রাউজারের সেশনের সাথে মিলতে হবে — অন্যের শুরু করা যাত্রা এখানে শেষ হয় না (login CSRF)
         if ($companyId < 1 || preg_match('/^[0-9a-f]{48}$/', $state) !== 1 || ! hash_equals((string) ($trip['state'] ?? ''), $state)) {
-            return ['purpose' => self::LOGIN, 'provider' => '', 'company' => $companyId, 'error' => 'expired'];
+            return ['purpose' => self::LOGIN, 'provider' => $tripProvider, 'company' => $companyId, 'error' => 'expired'];
         }
 
         $waiting = $this->take($state, $companyId);
 
         if ($waiting === null) {
-            return ['purpose' => self::LOGIN, 'provider' => '', 'company' => $companyId, 'error' => 'expired'];
+            return ['purpose' => self::LOGIN, 'provider' => $tripProvider, 'company' => $companyId, 'error' => 'expired'];
         }
 
         $base = ['purpose' => (string) $waiting->purpose, 'provider' => (string) $waiting->provider, 'company' => $companyId];

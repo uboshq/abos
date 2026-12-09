@@ -137,6 +137,15 @@ html.sig-dark .sig-card input { color: #0b2a31 !important; }
 .sig-opts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 /* ⓘ "অন্য Google অ্যাকাউন্ট" — চিহ্ন আর লেখা এক সারিতে (নমুনা, পর্দা ২৫) */
 .sig-sso-again { gap: 8px; }
+/* Google আর Microsoft-এর নিজের রং — ব্র্যান্ড নির্দেশিকা, থিমে বদলায় না */
+.sig-brand-g1 { fill: #EA4335; }
+.sig-brand-g2 { fill: #4285F4; }
+.sig-brand-g3 { fill: #FBBC05; }
+.sig-brand-g4 { fill: #34A853; }
+.sig-brand-m1 { fill: #F25022; }
+.sig-brand-m2 { fill: #7FBA00; }
+.sig-brand-m3 { fill: #00A4EF; }
+.sig-brand-m4 { fill: #FFB900; }
 .sig-opt {
     position: relative; display: grid; place-items: center; width: 52px; height: 44px; border: 1px solid var(--sig-line);
     border-radius: 10px; background: #fff; cursor: pointer; touch-action: manipulation;
