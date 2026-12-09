@@ -10,6 +10,7 @@ use App\Core\Support\CompanyContext;
 use App\Models\BranchModule;
 use App\Modules\Promotion\Models\Promotion;
 use App\Modules\Promotion\Models\PromotionApplication;
+use App\Modules\Promotion\Models\PromotionCoupon;
 use App\Modules\Promotion\Support\BenefitKind;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -155,5 +156,34 @@ final class PromotionSalesOffers implements SalesOffers
     public function carryOrderCoupons(array $orderIds, int $invoiceId, string $room): void
     {
         app(CouponDesk::class)->carryToBill($orderIds, $invoiceId, $room);
+    }
+
+    public function couponOffer(string $code): ?array
+    {
+        /* ⓘ কোম্পানির পরিধি মডেলের নিজের স্কোপ বসায় — অন্যের কোড এখানে অদৃশ্য ([[CouponDesk::redeem()]] একই) */
+        $coupon = PromotionCoupon::query()->with('promotion')->where('code', PromotionCoupon::normalise($code))->first();
+
+        if ($coupon === null || ! $coupon->is_active || $coupon->promotion === null) {
+            return null;
+        }
+
+        return ['id' => (int) $coupon->promotion->id, 'name' => $coupon->promotion->name()];
+    }
+
+    public function redeemCoupon(string $code, array $line, string $sourceType, int $sourceId, int $sourceLineId): string
+    {
+        $applied = app(CouponDesk::class)->redeem($code, $line, $sourceType, $sourceId, null, $sourceLineId);
+
+        /*
+         * ⛔ টাকার ছাড় না হলে কাউন্টারের সারিতে নয় — মাল বা পয়েন্টের কুপন বিলের দাম কমায় না, অথচ "খাটানো" লেখা থাকত।
+         * ⓘ থামলে পুরো লেনদেন ফেরে, ব্যবহারটাও ([[CouponDesk::redeem()]] একই লেনদেনের ভেতরে)।
+         */
+        if (! in_array($applied->benefit_kind, self::BILLABLE, true)) {
+            throw ValidationException::withMessages([
+                'coupon' => __('promotion::validation.not_a_bill_discount', ['code' => PromotionCoupon::normalise($code)]),
+            ]);
+        }
+
+        return (string) $applied->worth;
     }
 }

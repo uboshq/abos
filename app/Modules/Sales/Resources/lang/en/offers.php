@@ -27,4 +27,6 @@ return [
     'chip' => 'On offer',
     'chip_hint' => 'Press to put this offer on the line — the discount goes on the bill.',
     'chip_off' => 'Take the offer off',
+    'coupon_not_here' => 'Coupon :code does not fit the :product line.',
+    'coupon_unknown' => 'No active coupon has the code :code.',
 ];

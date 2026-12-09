@@ -49,4 +49,14 @@ final class NoSalesOffers implements SalesOffers
     {
         // ⓘ অফার বন্ধ — কোনো কুপন কাটা হয়নি
     }
+
+    public function couponOffer(string $code): ?array
+    {
+        return null;
+    }
+
+    public function redeemCoupon(string $code, array $line, string $sourceType, int $sourceId, int $sourceLineId): string
+    {
+        throw ValidationException::withMessages(['coupon' => __('core.offers_off')]);
+    }
 }

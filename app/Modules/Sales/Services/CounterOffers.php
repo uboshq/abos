@@ -35,15 +35,17 @@ final class CounterOffers
      * সারির অফারগুলোর দাম — সারি বসার আগে।
      *
      * @param  mixed  $offerIds  পর্দার পাঠানো অফার আইডি
-     * @return array{worth: string, offers: list<array{id: int, worth: string}>, context: array<string, mixed>}
+     * @param  mixed  $coupon  F7-এ লেখা কুপন কোড (এই সারিতে)
+     * @return array{worth: string, offers: list<array{id: int, worth: string}>, coupon: array{code: string, worth: string}|null, context: array<string, mixed>}
      */
-    public function quote(SalesInvoice $invoice, Product $product, string $qty, string $rate, mixed $offerIds, bool $fromChallan): array
+    public function quote(SalesInvoice $invoice, Product $product, string $qty, string $rate, mixed $offerIds, bool $fromChallan, mixed $coupon = null): array
     {
         $ids = $this->ids($offerIds);
+        $code = is_string($coupon) ? trim($coupon) : '';
 
         // ⓘ অফিসের বিল আর অফার ছাড়া সারি — কিছুই জিজ্ঞেস হয় না (প্রতি সারিতে গ্রাহক পড়া হত)
-        if ($ids === []) {
-            return ['worth' => '0', 'offers' => [], 'context' => []];
+        if ($ids === [] && $code === '') {
+            return ['worth' => '0', 'offers' => [], 'coupon' => null, 'context' => []];
         }
 
         $context = $this->contextOf($invoice, $product, $qty, $rate);
@@ -73,6 +75,13 @@ final class CounterOffers
             $quoted[] = ['id' => $id, 'worth' => (string) $row['worth']];
         }
 
+        $couponQuote = null;
+
+        if ($code !== '') {
+            $couponQuote = ['code' => $code, 'worth' => $this->couponWorth($code, $context, $product)];
+            $worth = bcadd($worth, $couponQuote['worth'], 4);
+        }
+
         /*
          * ⛔ ছাড় সারির দামের বেশি নয় — দুই অফার একসাথে সারিটাকে শূন্যের নিচে নামাত, আর বিলের মোট কমত
          * অন্য সারির টাকা থেকে।
@@ -81,13 +90,69 @@ final class CounterOffers
             throw ValidationException::withMessages(['lines' => __('sales::offers.more_than_the_line', ['product' => $product->name()])]);
         }
 
-        return ['worth' => $worth, 'offers' => $quoted, 'context' => $context];
+        return ['worth' => $worth, 'offers' => $quoted, 'coupon' => $couponQuote, 'context' => $context];
+    }
+
+    /**
+     * ⭐ F7 — কুপনটা কোন সারিতে কত (পর্দা বেশি ছাড়ের সারিটা বাছে)। ⓘ কেবল দেখানো; খাটে বিল পাকা হওয়ার সময় ([[seat()]])।
+     *
+     * @param  list<array{product_id: int, qty: string, rate: string}>  $lines
+     * @return array{name: string, lines: list<string>}|null কোড না পেলে null; সারির ক্রমে ছাড় ("0" = এই সারিতে খাটে না)
+     */
+    public function couponForScreen(string $code, ?Customer $customer, ?int $branchId, ?int $warehouseId, array $lines): ?array
+    {
+        $offer = $this->offers->enabled() ? $this->offers->couponOffer($code) : null;
+
+        if ($offer === null) {
+            return null;
+        }
+
+        $products = Product::query()->whereKey(array_column($lines, 'product_id'))->get()->keyBy('id');
+        $worths = [];
+
+        foreach ($lines as $line) {
+            $product = $products->get($line['product_id']);
+            $row = $product === null ? null : $this->couponRow($offer['id'], $this->context($customer, $branchId, $warehouseId, $product, $line['qty'], $line['rate']));
+            $worths[] = $row === null ? '0' : (string) $row['worth'];
+        }
+
+        return ['name' => $offer['name'], 'lines' => $worths];
+    }
+
+    /** কুপনের অফার এই সারিতে খাটলে তার টাকার ছাড় — নাহলে থামা */
+    private function couponWorth(string $code, array $context, Product $product): string
+    {
+        if (! $this->offers->enabled()) {
+            throw ValidationException::withMessages(['coupon' => __('core.offers_off')]);
+        }
+
+        $offer = $this->offers->couponOffer($code);
+        $row = $offer === null ? null : $this->couponRow($offer['id'], $context);
+
+        if ($row === null) {
+            throw ValidationException::withMessages(['coupon' => __('sales::offers.coupon_not_here', ['code' => $code, 'product' => $product->name()])]);
+        }
+
+        return (string) $row['worth'];
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     * @return array<string, mixed>|null
+     */
+    private function couponRow(int $offerId, array $context): ?array
+    {
+        // ⓘ কোডটা সারির সাথে গেলে তবেই ইঞ্জিন কুপনের অফার দেখে ([[CouponDesk::redeem()]] একই ঘর)
+        $context['coupon_promotion_ids'] = [$offerId];
+
+        return collect($this->offers->suggest($context)['eligible'])
+            ->first(fn (array $row) => (int) $row['id'] === $offerId && $row['billable']);
     }
 
     /**
      * সারি বসার পরে অফারগুলো ইঞ্জিনে বসানো — দামের সাথে মিলিয়ে।
      *
-     * @param  array{worth: string, offers: list<array{id: int, worth: string}>, context: array<string, mixed>}  $quote
+     * @param  array{worth: string, offers: list<array{id: int, worth: string}>, coupon: array{code: string, worth: string}|null, context: array<string, mixed>}  $quote
      */
     public function seat(SalesInvoice $invoice, SalesInvoiceLine $line, array $quote): void
     {
@@ -96,6 +161,15 @@ final class CounterOffers
 
             if (bccomp($seated, $offer['worth'], 4) !== 0) {
                 throw ValidationException::withMessages(['lines' => __('sales::offers.changed_while_billing')]);
+            }
+        }
+
+        // ⭐ কুপন — ব্যবহার লেখা, সীমা আর "একই বিলে দুইবার নয়" সব কুপনের ডেস্কে; অঙ্ক দামের সাথে মেলে তো?
+        if (($quote['coupon'] ?? null) !== null) {
+            $seated = $this->offers->redeemCoupon($quote['coupon']['code'], $quote['context'], SalesInvoice::drillSourceType(), (int) $invoice->id, (int) $line->id);
+
+            if (bccomp($seated, $quote['coupon']['worth'], 4) !== 0) {
+                throw ValidationException::withMessages(['coupon' => __('sales::offers.changed_while_billing')]);
             }
         }
     }

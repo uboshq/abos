@@ -21,12 +21,13 @@
              urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
                      lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => '80mm']) : ''),
                      lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
-                     x: @js(route('sales.pos.x', ['shift' => $shift->id])), offers: @js(route('sales.pos.offers')), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()) },
+                     x: @js(route('sales.pos.x', ['shift' => $shift->id])), offers: @js(route('sales.pos.offers')), coupon: @js(route('sales.pos.coupon')), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()) },
              devices: @js($devices),
              texts: { billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')), xFailed: @js(__('sales::counter.x_failed')),
                      drawerFailed: @js(__('sales::counter.drawer_failed')), drawerLogged: @js(__('sales::counter.drawer_logged')),
                      drawerOpened: @js(__('sales::counter.drawer_opened')), drawerNoDevice: @js(__('sales::counter.drawer_no_device')),
-                     scaleUnstable: @js(__('sales::counter.scale_unstable')), scaleNone: @js(__('sales::counter.scale_none')), weightBad: @js(__('sales::counter.weight_bad')) },
+                     scaleUnstable: @js(__('sales::counter.scale_unstable')), scaleNone: @js(__('sales::counter.scale_none')), weightBad: @js(__('sales::counter.weight_bad')),
+                     couponNone: @js(__('sales::counter.coupon_none')), couponFailed: @js(__('sales::counter.coupon_failed')) },
          })"
          @keydown.window.escape="escape()"
          @keydown.window.f1.prevent="helping = !helping"
@@ -47,6 +48,7 @@
          @keydown.window.ctrl.x="xKey($event)"
          @keydown.window.delete="delKey($event)"
          @keydown.window.ctrl.d.prevent="openDrawer()"
+         @keydown.window.f7.prevent="openCoupon()"
          @keydown.window.alt.w.prevent="openWeigh()"
          @keydown.window="voidDigit($event, @js(\App\Modules\Sales\Http\Controllers\PosController::VOID_REASONS))">
         <h1 class="sr-only">{{ __('sales::counter.sale_title') }}</h1>
@@ -183,6 +185,15 @@
                                                 </button>
                                             </template>
                                         </span>
+                                        {{-- ⭐ F7 কুপন — এই সারিতে বসলে --}}
+                                        <span class="pos-offers" x-show="couponWorth(line) > 0" x-cloak>
+                                            <button type="button" class="pos-offer" aria-pressed="true" @click="removeCoupon()" title="{{ __('sales::counter.coupon_remove') }}">
+                                                <span>{{ __('sales::counter.coupon_on') }}</span> <span x-text="coupon ? coupon.code : ''"></span> <b x-text="'−৳' + money(couponWorth(line))"></b>
+                                            </button>
+                                        </span>
+                                        <template x-if="couponWorth(line) > 0">
+                                            <input type="hidden" :name="'lines[' + i + '][coupon]'" :value="coupon.code">
+                                        </template>
                                         <template x-if="chosenOffer(line)">
                                             <input type="hidden" :name="'lines[' + i + '][offers][]'" :value="chosenOffer(line).id">
                                         </template>
@@ -358,6 +369,7 @@
             <button type="button" class="pos-kb" @click="openLast()" @disabled(! $lastBill)
                     @if ($lastBill) title="{{ $lastBill->document_no }}" @endif>{{ __('sales::counter.k_last') }}<kbd>F12</kbd></button>
             <button type="button" class="pos-kb" @click="openPickup()">{{ __('sales::counter.k_pickup') }}<kbd>Alt+T</kbd></button>
+            <button type="button" class="pos-kb" @click="openCoupon()" :disabled="lines.length === 0">{{ __('sales::counter.k_coupon') }}<kbd>F7</kbd></button>
             <button type="button" class="pos-kb" @click="openDrawer()">{{ __('sales::counter.k_drawer') }}<kbd>Ctrl+D</kbd></button>
             <button type="button" class="pos-kb" @click="openWeigh()" :disabled="lines.length === 0">{{ __('sales::counter.k_scale') }}<kbd>Alt+W</kbd></button>
             <button type="button" class="pos-kb" @click="openX()">{{ __('sales::counter.k_x') }}<kbd>Ctrl+X</kbd></button>
@@ -481,6 +493,20 @@
             </div>
         </div>
 
+        {{-- F7 · কুপনের কোড — কোন সারিতে খাটে সার্ভার বলে, বেশি ছাড়ের সারিতে বসে --}}
+        <div x-show="couponOpen" x-cloak class="pos-modal" @click.self="couponOpen = false">
+            <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-coupon-h">
+                <h2 id="pos-coupon-h">{{ __('sales::counter.coupon_title') }}</h2>
+                <label class="pos-field-row">{{ __('sales::counter.coupon_code') }}
+                    <input type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" x-ref="couponInput"
+                           x-model="couponInput" @keydown.enter.prevent="checkCoupon(couponInput)">
+                </label>
+                <p class="pos-alert" role="alert" x-show="couponMsg !== ''" x-text="couponMsg"></p>
+                <button type="button" class="pos-kb is-pay" @click="checkCoupon(couponInput)">{{ __('sales::counter.coupon_apply') }}<kbd>Enter</kbd></button>
+                <button type="button" class="pos-kb" @click="couponOpen = false">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
+            </div>
+        </div>
+
         {{-- Ctrl+D / Alt+W · যন্ত্রের খবর --}}
         <p class="pos-device-msg" role="status" aria-live="polite" x-show="deviceMsg !== ''" x-cloak x-text="deviceMsg"></p>
 
@@ -519,7 +545,7 @@
                 <h2 id="pos-help-h">{{ __('sales::counter.keys') }}</h2>
                 <dl class="pos-keylist">
                     @foreach (['F1' => 'k_help', 'F2' => 'k_search', 'F3' => 'k_customer', 'F4' => 'k_discount', 'F5' => 'k_hold', 'F6' => 'k_held',
-                               'F8' => 'k_return', 'F9' => 'k_pay', 'F10' => 'k_print', 'F11' => 'k_stock', 'F12' => 'k_last', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Ctrl+X' => 'k_x', 'Del' => 'k_void', 'Ctrl+D' => 'k_drawer', 'Alt+W' => 'k_scale', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
+                               'F8' => 'k_return', 'F9' => 'k_pay', 'F10' => 'k_print', 'F11' => 'k_stock', 'F12' => 'k_last', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Ctrl+X' => 'k_x', 'Del' => 'k_void', 'F7' => 'k_coupon', 'Ctrl+D' => 'k_drawer', 'Alt+W' => 'k_scale', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
                         <div><dt><kbd>{{ $key }}</kbd></dt><dd>{{ __('sales::counter.'.$label) }}</dd></div>
                     @endforeach
                 </dl>

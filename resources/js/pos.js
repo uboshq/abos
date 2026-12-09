@@ -64,6 +64,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.xOpen = false;
             this.voiding = null;
             this.weighing = false;
+            this.couponOpen = false;
         },
 
         // ── কাউন্টার থেকেই ফেরত ──────────────────────────
@@ -385,6 +386,95 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             } catch {
                 // ⓘ জাল না পেলে চিপ আসে না — বিক্রি চলে, অফার ছাড়া
             }
+
+            // ⓘ পরিমাণ বদলালে শতাংশের কুপনের অঙ্কও বদলায় — আবার জিজ্ঞেস, চুপচাপ
+            if (this.coupon) {
+                await this.checkCoupon(this.coupon.code, true);
+            }
+        },
+
+        /*
+         * ⭐ F7 কুপন — কোড লিখলে সার্ভার বলে কোন সারিতে কত ([[CounterOffers::couponForScreen()]]); বেশি ছাড়ের সারিটা নেওয়া।
+         * ⛔ অঙ্কটা কেবল চোখের — বিল পাকা হওয়ার সময় কুপনের ডেস্ক সব পাহারা দিয়ে খাটায়, না মিললে বিল থামে।
+         */
+        couponOpen: false,
+        couponInput: '',
+        couponMsg: '',
+        coupon: null,
+
+        openCoupon() {
+            this.closePanels();
+            this.couponOpen = true;
+            this.couponInput = this.coupon ? this.coupon.code : '';
+            this.couponMsg = '';
+            this.$nextTick?.(() => this.$refs.couponInput?.focus());
+        },
+
+        async checkCoupon(code, quiet = false) {
+            const asked = this.lines.filter((l) => Number(l.qty) > 0 && Number(l.rate) > 0);
+            const typed = String(code || '').trim();
+
+            if (!urls.coupon || typed === '' || asked.length === 0) {
+                return;
+            }
+
+            try {
+                const response = await fetch(urls.coupon, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': urls.csrf || '', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        code: typed,
+                        customer_id: document.querySelector('[name=customer_id]')?.value || null,
+                        warehouse_id: document.querySelector('[name=warehouse_id]')?.value || null,
+                        lines: asked.map((l) => ({ product_id: l.id, qty: String(l.qty), rate: String(l.rate) })),
+                    }),
+                });
+                const body = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    this.coupon = null;
+                    this.couponMsg = body.message || texts.couponFailed || '';
+
+                    return;
+                }
+
+                this.takeCoupon(typed, body, asked);
+            } catch {
+                if (!quiet) {
+                    this.couponMsg = texts.couponFailed || '';
+                }
+            }
+        },
+
+        /** সারির ক্রমে ছাড় থেকে সবচেয়ে বড়টা — কোনো সারিতে না খাটলে কুপন নেই */
+        takeCoupon(code, found, asked) {
+            let best = -1;
+
+            (found.lines || []).forEach((worth, k) => {
+                if (Number(worth) > 0 && (best < 0 || Number(worth) > Number(found.lines[best]))) {
+                    best = k;
+                }
+            });
+
+            if (best < 0) {
+                this.coupon = null;
+                this.couponMsg = texts.couponNone || '';
+
+                return;
+            }
+
+            this.coupon = { code, name: found.name || '', productId: asked[best].id, worth: String(found.lines[best]) };
+            this.couponMsg = '';
+            this.couponOpen = false;
+        },
+
+        couponWorth(line) {
+            return this.coupon && this.coupon.productId === line.id ? Number(this.coupon.worth) || 0 : 0;
+        },
+
+        removeCoupon() {
+            this.coupon = null;
         },
 
         offersOf(line) {
@@ -739,7 +829,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
-            if (this.helping || this.returning || this.heldOpen || this.picking || this.checking || this.xOpen || this.voiding !== null || this.weighing) {
+            if (this.helping || this.returning || this.heldOpen || this.picking || this.checking || this.xOpen || this.voiding !== null || this.weighing || this.couponOpen) {
                 this.closePanels();
 
                 return;
@@ -839,7 +929,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         lineTotal(line) {
             const base = this.lineBase(line);
-            const off = Math.min((Number(line.discount) || 0) + this.offerWorth(line), base);
+            const off = Math.min((Number(line.discount) || 0) + this.offerWorth(line) + this.couponWorth(line), base);
 
             return base - off;
         },

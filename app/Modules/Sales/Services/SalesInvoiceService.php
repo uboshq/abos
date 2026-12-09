@@ -1301,7 +1301,7 @@ final class SalesInvoiceService
             $promotion = app(ChallanOfferShare::class)->of($challanLine, $qty, (int) $invoice->id);
 
             // ⭐ কাউন্টারের সারির অফার — আগে ইঞ্জিনের দাম, সারি বসার পরে ইঞ্জিনেই বসানো ([[CounterOffers]])
-            $offers = app(CounterOffers::class)->quote($invoice, $product, $qty, $rate, $line['offers'] ?? [], $challanLine !== null);
+            $offers = app(CounterOffers::class)->quote($invoice, $product, $qty, $rate, $line['offers'] ?? [], $challanLine !== null, $line['coupon'] ?? null);
             $promotion = bcadd($promotion, $offers['worth'], 4);
 
             // ⓘ কাউন্টারের পুরো-কাগজের ভ্যাট বাছাই ([[CounterVat]]) — কেবল ভেতর থেকে আসে, ফর্মের লেখা নয়

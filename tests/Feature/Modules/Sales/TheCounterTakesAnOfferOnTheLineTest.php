@@ -17,6 +17,9 @@ use App\Modules\Promotion\Models\Promotion;
 use App\Modules\Promotion\Models\PromotionApplication;
 use App\Modules\Promotion\Models\PromotionBenefit;
 use App\Modules\Promotion\Models\PromotionCondition;
+use App\Modules\Promotion\Models\PromotionCoupon;
+use App\Modules\Promotion\Models\PromotionCouponRedemption;
+use App\Modules\Promotion\Services\CouponDesk;
 use App\Modules\Promotion\Support\BenefitKind;
 use App\Modules\Promotion\Support\ConditionKind;
 use App\Modules\Promotion\Support\PromotionCombines;
@@ -142,21 +145,70 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
         $this->assertSame(0, bccomp((string) $bill->lines()->firstOrFail()->promotion_discount, '0', 4));
     }
 
+    /** ⭐ F7 — পর্দা জানে কোন সারিতে কত; ভুল কোডে 422, কিছু বসে না */
+    public function test_f7_tells_the_screen_where_the_coupon_fits(): void
+    {
+        $this->coupon('SAVE10', 1);
+
+        $found = $this->postJson(route('sales.pos.coupon'), [
+            'code' => ' save10 ',
+            'lines' => [['product_id' => $this->product->id, 'qty' => '3', 'rate' => '150']],
+        ])->assertOk()->json();
+        $this->assertSame(0, bccomp((string) $found['lines'][0], '45', 4), '⛔ কুপনের ছাড় 450-এর 10% = 45 নয়');
+
+        $this->postJson(route('sales.pos.coupon'), [
+            'code' => 'NOPE',
+            'lines' => [['product_id' => $this->product->id, 'qty' => '3', 'rate' => '150']],
+        ])->assertStatus(422);
+    }
+
+    /** ⭐ কুপন বিলের সারিতে: হাতে 450 − 45 = 405; ব্যবহার লেখা; একবারের কুপন দ্বিতীয় বিলে খাটে না */
+    public function test_a_coupon_comes_off_the_bill_line_and_a_single_use_coupon_works_once(): void
+    {
+        $this->coupon('SAVE10', 1);
+
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), $this->form([], '405', 'test-coupon', 'SAVE10'))->assertSessionHasNoErrors();
+
+        $bill = SalesInvoice::query()->where('idempotency_key', 'test-coupon')->firstOrFail();
+        $this->assertSame(0, bccomp((string) $bill->total, '405', 4), '⛔ কুপনের বিল 405 নয়');
+        $this->assertSame(0, bccomp((string) $bill->lines()->firstOrFail()->promotion_discount, '45', 4), '⛔ কুপনের ছাড় সারিতে নেই');
+        $this->assertSame(1, (int) PromotionCoupon::query()->where('code', 'SAVE10')->value('used_count'), '⛔ কুপনের ব্যবহার লেখা হয়নি');
+        $this->assertSame(1, PromotionCouponRedemption::query()->where('source_id', $bill->id)->whereNull('reversed_at')->count());
+
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), $this->form([], '405', 'test-coupon-2', 'SAVE10'))->assertSessionHasErrors();
+        $this->assertNull(SalesInvoice::query()->where('idempotency_key', 'test-coupon-2')->first(), '⛔ শেষ হওয়া কুপনে দ্বিতীয় বিল বসল');
+        $this->assertSame(1, (int) PromotionCoupon::query()->where('code', 'SAVE10')->value('used_count'), '⛔ ব্যর্থ বিলেও কুপনের ব্যবহার বাড়ল');
+    }
+
     /**
      * @param  list<int>  $offers
      * @return array<string, mixed>
      */
-    private function form(array $offers, string $paid, string $key): array
+    private function form(array $offers, string $paid, string $key, ?string $coupon = null): array
     {
+        $line = ['product_id' => $this->product->id, 'qty' => '3', 'rate' => '150', 'offers' => $offers];
+
+        if ($coupon !== null) {
+            $line['coupon'] = $coupon;
+        }
+
         return [
             'warehouse_id' => $this->warehouse->id,
             'paid' => $paid,
             'idempotency_key' => $key,
-            'lines' => [['product_id' => $this->product->id, 'qty' => '3', 'rate' => '150', 'offers' => $offers]],
+            'lines' => [$line],
         ];
     }
 
-    private function offer(string $fromQty): Promotion
+    /** 10% ছাড়ের কুপন-অফার, এক পিস থেকে — কোডটা `max` বার */
+    private function coupon(string $code, int $max): void
+    {
+        $offer = $this->offer('1', PromotionType::COUPON, 'PROM-POS-CPN');
+
+        app(CouponDesk::class)->issue($offer, 1, $code, ['max_uses' => $max]);
+    }
+
+    private function offer(string $fromQty, PromotionType $type = PromotionType::QUANTITY_SLAB, string $code = 'PROM-POS-0001'): Promotion
     {
         $offer = new Promotion([
             'name_en' => 'Counter offer',
@@ -165,8 +217,8 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
             'ends_on' => Carbon::today()->addWeek(),
             'priority' => 0,
         ]);
-        $offer->code = 'PROM-POS-0001';
-        $offer->type = PromotionType::QUANTITY_SLAB;
+        $offer->code = $code;
+        $offer->type = $type;
         $offer->status = PromotionStatus::ACTIVE;
         $offer->combines = PromotionCombines::BEST;
         $offer->created_by = $this->owner->id;

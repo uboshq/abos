@@ -335,3 +335,30 @@ describe('the "on offer" chip takes the engine\'s discount off the line, and onl
         expect(c.lineTotal(c.lines[0])).toBe(0)
     })
 })
+
+describe('F7 coupon goes on the line where it saves the most', () => {
+    const catalogue = [{ id: 7, code: 'B40', name: 'Biscuit', barcode: '', rate: '150' }, { id: 8, code: 'T1', name: 'Tea', barcode: '', rate: '230' }]
+
+    it('two lines, coupon fits both: takes the bigger saving (Tea 23 over Biscuit 15); 150 + 230 − 23 = 357', () => {
+        const c = pos(catalogue, 0, [], true, [], false, { texts: { couponNone: 'none' } })
+        c.lines.push({ id: 7, name: 'Biscuit', rate: '150', qty: 1, discount: '' }, { id: 8, name: 'Tea', rate: '230', qty: 1, discount: '' })
+
+        c.takeCoupon('SAVE10', { name: 'Ten', lines: ['15', '23'] }, c.lines)
+        expect(c.coupon.productId).toBe(8)
+        expect(c.couponWorth(c.lines[1])).toBe(23)
+        expect(c.couponWorth(c.lines[0])).toBe(0)
+        expect(c.total).toBe(357)
+
+        c.removeCoupon()
+        expect(c.total).toBe(380)
+    })
+
+    it('a coupon that fits no line is not taken and says so', () => {
+        const c = pos(catalogue, 0, [], true, [], false, { texts: { couponNone: 'none' } })
+        c.lines.push({ id: 7, name: 'Biscuit', rate: '150', qty: 1, discount: '' })
+
+        c.takeCoupon('SAVE10', { name: 'Ten', lines: ['0'] }, c.lines)
+        expect(c.coupon).toBeNull()
+        expect(c.couponMsg).toBe('none')
+    })
+})

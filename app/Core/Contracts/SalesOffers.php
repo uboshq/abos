@@ -67,4 +67,21 @@ interface SalesOffers
      * @param  list<int>  $orderIds  বিলটা যে আদেশগুলোর মাল বিল করল
      */
     public function carryOrderCoupons(array $orderIds, int $invoiceId, string $room): void;
+
+    /**
+     * ⭐ কাউন্টারের F7 কুপন — কোডটা কোন অফারের (কেবল খোঁজা; খাটানোর সব পাহারা [[redeemCoupon()]]-এ)।
+     *
+     * ⓘ ইঞ্জিনের সারি-প্রশ্নে এই আইডি `coupon_promotion_ids`-এ গেলে তবেই কুপনের অফার দেখা যায় — কোড না জানলে ছাড় নয়।
+     *
+     * @return array{id: int, name: string}|null চালু কুপন না পেলে null (অন্য কোম্পানির কোডও null — অস্তিত্ব আঁচ নয়)
+     */
+    public function couponOffer(string $code): ?array;
+
+    /**
+     * ⭐ কুপন একটা বিলের সারিতে খাটানো — কুপনের সব পাহারা (মেয়াদ, সীমা, কার জন্য, একই বিলে দুইবার নয়), তালা, আর ব্যবহার লেখা।
+     *
+     * @param  array<string, mixed>  $line
+     * @return string বসা টাকার ছাড়
+     */
+    public function redeemCoupon(string $code, array $line, string $sourceType, int $sourceId, int $sourceLineId): string;
 }

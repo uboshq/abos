@@ -77,6 +77,7 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::post('/', [PosController::class, 'checkout'])->name('checkout');
         Route::get('/lookup', [PosController::class, 'lookup'])->name('lookup');
         Route::post('/offers', [PosController::class, 'offers'])->name('offers');
+        Route::post('/coupon', [PosController::class, 'coupon'])->name('coupon');
 
         /*
          * কাউন্টারে ধরে রাখা বিল — ক্রেতা টাকা আনতে গেছেন।
