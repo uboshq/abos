@@ -361,6 +361,8 @@ class PosController extends Controller implements HasMiddleware
             'lines.*.offers.*' => ['integer', 'min:1'],
             // ⭐ F7 কুপন — একটা সারিতে; খাটে কি না কুপনের ডেস্ক দেখে ([[CounterOffers::seat()]])
             'lines.*.coupon' => ['nullable', 'string', 'max:40'],
+            // ⭐ পয়েন্টে দেওয়া — সাধারণ দশমিক মাত্র (`1e3` bcmath-এ ভাঙে); ব্যালান্সের পাহারা পয়েন্টের খাতায়
+            'points' => ['nullable', 'regex:/^\d{1,9}(\.\d{1,4})?$/'],
 
             /*
              * ম্যানেজারের নিজের লগইন — ছাড় সীমা ছাড়ালে তবেই লাগে।
@@ -666,8 +668,12 @@ class PosController extends Controller implements HasMiddleware
             'rate' => Money::of($l['rate']),
         ], array_values($data['lines']));
 
+        $warehouseId = filled($data['warehouse_id'] ?? null) ? (int) $data['warehouse_id'] : null;
+
         return response()->json([
-            'lines' => $offers->forScreen($customer, CompanyContext::branchId(), filled($data['warehouse_id'] ?? null) ? (int) $data['warehouse_id'] : null, $lines),
+            'lines' => $offers->forScreen($customer, CompanyContext::branchId(), $warehouseId, $lines),
+            // ⭐ নমুনার "1,240 পয়েন্ট = ৳124" আর "এই বিলে পয়েন্ট জমবে +164" — নামের ক্রেতার; খুচরায় null
+            'points' => $offers->pointsForScreen($customer, CompanyContext::branchId(), $warehouseId, $lines),
         ]);
     }
 

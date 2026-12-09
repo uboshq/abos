@@ -378,11 +378,13 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     return;
                 }
 
-                const found = (await response.json()).lines || [];
+                const body = await response.json();
+                const found = body.lines || [];
                 const choices = {};
 
                 asked.forEach((l, k) => { choices[l.id] = found[k] || []; });
                 this.offerChoices = choices;
+                this.pointsInfo = body.points || null;
             } catch {
                 // ⓘ জাল না পেলে চিপ আসে না — বিক্রি চলে, অফার ছাড়া
             }
@@ -961,7 +963,26 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get total() {
-            return this.lineSum + this.rounding;
+            return this.lineSum - this.pointsTaka + this.rounding;
+        },
+
+        /*
+         * ⭐ পয়েন্টে দেওয়া — নমুনার "1,240 পয়েন্ট = ৳124"। টাকাটা সার্ভারে সারিগুলোতে ভাগ হয়ে ছাড়ে যায়
+         * ([[CounterOffers::spreadPoints()]]); এখানে কেবল মোট থেকে বাদ, ব্যালান্স আর বিলের চেয়ে বেশি নয়।
+         */
+        pointsInfo: null,
+        pointsInput: '',
+
+        get pointsRate() {
+            const p = this.pointsInfo ? Number(this.pointsInfo.points) : 0;
+
+            return p > 0 ? Number(this.pointsInfo.worth) / p : 0;
+        },
+
+        get pointsTaka() {
+            const asked = Math.min(Number(this.pointsInput) || 0, this.pointsInfo ? Number(this.pointsInfo.points) || 0 : 0);
+
+            return Math.min(Math.round(asked * this.pointsRate * 100) / 100, this.lineSum);
         },
 
         money(v) {

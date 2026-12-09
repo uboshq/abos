@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Promotion\Models\Promotion;
@@ -20,6 +21,7 @@ use App\Modules\Promotion\Models\PromotionCondition;
 use App\Modules\Promotion\Models\PromotionCoupon;
 use App\Modules\Promotion\Models\PromotionCouponRedemption;
 use App\Modules\Promotion\Services\CouponDesk;
+use App\Modules\Promotion\Services\LoyaltyLedger;
 use App\Modules\Promotion\Support\BenefitKind;
 use App\Modules\Promotion\Support\ConditionKind;
 use App\Modules\Promotion\Support\PromotionCombines;
@@ -181,6 +183,44 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
     }
 
     /**
+     * ⭐ পয়েন্ট — নামের ক্রেতা বিলে 50 পয়েন্ট পান; পরের বিলে 30 খরচ করলে (১ পয়েন্ট = ৳1) বিল 450 − 30 = 420, আর আবার 50 জমে:
+     * ব্যালান্স 50 − 30 + 50 = 70। ব্যালান্সের বেশি খরচে বিল নেই; খুচরা বিলে পয়েন্ট নেই।
+     */
+    public function test_points_are_earned_on_a_named_bill_and_spent_off_the_next(): void
+    {
+        $this->offer('1', PromotionType::QUANTITY_SLAB, 'PROM-POS-PTS', BenefitKind::POINTS, '50');
+        $customer = Customer::query()->whereKeyNot((int) app(SettingsService::class)->get('sales.walkin_customer_id', 0))->firstOrFail();
+        $ledger = app(LoyaltyLedger::class);
+
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '450', 'test-earn'), 'customer_id' => $customer->id])->assertSessionHasNoErrors();
+        $this->assertSame(0, bccomp($ledger->balance((int) $customer->id), '50', 4), '⛔ নামের বিলে পয়েন্ট জমেনি');
+
+        $screen = $this->postJson(route('sales.pos.offers'), [
+            'customer_id' => $customer->id,
+            'lines' => [['product_id' => $this->product->id, 'qty' => '3', 'rate' => '150']],
+        ])->assertOk()->json('points');
+        $this->assertSame(0, bccomp((string) $screen['points'], '50', 4), '⛔ পর্দায় ব্যালান্স নেই');
+        $this->assertSame(0, bccomp((string) $screen['earn'], '50', 4), '⛔ পর্দায় "এই বিলে জমবে" নেই');
+
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '420', 'test-spend'), 'customer_id' => $customer->id, 'points' => '30'])
+            ->assertSessionHasNoErrors();
+        $bill = SalesInvoice::query()->where('idempotency_key', 'test-spend')->firstOrFail();
+        $this->assertSame(0, bccomp((string) $bill->total, '420', 4), '⛔ পয়েন্টের বিল 420 নয়');
+        $this->assertSame(0, bccomp((string) $bill->lines()->firstOrFail()->promotion_discount, '30', 4), '⛔ পয়েন্টের ছাড় সারিতে নেই');
+        $this->assertSame(0, bccomp($ledger->balance((int) $customer->id), '70', 4), '⛔ ব্যালান্স 50 − 30 + 50 = 70 নয়');
+
+        // ⛔ ব্যালান্সের বেশি — বিল নেই, ব্যালান্স অটুট
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '370', 'test-over'), 'customer_id' => $customer->id, 'points' => '80'])
+            ->assertSessionHasErrors();
+        $this->assertNull(SalesInvoice::query()->where('idempotency_key', 'test-over')->first(), '⛔ ব্যালান্সের বেশি পয়েন্টে বিল বসল');
+        $this->assertSame(0, bccomp($ledger->balance((int) $customer->id), '70', 4), '⛔ ব্যর্থ বিলে পয়েন্ট নড়ল');
+
+        // ⛔ খুচরা বিলে পয়েন্ট নেই
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '440', 'test-walkin'), 'points' => '10'])
+            ->assertSessionHasErrors('points');
+    }
+
+    /**
      * @param  list<int>  $offers
      * @return array<string, mixed>
      */
@@ -208,7 +248,7 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
         app(CouponDesk::class)->issue($offer, 1, $code, ['max_uses' => $max]);
     }
 
-    private function offer(string $fromQty, PromotionType $type = PromotionType::QUANTITY_SLAB, string $code = 'PROM-POS-0001'): Promotion
+    private function offer(string $fromQty, PromotionType $type = PromotionType::QUANTITY_SLAB, string $code = 'PROM-POS-0001', BenefitKind $kind = BenefitKind::PERCENT, string $amount = '10'): Promotion
     {
         $offer = new Promotion([
             'name_en' => 'Counter offer',
@@ -235,8 +275,8 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
         PromotionBenefit::query()->create([
             'promotion_id' => $offer->id,
             'promotion_condition_id' => $condition->id,
-            'kind' => BenefitKind::PERCENT,
-            'amount' => '10',
+            'kind' => $kind,
+            'amount' => $amount,
         ]);
 
         return $offer->fresh();

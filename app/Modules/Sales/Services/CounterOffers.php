@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Services;
 
 use App\Core\Contracts\SalesOffers;
+use App\Core\Support\Money;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Sales\Models\SalesInvoice;
@@ -34,17 +35,18 @@ final class CounterOffers
     /**
      * সারির অফারগুলোর দাম — সারি বসার আগে।
      *
-     * @param  mixed  $offerIds  পর্দার পাঠানো অফার আইডি
-     * @param  mixed  $coupon  F7-এ লেখা কুপন কোড (এই সারিতে)
+     * @param  array<string, mixed>  $line  পর্দার সারি — `offers` (আইডি), `coupon` (F7 কোড), `points_share` (পয়েন্ট খরচের এই সারির ভাগ, [[spreadPoints()]])
      * @return array{worth: string, offers: list<array{id: int, worth: string}>, coupon: array{code: string, worth: string}|null, context: array<string, mixed>}
      */
-    public function quote(SalesInvoice $invoice, Product $product, string $qty, string $rate, mixed $offerIds, bool $fromChallan, mixed $coupon = null): array
+    public function quote(SalesInvoice $invoice, Product $product, string $qty, string $rate, array $line, bool $fromChallan): array
     {
-        $ids = $this->ids($offerIds);
-        $code = is_string($coupon) ? trim($coupon) : '';
+        $ids = $this->ids($line['offers'] ?? []);
+        $code = is_string($line['coupon'] ?? null) ? trim($line['coupon']) : '';
+        // ⓘ ভাগটা ভেতর থেকেই আসে ([[PosService]]) — পর্দার ফর্মে এই ঘর নেই, যাচাইও ছাঁকে
+        $points = is_string($line['points_share'] ?? null) && is_numeric($line['points_share']) ? $line['points_share'] : '0';
 
         // ⓘ অফিসের বিল আর অফার ছাড়া সারি — কিছুই জিজ্ঞেস হয় না (প্রতি সারিতে গ্রাহক পড়া হত)
-        if ($ids === [] && $code === '') {
+        if ($ids === [] && $code === '' && bccomp($points, '0', 4) <= 0) {
             return ['worth' => '0', 'offers' => [], 'coupon' => null, 'context' => []];
         }
 
@@ -74,6 +76,9 @@ final class CounterOffers
             $worth = bcadd($worth, (string) $row['worth'], 4);
             $quoted[] = ['id' => $id, 'worth' => (string) $row['worth']];
         }
+
+        // ⓘ পয়েন্টের ভাগ কেবল টাকা — খাটা-না-খাটার প্রশ্ন নেই, খরচটা বিলে একবার ([[PosService]] → [[SalesOffers::redeemPoints()]])
+        $worth = bcadd($worth, bccomp($points, '0', 4) > 0 ? $points : '0', 4);
 
         $couponQuote = null;
 
@@ -233,6 +238,110 @@ final class CounterOffers
             'qty' => $qty,
             'value' => bcmul($qty, $rate, 4),
         ];
+    }
+
+    /**
+     * ⭐ পর্দার পয়েন্টের ঘর — ক্রেতার ব্যালান্স (টাকায়) আর এই কার্টে কত জমবে; খুচরা ক্রেতার কিছুই নয়।
+     *
+     * @param  list<array{product_id: int, qty: string, rate: string}>  $lines
+     * @return array{points: string, worth: string, earn: string}|null
+     */
+    public function pointsForScreen(?Customer $customer, ?int $branchId, ?int $warehouseId, array $lines): ?array
+    {
+        if ($customer === null || ! $this->offers->enabled()
+            || (int) $customer->id === (int) app(\App\Core\Services\SettingsService::class)->get('sales.walkin_customer_id', 0)) {
+            return null;
+        }
+
+        $products = Product::query()->whereKey(array_column($lines, 'product_id'))->get()->keyBy('id');
+        $earn = '0';
+
+        foreach ($lines as $line) {
+            $product = $products->get($line['product_id']);
+
+            if ($product !== null) {
+                $earn = bcadd($earn, $this->offers->pointsToEarn($this->context($customer, $branchId, $warehouseId, $product, $line['qty'], $line['rate'])), 4);
+            }
+        }
+
+        return [...$this->offers->pointsOf((int) $customer->id), 'earn' => $earn];
+    }
+
+    /**
+     * ⭐ বিলের প্রতিটা সারিতে খাটা পয়েন্টের অফার বসানো — পয়েন্ট জমে ক্রেতার খাতায় (খুচরা ক্রেতার নয়)।
+     * ⓘ বিল বাতিলে বা মোছায় ফেরে ([[SalesOffers::reverseAll()]] → পয়েন্টও)। প্রচার বন্ধ থাকলে কিছুই নয়।
+     */
+    public function earnOn(SalesInvoice $invoice): void
+    {
+        if (! $this->offers->enabled() || $invoice->customer_id === null
+            || (int) $invoice->customer_id === (int) app(\App\Core\Services\SettingsService::class)->get('sales.walkin_customer_id', 0)) {
+            return;
+        }
+
+        foreach ($invoice->lines()->with('product')->get() as $line) {
+            if ($line->product === null) {
+                continue;
+            }
+
+            $this->offers->earnPoints(
+                $this->contextOf($invoice, $line->product, (string) $line->qty, (string) $line->rate),
+                SalesInvoice::drillSourceType(), (int) $invoice->id, (int) $line->id,
+            );
+        }
+    }
+
+    /**
+     * ⭐ পয়েন্ট খরচের টাকা সারিগুলোতে ভাগ — সারির দামের (হাতের ছাড় বাদে) অনুপাতে; বাকি ভগ্নাংশ পেছন থেকে, তাই যোগফল ঠিক
+     * ([[BillPromotionEngine::spreadOver()]]-এর একই নিয়ম — Sales প্রচার মডিউল চেনে না, তাই এখানে)।
+     *
+     * ⓘ ভাগটা সারির `promotion_discount`-এ যায়: অর্জিত পয়েন্ট ক্রেতার পাওনা, মানুষের দেওয়া ছাড় নয় — ছাড়ের সই চায় না ([[DiscountCap]])।
+     * ⛔ মোট সারিগুলোর দামের বেশি হলে থামা — বিলের মোট শূন্যের নিচে নয়।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array<string, mixed>> একই সারি, `points_share` সহ
+     */
+    public function spreadPoints(string $worth, array $lines): array
+    {
+        $weights = array_map(function (array $l): string {
+            $value = bcsub(bcmul(Money::of($l['qty'] ?? '0'), Money::of($l['rate'] ?? '0'), 4), Money::of($l['discount'] ?? '0'), 4);
+
+            return bccomp($value, '0', 4) > 0 ? $value : '0';
+        }, $lines);
+
+        $total = array_reduce($weights, fn (string $c, string $w) => bcadd($c, $w, 4), '0');
+
+        if (bccomp($worth, $total, 4) > 0 || bccomp($total, '0', 4) <= 0) {
+            throw ValidationException::withMessages(['points' => __('sales::offers.points_over_bill')]);
+        }
+
+        /*
+         * ⓘ প্রথমে অনুপাতে, নিচের দিকে কাটা; বাকি ভগ্নাংশ পেছন থেকে বসে, প্রতিটা সারি তার দাম পর্যন্ত — "শেষ সারি বাকিটা পায়"
+         *   একা খাটালে পুরো বিলের খরচে শেষ সারি নিজের দামের চেয়ে কয়েক পয়সা-ভগ্নাংশ বেশি পেত (সারি শূন্যের নিচে)।
+         */
+        $shares = [];
+        $left = $worth;
+
+        foreach ($weights as $k => $weight) {
+            $shares[$k] = bcdiv(bcmul($worth, $weight, 8), $total, 4);
+            $left = bcsub($left, $shares[$k], 4);
+        }
+
+        foreach (array_reverse(array_keys($weights)) as $k) {
+            if (bccomp($left, '0', 4) <= 0) {
+                break;
+            }
+
+            $room = bcsub($weights[$k], $shares[$k], 4);
+            $add = bccomp($left, $room, 4) > 0 ? $room : $left;
+            $shares[$k] = bcadd($shares[$k], $add, 4);
+            $left = bcsub($left, $add, 4);
+        }
+
+        foreach ($lines as $k => $l) {
+            $lines[$k]['points_share'] = $shares[$k];
+        }
+
+        return $lines;
     }
 
     /**

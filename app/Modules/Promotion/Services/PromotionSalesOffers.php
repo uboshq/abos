@@ -186,4 +186,60 @@ final class PromotionSalesOffers implements SalesOffers
 
         return (string) $applied->worth;
     }
+
+    public function pointsOf(int $customerId): array
+    {
+        $ledger = app(LoyaltyLedger::class);
+        $points = $ledger->balance($customerId);
+
+        // ⓘ ঋণাত্মক ব্যালান্স (খরচের বিল বাতিলে) খরচযোগ্য নয় — পর্দায় শূন্য
+        if (bccomp($points, '0', 4) < 0) {
+            $points = '0';
+        }
+
+        return ['points' => $points, 'worth' => $ledger->worthOf($points)];
+    }
+
+    public function pointsWorth(string $points): string
+    {
+        return app(LoyaltyLedger::class)->worthOf($points);
+    }
+
+    public function redeemPoints(int $customerId, string $points, string $sourceType, int $sourceId): string
+    {
+        $ledger = app(LoyaltyLedger::class);
+        $ledger->redeem($customerId, $points, $sourceType, $sourceId);
+
+        return $ledger->worthOf($points);
+    }
+
+    public function earnPoints(array $line, string $sourceType, int $sourceId, int $sourceLineId): string
+    {
+        $earned = '0';
+
+        foreach ($this->desk->suggest($line)['eligible'] as $row) {
+            if ($row['benefit']->kind !== BenefitKind::POINTS) {
+                continue;
+            }
+
+            // ⓘ ডেস্ক নিজেই একই লেনদেনে খাতায় জমা করে ([[PromotionDesk::apply()]] → [[LoyaltyLedger::earn()]])
+            $applied = $this->desk->apply($row['promotion'], $line, $sourceType, $sourceId, $sourceLineId);
+            $earned = bcadd($earned, (string) $applied->benefit_amount, 4);
+        }
+
+        return $earned;
+    }
+
+    public function pointsToEarn(array $line): string
+    {
+        $points = '0';
+
+        foreach ($this->desk->suggest($line)['eligible'] as $row) {
+            if ($row['benefit']->kind === BenefitKind::POINTS) {
+                $points = bcadd($points, (string) $row['benefit']->amount, 4);
+            }
+        }
+
+        return $points;
+    }
 }

@@ -29,4 +29,6 @@ return [
     'chip_off' => 'Take the offer off',
     'coupon_not_here' => 'Coupon :code does not fit the :product line.',
     'coupon_unknown' => 'No active coupon has the code :code.',
+    'points_over_bill' => 'The points come to more than the bill — spend fewer points.',
+    'points_need_customer' => 'Spending points needs a named customer — a walk-in bill has no points.',
 ];

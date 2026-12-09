@@ -59,4 +59,29 @@ final class NoSalesOffers implements SalesOffers
     {
         throw ValidationException::withMessages(['coupon' => __('core.offers_off')]);
     }
+
+    public function pointsOf(int $customerId): array
+    {
+        return ['points' => '0', 'worth' => '0'];
+    }
+
+    public function pointsWorth(string $points): string
+    {
+        return '0';
+    }
+
+    public function redeemPoints(int $customerId, string $points, string $sourceType, int $sourceId): string
+    {
+        throw ValidationException::withMessages(['points' => __('core.offers_off')]);
+    }
+
+    public function earnPoints(array $line, string $sourceType, int $sourceId, int $sourceLineId): string
+    {
+        return '0';
+    }
+
+    public function pointsToEarn(array $line): string
+    {
+        return '0';
+    }
 }

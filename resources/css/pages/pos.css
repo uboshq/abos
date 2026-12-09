@@ -236,3 +236,6 @@
     border: 1px solid var(--color-success); color: var(--color-success); background: transparent; cursor: pointer; }
 [data-pos-sale] .pos-offer[aria-pressed="true"] { background: var(--color-success); color: var(--color-ink-inverse); }
 [data-pos-sale] .pos-offer:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* ⭐ পয়েন্ট — মোটের ঠিক উপরে, ছোট এক খোপ */
+[data-pos-sale] .pos-points { display: grid; gap: 4px; margin: 6px 0; font-size: 13px; }

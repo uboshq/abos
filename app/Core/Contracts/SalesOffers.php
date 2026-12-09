@@ -84,4 +84,37 @@ interface SalesOffers
      * @return string বসা টাকার ছাড়
      */
     public function redeemCoupon(string $code, array $line, string $sourceType, int $sourceId, int $sourceLineId): string;
+
+    /**
+     * ⭐ ক্রেতার পয়েন্ট — নমুনার "1,240 পয়েন্ট = ৳124"।
+     *
+     * @return array{points: string, worth: string}
+     */
+    public function pointsOf(int $customerId): array;
+
+    /** কয় পয়েন্টে কত টাকা — কোম্পানির সেটিং ধরে */
+    public function pointsWorth(string $points): string;
+
+    /**
+     * ⭐ পয়েন্ট খরচ একটা কাগজে — ব্যালান্সের বেশি নয়, একই কাগজে একবার, তালা ক্রেতার সারিতে ([[LoyaltyLedger::redeem()]])।
+     *
+     * @return string খরচের টাকার মূল্য
+     */
+    public function redeemPoints(int $customerId, string $points, string $sourceType, int $sourceId): string;
+
+    /**
+     * ⭐ সারিতে খাটা পয়েন্টের অফারগুলো বসানো — পয়েন্ট জমে খাতায় ([[PromotionDesk::apply()]] → [[LoyaltyLedger::earn()]])।
+     * ⓘ বিলের টাকায় কিছু বদলায় না।
+     *
+     * @param  array<string, mixed>  $line
+     * @return string জমা পয়েন্ট
+     */
+    public function earnPoints(array $line, string $sourceType, int $sourceId, int $sourceLineId): string;
+
+    /**
+     * এই সারিতে কত পয়েন্ট জমবে — কেবল দেখানো (নমুনার "এই বিলে পয়েন্ট জমবে +164")।
+     *
+     * @param  array<string, mixed>  $line
+     */
+    public function pointsToEarn(array $line): string;
 }
