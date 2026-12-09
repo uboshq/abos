@@ -33,6 +33,19 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * ধরনটা শুধু ঠিক করে কোন ফর্মে লেখা হবে ও কী ছাপা হবে। সংরক্ষণ ও
  * পোস্টিং সবার এক, কারণ সবগুলোই শেষমেশ ডেবিট-ক্রেডিটের কয়েকটা সারি।
+ *
+ * ⓘ তারিখের ঘরগুলো `casts()`-এ Carbon, কিন্তু larastan এই মডেলের `casts()` দেখে না, তাই string ধরত;
+ * আসল ধরন এখানে, migration-এর null-সহ — trx_date NOT NULL, বাকি সব nullable (PHPStan shrink 14, ৯ ডিসেম্বর ২০২৬)।
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $ref_date
+ * @property \Illuminate\Support\Carbon|null $reverse_on
+ * @property \Illuminate\Support\Carbon|null $instrument_date
+ * @property \Illuminate\Support\Carbon|null $value_date
+ * @property \Illuminate\Support\Carbon|null $bill_date
+ * @property \Illuminate\Support\Carbon|null $due_date
+ * @property \Illuminate\Support\Carbon|null $fx_date
+ * @property \Illuminate\Support\Carbon|null $approved_at
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class Voucher extends Model implements Drillable, RepostsAfterRevision, ShowsItselfForSigning, \App\Core\Contracts\SummarisesItsList
 {
