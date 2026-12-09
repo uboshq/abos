@@ -21,6 +21,9 @@ use Illuminate\Database\Eloquent\Model;
  * গেলে কেউ একদিন শুধু ডেবিট বসিয়ে ক্রেডিট ভুলে যাবে, আর ট্রায়াল ব্যালেন্স
  * মেলাতে কয়েক দিন যাবে। সব লেখা PostingEngine-এর ভেতর দিয়ে, যেখানে
  * ডেবিট-ক্রেডিটের সমতা যাচাই হয়।
+ *
+ * ⓘ larastan এই মডেলের `casts()` দেখে না, তাই কলামের ধরন (string) ধরত; আসল ধরন এখানে, migration-এর null-সহ (PHPStan shrink 12)।
+ * @property \Illuminate\Support\Carbon $trx_date
  */
 class LedgerEntry extends Model
 {

@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⚠️ উপহারের পণ্যটা **আসল পণ্য** (§৮), তাই সত্যিকারের বিদেশি চাবি।
  * ⛔ কাল্পনিক আইটেম হলে মজুদ কমত না, আর *"কত উপহার বেরিয়েছে"* প্রশ্নের
  * কোনো উত্তর থাকত না।
+ *
+ * ⓘ larastan এই মডেলের `casts()` দেখে না, তাই কলামের ধরন (string) ধরত; আসল ধরন এখানে, migration-এর null-সহ (PHPStan shrink 12)।
+ * @property BenefitKind $kind
  */
 class PromotionBenefit extends Model
 {

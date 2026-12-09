@@ -15,6 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * প্রতিটা স্তর আলাদা রো, কারণ শুধু চূড়ান্ত অবস্থা রাখলে "তিন নম্বর স্তরে
  * চার দিন আটকে ছিল কেন" প্রশ্নের উত্তর কখনো পাওয়া যায় না।
+ *
+ * ⓘ larastan এই মডেলের `casts()` দেখে না, তাই কলামের ধরন (string) ধরত; আসল ধরন এখানে, migration-এর null-সহ (PHPStan shrink 12)।
+ * @property \Illuminate\Support\Carbon $decided_at
  */
 class ApprovalDecision extends Model
 {

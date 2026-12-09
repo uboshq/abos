@@ -16,6 +16,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ ছাঁচে কেবল লেখা নয়, অগ্রাধিকার আর লক্ষ্যও — ⚠️ নাহলে প্রতিবার
  * হাতে বাছতে হত, আর কোনো একদিন কেউ ভুলতেন.
+ *
+ * ⓘ larastan এই মডেলের `casts()` দেখে না, তাই কলামের ধরন (string) ধরত; আসল ধরন এখানে, migration-এর null-সহ (PHPStan shrink 12)।
+ * @property NoticePriority|null $priority
  */
 final class NoticeTemplate extends Model
 {

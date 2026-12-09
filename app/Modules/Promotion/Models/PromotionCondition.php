@@ -16,6 +16,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * কত কিনলে সুবিধাটা খোলে — স্ল্যাবের একটা ধাপ।
  *
  * ⓘ *"৫০ থেকে ৯৯ কার্টন"* একটা সারি, *"১০০ থেকে ১৯৯"* আরেকটা।
+ *
+ * ⓘ larastan এই মডেলের `casts()` দেখে না, তাই কলামের ধরন (string) ধরত; আসল ধরন এখানে, migration-এর null-সহ (PHPStan shrink 12)।
+ * @property ConditionKind $kind
  */
 class PromotionCondition extends Model
 {

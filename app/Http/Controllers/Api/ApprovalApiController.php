@@ -391,7 +391,7 @@ final class ApprovalApiController extends Controller
                     'decision' => (string) $last->decision,
                     'label' => __('approval::status.'.$last->decision),
                     'remarks' => $last->remarks,
-                    'at' => $last->decided_at?->toIso8601String(),
+                    'at' => $last->decided_at->toIso8601String(), // ⓘ decided_at NOT NULL (approval_decisions)
                 ],
             ];
         })->values();
