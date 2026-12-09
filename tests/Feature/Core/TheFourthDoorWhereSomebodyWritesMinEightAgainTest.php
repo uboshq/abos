@@ -53,6 +53,9 @@ final class TheFourthDoorWhereSomebodyWritesMinEightAgainTest extends TestCase
         'app/Http/Controllers/ProfileController.php' => 'ইমেইল/পাসওয়ার্ড বদলের আগে `current_password` মেলানো — নতুনটার নিয়ম একই ফাইলে আলাদা করে আছে।',
         'app/Modules/Sales/Http/Controllers/PortalController.php' => 'পোর্টালে ঢোকা — যা আছে তাই মেলায়।',
         'app/Modules/SystemAdmin/Http/Controllers/OwnershipController.php' => 'মালিকানা হস্তান্তরের আগে পরিচয় নিশ্চিত করা।',
+        // ⓘ সমন্বয়কের OK, ৯ ডিসেম্বর ২০২৬ — ঠিক শ্রেণিবিভাগ, ঢিলা নয়: দুটোই কেবল আগের পাসওয়ার্ড আবার মেলায়, নতুন কখনো বসায় না
+        'app/Http/Controllers/Api/AppPinController.php' => 'ফোনের অ্যাপ PIN বসানোর আগে আগের পাসওয়ার্ড আবার মেলানো ([[AppPin::set()]]) — নতুন পাসওয়ার্ড কখনো বসায় না।',
+        'app/Http/Controllers/Auth/SingleSignOnController.php' => 'Google/Microsoft/SSO জোড়া আর খোলার আগে আগের পাসওয়ার্ড আবার মেলানো (Hash::check) — নতুন পাসওয়ার্ড কখনো বসায় না।',
     ];
 
     /**
