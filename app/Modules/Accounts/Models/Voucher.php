@@ -35,8 +35,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * পোস্টিং সবার এক, কারণ সবগুলোই শেষমেশ ডেবিট-ক্রেডিটের কয়েকটা সারি।
  *
  * ⓘ তারিখের ঘরগুলো `casts()`-এ Carbon, কিন্তু larastan এই মডেলের `casts()` দেখে না, তাই string ধরত;
- * আসল ধরন এখানে, migration-এর null-সহ — trx_date NOT NULL, বাকি সব nullable (PHPStan shrink 14, ৯ ডিসেম্বর ২০২৬)।
- * @property \Illuminate\Support\Carbon $trx_date
+ * আসল ধরন এখানে (PHPStan shrink 14, ৯ ডিসেম্বর ২০২৬)। ⚠️ trx_date টেবিলে NOT NULL, তবু `|null`: ফর্মের নতুন
+ * (সেভ না হওয়া) ভাউচারে তারিখ এখনো খালি — তাই ফর্ম আর Sales-এর `?->` ঠিকই আছে।
+ * @property \Illuminate\Support\Carbon|null $trx_date
  * @property \Illuminate\Support\Carbon|null $ref_date
  * @property \Illuminate\Support\Carbon|null $reverse_on
  * @property \Illuminate\Support\Carbon|null $instrument_date
