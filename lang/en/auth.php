@@ -155,6 +155,7 @@ return [
         'or' => 'or',
         'other_ways' => 'Other ways to sign in',
         'via_authenticator' => 'Code from Google Authenticator',
+        'way_off' => 'This is not set up yet — it does not work for now',
         'authenticator_title' => 'Sign in with Authenticator',
         'authenticator_hint' => 'The 6 digits from your Authenticator app (they change every 30 seconds)',
         'trust' => "Don't ask again on this computer for :days days",

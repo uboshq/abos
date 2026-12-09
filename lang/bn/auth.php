@@ -173,6 +173,7 @@ return [
         'or' => 'অথবা',
         'other_ways' => 'ঢোকার অন্য উপায়',
         'via_authenticator' => 'Google Authenticator-এর কোড',
+        'way_off' => 'এটি এখনো চালু হয়নি — এখন কাজ করে না',
         'authenticator_title' => 'Authenticator দিয়ে ঢুকুন',
         'authenticator_hint' => 'ফোনের Authenticator অ্যাপের 6 অঙ্ক (30 সেকেন্ডে বদলায়)',
         'trust' => 'এই কম্পিউটারে :days দিন আর চাইবে না',
