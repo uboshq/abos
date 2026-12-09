@@ -130,14 +130,17 @@ final class ApprovalApiController extends Controller
         // ⭐ "সংশোধনে ফেরত" — গোটা পাতার, কাগজের ধরন ধরে এক ডাকে; ⛔ আগে সারি ধরে কাগজ পড়া হত (a6, ২০ অক্টোবর ২০২৬; [[ApprovalEngine::canSendBackMany()]])
         $sendBack = $engine->canSendBackMany($approvals);
 
-        return $approvals->map(function (Approval $approval) use ($facts, $documents, $engine, $owner, $sendBack): array {
+        // ⓘ foreach, map(closure) নয় — closure-এর ধরন larastan মেলাতে পারত না ("contains unresolvable type"; PHPStan shrink 12)
+        /** @var list<array<string, mixed>> $rows */
+        $rows = [];
+        foreach ($approvals as $approval) {
             $document = $documents[$approval->approvable_type][(int) $approval->approvable_id] ?? null;
             $fact = $facts[(int) $approval->id] ?? [];
             $now = self::paperAmountNow($document);
             $asked = $approval->amount === null ? null : (string) $approval->amount;
             $changed = $now !== null && $asked !== null && bccomp($now, $asked, 4) !== 0;
 
-            return [
+            $rows[] = [
                 // ⛔ ক্রমিক `id` কখনো নয় — চুক্তি §৩ ক
                 'id' => $approval->public_id,
                 'documentType' => class_basename((string) $approval->approvable_type),
@@ -186,7 +189,9 @@ final class ApprovalApiController extends Controller
                 'canEditAndSign' => $owner,
                 'canCorrectText' => ! $owner,
             ];
-        })->values();
+        }
+
+        return collect($rows);
     }
 
     /**
@@ -366,11 +371,14 @@ final class ApprovalApiController extends Controller
         $documents = $this->documentsOf($approvals);
         $engine = app(ApprovalEngine::class);
 
-        $rows = $approvals->map(function (Approval $approval) use ($facts, $documents, $engine): array {
+        // ⓘ foreach, map(closure) নয় — উপরের rowsOf()-এর একই কারণ; JSON-এ একই তালিকা
+        /** @var list<array<string, mixed>> $rows */
+        $rows = [];
+        foreach ($approvals as $approval) {
             $document = $documents[$approval->approvable_type][(int) $approval->approvable_id] ?? null;
             $last = $approval->decisions->sortBy('id')->last();
 
-            return [
+            $rows[] = [
                 'id' => $approval->public_id,
                 'documentType' => class_basename((string) $approval->approvable_type),
                 'documentNo' => $document?->getAttribute('document_no'),
@@ -395,7 +403,7 @@ final class ApprovalApiController extends Controller
                     'at' => $last->decided_at->toIso8601String(), // ⓘ decided_at NOT NULL (approval_decisions)
                 ],
             ];
-        })->values();
+        }
 
         return response()->json([
             'rows' => $rows,
