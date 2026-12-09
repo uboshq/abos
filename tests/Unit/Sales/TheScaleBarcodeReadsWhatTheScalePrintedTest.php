@@ -30,6 +30,20 @@ final class TheScaleBarcodeReadsWhatTheScalePrintedTest extends TestCase
         $this->assertSame('12.50', ScaleBarcode::parse('2030005012508', '2', 6, 'price', 2)['value'] ?? null);
     }
 
+    /**
+     * ⓘ এক কেজির কম — সামনে "0" বসে: 250 গ্রাম পড়ে "0.250", ".250" নয় (রসিদে আর সারির পরিমাণে এটাই ছাপা হয়);
+     *   ৫ পয়সা দাম-রূপে "0.05"। হাতে: 2 + 030005 + 00250 → ভার 1·2+0·3+…= 2+0+3+0+0+0+5+0+0+6+5+0 = 21 → যাচাই 9।
+     */
+    public function test_under_one_kilo_reads_with_its_leading_zero(): void
+    {
+        $twelve = '203000500250';
+        $this->assertSame(9, ScaleBarcode::checkDigit($twelve));
+        $this->assertSame('0.250', ScaleBarcode::parse($twelve.'9', '2', 6, 'weight', 3)['value'] ?? null);
+
+        $five = '203000500005';
+        $this->assertSame('0.05', ScaleBarcode::parse($five.ScaleBarcode::checkDigit($five), '2', 6, 'price', 2)['value'] ?? null);
+    }
+
     public function test_any_printed_weight_reads_back_exactly(): void
     {
         $this->forAll(Generators::choose(0, 999999), Generators::choose(1, 99999))
