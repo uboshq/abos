@@ -18,7 +18,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
 
-/** একটা অনুমোদনের অনুরোধ। polymorphic — যেকোনো ডকুমেন্টে বসে। */
+/**
+ * একটা অনুমোদনের অনুরোধ। polymorphic — যেকোনো ডকুমেন্টে বসে।
+ *
+ * ⓘ তারিখের ঘর: larastan এই মডেলের `casts()` দেখে না, তাই string ধরত; আসল ধরন এখানে — সব `|null` (নতুন, সেভ না হওয়া সারিতে খালি) (PHPStan shrink 14, ৯ ডিসেম্বর ২০২৬)।
+ * @property Carbon|null $requested_at
+ * @property Carbon|null $due_at
+ * @property Carbon|null $reminded_at
+ * @property Carbon|null $escalated_at
+ * @property Carbon|null $decided_at
+ */
 class Approval extends Model implements Drillable, \App\Core\Contracts\GuardsFieldsPerRow
 {
     use BelongsToCompany;
