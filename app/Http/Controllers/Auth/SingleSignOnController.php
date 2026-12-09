@@ -98,8 +98,10 @@ final class SingleSignOnController extends Controller
             return $this->refused($out['error'], $provider, $name);
         }
 
-        $user = User::query()->find((int) $out['user']);
         $company = (int) $out['company'];
+        // ⛔ মানুষটাকে তোলা হয় কেবল এই কোম্পানির সদস্যদের মধ্যে থেকে — ছাঁকনিটা কোয়েরিতেই, পরে মিলিয়ে দেখায় নয়
+        //    (EveryUserListAsksWhichCompanyTest; সদস্য না হলে নিচে "off" — canAccessCompany-র একই উত্তর)
+        $user = User::query()->whereHas('companies', fn ($q) => $q->whereKey($company))->find((int) $out['user']);
 
         // ⛔ বন্ধ অ্যাকাউন্ট, কোম্পানিতে আর নেই, বা কোম্পানি উপায়টা বন্ধ করেছে — একই উত্তর
         if ($user === null || ! $user->is_active || ! $user->canAccessCompany($company) || ! $this->sso->stillOffered($company, (int) $out['link'])) {
