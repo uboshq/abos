@@ -159,6 +159,27 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:10,1,login-sso')
         ->name('login.sso');
 
+    /*
+     * ⭐ লগইনের আমন্ত্রণ — যাঁকে লিংক পাঠানো হলো (নমুনা, ৯ ডিসেম্বর ২০২৬, পর্দা ২–৫; [[InviteController]])।
+     * ⓘ চাবি ৪৩ অক্ষরের base64url (২৫৬ বিট) — আন্দাজের প্রশ্ন নেই; তবু পাতা মিনিটে ৩০, পাসওয়ার্ড বসানো ফেরার পথের একই
+     * থলেতে (`password-reset`, মিনিটে ১০) — দুই দরজা দুই থলে হলে নতুন পাসওয়ার্ড বসানোর চেষ্টা দ্বিগুণ চলত; জোড়া শুরু SSO-র
+     * বোতামের একই থলেতে (`login-sso`)। ⛔ কোনোটাই কাউকে ঢোকায় না।
+     */
+    Route::get('/invite/{token}', [\App\Http\Controllers\Auth\InviteController::class, 'show'])
+        ->where('token', '[A-Za-z0-9_-]{43}')
+        ->middleware('throttle:30,1,invite-view')
+        ->name('invite.show');
+
+    Route::post('/invite/{token}/password', [\App\Http\Controllers\Auth\InviteController::class, 'password'])
+        ->where('token', '[A-Za-z0-9_-]{43}')
+        ->middleware('throttle:10,1,password-reset')
+        ->name('invite.password');
+
+    Route::post('/invite/{token}/sso', [\App\Http\Controllers\Auth\InviteController::class, 'sso'])
+        ->where('token', '[A-Za-z0-9_-]{43}')
+        ->middleware('throttle:10,1,login-sso')
+        ->name('invite.sso');
+
     Route::post('/login/restart', [LoginController::class, 'restart'])
         ->middleware('throttle:30,1,login-restart')
         ->name('login.restart');

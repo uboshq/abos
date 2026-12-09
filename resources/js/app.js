@@ -28,6 +28,7 @@ import { bootWatermarks, bootSigninGlass, fitSignature } from './signin-watermar
 import { signinPassword, signinDigits, signinCountdown, signinNewPassword, signinCodes } from './signin-card.js'
 import { signinPasskey, passkeyAdd } from './signin-passkey.js'
 import { signinQr } from './signin-qr.js'
+import { copyField } from './copy-field.js'
 import directSale from './counter/direct-sale.js'
 import directPurchase from './counter/direct-purchase.js'
 import openingCart from './counter/opening-cart.js'
@@ -132,6 +133,8 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('signinPasskey', signinPasskey)
     Alpine.data('signinQr', signinQr)
     Alpine.data('passkeyAdd', passkeyAdd)
+    // ⭐ আমন্ত্রণের লিংক কপি (নমুনা, ৯ ডিসেম্বর ২০২৬, পর্দা ১খ; [[copy-field.js]])
+    Alpine.data('copyField', copyField)
     Alpine.data('materialColors', materialColors)
 
     /*

@@ -605,7 +605,10 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   me.idle-এর একই ধাঁচ); ceiling 636→638, coordinator OK 8 Dec (owner delegation)
     // ⓘ ৬৩৮ + ১৪ = ৬৫২ (৯ ডিসেম্বর ২০২৬, demo/9dec-login-এ demo/8dec-b আর fe/login-v2 মেলানো): দুই শাখাই main-এর ৫৮১ থেকে গুনেছিল —
     //   demo-র দিকের +১৪ (৫৮১ → ৫৯৫, si-connect/si-standalone) + login-এর দিকের +৫৭ (৫৮১ → ৬৩৮); নতুন ছাড় নেই।
-    private const CEILING = 652;
+    // ⭐ ৬৩৮ → ৬৪১ (+৩) — লগইনের আমন্ত্রণের তিন খোলা দরজা, EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD-এ প্রতিটার নিজের কারণসহ:
+    //   invite.show, invite.password, invite.sso ([[InviteController]]); ceiling 638→641, owner OK 9 Dec 2026
+    //   demo/9dec-login-এ: ৬৫২ → ৬৫৫ (+৩, একই তিন দরজা), owner OK 9 Dec 2026
+    private const CEILING = 655;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

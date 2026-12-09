@@ -409,6 +409,30 @@ return [
     ],
 
     /*
+     * ⭐ Login invitation — the person the link was sent to (sample, 9 Dec 2026, screens 2–5; [[InviteController]]).
+     * ⛔ A link that no longer works says one thing — never whether it expired, was used, cancelled or the account is off.
+     */
+    'invite' => [
+        'welcome' => 'Welcome, :name',
+        'lead' => 'Your account at :company is ready. Set your way in once.',
+        'link' => ['google' => 'Link a Google account', 'microsoft' => 'Link a Microsoft account', 'oidc' => 'Link office SSO'],
+        'or_password' => 'or your own password',
+        'set_password' => 'Set password',
+        'saving' => 'Setting…',
+        'once' => 'The link works once · until :until (:hours hours).',
+        'two_step' => 'With two-step on, you will set that up at your first sign-in too.',
+        'done_password' => 'Password set',
+        'done_password_lead' => 'The link is now closed. Sign in on the login page with your email and the new password.',
+        'done_sso' => ':provider linked',
+        'done_sso_lead' => 'From now on, press :provider on the login page to get in. The link is now closed.',
+        'no_password_yet' => 'No password is set — you can set one later from My devices or with "Forgot password".',
+        'to_login' => 'Go to the login page',
+        'dead_title' => 'This link no longer works',
+        'dead_lead' => 'It expired, was already used once, or the administrator cancelled it. Ask your administrator for a new link.',
+        'page_title' => 'Invitation',
+    ],
+
+    /*
      * ⭐ The phone app PIN — login sample, screen 23 ([[AppPin]]).
      */
     'pin' => [

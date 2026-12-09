@@ -132,6 +132,8 @@ html.sig-dark .sig-card input { color: #0b2a31 !important; }
     font-size: 13.5px; font-weight: 500; text-align: center; text-decoration: none;
 }
 .sig-ghost:hover { border-color: var(--sig-accent); }
+/* ⭐ আমন্ত্রণের লিংক — জোড়ার বোতাম, চিহ্ন আর লেখার মাঝে ফাঁক (নমুনা, ৯ ডিসেম্বর, পর্দা ২) */
+.sig-invite-ways .sig-ghost { gap: 8px; margin-top: 8px; }
 
 /* ── "অথবা" আর আইকনের সারি ── */
 .sig-or { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; color: var(--sig-muted); font-size: 12.5px; }

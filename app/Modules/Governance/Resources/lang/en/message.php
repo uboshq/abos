@@ -33,6 +33,7 @@ return [
     'why_sso_off' => 'This way is off in this company',
     'why_wrong_pin' => 'Wrong app PIN',
     'why_pin_locked' => '5 wrong PINs — phone signed out',
+    'why_invite_dead' => 'Invitation link no longer works',
     'error_why' => 'What the system wrote down for itself when something failed. The same fault appearing again adds to its count rather than making a new row.',
     'broke_on_page' => 'Failed on this page: :page',
     'broke_in_background' => 'Failed in a background job (not a page)',

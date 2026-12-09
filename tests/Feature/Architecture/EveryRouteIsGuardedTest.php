@@ -176,6 +176,10 @@ class EveryRouteIsGuardedTest extends TestCase
         // ⭐ Google · Microsoft · অফিসের SSO (নমুনা, পর্দা ১, ২৪, ২৫; [[SingleSignOn]]; সমন্বয়কের OK ৮ ডিসেম্বর ২০২৬, ছাদ ৬২৯→৬৩৬)
         'login.sso' => 'SSO-র বোতাম — নিজে কাউকে ঢোকায় না; state (৪৮ hex), PKCE S256 আর nonce বানিয়ে provider-এর পাতায় পাঠায়, state এই সেশনে বাঁধা; throttle:10,1',
         'login.sso.back' => 'provider-এর ফেরা — state সেশন আর টেবিল দুই জায়গায় মিলে একবারই (মিলেই মোছা, ১০ মিনিট), id_token-এর iss/aud/exp/nonce/tid যাচাই; মানুষ খোঁজা কেবল (কোম্পানি, provider, issuer, subject) জোড়ায়; দুই ধাপ আর তালা আগের মতো; লগইনের একই throttle থলে',
+        // ⭐ লগইনের আমন্ত্রণ (নমুনা, ৯ ডিসেম্বর ২০২৬; [[InviteController]], AnInvitationLinkLetsANewPersonInTest)
+        'invite.show' => 'আমন্ত্রণের লিংক খোলা — ৪৩ অক্ষরের (২৫৬-বিট) চাবি, টেবিলে কেবল sha256; খোলা না থাকলে (মেয়াদ/ব্যবহার/বাতিল/বন্ধ) একটাই কথা; কিছু বদলায় না, কাউকে ঢোকায় না; throttle:30,1',
+        'invite.password' => 'আমন্ত্রণ থেকে নিজের পাসওয়ার্ড — খোলা লিংক লাগে, কর্মীর দরজার সমান নিয়ম, লিংক খরচ আর পাসওয়ার্ড একসাথে (একবারই), ঢোকায় না; ফেরার পথের একই throttle থলে (password-reset, 10,1)',
+        'invite.sso' => 'আমন্ত্রণ থেকে Google/Microsoft/SSO জোড়া শুরু — খোলা লিংক লাগে; state/PKCE/nonce, ফেরার সময় লিংক তখনো খোলা, একই কোম্পানি আর মানুষ, জোড়া আর খরচ একসাথে; ঢোকায় না; throttle:10,1 (login-sso)',
         'sales.portal.login' => 'গ্রাহকের দরজা — গ্রাহক পোর্টালের লগইন পর্দা',
         'sales.portal.login.attempt' => 'গ্রাহকের দরজা; এখানেও চাবির বদলে throttle',
         'sales.scan' => 'কাগজের QR-এর দরজা (মালিক, ৩০ সেপ্টেম্বর ২০২৬) — নিজে কিছু দেখায় না, বদলায় না; কর্মী হলে ডেলিভারির পাতায়, গ্রাহক হলে পোর্টালে, কেউ না হলে দুই লগইনের বোতাম ([[DeliveryScanController::open()]])',

@@ -46,6 +46,17 @@ final class SingleSignOn
 
     public const LINK = 'link';
 
+    /**
+     * ⭐ আমন্ত্রণের লিংক থেকে জোড়া (নমুনা, ৯ ডিসেম্বর ২০২৬, পর্দা ৪; [[InviteLinks]]) — মানুষটি তখনো ভিতরে নন; প্রমাণ
+     * হলো এই ব্রাউজারের সেশনে রাখা লিংকের চাবি, যা ফেরার সময় তখনো খোলা থাকতে হয়, একই কোম্পানি আর একই মানুষের।
+     */
+    public const INVITE = 'invite';
+
+    /** ব্রাউজারের সেশনে — আমন্ত্রণের চাবি, provider-এর পাতা থেকে ফেরা পর্যন্ত */
+    public const INVITE_SESSION = 'login.invite_trip';
+
+    public function __construct(private readonly InviteLinks $invites) {}
+
     /** ব্রাউজারের সেশনে — এই যাওয়া-আসা কোন কোম্পানির, কোন state-এর (অন্য ব্রাউজারে ফেরা চলে না) */
     public const SESSION = 'login.sso_trip';
 
@@ -245,6 +256,10 @@ final class SingleSignOn
             return $base + $this->link($companyId, (int) $waiting->user_id, (string) $waiting->provider, $who);
         }
 
+        if ($waiting->purpose === self::INVITE) {
+            return $base + $this->linkByInvite($request, $companyId, (int) $waiting->user_id, (string) $waiting->provider, $who);
+        }
+
         $link = UserSsoLink::query()
             ->where('company_id', $companyId)
             ->where('provider', $waiting->provider)
@@ -417,6 +432,47 @@ final class SingleSignOn
         }
 
         return ['user' => $userId, 'email' => $who['email']];
+    }
+
+    /**
+     * ⭐ আমন্ত্রণ থেকে জোড়া — জোড়া আর লিংক খরচ একসাথে: লিংক আর খোলা না থাকলে জোড়াও বসে না।
+     * ⛔ লিংক এই ব্রাউজারের সেশনে, একই কোম্পানির, একই মানুষের; মানুষটি চালু আর এখনো কোম্পানির সদস্য।
+     *
+     * @param  array{issuer: string, subject: string, email: string|null}  $who
+     * @return array{error?: string, user?: int, email?: string|null}
+     */
+    private function linkByInvite(Request $request, int $companyId, int $userId, string $provider, array $who): array
+    {
+        $trip = (array) $request->session()->get(self::INVITE_SESSION, []);
+        $invite = $this->invites->open((string) ($trip['token'] ?? ''));
+
+        if ($invite === null || (int) $invite->company_id !== $companyId || (int) $invite->user_id !== $userId
+            || $this->invites->personOf($invite) === null) {
+            return ['error' => 'invite_dead'];
+        }
+
+        try {
+            return DB::transaction(function () use ($invite, $companyId, $userId, $provider, $who): array {
+                $out = $this->link($companyId, $userId, $provider, $who);
+
+                if (isset($out['error'])) {
+                    return $out;
+                }
+
+                // ⛔ দুই ট্যাবে একসাথে — যেটা হারল, তার জোড়াও ফিরে যায়
+                if (! $this->invites->spend($invite, $provider)) {
+                    throw new \RuntimeException('invite_dead');
+                }
+
+                return $out;
+            });
+        } catch (\RuntimeException $e) {
+            if ($e->getMessage() !== 'invite_dead') {
+                throw $e;
+            }
+
+            return ['error' => 'invite_dead'];
+        }
     }
 
     // ── ভিতরের ───────────────────────────────────────────────────────
