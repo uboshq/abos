@@ -46,6 +46,8 @@ final class ThePhoneCouldNotAskIfItWasOldTest extends TestCase
                 'note' => ['bn' => 'নতুন সংস্করণ', 'en' => 'New version'],
                 // ⓘ ওয়েবের সংস্করণও পাশে (মালিক, ২৪ অক্টোবর ২০২৬)
                 'web_version' => \App\Core\Support\Release::forApi(),
+                // ⓘ চাবি বসানো কোনো Google/Microsoft নেই — ফোন কোনো বোতাম দেখায় না (ফোনের SSO, ৯ ডিসেম্বর ২০২৬)
+                'ssoWays' => [],
             ]);
     }
 
@@ -81,7 +83,7 @@ final class ThePhoneCouldNotAskIfItWasOldTest extends TestCase
 
         $this->getJson('/api/v1/app/version')
             ->assertStatus(503)
-            ->assertExactJson(['configured' => false, 'web_version' => \App\Core\Support\Release::forApi()])
+            ->assertExactJson(['configured' => false, 'web_version' => \App\Core\Support\Release::forApi(), 'ssoWays' => []])
             ->assertJsonMissingPath('versionCode');
     }
 
@@ -160,7 +162,7 @@ final class ThePhoneCouldNotAskIfItWasOldTest extends TestCase
 
         $this->getJson('/api/v1/app/version')
             ->assertStatus(503)
-            ->assertExactJson(['configured' => false, 'web_version' => \App\Core\Support\Release::forApi()]);
+            ->assertExactJson(['configured' => false, 'web_version' => \App\Core\Support\Release::forApi(), 'ssoWays' => []]);
     }
 
     /** ⚠️ খোলা দরজা, তাই throttle — চাবির বদলে এটাই পাহারা। */

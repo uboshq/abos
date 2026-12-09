@@ -206,6 +206,9 @@ class EveryRouteIsGuardedTest extends TestCase
          * না, ব্যবহার করা টোকেন দ্বিতীয়বার চলে না ([[ThePhoneFellSilentAfterHalfAnHourTest]])।
          */
         'api.auth.refresh' => 'নিজের টোকেন নবায়ন — নিয়ামক নিজে refresh টোকেন যাচাই করে (হেডার বা body), access টোকেনে খোলে না',
+        // ⭐ ফোনের অ্যাপে Google/Microsoft/SSO (RFC 8252; সমন্বয়কের আদেশ ৯ ডিসেম্বর ২০২৬; ThePhoneSignsInWithGoogleOrMicrosoftTest)
+        'api.auth.sso' => 'ফোনের SSO-র শেষ ধাপ — টিকিট ৫ মিনিটের, একবারের, অ্যাপের S256 challenge আর ফোনে বাঁধা (verifier ছাড়া খোলে না); জোড়া কেবল (কোম্পানি, provider, issuer, subject); বন্ধ/তালা/দুই ধাপ পাসওয়ার্ডের দরজার সমান, টিকিট খরচ কোড মেলার পরে; লগইনের একই throttle থলে',
+        'login.app_sso' => 'ফোনের SSO-র শুরু, ফোনের browser-এ — নিজে কাউকে ঢোকায় না; state/PKCE/nonce বানিয়ে provider-এ পাঠায়, অ্যাপের challenge আর ফোন এই সেশনে বাঁধা; throttle:10,1 (login-sso)',
 
         /*
          * ⚠️ সংস্করণের প্রশ্ন টোকেন ছাড়া — চুক্তি §৬। যে বিল্ড লগইনই করতে

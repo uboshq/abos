@@ -98,6 +98,14 @@ Route::prefix('v1/auth')
             ->middleware(['throttle:refresh'])
             ->name('refresh');
 
+        /*
+         * ⭐ ফোনের অ্যাপে Google / Microsoft / অফিসের SSO-র শেষ ধাপ (RFC 8252; [[AuthController::sso()]]) — টিকিট + অ্যাপের
+         * verifier + একই ফোন। ⛔ পাসওয়ার্ডের দরজার একই থলে (`login`): আলাদা হলে দুই ধাপের কোড আন্দাজ এই দরজায় দ্বিগুণ চলত।
+         */
+        Route::post('/sso', [AuthController::class, 'sso'])
+            ->middleware('throttle:login')
+            ->name('sso');
+
         Route::post('/logout', [AuthController::class, 'logout'])
             ->middleware(['auth:sanctum', 'throttle:30,1,api-token'])
             ->name('logout');

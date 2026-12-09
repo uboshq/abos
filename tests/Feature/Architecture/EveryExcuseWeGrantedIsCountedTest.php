@@ -586,7 +586,10 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   me.idle-এর একই ধাঁচ); ceiling 636→638, coordinator OK 8 Dec (owner delegation)
     // ⭐ ৬৩৮ → ৬৪১ (+৩) — লগইনের আমন্ত্রণের তিন খোলা দরজা, EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD-এ প্রতিটার নিজের কারণসহ:
     //   invite.show, invite.password, invite.sso ([[InviteController]]); ceiling 638→641, owner OK 9 Dec 2026
-    private const CEILING = 641;
+    // ⭐ ৬৪১ → ৬৪৩ (+২) — ফোনের Google/Microsoft লগইনের দুই খোলা দরজা, OPEN_TO_THE_WORLD-এ প্রতিটার নিজের কারণসহ:
+    //   login.app_sso (ফোনের ব্রাউজার এখান থেকে provider-এ যায়), api.auth.sso (এককালীন টিকিট + ফোনের নিজের PKCE verifier
+    //   → টোকেন); ceiling 641→643, owner OK 9 Dec 2026
+    private const CEILING = 643;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
