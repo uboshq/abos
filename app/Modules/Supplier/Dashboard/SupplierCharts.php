@@ -53,6 +53,7 @@ final class SupplierCharts
 
         return [new Stat(
             label: __('supplier::dashboard.bought_this_month'),
+            onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
             value: Money::format($bought),
             hint: __('supplier::dashboard.bought_this_month_hint'),
             // ⓘ ক্রয়ের পাতা — মডিউলটা না থাকলে পথও নেই, তখন সংখ্যাটা কোথাও নিয়ে যায় না
@@ -100,6 +101,7 @@ final class SupplierCharts
 
         return [new Series(
             label: __('supplier::dashboard.trend'),
+            onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
             points: $points,
             firstLabel: __('supplier::dashboard.trend_bought'),
             secondLabel: __('supplier::dashboard.trend_returned'),

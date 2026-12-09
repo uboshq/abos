@@ -424,6 +424,7 @@ final class BackupDashboard implements ProvidesDashboard
 
         return [new Breakdown(
             label: __('backup::dashboard.last_30_days'),
+            onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
             parts: [
                 ['label' => __('backup::dashboard.run_verified'), 'value' => $count(fn ($r) => $r->status === 'success' && $r->restore_tested)],
                 ['label' => __('backup::dashboard.run_success'), 'value' => $count(fn ($r) => $r->status === 'success' && ! $r->restore_tested)],
@@ -572,6 +573,7 @@ final class BackupDashboard implements ProvidesDashboard
 
         return [new Series(
             label: __('backup::dashboard.months_of_copies'),
+            onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
             points: $points,
             firstLabel: __('backup::dashboard.copies_safe'),
             secondLabel: __('backup::dashboard.copies_trouble'),

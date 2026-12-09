@@ -300,6 +300,7 @@ final class MasterDataDashboard implements ProvidesDashboard
      */
     private static function health(array $lists): array
     {
+        // ⓘ এখানের সব কিছুই কেবল সুইচ চালুতে জন্মায় — সুইচ বন্ধে `lists()` খালি, তাই সবগুলোতে চিহ্ন ([[Stat::$onlyWithNewBoards]])
         if ($lists === []) {
             return ['stats' => [], 'panels' => []];
         }
@@ -310,6 +311,7 @@ final class MasterDataDashboard implements ProvidesDashboard
 
         $stats = [new Stat(
             label: __('master_data::dashboard.quality_score'),
+            onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
             value: $score.'%',
             hint: __('master_data::dashboard.quality_score_hint', ['complete' => $complete, 'active' => $active]),
             tone: $score >= 95 ? Stat::GOOD : ($score >= 80 ? Stat::WARN : Stat::BAD),
@@ -319,6 +321,7 @@ final class MasterDataDashboard implements ProvidesDashboard
         $newToday = array_sum(array_map(fn ($w) => (int) $w->parts['new_today'], $lists));
         $stats[] = new Stat(
             label: __('master_data::dashboard.new_today'),
+            onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
             value: (string) $newToday,
             hint: __('master_data::dashboard.new_today_hint'),
         );
@@ -330,19 +333,20 @@ final class MasterDataDashboard implements ProvidesDashboard
                 hint: (string) $list->hint,
                 href: $list->href,
                 tone: $list->tone === 'good' ? Stat::GOOD : Stat::WARN,
+                onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
             );
         }
 
         $part = fn (string $key) => array_map(fn ($w) => ['label' => $w->label, 'value' => $w->parts[$key]], $lists);
 
         return ['stats' => $stats, 'panels' => [
-            new Breakdown(label: __('master_data::dashboard.missing'), parts: $part('missing'),
+            new Breakdown(label: __('master_data::dashboard.missing'), onlyWithNewBoards: true, parts: $part('missing'),
                 hint: __('master_data::dashboard.missing_hint'), chart: 'hbars'),
-            new Breakdown(label: __('master_data::dashboard.same'), parts: $part('same'),
+            new Breakdown(label: __('master_data::dashboard.same'), onlyWithNewBoards: true, parts: $part('same'),
                 hint: __('master_data::dashboard.same_hint')),
-            new Breakdown(label: __('master_data::dashboard.inactive'), parts: $part('inactive'),
+            new Breakdown(label: __('master_data::dashboard.inactive'), onlyWithNewBoards: true, parts: $part('inactive'),
                 hint: __('master_data::dashboard.inactive_hint')),
-            new Breakdown(label: __('master_data::dashboard.new_month'), parts: $part('new_month'),
+            new Breakdown(label: __('master_data::dashboard.new_month'), onlyWithNewBoards: true, parts: $part('new_month'),
                 hint: __('master_data::dashboard.new_month_hint'), chart: 'columns',
                 range: DateRange::label(now()->startOfMonth(), now())),
         ]];

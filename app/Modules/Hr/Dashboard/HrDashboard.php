@@ -772,6 +772,7 @@ final class HrDashboard implements ProvidesDashboard
 
         return [new Series(
             label: __('hr::dashboard.salary_cost'),
+            onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
             points: $points,
             firstLabel: __('hr::field.net'),
             secondLabel: __('hr::dashboard.viz_deductions'),
@@ -862,6 +863,7 @@ final class HrDashboard implements ProvidesDashboard
 
         return [new Breakdown(
             label: $label,
+            onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় (উপরের শর্ত; শাখা আর পদবি দুই ডাকই) — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
             parts: $shown->map(fn ($p) => ['label' => $p['label'], 'value' => (string) $p['n']])->all(),
             hint: __('hr::dashboard.workforce_hint', ['count' => $parts->sum('n')]),
             chart: $chart,

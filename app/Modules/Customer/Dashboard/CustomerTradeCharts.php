@@ -60,6 +60,7 @@ final class CustomerTradeCharts
             // ⭐ নিট বিক্রি — বিল − ফেরত, VAT ও গাড়িভাড়া বাদে (fe, ২১ অক্টোবর ২০২৬); গড় নিচে আগের মতো বিলের মোট ÷ বিল
             new Stat(
                 label: __('customer::dashboard.sales_month'),
+                onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
                 value: Money::format($bills['net'] ?? $bills['total']),
                 hint: __('customer::dashboard.sales_month_hint', ['count' => $bills['count']]),
                 href: route('customer.index'),
@@ -67,6 +68,7 @@ final class CustomerTradeCharts
             ),
             new Stat(
                 label: __('customer::dashboard.average_order'),
+                onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
                 value: Money::format($average),
                 hint: __('customer::dashboard.average_order_hint'),
                 href: route('customer.index'),
@@ -74,6 +76,7 @@ final class CustomerTradeCharts
             // ⚠️ মেয়াদ পেরোনো বাকি বাড়া খারাপ খবর — `BAD`, যাতে তীরের রং উল্টো না পড়ে
             new Stat(
                 label: __('customer::dashboard.overdue'),
+                onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
                 value: Money::format($overdueTotal),
                 hint: __('customer::dashboard.overdue_hint'),
                 href: route('customer.report.show', ['slug' => 'ageing']),
@@ -81,6 +84,7 @@ final class CustomerTradeCharts
             ),
             new Stat(
                 label: __('customer::dashboard.overdue_customers'),
+                onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
                 value: (string) count($overdue),
                 hint: __('customer::dashboard.overdue_customers_hint'),
                 href: route('customer.report.show', ['slug' => 'ageing']),

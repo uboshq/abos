@@ -902,6 +902,7 @@ final class AccountsDashboard implements ProvidesDashboard
             ),
             new Stat(
                 label: __('accounts::dashboard.tills_below_zero'),
+                onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
                 value: (string) $belowZero,
                 hint: __('accounts::dashboard.tills_below_zero_hint'),
                 href: route('accounts.till.index'),
@@ -938,6 +939,7 @@ final class AccountsDashboard implements ProvidesDashboard
 
         return [new Breakdown(
             label: __('accounts::dashboard.current_position'),
+            onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
             parts: [
                 ['label' => __('accounts::dashboard.current_assets'), 'value' => Money::format($position['current_assets'])],
                 ['label' => __('accounts::dashboard.current_liabilities'), 'value' => Money::format($position['current_liabilities'])],

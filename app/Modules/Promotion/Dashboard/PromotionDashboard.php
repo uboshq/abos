@@ -299,6 +299,7 @@ final class PromotionDashboard implements ProvidesDashboard
             ),
             new Stat(
                 label: __('promotion::dashboard.gifts_this_month'),
+                onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
                 value: (string) $gifts,
                 hint: __('promotion::dashboard.gifts_this_month_hint', ['range' => $range]),
                 href: route('promotion.gift.index'),
@@ -554,6 +555,7 @@ final class PromotionDashboard implements ProvidesDashboard
 
         return [new Breakdown(
             label: __('promotion::dashboard.ending_soon'),
+            onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
             parts: [
                 ['label' => __('promotion::dashboard.within_7'), 'value' => (string) $days->filter(fn ($d) => $d <= 7)->count()],
                 ['label' => __('promotion::dashboard.within_15'), 'value' => (string) $days->filter(fn ($d) => $d > 7 && $d <= 15)->count()],

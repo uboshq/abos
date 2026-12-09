@@ -495,6 +495,7 @@ final class ApprovalDashboard implements ProvidesDashboard
         return [
             new Stat(
                 label: __('approval::dashboard.approved_today'),
+                onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
                 value: $decidedToday(Approval::APPROVED),
                 hint: __('approval::dashboard.approved_today_hint'),
                 href: route('approval.inbox.index'),
@@ -502,6 +503,7 @@ final class ApprovalDashboard implements ProvidesDashboard
             ),
             new Stat(
                 label: __('approval::dashboard.rejected_today'),
+                onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
                 value: $decidedToday(Approval::REJECTED),
                 hint: __('approval::dashboard.rejected_today_hint'),
                 href: route('approval.inbox.index'),
@@ -514,6 +516,7 @@ final class ApprovalDashboard implements ProvidesDashboard
             ),
             new Stat(
                 label: __('approval::dashboard.overdue'),
+                onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
                 value: (string) $overdue,
                 hint: __('approval::dashboard.overdue_hint'),
                 href: route('approval.inbox.index'),
@@ -521,6 +524,7 @@ final class ApprovalDashboard implements ProvidesDashboard
             ),
             new Stat(
                 label: __('approval::dashboard.delegations_today'),
+                onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
                 value: (string) self::delegationsSeen()->active($today->toDateString())->count(),
                 hint: __('approval::dashboard.delegations_today_hint'),
                 href: route('approval.delegation.index'),

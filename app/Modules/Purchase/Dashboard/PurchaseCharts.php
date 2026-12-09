@@ -62,6 +62,7 @@ final class PurchaseCharts
         return [
             new Stat(
                 label: __('purchase::dashboard.returns_this_month'),
+                onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
                 value: Money::format((string) ($returns->amount ?? '0')),
                 hint: __('purchase::dashboard.returns_hint', ['count' => (int) ($returns->n ?? 0)]),
                 href: route('purchase.return.index'),
@@ -70,6 +71,7 @@ final class PurchaseCharts
             ),
             new Stat(
                 label: __('purchase::dashboard.awaiting_approval'),
+                onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
                 value: (string) $waiting,
                 hint: __('purchase::dashboard.awaiting_approval_hint'),
                 href: route('purchase.bill.index'),

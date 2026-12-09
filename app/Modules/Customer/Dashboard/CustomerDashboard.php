@@ -377,6 +377,7 @@ final class CustomerDashboard implements ProvidesDashboard
 
         return [new \App\Core\Engines\Dashboard\Series(
             label: __('customer::dashboard.growth'),
+            onlyWithNewBoards: true, // ⓘ কেবল সুইচ চালুতে জন্মায় — বোর্ডে ওঠে না ([[Stat::$onlyWithNewBoards]])
             points: $points,
             firstLabel: __('customer::dashboard.growth_added'),
             secondLabel: __('customer::dashboard.growth_still_on'),
