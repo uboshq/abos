@@ -765,6 +765,18 @@ class _MoreTab extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
+        // ⭐ অ্যাপ PIN — পরের বার পাসওয়ার্ডের বদলে (লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ২৩)
+        Card(
+          child: ListTile(
+            key: const ValueKey('me-app-pin'),
+            leading: const Icon(Icons.pin_outlined),
+            title: const Text('অ্যাপ PIN'),
+            subtitle: const Text('পাসওয়ার্ডের বদলে ৪ অঙ্কের PIN দিয়ে খুলুন'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => onOpen('app-pin', 'অ্যাপ PIN'),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
         // ⭐ অ্যাপ হালনাগাদ — হাতে যাচাই (মালিক, ৭ অক্টোবর ২০২৬)
         const AppUpdateTile(),
         const SizedBox(height: AppSpacing.lg),

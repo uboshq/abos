@@ -13,6 +13,7 @@ import '../sync_engine/reference_cache.dart';
 import '../sync_engine/reference_sync.dart';
 import '../sync_engine/sync_engine.dart';
 import '../launcher_widgets/launcher_widget_refresh.dart';
+import 'app_pin.dart';
 import 'auth_exceptions.dart';
 import 'auth_state.dart';
 import 'auth_user.dart';
@@ -133,6 +134,10 @@ class AuthController extends StateNotifier<AuthState> {
     await _clearLocalSession();
   }
 
+  /// ⭐ ৫ বার ভুল অ্যাপ PIN — সার্ভার এই ফোনের টোকেন আগেই বাতিল করেছে ([PinGate]); তাই সার্ভারে লগআউট পাঠানোর কিছু
+  /// নেই, কেবল ফোনের সেশন মোছা, আর লগইনের পর্দায় কারণ।
+  Future<void> endBecause(String notice) => _clearLocalSession(notice);
+
   void _handleSessionExpired() {
     // The refresh token itself was rejected (stolen/rotated token reuse, or
     // the 30-day life ran out) — ApiClient already cleared the tokens; this
@@ -141,7 +146,7 @@ class AuthController extends StateNotifier<AuthState> {
     _clearLocalSession();
   }
 
-  Future<void> _clearLocalSession() async {
+  Future<void> _clearLocalSession([String? notice]) async {
     SyncEngine.instance.actAs(null);
     await TokenStorage.instance.clear();
     await SessionRepository.instance.clear();
@@ -163,6 +168,8 @@ class AuthController extends StateNotifier<AuthState> {
     // (ফোন লাইন-ধরে নিরীক্ষা, ১৫ অক্টোবর ২০২৬); অ্যাপ শুরুর মতোই আড়ালের দিকে
     unawaited(PhonePrivacy.secure(true));
     unawaited(PushService.instance.forget());
-    state = const AuthState.signedOut();
+    // ⛔ "এই ফোনে PIN চালু" আর "জিজ্ঞেস হয়েছে" এই মানুষের — পরের জন আগের জনের PIN-পর্দায় পড়েন না
+    await PinStore.instance.clear();
+    state = AuthState.signedOut(notice);
   }
 }

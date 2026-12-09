@@ -16,10 +16,12 @@ class AuthState {
     this.user,
     this.needsMfaCode = false,
     this.mfaCodeWasWrong = false,
+    this.notice,
   });
 
   const AuthState.unknown() : this(status: AuthStatus.unknown);
-  const AuthState.signedOut() : this(status: AuthStatus.signedOut);
+  /// [notice] — কেন বেরোতে হলো, লগইনের পর্দায় একবার দেখানোর জন্য (যেমন ৫ বার ভুল অ্যাপ PIN, [PinGate])
+  const AuthState.signedOut([String? notice]) : this(status: AuthStatus.signedOut, notice: notice);
   const AuthState.signedIn(AuthUser user)
       : this(status: AuthStatus.signedIn, user: user);
 
@@ -35,6 +37,9 @@ class AuthState {
   /// is its own flag rather than folding into a generic error string that a
   /// retry would read as the same kind of failure.
   final bool mfaCodeWasWrong;
+
+  /// বেরোনোর কারণ, থাকলে — লগইনের পর্দা দেখায়
+  final String? notice;
 
   AuthState copyWith({
     AuthStatus? status,

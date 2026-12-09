@@ -288,6 +288,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 15, color: _Palette.muted)),
             gap,
+            // ⭐ কেন বেরোতে হলো — যেমন ৫ বার ভুল অ্যাপ PIN ([PinGate]); নতুন চেষ্টার ভুল এলে সেটাই আগে
+            if (_error == null && (ref.watch(authStateProvider).notice ?? '').isNotEmpty) ...[
+              Semantics(
+                liveRegion: true,
+                child: Container(
+                  key: const ValueKey('login-notice'),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: _Palette.dangerSurface,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(ref.watch(authStateProvider).notice!,
+                      style: const TextStyle(color: _Palette.danger, fontSize: 13)),
+                ),
+              ),
+              gap,
+            ],
             if (_error != null) ...[
               Container(
                 padding: const EdgeInsets.all(10),

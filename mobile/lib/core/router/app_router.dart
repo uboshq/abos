@@ -7,6 +7,7 @@ import '../../features/attendance/attendance_screen.dart';
 import '../../features/claims/claims_screens.dart';
 import '../../features/vouchers/voucher_screens.dart';
 import '../../features/auth/login_screen.dart';
+import '../../features/auth/app_pin_screens.dart';
 import '../../features/customers/customer_detail_screen.dart';
 import '../../features/customers/customer_ledger_screen.dart';
 import '../../features/customers/customer_list_screen.dart';
@@ -417,6 +418,11 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                 title: WebPaths.titleOf('${WebPaths.segment}/$code'),
               );
             },
+          ),
+          // ⭐ অ্যাপ PIN — বসানো, বদল, সরানো (লগইনের নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ২৩); সবার, সুইচের বাইরে
+          _framed(
+            path: 'app-pin',
+            builder: (context, state) => const AppPinSettingsScreen(),
           ),
           _framed(
             path: 'payslips',
