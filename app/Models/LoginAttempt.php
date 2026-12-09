@@ -82,6 +82,12 @@ class LoginAttempt extends Model
     /** ⭐ ৫ বার ভুল PIN — ফোনের চাবি বাতিল, আবার পাসওয়ার্ড লাগবে (নমুনা, পর্দা ২৩) */
     public const PIN_LOCKED = 'pin_locked';
 
+    /**
+     * ⭐ আমন্ত্রণের লিংক আর চলে না — মেয়াদ শেষ, আগেই ব্যবহার, বাতিল, বা মানুষটি বন্ধ ([[InviteLinks]], ৯ ডিসেম্বর ২০২৬)।
+     * ⓘ নাম `invite:` + চাবির ছাপের ১২ অক্ষর — চাবি নিজে কখনো খাতায় নয়। তালায় গোনা হয় না: চাবি ২৫৬-বিটের।
+     */
+    public const INVITE_DEAD = 'invite_dead';
+
     protected $fillable = [
         'company_id', 'user_id', 'identifier', 'succeeded',
         'reason', 'ip_address', 'user_agent',

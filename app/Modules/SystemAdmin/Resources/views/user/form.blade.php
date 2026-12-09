@@ -220,6 +220,67 @@
             </div>
         </section>
 
+        {{-- ⭐ লগইনের আমন্ত্রণ (নমুনা, ৯ ডিসেম্বর ২০২৬, পর্দা ১ক–১খ; [[UserController::makeInvite()]]) — নিরাপত্তা ট্যাবে, নিজের বাক্সে।
+             ⓘ বোতামগুলো এই ফর্মের ভিতরে, কিন্তু জমা পড়ে নিচের নিজের ফর্মে (`form=`) — ফর্মের ভিতরে ফর্ম HTML-এ চলে না, আর
+             সংরক্ষণের ঘরগুলো লিংক বানানোর সাথে যায় না। লিংকটা একবারই দেখা যায় (flash), টেবিলে কেবল ছাপ। --}}
+        @unless ($isNew || auth()->user()?->is($user))
+            @php
+                $inviteLink = session('invite_link');
+                $inviteState = $lastInvite?->state();
+            @endphp
+            <section data-boxed data-user-invite id="user-invite" x-show="tab === 'security'" aria-labelledby="user-invite-title"
+                     class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 id="user-invite-title" class="mb-1 font-semibold">{{ __('system_admin::message.invite_title') }}</h2>
+                <p class="text-sm text-(--color-ink-muted)">{{ __('system_admin::message.invite_lead', ['hours' => \App\Core\Security\InviteLinks::HOURS]) }}</p>
+
+                @error('invite')
+                    <p role="alert" class="mt-2 text-sm text-(--color-danger)">{{ $message }}</p>
+                @enderror
+
+                @if (is_string($inviteLink))
+                    <div role="status" class="mt-3 rounded-(--radius-field) border border-(--color-border) bg-(--color-badge-success-bg) p-3">
+                        <p class="text-sm font-semibold text-(--color-badge-success-ink)">{{ __('system_admin::message.invite_made') }}</p>
+                        <div class="mt-2 flex items-center gap-2">
+                            <label for="user-invite-link" class="sr-only">{{ __('system_admin::message.invite_link_label') }}</label>
+                            <input id="user-invite-link" readonly value="{{ $inviteLink }}" translate="no" spellcheck="false" autocomplete="off"
+                                   class="h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 font-mono text-sm min-w-0">
+                            <button type="button" x-data="copyField" @click="copy" data-copy-from="user-invite-link"
+                                    class="inline-flex min-h-(--spacing-touch) shrink-0 items-center rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white hover:bg-(--color-brand-700)">
+                                <span x-show="! copied">{{ __('system_admin::message.invite_copy') }}</span>
+                                <span x-show="copied" x-cloak role="status">{{ __('system_admin::message.invite_copied') }}</span>
+                            </button>
+                        </div>
+                        <p class="mt-2 text-2xs text-(--color-ink-muted)">{{ __('system_admin::message.invite_for', ['name' => $user->name, 'until' => (string) session('invite_until')]) }}</p>
+                    </div>
+                @endif
+
+                <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                    <button type="submit" form="user-invite-make"
+                            class="inline-flex min-h-(--spacing-touch) items-center rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white hover:bg-(--color-brand-700)">
+                        {{ $inviteState === 'open' ? __('system_admin::message.invite_make_again') : __('system_admin::message.invite_make') }}
+                    </button>
+
+                    @if ($inviteState === 'open')
+                        <span class="inline-block rounded-(--radius-field) bg-(--color-badge-warning-bg) px-2 py-0.5 text-2xs text-(--color-badge-warning-ink)">
+                            {{ __('system_admin::message.invite_open', ['until' => $lastInvite->expires_at->format('d-m-Y H:i')]) }}
+                        </span>
+                        <button type="submit" form="user-invite-revoke" class="min-h-(--spacing-touch) text-2xs text-(--color-link) underline hover:no-underline">
+                            {{ __('system_admin::message.invite_revoke') }}
+                        </button>
+                    @elseif ($lastInvite !== null)
+                        <span class="text-2xs text-(--color-ink-muted)">
+                            {{ __('system_admin::message.invite_last_'.$inviteState, [
+                                'date' => $lastInvite->created_at?->format('d-m-Y'),
+                                'how' => $lastInvite->used_how === \App\Models\UserInvite::PASSWORD
+                                    ? __('system_admin::message.invite_by_password')
+                                    : __('auth.sso.name.'.(in_array($lastInvite->used_how, \App\Models\SsoApp::PROVIDERS, true) ? $lastInvite->used_how : 'any')),
+                            ]) }}
+                        </span>
+                    @endif
+                </div>
+            </section>
+        @endunless
+
         <section data-boxed data-user-tab="access" role="tabpanel" id="user-panel-access" aria-labelledby="user-tab-access" x-show="tab === 'access'" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="font-semibold">{{ __('system_admin::field.roles') }}</h2>
 
@@ -478,4 +539,10 @@
              ফর্মটা ১০৮০p-তে এক পর্দার চেয়ে লম্বা, আর সংরক্ষণ নিচে হারাত। --}}
         <x-ui.form-actions :cancel="route('system_admin.user.index')" />
     </form>
+
+    {{-- ⓘ আমন্ত্রণের দুই ফর্ম — বোতাম উপরের বাক্সে (`form=`) --}}
+    @unless ($isNew || auth()->user()?->is($user))
+        <form id="user-invite-make" method="POST" action="{{ route('system_admin.user.invite.make', $user) }}" hidden>@csrf</form>
+        <form id="user-invite-revoke" method="POST" action="{{ route('system_admin.user.invite.revoke', $user) }}" hidden>@csrf @method('DELETE')</form>
+    @endunless
 </x-layouts.app>

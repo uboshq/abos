@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Core\Security\CredentialCheck;
 use App\Core\Security\IdleClock;
+use App\Core\Security\InviteLinks;
 use App\Core\Security\LastSignIn;
 use App\Core\Security\LoginLock;
 use App\Core\Security\MfaService;
@@ -47,6 +48,7 @@ final class SingleSignOnController extends Controller
         private readonly IdleClock $idle,
         private readonly LastSignIn $lastSignIn,
         private readonly LoginJournal $journal,
+        private readonly InviteLinks $invites,
     ) {}
 
     /** ⭐ Google / Microsoft / SSO বোতাম (পর্দা ১) → provider-এর পাতা (পর্দা ২৪) */
@@ -84,6 +86,10 @@ final class SingleSignOnController extends Controller
             return isset($out['error'])
                 ? redirect()->route('me.devices')->withErrors(['sso' => __('auth.sso.link_'.$out['error'], ['provider' => $name])])
                 : redirect()->route('me.devices')->with('status', __('auth.sso.linked', ['provider' => $name]));
+        }
+
+        if ($out['purpose'] === SingleSignOn::INVITE) {
+            return $this->inviteBack($request, $out, $name);
         }
 
         if (isset($out['error'])) {
@@ -168,6 +174,29 @@ final class SingleSignOnController extends Controller
             'last' => $last,
             'next' => redirect()->intended(route('dashboard'))->getTargetUrl(),
         ]);
+    }
+
+    /**
+     * ⭐ আমন্ত্রণের লিংক থেকে জোড়া শেষ (নমুনা, ৯ ডিসেম্বর ২০২৬, পর্দা ৪) — জুড়লে লগইন পাতায় "… যুক্ত হলো"; ⛔ ঢোকানো নয়।
+     * ⓘ না জুড়লে আর লিংক তখনো খোলা — লিংকের পর্দায় কারণসহ, আবার চেষ্টা; লিংক আর না চললে পর্দা ৫।
+     *
+     * @param  array{provider: string, error?: string, email?: string|null}  $out
+     */
+    private function inviteBack(Request $request, array $out, string $name): RedirectResponse|View
+    {
+        $trip = (array) $request->session()->pull(SingleSignOn::INVITE_SESSION, []);
+        $token = (string) ($trip['token'] ?? '');
+
+        if (! isset($out['error'])) {
+            return redirect()->route('login')->with('invite_done', ['how' => $out['provider'], 'email' => $out['email'] ?? null]);
+        }
+
+        if ($out['error'] !== 'invite_dead' && $this->invites->open($token) !== null) {
+            return redirect()->route('invite.show', $token)
+                ->withErrors(['sso' => __('auth.sso.link_'.$out['error'], ['provider' => $name])]);
+        }
+
+        return InviteController::deadCard($this->journal, $token);
     }
 
     /** ⭐ না মিললে কারণসহ বার্তা, "অন্য … অ্যাকাউন্ট", তারপর "অথবা" আর পাসওয়ার্ড (নমুনা, পর্দা ২৫-এর নিচের অর্ধেক) */

@@ -18,7 +18,7 @@ final class UserFormTabs
     public static function of(string $field): string
     {
         return match (true) {
-            in_array($field, ['password', 'password_confirmation', 'current_password'], true) => 'security',
+            in_array($field, ['password', 'password_confirmation', 'current_password', 'invite'], true) => 'security',
             str_starts_with($field, 'roles') || str_starts_with($field, 'companies') || str_contains($field, '_scope')
                 || str_starts_with($field, 'branch') => 'access',
             default => 'identity',

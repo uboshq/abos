@@ -6,6 +6,7 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 
 use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Module\ModuleRegistry;
+use App\Core\Security\InviteLinks;
 use App\Core\Security\MfaService;
 use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
@@ -251,6 +252,8 @@ class UserController extends Controller implements HasMiddleware
             'houseScopes' => collect(array_keys($this->scopeKinds()))
                 ->mapWithKeys(fn (string $t) => [$t => $this->scopesOf($user, $t)])->all(),
             'effective' => $this->effectiveAccess($user),
+            // ⭐ লগইনের আমন্ত্রণ — শেষ লিংকের অবস্থা (নমুনা, ৯ ডিসেম্বর ২০২৬, পর্দা ১ক)
+            'lastInvite' => app(InviteLinks::class)->last($user, (int) CompanyContext::id()),
             ...$this->formData($user, $this->companiesWithinReach($request)),
         ]);
     }
@@ -1652,6 +1655,70 @@ class UserController extends Controller implements HasMiddleware
         }
 
         return back()->with('status', __('auth.two_step_now_off'));
+    }
+
+    /**
+     * ⭐ লগইনের আমন্ত্রণ — একবারের লিংক, ৭২ ঘণ্টা (নমুনা, ৯ ডিসেম্বর ২০২৬, পর্দা ১ক–১খ; [[InviteLinks]])।
+     *
+     * ⓘ চাবি ব্যবহারকারী সম্পাদনার একই ([[middleware()]]) — নতুন চওড়া চাবি নয়। লিংকটা একবারই পর্দায় (flash), টেবিলে কেবল ছাপ।
+     *
+     * ⛔ পাহারা দুই ধাপের তালা খোলার সমান, কারণ লিংক দিয়ে পাসওয়ার্ড বসানো যায় — মানে অ্যাকাউন্টের চাবি:
+     *   অন্য কোম্পানির মানুষ নয় (৪০৪) · যাঁর খাতা বদলাতে পারি না তাঁর নয় · সুপার অ্যাডমিনের কেবল আরেক সুপার অ্যাডমিন ·
+     *   নিজের নয় (নিজের পাসওয়ার্ড প্রোফাইল থেকে, পুরনোটা দিয়ে) · বন্ধ অ্যাকাউন্টের নয়।
+     */
+    public function makeInvite(Request $request, User $user, InviteLinks $invites): RedirectResponse
+    {
+        $refused = $this->mayInvite($request, $user);
+
+        if ($refused !== null) {
+            return $refused;
+        }
+
+        $made = $invites->make($user, (int) CompanyContext::id(), $request->user());
+        $this->audit->recordAction($user, 'invite_made');
+
+        return redirect()->to(route('system_admin.user.edit', $user).'?tab=security#user-invite')
+            ->with('invite_link', route('invite.show', $made['token']))
+            ->with('invite_until', $made['invite']->expires_at?->format('d-m-Y H:i'));
+    }
+
+    /** ⭐ খোলা লিংক বাতিল — সঙ্গে সঙ্গে বন্ধ; একই পাহারা */
+    public function revokeInvite(Request $request, User $user, InviteLinks $invites): RedirectResponse
+    {
+        $refused = $this->mayInvite($request, $user);
+
+        if ($refused !== null) {
+            return $refused;
+        }
+
+        if ($invites->revoke($user, (int) CompanyContext::id(), $request->user()) > 0) {
+            $this->audit->recordAction($user, 'invite_revoked');
+        }
+
+        return redirect()->to(route('system_admin.user.edit', $user).'?tab=security#user-invite')
+            ->with('status', __('system_admin::message.invite_revoked'));
+    }
+
+    private function mayInvite(Request $request, User $user): ?RedirectResponse
+    {
+        $this->mustBeInThisCompany($user);
+        $this->authorize('update', $user);
+
+        abort_if(
+            $user->hasRole(PermissionSyncer::SUPER_ADMIN_ROLE)
+                && ! $request->user()->hasRole(PermissionSyncer::SUPER_ADMIN_ROLE),
+            403,
+        );
+
+        if ((int) $request->user()->id === (int) $user->id) {
+            return back()->withErrors(['invite' => __('system_admin::message.invite_not_self')]);
+        }
+
+        if (! $user->is_active) {
+            return back()->withErrors(['invite' => __('system_admin::message.invite_inactive')]);
+        }
+
+        return null;
     }
 
     public function resetTwoStep(Request $request, User $user, MfaService $mfa): RedirectResponse

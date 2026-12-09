@@ -584,7 +584,9 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   অ্যাপ PIN, মালিকের আদেশ ৮ ডিসেম্বর ২০২৬); ceiling 629→636, coordinator OK 8 Dec (owner delegation)
     // ⭐ ৬৩৬ → ৬৩৮ (+২) — EveryNewPaperFormCarriesItsBranchTest::EXCLUDED-এ login.sso আর me.sso.link (দুটোই কাগজ নয়; login.code ও
     //   me.idle-এর একই ধাঁচ); ceiling 636→638, coordinator OK 8 Dec (owner delegation)
-    private const CEILING = 638;
+    // ⭐ ৬৩৮ → ৬৪১ (+৩) — লগইনের আমন্ত্রণের তিন খোলা দরজা, EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD-এ প্রতিটার নিজের কারণসহ:
+    //   invite.show, invite.password, invite.sso ([[InviteController]]); ceiling 638→641, owner OK 9 Dec 2026
+    private const CEILING = 641;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

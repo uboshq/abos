@@ -111,6 +111,16 @@ class LoginController extends Controller
      */
     private function card(Request $request): array
     {
+        /*
+         * ⭐ আমন্ত্রণের লিংক থেকে পাসওয়ার্ড বসানো বা জোড়া শেষ (নমুনা, ৯ ডিসেম্বর ২০২৬, পর্দা ৩–৪; [[InviteController]]) —
+         * একবারের খবর (flash); পাতা আবার খুললে সাধারণ কার্ড।
+         */
+        $invited = $request->session()->get('invite_done');
+
+        if (is_array($invited) && is_string($invited['how'] ?? null)) {
+            return ['step' => 'invite_done', 'how' => $invited['how'], 'email' => is_string($invited['email'] ?? null) ? $invited['email'] : null];
+        }
+
         $locked = (string) $request->session()->get(self::LOCKED, '');
 
         if ($locked !== '') {

@@ -419,6 +419,16 @@ Route::middleware('auth')->prefix('system')->group(function () {
          */
         Route::put('/{user}/two-step', [UserController::class, 'setTwoStep'])
             ->whereNumber('user')->name('two_step.set');
+
+        /*
+         * ⭐ লগইনের আমন্ত্রণ — একবারের লিংক বানানো আর বাতিল (নমুনা, ৯ ডিসেম্বর ২০২৬, পর্দা ১ক–১খ; [[InviteLinks]])।
+         * ⓘ চাবি ব্যবহারকারী সম্পাদনার একই ([[UserController::middleware()]]); ⛔ পাহারা দুই ধাপের তালা খোলার সমান
+         * ([[UserController::mayInvite()]])। মিনিটে ১০ — লিংক বানানো মানুষের কাজ, ঝাঁক নয়।
+         */
+        Route::post('/{user}/invite', [UserController::class, 'makeInvite'])
+            ->whereNumber('user')->middleware('throttle:10,1,user-invite')->name('invite.make');
+        Route::delete('/{user}/invite', [UserController::class, 'revokeInvite'])
+            ->whereNumber('user')->middleware('throttle:10,1,user-invite')->name('invite.revoke');
     });
 
     /*

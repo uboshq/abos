@@ -19,6 +19,7 @@
         idle_choose               ৮ ডিসেম্বর      [[auth.card.idle-choose]] ([[IdleChoiceController]], [[AsksForIdleMinutesOnce]])
         sso_welcome               পর্দা ২৫        [[auth.card.sso-welcome]] ([[SingleSignOnController::back()]])
         qr_phone                  পর্দা ২২ (ফোন)   [[auth.card.qr-phone]] ([[QrSignInController::open()]]); কম্পিউটারের পপআপ [[auth.card.qr-pop]]
+        invite / _done / _dead    আমন্ত্রণ ২–৫     [[auth.card.invite]] / [[auth.card.invite-done]] / [[auth.card.invite-dead]] ([[InviteController]], ৯ ডিসেম্বর)
 --}}
 @switch($step ?? 'sign_in')
     @case('locked')
@@ -68,6 +69,15 @@
         @break
     @case('qr_phone')
         @include('auth.card.qr-phone')
+        @break
+    @case('invite')
+        @include('auth.card.invite')
+        @break
+    @case('invite_done')
+        @include('auth.card.invite-done')
+        @break
+    @case('invite_dead')
+        @include('auth.card.invite-dead')
         @break
     @default
         @include('auth._form')
