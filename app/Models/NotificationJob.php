@@ -18,6 +18,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * IsAudited নেই: যন্ত্রের নিজের হিসাব — একটা খবরে কয়েকবার বদলায়; প্রতিটা চেষ্টা নিজের সারিতে, আর মানুষের কাজ (হাতে আবার
  * চেষ্টা, বাতিল) notification_audit_logs-এ।
+ *
+ * ⓘ তারিখের ঘর: larastan এই মডেলের `casts()` দেখে না, তাই string ধরত; আসল ধরন এখানে — সব `|null` (নতুন, সেভ না হওয়া সারিতে খালি) (PHPStan shrink 14, ৯ ডিসেম্বর ২০২৬)।
+ * @property \Illuminate\Support\Carbon|null $next_attempt_at
+ * @property \Illuminate\Support\Carbon|null $claimed_at
+ * @property \Illuminate\Support\Carbon|null $sent_at
+ * @property \Illuminate\Support\Carbon|null $delivered_at
+ * @property \Illuminate\Support\Carbon|null $dead_at
  */
 class NotificationJob extends Model
 {

@@ -13,6 +13,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * ⭐ সূচিমতো খবর — একটা টেমপ্লেট, একটা প্রাপক-দল, কখন আর কতবার (মালিকের স্পেক §৪ "Notification Schedule"; ধাপ ৩)।
  * ⓘ `abos:notifications-schedule` প্রতি মিনিটে সময় হওয়াগুলো পাঠায়; একই সময়ের পাঠানো একবারই (idempotency চাবি)।
+ *
+ * ⓘ তারিখের ঘর: larastan এই মডেলের `casts()` দেখে না, তাই string ধরত; আসল ধরন এখানে — সব `|null` (নতুন, সেভ না হওয়া সারিতে খালি) (PHPStan shrink 14, ৯ ডিসেম্বর ২০২৬)।
+ * @property \Illuminate\Support\Carbon|null $next_run_at
+ * @property \Illuminate\Support\Carbon|null $last_run_at
  */
 class NotificationSchedule extends Model
 {
