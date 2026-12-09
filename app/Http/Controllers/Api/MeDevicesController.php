@@ -191,34 +191,40 @@ final class MeDevicesController extends Controller
             ->get(['device_id', 'platform', 'app_version', 'pin_hash'])
             ->keyBy('device_id');
 
-        // ⚠️ সংখ্যার মতো deviceId-কে PHP চাবিতে int বানায় — তাই এখানে আবার লেখা-রূপে
-        $rows = [];
+        // ⓘ সারির ধরন এক জায়গায় — [[deviceRow()]]-এর @return; তালিকা ক্রমিক (values) — PHPStan L5, ১০ ডিসেম্বর ২০২৬
+        return $byDevice
+            ->map(fn (Collection $pair, int|string $device): array => $this->deviceRow($user, (string) $device, $pair, $phones->get((string) $device)))
+            ->values();
+    }
 
-        foreach ($byDevice as $device => $pair) {
-            $device = (string) $device;
-            $id = substr(hash_hmac('sha256', $user->id.'|'.$device, (string) config('app.key')), 0, 32);
-            $phone = $phones->get($device);
+    /**
+     * এক ফোনের সারি — তার access/refresh টোকেনের জোড়া থেকে। ⚠️ সংখ্যার মতো deviceId-কে PHP চাবিতে int বানায় — তাই ডাকার আগে লেখা-রূপে।
+     *
+     * @param  Collection<int, PersonalAccessToken>  $pair
+     * @return array{id: string, device: string, name: string, platform: ?string, app_version: ?string,
+     *     pin: bool, last_used_at: ?Carbon, created_at: ?Carbon}
+     */
+    private function deviceRow(User $user, string $device, Collection $pair, ?SyncDevice $phone): array
+    {
+        $id = substr(hash_hmac('sha256', $user->id.'|'.$device, (string) config('app.key')), 0, 32);
 
-            $used = $pair->pluck('last_used_at')->filter()->max();
-            $last = $used ?? $pair->pluck('created_at')->filter()->max();
-            $first = $pair->pluck('created_at')->filter()->min();
+        $used = $pair->pluck('last_used_at')->filter()->max();
+        $last = $used ?? $pair->pluck('created_at')->filter()->max();
+        $first = $pair->pluck('created_at')->filter()->min();
 
-            $rows[] = [
-                'id' => $id,
-                'device' => $device,
-                'name' => $this->nameOf($phone?->platform, $phone?->app_version, $id),
-                'platform' => $phone?->platform,
-                'app_version' => $phone?->app_version,
-                // ⭐ অ্যাপ PIN দিয়ে খোলে (নমুনা, পর্দা ২৭: "ফোন · PIN + আঙুল"; [[AppPin]]) — কেবল হ্যাঁ/না, ছাপ কখনো নয়
-                'pin' => filled($phone?->getAttribute('pin_hash')),
-                // ⓘ কখনো ব্যবহার হয়নি (এইমাত্র ঢোকা) — তখন টোকেন বানানোর সময়, যাতে সাজানো আর "শেষ কবে" দুটোই অর্থ রাখে
-                'last_used_at' => $last instanceof Carbon ? $last : null,
-                // ⚠️ নবায়নে জোড়া নতুন হয়, তাই এটা "শেষ লগইন বা নবায়ন" — প্রথম লগইনের দিন কোথাও লেখা নেই (মাইগ্রেশন ছাড়া)
-                'created_at' => $first instanceof Carbon ? $first : null,
-            ];
-        }
-
-        return collect($rows);
+        return [
+            'id' => $id,
+            'device' => $device,
+            'name' => $this->nameOf($phone?->platform, $phone?->app_version, $id),
+            'platform' => $phone?->platform,
+            'app_version' => $phone?->app_version,
+            // ⭐ অ্যাপ PIN দিয়ে খোলে (নমুনা, পর্দা ২৭: "ফোন · PIN + আঙুল"; [[AppPin]]) — কেবল হ্যাঁ/না, ছাপ কখনো নয়
+            'pin' => filled($phone?->getAttribute('pin_hash')),
+            // ⓘ কখনো ব্যবহার হয়নি (এইমাত্র ঢোকা) — তখন টোকেন বানানোর সময়, যাতে সাজানো আর "শেষ কবে" দুটোই অর্থ রাখে
+            'last_used_at' => $last instanceof Carbon ? $last : null,
+            // ⚠️ নবায়নে জোড়া নতুন হয়, তাই এটা "শেষ লগইন বা নবায়ন" — প্রথম লগইনের দিন কোথাও লেখা নেই (মাইগ্রেশন ছাড়া)
+            'created_at' => $first instanceof Carbon ? $first : null,
+        ];
     }
 
     private function deviceIn(string $name): ?string
