@@ -44,6 +44,10 @@ void main() {
             now: () => _dhaka(hour),
             readRemembered: () async => remembered,
             saveRemembered: (id) async => saved.add(id),
+            // ⓘ চাবি ফাঁকা — আজকের পাতা; Google / Microsoft-এর বোতাম login_screen_sso_test.dart-এ
+            ssoWays: () async => const [],
+            ssoReturns: const Stream.empty(),
+            passkeyHere: () async => false,
           ),
         ),
       ),
@@ -216,6 +220,9 @@ void main() {
           now: () => _dhaka(10),
           readRemembered: () async => null,
           saveRemembered: (_) async {},
+          ssoWays: () async => const [],
+          ssoReturns: const Stream.empty(),
+          passkeyHere: () async => false,
         ),
       ),
     ));

@@ -156,6 +156,22 @@ RFC 8252-এর পথ: ফোনের **নিজের ব্রাউজা�
 ⛔ **টিকিট ব্রাউজারের আর ফোনের আলাদা** — ফোনের টিকিট ব্রাউজারে খাটে না, ব্রাউজারেরটা ফোনে নয়; আর টিকিট কেবল সেই
 ফোনের verifier আর deviceId দিয়েই খোলে। টিকিট সার্ভারে কেবল sha256 হিসেবে থাকে।
 
+### `POST /auth/passkey/options` · throttle 20/মিনিট · `POST /auth/passkey` · `login`-এর থলে · টোকেন লাগে না — আঙুলের ছাপ (৯ ডিসেম্বর ২০২৬)
+
+Android passkey (androidx.credentials 1.3.0)। আঙুল দেখে Android নিজে; আঙুলের ছাপ বা চাবি কখনো ফোন ছাড়ে না।
+
+1. `POST /auth/passkey/options` → `{challengeId, options}`। `options` WebAuthn-এর প্রশ্ন, যেমন আছে তেমন ফোনের Credential Manager-এ যায়।
+   প্রশ্ন একবারের, ১২০ সেকেন্ড।
+2. `POST /auth/passkey` {`challengeId`, `credential` (ফোনের উত্তরের JSON), `deviceId`, `appVersion?`, `platform?`} →
+   `/auth/login`-এর একই ২০০ উত্তর। না মিললে `401 {reason:"passkey", message}`, কারণ কেবল সার্ভারের লগে।
+
+⛔ origin কেবল `android:apk-key-hash:<অ্যাপের সইয়ের চাবির SHA-256, base64url>` (`config/mobile.php` `apk_key_hashes`) — ওয়েবের পাতার উত্তর
+এখানে খাটে না। ⓘ আলাদা ৬ অঙ্ক নেই: চাবি নিজেই দুই ধাপ (এই ফোন + আঙুল, UV বাধ্যতামূলক), ওয়েবের passkey-র নিয়ম।
+
+**এই ফোনে বসানো** (`abilities:app` টোকেন, throttle 10/মিনিট): `POST /auth/passkey/add/options` {`password`} → `{challengeId, options}`,
+কোম্পানিতে বন্ধ হলে `403 {reason:"off"}`, পাসওয়ার্ড ভুল হলে `422 {reason:"password"}`; তারপর `POST /auth/passkey/add`
+{`challengeId`, `credential`, `label?`} → `{ok, id}`। ফোন তখন নিজের কাছে লিখে রাখে "এখানে বসানো আছে" — লগইনের সারির আঙুলের আইকন উজ্জ্বল হয়।
+
 ### `POST /auth/refresh` · `abilities:refresh`
 
 `{ "deviceId": "…" }` → লগইনের মতো একই আকার।

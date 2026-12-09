@@ -3,9 +3,27 @@ package com.abos.abos_mobile
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
 import android.os.StatFs
 import android.provider.Settings
 import android.view.WindowManager
+import androidx.credentials.CreateCredentialResponse
+import androidx.credentials.CreatePublicKeyCredentialRequest
+import androidx.credentials.CreatePublicKeyCredentialResponse
+import androidx.credentials.CredentialManager
+import androidx.credentials.CredentialManagerCallback
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetCredentialResponse
+import androidx.credentials.GetPublicKeyCredentialOption
+import androidx.credentials.PublicKeyCredential
+import androidx.credentials.exceptions.CreateCredentialCancellationException
+import androidx.credentials.exceptions.CreateCredentialException
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
+import java.util.concurrent.Executor
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -25,6 +43,19 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
 
         ssoChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SSO_CHANNEL)
+
+        // ⭐ আঙুলের ছাপ (Android passkey, androidx.credentials 1.3.0) — lib/core/auth/app_passkey.dart। ⓘ আঙুল দেখে
+        // Android নিজে; এখানে কেবল সার্ভারের প্রশ্নের JSON যায় আর ফোনের সই-করা উত্তরের JSON ফেরে, চাবি কখনো ফোন ছাড়ে না।
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PASSKEY_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                val request = call.argument<String>("requestJson")
+                when {
+                    request == null -> result.error("failed", "no request", null)
+                    call.method == "get" -> passkeyGet(request, result)
+                    call.method == "create" -> passkeyCreate(request, result)
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, INSTALL_CHANNEL)
             .setMethodCallHandler { call, result ->
@@ -96,6 +127,60 @@ class MainActivity : FlutterFragmentActivity() {
             }
     }
 
+    /** Credential Manager-এর উত্তর মূল থ্রেডে — MethodChannel-এর উত্তর কেবল সেখান থেকে দেওয়া যায় */
+    private val onMain = Executor { Handler(Looper.getMainLooper()).post(it) }
+
+    private fun passkeyGet(request: String, answer: MethodChannel.Result) {
+        CredentialManager.create(this).getCredentialAsync(
+            this,
+            GetCredentialRequest(listOf(GetPublicKeyCredentialOption(request))),
+            CancellationSignal(),
+            onMain,
+            object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
+                override fun onResult(result: GetCredentialResponse) {
+                    val credential = result.credential
+                    if (credential is PublicKeyCredential) {
+                        answer.success(credential.authenticationResponseJson)
+                    } else {
+                        answer.error("failed", "not a passkey", null)
+                    }
+                }
+
+                override fun onError(e: GetCredentialException) {
+                    val code = when (e) {
+                        is GetCredentialCancellationException -> "cancelled"
+                        is NoCredentialException -> "none"
+                        else -> "failed"
+                    }
+                    answer.error(code, e.type, null)
+                }
+            },
+        )
+    }
+
+    private fun passkeyCreate(request: String, answer: MethodChannel.Result) {
+        CredentialManager.create(this).createCredentialAsync(
+            this,
+            CreatePublicKeyCredentialRequest(request),
+            CancellationSignal(),
+            onMain,
+            object : CredentialManagerCallback<CreateCredentialResponse, CreateCredentialException> {
+                override fun onResult(result: CreateCredentialResponse) {
+                    if (result is CreatePublicKeyCredentialResponse) {
+                        answer.success(result.registrationResponseJson)
+                    } else {
+                        answer.error("failed", "not a passkey", null)
+                    }
+                }
+
+                override fun onError(e: CreateCredentialException) {
+                    val code = if (e is CreateCredentialCancellationException) "cancelled" else "failed"
+                    answer.error(code, e.type, null)
+                }
+            },
+        )
+    }
+
     /**
      * ⭐ ফেরার ঠিকানা চলমান অ্যাপে পৌঁছায় এখানে (singleTop)। ⓘ ঠিকানাটা কেবল Dart-এ যায়; Dart মিলিয়ে দেখে
      * এটা তার নিজের শুরু করা যাত্রার কিনা। নিজের যাত্রা না হলে কিছুই করে না।
@@ -112,6 +197,7 @@ class MainActivity : FlutterFragmentActivity() {
         /** সার্ভারের SingleSignOn::APP_SCHEME-এর সাথে এক; `_` URI scheme-এ চলে না, তাই applicationId থেকে আলাদা */
         const val SSO_SCHEME = "com.abos.abosmobile"
         private const val SSO_CHANNEL = "com.abos.abos_mobile/sso"
+        private const val PASSKEY_CHANNEL = "com.abos.abos_mobile/passkey"
         private const val SECURE_CHANNEL = "com.abos.abos_mobile/secure"
         private const val INSTALL_CHANNEL = "com.abos.abos_mobile/install"
         private const val STORAGE_CHANNEL = "com.abos.abos_mobile/storage"

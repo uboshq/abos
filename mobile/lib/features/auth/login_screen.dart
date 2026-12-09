@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -5,9 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/auth/app_pin.dart';
+import '../../core/auth/app_passkey.dart';
+import '../../core/auth/app_sso.dart';
 import '../../core/auth/auth_exceptions.dart';
 import '../../core/auth/auth_state.dart';
 import '../../core/auth/remembered_login.dart';
+import '../../core/auth/token_storage.dart';
 import '../../core/config/app_config.dart';
 import '../../core/widgets/live_logo.dart';
 
@@ -23,12 +27,35 @@ import '../../core/widgets/live_logo.dart';
 /// card. The app has no dark theme, so this page has none either — it is
 /// always the light pearl look.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key, this.now, this.readRemembered, this.saveRemembered});
+  const LoginScreen({
+    super.key,
+    this.now,
+    this.readRemembered,
+    this.saveRemembered,
+    this.ssoWays,
+    this.ssoReturns,
+    this.openSso,
+    this.deviceId,
+    this.passkeyHere,
+    this.askPasskey,
+  });
 
   /// Seams — a test can ask for evening, and must not touch the keystore.
   final DateTime Function()? now;
   final Future<String?> Function()? readRemembered;
   final Future<void> Function(String? identifier)? saveRemembered;
+
+  /// ⭐ Google / Microsoft ([[app_sso.dart]]) — the same kind of seam: which buttons the server offers, the
+  /// addresses coming back, opening the browser tab, and this phone's id. A test must not touch the network,
+  /// the platform channel or the browser.
+  final Future<List<String>> Function()? ssoWays;
+  final Stream<SsoReturn>? ssoReturns;
+  final Future<bool> Function(Uri start)? openSso;
+  final Future<String> Function()? deviceId;
+
+  /// ⭐ আঙুলের ছাপ ([[app_passkey.dart]]) — এই ফোনে বসানো আছে কি না, আর Android-এর আঙুলের জানালা
+  final Future<bool> Function()? passkeyHere;
+  final PasskeyAsk? askPasskey;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -76,6 +103,26 @@ class _Words {
   String get mfaLabel => bn ? 'এমএফএ কোড' : 'MFA code';
   String get mfaMissing => bn ? '৬-সংখ্যার কোডটি দিন' : 'Enter the 6-digit code';
   String get version => bn ? 'সংস্করণ' : 'Version';
+  // ⭐ Google / Microsoft (owner's sample, 9 Dec 2026): "অথবা", then one button per way the server offers
+  String get or => bn ? 'অথবা' : 'or';
+  /// ⓘ কেবল স্ক্রিন-রিডারের নাম — পর্দায় আইকনের সাথে কোনো লেখা নেই (মালিক, ৯ ডিসেম্বর ২০২৬)
+  String wayName(String way) => switch (way) {
+        'authenticator' => bn ? 'Google Authenticator-এর কোড দিয়ে লগইন' : 'Log in with a Google Authenticator code',
+        'passkey' => bn ? 'আঙুলের ছাপ দিয়ে লগইন' : 'Log in with your fingerprint',
+        'microsoft' => bn ? 'Microsoft দিয়ে লগইন' : 'Log in with Microsoft',
+        _ => bn ? 'Google দিয়ে লগইন' : 'Log in with Google',
+      };
+  // ⭐ Authenticator দিয়ে — ওয়েবের পর্দা ১১-এর একই কথা (lang auth.card.authenticator_*)
+  String get authenticatorTitle => bn ? 'Authenticator দিয়ে লগইন' : 'Log in with Authenticator';
+  String get authenticatorHint => bn
+      ? 'ফোনের Authenticator অ্যাপের 6 অঙ্ক (30 সেকেন্ডে বদলায়)'
+      : 'The 6 digits from your Authenticator app (they change every 30 seconds)';
+  // ⭐ চালু-না-থাকা আইকনে চাপলে (মালিক, ৯ ডিসেম্বর ২০২৬; ওয়েবের auth.card.way_off-এর একই কথা)
+  String get wayOff => bn ? 'এটি এখনো চালু হয়নি — এখন কাজ করে না' : 'This is not set up yet — it does not work for now';
+  String get otherWays => bn ? '← অন্য উপায়' : '← Other ways';
+  String get browserFailed => bn
+      ? 'ব্রাউজার খোলা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।'
+      : 'Could not open the browser. Try again, or use your password.';
   String get poweredBy => 'Powered by';
 }
 
@@ -108,6 +155,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// কেন বেরোতে হলো — যেমন ৫ বার ভুল অ্যাপ PIN ([SignOutNotice]); একবার দেখানো
   String? _notice;
 
+  /// ⭐ সার্ভার যে বোতামগুলো দেয় (`/app/version`-এর `ssoWays`); খালি হলে পাতা আগের মতো
+  List<String> _ssoWays = const [];
+
+  /// এই পাতার শুরু করা যাত্রা — ফেরা ঠিকানা কেবল এটা থাকলেই কাজে লাগে; ⓘ verifier কেবল মনে, কোথাও লেখা হয় না
+  SsoTrip? _ssoTrip;
+
+  /// ব্রাউজার থেকে ফেরা টিকিট, যখন দুই ধাপের কোড বাকি — কোড দিলে একই টিকিট আবার যায়
+  ({String ticket, String verifier})? _ssoPending;
+
+  StreamSubscription<SsoReturn>? _ssoBack;
+
+  /// ⭐ Authenticator দিয়ে লগইন — নাম + পাসওয়ার্ড + ৬ অঙ্ক এক পাতায় (ওয়েবের পর্দা ১১; সমন্বয়ক, ৯ ডিসেম্বর ২০২৬)।
+  /// ⛔ কেবল ইমেইল + কোড নয় — সেটা এক ধাপের লগইন হত।
+  bool _viaAuthenticator = false;
+
+  /// ⭐ সারির চার আইকন, ক্রমে: আঙুল · Authenticator · Google · Microsoft — সবসময় পর্দায় (মালিক, ৯ ডিসেম্বর ২০২৬:
+  /// "আইকন কখনো পর্দা ছাড়ে না")। চালু না থাকলে ঝাপসা, চাপলে [_Words.wayOff]।
+  static const _ways = ['passkey', 'authenticator', 'google', 'microsoft'];
+
+  /// এই ফোনে আঙুলের ছাপ বসানো আছে কি না
+  bool _passkeyHere = false;
+
+  /// চালু-না-থাকা আইকনে চাপার বার্তা — ৪ সেকেন্ড
+  bool _wayOffShown = false;
+  Timer? _wayOffTimer;
+
+  bool _wayOn(String way) => switch (way) {
+        // ⓘ Authenticator-এর পাতা সবার জন্য খোলে — কার দুই ধাপ চালু, সেটা সার্ভার বলে (ওয়েবের মতো)
+        'authenticator' => true,
+        'passkey' => _passkeyHere,
+        _ => _ssoWays.contains(way),
+      };
+
   _Words get _w => _Words(_bangla);
 
   @override
@@ -115,6 +195,121 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.initState();
     _notice = SignOutNotice.take();
     _restoreRemembered();
+    _ssoBack = (widget.ssoReturns ?? SsoReturns.instance.stream).listen(_onSsoReturn);
+    _loadSsoWays();
+    _loadPasskeyHere();
+  }
+
+  Future<void> _loadPasskeyHere() async {
+    final here = await (widget.passkeyHere ?? TokenStorage.instance.passkeyHere)();
+    if (!mounted) return;
+    setState(() => _passkeyHere = here);
+  }
+
+  /// ⭐ আঙুলের আইকন — Android-এর জানালা, তারপর সার্ভার; বাতিল করলে চুপ, না মিললে পাসওয়ার্ডের মতোই লাল বার্তা
+  Future<void> _signInWithPasskey() async {
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      await ref.read(authStateProvider.notifier).loginWithPasskey(ask: widget.askPasskey);
+      // On success app_router.dart redirects to /home, as after the password.
+    } on PasskeyCancelled {
+      // মানুষ নিজে বাতিল করলেন — কিছু বলার নেই
+    } on AuthFailure catch (failure) {
+      if (mounted) setState(() => _error = failure.message);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  void _showWayOff() {
+    _wayOffTimer?.cancel();
+    setState(() => _wayOffShown = true);
+    _wayOffTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _wayOffShown = false);
+    });
+  }
+
+  Future<void> _loadSsoWays() async {
+    final ways = await (widget.ssoWays ?? fetchSsoWays)();
+    if (!mounted) return;
+    setState(() => _ssoWays = ways);
+  }
+
+  /// ⭐ বোতাম চাপলে: নতুন PKCE জোড়া, তারপর ফোনের ব্রাউজারের ট্যাব। ⓘ আগের অসমাপ্ত যাত্রা বাতিল — নতুন verifier।
+  Future<void> _startSso(String provider) async {
+    final trip = SsoTrip.fresh();
+    setState(() {
+      _ssoTrip = trip;
+      _error = null;
+    });
+    final device = await (widget.deviceId ?? TokenStorage.instance.deviceId)();
+    final start = ssoStartUrl(
+      AppConfig.apiBaseUrl,
+      provider: provider,
+      challenge: trip.challenge,
+      device: device,
+      identifier: _identifierController.text,
+    );
+    final opened = await (widget.openSso ?? _openInBrowserTab)(start);
+    if (!opened && mounted) {
+      setState(() {
+        _ssoTrip = null;
+        _error = _w.browserFailed;
+      });
+    }
+  }
+
+  static Future<bool> _openInBrowserTab(Uri start) async {
+    try {
+      // ⓘ Custom Tab, অ্যাপের নিজের task-এ — ফেরার ঠিকানা SsoReturnActivity হয়ে এই পর্দাতেই আসে (RFC 8252 §B.2)
+      return await launchUrl(start, mode: LaunchMode.inAppBrowserView);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// ⛔ নিজের শুরু করা যাত্রা না থাকলে ফেরা ঠিকানা কিছুই করে না — অন্য অ্যাপ দরজায় ঠিকানা পাঠালেও না।
+  Future<void> _onSsoReturn(SsoReturn back) async {
+    final trip = _ssoTrip;
+    if (trip == null || !mounted) return;
+    _ssoTrip = null;
+    final ticket = back.code;
+    if (ticket == null) {
+      setState(() => _error = ssoErrorMessage(back.error ?? '', back.provider, bangla: _bangla));
+      return;
+    }
+    await _finishSso(ticket, trip.verifier, null);
+  }
+
+  Future<void> _finishSso(String ticket, String verifier, String? code) async {
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      await ref.read(authStateProvider.notifier).loginWithSso(ticket: ticket, verifier: verifier, code: code);
+      // On success app_router.dart redirects to /home, as after the password.
+    } on MfaRequiredException catch (failure) {
+      if (!mounted) return;
+      setState(() {
+        _mfaStage = true;
+        _mfaCodeWasWrong = failure.codeWasWrong;
+        _ssoPending = (ticket: ticket, verifier: verifier);
+      });
+    } on AuthFailure catch (failure) {
+      if (!mounted) return;
+      setState(() {
+        _error = failure.message;
+        _ssoPending = null;
+        _mfaStage = false;
+        _codeController.clear();
+      });
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   Future<void> _restoreRemembered() async {
@@ -128,6 +323,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   void dispose() {
+    _ssoBack?.cancel();
+    _wayOffTimer?.cancel();
     _identifierController.dispose();
     _passwordController.dispose();
     _codeController.dispose();
@@ -136,6 +333,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    // ⭐ Google / Microsoft-এর পর দুই ধাপের কোড — পাসওয়ার্ড নয়, একই টিকিট কোডসহ
+    final pending = _ssoPending;
+    if (_mfaStage && pending != null) {
+      await _finishSso(pending.ticket, pending.verifier, _codeController.text.trim());
+      return;
+    }
 
     setState(() {
       _submitting = true;
@@ -147,7 +351,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref.read(authStateProvider.notifier).login(
             identifier: identifier,
             password: _passwordController.text,
-            code: _mfaStage ? _codeController.text.trim() : null,
+            code: (_mfaStage || _viaAuthenticator) ? _codeController.text.trim() : null,
           );
       // Only after a sign-in that worked — a mistyped ID is not worth keeping.
       await (widget.saveRemembered ?? RememberedLogin.instance.write)(
@@ -157,7 +361,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } on MfaRequiredException catch (failure) {
       if (!mounted) return;
       setState(() {
-        _mfaStage = true;
+        // ⓘ Authenticator-এর পাতায় কোড আগেই ছিল — ভুল হলে একই পাতায় "কোডটি ভুল", আলাদা কোডের পর্দা নয়
+        _mfaStage = !_viaAuthenticator;
         _mfaCodeWasWrong = failure.codeWasWrong;
       });
     } on AuthFailure catch (failure) {
@@ -166,6 +371,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  /// ⭐ সারির একটা আইকন চাপলে — Authenticator পাতা বদলায়, Google/Microsoft ব্রাউজার খোলে
+  void _chooseWay(String way) {
+    if (!_wayOn(way)) {
+      _showWayOff();
+      return;
+    }
+    if (way == 'passkey') {
+      _signInWithPasskey();
+      return;
+    }
+    if (way == 'authenticator') {
+      setState(() {
+        _viaAuthenticator = true;
+        _mfaCodeWasWrong = false;
+        _error = null;
+        _codeController.clear();
+      });
+      return;
+    }
+    _startSso(way);
   }
 
   void _showForgot() {
@@ -360,6 +587,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 validator: (value) =>
                     (value == null || value.isEmpty) ? w.passwordMissing : null,
               ),
+              if (_viaAuthenticator) ...[
+                gap,
+                if (_mfaCodeWasWrong)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(w.mfaWrong, style: const TextStyle(color: _Palette.danger, fontSize: 13)),
+                  ),
+                TextFormField(
+                  key: const ValueKey('login-auth-code'),
+                  controller: _codeController,
+                  enabled: !_submitting,
+                  keyboardType: TextInputType.number,
+                  autofillHints: const [AutofillHints.oneTimeCode],
+                  style: const TextStyle(fontSize: 17, color: _Palette.ink),
+                  onFieldSubmitted: (_) => _submit(),
+                  decoration: _field(w.authenticatorTitle, Icons.pin_outlined)
+                      .copyWith(helperText: w.authenticatorHint, helperMaxLines: 2),
+                  validator: (value) =>
+                      (value == null || value.trim().length != 6) ? w.mfaMissing : null,
+                ),
+              ],
             ] else ...[
               Text(w.mfaPrompt, style: const TextStyle(color: _Palette.ink)),
               if (_mfaCodeWasWrong)
@@ -403,6 +651,74 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     : Text(_mfaStage ? w.verify : w.signIn),
               ),
             ),
+            if (_viaAuthenticator && !_mfaStage)
+              TextButton(
+                key: const ValueKey('login-other-ways'),
+                onPressed: _submitting
+                    ? null
+                    : () => setState(() {
+                          _viaAuthenticator = false;
+                          _mfaCodeWasWrong = false;
+                          _codeController.clear();
+                          _error = null;
+                        }),
+                child: Text(w.otherWays, style: const TextStyle(color: _Palette.link)),
+              ),
+            if (!_mfaStage && !_viaAuthenticator) ...[
+              gap,
+              Row(
+                key: const ValueKey('login-ways-or'),
+                children: [
+                  const Expanded(child: Divider(color: _Palette.border, height: 1)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(w.or, style: const TextStyle(color: _Palette.muted, fontSize: 13)),
+                  ),
+                  const Expanded(child: Divider(color: _Palette.border, height: 1)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              // ⭐ এক সারিতে কেবল আইকন — অনুমোদিত লগইনের নমুনার সারি (৭ ডিসেম্বর, পর্দা ১; ফোনের নমুনা ৯ ডিসেম্বর)
+              LayoutBuilder(
+                builder: (context, box) {
+                  // ঘর ৫২×৪৪, ফাঁক ৮ (ফোনের নমুনা, ৯ ডিসেম্বর); সরু পর্দায় সমান করে ছোট হয়, দ্বিতীয় সারিতে নামে না
+                  final ways = _ways;
+                  final count = ways.length;
+                  final cell = math.max(0.0, math.min(52.0, (box.maxWidth - 8 * (count - 1)) / count));
+                  return Row(
+                    key: const ValueKey('login-ways-row'),
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (final (index, way) in ways.indexed) ...[
+                        if (index > 0) const SizedBox(width: 8),
+                        _WayIcon(
+                          key: ValueKey('login-way-$way'),
+                          way: way,
+                          label: _wayOn(way) ? w.wayName(way) : '${w.wayName(way)} — ${w.wayOff}',
+                          on: _wayOn(way),
+                          width: cell,
+                          onPressed: _submitting ? null : () => _chooseWay(way),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+              if (_wayOffShown) ...[
+                const SizedBox(height: 8),
+                Semantics(
+                  liveRegion: true,
+                  child: Container(
+                    key: const ValueKey('login-way-off'),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(color: _Palette.ink, borderRadius: BorderRadius.circular(10)),
+                    child: Text(w.wayOff,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontSize: 12.5)),
+                  ),
+                ),
+              ],
+            ],
             if (_mfaStage)
               TextButton(
                 onPressed: _submitting
@@ -410,6 +726,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     : () => setState(() {
                           _mfaStage = false;
                           _mfaCodeWasWrong = false;
+                          _ssoPending = null;
                           _codeController.clear();
                           _error = null;
                         }),
@@ -512,6 +829,99 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
   }
+}
+
+/// ⭐ Google / Microsoft-এর আইকনের ঘর — ৪৪ উঁচু, পাতলা পাড়, নিজের রঙের চিহ্ন (দুই কোম্পানির নিজের গড়ন, বদলানো যায় না)।
+/// ⛔ কোনো লেখা নয়, Tooltip-ও নয় — কেবল আইকন (মালিক, ৯ ডিসেম্বর ২০২৬: "ওয়েবের সারির মতো, কেবল আইকন")। নাম কেবল
+/// স্ক্রিন-রিডারের জন্য।
+class _WayIcon extends StatelessWidget {
+  const _WayIcon({
+    super.key,
+    required this.way,
+    required this.label,
+    required this.on,
+    required this.width,
+    required this.onPressed,
+  });
+
+  final String way;
+  final String label;
+
+  /// বন্ধ হলে ঝাপসা — কিন্তু চাপা যায় (বার্তা দেখায়), পর্দা থেকে সরে না
+  final bool on;
+  final double width;
+
+  static const _grey = ColorFilter.matrix(<double>[
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0, 0, 0, 1, 0,
+  ]);
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          child: SizedBox(
+            width: width,
+            height: 44,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                backgroundColor: Colors.white,
+                side: const BorderSide(color: _Palette.border),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: onPressed,
+              child: on ? _mark : Opacity(opacity: 0.38, child: ColorFiltered(colorFilter: _grey, child: _mark)),
+            ),
+          ),
+      );
+
+  Widget get _mark => switch (way) {
+        'authenticator' => const CustomPaint(size: Size(24, 24), painter: _AuthenticatorMark()),
+        'passkey' => const Icon(Icons.fingerprint, size: 26, color: _Palette.link),
+        _ => Image.asset('assets/branding/sso/$way.png',
+            width: 22, height: 22, excludeFromSemantics: true,
+            errorBuilder: (_, __, ___) => const SizedBox(width: 22)),
+      };
+}
+
+/// ⭐ Google Authenticator-এর চিহ্ন — ওয়েবের সারির একই ছয় দাগ আর মাঝের বিন্দু (48-এর ঘরে আঁকা, অনুমোদিত নমুনা পর্দা ১)
+class _AuthenticatorMark extends CustomPainter {
+  const _AuthenticatorMark();
+
+  static const _lines = <(double, double, double, double, Color)>[
+    (24, 6, 24, 20, Color(0xFF4285F4)),
+    (24, 28, 24, 42, Color(0xFF34A853)),
+    (8.4, 15, 20.5, 22, Color(0xFFEA4335)),
+    (27.5, 26, 39.6, 33, Color(0xFFFBBC04)),
+    (8.4, 33, 20.5, 26, Color(0xFF34A853)),
+    (27.5, 22, 39.6, 15, Color(0xFF4285F4)),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.width / 48;
+    for (final (x1, y1, x2, y2, colour) in _lines) {
+      canvas.drawLine(
+        Offset(x1 * k, y1 * k),
+        Offset(x2 * k, y2 * k),
+        Paint()
+          ..color = colour
+          ..strokeWidth = 7 * k
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    canvas.drawCircle(Offset(24 * k, 24 * k), 4.5 * k, Paint()..color = const Color(0xFF5F6368));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _LanguageWord extends StatelessWidget {

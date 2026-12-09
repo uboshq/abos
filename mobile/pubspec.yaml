@@ -143,3 +143,5 @@ flutter:
     - assets/branding/abos-logo-lockup-transparent.png
     - assets/branding/univer-mark.png
     - assets/branding/live/
+    # Google and Microsoft marks for the phone sign-in buttons (9 Dec 2026), drawn from their own brand SVGs
+    - assets/branding/sso/

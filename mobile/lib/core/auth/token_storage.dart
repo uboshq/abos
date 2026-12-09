@@ -24,6 +24,7 @@ class TokenStorage {
   static const _accessTokenKey = 'abos_access_token';
   static const _refreshTokenKey = 'abos_refresh_token';
   static const _deviceIdKey = 'abos_device_id';
+  static const _passkeyHereKey = 'abos_passkey_here';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -66,6 +67,13 @@ class TokenStorage {
     // the person. Clearing it would make every sign-out look like a brand new
     // device and re-pull the whole catalogue.
   }
+
+  /// ⭐ এই ফোনে ABOS-এর আঙুলের ছাপ (passkey) বসানো হয়েছে কি না — লগইনের সারির আঙুলের আইকন এটা দেখে উজ্জ্বল বা ঝাপসা।
+  /// ⓘ সাইন আউটে মোছে না: চাবিটা ফোনের, মানুষের সেশনের নয় (deviceId-র মতো)।
+  Future<bool> passkeyHere() async => (await _storage.read(key: _passkeyHereKey)) == '1';
+
+  Future<void> markPasskeyHere(bool here) =>
+      here ? _storage.write(key: _passkeyHereKey, value: '1') : _storage.delete(key: _passkeyHereKey);
 
   /// Stable per-install identifier required by every /api/v1/sync/** call
   /// (the `deviceId` parameter). Generated once on first use.

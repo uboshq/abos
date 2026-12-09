@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:dio/dio.dart';
@@ -13,6 +14,7 @@ import '../sync_engine/reference_cache.dart';
 import '../sync_engine/reference_sync.dart';
 import '../sync_engine/sync_engine.dart';
 import '../launcher_widgets/launcher_widget_refresh.dart';
+import 'app_passkey.dart';
 import 'app_pin.dart';
 import 'auth_exceptions.dart';
 import 'auth_state.dart';
@@ -114,6 +116,69 @@ class AuthController extends StateNotifier<AuthState> {
     } on DioException catch (error) {
       throw _refusal(error, fallback: 'ঢোকা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।');
     }
+  }
+
+  /// ⭐ আঙুলের ছাপ দিয়ে লগইন (docs/Contract §১) — সার্ভারের একবারের প্রশ্ন (১২০ সেকেন্ড), ফোনের আঙুল, তারপর উত্তর।
+  /// ⓘ আলাদা ৬ অঙ্ক নয়: চাবি নিজেই দুই ধাপ (এই ফোন + আঙুল), ওয়েবের passkey-র নিয়ম।
+  Future<void> loginWithPasskey({PasskeyAsk? ask}) async {
+    final deviceId = await TokenStorage.instance.deviceId();
+    try {
+      final question = await ApiClient.dio.post<Map<String, dynamic>>(
+        '/auth/passkey/options',
+        options: Options(extra: ApiClient.skipAuthRefresh),
+      );
+      final (challengeId, options) = _question(question.data);
+      final answer = await (ask ?? askThisPhone)('get', jsonEncode(options));
+      final response = await ApiClient.dio.post<Map<String, dynamic>>(
+        '/auth/passkey',
+        data: {
+          'challengeId': challengeId,
+          'credential': _credential(answer),
+          'deviceId': deviceId,
+          'platform': Platform.isIOS ? 'ios' : 'android',
+          'appVersion': AppConfig.appVersion,
+        },
+        options: Options(extra: ApiClient.skipAuthRefresh),
+      );
+      await _signedIn(response.data);
+    } on DioException catch (error) {
+      throw _refusal(error, fallback: passkeyFailed);
+    }
+  }
+
+  /// ⭐ এই ফোনে আঙুলের ছাপ চালু করা — লগইন করা অবস্থায়, আবার পাসওয়ার্ড দিয়ে (ওয়েবের passkey বসানোর একই নিয়ম)।
+  /// হলে [TokenStorage.markPasskeyHere] — তখন লগইনের সারির আঙুলের আইকন উজ্জ্বল।
+  Future<void> addPasskeyHere({required String password, PasskeyAsk? ask}) async {
+    try {
+      final question = await ApiClient.dio.post<Map<String, dynamic>>(
+        '/auth/passkey/add/options',
+        data: {'password': password},
+      );
+      final (challengeId, options) = _question(question.data);
+      final answer = await (ask ?? askThisPhone)('create', jsonEncode(options));
+      await ApiClient.dio.post<Map<String, dynamic>>(
+        '/auth/passkey/add',
+        data: {'challengeId': challengeId, 'credential': _credential(answer), 'label': 'Android'},
+      );
+      await TokenStorage.instance.markPasskeyHere(true);
+    } on DioException catch (error) {
+      throw AuthFailure(errorMessageFor(error, fallback: 'এই ফোনে আঙুলের ছাপ চালু করা গেল না। আবার চেষ্টা করুন।'));
+    }
+  }
+
+  static (String, Map<String, dynamic>) _question(Map<String, dynamic>? body) {
+    final id = body?['challengeId'];
+    final options = body?['options'];
+    if (id is! String || options is! Map<String, dynamic>) {
+      throw const AuthFailure('সার্ভার থেকে অসম্পূর্ণ উত্তর এসেছে। আবার চেষ্টা করুন।');
+    }
+    return (id, options);
+  }
+
+  static Map<String, dynamic> _credential(String answer) {
+    final decoded = jsonDecode(answer);
+    if (decoded is! Map<String, dynamic>) throw const AuthFailure(passkeyFailed);
+    return decoded;
   }
 
   /// দুই দরজার একই শেষ: টোকেন, প্রোফাইল, এই মানুষের সারি, তারপর পর্দা।
