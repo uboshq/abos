@@ -60,6 +60,9 @@ final class LoginWaysController extends Controller implements HasMiddleware
             'apps' => $apps,
             'appsReady' => $apps->map(fn (SsoApp $app) => $app->enabled && $sso->complete($app))->all(),
             'backUrl' => $sso->backUrl(),
+            // ⓘ SAML-এ IdP-তে বসানোর এই কোম্পানির নিজের দুই ঠিকানা ([[SamlController]]) — public_id দিয়ে, নাম দিয়ে নয়
+            'samlMetadata' => route('login.saml.metadata', (string) \App\Models\Company::query()->whereKey(CompanyContext::id())->value('public_id')),
+            'samlAcs' => route('login.saml.acs', (string) \App\Models\Company::query()->whereKey(CompanyContext::id())->value('public_id')),
             'rememberDefault' => (bool) $this->settings->get(LoginWays::REMEMBER_DEFAULT, false),
             'mayRemember' => $this->settings->mayChange(LoginWays::REMEMBER_DEFAULT, $user),
             'idleMinutes' => $idle->companyMax(),
@@ -114,12 +117,24 @@ final class LoginWaysController extends Controller implements HasMiddleware
         $companyId = (int) CompanyContext::id();
         $app = SsoApp::query()->where('company_id', $companyId)->where('provider', $provider)->first();
 
+        // ⭐ অফিসের ঘর SAML-এ (সমন্বয়কের আদেশ, ৯ ডিসেম্বর ২০২৬; [[SamlSignOn]]) — তখন চাবি নয়, IdP-র entity ID, SSO ঠিকানা আর সনদ
+        $saml = $provider === SsoApp::OIDC && $request->input($provider.'.protocol') === SsoApp::PROTOCOL_SAML;
+        $oidcKeys = ! $saml;
+
         $data = $request->validate([
             $provider => ['required', 'array'],
-            $provider.'.client_id' => ['required', 'string', 'max:200', 'regex:/^[A-Za-z0-9._@:\/-]+$/'],
-            $provider.'.client_secret' => [$app === null ? 'required' : 'nullable', 'string', 'max:500'],
+            $provider.'.protocol' => [$provider === SsoApp::OIDC ? 'required' : 'prohibited', 'string', 'in:'.SsoApp::PROTOCOL_OIDC.','.SsoApp::PROTOCOL_SAML],
+            $provider.'.client_id' => [$oidcKeys ? 'required' : 'nullable', 'string', 'max:200', 'regex:/^[A-Za-z0-9._@:\/-]+$/'],
+            $provider.'.client_secret' => [$oidcKeys && ($app === null || $app->secret() === null) ? 'required' : 'nullable', 'string', 'max:500'],
             $provider.'.tenant' => [$provider === SsoApp::MICROSOFT ? 'required' : 'nullable', 'string', 'regex:'.self::GUID],
-            $provider.'.issuer' => [$provider === SsoApp::OIDC ? 'required' : 'nullable', 'string', 'max:255', 'url:https', 'starts_with:https://'],
+            $provider.'.issuer' => [$provider === SsoApp::OIDC && ! $saml ? 'required' : 'nullable', 'string', 'max:255', 'url:https', 'starts_with:https://'],
+            $provider.'.saml_entity' => [$saml ? 'required' : 'nullable', 'string', 'max:255', 'regex:/^\S+$/'],
+            $provider.'.saml_sso_url' => [$saml ? 'required' : 'nullable', 'string', 'max:500', 'url:https', 'starts_with:https://'],
+            $provider.'.saml_cert' => [$saml ? 'required' : 'nullable', 'string', 'max:20000',
+                fn (string $attr, mixed $v, \Closure $fail) => $v === null || $v === '' || openssl_x509_read("-----BEGIN CERTIFICATE-----\n"
+                    .chunk_split(\App\Core\Security\SamlSignOn::certBody((string) $v), 64, "\n").'-----END CERTIFICATE-----') !== false
+                    ? null : $fail(__('system_admin::security.saml_cert_hint'))],
+            $provider.'.saml_email_attr' => ['nullable', 'string', 'max:191', 'regex:/^\S+$/'],
             $provider.'.domain' => ['nullable', 'string', 'max:120', 'regex:/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/'],
             $provider.'.enabled' => ['nullable', 'boolean'],
         ], [], [
@@ -128,12 +143,21 @@ final class LoginWaysController extends Controller implements HasMiddleware
             $provider.'.tenant' => __('system_admin::security.sso_tenant'),
             $provider.'.issuer' => __('system_admin::security.sso_issuer'),
             $provider.'.domain' => __('system_admin::security.sso_domain'),
+            $provider.'.saml_entity' => __('system_admin::security.saml_entity'),
+            $provider.'.saml_sso_url' => __('system_admin::security.saml_sso_url'),
+            $provider.'.saml_cert' => __('system_admin::security.saml_cert'),
+            $provider.'.saml_email_attr' => __('system_admin::security.saml_email_attr'),
         ])[$provider];
 
         $values = [
-            'client_id' => trim((string) $data['client_id']),
+            'client_id' => blank($data['client_id'] ?? null) ? null : trim((string) $data['client_id']),
             'tenant' => $provider === SsoApp::MICROSOFT ? strtolower(trim((string) $data['tenant'])) : null,
-            'issuer' => $provider === SsoApp::OIDC ? rtrim(trim((string) $data['issuer']), '/') : null,
+            // ⓘ SAML-এ issuer = IdP-র entity ID — জোড়ার issuer-ও সেটাই ([[SamlSignOn::verify()]])
+            'issuer' => $provider !== SsoApp::OIDC ? null : ($saml ? trim((string) $data['saml_entity']) : rtrim(trim((string) $data['issuer']), '/')),
+            'protocol' => $saml ? SsoApp::PROTOCOL_SAML : SsoApp::PROTOCOL_OIDC,
+            'saml_sso_url' => $saml ? trim((string) $data['saml_sso_url']) : null,
+            'saml_cert' => $saml ? trim((string) $data['saml_cert']) : null,
+            'saml_email_attr' => $saml && filled($data['saml_email_attr'] ?? null) ? trim((string) $data['saml_email_attr']) : null,
             'domain' => blank($data['domain'] ?? null) ? null : strtolower(trim((string) $data['domain'])),
             'enabled' => (bool) ($data['enabled'] ?? false),
             'updated_by' => $request->user()?->getKey(),

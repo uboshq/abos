@@ -30,9 +30,18 @@ class SsoApp extends Model
 
     public const PROVIDERS = [self::GOOGLE, self::MICROSOFT, self::OIDC];
 
+    /**
+     * ⭐ অফিসের SSO কোন ভাষায় — OpenID Connect (আগের মতো) বা SAML 2.0 (সমন্বয়কের আদেশ, ৯ ডিসেম্বর ২০২৬; [[SamlSignOn]])।
+     * ⓘ বোতাম, ঘর আর জোড়া একই ([[OIDC]]) — কেবল IdP-র সাথে কথা বলার পথ আলাদা। Google আর Microsoft সবসময় OpenID Connect।
+     */
+    public const PROTOCOL_OIDC = 'oidc';
+
+    public const PROTOCOL_SAML = 'saml';
+
     protected $table = 'sso_apps';
 
-    protected $fillable = ['company_id', 'provider', 'client_id', 'client_secret', 'tenant', 'issuer', 'domain', 'enabled', 'updated_by'];
+    protected $fillable = ['company_id', 'provider', 'client_id', 'client_secret', 'tenant', 'issuer', 'domain', 'enabled', 'updated_by',
+        'protocol', 'saml_sso_url', 'saml_cert', 'saml_email_attr'];
 
     protected $hidden = ['client_secret'];
 
@@ -42,6 +51,12 @@ class SsoApp extends Model
             'client_secret' => 'encrypted',
             'enabled' => 'boolean',
         ];
+    }
+
+    /** অফিসের SSO SAML-এ কথা বলে কি না — কেবল অফিসের ঘরে; Google আর Microsoft কখনো নয় */
+    public function speaksSaml(): bool
+    {
+        return $this->provider === self::OIDC && $this->protocol === self::PROTOCOL_SAML;
     }
 
     /** গোপন চাবিটা খোলা যায় কি না — APP_KEY বদলালে পুরনোটা আর খোলে না, তখন অ্যাপটা নেই ধরা হয় */

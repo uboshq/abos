@@ -161,6 +161,11 @@ class EveryRouteIsGuardedTest extends TestCase
         // ⭐ Google · Microsoft · অফিসের SSO (নমুনা, পর্দা ১, ২৪, ২৫; [[SingleSignOn]]; সমন্বয়কের OK ৮ ডিসেম্বর ২০২৬, ছাদ ৬২৯→৬৩৬)
         'login.sso' => 'SSO-র বোতাম — নিজে কাউকে ঢোকায় না; state (৪৮ hex), PKCE S256 আর nonce বানিয়ে provider-এর পাতায় পাঠায়, state এই সেশনে বাঁধা; throttle:10,1',
         'login.sso.back' => 'provider-এর ফেরা — state সেশন আর টেবিল দুই জায়গায় মিলে একবারই (মিলেই মোছা, ১০ মিনিট), id_token-এর iss/aud/exp/nonce/tid যাচাই; মানুষ খোঁজা কেবল (কোম্পানি, provider, issuer, subject) জোড়ায়; দুই ধাপ আর তালা আগের মতো; লগইনের একই throttle থলে',
+        // ⭐ অফিসের SSO, SAML 2.0 (সমন্বয়কের আদেশ, ৯ ডিসেম্বর ২০২৬; [[SamlController]], AnOfficeSignsInWithSamlTest)
+        'login.saml.metadata' => 'SAML-এর SP মেটাডেটা — IdP-তে বসানোর প্রকাশ্য কাগজ (entity ID, ACS); কিছু বদলায় না, গোপন কিছু নেই; '
+            .'কেবল চালু আর পূর্ণ SAML-এর কোম্পানিতে, নইলে ৪০৪; throttle:30,1',
+        'login.saml.acs' => 'IdP-র উত্তর — IdP POST করে, মানুষের চাবি থাকা অসম্ভব; প্রমাণ কোম্পানির সনদে IdP-র সই (assertion-এ বাধ্যতামূলক), '
+            .'audience/recipient, সময়, InResponseTo আমাদের খোলা অনুরোধ, assertion একবারই; কাউকে ঢোকায় না — ঢোকা ফেরার পাতায় সেশন মিলিয়ে; লগইনের throttle',
         // ⭐ লগইনের আমন্ত্রণ (নমুনা, ৯ ডিসেম্বর ২০২৬; [[InviteController]], AnInvitationLinkLetsANewPersonInTest)
         'invite.show' => 'আমন্ত্রণের লিংক খোলা — ৪৩ অক্ষরের (২৫৬-বিট) চাবি, টেবিলে কেবল sha256; খোলা না থাকলে (মেয়াদ/ব্যবহার/বাতিল/বন্ধ) একটাই কথা; কিছু বদলায় না, কাউকে ঢোকায় না; throttle:30,1',
         'invite.password' => 'আমন্ত্রণ থেকে নিজের পাসওয়ার্ড — খোলা লিংক লাগে, কর্মীর দরজার সমান নিয়ম, লিংক খরচ আর পাসওয়ার্ড একসাথে (একবারই), ঢোকায় না; ফেরার পথের একই throttle থলে (password-reset, 10,1)',

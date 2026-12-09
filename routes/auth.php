@@ -206,6 +206,24 @@ Route::get('/login/sso/back', [\App\Http\Controllers\Auth\SingleSignOnController
     ->name('login.sso.back');
 
 /*
+ * ⭐ অফিসের SSO, SAML 2.0 — কোম্পানির SP মেটাডেটা আর IdP-র উত্তরের দরজা (ACS) ([[SamlController]]; সমন্বয়কের আদেশ, ৯ ডিসেম্বর ২০২৬)।
+ * ⛔ `web`-এর বাইরে: IdP-র POST অন্য সাইট থেকে আসে, সেশনের কুকি ছাড়া — `web` থাকলে নতুন সেশন ব্রাউজারের আসল সেশন মুছে দিত, আর
+ *   CSRF-এর চাবি IdP-র কাছে নেই; প্রমাণ এখানে IdP-র সই (assertion), InResponseTo আর RelayState। কেউ এখানে ঢোকেন না — ঢোকা ফেরার
+ *   পাতায়, ব্রাউজারের সেশন মিলিয়ে। লগইনের একই throttle থলে (`login`); মেটাডেটা মিনিটে ৩০।
+ */
+Route::get('/login/saml/{company}/metadata', [\App\Http\Controllers\Auth\SamlController::class, 'metadata'])
+    ->whereUuid('company')
+    ->withoutMiddleware('web')
+    ->middleware('throttle:30,1,login-saml-metadata')
+    ->name('login.saml.metadata');
+
+Route::post('/login/saml/{company}/acs', [\App\Http\Controllers\Auth\SamlController::class, 'acs'])
+    ->whereUuid('company')
+    ->withoutMiddleware('web')
+    ->middleware('throttle:login')
+    ->name('login.saml.acs');
+
+/*
  * ⭐ ফোনের অ্যাপ থেকে Google / Microsoft / SSO-র শুরু (RFC 8252; [[SingleSignOnController::appStart()]]) — অ্যাপ ফোনের browser-এ
  * খোলে। ⓘ `guest`-এর বাইরে: ফোনের browser-এ কেউ ওয়েবে ঢুকে থাকলেও অ্যাপের যাত্রা চলে (কাউকে ঢোকায় না, টিকিট যায় অ্যাপে)।
  * ⛔ SSO-র বোতামের একই থলে (`login-sso`, মিনিটে ১০)।

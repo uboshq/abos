@@ -58,7 +58,10 @@ final class EachCompanyChoosesItsWaysToSignInTest extends TestCase
             $this->assertStringContainsString(route('system_admin.login-ways.sso', $row), $html);
         }
         $this->assertSame(3, substr_count($html, __('system_admin::security.sso_not_set')));
-        $this->assertStringContainsString(__('system_admin::security.sso_no_saml'), $html);
+        // ⭐ অফিসের ঘরে SAML 2.0-ও (সমন্বয়কের আদেশ, ৯ ডিসেম্বর ২০২৬; AnOfficeSignsInWithSamlTest) — ভাষা বাছাই আর IdP-তে বসানোর দুই ঠিকানা
+        $this->assertStringContainsString('name="oidc[protocol]"', $html);
+        $this->assertStringContainsString(e(__('system_admin::security.sso_protocol_saml')), $html);
+        $this->assertStringContainsString(route('login.saml.acs', $this->company->public_id), $html);
         $this->assertStringContainsString(route('login.sso.back'), $html);
 
         // ⭐ অ্যাপের PIN — সত্যিকারের সুইচ, শুরুতে চালু
