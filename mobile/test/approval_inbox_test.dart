@@ -31,6 +31,10 @@ void main() {
     'summary': 'মেসার্স রহমান ট্রেডার্স',
   };
 
+  /// একই সারি, কয়েকটা ঘর বদলে — ⓘ `{...row, x}` লেখায় analyzer const চাইত (prefer_const_constructors), অথচ const map-এ
+  /// বদলানো চাবি দুইবার থাকা যায় না (equal_keys_in_const_map); তাই ছোট একটা কাজ
+  Map<String, dynamic> rowWith(Map<String, dynamic> changes) => {...row, ...changes};
+
   Widget screen({
     Future<ApprovalPage> Function()? load,
     Future<void> Function(String, String?)? approve,
@@ -70,11 +74,11 @@ void main() {
   testWidgets('a card with its paper offers the PDF, one without does not',
       (tester) async {
     await tester.pumpWidget(screen(
-      load: () async => const ApprovalPage(rows: [
+      load: () async => ApprovalPage(rows: [
         ApprovalRecord(
-            {...row, 'documentId': '01a0c3f0-0000-7000-8000-0000000000b7'}),
+            rowWith({'documentId': '01a0c3f0-0000-7000-8000-0000000000b7'})),
         ApprovalRecord(
-            {...row, 'id': 'no-paper', 'documentNo': 'PB-2609-0008'}),
+            rowWith({'id': 'no-paper', 'documentNo': 'PB-2609-0008'})),
       ]),
     ));
     await tester.pumpAndSettle();
@@ -211,7 +215,7 @@ void main() {
   });
 
   testWidgets('a discount request says the figure is the discount, not the bill (phone line audit, 15 Oct 2026)', (tester) async {
-    await tester.pumpWidget(screen(load: () async => const ApprovalPage(rows: [ApprovalRecord(<String, dynamic>{...row, 'documentType': 'SalesInvoice', 'action': 'discount', 'amount': '500.0000'})])));
+    await tester.pumpWidget(screen(load: () async => ApprovalPage(rows: [ApprovalRecord(rowWith({'documentType': 'SalesInvoice', 'action': 'discount', 'amount': '500.0000'}))])));
     await tester.pumpAndSettle();
     expect(find.text('ছাড় ৳500'), findsOneWidget, reason: '⛔ ছাড়ের অঙ্ক বিলের মোটের মতো দেখাল');
   });
@@ -219,7 +223,7 @@ void main() {
   testWidgets('a long inbox loads its next page on request (phone line audit, 15 Oct 2026)', (tester) async {
     await tester.pumpWidget(MaterialApp(home: ApprovalInboxScreen(
       loadPending: () async => const ApprovalPage(rows: [ApprovalRecord(row)], nextCursor: 'c2'),
-      loadMore: (cursor) async => const ApprovalPage(rows: [ApprovalRecord(<String, dynamic>{...row, 'id': 'second-page', 'documentNo': 'PB-2609-0099'})]),
+      loadMore: (cursor) async => ApprovalPage(rows: [ApprovalRecord(rowWith({'id': 'second-page', 'documentNo': 'PB-2609-0099'}))]),
       approve: (_, __) async {},
       reject: (_, __) async {},
     )));
