@@ -14,8 +14,8 @@ const _cash =
 const _bkash =
     CollectionAccount(id: 'acc-bkash', name: 'bKash মার্চেন্ট', kind: 'mfs');
 
-final _shop = CustomerRecord(
-    const {'id': 'cus-1', 'nameBn': 'রহিম স্টোর', 'pointName': 'ফুলপুর বাজার'});
+const _shop = CustomerRecord(
+    {'id': 'cus-1', 'nameBn': 'রহিম স্টোর', 'pointName': 'ফুলপুর বাজার'});
 
 /// ⓘ পর্দার পরীক্ষা — তারে কী যায় তার পরীক্ষা আসল পথে: collection_goes_online_test
 class _FakeEntry implements CollectionEntryApi {

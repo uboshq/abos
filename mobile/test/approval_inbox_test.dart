@@ -70,7 +70,7 @@ void main() {
   testWidgets('a card with its paper offers the PDF, one without does not',
       (tester) async {
     await tester.pumpWidget(screen(
-      load: () async => ApprovalPage(rows: [
+      load: () async => const ApprovalPage(rows: [
         ApprovalRecord(
             {...row, 'documentId': '01a0c3f0-0000-7000-8000-0000000000b7'}),
         ApprovalRecord(
@@ -211,7 +211,7 @@ void main() {
   });
 
   testWidgets('a discount request says the figure is the discount, not the bill (phone line audit, 15 Oct 2026)', (tester) async {
-    await tester.pumpWidget(screen(load: () async => ApprovalPage(rows: [ApprovalRecord(<String, dynamic>{...row, 'documentType': 'SalesInvoice', 'action': 'discount', 'amount': '500.0000'})])));
+    await tester.pumpWidget(screen(load: () async => const ApprovalPage(rows: [ApprovalRecord(<String, dynamic>{...row, 'documentType': 'SalesInvoice', 'action': 'discount', 'amount': '500.0000'})])));
     await tester.pumpAndSettle();
     expect(find.text('ছাড় ৳500'), findsOneWidget, reason: '⛔ ছাড়ের অঙ্ক বিলের মোটের মতো দেখাল');
   });
@@ -219,7 +219,7 @@ void main() {
   testWidgets('a long inbox loads its next page on request (phone line audit, 15 Oct 2026)', (tester) async {
     await tester.pumpWidget(MaterialApp(home: ApprovalInboxScreen(
       loadPending: () async => const ApprovalPage(rows: [ApprovalRecord(row)], nextCursor: 'c2'),
-      loadMore: (cursor) async => ApprovalPage(rows: [ApprovalRecord(<String, dynamic>{...row, 'id': 'second-page', 'documentNo': 'PB-2609-0099'})]),
+      loadMore: (cursor) async => const ApprovalPage(rows: [ApprovalRecord(<String, dynamic>{...row, 'id': 'second-page', 'documentNo': 'PB-2609-0099'})]),
       approve: (_, __) async {},
       reject: (_, __) async {},
     )));
