@@ -70,7 +70,9 @@
 
     {{-- ⭐ সরু, ছোট বাক্স — মালিকের দেখানো নমুনার মাপে (৩১ অক্টোবর ২০২৬: "slim cuto ekta box … rounde e golden base") --}}
     {{-- ⓘ "আমার ডিভাইস ও লগইন" (নমুনা, পর্দা ২৭) একই জমিনে চওড়া বোর্ড — কার্ড, লোগো, পাদটীকা ছাড়া --}}
-    <div class="relative mx-auto flex min-h-dvh w-full flex-col justify-center px-4 py-10" style="max-width: {{ ($wide ?? false) ? '1032px' : '420px' }};">
+    {{-- ⓘ চওড়া বোর্ড (আমার ডিভাইস) ফোনে পর্দার চেয়ে লম্বা, তাই উপর থেকে শুরু হয় — ৩৭৫-এ উপরের ভাসমান বোতাম (সচল, English, ⋮; নিচ ৬০px)
+         শিরোনাম ঢেকে দিত (demo gate, ৯ ডিসেম্বর ২০২৬); তাই সেখানে উপরে ৮০px, sm থেকে আগের মতো ৪০px --}}
+    <div class="relative mx-auto flex min-h-dvh w-full flex-col justify-center px-4 py-10 {{ ($wide ?? false) ? 'pt-20 sm:pt-10' : '' }}" style="max-width: {{ ($wide ?? false) ? '1032px' : '420px' }};">
 
         {{-- সার্ভার চলছে কিনা — বাক্সের বাইরে, পাতার উপরে বাঁয়ে (মালিক, ৩১ অক্টোবর ২০২৬: "sochol cinnota boxer bahire nupore bampase daw");
              বাক্সটা তাতে আরও ছোট --}}
