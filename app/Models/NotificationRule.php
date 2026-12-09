@@ -16,6 +16,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * ⓘ নিয়ম মডিউলের নিজের প্রাপকদের সরায় না — কেবল যোগ করে, গুরুত্ব বা মাধ্যম ঠিক করে, লেখা টেমপ্লেট থেকে বসায়।
  * ⛔ নিয়ম কেবল জানায়; কোনো কাগজ বদলায় না। প্রতিটা বদলে সংস্করণ বাড়ে, আর পুরো ছবি [[NotificationRuleVersion]]-এ।
+ *
+ * ⓘ তারিখের ঘরগুলো `casts()`-এ Carbon, কিন্তু larastan এই মডেলের `casts()` দেখে না — তাই কলামের ধরন (string) ধরে
+ *   প্রতিটা `->toDateString()`-কে ভুল বলত। ধরনটা এখানে লেখা, migration-এর null-সহ (PHPStan shrink 12, ৯ ডিসেম্বর ২০২৬)।
+ * @property \Illuminate\Support\Carbon|null $effective_from
+ * @property \Illuminate\Support\Carbon|null $effective_to
  */
 class NotificationRule extends Model
 {

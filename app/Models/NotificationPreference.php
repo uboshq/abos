@@ -17,6 +17,11 @@ use Illuminate\Support\Carbon;
  *
  * ⓘ সারি না থাকা মানে স্বাভাবিক: সব মাধ্যম চালু, কিছু চুপ নয়, সাথে সাথে, নীরব সময় নেই।
  * ⛔ জরুরি খবর কখনো চুপ হয় না, দেরিও হয় না — নীরব সময়েও না (স্পেক §১৪ "Critical Exception")।
+ *
+ * ⓘ তারিখের ঘরগুলো `casts()`-এ Carbon, কিন্তু larastan এই মডেলের `casts()` দেখে না — তাই কলামের ধরন (string) ধরে
+ *   প্রতিটা `->toDateString()`-কে ভুল বলত। ধরনটা এখানে লেখা, migration-এর null-সহ (PHPStan shrink 12, ৯ ডিসেম্বর ২০২৬)।
+ * @property \Illuminate\Support\Carbon|null $delegate_from
+ * @property \Illuminate\Support\Carbon|null $delegate_until
  */
 class NotificationPreference extends Model
 {

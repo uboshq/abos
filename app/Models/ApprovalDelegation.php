@@ -19,6 +19,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⛔ *"চালু/বন্ধ"* সুইচ হলে ফিরে এসে বন্ধ করতে মনে রাখতে হত, আর ঠিক
  * ওই জিনিসটাই মানুষ ভোলে। ⓘ তারপর মাসের পর মাস সহকারী সই দিয়ে যান,
  * আর কেউ টের পায় না।
+ *
+ * ⓘ তারিখের ঘরগুলো `casts()`-এ Carbon, কিন্তু larastan এই মডেলের `casts()` দেখে না — তাই কলামের ধরন (string) ধরে
+ *   প্রতিটা `->toDateString()`-কে ভুল বলত। ধরনটা এখানে লেখা, migration-এর null-সহ (PHPStan shrink 12, ৯ ডিসেম্বর ২০২৬)।
+ * @property \Illuminate\Support\Carbon $starts_on
+ * @property \Illuminate\Support\Carbon $ends_on
+ * @property \Illuminate\Support\Carbon|null $revoked_at
  */
 class ApprovalDelegation extends Model
 {

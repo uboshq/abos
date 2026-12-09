@@ -200,7 +200,7 @@ final class ApprovalExceptions
             ->map(fn (ApprovalDelegation $d) => [
                 'kind' => 'delegation_expired',
                 'what' => $d->to->name ?? '—',
-                'detail' => $d->ends_on?->format('d-m-Y') ?? '—',
+                'detail' => $d->ends_on->format('d-m-Y'), // ⓘ ends_on কখনো খালি নয় (migration NOT NULL)
                 'id' => (int) $d->id,
             ])
             ->all();

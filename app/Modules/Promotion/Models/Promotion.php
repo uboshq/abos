@@ -29,6 +29,12 @@ use Illuminate\Support\Carbon;
  *
  * ⓘ ঠিক এই ভুলটা নোটিশে একবার করা হয়েছে আর মেপে শেখা হয়েছে: পাহারাটা
  * কাজ করেছিল, ভুল দরজাটা ব্যবহার করা হচ্ছিল।
+ *
+ * ⓘ তারিখের ঘরগুলো `casts()`-এ Carbon, কিন্তু larastan এই মডেলের `casts()` দেখে না — তাই কলামের ধরন (string) ধরে
+ *   প্রতিটা `->toDateString()`-কে ভুল বলত। ধরনটা এখানে লেখা, migration-এর null-সহ (PHPStan shrink 12, ৯ ডিসেম্বর ২০২৬)।
+ * @property \Illuminate\Support\Carbon $starts_on
+ * @property \Illuminate\Support\Carbon $ends_on
+ * @property \Illuminate\Support\Carbon|null $approved_at
  */
 class Promotion extends Model
 {

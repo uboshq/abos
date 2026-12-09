@@ -27,6 +27,15 @@ use Illuminate\Validation\ValidationException;
  *
  * ⓘ পর্দাগুলো তবু SystemAdmin-এ, কারণ ওটা প্রশাসকের কাজ — মডেলটা কোরে
  * থাকলেও পর্দা মডিউলে থাকতে বাধা নেই। [[BranchModule]]-এ একই বিভাজন।
+ *
+ * ⓘ তারিখের ঘরগুলো `casts()`-এ Carbon, কিন্তু larastan এই মডেলের `casts()` দেখে না — তাই কলামের ধরন (string) ধরে
+ *   প্রতিটা `->toDateString()`-কে ভুল বলত। ধরনটা এখানে লেখা, migration-এর null-সহ (PHPStan shrink 12, ৯ ডিসেম্বর ২০২৬)।
+ * @property \Illuminate\Support\Carbon|null $starts_on
+ * @property \Illuminate\Support\Carbon|null $ends_on
+ * @property \Illuminate\Support\Carbon|null $published_at
+ * @property \Illuminate\Support\Carbon|null $expires_at
+ * @property \Illuminate\Support\Carbon|null $ack_deadline
+ * @property \Illuminate\Support\Carbon|null $recalled_at
  */
 final class Notice extends Model
 {

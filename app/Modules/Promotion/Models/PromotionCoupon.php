@@ -22,6 +22,11 @@ use Illuminate\Support\Carbon;
  * ⛔ আর `used_count` গোনা হয় কেবল তালার নিচে — `fillable`-এ থাকলে একটা
  * সাধারণ সম্পাদনায় কেউ সংখ্যাটা শূন্য করে দিতে পারতেন, আর একবারের
  * কুপন আবার খাটত।
+ *
+ * ⓘ তারিখের ঘরগুলো `casts()`-এ Carbon, কিন্তু larastan এই মডেলের `casts()` দেখে না — তাই কলামের ধরন (string) ধরে
+ *   প্রতিটা `->toDateString()`-কে ভুল বলত। ধরনটা এখানে লেখা, migration-এর null-সহ (PHPStan shrink 12, ৯ ডিসেম্বর ২০২৬)।
+ * @property \Illuminate\Support\Carbon|null $valid_from
+ * @property \Illuminate\Support\Carbon|null $valid_to
  */
 class PromotionCoupon extends Model
 {
