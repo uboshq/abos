@@ -18,8 +18,13 @@ import io.flutter.plugin.common.MethodChannel
 // ⓘ FragmentActivity — the app lock's fingerprint/PIN prompt (local_auth) needs it (7 Oct 2026)
 class MainActivity : FlutterFragmentActivity() {
 
+    /** ⭐ Google / Microsoft থেকে ফেরা ([SsoReturnActivity]) — lib/core/auth/app_sso.dart শোনে */
+    private var ssoChannel: MethodChannel? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        ssoChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SSO_CHANNEL)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, INSTALL_CHANNEL)
             .setMethodCallHandler { call, result ->
@@ -91,7 +96,22 @@ class MainActivity : FlutterFragmentActivity() {
             }
     }
 
+    /**
+     * ⭐ ফেরার ঠিকানা চলমান অ্যাপে পৌঁছায় এখানে (singleTop)। ⓘ ঠিকানাটা কেবল Dart-এ যায়; Dart মিলিয়ে দেখে
+     * এটা তার নিজের শুরু করা যাত্রার কিনা। নিজের যাত্রা না হলে কিছুই করে না।
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val back = intent.data ?: return
+        if (back.scheme == SSO_SCHEME) {
+            ssoChannel?.invokeMethod("returned", back.toString())
+        }
+    }
+
     companion object {
+        /** সার্ভারের SingleSignOn::APP_SCHEME-এর সাথে এক; `_` URI scheme-এ চলে না, তাই applicationId থেকে আলাদা */
+        const val SSO_SCHEME = "com.abos.abosmobile"
+        private const val SSO_CHANNEL = "com.abos.abos_mobile/sso"
         private const val SECURE_CHANNEL = "com.abos.abos_mobile/secure"
         private const val INSTALL_CHANNEL = "com.abos.abos_mobile/install"
         private const val STORAGE_CHANNEL = "com.abos.abos_mobile/storage"

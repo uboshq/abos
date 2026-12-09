@@ -90,6 +90,29 @@
             </intent-filter>
         </activity>
         <!--
+          ⭐ Coming back from Google / Microsoft (RFC 8252), 9 Dec 2026.
+          The sign-in opens in a browser tab inside this app's task. The
+          server sends the person back to com.abos.abosmobile:/sso, and this
+          invisible screen hands that address to MainActivity and closes. The
+          scheme has no underscore because URI schemes may not contain one,
+          so it differs from the applicationId on purpose. It must match the
+          server's SingleSignOn::APP_SCHEME. noHistory: Back never lands on
+          it again.
+        -->
+        <activity
+            android:name=".SsoReturnActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.abos.abosmobile" />
+            </intent-filter>
+        </activity>
+        <!--
           The two home-screen widgets.
 
           Registered here rather than discovered: a widget is a broadcast
@@ -142,6 +165,12 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- The Google / Microsoft sign-in opens in a browser tab (url_launcher
+             inAppBrowserView). From Android 11 the app has to name the browsers
+             it looks for, or the tab quietly falls back to the full browser. -->
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
     </queries>
 </manifest>
