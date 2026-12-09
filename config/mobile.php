@@ -26,6 +26,10 @@ return [
         'apk_sha256' => env('ANDROID_APK_SHA256'),
         'size_bytes' => env('ANDROID_APK_SIZE_BYTES'),
         'minimum_code' => env('ANDROID_MINIMUM_CODE'),
+        // ⭐ ফোনের আঙুলের ছাপ (Android passkey): APK-র সইয়ের সনদের SHA-256, base64url (= padding ছাড়া), কমা দিয়ে একাধিক।
+        //    passkey-র clientDataJSON-এ origin আসে `android:apk-key-hash:<এই মান>`; ফাঁকা হলে ফোনের কোনো চাবি মেলে না।
+        //    ⓘ একই ছাপ public/.well-known/assetlinks.json-এ (হেক্স রূপে) — দুটো একসাথে বদলায়।
+        'apk_key_hashes' => env('ANDROID_APK_KEY_HASHES', ''),
         'note' => [
             'bn' => env('ANDROID_NOTE_BN'),
             'en' => env('ANDROID_NOTE_EN'),
