@@ -589,7 +589,10 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⭐ ৬৪১ → ৬৪৩ (+২) — ফোনের Google/Microsoft লগইনের দুই খোলা দরজা, OPEN_TO_THE_WORLD-এ প্রতিটার নিজের কারণসহ:
     //   login.app_sso (ফোনের ব্রাউজার এখান থেকে provider-এ যায়), api.auth.sso (এককালীন টিকিট + ফোনের নিজের PKCE verifier
     //   → টোকেন); ceiling 641→643, owner OK 9 Dec 2026
-    private const CEILING = 643;
+    // ⭐ ৬৪৩ → ৬৪৫ (+২) — অফিসের SSO, SAML 2.0-র দুই খোলা দরজা, OPEN_TO_THE_WORLD-এ প্রতিটার নিজের কারণসহ: login.saml.metadata
+    //   (IdP-তে বসানোর প্রকাশ্য SP মেটাডেটা), login.saml.acs (IdP-র সই করা উত্তর — মানুষের চাবি থাকা অসম্ভব; [[SamlController]]);
+    //   ceiling 643→645, owner OK 9 Dec 2026 (fe/login-v2-এর পাসকির +২-এর সাথে মেশালে ৬৪৭)
+    private const CEILING = 645;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
