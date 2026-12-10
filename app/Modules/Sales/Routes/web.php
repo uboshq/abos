@@ -70,6 +70,10 @@ Route::middleware('auth')->prefix('sales')->group(function () {
 
         // ⭐ নমুনার চাবি Ctrl+T টাকা তোলা · Ctrl+H না-দেখে গুনে বন্ধ (৯ ডিসেম্বর ২০২৬) — নিজের শিফটে, সাক্ষীর পিনে / নোট ধরে গোনায়
         Route::post('/shift/{shift}/pickup', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'pickup'])->whereNumber('shift')->name('pickup');
+        // ⭐ ব্যাংকে জমা — দিনশেষের নগদ, স্লিপ নম্বর আর সাক্ষীর পিনে ([[ShiftMovements::bankDeposit()]]; POS ডেমো gate, ১০ ডিসেম্বর ২০২৬:
+        //   সেবা ছিল, ডাকার দরজা ছিল না)। খোলা বা বন্ধ — দুই শিফটেই (বন্ধের পরে Z-এর গোনা টাকা থেকে)
+        Route::post('/shift/{shift}/bank-deposit', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'bankDeposit'])->whereNumber('shift')
+            ->middleware('throttle:30,1,pos-bank-deposit')->name('bank_deposit');
         Route::get('/shift/{shift}/close', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'closing'])->whereNumber('shift')->name('close');
         Route::post('/shift/{shift}/close', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'close'])->whereNumber('shift')->name('close.store');
         Route::post('/shift/{shift}/x', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'x'])->whereNumber('shift')->name('x');

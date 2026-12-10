@@ -210,7 +210,9 @@ final class ShiftService
              * কাটা যায় না। সময় দিয়ে করা হয় — এখানে ভুল হলে ক্ষতি কম:
              * এটা প্রসঙ্গের সংখ্যা, টাকার নয়।
              */
-            'bills' => SalesInvoice::query()
+            // ⛔ উপরের শাখা-বাছাই ছাড়া — একই শিফট পাতায় 0 আর X-এ 1 দেখাত (দেখার শাখা আলাদা হলে; POS ডেমো gate, ১০ ডিসেম্বর ২০২৬)।
+            //   ক্যাশিয়ার, সময় আর কোম্পানিই সীমানা; কোম্পানির দেয়াল থাকে (কেবল শাখার ছাঁকনি তোলা)
+            'bills' => SalesInvoice::query()->withoutGlobalScope('user-branch')
                 ->where('created_by', $shift->user_id)
                 ->where('created_at', '>=', $from)
                 ->when($shift->closed_at !== null, fn ($q) => $q->where('created_at', '<=', $to))

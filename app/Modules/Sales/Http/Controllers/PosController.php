@@ -118,7 +118,12 @@ class PosController extends Controller implements HasMiddleware
             'pickupTo' => $shift === null ? collect() : \App\Modules\Accounts\Models\Account::query()
                 ->ofMoneyKind(\App\Modules\Accounts\Models\Account::CASH)
                 ->whereKeyNot((int) ($shift->till->account_id ?? 0))
-                ->orderBy('code')->get(),
+                ->orderBy('code')->get()
+                // ⛔ কেবল এই শিফটের শাখার বা শাখাহীন বাক্সের খাত — নগদ শিফটের শাখার; অন্য শাখার সেফ তালিকায় থাকলে বাছা যেত, আর খাতার
+                //   নিয়ম ([[VoucherService]] till_in_other_branch) তখন ফেরাত (POS ডেমো gate, ১০ ডিসেম্বর ২০২৬: T2-র শিফট, Head Office-এর সেফ)
+                ->filter(fn (\App\Modules\Accounts\Models\Account $a): bool => array_diff(
+                    \App\Modules\Accounts\Models\CashTill::branchesOfAccounts([$a->id]), [(int) $shift->branch_id]) === [])
+                ->values(),
             'witnesses' => $shift === null ? collect() : \App\Models\User::query()
                 ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))
                 ->whereKeyNot((int) $request->user()->id)
@@ -128,7 +133,7 @@ class PosController extends Controller implements HasMiddleware
              * ⓘ বিলে শিফটের ঘর নেই; শিফট এক জনের এক ড্রয়ারে, তাই "আমার, শিফট খোলার পরে, কাউন্টারের চাবিসহ" = এই শিফটের
              *   (শিফটের বিল-গোনা [[ShiftService::figures()]]-এর একই সংজ্ঞা — অফিসের বিল আসে না)।
              */
-            'lastBill' => $shift === null ? null : SalesInvoice::query()
+            'lastBill' => $shift === null ? null : SalesInvoice::query()->withoutGlobalScope('user-branch')
                 ->where('created_by', (int) $request->user()->id)
                 ->where('status', '!=', DocumentStatus::DRAFT)
                 ->whereNull('parked_at')

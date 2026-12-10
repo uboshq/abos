@@ -57,6 +57,29 @@ final class CounterDeskController extends Controller implements HasMiddleware
     }
 
     /**
+     * ব্যাংকে জমা — ড্রয়ারের নগদ ব্যাংক খাতে, জমা-স্লিপের নম্বর আর সাক্ষীর পিনে ([[ShiftMovements::bankDeposit()]]: অঙ্ক ড্রয়ারে যা থাকার
+     * কথা তার বেশি নয়, পাকা কন্ট্রা ভাউচার Dr ব্যাংক / Cr ড্রয়ার)। ⓘ বন্ধ শিফটেও চলে — দিনশেষের টাকা পরদিন সকালে ব্যাংকে যায়।
+     * ⛔ নিজের শিফটেই ([[CounterDesk::assertMine()]], সেবার ভেতরে)।
+     */
+    public function bankDeposit(Request $request, CounterShift $shift): RedirectResponse
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'string', 'max:20'],
+            'to_account_id' => ['required', 'integer'],
+            'witnessed_by' => ['required', 'integer'],
+            'witness_pin' => ['required', 'string', 'regex:/^[0-9]{4,8}$/'],
+            'reference' => ['required', 'string', 'max:60'],
+            'narration' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $this->movements->bankDeposit($shift, (string) $data['amount'], (int) $data['to_account_id'], (int) $data['witnessed_by'],
+            (string) $data['witness_pin'], (string) $data['reference'], $data['narration'] ?? null);
+
+        return redirect()->route($shift->isOpen() ? 'sales.pos.index' : 'sales.pos.open', $shift->isOpen() ? ['counter' => 1] : [])
+            ->with('saved', __('sales::counter.deposited', ['amount' => '৳'.\App\Core\Support\Money::format((string) $data['amount'])]));
+    }
+
+    /**
      * Ctrl+X — X রিপোর্ট, শিফট বন্ধ না করে ([[CounterDesk::x()]] গোনা বাড়ায়, অডিটে লেখে — তাই POST)।
      *
      * ⛔ না-দেখে গোনা রক্ষা: ক্যাশিয়ার পান কেবল গোনা (বিল কয়টা, কততম X, টাকা তোলার সময় হলো কি না)। নগদ ঢোকা/বেরোনো
