@@ -22,6 +22,9 @@ use Illuminate\Support\Collection;
  *
  * @property \Illuminate\Support\Carbon|null $next_run_at  cast 'datetime'
  * @property array<array-key, int|string>|null $recipients  cast 'array' — ব্যবহারকারীর id (ফর্মে recipients.* integer)
+ * @property array<string, string|null>|null $filters  cast 'array' — রিপোর্টের ছাঁকনি নাম → মান (ফর্মে filters.* string), আর লুকানো
+ *   সময়কাল [[ReportDefinition::SCHEDULE_PERIOD]]; ⓘ larastan একা মাইগ্রেশনের json ঘর থেকে string পড়ত — `(array)`-এর পরে
+ *   `unset` তখন array{string}-এ (phpstan level-1-এর ছাড়, ১০ ডিসেম্বর ২০২৬)
  */
 class ReportSchedule extends Model
 {

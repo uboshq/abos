@@ -64,7 +64,7 @@ final class TheEditedBillCountedItsFreeTwiceTest extends TestCase
         $this->assertSame([0, 0], [bccomp('100', $one['paid'], 4), bccomp('5', $one['free'], 4)],
             '⛔ সম্পাদিত বিলের আগের মালও গোনা হয়েছে: দামি '.$one['paid'].', ফ্রি '.$one['free'].' (হওয়ার কথা ১০০ আর ৫)।');
 
-        $many = app(FreeRatio::class)->arrivedInMany([$lot->id])[(string) $lot->id];
+        $many = app(FreeRatio::class)->arrivedInMany([$lot->id])[$lot->id];
         $this->assertSame([0, 0], [bccomp('100', $many['paid'], 4), bccomp('5', $many['free'], 4)],
             '⛔ কাউন্টারের লট-তালিকার অনুপাতও আগের মাল গুনেছে।');
 

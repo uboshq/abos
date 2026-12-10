@@ -13,6 +13,9 @@ use App\Core\Contracts\ReportFilterSource;
  */
 abstract class FixedListFilter implements ReportFilterSource
 {
+    /** ⓘ final — [[value()]]-এর `new static` প্রতিটা উপশ্রেণিতে এই এক খালি constructor-ই পায় (চারটার কোনোটার নিজের নেই) */
+    final public function __construct() {}
+
     /** @return list<string> */
     abstract protected function values(): array;
 

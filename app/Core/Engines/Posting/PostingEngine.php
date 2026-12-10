@@ -234,7 +234,7 @@ final class PostingEngine
                     : (\App\Models\Branch::query()->withoutGlobalScopes()->find($id)?->name() ?? '#'.$id);
 
                 throw PostingException::said(
-                    "{$sourceType}#{$sourceId}: party {$key} belongs to branch #{$theirs[$key]}, not #".($rowBranch ?? 'none').'.',
+                    "{$sourceType}#{$sourceId}: party {$key} belongs to branch #{$theirs[$key]}, not #".(int) $rowBranch.'.',
                     'core.posting.party_in_other_branch',
                     ['branch' => $name($theirs[$key]), 'here' => $name((int) $rowBranch)],
                 );

@@ -51,7 +51,7 @@ final class LotsGivenLaterCountTheirFreeTest extends TestCase
 
         $this->assertSame(['paid' => '24.0000', 'free' => '1.0000'], app(FreeRatio::class)->arrivedIn($lot),
             '⛔ লট-বাছাইয়ে আসা মাল আর ফ্রি লটের গোনায় নেই।');
-        $this->assertSame(['paid' => '24.0000', 'free' => '1.0000'], app(FreeRatio::class)->arrivedInMany([$lot->id])[(string) $lot->id] ?? null,
+        $this->assertSame(['paid' => '24.0000', 'free' => '1.0000'], app(FreeRatio::class)->arrivedInMany([$lot->id])[$lot->id] ?? null,
             '⛔ কাউন্টারের লট-তালিকার গোনায় লট-বাছাইয়ের মাল নেই।');
     }
 }

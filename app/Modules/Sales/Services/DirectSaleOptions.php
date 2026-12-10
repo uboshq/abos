@@ -112,8 +112,8 @@ final class DirectSaleOptions
                 'no' => (string) $b->batch_no,
                 'expiry' => $b->expiry_date?->toDateString() ?? '',
                 'qty' => (string) ($balances[$b->id] ?? '0'),
-                'paid' => $came[(string) $b->id]['paid'] ?? '0',
-                'free' => $came[(string) $b->id]['free'] ?? '0',
+                'paid' => $came[$b->id]['paid'] ?? '0',
+                'free' => $came[$b->id]['free'] ?? '0',
             ])
             /*
              * ⛔ যে লটে কিছু নেই সে বাছাইয়ের তালিকায় আসে না। ⓘ ওটা বেছে

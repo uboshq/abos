@@ -2,47 +2,4 @@
 # ⛔ নতুন সারি হাতে নয়: আসল ভুল আগে সারান; বিশ্লেষকের ভুল হলে --generate-baseline, তারপর কারণ লিখুন।
 # ⓘ reportUnmatchedIgnoredErrors চালু — কোনো ছাড় আর না লাগলে phpstan নিজেই বলে, তখন সারিটা তুলুন।
 parameters:
-	ignoreErrors:
-		# সারির গড়নের docblock-এ route/vouched/address নেই — চলার সময় আছে, দেখানোর আগে তোলা হয়
-		-
-			message: '#^Cannot unset offset ''address'' on array\{label\: string, url\: string\|null, note\: string\|null, done\: bool\}\.$#'
-			identifier: unset.offset
-			count: 1
-			path: app/Core/Engines/Map/MapEngine.php
-
-		# অকারণ ?? — ক্ষতিহীন; খাতার ইঞ্জিন বিশ্লেষকের খাতিরে বদলানো হয় না
-		-
-			message: '#^Variable \$rowBranch on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.variable
-			count: 1
-			path: app/Core/Engines/Posting/PostingEngine.php
-
-		# trait বা বিমূর্ত শ্রেণিতে new static — প্রতিটা উপশ্রেণি Eloquent/ফিল্টারের একই constructor নেয়, তাই নিরাপদ
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/Notification/Reports/Filters/FixedListFilter.php
-
-		# larastan DB::transaction()-কে void ধরে; closure অফারটা ফেরত দেয়, আর সেটাই ফেরে
-		-
-			message: '#^Result of static method Illuminate\\Database\\Connection\:\:transaction\(\) \(void\) is used\.$#'
-			identifier: staticMethod.void
-			count: 1
-			path: app/Modules/Promotion/Services/PromotionLifecycle.php
-
-		# ঘরটা আছে — অনেক টেবিলে এক লুপে বসানো মাইগ্রেশন বা ভাগের trait-এর ঘর larastan ধরে না; নামটা মাইগ্রেশনে মিলিয়ে দেখা (২২ অক্টোবর ২০২৬)
-		-
-			message: '#^Offset decimal\-int\-string on array\<string, array\{paid\: string, free\: string\}\> on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 2
-			path: app/Modules/Sales/Services/DirectSaleOptions.php
-
-		# নির্ধারিত রিপোর্টের filters JSON-cast array; (array) কাস্টে phpstan গড়ন হারায়
-		-
-			message: '#^Cannot unset offset ''_period'' on array\{\}\|array\{string\}\.$#'
-			identifier: unset.offset
-			count: 1
-			path: app/Modules/SystemAdmin/Services/ScheduledReportRunner.php
-
-		# পরীক্ষার ধরা-ঘর শুরুতে [] — নকলটা চলার সময় ভরে, phpstan কেবল খালি শুরুটা দেখে
+	ignoreErrors: []
