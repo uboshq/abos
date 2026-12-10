@@ -37,7 +37,7 @@
             <h2 class="mb-2 text-xs font-semibold text-(--color-ink-muted)">{{ $d('toc') }}</h2>
             <ol class="space-y-1 text-sm">
                 @foreach ($sections as $s)
-                    <li><a href="#doc-{{ $s }}" class="text-(--color-link) underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">{{ $d('s.'.$s.'.h') }}</a></li>
+                    <li><a href="#doc-{{ $s }}" class="inline-flex min-h-6 items-center text-(--color-link) underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">{{ $d('s.'.$s.'.h') }}</a></li>
                 @endforeach
             </ol>
         </nav>
@@ -49,7 +49,7 @@
                     <p class="mt-2 text-sm leading-relaxed">{{ $d('s.'.$s.'.p', ['base' => $base]) }}</p>
 
                     @if ($s === 'entries')
-                        <div class="mt-3 overflow-x-auto">
+                        <div class="mt-3 overflow-x-auto" tabindex="0" role="region" aria-label="{{ $d('s.'.$s.'.h') }}">
                             <table class="ui-grid w-full text-sm">
                                 <thead class="border-b border-(--color-border) text-2xs text-(--color-ink-muted)">
                                     <tr>
@@ -72,7 +72,7 @@
                             </table>
                         </div>
                         <h3 class="mt-3 text-sm font-semibold">{{ $d('example') }}</h3>
-                        <pre class="mt-1 overflow-x-auto rounded-(--radius-field) bg-(--color-surface-sunken) p-3 font-mono text-xs leading-relaxed" translate="no">POST {{ $base }}/entries
+                        <pre tabindex="0" aria-label="{{ $d('example') }}" class="mt-1 overflow-x-auto rounded-(--radius-field) bg-(--color-surface-sunken) p-3 font-mono text-xs leading-relaxed" translate="no">POST {{ $base }}/entries
 Authorization: Bearer abos_si_test_••••a91c
 Idempotency-Key: CITY-{{ now()->format('Y-m-d') }}-0001
 
