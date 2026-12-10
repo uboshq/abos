@@ -12,6 +12,7 @@ use Cose\Algorithm\Manager;
 use Cose\Algorithm\Signature\ECDSA\ES256;
 use Cose\Algorithm\Signature\RSA\RS256;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\Serializer\Encoder\JsonEncode;
 use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -69,6 +70,12 @@ final class PasskeyService
     /** একজনের কয়টা চাবি — অফিসের, বাসার, ফোনের … বিশটা যথেষ্ট; সীমা না থাকলে খাতা ভরানো যেত */
     public const MAX_PER_USER = 20;
 
+    /**
+     * ⭐ ফোনের অ্যাপের প্রশ্ন — session নেই, তাই প্রশ্নটা এককালীন cache-চাবিতে (১২০ সেকেন্ড, একবারই `pull`); চাবির নাম
+     * কেবল প্রশ্ন-আইডির sha256 (ফোনের Android passkey, ৯ ডিসেম্বর ২০২৬; সমন্বয়কের অনুমোদিত নকশা)।
+     */
+    public const APP_CACHE = 'passkey.app.';
+
     private ?SerializerInterface $serializer = null;
 
     public function __construct(private readonly AuditEngine $audit, private readonly LoginWays $ways) {}
@@ -83,7 +90,63 @@ final class PasskeyService
      */
     public function registrationOptions(User $user, Request $request): array
     {
-        $options = PublicKeyCredentialCreationOptions::create(
+        $json = $this->serializer()->serialize($this->creationOptions($user, $request), 'json', $this->context());
+        $request->session()->put(self::REGISTER, ['json' => $json, 'user' => $user->getKey(), 'at' => now()->getTimestamp()]);
+
+        return (array) json_decode($json, true, 32, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * ⭐ ফোনের অ্যাপে চাবি বসানোর প্রশ্ন — ওয়েবের একই প্রশ্ন, কেবল session-এর বদলে এককালীন প্রশ্ন-আইডি।
+     *
+     * @return array{challengeId: string, options: array<string, mixed>}
+     */
+    public function appRegistrationOptions(User $user, Request $request): array
+    {
+        return $this->hold($this->creationOptions($user, $request), $user);
+    }
+
+    /**
+     * ফোনের অ্যাপে চাবি বসানো — উত্তর মিলতে হবে অ্যাপের সইয়ের ছাপে (`android:apk-key-hash:…`), ওয়েবের পাতার নয়।
+     *
+     * @param  array<string, mixed>  $payload
+     *
+     * @throws PasskeyRefused
+     */
+    public function appRegister(User $user, Request $request, string $challengeId, array $payload, string $label): Passkey
+    {
+        $options = $this->taken($this->pullApp($challengeId), PublicKeyCredentialCreationOptions::class, $user);
+
+        return $this->finishRegister($user, $request, $options, $payload, $label, true);
+    }
+
+    /**
+     * ⭐ ফোনের অ্যাপের ঢোকার প্রশ্ন — নাম ছাড়া, ওয়েবের মতো।
+     *
+     * @return array{challengeId: string, options: array<string, mixed>}
+     */
+    public function appLoginOptions(Request $request): array
+    {
+        return $this->hold($this->requestOptions($request), null);
+    }
+
+    /**
+     * ফোনের অ্যাপে ঢোকা — একই সব যাচাই, origin কেবল অ্যাপের সইয়ের ছাপ।
+     *
+     * @param  array<string, mixed>  $payload
+     *
+     * @throws PasskeyRefused
+     */
+    public function appLogin(Request $request, string $challengeId, array $payload): User
+    {
+        $options = $this->taken($this->pullApp($challengeId), PublicKeyCredentialRequestOptions::class, null);
+
+        return $this->finishLogin($request, $options, $payload, true);
+    }
+
+    private function creationOptions(User $user, Request $request): PublicKeyCredentialCreationOptions
+    {
+        return PublicKeyCredentialCreationOptions::create(
             PublicKeyCredentialRpEntity::create((string) config('app.name', 'ABOS'), $this->rpId($request)),
             PublicKeyCredentialUserEntity::create(
                 (string) ($user->login_id ?: ($user->email ?: $user->name)),
@@ -104,11 +167,6 @@ final class PasskeyService
             $user->passkeys()->get()->map(fn (Passkey $key): PublicKeyCredentialDescriptor => $this->record($key)->getPublicKeyCredentialDescriptor())->all(),
             self::TIMEOUT_MS,
         );
-
-        $json = $this->serializer()->serialize($options, 'json', $this->context());
-        $request->session()->put(self::REGISTER, ['json' => $json, 'user' => $user->getKey(), 'at' => now()->getTimestamp()]);
-
-        return (array) json_decode($json, true, 32, JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -122,6 +180,12 @@ final class PasskeyService
     {
         $options = $this->take($request, self::REGISTER, PublicKeyCredentialCreationOptions::class, $user);
 
+        return $this->finishRegister($user, $request, $options, $payload, $label, false);
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function finishRegister(User $user, Request $request, PublicKeyCredentialCreationOptions $options, array $payload, string $label, bool $app): Passkey
+    {
         if ($user->passkeys()->count() >= self::MAX_PER_USER) {
             throw new PasskeyRefused('limit');
         }
@@ -134,7 +198,7 @@ final class PasskeyService
                 throw new PasskeyRefused('shape');
             }
 
-            $record = AuthenticatorAttestationResponseValidator::create($this->ceremonies($request)->creationCeremony())
+            $record = AuthenticatorAttestationResponseValidator::create($this->ceremonies($request, $app)->creationCeremony())
                 ->check($response, $options, $this->host($request));
         } catch (PasskeyRefused $refused) {
             throw $refused;
@@ -173,15 +237,7 @@ final class PasskeyService
      */
     public function loginOptions(Request $request): array
     {
-        $options = PublicKeyCredentialRequestOptions::create(
-            random_bytes(32),
-            $this->rpId($request),
-            [],
-            PublicKeyCredentialRequestOptions::USER_VERIFICATION_REQUIREMENT_REQUIRED,
-            self::TIMEOUT_MS,
-        );
-
-        $json = $this->serializer()->serialize($options, 'json', $this->context());
+        $json = $this->serializer()->serialize($this->requestOptions($request), 'json', $this->context());
         $request->session()->put(self::LOGIN, ['json' => $json, 'user' => null, 'at' => now()->getTimestamp()]);
 
         return (array) json_decode($json, true, 32, JSON_THROW_ON_ERROR);
@@ -200,6 +256,23 @@ final class PasskeyService
     {
         $options = $this->take($request, self::LOGIN, PublicKeyCredentialRequestOptions::class, null);
 
+        return $this->finishLogin($request, $options, $payload, false);
+    }
+
+    private function requestOptions(Request $request): PublicKeyCredentialRequestOptions
+    {
+        return PublicKeyCredentialRequestOptions::create(
+            random_bytes(32),
+            $this->rpId($request),
+            [],
+            PublicKeyCredentialRequestOptions::USER_VERIFICATION_REQUIREMENT_REQUIRED,
+            self::TIMEOUT_MS,
+        );
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function finishLogin(Request $request, PublicKeyCredentialRequestOptions $options, array $payload, bool $app): User
+    {
         try {
             $credential = $this->credential($payload);
             $response = $credential->response;
@@ -214,7 +287,7 @@ final class PasskeyService
                 throw new PasskeyRefused('unknown');
             }
 
-            $record = AuthenticatorAssertionResponseValidator::create($this->ceremonies($request)->requestCeremony())
+            $record = AuthenticatorAssertionResponseValidator::create($this->ceremonies($request, $app)->requestCeremony())
                 ->check($this->record($key), $response, $options, $this->host($request), $this->handle($key->user));
         } catch (PasskeyRefused $refused) {
             throw $refused;
@@ -278,8 +351,17 @@ final class PasskeyService
      */
     private function take(Request $request, string $key, string $class, ?User $user): object
     {
-        $held = $request->session()->pull($key);
+        return $this->taken($request->session()->pull($key), $class, $user);
+    }
 
+    /**
+     * @template T of object
+     *
+     * @param  class-string<T>  $class
+     * @return T
+     */
+    private function taken(mixed $held, string $class, ?User $user): object
+    {
         if (! is_array($held) || ! is_string($held['json'] ?? null)) {
             throw new PasskeyRefused('no_challenge');
         }
@@ -293,6 +375,47 @@ final class PasskeyService
         }
 
         return $this->serializer()->deserialize($held['json'], $class, 'json');
+    }
+
+    /**
+     * ফোনের প্রশ্ন রাখা — প্রশ্ন-আইডি ৩২ এলোমেলো বাইট (base64url, ৪৩ অক্ষর); cache-এ কেবল তার sha256।
+     *
+     * @return array{challengeId: string, options: array<string, mixed>}
+     */
+    private function hold(PublicKeyCredentialCreationOptions|PublicKeyCredentialRequestOptions $options, ?User $user): array
+    {
+        $json = $this->serializer()->serialize($options, 'json', $this->context());
+        $id = $this->b64u(random_bytes(32));
+        Cache::put(self::APP_CACHE.hash('sha256', $id), ['json' => $json, 'user' => $user?->getKey(), 'at' => now()->getTimestamp()], self::TTL_SECONDS);
+
+        return ['challengeId' => $id, 'options' => (array) json_decode($json, true, 32, JSON_THROW_ON_ERROR)];
+    }
+
+    /** ⛔ একবারই — `pull`; আকার না মিললে cache ছোঁয়াই হয় না */
+    private function pullApp(string $challengeId): mixed
+    {
+        if (preg_match('/^[A-Za-z0-9_-]{43}$/', $challengeId) !== 1) {
+            return null;
+        }
+
+        return Cache::pull(self::APP_CACHE.hash('sha256', $challengeId));
+    }
+
+    /**
+     * ⭐ অ্যাপের origin — Android passkey-র clientDataJSON-এ `android:apk-key-hash:<APK-র সইয়ের সনদের sha256, base64url>`
+     * (config `mobile.android.apk_key_hashes`)। ⓘ ফাঁকা হলে ফোনের কোনো চাবি মেলে না — ওয়েবের origin এখানে চলে না।
+     *
+     * @return list<string>
+     */
+    private function appOrigins(): array
+    {
+        $hashes = config('mobile.android.apk_key_hashes', []);
+        $hashes = is_string($hashes) ? explode(',', $hashes) : (array) $hashes;
+
+        return array_values(array_map(
+            fn (string $hash): string => 'android:apk-key-hash:'.$hash,
+            array_filter(array_map(fn ($h): string => trim((string) $h), $hashes), fn (string $h): bool => preg_match('/^[A-Za-z0-9_-]{43}$/', $h) === 1),
+        ));
     }
 
     /** @param array<string, mixed> $payload */
@@ -346,12 +469,13 @@ final class PasskeyService
         return $request->getHost();
     }
 
-    private function ceremonies(Request $request): CeremonyStepManagerFactory
+    private function ceremonies(Request $request, bool $app = false): CeremonyStepManagerFactory
     {
         $factory = new CeremonyStepManagerFactory;
 
         // ⓘ কেবল এই পাতার নিজের origin (স্কিম+ঠিকানা+পোর্ট) চলে; localhost-এ http-ও (পরীক্ষা)
-        $factory->setAllowedOrigins([$request->getSchemeAndHttpHost()]);
+        // ⓘ ফোনের অ্যাপে কেবল অ্যাপের সইয়ের ছাপ — ফাঁকা হলে এমন origin যা কখনো মেলে না, যাতে খালি তালিকায় "সব চলে" না হয়
+        $factory->setAllowedOrigins($app ? ($this->appOrigins() ?: ['android:apk-key-hash:none']) : [$request->getSchemeAndHttpHost()]);
         $factory->setAttestationStatementSupportManager($this->formats());
 
         return $factory;

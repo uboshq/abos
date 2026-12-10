@@ -52,6 +52,22 @@ final class SingleSignOn
      */
     public const INVITE = 'invite';
 
+    /**
+     * ⭐ ফোনের অ্যাপ থেকে ঢোকা (RFC 8252 — ফোনের নিজের browser, অ্যাপের নিজের PKCE; [[AuthController::sso()]])।
+     * ⓘ ফেরার পরে টিকিট অ্যাপের S256 challenge আর ফোনের deviceId-তে বাঁধা; অ্যাপে যায় নিজের scheme-এ, আর টিকিট
+     * খোলে কেবল সেই verifier আর সেই ফোন দিয়ে — অন্য অ্যাপ scheme দখল করে টিকিট পেলেও কাজে লাগে না।
+     */
+    public const APP = 'app';
+
+    /** ব্রাউজারের সেশনে — অ্যাপের challenge আর ফোন, provider থেকে ফেরা পর্যন্ত */
+    public const APP_SESSION = 'login.app_trip';
+
+    /**
+     * ⓘ অ্যাপের নিজের scheme — RFC 8252 §7.1-এর উল্টো-ডোমেইন ধাঁচ (applicationId `com.abos.abos_mobile`; scheme-এ `_`
+     * চলে না, RFC 3986 §3.1)। ⛔ অ্যাপের AndroidManifest-এর intent-filter-এ ঠিক এটাই।
+     */
+    public const APP_SCHEME = 'com.abos.abosmobile';
+
     /** ব্রাউজারের সেশনে — আমন্ত্রণের চাবি, provider-এর পাতা থেকে ফেরা পর্যন্ত */
     public const INVITE_SESSION = 'login.invite_trip';
 
@@ -271,17 +287,29 @@ final class SingleSignOn
             return $base + ['error' => 'not_linked', 'subject' => substr(hash('sha256', $who['issuer'].'|'.$who['subject']), 0, 12)];
         }
 
+        // ⛔ অ্যাপের যাত্রা — টিকিট অ্যাপের challenge আর ফোনে বাঁধা; সেশনে না থাকলে (অন্য ব্রাউজার) টিকিটই নয়
+        $app = null;
+
+        if ($waiting->purpose === self::APP) {
+            $app = (array) $request->session()->pull(self::APP_SESSION, []);
+
+            if (! self::validChallenge((string) ($app['challenge'] ?? '')) || ! self::validDevice((string) ($app['device'] ?? ''))) {
+                return $base + ['error' => 'expired'];
+            }
+        }
+
         return $base + [
             'user' => (int) $link->user_id,
             'link' => (int) $link->getKey(),
-            'ticket' => $this->ticketFor($companyId, (int) $link->user_id, (int) $link->getKey()),
+            'ticket' => $this->ticketFor($companyId, (int) $link->user_id, (int) $link->getKey(), $app),
             'email' => $who['email'],
         ];
     }
 
     // ── টিকিট ────────────────────────────────────────────────────────
 
-    private function ticketFor(int $companyId, int $userId, int $linkId): string
+    /** @param array{challenge?: string, device?: string}|null $app */
+    private function ticketFor(int $companyId, int $userId, int $linkId, ?array $app = null): string
     {
         $ticket = self::b64(random_bytes(32));
 
@@ -291,10 +319,58 @@ final class SingleSignOn
             'company_id' => $companyId,
             'user_id' => $userId,
             'link_id' => $linkId,
+            'app_challenge' => $app['challenge'] ?? null,
+            'device_id' => $app['device'] ?? null,
             'created_at' => now(),
         ]);
 
         return $ticket;
+    }
+
+    public static function validChallenge(string $challenge): bool
+    {
+        return preg_match('/^[A-Za-z0-9_-]{43}$/', $challenge) === 1;
+    }
+
+    /** ⓘ ফোনের deviceId base64url (`_` আর `-` সহ, [[TokenStorage.deviceId]]) — সেই অক্ষরগুলো ছাড়া আর কিছু নয় */
+    public static function validDevice(string $device): bool
+    {
+        return preg_match('/^[A-Za-z0-9_.:-]{1,64}$/', $device) === 1;
+    }
+
+    /** অ্যাপে ফেরার ঠিকানা — `com.abos.abosmobile:/sso?code=…` বা `?error=…` */
+    public static function appReturn(array $query): string
+    {
+        return self::APP_SCHEME.':/sso?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /**
+     * ⭐ অ্যাপের টিকিট — অ্যাপ ফেরত দেয় টিকিট, নিজের verifier আর ফোন। ⛔ খরচ হয় না, কেবল দেখা (দুই ধাপের কোড বাকি থাকতে
+     * পারে); S256(verifier) challenge-এর সমান আর ফোন একই হলে তবেই। ⓘ এখানে কোম্পানি আগে জানা নেই — টিকিটের ছাপটাই
+     * (unique) কোম্পানি বলে; পরের প্রতিটা খোঁজা সেই কোম্পানি দিয়ে।
+     *
+     * @return array{company: int, user: int, link: int}|null
+     */
+    public function peekForApp(string $ticket, string $verifier, string $device): ?array
+    {
+        if ($ticket === '' || strlen($ticket) > 64 || preg_match('/^[A-Za-z0-9._~-]{43,128}$/', $verifier) !== 1 || ! self::validDevice($device)) {
+            return null;
+        }
+
+        $row = DB::table('sso_tickets')
+            ->where('ticket_hash', hash('sha256', $ticket))
+            ->whereNotNull('app_challenge')
+            ->whereNull('used_at')
+            ->where('created_at', '>', now()->subMinutes(self::TICKET_MINUTES))
+            ->first(['company_id', 'user_id', 'link_id', 'app_challenge', 'device_id']);
+
+        if ($row === null
+            || ! hash_equals((string) $row->app_challenge, self::b64(hash('sha256', $verifier, true)))
+            || ! hash_equals((string) $row->device_id, $device)) {
+            return null;
+        }
+
+        return ['company' => (int) $row->company_id, 'user' => (int) $row->user_id, 'link' => (int) $row->link_id];
     }
 
     /**
@@ -311,6 +387,8 @@ final class SingleSignOn
         $row = DB::table('sso_tickets')
             ->where('ticket_hash', hash('sha256', $ticket))
             ->where('company_id', $companyId)
+            // ⛔ অ্যাপের টিকিট ব্রাউজারের দরজায় খোলে না
+            ->whereNull('app_challenge')
             ->whereNull('used_at')
             ->where('created_at', '>', now()->subMinutes(self::TICKET_MINUTES))
             ->first(['user_id', 'link_id']);
@@ -321,13 +399,15 @@ final class SingleSignOn
     /**
      * ⭐ একবারই — প্রথম ডাকেই সত্যি, পাঁচ মিনিটের মধ্যে, আর জোড়াটা তখনো থাকলে। ⛔ ডাকা হয় দুই ধাপ পেরোনোর পরে।
      */
-    public function spend(string $ticket, int $companyId): bool
+    public function spend(string $ticket, int $companyId, bool $forApp = false): bool
     {
         $hash = hash('sha256', $ticket);
 
+        // ⛔ ব্রাউজারের টিকিট ব্রাউজারে, অ্যাপের টিকিট অ্যাপে — একটা অন্যটার দরজায় খরচ হয় না
         $row = DB::table('sso_tickets')
             ->where('ticket_hash', $hash)
             ->where('company_id', $companyId)
+            ->when($forApp, fn ($q) => $q->whereNotNull('app_challenge'), fn ($q) => $q->whereNull('app_challenge'))
             ->first(['link_id']);
 
         if ($row === null) {

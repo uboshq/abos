@@ -74,6 +74,35 @@ final class SingleSignOnController extends Controller
     }
 
     /**
+     * ⭐ ফোনের অ্যাপ থেকে Google / Microsoft / SSO (RFC 8252) — অ্যাপ ফোনের browser-এ এই ঠিকানা খোলে, নিজের S256 challenge
+     * আর ফোনের deviceId নিয়ে; এখান থেকে provider-এর পাতা। ⓘ GET, কারণ browser-এ খোলা হয় (OAuth-এর authorize-এর মতো);
+     * নিজে কাউকে ঢোকায় না। না হলে অ্যাপে ফেরে কারণসহ (`?error=`)।
+     */
+    public function appStart(Request $request): RedirectResponse
+    {
+        $provider = (string) $request->query('provider', '');
+        $challenge = (string) $request->query('challenge', '');
+        $device = (string) $request->query('device', '');
+        $typed = mb_substr((string) $request->query('identifier', ''), 0, 191);
+
+        if (! in_array($provider, SsoApp::PROVIDERS, true) || ! SingleSignOn::validChallenge($challenge) || ! SingleSignOn::validDevice($device)) {
+            return redirect()->away(SingleSignOn::appReturn(['error' => 'bad_request']));
+        }
+
+        $request->session()->forget([SingleSignOn::APP_SESSION, SingleSignOn::INVITE_SESSION]);
+
+        $companyId = $this->sso->companyFor($provider, $typed);
+
+        if ($companyId !== null) {
+            $request->session()->put(SingleSignOn::APP_SESSION, ['challenge' => $challenge, 'device' => $device]);
+        }
+
+        $url = $companyId === null ? null : $this->sso->start($request, SingleSignOn::APP, $companyId, null, $provider);
+
+        return redirect()->away($url ?? SingleSignOn::appReturn(['error' => 'which', 'provider' => $provider]));
+    }
+
+    /**
      * ⭐ provider ফেরত পাঠাল (পর্দা ২৫) — মিললে সরাসরি ভিতরে ("স্বাগতম"), না মিললে কারণসহ লগইনের কার্ডে।
      */
     public function back(Request $request): RedirectResponse|View
@@ -90,6 +119,26 @@ final class SingleSignOnController extends Controller
 
         if ($out['purpose'] === SingleSignOn::INVITE) {
             return $this->inviteBack($request, $out, $name);
+        }
+
+        /*
+         * ⭐ অ্যাপের যাত্রা — ব্রাউজারে কেউ ঢোকেন না; টিকিট অ্যাপে যায় নিজের scheme-এ, আর অ্যাপ সেটা নিজের verifier দিয়ে
+         * টোকেনে বদলায় ([[AuthController::sso()]] — সেখানে বন্ধ অ্যাকাউন্ট, তালা আর দুই ধাপ)। ⓘ না মেলার খাতা ব্রাউজারের মতোই।
+         */
+        if ($out['purpose'] === SingleSignOn::APP) {
+            if (isset($out['error'])) {
+                if (in_array($out['error'], ['refused', 'not_linked'], true)) {
+                    $this->journal->failed(
+                        ($provider ?: 'sso').':'.($out['subject'] ?? 'refused'),
+                        null,
+                        $out['error'] === 'not_linked' ? LoginAttempt::SSO_NOT_LINKED : LoginAttempt::SSO_REFUSED,
+                    );
+                }
+
+                return redirect()->away(SingleSignOn::appReturn(['error' => $out['error'], 'provider' => $provider]));
+            }
+
+            return redirect()->away(SingleSignOn::appReturn(['code' => (string) $out['ticket'], 'provider' => $provider]));
         }
 
         if (isset($out['error'])) {

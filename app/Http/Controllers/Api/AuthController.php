@@ -6,8 +6,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Core\Engines\Sync\SyncService;
 use App\Core\Security\CredentialCheck;
+use App\Core\Security\LoginLock;
 use App\Core\Security\MfaCodeRequired;
 use App\Core\Security\MfaService;
+use App\Core\Security\PasskeyRefused;
+use App\Core\Security\PasskeyService;
+use App\Core\Security\SingleSignOn;
+use App\Core\Services\LoginJournal;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RefuseInactiveAccounts;
@@ -129,6 +134,123 @@ class AuthController extends Controller
             ], 409);
         }
 
+        return $this->signIn($user, null, $data, $data['identifier']);
+    }
+
+    /**
+     * `POST /auth/sso` — ⭐ ফোনের অ্যাপে Google / Microsoft / অফিসের SSO-র শেষ ধাপ (RFC 8252; [[SingleSignOn::APP]])।
+     *
+     * অ্যাপ ফোনের browser-এ যাত্রা শুরু করেছিল নিজের S256 challenge দিয়ে; provider থেকে ফিরে টিকিট এল অ্যাপের scheme-এ।
+     * এখন অ্যাপ দেয় টিকিট + নিজের verifier + একই ফোন। ⛔ পাহারা ব্রাউজারের SSO-র সমান: জোড়া কেবল (কোম্পানি, provider,
+     * issuer, subject); বন্ধ অ্যাকাউন্ট, কোম্পানিতে নেই বা উপায় বন্ধ — একই "off"; তালা পড়া নাম খোলে না; দুই ধাপ চালু
+     * থাকলে কোড — ⛔ টিকিট খরচ হয় কোড মেলার **পরে** (ভুল কোডে টিকিট অক্ষত, পাঁচ মিনিট পর্যন্ত)।
+     */
+    public function sso(Request $request, SingleSignOn $sso, LoginLock $lock, LoginJournal $journal): JsonResponse
+    {
+        $data = $request->validate([
+            'ticket' => ['required', 'string', 'max:64'],
+            'verifier' => ['required', 'string', 'min:43', 'max:128'],
+            'code' => ['nullable', 'string', 'max:16'],
+            'deviceId' => ['required', 'string', 'max:64'],
+            'appVersion' => ['nullable', 'string', 'max:32'],
+            'platform' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        $found = $sso->peekForApp($data['ticket'], $data['verifier'], $data['deviceId']);
+
+        if ($found === null) {
+            return response()->json(['reason' => 'expired', 'message' => __('auth.sso.expired', ['provider' => __('auth.sso.name.any')])], 401);
+        }
+
+        $company = $found['company'];
+        // ⛔ মানুষটাকে তোলা হয় কেবল এই কোম্পানির সদস্যদের মধ্যে থেকে ([[EveryUserListAsksWhichCompanyTest]])
+        $user = User::query()->whereHas('companies', fn ($q) => $q->whereKey($company))->find($found['user']);
+        $provider = (string) \App\Models\UserSsoLink::query()->where('company_id', $company)->whereKey($found['link'])->value('provider');
+        $name = $provider === '' ? __('auth.sso.name.any') : __('auth.sso.name.'.$provider);
+
+        if ($user === null || ! $user->is_active || ! $user->canAccessCompany($company) || ! $sso->stillOffered($company, $found['link'])) {
+            $journal->failed(($provider ?: 'sso').':'.($user?->login_id ?: $user?->email ?: 'unknown'), $user, \App\Models\LoginAttempt::SSO_OFF);
+
+            return response()->json(['reason' => 'off', 'message' => __('auth.sso.off', ['provider' => $name])], 403);
+        }
+
+        $lockName = (string) ($user->login_id ?: $user->email);
+        $journalName = $provider.':'.$lockName;
+
+        if (($minutes = $lock->locked($lockName)) !== null) {
+            $journal->failed($journalName, $user, \App\Models\LoginAttempt::LOCKED);
+
+            return response()->json(['reason' => 'locked', 'message' => __('auth.locked', ['minutes' => $minutes])], 423);
+        }
+
+        if ($this->mfa->isOn($user)) {
+            try {
+                // ⓘ তালা নামের উপর, দরজার নয় — ব্রাউজারের SSO-র কোডের একই নাম ([[LoginController::code()]])
+                $this->credentials->secondStep($user, $lockName, (string) ($data['code'] ?? ''));
+            } catch (MfaCodeRequired $needsCode) {
+                // ⓘ পাসওয়ার্ডের দরজার একই উত্তর — অ্যাপ কোডের পর্দা খোলে; টিকিট অক্ষত
+                return response()->json([
+                    'needsCode' => true,
+                    'codeWasWrong' => $needsCode->wasWrong,
+                    'message' => $needsCode->getMessage(),
+                ], 409);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                return response()->json(['reason' => 'locked', 'message' => collect($e->errors())->flatten()->first()], 423);
+            }
+        }
+
+        if (! $sso->spend($data['ticket'], $company, forApp: true)) {
+            return response()->json(['reason' => 'expired', 'message' => __('auth.sso.expired', ['provider' => $name])], 401);
+        }
+
+        return $this->signIn($user, $company, $data, $journalName);
+    }
+
+    /**
+     * ⭐ ফোনের আঙুলের ছাপ (Android passkey) — প্রশ্ন (ফোনের অ্যাপ, ৯ ডিসেম্বর ২০২৬; ওয়েবের [[PasskeyService]], প্রশ্ন session-এর
+     * বদলে এককালীন প্রশ্ন-আইডিতে, ১২০ সেকেন্ড)। নাম চায় না — ফোন নিজেই দেখায় এই ঠিকানার কোন চাবি তার কাছে আছে।
+     */
+    public function passkeyOptions(Request $request, PasskeyService $passkeys): JsonResponse
+    {
+        return response()->json($passkeys->appLoginOptions($request));
+    }
+
+    /**
+     * ⭐ আঙুলের ছাপের উত্তর → টোকেন। ওয়েবের passkey-র নিয়ম: আলাদা ৬ অঙ্ক নয় (চাবি নিজেই দুই ধাপ — ফোন + আঙুল, UV
+     * বাধ্যতামূলক); বন্ধ অ্যাকাউন্ট বা কোম্পানির বন্ধ নীতি খোলে না; না মিললে একটাই কথা, কারণ খাতায় (লগে)।
+     * ⛔ origin কেবল এই অ্যাপের সইয়ের ছাপ (`android:apk-key-hash:…`) — ওয়েবের পাতার উত্তর এখানে খাটে না।
+     */
+    public function passkey(Request $request, PasskeyService $passkeys): JsonResponse
+    {
+        $data = $request->validate([
+            'challengeId' => ['required', 'string', 'max:64'],
+            'credential' => ['required', 'array'],
+            'deviceId' => ['required', 'string', 'max:64'],
+            'appVersion' => ['nullable', 'string', 'max:32'],
+            'platform' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        try {
+            $user = $passkeys->appLogin($request, $data['challengeId'], (array) $data['credential']);
+        } catch (PasskeyRefused $refused) {
+            \Illuminate\Support\Facades\Log::info('app passkey sign-in refused', ['reason' => $refused->reason, 'ip' => $request->ip()]);
+
+            return response()->json(['reason' => 'passkey', 'message' => __('auth.card.passkey_failed')], 401);
+        }
+
+        $name = (string) ($user->login_id ?: ($user->email ?: $user->name));
+
+        return $this->signIn($user, null, $data, 'passkey:'.$name);
+    }
+
+    /**
+     * ⭐ পরিচয় প্রমাণিত — পাসওয়ার্ড ([[login()]]) বা Google/Microsoft/SSO ([[sso()]]); এখান থেকে দুই পথ এক: কোম্পানির প্রসঙ্গ,
+     * বাধ্যতামূলক দুই ধাপ, ফোনের সারি, খাতা আর টোকেন। ⛔ দুই দরজা দুই রকম হলে দুর্বলটা দিয়েই সবাই ঢুকত।
+     *
+     * @param  array{deviceId: string, appVersion?: string|null, platform?: string|null}  $data
+     */
+    private function signIn(User $user, ?int $preferred, array $data, string $journalName): JsonResponse
+    {
         /*
          * ⚠️ ঢোকার সাথে সাথেই কোম্পানির প্রসঙ্গ — টোকেন বানানোর আগেই।
          *
@@ -165,7 +287,7 @@ class AuthController extends Controller
          * নাহলে প্রতিবার লগইনে আবার বাছতে হত, আর ওয়েব ও অ্যাপ দুই
          * কোম্পানিতে বসে থাকতে পারত।
          */
-        $companyId = $user->current_company_id;
+        $companyId = $preferred ?? $user->current_company_id;
 
         if ($companyId === null || ! $user->canAccessCompany($companyId)) {
             $companyId = $user->companies()->where('companies.is_active', true)->orderBy('companies.id')->value('companies.id');
@@ -182,6 +304,10 @@ class AuthController extends Controller
             }
 
             $user->switchCompany($companyId);
+            $user->refresh();
+        } elseif ((int) $user->current_company_id !== (int) $companyId) {
+            // ⓘ SSO-র কোম্পানি — যে কোম্পানির অ্যাপ দিয়ে পরিচয় প্রমাণ হলো, ফোন সেখানেই বসে ([[sso()]])
+            $user->switchCompany((int) $companyId);
             $user->refresh();
         }
 
@@ -224,7 +350,7 @@ class AuthController extends Controller
         // ⛔ নতুন লগইনে ফোনের ক্যাশ খালি — তাই জলচিহ্নও গোড়ায় ([[SyncService::startOver()]])
         $this->sync->startOver($data['deviceId']);
 
-        $this->credentials->recordSuccess($data['identifier'], $user);
+        $this->credentials->recordSuccess($journalName, $user);
 
         return response()->json($this->issue($user, $data['deviceId']));
     }

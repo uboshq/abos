@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Core\Security\SingleSignOn;
 use App\Core\Support\Release;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -33,10 +34,13 @@ class AppVersionController extends Controller
 
         // ⓘ ওয়েবের সংস্করণও পাশে — ফোন বলতে পারে কোন সার্ভারের সাথে কথা বলছে (মালিক, ২৪ অক্টোবর ২০২৬)
         if ($body === null) {
-            return response()->json(['configured' => false, 'web_version' => Release::forApi()], 503);
+            return response()->json(['configured' => false, 'web_version' => Release::forApi(), 'ssoWays' => self::ssoWays()], 503);
         }
 
         $body['web_version'] = Release::forApi();
+        // ⭐ লগইনের পর্দায় কোন বোতাম — কোনো কোম্পানিতে চালু আর চাবি বসানো Google / Microsoft / SSO (ফোনের SSO, ৯ ডিসেম্বর ২০২৬;
+        //   ওয়েবের লগইন পাতার একই উত্তর, [[SingleSignOn::offeredAnywhere()]]); ⓘ কোম্পানির নাম নয়, কেবল provider
+        $body['ssoWays'] = self::ssoWays();
 
         $android = (array) config('mobile.android');
 
@@ -62,6 +66,17 @@ class AppVersionController extends Controller
     public static function enforcedMinimum(): ?int
     {
         return self::release()['minimumCode'] ?? null;
+    }
+
+    /**
+     * ⭐ লগইনের পাতায় কোন বোতাম (google/microsoft) — কোথাও পুরো বসানো আর চালু থাকলে তবেই; চাবি ফাঁকা থাকলে খালি তালিকা,
+     * ফোন কোনো বোতাম দেখায় না। কোম্পানির নাম বা চাবি এখানে যায় না — কেবল provider-এর নাম।
+     *
+     * @return list<string>
+     */
+    private static function ssoWays(): array
+    {
+        return app(SingleSignOn::class)->offeredAnywhere();
     }
 
     /**

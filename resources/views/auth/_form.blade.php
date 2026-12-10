@@ -227,25 +227,43 @@
                             <span class="sig-tip" aria-hidden="true">{{ __('auth.card.via_authenticator') }}</span>
                         </a>
                         {{--
-                            ⭐ Google · Microsoft · অফিসের SSO — কেবল কোনো কোম্পানিতে চালু আর চাবি বসানো থাকলে (নমুনা, পর্দা ১ ও ২৮;
+                            ⭐ Google · Microsoft · অফিসের SSO — কাজ করে কেবল কোনো কোম্পানিতে চালু আর চাবি বসানো থাকলে (নমুনা, পর্দা ১ ও ২৮;
                             [[SingleSignOn::offeredAnywhere()]])। ⓘ ঘরে লেখা ইমেইলটাও যায় — তার ডোমেইন দেখে কোন কোম্পানির অ্যাপ;
                             পাসওয়ার্ড কখনো নয় (আলাদা ফর্ম)।
                         --}}
-                        @if (! empty($ssoWays))
-                            <form method="POST" action="{{ route('login.sso') }}" class="contents" data-sso-form>
-                                @csrf
-                                <input type="hidden" name="identifier" value="" data-sso-identifier>
-                                @foreach (['google', 'microsoft', 'oidc'] as $way)
-                                    @continue(! in_array($way, $ssoWays, true))
+                        {{--
+                            ⭐ মালিক, ৯ ডিসেম্বর ২০২৬: আইকন কখনো পর্দা ছাড়ে না। Google আর Microsoft সবসময় থাকে; চাবি বসানো ও চালু না
+                            থাকলে ঝাপসা, aria-disabled, আর চাপলে নিচে "এটি এখনো চালু হয়নি — এখন কাজ করে না"। অফিসের SSO অনুমোদিত
+                            নমুনার পাঁচটার মধ্যে নেই, তাই আগের মতো কেবল চালু থাকলে।
+                        --}}
+                        <form method="POST" action="{{ route('login.sso') }}" class="contents" data-sso-form>
+                            @csrf
+                            <input type="hidden" name="identifier" value="" data-sso-identifier>
+                            @foreach (['google', 'microsoft', 'oidc'] as $way)
+                                @php
+                                    $wayOn = in_array($way, $ssoWays ?? [], true);
+                                @endphp
+                                @continue(! $wayOn && $way === 'oidc')
+                                @if ($wayOn)
                                     <button type="submit" name="provider" value="{{ $way }}" class="sig-opt"
                                             title="{{ __('auth.sso.button.'.$way) }}" aria-label="{{ __('auth.sso.button.'.$way) }}">
                                         @include('auth.card._sso-icon', ['way' => $way])
                                         <span class="sig-tip" aria-hidden="true">{{ __('auth.sso.button.'.$way) }}</span>
                                     </button>
-                                @endforeach
-                            </form>
-                        @endif
+                                @else
+                                    <button type="button" class="sig-opt is-off" aria-disabled="true" data-way-off
+                                            title="{{ __('auth.sso.button.'.$way) }} — {{ __('auth.card.way_off') }}"
+                                            aria-label="{{ __('auth.sso.button.'.$way) }} — {{ __('auth.card.way_off') }}">
+                                        @include('auth.card._sso-icon', ['way' => $way])
+                                        <span class="sig-tip" aria-hidden="true">{{ __('auth.card.way_off') }}</span>
+                                    </button>
+                                @endif
+                            @endforeach
+                        </form>
                     </nav>
+                    {{-- ⭐ চালু-না-থাকা আইকনে চাপলে — ছোট বার্তা, স্ক্রিন-রিডারও পড়ে (role=status)। ⓘ ঘরটা সবসময় পাতায়, খালি থাকলে
+                         দেখা যায় না — লেখা ঢুকলে তবেই স্ক্রিন-রিডার শোনে (লুকানো ঘর হঠাৎ দেখা দিলে অনেকে শোনে না) --}}
+                    <p class="sig-way-off" role="status" data-way-off-note data-text="{{ __('auth.card.way_off') }}"></p>
                     {{--
                         ⓘ দুটো বোতামই কম্পিউটারের একই জানালা খোলে — আঙুল না মুখ, সেটা Windows/macOS নিজে দেখায় ("More choices"),
                         ব্রাউজার আগে থেকে বাছতে পারে না (WebAuthn-এর নিয়ম)। নমুনার মতো দুটো নাম, যাতে মানুষ চেনেন কী হবে।
@@ -274,6 +292,23 @@
                         window.addEventListener('pageshow', function (e) {
                             if (!e.persisted || !window.Alpine) { return; }
                             try { window.Alpine.$data(form).busy = false; } catch (err) {}
+                        });
+                    })();
+                </script>
+
+                {{-- ⭐ চালু-না-থাকা আইকন — কিছু পাঠায় না, কেবল বার্তা দেখায় (৪ সেকেন্ড) --}}
+                <script @nonce>
+                    (function () {
+                        var note = document.querySelector('[data-way-off-note]');
+                        if (!note) { return; }
+                        var timer = null;
+                        document.querySelectorAll('[data-way-off]').forEach(function (b) {
+                            b.addEventListener('click', function (e) {
+                                e.preventDefault();
+                                note.textContent = note.getAttribute('data-text');
+                                clearTimeout(timer);
+                                timer = setTimeout(function () { note.textContent = ''; }, 4000);
+                            });
                         });
                     })();
                 </script>

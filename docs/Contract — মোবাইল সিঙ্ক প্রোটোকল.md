@@ -127,6 +127,51 @@ https://abos.univer.com.bd/api/v1
 ⚠️ **ভুল কোড তালা বাড়ায়, কোড না দেওয়া বাড়ায় না।** দুই ধাপের ব্যবহারকারী
 যেন নিজের কোড টাইপ করতে গিয়ে নিজেই তালাবদ্ধ না হন।
 
+### `POST /auth/sso` · throttle 10/মিনিট · টোকেন লাগে না — Google / Microsoft (৯ ডিসেম্বর ২০২৬)
+
+RFC 8252-এর পথ: ফোনের **নিজের ব্রাউজার**, অ্যাপের ভেতরের WebView নয়।
+
+1. ফোন ৪৩–১২৮ অক্ষরের `verifier` বানায়, `challenge = base64url(sha256(verifier))`।
+2. ব্রাউজারে খোলে `GET /login/app-sso?provider=google|microsoft&challenge=…&device=<deviceId>&identifier=<ঐচ্ছিক ইমেইল>`।
+   সার্ভার নিজের PKCE + state + nonce নিয়ে provider-এ পাঠায়।
+3. ফেরে `com.abos.abosmobile:/sso?code=<টিকিট>&provider=…` বা `?error=<কারণ>&provider=…`।
+4. ফোন পাঠায়:
+
+```jsonc
+{ "ticket": "…", "verifier": "…", "deviceId": "…", "code": "123456" /* MFA থাকলে */, "appVersion": "…", "platform": "android" }
+```
+
+২০০ = `/auth/login`-এর একই আকার।
+
+| অন্য উত্তর | মানে |
+|---|---|
+| **৪০৯** `{needsCode, codeWasWrong}` | দুই ধাপের কোড — **একই টিকিট** আর কোড দিয়ে আবার পাঠান (টিকিট খরচ হয়নি) |
+| **৪০১** `{reason: "expired"}` | টিকিট নেই, ৫ মিনিট পার, আগে খরচ হয়েছে, বা verifier/deviceId মেলেনি |
+| **৪০৩** `{reason: "off"}` | অ্যাকাউন্ট বন্ধ, কোম্পানিতে নেই, বা কোম্পানি উপায়টা বন্ধ করেছে |
+| **৪২৩** `{reason: "locked"}` | নামটা তালাবদ্ধ — পাসওয়ার্ডের একই তালা |
+
+`error` কারণ: `bad_request`, `which` (কোন কোম্পানি বোঝা গেল না — অফিসের ইমেইল লিখুন), `cancelled`, `refused`,
+`not_linked`, `expired`, `off`, `taken`।
+
+⛔ **টিকিট ব্রাউজারের আর ফোনের আলাদা** — ফোনের টিকিট ব্রাউজারে খাটে না, ব্রাউজারেরটা ফোনে নয়; আর টিকিট কেবল সেই
+ফোনের verifier আর deviceId দিয়েই খোলে। টিকিট সার্ভারে কেবল sha256 হিসেবে থাকে।
+
+### `POST /auth/passkey/options` · throttle 20/মিনিট · `POST /auth/passkey` · `login`-এর থলে · টোকেন লাগে না — আঙুলের ছাপ (৯ ডিসেম্বর ২০২৬)
+
+Android passkey (androidx.credentials 1.3.0)। আঙুল দেখে Android নিজে; আঙুলের ছাপ বা চাবি কখনো ফোন ছাড়ে না।
+
+1. `POST /auth/passkey/options` → `{challengeId, options}`। `options` WebAuthn-এর প্রশ্ন, যেমন আছে তেমন ফোনের Credential Manager-এ যায়।
+   প্রশ্ন একবারের, ১২০ সেকেন্ড।
+2. `POST /auth/passkey` {`challengeId`, `credential` (ফোনের উত্তরের JSON), `deviceId`, `appVersion?`, `platform?`} →
+   `/auth/login`-এর একই ২০০ উত্তর। না মিললে `401 {reason:"passkey", message}`, কারণ কেবল সার্ভারের লগে।
+
+⛔ origin কেবল `android:apk-key-hash:<অ্যাপের সইয়ের চাবির SHA-256, base64url>` (`config/mobile.php` `apk_key_hashes`) — ওয়েবের পাতার উত্তর
+এখানে খাটে না। ⓘ আলাদা ৬ অঙ্ক নেই: চাবি নিজেই দুই ধাপ (এই ফোন + আঙুল, UV বাধ্যতামূলক), ওয়েবের passkey-র নিয়ম।
+
+**এই ফোনে বসানো** (`abilities:app` টোকেন, throttle 10/মিনিট): `POST /auth/passkey/add/options` {`password`} → `{challengeId, options}`,
+কোম্পানিতে বন্ধ হলে `403 {reason:"off"}`, পাসওয়ার্ড ভুল হলে `422 {reason:"password"}`; তারপর `POST /auth/passkey/add`
+{`challengeId`, `credential`, `label?`} → `{ok, id}`। ফোন তখন নিজের কাছে লিখে রাখে "এখানে বসানো আছে" — লগইনের সারির আঙুলের আইকন উজ্জ্বল হয়।
+
 ### `POST /auth/refresh` · `abilities:refresh`
 
 `{ "deviceId": "…" }` → লগইনের মতো একই আকার।
@@ -446,9 +491,12 @@ abos-33-এর মাঝে।
   "apkSha256": "3f5a…c09e",  // ⭐ ৬৪ অক্ষরের ছোট-হাতের hex — নামানো ফাইল মেলানোর জন্য
   "sizeBytes": 74213888,      // ⭐ সংখ্যা — আগে আকার মেলানো (সস্তা), তারপর sha
   "minimumCode": 1,
-  "note": { "bn": "…", "en": "…" }   // ঐচ্ছিক, এক লাইন
+  "note": { "bn": "…", "en": "…" },  // ঐচ্ছিক, এক লাইন
+  "ssoWays": ["google"]      // ⭐ লগইনের পাতার বোতাম — চাবি বসানো ও চালু provider; ফাঁকা হলে কোনো বোতাম নয় (৯ ডিসেম্বর ২০২৬)
 }
 ```
+
+ⓘ `ssoWays` ৫০৩-এর উত্তরেও থাকে — রিলিজ বসানো না থাকলেও লগইনের বোতাম জানা যায়।
 
 ⚠️ **`versionCode` সংখ্যা, আর সেটা এই কাগজের অন্য নিয়মটার ব্যতিক্রম নয় —
 আলাদা প্রশ্ন।** §৩ নিয়ম গ বলে *টাকা* স্ট্রিং হিসেবে যায়, কারণ দশমিকের

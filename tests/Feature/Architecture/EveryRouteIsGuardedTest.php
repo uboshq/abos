@@ -221,6 +221,11 @@ class EveryRouteIsGuardedTest extends TestCase
          * না, ব্যবহার করা টোকেন দ্বিতীয়বার চলে না ([[ThePhoneFellSilentAfterHalfAnHourTest]])।
          */
         'api.auth.refresh' => 'নিজের টোকেন নবায়ন — নিয়ামক নিজে refresh টোকেন যাচাই করে (হেডার বা body), access টোকেনে খোলে না',
+        // ⭐ ফোনের অ্যাপে Google/Microsoft/SSO (RFC 8252; সমন্বয়কের আদেশ ৯ ডিসেম্বর ২০২৬; ThePhoneSignsInWithGoogleOrMicrosoftTest)
+        'api.auth.sso' => 'ফোনের SSO-র শেষ ধাপ — টিকিট ৫ মিনিটের, একবারের, অ্যাপের S256 challenge আর ফোনে বাঁধা (verifier ছাড়া খোলে না); জোড়া কেবল (কোম্পানি, provider, issuer, subject); বন্ধ/তালা/দুই ধাপ পাসওয়ার্ডের দরজার সমান, টিকিট খরচ কোড মেলার পরে; লগইনের একই throttle থলে',
+        'api.auth.passkey.options' => 'ফোনের আঙুলের ছাপের প্রশ্ন (Android passkey) — লগইনের আগে, তাই টোকেন ছাড়া; নাম চায় না, কিছু ফেরায় না কেবল এলোমেলো প্রশ্ন আর এককালীন প্রশ্ন-আইডি (১২০ সেকেন্ড, একবার); ওয়েবের passkey-প্রশ্নের একই throttle (মিনিটে ২০)',
+        'api.auth.passkey' => 'ফোনের আঙুলের ছাপের উত্তর → টোকেন — W3C-র পুরো যাচাই (চ্যালেঞ্জ, origin কেবল অ্যাপের সইয়ের ছাপ, RP-হ্যাশ, UV, সই, গণনা); বন্ধ অ্যাকাউন্ট আর কোম্পানির বন্ধ নীতি খোলে না; লগইনের একই throttle থলে',
+        'login.app_sso' => 'ফোনের SSO-র শুরু, ফোনের browser-এ — নিজে কাউকে ঢোকায় না; state/PKCE/nonce বানিয়ে provider-এ পাঠায়, অ্যাপের challenge আর ফোন এই সেশনে বাঁধা; throttle:10,1 (login-sso)',
 
         /*
          * ⚠️ সংস্করণের প্রশ্ন টোকেন ছাড়া — চুক্তি §৬। যে বিল্ড লগইনই করতে
@@ -312,6 +317,9 @@ class EveryRouteIsGuardedTest extends TestCase
         'api.auth.pin.store' => 'নিজের ফোনের PIN বসানো — ফোন টোকেনের নিজের নাম থেকে, আবার পাসওয়ার্ড, কেবল দুই ধাপ পেরোনো ফোনে, কেবল bcrypt ছাপ; abilities:app; throttle:10,1',
         'api.auth.pin.check' => 'নিজের ফোনের PIN মেলানো — ফোন টোকেনের নাম থেকে, সারি তালা দিয়ে গোনা, ৫ ভুলে এই ফোনের দুই টোকেন বাতিল; abilities:app; throttle:10,1',
         'api.auth.pin.destroy' => 'নিজের ফোনের PIN সরানো — ফোন টোকেনের নিজের নাম থেকে, কেবল নিজের সারি; abilities:app; throttle:10,1',
+        // ⭐ ফোনের "আমি" পাতায় আঙুলের ছাপ চালু করা ([[PhonePasskeyController]]; মালিকের ok ১০ ডিসেম্বর ২০২৬, ছাদ ৬৪৫→৬৪৭)
+        'api.auth.passkey.add.options' => 'নিজের ফোনে নতুন আঙুলের চাবির প্রশ্ন — কোম্পানির নীতি বন্ধ হলে ৪০৩, আবার পাসওয়ার্ড (ভুলে ৪২২), কেবল কর্মীর টোকেন (নইলে ৪০৩), প্রশ্ন এককালীন; abilities:app; throttle:10,1',
+        'api.auth.passkey.add' => 'নিজের ফোনের নতুন আঙুলের চাবি জমা — W3C-র পুরো যাচাই (চ্যালেঞ্জ একবারের, origin কেবল অ্যাপের সইয়ের ছাপ), কেবল নিজের নামে, এককালীন প্রশ্ন-আইডি না মিললে ৪২২; abilities:app; throttle:10,1',
 
         /*
          * নোটিশ — ২৪ সেপ্টেম্বর ২০২৬।

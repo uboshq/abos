@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:dio/dio.dart';
@@ -13,6 +14,7 @@ import '../sync_engine/reference_cache.dart';
 import '../sync_engine/reference_sync.dart';
 import '../sync_engine/sync_engine.dart';
 import '../launcher_widgets/launcher_widget_refresh.dart';
+import 'app_passkey.dart';
 import 'app_pin.dart';
 import 'auth_exceptions.dart';
 import 'auth_state.dart';
@@ -82,36 +84,133 @@ class AuthController extends StateNotifier<AuthState> {
         options: Options(extra: ApiClient.skipAuthRefresh),
       );
 
-      final body = response.data ?? const {};
-      final accessToken = body['accessToken'] as String?;
-      final refreshToken = body['refreshToken'] as String?;
-      final userJson = body['user'] as Map<String, dynamic>?;
-      if (accessToken == null || refreshToken == null || userJson == null) {
-        throw const AuthFailure('সার্ভার থেকে অসম্পূর্ণ উত্তর এসেছে। আবার চেষ্টা করুন।');
-      }
-
-      await TokenStorage.instance
-          .saveTokens(accessToken: accessToken, refreshToken: refreshToken);
-      final user = AuthUser.fromJson(userJson);
-      await SessionRepository.instance.saveUser(user);
-      // ⛔ অফলাইন সারি এই মানুষের — আগের কারও রেখে যাওয়া সারি তাঁর নামে যায় না ([[SyncEngine.actAs]])
-      SyncEngine.instance.actAs(user.id);
-      state = AuthState.signedIn(user);
-      unawaited(SyncEngine.instance.flushAll());
-      // The home-screen widgets, now that there is a session to fill them
-      // from. Not awaited: a launcher tile must not hold up a sign-in.
-      unawaited(LauncherWidgetRefresh.refresh());
+      await _signedIn(response.data);
     } on DioException catch (error) {
-      final status = error.response?.statusCode;
-      if (status == 409) {
-        final body = error.response?.data;
-        final codeWasWrong =
-            body is Map && body['codeWasWrong'] == true;
-        throw MfaRequiredException(codeWasWrong: codeWasWrong);
-      }
-      throw AuthFailure(errorMessageFor(error,
-          fallback: 'ঢোকা গেল না। কিছুক্ষণ পর আবার চেষ্টা করুন।'));
+      throw _refusal(error, fallback: 'ঢোকা গেল না। কিছুক্ষণ পর আবার চেষ্টা করুন।');
     }
+  }
+
+  /// ⭐ Google / Microsoft-এর শেষ ধাপ (docs/Contract §১ `POST /auth/sso`; [[app_sso.dart]]) — ব্রাউজার থেকে ফেরা
+  /// এককালীন [ticket], এই ফোনের নিজের PKCE [verifier], আর এই ফোনের deviceId। দুই ধাপের কোড চালু থাকলে ৪০৯ আসে,
+  /// টিকিট তখনো অক্ষত থাকে, আর একই টিকিট [code] সহ আবার পাঠানো হয়। ২০০ পেলে পাসওয়ার্ডের লগইনের মতোই।
+  Future<void> loginWithSso({
+    required String ticket,
+    required String verifier,
+    String? code,
+  }) async {
+    final deviceId = await TokenStorage.instance.deviceId();
+    try {
+      final response = await ApiClient.dio.post<Map<String, dynamic>>(
+        '/auth/sso',
+        data: {
+          'ticket': ticket,
+          'verifier': verifier,
+          if (code != null && code.isNotEmpty) 'code': code,
+          'deviceId': deviceId,
+          'platform': Platform.isIOS ? 'ios' : 'android',
+          'appVersion': AppConfig.appVersion,
+        },
+        options: Options(extra: ApiClient.skipAuthRefresh),
+      );
+      await _signedIn(response.data);
+    } on DioException catch (error) {
+      throw _refusal(error, fallback: 'ঢোকা গেল না। আবার চেষ্টা করুন, অথবা পাসওয়ার্ড দিয়ে লগইন করুন।');
+    }
+  }
+
+  /// ⭐ আঙুলের ছাপ দিয়ে লগইন (docs/Contract §১) — সার্ভারের একবারের প্রশ্ন (১২০ সেকেন্ড), ফোনের আঙুল, তারপর উত্তর।
+  /// ⓘ আলাদা ৬ অঙ্ক নয়: চাবি নিজেই দুই ধাপ (এই ফোন + আঙুল), ওয়েবের passkey-র নিয়ম।
+  Future<void> loginWithPasskey({PasskeyAsk? ask}) async {
+    final deviceId = await TokenStorage.instance.deviceId();
+    try {
+      final question = await ApiClient.dio.post<Map<String, dynamic>>(
+        '/auth/passkey/options',
+        options: Options(extra: ApiClient.skipAuthRefresh),
+      );
+      final (challengeId, options) = _question(question.data);
+      final answer = await (ask ?? askThisPhone)('get', jsonEncode(options));
+      final response = await ApiClient.dio.post<Map<String, dynamic>>(
+        '/auth/passkey',
+        data: {
+          'challengeId': challengeId,
+          'credential': _credential(answer),
+          'deviceId': deviceId,
+          'platform': Platform.isIOS ? 'ios' : 'android',
+          'appVersion': AppConfig.appVersion,
+        },
+        options: Options(extra: ApiClient.skipAuthRefresh),
+      );
+      await _signedIn(response.data);
+    } on DioException catch (error) {
+      throw _refusal(error, fallback: passkeyFailed);
+    }
+  }
+
+  /// ⭐ এই ফোনে আঙুলের ছাপ চালু করা — লগইন করা অবস্থায়, আবার পাসওয়ার্ড দিয়ে (ওয়েবের passkey বসানোর একই নিয়ম)।
+  /// হলে [TokenStorage.markPasskeyHere] — তখন লগইনের সারির আঙুলের আইকন উজ্জ্বল।
+  Future<void> addPasskeyHere({required String password, PasskeyAsk? ask}) async {
+    try {
+      final question = await ApiClient.dio.post<Map<String, dynamic>>(
+        '/auth/passkey/add/options',
+        data: {'password': password},
+      );
+      final (challengeId, options) = _question(question.data);
+      final answer = await (ask ?? askThisPhone)('create', jsonEncode(options));
+      await ApiClient.dio.post<Map<String, dynamic>>(
+        '/auth/passkey/add',
+        data: {'challengeId': challengeId, 'credential': _credential(answer), 'label': 'Android'},
+      );
+      await TokenStorage.instance.markPasskeyHere(true);
+    } on DioException catch (error) {
+      throw AuthFailure(errorMessageFor(error, fallback: 'এই ফোনে আঙুলের ছাপ চালু করা গেল না। আবার চেষ্টা করুন।'));
+    }
+  }
+
+  static (String, Map<String, dynamic>) _question(Map<String, dynamic>? body) {
+    final id = body?['challengeId'];
+    final options = body?['options'];
+    if (id is! String || options is! Map<String, dynamic>) {
+      throw const AuthFailure('সার্ভার থেকে অসম্পূর্ণ উত্তর এসেছে। আবার চেষ্টা করুন।');
+    }
+    return (id, options);
+  }
+
+  static Map<String, dynamic> _credential(String answer) {
+    final decoded = jsonDecode(answer);
+    if (decoded is! Map<String, dynamic>) throw const AuthFailure(passkeyFailed);
+    return decoded;
+  }
+
+  /// দুই দরজার একই শেষ: টোকেন, প্রোফাইল, এই মানুষের সারি, তারপর পর্দা।
+  Future<void> _signedIn(Map<String, dynamic>? data) async {
+    final body = data ?? const {};
+    final accessToken = body['accessToken'] as String?;
+    final refreshToken = body['refreshToken'] as String?;
+    final userJson = body['user'] as Map<String, dynamic>?;
+    if (accessToken == null || refreshToken == null || userJson == null) {
+      throw const AuthFailure('সার্ভার থেকে অসম্পূর্ণ উত্তর এসেছে। আবার চেষ্টা করুন।');
+    }
+
+    await TokenStorage.instance
+        .saveTokens(accessToken: accessToken, refreshToken: refreshToken);
+    final user = AuthUser.fromJson(userJson);
+    await SessionRepository.instance.saveUser(user);
+    // ⛔ অফলাইন সারি এই মানুষের — আগের কারও রেখে যাওয়া সারি তাঁর নামে যায় না ([[SyncEngine.actAs]])
+    SyncEngine.instance.actAs(user.id);
+    state = AuthState.signedIn(user);
+    unawaited(SyncEngine.instance.flushAll());
+    // The home-screen widgets, now that there is a session to fill them
+    // from. Not awaited: a launcher tile must not hold up a sign-in.
+    unawaited(LauncherWidgetRefresh.refresh());
+  }
+
+  /// ৪০৯ মানে কোডের পর্দা (পতাকা দেখে, বাক্য পড়ে নয়); বাকি সব সার্ভারের নিজের বাংলা বাক্য, না থাকলে [fallback]।
+  Exception _refusal(DioException error, {required String fallback}) {
+    if (error.response?.statusCode == 409) {
+      final body = error.response?.data;
+      return MfaRequiredException(codeWasWrong: body is Map && body['codeWasWrong'] == true);
+    }
+    return AuthFailure(errorMessageFor(error, fallback: fallback));
   }
 
   /// Whether somebody is signed in right now. For callers outside the

@@ -30,6 +30,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/update/app_version_check.dart';
 import '../../core/workspace/workspace_switcher.dart';
+import '../auth/passkey_tile.dart';
 import '../update/app_update_tile.dart';
 import '../update/update_gate.dart';
 import 'home_dashboard.dart';
@@ -791,6 +792,8 @@ class _MoreTab extends ConsumerWidget {
             onTap: () => onOpen('app-pin', 'অ্যাপ PIN'),
           ),
         ),
+        // ⭐ আঙুলের ছাপ — অ্যাপ PIN-এর ঠিক নিচে (মালিকের ok, ৯ ডিসেম্বর ২০২৬); চালু হলে লগইনের সারির আঙুলের আইকন উজ্জ্বল
+        const PasskeyTile(),
       ],
     );
   }

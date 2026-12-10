@@ -26,6 +26,12 @@ return [
         'apk_sha256' => env('ANDROID_APK_SHA256'),
         'size_bytes' => env('ANDROID_APK_SIZE_BYTES'),
         'minimum_code' => env('ANDROID_MINIMUM_CODE'),
+        // ⭐ ফোনের আঙুলের ছাপ (Android passkey): APK-র সইয়ের সনদের SHA-256, base64url (= padding ছাড়া), কমা দিয়ে একাধিক।
+        //    passkey-র clientDataJSON-এ origin আসে `android:apk-key-hash:<এই মান>`; ফাঁকা হলে ফোনের কোনো চাবি মেলে না।
+        //    ⓘ একই ছাপ public/.well-known/assetlinks.json-এ (হেক্স রূপে) — দুটো একসাথে বদলায়।
+        //    ⓘ মানটা গোপন নয় (যেকোনো APK থেকে পড়া যায়): live-এর APK 0.4.65-এর সনদ "CN=ABOS Mobile, OU=ABOS, O=ADI",
+        //    SHA-256 25:2D:D4:…:16:13:1A, ৯ ডিসেম্বর ২০২৬ পড়া (কেবল পড়া)। সই-চাবি বদলালে দুই জায়গাতেই বদলাতে হবে।
+        'apk_key_hashes' => env('ANDROID_APK_KEY_HASHES', 'JS3U93ExL8Py6ec3SNK3Loxxzo7tq2sqPMrANPwWExo'),
         'note' => [
             'bn' => env('ANDROID_NOTE_BN'),
             'en' => env('ANDROID_NOTE_EN'),

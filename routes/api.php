@@ -98,6 +98,25 @@ Route::prefix('v1/auth')
             ->middleware(['throttle:refresh'])
             ->name('refresh');
 
+        /*
+         * ⭐ ফোনের অ্যাপে Google / Microsoft / অফিসের SSO-র শেষ ধাপ (RFC 8252; [[AuthController::sso()]]) — টিকিট + অ্যাপের
+         * verifier + একই ফোন। ⛔ পাসওয়ার্ডের দরজার একই থলে (`login`): আলাদা হলে দুই ধাপের কোড আন্দাজ এই দরজায় দ্বিগুণ চলত।
+         */
+        Route::post('/sso', [AuthController::class, 'sso'])
+            ->middleware('throttle:login')
+            ->name('sso');
+
+        /*
+         * ⭐ ফোনের আঙুলের ছাপ (Android passkey; [[AuthController::passkeyOptions()]], [[AuthController::passkey()]]) — লগইনের আগে,
+         * তাই টোকেন ছাড়া। প্রশ্ন মিনিটে ২০ (ওয়েবের passkey-প্রশ্নের একই সীমা); উত্তর পাসওয়ার্ডের দরজার একই থলে (`login`)।
+         */
+        Route::post('/passkey/options', [AuthController::class, 'passkeyOptions'])
+            ->middleware('throttle:20,1,passkey-options')
+            ->name('passkey.options');
+        Route::post('/passkey', [AuthController::class, 'passkey'])
+            ->middleware('throttle:login')
+            ->name('passkey');
+
         Route::post('/logout', [AuthController::class, 'logout'])
             ->middleware(['auth:sanctum', 'throttle:30,1,api-token'])
             ->name('logout');
@@ -114,6 +133,11 @@ Route::prefix('v1/auth')
                 ->middleware('throttle:10,1,app-pin-check')->name('pin.check');
             Route::delete('/pin', [\App\Http\Controllers\Api\AppPinController::class, 'destroy'])
                 ->middleware('throttle:10,1,app-pin-set')->name('pin.destroy');
+            // ⭐ এই ফোনে আঙুলের ছাপ চালু করা — আবার পাসওয়ার্ড, ওয়েবের passkey-বসানোর একই সীমা ([[PhonePasskeyController]])
+            Route::post('/passkey/add/options', [\App\Http\Controllers\Api\PhonePasskeyController::class, 'options'])
+                ->middleware('throttle:10,1,passkey-add')->name('passkey.add.options');
+            Route::post('/passkey/add', [\App\Http\Controllers\Api\PhonePasskeyController::class, 'store'])
+                ->middleware('throttle:10,1,passkey-add')->name('passkey.add');
         });
     });
 

@@ -205,6 +205,15 @@ Route::get('/login/sso/back', [\App\Http\Controllers\Auth\SingleSignOnController
     ->middleware('throttle:login')
     ->name('login.sso.back');
 
+/*
+ * ⭐ ফোনের অ্যাপ থেকে Google / Microsoft / SSO-র শুরু (RFC 8252; [[SingleSignOnController::appStart()]]) — অ্যাপ ফোনের browser-এ
+ * খোলে। ⓘ `guest`-এর বাইরে: ফোনের browser-এ কেউ ওয়েবে ঢুকে থাকলেও অ্যাপের যাত্রা চলে (কাউকে ঢোকায় না, টিকিট যায় অ্যাপে)।
+ * ⛔ SSO-র বোতামের একই থলে (`login-sso`, মিনিটে ১০)।
+ */
+Route::get('/login/app-sso', [\App\Http\Controllers\Auth\SingleSignOnController::class, 'appStart'])
+    ->middleware('throttle:10,1,login-sso')
+    ->name('login.app_sso');
+
 Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');

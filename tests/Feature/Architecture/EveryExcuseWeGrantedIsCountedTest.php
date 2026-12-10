@@ -608,7 +608,16 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⭐ ৬৩৮ → ৬৪১ (+৩) — লগইনের আমন্ত্রণের তিন খোলা দরজা, EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD-এ প্রতিটার নিজের কারণসহ:
     //   invite.show, invite.password, invite.sso ([[InviteController]]); ceiling 638→641, owner OK 9 Dec 2026
     //   demo/9dec-login-এ: ৬৫২ → ৬৫৫ (+৩, একই তিন দরজা), owner OK 9 Dec 2026
-    private const CEILING = 655;
+    // ⭐ ৬৪১ → ৬৪৩ (+২) — ফোনের Google/Microsoft লগইনের দুই খোলা দরজা, OPEN_TO_THE_WORLD-এ প্রতিটার নিজের কারণসহ:
+    //   login.app_sso (ফোনের ব্রাউজার এখান থেকে provider-এ যায়), api.auth.sso (এককালীন টিকিট + ফোনের নিজের PKCE verifier
+    //   → টোকেন); ceiling 641→643, owner OK 9 Dec 2026
+    // ⭐ ৬৪৩ → ৬৪৫ (+২) — ফোনের আঙুলের ছাপের (Android passkey) দুই খোলা দরজা, OPEN_TO_THE_WORLD-এ প্রতিটার নিজের কারণসহ:
+    //   api.auth.passkey.options (লগইনের আগের প্রশ্ন), api.auth.passkey (উত্তর → টোকেন); ceiling 643→645, owner OK 9 Dec 2026
+    // ⭐ ৬৪৫ → ৬৪৭ (+২) — ফোনের "আমি" পাতায় আঙুলের ছাপ চালু করার দুই দরজা, EveryRouteIsGuardedTest::TOKEN_SYNC-এ প্রতিটার নিজের কারণসহ:
+    //   api.auth.passkey.add.options, api.auth.passkey.add (আবার পাসওয়ার্ড, abilities:app, throttle:10,1); ceiling 645→647, owner OK 10 Dec 2026
+    //   demo/9dec-login-এ: ৬৫৫ → ৬৬১ (+৬, একই ছয় দরজা: api.auth.sso, login.app_sso, api.auth.passkey.options, api.auth.passkey,
+    //   api.auth.passkey.add.options, api.auth.passkey.add), owner OK 9 + 10 Dec 2026
+    private const CEILING = 661;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
