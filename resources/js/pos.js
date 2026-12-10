@@ -51,11 +51,12 @@ export function firstField(root) {
 }
 
 /**
- * পপআপ সত্যিই দেখা দিলে (x-show-এর `display:none` উঠে গেলে) — তারপর কাজ; ~১.২ সেকেন্ড পর্যন্ত অপেক্ষা।
+ * পপআপ সত্যিই দেখা দিলে (x-show-এর `display:none` উঠে গেলে) — তারপর কাজ; ৫ সেকেন্ড পর্যন্ত অপেক্ষা (২০ ms পরপর দেখা, সস্তা)।
+ * ⓘ ১.২ সেকেন্ড কম পড়ল: demo-র প্রথম লোডে Alt+T/Alt+B/Ctrl+X-এর পপআপ তার পরে দেখা দিল (শেষ যাচাই az3, ১০ ডিসেম্বর ২০২৬)।
  * ⓘ দুই ফ্রেম যথেষ্ট ছিল না: demo-তে x-show ঘর দেখাত ৩০০–১৫০০ ms পরে, লুকানো ঘরে focus() চুপচাপ ব্যর্থ হত
  *   (শেষ ৫-মাপ যাচাই, ১০ ডিসেম্বর ২০২৬)। rAF নয় — পেছনের ট্যাবে থেমে থাকে।
  */
-export function whenShown(el, fn, left = 60) {
+export function whenShown(el, fn, left = 250) {
     if (el.style.display !== 'none' && !el.hidden) {
         fn();
     } else if (left > 0) {
