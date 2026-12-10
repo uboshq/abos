@@ -159,8 +159,26 @@ final class CodeMapController implements HasMiddleware
     private function choices(ApiKey $key, string $kind): array
     {
         return $this->codes->candidates($key, $kind)->orderBy('code')->limit(5000)->get()
-            ->mapWithKeys(fn (Model $m) => [(int) $m->getKey() => $m->getAttribute('code').' · '.($m->getAttribute('name') ?? $m->getAttribute('name_bn') ?? $m->getAttribute('name_en'))])
+            ->mapWithKeys(fn (Model $m) => [(int) $m->getKey() => $m->getAttribute('code').' · '.self::nameOf($m)])
             ->all();
+    }
+
+    /**
+     * ⛔ পণ্যের `name` কলাম নেই, আছে `name()` মেথড — তখন `getAttribute('name')` মেথডটাকে সম্পর্ক ভেবে ডাকে আর LogicException ছোড়ে
+     *   ("Product::name must return a relationship instance"): কোড মেলানোর পণ্যের ট্যাব ৫০০ দিত (ডেমো gate, ১০ ডিসেম্বর ২০২৬, abos-82)।
+     *   তাই আগে কলাম, তারপর মডেলের নিজের নামের মেথড, শেষে name_bn/name_en।
+     */
+    private static function nameOf(Model $m): string
+    {
+        if (array_key_exists('name', $m->getAttributes())) {
+            return (string) $m->getAttribute('name');
+        }
+
+        if (method_exists($m, 'name')) {
+            return (string) $m->name();
+        }
+
+        return (string) ($m->getAttribute('name_bn') ?? $m->getAttribute('name_en') ?? '');
     }
 
     private function back(ApiKey $key, string $tab): RedirectResponse
