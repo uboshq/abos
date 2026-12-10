@@ -540,6 +540,7 @@ return [
             'sales_intel::menu.r_budget' => ['reports', 'goal'],
             'sales_intel::menu.r_annual' => ['reports', 'calendar-range'],
             'sales_intel::menu.settings' => ['setup', 'settings'],
+            'sales_intel::menu.hub' => ['setup', 'workflow'], // ⭐ সংযোগের ঘর — নমুনা v6-এর পর্দা ২৩
             'sales_intel::menu.api' => ['setup', 'key-round'],
             'sales_intel::menu.abos_link' => ['setup', 'link'],
             'sales_intel::menu.import' => ['setup', 'import'],

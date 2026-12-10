@@ -96,6 +96,8 @@ return [
         ],
         'settings' => [
             ['label' => 'sales_intel::menu.settings', 'icon' => 'settings', 'route' => 'sales_intel.settings', 'permission' => 'sales_intel.settings.manage'],
+            // ⭐ নমুনা v6-এর পর্দা ২৩ — সংযোগের ঘর, সব পথ এক তালিকায় (১০ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.hub', 'icon' => 'list', 'route' => 'sales_intel.connect.hub', 'permission' => 'sales_intel.settings.manage'],
             $soon('api', 'api'),
             $soon('abos-link', 'abos_link'),
             $soon('import', 'import'),
