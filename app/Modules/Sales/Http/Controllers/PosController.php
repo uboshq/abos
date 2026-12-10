@@ -112,6 +112,16 @@ class PosController extends Controller implements HasMiddleware
             'shift' => $shift,
 
             /*
+             * ⭐ "সব শাখা" দেখা অবস্থায় কাউন্টার খুললে — লেখা সেখানে থামে ([[RefusesWritesInAllBranchesView]], ইচ্ছাকৃত), তাই বিক্রি,
+             *   X, জমা কিছুই হত না আর ক্যাশিয়ার কেবল "X আনা গেল না" দেখতেন (POS gate, demo ১০ ডিসেম্বর ২০২৬: X-এ ৪০৯)।
+             *   এখন মাথায় এক লাইন আর শিফটের শাখায় যাওয়ার বোতাম — হেডারের শাখা বাছার একই দরজা (branch.switch)।
+             * ⛔ চুপচাপ শাখা বদলানো নয়, পাহারায় ছাড়ও নয় (সমন্বয়ক, ১০ ডিসেম্বর ২০২৬)।
+             */
+            'allBranchesShift' => $shift !== null && $shift->branch_id !== null && app(\App\Core\Services\AllBranchesView::class)->on($request->user())
+                ? \App\Models\Branch::query()->find((int) $shift->branch_id)
+                : null,
+
+            /*
              * ⭐ Ctrl+T টাকা তোলা — কোন নগদ খাতে (সেফ/মূল ক্যাশ; এই ড্রয়ারটা নিজে নয়), আর কে সাক্ষী (আমি ছাড়া কোম্পানির যে কেউ, তাঁর পিনে)।
              * ⓘ নিয়ম [[ShiftMovements::pickup()]]-এ — এখানে কেবল বাছার তালিকা।
              */

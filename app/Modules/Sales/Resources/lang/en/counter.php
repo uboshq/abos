@@ -75,6 +75,8 @@ return [
     'bill_new' => 'New bill',
     'bill_resumed' => 'Resumed bill',
     'bill_rows' => ':n rows',
+    'all_branches_line' => 'You are viewing all branches — go to the shift’s branch to sell, take an X or deposit',
+    'all_branches_go' => 'Go to :branch',
     'cancel_bill' => 'Cancel bill',
     'cancel_confirm' => 'Clear the whole bill?',
     'col_no' => '#',

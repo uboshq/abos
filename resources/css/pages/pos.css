@@ -133,6 +133,13 @@
 [data-pos-sale] .pos-saved { margin: 10px 16px 0; padding: 8px 12px; border-radius: var(--pos-r-s); background: var(--color-badge-success-bg); color: var(--color-badge-success-ink); font-size: 14px; }
 [data-pos-sale] .pos-alert { margin: 10px 16px 0; padding: 8px 12px; border-radius: var(--pos-r-s); background: var(--color-badge-danger-bg); color: var(--color-badge-danger-ink); font-size: 14px; }
 [data-pos-sale] .pos-alert ul { margin: 0; padding-inline-start: 18px; }
+/* ⭐ "সব শাখা"-র লাইন — pos-alert-এর রং, পাশে শিফটের শাখায় যাওয়ার বোতাম (একই রঙের কালি, ছোঁয়ার মাপ ৩৪) */
+[data-pos-sale] .pos-allb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+[data-pos-sale] .pos-allb span { flex: 1 1 220px; }
+[data-pos-sale] .pos-allb form { margin: 0; }
+[data-pos-sale] .pos-allb button { min-height: 34px; padding: 4px 14px; border-radius: 999px; border: 1.5px solid currentColor; background: transparent;
+    color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+[data-pos-sale] .pos-allb button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 [data-pos-sale] .pos-lines { width: 100%; border-collapse: collapse; font-size: 16px; }
 [data-pos-sale] .pos-lines th { font-size: 13px; color: var(--color-ink-muted); font-weight: 600; text-align: start; padding: 8px 12px; border-bottom: 1px solid var(--color-border); position: sticky; top: 0; background: var(--color-surface-card); }
 [data-pos-sale] .pos-lines th.pos-r { text-align: end; }
