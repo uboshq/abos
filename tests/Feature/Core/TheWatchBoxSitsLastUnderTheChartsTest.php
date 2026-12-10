@@ -24,6 +24,51 @@ final class TheWatchBoxSitsLastUnderTheChartsTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * ⛔ নিজের রূপে কেবল মালিকের আদেশে বানানো কার্ড — SAP পাতায় এদের নেই, তুলে আনা নয়। বোর্ড ধরে lang key, তারিখ আর আদেশ/নমুনা।
+     *   বোর্ডে বাড়তি কার্ড হয় SAP পাতা থেকে তুলে আনা, নয় এই তালিকায় — দুটোর কোনোটাই না হলে লাল (সমন্বয়ক, ১০ ডিসেম্বর ২০২৬: পথ খ)।
+     *   ⓘ নতুন কার্ড বসাতে হলে এখানে তার আদেশসহ এক সারি — আদেশ ছাড়া বানানো কার্ড এই দাবিতেই ধরা পড়ে।
+     *
+     * @var array<string, list<array{0: string, 1: string, 2: string}>>
+     */
+    private const OWNER_ORDERED_OWN_CARDS = [
+        'purchase' => [
+            ['purchase::dashboard.viz_daily', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts (এ মাসে দিন ধরে কেনা)'],
+        ],
+        'accounts' => [
+            ['accounts::dashboard.viz_ie_12', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts (আয় ও ব্যয় ১২ মাস; SAP-এ ৬ মাস)'],
+            ['accounts::board.st.pnl', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts (প্রথম পর্দায় বারোটা)'],
+            ['accounts::board.g.tree', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts'],
+            ['accounts::board.r5.flow', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts'],
+            ['accounts::dashboard.viz_exp_vs_last', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts'],
+        ],
+        // ⓘ স্থায়ী সম্পদের বোর্ড module.dashboard নয় (AssetOverviewController) — তালিকায় রাখা, যাতে আদেশটা এক জায়গায়
+        'accounts.assets' => [
+            ['accounts::asset_report.viz_by_branch', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts (প্রথম পর্দায় অন্তত আটটা)'],
+            ['accounts::asset_report.viz_age', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts'],
+            ['accounts::asset_report.viz_used', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts'],
+            ['accounts::asset_report.viz_results', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts'],
+        ],
+        'assistant' => [
+            ['assistant::dashboard.speed', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts (প্রথম পর্দায় আটটা)'],
+            ['assistant::dashboard.why_not', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts'],
+        ],
+        'governance' => [
+            ['governance::dashboard.who_changed', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts (কে বেশি বদল করেছেন, ৩০ দিন)'],
+        ],
+        'notification' => [
+            ['notification::dashboard.by_priority', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts (গুরুত্ব ধরে)'],
+        ],
+        'sales_intel' => [
+            ['sales_intel::dashboard.c_conversion', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts (প্রথম পর্দায় আটটা)'],
+            ['sales_intel::dashboard.c_daily', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts'],
+            ['sales_intel::dashboard.c_pairs', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts'],
+        ],
+        'system_admin' => [
+            ['system_admin::dashboard.by_role', '2026-12-07', 'মালিক, নমুনা dashboards-8-charts (রোল ধরে কতজন)'],
+        ],
+    ];
+
     private User $owner;
 
     protected function setUp(): void
@@ -76,8 +121,14 @@ final class TheWatchBoxSitsLastUnderTheChartsTest extends TestCase
             $sap = $this->page($code, 'tiles');
             $this->assertGreaterThanOrEqual($charts($sap), $charts($html), "⛔ {$code}: \"নজরে রাখুন\" সরাতে গিয়ে একটা চার্ট হারিয়েছে।");
             $this->assertSame([], array_values(array_diff($titles($sap), $titles($html))), "⛔ {$code}: SAP-এর চার্ট নিজের রূপের বোর্ডে নেই।");
+            // ⛔ বাড়তি কার্ড: SAP পাতা থেকে তুলে আনা, নয় মালিকের আদেশের তালিকায় ([[OWNER_ORDERED_OWN_CARDS]]) — নইলে লাল
+            $ordered = array_map(fn (array $card): string => (string) __($card[0]), self::OWNER_ORDERED_OWN_CARDS[$code] ?? []);
+            foreach ($ordered as $i => $title) {
+                $this->assertNotSame(self::OWNER_ORDERED_OWN_CARDS[$code][$i][0], $title, "⛔ {$code}: তালিকার lang key নেই — শিরোনাম মেলানো অন্ধ।");
+            }
             foreach (array_diff($titles($html), $titles($sap)) as $extra) {
-                $this->assertStringContainsString(e($extra), $sap, "⛔ {$code}: বোর্ডের বাড়তি কার্ড \"{$extra}\" SAP পাতায় কোথাও নেই — তুলে আনা নয়, বানানো।");
+                $this->assertTrue(str_contains($sap, e($extra)) || in_array($extra, $ordered, true),
+                    "⛔ {$code}: বোর্ডের বাড়তি কার্ড \"{$extra}\" SAP পাতা থেকে তুলে আনা নয়, মালিকের আদেশের তালিকাতেও নেই — বানানো।");
             }
         }
     }
