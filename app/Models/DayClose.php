@@ -18,6 +18,10 @@ use Illuminate\Support\Carbon;
  * ⓘ বন্ধ দিনের তারিখে নতুন বা বদলানো এন্ট্রি আটকায় [[OpenPeriod::assertOpen()]]; পেছনের তারিখের অনুমতি যাঁর আছে
  *   (`accounts.backdate.override`), তিনি পারেন।
  * ⓘ শাখা খালি = গোটা কোম্পানির দিন বন্ধ — তখন সব শাখার ঐ দিন বন্ধ। শাখার দিন বন্ধ কেবল ঐ শাখার।
+ *
+ * @property \Illuminate\Support\Carbon $day
+ * @property \Illuminate\Support\Carbon|null $closed_at
+ * @property \Illuminate\Support\Carbon|null $reopened_at
  */
 class DayClose extends Model
 {

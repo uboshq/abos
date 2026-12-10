@@ -34,6 +34,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * ⚠️ স্পেকের `CONVERTED` এখানে `closed` — ⓘ নতুন একটা শব্দ বানালে
  * প্রতিটা তালিকা, ছাঁকনি আর ব্যাজকে সেটা শেখাতে হত, অথচ মানেটা ঠিক
  * একই: কাগজটার আর কিছু করার নেই।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $needed_by
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class PurchaseRequisition extends Model
 {

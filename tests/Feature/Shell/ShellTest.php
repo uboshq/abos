@@ -432,7 +432,9 @@ class ShellTest extends TestCase
 
     public function test_the_full_product_name_is_never_shown_clipped(): void
     {
-        $sidebar = $this->codeOf(resource_path('views/components/shell/sidebar.blade.php'));
+        // ⓘ রেলের মাথা (⊞ আর ABOS চিহ্ন) ৮ ডিসেম্বর ২০২৬ থেকে নিজের partial-এ — সাইডবার ১,০০০ লাইন ছাড়িয়েছিল; রেল = দুটো মিলে
+        $sidebar = $this->codeOf(resource_path('views/components/shell/sidebar.blade.php'))
+            .$this->codeOf(resource_path('views/components/shell/partials/rail-head.blade.php'));
         $footer = $this->codeOf(resource_path('views/components/shell/statusbar.blade.php'));
         $markup = $sidebar.$footer;
 

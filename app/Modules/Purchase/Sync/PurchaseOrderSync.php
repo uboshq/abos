@@ -105,7 +105,7 @@ final class PurchaseOrderSync implements SyncsToDevices
                 payload: [
                     'documentNo' => (string) $order->document_no,
                     'supplierName' => (string) ($order->supplier?->name() ?? ''),
-                    'orderedOn' => $order->trx_date?->toDateString(),
+                    'orderedOn' => $order->trx_date->toDateString(),
                     'expectedOn' => $order->expected_on?->toDateString(),
 
                     /*

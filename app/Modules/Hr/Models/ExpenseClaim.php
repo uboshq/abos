@@ -30,6 +30,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⓘ খরচের দাবি আগে কর্মীর খোলা অগ্রিম থেকে মেটে (`from_advance`, সাথে সাথে খাতায় — টাকা নড়ে না); বাকিটুকু নগদে, ক্যাশিয়ারের
  * খসড়া ভাউচারে (`payment_voucher_id`)। ভাউচার পাকা হলে কাগজ নিজে "টাকা দেওয়া হয়েছে" ([[settleWith()]]); ভাউচার বাতিল হলে
  * আবার অনুমোদিত ([[unsettle()]])।
+ *
+ * @property \Illuminate\Support\Carbon|null $spent_on
+ * @property \Illuminate\Support\Carbon|null $decided_at
+ * @property \Illuminate\Support\Carbon|null $paid_at
  */
 class ExpenseClaim extends Model implements Drillable, SettledByAVoucher, SettlementTerms, SignedBeforeItIsPaid
 {

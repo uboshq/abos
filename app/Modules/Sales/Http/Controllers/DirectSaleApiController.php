@@ -190,7 +190,7 @@ class DirectSaleApiController extends Controller implements HasMiddleware
             'customer_point' => $d->customer?->pointName(),
             // ⭐ শাখা — মালিক, ১৯ অক্টোবর ২০২৬ (স্থায়ী নিয়ম): "গ্রাহকের নামের পাশে পয়েন্ট দিতে হবে অবশ্যই, সব জায়গায়, আর শাখার নামও দিতে হবে" ([[Customer::branchName()]]); ⓘ পুরনো অ্যাপ বাড়তি ঘর উপেক্ষা করে
             'customer_branch' => $d->customer?->branchName(),
-            'date' => $d->trx_date?->toDateString(),
+            'date' => $d->trx_date->toDateString(),
             'total' => (string) $d->total,
             'lines' => $d->lines->count(),
             // ⭐ ৩ দিন পেরোনো খসড়া লাল — ওয়েবের একই সীমা (পরিকল্পনা §৪.৩, ৬ অক্টোবর ২০২৬; লেখার সময় থেকে)

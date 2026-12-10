@@ -87,7 +87,7 @@
 
             <div data-glass-items>
                 @foreach ($glassCur['rows'] as $glassRow)
-                    {{-- ⛔ এক-লাইনের @php(...) নয় — এই ফাইলে পরে @php…@endphp ব্লক আছে (demo ৩ ডিসেম্বর: Glass-এর সব পাতা 500)। --}}
+                    {{-- ⛔ এক-লাইনের php(...) নয় — এই ফাইলে পরে php…endphp ব্লক আছে (demo ৩ ডিসেম্বর: Glass-এর সব পাতা 500)। --}}
                     @php
                         $glassLook = $glassLooks[$loop->index] ?? [];
                         $glassIcon = $glassLook['icon'] ?? null;

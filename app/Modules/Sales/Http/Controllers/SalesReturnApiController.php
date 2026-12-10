@@ -65,7 +65,7 @@ final class SalesReturnApiController extends Controller implements HasMiddleware
             'invoices' => $invoices->map(fn (SalesInvoice $i) => [
                 'id' => (string) $i->public_id,
                 'no' => (string) $i->document_no,
-                'date' => $i->trx_date?->toDateString(),
+                'date' => $i->trx_date->toDateString(),
                 'customer' => (string) ($i->customer?->name() ?? ''),
                 // ⭐ পয়েন্ট — মালিক, ৭ অক্টোবর ২০২৬: "app e sob jaygay customer er pase obosoi point dibe" ([[Customer::pointName()]])
                 'customer_point' => $i->customer?->pointName(),

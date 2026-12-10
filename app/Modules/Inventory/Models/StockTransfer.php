@@ -30,6 +30,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * "রওনা" আর "পৌঁছানো" আলাদা রাখার কারণটা সরল: ওই দুইয়ের মাঝখানে মালটা
  * কোনো গুদামের তাকে নেই, অথচ কোম্পানির। ওই সময়টুকু কাগজে না থাকলে মাল
  * হারালে কেউ বলতে পারত না কোথায় হারাল।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $dispatched_at
+ * @property \Illuminate\Support\Carbon|null $received_at
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class StockTransfer extends Model implements Drillable
 {

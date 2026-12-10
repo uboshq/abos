@@ -253,7 +253,9 @@ final class PriceBookService
     /**
      * এই তালিকায় এই পণ্যের দরের ইতিহাস — অডিট-খাতা থেকে, নতুন আগে।
      *
-     * @return Collection<int, object{when: mixed, user: ?string, field: string, old: ?string, new: ?string, from: ?string}>
+     * ⓘ প্রতিটা সারি একটা \stdClass — when (তারিখ-সময় বা null), user, field, old, new, from (d-m-Y বা null)।
+     *
+     * @return Collection<int, \stdClass>
      */
     public function history(PriceList $list, Product $product): Collection
     {
@@ -270,20 +272,29 @@ final class PriceBookService
             ->whereIn('auditable_id', $items->keys())
             ->select('id');
 
-        return AuditFieldChange::query()
+        /*
+         * ⓘ সারিটা সোজা \stdClass — object-shape দিলে PHPStan দুই হুবহু এক shape-কেও মেলাতে পারে না (Collection-এর
+         * TValue Larastan-এ invariant), তাই ধরনটা যা বানানো হয় ঠিক তাই
+         */
+        $rows = AuditFieldChange::query()
             ->whereIn('field', ['price', 'valid_to'])
             ->whereIn('audit_trail_id', $trails)
             ->with('trail.user')
             ->orderByDesc('id')
             ->get()
-            ->map(fn (AuditFieldChange $c) => (object) [
-                'when' => $c->trail?->created_at,
-                'user' => $c->trail?->user?->name,
-                'field' => (string) $c->field,
-                'old' => $c->old_value,
-                'new' => $c->new_value,
-                'from' => $items->get((int) $c->trail?->auditable_id)?->valid_from?->format('d-m-Y'),
-            ]);
+            ->map(function (AuditFieldChange $c) use ($items): \stdClass {
+                $row = new \stdClass;
+                $row->when = $c->trail?->created_at;
+                $row->user = $c->trail?->user?->name;
+                $row->field = (string) $c->field;
+                $row->old = $c->old_value;
+                $row->new = $c->new_value;
+                $row->from = $items->get((int) $c->trail?->auditable_id)?->valid_from?->format('d-m-Y');
+
+                return $row;
+            });
+
+        return $rows;
     }
 
     private function day(mixed $value, string $field): string

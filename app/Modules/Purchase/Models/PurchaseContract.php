@@ -33,6 +33,10 @@ use Illuminate\Support\Carbon;
  *     confirmed — চালু; দর মেলানো এখন এর বিরুদ্ধেই হয়
  *     closed    — মেয়াদ শেষ বা নবায়ন হয়েছে
  *     cancelled — বাতিল
+ *
+ * @property \Illuminate\Support\Carbon $starts_on
+ * @property \Illuminate\Support\Carbon $ends_on
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class PurchaseContract extends Model
 {

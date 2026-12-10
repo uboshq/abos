@@ -27,6 +27,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * ⓘ PUV-তে উৎসে কর বিলেই — সরবরাহকারীর খাতে জমা তখনই (আয়কর আইন ২০২৩: পরিশোধ বা জমা, যেটা আগে)। উৎসে ভ্যাট (VDS) এখানে নয়,
  * পরিশোধের সময় পরিশোধ ভাউচারে। গ্রাহকের কাটা কর বিক্রয়ের দিকে রসিদে, SV-তে নয়।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $due_on
+ * @property \Illuminate\Support\Carbon|null $mushak_date
+ * @property \Illuminate\Support\Carbon|null $confirmed_at
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class TradeVoucher extends Model implements Drillable
 {

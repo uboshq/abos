@@ -81,7 +81,7 @@ class OneNumberOneSourceTest extends TestCase
             ->selectRaw('COALESCE(SUM(debit), 0) as d, COALESCE(SUM(credit), 0) as c')
             ->first();
 
-        return bcsub((string) $row->d, (string) $row->c, 4);
+        return bcsub((string) $row->getAttribute('d'), (string) $row->getAttribute('c'), 4);
     }
 
     /**
@@ -153,7 +153,7 @@ class OneNumberOneSourceTest extends TestCase
             ->selectRaw('COALESCE(SUM(debit), 0) as d, COALESCE(SUM(credit), 0) as c')
             ->first();
 
-        $this->assertSame(0, bccomp((string) $row->d, (string) $row->c, 4),
+        $this->assertSame(0, bccomp((string) $row->getAttribute('d'), (string) $row->getAttribute('c'), 4),
             'জের বসানোর পর ডেবিট আর ক্রেডিট আর সমান নেই।');
 
         /*

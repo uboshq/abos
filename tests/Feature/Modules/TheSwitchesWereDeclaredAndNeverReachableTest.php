@@ -164,7 +164,7 @@ class TheSwitchesWereDeclaredAndNeverReachableTest extends TestCase
 
         foreach (app(SettingsService::class)->definitions() as $key => $definition) {
             // ⓘ নিজের পর্দার সেটিং (`owned_by`) এই পর্দা আঁকে না, আর পাঠালে পুরো অনুরোধ ফেরে ([[OwnedSettings]])
-            if (($definition['menu'] ?? false) || isset($definition['owned_by']) || ($definition['group'] ?? '') === 'screens') {
+            if (($definition['menu'] ?? false) || isset($definition['owned_by']) || $definition['group'] === 'screens') {
                 continue;
             }
 
@@ -248,7 +248,7 @@ class TheSwitchesWereDeclaredAndNeverReachableTest extends TestCase
 
         foreach (app(SettingsService::class)->definitions() as $key => $definition) {
             $isControlPanels = ($definition['menu'] ?? false)
-                || ($definition['group'] ?? 'general') === 'screens';
+                || $definition['group'] === 'screens';
 
             if ($isControlPanels && str_contains($html, 'settings['.$key.']')) {
                 $leaked[] = $key;

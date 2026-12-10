@@ -353,7 +353,7 @@ class EveryListScreenPaginatesTest extends TestCase
     {
         $screens = [];
 
-        foreach (Router::getRoutes() as $route) {
+        foreach (Router::getRoutes()->getRoutes() as $route) {
             $action = $route->getActionName();
 
             if (! str_ends_with($action, '@index')) {

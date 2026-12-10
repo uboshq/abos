@@ -53,7 +53,7 @@ final class AccountsActivity implements ContributesActivity
 
         return $vouchers
             ->map(fn (Voucher $voucher) => new Happening(
-                when: $voucher->updated_at ?? $voucher->created_at,
+                when: $voucher->updated_at ?? $voucher->created_at ?? now(),
 
                 /*
                  * অঙ্কটা ডেবিটের যোগফল।
@@ -112,7 +112,7 @@ final class AccountsActivity implements ContributesActivity
                 $matched = bccomp($difference, '0', 4) === 0;
 
                 return new Happening(
-                    when: $count->updated_at ?? $count->created_at,
+                    when: $count->updated_at ?? $count->created_at ?? now(),
                     title: $matched
                         ? __('accounts::message.count_matched')
                         : __('accounts::message.count_off_by', [
@@ -139,7 +139,7 @@ final class AccountsActivity implements ContributesActivity
             ->limit($limit)
             ->get()
             ->map(fn (MoneyTransfer $transfer) => new Happening(
-                when: $transfer->updated_at ?? $transfer->created_at,
+                when: $transfer->updated_at ?? $transfer->created_at ?? now(),
                 title: $transfer->document_no.' · '.Money::format((string) $transfer->amount, 2),
                 subtitle: trim(($transfer->fromTill?->name() ?? '').' → '.($transfer->toTill?->name() ?? ''), ' →'),
                 icon: 'handover',

@@ -547,7 +547,7 @@ final class ShipmentService
                 throw ValidationException::withMessages([
                     'lines' => __('sales::validation.challan_is_already_on_a_trip', [
                         'no' => $challan->document_no,
-                        'trip' => $elsewhere->shipment?->document_no ?? '',
+                        'trip' => $elsewhere->shipment->document_no ?? '',
                     ]),
                 ]);
             }

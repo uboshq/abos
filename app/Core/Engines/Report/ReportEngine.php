@@ -219,8 +219,11 @@ final class ReportEngine
      * ⛔ ভাগ নেই: রিপোর্ট বন্ধ রেখেছে, শাখাহীন রিপোর্ট, চলমান জের, Top-N বা তুলনা,
      * রিপোর্টের নিজের শাখা-ছাঁকনি বাছা, হেডারে একটা শাখা বাছা, বা নাগালে একটাই শাখা।
      *
+     * ⓘ রিপোর্টের নিজের ভাগ ($report->sections — যেমন MoneyInReports-এর এলাকা, SalespersonReports-এর দল) ভাগের
+     *    মোটের নাম (total_label) আর "অবদান % সর্বমোটের" (of_total) সঙ্গে পাঠায়; শাখার ভাগে এ দুটো থাকে না।
+     *
      * @param  array<string, mixed>  $filters
-     * @return list<array{id: ?int, name: string, filters: array<string, mixed>}>
+     * @return list<array{id: ?int, name: string, filters: array<string, mixed>, total_label?: string, of_total?: bool}>
      */
     private function branchPlan(ReportDefinition $report, array $filters, ?int $top, ?array $comparison): array
     {
@@ -317,7 +320,9 @@ final class ReportEngine
     {
         $total = $totals[$report->rankBy] ?? '0';
 
-        return $rows->map(function (array $row) use ($report, $total): array {
+        // ⓘ সারিতে ঘর কেবল যোগ হয়, তাই এটা পুরনো ধরনেরই (non-empty-array ⊂ array) — ঘোষিত ধরনে ফেরত (PHPStan-এর Collection অপরিবর্তনীয়)
+        /** @var Collection<int, array<string, mixed>> $out */
+        $out = $rows->map(function (array $row) use ($report, $total): array {
             $value = (string) ($row[$report->rankBy] ?? '0');
 
             $row['contribution_percent'] = bccomp($total, '0', 4) === 0
@@ -326,6 +331,8 @@ final class ReportEngine
 
             return $row;
         });
+
+        return $out;
     }
 
     /**
@@ -400,7 +407,9 @@ final class ReportEngine
             }
         }
 
-        return $rows->map(function (array $row) use ($key, $rank, $previous): array {
+        // ⓘ সারিতে ঘর কেবল যোগ হয়, তাই এটা পুরনো ধরনেরই (non-empty-array ⊂ array) — ঘোষিত ধরনে ফেরত (PHPStan-এর Collection অপরিবর্তনীয়)
+        /** @var Collection<int, array<string, mixed>> $out */
+        $out = $rows->map(function (array $row) use ($key, $rank, $previous): array {
             $was = $previous[(string) ($row[$key] ?? '')] ?? null;
 
             $row['previous_value'] = $was ?? '0';
@@ -414,6 +423,8 @@ final class ReportEngine
 
             return $row;
         });
+
+        return $out;
     }
 
     /**
@@ -1028,7 +1039,8 @@ final class ReportEngine
                 : $grammar->wrap($order['column']).' '.$order['direction'];
         }
 
-        return [implode(', ', $parts), array_values($base->getRawBindings()['order'] ?? [])];
+        // ⓘ Query\Builder-এর bindings-এ 'order' সবসময় থাকে, আর addBinding() তাকে তালিকাই রাখে
+        return [implode(', ', $parts), $base->getRawBindings()['order']];
     }
 
     private function countFor(ReportDefinition $report, $query): int
@@ -1195,11 +1207,15 @@ final class ReportEngine
         // আলাদা উত্তর দিত।
         $running = new RunningBalance($opening);
 
-        return $rows->map(function (array $row) use ($running) {
+        // ⓘ সারিতে ঘর কেবল যোগ হয়, তাই এটা পুরনো ধরনেরই (non-empty-array ⊂ array) — ঘোষিত ধরনে ফেরত (PHPStan-এর Collection অপরিবর্তনীয়)
+        /** @var Collection<int, array<string, mixed>> $out */
+        $out = $rows->map(function (array $row) use ($running) {
             $row['balance'] = $running->add($row['debit'] ?? 0, $row['credit'] ?? 0);
 
             return $row;
         });
+
+        return $out;
     }
 
     /**

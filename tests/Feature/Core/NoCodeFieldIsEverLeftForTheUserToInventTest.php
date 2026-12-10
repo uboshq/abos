@@ -84,12 +84,14 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
          */
         Unit::query()->whereIn('code', ['KG', 'CTN'])->forceDelete();
 
+        /** @var Unit $kg */
         $kg = $lists->create(Unit::class, [
             'name_en' => 'Kilogram', 'name_bn' => 'কেজি', 'factor' => 1,
         ], 'units');
 
         $this->assertSame('KG', $kg->code);
 
+        /** @var Unit $ctn */
         $ctn = $lists->create(Unit::class, [
             'name_en' => 'Carton', 'name_bn' => 'কার্টন', 'factor' => 1,
         ], 'units');
@@ -103,6 +105,7 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
         // একই কারণ, উপরের এককের টেস্ট দেখুন — `USD` সিডারে আগে থেকেই আছে
         Currency::query()->where('code', 'USD')->forceDelete();
 
+        /** @var Currency $made */
         $made = app(MasterListService::class)->create(Currency::class, [
             'name_en' => 'US Dollar', 'name_bn' => 'মার্কিন ডলার',
             'symbol' => '$', 'decimal_places' => 2,
@@ -114,6 +117,7 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
     /** কর — `Value Added Tax` → `VAT`, অক্ষরের নিয়মে যেটা `VAL` হত। */
     public function test_a_tax_gets_the_name_the_paperwork_uses(): void
     {
+        /** @var Tax $made */
         $made = app(MasterListService::class)->create(Tax::class, [
             'name_en' => 'Value Added Tax', 'name_bn' => 'মূল্য সংযোজন কর',
             'rate' => 15, 'kind' => 'vat',
@@ -151,6 +155,7 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
         ];
 
         foreach ($rows as [$model, $kind, $name, $extra]) {
+            /** @var Unit|Currency|Tax $made */
             $made = $lists->create($model, [
                 'name_en' => $name, 'name_bn' => $name, ...$extra,
             ], $kind);
@@ -229,6 +234,7 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
     {
         // নাম প্রমিত এককের থেকে আলাদা — নকল-পাহারা seed "Kilogram"-এ থামত;
         // এই টেস্ট নিজে-লেখা কোড রাখা দেখে, নাম নয়
+        /** @var Unit $made */
         $made = app(MasterListService::class)->create(Unit::class, [
             'code' => 'MYOWN', 'name_en' => 'Test Weight', 'name_bn' => 'নমুনা ওজন', 'factor' => 1,
         ], 'units');
@@ -248,11 +254,13 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
 
         Unit::query()->where('code', 'KG')->forceDelete();
 
+        /** @var Unit $first */
         $first = $lists->create(Unit::class,
             ['name_en' => 'Kilogram', 'name_bn' => 'কেজি', 'factor' => 1], 'units');
         // ⓘ দ্বিতীয়টা ইচ্ছাকৃতভাবে একই নাম — এটাই এই টেস্টের বিষয় (কোড
         // চুরি করে না)। নতুন নকল-পাহারা এমন একই নাম আটকায়, তাই allow_duplicate
         // দিয়ে সিদ্ধান্তটা স্পষ্ট করে এগোনো।
+        /** @var Unit $second */
         $second = $lists->create(Unit::class,
             ['name_en' => 'Kilogram', 'name_bn' => 'কেজি বড়', 'factor' => 1, 'allow_duplicate' => true], 'units');
 
@@ -279,6 +287,7 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
         $unit = $lists->create(Unit::class,
             ['name_en' => 'Kilogram', 'name_bn' => 'কেজি', 'factor' => 1], 'units');
 
+        /** @var Unit $after */
         $after = $lists->update($unit, ['code' => '', 'name_en' => 'Kilogram']);
 
         $this->assertSame('KG', $after->code);
@@ -297,12 +306,14 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
 
         Unit::query()->where('code', 'KG')->forceDelete();
 
+        /** @var Unit $unit */
         $unit = $lists->create(Unit::class,
             ['name_en' => 'Kilogram', 'name_bn' => 'কেজি', 'factor' => 1], 'units');
         $this->assertSame('KG', $unit->code);
 
         $unit->delete();
 
+        /** @var Unit $again */
         $again = $lists->create(Unit::class,
             ['name_en' => 'Kilogram', 'name_bn' => 'কেজি', 'factor' => 1], 'units');
 
@@ -321,6 +332,7 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
     {
         $long = str_repeat('Alexandria', 6);
 
+        /** @var Currency $made */
         $made = app(MasterListService::class)->create(Currency::class, [
             'name_en' => $long, 'name_bn' => $long,
             'symbol' => 'K', 'decimal_places' => 2,
@@ -350,6 +362,7 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
     {
         // name_bn seed "Bag" (বস্তা)-এর থেকে আলাদা — নকল-পাহারা নয়তো থামাত;
         // এই টেস্ট ইংরেজি নাম খালি হলে কোডের উপসর্গ দেখে
+        /** @var Unit $made */
         $made = app(MasterListService::class)->create(Unit::class, [
             'name_en' => '', 'name_bn' => 'নমুনা একক', 'factor' => 1,
         ], 'units');

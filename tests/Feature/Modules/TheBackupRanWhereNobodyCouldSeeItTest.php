@@ -104,7 +104,7 @@ class TheBackupRanWhereNobodyCouldSeeItTest extends TestCase
     {
         $restoring = [];
 
-        foreach (Route::getRoutes() as $route) {
+        foreach (Route::getRoutes()->getRoutes() as $route) {
             $name = (string) $route->getName();
             $changes = array_diff($route->methods(), ['GET', 'HEAD']) !== [];
 

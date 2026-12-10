@@ -9,6 +9,7 @@ use App\Core\Concerns\HasActiveState;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
+use App\Core\Contracts\MasterRecord;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\Model;
  * ⓘ ধরন (`doc_type`) দিলে কেবল ঐ ধরনের কাগজে আসে; ফাঁকা মানে সব কাগজে।
  * ⓘ ঘরের ধরন তিনটা — লেখা, সংখ্যা, তারিখ ([[KINDS]]); যাচাই সেই ধরনে।
  */
-class MetadataField extends Model
+class MetadataField extends Model implements MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

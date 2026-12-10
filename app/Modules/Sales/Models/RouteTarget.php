@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ অডিটেড, [[SalesTarget]]-এর একই কারণে: মাস শেষে লক্ষ্য নামিয়ে দিলে
  * অর্জন হঠাৎ ১২০% দেখায়, আর কাগজে কোনো চিহ্ন থাকে না।
+ *
+ * @property \Illuminate\Support\Carbon $month
  */
 class RouteTarget extends Model
 {

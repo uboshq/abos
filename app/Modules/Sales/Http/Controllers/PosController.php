@@ -613,7 +613,7 @@ class PosController extends Controller implements HasMiddleware
             'id' => $invoice->id,
             'no' => $invoice->document_no,
             'customer' => $invoice->customer?->name(),
-            'date' => $invoice->trx_date?->toDateString(),
+            'date' => $invoice->trx_date->toDateString(),
             'lines' => $invoice->lines->map(fn ($line) => [
                 'id' => $line->id,
                 'product_id' => $line->product_id,

@@ -327,7 +327,7 @@ class AvatarService
     private function imageMimeOf(string $bytes): ?string
     {
         $info = @getimagesizefromstring($bytes);
-        $mime = $info === false ? '' : (string) ($info['mime'] ?? '');
+        $mime = $info === false ? '' : $info['mime'];
 
         return in_array($mime, self::ACCEPTED, true) ? $mime : null;
     }

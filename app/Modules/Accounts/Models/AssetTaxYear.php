@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * ⭐ এক আয়বর্ষে একটা সম্পদের করের অবচয় — খাতায় বসে না, কেবল করের হিসাবে (স্থায়ী সম্পদ ধাপ ৫; [[AssetTaxService]])।
+ *
+ * @property \Illuminate\Support\Carbon $year_start
+ * @property \Illuminate\Support\Carbon $year_end
  */
 class AssetTaxYear extends Model
 {

@@ -370,6 +370,7 @@ class MasterDataTest extends TestCase
 
     public function test_a_unit_converts_through_every_level_to_its_base(): void
     {
+        /** @var Unit $gram */
         $gram = $this->lists()->create(Unit::class, [
             'code' => 'T-G', 'name_en' => 'Gram', 'factor' => 1, 'allows_fraction' => true,
         ]);
@@ -377,10 +378,12 @@ class MasterDataTest extends TestCase
         // ⓘ নাম প্রমিত এককের থেকে আলাদা রাখা — নাহলে নতুন নকল-পাহারা
         // ([[DuplicationEngine]]) seed করা "Kilogram"/"Bag"-এর সাথে মিলে
         // থামাত। এই টেস্ট রূপান্তরের অঙ্ক দেখে, নাম নয়।
+        /** @var Unit $kg */
         $kg = $this->lists()->create(Unit::class, [
             'code' => 'T-KG', 'name_en' => 'Test Kilo', 'factor' => 1000, 'base_unit_id' => $gram->id,
         ]);
 
+        /** @var Unit $bag */
         $bag = $this->lists()->create(Unit::class, [
             'code' => 'T-BAG', 'name_en' => 'Test Sack', 'factor' => 25, 'base_unit_id' => $kg->id,
         ]);
@@ -392,7 +395,9 @@ class MasterDataTest extends TestCase
     public function test_a_unit_cannot_be_its_own_base(): void
     {
         // নাম প্রমিত এককের থেকে আলাদা — নকল-পাহারা seed "Carton"-এ থামত
+        /** @var Unit $pcs */
         $pcs = $this->lists()->create(Unit::class, ['code' => 'T-PCS', 'name_en' => 'Test Piece', 'factor' => 1]);
+        /** @var Unit $ctn */
         $ctn = $this->lists()->create(Unit::class, [
             'code' => 'T-CTN', 'name_en' => 'Test Box', 'factor' => 12, 'base_unit_id' => $pcs->id,
         ]);
@@ -417,6 +422,7 @@ class MasterDataTest extends TestCase
     {
         // নাম seed করা "VAT 15%"-এর থেকে আলাদা — নকল-পাহারা নয়তো থামাত;
         // এই টেস্ট করের অঙ্ক দেখে, নাম নয়
+        /** @var Tax $tax */
         $tax = $this->lists()->create(Tax::class, [
             'code' => 'V15', 'name_en' => 'Test VAT rate', 'rate' => 15,
             'kind' => 'vat', 'is_inclusive' => $inclusive,
@@ -484,6 +490,7 @@ class MasterDataTest extends TestCase
          * আসল প্রশ্ন: এই কোম্পানিতে বানানো একটা সারি ওই কোম্পানিতে
          * দেখা যায় কি না, আর দুই দিকের সারিগুলো আলাদা কি না।
          */
+        /** @var Unit $mine */
         $mine = $this->lists()->create(Unit::class, [
             'code' => 'ONLY-MINE',
             'name_en' => 'Only Mine',

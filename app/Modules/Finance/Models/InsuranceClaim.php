@@ -28,6 +28,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ অবস্থা: জমা → অনুমোদিত → আংশিক → নিষ্পন্ন, বা নাকচ। পাওয়া টাকা ভাউচার থেকেই গোনা ([[InsuranceClaimService::refresh()]]),
  * নিজে লেখা হয় না — রসিদ বাতিল হলে নিজেই কমে।
+ *
+ * @property \Illuminate\Support\Carbon $incident_on
+ * @property \Illuminate\Support\Carbon $claimed_on
+ * @property \Illuminate\Support\Carbon|null $approved_on
+ * @property \Illuminate\Support\Carbon|null $received_on
+ * @property \Illuminate\Support\Carbon|null $closed_on
  */
 class InsuranceClaim extends Model implements Drillable, SettledByAVoucher, SettlementTerms
 {

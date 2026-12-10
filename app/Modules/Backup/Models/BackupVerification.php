@@ -37,6 +37,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * তাই এখানে কেবল `passed` লেখা হয় না, **কী পাওয়া গেল সেটাও** —
  * কয়টা টেবিল, কয়টা সারি, কোন হ্যাশ। যে যাচাই সংখ্যা দেখাতে পারে না,
  * সে যাচাই নয়।
+ *
+ * @property array<string, mixed>|null $detail
+ *
+ * @property \Illuminate\Support\Carbon $verified_at
  */
 class BackupVerification extends Model
 {

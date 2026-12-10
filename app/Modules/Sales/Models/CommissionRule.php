@@ -23,6 +23,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * ── হার আর থোক টাকা, দুইটা ঘরই ───────────────────────────────────────
  * চুক্তি দুই রকম হয়। কেবল শতাংশ রাখলে থোক অঙ্কটা প্রতিবার হাতে গুনে
  * বসাতে হত, আর গোনার ভুল সরাসরি টাকার ভুল।
+ *
+ * ⓘ টাকার ঘর decimal:4 — পড়লে সংখ্যার লেখা (string), ফাঁকা ঘর null (মাইগ্রেশনে nullable); float কখনো নয়।
+ *
+ * @property numeric-string|null $rate_percent
+ * @property numeric-string|null $fixed_amount
+ * @property numeric-string|null $slab_from  DB-তে ডিফল্ট 0, কিন্তু না-সাঁচানো নতুন সারিতে null হতে পারে
+ * @property numeric-string|null $slab_to  শেষ সিঁড়িতে খালি
  */
 class CommissionRule extends Model
 {

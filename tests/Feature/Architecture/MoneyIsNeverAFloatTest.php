@@ -43,9 +43,12 @@ class MoneyIsNeverAFloatTest extends TestCase
      * খালি। কোনোদিন সত্যিই ব্যতিক্রম লাগলে কারণসহ এখানে লিখতে হবে,
      * আর সেটাই উদ্দেশ্য: ব্যতিক্রমটা একটা সিদ্ধান্ত হোক, অভ্যাস নয়।
      *
-     * @var array<string, string> "table.column" => কারণ
+     * @return array<string, string> "table.column" => কারণ
      */
-    private const NOT_MONEY = [];
+    private static function notMoney(): array
+    {
+        return [];
+    }
 
     /**
      * ডাটাবেজে একটাও ভাসমান সংখ্যা নেই।
@@ -114,7 +117,7 @@ class MoneyIsNeverAFloatTest extends TestCase
             $casts = $model->getCasts();
 
             foreach ($tables[$table] as $column) {
-                if (array_key_exists("{$table}.{$column}", self::NOT_MONEY)) {
+                if (array_key_exists("{$table}.{$column}", self::notMoney())) {
                     continue;
                 }
 

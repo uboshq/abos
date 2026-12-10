@@ -31,6 +31,8 @@ use Illuminate\Support\Carbon;
  * গ্রাহকের আয়না, কিন্তু চিহ্ন উল্টো: গ্রাহকের কাছে আমাদের পাওনা, আর
  * সরবরাহকারীর কাছে আমাদের দেনা। লেজারে সেটা ক্রেডিট প্রকৃতির খাত,
  * তাই এখানে "বকেয়া" ধনাত্মক মানে আমরা দিতে বাকি।
+ *
+ * @property \Illuminate\Support\Carbon|null $opening_date
  */
 class Supplier extends Model implements Drillable, IsAMasterRecord
 {

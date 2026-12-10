@@ -117,7 +117,10 @@ final class SyncService
      * ফোন তবু `changeId` ধরে মেলায়, ক্রম ধরে নয় — দুই পাশ একে অন্যের
      * উপর নির্ভর না করলে একটা পাশ বদলালে অন্যটা ভাঙে না।
      *
-     * @param  list<array<string, mixed>>  $rows
+     * ⓘ সারি = ফোনের JSON-এর যা-ই এসেছে — নিয়ন্ত্রক কেবল দেখে বাইরেরটা তালিকা কি না ([[SyncController]] array_is_list),
+     *   ভেতরের সারি সংখ্যা বা লেখাও হতে পারে; তাই নিচের is_array পরখ সত্যি কাজের।
+     *
+     * @param  list<mixed>  $rows
      * @return list<array{changeId: string, status: string, message?: string, entityId?: string}>
      */
     public function push(User $user, string $deviceId, string $module, array $rows): array

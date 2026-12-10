@@ -62,7 +62,7 @@ final class CollectionSync implements SyncsToDevices, AnswersAfterSync
      * আর নিজের তোলা আদায় *ফিরে দেখতেও* (pull)। বসানোর কাজটাই মুখ্য, তাই
      * `.view` নয় — `.create`, যা ওয়েবেও আদায় বানাতে লাগে।
      */
-    public static function requiredPermission(): ?string
+    public static function requiredPermission(): string
     {
         /*
          * ⭐ কেবল অফিসের লোক লেখেন — মালিক, ৭ অক্টোবর ২০২৬: "এটা কেবল অফিসের লোকদের জন্য থাকবে, আর ফিল্ডের জন্য থাকবে
@@ -129,8 +129,8 @@ final class CollectionSync implements SyncsToDevices, AnswersAfterSync
             payload: [
                 'id' => (string) $collection->public_id,
                 'documentNo' => $collection->document_no,
-                'customerId' => (string) ($collection->customer?->public_id ?? ''),
-                'trxDate' => $collection->trx_date?->toDateString(),
+                'customerId' => (string) ($collection->customer->public_id ?? ''),
+                'trxDate' => $collection->trx_date->toDateString(),
                 'amount' => (string) $collection->amount,
                 'status' => $collection->status,
                 // ⭐ ফোনের রসিদ — কোন খাতে, কী মাধ্যমে, কোন লেনদেন-নম্বরে (৭ অক্টোবর ২০২৬); পুরনো অ্যাপ বাড়তি ঘর উপেক্ষা করে

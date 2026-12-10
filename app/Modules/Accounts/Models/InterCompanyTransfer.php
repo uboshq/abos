@@ -32,6 +32,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * [[InterCompanyService]] দেখে নেয় ব্যবহারকারী **দুইটা কোম্পানিতেই**
  * আছেন কি না। ⓘ মডেলে বসালে একটা `create()` কোথাও যাচাই এড়িয়ে যেতে
  * পারত, আর সেবা স্তরই একমাত্র দরজা।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
  */
 class InterCompanyTransfer extends Model
 {

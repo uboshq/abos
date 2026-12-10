@@ -219,7 +219,7 @@ class CustomerController extends Controller implements HasMiddleware
         $entries = PartyLedger::page($ledger, $request, openAtEnd: true);
 
         $entries->getCollection()->each(function (LedgerEntry $entry) {
-            $entry->running_balance = $entry->net_balance;
+            $entry->setAttribute('running_balance', $entry->net_balance);
         });
 
         /*

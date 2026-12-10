@@ -71,7 +71,7 @@ final class MonthPeriods
     {
         $row = FinancialYear::forDate($this->to->toDateString());
 
-        if ($row !== null && $row->starts_on !== null) {
+        if ($row !== null) {
             return CarbonImmutable::parse($row->starts_on)->startOfDay();
         }
 

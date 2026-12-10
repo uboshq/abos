@@ -128,8 +128,8 @@ final class LeaveApiController extends Controller implements HasMiddleware
         return [
             'id' => (string) $a->public_id,
             'type' => (string) ($a->leaveType?->name('bn') ?? ''),
-            'from_date' => $a->from_date?->toDateString(),
-            'to_date' => $a->to_date?->toDateString(),
+            'from_date' => $a->from_date->toDateString(),
+            'to_date' => $a->to_date->toDateString(),
             'days' => (string) $a->days,
             'expected_delivery_date' => $a->expected_delivery_date?->toDateString(),
             'reason' => (string) ($a->reason ?? ''),

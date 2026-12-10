@@ -73,6 +73,7 @@ class MasterDataDuplicateTest extends TestCase
     {
         $this->lists()->create(Brand::class, ['name_en' => 'Unilever', 'name_bn' => 'ইউনিলিভার'], 'brands');
 
+        /** @var Brand $second */
         $second = $this->lists()->create(
             Brand::class,
             ['name_en' => 'Unilever', 'name_bn' => 'ইউনিলিভার ২', 'allow_duplicate' => true],

@@ -32,6 +32,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * ব্যাংক চার্জ খাতায় না থাকলে সেটা একটা ভাউচার হয়ে বসবে, স্বাভাবিক
  * দরজা দিয়ে, নিজের তারিখে, নিজের অনুমোদন নিয়ে।
+ *
+ * @property \Illuminate\Support\Carbon $statement_date
+ * @property \Illuminate\Support\Carbon|null $confirmed_at
  */
 class BankReconciliation extends Model
 {

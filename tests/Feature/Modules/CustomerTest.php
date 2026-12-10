@@ -120,7 +120,7 @@ class CustomerTest extends TestCase
 
     public function test_a_bangla_name_is_optional_until_the_setting_says_otherwise(): void
     {
-        $this->assertNotNull($this->make());
+        $this->assertModelExists($this->make());
 
         app(SettingsService::class)->set('customer.require_bn_name', true);
 

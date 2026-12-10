@@ -152,7 +152,7 @@ final class DeliveryChallanService
                 'financial_year_id' => $year->id,
                 'document_no' => $documentNo,
                 'sale_no' => $saleNo,
-                'customer_id' => $order?->customer_id ?? $data['customer_id'],
+                'customer_id' => $order->customer_id ?? $data['customer_id'],
                 'warehouse_id' => $warehouse->id,
                 'sales_order_id' => $order?->id,
                 'trx_date' => $trxDate->toDateString(),
@@ -824,7 +824,8 @@ final class DeliveryChallanService
 
         // খালি বা শূন্য হলে কোনো দাখিলা নয় — শূন্য টাকার ভাউচার
         // খতিয়ান ভরিয়ে দিত, আর কিছুই বোঝাত না
-        if ($cost === '' || bccomp($cost, '0', 4) <= 0) {
+        // ⓘ "খালি" মানে null → '0' (উপরে); `decimal:4` কাস্ট '' কখনো ফেরায় না (পারলে নিজেই ব্যতিক্রম ছোড়ে), তাই আলাদা '' যাচাই মৃত ছিল
+        if (bccomp($cost, '0', 4) <= 0) {
             return;
         }
 

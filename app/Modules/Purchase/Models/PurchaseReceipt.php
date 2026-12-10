@@ -30,6 +30,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * দায়টা এখনো সরবরাহকারীর নামে নয়, ২১৬০ "প্রাপ্ত মাল, বিল আসেনি"-তে বসে।
  * বিল এলে সেখান থেকে সরে সরবরাহকারীর নামে যায়। কারণটা ধ্রুবকের মন্তব্যে।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class PurchaseReceipt extends Model implements Drillable
 {
@@ -130,7 +133,7 @@ class PurchaseReceipt extends Model implements Drillable
         return $query->where(function (Builder $q) use ($term) {
             $q->where('document_no', 'like', "%{$term}%")
                 ->orWhere('supplier_challan_no', 'like', "%{$term}%")
-                ->orWhereHas('supplier', fn (Builder $s) => $s->search($term));
+                ->orWhereHas('supplier', fn (Builder $s) => $s->scopes(['search' => [$term]]));
         });
     }
 

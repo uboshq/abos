@@ -89,7 +89,7 @@ final class DocumentQueueApiController extends Controller implements HasMiddlewa
                     'party' => $parties[(int) $s->document_id] ?? null,
                     'name' => (string) ($s->document?->name ?? ''),
                     'signer' => (string) ($s->signer?->name ?? ''),
-                    'signed_at' => $s->signed_at ? DateFormat::formatWithTime($s->signed_at) : '',
+                    'signed_at' => DateFormat::formatWithTime($s->signed_at),
                     'version' => $s->version ? 'v'.$s->version->label() : '',
                     // ⓘ ছাপের প্রথম বারো অক্ষর — ওয়েবের পাতার মতো; পুরোটা কাগজের নিজের পাতায়
                     'hash' => substr((string) $s->file_hash, 0, 12),

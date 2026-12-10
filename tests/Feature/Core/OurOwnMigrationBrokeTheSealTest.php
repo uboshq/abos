@@ -51,7 +51,8 @@ class OurOwnMigrationBrokeTheSealTest extends TestCase
     {
         $id = $this->company->id;
 
-        $this->assertTrue(LedgerChain::verify($id)['ok'], 'শুরুতেই খাতা মেলেনি — সিডার কি বদলেছে?');
+        $start = LedgerChain::verify($id);
+        $this->assertTrue($start['ok'], 'শুরুতেই খাতা মেলেনি — সিডার কি বদলেছে?');
 
         $entry = LedgerEntry::withoutGlobalScopes()
             ->where('company_id', $id)

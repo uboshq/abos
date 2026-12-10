@@ -129,7 +129,7 @@ class AnAuditedModelMustSayWhoseBooksItBelongsToTest extends TestCase
         sort($unexplained);
         sort($stale);
 
-        $this->assertSame([], array_values($unexplained), implode("\n", array_merge(
+        $this->assertSame([], $unexplained, implode("\n", array_merge(
             ['⛔ এই মডেলগুলোর নিজের `company_id` নেই, আর তারা মুখেও বলে না',
                 'তাদের অডিট-সারি কার খাতায় বসবে:',
                 ''],
@@ -144,7 +144,7 @@ class AnAuditedModelMustSayWhoseBooksItBelongsToTest extends TestCase
                 'তালিকায় **কারণসহ** যোগ করুন। কারণটা লেখাই এখানে আসল কাজ।'],
         )));
 
-        $this->assertSame([], array_values($stale), implode("\n", array_merge(
+        $this->assertSame([], $stale, implode("\n", array_merge(
             ['⚠️ এই নামগুলো ছাড়ের তালিকায় আছে, অথচ তাদের আর ছাড় লাগে না',
                 '(হয় হুক বসেছে, নয় `company_id` কলাম এসেছে, নয় মডেলটাই নেই):',
                 ''],
@@ -168,10 +168,10 @@ class AnAuditedModelMustSayWhoseBooksItBelongsToTest extends TestCase
         foreach ([User::class, Company::class] as $class) {
             $model = new $class;
 
-            $this->assertTrue(method_exists($model, 'auditCompanyId'),
+            $this->assertContains('auditCompanyId', get_class_methods($model),
                 "{$class} আর বলে না তার অডিট-সারি কোন কোম্পানির খাতায় বসবে।");
 
-            $this->assertTrue(method_exists($model, 'auditBranchId'),
+            $this->assertContains('auditBranchId', get_class_methods($model),
                 "{$class} আর বলে না তার অডিট-সারি কোন শাখার — আর প্রসঙ্গের শাখাটা তার নিজের নয়।");
 
             $this->assertNull($model->auditBranchId(),

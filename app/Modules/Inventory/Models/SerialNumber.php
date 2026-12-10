@@ -29,6 +29,11 @@ use Illuminate\Support\Carbon;
  * ⓘ প্রতিটা সারি **একটা পিস**, তাই গুনতি মানে সারি গোনা। ⛔ একটা
  * পরিমাণের ঘর রাখলে সেটা একই সত্যের দ্বিতীয় কপি হত — ঠিক যে কারণে
  * [[Batch]]-এও ওরকম কোনো ঘর নেই।
+ *
+ * @property \Illuminate\Support\Carbon|null $received_on
+ * @property \Illuminate\Support\Carbon|null $issued_on
+ * @property \Illuminate\Support\Carbon|null $warranty_from
+ * @property \Illuminate\Support\Carbon|null $warranty_to
  */
 class SerialNumber extends Model
 {

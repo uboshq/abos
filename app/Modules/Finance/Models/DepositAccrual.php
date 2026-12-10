@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ টাকা খাতায় থাকে ভাউচারে (Dr ১১৬৫ অর্জিত মুনাফা / Cr ৪৩১০ সুদ আয়), আর পরের মাসের প্রথম দিনে উল্টো ভাউচারে ফেরে; এই সারি
  * কেবল বলে কোন মাস, কোন আসলে, কোন হারে, কত — যাতে একই মাস দুবার না বসে। ব্যাংক ঋণের সুদ জমার ([[InterestAccrual]]) জোড়া।
+ *
+ * @property \Illuminate\Support\Carbon $for_month
  */
 class DepositAccrual extends Model
 {

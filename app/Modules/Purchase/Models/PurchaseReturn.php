@@ -24,6 +24,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * ক্রয় ফেরত — মাল সরবরাহকারীর কাছে ফিরে যাচ্ছে।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class PurchaseReturn extends Model implements Drillable
 {
@@ -118,7 +121,7 @@ class PurchaseReturn extends Model implements Drillable
 
         return $query->where(function (Builder $q) use ($term) {
             $q->where('document_no', 'like', "%{$term}%")
-                ->orWhereHas('supplier', fn (Builder $s) => $s->search($term));
+                ->orWhereHas('supplier', fn (Builder $s) => $s->scopes(['search' => [$term]]));
         });
     }
 

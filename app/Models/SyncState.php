@@ -35,6 +35,8 @@ use Illuminate\Database\Eloquent\Model;
  *
  * নিয়মটা দুই পাশেই লেখা — এখানে আর `reference_sync.dart`-এ — ইচ্ছে
  * করে। এক পাশ ভুল করলে অন্য পাশ ধরে ফেলে।
+ *
+ * @property \Illuminate\Support\Carbon|null $last_synced_at
  */
 class SyncState extends Model
 {

@@ -825,7 +825,7 @@ final class SalesReturnService
         if (bccomp((string) $line->qty, $room, 4) > 0) {
             throw ValidationException::withMessages([
                 'lines' => __('sales::validation.over_returned', [
-                    'no' => $invoiceLine->invoice?->document_no ?? '',
+                    'no' => $invoiceLine->invoice->document_no ?? '',
                     'room' => rtrim(rtrim($room, '0'), '.'),
                 ]),
             ]);

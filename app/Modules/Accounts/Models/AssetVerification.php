@@ -19,6 +19,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * ⓘ খোলার মুহূর্তে শাখার খাতায় থাকা প্রতিটা সম্পদের একটা সারি বসে ([[AssetVerificationLine]]); গোনা শেষে বন্ধ। বন্ধ
  * অভিযানের সারি আর বদলায় না — নইলে পার্থক্যের প্রতিবেদন পেছন থেকে বদলাত।
+ *
+ * @property \Illuminate\Support\Carbon $started_on
+ * @property \Illuminate\Support\Carbon|null $closed_on
  */
 class AssetVerification extends Model
 {

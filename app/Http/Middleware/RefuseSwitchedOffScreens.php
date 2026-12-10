@@ -392,9 +392,7 @@ final class RefuseSwitchedOffScreens
         foreach ($this->registry->all() as $module) {
             foreach ($module->menu as $group => $items) {
                 foreach ($items as $item) {
-                    if (! isset($item['route'])) {
-                        continue;
-                    }
+                    // ⓘ route সবসময় আছে — ModuleDefinition লোডের সময়ই না থাকলে থামে ("every menu item needs 'route'")
 
                     /*
                      * ── কেন প্রতিটা সারির কী এখন নিয়ম ধরে, ৩০ আগস্ট ২০২৬ ──

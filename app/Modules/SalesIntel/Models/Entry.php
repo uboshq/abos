@@ -37,6 +37,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $net_amount
  * @property int|null $outlet_count
  * @property string|null $note
+ *
+ * @property \Illuminate\Support\Carbon|null $submitted_at
+ * @property \Illuminate\Support\Carbon|null $decided_at
  */
 class Entry extends Model implements Drillable
 {

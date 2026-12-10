@@ -10,6 +10,7 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Contracts\Drillable;
+use App\Core\Contracts\MasterRecord;
 use App\Models\User;
 use App\Modules\Accounts\Models\Account;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,7 +25,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * মুক্ত লেখায় নিলে দুইশো রকম বানান জমত, আর "কোন কারণে সবচেয়ে বেশি
  * ফেরত আসে" প্রশ্নের উত্তর বের করা যেত না। তালিকা থেকে বাছলে গোনা যায়।
  */
-class ReasonCode extends Model implements Drillable
+class ReasonCode extends Model implements Drillable, MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

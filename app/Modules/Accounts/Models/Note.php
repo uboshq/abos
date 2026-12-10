@@ -27,6 +27,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * ⚠️ এই পার্থক্যটা না থাকলে ফেরতের কাগজ কেটে ভুল শোধরাতে হত, আর তখন
  * স্টক মিথ্যা বলত: গুদামে যে মাল নেই সেটা ফিরে এসেছে বলে দেখাত।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $supplier_note_date
+ * @property \Illuminate\Support\Carbon|null $confirmed_at
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class Note extends Model implements Drillable
 {

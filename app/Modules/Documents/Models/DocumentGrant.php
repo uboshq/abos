@@ -21,6 +21,8 @@ use Spatie\Permission\Models\Role;
  * পেরোয়: গোপনীয়তার ধাপ আর বিভাগের সীমা — কাগজের মালিক বা প্রশাসক জেনেশুনে ঐ মানুষটাকে
  * দিয়েছেন। ⛔ পেরোয় না: কোম্পানি আর শাখার দেয়াল — ওগুলো গোটা ABOS-এর নিয়ম, একটা কাগজের নয়।
  * ⓘ DOC-এ ঢোকার চাবিও (`documents.view`) লাগে — অধিকার কেবল কাগজটার, মডিউলের নয়।
+ *
+ * @property \Illuminate\Support\Carbon|null $expires_at
  */
 class DocumentGrant extends Model
 {

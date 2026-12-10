@@ -26,6 +26,8 @@ use Illuminate\Support\Facades\DB;
  * নেই। `created_by` প্রথমবারের মানুষটার নাম রাখে, পরেরবারগুলোর নয়।
  * অডিট রাখে: প্রতিটা পুনঃছাপা একটা সারি, printed_count ৩ → ৪, আর
  * সাথে কে চেপেছিলেন।
+ *
+ * @property \Illuminate\Support\Carbon|null $printed_at
  */
 class PrintJob extends Model
 {

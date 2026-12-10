@@ -18,6 +18,9 @@ use Illuminate\Support\Carbon;
  * ⭐ চলমান এলাকা — এলাকা আর তার নিচের এলাকার সব ডিলার, পরে আসা ডিলারও (মালিক, ১২ নভেম্বর ২০২৬)।
  *
  * ⓘ ডিলার-বাঁধনের ([[DealerBinding]]) একই দিনের নিয়ম: শুরু আজ বা আগে, শেষ ফাঁকা বা আজ বা পরে; হাতবদলে মোছা নয়।
+ *
+ * @property \Illuminate\Support\Carbon $starts_on
+ * @property \Illuminate\Support\Carbon|null $ends_on
  */
 class AreaBinding extends Model
 {

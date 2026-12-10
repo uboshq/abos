@@ -86,7 +86,7 @@ class DepositRequestController extends Controller implements HasMiddleware
         if ($earlier !== null) {
             // ⭐ আগের জমার খবরের লিংক — তালিকা খোলে ঐ একটা সারিতে (২০ নভেম্বর ২০২৬)
             return $redirect->with('warning', __('sales::slip.lookalike', [
-                'no' => $earlier->id, 'date' => $earlier->claimed_on?->format('d-m-Y'), 'customer' => (string) $earlier->customer?->nameWithPoint(),
+                'no' => $earlier->id, 'date' => $earlier->claimed_on->format('d-m-Y'), 'customer' => (string) $earlier->customer?->nameWithPoint(),
             ]))->with('warning_link', route('sales.claim.index', ['status' => 'all', 'claim' => $earlier->id]));
         }
 
@@ -153,7 +153,7 @@ class DepositRequestController extends Controller implements HasMiddleware
         return response()->json(['bills' => $this->claims->openBills($customer)->map(fn (SalesInvoice $i) => [
             'id' => (string) $i->public_id,
             'no' => (string) $i->document_no,
-            'date' => $i->trx_date?->toDateString(),
+            'date' => $i->trx_date->toDateString(),
             'total' => bcadd((string) $i->total, '0', 2),
             'due' => bcadd($i->ownDue(), '0', 2),
         ])->values()]);
@@ -250,7 +250,7 @@ class DepositRequestController extends Controller implements HasMiddleware
     {
         return [
             'id' => (string) $claim->public_id,
-            'claimed_on' => $claim->claimed_on?->toDateString(),
+            'claimed_on' => $claim->claimed_on->toDateString(),
             'amount' => bcadd((string) $claim->amount, '0', 2),
             'method' => (string) $claim->method,
             'reference' => $claim->reference,

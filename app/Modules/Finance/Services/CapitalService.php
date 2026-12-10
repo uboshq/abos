@@ -505,9 +505,9 @@ final class CapitalService
                 'person_id' => (int) $row->person_id,
                 'name' => $person->name(),
                 'type' => $terms['type'],
-                'contributed' => (string) $row->total,
+                'contributed' => (string) $row->getAttribute('total'),
                 'withdrawn' => $taken,
-                'net' => bcsub((string) $row->total, $taken, 4),
+                'net' => bcsub((string) $row->getAttribute('total'), $taken, 4),
                 'share' => $terms['share'],
                 'share_source' => $terms['share'] !== null ? 'agreed' : null,
             ];

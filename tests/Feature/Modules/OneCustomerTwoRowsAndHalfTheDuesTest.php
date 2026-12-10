@@ -101,7 +101,7 @@ class OneCustomerTwoRowsAndHalfTheDuesTest extends TestCase
         $this->customer('First shop');
         $second = $this->customer('Second shop');
 
-        $this->assertNotNull($second->id);
+        $this->assertModelExists($second);
     }
 
     /* ── আসল পাহারা ─────────────────────────────────────────────── */
@@ -129,7 +129,7 @@ class OneCustomerTwoRowsAndHalfTheDuesTest extends TestCase
         // জেনেশুনে এগোলে চলে
         $second = $this->customer('rahim  store', '01722222222', ['allow_duplicate' => true]);
 
-        $this->assertNotNull($second->id);
+        $this->assertModelExists($second);
         $this->assertSame(2, Customer::query()
             ->whereIn('phone', ['01711111111', '01722222222'])->count());
     }

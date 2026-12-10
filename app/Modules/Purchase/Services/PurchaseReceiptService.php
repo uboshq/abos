@@ -169,7 +169,7 @@ final class PurchaseReceiptService
                 'branch_id' => $branchId,
                 'financial_year_id' => $year->id,
                 'document_no' => $documentNo,
-                'supplier_id' => $order?->supplier_id ?? $data['supplier_id'],
+                'supplier_id' => $order->supplier_id ?? $data['supplier_id'],
                 'warehouse_id' => $warehouse->id,
                 'purchase_order_id' => $order?->id,
                 'trx_date' => $trxDate->toDateString(),

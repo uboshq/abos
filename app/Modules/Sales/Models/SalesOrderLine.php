@@ -14,7 +14,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** আদেশের একটা লাইন। */
+/**
+ * আদেশের একটা লাইন।
+ *
+ * @property numeric-string|null $entered_qty   ⓘ HasEnteredPack পড়ে (decimal:4)
+ * @property int|null $entered_unit_id
+ */
 class SalesOrderLine extends Model
 {
     use BelongsToCompanyThroughParent;

@@ -424,7 +424,7 @@ final class AccountsFacts
             ->groupBy('party_id')
             ->selectRaw('party_id, COALESCE(SUM(debit), 0) as d, COALESCE(SUM(credit), 0) as c')
             ->get()
-            ->mapWithKeys(fn ($row) => [(int) $row->party_id => bcsub((string) $row->d, (string) $row->c, 4)])
+            ->mapWithKeys(fn ($row) => [(int) $row->party_id => bcsub((string) $row->getAttribute('d'), (string) $row->getAttribute('c'), 4)])
             ->all();
     }
 
@@ -469,7 +469,7 @@ final class AccountsFacts
 
         return $rows->map(fn ($row) => [
             'party_id' => (int) $row->party_id,
-            'amount' => bcadd((string) $row->amount, '0', 4),
+            'amount' => bcadd((string) $row->getAttribute('amount'), '0', 4),
         ])->all();
     }
 
@@ -542,7 +542,7 @@ final class AccountsFacts
                 continue;
             }
 
-            $out[$key] = bcadd($out[$key], bcsub((string) $row->d, (string) $row->c, 4), 4);
+            $out[$key] = bcadd($out[$key], bcsub((string) $row->getAttribute('d'), (string) $row->getAttribute('c'), 4), 4);
         }
 
         return $out;

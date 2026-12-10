@@ -251,7 +251,7 @@ class SyncController extends Controller
             'entityId' => $conflict->entity_id,
             'reason' => $conflict->reason,
             'status' => $conflict->status,
-            'detectedAt' => $conflict->detected_at?->toIso8601String(),
+            'detectedAt' => $conflict->detected_at->toIso8601String(),
         ], $page['rows']);
 
         return response()->json($rows)->withHeaders([

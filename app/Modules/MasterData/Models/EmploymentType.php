@@ -10,6 +10,7 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Contracts\Drillable;
+use App\Core\Contracts\MasterRecord;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,8 +22,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * ধরনটা বেতনের হিসাবে ঢোকে: দৈনিক কর্মীর বেতন হাজিরার সাথে বাঁধা,
  * স্থায়ী কর্মীর নয়। তাই এটা কেবল একটা লেবেল নয়।
+ *
+ * @property string $code
+ * @property string $name_en
+ * @property string|null $name_bn
  */
-class EmploymentType extends Model implements Drillable
+class EmploymentType extends Model implements Drillable, MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

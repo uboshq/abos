@@ -10,6 +10,7 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Concerns\SharedAcrossCompaniesWhenAsked;
+use App\Core\Contracts\MasterRecord;
 use App\Models\User;
 use App\Modules\Accounts\Models\Account;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,7 +25,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * খাতগুলো সারি, enum নয়: কোন প্রতিষ্ঠানে কী কী ভাতা আছে তা তাদের নিজের
  * ব্যাপার, আর নতুন একটা যোগ করতে রিলিজ লাগা উচিত নয়।
  */
-class SalaryHead extends Model
+class SalaryHead extends Model implements MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;
@@ -69,8 +70,6 @@ class SalaryHead extends Model
      *
      * fixed — টাকার অঙ্ক যেমন লেখা আছে।
      * percent_of_basic — মূল বেতনের শতাংশ, তাই বেতন বাড়লে ভাতাও বাড়ে।
-     *
-     * @var list<string>
      */
     public const FIXED = 'fixed';
 

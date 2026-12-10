@@ -27,6 +27,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * টাকাটা কোথায় ঢুকল তা বলতেই হবে (account_id): কারও টিলে, নাকি ব্যাংকে।
  * না বললে "আজ কার হাতে কত আছে" প্রশ্নের উত্তর থাকত না, অথচ দিনশেষে ওই
  * প্রশ্নটাই সবচেয়ে বেশি করা হয়।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ *
+ * @property \Illuminate\Support\Carbon|null $instrument_date
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class Collection extends Model implements Drillable
 {
@@ -131,7 +136,7 @@ class Collection extends Model implements Drillable
         return $query->where(function (Builder $q) use ($term) {
             $q->where('document_no', 'like', "%{$term}%")
                 ->orWhere('instrument_no', 'like', "%{$term}%")
-                ->orWhereHas('customer', fn (Builder $c) => $c->search($term));
+                ->orWhereHas('customer', fn (Builder $c) => $c->scopes(['search' => [$term]]));
         });
     }
 

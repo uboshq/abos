@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * একটা পণ্যের এক মাসের বিক্রির লক্ষ্য (পরিমাণ আর টাকা) — [[ProductTargetService]] লেখে আর পড়ে।
  *
  * ⓘ অর্জন এখানে থাকে না; প্রতিবার বিলের লাইন থেকে গোনা হয়।
+ *
+ * @property \Illuminate\Support\Carbon $month
  */
 final class ProductTarget extends Model
 {

@@ -26,6 +26,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * বদলেছে সেটাও বলা যেত না।
  *
  * তাই সারিতে থাকে কেবল বদলগুলো, আর `parent` বলে কার উপর দাঁড়ানো।
+ *
+ * @property array<string, array<string, string>>|null $tokens
+ *
+ * @property \Illuminate\Support\Carbon|null $published_at
  */
 class LookSkin extends Model
 {

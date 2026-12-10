@@ -191,11 +191,11 @@ final class AFormLandsInTheBranchItWasOpenedInTest extends TestCase
         $this->as($this->clerk, $this->other->id);
 
         config(['abos.branch_pin.grace_until' => now()->addHour()->toIso8601String()]);
-        \Illuminate\Support\Facades\Log::spy();
+        $log = \Illuminate\Support\Facades\Log::spy();
         $this->from($this->voucherForm())->post(route('accounts.voucher.store', 'journal'), $this->journal('ছাড়ের ভিতরে'))->assertRedirect();
         $this->assertSame((int) $this->other->id, (int) $this->vouchers('ছাড়ের ভিতরে')->sole()->branch_id);
         // ⓘ পরীক্ষায় লগ নয় (ম্যাকের ডিস্ক), সতর্কতা পাতায় — লাইভে লগও
-        \Illuminate\Support\Facades\Log::shouldNotHaveReceived('warning', ['A form without its branch stamp was let through in the grace window', \Mockery::any()]);
+        $log->shouldNotHaveReceived('warning', ['A form without its branch stamp was let through in the grace window', \Mockery::any()]);
         $this->assertSame(__('core.branch_pin.unstamped', ['current' => $this->other->name()]), session(FormBranchPin::NOTICE), '⛔ ছাপহীন জমায় সতর্কতা নেই।');
 
         config(['abos.branch_pin.grace_until' => now()->subHour()->toIso8601String()]);

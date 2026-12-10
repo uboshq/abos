@@ -105,8 +105,8 @@ final class TheRequisitionTookTheReturnsNumberTest extends TestCase
             ->whereIn('document_no', [$legacy, $new])->pluck('document_no')->all();
         $this->assertEqualsCanonicalizing([$legacy, $new], $issued,
             '⛔ দুইটা নম্বরই আলাদা করে ইস্যু-খাতায় থাকার কথা।');
-        $this->assertSame(0, DB::table('issued_numbers')->where('company_id', $company->id)
-            ->select('document_no')->groupBy('document_no')->havingRaw('count(*) > 1')->get()->count(),
+        $this->assertFalse(DB::table('issued_numbers')->where('company_id', $company->id)
+            ->select('document_no')->groupBy('document_no')->havingRaw('count(*) > 1')->exists(),
             '⛔ একই নম্বর দুইবার ইস্যু হয়েছে।');
 
         $this->get(route('purchase.requisition.show', $old))

@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ চুক্তির মাসিক ভাড়া এখনকার দর; পুরনো মাসের দর এখান থেকে ([[RentalContract::rentFor()]]), তাই না-দেওয়া পুরনো মাস নিজের
  * দরে দেখায়। এক চুক্তিতে এক মাসে একটাই সারি — একই মাসে আবার বদলালে সেটাই হালনাগাদ।
+ *
+ * @property \Illuminate\Support\Carbon $effective_from
  */
 class RentalTerm extends Model
 {

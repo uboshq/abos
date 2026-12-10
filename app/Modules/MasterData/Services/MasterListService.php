@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\MasterData\Services;
 
+use App\Core\Contracts\MasterRecord;
 use App\Core\Contracts\ProvisionsCompany;
 use App\Core\Engines\Coding\CodeSuggester;
 use App\Core\Engines\Duplication\DuplicationEngine;
@@ -27,6 +28,7 @@ use App\Modules\MasterData\Models\VehicleType;
 use App\Modules\MasterData\Support\CodeConventions;
 use App\Modules\MasterData\Support\SalesReturnReasons;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -79,9 +81,10 @@ final class MasterListService implements ProvisionsCompany
     ) {}
 
     /**
-     * @param  class-string<Model>  $model
+     * @param  class-string<Model&MasterRecord>  $model
      * @param  array<string, mixed>  $data
      * @param  string  $kind  URL-এ যে নামে তালিকাটা চেনা যায় — `units`, `currencies`
+     * @return Model&MasterRecord
      */
     public function create(string $model, array $data, string $kind = ''): Model
     {
@@ -138,7 +141,7 @@ final class MasterListService implements ProvisionsCompany
                 unset($data['is_default']);
             }
 
-            $record = $model::create([
+            $record = $model::query()->create([
                 ...$data,
                 'code' => $code,
                 'is_active' => $data['is_active'] ?? true,
@@ -167,6 +170,7 @@ final class MasterListService implements ProvisionsCompany
     }
 
     /**
+     * @param  Model&MasterRecord  $record
      * @param  array<string, mixed>  $data
      */
     public function update(Model $record, array $data): Model
@@ -187,20 +191,20 @@ final class MasterListService implements ProvisionsCompany
              */
             $code = trim((string) ($data['code'] ?? '')) !== ''
                 ? trim((string) $data['code'])
-                : $record->code;
+                : $record->getAttribute('code');
 
             /*
              * ⛔ পক্ষের ধরন আর বিক্রির চ্যানেলের কোড একবার বসলে আর বদলায় না — কোডটাই তাদের চেনার নাম (মাস্টার লাইন-ধরে
              * নিরীক্ষা, ১৪ অক্টোবর ২০২৬)। ⓘ কোড পড়ে চলে নিয়ম: `DISTRIB` বদলালে [[PartyType::isDistributor()]] মিথ্যা হত আর "এক
              * পয়েন্টে একজন পরিবেশক" নীরবে বন্ধ; `VENDOR` বদলালে প্রিন্সিপালের তালিকা ভাঙত; চ্যানেলের কোডে ডিফল্টের সিঙ্ক চলে।
              */
-            if ($code !== $record->code && ($record instanceof PartyType || $record instanceof \App\Modules\MasterData\Models\SalesChannel)) {
+            if ($code !== $record->getAttribute('code') && ($record instanceof PartyType || $record instanceof \App\Modules\MasterData\Models\SalesChannel)) {
                 throw ValidationException::withMessages([
-                    'code' => __('master_data::validation.code_is_fixed', ['code' => $record->code]),
+                    'code' => __('master_data::validation.code_is_fixed', ['code' => $record->getAttribute('code')]),
                 ]);
             }
 
-            if ($code !== $record->code) {
+            if ($code !== $record->getAttribute('code')) {
                 $this->assertCodeIsFree($record::class, $code, $record->getKey());
             }
 
@@ -364,7 +368,7 @@ final class MasterListService implements ProvisionsCompany
 
         throw ValidationException::withMessages([
             $changed[0] => __('master_data::validation.used_field_frozen', [
-                'name' => (string) ($record->name_bn ?? '') !== '' ? $record->name_bn : $record->name_en,
+                'name' => (string) ($record->getAttribute('name_bn') ?? '') !== '' ? $record->getAttribute('name_bn') : $record->getAttribute('name_en'),
             ]),
         ]);
     }
@@ -530,7 +534,7 @@ final class MasterListService implements ProvisionsCompany
     }
 
     /**
-     * @param  class-string<Model>  $model
+     * @param  class-string<Model&MasterRecord>  $model
      */
     private function assertCodeIsFree(string $model, string $code, int|string|null $exceptId = null): void
     {
@@ -543,7 +547,9 @@ final class MasterListService implements ProvisionsCompany
         $taken = $model::query()
             ->where('code', $code)
             ->when($exceptId, fn ($q, $id) => $q->whereKeyNot($id))
-            ->withTrashed()
+            // মুছে ফেলা সারির কোডও দখলে — `withTrashed()`-এর হুবহু কাজ, কিন্তু যে তালিকা soft-delete করে না
+            // (ডকুমেন্টের তিন মাস্টার) সেখানেও চলে; তাই [[MasterRecord]] withTrashed-এর প্রতিশ্রুতি দেয় না
+            ->withoutGlobalScope(SoftDeletingScope::class)
             ->exists();
 
         if ($taken) {
@@ -936,10 +942,6 @@ final class MasterListService implements ProvisionsCompany
     }
 
     /**
-     * @param  class-string<Model>  $model
-     * @param  list<array{0:string,1:string,2:string,3:array<string,mixed>}>  $rows
-     */
-    /**
      * ⭐ কারণ কোডের আদি তালিকা — এক জায়গায়, ২৫ সেপ্টেম্বর ২০২৬।
      *
      * ── ⛔ কেন আলাদা পদ্ধতিতে সরানো হলো ──────────────────────────────
@@ -1131,6 +1133,10 @@ final class MasterListService implements ProvisionsCompany
         return $added;
     }
 
+    /**
+     * @param  class-string<Model&MasterRecord>  $model
+     * @param  list<array{0:string,1:string,2:string,3:array<string,mixed>}>  $rows
+     */
     private function seed(string $model, array $rows): int
     {
         if ($model::query()->exists()) {

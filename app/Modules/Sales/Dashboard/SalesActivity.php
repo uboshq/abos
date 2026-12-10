@@ -57,7 +57,7 @@ final class SalesActivity implements ContributesActivity
                  * কাজ — কিন্তু `trx_date` ধরলে সারিটা তিন দিন আগে
                  * চলে যেত আর তালিকায় কোনোদিন দেখা যেত না।
                  */
-                when: $invoice->updated_at ?? $invoice->created_at,
+                when: $invoice->updated_at ?? $invoice->created_at ?? now(),
                 title: $invoice->document_no.' · '.Money::format((string) $invoice->total, 2),
                 subtitle: $invoice->customer?->nameWithPoint() ?? '',
                 icon: 'receipt',
@@ -79,7 +79,7 @@ final class SalesActivity implements ContributesActivity
             ->limit($limit)
             ->get()
             ->map(fn (Collection $collection) => new Happening(
-                when: $collection->updated_at ?? $collection->created_at,
+                when: $collection->updated_at ?? $collection->created_at ?? now(),
                 title: $collection->document_no.' · '.__('sales::message.collected_amount', [
                     'amount' => Money::format((string) $collection->amount, 2),
                 ]),
@@ -111,7 +111,7 @@ final class SalesActivity implements ContributesActivity
             ->limit($limit)
             ->get()
             ->map(fn (SalesReturn $return) => new Happening(
-                when: $return->updated_at ?? $return->created_at,
+                when: $return->updated_at ?? $return->created_at ?? now(),
                 title: $return->document_no.' · '.__('sales::message.returned_amount', [
                     'amount' => Money::format((string) $return->total, 2),
                 ]),

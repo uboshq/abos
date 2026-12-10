@@ -57,7 +57,7 @@ final class EveryReportLeavesInEveryFormatWithATraceTest extends TestCase
         }
 
         $url = fn (string $format) => route('executive.report.show', ['slug' => 'profit-by-customer', 'export' => $format]);
-        $logged = ExportLog::query()->withoutGlobalScopes()->count();
+        $logged = (int) ExportLog::query()->withoutGlobalScopes()->max('id');
 
         $csv = $this->get($url('csv'))->assertOk()->getContent();
         $csvRows = array_values(array_filter(array_map('str_getcsv', preg_split('/\r?\n/', ltrim((string) $csv, "\u{FEFF}"))), fn ($r) => $r !== [null] && $r !== ['']));
@@ -87,7 +87,8 @@ final class EveryReportLeavesInEveryFormatWithATraceTest extends TestCase
         $this->assertSame($same($body), $same(array_map(fn (array $r) => array_values(array_map('strval', $r)), $json['rows'])), '⛔ JSON-এর সারি CSV-র সারি নয়।');
 
         // ⭐ তিনটা নামানো, তিনটা রপ্তানির খাতার সারি — এই রিপোর্টের নামে
-        $journal = ExportLog::query()->withoutGlobalScopes()->orderBy('id')->get()->slice($logged)->values();
+        // ⓘ শেষ চেনা id-র পরের সারি — `skip()` একা MySQL-এ "offset" লেখে limit ছাড়া, আর সেটা SQL-এর ভুল (1.5.6-এর পুরো রান, ৯ ডিসেম্বর ২০২৬)
+        $journal = ExportLog::query()->withoutGlobalScopes()->where('id', '>', $logged)->orderBy('id')->get();
         $this->assertCount(3, $journal, '⛔ প্রতিটা ফাইল রপ্তানির খাতায় ওঠেনি।');
         foreach ($journal as $entry) {
             $this->assertSame('executive.report.show', $entry->route);

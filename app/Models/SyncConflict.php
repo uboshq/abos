@@ -27,6 +27,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⚠️ **আর ঠিক এই কারণেই সারিটা দুই পাশের যোগফলের চেয়ে বেশি গোপন।**
  * তাই দেখার দরজায় সাধারণ মডিউল-অনুমতি নয়, অডিট-স্তরের অনুমতি — যিনি
  * অর্ডার দেখতে পান তিনি এই সারিটা দেখতে পাওয়ার কথা নয়।
+ *
+ * @property \Illuminate\Support\Carbon $detected_at
+ *
+ * @property \Illuminate\Support\Carbon|null $resolved_at
  */
 class SyncConflict extends Model
 {

@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⚠️ `account_no` ঢাকা (`encrypted`) — নিরীক্ষার খাতায় মান নয়, কেবল "ঢাকা" লেখা হয়।
  *
  * @property string $account_no
+ *
+ * @property \Illuminate\Support\Carbon|null $signed_at
+ * @property \Illuminate\Support\Carbon|null $decided_at
  */
 class SupplierBankDetail extends Model
 {

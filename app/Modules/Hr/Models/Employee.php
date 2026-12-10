@@ -11,6 +11,7 @@ use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Concerns\SharedAcrossCompaniesWhenAsked;
 use App\Core\Contracts\Drillable;
+use App\Core\Contracts\MasterRecord;
 use App\Core\Security\FieldSecurity;
 use App\Models\Attachment;
 use App\Models\Branch;
@@ -33,8 +34,12 @@ use Illuminate\Support\Carbon;
  * গুদামের শ্রমিকের সিস্টেমে ঢোকার দরকার নেই, অথচ তার বেতন হয়। মালিকের
  * অ্যাকাউন্ট আছে, বেতন নেই। দুইটাকে এক টেবিলে মেলালে হয় শ্রমিকদের ভুয়া
  * লগইন বানাতে হত, নয় তাদের বেতন সিস্টেমের বাইরে থাকত।
+ *
+ * @property \Illuminate\Support\Carbon|null $joining_date   ⓘ ঘরটা NOT NULL, কিন্তু নতুন (এখনো না-রাখা) কর্মীর ফর্মে খালি
+ * @property \Illuminate\Support\Carbon|null $leaving_date
+ * @property \Illuminate\Support\Carbon|null $date_of_birth
  */
-class Employee extends Model implements Drillable
+class Employee extends Model implements Drillable, MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

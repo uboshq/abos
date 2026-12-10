@@ -98,7 +98,7 @@ class SupplierTest extends TestCase
 
     public function test_a_bin_is_optional_until_the_setting_says_otherwise(): void
     {
-        $this->assertNotNull($this->make());
+        $this->assertModelExists($this->make());
 
         app(SettingsService::class)->set('supplier.require_bin', true);
 

@@ -22,6 +22,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ঠিক ওই জোড়াটাই লাগে: "কত ডিটারজেন্টের বিপরীতে কত বালতি"।
  *
  * পরিমাণটা ফ্রি ভাণ্ডার থেকে কাটে, বিক্রির মজুদ থেকে নয়।
+ *
+ * @property numeric-string|null $entered_qty   ⓘ HasEnteredPack পড়ে (decimal:4)
+ * @property int|null $entered_unit_id
  */
 class DeliveryChallanGiftLine extends Model
 {

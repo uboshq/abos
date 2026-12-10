@@ -23,6 +23,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * company_id নেই — বাবার আছে। সন্তান-টেবিলে আলাদা করে রাখলে দুইটা একদিন
  * আলাদা হয়ে যেতে পারত।
+ *
+ * @property numeric-string|null $entered_qty   ⓘ HasEnteredPack পড়ে (decimal:4)
+ * @property int|null $entered_unit_id
  */
 class PurchaseOrderLine extends Model
 {

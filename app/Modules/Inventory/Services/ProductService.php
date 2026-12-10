@@ -295,7 +295,7 @@ final class ProductService
         foreach (['purchase_price', 'sale_price', 'reorder_level'] as $field) {
             $value = $data[$field] ?? 0;
 
-            if ($value !== null && $value !== '' && bccomp((string) $value, '0', 4) < 0) {
+            if ($value !== '' && bccomp((string) $value, '0', 4) < 0) {
                 throw ValidationException::withMessages([
                     $field => __('inventory::validation.not_negative', [
                         'field' => __('inventory::field.'.$field),

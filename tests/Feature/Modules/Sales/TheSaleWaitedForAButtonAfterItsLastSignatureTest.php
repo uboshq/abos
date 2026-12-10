@@ -125,7 +125,7 @@ final class TheSaleWaitedForAButtonAfterItsLastSignatureTest extends TestCase
         $approvals = $this->approvalsOf($invoice);
         $this->assertCount(2, $approvals, 'দৃশ্যটাই বানানো যায়নি — দুইটা সই চাওয়ার কথা।');
 
-        Log::spy();
+        $log = Log::spy();
 
         $this->sign([$approvals[0]]);
 
@@ -136,7 +136,7 @@ final class TheSaleWaitedForAButtonAfterItsLastSignatureTest extends TestCase
          * ⚠️ অপেক্ষা না দেখে সোজা শেষ করতে গেলে ভিতরের পাহারা থামাত ঠিকই, কিন্তু
          * প্রতিটা আংশিক সইয়ে লগে *"সই-হওয়া বিক্রি শেষ হয়নি"* উঠত — মিথ্যা শোরগোল।
          */
-        Log::shouldNotHaveReceived('warning', ['A signed counter sale was not finished automatically', \Mockery::any()]);
+        $log->shouldNotHaveReceived('warning', ['A signed counter sale was not finished automatically', \Mockery::any()]);
         $this->assertSame($floor, $this->floor(), 'সই বাকি থাকতেই মাল বেরিয়েছে।');
         $this->assertCount(2, $this->draftDeposits($invoice), 'অর্ধেক জমা খাতায় উঠে গেছে।');
 
@@ -157,11 +157,11 @@ final class TheSaleWaitedForAButtonAfterItsLastSignatureTest extends TestCase
         $this->flow('sales', 'challan');
         $invoice = $this->hold([$this->bank('1000')]);
 
-        Log::spy();
+        $log = Log::spy();
         $this->sign($this->approvalsOf($invoice));
 
         $this->assertSame('draft', $invoice->fresh()->status, 'চালানের সই ছাড়াই বিক্রি শেষ হয়ে গেছে।');
-        Log::shouldNotHaveReceived('warning', ['A signed counter sale was not finished automatically', \Mockery::any()]);
+        $log->shouldNotHaveReceived('warning', ['A signed counter sale was not finished automatically', \Mockery::any()]);
 
         $challan = $this->challanOf($invoice);
         $pending = Approval::query()

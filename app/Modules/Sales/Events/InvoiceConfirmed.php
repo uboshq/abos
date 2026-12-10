@@ -42,7 +42,7 @@ final class InvoiceConfirmed extends DomainEvent
             payload: [
                 'document_no' => (string) $invoice->document_no,
                 'total' => (string) $invoice->total,
-                'trx_date' => (string) $invoice->trx_date?->toDateString(),
+                'trx_date' => (string) $invoice->trx_date->toDateString(),
             ],
         );
     }

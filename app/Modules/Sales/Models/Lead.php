@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * "একবার কথা হয়েছিল" দোকানকে গ্রাহক বানালে গ্রাহক তালিকা অর্ধেক ভূত
  * হত, আর বকেয়া-তালিকা ও ডিলার-গোনা ভুল বলত। ⓘ তাই লিড আলাদা, আর
  * গ্রাহক হয় কেবল একবার, [[LeadService::convert()]] দিয়ে।
+ *
+ * @property \Illuminate\Support\Carbon|null $converted_at
  */
 class Lead extends Model
 {

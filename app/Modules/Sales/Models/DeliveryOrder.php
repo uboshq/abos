@@ -27,6 +27,14 @@ use Illuminate\Validation\ValidationException;
  *
  * ⓘ `created_by_customer_id` থাকলে ডিলার নিজে লিখেছেন (পোর্টাল/অ্যাপ) — তিনি কেবল নিজেরটা দেখেন ও বদলান।
  * ⓘ `accounts_*` কেবল abos-86-এর সেবা লেখে; `sales_invoice_id` কেবল abos-bb-র।
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $deliver_on
+ * @property \Illuminate\Support\Carbon|null $submitted_at
+ * @property \Illuminate\Support\Carbon|null $approved_at
+ * @property \Illuminate\Support\Carbon|null $accounts_held_at
+ * @property \Illuminate\Support\Carbon|null $accounts_checked_at
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class DeliveryOrder extends Model implements CounterSaleSource
 {

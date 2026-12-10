@@ -79,7 +79,7 @@ final class ThePhoneReadsAndSignsTheNoticeBoardTest extends TestCase
         $this->phone('POST', '/api/v1/notices/'.$notice->public_id.'/acknowledge')->assertOk()->assertJsonPath('data.standing', 'acknowledged');
 
         $ack = NoticeAck::query()->where('notice_id', $notice->id)->where('user_id', $this->owner->id)->sole();
-        $this->assertNotNull($ack->acknowledged_at);
+        $this->assertNotNull($ack->getRawOriginal('acknowledged_at'));
         $row = collect($this->phone('GET', '/api/v1/notices')->json('data'))->firstWhere('id', $notice->public_id);
         $this->assertSame('acknowledged', $row['standing'], '⛔ সই দেওয়ার পরেও তালিকা "সই বাকি" বলছে।');
     }

@@ -167,7 +167,7 @@ final class ModuleDefinition
          * ঘোষণা করে বলেই [[DuplicationRegistry]] নিজে থেকে জেনে যায়,
          * আর একটা গার্ড দাবি করতে পারে নাম-ওয়ালা প্রতিটা মাস্টার ঘোষিত।
          *
-         * @var list<array{model: class-string, name: list<string>, phone?: list<string>}>
+         * @var list<array{model: class-string, name: array<array-key, string>, phone?: array<array-key, string>}>
          */
         public readonly array $duplicates,
         /** @var list<array{key: string, label: string, type: string, default: mixed, group?: string}> */
@@ -186,7 +186,7 @@ final class ModuleDefinition
          * কোর কোনো মডিউলের নাম জানে না, তাই হোম পর্দার সংখ্যাগুলো
          * মডিউলের দিক থেকেই আসে (সেকশন ১৯.৭)।
          *
-         * @var list<class-string>
+         * @var list<class-string<DashboardWidgets>>
          */
         public readonly array $widgets,
 
@@ -222,7 +222,7 @@ final class ModuleDefinition
          * ক্লাসের সারি কোন চাবির পেছনে — অর্থাৎ প্রতিটা মডিউলের নাম
          * (সেকশন ১৯.৭)।
          *
-         * @var list<class-string>
+         * @var list<class-string<ContributesActivity>>  ⓘ [[validateActivity()]] যা ফেরত দেয়
          */
         public readonly array $activity,
 
@@ -853,7 +853,7 @@ final class ModuleDefinition
     }
 
     /**
-     * @param  list<mixed>  $widgets
+     * @param  array<mixed>  $widgets
      * @return list<class-string<WidgetSummary>>
      */
     /**
@@ -1102,7 +1102,7 @@ final class ModuleDefinition
      * **সবার কাছে লুকানো**, আর কেউ অভিযোগ করে না; ভুল ক্লাসের নাম
      * মানে পাহারাটা কোনোদিন চলেই না, আর সেটাও নীরব।
      *
-     * @param  array<string, mixed>  $fields
+     * @param  array<array-key, mixed>  $fields
      * @param  list<string>  $permissions
      * @return array<class-string, array<string, string>>
      */
@@ -1155,7 +1155,7 @@ final class ModuleDefinition
      * ইংরেজি অতীত কাল এতে ধরা পড়বে না, কিন্তু ভুলগুলোর প্রায় সবই ধরা
      * পড়ে — আর যেটা পড়ে না, সেটা অন্তত ইচ্ছাকৃত।
      *
-     * @param  list<mixed>  $events
+     * @param  array<mixed>  $events
      * @return list<class-string<DomainEvent>>
      */
     /**
@@ -1168,7 +1168,7 @@ final class ModuleDefinition
      *   ⚠️ বাস্তবায়ন চুক্তিটা মানে না → কনটেইনার খুশি, কিন্তু প্রথম
      *      পদ্ধতি-কলে TypeError — আর সেটা ঘটত রোজকার কোনো কাজের মাঝে
      *
-     * @param  array<string, mixed>  $bindings
+     * @param  array<array-key, mixed>  $bindings
      * @return array<class-string, class-string>
      */
     private static function validateBindings(array $bindings, string $path): array
@@ -1237,7 +1237,7 @@ final class ModuleDefinition
      * কিছুই ঘটত না, আর কোথাও কোনো ভুলের বার্তা আসত না — অনুপস্থিত
      * প্রতিক্রিয়ার অনুপস্থিতি কেউ খেয়াল করে না।
      *
-     * @param  array<string, mixed>  $listeners
+     * @param  array<array-key, mixed>  $listeners
      * @return array<class-string<DomainEvent>, list<class-string>>
      */
     private static function validateListeners(array $listeners, string $path): array
@@ -1281,7 +1281,7 @@ final class ModuleDefinition
      * ওটা চাইত সে "No metric declared" পেত — বুট-টাইমের ভুল, ব্যবহারের
      * সময় নয়।
      *
-     * @param  list<mixed>  $metrics
+     * @param  array<mixed>  $metrics
      * @return list<class-string<ProvidesMetrics>>
      */
     /**
@@ -1340,7 +1340,7 @@ final class ModuleDefinition
      * ভুল নাম ধরা না পড়লে ওই মডিউলের ঘটনাগুলো কোনোদিন তালিকায় আসত
      * না, আর অনুপস্থিত একটা সারির অনুপস্থিতি কেউ খেয়াল করে না।
      *
-     * @param  list<mixed>  $providers
+     * @param  array<mixed>  $providers
      * @return list<class-string<ContributesActivity>>
      */
     private static function validateActivity(array $providers, string $path): array
@@ -1369,7 +1369,7 @@ final class ModuleDefinition
      * সবুজ" দেখাত — আর একটা যাচাই না-চলা আর তার পাশ করা পর্দায়
      * দেখতে হুবহু এক।
      *
-     * @param  list<mixed>  $checks
+     * @param  array<mixed>  $checks
      * @return list<class-string<ChecksItsOwnBooks>>
      */
     private static function validateIntegrity(array $checks, string $path): array
@@ -1397,7 +1397,7 @@ final class ModuleDefinition
      * ভুল নাম ধরা না পড়লে সারিটা কোনোদিন বসত না, আর অনুপস্থিত একটা
      * সারির অনুপস্থিতি কেউ খেয়াল করে না।
      *
-     * @param  list<mixed>  $facts
+     * @param  array<mixed>  $facts
      * @return list<class-string<ContributesFacts>>
      */
     private static function validateFacts(array $facts, string $path): array
@@ -1426,7 +1426,7 @@ final class ModuleDefinition
      * ভিত্তি সারিগুলো ছাড়া — আর সেটা টের পাওয়া যেত অনেক পরে, প্রথম
      * লেনদেন লিখতে গিয়ে।
      *
-     * @param  list<mixed>  $provisions
+     * @param  array<mixed>  $provisions
      * @return list<class-string<ProvisionsCompany>>
      */
     /**
@@ -1547,7 +1547,7 @@ final class ModuleDefinition
      * যেটা কোনো রিপোর্ট চেনে না। **বকেয়াটা তখন কোথাও দেখা যেত না**,
      * অথচ ভাউচারটা দেখতে ঠিকই থাকত।
      *
-     * @param  array<string, mixed>  $parties
+     * @param  array<array-key, mixed>  $parties
      * @param  array<string, mixed>  $drillSources
      * @return array<string, string>
      */
@@ -1598,7 +1598,7 @@ final class ModuleDefinition
      * যেত, ঘর বানানোও যেত — শুধু কোনো ফর্মে কোনোদিন দেখা যেত না।
      * আর ব্যবহারকারী ভাবতেন ব্যবস্থাটাই কাজ করে না।
      *
-     * @param  list<mixed>  $entities
+     * @param  array<mixed>  $entities
      * @param  array<string, mixed>  $drillSources
      * @return list<string>
      */
@@ -1708,7 +1708,7 @@ final class ModuleDefinition
      * নাম এখানে এলে বুট ভাঙে — আর সেটাই ঠিক, কারণ মডিউল কেবল নিজের অনুমতি
      * কোনো রোলকে দেয় (§১৯.৭)। ভুলটা টেস্টে নয়, শুরুতেই ধরা পড়ুক।
      *
-     * @param  array<string, mixed>  $templates
+     * @param  array<array-key, mixed>  $templates
      * @param  list<string>  $permissions  এই মডিউলের ঘোষিত অনুমতি
      * @return array<string, list<string>>
      */
@@ -1755,9 +1755,9 @@ final class ModuleDefinition
      * চলে না (কোয়েরি চালাবে, তখনো ডাটাবেজ প্রসঙ্গ নেই)। তাই এখানে
      * কেবল ক্লাস ও চুক্তি, আর অনুমতির মিলটা DashboardTest ধরে।
      *
-     * @param  list<mixed>  $widgets
-     * @param  list<mixed>  $permissions
-     * @return list<class-string>
+     * @param  array<mixed>  $widgets
+     * @param  array<mixed>  $permissions
+     * @return list<class-string<DashboardWidgets>>
      */
     private static function validateWidgets(array $widgets, array $permissions, string $path): array
     {
@@ -1791,7 +1791,7 @@ final class ModuleDefinition
      * ভুল ক্লাসের নাম বা পদ্ধতি না থাকা ধরা না পড়লে রিপোর্টগুলো নীরবে
      * অনুপস্থিত থাকত, আর কেউ খুঁজতে গিয়ে বুঝত মেনুতে আছে কিন্তু খোলে না।
      *
-     * @param  list<mixed>  $reports
+     * @param  array<mixed>  $reports
      * @return list<class-string>
      */
     private static function validateReports(array $reports, string $path): array
@@ -1821,7 +1821,7 @@ final class ModuleDefinition
      * কিছু না-করা হয়ে নয়।
      *
      * @param  array<int, mixed>  $duplicates
-     * @return list<array{model: class-string, name: list<string>, phone?: list<string>}>
+     * @return list<array{model: class-string, name: array<array-key, string>, phone?: array<array-key, string>}>
      */
     private static function validateDuplicates(array $duplicates, string $path): array
     {

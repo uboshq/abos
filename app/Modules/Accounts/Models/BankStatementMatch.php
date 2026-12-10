@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ ৳১,০০,০০০-এর এক ব্যাংক-সারি = RCV-0537 (৳৫০,০০০) + RCV-0538 (৳৫০,০০০)। ⛔ এক খাতার সারি একবারই (unique);
  * দলের মোট = ব্যাংক-সারির অঙ্ক, হুবহু ([[\App\Modules\Accounts\Services\BankStatementService::matchBooks()]])।
+ *
+ * @property \Illuminate\Support\Carbon|null $matched_at
  */
 class BankStatementMatch extends Model
 {

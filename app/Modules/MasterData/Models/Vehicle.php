@@ -10,6 +10,7 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Contracts\Drillable;
+use App\Core\Contracts\MasterRecord;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -24,7 +25,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * গাড়ি কখনো মোছা হয় না, নিষ্ক্রিয় হয় — পুরনো চালানে গাড়িটার নাম
  * থাকতে হবে, নাহলে "কোন গাড়িতে গিয়েছিল" প্রশ্নের উত্তর হারায়।
  */
-class Vehicle extends Model implements Drillable
+class Vehicle extends Model implements Drillable, MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

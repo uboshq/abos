@@ -231,7 +231,7 @@ class EveryPortalScreenAsksTheNarrowPathTest extends TestCase
     {
         $actions = [];
 
-        foreach (Router::getRoutes() as $route) {
+        foreach (Router::getRoutes()->getRoutes() as $route) {
             if (! $this->isBehindThePortalDoor($route)) {
                 continue;
             }

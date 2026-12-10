@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Core\Services;
 
-use App\Core\Engines\Drill\DrillResolver;
 use App\Core\Module\ModuleRegistry;
 use App\Models\CustomField;
 use App\Models\CustomFieldValue;
@@ -30,7 +29,6 @@ class CustomFieldService
 
     public function __construct(
         private readonly ModuleRegistry $modules,
-        private readonly DrillResolver $drill,
     ) {}
 
     /**
@@ -125,7 +123,7 @@ class CustomFieldService
                         'entity_id' => $record->getKey(),
                     ],
                     [
-                        'company_id' => $record->company_id,
+                        'company_id' => $record->getAttribute('company_id'),
                         'entity' => $entity,
                         'value' => $value,
                     ],
@@ -214,6 +212,7 @@ class CustomFieldService
             ]);
         }
 
-        return $record::drillSourceType();
+        // ⓘ উদাহরণ ধরে ডাকা — method_exists কেবল উদাহরণের পদ্ধতি চেনে (পাঁচটা মডেলে drillSourceType আছে, Drillable নাম নেই)
+        return (string) $record->drillSourceType();
     }
 }

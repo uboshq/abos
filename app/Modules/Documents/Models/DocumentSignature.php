@@ -16,6 +16,8 @@ use RuntimeException;
  * একটা সই — কে, কবে, কোন স্তরে, কোন ভার্সনের কোন SHA-256-এ (§১১; চতুর্থ ধাপ, ৯ অক্টোবর ২০২৬)।
  *
  * ⛔ সই কখনো বদলায় না, মোছেও না — ভার্সনের মতোই ([[DocumentVersion]])।
+ *
+ * @property \Illuminate\Support\Carbon $signed_at
  */
 class DocumentSignature extends Model
 {

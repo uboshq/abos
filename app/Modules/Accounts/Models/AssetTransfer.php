@@ -24,6 +24,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⛔ ঠিক ঐ ফাঁদে সম্পদের **বিদায়** পড়েছিল (২০ সেপ্টেম্বর ২০২৬) — আর
  * ফলটা ছিল নীরব: বিক্রির টাকা খাতায় উঠত না। ⭐ নিজের সারি মানে নিজের
  * আইডি, তাই প্রতিটা স্থানান্তরের নিজের চাবি।
+ *
+ * @property \Illuminate\Support\Carbon $moved_on
  */
 class AssetTransfer extends Model implements Drillable
 {

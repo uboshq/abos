@@ -51,9 +51,12 @@ class EveryPolicyRuleIsActuallyReachedTest extends TestCase
      * হলে সিদ্ধান্তটা একবার অন্তত ভাবতে হয়, আর পরেরজন সব ব্যতিক্রম
      * এক জায়গায় পড়তে পারেন।
      *
-     * @var array<string, string> 'ShortPolicyName::ability' => কারণ
+     * @return array<string, string> 'ShortPolicyName::ability' => কারণ
      */
-    private const UNREACHED_ON_PURPOSE = [];
+    private static function unreachedOnPurpose(): array
+    {
+        return [];
+    }
 
     /**
      * যে নীতিগুলো রুট থেকে নয়, কাগজপত্রের ঘর থেকে পৌঁছায় — কারণসহ।
@@ -124,7 +127,7 @@ class EveryPolicyRuleIsActuallyReachedTest extends TestCase
             $short = class_basename($policy);
 
             foreach ($this->abilitiesOf($policy) as $ability) {
-                if (array_key_exists($short.'::'.$ability, self::UNREACHED_ON_PURPOSE)) {
+                if (array_key_exists($short.'::'.$ability, self::unreachedOnPurpose())) {
                     continue;
                 }
 
@@ -348,7 +351,7 @@ class EveryPolicyRuleIsActuallyReachedTest extends TestCase
     {
         $asked = [];
 
-        foreach (Route::getRoutes() as $route) {
+        foreach (Route::getRoutes()->getRoutes() as $route) {
             $bindings = $this->modelsBoundTo($route);
 
             foreach ($route->gatherMiddleware() as $middleware) {

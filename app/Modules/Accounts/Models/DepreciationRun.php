@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * ⓘ খাতায় একটা দাখিলা, ভেতরে প্রতিটা সম্পদের নিজের অবচয়ের সারি ([[DepreciationEntry]]) — খাতা পড়েন হিসাবরক্ষক,
  * সম্পদের পাতা পড়েন মালিক; দুইজনেই একই অঙ্ক দেখেন।
+ *
+ * @property \Illuminate\Support\Carbon $period_end
  */
 class DepreciationRun extends Model implements Drillable
 {
@@ -65,7 +67,7 @@ class DepreciationRun extends Model implements Drillable
 
     public function drillLabel(): string
     {
-        return __('accounts::asset.run_label', ['month' => $this->period_end?->format('M Y')]);
+        return __('accounts::asset.run_label', ['month' => $this->period_end->format('M Y')]);
     }
 
     public function drillRoute(): array

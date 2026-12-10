@@ -318,7 +318,7 @@ class MoneyOnTheRoadTest extends TestCase
             ->selectRaw('COALESCE(SUM(debit), 0) as d, COALESCE(SUM(credit), 0) as c')
             ->first();
 
-        $this->assertSame(0, bccomp((string) $row->d, (string) $row->c, 4),
-            "{$when}: ডেবিট {$row->d}, ক্রেডিট {$row->c} — মিলছে না।");
+        $this->assertSame(0, bccomp((string) $row->getAttribute('d'), (string) $row->getAttribute('c'), 4),
+            "{$when}: ডেবিট {$row->getAttribute('d')}, ক্রেডিট {$row->getAttribute('c')} — মিলছে না।");
     }
 }

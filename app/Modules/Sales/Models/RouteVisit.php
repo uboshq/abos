@@ -21,6 +21,9 @@ use Illuminate\Support\Carbon;
  * হাতবদলের ইতিহাস থাকে (মালিকের উত্তর ৫, ২৬ সেপ্টেম্বর) — "মার্চে কে
  * যেতেন" প্রশ্নের উত্তর এই সারিগুলোই। তাই শেষ হলে `effective_to` বসে,
  * সারি থাকে; আর কে কবে বদলাল তা অডিটে।
+ *
+ * @property \Illuminate\Support\Carbon $effective_from
+ * @property \Illuminate\Support\Carbon|null $effective_to
  */
 class RouteVisit extends Model
 {

@@ -27,6 +27,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * কিন্তু দাবিটা **লেখা থাকে**, তারিখসহ — আর সেটাই পুরো পার্থক্য।
  * হোয়াটসঅ্যাপের ছবি হারিয়ে যায়, সারি হারায় না।
+ *
+ * @property \Illuminate\Support\Carbon $claimed_on
+ * @property \Illuminate\Support\Carbon|null $decided_at
  */
 class DepositClaim extends Model
 {

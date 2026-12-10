@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ টাকা খাতায় থাকে ভাউচারে (Dr ৫৩১০ সুদ খরচ / Cr ২১৫০ প্রদেয় সুদ), আর পরের মাসের প্রথম দিনে উল্টো ভাউচারে ফেরে;
  * এই সারি কেবল বলে কোন মাস, কত দিন, কোন জেরে, কত — যাতে একই মাস দুবার না বসে।
+ *
+ * @property \Illuminate\Support\Carbon $for_month
  */
 class InterestAccrual extends Model
 {

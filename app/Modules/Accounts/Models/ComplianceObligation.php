@@ -18,6 +18,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ বসায় [[ComplianceObligations]]; কোন কাগজ থেকে এল তা `source_type` + `source_id` (+ পড়ার জন্য `source_no`)। খোলা = করা হয়নি আর
  * বাতিলও নয়; সময় পেরোনো = খোলা আর শেষ তারিখ আজকের আগে।
+ *
+ * @property \Illuminate\Support\Carbon $due_on
+ * @property \Illuminate\Support\Carbon|null $done_at
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class ComplianceObligation extends Model
 {
@@ -79,6 +83,6 @@ class ComplianceObligation extends Model
 
     public function isOverdue(): bool
     {
-        return $this->isOpen() && $this->due_on !== null && $this->due_on->lt(now()->startOfDay());
+        return $this->isOpen() && $this->due_on->lt(now()->startOfDay());
     }
 }

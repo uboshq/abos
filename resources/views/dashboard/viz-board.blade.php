@@ -55,13 +55,7 @@
                               প্রতিটা ঘর আগের মতোই নিজের উৎসের লিংক; অঙ্ক, তুলনা আর ব্যাখ্যা একবারই — কিছু হারায় না।
                         --}}
                         @php
-                            $kpiItems = $card['data']['items'] ?? [];
-                            $kpiTop = [];
-                            foreach ($kpiItems as $it) {
-                                if (in_array($it['unit'] ?? 'text', ['money', 'count'], true)) {
-                                    $kpiTop[$it['unit']] = max($kpiTop[$it['unit']] ?? 0.0, abs((float) $it['num']));
-                                }
-                            }
+                            $kpiItems = \App\Core\Dashboard\Viz\Svg::kpiMarks($card['data']['items'] ?? []);
                         @endphp
                         <div class="viz-kpis viz-kpichart" data-viz-kpichart role="group" aria-label="{{ $card['title'] }}">
                             @foreach ($kpiItems as $item)
@@ -73,10 +67,9 @@
                                 <{{ $tag }} @if ($item['href'] !== '') href="{{ $item['href'] }}" @endif class="viz-kpi viz-kpi-{{ $unit }}" data-viz-kpi data-stat title="{{ $item['hint'] }}">
                                     <span class="viz-kpi-label">{{ $item['label'] }}</span>
                                     @if ($unit === 'pct')
-                                        <span class="viz-kpi-gauge" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="viz-kpi-track"></circle><circle cx="22" cy="22" r="18" class="viz-kpi-arc" style="stroke: {{ $tint }}; stroke-dasharray: {{ round(max(0, min(100, (float) $item['num'])) / 100 * 113.1, 1) }} 113.1"></circle></svg></span>
+                                        <span class="viz-kpi-gauge" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="viz-kpi-track"></circle><circle cx="22" cy="22" r="18" class="viz-kpi-arc" style="stroke: {{ $tint }}; stroke-dasharray: {{ $item['arc'] }} 113.1"></circle></svg></span>
                                     @elseif ($unit === 'money' || $unit === 'count')
-                                        @php $top = $kpiTop[$unit] ?? 0.0; @endphp
-                                        <span class="viz-kpi-bar" aria-hidden="true"><i style="width: {{ $top > 0 && (float) $item['num'] != 0.0 ? max(3, round(abs((float) $item['num']) / $top * 100, 1)) : 0 }}%; background: {{ $tint }}"></i></span>
+                                        <span class="viz-kpi-bar" aria-hidden="true"><i style="width: {{ $item['bar'] }}%; background: {{ $tint }}"></i></span>
                                     @endif
                                     <span class="viz-kpi-value num">@if ($unit === 'text')<i aria-hidden="true" style="background: {{ $tint }}"></i>@endif{{ $item['value'] }}</span>
                                     <span @class(['viz-kpi-note', 'is-up' => $item['up'] === true, 'is-down' => $item['up'] === false])>{{ $item['note'] }}</span>

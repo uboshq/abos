@@ -1223,7 +1223,7 @@ final class ApprovalEngine
 
             $levels = [];
 
-            foreach ($flow?->steps ?? [] as $step) {
+            foreach ($flow->steps ?? [] as $step) {
                 $target = $sla->escalationTarget($step);
 
                 if ($target === null) {
@@ -1963,7 +1963,7 @@ final class ApprovalEngine
     {
         $names = [];
 
-        foreach ($this->flowOf($approval)?->steps ?? [] as $step) {
+        foreach ($this->flowOf($approval)->steps ?? [] as $step) {
             if (($step->step_name ?? '') === '') {
                 continue;
             }

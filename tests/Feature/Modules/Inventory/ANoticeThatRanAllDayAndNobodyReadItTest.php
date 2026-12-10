@@ -172,9 +172,9 @@ class ANoticeThatRanAllDayAndNobodyReadItTest extends TestCase
         $menu = app(MenuBuilder::class)->forUser($this->owner);
 
         foreach ($menu as $module) {
-            foreach ($module['groups'] ?? [] as $rows) {
+            foreach ($module['groups'] as $rows) {
                 foreach ($rows as $row) {
-                    if (($row['route'] ?? null) === 'inventory.stock.placement') {
+                    if ($row['route'] === 'inventory.stock.placement') {
                         return $row;
                     }
                 }

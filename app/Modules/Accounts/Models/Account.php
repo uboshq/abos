@@ -645,6 +645,8 @@ class Account extends Model implements Drillable, IsAMasterRecord
      */
     private function gather(?\Illuminate\Support\Collection $pool): Collection
     {
+        // ⓘ $this-এর ধরন self-ই (PHPStan-এর Collection অপরিবর্তনীয়, তাই নাম ধরে বলা)
+        /** @var Collection<int, self> $all */
         $all = new Collection([$this]);
 
         $children = $pool === null
@@ -668,7 +670,7 @@ class Account extends Model implements Drillable, IsAMasterRecord
         $running = new RunningBalance($opening);
 
         foreach ($entries as $entry) {
-            $entry->running_balance = $running->add($entry->debit, $entry->credit);
+            $entry->setAttribute('running_balance', $running->add($entry->debit, $entry->credit));
         }
     }
 

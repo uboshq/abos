@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⓘ জন্ম রওনার মুহূর্তে, নিজে ([[GatePassService::issueFor()]]); তারপর কেবল দেখা আর ছাপা।
  * ⛔ বদলানো যায় না — কেবল বাতিল, কারণসহ, আর বাতিলটাও নিরীক্ষায় ([[IsAudited]])।
+ *
+ * @property \Illuminate\Support\Carbon $issued_at
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class GatePass extends Model
 {
@@ -117,7 +120,7 @@ class GatePass extends Model
                 // ⭐ বিক্রির নম্বরেও (S-0154) — নতুন কাগজের নিজের নম্বর INV-/CHA-/GP-0154, বিক্রিরটা `sale_no`-তে (৬ অক্টোবর ২০২৬)
                 ->orWhere('sale_no', 'like', "%{$term}%")
                 ->orWhere('vehicle_no', 'like', "%{$term}%")
-                ->orWhereHas('challan', fn (Builder $c) => $c->search($term));
+                ->orWhereHas('challan', fn (Builder $c) => $c->scopes(['search' => [$term]]));
         });
     }
 }

@@ -29,6 +29,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * ── ব্যালেন্সের চিহ্ন কী বলে ─────────────────────────────────────────
  * ধনাত্মক — টাকাটা বাইরে আছে, তিনি ডিপোকে ফেরত দেবেন।
  * ঋণাত্মক — ডিপো তাঁর কাছে ধার নিয়েছে।
+ *
+ * @property \Illuminate\Support\Carbon|null $due_on
+ * @property \Illuminate\Support\Carbon|null $next_due_on
  */
 class HandLoanAccount extends Model implements Drillable
 {

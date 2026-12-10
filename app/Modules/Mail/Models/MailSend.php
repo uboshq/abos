@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ⭐ ABOS থেকে পাঠানো একটা মেইলের খাতা (মালিকের অডিট নির্দেশ, ২৬ নভেম্বর ২০২৬): কে, কোন ঠিকানা থেকে, কাকে, কোন বিষয়ে, সাথে কোন কাগজ।
  * ⛔ মেইলের লেখা এখানে নেই — কেবল কাজের বিবরণ। সারিটা কখনো বদলায় না, মোছে না।
  * ⓘ কাগজের পাতায় "মেইলে পাঠানো" — `paper_type` + `paper_id` ধরে ([[MailSends::forPaper]])।
+ *
+ * @property \Illuminate\Support\Carbon $sent_at
  */
 class MailSend extends Model
 {

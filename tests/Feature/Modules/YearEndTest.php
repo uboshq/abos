@@ -216,7 +216,7 @@ class YearEndTest extends TestCase
 
         $newYear = $this->service()->close($this->year);
 
-        $this->assertNotNull($newYear);
+        $this->assertModelExists($newYear);
 
         $lines = LedgerEntry::query()
             ->where('source_type', YearEndService::CLOSE_SOURCE)
@@ -252,7 +252,7 @@ class YearEndTest extends TestCase
             ->selectRaw('SUM(debit) as d, SUM(credit) as c')
             ->first();
 
-        $this->assertSame(0, bccomp((string) $row->d, (string) $row->c, 4), 'ট্রায়াল ব্যালেন্স মেলে না।');
+        $this->assertSame(0, bccomp((string) $row->getAttribute('d'), (string) $row->getAttribute('c'), 4), 'ট্রায়াল ব্যালেন্স মেলে না।');
     }
 
     // ── পক্ষভিত্তিক বকেয়া প্রতি পক্ষে টানা হয় ─────────────────────────
@@ -271,7 +271,7 @@ class YearEndTest extends TestCase
 
         $newYear = $this->service()->close($this->year);
 
-        $this->assertNotNull($newYear);
+        $this->assertModelExists($newYear);
 
         /*
          * বছর বন্ধের পরেও প্রতিটা পক্ষের বকেয়া অপরিবর্তিত।

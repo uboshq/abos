@@ -33,6 +33,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *     confirmed — পাঠানো হয়েছে, জবাবের অপেক্ষায়
  *     closed    — সিদ্ধান্ত হয়ে গেছে
  *     cancelled — বাতিল
+ *
+ * @property \Illuminate\Support\Carbon $trx_date
+ * @property \Illuminate\Support\Carbon|null $respond_by
+ * @property \Illuminate\Support\Carbon|null $cancelled_at
  */
 class Rfq extends Model
 {

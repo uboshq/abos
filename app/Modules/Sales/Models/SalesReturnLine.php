@@ -14,7 +14,12 @@ use App\Modules\MasterData\Models\ReasonCode;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** ফেরতের একটা লাইন — কোন পণ্য, কতটা, আর সেটা আবার বিক্রি করা যাবে কি না। */
+/**
+ * ফেরতের একটা লাইন — কোন পণ্য, কতটা, আর সেটা আবার বিক্রি করা যাবে কি না।
+ *
+ * @property numeric-string|null $entered_qty   ⓘ HasEnteredPack পড়ে (decimal:4)
+ * @property int|null $entered_unit_id
+ */
 class SalesReturnLine extends Model
 {
     use BelongsToCompany;

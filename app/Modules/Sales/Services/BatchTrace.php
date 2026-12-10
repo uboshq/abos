@@ -34,7 +34,7 @@ final class BatchTrace
     /**
      * লটটা কোন কোন চালানে গেছে, আর কার কাছে।
      *
-     * @return Collection<int, object>
+     * @return Collection<int, \stdClass>  DB::table() rows
      */
     public function recipients(Batch $batch): Collection
     {

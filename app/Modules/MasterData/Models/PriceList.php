@@ -11,6 +11,7 @@ use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Concerns\ScopedToUserDealers;
 use App\Core\Contracts\Drillable;
+use App\Core\Contracts\MasterRecord;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,7 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * পণ্যের দর এখানে নয়: একটা তালিকায় হাজারটা পণ্য থাকে, আর পণ্যের
  * টেবিল আসবে Phase 6-এ। এই মডেলটা শুধু "কোন দরের সেট" বলে।
  */
-class PriceList extends Model implements Drillable
+class PriceList extends Model implements Drillable, MasterRecord
 {
     use BelongsToCompany;
     use HasActiveState;

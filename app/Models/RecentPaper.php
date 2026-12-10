@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Model;
  *
  * ⓘ কোম্পানির ছাঁকনি গ্লোবাল স্কোপে ([[BelongsToCompany]]): এক কোম্পানিতে
  * খোলা কাগজ অন্য কোম্পানির খালি বাক্সে আসে না।
+ *
+ * @property \Illuminate\Support\Carbon $opened_at
  */
 class RecentPaper extends Model
 {

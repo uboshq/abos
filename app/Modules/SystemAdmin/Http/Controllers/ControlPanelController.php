@@ -333,7 +333,7 @@ class ControlPanelController extends Controller implements HasMiddleware
             $items = [];
 
             foreach ($definitions as $key => $definition) {
-                if (($definition['module'] ?? null) !== $module->code) {
+                if ($definition['module'] !== $module->code) {
                     continue;
                 }
 
@@ -768,7 +768,7 @@ class ControlPanelController extends Controller implements HasMiddleware
             $groups = [];
 
             foreach ($definitions as $key => $definition) {
-                if (($definition['module'] ?? null) !== $module->code) {
+                if ($definition['module'] !== $module->code) {
                     continue;
                 }
 
@@ -789,7 +789,8 @@ class ControlPanelController extends Controller implements HasMiddleware
                     continue;
                 }
 
-                $group = $definition['group'] ?? 'general';
+                // ⓘ ফাঁকা 'group' [[SettingsService::definitions()]] আগেই 'general' দিয়ে ভরে — এখানে আবার ভরা মৃত কোড
+                $group = $definition['group'];
 
                 $groups[$group][] = [
                     ...$definition,

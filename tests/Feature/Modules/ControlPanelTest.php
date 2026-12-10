@@ -122,7 +122,7 @@ class ControlPanelTest extends TestCase
 
         foreach (app(ModuleRegistry::class)->all() as $module) {
             $hasSettings = collect(app(SettingsService::class)->definitions())
-                ->contains(fn (array $d) => ($d['module'] ?? null) === $module->code);
+                ->contains(fn (array $d) => $d['module'] === $module->code);
 
             if ($hasSettings) {
                 $this->get(route('system_admin.control-panel', ['tab' => $module->code]))->assertOk()->assertSee($module->label(), false);
@@ -181,7 +181,7 @@ class ControlPanelTest extends TestCase
         $menu = app(MenuBuilder::class);
 
         $names = fn () => collect($menu->forUser($this->user->fresh()))
-            ->flatMap(fn ($module) => collect($module['groups'] ?? [])->flatten(1))
+            ->flatMap(fn ($module) => collect($module['groups'])->flatten(1))
             ->pluck('route')
             ->all();
 

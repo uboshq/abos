@@ -118,7 +118,7 @@ final class FinanceApiController extends Controller implements HasMiddleware
                 ->orderByDesc('moved_on')->orderByDesc('id')
                 ->limit(self::MOVES)->get()
                 ->map(fn (DepositMovement $m) => [
-                    'date' => $m->moved_on?->toDateString(),
+                    'date' => $m->moved_on->toDateString(),
                     'kind' => (string) $m->kind,
                     'amount' => Money::round((string) $m->amount, 2),
                 ])->values(),
@@ -137,7 +137,7 @@ final class FinanceApiController extends Controller implements HasMiddleware
             'held_by' => (string) $d->held_by,
             'principal' => Money::round((string) $d->principal, 2),
             'profit_rate' => $d->profit_rate === null ? null : rtrim(rtrim((string) $d->profit_rate, '0'), '.'),
-            'opened_on' => $d->opened_on?->toDateString(),
+            'opened_on' => $d->opened_on->toDateString(),
             'matures_on' => $d->matures_on?->toDateString(),
             // ⓘ মডেলের নিজের গোনা ([[Deposit::daysToMaturity()]]) — ঋণাত্মক মানে মেয়াদ পেরিয়েছে
             'days_to_maturity' => $d->status === Deposit::ACTIVE ? $d->daysToMaturity() : null,
@@ -221,7 +221,7 @@ final class FinanceApiController extends Controller implements HasMiddleware
             'outstanding' => Money::round((string) ($standing['used'] ?? '0'), 2),
             'available' => Money::round((string) ($standing['left'] ?? '0'), 2),
             'interest_rate' => $f->interest_rate === null ? null : rtrim(rtrim((string) $f->interest_rate, '0'), '.'),
-            'sanctioned_on' => $f->sanctioned_on?->toDateString(),
+            'sanctioned_on' => $f->sanctioned_on->toDateString(),
             'renews_on' => $f->renews_on?->toDateString(),
             'status' => (string) $f->status,
         ];
@@ -294,7 +294,7 @@ final class FinanceApiController extends Controller implements HasMiddleware
 
             return response()->json($this->tenancyFacts($tenancy) + [
                 'phone' => (string) ($tenancy->tenant_phone ?? ''),
-                'starts_on' => $tenancy->starts_on?->toDateString(),
+                'starts_on' => $tenancy->starts_on->toDateString(),
                 'term_months' => $tenancy->term_months,
                 'deposit' => Money::round((string) ($tenancy->deposit_amount ?? '0'), 2),
                 'deposit_held' => Money::round($tenancy->depositHeld(), 2),
@@ -310,7 +310,7 @@ final class FinanceApiController extends Controller implements HasMiddleware
 
         return response()->json($this->contractFacts($contract, $months) + [
             'phone' => (string) ($contract->counterparty_phone ?? ''),
-            'starts_on' => $contract->starts_on?->toDateString(),
+            'starts_on' => $contract->starts_on->toDateString(),
             'term_months' => $contract->term_months,
             'deposit' => Money::round((string) ($contract->deposit_amount ?? '0'), 2),
             'deposit_left' => Money::round($contract->depositLeft(), 2),
@@ -342,8 +342,8 @@ final class FinanceApiController extends Controller implements HasMiddleware
             'place' => (string) ($c->subject ?? ''),
             'monthly_rent' => Money::round($c->rentFor($today), 2),
             'rent_day' => $c->rent_day === null ? null : (int) $c->rent_day,
-            'ends_on' => $c->ends_on?->toDateString(),
-            'days_left' => $c->isActive() && $c->ends_on !== null ? $c->daysLeft() : null,
+            'ends_on' => $c->ends_on->toDateString(),
+            'days_left' => $c->isActive() ? $c->daysLeft() : null,
             'next_due_on' => $c->isActive() ? $this->nextRentDay($c->starts_on, $this->lastRentMonth($c), $c->rent_day)?->toDateString() : null,
             // ⓘ বকেয়া — [[RentalDues::overdue()]]-এর একই যোগ: প্রতিটা বাকি মাসের সেই মাসের ভাড়া
             'overdue_count' => count($months),
@@ -363,8 +363,8 @@ final class FinanceApiController extends Controller implements HasMiddleware
             'place' => (string) ($t->premises ?? ''),
             'monthly_rent' => Money::round((string) $t->monthly_rent, 2),
             'rent_day' => $t->rent_day === null ? null : (int) $t->rent_day,
-            'ends_on' => $t->ends_on?->toDateString(),
-            'days_left' => $t->isActive() && $t->ends_on !== null
+            'ends_on' => $t->ends_on->toDateString(),
+            'days_left' => $t->isActive()
                 ? (int) now()->startOfDay()->diffInDays($t->ends_on, false) : null,
             'next_due_on' => $t->isActive() ? $this->nextRentDay($t->starts_on, $t->ends_on, $t->rent_day)?->toDateString() : null,
             // ⓘ ভাড়াটের কাছে পাওনা — খাতায় বসা ভাড়া − আদায় ([[Tenancy::outstanding()]]), আর সবচেয়ে পুরনো না-মেটা মাস
@@ -375,11 +375,11 @@ final class FinanceApiController extends Controller implements HasMiddleware
     }
 
     /** চুক্তির শেষ মাস — আগে বন্ধ হলে বন্ধের দিন ([[RentalDues::overdueMonths()]]-এর একই সীমা) */
-    private function lastRentMonth(RentalContract $c): ?Carbon
+    private function lastRentMonth(RentalContract $c): Carbon
     {
-        $last = $c->ends_on?->copy();
+        $last = $c->ends_on->copy();
 
-        return $c->closed_on !== null && ($last === null || $c->closed_on->lt($last)) ? $c->closed_on->copy() : $last;
+        return $c->closed_on !== null && $c->closed_on->lt($last) ? $c->closed_on->copy() : $last;
     }
 
     /**
@@ -443,7 +443,7 @@ final class FinanceApiController extends Controller implements HasMiddleware
                 ->orderByDesc('moved_on')->orderByDesc('id')
                 ->limit(self::MOVES)->get()
                 ->map(fn (HandLoanMovement $m) => [
-                    'date' => $m->moved_on?->toDateString(),
+                    'date' => $m->moved_on->toDateString(),
                     'direction' => (string) $m->direction,
                     'amount' => Money::round((string) $m->amount, 2),
                     'return_on' => $m->return_on?->toDateString(),

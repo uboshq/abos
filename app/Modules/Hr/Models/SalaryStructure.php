@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * বেতন বাড়লে পুরনো সারি বদলায় না — নতুন তারিখে নতুন সারি বসে। তাই
  * জুনের বেতনশিট আজ খুললেও জুনের অঙ্কেই দেখা যায়।
+ *
+ * @property \Illuminate\Support\Carbon $effective_from
  */
 class SalaryStructure extends Model
 {

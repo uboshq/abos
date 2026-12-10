@@ -36,7 +36,7 @@ final class DrillResolver
      * ⓘ অনুরোধভিত্তিক (`scoped`), তাই পরের অনুরোধে তাজা তথ্যই আসে —
      * রিপোর্ট পড়ার মাঝখানে কেউ কাগজ বদলালে ভুল দেখানোর প্রশ্ন নেই।
      *
-     * @var array<string, ?Drillable>
+     * @var array<string, (Model&Drillable)|null>
      */
     private array $seen = [];
 
@@ -109,6 +109,10 @@ final class DrillResolver
      *
      * খুঁজে না পেলে null — কারণ ডকুমেন্ট বাতিল বা সফট-ডিলিট হয়ে থাকতে পারে,
      * আর তখন রিপোর্ট ভেঙে পড়া উচিত নয়; লিংকটা শুধু নিষ্ক্রিয় দেখাবে।
+     *
+     * ⓘ ফেরত সবসময় একটা মডেল — নিচে মডেল খুঁজে তারপর Drillable কি না দেখা হয় (নইলে থামে)।
+     *
+     * @return (Model&Drillable)|null
      */
     public function resolve(string $sourceType, int|string $sourceId): ?Drillable
     {
