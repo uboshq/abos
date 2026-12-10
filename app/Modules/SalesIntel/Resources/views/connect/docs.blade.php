@@ -37,7 +37,7 @@
             <h2 class="mb-2 text-xs font-semibold text-(--color-ink-muted)">{{ $d('toc') }}</h2>
             <ol class="space-y-1 text-sm">
                 @foreach ($sections as $s)
-                    <li><a href="#doc-{{ $s }}" class="text-(--color-link) underline-offset-2 hover:underline">{{ $d('s.'.$s.'.h') }}</a></li>
+                    <li><a href="#doc-{{ $s }}" class="text-(--color-link) underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">{{ $d('s.'.$s.'.h') }}</a></li>
                 @endforeach
             </ol>
         </nav>

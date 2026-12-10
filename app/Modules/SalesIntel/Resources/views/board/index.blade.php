@@ -54,13 +54,13 @@
                 <tbody>
                     @forelse ($depots as $d)
                         <tr class="border-b border-(--color-border)">
-                            <td><a class="text-(--color-link) underline-offset-2 hover:underline" href="{{ route('sales_intel.distributors.show', $d['id']) }}">{{ $d['name'] }}</a></td>
+                            <td><a class="text-(--color-link) underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2" href="{{ route('sales_intel.distributors.show', $d['id']) }}">{{ $d['name'] }}</a></td>
                             <td>
                                 @foreach ($d['sources'] as $s)
                                     <span class="me-1 inline-flex rounded-full bg-(--color-badge-info-bg) px-2 py-0.5 text-2xs text-(--color-badge-info-ink)">{{ __('sales_intel::connect.source.'.$s) }}</span>
                                 @endforeach
                             </td>
-                            <td class="num text-end"><a class="text-(--color-link) underline-offset-2 hover:underline" href="{{ $entries(['si_distributor_id' => $d['id']]) }}">{{ $money($d['total']) }}</a></td>
+                            <td class="num text-end"><a class="text-(--color-link) underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2" href="{{ $entries(['si_distributor_id' => $d['id']]) }}">{{ $money($d['total']) }}</a></td>
                             <td class="num text-end">{{ $pct($d['share']) }}</td>
                         </tr>
                     @empty
@@ -96,7 +96,7 @@
                         <tr class="border-b border-(--color-border)">
                             <td><span class="font-mono text-2xs text-(--color-ink-muted)" translate="no">{{ $s['code'] }}</span> {{ $s['name'] }}</td>
                             <td class="num text-end">{{ number_format($s['outlets']) }}</td>
-                            <td class="num text-end"><a class="text-(--color-link) underline-offset-2 hover:underline" href="{{ $entries(['si_sr_id' => $s['id']]) }}">{{ $money($s['total']) }}</a></td>
+                            <td class="num text-end"><a class="text-(--color-link) underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2" href="{{ $entries(['si_sr_id' => $s['id']]) }}">{{ $money($s['total']) }}</a></td>
                             <td class="num text-end">{{ $s['target'] === null ? '—' : $money($s['target']) }}</td>
                             <td class="num text-end">{{ $pct($s['achieved']) }}</td>
                         </tr>

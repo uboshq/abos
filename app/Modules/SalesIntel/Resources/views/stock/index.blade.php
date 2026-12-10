@@ -8,7 +8,7 @@
     use Illuminate\Support\HtmlString;
     $columns = [
         ['key' => 'distributor', 'label' => __('sales_intel::field.distributor'),
-         'render' => fn ($s) => new HtmlString('<a class="text-(--color-link) underline-offset-2 hover:underline" href="'.e(route('sales_intel.distributors.show', $s->distributor_id)).'">'.e($s->distributor_name).'</a>')],
+         'render' => fn ($s) => new HtmlString('<a class="text-(--color-link) underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2" href="'.e(route('sales_intel.distributors.show', $s->distributor_id)).'">'.e($s->distributor_name).'</a>')],
         ['key' => 'code', 'label' => __('sales_intel::stock.col_code'), 'width' => '8rem',
          'render' => fn ($s) => new HtmlString('<span class="font-mono" translate="no">'.e($s->product_code).'</span>')],
         ['key' => 'product', 'label' => __('sales_intel::stock.col_product'), 'render' => fn ($s) => $s->product_bn ?: $s->product_en],
@@ -34,7 +34,7 @@
                 <x-ui.field name="on" type="date" :label="__('sales_intel::stock.pick_day')" :value="$on?->toDateString()" max="{{ now()->toDateString() }}" />
                 <x-ui.button type="submit" tone="secondary">{{ __('sales_intel::stock.show') }}</x-ui.button>
                 @if ($on)
-                    <a href="{{ route('sales_intel.stock.index') }}" class="text-sm text-(--color-link) underline-offset-2 hover:underline">{{ __('sales_intel::stock.back_to_last') }}</a>
+                    <a href="{{ route('sales_intel.stock.index') }}" class="text-sm text-(--color-link) underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">{{ __('sales_intel::stock.back_to_last') }}</a>
                 @endif
             </div>
         </form>

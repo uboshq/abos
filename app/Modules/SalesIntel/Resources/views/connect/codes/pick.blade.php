@@ -15,7 +15,7 @@
     </form>
     @if ($row->kind === 'sr')
         {{-- ⭐ "নতুন SR বানান" (পর্দা ২৫) — তাদের নাম-ফোন বসানো ফর্ম; রাখলেই এই কোডে মেলানো, অপেক্ষার এন্ট্রি আবার দেখা --}}
-        <a href="{{ route('sales_intel.team.create', ['code_map' => $row->id]) }}" class="mt-1 inline-block text-xs text-(--color-link) underline-offset-2 hover:underline">
+        <a href="{{ route('sales_intel.team.create', ['code_map' => $row->id]) }}" class="mt-1 inline-block text-xs text-(--color-link) underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
             {{ __('sales_intel::connect.codes.new_sr') }}
         </a>
     @endif
