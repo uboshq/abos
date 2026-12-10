@@ -125,6 +125,29 @@ final class DashboardFiguresAreRememberedPerScopeTest extends TestCase
             'prerequisite — the owner sees a widget the sales user may not, so the claim proves something');
     }
 
+    /**
+     * 7. another look counts afresh — even within the same second, when the user's row version has not moved
+     *    (1.5.6 Mac run, 10 Dec 2026: the rose accounts board was answered from the redwood board of a moment before).
+     */
+    public function test_another_look_counts_afresh_even_within_the_same_second(): void
+    {
+        \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-12-10 09:00:00'));
+
+        try {
+            $this->owner->forceFill(['ui' => 'redwood'])->save();
+            $this->readPageAs($this->owner->fresh());
+            $this->assertSame('figure-1', $this->figure());
+
+            $this->owner->forceFill(['ui' => 'rose'])->save();
+            $rose = $this->owner->fresh();
+            $this->assertSame($rose->updated_at?->getTimestamp(), \Illuminate\Support\Carbon::now()->getTimestamp(), 'prerequisite — the row version did not move');
+            $this->readPageAs($rose);
+            $this->assertSame('figure-2', $this->figure(), '⛔ the rose look read the figure remembered for redwood.');
+        } finally {
+            \Illuminate\Support\Carbon::setTestNow();
+        }
+    }
+
     public function test_a_figure_that_cannot_be_stored_is_still_answered_every_time(): void
     {
         $this->readPageAs($this->owner);
