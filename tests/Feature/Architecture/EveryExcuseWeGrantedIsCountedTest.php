@@ -591,7 +591,9 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   → টোকেন); ceiling 641→643, owner OK 9 Dec 2026
     // ⭐ ৬৪৩ → ৬৪৫ (+২) — ফোনের আঙুলের ছাপের (Android passkey) দুই খোলা দরজা, OPEN_TO_THE_WORLD-এ প্রতিটার নিজের কারণসহ:
     //   api.auth.passkey.options (লগইনের আগের প্রশ্ন), api.auth.passkey (উত্তর → টোকেন); ceiling 643→645, owner OK 9 Dec 2026
-    private const CEILING = 645;
+    // ⭐ ৬৪৫ → ৬৪৭ (+২) — ফোনের "আমি" পাতায় আঙুলের ছাপ চালু করার দুই দরজা, EveryRouteIsGuardedTest::TOKEN_SYNC-এ প্রতিটার নিজের কারণসহ:
+    //   api.auth.passkey.add.options, api.auth.passkey.add (আবার পাসওয়ার্ড, abilities:app, throttle:10,1); ceiling 645→647, owner OK 10 Dec 2026
+    private const CEILING = 647;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
