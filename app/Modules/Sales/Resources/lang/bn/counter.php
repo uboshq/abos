@@ -178,6 +178,7 @@ return [
     'pickup_pin' => 'সাক্ষীর পিন',
     'pickup_envelope' => 'খামের নম্বর (ঐচ্ছিক)',
     'pickup_go' => 'টাকা তুলুন',
+    'deposited' => ':amount ব্যাংকে জমা হয়েছে — স্লিপটা খামে রাখুন।',
     'picked_up' => ':amount তোলা হলো।',
     'close_title' => 'কাউন্টার বন্ধ · :till',
     'close_shift' => '1 · এই শিফট',

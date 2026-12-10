@@ -178,6 +178,7 @@ return [
     'pickup_pin' => 'Witness PIN',
     'pickup_envelope' => 'Envelope no. (optional)',
     'pickup_go' => 'Take the cash',
+    'deposited' => ':amount deposited to the bank — keep the slip in the envelope.',
     'picked_up' => ':amount taken out.',
     'close_title' => 'Close counter · :till',
     'close_shift' => '1 · This shift',

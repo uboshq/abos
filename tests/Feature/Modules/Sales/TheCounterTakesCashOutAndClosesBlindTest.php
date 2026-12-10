@@ -211,4 +211,104 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
 
         $this->assertSame(0, ShiftMovement::query()->where('counter_shift_id', $this->shift->id)->count(), '⛔ ভুলেও টাকা তোলা হলো');
     }
+
+    /**
+     * ⭐ ব্যাংকে জমার দরজা (POS ডেমো gate, ১০ ডিসেম্বর ২০২৬: সেবা ছিল, ডাকার পথ ছিল না)। হাতে মেলানো: Z-এ গোনা ৳2,370 → ৳2,000 জমা,
+     *   স্লিপ DEP-11; কাগজ Dr ব্যাংক 2000 / Cr ড্রয়ার 2000; বন্ধ শিফটের পরে ফেরে কাউন্টার খোলার পাতায়।
+     */
+    public function test_after_the_z_a_witnessed_deposit_with_its_slip_goes_to_the_bank(): void
+    {
+        app(CounterDesk::class)->close($this->shift, [1000 => 2, 100 => 3, 50 => 1, 1 => 20]);
+        $bank = $this->bankAccount();
+
+        $this->post(route('sales.pos.bank_deposit', ['shift' => $this->shift->id]), [
+            'amount' => '2000', 'to_account_id' => $bank, 'witnessed_by' => $this->owner->id, 'witness_pin' => '2580', 'reference' => 'DEP-11',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('sales.pos.open'));
+
+        $move = ShiftMovement::query()->where('counter_shift_id', $this->shift->id)->firstOrFail();
+        $this->assertSame(ShiftMovement::BANK_DEPOSIT, $move->kind, '⛔ জমা অন্য ধরনে বসল');
+        $this->assertSame(0, bccomp((string) $move->amount, '2000', 4), '⛔ জমার অঙ্ক ভুল');
+        $this->assertSame('DEP-11', $move->reference);
+
+        $lines = \App\Models\LedgerEntry::query()->where('voucher_id', $move->voucher_id)->get()->keyBy('account_id');
+        $this->assertSame(0, bccomp((string) $lines[$bank]->debit, '2000', 4), '⛔ ব্যাংকে ডেবিট নয়');
+        $this->assertSame(0, bccomp((string) $lines[$this->drawer->account_id]->credit, '2000', 4), '⛔ ড্রয়ার থেকে ক্রেডিট নয়');
+    }
+
+    public function test_a_deposit_without_its_slip_or_above_the_counted_cash_takes_nothing(): void
+    {
+        app(CounterDesk::class)->close($this->shift, [1000 => 2, 100 => 3, 50 => 1, 1 => 20]);
+        $base = ['to_account_id' => $this->bankAccount(), 'witnessed_by' => $this->owner->id, 'witness_pin' => '2580'];
+
+        $this->post(route('sales.pos.bank_deposit', ['shift' => $this->shift->id]), [...$base, 'amount' => '500'])
+            ->assertSessionHasErrors('reference');
+        // ⓘ Z-এ গোনা ৳2,370 — তার বেশি নয়
+        $this->post(route('sales.pos.bank_deposit', ['shift' => $this->shift->id]), [...$base, 'amount' => '2370.01', 'reference' => 'DEP-12'])
+            ->assertSessionHasErrors('amount');
+
+        $this->assertSame(0, ShiftMovement::query()->where('counter_shift_id', $this->shift->id)->count(), '⛔ ভুলেও ব্যাংকে জমা হলো');
+    }
+
+    public function test_nobody_deposits_another_cashiers_drawer(): void
+    {
+        $this->actingAs($this->owner);
+
+        $this->post(route('sales.pos.bank_deposit', ['shift' => $this->shift->id]), [
+            'amount' => '100', 'to_account_id' => $this->bankAccount(), 'witnessed_by' => $this->cashier->id, 'witness_pin' => '2580', 'reference' => 'DEP-13',
+        ])->assertSessionHasErrors('shift');
+
+        $this->assertSame(0, ShiftMovement::query()->count());
+    }
+
+    /**
+     * ⛔ টাকা তোলার তালিকায় কেবল এই শিফটের শাখার বা শাখাহীন সেফ — অন্য শাখার সেফ বাছা যেত, আর খাতা ফেরাত
+     *   ("এই টাকার বাক্স … শাখার"; POS ডেমো gate, ১০ ডিসেম্বর ২০২৬)।
+     */
+    public function test_the_pickup_list_offers_no_safe_of_another_branch(): void
+    {
+        $away = \App\Models\Branch::query()->create(['company_id' => $this->company->id, 'code' => 'POS-FAR', 'name_en' => 'Far branch', 'is_active' => true]);
+        $this->actingAs($this->owner);
+        $far = app(CashTillService::class)->create(['name_en' => 'Far Safe', 'name_bn' => 'দূরের সেফ', 'holder_id' => $this->owner->id]);
+        CashTill::query()->withoutGlobalScopes()->whereKey($far->id)->update(['branch_id' => $away->id]);
+        $this->actingAs($this->cashier);
+
+        $html = (string) $this->get(route('sales.pos.index', ['counter' => 1]))->assertOk()->getContent();
+
+        $this->assertNotSame((int) $away->id, (int) $this->shift->branch_id, 'দাবি অন্ধ — সেফ আর শিফট একই শাখায়');
+        $this->assertStringContainsString('value="'.$this->safe->account_id.'"', $html, 'এই শাখার (শাখাহীন) সেফ তালিকায় নেই');
+        $this->assertStringNotContainsString('value="'.$far->account_id.'"', $html, '⛔ অন্য শাখার সেফ টাকা তোলার তালিকায়');
+    }
+
+    /**
+     * ⛔ শিফটের বিল-গোনা উপরের শাখা-বাছাই মানে না — শিফটের পাতা "০" আর X "১" দেখাত, কারণ দুই পাতা দুই শাখা থেকে দেখা হয়েছিল
+     *   (POS ডেমো gate, ১০ ডিসেম্বর ২০২৬)। সীমানা ক্যাশিয়ার আর সময়।
+     */
+    public function test_the_shifts_bill_count_does_not_follow_the_branch_in_the_header(): void
+    {
+        $home = (int) $this->shift->branch_id;
+        $bill = \App\Modules\Sales\Models\SalesInvoice::query()->create([
+            'document_no' => 'POS-CNT-1', 'customer_id' => \App\Modules\Customer\Models\Customer::query()->firstOrFail()->id,
+            'branch_id' => $home, 'trx_date' => now()->toDateString(), 'due_on' => now()->toDateString(),
+            'subtotal' => '150', 'discount' => '0', 'tax' => '0', 'total' => '150', 'status' => \App\Core\Support\DocumentStatus::CONFIRMED,
+        ]);
+        $bill->forceFill(['created_by' => $this->cashier->id, 'idempotency_key' => 'pos-count-1'])->save();
+
+        $away = \App\Models\Branch::query()->create(['company_id' => $this->company->id, 'code' => 'POS-ELSE', 'name_en' => 'Else branch', 'is_active' => true]);
+        $shifts = app(\App\Modules\Sales\Services\ShiftService::class);
+
+        $this->assertSame(1, $shifts->figures($this->shift)['bills'], 'নিজের শাখা থেকে দেখলে ১');
+        CompanyContext::set($this->company->id, (int) $away->id);
+        $this->assertSame(0, \App\Modules\Sales\Models\SalesInvoice::query()->whereKey($bill->id)->count(), 'দাবি অন্ধ — শাখার ছাঁকনি বিলটা লুকায়নি');
+        $this->assertSame(1, $shifts->figures($this->shift)['bills'], '⛔ অন্য শাখা থেকে দেখলে শিফটের বিল ০ হয়ে গেল');
+    }
+
+    private function bankAccount(): int
+    {
+        return (int) \App\Modules\Accounts\Models\Account::query()->create([
+            'company_id' => $this->company->id, 'code' => '1102-DEP', 'name_en' => 'Deposit bank', 'name_bn' => 'জমার ব্যাংক',
+            'parent_id' => StandardChart::find(StandardChart::BANK)->id,
+            'type' => \App\Modules\Accounts\Models\Account::ASSET, 'nature' => \App\Modules\Accounts\Models\Account::DEBIT,
+            'money_kind' => \App\Modules\Accounts\Models\Account::BANK,
+        ])->id;
+    }
 }
