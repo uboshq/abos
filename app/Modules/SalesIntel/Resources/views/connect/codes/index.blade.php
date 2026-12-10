@@ -148,6 +148,24 @@
                 <x-ui.pager :rows="$waitingRows" />
                 <x-ui.list-totals :rows="$waitingRows" />
             @else
+                {{-- ⭐ Excel-এ মেলানো (পর্দা ২৫ "⤓ Excel-এ মেলান") — নামান, our_code ভরুন, তুলুন; একটা ভুল সারিতে কিছুই বসে না --}}
+                <form method="POST" action="{{ route('sales_intel.connect.codes.sheet.upload', $key) }}" enctype="multipart/form-data"
+                    class="flex flex-wrap items-end gap-2 border-b border-(--color-border) p-3">
+                    @csrf
+                    <input type="hidden" name="kind" value="{{ $tab }}">
+                    <x-ui.button tone="secondary" :href="route('sales_intel.connect.codes.sheet', ['key' => $key->id, 'kind' => $tab])">
+                        <x-ui.licon name="arrow-down-to-line" :size="16" aria-hidden="true" /> {{ __('sales_intel::connect.codes.sheet.download') }}
+                    </x-ui.button>
+                    <label class="flex min-w-0 flex-col gap-1 text-sm">
+                        <span>{{ __('sales_intel::connect.codes.sheet.file') }}</span>
+                        <input type="file" name="file" accept=".csv,text/csv" required class="max-w-full text-sm text-(--color-ink)">
+                    </label>
+                    <x-ui.button type="submit" tone="secondary">{{ __('sales_intel::connect.codes.sheet.upload') }}</x-ui.button>
+                    <p class="w-full text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.codes.sheet.help') }}</p>
+                    @error('file')
+                        <p role="alert" class="w-full text-sm text-(--color-badge-danger-ink)">{{ implode(' · ', $errors->get('file')) }}</p>
+                    @enderror
+                </form>
                 @if ($kindSuggested > 0)
                     <form method="POST" action="{{ route('sales_intel.connect.codes.accept', $key) }}" class="flex justify-end border-b border-(--color-border) p-3"
                         data-confirm="{{ __('sales_intel::connect.codes.accept_all_confirm', ['n' => $kindSuggested]) }}">

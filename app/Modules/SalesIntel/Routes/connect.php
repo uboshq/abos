@@ -33,6 +33,9 @@ Route::get('/codes', [CodeMapController::class, 'index'])->name('connect.codes')
 Route::post('/codes/{code}/map', [CodeMapController::class, 'map'])->whereNumber('code')->name('connect.codes.map');
 Route::post('/codes/keys/{key}/accept', [CodeMapController::class, 'accept'])->whereNumber('key')->name('connect.codes.accept');
 Route::post('/codes/waiting/{entry}/drop', [CodeMapController::class, 'drop'])->whereNumber('entry')->name('connect.codes.drop');
+// ⭐ কোড Excel-এ মেলানো — নমুনা v6-এর পর্দা ২৫ (১০ ডিসেম্বর ২০২৬)
+Route::get('/codes/keys/{key}/sheet/{kind}', [CodeMapController::class, 'sheet'])->whereNumber('key')->whereIn('kind', \App\Modules\SalesIntel\Models\Connect\CodeMap::KINDS)->name('connect.codes.sheet');
+Route::post('/codes/keys/{key}/sheet', [CodeMapController::class, 'upload'])->whereNumber('key')->name('connect.codes.sheet.upload');
 
 // ⭐ ডিপোর সম্মতির নতুন লিংক (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬) — কেবল অপেক্ষার চাবিতে
 Route::post('/api/keys/{key}/consent-link', [ApiKeyController::class, 'consentLink'])->whereNumber('key')->name('connect.keys.consent_link');

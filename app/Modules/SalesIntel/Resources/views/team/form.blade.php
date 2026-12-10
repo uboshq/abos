@@ -17,6 +17,13 @@
         @csrf
         @unless ($isNew) @method('PUT') @endunless
         <x-ui.errors />
+        @if ($codeRow ?? null)
+            {{-- ⭐ কোড মেলানো থেকে এসেছে (পর্দা ২৫) — রাখলেই এই কোডে মেলানো --}}
+            <input type="hidden" name="code_map" value="{{ $codeRow->id }}">
+            <p role="note" class="rounded-(--radius-field) bg-(--color-badge-info-bg) px-3 py-2 text-sm text-(--color-badge-info-ink)">
+                {{ __('sales_intel::connect.codes.new_sr_lead', ['code' => $codeRow->their_code]) }}
+            </p>
+        @endif
 
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

@@ -34,4 +34,5 @@ return [
     'boss_must_be_higher' => 'The person reported to must hold a higher position.',
     'not_under_own_report' => 'Nobody can report to themselves or to someone who reports to them.',
     'position_locked' => 'Someone reporting to this person would then be at the same or a higher position — change their boss first.',
+    'code_needs_sr' => 'Only someone in the SR position can be matched to an outside SR code.',
 ];
