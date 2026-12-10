@@ -41,6 +41,7 @@
          @keydown.window.f9.prevent="pay()"
          @keydown.window.ctrl.h.prevent="closeShift()"
          @keydown.window.alt.t.prevent="openPickup()"
+         @keydown.window.alt.b.prevent="openDeposit()"
          @keydown.window.ctrl.p.prevent="openCheck()"
          @keydown.window.f11.prevent="openCheck()"
          @keydown.window.f10.prevent="printLast()"
@@ -382,6 +383,7 @@
             <button type="button" class="pos-kb" @click="openLast()" @disabled(! $lastBill)
                     @if ($lastBill) title="{{ $lastBill->document_no }}" @endif>{{ __('sales::counter.k_last') }}<kbd>F12</kbd></button>
             <button type="button" class="pos-kb" @click="openPickup()">{{ __('sales::counter.k_pickup') }}<kbd>Alt+T</kbd></button>
+            <button type="button" class="pos-kb" @click="openDeposit()">{{ __('sales::counter.k_deposit') }}<kbd>Alt+B</kbd></button>
             <button type="button" class="pos-kb" @click="openCoupon()" :disabled="lines.length === 0">{{ __('sales::counter.k_coupon') }}<kbd>F7</kbd></button>
             <button type="button" class="pos-kb" @click="openDrawer()">{{ __('sales::counter.k_drawer') }}<kbd>Ctrl+D</kbd></button>
             <button type="button" class="pos-kb" @click="openWeigh()" :disabled="lines.length === 0">{{ __('sales::counter.k_scale') }}<kbd>Alt+W</kbd></button>
@@ -443,6 +445,47 @@
                 <div class="pos-row">
                     <button type="submit" class="pos-kb is-pay">{{ __('sales::counter.pickup_go') }}</button>
                     <button type="button" class="pos-kb" @click="picking = false">{{ __('core.action.cancel') }}<kbd>Esc</kbd></button>
+                </div>
+            </form>
+        </div>
+
+        {{-- Alt+B · ব্যাংকে জমা — টাকা তোলার একই ধাঁচ (মালিকের ok ১০ ডিসেম্বর ২০২৬): সাক্ষীর পিন, স্লিপ নম্বর বাধ্যতামূলক, ড্রয়ারের অঙ্কের বেশি নয় ([[ShiftMovements::bankDeposit()]]);
+             ⓘ ব্যাংক খাত কেবল এই শিফটের শাখার ([[PosController]] bankTo) --}}
+        <div x-show="depositing" x-cloak class="pos-modal" @click.self="depositing = false">
+            <form method="POST" action="{{ route('sales.pos.bank_deposit', ['shift' => $shift->id, ...$stay]) }}" class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-dep-h">
+                @csrf
+                <h2 id="pos-dep-h">{{ __('sales::counter.deposit_title') }}</h2>
+                <p class="pos-hint">{{ __('sales::counter.deposit_hint') }}</p>
+                @if ($bankTo->isEmpty())
+                    <p class="pos-alert" role="status">{{ __('sales::counter.deposit_no_bank') }}</p>
+                @endif
+                <label class="pos-field-row">{{ __('sales::counter.pickup_amount') }}
+                    <input type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" autocomplete="off" required x-ref="depAmount">
+                </label>
+                <label class="pos-field-row">{{ __('sales::counter.deposit_to') }}
+                    <select name="to_account_id" required>
+                        @foreach ($bankTo as $account)
+                            <option value="{{ $account->id }}">{{ $account->label() }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="pos-field-row">{{ __('sales::counter.deposit_slip') }}
+                    <input type="text" name="reference" maxlength="60" required autocomplete="off" spellcheck="false">
+                </label>
+                <label class="pos-field-row">{{ __('sales::counter.pickup_witness') }}
+                    <select name="witnessed_by" required>
+                        <option value="">{{ __('sales::counter.giver_pick') }}</option>
+                        @foreach ($witnesses as $w)
+                            <option value="{{ $w->id }}">{{ $w->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="pos-field-row">{{ __('sales::counter.pickup_pin') }}
+                    <input type="password" name="witness_pin" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required autocomplete="off">
+                </label>
+                <div class="pos-row">
+                    <button type="submit" class="pos-kb is-pay" @disabled($bankTo->isEmpty())>{{ __('sales::counter.deposit_go') }}</button>
+                    <button type="button" class="pos-kb" @click="depositing = false">{{ __('core.action.cancel') }}<kbd>Esc</kbd></button>
                 </div>
             </form>
         </div>
@@ -558,7 +601,7 @@
                 <h2 id="pos-help-h">{{ __('sales::counter.keys') }}</h2>
                 <dl class="pos-keylist">
                     @foreach (['F1' => 'k_help', 'F2' => 'k_search', 'F3' => 'k_customer', 'F4' => 'k_discount', 'F5' => 'k_hold', 'F6' => 'k_held',
-                               'F8' => 'k_return', 'F9' => 'k_pay', 'F10' => 'k_print', 'F11' => 'k_stock', 'F12' => 'k_last', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Ctrl+X' => 'k_x', 'Del' => 'k_void', 'F7' => 'k_coupon', 'Ctrl+D' => 'k_drawer', 'Alt+W' => 'k_scale', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
+                               'F8' => 'k_return', 'F9' => 'k_pay', 'F10' => 'k_print', 'F11' => 'k_stock', 'F12' => 'k_last', 'Ctrl+P' => 'k_price', 'Alt+T' => 'k_pickup', 'Alt+B' => 'k_deposit', 'Ctrl+X' => 'k_x', 'Del' => 'k_void', 'F7' => 'k_coupon', 'Ctrl+D' => 'k_drawer', 'Alt+W' => 'k_scale', 'Ctrl+H' => 'k_close', 'Esc' => 'k_cancel'] as $key => $label)
                         <div><dt><kbd>{{ $key }}</kbd></dt><dd>{{ __('sales::counter.'.$label) }}</dd></div>
                     @endforeach
                 </dl>

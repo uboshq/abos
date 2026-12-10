@@ -80,6 +80,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.returning = false;
             this.heldOpen = false;
             this.picking = false;
+            this.depositing = false;
             this.checking = false;
             this.xOpen = false;
             this.voiding = null;
@@ -182,6 +183,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         tender: 'cash',
         heldOpen: false,
         picking: false,
+        // ⭐ Alt+B ব্যাংকে জমা — টাকা তোলার একই ধাঁচ (মালিকের ok ১০ ডিসেম্বর ২০২৬), স্লিপ নম্বর বাধ্যতামূলক
+        depositing: false,
 
         /*
          * ⭐ Ctrl+P দাম যাচাই · F11 মজুদ দেখা — নমুনার চাবি। ⓘ বিলে কিছু যোগ হয় না: ক্রেতা "এটার দাম কত?" জিজ্ঞেস করলে
@@ -517,6 +520,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.$nextTick(() => this.$refs.pickAmount?.focus());
         },
 
+        /** Alt+B — ব্যাংকে জমার প্যানেল, অঙ্কের ঘরে ([[ShiftMovements::bankDeposit()]]) */
+        openDeposit() {
+            this.depositing = true;
+            this.$nextTick(() => this.$refs.depAmount?.focus());
+        },
+
         /** ভাগগুলো, প্রতিটায় কয়টা পণ্য — নমুনার "মুদি 136" */
         get cats() {
             const counts = new Map();
@@ -840,7 +849,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
-            if (this.helping || this.returning || this.heldOpen || this.picking || this.checking || this.xOpen || this.voiding !== null || this.weighing || this.couponOpen) {
+            if (this.helping || this.returning || this.heldOpen || this.picking || this.depositing || this.checking || this.xOpen || this.voiding !== null || this.weighing || this.couponOpen) {
                 this.closePanels();
 
                 return;

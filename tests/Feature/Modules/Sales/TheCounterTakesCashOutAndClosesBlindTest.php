@@ -302,6 +302,33 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         $this->assertSame(1, $shifts->figures($this->shift)['bills'], '⛔ অন্য শাখা থেকে দেখলে শিফটের বিল ০ হয়ে গেল');
     }
 
+    /**
+     * ⭐ Alt+B ব্যাংকে জমার পর্দা — টাকা তোলার ধাঁচ (মালিকের ok ১০ ডিসেম্বর ২০২৬): স্লিপ নম্বর বাধ্যতামূলক, আর ব্যাংক খাত
+     *   কেবল এই শিফটের শাখার — অন্য শাখার বাক্সে বাঁধা ব্যাংক খাত তালিকায় নেই (টাকা তোলার তালিকার একই নিয়ম)।
+     */
+    public function test_the_deposit_dialog_offers_only_this_branchs_banks_and_asks_for_the_slip(): void
+    {
+        $bank = $this->bankAccount();
+        $away = \App\Models\Branch::query()->create(['company_id' => $this->company->id, 'code' => 'POS-FARB', 'name_en' => 'Far bank branch', 'is_active' => true]);
+        $this->actingAs($this->owner);
+        $far = app(CashTillService::class)->create(['name_en' => 'Far Bank Till', 'name_bn' => 'দূরের ব্যাংক বাক্স', 'holder_id' => $this->owner->id]);
+        CashTill::query()->withoutGlobalScopes()->whereKey($far->id)->update(['branch_id' => $away->id]);
+        \App\Modules\Accounts\Models\Account::query()->whereKey($far->account_id)->update(['money_kind' => \App\Modules\Accounts\Models\Account::BANK]);
+        $this->actingAs($this->cashier);
+
+        $html = (string) $this->get(route('sales.pos.index', ['counter' => 1]))->assertOk()->getContent();
+        $start = strpos($html, 'id="pos-dep-h"');
+        $this->assertNotFalse($start, '⛔ কাউন্টারে ব্যাংকে জমার পর্দা নেই');
+        $dialog = substr($html, $start, (int) strpos($html, '</form>', $start) - $start);
+
+        $this->assertStringContainsString('openDeposit()', $html, '⛔ চাবির সারিতে ব্যাংকে জমার চাবি নেই');
+        $this->assertStringContainsString(route('sales.pos.bank_deposit', ['shift' => $this->shift->id]), $html);
+        $this->assertStringContainsString('value="'.$bank.'"', $dialog, 'এই শাখার (শাখাহীন) ব্যাংক খাত তালিকায় নেই');
+        $this->assertStringNotContainsString('value="'.$far->account_id.'"', $dialog, '⛔ অন্য শাখার বাক্সের ব্যাংক খাত জমার তালিকায়');
+        $this->assertStringNotContainsString('value="'.$this->safe->account_id.'"', $dialog, '⛔ নগদের সেফ ব্যাংকের তালিকায়');
+        $this->assertMatchesRegularExpression('/name="reference"[^>]*required/', $dialog, '⛔ স্লিপ নম্বর ঐচ্ছিক রয়ে গেছে');
+    }
+
     private function bankAccount(): int
     {
         return (int) \App\Modules\Accounts\Models\Account::query()->create([
