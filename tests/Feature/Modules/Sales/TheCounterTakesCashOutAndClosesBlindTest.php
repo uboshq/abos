@@ -230,7 +230,10 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         $this->assertSame(0, bccomp((string) $move->amount, '2000', 4), '⛔ জমার অঙ্ক ভুল');
         $this->assertSame('DEP-11', $move->reference);
 
-        $lines = \App\Models\LedgerEntry::query()->where('voucher_id', $move->voucher_id)->get()->keyBy('account_id');
+        $voucher = \App\Modules\Accounts\Models\Voucher::query()->findOrFail($move->voucher_id);
+        $lines = \App\Models\LedgerEntry::query()
+            ->where('source_type', \App\Modules\Accounts\Models\Voucher::SOURCE_TYPES[$voucher->type])->where('source_id', $voucher->id)
+            ->get()->keyBy('account_id');
         $this->assertSame(0, bccomp((string) $lines[$bank]->debit, '2000', 4), '⛔ ব্যাংকে ডেবিট নয়');
         $this->assertSame(0, bccomp((string) $lines[$this->drawer->account_id]->credit, '2000', 4), '⛔ ড্রয়ার থেকে ক্রেডিট নয়');
     }
@@ -297,6 +300,9 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         $shifts = app(\App\Modules\Sales\Services\ShiftService::class);
 
         $this->assertSame(1, $shifts->figures($this->shift)['bills'], 'নিজের শাখা থেকে দেখলে ১');
+        // ⓘ শাখার ছাঁকনি কেবল "সব শাখা" না-দেখা ব্যবহারকারীর ওপর চলে ([[DataScope::viewedBranch()]]) — ক্যাশিয়ারকে এক শাখায় বাঁধা
+        $this->cashier->forceFill(['view_all_branches' => false])->save();
+        $this->actingAs($this->cashier->fresh());
         CompanyContext::set($this->company->id, (int) $away->id);
         $this->assertSame(0, \App\Modules\Sales\Models\SalesInvoice::query()->whereKey($bill->id)->count(), 'দাবি অন্ধ — শাখার ছাঁকনি বিলটা লুকায়নি');
         $this->assertSame(1, $shifts->figures($this->shift)['bills'], '⛔ অন্য শাখা থেকে দেখলে শিফটের বিল ০ হয়ে গেল');
