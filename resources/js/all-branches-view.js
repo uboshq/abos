@@ -101,7 +101,13 @@ export function markWrites (scope, { allow, hint, base }) {
         }
 
         form.setAttribute(OFF, '')
-        form.querySelectorAll('button:not([type]), button[type="submit"], input[type="submit"]').forEach(b => turnOff(b, hint))
+        // ⓘ কেবল এই ফর্মের নিজের বোতাম — ভেতরে বসা কিন্তু `form="অন্য-id"`-এ অন্য (খোলা) ফর্মের বোতাম নয়
+        //   (কাউন্টারের "সব শাখা"-র লাইনের "শাখায় যান" বিলের ফর্মের ভেতরে বসে, জমা দেয় branch.switch-এ; শেষ ৫-মাপ যাচাই, ১০ ডিসেম্বর ২০২৬)
+        form.querySelectorAll('button:not([type]), button[type="submit"], input[type="submit"]').forEach(b => {
+            if (!b.getAttribute('form') || b.getAttribute('form') === form.id) {
+                turnOff(b, hint)
+            }
+        })
 
         // ⓘ সারি-মেনুর বোতাম ফর্মের বাইরে বসে, `form="id"` দিয়ে ডাকে (`detached-forms`)
         if (form.id) {
