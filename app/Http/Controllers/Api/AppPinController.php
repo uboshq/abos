@@ -76,7 +76,9 @@ final class AppPinController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403, 'staff-token-only');
 
-        $name = (string) ($user->currentAccessToken()->name ?? '');
+        // ⓘ কুকি/সেশনের ডাকে TransientToken — নাম নেই, তাই '' আর নিচে 403 (কেবল ফোনের টোকেন)
+        $token = $user->currentAccessToken();
+        $name = $token instanceof \Laravel\Sanctum\PersonalAccessToken ? (string) $token->name : '';
         abort_unless(str_starts_with($name, AuthController::ACCESS.':') && strlen($name) > strlen(AuthController::ACCESS.':'), 403, 'device-token-only');
 
         return [$user, substr($name, strlen(AuthController::ACCESS.':'))];

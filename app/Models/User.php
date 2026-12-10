@@ -71,6 +71,20 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, HasPublicId, HasRoles, Notifiable, SoftDeletes;
 
     /**
+     * ⛔ এই অনুরোধের টোকেন — কেবল টোকেন-অনুরোধে `PersonalAccessToken` (ফোনের `sync:<deviceId>` নাম তারই)।
+     *   কুকি/সেশনে Sanctum বসায় `TransientToken` (নাম নেই), আর কেউ ঢোকার আগে কিছুই না (null)।
+     * ⓘ ট্রেইটের TToken ডিফল্ট PersonalAccessToken — PHPStan তাই `instanceof PersonalAccessToken`-কে সবসময়-সত্য পড়ত
+     *   (MeDevicesController, ১০ ডিসেম্বর ২০২৬), যদিও ওয়েবের ডাকে সেটা মিথ্যা। TToken বদলালে `tokens()` সম্পর্কও বদলাত
+     *   (TransientToken মডেল নয়), তাই কেবল এই ফেরত-ধরনটাই সত্যি করে বলা; আচরণ ট্রেইটের হুবহু।
+     *
+     * @return \Laravel\Sanctum\PersonalAccessToken|\Laravel\Sanctum\TransientToken|null
+     */
+    public function currentAccessToken()
+    {
+        return $this->accessToken;
+    }
+
+    /**
      * ⭐ সংকেত — `USR0001` — মালিকের নমুনা, ২২ সেপ্টেম্বর ২০২৬।
      *
      * ── ⛔ কেন মডেলে, কন্ট্রোলারে নয় ────────────────────────────────

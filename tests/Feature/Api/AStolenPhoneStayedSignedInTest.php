@@ -196,6 +196,23 @@ final class AStolenPhoneStayedSignedInTest extends TestCase
     }
 
     /** @return array{accessToken: string, refreshToken: string} */
+    /**
+     * ⛔ ওয়েবের (কুকি/সেশন) ডাকে Sanctum টোকেনের জায়গায় TransientToken বসায় — নাম নেই, তাই কোনো ফোন "এই ফোন" নয়, আর ফোনের PIN
+     *   (কেবল ফোনের টোকেন) খোলে না। ⓘ PHPStan আগে এই পথটা দেখত না (User::currentAccessToken(), ১০ ডিসেম্বর ২০২৬)।
+     */
+    public function test_a_web_session_sees_its_phones_but_none_is_this_phone(): void
+    {
+        $this->login('sales@abos.test', 'phone-a-0001', 'android');
+        $this->app['auth']->forgetGuards();
+        $me = User::query()->where('email', 'sales@abos.test')->firstOrFail();
+
+        $rows = $this->actingAs($me, 'web')->getJson('/api/v1/me/devices')->assertOk()->json('data');
+
+        $this->assertInstanceOf(\Laravel\Sanctum\TransientToken::class, $me->currentAccessToken(), 'দাবি অন্ধ — সেশনের পথে TransientToken বসেনি');
+        $this->assertCount(1, $rows, 'ফোনটা তালিকায় আছে');
+        $this->assertSame(0, collect($rows)->where('current', true)->count(), '⛔ সেশনের ডাকে কোনো ফোন "এই ফোন" হয়ে গেল');
+    }
+
     private function login(string $email, string $device, string $platform): array
     {
         $this->app['auth']->forgetGuards();

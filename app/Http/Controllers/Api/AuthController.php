@@ -749,7 +749,8 @@ class AuthController extends Controller
          * [[ALogoutLeftItsOwnTokensAliveTest]])। ⚠️ শরীরে অন্য নাম গেলে ডাকা জোড়াটাই বেঁচে থাকত (প্রবেশের ৩০ মিনিট, নবায়নের
          * ৩০ দিন), আর নাম না দিলে সব যন্ত্রের টোকেন মুছত। ⓘ নামহীন পুরনো টোকেনে আগের মতো শরীরের ঘর।
          */
-        $current = (string) ($user->currentAccessToken()->name ?? '');
+        $token = $user->currentAccessToken();
+        $current = $token instanceof \Laravel\Sanctum\PersonalAccessToken ? (string) $token->name : '';
         $deviceId = str_starts_with($current, self::ACCESS.':')
             ? substr($current, strlen(self::ACCESS.':'))
             : trim((string) $request->input('deviceId', ''));
