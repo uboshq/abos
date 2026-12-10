@@ -176,7 +176,7 @@ class PosController extends Controller implements HasMiddleware
              * ছিল না। এক ধরনের স্টাব: কাজটা আছে বলে দেখায়, অথচ যিনি
              * ব্যবহার করবেন তিনি পৌঁছাতে পারেন না।
              */
-            'methods' => PaymentMethod::query()->active()->orderBy('code')
+            'methods' => PaymentMethod::query()->active()->orderBy('code')->with('account')
                 ->get(['id', 'code', 'name_en', 'name_bn', 'needs_reference', 'account_id']),
 
             /*
