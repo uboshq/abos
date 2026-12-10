@@ -9,7 +9,7 @@
             ? ' <span class="ms-1 inline-flex rounded-full bg-(--color-badge-info-bg) px-2 py-0.5 text-xs font-semibold text-(--color-badge-info-ink)">'.e(__('sales_intel::connect.test_badge')).'</span>' : ''))],
         ['key' => 'owner', 'label' => __('sales_intel::connect.field.whose'), 'width' => '12rem',
          'render' => fn ($k) => $k->distributor ? $k->distributor->code.' · '.$k->distributor->name : __('sales_intel::connect.head_office')],
-        ['key' => 'scopes', 'label' => __('sales_intel::connect.field.scopes'), 'render' => fn ($k) => ApiKeyController::scopeLine($k)],
+        ['key' => 'scopes', 'label' => __('sales_intel::connect.field.scopes'), 'render' => fn ($k) => ApiKeyController::scopeLine($k).(empty($k->asked_scopes) ? '' : ' · '.__('sales_intel::connect.consent.less_short'))],
         ['key' => 'last_used', 'label' => __('sales_intel::connect.field.last_used'), 'width' => '10rem',
          'render' => fn ($k) => $k->last_used_at?->format('d-m-Y H:i') ?? '—'],
         ['key' => 'sent', 'label' => __('sales_intel::connect.field.sent_today'), 'width' => '7rem', 'align' => 'end', 'render' => fn ($k) => $k->sent_today],
@@ -95,6 +95,7 @@ Idempotency-Key: RT-{{ now()->format('Y-m-d') }}-IMS-0001
                 <a href="{{ asset('docs/sales-intel-openapi.yaml') }}" download class="font-semibold text-(--color-link) underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2">{{ __('sales_intel::connect.docs_link') }}</a>
             </p>
             <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.docs_note') }}</p>
+            <p class="mt-2 text-sm"><a href="{{ route('sales_intel.connect.docs') }}" class="font-semibold text-(--color-link) underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2">{{ __('sales_intel::connect.docs_page') }}</a></p>
         </section>
 
         <section data-boxed class="min-w-0 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

@@ -44,6 +44,8 @@ return [
             ['label' => 'sales_intel::menu.dashboard', 'icon' => 'dashboard', 'route' => 'module.dashboard', 'route_params' => ['module' => 'sales_intel'], 'permission' => 'sales_intel.view'],
             // ⭐ নমুনা v4-এর পর্দা ১৩ — তৈরি (৫ ডিসেম্বর ২০২৬)
             ['label' => 'sales_intel::menu.today', 'icon' => 'list', 'route' => 'sales_intel.today.index', 'permission' => 'sales_intel.view'],
+            // ⭐ নমুনা v6-এর পর্দা ২৮ — ডিপো ও SR-এর মাসের চিত্র (১০ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.board', 'icon' => 'list', 'route' => 'sales_intel.board.index', 'permission' => 'sales_intel.report'],
         ],
         'master' => [
             ['label' => 'sales_intel::menu.geography', 'icon' => 'globe', 'route' => 'sales_intel.geography.index', 'permission' => 'sales_intel.master.view'],
@@ -66,6 +68,8 @@ return [
             ['label' => 'sales_intel::menu.primary', 'icon' => 'list', 'route' => 'sales_intel.entries.create', 'route_params' => ['kind' => 'primary'], 'permission' => 'sales_intel.entry.create'],
             // ⭐ নমুনা v4-এর পর্দা ১৫ — তৈরি (৫ ডিসেম্বর ২০২৬)
             ['label' => 'sales_intel::menu.distributor_summary', 'icon' => 'list', 'route' => 'sales_intel.summary.index', 'permission' => 'sales_intel.report'],
+            // ⭐ ডিপোর মজুদ — পরিকল্পনার গ-৫ (নমুনা v6-এর পর্দা ২৪, ১০ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.stock', 'icon' => 'list', 'route' => 'sales_intel.stock.index', 'permission' => 'sales_intel.report'],
             // ⭐ নমুনা v4-এর পর্দা ১৬ — তৈরি (৫ ডিসেম্বর ২০২৬)
             ['label' => 'sales_intel::menu.reconcile', 'icon' => 'list', 'route' => 'sales_intel.reconcile.index', 'permission' => 'sales_intel.view'],
             // ⭐ নমুনা v3-এর পর্দা ১০–১১ (abos-82) — ইনসেনটিভের নিয়ম ও হিসাব, বাজেট ও লক্ষ্য
@@ -92,6 +96,8 @@ return [
         ],
         'settings' => [
             ['label' => 'sales_intel::menu.settings', 'icon' => 'settings', 'route' => 'sales_intel.settings', 'permission' => 'sales_intel.settings.manage'],
+            // ⭐ নমুনা v6-এর পর্দা ২৩ — সংযোগের ঘর, সব পথ এক তালিকায় (১০ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.hub', 'icon' => 'list', 'route' => 'sales_intel.connect.hub', 'permission' => 'sales_intel.settings.manage'],
             $soon('api', 'api'),
             $soon('abos-link', 'abos_link'),
             $soon('import', 'import'),

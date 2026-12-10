@@ -23,7 +23,7 @@
 
     <div class="space-y-4">
         <div class="flex flex-wrap items-center gap-3">
-            <h1 class="flex items-center gap-2 text-xl font-bold text-(--color-page-title,var(--color-ink))">
+            <h1 data-page-title class="flex items-center gap-2 text-xl font-bold">
                 {{ __('sales_intel::import.sales.title') }}
                 <x-ui.page-info :text="__('sales_intel::import.sales.info', ['max' => number_format($maxRows)])" />
             </h1>
@@ -88,8 +88,7 @@
                     @foreach (SalesFile::FIELDS as $field => $required)
                         <label class="flex flex-col gap-1 text-sm">
                             <span>{{ __('sales_intel::import.sales.field.'.$field) }}@if ($required)<span aria-hidden="true" class="text-(--color-badge-danger-ink)"> *</span>@endif</span>
-                            <select name="map[{{ $field }}]" @required($required)
-                                class="h-9 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm text-(--color-ink)">
+                            h-(--spacing-field-compact) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm text-(--color-ink)">
                                 <option value="">{{ __('sales_intel::import.sales.not_in_file') }}</option>
                                 @foreach ($state['headers'] as $h)
                                     <option value="{{ $h }}" @selected(($state['map'][$field] ?? null) === $h)>{{ $h }}</option>
@@ -117,34 +116,34 @@
             </div>
 
             <div data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-                <table class="w-full text-sm">
+                <table class="ui-list w-full">
                     <caption class="sr-only">{{ __('sales_intel::import.sales.entries_caption') }}</caption>
-                    <thead class="bg-(--color-surface-muted) text-xs text-(--color-ink-muted)">
+                    <thead>
                         <tr>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::import.sales.lines') }}</th>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::import.sales.date') }}</th>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::import.sales.field.distributor') }}</th>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::import.sales.field.sr') }}</th>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::import.sales.field.outlet') }}</th>
-                            <th scope="col" class="px-3 py-2 text-end">{{ __('sales_intel::import.sales.items') }}</th>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::import.will') }}</th>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::import.sales.reasons') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::import.sales.lines') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::import.sales.date') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::import.sales.field.distributor') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::import.sales.field.sr') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::import.sales.field.outlet') }}</th>
+                            <th scope="col" class="text-end">{{ __('sales_intel::import.sales.items') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::import.will') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::import.sales.reasons') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($state['entries'] as $e)
                             <tr class="border-t border-(--color-border)">
-                                <td class="px-3 py-2 tabular-nums">{{ $e['lines'][0] }}@if (count($e['lines']) > 1)–{{ end($e['lines']) }}@endif</td>
-                                <td class="px-3 py-2 tabular-nums">{{ $e['date'] }}</td>
-                                <td class="px-3 py-2" translate="no">{{ $e['distributor'] }}</td>
-                                <td class="px-3 py-2" translate="no">{{ $e['sr'] }}</td>
-                                <td class="px-3 py-2" translate="no">{{ $e['outlet'] }}</td>
-                                <td class="px-3 py-2 text-end tabular-nums">{{ $e['items'] }}</td>
-                                <td class="px-3 py-2"><x-ui.badge :tone="$tone[$e['will']]">{{ __('sales_intel::import.sales.will.'.$e['will']) }}</x-ui.badge></td>
-                                <td class="min-w-64 px-3 py-2 break-words {{ $e['will'] === 'stop' ? 'text-(--color-badge-danger-ink)' : '' }}">{{ $e['why'] === [] ? '—' : implode(' · ', $e['why']) }}</td>
+                                <td class="tabular-nums">{{ $e['lines'][0] }}@if (count($e['lines']) > 1)–{{ end($e['lines']) }}@endif</td>
+                                <td class="tabular-nums">{{ $e['date'] }}</td>
+                                <td  translate="no">{{ $e['distributor'] }}</td>
+                                <td  translate="no">{{ $e['sr'] }}</td>
+                                <td  translate="no">{{ $e['outlet'] }}</td>
+                                <td class="text-end tabular-nums">{{ $e['items'] }}</td>
+                                <td><x-ui.badge :tone="$tone[$e['will']]">{{ __('sales_intel::import.sales.will.'.$e['will']) }}</x-ui.badge></td>
+                                <td class="min-w-64 break-words {{ $e['will'] === 'stop' ? 'text-(--color-badge-danger-ink)' : '' }}">{{ $e['why'] === [] ? '—' : implode(' · ', $e['why']) }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="px-3 py-8 text-center text-(--color-ink-muted)">{{ __('sales_intel::import.sales.no_entries') }}</td></tr>
+                            <tr><td colspan="8" class="text-center text-(--color-ink-muted)">{{ __('sales_intel::import.sales.no_entries') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>

@@ -507,6 +507,7 @@ return [
         'sales_intel' => [
             'sales_intel::menu.dashboard' => ['start', 'chart-line'],
             'sales_intel::menu.today' => ['start', 'list-todo'],
+            'sales_intel::menu.board' => ['start', 'blocks'], // ⭐ ডিপো ও SR — নমুনা v6-এর পর্দা ২৮
             'sales_intel::menu.geography' => ['master', 'map'],
             'sales_intel::menu.distributors' => ['master', 'warehouse'],
             'sales_intel::menu.outlets' => ['master', 'store'],
@@ -519,6 +520,7 @@ return [
             'sales_intel::menu.collection' => ['si_entry', 'hand-coins'],
             'sales_intel::menu.primary' => ['si_dist', 'package-plus'],
             'sales_intel::menu.distributor_summary' => ['si_dist', 'boxes'],
+            'sales_intel::menu.stock' => ['si_dist', 'container'], // ⭐ ডিপোর মজুদ — পরিকল্পনার গ-৫
             'sales_intel::menu.reconcile' => ['si_dist', 'scale'],
             'sales_intel::menu.waiting' => ['approve', 'inbox'],
             'sales_intel::menu.submitted' => ['approve', 'send'],
@@ -540,9 +542,11 @@ return [
             'sales_intel::menu.r_budget' => ['reports', 'goal'],
             'sales_intel::menu.r_annual' => ['reports', 'calendar-range'],
             'sales_intel::menu.settings' => ['setup', 'settings'],
+            'sales_intel::menu.hub' => ['setup', 'workflow'], // ⭐ সংযোগের ঘর — নমুনা v6-এর পর্দা ২৩
             'sales_intel::menu.api' => ['setup', 'key-round'],
             'sales_intel::menu.abos_link' => ['setup', 'link'],
             'sales_intel::menu.import' => ['setup', 'import'],
+            'sales_intel::menu.codes' => ['setup', 'git-compare-arrows'], // ⭐ কোড মেলানো — নমুনা v6-এর পর্দা ২৫
         ],
         // ⭐ POS কাউন্টার (মালিক, ৪ ডিসেম্বর ২০২৬) — আপাতত "শীঘ্রই আসছে" পাতা, পরিকল্পনার ধাপ অনুযায়ী
         'pos' => [
@@ -587,6 +591,8 @@ return [
             'purchase::menu.direct' => ['papers', 'shopping-bag'],
             'purchase::menu.bills' => ['papers', 'receipt'],
             'purchase::menu.returns' => ['papers', 'rotate-ccw'],
+            // ⓘ কোম্পানির সাথে সংযোগ — দিনের কাগজ কোম্পানির সেলস ইন্টেলিজেন্সে যায় (নমুনা v5, ৫ ডিসেম্বর ২০২৬)
+            'purchase::company_link.title' => ['papers', 'link'],
             'purchase::register.title' => ['papers', 'library'],
             'purchase::due.title' => ['payable', 'calendar-clock'],
             'supplier::menu.payable_list' => ['payable', 'wallet'],

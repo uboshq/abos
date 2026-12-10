@@ -94,9 +94,11 @@ final class TheSalesIntelOnlyLicenceOpensOnlyItsOwnPartTest extends TestCase
         $this->assertTrue(app(PhoneModules::class)->isOn('sales'));
 
         $this->writeLicence(['edition' => 'sales_intel']);
+        $this->assertTrue(app(RefuseSwitchedOffScreens::class)->refuses('sales.invoice.index'), 'জাগা তালাও চালানের দরজা খোলা রাখল');
         config(['abos.licence.enforced' => false]);
         $this->assertTrue($this->menuShows('sales'), 'ঘুমন্ত তালা মডিউল বন্ধ করল');
-        $this->assertFalse(app(RefuseSwitchedOffScreens::class)->refuses('sales.pos.index'));
+        // ⓘ চালানের তালিকা — নিজের কোনো সুইচ নেই। POS নয়: sales.screen_pos নিজেই ডিফল্ট বন্ধ, তাই তালা ছাড়াও দরজা তাকে আটকায় (Mac, ৮ ডিসেম্বর ২০২৬)
+        $this->assertFalse(app(RefuseSwitchedOffScreens::class)->refuses('sales.invoice.index'), 'ঘুমন্ত তালা দরজা বন্ধ করল');
     }
 
     public function test_a_paper_may_name_its_modules_and_an_unknown_edition_opens_nothing(): void

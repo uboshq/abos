@@ -11,15 +11,18 @@ use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use App\Modules\SalesIntel\Models\Connect\CodeMap;
 use App\Modules\SalesIntel\Models\Connect\WaitingEntry;
 use App\Modules\SalesIntel\Services\Connect\CodeBook;
+use App\Modules\SalesIntel\Services\Connect\CodeSheet;
 use App\Modules\SalesIntel\Services\Connect\WaitingEntries;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * ⭐ কোড মেলানো — নমুনা v6-এর পর্দা ২৫ (মালিক, ৭ ডিসেম্বর ২০২৬: অন্য কোম্পানির সফটওয়্যার থেকে সংযোগ)।
@@ -36,6 +39,7 @@ final class CodeMapController implements HasMiddleware
         private readonly MenuBuilder $menu,
         private readonly CodeBook $codes,
         private readonly WaitingEntries $waiting,
+        private readonly CodeSheet $sheets,
     ) {}
 
     public static function middleware(): array
@@ -125,6 +129,30 @@ final class CodeMapController implements HasMiddleware
         $this->waiting->drop($entry, $data['reason'], (int) $request->user()->id);
 
         return $this->back($entry->key, 'waiting')->with('saved', __('sales_intel::connect.codes.dropped'));
+    }
+
+    /** ⭐ কোড Excel-এ মেলানো (পর্দা ২৫ "⤓ Excel-এ মেলান") — এই চাবির এক রকমের সব কোড, CSV ([[CodeSheet]]) */
+    public function sheet(ApiKey $key, string $kind): StreamedResponse
+    {
+        abort_unless(in_array($kind, CodeMap::KINDS, true), 404);
+        $csv = $this->sheets->export($key, $kind);
+
+        return response()->streamDownload(fn () => print ($csv), 'abos-si-codes-'.$key->id.'-'.$kind.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** ভরা শিট তোলা — একটা ভুল সারিতে কিছুই বসে না; বসলে অপেক্ষার এন্ট্রিগুলো আবার দেখা হয় */
+    public function upload(Request $request, ApiKey $key): RedirectResponse
+    {
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(CodeMap::KINDS)],
+            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+        ]);
+        $file = $request->file('file');
+        abort_unless($file instanceof UploadedFile, 422);
+        $done = $this->sheets->import($key, (string) $data['kind'], (string) $file->getRealPath(), (int) $request->user()->id);
+        $retry = $done['mapped'] > 0 ? $this->waiting->retry($key) : ['landed' => 0, 'waiting' => 0];
+
+        return $this->back($key, (string) $data['kind'])->with('saved', __('sales_intel::connect.codes.sheet.done', $done + $retry));
     }
 
     /** @return array<int, string> আমাদের যে সারিগুলোর মধ্যে বাছা যায় — "কোড · নাম" */

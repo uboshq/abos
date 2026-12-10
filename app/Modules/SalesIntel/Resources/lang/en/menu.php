@@ -42,4 +42,7 @@ return [
     'abos_link' => "Distributor's ABOS link",
     'import' => 'Excel import',
     'codes' => 'Code matching',
+    'stock' => 'Depot stock',
+    'board' => 'Depots and SRs — the month',
+    'hub' => 'Connection hub',
 ];

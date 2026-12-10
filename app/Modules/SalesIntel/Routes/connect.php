@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Modules\SalesIntel\Http\Controllers\Connect\AbosLinkController;
+use App\Modules\SalesIntel\Http\Controllers\Connect\ApiDocController;
 use App\Modules\SalesIntel\Http\Controllers\Connect\ApiKeyController;
 use App\Modules\SalesIntel\Http\Controllers\Connect\CodeMapController;
+use App\Modules\SalesIntel\Http\Controllers\Connect\ConnectionHubController;
 use App\Modules\SalesIntel\Http\Controllers\Connect\MasterImportController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,6 +16,10 @@ use Illuminate\Support\Facades\Route;
  * ⓘ web.php-এর দলের ভিতরে, `{page}`-এর ("শীঘ্রই আসছে") আগে লোড হয় — তাই মেনুর একই ঠিকানা (`/sales-intel/api` …) এখন আসল পাতা খোলে।
  * ⓘ চাবি controller-এ: API আর সংযোগ `sales_intel.settings.manage`, আমদানি `sales_intel.master.manage`।
  */
+// ⭐ সংযোগের ঘর — নমুনা v6-এর পর্দা ২৩ (১০ ডিসেম্বর ২০২৬); চাবি controller-এ `sales_intel.settings.manage`
+Route::get('/connections', [ConnectionHubController::class, 'index'])->name('connect.hub');
+// ⭐ API দলিল, বাংলা/English — নমুনা v6-এর পর্দা ২৭ (১০ ডিসেম্বর ২০২৬); চাবি controller-এ `sales_intel.settings.manage`
+Route::get('/api/docs', [ApiDocController::class, 'show'])->name('connect.docs');
 Route::get('/api', [ApiKeyController::class, 'index'])->name('connect.keys');
 Route::get('/api/keys/create', [ApiKeyController::class, 'create'])->name('connect.keys.create');
 Route::post('/api/keys', [ApiKeyController::class, 'store'])->name('connect.keys.store');
@@ -33,6 +39,9 @@ Route::get('/codes', [CodeMapController::class, 'index'])->name('connect.codes')
 Route::post('/codes/{code}/map', [CodeMapController::class, 'map'])->whereNumber('code')->name('connect.codes.map');
 Route::post('/codes/keys/{key}/accept', [CodeMapController::class, 'accept'])->whereNumber('key')->name('connect.codes.accept');
 Route::post('/codes/waiting/{entry}/drop', [CodeMapController::class, 'drop'])->whereNumber('entry')->name('connect.codes.drop');
+// ⭐ কোড Excel-এ মেলানো — নমুনা v6-এর পর্দা ২৫ (১০ ডিসেম্বর ২০২৬)
+Route::get('/codes/keys/{key}/sheet/{kind}', [CodeMapController::class, 'sheet'])->whereNumber('key')->whereIn('kind', \App\Modules\SalesIntel\Models\Connect\CodeMap::KINDS)->name('connect.codes.sheet');
+Route::post('/codes/keys/{key}/sheet', [CodeMapController::class, 'upload'])->whereNumber('key')->name('connect.codes.sheet.upload');
 
 // ⭐ ডিপোর সম্মতির নতুন লিংক (নমুনা v6-এর পর্দা ২৪; মালিক, ৭ ডিসেম্বর ২০২৬) — কেবল অপেক্ষার চাবিতে
 Route::post('/api/keys/{key}/consent-link', [ApiKeyController::class, 'consentLink'])->whereNumber('key')->name('connect.keys.consent_link');

@@ -41,6 +41,7 @@ use Illuminate\Support\Str;
  * @property \Illuminate\Support\Carbon|null $data_from
  * @property list<int>|null $brand_ids
  * @property int|null $per_day
+ * @property list<string>|null $asked_scopes কোম্পানি যা চেয়েছিল, ডিপো কিছু বাদ দিয়ে হ্যাঁ দিলে (ফাঁকা = সবটায় হ্যাঁ)
  * @property array<string, string>|null $file_columns
  * @property string|null $sheet_url
  * @property \Illuminate\Support\Carbon|null $sheet_synced_at
@@ -89,7 +90,7 @@ class ApiKey extends Model
     {
         return ['scopes' => 'array', 'last_used_at' => 'datetime', 'revoked_at' => 'datetime',
             'consented_at' => 'datetime', 'withdrawn_at' => 'datetime', 'data_from' => 'date', 'brand_ids' => 'array', 'per_day' => 'integer', 'file_columns' => 'array',
-            'sheet_synced_at' => 'datetime', 'sheet_status' => 'array', 'webhook_secret' => 'encrypted', 'is_test' => 'boolean', 'mail_senders' => 'array'];
+            'sheet_synced_at' => 'datetime', 'sheet_status' => 'array', 'webhook_secret' => 'encrypted', 'is_test' => 'boolean', 'mail_senders' => 'array', 'asked_scopes' => 'array'];
     }
 
     /**

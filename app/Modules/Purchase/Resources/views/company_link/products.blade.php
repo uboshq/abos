@@ -18,7 +18,7 @@
 
     <div class="space-y-4">
         <div class="flex flex-wrap items-center gap-3">
-            <h1 class="flex items-center gap-2 text-xl font-bold text-(--color-page-title,var(--color-ink))">
+            <h1 data-page-title class="flex items-center gap-2 text-xl font-bold">
                 {{ __('purchase::company_link.products_title') }}
                 <x-ui.page-info :text="__('purchase::company_link.products_info')" />
             </h1>
@@ -50,11 +50,11 @@
             @method('PUT')
 
             <div data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-                <table class="w-full text-sm">
-                    <thead class="bg-(--color-surface-muted) text-xs text-(--color-ink-muted)">
+                <table class="ui-list w-full">
+                    <thead>
                         <tr>
                             @foreach (['my_code', 'my_product', 'their_code', 'their_product', 'how'] as $c)
-                                <th scope="col" class="px-3 py-2 text-start">{{ __('purchase::company_link.col.'.$c) }}</th>
+                                <th scope="col" class="text-start">{{ __('purchase::company_link.col.'.$c) }}</th>
                             @endforeach
                         </tr>
                     </thead>
@@ -66,25 +66,25 @@
                                 $how = $m?->how ?? 'none';
                             @endphp
                             <tr class="border-t border-(--color-border) hover:bg-(--color-surface-hover)">
-                                <td class="px-3 py-2 tabular-nums">{{ $p->code }}</td>
-                                <td class="px-3 py-2">{{ $p->name_bn ?: $p->name_en }}</td>
-                                <td class="px-3 py-2">
+                                <td class="tabular-nums">{{ $p->code }}</td>
+                                <td>{{ $p->name_bn ?: $p->name_en }}</td>
+                                <td>
                                     @if ($how === 'same_code')
                                         <span class="tabular-nums">{{ $m->remote_code }}</span>
                                     @else
                                         <input type="text" name="codes[{{ $p->id }}]" value="{{ old('codes.'.$p->id, $m?->remote_code) }}" maxlength="64"
                                                spellcheck="false" autocomplete="off" placeholder="{{ __('purchase::company_link.code_placeholder') }}"
                                                aria-label="{{ __('purchase::company_link.code_for', ['code' => $p->code]) }}"
-                                               class="h-9 w-44 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 tabular-nums">
+                                               class="h-(--spacing-field-compact) w-44 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 tabular-nums">
                                     @endif
                                 </td>
-                                <td class="px-3 py-2">{{ $m?->remote_name ?? '—' }}</td>
-                                <td class="px-3 py-2">
+                                <td>{{ $m?->remote_name ?? '—' }}</td>
+                                <td>
                                     <x-ui.badge :tone="match ($how) { 'same_code' => 'success', 'by_hand' => 'info', default => 'danger' }">{{ __('purchase::company_link.how.'.$how) }}</x-ui.badge>
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="px-3 py-6 text-center text-(--color-ink-muted)">{{ __('purchase::company_link.no_products') }}</td></tr>
+                            <tr><td colspan="5" class="text-center text-(--color-ink-muted)">{{ __('purchase::company_link.no_products') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>

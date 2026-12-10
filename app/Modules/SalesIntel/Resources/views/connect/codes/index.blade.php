@@ -6,6 +6,22 @@
     ⓘ পুরো বার (খোঁজা, ক্রম, কলাম, নামানো) আর নিচে সারির পট্টি — প্রতিটা তালিকার মতো (মালিক, ২৪ নভেম্বর ও ৫ অক্টোবর ২০২৬)।
 --}}
 @php
+    // ⓘ রঙের পুরো নাম লেখা — জোড়া লাগানো নাম (রঙের নামের মাঝে $tone বসানো) Tailwind খুঁজে পায় না, তাই ব্যাজ রংহীন আঁকা হতো
+    $badge = [
+        'success' => 'bg-(--color-badge-success-bg) text-(--color-badge-success-ink)',
+        'info' => 'bg-(--color-badge-info-bg) text-(--color-badge-info-ink)',
+        'warning' => 'bg-(--color-badge-warning-bg) text-(--color-badge-warning-ink)',
+        'danger' => 'bg-(--color-badge-danger-bg) text-(--color-badge-danger-ink)',
+        'draft' => 'bg-(--color-badge-draft-bg) text-(--color-badge-draft-ink)',
+    ];
+    $tileInk = [
+        'success' => ['text-(--color-badge-success-ink)', 'bg-(--color-badge-success-ink)'],
+        'info' => ['text-(--color-badge-info-ink)', 'bg-(--color-badge-info-ink)'],
+        'warning' => ['text-(--color-badge-warning-ink)', 'bg-(--color-badge-warning-ink)'],
+        'danger' => ['text-(--color-badge-danger-ink)', 'bg-(--color-badge-danger-ink)'],
+    ];
+    // ⓘ পাতার শিরোনাম এখানেই h1 — নিচের তালিকার টুলবার তাই h2 ([[PageHeading]])
+    $headingTag = \App\Core\Support\PageHeading::tag();
     use Illuminate\Support\HtmlString;
 
     $tabUrl = fn (string $t) => route('sales_intel.connect.codes', ['key' => $key?->id, 'tab' => $t]);
@@ -42,7 +58,7 @@
          'render' => function ($r) {
             [$state, $tone] = $r->isMapped() ? ['mapped', 'success'] : ($r->suggested_id !== null ? ['suggested', 'info'] : ['manual', 'warning']);
 
-            return new HtmlString('<span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold bg-(--color-badge-'.$tone.'-bg) text-(--color-badge-'.$tone.'-ink)">'
+            return new HtmlString('<span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold '.$badge[$tone].'">'
                 .e(__('sales_intel::connect.codes.state.'.$state)).'</span>');
          }],
     ];
@@ -61,7 +77,7 @@
          'render' => function ($w) {
             $tone = ['waiting' => 'warning', 'landed' => 'success', 'dropped' => 'draft'][$w->status] ?? 'draft';
 
-            return new HtmlString('<span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold bg-(--color-badge-'.$tone.'-bg) text-(--color-badge-'.$tone.'-ink)">'
+            return new HtmlString('<span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold '.$badge[$tone].'">'
                 .e(__('sales_intel::connect.codes.w_state.'.$w->status)).'</span>');
          }],
         ['key' => 'act', 'label' => __('core.table.actions'), 'width' => '16rem',
@@ -78,17 +94,17 @@
     <x-ui.errors />
 
     <div class="mb-4 flex flex-wrap items-center gap-3">
-        <h1 class="flex items-center gap-2 text-xl font-bold text-(--color-page-title,var(--color-ink))">
+        <{{ $headingTag }} data-page-title class="flex items-center gap-2 text-xl font-bold">
             {{ __('sales_intel::connect.codes.title') }}
             <x-ui.page-info :text="__('sales_intel::connect.codes.info')" />
-        </h1>
+        </{{ $headingTag }}>
 
         @if ($keys->isNotEmpty())
             <form method="GET" action="{{ route('sales_intel.connect.codes') }}" class="ms-auto flex items-end gap-2">
                 <input type="hidden" name="tab" value="{{ $tab }}">
                 <label class="text-sm">
                     <span class="mb-1 block text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.codes.software') }}</span>
-                    <select name="key" class="h-9 min-w-64 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm text-(--color-ink)">
+                    h-(--spacing-field-compact) min-w-64 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm text-(--color-ink)">
                         @foreach ($keys as $k)
                             <option value="{{ $k->id }}" @selected($key && $k->id === $key->id)>{{ $k->name }} · ••••{{ $k->last_four }}</option>
                         @endforeach
@@ -109,8 +125,8 @@
         <div class="my-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             @foreach ($tiles as $t)
                 <div data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) px-4 py-3">
-                    <b class="flex items-center gap-2 text-2xl tabular-nums text-(--color-badge-{{ $t['tone'] }}-ink)">
-                        <span aria-hidden="true" class="size-2.5 rounded-full bg-(--color-badge-{{ $t['tone'] }}-ink)"></span>{{ $t['n'] }}
+                    <b class="flex items-center gap-2 text-2xl tabular-nums {{ $tileInk[$t['tone']][0] }}">
+                        <span aria-hidden="true" class="size-2.5 rounded-full {{ $tileInk[$t['tone']][1] }}"></span>{{ $t['n'] }}
                     </b>
                     <p class="mt-0.5 text-sm text-(--color-ink-muted)">{{ $t['text'] }}</p>
                 </div>
@@ -132,6 +148,24 @@
                 <x-ui.pager :rows="$waitingRows" />
                 <x-ui.list-totals :rows="$waitingRows" />
             @else
+                {{-- ⭐ Excel-এ মেলানো (পর্দা ২৫ "⤓ Excel-এ মেলান") — নামান, our_code ভরুন, তুলুন; একটা ভুল সারিতে কিছুই বসে না --}}
+                <form method="POST" action="{{ route('sales_intel.connect.codes.sheet.upload', $key) }}" enctype="multipart/form-data"
+                    class="flex flex-wrap items-end gap-2 border-b border-(--color-border) p-3">
+                    @csrf
+                    <input type="hidden" name="kind" value="{{ $tab }}">
+                    <x-ui.button tone="secondary" :href="route('sales_intel.connect.codes.sheet', ['key' => $key->id, 'kind' => $tab])">
+                        <x-ui.licon name="arrow-down-to-line" :size="16" aria-hidden="true" /> {{ __('sales_intel::connect.codes.sheet.download') }}
+                    </x-ui.button>
+                    <label class="flex min-w-0 flex-col gap-1 text-sm">
+                        <span>{{ __('sales_intel::connect.codes.sheet.file') }}</span>
+                        <input type="file" name="file" accept=".csv,text/csv" required class="max-w-full text-sm text-(--color-ink)">
+                    </label>
+                    <x-ui.button type="submit" tone="secondary">{{ __('sales_intel::connect.codes.sheet.upload') }}</x-ui.button>
+                    <p class="w-full text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.codes.sheet.help') }}</p>
+                    @error('file')
+                        <p role="alert" class="w-full text-sm text-(--color-badge-danger-ink)">{{ implode(' · ', $errors->get('file')) }}</p>
+                    @enderror
+                </form>
                 @if ($kindSuggested > 0)
                     <form method="POST" action="{{ route('sales_intel.connect.codes.accept', $key) }}" class="flex justify-end border-b border-(--color-border) p-3"
                         data-confirm="{{ __('sales_intel::connect.codes.accept_all_confirm', ['n' => $kindSuggested]) }}">

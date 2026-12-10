@@ -23,7 +23,7 @@
 
     <div class="space-y-4">
         <div class="flex flex-wrap items-center gap-3">
-            <h1 class="flex items-center gap-2 text-xl font-bold text-(--color-page-title,var(--color-ink))">
+            <h1 data-page-title class="flex items-center gap-2 text-xl font-bold">
                 {{ __('sales_intel::menu.import') }}
                 <x-ui.page-info :text="__('sales_intel::import.info', ['max' => number_format($maxRows)])" />
             </h1>
@@ -81,32 +81,32 @@
             </div>
 
             <div data-boxed class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
-                <table class="w-full text-sm">
+                <table class="ui-list w-full">
                     <caption class="sr-only">{{ __('sales_intel::import.rows_caption') }}</caption>
-                    <thead class="bg-(--color-surface-muted) text-xs text-(--color-ink-muted)">
+                    <thead>
                         <tr>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::import.row') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::import.row') }}</th>
                             @foreach (array_slice($checked['columns'], 0, 5) as $col)
-                                <th scope="col" class="px-3 py-2 text-start" translate="no">{{ $col }}</th>
+                                <th scope="col" class="text-start" translate="no">{{ $col }}</th>
                             @endforeach
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::import.will') }}</th>
-                            <th scope="col" class="px-3 py-2 text-start">{{ __('sales_intel::import.problem') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::import.will') }}</th>
+                            <th scope="col" class="text-start">{{ __('sales_intel::import.problem') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($checked['rows'] as $r)
                             <tr class="border-t border-(--color-border)">
-                                <td class="px-3 py-2 tabular-nums">{{ $r['line'] }}</td>
+                                <td class="tabular-nums">{{ $r['line'] }}</td>
                                 @foreach (array_slice($checked['columns'], 0, 5) as $col)
-                                    <td class="max-w-64 px-3 py-2 break-words">{{ ($r['data'][$col] ?? '') !== '' ? $r['data'][$col] : '—' }}</td>
+                                    <td class="max-w-64 break-words">{{ ($r['data'][$col] ?? '') !== '' ? $r['data'][$col] : '—' }}</td>
                                 @endforeach
-                                <td class="px-3 py-2"><x-ui.badge :tone="$tone[$r['will']]">{{ __('sales_intel::import.will_'.$r['will']) }}</x-ui.badge></td>
-                                <td class="min-w-64 px-3 py-2 break-words {{ $r['will'] === 'stop' ? 'text-(--color-badge-danger-ink)' : '' }}">
+                                <td><x-ui.badge :tone="$tone[$r['will']]">{{ __('sales_intel::import.will_'.$r['will']) }}</x-ui.badge></td>
+                                <td class="min-w-64 break-words {{ $r['will'] === 'stop' ? 'text-(--color-badge-danger-ink)' : '' }}">
                                     {{ $r['will'] === 'stop' ? implode(' · ', $r['errors']) : __('sales_intel::import.code_exists') }}
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="{{ min(count($checked['columns']), 5) + 3 }}" class="px-3 py-8 text-center text-(--color-ink-muted)">{{ __('sales_intel::import.all_new') }}</td></tr>
+                            <tr><td colspan="{{ min(count($checked['columns']), 5) + 3 }}" class="text-center text-(--color-ink-muted)">{{ __('sales_intel::import.all_new') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>

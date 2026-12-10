@@ -11,12 +11,16 @@ use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\PerPage;
 use App\Models\User;
+use App\Modules\SalesIntel\Models\Connect\CodeMap;
 use App\Modules\SalesIntel\Models\GeoUnit;
 use App\Modules\SalesIntel\Models\TeamMember;
+use App\Modules\SalesIntel\Services\Connect\CodeBook;
+use App\Modules\SalesIntel\Services\Connect\WaitingEntries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -85,15 +89,57 @@ final class TeamMemberController implements HasMiddleware
 
     public function create(Request $request): View
     {
-        return $this->form($request, new TeamMember(['is_active' => true, 'position' => 'sr']));
+        $member = new TeamMember(['is_active' => true, 'position' => 'sr']);
+        // ⭐ কোড মেলানোর পাতা থেকে "নতুন SR বানান" (নমুনা v6-এর পর্দা ২৫) — তাদের নাম আর ফোন আগে থেকে বসানো
+        $code = $this->codeRow($request);
+        if ($code !== null) {
+            $member->fill(['name' => (string) $code->hint_name, 'phone' => $code->hint_phone]);
+        }
+
+        return $this->form($request, $member, $code);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $code = $this->codeRow($request);
         $member = new TeamMember;
-        $member->fill($this->validated($request, null))->save();
+        $done = DB::transaction(function () use ($request, $member, $code): ?array {
+            $member->fill($this->validated($request, null))->save();
+            if ($code === null) {
+                return null;
+            }
+            // ⛔ মেলানো কেবল SR পদে — অন্য পদের মানুষ SR কোডে বসে না
+            if ($member->position !== 'sr') {
+                throw ValidationException::withMessages(['position' => __('sales_intel::team.code_needs_sr')]);
+            }
+            app(CodeBook::class)->map($code, (int) $member->id, (int) $request->user()->id);
+
+            return ['code' => $code->their_code];
+        });
+
+        if ($done !== null && $code !== null) {
+            $retry = app(WaitingEntries::class)->retry($code->key);
+
+            return redirect()->route('sales_intel.connect.codes', ['key' => $code->api_key_id, 'tab' => 'sr'])
+                ->with('saved', __('sales_intel::connect.codes.new_sr_done', ['name' => $member->name] + $done + $retry));
+        }
 
         return redirect()->route('sales_intel.team.index')->with('saved', __('sales_intel::message.saved', ['name' => $member->name]));
+    }
+
+    /**
+     * ⓘ `code_map` — এই কোম্পানির, SR রকমের, এখনো না-মেলানো একটা কোড; আর মেলানোর চাবি (`sales_intel.settings.manage`) থাকলে তবে।
+     *   ভুল বা পুরোনো হলে ৪০৪ নয়, সাধারণ নতুন সদস্যের ফর্ম — কেবল মেলানোটা হয় না।
+     */
+    private function codeRow(Request $request): ?CodeMap
+    {
+        $id = $request->input('code_map');
+        if (! is_numeric($id) || ! $request->user()?->can('sales_intel.settings.manage')) {
+            return null;
+        }
+        $row = CodeMap::query()->where('kind', 'sr')->whereNull('our_id')->find((int) $id);
+
+        return $row instanceof CodeMap ? $row : null;
     }
 
     public function edit(Request $request, TeamMember $teamMember): View
@@ -119,7 +165,7 @@ final class TeamMemberController implements HasMiddleware
         return $out;
     }
 
-    private function form(Request $request, TeamMember $member): View
+    private function form(Request $request, TeamMember $member, ?CodeMap $code = null): View
     {
         $rank = TeamMember::RANKS[$member->position] ?? 1;
         $below = $member->exists ? $this->belowIds($member) : [];
@@ -135,6 +181,7 @@ final class TeamMemberController implements HasMiddleware
             'areas' => $this->areas(onlyActive: true),
             'users' => $this->freeUsers($member),
             'hasReports' => $member->exists && $member->reports()->exists(),
+            'codeRow' => $code,
         ]);
     }
 

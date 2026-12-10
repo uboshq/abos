@@ -15,7 +15,7 @@
 
     <div class="space-y-4">
         <div class="flex flex-wrap items-center gap-3">
-            <h1 class="flex items-center gap-2 text-xl font-bold text-(--color-page-title,var(--color-ink))">
+            <h1 data-page-title class="flex items-center gap-2 text-xl font-bold">
                 {{ __('purchase::company_link.title') }}
                 <x-ui.page-info :text="__('purchase::company_link.info')" />
             </h1>
@@ -136,7 +136,7 @@
                             <span class="block text-xs text-(--color-ink-muted)">{{ __('purchase::company_link.kind_note.send_at') }}</span>
                         </label>
                         <input id="send_at" name="send_at" type="time" value="{{ old('send_at', $link?->send_at ?? '22:00') }}" required
-                               class="h-10 w-32 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-end tabular-nums">
+                               class="h-(--spacing-field) w-32 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-end tabular-nums">
                     </div>
                 </div>
             </section>
@@ -151,14 +151,14 @@
                     <a href="{{ route('purchase.company_link.log', $link) }}" class="text-sm text-(--color-link) hover:underline">{{ __('purchase::company_link.full_log') }} →</a>
                 </div>
                 <div class="overflow-x-auto p-4 pt-2">
-                    <table class="w-full text-sm">
-                        <thead class="bg-(--color-surface-muted) text-xs text-(--color-ink-muted)">
+                    <table class="ui-list w-full">
+                        <thead>
                             <tr>
-                                <th scope="col" class="px-3 py-2 text-start">{{ __('purchase::company_link.day') }}</th>
+                                <th scope="col" class="text-start">{{ __('purchase::company_link.day') }}</th>
                                 @foreach ($kinds as $k)
-                                    <th scope="col" class="px-3 py-2 text-end">{{ __('purchase::company_link.kind.'.$k) }}</th>
+                                    <th scope="col" class="text-end">{{ __('purchase::company_link.kind.'.$k) }}</th>
                                 @endforeach
-                                <th scope="col" class="px-3 py-2 text-start">{{ __('purchase::company_link.status') }}</th>
+                                <th scope="col" class="text-start">{{ __('purchase::company_link.status') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -169,20 +169,20 @@
                                     $bad = $rows->where('status', '!=', 'sent')->count();
                                 @endphp
                                 <tr class="border-t border-(--color-border)">
-                                    <td class="px-3 py-2 tabular-nums">{{ \Illuminate\Support\Carbon::parse($date)->format('d-m-Y') }}</td>
-                                    <td class="px-3 py-2 text-end tabular-nums">
+                                    <td class="tabular-nums">{{ \Illuminate\Support\Carbon::parse($date)->format('d-m-Y') }}</td>
+                                    <td class="text-end tabular-nums">
                                         @php $p = $of('primary'); @endphp
                                         {{ $p->isEmpty() ? '—' : __('purchase::company_link.bills_n', ['n' => $p->count(), 'p' => $p->sum('lines')]) }}
                                     </td>
-                                    <td class="px-3 py-2 text-end tabular-nums">
+                                    <td class="text-end tabular-nums">
                                         @php $s = $of('secondary')->first(); @endphp
                                         {{ $s ? __('purchase::company_link.products_pieces', ['p' => $s->lines, 'q' => \App\Core\Support\Money::quantity($s->qty, 3)]) : '—' }}
                                     </td>
-                                    <td class="px-3 py-2 text-end tabular-nums">
+                                    <td class="text-end tabular-nums">
                                         @php $c = $of('collection'); @endphp
                                         {{ $c->isEmpty() ? '—' : '৳'.\App\Core\Support\Money::format((string) $c->sum('amount')) }}
                                     </td>
-                                    <td class="px-3 py-2">
+                                    <td>
                                         @if ($bad > 0)
                                             <a href="{{ route('purchase.company_link.log', ['link' => $link->id, 'tab' => 'refused']) }}"><x-ui.badge tone="danger">{{ __('purchase::company_link.some_refused') }}</x-ui.badge></a>
                                         @elseif ($rows->isNotEmpty())
