@@ -119,7 +119,7 @@
             @if ($deposit['rows']->isNotEmpty())
                 {{-- ⓘ সরানো যায় এমন খোপ কি-বোর্ডেও পৌঁছায় (axe scrollable-region-focusable) --}}
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="z-dep-h">
-                    <table class="ui-grid is-flush w-full text-sm">
+                    <table class="ui-grid w-full text-sm">
                         <thead>
                             <tr class="border-b border-(--color-border) text-(--color-ink-muted)">
                                 <th class="text-start font-semibold">{{ __('sales::counter.z_dep_time') }}</th>
@@ -133,7 +133,7 @@
                         <tbody>
                             @foreach ($deposit['rows'] as $row)
                                 <tr class="border-b border-(--color-border)" data-z-dep-row>
-                                    <td class="num">{{ $row->created_at?->format('H:i') }}</td>
+                                    <td class="tabular">{{ $row->created_at?->format('H:i') }}</td>
                                     <td class="break-words">{{ $row->toAccount?->label() }}</td>
                                     <td><span class="rounded-full bg-(--color-badge-info-bg) px-2 text-xs font-semibold text-(--color-badge-info-ink)" translate="no">{{ $row->reference }}</span></td>
                                     <td>{{ $row->witness?->name }}</td>
