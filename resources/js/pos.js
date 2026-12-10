@@ -33,6 +33,28 @@ export function cartUrl(base, extra, lines, doc = globalThis.document) {
     return url.toString();
 }
 
+/**
+ * ⭐ পপআপের প্রথম ঘর বা বোতাম — `[autofocus]` আগে, তারপর প্রথম চালু ঘর, শেষে বোতাম।
+ * ⓘ লুকানো (x-show-এর `display:none`, ভেতরে বা পূর্বপুরুষে) বা বন্ধ ঘর বাদ।
+ */
+export function firstField(root) {
+    const shown = (e) => {
+        for (let n = e; n && n !== root.parentElement; n = n.parentElement) {
+            if (n.hidden || n.style?.display === 'none') return false;
+        }
+
+        return true;
+    };
+    const pick = (sel) => [...root.querySelectorAll(sel)].find((e) => !e.disabled && e.type !== 'hidden' && shown(e)) || null;
+
+    return pick('[autofocus]') || pick('input, select, textarea') || pick('button, a[href]');
+}
+
+/** রং আঁকার পরে (x-show ঘর দেখানোর পরে) — দুই ফ্রেম; ফ্রেম না থাকলে (পরীক্ষা) সময় শেষে। */
+const afterPaint = (fn) => (globalThis.requestAnimationFrame
+    ? globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(fn))
+    : setTimeout(fn, 0));
+
 export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {} } = {}) {
     return {
         catalogue,
@@ -74,6 +96,40 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * F1 চেপে তালিকাটা দেখতে পান, আর তারপর আর লাগে না।
          */
         helping: false,
+
+        /*
+         * ⭐ পপআপ খুললে ফোকাস ভেতরের প্রথম ঘরে, বন্ধ হলে যেখান থেকে এসেছিল সেখানে (না থাকলে স্ক্যানের ঘরে)।
+         * ⓘ প্রতিটা `.pos-modal`-এর `x-effect="panel($el, <খোলা?>)"`। আগে F1/F6/F8/F11/Ctrl+P/Ctrl+X-এ ফোকাস BODY-তে থাকত
+         *   (POS gate, demo ১০ ডিসেম্বর ২০২৬; Ctrl+P-র $nextTick ঘর দেখা দেওয়ার আগেই চলত)। `aria-modal` তাই সত্যি হল।
+         * ⓘ বন্ধের সময় ক্যাশিয়ার অন্য কোথাও চলে গেলে (অন্য পপআপ, অন্য ঘর) ফোকাস কাড়া হয় না।
+         */
+        panelBack: null,
+        panel(el, open) {
+            const doc = el.ownerDocument;
+            const inside = () => el.contains(doc.activeElement);
+
+            if (open) {
+                el._posOpen = true;
+                if (!inside()) {
+                    const a = doc.activeElement;
+                    this.panelBack = a && a !== doc.body ? a : null;
+                }
+                afterPaint(() => { if (!inside()) firstField(el)?.focus(); });
+
+                return;
+            }
+
+            if (!el._posOpen) return;   // ⓘ প্রথম চালুতে বন্ধ পপআপগুলো কিছু ফেরায় না
+            el._posOpen = false;
+            const back = this.panelBack;
+            this.panelBack = null;
+            afterPaint(() => {
+                const a = doc.activeElement;
+
+                if (a && a !== doc.body && !el.contains(a)) return;
+                (back && back.isConnected ? back : this.$refs?.search)?.focus();
+            });
+        },
 
         closePanels() {
             this.helping = false;
@@ -701,7 +757,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.lines.push({
                     id: product.id,
                     name: product.name,
-                    rate: product.rate,
+                    // ⓘ খাতা দাম পাঠায় ৪ ঘরে ("110.0000") — ২ ঘরের পরের শূন্যগুলো ছাঁটা, মান একই থাকে;
+                    //   সত্যিকারের ৪ ঘরের দাম (12.3456) যেমন আছে তেমন (POS gate, ১০ ডিসেম্বর ২০২৬: ঘরে "250.000" কাটা পড়ছিল)
+                    rate: String(product.rate ?? '').replace(/^(-?\d+\.\d\d)0+$/, '$1'),
                     qty: step,
                     weighed: product.qty != null && Number(product.qty) > 0,
 

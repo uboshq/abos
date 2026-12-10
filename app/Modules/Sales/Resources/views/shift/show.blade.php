@@ -101,7 +101,7 @@
                 <span class="text-sm text-(--color-ink-muted)">{{ __('sales::counter.z_dep_from') }}</span>
             </div>
 
-            <dl class="mb-3 grid grid-cols-3 gap-2.5">
+            <dl class="mb-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 <div class="rounded-(--radius-field) border border-(--color-border) px-3 py-2">
                     <dt class="text-sm text-(--color-ink-muted)">{{ __('sales::counter.z_dep_counted') }}</dt>
                     <dd class="num text-xl font-semibold" data-z-counted>৳{{ \App\Core\Support\Money::format($deposit['counted']) }}</dd>
@@ -110,36 +110,36 @@
                     <dt class="text-sm text-(--color-ink-muted)">{{ __('sales::counter.z_dep_done') }}</dt>
                     <dd class="num text-xl font-semibold" data-z-deposited>৳{{ \App\Core\Support\Money::format($deposit['deposited']) }}</dd>
                 </div>
-                <div class="rounded-(--radius-field) border border-(--color-brand-500) bg-(--color-brand-50) px-3 py-2">
+                <div class="rounded-(--radius-field) border border-(--color-brand-500) bg-(--color-badge-info-bg) px-3 py-2">
                     <dt class="text-sm text-(--color-ink-muted)">{{ __('sales::counter.z_dep_left') }}</dt>
-                    <dd class="num text-xl font-semibold text-(--color-brand-700)" data-z-left>৳{{ \App\Core\Support\Money::format($deposit['left']) }}</dd>
+                    <dd class="num text-xl font-semibold text-(--color-badge-info-ink)" data-z-left>৳{{ \App\Core\Support\Money::format($deposit['left']) }}</dd>
                 </div>
             </dl>
 
             @if ($deposit['rows']->isNotEmpty())
                 {{-- ⓘ সরানো যায় এমন খোপ কি-বোর্ডেও পৌঁছায় (axe scrollable-region-focusable) --}}
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="z-dep-h">
-                    <table class="ui-grid is-flush w-full text-sm">
+                    <table class="ui-grid w-full text-sm">
                         <thead>
                             <tr class="border-b border-(--color-border) text-(--color-ink-muted)">
-                                <th class="text-start font-semibold">{{ __('sales::counter.z_dep_time') }}</th>
-                                <th class="text-start font-semibold">{{ __('sales::counter.deposit_to') }}</th>
-                                <th class="text-start font-semibold">{{ __('sales::counter.z_dep_slip') }}</th>
-                                <th class="text-start font-semibold">{{ __('sales::counter.pickup_witness') }}</th>
-                                <th class="text-start font-semibold">{{ __('sales::counter.z_dep_voucher') }}</th>
-                                <th class="text-end font-semibold">{{ __('sales::counter.pickup_amount') }}</th>
+                                <th scope="col" class="text-start font-semibold">{{ __('sales::counter.z_dep_time') }}</th>
+                                <th scope="col" class="text-start font-semibold">{{ __('sales::counter.deposit_to') }}</th>
+                                <th scope="col" class="text-start font-semibold">{{ __('sales::counter.z_dep_slip') }}</th>
+                                <th scope="col" class="text-start font-semibold">{{ __('sales::counter.pickup_witness') }}</th>
+                                <th scope="col" class="text-start font-semibold">{{ __('sales::counter.z_dep_voucher') }}</th>
+                                <th scope="col" class="text-end font-semibold">{{ __('sales::counter.pickup_amount') }}</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($deposit['rows'] as $row)
                                 <tr class="border-b border-(--color-border)" data-z-dep-row>
-                                    <td class="num">{{ $row->created_at?->format('H:i') }}</td>
+                                    <td class="tabular">{{ $row->created_at?->format('H:i') }}</td>
                                     <td class="break-words">{{ $row->toAccount?->label() }}</td>
-                                    <td><span class="rounded-full bg-(--color-brand-50) px-2 text-xs font-semibold text-(--color-brand-700)" translate="no">{{ $row->reference }}</span></td>
+                                    <td><span class="whitespace-nowrap rounded-full bg-(--color-badge-info-bg) px-2 text-xs font-semibold text-(--color-badge-info-ink)" translate="no">{{ $row->reference }}</span></td>
                                     <td>{{ $row->witness?->name }}</td>
                                     <td translate="no">
                                         @if ($row->voucher && auth()->user()->can('accounts.voucher.show'))
-                                            <a href="{{ route('accounts.voucher.show', $row->voucher) }}" class="text-(--color-brand-700) underline-offset-2 hover:underline">{{ $row->voucher->document_no }}</a>
+                                            <a href="{{ route('accounts.voucher.show', $row->voucher) }}" class="text-(--color-link) underline-offset-2 hover:underline">{{ $row->voucher->document_no }}</a>
                                         @else
                                             {{ $row->voucher?->document_no }}
                                         @endif

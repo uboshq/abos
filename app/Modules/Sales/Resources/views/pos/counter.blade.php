@@ -142,6 +142,17 @@
                     </button>
                 </div>
 
+                {{-- ⭐ "সব শাখা"-তে লেখা থামে — এক লাইন আর শিফটের শাখায় যাওয়ার বোতাম (হেডারের একই দরজা) [[PosController]] allBranchesShift --}}
+                @if ($allBranchesShift)
+                    <div role="status" class="pos-alert pos-allb" data-pos-all-branches>
+                        <span>{{ __('sales::counter.all_branches_line') }}</span>
+                        <form method="POST" action="{{ route('branch.switch') }}">
+                            @csrf
+                            <input type="hidden" name="branch_id" value="{{ $allBranchesShift->id }}">
+                            <button type="submit" data-pos-all-branches-go>{{ __('sales::counter.all_branches_go', ['branch' => $allBranchesShift->name()]) }}</button>
+                        </form>
+                    </div>
+                @endif
                 @if (session('saved') || session('status'))
                     <div role="status" class="pos-saved">
                         {{ session('saved') ?? session('status') }}
@@ -395,7 +406,7 @@
         </nav>
 
         {{-- F6 · রাখা বিল — প্রতিটার নিজের ফর্ম (ফর্মের ভেতরে ফর্ম চলে না) --}}
-        <div x-show="heldOpen" x-cloak class="pos-modal" @click.self="heldOpen = false">
+        <div x-show="heldOpen" x-effect="panel($el, heldOpen)" x-cloak class="pos-modal" @click.self="heldOpen = false">
             <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-held-h">
                 <h2 id="pos-held-h">{{ __('sales::counter.held_title') }}</h2>
                 @forelse ($parked as $bill)
@@ -416,7 +427,7 @@
         @php($pickBack = old('_dialog') === 'pickup')
         {{-- Alt+T · টাকা তোলা — সাক্ষীর পিনে, সেফ/মূল ক্যাশে ([[ShiftMovements::pickup()]]); ⓘ Ctrl+T ব্রাউজার নিজে রাখে (নতুন ট্যাব), তাই Alt+T --}}
         {{-- ⓘ ভুল পিনে পর্দা আবার খোলে, লেখা থাকে, ভুলটা ভেতরে — ব্যাংকে জমার একই নিয়ম (POS gate round 2, web-design-guidelines) --}}
-        <div x-show="picking" x-cloak class="pos-modal" @click.self="picking = false" @if ($pickBack) x-init="openPickup()" @endif>
+        <div x-show="picking" x-effect="panel($el, picking)" x-cloak class="pos-modal" @click.self="picking = false" @if ($pickBack) x-init="openPickup()" @endif>
             <form method="POST" action="{{ route('sales.pos.pickup', ['shift' => $shift->id, ...$stay]) }}" class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-pick-h">
                 @csrf
                 <input type="hidden" name="_dialog" value="pickup">
@@ -459,7 +470,7 @@
         {{-- Alt+B · ব্যাংকে জমা — টাকা তোলার একই ধাঁচ (মালিকের ok ১০ ডিসেম্বর ২০২৬): সাক্ষীর পিন, স্লিপ নম্বর বাধ্যতামূলক, ড্রয়ারের অঙ্কের বেশি নয় ([[ShiftMovements::bankDeposit()]]);
              ⓘ ব্যাংক খাত কেবল এই শিফটের শাখার ([[PosController]] bankTo) --}}
         {{-- ⓘ ভুল পিন/স্লিপে পর্দা নিজেই আবার খোলে, লেখা ঘর ভরা থাকে, ভুলটা ঘরের পাশে (web-design-guidelines: errors inline) — `_dialog` দিয়ে টাকা তোলার পুরোনো মান আলাদা --}}
-        <div x-show="depositing" x-cloak class="pos-modal" @click.self="depositing = false" @if ($depBack) x-init="openDeposit()" @endif>
+        <div x-show="depositing" x-effect="panel($el, depositing)" x-cloak class="pos-modal" @click.self="depositing = false" @if ($depBack) x-init="openDeposit()" @endif>
             <form method="POST" action="{{ route('sales.pos.bank_deposit', ['shift' => $shift->id, ...$stay]) }}" class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-dep-h">
                 @csrf
                 <input type="hidden" name="_dialog" value="deposit">
@@ -503,7 +514,7 @@
         </div>
 
         {{-- Ctrl+P / F11 · দাম আর মজুদ দেখা — বিলে কিছু যোগ হয় না --}}
-        <div x-show="checking" x-cloak class="pos-modal" @click.self="checking = false">
+        <div x-show="checking" x-effect="panel($el, checking)" x-cloak class="pos-modal" @click.self="checking = false">
             <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-check-h">
                 <h2 id="pos-check-h">{{ __('sales::counter.check_title') }}</h2>
                 <p class="pos-hint">{{ __('sales::counter.check_hint') }}</p>
@@ -529,7 +540,7 @@
         </div>
 
         {{-- Ctrl+X · X রিপোর্ট — ক্যাশিয়ার কেবল গোনা দেখেন; নগদের অঙ্ক কেবল তত্ত্বাবধায়ক (না-দেখে গোনা রক্ষা) --}}
-        <div x-show="xOpen" x-cloak class="pos-modal" @click.self="xOpen = false">
+        <div x-show="xOpen" x-effect="panel($el, xOpen)" x-cloak class="pos-modal" @click.self="xOpen = false">
             <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-x-h">
                 <h2 id="pos-x-h">{{ __('sales::counter.x_title', ['till' => $tillName]) }}</h2>
                 <p class="pos-hint" x-show="xData === null && xError === ''">{{ __('sales::counter.x_loading') }}</p>
@@ -562,7 +573,7 @@
         </div>
 
         {{-- F7 · কুপনের কোড — কোন সারিতে খাটে সার্ভার বলে, বেশি ছাড়ের সারিতে বসে --}}
-        <div x-show="couponOpen" x-cloak class="pos-modal" @click.self="couponOpen = false">
+        <div x-show="couponOpen" x-effect="panel($el, couponOpen)" x-cloak class="pos-modal" @click.self="couponOpen = false">
             <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-coupon-h">
                 <h2 id="pos-coupon-h">{{ __('sales::counter.coupon_title') }}</h2>
                 <label class="pos-field-row">{{ __('sales::counter.coupon_code') }}
@@ -579,7 +590,7 @@
         <p class="pos-device-msg" role="status" aria-live="polite" x-show="deviceMsg !== ''" x-cloak x-text="deviceMsg"></p>
 
         {{-- Alt+W · শেষ সারির ওজন — মেশিন থেকে, নাহলে হাতে --}}
-        <div x-show="weighing" x-cloak class="pos-modal" @click.self="weighing = false">
+        <div x-show="weighing" x-effect="panel($el, weighing)" x-cloak class="pos-modal" @click.self="weighing = false">
             <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-weigh-h">
                 <h2 id="pos-weigh-h">{{ __('sales::counter.weigh_title') }}</h2>
                 <p class="pos-hint" x-text="lines.length ? lines[lines.length - 1].name : ''"></p>
@@ -594,7 +605,7 @@
         </div>
 
         {{-- Del / ✕ · সারি বাতিলের কারণ --}}
-        <div x-show="voiding !== null" x-cloak class="pos-modal" @click.self="voiding = null">
+        <div x-show="voiding !== null" x-effect="panel($el, voiding !== null)" x-cloak class="pos-modal" @click.self="voiding = null">
             <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-void-h">
                 <h2 id="pos-void-h">{{ __('sales::counter.void_title') }}</h2>
                 <p class="pos-hint">{{ __('sales::counter.void_hint') }}</p>
@@ -608,7 +619,7 @@
         </div>
 
         {{-- F1 · চাবির তালিকা --}}
-        <div x-show="helping" x-cloak class="pos-modal" @click.self="helping = false">
+        <div x-show="helping" x-effect="panel($el, helping)" x-cloak class="pos-modal" @click.self="helping = false">
             <div class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-help-h">
                 <h2 id="pos-help-h">{{ __('sales::counter.keys') }}</h2>
                 <dl class="pos-keylist">
@@ -622,7 +633,7 @@
         </div>
 
         {{-- F8 · কাউন্টার থেকেই ফেরত (আগের কাউন্টারের একই ফর্ম) --}}
-        <div x-show="returning" x-cloak class="pos-modal" @click.self="returning = false">
+        <div x-show="returning" x-effect="panel($el, returning)" x-cloak class="pos-modal" @click.self="returning = false">
             <form method="POST" action="{{ route('sales.pos.return', $stay) }}" class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-ret-h">
                 @csrf
                 <input type="hidden" name="warehouse_id" value="{{ $warehouse?->id }}">

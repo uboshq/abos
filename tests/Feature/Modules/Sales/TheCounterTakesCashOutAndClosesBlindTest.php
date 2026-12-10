@@ -452,6 +452,49 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         $this->assertSame(1, ShiftMovement::query()->count());
     }
 
+    /**
+     * ⭐ "সব শাখা" দেখা অবস্থায় কাউন্টার — লেখা সেখানে থামে (ইচ্ছাকৃত, [[RefusesWritesInAllBranchesView]]), তাই মাথায় এক লাইন আর
+     *   শিফটের শাখায় যাওয়ার বোতাম (হেডারের একই branch.switch)। এক শাখা দেখলে লাইন নেই, X চলে।
+     * ⓘ POS gate, demo ১০ ডিসেম্বর ২০২৬: X চাপলে ৪০৯, ক্যাশিয়ার কেবল "আনা গেল না" দেখতেন — কেন, কোথাও লেখা ছিল না।
+     * ⛔ চুপচাপ শাখা বদলানো নয়, পাহারায় ছাড়ও নয় (সমন্বয়ক, ১০ ডিসেম্বর ২০২৬)।
+     */
+    public function test_in_the_all_branches_view_the_counter_says_so_and_offers_the_shifts_branch(): void
+    {
+        config(['abos.branch_pin.all_branches_read_only' => true]);
+        \App\Models\Branch::query()->create(['company_id' => $this->company->id, 'code' => 'POS-ALLB', 'name_en' => 'Second branch', 'is_active' => true]);
+        $counter = route('sales.pos.index', ['counter' => 1]);
+        $x = route('sales.pos.x', ['shift' => $this->shift->id]);
+        $forget = function (): void {
+            app(\App\Core\Services\DataScope::class)->forget();
+            $this->app->forgetScopedInstances();
+            $this->actingAs($this->cashier->fresh());
+        };
+
+        $this->actingAs($this->cashier->fresh())->post(route('branch.switch'), ['branch_id' => 'all'])->assertRedirect();
+        $forget();
+        $this->assertTrue(app(\App\Core\Services\AllBranchesView::class)->on($this->cashier->fresh()), 'দাবি অন্ধ — ক্যাশিয়ার "সব শাখা"-তে নেই');
+
+        $html = (string) $this->get($counter)->assertOk()->getContent();
+        $start = strpos($html, 'data-pos-all-branches');
+        $this->assertNotFalse($start, '⛔ "সব শাখা"-তে কাউন্টারের মাথায় লাইন নেই');
+        $line = substr($html, $start, (int) strpos($html, '</form>', $start) - $start);
+        $this->assertStringContainsString(e(__('sales::counter.all_branches_line')), $line);
+        $this->assertStringContainsString('action="'.route('branch.switch').'"', $line, '⛔ বোতাম হেডারের শাখা বাছার দরজায় যায় না');
+        $this->assertStringContainsString('name="branch_id" value="'.$this->shift->branch_id.'"', $line, '⛔ বোতাম শিফটের শাখায় নেয় না');
+        $this->assertStringContainsString('class="pos-alert pos-allb"', $html, 'pos-alert-এর চেহারা');
+        // ⓘ লাইনটা কেন — এখানে X সত্যিই থামে (পাহারা যেমন ছিল তেমন)
+        $this->postJson($x)->assertStatus(409);
+
+        // ── লাইনের বোতাম চাপা: শিফটের শাখায় → লাইন নেই, X চলে
+        $this->post(route('branch.switch'), ['branch_id' => (string) $this->shift->branch_id])->assertRedirect();
+        $forget();
+        CompanyContext::set($this->company->id, (int) $this->shift->branch_id);
+
+        $this->assertStringNotContainsString('data-pos-all-branches', (string) $this->get($counter)->assertOk()->getContent(),
+            '⛔ এক শাখা দেখেও "সব শাখা"-র লাইন');
+        $this->postJson($x)->assertOk();
+    }
+
     private function bankAccount(): int
     {
         return (int) \App\Modules\Accounts\Models\Account::query()->create([

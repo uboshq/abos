@@ -75,6 +75,8 @@ return [
     'bill_new' => 'নতুন বিল',
     'bill_resumed' => 'তোলা বিল',
     'bill_rows' => ':n সারি',
+    'all_branches_line' => 'সব শাখা দেখছেন — বিক্রি, X, জমা করতে শিফটের শাখায় যান',
+    'all_branches_go' => ':branch শাখায় যান',
     'cancel_bill' => 'বিল বাতিল',
     'cancel_confirm' => 'পুরো বিলটা মুছে ফেলবেন?',
     'col_no' => '#',

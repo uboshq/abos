@@ -83,6 +83,9 @@
     [data-pos-sale] { grid-template-columns: minmax(0, 600px) minmax(0, 1fr) 420px; grid-template-rows: minmax(0, 1fr) auto;
         grid-template-areas: "prod bill pay" "keys keys keys"; }
 }
+/* ⭐ ১৪৪০–১৭৯৯: ৬০০ | 1fr | ৪২০-এ বিল পেত ৩২৯, সারণি চায় ~৪৮০ — নাম অক্ষরে অক্ষরে ভাঙত আর সারণি পাশে সরত (POS gate, ১০ ডিসেম্বর ২০২৬, মাপা)।
+ *   পণ্য : বিল = ১ : ১.৩৫, টাকার কলাম ৩৮০ → ১৪৪০-এ বিল ৫৫৭ / পণ্য ৪১২, দুটোই না সরে ধরে; ১৮০০ থেকে নমুনার ৭৬০ | 1fr | ৪৭০ */
+@media (min-width: 1440px) and (max-width: 1799.98px) { [data-pos-sale] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) 380px; } }
 @media (min-width: 1800px) { [data-pos-sale] { grid-template-columns: 760px minmax(0, 1fr) 470px; } }
 /* ⭐ নমুনার মাপে পাশের ফাঁক ২০px (POS gate round 2, ১০ ডিসেম্বর ২০২৬: আমাদের ৪০ — কাউন্টার মোডের #main md:px-4 = ১৬ + এখানে ২০);
  *   ১৪৪০ ও বড় পর্দায় নিজের ফাঁক ৪, তাতে মাঝের বিল ১৯২০-এ ৫৮০ → ৬২০ (নমুনা ৬২২) */
@@ -130,17 +133,24 @@
 [data-pos-sale] .pos-saved { margin: 10px 16px 0; padding: 8px 12px; border-radius: var(--pos-r-s); background: var(--color-badge-success-bg); color: var(--color-badge-success-ink); font-size: 14px; }
 [data-pos-sale] .pos-alert { margin: 10px 16px 0; padding: 8px 12px; border-radius: var(--pos-r-s); background: var(--color-badge-danger-bg); color: var(--color-badge-danger-ink); font-size: 14px; }
 [data-pos-sale] .pos-alert ul { margin: 0; padding-inline-start: 18px; }
+/* ⭐ "সব শাখা"-র লাইন — pos-alert-এর রং, পাশে শিফটের শাখায় যাওয়ার বোতাম (একই রঙের কালি, ছোঁয়ার মাপ ৩৪) */
+[data-pos-sale] .pos-allb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+[data-pos-sale] .pos-allb span { flex: 1 1 220px; }
+[data-pos-sale] .pos-allb form { margin: 0; }
+[data-pos-sale] .pos-allb button { min-height: 34px; padding: 4px 14px; border-radius: 999px; border: 1.5px solid currentColor; background: transparent;
+    color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+[data-pos-sale] .pos-allb button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
 [data-pos-sale] .pos-lines { width: 100%; border-collapse: collapse; font-size: 16px; }
 [data-pos-sale] .pos-lines th { font-size: 13px; color: var(--color-ink-muted); font-weight: 600; text-align: start; padding: 8px 12px; border-bottom: 1px solid var(--color-border); position: sticky; top: 0; background: var(--color-surface-card); }
 [data-pos-sale] .pos-lines th.pos-r { text-align: end; }
 [data-pos-sale] .pos-lines td { padding: 8px 12px; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
 /* ⭐ বিলের সারণি মাঝের কলামে ধরে (POS gate round 2: ১৯২০-এ দেখা যায় ৫৮০, ভেতরে ৭৩৭ — মোট আর ছাড়ের কলাম কাটা পড়ত):
- *   বড় পর্দায় ঘরের ফাঁক ১২ → ৬, পরিমাণ ৬৪ → ৪৬, দাম/ছাড়ের ঘর ৯৬ → ৭৮; নাম ভেঙে নিচে নামে */
+ *   বড় পর্দায় ঘরের ফাঁক ১২ → ৬, পরিমাণ ৬৪ → ৪৬, দাম/ছাড়ের ঘর ৯৬ → ৭৮; নাম শব্দে ভেঙে নিচে নামে */
 @media (min-width: 1440px) {
     [data-pos-sale] .pos-lines :is(th, td) { padding-inline: 6px; }
     [data-pos-sale] .pos-lines .pos-qty input { width: 46px; }
     [data-pos-sale] .pos-lines .pos-cell { width: 78px; }
-    [data-pos-sale] .pos-lines .pos-nm { overflow-wrap: anywhere; }
+    /* ⓘ anywhere নয় — ওটা কলামের ন্যূনতম চওড়া এক অক্ষরে নামায়, তখন নাম "আ/টা/২" হয়ে ভাঙে; শব্দে ভাঙাই যথেষ্ট */
 }
 [data-pos-sale] .pos-lines tr.is-cur td { background: var(--color-brand-50); }
 [data-pos-sale] .pos-nm b { display: block; font-weight: 600; }
