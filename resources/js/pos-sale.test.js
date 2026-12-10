@@ -414,3 +414,19 @@ describe('offers and coupon are asked by GET with the cart in the address', () =
         expect([...url.searchParams.keys()].some((k) => k.startsWith('lines'))).toBe(false)
     })
 })
+
+// ⭐ বিলের পাদটীকা — ওজনের সারি পিসে যোগ হয় না (গেট ১০ ডিসেম্বর ২০২৬: "৩ পিস + ১.২৫ কেজি = মোট ৪.২৫")
+describe('the bill foot counts pieces, a weighed line as one pack', () => {
+    it('adds pieces only, and a weighed line counts once', () => {
+        const c = counter()
+        // চা 2 · বিস্কুট 3 · সাবান 1 · চিনি ওজনে (1 প্যাকেট) · দুধ 2 · চাল 1 · ডিম 2 · কেচাপ 1 = 13
+        c.lines[3].weighed = true
+        expect(c.pieces).toBe(13)
+    })
+
+    it('a line that is not weighed still adds its own count', () => {
+        const c = counter()
+        // ⓘ সব পিসে ধরলে 1.25 যোগ হয় — ওজনের দাগ ছাড়া এটাই আগের আচরণ
+        expect(c.pieces).toBe(13.25)
+    })
+})
