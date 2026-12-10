@@ -28,6 +28,7 @@ return [
     'sample_title' => 'A sample send',
     'sample_note' => 'Every send has its own "Idempotency-Key"; the same key again returns the first answer, never a second entry. ABOS counts the money itself — quantity × rate.',
     'docs_link' => 'Full API document (OpenAPI 3.1)',
+    'docs_page' => 'Read the API document (Bangla/English)',
     'docs_note' => 'For the programmer: every address, field, answer, the test key and the webhook signature — opens straight in Postman/Swagger.',
     'refused_title' => '{0} Nothing refused today|{1} :count refused today|[2,*] :count refused today',
     'none_refused' => 'Nothing was refused today.',

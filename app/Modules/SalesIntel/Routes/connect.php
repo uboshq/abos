@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\SalesIntel\Http\Controllers\Connect\AbosLinkController;
+use App\Modules\SalesIntel\Http\Controllers\Connect\ApiDocController;
 use App\Modules\SalesIntel\Http\Controllers\Connect\ApiKeyController;
 use App\Modules\SalesIntel\Http\Controllers\Connect\CodeMapController;
 use App\Modules\SalesIntel\Http\Controllers\Connect\ConnectionHubController;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\Route;
  */
 // ⭐ সংযোগের ঘর — নমুনা v6-এর পর্দা ২৩ (১০ ডিসেম্বর ২০২৬); চাবি controller-এ `sales_intel.settings.manage`
 Route::get('/connections', [ConnectionHubController::class, 'index'])->name('connect.hub');
+// ⭐ API দলিল, বাংলা/English — নমুনা v6-এর পর্দা ২৭ (১০ ডিসেম্বর ২০২৬); চাবি controller-এ `sales_intel.settings.manage`
+Route::get('/api/docs', [ApiDocController::class, 'show'])->name('connect.docs');
 Route::get('/api', [ApiKeyController::class, 'index'])->name('connect.keys');
 Route::get('/api/keys/create', [ApiKeyController::class, 'create'])->name('connect.keys.create');
 Route::post('/api/keys', [ApiKeyController::class, 'store'])->name('connect.keys.store');

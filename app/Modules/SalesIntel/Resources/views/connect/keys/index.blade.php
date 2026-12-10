@@ -95,6 +95,7 @@ Idempotency-Key: RT-{{ now()->format('Y-m-d') }}-IMS-0001
                 <a href="{{ asset('docs/sales-intel-openapi.yaml') }}" download class="font-semibold text-(--color-link) underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2">{{ __('sales_intel::connect.docs_link') }}</a>
             </p>
             <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.docs_note') }}</p>
+            <p class="mt-2 text-sm"><a href="{{ route('sales_intel.connect.docs') }}" class="font-semibold text-(--color-link) underline underline-offset-2 hover:no-underline">{{ __('sales_intel::connect.docs_page') }}</a></p>
         </section>
 
         <section data-boxed class="min-w-0 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

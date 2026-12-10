@@ -66,6 +66,7 @@
             <x-ui.toolbar :title="__('sales_intel::menu.hub')" :info="__('sales_intel::connect.hub.info')" :filter="false" :columns="$columns" :search="false" />
         </form>
         <div class="flex flex-wrap justify-end gap-2 border-b border-(--color-border) p-3">
+            <x-ui.button tone="secondary" :href="route('sales_intel.connect.docs')">{{ __('sales_intel::connect.docs_page') }}</x-ui.button>
             <x-ui.button tone="secondary" :href="route('sales_intel.connect.codes')">{{ __('sales_intel::menu.codes') }}</x-ui.button>
             <x-ui.button tone="primary" :href="route('sales_intel.connect.keys.create')">{{ __('sales_intel::connect.hub.new') }}</x-ui.button>
         </div>
