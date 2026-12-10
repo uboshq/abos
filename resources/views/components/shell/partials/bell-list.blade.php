@@ -14,7 +14,7 @@
         </p>
         <form method="POST" action="{{ route('notifications.read-all') }}">
             @csrf
-            <button type="submit" class="text-2xs text-(--color-brand-500) hover:underline">
+            <button type="submit" class="inline-flex min-h-6 items-center px-1 text-2xs text-(--color-brand-500) hover:underline">
                 {{ __('core.notify.mark_all') }}
             </button>
         </form>
@@ -25,7 +25,7 @@
         @foreach (['all', 'unread', 'approval', 'task', 'system'] as $tab)
             <button type="button" role="tab" @click="pick('{{ $tab }}')"
                     :class="picked('{{ $tab }}') ? 'bg-(--color-surface-hover) font-semibold' : ''"
-                    class="whitespace-nowrap rounded-(--radius-field) px-2 py-0.5">{{ __('core.notify.drawer.'.$tab) }}</button>
+                    class="inline-flex min-h-6 items-center whitespace-nowrap rounded-(--radius-field) px-2 py-0.5">{{ __('core.notify.drawer.'.$tab) }}</button>
         @endforeach
     </div>
 
@@ -62,14 +62,14 @@
                         · {{ $note->created_at?->diffForHumans() }}
                     </span>
                 </a>
-                <span class="flex shrink-0 flex-col items-end gap-1 text-[10px]">
+                <span class="flex shrink-0 flex-col items-end gap-0.5 text-[10px]">
                     <form method="POST" action="{{ route('notifications.read', $note) }}">
                         @csrf
-                        <button type="submit" class="text-(--color-brand-500) hover:underline">{{ __('core.notify.action.read') }}</button>
+                        <button type="submit" class="inline-flex min-h-6 min-w-6 items-center justify-end px-1 text-(--color-brand-500) hover:underline">{{ __('core.notify.action.read') }}</button>
                     </form>
                     <form method="POST" action="{{ route('notifications.archive', $note) }}">
                         @csrf
-                        <button type="submit" class="text-(--color-ink-muted) hover:underline">{{ __('core.notify.action.archive') }}</button>
+                        <button type="submit" class="inline-flex min-h-6 min-w-6 items-center justify-end px-1 text-(--color-ink-muted) hover:underline">{{ __('core.notify.action.archive') }}</button>
                     </form>
                 </span>
             </div>
