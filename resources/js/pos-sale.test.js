@@ -430,3 +430,16 @@ describe('the bill foot counts pieces, a weighed line as one pack', () => {
         expect(c.pieces).toBe(13.25)
     })
 })
+
+// ⭐ Alt+B ব্যাংকে জমা — টাকা তোলার মতো প্যানেল; Esc আগে প্যানেল বন্ধ করে, বিল মোছে না (মালিকের ok ১০ ডিসেম্বর ২০২৬)
+describe('the bank deposit panel opens and Esc closes it without touching the bill', () => {
+    it('opens on openDeposit and Esc only shuts the panel', () => {
+        const c = Object.assign(counter(), { $nextTick: () => {}, $refs: {} })
+        const lines = c.lines.length
+        c.openDeposit()
+        expect(c.depositing).toBe(true)
+        c.escape()
+        expect(c.depositing).toBe(false)
+        expect(c.lines.length).toBe(lines)
+    })
+})

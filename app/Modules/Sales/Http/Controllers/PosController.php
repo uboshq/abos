@@ -124,6 +124,17 @@ class PosController extends Controller implements HasMiddleware
                 ->filter(fn (\App\Modules\Accounts\Models\Account $a): bool => array_diff(
                     \App\Modules\Accounts\Models\CashTill::branchesOfAccounts([$a->id]), [(int) $shift->branch_id]) === [])
                 ->values(),
+            /*
+             * ⭐ Alt+B ব্যাংকে জমা — কোন ব্যাংক খাতে ([[ShiftMovements::bankDeposit()]]); টাকা তোলার তালিকার একই শাখার নিয়ম:
+             *   অন্য শাখার বাক্সে বাঁধা ব্যাংক খাত তালিকায় নেই (মালিকের ok ১০ ডিসেম্বর ২০২৬, টাকা তোলার ধাঁচ)
+             */
+            'bankTo' => $shift === null ? collect() : \App\Modules\Accounts\Models\Account::query()
+                ->ofMoneyKind(\App\Modules\Accounts\Models\Account::BANK)
+                ->whereKeyNot((int) ($shift->till->account_id ?? 0))
+                ->orderBy('code')->get()
+                ->filter(fn (\App\Modules\Accounts\Models\Account $a): bool => array_diff(
+                    \App\Modules\Accounts\Models\CashTill::branchesOfAccounts([$a->id]), [(int) $shift->branch_id]) === [])
+                ->values(),
             'witnesses' => $shift === null ? collect() : \App\Models\User::query()
                 ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))
                 ->whereKeyNot((int) $request->user()->id)
