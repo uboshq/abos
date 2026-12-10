@@ -106,7 +106,8 @@
                                          peer-checked:border-(--color-brand-600) peer-checked:ring-2 peer-checked:ring-(--color-brand-600)">
                                 @if ($card['sample'] !== null)
                                     {{-- ⛔ `allow-scripts` নেই; `allow-same-origin` লাগে, নইলে লোগো আটকাত --}}
-                                    <span class="block h-44 w-full cursor-zoom-in overflow-hidden bg-white" data-open-pdf
+                                    {{-- ⓘ data-open-pdf = the real PDF's address; [[pdf-peek.js]] loads it into the popup's frame --}}
+                                    <span class="block h-44 w-full cursor-zoom-in overflow-hidden bg-white" data-open-pdf="{{ $card['pdf'] ?: '' }}"
                                           @if ($card['pdf']) @click="src = '{{ $card['pdf'] }}'" @endif>
                                         <iframe src="{{ $card['sample'] }}"
                                                 title="{{ __('system_admin::settings.print_sample_of', ['format' => $card['name']]) }}"
@@ -193,15 +194,19 @@
              @keydown.escape.window="src = ''" @click.self="src = ''"
              style="position:fixed;inset:0;z-index:60;display:flex;justify-content:center;align-items:flex-start;
                     padding:3vh 16px 16px;background:color-mix(in srgb, black 55%, transparent)">
+            {{-- ⓘ margin-inline:auto centres it: x-show drops the popup's own inline display:flex when it shows (panel sat at the left edge) --}}
             <div class="w-full rounded-(--radius-field) bg-(--color-surface-app) shadow-lg"
-                 style="max-width:900px;height:94vh;display:flex;flex-direction:column">
+                 style="max-width:900px;height:94vh;display:flex;flex-direction:column;margin-inline:auto">
                 <div class="flex items-center justify-between gap-3 border-b border-(--color-border) px-4 py-2">
                     <a x-bind:href="src" target="_blank" rel="noopener"
                        class="text-xs text-(--color-link) underline underline-offset-2">{{ __('core.peek.open_full') }}</a>
                     <button type="button" @click="src = ''"
                             class="text-xs text-(--color-ink-muted) underline underline-offset-2">{{ __('core.peek.close') }}</button>
                 </div>
-                <iframe x-bind:src="src" title="{{ __('system_admin::settings.print_sample') }}"
+                {{-- ⛔ no Alpine on this frame: the CSP build refuses any expression on an iframe (the popup opened empty and the
+                     page threw — ERP audit 7 Dec 2026), and <object> is barred by object-src 'none'. [[pdf-peek.js]] sets
+                     its src from the card's data-open-pdf; Alpine only shows and hides the popup. --}}
+                <iframe data-pdf-frame title="{{ __('system_admin::settings.print_sample') }}"
                         style="flex:1;width:100%;border:0;background:white"></iframe>
             </div>
         </div>

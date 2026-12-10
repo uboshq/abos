@@ -166,7 +166,7 @@
         </div>
     @endif
 
-    {{ $flows->links() }}
+    <x-ui.pager :rows="$flows" />
     <x-ui.list-totals :rows="$flows" />
     </x-ui.filter-layout>
 

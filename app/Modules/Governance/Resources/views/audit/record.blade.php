@@ -72,6 +72,6 @@
             ]" />
     </div>
 
-    <div class="mt-4">{{ $history->links() }}</div>
+    <div class="mt-4"><x-ui.pager :rows="$history" /></div>
     <x-ui.list-totals :rows="$history" />
 </x-layouts.app>

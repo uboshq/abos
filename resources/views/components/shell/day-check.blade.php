@@ -100,7 +100,7 @@
     <div class="pointer-events-none fixed inset-x-0 top-[14vh] z-40 flex justify-center px-4 print-hide" data-day-popup>
         <section role="dialog" aria-labelledby="day-popup-title"
                  class="pointer-events-auto w-full max-w-xl overflow-hidden rounded-(--radius-card) border border-(--color-warning) bg-(--color-surface-card) shadow-xl">
-            <header class="flex items-center gap-2 border-b border-(--color-border) bg-(--color-badge-warning-bg) px-4 py-2">
+            <div data-day-popup-head class="flex items-center gap-2 border-b border-(--color-border) bg-(--color-badge-warning-bg) px-4 py-2">
                 <x-ui.icon name="alert-triangle" :size="18" class="shrink-0 text-(--color-warning-hover)" />
                 <h2 id="day-popup-title" class="min-w-0 flex-1 font-semibold">{{ __($hasNews ? 'accounts::dayclose.popup.title_news' : ($days === [] ? 'accounts::dayclose.popup.title_month' : 'accounts::dayclose.popup.title')) }}</h2>
                 <form method="POST" action="{{ route('notifications.banner.close') }}">
@@ -111,7 +111,7 @@
                         <x-ui.icon name="x" :size="18" />
                     </button>
                 </form>
-            </header>
+            </div>
 
             {{-- ⭐ Copilot-এর এক লাইন আর দুটো প্রশ্ন — চাপলে উপরের বারের জিজ্ঞাসা খোলে, প্রশ্ন ঘরে লেখা; পাঠান মানুষ নিজে ([[copilot.js]]) --}}
             @if ($copilot !== null)
@@ -195,7 +195,7 @@
                 <p class="text-xs text-(--color-ink-muted)">{{ __('accounts::dayclose.popup.never_blocks') }}</p>
             </div>
 
-            <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-(--color-border) px-4 py-2">
+            <div data-day-popup-foot class="flex flex-wrap items-center justify-end gap-2 border-t border-(--color-border) px-4 py-2">
                 <form method="POST" action="{{ route('notifications.banner.close') }}">
                     @csrf
                     <input type="hidden" name="later" value="1">
@@ -206,7 +206,7 @@
                 @elseif ($month !== null && $closesMonth && \Illuminate\Support\Facades\Route::has('accounts.period.index'))
                     <x-ui.button :href="route('accounts.period.index')" tone="primary" data-popup-close-month>{{ __('accounts::dayclose.popup.close_month') }}</x-ui.button>
                 @endif
-            </footer>
+            </div>
         </section>
     </div>
 @endif

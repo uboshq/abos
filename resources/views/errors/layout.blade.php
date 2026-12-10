@@ -27,7 +27,9 @@
              font-family:'Nirmala UI','Segoe UI',system-ui,sans-serif;color:#0b1f33;padding:16px">
 
     <main style="max-width:32rem;text-align:center">
-        <p style="margin:0 0 .5rem;font-size:3.5rem;font-weight:700;color:#bce3ea;line-height:1">
+        {{-- ⓘ বড় সংখ্যার রং #4f8c99 (জমিনে ৩.৬:১) — আগে #bce3ea ছিল, ১.৩:১, বড় লেখার ৩:১-এর অনেক নিচে (axe serious, ৬ ডিসেম্বর ২০২৬;
+             সমন্বয়কের ok)। একই সায়ান পরিবার, কেবল গাঢ়। ⛔ হালকা করলে ErrorPagesKeepTheirContrastTest লাল। --}}
+        <p style="margin:0 0 .5rem;font-size:3.5rem;font-weight:700;color:#4f8c99;line-height:1">
             {{ $code }}
         </p>
 

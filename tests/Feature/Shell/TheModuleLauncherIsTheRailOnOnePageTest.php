@@ -54,7 +54,7 @@ final class TheModuleLauncherIsTheRailOnOnePageTest extends TestCase
         $tiles = $this->tiles($html);
 
         $this->assertGreaterThan(5, count($tiles), 'প্রস্তুতিটাই ভুল — মালিকের লঞ্চারে প্রায় কিছুই নেই।');
-        $this->assertSame(array_values($this->rail($html)), array_values($tiles), '⛔ লঞ্চার আর রেল আলাদা মডিউল দেখায় (বা আলাদা ক্রমে, আলাদা ঠিকানায়)।');
+        $this->assertSame(array_values($this->rail($html)), $this->onRail($tiles), '⛔ লঞ্চার আর রেল আলাদা মডিউল দেখায় (বা আলাদা ক্রমে, আলাদা ঠিকানায়)।');
     }
 
     public function test_every_tile_opens(): void
@@ -81,7 +81,7 @@ final class TheModuleLauncherIsTheRailOnOnePageTest extends TestCase
         foreach (['purchase', 'accounts', 'hr', 'system_admin'] as $code) {
             $this->assertArrayNotHasKey($code, $tiles, "⛔ অনুমতি ছাড়াই {$code}-এর টাইল।");
         }
-        $this->assertSame(array_values($this->rail($html)), array_values($tiles), '⛔ এই মানুষের লঞ্চার আর রেল আলাদা।');
+        $this->assertSame(array_values($this->rail($html)), $this->onRail($tiles), '⛔ এই মানুষের লঞ্চার আর রেল আলাদা।');
     }
 
     public function test_no_tile_for_a_switched_off_module(): void
@@ -96,7 +96,7 @@ final class TheModuleLauncherIsTheRailOnOnePageTest extends TestCase
 
         $this->assertArrayNotHasKey('purchase', $this->tiles($html), '⛔ বন্ধ মডিউলের টাইল লঞ্চারে।');
         $this->assertNotContains($purchase, $this->rail($html), '⛔ বন্ধ মডিউল রেলে।');
-        $this->assertSame(array_values($this->rail($html)), array_values($this->tiles($html)), '⛔ মডিউল বন্ধের পরে লঞ্চার আর রেল আলাদা।');
+        $this->assertSame(array_values($this->rail($html)), $this->onRail($this->tiles($html)), '⛔ মডিউল বন্ধের পরে লঞ্চার আর রেল আলাদা।');
     }
 
     public function test_the_search_keys_carry_both_names_and_bikroy_finds_only_sales(): void
@@ -177,6 +177,15 @@ final class TheModuleLauncherIsTheRailOnOnePageTest extends TestCase
         $this->assertMatchesRegularExpression('/data-bottom-launcher\s+@click="\$dispatch\(\'open-module-launcher\'\)"/', $bottom,
             '⛔ ফোনের "আরও" সব-মডিউলের পাতা খোলে না — ফোনে লঞ্চারে পৌঁছানোর পথ নেই।');
         $this->assertStringContainsString('@open-module-launcher.window="show()"', $bar, '⛔ লঞ্চার "আরও"-র ডাক শোনে না।');
+    }
+
+    /**
+     * @param  array<string, string>  $tiles
+     * @return list<string> লঞ্চারের যে টাইল রেলেও থাকে — ১ নম্বর রূপে কোপাইলট কেবল লঞ্চারে ([[RailLauncher::OFF_RAIL]]; মালিক, ৭ ডিসেম্বর ২০২৬)
+     */
+    private function onRail(array $tiles): array
+    {
+        return array_values(array_diff_key($tiles, array_flip(\App\Core\Support\RailLauncher::OFF_RAIL)));
     }
 
     /** @return array<string, string> লঞ্চারের টাইল, ক্রমে: কোড => ঠিকানা */

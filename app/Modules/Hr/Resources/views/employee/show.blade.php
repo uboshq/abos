@@ -362,7 +362,8 @@
                             'absent' => 'bg-(--color-badge-danger-bg) text-(--color-badge-danger-ink)',
                             'leave' => 'bg-(--color-badge-info-bg) text-(--color-badge-info-ink)',
                             'holiday' => 'bg-(--color-badge-draft-bg) text-(--color-badge-draft-ink)',
-                            'none' => 'border border-dashed border-(--color-border) text-(--color-ink-disabled)',
+                            // ⓘ ink-muted, not ink-disabled: the day number is text to read, not a dead control (axe colour-contrast ×22, ERP audit 7 Dec 2026)
+                            'none' => 'border border-dashed border-(--color-border) text-(--color-ink-muted)',
                         ];
                         $names = [
                             'present' => __('hr::kind.present'),
@@ -393,7 +394,7 @@
                                         : ($row['status'] === 'present' && $row['late'] ? 'late' : $row['status']);
                                 @endphp
                                 <div class="rounded-(--radius-field) py-2 tabular {{ $styles[$kind] ?? $styles['none'] }}"
-                                     title="{{ $day->format('d M') }} · {{ $names[$kind] ?? $kind }}">{{ $day->day }}</div>
+                                     title="{{ $day->translatedFormat('d M') }} · {{ $names[$kind] ?? $kind }}">{{ $day->day }}</div>
                             @endfor
                         </div>
 

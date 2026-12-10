@@ -204,7 +204,7 @@
 
                 @if ($rows->hasPages())
                     <div class="border-t border-(--color-border) px-4 py-3">
-                        {{ $rows->links() }}
+                        <x-ui.pager :rows="$rows" />
                     </div>
                 @endif
 

@@ -304,6 +304,28 @@ class WorkspaceController extends Controller
      * switchCompany()-ই ডাকা হয় চলতি কোম্পানি দিয়ে — তাতে শাখাটা ওই
      * কোম্পানির কি না সেই যাচাইটা এক জায়গাতেই থাকে।
      */
+    /**
+     * ⭐ চলতি শাখার রং বদলানো — উপরের বারের শাখার খোপ (মালিক, ৬ ডিসেম্বর ২০২৬ রাত)।
+     *
+     * ⓘ কেবল চলতি কোম্পানির চলতি শাখা: অন্য কোম্পানির শাখার id পাঠালে ৪০৪ (শাখার কোম্পানি-ছাঁকনি)। রং কেবল তালিকার একটা।
+     */
+    public function colourBranch(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'colour' => ['required', 'string', Rule::in(\App\Models\Branch::COLOURS)],
+        ]);
+
+        $user = $request->user();
+        $branch = \App\Models\Branch::query()
+            ->where('company_id', (int) $user->current_company_id)
+            ->whereKey((int) $user->current_branch_id)
+            ->firstOrFail();
+
+        $branch->update(['colour' => $validated['colour']]);
+
+        return back();
+    }
+
     public function switchBranch(Request $request): RedirectResponse
     {
         $validated = $request->validate([

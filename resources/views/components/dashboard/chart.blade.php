@@ -101,7 +101,7 @@
                         <div class="w-full rounded-t"
                              style="position: relative; height:{{ $barH }}%; background: {{ $fill }}"
                              title="{{ $label }}"
-                             @if ($interactive) data-chart-tip tabindex="0" aria-label="{{ $label }}" @endif>@if ($interactive)<span class="chart-tip" aria-hidden="true">{{ $label }}</span>@endif</div>
+                             @if ($interactive) data-chart-tip tabindex="0" role="img" aria-label="{{ $label }}" @endif>@if ($interactive)<span class="chart-tip" aria-hidden="true">{{ $label }}</span>@endif</div>
                     </div>
                 @endforeach
             </div>
@@ -312,7 +312,7 @@
                           @if ($shown) style="font-size: {{ $px }}px" @endif>{{ $zero($part['value']) ? '' : $part['value'] }}</span>
                     <div class="rounded-t" title="{{ $label }}"
                          style="position: relative; width: 70%; height: {{ max(2, (int) round(max(0.0, $num($part['value'])) / $max * 85)) }}%; background: {{ $paint($part, $i) }}"
-                         @if ($interactive) data-chart-tip tabindex="0" aria-label="{{ $label }}" @endif>@if ($interactive)<span class="chart-tip" aria-hidden="true">{{ $label }}</span>@endif</div>
+                         @if ($interactive) data-chart-tip tabindex="0" role="img" aria-label="{{ $label }}" @endif>@if ($interactive)<span class="chart-tip" aria-hidden="true">{{ $label }}</span>@endif</div>
                 </div>
             @endforeach
         </div>

@@ -195,7 +195,7 @@ final class PrintEngine
         app()->setLocale($locale);
 
         try {
-            return View::make($view, [
+            $html = View::make($view, [
                 ...$data,
                 'company' => $company,
                 'paper' => $size,
@@ -206,6 +206,30 @@ final class PrintEngine
         } finally {
             app()->setLocale($previous);
         }
+
+        // ⛔ not $company->name: Company::name() is a method, and reading it as a property threw (voucher sample 500 on demo, 7 Dec)
+        $title = $data['doc']->title ?? $data['title'] ?? null;
+
+        return self::named($html, $locale, is_string($title) && $title !== '' ? $title : (string) config('app.name'));
+    }
+
+    /**
+     * ⓘ A paper template is a fragment (styles + the sheet) — the PDF engine needs no more. Shown on its own in a
+     * browser (the sample cards, the print-control preview) it had no language and no title, so a screen reader could
+     * not tell what it was or how to read it (axe html-has-lang + document-title on 7 sample pages, ERP audit 7 Dec 2026).
+     * ⛔ No DOCTYPE: that would switch the sheet from quirks to standards mode and move the designs by pixels.
+     */
+    public static function named(string $html, string $locale, string $title): string
+    {
+        // ⓘ email_off: Cloudflare (in front of demo/live) rewrites e-mail addresses into "[email protected]" + a decoding
+        //   script; the sample cards are sandboxed iframes without scripts, so the letterhead showed "[email protected]" and
+        //   each card logged a blocked-script error. These two comments are Cloudflare's own "leave this alone" markers.
+        if (stripos($html, '<html') !== false) {
+            return $html; // a whole document already: left exactly as it is
+        }
+
+        return '<html lang="'.e($locale).'"><head><meta charset="utf-8"><title>'.e($title).'</title></head>'
+            .'<!--email_off-->'.$html.'<!--/email_off--></html>';
     }
 
     /**

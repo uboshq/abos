@@ -627,19 +627,19 @@
 :root[data-ui='material'] [data-day-popup] > section {
     background: var(--m3-surface-c-high) !important; color: var(--m3-on-surface) !important; border: 0 !important; border-radius: 28px !important; box-shadow: var(--m3-elev-3) !important;
 }
-:root[data-ui='material'] [data-day-popup] > section > header { background: transparent !important; border: 0 !important; padding: 20px 16px 8px 24px !important; gap: 16px; }
-:root[data-ui='material'] [data-day-popup] > section > header h2 { font: 400 24px/32px var(--m3-font) !important; color: var(--m3-on-surface) !important; }
-:root[data-ui='material'] [data-day-popup] > section > header > svg { color: var(--m3-secondary) !important; width: 24px; height: 24px; }
-:root[data-ui='material'] [data-day-popup] > section :is([data-popup-copilot], footer, .border-b, .border-t) { border-color: transparent !important; }
+:root[data-ui='material'] [data-day-popup] > section > [data-day-popup-head] { background: transparent !important; border: 0 !important; padding: 20px 16px 8px 24px !important; gap: 16px; }
+:root[data-ui='material'] [data-day-popup] > section > [data-day-popup-head] h2 { font: 400 24px/32px var(--m3-font) !important; color: var(--m3-on-surface) !important; }
+:root[data-ui='material'] [data-day-popup] > section > [data-day-popup-head] > svg { color: var(--m3-secondary) !important; width: 24px; height: 24px; }
+:root[data-ui='material'] [data-day-popup] > section :is([data-popup-copilot], [data-day-popup-foot], .border-b, .border-t) { border-color: transparent !important; }
 :root[data-ui='material'] [data-day-popup] > section :is([data-popup-copilot], .grid.gap-3) { padding-inline: 24px !important; }
 :root[data-ui='material'] [data-day-popup] [data-popup-news] [data-message-strip] { background: var(--m3-surface-c-highest) !important; color: var(--m3-on-surface) !important; border: 0 !important; border-radius: 12px !important; margin: 4px 24px !important; }
 :root[data-ui='material'] [data-day-popup] :is([data-popup-copilot], [data-open-days]) :is(button, a).rounded-\(--radius-pill\) { border: 1px solid var(--m3-outline-v) !important; border-radius: 8px !important; color: var(--m3-on-surface-v) !important; background: transparent !important; padding: 4px 12px !important; }
-:root[data-ui='material'] [data-day-popup] > section > footer { padding: 16px 24px 24px !important; }
-:root[data-ui='material'] [data-day-popup] > section > footer :is(button, a):not([data-popup-close-month]) {
+:root[data-ui='material'] [data-day-popup] > section > [data-day-popup-foot] { padding: 16px 24px 24px !important; }
+:root[data-ui='material'] [data-day-popup] > section > [data-day-popup-foot] :is(button, a):not([data-popup-close-month]) {
     background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--m3-primary) !important;
     border-radius: 999px !important; min-height: 40px; padding: 0 12px !important; font: 500 14px/20px var(--m3-font) !important;
 }
-:root[data-ui='material'] [data-day-popup] > section > footer :is(button, a):not([data-popup-close-month]):hover { background: color-mix(in srgb, var(--m3-primary) 8%, transparent) !important; }
+:root[data-ui='material'] [data-day-popup] > section > [data-day-popup-foot] :is(button, a):not([data-popup-close-month]):hover { background: color-mix(in srgb, var(--m3-primary) 8%, transparent) !important; }
 
 /* ৬) হোমের "ফিল্টার" আর "লেআউট সাজান" — details-এর summary, তাই আগের outlined বোতামের নিয়মে পড়েনি (কোণ ৪-এর চৌকো বাক্স ছিল) */
 :root[data-ui='material'] main#main [data-home-controls] :is([data-home-filter], [data-layout-menu]) > summary {

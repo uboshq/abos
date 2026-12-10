@@ -213,6 +213,9 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/company/switch', [WorkspaceController::class, 'switchCompany'])->name('company.switch');
     Route::post('/branch/switch', [WorkspaceController::class, 'switchBranch'])->name('branch.switch');
+    // ⭐ চলতি শাখার রং — কেবল যিনি শাখা সাজাতে পারেন (`system_admin.company.manage`); মালিক, ৬ ডিসেম্বর ২০২৬ রাত
+    Route::post('/branch/colour', [WorkspaceController::class, 'colourBranch'])
+        ->middleware('can:system_admin.company.manage')->name('branch.colour');
     /*
      * "গ্রাহককে পাঠান" — কাগজটার গোপন লিংক বানানো।
      * ⓘ অনুমতি ঐ কাগজের ছাপার রুট থেকেই নেওয়া হয়, আলাদা ক্ষমতা নয়

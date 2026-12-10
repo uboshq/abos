@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * করতে পরে আলাদা কমিট লেগেছিল।
  *
  * @property string|null $type শাখার ধরন (self::TYPES); কলামটা hasColumn-পাহারায় যোগ হয়, তাই larastan নিজে দেখে না
+ * @property string|null $colour বারে শাখার নিজের রং (self::COLOURS; মালিক, ৬ ডিসেম্বর ২০২৬) — একই কারণে এখানে ঘোষিত
  */
 class Branch extends Model
 {
@@ -41,10 +42,22 @@ class Branch extends Model
     /** ছাঁকনিতে "ধরন দেওয়া নেই" */
     public const NO_TYPE = 'none';
 
+    /**
+     * ⭐ শাখার রঙের তালিকা — উপরের বারের শাখার খোপ (মালিক, ৬ ডিসেম্বর ২০২৬ রাত)। প্রথমটা সোনালি, খালি থাকলে সেটাই।
+     * ⓘ সবগুলো হালকা: নেভি লেখা #0b2a66 প্রতিটায় ৬:১-এর বেশি (WCAG AA)। তালিকার বাইরের রং নেওয়া হয় না।
+     */
+    public const COLOURS = ['#ffd23f', '#7ee3a1', '#7cc7ff', '#ffa8c5', '#c4a8ff', '#ffb877', '#5ee0d0', '#e6eef9'];
+
     protected $fillable = [
-        'company_id', 'code', 'name_en', 'name_bn', 'type', 'sort_order',
+        'company_id', 'code', 'name_en', 'name_bn', 'type', 'colour', 'sort_order',
         'address_en', 'address_bn', 'phone', 'is_default', 'is_active',
     ];
+
+    /** শাখার রং — তালিকার একটা; খালি বা অচেনা হলে সোনালি */
+    public function colour(): string
+    {
+        return in_array($this->colour, self::COLOURS, true) ? (string) $this->colour : self::COLOURS[0];
+    }
 
     protected function casts(): array
     {

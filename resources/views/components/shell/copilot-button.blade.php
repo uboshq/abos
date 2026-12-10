@@ -36,7 +36,7 @@
             <button type="button" @class(['cq-btn', 'cq-btn-ai' => $aiMark]) data-copilot-button @click="show()"
                     title="{{ __('assistant::quick.open', ['name' => $copilot]) }}" aria-label="{{ __('assistant::quick.open', ['name' => $copilot]) }}">
                 @if ($aiMark)
-                    {{-- ⓘ the mark alone, as tall as the search box; no "Copilot" text (owner, 21 Nov 2026) --}}
+                    {{-- ⓘ the two stars alone, in a button as tall as the search box; no "Copilot" text (owner, 21 Nov and 7 Dec 2026) --}}
                     <x-ui.ai-mark :size="40" x-bind:data-ai-busy="busy" />
                 @else
                     <x-shell.copilot-mark size="bare" />

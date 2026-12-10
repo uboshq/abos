@@ -40,6 +40,7 @@
     --}}
     <meta name="robots" content="noindex, nofollow">
 
+    <x-view-transition-quiet />
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/js/app.js'])
 </head>
 
