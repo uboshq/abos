@@ -110,6 +110,28 @@ describe('guardAllBranchesView', () => {
         expect(document.getElementById('approve').hasAttribute('aria-disabled')).toBe(false)
     })
 
+    it('a button that sits inside a writing form but submits an open one (form="id") stays live and goes through', () => {
+        // ⓘ কাউন্টারের "সব শাখা"-র লাইন: বোতাম বিলের ফর্মের ভেতরে, জমা দেয় branch.switch-এ (শেষ ৫-মাপ যাচাই, ১০ ডিসেম্বর ২০২৬)
+        page(`
+            <form id="bill" method="POST" action="/sales/pos"><button id="sell" type="submit">Sell</button>
+                <button id="go" type="submit" form="sw">Go to Head Office</button></form>
+            <form id="sw" method="POST" action="/branch/switch" hidden></form>
+        `)
+        guardAllBranchesView(document)
+
+        expect(document.getElementById('sell').getAttribute('aria-disabled')).toBe('true')
+        expect(document.getElementById('go').hasAttribute('aria-disabled')).toBe(false)
+
+        // ⓘ ক্লিক-পাহারা কাছের ধূসর জিনিসটা দেখে — এখানে সেটা ফর্ম নিজে, আর ফর্মে ক্লিক থামে না (জমার পাহারা মালিক-ফর্ম দেখে)
+        expect(document.getElementById('go').closest('[data-all-branches-off]').tagName).toBe('FORM')
+
+        const submit = new Event('submit', { bubbles: true, cancelable: true })
+        let reached = false
+        document.addEventListener('submit', (e) => { reached = true; e.preventDefault() }, { once: true })
+        document.getElementById('sw').dispatchEvent(submit)
+        expect(reached).toBe(true)
+    })
+
     it('stops the click on a greyed link and the submit of a writing form', () => {
         page(`
             <a id="c" href="/sales/collection/create">New</a>

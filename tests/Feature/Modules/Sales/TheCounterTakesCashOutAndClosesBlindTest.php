@@ -477,10 +477,20 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         $html = (string) $this->get($counter)->assertOk()->getContent();
         $start = strpos($html, 'data-pos-all-branches');
         $this->assertNotFalse($start, '⛔ "সব শাখা"-তে কাউন্টারের মাথায় লাইন নেই');
-        $line = substr($html, $start, (int) strpos($html, '</form>', $start) - $start);
+        $line = substr($html, $start, (int) strpos($html, '</button>', $start) - $start);
         $this->assertStringContainsString(e(__('sales::counter.all_branches_line')), $line);
-        $this->assertStringContainsString('action="'.route('branch.switch').'"', $line, '⛔ বোতাম হেডারের শাখা বাছার দরজায় যায় না');
-        $this->assertStringContainsString('name="branch_id" value="'.$this->shift->branch_id.'"', $line, '⛔ বোতাম শিফটের শাখায় নেয় না');
+        $this->assertStringContainsString('form="pos-allb-switch"', $line, '⛔ বোতাম নিজের ফর্মে জমা দেয় না');
+        // ⛔ ফর্মটা বিলের ফর্মের বাইরে — ভেতরে হলে ব্রাউজার ভেতরের <form> ফেলে দেয়, বোতাম বিক্রির ফর্মের হয়ে যায় (demo, ১০ ডিসেম্বর ২০২৬)
+        $own = strpos($html, 'id="pos-allb-switch"');
+        $this->assertNotFalse($own, '⛔ শাখা বদলের ফর্ম নেই');
+        $billOpen = strrpos(substr($html, 0, (int) strpos($html, 'class="pos-billform"')), '<form');
+        $this->assertNotFalse($billOpen, 'দাবি অন্ধ — বিলের ফর্ম পাওয়া গেল না');
+        $ownTag = (int) strrpos(substr($html, 0, (int) $own), '<form');   // ⓘ নিজের <form ট্যাগের শুরু — গোনায় নয়
+        $between = substr($html, (int) $billOpen, $ownTag - (int) $billOpen);
+        $this->assertSame(0, substr_count($between, '<form') - substr_count($between, '</form>'), '⛔ শাখা বদলের ফর্ম বিলের ফর্মের ভেতরে');
+        $form = substr($html, (int) $own, (int) strpos($html, '</form>', (int) $own) - (int) $own);
+        $this->assertStringContainsString('action="'.route('branch.switch').'"', $form, '⛔ বোতাম হেডারের শাখা বাছার দরজায় যায় না');
+        $this->assertStringContainsString('name="branch_id" value="'.$this->shift->branch_id.'"', $form, '⛔ বোতাম শিফটের শাখায় নেয় না');
         $this->assertStringContainsString('class="pos-alert pos-allb"', $html, 'pos-alert-এর চেহারা');
         // ⓘ লাইনটা কেন — এখানে X সত্যিই থামে (পাহারা যেমন ছিল তেমন)
         $this->postJson($x)->assertStatus(409);

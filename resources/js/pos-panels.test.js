@@ -73,6 +73,33 @@ describe('a counter popup takes the focus and gives it back', () => {
         expect(document.activeElement).toBe($('close'))
     })
 
+    it('waits until x-show has really shown the popup before focusing (demo: 300–1500 ms late)', async () => {
+        const { c, m, $ } = counter()
+        $('key').focus()
+        m.style.display = 'none'
+
+        c.panel(m, true)
+        await paint()
+        expect(document.activeElement).toBe($('key'))
+
+        m.style.display = ''
+        await paint()
+        expect(document.activeElement).toBe($('amount'))
+    })
+
+    it('a popup closed while the next one opens does not pull the focus back out', async () => {
+        const { c, m, $ } = counter()
+        const next = document.getElementById('other')
+        $('key').focus()
+        c.panel(m, true)
+        await paint()
+
+        c.panel(m, false)
+        c.panel(next, true)
+        await paint()
+        expect(document.activeElement).toBe($('o1'))
+    })
+
     it('closing never steals the focus from somewhere the cashier went, and a popup closed from the start does nothing', async () => {
         const { c, m, $ } = counter()
         $('key').focus()

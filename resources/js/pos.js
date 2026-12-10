@@ -50,10 +50,18 @@ export function firstField(root) {
     return pick('[autofocus]') || pick('input, select, textarea') || pick('button, a[href]');
 }
 
-/** রং আঁকার পরে (x-show ঘর দেখানোর পরে) — দুই ফ্রেম; ফ্রেম না থাকলে (পরীক্ষা) সময় শেষে। */
-const afterPaint = (fn) => (globalThis.requestAnimationFrame
-    ? globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(fn))
-    : setTimeout(fn, 0));
+/**
+ * পপআপ সত্যিই দেখা দিলে (x-show-এর `display:none` উঠে গেলে) — তারপর কাজ; ~১.২ সেকেন্ড পর্যন্ত অপেক্ষা।
+ * ⓘ দুই ফ্রেম যথেষ্ট ছিল না: demo-তে x-show ঘর দেখাত ৩০০–১৫০০ ms পরে, লুকানো ঘরে focus() চুপচাপ ব্যর্থ হত
+ *   (শেষ ৫-মাপ যাচাই, ১০ ডিসেম্বর ২০২৬)। rAF নয় — পেছনের ট্যাবে থেমে থাকে।
+ */
+export function whenShown(el, fn, left = 60) {
+    if (el.style.display !== 'none' && !el.hidden) {
+        fn();
+    } else if (left > 0) {
+        setTimeout(() => whenShown(el, fn, left - 1), 20);
+    }
+}
 
 export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {} } = {}) {
     return {
@@ -104,17 +112,19 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⓘ বন্ধের সময় ক্যাশিয়ার অন্য কোথাও চলে গেলে (অন্য পপআপ, অন্য ঘর) ফোকাস কাড়া হয় না।
          */
         panelBack: null,
+        panelSeq: 0,
         panel(el, open) {
             const doc = el.ownerDocument;
             const inside = () => el.contains(doc.activeElement);
 
             if (open) {
                 el._posOpen = true;
+                const seq = ++this.panelSeq;
                 if (!inside()) {
                     const a = doc.activeElement;
                     this.panelBack = a && a !== doc.body ? a : null;
                 }
-                afterPaint(() => { if (!inside()) firstField(el)?.focus(); });
+                whenShown(el, () => { if (seq === this.panelSeq && !inside()) firstField(el)?.focus(); });
 
                 return;
             }
@@ -122,13 +132,16 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (!el._posOpen) return;   // ⓘ প্রথম চালুতে বন্ধ পপআপগুলো কিছু ফেরায় না
             el._posOpen = false;
             const back = this.panelBack;
-            this.panelBack = null;
-            afterPaint(() => {
+            const seq = this.panelSeq;
+            setTimeout(() => {
+                // ⓘ এর মধ্যে আরেকটা পপআপ খুলেছে (closePanels → নতুনটা) — ফোকাস ওটার, ফেরানো নয়
+                if (seq !== this.panelSeq) return;
+                this.panelBack = null;
                 const a = doc.activeElement;
 
                 if (a && a !== doc.body && !el.contains(a)) return;
                 (back && back.isConnected ? back : this.$refs?.search)?.focus();
-            });
+            }, 0);
         },
 
         closePanels() {

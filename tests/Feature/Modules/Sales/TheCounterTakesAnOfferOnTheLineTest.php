@@ -164,12 +164,18 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
         ]))->assertOk()->json();
         $this->assertSame(0, bccomp((string) $found['lines'][0], '45', 4), '⛔ কুপনের ছাড় 450-এর 10% = 45 নয়');
 
-        // ⓘ বার্তায় কোড আর পণ্যের নাম — ক্যাশিয়ার জানেন কোন সারিতে খাটেনি (Infection 37ba25ccd: CounterOffers:138 ArrayItem)
+        // ⓘ পর্দার F7-এ অচেনা কোড — বার্তায় কোডটা (PosController::coupon → coupon_unknown)
         $refused = $this->getJson(route('sales.pos.coupon', [
             'code' => 'NOPE',
             'lines' => [['product_id' => $this->product->id, 'qty' => '3', 'rate' => '150']],
-        ]))->assertStatus(422)->json('errors.coupon.0');
-        $this->assertSame(__('sales::offers.coupon_not_here', ['code' => 'NOPE', 'product' => $this->product->name()]), $refused);
+        ]))->assertStatus(422)->json('message');
+        $this->assertSame(__('sales::offers.coupon_unknown', ['code' => 'NOPE']), $refused);
+
+        // ⓘ বিল পাকা করার সময় সারিতে না-খাটা কুপন — বার্তায় কোড আর পণ্যের নাম, ক্যাশিয়ার জানেন কোন সারিতে খাটেনি; বিল হয় না
+        //   (Infection 37ba25ccd: CounterOffers:138 ArrayItem — Mac q8b: আগের লেখা পর্দার পথে এই বার্তা খুঁজত, সেখানে আসে না)
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), $this->form([], '450', 'test-nope', 'NOPE'))
+            ->assertSessionHasErrors(['coupon' => __('sales::offers.coupon_not_here', ['code' => 'NOPE', 'product' => $this->product->name()])]);
+        $this->assertSame(0, SalesInvoice::query()->where('idempotency_key', 'test-nope')->count(), '⛔ না-খাটা কুপনে বিল হল');
     }
 
     /** ⭐ কুপন বিলের সারিতে: হাতে 450 − 45 = 405; ব্যবহার লেখা; একবারের কুপন দ্বিতীয় বিলে খাটে না */

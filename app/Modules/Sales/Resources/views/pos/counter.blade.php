@@ -146,11 +146,9 @@
                 @if ($allBranchesShift)
                     <div role="status" class="pos-alert pos-allb" data-pos-all-branches>
                         <span>{{ __('sales::counter.all_branches_line') }}</span>
-                        <form method="POST" action="{{ route('branch.switch') }}">
-                            @csrf
-                            <input type="hidden" name="branch_id" value="{{ $allBranchesShift->id }}">
-                            <button type="submit" data-pos-all-branches-go>{{ __('sales::counter.all_branches_go', ['branch' => $allBranchesShift->name()]) }}</button>
-                        </form>
+                        {{-- ⛔ ফর্মটা নিচে, বিলের ফর্মের বাইরে — ভেতরে বসালে ব্রাউজার ভেতরের <form> ফেলে দেয়, বোতাম তখন বিলের ফর্মের
+                             (বিক্রির ঠিকানা) হয়ে যেত আর "সব শাখা"-র পাহারায় ধূসর (শেষ ৫-মাপ যাচাই, demo ১০ ডিসেম্বর ২০২৬) --}}
+                        <button type="submit" form="pos-allb-switch" data-pos-all-branches-go>{{ __('sales::counter.all_branches_go', ['branch' => $allBranchesShift->name()]) }}</button>
                     </div>
                 @endif
                 @if (session('saved') || session('status'))
@@ -404,6 +402,14 @@
             <button type="button" class="pos-kb is-esc" @click="escape()">{{ __('sales::counter.k_cancel') }}<kbd>Esc</kbd></button>
             <button type="button" class="pos-kb is-pay" @click="pay()" :disabled="lines.length === 0">{{ __('sales::counter.k_pay') }}<kbd>F9</kbd></button>
         </nav>
+
+        {{-- "সব শাখা"-র লাইনের বোতামের ফর্ম — হেডারের শাখা বাছার একই দরজা ([[PosController]] allBranchesShift) --}}
+        @if ($allBranchesShift)
+            <form id="pos-allb-switch" method="POST" action="{{ route('branch.switch') }}" hidden>
+                @csrf
+                <input type="hidden" name="branch_id" value="{{ $allBranchesShift->id }}">
+            </form>
+        @endif
 
         {{-- F6 · রাখা বিল — প্রতিটার নিজের ফর্ম (ফর্মের ভেতরে ফর্ম চলে না) --}}
         <div x-show="heldOpen" x-effect="panel($el, heldOpen)" x-cloak class="pos-modal" @click.self="heldOpen = false">
