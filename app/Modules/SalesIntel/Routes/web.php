@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\SalesIntel\Http\Controllers\CollectionController;
 use App\Modules\SalesIntel\Http\Controllers\DistributorController;
+use App\Modules\SalesIntel\Http\Controllers\DepotBoardController;
 use App\Modules\SalesIntel\Http\Controllers\DepotStockController;
 use App\Modules\SalesIntel\Http\Controllers\DistributorSummaryController;
 use App\Modules\SalesIntel\Http\Controllers\DistributorViewController;
@@ -121,6 +122,8 @@ Route::middleware(['auth', 'can:sales_intel.view'])->prefix('sales-intel')->grou
 
     // ⭐ ডিপোর মজুদ — পরিকল্পনার গ-৫ (নমুনা v6-এর পর্দা ২৪; অনুমতি sales_intel.report — controller-এ)
     Route::get('/stock', [DepotStockController::class, 'index'])->name('stock.index');
+    // ⭐ ডিপো ও SR-এর মাসের চিত্র — নমুনা v6-এর পর্দা ২৮ (অনুমতি sales_intel.report — controller-এ)
+    Route::get('/board', [DepotBoardController::class, 'index'])->name('board.index');
 
     // ⭐ নমুনা v4-এর পর্দা ১৭ — পূর্বাভাস (অনুমতি sales_intel.report — controller-এ)
     Route::get('/forecast', [ForecastController::class, 'index'])->name('forecast.index');

@@ -43,4 +43,5 @@ return [
     'import' => 'Excel import',
     'codes' => 'Code matching',
     'stock' => 'Depot stock',
+    'board' => 'Depots and SRs — the month',
 ];

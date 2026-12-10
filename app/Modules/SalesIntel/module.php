@@ -44,6 +44,8 @@ return [
             ['label' => 'sales_intel::menu.dashboard', 'icon' => 'dashboard', 'route' => 'module.dashboard', 'route_params' => ['module' => 'sales_intel'], 'permission' => 'sales_intel.view'],
             // ⭐ নমুনা v4-এর পর্দা ১৩ — তৈরি (৫ ডিসেম্বর ২০২৬)
             ['label' => 'sales_intel::menu.today', 'icon' => 'list', 'route' => 'sales_intel.today.index', 'permission' => 'sales_intel.view'],
+            // ⭐ নমুনা v6-এর পর্দা ২৮ — ডিপো ও SR-এর মাসের চিত্র (১০ ডিসেম্বর ২০২৬)
+            ['label' => 'sales_intel::menu.board', 'icon' => 'list', 'route' => 'sales_intel.board.index', 'permission' => 'sales_intel.report'],
         ],
         'master' => [
             ['label' => 'sales_intel::menu.geography', 'icon' => 'globe', 'route' => 'sales_intel.geography.index', 'permission' => 'sales_intel.master.view'],

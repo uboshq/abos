@@ -505,6 +505,7 @@ return [
         'sales_intel' => [
             'sales_intel::menu.dashboard' => ['start', 'chart-line'],
             'sales_intel::menu.today' => ['start', 'list-todo'],
+            'sales_intel::menu.board' => ['start', 'blocks'], // ⭐ ডিপো ও SR — নমুনা v6-এর পর্দা ২৮
             'sales_intel::menu.geography' => ['master', 'map'],
             'sales_intel::menu.distributors' => ['master', 'warehouse'],
             'sales_intel::menu.outlets' => ['master', 'store'],
