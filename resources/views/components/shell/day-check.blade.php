@@ -234,6 +234,20 @@
                     main.focus({ preventScroll: true });
                 }
             });
+            // ⭐ কীবোর্ডে Tab করে পপআপের নিচে ঢাকা কোনো লিংক/বোতামে গেলে পপআপ নিজেই সরে যায় — ফোকাস যেখানে গেছে সেখানেই থাকে
+            //   (WCAG 2.4.11; demo ৩৭৫px-এ KPI লিংকগুলো পুরো ঢাকা পড়ত, Abos team smoke ১০ ডিসেম্বর ২০২৬)। কেবল এই পাতার জন্য, Esc-এর মতো।
+            document.addEventListener('focusin', (event) => {
+                const popup = document.querySelector('dialog[data-day-popup]');
+                if (! popup || ! popup.open || popup.contains(event.target)) { return; }
+                const card = popup.querySelector(':scope > section');
+                if (! card || ! event.target.getBoundingClientRect) { return; }
+                const a = card.getBoundingClientRect();
+                const b = event.target.getBoundingClientRect();
+                const overlaps = b.right > a.left && b.left < a.right && b.bottom > a.top && b.top < a.bottom;
+                if (! overlaps) { return; }
+                popup.close();
+                popup.hidden = true;
+            });
         })();
     </script>
 @endif
