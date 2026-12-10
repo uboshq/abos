@@ -517,6 +517,7 @@ return [
             'sales_intel::menu.collection' => ['si_entry', 'hand-coins'],
             'sales_intel::menu.primary' => ['si_dist', 'package-plus'],
             'sales_intel::menu.distributor_summary' => ['si_dist', 'boxes'],
+            'sales_intel::menu.stock' => ['si_dist', 'container'], // ⭐ ডিপোর মজুদ — পরিকল্পনার গ-৫
             'sales_intel::menu.reconcile' => ['si_dist', 'scale'],
             'sales_intel::menu.waiting' => ['approve', 'inbox'],
             'sales_intel::menu.submitted' => ['approve', 'send'],
