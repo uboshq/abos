@@ -110,9 +110,9 @@
                     <dt class="text-sm text-(--color-ink-muted)">{{ __('sales::counter.z_dep_done') }}</dt>
                     <dd class="num text-xl font-semibold" data-z-deposited>৳{{ \App\Core\Support\Money::format($deposit['deposited']) }}</dd>
                 </div>
-                <div class="rounded-(--radius-field) border border-(--color-brand-500) bg-(--color-brand-50) px-3 py-2">
+                <div class="rounded-(--radius-field) border border-(--color-brand-500) bg-(--color-badge-info-bg) px-3 py-2">
                     <dt class="text-sm text-(--color-ink-muted)">{{ __('sales::counter.z_dep_left') }}</dt>
-                    <dd class="num text-xl font-semibold text-(--color-brand-700)" data-z-left>৳{{ \App\Core\Support\Money::format($deposit['left']) }}</dd>
+                    <dd class="num text-xl font-semibold text-(--color-badge-info-ink)" data-z-left>৳{{ \App\Core\Support\Money::format($deposit['left']) }}</dd>
                 </div>
             </dl>
 
@@ -135,11 +135,11 @@
                                 <tr class="border-b border-(--color-border)" data-z-dep-row>
                                     <td class="num">{{ $row->created_at?->format('H:i') }}</td>
                                     <td class="break-words">{{ $row->toAccount?->label() }}</td>
-                                    <td><span class="rounded-full bg-(--color-brand-50) px-2 text-xs font-semibold text-(--color-brand-700)" translate="no">{{ $row->reference }}</span></td>
+                                    <td><span class="rounded-full bg-(--color-badge-info-bg) px-2 text-xs font-semibold text-(--color-badge-info-ink)" translate="no">{{ $row->reference }}</span></td>
                                     <td>{{ $row->witness?->name }}</td>
                                     <td translate="no">
                                         @if ($row->voucher && auth()->user()->can('accounts.voucher.show'))
-                                            <a href="{{ route('accounts.voucher.show', $row->voucher) }}" class="text-(--color-brand-700) underline-offset-2 hover:underline">{{ $row->voucher->document_no }}</a>
+                                            <a href="{{ route('accounts.voucher.show', $row->voucher) }}" class="text-(--color-link) underline-offset-2 hover:underline">{{ $row->voucher->document_no }}</a>
                                         @else
                                             {{ $row->voucher?->document_no }}
                                         @endif

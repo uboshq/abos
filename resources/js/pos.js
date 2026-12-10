@@ -701,7 +701,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.lines.push({
                     id: product.id,
                     name: product.name,
-                    rate: product.rate,
+                    // ⓘ খাতা দাম পাঠায় ৪ ঘরে ("110.0000") — ২ ঘরের পরের শূন্যগুলো ছাঁটা, মান একই থাকে;
+                    //   সত্যিকারের ৪ ঘরের দাম (12.3456) যেমন আছে তেমন (POS gate, ১০ ডিসেম্বর ২০২৬: ঘরে "250.000" কাটা পড়ছিল)
+                    rate: String(product.rate ?? '').replace(/^(-?\d+\.\d\d)0+$/, '$1'),
                     qty: step,
                     weighed: product.qty != null && Number(product.qty) > 0,
 

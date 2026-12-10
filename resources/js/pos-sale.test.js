@@ -124,6 +124,19 @@ describe('price check and stock look (Ctrl+P / F11) add nothing to the bill', ()
     })
 })
 
+describe('a price from the books shows two places, never a changed value', () => {
+    it('drops only the zeros past two places', () => {
+        const c = pos([], 0, [], true, [], false)
+
+        c.add({ id: 1, name: 'Atta', rate: '110.0000' })
+        c.add({ id: 2, name: 'Oil', rate: '42.5000' })
+        c.add({ id: 3, name: 'Odd', rate: '12.3456' })
+        c.add({ id: 4, name: 'Plain', rate: '30' })
+
+        expect(c.lines.map((l) => l.rate)).toEqual(['110.00', '42.50', '12.3456', '30'])
+    })
+})
+
 describe('Ctrl+X opens the X report but never steals cut from a text box', () => {
     const press = (target) => {
         let prevented = false
