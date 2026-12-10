@@ -329,6 +329,30 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         $this->assertMatchesRegularExpression('/name="reference"[^>]*required/', $dialog, '⛔ স্লিপ নম্বর ঐচ্ছিক রয়ে গেছে');
     }
 
+    /**
+     * ⓘ ভুল পিনে জমার পর্দা আবার খোলে, স্লিপ আর অঙ্ক ভরা থাকে, ভুলটা পর্দার ভেতরে — ক্যাশিয়ার আবার সব লেখেন না
+     *   (web-design-guidelines: errors inline, ১০ ডিসেম্বর ২০২৬)। টাকা তোলার পর্দা তখন বন্ধই থাকে।
+     */
+    public function test_a_wrong_pin_reopens_the_deposit_dialog_with_what_was_typed(): void
+    {
+        $counter = route('sales.pos.index', ['counter' => 1]);
+        $html = (string) $this->followingRedirects()->from($counter)->post(route('sales.pos.bank_deposit', ['shift' => $this->shift->id]), [
+            '_dialog' => 'deposit', 'amount' => '150', 'to_account_id' => $this->bankAccount(), 'witnessed_by' => $this->owner->id,
+            'witness_pin' => '0000', 'reference' => 'DEP-77',
+        ])->assertOk()->getContent();
+
+        $this->assertSame(0, ShiftMovement::query()->count(), '⛔ ভুল পিনেও জমা হলো');
+        $start = (int) strpos($html, 'id="pos-dep-h"');
+        $dialog = substr($html, $start, (int) strpos($html, '</form>', $start) - $start);
+        $pick = (int) strpos($html, 'id="pos-pick-h"');
+        $this->assertStringNotContainsString('DEP-77', substr($html, $pick, (int) strpos($html, '</form>', $pick) - $pick), '⛔ জমার স্লিপ টাকা তোলার পর্দায় বসল');
+        $this->assertStringContainsString('x-init="openDeposit()"', $html, '⛔ ভুলের পর জমার পর্দা বন্ধ — সব আবার লিখতে হয়');
+        $this->assertStringContainsString('value="DEP-77"', $dialog, '⛔ স্লিপ নম্বর মুছে গেল');
+        $this->assertStringContainsString('value="150"', $dialog, '⛔ অঙ্ক মুছে গেল');
+        $this->assertStringContainsString('role="alert"', $dialog, '⛔ ভুলটা পর্দার ভেতরে নেই');
+        $this->assertStringNotContainsString('x-init="openPickup()"', $html);
+    }
+
     private function bankAccount(): int
     {
         return (int) \App\Modules\Accounts\Models\Account::query()->create([
