@@ -176,6 +176,20 @@ final class TheCashThatLeavesTheDrawerIsWrittenExactlyTest extends TestCase
         $this->assertNull($plainVoucher->instrument_no);
     }
 
+    public function test_the_cash_stays_on_the_shifts_branch_even_when_the_header_shows_another(): void
+    {
+        $shift = $this->openShift();
+        $away = \App\Models\Branch::query()->create(['company_id' => $this->company->id, 'code' => 'POS-AWAY', 'name_en' => 'Away branch', 'is_active' => true]);
+
+        // ⓘ মাথার শাখা বদলে অন্য শাখা — তবু টাকা যে ড্রয়ারের, কাগজ আর সারি সেই শিফটের শাখায় (Infection 7bc7ff801→cf891d3a8: দুটো ফাঁক)
+        CompanyContext::set($this->company->id, (int) $away->id);
+        $move = app(ShiftMovements::class)->pickup($shift, '100', (int) $this->safe->account_id, $this->witness->id, '2580');
+
+        $this->assertNotSame((int) $away->id, (int) $shift->branch_id);
+        $this->assertSame((int) $shift->branch_id, (int) Voucher::query()->findOrFail($move->voucher_id)->branch_id, '⛔ কাগজ মাথার শাখায় গেল');
+        $this->assertSame((int) $shift->branch_id, (int) $move->branch_id, '⛔ তোলার সারি মাথার শাখায় গেল');
+    }
+
     public function test_a_bank_deposit_writes_its_exact_note_and_the_trimmed_slip(): void
     {
         $closed = app(CounterDesk::class)->close($this->openShift(), [1000 => 2]);
