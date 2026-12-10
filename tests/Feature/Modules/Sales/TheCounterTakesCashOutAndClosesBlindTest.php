@@ -223,14 +223,17 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
 
         $this->post(route('sales.pos.bank_deposit', ['shift' => $this->shift->id]), [
             'amount' => '2000', 'to_account_id' => $bank, 'witnessed_by' => $this->owner->id, 'witness_pin' => '2580', 'reference' => 'DEP-11',
-        ])->assertSessionHasNoErrors()->assertRedirect(route('sales.pos.open'));
+        ])->assertSessionHasNoErrors()->assertRedirect(route('sales.shift.show', $this->shift)); // ⓘ Z-এর পরে জমা Z-পাতায় ফেরে (মালিকের ok ১০ ডিসেম্বর ২০২৬)
 
         $move = ShiftMovement::query()->where('counter_shift_id', $this->shift->id)->firstOrFail();
         $this->assertSame(ShiftMovement::BANK_DEPOSIT, $move->kind, '⛔ জমা অন্য ধরনে বসল');
         $this->assertSame(0, bccomp((string) $move->amount, '2000', 4), '⛔ জমার অঙ্ক ভুল');
         $this->assertSame('DEP-11', $move->reference);
 
-        $lines = \App\Models\LedgerEntry::query()->where('voucher_id', $move->voucher_id)->get()->keyBy('account_id');
+        $voucher = \App\Modules\Accounts\Models\Voucher::query()->findOrFail($move->voucher_id);
+        $lines = \App\Models\LedgerEntry::query()
+            ->where('source_type', \App\Modules\Accounts\Models\Voucher::SOURCE_TYPES[$voucher->type])->where('source_id', $voucher->id)
+            ->get()->keyBy('account_id');
         $this->assertSame(0, bccomp((string) $lines[$bank]->debit, '2000', 4), '⛔ ব্যাংকে ডেবিট নয়');
         $this->assertSame(0, bccomp((string) $lines[$this->drawer->account_id]->credit, '2000', 4), '⛔ ড্রয়ার থেকে ক্রেডিট নয়');
     }
@@ -297,6 +300,9 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         $shifts = app(\App\Modules\Sales\Services\ShiftService::class);
 
         $this->assertSame(1, $shifts->figures($this->shift)['bills'], 'নিজের শাখা থেকে দেখলে ১');
+        // ⓘ শাখার ছাঁকনি কেবল "সব শাখা" না-দেখা ব্যবহারকারীর ওপর চলে ([[DataScope::viewedBranch()]]) — ক্যাশিয়ারকে এক শাখায় বাঁধা
+        $this->cashier->forceFill(['view_all_branches' => false])->save();
+        $this->actingAs($this->cashier->fresh());
         CompanyContext::set($this->company->id, (int) $away->id);
         $this->assertSame(0, \App\Modules\Sales\Models\SalesInvoice::query()->whereKey($bill->id)->count(), 'দাবি অন্ধ — শাখার ছাঁকনি বিলটা লুকায়নি');
         $this->assertSame(1, $shifts->figures($this->shift)['bills'], '⛔ অন্য শাখা থেকে দেখলে শিফটের বিল ০ হয়ে গেল');
@@ -351,6 +357,99 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         $this->assertStringContainsString('value="150"', $dialog, '⛔ অঙ্ক মুছে গেল');
         $this->assertStringContainsString('role="alert"', $dialog, '⛔ ভুলটা পর্দার ভেতরে নেই');
         $this->assertStringNotContainsString('x-init="openPickup()"', $html);
+    }
+
+    /**
+     * ⛔ "নগদ" টাকা নেওয়ার সারিতে একবারই — খাতহীন কিন্তু ধরন `cash` উপায়ও নগদ গোনা হয় (POS gate round 2, ১০ ডিসেম্বর ২০২৬: ডেমোর
+     *   CASH উপায়ে খাত নেই, তাই "নগদ, ব্যাংক ট্রান্সফার, নগদ, বাকি")। কোড 'AAA-…' — সাজানো তালিকার প্রথমে, যাতে take(2)-এ পড়ে।
+     */
+    public function test_a_cash_kind_method_without_an_account_is_not_a_second_cash_button(): void
+    {
+        $cash = \App\Modules\MasterData\Models\PaymentMethod::query()->create([
+            'code' => 'AAA-CASH', 'name_en' => 'Cash (no account)', 'name_bn' => 'নগদ (খাতহীন)', 'kind' => 'cash', 'account_id' => null, 'is_active' => true,
+        ]);
+        $this->assertFalse($cash->isCash(), 'দাবি অন্ধ — খাতহীন উপায়কে isCash() নগদ বলছে');
+
+        $html = (string) $this->get(route('sales.pos.index', ['counter' => 1]))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString("useTender('".$cash->id."')", $html, '⛔ "নগদ" দ্বিতীয়বার বোতামে — খাতহীন নগদ উপায়');
+    }
+
+    /**
+     * ⓘ টাকা তোলার পর্দাও ভুল পিনে আবার খোলে, লেখা ভরা থাকে, ভুলটা ভেতরে — ব্যাংকে জমার একই নিয়ম (POS gate round 2)।
+     */
+    public function test_a_wrong_pin_reopens_the_pickup_dialog_with_what_was_typed(): void
+    {
+        $counter = route('sales.pos.index', ['counter' => 1]);
+        $html = (string) $this->followingRedirects()->from($counter)->post(route('sales.pos.pickup', ['shift' => $this->shift->id]), [
+            '_dialog' => 'pickup', 'amount' => '120', 'to_account_id' => $this->safe->account_id, 'witnessed_by' => $this->owner->id,
+            'witness_pin' => '0000', 'reference' => 'ENV-55',
+        ])->assertOk()->getContent();
+
+        $this->assertSame(0, ShiftMovement::query()->count(), '⛔ ভুল পিনেও টাকা তোলা হলো');
+        $start = (int) strpos($html, 'id="pos-pick-h"');
+        $dialog = substr($html, $start, (int) strpos($html, '</form>', $start) - $start);
+        $this->assertStringContainsString('x-init="openPickup()"', $html, '⛔ ভুলের পর টাকা তোলার পর্দা বন্ধ');
+        $this->assertStringContainsString('value="ENV-55"', $dialog, '⛔ খামের নম্বর মুছে গেল');
+        $this->assertStringContainsString('value="120"', $dialog, '⛔ অঙ্ক মুছে গেল');
+        $this->assertStringContainsString('role="alert"', $dialog, '⛔ ভুলটা পর্দার ভেতরে নেই');
+        $this->assertStringNotContainsString('x-init="openDeposit()"', $html);
+    }
+
+    /**
+     * ⭐ Z-এর পরে ব্যাংকে জমা — Z-পাতায় গোনা / জমা / বাকি, জমার তালিকা (স্লিপ, ব্যাংক, সাক্ষী, ভাউচার), বোতাম কেবল এই শিফটের
+     *   ক্যাশিয়ারের, পর্দায় বাকি টাকা আগে থেকে বসানো (মালিকের ok ১০ ডিসেম্বর ২০২৬, নমুনা প্রস্তাব ক)।
+     *   হাতে মেলানো: গোনা 2×1000 + 3×100 + 1×50 + 20×1 = 2,370; জমা 2,000; বাকি 2,370 − 2,000 = 370।
+     */
+    public function test_the_z_page_shows_counted_deposited_and_left_and_only_the_cashier_gets_the_button(): void
+    {
+        app(CounterDesk::class)->close($this->shift, [1000 => 2, 100 => 3, 50 => 1, 1 => 20]);
+        $bank = $this->bankAccount();
+
+        $html = (string) $this->get(route('sales.shift.show', $this->shift))->assertOk()->getContent();
+        $this->assertStringContainsString('data-z-deposit', $html, '⛔ Z-পাতায় ব্যাংকে জমার অংশ নেই');
+        $this->assertMatchesRegularExpression('/data-z-left>৳2,370\.00</u', $html, '⛔ জমার আগে বাকি = গোনা টাকা নয়');
+        $this->assertStringContainsString('data-z-dep-open', $html, '⛔ ক্যাশিয়ার জমার বোতাম পান না');
+        $this->assertDoesNotMatchRegularExpression('/<button(?=[^>]*data-z-dep-open)(?=[^>]*\sdisabled(="disabled")?[\s>])[^>]*>/', $html, '⛔ বাকি আছে, তবু বোতাম বন্ধ');
+        $this->assertMatchesRegularExpression('/name="amount"[^>]*value="2370\.00"/', $html, '⛔ পর্দায় বাকি টাকা বসানো নেই');
+
+        $this->post(route('sales.pos.bank_deposit', ['shift' => $this->shift->id]), [
+            'amount' => '2000', 'to_account_id' => $bank, 'witnessed_by' => $this->owner->id, 'witness_pin' => '2580', 'reference' => 'DEP-11',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('sales.shift.show', $this->shift));
+
+        $html = (string) $this->get(route('sales.shift.show', $this->shift))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/data-z-counted>৳2,370\.00</u', $html);
+        $this->assertMatchesRegularExpression('/data-z-deposited>৳2,000\.00</u', $html, '⛔ জমা হয়েছে-র অঙ্ক ভুল');
+        $this->assertMatchesRegularExpression('/data-z-left>৳370\.00</u', $html, '⛔ বাকি = গোনা − জমা নয় (2,370 − 2,000 = 370)');
+        $this->assertSame(1, substr_count($html, 'data-z-dep-row'), '⛔ জমার তালিকায় সারি নেই');
+        $this->assertStringContainsString('DEP-11', $html, '⛔ তালিকায় স্লিপ নম্বর নেই');
+        $voucher = \App\Modules\Accounts\Models\Voucher::query()->findOrFail(ShiftMovement::query()->firstOrFail()->voucher_id);
+        $this->assertStringContainsString((string) $voucher->document_no, $html, '⛔ তালিকায় ভাউচার নম্বর নেই');
+        $this->assertMatchesRegularExpression('/name="amount"[^>]*value="370\.00"/', $html, '⛔ দ্বিতীয় জমার পর্দায় বাকি 370 বসানো নেই');
+
+        // ⛔ অন্য কেউ (মালিক) পাতা আর তালিকা দেখেন, বোতাম আর ফর্ম নয়
+        $this->actingAs($this->owner);
+        $html = (string) $this->get(route('sales.shift.show', $this->shift))->assertOk()->getContent();
+        $this->assertStringContainsString('data-z-dep-row', $html, 'মালিক জমার তালিকা দেখেন না');
+        $this->assertStringNotContainsString('data-z-dep-open', $html, '⛔ অন্যের শিফটে জমার বোতাম');
+        $this->assertStringNotContainsString('name="witness_pin"', $html, '⛔ অন্যের শিফটে জমার ফর্ম');
+    }
+
+    /** ⓘ সব জমা হয়ে গেলে বোতাম বন্ধ আর "সব জমা হয়েছে" — বাকির বেশি জমা সেবাই ফেরায় ([[ShiftMovements::bankDeposit()]])। */
+    public function test_when_everything_is_deposited_the_z_page_says_so_and_takes_no_more(): void
+    {
+        app(CounterDesk::class)->close($this->shift, [1000 => 2, 100 => 3, 50 => 1, 1 => 20]);
+        $bank = $this->bankAccount();
+        $base = ['to_account_id' => $bank, 'witnessed_by' => $this->owner->id, 'witness_pin' => '2580'];
+
+        $this->post(route('sales.pos.bank_deposit', ['shift' => $this->shift->id]), [...$base, 'amount' => '2370', 'reference' => 'DEP-21'])->assertSessionHasNoErrors();
+        $this->post(route('sales.pos.bank_deposit', ['shift' => $this->shift->id]), [...$base, 'amount' => '0.01', 'reference' => 'DEP-22'])->assertSessionHasErrors('amount');
+
+        $html = (string) $this->get(route('sales.shift.show', $this->shift))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/data-z-left>৳0\.00</u', $html);
+        $this->assertStringContainsString(__('sales::counter.z_dep_all'), $html, '⛔ সব জমার পরেও "সব জমা হয়েছে" লেখা নেই');
+        $this->assertMatchesRegularExpression('/<button(?=[^>]*data-z-dep-open)(?=[^>]*\sdisabled(="disabled")?[\s>])[^>]*>/', $html, '⛔ কিছু বাকি নেই, তবু বোতাম চালু');
+        $this->assertSame(1, ShiftMovement::query()->count());
     }
 
     private function bankAccount(): int

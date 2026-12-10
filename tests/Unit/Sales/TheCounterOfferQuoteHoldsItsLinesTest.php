@@ -113,6 +113,40 @@ final class TheCounterOfferQuoteHoldsItsLinesTest extends TestCase
         $this->assertRefused('lines', fn () => $this->quote($engine, ['offers' => [5], 'points_share' => '0.0001']));
     }
 
+    /**
+     * ⛔ থামার লেখায় সারির পণ্যের নাম — ":product" ফাঁকা থাকলে ক্যাশিয়ার জানেন না কোন সারিটা (Infection, CounterOffers.php:95
+     *   আর :73 — ArrayItem/ArrayItemRemoval: `['product' => …]` বদলালে বা বাদ দিলে লেখাটা ":product"-ই থেকে যেত, আর
+     *   `'lines'` চাবি বদলালে ভুলটা ফর্মের সারির পাশে বসত না)।
+     */
+    public function test_a_refused_line_names_its_product_in_the_message(): void
+    {
+        $product = $this->product();
+        $all = $this->engine([['id' => 5, 'name' => 'All', 'worth' => '450', 'billable' => true]]);
+
+        $over = $this->refusal(fn () => $this->quote($all, ['offers' => [5], 'points_share' => '0.0001']));
+        $this->assertSame(['lines'], array_keys($over), '⛔ সারির দামের বেশি ছাড়ের ভুল "lines"-এ নয়');
+        $this->assertSame([__('sales::offers.more_than_the_line', ['product' => $product->name()])], $over['lines']);
+        $this->assertStringContainsString($product->name(), $over['lines'][0], '⛔ লেখায় পণ্যের নাম নেই');
+        $this->assertStringNotContainsString(':product', $over['lines'][0]);
+
+        $unfit = $this->refusal(fn () => $this->quote($this->engine([]), ['offers' => [6]]));
+        $this->assertSame(['lines'], array_keys($unfit));
+        $this->assertSame([__('sales::offers.not_on_this_line', ['product' => $product->name()])], $unfit['lines']);
+        $this->assertStringNotContainsString(':product', $unfit['lines'][0]);
+    }
+
+    /** @return array<string, list<string>> */
+    private function refusal(callable $call): array
+    {
+        try {
+            $call();
+        } catch (ValidationException $e) {
+            return $e->errors();
+        }
+
+        $this->fail('⛔ থামার কথা ছিল');
+    }
+
     public function test_seat_stops_when_the_engine_books_a_different_amount(): void
     {
         $fits = [['id' => 5, 'name' => 'Ten', 'worth' => '45', 'billable' => true]];

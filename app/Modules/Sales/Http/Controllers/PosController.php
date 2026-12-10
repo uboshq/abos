@@ -115,30 +115,13 @@ class PosController extends Controller implements HasMiddleware
              * ⭐ Ctrl+T টাকা তোলা — কোন নগদ খাতে (সেফ/মূল ক্যাশ; এই ড্রয়ারটা নিজে নয়), আর কে সাক্ষী (আমি ছাড়া কোম্পানির যে কেউ, তাঁর পিনে)।
              * ⓘ নিয়ম [[ShiftMovements::pickup()]]-এ — এখানে কেবল বাছার তালিকা।
              */
-            'pickupTo' => $shift === null ? collect() : \App\Modules\Accounts\Models\Account::query()
-                ->ofMoneyKind(\App\Modules\Accounts\Models\Account::CASH)
-                ->whereKeyNot((int) ($shift->till->account_id ?? 0))
-                ->orderBy('code')->get()
-                // ⛔ কেবল এই শিফটের শাখার বা শাখাহীন বাক্সের খাত — নগদ শিফটের শাখার; অন্য শাখার সেফ তালিকায় থাকলে বাছা যেত, আর খাতার
-                //   নিয়ম ([[VoucherService]] till_in_other_branch) তখন ফেরাত (POS ডেমো gate, ১০ ডিসেম্বর ২০২৬: T2-র শিফট, Head Office-এর সেফ)
-                ->filter(fn (\App\Modules\Accounts\Models\Account $a): bool => array_diff(
-                    \App\Modules\Accounts\Models\CashTill::branchesOfAccounts([$a->id]), [(int) $shift->branch_id]) === [])
-                ->values(),
+            'pickupTo' => $shift === null ? collect() : app(\App\Modules\Sales\Services\ShiftMovements::class)->accountsFor($shift, \App\Modules\Accounts\Models\Account::CASH),
             /*
-             * ⭐ Alt+B ব্যাংকে জমা — কোন ব্যাংক খাতে ([[ShiftMovements::bankDeposit()]]); টাকা তোলার তালিকার একই শাখার নিয়ম:
-             *   অন্য শাখার বাক্সে বাঁধা ব্যাংক খাত তালিকায় নেই (মালিকের ok ১০ ডিসেম্বর ২০২৬, টাকা তোলার ধাঁচ)
+             * ⭐ Alt+B ব্যাংকে জমা — কোন ব্যাংক খাতে ([[ShiftMovements::bankDeposit()]]); টাকা তোলার তালিকার একই শাখার নিয়ম
+             *   (মালিকের ok ১০ ডিসেম্বর ২০২৬, টাকা তোলার ধাঁচ) — তালিকা এক জায়গায়: [[ShiftMovements::accountsFor()]]
              */
-            'bankTo' => $shift === null ? collect() : \App\Modules\Accounts\Models\Account::query()
-                ->ofMoneyKind(\App\Modules\Accounts\Models\Account::BANK)
-                ->whereKeyNot((int) ($shift->till->account_id ?? 0))
-                ->orderBy('code')->get()
-                ->filter(fn (\App\Modules\Accounts\Models\Account $a): bool => array_diff(
-                    \App\Modules\Accounts\Models\CashTill::branchesOfAccounts([$a->id]), [(int) $shift->branch_id]) === [])
-                ->values(),
-            'witnesses' => $shift === null ? collect() : \App\Models\User::query()
-                ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))
-                ->whereKeyNot((int) $request->user()->id)
-                ->orderBy('name')->get(['id', 'name']),
+            'bankTo' => $shift === null ? collect() : app(\App\Modules\Sales\Services\ShiftMovements::class)->accountsFor($shift, \App\Modules\Accounts\Models\Account::BANK),
+            'witnesses' => $shift === null ? collect() : app(\App\Modules\Sales\Services\ShiftMovements::class)->witnessesFor((int) $request->user()->id),
             /*
              * ⭐ F10 ছাপা / F12 আগের বিল — এই শিফট খোলার পরে এই ক্যাশিয়ারের শেষ পোস্ট হওয়া বিল।
              * ⓘ বিলে শিফটের ঘর নেই; শিফট এক জনের এক ড্রয়ারে, তাই "আমার, শিফট খোলার পরে, কাউন্টারের চাবিসহ" = এই শিফটের
@@ -188,7 +171,7 @@ class PosController extends Controller implements HasMiddleware
              * ব্যবহার করবেন তিনি পৌঁছাতে পারেন না।
              */
             'methods' => PaymentMethod::query()->active()->orderBy('code')->with('account')
-                ->get(['id', 'code', 'name_en', 'name_bn', 'needs_reference', 'account_id']),
+                ->get(['id', 'code', 'name_en', 'name_bn', 'needs_reference', 'account_id', 'kind']),
 
             /*
              * কাউন্টারে ঝুলে থাকা বিলগুলো — পুরনোটা আগে।

@@ -75,7 +75,10 @@ final class CounterDeskController extends Controller implements HasMiddleware
         $this->movements->bankDeposit($shift, (string) $data['amount'], (int) $data['to_account_id'], (int) $data['witnessed_by'],
             (string) $data['witness_pin'], (string) $data['reference'], $data['narration'] ?? null);
 
-        return redirect()->route($shift->isOpen() ? 'sales.pos.index' : 'sales.pos.open', $shift->isOpen() ? ['counter' => 1] : [])
+        // ⓘ Z-এর পরে জমা আসে Z-পাতা থেকে — সেখানেই ফেরে, তালিকায় নতুন সারি আর কমে যাওয়া "বাকি" দেখা যায় (মালিকের ok ১০ ডিসেম্বর ২০২৬)
+        $back = $shift->isOpen() ? redirect()->route('sales.pos.index', ['counter' => 1]) : redirect()->route('sales.shift.show', $shift);
+
+        return $back
             ->with('saved', __('sales::counter.deposited', ['amount' => '৳'.\App\Core\Support\Money::format((string) $data['amount'])]));
     }
 

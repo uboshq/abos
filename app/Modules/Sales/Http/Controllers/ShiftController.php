@@ -10,6 +10,8 @@ use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Sales\Models\CounterShift;
+use App\Modules\Sales\Models\ShiftMovement;
+use App\Modules\Sales\Services\ShiftMovements;
 use App\Modules\Sales\Services\ShiftService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -140,6 +142,35 @@ class ShiftController extends Controller implements HasMiddleware
             'menu' => app(MenuBuilder::class)->forUser($request->user()),
             'shift' => $shift->load(['till', 'user']),
             'figures' => $this->shifts->figures($shift),
+            /*
+             * ⭐ Z-এর পরে ব্যাংকে জমা (মালিকের ok ১০ ডিসেম্বর ২০২৬, নমুনা "Z-এর-পরে-ব্যাংকে-জমা", প্রস্তাব ক): গোনা / জমা / বাকি, জমার তালিকা,
+             *   আর বোতাম কেবল এই শিফটের ক্যাশিয়ারের — নিয়ম [[ShiftMovements::bankDeposit()]]-এ (নিজের ড্রয়ার, বাকির বেশি নয়, স্লিপ, সাক্ষীর পিন)।
+             * ⓘ খোলা শিফটে এই অংশ নেই — তখন জমা কাউন্টারের Alt+B পর্দায়।
+             */
+            'deposit' => $shift->isOpen() ? null : $this->depositPart($request, $shift),
         ]);
+    }
+
+    /**
+     * @return array{counted: string, deposited: string, left: string, rows: \Illuminate\Support\Collection<int, ShiftMovement>, mine: bool,
+     *               banks: \Illuminate\Support\Collection<int, \App\Modules\Accounts\Models\Account>, witnesses: \Illuminate\Support\Collection<int, \App\Models\User>}
+     */
+    private function depositPart(Request $request, CounterShift $shift): array
+    {
+        $movements = app(ShiftMovements::class);
+        $rows = ShiftMovement::query()->where('counter_shift_id', $shift->id)->where('kind', ShiftMovement::BANK_DEPOSIT)
+            ->with(['toAccount', 'witness:id,name', 'voucher:id,document_no'])->orderBy('id')->get();
+        $mine = (int) $shift->user_id === (int) $request->user()->id;
+
+        return [
+            'counted' => (string) ($shift->closing_counted ?? '0'),
+            'deposited' => $rows->reduce(fn (string $sum, ShiftMovement $m): string => bcadd($sum, (string) $m->amount, 4), '0'),
+            'left' => $movements->leftInDrawer($shift),
+            'rows' => $rows,
+            'mine' => $mine,
+            // ⓘ তালিকা কেবল যিনি জমা দিতে পারেন তাঁর জন্য — অন্যদের পাতায় ফর্মই নেই
+            'banks' => $mine ? $movements->accountsFor($shift, \App\Modules\Accounts\Models\Account::BANK) : collect(),
+            'witnesses' => $mine ? $movements->witnessesFor((int) $request->user()->id) : collect(),
+        ];
     }
 }

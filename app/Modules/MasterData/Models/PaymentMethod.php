@@ -97,6 +97,16 @@ class PaymentMethod extends Model implements Drillable, MasterRecord
         return $this->account?->isCash() ?? false;
     }
 
+    /**
+     * ⭐ নগদ-ধরনের উপায় — খাত নগদ, **অথবা** খাত বসানো নেই কিন্তু ধরন `cash`। কাউন্টারের বোতামের সারিতে "নগদ" একবারই থাকে,
+     *   তাই এমন উপায় সেখানে বাদ (POS gate round 2, ১০ ডিসেম্বর ২০২৬: ডেমোর CASH উপায়ে খাত নেই, তাই [[isCash()]] false আর
+     *   "নগদ" দুবার)। ⓘ [[isCash()]] বদলাইনি — ড্রয়ারের গোনা খাত দেখেই চলে, খাতহীন উপায়ের টাকা কোথায় যায় তা খাতাই বলে।
+     */
+    public function isCashKind(): bool
+    {
+        return $this->isCash() || ($this->account === null && $this->kind === 'cash');
+    }
+
     // ── Drillable — নিয়ম ১ ────────────────────────────────────────────
 
     public static function drillSourceType(): string

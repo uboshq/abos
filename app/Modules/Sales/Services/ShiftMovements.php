@@ -8,10 +8,12 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
 use App\Models\User;
 use App\Modules\Accounts\Models\Account;
+use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Sales\Models\CounterShift;
 use App\Modules\Sales\Models\ShiftMovement;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -58,6 +60,45 @@ final class ShiftMovements
         }
 
         return $this->move($shift, ShiftMovement::BANK_DEPOSIT, $amount, $bankAccountId, $witnessId, $witnessPin, trim($slip), $narration);
+    }
+
+    /**
+     * ⭐ ড্রয়ারে এখন কত — খোলা শিফটে X-এর অঙ্ক, Z-এর পরে গোনা টাকা থেকে এ শিফটের ব্যাংক-জমা বাদ ("ড্রয়ারে বাকি";
+     *   Z-পাতার জমার অংশ, মালিকের ok ১০ ডিসেম্বর ২০২৬, প্রস্তাব ক)। ⓘ জমার সীমা এটাই — [[move()]]-এর একই হিসাব।
+     */
+    public function leftInDrawer(CounterShift $shift): string
+    {
+        return $this->drawerNow($shift);
+    }
+
+    /**
+     * ⭐ এ শিফটের ড্রয়ার থেকে কোন খাতে টাকা যেতে পারে — নগদ (তোলা) বা ব্যাংক (জমা), ড্রয়ারটা নিজে নয়, আর কেবল এই শিফটের
+     *   শাখার বা শাখাহীন বাক্সের খাত। অন্য শাখার খাত বাছা গেলে খাতার নিয়ম ([[VoucherService]] till_in_other_branch) ফেরাত
+     *   (POS ডেমো gate, ১০ ডিসেম্বর ২০২৬: T2-র শিফট, Head Office-এর সেফ)। কাউন্টারের দুই পর্দা আর Z-পাতা — তিন জায়গায় একই তালিকা।
+     *
+     * @return Collection<int, Account>
+     */
+    public function accountsFor(CounterShift $shift, string $kind): Collection
+    {
+        return Account::query()
+            ->ofMoneyKind($kind)
+            ->whereKeyNot((int) ($shift->till->account_id ?? 0))
+            ->orderBy('code')->get()
+            ->filter(fn (Account $a): bool => array_diff(CashTill::branchesOfAccounts([$a->id]), [(int) $shift->branch_id]) === [])
+            ->values();
+    }
+
+    /**
+     * সাক্ষী — আমি ছাড়া কোম্পানির যে কেউ, তাঁর নিজের পিনে ([[CounterPins::verify()]])।
+     *
+     * @return Collection<int, User>
+     */
+    public function witnessesFor(int $me): Collection
+    {
+        return User::query()
+            ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))
+            ->whereKeyNot($me)
+            ->orderBy('name')->get(['id', 'name']);
     }
 
     private function move(CounterShift $shift, string $kind, string $amount, int $toAccountId, int $witnessId, string $witnessPin, ?string $reference, ?string $narration): ShiftMovement

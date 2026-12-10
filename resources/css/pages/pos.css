@@ -84,6 +84,9 @@
         grid-template-areas: "prod bill pay" "keys keys keys"; }
 }
 @media (min-width: 1800px) { [data-pos-sale] { grid-template-columns: 760px minmax(0, 1fr) 470px; } }
+/* ⭐ নমুনার মাপে পাশের ফাঁক ২০px (POS gate round 2, ১০ ডিসেম্বর ২০২৬: আমাদের ৪০ — কাউন্টার মোডের #main md:px-4 = ১৬ + এখানে ২০);
+ *   ১৪৪০ ও বড় পর্দায় নিজের ফাঁক ৪, তাতে মাঝের বিল ১৯২০-এ ৫৮০ → ৬২০ (নমুনা ৬২২) */
+@media (min-width: 1440px) { [data-pos-sale] { padding-inline: 4px; } }
 
 [data-pos-sale] .pos-billform { display: contents; }
 [data-pos-sale] .pos-col { grid-area: prod; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -120,7 +123,8 @@
 [data-pos-sale] .pos-bill { display: flex; flex-direction: column; overflow: hidden; }
 [data-pos-sale] .pos-bhead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--color-border); flex-wrap: wrap; }
 [data-pos-sale] .pos-bhead h2 { margin: 0; font-size: 18px; font-weight: 700; }
-[data-pos-sale] .pos-chip { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 2px 10px; background: var(--color-brand-50); color: var(--color-brand-700); }
+/* ⓘ শিফট-চিপ — তথ্যের ব্যাজের জোড়া (badge-info), সব রূপে আর dark-এ ৪.৫:১ পেরোয় (POS gate round 2: brand-50/700 ৩৭৫-এ axe রঙ-ভুল) */
+[data-pos-sale] .pos-chip { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 2px 10px; background: var(--color-badge-info-bg); color: var(--color-badge-info-ink); }
 [data-pos-sale] .pos-x { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--color-border-strong); background: var(--color-surface-card);
     border-radius: 999px; padding: 3px 12px; font-size: 13.5px; color: var(--color-danger); cursor: pointer; }
 [data-pos-sale] .pos-saved { margin: 10px 16px 0; padding: 8px 12px; border-radius: var(--pos-r-s); background: var(--color-badge-success-bg); color: var(--color-badge-success-ink); font-size: 14px; }
@@ -130,6 +134,14 @@
 [data-pos-sale] .pos-lines th { font-size: 13px; color: var(--color-ink-muted); font-weight: 600; text-align: start; padding: 8px 12px; border-bottom: 1px solid var(--color-border); position: sticky; top: 0; background: var(--color-surface-card); }
 [data-pos-sale] .pos-lines th.pos-r { text-align: end; }
 [data-pos-sale] .pos-lines td { padding: 8px 12px; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+/* ⭐ বিলের সারণি মাঝের কলামে ধরে (POS gate round 2: ১৯২০-এ দেখা যায় ৫৮০, ভেতরে ৭৩৭ — মোট আর ছাড়ের কলাম কাটা পড়ত):
+ *   বড় পর্দায় ঘরের ফাঁক ১২ → ৬, পরিমাণ ৬৪ → ৪৬, দাম/ছাড়ের ঘর ৯৬ → ৭৮; নাম ভেঙে নিচে নামে */
+@media (min-width: 1440px) {
+    [data-pos-sale] .pos-lines :is(th, td) { padding-inline: 6px; }
+    [data-pos-sale] .pos-lines .pos-qty input { width: 46px; }
+    [data-pos-sale] .pos-lines .pos-cell { width: 78px; }
+    [data-pos-sale] .pos-lines .pos-nm { overflow-wrap: anywhere; }
+}
 [data-pos-sale] .pos-lines tr.is-cur td { background: var(--color-brand-50); }
 [data-pos-sale] .pos-nm b { display: block; font-weight: 600; }
 [data-pos-sale] .pos-nm small { color: var(--color-ink-muted); font-size: 13px; }
@@ -246,4 +258,4 @@
 [data-pos-sale] .pos-offer:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 /* ⭐ পয়েন্ট — মোটের ঠিক উপরে, ছোট এক খোপ */
-[data-pos-sale] .pos-points { display: grid; gap: 4px; margin: 6px 0; font-size: 13px; }
+[data-pos-sale] .pos-points { display: grid; gap: 4px; margin: 6px 0; padding: 0 16px; font-size: 13px; } /* ⓘ পাশের ফাঁক মোটের সারির মতো ১৬ (POS gate round 2) */

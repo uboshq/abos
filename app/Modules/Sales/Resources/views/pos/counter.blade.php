@@ -313,7 +313,7 @@
                         <x-ui.icon name="cash" :size="18" /> {{ __('sales::counter.tender_cash') }}
                     </button>
                     {{-- ⛔ কোম্পানির নগদ-ধরনের উপায় বাদ — "নগদ" বোতাম উপরে একবারই (গেট ১০ ডিসেম্বর ২০২৬: নগদ দুবার) --}}
-                    @foreach ($methods->reject(fn ($m) => $m->isCash())->take(2) as $method)
+                    @foreach ($methods->reject(fn ($m) => $m->isCashKind())->take(2) as $method)
                         <button type="button" @click="useTender('{{ $method->id }}')" :aria-pressed="isTender('{{ $method->id }}') ? 'true' : 'false'">
                             <x-ui.icon name="wallet" :size="18" /> {{ $method->name() }}
                         </button>
@@ -413,19 +413,25 @@
         </div>
 
         @php($depBack = old('_dialog') === 'deposit')
+        @php($pickBack = old('_dialog') === 'pickup')
         {{-- Alt+T · টাকা তোলা — সাক্ষীর পিনে, সেফ/মূল ক্যাশে ([[ShiftMovements::pickup()]]); ⓘ Ctrl+T ব্রাউজার নিজে রাখে (নতুন ট্যাব), তাই Alt+T --}}
-        <div x-show="picking" x-cloak class="pos-modal" @click.self="picking = false">
+        {{-- ⓘ ভুল পিনে পর্দা আবার খোলে, লেখা থাকে, ভুলটা ভেতরে — ব্যাংকে জমার একই নিয়ম (POS gate round 2, web-design-guidelines) --}}
+        <div x-show="picking" x-cloak class="pos-modal" @click.self="picking = false" @if ($pickBack) x-init="openPickup()" @endif>
             <form method="POST" action="{{ route('sales.pos.pickup', ['shift' => $shift->id, ...$stay]) }}" class="pos-dialog" role="dialog" aria-modal="true" aria-labelledby="pos-pick-h">
                 @csrf
+                <input type="hidden" name="_dialog" value="pickup">
                 <h2 id="pos-pick-h">{{ __('sales::counter.pickup_title') }}</h2>
+                @if ($pickBack && $errors->any())
+                    <p class="pos-alert" role="alert">{{ $errors->first() }}</p>
+                @endif
                 <p class="pos-hint">{{ __('sales::counter.pickup_hint') }}</p>
                 <label class="pos-field-row">{{ __('sales::counter.pickup_amount') }}
-                    <input type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" autocomplete="off" required x-ref="pickAmount" value="{{ $depBack ? '' : old('amount') }}">
+                    <input type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" autocomplete="off" required x-ref="pickAmount" value="{{ $pickBack ? old('amount') : '' }}">
                 </label>
                 <label class="pos-field-row">{{ __('sales::counter.pickup_to') }}
                     <select name="to_account_id" required>
                         @foreach ($pickupTo as $account)
-                            <option value="{{ $account->id }}" @selected(! $depBack && old('to_account_id') == $account->id)>{{ $account->label() }}</option>
+                            <option value="{{ $account->id }}" @selected($pickBack && old('to_account_id') == $account->id)>{{ $account->label() }}</option>
                         @endforeach
                     </select>
                 </label>
@@ -433,7 +439,7 @@
                     <select name="witnessed_by" required>
                         <option value="">{{ __('sales::counter.giver_pick') }}</option>
                         @foreach ($witnesses as $w)
-                            <option value="{{ $w->id }}" @selected(! $depBack && old('witnessed_by') == $w->id)>{{ $w->name }}</option>
+                            <option value="{{ $w->id }}" @selected($pickBack && old('witnessed_by') == $w->id)>{{ $w->name }}</option>
                         @endforeach
                     </select>
                 </label>
@@ -441,7 +447,7 @@
                     <input type="password" name="witness_pin" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required autocomplete="off">
                 </label>
                 <label class="pos-field-row">{{ __('sales::counter.pickup_envelope') }}
-                    <input type="text" name="reference" maxlength="60" autocomplete="off" spellcheck="false" value="{{ $depBack ? '' : old('reference') }}">
+                    <input type="text" name="reference" maxlength="60" autocomplete="off" spellcheck="false" value="{{ $pickBack ? old('reference') : '' }}">
                 </label>
                 <div class="pos-row">
                     <button type="submit" class="pos-kb is-pay">{{ __('sales::counter.pickup_go') }}</button>
