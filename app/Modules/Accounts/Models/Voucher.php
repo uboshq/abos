@@ -74,6 +74,12 @@ class Voucher extends Model implements Drillable, RepostsAfterRevision, ShowsIts
     /** ⓘ নগদ গোনার সমন্বয় — ব্যবস্থার কাগজ, টিলের নিয়ম পেরোয় (অডিট হিসাব ⚠️১৪, ৬ অক্টোবর ২০২৬; [[CashCountService]]) */
     public const ORIGIN_CASH_COUNT = 'cash_count';
 
+    /**
+     * ⓘ কাউন্টারের ড্রয়ার থেকে টাকা তোলা বা ব্যাংকে জমা — দুই জনের সামনে, সাক্ষীর পিনে ([[ShiftMovements]]; POS ধাপ ২,
+     * ৪ ডিসেম্বর ২০২৬)। টাকা যায় অন্যের হাতের সেফে, তাই "নগদ কেবল নিজের বাক্সে" নিয়ম পেরোয় — চিহ্নটা কেবল ঐ সেবা বসায়।
+     */
+    public const ORIGIN_SHIFT_MOVEMENT = 'shift_movement';
+
     /** @var list<string> */
     /**
      * টাকা কীভাবে হাতবদল হলো — পাঁচটা, আর কেবল পাঁচটা।

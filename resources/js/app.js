@@ -11,6 +11,7 @@ import { listKeys } from './list-keys.js'
 import { approvalKeys } from './approval-keys.js'
 import { barStays } from './abos-bar-stays.js'
 import { inboxBoard } from './inbox-board.js'
+import { posOpen } from './pos-open.js'
 import { searchAsYouType, searched } from './search-as-you-type.js'
 import { listSwap } from './list-swap.js'
 import { guardOneSubmit } from './one-submit.js'
@@ -298,3 +299,6 @@ if (document.querySelector('[data-msgr-root]')) {
     Promise.all([import('./messenger-call.js'), import('./messenger-share.js'), import('./messenger-meeting.js')])
         .then(([call, share, meeting]) => { meeting.bootMeetingInvite(); call.bootMessenger(); share.bootShare() })
 }
+
+// ⭐ POS কাউন্টার খোলা — গোনার যোগফল ([[pos-open.js]])
+posOpen(document)

@@ -1,0 +1,366 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Sales\Services;
+
+use App\Core\Contracts\SalesOffers;
+use App\Core\Support\Money;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Models\SalesInvoiceLine;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * ⭐ কাউন্টারের বিলের সারিতে অফার — নমুনার "অফারে" চিপ (মালিকের ok করা নমুনা, ৮ ডিসেম্বর ২০২৬)।
+ *
+ * ── কীভাবে ─────────────────────────────────────────────────────────────
+ * কাউন্টারের বিলে চালান থাকে না (মাল বিল থেকেই বেরোয়), তাই অফার বসে **বিলের সারিতে**, চালানের সারিতে নয়
+ * ([[ChallanOffers]] অফিসের পথ)। দুই ধাপ, একই লেনদেনে:
+ *   1. `quote()` — সারি বসার আগে ইঞ্জিনকে জিজ্ঞেস: অফারটা এই সারিতে খাটে কি না, টাকার ছাড় কি না, আর কত।
+ *      অঙ্কটা সারির ছাড়ে যোগ হয়ে মোট গোনা হয় ([[SalesInvoiceService::replaceLines()]])।
+ *   2. `seat()` — সারি বসার পরে ইঞ্জিনেই বসানো ([[SalesOffers::apply()]]: ছাদে তালা, দুইবার নয়)।
+ *      ⛔ বসানোর অঙ্ক দামের অঙ্কের সাথে না মিললে পুরোটা থামে — বিলে এক ছাড়, অফারের খাতায় আরেক, কখনো নয়।
+ *
+ * ⓘ নিয়ম ইঞ্জিনের, এখানে কোনো নতুন নিয়ম নেই ([[PromotionSalesOffers]])। ⓘ স্পেক §১০: সিস্টেম নিজে বসায় না —
+ *   ক্যাশিয়ার চিপ চাপলে তবেই সারি `offers` পাঠায়।
+ * ⓘ অফারের ছাড় `promotion_discount`-এ আলাদা থাকে — হাতের ছাড়ের সীমায় গোনা হয় না ([[DiscountCap]])। ⛔ তবু প্রতিটা বিলে
+ *   মালিকের সই চায় — মালিক, ৫ অক্টোবর ২০২৬: "অফার-ছাড়ে সই মালিক দেবেন" ([[SalesInvoiceService::discountAwaitingSignature()]])।
+ */
+final class CounterOffers
+{
+    public function __construct(private readonly SalesOffers $offers) {}
+
+    /**
+     * সারির অফারগুলোর দাম — সারি বসার আগে।
+     *
+     * @param  array<string, mixed>  $line  পর্দার সারি — `offers` (আইডি), `coupon` (F7 কোড), `points_share` (পয়েন্ট খরচের এই সারির ভাগ, [[spreadPoints()]])
+     * @return array{worth: string, offers: list<array{id: int, worth: string}>, coupon: array{code: string, worth: string}|null, context: array<string, mixed>}
+     */
+    public function quote(SalesInvoice $invoice, Product $product, string $qty, string $rate, array $line, bool $fromChallan): array
+    {
+        $ids = $this->ids($line['offers'] ?? []);
+        $code = is_string($line['coupon'] ?? null) ? trim($line['coupon']) : '';
+        // ⓘ ভাগটা ভেতর থেকেই আসে ([[PosService]]) — পর্দার ফর্মে এই ঘর নেই, যাচাইও ছাঁকে
+        $points = is_string($line['points_share'] ?? null) && is_numeric($line['points_share']) ? $line['points_share'] : '0';
+
+        // ⓘ অফিসের বিল আর অফার ছাড়া সারি — কিছুই জিজ্ঞেস হয় না (প্রতি সারিতে গ্রাহক পড়া হত)
+        if ($ids === [] && $code === '' && bccomp($points, '0', 4) <= 0) {
+            return ['worth' => '0', 'offers' => [], 'coupon' => null, 'context' => []];
+        }
+
+        $context = $this->contextOf($invoice, $product, $qty, $rate);
+
+        // ⛔ চালানের সারির অফার চালানেই বসে ([[ChallanOfferShare]]) — একই মালে দুই জায়গার ছাড় নয়
+        if ($fromChallan) {
+            throw ValidationException::withMessages(['lines' => __('sales::offers.challan_line_has_its_own')]);
+        }
+
+        // ⛔ দরজাতেও সুইচ — প্রচার বন্ধ থাকলে পর্দার পাঠানো আইডি কিছুই বসায় না
+        if (! $this->offers->enabled()) {
+            throw ValidationException::withMessages(['lines' => __('core.offers_off')]);
+        }
+
+        $eligible = collect($this->offers->suggest($context)['eligible'])->keyBy('id');
+        $worth = '0';
+        $quoted = [];
+
+        foreach ($ids as $id) {
+            $row = $eligible->get($id);
+
+            if ($row === null || ! $row['billable']) {
+                throw ValidationException::withMessages(['lines' => __('sales::offers.not_on_this_line', ['product' => $product->name()])]);
+            }
+
+            $worth = bcadd($worth, (string) $row['worth'], 4);
+            $quoted[] = ['id' => $id, 'worth' => (string) $row['worth']];
+        }
+
+        // ⓘ পয়েন্টের ভাগ কেবল টাকা — খাটা-না-খাটার প্রশ্ন নেই, খরচটা বিলে একবার ([[PosService]] → [[SalesOffers::redeemPoints()]])
+        $worth = bcadd($worth, bccomp($points, '0', 4) > 0 ? $points : '0', 4);
+
+        $couponQuote = null;
+
+        if ($code !== '') {
+            $couponQuote = ['code' => $code, 'worth' => $this->couponWorth($code, $context, $product)];
+            $worth = bcadd($worth, $couponQuote['worth'], 4);
+        }
+
+        /*
+         * ⛔ ছাড় সারির দামের বেশি নয় — দুই অফার একসাথে সারিটাকে শূন্যের নিচে নামাত, আর বিলের মোট কমত
+         * অন্য সারির টাকা থেকে।
+         */
+        if (bccomp($worth, $context['value'], 4) > 0) {
+            throw ValidationException::withMessages(['lines' => __('sales::offers.more_than_the_line', ['product' => $product->name()])]);
+        }
+
+        return ['worth' => $worth, 'offers' => $quoted, 'coupon' => $couponQuote, 'context' => $context];
+    }
+
+    /**
+     * ⭐ F7 — কুপনটা কোন সারিতে কত (পর্দা বেশি ছাড়ের সারিটা বাছে)। ⓘ কেবল দেখানো; খাটে বিল পাকা হওয়ার সময় ([[seat()]])।
+     *
+     * @param  list<array{product_id: int, qty: string, rate: string}>  $lines
+     * @return array{name: string, lines: list<string>}|null কোড না পেলে null; সারির ক্রমে ছাড় ("0" = এই সারিতে খাটে না)
+     */
+    public function couponForScreen(string $code, ?Customer $customer, ?int $branchId, ?int $warehouseId, array $lines): ?array
+    {
+        $offer = $this->offers->enabled() ? $this->offers->couponOffer($code) : null;
+
+        if ($offer === null) {
+            return null;
+        }
+
+        $products = Product::query()->whereKey(array_column($lines, 'product_id'))->get()->keyBy('id');
+        $worths = [];
+
+        foreach ($lines as $line) {
+            $product = $products->get($line['product_id']);
+            $row = $product === null ? null : $this->couponRow($offer['id'], $this->context($customer, $branchId, $warehouseId, $product, $line['qty'], $line['rate']));
+            $worths[] = $row === null ? '0' : (string) $row['worth'];
+        }
+
+        return ['name' => $offer['name'], 'lines' => $worths];
+    }
+
+    /** কুপনের অফার এই সারিতে খাটলে তার টাকার ছাড় — নাহলে থামা */
+    private function couponWorth(string $code, array $context, Product $product): string
+    {
+        if (! $this->offers->enabled()) {
+            throw ValidationException::withMessages(['coupon' => __('core.offers_off')]);
+        }
+
+        $offer = $this->offers->couponOffer($code);
+        $row = $offer === null ? null : $this->couponRow($offer['id'], $context);
+
+        if ($row === null) {
+            throw ValidationException::withMessages(['coupon' => __('sales::offers.coupon_not_here', ['code' => $code, 'product' => $product->name()])]);
+        }
+
+        return (string) $row['worth'];
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     * @return array<string, mixed>|null
+     */
+    private function couponRow(int $offerId, array $context): ?array
+    {
+        // ⓘ কোডটা সারির সাথে গেলে তবেই ইঞ্জিন কুপনের অফার দেখে ([[CouponDesk::redeem()]] একই ঘর)
+        $context['coupon_promotion_ids'] = [$offerId];
+
+        return collect($this->offers->suggest($context)['eligible'])
+            ->first(fn (array $row) => (int) $row['id'] === $offerId && $row['billable']);
+    }
+
+    /**
+     * সারি বসার পরে অফারগুলো ইঞ্জিনে বসানো — দামের সাথে মিলিয়ে।
+     *
+     * @param  array{worth: string, offers: list<array{id: int, worth: string}>, coupon: array{code: string, worth: string}|null, context: array<string, mixed>}  $quote
+     */
+    public function seat(SalesInvoice $invoice, SalesInvoiceLine $line, array $quote): void
+    {
+        foreach ($quote['offers'] as $offer) {
+            $seated = $this->offers->apply($offer['id'], $quote['context'], SalesInvoice::drillSourceType(), (int) $invoice->id, (int) $line->id);
+
+            if (bccomp($seated, $offer['worth'], 4) !== 0) {
+                throw ValidationException::withMessages(['lines' => __('sales::offers.changed_while_billing')]);
+            }
+        }
+
+        // ⭐ কুপন — ব্যবহার লেখা, সীমা আর "একই বিলে দুইবার নয়" সব কুপনের ডেস্কে; অঙ্ক দামের সাথে মেলে তো?
+        if (($quote['coupon'] ?? null) !== null) {
+            $seated = $this->offers->redeemCoupon($quote['coupon']['code'], $quote['context'], SalesInvoice::drillSourceType(), (int) $invoice->id, (int) $line->id);
+
+            if (bccomp($seated, $quote['coupon']['worth'], 4) !== 0) {
+                throw ValidationException::withMessages(['coupon' => __('sales::offers.changed_while_billing')]);
+            }
+        }
+    }
+
+    /**
+     * ইঞ্জিনের সারি-প্রসঙ্গ — চালানের [[ChallanOffers::contextOf()]]-এর একই ঘর, বিলের মাথা থেকে।
+     *
+     * @return array<string, mixed>
+     */
+    public function contextOf(SalesInvoice $invoice, Product $product, string $qty, string $rate): array
+    {
+        return $this->context(
+            $invoice->customer,
+            $invoice->branch_id !== null ? (int) $invoice->branch_id : null,
+            $invoice->warehouse_id !== null ? (int) $invoice->warehouse_id : null,
+            $product, $qty, $rate,
+        );
+    }
+
+    /**
+     * ⭐ পর্দার "অফারে" চিপ — কার্টের প্রতিটা সারিতে কোন টাকার ছাড় খাটে আর কত (কেবল দেখানো; বসে বিল পাকা হওয়ার সময়)।
+     *
+     * @param  list<array{product_id: int, qty: string, rate: string}>  $lines
+     * @return list<list<array{id: int, name: string, worth: string}>> সারির ক্রমে
+     */
+    public function forScreen(?Customer $customer, ?int $branchId, ?int $warehouseId, array $lines): array
+    {
+        if (! $this->offers->enabled()) {
+            return array_map(fn () => [], $lines);
+        }
+
+        $products = Product::query()->whereKey(array_column($lines, 'product_id'))->get()->keyBy('id');
+        $found = [];
+
+        foreach ($lines as $line) {
+            $product = $products->get($line['product_id']);
+
+            $found[] = $product === null ? [] : collect($this->offers->suggest($this->context($customer, $branchId, $warehouseId, $product, $line['qty'], $line['rate']))['eligible'])
+                ->where('billable', true)
+                ->map(fn (array $row) => ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'worth' => (string) $row['worth']])
+                ->values()->all();
+        }
+
+        return $found;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function context(?Customer $customer, ?int $branchId, ?int $warehouseId, Product $product, string $qty, string $rate): array
+    {
+        return [
+            'customer_id' => $customer !== null ? (int) $customer->id : null,
+            'party_type_id' => $customer?->party_type_id !== null ? (int) $customer->party_type_id : null,
+            'location_id' => $customer?->location_id !== null ? (int) $customer->location_id : null,
+            'branch_id' => $branchId,
+            'warehouse_id' => $warehouseId,
+            'product_id' => (int) $product->id,
+            'category_id' => $product->category_id !== null ? (int) $product->category_id : null,
+            'brand_id' => $product->brand_id !== null ? (int) $product->brand_id : null,
+            'qty' => $qty,
+            'value' => bcmul($qty, $rate, 4),
+        ];
+    }
+
+    /**
+     * ⭐ পর্দার পয়েন্টের ঘর — ক্রেতার ব্যালান্স (টাকায়) আর এই কার্টে কত জমবে; খুচরা ক্রেতার কিছুই নয়।
+     *
+     * @param  list<array{product_id: int, qty: string, rate: string}>  $lines
+     * @return array{points: string, worth: string, earn: string}|null
+     */
+    public function pointsForScreen(?Customer $customer, ?int $branchId, ?int $warehouseId, array $lines): ?array
+    {
+        if ($customer === null || ! $this->offers->enabled()
+            || (int) $customer->id === (int) app(\App\Core\Services\SettingsService::class)->get('sales.walkin_customer_id', 0)) {
+            return null;
+        }
+
+        $products = Product::query()->whereKey(array_column($lines, 'product_id'))->get()->keyBy('id');
+        $earn = '0';
+
+        foreach ($lines as $line) {
+            $product = $products->get($line['product_id']);
+
+            if ($product !== null) {
+                $earn = bcadd($earn, $this->offers->pointsToEarn($this->context($customer, $branchId, $warehouseId, $product, $line['qty'], $line['rate'])), 4);
+            }
+        }
+
+        return [...$this->offers->pointsOf((int) $customer->id), 'earn' => $earn];
+    }
+
+    /**
+     * ⭐ বিলের প্রতিটা সারিতে খাটা পয়েন্টের অফার বসানো — পয়েন্ট জমে ক্রেতার খাতায় (খুচরা ক্রেতার নয়)।
+     * ⓘ বিল বাতিলে বা মোছায় ফেরে ([[SalesOffers::reverseAll()]] → পয়েন্টও)। প্রচার বন্ধ থাকলে কিছুই নয়।
+     */
+    public function earnOn(SalesInvoice $invoice): void
+    {
+        if (! $this->offers->enabled() || $invoice->customer_id === null
+            || (int) $invoice->customer_id === (int) app(\App\Core\Services\SettingsService::class)->get('sales.walkin_customer_id', 0)) {
+            return;
+        }
+
+        foreach ($invoice->lines()->with('product')->get() as $line) {
+            if ($line->product === null) {
+                continue;
+            }
+
+            $this->offers->earnPoints(
+                $this->contextOf($invoice, $line->product, (string) $line->qty, (string) $line->rate),
+                SalesInvoice::drillSourceType(), (int) $invoice->id, (int) $line->id,
+            );
+        }
+    }
+
+    /**
+     * ⭐ পয়েন্ট খরচের টাকা সারিগুলোতে ভাগ — সারির দামের (হাতের ছাড় বাদে) অনুপাতে; বাকি ভগ্নাংশ পেছন থেকে, তাই যোগফল ঠিক
+     * ([[BillPromotionEngine::spreadOver()]]-এর একই নিয়ম — Sales প্রচার মডিউল চেনে না, তাই এখানে)।
+     *
+     * ⓘ ভাগটা সারির `promotion_discount`-এ যায় (হাতের ছাড়ের সীমার বাইরে, [[DiscountCap]]); অফারের ছাড়ের মতোই মালিকের সই চায়।
+     * ⛔ মোট সারিগুলোর দামের বেশি হলে থামা — বিলের মোট শূন্যের নিচে নয়।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array<string, mixed>> একই সারি, `points_share` সহ
+     */
+    public function spreadPoints(string $worth, array $lines): array
+    {
+        $weights = array_map(function (array $l): string {
+            $value = bcsub(bcmul(Money::of($l['qty'] ?? '0'), Money::of($l['rate'] ?? '0'), 4), Money::of($l['discount'] ?? '0'), 4);
+
+            return bccomp($value, '0', 4) > 0 ? $value : '0';
+        }, $lines);
+
+        $total = array_reduce($weights, fn (string $c, string $w) => bcadd($c, $w, 4), '0');
+
+        if (bccomp($worth, $total, 4) > 0 || bccomp($total, '0', 4) <= 0) {
+            throw ValidationException::withMessages(['points' => __('sales::offers.points_over_bill')]);
+        }
+
+        /*
+         * ⓘ প্রথমে অনুপাতে, নিচের দিকে কাটা; বাকি ভগ্নাংশ পেছন থেকে বসে, প্রতিটা সারি তার দাম পর্যন্ত — "শেষ সারি বাকিটা পায়"
+         *   একা খাটালে পুরো বিলের খরচে শেষ সারি নিজের দামের চেয়ে কয়েক পয়সা-ভগ্নাংশ বেশি পেত (সারি শূন্যের নিচে)।
+         */
+        $shares = [];
+        $left = $worth;
+
+        foreach ($weights as $k => $weight) {
+            $shares[$k] = bcdiv(bcmul($worth, $weight, 8), $total, 4);
+            $left = bcsub($left, $shares[$k], 4);
+        }
+
+        foreach (array_reverse(array_keys($weights)) as $k) {
+            if (bccomp($left, '0', 4) <= 0) {
+                break;
+            }
+
+            $room = bcsub($weights[$k], $shares[$k], 4);
+            $add = bccomp($left, $room, 4) > 0 ? $room : $left;
+            $shares[$k] = bcadd($shares[$k], $add, 4);
+            $left = bcsub($left, $add, 4);
+        }
+
+        foreach ($lines as $k => $l) {
+            $lines[$k]['points_share'] = $shares[$k];
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @return list<int> একই আইডি দুইবার নয়, শূন্য বা অক্ষর নয়
+     */
+    private function ids(mixed $offerIds): array
+    {
+        if (! is_array($offerIds)) {
+            return [];
+        }
+
+        $ids = [];
+
+        foreach ($offerIds as $id) {
+            if (is_numeric($id) && (int) $id > 0) {
+                $ids[(int) $id] = (int) $id;
+            }
+        }
+
+        return array_values($ids);
+    }
+}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\Contracts\SalesOffers;
 use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
@@ -232,8 +233,25 @@ final class PosService
          * বার্তা পেতেন, মালিকের তালিকা ফাঁকাই থাকত, আর সীমা ছাড়ানো
          * ছাড়ের বিক্রয়টা কোনোদিন হত না।
          */
+        /*
+         * ⭐ পয়েন্টে দেওয়া (নমুনার "1,240 পয়েন্ট = ৳124") — টাকাটা সারিগুলোতে ভাগ হয়ে বিলের ছাড়ে যায় ([[CounterOffers::spreadPoints()]]),
+         * আর খরচটা খাতায় বসে বিল বসার একই লেনদেনে, নিচে।
+         * ⛔ নাম ছাড়া (খুচরা) ক্রেতার পয়েন্ট নেই — কার খাতা থেকে কাটব?
+         */
+        $points = trim((string) ($data['points'] ?? ''));
+        $pointsWorth = '0';
+
+        if ($points !== '' && bccomp($points, '0', 4) > 0) {
+            if ((int) $customer->id === (int) $this->settings->get('sales.walkin_customer_id', 0)) {
+                throw ValidationException::withMessages(['points' => __('sales::offers.points_need_customer')]);
+            }
+
+            $pointsWorth = app(SalesOffers::class)->pointsWorth($points);
+            $lines = app(CounterOffers::class)->spreadPoints($pointsWorth, $lines);
+        }
+
         $fresh = false;
-        $invoice = DB::transaction(function () use ($data, $lines, $customer, $key, &$fresh) {
+        $invoice = DB::transaction(function () use ($data, $lines, $customer, $key, &$fresh, $points, $pointsWorth) {
             $head = [
                 'customer_id' => $customer->id,
                 'warehouse_id' => $data['warehouse_id'] ?? null,
@@ -270,6 +288,29 @@ final class PosService
              */
             if ($key !== null) {
                 $invoice->forceFill(['idempotency_key' => $key])->save();
+            }
+
+            // ⭐ বাসায় পৌঁছানো — চিহ্ন, ঠিকানা, ফোন বিলের গায়ে (রসিদে ছাপা হয়, [[SalesPrintController]] deliver_to)
+            if (($data['fulfilment'] ?? 'pickup') === 'delivery') {
+                $invoice->forceFill([
+                    'fulfilment' => 'delivery',
+                    'delivery_address' => trim((string) ($data['delivery_address'] ?? '')),
+                    'delivery_phone' => trim((string) ($data['delivery_phone'] ?? '')) ?: null,
+                ])->save();
+            }
+
+            // ⭐ কাউন্টারে বাছা বিক্রয়কর্মী — পোস্ট করার সময় দায়িত্বের নিয়ম কেবল খালি ঘরই ভরে ([[SalesInvoiceService]] ⓘ sales_person_id === null)
+            if (filled($data['sales_person_id'] ?? null)) {
+                $invoice->forceFill(['sales_person_id' => (int) $data['sales_person_id']])->save();
+            }
+
+            // ⭐ পয়েন্ট খরচ খাতায় — ব্যালান্সের বেশি হলে পুরো বিল ফেরে; সারির ভাগের যোগফল আর খরচের টাকা এক তো?
+            if (bccomp($pointsWorth, '0', 4) > 0) {
+                $spent = app(SalesOffers::class)->redeemPoints((int) $customer->id, $points, SalesInvoice::drillSourceType(), (int) $invoice->id);
+
+                if (bccomp($spent, $pointsWorth, 4) !== 0) {
+                    throw ValidationException::withMessages(['points' => __('sales::offers.changed_while_billing')]);
+                }
             }
 
             return $invoice;
@@ -324,6 +365,8 @@ final class PosService
              * চাবিতে আবার চাপলে মোছা সারির সাথে ইউনিক ইনডেক্সে ধাক্কা লাগত।
              */
             if ($fresh) {
+                // ⛔ বসানো অফার, কুপন আর পয়েন্ট আগে ফেরে — নাহলে মোছা বিলের নামে বাজেট, কুপনের ব্যবহার আর পয়েন্ট আটকে থাকত
+                app(SalesOffers::class)->reverseAll(SalesInvoice::drillSourceType(), (int) $invoice->id);
                 $invoice->forceFill(['idempotency_key' => null])->save();
                 $invoice->delete();
             }
@@ -360,6 +403,13 @@ final class PosService
              * কারও এক পয়সা ধারও বাড়ে না।
              */
             $invoice = $this->invoices->confirm($invoice, $paid);
+
+            /*
+             * ⭐ এই বিলে পয়েন্ট জমা — নামের ক্রেতার, খাটা পয়েন্টের অফার থেকে (নমুনার "এই বিলে পয়েন্ট জমবে")।
+             * ⛔ কেবল নিশ্চিত হওয়া বিলে, একই লেনদেনে: আগে খসড়া বসার সময়েই জমত — ছাড়ের সইয়ের অপেক্ষায় ঝুলে থাকা
+             *   খসড়াও পয়েন্ট দিত, আর বিল কোনোদিন না হলেও পয়েন্টটা খরচ করা যেত।
+             */
+            app(CounterOffers::class)->earnOn($invoice);
 
             $total = (string) $invoice->total;
 

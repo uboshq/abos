@@ -55,6 +55,7 @@ return [
         'order_no' => 'Order No:',
         'type' => 'INVOICE TYPE:',
         'created_by' => 'Created by:',
+        'deliver_to' => 'Deliver to:',
         'cash' => 'CASH',
         'credit' => 'CREDIT',
         'sl' => 'SL#',

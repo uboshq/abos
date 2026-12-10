@@ -70,6 +70,7 @@ return [
         'purchase.return' => 'Purchase returns',
         'purchase.settlement' => 'Settlements',
         'purchase.cost' => 'Purchase landed cost',
+        'pos' => 'Whole POS counter module',
         'restaurant' => 'Whole restaurant module',
         'restaurant.kitchen' => 'Kitchen',
         'restaurant.production' => 'Cooking',

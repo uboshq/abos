@@ -155,13 +155,17 @@ class AKeyBuiltFromACodeHadNoWordsTest extends TestCase
              * সরল রূপটাই সংখ্যাগরিষ্ঠ, আর ছয়টা হারানো চাবির ছয়টাই
              * সরল রূপে লেখা ছিল।
              */
-            preg_match_all(
-                "/recordAction\(\s*[^,]+,\s*'([a-z_]+)'/",
-                (string) file_get_contents($file->getPathname()),
-                $hits,
-            );
+            $source = (string) file_get_contents($file->getPathname());
+            preg_match_all("/recordAction\(\s*[^,]+,\s*'([a-z_]+)'/", $source, $hits);
 
-            foreach ($hits[1] as $action) {
+            /*
+             * ⛔ ৯ ডিসেম্বর ২০২৬: মডেলের নিজের `->auditAction('…')`-ও একই খাতায় লেখে ([[IsAudited::auditAction()]] →
+             * recordAction), কিন্তু এই পাহারা কেবল recordAction পড়ত — তাই কাউন্টারের shift_x / shift_z /
+             * shift_opened_with_pin খাতায় চাবি হয়েই ছাপা হত, আর পাহারা সবুজ থাকত। এখন দুই রূপই পড়া হয়।
+             */
+            preg_match_all("/->auditAction\(\s*'([a-z_]+)'/", $source, $own);
+
+            foreach ([...$hits[1], ...$own[1]] as $action) {
                 $found[$action][] = $short;
             }
         }

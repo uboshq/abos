@@ -21,6 +21,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * শিফট কোনো ডকুমেন্ট নয়: খাতায় কিছু বসে না, বাতিল হয় না, অনুমোদন
  * লাগে না। খোলা বা বন্ধ — এর বেশি অবস্থা নেই, আর ডকুমেন্টের ছয়টা
  * অবস্থার ছাঁচে ঢোকালে বাকি চারটার মানে কী তা কেউ বলতে পারত না।
+ *
+ * @property \Illuminate\Support\Carbon|null $opened_at
+ * @property \Illuminate\Support\Carbon|null $closed_at
+ * @property \Illuminate\Support\Carbon|null $z_at
  */
 class CounterShift extends Model
 {
@@ -57,7 +61,18 @@ class CounterShift extends Model
             'closed_at' => 'datetime',
             'opening_counted' => 'decimal:4',
             'closing_counted' => 'decimal:4',
+            // ⓘ POS ধাপ ২ (৪ ডিসেম্বর ২০২৬): না-দেখে গোনার পাশে খাতার অঙ্ক, Z-এর সময়, কতবার X ([[CounterDesk]])
+            'opening_expected' => 'decimal:4',
+            'closing_expected' => 'decimal:4',
+            'z_at' => 'datetime',
+            'x_count' => 'integer',
         ];
+    }
+
+    /** @return BelongsTo<User, $this> যিনি ড্রয়ারের টাকা হাতে দিলেন — পিনে */
+    public function handedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'handed_by');
     }
 
     /** @return BelongsTo<CashTill, $this> */

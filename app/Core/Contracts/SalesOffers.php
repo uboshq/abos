@@ -67,4 +67,54 @@ interface SalesOffers
      * @param  list<int>  $orderIds  বিলটা যে আদেশগুলোর মাল বিল করল
      */
     public function carryOrderCoupons(array $orderIds, int $invoiceId, string $room): void;
+
+    /**
+     * ⭐ কাউন্টারের F7 কুপন — কোডটা কোন অফারের (কেবল খোঁজা; খাটানোর সব পাহারা [[redeemCoupon()]]-এ)।
+     *
+     * ⓘ ইঞ্জিনের সারি-প্রশ্নে এই আইডি `coupon_promotion_ids`-এ গেলে তবেই কুপনের অফার দেখা যায় — কোড না জানলে ছাড় নয়।
+     *
+     * @return array{id: int, name: string}|null চালু কুপন না পেলে null (অন্য কোম্পানির কোডও null — অস্তিত্ব আঁচ নয়)
+     */
+    public function couponOffer(string $code): ?array;
+
+    /**
+     * ⭐ কুপন একটা বিলের সারিতে খাটানো — কুপনের সব পাহারা (মেয়াদ, সীমা, কার জন্য, একই বিলে দুইবার নয়), তালা, আর ব্যবহার লেখা।
+     *
+     * @param  array<string, mixed>  $line
+     * @return string বসা টাকার ছাড়
+     */
+    public function redeemCoupon(string $code, array $line, string $sourceType, int $sourceId, int $sourceLineId): string;
+
+    /**
+     * ⭐ ক্রেতার পয়েন্ট — নমুনার "1,240 পয়েন্ট = ৳124"।
+     *
+     * @return array{points: string, worth: string}
+     */
+    public function pointsOf(int $customerId): array;
+
+    /** কয় পয়েন্টে কত টাকা — কোম্পানির সেটিং ধরে */
+    public function pointsWorth(string $points): string;
+
+    /**
+     * ⭐ পয়েন্ট খরচ একটা কাগজে — ব্যালান্সের বেশি নয়, একই কাগজে একবার, তালা ক্রেতার সারিতে ([[LoyaltyLedger::redeem()]])।
+     *
+     * @return string খরচের টাকার মূল্য
+     */
+    public function redeemPoints(int $customerId, string $points, string $sourceType, int $sourceId): string;
+
+    /**
+     * ⭐ সারিতে খাটা পয়েন্টের অফারগুলো বসানো — পয়েন্ট জমে খাতায় ([[PromotionDesk::apply()]] → [[LoyaltyLedger::earn()]])।
+     * ⓘ বিলের টাকায় কিছু বদলায় না।
+     *
+     * @param  array<string, mixed>  $line
+     * @return string জমা পয়েন্ট
+     */
+    public function earnPoints(array $line, string $sourceType, int $sourceId, int $sourceLineId): string;
+
+    /**
+     * এই সারিতে কত পয়েন্ট জমবে — কেবল দেখানো (নমুনার "এই বিলে পয়েন্ট জমবে +164")।
+     *
+     * @param  array<string, mixed>  $line
+     */
+    public function pointsToEarn(array $line): string;
 }

@@ -51,6 +51,8 @@ final class PageCss
         'journal' => 'resources/css/pages/journal.css',
         // ⭐ লগইনের কাচের কার্ড আর জলছাপ (মালিক, ২ ডিসেম্বর ২০২৬; [[auth/signin]])
         'signin' => 'resources/css/signin-glass.css',
+        // ⭐ POS কাউন্টার — মালিকের ok করা নমুনা (৮ ডিসেম্বর ২০২৬; [[CounterOpenController]])
+        'pos' => 'resources/css/pages/pos.css',
     ];
 
     /** @return list<string> রূপের ফাইল — থাকলে একটা, না থাকলে কিছু না */

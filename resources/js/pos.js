@@ -8,9 +8,32 @@
  */
 
 import { taka } from './components/money.js'
+import { kickDrawer, readWeight, weighOnce } from './pos-devices.js'
 
 
-export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {} } = {}) {
+const FAV = '\u0000fav';
+
+/**
+ * ⭐ অফার আর কুপনের দাম জিজ্ঞেসের ঠিকানা — কার্টটা query-তে (`lines[0][product_id]=…`), কারণ জিজ্ঞেসটা কিছু লেখে না (GET)।
+ * গ্রাহক আর গুদাম পর্দার ফর্ম থেকে; ফাঁকা ঘর যায় না।
+ */
+export function cartUrl(base, extra, lines, doc = globalThis.document) {
+    const url = new URL(base, globalThis.location?.href || 'http://localhost/');
+    const put = (k, v) => { if (v !== null && v !== undefined && String(v) !== '') url.searchParams.append(k, String(v)); };
+
+    Object.entries(extra || {}).forEach(([k, v]) => put(k, v));
+    put('customer_id', doc?.querySelector?.('[name=customer_id]')?.value);
+    put('warehouse_id', doc?.querySelector?.('[name=warehouse_id]')?.value);
+    lines.forEach((l, i) => {
+        put(`lines[${i}][product_id]`, l.id);
+        put(`lines[${i}][qty]`, l.qty);
+        put(`lines[${i}][rate]`, l.rate);
+    });
+
+    return url.toString();
+}
+
+export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {} } = {}) {
     return {
         catalogue,
         walkinId,
@@ -55,6 +78,13 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         closePanels() {
             this.helping = false;
             this.returning = false;
+            this.heldOpen = false;
+            this.picking = false;
+            this.checking = false;
+            this.xOpen = false;
+            this.voiding = null;
+            this.weighing = false;
+            this.couponOpen = false;
         },
 
         // ── কাউন্টার থেকেই ফেরত ──────────────────────────
@@ -143,18 +173,415 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         notFound: '',
 
-        get visible() {
-            const t = this.term.trim().toLowerCase();
+        /*
+         * ⭐ নমুনার বিক্রির পর্দা (মালিকের ok, ৮ ডিসেম্বর ২০২৬) — ভাগের বোতাম, ↑↓ দিয়ে বাছা সারি, টাকার উপায়, রাখা বিলের প্যানেল।
+         * ⓘ সবই কেবল চোখ আর হাতের জন্য; টাকার হিসাব আগের মতোই সার্ভারে ([[PosService::checkout()]])।
+         */
+        cat: '',
+        cursor: 0,
+        tender: 'cash',
+        heldOpen: false,
+        picking: false,
 
-            // খালি ঘরে সব পণ্য — কাউন্টারে বেশিরভাগ সময় লোকে
-            // খোঁজে না, চোখে দেখে বেছে নেয়
-            if (t === '') return this.catalogue.slice(0, 60);
+        /*
+         * ⭐ Ctrl+P দাম যাচাই · F11 মজুদ দেখা — নমুনার চাবি। ⓘ বিলে কিছু যোগ হয় না: ক্রেতা "এটার দাম কত?" জিজ্ঞেস করলে
+         * স্ক্যান বা নাম লিখে দাম আর বিক্রয়যোগ্য মজুদ দেখা, তারপর Esc। ⓘ একই পণ্যতালিকা থেকে, সার্ভারে যায় না।
+         */
+        checking: false,
+        checkTerm: '',
+
+        /*
+         * Ctrl+X — X রিপোর্ট ([[CounterDeskController::x()]])। ক্যাশিয়ার পান কেবল গোনা; নগদের অঙ্ক কেবল তত্ত্বাবধায়ক।
+         * ⓘ লেখার ঘরে কিছু বাছা থাকলে Ctrl+X = কাটা (cut) — তখন চাবিটা ছেড়ে দেওয়া হয়।
+         */
+        xOpen: false,
+        xData: null,
+        xError: '',
+
+        xKey(event) {
+            const el = event.target;
+
+            if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.selectionStart !== el.selectionEnd) {
+                return;
+            }
+
+            event.preventDefault();
+            this.openX();
+        },
+
+        async openX() {
+            this.closePanels();
+            this.xOpen = true;
+            this.xData = null;
+            this.xError = '';
+
+            if (!urls.x) {
+                return;
+            }
+
+            try {
+                const response = await fetch(urls.x, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'X-CSRF-TOKEN': urls.csrf || '', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+
+                if (!response.ok) {
+                    this.xError = texts.xFailed || '';
+
+                    return;
+                }
+
+                this.xData = await response.json();
+            } catch {
+                this.xError = texts.xFailed || '';
+            }
+        },
+
+        openCheck() {
+            this.checking = true;
+            this.checkTerm = '';
+            this.$nextTick(() => this.$refs.checkTerm?.focus());
+        },
+
+        get checked() {
+            const t = String(this.checkTerm || '').trim().toLowerCase();
+
+            if (t === '') return [];
 
             return this.catalogue.filter(p =>
                 p.name.toLowerCase().includes(t)
                 || p.code.toLowerCase().includes(t)
+                || (p.barcode || '').toLowerCase() === t
+            ).slice(0, 8);
+        },
+
+        /*
+         * ⭐ Ctrl+D — বিক্রি ছাড়া ড্রয়ার খোলা: আগে শিফটের খাতায় ([[CounterDeskController::drawer()]]), তারপর প্রিন্টারে
+         * ESC/POS কমান্ড (সেটিং "সিরিয়াল" হলে; [[pos-devices.js]])। ⛔ খাতায় না বসলে খোলে না।
+         */
+        deviceMsg: '',
+
+        async openDrawer() {
+            this.deviceMsg = '';
+
+            try {
+                const response = await fetch(urls.drawer, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'X-CSRF-TOKEN': urls.csrf || '', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+
+                if (!response.ok) {
+                    this.deviceMsg = texts.drawerFailed || '';
+
+                    return;
+                }
+            } catch {
+                this.deviceMsg = texts.drawerFailed || '';
+
+                return;
+            }
+
+            if (devices.drawer !== 'serial') {
+                this.deviceMsg = texts.drawerLogged || '';
+
+                return;
+            }
+
+            try {
+                await kickDrawer(devices.drawerBaud || 9600);
+                this.deviceMsg = texts.drawerOpened || '';
+            } catch {
+                this.deviceMsg = texts.drawerNoDevice || '';
+            }
+        },
+
+        /*
+         * ⭐ Alt+W — শেষ সারির পরিমাণ ওজন থেকে: মেশিন থাকলে সেখান থেকে পড়া (স্থির ওজন), নাহলে হাতে লেখা।
+         * ⓘ ওজনের ছাপা লেবেল ([[ScaleBarcode]]) আলাদা পথ — এটা মেশিন সরাসরি কাউন্টারে লাগানো থাকলে।
+         */
+        weighing: false,
+        weighInput: '',
+        weighMsg: '',
+
+        async openWeigh() {
+            if (this.lines.length === 0) {
+                return;
+            }
+
+            this.closePanels();
+            this.weighing = true;
+            this.weighInput = '';
+            this.weighMsg = '';
+            this.$nextTick?.(() => this.$refs.weighInput?.focus());
+
+            if (devices.scale !== 'serial') {
+                return;
+            }
+
+            try {
+                const weight = await weighOnce(devices.scaleBaud || 9600);
+
+                if (weight === null) {
+                    this.weighMsg = texts.scaleUnstable || '';
+                } else {
+                    this.weighInput = String(weight);
+                }
+            } catch {
+                this.weighMsg = texts.scaleNone || '';
+            }
+        },
+
+        applyWeight() {
+            const weight = readWeight(this.weighInput);
+            const last = this.lines[this.lines.length - 1];
+
+            if (weight === null || !last) {
+                this.weighMsg = texts.weightBad || '';
+
+                return;
+            }
+
+            last.qty = weight;
+            this.weighing = false;
+        },
+
+        /*
+         * ⭐ "অফারে" চিপ — কার্ট বদলালে সার্ভার বলে কোন সারিতে কোন টাকার ছাড় খাটে ([[CounterOffers::forScreen()]])।
+         * ⓘ বাছাটা সারির বাইরে রাখা (`chosen`, পণ্য ধরে) — সারির ভেতরে লিখলে সারির পাহারা আবার জিজ্ঞেস করত, চক্রে।
+         * ⛔ অঙ্কটা কেবল চোখের: বিল পাকা হওয়ার সময় ইঞ্জিন আবার দাম বলে, আর না মিললে বিল থামে।
+         */
+        offerChoices: {},
+        chosen: {},
+        offerTimer: null,
+
+        init() {
+            if (urls.offers) {
+                this.$watch?.('lines', () => this.queueOffers());
+            }
+        },
+
+        queueOffers() {
+            clearTimeout(this.offerTimer);
+            this.offerTimer = setTimeout(() => this.refreshOffers(), 350);
+        },
+
+        customerChanged(event) {
+            if (event?.target?.name === 'customer_id') {
+                this.queueOffers();
+            }
+        },
+
+        async refreshOffers() {
+            const asked = this.lines.filter((l) => Number(l.qty) > 0 && Number(l.rate) > 0);
+
+            if (!urls.offers || asked.length === 0) {
+                this.offerChoices = {};
+
+                return;
+            }
+
+            try {
+                const response = await fetch(cartUrl(urls.offers, {}, asked), {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+
+                if (!response.ok) {
+                    return;
+                }
+
+                const body = await response.json();
+                const found = body.lines || [];
+                const choices = {};
+
+                asked.forEach((l, k) => { choices[l.id] = found[k] || []; });
+                this.offerChoices = choices;
+                this.pointsInfo = body.points || null;
+            } catch {
+                // ⓘ জাল না পেলে চিপ আসে না — বিক্রি চলে, অফার ছাড়া
+            }
+
+            // ⓘ পরিমাণ বদলালে শতাংশের কুপনের অঙ্কও বদলায় — আবার জিজ্ঞেস, চুপচাপ
+            if (this.coupon) {
+                await this.checkCoupon(this.coupon.code, true);
+            }
+        },
+
+        /*
+         * ⭐ F7 কুপন — কোড লিখলে সার্ভার বলে কোন সারিতে কত ([[CounterOffers::couponForScreen()]]); বেশি ছাড়ের সারিটা নেওয়া।
+         * ⛔ অঙ্কটা কেবল চোখের — বিল পাকা হওয়ার সময় কুপনের ডেস্ক সব পাহারা দিয়ে খাটায়, না মিললে বিল থামে।
+         */
+        couponOpen: false,
+        couponInput: '',
+        couponMsg: '',
+        coupon: null,
+
+        openCoupon() {
+            this.closePanels();
+            this.couponOpen = true;
+            this.couponInput = this.coupon ? this.coupon.code : '';
+            this.couponMsg = '';
+            this.$nextTick?.(() => this.$refs.couponInput?.focus());
+        },
+
+        async checkCoupon(code, quiet = false) {
+            const asked = this.lines.filter((l) => Number(l.qty) > 0 && Number(l.rate) > 0);
+            const typed = String(code || '').trim();
+
+            if (!urls.coupon || typed === '' || asked.length === 0) {
+                return;
+            }
+
+            try {
+                const response = await fetch(cartUrl(urls.coupon, { code: typed }, asked), {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+                const body = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    this.coupon = null;
+                    this.couponMsg = body.message || texts.couponFailed || '';
+
+                    return;
+                }
+
+                this.takeCoupon(typed, body, asked);
+            } catch {
+                if (!quiet) {
+                    this.couponMsg = texts.couponFailed || '';
+                }
+            }
+        },
+
+        /** সারির ক্রমে ছাড় থেকে সবচেয়ে বড়টা — কোনো সারিতে না খাটলে কুপন নেই */
+        takeCoupon(code, found, asked) {
+            let best = -1;
+
+            (found.lines || []).forEach((worth, k) => {
+                if (Number(worth) > 0 && (best < 0 || Number(worth) > Number(found.lines[best]))) {
+                    best = k;
+                }
+            });
+
+            if (best < 0) {
+                this.coupon = null;
+                this.couponMsg = texts.couponNone || '';
+
+                return;
+            }
+
+            this.coupon = { code, name: found.name || '', productId: asked[best].id, worth: String(found.lines[best]) };
+            this.couponMsg = '';
+            this.couponOpen = false;
+        },
+
+        couponWorth(line) {
+            return this.coupon && this.coupon.productId === line.id ? Number(this.coupon.worth) || 0 : 0;
+        },
+
+        removeCoupon() {
+            this.coupon = null;
+        },
+
+        offersOf(line) {
+            return this.offerChoices[line.id] || [];
+        },
+
+        chosenOffer(line) {
+            const id = this.chosen[line.id];
+
+            return id ? this.offersOf(line).find((o) => o.id === id) || null : null;
+        },
+
+        offerWorth(line) {
+            const offer = this.chosenOffer(line);
+
+            return offer ? Number(offer.worth) || 0 : 0;
+        },
+
+        isChosen(line, offer) {
+            return this.chosen[line.id] === offer.id;
+        },
+
+        toggleOffer(line, offer) {
+            this.chosen = { ...this.chosen, [line.id]: this.chosen[line.id] === offer.id ? null : offer.id };
+        },
+
+        /** Alt+T — টাকা তোলার প্যানেল, অঙ্কের ঘরে */
+        openPickup() {
+            this.picking = true;
+            this.$nextTick(() => this.$refs.pickAmount?.focus());
+        },
+
+        /** ভাগগুলো, প্রতিটায় কয়টা পণ্য — নমুনার "মুদি 136" */
+        get cats() {
+            const counts = new Map();
+
+            for (const p of this.catalogue) {
+                if (p.category) counts.set(p.category, (counts.get(p.category) || 0) + 1);
+            }
+
+            return [...counts].map(([name, count]) => ({ name, count }));
+        },
+
+        chooseCat(name) {
+            this.cat = this.cat === name ? '' : name;
+            this.cursor = 0;
+        },
+
+        /*
+         * ⭐ নমুনার "প্রিয়" — এই কাউন্টারগুলোয় গত ৩০ দিনে সবচেয়ে বেশি বিক্রি হওয়া পণ্য (সার্ভার `fav` দেয়,
+         * [[PosController::favourites()]])। ⓘ আলাদা চিহ্ন, যাতে "প্রিয়" নামের কোনো আসল ভাগের সাথে না মেশে।
+         */
+        get favCount() {
+            return this.catalogue.filter(p => p.fav).length;
+        },
+
+        get isFav() {
+            return this.cat === FAV;
+        },
+
+        chooseFav() {
+            this.chooseCat(FAV);
+        },
+
+        get matching() {
+            const t = this.term.trim().toLowerCase();
+            const inCat = this.cat === '' ? this.catalogue
+                : this.cat === FAV ? this.catalogue.filter(p => p.fav)
+                : this.catalogue.filter(p => p.category === this.cat);
+
+            // খালি ঘরে সব পণ্য — কাউন্টারে বেশিরভাগ সময় লোকে
+            // খোঁজে না, চোখে দেখে বেছে নেয়
+            if (t === '') return inCat;
+
+            return inCat.filter(p =>
+                p.name.toLowerCase().includes(t)
+                || p.code.toLowerCase().includes(t)
                 || (p.barcode || '').toLowerCase().includes(t)
-            ).slice(0, 60);
+            );
+        },
+
+        get visible() {
+            return this.matching.slice(0, 60);
+        },
+
+        /** ↑↓ দিয়ে সারি বাছা — বাছা সারি Enter-এ বিলে যায় */
+        move(step) {
+            const last = this.visible.length - 1;
+
+            this.cursor = Math.min(Math.max(0, this.cursor + step), Math.max(0, last));
+        },
+
+        isCursor(i) {
+            return i === this.cursor;
+        },
+
+        restartCursor() {
+            this.cursor = 0;
         },
 
         /*
@@ -165,7 +592,27 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ঝুড়িতে চলে যায়, কোনো ক্লিক ছাড়াই।
          */
         takeFirst() {
-            const first = this.visible[0];
+            const scanned = this.term.trim();
+
+            /*
+             * ⭐ স্ক্যান আগে হুবহু মেলে — বারকোড বা কোড পুরোটাই এক হলে সেই পণ্য। ⛔ ৯ ডিসেম্বর ২০২৬: আগে আংশিক মিল
+             * নিত, আর ওজনের মেশিনের বারকোড "2 30005 01250 5"-এর ভেতরে পণ্যের কোড 30005 থাকায় চিনি ১ কেজি ধরা পড়ত,
+             * ১.২৫০ নয়। ১৩ অঙ্কের স্ক্যান কারও সাথে হুবহু না মিললে সার্ভার পড়ে ([[ScaleBarcode]], যাচাই অঙ্কসহ)।
+             */
+            const exact = scanned === '' ? null
+                : this.catalogue.find(p => (p.barcode && p.barcode === scanned) || p.code === scanned);
+
+            if (exact) {
+                this.add(exact);
+                return;
+            }
+
+            if (/^\d{13}$/.test(scanned)) {
+                this.askServer(scanned);
+                return;
+            }
+
+            const first = this.visible[this.cursor] ?? this.visible[0];
 
             if (first) {
                 this.add(first);
@@ -186,8 +633,6 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
              * সার্ভারের lookup বারকোডটা ভেঙে GTIN বের করে,
              * আর সাথে লট ও মেয়াদও ফেরত দেয়।
              */
-            const scanned = this.term.trim();
-
             if (scanned === '') return;
 
             this.askServer(scanned);
@@ -213,6 +658,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     rate: product.rate,
                     batch: product.scanned_batch,
                     expiry: product.scanned_expiry,
+                    // ⓘ ওজনের বারকোডে মেশিনের ওজন; সাধারণ স্ক্যানে null = এক পিস
+                    qty: product.qty,
                 });
             } catch {
                 /*
@@ -235,14 +682,17 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             // একই পণ্য দ্বিতীয়বার স্ক্যান করলে নতুন সারি নয়,
             // পরিমাণ এক বাড়ে — রসিদে একই জিনিস দুই সারিতে
             // দেখলে গ্রাহক ভাবেন দুইবার ধরা হয়েছে
+            // ⓘ ওজনের বারকোড পরিমাণ সাথে আনে (1.250); নাহলে এক পিস। দশমিক যোগে ভাসমান-বিন্দুর লেজ কাটা হয় (3 ঘর)
+            const step = product.qty != null && Number(product.qty) > 0 ? Number(product.qty) : 1;
+
             if (existing) {
-                existing.qty = Number(existing.qty) + 1;
+                existing.qty = Math.round((Number(existing.qty) + step) * 1000) / 1000;
             } else {
                 this.lines.push({
                     id: product.id,
                     name: product.name,
                     rate: product.rate,
-                    qty: 1,
+                    qty: step,
 
                     // ছাড় শুরুতে খালি — শূন্য লিখলে ঘরটায়
                     // "0" বসে থাকত আর টাইপ করতে আগে মুছতে হত
@@ -264,11 +714,185 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             }
 
             this.term = '';
+            this.cursor = 0;
             this.$nextTick(() => this.$refs.search.focus());
         },
 
+        /*
+         * ⭐ সারি মোছা = বাতিল, কারণসহ (নমুনার "বাতিল 11:39 · কারণ")। মোছা সারি বিলের সাথে যায় আর বিলের অডিটে বসে
+         * ([[PosController::logVoided()]])। ⓘ Del — লেখার ঘরের বাইরে থাকলে শেষ সারি।
+         */
+        voided: [],
+        voiding: null,
+
+        // ⭐ দোকানে নেবেন / বাসায় পৌঁছানো (নমুনা) — ঠিকানার ঘর কেবল পৌঁছাতে হলে
+        fulfil: 'pickup',
+
         remove(index) {
-            this.lines.splice(index, 1);
+            if (index >= 0 && index < this.lines.length) {
+                this.voiding = index;
+                this.$nextTick?.(() => document.querySelector('.pos-void-reasons button')?.focus());
+            }
+        },
+
+        /** কারণের জানালায় 1–4 চাপলে সেই কারণ */
+        voidDigit(event, reasons) {
+            if (this.voiding === null) {
+                return;
+            }
+
+            const n = Number(event.key);
+
+            if (Number.isInteger(n) && n >= 1 && n <= reasons.length) {
+                event.preventDefault();
+                this.voidWith(reasons[n - 1]);
+            }
+        },
+
+        voidWith(reason) {
+            const line = this.lines[this.voiding];
+
+            if (line) {
+                const now = new Date();
+                const pad = (n) => String(n).padStart(2, '0');
+
+                this.voided.push({
+                    product_id: line.id,
+                    name: line.name,
+                    qty: String(line.qty),
+                    rate: String(line.rate),
+                    reason,
+                    at: pad(now.getHours()) + ':' + pad(now.getMinutes()),
+                });
+                this.lines.splice(this.voiding, 1);
+            }
+
+            this.voiding = null;
+        },
+
+        delKey(event) {
+            const el = event.target;
+
+            if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
+                return;
+            }
+
+            event.preventDefault();
+            this.remove(this.lines.length - 1);
+        },
+
+        /*
+         * ⭐ টাকার উপায় — নমুনার চার বোতাম: নগদ · প্রতিটা উপায় (কার্ড, বিকাশ…) · বাকি।
+         *
+         * ⓘ উপায় বাছলে পুরো টাকা ঐ উপায়ে এক ভাগ হয়ে যায় (আগের "ভাগ করে দিন"-এর একই ঘর), তাই সার্ভারে নতুন কিছু লাগে না।
+         * ⓘ "বাকি" মানে পাওয়া ০ — ধারের সীমা সার্ভার নিজেই মাপে ([[CreditExposure]]); নগদ খদ্দেরের সীমা ০, তাই সেখানে আটকায়।
+         */
+        useTender(kind) {
+            this.tender = String(kind);
+
+            if (this.tender === 'cash') {
+                this.splitting = false;
+                this.payments = [];
+
+                return;
+            }
+
+            if (this.tender === 'credit') {
+                this.splitting = false;
+                this.payments = [];
+                this.paid = '0';
+
+                return;
+            }
+
+            this.splitting = true;
+            this.payments = [{ method_id: this.tender, amount: this.total.toFixed(2), reference: '' }];
+            this.paid = this.total.toFixed(2);
+        },
+
+        isTender(kind) {
+            return this.tender === String(kind);
+        },
+
+        /** F9 / সবুজ বোতাম — টাকার ঘর খালি থাকলে ঠিক মোটটা ধরে, তারপর বিল জমা */
+        pay() {
+            if (this.lines.length === 0) return;
+
+            if (String(this.paid).trim() === '' && this.tender !== 'credit') {
+                this.paid = this.total.toFixed(2);
+            }
+
+            if (this.splitting && this.payments.length === 1) {
+                this.payments[0].amount = this.total.toFixed(2);
+                this.paid = this.total.toFixed(2);
+            }
+
+            this.$nextTick(() => this.$refs.checkout?.form?.requestSubmit(this.$refs.checkout));
+        },
+
+        /** Esc — আগে খোঁজার লেখা, তারপর খোলা প্যানেল, শেষে (জিজ্ঞেস করে) পুরো বিল */
+        escape() {
+            if (this.term) {
+                this.term = '';
+
+                return;
+            }
+
+            if (this.helping || this.returning || this.heldOpen || this.picking || this.checking || this.xOpen || this.voiding !== null || this.weighing || this.couponOpen) {
+                this.closePanels();
+
+                return;
+            }
+
+            if (this.lines.length > 0 && window.confirm(texts.cancelBill || '?')) {
+                this.lines = [];
+                this.paid = '';
+                this.useTender('cash');
+            }
+        },
+
+        toggleHeld() {
+            this.heldOpen = ! this.heldOpen;
+        },
+
+        /** Ctrl+H — না-দেখে গুনে বন্ধের পর্দা ([[CounterDeskController::closing()]]) */
+        closeShift() {
+            if (urls.close) window.location.assign(urls.close);
+        },
+
+        /** F10 — এই শিফটে আমার শেষ পোস্ট হওয়া বিল আবার ছাপা (80mm); F12 — সেই বিলটা খোলা। দুটোই নতুন ট্যাবে, কাউন্টার থাকে। */
+        printLast() {
+            if (urls.lastPrint) window.open(urls.lastPrint, '_blank', 'noopener');
+        },
+
+        openLast() {
+            if (urls.lastShow) window.open(urls.lastShow, '_blank', 'noopener');
+        },
+
+        /** F4 — শেষ সারির ছাড়ের ঘরে */
+        focusDiscount() {
+            const last = this.lines.length - 1;
+
+            if (last >= 0) document.getElementById('discount-' + last)?.focus();
+        },
+
+        /** MRP মোট — ছাড়ের আগে */
+        get grossSum() {
+            return this.lines.reduce((sum, l) => sum + this.lineBase(l), 0);
+        },
+
+        /** ছাড়ের মোট — প্রতি সারিতে সারির চেয়ে বেশি নয় */
+        get discountSum() {
+            return this.grossSum - this.lineSum;
+        },
+
+        /** বিলের পাদটীকা — কয় সারি, মোট কয়টা */
+        get pieces() {
+            return this.lines.reduce((sum, l) => sum + (Number(l.qty) || 0), 0);
+        },
+
+        get change() {
+            return Math.max(0, (Number(this.paid) || 0) - this.total);
         },
 
         /*
@@ -314,7 +938,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         lineTotal(line) {
             const base = this.lineBase(line);
-            const off = Math.min(Number(line.discount) || 0, base);
+            const off = Math.min((Number(line.discount) || 0) + this.offerWorth(line) + this.couponWorth(line), base);
 
             return base - off;
         },
@@ -346,7 +970,35 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get total() {
-            return this.lineSum + this.rounding;
+            return this.lineSum - this.pointsTaka + this.rounding;
+        },
+
+        /*
+         * ⭐ পয়েন্টে দেওয়া — নমুনার "1,240 পয়েন্ট = ৳124"। টাকাটা সার্ভারে সারিগুলোতে ভাগ হয়ে ছাড়ে যায়
+         * ([[CounterOffers::spreadPoints()]]); এখানে কেবল মোট থেকে বাদ, ব্যালান্স আর বিলের চেয়ে বেশি নয়।
+         */
+        pointsInfo: null,
+        pointsInput: '',
+
+        get pointsRate() {
+            const p = this.pointsInfo ? Number(this.pointsInfo.points) : 0;
+
+            return p > 0 ? Number(this.pointsInfo.worth) / p : 0;
+        },
+
+        /** ⓘ পর্দার শর্ত getter-এ — Alpine CSP বাঁধনে `Number()` ডাকা যায় না (NoAlpineBindingCallsAGlobalTest) */
+        get pointsCanSpend() {
+            return this.pointsInfo !== null && Number(this.pointsInfo.points) > 0;
+        },
+
+        get pointsWillEarn() {
+            return this.pointsInfo !== null && Number(this.pointsInfo.earn) > 0;
+        },
+
+        get pointsTaka() {
+            const asked = Math.min(Number(this.pointsInput) || 0, this.pointsInfo ? Number(this.pointsInfo.points) || 0 : 0);
+
+            return Math.min(Math.round(asked * this.pointsRate * 100) / 100, this.lineSum);
         },
 
         money(v) {

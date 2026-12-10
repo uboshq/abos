@@ -63,8 +63,22 @@ Route::middleware('auth')->prefix('sales')->group(function () {
      */
     Route::prefix('pos')->name('pos.')->group(function () {
         Route::get('/', [PosController::class, 'index'])->name('index');
+
+        // ⭐ কাউন্টার খোলা — নমুনার পর্দা ১ (মালিকের ok, ৮ ডিসেম্বর ২০২৬): চার ধাপ, না-দেখে গোনা, যিনি টাকা দিলেন তাঁর পিন
+        Route::get('/open', [\App\Modules\Sales\Http\Controllers\CounterOpenController::class, 'show'])->name('open');
+        Route::post('/open', [\App\Modules\Sales\Http\Controllers\CounterOpenController::class, 'store'])->name('open.store');
+
+        // ⭐ নমুনার চাবি Ctrl+T টাকা তোলা · Ctrl+H না-দেখে গুনে বন্ধ (৯ ডিসেম্বর ২০২৬) — নিজের শিফটে, সাক্ষীর পিনে / নোট ধরে গোনায়
+        Route::post('/shift/{shift}/pickup', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'pickup'])->whereNumber('shift')->name('pickup');
+        Route::get('/shift/{shift}/close', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'closing'])->whereNumber('shift')->name('close');
+        Route::post('/shift/{shift}/close', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'close'])->whereNumber('shift')->name('close.store');
+        Route::post('/shift/{shift}/x', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'x'])->whereNumber('shift')->name('x');
+        Route::post('/shift/{shift}/drawer', [\App\Modules\Sales\Http\Controllers\CounterDeskController::class, 'drawer'])->whereNumber('shift')->name('drawer');
         Route::post('/', [PosController::class, 'checkout'])->name('checkout');
         Route::get('/lookup', [PosController::class, 'lookup'])->name('lookup');
+        // ⓘ কেবল দাম জিজ্ঞেস — কিছু লেখে না, তাই GET (কার্টটা query-তে); বসে বিল পাকা হওয়ার সময়
+        Route::get('/offers', [PosController::class, 'offers'])->name('offers');
+        Route::get('/coupon', [PosController::class, 'coupon'])->name('coupon');
 
         /*
          * কাউন্টারে ধরে রাখা বিল — ক্রেতা টাকা আনতে গেছেন।

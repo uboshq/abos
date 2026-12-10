@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Pos\Models\BusinessKind;
+
+$soon = fn (string $page): array => [
+    'label' => 'pos::menu.'.$page,
+    'icon' => 'list',
+    'route' => 'pos.soon',
+    'route_params' => ['page' => $page],
+    'permission' => 'pos.view',
+];
+
+/*
+ * ⭐ POS কাউন্টার ও শিল্প-প্যাক (মালিক, ৪ ডিসেম্বর ২০২৬: "আমরা একটা ফজ মডিউল করব … সব ফজ একই টাইপের হবে … ক্যাটাগরিটা আলাদা করে
+ * ওপেন হবে"; পরিকল্পনা E:\ABOS\মালিকের-ফাইল\ABOS — POS কাউন্টার ও শিল্প-প্যাক · হালনাগাদ পরিকল্পনা)।
+ *
+ * একটা কাউন্টার ইঞ্জিন; প্রতিটা ব্যবসার চাহিদা "প্যাক" — ধরন আর তার ঘর সারিতে, কোম্পানি › শাখা › কাউন্টার স্তরে চালু।
+ * ⓘ খাতা রাখে না: বিক্রি বিক্রয়ে, মাল মজুদে, টাকা হিসাবে — আজকের মতোই। এই ধাপ (১) কেবল প্যাক ইঞ্জিন; পর্দা আসবে নমুনায় মালিকের "ok"-এর পর।
+ */
+return [
+    'code' => 'pos',
+
+    'name' => [
+        'en' => 'POS counter',
+        'bn' => 'POS কাউন্টার',
+    ],
+
+    'version' => '0.1.0',
+
+    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales'],
+
+    // ⓘ বিক্রয়ের ভাগে, রেস্টুরেন্টের (৬০) আগে — POS আর রেস্টুরেন্ট একই কাউন্টার ইঞ্জিন ভাগ করে
+    'nav' => ['section' => 'business', 'order' => 58],
+
+    // ⓘ সেটিং বদলের অনুমতি আসবে সেটিং-এর পর্দার সাথে — যে অনুমতি কোথাও যাচাই হয় না তা ঘোষণা নয়
+    'permissions' => [
+        'pos.view',
+    ],
+
+    // ⓘ আপাতত "শীঘ্রই আসছে" — পরিকল্পনার ধাপ অনুযায়ী; আসল পর্দা এলে সারিটা সেখানে যায়
+    'menu' => [
+        'transactions' => [$soon('counter'), $soon('shift')],
+        'settings' => [$soon('kinds'), $soon('settings')],
+    ],
+
+    /*
+     * ⭐ কাউন্টারের টাকার সীমা — মালিকের ok করা নমুনার "পার্থক্যের সীমা ৳50" আর "ড্রয়ারে নগদের সীমা ৳50,000" ([[CounterDesk]])।
+     * ⓘ আগে কেবল পড়া হত, ঘোষণা ছিল না — তাই কোম্পানি বদলাতেই পারত না (SettingsService::set() অঘোষিত চাবি নেয় না)।
+     */
+    'settings' => [
+        [
+            'key' => 'pos.shift.difference_limit',
+            'label' => 'pos::settings.difference_limit',
+            'type' => 'number',
+            'default' => 50,
+            'group' => 'limits',
+        ],
+        [
+            'key' => 'pos.shift.drawer_limit',
+            'label' => 'pos::settings.drawer_limit',
+            'type' => 'number',
+            'default' => 50000,
+            'group' => 'limits',
+        ],
+
+        /*
+         * ⭐ ওজনের মেশিনের বারকোড ([[ScaleBarcode]]) — দোকান ভেদে মেশিনের গড়ন বদলায়, তাই কোম্পানির সেটিং।
+         * ডিফল্ট আন্তর্জাতিক সাধারণ রূপ: 2 + ৬ অঙ্ক পণ্যের কোড + ৫ অঙ্ক গ্রামে ওজন + যাচাই অঙ্ক (DIGI/Mettler)।
+         */
+        ['key' => 'pos.scale.prefix', 'label' => 'pos::settings.scale_prefix', 'type' => 'string', 'default' => '2', 'group' => 'scale'],
+        ['key' => 'pos.scale.code_digits', 'label' => 'pos::settings.scale_code_digits', 'type' => 'integer', 'default' => 6, 'group' => 'scale'],
+        ['key' => 'pos.scale.value', 'label' => 'pos::settings.scale_value', 'type' => 'select', 'options' => ['weight', 'price'],
+            'option_label' => 'pos::settings.scale_value_is.', 'default' => 'weight', 'group' => 'scale'],
+        /*
+         * ⭐ কাউন্টারের যন্ত্র — Web Serial (Chrome/Edge)। ডিফল্টে বন্ধ: যন্ত্র না থাকলে কিছু খোঁজে না, ওজন হাতে লেখা যায়।
+         * ড্রয়ার খোলে রসিদ প্রিন্টারের ESC/POS কমান্ডে (ESC p 0 25 250); ওজন আসে মেশিনের পাঠানো লেখা থেকে।
+         */
+        ['key' => 'pos.drawer.port', 'label' => 'pos::settings.drawer_port', 'type' => 'select', 'options' => ['none', 'serial'],
+            'option_label' => 'pos::settings.port_is.', 'default' => 'none', 'group' => 'devices'],
+        ['key' => 'pos.drawer.baud', 'label' => 'pos::settings.drawer_baud', 'type' => 'integer', 'default' => 9600, 'group' => 'devices'],
+        ['key' => 'pos.scale.port', 'label' => 'pos::settings.scale_port', 'type' => 'select', 'options' => ['none', 'serial'],
+            'option_label' => 'pos::settings.port_is.', 'default' => 'none', 'group' => 'devices'],
+        ['key' => 'pos.scale.baud', 'label' => 'pos::settings.scale_baud', 'type' => 'integer', 'default' => 9600, 'group' => 'devices'],
+        ['key' => 'pos.scale.decimals', 'label' => 'pos::settings.scale_decimals', 'type' => 'integer', 'default' => 3, 'group' => 'scale'],
+    ],
+
+    // ব্যবসার ধরনের নাম দুবার নয় (বীজের ১০৪টা আর কোম্পানির নিজের যোগ করা ধরন একসাথে)
+    'duplicates' => [
+        ['model' => BusinessKind::class, 'name' => ['name_en', 'name_bn']],
+    ],
+];

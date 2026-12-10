@@ -86,6 +86,12 @@ return [
     'repriced' => 'লটের দাম বদল',
     'expiry_corrected' => 'মেয়াদ সংশোধন',
     'shift_closed' => 'শিফট বন্ধ',
+    // ⭐ POS কাউন্টার (৯ ডিসেম্বর ২০২৬) — [[CounterDesk]], [[PosController::logVoided()]]
+    'shift_opened_with_pin' => 'কাউন্টার খোলা — যিনি টাকা দিলেন তাঁর পিনে',
+    'shift_x' => 'X রিপোর্ট দেখা',
+    'shift_z' => 'Z — না-দেখে গুনে শিফট বন্ধ',
+    'pos_line_voided' => 'কাউন্টারে সারি বাতিল',
+    'drawer_opened' => 'বিক্রি ছাড়া ড্রয়ার খোলা',
     'sent_back' => 'সংশোধনে ফেরত',
     // ⭐ বাকি বন্ধ বসানো-তোলা, কারণসহ (বাকি ও আদায়, ৫ অক্টোবর ২০২৬; [[CustomerService::blockCredit()]])
     'credit_blocked' => 'বাকি বন্ধ',

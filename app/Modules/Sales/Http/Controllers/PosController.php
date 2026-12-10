@@ -20,6 +20,7 @@ use App\Modules\Inventory\Services\StockService;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\CounterApproval;
+use App\Modules\Sales\Services\CounterOffers;
 use App\Modules\Sales\Services\PosService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,14 @@ class PosController extends Controller implements HasMiddleware
 {
     /** এর বেশি পণ্য হলে পাতার সাথে পাঠানো বন্ধ, সার্ভারে খোঁজা শুরু। */
     private const INLINE_CATALOGUE_LIMIT = 2000;
+
+    /**
+     * ⭐ কাউন্টারে সারি বাতিলের কারণ — নমুনার "বাতিল · কারণ" (মালিকের ok করা নমুনা, ৮ ডিসেম্বর ২০২৬)।
+     * ⓘ চুরি ঠেকানোর আন্তর্জাতিক চল: বিল থেকে মোছা প্রতিটা সারি কারণসহ খাতায় — কে, কখন, কী, কত।
+     */
+    public const FAVOURITES = 24;
+
+    public const VOID_REASONS = ['customer_declined', 'wrong_item', 'price_query', 'other'];
 
     public function __construct(
         private readonly PosService $pos,
@@ -81,14 +90,67 @@ class PosController extends Controller implements HasMiddleware
      *
      * কারণটা `EveryListScreenPaginatesTest`-এর ছাড়ের তালিকাতেও আছে।
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $warehouse = $this->warehouse($request);
 
-        return view('sales::pos.index', [
+        /*
+         * ⭐ কাউন্টার মোডে নমুনার বিক্রির পর্দা (মালিকের ok, ৮ ডিসেম্বর ২০২৬; নমুনা-২ পর্দা ২)।
+         * ⛔ শিফট খোলা না থাকলে বিক্রি নয় — আগে কাউন্টার খোলা ([[CounterOpenController]]), কারণ ড্রয়ারের দায় কারও নামে থাকতেই হবে।
+         * ⓘ অফিসের সাধারণ পর্দা (কাউন্টার মোড ছাড়া) আগের মতোই।
+         */
+        $shift = null;
+        if (\App\Core\Support\CounterMode::wanted()) {
+            $shift = app(\App\Modules\Sales\Services\ShiftService::class)->openFor((int) $request->user()->id);
+
+            if ($shift === null) {
+                return redirect()->route('sales.pos.open', ['counter' => 1]);
+            }
+        }
+
+        return view($shift !== null ? 'sales::pos.counter' : 'sales::pos.index', [
+            'shift' => $shift,
+
+            /*
+             * ⭐ Ctrl+T টাকা তোলা — কোন নগদ খাতে (সেফ/মূল ক্যাশ; এই ড্রয়ারটা নিজে নয়), আর কে সাক্ষী (আমি ছাড়া কোম্পানির যে কেউ, তাঁর পিনে)।
+             * ⓘ নিয়ম [[ShiftMovements::pickup()]]-এ — এখানে কেবল বাছার তালিকা।
+             */
+            'pickupTo' => $shift === null ? collect() : \App\Modules\Accounts\Models\Account::query()
+                ->ofMoneyKind(\App\Modules\Accounts\Models\Account::CASH)
+                ->whereKeyNot((int) ($shift->till->account_id ?? 0))
+                ->orderBy('code')->get(),
+            'witnesses' => $shift === null ? collect() : \App\Models\User::query()
+                ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))
+                ->whereKeyNot((int) $request->user()->id)
+                ->orderBy('name')->get(['id', 'name']),
+            /*
+             * ⭐ F10 ছাপা / F12 আগের বিল — এই শিফট খোলার পরে এই ক্যাশিয়ারের শেষ পোস্ট হওয়া বিল।
+             * ⓘ বিলে শিফটের ঘর নেই; শিফট এক জনের এক ড্রয়ারে, তাই "আমার, শিফট খোলার পরে, কাউন্টারের চাবিসহ" = এই শিফটের
+             *   (শিফটের বিল-গোনা [[ShiftService::figures()]]-এর একই সংজ্ঞা — অফিসের বিল আসে না)।
+             */
+            'lastBill' => $shift === null ? null : SalesInvoice::query()
+                ->where('created_by', (int) $request->user()->id)
+                ->where('status', '!=', DocumentStatus::DRAFT)
+                ->whereNull('parked_at')
+                ->whereNotNull('idempotency_key')
+                ->where('created_at', '>=', $shift->opened_at)
+                ->latest('id')
+                ->first(['id', 'document_no']),
+            // ⭐ কাউন্টারের যন্ত্র (Ctrl+D ড্রয়ার, Alt+W ওজন) — কোম্পানির সেটিং ([[Pos module.php]] devices)
+            'devices' => [
+                'drawer' => (string) $this->settings->get('pos.drawer.port', 'none'),
+                'drawerBaud' => (int) $this->settings->get('pos.drawer.baud', 9600),
+                'scale' => (string) $this->settings->get('pos.scale.port', 'none'),
+                'scaleBaud' => (int) $this->settings->get('pos.scale.baud', 9600),
+            ],
+            // ⭐ বিক্রয়কর্মী বাছা — সেটিং বন্ধ থাকলে তালিকাই যায় না
+            'salespersonMode' => (string) $this->settings->get('sales.pos_salesperson', 'off'),
+            'salespeople' => $shift === null || $this->settings->get('sales.pos_salesperson', 'off') === 'off' ? collect() : \App\Models\User::query()
+                ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id())->where('company_user.is_active', true))
+                ->orderBy('name')->get(['id', 'name']),
             'menu' => $this->menu->forUser($request->user()),
             'products' => $this->catalogue($warehouse),
-            'customers' => Customer::query()->inViewedBranch()->active()->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn']),
+            'customers' => Customer::query()->inViewedBranch()->active()->with(Customer::PLACE)->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn', 'location_id', 'branch_id']),
             'warehouses' => Warehouse::query()->active()->orderBy('code')->get(),
             'warehouse' => $warehouse,
             'walkinId' => (int) $this->settings->get('sales.walkin_customer_id', 0),
@@ -152,6 +214,17 @@ class PosController extends Controller implements HasMiddleware
         ]);
     }
 
+    /**
+     * ⓘ কাউন্টার মোডে থাকলে ফেরার ঠিকানাতেও কাউন্টার মোড — নাহলে বিক্রির পরে মেনু-বারসহ অফিসের পর্দা খুলে যেত।
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private function stay(array $params = []): array
+    {
+        return \App\Core\Support\CounterMode::wanted() ? [...$params, \App\Core\Support\CounterMode::PARAM => 1] : $params;
+    }
+
     /** ঠিকানায় বলা খসড়াটা — থাকলে, আর সেটা এখনো খসড়া হলে। */
     private function resumedInvoice(Request $request): ?SalesInvoice
     {
@@ -194,6 +267,18 @@ class PosController extends Controller implements HasMiddleware
              * Enter চাপা দ্বিতীয় বিল বানায় না।
              */
             'idempotency_key' => ['nullable', 'string', 'max:64'],
+
+            // ⭐ দোকানে নেবেন / বাসায় পৌঁছানো — পৌঁছাতে হলে ঠিকানা লাগবেই
+            'fulfilment' => ['nullable', Rule::in(['pickup', 'delivery'])],
+            'delivery_address' => ['nullable', 'required_if:fulfilment,delivery', 'string', 'max:500'],
+            'delivery_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s]+$/'],
+
+            // ⭐ বিক্রয়কর্মী — সেটিং ধরে ([[Sales module.php]] `sales.pos_salesperson`); কেবল এই কোম্পানির চালু সদস্য
+            'sales_person_id' => [
+                $this->settings->get('sales.pos_salesperson', 'off') === 'required' ? 'required' : 'nullable',
+                $this->settings->get('sales.pos_salesperson', 'off') === 'off' ? 'prohibited' : 'integer',
+                Rule::exists('company_user', 'user_id')->where('company_id', $companyId)->where('is_active', true),
+            ],
 
             /*
              * ⭐ পয়সা মেলানো — মালিকের নির্দেশ, ২৩ সেপ্টেম্বর ২০২৬।
@@ -271,6 +356,13 @@ class PosController extends Controller implements HasMiddleware
              */
             'lines.*.rate' => ['required', 'numeric', 'gt:0'],
             'lines.*.discount' => ['nullable', 'numeric', 'min:0'],
+            // ⭐ সারির অফার ("অফারে" চিপ) — খাটে কি না ইঞ্জিন দেখে ([[CounterOffers::quote()]]); এখানে কেবল আকার
+            'lines.*.offers' => ['nullable', 'array', 'max:3'],
+            'lines.*.offers.*' => ['integer', 'min:1'],
+            // ⭐ F7 কুপন — একটা সারিতে; খাটে কি না কুপনের ডেস্ক দেখে ([[CounterOffers::seat()]])
+            'lines.*.coupon' => ['nullable', 'string', 'max:40'],
+            // ⭐ পয়েন্টে দেওয়া — সাধারণ দশমিক মাত্র (`1e3` bcmath-এ ভাঙে); ব্যালান্সের পাহারা পয়েন্টের খাতায়
+            'points' => ['nullable', 'regex:/^\d{1,9}(\.\d{1,4})?$/'],
 
             /*
              * ম্যানেজারের নিজের লগইন — ছাড় সীমা ছাড়ালে তবেই লাগে।
@@ -297,6 +389,15 @@ class PosController extends Controller implements HasMiddleware
                 Rule::exists('mdm_payment_methods', 'id')->where('company_id', $companyId)],
             'payments.*.amount' => ['nullable', 'numeric', 'min:0'],
             'payments.*.reference' => ['nullable', 'string', 'max:100'],
+
+            // ⭐ কাউন্টারে বাতিল করা সারি, কারণসহ — বিলের অডিটে বসে ([[self::logVoided()]]; নমুনার "বাতিল 11:39 · কারণ")
+            'voided' => ['nullable', 'array', 'max:200'],
+            'voided.*.product_id' => ['required', 'integer',
+                Rule::exists('inv_products', 'id')->where('company_id', $companyId)],
+            'voided.*.qty' => ['required', 'numeric', 'gt:0'],
+            'voided.*.rate' => ['nullable', 'numeric', 'min:0'],
+            'voided.*.reason' => ['required', Rule::in(self::VOID_REASONS)],
+            'voided.*.at' => ['nullable', 'date_format:H:i'],
         ]);
 
         $this->assertTheSplitAddsUp($data);
@@ -318,6 +419,7 @@ class PosController extends Controller implements HasMiddleware
         }
 
         $result = $this->pos->checkout($data, $data['lines']);
+        $this->logVoided($result['invoice'], $data['voided'] ?? []);
 
         /*
          * সোজা রসিদে — কাউন্টারে বিক্রির পরের কাজটা ছাপা, আর কিছু নয়।
@@ -327,7 +429,7 @@ class PosController extends Controller implements HasMiddleware
          */
         // ⭐ ছাপা নতুন ট্যাবে, POS খালি হয়ে পরের ক্রেতার জন্য (মালিক, ২৩ নভেম্বর ২০২৬; [[print-tab.js]], [[x-ui.print-ready]])
         return redirect()
-            ->route('sales.pos.index')
+            ->route('sales.pos.index', $this->stay())
             ->with('saved', __('sales::message.pos_done', [
                 'no' => $result['invoice']->document_no,
                 'change' => Money::format($result['change']),
@@ -442,7 +544,7 @@ class PosController extends Controller implements HasMiddleware
         $invoice = $this->pos->park($data, $data['lines']);
 
         return redirect()
-            ->route('sales.pos.index')
+            ->route('sales.pos.index', $this->stay())
             ->with('saved', __('sales::message.pos_parked', ['no' => $invoice->document_no]));
     }
 
@@ -465,7 +567,7 @@ class PosController extends Controller implements HasMiddleware
         $resumed = $this->pos->resume($invoice);
 
         return redirect()
-            ->route('sales.pos.index', ['resume' => $resumed->id])
+            ->route('sales.pos.index', $this->stay(['resume' => $resumed->id]))
             ->with('saved', __('sales::message.pos_resumed', ['no' => $resumed->document_no]));
     }
 
@@ -536,11 +638,76 @@ class PosController extends Controller implements HasMiddleware
         $result = $this->pos->takeBack($data, $data['lines']);
 
         return redirect()
-            ->route('sales.pos.index')
+            ->route('sales.pos.index', $this->stay())
             ->with('status', __('sales::message.pos_returned', [
                 'no' => $result['return']->document_no,
                 'amount' => Money::format((string) $result['return']->total, 2),
             ]));
+    }
+
+    /**
+     * ⭐ কার্টের সারিতে কোন অফার খাটে — পর্দার "অফারে" চিপ (কেবল দেখানো; বসে বিল পাকা হওয়ার সময়, [[CounterOffers]])।
+     */
+    public function offers(Request $request, CounterOffers $offers): JsonResponse
+    {
+        $companyId = CompanyContext::id();
+
+        $data = $request->validate([
+            'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->where('company_id', $companyId)],
+            'warehouse_id' => ['nullable', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', $companyId)],
+            'lines' => ['required', 'array', 'max:200'],
+            'lines.*.product_id' => ['required', 'integer'],
+            'lines.*.qty' => ['required', 'numeric', 'gt:0'],
+            'lines.*.rate' => ['required', 'numeric', 'gt:0'],
+        ]);
+
+        $customer = filled($data['customer_id'] ?? null) ? Customer::query()->inViewedBranch()->find((int) $data['customer_id']) : null;
+        $lines = array_map(fn (array $l) => [
+            'product_id' => (int) $l['product_id'],
+            'qty' => Money::of($l['qty']),
+            'rate' => Money::of($l['rate']),
+        ], array_values($data['lines']));
+
+        $warehouseId = filled($data['warehouse_id'] ?? null) ? (int) $data['warehouse_id'] : null;
+
+        return response()->json([
+            'lines' => $offers->forScreen($customer, CompanyContext::branchId(), $warehouseId, $lines),
+            // ⭐ নমুনার "1,240 পয়েন্ট = ৳124" আর "এই বিলে পয়েন্ট জমবে +164" — নামের ক্রেতার; খুচরায় null
+            'points' => $offers->pointsForScreen($customer, CompanyContext::branchId(), $warehouseId, $lines),
+        ]);
+    }
+
+    /**
+     * ⭐ F7 — কুপনের কোড কোন সারিতে কত খাটে (কেবল দেখানো; খাটে বিল পাকা হওয়ার সময়, [[CounterOffers]])।
+     */
+    public function coupon(Request $request, CounterOffers $offers): JsonResponse
+    {
+        $companyId = CompanyContext::id();
+
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:40'],
+            'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->where('company_id', $companyId)],
+            'warehouse_id' => ['nullable', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', $companyId)],
+            'lines' => ['required', 'array', 'max:200'],
+            'lines.*.product_id' => ['required', 'integer'],
+            'lines.*.qty' => ['required', 'numeric', 'gt:0'],
+            'lines.*.rate' => ['required', 'numeric', 'gt:0'],
+        ]);
+
+        $customer = filled($data['customer_id'] ?? null) ? Customer::query()->inViewedBranch()->find((int) $data['customer_id']) : null;
+        $lines = array_map(fn (array $l) => [
+            'product_id' => (int) $l['product_id'],
+            'qty' => Money::of($l['qty']),
+            'rate' => Money::of($l['rate']),
+        ], array_values($data['lines']));
+
+        $found = $offers->couponForScreen($data['code'], $customer, CompanyContext::branchId(), filled($data['warehouse_id'] ?? null) ? (int) $data['warehouse_id'] : null, $lines);
+
+        if ($found === null) {
+            return response()->json(['message' => __('sales::offers.coupon_unknown', ['code' => $data['code']])], 422);
+        }
+
+        return response()->json($found);
     }
 
     public function lookup(Request $request, PackBarcode $barcodes): JsonResponse
@@ -591,6 +758,21 @@ class PosController extends Controller implements HasMiddleware
             ->with('unit')
             ->first();
 
+        /*
+         * ⭐ ওজনের মেশিনের বারকোড ([[ScaleBarcode]]) — পণ্যের নিজের বারকোডে না মিললে তবেই। পণ্য PLU দিয়ে (`code`, সামনের
+         * শূন্যসহ বা ছাড়া), পরিমাণ বারকোডের ওজন — বা দাম ÷ দর। ⓘ দর আসে আগের মতোই দর তালিকা থেকে; বারকোড দর ঠিক করে না।
+         */
+        $weighed = null;
+
+        if ($product === null && ($weighed = app(\App\Modules\Sales\Services\ScaleBarcode::class)->read($raw)) !== null) {
+            $plu = $weighed['plu'];
+            $product = Product::query()
+                ->active()
+                ->where(fn ($q) => $q->where('code', $plu)->orWhere('code', ltrim($plu, '0')))
+                ->with('unit')
+                ->first();
+        }
+
         if ($product === null) {
             return response()->json(null, 404);
         }
@@ -608,16 +790,23 @@ class PosController extends Controller implements HasMiddleware
             ->where('batch_no', $parsed['batch_no'])
             ->first();
 
+        // ⭐ বাছা গ্রাহকের (`?customer=`, নাহলে হাঁটা খদ্দেরের) দর তালিকার দাম ([[SalesPrice]], ৫ অক্টোবর ২০২৬)
+        $rate = (string) app(\App\Modules\Sales\Services\SalesPrice::class)->for(
+            Customer::query()->inViewedBranch()->find((int) ($request->query('customer') ?: $this->settings->get('sales.walkin_customer_id', 0))),
+            $product,
+        )->price;
+
         return response()->json([
             'id' => $product->id,
             'code' => $product->code,
             'name' => $product->name(),
             'unit' => $product->unit?->name(),
-            // ⭐ বাছা গ্রাহকের (`?customer=`, নাহলে হাঁটা খদ্দেরের) দর তালিকার দাম ([[SalesPrice]], ৫ অক্টোবর ২০২৬)
-            'rate' => app(\App\Modules\Sales\Services\SalesPrice::class)->for(
-                Customer::query()->inViewedBranch()->find((int) ($request->query('customer') ?: $this->settings->get('sales.walkin_customer_id', 0))),
-                $product,
-            )->price,
+            'rate' => $rate,
+
+            // ⓘ ওজনের বারকোডে পরিমাণ — ওজন সোজা, দাম হলে দাম ÷ দর (3 দশমিক); সাধারণ স্ক্যানে null (এক পিস)
+            'qty' => $weighed === null ? null : ($weighed['kind'] === 'weight'
+                ? $weighed['value']
+                : (bccomp($rate, '0', 4) > 0 ? bcdiv($weighed['value'], $rate, 3) : null)),
             'barcode' => $product->barcode,
 
             /*
@@ -652,9 +841,12 @@ class PosController extends Controller implements HasMiddleware
             ->where('company_id', CompanyContext::id())
             ->when($warehouse, fn ($q) => $q->where('warehouse_id', $warehouse->id));
 
-        return Product::query()->soldInViewedBranch()
+        $favourites = $this->favourites();
+
+        /** @var Collection<int, object> $rows */
+        $rows = Product::query()->soldInViewedBranch()
             ->active()
-            ->with('unit')
+            ->with(['unit', 'categoryRow'])
             ->select('inv_products.*')
             // ⓘ বিক্রয়যোগ্য মজুদের একটাই সূত্রে — মেয়াদ পেরোনো লট বাদ ([[StockService::availableSql()]], মজুদ M27)
             ->selectSub($sum(StockService::availableSql()), 'available_total')
@@ -673,9 +865,12 @@ class PosController extends Controller implements HasMiddleware
                 'code' => $p->code,
                 'name' => $p->name(),
                 'unit' => $p->unit?->name() ?? '',
+                // ⓘ নমুনার ভাগের বোতাম (মুদি, পানীয়…) — কাউন্টারের পর্দা ভাগ ধরে ছাঁকে
+                'category' => $p->categoryRow?->name() ?? '',
                 'rate' => $prices[(int) $p->id]->price,
                 'barcode' => (string) $p->barcode,
                 'available' => $this->sellable($p, $warehouse),
+                'fav' => isset($favourites[(int) $p->id]),
             ])
             /*
              * ⛔ মজুদ শূন্য হলে খোঁজার তালিকায় আসে না — মালিকের নির্দেশ,
@@ -692,6 +887,8 @@ class PosController extends Controller implements HasMiddleware
              */
             ->filter(fn (object $p) => bccomp((string) $p->available, '0', 4) > 0)
             ->values();
+
+        return $rows;
     }
 
     /**
@@ -733,5 +930,59 @@ class PosController extends Controller implements HasMiddleware
             ? Warehouse::query()->find($id)
             // ⭐ প্রধান না থাকলে শাখার একমাত্র চালু গুদাম ([[Warehouse::defaultInView()]], ৬ অক্টোবর ২০২৬)
             : Warehouse::defaultInView();
+    }
+
+    /**
+     * বাতিল সারিগুলো বিলের অডিটে — প্রতিটা আলাদা লেখা ("চা 400 গ্রাম × 2 @ ৳230 · 11:39 · গ্রাহক নিলেন না")।
+     *
+     * ⓘ একই চাবিতে দ্বিতীয়বার জমা ([[PosService::checkout()]] আগের বিলই ফেরায়) — তখন আবার লেখা হয় না।
+     *
+     * @param  array<int, array<string, mixed>>  $voided
+     */
+    private function logVoided(SalesInvoice $invoice, array $voided): void
+    {
+        if ($voided === [] || \App\Models\AuditTrail::query()
+            ->forRecord(SalesInvoice::class, (int) $invoice->id)
+            ->where('action', 'pos_line_voided')
+            ->exists()) {
+            return;
+        }
+
+        $names = Product::query()
+            ->whereIn('id', array_map(fn (array $v): int => (int) $v['product_id'], $voided))
+            ->get(['id', 'name_en', 'name_bn'])
+            ->mapWithKeys(fn (Product $p): array => [(int) $p->id => $p->name()]);
+
+        foreach ($voided as $v) {
+            $invoice->auditAction('pos_line_voided', __('sales::counter.void_log', [
+                'product' => $names[(int) $v['product_id']] ?? '#'.$v['product_id'],
+                'qty' => rtrim(rtrim(bcadd((string) $v['qty'], '0', 3), '0'), '.'),
+                'rate' => Money::format((string) ($v['rate'] ?? '0')),
+                'at' => (string) ($v['at'] ?? now()->format('H:i')),
+                'reason' => __('sales::counter.void_'.$v['reason']),
+            ]));
+        }
+    }
+
+    /**
+     * ⭐ নমুনার "প্রিয়" — কাউন্টারের বিলে (চাবিসহ, পোস্ট হওয়া) গত ৩০ দিনে পরিমাণে সবচেয়ে বেশি বিক্রি হওয়া ২৪টা পণ্য।
+     * ⓘ নতুন তথ্য লাগে না, কেউ হাতে বাছেন না — বিক্রিই তালিকা বানায়; কোম্পানির ছাঁকনি লাইনের মডেলেই ([[BelongsToCompanyThroughParent]])।
+     *
+     * @return array<int, true>
+     */
+    private function favourites(): array
+    {
+        $ids = \App\Modules\Sales\Models\SalesInvoiceLine::query()
+            ->whereHas('invoice', fn ($q) => $q
+                ->whereNotNull('idempotency_key')
+                ->whereNull('parked_at')
+                ->where('status', '!=', DocumentStatus::DRAFT)
+                ->where('created_at', '>=', now()->subDays(30)))
+            ->groupBy('product_id')
+            ->orderByRaw('SUM(qty) DESC')
+            ->limit(self::FAVOURITES)
+            ->pluck('product_id');
+
+        return array_fill_keys(array_map('intval', $ids->all()), true);
     }
 }

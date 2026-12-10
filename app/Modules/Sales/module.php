@@ -621,6 +621,10 @@ return [
          */
         'sales.return.report',
         'sales.pos',
+        // ⭐ কাউন্টারের তত্ত্বাবধায়ক — অন্যের শিফটে ড্রয়ারের টাকা হাতে দেওয়া (পিনে), POS ধাপ ২ ([[CounterDesk]], ৪ ডিসেম্বর ২০২৬)
+        'sales.shift.supervise',
+        // ⓘ সেফ থেকে নিজে, নিজের পিনে কাউন্টার খোলা (নমুনার "অন্য পথ") — কোনো ভূমিকায় ডিফল্টে নেই
+        'sales.shift.open_alone',
         'sales.discount.override',
         'sales.report',
         // ⓘ মার্জিনের রিপোর্ট — খরচ দেখায়, তাই নিজের চাবি (NEXUS §৩২ · [[MarginReport]])
@@ -805,6 +809,8 @@ return [
         'Manager' => [
             // ⭐ মালিকের ভূমিকা-ভাগ, ২৭ সেপ্টেম্বর ২০২৬ (*"baki sob tumar poramorso motei koro"*)
             'sales.challan.create',
+            // ⓘ কাউন্টার খুলতে টাকা হাতে দেওয়া, পিনে (POS ধাপ ২)
+            'sales.shift.supervise',
             'sales.invoice.create',
             // ⭐ ডেলিভারি নিশ্চিত ("পৌঁছেছে") — লাইভের যাচাইয়ে আটকেছিল (২৯ সেপ্টেম্বর ২০২৬)
             'sales.delivery.update',
@@ -2010,6 +2016,14 @@ return [
          * ⓘ ডিফল্টে **বন্ধ**: আজ পর্যন্ত পস-এ রাউন্ডিং ছিলই না, তাই
          * চালু দিলে প্রতিটা চালু কাউন্টারে হঠাৎ একটা নতুন ঘর গজাত।
          */
+        /*
+         * ⭐ কাউন্টারে বিক্রয়কর্মী (নমুনার "বিক্রয়কর্মী: সুমি ▾"; আন্তর্জাতিক চল — Odoo POS salesperson, Lightspeed "sold by")।
+         * ⓘ বন্ধ (ডিফল্ট): আগের মতোই দায়িত্বের নিয়ম ([[SalesResponsibility]], মালিক ২৩ নভেম্বর)। ঐচ্ছিক: বাছলে সেই জন, না
+         *   বাছলে নিয়ম। বাধ্যতামূলক: না বাছলে বিল হয় না। ⛔ কেবল এই কোম্পানির চালু সদস্য।
+         */
+        ['key' => 'sales.pos_salesperson', 'label' => 'sales::settings.pos_salesperson', 'type' => 'select',
+            'options' => ['off', 'optional', 'required'], 'option_label' => 'sales::settings.pos_salesperson_is.',
+            'default' => 'off', 'group' => 'entry'],
         [
             'key' => 'sales.pos_rounding',
             'label' => 'sales::settings.pos_rounding',
