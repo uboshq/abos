@@ -311,7 +311,8 @@
                     <button type="button" @click="useTender('cash')" :aria-pressed="isTender('cash') ? 'true' : 'false'">
                         <x-ui.icon name="cash" :size="18" /> {{ __('sales::counter.tender_cash') }}
                     </button>
-                    @foreach ($methods->take(2) as $method)
+                    {{-- ⛔ কোম্পানির নগদ-ধরনের উপায় বাদ — "নগদ" বোতাম উপরে একবারই (গেট ১০ ডিসেম্বর ২০২৬: নগদ দুবার) --}}
+                    @foreach ($methods->reject(fn ($m) => $m->isCash())->take(2) as $method)
                         <button type="button" @click="useTender('{{ $method->id }}')" :aria-pressed="isTender('{{ $method->id }}') ? 'true' : 'false'">
                             <x-ui.icon name="wallet" :size="18" /> {{ $method->name() }}
                         </button>

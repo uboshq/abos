@@ -36,7 +36,7 @@
 [data-pos-open] .pos-till[data-state='shut'] .pos-tag { background: var(--color-surface-muted); color: var(--color-ink-muted); }
 [data-pos-open] .pos-till:has(input:checked) { border-color: var(--color-brand-600); box-shadow: 0 0 0 3px var(--color-brand-50); }
 
-[data-pos-open] .pos-blind { display: flex; gap: 10px; align-items: flex-start; background: var(--color-brand-50); color: var(--color-brand-700);
+[data-pos-open] .pos-blind { display: flex; gap: 10px; align-items: flex-start; background: var(--color-badge-info-bg); color: var(--color-badge-info-ink);
     border-radius: var(--pos-r-s); padding: 10px 14px; font-size: 14px; margin-bottom: 12px; }
 [data-pos-open] .pos-denom { width: 100%; border-collapse: collapse; font-size: 16px; }
 [data-pos-open] .pos-denom th { text-align: start; font-size: 13.5px; color: var(--color-ink-muted); font-weight: 600; padding: 6px 10px; border-bottom: 1px solid var(--color-border); }
@@ -157,10 +157,11 @@
 [data-pos-sale] .pos-grand span { font-size: 18px; font-weight: 600; }
 [data-pos-sale] .pos-grand b { font-size: 40px; font-weight: 700; line-height: 1; }
 [data-pos-sale] .pos-save { margin: 0; padding: 2px 16px 8px; font-size: 14px; color: var(--color-success); font-weight: 600; }
-[data-pos-sale] .pos-tenders { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; padding: 6px 12px; }
+[data-pos-sale] .pos-tenders { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; padding: 6px 12px; }
 [data-pos-sale] .pos-tenders button { height: 46px; border: 1.5px solid var(--color-border-strong); background: var(--color-surface-card); color: var(--color-ink); border-radius: var(--pos-r-s);
-    font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
-[data-pos-sale] .pos-tenders button[aria-pressed='true'] { border-color: var(--color-brand-600); background: var(--color-brand-50); color: var(--color-brand-700); }
+    font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; white-space: nowrap; padding: 0 8px; }
+/* ⓘ বাছা উপায় — ui/button-এর primary জোড়া (brand-500 + brand-ink): সব চেহারায় আর dark-এ axe ৪.৫:১ পেরোয় (গেট ১০ ডিসেম্বর ২০২৬: brand-50/700 dark navy-তে ফেল) */
+[data-pos-sale] .pos-tenders button[aria-pressed='true'] { border-color: var(--color-brand-500); background: var(--color-brand-500); color: var(--color-brand-ink); }
 [data-pos-sale] .pos-part { padding: 0 12px; }
 [data-pos-sale] .pos-part input[type='text'], [data-pos-sale] .pos-approve input, [data-pos-sale] .pos-row input[type='text'] {
     width: 100%; height: 42px; border: 1.5px solid var(--color-border-strong); border-radius: var(--pos-r-s); padding: 0 12px; font: inherit; background: var(--color-surface-card); color: var(--color-ink); margin-top: 6px; }
@@ -187,6 +188,13 @@
 [data-pos-sale] .pos-kb.is-esc { color: var(--color-danger); }
 [data-pos-sale] .pos-kb.is-pay { background: var(--color-success); border-color: var(--color-success); color: var(--color-ink-inverse); min-width: 140px; }
 [data-pos-sale] .pos-sp { flex: 1; }
+/* ⭐ নমুনার মতো চাবির সারি এক লাইনে (১৪৪০ ও বড় পর্দায়) — ২১টা চাবি সমান ভাগে; ছোট পর্দায় আগের মতো ভাঙে (গেট ১০ ডিসেম্বর ২০২৬: ১৯২০-এ দুই লাইন) */
+@media (min-width: 1440px) {
+    [data-pos-sale] .pos-keys { flex-wrap: nowrap; gap: 4px; }
+    [data-pos-sale] .pos-keys .pos-kb { flex: 1 1 0; min-width: 0; padding: 4px 4px; font-size: 13px; white-space: nowrap; }
+    [data-pos-sale] .pos-keys .pos-kb.is-pay { flex: 1.6 1 0; min-width: 0; }
+    [data-pos-sale] .pos-keys .pos-sp { flex: 0 0 8px; }
+}
 [data-pos-sale] .pos-badge { background: var(--color-danger); color: var(--color-ink-inverse); border-radius: 999px; font-size: 11px; padding: 0 6px; margin-inline-start: 4px; }
 [data-pos-sale] :is(button, a, input, select):focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
 

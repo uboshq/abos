@@ -344,6 +344,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             }
 
             last.qty = weight;
+            last.weighed = true;
             this.weighing = false;
         },
 
@@ -693,6 +694,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     name: product.name,
                     rate: product.rate,
                     qty: step,
+                    weighed: product.qty != null && Number(product.qty) > 0,
 
                     // ছাড় শুরুতে খালি — শূন্য লিখলে ঘরটায়
                     // "0" বসে থাকত আর টাইপ করতে আগে মুছতে হত
@@ -886,9 +888,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.grossSum - this.lineSum;
         },
 
-        /** বিলের পাদটীকা — কয় সারি, মোট কয়টা */
+        /**
+         * বিলের পাদটীকা — কয় সারি, মোট কয়টা।
+         * ⛔ ওজনের সারি (১.২৫০ কেজি) পিসে যোগ হয় না — সেটা এক প্যাকেট গোনা হয়; নইলে "৩ পিস + ১.২৫ কেজি = মোট ৪.২৫" (গেট ১০ ডিসেম্বর ২০২৬)
+         */
         get pieces() {
-            return this.lines.reduce((sum, l) => sum + (Number(l.qty) || 0), 0);
+            return this.lines.reduce((sum, l) => sum + (l.weighed ? 1 : (Number(l.qty) || 0)), 0);
         },
 
         get change() {
