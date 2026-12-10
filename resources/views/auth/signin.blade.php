@@ -211,7 +211,7 @@
                 {{-- ⭐ সফটওয়্যার নিজের নামে সই করে — রঙিন ABOS লোগো + "Version x", তারিখের লাইনের সমান চওড়া; লোগো বাড়ে (মালিক, ২ ডিসেম্বর ২০২৬) --}}
                 <p class="mt-1.5 tabular-nums text-sm font-semibold text-(--color-ink)" data-release-line>
                     <span class="sig-ver" data-sig-ver>
-                        <img src="{{ asset('brand/abos-logo-lockup-transparent.png') }}" alt="ABOS" style="width: 70px">
+                        <img src="{{ asset('brand/abos-logo-lockup-transparent.png') }}" alt="ABOS" width="748" height="239" style="width: 70px">
                         <span>Version {{ \App\Core\Support\Release::padded() }}</span>
                     </span>
                 </p>
