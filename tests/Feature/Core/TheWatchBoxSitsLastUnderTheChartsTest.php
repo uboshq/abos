@@ -62,13 +62,23 @@ final class TheWatchBoxSitsLastUnderTheChartsTest extends TestCase
 
             // ⛔ জোড়া-সারির প্রথম চার্ট হারায়নি — SAP রূপে (আগের সাজ) যত চার্ট, এখানেও তত
             // ⓘ ৭ ডিসেম্বর ২০২৬ থেকে নিজের রূপে আগের চার্টগুলো বোর্ডের কার্ড হয়ে ওঠে — তাই গোনা চার্ট + কার্ড ("এক নজরে" বাদ, ওগুলো সূচক)
+            // ⓘ ১০ ডিসেম্বর ২০২৬ (Mac, ফিগার-ক্যাশের চাবিতে রূপ বসার পর): নিজের রূপে নিচের সারির চার্ট-যোগ্য তালিকাও বোর্ডে ওঠে
+            //   (মালিক, ৯ ডিসেম্বর: "বাড়তি কেবল তুলে আনা") — ক্রয়ে "দিন ধরে কেনা"; তাই সমান নয়: SAP-এর প্রতিটা চার্ট এখানেও,
+            //   আর বাড়তি কার্ড কেবল SAP পাতাতেই যার শিরোনাম আছে (তুলে আনা, বানানো নয়)। আগে সমান মিলত কেবল ক্যাশের ভুলে
+            //   (এক রূপ অন্য রূপের জমানো বোর্ড পেত)।
             $charts = fn (string $page): int => preg_match_all('/<section[^>]*data-panel[ >=]/', $page)
                 + preg_match_all('/data-viz-card="(?!kpis")/', $page);
-            $this->assertSame(
-                $charts($this->page($code, 'tiles')),
-                $charts($html),
-                "⛔ {$code}: \"নজরে রাখুন\" সরাতে গিয়ে একটা চার্ট হারিয়েছে।",
-            );
+            $titles = function (string $page): array {
+                preg_match_all('/data-viz-card="(?!kpis")[a-zA-Z0-9]+".*?<h2[^>]*>(.*?)<\/h2>/s', $page, $m);
+
+                return array_map(fn (string $t): string => html_entity_decode(trim(strip_tags($t))), $m[1]);
+            };
+            $sap = $this->page($code, 'tiles');
+            $this->assertGreaterThanOrEqual($charts($sap), $charts($html), "⛔ {$code}: \"নজরে রাখুন\" সরাতে গিয়ে একটা চার্ট হারিয়েছে।");
+            $this->assertSame([], array_values(array_diff($titles($sap), $titles($html))), "⛔ {$code}: SAP-এর চার্ট নিজের রূপের বোর্ডে নেই।");
+            foreach (array_diff($titles($html), $titles($sap)) as $extra) {
+                $this->assertStringContainsString(e($extra), $sap, "⛔ {$code}: বোর্ডের বাড়তি কার্ড \"{$extra}\" SAP পাতায় কোথাও নেই — তুলে আনা নয়, বানানো।");
+            }
         }
     }
 
