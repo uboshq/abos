@@ -59,7 +59,7 @@ final class AnAppPinOpensThePhoneTest extends TestCase
         $this->secret = $mfa->begin($this->user);
         $codes = $mfa->confirm($this->user->fresh(), Totp::codeFor($this->secret));
         $this->assertIsArray($codes);
-        $this->codes = array_values($codes);
+        $this->codes = $codes;
         $this->user = $this->user->fresh();
     }
 
