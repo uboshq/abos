@@ -257,7 +257,7 @@
                    @keydown.escape.stop="dismiss()"
                    role="combobox" aria-autocomplete="list" aria-haspopup="listbox"
                    aria-label="{{ __('core.action.search_everything') }}"
-                   aria-controls="command-hits" :aria-expanded="open"
+                   aria-controls="command-hits" aria-expanded="false" :aria-expanded="open ? 'true' : 'false'"
                    :aria-activedescendant="activeId"
                    aria-keyshortcuts="/ Control+K"
                    placeholder="{{ __('core.action.search_everything') }}"
