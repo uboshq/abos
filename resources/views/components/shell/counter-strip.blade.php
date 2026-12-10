@@ -20,7 +20,9 @@
             <span class="shrink-0 rounded-full px-3.5 py-0.5 font-extrabold" data-counter-branch>{{ $user->currentBranch->name() }}</span>
         @endif
     </span>
-    <span class="hidden truncate opacity-80 md:inline">{{ __('core.counter.billing_by', ['name' => $user?->name]) }}</span>
+    {{-- ⓘ পুরো কালি, `opacity-80` নয় — ৮০% সাদায় brand-700 জমিনে ৩.৭৪:১ ছিল (axe color-contrast, ১০ ডিসেম্বর ২০২৬); ink-inverse আর brand-700
+         জোড়াটা নিজে ৪.৫ পাশ করে (tokens.css), অস্বচ্ছতা কমিয়ে সেটা ভাঙা হচ্ছিল। রং, মাপ, জায়গা একই। --}}
+    <span class="hidden truncate md:inline">{{ __('core.counter.billing_by', ['name' => $user?->name]) }}</span>
     <span class="ms-auto flex items-center gap-2">
         <x-shell.notification-bell />
         <button type="button" data-counter-close
