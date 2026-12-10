@@ -189,7 +189,11 @@ final class SamlSignOn
                 'public_id' => (string) \Illuminate\Support\Str::uuid7(),
                 'company_id' => $companyId,
                 'assertion_id' => $assertionId,
-                'expires_at' => $notOnOrAfter !== null ? \Illuminate\Support\Carbon::createFromTimestamp($notOnOrAfter) : now()->addHours(8),
+                // ⛔ app-এর সময় অঞ্চলে — createFromTimestamp একা UTC দেয়, ঘরে UTC-র ঘড়ি লেখা হত, আর নিচের মোছা (now(), ঢাকা +৬)
+                //   সদ্য-লেখা সারিকে ৬ ঘণ্টা পুরনো ভেবে পরের ডাকেই মুছত — একই উত্তর দ্বিতীয়বার চলত (Mac, ১০ ডিসেম্বর ২০২৬; replay-র দাবি লাল)
+                'expires_at' => $notOnOrAfter !== null
+                    ? \Illuminate\Support\Carbon::createFromTimestamp($notOnOrAfter, (string) config('app.timezone'))
+                    : now()->addHours(8),
                 'created_at' => now(),
             ]);
         } catch (\Illuminate\Database\UniqueConstraintViolationException) {
