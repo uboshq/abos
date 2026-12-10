@@ -70,7 +70,7 @@ final class MeDevicesController extends Controller
             ->values()
             ->all();
 
-        $found = $this->devicesOf($user, $devices)->keyBy('device');
+        $found = collect($this->devicesOf($user, $devices))->keyBy('device');
 
         $rows = collect($devices)
             ->map(fn (string $device): ?array => $found->get($device))
@@ -115,7 +115,7 @@ final class MeDevicesController extends Controller
      */
     public function listFor(User $user): array
     {
-        return $this->devicesOf($user)
+        return collect($this->devicesOf($user))
             ->sortByDesc(fn (array $d) => $d['last_used_at']?->getTimestamp() ?? 0)
             ->map(fn (array $d): array => [
                 'id' => $d['id'], 'name' => $d['name'], 'platform' => $d['platform'],
@@ -130,7 +130,7 @@ final class MeDevicesController extends Controller
      */
     public function signOut(User $user, string $device): bool
     {
-        $found = $this->devicesOf($user)->firstWhere('id', $device);
+        $found = collect($this->devicesOf($user))->firstWhere('id', $device);
 
         if ($found === null) {
             return false;
@@ -165,10 +165,10 @@ final class MeDevicesController extends Controller
 
     /**
      * @param  list<string>|null  $only  কেবল এই deviceId-গুলো (তালিকার এক পাতা); null = সব (বের করার খোঁজ)
-     * @return Collection<int, array{id: string, device: string, name: string, platform: ?string, app_version: ?string,
+     * @return list<array{id: string, device: string, name: string, platform: ?string, app_version: ?string,
      *     pin: bool, last_used_at: ?Carbon, created_at: ?Carbon}>
      */
-    private function devicesOf(User $user, ?array $only = null): Collection
+    private function devicesOf(User $user, ?array $only = null): array
     {
         $tokens = $user->tokens()
             ->when($only !== null, fn ($q) => $q->whereIn('name', collect($only)->flatMap(fn (string $device): array => [
@@ -182,7 +182,7 @@ final class MeDevicesController extends Controller
             ->forget('');
 
         if ($byDevice->isEmpty()) {
-            return collect();
+            return [];
         }
 
         $phones = SyncDevice::query()->withoutGlobalScopes()
@@ -191,34 +191,42 @@ final class MeDevicesController extends Controller
             ->get(['device_id', 'platform', 'app_version', 'pin_hash'])
             ->keyBy('device_id');
 
-        // ⚠️ সংখ্যার মতো deviceId-কে PHP চাবিতে int বানায় — তাই এখানে আবার লেখা-রূপে
-        $rows = [];
+        // ⓘ সারির ধরন এক জায়গায় — [[deviceRow()]]-এর @return; ফেরে সাধারণ list (listFor()-এর মতো ->values()->all()), কারণ এই
+        //   Laravel-এর Collection-এর TValue invariant — Collection<int, shape> ঘোষণা হুবহু একই ধরনও মানত না (PHPStan L5, Mac ১০ ডিসেম্বর ২০২৬)
+        return $byDevice
+            ->map(fn (Collection $pair, int|string $device): array => $this->deviceRow($user, (string) $device, $pair, $phones->get((string) $device)))
+            ->values()
+            ->all();
+    }
 
-        foreach ($byDevice as $device => $pair) {
-            $device = (string) $device;
-            $id = substr(hash_hmac('sha256', $user->id.'|'.$device, (string) config('app.key')), 0, 32);
-            $phone = $phones->get($device);
+    /**
+     * এক ফোনের সারি — তার access/refresh টোকেনের জোড়া থেকে। ⚠️ সংখ্যার মতো deviceId-কে PHP চাবিতে int বানায় — তাই ডাকার আগে লেখা-রূপে।
+     *
+     * @param  Collection<int, PersonalAccessToken>  $pair
+     * @return array{id: string, device: string, name: string, platform: ?string, app_version: ?string,
+     *     pin: bool, last_used_at: ?Carbon, created_at: ?Carbon}
+     */
+    private function deviceRow(User $user, string $device, Collection $pair, ?SyncDevice $phone): array
+    {
+        $id = substr(hash_hmac('sha256', $user->id.'|'.$device, (string) config('app.key')), 0, 32);
 
-            $used = $pair->pluck('last_used_at')->filter()->max();
-            $last = $used ?? $pair->pluck('created_at')->filter()->max();
-            $first = $pair->pluck('created_at')->filter()->min();
+        $used = $pair->pluck('last_used_at')->filter()->max();
+        $last = $used ?? $pair->pluck('created_at')->filter()->max();
+        $first = $pair->pluck('created_at')->filter()->min();
 
-            $rows[] = [
-                'id' => $id,
-                'device' => $device,
-                'name' => $this->nameOf($phone?->platform, $phone?->app_version, $id),
-                'platform' => $phone?->platform,
-                'app_version' => $phone?->app_version,
-                // ⭐ অ্যাপ PIN দিয়ে খোলে (নমুনা, পর্দা ২৭: "ফোন · PIN + আঙুল"; [[AppPin]]) — কেবল হ্যাঁ/না, ছাপ কখনো নয়
-                'pin' => filled($phone?->getAttribute('pin_hash')),
-                // ⓘ কখনো ব্যবহার হয়নি (এইমাত্র ঢোকা) — তখন টোকেন বানানোর সময়, যাতে সাজানো আর "শেষ কবে" দুটোই অর্থ রাখে
-                'last_used_at' => $last instanceof Carbon ? $last : null,
-                // ⚠️ নবায়নে জোড়া নতুন হয়, তাই এটা "শেষ লগইন বা নবায়ন" — প্রথম লগইনের দিন কোথাও লেখা নেই (মাইগ্রেশন ছাড়া)
-                'created_at' => $first instanceof Carbon ? $first : null,
-            ];
-        }
-
-        return collect($rows);
+        return [
+            'id' => $id,
+            'device' => $device,
+            'name' => $this->nameOf($phone?->platform, $phone?->app_version, $id),
+            'platform' => $phone?->platform,
+            'app_version' => $phone?->app_version,
+            // ⭐ অ্যাপ PIN দিয়ে খোলে (নমুনা, পর্দা ২৭: "ফোন · PIN + আঙুল"; [[AppPin]]) — কেবল হ্যাঁ/না, ছাপ কখনো নয়
+            'pin' => filled($phone?->getAttribute('pin_hash')),
+            // ⓘ কখনো ব্যবহার হয়নি (এইমাত্র ঢোকা) — তখন টোকেন বানানোর সময়, যাতে সাজানো আর "শেষ কবে" দুটোই অর্থ রাখে
+            'last_used_at' => $last instanceof Carbon ? $last : null,
+            // ⚠️ নবায়নে জোড়া নতুন হয়, তাই এটা "শেষ লগইন বা নবায়ন" — প্রথম লগইনের দিন কোথাও লেখা নেই (মাইগ্রেশন ছাড়া)
+            'created_at' => $first instanceof Carbon ? $first : null,
+        ];
     }
 
     private function deviceIn(string $name): ?string

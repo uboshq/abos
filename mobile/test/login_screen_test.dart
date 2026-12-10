@@ -97,6 +97,10 @@ void main() {
     await tester.pumpWidget(screen(hour: 14));
     await tester.pumpAndSettle();
 
+    // ⓘ the four sign-in icons now always stand under the button (owner, 9 Dec 2026), so on the 800×600 test
+    // screen the footer is below the fold — scroll to it as a person would
+    await tester.ensureVisible(find.text('English'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
 

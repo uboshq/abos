@@ -687,7 +687,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               LayoutBuilder(
                 builder: (context, box) {
                   // ঘর ৫২×৪৪, ফাঁক ৮ (ফোনের নমুনা, ৯ ডিসেম্বর); সরু পর্দায় সমান করে ছোট হয়, দ্বিতীয় সারিতে নামে না
-                  final ways = _ways;
+                  const ways = _ways;
                   final count = ways.length;
                   final cell = math.max(0.0, math.min(52.0, (box.maxWidth - 8 * (count - 1)) / count));
                   return Row(
