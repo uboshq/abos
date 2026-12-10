@@ -152,6 +152,16 @@ return [
         'per_day_ph' => 'e.g. 50…',
         'brands' => 'Only these brands',
     ],
+    // ⭐ News when a depot withdraws its consent (sample v6 screen 24)
+    'withdrawn_mail' => [
+        'subject' => ':distributor stopped sending data',
+        'what' => ':distributor withdrew its consent on the ":key" connection at :at.',
+        'by' => 'Consent had been given by: :by',
+        'before_granted' => 'The key was live; nothing more will come through it from now on.',
+        'before_pending' => 'The depot never said yes — it said no to the request.',
+        'kept' => 'What came before stays in the reports as it was. To start again, make a new key and send the depot a new consent link.',
+        'open' => 'Open API and integration',
+    ],
     'consent' => [
         'title' => 'Permission to share data',
         'lead' => ':company wants to receive sales data from your depot software. See below exactly what is asked.',

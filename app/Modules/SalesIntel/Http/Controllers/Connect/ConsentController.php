@@ -8,6 +8,7 @@ use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Modules\MasterData\Models\Brand;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
+use App\Modules\SalesIntel\Services\Connect\WithdrawalNews;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -56,7 +57,10 @@ final class ConsentController
                 + ($given === $asked ? [] : ['scopes' => $given, 'asked_scopes' => $asked]))->save();
         } else {
             abort_unless(in_array($key->consent, ['pending', 'granted'], true), 409);
+            $before = (string) $key->consent;
             $key->forceFill(['consent' => 'withdrawn', 'withdrawn_at' => now()])->save();
+            // ⭐ বন্ধ করলে NSM খবর পান (পর্দা ২৪) — মেইলের ভুলে ডিপোর "বন্ধ" আটকায় না ([[WithdrawalNews]])
+            app(WithdrawalNews::class)->send($key, $before);
         }
 
         return redirect()->route('sales_intel.consent.show', ['token' => $token])

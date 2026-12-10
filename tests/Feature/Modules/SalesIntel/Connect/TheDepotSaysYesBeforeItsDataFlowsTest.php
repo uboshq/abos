@@ -14,8 +14,12 @@ use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use App\Modules\SalesIntel\Models\Distributor;
 use App\Modules\SalesIntel\Models\Entry;
 use App\Modules\SalesIntel\Models\GeoUnit;
+use App\Modules\SalesIntel\Models\TeamMember;
+use App\Modules\SalesIntel\Notifications\DepotWithdrewMail;
+use App\Modules\SalesIntel\Services\Connect\WithdrawalNews;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -216,6 +220,37 @@ final class TheDepotSaysYesBeforeItsDataFlowsTest extends TestCase
         $key->refresh();
         $this->assertSame(['read', 'secondary'], $key->scopes);
         $this->assertNull($key->asked_scopes);
+    }
+
+    /** ⭐ বন্ধ করলে NSM খবর পান (নমুনা v6-এর পর্দা ২৪, ১০ ডিসেম্বর ২০২৬) */
+    public function test_a_withdrawal_tells_the_key_maker_and_the_nsm_but_not_an_sr(): void
+    {
+        Notification::fake();
+        $company = (int) CompanyContext::id();
+        $person = function (string $email, string $position) use ($company): User {
+            $user = User::factory()->create(['email' => $email, 'is_active' => true]);
+            $user->companies()->attach($company, ['is_active' => true]);
+            TeamMember::query()->create(['code' => strtoupper($position).'-'.$user->id, 'name' => $email, 'position' => $position, 'user_id' => $user->id]);
+
+            return $user;
+        };
+        $nsm = $person('nsm@abos.test', 'nsm');
+        $sr = $person('sr@abos.test', 'sr');
+        $gone = $person('gone@abos.test', 'nsm');
+        $gone->forceFill(['is_active' => false])->save();
+
+        [$key, , $consent] = $this->makeKey();
+        auth()->logout();
+        $this->yes($consent)->assertRedirect();
+        $this->post(route('sales_intel.consent.answer', ['token' => $consent]), ['answer' => 'stop'])->assertRedirect();
+
+        $this->assertSame('withdrawn', $key->fresh()->consent);
+        Notification::assertSentTo($this->owner, DepotWithdrewMail::class);
+        Notification::assertSentTo($nsm, DepotWithdrewMail::class);
+        Notification::assertNotSentTo($sr, DepotWithdrewMail::class);
+        Notification::assertNotSentTo($gone, DepotWithdrewMail::class);
+        Notification::assertCount(2);
+        $this->assertSame([$this->owner->id, $nsm->id], app(WithdrawalNews::class)->recipients($key->fresh()), '⛔ একজন দুবার পেলেন, বা ভুল মানুষ পেলেন');
     }
 
     public function test_a_stranger_cannot_make_a_new_consent_link(): void
