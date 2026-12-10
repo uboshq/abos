@@ -324,6 +324,24 @@ final class AnOfficeSignsInWithSamlTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_the_administrator_gets_a_message_not_an_error_page_for_a_wrong_certificate(): void
+    {
+        SsoApp::query()->delete();
+        $this->actingAs($this->user);
+        $this->user->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate('system_admin.settings.manage'));
+        $form = ['protocol' => SsoApp::PROTOCOL_SAML, 'saml_entity' => self::ENTITY, 'saml_sso_url' => self::SSO_URL, 'saml_email_attr' => 'email'];
+
+        // ⛔ ভুল সনদে openssl সতর্ক করে — ঘরের পাশে বার্তা, পাতা 500 নয় (Mac-এর ছবি তোলা, ১০ ডিসেম্বর ২০২৬)
+        $this->from(route('system_admin.login-ways'))
+            ->put(route('system_admin.login-ways.sso', SsoApp::OIDC), [SsoApp::OIDC => $form + ['saml_cert' => 'not a certificate']])
+            ->assertRedirect(route('system_admin.login-ways'))->assertSessionHasErrors(SsoApp::OIDC.'.saml_cert');
+        $this->assertSame(0, SsoApp::query()->count(), 'ভুল সনদে কিছু বসে না');
+
+        $this->put(route('system_admin.login-ways.sso', SsoApp::OIDC), [SsoApp::OIDC => $form + ['saml_cert' => self::idp()['cert']]])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(1, SsoApp::query()->where('protocol', SsoApp::PROTOCOL_SAML)->count(), 'ঠিক সনদে বসে');
+    }
+
     public function test_the_doors_are_shut_when_the_company_has_no_saml(): void
     {
         SsoApp::query()->where('company_id', $this->company->id)->update(['protocol' => SsoApp::PROTOCOL_OIDC]);

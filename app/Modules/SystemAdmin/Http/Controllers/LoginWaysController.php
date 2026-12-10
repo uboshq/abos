@@ -131,7 +131,9 @@ final class LoginWaysController extends Controller implements HasMiddleware
             $provider.'.saml_entity' => [$saml ? 'required' : 'nullable', 'string', 'max:255', 'regex:/^\S+$/'],
             $provider.'.saml_sso_url' => [$saml ? 'required' : 'nullable', 'string', 'max:500', 'url:https', 'starts_with:https://'],
             $provider.'.saml_cert' => [$saml ? 'required' : 'nullable', 'string', 'max:20000',
-                fn (string $attr, mixed $v, \Closure $fail) => $v === null || $v === '' || openssl_x509_read("-----BEGIN CERTIFICATE-----\n"
+                // ⛔ `@` — ভুল সনদে openssl_x509_read সতর্কবার্তা দেয়, Laravel সেটাকে ErrorException বানায়: ঘরে ভুল লেখা দিলে ফর্মের
+                //   ভুল-বার্তার বদলে পাতা 500 দিত (Mac-এর ছবি তোলার পরীক্ষা, ১০ ডিসেম্বর ২০২৬)। false-টাই আমাদের উত্তর।
+                fn (string $attr, mixed $v, \Closure $fail) => $v === null || $v === '' || @openssl_x509_read("-----BEGIN CERTIFICATE-----\n"
                     .chunk_split(\App\Core\Security\SamlSignOn::certBody((string) $v), 64, "\n").'-----END CERTIFICATE-----') !== false
                     ? null : $fail(__('system_admin::security.saml_cert_hint'))],
             $provider.'.saml_email_attr' => ['nullable', 'string', 'max:191', 'regex:/^\S+$/'],

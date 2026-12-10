@@ -69,7 +69,7 @@ final class SamlSignOn
 
         $request = (string) $auth->getLastRequestID();
 
-        return is_string($url) && $request !== '' ? ['url' => $url, 'request' => $request] : null;
+        return $url !== '' && $request !== '' ?['url' => $url, 'request' => $request] : null;
     }
 
     /** SP মেটাডেটা — IdP-তে বসানোর জন্য (entity ID, ACS, NameID) */
@@ -167,7 +167,8 @@ final class SamlSignOn
             return null;
         }
 
-        if (! $this->remember($companyId, $assertion, is_int($until) ? $until : null)) {
+        // ⓘ php-saml লেখে int, কিন্তু SubjectConfirmationData-য় NotOnOrAfter না থাকলে আসলে null — `> 0` দুটোই সামলায় (null > 0 মিথ্যা)
+        if (! $this->remember($companyId, $assertion, $until > 0 ? $until : null)) {
             Log::warning('saml answer refused', ['company' => $companyId, 'why' => 'replay']);
 
             return null;
