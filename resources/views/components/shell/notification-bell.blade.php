@@ -58,9 +58,11 @@
             :aria-expanded="open.toString()"
             class="relative flex size-(--spacing-touch) items-center justify-center rounded-(--radius-field)
                    text-(--color-ink-muted) transition-colors hover:bg-(--color-surface-hover)"
-            title="{{ __('core.notice.title') }}"
-            aria-label="{{ __('core.notice.title') }}{{ $total > 0 ? ' ('.$total.')' : '' }}"
-            :aria-label="label()">
+            title="{{ __('core.notice.title') }}">
+        {{-- ⛔ নাম আর aria-label-এ নয় (axe label-content-name-mismatch, WCAG 2.5.3; ১০ ডিসেম্বর ২০২৬) — নাম = এই sr-only লেখা +
+             চোখে পড়া সংখ্যার ব্যাজ ("নজরে আনার মতো 3")। আগের `:aria-label="label()"` সংখ্যাটা Alpine-এর হাতে আলাদা করে বসাত, তাই
+             ব্যাজ আর নাম আলাদা হতে পারত; এখন দুটো একই লেখা, স্ক্রিপ্ট ছাড়াও। শূন্যে ব্যাজ লুকানো, নাম কেবল "নজরে আনার মতো"। --}}
+        <span class="sr-only">{{ __('core.notice.title') }}</span>
         {{-- ঘণ্টাটা আঁকা, ইমোজি নয়।
 
              আগে এখানে ইমোজি ছিল, যুক্তি ছিল "ubos-dms-এও তাই, তাই দুই

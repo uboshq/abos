@@ -62,6 +62,10 @@
 @endphp
 
 {{-- ⓘ min-w-0 আর বোতামের max-w-full — ৩৭৫px-এ নামটা কেটে "…" হয়, পাশের "＋ তৈরি" বোতামের নিচে গড়িয়ে পড়ে না (লাইভ-পরখ, ২১ অক্টোবর ২০২৬) --}}
+{{-- ⛔ বোতামে আর aria-label নেই (axe label-content-name-mismatch, WCAG 2.5.3 Label in Name; ১০ ডিসেম্বর ২০২৬)।
+     আগে নাম ছিল কেবল "কোম্পানি বদলান", অথচ চোখে পড়ে "ট্রেড ডিপো · প্রধান ময়মনসিংহ" — মুখে বলা নামে বোতামটা ধরা যেত না।
+     এখন নাম = চোখে পড়া লেখা + নিচের sr-only "কোম্পানি বদলান"; যে রূপ শাখাটা লুকায় (Material ≤১২৮০px), সেখানে নামেও থাকে না —
+     নাম আর দেখা লেখা কখনো আলাদা হয় না। দেখতে কিছুই বদলায়নি। --}}
 <div x-data="{ open: false }" class="relative min-w-0" data-company-branch
      @open-company-switcher.window="open = true">
     <button type="button"
@@ -69,7 +73,6 @@
             @keydown.escape.window="open = false"
             :aria-expanded="open"
             aria-haspopup="menu"
-            aria-label="{{ __('core.company.switch') }}"
             @class([
                 'flex min-h-(--spacing-touch) min-w-0 max-w-full items-center gap-2 rounded-(--radius-field) px-2 transition-colors',
                 'max-sm:hidden' => $besideMark,
@@ -122,6 +125,8 @@
         </span>
 
         @if ($canSwitch)
+            {{-- ⓘ নামের শেষ অংশ — কেবল পর্দা-পাঠকে; বদলানো না গেলে (বোতাম disabled) এই কথাও নেই --}}
+            <span class="sr-only">, {{ __('core.company.switch') }}</span>
             {{-- দুই দিকের তীর, নিচের ক্যারেট নয়: ক্যারেট বলে "আরও আছে",
                  এটা বলে "বদলানো যায়" — আর কাজটা বদলানোই। --}}
             <svg viewBox="0 0 24 24" class="size-5 shrink-0 fill-(--color-ink-muted)" aria-hidden="true">
