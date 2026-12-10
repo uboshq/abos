@@ -164,10 +164,12 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
         ]))->assertOk()->json();
         $this->assertSame(0, bccomp((string) $found['lines'][0], '45', 4), '⛔ কুপনের ছাড় 450-এর 10% = 45 নয়');
 
-        $this->getJson(route('sales.pos.coupon', [
+        // ⓘ বার্তায় কোড আর পণ্যের নাম — ক্যাশিয়ার জানেন কোন সারিতে খাটেনি (Infection 37ba25ccd: CounterOffers:138 ArrayItem)
+        $refused = $this->getJson(route('sales.pos.coupon', [
             'code' => 'NOPE',
             'lines' => [['product_id' => $this->product->id, 'qty' => '3', 'rate' => '150']],
-        ]))->assertStatus(422);
+        ]))->assertStatus(422)->json('errors.coupon.0');
+        $this->assertSame(__('sales::offers.coupon_not_here', ['code' => 'NOPE', 'product' => $this->product->name()]), $refused);
     }
 
     /** ⭐ কুপন বিলের সারিতে: হাতে 450 − 45 = 405; ব্যবহার লেখা; একবারের কুপন দ্বিতীয় বিলে খাটে না */
