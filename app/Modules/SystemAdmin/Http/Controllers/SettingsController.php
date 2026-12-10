@@ -304,7 +304,7 @@ class SettingsController extends Controller implements HasMiddleware
             fn (array $d) => ! ($d['menu'] ?? false)
                 && ! isset($d['owned_by'])
                 && ! in_array(
-                    $d['group'] ?? 'general',
+                    $d['group'], // ⓘ ফাঁকা থাকলে [[SettingsService::definitions()]] আগেই 'general' দিয়ে ভরে
                     [self::OWNED_BY_CONTROL_PANEL, self::OWNED_BY_PRINT_SCREEN, InvoiceInfoController::GROUP],
                     true,
                 ),
