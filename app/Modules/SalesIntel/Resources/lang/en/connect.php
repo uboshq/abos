@@ -176,6 +176,10 @@ return [
         'done_stop' => 'Stopped — this key no longer works.',
         'granted_by' => ':name gave permission on :at.',
         'withdrawn_at' => 'Stopped on :at.',
+        'pick' => 'What you will give',
+        'pick_help' => 'Untick what you do not want to give. You can give less than asked, never more; at least one is needed.',
+        'less_short' => '(the depot gave less than asked)',
+        'less_than_asked' => 'The company asked for: :asked. The depot said yes to less.',
         'column' => 'Depot consent',
     ],
 

@@ -10,6 +10,7 @@ use App\Modules\MasterData\Models\Brand;
 use App\Modules\SalesIntel\Models\Connect\ApiKey;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -17,6 +18,8 @@ use Illuminate\View\View;
  *
  * ⓘ খোলেন ডিপোর মালিক, লগইন ছাড়া। দেখেন: কোন কোম্পানি, কোন ডিস্ট্রিবিউটরের নামে, কী কী পাঠানো/পড়া, কবে থেকে, কোন ব্র্যান্ড,
  *   দিনে কতবার। নাম আর ফোন লিখে, ঘরে টিক দিয়ে "হ্যাঁ" — তবে চাবি চলে। একই লিংকে যেকোনো সময় "বন্ধ করুন"।
+ * ⭐ কিছু বাদ দিয়ে হ্যাঁ (পর্দা ২৪, ১০ ডিসেম্বর ২০২৬): চাওয়া প্রতিটা জিনিসের পাশে টিক; টিক তুলে দিলে চাবির `scopes` কমে,
+ *   কোম্পানি যা চেয়েছিল তা `asked_scopes`-এ থাকে। বেশি দেওয়ার কোনো পথ নেই — চাওয়ার বাইরের নাম এলে পুরো উত্তর ফেরে।
  * ⛔ খুললেই কিছু বদলায় না — কেবল বোতামে (মেইল/চ্যাট প্রোগ্রাম আগে থেকে লিংক খুলে দেখে)।
  * ⛔ বন্ধ = শেষ: আবার চালু করতে কোম্পানিকে নতুন চাবি বানাতে হয়, ডিপো আবার নতুন লিংকে "হ্যাঁ" দেয় — প্রমাণ মুছে যায় না।
  * ⓘ মরা বা অজানা টোকেনে ৪০৪ — "মেয়াদ শেষ" বলা হয় না, কারণ ওটাও একটা খবর।
@@ -37,12 +40,20 @@ final class ConsentController
 
         if ($answer === 'yes') {
             abort_unless($key->consent === 'pending' && $key->revoked_at === null, 409);
+            $asked = array_values((array) $key->scopes);
             $data = $request->validate([
                 'name' => ['required', 'string', 'min:3', 'max:120'],
                 'phone' => ['required', 'string', 'regex:/^[0-9+\-\s]{7,20}$/'],
                 'agree' => ['accepted'],
+                // ⭐ কিছু বাদ দিয়ে হ্যাঁ — যা চাওয়া হয়েছে তার ভিতর থেকেই, অন্তত একটা; চাওয়ার বাইরের কিছু এলে পুরো উত্তর ফেরে
+                // ⓘ পাতার ফর্ম সবসময় `pick` পাঠায় — তখন সব টিক তুলে দিলে ফেরে (কিছুই না দিয়ে "হ্যাঁ" হয় না); `pick` ছাড়া = সবটায় হ্যাঁ
+                'pick' => ['sometimes', 'accepted'],
+                'scopes' => ['required_with:pick', 'array', 'min:1'],
+                'scopes.*' => ['string', 'distinct', Rule::in($asked)],
             ]);
-            $key->forceFill(['consent' => 'granted', 'consent_name' => $data['name'], 'consent_phone' => trim($data['phone']), 'consented_at' => now()])->save();
+            $given = array_key_exists('scopes', $data) ? self::given($asked, (array) $data['scopes']) : $asked;
+            $key->forceFill(['consent' => 'granted', 'consent_name' => $data['name'], 'consent_phone' => trim($data['phone']), 'consented_at' => now()]
+                + ($given === $asked ? [] : ['scopes' => $given, 'asked_scopes' => $asked]))->save();
         } else {
             abort_unless(in_array($key->consent, ['pending', 'granted'], true), 409);
             $key->forceFill(['consent' => 'withdrawn', 'withdrawn_at' => now()])->save();
@@ -50,6 +61,20 @@ final class ConsentController
 
         return redirect()->route('sales_intel.consent.show', ['token' => $token])
             ->with('saved', __('sales_intel::connect.consent.done_'.$answer));
+    }
+
+    /**
+     * ⭐ ডিপো যা দিল — চাওয়ার ক্রমে, চাওয়ার ভিতরের কেবল (কম হতে পারে, বেশি কখনো নয়)।
+     *
+     * @param  list<string>  $asked
+     * @param  array<int, mixed>  $ticked
+     * @return list<string>
+     */
+    public static function given(array $asked, array $ticked): array
+    {
+        $ticked = array_map('strval', array_filter($ticked, 'is_scalar'));
+
+        return array_values(array_filter($asked, fn (string $s) => in_array($s, $ticked, true)));
     }
 
     private function key(string $token): ApiKey
