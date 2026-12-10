@@ -83,6 +83,22 @@ final class CodesAreMatchedInExcelOrByANewSrTest extends TestCase
         ]);
     }
 
+    /**
+     * ⛔ পণ্যের ট্যাব খোলে, আর বাছার তালিকায় "কোড · নাম" — পণ্যের নাম কলামে নয়, `name()` মেথডে, আর আগে পাতাটা ৫০০ দিত
+     *   (ডেমো gate, ১০ ডিসেম্বর ২০২৬: "Product::name must return a relationship instance")।
+     */
+    public function test_the_product_tab_opens_and_names_each_product(): void
+    {
+        [$key] = $this->key();
+
+        $this->get(route('sales_intel.connect.codes', ['key' => $key->id, 'tab' => 'product']))->assertOk();
+
+        // ⓘ তালিকা আঁকা হয় কেবল অচেনা কোডের সারিতে — নামের নিয়মটা তাই সরাসরি: কলাম নেই, তাই মডেলের নিজের name()
+        $nameOf = new \ReflectionMethod(\App\Modules\SalesIntel\Http\Controllers\Connect\CodeMapController::class, 'nameOf');
+        $this->assertSame($this->product->name(), $nameOf->invoke(null, $this->product), '⛔ পণ্যের নাম "কোড · নাম"-এ আসে না');
+        $this->assertNotSame('', $this->product->name(), 'দাবি অন্ধ — পণ্যের নাম খালি');
+    }
+
     public function test_the_sheet_lists_every_code_with_the_suggestion_filled_in(): void
     {
         [$key, $token] = $this->key();
