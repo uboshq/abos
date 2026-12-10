@@ -245,7 +245,7 @@
                             <input id="user-invite-link" readonly value="{{ $inviteLink }}" translate="no" spellcheck="false" autocomplete="off"
                                    class="h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 font-mono text-sm min-w-0">
                             <button type="button" x-data="copyField" @click="copy" data-copy-from="user-invite-link"
-                                    class="inline-flex min-h-(--spacing-touch) shrink-0 items-center rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white hover:bg-(--color-brand-700)">
+                                    class="inline-flex min-h-(--spacing-touch) shrink-0 items-center rounded-(--radius-field) bg-(--color-brand-500) px-4 text-sm font-semibold text-(--color-brand-ink) hover:bg-(--color-brand-600)">
                                 <span x-show="! copied">{{ __('system_admin::message.invite_copy') }}</span>
                                 <span x-show="copied" x-cloak role="status">{{ __('system_admin::message.invite_copied') }}</span>
                             </button>
@@ -256,7 +256,7 @@
 
                 <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
                     <button type="submit" form="user-invite-make"
-                            class="inline-flex min-h-(--spacing-touch) items-center rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white hover:bg-(--color-brand-700)">
+                            class="inline-flex min-h-(--spacing-touch) items-center rounded-(--radius-field) bg-(--color-brand-500) px-4 text-sm font-semibold text-(--color-brand-ink) hover:bg-(--color-brand-600)">
                         {{ $inviteState === 'open' ? __('system_admin::message.invite_make_again') : __('system_admin::message.invite_make') }}
                     </button>
 
