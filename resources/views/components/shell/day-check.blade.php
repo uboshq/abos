@@ -97,8 +97,16 @@
 @endphp
 
 @if ($show)
-    <div class="pointer-events-none fixed inset-x-0 top-[14vh] z-40 flex justify-center px-4 print-hide" data-day-popup>
-        <section role="dialog" aria-labelledby="day-popup-title"
+    {{-- ⭐ স্থানীয় <dialog open>, অ-মোডাল (WCAG 2.4.11 Focus Not Obscured; সমন্বয়কের সিদ্ধান্ত a2, ১০ ডিসেম্বর ২০২৬)।
+         ⛔ showModal() নয় — মালিকের লেখা নিয়ম "পর্দা ঢাকে না, পেছনের পাতা চলতেই থাকে" (উপরে); মোডাল হলে পুরো পাতা অচল হত।
+         ⓘ Esc চাপলে পাতার যেকোনো জায়গা থেকে পপআপটা সরে যায়, ফোকাস যেখানে ছিল সেখানেই থাকে (নিচের স্ক্রিপ্ট) — তাই পপআপের
+           নিচে ঢাকা পড়া ফোকাস ফোকাস না সরিয়েই দেখা যায়। কেবল এই পাতার জন্য; পরের পাতায় আবার আসে (✕/"পরে মনে করাবেন" ফর্ম আগের মতো)।
+         ⓘ inline style: ব্রাউজারের আর app.css-এর `dialog {…}` (পাড়, জমিন, ৫৬০px চওড়া, ১৮px ভেতর-ফাঁক) মোছা — দেখতে আগের <div>-এর মতোই।
+         ⓘ রূপগুলোর CSS `[data-day-popup] > section` ধরে, তাই data-day-popup এখন dialog-এ আর section তার ঠিক নিচে, আগের মতো। --}}
+    <dialog open aria-labelledby="day-popup-title" data-day-popup
+            class="pointer-events-none fixed inset-x-0 top-[14vh] z-40 flex justify-center px-4 print-hide"
+            style="margin: 0; padding-block: 0; border: 0; border-radius: 0; background: transparent; color: inherit; width: auto; max-width: none; height: auto; max-height: none; overflow: visible;">
+        <section
                  class="pointer-events-auto w-full max-w-xl overflow-hidden rounded-(--radius-card) border border-(--color-warning) bg-(--color-surface-card) shadow-xl">
             <div data-day-popup-head class="flex items-center gap-2 border-b border-(--color-border) bg-(--color-badge-warning-bg) px-4 py-2">
                 <x-ui.icon name="alert-triangle" :size="18" class="shrink-0 text-(--color-warning-hover)" />
@@ -208,5 +216,24 @@
                 @endif
             </div>
         </section>
-    </div>
+    </dialog>
+    {{-- ⓘ Esc → পপআপ সরে যায়, ফোকাস নড়ে না (অন্য কেউ Esc আগেই ধরে থাকলে — মেনু বন্ধ ইত্যাদি — `defaultPrevented`, তখন নয়)।
+         ফোকাস পপআপের ভিতরেই থাকলে পাতার মূল অংশে ফেরে, হারিয়ে যায় না। স্ক্রিপ্ট না চললে পপআপ আগের মতোই, ফর্মগুলো কাজ করে। --}}
+    <script @nonce>
+        (() => {
+            document.addEventListener('keydown', (event) => {
+                if (event.key !== 'Escape' || event.defaultPrevented) { return; }
+                const popup = document.querySelector('dialog[data-day-popup]');
+                if (! popup || ! popup.open) { return; }
+                const inside = popup.contains(document.activeElement);
+                popup.close();
+                popup.hidden = true;
+                if (inside) {
+                    const main = document.getElementById('main') || document.body;
+                    if (! main.hasAttribute('tabindex')) { main.setAttribute('tabindex', '-1'); }
+                    main.focus({ preventScroll: true });
+                }
+            });
+        })();
+    </script>
 @endif
