@@ -880,6 +880,9 @@ final class MasterListService implements ProvisionsCompany
             ['RTGS', 'RTGS', 'RTGS', ['applies_to' => 'bank']],
             ['DEPOSIT', 'Cash / Cheque deposit', 'নগদ / চেক জমা', ['applies_to' => 'bank']],
             ['PO_DD', 'Pay Order / Demand Draft', 'পে-অর্ডার / ডিমান্ড ড্রাফট', ['applies_to' => 'bank']],
+            // ⭐ মালিক, ১২ ডিসেম্বর ২০২৬: বাংলা QR আলাদা উপায় নয়, টাকা কীভাবে এল তার একটা — ব্যাংক আর MFS দুই হিসাবেই
+            ['BANGLA_QR', 'Bangla QR', 'বাংলা QR', ['applies_to' => null]],
+            ['PAY_BILL', 'Pay bill / Merchant pay', 'পে-বিল / সরাসরি', ['applies_to' => 'mfs']],
         ]);
 
         /*

@@ -18,6 +18,7 @@ use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\MasterData\Models\PaymentMethod;
+use App\Modules\MasterData\Models\TransferMode;
 use App\Modules\MasterData\Services\MethodFitsAccount;
 use App\Modules\Sales\Metrics\SalesMetrics;
 use App\Modules\Sales\Models\SalesInvoice;
@@ -629,6 +630,7 @@ final class PosService
                 $method,
                 $reference,
                 (string) ($data['trx_date'] ?? $invoice->trx_date?->toDateString() ?? now()->toDateString()),
+                $part['mode'],
             ));
         }
     }
@@ -648,6 +650,7 @@ final class PosService
         ?PaymentMethod $method,
         ?string $reference,
         string $trxDate,
+        ?int $transferModeId = null,
     ): Voucher {
         // ⛔ খাত কোড ধরে, মানে ধরেই — না পেলে থামা ([[StandardChart::accountFor()]])
         $receivable = StandardChart::accountFor(StandardChart::RECEIVABLE);
@@ -663,6 +666,8 @@ final class PosService
                 'party_id' => $customer->id,
                 'instrument' => $this->instrumentOf($method, $moneyAccount),
                 'instrument_no' => $reference,
+                // ⭐ কীভাবে এল — পে-বিল, বাংলা QR, ব্যাংক ট্রান্সফার (মালিক, ১২ ডিসেম্বর ২০২৬; [[transferMode()]])
+                'transfer_mode_id' => $transferModeId,
                 'narration' => $narration,
                 'against_type' => SalesInvoice::drillSourceType(),
                 'against_id' => $invoice->id,
@@ -908,17 +913,20 @@ final class PosService
      * দেওয়ার কিছু নেই।
      *
      * @param  array<string, mixed>  $data
-     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string}>
+     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int}>
      */
     private function split(array $data, string $applied): array
     {
         $payments = $data['payments'] ?? null;
 
         if (! is_array($payments) || $payments === []) {
+            $method = $this->paymentMethod($data['payment_method_id'] ?? null);
+
             return [[
-                'method' => $this->paymentMethod($data['payment_method_id'] ?? null),
+                'method' => $method,
                 'amount' => $applied,
                 'reference' => $data['reference'] ?? null,
+                'mode' => $this->transferMode($data['transfer_mode_id'] ?? null, $method, 'transfer_mode_id'),
             ]];
         }
 
@@ -934,10 +942,13 @@ final class PosService
                 continue;
             }
 
+            $method = $this->paymentMethod($payment['payment_method_id'] ?? null);
+
             $parts[] = [
-                'method' => $this->paymentMethod($payment['payment_method_id'] ?? null),
+                'method' => $method,
                 'amount' => $amount,
                 'reference' => $payment['reference'] ?? null,
+                'mode' => $this->transferMode($payment['transfer_mode_id'] ?? null, $method, 'payments'),
             ];
 
             $paid = bcadd($paid, $amount, 4);
@@ -977,8 +988,8 @@ final class PosService
     /**
      * ফেরতটা নগদের ভাগ থেকে কেটে নেওয়া।
      *
-     * @param  list<array{method: ?PaymentMethod, amount: string, reference: ?string}>  $parts
-     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string}>
+     * @param  list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int}>  $parts
+     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int}>
      */
     private function takeChangeFromCash(array $parts, string $change): array
     {
@@ -1136,6 +1147,40 @@ final class PosService
      * নিষ্ক্রিয় উপায় বাছা যায় না: কেউ "কার্ড" বন্ধ করে দিলে সেটা আর
      * নতুন বিক্রয়ে আসা উচিত নয়, অথচ পুরনো বিক্রয়গুলোয় থেকে যায়।
      */
+    /**
+     * ⭐ টাকা কীভাবে এল — পে-বিল/সরাসরি, বাংলা QR, না ব্যাংক ট্রান্সফার (মালিক, ১২ ডিসেম্বর ২০২৬: "প্রত্যেকটা অ্যাকাউন্টে এই
+     *   দুইটা জিনিস দিলেই তো হয়ে যায়")। হিসাব একবারই (পদ্ধতি), পথটা কেবল টাকার সাথে লেখা।
+     *
+     * ⛔ নগদে কোনো পথ নেই — ড্রয়ারের টাকা "বাংলা QR-এ এল" লেখা থাকলে দিনশেষের মেলানো ভুল বলত।
+     * ⛔ পথের ধরন বাঁধা থাকলে (`applies_to`) হিসাবের ধরনের সাথে মিলতে হবে — ব্যাংকের হিসাবে "পে-বিল" নেই, বিকাশে "RTGS" নেই।
+     * ⓘ না বলা = জানা নেই (null), আগের মতো।
+     */
+    private function transferMode(mixed $id, ?PaymentMethod $method, string $field): ?int
+    {
+        if (! filled($id)) {
+            return null;
+        }
+
+        $mode = TransferMode::query()->active()->find((int) $id);
+
+        if ($mode === null) {
+            throw ValidationException::withMessages([$field => __('sales::validation.unknown_transfer_mode')]);
+        }
+
+        if ($method === null || $method->isCashKind()) {
+            throw ValidationException::withMessages([$field => __('sales::validation.transfer_mode_not_for_cash')]);
+        }
+
+        if (filled($mode->applies_to) && $mode->applies_to !== $method->kind) {
+            throw ValidationException::withMessages([$field => __('sales::validation.transfer_mode_not_for_kind', [
+                'mode' => $mode->name(),
+                'method' => $method->name(),
+            ])]);
+        }
+
+        return (int) $mode->id;
+    }
+
     private function paymentMethod(mixed $id): ?PaymentMethod
     {
         if (blank($id)) {

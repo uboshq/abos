@@ -418,6 +418,9 @@ class PosController extends Controller implements HasMiddleware
                 Rule::exists('mdm_payment_methods', 'id')->where('company_id', $companyId)],
             'payments.*.amount' => ['nullable', 'numeric', 'min:0'],
             'payments.*.reference' => ['nullable', 'string', 'max:100'],
+            // ⭐ কীভাবে এল — পে-বিল, বাংলা QR, ব্যাংক ট্রান্সফার (মালিক, ১২ ডিসেম্বর ২০২৬); ধরন আর নগদের পাহারা সেবায়
+            'payments.*.transfer_mode_id' => ['nullable', 'integer'],
+            'transfer_mode_id' => ['nullable', 'integer'],
 
             // ⭐ কাউন্টারে বাতিল করা সারি, কারণসহ — বিলের অডিটে বসে ([[self::logVoided()]]; নমুনার "বাতিল 11:39 · কারণ")
             'voided' => ['nullable', 'array', 'max:200'],
