@@ -20,4 +20,6 @@ return [
 
     // ডিলারের কমিশন — কোম্পানির কাছে দাবি
     'commission' => 'Commission claim',
+    'exchange' => 'Old phone taken in exchange',
+    'buy_back' => 'Old phone bought',
 ];
