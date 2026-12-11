@@ -127,6 +127,9 @@ describe('price check and stock look (Ctrl+P / F11) add nothing to the bill', ()
 describe('a price from the books shows two places, never a changed value', () => {
     it('drops only the zeros past two places', () => {
         const c = pos([], 0, [], true, [], false)
+        // ⓘ add() খোঁজার ঘরে ফোকাস ফেরায় — Alpine নেই, তাই এখানে বসানো (অন্য পরীক্ষার মতোই)
+        c.$nextTick = (fn) => fn()
+        c.$refs = { search: { focus: () => {} } }
 
         c.add({ id: 1, name: 'Atta', rate: '110.0000' })
         c.add({ id: 2, name: 'Oil', rate: '42.5000' })
