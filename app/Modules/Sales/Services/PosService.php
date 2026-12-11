@@ -619,10 +619,33 @@ final class PosService
              * ⓘ সই বা দ্বিতীয় হাত নেই: কাউন্টারের বিক্রিটাই অনুমোদন — সেবার নিজের পোস্ট (`byHand` নয়)। খাতের নিয়ম, টিলের
              * নিয়ম, রেফারেন্সের পাহারা আগের মতোই খাটে ([[VoucherService::post()]])।
              */
+            /*
+             * ⭐ কার্ড মেশিন (ECR, মালিক ১২ ডিসেম্বর ২০২৬: "সবভাবেই") — যে হিসাবে মেশিন বাঁধা, সেখানে "কার্ড মেশিনে এল" টাকা কেবল
+             *   মেশিনের অনুমোদিত চার্জে, ঠিক এই ভাগের অঙ্কে; রেফারেন্স = মেশিনের অনুমোদন নম্বর ([[CardChargeService::claim()]])।
+             * ⛔ চার্জ ছাড়া নয় — "কার্ড না গেলে বিল পাকা হয় না" (নমুনা পর্দা ১০)।
+             */
+            $cards = app(CardChargeService::class);
+            $charge = null;
+
+            $card = $cards->cardModeId();
+
+            if (filled($part['charge']) || ($part['mode'] !== null && $part['mode'] === $card && $cards->requiresCharge($method))) {
+                if (! filled($part['charge'])) {
+                    throw ValidationException::withMessages(['payments' => __('sales::card_machine.charge_required', [
+                        'method' => $method?->name() ?? '',
+                    ])]);
+                }
+
+                $charge = $cards->claim($part['charge'], $method, $part['amount']);
+                $part['reference'] = $charge->approval_code;
+                // ⓘ মেশিনের চার্জ মানেই কার্ডে এল — পর্দা অন্য পথ বললেও
+                $part['mode'] = $card;
+            }
+
             // ⓘ নম্বরের প্রশ্ন আগে, খাতের পরে — আগের আদায়ের পথের একই ক্রম (কোন ঘরে ত্রুটি আগে দেখায়)
             $reference = $this->reference($method, $part['reference']);
 
-            $this->vouchers->post($this->counterReceipt(
+            $receipt = $this->vouchers->post($this->counterReceipt(
                 $invoice,
                 $customer,
                 $this->moneyAccountOf($method, $data),
@@ -632,6 +655,10 @@ final class PosService
                 (string) ($data['trx_date'] ?? $invoice->trx_date?->toDateString() ?? now()->toDateString()),
                 $part['mode'],
             ));
+
+            if ($charge !== null) {
+                $cards->spend($charge, (int) $receipt->id);
+            }
         }
     }
 
@@ -913,7 +940,7 @@ final class PosService
      * দেওয়ার কিছু নেই।
      *
      * @param  array<string, mixed>  $data
-     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int}>
+     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed}>
      */
     private function split(array $data, string $applied): array
     {
@@ -927,6 +954,7 @@ final class PosService
                 'amount' => $applied,
                 'reference' => $data['reference'] ?? null,
                 'mode' => $this->transferMode($data['transfer_mode_id'] ?? null, $method, 'transfer_mode_id'),
+                'charge' => $data['card_charge_id'] ?? null,
             ]];
         }
 
@@ -949,6 +977,7 @@ final class PosService
                 'amount' => $amount,
                 'reference' => $payment['reference'] ?? null,
                 'mode' => $this->transferMode($payment['transfer_mode_id'] ?? null, $method, 'payments'),
+                'charge' => $payment['card_charge_id'] ?? null,
             ];
 
             $paid = bcadd($paid, $amount, 4);
@@ -988,8 +1017,8 @@ final class PosService
     /**
      * ফেরতটা নগদের ভাগ থেকে কেটে নেওয়া।
      *
-     * @param  list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int}>  $parts
-     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int}>
+     * @param  list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed}>  $parts
+     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed}>
      */
     private function takeChangeFromCash(array $parts, string $change): array
     {

@@ -88,6 +88,15 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::get('/coupon', [PosController::class, 'coupon'])->name('coupon');
         // ⭐ বাংলা QR ধাপ খ — এই বিলের টাকাসহ QR (মালিক, ১২ ডিসেম্বর ২০২৬); কিছু লেখে না
         Route::get('/bill-qr', [PosController::class, 'billQr'])->middleware('throttle:60,1,pos-bill-qr')->name('bill_qr');
+        // ⭐ কার্ড মেশিন (ECR) — অঙ্ক মেশিনে, ফল দেখা, স্লিপ থেকে হাতে, বাতিল (মালিক, ১২ ডিসেম্বর ২০২৬: "সবভাবেই")
+        Route::post('/card-charge', [\App\Modules\Sales\Http\Controllers\CardChargeController::class, 'start'])
+            ->middleware('throttle:30,1,pos-card-charge')->name('card_charge.start');
+        Route::get('/card-charge/{charge}', [\App\Modules\Sales\Http\Controllers\CardChargeController::class, 'show'])
+            ->whereUuid('charge')->middleware('throttle:120,1,pos-card-charge-show')->name('card_charge.show');
+        Route::post('/card-charge/{charge}/by-hand', [\App\Modules\Sales\Http\Controllers\CardChargeController::class, 'byHand'])
+            ->whereUuid('charge')->middleware('throttle:30,1,pos-card-charge')->name('card_charge.by_hand');
+        Route::post('/card-charge/{charge}/cancel', [\App\Modules\Sales\Http\Controllers\CardChargeController::class, 'cancel'])
+            ->whereUuid('charge')->middleware('throttle:30,1,pos-card-charge')->name('card_charge.cancel');
 
         /*
          * কাউন্টারে ধরে রাখা বিল — ক্রেতা টাকা আনতে গেছেন।

@@ -883,6 +883,7 @@ final class MasterListService implements ProvisionsCompany
             // ⭐ মালিক, ১২ ডিসেম্বর ২০২৬: বাংলা QR আলাদা উপায় নয়, টাকা কীভাবে এল তার একটা — ব্যাংক আর MFS দুই হিসাবেই
             ['BANGLA_QR', 'Bangla QR', 'বাংলা QR', ['applies_to' => null]],
             ['PAY_BILL', 'Pay bill / Merchant pay', 'পে-বিল / সরাসরি', ['applies_to' => 'mfs']],
+            ['CARD', 'Card machine', 'কার্ড মেশিন', ['applies_to' => 'bank']],
         ]);
 
         /*

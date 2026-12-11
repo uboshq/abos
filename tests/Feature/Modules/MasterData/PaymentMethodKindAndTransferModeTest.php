@@ -61,22 +61,27 @@ class PaymentMethodKindAndTransferModeTest extends TestCase
         $this->assertSame('MFS', $byCode['MFS']->name_bn);
     }
 
-    /** মাধ্যমের প্রমিত তালিকা বসে, আর ছয়টাই ব্যাংকের (`applies_to='bank'`)। */
+    /**
+     * মাধ্যমের প্রমিত তালিকা বসে — ব্যাংকের ছয়টা, আর "কীভাবে এল"-এর তিনটা (মালিক, ১২ ডিসেম্বর ২০২৬): বাংলা QR দুই হিসাবেই,
+     * পে-বিল কেবল MFS-এ, কার্ড মেশিন কেবল ব্যাংকে।
+     */
     public function test_transfer_modes_install_as_bank_channels(): void
     {
         app(MasterListService::class)->installDefaults();
 
-        $modes = TransferMode::query()->get();
+        $modes = TransferMode::query()->pluck('applies_to', 'code')->all();
 
         $this->assertEqualsCanonicalizing(
-            ['ONLINE', 'NPSB', 'BEFTN', 'RTGS', 'DEPOSIT', 'PO_DD'],
-            $modes->pluck('code')->all(),
+            ['ONLINE', 'NPSB', 'BEFTN', 'RTGS', 'DEPOSIT', 'PO_DD', 'BANGLA_QR', 'PAY_BILL', 'CARD'],
+            array_keys($modes),
         );
 
-        // আজকের মাধ্যমগুলো কেবল ব্যাংকের — MFS-এরগুলো কোম্পানি পরে যোগ করে
-        foreach ($modes as $mode) {
-            $this->assertSame('bank', $mode->applies_to, "{$mode->code} ব্যাংকের হওয়ার কথা।");
+        foreach (['ONLINE', 'NPSB', 'BEFTN', 'RTGS', 'DEPOSIT', 'PO_DD', 'CARD'] as $code) {
+            $this->assertSame('bank', $modes[$code], "{$code} ব্যাংকের হওয়ার কথা।");
         }
+
+        $this->assertNull($modes['BANGLA_QR'], 'বাংলা QR ব্যাংক আর MFS দুই হিসাবেই চলে।');
+        $this->assertSame('mfs', $modes['PAY_BILL']);
     }
 
     /**

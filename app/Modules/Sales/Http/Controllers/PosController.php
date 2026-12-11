@@ -424,6 +424,8 @@ class PosController extends Controller implements HasMiddleware
             // ⭐ কীভাবে এল — পে-বিল, বাংলা QR, ব্যাংক ট্রান্সফার (মালিক, ১২ ডিসেম্বর ২০২৬); ধরন আর নগদের পাহারা সেবায়
             // ⓘ কেবল সারিতে — দরজা উপরের payment_method_id নেয় না (পর্দা এক উপায়েও এক সারি পাঠায়), তাই উপরের পথও নয়
             'payments.*.transfer_mode_id' => ['nullable', 'integer'],
+            // ⭐ কার্ড মেশিনের অনুমোদিত চার্জ (ECR) — এই ভাগের ([[CardChargeService::claim()]])
+            'payments.*.card_charge_id' => ['nullable', 'integer'],
 
             // ⭐ কাউন্টারে বাতিল করা সারি, কারণসহ — বিলের অডিটে বসে ([[self::logVoided()]]; নমুনার "বাতিল 11:39 · কারণ")
             'voided' => ['nullable', 'array', 'max:200'],
