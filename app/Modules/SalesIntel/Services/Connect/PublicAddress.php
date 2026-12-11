@@ -50,6 +50,6 @@ final class PublicAddress
         $v4 = gethostbynamel($host) ?: [];
         $v6 = array_values(array_filter(array_map(fn (array $r) => $r['ipv6'] ?? null, @dns_get_record($host, DNS_AAAA) ?: [])));
 
-        return array_values(array_merge($v4, $v6));
+        return array_merge($v4, $v6);
     }
 }

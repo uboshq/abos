@@ -135,7 +135,7 @@ final class AbosLinkController
     private static function byProduct(Entry $first, Entry $second): array
     {
         $sum = fn (Entry $e) => $e->lines->groupBy('product_id')->map(fn ($ls) => [
-            'name' => (string) ($ls->first()->product?->code ?? $ls->first()->product_id),
+            'name' => (string) ($ls->first()->product->code ?? $ls->first()->product_id),
             'qty' => $ls->reduce(fn (string $c, $l) => bcadd($c, bcsub((string) $l->qty, (string) $l->qty_returned, 3), 3), '0'),
         ]);
         $a = $sum($first);

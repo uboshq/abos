@@ -96,7 +96,7 @@ class ApiKey extends Model
     /**
      * নতুন চাবি — লেখাটা কেবল এই ফেরতে।
      *
-     * @param  array{name: string, kind?: string, distributor_id?: int|null, scopes: list<string>, remote_url?: string|null}  $data
+     * @param  array{name: string, kind?: string, distributor_id?: int|null, scopes: list<string>, remote_url?: string|null, is_test?: bool}  $data
      * @return array{0: self, 1: string}
      */
     public static function issue(array $data, int $by): array
@@ -159,7 +159,9 @@ class ApiKey extends Model
             return null;
         }
 
-        return self::acrossAllCompanies()->where('token_hash', hash('sha256', $token))->whereNull('revoked_at')->first();
+        $key = self::acrossAllCompanies()->where('token_hash', hash('sha256', $token))->whereNull('revoked_at')->first();
+
+        return $key instanceof self ? $key : null;
     }
 
     /** সম্মতির দিক থেকে চাবি চলতে পারে কি না — কোম্পানির নিজের চাবি (none) বা ডিপো "হ্যাঁ" দিয়েছে (granted) */
@@ -188,7 +190,9 @@ class ApiKey extends Model
             return null;
         }
 
-        return self::acrossAllCompanies()->where('consent_hash', hash('sha256', $token))->first();
+        $key = self::acrossAllCompanies()->where('consent_hash', hash('sha256', $token))->first();
+
+        return $key instanceof self ? $key : null;
     }
 
     public function may(string $scope): bool

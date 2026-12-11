@@ -35,8 +35,6 @@ final class OneWrongRowKeepsTheWholeFileOutTest extends TestCase
 
     private Distributor $rahman;
 
-    private Distributor $madina;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -52,7 +50,7 @@ final class OneWrongRowKeepsTheWholeFileOutTest extends TestCase
         $area = GeoUnit::query()->create(['parent_id' => $region->id, 'level' => 'area', 'code' => 'MIR', 'name_bn' => 'মিরপুর']);
         $territory = GeoUnit::query()->create(['parent_id' => $area->id, 'level' => 'territory', 'code' => 'MIR-2', 'name_bn' => 'মিরপুর-২']);
         $this->rahman = Distributor::query()->create(['code' => 'D-0217', 'name' => 'রহমান ট্রেডার্স', 'territory_id' => $territory->id]);
-        $this->madina = Distributor::query()->create(['code' => 'D-0301', 'name' => 'মদিনা', 'territory_id' => $territory->id]);
+        Distributor::query()->create(['code' => 'D-0301', 'name' => 'মদিনা', 'territory_id' => $territory->id]);
         SalesRoute::query()->create(['distributor_id' => $this->rahman->id, 'code' => 'R-K', 'name' => 'রুট ক']);
         Outlet::query()->create(['code' => 'O-0001', 'name' => 'মায়ের দোয়া স্টোর', 'distributor_id' => $this->rahman->id, 'phone' => '01711-000000', 'address' => 'মিরপুর ২']);
     }

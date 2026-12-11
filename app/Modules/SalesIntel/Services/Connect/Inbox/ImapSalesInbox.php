@@ -19,7 +19,7 @@ final class ImapSalesInbox implements SalesInbox
 
     public const MAX_FILES = 5;
 
-    /** @var resource|\IMAP\Connection|null */
+    /** @var \IMAP\Connection|null */
     private $stream = null;
 
     public function __destruct()

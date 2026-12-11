@@ -28,6 +28,9 @@ final class SyncSalesSheets extends Command
             ->when($this->option('key'), fn ($q, $id) => $q->whereKey((int) $id))->orderBy('id')->get();
 
         foreach ($keys as $key) {
+            if (! $key instanceof ApiKey) {
+                continue;
+            }
             try {
                 CompanyContext::set((int) $key->company_id);
                 $s = $sheets->sync($key);

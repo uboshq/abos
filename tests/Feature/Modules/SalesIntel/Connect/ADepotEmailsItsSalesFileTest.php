@@ -118,7 +118,10 @@ final class ADepotEmailsItsSalesFileTest extends TestCase
     /** @return list<Email> */
     private function replies(): array
     {
-        return array_map(fn ($m) => $m->getOriginalMessage(), iterator_to_array(app('mailer')->getSymfonyTransport()->messages()));
+        $transport = app('mailer')->getSymfonyTransport();
+        $this->assertInstanceOf(\Illuminate\Mail\Transport\ArrayTransport::class, $transport, 'পরীক্ষায় মেইল array-তে জমে');
+
+        return array_map(fn ($m) => $m->getOriginalMessage(), iterator_to_array($transport->messages()));
     }
 
     public function test_a_csv_from_an_allowed_sender_lands_and_gets_an_answer(): void

@@ -66,7 +66,7 @@ final class MailedSales
         foreach ($mail->to as $address) {
             if (preg_match($re, mb_strtolower($address), $m) === 1) {
                 $key = ApiKey::acrossAllCompanies()->where('mail_name', $m[1])->first();
-                if ($key !== null) {
+                if ($key instanceof ApiKey) {
                     return $key;
                 }
             }

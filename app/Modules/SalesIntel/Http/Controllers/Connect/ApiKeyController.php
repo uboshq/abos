@@ -198,8 +198,9 @@ final class ApiKeyController implements HasMiddleware
     /** @return array<int, string> চালু ব্র্যান্ড — "কেবল এই ব্র্যান্ড" বাছার জন্য */
     public static function brands(): array
     {
-        return Brand::query()->where('is_active', true)->orderBy('code')->get()
-            ->mapWithKeys(fn (Brand $b) => [(int) $b->id => $b->code.' · '.(app()->getLocale() === 'bn' && $b->name_bn ? $b->name_bn : $b->name_en)])->all();
+        // ⓘ toBase() — কোম্পানির ছাঁকনি থাকে, ঘরগুলো সাদা সারি হিসেবে আসে (Brand-এ ঘরের নাম ঘোষিত নেই; PHPStan L5)
+        return Brand::query()->where('is_active', true)->orderBy('code')->toBase()->get(['id', 'code', 'name_bn', 'name_en'])
+            ->mapWithKeys(fn (object $b) => [(int) $b->id => $b->code.' · '.(app()->getLocale() === 'bn' && $b->name_bn ? $b->name_bn : $b->name_en)])->all();
     }
 
     /** @return list<string> প্রেরকের তালিকা — লাইন, কমা বা ফাঁকা দিয়ে আলাদা; ছোট হাতের, একটাই করে */

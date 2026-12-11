@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * ⛔ অর্ধেক এন্ট্রি কখনো ঢোকে না — ডিপোর বিলের মোট আর আমাদের মোট এক থাকে। সব কোড মেলালে পুরোটা একসাথে ঢোকে।
  * ⓘ `payload` হুবহু পাঠানো তথ্য — ঢোকার সময় আবার একই যাচাই ([[EntryPayload]]) চলে, তাই মাঝে দর/দোকান বদলালেও ভুল ঢোকে না।
+ *
+ * @property array<string, mixed> $payload
  */
 class WaitingEntry extends Model
 {
@@ -55,11 +57,13 @@ class WaitingEntry extends Model
         );
     }
 
+    /** @return BelongsTo<ApiKey, $this> */
     public function key(): BelongsTo
     {
         return $this->belongsTo(ApiKey::class, 'api_key_id');
     }
 
+    /** @return BelongsTo<Entry, $this> */
     public function entry(): BelongsTo
     {
         return $this->belongsTo(Entry::class);

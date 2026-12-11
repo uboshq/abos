@@ -41,7 +41,7 @@ final class ConsentController
 
         if ($answer === 'yes') {
             abort_unless($key->consent === 'pending' && $key->revoked_at === null, 409);
-            $asked = array_values((array) $key->scopes);
+            $asked = (array) $key->scopes;
             $data = $request->validate([
                 'name' => ['required', 'string', 'min:3', 'max:120'],
                 'phone' => ['required', 'string', 'regex:/^[0-9+\-\s]{7,20}$/'],
@@ -94,8 +94,8 @@ final class ConsentController
     /** @return array<string, mixed> */
     private function facts(ApiKey $key): array
     {
-        $brands = empty($key->brand_ids) ? [] : Brand::query()->whereIn('id', (array) $key->brand_ids)->orderBy('code')->get()
-            ->map(fn (Brand $b) => $b->code.' · '.(app()->getLocale() === 'bn' && $b->name_bn ? $b->name_bn : $b->name_en))->all();
+        $brands = empty($key->brand_ids) ? [] : Brand::query()->whereIn('id', (array) $key->brand_ids)->orderBy('code')->toBase()->get(['code', 'name_bn', 'name_en'])
+            ->map(fn (object $b) => $b->code.' · '.(app()->getLocale() === 'bn' && $b->name_bn ? $b->name_bn : $b->name_en))->all();
 
         $company = Company::query()->whereKey($key->company_id)->first(['id', 'name_en', 'name_bn']);
 

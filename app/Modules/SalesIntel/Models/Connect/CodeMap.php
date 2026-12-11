@@ -36,6 +36,7 @@ class CodeMap extends Model
         return ['mapped_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<ApiKey, $this> */
     public function key(): BelongsTo
     {
         return $this->belongsTo(ApiKey::class, 'api_key_id');

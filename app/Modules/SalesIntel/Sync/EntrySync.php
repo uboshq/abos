@@ -44,12 +44,12 @@ final class EntrySync implements SyncsToDevices
         return 'SalesIntelEntry';
     }
 
-    public static function requiredPermission(): ?string
+    public static function requiredPermission(): string
     {
         return 'sales_intel.entry.create';
     }
 
-    public static function requiredPushPermission(): ?string
+    public static function requiredPushPermission(): string
     {
         return 'sales_intel.entry.create';
     }
@@ -81,7 +81,7 @@ final class EntrySync implements SyncsToDevices
                 'reference' => $e->reference,
                 'decisionNote' => $e->getAttribute('decision_note'),
             ],
-            updatedAt: $e->updated_at ?? $e->created_at ?? now(),
+            updatedAt: \Illuminate\Support\Carbon::instance($e->updated_at ?? $e->created_at ?? now()),
         ))->all(), $rows->count(), $limit, $rows->isEmpty() ? null : SyncPosition::of($rows->last()->updated_at, $rows->last()->id));
     }
 

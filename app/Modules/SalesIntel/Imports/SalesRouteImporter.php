@@ -34,7 +34,8 @@ final class SalesRouteImporter extends MasterImporter
 
     protected function checkRow(array $row): array
     {
-        $errors = array_values(array_filter([self::tooLong($row, 'name', 255)]));
+        $long = self::tooLong($row, 'name', 255);
+        $errors = $long === null ? [] : [$long];
 
         if (self::byCode(Distributor::class, self::cell($row, 'distributor')) === null) {
             $errors[] = __('sales_intel::import.no_distributor', ['code' => self::cell($row, 'distributor')]);
