@@ -337,7 +337,7 @@
                     <div class="pos-part">
                         <input type="hidden" :name="'payments[' + p + '][payment_method_id]'" :value="part.method_id">
                         <input type="hidden" :name="'payments[' + p + '][amount]'" :value="part.amount">
-                        <input type="text" x-show="needsReference(part)" x-model="part.reference" :name="'payments[' + p + '][reference]'"
+                        <input type="text" x-show="needsReference(part)" x-model="part.reference" :name="'payments[' + p + '][reference]'" autocomplete="off" spellcheck="false"
                                placeholder="{{ __('sales::field.instrument_no') }}" aria-label="{{ __('sales::field.instrument_no') }}">
                     </div>
                 </template>
@@ -354,7 +354,7 @@
                 @if ($awaitingApproval)
                     <div class="pos-approve">
                         <p>{{ __('sales::message.pos_needs_approval') }}</p>
-                        <input type="email" name="approver_email" autocomplete="off" value="{{ old('approver_email') }}"
+                        <input type="email" name="approver_email" autocomplete="off" spellcheck="false" value="{{ old('approver_email') }}"
                                placeholder="{{ __('sales::field.approver_email') }}" aria-label="{{ __('sales::field.approver_email') }}">
                         <input type="password" name="approver_password" autocomplete="new-password"
                                placeholder="{{ __('sales::field.approver_password') }}" aria-label="{{ __('sales::field.approver_password') }}">
