@@ -157,14 +157,14 @@ final class AnUnknownCodeWaitsWholeUntilAPersonMatchesItTest extends TestCase
     {
         [$city, $cityToken] = $this->key();
         [$meghna, $meghnaToken] = $this->key(null, 'Meghna ERP');
-        $this->send($cityToken, $this->theirSale(), 'm-0001')->assertStatus(202);
+        $this->send($cityToken, $this->theirSale(), 'm-000001')->assertStatus(202);
         foreach (CodeMap::query()->where('api_key_id', $city->id)->get() as $row) {
             app(CodeBook::class)->map($row, $row->kind === 'sr' ? $this->rafiq->id : $this->product->id, $this->owner->id);
         }
-        $this->send($cityToken, $this->theirSale(), 'm-0002')->assertCreated();
+        $this->send($cityToken, $this->theirSale(), 'm-000002')->assertCreated();
 
         // ⛔ মেঘনার সফটওয়্যারের "C-SR-12" অন্য মানুষ হতে পারেন — সিটির মেলানো এখানে খাটে না
-        $this->send($meghnaToken, $this->theirSale(), 'm-0003')->assertStatus(202);
+        $this->send($meghnaToken, $this->theirSale(), 'm-000003')->assertStatus(202);
         $this->assertSame(1, Entry::query()->count(), '⛔ এক সফটওয়্যারের মেলানো অন্য সফটওয়্যারের পাঠানোতে খাটল');
         $this->assertSame(2, CodeMap::query()->where('api_key_id', $meghna->id)->whereNull('our_id')->count());
     }
@@ -173,7 +173,7 @@ final class AnUnknownCodeWaitsWholeUntilAPersonMatchesItTest extends TestCase
     {
         $other = \App\Modules\SalesIntel\Models\Outlet::query()->create(['code' => 'O-9001', 'name' => 'মদিনার দোকান', 'distributor_id' => $this->madina->id]);
         [$key, $token] = $this->key($this->rahman);
-        $this->send($token, $this->theirSale(['outlet' => 'C-OUT-5531', 'sr' => 'SR-0142', 'lines' => [['product' => $this->product->code, 'qty' => 1]]]), 'r-0001')->assertStatus(202);
+        $this->send($token, $this->theirSale(['outlet' => 'C-OUT-5531', 'sr' => 'SR-0142', 'lines' => [['product' => $this->product->code, 'qty' => 1]]]), 'r-000001')->assertStatus(202);
 
         $row = CodeMap::query()->where('kind', 'outlet')->where('their_code', 'C-OUT-5531')->firstOrFail();
         $this->post(route('sales_intel.connect.codes.map', $row), ['our_id' => $other->id])->assertSessionHasErrors('our_id');
@@ -191,7 +191,7 @@ final class AnUnknownCodeWaitsWholeUntilAPersonMatchesItTest extends TestCase
     public function test_the_matching_page_opens_for_the_settings_person_only(): void
     {
         [$key, $token] = $this->key();
-        $this->send($token, $this->theirSale(), 'p-0001')->assertStatus(202);
+        $this->send($token, $this->theirSale(), 'p-000001')->assertStatus(202);
 
         $this->get(route('sales_intel.connect.codes', ['key' => $key->id, 'tab' => 'sr']))->assertOk()
             ->assertSee('C-SR-12')->assertSee(__('sales_intel::connect.codes.by.phone'));

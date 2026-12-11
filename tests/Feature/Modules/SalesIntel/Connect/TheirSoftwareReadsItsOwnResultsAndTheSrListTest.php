@@ -102,35 +102,35 @@ final class TheirSoftwareReadsItsOwnResultsAndTheSrListTest extends TestCase
     {
         [, $token] = $this->key();
 
-        $landed = $this->send($token, $this->sale(), 'city-1')->assertCreated();
-        $this->send($token, $this->sale(['sr' => 'C-SR-99']), 'city-2')->assertStatus(202);
-        $this->send($token, $this->sale(['entry_date' => now()->addDays(3)->toDateString()]), 'city-3')->assertStatus(422);
+        $landed = $this->send($token, $this->sale(), 'city-0001')->assertCreated();
+        $this->send($token, $this->sale(['sr' => 'C-SR-99']), 'city-0002')->assertStatus(202);
+        $this->send($token, $this->sale(['entry_date' => now()->addDays(3)->toDateString()]), 'city-0003')->assertStatus(422);
 
         $rows = $this->byKey($this->read($token, 'results')->assertOk());
         $this->assertCount(3, $rows);
 
-        $this->assertSame('landed', $rows['city-1']['result']);
-        $this->assertSame($landed->json('data.id'), $rows['city-1']['entry']['id']);
-        $this->assertSame('submitted', $rows['city-1']['entry']['status'], 'এসেই জমা — যাচাইয়ের অবস্থা ফলেও');
-        $this->assertSame((string) Entry::query()->firstOrFail()->net_amount, $rows['city-1']['entry']['net_amount'], '⛔ টাকা সার্ভারের হিসাবের নয়');
+        $this->assertSame('landed', $rows['city-0001']['result']);
+        $this->assertSame($landed->json('data.id'), $rows['city-0001']['entry']['id']);
+        $this->assertSame('submitted', $rows['city-0001']['entry']['status'], 'এসেই জমা — যাচাইয়ের অবস্থা ফলেও');
+        $this->assertSame((string) Entry::query()->firstOrFail()->net_amount, $rows['city-0001']['entry']['net_amount'], '⛔ টাকা সার্ভারের হিসাবের নয়');
 
-        $this->assertSame('waiting', $rows['city-2']['result']);
-        $this->assertSame([['kind' => 'sr', 'code' => 'C-SR-99']], $rows['city-2']['waiting'], '⛔ কোন কোড বাকি তা ফলে নেই');
+        $this->assertSame('waiting', $rows['city-0002']['result']);
+        $this->assertSame([['kind' => 'sr', 'code' => 'C-SR-99']], $rows['city-0002']['waiting'], '⛔ কোন কোড বাকি তা ফলে নেই');
 
-        $this->assertSame('refused', $rows['city-3']['result']);
-        $this->assertNotEmpty($rows['city-3']['reason'], '⛔ ফেরানোর কারণ ফলে নেই');
-        $this->assertSame(422, $rows['city-3']['http_status']);
+        $this->assertSame('refused', $rows['city-0003']['result']);
+        $this->assertNotEmpty($rows['city-0003']['reason'], '⛔ ফেরানোর কারণ ফলে নেই');
+        $this->assertSame(422, $rows['city-0003']['http_status']);
     }
 
     public function test_a_waiting_send_turns_landed_once_its_code_is_matched(): void
     {
         [, $token] = $this->key();
-        $this->send($token, $this->sale(['sr' => 'C-SR-12']), 'city-4')->assertStatus(202);
+        $this->send($token, $this->sale(['sr' => 'C-SR-12']), 'city-0004')->assertStatus(202);
 
         $map = CodeMap::query()->where('kind', 'sr')->where('their_code', 'C-SR-12')->firstOrFail();
         $this->post(route('sales_intel.connect.codes.map', $map), ['our_id' => $this->rafiq->id])->assertRedirect();
 
-        $row = $this->byKey($this->read($token, 'results')->assertOk())['city-4'];
+        $row = $this->byKey($this->read($token, 'results')->assertOk())['city-0004'];
         $this->assertSame('landed', $row['result'], '⛔ কোড মেলানোর পরেও ফলে "অপেক্ষায়"');
         $this->assertSame(Entry::query()->firstOrFail()->public_id, $row['entry']['id']);
     }
@@ -138,8 +138,8 @@ final class TheirSoftwareReadsItsOwnResultsAndTheSrListTest extends TestCase
     public function test_the_same_send_twice_is_one_result_from_the_call_that_did_the_work(): void
     {
         [, $token] = $this->key();
-        $first = $this->send($token, $this->sale(), 'city-5')->assertCreated();
-        $this->send($token, $this->sale(), 'city-5')->assertCreated();
+        $first = $this->send($token, $this->sale(), 'city-0005')->assertCreated();
+        $this->send($token, $this->sale(), 'city-0005')->assertCreated();
 
         $r = $this->read($token, 'results?idempotency_key=city-5')->assertOk();
         $this->assertCount(1, $r->json('data'), '⛔ একই পাঠানো দুটো ফল');
@@ -152,7 +152,7 @@ final class TheirSoftwareReadsItsOwnResultsAndTheSrListTest extends TestCase
     {
         [, $city] = $this->key();
         [, $other] = $this->key(name: 'Other ERP');
-        $this->send($city, $this->sale(), 'city-6')->assertCreated();
+        $this->send($city, $this->sale(), 'city-0006')->assertCreated();
 
         $this->assertSame([], $this->read($other, 'results')->assertOk()->json('data'), '⛔ অন্য চাবির পাঠানো দেখা গেল');
     }
