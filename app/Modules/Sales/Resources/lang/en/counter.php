@@ -327,7 +327,7 @@ return [
     'piece_now' => 'On the bill now',
     'col_branch' => 'Branch',
     'col_warehouse' => 'Warehouse',
-    'price_note' => 'A lower price or a discount needs the owner\'s signature before the bill is final.',
+    'price_note' => 'A lower price or a discount needs the owner\'s approval before the bill is posted.',
     'edit_foot' => 'Wrong IMEI? Pick another piece here and update — who changed it and when is logged.',
     'update' => 'Update',
 ];
