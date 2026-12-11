@@ -25,8 +25,7 @@ use Illuminate\Validation\ValidationException;
  *   ২. চার্জ — আলাদা খরচের ভাউচার, একই লেনদেনে: Dr ব্যাংকের চার্জ (৫২১০) / Cr সেই ব্যাংক।
  *   ⇒ ব্যাংকের খাতে ঠিক অঙ্ক − চার্জ — ব্যাংকের বিবরণী যা দেখায়।
  * ⓘ খরচের ভাউচার, জাবেদা নয়: জাবেদায় টাকার খাত চলে না ([[VoucherService]]-এর `journal` ছাঁচ)।
- * ⓘ চার্জ সরাসরি পাকা — কাউন্টারের রসিদের একই নিয়ম (বিক্রিটাই অনুমোদন): চার্জটা ব্যাংকের চুক্তি, কারও ইচ্ছার খরচ নয়; খসড়া
- *   থাকলে ব্যাংকের খাত চার্জ-না-কাটা অঙ্ক দেখাত, যা বিবরণীর সাথে কখনো মিলত না।
+ * ⓘ চার্জ রসিদের সাথেই পাকা বা খসড়া — আলাদা পথ নয় ([[record()]])।
  *
  * ── ⛔ কখন থামে (কিছুই লেখা হয় না — যাচাই বিলের আগেই, [[PosService::split()]] থেকে) ──
  * প্ল্যান নেই/বন্ধ · পদ্ধতি নগদ/বিকাশ/চেক বা খাত ব্যাংকের নয় · প্ল্যানের পদ্ধতির ব্যাংক-খাত আর বাছা পদ্ধতির খাত আলাদা ·
@@ -102,7 +101,7 @@ final class CounterEmiService
                 'rate' => rtrim(rtrim(Money::of($rate), '0'), '.'),
             ]);
 
-            $chargeVoucher = $this->vouchers->post($this->vouchers->create(
+            $draft = $this->vouchers->create(
                 [
                     'type' => Voucher::EXPENSE,
                     'trx_date' => $trxDate,
@@ -117,7 +116,14 @@ final class CounterEmiService
                     'origin' => Voucher::ORIGIN_COUNTER,
                 ],
                 $this->vouchers->twoLineEntry(Voucher::EXPENSE, $bankAccountId, (int) $expense->id, $charge, $narration),
-            ));
+            );
+
+            /*
+             * ⛔ চার্জ রসিদের সাথেই চলে — নিজের আলাদা "সবসময় পাকা" পথ নয় (সমন্বয়কারী, ১২ ডিসেম্বর ২০২৬; মালিকের নিয়ম auto-approval
+             *   বাদ, ২৬ সেপ্টেম্বর)। রসিদ পাকা হলে চার্জও এখনই; রসিদ খসড়া থাকলে চার্জও খসড়া, রসিদের সাথে বাঁধা (CounterEmi-তে)।
+             * ⚠️ খোলা প্রশ্ন: কাউন্টারের রসিদ আজ `counter_deposit`-এর ছক দেখে না ([[PosService::takeMoney()]]) — সিদ্ধান্ত সমন্বয়কারী/মালিকের।
+             */
+            $chargeVoucher = $receipt->isPosted() ? $this->vouchers->post($draft) : $draft;
         }
 
         return CounterEmi::query()->create([
