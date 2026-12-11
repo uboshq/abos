@@ -182,8 +182,9 @@ class PosController extends Controller implements HasMiddleware
              * ছিল না। এক ধরনের স্টাব: কাজটা আছে বলে দেখায়, অথচ যিনি
              * ব্যবহার করবেন তিনি পৌঁছাতে পারেন না।
              */
-            'methods' => PaymentMethod::query()->active()->orderBy('code')->with('account')
+            'methods' => $methods = PaymentMethod::query()->active()->orderBy('code')->with('account')
                 ->get(['id', 'code', 'name_en', 'name_bn', 'needs_reference', 'account_id', 'kind']),
+            'tenderMethods' => self::tenderButtons($methods),
 
             /*
              * কাউন্টারে ঝুলে থাকা বিলগুলো — পুরনোটা আগে।
@@ -897,6 +898,32 @@ class PosController extends Controller implements HasMiddleware
             ->get();
 
         return response()->json($pieces->map(fn (SerialNumber $piece) => $this->pieceFacts($piece))->values());
+    }
+
+    /**
+     * ⭐ টাকার ছয় বোতাম (মালিক, ১১ ডিসেম্বর ২০২৬ রাত): নগদ · কার্ড · MFS · ব্যাংক ট্রান্সফার · বাকি · EMI।
+     *
+     * ⓘ উপায়গুলো কোম্পানির নিজের সারি ([[PaymentMethod]]) — কোন সারি কোন বোতামে, তা এখানে একবার:
+     *   MFS = ধরন mfs (বিকাশ/নগদ/রকেট — বোতাম চাপার পরে বাছা); কার্ড = ধরন bank যার কোড/নামে "card"/"কার্ড";
+     *   ব্যাংক ট্রান্সফার = বাকি bank। ⛔ নগদ-ধরন বাদ ([[PaymentMethod::isCashKind()]]) — "নগদ" বোতাম একবারই।
+     *   চেক কাউন্টারের ছয়ে নেই। যে বোতামের সারি নেই সে চাপা যায় না ("শীঘ্রই"/সেটিংসে যোগ করুন)।
+     *
+     * @param  Collection<int, PaymentMethod>  $methods
+     * @return Collection<int, array{id: int, needs_reference: bool, label: string, group: string}>
+     */
+    public static function tenderButtons(Collection $methods): Collection
+    {
+        return $methods->reject(fn (PaymentMethod $m) => $m->isCashKind())->map(fn (PaymentMethod $m) => [
+            'id' => (int) $m->id,
+            'needs_reference' => (bool) $m->needs_reference,
+            'label' => $m->name(),
+            'group' => match (true) {
+                $m->kind === 'mfs' => 'mfs',
+                $m->kind === 'bank' && preg_match('/card|কার্ড/iu', $m->code.' '.$m->name_en.' '.$m->name_bn) === 1 => 'card',
+                $m->kind === 'bank' => 'bank',
+                default => 'other',
+            },
+        ])->values();
     }
 
     /**

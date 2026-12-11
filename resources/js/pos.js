@@ -1236,8 +1236,48 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⓘ উপায় বাছলে পুরো টাকা ঐ উপায়ে এক ভাগ হয়ে যায় (আগের "ভাগ করে দিন"-এর একই ঘর), তাই সার্ভারে নতুন কিছু লাগে না।
          * ⓘ "বাকি" মানে পাওয়া ০ — ধারের সীমা সার্ভার নিজেই মাপে ([[CreditExposure]]); নগদ খদ্দেরের সীমা ০, তাই সেখানে আটকায়।
          */
+        /*
+         * ⭐ ছয় বোতাম (মালিক, ১১ ডিসেম্বর ২০২৬ রাত): নগদ · কার্ড · MFS · ব্যাংক ট্রান্সফার · বাকি · EMI।
+         * ⓘ কার্ড/MFS/ব্যাংক একেকটা দল — কোন উপায় কোন দলে তা পর্দা বলে দেয় (`methods[].group`, counter.blade)।
+         *   দলে একটাই উপায় হলে সরাসরি সেটা; একাধিক হলে প্রথমটা বাছা থাকে, নিচের সারিতে বদলানো যায় (বিকাশ · নগদ · রকেট)।
+         */
+        tenderGroup: 'cash',
+
+        groupMethods(group) {
+            return this.methods.filter((m) => m.group === group);
+        },
+
+        chooseGroup(group) {
+            if (group === 'cash' || group === 'credit') {
+                this.useTender(group);
+
+                return;
+            }
+
+            const list = this.groupMethods(group);
+
+            if (list.length === 0) {
+                return;
+            }
+
+            if (! list.some((m) => this.isTender(m.id))) {
+                this.useTender(list[0].id);
+            }
+        },
+
+        isGroup(group) {
+            return this.tenderGroup === group;
+        },
+
+        /** বাছা দলের উপায়গুলো — একাধিক হলে তবেই সারিটা দেখা যায় */
+        get providers() {
+            return ['card', 'mfs', 'bank'].includes(this.tenderGroup) ? this.groupMethods(this.tenderGroup) : [];
+        },
+
         useTender(kind) {
             this.tender = String(kind);
+            const method = this.methods.find((m) => String(m.id) === this.tender);
+            this.tenderGroup = method ? method.group : this.tender;
 
             if (this.tender === 'cash') {
                 this.splitting = false;

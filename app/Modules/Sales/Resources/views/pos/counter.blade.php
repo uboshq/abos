@@ -10,6 +10,9 @@
 
     $stay = ['counter' => 1];
     $tillName = $shift->till?->name() ?? '—';
+
+    // ⓘ ছয় বোতামের ভাগ — [[PosController::tenderButtons()]]
+    $hasGroup = fn (string $g) => $tenderMethods->contains('group', $g);
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -17,7 +20,7 @@
     <x-page-css name="pos" />
 
     <div data-pos-sale
-         x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($methods), @js($roundingOn), {
+         x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($tenderMethods), @js($roundingOn), {
              urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), pieces: @js(route('sales.pos.pieces')), elsewhere: @js(route('sales.pos.elsewhere')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
                      lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => '80mm']) : ''),
                      lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
@@ -509,19 +512,38 @@
                     <span>{{ __('sales::counter.save_box') }}</span><b x-text="'৳' + money(saving)"></b>
                 </div>
 
-                <div class="pos-tenders" role="group" aria-label="{{ __('sales::counter.tenders') }}">
-                    <button type="button" @click="useTender('cash')" :aria-pressed="isTender('cash') ? 'true' : 'false'">
+                <div class="pos-tenders is-six" role="group" aria-label="{{ __('sales::counter.tenders') }}">
+                    <button type="button" @click="chooseGroup('cash')" :aria-pressed="isGroup('cash') ? 'true' : 'false'">
                         <x-ui.icon name="cash" :size="18" /> {{ __('sales::counter.tender_cash') }}
                     </button>
-                    {{-- ⛔ কোম্পানির নগদ-ধরনের উপায় বাদ — "নগদ" বোতাম উপরে একবারই (গেট ১০ ডিসেম্বর ২০২৬: নগদ দুবার) --}}
-                    @foreach ($methods->reject(fn ($m) => $m->isCashKind())->take(2) as $method)
-                        <button type="button" @click="useTender('{{ $method->id }}')" :aria-pressed="isTender('{{ $method->id }}') ? 'true' : 'false'">
-                            <x-ui.icon name="wallet" :size="18" /> {{ $method->name() }}
+                    @foreach (['card' => 'card', 'mfs' => 'mobile', 'bank' => 'bank'] as $g => $icon)
+                        @if ($hasGroup($g))
+                            <button type="button" @click="chooseGroup('{{ $g }}')" :aria-pressed="isGroup('{{ $g }}') ? 'true' : 'false'">
+                        @else
+                            {{-- ⓘ কোম্পানির উপায়ে এই ধরন নেই — সেটিংসে যোগ করলে আপনা থেকে চালু --}}
+                            <button type="button" aria-disabled="true" title="{{ __('sales::counter.tender_none') }}">
+                        @endif
+                            <x-ui.icon :name="$icon" :size="18" />
+                            @if ($g === 'mfs')
+                                <span class="pos-t2"><b>MFS</b><small>{{ __('sales::counter.tender_mfs_sub') }}</small></span>
+                            @else
+                                {{ __('sales::counter.tender_'.$g) }}
+                            @endif
                         </button>
                     @endforeach
-                    <button type="button" @click="useTender('credit')" :aria-pressed="isTender('credit') ? 'true' : 'false'">
+                    <button type="button" @click="chooseGroup('credit')" :aria-pressed="isGroup('credit') ? 'true' : 'false'">
                         <x-ui.icon name="book" :size="18" /> {{ __('sales::counter.tender_credit') }}
                     </button>
+                    {{-- ⓘ EMI — ব্যাংক কিস্তির হিসাব এখনো নেই; বদল/পুরনো কেনার মতো "শীঘ্রই" (কোঅর্ডিনেটর, ১১ ডিসেম্বর ২০২৬) --}}
+                    <button type="button" aria-disabled="true" title="{{ __('sales::counter.mode_soon') }}">
+                        <x-ui.icon name="emi" :size="18" /> EMI
+                    </button>
+                </div>
+                {{-- ⭐ MFS/ব্যাংক/কার্ডে একাধিক উপায় থাকলে — কোনটা (বিকাশ · নগদ · রকেট …), বোতাম চাপার পরে --}}
+                <div class="pos-prov" role="group" aria-label="{{ __('sales::counter.tender_which') }}" x-show="providers.length > 1" x-cloak>
+                    <template x-for="m in providers" :key="m.id">
+                        <button type="button" @click="useTender(m.id)" :aria-pressed="isTender(m.id) ? 'true' : 'false'" x-text="m.label"></button>
+                    </template>
                 </div>
 
                 {{-- একটা উপায় বাছলে পুরো টাকা ঐ ভাগে; লেনদেন-নম্বর লাগলে ঘরটা আসে --}}
