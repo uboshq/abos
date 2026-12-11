@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Core;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/**
+ * ⭐ আদি কর্পোরেশনের লাইভে লগইন পাতা নিজের লোগো পরে — মালিক, ১১ ডিসেম্বর ২০২৬ (নমুনা ok):
+ * "শুধু আদি কর্পোরেশনের জন্য আদি কর্পোরেশনের লোগোটা … বাকি কোথাও ABOS-এর লোগো সরবে না।"
+ *
+ *   abos (ডিফল্ট; ডেমো, অন্য গ্রাহক) — জীবন্ত ABOS লোগো, পুরনো favicon, কোণের বাক্স নেই: হুবহু আগের মতো
+ *   adi  (কেবল লাইভের .env) — Adi Corporation লোগো (কালো দেয়ালে সাদা রূপ), চার-ফোঁটার favicon,
+ *        চওড়া পর্দার জন্য দুই কোণের পাদটীকা; কার্ডের ভিতরের পাদটীকাও থাকে (ছোট পর্দায় সেটাই দেখা যায়)
+ *   অচেনা মান — abos ধরা হয়, ভুল বানানে লাইভ ভেঙে যায় না
+ */
+final class AdiLiveWearsItsOwnLogoOnTheLoginTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function loginPage(): TestResponse
+    {
+        return $this->get(route('login'))->assertOk();
+    }
+
+    public function test_abos_is_the_default_and_the_page_is_unchanged(): void
+    {
+        $html = $this->loginPage()->getContent();
+
+        $this->assertSame('abos', config('abos.login_brand'));
+        $this->assertStringContainsString('abos-live', $html, 'ABOS-এর জীবন্ত লোগো থাকতে হবে');
+        $this->assertStringNotContainsString('brand/adi/', $html, 'ABOS-এর পাতায় আদির কোনো ফাইল আসবে না');
+        $this->assertStringNotContainsString('data-sig-corners', $html);
+        $this->assertStringNotContainsString('data-sig-foot-narrow', $html);
+        $this->assertSame(1, substr_count($html, 'data-release-line'), 'পাদটীকা একবারই, কার্ডের ভিতরে');
+        $this->assertMatchesRegularExpression('#<link rel="icon" href="[^"]*/favicon\.ico"#', $html);
+    }
+
+    public function test_adi_shows_the_adi_corporation_logo_icon_and_corner_footers(): void
+    {
+        config(['abos.login_brand' => 'adi']);
+
+        $html = $this->loginPage()->getContent();
+
+        $this->assertStringContainsString('brand/adi/adi-corporation.svg', $html);
+        $this->assertStringContainsString('alt="Adi Corporation"', $html);
+        $this->assertStringContainsString('brand/adi/adi-corporation-white.svg', $html, 'কালো দেয়ালের সাদা রূপ');
+        $this->assertStringContainsString('brand/adi/favicon.ico', $html);
+        $this->assertStringContainsString('brand/adi/apple-touch-icon.png', $html);
+        $this->assertStringNotContainsString('href="'.asset('favicon.ico').'"', $html, 'ABOS-এর favicon আদিতে থাকবে না');
+
+        // ⓘ কার্ডের লোগোর জায়গায় আর ABOS-এর জীবন্ত লোগো নেই (লোড-পর্দার লোগোটা শুধু থাকে)
+        $card = substr($html, 0, (int) strpos($html, 'data-abos-loading'));
+        $this->assertStringNotContainsString('abos-live', $card, 'কার্ডে ABOS লোগো থাকবে না');
+
+        $this->assertStringContainsString('data-sig-corners', $html);
+        $this->assertStringContainsString('data-sig-credit', $html);
+        $this->assertStringContainsString('data-sig-release', $html);
+        $this->assertStringContainsString('data-sig-foot-narrow', $html);
+        $this->assertSame(2, substr_count($html, 'data-release-line'), 'কার্ডে একবার (ছোট পর্দা), কোণে একবার (চওড়া পর্দা)');
+    }
+
+    public function test_corner_boxes_split_credit_right_and_release_left(): void
+    {
+        config(['abos.login_brand' => 'adi']);
+
+        $html = $this->loginPage()->getContent();
+        $corners = substr($html, (int) strpos($html, 'data-sig-corners'));
+        $credit = (int) strpos($corners, 'data-sig-credit');
+        $release = (int) strpos($corners, 'data-sig-release');
+
+        $this->assertGreaterThan(0, $credit);
+        $this->assertGreaterThan($credit, $release);
+        $creditBox = substr($corners, $credit, $release - $credit);
+        $this->assertStringContainsString(__('core.brand.developed_by'), $creditBox);
+        $this->assertStringNotContainsString('data-release-line', $creditBox, 'সংস্করণ বাঁ কোণের বাক্সে, ক্রেডিটের সাথে নয়');
+        $this->assertStringContainsString('data-release-line', substr($corners, $release));
+    }
+
+    public function test_an_unknown_value_falls_back_to_abos(): void
+    {
+        $config = file_get_contents(config_path('abos.php'));
+
+        $this->assertIsString($config);
+        $this->assertMatchesRegularExpression(
+            "#'login_brand' => in_array\\(env\\('ABOS_LOGIN_BRAND', 'abos'\\), \\['abos', 'adi'\\], true\\)#",
+            $config,
+            'অচেনা মান (বানান ভুল) abos-এ ফিরবে'
+        );
+    }
+}
