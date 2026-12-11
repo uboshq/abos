@@ -163,7 +163,8 @@
                     </div>
                 @endif
 
-                <div class="pos-scroll">
+                {{-- ⓘ খালি বিলে ভেতরে ধরার মতো কিছু থাকে না — তাই নিজেই Tab-এ আসে, যাতে কিবোর্ডেও স্ক্রল করা যায় (axe scrollable-region-focusable, POS gate ১১ ডিসেম্বর ২০২৬, 1024) --}}
+                <div class="pos-scroll" tabindex="0" role="region" aria-labelledby="pos-bill-h">
                     <table class="ui-lines pos-lines tabular-nums">
                         <thead>
                             <tr>
