@@ -170,21 +170,24 @@ export function bootSigninGlass() {
 /* ⭐ স্লোগান নামের সমান চওড়া — ফাঁক অক্ষরের মাঝে; লোগো + "Version" তারিখের লাইনের সমান — লোগো বাড়ে। মাপা হয় Range দিয়ে, ঘর দিয়ে নয় */
 export function fitSignature() {
     const width = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
-    const name = document.querySelector('[data-sig-name] b');
-    const slogan = document.querySelector('[data-sig-name] em');
-    if (name && slogan) {
+    // ⓘ আদির লাইভে একই স্বাক্ষর দুই জায়গায় (কার্ড + চওড়া পর্দার কোণ) — প্রত্যেকটা আলাদা মাপা; লুকানোটা (display:none, ঘর নেই) বাদ
+    //    (মালিক, ১১ ডিসেম্বর ২০২৬); ABOS-এ একটাই, হিসাব হুবহু আগের মতো
+    document.querySelectorAll('[data-sig-name]').forEach((box) => {
+        const name = box.querySelector('b');
+        const slogan = box.querySelector('em');
+        if (!name || !slogan || box.getClientRects().length === 0) return;
         slogan.style.letterSpacing = '0px';
         const n = Math.max(1, slogan.textContent.trim().length - 1);
         const ls = (width(name) - width(slogan)) / n;
         slogan.style.letterSpacing = `${ls}px`;
         slogan.style.marginInlineEnd = `${-ls}px`;
-    }
-    const ver = document.querySelector('[data-sig-ver]');
-    const dates = document.querySelector('[data-release-dates]');
-    if (ver && dates) {
+    });
+    document.querySelectorAll('[data-sig-ver]').forEach((ver) => {
+        const dates = ver.closest('[data-release-line]')?.parentElement?.querySelector('[data-release-dates]');
+        if (!dates || ver.getClientRects().length === 0) return;
         const img = ver.querySelector('img');
         const txt = ver.querySelector('span');
         const gap = parseFloat(getComputedStyle(ver).columnGap) || 8;
         if (img && txt) img.style.width = `${Math.max(60, width(dates) - width(txt) - gap)}px`;
-    }
+    });
 }
