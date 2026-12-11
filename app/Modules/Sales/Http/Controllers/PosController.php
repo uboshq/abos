@@ -886,6 +886,48 @@ class PosController extends Controller implements HasMiddleware
     }
 
     /**
+     * ⭐ অন্য শাখার মজুদ — সারির ⋮ → "অন্য শাখার মজুদ" / Alt+S (মালিকের ok করা নমুনা s2b, ১১ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ কেবল দেখা, কিছু লেখে না। এই কোম্পানির চালু গুদামগুলো ([[BelongsToCompany]]-এর দেয়াল), প্রতিটায় বিক্রয়যোগ্য মজুদ
+     *   ([[StockService::availableSql()]] — মেয়াদ পেরোনো লট বাদ); শূন্য গুদাম বাদ। ⛔ অন্য কোম্পানির মজুদ কখনো আসে না।
+     */
+    public function elsewhere(Request $request): JsonResponse
+    {
+        $data = $request->validate(['product_id' => ['required', 'integer']]);
+        $product = Product::query()->find((int) $data['product_id']);
+
+        if ($product === null) {
+            return response()->json([], 404);
+        }
+
+        $here = $this->warehouse($request)?->id;
+        $company = CompanyContext::id();
+
+        // ⓘ শাখার দেয়াল তুলে ([[ScopedToUserWarehouse::acrossWarehouses()]]) — কোম্পানির দেয়াল থাকে
+        $rows = Warehouse::acrossWarehouses()->active()
+            ->with('branch')
+            ->select('inv_warehouses.*')
+            ->selectSub(DB::table('inv_stock_movements')
+                ->selectRaw('COALESCE(SUM('.StockService::availableSql().'), 0)')
+                ->whereColumn('warehouse_id', 'inv_warehouses.id')
+                ->where('product_id', $product->id)
+                ->where('company_id', $company), 'sellable_qty')
+            ->orderBy('name_en')
+            ->get()
+            ->filter(fn (Warehouse $w) => bccomp((string) $w->sellable_qty, '0', 4) > 0)
+            ->map(fn (Warehouse $w) => [
+                'warehouse_id' => $w->id,
+                'warehouse' => $w->name(),
+                'branch' => $w->branch?->name() ?? '—',
+                'qty' => (string) $w->sellable_qty,
+                'here' => $here !== null && (int) $w->id === (int) $here,
+            ])
+            ->values();
+
+        return response()->json($rows);
+    }
+
+    /**
      * একটা পিস পর্দার জন্য — বিলে যায় `number` (খাতার সিরিয়াল; সার্ভার যেকোনো নম্বরেই মেলায়), দেখায় IMEI-১/২।
      *
      * @return array{number: string, imei1: ?string, imei2: ?string, received: ?string, days: ?int, status: string, sellable: bool, label: string}
@@ -927,7 +969,7 @@ class PosController extends Controller implements HasMiddleware
         /** @var Collection<int, object> $rows */
         $rows = Product::query()->soldInViewedBranch()
             ->active()
-            ->with(['unit', 'categoryRow'])
+            ->with(['unit', 'categoryRow', 'brandRow'])
             ->select('inv_products.*')
             // ⓘ বিক্রয়যোগ্য মজুদের একটাই সূত্রে — মেয়াদ পেরোনো লট বাদ ([[StockService::availableSql()]], মজুদ M27)
             ->selectSub($sum(StockService::availableSql()), 'available_total')
@@ -948,6 +990,8 @@ class PosController extends Controller implements HasMiddleware
                 'unit' => $p->unit?->name() ?? '',
                 // ⓘ নমুনার ভাগের বোতাম (মুদি, পানীয়…) — কাউন্টারের পর্দা ভাগ ধরে ছাঁকে
                 'category' => $p->categoryRow?->name() ?? '',
+                // ⓘ পণ্যের পপআপের ছাঁকনিতে ব্র্যান্ড (নমুনা s7)
+                'brand' => $p->brandRow?->name() ?? '',
                 'rate' => $prices[(int) $p->id]->price,
                 'barcode' => (string) $p->barcode,
                 // ⭐ প্রতিটা পিসের নিজের নম্বর লাগে (IMEI/সিরিয়াল) — পর্দা পিস বাছতে বলে, নম্বর বাকি থাকলে পরিশোধ বন্ধ
