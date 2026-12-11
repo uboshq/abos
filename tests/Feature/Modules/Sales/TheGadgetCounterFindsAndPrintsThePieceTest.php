@@ -6,6 +6,7 @@ namespace Tests\Feature\Modules\Sales;
 
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
@@ -16,6 +17,7 @@ use App\Modules\Inventory\Services\SerialNumberService;
 use App\Modules\Sales\Models\SalesInvoice;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use Tests\TestCase;
 
@@ -130,7 +132,50 @@ final class TheGadgetCounterFindsAndPrintsThePieceTest extends TestCase
             'lines' => [['product_id' => $this->phone->id, 'qty' => '1', 'rate' => '100']],
         ])->assertRedirect(route('sales.pos.index'));
 
-        $this->assertStringNotContainsString('data-line-pieces', $this->receipt(SalesInvoice::query()->latest('id')->firstOrFail()));
+        $invoice = SalesInvoice::query()->latest('id')->firstOrFail();
+        $html = $this->receipt($invoice);
+        $this->assertStringNotContainsString('data-line-pieces', $html);
+        $this->assertStringNotContainsString('data-saving', $html, '⛔ ছাড় ছাড়া বিলে "সাশ্রয়" ছাপা হলো।');
+
+        // ⭐ অফার/ছাড় থাকলে রসিদে "আপনার সাশ্রয়" — কাউন্টারের কমলা বাক্সের একই অঙ্ক (ছাপার হিসাব কেবল, খাতা নয়)
+        $invoice->forceFill(['discount' => '850'])->saveQuietly();
+        $html = $this->receipt($invoice->fresh());
+        $this->assertStringContainsString('data-saving', $html, '⛔ রসিদে সাশ্রয়ের লাইন নেই।');
+        $this->assertMatchesRegularExpression('/data-saving[^>]*>[^<]*850/u', $html, '⛔ সাশ্রয়ের অঙ্ক ভুল।');
+    }
+
+    /**
+     * ⋮ → "অন্য শাখার মজুদ" (Alt+S): নিজের কোম্পানির সব শাখার গুদাম দেখায়, অন্য কোম্পানির মজুদ কখনো নয়,
+     * আর কিছুই বদলায় না (কেবল পড়ে)। কোঅর্ডিনেটরের শর্ত, ১১ ডিসেম্বর ২০২৬।
+     */
+    public function test_other_branches_stock_shows_but_another_companys_never_and_nothing_changes(): void
+    {
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        $otherBranch = Branch::query()->where('company_id', $company->id)->whereKeyNot($company->defaultBranch()?->id)->firstOrFail();
+        $far = Warehouse::query()->create(['branch_id' => $otherBranch->id, 'code' => 'GD-FAR', 'name_en' => 'Far store',
+            'name_bn' => 'দূরের গুদাম', 'is_active' => true]);
+        app(SerialNumberService::class)->receive($this->phone, [['no' => self::C1]], ['kind' => 'imei', 'warehouse_id' => $far->id]);
+
+        // ⓘ অন্য কোম্পানির গুদামে একই পণ্য-নম্বরের মজুদ বসানো — দেয়াল ভাঙলে এটা দেখা যেত
+        $fmart = Company::query()->where('code', 'FMART')->firstOrFail();
+        $foreign = CompanyContext::forCompany((int) $fmart->id, fn () => Warehouse::query()->create([
+            'company_id' => $fmart->id, 'branch_id' => $fmart->defaultBranch()?->id, 'code' => 'GD-FOREIGN',
+            'name_en' => 'Foreign store', 'name_bn' => 'অন্য কোম্পানি', 'is_active' => true]));
+        $this->assertSame((int) $fmart->id, (int) $foreign->company_id, 'প্রস্তুতিটাই ভুল — অন্য কোম্পানির গুদাম হয়নি।');
+        $row = (array) DB::table('inv_stock_movements')->where('warehouse_id', $this->here->id)->where('product_id', $this->phone->id)->first();
+        unset($row['id']);
+        DB::table('inv_stock_movements')->insert(array_merge($row, ['company_id' => $fmart->id, 'warehouse_id' => $foreign->id]));
+
+        $before = DB::table('inv_stock_movements')->count();
+        $list = collect($this->getJson(route('sales.pos.elsewhere', ['product_id' => $this->phone->id, 'warehouse_id' => $this->here->id]))
+            ->assertOk()->json())->keyBy('warehouse_id');
+
+        $this->assertSame(0, bccomp((string) ($list[$this->here->id]['qty'] ?? '0'), '2', 4), '⛔ এই গুদামের মজুদ ভুল।');
+        $this->assertTrue($list[$this->here->id]['here'] ?? false, '⛔ "এখানে" দাগ নেই।');
+        $this->assertSame(0, bccomp((string) ($list[$far->id]['qty'] ?? '0'), '1', 4), '⛔ অন্য শাখার গুদাম দেখা যায়নি।');
+        $this->assertSame($otherBranch->name(), $list[$far->id]['branch'] ?? null);
+        $this->assertArrayNotHasKey($foreign->id, $list->all(), '⛔ অন্য কোম্পানির মজুদ কাউন্টারে দেখা গেল।');
+        $this->assertSame($before, DB::table('inv_stock_movements')->count(), '⛔ দেখার ডাকে খাতা বদলেছে।');
     }
 
     /** ৮০মিমি রসিদ যেভাবে আঁকা হয় — PDF-এর আগের HTML */

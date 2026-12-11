@@ -24,4 +24,5 @@ return [
     'piece_imei' => 'IMEI :no',
     'piece_serial' => 'সিরিয়াল :no',
     'piece_warranty' => 'ওয়ারেন্টি :date পর্যন্ত',
+    'you_saved' => 'আপনার সাশ্রয় :amount',
 ];

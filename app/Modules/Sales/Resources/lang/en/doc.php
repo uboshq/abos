@@ -24,4 +24,5 @@ return [
     'piece_imei' => 'IMEI :no',
     'piece_serial' => 'Serial :no',
     'piece_warranty' => 'Warranty until :date',
+    'you_saved' => 'You saved :amount',
 ];
