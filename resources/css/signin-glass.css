@@ -66,3 +66,30 @@ html.sig-dark .sig-card input { color: #0b2a31 !important; }
 .sig-name em { display: block; font-style: normal; white-space: nowrap; }
 .sig-ver { display: inline-flex; align-items: center; column-gap: 8px; }
 .sig-ver img { height: auto; }
+
+/* ⭐ আদি কর্পোরেশনের লাইভ লগইন (মালিক, ১১ ডিসেম্বর ২০২৬, নমুনা ok) — শুধু config abos.login_brand = adi হলে এই ক্লাসগুলো পাতায় আসে;
+   ABOS-এর পাতায় (ডেমো, অন্য গ্রাহক) এগুলোর কোনোটাই থাকে না, তাই সেখানে কিছুই বদলায় না।
+   কালো দেয়ালে (html.sig-dark) লোগোর সাদা রূপ; চওড়া পর্দায় (≥১২০০px) পাদটীকা কার্ড থেকে দুই কোণের কাচের বাক্সে। */
+/* ⓘ UNIVER-চিহ্নের নীল, সাদায় পড়ার মতো গাঢ় (মালিক, ৩১ অক্টোবর ২০২৬) — আগে পাতায় হাতে লেখা ছিল; পাদটীকা দুই জায়গায় বসায় এখানে এক জায়গায় */
+.sig-univer-name { color: #007A99; }
+.sig-adi-logo { display: inline-block; height: 48px; width: auto; max-width: 100%; }
+.sig-adi-logo--white { display: none; }
+html.sig-dark .sig-adi-logo--ink { display: none; }
+html.sig-dark .sig-adi-logo--white { display: inline-block; }
+.sig-corners { display: none; }
+@media (min-width: 1200px) {
+  [data-sig-foot-narrow] { display: none; }
+  .sig-corners { display: block; }
+  .sig-corner-box {
+    position: fixed; bottom: 16px; z-index: 30;
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 12px 16px; border-radius: 14px;
+    background: rgb(255 255 255 / .78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid rgb(15 23 42 / .08); box-shadow: 0 4px 18px rgb(15 23 42 / .06);
+    font-size: 13px; color: #475569;
+  }
+  .sig-corner-box--credit { inset-inline-end: 16px; align-items: flex-end; }
+  .sig-corner-box--credit > div { justify-content: flex-end; }
+  .sig-corner-box--release { inset-inline-start: 16px; align-items: flex-start; gap: 4px; }
+  .sig-corner-box p { margin: 0; }
+}
