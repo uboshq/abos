@@ -371,7 +371,7 @@
                                                 <x-ui.icon name="swap" :size="18" /><span>{{ __('sales::counter.m_elsewhere') }}<small>{{ __('sales::counter.m_elsewhere_hint') }}</small></span><kbd>Alt+S</kbd>
                                             </button>
                                             <hr>
-                                            <button type="button" role="menuitem" class="is-dz" @click="menuAt = null; remove(i)">
+                                            <button type="button" role="menuitem" class="is-dz" @click="voidFromMenu(i)">
                                                 <x-ui.icon name="trash" :size="18" /><span>{{ __('sales::counter.m_void') }}<small>{{ __('sales::counter.m_void_hint') }}</small></span><kbd>Del</kbd>
                                             </button>
                                         </div>
@@ -876,7 +876,7 @@
                                     <td x-text="piece.imei1 || piece.number"></td>
                                     <td x-text="piece.imei2 || '—'"></td>
                                     <td x-text="piece.received || '—'"></td>
-                                    <td class="pos-r" x-text="piece.days ?? '—'"></td>
+                                    <td class="pos-r" x-text="pieceDays(piece)"></td>
                                     <td><span class="pos-tag" :class="piece.sellable ? 'is-ok' : 'is-bad'" x-text="piece.label"></span></td>
                                 </tr>
                             </template>
@@ -936,7 +936,7 @@
                                         <td x-text="piece.imei1 || piece.number"></td>
                                         <td x-text="piece.imei2 || '—'"></td>
                                         <td x-text="piece.received || '—'"></td>
-                                        <td class="pos-r" x-text="piece.days ?? '—'"></td>
+                                        <td class="pos-r" x-text="pieceDays(piece)"></td>
                                         <td><span class="pos-tag" :class="piece.sellable ? 'is-ok' : 'is-bad'" x-text="piece.label"></span></td>
                                     </tr>
                                 </template>

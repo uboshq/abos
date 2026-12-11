@@ -954,6 +954,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         // ⭐ দোকানে নেবেন / বাসায় পৌঁছানো (নমুনা) — ঠিকানার ঘর কেবল পৌঁছাতে হলে
         fulfil: 'pickup',
 
+        /** ⋮ মেনুর "বাতিল" — মেনু বন্ধ করে কারণ চায় (CSP বাঁধনে ; দিয়ে দুই কাজ চলে না, তাই এক method) */
+        voidFromMenu(index) {
+            this.menuAt = null;
+            this.remove(index);
+        },
+
         remove(index) {
             if (index >= 0 && index < this.lines.length) {
                 this.voiding = index;
@@ -1432,6 +1438,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         isPicked(piece) {
             return (this.pieceLineNow?.serials || []).some(s => s.number === piece.number);
+        },
+
+        /** গুদামে কত দিন — 0 দিনও দেখায়; নেই হলে — (CSP বাঁধনে ?? চলে না, তাই এখানে) */
+        pieceDays(piece) {
+            return piece.days === null || piece.days === undefined ? '—' : piece.days;
         },
 
         /** বিক্রিযোগ্য পিস — বাছা/ছাড়া; পরিমাণের বেশি বাছলে পরিমাণ বাড়ে, যাতে পিস আর পরিমাণ সবসময় সমান থাকে */
