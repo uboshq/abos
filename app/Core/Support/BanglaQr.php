@@ -21,7 +21,7 @@ use InvalidArgumentException;
  */
 final class BanglaQr
 {
-    /** @return array<string, string> ট্যাগ → মান, লেখার ক্রমে */
+    /** @return array<int|string, string> ট্যাগ → মান, লেখার ক্রমে (ⓘ PHP "53"-এর মতো অঙ্কের চাবিকে int বানায়, "00" থাকে string) */
     public static function parse(string $payload): array
     {
         $payload = trim($payload);
@@ -96,7 +96,7 @@ final class BanglaQr
      *
      * ⓘ পেমেন্ট পদ্ধতিতে QR রাখার সময়ই এটা চলে — যাতে ভুল টোকা QR কাউন্টারে বিলের সময় নয়, রাখার দিনই ধরা পড়ে।
      *
-     * @return array<string, string>
+     * @return array<int|string, string>
      */
     public static function assertTakaQr(string $payload): array
     {
@@ -138,7 +138,7 @@ final class BanglaQr
         return sprintf('%04X', $crc);
     }
 
-    /** @return array<string, string> */
+    /** @return array<int|string, string> */
     private static function parseInner(string $value): array
     {
         $fields = [];
@@ -159,7 +159,7 @@ final class BanglaQr
         return $fields;
     }
 
-    /** @param  array<string, string>  $fields */
+    /** @param  array<int|string, string>  $fields */
     private static function join(array $fields): string
     {
         $out = '';
