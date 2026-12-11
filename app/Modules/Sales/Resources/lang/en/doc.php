@@ -20,4 +20,9 @@ return [
 
     // ডিলারের কমিশন — কোম্পানির কাছে দাবি
     'commission' => 'Commission claim',
+    // ⓘ Gadget receipt: piece number and warranty end (owner-approved sample, 11 Dec 2026)
+    'piece_imei' => 'IMEI :no',
+    'piece_serial' => 'Serial :no',
+    'piece_warranty' => 'Warranty until :date',
+    'you_saved' => 'You saved :amount',
 ];

@@ -10,17 +10,21 @@
 @php
     $code = (string) ($item['code'] ?? '');
     $lot = (string) ($item['lot'] ?? '');
+    /* ⭐ গ্যাজেটের পিস — IMEI/সিরিয়াল · ওয়ারেন্টি-শেষ (মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬); সুইচ নেই, ওয়ারেন্টির প্রমাণ */
+    $pieces = (string) ($item['pieces'] ?? '');
 @endphp
-@if ($code !== '' || $lot !== '')
+@if ($code !== '' || $lot !== '' || $pieces !== '')
     @if ($inline ?? false)
         · @if ($code !== '')<span data-line-code>{{ $code }}</span>@endif
         @if ($code !== '' && $lot !== '') · @endif
         @if ($lot !== '')<span data-line-lot>{{ $lot }}</span>@endif
+        @if ($pieces !== '')@if ($code !== '' || $lot !== '') · @endif<span data-line-pieces>{{ $pieces }}</span>@endif
     @else
         <div @if (isset($class)) class="{{ $class }}" @endif @if (isset($style)) style="{{ $style }}" @endif>
             @if ($code !== '')<span data-line-code>{{ $code }}</span>@endif
             @if ($code !== '' && $lot !== '') · @endif
             @if ($lot !== '')<span data-line-lot>{{ $lot }}</span>@endif
+            @if ($pieces !== '')@if ($code !== '' || $lot !== '') · @endif<span data-line-pieces>{{ $pieces }}</span>@endif
         </div>
     @endif
 @endif
