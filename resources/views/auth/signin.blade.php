@@ -22,11 +22,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ __('auth.sign_in') }} — ABOS</title>
     {{-- ⭐ আদি কর্পোরেশনের লাইভে ট্যাবে চার ফোঁটার আইকন; বাকি সবখানে ABOS-এর (মালিক, ১১ ডিসেম্বর ২০২৬; [[config/abos.php]] login_brand) --}}
     @php
         $adiBrand = config('abos.login_brand') === 'adi';
     @endphp
+    {{-- ⭐ আদির লাইভে ট্যাবের নাম "লগইন করুন — আদি কর্পোরেশন" (মালিক, ১১ ডিসেম্বর ২০২৬ সন্ধ্যা) --}}
+    <title>{{ __('auth.sign_in') }} — {{ $adiBrand ? __('core.brand.adi_name') : 'ABOS' }}</title>
     @if ($adiBrand)
         <link rel="icon" href="{{ asset('brand/adi/favicon.ico') }}" sizes="any">
         <link rel="icon" href="{{ asset('brand/adi/adi-icon.svg') }}" type="image/svg+xml">
