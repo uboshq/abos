@@ -104,6 +104,8 @@ Route::middleware('auth')->prefix('sales')->group(function () {
          */
         Route::get('/bill', [PosController::class, 'bill'])->name('bill');
         Route::post('/return', [PosController::class, 'takeBack'])->name('return');
+        // ⭐ পুরনো কেনা (BB-…) — টাকা ড্রয়ার থেকে; ভুল PIN-এর গোনা থামাতে ধীর ([[TradeInService::buyBack()]])
+        Route::post('/buy-back', [PosController::class, 'buyBack'])->middleware('throttle:30,1,pos-buy-back')->name('buy_back');
     });
 
     /*

@@ -51,16 +51,23 @@ class TradeIn extends Model implements Drillable
     /** বিলে খরচ হয়েছে — কাউন্টারে বদল আর বিল একই লেনদেনে, তাই জন্ম থেকেই */
     public const SPENT = 'spent';
 
+    /** পুরনো কেনা — টাকা ড্রয়ার থেকে গেছে, কোনো বিল নেই */
+    public const DONE = 'done';
+
+    public const KIND_TRADE_IN = 'trade_in';
+
+    public const KIND_BUY_BACK = 'buy_back';
+
     /** বিল বাতিলে বদলও ফিরল */
     public const CANCELLED = 'cancelled';
 
     protected $table = 'sal_trade_ins';
 
     protected $fillable = [
-        'company_id', 'branch_id', 'document_no', 'trx_date', 'status',
+        'company_id', 'branch_id', 'document_no', 'trx_date', 'kind', 'status',
         'customer_id', 'seller_nid', 'declared', 'data_wiped', 'neir_checked_by', 'neir_checked_at',
         'model_product_id', 'used_product_id', 'serial_number_id', 'grade_id', 'warehouse_id', 'accessories',
-        'price', 'sales_invoice_id', 'created_by',
+        'price', 'sales_invoice_id', 'voucher_id', 'approved_by', 'created_by',
     ];
 
     protected function casts(): array

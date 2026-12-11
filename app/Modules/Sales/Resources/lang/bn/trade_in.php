@@ -16,4 +16,9 @@ return [
     'over_bill' => 'বদলের দাম ৳:price বিলের ৳:total-এর বেশি — বাকিটা পুরনো কেনা (BB) হিসেবে নিন, বদলে নয়।',
     'narration' => 'বদলে পুরনো ফোন :no · বিল :bill',
     'audit' => ':no · IMEI :imei · ৳:price · বিল :bill',
+    'needs_approver' => 'পুরনো কেনার দাম সীমার (৳:limit) বেশি — ম্যানেজার বাছুন আর তাঁর PIN দিন।',
+    'approver_is_you' => 'নিজে নিজের অনুমোদন দেওয়া যায় না — আরেকজন বাছুন।',
+    'paid_narration' => 'পুরনো ফোন কেনার টাকা :no',
+    'buy_audit' => ':no · IMEI :imei · ৳:price · ড্রয়ার থেকে ভাউচার :voucher',
+    'bought' => 'পুরনো ফোন কেনা হল :no — ড্রয়ার থেকে ৳:amount দিন। ফোনটা QC-তে।',
 ];

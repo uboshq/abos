@@ -833,6 +833,26 @@ final class PosService
     }
 
     /**
+     * ⭐ পুরনো কেনা (BB-…) কাউন্টার থেকে — টাকা ক্যাশিয়ারের নিজের টিল থেকে, ফেরতের টাকার একই টিল ([[tillAccount()]])।
+     * ⓘ নিয়ম আর খাতা [[TradeInService::buyBack()]]-এ।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function buyBack(array $data): \App\Modules\Sales\Models\TradeIn
+    {
+        $seller = $this->resolveCustomer($data['customer_id'] ?? null);
+        $warehouseId = (int) ($data['warehouse_id'] ?? 0) ?: (int) \App\Modules\Inventory\Models\Warehouse::query()->where('is_default', true)->value('id');
+
+        return app(TradeInService::class)->buyBack(
+            (array) ($data['trade_in'] ?? []),
+            $seller,
+            (int) $this->settings->get('sales.walkin_customer_id', 0),
+            $warehouseId,
+            $this->tillAccount(),
+        );
+    }
+
+    /**
      * ড্রয়ার থেকে টাকা ফেরত — একটা পরিশোধ ভাউচার।
      *
      * ── কেন ভাউচার, ঋণাত্মক আদায় নয় ────────────────────────────────

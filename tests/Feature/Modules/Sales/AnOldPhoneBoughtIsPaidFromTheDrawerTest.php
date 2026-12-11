@@ -1,0 +1,180 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules\Sales;
+
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\LedgerEntry;
+use App\Models\User;
+use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\SerialNumber;
+use App\Modules\Inventory\Models\UsedGrade;
+use App\Modules\Sales\Models\TradeIn;
+use App\Modules\Sales\Services\CounterPins;
+use App\Modules\Sales\Services\PosService;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+/**
+ * ⭐ পুরনো কেনা (BB-…) — ক্রেতার ফোন কিনে টাকা ড্রয়ার থেকে (মালিক, ১১ ডিসেম্বর ২০২৬; POS তালিকা ৫; NEXUS-এর একই হিসাব)।
+ *
+ * ⓘ খাতায় মিলে: ডেবিট মজুদ / ক্রেডিট টিল; ক্রেতার পাওনা শূন্য; টাকা একটা পরিশোধ ভাউচারে, তাই দিনশেষে টিলে ধরা পড়ে।
+ * ⛔ সীমার বেশি হলে আরেকজনের PIN; নিজে নিজের অনুমোদন নয়; ভুল PIN-এ কিছুই নড়ে না।
+ *
+ * ভাঙার উপায়: [[TradeInService::buyBack()]]-এ সীমার শর্ত সরালে "সীমার বেশি" লাল; ভাউচার না কাটলে টিলের পরীক্ষা লাল;
+ * `approver === auth()->id()` পাহারা সরালে "নিজে নিজের" লাল।
+ */
+final class AnOldPhoneBoughtIsPaidFromTheDrawerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const OLD1 = '350000111122228';
+
+    private Product $phone;
+
+    private Customer $seller;
+
+    private User $owner;
+
+    private User $manager;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DemoSeeder::class);
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $this->actingAs($this->owner);
+        app(StandardChart::class)->install();
+
+        $this->manager = User::factory()->create(['name' => 'Floor Manager', 'current_company_id' => $company->id]);
+        $this->manager->companies()->attach($company->id, ['is_active' => true]);
+        foreach ([$this->owner, $this->manager] as $user) {
+            $this->actingAs($user);
+            app(CounterPins::class)->set($user, '2580');
+        }
+        $this->actingAs($this->owner);
+
+        $this->phone = Product::query()->firstOrFail();
+        $this->phone->forceFill(['track_serial' => true])->save();
+        UsedGrade::ensureFor();
+
+        $walkIn = (int) app(SettingsService::class)->get('sales.walkin_customer_id', 0);
+        $this->seller = Customer::query()->whereKeyNot($walkIn)->firstOrFail();
+    }
+
+    /** @return array<string, mixed> */
+    private function data(string $price, array $change = []): array
+    {
+        return ['customer_id' => $this->seller->id, 'trade_in' => array_merge([
+            'product_id' => $this->phone->id,
+            'imei' => self::OLD1,
+            'grade_id' => UsedGrade::query()->where('code', 'C')->value('id'),
+            'price' => $price,
+            'nid' => '1990123456789',
+            'declared' => true,
+            'data_wiped' => true,
+            'neir_checked' => true,
+        ], $change)];
+    }
+
+    private function sum(string $code, string $side, ?callable $where = null): string
+    {
+        $q = LedgerEntry::query()->where('account_id', StandardChart::accountFor($code)->id);
+        if ($where !== null) {
+            $where($q);
+        }
+
+        return bcadd((string) ($q->sum($side) ?: '0'), '0', 4);
+    }
+
+    private function refused(callable $act, string $field): void
+    {
+        $vouchers = Voucher::query()->count();
+
+        try {
+            $act();
+            $this->fail("⛔ {$field}-এ থামার কথা, ফোন কেনা হয়ে গেল।");
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey($field, $e->errors(), '⛔ ভুল ঘরে থামল: '.json_encode($e->errors(), JSON_UNESCAPED_UNICODE));
+        }
+
+        $this->assertSame(0, TradeIn::query()->count(), "⛔ {$field}: থামা কেনার কাগজ রয়ে গেল।");
+        $this->assertSame($vouchers, Voucher::query()->count(), "⛔ {$field}: থামা কেনায় ড্রয়ার থেকে টাকা গেল।");
+        $this->assertNull(SerialNumber::query()->numbered(self::OLD1)->first(), "⛔ {$field}: থামা কেনার ফোন মজুদে ঢুকল।");
+    }
+
+    public function test_within_the_limit_the_drawer_pays_and_the_books_say_stock_against_till(): void
+    {
+        app(SettingsService::class)->set('sales.buyback_cash_limit', '20000');
+        $invBefore = $this->sum(StandardChart::INVENTORY, 'debit');
+        $owedBefore = bcsub(
+            $this->sum(StandardChart::RECEIVABLE, 'debit', fn ($q) => $q->where('party_type', 'customer')->where('party_id', $this->seller->id)),
+            $this->sum(StandardChart::RECEIVABLE, 'credit', fn ($q) => $q->where('party_type', 'customer')->where('party_id', $this->seller->id)), 4);
+
+        $trade = app(PosService::class)->buyBack($this->data('15000'));
+
+        $this->assertStringStartsWith('BB', (string) $trade->document_no);
+        $this->assertSame([TradeIn::KIND_BUY_BACK, TradeIn::DONE, null, null], [$trade->kind, $trade->status, $trade->sales_invoice_id, $trade->approved_by]);
+
+        // ⭐ টাকা — একটা পাকা পরিশোধ ভাউচার, ক্রেতার নামে, ড্রয়ার থেকে
+        $voucher = Voucher::query()->findOrFail($trade->voucher_id);
+        $this->assertSame([Voucher::PAYMENT, 'customer', (int) $this->seller->id], [$voucher->type, $voucher->party_type, (int) $voucher->party_id]);
+        $this->assertSame(0, bccomp('15000', (string) $voucher->amount, 4));
+        $till = LedgerEntry::query()->where('source_type', Voucher::SOURCE_TYPES[Voucher::PAYMENT])->where('source_id', $voucher->id)->where('credit', '>', 0)->sole();
+        $this->assertTrue((bool) \App\Modules\Accounts\Models\Account::query()->find($till->account_id)?->isCash(), '⛔ টাকা ড্রয়ার (নগদ) থেকে যায়নি।');
+
+        // ⭐ খাতা — মজুদ বাড়ল দামে, ক্রেতার পাওনা অপরিবর্তিত
+        $this->assertSame(0, bccomp(bcadd($invBefore, '15000', 4), $this->sum(StandardChart::INVENTORY, 'debit'), 4), '⛔ মজুদে দাম বসেনি।');
+        $owedAfter = bcsub(
+            $this->sum(StandardChart::RECEIVABLE, 'debit', fn ($q) => $q->where('party_type', 'customer')->where('party_id', $this->seller->id)),
+            $this->sum(StandardChart::RECEIVABLE, 'credit', fn ($q) => $q->where('party_type', 'customer')->where('party_id', $this->seller->id)), 4);
+        $this->assertSame(0, bccomp($owedBefore, $owedAfter, 4), '⛔ পুরনো কেনার পরে ক্রেতার পাওনা বদলে গেল।');
+
+        // ⭐ ফোন — "(পুরনো)" পণ্যে, গ্রেড C, QC বাকি
+        $piece = SerialNumber::query()->numbered(self::OLD1)->firstOrFail();
+        $this->assertSame([SerialNumber::IN_QC, (int) $trade->serial_number_id], [$piece->status, (int) $piece->id]);
+        $this->assertSame((int) $this->phone->id, (int) Product::query()->find($piece->product_id)?->used_twin_of);
+        $this->assertTrue(\App\Models\AuditTrail::query()->forRecord(TradeIn::class, (int) $trade->id)->where('action', 'buy_back_taken')->exists());
+    }
+
+    public function test_above_the_limit_another_persons_pin_is_needed(): void
+    {
+        app(SettingsService::class)->set('sales.buyback_cash_limit', '20000');
+        $pos = app(PosService::class);
+
+        $this->refused(fn () => $pos->buyBack($this->data('20000.01')), 'trade_in.approver_id');
+        $this->refused(fn () => $pos->buyBack($this->data('25000', ['approver_id' => $this->owner->id, 'approver_pin' => '2580'])), 'trade_in.approver_id');
+        $this->refused(fn () => $pos->buyBack($this->data('25000', ['approver_id' => $this->manager->id, 'approver_pin' => '0000'])), 'trade_in.approver_pin');
+
+        $trade = $pos->buyBack($this->data('25000', ['approver_id' => $this->manager->id, 'approver_pin' => '2580']));
+        $this->assertSame((int) $this->manager->id, (int) $trade->approved_by, '⛔ কে অনুমোদন দিলেন, লেখা নেই।');
+    }
+
+    public function test_with_no_limit_set_every_buy_needs_a_pin(): void
+    {
+        // ⓘ মালিক সংখ্যা বসাননি — ১ টাকার কেনাতেও আরেকজনের PIN
+        $this->refused(fn () => app(PosService::class)->buyBack($this->data('1')), 'trade_in.approver_id');
+    }
+
+    public function test_the_papers_are_the_same_as_for_an_exchange(): void
+    {
+        app(SettingsService::class)->set('sales.buyback_cash_limit', '20000');
+        $walkIn = (int) app(SettingsService::class)->get('sales.walkin_customer_id', 0);
+        $pos = app(PosService::class);
+
+        $this->refused(fn () => $pos->buyBack(['customer_id' => $walkIn] + $this->data('5000')), 'trade_in.customer');
+        $this->refused(fn () => $pos->buyBack($this->data('5000', ['nid' => ''])), 'trade_in.nid');
+        $this->refused(fn () => $pos->buyBack($this->data('5000', ['declared' => false])), 'trade_in.declared');
+        $this->refused(fn () => $pos->buyBack($this->data('5000', ['neir_checked' => false])), 'trade_in.neir_checked');
+    }
+}

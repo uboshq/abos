@@ -105,16 +105,112 @@ final class TradeInService
             ])]);
         }
 
+        $trade = $this->intake($in, $customer, Warehouse::query()->findOrFail((int) $invoice->warehouse_id),
+            $invoice->trx_date?->toDateString() ?? now()->toDateString(), $invoice->branch_id, [
+                'kind' => TradeIn::KIND_TRADE_IN,
+                'status' => TradeIn::SPENT,
+                'document_no' => $this->numbers->next('EX', $invoice->branch_id),
+                'sales_invoice_id' => $invoice->id,
+            ], (string) $invoice->document_no);
+
+        $trade->auditAction('trade_in_taken', __('sales::trade_in.audit', [
+            'no' => $trade->document_no, 'imei' => trim((string) $in['imei']), 'price' => $trade->price, 'bill' => $invoice->document_no,
+        ]));
+
+        return $trade;
+    }
+
+    /**
+     * ⭐ পুরনো কেনা (BB-…) — ক্রেতার ফোন কিনে নেওয়া, টাকা ড্রয়ার থেকে (মালিক, ১১ ডিসেম্বর ২০২৬; POS তালিকা ৫, NEXUS-এর একই হিসাব)।
+     *
+     * ⓘ খাতায় দুই ধাপে, দুটোই দেখা যায়: ফোন ঢোকে ডেবিট মজুদ / ক্রেডিট ক্রেতার পাওনা (বদলের হুবহু), তারপর ড্রয়ার থেকে
+     *   পরিশোধ ভাউচার ক্রেতাকে — ডেবিট পাওনা / ক্রেডিট টিল। মিলে: ডেবিট মজুদ / ক্রেডিট টিল; ক্রেতার খাতা শূন্য। ⓘ ফেরতের টাকার
+     *   একই পথ ([[PosService::refund()]]), তাই দিনশেষে টিলের গোনায় টাকাটা ধরা পড়ে।
+     * ⛔ নগদের সীমা (`sales.buyback_cash_limit`, ডিফল্ট ০) — তার বেশি হলে আরেকজনের (ম্যানেজারের) PIN; মালিক সংখ্যা না বসালে
+     *   প্রতিটা পুরনো কেনাতেই PIN — কেউ সংখ্যা না দিলে ড্রয়ার খোলা থাকে না। নিজে নিজের অনুমোদন নয়।
+     *
+     * @param  array<string, mixed>  $in
+     */
+    public function buyBack(array $in, Customer $seller, int $walkInId, int $warehouseId, int $tillAccountId): TradeIn
+    {
+        $this->assertCanTakeIn($in, $seller, $walkInId);
+
+        $price = bcadd((string) $in['price'], '0', 4);
+        $limit = (string) (app(\App\Core\Services\SettingsService::class)->get('sales.buyback_cash_limit', 0) ?: '0');
+        $approver = null;
+
+        if (bccomp($price, $limit, 4) > 0) {
+            $approver = (int) ($in['approver_id'] ?? 0);
+
+            if ($approver <= 0) {
+                throw ValidationException::withMessages(['trade_in.approver_id' => __('sales::trade_in.needs_approver', [
+                    'limit' => $limit,
+                ])]);
+            }
+            if ($approver === (int) auth()->id()) {
+                throw ValidationException::withMessages(['trade_in.approver_id' => __('sales::trade_in.approver_is_you')]);
+            }
+
+            // ⛔ লেনদেনের বাইরে — ভুল পিনের গোনা যেন থেকে যায় ([[ShiftMovements]]-এর একই নিয়ম)
+            app(CounterPins::class)->verify($approver, (string) ($in['approver_pin'] ?? ''), 'trade_in.approver_pin');
+        }
+
+        $warehouse = Warehouse::query()->findOrFail($warehouseId);
+        $date = now()->toDateString();
+        $branchId = $warehouse->branch_id ?? CompanyContext::branchId();
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($in, $seller, $warehouse, $date, $branchId, $price, $approver, $tillAccountId) {
+            $trade = $this->intake($in, $seller, $warehouse, $date, $branchId, [
+                'kind' => TradeIn::KIND_BUY_BACK,
+                'status' => TradeIn::DONE,
+                'document_no' => $this->numbers->next('BB', $branchId),
+                'approved_by' => $approver,
+            ], '—');
+
+            $vouchers = app(\App\Modules\Accounts\Services\VoucherService::class);
+            $voucher = $vouchers->post($vouchers->create([
+                'type' => \App\Modules\Accounts\Models\Voucher::PAYMENT,
+                'trx_date' => $date,
+                'branch_id' => $branchId,
+                'party_type' => 'customer',
+                'party_id' => $seller->id,
+                'instrument' => 'cash',
+                'narration' => __('sales::trade_in.paid_narration', ['no' => $trade->document_no]),
+                'origin' => \App\Modules\Accounts\Models\Voucher::ORIGIN_COUNTER,
+            ], $vouchers->twoLineEntry(
+                type: \App\Modules\Accounts\Models\Voucher::PAYMENT,
+                fromAccountId: $tillAccountId,
+                toAccountId: StandardChart::accountFor(StandardChart::RECEIVABLE)->id,
+                amount: $price,
+            )));
+
+            $trade->forceFill(['voucher_id' => $voucher->id])->save();
+
+            $trade->auditAction('buy_back_taken', __('sales::trade_in.buy_audit', [
+                'no' => $trade->document_no, 'imei' => trim((string) $in['imei']), 'price' => $price, 'voucher' => $voucher->document_no ?? $voucher->id,
+            ]));
+
+            return $trade;
+        });
+    }
+
+    /**
+     * বদল আর পুরনো কেনার একই অংশ — কাগজ, পিস (`in_qc`, গ্রেডসহ), মজুদে এক, দেওয়া দামের স্তর, আর খাতায় ডেবিট মজুদ /
+     * ক্রেডিট ক্রেতার পাওনা।
+     *
+     * @param  array<string, mixed>  $in
+     * @param  array<string, mixed>  $head
+     */
+    private function intake(array $in, Customer $customer, Warehouse $warehouse, string $date, ?int $branchId, array $head, string $against): TradeIn
+    {
+        $price = bcadd((string) $in['price'], '0', 4);
         $model = Product::query()->findOrFail((int) $in['product_id']);
         $used = $this->usedTwinOf($model);
-        $warehouse = Warehouse::query()->findOrFail((int) $invoice->warehouse_id);
-        $date = $invoice->trx_date?->toDateString() ?? now()->toDateString();
 
         $trade = TradeIn::create([
-            'branch_id' => $invoice->branch_id,
-            'document_no' => $this->numbers->next('EX', $invoice->branch_id),
+            ...$head,
+            'branch_id' => $branchId,
             'trx_date' => $date,
-            'status' => TradeIn::SPENT,
             'customer_id' => $customer->id,
             'seller_nid' => mb_substr(trim((string) $in['nid']), 0, 30),
             'declared' => true,
@@ -127,14 +223,14 @@ final class TradeInService
             'warehouse_id' => $warehouse->id,
             'accessories' => filled($in['accessories'] ?? null) ? mb_substr(trim((string) $in['accessories']), 0, 300) : null,
             'price' => $price,
-            'sales_invoice_id' => $invoice->id,
             'created_by' => auth()->id(),
         ]);
 
         // ⭐ পিস — দুই নম্বরসহ, পুরনো, গ্রেডসহ, `in_qc`; নম্বর আগে থেকে খাতায় থাকলে এখানেই থামে (বাংলা বার্তায়)
+        $imei = trim((string) $in['imei']);
         $imei2 = trim((string) ($in['imei2'] ?? ''));
-        [$piece] = $this->serials->receive($used, [['no' => trim((string) $in['imei']), 'no2' => $imei2 !== '' ? $imei2 : null]], [
-            'kind' => ctype_digit(trim((string) $in['imei'])) && strlen(trim((string) $in['imei'])) === 15 ? 'imei' : 'serial',
+        [$piece] = $this->serials->receive($used, [['no' => $imei, 'no2' => $imei2 !== '' ? $imei2 : null]], [
+            'kind' => ctype_digit($imei) && strlen($imei) === 15 ? 'imei' : 'serial',
             'item_condition' => SerialNumber::USED,
             'grade_id' => (int) $in['grade_id'],
             'warehouse_id' => $warehouse->id,
@@ -156,33 +252,21 @@ final class TradeInService
         // ⭐ দাম — দেওয়া টাকাই পুরনো ফোনের খরচ; পুরনো ফোন বেচলে মুনাফা এটা থেকেই
         $this->costs->receive($used, '1', $price, TradeIn::STOCK_SOURCE, $trade->id, $trade->document_no, $date);
 
+        $narration = __('sales::trade_in.narration', ['no' => $trade->document_no, 'bill' => $against]);
         $this->posting->post(
             sourceType: TradeIn::STOCK_SOURCE,
             sourceId: $trade->id,
             trxDate: $date,
             documentNo: $trade->document_no,
-            branchId: $invoice->branch_id,
+            branchId: $branchId,
             lines: [
-                [
-                    'account_id' => StandardChart::accountFor(StandardChart::INVENTORY)->id,
-                    'debit' => $price,
-                    'narration' => __('sales::trade_in.narration', ['no' => $trade->document_no, 'bill' => $invoice->document_no]),
-                ],
-                [
-                    'account_id' => StandardChart::accountFor(StandardChart::RECEIVABLE)->id,
-                    'party_type' => 'customer',
-                    'party_id' => $customer->id,
-                    'credit' => $price,
-                    'narration' => __('sales::trade_in.narration', ['no' => $trade->document_no, 'bill' => $invoice->document_no]),
-                ],
+                ['account_id' => StandardChart::accountFor(StandardChart::INVENTORY)->id, 'debit' => $price, 'narration' => $narration],
+                ['account_id' => StandardChart::accountFor(StandardChart::RECEIVABLE)->id, 'party_type' => 'customer',
+                    'party_id' => $customer->id, 'credit' => $price, 'narration' => $narration],
             ],
         );
 
         $trade->forceFill(['serial_number_id' => $piece->id])->save();
-
-        $trade->auditAction('trade_in_taken', __('sales::trade_in.audit', [
-            'no' => $trade->document_no, 'imei' => trim((string) $in['imei']), 'price' => $price, 'bill' => $invoice->document_no,
-        ]));
 
         return $trade;
     }

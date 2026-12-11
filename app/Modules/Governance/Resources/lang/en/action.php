@@ -107,6 +107,7 @@ return [
     'serial_to_repair' => 'Failed QC — sent to repair',
     'pos_piece_swapped' => 'Piece (IMEI) swapped at the counter',
     'trade_in_taken' => 'Old phone taken in exchange at the counter',
+    'buy_back_taken' => 'Old phone bought at the counter',
     'free_stock_adjusted' => 'Free goods adjusted',
     'document_viewed' => 'Document viewed',
     'document_previewed' => 'Document file opened on the page',

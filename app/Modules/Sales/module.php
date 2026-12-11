@@ -1861,6 +1861,20 @@ return [
             'default' => 0,
             'group' => 'entry',
         ],
+        [
+            /*
+             * ⭐ পুরনো কেনায় ড্রয়ার থেকে কত টাকা পর্যন্ত ক্যাশিয়ার একা দিতে পারেন (মালিক, ১১ ডিসেম্বর ২০২৬; NEXUS-এর একই নিয়ম)।
+             * ⓘ এর বেশি হলে আরেকজনের PIN ([[TradeInService::buyBack()]])। ডিফল্ট ০ — মালিক সংখ্যা না বসানো পর্যন্ত প্রতিটা
+             *   পুরনো কেনাতেই PIN।
+             */
+            'key' => 'sales.buyback_cash_limit',
+            // ⛔ কেবল মালিক — টাকার নিয়ম শিথিল করার সুইচ
+            'super_admin_only' => true,
+            'label' => 'sales::settings.buyback_cash_limit',
+            'type' => 'number',
+            'default' => 0,
+            'group' => 'limits',
+        ],
         /*
          * কোন পর্দাগুলো থাকবে — মালিকের সিদ্ধান্ত, কোডের নয়।
          *

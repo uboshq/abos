@@ -16,4 +16,9 @@ return [
     'over_bill' => 'The exchange price ৳:price is more than the bill ৳:total — take the rest as a used-goods buy (BB), not an exchange.',
     'narration' => 'Old phone taken in exchange :no · bill :bill',
     'audit' => ':no · IMEI :imei · ৳:price · bill :bill',
+    'needs_approver' => 'The buy price is above the limit (৳:limit) — choose a manager and enter their PIN.',
+    'approver_is_you' => 'You cannot approve your own buy — choose someone else.',
+    'paid_narration' => 'Paid for an old phone :no',
+    'buy_audit' => ':no · IMEI :imei · ৳:price · paid from the drawer, voucher :voucher',
+    'bought' => 'Old phone bought :no — pay ৳:amount from the drawer. The phone waits for QC.',
 ];

@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\Schema;
  *
  * ⓘ `inv_products.used_twin_of` — পুরনো ফোনের নিজের পণ্য ("… (পুরনো)", কোড `-U`), নতুনটার জোড়া। ⛔ একই পণ্যে রাখলে নতুন
  *   আর পুরনো ফোনের দাম এক FIFO স্তরে মিশত: পুরনো ফোন বেচলে নতুনের দাম খরচে যেত, মুনাফা দুইদিকেই মিথ্যা।
- * ⓘ `sal_trade_ins` — বদলের কাগজ (EX-…): কার ফোন, কোন নম্বর, কোন গ্রেড, কত টাকায়, কোন বিলে খরচ হল।
+ * ⓘ `sal_trade_ins` — বদলের কাগজ (EX-…) আর পুরনো কেনার কাগজ (BB-…): কার ফোন, কোন নম্বর, কোন গ্রেড, কত টাকায়, কোন বিলে
+ *   খরচ হল বা কোন ভাউচারে ড্রয়ার থেকে টাকা গেল।
  */
 return new class extends Migration
 {
@@ -29,6 +30,8 @@ return new class extends Migration
             $t->foreignId('branch_id')->nullable()->constrained('branches')->nullOnDelete();
             $t->string('document_no', 40)->nullable();
             $t->date('trx_date');
+            // ⓘ trade_in = বদল (EX, বিলে খরচ) · buy_back = পুরনো কেনা (BB, ড্রয়ার থেকে টাকা)
+            $t->string('kind', 12)->default('trade_in');
             $t->string('status', 12)->default('spent');
 
             // কার ফোন — নামের ক্রেতা; পরিচয় আর ঘোষণা
@@ -50,6 +53,9 @@ return new class extends Migration
             // কত টাকায়, আর কোন বিলে খরচ
             $t->decimal('price', 18, 4);
             $t->foreignId('sales_invoice_id')->nullable()->constrained('sal_invoices')->nullOnDelete();
+            // ⓘ পুরনো কেনায় ড্রয়ার থেকে যাওয়া টাকার ভাউচার, আর সীমার উপরে কে অনুমোদন দিলেন
+            $t->foreignId('voucher_id')->nullable()->constrained('vouchers')->nullOnDelete();
+            $t->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
 
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->timestamps();

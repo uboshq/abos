@@ -664,6 +664,41 @@ class PosController extends Controller implements HasMiddleware
      * ফেরতের পর ক্যাশিয়ারের একটা কাগজ লাগে — ক্রেতা ওটা চাইবেনই। পাতা
      * ফিরলে ছাপার লিংকটা সাথেই আসে, আর দ্বিতীয় একটা অনুরোধ লাগে না।
      */
+    /**
+     * ⭐ পুরনো কেনা (BB-…) — ক্রেতার ফোন কিনে টাকা ড্রয়ার থেকে (মালিক, ১১ ডিসেম্বর ২০২৬; বাকি নিয়ম [[TradeInService]]-এ)।
+     */
+    public function buyBack(Request $request): RedirectResponse
+    {
+        $companyId = CompanyContext::id();
+
+        $data = $request->validate([
+            'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')->where('company_id', $companyId)],
+            'warehouse_id' => ['nullable', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', $companyId)],
+            'trade_in' => ['required', 'array'],
+            'trade_in.product_id' => ['required', 'integer'],
+            'trade_in.imei' => ['required', 'string', 'max:80'],
+            'trade_in.imei2' => ['nullable', 'string', 'max:80'],
+            'trade_in.grade_id' => ['required', 'integer'],
+            'trade_in.price' => ['required', 'regex:/^\d{1,12}(\.\d{1,4})?$/'],
+            'trade_in.nid' => ['required', 'string', 'max:30'],
+            'trade_in.declared' => ['nullable', 'boolean'],
+            'trade_in.data_wiped' => ['nullable', 'boolean'],
+            'trade_in.neir_checked' => ['nullable', 'boolean'],
+            'trade_in.accessories' => ['nullable', 'string', 'max:300'],
+            'trade_in.approver_id' => ['nullable', 'integer'],
+            'trade_in.approver_pin' => ['nullable', 'string', 'max:12'],
+        ]);
+
+        $trade = $this->pos->buyBack($data);
+
+        return redirect()
+            ->route('sales.pos.index', $this->stay())
+            ->with('status', __('sales::trade_in.bought', [
+                'no' => $trade->document_no,
+                'amount' => Money::format((string) $trade->price, 2),
+            ]));
+    }
+
     public function takeBack(Request $request): RedirectResponse
     {
         $data = $request->validate([
