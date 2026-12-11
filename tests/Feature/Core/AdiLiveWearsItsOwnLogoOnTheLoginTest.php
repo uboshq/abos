@@ -52,8 +52,8 @@ final class AdiLiveWearsItsOwnLogoOnTheLoginTest extends TestCase
         $this->assertStringContainsString('brand/adi/apple-touch-icon.png', $html);
         $this->assertStringNotContainsString('href="'.asset('favicon.ico').'"', $html, 'ABOS-এর favicon আদিতে থাকবে না');
 
-        // ⓘ কার্ডের লোগোর জায়গায় আর ABOS-এর জীবন্ত লোগো নেই (লোড-পর্দার লোগোটা শুধু থাকে)
-        $card = substr($html, 0, (int) strpos($html, 'data-abos-loading'));
+        // ⓘ কার্ডের লোগোর জায়গায় আর ABOS-এর জীবন্ত লোগো নেই (সেটা এখন কেবল বাঁ কোণে আর লোড-পর্দায়)
+        $card = substr($html, 0, (int) strpos($html, 'data-sig-corners'));
         $this->assertStringNotContainsString('abos-live', $card, 'কার্ডে ABOS লোগো থাকবে না');
 
         $this->assertStringContainsString('data-sig-corners', $html);
@@ -61,6 +61,9 @@ final class AdiLiveWearsItsOwnLogoOnTheLoginTest extends TestCase
         $this->assertStringContainsString('data-sig-release', $html);
         $this->assertStringContainsString('data-sig-foot-narrow', $html);
         $this->assertSame(2, substr_count($html, 'data-release-line'), 'কার্ডে একবার (ছোট পর্দা), কোণে একবার (চওড়া পর্দা)');
+        // ⭐ ট্যাবের নাম "লগইন করুন — আদি কর্পোরেশন" (মালিক, ১১ ডিসেম্বর ২০২৬ সন্ধ্যা)
+        $this->assertMatchesRegularExpression('#<title>[^<]*— '.preg_quote(e(__('core.brand.adi_name')), '#').'</title>#u', $html);
+        $this->assertStringNotContainsString('— ABOS</title>', $html);
     }
 
     public function test_corner_boxes_split_credit_right_and_release_left(): void
@@ -75,9 +78,31 @@ final class AdiLiveWearsItsOwnLogoOnTheLoginTest extends TestCase
         $this->assertGreaterThan(0, $credit);
         $this->assertGreaterThan($credit, $release);
         $creditBox = substr($corners, $credit, $release - $credit);
-        $this->assertStringContainsString(__('core.brand.developed_by'), $creditBox);
+        $releaseBox = substr($corners, $release);
+
+        // ⭐ ডানে: উপরে "Powered by", নিচে UNIVER — "Developed by" কোণে নেই (মালিক, ১১ ডিসেম্বর ২০২৬ সন্ধ্যা)
+        $this->assertStringContainsString(e(__('core.brand.powered_by')), $creditBox);
+        $this->assertLessThan(strpos($creditBox, 'data-sig-name'), strpos($creditBox, e(__('core.brand.powered_by'))), '"Powered by" নামের উপরে');
+        $this->assertStringNotContainsString(e(__('core.brand.developed_by')), $creditBox);
         $this->assertStringNotContainsString('data-release-line', $creditBox, 'সংস্করণ বাঁ কোণের বাক্সে, ক্রেডিটের সাথে নয়');
-        $this->assertStringContainsString('data-release-line', substr($corners, $release));
+
+        // ⭐ বাঁয়ে তিন লাইন: জীবন্ত ABOS লোগো → সংস্করণ → তারিখ
+        $logo = (int) strpos($releaseBox, 'data-abos-live');
+        $version = (int) strpos($releaseBox, 'data-release-line');
+        $dates = (int) strpos($releaseBox, 'data-release-dates');
+        $this->assertGreaterThan(0, $logo);
+        $this->assertGreaterThan($logo, $version);
+        $this->assertGreaterThan($version, $dates);
+    }
+
+    public function test_the_card_footer_for_small_screens_keeps_developed_by(): void
+    {
+        config(['abos.login_brand' => 'adi']);
+
+        $html = $this->loginPage()->getContent();
+        $card = substr($html, 0, (int) strpos($html, 'data-sig-corners'));
+
+        $this->assertStringContainsString(e(__('core.brand.developed_by')), $card, 'মোবাইল-ট্যাবলেটে পাদটীকা আগের মতোই');
     }
 
     public function test_an_unknown_value_falls_back_to_abos(): void

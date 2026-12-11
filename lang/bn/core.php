@@ -496,6 +496,8 @@ return [
     ],
     'brand' => [
         'developed_by' => 'Developed by Al-Amin Shuvo',
+        // ⓘ আদির লাইভে লগইনের ট্যাবের নাম (মালিক, ১১ ডিসেম্বর ২০২৬)
+        'adi_name' => 'আদি কর্পোরেশন',
         'full_name' => 'A Business Operating System',
         'powered_by' => 'Powered by',
         // ⭐ সংস্করণ পুরো শব্দে — "v" নয় (মালিক, ২৬ নভেম্বর ২০২৬: "ভার্সন পুরাপুরি ডিটেলসে লিখবা")
