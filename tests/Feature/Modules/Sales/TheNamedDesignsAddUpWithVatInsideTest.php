@@ -102,8 +102,9 @@ final class TheNamedDesignsAddUpWithVatInsideTest extends TestCase
         $html = $this->printed($bill, '80mm', 'sales::print.invoice-thermal_mono_light');
         $this->assertStringContainsString('data-vat-included', $html, '⛔ ৮০মিমি: ভিতরের ভ্যাটের সারি নেই।');
         $this->assertStringContainsString('data-freight', $html, '⛔ ৮০মিমি: ভাড়ার সারি নেই।');
-        $this->assertStringContainsString('1,500.00', $html);
-        $this->assertStringContainsString('1,250.00', $html);
+        // ⓘ ৮০মিমি কাগজ পুরো টাকা দশমিক ছাড়া ছাপে ("1,500"), A4 দশমিকসহ — দুই রূপই মানা (Mac run, ১২ ডিসেম্বর ২০২৬)
+        $this->assertMatchesRegularExpression('/1,500(\.00)?(?!\d)/u', $html, '⛔ ৮০মিমি: ভাড়ার ১,৫০০ ছাপা নেই।');
+        $this->assertMatchesRegularExpression('/1,250(\.00)?(?!\d)/u', $html, '⛔ ৮০মিমি: ভিতরের ভ্যাটের ১,২৫০ ছাপা নেই।');
 
         // ⓘ A4 — যে নকশাই চালু থাকুক, পাতা খোলে (আগে ১,০০০+ এ ৫০০)
         $this->get(route('sales.print.invoice', $bill->id))->assertOk();
