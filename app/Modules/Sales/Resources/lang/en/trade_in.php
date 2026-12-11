@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+// ⭐ Exchange — the customer's old phone pays part of the new bill (owner, 11 Dec 2026; [[TradeInService]])
+return [
+    'needs_customer' => 'An exchange needs a named customer — not the walk-in customer. Open the customer first.',
+    'needs_nid' => 'An exchange needs the customer\'s NID number.',
+    'needs_declaration' => 'The customer has not signed the declaration that the phone is theirs, not stolen or pledged.',
+    'needs_wipe' => 'The phone\'s data has not been wiped — wipe it, then take it.',
+    'needs_neir' => 'The number has not been checked on NEIR — check it and tick.',
+    'needs_price' => 'Enter the exchange price — more than zero.',
+    'needs_model' => 'Choose the phone\'s model — a new product that keeps numbers.',
+    'needs_grade' => 'Choose the phone\'s grade.',
+    'needs_imei' => 'Enter the phone\'s IMEI or serial.',
+    'over_bill' => 'The exchange price ৳:price is more than the bill ৳:total — take the rest as a used-goods buy (BB), not an exchange.',
+    'narration' => 'Old phone taken in exchange :no · bill :bill',
+    'audit' => ':no · IMEI :imei · ৳:price · bill :bill',
+];

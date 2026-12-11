@@ -889,6 +889,7 @@ return [
     'drill_sources' => [
         'sales_invoice_cancellation' => \App\Modules\Sales\Models\SalesInvoiceCancellation::class,
         'commission_claim' => CommissionClaim::class,
+        'trade_in' => \App\Modules\Sales\Models\TradeIn::class,
         'sales_order' => SalesOrder::class,
         'sales_quotation' => SalesQuotation::class,
         'delivery_challan' => DeliveryChallan::class,

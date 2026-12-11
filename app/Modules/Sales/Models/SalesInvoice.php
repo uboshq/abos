@@ -281,7 +281,24 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
             ->where('a.target_invoice_id', $this->getKey())
             ->whereNull('c.deleted_at')
             ->whereIn('c.status', DocumentStatus::POSTED)
-            ->sum('a.amount') ?: '0'), '0', 4);
+            ->sum('a.amount') ?: '0'), $this->tradedAmount(), 4);
+    }
+
+    /**
+     * ⭐ বদলে নেওয়া পুরনো ফোনের টাকা যা এই বিল শোধ করেছে ([[TradeIn]]; মালিক, ১১ ডিসেম্বর ২০২৬ — NEXUS-এর একই হিসাব)।
+     *
+     * ⓘ খাতায় বদলটা ক্রেতার পাওনায় ক্রেডিট, বিলটা ডেবিট — খোলা ক্রেডিটের প্রয়োগের মতোই, তাই একই ঘরে (`collected_total`)।
+     *   ⛔ আলাদা না গুনলে খাতা বলত "শোধ", বিল বলত "বাকি" — আদায়ের পর্দা ফোনের টাকাটা আবার নিত।
+     * ⓘ বাতিল বদল বাদ। শর্ত [[scopeWithCollected()]] আর [[primeDue()]]-এর হুবহু।
+     */
+    public function tradedAmount(): string
+    {
+        return bcadd((string) (DB::table('sal_trade_ins')
+            ->where('company_id', (int) $this->company_id)
+            ->where('sales_invoice_id', $this->getKey())
+            ->where('status', TradeIn::SPENT)
+            ->whereNull('deleted_at')
+            ->sum('price') ?: '0'), '0', 4);
     }
 
     public function paidByReceiptVouchers(): string
@@ -341,7 +358,10 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
         $collected = CollectionLine::query()
             ->selectRaw('COALESCE(SUM(amount), 0) + (SELECT COALESCE(SUM(a.amount), 0) FROM sal_collection_applications a'
                 .' JOIN sal_collections c ON c.id = a.collection_id'
-                ." WHERE a.target_invoice_id = sal_invoices.id AND c.deleted_at IS NULL AND c.status IN ({$in}))", DocumentStatus::POSTED)
+                ." WHERE a.target_invoice_id = sal_invoices.id AND c.deleted_at IS NULL AND c.status IN ({$in}))"
+                // ⭐ বদলে শোধ — [[tradedAmount()]]-এর হুবহু শর্ত
+                .' + (SELECT COALESCE(SUM(t.price), 0) FROM sal_trade_ins t WHERE t.company_id = sal_invoices.company_id'
+                .' AND t.sales_invoice_id = sal_invoices.id AND t.status = ? AND t.deleted_at IS NULL)', [...DocumentStatus::POSTED, TradeIn::SPENT])
             ->whereColumn('sal_collection_lines.sales_invoice_id', 'sal_invoices.id')
             ->whereHas('collection', fn ($q) => $q->posted());
 
@@ -527,6 +547,18 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
                 ->groupBy('a.target_invoice_id')
                 ->selectRaw('a.target_invoice_id as id, SUM(a.amount) as s')
                 ->get()));
+
+            // ⭐ বদলে শোধ — [[tradedAmount()]]-এর হুবহু শর্ত; একই বিলে খোলা ক্রেডিটও থাকলে যোগ হয়
+            foreach ($sums(DB::table('sal_trade_ins')
+                ->where('company_id', (int) $companyId)
+                ->whereIn('sales_invoice_id', $ofCompany->keys()->all())
+                ->where('status', TradeIn::SPENT)
+                ->whereNull('deleted_at')
+                ->groupBy('sales_invoice_id')
+                ->selectRaw('sales_invoice_id as id, SUM(price) as s')
+                ->get()) as $id => $traded) {
+                $credits[$id] = bcadd((string) ($credits[$id] ?? '0'), $traded, 4);
+            }
         }
 
         $single = $sums(Voucher::query()

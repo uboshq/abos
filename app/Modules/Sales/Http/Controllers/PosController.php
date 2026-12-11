@@ -388,6 +388,18 @@ class PosController extends Controller implements HasMiddleware
             'piece_swaps.*.to' => ['required', 'array', 'min:1', 'max:500'],
             'piece_swaps.*.to.*' => ['string', 'max:80'],
             'piece_swaps.*.reason' => ['nullable', 'string', 'max:200'],
+            // ⭐ বদল — ক্রেতার পুরনো ফোন (১২ ডিসেম্বর ২০২৬; বাকি নিয়ম [[TradeInService::assertCanTakeIn()]]-এ, বাংলা বার্তায়)
+            'trade_in' => ['nullable', 'array'],
+            'trade_in.product_id' => ['required_with:trade_in', 'integer'],
+            'trade_in.imei' => ['required_with:trade_in', 'string', 'max:80'],
+            'trade_in.imei2' => ['nullable', 'string', 'max:80'],
+            'trade_in.grade_id' => ['required_with:trade_in', 'integer'],
+            'trade_in.price' => ['required_with:trade_in', 'regex:/^\d{1,12}(\.\d{1,4})?$/'],
+            'trade_in.nid' => ['required_with:trade_in', 'string', 'max:30'],
+            'trade_in.declared' => ['nullable', 'boolean'],
+            'trade_in.data_wiped' => ['nullable', 'boolean'],
+            'trade_in.neir_checked' => ['nullable', 'boolean'],
+            'trade_in.accessories' => ['nullable', 'string', 'max:300'],
             // ⭐ পয়েন্টে দেওয়া — সাধারণ দশমিক মাত্র (`1e3` bcmath-এ ভাঙে); ব্যালান্সের পাহারা পয়েন্টের খাতায়
             'points' => ['nullable', 'regex:/^\d{1,9}(\.\d{1,4})?$/'],
 

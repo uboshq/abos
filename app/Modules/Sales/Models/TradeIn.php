@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Sales\Models;
+
+use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserBranch;
+use App\Core\Contracts\Drillable;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\SerialNumber;
+use App\Modules\Inventory\Models\UsedGrade;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * ⭐ বদলের কাগজ (EX-…) — ক্রেতার পুরনো ফোন, নতুন বিলের একটা অংশ শোধ করে (মালিক, ১১ ডিসেম্বর ২০২৬; NEXUS-এর একই হিসাব)।
+ *
+ * ⓘ খাতায়: ডেবিট মজুদ (পুরনো ফোনের নিজের পণ্যে, দেওয়া দামে) / ক্রেডিট ক্রেতার পাওনা — একই লেনদেনে বিলটা ডেবিট পাওনা,
+ *   তাই ক্রেতার খাতা মিলে শূন্য, আর বিলের বাকি থেকে বদলের টাকা বাদ ([[SalesInvoice::tradedAmount()]])।
+ * ⓘ ফোনটা ঢোকে `in_qc` — QC পাসের আগে বেচা যায় না ([[SerialNumberService::issue()]])।
+ *
+ * @property int $id
+ * @property int $company_id
+ * @property ?int $branch_id
+ * @property ?string $document_no
+ * @property string $status
+ * @property int $customer_id
+ * @property int $model_product_id
+ * @property int $used_product_id
+ * @property ?int $serial_number_id
+ * @property int $grade_id
+ * @property int $warehouse_id
+ * @property string $price
+ * @property ?int $sales_invoice_id
+ */
+class TradeIn extends Model implements Drillable
+{
+    use BelongsToCompany;
+    use HasPublicId;
+    use IsAudited;
+    use ScopedToUserBranch;
+    use SoftDeletes;
+
+    public const STOCK_SOURCE = 'trade_in';
+
+    /** বিলে খরচ হয়েছে — কাউন্টারে বদল আর বিল একই লেনদেনে, তাই জন্ম থেকেই */
+    public const SPENT = 'spent';
+
+    /** বিল বাতিলে বদলও ফিরল */
+    public const CANCELLED = 'cancelled';
+
+    protected $table = 'sal_trade_ins';
+
+    protected $fillable = [
+        'company_id', 'branch_id', 'document_no', 'trx_date', 'status',
+        'customer_id', 'seller_nid', 'declared', 'data_wiped', 'neir_checked_by', 'neir_checked_at',
+        'model_product_id', 'used_product_id', 'serial_number_id', 'grade_id', 'warehouse_id', 'accessories',
+        'price', 'sales_invoice_id', 'created_by',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'trx_date' => 'date',
+            'declared' => 'boolean',
+            'data_wiped' => 'boolean',
+            'neir_checked_at' => 'datetime',
+            'price' => 'decimal:4',
+        ];
+    }
+
+    /** @return BelongsTo<Customer, $this> */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    /** @return BelongsTo<Product, $this> */
+    public function modelProduct(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'model_product_id');
+    }
+
+    /** @return BelongsTo<Product, $this> */
+    public function usedProduct(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'used_product_id');
+    }
+
+    /** @return BelongsTo<SerialNumber, $this> */
+    public function piece(): BelongsTo
+    {
+        return $this->belongsTo(SerialNumber::class, 'serial_number_id');
+    }
+
+    /** @return BelongsTo<UsedGrade, $this> */
+    public function grade(): BelongsTo
+    {
+        return $this->belongsTo(UsedGrade::class, 'grade_id');
+    }
+
+    /** @return BelongsTo<SalesInvoice, $this> */
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(SalesInvoice::class, 'sales_invoice_id');
+    }
+
+    public static function drillSourceType(): string
+    {
+        return self::STOCK_SOURCE;
+    }
+
+    public function drillDocumentNo(): string
+    {
+        return (string) ($this->document_no ?? $this->public_id);
+    }
+
+    public function drillLabel(): string
+    {
+        return trim(($this->document_no ?? '').' — '.($this->customer?->name() ?? ''), ' —');
+    }
+
+    /**
+     * ⓘ বদলের নিজের পাতা এখনো নেই — খাতার সারি থেকে বিলে যায়, যেখানে বদলের সারিটা ছাপা।
+     *
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    public function drillRoute(): array
+    {
+        return $this->sales_invoice_id !== null
+            ? ['sales.invoice.show', ['invoice' => $this->sales_invoice_id]]
+            : ['sales.pos.index', []];
+    }
+}

@@ -191,6 +191,11 @@ final class PosService
         // ⛔ নম্বর-রাখা পণ্যে প্রতিটা পিসের নম্বর — খসড়া বসার আগেই (১১ ডিসেম্বর ২০২৬)
         $this->assertSerialsCover($lines);
 
+        // ⛔ বদলের ঘর — পরিচয়, ঘোষণা, মোছা, NEIR, দাম, গ্রেড — খসড়া বসার আগেই (১২ ডিসেম্বর ২০২৬; [[TradeInService]])
+        if (filled($data['trade_in'] ?? null)) {
+            app(TradeInService::class)->assertCanTakeIn((array) $data['trade_in'], $customer, (int) $this->settings->get('sales.walkin_customer_id', 0));
+        }
+
         /*
          * ভাগ করে দিলে "যা দিলেন" ভাগগুলোর যোগফলই।
          *
@@ -526,13 +531,25 @@ final class PosService
              * অঙ্ক, আর **নগদ POS বিক্রিও** সীমার নিচে পড়ত — যদিও সেখানে
              * কারও এক পয়সা ধারও বাড়ে না।
              */
-            $invoice = $this->invoices->confirm($invoice, $paid);
+            /*
+             * ⭐ বদলের টাকা — বিলের একটা অংশ শোধ করে (১২ ডিসেম্বর ২০২৬; [[TradeInService]])।
+             * ⓘ ধারের সীমা তাই দেখে নগদ + বদল: পুরনো ফোন দিয়ে শোধ করা অংশে কারও ধার বাড়ে না।
+             */
+            $tradeIn = filled($data['trade_in'] ?? null) ? (array) $data['trade_in'] : [];
+            $credit = $tradeIn !== [] ? bcadd((string) $tradeIn['price'], '0', 4) : '0.0000';
+
+            $invoice = $this->invoices->confirm($invoice, bcadd($paid, $credit, 4));
 
             // ⭐ পিসগুলো বেরোল — একই লেনদেনে; একটা না মিললে পুরো বিল ফেরে (১১ ডিসেম্বর ২০২৬)
             $this->issueSerials($invoice, $lines, $customer);
 
             // ⭐ কার্টে বদলানো পিস — একই লেনদেনে খাতায় (১১ ডিসেম্বর ২০২৬)
             $this->recordCounterEdits($invoice, $data, $lines);
+
+            // ⭐ পুরনো ফোনটা ঢুকল (EX-…), খাতায় বসল — একই লেনদেনে; বিলের বেশি হলে পুরো বিল ফেরে
+            if ($tradeIn !== []) {
+                app(TradeInService::class)->takeIn($tradeIn, $customer, $invoice);
+            }
 
             /*
              * ⭐ এই বিলে পয়েন্ট জমা — নামের ক্রেতার, খাটা পয়েন্টের অফার থেকে (নমুনার "এই বিলে পয়েন্ট জমবে")।
@@ -541,7 +558,8 @@ final class PosService
              */
             app(CounterOffers::class)->earnOn($invoice);
 
-            $total = (string) $invoice->total;
+            // ⓘ টাকায় নেওয়ার অঙ্ক — বিল থেকে বদলের অংশ বাদ
+            $total = bcsub((string) $invoice->total, $credit, 4);
 
             /*
              * ফেরত টাকা — যা দিয়েছেন তার চেয়ে বিল কম হলে।
