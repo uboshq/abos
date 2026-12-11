@@ -449,6 +449,56 @@ final class PosService
     }
 
     /**
+     * ⭐ কার্টে বদলানো পিস বিলের অডিটে (মালিক, ১১ ডিসেম্বর ২০২৬; ⋮ → সম্পাদনা → অন্য পিস → আপডেট)।
+     *
+     * ⓘ বিল পাকা হওয়ার আগে কোনো পিস বেরোয় না, তাই বদলটা কার্টেই — কিন্তু "ভুল বাক্স স্ক্যান করে বদলালাম" খাতায় না থাকলে
+     *   কে কোন ফোন সরাল বোঝা যেত না। প্রতিটা বদল (আগের নম্বর → নতুন নম্বর, কারণ) `pos_piece_swapped` হয়ে বিলের গায়ে বসে।
+     * ⛔ "নতুন" নম্বর এই বিলের কোনো সারির নম্বরে না থাকলে পুরো বিল ফেরে — খাতার লেখা আর আসলে বেরোনো পিস আলাদা হত।
+     * ⓘ বাতিল সারি আলাদা পথে, আগের মতো ([[PosController::logVoided()]])।
+     *
+     * @param  array<string, mixed>  $data
+     * @param  list<array<string, mixed>>  $lines
+     */
+    private function recordCounterEdits(SalesInvoice $invoice, array $data, array $lines): void
+    {
+        $swaps = array_values((array) ($data['piece_swaps'] ?? []));
+
+        if ($swaps === []) {
+            return;
+        }
+
+        $audit = app(\App\Core\Engines\Audit\AuditEngine::class);
+        $names = \App\Modules\Inventory\Models\Product::query()
+            ->whereIn('id', array_map(fn ($r) => (int) ($r['product_id'] ?? 0), $swaps))
+            ->get()->keyBy('id');
+        $numbers = fn ($list) => implode(', ', array_values(array_filter(array_map(fn ($s) => trim((string) $s), (array) $list), fn ($s) => $s !== '')));
+
+        $onBill = $invoice->lines()->get()->groupBy('product_id');
+        $sold = [];
+        foreach ($lines as $line) {
+            foreach ((array) ($line['serials'] ?? []) as $s) {
+                $sold[] = \App\Modules\Inventory\Models\SerialIdentifier::normalise((string) $s);
+            }
+        }
+
+        foreach ($swaps as $i => $row) {
+            $product = $names->get((int) ($row['product_id'] ?? 0));
+            $to = array_map(fn ($s) => \App\Modules\Inventory\Models\SerialIdentifier::normalise((string) $s), (array) ($row['to'] ?? []));
+
+            if ($product === null || ! $onBill->has($product->id) || array_diff($to, $sold) !== []) {
+                throw ValidationException::withMessages(["piece_swaps.{$i}.to" => __('sales::validation.swap_not_on_bill')]);
+            }
+
+            $audit->recordAction($invoice, 'pos_piece_swapped', mb_substr(__('sales::validation.swap_note', [
+                'product' => $product->name(),
+                'from' => $numbers($row['from'] ?? []),
+                'to' => $numbers($row['to'] ?? []),
+                'reason' => trim((string) ($row['reason'] ?? '')) ?: '—',
+            ]), 0, 1000));
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @param  list<array<string, mixed>>  $lines
      * @return array{invoice: SalesInvoice, change: string}
@@ -480,6 +530,9 @@ final class PosService
 
             // ⭐ পিসগুলো বেরোল — একই লেনদেনে; একটা না মিললে পুরো বিল ফেরে (১১ ডিসেম্বর ২০২৬)
             $this->issueSerials($invoice, $lines, $customer);
+
+            // ⭐ কার্টে বদলানো পিস — একই লেনদেনে খাতায় (১১ ডিসেম্বর ২০২৬)
+            $this->recordCounterEdits($invoice, $data, $lines);
 
             /*
              * ⭐ এই বিলে পয়েন্ট জমা — নামের ক্রেতার, খাটা পয়েন্টের অফার থেকে (নমুনার "এই বিলে পয়েন্ট জমবে")।

@@ -377,6 +377,17 @@ class PosController extends Controller implements HasMiddleware
             'lines.*.serials' => ['nullable', 'array', 'max:500'],
             'lines.*.serials.*' => ['string', 'max:80'],
             'lines.*.warranty_months' => ['nullable', 'integer', 'min:0', 'max:600'],
+            /*
+             * ⭐ কার্টে বদলানো পিস (ভুল IMEI স্ক্যান → সম্পাদনায় অন্য পিস) — বিলের অডিটে, পাকা হওয়ার একই লেনদেনে (মালিক,
+             * ১১ ডিসেম্বর ২০২৬; [[PosService::recordCounterEdits()]])। ⓘ বাতিল সারি আগের `voided[]` পথেই ([[self::logVoided()]])।
+             */
+            'piece_swaps' => ['nullable', 'array', 'max:200'],
+            'piece_swaps.*.product_id' => ['required', 'integer'],
+            'piece_swaps.*.from' => ['required', 'array', 'min:1', 'max:500'],
+            'piece_swaps.*.from.*' => ['string', 'max:80'],
+            'piece_swaps.*.to' => ['required', 'array', 'min:1', 'max:500'],
+            'piece_swaps.*.to.*' => ['string', 'max:80'],
+            'piece_swaps.*.reason' => ['nullable', 'string', 'max:200'],
             // ⭐ পয়েন্টে দেওয়া — সাধারণ দশমিক মাত্র (`1e3` bcmath-এ ভাঙে); ব্যালান্সের পাহারা পয়েন্টের খাতায়
             'points' => ['nullable', 'regex:/^\d{1,9}(\.\d{1,4})?$/'],
 
@@ -414,6 +425,9 @@ class PosController extends Controller implements HasMiddleware
             'voided.*.rate' => ['nullable', 'numeric', 'min:0'],
             'voided.*.reason' => ['required', Rule::in(self::VOID_REASONS)],
             'voided.*.at' => ['nullable', 'date_format:H:i'],
+            // ⭐ বাতিল সারির পিসের নম্বর (IMEI) — কোন ফোনটা কার্ট থেকে নামল, অডিটে (১১ ডিসেম্বর ২০২৬)
+            'voided.*.serials' => ['nullable', 'array', 'max:500'],
+            'voided.*.serials.*' => ['string', 'max:80'],
         ]);
 
         $this->assertTheSplitAddsUp($data);
@@ -976,8 +990,20 @@ class PosController extends Controller implements HasMiddleware
                 'rate' => Money::format((string) ($v['rate'] ?? '0')),
                 'at' => (string) ($v['at'] ?? now()->format('H:i')),
                 'reason' => __('sales::counter.void_'.$v['reason']),
-            ]));
+            ]).$this->numbersOf($v['serials'] ?? []));
         }
+    }
+
+    /**
+     * ⭐ বাতিল সারির পিসের নম্বর, লগের শেষে (" · নম্বর: 3569…, 8601…") — নম্বর না থাকলে কিছু নয়।
+     *
+     * @param  mixed  $serials
+     */
+    private function numbersOf(mixed $serials): string
+    {
+        $list = array_values(array_filter(array_map(fn ($s): string => trim((string) $s), (array) $serials), fn (string $s): bool => $s !== ''));
+
+        return $list === [] ? '' : __('sales::counter.void_log_numbers', ['serials' => implode(', ', $list)]);
     }
 
     /**
