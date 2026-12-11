@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Sales;
 
+use App\Core\Services\SettingsService;
 use App\Core\Support\BanglaQr;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
@@ -47,6 +48,8 @@ final class ABanglaQrMethodMakesEachBillsOwnQrTest extends TestCase
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
 
         app(StandardChart::class)->install();
+        // ⓘ কাউন্টারের দরজা এই চাবি ছাড়া বন্ধ (404) — অন্য কাউন্টারের পরীক্ষার মতোই
+        app(SettingsService::class)->set('sales.screen_pos', true);
 
         $this->islami = Account::query()->create([
             'company_id' => $this->company->id,

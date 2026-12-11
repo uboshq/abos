@@ -110,10 +110,11 @@ final class TheCounterSaysHowTheMoneyCameTest extends TestCase
     /** ⓘ বাংলা QR বিকাশের হিসাবেও চলে (applies_to খালি), এক-উপায়ের বিলেও পথ বসে */
     public function test_a_single_tender_carries_how_it_came_and_bangla_qr_works_on_mfs_too(): void
     {
-        $this->checkout('700', [
-            'paid' => '700', 'payment_method_id' => (string) $this->bkashMethod->id, 'reference' => 'TRX-HOW-2',
-            'transfer_mode_id' => (string) $this->qr->id,
-        ])->assertSessionHasNoErrors()->assertRedirect();
+        // ⓘ পর্দা এক উপায়েও এক সারি পাঠায় (দরজা উপরের payment_method_id নেয় না)
+        $this->checkout('700', ['paid' => '700', 'payments' => [
+            ['payment_method_id' => (string) $this->bkashMethod->id, 'amount' => '700', 'reference' => 'TRX-HOW-2',
+                'transfer_mode_id' => (string) $this->qr->id],
+        ]])->assertSessionHasNoErrors()->assertRedirect();
 
         $this->assertSame($this->qr->id, (int) $this->counterReceipts()->sole()->transfer_mode_id);
     }
@@ -121,9 +122,9 @@ final class TheCounterSaysHowTheMoneyCameTest extends TestCase
     /** ⓘ না বললে আগের মতোই — পথ খালি */
     public function test_saying_nothing_leaves_the_way_empty(): void
     {
-        $this->checkout('700', [
-            'paid' => '700', 'payment_method_id' => (string) $this->islamiMethod->id, 'reference' => 'BQR-HOW-3',
-        ])->assertSessionHasNoErrors();
+        $this->checkout('700', ['paid' => '700', 'payments' => [
+            ['payment_method_id' => (string) $this->islamiMethod->id, 'amount' => '700', 'reference' => 'BQR-HOW-3'],
+        ]])->assertSessionHasNoErrors();
 
         $this->assertNull($this->counterReceipts()->sole()->transfer_mode_id);
     }
