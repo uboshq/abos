@@ -58,7 +58,7 @@ final class TheNsmSeesEachDepotsStockTest extends TestCase
         [$this->a, $this->b] = Product::query()->whereNotNull('code')->orderBy('id')->limit(2)->get()->all();
     }
 
-    private function count(Distributor $d, Product $p, string $day, string $qty): void
+    private function putCount(Distributor $d, Product $p, string $day, string $qty): void
     {
         StockCount::query()->create(['distributor_id' => $d->id, 'product_id' => $p->id, 'as_of' => $day, 'qty' => $qty]);
     }
@@ -68,10 +68,10 @@ final class TheNsmSeesEachDepotsStockTest extends TestCase
         $today = now()->toDateString();
         $yesterday = now()->subDay()->toDateString();
         $older = now()->subDays(3)->toDateString();
-        $this->count($this->rahman, $this->a, $older, '911');
-        $this->count($this->rahman, $this->a, $yesterday, '120');
-        $this->count($this->rahman, $this->b, $yesterday, '0');
-        $this->count($this->karim, $this->a, $today, '44.5');
+        $this->putCount($this->rahman, $this->a, $older, '911');
+        $this->putCount($this->rahman, $this->a, $yesterday, '120');
+        $this->putCount($this->rahman, $this->b, $yesterday, '0');
+        $this->putCount($this->karim, $this->a, $today, '44.5');
 
         $page = $this->get(route('sales_intel.stock.index'))->assertOk();
 
@@ -84,8 +84,8 @@ final class TheNsmSeesEachDepotsStockTest extends TestCase
     public function test_a_picked_day_shows_only_that_day(): void
     {
         $older = now()->subDays(3)->toDateString();
-        $this->count($this->rahman, $this->a, $older, '911');
-        $this->count($this->rahman, $this->a, now()->toDateString(), '120');
+        $this->putCount($this->rahman, $this->a, $older, '911');
+        $this->putCount($this->rahman, $this->a, now()->toDateString(), '120');
 
         $page = $this->get(route('sales_intel.stock.index', ['on' => $older]))->assertOk();
         $this->assertSame(1, $page->viewData('rows')->total());
@@ -112,7 +112,7 @@ final class TheNsmSeesEachDepotsStockTest extends TestCase
 
     public function test_another_companys_stock_never_shows(): void
     {
-        $this->count($this->rahman, $this->a, now()->toDateString(), '120');
+        $this->putCount($this->rahman, $this->a, now()->toDateString(), '120');
 
         $other = Company::query()->where('code', '!=', 'TDEPOT')->orderBy('id')->firstOrFail();
         CompanyContext::set($other->id, $other->defaultBranch()?->id);
