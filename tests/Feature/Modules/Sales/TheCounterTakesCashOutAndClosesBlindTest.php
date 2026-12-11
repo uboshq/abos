@@ -505,6 +505,67 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         $this->postJson($x)->assertOk();
     }
 
+    /**
+     * ⭐ সূত্র: ড্রয়ারে বাকি = Z-এ গোনা − এ শিফটের সব ব্যাংক-জমা ([[ShiftMovements::leftInDrawer()]]), আর সেটাই জমার সীমা।
+     *   প্রতিটা ধাপে: বাকি সূত্রে মেলে; বাকির এক পয়সা বেশি ফেরে; খাতায় ড্রয়ারের ক্রেডিট আর ব্যাংকের ডেবিট = জমার যোগফল।
+     *   শেষে ঠিক বাকিটা জমা দিলে বাকি শূন্য (property test, সমন্বয়ক ১১ ডিসেম্বর ২০২৬)।
+     *
+     * @param  array<int, int>  $notes
+     * @param  list<string>  $deposits
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('countsAndDeposits')]
+    public function test_what_is_left_is_always_the_count_less_every_deposit(array $notes, string $counted, array $deposits): void
+    {
+        app(CounterDesk::class)->close($this->shift, $notes);
+        $this->assertSame(0, bccomp((string) $this->shift->fresh()->closing_counted, $counted, 4), 'গোনার হাতের অঙ্ক ভুল');
+        $bank = $this->bankAccount();
+        $moves = app(\App\Modules\Sales\Services\ShiftMovements::class);
+        $base = ['to_account_id' => $bank, 'witnessed_by' => $this->owner->id, 'witness_pin' => '2580'];
+        $sum = '0';
+
+        foreach ([...$deposits, null] as $i => $amount) {
+            $left = $moves->leftInDrawer($this->shift->fresh());
+            $this->assertSame(0, bccomp($left, bcsub($counted, $sum, 4), 4), "⛔ ধাপ {$i}: বাকি {$left} ≠ {$counted} − {$sum}");
+
+            $this->post(route('sales.pos.bank_deposit', ['shift' => $this->shift->id]), [...$base, 'amount' => bcadd($left, '0.01', 2), 'reference' => "OVER-{$i}"])
+                ->assertSessionHasErrors('amount');
+
+            $amount ??= bcadd($left, '0', 2); // ⓘ শেষ ধাপ: ঠিক বাকিটা
+            if (bccomp($amount, '0', 2) <= 0) {
+                break;
+            }
+            $this->post(route('sales.pos.bank_deposit', ['shift' => $this->shift->id]), [...$base, 'amount' => $amount, 'reference' => "DEP-P{$i}"])
+                ->assertSessionHasNoErrors();
+            $sum = bcadd($sum, $amount, 4);
+        }
+
+        $this->assertSame(0, bccomp($moves->leftInDrawer($this->shift->fresh()), '0', 4), '⛔ সব জমার পরেও বাকি শূন্য নয়');
+        $this->assertSame(0, bccomp($sum, $counted, 4), '⛔ জমার যোগফল ≠ গোনা টাকা');
+
+        $credit = '0';
+        $debit = '0';
+        foreach (ShiftMovement::query()->where('counter_shift_id', $this->shift->id)->get() as $move) {
+            $voucher = Voucher::query()->findOrFail($move->voucher_id);
+            $lines = \App\Models\LedgerEntry::query()->where('source_type', Voucher::SOURCE_TYPES[$voucher->type])->where('source_id', $voucher->id);
+            $credit = bcadd($credit, (string) (clone $lines)->where('account_id', $this->drawer->account_id)->sum('credit'), 4);
+            $debit = bcadd($debit, (string) (clone $lines)->where('account_id', $bank)->sum('debit'), 4);
+        }
+        $this->assertSame(0, bccomp($credit, $sum, 4), "⛔ খাতায় ড্রয়ারের ক্রেডিট {$credit} ≠ জমার যোগফল {$sum}");
+        $this->assertSame(0, bccomp($debit, $sum, 4), "⛔ খাতায় ব্যাংকের ডেবিট {$debit} ≠ জমার যোগফল {$sum}");
+        $this->assertSame(0, ShiftMovement::query()->where('reference', 'like', 'OVER-%')->count(), '⛔ বাকির বেশি জমা ঢুকে গেল');
+    }
+
+    /** @return iterable<string, array{array<int, int>, string, list<string>}> */
+    public static function countsAndDeposits(): iterable
+    {
+        // ⓘ গোনা ≤ ড্রয়ারের ৳2,370 (setUp-এর খোলা) — না হলে Z-এ ঘাটতি/বাড়তি, তবু সূত্র একই
+        yield 'one deposit, then the rest' => [[1000 => 2, 100 => 3, 50 => 1, 1 => 20], '2370', ['2000']];
+        yield 'paisa deposits' => [[1000 => 2, 100 => 3, 50 => 1, 1 => 20], '2370', ['0.01', '999.99', '1000.50']];
+        yield 'short count' => [[1000 => 1, 100 => 2], '1200', ['600', '600']];
+        yield 'many small' => [[500 => 1, 20 => 3, 1 => 7], '567', ['100', '100', '100', '0.25', '66.75']];
+        yield 'all at once' => [[1000 => 2], '2000', []];
+    }
+
     private function bankAccount(): int
     {
         return (int) \App\Modules\Accounts\Models\Account::query()->create([
