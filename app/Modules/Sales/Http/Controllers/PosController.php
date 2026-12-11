@@ -7,6 +7,7 @@ namespace App\Modules\Sales\Http\Controllers;
 use App\Core\Contracts\RecipeBook;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
+use App\Core\Support\BanglaQr;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
@@ -32,6 +33,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 /**
  * কাউন্টারের পর্দা।
@@ -738,6 +740,39 @@ class PosController extends Controller implements HasMiddleware
         }
 
         return response()->json($found);
+    }
+
+    /**
+     * ⭐ এই বিলের বাংলা QR (ধাপ খ) — পদ্ধতিতে রাখা ব্যাংকের স্থির QR-এ অঙ্ক আর বিল নম্বর বসিয়ে; গ্রাহক স্ক্যান করলে অঙ্ক
+     *   আর বিল নম্বর নিজেই বসে থাকে, হাতে টাইপ করতে হয় না।
+     *
+     * ⓘ কিছু লেখে না, তাই GET। টাকা নেওয়া হয় পরে, আগের মতো — পদ্ধতি + reference (ব্যাংকের লেনদেন নম্বর) দিয়ে।
+     */
+    public function billQr(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'payment_method_id' => ['required', 'integer'],
+            'amount' => ['required', 'string', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
+            'bill_no' => ['required', 'string', 'max:25'],
+        ]);
+
+        $method = PaymentMethod::query()->active()->find((int) $data['payment_method_id']);
+
+        if ($method === null) {
+            return response()->json(['message' => __('sales::bangla_qr.unknown_method')], 422);
+        }
+
+        try {
+            $payload = $method->billQr($data['amount'], $data['bill_no']);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => __('sales::'.$e->getMessage())], 422);
+        }
+
+        return response()->json([
+            'payload' => $payload,
+            'amount' => BanglaQr::amountOf($payload),
+            'bill_no' => BanglaQr::billNoOf($payload),
+        ]);
     }
 
     public function lookup(Request $request, PackBarcode $barcodes): JsonResponse

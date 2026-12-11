@@ -51,4 +51,9 @@ return [
     // Money categories are a two-level tree (master line-by-line audit, 14 October 2026)
     'parent_two_levels' => 'A category cannot be its own parent, and one that already has sub-categories cannot become a sub-category.',
     'code_is_fixed' => 'The code «:code» cannot change because the rules of the software read it. The name can change.',
+    // Bank's Bangla QR checked on the day it is saved (owner, 12 December 2026)
+    'bangla_qr_broken' => 'The Bangla QR text could not be read. Paste the whole text the bank gave, without changing any character.',
+    'bangla_qr_no_crc' => 'The Bangla QR has no check part (63) at the end, so the copy is incomplete.',
+    'bangla_qr_bad_crc' => 'The Bangla QR check does not match: a character has changed. Copy the bank\'s text again.',
+    'bangla_qr_not_taka' => 'This QR is not in taka or not for Bangladesh. Use the shop\'s Bangla QR.',
 ];

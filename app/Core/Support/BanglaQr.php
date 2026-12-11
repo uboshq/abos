@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Modules\Sales\Support;
+namespace App\Core\Support;
 
 use InvalidArgumentException;
 
@@ -16,6 +16,8 @@ use InvalidArgumentException;
  *   01 = "12" (প্রতি লেনদেনে নতুন), 54 = টাকার অঙ্ক, 62/01 = বিল নম্বর, আর 63 নতুন করে গোনা।
  * ⛔ টাকা কেবল টাকায় (53 = "050") আর দেশ বাংলাদেশ (58 = "BD") — অন্য মুদ্রার QR-এ অঙ্ক বসালে গ্রাহক অন্য অঙ্ক দিতেন।
  * ⛔ ভাঙা CRC-র QR থেকে কিছু বানানো হয় না — ভুল টুকে রাখা QR-এ টাকা অন্য কোথাও যেতে পারত।
+ * ⓘ কোরে, কারণ এটা কেবল একটা লেখার নিয়ম, কোনো মডিউলের নাম জানে না — পেমেন্ট পদ্ধতি (MasterData) রাখার সময় ব্যাংকের QR
+ *   যাচাই করে, কাউন্টার (Sales) বিলের QR বানায়; দুজনেই এক নিয়ম পড়ে।
  */
 final class BanglaQr
 {
@@ -61,11 +63,7 @@ final class BanglaQr
      */
     public static function forBill(string $static, string $amount, string $billNo): string
     {
-        $fields = self::parse($static);
-
-        if (($fields['53'] ?? null) !== '050' || ($fields['58'] ?? null) !== 'BD') {
-            throw new InvalidArgumentException('bangla_qr.not_taka');
-        }
+        $fields = self::assertTakaQr($static);
 
         if (! preg_match('/^\d{1,10}(\.\d{1,2})?$/', $amount) || bccomp($amount, '0', 2) <= 0) {
             throw new InvalidArgumentException('bangla_qr.bad_amount');
@@ -91,6 +89,24 @@ final class BanglaQr
         $body = self::join($fields).'6304';
 
         return $body.self::crc($body);
+    }
+
+    /**
+     * ব্যাংকের ছাপানো QR-টা কি এমন, যা থেকে বিলের QR বানানো যায় — অক্ষত (CRC মেলে), টাকায়, বাংলাদেশে।
+     *
+     * ⓘ পেমেন্ট পদ্ধতিতে QR রাখার সময়ই এটা চলে — যাতে ভুল টোকা QR কাউন্টারে বিলের সময় নয়, রাখার দিনই ধরা পড়ে।
+     *
+     * @return array<string, string>
+     */
+    public static function assertTakaQr(string $payload): array
+    {
+        $fields = self::parse($payload);
+
+        if (($fields['53'] ?? null) !== '050' || ($fields['58'] ?? null) !== 'BD') {
+            throw new InvalidArgumentException('bangla_qr.not_taka');
+        }
+
+        return $fields;
     }
 
     /** QR-এ যে অঙ্ক আর বিল নম্বর লেখা — গ্রাহকের পর্দায় দেখানোর আগে মিলিয়ে নিতে */

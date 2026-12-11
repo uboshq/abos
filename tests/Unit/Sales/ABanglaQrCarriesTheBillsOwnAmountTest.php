@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Sales;
 
-use App\Modules\Sales\Support\BanglaQr;
+use App\Core\Support\BanglaQr;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 

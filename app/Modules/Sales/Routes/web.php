@@ -83,6 +83,8 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         // ⓘ কেবল দাম জিজ্ঞেস — কিছু লেখে না, তাই GET (কার্টটা query-তে); বসে বিল পাকা হওয়ার সময়
         Route::get('/offers', [PosController::class, 'offers'])->name('offers');
         Route::get('/coupon', [PosController::class, 'coupon'])->name('coupon');
+        // ⭐ বাংলা QR ধাপ খ — এই বিলের টাকাসহ QR (মালিক, ১২ ডিসেম্বর ২০২৬); কিছু লেখে না
+        Route::get('/bill-qr', [PosController::class, 'billQr'])->middleware('throttle:60,1,pos-bill-qr')->name('bill_qr');
 
         /*
          * কাউন্টারে ধরে রাখা বিল — ক্রেতা টাকা আনতে গেছেন।

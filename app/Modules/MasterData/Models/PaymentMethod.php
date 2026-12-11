@@ -10,12 +10,15 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\IsMasterRecord;
 use App\Core\Contracts\Drillable;
+use App\Core\Support\BanglaQr;
 use App\Models\User;
 use App\Modules\Accounts\Models\Account;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 /**
  * কাউন্টারে টাকা নেওয়ার উপায় — "নগদ", "বিকাশ", "কার্ড"।
@@ -58,9 +61,49 @@ class PaymentMethod extends Model implements Drillable
 
     protected $fillable = [
         'company_id', 'code', 'name_en', 'name_bn', 'kind',
-        'account_id', 'needs_reference', 'fee_percent',
+        'account_id', 'needs_reference', 'fee_percent', 'bangla_qr',
         'is_active', 'created_by',
     ];
+
+    /**
+     * ⛔ ব্যাংকের বাংলা QR রাখার দিনই যাচাই — যে পথেই সারিটা রাখা হোক (তালিকার পর্দা, seed, API)।
+     *
+     * ⓘ ভুল টোকা একটা অক্ষর মানে গ্রাহকের টাকা অন্য হিসাবে, বা অ্যাপ QR-টা পড়তেই পারে না — দুটোই ধরা পড়ত কাউন্টারে, গ্রাহক
+     *   দাঁড়িয়ে থাকা অবস্থায়। তাই CRC, টাকা (053=050) আর দেশ (58=BD) এখানেই মেলে; ফাঁকা মানে "QR নেই"।
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (self $method): void {
+            $qr = trim((string) $method->bangla_qr);
+            $method->bangla_qr = $qr === '' ? null : $qr;
+
+            if ($method->bangla_qr === null) {
+                return;
+            }
+
+            try {
+                BanglaQr::assertTakaQr($method->bangla_qr);
+            } catch (InvalidArgumentException $e) {
+                throw ValidationException::withMessages([
+                    'bangla_qr' => __('master_data::validation.'.str_replace('.', '_', $e->getMessage())),
+                ]);
+            }
+        });
+    }
+
+    /**
+     * এই বিলের বাংলা QR — ব্যাংকের স্থির QR-এ অঙ্ক আর বিল নম্বর বসিয়ে ([[BanglaQr::forBill()]])।
+     *
+     * @throws InvalidArgumentException `bangla_qr.none` যখন পদ্ধতিতে QR রাখা নেই; বাকিগুলো [[BanglaQr]]-এর
+     */
+    public function billQr(string $amount, string $billNo): string
+    {
+        if ($this->bangla_qr === null || $this->bangla_qr === '') {
+            throw new InvalidArgumentException('bangla_qr.none');
+        }
+
+        return BanglaQr::forBill($this->bangla_qr, $amount, $billNo);
+    }
 
     protected function casts(): array
     {
