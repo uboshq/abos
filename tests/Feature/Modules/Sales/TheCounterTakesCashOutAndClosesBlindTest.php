@@ -238,6 +238,32 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         $this->assertSame(0, bccomp((string) $lines[$this->drawer->account_id]->credit, '2000', 4), '⛔ ড্রয়ার থেকে ক্রেডিট নয়');
     }
 
+    /**
+     * ⛔ জমার কাগজ বসে শিফটের শাখায়, উপরের শাখা-বাছাইয়ে নয় — ড্রয়ারটা শাখাহীন বাক্স, তাই খাতা নিজে শাখা খুঁজে পায় না
+     *   ([[VoucherService]]: শাখাহীন বাক্সে উপরের শাখা); ক্যাশিয়ার Z-এর পরে অন্য শাখা বেছে জমা দিলে ভাউচার সেই শাখার খাতায় উঠত।
+     *   Infection (সমন্বয়ক ১১ ডিসেম্বর ২০২৬): ShiftMovements-এ `'branch_id' => $locked->branch_id` তুলে দিলেও কোনো test লাল হত না।
+     */
+    public function test_a_deposit_is_booked_in_the_shifts_branch_whatever_branch_the_header_shows(): void
+    {
+        app(CounterDesk::class)->close($this->shift, [1000 => 2, 100 => 3, 50 => 1, 1 => 20]);
+        // ⓘ শিফট নিজের শাখায় খোলা, ড্রয়ারটা শাখাহীন বাক্স (যেকোনো শাখায় চলে), আর উপরে অন্য শাখা বাছা
+        $branch = fn (string $code) => (int) \App\Models\Branch::query()->create(['company_id' => $this->company->id, 'code' => $code, 'name_en' => $code, 'is_active' => true])->id;
+        $home = $branch('POS-HOME');
+        $away = $branch('POS-HDR');
+        CounterShift::query()->withoutGlobalScopes()->whereKey($this->shift->id)->update(['branch_id' => $home]);
+        CashTill::query()->withoutGlobalScopes()->whereKey($this->drawer->id)->update(['branch_id' => null]);
+        $this->assertSame([], CashTill::branchesOfAccounts([$this->drawer->account_id]), 'দাবি অন্ধ — ড্রয়ার শাখায় বাঁধা, খাতা নিজেই শাখা পেত');
+
+        CompanyContext::set($this->company->id, $away);
+        $move = app(\App\Modules\Sales\Services\ShiftMovements::class)
+            ->bankDeposit($this->shift->fresh(), '700', $this->bankAccount(), $this->owner->id, '2580', 'DEP-HDR');
+
+        $this->assertNotSame($away, $home, 'দাবি অন্ধ — উপরের শাখা আর শিফটের শাখা একই');
+        $this->assertSame($home, (int) Voucher::query()->withoutGlobalScopes()->findOrFail($move->voucher_id)->branch_id, '⛔ জমার কাগজ উপরের শাখার খাতায় বসল, শিফটের শাখায় নয়');
+        // ⓘ হাতে: 2,370 − 700 = 1,670 — টাকার অঙ্ক bcmath-এর ৪ ঘরের লেখা, float-এর "1670" বা অন্য ঘর-সংখ্যা নয় (Infection: ঐ লাইনের তিন mutant)
+        $this->assertSame('1670.0000', app(\App\Modules\Sales\Services\ShiftMovements::class)->leftInDrawer($this->shift->fresh()), '⛔ ড্রয়ারে বাকি ৪ ঘরের bcmath লেখা নয়');
+    }
+
     public function test_a_deposit_without_its_slip_or_above_the_counted_cash_takes_nothing(): void
     {
         app(CounterDesk::class)->close($this->shift, [1000 => 2, 100 => 3, 50 => 1, 1 => 20]);
