@@ -13,6 +13,7 @@ use App\Modules\Inventory\Models\CostLayerUse;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\StockTransfer;
+use App\Modules\Inventory\Models\UsedGrade;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Reports\StockReports;
 use App\Modules\Inventory\Services\GoodsWaitingToBePlaced;
@@ -639,6 +640,7 @@ return [
      */
     'duplicates' => [
         ['model' => Product::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => UsedGrade::class, 'name' => ['name_en', 'name_bn']],
     ],
 
     /*

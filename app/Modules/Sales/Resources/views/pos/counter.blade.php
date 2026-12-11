@@ -346,7 +346,7 @@
                                         <span class="pos-qty">
                                             <button type="button" @click="less(line)" :aria-label="@js(__('sales::counter.qty_less')) + ' · ' + line.name">−</button>
                                             <input type="number" step="any" min="0.001" inputmode="decimal" autocomplete="off" x-model="line.qty" :name="'lines[' + i + '][qty]'"
-                                                   :readonly="line.serial" :aria-label="@js(__('sales::counter.col_qty')) + ' · ' + line.name">
+                                                   :readonly="line.serial" aria-label="{{ __('sales::counter.col_qty') }}" :aria-label="@js(__('sales::counter.col_qty')) + ' · ' + line.name">
                                             <button type="button" @click="more(line, i)" :aria-label="@js(__('sales::counter.qty_more')) + ' · ' + line.name"
                                                     :title="line.serial ? @js(__('sales::counter.qty_more_piece')) : null">+</button>
                                         </span>
@@ -354,7 +354,7 @@
                                     <td class="pos-r"><b x-text="'৳' + money(lineTotal(line))"></b></td>
                                     <td class="pos-act">
                                         <button type="button" class="pos-kb3" @click="toggleMenu(i)" aria-haspopup="menu" :aria-expanded="menuAt === i ? 'true' : 'false'"
-                                                :aria-label="@js(__('sales::counter.row_menu')) + ' · ' + line.name">
+                                                aria-label="{{ __('sales::counter.row_menu') }}" :aria-label="@js(__('sales::counter.row_menu')) + ' · ' + line.name">
                                             <x-ui.icon name="more" :size="18" />
                                         </button>
                                         {{-- ⋮ সারির কাজ — সম্পাদনা · অন্য শাখার মজুদ · মুছুন (বাতিল চিহ্ন, পরে ফেরানো যায়) --}}

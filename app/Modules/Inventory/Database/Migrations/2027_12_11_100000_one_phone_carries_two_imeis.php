@@ -75,8 +75,7 @@ return new class extends Migration
             ['company_id', 'serial_number_id', 'kind', 'value', 'created_at', 'updated_at'],
             DB::table('inv_serial_numbers')->select([
                 'company_id', 'id', DB::raw("'SERIAL'"), DB::raw('UPPER(TRIM(serial_no))'),
-                DB::raw('CURRENT_TIMESTAMP'), DB::raw('CURRENT_TIMESTAMP'),
-            ]),
+            ])->selectRaw('?, ?', [$now, $now]), /* ⓘ সময় অ্যাপের ঘড়ি থেকে, ডাটাবেজের নয় */
         );
 
         /* ⓘ শুরুর চারটা গ্রেড — প্রতিটা কোম্পানিতে; পরে দোকান নিজে বদলায় */
