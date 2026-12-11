@@ -422,7 +422,7 @@ final class PosService
              * খাতে বাঁধা থাকলে ড্রয়ারে কম, বিকাশে বেশি। ⓘ নিয়মটা এক জায়গায়
              * ([[MethodFitsAccount]]); খাত না পেলে আদায়ের সেবাই থামায়।
              */
-            $accountId = $method?->account_id ?? ($data['account_id'] ?? null);
+            $accountId = $method->account_id ?? ($data['account_id'] ?? null);
 
             if ($method !== null && filled($accountId)) {
                 $account = Account::query()->find((int) $accountId);
@@ -503,7 +503,7 @@ final class PosService
      */
     private function moneyAccountOf(?PaymentMethod $method, array $data): int
     {
-        $accountId = $method?->account_id ?? ($data['account_id'] ?? null);
+        $accountId = $method->account_id ?? ($data['account_id'] ?? null);
 
         $accountId = filled($accountId) ? (int) $accountId : $this->tillAccount();
 
@@ -900,7 +900,7 @@ final class PosService
             $approval,
             $email,
             $password,
-            __('sales::validation.approved_at_counter', ['name' => auth()->user()?->name ?? '']),
+            __('sales::validation.approved_at_counter', ['name' => auth()->user()->name ?? '']),
         );
 
         /*

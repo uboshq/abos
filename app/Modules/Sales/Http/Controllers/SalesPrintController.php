@@ -471,7 +471,7 @@ class SalesPrintController extends Controller implements HasMiddleware
             'bill' => [
                 'bill_date' => DateFormat::format($invoice->trx_date),
                 'bill_no' => (string) $invoice->document_no,
-                'order_no' => (string) ($challan?->order?->document_no ?? ''),
+                'order_no' => (string) ($challan?->order->document_no ?? ''),
                 'type' => $type,
                 'created_by' => (string) ($invoice->creator?->name ?? ''),
             ],
@@ -859,7 +859,7 @@ class SalesPrintController extends Controller implements HasMiddleware
             'group' => '',
         ], LoadingSheetController::productTotals($shipment));
 
-        $byChallan = $shipment->lines->map(fn ($tripLine) => trim(($tripLine->challan?->document_no ?? '').' · '
+        $byChallan = $shipment->lines->map(fn ($tripLine) => trim(($tripLine->challan->document_no ?? '').' · '
             .($tripLine->challan?->customer?->nameWithPoint() ?? '')).' — '
             .($tripLine->challan?->lines ?? collect())->map(fn ($l) => $l->product?->name().' '.$this->qty(bcadd((string) $l->delivered_qty, (string) ($l->free_qty ?? '0'), 4)))->implode(', '))
             ->implode(' | ');
@@ -875,7 +875,7 @@ class SalesPrintController extends Controller implements HasMiddleware
                 'sales::field.driver_phone' => (string) ($shipment->driver_phone ?? ''),
                 'sales::field.carrier_name' => (string) ($shipment->carrier_name ?? ''),
                 'sales::loading.challan_list' => $shipment->lines
-                    ->map(fn ($l) => trim(($l->challan?->document_no ?? '').' '.($l->challan?->customer?->nameWithPoint() ?? '')))
+                    ->map(fn ($l) => trim(($l->challan->document_no ?? '').' '.($l->challan?->customer?->nameWithPoint() ?? '')))
                     ->implode(' · '),
             ],
             lines: $products,
@@ -1476,7 +1476,7 @@ class SalesPrintController extends Controller implements HasMiddleware
     private function watermarkFor(?object $document): ?string
     {
         return match (true) {
-            ($document?->status ?? null) === DocumentStatus::CANCELLED => __('core.print.cancelled_watermark'),
+            ($document->status ?? null) === DocumentStatus::CANCELLED => __('core.print.cancelled_watermark'),
             $this->isDraftMoney($document) || $this->isDraftPaper($document) => __('core.print.draft_watermark'),
             default => null,
         };
@@ -2210,7 +2210,7 @@ class SalesPrintController extends Controller implements HasMiddleware
          * বড়জোর দুইবার দাবি করা যায়, বাতিল কাগজ নিয়ে মাল নেওয়া যায়।
          * খসড়ার সাথে সংঘর্ষ নেই — খসড়া আর বাতিল একসাথে হয় না।
          */
-        $cancelled = ($document?->status ?? null) === DocumentStatus::CANCELLED;
+        $cancelled = ($document->status ?? null) === DocumentStatus::CANCELLED;
 
         if ($cancelled) {
             $doc = $doc->withNotice(__('core.print.cancelled_notice'));

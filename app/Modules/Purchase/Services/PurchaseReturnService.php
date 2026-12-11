@@ -460,7 +460,7 @@ final class PurchaseReturnService
                         ? PurchaseReceipt::STOCK_SOURCE
                         : PurchaseBill::STOCK_SOURCE,
                     fromSourceId: $billLine->purchase_receipt_line_id !== null
-                        ? ($billLine->receiptLine?->purchase_receipt_id ?? 0)
+                        ? ($billLine->receiptLine->purchase_receipt_id ?? 0)
                         : $billLine->purchase_bill_id,
                     sourceType: PurchaseReturn::STOCK_SOURCE,
                     sourceId: $return->id,
@@ -674,7 +674,7 @@ final class PurchaseReturnService
 
                 if ($bill === null || ! in_array($bill->status, DocumentStatus::POSTED, true)) {
                     throw ValidationException::withMessages([
-                        'lines' => __('purchase::validation.bill_not_confirmed', ['no' => $bill?->document_no ?? '']),
+                        'lines' => __('purchase::validation.bill_not_confirmed', ['no' => $bill->document_no ?? '']),
                     ]);
                 }
 
@@ -857,7 +857,7 @@ final class PurchaseReturnService
         if (bccomp((string) $line->qty, $room, 4) > 0) {
             throw ValidationException::withMessages([
                 'lines' => __('purchase::validation.over_returned', [
-                    'no' => $billLine->bill?->document_no ?? '',
+                    'no' => $billLine->bill->document_no ?? '',
                     'room' => rtrim(rtrim($room, '0'), '.'),
                 ]),
             ]);

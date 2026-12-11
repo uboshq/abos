@@ -1522,8 +1522,8 @@ class DirectSaleController extends Controller implements HasMiddleware
                     'id' => (int) $row['product_id'],
                     'name' => (string) ($product?->name() ?? ''),
                     'unit' => (string) ($product?->unit?->name() ?? ''),
-                    'vatRate' => (float) ($product?->tax?->rate ?? 0),
-                    'vatInclusive' => (bool) ($product?->tax?->is_inclusive ?? false),
+                    'vatRate' => (float) ($product?->tax->rate ?? 0),
+                    'vatInclusive' => (bool) ($product?->tax->is_inclusive ?? false),
                     'qty' => $plain($chunk['qty']),
                     // ⓘ ফ্রি প্রথম ভাগে — অনুপাতের দেয়াল সেবায় যেমন আছে
                     'freeQty' => $i === 0 ? $plain(bcadd((string) ($row['free_qty'] ?? '0'), '0', 4)) : '0',
