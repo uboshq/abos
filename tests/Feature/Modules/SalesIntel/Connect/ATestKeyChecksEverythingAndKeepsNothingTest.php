@@ -112,14 +112,14 @@ final class ATestKeyChecksEverythingAndKeepsNothingTest extends TestCase
     {
         [, $token] = $this->testKey();
 
-        $r = $this->send($token, $this->sale(), 'sb-1')->assertOk();
+        $r = $this->send($token, $this->sale(), 'sb-00001')->assertOk();
         $this->assertTrue($r->json('test'));
         $this->assertSame('would_land', $r->json('data.status'));
         $this->nothingKept();
 
         // ⓘ একই বিক্রি আসল চাবিতে — টাকা হুবহু এক (পরীক্ষা আর আসল একই হিসাবের পথ)
         [, $live] = ApiKey::issue(['name' => 'City live', 'kind' => 'api', 'scopes' => ['secondary']], $this->owner->id);
-        $real = $this->send($live, $this->sale(), 'live-1')->assertCreated();
+        $real = $this->send($live, $this->sale(), 'live-0001')->assertCreated();
         $this->assertSame($real->json('data.net_amount'), $r->json('data.net_amount'), '⛔ পরীক্ষার টাকা আসলের হিসাবের সাথে মেলে না');
         $this->assertTrue(bccomp((string) $r->json('data.net_amount'), '0', 2) > 0);
     }
@@ -128,7 +128,7 @@ final class ATestKeyChecksEverythingAndKeepsNothingTest extends TestCase
     {
         [, $token] = $this->testKey();
 
-        $r = $this->send($token, $this->sale(['sr' => 'C-SR-12']), 'sb-2')->assertOk();
+        $r = $this->send($token, $this->sale(['sr' => 'C-SR-12']), 'sb-00002')->assertOk();
         $this->assertTrue($r->json('test'));
         $this->assertSame([['kind' => 'sr', 'code' => 'C-SR-12']], $r->json('data.waiting'));
         $this->nothingKept();
@@ -138,15 +138,15 @@ final class ATestKeyChecksEverythingAndKeepsNothingTest extends TestCase
     {
         [, $token] = $this->testKey();
 
-        $this->send($token, $this->sale(['entry_date' => now()->addDays(2)->toDateString()]), 'sb-3')->assertStatus(422);
-        $this->send($token, ['kind' => 'secondary'], 'sb-4')->assertStatus(422);
+        $this->send($token, $this->sale(['entry_date' => now()->addDays(2)->toDateString()]), 'sb-00003')->assertStatus(422);
+        $this->send($token, ['kind' => 'secondary'], 'sb-00004')->assertStatus(422);
         $this->nothingKept();
     }
 
     public function test_results_mark_a_test_send_as_test(): void
     {
         [, $token] = $this->testKey();
-        $this->send($token, $this->sale(), 'sb-5')->assertOk();
+        $this->send($token, $this->sale(), 'sb-00005')->assertOk();
 
         $row = $this->withHeaders(['Authorization' => 'Bearer '.$token])->getJson('/api/v1/sales-intel/ext/results')->assertOk()->json('data.0');
         $this->assertSame('test', $row['result']);
