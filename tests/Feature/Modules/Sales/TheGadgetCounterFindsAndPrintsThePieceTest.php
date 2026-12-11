@@ -9,16 +9,19 @@ use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Models\UsedGrade;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\SerialNumberService;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Services\SalesInvoiceService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -133,15 +136,38 @@ final class TheGadgetCounterFindsAndPrintsThePieceTest extends TestCase
         ])->assertRedirect(route('sales.pos.index'));
 
         $invoice = SalesInvoice::query()->latest('id')->firstOrFail();
-        $html = $this->receipt($invoice);
-        $this->assertStringNotContainsString('data-line-pieces', $html);
-        $this->assertStringNotContainsString('data-saving', $html, '⛔ ছাড় ছাড়া বিলে "সাশ্রয়" ছাপা হলো।');
+        $this->assertStringNotContainsString('data-line-pieces', $this->receipt($invoice));
+    }
 
-        // ⭐ অফার/ছাড় থাকলে রসিদে "আপনার সাশ্রয়" — কাউন্টারের কমলা বাক্সের একই অঙ্ক (ছাপার হিসাব কেবল, খাতা নয়)
-        $invoice->forceFill(['discount' => '850'])->saveQuietly();
-        $html = $this->receipt($invoice->fresh());
-        $this->assertStringContainsString('data-saving', $html, '⛔ রসিদে সাশ্রয়ের লাইন নেই।');
-        $this->assertMatchesRegularExpression('/data-saving[^>]*>[^<]*850/u', $html, '⛔ সাশ্রয়ের অঙ্ক ভুল।');
+    /**
+     * "আপনার সাশ্রয়" কেবল কাউন্টারের বিলে (কোঅর্ডিনেটর, ১১ ডিসেম্বর ২০২৬): ডিলারের বিল ৮০মিমিতে ছাপলেও এই লাইন নয়।
+     * ⓘ অঙ্ক = অফার + বিলের ছাড়, কাউন্টারের কমলা বাক্সের একই; ১,১৭,৩৩৯-ধাঁচের কমা-সহ অঙ্কেও ভাঙে না।
+     */
+    public function test_only_a_counter_bill_prints_the_saving_and_a_direct_sale_never_does(): void
+    {
+        $this->post(route('sales.pos.checkout'), [
+            'idempotency_key' => (string) Str::uuid(),
+            'warehouse_id' => $this->here->id,
+            'paid' => '100',
+            'lines' => [['product_id' => $this->phone->id, 'qty' => '1', 'rate' => '100', 'serials' => [self::A1]]],
+        ])->assertRedirect(route('sales.pos.index'))->assertSessionHasNoErrors();
+        $counter = SalesInvoice::query()->latest('id')->firstOrFail();
+        $this->assertNotNull($counter->idempotency_key, 'প্রস্তুতিটাই ভুল — কাউন্টারের বিলে চাবি বসেনি।');
+        $this->assertStringNotContainsString('data-saving', $this->receipt($counter), '⛔ ছাড় ছাড়া বিলে "সাশ্রয়" ছাপা হলো।');
+
+        // ⓘ ছাপার হিসাব কেবল — খাতা নয়; ৮৫০ অফার + ১,০০০ বিলের ছাড় = ১,৮৫০ (কমা-সহ অঙ্ক)
+        $counter->forceFill(['discount' => '850', 'bill_discount' => '1000'])->saveQuietly();
+        $html = $this->receipt($counter->fresh());
+        $this->assertMatchesRegularExpression('/data-saving[^>]*>[^<]*1,850\.00/u', $html, '⛔ কাউন্টারের রসিদে সাশ্রয় নেই বা অঙ্ক ভুল।');
+
+        // ডিলারের সরাসরি বিল — একই ৮০মিমি নকশা, ছাড়ও আছে, কিন্তু কাউন্টারের চাবি নেই
+        $direct = app(SalesInvoiceService::class)->create(
+            ['customer_id' => Customer::query()->value('id'), 'warehouse_id' => $this->here->id, 'trx_date' => now()->toDateString()],
+            [['product_id' => Product::query()->whereKeyNot($this->phone->id)->value('id'), 'qty' => '2', 'rate' => '1000']],
+        );
+        $this->assertNull($direct->idempotency_key, 'প্রস্তুতিটাই ভুল — সরাসরি বিলে কাউন্টারের চাবি।');
+        $direct->forceFill(['discount' => '500'])->saveQuietly();
+        $this->assertStringNotContainsString('data-saving', $this->receipt($direct->fresh()), '⛔ ডিলারের (সরাসরি) বিলে ক্রেতার-ধাঁচের সাশ্রয় ছাপা হলো।');
     }
 
     /**

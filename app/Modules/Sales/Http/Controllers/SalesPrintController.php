@@ -411,6 +411,14 @@ class SalesPrintController extends Controller implements HasMiddleware
         $sums = [
             'grand_total' => (string) $invoice->subtotal,
             'discount' => bcadd((string) ($invoice->discount ?? '0'), (string) ($invoice->bill_discount ?? '0'), 4),
+            /*
+             * ⭐ "আপনার সাশ্রয়" — কেবল কাউন্টারের বিলে (গ্যাজেট কাউন্টারের নমুনা, মালিক ১১ ডিসেম্বর ২০২৬)। ডিলারের বিল
+             * ৮০মিমিতে ছাপা হলেও ক্রেতার-ধাঁচের এই লাইন পায় না (কোঅর্ডিনেটর)। ⓘ চিহ্ন `idempotency_key`: কাউন্টারের
+             * পাকা বিলেই বসে ([[PosService]]), `favourites()`-ও এটাই ধরে।
+             */
+            'saving' => filled($invoice->idempotency_key)
+                ? bcadd((string) ($invoice->discount ?? '0'), (string) ($invoice->bill_discount ?? '0'), 4)
+                : '0',
             'vat' => $vatAdded,
             'vat_included' => $vatIncluded,
             'freight' => (string) ($invoice->freight_charge ?? '0'),

@@ -309,9 +309,10 @@
     </div>
 @endif
 
-{{-- ⭐ গ্যাজেট কাউন্টারের নমুনা (মালিক, ১১ ডিসেম্বর ২০২৬): অফার + ছাড় মিলে ক্রেতা কত বাঁচালেন — কাউন্টারের কমলা বাক্সের একই অঙ্ক --}}
-@if (bccomp((string) $s['discount'], '0', 4) > 0)
-    <div data-saving style="border: {{ $ruleCss }}; padding: 1.2mm 2mm; margin-top: 1.5mm; text-align: center; font-weight: bold;">{{ __('sales::doc.you_saved', ['amount' => $paper->money($s['discount'])], $sl) }}</div>
+{{-- ⭐ গ্যাজেট কাউন্টারের নমুনা (মালিক, ১১ ডিসেম্বর ২০২৬): অফার + ছাড় মিলে ক্রেতা কত বাঁচালেন — কাউন্টারের কমলা বাক্সের একই অঙ্ক; কেবল কাউন্টারের বিলে ([[SalesPrintController]] 'saving') --}}
+{{-- ⚠️ $s লেখা-রূপে (১,১৭,৩৩৯.০০-ধাঁচ, [[Money::format()]]) — কমা রেখে bccomp ভাঙে, তাই কমা বাদ --}}
+@if (bccomp(str_replace(',', '', (string) ($s['saving'] ?? '0')), '0', 4) > 0)
+    <div data-saving style="border: {{ $ruleCss }}; padding: 1.2mm 2mm; margin-top: 1.5mm; text-align: center; font-weight: bold;">{{ __('sales::doc.you_saved', ['amount' => $paper->money($s['saving'])], $sl) }}</div>
 @endif
 
 @if ($v->shows('amount_words'))<div class="small" style="margin-top: 1.2mm" data-words>{{ $facts['words'] }}</div>@endif
