@@ -126,7 +126,8 @@ describe('price check and stock look (Ctrl+P / F11) add nothing to the bill', ()
 
 describe('a price from the books shows two places, never a changed value', () => {
     it('drops only the zeros past two places', () => {
-        const c = pos([], 0, [], true, [], false)
+        // add() খোঁজার ঘরে ফোকাস ফেরায় Alpine-এর $nextTick দিয়ে — পরীক্ষায় Alpine নেই, তাই চুপ থাকা একটা
+        const c = Object.assign(pos([], 0, [], true, [], false), { $nextTick: () => {}, $refs: {} })
 
         c.add({ id: 1, name: 'Atta', rate: '110.0000' })
         c.add({ id: 2, name: 'Oil', rate: '42.5000' })
