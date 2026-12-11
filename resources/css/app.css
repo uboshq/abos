@@ -1710,6 +1710,12 @@ html {
     }
 }
 
+/* ⓘ নকল চেহারার পথের বার ([[crumbbar]], `Ui::pathBar() === 'crumbs'`) — সব মাপে মাথার বারের ঠিক নিচে আটকে থাকে।
+   মাপা আগে (fe/scroll-pad probe, ১১ ডিসেম্বর): classic/suite ১০২৪-এ "চ্যানেল" ঘরের কেবল 20px খোলা ছিল। */
+html:has([data-crumb-bar]) {
+    scroll-padding-top: calc(var(--spacing-header) + var(--spacing-field-compact) + 8px);
+}
+
 /* ⓘ ABOS Smart (rose) ৭৬৮+ — পাতা নিজের ঘরে স্ক্রল করে, ঘরটা মাথার বারের নিচে আর ফুটারের উপরে শুরু-শেষ
    ([[abos-look.css]]); তাই সেখানে বারের মাপ নয়, কেবল ফাঁকটুকু (মডিউলের বার ঘরের ভেতরে একই উচ্চতায় আটকায়) */
 @media (min-width: 768px) {

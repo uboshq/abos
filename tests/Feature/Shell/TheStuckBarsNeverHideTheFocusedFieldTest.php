@@ -19,7 +19,7 @@ use Tests\TestCase;
  * লাইভে যে CSS যায় (বিল্ড করা app.css, প্রতিটা পাতায় [[PageCss::BODY]]) তাতে:
  * - উপরে প্রতি চেহারার নিজের মাথার উচ্চতা (`--spacing-header`, [[Looks]]) + ফাঁক;
  * - নিচে ফোনে নিচের মেনু, ৭৬৮+ ফুটার;
- * - মডিউলের বার দেখা গেলে তার উচ্চতাও;
+ * - মডিউলের বার দেখা গেলে তার উচ্চতাও; নকল চেহারার পথের বারেরও (সব মাপে);
  * - ABOS Smart-এর নিজের স্ক্রলের ঘরেও ফাঁক।
  */
 final class TheStuckBarsNeverHideTheFocusedFieldTest extends TestCase
@@ -51,6 +51,20 @@ final class TheStuckBarsNeverHideTheFocusedFieldTest extends TestCase
             $this->assertStringContainsString($when.'{scroll-padding-top:calc(var(--spacing-header) + var(--spacing-field-compact) + 8px)}', $css,
                 "⛔ মডিউলের বার দেখা গেলে তার নিচে ঘর চাপা পড়বে ({$when})");
         }
+    }
+
+    /**
+     * নকল চেহারার পথের বার (crumbbar) সব মাপে মাথার বারের নিচে আটকায় — probe-এ classic/suite ১০২৪-এ ঘরের কেবল 20px খোলা ছিল।
+     * নিয়মটা বারের চিহ্ন ধরে, তাই চিহ্নটাও পাহারায়: চিহ্ন মুছলে নিয়ম নীরবে মরে যেত।
+     */
+    public function test_the_crumb_bar_of_the_copied_looks_is_counted_too(): void
+    {
+        $this->assertStringContainsString('html:has([data-crumb-bar]){scroll-padding-top:calc(var(--spacing-header) + var(--spacing-field-compact) + 8px)}', $this->builtBodyCss(),
+            '⛔ নকল চেহারার পথের বারের নিচে ফোকাসের ঘর চাপা পড়বে');
+
+        $bar = (string) file_get_contents(resource_path('views/components/shell/crumbbar.blade.php'));
+        $this->assertMatchesRegularExpression('/<div data-crumb-bar class="sticky top-\(--spacing-header\)/', $bar,
+            '⛔ পথের বারে data-crumb-bar নেই — scroll-padding তাকে আর চিনবে না');
     }
 
     public function test_abos_smart_keeps_the_gap_in_its_own_scrolling_box(): void
