@@ -39,6 +39,24 @@ final class ThePointsSpreadAddsUpToTheSpendTest extends TestCase
         $this->assertSame(['20.0000', '20.0000'], $shares);
     }
 
+    /**
+     * ⓘ বাকি ভগ্নাংশ যখন শেষ সারিতে পুরো ধরে না (Infection q10b-এর ১১টা বেঁচে থাকা mutant, CounterOffers.php:334–337; ১১ ডিসেম্বর)।
+     * হাতে মেলানো — ৳40.85 তিন সারিতে, দাম 17.14 + 23.72 + 0.02 = 40.88:
+     *   অনুপাতে নিচের দিকে কাটা: 17.1274 · 23.7025 · 0.0199 = 40.8498 → বাকি 0.0002;
+     *   শেষ সারির জায়গা কেবল 0.02 − 0.0199 = 0.0001 → সে পায় 0.0001 (0.0200), বাকি 0.0001 মাঝের সারিতে (23.7026)।
+     * ⓘ যে ৬টা বেঁচে আছে সেগুলো সমতুল্য (দশমিকের ঘর ৪→৫, `>`→`>=`, `bccomp`→`<=>`, শেষ বিয়োগ float): ২ লাখ এলোমেলো বিলে একবারও ফল বদলায়নি।
+     */
+    public function test_the_remainder_moves_on_when_the_last_line_has_no_room_for_all_of_it(): void
+    {
+        $shares = array_column($this->spread('40.85', [
+            ['qty' => '1', 'rate' => '17.14', 'discount' => '0'],
+            ['qty' => '1', 'rate' => '23.72', 'discount' => '0'],
+            ['qty' => '1', 'rate' => '0.02', 'discount' => '0'],
+        ]), 'points_share');
+
+        $this->assertSame(['17.1274', '23.7026', '0.0200'], $shares);
+    }
+
     public function test_any_spend_within_the_bill_adds_up_exactly_and_no_line_goes_below_zero(): void
     {
         $this->forAll(
