@@ -436,6 +436,8 @@ final class PosService
                 continue;
             }
 
+            $this->assertUsedPiecePrice($numbers, $line);
+
             $serials->issue($numbers, [
                 'source_type' => SalesInvoice::drillSourceType(),
                 'source_id' => $invoice->id,
@@ -445,6 +447,45 @@ final class PosService
                 'warehouse_id' => $invoice->warehouse_id,
                 'product_id' => (int) ($line['product_id'] ?? 0),
             ]);
+        }
+    }
+
+    /**
+     * ⭐ পুরনো যন্ত্র তার নিজের দামে — QC-তে বসানো দাম ([[SerialNumberService::passQc()]]; কোঅর্ডিনেটর, POS তালিকার ৬, ১১ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ সারির দাম পিসের দাম না হলে বিল ফেরে — কম দামে দিতে চাইলে ছাড়ের ঘরে, যেখানে ছাড়ের সই খাটে; দাম বদলে দিলে ছাড়টা
+     *   কারো চোখে পড়ত না। ⛔ আলাদা দামের পুরনো পিস এক সারিতে নয় — সারির একটাই দাম, তাই কোনটা কত টাকায় গেল বোঝা যেত না।
+     *
+     * @param  list<string>  $numbers
+     * @param  array<string, mixed>  $line
+     */
+    private function assertUsedPiecePrice(array $numbers, array $line): void
+    {
+        $prices = [];
+
+        foreach ($numbers as $no) {
+            $piece = \App\Modules\Inventory\Models\SerialNumber::query()->numbered($no)->first();
+
+            if ($piece !== null && $piece->item_condition === \App\Modules\Inventory\Models\SerialNumber::USED && $piece->sale_price !== null) {
+                $prices[(string) $piece->sale_price] = $no;
+            }
+        }
+
+        if ($prices === []) {
+            return;
+        }
+
+        if (count($prices) > 1) {
+            throw ValidationException::withMessages(['lines' => __('sales::validation.used_pieces_two_prices')]);
+        }
+
+        $price = (string) array_key_first($prices);
+        $rate = (string) ($line['rate'] ?? '0');
+
+        if (! is_numeric($rate) || bccomp($rate, $price, 2) !== 0) {
+            throw ValidationException::withMessages(['lines' => __('sales::validation.used_piece_price', [
+                'no' => $prices[$price], 'price' => \App\Core\Support\Money::format($price),
+            ])]);
         }
     }
 

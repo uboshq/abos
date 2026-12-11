@@ -31,7 +31,7 @@
                      drawerOpened: @js(__('sales::counter.drawer_opened')), drawerNoDevice: @js(__('sales::counter.drawer_no_device')),
                      scaleUnstable: @js(__('sales::counter.scale_unstable')), scaleNone: @js(__('sales::counter.scale_none')), weightBad: @js(__('sales::counter.weight_bad')),
                      couponNone: @js(__('sales::counter.coupon_none')), couponFailed: @js(__('sales::counter.coupon_failed')),
-                     pieceNotSellable: @js(__('sales::counter.piece_not_sellable')), pieceTwice: @js(__('sales::counter.piece_twice')), pieceUnknown: @js(__('sales::counter.piece_unknown')),
+                     pieceNotSellable: @js(__('sales::counter.piece_not_sellable')), pieceTwice: @js(__('sales::counter.piece_twice')), pieceOtherPrice: @js(__('sales::counter.piece_other_price')), pieceUnknown: @js(__('sales::counter.piece_unknown')),
                      pieceNoLine: @js(__('sales::counter.piece_no_line')), pieceLoadFail: @js(__('sales::counter.piece_load_fail')), pieceGap: @js(__('sales::counter.piece_gap')),
                      pieceLeft: @js(__('sales::counter.piece_left')), pieceCount: @js(__('sales::counter.piece_count')),
                      me: @js(auth()->user()?->name), voidRibbon: @js(__('sales::counter.void_ribbon')), swapNote: @js(__('sales::counter.swap_note')),
@@ -311,6 +311,10 @@
                                                     <span class="pos-tag is-ok tabular-nums" x-show="! piece.imei1" x-text="@js(__('sales::counter.piece_serial')) + ' ' + shortNo(piece.number) + ' ✓'"></span>
                                                 </span>
                                             </template>
+                                            {{-- ⭐ পুরনো যন্ত্র — গ্রেড আর দোকানের ওয়ারেন্টি (দিন), নিজের দামে (POS তালিকার ৬) --}}
+                                            <span class="pos-tag is-sn" x-show="line.grade" x-text="@js(__('sales::counter.used_grade', ['grade' => '__G__'])).replace('__G__', line.grade)"></span>
+                                            <span class="pos-tag tabular-nums" x-show="usedWarranty(line) !== ''"
+                                                  x-text="@js(__('sales::counter.used_warranty', ['days' => '__D__'])).replace('__D__', usedWarranty(line))"></span>
                                             <span class="pos-tag tabular-nums" x-show="warrantyEnd(line) !== ''"
                                                   x-text="@js(__('sales::counter.piece_warranty_until', ['months' => '__M__', 'date' => '__D__'])).replace('__M__', line.warranty).replace('__D__', warrantyEnd(line))"></span>
                                             <button type="button" class="pos-tag is-warn tabular-nums" x-show="pieceGap(line) !== 0" @click="openPieces(i)" x-text="pieceLeftText(line)"></button>

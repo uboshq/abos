@@ -80,6 +80,8 @@ class SerialNumber extends Model
         'out_source_type', 'out_source_id', 'issued_on',
         'sold_to', 'warranty_from', 'warranty_to',
         'status', 'item_condition', 'grade_id', 'qc_passed_at', 'qc_passed_by',
+        // ⭐ পুরনো যন্ত্রের নিজের দাম আর দোকানের ওয়ারেন্টি (দিন) — QC পাসে বসে (১১ ডিসেম্বর ২০২৬)
+        'sale_price', 'shop_warranty_days',
         'remarks', 'created_by',
     ];
 
@@ -91,6 +93,8 @@ class SerialNumber extends Model
             'warranty_from' => 'date',
             'warranty_to' => 'date',
             'qc_passed_at' => 'datetime',
+            'sale_price' => 'decimal:4',
+            'shop_warranty_days' => 'integer',
         ];
     }
 

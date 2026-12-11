@@ -867,8 +867,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.notFound = '';
             this.pieceMsg = '';
 
-            const existing = this.lines.find(l => l.id === product.id);
             const piece = product.piece ?? null;
+            // ⭐ পুরনো যন্ত্র নিজের দামে নিজের সারিতে — একই দামের পুরনো পিস একই সারিতে, নতুন পিস নতুনের সারিতে (POS তালিকার ৬)
+            const existing = this.lines.find(l => l.id === product.id && (l.usedPrice ?? null) === (piece?.price ?? null));
 
             /*
              * ⛔ পিস স্ক্যান — বিক্রিযোগ্য না হলে (QC বাকি, মেরামতে) বিলে ওঠে না, আর একই পিস দ্বিতীয়বার নয়
@@ -907,7 +908,10 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     name: product.name,
                     // ⓘ খাতা দাম পাঠায় ৪ ঘরে ("110.0000") — ২ ঘরের পরের শূন্যগুলো ছাঁটা, মান একই থাকে;
                     //   সত্যিকারের ৪ ঘরের দাম (12.3456) যেমন আছে তেমন (POS gate, ১০ ডিসেম্বর ২০২৬: ঘরে "250.000" কাটা পড়ছিল)
-                    rate: String(product.rate ?? '').replace(/^(-?\d+\.\d\d)0+$/, '$1'),
+                    rate: String(piece?.price ?? product.rate ?? '').replace(/^(-?\d+\.\d\d)0+$/, '$1'),
+                    // ⓘ পুরনো যন্ত্রের দাম আর গ্রেড — সার্ভারও এই দামই চায় ([[PosService::assertUsedPiecePrice()]])
+                    usedPrice: piece?.price ?? null,
+                    grade: piece?.grade ?? null,
                     qty: step,
                     weighed: product.qty != null && Number(product.qty) > 0,
 
@@ -1413,9 +1417,17 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         // ⓘ "আগে এটা দিন" — প্রথম বিক্রিযোগ্য পিস (তালিকা আগে-আসা-আগে); QC-র পিস প্রথমে থাকলেও চিহ্নটা হারায় না
         get firstSellable() {
-            const piece = this.pieceList.find((p) => p.sellable);
+            const want = this.pieceLineNow?.usedPrice ?? null;
+            const piece = this.pieceList.find((p) => p.sellable && (p.price ?? null) === want);
 
             return piece ? piece.number : null;
+        },
+
+        /** পুরনো যন্ত্রের সারিতে দোকানের ওয়ারেন্টির দিন — নাহলে '' (CSP: বাঁধনে `?.` নয়) */
+        usedWarranty(line) {
+            const days = line.usedPrice != null && line.serials && line.serials.length ? line.serials[0].warranty_days : null;
+
+            return days == null ? '' : String(days);
         },
 
         isPicked(piece) {
@@ -1429,6 +1441,13 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (! line || ! piece.sellable) return;
 
             const at = line.serials.findIndex(s => s.number === piece.number);
+
+            // ⛔ অন্য দামের পুরনো যন্ত্র (বা নতুনের সারিতে পুরনো) এই সারিতে নয় — স্ক্যান করলে নিজের সারি পায়
+            if (at < 0 && (piece.price ?? null) !== (line.usedPrice ?? null)) {
+                this.pieceErr = texts.pieceOtherPrice || '';
+
+                return;
+            }
 
             if (at >= 0) {
                 line.serials.splice(at, 1);
