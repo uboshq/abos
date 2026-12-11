@@ -186,5 +186,6 @@ return [
     'mail_send_failed' => 'Mail send failed',
     'invite_made' => 'Invitation link made',
     'invite_revoked' => 'Invitation link cancelled',
+    'invite_used' => 'Invitation link used',
     'password_set_by_invite' => 'Password set through the invitation link',
 ];
