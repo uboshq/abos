@@ -141,7 +141,7 @@ final class TheirSoftwareReadsItsOwnResultsAndTheSrListTest extends TestCase
         $first = $this->send($token, $this->sale(), 'city-0005')->assertCreated();
         $this->send($token, $this->sale(), 'city-0005')->assertCreated();
 
-        $r = $this->read($token, 'results?idempotency_key=city-5')->assertOk();
+        $r = $this->read($token, 'results?idempotency_key=city-0005')->assertOk();
         $this->assertCount(1, $r->json('data'), '⛔ একই পাঠানো দুটো ফল');
         $this->assertSame('landed', $r->json('data.0.result'));
         $this->assertSame($first->json('data.id'), $r->json('data.0.entry.id'), '⛔ পুনরাবৃত্তির ডাক এন্ট্রি হারাল');

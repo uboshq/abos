@@ -52,7 +52,8 @@ final class TheConnectionHubShowsEveryPathTest extends TestCase
 
     private function key(string $name, array $extra = []): ApiKey
     {
-        [$key] = ApiKey::issue(['name' => $name, 'kind' => 'api', 'scopes' => ['read', 'secondary']] + $extra, $this->owner->id);
+        // ⓘ $extra আগে — PHP-র `+` বাঁদিকের চাবি রাখে, তাই উল্টো ক্রমে 'kind' => 'abos' কখনো বসত না
+        [$key] = ApiKey::issue($extra + ['name' => $name, 'kind' => 'api', 'scopes' => ['read', 'secondary']], $this->owner->id);
 
         return $key;
     }

@@ -63,9 +63,20 @@ final class AGoogleSheetFeedsTheSalesTest extends TestCase
         [$this->key] = ApiKey::issue(['name' => 'Madina sheet', 'kind' => 'api', 'scopes' => ['secondary'], 'sheet_url' => self::LINK], $this->owner->id);
     }
 
+    /** শিটে এখন যা লেখা — `null` মানে এখনো কোনো উত্তর বসানো হয়নি */
+    private ?string $csv = null;
+
+    /**
+     * শিটের লেখা বসানো বা বদলানো। ⓘ `Http::fake` একবারই, উত্তরটা property থেকে — `Http::fake` দুবার ডাকলে প্রথম stub-টাই
+     * আগে মেলে, তাই পরে বদলানো শিট কখনো পৌঁছাত না (Mac sidbg ১১ ডিসেম্বর ২০২৬: "নতুন দিনটা ঢোকেনি" 2 বনাম 3)।
+     */
     private function sheet(string $csv): void
     {
-        Http::fake(['docs.google.com/*' => Http::response($csv, 200, ['Content-Type' => 'text/csv; charset=utf-8'])]);
+        $first = $this->csv === null;
+        $this->csv = $csv;
+        if ($first) {
+            Http::fake(['docs.google.com/*' => fn () => Http::response($this->csv, 200, ['Content-Type' => 'text/csv; charset=utf-8'])]);
+        }
     }
 
     public function test_only_a_google_sheet_link_becomes_a_csv_address(): void
