@@ -370,6 +370,13 @@ class PosController extends Controller implements HasMiddleware
             'lines.*.offers.*' => ['integer', 'min:1'],
             // ⭐ F7 কুপন — একটা সারিতে; খাটে কি না কুপনের ডেস্ক দেখে ([[CounterOffers::seat()]])
             'lines.*.coupon' => ['nullable', 'string', 'max:40'],
+            /*
+             * ⭐ সারির পিসগুলোর নম্বর (IMEI বা সিরিয়াল) — নম্বর-রাখা পণ্যে বাধ্যতামূলক, পরিমাণের সমান (মালিক, ১১ ডিসেম্বর ২০২৬;
+             * গ্যাজেট কাউন্টার)। ⓘ কোন পিস বেরোল, তার পাহারা সেবায় ([[PosService::assertSerialsCover()]], [[SerialNumberService::issue()]])।
+             */
+            'lines.*.serials' => ['nullable', 'array', 'max:500'],
+            'lines.*.serials.*' => ['string', 'max:80'],
+            'lines.*.warranty_months' => ['nullable', 'integer', 'min:0', 'max:600'],
             // ⭐ পয়েন্টে দেওয়া — সাধারণ দশমিক মাত্র (`1e3` bcmath-এ ভাঙে); ব্যালান্সের পাহারা পয়েন্টের খাতায়
             'points' => ['nullable', 'regex:/^\d{1,9}(\.\d{1,4})?$/'],
 

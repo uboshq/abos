@@ -158,6 +158,8 @@ return [
     'serial_not_in_qc' => 'The piece :no is not waiting for QC or repair — there is nothing to pass.',
     'imei_invalid' => ':no is not a valid IMEI — it needs 15 digits and the last digit did not match. Check the box or dial *#06#.',
     'grade_needed' => 'Choose an active grade for the used device.',
+    'serial_other_product' => 'The number :no belongs to another product — scan it on the right line.',
+    'serial_other_warehouse' => 'The piece :no is not in this bill\'s warehouse — transfer it first.',
     'qc_dispose_needs_verdict' => 'Goods cannot be disposed of before the inspection has a verdict.',
     'qc_dispose_needs_qty' => 'How much to dispose of has to be a positive number.',
     'qc_dispose_needs_place' => 'This paper names no product or warehouse, so nothing can be taken off the shelf.',

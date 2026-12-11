@@ -188,6 +188,9 @@ final class PosService
 
         $customer = $this->resolveCustomer($data['customer_id'] ?? null);
 
+        // ⛔ নম্বর-রাখা পণ্যে প্রতিটা পিসের নম্বর — খসড়া বসার আগেই (১১ ডিসেম্বর ২০২৬)
+        $this->assertSerialsCover($lines);
+
         /*
          * ভাগ করে দিলে "যা দিলেন" ভাগগুলোর যোগফলই।
          *
@@ -353,7 +356,7 @@ final class PosService
         }
 
         try {
-            return $this->confirmAndTakeMoney($data, $customer, $paid, $invoice);
+            return $this->confirmAndTakeMoney($data, $customer, $paid, $invoice, $lines);
         } catch (ValidationException $refused) {
             /*
              * ⛔ নিশ্চিত আটকালে এই ডাকের নতুন খসড়া থাকে না — Sales অডিট, ১১ অক্টোবর ২০২৬।
@@ -376,12 +379,83 @@ final class PosService
     }
 
     /**
+     * ⭐ নম্বর-রাখা পণ্যের সারিতে প্রতিটা পিসের নম্বর আছে কি — গোটা সংখ্যা, আর পরিমাণের সমান (মালিক, ১১ ডিসেম্বর ২০২৬;
+     *   গ্যাজেট কাউন্টার)।
+     *
+     * ⛔ আগে কাউন্টারে ফোন বেচলে পিসের খাতা নড়ত না: মজুদ কমত, কিন্তু কোন IMEI গেল কেউ জানত না — ওয়ারেন্টির দাবিতে "এই
+     *   নম্বর গুদামে" দেখাত, আর ঐ নম্বরটাই আবার বেচা যেত। ⓘ খসড়া বসার আগে দেখা, যাতে ভুল কার্টে কোনো খসড়া বা নম্বর
+     *   খরচ না হয়। কোন পিস — বেচা, QC বাকি, অন্য শাখার — তার পাহারা [[SerialNumberService::issue()]]-এ, তালাসহ।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     */
+    private function assertSerialsCover(array $lines): void
+    {
+        $tracked = \App\Modules\Inventory\Models\Product::query()
+            ->whereIn('id', array_map(fn (array $l) => (int) ($l['product_id'] ?? 0), $lines))
+            ->where('track_serial', true)
+            ->get()->keyBy('id');
+
+        foreach ($lines as $i => $line) {
+            $serials = array_values(array_filter(array_map(fn ($s) => trim((string) $s), (array) ($line['serials'] ?? [])), fn ($s) => $s !== ''));
+            $product = $tracked->get((int) ($line['product_id'] ?? 0));
+
+            if ($product === null) {
+                if ($serials !== []) {
+                    throw ValidationException::withMessages(["lines.{$i}.serials" => __('sales::validation.serials_not_tracked', ['product' => \App\Modules\Inventory\Models\Product::query()->find((int) ($line['product_id'] ?? 0))?->name() ?? ''])]);
+                }
+
+                continue;
+            }
+
+            $qty = (string) ($line['qty'] ?? '0');
+
+            if (bccomp($qty, (string) (int) $qty, 4) !== 0 || count($serials) !== (int) $qty) {
+                throw ValidationException::withMessages(["lines.{$i}.serials" => __('sales::validation.serials_must_match', [
+                    'product' => $product->name(), 'qty' => str_contains($qty, '.') ? rtrim(rtrim($qty, '0'), '.') : $qty, 'given' => count($serials),
+                ])]);
+            }
+        }
+    }
+
+    /**
+     * ⭐ বিল পাকা হওয়ার একই লেনদেনে পিসগুলো বেরোয় — কার কাছে, কোন বিলে, ওয়ারেন্টি কবে থেকে।
+     *
+     * ⛔ একটা পিস না মিললে (বেচা, QC বাকি, অন্য শাখার) পুরো বিল ফেরে — টাকা নেওয়া হয়নি, খাতায় কিছু বসেনি। ⓘ পিস বিলের
+     *   গুদামেরই হতে হয়: অন্য গুদামের তাক থেকে ফোন দিলে মজুদ এক গুদামে কমত, পিস আরেক গুদামের খাতা থেকে বেরোত।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     */
+    private function issueSerials(SalesInvoice $invoice, array $lines, ?Customer $customer): void
+    {
+        $serials = app(\App\Modules\Inventory\Services\SerialNumberService::class);
+
+        foreach ($lines as $line) {
+            $numbers = array_values(array_filter(array_map(fn ($s) => trim((string) $s), (array) ($line['serials'] ?? [])), fn ($s) => $s !== ''));
+
+            if ($numbers === []) {
+                continue;
+            }
+
+            $serials->issue($numbers, [
+                'source_type' => SalesInvoice::drillSourceType(),
+                'source_id' => $invoice->id,
+                'issued_on' => $invoice->trx_date?->toDateString() ?? now()->toDateString(),
+                'sold_to' => $customer !== null ? mb_substr($customer->name(), 0, 200) : null,
+                'warranty_months' => (int) ($line['warranty_months'] ?? 0),
+                'warehouse_id' => $invoice->warehouse_id,
+                'product_id' => (int) ($line['product_id'] ?? 0),
+            ]);
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $data
+     * @param  list<array<string, mixed>>  $lines
      * @return array{invoice: SalesInvoice, change: string}
      */
-    private function confirmAndTakeMoney(array $data, ?Customer $customer, string $paid, SalesInvoice $invoice): array
+    private function confirmAndTakeMoney(array $data, ?Customer $customer, string $paid, SalesInvoice $invoice, array $lines = []): array
     {
-        return DB::transaction(function () use ($data, $customer, $paid, $invoice) {
+        return DB::transaction(function () use ($data, $customer, $paid, $invoice, $lines) {
             /*
              * ⛔ গ্রাহকের সারিতে তালা — লেনদেনের **প্রথম** কাজ, ২৭ সেপ্টেম্বর ২০২৬।
              *
@@ -403,6 +477,9 @@ final class PosService
              * কারও এক পয়সা ধারও বাড়ে না।
              */
             $invoice = $this->invoices->confirm($invoice, $paid);
+
+            // ⭐ পিসগুলো বেরোল — একই লেনদেনে; একটা না মিললে পুরো বিল ফেরে (১১ ডিসেম্বর ২০২৬)
+            $this->issueSerials($invoice, $lines, $customer);
 
             /*
              * ⭐ এই বিলে পয়েন্ট জমা — নামের ক্রেতার, খাটা পয়েন্টের অফার থেকে (নমুনার "এই বিলে পয়েন্ট জমবে")।

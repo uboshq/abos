@@ -275,6 +275,23 @@ final class SerialNumberService
                  * ⓘ `returned` মানে "ফেরত এসেছে, সিদ্ধান্ত বাকি" — খোলা বাক্সের টিভি কেউ না দেখেই নতুনের দামে যেত। কেউ দেখে গুদামে
                  * ফেরত নিলে ([[backToStock()]]) তবেই আবার বেচা যায়। ⓘ কেবল `in_stock` বেরোয়।
                  */
+                /*
+                 * ⛔ সারির পণ্যের পিস, আর বিলের গুদামের পিস — কাউন্টার বলে দিলে (১১ ডিসেম্বর ২০২৬)। ⓘ নাহলে A ফোনের সারিতে
+                 *   B ফোনের IMEI বেরোত, বা মজুদ এক গুদামে কমত আর পিস আরেক গুদামের খাতা থেকে যেত। গুদামহীন পুরনো পিস ছাড় পায়।
+                 */
+                if (isset($data['product_id']) && (int) $piece->product_id !== (int) $data['product_id']) {
+                    throw ValidationException::withMessages([
+                        'serials' => __('inventory::validation.serial_other_product', ['no' => $serial]),
+                    ]);
+                }
+
+                if (($data['warehouse_id'] ?? null) !== null && $piece->warehouse_id !== null
+                    && (int) $piece->warehouse_id !== (int) $data['warehouse_id']) {
+                    throw ValidationException::withMessages([
+                        'serials' => __('inventory::validation.serial_other_warehouse', ['no' => $serial]),
+                    ]);
+                }
+
                 /* ⛔ পুরনো কেনা যন্ত্র QC পাসের আগে, বা মেরামতে থাকা যন্ত্র — বেচা যায় না (১১ ডিসেম্বর ২০২৬) */
                 if (in_array($piece->status, [SerialNumber::IN_QC, SerialNumber::IN_REPAIR], true)) {
                     throw ValidationException::withMessages([
