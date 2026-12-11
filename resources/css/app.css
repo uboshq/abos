@@ -1681,6 +1681,50 @@ input[type='number'] {
     }
 }
 
+/* ⭐ আটকানো বারের নিচে ঘর চাপা পড়ে না — WCAG 2.2 "2.4.11 Focus Not Obscured" (সমন্বয়কের হ্যাঁ, ১১ ডিসেম্বর ২০২৬)।
+   Tab চাপলে, #লিংকে লাফালে বা ভুলের ঘরে ফোকাস গেলে ব্রাউজার ঘরটা এতটুকু ফাঁক রেখে থামায়: উপরে মাথার বার
+   (প্রতি চেহারার নিজের `--spacing-header`, [[Looks]]), নিচে ফুটার (৭৬৮+) বা ফোনের নিচের মেনু।
+   ⓘ মাপা আগে (SAML ফর্ম, q17): navy ১০২৪-এ Client ID ঘরের কেবল 15px খোলা ছিল, ৭৬৮-এ চেকবক্স ফুটারের 15px কাছে।
+   ⓘ ছবি বদলায় না — কেবল scroll কোথায় থামে; পাতা খোলার মুহূর্তের চেহারা একই। */
+html {
+    scroll-padding-top: calc(var(--spacing-header) + 8px);
+    scroll-padding-bottom: calc(var(--spacing-bottom-nav) + 8px);
+}
+
+@media (min-width: 768px) {
+    html {
+        scroll-padding-bottom: calc(var(--spacing-status-bar) + 8px);
+    }
+}
+
+/* ⓘ মডিউলের বার (৭৬৮–১০২৩, আর সাইডবার গুটালে বড় পর্দাতেও) মাথার বারের ঠিক নিচে আটকে থাকে — তার উচ্চতাও */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    html:has([data-module-bar]) {
+        scroll-padding-top: calc(var(--spacing-header) + var(--spacing-field-compact) + 8px);
+    }
+}
+
+@media (min-width: 1024px) {
+    html:has([data-module-bar].lg\:flex\!) {
+        scroll-padding-top: calc(var(--spacing-header) + var(--spacing-field-compact) + 8px);
+    }
+}
+
+/* ⓘ ABOS Smart (rose) ৭৬৮+ — পাতা নিজের ঘরে স্ক্রল করে, ঘরটা মাথার বারের নিচে আর ফুটারের উপরে শুরু-শেষ
+   ([[abos-look.css]]); তাই সেখানে বারের মাপ নয়, কেবল ফাঁকটুকু (মডিউলের বার ঘরের ভেতরে একই উচ্চতায় আটকায়) */
+@media (min-width: 768px) {
+    :root[data-ui='rose'] body > div.flex > div:has(> #main) {
+        scroll-padding-top: 8px;
+        scroll-padding-bottom: 8px;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    :root[data-ui='rose']:has([data-module-bar]) body > div.flex > div:has(> #main) {
+        scroll-padding-top: calc(var(--spacing-header) + var(--spacing-field-compact) + 8px);
+    }
+}
+
 /* ⭐ মডিউলের রেল — চাকা ঘোরালে চলে, স্ক্রলবার দেখা যায় না (মালিক, ৬ নভেম্বর ২০২৬: "kono scrol bar thakbe na")।
    ⓘ `.menu-panel nav`-এর সরু স্ক্রলবারের চেয়ে নির্দিষ্ট, তাই এটাই খাটে। */
 .menu-panel nav.rail-scroll,
