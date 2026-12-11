@@ -284,6 +284,8 @@ bootWatermarks()
 bootSigninGlass()
 document.fonts?.ready.then(fitSignature)
 addEventListener('load', fitSignature)
+// ⓘ আদির লাইভে ১২০০px পেরোলে দেখা স্বাক্ষর বদলায় (কার্ড ↔ কোণ) — নতুনটা মাপা (মালিক, ১১ ডিসেম্বর ২০২৬)
+matchMedia('(min-width: 1200px)').addEventListener?.('change', fitSignature)
 
 // ⭐ জীবন্ত ABOS লোগো আর লোড হওয়ার পর্দা (মালিক, ১ নভেম্বর ২০২৬)
 bootLiveLogos()

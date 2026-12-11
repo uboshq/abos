@@ -365,4 +365,14 @@ return [
         'approval' => ['head' => ['amber', 'orange'], 'cards' => ['amber', 'green', 'red', 'sky']],
         'system_admin' => ['head' => ['red', 'pink'], 'cards' => ['blue', 'yellow', 'green', 'teal']],
     ],
+
+    /*
+     * ⭐ লগইন পাতার মালিক-ব্র্যান্ড — `abos` (ডিফল্ট) বা `adi` (মালিক, ১১ ডিসেম্বর ২০২৬, নমুনা ok: "শুধু আদি কর্পোরেশনের লাইভ সাইটে
+     * আদি কর্পোরেশনের লোগো … ডেমোতে আর বাকি সব পণ্যে ABOS-এর লোগোই থাকবে")।
+     *   abos — লগইন পাতা যেমন ছিল, হুবহু (ডেমো, অন্য সব গ্রাহক)।
+     *   adi  — কার্ডের মাথায় Adi Corporation লোগো, ট্যাবে চার ফোঁটার আইকন; ল্যাপটপ/বড় পর্দায় (≥১২০০px) "Powered by … / Developed by"
+     *          ডান-নিচের কোণে আর সংস্করণ-তারিখ বাঁ-নিচের কোণে; মোবাইল ও ট্যাবলেটে পাদটীকা আগের মতো কার্ডের ভিতরে।
+     * ⛔ কেবল লাইভের `.env`-এ `ABOS_LOGIN_BRAND=adi` — কোডে কোনো ডোমেইনের নাম নেই।
+     */
+    'login_brand' => in_array(env('ABOS_LOGIN_BRAND', 'abos'), ['abos', 'adi'], true) ? env('ABOS_LOGIN_BRAND', 'abos') : 'abos',
 ];
