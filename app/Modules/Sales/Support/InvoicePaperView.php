@@ -65,6 +65,14 @@ final class InvoicePaperView
     /** @var array<string, string> চিহ্নসহ অঙ্ক — দিক বোঝার আর যোগ মেলানোর জন্য, ছাপার জন্য নয় */
     public readonly array $signed;
 
+    /**
+     * @var array<string, string> কাঁচা অঙ্ক (১৫০০.০০০০, কমা ছাড়া) — কেবল তুলনার জন্য ([[above()]])।
+     *
+     * ⛔ ধরা পড়েছে, ১১ ডিসেম্বর ২০২৬: `sums` লেখা-রূপে আসে ("1,500.00", [[Money::format()]]), আর নকশা তার উপর
+     * bccomp চালাত — ভাড়া বা দামের ভিতরের ভ্যাট ১,০০০ বা বেশি হলেই ValueError, রসিদ ৫০০।
+     */
+    public readonly array $raw;
+
     private readonly InvoicePrintLook $look;
 
     /**
@@ -92,7 +100,9 @@ final class InvoicePaperView
         $this->sums = $facts['sums'];
         // ⓘ হিসাব চিহ্নসহ অঙ্কে — কাগজের `sums`-এ অগ্রিম চিহ্ন ছাড়া (মালিক, ৪ অক্টোবর ২০২৬)
         $this->signed = $facts['signed_sums'] ?? $facts['sums'];
-        $this->showVat = bccomp(str_replace(',', '', (string) $this->sums['vat']), '0', 4) !== 0;
+        // ⓘ নিয়ন্ত্রকের কাঁচা অঙ্ক; নমুনা/পুরনো ডাকে নেই — তখন চিহ্নসহ লেখা থেকে কমা বাদ দিয়ে
+        $this->raw = $facts['raw_sums'] ?? array_map(fn ($x) => str_replace(',', '', (string) $x), $this->signed);
+        $this->showVat = bccomp((string) ($this->raw['vat'] ?? '0'), '0', 4) !== 0;
         $this->free = $this->shows('free');
         $this->totalQty = $this->shows('total_qty');
 
@@ -122,6 +132,12 @@ final class InvoicePaperView
         }
 
         return (string) __('core.print.duplicate_notice', ['n' => $this->copyNo], $locale);
+    }
+
+    /** টাকার একটা সারি শূন্যের বেশি কি না — কাঁচা অঙ্কে, লেখা-রূপে নয় ([[raw]]) */
+    public function above(string $key): bool
+    {
+        return bccomp((string) ($this->raw[$key] ?? '0'), '0', 4) > 0;
     }
 
     /** একটা দেখানো/লুকানোর সুইচ — [[InvoicePrintLook::shows()]] */

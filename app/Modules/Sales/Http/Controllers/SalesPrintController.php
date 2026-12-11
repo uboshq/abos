@@ -493,6 +493,8 @@ class SalesPrintController extends Controller implements HasMiddleware
                 'outstanding' => ltrim((string) $sums['outstanding'], '-'),
             ]),
             'signed_sums' => array_map(fn (string $v) => $this->money($v), $sums),
+            // ⓘ কাঁচা অঙ্ক — নকশা কেবল এটাতেই তুলনা করে ([[InvoicePaperView::above()]]); লেখা-রূপে bccomp ভাঙে
+            'raw_sums' => $sums,
             /* ⭐ টার্গেট রিমাইন্ডার — ডিলারের মাসিক আদায়ের লক্ষ্য, বিলের দিন ধরে; না থাকলে null ([[targetFacts()]]) */
             'target' => $customer === null ? null : $this->targetFacts((int) $customer->id, $invoice->trx_date),
             /* ⭐ ACCOUNT MOVEMENT — বিলের মাসের আসল খাতা, বিবরণসহ ([[monthMovement()]]) */

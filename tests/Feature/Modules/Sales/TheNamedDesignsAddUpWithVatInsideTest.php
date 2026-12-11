@@ -21,6 +21,7 @@ use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\SalesInvoiceService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\View;
 use ReflectionMethod;
 use Tests\TestCase;
 
@@ -75,6 +76,56 @@ final class TheNamedDesignsAddUpWithVatInsideTest extends TestCase
             $this->assertStringNotContainsString('data-vat-included', $without, "{$template}: শূন্যের সারি বসেছে।");
             $this->assertStringNotContainsString('data-freight', $without, "{$template}: শূন্যের সারি বসেছে।");
         }
+    }
+
+    /**
+     * ⛔ ধরা পড়েছে, ১১ ডিসেম্বর ২০২৬: `sums` লেখা-রূপে ("1,500.00") আসে, আর দুই partial তার উপর bccomp চালাত — ভাড়া বা
+     * ভিতরের ভ্যাট ১,০০০ বা বেশি হলেই ValueError, রসিদ ৫০০। এখন তুলনা কাঁচা অঙ্কে ([[InvoicePaperView::above()]])।
+     */
+    public function test_a_thousand_or_more_still_draws_both_rows(): void
+    {
+        foreach (['sales::print.invoice-mono_light', 'sales::print.invoice-thermal_bangla'] as $template) {
+            $with = $this->render($template, ['vat_included' => '1,250.00', 'freight' => '1,500.00']);
+            $this->assertStringContainsString('data-vat-included', $with, "⛔ {$template}: ১,২৫০ ভিতরের ভ্যাটের সারি নেই।");
+            $this->assertStringContainsString('data-freight', $with, "⛔ {$template}: ১,৫০০ ভাড়ার সারি নেই।");
+        }
+    }
+
+    /** ⭐ আসল ছাপার পথে — ১,৫০০ ভাড়া আর ১,২৫০ ভিতরের ভ্যাটের বিল ৮০মিমি আর A4 দুইটাতেই খোলে, দুই সারিসহ; শূন্যে সারি নেই */
+    public function test_a_real_bill_with_big_freight_and_vat_inside_prints_on_every_paper(): void
+    {
+        app(SettingsService::class)->set('sales.vat_enabled', true);
+        $bill = $this->aBill();
+        $bill->forceFill(['subtotal' => '10000', 'discount' => '0', 'bill_discount' => '0', 'tax' => '1250',
+            'freight_charge' => '1500', 'rounding_amount' => '0', 'total' => '11500'])->saveQuietly();
+
+        $html = $this->printed($bill, '80mm', 'sales::print.invoice-thermal_mono_light');
+        $this->assertStringContainsString('data-vat-included', $html, '⛔ ৮০মিমি: ভিতরের ভ্যাটের সারি নেই।');
+        $this->assertStringContainsString('data-freight', $html, '⛔ ৮০মিমি: ভাড়ার সারি নেই।');
+        $this->assertStringContainsString('1,500.00', $html);
+        $this->assertStringContainsString('1,250.00', $html);
+
+        // ⓘ A4 — যে নকশাই চালু থাকুক, পাতা খোলে (আগে ১,০০০+ এ ৫০০)
+        $this->get(route('sales.print.invoice', $bill->id))->assertOk();
+
+        $bill->forceFill(['tax' => '0', 'freight_charge' => '0', 'total' => '10000'])->saveQuietly();
+        $html = $this->printed($bill, '80mm', 'sales::print.invoice-thermal_mono_light');
+        $this->assertStringNotContainsString('data-vat-included', $html, 'শূন্যের সারি বসেছে।');
+        $this->assertStringNotContainsString('data-freight', $html, 'শূন্যের সারি বসেছে।');
+    }
+
+    /** ছাপার পথ ২০০ দেয় কি না, আর যে নকশা আঁকা হলো তার HTML — PDF-এর আগের রূপ */
+    private function printed(SalesInvoice $bill, ?string $paper, string $view): string
+    {
+        $seen = null;
+        View::composer($view, function ($v) use (&$seen) {
+            $seen = $v->getData();
+        });
+
+        $this->get(route('sales.print.invoice', $bill->id).($paper === null ? '' : '?paper='.$paper))->assertOk();
+        $this->assertNotNull($seen, "⛔ {$view} আঁকা হয়নি।");
+
+        return View::make($view, $seen)->render();
     }
 
     private function aBill(): SalesInvoice
