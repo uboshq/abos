@@ -164,7 +164,7 @@
 
                 <dialog x-ref="dlg" @close="open = false" aria-labelledby="z-dep-dlg-h"
                         class="m-auto w-[min(560px,92vw)] rounded-(--radius-card) border-0 bg-(--color-surface-card) p-5 text-(--color-ink) shadow-xl
-                               [overscroll-behavior:contain] backdrop:bg-[rgb(15_23_42/.45)]">
+                               [overscroll-behavior:contain] backdrop:bg-black/45">
                     <form method="POST" action="{{ route('sales.pos.bank_deposit', ['shift' => $shift->id]) }}" class="grid gap-2.5">
                         @csrf
                         <input type="hidden" name="_dialog" value="deposit">
