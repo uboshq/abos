@@ -419,6 +419,9 @@ class PosController extends Controller implements HasMiddleware
                 Rule::exists('mdm_payment_methods', 'id')->where('company_id', $companyId)],
             'payments.*.amount' => ['nullable', 'numeric', 'min:0'],
             'payments.*.reference' => ['nullable', 'string', 'max:100'],
+            // ⭐ কার্ডে কিস্তি (EMI) — প্ল্যান এই কোম্পানির; পদ্ধতি, ব্যাংক আর ন্যূনতম সেবার পাহারা ([[CounterEmiService::planFor()]])
+            'payments.*.emi_plan_id' => ['nullable', 'integer',
+                Rule::exists('mdm_emi_plans', 'id')->where('company_id', $companyId)],
 
             // ⭐ কাউন্টারে বাতিল করা সারি, কারণসহ — বিলের অডিটে বসে ([[self::logVoided()]]; নমুনার "বাতিল 11:39 · কারণ")
             'voided' => ['nullable', 'array', 'max:200'],

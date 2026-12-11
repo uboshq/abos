@@ -17,6 +17,7 @@ use App\Modules\Accounts\Services\MoneyAccountRule;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\MasterData\Models\EmiPlan;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Services\MethodFitsAccount;
 use App\Modules\Sales\Metrics\SalesMetrics;
@@ -60,6 +61,7 @@ final class PosService
         private readonly CounterApproval $counter,
         private readonly AuditEngine $audit,
         private readonly CreditExposure $credit,
+        private readonly CounterEmiService $emi,
     ) {}
 
     /**
@@ -204,6 +206,9 @@ final class PosService
          * হয়েছে, আর সেটা নীরবে বদলে দেওয়া চলে না।
          */
         $paid = $this->paidTotal($data);
+
+        // ⛔ কার্ডে কিস্তির (EMI) ভাগ — প্ল্যান, পদ্ধতি, ব্যাংক, ন্যূনতম — খসড়া বসার আগেই; থামলে কিছুই লেখা হয় না (১২ ডিসেম্বর ২০২৬)
+        $this->assertEmiParts($data);
 
         /*
          * টিলের পাঠানো চাবি — এক কার্টে একটা।
@@ -662,15 +667,56 @@ final class PosService
             // ⓘ নম্বরের প্রশ্ন আগে, খাতের পরে — আগের আদায়ের পথের একই ক্রম (কোন ঘরে ত্রুটি আগে দেখায়)
             $reference = $this->reference($method, $part['reference']);
 
-            $this->vouchers->post($this->counterReceipt(
+            $moneyAccount = $this->moneyAccountOf($method, $data);
+            $trxDate = (string) ($data['trx_date'] ?? $invoice->trx_date?->toDateString() ?? now()->toDateString());
+            $plan = $part['emi'];
+
+            $receipt = $this->vouchers->post($this->counterReceipt(
                 $invoice,
                 $customer,
-                $this->moneyAccountOf($method, $data),
+                $moneyAccount,
                 $part['amount'],
                 $method,
                 $reference,
-                (string) ($data['trx_date'] ?? $invoice->trx_date?->toDateString() ?? now()->toDateString()),
+                $trxDate,
+                $plan !== null ? $this->emi->narrationOf($plan) : null,
             ));
+
+            /*
+             * ⭐ কার্ডে কিস্তি — রসিদ পুরো অঙ্কে (উপরে), চার্জ আলাদা খরচ ভাউচারে, একই লেনদেনে ([[CounterEmiService::record()]]):
+             *   ব্যাংকের খাতে অঙ্ক − চার্জ, বিলের বাকি ০।
+             */
+            if ($plan !== null && $method !== null) {
+                $this->emi->record($invoice, $receipt, $plan, $method, $moneyAccount, $part['amount'], $trxDate);
+            }
+        }
+    }
+
+    /**
+     * ⛔ EMI-ভাগগুলোর যাচাই — বিলের খসড়া বসার আগে, যাতে থামলে কিছুই না বসে ([[CounterEmiService::planFor()]])।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function assertEmiParts(array $data): void
+    {
+        $payments = $data['payments'] ?? null;
+
+        if (! is_array($payments)) {
+            return;
+        }
+
+        foreach ($payments as $payment) {
+            if (! is_array($payment) || blank($payment['emi_plan_id'] ?? null)) {
+                continue;
+            }
+
+            $amount = $this->money($payment['amount'] ?? '0');
+
+            if (bccomp($amount, '0', 4) <= 0) {
+                continue;
+            }
+
+            $this->emi->planFor($this->paymentMethod($payment['payment_method_id'] ?? null), $payment['emi_plan_id'], $amount);
         }
     }
 
@@ -689,11 +735,13 @@ final class PosService
         ?PaymentMethod $method,
         ?string $reference,
         string $trxDate,
+        ?string $more = null,
     ): Voucher {
         // ⛔ খাত কোড ধরে, মানে ধরেই — না পেলে থামা ([[StandardChart::accountFor()]])
         $receivable = StandardChart::accountFor(StandardChart::RECEIVABLE);
 
-        $narration = __('sales::message.pos_narration', ['no' => $invoice->document_no]);
+        // ⓘ EMI হলে প্ল্যান আর মেয়াদ রসিদেই লেখা ("… · EMI: City Bank কার্ড · ১২ মাস")
+        $narration = __('sales::message.pos_narration', ['no' => $invoice->document_no]).($more !== null ? ' · '.$more : '');
 
         return $this->vouchers->create(
             [
@@ -949,7 +997,7 @@ final class PosService
      * দেওয়ার কিছু নেই।
      *
      * @param  array<string, mixed>  $data
-     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string}>
+     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, emi: ?EmiPlan}>
      */
     private function split(array $data, string $applied): array
     {
@@ -960,6 +1008,7 @@ final class PosService
                 'method' => $this->paymentMethod($data['payment_method_id'] ?? null),
                 'amount' => $applied,
                 'reference' => $data['reference'] ?? null,
+                'emi' => null,
             ]];
         }
 
@@ -975,10 +1024,14 @@ final class PosService
                 continue;
             }
 
+            $method = $this->paymentMethod($payment['payment_method_id'] ?? null);
+
             $parts[] = [
-                'method' => $this->paymentMethod($payment['payment_method_id'] ?? null),
+                'method' => $method,
                 'amount' => $amount,
                 'reference' => $payment['reference'] ?? null,
+                // ⓘ কার্ডে কিস্তি — যাচাই আগেই হয়েছে ([[assertEmiParts()]]); এখানে আবার, কারণ এখান থেকেই খাতায় যায়
+                'emi' => $this->emi->planFor($method, $payment['emi_plan_id'] ?? null, $amount),
             ];
 
             $paid = bcadd($paid, $amount, 4);
@@ -1018,8 +1071,8 @@ final class PosService
     /**
      * ফেরতটা নগদের ভাগ থেকে কেটে নেওয়া।
      *
-     * @param  list<array{method: ?PaymentMethod, amount: string, reference: ?string}>  $parts
-     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string}>
+     * @param  list<array{method: ?PaymentMethod, amount: string, reference: ?string, emi: ?EmiPlan}>  $parts
+     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, emi: ?EmiPlan}>
      */
     private function takeChangeFromCash(array $parts, string $change): array
     {

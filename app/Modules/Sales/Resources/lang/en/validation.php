@@ -211,4 +211,11 @@ return [
     'return_piece_moved_on' => ':no — after the return the piece went to stock/QC or was sold again; the return cannot be cancelled.',
     'used_piece_price' => ':no — the used device is priced :price; to take less, use the discount box.',
     'used_pieces_two_prices' => 'Used devices with different prices cannot share a line — put them on separate lines.',
+
+    // ⭐ Card instalments (EMI) — 12 Dec 2026
+    'emi_plan_unknown' => 'This EMI plan does not exist or is switched off.',
+    'emi_needs_card' => 'EMI is only on a bank card — ":method" cannot take instalments.',
+    'emi_cash' => 'Cash',
+    'emi_other_bank' => '":plan" belongs to another bank — choose a plan of the bank behind ":method".',
+    'emi_below_minimum' => '":plan" needs at least ৳:min; this part is ৳:amount.',
 ];
