@@ -1039,6 +1039,13 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.pieceLine === null ? null : (this.lines[this.pieceLine] ?? null);
         },
 
+        // ⓘ "আগে এটা দিন" — প্রথম বিক্রিযোগ্য পিস (তালিকা আগে-আসা-আগে); QC-র পিস প্রথমে থাকলেও চিহ্নটা হারায় না
+        get firstSellable() {
+            const piece = this.pieceList.find((p) => p.sellable);
+
+            return piece ? piece.number : null;
+        },
+
         isPicked(piece) {
             return (this.pieceLineNow?.serials || []).some(s => s.number === piece.number);
         },

@@ -674,12 +674,12 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <template x-for="(piece, n) in pieceList" :key="piece.number">
+                            <template x-for="piece in pieceList" :key="piece.number">
                                 <tr :class="isPicked(piece) ? 'is-cur' : ''">
                                     <td>
                                         <input type="checkbox" :checked="isPicked(piece)" :disabled="! piece.sellable" @change="togglePiece(piece)"
                                                :aria-label="@js(__('sales::counter.piece_pick')) + ' · ' + (piece.imei1 || piece.number)">
-                                        <span class="pos-tag is-warn" x-show="n === 0 && piece.sellable && ! isPicked(piece)">{{ __('sales::counter.piece_first') }}</span>
+                                        <span class="pos-tag is-warn" x-show="piece.number === firstSellable && ! isPicked(piece)">{{ __('sales::counter.piece_first') }}</span>
                                     </td>
                                     <td x-text="piece.imei1 || piece.number"></td>
                                     <td x-text="piece.imei2 || '—'"></td>
