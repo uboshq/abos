@@ -3,7 +3,34 @@
     ⓘ একই লেখা দুই জায়গায় বসে: কার্ডের ভিতরে (সবসময়, ABOS-এ হুবহু আগের মতো) আর আদি কর্পোরেশনের লাইভে চওড়া পর্দায়
     দুই কোণের বাক্সে (`split` = true: ক্রেডিট ডানে, সংস্করণ বাঁয়ে; মালিক, ১১ ডিসেম্বর ২০২৬)।
 --}}
-@if ($split ?? false)<div class="sig-corner-box sig-corner-box--credit" data-sig-credit>@endif
+@if ($split ?? false)
+    {{-- ⭐ আদির লাইভ, চওড়া পর্দার দুই কোণ (মালিক, ১১ ডিসেম্বর ২০২৬ সন্ধ্যা):
+         ডানে — উপরে "Powered by", নিচে UNIVER-এর চিহ্ন + নাম + "Empowering Tomorrow" পুরো বাক্স জুড়ে; "Developed by" এখানে নেই।
+         বাঁয়ে — তিন লাইন: জীবন্ত ABOS লোগো বাক্সের পুরো চওড়ায়, তার নিচে সংস্করণ, তার নিচে প্রকাশ/হালনাগাদ।
+         দুটোই কার্ডের মতো তরল কাচ ([[signin-glass.css]] .sig-corner-box) — ⋮ থেকে কাচ বদলালে এরাও বদলায়। --}}
+    <div class="sig-corner-box sig-corner-box--credit" data-sig-credit>
+        <p class="sig-corner-by">{{ __('core.brand.powered_by') }}</p>
+        <div class="sig-corner-univer">
+            <img src="{{ asset('brand/univer-mark.png') }}" alt="" aria-hidden="true" width="44" height="44" class="sig-corner-mark">
+            <span class="sig-name text-start leading-tight" data-sig-name>
+                <b class="sig-univer-name font-semibold tracking-wide" style="font-size: 18px;">{{ __('core.brand.powered_by_name') }}</b>
+                <em class="font-semibold text-(--color-brand-gold-deep)" style="font-size: 14.5px;">{{ __('core.brand.powered_by_slogan') }}</em>
+            </span>
+        </div>
+    </div>
+    <div class="sig-corner-box sig-corner-box--release" data-sig-release>
+        <x-brand.live-logo class="sig-corner-live" />
+        <p class="tabular-nums text-sm font-semibold text-(--color-ink)" data-release-line>Version {{ \App\Core\Support\Release::padded() }}</p>
+        <p class="tabular-nums whitespace-nowrap" data-release-dates>
+            @if (\App\Core\Support\Release::shownDate() !== '')
+                {{ __('core.brand.released') }} {{ \App\Core\Support\Release::shownDate() }}
+            @endif
+            @if (\App\Core\Support\Release::updatedDate())
+                · {{ __('core.brand.updated') }} {{ \App\Core\Support\Release::updatedDate() }}
+            @endif
+        </p>
+    </div>
+@else
                 {{--
                     UNIVER-এর লকআপ — চিহ্ন বাঁয়ে, নাম আর স্লোগান ডানে।
 
@@ -35,7 +62,6 @@
                 </div>
 
                 <p class="mt-2">{{ __('core.brand.developed_by') }}</p>
-@if ($split ?? false)</div><div class="sig-corner-box sig-corner-box--release" data-sig-release>@endif
                 {{-- ⭐ সফটওয়্যার নিজের নামে সই করে — রঙিন ABOS লোগো + "Version x", তারিখের লাইনের সমান চওড়া; লোগো বাড়ে (মালিক, ২ ডিসেম্বর ২০২৬) --}}
                 <p class="mt-1.5 tabular-nums text-sm font-semibold text-(--color-ink)" data-release-line>
                     <span class="sig-ver" data-sig-ver>
@@ -51,4 +77,4 @@
                         · {{ __('core.brand.updated') }} {{ \App\Core\Support\Release::updatedDate() }}
                     @endif
                 </p>
-@if ($split ?? false)</div>@endif
+@endif

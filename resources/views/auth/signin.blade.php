@@ -25,11 +25,12 @@
     {{-- ⛔ আঙুল/মুখের JSON ডাকের CSRF ([[signin-passkey.js]] `post()`) — আমার ডিভাইস পাতায় কোনো ফর্ম না থাকলে (চাবি, ফোন, দুই ধাপ
          কিছুই নেই) `_token` ঘর থাকত না, আর "যোগ করুন" ৪১৯ পেত (demo-তে ধরা, ৮ ডিসেম্বর ২০২৬) --}}
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $pageTitle ?? __('auth.sign_in') }} — ABOS</title>
     {{-- ⭐ আদি কর্পোরেশনের লাইভে ট্যাবে চার ফোঁটার আইকন; বাকি সবখানে ABOS-এর (মালিক, ১১ ডিসেম্বর ২০২৬; [[config/abos.php]] login_brand) --}}
     @php
         $adiBrand = config('abos.login_brand') === 'adi';
     @endphp
+    {{-- ⭐ আদির লাইভে ট্যাবের নাম "লগইন করুন — আদি কর্পোরেশন" (মালিক, ১১ ডিসেম্বর ২০২৬ সন্ধ্যা) --}}
+    <title>{{ $pageTitle ?? __('auth.sign_in') }} — {{ $adiBrand ? __('core.brand.adi_name') : 'ABOS' }}</title>
     @if ($adiBrand)
         <link rel="icon" href="{{ asset('brand/adi/favicon.ico') }}" sizes="any">
         <link rel="icon" href="{{ asset('brand/adi/adi-icon.svg') }}" type="image/svg+xml">
