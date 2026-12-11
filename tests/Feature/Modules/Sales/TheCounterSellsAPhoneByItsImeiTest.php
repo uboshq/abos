@@ -142,4 +142,35 @@ final class TheCounterSellsAPhoneByItsImeiTest extends TestCase
         $this->sell([self::A2], '1');
         $this->assertSame(SerialNumber::SOLD, SerialNumber::query()->numbered(self::A1)->value('status'));
     }
+
+    /**
+     * ⭐ কার্টে বদলানো পিস খাতায় থাকে — মালিক, ১১ ডিসেম্বর ২০২৬ (⋮ → সম্পাদনা → অন্য পিস → আপডেট)।
+     *
+     * ⛔ আগে কার্টে পিস বদলালে চিহ্ন থাকত না: কোন বাক্স ভুল স্ক্যান হয়ে সরল, কেউ জানত না।
+     */
+    public function test_a_swapped_piece_stays_in_the_bills_log(): void
+    {
+        $invoice = app(PosService::class)->checkout(
+            ['warehouse_id' => $this->here->id, 'paid' => '100000',
+                'piece_swaps' => [['product_id' => $this->phone->id, 'from' => [self::A1], 'to' => [self::B1], 'reason' => 'ভুল বাক্স স্ক্যান']]],
+            [['product_id' => $this->phone->id, 'qty' => '1', 'rate' => '100', 'serials' => [self::B1], 'warranty_months' => 12]],
+        )['invoice'];
+
+        $swap = \App\Models\AuditTrail::query()->forRecord(SalesInvoice::class, (int) $invoice->id)->where('action', 'pos_piece_swapped')->sole();
+        $this->assertSame(__('sales::validation.swap_note', ['product' => $this->phone->name(), 'from' => self::A1, 'to' => self::B1, 'reason' => 'ভুল বাক্স স্ক্যান']),
+            (string) $swap->reason, '⛔ কোন পিস থেকে কোন পিসে, কেন — খাতায় নেই।');
+        $this->assertSame((int) auth()->id(), (int) $swap->user_id, '⛔ কে বদলাল, খাতায় নেই।');
+
+        // ⓘ বদলের আগের পিস গুদামেই, নতুনটা বেরোল
+        $this->assertSame(SerialNumber::IN_STOCK, SerialNumber::query()->numbered(self::A1)->value('status'));
+        $this->assertSame(SerialNumber::SOLD, SerialNumber::query()->numbered(self::B1)->value('status'));
+
+        // ⛔ বিলে না-থাকা পিসে "বদলে দিলাম" লেখা যায় না — আর পুরো বিল ফেরে
+        $this->refused(fn () => app(PosService::class)->checkout(
+            ['warehouse_id' => $this->here->id, 'paid' => '100000',
+                'piece_swaps' => [['product_id' => $this->phone->id, 'from' => [self::B2], 'to' => [self::A2]]]],
+            [['product_id' => $this->phone->id, 'qty' => '1', 'rate' => '100', 'serials' => [self::A1], 'warranty_months' => 12]],
+        ), 'sales::validation.swap_not_on_bill');
+        $this->assertSame(SerialNumber::IN_STOCK, SerialNumber::query()->numbered(self::A1)->value('status'), '⛔ ফেরা বিলে পিস বেরিয়ে গেল।');
+    }
 }

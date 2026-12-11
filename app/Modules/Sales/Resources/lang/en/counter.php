@@ -129,6 +129,7 @@ return [
     'voided_list' => 'Voided lines',
     'voided_row' => 'voided :at',
     'void_log' => ':product × :qty @ :rate · :at · :reason',
+    'void_log_numbers' => ' · numbers: :serials',
     'cat_fav' => 'Favourites',
     'cat_fav_hint' => 'Best sellers at the counter in the last 30 days',
     'salesperson' => 'Salesperson',

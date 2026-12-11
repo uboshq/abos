@@ -37,6 +37,8 @@ return [
     'no_lines' => 'At least one line is needed — a document with no lines does nothing.',
     'serials_must_match' => 'Every piece of :product needs its IMEI/serial — quantity :qty, numbers given :given.',
     'serials_not_tracked' => ':product does not keep piece numbers — leave the numbers out.',
+    'swap_not_on_bill' => 'The swapped-in piece is not on any line of this bill — put the piece on the line first.',
+    'swap_note' => 'Piece swapped: :product · was :from → now :to · reason: :reason',
     'invoice_no_taken' => 'Invoice :no already exists — give it a different number.',
     'challan_no_taken' => 'Challan :no already exists — give it a different number.',
     'parked_draft_gone' => 'This draft is no longer open — someone may have confirmed it. Check the pending list again.',
