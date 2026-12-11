@@ -379,7 +379,9 @@
 [data-pos-sale] .pos-rmenu button:hover, [data-pos-sale] .pos-rmenu button:focus-visible { background: var(--color-badge-info-bg); }
 [data-pos-sale] .pos-rmenu button small { display: block; color: var(--color-ink-muted); font-size: 12.5px; }
 [data-pos-sale] .pos-rmenu button kbd { margin-inline-start: auto; }
-[data-pos-sale] .pos-rmenu .is-dz { color: var(--color-danger); }
+/* ⓘ বাতিল — গাঢ় লাল কালি; হোভার/ফোকাসে হালকা লাল জমি (নীল জমিতে #dc2626 = ৪:১-এর নিচে, axe color-contrast, গেট ১২ ডিসে.) */
+[data-pos-sale] .pos-rmenu .is-dz, [data-pos-sale] .pos-rmenu .is-dz small { color: var(--color-badge-danger-ink); }
+[data-pos-sale] .pos-rmenu .is-dz:hover, [data-pos-sale] .pos-rmenu .is-dz:focus-visible { background: var(--color-badge-danger-bg); }
 [data-pos-sale] .pos-rmenu hr { border: 0; border-top: 1px solid var(--color-border); margin: 4px 6px; }
 
 /* অফারের ফিতা (কমলা) আর বাতিলের ফিতা (লাল) — সারির ঠিক নিচে */
