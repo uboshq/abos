@@ -52,6 +52,8 @@ final class TheListThatGrowsForeverAndThePageThatNeverEndsTest extends TestCase
         'App\Modules\Accounts\Http\Controllers\YearEndController' => 'কেবল চলতি বছর, একটাই।',
 
         // ⓘ ১৮ নভেম্বর ২০২৬ (জমার ধাপ গ; Mac run of 0de6763e9) — ব্যাংকের সাথে মেলানোর টেবিল
+        // ⓘ ১২ ডিসেম্বর ২০২৬ (r156b Core) — একই বোর্ড Architecture-এর EveryListScreenPaginatesTest-এ 'sales_intel.board.index' নামে, একই কারণে (coordinator's delegated OK)
+        'App\Modules\SalesIntel\Http\Controllers\DepotBoardController' => 'বাঁধা — ডিপো ও SR-এর মাসের চিত্র (SI নমুনা v6 পর্দা ২৮): ডিপোর সারি ডিপো × পথের যোগফল (groupBy, ডিপোর সংখ্যায় বাড়ে, এন্ট্রিতে নয়), সেরা SR limit(10), অপেক্ষার ঘর একটা count; ⚠️ পাতা ভাগ করলে ভাগের % আর মোট মিলত না।',
         'App\Modules\Sales\Http\Controllers\DepositMatchController' => 'মেলানোর কাজের টেবিল — কেবল এখনো না-মেলা জমার খবর আর ব্যাংক-বিবরণীর না-মেলা সারি, প্রতিটা সবচেয়ে পুরনো ২০০টা (limit 200); মিললেই সরে যায়, জমে না। পাতায় ভাঙলে একটা খবর আর তার ব্যাংকের সারি আলাদা পাতায় পড়ত, মেলানোই যেত না।',
 
         // ⓘ ১৪ নভেম্বর ২০২৬ (fe, রিলিজ 1.2.0; Mac run of b09c322b1) — মাঠকর্মীর গাছ

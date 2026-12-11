@@ -7,5 +7,6 @@ return [
     'counter' => 'Counter',
     'shift' => 'Shift and handover',
     'kinds' => 'Business kinds',
-    'settings' => 'Settings',
+    // ⓘ "Settings" alone was also Accounts' settings — two doors, one name (Core OneNameInTwoMenus, r156b 12 Dec 2026)
+    'settings' => 'POS settings',
 ];
