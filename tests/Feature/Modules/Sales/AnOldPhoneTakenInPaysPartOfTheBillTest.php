@@ -18,6 +18,7 @@ use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\SerialNumberService;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\TradeIn;
+use App\Modules\Sales\Models\TradeInGuide;
 use App\Modules\Sales\Services\PosService;
 use App\Modules\Sales\Services\TradeInService;
 use Database\Seeders\DemoSeeder;
@@ -68,6 +69,11 @@ final class AnOldPhoneTakenInPaysPartOfTheBillTest extends TestCase
         $this->phone->forceFill(['track_serial' => true])->save();
         $this->here = Warehouse::query()->where('is_default', true)->firstOrFail();
         UsedGrade::ensureFor();
+
+        // ⓘ উঁচু গাইড — এই পরীক্ষা গাইডের নয়, তাই কোনো দামে PIN লাগে না ([[TheOldPhonesPriceFollowsItsGuideTest]])
+        foreach (UsedGrade::query()->pluck('id') as $gradeId) {
+            TradeInGuide::query()->create(['model_product_id' => $this->phone->id, 'grade_id' => $gradeId, 'price' => '999999999']);
+        }
 
         app(SerialNumberService::class)->receive($this->phone, [['no' => self::NEW1], ['no' => self::NEW2]],
             ['kind' => 'imei', 'warehouse_id' => $this->here->id]);

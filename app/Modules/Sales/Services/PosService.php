@@ -194,6 +194,9 @@ final class PosService
         // ⛔ বদলের ঘর — পরিচয়, ঘোষণা, মোছা, NEIR, দাম, গ্রেড — খসড়া বসার আগেই (১২ ডিসেম্বর ২০২৬; [[TradeInService]])
         if (filled($data['trade_in'] ?? null)) {
             app(TradeInService::class)->assertCanTakeIn((array) $data['trade_in'], $customer, (int) $this->settings->get('sales.walkin_customer_id', 0));
+
+            // ⛔ গাইডের বেশি দাম বা গাইড নেই — আরেকজনের PIN, লেনদেনের বাইরে; ⓘ সবসময় এখানেই বসে, পর্দার পাঠানো approved_by মুছে
+            $data['trade_in']['approved_by'] = app(TradeInService::class)->approverFor((array) $data['trade_in']);
         }
 
         /*

@@ -17,6 +17,9 @@ return [
     'narration' => 'Old phone taken in exchange :no · bill :bill',
     'audit' => ':no · IMEI :imei · ৳:price · bill :bill',
     'needs_approver' => 'The buy price is above the limit (৳:limit) — choose a manager and enter their PIN.',
+    // Price guide (NEXUS rule, 12 December 2026)
+    'needs_approver_over_guide' => 'The price is above this model and grade\'s guide (৳:guide) — choose a manager and enter their PIN.',
+    'needs_approver_no_guide' => 'This model and grade has no price guide — choose a manager and enter their PIN.',
     'approver_is_you' => 'You cannot approve your own buy — choose someone else.',
     'paid_narration' => 'Paid for an old phone :no',
     'buy_audit' => ':no · IMEI :imei · ৳:price · paid from the drawer, voucher :voucher',

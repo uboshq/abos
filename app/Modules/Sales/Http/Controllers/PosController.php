@@ -400,6 +400,9 @@ class PosController extends Controller implements HasMiddleware
             'trade_in.data_wiped' => ['nullable', 'boolean'],
             'trade_in.neir_checked' => ['nullable', 'boolean'],
             'trade_in.accessories' => ['nullable', 'string', 'max:300'],
+            // ⓘ গাইডের বেশি দাম বা গাইড নেই — আরেকজনের PIN ([[TradeInService::approverFor()]])
+            'trade_in.approver_id' => ['nullable', 'integer'],
+            'trade_in.approver_pin' => ['nullable', 'string', 'max:12'],
             // ⭐ পয়েন্টে দেওয়া — সাধারণ দশমিক মাত্র (`1e3` bcmath-এ ভাঙে); ব্যালান্সের পাহারা পয়েন্টের খাতায়
             'points' => ['nullable', 'regex:/^\d{1,9}(\.\d{1,4})?$/'],
 

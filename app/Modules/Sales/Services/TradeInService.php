@@ -7,6 +7,7 @@ namespace App\Modules\Sales\Services;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Engines\Posting\PostingEngine;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\Money;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
@@ -18,6 +19,7 @@ use App\Modules\Inventory\Services\SerialNumberService;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\TradeIn;
+use App\Modules\Sales\Models\TradeInGuide;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -90,6 +92,47 @@ final class TradeInService
     }
 
     /**
+     * ⭐ কারও অনুমোদন লাগবে কি না — দামের গাইড আর (পুরনো কেনায়) নগদের সীমা; লাগলে আরেকজনের PIN যাচাই করে তাঁর id।
+     *
+     * ⛔ গাইডের বেশি দাম, বা এই মডেল-গ্রেডের গাইডই নেই — অনুমোদন (NEXUS-এর নিয়ম: "গাইডের বেশি দামে অনুমোদন")। গাইড না থাকলেও,
+     *   কারণ তখন দামটা কেউ যাচাই করেনি — কাউন্টারের একার কথায় দোকানের টাকা যেত।
+     * ⛔ পুরনো কেনায় নগদের সীমার বেশি — অনুমোদন ([[buyBack()]])। দুই কারণ একসাথে হলেও একজনের PIN-ই যথেষ্ট।
+     * ⛔ নিজে নিজের অনুমোদন নয়। ⓘ ডাকতে হয় লেনদেনের বাইরে — ভুল পিনের গোনা যেন থেকে যায় ([[ShiftMovements]]-এর একই নিয়ম)।
+     *
+     * @param  array<string, mixed>  $in
+     * @param  string|null  $cashLimit  কেবল পুরনো কেনায়; বদলে নগদ যায় না
+     */
+    public function approverFor(array $in, ?string $cashLimit = null): ?int
+    {
+        $price = bcadd((string) $in['price'], '0', 4);
+        $guide = TradeInGuide::priceFor((int) $in['product_id'], (int) $in['grade_id']);
+
+        $reason = match (true) {
+            $guide === null => __('sales::trade_in.needs_approver_no_guide'),
+            bccomp($price, $guide, 4) > 0 => __('sales::trade_in.needs_approver_over_guide', ['guide' => Money::format($guide)]),
+            $cashLimit !== null && bccomp($price, $cashLimit, 4) > 0 => __('sales::trade_in.needs_approver', ['limit' => $cashLimit]),
+            default => null,
+        };
+
+        if ($reason === null) {
+            return null;
+        }
+
+        $approver = (int) ($in['approver_id'] ?? 0);
+
+        if ($approver <= 0) {
+            throw ValidationException::withMessages(['trade_in.approver_id' => $reason]);
+        }
+        if ($approver === (int) auth()->id()) {
+            throw ValidationException::withMessages(['trade_in.approver_id' => __('sales::trade_in.approver_is_you')]);
+        }
+
+        app(CounterPins::class)->verify($approver, (string) ($in['approver_pin'] ?? ''), 'trade_in.approver_pin');
+
+        return $approver;
+    }
+
+    /**
      * ফোনটা নেওয়া, আর বিলের গায়ে খরচ — বিল পাকা হওয়ার লেনদেনের ভেতরে ডাকতে হয়।
      *
      * @param  array<string, mixed>  $in
@@ -111,6 +154,8 @@ final class TradeInService
                 'status' => TradeIn::SPENT,
                 'document_no' => $this->numbers->next('EX', $invoice->branch_id),
                 'sales_invoice_id' => $invoice->id,
+                // ⓘ কাউন্টার আগেই যাচাই করে বসায় ([[approverFor()]], লেনদেনের বাইরে) — পর্দার পাঠানো ঘর নয়
+                'approved_by' => $in['approved_by'] ?? null,
             ], (string) $invoice->document_no);
 
         $trade->auditAction('trade_in_taken', __('sales::trade_in.audit', [
@@ -137,23 +182,7 @@ final class TradeInService
 
         $price = bcadd((string) $in['price'], '0', 4);
         $limit = (string) (app(\App\Core\Services\SettingsService::class)->get('sales.buyback_cash_limit', 0) ?: '0');
-        $approver = null;
-
-        if (bccomp($price, $limit, 4) > 0) {
-            $approver = (int) ($in['approver_id'] ?? 0);
-
-            if ($approver <= 0) {
-                throw ValidationException::withMessages(['trade_in.approver_id' => __('sales::trade_in.needs_approver', [
-                    'limit' => $limit,
-                ])]);
-            }
-            if ($approver === (int) auth()->id()) {
-                throw ValidationException::withMessages(['trade_in.approver_id' => __('sales::trade_in.approver_is_you')]);
-            }
-
-            // ⛔ লেনদেনের বাইরে — ভুল পিনের গোনা যেন থেকে যায় ([[ShiftMovements]]-এর একই নিয়ম)
-            app(CounterPins::class)->verify($approver, (string) ($in['approver_pin'] ?? ''), 'trade_in.approver_pin');
-        }
+        $approver = $this->approverFor($in, $limit);
 
         $warehouse = Warehouse::query()->findOrFail($warehouseId);
         $date = now()->toDateString();

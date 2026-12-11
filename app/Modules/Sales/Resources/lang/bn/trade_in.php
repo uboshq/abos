@@ -17,6 +17,9 @@ return [
     'narration' => 'বদলে পুরনো ফোন :no · বিল :bill',
     'audit' => ':no · IMEI :imei · ৳:price · বিল :bill',
     'needs_approver' => 'পুরনো কেনার দাম সীমার (৳:limit) বেশি — ম্যানেজার বাছুন আর তাঁর PIN দিন।',
+    // ⭐ দামের গাইড — NEXUS-এর নিয়ম, ১২ ডিসেম্বর ২০২৬
+    'needs_approver_over_guide' => 'দাম এই মডেল-গ্রেডের গাইডের (৳:guide) বেশি — ম্যানেজার বাছুন আর তাঁর PIN দিন।',
+    'needs_approver_no_guide' => 'এই মডেল-গ্রেডের দামের গাইড নেই — ম্যানেজার বাছুন আর তাঁর PIN দিন।',
     'approver_is_you' => 'নিজে নিজের অনুমোদন দেওয়া যায় না — আরেকজন বাছুন।',
     'paid_narration' => 'পুরনো ফোন কেনার টাকা :no',
     'buy_audit' => ':no · IMEI :imei · ৳:price · ড্রয়ার থেকে ভাউচার :voucher',

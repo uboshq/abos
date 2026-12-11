@@ -16,6 +16,7 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Models\UsedGrade;
 use App\Modules\Sales\Models\TradeIn;
+use App\Modules\Sales\Models\TradeInGuide;
 use App\Modules\Sales\Services\CounterPins;
 use App\Modules\Sales\Services\PosService;
 use Database\Seeders\DemoSeeder;
@@ -67,6 +68,11 @@ final class AnOldPhoneBoughtIsPaidFromTheDrawerTest extends TestCase
         $this->phone = Product::query()->firstOrFail();
         $this->phone->forceFill(['track_serial' => true])->save();
         UsedGrade::ensureFor();
+
+        // ⓘ উঁচু গাইড — এই পরীক্ষা গাইডের নয়, তাই কোনো দামে PIN লাগে না ([[TheOldPhonesPriceFollowsItsGuideTest]])
+        foreach (UsedGrade::query()->pluck('id') as $gradeId) {
+            TradeInGuide::query()->create(['model_product_id' => $this->phone->id, 'grade_id' => $gradeId, 'price' => '999999999']);
+        }
 
         $walkIn = (int) app(SettingsService::class)->get('sales.walkin_customer_id', 0);
         $this->seller = Customer::query()->whereKeyNot($walkIn)->firstOrFail();
