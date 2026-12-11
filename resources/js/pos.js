@@ -156,6 +156,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.voiding = null;
             this.weighing = false;
             this.couponOpen = false;
+            this.pieceOpen = false;
         },
 
         // ── কাউন্টার থেকেই ফেরত ──────────────────────────
@@ -229,6 +230,10 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             rate: l.rate,
             qty: Number(l.qty),
             discount: l.discount || '',
+            // ⓘ রাখা বিল ফিরলে নম্বর-রাখা সারির পিস আবার বাছতে হয় — রাখার সময় পিস ধরে রাখা হয় না
+            serial: !! l.serial,
+            serials: [],
+            warranty: '',
         })),
 
         term: '',
@@ -687,7 +692,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
-            if (/^\d{13}$/.test(scanned)) {
+            // ⭐ ১৩ অঙ্ক = ওজনের লেবেল, ১৫ অঙ্ক = ফোনের IMEI (গ্যাজেট কাউন্টার) — দুটোই সার্ভার পড়ে, আংশিক মিলে কোনো পণ্য নয়
+            if (/^\d{13}$/.test(scanned) || /^\d{15}$/.test(scanned)) {
                 this.askServer(scanned);
                 return;
             }
@@ -740,6 +746,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     expiry: product.scanned_expiry,
                     // ⓘ ওজনের বারকোডে মেশিনের ওজন; সাধারণ স্ক্যানে null = এক পিস
                     qty: product.qty,
+                    serial: product.serial,
+                    // ⭐ IMEI/সিরিয়াল স্ক্যান হলে সেই পিস — সারিতে বসে ([[PosController::lookup()]])
+                    piece: product.piece,
                 });
             } catch {
                 /*
@@ -756,8 +765,28 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         add(product) {
             this.notFound = '';
+            this.pieceMsg = '';
 
             const existing = this.lines.find(l => l.id === product.id);
+            const piece = product.piece ?? null;
+
+            /*
+             * ⛔ পিস স্ক্যান — বিক্রিযোগ্য না হলে (QC বাকি, মেরামতে) বিলে ওঠে না, আর একই পিস দ্বিতীয়বার নয়
+             *   (মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬: "ভুল IMEI স্ক্যান হলে লাল দেখায় আর বিলে ওঠে না")।
+             */
+            if (piece && ! piece.sellable) {
+                this.pieceMsg = (texts.pieceNotSellable || '').replace(':no', piece.imei1 || piece.number).replace(':state', piece.label || '');
+                this.term = '';
+
+                return;
+            }
+
+            if (piece && existing && (existing.serials || []).some(s => s.number === piece.number)) {
+                this.pieceMsg = (texts.pieceTwice || '').replace(':no', piece.imei1 || piece.number);
+                this.term = '';
+
+                return;
+            }
 
             // একই পণ্য দ্বিতীয়বার স্ক্যান করলে নতুন সারি নয়,
             // পরিমাণ এক বাড়ে — রসিদে একই জিনিস দুই সারিতে
@@ -766,7 +795,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const step = product.qty != null && Number(product.qty) > 0 ? Number(product.qty) : 1;
 
             if (existing) {
-                existing.qty = Math.round((Number(existing.qty) + step) * 1000) / 1000;
+                // ⓘ নম্বর-রাখা পণ্যে আগের সারির পিসের ঘর ভরা না থাকলে পিস সেখানেই বসে, পরিমাণ বাড়ে না
+                if (! (piece && existing.serial && this.pieceGap(existing) > 0)) {
+                    existing.qty = Math.round((Number(existing.qty) + step) * 1000) / 1000;
+                }
+
+                if (piece) (existing.serials ||= []).push(piece);
             } else {
                 this.lines.push({
                     id: product.id,
@@ -793,6 +827,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                      */
                     batch: product.batch ?? null,
                     expiry: product.expiry ?? null,
+
+                    // ⭐ নম্বর-রাখা পণ্য: পিসগুলো (Alt+I বা স্ক্যানে) আর ওয়ারেন্টির মাস — নম্বর বাকি থাকলে পরিশোধ বন্ধ
+                    serial: !! product.serial,
+                    serials: piece ? [piece] : [],
+                    warranty: '',
                 });
             }
 
@@ -897,9 +936,177 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.tender === String(kind);
         },
 
+        // ── Alt+I · পিস বাছুন (গ্যাজেট কাউন্টার, মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬) ─────────────
+        pieceOpen: false,
+        pieceLine: null,
+        pieceList: [],
+        pieceLoading: false,
+        pieceErr: '',
+        pieceScan: '',
+        pieceMsg: '',
+
+        /** সারিতে আর কয়টা পিসের নম্বর লাগবে — ঋণাত্মক মানে বেশি বাছা (পরিমাণ কমানো হয়েছে) */
+        pieceGap(line) {
+            if (! line || ! line.serial) return 0;
+
+            return Math.round(Number(line.qty) || 0) - (line.serials || []).length;
+        },
+
+        /** কোনো নম্বর-রাখা সারির পিস না মিললে পরিশোধ বন্ধ — সার্ভারও ফেরায় ([[PosService::assertSerialsCover()]]) */
+        get piecesMissing() {
+            return this.lines.filter(l => this.pieceGap(l) !== 0).length;
+        },
+
+        get piecesMatched() {
+            return this.lines.reduce((n, l) => n + (l.serial ? (l.serials || []).length : 0), 0);
+        },
+
+        get hasTracked() {
+            return this.lines.some(l => l.serial);
+        },
+
+        /** ওয়ারেন্টি শেষের তারিখ — আজ থেকে মাস গুনে, দিন-মাস-বছর */
+        warrantyEnd(line) {
+            const months = parseInt(line?.warranty, 10);
+
+            if (! Number.isInteger(months) || months <= 0) return '';
+
+            const d = new Date();
+            const day = d.getDate();
+            d.setDate(1);
+            d.setMonth(d.getMonth() + months);
+            d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+            const pad = (n) => String(n).padStart(2, '0');
+
+            return pad(d.getDate()) + '-' + pad(d.getMonth() + 1) + '-' + d.getFullYear();
+        },
+
+        /** লম্বা নম্বরের মাথা আর লেজ — কার্টে "354812…6612" */
+        shortNo(no) {
+            const s = String(no ?? '');
+
+            return s.length > 12 ? s.slice(0, 6) + '…' + s.slice(-4) : s;
+        },
+
+        async openPieces(index = null) {
+            let at = index;
+
+            if (at === null) {
+                at = this.lines.findIndex(l => this.pieceGap(l) !== 0);
+            }
+
+            if (at === null || at < 0) {
+                for (let i = this.lines.length - 1; i >= 0; i--) {
+                    if (this.lines[i].serial) { at = i; break; }
+                }
+            }
+
+            const line = this.lines[at];
+
+            if (! line || ! line.serial) {
+                this.pieceMsg = texts.pieceNoLine || '';
+
+                return;
+            }
+
+            this.closePanels();
+            this.pieceOpen = true;
+            this.pieceLine = at;
+            this.pieceList = [];
+            this.pieceErr = '';
+            this.pieceScan = '';
+            this.pieceLoading = true;
+            this.$nextTick?.(() => this.$refs.pieceScan?.focus());
+
+            try {
+                const warehouse = document.querySelector('[name=warehouse_id]')?.value || '';
+                const response = await fetch(
+                    urls.pieces + '?product_id=' + encodeURIComponent(line.id) + '&warehouse_id=' + encodeURIComponent(warehouse),
+                    { headers: { 'Accept': 'application/json' } },
+                );
+
+                this.pieceList = response.ok ? await response.json() : [];
+
+                if (! response.ok) this.pieceErr = texts.pieceLoadFail || '';
+            } catch {
+                this.pieceErr = texts.pieceLoadFail || '';
+            } finally {
+                this.pieceLoading = false;
+            }
+        },
+
+        get pieceLineNow() {
+            return this.pieceLine === null ? null : (this.lines[this.pieceLine] ?? null);
+        },
+
+        isPicked(piece) {
+            return (this.pieceLineNow?.serials || []).some(s => s.number === piece.number);
+        },
+
+        /** বিক্রিযোগ্য পিস — বাছা/ছাড়া; পরিমাণের বেশি বাছলে পরিমাণ বাড়ে, যাতে পিস আর পরিমাণ সবসময় সমান থাকে */
+        togglePiece(piece) {
+            const line = this.pieceLineNow;
+
+            if (! line || ! piece.sellable) return;
+
+            const at = line.serials.findIndex(s => s.number === piece.number);
+
+            if (at >= 0) {
+                line.serials.splice(at, 1);
+
+                return;
+            }
+
+            line.serials.push(piece);
+
+            if (line.serials.length > Math.round(Number(line.qty) || 0)) {
+                line.qty = line.serials.length;
+            }
+        },
+
+        /** পপআপের ঘরে IMEI/সিরিয়াল স্ক্যান — তালিকার কোনো নম্বরে মিললে সেই পিস বাছা */
+        scanPiece() {
+            const want = String(this.pieceScan).replace(/[\s-]/g, '').toUpperCase();
+
+            if (want === '') return;
+
+            const hit = this.pieceList.find(p => [p.number, p.imei1, p.imei2].some(n => n && String(n).toUpperCase() === want));
+
+            if (! hit) {
+                this.pieceErr = (texts.pieceUnknown || '').replace(':no', this.pieceScan);
+            } else if (! hit.sellable) {
+                this.pieceErr = (texts.pieceNotSellable || '').replace(':no', this.pieceScan).replace(':state', hit.label || '');
+            } else {
+                this.pieceErr = '';
+                if (! this.isPicked(hit)) this.togglePiece(hit);
+            }
+
+            this.pieceScan = '';
+        },
+
+        /** Enter — এই সারির পিস ঠিক থাকলে পপআপ বন্ধ; নাহলে পরের নম্বর-বাকি সারি */
+        donePieces() {
+            const line = this.pieceLineNow;
+
+            if (line && this.pieceGap(line) !== 0) {
+                this.pieceErr = (texts.pieceGap || '').replace(':need', Math.round(Number(line.qty) || 0)).replace(':have', line.serials.length);
+
+                return;
+            }
+
+            this.pieceOpen = false;
+        },
+
         /** F9 / সবুজ বোতাম — টাকার ঘর খালি থাকলে ঠিক মোটটা ধরে, তারপর বিল জমা */
         pay() {
             if (this.lines.length === 0) return;
+
+            // ⛔ নম্বর বাকি থাকলে পরিশোধ বন্ধ — প্রথম নম্বর-বাকি সারির পিস বাছতে খোলে
+            if (this.piecesMissing > 0) {
+                this.openPieces();
+
+                return;
+            }
 
             if (String(this.paid).trim() === '' && this.tender !== 'credit') {
                 this.paid = this.total.toFixed(2);
@@ -921,7 +1128,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
-            if (this.helping || this.returning || this.heldOpen || this.picking || this.depositing || this.checking || this.xOpen || this.voiding !== null || this.weighing || this.couponOpen) {
+            if (this.helping || this.returning || this.heldOpen || this.picking || this.depositing || this.checking || this.xOpen || this.voiding !== null || this.weighing || this.couponOpen || this.pieceOpen) {
                 this.closePanels();
 
                 return;

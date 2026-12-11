@@ -18,7 +18,7 @@
 
     <div data-pos-sale
          x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($methods), @js($roundingOn), {
-             urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
+             urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), pieces: @js(route('sales.pos.pieces')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
                      lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => '80mm']) : ''),
                      lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
                      x: @js(route('sales.pos.x', ['shift' => $shift->id])), offers: @js(route('sales.pos.offers')), coupon: @js(route('sales.pos.coupon')), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()) },
@@ -27,7 +27,9 @@
                      drawerFailed: @js(__('sales::counter.drawer_failed')), drawerLogged: @js(__('sales::counter.drawer_logged')),
                      drawerOpened: @js(__('sales::counter.drawer_opened')), drawerNoDevice: @js(__('sales::counter.drawer_no_device')),
                      scaleUnstable: @js(__('sales::counter.scale_unstable')), scaleNone: @js(__('sales::counter.scale_none')), weightBad: @js(__('sales::counter.weight_bad')),
-                     couponNone: @js(__('sales::counter.coupon_none')), couponFailed: @js(__('sales::counter.coupon_failed')) },
+                     couponNone: @js(__('sales::counter.coupon_none')), couponFailed: @js(__('sales::counter.coupon_failed')),
+                     pieceNotSellable: @js(__('sales::counter.piece_not_sellable')), pieceTwice: @js(__('sales::counter.piece_twice')), pieceUnknown: @js(__('sales::counter.piece_unknown')),
+                     pieceNoLine: @js(__('sales::counter.piece_no_line')), pieceLoadFail: @js(__('sales::counter.piece_load_fail')), pieceGap: @js(__('sales::counter.piece_gap')) },
          })"
          @keydown.window.escape="escape()"
          @keydown.window.f1.prevent="helping = !helping"
@@ -51,6 +53,7 @@
          @keydown.window.ctrl.d.prevent="openDrawer()"
          @keydown.window.f7.prevent="openCoupon()"
          @keydown.window.alt.w.prevent="openWeigh()"
+         @keydown.window.alt.i.prevent="openPieces()"
          @keydown.window="voidDigit($event, @js(\App\Modules\Sales\Http\Controllers\PosController::VOID_REASONS))">
         <h1 class="sr-only">{{ __('sales::counter.sale_title') }}</h1>
 
@@ -71,6 +74,8 @@
             <p x-show="notFound" x-cloak class="pos-miss" role="status">
                 {{ __('sales::counter.not_found') }} <span class="tabular-nums" x-text="notFound"></span>
             </p>
+            {{-- ⛔ পিসের স্ক্যান বিলে উঠল না — বিক্রিযোগ্য নয় বা একই পিস দুবার --}}
+            <p x-show="pieceMsg !== ''" x-cloak class="pos-miss" role="alert" x-text="pieceMsg"></p>
 
             <div class="pos-cats" role="group" aria-label="{{ __('sales::counter.cats') }}" x-show="cats.length > 0">
                 <button type="button" @click="chooseCat('')" :aria-pressed="cat === '' ? 'true' : 'false'">
@@ -187,6 +192,26 @@
                                             <span x-text="line.batch"></span><span x-show="line.batch && line.expiry"> · </span><span x-text="line.expiry"></span>
                                         </small>
                                         <input type="hidden" :name="'lines[' + i + '][product_id]'" :value="line.id">
+                                        {{-- ⭐ পিসের নম্বর আর ওয়ারেন্টি — IMEI-১/২ ✓, শেষের তারিখ; নম্বর বাকি থাকলে লাল চিহ্ন (গ্যাজেট কাউন্টার, মালিকের ok ১১ ডিসেম্বর ২০২৬) --}}
+                                        <span class="pos-facts" x-show="line.serial" x-cloak>
+                                            <template x-for="piece in (line.serials || [])" :key="piece.number">
+                                                <span class="contents">
+                                                    <span class="pos-tag is-ok tabular-nums" x-show="piece.imei1" x-text="'IMEI-1 ' + shortNo(piece.imei1) + ' ✓'"></span>
+                                                    <span class="pos-tag is-ok tabular-nums" x-show="piece.imei2" x-text="'IMEI-2 ' + shortNo(piece.imei2) + ' ✓'"></span>
+                                                    <span class="pos-tag is-ok tabular-nums" x-show="! piece.imei1" x-text="@js(__('sales::counter.piece_serial')) + ' ' + shortNo(piece.number) + ' ✓'"></span>
+                                                </span>
+                                            </template>
+                                            <span class="pos-tag tabular-nums" x-show="warrantyEnd(line) !== ''"
+                                                  x-text="@js(__('sales::counter.piece_warranty_until', ['months' => '__M__', 'date' => '__D__'])).replace('__M__', line.warranty).replace('__D__', warrantyEnd(line))"></span>
+                                            <button type="button" class="pos-tag is-warn tabular-nums" x-show="pieceGap(line) !== 0" @click="openPieces(i)"
+                                                    x-text="@js(__('sales::counter.piece_left', ['n' => '__N__'])).replace('__N__', Math.abs(pieceGap(line)))"></button>
+                                        </span>
+                                        <template x-for="piece in (line.serial ? line.serials : [])" :key="'s' + piece.number">
+                                            <input type="hidden" :name="'lines[' + i + '][serials][]'" :value="piece.number">
+                                        </template>
+                                        <template x-if="line.serial && line.warranty !== ''">
+                                            <input type="hidden" :name="'lines[' + i + '][warranty_months]'" :value="line.warranty">
+                                        </template>
                                         {{-- ⭐ "অফারে" চিপ — চাপলে সারিতে অফার বসে; বিল পাকা হওয়ার সময় ইঞ্জিন আবার দেখে ([[CounterOffers]]) --}}
                                         <span class="pos-offers" x-show="offersOf(line).length > 0" x-cloak>
                                             <template x-for="offer in offersOf(line)" :key="offer.id">
@@ -255,7 +280,10 @@
 
                 <div class="pos-bfoot tabular-nums">
                     <span x-text="@js(__('sales::counter.foot_rows', ['rows' => '__R__', 'pieces' => '__P__'])).replace('__R__', lines.length).replace('__P__', qty(pieces))"></span>
-                    <span class="pos-tip">{{ __('sales::counter.foot_tip') }}</span>
+                    <span class="pos-tip" x-show="! hasTracked">{{ __('sales::counter.foot_tip') }}</span>
+                    {{-- ⭐ নম্বর-রাখা পণ্য থাকলে: কয়টা পিস মেলানো, আর পরিশোধের তালা --}}
+                    <span class="pos-tip" x-show="hasTracked" x-cloak
+                          x-text="@js(__('sales::counter.piece_foot', ['n' => '__N__'])).replace('__N__', piecesMatched)"></span>
                 </div>
             </section>
 
@@ -362,8 +390,11 @@
                     </div>
                 @endif
 
+                {{-- ⛔ নম্বর বাকি থাকলে পরিশোধ বন্ধ — F9 পিস বাছার পর্দা খোলে --}}
+                <p id="pos-piece-lock" class="pos-alert" role="status" x-show="piecesMissing > 0" x-cloak>{{ __('sales::counter.piece_lock') }}</p>
                 <button type="submit" class="pos-paybtn tabular-nums" x-ref="checkout" data-opens-print
-                        data-print-waiting="{{ __('core.print.preparing') }}" :disabled="lines.length === 0" @click.prevent="pay()">
+                        data-print-waiting="{{ __('core.print.preparing') }}" :disabled="lines.length === 0" @click.prevent="pay()"
+                        :aria-describedby="piecesMissing > 0 ? 'pos-piece-lock' : null" :class="piecesMissing > 0 ? 'is-locked' : ''">
                     <span>{{ __('sales::counter.pay') }}</span>
                     <span><b x-text="'৳' + money(total)"></b><kbd>F9</kbd></span>
                 </button>
@@ -397,6 +428,7 @@
             <button type="button" class="pos-kb" @click="openCoupon()" :disabled="lines.length === 0">{{ __('sales::counter.k_coupon') }}<kbd>F7</kbd></button>
             <button type="button" class="pos-kb" @click="openDrawer()">{{ __('sales::counter.k_drawer') }}<kbd>Ctrl+D</kbd></button>
             <button type="button" class="pos-kb" @click="openWeigh()" :disabled="lines.length === 0">{{ __('sales::counter.k_scale') }}<kbd>Alt+W</kbd></button>
+            <button type="button" class="pos-kb" @click="openPieces()" :disabled="! hasTracked">{{ __('sales::counter.k_pieces') }}<kbd>Alt+I</kbd></button>
             <button type="button" class="pos-kb" @click="openX()">{{ __('sales::counter.k_x') }}<kbd>Ctrl+X</kbd></button>
             <button type="button" class="pos-kb" @click="closeShift()">{{ __('sales::counter.k_close') }}<kbd>Ctrl+H</kbd></button>
             <span class="pos-sp"></span>
@@ -608,6 +640,61 @@
                 <p class="pos-alert" role="alert" x-show="weighMsg !== ''" x-text="weighMsg"></p>
                 <button type="button" class="pos-kb is-pay" @click="applyWeight()">{{ __('sales::counter.weigh_apply') }}<kbd>Enter</kbd></button>
                 <button type="button" class="pos-kb" @click="weighing = false">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
+            </div>
+        </div>
+
+        {{-- Alt+I · পিস বাছুন — এই পণ্যের এই গুদামের পিস, পুরনোটা আগে (FIFO); বিক্রিযোগ্য নয় এমন পিস ধূসর (মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬) --}}
+        <div x-show="pieceOpen" x-effect="panel($el, pieceOpen)" x-cloak class="pos-modal" @click.self="pieceOpen = false">
+            <div class="pos-dialog pos-pieces" role="dialog" aria-modal="true" aria-labelledby="pos-piece-h">
+                <h2 id="pos-piece-h" x-text="@js(__('sales::counter.piece_title', ['product' => '__P__'])).replace('__P__', pieceLineNow ? pieceLineNow.name : '')"></h2>
+                <p class="pos-hint tabular-nums" x-text="pieceLineNow ? @js(__('sales::counter.piece_count', ['need' => '__Q__', 'have' => '__H__'])).replace('__Q__', Math.round(Number(pieceLineNow.qty) || 0)).replace('__H__', (pieceLineNow.serials || []).length) : ''"></p>
+                <div class="pos-piece-row">
+                    <label class="pos-field-row">{{ __('sales::counter.piece_scan') }}
+                        <input type="text" inputmode="text" autocomplete="off" spellcheck="false" x-ref="pieceScan" x-model="pieceScan"
+                               @keydown.enter.prevent="pieceScan.trim() === '' ? donePieces() : scanPiece()" class="tabular-nums">
+                    </label>
+                    <label class="pos-field-row">{{ __('sales::counter.piece_warranty') }}
+                        <template x-if="pieceLineNow">
+                            <input type="number" min="0" max="600" step="1" inputmode="numeric" autocomplete="off" x-model="pieceLineNow.warranty" class="tabular-nums">
+                        </template>
+                    </label>
+                </div>
+                <p class="pos-alert" role="alert" x-show="pieceErr !== ''" x-text="pieceErr"></p>
+                <p class="pos-hint" role="status" x-show="pieceLoading">{{ __('sales::counter.piece_loading') }}</p>
+                <div class="pos-scroll pos-piece-list" tabindex="0" role="region" aria-labelledby="pos-piece-h" x-show="! pieceLoading">
+                    <table class="ui-lines pos-lines tabular-nums">
+                        <thead>
+                            <tr>
+                                <th scope="col"><span class="sr-only">{{ __('sales::counter.piece_pick') }}</span></th>
+                                <th scope="col">IMEI-1 / {{ __('sales::counter.piece_serial') }}</th>
+                                <th scope="col">IMEI-2</th>
+                                <th scope="col">{{ __('sales::counter.piece_came') }}</th>
+                                <th scope="col" class="pos-r">{{ __('sales::counter.piece_days') }}</th>
+                                <th scope="col">{{ __('sales::counter.piece_state') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="(piece, n) in pieceList" :key="piece.number">
+                                <tr :class="isPicked(piece) ? 'is-cur' : ''">
+                                    <td>
+                                        <input type="checkbox" :checked="isPicked(piece)" :disabled="! piece.sellable" @change="togglePiece(piece)"
+                                               :aria-label="@js(__('sales::counter.piece_pick')) + ' · ' + (piece.imei1 || piece.number)">
+                                        <span class="pos-tag is-warn" x-show="n === 0 && piece.sellable && ! isPicked(piece)">{{ __('sales::counter.piece_first') }}</span>
+                                    </td>
+                                    <td x-text="piece.imei1 || piece.number"></td>
+                                    <td x-text="piece.imei2 || '—'"></td>
+                                    <td x-text="piece.received || '—'"></td>
+                                    <td class="pos-r" x-text="piece.days ?? '—'"></td>
+                                    <td><span class="pos-tag" :class="piece.sellable ? 'is-ok' : 'is-bad'" x-text="piece.label"></span></td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                    <p class="pos-empty" x-show="pieceList.length === 0 && pieceErr === ''">{{ __('sales::counter.piece_none') }}</p>
+                </div>
+                <p class="pos-hint">{{ __('sales::counter.piece_rule') }}</p>
+                <button type="button" class="pos-kb is-pay" @click="donePieces()">{{ __('sales::counter.piece_done') }}<kbd>Enter</kbd></button>
+                <button type="button" class="pos-kb" @click="pieceOpen = false">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
             </div>
         </div>
 

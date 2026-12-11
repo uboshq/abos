@@ -22,6 +22,8 @@ use App\Models\DocumentDelivery;
 use App\Models\LedgerEntry;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Inventory\Models\SerialIdentifier;
+use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Services\IssuedLots;
 use App\Modules\MasterData\Models\Location;
 use App\Modules\Sales\Models\Collection;
@@ -197,6 +199,7 @@ class SalesPrintController extends Controller implements HasMiddleware
                  * কারণটা দুই ফাইল দূরে।
                  */
                 band: $this->profileFor($request, 'sales.print.paper.invoice')->shows('band'),
+                pieces: $this->piecesForInvoice($invoice),
             )),
 
             /*
@@ -545,6 +548,7 @@ class SalesPrintController extends Controller implements HasMiddleware
         $look = app(InvoicePrintLook::class);
         $showCode = $look->shows('product_code');
         $showLot = $look->shows('lot');
+        $pieces = $this->piecesForInvoice($invoice, $locale);
         $merged = [];
 
         $rows = [];
@@ -584,6 +588,7 @@ class SalesPrintController extends Controller implements HasMiddleware
                     'name' => (string) ($line->product?->name($locale) ?? ''),
                     'code' => $showCode ? (string) ($line->product?->code ?? '') : '',
                     'lots' => [],
+                    'pieces' => $pieces[$line->product_id] ?? '',
                     'short' => $short,
                     'rate' => $rate,
                     'qty' => '0', 'free' => '0', 'total' => '0', 'gross' => '0',
@@ -605,6 +610,8 @@ class SalesPrintController extends Controller implements HasMiddleware
                 'name' => $row['name'],
                 'code' => $row['code'],
                 'lot' => implode(' · ', $row['lots']),
+                // ⭐ গ্যাজেটের পিস: IMEI/সিরিয়াল · ওয়ারেন্টি-শেষ ([[piecesForInvoice()]]); খালি হলে কাগজ আগের মতো
+                'pieces' => $row['pieces'],
                 'rate' => $this->money($row['rate']),
                 'qty' => trim($this->qty($row['qty']).' '.$row['short']),
                 'free' => bccomp($row['free'], '0', 4) > 0 ? trim($this->qty($row['free']).' '.$row['short']) : '',
@@ -1746,7 +1753,46 @@ class SalesPrintController extends Controller implements HasMiddleware
             : $free;
     }
 
-    private function productLines($lines, string $qtyField, array $lots = [], bool $band = false): array
+    /**
+     * ⭐ গ্যাজেটের রসিদে পিসের নম্বর আর ওয়ারেন্টি-শেষ — মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬
+     * (`মালিকের-ফাইল/POS-গ্যাজেট-কাউন্টার-নমুনা-১১-ডিসেম্বর`, s3)।
+     *
+     * ⓘ ক্রেতার হাতের কাগজই ওয়ারেন্টির প্রমাণ: কোন ফোন (IMEI-১, না থাকলে সিরিয়াল) আর কবে পর্যন্ত।
+     * নম্বরগুলো বিলের সাথে বাঁধা ([[PosService::issueSerials()]] `out_source` = এই বিল), পণ্য ধরে —
+     * তাই নামের নিচের ছোট ঘরে বসে, ২৮টা নকশার সবকটায় একসাথে। ⓘ নম্বর না থাকলে ঘর খালি, কাগজ আগের মতো।
+     *
+     * @return array<int, string>  পণ্যের আইডি → লেখা
+     */
+    private function piecesForInvoice(SalesInvoice $invoice, ?string $locale = null): array
+    {
+        $out = [];
+
+        SerialNumber::query()
+            ->where('out_source_type', SalesInvoice::drillSourceType())
+            ->where('out_source_id', $invoice->id)
+            ->with('identifiers')
+            ->orderBy('id')
+            ->get()
+            ->each(function (SerialNumber $piece) use (&$out, $locale) {
+                $imei = $piece->identifiers->firstWhere('kind', SerialIdentifier::IMEI1)?->value;
+                $text = $imei !== null
+                    ? __('sales::doc.piece_imei', ['no' => $imei], $locale)
+                    : __('sales::doc.piece_serial', ['no' => $piece->serial_no], $locale);
+
+                if ($piece->warranty_to !== null) {
+                    $text .= ' · '.__('sales::doc.piece_warranty', ['date' => $piece->warranty_to->format('d-m-Y')], $locale);
+                }
+
+                $out[$piece->product_id][] = $text;
+            });
+
+        return array_map(fn (array $texts) => implode('; ', $texts), $out);
+    }
+
+    /**
+     * @param  array<int, string>  $pieces  পণ্যের আইডি → পিসের নম্বর ও ওয়ারেন্টি ([[piecesForInvoice()]])
+     */
+    private function productLines($lines, string $qtyField, array $lots = [], bool $band = false, array $pieces = []): array
     {
         /*
          * যে প্যাকে লেখা হয়েছিল সেটাই কাগজে — "২ বাক্স", "২০০ পিস" নয়।
@@ -1781,7 +1827,7 @@ class SalesPrintController extends Controller implements HasMiddleware
              * দেয় তার পাতাটা ওই লটের কি না। লট ধরা না থাকলে ঘরটা খালি,
              * আর কাগজ অবিকল আগের মতো।
              */
-            'note' => $lots[$line->product_id] ?? '',
+            'note' => $this->noteOf($lots[$line->product_id] ?? '', $pieces[$line->product_id] ?? ''),
 
             /*
              * ⭐ ফ্রি পরিমাণ — ১৮ সেপ্টেম্বর ২০২৬।
@@ -1804,7 +1850,13 @@ class SalesPrintController extends Controller implements HasMiddleware
             'group' => $band ? $this->brandOf($line) : '',
         ])->values()->all();
 
-        return $band ? $this->closeEachBand($rows, $lines) : $this->joinLotRows($rows, $lines->values(), $qtyField, $lots !== []);
+        return $band ? $this->closeEachBand($rows, $lines) : $this->joinLotRows($rows, $lines->values(), $qtyField, $lots !== [], $pieces);
+    }
+
+    /** ⓘ লট আর পিসের নম্বর এক ঘরে — যেটা খালি সেটা বাদ */
+    private function noteOf(string $lots, string $pieces): string
+    {
+        return implode(' · ', array_filter([$lots, $pieces], fn (string $t) => $t !== ''));
     }
 
     /**
@@ -1818,7 +1870,10 @@ class SalesPrintController extends Controller implements HasMiddleware
      * @param  list<array<string, string>>  $rows
      * @return list<array<string, string>>
      */
-    private function joinLotRows(array $rows, $lines, string $qtyField, bool $showLots): array
+    /**
+     * @param  array<int, string>  $pieces  পণ্যের আইডি → পিসের নম্বর ([[piecesForInvoice()]]) — মেলানো সারিতেও থাকে
+     */
+    private function joinLotRows(array $rows, $lines, string $qtyField, bool $showLots, array $pieces = []): array
     {
         $at = [];
         $sums = [];
@@ -1840,7 +1895,7 @@ class SalesPrintController extends Controller implements HasMiddleware
 
             if (! isset($at[$key])) {
                 $at[$key] = count($out);
-                $sums[$key] = ['qty' => '0', 'free' => '0', 'amount' => '0', 'base_free' => '0', 'lots' => []];
+                $sums[$key] = ['qty' => '0', 'free' => '0', 'amount' => '0', 'base_free' => '0', 'lots' => [], 'product' => (int) $line->product_id];
                 $out[] = $row;
             }
 
@@ -1863,7 +1918,7 @@ class SalesPrintController extends Controller implements HasMiddleware
                 'amount' => $this->money($s['amount']),
                 'free' => bccomp($s['base_free'], '0', 4) > 0 ? $this->qty($s['base_free']) : '',
                 'total_qty' => $this->qty(bcadd($s['qty'], $s['free'], 4)),
-                'note' => $showLots ? implode(' · ', $s['lots']) : '',
+                'note' => $this->noteOf($showLots ? implode(' · ', $s['lots']) : '', $pieces[$s['product']] ?? ''),
             ];
         }
 

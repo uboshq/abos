@@ -14,6 +14,8 @@ use App\Http\Controllers\Controller;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\SerialIdentifier;
+use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\PackBarcode;
 use App\Modules\Inventory\Services\StockService;
@@ -512,6 +514,7 @@ class PosController extends Controller implements HasMiddleware
             'qty' => (string) $line->qty,
             'rate' => (string) $line->rate,
             'discount' => (string) $line->discount,
+            'serial' => (bool) $line->product?->track_serial,
         ])->values()->all();
     }
 
@@ -789,6 +792,18 @@ class PosController extends Controller implements HasMiddleware
                 ->first();
         }
 
+        /*
+         * ⭐ পিসের নম্বর — IMEI-১, IMEI-২ বা সিরিয়াল স্ক্যান হলে সেই পিসের পণ্য, পিসটা সাথে (গ্যাজেট কাউন্টার, মালিকের ok
+         *   ১১ ডিসেম্বর ২০২৬)। ⓘ পণ্যের বারকোড আর ওজনের বারকোডের পরে — আগের স্ক্যান যেমন ছিল তেমন। বিক্রিযোগ্য কি না
+         *   পর্দা দেখায়; আটকায় বিল পাকার সময় [[SerialNumberService::issue()]]।
+         */
+        $piece = null;
+
+        if ($product === null) {
+            $piece = SerialNumber::query()->inReach()->numbered($raw)->with(['identifiers', 'product.unit'])->first();
+            $product = $piece?->product?->is_active ? $piece->product : null;
+        }
+
         if ($product === null) {
             return response()->json(null, 404);
         }
@@ -838,7 +853,57 @@ class PosController extends Controller implements HasMiddleware
             // মাস/বছর — প্যাকেটের গায়ে যেভাবে ছাপা থাকে, দিন ছাড়া
             'scanned_expiry' => $parsed['expiry_date']?->format('m/Y'),
             'batch_known' => $parsed['batch_no'] !== null && $batch !== null,
+
+            // ⭐ নম্বর-রাখা পণ্য, আর স্ক্যানটা কোনো পিসের নম্বর হলে সেই পিস ([[pieceFacts()]])
+            'serial' => (bool) $product->track_serial,
+            'piece' => $piece === null ? null : $this->pieceFacts($piece),
         ]);
+    }
+
+    /**
+     * ⭐ Alt+I "পিস বাছুন" — এই পণ্যের এই গুদামের পিসগুলো, পুরনোটা আগে (FIFO; মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬)।
+     *   বিক্রিযোগ্য কেবল মজুদে থাকা পিস; QC বাকি বা মেরামতের পিস তালিকায় থাকে, ধূসর — ক্যাশিয়ার যেন জানেন ওটা কেন নয়।
+     *   ⓘ কেবল পড়া; কোন পিস বেরোবে তার পাহারা বিল পাকার সময় [[SerialNumberService::issue()]]-এ, তালাসহ।
+     */
+    public function pieces(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'product_id' => ['required', 'integer'],
+            'warehouse_id' => ['nullable', 'integer'],
+        ]);
+
+        $pieces = SerialNumber::query()->inReach()
+            ->where('product_id', (int) $data['product_id'])
+            ->whereIn('status', [SerialNumber::IN_STOCK, SerialNumber::IN_QC, SerialNumber::IN_REPAIR])
+            ->when(filled($data['warehouse_id'] ?? null), fn ($q) => $q->where(fn ($w) => $w
+                ->where('warehouse_id', (int) $data['warehouse_id'])->orWhereNull('warehouse_id')))
+            ->with('identifiers')
+            ->orderByRaw('received_on IS NULL')->orderBy('received_on')->orderBy('id')
+            ->limit(200)
+            ->get();
+
+        return response()->json($pieces->map(fn (SerialNumber $piece) => $this->pieceFacts($piece))->values());
+    }
+
+    /**
+     * একটা পিস পর্দার জন্য — বিলে যায় `number` (খাতার সিরিয়াল; সার্ভার যেকোনো নম্বরেই মেলায়), দেখায় IMEI-১/২।
+     *
+     * @return array{number: string, imei1: ?string, imei2: ?string, received: ?string, days: ?int, status: string, sellable: bool, label: string}
+     */
+    private function pieceFacts(SerialNumber $piece): array
+    {
+        $ids = $piece->identifiers->pluck('value', 'kind');
+
+        return [
+            'number' => (string) $piece->serial_no,
+            'imei1' => $ids[SerialIdentifier::IMEI1] ?? null,
+            'imei2' => $ids[SerialIdentifier::IMEI2] ?? null,
+            'received' => $piece->received_on?->format('d-m-Y'),
+            'days' => $piece->received_on === null ? null : (int) $piece->received_on->diffInDays(now()->startOfDay()),
+            'status' => (string) $piece->status,
+            'sellable' => $piece->status === SerialNumber::IN_STOCK,
+            'label' => __('inventory::status.serial_'.$piece->status),
+        ];
     }
 
     /**
@@ -885,6 +950,8 @@ class PosController extends Controller implements HasMiddleware
                 'category' => $p->categoryRow?->name() ?? '',
                 'rate' => $prices[(int) $p->id]->price,
                 'barcode' => (string) $p->barcode,
+                // ⭐ প্রতিটা পিসের নিজের নম্বর লাগে (IMEI/সিরিয়াল) — পর্দা পিস বাছতে বলে, নম্বর বাকি থাকলে পরিশোধ বন্ধ
+                'serial' => (bool) $p->track_serial,
                 'available' => $this->sellable($p, $warehouse),
                 'fav' => isset($favourites[(int) $p->id]),
             ])

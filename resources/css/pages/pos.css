@@ -269,3 +269,20 @@
 
 /* ⭐ পয়েন্ট — মোটের ঠিক উপরে, ছোট এক খোপ */
 [data-pos-sale] .pos-points { display: grid; gap: 4px; margin: 6px 0; padding: 0 16px; font-size: 13px; } /* ⓘ পাশের ফাঁক মোটের সারির মতো ১৬ (POS gate round 2) */
+
+/* ─── গ্যাজেট কাউন্টার · পিসের নম্বর (মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬; `মালিকের-ফাইল/POS-গ্যাজেট-কাউন্টার-নমুনা-১১-ডিসেম্বর`) ───
+   ⓘ সারিতে IMEI-১/২ ✓ আর ওয়ারেন্টির ট্যাগ; নম্বর বাকি থাকলে লাল-হলুদ বোতাম আর পরিশোধে তালা; Alt+I পিস বাছার পর্দা। */
+[data-pos-sale] .pos-facts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+[data-pos-sale] .pos-tag { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    border: 0; background: var(--color-surface-muted); color: var(--color-ink-muted); white-space: nowrap; }
+[data-pos-sale] .pos-tag.is-ok { background: var(--color-badge-success-bg); color: var(--color-badge-success-ink); }
+[data-pos-sale] .pos-tag.is-warn { background: var(--color-badge-warning-bg); color: var(--color-badge-warning-ink); }
+[data-pos-sale] .pos-tag.is-bad { background: var(--color-badge-danger-bg); color: var(--color-badge-danger-ink); }
+[data-pos-sale] button.pos-tag { cursor: pointer; min-height: 24px; }
+[data-pos-sale] .pos-paybtn.is-locked { background: var(--color-surface-muted); color: var(--color-ink-muted); }
+[data-pos-sale] .pos-paybtn.is-locked kbd { background: var(--color-surface-card); color: var(--color-ink-muted); }
+[data-pos-sale] .pos-dialog.pos-pieces { max-width: 860px; }
+[data-pos-sale] .pos-piece-row { display: grid; gap: 10px; grid-template-columns: 1fr; }
+@media (min-width: 768px) { [data-pos-sale] .pos-piece-row { grid-template-columns: 2fr 1fr; } }
+[data-pos-sale] .pos-piece-list { max-height: min(46dvh, 420px); overflow: auto; border: 1px solid var(--color-border); border-radius: var(--pos-r-s); }
+[data-pos-sale] .pos-piece-list input[type='checkbox'] { width: 20px; height: 20px; }

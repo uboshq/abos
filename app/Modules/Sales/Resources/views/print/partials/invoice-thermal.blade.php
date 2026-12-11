@@ -216,6 +216,10 @@
                 </td>
                 <td class="num" style="padding-top: 0">{{ $paper->money($item['amount']) }}</td>
             </tr>
+            {{-- ⭐ গ্যাজেটের পিস: IMEI/সিরিয়াল · ওয়ারেন্টি-শেষ (মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬) --}}
+            @if (filled($item['pieces'] ?? ''))
+                <tr><td colspan="2" style="padding-left: 3mm; padding-top: 0" data-line-pieces>{{ $item['pieces'] }}</td></tr>
+            @endif
         @endforeach
         @if ($v->shows('grand_total_row'))
             <tr class="grand" data-grand-row>
@@ -241,7 +245,7 @@
             @if ($v->free)<td class="num">{{ filled($item['free']) ? $item['free'] : '—' }}</td>@endif
             <td class="num">{{ $paper->money($item['amount']) }}</td>
         </tr>
-        @if ($st['items'] !== 'dense' || $v->totalQty)
+        @if ($st['items'] !== 'dense' || $v->totalQty || filled($item['pieces'] ?? ''))
             <tr class="sub">
                 <td colspan="{{ $v->free ? 4 : 3 }}">
                     @if ($st['items'] !== 'dense')@ {{ $paper->money($item['rate']) }}@endif
