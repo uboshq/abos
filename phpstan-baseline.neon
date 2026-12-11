@@ -162,47 +162,12 @@ parameters:
 			count: 1
 			path: app/Core/Engines/Sync/SyncService.php
 
-		-
-			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 9
-			path: app/Core/Module/ModuleDefinition.php
 
-		-
-			message: '#^Parameter \#1 \$array \(list\<class\-string\<App\\Core\\Contracts\\ChecksItsOwnBooks\>\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: app/Core/Module/ModuleDefinition.php
 
-		-
-			message: '#^Parameter \#1 \$array \(list\<class\-string\<App\\Core\\Contracts\\ContributesActivity\>\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: app/Core/Module/ModuleDefinition.php
 
-		-
-			message: '#^Parameter \#1 \$array \(list\<class\-string\<App\\Core\\Contracts\\ContributesFacts\>\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: app/Core/Module/ModuleDefinition.php
 
-		-
-			message: '#^Parameter \#1 \$array \(list\<class\-string\<App\\Core\\Contracts\\DashboardWidgets\>\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: app/Core/Module/ModuleDefinition.php
 
-		-
-			message: '#^Parameter \#1 \$array \(list\<class\-string\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: app/Core/Module/ModuleDefinition.php
 
-		-
-			message: '#^Parameter \#1 \$array \(list\<string\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: app/Core/Module/ModuleDefinition.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>password" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
