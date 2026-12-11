@@ -156,6 +156,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.voiding = null;
             this.weighing = false;
             this.couponOpen = false;
+            this.pieceOpen = false;
+            this.editAt = null;
+            this.menuAt = null;
         },
 
         // ── কাউন্টার থেকেই ফেরত ──────────────────────────
@@ -229,6 +232,10 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             rate: l.rate,
             qty: Number(l.qty),
             discount: l.discount || '',
+            // ⓘ রাখা বিল ফিরলে নম্বর-রাখা সারির পিস আবার বাছতে হয় — রাখার সময় পিস ধরে রাখা হয় না
+            serial: !! l.serial,
+            serials: [],
+            warranty: '',
         })),
 
         term: '',
@@ -431,6 +438,22 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         offerTimer: null,
 
         init() {
+            // ⓘ উপরের পট্টির "ফেরত" — পট্টিটা এই অংশের বাইরে, তাই সরাসরি শোনা (F8-এর একই কাজ)
+            document.querySelector('[data-pos-mode=return]')?.addEventListener('click', () => this.openReturn());
+
+            // ⓘ "অনলাইন" পিল — নেট গেলে লাল "অফলাইন" (পট্টিটা এই অংশের বাইরে)
+            const net = document.querySelector('[data-pos-net]');
+            const showNet = () => {
+                if (! net) return;
+                const on = navigator.onLine !== false;
+                net.classList.toggle('is-off', ! on);
+                net.querySelector('[data-on]').hidden = ! on;
+                net.querySelector('[data-off]').hidden = on;
+            };
+            showNet();
+            window.addEventListener('online', showNet);
+            window.addEventListener('offline', showNet);
+
             if (urls.offers) {
                 this.$watch?.('lines', () => this.queueOffers());
             }
@@ -636,13 +659,81 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
             // খালি ঘরে সব পণ্য — কাউন্টারে বেশিরভাগ সময় লোকে
             // খোঁজে না, চোখে দেখে বেছে নেয়
-            if (t === '') return inCat;
-
-            return inCat.filter(p =>
+            const typed = t === '' ? inCat : inCat.filter(p =>
                 p.name.toLowerCase().includes(t)
                 || p.code.toLowerCase().includes(t)
                 || (p.barcode || '').toLowerCase().includes(t)
             );
+
+            return this.sorted(this.filtered(typed));
+        },
+
+        /*
+         * ⭐ ছাঁকনি ও সাজানো — পণ্যের পপআপের ভেতরে (মালিকের ok করা নমুনা s7, ১১ ডিসেম্বর ২০২৬; ৬ ডিসেম্বরের নিয়ম: আলাদা চিপের সারি নয়,
+         *   ছাঁকনি একটা বোতামে, পাশে কয়টা বাছা)। ⓘ কেবল তালিকায় সত্যিই যা আছে: ব্র্যান্ড, দাম, ধরন (নম্বর লাগে / সাধারণ), মজুদ।
+         */
+        popOpen: false,
+        filterOpen: false,
+        f: { brands: [], min: '', max: '', kind: '', sort: 'best' },
+
+        get brands() {
+            const counts = new Map();
+
+            for (const p of this.catalogue) {
+                if (p.brand) counts.set(p.brand, (counts.get(p.brand) || 0) + 1);
+            }
+
+            return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+        },
+
+        get filterCount() {
+            return this.f.brands.length + (this.f.min !== '' || this.f.max !== '' ? 1 : 0) + (this.f.kind !== '' ? 1 : 0) + (this.f.sort !== 'best' ? 1 : 0);
+        },
+
+        filtered(rows) {
+            const min = this.f.min === '' ? null : Number(this.f.min);
+            const max = this.f.max === '' ? null : Number(this.f.max);
+
+            return rows.filter((p) => (this.f.brands.length === 0 || this.f.brands.includes(p.brand))
+                && (min === null || Number(p.rate) >= min)
+                && (max === null || Number(p.rate) <= max)
+                && (this.f.kind === '' || (this.f.kind === 'serial') === !! p.serial));
+        },
+
+        sorted(rows) {
+            const by = {
+                low: (a, b) => Number(a.rate) - Number(b.rate),
+                high: (a, b) => Number(b.rate) - Number(a.rate),
+                stock: (a, b) => Number(b.available) - Number(a.available),
+            }[this.f.sort];
+
+            // ⓘ "বেশি বিক্রি" — প্রিয় (গত ৩০ দিনে বেশি বিক্রি) আগে, তারপর আগের ক্রম
+            return by ? [...rows].sort(by) : [...rows].sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0));
+        },
+
+        isBrand(name) {
+            return this.f.brands.includes(name);
+        },
+
+        toggleBrand(name) {
+            this.f.brands = this.isBrand(name) ? this.f.brands.filter((b) => b !== name) : [...this.f.brands, name];
+            this.cursor = 0;
+        },
+
+        clearFilters() {
+            this.f = { brands: [], min: '', max: '', kind: '', sort: 'best' };
+            this.cursor = 0;
+        },
+
+        /** F2 / বারকোডের ঘরে চাপ — পণ্যের পপআপ খোলা, লেখার ঘরে */
+        openPop() {
+            this.popOpen = true;
+            this.$nextTick?.(() => this.$refs.search?.focus());
+        },
+
+        closePop() {
+            this.popOpen = false;
+            this.filterOpen = false;
         },
 
         get visible() {
@@ -687,8 +778,23 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
-            if (/^\d{13}$/.test(scanned)) {
+            // ⭐ ১৩ অঙ্ক = ওজনের লেবেল, ১৫ অঙ্ক = ফোনের IMEI (গ্যাজেট কাউন্টার) — দুটোই সার্ভার পড়ে, আংশিক মিলে কোনো পণ্য নয়
+            if (/^\d{13}$/.test(scanned) || /^\d{15}$/.test(scanned)) {
                 this.askServer(scanned);
+                return;
+            }
+
+            /*
+             * ⭐ স্ক্যান পপআপ ছাড়াই সোজা কার্টে; লেখা নাম/কোড একটায় মিললে সেটাও। ⓘ পপআপ খোলা থাকলে ↑↓-এ বাছা সারি,
+             *   বন্ধ থাকলে আর একাধিক মিললে পপআপ খোলে, ক্যাশিয়ার চোখে দেখে বাছেন (নমুনা s1b)।
+             */
+            if (! this.popOpen && scanned !== '' && this.matching.length > 1) {
+                this.openPop();
+                return;
+            }
+
+            if (! this.popOpen && scanned === '') {
+                this.openPop();
                 return;
             }
 
@@ -740,6 +846,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     expiry: product.scanned_expiry,
                     // ⓘ ওজনের বারকোডে মেশিনের ওজন; সাধারণ স্ক্যানে null = এক পিস
                     qty: product.qty,
+                    serial: product.serial,
+                    // ⭐ IMEI/সিরিয়াল স্ক্যান হলে সেই পিস — সারিতে বসে ([[PosController::lookup()]])
+                    piece: product.piece,
                 });
             } catch {
                 /*
@@ -756,8 +865,28 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         add(product) {
             this.notFound = '';
+            this.pieceMsg = '';
 
             const existing = this.lines.find(l => l.id === product.id);
+            const piece = product.piece ?? null;
+
+            /*
+             * ⛔ পিস স্ক্যান — বিক্রিযোগ্য না হলে (QC বাকি, মেরামতে) বিলে ওঠে না, আর একই পিস দ্বিতীয়বার নয়
+             *   (মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬: "ভুল IMEI স্ক্যান হলে লাল দেখায় আর বিলে ওঠে না")।
+             */
+            if (piece && ! piece.sellable) {
+                this.pieceMsg = (texts.pieceNotSellable || '').replace(':no', piece.imei1 || piece.number).replace(':state', piece.label || '');
+                this.term = '';
+
+                return;
+            }
+
+            if (piece && existing && (existing.serials || []).some(s => s.number === piece.number)) {
+                this.pieceMsg = (texts.pieceTwice || '').replace(':no', piece.imei1 || piece.number);
+                this.term = '';
+
+                return;
+            }
 
             // একই পণ্য দ্বিতীয়বার স্ক্যান করলে নতুন সারি নয়,
             // পরিমাণ এক বাড়ে — রসিদে একই জিনিস দুই সারিতে
@@ -766,7 +895,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const step = product.qty != null && Number(product.qty) > 0 ? Number(product.qty) : 1;
 
             if (existing) {
-                existing.qty = Math.round((Number(existing.qty) + step) * 1000) / 1000;
+                // ⓘ নম্বর-রাখা পণ্যে আগের সারির পিসের ঘর ভরা না থাকলে পিস সেখানেই বসে, পরিমাণ বাড়ে না
+                if (! (piece && existing.serial && this.pieceGap(existing) > 0)) {
+                    existing.qty = Math.round((Number(existing.qty) + step) * 1000) / 1000;
+                }
+
+                if (piece) (existing.serials ||= []).push(piece);
             } else {
                 this.lines.push({
                     id: product.id,
@@ -793,6 +927,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                      */
                     batch: product.batch ?? null,
                     expiry: product.expiry ?? null,
+
+                    // ⭐ নম্বর-রাখা পণ্য: পিসগুলো (Alt+I বা স্ক্যানে) আর ওয়ারেন্টির মাস — নম্বর বাকি থাকলে পরিশোধ বন্ধ
+                    serial: !! product.serial,
+                    serials: piece ? [piece] : [],
+                    warranty: '',
                 });
             }
 
@@ -810,6 +949,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         // ⭐ দোকানে নেবেন / বাসায় পৌঁছানো (নমুনা) — ঠিকানার ঘর কেবল পৌঁছাতে হলে
         fulfil: 'pickup',
+
+        /** ⋮ মেনুর "বাতিল" — মেনু বন্ধ করে কারণ চায় (CSP বাঁধনে ; দিয়ে দুই কাজ চলে না, তাই এক method) */
+        voidFromMenu(index) {
+            this.menuAt = null;
+            this.remove(index);
+        },
 
         remove(index) {
             if (index >= 0 && index < this.lines.length) {
@@ -846,6 +991,10 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     rate: String(line.rate),
                     reason,
                     at: pad(now.getHours()) + ':' + pad(now.getMinutes()),
+                    by: texts.me || '',
+                    total: this.lineTotal(line),
+                    // ⓘ ↶ চাপলে সারিটা যেমন ছিল তেমন ফেরে — পিস, ওয়ারেন্টি, ছাড় সহ
+                    line,
                 });
                 this.lines.splice(this.voiding, 1);
             }
@@ -861,7 +1010,230 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             }
 
             event.preventDefault();
-            this.remove(this.lines.length - 1);
+            // ⓘ সম্পাদনার পপআপ খোলা থাকলে সেই সারি
+            if (this.editAt !== null) {
+                this.voidFromEdit();
+
+                return;
+            }
+
+            // ⓘ ⋮ মেনু খোলা থাকলে সেই সারি, নাহলে শেষ সারি
+            const at = this.menuAt ?? this.lines.length - 1;
+            this.menuAt = null;
+            this.remove(at);
+        },
+
+        /*
+         * ⭐ বাতিল সারি ফেরানো (↶) — মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬: "মুছুন" মানে বাতিল চিহ্ন, পরে ফেরানো যায়।
+         * ⓘ ফেরালে বাতিলের খাতা থেকেও ওঠে — বিল পাকা হলে কেবল যা বাতিল রইল তা-ই অডিটে যায় ([[PosController::logVoided()]])।
+         */
+        restore(k) {
+            const v = this.voided[k];
+
+            if (! v) return;
+
+            this.voided.splice(k, 1);
+            this.lines.push(v.line ?? { id: v.product_id, name: v.name, rate: v.rate, qty: Number(v.qty), discount: '', serial: false, serials: [], warranty: '' });
+        },
+
+        voidRibbon(v) {
+            return (texts.voidRibbon || '').replace(':by', v.by || '—').replace(':at', v.at).replace(':reason', texts['void_' + v.reason] || v.reason);
+        },
+
+        // ── ⋮ সারির কাজ: সম্পাদনা (Enter) · অন্য শাখার মজুদ (Alt+S) · মুছুন (Del) ──
+        menuAt: null,
+
+        toggleMenu(i) {
+            this.menuAt = this.menuAt === i ? null : i;
+            this.$nextTick?.(() => document.querySelector('.pos-rmenu [role=menuitem]')?.focus());
+        },
+
+        /** − : এক কম; নম্বর-রাখা সারিতে শেষ বাছা পিসও ছাড়ে, যাতে পিস আর পরিমাণ সমান থাকে */
+        less(line) {
+            line.qty = Math.max(1, (Number(line.qty) || 1) - 1);
+
+            if (line.serial && (line.serials || []).length > line.qty) line.serials.splice(line.qty);
+        },
+
+        /** + : এক বেশি; নম্বর-রাখা সারিতে পিস বাছার পর্দা খোলে (বাছলে পরিমাণ নিজে বাড়ে) */
+        more(line, i) {
+            if (line.serial) {
+                this.openPieces(i);
+
+                return;
+            }
+
+            line.qty = (Number(line.qty) || 0) + 1;
+        },
+
+        // ── ২খ · সারি সম্পাদনা (মালিকের ok করা নমুনা s2b) ──
+        editAt: null,
+        editTab: 'piece',
+        editBefore: [],
+        elsewhere: [],
+        elsewhereLoading: false,
+        elsewhereErr: '',
+
+        get editLine() {
+            return this.editAt === null ? null : (this.lines[this.editAt] ?? null);
+        },
+
+        openEdit(i = null, tab = null) {
+            const at = i ?? this.menuAt ?? this.lines.length - 1;
+            const line = this.lines[at];
+
+            if (! line) return;
+
+            this.closePanels();
+            this.editAt = at;
+            this.pieceLine = at;
+            this.editBefore = (line.serials || []).map((s) => s.number);
+            // ⓘ প্রথম সম্পাদনার আগের পিসগুলো — বিল পাকা হলে "আগে → এখন" এর "আগে" (বারবার বদলালেও একটাই, A→B→C = A→C)
+            line.swapBase ??= [...this.editBefore];
+            this.showTab(tab ?? (line.serial ? 'piece' : 'price'));
+        },
+
+        showTab(tab) {
+            this.editTab = tab;
+
+            if (tab === 'piece' && this.editLine?.serial) this.loadPieces(this.editLine);
+            if (tab === 'elsewhere') this.loadElsewhere(this.editLine);
+        },
+
+        isTab(tab) {
+            return this.editTab === tab;
+        },
+
+        /** আপডেট — পিস বদল হলে কে, কখন, কোনটা থেকে কোনটা সারিতে লেখা থাকে (বিল পাকা হলে অডিটে) */
+        saveEdit() {
+            const line = this.editLine;
+
+            if (line && line.serial) {
+                const now = (line.serials || []).map((s) => s.number);
+                const from = this.editBefore.filter((n) => ! now.includes(n));
+                const to = now.filter((n) => ! this.editBefore.includes(n));
+
+                if (from.length || to.length) {
+                    const d = new Date();
+                    const pad = (n) => String(n).padStart(2, '0');
+                    (line.swaps ||= []).push({ from, to, by: texts.me || '', at: pad(d.getHours()) + ':' + pad(d.getMinutes()) });
+                }
+
+                if (this.pieceGap(line) !== 0) {
+                    this.pieceErr = (texts.pieceGap || '').replace(':need', this.wholeQty(line)).replace(':have', line.serials.length);
+
+                    return;
+                }
+            }
+
+            this.editAt = null;
+        },
+
+        /** বিলের সাথে যাওয়া পিস বদল — সারিপ্রতি একটা, কেবল সত্যিই বদলালে */
+        get pieceSwaps() {
+            return this.lines.filter((l) => l.serial && l.swapBase).map((l) => {
+                const now = (l.serials || []).map((s) => s.number);
+
+                return { product_id: l.id, from: l.swapBase.filter((n) => ! now.includes(n)), to: now.filter((n) => ! l.swapBase.includes(n)) };
+            }).filter((sw) => sw.from.length > 0 && sw.to.length > 0);
+        },
+
+        /** বাতিল সারির পিস — নম্বরগুলো বাতিলের খাতায় যায় (" · নম্বর: …") */
+        voidedPieces(v) {
+            return v.line?.serial ? (v.line.serials || []) : [];
+        },
+
+        voidFromEdit() {
+            const at = this.editAt;
+            this.editAt = null;
+            this.remove(at);
+        },
+
+        get swapNote() {
+            const line = this.editLine;
+
+            if (! line) return '';
+
+            const now = (line.serials || []).map((s) => s.number);
+            const from = this.editBefore.filter((n) => ! now.includes(n));
+            const to = now.filter((n) => ! this.editBefore.includes(n));
+
+            return from.length || to.length
+                ? (texts.swapNote || '').replace(':from', from.join(', ') || '—').replace(':to', to.join(', ') || '—')
+                : '';
+        },
+
+        async loadElsewhere(line) {
+            this.elsewhere = [];
+            this.elsewhereErr = '';
+
+            if (! line || ! urls.elsewhere) return;
+
+            this.elsewhereLoading = true;
+
+            try {
+                const response = await fetch(urls.elsewhere + '?product_id=' + encodeURIComponent(line.id), { headers: { 'Accept': 'application/json' } });
+
+                this.elsewhere = response.ok ? await response.json() : [];
+
+                if (! response.ok) this.elsewhereErr = texts.elsewhereFail || '';
+            } catch {
+                this.elsewhereErr = texts.elsewhereFail || '';
+            } finally {
+                this.elsewhereLoading = false;
+            }
+        },
+
+        /** Alt+S — ⋮ মেনুর সারির (নাহলে শেষ সারির) অন্য শাখার মজুদ */
+        openElsewhere() {
+            if (this.lines.length > 0) this.openEdit(null, 'elsewhere');
+        },
+
+        // ── মোটের ঘর: তালিকার দাম · অফারে বাদ · ছাড় · রাউন্ডিং → দিতে হবে → আপনার সাশ্রয় ──
+        offerOff(line) {
+            return Math.min(this.offerWorth(line) + this.couponWorth(line), this.lineBase(line));
+        },
+
+        get offerLines() {
+            return this.lines.filter((l) => this.offerOff(l) > 0).length;
+        },
+
+        get offersOff() {
+            return this.lines.reduce((sum, l) => sum + this.offerOff(l), 0);
+        },
+
+        /** হাতের ছাড় আর পয়েন্ট — অফারের বাইরে যা কমল */
+        get manualOff() {
+            return Math.max(0, this.discountSum - this.offersOff) + this.pointsTaka;
+        },
+
+        get saving() {
+            return this.discountSum + this.pointsTaka;
+        },
+
+        /** অফারের সারিতে একক দাম, অফারের পরে — কাটা তালিকার দামের পাশে */
+        netRate(line) {
+            const q = Number(line.qty) || 0;
+
+            return q > 0 ? (this.lineBase(line) - this.offerOff(line)) / q : 0;
+        },
+
+        wholeQty(line) {
+            return Math.round(Number(line?.qty) || 0);
+        },
+
+        pieceLeftText(line) {
+            return (texts.pieceLeft || '').replace(':n', Math.abs(this.pieceGap(line)));
+        },
+
+        get pieceCountText() {
+            const line = this.pieceLineNow;
+
+            return line ? (texts.pieceCount || '').replace(':need', this.wholeQty(line)).replace(':have', (line.serials || []).length) : '';
+        },
+
+        get cartItems() {
+            return this.lines.length;
         },
 
         /*
@@ -870,8 +1242,48 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⓘ উপায় বাছলে পুরো টাকা ঐ উপায়ে এক ভাগ হয়ে যায় (আগের "ভাগ করে দিন"-এর একই ঘর), তাই সার্ভারে নতুন কিছু লাগে না।
          * ⓘ "বাকি" মানে পাওয়া ০ — ধারের সীমা সার্ভার নিজেই মাপে ([[CreditExposure]]); নগদ খদ্দেরের সীমা ০, তাই সেখানে আটকায়।
          */
+        /*
+         * ⭐ ছয় বোতাম (মালিক, ১১ ডিসেম্বর ২০২৬ রাত): নগদ · কার্ড · MFS · ব্যাংক ট্রান্সফার · বাকি · EMI।
+         * ⓘ কার্ড/MFS/ব্যাংক একেকটা দল — কোন উপায় কোন দলে তা পর্দা বলে দেয় (`methods[].group`, counter.blade)।
+         *   দলে একটাই উপায় হলে সরাসরি সেটা; একাধিক হলে প্রথমটা বাছা থাকে, নিচের সারিতে বদলানো যায় (বিকাশ · নগদ · রকেট)।
+         */
+        tenderGroup: 'cash',
+
+        groupMethods(group) {
+            return this.methods.filter((m) => m.group === group);
+        },
+
+        chooseGroup(group) {
+            if (group === 'cash' || group === 'credit') {
+                this.useTender(group);
+
+                return;
+            }
+
+            const list = this.groupMethods(group);
+
+            if (list.length === 0) {
+                return;
+            }
+
+            if (! list.some((m) => this.isTender(m.id))) {
+                this.useTender(list[0].id);
+            }
+        },
+
+        isGroup(group) {
+            return this.tenderGroup === group;
+        },
+
+        /** বাছা দলের উপায়গুলো — একাধিক হলে তবেই সারিটা দেখা যায় */
+        get providers() {
+            return ['card', 'mfs', 'bank'].includes(this.tenderGroup) ? this.groupMethods(this.tenderGroup) : [];
+        },
+
         useTender(kind) {
             this.tender = String(kind);
+            const method = this.methods.find((m) => String(m.id) === this.tender);
+            this.tenderGroup = method ? method.group : this.tender;
 
             if (this.tender === 'cash') {
                 this.splitting = false;
@@ -897,9 +1309,194 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.tender === String(kind);
         },
 
+        // ── Alt+I · পিস বাছুন (গ্যাজেট কাউন্টার, মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬) ─────────────
+        pieceOpen: false,
+        pieceLine: null,
+        pieceList: [],
+        pieceLoading: false,
+        pieceErr: '',
+        pieceScan: '',
+        pieceMsg: '',
+
+        /** সারিতে আর কয়টা পিসের নম্বর লাগবে — ঋণাত্মক মানে বেশি বাছা (পরিমাণ কমানো হয়েছে) */
+        pieceGap(line) {
+            if (! line || ! line.serial) return 0;
+
+            return Math.round(Number(line.qty) || 0) - (line.serials || []).length;
+        },
+
+        /** কোনো নম্বর-রাখা সারির পিস না মিললে পরিশোধ বন্ধ — সার্ভারও ফেরায় ([[PosService::assertSerialsCover()]]) */
+        get piecesMissing() {
+            return this.lines.filter(l => this.pieceGap(l) !== 0).length;
+        },
+
+        get piecesMatched() {
+            return this.lines.reduce((n, l) => n + (l.serial ? (l.serials || []).length : 0), 0);
+        },
+
+        get hasTracked() {
+            return this.lines.some(l => l.serial);
+        },
+
+        /** ওয়ারেন্টি শেষের তারিখ — আজ থেকে মাস গুনে, দিন-মাস-বছর */
+        warrantyEnd(line) {
+            const months = parseInt(line?.warranty, 10);
+
+            if (! Number.isInteger(months) || months <= 0) return '';
+
+            const d = new Date();
+            const day = d.getDate();
+            d.setDate(1);
+            d.setMonth(d.getMonth() + months);
+            d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+            const pad = (n) => String(n).padStart(2, '0');
+
+            return pad(d.getDate()) + '-' + pad(d.getMonth() + 1) + '-' + d.getFullYear();
+        },
+
+        /** লম্বা নম্বরের মাথা আর লেজ — কার্টে "354812…6612" */
+        shortNo(no) {
+            const s = String(no ?? '');
+
+            return s.length > 12 ? s.slice(0, 6) + '…' + s.slice(-4) : s;
+        },
+
+        async openPieces(index = null) {
+            let at = index;
+
+            if (at === null) {
+                at = this.lines.findIndex(l => this.pieceGap(l) !== 0);
+            }
+
+            if (at === null || at < 0) {
+                for (let i = this.lines.length - 1; i >= 0; i--) {
+                    if (this.lines[i].serial) { at = i; break; }
+                }
+            }
+
+            const line = this.lines[at];
+
+            if (! line || ! line.serial) {
+                this.pieceMsg = texts.pieceNoLine || '';
+
+                return;
+            }
+
+            this.closePanels();
+            this.pieceOpen = true;
+            this.pieceLine = at;
+            this.$nextTick?.(() => this.$refs.pieceScan?.focus());
+            await this.loadPieces(line);
+        },
+
+        /** এই পণ্যের এই গুদামের পিস — বাছার পর্দা আর সম্পাদনার "পিস ও IMEI" দুটোই এখান থেকে */
+        async loadPieces(line) {
+            this.pieceList = [];
+            this.pieceErr = '';
+            this.pieceScan = '';
+            this.pieceLoading = true;
+
+            try {
+                const warehouse = document.querySelector('[name=warehouse_id]')?.value || '';
+                const response = await fetch(
+                    urls.pieces + '?product_id=' + encodeURIComponent(line.id) + '&warehouse_id=' + encodeURIComponent(warehouse),
+                    { headers: { 'Accept': 'application/json' } },
+                );
+
+                this.pieceList = response.ok ? await response.json() : [];
+
+                if (! response.ok) this.pieceErr = texts.pieceLoadFail || '';
+            } catch {
+                this.pieceErr = texts.pieceLoadFail || '';
+            } finally {
+                this.pieceLoading = false;
+            }
+        },
+
+        get pieceLineNow() {
+            return this.pieceLine === null ? null : (this.lines[this.pieceLine] ?? null);
+        },
+
+        // ⓘ "আগে এটা দিন" — প্রথম বিক্রিযোগ্য পিস (তালিকা আগে-আসা-আগে); QC-র পিস প্রথমে থাকলেও চিহ্নটা হারায় না
+        get firstSellable() {
+            const piece = this.pieceList.find((p) => p.sellable);
+
+            return piece ? piece.number : null;
+        },
+
+        isPicked(piece) {
+            return (this.pieceLineNow?.serials || []).some(s => s.number === piece.number);
+        },
+
+        /** গুদামে কত দিন — 0 দিনও দেখায়; নেই হলে — (CSP বাঁধনে ?? চলে না, তাই এখানে) */
+        pieceDays(piece) {
+            return piece.days === null || piece.days === undefined ? '—' : piece.days;
+        },
+
+        /** বিক্রিযোগ্য পিস — বাছা/ছাড়া; পরিমাণের বেশি বাছলে পরিমাণ বাড়ে, যাতে পিস আর পরিমাণ সবসময় সমান থাকে */
+        togglePiece(piece) {
+            const line = this.pieceLineNow;
+
+            if (! line || ! piece.sellable) return;
+
+            const at = line.serials.findIndex(s => s.number === piece.number);
+
+            if (at >= 0) {
+                line.serials.splice(at, 1);
+
+                return;
+            }
+
+            line.serials.push(piece);
+
+            if (line.serials.length > Math.round(Number(line.qty) || 0)) {
+                line.qty = line.serials.length;
+            }
+        },
+
+        /** পপআপের ঘরে IMEI/সিরিয়াল স্ক্যান — তালিকার কোনো নম্বরে মিললে সেই পিস বাছা */
+        scanPiece() {
+            const want = String(this.pieceScan).replace(/[\s-]/g, '').toUpperCase();
+
+            if (want === '') return;
+
+            const hit = this.pieceList.find(p => [p.number, p.imei1, p.imei2].some(n => n && String(n).toUpperCase() === want));
+
+            if (! hit) {
+                this.pieceErr = (texts.pieceUnknown || '').replace(':no', this.pieceScan);
+            } else if (! hit.sellable) {
+                this.pieceErr = (texts.pieceNotSellable || '').replace(':no', this.pieceScan).replace(':state', hit.label || '');
+            } else {
+                this.pieceErr = '';
+                if (! this.isPicked(hit)) this.togglePiece(hit);
+            }
+
+            this.pieceScan = '';
+        },
+
+        /** Enter — এই সারির পিস ঠিক থাকলে পপআপ বন্ধ; নাহলে পরের নম্বর-বাকি সারি */
+        donePieces() {
+            const line = this.pieceLineNow;
+
+            if (line && this.pieceGap(line) !== 0) {
+                this.pieceErr = (texts.pieceGap || '').replace(':need', Math.round(Number(line.qty) || 0)).replace(':have', line.serials.length);
+
+                return;
+            }
+
+            this.pieceOpen = false;
+        },
+
         /** F9 / সবুজ বোতাম — টাকার ঘর খালি থাকলে ঠিক মোটটা ধরে, তারপর বিল জমা */
         pay() {
             if (this.lines.length === 0) return;
+
+            // ⛔ নম্বর বাকি থাকলে পরিশোধ বন্ধ — প্রথম নম্বর-বাকি সারির পিস বাছতে খোলে
+            if (this.piecesMissing > 0) {
+                this.openPieces();
+
+                return;
+            }
 
             if (String(this.paid).trim() === '' && this.tender !== 'credit') {
                 this.paid = this.total.toFixed(2);
@@ -921,8 +1518,22 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
-            if (this.helping || this.returning || this.heldOpen || this.picking || this.depositing || this.checking || this.xOpen || this.voiding !== null || this.weighing || this.couponOpen) {
+            if (this.helping || this.returning || this.heldOpen || this.picking || this.depositing || this.checking || this.xOpen || this.voiding !== null || this.weighing || this.couponOpen || this.pieceOpen
+                || this.editAt !== null || this.menuAt !== null) {
                 this.closePanels();
+
+                return;
+            }
+
+            // ⓘ ছাঁকনি আগে, তারপর পণ্যের পপআপ — শেষে বিল (নমুনা s1b/s7: "Esc বন্ধ")
+            if (this.filterOpen) {
+                this.filterOpen = false;
+
+                return;
+            }
+
+            if (this.popOpen) {
+                this.closePop();
 
                 return;
             }
@@ -952,11 +1563,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (urls.lastShow) window.open(urls.lastShow, '_blank', 'noopener');
         },
 
-        /** F4 — শেষ সারির ছাড়ের ঘরে */
+        /** F4 — শেষ সারির "দাম বদল" ট্যাব, ছাড়ের ঘরে (নমুনা s2b: দাম আর ছাড় সারির সম্পাদনায়, অনুমোদন লাগে) */
         focusDiscount() {
-            const last = this.lines.length - 1;
+            if (this.lines.length === 0) return;
 
-            if (last >= 0) document.getElementById('discount-' + last)?.focus();
+            this.openEdit(this.lines.length - 1, 'price');
+            this.$nextTick?.(() => setTimeout(() => document.getElementById('pos-edit-disc')?.focus(), 60));
         },
 
         /** MRP মোট — ছাড়ের আগে */

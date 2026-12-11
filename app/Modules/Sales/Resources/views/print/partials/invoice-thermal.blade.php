@@ -216,6 +216,10 @@
                 </td>
                 <td class="num" style="padding-top: 0">{{ $paper->money($item['amount']) }}</td>
             </tr>
+            {{-- ⭐ গ্যাজেটের পিস: IMEI/সিরিয়াল · ওয়ারেন্টি-শেষ (মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬) --}}
+            @if (filled($item['pieces'] ?? ''))
+                <tr><td colspan="2" style="padding-left: 3mm; padding-top: 0" data-line-pieces>{{ $item['pieces'] }}</td></tr>
+            @endif
         @endforeach
         @if ($v->shows('grand_total_row'))
             <tr class="grand" data-grand-row>
@@ -241,7 +245,7 @@
             @if ($v->free)<td class="num">{{ filled($item['free']) ? $item['free'] : '—' }}</td>@endif
             <td class="num">{{ $paper->money($item['amount']) }}</td>
         </tr>
-        @if ($st['items'] !== 'dense' || $v->totalQty)
+        @if ($st['items'] !== 'dense' || $v->totalQty || filled($item['pieces'] ?? ''))
             <tr class="sub">
                 <td colspan="{{ $v->free ? 4 : 3 }}">
                     @if ($st['items'] !== 'dense')@ {{ $paper->money($item['rate']) }}@endif
@@ -303,6 +307,12 @@
             <td class="num total-val" style="@if ($st['total'] === 'band') color: #fff; @endif @if ($st['total'] === 'big') font-size: {{ $fs + 9 }}pt; @endif">{{ $paper->money($headline) }}</td>
         </tr></table>
     </div>
+@endif
+
+{{-- ⭐ গ্যাজেট কাউন্টারের নমুনা (মালিক, ১১ ডিসেম্বর ২০২৬): অফার + ছাড় মিলে ক্রেতা কত বাঁচালেন — কাউন্টারের কমলা বাক্সের একই অঙ্ক; কেবল কাউন্টারের বিলে ([[SalesPrintController]] 'saving') --}}
+{{-- ⚠️ $s লেখা-রূপে (১,১৭,৩৩৯.০০-ধাঁচ, [[Money::format()]]) — কমা রেখে bccomp ভাঙে, তাই কমা বাদ --}}
+@if (bccomp(str_replace(',', '', (string) ($s['saving'] ?? '0')), '0', 4) > 0)
+    <div data-saving style="border: {{ $ruleCss }}; padding: 1.2mm 2mm; margin-top: 1.5mm; text-align: center; font-weight: bold;">{{ __('sales::doc.you_saved', ['amount' => $paper->money($s['saving'])], $sl) }}</div>
 @endif
 
 @if ($v->shows('amount_words'))<div class="small" style="margin-top: 1.2mm" data-words>{{ $facts['words'] }}</div>@endif
