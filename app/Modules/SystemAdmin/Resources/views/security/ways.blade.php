@@ -123,7 +123,9 @@
                 @php
                     $app = $apps->get($p);
                 @endphp
-                <details id="sso-{{ $p }}" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)" @if ($errors->has($p.'.*')) open @endif>
+                {{-- ⓘ উপরের "বসান/বদলান" লিংক এখানে লাফায় — scroll-mt-28 (112px) যাতে সারির মাথা sticky মাথার বার আর
+                     মডিউল বারের নিচে না ঢাকে (নীল চেহারা ৭৬৮-এ দুটো মিলে 98px; axe target-size, samlfinal ১১ ডিসেম্বর) --}}
+                <details id="sso-{{ $p }}" class="scroll-mt-28 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)" @if ($errors->has($p.'.*')) open @endif>
                     <summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-(--color-ink)">{{ __('system_admin::security.ways_'.$p) }}</summary>
                     <form method="POST" action="{{ route('system_admin.login-ways.sso', $p) }}" class="grid gap-3 border-t border-(--color-border) px-4 py-3 sm:grid-cols-2">
                         @csrf

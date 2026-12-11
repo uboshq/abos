@@ -78,6 +78,20 @@ final class EachCompanyChoosesItsWaysToSignInTest extends TestCase
         $this->assertStringContainsString('name="ways[qr]"', $html);
     }
 
+    /**
+     * ⭐ সারির "বসান/বদলান" লিংক নিচের SSO ঘরে লাফায় — ঘরের মাথা যেন sticky মাথার বার আর মডিউল বারের নিচে না ঢাকে।
+     * নীল চেহারা ৭৬৮-এ দুটো মিলে 98px (samlfinal ১১ ডিসেম্বর ২০২৬, axe target-size "#sso-oidc > summary"); scroll-mt-28 = 112px।
+     */
+    public function test_the_sso_box_a_row_link_jumps_to_lands_below_the_sticky_bars(): void
+    {
+        $html = $this->get(route('system_admin.login-ways'))->assertOk()->getContent();
+
+        foreach (\App\Models\SsoApp::PROVIDERS as $p) {
+            $this->assertStringContainsString('href="#sso-'.$p.'"', $html, "লিংক নেই: {$p}");
+            $this->assertMatchesRegularExpression('/<details id="sso-'.$p.'" class="[^"]*\bscroll-mt-28\b/', $html, "ঘর sticky বারের নিচে ঢাকা পড়বে: {$p}");
+        }
+    }
+
     public function test_turning_passkeys_off_is_this_companys_choice_only(): void
     {
         $other = Company::query()->whereKeyNot($this->company->id)->firstOrFail();
