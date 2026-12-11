@@ -22,6 +22,8 @@ return [
     'serial_in_stock' => 'গুদামে',
     'serial_sold' => 'গ্রাহকের কাছে',
     'serial_returned' => 'ফেরত এসেছে',
+    'serial_in_qc' => 'QC বাকি',
+    'serial_in_repair' => 'মেরামতে',
     'under_warranty' => 'ওয়ারেন্টিতে',
     'no_warranty' => 'ওয়ারেন্টি নেই',
 ];

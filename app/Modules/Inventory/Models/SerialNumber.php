@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
@@ -57,15 +58,29 @@ class SerialNumber extends Model
 
     public const RETURNED = 'returned';
 
+    /**
+     * ⭐ পুরনো কেনা যন্ত্র — গুদামে, কিন্তু QC বাকি; ⛔ বেচা যায় না (মালিক, ১১ ডিসেম্বর ২০২৬; NEXUS-এর একই নিয়ম)।
+     * ⓘ QC পাস হলে `in_stock` ([[SerialNumberService::passQc()]]), না হলে মেরামতে।
+     */
+    public const IN_QC = 'in_qc';
+
+    /** ⓘ QC-তে আটকে মেরামতে গেছে — ফিরলে আবার QC; ⛔ বেচা যায় না */
+    public const IN_REPAIR = 'in_repair';
+
     /** @var list<string> */
-    public const STATES = [self::IN_STOCK, self::SOLD, self::RETURNED];
+    public const STATES = [self::IN_STOCK, self::SOLD, self::RETURNED, self::IN_QC, self::IN_REPAIR];
+
+    public const NEW = 'new';
+
+    public const USED = 'used';
 
     protected $fillable = [
         'company_id', 'product_id', 'batch_id', 'serial_no', 'warehouse_id',
         'in_source_type', 'in_source_id', 'received_on',
         'out_source_type', 'out_source_id', 'issued_on',
         'sold_to', 'warranty_from', 'warranty_to',
-        'status', 'remarks', 'created_by',
+        'status', 'item_condition', 'grade_id', 'qc_passed_at', 'qc_passed_by',
+        'remarks', 'created_by',
     ];
 
     protected function casts(): array
@@ -75,7 +90,38 @@ class SerialNumber extends Model
             'issued_on' => 'date',
             'warranty_from' => 'date',
             'warranty_to' => 'date',
+            'qc_passed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * ⛔ প্রতিটা পিসের প্রথম নম্বর নম্বরের টেবিলেও — যে পথেই পিস তৈরি হোক (সেবা, পরীক্ষা, আমদানি)।
+     *
+     * ⓘ ইউনিক পাহারাটা ঐ টেবিলে ([[SerialIdentifier]]); কোনো পথ সারিটা বাদ দিলে ঐ নম্বর আরেকটা ফোনের IMEI-২ হয়ে
+     *   ঢুকে যেত। সেবা দরকারে ধরনটা পরে বদলায় (SERIAL → IMEI1)।
+     */
+    protected static function booted(): void
+    {
+        static::created(function (SerialNumber $piece): void {
+            SerialIdentifier::query()->create([
+                'company_id' => $piece->company_id,
+                'serial_number_id' => $piece->id,
+                'kind' => SerialIdentifier::SERIAL,
+                'value' => SerialIdentifier::normalise((string) $piece->serial_no),
+            ]);
+        });
+    }
+
+    /** @return HasMany<SerialIdentifier, $this> */
+    public function identifiers(): HasMany
+    {
+        return $this->hasMany(SerialIdentifier::class, 'serial_number_id');
+    }
+
+    /** @return BelongsTo<UsedGrade, $this> */
+    public function grade(): BelongsTo
+    {
+        return $this->belongsTo(UsedGrade::class, 'grade_id');
     }
 
     /** @return BelongsTo<Product, $this> */
@@ -128,9 +174,11 @@ class SerialNumber extends Model
      */
     public function scopeNumbered(Builder $query, string $serial): Builder
     {
-        return $query->whereRaw('UPPER(serial_no) = ?', [
-            mb_strtoupper(trim($serial)),
-        ]);
+        $value = SerialIdentifier::normalise($serial);
+
+        /* ⭐ যেকোনো নম্বরে — ফোনের বাক্সে IMEI-২ স্ক্যান হলেও একই পিস মেলে (১১ ডিসেম্বর ২০২৬) */
+        return $query->where(fn (Builder $q) => $q->whereRaw('UPPER(serial_no) = ?', [$value])
+            ->orWhereIn('inv_serial_numbers.id', SerialIdentifier::query()->where('value', $value)->select('serial_number_id')));
     }
 
     /**

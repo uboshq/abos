@@ -103,6 +103,8 @@ return [
     'auto_finish_refused' => 'Sale not finished after approving',
     'returned_to_draft' => 'Approved-but-stuck sale returned to draft',
     'serial_back_to_stock' => 'Returned piece checked and taken back into stock',
+    'serial_qc_passed' => 'Used device passed QC — in stock for sale',
+    'serial_to_repair' => 'Failed QC — sent to repair',
     'free_stock_adjusted' => 'Free goods adjusted',
     'document_viewed' => 'Document viewed',
     'document_previewed' => 'Document file opened on the page',
