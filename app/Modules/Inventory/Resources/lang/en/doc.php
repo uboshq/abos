@@ -9,6 +9,7 @@ return [
     'warehouse_code' => 'Warehouse Code',
     'production' => 'Cooking',
     'quality_inspection' => 'Quality Inspection',
+    'rma' => 'Warranty claim (RMA)',
     'stock_count' => 'Stock Count',
     'lot' => 'Lot Number',
 ];

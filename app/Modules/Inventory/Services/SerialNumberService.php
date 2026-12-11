@@ -331,10 +331,18 @@ final class SerialNumberService
                  */
                 $until = null;
 
+                /*
+                 * ⭐ নতুন মালে: কাউন্টারে লেখা মাস আগে; না লিখলে পণ্যের ওয়ারেন্টি-দিন (POS warranty/RMA, ১২ ডিসেম্বর ২০২৬) —
+                 *   ⛔ আগে মাস না লিখলে ওয়ারেন্টিই বসত না, আর দাবির দিনে ফোনটা "ওয়ারেন্টি নেই" দেখাত।
+                 */
+                $productDays = $piece->item_condition === SerialNumber::USED ? null : $piece->product?->warranty_days;
+
                 if ($piece->item_condition === SerialNumber::USED && $piece->shop_warranty_days !== null) {
                     $until = $piece->shop_warranty_days > 0 ? $issuedOn->copy()->addDays($piece->shop_warranty_days) : null;
                 } elseif ($months > 0) {
                     $until = $issuedOn->copy()->addMonths($months);
+                } elseif ($productDays !== null && $productDays > 0) {
+                    $until = $issuedOn->copy()->addDays($productDays);
                 }
 
                 $piece->update([

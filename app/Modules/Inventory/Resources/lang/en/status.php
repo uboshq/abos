@@ -18,6 +18,12 @@ return [
     'serial_returned' => 'Returned',
     'serial_in_qc' => 'Awaiting QC',
     'serial_in_repair' => 'In repair',
+    'serial_in_rma' => 'In a warranty claim',
+    'rma_received' => 'Received',
+    'rma_sent_out' => 'Sent for service',
+    'rma_back' => 'Back from service',
+    'rma_returned' => 'Returned to customer',
+    'rma_replaced' => 'Replaced',
     'under_warranty' => 'In warranty',
     'no_warranty' => 'No warranty',
 ];

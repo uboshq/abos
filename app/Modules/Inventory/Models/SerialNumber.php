@@ -67,8 +67,14 @@ class SerialNumber extends Model
     /** ⓘ QC-তে আটকে মেরামতে গেছে — ফিরলে আবার QC; ⛔ বেচা যায় না */
     public const IN_REPAIR = 'in_repair';
 
+    /**
+     * ⭐ গ্রাহকের ওয়ারেন্টি-দাবিতে ফিরেছে — দোকানে বা কোম্পানির সার্ভিসে (POS warranty/RMA, ১২ ডিসেম্বর ২০২৬)।
+     * ⛔ বেচা যায় না; দাবি বন্ধ হলে আবার `sold` (গ্রাহককে ফেরত) বা `returned` (বদলে দেওয়া হয়েছে) — [[RmaService]]।
+     */
+    public const IN_RMA = 'in_rma';
+
     /** @var list<string> */
-    public const STATES = [self::IN_STOCK, self::SOLD, self::RETURNED, self::IN_QC, self::IN_REPAIR];
+    public const STATES = [self::IN_STOCK, self::SOLD, self::RETURNED, self::IN_QC, self::IN_REPAIR, self::IN_RMA];
 
     public const NEW = 'new';
 

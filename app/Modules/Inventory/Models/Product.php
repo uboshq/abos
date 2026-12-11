@@ -82,6 +82,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
          * প্রতিটা বস্তার নম্বর বসাতে হত, আর গুদাম থেমে যেত।
          */
         'track_serial',
+        // ⭐ নতুন মালের ওয়ারেন্টি, দিনে — কাউন্টারে মাস না লিখলে বিক্রির দিন থেকে এটাই (POS warranty/RMA, ১২ ডিসেম্বর ২০২৬)
+        'warranty_days',
         'purchase_price', 'sale_price', 'pricing_anchor', 'pricing_pct', 'reorder_level',
         // ⭐ কার্টনপ্রতি আনলোড দর — বড় কার্টনের নিজের দর (মালিক, ১৮ নভেম্বর ২০২৬; [[UnloadingSplit]])
         'unload_rate',
@@ -106,6 +108,7 @@ class Product extends Model implements Drillable, IsAMasterRecord
             'pricing_pct' => 'decimal:4',
             'reorder_level' => 'decimal:4',
             'unload_rate' => 'decimal:4',
+            'warranty_days' => 'integer',
 
             /*
              * ⭐ পরিকল্পনার দুইটা ঘরও `decimal:4` — ২৪ সেপ্টেম্বর ২০২৬।
