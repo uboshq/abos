@@ -26,7 +26,17 @@
          কিছুই নেই) `_token` ঘর থাকত না, আর "যোগ করুন" ৪১৯ পেত (demo-তে ধরা, ৮ ডিসেম্বর ২০২৬) --}}
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $pageTitle ?? __('auth.sign_in') }} — ABOS</title>
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    {{-- ⭐ আদি কর্পোরেশনের লাইভে ট্যাবে চার ফোঁটার আইকন; বাকি সবখানে ABOS-এর (মালিক, ১১ ডিসেম্বর ২০২৬; [[config/abos.php]] login_brand) --}}
+    @php
+        $adiBrand = config('abos.login_brand') === 'adi';
+    @endphp
+    @if ($adiBrand)
+        <link rel="icon" href="{{ asset('brand/adi/favicon.ico') }}" sizes="any">
+        <link rel="icon" href="{{ asset('brand/adi/adi-icon.svg') }}" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="{{ asset('brand/adi/apple-touch-icon.png') }}">
+    @else
+        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    @endif
     <x-view-transition-quiet />
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/css/signin-glass.css', 'resources/js/app.js'])
 </head>
@@ -132,8 +142,17 @@
         <div class="mb-3 text-center">
             {{-- ⭐ লোগো এখন শুধু লোগো — লিংক নয় (মালিক, ৭ ডিসেম্বর ২০২৬: ওয়েলকাম পেজ মোছা; আগে এটা `?full` দিয়ে সেই পাতায় নিত) --}}
             <div class="mx-auto block w-fit">
-                {{-- ⭐ জীবন্ত লোগো — দশটা নড়াচড়া এলোমেলো ক্রমে (মালিক, ১ নভেম্বর ২০২৬) --}}
-                <x-brand.live-logo style="width: 132px;" />
+                @if ($adiBrand)
+                    {{-- ⭐ আদি কর্পোরেশনের লাইভ: মালিকের ফাইনাল লোগো (Fredoka SemiBold, i-এর মাথায় চার ফোঁটা; ১১ ডিসেম্বর ২০২৬);
+                         কালো দেয়ালে সাদা লেখার রূপটা ([[signin-glass.css]] html.sig-dark) --}}
+                    <img src="{{ asset('brand/adi/adi-corporation.svg') }}" alt="Adi Corporation" width="742" height="129"
+                         class="sig-adi-logo sig-adi-logo--ink" style="height: 48px; width: auto;" data-adi-logo>
+                    <img src="{{ asset('brand/adi/adi-corporation-white.svg') }}" alt="" aria-hidden="true" width="742" height="129"
+                         class="sig-adi-logo sig-adi-logo--white" style="height: 48px; width: auto;">
+                @else
+                    {{-- ⭐ জীবন্ত লোগো — দশটা নড়াচড়া এলোমেলো ক্রমে (মালিক, ১ নভেম্বর ২০২৬) --}}
+                    <x-brand.live-logo style="width: 132px;" />
+                @endif
             </div>
 
             @php
@@ -199,60 +218,23 @@
             তলটা `surface-card` নয়, `surface-muted` — নাহলে দুইটা সাদা
             বাক্স পাশাপাশি বসত আর চোখ ঠিক করতে পারত না **কোনটায় কাজ**।
         --}}
-        <footer class="mt-4 border-t border-(--color-border) pt-3">
+        <footer class="mt-4 border-t border-(--color-border) pt-3" @if ($adiBrand) data-sig-foot-narrow @endif>
             <div class="text-center text-2xs text-(--color-ink-muted)">
 
-                {{--
-                    UNIVER-এর লকআপ — চিহ্ন বাঁয়ে, নাম আর স্লোগান ডানে।
-
-                    ── কেন গঠনটা বদলাল ──────────────────────────────
-                    আগে তিনটা জিনিস এক সারিতে ছিল আর স্লোগানটা পুরো
-                    সারির নিচে মাঝখানে — অর্থাৎ স্লোগানটা "Powered by"
-                    কথাটারও নিচে পড়ত, যেন ওটা ABOS-এর স্লোগান।
-                    **কিন্তু "Empowering Tomorrow" UNIVER-এর কথা**, তাই
-                    ওটা UNIVER-এর নামের নিচেই বসতে হবে, আর নামের বাঁ
-                    কিনারায় মিলে — মালিকের পাঠানো ছবিটা ঠিক তাই।
-
-                    `items-center` চিহ্নটাকে দুই লাইনের ব্লকের মাঝ
-                    বরাবর রাখে; `text-start` ব্লকটাকে বাঁয়ে মেলায়,
-                    বাইরের `text-center` থাকা সত্ত্বেও।
-                --}}
-                <div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
-                    <span>{{ __('core.brand.powered_by') }}</span>
-
-                    {{-- aria-hidden — নামটা পাশেই লেখা, পর্দা-পাঠক
-                         যেন একই কথা দুবার না বলে --}}
-                    <img src="{{ asset('brand/univer-mark.png') }}" alt="" aria-hidden="true"
-                         class="size-9 shrink-0 object-contain">
-
-                    {{-- ⭐ "Empowering Tomorrow" সোনালি, নামের ঠিক সমান চওড়া — ফাঁক অক্ষরের মাঝে ([[fitSignature]]; মালিক, ২ ডিসেম্বর ২০২৬) --}}
-                    <span class="sig-name text-start leading-tight" data-sig-name>
-                        <b class="font-semibold tracking-wide" style="color: #007A99; font-size: 15px;">{{-- ⓘ UNIVER-চিহ্নের নীল, সাদায় পড়ার মতো গাঢ় (মালিক, ৩১ অক্টোবর ২০২৬) --}}{{ __('core.brand.powered_by_name') }}</b>
-                        <em class="font-semibold text-(--color-brand-gold-deep)" style="font-size: 12.5px;">{{ __('core.brand.powered_by_slogan') }}</em>
-                    </span>
-                </div>
-
-                <p class="mt-2">{{ __('core.brand.developed_by') }}</p>
-                {{-- ⭐ সফটওয়্যার নিজের নামে সই করে — রঙিন ABOS লোগো + "Version x", তারিখের লাইনের সমান চওড়া; লোগো বাড়ে (মালিক, ২ ডিসেম্বর ২০২৬) --}}
-                <p class="mt-1.5 tabular-nums text-sm font-semibold text-(--color-ink)" data-release-line>
-                    <span class="sig-ver" data-sig-ver>
-                        <img src="{{ asset('brand/abos-logo-lockup-transparent.png') }}" alt="ABOS" style="width: 70px">
-                        <span>Version {{ \App\Core\Support\Release::padded() }}</span>
-                    </span>
-                </p>
-                <p class="tabular-nums" data-release-dates>
-                    @if (\App\Core\Support\Release::shownDate() !== '')
-                        {{ __('core.brand.released') }} {{ \App\Core\Support\Release::shownDate() }}
-                    @endif
-                    @if (\App\Core\Support\Release::updatedDate())
-                        · {{ __('core.brand.updated') }} {{ \App\Core\Support\Release::updatedDate() }}
-                    @endif
-                </p>
+                @include('auth._signature')
             </div>
         </footer>
         </div>
         @endif
     </div>
+    @if ($adiBrand && ! ($wide ?? false))
+        {{-- ⭐ আদি কর্পোরেশনের লাইভ, চওড়া পর্দা (≥১২০০px): পাদটীকা কার্ড থেকে দুই কোণে — ডান-নিচে "Powered by … / Developed by",
+             বাঁ-নিচে সংস্করণ আর তারিখ; মোবাইল-ট্যাবলেটে এটা লুকানো আর কার্ডের ভিতরের পাদটীকাই দেখা যায় — দুটোর একটাই কোনো সময় দেখা যায়
+             (মালিক, ১১ ডিসেম্বর ২০২৬, নমুনা ok)। ⚠️ কার্ডের বাইরে, কারণ কার্ডের backdrop-filter ভিতরের position:fixed-কে কার্ডেই আটকায়। --}}
+        <div class="sig-corners text-2xs text-(--color-ink-muted)" data-sig-corners>
+            @include('auth._signature', ['split' => true])
+        </div>
+    @endif
     {{-- ⭐ লোড হওয়ার পর্দা — পাতা বদলাতে দেরি হলে পুরো জীবন্ত লোগো (মালিক, ১ নভেম্বর ২০২৬: "loding eo Abos er full logo bosbe") --}}
     <div data-abos-loading class="abos-loading" aria-hidden="true"><x-brand.live-logo /></div>
 </body>
