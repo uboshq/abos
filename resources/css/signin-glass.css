@@ -408,6 +408,8 @@ html.sig-dark .sig-card .sig-facts dd, html.sig-dark .sig-card .sig-pick-n span 
 /* ⭐ আদি কর্পোরেশনের লাইভ লগইন (মালিক, ১১ ডিসেম্বর ২০২৬, নমুনা ok) — শুধু config abos.login_brand = adi হলে এই ক্লাসগুলো পাতায় আসে;
    ABOS-এর পাতায় (ডেমো, অন্য গ্রাহক) এগুলোর কোনোটাই থাকে না, তাই সেখানে কিছুই বদলায় না।
    কালো দেয়ালে (html.sig-dark) লোগোর সাদা রূপ; চওড়া পর্দায় (≥১২০০px) পাদটীকা কার্ড থেকে দুই কোণের কাচের বাক্সে। */
+/* ⓘ UNIVER-চিহ্নের নীল, সাদায় পড়ার মতো গাঢ় (মালিক, ৩১ অক্টোবর ২০২৬) — আগে পাতায় হাতে লেখা ছিল; পাদটীকা দুই জায়গায় বসায় এখানে এক জায়গায় */
+.sig-univer-name { color: #007A99; }
 .sig-adi-logo { display: inline-block; height: 48px; width: auto; max-width: 100%; }
 .sig-adi-logo--white { display: none; }
 html.sig-dark .sig-adi-logo--ink { display: none; }

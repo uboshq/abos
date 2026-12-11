@@ -29,7 +29,7 @@
 
                     {{-- ⭐ "Empowering Tomorrow" সোনালি, নামের ঠিক সমান চওড়া — ফাঁক অক্ষরের মাঝে ([[fitSignature]]; মালিক, ২ ডিসেম্বর ২০২৬) --}}
                     <span class="sig-name text-start leading-tight" data-sig-name>
-                        <b class="font-semibold tracking-wide" style="color: #007A99; font-size: 15px;">{{-- ⓘ UNIVER-চিহ্নের নীল, সাদায় পড়ার মতো গাঢ় (মালিক, ৩১ অক্টোবর ২০২৬) --}}{{ __('core.brand.powered_by_name') }}</b>
+                        <b class="sig-univer-name font-semibold tracking-wide" style="font-size: 15px;">{{-- ⓘ UNIVER-চিহ্নের নীল, সাদায় পড়ার মতো গাঢ় (মালিক, ৩১ অক্টোবর ২০২৬) --}}{{ __('core.brand.powered_by_name') }}</b>
                         <em class="font-semibold text-(--color-brand-gold-deep)" style="font-size: 12.5px;">{{ __('core.brand.powered_by_slogan') }}</em>
                     </span>
                 </div>
