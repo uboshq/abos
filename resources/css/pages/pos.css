@@ -318,7 +318,27 @@
 [data-counter-strip] .pos-txn small { font-size: 13px; color: #c7d2fe; font-weight: 600; }
 [data-counter-strip] .pos-txn b { font-size: 16px; font-weight: 800; letter-spacing: .02em; }
 @media (max-width: 1279.98px) { [data-counter-strip] .pos-seg kbd, [data-counter-strip] .pos-txn small { display: none; } }
-@media (max-width: 767.98px) { [data-counter-strip] .pos-seg button { padding: 0 8px; font-size: 13px; } [data-counter-strip] .pos-net span { display: none; } }
+@media (max-width: 767.98px) {
+    [data-counter-strip] .pos-seg button { padding: 0 8px; font-size: 13px; }
+    /* ⓘ লেখাটা চোখে লুকায়, পর্দা-পাঠকে থাকে (role=status) */
+    [data-counter-strip] .pos-net span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/*
+ * ⛔ সরু পর্দায় পট্টিটা পাতাকে চওড়া করত — ৩৭৫-এ ২৪৫px, ৭৬৮-এ ১০px পাশে উপচে, "বন্ধ করুন" কাটা (গ্যাজেট গেট, ১২ ডিসেম্বর ২০২৬)।
+ * ⭐ কেবল এই কাউন্টারের পট্টিতে (:has(.pos-seg)) — অন্য কাউন্টারের পট্টি অবিকল আগের মতো:
+ *   ১০২৪-এর নিচে কমলা "মোড" লেবেল লুকায়, কাজের বাক্স নিজের ভেতরে সরে (পাতা নয়), বোতাম ভাঙে না;
+ *   ৬৪০-এর নিচে লেনদেন নং আর কোম্পানি/শাখা লুকায় — সামনের কাজ, ঘণ্টা আর বন্ধ থাকে।
+ */
+[data-counter-strip]:has(.pos-seg) [data-counter-close] { flex: none; white-space: nowrap; }
+@media (max-width: 1023.98px) {
+    [data-counter-strip]:has(.pos-seg) { gap: 8px; padding-inline: 8px; }
+    [data-counter-strip]:has(.pos-seg) [data-counter-mode] { display: none; }
+    [data-counter-strip] .pos-seg { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    [data-counter-strip] .pos-seg button { flex: none; }
+}
+@media (max-width: 639.98px) {
+    [data-counter-strip] .pos-txn, [data-counter-strip]:has(.pos-seg) > span.min-w-0 { display: none; }
+}
 
 /* বারকোডের ঘর — চাপলে পপআপ; ডানে ছোট লেখা আর F2 */
 [data-pos-sale] .pos-search { cursor: text; }
@@ -373,13 +393,17 @@
     display: inline-grid; place-items: center; cursor: pointer; }
 [data-pos-sale] .pos-kb3:hover, [data-pos-sale] .pos-kb3[aria-expanded='true'] { border-color: var(--color-brand-600); background: var(--color-badge-info-bg); color: var(--color-badge-info-ink); }
 [data-pos-sale] .pos-kb3.is-back { color: var(--color-badge-success-ink); border-color: #86efac; }
-[data-pos-sale] .pos-rmenu { position: absolute; inset-inline-end: 8px; top: 44px; z-index: 9; width: min(330px, 86vw); display: grid; padding: 6px;
+[data-pos-sale] .pos-rmenu { position: absolute; inset-inline-end: 8px; top: calc(100% - 4px); z-index: 9; width: min(330px, 86vw); display: grid; padding: 6px;
     background: var(--color-surface-card); border: 1px solid var(--color-border-strong); border-radius: 12px; box-shadow: 0 18px 40px rgb(15 23 42 / .22); }
 [data-pos-sale] .pos-rmenu button { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; border-radius: 8px; padding: 9px 10px; font-size: 15px; text-align: start; color: var(--color-ink); cursor: pointer; }
 [data-pos-sale] .pos-rmenu button:hover, [data-pos-sale] .pos-rmenu button:focus-visible { background: var(--color-badge-info-bg); }
 [data-pos-sale] .pos-rmenu button small { display: block; color: var(--color-ink-muted); font-size: 12.5px; }
+/* ⓘ হোভার/ফোকাসের নীল জমিতে ধূসর ছোট লেখা ৪.৫:১-এর নিচে (axe color-contrast, গেট ১২ ডিসে.) — তখন গাঢ় কালি; মেনু সারির নিচে খোলে, নিজের সারির −/+ ঢাকে না (axe target-size) */
+[data-pos-sale] .pos-rmenu button:is(:hover, :focus-visible) small { color: var(--color-ink); }
 [data-pos-sale] .pos-rmenu button kbd { margin-inline-start: auto; }
-[data-pos-sale] .pos-rmenu .is-dz { color: var(--color-danger); }
+/* ⓘ বাতিল — গাঢ় লাল কালি; হোভার/ফোকাসে হালকা লাল জমি (নীল জমিতে #dc2626 = ৪:১-এর নিচে, axe color-contrast, গেট ১২ ডিসে.) */
+[data-pos-sale] .pos-rmenu .is-dz, [data-pos-sale] .pos-rmenu .is-dz small { color: var(--color-badge-danger-ink); }
+[data-pos-sale] .pos-rmenu .is-dz:hover, [data-pos-sale] .pos-rmenu .is-dz:focus-visible { background: var(--color-badge-danger-bg); }
 [data-pos-sale] .pos-rmenu hr { border: 0; border-top: 1px solid var(--color-border); margin: 4px 6px; }
 
 /* অফারের ফিতা (কমলা) আর বাতিলের ফিতা (লাল) — সারির ঠিক নিচে */

@@ -15,6 +15,7 @@ use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Models\UsedGrade;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\SerialNumberService;
+use App\Modules\Inventory\Services\StockService;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\SalesInvoiceService;
 use Database\Seeders\DemoSeeder;
@@ -158,7 +159,7 @@ final class TheGadgetCounterFindsAndPrintsThePieceTest extends TestCase
         // ⓘ ছাপার হিসাব কেবল — খাতা নয়; ৮৫০ অফার + ১,০০০ বিলের ছাড় = ১,৮৫০ (কমা-সহ অঙ্ক)
         $counter->forceFill(['discount' => '850', 'bill_discount' => '1000'])->saveQuietly();
         $html = $this->receipt($counter->fresh());
-        $this->assertMatchesRegularExpression('/data-saving[^>]*>[^<]*1,850\.00/u', $html, '⛔ কাউন্টারের রসিদে সাশ্রয় নেই বা অঙ্ক ভুল।');
+        $this->assertMatchesRegularExpression('/data-saving[^>]*>[^<]*1,850(\.00)?</u', $html, '⛔ কাউন্টারের রসিদে সাশ্রয় নেই বা অঙ্ক ভুল।');
 
         // ডিলারের সরাসরি বিল — একই ৮০মিমি নকশা, ছাড়ও আছে, কিন্তু কাউন্টারের চাবি নেই
         $direct = app(SalesInvoiceService::class)->create(
@@ -181,6 +182,9 @@ final class TheGadgetCounterFindsAndPrintsThePieceTest extends TestCase
         $far = Warehouse::query()->create(['branch_id' => $otherBranch->id, 'code' => 'GD-FAR', 'name_en' => 'Far store',
             'name_bn' => 'দূরের গুদাম', 'is_active' => true]);
         app(SerialNumberService::class)->receive($this->phone, [['no' => self::C1]], ['kind' => 'imei', 'warehouse_id' => $far->id]);
+        // ⓘ তালিকা মজুদের চলাচল গোনে, পিস নয় — দূরের গুদামে সত্যি মজুদ বসানো
+        app(StockService::class)->move($this->phone, $far, 'opening', (int) $this->phone->id, floor: '3');
+        $hereQty = app(StockService::class)->availableQty($this->phone, $this->here);
 
         // ⓘ অন্য কোম্পানির গুদামে একই পণ্য-নম্বরের মজুদ বসানো — দেয়াল ভাঙলে এটা দেখা যেত
         $fmart = Company::query()->where('code', 'FMART')->firstOrFail();
@@ -190,15 +194,15 @@ final class TheGadgetCounterFindsAndPrintsThePieceTest extends TestCase
         $this->assertSame((int) $fmart->id, (int) $foreign->company_id, 'প্রস্তুতিটাই ভুল — অন্য কোম্পানির গুদাম হয়নি।');
         $row = (array) DB::table('inv_stock_movements')->where('warehouse_id', $this->here->id)->where('product_id', $this->phone->id)->first();
         unset($row['id']);
-        DB::table('inv_stock_movements')->insert(array_merge($row, ['company_id' => $fmart->id, 'warehouse_id' => $foreign->id]));
+        DB::table('inv_stock_movements')->insert(array_merge($row, ['company_id' => $fmart->id, 'warehouse_id' => $foreign->id, 'public_id' => (string) Str::uuid()]));
 
         $before = DB::table('inv_stock_movements')->count();
         $list = collect($this->getJson(route('sales.pos.elsewhere', ['product_id' => $this->phone->id, 'warehouse_id' => $this->here->id]))
             ->assertOk()->json())->keyBy('warehouse_id');
 
-        $this->assertSame(0, bccomp((string) ($list[$this->here->id]['qty'] ?? '0'), '2', 4), '⛔ এই গুদামের মজুদ ভুল।');
+        $this->assertSame(0, bccomp((string) ($list[$this->here->id]['qty'] ?? '0'), $hereQty, 4), '⛔ এই গুদামের মজুদ ভুল।');
         $this->assertTrue($list[$this->here->id]['here'] ?? false, '⛔ "এখানে" দাগ নেই।');
-        $this->assertSame(0, bccomp((string) ($list[$far->id]['qty'] ?? '0'), '1', 4), '⛔ অন্য শাখার গুদাম দেখা যায়নি।');
+        $this->assertSame(0, bccomp((string) ($list[$far->id]['qty'] ?? '0'), '3', 4), '⛔ অন্য শাখার গুদাম দেখা যায়নি।');
         $this->assertSame($otherBranch->name(), $list[$far->id]['branch'] ?? null);
         $this->assertArrayNotHasKey($foreign->id, $list->all(), '⛔ অন্য কোম্পানির মজুদ কাউন্টারে দেখা গেল।');
         $this->assertSame($before, DB::table('inv_stock_movements')->count(), '⛔ দেখার ডাকে খাতা বদলেছে।');

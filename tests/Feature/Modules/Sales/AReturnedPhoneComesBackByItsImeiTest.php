@@ -13,6 +13,7 @@ use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Models\UsedGrade;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\SerialNumberService;
+use App\Modules\MasterData\Models\ReasonCode;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesReturn;
 use App\Modules\Sales\Services\SalesReturnService;
@@ -249,6 +250,8 @@ final class AReturnedPhoneComesBackByItsImeiTest extends TestCase
         return $this->post(route('sales.pos.return'), [
             'document_no' => $bill->document_no,
             'warehouse_id' => $this->here->id,
+            // ⓘ কাউন্টারের ফেরতে কারণ বাধ্যতামূলক ([[AReturnHadNoReasonItWasMadeToGiveTest]])
+            'reason_code_id' => ReasonCode::query()->inContext(ReasonCode::SALES_RETURN)->where('code', 'DAMAGE')->value('id'),
             'lines' => [['product_id' => $this->phone->id, 'qty' => $qty, 'sales_invoice_line_id' => $line->id, 'serials' => $serials]],
         ]);
     }
