@@ -71,7 +71,7 @@ final class SingleSignOn
     /** ব্রাউজারের সেশনে — আমন্ত্রণের চাবি, provider-এর পাতা থেকে ফেরা পর্যন্ত */
     public const INVITE_SESSION = 'login.invite_trip';
 
-    public function __construct(private readonly InviteLinks $invites) {}
+    public function __construct(private readonly InviteLinks $invites, private readonly SamlSignOn $saml) {}
 
     /** ব্রাউজারের সেশনে — এই যাওয়া-আসা কোন কোম্পানির, কোন state-এর (অন্য ব্রাউজারে ফেরা চলে না) */
     public const SESSION = 'login.sso_trip';
@@ -113,6 +113,11 @@ final class SingleSignOn
 
     public function complete(SsoApp $app): bool
     {
+        // ⓘ অফিসের SSO SAML-এ — চাবি নয়, IdP-র entity ID, SSO ঠিকানা আর সনদ ([[SamlSignOn]])
+        if ($app->speaksSaml()) {
+            return $this->saml->complete($app);
+        }
+
         if ($app->secret() === null || trim((string) $app->client_id) === '') {
             return false;
         }
@@ -176,15 +181,27 @@ final class SingleSignOn
     public function start(Request $request, string $purpose, int $companyId, ?int $userId, string $provider): ?string
     {
         $app = $this->app($companyId, $provider);
-        $endpoints = $app === null ? null : $this->endpoints($app);
+        $saml = $app?->speaksSaml() === true;
+        $endpoints = $app === null || $saml ? null : $this->endpoints($app);
 
-        if ($app === null || $endpoints === null) {
+        if ($app === null || (! $saml && $endpoints === null)) {
             return null;
         }
 
         $state = bin2hex(random_bytes(24));
         $verifier = self::b64(random_bytes(32));
         $nonce = bin2hex(random_bytes(16));
+
+        // ⭐ SAML — IdP-র পাতা AuthnRequest-এ, RelayState = state; nonce-এর ঘরে অনুরোধের ID (উত্তরের InResponseTo সেটাই হতে হবে)
+        $samlTrip = $saml ? $this->saml->start($app, $state) : null;
+
+        if ($saml && $samlTrip === null) {
+            return null;
+        }
+
+        if ($samlTrip !== null) {
+            $nonce = $samlTrip['request'];
+        }
 
         // ⓘ পুরনো অর্ধেক-যাত্রা এই কোম্পানির — দশ মিনিটের বেশি পুরনো সারি মোছা, টেবিল বাড়ে না
         DB::table('sso_states')
@@ -205,6 +222,10 @@ final class SingleSignOn
         ]);
 
         $request->session()->put(self::SESSION, ['state' => $state, 'company' => $companyId, 'provider' => $provider]);
+
+        if ($samlTrip !== null) {
+            return $samlTrip['url'];
+        }
 
         return $endpoints['authorize'].'?'.http_build_query([
             'client_id' => $app->client_id,
@@ -245,19 +266,24 @@ final class SingleSignOn
 
         $base = ['purpose' => (string) $waiting->purpose, 'provider' => (string) $waiting->provider, 'company' => $companyId];
 
-        $code = (string) $request->query('code', '');
-
-        if ($request->query('error') !== null || $code === '' || strlen($code) > 2048) {
-            return $base + ['error' => 'cancelled'];
-        }
-
         $app = $this->app($companyId, (string) $waiting->provider);
 
-        if ($app === null) {
-            return $base + ['error' => 'off'];
-        }
+        if ($app?->speaksSaml() === true) {
+            // ⭐ SAML — ACS আগেই উত্তর যাচাই করে এই সারিতে রেখেছে ([[SamlSignOn::acs()]]); না থাকলে IdP মানা হয়নি
+            $who = self::samlAnswer($waiting->answer ?? null);
+        } else {
+            $code = (string) $request->query('code', '');
 
-        $who = $this->exchange($app, $waiting, $code);
+            if ($request->query('error') !== null || $code === '' || strlen($code) > 2048) {
+                return $base + ['error' => 'cancelled'];
+            }
+
+            if ($app === null) {
+                return $base + ['error' => 'off'];
+            }
+
+            $who = $this->exchange($app, $waiting, $code);
+        }
 
         if ($who === null) {
             return $base + ['error' => 'refused'];
@@ -304,6 +330,23 @@ final class SingleSignOn
             'ticket' => $this->ticketFor($companyId, (int) $link->user_id, (int) $link->getKey(), $app),
             'email' => $who['email'],
         ];
+    }
+
+    /**
+     * ACS-এর রেখে যাওয়া উত্তর — কেবল নিজের গড়নে হলে।
+     *
+     * @return array{issuer: string, subject: string, email: string|null}|null
+     */
+    private static function samlAnswer(mixed $answer): ?array
+    {
+        $who = is_string($answer) ? json_decode($answer, true) : null;
+
+        if (! is_array($who) || ! is_string($who['issuer'] ?? null) || $who['issuer'] === ''
+            || ! is_string($who['subject'] ?? null) || $who['subject'] === '') {
+            return null;
+        }
+
+        return ['issuer' => $who['issuer'], 'subject' => $who['subject'], 'email' => is_string($who['email'] ?? null) ? $who['email'] : null];
     }
 
     // ── টিকিট ────────────────────────────────────────────────────────

@@ -58,7 +58,10 @@ final class EachCompanyChoosesItsWaysToSignInTest extends TestCase
             $this->assertStringContainsString(route('system_admin.login-ways.sso', $row), $html);
         }
         $this->assertSame(3, substr_count($html, __('system_admin::security.sso_not_set')));
-        $this->assertStringContainsString(__('system_admin::security.sso_no_saml'), $html);
+        // ⭐ অফিসের ঘরে SAML 2.0-ও (সমন্বয়কের আদেশ, ৯ ডিসেম্বর ২০২৬; AnOfficeSignsInWithSamlTest) — ভাষা বাছাই আর IdP-তে বসানোর দুই ঠিকানা
+        $this->assertStringContainsString('name="oidc[protocol]"', $html);
+        $this->assertStringContainsString(e(__('system_admin::security.sso_protocol_saml')), $html);
+        $this->assertStringContainsString(route('login.saml.acs', $this->company->public_id), $html);
         $this->assertStringContainsString(route('login.sso.back'), $html);
 
         // ⭐ অ্যাপের PIN — সত্যিকারের সুইচ, শুরুতে চালু
@@ -73,6 +76,20 @@ final class EachCompanyChoosesItsWaysToSignInTest extends TestCase
         // ⭐ ধাপ চ — QR এখন বানানো, তাই সত্যিকারের সুইচ
         $this->assertMatchesRegularExpression('/data-way="qr" data-way-kind="switch"/', $html);
         $this->assertStringContainsString('name="ways[qr]"', $html);
+    }
+
+    /**
+     * ⭐ সারির "বসান/বদলান" লিংক নিচের SSO ঘরে লাফায় — ঘরের মাথা যেন sticky মাথার বার আর মডিউল বারের নিচে না ঢাকে।
+     * নীল চেহারা ৭৬৮-এ দুটো মিলে 98px (samlfinal ১১ ডিসেম্বর ২০২৬, axe target-size "#sso-oidc > summary"); scroll-mt-28 = 112px।
+     */
+    public function test_the_sso_box_a_row_link_jumps_to_lands_below_the_sticky_bars(): void
+    {
+        $html = $this->get(route('system_admin.login-ways'))->assertOk()->getContent();
+
+        foreach (\App\Models\SsoApp::PROVIDERS as $p) {
+            $this->assertStringContainsString('href="#sso-'.$p.'"', $html, "লিংক নেই: {$p}");
+            $this->assertMatchesRegularExpression('/<details id="sso-'.$p.'" class="[^"]*\bscroll-mt-28\b/', $html, "ঘর sticky বারের নিচে ঢাকা পড়বে: {$p}");
+        }
     }
 
     public function test_turning_passkeys_off_is_this_companys_choice_only(): void

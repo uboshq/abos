@@ -617,7 +617,12 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   api.auth.passkey.add.options, api.auth.passkey.add (আবার পাসওয়ার্ড, abilities:app, throttle:10,1); ceiling 645→647, owner OK 10 Dec 2026
     //   demo/9dec-login-এ: ৬৫৫ → ৬৬১ (+৬, একই ছয় দরজা: api.auth.sso, login.app_sso, api.auth.passkey.options, api.auth.passkey,
     //   api.auth.passkey.add.options, api.auth.passkey.add), owner OK 9 + 10 Dec 2026
-    private const CEILING = 661;
+    // ⭐ ৬৪৭ → ৬৪৯ (+২) — অফিসের SSO, SAML 2.0-র দুই খোলা দরজা, OPEN_TO_THE_WORLD-এ প্রতিটার নিজের কারণসহ: login.saml.metadata
+    //   (IdP-তে বসানোর প্রকাশ্য SP মেটাডেটা), login.saml.acs (IdP-র সই করা উত্তর — মানুষের চাবি থাকা অসম্ভব; [[SamlController]]);
+    //   ceiling 647→649, owner OK 9 Dec 2026 (login-v2-এর দুই +২-এর সাথে মেশানো: ৬৪৫, ৬৪৭)
+    // ⭐ ৬৬১ → ৬৬৩ (+২) — 1.5.6-এ দুই শাখা মেশানো: উপরের login-v2-এর ৬৬১-র সাথে SAML-এর একই দুই দরজা (login.saml.metadata, login.saml.acs),
+    //   SAML শাখায় ৬৪৭→৬৪৯ হিসেবে লেখা ছিল; owner OK 9 Dec 2026। নতুন কোনো দরজা নয় — কেবল দুই শাখার যোগফল।
+    private const CEILING = 663;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

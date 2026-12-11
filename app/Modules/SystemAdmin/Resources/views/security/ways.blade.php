@@ -117,29 +117,58 @@
         <h2 id="sso-title" class="text-base font-semibold text-(--color-ink)">{{ __('system_admin::security.sso_title') }}</h2>
         <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('system_admin::security.sso_lead') }}</p>
         <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('system_admin::security.sso_back_url') }} <code class="select-all break-all rounded bg-(--color-surface-sunken) px-1">{{ $backUrl }}</code></p>
-        <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('system_admin::security.sso_no_saml') }}</p>
 
         <div class="mt-3 space-y-3">
             @foreach (\App\Models\SsoApp::PROVIDERS as $p)
                 @php
                     $app = $apps->get($p);
                 @endphp
-                <details id="sso-{{ $p }}" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)" @if ($errors->has($p.'.*')) open @endif>
+                {{-- ⓘ উপরের "বসান/বদলান" লিংক এখানে লাফায় — scroll-mt-28 (112px) যাতে সারির মাথা sticky মাথার বার আর
+                     মডিউল বারের নিচে না ঢাকে (নীল চেহারা ৭৬৮-এ দুটো মিলে 98px; axe target-size, samlfinal ১১ ডিসেম্বর) --}}
+                <details id="sso-{{ $p }}" class="scroll-mt-28 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)" @if ($errors->has($p.'.*')) open @endif>
                     <summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-(--color-ink)">{{ __('system_admin::security.ways_'.$p) }}</summary>
                     <form method="POST" action="{{ route('system_admin.login-ways.sso', $p) }}" class="grid gap-3 border-t border-(--color-border) px-4 py-3 sm:grid-cols-2">
                         @csrf
                         @method('PUT')
+                        {{-- ⭐ অফিসের SSO — OpenID Connect না SAML 2.0 (সমন্বয়কের আদেশ, ৯ ডিসেম্বর ২০২৬; [[SamlSignOn]]); বোতাম আর জোড়া একই --}}
+                        @if ($p === 'oidc')
+                            <x-ui.select :name="$p.'[protocol]'" :id="'sso-'.$p.'-protocol'" :label="__('system_admin::security.sso_protocol')"
+                                         :options="['oidc' => __('system_admin::security.sso_protocol_oidc'), 'saml' => __('system_admin::security.sso_protocol_saml')]"
+                                         :selected="old($p.'.protocol', $app?->protocol ?? 'oidc')" required />
+                        @endif
+                        {{-- ⓘ অফিসের ঘরে চাবি কেবল OpenID Connect-এ লাগে — SAML-এ সনদ; তাই এখানে বাধ্যতামূলক বলে সার্ভার, ভাষা দেখে --}}
                         <x-ui.field :name="$p.'[client_id]'" :id="'sso-'.$p.'-client'" :error-key="$p.'.client_id'" :label="__('system_admin::security.sso_client_id')"
-                                    :value="old($p.'.client_id', $app?->client_id)" autocomplete="off" spellcheck="false" translate="no" required />
+                                    :value="old($p.'.client_id', $app?->client_id)" autocomplete="off" spellcheck="false" translate="no" :required="$p !== 'oidc'" />
                         <x-ui.field :name="$p.'[client_secret]'" :id="'sso-'.$p.'-secret'" :error-key="$p.'.client_secret'" type="password" :label="__('system_admin::security.sso_client_secret')"
-                                    :hint="$app ? __('system_admin::security.sso_secret_kept') : null" :required="$app === null" autocomplete="new-password" />
+                                    :hint="$app?->client_secret ? __('system_admin::security.sso_secret_kept') : null" :required="$app === null && $p !== 'oidc'" autocomplete="new-password" />
                         @if ($p === 'microsoft')
                             <x-ui.field :name="$p.'[tenant]'" :id="'sso-'.$p.'-tenant'" :error-key="$p.'.tenant'" :label="__('system_admin::security.sso_tenant')"
                                         :value="old($p.'.tenant', $app?->tenant)" :hint="__('system_admin::security.sso_tenant_hint')" autocomplete="off" spellcheck="false" required />
                         @endif
                         @if ($p === 'oidc')
                             <x-ui.field :name="$p.'[issuer]'" :id="'sso-'.$p.'-issuer'" :error-key="$p.'.issuer'" type="url" :label="__('system_admin::security.sso_issuer')"
-                                        :value="old($p.'.issuer', $app?->issuer)" :hint="__('system_admin::security.sso_issuer_hint')" autocomplete="off" spellcheck="false" required />
+                                        :value="old($p.'.issuer', $app?->speaksSaml() ? null : $app?->issuer)" :hint="__('system_admin::security.sso_issuer_hint')" autocomplete="off" spellcheck="false" />
+                            {{-- ── SAML 2.0 — IdP-র তিনটা কথা, আর IdP-তে বসানোর এই কোম্পানির দুই ঠিকানা ── --}}
+                            <x-ui.field :name="$p.'[saml_entity]'" :id="'sso-'.$p.'-saml-entity'" :error-key="$p.'.saml_entity'" :label="__('system_admin::security.saml_entity')"
+                                        :value="old($p.'.saml_entity', $app?->speaksSaml() ? $app?->issuer : null)" :hint="__('system_admin::security.saml_entity_hint')" autocomplete="off" spellcheck="false" translate="no" />
+                            <x-ui.field :name="$p.'[saml_sso_url]'" :id="'sso-'.$p.'-saml-url'" :error-key="$p.'.saml_sso_url'" type="url" :label="__('system_admin::security.saml_sso_url')"
+                                        :value="old($p.'.saml_sso_url', $app?->saml_sso_url)" autocomplete="off" spellcheck="false" />
+                            {{-- ⓘ সনদের ঘর [[x-ui.field]]-এর মতোই — লেবেল, সাহায্য, ভুল (aria-invalid + aria-describedby) একই ধাঁচে; field-এ textarea নেই বলে হাতে --}}
+                            <div class="sm:col-span-2">
+                                <label for="sso-{{ $p }}-saml-cert" class="mb-1 block text-sm font-medium">{{ __('system_admin::security.saml_cert') }}</label>
+                                <textarea name="{{ $p }}[saml_cert]" id="sso-{{ $p }}-saml-cert" rows="4" spellcheck="false" translate="no" autocomplete="off"
+                                          aria-describedby="sso-{{ $p }}-saml-cert-hint{{ $errors->has($p.'.saml_cert') ? ' sso-'.$p.'-saml-cert-error' : '' }}" @if ($errors->has($p.'.saml_cert')) aria-invalid="true" @endif
+                                          class="w-full rounded-(--radius-field) border bg-(--color-surface-card) px-3 py-1.5 font-mono text-xs {{ $errors->has($p.'.saml_cert') ? 'border-(--color-danger)' : 'border-(--color-border)' }}">{{ old($p.'.saml_cert', $app?->saml_cert) }}</textarea>
+                                <p id="sso-{{ $p }}-saml-cert-hint" class="mt-1 text-2xs text-(--color-ink-muted)">{{ __('system_admin::security.saml_cert_hint') }}</p>
+                                @error($p.'.saml_cert')<p id="sso-{{ $p }}-saml-cert-error" class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p>@enderror
+                            </div>
+                            <x-ui.field :name="$p.'[saml_email_attr]'" :id="'sso-'.$p.'-saml-email'" :error-key="$p.'.saml_email_attr'" :label="__('system_admin::security.saml_email_attr')"
+                                        :value="old($p.'.saml_email_attr', $app?->saml_email_attr)" :hint="__('system_admin::security.saml_email_attr_hint')" autocomplete="off" spellcheck="false" translate="no" />
+                            <p class="text-sm text-(--color-ink-muted) sm:col-span-2">
+                                {{ __('system_admin::security.saml_sp') }}<br>
+                                {{ __('system_admin::security.saml_metadata') }} <code translate="no" class="select-all break-all rounded bg-(--color-surface-sunken) px-1">{{ $samlMetadata }}</code><br>
+                                {{ __('system_admin::security.saml_acs') }} <code translate="no" class="select-all break-all rounded bg-(--color-surface-sunken) px-1">{{ $samlAcs }}</code>
+                            </p>
                         @endif
                         <x-ui.field :name="$p.'[domain]'" :id="'sso-'.$p.'-domain'" :error-key="$p.'.domain'" :label="__('system_admin::security.sso_domain')"
                                     :value="old($p.'.domain', $app?->domain)" :hint="__('system_admin::security.sso_domain_hint')" autocomplete="off" spellcheck="false" />
