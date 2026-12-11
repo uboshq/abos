@@ -131,7 +131,7 @@ final class ImapSalesInbox implements SalesInbox
         return $found;
     }
 
-    /** @return resource|\IMAP\Connection */
+    /** @return \IMAP\Connection */
     private function open()
     {
         if ($this->stream !== null) {
