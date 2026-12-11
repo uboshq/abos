@@ -135,6 +135,9 @@
 
             {{-- ⭐ ১খ · পণ্যের পপআপ — বিলের উপরে; ভাগের বোতাম আর "ছাঁকনি ও সাজানো" এর ভেতরে, ছাঁকনিও এর ভেতরেই খোলে (s7) --}}
             <div class="pos-pop" id="pos-pop" role="dialog" aria-label="{{ __('sales::counter.pop_title') }}" x-show="popOpen" x-cloak @click.outside="closePop()">
+                {{-- ⓘ x-if: তালিকার ৬০ সারি পাতা খোলার সময় তৈরি হয় না, পপআপ খুললে হয় (Lighthouse, ১২ ডিসেম্বর ২০২৬: DOM 1012, 1.5.5-এ 478). সব অবস্থা কম্পোনেন্টে, তাই খুললে আগের ছাঁকনি/লেখা থাকে --}}
+                <template x-if="popOpen">
+                <div class="pos-popin">
                 <div class="pos-cats" role="group" aria-label="{{ __('sales::counter.cats') }}">
                     <button type="button" @click="chooseCat('')" :aria-pressed="cat === '' ? 'true' : 'false'">
                         {{ __('sales::counter.cat_all') }} <span class="tabular-nums" x-text="catalogue.length"></span>
@@ -239,6 +242,8 @@
                                 x-text="@js(__('sales::counter.filter_show', ['n' => '__N__'])).replace('__N__', matching.length)"></button>
                     </div>
                 </div>
+                </div>
+                </template>
             </div>
 
 
@@ -837,6 +842,7 @@
 
         {{-- Alt+I · পিস বাছুন — এই পণ্যের এই গুদামের পিস, পুরনোটা আগে (FIFO); বিক্রিযোগ্য নয় এমন পিস ধূসর (মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬) --}}
         <div x-show="pieceOpen" x-effect="panel($el, pieceOpen)" x-cloak class="pos-modal" @click.self="pieceOpen = false">
+            <template x-if="pieceOpen">
             <div class="pos-dialog pos-pieces" role="dialog" aria-modal="true" aria-labelledby="pos-piece-h">
                 <h2 id="pos-piece-h" x-text="@js(__('sales::counter.piece_title', ['product' => '__P__'])).replace('__P__', pieceLineNow ? pieceLineNow.name : '')"></h2>
                 <p class="pos-hint tabular-nums" x-text="pieceCountText"></p>
@@ -888,12 +894,14 @@
                 <button type="button" class="pos-kb is-pay" @click="donePieces()">{{ __('sales::counter.piece_done') }}<kbd>Enter</kbd></button>
                 <button type="button" class="pos-kb" @click="pieceOpen = false">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
             </div>
+            </template>
         </div>
 
         {{-- ⋮ → সম্পাদনা · ২খ (মালিকের ok করা নমুনা s2b, ১১ ডিসেম্বর ২০২৬): পিস ও IMEI · অন্য শাখার মজুদ · ওয়ারেন্টি · দাম বদল (অনুমোদন লাগে).
              ⓘ পিস বদল কার্টেই — বিল পাকা হলে "আগে → এখন" খাতায় ([[PosController]] piece_swaps); আগের পিস তখনো গুদামেই, কারণ নম্বর বেরোয় কেবল বিল পাকা হলে --}}
         <div x-show="editAt !== null" x-effect="panel($el, editAt !== null)" x-cloak class="pos-modal" @click.self="editAt = null"
              @keydown.enter="$event.target.tagName === 'BUTTON' ? null : saveEdit()">
+            <template x-if="editAt !== null">
             <div class="pos-dialog pos-pieces pos-edit" role="dialog" aria-modal="true" aria-labelledby="pos-edit-h">
                 <h2 id="pos-edit-h" x-text="editLine ? @js(__('sales::counter.edit_title', ['n' => '__N__', 'product' => '__P__'])).replace('__N__', editAt + 1).replace('__P__', editLine.name) : ''"></h2>
                 <div class="pos-tabs" role="tablist" aria-label="{{ __('sales::counter.edit_tabs') }}">
@@ -1001,6 +1009,7 @@
                     <button type="button" class="pos-kb" @click="editAt = null">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
                 </div>
             </div>
+            </template>
         </div>
 
         {{-- Del / ✕ · সারি বাতিলের কারণ --}}
