@@ -2848,6 +2848,9 @@ body:has([data-counter-strip]) { background: var(--color-surface-app) !important
 /* ⓘ উচ্চতা ঠিক করে না — পট্টির নিচের সারিটা (data-counter-wrap, flex-1) বাকি জায়গা নেয়, #main তা ভরায়। আগে "100dvh - 40px" ছিল,
    অথচ পট্টিটা ৫০px (h-10, এখানে 1rem = 20px) — তাই পাতা ১০px নিচে উপচে স্ক্রল করত (navy; ২৯ নভেম্বর ২০২৬) */
 body:has([data-counter-strip]) #main { border-radius: 0 !important; margin: 0 !important; min-height: 0; }
+/* ⛔ "কাউন্টার মোড" ঘর ([[shell/counter-strip]]): কমলার (--color-warning #f59e0b) উপর সাদা লেখা ≈2.2:1 — WCAG AA-র 4.5:1 পার হয় না
+   (axe, POS gate ১১ ডিসেম্বর ২০২৬, 768/1024, তিন রূপ)। শাখার হলুদ ঘরের গাঢ় নীল কালি ≈6.1:1; পটভূমি একই। মালিকের ok সমন্বয়কের মাধ্যমে, ১১ ডিসেম্বর ২০২৬ */
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) [data-counter-strip] [data-counter-mode] { color: #0b2a66; }
 /* ⓘ ABOS-এর তিন রূপ কাজের কলামের উচ্চতা "পর্দা − উপরের বার − নিচের বার" ধরে — কাউন্টার ট্যাবে দুটোর কোনোটাই নেই, তাই কলাম
    পট্টির নিচের পুরো সারিটা নেয়; নইলে নিচে ৫০–১১০px ফাঁকা থাকত আর টেবিলের কার্ড নমুনার মতো নিচ পর্যন্ত নামত না (২৯ নভেম্বর ২০২৬) */
 :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) body > div.flex[data-counter-wrap] > div:has(> #main) {
