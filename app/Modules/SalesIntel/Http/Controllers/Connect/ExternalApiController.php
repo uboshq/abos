@@ -174,7 +174,9 @@ final class ExternalApiController
                 'waiting' => array_map(fn (array $m) => ['kind' => $m['kind'], 'code' => $m['code']], $why->missing),
             ]], 202);
         }
-        $entry = $this->waiting->land($key, $data);
+        // ⓘ তাদের Idempotency-Key ওয়েবহুকের "entry.landed"-এও যায় — অপেক্ষার পরে ঢোকার খবরের মতোই, যাতে তাদের সফটওয়্যার
+        //    খবরটা নিজের পাঠানোর সাথে মেলাতে পারে (আগে সরাসরি ঢুকলে null যেত; Mac sidbg ১১ ডিসেম্বর ২০২৬)
+        $entry = $this->waiting->land($key, $data, null, $request->header('Idempotency-Key'));
         $request->attributes->set('si_entry_id', $entry->id);
 
         return response()->json(['data' => [

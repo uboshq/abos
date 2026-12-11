@@ -55,7 +55,7 @@
             ? ($r->suggested_by !== null && (int) $r->suggested_id === (int) $r->our_id ? __('sales_intel::connect.codes.by.'.$r->suggested_by) : __('sales_intel::connect.codes.by_hand'))
             : ($r->suggested_by !== null ? __('sales_intel::connect.codes.by.'.$r->suggested_by) : __('sales_intel::connect.codes.none_suggested'))],
         ['key' => 'state', 'label' => __('sales_intel::field.status'), 'width' => '8rem',
-         'render' => function ($r) {
+         'render' => function ($r) use ($badge) {
             [$state, $tone] = $r->isMapped() ? ['mapped', 'success'] : ($r->suggested_id !== null ? ['suggested', 'info'] : ['manual', 'warning']);
 
             return new HtmlString('<span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold '.$badge[$tone].'">'
@@ -74,7 +74,7 @@
             ? collect((array) $w->missing)->map(fn ($m) => __('sales_intel::connect.codes.tab.'.$m['kind']).' '.$m['code'])->implode(' · ')
             : ($w->drop_reason ?: '—')],
         ['key' => 'state', 'label' => __('sales_intel::connect.codes.w_status'), 'width' => '8rem',
-         'render' => function ($w) {
+         'render' => function ($w) use ($badge) {
             $tone = ['waiting' => 'warning', 'landed' => 'success', 'dropped' => 'draft'][$w->status] ?? 'draft';
 
             return new HtmlString('<span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold '.$badge[$tone].'">'

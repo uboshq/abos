@@ -126,20 +126,21 @@ final class ASalesFileLandsLikeTheApiTest extends TestCase
     {
         $p = $this->product->code;
         $today = now()->toDateString();
-        $csv = "Tarikh,Depot No,Item,Pcs\n{$today},D-0217,{$p},5\n";
+        // ⓘ চারটা নামই আমাদের চেনা তালিকার বাইরে ("Item" চেনা — SalesFile::ALIASES-এ পণ্যের নাম; তাই "Maal")
+        $csv = "Tarikh,Depot No,Maal,Pcs\n{$today},D-0217,{$p},5\n";
 
         $this->upload($csv);
         $this->assertEqualsCanonicalizing(['date', 'distributor', 'product', 'qty'], session('si_sales_file')['missing']);
 
         $this->post(route('sales_intel.connect.sales_file.columns'), ['map' => [
-            'date' => 'Tarikh', 'distributor' => 'Depot No', 'product' => 'Item', 'qty' => 'Pcs',
+            'date' => 'Tarikh', 'distributor' => 'Depot No', 'product' => 'Maal', 'qty' => 'Pcs',
         ]])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame(['ready' => 1, 'waiting' => 0, 'stop' => 0], session('si_sales_file')['counts']);
         $this->assertSame('Pcs', $this->key->fresh()->file_columns['qty']);
 
         // পরের দিনের ফাইল — আর জিজ্ঞেস নয়
         $this->post(route('sales_intel.connect.sales_file.reset'));
-        $this->upload("Tarikh,Depot No,Item,Pcs\n{$today},D-0217,{$p},6\n", 'next.csv');
+        $this->upload("Tarikh,Depot No,Maal,Pcs\n{$today},D-0217,{$p},6\n", 'next.csv');
         $this->assertSame([], session('si_sales_file')['missing'], '⛔ মেলানো কলাম মনে থাকল না');
     }
 

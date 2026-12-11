@@ -52,6 +52,9 @@ final class TheirSoftwareHearsBackSignedTest extends TestCase
 
     private Product $product;
 
+    /** তাদের সার্ভারের উত্তর — 200, নাহলে সেই কোড। ⓘ `Http::fake` দুবার ডাকলে প্রথম stub-টাই আগে মেলে, তাই পরে বদলানো যেত না */
+    private int $hookStatus = 200;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -73,7 +76,8 @@ final class TheirSoftwareHearsBackSignedTest extends TestCase
         $this->product = Product::query()->whereNotNull('code')->where('sale_price', '>', 0)->orderBy('id')->firstOrFail();
 
         PublicAddress::$resolver = fn (string $host): array => ['93.184.216.34'];
-        Http::fake(['erp.city.example/*' => Http::response(['ok' => true], 200)]);
+        Http::fake(['erp.city.example/*' => fn () => $this->hookStatus === 200
+            ? Http::response(['ok' => true], 200) : Http::response('down', $this->hookStatus)]);
     }
 
     protected function tearDown(): void
@@ -141,8 +145,10 @@ final class TheirSoftwareHearsBackSignedTest extends TestCase
         app(WaitingEntries::class)->drop(WaitingEntry::query()->where('idempotency_key', 'city-0003')->firstOrFail(), 'ভুল SR', $this->owner->id);
 
         $events = array_map(fn (array $h) => $h['event'].':'.($h['data']['idempotency_key'] ?? ''), $this->heard());
-        $this->assertSame(['entry.waiting:city-2', 'entry.waiting:city-3', 'entry.landed:city-2', 'entry.dropped:city-3'], $events);
-        $this->assertSame([['kind' => 'sr', 'code' => 'C-SR-12']], $this->heard()[0]['data']['waiting']);
+        $this->assertSame(['entry.waiting:city-0002', 'entry.waiting:city-0003', 'entry.landed:city-0002', 'entry.dropped:city-0003'], $events);
+        // ⓘ assertEquals, assertSame নয়: খবরটা আগে খাতায় (MySQL JSON) বসে, আর MySQL JSON চাবির ক্রম নিজে সাজায় — JSON-এ ক্রমের
+        //    অর্থ নেই, আর সই পাঠানো লেখার ওপরেই। চাবি আর মান দুটোই মেলানো হচ্ছে, কেবল ক্রম নয়।
+        $this->assertEquals([['kind' => 'sr', 'code' => 'C-SR-12']], $this->heard()[0]['data']['waiting']);
         $this->assertSame('ভুল SR', $this->heard()[3]['data']['reason']);
         $this->assertSame($key->id, (int) WebhookSend::query()->value('api_key_id'));
     }
@@ -192,7 +198,7 @@ final class TheirSoftwareHearsBackSignedTest extends TestCase
 
     public function test_an_unreachable_server_is_kept_in_the_book_not_counted_as_sent(): void
     {
-        Http::fake(['erp.city.example/*' => Http::response('down', 503)]);
+        $this->hookStatus = 503;
         [, $token] = $this->key();
         $this->send($token, $this->sale(), 'city-0007')->assertCreated();
 
