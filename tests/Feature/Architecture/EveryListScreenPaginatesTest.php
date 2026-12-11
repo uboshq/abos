@@ -162,6 +162,7 @@ class EveryListScreenPaginatesTest extends TestCase
         'sales.shift.index' => 'বাঁধা — tills কাউন্টারের সংখ্যায়, closed কেবল আজকের (whereDate); কাল আবার শূন্য থেকে',
         'sales.target.index' => 'বাঁধা — একটা সারি মানে একজন বিক্রয়কর্মী; আর স্কোরবোর্ডের কাজই তুলনা, অর্ধেক দল পরের পাতায় গেলে র‍্যাঙ্কিং অর্থ হারায়',
         'inventory.stock.overview' => 'বাঁধা — ড্যাশবোর্ড; সবই সংখ্যা, নয়তো আগে থেকেই ৮-এ বাঁধা (lowStock, recentMovements)',
+        'sales_intel.board.index' => 'বাঁধা — ডিপো ও SR-এর মাসের চিত্র (SI নমুনা v6 পর্দা ২৮): ডিপোর সারি ডিপো × পথের যোগফল (groupBy, ডিপোর সংখ্যায় বাড়ে, এন্ট্রিতে নয়), সেরা SR limit(10), অপেক্ষার ঘর একটা count; ⚠️ পাতা ভাগ করলে ভাগের % আর মোট মিলত না',
         'sales.overview' => 'বাঁধা — ড্যাশবোর্ড; কার্ডগুলো যোগফল, দৈনিক ধারা ৩০ দিন ও মাসিক ১২ মাসে বাঁধা (SalesAnalytics::DAYS/MONTHS), সেরা গ্রাহক/পণ্য/ধীর পণ্য limit(SalesAnalytics::TOP = 10); বিক্রেতা, এরিয়া আর শাখার সারি বাড়ে কর্মী, এরিয়া আর শাখার সংখ্যায়, লেনদেনে নয়। ⚠️ পাতা ভাগ করলে ভাগগুলোর যোগফল আর নিট বিক্রয় মিলত না (TheSalesScreenCountsWhatTheBooksSayTest)',
         // ⓘ মালিকের সিদ্ধান্ত, ২৪ নভেম্বর ২০২৬ (owner, 24 Nov 2026; abos-08 জানাল)
         'system_admin.import.index' => 'তালিকা নয় — ImportController@index কোনো কোয়েরি চালায় না; kinds() কোডে লেখা ইমপোর্টের ধরন, ফল কেবল সেশনের একটা মান (owner, 24 Nov 2026)',
