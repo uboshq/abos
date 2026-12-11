@@ -14,6 +14,7 @@ use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Purchase\Models\CompanyLink\CompanyLink;
 use App\Modules\Purchase\Models\CompanyLink\LinkSend;
 use App\Modules\Purchase\Models\PurchaseBill;
@@ -273,8 +274,9 @@ final class TheDistributorsDayGoesToTheCompanyOnceTest extends TestCase
     /** @param  list<array{0: Product, 1: string}>  $lines */
     private function returned(string $no, array $lines): void
     {
+        // ফেরতের মাল কোন গুদামে ঢুকল — টেবিলে এটা বাধ্যতামূলক, আসল ফেরতের পর্দাও সবসময় দেয়
         $ret = SalesReturn::query()->create(['document_no' => $no, 'customer_id' => Customer::query()->firstOrFail()->id,
-            'branch_id' => CompanyContext::branchId(), 'trx_date' => today()->toDateString(),
+            'warehouse_id' => Warehouse::query()->firstOrFail()->id, 'branch_id' => CompanyContext::branchId(), 'trx_date' => today()->toDateString(),
             'subtotal' => '0', 'tax' => '0', 'total' => '0', 'status' => DocumentStatus::CONFIRMED]);
         foreach ($lines as $i => [$p, $qty]) {
             SalesReturnLine::query()->create(['sales_return_id' => $ret->id, 'product_id' => $p->id, 'qty' => $qty, 'rate' => '12',

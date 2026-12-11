@@ -156,10 +156,11 @@
                     <x-ui.button tone="secondary" :href="route('sales_intel.connect.codes.sheet', ['key' => $key->id, 'kind' => $tab])">
                         <x-ui.licon name="arrow-down-to-line" :size="16" aria-hidden="true" /> {{ __('sales_intel::connect.codes.sheet.download') }}
                     </x-ui.button>
-                    <label class="flex min-w-0 flex-col gap-1 text-sm">
-                        <span>{{ __('sales_intel::connect.codes.sheet.file') }}</span>
-                        <input type="file" name="file" accept=".csv,text/csv" required class="max-w-full text-sm text-(--color-ink)">
-                    </label>
+                    {{-- ⓘ ফাইল বাছার ঘর বাংলায় — নিজস্ব x-ui.file-input (ব্রাউজারের ইংরেজি "Choose file" নয়) --}}
+                    <div class="flex min-w-0 flex-col gap-1 text-sm">
+                        <label for="codes-sheet-file">{{ __('sales_intel::connect.codes.sheet.file') }}</label>
+                        <x-ui.file-input id="codes-sheet-file" name="file" accept=".csv,text/csv" required />
+                    </div>
                     <x-ui.button type="submit" tone="secondary">{{ __('sales_intel::connect.codes.sheet.upload') }}</x-ui.button>
                     <p class="w-full text-xs text-(--color-ink-muted)">{{ __('sales_intel::connect.codes.sheet.help') }}</p>
                     @error('file')
