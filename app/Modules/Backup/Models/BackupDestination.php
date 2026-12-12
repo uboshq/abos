@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * গ্রাহক নিজে একটা পর্দা থেকে ভরেন।
  *
  * @property \Illuminate\Support\Carbon|null $last_ok_at
+ * @property array<string, mixed>|null $config
  */
 class BackupDestination extends Model
 {

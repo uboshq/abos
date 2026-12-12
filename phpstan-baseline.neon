@@ -619,24 +619,6 @@ parameters:
 			path: tests/Feature/Architecture/NobodyAsksTheDatabaseWhatDayItIsTest.php
 
 		-
-			message: '#^Offset ''discount_percent'' does not exist on string\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: tests/Feature/Core/ApprovalEngineTest.php
-
-		-
-			message: '#^Offset ''reason_code'' does not exist on string\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: tests/Feature/Core/ApprovalEngineTest.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 17
-			path: tests/Feature/Core/NoCodeFieldIsEverLeftForTheUserToInventTest.php
-
-		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertFalse\(\) with true and ''খাত সরিয়েও চেইন…'' will always evaluate to true\.$#'
 			identifier: method.alreadyNarrowedType
 			count: 1
@@ -647,18 +629,6 @@ parameters:
 			identifier: isset.offset
 			count: 1
 			path: tests/Feature/Design/WhatWeSayAboutACustomerStaysOnOurSideTest.php
-
-		-
-			message: '#^Offset ''secret'' does not exist on string\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: tests/Feature/Modules/ABackupOnOneDiskIsNotABackupTest.php
-
-		-
-			message: '#^Method Tests\\Feature\\Modules\\AProfitAndLossThatNeverSaidProfitTest\:\:summary\(\) never returns null so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: tests/Feature/Modules/AProfitAndLossThatNeverSaidProfitTest.php
 
 		-
 			message: '#^Offset ''module'' on array\{type\: string, default\: mixed, module\: string, group\: string, label\: string, holds\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
@@ -691,52 +661,10 @@ parameters:
 			path: tests/Feature/Modules/Inventory/ANoticeThatRanAllDayAndNobodyReadItTest.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:auditTrail\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: tests/Feature/Modules/MasterData/MasterDataDuplicateTest.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 5
-			path: tests/Feature/Modules/MasterDataTest.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:amountOn\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: tests/Feature/Modules/MasterDataTest.php
-
-		-
-			message: '#^Method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:toBase\(\) invoked with 1 parameter, 0 required\.$#'
-			identifier: arguments.count
-			count: 1
-			path: tests/Feature/Modules/MasterDataTest.php
-
-		-
-			message: '#^Cannot access property \$value on string\.$#'
-			identifier: property.nonObject
-			count: 1
-			path: tests/Feature/Modules/Sales/TheLorryFareNeverReachedTheBooksTest.php
-
-		-
-			message: '#^Method Tests\\Feature\\Modules\\Sales\\TheLorryFareNeverReachedTheBooksTest\:\:ledgerOf\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\LedgerEntry\>\.$#'
-			identifier: return.type
-			count: 1
-			path: tests/Feature/Modules/Sales/TheLorryFareNeverReachedTheBooksTest.php
-
-		-
 			message: '#^Offset 0 does not exist on array\{\}\.$#'
 			identifier: offsetAccess.notFound
 			count: 4
 			path: tests/Feature/Modules/TheBooksCheckThemselvesTest.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\Purchase\\Models\\PurchaseBillLine\:\:\$tax_variance\.$#'
-			identifier: property.notFound
-			count: 1
-			path: tests/Feature/Modules/TheFreeCartonCameBackAsTwelvePiecesTest.php
 
 		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with object and ''নতুন ইনস্টলে 2111…''\|''নতুন ইনস্টলে 2116…''\|''নতুন ইনস্টলে 2117…''\|''নতুন ইনস্টলে 2118…'' will always evaluate to true\.$#'
@@ -761,24 +689,6 @@ parameters:
 			identifier: match.unhandled
 			count: 1
 			path: tests/Feature/ProfileAvatarTest.php
-
-		-
-			message: '#^Offset ''500'' does not exist on array\<string, string\>\.$#'
-			identifier: offsetAccess.notFound
-			count: 2
-			path: tests/Feature/Shell/AppearanceTest.php
-
-		-
-			message: '#^Offset ''600'' does not exist on array\<string, string\>\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: tests/Feature/Shell/AppearanceTest.php
-
-		-
-			message: '#^Offset ''600''\|''700'' does not exist on array\<string, string\>\.$#'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: tests/Feature/Shell/AppearanceTest.php
 
 		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertIsInt\(\) with int and non\-falsy\-string will always evaluate to true\.$#'

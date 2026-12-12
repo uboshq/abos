@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property string|null $entered_qty
  * @property int|null $entered_unit_id
+ * @property string|null $tax_variance
  */
 class PurchaseBillLine extends Model
 {

@@ -373,6 +373,7 @@ class MasterDataTest extends TestCase
         $gram = $this->lists()->create(Unit::class, [
             'code' => 'T-G', 'name_en' => 'Gram', 'factor' => 1, 'allows_fraction' => true,
         ]);
+        $this->assertInstanceOf(Unit::class, $gram);
 
         // ⓘ নাম প্রমিত এককের থেকে আলাদা রাখা — নাহলে নতুন নকল-পাহারা
         // ([[DuplicationEngine]]) seed করা "Kilogram"/"Bag"-এর সাথে মিলে
@@ -380,10 +381,13 @@ class MasterDataTest extends TestCase
         $kg = $this->lists()->create(Unit::class, [
             'code' => 'T-KG', 'name_en' => 'Test Kilo', 'factor' => 1000, 'base_unit_id' => $gram->id,
         ]);
+        $this->assertInstanceOf(Unit::class, $kg);
 
         $bag = $this->lists()->create(Unit::class, [
             'code' => 'T-BAG', 'name_en' => 'Test Sack', 'factor' => 25, 'base_unit_id' => $kg->id,
         ]);
+
+        $this->assertInstanceOf(Unit::class, $bag);
 
         // ১ বস্তা = ২৫ কেজি = ২৫,০০০ গ্রাম — এক স্তরে থামলে ২৫ আসত
         $this->assertSame('25000.000000', $bag->fresh()->toBase('1'));
@@ -393,9 +397,11 @@ class MasterDataTest extends TestCase
     {
         // নাম প্রমিত এককের থেকে আলাদা — নকল-পাহারা seed "Carton"-এ থামত
         $pcs = $this->lists()->create(Unit::class, ['code' => 'T-PCS', 'name_en' => 'Test Piece', 'factor' => 1]);
+        $this->assertInstanceOf(Unit::class, $pcs);
         $ctn = $this->lists()->create(Unit::class, [
             'code' => 'T-CTN', 'name_en' => 'Test Box', 'factor' => 12, 'base_unit_id' => $pcs->id,
         ]);
+        $this->assertInstanceOf(Unit::class, $ctn);
 
         $this->expectException(ValidationException::class);
 
@@ -421,6 +427,7 @@ class MasterDataTest extends TestCase
             'code' => 'V15', 'name_en' => 'Test VAT rate', 'rate' => 15,
             'kind' => 'vat', 'is_inclusive' => $inclusive,
         ]);
+        $this->assertInstanceOf(Tax::class, $tax);
 
         $this->assertSame($expected, $tax->amountOn($amount));
     }
@@ -490,6 +497,7 @@ class MasterDataTest extends TestCase
             'name_bn' => 'শুধু আমার',
             'factor' => 1,
         ]);
+        $this->assertInstanceOf(Unit::class, $mine);
 
         $myUnitIds = Unit::query()->pluck('id')->all();
 

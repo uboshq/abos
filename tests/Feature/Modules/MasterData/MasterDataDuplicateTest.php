@@ -79,6 +79,8 @@ class MasterDataDuplicateTest extends TestCase
             'brands',
         );
 
+        $this->assertInstanceOf(Brand::class, $second);
+
         $this->assertTrue(
             $second->auditTrail()->where('action', 'overridden')->exists(),
             'জোর করে বসানো ডুপ্লিকেট অডিটে চিহ্ন রাখেনি — নীরব override।',

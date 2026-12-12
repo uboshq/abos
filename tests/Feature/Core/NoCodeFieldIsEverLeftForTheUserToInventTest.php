@@ -88,11 +88,15 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
             'name_en' => 'Kilogram', 'name_bn' => 'কেজি', 'factor' => 1,
         ], 'units');
 
+        $this->assertInstanceOf(Unit::class, $kg);
+
         $this->assertSame('KG', $kg->code);
 
         $ctn = $lists->create(Unit::class, [
             'name_en' => 'Carton', 'name_bn' => 'কার্টন', 'factor' => 1,
         ], 'units');
+
+        $this->assertInstanceOf(Unit::class, $ctn);
 
         $this->assertSame('CTN', $ctn->code);
     }
@@ -108,6 +112,8 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
             'symbol' => '$', 'decimal_places' => 2,
         ], 'currencies');
 
+        $this->assertInstanceOf(Currency::class, $made);
+
         $this->assertSame('USD', $made->code);
     }
 
@@ -118,6 +124,7 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
             'name_en' => 'Value Added Tax', 'name_bn' => 'মূল্য সংযোজন কর',
             'rate' => 15, 'kind' => 'vat',
         ], 'taxes');
+        $this->assertInstanceOf(Tax::class, $made);
 
         $this->assertSame('VAT', $made->code);
     }
@@ -154,13 +161,14 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
             $made = $lists->create($model, [
                 'name_en' => $name, 'name_bn' => $name, ...$extra,
             ], $kind);
+            $code = $made->getAttribute('code');
 
-            $this->assertNotEmpty($made->code, "{$name}-এর কোড খালি এসেছে।");
+            $this->assertNotEmpty($code, "{$name}-এর কোড খালি এসেছে।");
 
             $this->assertDoesNotMatchRegularExpression(
                 '/^[A-Z]{2,5}[-_]?0*\d+$/',
-                $made->code,
-                "{$name} পেয়েছে '{$made->code}' — এটা সিরিয়ালের ছাঁচ, আর মালিক "
+                $code,
+                "{$name} পেয়েছে '{$code}' — এটা সিরিয়ালের ছাঁচ, আর মালিক "
                 .'২ সেপ্টেম্বর ২০২৬-এ বলেছেন কোনো কোড কখনো UNIT-0001 রূপে হবে না।',
             );
         }
@@ -232,6 +240,7 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
         $made = app(MasterListService::class)->create(Unit::class, [
             'code' => 'MYOWN', 'name_en' => 'Test Weight', 'name_bn' => 'নমুনা ওজন', 'factor' => 1,
         ], 'units');
+        $this->assertInstanceOf(Unit::class, $made);
 
         $this->assertSame('MYOWN', $made->code);
     }
@@ -250,11 +259,14 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
 
         $first = $lists->create(Unit::class,
             ['name_en' => 'Kilogram', 'name_bn' => 'কেজি', 'factor' => 1], 'units');
+
+        $this->assertInstanceOf(Unit::class, $first);
         // ⓘ দ্বিতীয়টা ইচ্ছাকৃতভাবে একই নাম — এটাই এই টেস্টের বিষয় (কোড
         // চুরি করে না)। নতুন নকল-পাহারা এমন একই নাম আটকায়, তাই allow_duplicate
         // দিয়ে সিদ্ধান্তটা স্পষ্ট করে এগোনো।
         $second = $lists->create(Unit::class,
             ['name_en' => 'Kilogram', 'name_bn' => 'কেজি বড়', 'factor' => 1, 'allow_duplicate' => true], 'units');
+        $this->assertInstanceOf(Unit::class, $second);
 
         $this->assertSame('KG', $first->code);
         $this->assertNotSame($first->code, $second->code);
@@ -279,6 +291,8 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
         $unit = $lists->create(Unit::class,
             ['name_en' => 'Kilogram', 'name_bn' => 'কেজি', 'factor' => 1], 'units');
 
+        $this->assertInstanceOf(Unit::class, $unit);
+
         $after = $lists->update($unit, ['code' => '', 'name_en' => 'Kilogram']);
 
         $this->assertSame('KG', $after->code);
@@ -299,12 +313,16 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
 
         $unit = $lists->create(Unit::class,
             ['name_en' => 'Kilogram', 'name_bn' => 'কেজি', 'factor' => 1], 'units');
+
+        $this->assertInstanceOf(Unit::class, $unit);
         $this->assertSame('KG', $unit->code);
 
         $unit->delete();
 
         $again = $lists->create(Unit::class,
             ['name_en' => 'Kilogram', 'name_bn' => 'কেজি', 'factor' => 1], 'units');
+
+        $this->assertInstanceOf(Unit::class, $again);
 
         $this->assertNotSame('KG', $again->code);
     }
@@ -325,6 +343,8 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
             'name_en' => $long, 'name_bn' => $long,
             'symbol' => 'K', 'decimal_places' => 2,
         ], 'currencies');
+
+        $this->assertInstanceOf(Currency::class, $made);
 
         $this->assertLessThanOrEqual(8, mb_strlen($made->code));
     }
@@ -353,6 +373,7 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
         $made = app(MasterListService::class)->create(Unit::class, [
             'name_en' => '', 'name_bn' => 'নমুনা একক', 'factor' => 1,
         ], 'units');
+        $this->assertInstanceOf(Unit::class, $made);
 
         $this->assertNotEmpty($made->code);
         $this->assertStringStartsWith('UNI', $made->code);
