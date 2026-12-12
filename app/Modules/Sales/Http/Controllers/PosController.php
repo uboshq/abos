@@ -464,7 +464,47 @@ class PosController extends Controller implements HasMiddleware
                 'no' => $result['invoice']->document_no,
                 'change' => Money::format($result['change']),
             ]))
-            ->with('print_url', route('sales.print.invoice', ['invoice' => $result['invoice']->id, 'paper' => '80mm']));
+            ->with('print_url', route('sales.print.invoice', ['invoice' => $result['invoice']->id, 'paper' => '80mm']))
+            ->with('display_paid', $this->displayPaid($result['invoice'], $data, (string) $result['change']));
+    }
+
+    /**
+     * ⭐ ক্রেতার ডিসপ্লের "পরিশোধ" পর্দা — বিল নম্বর, মোট, কোন পথে কত, ফেরত ([[pos-display.js]] `paidState`)।
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{bill_no: string, customer: string, pieces: float, payable: string, parts: list<array{label: string, amount: string}>, change: string}
+     */
+    private function displayPaid(SalesInvoice $invoice, array $data, string $change): array
+    {
+        $rows = array_values(array_filter((array) ($data['payments'] ?? []), fn ($r) => is_array($r) && bccomp((string) ($r['amount'] ?? '0'), '0', 4) > 0));
+        $names = PaymentMethod::query()->whereKey(array_map(fn (array $r) => (int) ($r['payment_method_id'] ?? 0), $rows))->get()->keyBy('id');
+
+        $parts = $rows === []
+            ? [['label' => (string) __('sales::field.cash'), 'amount' => (string) ($data['paid'] ?? '0')]]
+            : array_map(fn (array $r) => [
+                'label' => $this->methodLabel($names->get((int) ($r['payment_method_id'] ?? 0))),
+                'amount' => (string) $r['amount'],
+            ], $rows);
+
+        $walkin = (int) $this->settings->get('sales.walkin_customer_id', 0);
+
+        return [
+            'bill_no' => (string) $invoice->document_no,
+            'customer' => (int) $invoice->customer_id === $walkin ? '' : (string) ($invoice->customer?->name() ?? ''),
+            'pieces' => (float) $invoice->lines->sum(fn ($l) => (float) $l->qty),
+            'payable' => (string) $invoice->total_amount,
+            'parts' => $parts,
+            'change' => $change,
+        ];
+    }
+
+    private function methodLabel(?PaymentMethod $method): string
+    {
+        if ($method === null) {
+            return (string) __('sales::field.cash');
+        }
+
+        return (string) (app()->getLocale() === 'bn' && filled($method->name_bn) ? $method->name_bn : $method->name_en);
     }
 
     /**
@@ -946,6 +986,8 @@ class PosController extends Controller implements HasMiddleware
                 'category' => $p->categoryRow?->name() ?? '',
                 'rate' => $prices[(int) $p->id]->price,
                 'barcode' => (string) $p->barcode,
+                // ⓘ রং-পণ্য হলে রঙের নাম আর ফিতা — ক্রেতার ডিসপ্লেতে ([[pos-display.js]])
+                'colour' => $p->variant_of_id === null ? null : ['name' => (string) $p->variant_label, 'swatch' => $p->variant_swatch],
                 'available' => $this->sellable($p, $warehouse),
                 'fav' => isset($favourites[(int) $p->id]),
             ])
