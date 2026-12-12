@@ -430,6 +430,9 @@ class PosController extends Controller implements HasMiddleware
             'payments.*.mfs_payment_id' => ['nullable', 'integer'],
             // ⭐ বাংলা QR-এর পরিশোধিত বিল-QR (ধাপ গ) — এই ভাগের ([[QrPaymentService::claim()]])
             'payments.*.qr_payment_id' => ['nullable', 'integer'],
+            // ⭐ কার্ডে কিস্তি (EMI) — প্ল্যান এই কোম্পানির; পদ্ধতি, ব্যাংক আর ন্যূনতম সেবার পাহারা ([[CounterEmiService::planFor()]])
+            'payments.*.emi_plan_id' => ['nullable', 'integer',
+                Rule::exists('mdm_emi_plans', 'id')->where('company_id', $companyId)],
 
             // ⭐ কাউন্টারে বাতিল করা সারি, কারণসহ — বিলের অডিটে বসে ([[self::logVoided()]]; নমুনার "বাতিল 11:39 · কারণ")
             'voided' => ['nullable', 'array', 'max:200'],
@@ -678,6 +681,9 @@ class PosController extends Controller implements HasMiddleware
             'lines.*.product_id' => ['required', 'integer'],
             'lines.*.qty' => ['required', 'numeric', 'min:0.0001'],
             'lines.*.sales_invoice_line_id' => ['nullable', 'integer'],
+            // ⭐ কোন পিস ফিরল — বিলে পিস বেরোলে বাধ্যতামূলক ([[ReturnedPieces]])
+            'lines.*.serials' => ['nullable', 'array', 'max:200'],
+            'lines.*.serials.*' => ['string', 'max:80'],
         ]);
 
         $result = $this->pos->takeBack($data, $data['lines']);
@@ -1015,7 +1021,7 @@ class PosController extends Controller implements HasMiddleware
     /**
      * একটা পিস পর্দার জন্য — বিলে যায় `number` (খাতার সিরিয়াল; সার্ভার যেকোনো নম্বরেই মেলায়), দেখায় IMEI-১/২।
      *
-     * @return array{number: string, imei1: ?string, imei2: ?string, received: ?string, days: ?int, status: string, sellable: bool, label: string}
+     * @return array{number: string, imei1: ?string, imei2: ?string, received: ?string, days: ?int, status: string, sellable: bool, label: string, used: bool, grade: ?string, price: ?string, warranty_days: ?int}
      */
     private function pieceFacts(SerialNumber $piece): array
     {
@@ -1030,6 +1036,11 @@ class PosController extends Controller implements HasMiddleware
             'status' => (string) $piece->status,
             'sellable' => $piece->status === SerialNumber::IN_STOCK,
             'label' => __('inventory::status.serial_'.$piece->status),
+            // ⭐ পুরনো যন্ত্র — গ্রেড, নিজের দাম, দোকানের ওয়ারেন্টি (দিন); কাউন্টার ঐ দামেই আলাদা সারিতে বসায় (POS তালিকার ৬)
+            'used' => $piece->item_condition === SerialNumber::USED,
+            'grade' => $piece->item_condition === SerialNumber::USED ? $piece->grade?->name() : null,
+            'price' => $piece->item_condition === SerialNumber::USED && $piece->sale_price !== null ? (string) $piece->sale_price : null,
+            'warranty_days' => $piece->item_condition === SerialNumber::USED ? $piece->shop_warranty_days : null,
         ];
     }
 

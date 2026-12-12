@@ -60,6 +60,9 @@ class SalesReturnRequest extends FormRequest
             'lines.*.reason_code_id' => ['nullable', 'integer',
                 Rule::exists('mdm_reason_codes', 'id')->where('company_id', $companyId)],
             'lines.*.reason_note' => ['nullable', 'string', 'max:500'],
+            // ⭐ কোন পিস ফিরল — বিলে পিস বেরোলে বাধ্যতামূলক ([[ReturnedPieces]], ১১ ডিসেম্বর ২০২৬)
+            'lines.*.serials' => ['nullable', 'array', 'max:200'],
+            'lines.*.serials.*' => ['string', 'max:80'],
             'lines.*.batch_id' => ['nullable', 'integer',
                 Rule::exists('inv_batches', 'id')->where('company_id', $companyId)],
         ];

@@ -67,8 +67,14 @@ class SerialNumber extends Model
     /** ⓘ QC-তে আটকে মেরামতে গেছে — ফিরলে আবার QC; ⛔ বেচা যায় না */
     public const IN_REPAIR = 'in_repair';
 
+    /**
+     * ⭐ গ্রাহকের ওয়ারেন্টি-দাবিতে ফিরেছে — দোকানে বা কোম্পানির সার্ভিসে (POS warranty/RMA, ১২ ডিসেম্বর ২০২৬)।
+     * ⛔ বেচা যায় না; দাবি বন্ধ হলে আবার `sold` (গ্রাহককে ফেরত) বা `returned` (বদলে দেওয়া হয়েছে) — [[RmaService]]।
+     */
+    public const IN_RMA = 'in_rma';
+
     /** @var list<string> */
-    public const STATES = [self::IN_STOCK, self::SOLD, self::RETURNED, self::IN_QC, self::IN_REPAIR];
+    public const STATES = [self::IN_STOCK, self::SOLD, self::RETURNED, self::IN_QC, self::IN_REPAIR, self::IN_RMA];
 
     public const NEW = 'new';
 
@@ -80,6 +86,8 @@ class SerialNumber extends Model
         'out_source_type', 'out_source_id', 'issued_on',
         'sold_to', 'warranty_from', 'warranty_to',
         'status', 'item_condition', 'grade_id', 'qc_passed_at', 'qc_passed_by',
+        // ⭐ পুরনো যন্ত্রের নিজের দাম আর দোকানের ওয়ারেন্টি (দিন) — QC পাসে বসে (১১ ডিসেম্বর ২০২৬)
+        'sale_price', 'shop_warranty_days',
         'remarks', 'created_by',
     ];
 
@@ -91,6 +99,8 @@ class SerialNumber extends Model
             'warranty_from' => 'date',
             'warranty_to' => 'date',
             'qc_passed_at' => 'datetime',
+            'sale_price' => 'decimal:4',
+            'shop_warranty_days' => 'integer',
         ];
     }
 

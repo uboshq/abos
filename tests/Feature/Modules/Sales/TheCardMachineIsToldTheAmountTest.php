@@ -17,8 +17,10 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\TransferMode;
+use App\Modules\MasterData\Services\EmiPlanService;
 use App\Modules\Sales\Models\CardCharge;
 use App\Modules\Sales\Models\CardTerminal;
+use App\Modules\Sales\Models\CounterEmi;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\CounterPins;
 use App\Modules\Sales\Support\CardTerminalDrivers;
@@ -288,18 +290,19 @@ final class TheCardMachineIsToldTheAmountTest extends TestCase
 
         [$part, $expected] = match ($case) {
             'none' => [['payment_method_id' => (string) $this->eblMethod->id, 'amount' => '1500', 'reference' => 'SLIP-1',
-                'transfer_mode_id' => (string) $this->card->id], __('sales::card_machine.charge_required', ['method' => $this->eblMethod->name()])],
-            'declined' => [$this->cardPart($this->declinedCharge(), '1500')['payments'][0], __('sales::card_machine.charge_not_approved')],
+                'transfer_mode_id' => (string) $this->card->id], fn () => __('sales::card_machine.charge_required', ['method' => $this->eblMethod->name()])],
+            'declined' => [$this->cardPart($this->declinedCharge(), '1500')['payments'][0], fn () => __('sales::card_machine.charge_not_approved')],
             'amount' => [$this->cardPart($charge, '1400')['payments'][0],
-                __('sales::card_machine.charge_other_amount', ['charge' => '1500.00', 'part' => '1400.00'])],
+                fn () => __('sales::card_machine.charge_other_amount', ['charge' => '1500.00', 'part' => '1400.00'])],
             'bank' => [['payment_method_id' => (string) $this->pubaliMethod->id, 'amount' => '1500', 'reference' => '',
-                'card_charge_id' => (string) $charge->id], __('sales::card_machine.charge_other_method')],
-            'used' => [$this->cardPart($charge, '1500')['payments'][0], __('sales::card_machine.charge_used', ['code' => '482913'])],
+                'card_charge_id' => (string) $charge->id], fn () => __('sales::card_machine.charge_other_method')],
+            'used' => [$this->cardPart($charge, '1500')['payments'][0], fn () => __('sales::card_machine.charge_used', ['code' => '482913'])],
         };
 
         $rate = $case === 'amount' ? '1400' : '1500';
         $this->checkout($rate, ['paid' => $rate, 'payments' => [$part]])->assertSessionHasErrors('payments');
-        $this->assertSame($expected, (string) session('errors')->first('payments'));
+        // ⓘ বার্তা অনুরোধের পরে — দরজা ব্যবহারকারীর ভাষা বসায়, তাই আগে বানালে ইংরেজি হত (Mac run bqr4)
+        $this->assertSame($expected(), (string) session('errors')->first('payments'));
 
         $this->assertSame($invoices, SalesInvoice::query()->count(), '⛔ চার্জ ছাড়া বিল বসে গেছে');
         $this->assertSame($receipts, Voucher::query()->where('type', Voucher::RECEIPT)->count(), '⛔ চার্জ ছাড়া রসিদ বসে গেছে');
@@ -314,6 +317,45 @@ final class TheCardMachineIsToldTheAmountTest extends TestCase
         ]])->assertSessionHasNoErrors()->assertRedirect();
 
         $this->assertSame(0, bccomp($this->ebl->fresh()->balanceOn(), '2500', 4));
+    }
+
+    /**
+     * ⭐ কার্ডে কিস্তি (EMI) মেশিনেও — দুই শাখা মিলল (১২ ডিসেম্বর ২০২৬)। হাতে মেলানো:
+     *   ৳44,839 মেশিনে, EBL · ১২ মাস · 4.5% → চার্জ 2,017.755 → ৳2,017.76; EBL-এ ৳44,839 − 2,017.76 = ৳42,821.24; বাকি ০।
+     * ⛔ চার্জ ছাড়া কার্ড-মেশিনের EMI ভাগও থামে — কিস্তি বলে মেশিনের পাহারা ছাড় পায় না।
+     */
+    public function test_an_instalment_on_the_machine_keeps_both_the_charge_and_the_bank_fee(): void
+    {
+        $plan = app(EmiPlanService::class)->save([
+            'payment_method_id' => $this->eblMethod->id, 'months' => 12, 'merchant_rate' => '4.5', 'min_amount' => '5000',
+        ]);
+
+        $bare = ['paid' => '44839', 'payments' => [[
+            'payment_method_id' => (string) $this->eblMethod->id, 'amount' => '44839', 'reference' => 'APR-1',
+            'transfer_mode_id' => (string) $this->card->id, 'emi_plan_id' => (string) $plan->id,
+        ]]];
+        $this->checkout('44839', $bare)->assertSessionHasErrors('payments');
+        $this->assertSame(0, SalesInvoice::query()->count(), '⛔ চার্জ ছাড়া EMI বিল বসে গেছে');
+        $this->assertSame(0, CounterEmi::query()->count());
+
+        $charge = $this->startCharge('44839', 'POS-1-3307');
+        $this->signedResult($this->machine, $this->approved($charge, '44839.00'))->assertOk();
+
+        $money = $this->cardPart($charge, '44839');
+        $money['payments'][0]['emi_plan_id'] = (string) $plan->id;
+        $this->checkout('44839', $money)->assertSessionHasNoErrors()->assertRedirect();
+
+        $receipt = Voucher::query()->where('type', Voucher::RECEIPT)->where('origin', Voucher::ORIGIN_COUNTER)->sole();
+        $this->assertSame('482913', $receipt->instrument_no, '⛔ রসিদে মেশিনের অনুমোদন নম্বর নেই।');
+        $this->assertSame($this->card->id, (int) $receipt->transfer_mode_id, '⛔ রসিদে "কার্ড মেশিন" পথ নেই।');
+        $this->assertStringContainsString($plan->label(), (string) $receipt->narration, '⛔ রসিদে প্ল্যান নেই।');
+        $this->assertSame($receipt->id, (int) $charge->fresh()->voucher_id, '⛔ মেশিনের চার্জ খরচ হয়নি।');
+
+        $emi = CounterEmi::query()->sole();
+        $this->assertSame(0, bccomp((string) $emi->charge, '2017.76', 4), '⛔ ব্যাংকের চার্জ ২,০১৭.৭৬ নয়।');
+        $this->assertSame($receipt->id, (int) $emi->receipt_voucher_id);
+        $this->assertSame(0, bccomp($this->ebl->fresh()->balanceOn(), '42821.24', 4), '⛔ EBL-এ ৳42,821.24 নয়।');
+        $this->assertSame(0, bccomp(SalesInvoice::query()->latest('id')->firstOrFail()->dueAmount(), '0', 4));
     }
 
     // ── যন্ত্রপাতি ──────────────────────────────────────────────────────

@@ -15,6 +15,9 @@
             => ['pending', __('inventory::status.serial_in_qc')],
         \App\Modules\Inventory\Models\SerialNumber::IN_REPAIR
             => ['pending', __('inventory::status.serial_in_repair')],
+        /* ⓘ ওয়ারেন্টি-দাবিতে ফিরেছে (RMA) — বেচা যায় না (১২ ডিসেম্বর ২০২৬) */
+        \App\Modules\Inventory\Models\SerialNumber::IN_RMA
+            => ['pending', __('inventory::status.serial_in_rma')],
         default => ['draft', __('inventory::status.serial_in_stock')],
     };
 @endphp
