@@ -26,6 +26,8 @@ use Illuminate\Support\Carbon;
  * ক্ষয়ে গেছে। সরাসরি সম্পদের খাত থেকে কাটলে দুইটার একটাই থাকত, আর
  * "গাড়িটা কত দিয়ে কেনা হয়েছিল" প্রশ্নের উত্তর হারিয়ে যেত — অথচ বিমা,
  * বিক্রি ও কর, তিন জায়গাতেই ওই সংখ্যাটা লাগে।
+ *
+ * @property \Illuminate\Support\Carbon|null $acquired_on
  */
 class FixedAsset extends Model implements Drillable
 {

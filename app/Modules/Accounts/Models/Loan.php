@@ -24,6 +24,8 @@ use Illuminate\Support\Carbon;
  *
  * দুইটা এক টেবিলে, কারণ "কে দিল, কোন খাতে, কত সুদ, কী জামানত" —
  * এই সবটা এক। আলাদা হয় কেবল ফেরতের গড়ন, আর সেটা kind দেখে ঠিক হয়।
+ *
+ * @property \Illuminate\Support\Carbon|null $due_on
  */
 class Loan extends Model implements Drillable
 {

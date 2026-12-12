@@ -33,6 +33,9 @@ use Illuminate\Support\Carbon;
  * গুদামের শ্রমিকের সিস্টেমে ঢোকার দরকার নেই, অথচ তার বেতন হয়। মালিকের
  * অ্যাকাউন্ট আছে, বেতন নেই। দুইটাকে এক টেবিলে মেলালে হয় শ্রমিকদের ভুয়া
  * লগইন বানাতে হত, নয় তাদের বেতন সিস্টেমের বাইরে থাকত।
+ *
+ * @property \Illuminate\Support\Carbon|null $joining_date
+ * @property \Illuminate\Support\Carbon|null $leaving_date
  */
 class Employee extends Model implements Drillable
 {

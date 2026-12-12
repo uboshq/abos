@@ -29,6 +29,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * খরচ ব্যবসা চালাতে লাগে; উত্তোলন মালিকের নিজের টাকা নিয়ে যাওয়া। খরচ
  * লিখলে ব্যবসার মুনাফা কম দেখাত, আর বছরশেষে কে কত নিল তা বলার উপায়
  * থাকত না — অথচ অংশীদারি ব্যবসায় ওই সংখ্যাটাই সবচেয়ে বেশি দরকারি।
+ *
+ * @property \Illuminate\Support\Carbon|null $trx_date
  */
 class Withdrawal extends Model implements Drillable, SettledByAVoucher, SettlementTerms
 {

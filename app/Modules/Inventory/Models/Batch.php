@@ -30,6 +30,8 @@ use Illuminate\Support\Facades\DB;
  * আলাদা হয়ই — সাধারণত যেদিন কিছু বাতিল হয় আর দুইটার একটা উল্টে যায়।
  * তখন কোনটা সত্যি তা বলার কোনো উপায় থাকে না, আর গুদামে গিয়ে গুনেও
  * মেলানো যায় না, কারণ প্রশ্নটা "তাকে কত" নয়, "খাতা কী বলছে"।
+ *
+ * @property \Illuminate\Support\Carbon|null $expiry_date
  */
 class Batch extends Model implements Drillable
 {
