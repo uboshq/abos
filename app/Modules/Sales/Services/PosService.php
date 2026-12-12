@@ -17,6 +17,7 @@ use App\Modules\Accounts\Services\MoneyAccountRule;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\MasterData\Models\EmiPlan;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\TransferMode;
 use App\Modules\MasterData\Services\MethodFitsAccount;
@@ -61,6 +62,7 @@ final class PosService
         private readonly CounterApproval $counter,
         private readonly AuditEngine $audit,
         private readonly CreditExposure $credit,
+        private readonly CounterEmiService $emi,
     ) {}
 
     /**
@@ -205,6 +207,9 @@ final class PosService
          * হয়েছে, আর সেটা নীরবে বদলে দেওয়া চলে না।
          */
         $paid = $this->paidTotal($data);
+
+        // ⛔ কার্ডে কিস্তির (EMI) ভাগ — প্ল্যান, পদ্ধতি, ব্যাংক, ন্যূনতম — খসড়া বসার আগেই; থামলে কিছুই লেখা হয় না (১২ ডিসেম্বর ২০২৬)
+        $this->assertEmiParts($data);
 
         /*
          * টিলের পাঠানো চাবি — এক কার্টে একটা।
@@ -437,6 +442,8 @@ final class PosService
                 continue;
             }
 
+            $this->assertUsedPiecePrice($numbers, $line);
+
             $serials->issue($numbers, [
                 'source_type' => SalesInvoice::drillSourceType(),
                 'source_id' => $invoice->id,
@@ -446,6 +453,45 @@ final class PosService
                 'warehouse_id' => $invoice->warehouse_id,
                 'product_id' => (int) ($line['product_id'] ?? 0),
             ]);
+        }
+    }
+
+    /**
+     * ⭐ পুরনো যন্ত্র তার নিজের দামে — QC-তে বসানো দাম ([[SerialNumberService::passQc()]]; কোঅর্ডিনেটর, POS তালিকার ৬, ১১ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ সারির দাম পিসের দাম না হলে বিল ফেরে — কম দামে দিতে চাইলে ছাড়ের ঘরে, যেখানে ছাড়ের সই খাটে; দাম বদলে দিলে ছাড়টা
+     *   কারো চোখে পড়ত না। ⛔ আলাদা দামের পুরনো পিস এক সারিতে নয় — সারির একটাই দাম, তাই কোনটা কত টাকায় গেল বোঝা যেত না।
+     *
+     * @param  list<string>  $numbers
+     * @param  array<string, mixed>  $line
+     */
+    private function assertUsedPiecePrice(array $numbers, array $line): void
+    {
+        $prices = [];
+
+        foreach ($numbers as $no) {
+            $piece = \App\Modules\Inventory\Models\SerialNumber::query()->numbered($no)->first();
+
+            if ($piece !== null && $piece->item_condition === \App\Modules\Inventory\Models\SerialNumber::USED && $piece->sale_price !== null) {
+                $prices[(string) $piece->sale_price] = $no;
+            }
+        }
+
+        if ($prices === []) {
+            return;
+        }
+
+        if (count($prices) > 1) {
+            throw ValidationException::withMessages(['lines' => __('sales::validation.used_pieces_two_prices')]);
+        }
+
+        $price = (string) array_key_first($prices);
+        $rate = (string) ($line['rate'] ?? '0');
+
+        if (! is_numeric($rate) || bccomp($rate, $price, 2) !== 0) {
+            throw ValidationException::withMessages(['lines' => __('sales::validation.used_piece_price', [
+                'no' => $prices[$price], 'price' => \App\Core\Support\Money::format($price),
+            ])]);
         }
     }
 
@@ -667,15 +713,20 @@ final class PosService
             // ⓘ নম্বরের প্রশ্ন আগে, খাতের পরে — আগের আদায়ের পথের একই ক্রম (কোন ঘরে ত্রুটি আগে দেখায়)
             $reference = $this->reference($method, $part['reference']);
 
+            $moneyAccount = $this->moneyAccountOf($method, $data);
+            $trxDate = (string) ($data['trx_date'] ?? $invoice->trx_date?->toDateString() ?? now()->toDateString());
+            $plan = $part['emi'];
+
             $receipt = $this->vouchers->post($this->counterReceipt(
                 $invoice,
                 $customer,
-                $this->moneyAccountOf($method, $data),
+                $moneyAccount,
                 $part['amount'],
                 $method,
                 $reference,
-                (string) ($data['trx_date'] ?? $invoice->trx_date?->toDateString() ?? now()->toDateString()),
+                $trxDate,
                 $part['mode'],
+                $plan !== null ? $this->emi->narrationOf($plan) : null,
             ));
 
             if ($charge !== null) {
@@ -685,6 +736,42 @@ final class PosService
             if ($mfsPayment !== null) {
                 $mfs->spend($mfsPayment, (int) $receipt->id);
             }
+
+            /*
+             * ⭐ কার্ডে কিস্তি — রসিদ পুরো অঙ্কে (উপরে), চার্জ আলাদা খরচ ভাউচারে, একই লেনদেনে ([[CounterEmiService::record()]]):
+             *   ব্যাংকের খাতে অঙ্ক − চার্জ, বিলের বাকি ০।
+             */
+            if ($plan !== null && $method !== null) {
+                $this->emi->record($invoice, $receipt, $plan, $method, $moneyAccount, $part['amount'], $trxDate);
+            }
+        }
+    }
+
+    /**
+     * ⛔ EMI-ভাগগুলোর যাচাই — বিলের খসড়া বসার আগে, যাতে থামলে কিছুই না বসে ([[CounterEmiService::planFor()]])।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function assertEmiParts(array $data): void
+    {
+        $payments = $data['payments'] ?? null;
+
+        if (! is_array($payments)) {
+            return;
+        }
+
+        foreach ($payments as $payment) {
+            if (! is_array($payment) || blank($payment['emi_plan_id'] ?? null)) {
+                continue;
+            }
+
+            $amount = $this->money($payment['amount'] ?? '0');
+
+            if (bccomp($amount, '0', 4) <= 0) {
+                continue;
+            }
+
+            $this->emi->planFor($this->paymentMethod($payment['payment_method_id'] ?? null), $payment['emi_plan_id'], $amount);
         }
     }
 
@@ -704,11 +791,13 @@ final class PosService
         ?string $reference,
         string $trxDate,
         ?int $transferModeId = null,
+        ?string $more = null,
     ): Voucher {
         // ⛔ খাত কোড ধরে, মানে ধরেই — না পেলে থামা ([[StandardChart::accountFor()]])
         $receivable = StandardChart::accountFor(StandardChart::RECEIVABLE);
 
-        $narration = __('sales::message.pos_narration', ['no' => $invoice->document_no]);
+        // ⓘ EMI হলে প্ল্যান আর মেয়াদ রসিদেই লেখা ("… · EMI: City Bank কার্ড · ১২ মাস")
+        $narration = __('sales::message.pos_narration', ['no' => $invoice->document_no]).($more !== null ? ' · '.$more : '');
 
         return $this->vouchers->create(
             [
@@ -966,7 +1055,7 @@ final class PosService
      * দেওয়ার কিছু নেই।
      *
      * @param  array<string, mixed>  $data
-     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed, mfs: mixed}>
+     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed, mfs: mixed, emi: ?EmiPlan}>
      */
     private function split(array $data, string $applied): array
     {
@@ -982,6 +1071,7 @@ final class PosService
                 'mode' => $this->transferMode($data['transfer_mode_id'] ?? null, $method, 'transfer_mode_id'),
                 'charge' => $data['card_charge_id'] ?? null,
                 'mfs' => $data['mfs_payment_id'] ?? null,
+                'emi' => null,
             ]];
         }
 
@@ -1006,6 +1096,8 @@ final class PosService
                 'mode' => $this->transferMode($payment['transfer_mode_id'] ?? null, $method, 'payments'),
                 'charge' => $payment['card_charge_id'] ?? null,
                 'mfs' => $payment['mfs_payment_id'] ?? null,
+                // ⓘ কার্ডে কিস্তি — যাচাই আগেই হয়েছে ([[assertEmiParts()]]); এখানে আবার, কারণ এখান থেকেই খাতায় যায়
+                'emi' => $this->emi->planFor($method, $payment['emi_plan_id'] ?? null, $amount),
             ];
 
             $paid = bcadd($paid, $amount, 4);
@@ -1045,8 +1137,8 @@ final class PosService
     /**
      * ফেরতটা নগদের ভাগ থেকে কেটে নেওয়া।
      *
-     * @param  list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed}>  $parts
-     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed}>
+     * @param  list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed, mfs: mixed, emi: ?EmiPlan}>  $parts
+     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed, emi: ?EmiPlan}>
      */
     private function takeChangeFromCash(array $parts, string $change): array
     {

@@ -205,4 +205,21 @@ return [
     'commission_bill_not_theirs' => ':no is not a posted bill of this dealer — commission only on the dealer\'s own posted bill.',
     'commission_bill_claimed' => ':no already has a commission claim (:claim) — one claim per bill.',
     'posted_not_a_draft_print' => ':no is posted — it cannot be printed as a draft; use the normal bill print.',
+    // ⭐ Returns by piece (11 Dec 2026, [[ReturnedPieces]])
+    'return_pieces_count' => ':product — :need coming back but :got numbers; give every piece\'s IMEI/serial.',
+    'return_piece_unknown' => ':no — no piece carries this number.',
+    'return_piece_other_product' => ':no — this piece is not the line\'s product.',
+    'return_piece_not_sold' => ':no — the piece is not sold (it is in stock or already came back).',
+    'return_piece_other_bill' => ':no — this piece was not sold on this bill; only the bill\'s pieces come back.',
+    'return_piece_twice' => ':no — the same number twice.',
+    'return_piece_moved_on' => ':no — after the return the piece went to stock/QC or was sold again; the return cannot be cancelled.',
+    'used_piece_price' => ':no — the used device is priced :price; to take less, use the discount box.',
+    'used_pieces_two_prices' => 'Used devices with different prices cannot share a line — put them on separate lines.',
+
+    // ⭐ Card instalments (EMI) — 12 Dec 2026
+    'emi_plan_unknown' => 'This EMI plan does not exist or is switched off.',
+    'emi_needs_card' => 'EMI is only on a bank card — ":method" cannot take instalments.',
+    'emi_cash' => 'Cash',
+    'emi_other_bank' => '":plan" belongs to another bank — choose a plan of the bank behind ":method".',
+    'emi_below_minimum' => '":plan" needs at least ৳:min; this part is ৳:amount.',
 ];

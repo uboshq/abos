@@ -37,6 +37,9 @@ class SalesReturnLine extends Model
 
         // ⭐ ফ্রি বা উপহারের মাল — ফ্রি ভাণ্ডারে ফেরে, শূন্য দামে (২৭ সেপ্টেম্বর ২০২৬)
         'free_qty',
+
+        // ⭐ কোন পিস ফিরল — IMEI/সিরিয়াল, বিলের সারিতে বেচা পিসই ([[ReturnedPieces]], ১১ ডিসেম্বর ২০২৬)
+        'serials',
     ];
 
     protected function casts(): array
@@ -49,6 +52,7 @@ class SalesReturnLine extends Model
             'tax' => 'decimal:4',
             'amount' => 'decimal:4',
             'to_hold' => 'boolean',
+            'serials' => 'array',
         ];
     }
 
