@@ -362,12 +362,6 @@ parameters:
 			path: app/Modules/Accounts/Models/Account.php
 
 		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/Accounts/Models/CostCenter.php
-
-		-
 			message: '#^Cannot call method format\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -572,18 +566,6 @@ parameters:
 			path: app/Modules/Hr/Models/Employee.php
 
 		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/Hr/Models/Employee.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/Hr/Models/LeaveType.php
-
-		-
 			message: '#^Cannot call method translatedFormat\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -592,12 +574,6 @@ parameters:
 		-
 			message: '#^PHPDoc tag @var for constant App\\Modules\\Hr\\Models\\SalaryHead\:\:FIXED with type list\<string\> is incompatible with value ''fixed''\.$#'
 			identifier: classConstant.phpDocType
-			count: 1
-			path: app/Modules/Hr/Models/SalaryHead.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
 			count: 1
 			path: app/Modules/Hr/Models/SalaryHead.php
 
@@ -672,18 +648,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Modules/Inventory/Models/StockTransferLine.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/Inventory/Models/StorageLocation.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/Inventory/Models/Warehouse.php
 
 		-
 			message: '#^Method App\\Modules\\Inventory\\Reports\\StockReports\:\:productName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
@@ -806,18 +770,6 @@ parameters:
 			path: app/Modules/MasterData/Models/Brand.php
 
 		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/Brand.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/Currency.php
-
-		-
 			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\Department\:\:\$code\.$#'
 			identifier: property.notFound
 			count: 2
@@ -832,12 +784,6 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\Department\:\:\$name_en\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Modules/MasterData/Models/Department.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
 			count: 1
 			path: app/Modules/MasterData/Models/Department.php
 
@@ -860,12 +806,6 @@ parameters:
 			path: app/Modules/MasterData/Models/Designation.php
 
 		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/Designation.php
-
-		-
 			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\EmploymentType\:\:\$code\.$#'
 			identifier: property.notFound
 			count: 2
@@ -884,12 +824,6 @@ parameters:
 			path: app/Modules/MasterData/Models/EmploymentType.php
 
 		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/EmploymentType.php
-
-		-
 			message: '#^Method App\\Modules\\MasterData\\Models\\Location\:\:gather\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Modules\\MasterData\\Models\\Location\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, \$this\(App\\Modules\\MasterData\\Models\\Location\)\>\.$#'
 			identifier: return.type
 			count: 1
@@ -900,36 +834,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Modules/MasterData/Models/Location.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/Location.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/PartyType.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/PaymentMethod.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/PaymentTerm.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/PriceList.php
 
 		-
 			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\ProductCategory\:\:\$code\.$#'
@@ -948,48 +852,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Modules/MasterData/Models/ProductCategory.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/ProductCategory.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/ReasonCode.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/Tax.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/TransferMode.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/Unit.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/Vehicle.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 1
-			path: app/Modules/MasterData/Models/VehicleType.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
