@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Engines\Sync;
 
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 
 /**
  * একটা রেকর্ড, ফোনে নামার পথে।
@@ -29,7 +29,7 @@ final class SyncRecord
         public readonly string $entityId,
         /** @var array<string, mixed> */
         public readonly array $payload,
-        public readonly Carbon $updatedAt,
+        public readonly CarbonInterface $updatedAt,
     ) {}
 
     /**

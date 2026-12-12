@@ -266,12 +266,6 @@ parameters:
 			path: app/Core/Support/ProcessBand.php
 
 		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/Api/SyncController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\AttachmentController\:\:document\(\) should return Illuminate\\Database\\Eloquent\\Model but returns App\\Core\\Contracts\\Drillable\.$#'
 			identifier: return.type
 			count: 1
@@ -296,12 +290,6 @@ parameters:
 			path: app/Models/User.php
 
 		-
-			message: '#^Parameter \$when of class App\\Core\\Dashboard\\Happening constructor expects Illuminate\\Support\\Carbon, Carbon\\Carbon\|null given\.$#'
-			identifier: argument.type
-			count: 3
-			path: app/Modules/Accounts/Dashboard/AccountsActivity.php
-
-		-
 			message: '#^Offset ''module'' on array\{type\: string, default\: mixed, module\: string, group\: string, label\: string, holds\: string\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -324,18 +312,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Modules/Accounts/Models/Account.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Accounts/Models/DepreciationEntry.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Accounts/Models/LoanInstalment.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:pending\(\)\.$#'
@@ -392,12 +368,6 @@ parameters:
 			path: app/Modules/Customer/Models/Customer.php
 
 		-
-			message: '#^Parameter \$updatedAt of class App\\Core\\Engines\\Sync\\SyncRecord constructor expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/Customer/Sync/CustomerSync.php
-
-		-
 			message: '#^Access to an undefined property App\\Modules\\Finance\\Models\\CapitalEntry\:\:\$total\.$#'
 			identifier: property.notFound
 			count: 2
@@ -426,18 +396,6 @@ parameters:
 			identifier: classConstant.phpDocType
 			count: 1
 			path: app/Modules/Hr/Models/SalaryHead.php
-
-		-
-			message: '#^Parameter \$updatedAt of class App\\Core\\Engines\\Sync\\SyncRecord constructor expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/Hr/Sync/AttendanceSync.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Hr/Sync/AttendanceSync.php
 
 		-
 			message: '#^Parameter \$lines of class App\\Core\\Engines\\Print\\PrintableDocument constructor expects list\<array\{name\: string, qty\: string, unit\: string, rate\: string, amount\: string\}\>, array\<int, array\{name\: string, qty\: string, unit\: mixed\}\> given\.$#'
@@ -492,12 +450,6 @@ parameters:
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: app/Modules/Inventory/Services/ProductService.php
-
-		-
-			message: '#^Parameter \$updatedAt of class App\\Core\\Engines\\Sync\\SyncRecord constructor expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/Inventory/Sync/ProductSync.php
 
 		-
 			message: '#^Access to an undefined property App\\Modules\\Inventory\\Models\\StockMovement\:\:\$floor\.$#'
@@ -620,18 +572,6 @@ parameters:
 			path: app/Modules/Sales/Auth/CustomerProvider.php
 
 		-
-			message: '#^Parameter \$when of class App\\Core\\Dashboard\\Happening constructor expects Illuminate\\Support\\Carbon, Carbon\\Carbon\|null given\.$#'
-			identifier: argument.type
-			count: 3
-			path: app/Modules/Sales/Dashboard/SalesActivity.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Events/InvoiceConfirmed.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$running_balance\.$#'
 			identifier: property.notFound
 			count: 1
@@ -640,12 +580,6 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,App\\Modules\\Sales\\Models\\SalesInvoice\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
-			count: 1
-			path: app/Modules/Sales/Http/Controllers/PosController.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Modules/Sales/Http/Controllers/PosController.php
 
@@ -714,30 +648,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Modules/Sales/Services/ShiftService.php
-
-		-
-			message: '#^Parameter \$updatedAt of class App\\Core\\Engines\\Sync\\SyncRecord constructor expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/Sales/Sync/CollectionSync.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Sync/CollectionSync.php
-
-		-
-			message: '#^Parameter \$updatedAt of class App\\Core\\Engines\\Sync\\SyncRecord constructor expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Modules/Sales/Sync/SalesOrderSync.php
-
-		-
-			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Modules/Sales/Sync/SalesOrderSync.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$running_balance\.$#'
