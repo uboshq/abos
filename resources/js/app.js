@@ -9,6 +9,7 @@ import { abosDate } from './date.js'
 import { followTheDevice } from './theme.js'
 import { listKeys } from './list-keys.js'
 import { approvalKeys } from './approval-keys.js'
+import { dayPopupKeys } from './day-popup.js'
 import { barStays } from './abos-bar-stays.js'
 import { inboxBoard } from './inbox-board.js'
 import { posOpen } from './pos-open.js'
@@ -196,6 +197,7 @@ listKeys()
 
 // ⭐ অনুমোদনের ← → A S R আর পপ-আপের ফোকাস — দফা ২০ ([[approval-keys.js]])
 approvalKeys()
+dayPopupKeys()
 
 // ⭐ the approval inbox board — rose, navy, blue only; no board on the page = nothing wired ([[inbox-board.js]])
 inboxBoard()
