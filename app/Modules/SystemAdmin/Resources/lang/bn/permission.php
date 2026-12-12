@@ -164,6 +164,8 @@ return [
         'sales.delivery' => 'ডেলিভারি',
         'sales.gate_pass' => 'গেট পাস',
         'sales.customer_target' => 'গ্রাহকের মাসিক লক্ষ্য',
+        // ⓘ কাউন্টারের শিফট — sales.shift.supervise / open_alone (POS ধাপ ২, ৪ ডিসেম্বর ২০২৬)
+        'sales.shift' => 'কাউন্টারের শিফট',
         'sales.margin' => 'মার্জিন',
         // ⓘ ডেলিভারি খরচের রিপোর্ট — sales.delivery_cost.report (২১ নভেম্বর ২০২৬)
         'sales.delivery_cost' => 'ডেলিভারি খরচ',
@@ -198,6 +200,8 @@ return [
         'party_auto' => 'পার্টিকে নিজে থেকে পাঠানো সাজানো',
         'sms_gateway' => 'অফিসের SMS ফোন',
         'use' => 'ব্যবহার',
+        'supervise' => 'তত্ত্বাবধান (অন্যের শিফটে ড্রয়ারের টাকা দেওয়া)',
+        'open_alone' => 'নিজে নিজের পিনে খোলা',
         'view' => 'দেখা',
         'create' => 'তৈরি',
         'update' => 'সম্পাদনা',

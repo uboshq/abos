@@ -86,6 +86,8 @@ trait BelongsToCompany
      *
      * নামটা লম্বা ও অস্বস্তিকর রাখা হয়েছে ইচ্ছাকৃতভাবে: কোড রিভিউতে চোখে পড়া
      * দরকার, আর অভ্যাসবশত ব্যবহার হওয়া উচিত নয়।
+     *
+     * @return Builder<static>
      */
     public static function acrossAllCompanies(): Builder
     {

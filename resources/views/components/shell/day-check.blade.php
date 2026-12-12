@@ -217,37 +217,5 @@
             </div>
         </section>
     </dialog>
-    {{-- ⓘ Esc → পপআপ সরে যায়, ফোকাস নড়ে না (অন্য কেউ Esc আগেই ধরে থাকলে — মেনু বন্ধ ইত্যাদি — `defaultPrevented`, তখন নয়)।
-         ফোকাস পপআপের ভিতরেই থাকলে পাতার মূল অংশে ফেরে, হারিয়ে যায় না। স্ক্রিপ্ট না চললে পপআপ আগের মতোই, ফর্মগুলো কাজ করে। --}}
-    <script @nonce>
-        (() => {
-            document.addEventListener('keydown', (event) => {
-                if (event.key !== 'Escape' || event.defaultPrevented) { return; }
-                const popup = document.querySelector('dialog[data-day-popup]');
-                if (! popup || ! popup.open) { return; }
-                const inside = popup.contains(document.activeElement);
-                popup.close();
-                popup.hidden = true;
-                if (inside) {
-                    const main = document.getElementById('main') || document.body;
-                    if (! main.hasAttribute('tabindex')) { main.setAttribute('tabindex', '-1'); }
-                    main.focus({ preventScroll: true });
-                }
-            });
-            // ⭐ কীবোর্ডে Tab করে পপআপের নিচে ঢাকা কোনো লিংক/বোতামে গেলে পপআপ নিজেই সরে যায় — ফোকাস যেখানে গেছে সেখানেই থাকে
-            //   (WCAG 2.4.11; demo ৩৭৫px-এ KPI লিংকগুলো পুরো ঢাকা পড়ত, Abos team smoke ১০ ডিসেম্বর ২০২৬)। কেবল এই পাতার জন্য, Esc-এর মতো।
-            document.addEventListener('focusin', (event) => {
-                const popup = document.querySelector('dialog[data-day-popup]');
-                if (! popup || ! popup.open || popup.contains(event.target)) { return; }
-                const card = popup.querySelector(':scope > section');
-                if (! card || ! event.target.getBoundingClientRect) { return; }
-                const a = card.getBoundingClientRect();
-                const b = event.target.getBoundingClientRect();
-                const overlaps = b.right > a.left && b.left < a.right && b.bottom > a.top && b.top < a.bottom;
-                if (! overlaps) { return; }
-                popup.close();
-                popup.hidden = true;
-            });
-        })();
-    </script>
+    {{-- ⓘ Esc আর ঢাকা-পড়া ফোকাসে পপআপ সরে — [[day-popup.js]] (ইনলাইন স্ক্রিপ্ট নয়: কাউন্টারের পাতায় ওটা চলে না) --}}
 @endif

@@ -34,7 +34,7 @@ use Illuminate\Validation\ValidationException;
 final class EntryPayload
 {
     /**
-     * @param  array<string, mixed>  $in
+     * @param  array<array-key, mixed>  $in  বাইরের লেখা (JSON) — ভেতরে যাচাই হয়
      * @param  int|null  $onlyDistributor  বাইরের চাবি একটা ডিস্ট্রিবিউটরের হলে — অন্যেরটা "নেই"
      * @param  ApiKey|null  $key  বাইরের চাবি — থাকলে তাদের কোড মেলানো তালিকাতেও খোঁজা হয়
      * @return array<string, mixed> [[EntryService::save()]]-এর তথ্য
@@ -125,7 +125,7 @@ final class EntryPayload
             }
             $product = $this->product($l, $i);
             // ⓘ "কেবল এই ব্র্যান্ড" — ডিপো অন্য কোম্পানির মালও বেচে; সেই খাতা এই চাবিতে আসার কথা নয়
-            if ($product !== null && ! empty($key?->brand_ids) && ! in_array((int) $product->brand_id, array_map('intval', (array) $key->brand_ids), true)) {
+            if ($product !== null && ! empty($key->brand_ids) && ! in_array((int) $product->brand_id, array_map('intval', (array) $key->brand_ids), true)) {
                 throw ValidationException::withMessages(["lines.{$i}.product" => __('sales_intel::connect.brand_not_allowed', ['code' => $product->code])]);
             }
             if ($product === null || $distributor === null) {
@@ -133,7 +133,7 @@ final class EntryPayload
             }
             $lines[] = [
                 'product_id' => $product->id,
-                'outlet_id' => isset($l['outlet_id']) ? (Outlet::query()->where('distributor_id', $distributor->id)->find((int) $l['outlet_id'])?->id
+                'outlet_id' => isset($l['outlet_id']) ? (Outlet::query()->where('distributor_id', $distributor->id)->find((int) $l['outlet_id'])->id
                     ?? throw ValidationException::withMessages(["lines.{$i}.outlet_id" => __('sales_intel::connect.not_found', ['what' => 'outlet'])])) : null,
                 'qty' => (string) $l['qty'],
                 'qty_returned' => (string) ($l['qty_returned'] ?? '0'),
@@ -144,9 +144,7 @@ final class EntryPayload
             ];
         }
 
-        if ($this->missing !== []) {
-            throw new CodesNotMapped(array_values($this->missing));
-        }
+        $this->stopIfCodesAreMissing();
         // ⓘ এখানে এলে সব চেনা — উপরের `continue`/null কেবল অচেনা থাকাকালীন
         assert($distributor !== null);
 
@@ -220,9 +218,7 @@ final class EntryPayload
             }
         }
 
-        if ($this->missing !== []) {
-            throw new CodesNotMapped(array_values($this->missing));
-        }
+        $this->stopIfCodesAreMissing();
         assert($distributor !== null);
 
         return ['distributor_id' => (int) $distributor->id, 'as_of' => (string) $in['as_of'], 'lines' => $lines];
@@ -233,6 +229,18 @@ final class EntryPayload
 
     /** @var array<string, array{kind: string, code: string, name: ?string, phone: ?string, barcode: ?string}> চেনা হয়নি এমন কোড, kind:code ধরে একবার */
     private array $missing = [];
+
+    /**
+     * ⓘ অচেনা কোড জমে [[unknown()]]-এ, পুরো লেখা পড়ার পরে একবারে থামা — যাতে ডিপো এক দফায় সব অচেনা কোড দেখে।
+     *
+     * @throws CodesNotMapped
+     */
+    private function stopIfCodesAreMissing(): void
+    {
+        if ($this->missing !== []) {
+            throw new CodesNotMapped(array_values($this->missing));
+        }
+    }
 
     /**
      * id দিলে কেবল আমাদের id (বাইরের দরজা id জানে না — আমাদের নিজের পর্দার জন্য)। কোড দিলে আগে আমাদের কোড,

@@ -137,6 +137,8 @@ return [
         'sales.delivery' => 'Delivery',
         'sales.gate_pass' => 'Gate pass',
         'sales.customer_target' => 'Customer monthly targets',
+        // ⓘ Counter shifts — sales.shift.supervise / open_alone (POS step 2, 4 Dec 2026)
+        'sales.shift' => 'Counter shifts',
         'sales.margin' => 'Margin',
         // ⓘ Delivery cost report — sales.delivery_cost.report (21 Nov 2026)
         'sales.delivery_cost' => 'Delivery cost',
@@ -171,6 +173,8 @@ return [
         'party_auto' => 'Set up automatic party messages',
         'sms_gateway' => 'Office SMS phone',
         'use' => 'Use',
+        'supervise' => 'Supervise (hand over drawer cash on another shift)',
+        'open_alone' => 'Open alone with own PIN',
         'view' => 'View',
         'create' => 'Create',
         'update' => 'Edit',

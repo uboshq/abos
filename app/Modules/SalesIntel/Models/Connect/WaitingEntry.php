@@ -34,11 +34,13 @@ class WaitingEntry extends Model
         return ['entry_date' => 'date', 'payload' => 'array', 'missing' => 'array', 'settled_at' => 'datetime'];
     }
 
+    /** @return BelongsTo<ApiKey, $this> */
     public function key(): BelongsTo
     {
         return $this->belongsTo(ApiKey::class, 'api_key_id');
     }
 
+    /** @return BelongsTo<Entry, $this> */
     public function entry(): BelongsTo
     {
         return $this->belongsTo(Entry::class);

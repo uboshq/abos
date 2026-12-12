@@ -57,7 +57,7 @@ final class TheConnectionHubShowsEveryPathTest extends TestCase
         return $key;
     }
 
-    private function call(ApiKey $key, int $status, ?string $at = null): void
+    private function logCall(ApiKey $key, int $status, ?string $at = null): void
     {
         $c = ApiCall::query()->create(['api_key_id' => $key->id, 'method' => 'POST', 'path' => '/ext/entries', 'status' => $status, 'error' => $status >= 400 ? 'future date' : null]);
         if ($at !== null) {
@@ -75,10 +75,10 @@ final class TheConnectionHubShowsEveryPathTest extends TestCase
         $gone->forceFill(['revoked_at' => now()])->save();
         $this->key('Sandbox', ['is_test' => true]);
 
-        $this->call($city, 201);
-        $this->call($city, 202);
-        $this->call($city, 422);
-        $this->call($city, 201, now()->subDay()->toDateTimeString());
+        $this->logCall($city, 201);
+        $this->logCall($city, 202);
+        $this->logCall($city, 422);
+        $this->logCall($city, 201, now()->subDay()->toDateTimeString());
 
         $page = $this->get(route('sales_intel.connect.hub'))->assertOk();
         $page->assertSee('City ERP')->assertSee('Rahman ABOS')->assertSee('Meghna ERP')->assertSee('Old ERP')->assertDontSee('Sandbox');

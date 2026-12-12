@@ -145,7 +145,7 @@ final class CodeSheet
         $n = 1;
         while (($cells = fgetcsv($fh, null, ',', '"', '')) !== false) {
             $n++;
-            if ($cells === [null] || $cells === []) {
+            if ($cells === [null]) {
                 continue;
             }
             if (count($out) >= self::MAX_ROWS) {

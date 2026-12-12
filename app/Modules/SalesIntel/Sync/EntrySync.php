@@ -44,12 +44,12 @@ final class EntrySync implements SyncsToDevices
         return 'SalesIntelEntry';
     }
 
-    public static function requiredPermission(): ?string
+    public static function requiredPermission(): string
     {
         return 'sales_intel.entry.create';
     }
 
-    public static function requiredPushPermission(): ?string
+    public static function requiredPushPermission(): string
     {
         return 'sales_intel.entry.create';
     }

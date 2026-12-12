@@ -148,7 +148,7 @@ class TheDayGoesToTheCompany
         foreach ($bill->lines as $l) {
             $pid = (int) $l->getAttribute('product_id');
             if (! isset($codes[$pid])) {
-                $missing[] = (string) ($l->product?->code ?? $pid);
+                $missing[] = (string) ($l->product->code ?? $pid);
 
                 continue;
             }
