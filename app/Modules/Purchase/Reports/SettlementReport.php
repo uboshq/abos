@@ -15,7 +15,7 @@ use App\Modules\Sales\Models\SalesReturn;
 use App\Modules\Sales\Reports\LineNetSale;
 use App\Modules\Supplier\Models\Supplier;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Database\Query\Expression;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Support\Facades\DB;
 
 /**
