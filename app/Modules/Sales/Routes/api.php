@@ -7,6 +7,7 @@ use App\Http\Middleware\RefuseModulesOffOnThePhone;
 use App\Http\Middleware\ResolveCompanyContext;
 use App\Modules\Sales\Http\Controllers\CardTerminalCallbackController;
 use App\Modules\Sales\Http\Controllers\DepositRequestController;
+use App\Modules\Sales\Http\Controllers\MfsGatewayCallbackController;
 use App\Modules\Sales\Http\Controllers\OrderStandingController;
 use App\Modules\Sales\Http\Controllers\QrScanController;
 use App\Modules\Sales\Http\Controllers\SaleTrackingController;
@@ -158,4 +159,15 @@ Route::prefix('v1/card-terminals/{company}/{terminal}')
     ->group(function (): void {
         Route::get('/next', [CardTerminalCallbackController::class, 'next'])->name('api.card-terminals.next');
         Route::post('/result', [CardTerminalCallbackController::class, 'report'])->name('api.card-terminals.result');
+    });
+
+/*
+ * ⭐ বিকাশ/নগদের ফেরত-খবরের দরজা — লগইন নেই, পাহারা পথের চাবির সইয়ে (১২ ডিসেম্বর ২০২৬; [[MfsPaymentService]])।
+ * ⓘ `/api/v1/mfs-gateways/{কোম্পানির public_id}/{পথের public_id}/result`
+ */
+Route::prefix('v1/mfs-gateways/{company}/{gateway}')
+    ->middleware('throttle:120,1')
+    ->whereUuid(['company', 'gateway'])
+    ->group(function (): void {
+        Route::post('/result', [MfsGatewayCallbackController::class, 'report'])->name('api.mfs-gateways.result');
     });

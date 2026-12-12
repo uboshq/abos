@@ -642,6 +642,28 @@ final class PosService
                 $part['mode'] = $card;
             }
 
+            /*
+             * ⭐ বিকাশ/নগদের চেকআউট (১২ ডিসেম্বর ২০২৬) — কার্ডের একই ছাঁচ: পরিশোধিত, খরচ না হওয়া, চালু পথের, ঠিক এই ভাগের অঙ্কে;
+             *   রেফারেন্স = প্রদানকারীর TrxID, পথ = পে-বিল ([[MfsPaymentService::claim()]])।
+             * ⛔ যে MFS হিসাবে জোড়া পথ বাঁধা, সেখানে পে-বিলের টাকা পরিশোধ ছাড়া নয় — হাতে লেখা TrxID প্রদানকারী দেখেনি।
+             */
+            $mfs = app(MfsPaymentService::class);
+            $mfsPayment = null;
+
+            $payBill = $mfs->payBillModeId();
+
+            if (filled($part['mfs']) || ($part['mode'] !== null && $part['mode'] === $payBill && $mfs->requiresPayment($method))) {
+                if (! filled($part['mfs'])) {
+                    throw ValidationException::withMessages(['payments' => __('sales::mfs_gateway.payment_required', [
+                        'method' => $method?->name() ?? '',
+                    ])]);
+                }
+
+                $mfsPayment = $mfs->claim($part['mfs'], $method, $part['amount']);
+                $part['reference'] = $mfsPayment->provider_trx_id;
+                $part['mode'] = $payBill;
+            }
+
             // ⓘ নম্বরের প্রশ্ন আগে, খাতের পরে — আগের আদায়ের পথের একই ক্রম (কোন ঘরে ত্রুটি আগে দেখায়)
             $reference = $this->reference($method, $part['reference']);
 
@@ -658,6 +680,10 @@ final class PosService
 
             if ($charge !== null) {
                 $cards->spend($charge, (int) $receipt->id);
+            }
+
+            if ($mfsPayment !== null) {
+                $mfs->spend($mfsPayment, (int) $receipt->id);
             }
         }
     }
@@ -940,7 +966,7 @@ final class PosService
      * দেওয়ার কিছু নেই।
      *
      * @param  array<string, mixed>  $data
-     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed}>
+     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed, mfs: mixed}>
      */
     private function split(array $data, string $applied): array
     {
@@ -955,6 +981,7 @@ final class PosService
                 'reference' => $data['reference'] ?? null,
                 'mode' => $this->transferMode($data['transfer_mode_id'] ?? null, $method, 'transfer_mode_id'),
                 'charge' => $data['card_charge_id'] ?? null,
+                'mfs' => $data['mfs_payment_id'] ?? null,
             ]];
         }
 
@@ -978,6 +1005,7 @@ final class PosService
                 'reference' => $payment['reference'] ?? null,
                 'mode' => $this->transferMode($payment['transfer_mode_id'] ?? null, $method, 'payments'),
                 'charge' => $payment['card_charge_id'] ?? null,
+                'mfs' => $payment['mfs_payment_id'] ?? null,
             ];
 
             $paid = bcadd($paid, $amount, 4);

@@ -97,6 +97,15 @@ Route::middleware('auth')->prefix('sales')->group(function () {
             ->whereUuid('charge')->middleware('throttle:30,1,pos-card-charge')->name('card_charge.by_hand');
         Route::post('/card-charge/{charge}/cancel', [\App\Modules\Sales\Http\Controllers\CardChargeController::class, 'cancel'])
             ->whereUuid('charge')->middleware('throttle:30,1,pos-card-charge')->name('card_charge.cancel');
+        // ⭐ বিকাশ/নগদের চেকআউট — অঙ্ক সার্ভারের, TrxID প্রদানকারীর বা (জোড়া না থাকলে) হাতে, বাতিল (১২ ডিসেম্বর ২০২৬)
+        Route::post('/mfs-payment', [\App\Modules\Sales\Http\Controllers\MfsPaymentController::class, 'start'])
+            ->middleware('throttle:30,1,pos-mfs-payment')->name('mfs_payment.start');
+        Route::get('/mfs-payment/{payment}', [\App\Modules\Sales\Http\Controllers\MfsPaymentController::class, 'show'])
+            ->whereUuid('payment')->middleware('throttle:120,1,pos-mfs-payment-show')->name('mfs_payment.show');
+        Route::post('/mfs-payment/{payment}/by-hand', [\App\Modules\Sales\Http\Controllers\MfsPaymentController::class, 'byHand'])
+            ->whereUuid('payment')->middleware('throttle:30,1,pos-mfs-payment')->name('mfs_payment.by_hand');
+        Route::post('/mfs-payment/{payment}/cancel', [\App\Modules\Sales\Http\Controllers\MfsPaymentController::class, 'cancel'])
+            ->whereUuid('payment')->middleware('throttle:30,1,pos-mfs-payment')->name('mfs_payment.cancel');
 
         /*
          * কাউন্টারে ধরে রাখা বিল — ক্রেতা টাকা আনতে গেছেন।
