@@ -683,6 +683,7 @@ return [
 
     'peek' => [
         'open_full' => 'Open the full page',
+        'new_tab' => 'Open in a new tab',
         'close' => 'Close',
         'loading' => 'Loading…',
         'failed' => 'This could not be shown here — use the link above to open the full page.',

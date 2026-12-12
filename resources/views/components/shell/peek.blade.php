@@ -23,7 +23,11 @@
     ⚠️ একটা Tailwind শ্রেণি বান্ডলে না থাকলে প্যানেলটা নীরবে ভেঙে যেত —
     [[command-center]]-এ ঠিক এই কারণেই একই সিদ্ধান্ত।
 --}}
+{{-- ⭐ Managio: পিক ডান দিক থেকে স্লাইড করে আসে, পুরো উচ্চতায়, পাশে তালিকা দেখা যায় — মালিকের ok করা নমুনা ২, পর্দা ৩খ
+     (১২ ডিসেম্বর ২০২৬; সাপ্লায়ার/কাস্টমারের লেনদেন তালিকা না ছেড়ে)। ⓘ ABOS/আদিতে আগের মতোই মাঝখানের পপআপ। --}}
+@php($peekSide = config('abos.edition') === 'managio')
 <div x-data="peek"
+     @if ($peekSide) data-peek-side @endif
      x-show="open"
      x-cloak
      role="dialog"
@@ -31,21 +35,27 @@
      x-bind:aria-label="title"
      @keydown.escape.window="close()"
      @click.self="close()"
-     style="position:fixed;inset:0;z-index:60;display:flex;justify-content:center;
-            align-items:flex-start;padding:6vh 16px 16px;background:color-mix(in srgb, black 45%, transparent)">
+     style="position:fixed;inset:0;z-index:60;display:flex;background:color-mix(in srgb, black 45%, transparent);
+            {{ $peekSide ? 'justify-content:flex-end;align-items:stretch;padding:0' : 'justify-content:center;align-items:flex-start;padding:6vh 16px 16px' }}">
 
     <div x-ref="panel"
          tabindex="-1"
-         class="w-full max-w-(--spacing-content-max) rounded-(--radius-field)
-                bg-(--color-surface-app) shadow-lg"
-         style="max-height:calc(88 * var(--fit-vh, 1vh));display:flex;flex-direction:column;outline:none">
+         class="w-full bg-(--color-surface-app) shadow-lg {{ $peekSide ? '' : 'max-w-(--spacing-content-max) rounded-(--radius-field)' }}"
+         style="display:flex;flex-direction:column;outline:none;{{ $peekSide ? 'max-width:min(1040px, 92vw);height:100%' : 'max-height:calc(88 * var(--fit-vh, 1vh))' }}">
 
         {{-- ⓘ ডকুমেন্টের নিজের শিরোনাম এখানে বসে না — ওটা ভিতরের পাতার
              কাজ, আর দুই জায়গায় লিখলে একদিন দুইটা আলাদা কথা বলত। --}}
         <div class="flex items-center justify-between gap-3 border-b border-(--color-border) px-4 py-2">
-            <a x-bind:href="url" class="text-xs text-(--color-link) underline underline-offset-2">
-                {{ __('core.peek.open_full') }}
-            </a>
+            <span class="flex items-center gap-4">
+                <a x-bind:href="url" class="text-xs text-(--color-link) underline underline-offset-2">
+                    {{ __('core.peek.open_full') }}
+                </a>
+                @if ($peekSide)
+                    {{-- ⓘ নমুনার "নতুন ট্যাবে" — তালিকা এখানে থাকে, পাতাটা পাশের ট্যাবে --}}
+                    <a x-bind:href="url" target="_blank" rel="noopener" data-peek-new-tab
+                       class="text-xs text-(--color-link) underline underline-offset-2">{{ __('core.peek.new_tab') }}</a>
+                @endif
+            </span>
 
             <button type="button" @click="close()"
                     class="text-xs text-(--color-ink-muted) underline underline-offset-2">
