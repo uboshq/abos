@@ -8,6 +8,7 @@ use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Support\Actor;
 use App\Modules\Inventory\Models\Batch;
+use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\RmaCase;
 use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Models\Warehouse;
@@ -170,7 +171,8 @@ final class RmaService
             }
 
             $warehouse = Warehouse::query()->findOrFail($locked->warehouse_id);
-            $product = $locked->product()->firstOrFail();
+            // ⓘ পণ্য নিজের মডেলে — সম্পর্ক ধরে আনলে PHPStan L5 "Model given" দেখত (StockService::move() Product চায়; poswar2 L5, 12 Dec 2026)
+            $product = Product::query()->findOrFail($locked->product_id);
 
             // ⓘ আগে পুরনোটা ঢোকে, তারপর নতুনটা বেরোয় — একই পণ্য, একই গুদাম: পরিমাণ আর দাম অপরিবর্তিত
             $this->stock->move($product, $warehouse, self::SOURCE, $locked->id, floor: '1', date: $date,
