@@ -66,12 +66,15 @@ class TheRetailSettingsKeepTheCounterDevicesTest extends TestCase
         $html = (string) $this->actingAs($this->person(['pos.view', 'pos.settings.manage']))
             ->get(route('pos.settings'))->assertOk()->getContent();
 
-        foreach (['receipt', 'drawer', 'scale', 'more'] as $section) {
+        foreach (['receipt', 'labels', 'drawer', 'scale', 'more'] as $section) {
             $this->assertStringContainsString('data-retail-settings-section="'.$section.'"', $html);
         }
-        foreach (['labels', 'ecr', 'display'] as $device) {
+        foreach (['ecr', 'display'] as $device) {
             $this->assertStringContainsString('data-retail-settings-planned="'.$device.'"', $html);
         }
+        // ⓘ লেবেল প্রিন্টার তৈরি (১২ ডিসেম্বর ২০২৬) — "আসছে" নয়, আসল ঘর
+        $this->assertStringNotContainsString('data-retail-settings-planned="labels"', $html);
+        $this->assertMatchesRegularExpression('/type="checkbox"[^>]*name="settings\[pos\.label\.price\]"/', $html);
         // ⓘ ডিফল্ট 80mm — আগে কাউন্টার যা ধরে নিত, সেটাই
         $this->assertMatchesRegularExpression('/<option value="80mm"\s+selected/', $html);
         $this->assertStringContainsString('name="settings[pos.scale.prefix]"', $html);
@@ -99,6 +102,37 @@ class TheRetailSettingsKeepTheCounterDevicesTest extends TestCase
         $this->actingAs($keeper)->put(route('pos.settings.update'), ['settings' => ['pos.receipt.paper' => 'a3']]);
         $settings->flush();
         $this->assertSame('58mm', (string) $settings->get('pos.receipt.paper'));
+    }
+
+    /** ⭐ লেবেলের পাতা দোকানের বাছা কাগজ আর "দামসহ" আগে থেকে নিয়ে খোলে; টিক তুলে দিলে "না" বসে */
+    public function test_the_label_page_opens_with_the_shops_paper_and_price_choice(): void
+    {
+        $keeper = $this->person(['pos.view', 'pos.settings.manage', 'inventory.product.view']);
+        $settings = app(SettingsService::class);
+
+        // ⓘ আগে: A4, দাম ছাড়া — আগের লেবেল পাতা যেমন ছিল
+        $before = (string) $this->actingAs($keeper)->get(route('inventory.label.index'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<option value="a4"\s+selected/', $before);
+        $this->assertDoesNotMatchRegularExpression('/name="price" value="1"[^>]*checked/', $before);
+
+        $this->actingAs($keeper)->put(route('pos.settings.update'), ['settings' => [
+            'pos.label.paper' => '58mm', 'pos.label.price' => '1',
+        ]])->assertRedirect(route('pos.settings'));
+        $settings->flush();
+
+        $after = (string) $this->actingAs($keeper)->get(route('inventory.label.index'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<option value="58mm"\s+selected/', $after);
+        $this->assertMatchesRegularExpression('/name="price" value="1"[^>]*checked/', $after);
+
+        // ⓘ টিক না দিয়ে সংরক্ষণ = "দাম ছাড়া"
+        $this->actingAs($keeper)->put(route('pos.settings.update'), ['settings' => ['pos.label.paper' => '58mm']]);
+        $settings->flush();
+        $this->assertFalse((bool) $settings->get('pos.label.price'));
+
+        // ⛔ লেবেলের কাগজে A5 নেই — "যা ছিল তাই থাক"
+        $this->actingAs($keeper)->put(route('pos.settings.update'), ['settings' => ['pos.label.paper' => 'a5']]);
+        $settings->flush();
+        $this->assertSame('58mm', (string) $settings->get('pos.label.paper'));
     }
 
     public function test_the_system_settings_page_neither_shows_nor_changes_a_pos_setting(): void

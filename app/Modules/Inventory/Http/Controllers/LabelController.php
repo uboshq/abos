@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Http\Controllers;
 use App\Core\Engines\Print\PaperSize;
 use App\Core\Engines\Print\PrintEngine;
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\SettingsService;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Http\Request;
@@ -36,6 +37,7 @@ class LabelController extends Controller implements HasMiddleware
     public function __construct(
         private readonly PrintEngine $print,
         private readonly MenuBuilder $menu,
+        private readonly SettingsService $settings,
     ) {}
 
     public static function middleware(): array
@@ -76,7 +78,20 @@ class LabelController extends Controller implements HasMiddleware
         return view('inventory::label.index', [
             'menu' => $this->menu->forUser($request->user()),
             'products' => Product::query()->soldInViewedBranch()->active()->with('unit')->orderBy('name_en')->get(),
+            'defaultPaper' => $this->defaultPaper(),
+            'defaultPrice' => (bool) $this->settings->get('pos.label.price', false),
         ]);
+    }
+
+    /**
+     * ⭐ দোকানের বাছা লেবেলের কাগজ — রিটেইল সেটিং (POS › সেটিং › বারকোড লেবেল; মালিক, ১২ ডিসেম্বর ২০২৬)।
+     * ⓘ POS মডিউল বন্ধ বা ঘর না থাকলে আগের মতো A4 — `get()`-এর দ্বিতীয় মানে অচেনা চাবি থামে না।
+     */
+    private function defaultPaper(): string
+    {
+        $paper = (string) $this->settings->get('pos.label.paper', PaperSize::A4);
+
+        return in_array($paper, PaperSize::all(), true) ? $paper : PaperSize::A4;
     }
 
     public function print(Request $request): Response
@@ -113,7 +128,7 @@ class LabelController extends Controller implements HasMiddleware
 
         $paper = in_array($data['paper'] ?? '', PaperSize::all(), true)
             ? $data['paper']
-            : PaperSize::A4;
+            : $this->defaultPaper();
 
         $labels = $this->labelsFor($data['products'], $copies, $withPrice);
 

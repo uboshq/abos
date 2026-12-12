@@ -31,10 +31,10 @@
                                  '80mm' => __('core.print.paper.80_mm'),
                                  '58mm' => __('core.print.paper.58_mm'),
                              ]"
-                             selected="a4" />
+                             :selected="$defaultPaper" />
 
                 <label class="flex min-h-(--spacing-touch) items-center gap-2 self-end text-sm">
-                    <input type="checkbox" name="price" value="1" class="size-4">
+                    <input type="checkbox" name="price" value="1" class="size-4" @checked($defaultPrice)>
                     {{ __('inventory::label.with_price') }}
                 </label>
             </div>

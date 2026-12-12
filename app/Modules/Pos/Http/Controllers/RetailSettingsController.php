@@ -29,12 +29,13 @@ final class RetailSettingsController implements HasMiddleware
     /** ভাগ => তার ঘরগুলো (নমুনার ক্রমে) */
     public const SECTIONS = [
         'receipt' => ['pos.receipt.paper'],
+        'labels' => ['pos.label.paper', 'pos.label.price'],
         'drawer' => ['pos.drawer.port', 'pos.drawer.baud', 'pos.shift.drawer_limit', 'pos.shift.difference_limit'],
         'scale' => ['pos.scale.port', 'pos.scale.baud', 'pos.scale.prefix', 'pos.scale.code_digits', 'pos.scale.value', 'pos.scale.decimals'],
     ];
 
     /** ⓘ তৈরি হয়নি — কেবল নাম আর "আসছে" */
-    public const PLANNED = ['labels', 'ecr', 'display'];
+    public const PLANNED = ['ecr', 'display'];
 
     public function __construct(
         private readonly MenuBuilder $menu,
@@ -110,7 +111,7 @@ final class RetailSettingsController implements HasMiddleware
         foreach ($options as $value) {
             $out[$value] = match (true) {
                 $prefix !== null => __($prefix.$value),
-                ($definition['key'] ?? null) === 'pos.receipt.paper' => PaperSize::of($value)->label(),
+                in_array($definition['key'] ?? null, ['pos.receipt.paper', 'pos.label.paper'], true) => PaperSize::of($value)->label(),
                 default => $value,
             };
         }

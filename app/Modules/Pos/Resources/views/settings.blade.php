@@ -35,7 +35,11 @@
                         @foreach ($fields as $field)
                             <div class="flex flex-col gap-1">
                                 <label for="{{ $field['field'] }}" class="text-sm font-medium">{{ $field['label'] }}</label>
-                                @if ($field['options'] !== null)
+                                @if ($field['type'] === 'boolean')
+                                    {{-- ⓘ টিক না দিলে ব্রাউজার কিছুই পাঠায় না — সেটাই "না" ([[SettingsWriter]]) --}}
+                                    <input type="checkbox" id="{{ $field['field'] }}" name="settings[{{ $field['key'] }}]" value="1"
+                                           data-setting="{{ $field['key'] }}" @checked((bool) $field['value']) class="size-5">
+                                @elseif ($field['options'] !== null)
                                     <select id="{{ $field['field'] }}" name="settings[{{ $field['key'] }}]" data-setting="{{ $field['key'] }}"
                                             class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5">
                                         @foreach ($field['options'] as $value => $name)

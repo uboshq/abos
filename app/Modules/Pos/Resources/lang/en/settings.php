@@ -17,6 +17,8 @@ return [
     'scale_baud' => 'Scale speed (baud)',
     'port_is' => ['none' => 'None', 'serial' => 'Serial/USB (Web Serial)'],
     'receipt_paper' => 'Counter receipt paper',
+    'label_paper' => 'Label paper',
+    'label_price' => 'Print the price on labels',
     'owned_where' => 'This changes on the Retail settings page (POS › Settings)',
     'page' => [
         'title' => 'Retail settings',
@@ -28,10 +30,10 @@ return [
             'receipt' => 'Receipt and printer',
             'drawer' => 'Cash drawer and cash limits',
             'scale' => 'Weighing scale',
+            'labels' => 'Barcode labels',
             'more' => 'More devices',
         ],
         'planned' => [
-            'labels' => 'Barcode label printer',
             'ecr' => 'Bank card machine (ECR)',
             'display' => 'Customer-facing display',
         ],

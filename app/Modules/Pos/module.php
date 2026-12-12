@@ -126,6 +126,15 @@ return [
         ['key' => 'pos.receipt.paper', 'label' => 'pos::settings.receipt_paper', 'type' => 'choice',
             'options' => [PaperSize::THERMAL_80, PaperSize::THERMAL_58, PaperSize::A5, PaperSize::A4],
             'default' => PaperSize::THERMAL_80, 'group' => 'receipt', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
+        /*
+         * ⭐ বারকোড লেবেল — দোকানের নিজের ডিফল্ট (মালিক, ১২ ডিসেম্বর ২০২৬, নমুনা ২ পর্দা ৬ "সব ডিভাইসের সেটিং"): লেবেলের পাতা খুললে
+         * এই কাগজ আর "দামসহ" আগে থেকে বাছা; ছাপার সময় বদলানো যায়। ⓘ ডিফল্ট A4 আর দাম ছাড়া — আগের লেবেল পাতা যেমন ছিল।
+         */
+        ['key' => 'pos.label.paper', 'label' => 'pos::settings.label_paper', 'type' => 'choice',
+            'options' => [PaperSize::A4, PaperSize::THERMAL_80, PaperSize::THERMAL_58],
+            'default' => PaperSize::A4, 'group' => 'labels', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
+        ['key' => 'pos.label.price', 'label' => 'pos::settings.label_price', 'type' => 'boolean',
+            'default' => false, 'group' => 'labels', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         [
             'key' => 'pos.shift.difference_limit',
             'label' => 'pos::settings.difference_limit',
