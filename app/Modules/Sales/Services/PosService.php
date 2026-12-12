@@ -1138,7 +1138,7 @@ final class PosService
      * ফেরতটা নগদের ভাগ থেকে কেটে নেওয়া।
      *
      * @param  list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed, mfs: mixed, emi: ?EmiPlan}>  $parts
-     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed, emi: ?EmiPlan}>
+     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed, mfs: mixed, emi: ?EmiPlan}>
      */
     private function takeChangeFromCash(array $parts, string $change): array
     {
