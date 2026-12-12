@@ -29,7 +29,7 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
 
     private const EIGHT = [
         'pos.dashboard', 'sales.pos.index', 'purchase.direct.create', 'supplier.index', 'customer.index',
-        'inventory.product.index', 'pos.soon', 'pos.soon',
+        'inventory.product.index', 'pos.reports', 'pos.soon',
     ];
 
     private function posIn(string $edition): ModuleDefinition
@@ -85,18 +85,16 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
         $person = User::factory()->create(['current_company_id' => $company->id]);
         $person->companies()->attach($company->id);
 
-        foreach (['reports', 'settings'] as $page) {
-            $this->actingAs($person)->get(route('pos.soon', ['page' => $page]))->assertForbidden();
-        }
+        $this->actingAs($person)->get(route('pos.soon', ['page' => 'settings']))->assertForbidden();
         $this->actingAs($person)->get(route('pos.dashboard'))->assertForbidden();
+        $this->actingAs($person)->get(route('pos.reports'))->assertForbidden();
 
         $person->givePermissionTo('pos.view');
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        foreach (['reports', 'settings'] as $page) {
-            $this->actingAs($person->fresh())->get(route('pos.soon', ['page' => $page]))->assertOk();
-        }
+        $this->actingAs($person->fresh())->get(route('pos.soon', ['page' => 'settings']))->assertOk();
         $this->actingAs($person->fresh())->get(route('pos.dashboard'))->assertOk();
+        $this->actingAs($person->fresh())->get(route('pos.reports'))->assertOk();
     }
 
     public function test_a_retail_row_borrowing_another_modules_page_must_say_whose_it_is(): void

@@ -12,11 +12,11 @@
             <h1 data-page-title class="text-xl font-semibold">{{ __('pos::dashboard.title') }}</h1>
 
             <nav data-retail-periods aria-label="{{ __('pos::dashboard.periods') }}"
-                 class="flex gap-0.5 rounded-(--radius-control) border border-(--color-border) bg-(--color-surface-card) p-0.5 text-sm">
+                 class="flex gap-0.5 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-0.5 text-sm">
                 @foreach (\App\Modules\Pos\Dashboard\RetailDashboard::PERIODS as $p)
                     <a href="{{ route('pos.dashboard', array_filter(['period' => $p, 'cashier' => $cashier])) }}" data-period="{{ $p }}"
                        @if ($p === $period) aria-current="page" @endif
-                       @class(['rounded-(--radius-control) px-3 py-1 font-medium whitespace-nowrap',
+                       @class(['rounded-(--radius-field) px-3 py-1 font-medium whitespace-nowrap',
                            'bg-(--color-brand-600) text-white' => $p === $period,
                            'text-(--color-ink-muted) hover:text-(--color-ink)' => $p !== $period])>{{ __('pos::dashboard.period_'.$p) }}</a>
                 @endforeach
@@ -27,7 +27,7 @@
                     <input type="hidden" name="period" value="{{ $period }}">
                     <label for="retail-cashier" class="text-(--color-ink-muted)">{{ __('pos::dashboard.by_cashier_pick') }}</label>
                     <select id="retail-cashier" name="cashier"
-                            class="rounded-(--radius-control) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
+                            class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1">
                         <option value="">{{ __('pos::dashboard.all_cashiers') }}</option>
                         @foreach ($cashiers as $id => $name)
                             <option value="{{ $id }}" @selected($cashier === $id)>{{ $name }}</option>

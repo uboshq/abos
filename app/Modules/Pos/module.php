@@ -60,7 +60,7 @@ return [
                     ['label' => 'pos::menu.products', 'icon' => 'box', 'route' => 'inventory.product.index',
                         'permission' => 'inventory.product.view', 'from' => 'inventory'],
                 ],
-                'reports' => [$soon('reports')],
+                'reports' => [['label' => 'pos::menu.reports', 'icon' => 'reports', 'route' => 'pos.reports', 'permission' => 'pos.view']],
                 'settings' => [$soon('settings')],
             ],
         ],

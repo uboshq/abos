@@ -12,5 +12,6 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(function () {
     // ⭐ রিটেইল ড্যাশবোর্ড — মালিক, ১২ ডিসেম্বর ২০২৬ (নমুনা ২); ⓘ `{page}`-এর আগে, নাহলে "শীঘ্রই" পাতা ধরে নিত
     Route::get('/dashboard', \App\Modules\Pos\Http\Controllers\RetailDashboardController::class)->name('dashboard');
+    Route::get('/reports', \App\Modules\Pos\Http\Controllers\RetailReportsController::class)->name('reports');
     Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
 });
