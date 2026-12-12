@@ -38,8 +38,6 @@ class TheSameSlipWentInTwiceAndTheMoneyDoubledTest extends TestCase
 
     private Customer $customer;
 
-    private Supplier $supplier;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -51,7 +49,7 @@ class TheSameSlipWentInTwiceAndTheMoneyDoubledTest extends TestCase
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
 
         $this->customer = Customer::query()->orderBy('id')->firstOrFail();
-        $this->supplier = Supplier::query()->orderBy('id')->firstOrFail();
+        Supplier::query()->orderBy('id')->firstOrFail();
     }
 
     /** ⛔ একই গ্রাহকের একই স্লিপ দ্বিতীয়বার বসে না। */

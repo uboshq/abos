@@ -69,11 +69,6 @@ class FreeGoodsTest extends TestCase
         return $this->stock()->freeQty($this->product, $this->warehouse);
     }
 
-    private function floorQty(): string
-    {
-        return $this->stock()->floorQty($this->product, $this->warehouse);
-    }
-
     /**
      * গুদামে মোট কত — বসানো ও বসার-অপেক্ষায়, দুইটা মিলে।
      *

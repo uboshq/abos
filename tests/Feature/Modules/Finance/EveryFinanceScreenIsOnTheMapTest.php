@@ -45,7 +45,7 @@ final class EveryFinanceScreenIsOnTheMapTest extends TestCase
 
         $missing = [];
 
-        foreach (Route::getRoutes() as $route) {
+        foreach (Route::getRoutes()->getRoutes() as $route) {
             $name = $route->getName();
 
             if ($name === null || ! str_starts_with($name, 'finance.')) {

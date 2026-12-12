@@ -348,7 +348,7 @@ class EveryPolicyRuleIsActuallyReachedTest extends TestCase
     {
         $asked = [];
 
-        foreach (Route::getRoutes() as $route) {
+        foreach (Route::getRoutes()->getRoutes() as $route) {
             $bindings = $this->modelsBoundTo($route);
 
             foreach ($route->gatherMiddleware() as $middleware) {

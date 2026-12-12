@@ -41,8 +41,6 @@ class ThirtyOneCustomersWereAlreadyThereTest extends TestCase
 
     private Company $company;
 
-    private User $user;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -50,7 +48,7 @@ class ThirtyOneCustomersWereAlreadyThereTest extends TestCase
         $this->seed(DemoSeeder::class);
 
         $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
-        $this->user = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        User::query()->where('email', 'owner@abos.test')->firstOrFail();
 
         CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
     }
