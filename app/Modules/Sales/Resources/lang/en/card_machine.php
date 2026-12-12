@@ -16,6 +16,8 @@ return [
     'by_hand_too_soon' => 'This machine is connected — the code can be typed by hand only after it has been silent for :seconds seconds.',
     'bad_code' => 'The approval code is 6 letters or digits, as on the machine slip.',
     'bad_last4' => 'Enter the last 4 digits of the card.',
+    'by_hand_needs_manager' => 'The machine is connected but silent — a manager\'s PIN is needed to type the slip code by hand.',
+    'approver_is_you' => 'You cannot approve a code you typed yourself — another person (a manager) is needed.',
     'unknown_driver' => 'This machine\'s connection type is not known.',
     'charge_required' => 'A card machine is tied to :method — card money goes on the bill only after the machine approves it.',
     'charge_unknown' => 'This card machine transaction was not found.',

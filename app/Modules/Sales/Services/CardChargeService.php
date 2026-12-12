@@ -186,8 +186,16 @@ final class CardChargeService
         }) + ['charge' => null];
     }
 
-    /** মেশিন সাড়া দেয়নি বা জোড়া নেই — স্লিপ থেকে হাতে */
-    public function byHand(CardCharge $charge, string $code, string $last4, int $userId): CardCharge
+    /**
+     * মেশিন সাড়া দেয়নি বা জোড়া নেই — স্লিপ থেকে হাতে।
+     *
+     * ⛔ জোড়া মেশিন চুপ থাকলে হাতে লেখায় আরেকজনের (ম্যানেজারের) PIN লাগে, নিজে নিজের নয় — নইলে একজন ক্যাশিয়ারই টাকা ছাড়া
+     *   "কার্ডে পেয়েছি" লিখে দিতে পারতেন (Nexus CO, ১২ ডিসেম্বর ২০২৬; NEXUS-এর একই নিয়ম)। খাতায় থাকে কে লিখলেন
+     *   (`typed_by`) আর কে অনুমোদন দিলেন (`decided_by`), `by_hand` চিহ্নসহ।
+     * ⓘ জোড়া-ছাড়া মেশিনে (`manual`) আজকের বিকাশ TrxID-এর মতোই — ক্যাশিয়ার নিজে লেখেন।
+     * ⓘ PIN যাচাই লেনদেনের বাইরে ([[CounterPins::verify()]]) — ভুলের গোনা যেন মুছে না যায়।
+     */
+    public function byHand(CardCharge $charge, string $code, string $last4, int $userId, ?int $approverId = null, ?string $approverPin = null): CardCharge
     {
         $code = strtoupper(trim($code));
         $last4 = trim($last4);
@@ -200,30 +208,53 @@ final class CardChargeService
             throw ValidationException::withMessages(['card_last4' => __('sales::card_machine.bad_last4')]);
         }
 
-        return DB::transaction(function () use ($charge, $code, $last4, $userId): CardCharge {
+        $charge = CardCharge::query()->with('terminal')->findOrFail($charge->id);
+        $this->assertByHandNow($charge);
+
+        $decider = $userId;
+
+        if ($charge->terminal?->driver !== CardTerminalDrivers::MANUAL) {
+            if ($approverId === null || $approverId <= 0) {
+                throw ValidationException::withMessages(['approver_id' => __('sales::card_machine.by_hand_needs_manager')]);
+            }
+
+            if ($approverId === $userId) {
+                throw ValidationException::withMessages(['approver_id' => __('sales::card_machine.approver_is_you')]);
+            }
+
+            app(CounterPins::class)->verify($approverId, (string) $approverPin, 'approver_pin');
+            $decider = $approverId;
+        }
+
+        return DB::transaction(function () use ($charge, $code, $last4, $userId, $decider): CardCharge {
             $charge = CardCharge::query()->with('terminal')->lockForUpdate()->findOrFail($charge->id);
-
-            if ($charge->status !== CardCharge::SENT) {
-                throw ValidationException::withMessages(['card_charge' => __('sales::card_machine.not_waiting')]);
-            }
-
-            if (! $this->drivers->for((string) $charge->terminal?->driver)->allowsByHand($charge)) {
-                throw ValidationException::withMessages(['approval_code' => __('sales::card_machine.by_hand_too_soon', [
-                    'seconds' => CardTerminalDrivers::SILENT_SECONDS,
-                ])]);
-            }
+            $this->assertByHandNow($charge);
 
             $charge->update([
                 'status' => CardCharge::APPROVED,
                 'approval_code' => $code,
                 'card_last4' => $last4,
                 'by_hand' => true,
-                'decided_by' => $userId,
+                'typed_by' => $userId,
+                'decided_by' => $decider,
                 'decided_at' => now(),
             ]);
 
             return $charge;
         });
+    }
+
+    private function assertByHandNow(CardCharge $charge): void
+    {
+        if ($charge->status !== CardCharge::SENT) {
+            throw ValidationException::withMessages(['card_charge' => __('sales::card_machine.not_waiting')]);
+        }
+
+        if (! $this->drivers->for((string) $charge->terminal?->driver)->allowsByHand($charge)) {
+            throw ValidationException::withMessages(['approval_code' => __('sales::card_machine.by_hand_too_soon', [
+                'seconds' => CardTerminalDrivers::SILENT_SECONDS,
+            ])]);
+        }
     }
 
     public function cancel(CardCharge $charge, int $userId): CardCharge

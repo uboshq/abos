@@ -34,7 +34,7 @@ class CardCharge extends Model
 
     protected $fillable = [
         'company_id', 'card_terminal_id', 'bill_no', 'amount', 'status', 'approval_code', 'card_last4', 'scheme', 'rrn',
-        'by_hand', 'requested_by', 'decided_by', 'decided_at', 'voucher_id',
+        'by_hand', 'requested_by', 'typed_by', 'decided_by', 'decided_at', 'voucher_id',
     ];
 
     protected function casts(): array
