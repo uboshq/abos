@@ -6,6 +6,7 @@ return [
     'reorder_alert' => 'Reorder alerts',
     'expiry_alert_days' => 'Warn this many days before a lot expires (0 = off)',
     'non_moving_days' => 'Days before stock counts as non-moving',
+    'own_ean_prefix' => 'Own barcode (EAN-13) prefix — 04, or 040 to 049',
     'brand_enabled' => 'Brand field',
     'batch_enabled' => 'Track lots and expiry',
     'lots_always' => 'Every product is kept by lot (switch off to choose per product)',

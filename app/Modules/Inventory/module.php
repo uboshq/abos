@@ -16,6 +16,7 @@ use App\Modules\Inventory\Models\StockTransfer;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Reports\StockReports;
 use App\Modules\Inventory\Services\GoodsWaitingToBePlaced;
+use App\Modules\Inventory\Services\OwnBarcode;
 
 /**
  * Inventory — প্ল্যান Phase 6।
@@ -849,6 +850,21 @@ return [
             'label' => 'inventory::settings.non_moving_days',
             'type' => 'integer',
             'default' => 90,
+            'group' => 'entry',
+        ],
+        [
+            /*
+             * ⭐ দোকানের নিজের EAN-13-এর সংকেত ([[OwnBarcode]]) — 12 Dec 2026, রিটেইল পরিকল্পনা অংশ ৬।
+             *
+             * ⓘ GS1 General Specifications §1.4.4 (GS1 Prefix table, Figure 1.4.4-1): 040–049 = "restricted
+             * circulation number within a company" — কোম্পানির ভেতরে ব্যবহারের ঘর। "04" দিলে পুরো 040–049,
+             * তিন অঙ্ক (যেমন "041") দিলে কেবল সেই ঘর।
+             * ⛔ 20–29 নয়: ওজনের মেশিনের সংকেত (pos.scale.prefix, ডিফল্ট "2") পুরো 2x ঘর নেয়।
+             */
+            'key' => OwnBarcode::PREFIX,
+            'label' => 'inventory::settings.own_ean_prefix',
+            'type' => 'string',
+            'default' => '04',
             'group' => 'entry',
         ],
         [

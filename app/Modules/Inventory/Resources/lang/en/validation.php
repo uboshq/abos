@@ -12,6 +12,9 @@ return [
     'count_cancel_needs_reason' => 'Write why it is cancelled - at least 3 characters.',
     'code_taken' => 'Another product already uses this code.',
     'barcode_taken' => 'Another product already uses barcode :barcode — a scanner could not tell them apart.',
+    'own_ean_prefix_bad' => 'The own-barcode prefix (:prefix) is not usable — use 04, or 040 to 049 (the GS1 company-internal range).',
+    'own_ean_prefix_clashes_scale' => 'The own-barcode prefix (:prefix) overlaps the scale barcode prefix (:scale) — a weighed label could then read as another product. Change one of them.',
+    'own_ean_full' => 'Every own barcode under :prefix is used — choose another prefix (040 to 049).',
     'not_negative' => ':field cannot be negative.',
     'nothing_moves' => 'No quantity was given — a zero row only lengthens the ledger.',
 
