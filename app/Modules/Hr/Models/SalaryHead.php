@@ -69,8 +69,6 @@ class SalaryHead extends Model
      *
      * fixed — টাকার অঙ্ক যেমন লেখা আছে।
      * percent_of_basic — মূল বেতনের শতাংশ, তাই বেতন বাড়লে ভাতাও বাড়ে।
-     *
-     * @var list<string>
      */
     public const FIXED = 'fixed';
 
