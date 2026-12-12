@@ -537,7 +537,9 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
 
         $credits = collect();
 
-        foreach ($bills->groupBy(fn (self $bill) => (int) $bill->company_id) as $companyId => $ofCompany) {
+        // ⛔ preserveKeys — চাবিই বিলের id; না রাখলে চাবি ০, ১, ২… হয়ে যেত, আর খোলা ক্রেডিট আর বদলে শোধ কোনো বিলেই বসত না
+        //   (ভারী তালিকার পথে বাকি বেশি দেখাত; Mac run exch3, ১২ ডিসেম্বর ২০২৬)
+        foreach ($bills->groupBy(fn (self $bill) => (int) $bill->company_id, true) as $companyId => $ofCompany) {
             $credits = $credits->union($sums(DB::table('sal_collection_applications as a')
                 ->join('sal_collections as c', 'c.id', '=', 'a.collection_id')
                 ->where('c.company_id', (int) $companyId)

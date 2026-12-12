@@ -9,6 +9,8 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
 use App\Models\Company;
 use App\Models\User;
+use App\Modules\Accounts\Models\Account;
+use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
@@ -24,6 +26,7 @@ use App\Modules\Sales\Services\PosService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Tests\Concerns\PutsMoneyInTheTill;
 use Tests\TestCase;
 
 /**
@@ -37,6 +40,7 @@ use Tests\TestCase;
  */
 final class TheOldPhonesPriceFollowsItsGuideTest extends TestCase
 {
+    use PutsMoneyInTheTill;
     use RefreshDatabase;
 
     private const NEW1 = '356938035643809';
@@ -71,6 +75,10 @@ final class TheOldPhonesPriceFollowsItsGuideTest extends TestCase
             app(CounterPins::class)->set($user, '2580');
         }
         $this->actingAs($this->owner);
+
+        // ⓘ ড্রয়ারে টাকা — নগদ শূন্যের নিচে নামে না ([[PutsMoneyInTheTill]]), আর পুরনো ফোন কেনার টাকা ড্রয়ার থেকেই যায়
+        //   (Mac run exch3, ১২ ডিসেম্বর ২০২৬: খালি ড্রয়ার থেকে ১৫,০০০ বের হচ্ছিল না)
+        $this->putMoneyIn(Account::query()->findOrFail(app(CashTillService::class)->ensurePrimaryTill()->account_id), '100000');
 
         $this->phone = Product::query()->firstOrFail();
         $this->phone->forceFill(['track_serial' => true])->save();
