@@ -66,14 +66,18 @@ class TheRetailSettingsKeepTheCounterDevicesTest extends TestCase
         $html = (string) $this->actingAs($this->person(['pos.view', 'pos.settings.manage']))
             ->get(route('pos.settings'))->assertOk()->getContent();
 
-        foreach (['receipt', 'labels', 'drawer', 'scale', 'more'] as $section) {
+        foreach (['receipt', 'labels', 'drawer', 'scale', 'display', 'more'] as $section) {
             $this->assertStringContainsString('data-retail-settings-section="'.$section.'"', $html);
         }
-        foreach (['ecr', 'display'] as $device) {
+        foreach (['ecr'] as $device) {
             $this->assertStringContainsString('data-retail-settings-planned="'.$device.'"', $html);
         }
         // ⓘ লেবেল প্রিন্টার তৈরি (১২ ডিসেম্বর ২০২৬) — "আসছে" নয়, আসল ঘর
         $this->assertStringNotContainsString('data-retail-settings-planned="labels"', $html);
+        // ⓘ ক্রেতার ডিসপ্লে তৈরি (১২ ডিসেম্বর ২০২৬) — ঘর আর "ডিসপ্লে খুলুন" লিংক
+        $this->assertStringNotContainsString('data-retail-settings-planned="display"', $html);
+        $this->assertStringContainsString('href="'.route('pos.display').'"', $html);
+        $this->assertStringContainsString('name="settings[pos.display.paid_seconds]"', $html);
         $this->assertMatchesRegularExpression('/type="checkbox"[^>]*name="settings\[pos\.label\.price\]"/', $html);
         // ⓘ ডিফল্ট 80mm — আগে কাউন্টার যা ধরে নিত, সেটাই
         $this->assertMatchesRegularExpression('/<option value="80mm"\s+selected/', $html);

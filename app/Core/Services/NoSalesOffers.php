@@ -84,4 +84,9 @@ final class NoSalesOffers implements SalesOffers
     {
         return '0';
     }
+
+    public function showcase(int $branchId, int $limit = 3): array
+    {
+        return [];
+    }
 }

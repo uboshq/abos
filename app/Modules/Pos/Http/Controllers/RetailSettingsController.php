@@ -30,12 +30,13 @@ final class RetailSettingsController implements HasMiddleware
     public const SECTIONS = [
         'receipt' => ['pos.receipt.paper'],
         'labels' => ['pos.label.paper', 'pos.label.price'],
+        'display' => ['pos.display.hours', 'pos.display.wifi', 'pos.display.paid_seconds'],
         'drawer' => ['pos.drawer.port', 'pos.drawer.baud', 'pos.shift.drawer_limit', 'pos.shift.difference_limit'],
         'scale' => ['pos.scale.port', 'pos.scale.baud', 'pos.scale.prefix', 'pos.scale.code_digits', 'pos.scale.value', 'pos.scale.decimals'],
     ];
 
     /** ⓘ তৈরি হয়নি — কেবল নাম আর "আসছে" */
-    public const PLANNED = ['ecr', 'display'];
+    public const PLANNED = ['ecr'];
 
     public function __construct(
         private readonly MenuBuilder $menu,

@@ -57,6 +57,14 @@
                     @if ($section === 'receipt')
                         <p class="mt-3 text-xs text-(--color-ink-muted)">{{ __('pos::settings.page.scanner') }}</p>
                     @endif
+                    @if ($section === 'display')
+                        {{-- ⓘ দ্বিতীয় মনিটর/ট্যাব/টিভিতে এই ঠিকানা — একই লগইনে খুললে এই কাউন্টারের বিল দেখায় --}}
+                        <p class="mt-3 text-sm">
+                            <a href="{{ route('pos.display') }}" target="_blank" rel="noopener" data-retail-display-open
+                               class="font-medium text-(--color-link) underline">{{ __('pos::settings.page.display_open') }}</a>
+                            <span class="block text-xs text-(--color-ink-muted)">{{ __('pos::settings.page.display_how') }}</span>
+                        </p>
+                    @endif
                 </section>
             @endforeach
 

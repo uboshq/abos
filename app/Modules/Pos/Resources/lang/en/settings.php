@@ -19,6 +19,9 @@ return [
     'receipt_paper' => 'Counter receipt paper',
     'label_paper' => 'Label paper',
     'label_price' => 'Print the price on labels',
+    'display_hours' => 'Opening hours (on the display)',
+    'display_wifi' => 'Guest Wi-Fi name (on the display)',
+    'display_paid_seconds' => 'Seconds the "paid" screen stays',
     'owned_where' => 'This changes on the Retail settings page (POS › Settings)',
     'page' => [
         'title' => 'Retail settings',
@@ -26,16 +29,18 @@ return [
         'save' => 'Save',
         'coming' => 'Coming',
         'scanner' => 'Barcode scanners work like a keyboard — no setting needed; they type straight into the counter scan box.',
+        'display_open' => 'Open the display',
+        'display_how' => 'Open this address on the second monitor, tablet or TV browser with the same login — this counter\'s bill shows at once.',
         'section' => [
             'receipt' => 'Receipt and printer',
             'drawer' => 'Cash drawer and cash limits',
             'scale' => 'Weighing scale',
             'labels' => 'Barcode labels',
+            'display' => 'Customer-facing display',
             'more' => 'More devices',
         ],
         'planned' => [
             'ecr' => 'Bank card machine (ECR)',
-            'display' => 'Customer-facing display',
         ],
     ],
 ];

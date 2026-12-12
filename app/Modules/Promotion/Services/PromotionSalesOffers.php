@@ -12,6 +12,7 @@ use App\Modules\Promotion\Models\Promotion;
 use App\Modules\Promotion\Models\PromotionApplication;
 use App\Modules\Promotion\Models\PromotionCoupon;
 use App\Modules\Promotion\Support\BenefitKind;
+use App\Modules\Promotion\Support\ScopeKind;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -241,5 +242,35 @@ final class PromotionSalesOffers implements SalesOffers
         }
 
         return $points;
+    }
+
+    /**
+     * ⭐ ক্রেতার ডিসপ্লের অফার — আজ চলমান, এই শাখার সবার জন্য খোলা ([[SalesOffers::showcase()]])।
+     * ⛔ ক্রেতা, ক্রেতার ধরন, এলাকা, গুদাম বা বিক্রির পথ বাঁধা অফার বাদ; শাখা বাঁধা থাকলে কেবল এই শাখার।
+     */
+    public function showcase(int $branchId, int $limit = 3): array
+    {
+        if (! $this->enabled()) {
+            return [];
+        }
+
+        // ⓘ গুদাম বা বিক্রির পথ বাঁধা অফারও বাদ — কাউন্টারের প্রতিটা বিলে খাটে কি না নিশ্চিত নয়, আর ডিসপ্লেতে ভুল আশা দেওয়া যায় না
+        $private = [ScopeKind::CUSTOMER->value, ScopeKind::PARTY_TYPE->value, ScopeKind::LOCATION->value,
+            ScopeKind::CHANNEL->value, ScopeKind::WAREHOUSE->value];
+        $bn = app()->getLocale() === 'bn';
+
+        return Promotion::query()
+            ->liveOn(now())
+            ->whereDoesntHave('scopes', fn ($q) => $q->whereIn('kind', $private))
+            ->where(fn ($q) => $q->whereDoesntHave('scopes', fn ($s) => $s->where('kind', ScopeKind::BRANCH->value))
+                ->orWhereHas('scopes', fn ($s) => $s->where('kind', ScopeKind::BRANCH->value)->where('target_id', $branchId)))
+            ->orderByDesc('priority')->orderBy('ends_on')->orderBy('id')
+            ->limit(max(1, min($limit, 6)))
+            ->get()
+            ->map(fn (Promotion $offer): array => [
+                'name' => (string) (($bn ? $offer->name_bn : null) ?: $offer->name_en),
+                'summary' => $offer->summary !== null && $offer->summary !== '' ? (string) $offer->summary : null,
+                'ends_on' => $offer->ends_on?->toDateString() ?? '',
+            ])->values()->all();
     }
 }

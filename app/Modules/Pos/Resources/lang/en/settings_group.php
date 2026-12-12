@@ -8,4 +8,5 @@ return [
     'devices' => 'Counter devices',
     'receipt' => 'Receipt paper',
     'labels' => 'Barcode labels',
+    'display' => 'Customer-facing display',
 ];

@@ -12,6 +12,7 @@ import { approvalKeys } from './approval-keys.js'
 import { barStays } from './abos-bar-stays.js'
 import { inboxBoard } from './inbox-board.js'
 import { posOpen } from './pos-open.js'
+import { customerDisplay, wireCustomerDisplayPush } from './customer-display.js'
 import { searchAsYouType, searched } from './search-as-you-type.js'
 import { listSwap } from './list-swap.js'
 import { guardOneSubmit } from './one-submit.js'
@@ -137,6 +138,8 @@ document.addEventListener('alpine:init', () => {
     // ⭐ আমন্ত্রণের লিংক কপি (নমুনা, ৯ ডিসেম্বর ২০২৬, পর্দা ১খ; [[copy-field.js]])
     Alpine.data('copyField', copyField)
     Alpine.data('materialColors', materialColors)
+    // ⭐ ক্রেতার দিকের ডিসপ্লে (নমুনা "ওকে", ১২ ডিসেম্বর ২০২৬; [[customer-display.js]])
+    Alpine.data('customerDisplay', customerDisplay)
 
     /*
      * ⭐ কাউন্টারের বিক্রয় — ১৮ সেপ্টেম্বর ২০২৬, নিরীক্ষার ধাপ ৪.১।
@@ -304,3 +307,5 @@ if (document.querySelector('[data-msgr-root]')) {
 
 // ⭐ POS কাউন্টার খোলা — গোনার যোগফল ([[pos-open.js]])
 posOpen(document)
+// ⓘ কাউন্টারের পাতায় `<meta name="pos-display-push">` থাকলেই কার্ট ক্রেতার ডিসপ্লেতে যায়; বাকি পাতায় কিছুই করে না
+wireCustomerDisplayPush(window, document)

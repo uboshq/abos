@@ -117,4 +117,13 @@ interface SalesOffers
      * @param  array<string, mixed>  $line
      */
     public function pointsToEarn(array $line): string;
+
+    /**
+     * ⭐ ক্রেতার দিকের ডিসপ্লেতে দেখানোর মতো চলমান অফার (মালিক, ১২ ডিসেম্বর ২০২৬, ক্রেতার ডিসপ্লের নমুনা "ওকে")।
+     * ⛔ কেবল যা এই শাখার সবার জন্য খোলা — নির্দিষ্ট ক্রেতা, ক্রেতার ধরন বা এলাকার অফার পাশের লোককে দেখানো যায় না;
+     * অন্য শাখার অফারও নয়। ⓘ বন্ধ থাকলে খালি তালিকা — ডিসপ্লে কেবল দোকানের নাম দেখায়।
+     *
+     * @return list<array{name: string, summary: string|null, ends_on: string}>
+     */
+    public function showcase(int $branchId, int $limit = 3): array;
 }

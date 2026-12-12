@@ -133,6 +133,16 @@ return [
         ['key' => 'pos.label.paper', 'label' => 'pos::settings.label_paper', 'type' => 'choice',
             'options' => [PaperSize::A4, PaperSize::THERMAL_80, PaperSize::THERMAL_58],
             'default' => PaperSize::A4, 'group' => 'labels', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
+        /*
+         * ⭐ ক্রেতার দিকের ডিসপ্লে (মালিক, ১২ ডিসেম্বর ২০২৬, নমুনা "ওকে") — "কেউ নেই" পর্দার খোলার সময় আর Wi-Fi, আর
+         * "পরিশোধ শেষ" কত সেকেন্ড থাকবে। ⓘ ফাঁকা লেখা মানে সেই ঘর পর্দায় আসে না।
+         */
+        ['key' => 'pos.display.hours', 'label' => 'pos::settings.display_hours', 'type' => 'string', 'default' => '',
+            'group' => 'display', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
+        ['key' => 'pos.display.wifi', 'label' => 'pos::settings.display_wifi', 'type' => 'string', 'default' => '',
+            'group' => 'display', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
+        ['key' => 'pos.display.paid_seconds', 'label' => 'pos::settings.display_paid_seconds', 'type' => 'integer', 'default' => 15,
+            'group' => 'display', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         ['key' => 'pos.label.price', 'label' => 'pos::settings.label_price', 'type' => 'boolean',
             'default' => false, 'group' => 'labels', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         [
