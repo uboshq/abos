@@ -37,7 +37,7 @@ class TheProductFormAddsABrandWithoutLeavingTest extends TestCase
         return User::query()->where('email', 'owner@abos.test')->firstOrFail();
     }
 
-    private function json(): array
+    private function jsonHeaders(): array
     {
         return ['Accept' => 'application/json', 'X-Requested-With' => 'XMLHttpRequest'];
     }
@@ -56,7 +56,7 @@ class TheProductFormAddsABrandWithoutLeavingTest extends TestCase
 
     public function test_the_plus_creates_the_row_and_answers_its_id_and_name(): void
     {
-        $response = $this->actingAs($this->owner())->withHeaders($this->json())
+        $response = $this->actingAs($this->owner())->withHeaders($this->jsonHeaders())
             ->postJson(route('master_data.product_category.store'), ['name_en' => 'Feature phones', 'name_bn' => 'ফিচার ফোন'])
             ->assertCreated();
 
@@ -68,10 +68,10 @@ class TheProductFormAddsABrandWithoutLeavingTest extends TestCase
 
     public function test_the_same_name_twice_is_refused_in_words(): void
     {
-        $this->actingAs($this->owner())->withHeaders($this->json())
+        $this->actingAs($this->owner())->withHeaders($this->jsonHeaders())
             ->postJson(route('master_data.product_category.store'), ['name_en' => 'Chargers'])->assertCreated();
 
-        $this->actingAs($this->owner())->withHeaders($this->json())
+        $this->actingAs($this->owner())->withHeaders($this->jsonHeaders())
             ->postJson(route('master_data.product_category.store'), ['name_en' => 'Chargers'])->assertStatus(422);
 
         $this->assertSame(1, ProductCategory::query()->where('name_en', 'Chargers')->count());
@@ -84,7 +84,7 @@ class TheProductFormAddsABrandWithoutLeavingTest extends TestCase
         $clerk->givePermissionTo(Permission::findOrCreate('master_data.view', 'web'));
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $this->actingAs($clerk->fresh())->withHeaders($this->json())
+        $this->actingAs($clerk->fresh())->withHeaders($this->jsonHeaders())
             ->postJson(route('master_data.product_category.store'), ['name_en' => 'Cases'])->assertForbidden();
         $this->assertSame(0, ProductCategory::query()->where('name_en', 'Cases')->count());
     }
