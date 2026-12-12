@@ -15,6 +15,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * চালানের একটা লাইন — এক পণ্য, যত এসেছে।
+ *
+ * @property string|null $entered_qty
+ * @property int|null $entered_unit_id
  */
 class PurchaseReceiptLine extends Model
 {

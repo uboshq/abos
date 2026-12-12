@@ -12,7 +12,12 @@ use App\Modules\Inventory\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** বিলের একটা লাইন। */
+/**
+ * বিলের একটা লাইন।
+ *
+ * @property string|null $entered_qty
+ * @property int|null $entered_unit_id
+ */
 class SalesInvoiceLine extends Model
 {
     use BelongsToCompanyThroughParent;

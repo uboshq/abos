@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * বিলের একটা লাইন।
+ *
+ * @property string|null $entered_qty
+ * @property int|null $entered_unit_id
  */
 class PurchaseBillLine extends Model
 {
