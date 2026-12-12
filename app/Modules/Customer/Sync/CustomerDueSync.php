@@ -169,7 +169,7 @@ final class CustomerDueSync implements SyncsToDevices
     private function movedAt(Customer $customer): Carbon
     {
         $ledger = $customer->getAttribute('due_moved_at');
-        $ledgerAt = $ledger === null ? null : Carbon::parse((string) $ledger);
+        $ledgerAt = $ledger === null ? null : new Carbon((string) $ledger);
         $rowAt = $customer->updated_at ?? $customer->created_at;
 
         if ($ledgerAt === null) {

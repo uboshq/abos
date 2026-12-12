@@ -127,12 +127,6 @@ parameters:
 			path: app/Core/Engines/Sync/SyncService.php
 
 		-
-			message: '#^Method App\\Core\\Engines\\Sync\\SyncService\:\:lastSync\(\) should return Illuminate\\Support\\Carbon\|null but returns string\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Core/Engines/Sync/SyncService.php
-
-		-
 			message: '#^Property App\\Models\\SyncDevice\:\:\$last_seen_at \(string\|null\) does not accept Illuminate\\Support\\Carbon\.$#'
 			identifier: assign.propertyType
 			count: 1
@@ -402,12 +396,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Modules/Customer/Models/Customer.php
-
-		-
-			message: '#^Method App\\Modules\\Customer\\Sync\\CustomerDueSync\:\:movedAt\(\) should return Illuminate\\Support\\Carbon but returns Carbon\\Carbon\.$#'
-			identifier: return.type
-			count: 2
-			path: app/Modules/Customer/Sync/CustomerDueSync.php
 
 		-
 			message: '#^Parameter \$updatedAt of class App\\Core\\Engines\\Sync\\SyncRecord constructor expects Illuminate\\Support\\Carbon, Carbon\\Carbon given\.$#'
