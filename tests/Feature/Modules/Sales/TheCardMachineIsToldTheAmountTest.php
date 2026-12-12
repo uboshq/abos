@@ -288,18 +288,19 @@ final class TheCardMachineIsToldTheAmountTest extends TestCase
 
         [$part, $expected] = match ($case) {
             'none' => [['payment_method_id' => (string) $this->eblMethod->id, 'amount' => '1500', 'reference' => 'SLIP-1',
-                'transfer_mode_id' => (string) $this->card->id], __('sales::card_machine.charge_required', ['method' => $this->eblMethod->name()])],
-            'declined' => [$this->cardPart($this->declinedCharge(), '1500')['payments'][0], __('sales::card_machine.charge_not_approved')],
+                'transfer_mode_id' => (string) $this->card->id], fn () => __('sales::card_machine.charge_required', ['method' => $this->eblMethod->name()])],
+            'declined' => [$this->cardPart($this->declinedCharge(), '1500')['payments'][0], fn () => __('sales::card_machine.charge_not_approved')],
             'amount' => [$this->cardPart($charge, '1400')['payments'][0],
-                __('sales::card_machine.charge_other_amount', ['charge' => '1500.00', 'part' => '1400.00'])],
+                fn () => __('sales::card_machine.charge_other_amount', ['charge' => '1500.00', 'part' => '1400.00'])],
             'bank' => [['payment_method_id' => (string) $this->pubaliMethod->id, 'amount' => '1500', 'reference' => '',
-                'card_charge_id' => (string) $charge->id], __('sales::card_machine.charge_other_method')],
-            'used' => [$this->cardPart($charge, '1500')['payments'][0], __('sales::card_machine.charge_used', ['code' => '482913'])],
+                'card_charge_id' => (string) $charge->id], fn () => __('sales::card_machine.charge_other_method')],
+            'used' => [$this->cardPart($charge, '1500')['payments'][0], fn () => __('sales::card_machine.charge_used', ['code' => '482913'])],
         };
 
         $rate = $case === 'amount' ? '1400' : '1500';
         $this->checkout($rate, ['paid' => $rate, 'payments' => [$part]])->assertSessionHasErrors('payments');
-        $this->assertSame($expected, (string) session('errors')->first('payments'));
+        // ⓘ বার্তা অনুরোধের পরে — দরজা ব্যবহারকারীর ভাষা বসায়, তাই আগে বানালে ইংরেজি হত (Mac run bqr4)
+        $this->assertSame($expected(), (string) session('errors')->first('payments'));
 
         $this->assertSame($invoices, SalesInvoice::query()->count(), '⛔ চার্জ ছাড়া বিল বসে গেছে');
         $this->assertSame($receipts, Voucher::query()->where('type', Voucher::RECEIPT)->count(), '⛔ চার্জ ছাড়া রসিদ বসে গেছে');
