@@ -106,6 +106,13 @@ Route::middleware('auth')->prefix('sales')->group(function () {
             ->whereUuid('payment')->middleware('throttle:30,1,pos-mfs-payment')->name('mfs_payment.by_hand');
         Route::post('/mfs-payment/{payment}/cancel', [\App\Modules\Sales\Http\Controllers\MfsPaymentController::class, 'cancel'])
             ->whereUuid('payment')->middleware('throttle:30,1,pos-mfs-payment')->name('mfs_payment.cancel');
+        // ⭐ বাংলা QR ধাপ গ — বিলের QR, ব্যাংকের খবরে মেটে; অবস্থা দেখা, বাতিল (১২ ডিসেম্বর ২০২৬)
+        Route::post('/qr-payment', [\App\Modules\Sales\Http\Controllers\QrPaymentController::class, 'start'])
+            ->middleware('throttle:30,1,pos-qr-payment')->name('qr_payment.start');
+        Route::get('/qr-payment/{payment}', [\App\Modules\Sales\Http\Controllers\QrPaymentController::class, 'show'])
+            ->whereUuid('payment')->middleware('throttle:120,1,pos-qr-payment-show')->name('qr_payment.show');
+        Route::post('/qr-payment/{payment}/cancel', [\App\Modules\Sales\Http\Controllers\QrPaymentController::class, 'cancel'])
+            ->whereUuid('payment')->middleware('throttle:30,1,pos-qr-payment')->name('qr_payment.cancel');
 
         /*
          * কাউন্টারে ধরে রাখা বিল — ক্রেতা টাকা আনতে গেছেন।

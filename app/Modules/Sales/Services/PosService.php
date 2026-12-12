@@ -664,6 +664,28 @@ final class PosService
                 $part['mode'] = $payBill;
             }
 
+            /*
+             * ⭐ বাংলা QR ধাপ গ (১২ ডিসেম্বর ২০২৬) — কার্ড আর MFS-এর একই ছাঁচ: ব্যাংক "টাকা এল" বলেছে, মেয়াদের ভেতরে, খরচ না হওয়া,
+             *   ঠিক এই ভাগের অঙ্কে; রেফারেন্স = ব্যাংকের রেফারেন্স, পথ = বাংলা QR ([[QrPaymentService::claim()]])।
+             * ⛔ যে হিসাবে ব্যাংকের খবর জোড়া, সেখানে বাংলা QR-এর টাকা পরিশোধিত QR ছাড়া নয় — হাতে লেখা রেফারেন্স ব্যাংক দেখেনি।
+             */
+            $qrs = app(QrPaymentService::class);
+            $qrPayment = null;
+
+            $banglaQr = $qrs->banglaQrModeId();
+
+            if (filled($part['qr']) || ($part['mode'] !== null && $part['mode'] === $banglaQr && $qrs->requiresPayment($method))) {
+                if (! filled($part['qr'])) {
+                    throw ValidationException::withMessages(['payments' => __('sales::qr_notice.payment_required', [
+                        'method' => $method?->name() ?? '',
+                    ])]);
+                }
+
+                $qrPayment = $qrs->claim($part['qr'], $method, $part['amount']);
+                $part['reference'] = $qrPayment->bank_ref;
+                $part['mode'] = $banglaQr;
+            }
+
             // ⓘ নম্বরের প্রশ্ন আগে, খাতের পরে — আগের আদায়ের পথের একই ক্রম (কোন ঘরে ত্রুটি আগে দেখায়)
             $reference = $this->reference($method, $part['reference']);
 
@@ -684,6 +706,10 @@ final class PosService
 
             if ($mfsPayment !== null) {
                 $mfs->spend($mfsPayment, (int) $receipt->id);
+            }
+
+            if ($qrPayment !== null) {
+                $qrs->spend($qrPayment, (int) $receipt->id);
             }
         }
     }
@@ -966,7 +992,7 @@ final class PosService
      * দেওয়ার কিছু নেই।
      *
      * @param  array<string, mixed>  $data
-     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed, mfs: mixed}>
+     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed, mfs: mixed, qr: mixed}>
      */
     private function split(array $data, string $applied): array
     {
@@ -982,6 +1008,7 @@ final class PosService
                 'mode' => $this->transferMode($data['transfer_mode_id'] ?? null, $method, 'transfer_mode_id'),
                 'charge' => $data['card_charge_id'] ?? null,
                 'mfs' => $data['mfs_payment_id'] ?? null,
+                'qr' => $data['qr_payment_id'] ?? null,
             ]];
         }
 
@@ -1006,6 +1033,7 @@ final class PosService
                 'mode' => $this->transferMode($payment['transfer_mode_id'] ?? null, $method, 'payments'),
                 'charge' => $payment['card_charge_id'] ?? null,
                 'mfs' => $payment['mfs_payment_id'] ?? null,
+                'qr' => $payment['qr_payment_id'] ?? null,
             ];
 
             $paid = bcadd($paid, $amount, 4);

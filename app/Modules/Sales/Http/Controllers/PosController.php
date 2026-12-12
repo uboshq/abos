@@ -428,6 +428,8 @@ class PosController extends Controller implements HasMiddleware
             'payments.*.card_charge_id' => ['nullable', 'integer'],
             // ⭐ বিকাশ/নগদের পরিশোধিত চেকআউট — এই ভাগের ([[MfsPaymentService::claim()]])
             'payments.*.mfs_payment_id' => ['nullable', 'integer'],
+            // ⭐ বাংলা QR-এর পরিশোধিত বিল-QR (ধাপ গ) — এই ভাগের ([[QrPaymentService::claim()]])
+            'payments.*.qr_payment_id' => ['nullable', 'integer'],
 
             // ⭐ কাউন্টারে বাতিল করা সারি, কারণসহ — বিলের অডিটে বসে ([[self::logVoided()]]; নমুনার "বাতিল 11:39 · কারণ")
             'voided' => ['nullable', 'array', 'max:200'],

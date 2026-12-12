@@ -9,6 +9,7 @@ use App\Modules\Sales\Http\Controllers\CardTerminalCallbackController;
 use App\Modules\Sales\Http\Controllers\DepositRequestController;
 use App\Modules\Sales\Http\Controllers\MfsGatewayCallbackController;
 use App\Modules\Sales\Http\Controllers\OrderStandingController;
+use App\Modules\Sales\Http\Controllers\QrNoticeCallbackController;
 use App\Modules\Sales\Http\Controllers\QrScanController;
 use App\Modules\Sales\Http\Controllers\SaleTrackingController;
 use Illuminate\Support\Facades\Route;
@@ -170,4 +171,15 @@ Route::prefix('v1/mfs-gateways/{company}/{gateway}')
     ->whereUuid(['company', 'gateway'])
     ->group(function (): void {
         Route::post('/result', [MfsGatewayCallbackController::class, 'report'])->name('api.mfs-gateways.result');
+    });
+
+/*
+ * ⭐ ব্যাংকের বাংলা QR "টাকা এল" খবরের দরজা — লগইন নেই, পাহারা উৎসের চাবির সইয়ে (১২ ডিসেম্বর ২০২৬; [[QrPaymentService]])।
+ * ⓘ `/api/v1/qr-notices/{কোম্পানির public_id}/{উৎসের public_id}/result`
+ */
+Route::prefix('v1/qr-notices/{company}/{source}')
+    ->middleware('throttle:120,1')
+    ->whereUuid(['company', 'source'])
+    ->group(function (): void {
+        Route::post('/result', [QrNoticeCallbackController::class, 'report'])->name('api.qr-notices.result');
     });
