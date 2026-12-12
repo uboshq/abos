@@ -105,7 +105,7 @@ class BatchOnSaleTest extends TestCase
             ->with('batch')
             ->get()
             ->mapWithKeys(fn (StockMovement $m) => [
-                $m->batch?->batch_no ?? '(লট নেই)' => (string) $m->floor_change,
+                $m->batch->batch_no ?? '(লট নেই)' => (string) $m->floor_change,
             ])
             ->all();
     }

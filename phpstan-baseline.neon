@@ -667,12 +667,6 @@ parameters:
 			path: tests/Feature/Core/ApprovalEngineTest.php
 
 		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Core/ImportTest.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'
 			identifier: property.notFound
 			count: 17
@@ -727,12 +721,6 @@ parameters:
 			path: tests/Feature/Modules/ACostFileLeavesATraceTest.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: tests/Feature/Modules/ANumberNobodyIsWatchingTest.php
-
-		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with int and ''মান দাম বসানো নেই…'' will always evaluate to true\.$#'
 			identifier: method.alreadyNarrowedType
 			count: 1
@@ -749,12 +737,6 @@ parameters:
 			identifier: nullCoalesce.offset
 			count: 1
 			path: tests/Feature/Modules/AccountsShellTest.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>batch_no" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: tests/Feature/Modules/BatchOnSaleTest.php
 
 		-
 			message: '#^Offset ''groups'' on array\{code\: string, label\: string, icon\: string, section\: string, order\: int, under\: string\|null, codes\: list\<string\>, groups\: array\<string, list\<array\{label\: string, route\: string, url\: string\|null, active\: bool\}\>\>\} on left side of \?\? always exists and is not nullable\.$#'
@@ -781,34 +763,16 @@ parameters:
 			path: tests/Feature/Modules/CustomerTest.php
 
 		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Modules/DirectSaleTest.php
-
-		-
 			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
 			count: 1
 			path: tests/Feature/Modules/Finance/EveryFinanceScreenIsOnTheMapTest.php
 
 		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Modules/Finance/TheAdvanceOnTheGodownWasOnlyInTheOwnersHeadTest.php
-
-		-
 			message: '#^Method Tests\\Feature\\Modules\\FreeGoodsTest\:\:floorQty\(\) is unused\.$#'
 			identifier: method.unused
 			count: 1
 			path: tests/Feature/Modules/FreeGoodsTest.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Modules/HrTest.php
 
 		-
 			message: '#^Offset ''groups'' on array\{code\: string, label\: string, icon\: string, section\: string, order\: int, under\: string\|null, codes\: list\<string\>, groups\: array\<string, list\<array\{label\: string, route\: string, url\: string\|null, active\: bool\}\>\>\} on left side of \?\? always exists and is not nullable\.$#'
@@ -827,12 +791,6 @@ parameters:
 			identifier: method.alreadyNarrowedType
 			count: 2
 			path: tests/Feature/Modules/Inventory/ProductDuplicateTest.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/Modules/LotsArriveWithGoodsTest.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:auditTrail\(\)\.$#'
@@ -931,12 +889,6 @@ parameters:
 			path: tests/Feature/Modules/OpeningStockScreenTest.php
 
 		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Modules/PrintedPriceOnSaleTest.php
-
-		-
 			message: '#^Method Tests\\Feature\\Modules\\PurchaseReturnTest\:\:availableQty\(\) is unused\.$#'
 			identifier: method.unused
 			count: 1
@@ -979,27 +931,9 @@ parameters:
 			path: tests/Feature/Modules/TheCustomerCouldNeverSeeHisOwnLedgerTest.php
 
 		-
-			message: '#^Cannot access property \$month on string\.$#'
-			identifier: property.nonObject
-			count: 3
-			path: tests/Feature/Modules/TheFirstDoorOpensOnlyOnceTest.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: tests/Feature/Modules/TheFirstDoorOpensOnlyOnceTest.php
-
-		-
 			message: '#^Access to an undefined property App\\Modules\\Purchase\\Models\\PurchaseBillLine\:\:\$tax_variance\.$#'
 			identifier: property.notFound
 			count: 1
-			path: tests/Feature/Modules/TheFreeCartonCameBackAsTwelvePiecesTest.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 6
 			path: tests/Feature/Modules/TheFreeCartonCameBackAsTwelvePiecesTest.php
 
 		-
@@ -1057,12 +991,6 @@ parameters:
 			path: tests/Feature/Modules/VoucherTest.php
 
 		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Modules/WhatTheMonthWasSupposedToBeTest.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$c\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1078,24 +1006,6 @@ parameters:
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with App\\Models\\FinancialYear will always evaluate to true\.$#'
 			identifier: method.alreadyNarrowedType
 			count: 2
-			path: tests/Feature/Modules/YearEndTest.php
-
-		-
-			message: '#^Cannot call method copy\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 5
-			path: tests/Feature/Modules/YearEndTest.php
-
-		-
-			message: '#^Cannot call method isSameDay\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: tests/Feature/Modules/YearEndTest.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 5
 			path: tests/Feature/Modules/YearEndTest.php
 
 		-

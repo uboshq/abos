@@ -17,6 +17,9 @@ use Illuminate\Support\Carbon;
  * বন্ধ বছরে কোনো এন্ট্রি নয়। এটা শুধু নিয়ম নয়, হিসাবের ভিত্তি: বছর বন্ধ করে
  * ব্যালেন্স শিট দেওয়ার পর কেউ পুরনো তারিখে একটা ভাউচার বসালে সেই ব্যালেন্স
  * শিট আর সত্য থাকে না, অথচ সেটা ইতিমধ্যে ছাপা হয়ে ব্যাংকে চলে গেছে।
+ *
+ * @property \Illuminate\Support\Carbon|null $starts_on
+ * @property \Illuminate\Support\Carbon|null $ends_on
  */
 class FinancialYear extends Model
 {

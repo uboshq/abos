@@ -35,6 +35,7 @@ use Illuminate\Support\Facades\DB;
  *
  * @property \Illuminate\Support\Carbon|null $trx_date
  * @property \Illuminate\Support\Carbon|null $parked_at
+ * @property \Illuminate\Support\Carbon|null $due_on
  */
 class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \App\Core\Contracts\SettlementTerms, \App\Core\Contracts\NoteTarget, \App\Core\Contracts\NoteTargetLines, \App\Core\Contracts\ReturnsGoodsForNotes
 {
