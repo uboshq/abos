@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * ── কেন এটা মুছে ফেলা যায় না ────────────────────────────────────────
  * `audit_trails`-এর মতোই: সংশোধনের কোনো পথ নেই, `updated_at` নেই, আর
  * নিজে কোনো অডিট লেখে না। যে খাতা বদলানো যায়, সেটা খাতা নয়।
+ *
+ * @property array<string, mixed>|null $filters
  */
 class ExportLog extends Model
 {

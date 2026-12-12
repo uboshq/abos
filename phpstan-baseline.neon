@@ -302,24 +302,6 @@ parameters:
 			path: app/Models/CustomField.php
 
 		-
-			message: '#^Call to function is_scalar\(\) with non\-empty\-string will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Models/ExportLog.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between non\-empty\-string and array\{\} will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Models/ExportLog.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between string and null will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Models/ExportLog.php
-
-		-
 			message: '#^Offset ''dark'' on array\{\}\|string on left side of \?\? does not exist\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -366,12 +348,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Modules/Accounts/Http/Controllers/CashTillController.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between Illuminate\\Support\\Carbon\|null and false will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Modules/Accounts/Imports/OpeningBalanceImporter.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\LedgerEntry\:\:\$running_balance\.$#'
@@ -516,12 +492,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Modules/Customer/Http/Controllers/CustomerController.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between Illuminate\\Support\\Carbon\|null and false will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Modules/Customer/Imports/CustomerImporter.php
 
 		-
 			message: '#^Method App\\Modules\\Customer\\Models\\Customer\:\:activeConduct\(\) should return Illuminate\\Support\\Collection\<int, array\{label\: string, severity\: string, recorded_at\: Illuminate\\Support\\Carbon\|null\}\> but returns Illuminate\\Support\\Collection\<int, array\{label\: string, severity\: string, recorded_at\: string\}\>\.$#'
@@ -1422,12 +1392,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Modules/Supplier/Http/Controllers/SupplierController.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between Illuminate\\Support\\Carbon\|null and false will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Modules/Supplier/Imports/SupplierImporter.php
 
 		-
 			message: '#^Method App\\Modules\\Supplier\\Reports\\PartyReports\:\:supplierName\(\) should return Illuminate\\Database\\Query\\Expression but returns Illuminate\\Contracts\\Database\\Query\\Expression\.$#'
