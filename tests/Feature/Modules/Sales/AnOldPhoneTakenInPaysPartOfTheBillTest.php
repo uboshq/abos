@@ -8,6 +8,7 @@ use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\LedgerEntry;
 use App\Models\User;
+use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\CostLayer;
@@ -203,6 +204,26 @@ final class AnOldPhoneTakenInPaysPartOfTheBillTest extends TestCase
 
         // ⓘ অডিটে বদল
         $this->assertTrue(\App\Models\AuditTrail::query()->forRecord(TradeIn::class, (int) $trade->id)->where('action', 'trade_in_taken')->exists());
+    }
+
+    /**
+     * ⭐ ক্রেতা বাকির চেয়ে বেশি নগদ দেন (গোল অঙ্ক) — ফেরত = নগদ − (মোট − বদল), রসিদ কেবল বাকিটুকু।
+     * ⓘ হাতে: বাকি = মোট − ১৪,০০০; ক্রেতা দেন বাকি + ৫০০ → ফেরত ৳৫০০, রসিদ = বাকি, বিলের বাকি ০, পাওনা আগের মতো।
+     * ⛔ ফেরত বিলের পুরো মোট ধরে গুনলে ৫০০ ফেরত হত না, রসিদে বেশি বসত আর ক্রেতার নামে ৫০০ জমা দেখাত (Mac run exch3, plant cashWhole)।
+     */
+    public function test_more_cash_than_the_rest_gives_change_after_the_old_phone(): void
+    {
+        $total = $this->billTotal();
+        $rest = bcsub($total, '14000', 4);
+        $owedBefore = $this->owed();
+
+        $result = $this->sell(bcadd($rest, '500', 4), $this->oldPhone('14000'));
+
+        $this->assertSame(0, bccomp($result['change'], '500', 4), '⛔ ফেরত ৫০০ নয় — বদলের অংশ বাদ না দিয়ে গোনা হয়েছে।');
+        $this->assertSame('0.0000', $result['invoice']->fresh()->dueAmount());
+        $receipt = Voucher::query()->where('type', Voucher::RECEIPT)->where('against_id', $result['invoice']->id)->sole();
+        $this->assertSame(0, bccomp((string) $receipt->amount, $rest, 4), '⛔ রসিদে বাকির বেশি বসেছে — ফেরতের টাকাও খাতায় উঠেছে।');
+        $this->assertSame(0, bccomp($this->owed(), $owedBefore, 4), '⛔ ক্রেতার নামে ফেরতের টাকা জমা দেখাচ্ছে।');
     }
 
     public function test_the_second_old_phone_of_a_model_reuses_its_used_twin(): void
