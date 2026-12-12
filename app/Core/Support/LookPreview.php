@@ -108,7 +108,7 @@ final class LookPreview
      */
     public static function orChosen(?string $chosen): ?string
     {
-        return self::skin()?->public_id ?? $chosen;
+        return self::skin()->public_id ?? $chosen;
     }
 
     /**

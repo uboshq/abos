@@ -60,7 +60,7 @@ final class AttendanceSync implements SyncsToDevices
      * গোপনীয়তা বিক্রি করা হত। `hr.attendance.self` কেবল নিজেরটা — প্রতিটা
      * ক্রেতার মাঠকর্মীর ঠিক এটাই দরকার, তাই এটা আলাদা চাবি।
      */
-    public static function requiredPermission(): ?string
+    public static function requiredPermission(): string
     {
         return 'hr.attendance.self';
     }

@@ -56,9 +56,9 @@ final class SupplierWidgets implements DashboardWidgets
     /** @return list<Widget> */
     private static function base(): array
     {
-        return array_values(array_filter([
+        return array_filter([
             self::owedToPrincipals(),
-        ]));
+        ]);
     }
 
     /**

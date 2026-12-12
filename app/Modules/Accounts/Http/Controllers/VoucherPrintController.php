@@ -319,7 +319,7 @@ class VoucherPrintController extends Controller implements HasMiddleware
              * নয় — Accounts কারও উপর দাঁড়ায় না, নিচের পুরনো টীকার কারণটা অক্ষত।
              */
             'account' => trim(
-                ($line->account?->code ?? '').' '.($line->account?->name() ?? '')
+                ($line->account->code ?? '').' '.($line->account?->name() ?? '')
                 .(($name = $this->partyName($line->party_type, $line->party_id)) !== '' ? ' — '.$name : '')
             ),
             'narration' => (string) ($line->narration ?? ''),

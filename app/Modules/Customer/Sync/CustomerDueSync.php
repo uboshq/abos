@@ -53,7 +53,7 @@ final class CustomerDueSync implements SyncsToDevices
      * গ্রাহকের তালিকার চাবিটাই — বকেয়া ওই তালিকারই একটা ঘর, আলাদা
      * গোপনীয়তার স্তর নয়।
      */
-    public static function requiredPermission(): ?string
+    public static function requiredPermission(): string
     {
         return 'customer.view';
     }

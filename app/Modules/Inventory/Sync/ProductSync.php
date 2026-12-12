@@ -56,7 +56,7 @@ final class ProductSync implements SyncsToDevices
         return 'Product';
     }
 
-    public static function requiredPermission(): ?string
+    public static function requiredPermission(): string
     {
         return 'inventory.product.view';
     }

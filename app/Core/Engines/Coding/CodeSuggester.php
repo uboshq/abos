@@ -179,7 +179,7 @@ final class CodeSuggester
             return $this->firstFree($model, $last['n'] + $step, $step, $width, $max);
         }
 
-        $parentCode = (string) ($parent?->code ?? '');
+        $parentCode = (string) ($parent->code ?? '');
 
         if ($parentCode !== '' && ctype_digit($parentCode)) {
             $step = $isGroup ? 100 : 1;

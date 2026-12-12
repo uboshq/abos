@@ -88,7 +88,7 @@ final class CredentialCheck
          * বুঝে ফেলেন কোন নামগুলো আসল, লগইন না করেই। এই লাইনটা তাই
          * অপচয় নয়, উত্তরটাকে সমান-সময়ের করার একমাত্র উপায় (সেকশন ১৬.৫)।
          */
-        $hash = $user?->password ?? '$2y$12$'.str_repeat('.', 53);
+        $hash = $user->password ?? '$2y$12$'.str_repeat('.', 53);
         $passwordOk = Hash::check($password, $hash);
 
         if ($user === null || ! $passwordOk || ! $user->is_active) {

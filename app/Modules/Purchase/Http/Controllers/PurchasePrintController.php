@@ -162,7 +162,7 @@ class PurchasePrintController extends Controller implements HasMiddleware
             $lineTotal = bcadd($lineTotal, (string) $line->amount, 4);
 
             $lines[] = [
-                'code' => (string) ($line->product?->code ?? ''),
+                'code' => (string) ($line->product->code ?? ''),
                 'name' => (string) ($line->product?->name() ?? ''),
                 'lot' => (string) ($line->batch_no ?? ''),
                 'qty' => $this->qty($qty),
@@ -355,7 +355,7 @@ class PurchasePrintController extends Controller implements HasMiddleware
             // যে প্যাকে লেখা হয়েছিল সেটাই কাগজে — সরবরাহকারীর বিলের
             // সাথে মেলাতে গেলে "১০ বাক্স" খুঁজতে হয়, "১০০০ পিস" নয়
             $row = [
-                'name' => trim(($line->product?->code ?? '').' '.($line->product?->name() ?? '')),
+                'name' => trim(($line->product->code ?? '').' '.($line->product?->name() ?? '')),
                 'qty' => $this->qty($line->packedQty($qtyField)),
                 'unit' => $line->packedUnitName(),
 
@@ -459,14 +459,14 @@ class PurchasePrintController extends Controller implements HasMiddleware
          * বা ফেরতের কাগজ ছাপলে হুবহু বৈধ একটা কাগজ বেরোত, আর সেটা
          * দেখিয়ে সরবরাহকারীর কাছে দাবি করা যেত।
          */
-        $cancelled = ($document?->status ?? null) === DocumentStatus::CANCELLED;
+        $cancelled = ($document->status ?? null) === DocumentStatus::CANCELLED;
 
         if ($cancelled) {
             $doc = $doc->withNotice(__('core.print.cancelled_notice'));
         }
 
         // ⛔ খসড়া ক্রয়ের কাগজেও "খসড়া" — পাকা কাগজের মতো ছাপা হত (পুনঃঅডিট ৯ অক্টোবর ২০২৬, ছাপা ১০)
-        $draft = ($document?->status ?? null) === DocumentStatus::DRAFT;
+        $draft = ($document->status ?? null) === DocumentStatus::DRAFT;
 
         if ($draft) {
             $doc = $doc->withNotice(__('core.print.draft_paper_notice'));

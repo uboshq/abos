@@ -62,7 +62,7 @@ class ExportLog extends Model
      */
     public function who(): string
     {
-        return $this->user?->name ?? ($this->user_name ?: __('core.export.someone_gone'));
+        return $this->user->name ?? ($this->user_name ?: __('core.export.someone_gone'));
     }
 
     /**

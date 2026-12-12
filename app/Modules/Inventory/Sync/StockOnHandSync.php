@@ -53,7 +53,7 @@ final class StockOnHandSync implements SyncsToDevices
         return 'StockOnHand';
     }
 
-    public static function requiredPermission(): ?string
+    public static function requiredPermission(): string
     {
         return 'inventory.stock.view';
     }

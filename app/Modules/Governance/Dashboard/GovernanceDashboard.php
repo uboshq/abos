@@ -87,7 +87,7 @@ final class GovernanceDashboard implements ProvidesDashboard
                         ['key' => 'when', 'label' => __('governance::field.when'), 'width' => '11rem',
                             'render' => fn ($t) => $t->created_at?->format('d M Y, H:i') ?? '—'],
                         ['key' => 'who', 'label' => __('governance::field.who'), 'width' => '10rem',
-                            'render' => fn ($t) => $t->user?->name ?? __('governance::message.system')],
+                            'render' => fn ($t) => $t->user->name ?? __('governance::message.system')],
                         ['key' => 'what', 'label' => __('governance::field.action'),
                             'render' => fn ($t) => $t->title()],
                     ],

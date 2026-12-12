@@ -95,7 +95,7 @@ class LoginAttempt extends Model
      */
     public function who(): string
     {
-        return $this->user?->name ?? $this->identifier;
+        return $this->user->name ?? $this->identifier;
     }
 
     public function scopeFailed(Builder $query): Builder

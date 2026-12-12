@@ -59,7 +59,7 @@ final class CustomerSync implements SyncsToDevices
      * ওয়েবের গ্রাহক-তালিকার পর্দাটা ঠিক এই একই চাবি চায়, আর সেটাই
      * উদ্দেশ্য — **দরজা দুইটা, তালা একটাই**।
      */
-    public static function requiredPermission(): ?string
+    public static function requiredPermission(): string
     {
         return 'customer.view';
     }
