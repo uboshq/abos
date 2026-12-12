@@ -98,17 +98,17 @@
             {{-- ⓘ বিলের লাইন — রং-প্রতি একটা; পিস রং ধরে ([[purchase-counter.js]] postLines) --}}
             <template x-for="(r, i) in postLines" :key="r.k">
                 <span hidden>
-                    <input type="hidden" :name="field(i, 'product_id')\" :value="r.c.id">
-                    <input type="hidden" :name="field(i, 'unit_id')\" :value="r.l.unitId" :disabled="!r.l.unitId">
-                    <input type="hidden" :name="field(i, 'qty')\" :value="r.c.qty">
-                    <input type="hidden" :name="field(i, 'rate')\" :value="r.l.rate">
-                    <input type="hidden" :name="field(i, 'sales_price')\" :value="r.l.sales">
-                    <input type="hidden" :name="field(i, 'mrp')\" :value="r.l.mrp">
-                    <template x-if="r.l.track"><input type="hidden" :name="field(i, 'serial_kind')\" :value="r.l.kind"></template>
+                    <input type="hidden" :name="field(i, 'product_id')" :value="r.c.id">
+                    <input type="hidden" :name="field(i, 'unit_id')" :value="r.l.unitId" :disabled="!r.l.unitId">
+                    <input type="hidden" :name="field(i, 'qty')" :value="r.c.qty">
+                    <input type="hidden" :name="field(i, 'rate')" :value="r.l.rate">
+                    <input type="hidden" :name="field(i, 'sales_price')" :value="r.l.sales">
+                    <input type="hidden" :name="field(i, 'mrp')" :value="r.l.mrp">
+                    <template x-if="r.l.track"><input type="hidden" :name="field(i, 'serial_kind')" :value="r.l.kind"></template>
                     <template x-for="(p, j) in r.pieces" :key="p.no">
                         <span>
-                            <input type="hidden" :name="serialField(i, j, 'no')\" :value="p.no">
-                            <input type="hidden" :name="serialField(i, j, 'no2')\" :value="p.no2" :disabled="!p.no2">
+                            <input type="hidden" :name="serialField(i, j, 'no')" :value="p.no">
+                            <input type="hidden" :name="serialField(i, j, 'no2')" :value="p.no2" :disabled="!p.no2">
                         </span>
                     </template>
                 </span>

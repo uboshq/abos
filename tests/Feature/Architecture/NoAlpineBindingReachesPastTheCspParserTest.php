@@ -28,6 +28,9 @@ final class NoAlpineBindingReachesPastTheCspParserTest extends TestCase
         '??' => '/\?\?/',
         '?.' => '/\?\.(?!\d)/',
         ';' => '/;\s*\S/',
+        // ⓘ উদ্ধৃতির বাইরে `\` — "Unexpected token: \"; ক্রয় কাউন্টারের ৯টা input-এর নাম `field(i, 'qty')\"` হয়ে বিলের লাইন জমা হত না
+        //   (১৩ ডিসেম্বর ২০২৬, প্রার্থী r156n-এর vitest csp-expressions)
+        '\\' => '/\\\\/',
         // ⓘ বৈশ্বিক নাম — CSP-Alpine কম্পোনেন্টের বাইরের নাম দেখে না ("Undefined variable" / "Accessing global variables is prohibited")
         'global' => '/(?<![\w.$])(?:Number|String|Math|JSON|window|document|parseInt|parseFloat|console|Object|Array|Boolean|Date|localStorage|sessionStorage|navigator|location)\s*[.(]/',
     ];
@@ -66,6 +69,8 @@ final class NoAlpineBindingReachesPastTheCspParserTest extends TestCase
             '<input x-model="line.qty" :name="String(i)">' => 'global',
             // ⛔ মানের ভেতরে `>` থাকলেও পরের বাঁধন দেখা
             '<span x-show="qty > 0" :title="line?.name"></span>' => '?.',
+            // ⛔ বাঁধনের শেষে ঝুলে থাকা `\`
+            '<input type="hidden" :name="field(i, \'qty\')\\" :value="r.c.qty">' => '\\',
         ] as $html => $kind) {
             $this->assertNotSame([], $this->offencesIn($html), "⛔ পাহারা {$kind} চেনে না: {$html}");
         }
