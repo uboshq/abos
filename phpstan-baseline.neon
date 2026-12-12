@@ -302,30 +302,6 @@ parameters:
 			path: app/Models/CustomField.php
 
 		-
-			message: '#^Offset ''dark'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/LookSkin.php
-
-		-
-			message: '#^Offset ''light'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/LookSkin.php
-
-		-
-			message: '#^Offset ''dark'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/LookSkinVersion.php
-
-		-
-			message: '#^Offset ''light'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/LookSkinVersion.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$default_branch_id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -455,18 +431,6 @@ parameters:
 			message: '#^Comparison operation "\>" between 0 and 0 is always false\.$#'
 			identifier: greater.alwaysFalse
 			count: 2
-			path: app/Modules/Backup/Models/BackupVerification.php
-
-		-
-			message: '#^Offset ''rows'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Modules/Backup/Models/BackupVerification.php
-
-		-
-			message: '#^Offset ''tables'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
 			path: app/Modules/Backup/Models/BackupVerification.php
 
 		-

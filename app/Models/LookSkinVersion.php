@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * সংস্করণ নিজে থেকে কারো নয় — সে তার স্কিনের। স্কিনটাই কোম্পানির, আর
  * সেখানেই স্কোপটা বসে। এখানেও বসালে একই প্রশ্ন দুই জায়গায় জিজ্ঞেস
  * করা হত, আর একদিন দুইটা আলাদা উত্তর দিত।
+ *
+ * @property array<string, array<string, string>>|null $tokens
  */
 class LookSkinVersion extends Model
 {
