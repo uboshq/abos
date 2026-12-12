@@ -167,6 +167,13 @@ final class TheGadgetCounterFindsAndPrintsThePieceTest extends TestCase
             [['product_id' => Product::query()->whereKeyNot($this->phone->id)->value('id'), 'qty' => '2', 'rate' => '1000']],
         );
         $this->assertNull($direct->idempotency_key, 'প্রস্তুতিটাই ভুল — সরাসরি বিলে কাউন্টারের চাবি।');
+        // ⓘ খসড়া বিল ছাপা হয় না (SalesPrintController: isNotFinalYet → held_no_print, সেপ্টেম্বর থেকে) —
+        // তাই আগে মাল বসিয়ে বিলটা নিশ্চিত করা (বাকিতে, AQuantityShowedFourZerosTest-এর মতো), তারপর ছাপা
+        // (12 Dec 2026: আগে খসড়াই ছাপতে চাইত, তাই সব POS শাখায় লাল)
+        $directProduct = Product::query()->findOrFail($direct->lines()->value('product_id'));
+        app(StockService::class)->move($directProduct, $this->here, 'opening', (int) $directProduct->id, floor: '2');
+        $direct = app(SalesInvoiceService::class)->confirm($direct);
+        $this->assertFalse($direct->fresh()->isNotFinalYet(), 'প্রস্তুতিটাই ভুল — সরাসরি বিলটা নিশ্চিত হয়নি।');
         $direct->forceFill(['discount' => '500'])->saveQuietly();
         $this->assertStringNotContainsString('data-saving', $this->receipt($direct->fresh()), '⛔ ডিলারের (সরাসরি) বিলে ক্রেতার-ধাঁচের সাশ্রয় ছাপা হলো।');
     }
