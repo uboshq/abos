@@ -146,6 +146,27 @@ class DirectPurchaseController extends Controller implements HasMiddleware
     }
 
     /**
+     * ⭐ সাপ্লায়ারের IMEI-তালিকা সরাসরি Excel থেকে — পিসগুলো পর্দায় ফেরে, কাউন্টার CSV-র একই পথে বসায় ([[SupplierPieceFile]])।
+     * ⓘ ফাইল কোথাও রাখা হয় না — পড়ে ফেলে দেওয়া।
+     */
+    public function piecesFromFile(Request $request): JsonResponse
+    {
+        // ⛔ নামের শেষ আর ভেতরের চেহারা দুটোই .xlsx — .xlsm (ম্যাক্রো) নামে ঢোকে না; ভেতরের VBA [[SupplierPieceFile]] আলাদা দেখে
+        $only = __('purchase::counter.file_xlsx_only');
+        $request->validate([
+            'file' => ['required', 'file', 'extensions:xlsx', 'mimes:xlsx', 'max:5120'],
+        ], array_fill_keys(['file.required', 'file.file', 'file.extensions', 'file.mimes', 'file.max'], $only));
+
+        $read = app(\App\Modules\Purchase\Services\SupplierPieceFile::class)->read((string) $request->file('file')?->getRealPath());
+
+        return response()->json([
+            'pieces' => $read['pieces'],
+            'skipped' => $read['skipped'],
+            'note' => __('purchase::counter.file_read', ['n' => count($read['pieces']), 'skipped' => $read['skipped']]),
+        ]);
+    }
+
+    /**
      * সরাসরি ক্রয় আর ক্রয় কাউন্টার — দুই পর্দার একই তথ্য।
      *
      * @return array<string, mixed>

@@ -18,6 +18,9 @@ Route::middleware(['auth', 'can:pos.purchase'])->prefix('pos-counter')->group(fu
     Route::get('/purchase', [DirectPurchaseController::class, 'counter'])->name('purchase');
     Route::post('/purchase/piece', [DirectPurchaseController::class, 'checkPiece'])
         ->middleware('throttle:240,1')->name('purchase.piece');
+    // ⓘ সাপ্লায়ারের IMEI-তালিকা সরাসরি Excel (.xlsx) — কেবল পড়া, কিছু রাখা হয় না ([[SupplierPieceFile]])
+    Route::post('/purchase/pieces-file', [DirectPurchaseController::class, 'piecesFromFile'])
+        ->middleware('throttle:30,1')->name('purchase.pieces_file');
 });
 
 Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(function () {

@@ -21,7 +21,7 @@ const make = () => {
             4: { barcode: '0194644031107', track: false, of: null },
         },
         packs: { 10194644031107: { product_id: 4, unit_id: 1, factor: '50.0000' } },
-        urls: { piece: '/x', csrf: 't' }, texts: new Proxy({}, { get: (_, k) => String(k) }), needsSignature: true, draftKey: 'k', defaults: {},
+        urls: { piece: '/x', piecesFile: '/xf', csrf: 't' }, texts: new Proxy({}, { get: (_, k) => String(k) }), needsSignature: true, draftKey: 'k', defaults: {},
     })
     c.$refs = {}
     return c
@@ -106,5 +106,59 @@ describe('purchase counter v2', () => {
         expect(c.ready).toBe(true)
         c.discount = '50.50'
         expect(c.payable).toBe(10000 - 5050)
+    })
+})
+
+describe('supplier Excel file (12 Dec 2026, [[SupplierPieceFile]])', () => {
+    const fake = (status, body) => async (url, opts) => {
+        fake.last = { url, opts }
+        return { ok: status < 300, status, json: async () => body }
+    }
+
+    it('sends an .xlsx to the server and adds the pieces it returns', async () => {
+        const c = make()
+        const added = []
+        c.bulk = (line, rows) => added.push(...rows)
+        c.im = { note: '' }
+        const pieces = [{ no: IMEI[0], no2: '', colour: 'নীল' }]
+        globalThis.fetch = fake(200, { pieces, skipped: 1, note: 'read 1' })
+
+        await c.excelIn({ key: 'L1' }, new Blob(['x']))
+
+        expect(fake.last.url).toBe('/xf')
+        expect(fake.last.opts.body).toBeInstanceOf(FormData)
+        expect(fake.last.opts.headers['X-CSRF-TOKEN']).toBe('t')
+        expect(added).toEqual(pieces)
+        expect(c.im.note).toBe('read 1')
+    })
+
+    it('shows the server reason and adds nothing when the file is turned back', async () => {
+        const c = make()
+        let called = false
+        c.bulk = () => { called = true }
+        c.im = { note: '' }
+        globalThis.fetch = fake(422, { errors: { file: ['no IMEI column'] } })
+
+        await c.excelIn({ key: 'L1' }, new Blob(['x']))
+
+        expect(called).toBe(false)
+        expect(c.im.note).toBe('no IMEI column')
+    })
+
+    it('routes .xlsx to the server and keeps CSV in the page', async () => {
+        const c = make()
+        const seen = []
+        c.excelIn = async () => seen.push('xlsx')
+        c.bulk = (line, rows) => seen.push('csv:' + rows.length)
+        c.im = { note: '', key: 'L1' }
+        Object.defineProperty(c, 'imLine', { get: () => ({ key: 'L1' }) })
+        const file = (name, text) => ({ target: { files: [{ name, text: async () => text }], value: name } })
+
+        await c.fileIn(file('list.XLSX', ''))
+        await c.fileIn(file('list.csv', IMEI.join('\n')))
+        await c.fileIn(file('list.pdf', ''))
+
+        expect(seen).toEqual(['xlsx', 'csv:3'])
+        expect(c.im.note).toBe('csvOnly')
     })
 })

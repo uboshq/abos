@@ -608,11 +608,33 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
             if (!line || !f) {
                 return
             }
+            if (/\.xlsx$/i.test(f.name)) {
+                await this.excelIn(line, f)
+                return
+            }
             if (!/\.(csv|txt)$/i.test(f.name)) {
                 this.im.note = texts.csvOnly
                 return
             }
             this.bulk(line, parsePieces(await f.text()))
+        },
+        /** ⭐ সাপ্লায়ারের Excel সরাসরি — সার্ভার প্রথম শিট পড়ে পিস ফেরায় ([[SupplierPieceFile]]), বসানো CSV-র একই পথে */
+        async excelIn(line, f) {
+            const body = new FormData()
+            body.append('file', f)
+            this.im.note = texts.fileReading
+            try {
+                const r = await fetch(urls.piecesFile, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': urls.csrf }, body })
+                const j = await r.json().catch(() => ({}))
+                if (!r.ok) {
+                    this.im.note = (j.errors && j.errors.file && j.errors.file[0]) || j.message || texts.checkFailed
+                    return
+                }
+                this.bulk(line, j.pieces || [])
+                this.im.note = j.note || this.im.note
+            } catch (e) {
+                this.im.note = texts.checkFailed
+            }
         },
         togglePick(p) {
             const i = this.im.picked.indexOf(p)

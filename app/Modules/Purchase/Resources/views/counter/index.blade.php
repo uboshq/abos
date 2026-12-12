@@ -36,7 +36,7 @@
              draftKey: @js($draftKey),
              defaults: { supplierId: @js((string) old('supplier_id', '')), warehouseId: @js((string) ($warehouse?->id ?? '')), today: @js(now()->toDateString()), done: @js($done !== null) },
              urls: {
-                 piece: @js(route('pos.purchase.piece')), csrf: @js(csrf_token()),
+                 piece: @js(route('pos.purchase.piece')), piecesFile: @js(route('pos.purchase.pieces_file')), csrf: @js(csrf_token()),
                  colourStore: @js(route('inventory.product.colours.store', $id)),
                  photos: @js(route('inventory.product.photos', $id)),
                  photoStore: @js(route('inventory.product.photos.store', $id)),
@@ -48,7 +48,7 @@
                  imeiBad: @js($t('imei_bad')), checkFailed: @js($t('check_failed')), notNeeded: @js($t('not_needed')), notNeededShort: @js($t('not_needed_short')),
                  piecesLeft: @js($t('pieces_left')), piecesDone: @js($t('pieces_done')), clearConfirm: @js($t('clear_confirm')),
                  colourPieces: @js($t('colour_pieces')), pickColour: @js($t('pick_colour')), chkColour: @js($t('chk_colour')),
-                 colourNow: @js($t('colour_now')), bulkAdded: @js($t('bulk_added')), csvOnly: @js($t('csv_only')), photoRemoveConfirm: @js($t('photo_remove_confirm')),
+                 colourNow: @js($t('colour_now')), bulkAdded: @js($t('bulk_added')), csvOnly: @js($t('csv_only')), fileReading: @js($t('file_reading')), photoRemoveConfirm: @js($t('photo_remove_confirm')),
                  chkSupplier: @js($t('chk_supplier')), chkPrices: @js($t('chk_prices')), chkPieces: @js($t('chk_pieces')),
                  chkMoney: @js($t('chk_money')), chkPrice: @js($t('chk_price')), chkPriceSign: @js($t('chk_price_sign')),
              },
@@ -376,7 +376,7 @@
                                 <label class="pc-bk">
                                     <x-ui.icon name="attachment" :size="20" />
                                     <b>{{ $t('im_file') }}</b><small>{{ $t('im_file_sub') }}</small>
-                                    <input type="file" accept=".csv,.txt,text/csv,text/plain" class="sr-only" @change="fileIn($event)">
+                                    <input type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain" class="sr-only" @change="fileIn($event)">
                                 </label>
                                 <button type="button" class="pc-bk" @click="im.showPaste = !im.showPaste" :aria-expanded="im.showPaste">
                                     <x-ui.icon name="paper" :size="20" />
