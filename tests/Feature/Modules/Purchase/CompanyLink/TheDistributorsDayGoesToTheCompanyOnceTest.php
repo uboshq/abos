@@ -14,6 +14,7 @@ use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Purchase\Models\CompanyLink\CompanyLink;
 use App\Modules\Purchase\Models\CompanyLink\LinkSend;
 use App\Modules\Purchase\Models\PurchaseBill;
@@ -126,6 +127,30 @@ final class TheDistributorsDayGoesToTheCompanyOnceTest extends TestCase
         app(TheDayGoesToTheCompany::class)->send($link, today());
         Http::assertSentCount(4);
         $this->assertSame(4, LinkSend::query()->count());
+    }
+
+    /**
+     * ⛔ 12 Dec 2026: শুধু create() করা লিংকেও (খাতা থেকে আবার না পড়ে) তিনটে পাঠানোই চালু — টেবিলের ডিফল্টের মতো।
+     *   আগে মডেলে null থাকত, carries() false দিত, আর send() নীরবে কিছুই পাঠাত না।
+     */
+    public function test_a_link_just_created_sends_all_three_without_being_read_back(): void
+    {
+        $this->fakeCompany();
+        $link = CompanyLink::query()->create(['supplier_id' => $this->company->id, 'remote_url' => self::URL, 'token' => self::TOKEN,
+            'token_last_four' => '3f2a', 'remote_distributor_code' => 'D-0217', 'tested_at' => now()]);
+
+        foreach (CompanyLink::KINDS as $kind) {
+            $this->assertTrue($link->carries($kind), "⛔ সদ্য বানানো লিংকে {$kind} বন্ধ — দিনটা নীরবে যেত না");
+        }
+        $this->assertTrue($link->is_active);
+        $this->assertSame('22:00', $link->send_at);
+
+        $this->bill('PB-1', DocumentStatus::CONFIRMED, [[$this->chanachur, '10', '0']]);
+        app(ProductMatcher::class)->setByHand($link, $this->chanachur->id, 'P-1001');
+        $rows = app(TheDayGoesToTheCompany::class)->send($link, today());
+
+        $this->assertSame(['sent'], array_map(fn ($r) => $r->status, $rows));
+        Http::assertSentCount(1);
     }
 
     public function test_an_unmatched_product_holds_the_ims_with_its_reason_until_matched(): void
@@ -242,7 +267,10 @@ final class TheDistributorsDayGoesToTheCompanyOnceTest extends TestCase
     {
         return CompanyLink::query()->create(['supplier_id' => $this->company->id, 'remote_url' => self::URL, 'token' => self::TOKEN,
             'token_last_four' => '3f2a', 'remote_distributor_code' => 'D-0217', 'remote_distributor_name' => 'রহমান ট্রেডার্স',
-            'tested_at' => now(), 'send_at' => '22:00']);
+            'tested_at' => now(), 'send_at' => '22:00'])->refresh();
+        // ⓘ refresh(): ঠিক যেমন কাজের পথে — কন্ট্রোলার তিনটে sends_* বসায়, আর send() সবসময় খাতা থেকে পড়া লিংক পায়।
+        //   শুধু create() করা মডেলে খাতার ডিফল্ট (true) থাকে না, null থাকে — তাতে carries() false দিত, কিছুই পাঠাত না
+        //   (Mac r156m 12 Dec 2026: তিনটে পরীক্ষা খালি তালিকা পেয়েছিল)।
     }
 
     /** @param  list<array{0: Product, 1: string, 2: string}>  $lines */
@@ -274,8 +302,8 @@ final class TheDistributorsDayGoesToTheCompanyOnceTest extends TestCase
     private function returned(string $no, array $lines): void
     {
         $ret = SalesReturn::query()->create(['document_no' => $no, 'customer_id' => Customer::query()->firstOrFail()->id,
-            'branch_id' => CompanyContext::branchId(), 'trx_date' => today()->toDateString(),
-            'subtotal' => '0', 'tax' => '0', 'total' => '0', 'status' => DocumentStatus::CONFIRMED]);
+            'branch_id' => CompanyContext::branchId(), 'warehouse_id' => Warehouse::query()->where('is_default', true)->firstOrFail()->id,
+            'trx_date' => today()->toDateString(), 'subtotal' => '0', 'tax' => '0', 'total' => '0', 'status' => DocumentStatus::CONFIRMED]);
         foreach ($lines as $i => [$p, $qty]) {
             SalesReturnLine::query()->create(['sales_return_id' => $ret->id, 'product_id' => $p->id, 'qty' => $qty, 'rate' => '12',
                 'tax' => '0', 'amount' => bcmul($qty, '12', 2), 'line_no' => $i + 1]);
