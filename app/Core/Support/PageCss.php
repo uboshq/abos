@@ -55,6 +55,8 @@ final class PageCss
         'pos' => 'resources/css/pages/pos.css',
         // ⭐ রিটেইল ক্রয় কাউন্টার — মালিকের ok করা নমুনার পর্দা ২ (১২ ডিসেম্বর ২০২৬; [[DirectPurchaseController::counter()]])
         'purchase-counter' => 'resources/css/pages/purchase-counter.css',
+        // ⭐ পণ্য ও দাম › দাম বদল — মালিকের ok করা নমুনা (১২ ডিসেম্বর ২০২৬; [[PriceChangeController]])
+        'price-change' => 'resources/css/pages/price-change.css',
     ];
 
     /** @return list<string> রূপের ফাইল — থাকলে একটা, না থাকলে কিছু না */

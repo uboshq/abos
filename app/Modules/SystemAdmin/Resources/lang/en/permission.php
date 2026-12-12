@@ -143,6 +143,8 @@ return [
         // ⓘ Delivery cost report — sales.delivery_cost.report (21 Nov 2026)
         'sales.delivery_cost' => 'Delivery cost',
         'sales.price_list' => 'Price lists',
+        // ⓘ Price change papers (PCH) — view and raise; prices set only on approval (12 Dec 2026)
+        'sales.price_change' => 'Price changes',
         'purchase.requisition' => 'Purchase requisitions',
         'purchase.contract' => 'Purchase contracts',
         'purchase.rfq' => 'Requests for quotation',

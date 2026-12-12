@@ -148,6 +148,18 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::get('/{list}/history/{product}', [$c, 'history'])->whereNumber(['list', 'product'])->name('history');
     });
 
+    /*
+     * ⭐ দাম বদলের কাগজ (PCH) — একসাথে অনেক পণ্যের দাম, অনুমোদন পেরিয়ে (মালিকের "ওকে" দেওয়া নমুনা, ১২ ডিসেম্বর ২০২৬;
+     *   [[PriceChangeController]])। ⓘ দেখা sales.price_change.view, তোলা sales.price_change.create — কন্ট্রোলারের middleware()-এ।
+     */
+    Route::prefix('price-changes')->name('price_change.')->group(function () {
+        $c = \App\Modules\Sales\Http\Controllers\PriceChangeController::class;
+        Route::get('/', [$c, 'index'])->name('index');
+        Route::get('/create', [$c, 'create'])->name('create');
+        Route::post('/', [$c, 'store'])->middleware('throttle:30,1')->name('store');
+        Route::get('/{change}', [$c, 'show'])->whereNumber('change')->name('show');
+    });
+
     Route::get('/planned/{screen}', [\App\Modules\Sales\Http\Controllers\PlannedScreenController::class, 'show'])
         ->name('planned');
 

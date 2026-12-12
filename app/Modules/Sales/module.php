@@ -674,6 +674,13 @@ return [
         'sales.price_list.view',
         'sales.price_list.manage',
 
+        /*
+         * ⭐ দাম বদলের কাগজ (১২ ডিসেম্বর ২০২৬; [[PriceChangeController]]) — দেখা আর তোলা আলাদা। ⓘ তোলা মানে কেবল
+         *   চাওয়া: দাম বসে অনুমোদনের পরে। ⛔ সিডারের ঢালাও `sales.%`-এর বাদ-তালিকাতেও।
+         */
+        'sales.price_change.view',
+        'sales.price_change.create',
+
         'sales.manage',
     ],
 
@@ -862,6 +869,8 @@ return [
         'CMC' => 'sales::doc.commission',
         'LD' => 'sales::crm.doc_lead',
         'OPP' => 'sales::crm.doc_opportunity',
+        // ⭐ দাম বদলের কাগজ — PCH-00042 ([[PriceChanges]], ১২ ডিসেম্বর ২০২৬)
+        'PCH' => 'sales::price_change.doc',
     ],
 
     /*
@@ -1044,6 +1053,8 @@ return [
         \App\Modules\Accounts\Events\ChequeCleared::class => [\App\Modules\Sales\Listeners\RecheckTheHeldDeliveryOrders::class],
         \App\Core\Events\ApprovalDecided::class => [
             \App\Modules\Sales\Listeners\FinishTheHeldSaleOnTheLastSignature::class,
+            // ⭐ দাম বদলের কাগজ — শেষ সইয়ে নতুন দাম বসে, "না"-তে কিছুই না ([[PriceChanges]], ১২ ডিসেম্বর ২০২৬)
+            \App\Modules\Sales\Listeners\ApplyTheSignedPriceChange::class,
             // ⭐ অফিসের চালানও — শেষ সইয়ে নিজে পাকা ([[SignedChallanConfirmer]], ২৯ সেপ্টেম্বর ২০২৬)
             \App\Modules\Sales\Listeners\ConfirmTheChallanOnTheLastSignature::class,
             // ⭐ DO-র সুপারভাইজার — শেষ সইয়ে অনুমোদিত, ফেরতে থামে ([[MoveTheDeliveryOrderOnItsSignature]], ২ অক্টোবর ২০২৬)
@@ -1164,6 +1175,8 @@ return [
         'cancellation' => 'sales::cancellation.approval',
         // ⭐ DO-র সুপারভাইজার — কোম্পানির নিজের ছক, ১–৩ স্তর (মালিকের বিক্রয়-ধারা, ২ অক্টোবর ২০২৬)
         'delivery_order' => 'sales::delivery_order.approval',
+        // ⭐ দাম বদলের কাগজ (PCH) — অনুমোদনের আগে কোনো দাম বদলায় না (মালিকের "ওকে" দেওয়া নমুনা, ১২ ডিসেম্বর ২০২৬)
+        'price_change' => 'sales::price_change.approval',
     ],
 
     /*
