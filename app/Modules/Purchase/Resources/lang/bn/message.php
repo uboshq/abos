@@ -212,4 +212,10 @@ return [
     'many_need_qty' => 'পরিমাণ লিখুন (কেবল ফ্রি দিয়ে ক্রয়ের সারি হয় না)।',
     'many_nothing_until_apply' => '"কার্টে দিন" না চাপা পর্যন্ত কিছুই কাগজে বসে না। বাতিল করলে সব আগের মতো থাকে। · Esc = বন্ধ',
     'scheme_hint' => 'কোম্পানির স্কিম — এই সরবরাহকারীর কাছ থেকে গতবার কত কিনে কত ফ্রি এসেছিল',
+
+    // ⓘ অডিটের কারণ-লেখা ([[PurchaseSerials]]) — 12 Dec 2026
+    'serials_in' => ':product: :count পিস খাতায় — :nos',
+    'serials_taken_back' => 'বাতিলে :count পিস খাতা থেকে নামল — :nos',
+    'serials_to_supplier' => ':product: :count পিস সরবরাহকারীকে ফেরত — :nos',
+    'serials_back_from_supplier' => 'ফেরত বাতিলে :count পিস আবার গুদামে — :nos',
 ];

@@ -33,12 +33,15 @@ class PurchaseReceiptLine extends Model
 
         // ⭐ হাতের আনলোড দর (কার্টনপ্রতি) — মালিক, ১৮ নভেম্বর ২০২৬; কার্টন আর ভাগ কেবল সেবা বসায় ([[ChargesUnloading]])
         'unload_rate',
+        // ⭐ প্রতিটা পিসের নম্বর — {kind, pieces:[{no,no2}]} ([[PurchaseSerials]], 12 Dec 2026)
+        'serials',
     ];
 
     protected function casts(): array
     {
         return [
             'received_qty' => 'decimal:4',
+            'serials' => 'array',
             'free_qty' => 'decimal:4',
             'expiry_date' => 'date',
             'mrp' => 'decimal:4',

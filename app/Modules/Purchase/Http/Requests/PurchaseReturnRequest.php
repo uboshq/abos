@@ -36,6 +36,8 @@ class PurchaseReturnRequest extends FormRequest
             // সন্তান-টেবিলে company_id নেই, বাবার আছে
             'lines.*.purchase_bill_line_id' => ['nullable', 'integer'],
             'lines.*.qty' => ['required', 'numeric', 'gt:0'],
+            // ⭐ প্রতিটা পিসের নম্বর ([[PurchaseSerials]], 12 Dec 2026): তালিকা (নম্বর বা {no, no2}) অথবা লাইনে-ভাগ করা লেখা; গভীর যাচাই সেবায়
+            'lines.*.serials' => ['nullable', 'max:5000'],
 
             // কোন প্যাকে ফেরত যাচ্ছে — খালি মানে পণ্যের নিজের একক
             'lines.*.unit_id' => ['nullable', 'integer',

@@ -539,6 +539,10 @@ final class DirectPurchaseService
 
             // ⭐ হাতের আনলোড দর — ছাঁকনিতে না লিখলে পর্দার ঘর নীরবে হারাত (উপরের লটের একই শিক্ষা); খালি = পণ্যের নিজের দর
             'unload_rate' => filled($line['unload_rate'] ?? null) ? (string) $line['unload_rate'] : null,
+
+            // ⭐ প্রতিটা পিসের নম্বর আর তার ধরন — ছাঁকনিতে না লিখলে পর্দার নম্বর নীরবে হারাত (উপরের লটের শিক্ষা; [[PurchaseSerials]], 12 Dec 2026)
+            'serials' => $line['serials'] ?? null,
+            'serial_kind' => $line['serial_kind'] ?? null,
         ], $lines);
     }
 

@@ -26,6 +26,8 @@ class PurchaseReturnLine extends Model
         'company_id', 'purchase_return_id', 'product_id', 'purchase_bill_line_id',
         'qty', 'entered_qty', 'entered_unit_id',
         'rate', 'tax', 'amount', 'line_no',
+        // ⭐ প্রতিটা পিসের নম্বর — {kind, pieces:[{no,no2}]} ([[PurchaseSerials]], 12 Dec 2026)
+        'serials',
     ];
 
     protected function casts(): array
@@ -33,6 +35,7 @@ class PurchaseReturnLine extends Model
         return [
             'qty' => 'decimal:4',
             'entered_qty' => 'decimal:4',
+            'serials' => 'array',
             'rate' => 'decimal:4',
             'tax' => 'decimal:4',
             'amount' => 'decimal:4',

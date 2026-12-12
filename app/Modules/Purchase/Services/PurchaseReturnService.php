@@ -210,6 +210,9 @@ final class PurchaseReturnService
             }
 
             foreach ($return->lines as $line) {
+                // ⭐ পিসগুলো আগে — তালাসহ আবার দেখা: এই গুদামে "মজুদে" না থাকলে পুরো ফেরত থামে ([[PurchaseSerials::sendBack()]])
+                app(PurchaseSerials::class)->sendBack($line->product, $line->serials, $return->warehouse, $return, PurchaseReturn::STOCK_SOURCE, $return->trx_date);
+
                 /*
                  * ⛔ কার্টন না খুলেই ফেরত — ৫ সেপ্টেম্বর ২০২৬।
                  *
@@ -350,6 +353,9 @@ final class PurchaseReturnService
 
             if ($current === DocumentStatus::CONFIRMED) {
                 $return->loadMissing(['lines.product', 'warehouse']);
+
+                // ⭐ ফেরতে নামা পিসগুলো আবার গুদামে, আগের মতো ([[PurchaseSerials::undoSendBack()]])
+                app(PurchaseSerials::class)->undoSendBack($return, PurchaseReturn::STOCK_SOURCE);
 
                 /*
                  * মালটা গুদামে ফিরে আসে — সারি মুছে নয়, উল্টো সারিতে।
@@ -622,6 +628,10 @@ final class PurchaseReturnService
         $taxTotal = '0';
         $lineNo = 0;
 
+        // ⓘ একই ফেরতে একই পিস দুই সারিতে নয় ([[PurchaseSerials::forReturnLine()]])
+        $seenSerials = [];
+        $warehouse = Warehouse::query()->find($return->warehouse_id);
+
         foreach ($lines as $line) {
             $qty = $this->money($line['qty'] ?? null);
 
@@ -720,6 +730,9 @@ final class PurchaseReturnService
             $amount = bcmul($qty, $rate, 4);
             $tax = $this->returnTax($line['tax'] ?? null, $qty, $billLine);
 
+            // ⭐ কোন পিসগুলো ফেরত যাচ্ছে — এই গুদামে "মজুদে" থাকা নম্বর; খসড়ায় খাতায় কিছু নড়ে না ([[PurchaseSerials]], 12 Dec 2026)
+            $serials = app(PurchaseSerials::class)->forReturnLine($product, $line['serials'] ?? null, (string) $qty, $warehouse, $seenSerials);
+
             PurchaseReturnLine::create([
                 'company_id' => $return->company_id,
                 'purchase_return_id' => $return->id,
@@ -732,6 +745,7 @@ final class PurchaseReturnService
                 'tax' => $tax,
                 'amount' => $amount,
                 'line_no' => ++$lineNo,
+                'serials' => $serials,
             ]);
 
             $subtotal = bcadd($subtotal, $amount, 4);

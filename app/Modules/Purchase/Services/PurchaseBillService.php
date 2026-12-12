@@ -611,6 +611,9 @@ final class PurchaseBillService
 
             $this->bringInFree($bill, $line, $warehouse, $batch);
 
+            // ⭐ পিসের নম্বর খাতায় — মালের সাথে একই লেনদেনে, গাড়ি আসার দিনে; পাকা করার মুহূর্তে আবার যাচাই ([[PurchaseSerials::bringIn()]])
+            app(PurchaseSerials::class)->bringIn($line->product, $line->serials, $warehouse, $bill, PurchaseBill::STOCK_SOURCE, $movedOn);
+
             /*
              * দর হিসাব করা হয় ছাড়ের পরে, করের আগে।
              *
@@ -1593,6 +1596,8 @@ final class PurchaseBillService
             }
 
             if ($bill->status === DocumentStatus::CONFIRMED) {
+                // ⛔ আগে পিসগুলো — একটাও বেরিয়ে গেলে (বেচা, ফেরত, QC) বাতিল এখানেই থামে, মজুদ বা খাতা ছোঁয়ার আগে ([[PurchaseSerials::takeBack()]])
+                app(PurchaseSerials::class)->takeBack($bill, PurchaseBill::STOCK_SOURCE, $reason, $date);
                 $this->takeBackDirectLines($bill, $date, $reason);
                 $this->takeBackGifts($bill, $date, $reason);
 
@@ -2036,6 +2041,9 @@ final class PurchaseBillService
             ->map(fn ($id) => (int) $id)
             ->all();
 
+        // ⓘ একই কাগজে একই পিসের নম্বর দুই সারিতে নয় ([[PurchaseSerials::forLine()]])
+        $seenSerials = [];
+
         foreach ($lines as $line) {
             $productId = (int) ($line['product_id'] ?? 0);
             $qty = $this->positive($line['qty'] ?? null, 'qty');
@@ -2092,6 +2100,14 @@ final class PurchaseBillService
             $free = $freePack['qty'];
 
             /*
+             * ⭐ প্রতিটা পিসের নম্বর — কেবল সরাসরি সারিতে (রিটেইল, 12 Dec 2026; [[PurchaseSerials]])। ⓘ চালানের সাথে জোড়া সারির
+             * মাল চালানেই ঢুকেছে, নম্বরও সেখানেই বসেছে — বিল আবার নেয় না। ⛔ খসড়ায় খাতায় কিছু ওঠে না, কেবল সারিতে থাকে।
+             */
+            $serials = $receiptLine === null
+                ? app(PurchaseSerials::class)->forLine($product, $line['serials'] ?? null, $line['serial_kind'] ?? null, (string) $qty, (string) $free, $seenSerials)
+                : null;
+
+            /*
              * ⓘ চালানের সারির সাথে জোড়া থাকলে নয় — মাল ঢুকেছে চালানে, লটও সেখানেই বসেছে; বিল আর মাল আনে না।
              */
             $batchNo = filled($line['batch_no'] ?? null) ? trim((string) $line['batch_no']) : null;
@@ -2109,6 +2125,7 @@ final class PurchaseBillService
                 'purchase_order_line_id' => $orderLine?->id,
                 'qty' => $qty,
                 'free_qty' => $free,
+                'serials' => $serials,
 
                 /*
                  * লট, মেয়াদ ও ছাপা দাম — লেখা থাকে, লট জন্মায় নিশ্চিত

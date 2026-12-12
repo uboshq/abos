@@ -199,4 +199,9 @@ return [
     'many_need_qty' => 'enter a quantity (a purchase line cannot be free only).',
     'many_nothing_until_apply' => 'Nothing goes on the bill until you press "Add to cart". Cancel leaves everything as it was. · Esc = close',
     'scheme_hint' => 'Company scheme — how much came free with how much bought, on the last bill from this supplier',
+
+    'serials_in' => ':product: :count pieces recorded — :nos',
+    'serials_taken_back' => 'Cancelled: :count pieces taken off the books — :nos',
+    'serials_to_supplier' => ':product: :count pieces returned to the supplier — :nos',
+    'serials_back_from_supplier' => 'Return cancelled: :count pieces back in stock — :nos',
 ];

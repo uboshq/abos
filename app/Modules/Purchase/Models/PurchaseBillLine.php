@@ -41,6 +41,8 @@ class PurchaseBillLine extends Model
         'discount', 'tax', 'tax_variance', 'amount', 'line_no', 'narration',
         // ⭐ হাতের আনলোড দর (কার্টনপ্রতি) — মালিক, ১৮ নভেম্বর ২০২৬ ([[ChargesUnloading]])
         'unload_rate',
+        // ⭐ প্রতিটা পিসের নম্বর — {kind, pieces:[{no,no2}]} ([[PurchaseSerials]], 12 Dec 2026)
+        'serials',
     ];
 
     protected function casts(): array
@@ -48,6 +50,7 @@ class PurchaseBillLine extends Model
         return [
             'qty' => 'decimal:4',
             'free_qty' => 'decimal:4',
+            'serials' => 'array',
             // ⭐ আনলোডিং — টাকা float নয়
             'unload_rate' => 'decimal:4',
             'unload_cartons' => 'decimal:4',
