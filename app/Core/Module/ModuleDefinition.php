@@ -587,7 +587,8 @@ final class ModuleDefinition
 
         $name = self::editionName($raw, $name, $path);
 
-        $menu = $raw['menu'] ?? [];
+        // ⭐ ব্র্যান্ডের নিজের মেনু (Managio-র রিটেইল ম্যানেজমেন্ট, মালিক ১২ ডিসেম্বর ২০২৬) — নিচের একই পাহারা পেরোয়
+        $menu = self::editionMenu($raw, $path) ?? ($raw['menu'] ?? []);
         foreach ($menu as $group => $items) {
             if (! in_array($group, self::MENU_GROUPS, true)) {
                 throw new InvalidArgumentException(
@@ -1891,9 +1892,39 @@ final class ModuleDefinition
             }
         }
 
-        $current = function_exists('app') && app()->bound('config') ? (string) config('abos.edition', 'abos') : 'abos';
+        $current = self::currentEdition();
 
         return isset($editions[$current]) ? $editions[$current]['name'] : $name;
+    }
+
+    /**
+     * ⭐ ব্র্যান্ডের নিজের মেনু — মালিক, ১২ ডিসেম্বর ২০২৬ (নমুনা ২ "ওকে, শুরু করো কাজ"): Managio-তে রিটেইল ম্যানেজমেন্টের ৮টা মেনু
+     * (ড্যাশবোর্ড, POS, পারচেজ, সাপ্লায়ার, কাস্টমার, পণ্য ও দাম, রিপোর্ট, সেটিং) — অন্য মডিউলের পাতা অতিথি সারি হয়ে (`from`)।
+     * ⓘ ফেরত null মানে এই ব্র্যান্ডের মেনু নেই — মডিউলের নিজের `menu` থাকে। মেনুটা নিচের একই পাহারা পেরোয় (অনুমতি, অতিথি, সুইচ)।
+     * ⚠️ আকার ভুল হলে বুট থামে — চুপচাপ পুরনো মেনুতে ফিরলে ব্র্যান্ডের মেনু হারাত আর কেউ জানত না।
+     *
+     * @param  array<string, mixed>  $raw
+     * @return array<string, list<array<string, mixed>>>|null
+     */
+    private static function editionMenu(array $raw, string $path): ?array
+    {
+        $editions = is_array($raw['editions'] ?? null) ? $raw['editions'] : [];
+
+        foreach ($editions as $edition => $settings) {
+            if (is_array($settings) && array_key_exists('menu', $settings) && ! is_array($settings['menu'])) {
+                throw new InvalidArgumentException("{$path}: editions.{$edition}.menu must be a map of menu group => rows, like 'menu'.");
+            }
+        }
+
+        $settings = $editions[self::currentEdition()] ?? null;
+
+        return is_array($settings) && isset($settings['menu']) ? $settings['menu'] : null;
+    }
+
+    /** এখন চলা ব্র্যান্ড — config না থাকলে (বুটের আগে) abos। */
+    private static function currentEdition(): string
+    {
+        return function_exists('app') && app()->bound('config') ? (string) config('abos.edition', 'abos') : 'abos';
     }
 
     /** ব্যবহারকারীর ভাষায় মডিউলের নাম। */

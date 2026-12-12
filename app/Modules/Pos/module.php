@@ -37,6 +37,32 @@ return [
                 'en' => 'Retail Management',
                 'bn' => 'রিটেইল ম্যানেজমেন্ট',
             ],
+
+            /*
+             * ⭐ রিটেইল ম্যানেজমেন্টের ৮ মেনু — মালিক, ১২ ডিসেম্বর ২০২৬ (নমুনা ২ ok, E:\ABOS\মালিকের-ফাইল\রিটেইল-ম্যানেজমেন্ট-নমুনা-১২-ডিসেম্বর):
+             * "এত মডিউলে এত মেনু বাড়াবো না" — প্রতিটা মেনু এক পর্দা, ভিতরে ট্যাব। যে পাতা অন্য মডিউলে আছে তা অতিথি সারি (`from`),
+             * তাই অনুমতি আর সুইচ সেই মডিউলেরই — নতুন দরজা নয়। ⓘ নতুন পর্দা (ড্যাশবোর্ড, ক্রয় কাউন্টার, রিপোর্ট, সেটিং) তৈরি
+             * হওয়ার সাথে সাথে সারিটা "শীঘ্রই"/পুরনো পাতা থেকে সেখানে সরে।
+             */
+            'menu' => [
+                'dashboard' => [$soon('dashboard')],
+                'transactions' => [
+                    ['label' => 'pos::menu.pos', 'icon' => 'cash', 'route' => 'sales.pos.index', 'permission' => 'sales.pos',
+                        'from' => 'sales', 'setting' => 'sales.screen_pos'],
+                    ['label' => 'pos::menu.purchase', 'icon' => 'cart', 'route' => 'purchase.direct.create',
+                        'permission' => 'purchase.bill.create', 'from' => 'purchase'],
+                ],
+                'master' => [
+                    ['label' => 'pos::menu.suppliers', 'icon' => 'truck', 'route' => 'supplier.index', 'permission' => 'supplier.view',
+                        'from' => 'supplier'],
+                    ['label' => 'pos::menu.customers', 'icon' => 'users', 'route' => 'customer.index', 'permission' => 'customer.view',
+                        'from' => 'customer'],
+                    ['label' => 'pos::menu.products', 'icon' => 'box', 'route' => 'inventory.product.index',
+                        'permission' => 'inventory.product.view', 'from' => 'inventory'],
+                ],
+                'reports' => [$soon('reports')],
+                'settings' => [$soon('settings')],
+            ],
         ],
     ],
 

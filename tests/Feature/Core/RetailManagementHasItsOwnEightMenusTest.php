@@ -1,0 +1,152 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Core;
+
+use App\Core\Module\ModuleDefinition;
+use App\Core\Module\ModuleRegistry;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\User;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
+use InvalidArgumentException;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\TestCase;
+
+/**
+ * ⭐ রিটেইল ম্যানেজমেন্টের ৮ মেনু — মালিক, ১২ ডিসেম্বর ২০২৬ (নমুনা ২ "ওকে, শুরু করো কাজ")।
+ *
+ * "এত মডিউলে এত মেনু বাড়াবো না" — Managio-তে দোকানের সব এক মডিউলে: ড্যাশবোর্ড, POS, পারচেজ, সাপ্লায়ার, কাস্টমার, পণ্য ও দাম,
+ * রিপোর্ট, সেটিং। ⛔ ABOS/আদিতে POS মডিউলের মেনু যেমন ছিল তেমনই — সাপ্লায়ার, কাস্টমার সেখানে নিজের মডিউলে।
+ */
+class RetailManagementHasItsOwnEightMenusTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const EIGHT = [
+        'pos.soon', 'sales.pos.index', 'purchase.direct.create', 'supplier.index', 'customer.index',
+        'inventory.product.index', 'pos.soon', 'pos.soon',
+    ];
+
+    private function posIn(string $edition): ModuleDefinition
+    {
+        config(['abos.edition' => $edition]);
+        $module = (new ModuleRegistry(app_path('Modules'), 'App\\Modules'))->get('pos');
+        $this->assertNotNull($module);
+
+        return $module;
+    }
+
+    /** @return list<string> */
+    private function routes(ModuleDefinition $module): array
+    {
+        $routes = [];
+        foreach ($module->menu as $rows) {
+            foreach ($rows as $row) {
+                $routes[] = (string) $row['route'];
+            }
+        }
+
+        return $routes;
+    }
+
+    public function test_managio_shows_the_eight_retail_menus_in_the_samples_order(): void
+    {
+        $this->assertSame(self::EIGHT, $this->routes($this->posIn('managio')));
+    }
+
+    public function test_abos_and_adi_keep_the_pos_menu_as_it_was(): void
+    {
+        $routes = $this->routes($this->posIn('abos'));
+
+        $this->assertNotContains('supplier.index', $routes);
+        $this->assertNotContains('customer.index', $routes);
+        $this->assertSame(['pos.soon', 'pos.soon', 'pos.soon', 'pos.soon'], $routes);
+    }
+
+    public function test_every_retail_menu_opens_a_real_address(): void
+    {
+        foreach ($this->routes($this->posIn('managio')) as $route) {
+            $this->assertTrue(Route::has($route), "রিটেইল মেনুর ঠিকানা নেই: {$route}");
+        }
+    }
+
+    public function test_the_coming_soon_pages_open_with_the_pos_key_and_stay_shut_without_it(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        Permission::findOrCreate('pos.view', 'web');
+
+        $person = User::factory()->create(['current_company_id' => $company->id]);
+        $person->companies()->attach($company->id);
+
+        foreach (['dashboard', 'reports', 'settings'] as $page) {
+            $this->actingAs($person)->get(route('pos.soon', ['page' => $page]))->assertForbidden();
+        }
+
+        $person->givePermissionTo('pos.view');
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        foreach (['dashboard', 'reports', 'settings'] as $page) {
+            $this->actingAs($person->fresh())->get(route('pos.soon', ['page' => $page]))->assertOk();
+        }
+    }
+
+    public function test_a_retail_row_borrowing_another_modules_page_must_say_whose_it_is(): void
+    {
+        config(['abos.edition' => 'managio']);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches("/borrowed from 'supplier'/");
+
+        ModuleDefinition::fromArray([
+            'code' => 'shop',
+            'name' => ['en' => 'POS', 'bn' => 'POS'],
+            'nav' => ['section' => 'business', 'order' => 10],
+            'permissions' => ['shop.view'],
+            'editions' => ['managio' => [
+                'name' => ['en' => 'Retail Management', 'bn' => 'রিটেইল ম্যানেজমেন্ট'],
+                'menu' => ['master' => [['label' => 'x', 'route' => 'customer.index', 'permission' => 'customer.view', 'from' => 'supplier']]],
+            ]],
+        ], 'test/module.php', 'App\\Modules\\Shop');
+    }
+
+    public function test_a_retail_menu_that_is_not_a_map_stops_the_boot(): void
+    {
+        config(['abos.edition' => 'abos']);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches('/editions\\.managio\\.menu must be a map/');
+
+        ModuleDefinition::fromArray([
+            'code' => 'shop',
+            'name' => ['en' => 'POS', 'bn' => 'POS'],
+            'nav' => ['section' => 'business', 'order' => 10],
+            'editions' => ['managio' => ['name' => ['en' => 'Retail Management', 'bn' => 'রিটেইল ম্যানেজমেন্ট'], 'menu' => 'supplier.index']],
+        ], 'test/module.php', 'App\\Modules\\Shop');
+    }
+
+    /** ⓘ OneNameInTwoMenus-এর একই নিয়ম, Managio-র মেনুতে — এক নাম দুই পর্দায় গেলে দোকানদার জানবেন না কোনটায় ঢুকবেন */
+    public function test_in_managio_no_menu_name_leads_to_two_screens(): void
+    {
+        config(['abos.edition' => 'managio']);
+        $registry = new ModuleRegistry(app_path('Modules'), 'App\\Modules');
+
+        foreach (['bn', 'en'] as $locale) {
+            $byName = [];
+            foreach ($registry->all() as $module) {
+                foreach ($module->menu as $rows) {
+                    foreach ($rows as $row) {
+                        $byName[(string) __($row['label'], [], $locale)][$row['route']] = "{$module->code} → {$row['route']}";
+                    }
+                }
+            }
+
+            $clashes = array_filter($byName, fn (array $targets): bool => count($targets) > 1);
+            $this->assertSame([], $clashes, "[{$locale}] Managio-তে এক নাম, একাধিক পর্দা");
+        }
+    }
+}
