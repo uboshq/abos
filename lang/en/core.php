@@ -272,6 +272,10 @@ return [
         'print_paper' => 'Paper size',
         // ⓘ Finance: who the owner is in the capital register
         'capital' => 'Capital',
+        // POS weighed barcodes and device ports, Sales Intelligence morning mail (12 Dec 2026 — showed the raw key)
+        'scale' => 'Weighed barcodes',
+        'devices' => 'Devices (drawer, scale)',
+        'mail' => 'Mail',
     ],
 
     'action' => [
