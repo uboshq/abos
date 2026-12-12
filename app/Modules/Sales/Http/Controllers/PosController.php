@@ -785,6 +785,8 @@ class PosController extends Controller implements HasMiddleware
         $product = Product::query()
             ->active()
             ->where(fn ($q) => $q->where('barcode', $code)->orWhere('code', $code))
+            // ⛔ মডেলের কোড স্ক্যান করলে "নেই" — বাক্সের (রঙের) বারকোড স্ক্যান করতে হয় ([[Product::scopeNotAColourModel()]])
+            ->notAColourModel()
             ->with('unit')
             ->first();
 
@@ -799,6 +801,7 @@ class PosController extends Controller implements HasMiddleware
             $product = Product::query()
                 ->active()
                 ->where(fn ($q) => $q->where('code', $plu)->orWhere('code', ltrim($plu, '0')))
+                ->notAColourModel()
                 ->with('unit')
                 ->first();
         }
@@ -876,6 +879,8 @@ class PosController extends Controller implements HasMiddleware
         /** @var Collection<int, object> $rows */
         $rows = Product::query()->soldInViewedBranch()
             ->active()
+            // ⛔ রঙ-আছে মডেল নয়, রঙগুলো আসে ([[Product::scopeNotAColourModel()]])
+            ->notAColourModel()
             ->with(['unit', 'categoryRow'])
             ->select('inv_products.*')
             // ⓘ বিক্রয়যোগ্য মজুদের একটাই সূত্রে — মেয়াদ পেরোনো লট বাদ ([[StockService::availableSql()]], মজুদ M27)

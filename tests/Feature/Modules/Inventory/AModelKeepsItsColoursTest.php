@@ -17,6 +17,8 @@ use App\Modules\Inventory\Services\ProductGallery;
 use App\Modules\Inventory\Services\ProductVariants;
 use App\Modules\Inventory\Support\Imei;
 use App\Modules\Purchase\Services\DirectPurchaseService;
+use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Services\PosService;
 use App\Modules\Supplier\Models\Supplier;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,6 +36,7 @@ use Tests\TestCase;
  * - ⛔ IMEI সেই রং-পণ্যের সাথেই বাঁধা: বিলে রং-প্রতি লাইন, পিসটা যে লাইনে, খাতায় তার পণ্য সেই রং।
  * - ছবি: প্রথমটা নিজে প্রধান, প্রতিটা ≤300 KB-তে নামে, একটা রঙে সর্বোচ্চ 8টা; প্রধানটা সরালে পরেরটা প্রধান; অন্য পণ্যের ছবি
  *   এই পণ্যের দরজায় চলে না।
+ * - ⛔ রঙ-আছে মূল মডেল বিক্রির কাউন্টারে নয়: তালিকা আর স্ক্যানে আসে না, সার্ভার মডেলের লাইন ফিরিয়ে রং বাছতে বলে।
  * - কাউন্টার পাতা মডেল আর রং, ছবির সংখ্যা আর কার্টনের বারকোড (কয় পিস) পায়; রং যোগের দরজা পণ্য বানানোর চাবি চায়।
  */
 final class AModelKeepsItsColoursTest extends TestCase
@@ -206,6 +209,36 @@ final class AModelKeepsItsColoursTest extends TestCase
         $packs = $page->viewData('packs');
         $this->assertSame($blue->id, $packs['10194644031107']['product_id'], '⛔ কার্টনের বারকোড কাউন্টারে পৌঁছায়নি।');
         $this->assertSame(0, bccomp('50', (string) $packs['10194644031107']['factor'], 4), '⛔ কার্টনে কয় পিস, কাউন্টার জানে না।');
+    }
+
+    public function test_the_model_with_colours_is_not_sold_at_the_counter_its_colours_are(): void
+    {
+        $blue = app(ProductVariants::class)->addColour($this->phone, 'নীল', '#2f5bd3');
+        app(ProductVariants::class)->addColour($this->phone, 'কালো', '#1f2430');
+
+        // ⛔ কাউন্টারের তালিকা আর স্ক্যান: মডেল নয়, রং
+        $sellable = Product::query()->notAColourModel()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $this->assertNotContains($this->phone->id, $sellable, '⛔ রঙ-আছে মডেল বিক্রয়যোগ্য তালিকায়।');
+        $this->assertContains($blue->id, $sellable);
+        $this->getJson(route('sales.pos.lookup', ['code' => $this->phone->code]))->assertNotFound();
+        $this->getJson(route('sales.pos.lookup', ['code' => $blue->code]))->assertOk()->assertJsonPath('id', $blue->id);
+
+        // ⛔ সার্ভারও মডেলের লাইন ফেরায় — রঙ বাছতে বলে, কোনো বিল বা খসড়া না রেখে
+        $bills = SalesInvoice::query()->count();
+        try {
+            app(PosService::class)->checkout(
+                ['warehouse_id' => Warehouse::query()->where('is_default', true)->firstOrFail()->id, 'paid' => '100000'],
+                [['product_id' => $this->phone->id, 'qty' => '1', 'rate' => '21900']],
+            );
+            $this->fail('⛔ রঙ-আছে মডেল কাউন্টারের বিলে ঢুকে গেল।');
+        } catch (ValidationException $e) {
+            $this->assertContains(__('sales::validation.pick_a_colour', ['product' => $this->phone->name(), 'colours' => 'কালো, নীল']), $e->validator->errors()->all());
+        }
+        $this->assertSame($bills, SalesInvoice::query()->count(), '⛔ আটকানো বিলের খসড়া খাতায় রয়ে গেল।');
+
+        // ⓘ রংগুলো মুছলে মডেল আবার নিজেই বিক্রয়যোগ্য
+        $this->phone->variants()->get()->each->delete();
+        $this->getJson(route('sales.pos.lookup', ['code' => $this->phone->code]))->assertOk()->assertJsonPath('id', $this->phone->id);
     }
 
     private function bigPhoto(string $name): UploadedFile

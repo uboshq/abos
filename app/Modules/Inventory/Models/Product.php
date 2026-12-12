@@ -162,6 +162,21 @@ class Product extends Model implements Drillable, IsAMasterRecord
                 ->where('inv_product_branches.branch_id', $branch)));
     }
 
+    /**
+     * ⭐ রঙ-আছে এমন মূল মডেল বাদ — বেচা হয় রঙটা, মডেল নয় ([[ProductVariants]], ১২ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ মডেলের নিজের মজুদ থাকে না (ক্রয় ঢোকে রঙ ধরে), তাই কাউন্টারে মডেল বসলে বিলে এমন পণ্য উঠত যার মাল নেই, আর
+     *   কোন রঙের IMEI গেল তা জানা যেত না। ⓘ মুছে ফেলা রঙ গোনা হয় না — শেষ রঙ মুছলে মডেল আবার নিজে বিক্রয়যোগ্য।
+     */
+    public function scopeNotAColourModel(Builder $query): Builder
+    {
+        $table = $query->getModel()->getTable();
+
+        return $query->whereNotExists(fn ($s) => $s->from('inv_products as colour_row')
+            ->whereColumn('colour_row.variant_of_id', $table.'.id')
+            ->whereNull('colour_row.deleted_at'));
+    }
+
     /** @return BelongsTo<Unit, $this> */
     public function unit(): BelongsTo
     {
