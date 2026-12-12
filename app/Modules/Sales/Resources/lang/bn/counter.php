@@ -70,6 +70,7 @@ return [
     'col_price' => 'দাম',
     'col_stock' => 'মজুদ',
     'shown' => ':total টির :shown টি দেখানো · ↑↓ দিয়ে বেছে Enter',
+    'colour_ask_close' => 'বন্ধ',
     'not_found' => 'পাওয়া গেল না:',
     'no_match' => 'এই খোঁজায় কোনো পণ্য নেই',
     'bill_new' => 'নতুন বিল',

@@ -98,17 +98,17 @@
             {{-- ⓘ বিলের লাইন — রং-প্রতি একটা; পিস রং ধরে ([[purchase-counter.js]] postLines) --}}
             <template x-for="(r, i) in postLines" :key="r.k">
                 <span hidden>
-                    <input type="hidden" :name="`lines[${i}][product_id]`" :value="r.c.id">
-                    <input type="hidden" :name="`lines[${i}][unit_id]`" :value="r.l.unitId" :disabled="!r.l.unitId">
-                    <input type="hidden" :name="`lines[${i}][qty]`" :value="r.c.qty">
-                    <input type="hidden" :name="`lines[${i}][rate]`" :value="r.l.rate">
-                    <input type="hidden" :name="`lines[${i}][sales_price]`" :value="r.l.sales">
-                    <input type="hidden" :name="`lines[${i}][mrp]`" :value="r.l.mrp">
-                    <template x-if="r.l.track"><input type="hidden" :name="`lines[${i}][serial_kind]`" :value="r.l.kind"></template>
+                    <input type="hidden" :name="field(i, 'product_id')\" :value="r.c.id">
+                    <input type="hidden" :name="field(i, 'unit_id')\" :value="r.l.unitId" :disabled="!r.l.unitId">
+                    <input type="hidden" :name="field(i, 'qty')\" :value="r.c.qty">
+                    <input type="hidden" :name="field(i, 'rate')\" :value="r.l.rate">
+                    <input type="hidden" :name="field(i, 'sales_price')\" :value="r.l.sales">
+                    <input type="hidden" :name="field(i, 'mrp')\" :value="r.l.mrp">
+                    <template x-if="r.l.track"><input type="hidden" :name="field(i, 'serial_kind')\" :value="r.l.kind"></template>
                     <template x-for="(p, j) in r.pieces" :key="p.no">
                         <span>
-                            <input type="hidden" :name="`lines[${i}][serials][${j}][no]`" :value="p.no">
-                            <input type="hidden" :name="`lines[${i}][serials][${j}][no2]`" :value="p.no2" :disabled="!p.no2">
+                            <input type="hidden" :name="serialField(i, j, 'no')\" :value="p.no">
+                            <input type="hidden" :name="serialField(i, j, 'no2')\" :value="p.no2" :disabled="!p.no2">
                         </span>
                     </template>
                 </span>
@@ -209,10 +209,10 @@
                                             </button>
                                             <span>
                                                 <b><span x-text="l.name"></span>
-                                                    <span class="pc-tag pc-t-b" x-show="Object.keys(l.cartons || {}).length">{{ $t('carton_tag') }}</span>
+                                                    <span class="pc-tag pc-t-b" x-show="hasCartons(l)">{{ $t('carton_tag') }}</span>
                                                     <span class="pc-tag pc-t-a" x-show="priceChanged(l)" x-text="needsSignature ? @js($t('price_change_sign')) : @js($t('price_change'))"></span></b>
                                                 <small><span x-text="l.code"></span>
-                                                    <span x-show="priceChanged(l)" x-text="' · ' + @js($t('old_sales', ['amount' => '__A__'])).replace('__A__', money(Math.round(Number(l.oldSales) * 100)))"></span></small>
+                                                    <span x-show="priceChanged(l)" x-text="' · ' + @js($t('old_sales', ['amount' => '__A__'])).replace('__A__', oldSalesMoney(l))"></span></small>
                                             </span>
                                         </div>
                                     </td>
@@ -246,18 +246,18 @@
                                                 <span class="pc-rc" :class="{ 'is-todo': l.track && !colourDone(l, c), 'is-done': colourDone(l, c), 'is-active': l.active === c.id }">
                                                     <button type="button" class="pc-open" @click="l.track ? openPieces(l, c.id) : (l.active = c.id)"
                                                             :aria-label="(c.label || @js($t('no_colour'))) + ' — ' + colourTag(l, c)">
-                                                        <i class="pc-sw" :style="c.swatch ? `background:${c.swatch}` : 'background:var(--color-surface-muted)'"></i>
+                                                        <i class="pc-sw" :style="swatchStyle(c)"></i>
                                                         <b x-text="c.label || @js($t('no_colour'))"></b>
                                                     </button>
                                                     <input class="pc-qty" inputmode="numeric" x-model="c.qty" :aria-label="(c.label || @js($t('no_colour'))) + ' — ' + @js($t('col_qty'))">
                                                     <em :class="!l.track ? 'is-na' : (colourDone(l, c) ? 'is-ok' : 'is-left')" x-text="colourTag(l, c)"></em>
-                                                    <u x-show="l.track" aria-hidden="true"><i :style="`width:${colourShare(l, c)}%`"></i></u>
+                                                    <u x-show="l.track" aria-hidden="true"><i :style="shareStyle(l, c)"></i></u>
                                                 </span>
                                             </template>
                                             <template x-if="cf && cf.key === l.key">
                                                 <span class="pc-cform">
-                                                    <label class="sr-only" :for="`pc-cf-${l.key}`">{{ $t('colour_name') }}</label>
-                                                    <input type="text" :id="`pc-cf-${l.key}`" x-ref="cfLabel" x-model="cf.label" maxlength="40" placeholder="{{ $t('colour_name') }}" @keydown.enter.prevent="saveColour()">
+                                                    <label class="sr-only" :for="cfId(l)">{{ $t('colour_name') }}</label>
+                                                    <input type="text" :id="cfId(l)" x-ref="cfLabel" x-model="cf.label" maxlength="40" placeholder="{{ $t('colour_name') }}" @keydown.enter.prevent="saveColour()">
                                                     <input type="color" x-model="cf.swatch" aria-label="{{ $t('colour_swatch') }}">
                                                     <button type="button" class="pc-btn is-pri" @click="saveColour()" :disabled="cf.busy">{{ $t('save') }}</button>
                                                     <button type="button" class="pc-btn" @click="cf = null">{{ $t('cancel') }}</button>
@@ -288,7 +288,7 @@
                                 <span :class="c.ok === true ? 'is-ok' : (c.ok === false ? 'is-no' : 'is-warn')" aria-hidden="true"
                                       x-text="c.ok === true ? '✓' : (c.ok === false ? '✗' : '!')"></span>
                                 <template x-if="c.pieces">
-                                    <button type="button" class="pc-lnk" x-text="c.text" @click="openPieces(lines.find((x) => x.key === c.key))"></button>
+                                    <button type="button" class="pc-lnk" x-text="c.text" @click="openPiecesByKey(c.key)"></button>
                                 </template>
                                 <template x-if="!c.pieces"><span x-text="c.text"></span></template>
                             </li>
@@ -303,8 +303,8 @@
                         <div><label for="pc-disc">{{ $t('discount') }}</label><input id="pc-disc" name="bill_discount" inputmode="decimal" x-model="discount"></div>
                         <div><label for="pc-fare">{{ $t('transport') }} <span class="pc-tag pc-t-b">{{ $t('transport_tag') }}</span></label>
                             <input id="pc-fare" name="transport_cost" inputmode="decimal" x-model="transport"></div>
-                        <div x-show="Number(transport) > 0"><label for="pc-carrier">{{ $t('carrier') }}</label>
-                            <input id="pc-carrier" name="carrier_name" maxlength="120" :required="Number(transport) > 0"></div>
+                        <div x-show="hasTransport()"><label for="pc-carrier">{{ $t('carrier') }}</label>
+                            <input id="pc-carrier" name="carrier_name" maxlength="120" :required="hasTransport()"></div>
                     </div>
                     <div class="pc-big pc-num"><span>{{ $t('payable') }}</span><b x-text="money(payable)"></b></div>
                     <div class="pc-payseg" role="group" aria-label="{{ $t('payable') }}">
@@ -341,11 +341,11 @@
         <div class="pc-keys">
             <button type="button" class="pc-kb" @click="$refs.scan.focus()"><span>{{ $t('k_scan') }}</span><kbd>F2</kbd></button>
             @if ($newProduct)
-                <a class="pc-kb" href="{{ $newProduct }}" target="_blank" rel="noopener" @keydown.window.f3.prevent="window.open(@js($newProduct), '_blank', 'noopener')"><span>{{ $t('k_new') }}</span><kbd>F3</kbd></a>
+                <a class="pc-kb" href="{{ $newProduct }}" target="_blank" rel="noopener" @keydown.window.f3.prevent="openNew(@js($newProduct))"><span>{{ $t('k_new') }}</span><kbd>F3</kbd></a>
             @endif
             <button type="button" class="pc-kb" @click="current && openPieces(current)" :disabled="!current || !current.track"><span>{{ $t('k_piece') }}</span><kbd>F4</kbd></button>
             @if ($fromPo)
-                <a class="pc-kb" href="{{ $fromPo }}" @keydown.window.f7.prevent="window.location = @js($fromPo)"><span>{{ $t('k_po') }}</span><kbd>F7</kbd></a>
+                <a class="pc-kb" href="{{ $fromPo }}" @keydown.window.f7.prevent="goTo(@js($fromPo))"><span>{{ $t('k_po') }}</span><kbd>F7</kbd></a>
             @endif
             <button type="button" class="pc-kb" @click="save()"><span>{{ $t('k_draft') }}</span><kbd>F9</kbd></button>
             <button type="button" class="pc-kb" @click="current && openPhotos(current)" :disabled="!current"><span>{{ $t('k_photos') }}</span><kbd>F10</kbd></button>
@@ -389,7 +389,7 @@
                                         <button type="button" class="pc-btn is-pri" @click="pasteIn()">{{ $t('im_paste_go') }}</button>
                                     </div>
                                 </template>
-                                <button type="button" class="pc-bk" @click="$refs.imScan?.focus()">
+                                <button type="button" class="pc-bk" @click="focusImScan()">
                                     <x-ui.icon name="grid" :size="20" />
                                     <b>{{ $t('im_qr') }}</b><small>{{ $t('im_qr_sub') }}</small>
                                 </button>
@@ -397,10 +397,10 @@
                             <h3 class="pc-ih">{{ $t('im_by_colour') }}</h3>
                             <div class="pc-cbar pc-num">
                                 <template x-for="c in imLine.colours" :key="c.id">
-                                    <button type="button" :aria-pressed="im.colour === c.id" @click="im.colour = im.colour === c.id ? '' : c.id; im.page = 1; imLine.active = c.id">
-                                        <i class="pc-sw" style="width: 14px; height: 14px; border-radius: 50%; display: block" :style="c.swatch ? `background:${c.swatch}` : 'background:var(--color-surface-muted)'"></i>
+                                    <button type="button" :aria-pressed="sameId(im.colour, c.id)" @click="pickImColour(c)">
+                                        <i class="pc-sw" style="width: 14px; height: 14px; border-radius: 50%; display: block" :style="swatchStyle(c)"></i>
                                         <span x-text="c.label || @js($t('no_colour'))"></span>
-                                        <u><em :style="`width:${colourShare(imLine, c)}%`"></em></u>
+                                        <u><em :style="shareStyle(imLine, c)"></em></u>
                                         <b x-text="goodPieces(imLine, c.id).length + ' / ' + c.qty"></b>
                                     </button>
                                 </template>
@@ -417,7 +417,7 @@
                             <div class="pc-itool">
                                 <div class="pc-fseg pc-num" role="group" aria-label="{{ $t('col_state') }}">
                                     @foreach (['all' => 'f_all', 'ok' => 'f_ok', 'left' => 'f_left', 'bad' => 'f_bad'] as $f => $label)
-                                        <button type="button" @if ($f === 'bad') class="is-bad" @endif :aria-pressed="im.filter === '{{ $f }}'" @click="im.filter = '{{ $f }}'; im.page = 1">{{ $t($label) }} <b x-text="imCount('{{ $f }}')"></b></button>
+                                        <button type="button" @if ($f === 'bad') class="is-bad" @endif :aria-pressed="im.filter === '{{ $f }}'" @click="imFilter('{{ $f }}')">{{ $t($label) }} <b x-text="imCount('{{ $f }}')"></b></button>
                                     @endforeach
                                 </div>
                                 <label class="sr-only" for="pc-im-q">{{ $t('im_search') }}</label>
@@ -428,7 +428,7 @@
                                 <span>{{ $t('im_set_colour') }}</span>
                                 <template x-for="c in imLine.colours" :key="c.id">
                                     <button type="button" class="pc-cl" @click="colourPicked(c.id)">
-                                        <i class="pc-sw" style="width: 12px; height: 12px; border-radius: 50%; display: block" :style="c.swatch ? `background:${c.swatch}` : 'background:var(--color-surface-muted)'"></i>
+                                        <i class="pc-sw" style="width: 12px; height: 12px; border-radius: 50%; display: block" :style="swatchStyle(c)"></i>
                                         <span x-text="c.label || @js($t('no_colour'))"></span>
                                     </button>
                                 </template>
@@ -459,7 +459,7 @@
                                                     <template x-if="r.p">
                                                         <select :value="r.p.colourId" @change="setPieceColour(imLine, r.p, $event.target.value)" :aria-label="@js($t('colour')) + ' — ' + r.p.no">
                                                             <template x-for="c in imLine.colours" :key="c.id">
-                                                                <option :value="c.id" :selected="String(c.id) === String(r.p.colourId)" x-text="c.label || @js($t('no_colour'))"></option>
+                                                                <option :value="c.id" :selected="sameId(c.id, r.p.colourId)" x-text="c.label || @js($t('no_colour'))"></option>
                                                             </template>
                                                         </select>
                                                     </template>
@@ -476,7 +476,7 @@
                                 </table>
                             </div>
                             <div class="pc-ifoot pc-num">
-                                <button type="button" class="pc-btn" @click="im.page = Math.max(1, im.page - 1)" :disabled="imPage().page <= 1" aria-label="{{ $t('im_prev') }}">‹</button>
+                                <button type="button" class="pc-btn" @click="imPrev()" :disabled="imPage().page <= 1" aria-label="{{ $t('im_prev') }}">‹</button>
                                 <span x-text="@js($t('im_page', ['p' => '__P__', 'n' => '__N__'])).replace('__P__', imPage().page).replace('__N__', imPage().pages)"></span>
                                 <button type="button" class="pc-btn" @click="im.page = im.page + 1" :disabled="imPage().page >= imPage().pages" aria-label="{{ $t('im_next') }}">›</button>
                                 <span class="pc-sp"></span>
@@ -502,13 +502,13 @@
                     <div class="pc-pbody">
                         <div>
                             <nav class="pc-ctabs" aria-label="{{ __('inventory::gallery.by_colour') }}">
-                                <template x-for="c in galLine.colours.filter((x) => String(x.id) !== String(galLine.modelId))" :key="c.id">
-                                    <button type="button" :aria-pressed="gal.tab === String(c.id)" @click="galTab(c.id)">
-                                        <i class="pc-sw" :style="c.swatch ? `background:${c.swatch}` : 'background:var(--color-surface-muted)'"></i>
+                                <template x-for="c in galColours()" :key="c.id">
+                                    <button type="button" :aria-pressed="sameId(gal.tab, c.id)" @click="galTab(c.id)">
+                                        <i class="pc-sw" :style="swatchStyle(c)"></i>
                                         <span x-text="c.label || @js($t('no_colour'))"></span>
                                     </button>
                                 </template>
-                                <button type="button" :aria-pressed="gal.tab === String(galLine.modelId)" @click="galTab(galLine.modelId)">
+                                <button type="button" :aria-pressed="sameId(gal.tab, galLine.modelId)" @click="galTab(galLine.modelId)">
                                     <i class="pc-sw" style="background: conic-gradient(var(--color-brand-600) 0 33%, var(--color-ink) 0 66%, var(--color-success) 0)"></i>
                                     {{ __('inventory::gallery.all_colours') }}
                                 </button>

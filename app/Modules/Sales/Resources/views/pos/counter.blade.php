@@ -71,6 +71,7 @@
             <p x-show="notFound" x-cloak class="pos-miss" role="status">
                 {{ __('sales::counter.not_found') }} <span class="tabular-nums" x-text="notFound"></span>
             </p>
+            @include('sales::pos.partials.colour-ask')
 
             <div class="pos-cats" role="group" aria-label="{{ __('sales::counter.cats') }}" x-show="cats.length > 0">
                 <button type="button" @click="chooseCat('')" :aria-pressed="cat === '' ? 'true' : 'false'">

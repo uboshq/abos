@@ -108,6 +108,16 @@
 [data-pos-sale] .pos-search input:focus { outline: none; }
 [data-pos-sale] .pos-search:focus-within { box-shadow: 0 0 0 3px var(--color-brand-50); }
 [data-pos-sale] .pos-miss { margin: 0; padding: 6px 12px; border-radius: var(--pos-r-s); background: var(--color-badge-danger-bg); color: var(--color-badge-danger-ink); font-weight: 600; }
+/* ⭐ মডেলের কোড স্ক্যান হলে "কোন রং?" ([[pos/partials/colour-ask]]) — দুই POS পর্দাতেই, তাই খোলা ক্লাস */
+.pos-colour-ask { margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-muted); }
+.pos-colour-ask-msg { margin: 0 0 8px; font-weight: 600; }
+.pos-colour-ask-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.pos-colour-ask-btn, .pos-colour-ask-x { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface-card); color: inherit; font: inherit; cursor: pointer; }
+.pos-colour-ask-btn:hover:not(:disabled), .pos-colour-ask-x:hover { border-color: currentColor; }
+.pos-colour-ask-btn:focus-visible, .pos-colour-ask-x:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.pos-colour-ask-btn:disabled { opacity: .5; cursor: not-allowed; }
+.pos-colour-ask-btn small { color: var(--color-ink-muted); }
+.pos-colour-ask-sw { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); }
 [data-pos-sale] .pos-cats { display: flex; gap: 6px; flex-wrap: wrap; flex: none; }
 [data-pos-sale] .pos-cats button { border: 1px solid var(--color-border-strong); background: var(--color-surface-card); color: var(--color-ink); border-radius: 999px; padding: 4px 14px; font-size: 14px; white-space: nowrap; cursor: pointer; }
 [data-pos-sale] .pos-cats button[aria-pressed='true'] { background: var(--color-brand-600); border-color: var(--color-brand-600); color: var(--color-ink-inverse); }

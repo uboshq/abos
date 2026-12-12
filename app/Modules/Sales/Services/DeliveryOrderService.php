@@ -10,6 +10,7 @@ use App\Core\Services\SettingsService;
 use App\Models\User;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Services\ProductVariants;
 use App\Modules\Sales\Events\DeliveryOrderCancelled;
 use App\Modules\Sales\Events\DeliveryOrderSupervisorApproved;
 use App\Modules\Sales\Models\DeliveryOrder;
@@ -61,6 +62,9 @@ final class DeliveryOrderService
      */
     public function create(array $data, array $lines, User|Customer $by): DeliveryOrder
     {
+        // ⛔ রঙ-আছে মূল মডেলের লাইন নয় — রংটা বাছতে হয় ([[ProductVariants::refuseModels()]])
+        app(ProductVariants::class)->refuseModels($lines);
+
         if ($this->newOnesStopped()) {
             throw ValidationException::withMessages(['order' => __('sales::delivery_order.write_an_order_now')]);
         }
@@ -119,6 +123,8 @@ final class DeliveryOrderService
     public function update(DeliveryOrder $order, array $data, array $lines, User|Customer $by): DeliveryOrder
     {
         $this->assertWriterMayEdit($order, $by);
+        // ⛔ রঙ-আছে মূল মডেলের লাইন নয় — রংটা বাছতে হয় ([[ProductVariants::refuseModels()]])
+        app(ProductVariants::class)->refuseModels($lines);
 
         return DB::transaction(function () use ($order, $data, $lines, $by) {
             // ⛔ পুরনো কপি নয় — তালার ভিতরে অবস্থা আবার ([[lockAndReread()]])

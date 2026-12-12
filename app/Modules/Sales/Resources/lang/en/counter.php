@@ -70,6 +70,7 @@ return [
     'col_price' => 'Price',
     'col_stock' => 'Stock',
     'shown' => ':shown of :total shown · pick with ↑↓ and Enter',
+    'colour_ask_close' => 'Close',
     'not_found' => 'Not found:',
     'no_match' => 'No product matches this search',
     'bill_new' => 'New bill',

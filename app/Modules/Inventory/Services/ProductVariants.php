@@ -58,6 +58,17 @@ final class ProductVariants
         if ($swatch !== null && preg_match(self::SWATCH, $swatch) !== 1) {
             throw ValidationException::withMessages(['swatch' => __('inventory::variant.swatch_bad')]);
         }
+
+        /*
+         * ⛔ মজুদ-থাকা পণ্যে রং নয় — রং যোগ হলে মডেল আর বিক্রি হয় না ([[refuseModels()]]), তাই তাকের মাল, অর্ডারে
+         *   ধরা, আটকানো বা ফ্রি মাল আটকে যেত। আগে মালটা বেচে/সরিয়ে শূন্য করতে হয়, নয়তো নতুন মডেল খুলে রং দিতে হয়।
+         */
+        $states = app(StockService::class)->statesFor($model);
+        foreach (['floor', 'reserved', 'hold', 'free', 'free_reserved', 'unplaced', 'unplaced_free'] as $state) {
+            if (bccomp((string) ($states[$state] ?? '0'), '0', 4) !== 0) {
+                throw ValidationException::withMessages(['label' => __('inventory::variant.model_has_stock', ['product' => $model->name()])]);
+            }
+        }
         $taken = $model->variants()->get(['variant_label'])
             ->contains(fn (Product $v) => mb_strtolower((string) $v->variant_label) === mb_strtolower($label));
         if ($taken) {
@@ -102,5 +113,45 @@ final class ProductVariants
         } while (Product::withTrashed()->where('code', $code)->exists());
 
         return $code;
+    }
+
+    /**
+     * ⛔ রঙ-আছে মূল মডেল কোনো বিক্রির কাগজে নয় — POS, সরাসরি বিক্রি, ইনভয়েস, সেলস অর্ডার, ডেলিভারি অর্ডার আর চালান
+     *   সবাই এটা ডাকে (CO, ১২ ডিসেম্বর ২০২৬)। মডেলের নিজের মজুদ থাকে না (ক্রয় ঢোকে রং ধরে), তাই মডেলের লাইন স্টকে
+     *   বসলে খাতায় ভূতুড়ে মাল আর কোন রঙের IMEI গেল তার অজানা থাকত। ⓘ মুছে ফেলা রং গোনা হয় না
+     *   ([[Product::scopeNotAColourModel()]])।
+     *
+     * @param  array<int|string, array<string, mixed>>  $lines
+     */
+    public function refuseModels(array $lines, string $field = 'lines'): void
+    {
+        $ids = array_values(array_unique(array_filter(array_map(fn ($l) => (int) (is_array($l) ? ($l['product_id'] ?? 0) : 0), $lines))));
+
+        if ($ids === []) {
+            return;
+        }
+
+        $models = Product::query()->whereKey($ids)->whereHas('variants')->with('variants')->get()->keyBy('id');
+
+        if ($models->isEmpty()) {
+            return;
+        }
+
+        foreach ($lines as $i => $line) {
+            $model = $models->get((int) (is_array($line) ? ($line['product_id'] ?? 0) : 0));
+
+            if ($model !== null) {
+                throw ValidationException::withMessages(["{$field}.{$i}.product_id" => self::pickAColour($model)]);
+            }
+        }
+    }
+
+    /** ⓘ "… রং ধরে বেচা হয় — রংটা বাছুন (কালো, নীল)" — কাগজের পাহারা আর কাউন্টারের "কোন রং?" একই কথা বলে */
+    public static function pickAColour(Product $model): string
+    {
+        return __('inventory::variant.pick_a_colour', [
+            'product' => $model->name(),
+            'colours' => $model->variants->pluck('variant_label')->implode(', '),
+        ]);
     }
 }

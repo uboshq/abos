@@ -189,7 +189,7 @@ final class PosService
         $customer = $this->resolveCustomer($data['customer_id'] ?? null);
 
         // ⛔ রঙ-আছে মূল মডেল বিলে নয় — রঙটা বাছতে হয় (১২ ডিসেম্বর ২০২৬); IMEI-র প্রশ্নের আগে, কারণ মডেলের পিসই নেই
-        $this->assertNoColourModel($lines);
+        app(\App\Modules\Inventory\Services\ProductVariants::class)->refuseModels($lines);
 
         // ⛔ নম্বর-রাখা পণ্যে প্রতিটা পিসের নম্বর — খসড়া বসার আগেই (১১ ডিসেম্বর ২০২৬)
         $this->assertSerialsCover($lines);
@@ -378,35 +378,6 @@ final class PosService
             }
 
             throw $refused;
-        }
-    }
-
-    /**
-     * ⭐ রঙ-আছে মূল মডেল কাউন্টারের বিলে ঢোকে না — কাউন্টারের তালিকা আর স্ক্যান মডেলটা দেখায়ই না, আর পুরনো খসড়া বা
-     *   হাতে বানানো অনুরোধ যেন পেছনের দরজা না হয়, তাই সার্ভারেও ([[Product::scopeNotAColourModel()]])।
-     *
-     * @param  list<array<string, mixed>>  $lines
-     */
-    private function assertNoColourModel(array $lines): void
-    {
-        $ids = array_map(fn (array $l) => (int) ($l['product_id'] ?? 0), $lines);
-        $sellable = \App\Modules\Inventory\Models\Product::query()->whereIn('id', $ids)->notAColourModel()->pluck('id')->map(fn ($id) => (int) $id)->all();
-
-        foreach ($lines as $i => $line) {
-            $id = (int) ($line['product_id'] ?? 0);
-
-            if (in_array($id, $sellable, true)) {
-                continue;
-            }
-
-            $model = \App\Modules\Inventory\Models\Product::query()->with('variants')->find($id);
-
-            if ($model !== null && $model->variants->isNotEmpty()) {
-                throw ValidationException::withMessages(["lines.{$i}.product_id" => __('sales::validation.pick_a_colour', [
-                    'product' => $model->name(),
-                    'colours' => $model->variants->pluck('variant_label')->implode(', '),
-                ])]);
-            }
         }
     }
 

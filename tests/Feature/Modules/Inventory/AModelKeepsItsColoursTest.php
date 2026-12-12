@@ -8,21 +8,29 @@ use App\Core\Support\CompanyContext;
 use App\Models\Attachment;
 use App\Models\Company;
 use App\Models\User;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\ProductUnit;
 use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\ProductGallery;
+use App\Modules\Inventory\Services\ProductService;
 use App\Modules\Inventory\Services\ProductVariants;
 use App\Modules\Inventory\Support\Imei;
 use App\Modules\Purchase\Services\DirectPurchaseService;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Services\DeliveryChallanService;
+use App\Modules\Sales\Services\DeliveryOrderService;
+use App\Modules\Sales\Services\DirectSaleService;
 use App\Modules\Sales\Services\PosService;
+use App\Modules\Sales\Services\SalesInvoiceService;
+use App\Modules\Sales\Services\SalesOrderService;
 use App\Modules\Supplier\Models\Supplier;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -47,6 +55,8 @@ final class AModelKeepsItsColoursTest extends TestCase
 
     private Product $phone;
 
+    private Product $base;
+
     private int $n = 0;
 
     protected function setUp(): void
@@ -59,8 +69,15 @@ final class AModelKeepsItsColoursTest extends TestCase
         $this->actingAs($this->owner);
         app(StandardChart::class)->install();
 
-        $this->phone = Product::query()->whereNull('tax_id')->where('track_batch', false)->where('qc_required', false)->orderBy('id')->firstOrFail();
-        $this->phone->forceFill(['track_serial' => true, 'purchase_price' => '19800', 'sale_price' => '21900'])->save();
+        // ⓘ নতুন মডেল, মজুদ ছাড়া — ডেমোর পণ্যগুলোর খোলা মজুদ আছে, আর মজুদ-থাকা পণ্যে রং বসে না (নিচের পরীক্ষা)
+        $this->base = Product::query()->whereNull('tax_id')->where('track_batch', false)->where('qc_required', false)->orderBy('id')->firstOrFail();
+        $this->phone = app(ProductService::class)->create([
+            'code' => 'PHN-A15', 'name_en' => 'Phone A15', 'name_bn' => 'ফোন A15',
+            'brand_id' => $this->base->brand_id, 'category_id' => $this->base->category_id,
+            'brand' => $this->base->getAttribute('brand'), 'category' => $this->base->getAttribute('category'),
+            'unit_id' => $this->base->unit_id, 'tax_id' => null, 'track_batch' => false, 'qc_required' => false,
+            'track_serial' => true, 'purchase_price' => '19800', 'sale_price' => '21900',
+        ]);
     }
 
     public function test_a_colour_is_its_own_product_made_from_the_model(): void
@@ -220,7 +237,12 @@ final class AModelKeepsItsColoursTest extends TestCase
         $sellable = Product::query()->notAColourModel()->pluck('id')->map(fn ($id) => (int) $id)->all();
         $this->assertNotContains($this->phone->id, $sellable, '⛔ রঙ-আছে মডেল বিক্রয়যোগ্য তালিকায়।');
         $this->assertContains($blue->id, $sellable);
-        $this->getJson(route('sales.pos.lookup', ['code' => $this->phone->code]))->assertNotFound();
+        // ⭐ মডেলের কোডে "নেই" নয় — "কোন রং?": ৪০৯, রঙের নাম, ফিতা আর বিক্রয়যোগ্য মজুদ
+        $this->getJson(route('sales.pos.lookup', ['code' => $this->phone->code]))->assertStatus(409)
+            ->assertJsonPath('model.id', $this->phone->id)
+            ->assertJsonPath('message', ProductVariants::pickAColour($this->phone->fresh()))
+            ->assertJsonCount(2, 'colours')->assertJsonPath('colours.1.label', 'নীল')->assertJsonPath('colours.1.swatch', '#2f5bd3')
+            ->assertJsonPath('colours.1.code', $blue->code)->assertJsonPath('colours.1.available', '0');
         $this->getJson(route('sales.pos.lookup', ['code' => $blue->code]))->assertOk()->assertJsonPath('id', $blue->id);
 
         // ⛔ সার্ভারও মডেলের লাইন ফেরায় — রঙ বাছতে বলে, কোনো বিল বা খসড়া না রেখে
@@ -232,13 +254,87 @@ final class AModelKeepsItsColoursTest extends TestCase
             );
             $this->fail('⛔ রঙ-আছে মডেল কাউন্টারের বিলে ঢুকে গেল।');
         } catch (ValidationException $e) {
-            $this->assertContains(__('sales::validation.pick_a_colour', ['product' => $this->phone->name(), 'colours' => 'কালো, নীল']), $e->validator->errors()->all());
+            $this->assertContains(__('inventory::variant.pick_a_colour', ['product' => $this->phone->name(), 'colours' => 'কালো, নীল']), $e->validator->errors()->all());
         }
         $this->assertSame($bills, SalesInvoice::query()->count(), '⛔ আটকানো বিলের খসড়া খাতায় রয়ে গেল।');
 
         // ⓘ রংগুলো মুছলে মডেল আবার নিজেই বিক্রয়যোগ্য
         $this->phone->variants()->get()->each->delete();
         $this->getJson(route('sales.pos.lookup', ['code' => $this->phone->code]))->assertOk()->assertJsonPath('id', $this->phone->id);
+    }
+
+    public function test_a_model_still_holding_stock_takes_no_colour(): void
+    {
+        // ⛔ ডেমোর পণ্যের খোলা মজুদ আছে — রং বসলে ওই মাল আর বেচা যেত না
+        try {
+            app(ProductVariants::class)->addColour($this->base, 'নীল');
+            $this->fail('⛔ মজুদ-থাকা পণ্যে রং বসে গেল — তার মাল আটকে গেল।');
+        } catch (ValidationException $e) {
+            $this->assertContains(__('inventory::variant.model_has_stock', ['product' => $this->base->name()]), $e->validator->errors()->all());
+        }
+        $this->assertSame(0, $this->base->variants()->count());
+    }
+
+    public function test_a_direct_sale_turns_a_model_line_back(): void
+    {
+        $this->refusedEverywhere(fn (array $lines) => app(DirectSaleService::class)->complete($this->saleData(), $lines));
+    }
+
+    public function test_a_sales_invoice_turns_a_model_line_back(): void
+    {
+        $this->refusedEverywhere(fn (array $lines) => app(SalesInvoiceService::class)->create($this->saleData(), $lines));
+    }
+
+    public function test_a_sales_order_turns_a_model_line_back(): void
+    {
+        $this->refusedEverywhere(fn (array $lines) => app(SalesOrderService::class)->create($this->saleData(), $lines));
+    }
+
+    public function test_a_delivery_challan_turns_a_model_line_back(): void
+    {
+        $this->refusedEverywhere(fn (array $lines) => app(DeliveryChallanService::class)->create($this->saleData(), $lines));
+    }
+
+    public function test_a_delivery_order_turns_a_model_line_back(): void
+    {
+        $this->refusedEverywhere(fn (array $lines) => app(DeliveryOrderService::class)->create($this->saleData(), $lines, $this->owner));
+    }
+
+    /** ⓘ দ্বিতীয় লাইনে মডেল — পাহারা ঠিক লাইনটা দেখায়, আর কোনো কাগজ খাতায় থাকে না */
+    private function refusedEverywhere(callable $write): void
+    {
+        $blue = app(ProductVariants::class)->addColour($this->phone, 'নীল', '#2f5bd3');
+        $before = $this->paperCount();
+
+        try {
+            $write([
+                ['product_id' => $this->base->id, 'qty' => '1', 'rate' => '100'],
+                ['product_id' => $this->phone->id, 'qty' => '1', 'rate' => '21900'],
+            ]);
+            $this->fail('⛔ রঙ-আছে মডেলের লাইন কাগজে ঢুকে গেল।');
+        } catch (ValidationException $e) {
+            $this->assertSame([ProductVariants::pickAColour($this->phone->fresh())], $e->validator->errors()->get('lines.1.product_id'),
+                '⛔ পাহারা মডেলের লাইনটা দেখায়নি বা অন্য কারণে ফিরল: '.implode(' | ', $e->validator->errors()->all()));
+        }
+
+        $this->assertSame($before, $this->paperCount(), '⛔ ফেরানো কাগজের খসড়া খাতায় রয়ে গেল।');
+        $this->assertSame($this->phone->code.'-1', $blue->code);
+    }
+
+    /** @return array<string, mixed> */
+    private function saleData(): array
+    {
+        return [
+            'customer_id' => Customer::query()->orderBy('id')->firstOrFail()->id,
+            'warehouse_id' => Warehouse::query()->where('is_default', true)->firstOrFail()->id,
+            'trx_date' => now()->toDateString(),
+        ];
+    }
+
+    private function paperCount(): int
+    {
+        return DB::table('sal_invoices')->count() + DB::table('sal_orders')->count()
+            + DB::table('sal_challans')->count() + DB::table('sal_delivery_orders')->count();
     }
 
     private function bigPhoto(string $name): UploadedFile

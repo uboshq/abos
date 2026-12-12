@@ -244,6 +244,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         notFound: '',
 
+        // ⭐ মডেলের কোড স্ক্যান হলে "কোন রং?" — সার্ভারের ৪০৯ ({message, model, colours}); বাছলে রঙের কোডে আবার খোঁজা
+        colourAsk: null,
+
         /*
          * ⭐ নমুনার বিক্রির পর্দা (মালিকের ok, ৮ ডিসেম্বর ২০২৬) — ভাগের বোতাম, ↑↓ দিয়ে বাছা সারি, টাকার উপায়, রাখা বিলের প্যানেল।
          * ⓘ সবই কেবল চোখ আর হাতের জন্য; টাকার হিসাব আগের মতোই সার্ভারে ([[PosService::checkout()]])।
@@ -718,12 +721,36 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.askServer(scanned);
         },
 
+        pickColour(colour) {
+            this.colourAsk = null;
+            this.askServer(colour.code);
+        },
+
+        closeColourAsk() {
+            this.colourAsk = null;
+        },
+
+        // ⓘ CSP-সংস্করণের Alpine-এ বাঁধনে লেখা জোড়া চলে না — তাই method
+        colourSwatch(colour) {
+            return colour.swatch ? 'background:' + colour.swatch : 'background:var(--color-surface-muted)';
+        },
+
+        colourEmpty(colour) {
+            return Number(colour.available) <= 0;
+        },
+
         async askServer(code) {
             try {
                 const response = await fetch(
                     urls.lookup + '?code=' + encodeURIComponent(code),
                     { headers: { 'Accept': 'application/json' } },
                 );
+
+                if (response.status === 409) {
+                    this.notFound = '';
+                    this.colourAsk = await response.json();
+                    return;
+                }
 
                 if (!response.ok) {
                     this.notFound = code;

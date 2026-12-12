@@ -22,6 +22,7 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\BatchAllocator;
 use App\Modules\Inventory\Services\FreeAllowance;
+use App\Modules\Inventory\Services\ProductVariants;
 use App\Modules\Inventory\Services\ReadsPackedQuantities;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\MasterData\Models\PaymentMethod;
@@ -116,6 +117,10 @@ final class DirectSaleService
      */
     public function complete(array $data, array $lines, array $gifts = []): array
     {
+        // ⛔ রঙ-আছে মূল মডেলের লাইন নয় — রংটা বাছতে হয় ([[ProductVariants::refuseModels()]])
+        app(ProductVariants::class)->refuseModels($lines);
+        app(ProductVariants::class)->refuseModels($gifts, 'gifts');
+
         // ⓘ ভিতরের প্রতিটা দেয়াল-সিদ্ধান্ত সাক্ষ্যে "কাউন্টার" ([[CreditExposure::atCounter()]], বাকি নিয়ন্ত্রণ ধাপ ১.৫)
         return CreditExposure::atCounter(fn () => $this->completeAtCounter($data, $lines, $gifts));
     }

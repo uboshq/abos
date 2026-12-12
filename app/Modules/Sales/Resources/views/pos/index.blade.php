@@ -159,6 +159,7 @@
                     {{ __('sales::message.pos_not_found') }}
                     <span class="num" x-text="notFound"></span>
                 </p>
+                @include('sales::pos.partials.colour-ask')
             </div>
 
             {{-- পণ্যের কার্ড — আঙুলে চাপার মতো বড়, আর বিক্রয়যোগ্য সংখ্যা

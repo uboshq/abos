@@ -36,7 +36,6 @@ return [
         .'You cannot pass on more free goods than the supplier gave.',
     'no_lines' => 'At least one line is needed — a document with no lines does nothing.',
     'serials_must_match' => 'Every piece of :product needs its IMEI/serial — quantity :qty, numbers given :given.',
-    'pick_a_colour' => ':product is sold by colour — pick the colour, not the model (:colours).',
     'serials_not_tracked' => ':product does not keep piece numbers — leave the numbers out.',
     'swap_not_on_bill' => 'The swapped-in piece is not on any line of this bill — put the piece on the line first.',
     'swap_note' => 'Piece swapped: :product · was :from → now :to · reason: :reason',

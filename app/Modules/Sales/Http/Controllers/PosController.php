@@ -794,6 +794,21 @@ class PosController extends Controller implements HasMiddleware
          * ⭐ ওজনের মেশিনের বারকোড ([[ScaleBarcode]]) — পণ্যের নিজের বারকোডে না মিললে তবেই। পণ্য PLU দিয়ে (`code`, সামনের
          * শূন্যসহ বা ছাড়া), পরিমাণ বারকোডের ওজন — বা দাম ÷ দর। ⓘ দর আসে আগের মতোই দর তালিকা থেকে; বারকোড দর ঠিক করে না।
          */
+        /*
+         * ⭐ মডেলের কোড স্ক্যান হলে "নেই" নয় — "কোন রং?" (CO, ১২ ডিসেম্বর ২০২৬)। ⛔ "নেই" দেখলে দোকানদার ভাবতেন পণ্যটাই
+         *   নেই, অথচ রংগুলো তাকে। ⓘ ৪০৯ আর রঙের সারি (নাম, ফিতার রং, বিক্রয়যোগ্য মজুদ); বাছলে পর্দা রঙের কোডেই আবার খোঁজে।
+         */
+        if ($product === null) {
+            $model = Product::query()->active()
+                ->where(fn ($q) => $q->where('barcode', $code)->orWhere('code', $code))
+                ->whereHas('variants')
+                ->first();
+
+            if ($model !== null) {
+                return $this->askForColour($model, $this->warehouse($request));
+            }
+        }
+
         $weighed = null;
 
         if ($product === null && ($weighed = app(\App\Modules\Sales\Services\ScaleBarcode::class)->read($raw)) !== null) {
@@ -856,6 +871,33 @@ class PosController extends Controller implements HasMiddleware
             'scanned_expiry' => $parsed['expiry_date']?->format('m/Y'),
             'batch_known' => $parsed['batch_no'] !== null && $batch !== null,
         ]);
+    }
+
+    /**
+     * ⭐ মডেলের রংগুলো — কাউন্টারের "কোন রং?" বাছাইয়ের জন্য ([[Product::scopeNotAColourModel()]])।
+     */
+    private function askForColour(Product $model, ?Warehouse $warehouse): JsonResponse
+    {
+        $colours = $model->variants()->active()->get();
+        $stock = app(StockService::class);
+
+        return response()->json([
+            'message' => \App\Modules\Inventory\Services\ProductVariants::pickAColour($model->setRelation('variants', $colours)),
+            'model' => ['id' => $model->id, 'name' => $model->name()],
+            'colours' => $colours->map(fn (Product $c) => [
+                'id' => $c->id,
+                'code' => $c->code,
+                'label' => (string) $c->variant_label,
+                'swatch' => $c->variant_swatch,
+                'available' => self::plainQty($stock->availableQty($c, $warehouse)),
+            ])->values()->all(),
+        ], 409);
+    }
+
+    /** ⓘ "3.0000" → "3", "2.5000" → "2.5" — বাছাইয়ের বোতামে পড়ার মতো */
+    private static function plainQty(string $qty): string
+    {
+        return str_contains($qty, '.') ? rtrim(rtrim($qty, '0'), '.') : $qty;
     }
 
     /**

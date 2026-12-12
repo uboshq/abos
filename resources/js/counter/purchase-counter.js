@@ -434,6 +434,84 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
         colourDone(line, c) {
             return line.track && qtyOf(c.qty) > 0 && this.goodPieces(line, c.id).length === qtyOf(c.qty)
         },
+        /*
+         * ⛔ পর্দার বাঁধনের সাহায্যকারী — লাইভ চলে @alpinejs/csp-এ, তার পার্সারে `…${}`, `=>`, `?.`, `;`-জোড়া কাজ নেই,
+         *   আর Number/String/Math/Object/window-এর মতো গ্লোবাল ছোঁয়া নিষেধ (বাঁধনটা চুপচাপ ভাঙে)। তাই সবই এখানে method।
+         */
+        field(i, key) {
+            return 'lines[' + i + '][' + key + ']'
+        },
+
+        serialField(i, j, key) {
+            return 'lines[' + i + '][serials][' + j + '][' + key + ']'
+        },
+
+        swatchStyle(c) {
+            return c.swatch ? 'background:' + c.swatch : 'background:var(--color-surface-muted)'
+        },
+
+        shareStyle(line, c) {
+            return 'width:' + this.colourShare(line, c) + '%'
+        },
+
+        cfId(line) {
+            return 'pc-cf-' + line.key
+        },
+
+        sameId(a, b) {
+            return String(a) === String(b)
+        },
+
+        hasCartons(line) {
+            return Object.keys(line.cartons || {}).length > 0
+        },
+
+        oldSalesMoney(line) {
+            return this.money(Math.round(Number(line.oldSales) * 100))
+        },
+
+        hasTransport() {
+            return Number(this.transport) > 0
+        },
+
+        openNew(url) {
+            window.open(url, '_blank', 'noopener')
+        },
+
+        goTo(url) {
+            window.location.assign(url)
+        },
+
+        openPiecesByKey(key) {
+            const line = this.lines.find((x) => x.key === key)
+            if (line) this.openPieces(line)
+        },
+
+        focusImScan() {
+            this.$refs.imScan?.focus()
+        },
+
+        pickImColour(c) {
+            const id = String(c.id)
+            this.im.colour = this.im.colour === id ? '' : id
+            this.im.page = 1
+            if (this.imLine) this.imLine.active = c.id
+        },
+
+        imFilter(filter) {
+            this.im.filter = filter
+            this.im.page = 1
+        },
+
+        imPrev() {
+            this.im.page = Math.max(1, this.im.page - 1)
+        },
+
+        galColours() {
+            const line = this.galLine
+            return line ? line.colours.filter((x) => String(x.id) !== String(line.modelId)) : []
+        },
+
         colourShare(line, c) {
             const q = qtyOf(c.qty)
             return q > 0 ? Math.min(100, Math.round((this.goodPieces(line, c.id).length / q) * 100)) : 0
