@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Architecture;
 
 use Illuminate\Support\Facades\File;
+use Tests\Support\AlpineBindings;
 use Tests\TestCase;
 
 /**
@@ -19,12 +20,11 @@ use Tests\TestCase;
  * ⭐ নাম জোড়া লাগান `+` দিয়ে: `'lines[' + (i) + '][expiry_date]'` — সারা ABOS-এ যেভাবে।
  *
  * ⓘ ব্লেডের মন্তব্য ({{-- … --}}) বাদ দিয়ে পড়া হয় — মন্তব্যে ছাঁচের কথা লেখা থাকতেই পারে।
+ * ⛔ ১২ ডিসেম্বর ২০২৬: আগে প্রতি ট্যাগের কেবল প্রথম বাঁধন পড়া হত — একই ট্যাগের দ্বিতীয় বাঁধনের ছাঁচ পেরিয়ে যেত।
+ *   এখন প্রতিটা বাঁধন [[AlpineBindings]] দিয়ে।
  */
 final class NoAlpineExpressionUsesABacktickTemplateTest extends TestCase
 {
-    /** যে অ্যাট্রিবিউটগুলো Alpine জাভাস্ক্রিপ্ট হিসেবে পড়ে — `:x`, `x-…`, `@…`, আর আমাদের কম্পোনেন্টের `bind-…` */
-    private const EVALUATED = '(?::[\w.-]+|x-[\w.:-]+|@[\w.:-]+|bind-[\w-]+)';
-
     public function test_no_alpine_expression_uses_a_backtick_template(): void
     {
         $offences = [];
@@ -55,6 +55,11 @@ final class NoAlpineExpressionUsesABacktickTemplateTest extends TestCase
             '⛔ পাহারা ঠিক লেখাকেও অপরাধ বলছে');
         $this->assertSame([], $this->offencesIn("{{-- `lines[\${i}]` --}}<span :title=\"row.qty\"></span>"),
             '⛔ পাহারা মন্তব্যের ভেতরের লেখাকেও অপরাধ বলছে');
+        // ⛔ ১২ ডিসেম্বর ২০২৬: একই ট্যাগের দ্বিতীয় বাঁধন, আর মানের ভেতরে `>`
+        $this->assertNotSame([], $this->offencesIn('<input x-model="line.qty" :name="`lines[${i}][qty]`">'),
+            '⛔ পাহারা একই ট্যাগের দ্বিতীয় বাঁধন দেখে না');
+        $this->assertNotSame([], $this->offencesIn('<span x-show="qty > 0" :title="`${qty} pcs`"></span>'),
+            '⛔ পাহারা মানের ভেতরের `>`-এ থেমে যায়');
 
         $this->assertGreaterThan(100, count($this->bladeFiles()), '⛔ ব্লেডই পাওয়া যায়নি — খোঁজাটা ভেঙেছে');
     }
@@ -62,22 +67,19 @@ final class NoAlpineExpressionUsesABacktickTemplateTest extends TestCase
     /** @return list<string> */
     private function offencesIn(string $body): array
     {
-        $body = (string) preg_replace('/\{\{--.*?--\}\}/s', '', $body);
-        preg_match_all('/<(x-[\w.:-]+)?[^<>]*?\s('.self::EVALUATED.')="([^"]*)"/', $body, $m, PREG_SET_ORDER);
-
         $offences = [];
 
-        foreach ($m as [, $tag, $attribute, $value]) {
-            // ⓘ ব্লেড কম্পোনেন্টের `:prop` PHP, জাভাস্ক্রিপ্ট নয় — সেখানে ছাঁচের প্রশ্ন নেই
-            if ($tag !== '' && str_starts_with($attribute, ':')) {
+        foreach (AlpineBindings::in($body) as $binding) {
+            if (! AlpineBindings::isJavascript($binding)) {
                 continue;
             }
 
             // ⓘ জাভাস্ক্রিপ্টের মন্তব্যে backtick থাকলে ক্ষতি নেই — মন্তব্য বাদ দিয়ে দেখা
+            $value = $binding['value'];
             $code = (string) preg_replace(['#/\*.*?\*/#s', '#(^|\s)//[^\n]*#'], ['', '$1'], $value);
 
             if (str_contains($code, '`')) {
-                $offences[] = $attribute.'="'.trim(strtok($value, "\n")).'"';
+                $offences[] = $binding['attribute'].'="'.trim((string) strtok($value, "\n")).'"';
             }
         }
 
