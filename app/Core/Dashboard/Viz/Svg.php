@@ -211,7 +211,9 @@ final class Svg
         $s = '';
         foreach ($v as $i => $n) {
             $w = (self::W - 200) * $n / $max;
-            $s .= self::t(130, $y + $bh / 2 + 5, $o['l'][$i] ?? '', ['size' => 14, 'fill' => self::INK, 'anchor' => 'end', 'weight' => 600]);
+            // ⓘ নামের জায়গা বাঁয়ে 130 একক; 14-মাপের মোটা অক্ষরে 13টার বেশি ধরে না — বেশি হলে প্রথম অক্ষরগুলো ছবির বাইরে কাটা পড়ত
+            //   ("QA সীমা দোকান ৩…" → "ꞏA সীমা…", check3 dash-accounts, ১৩ ডিসেম্বর ২০২৬)। ⭐ তাই এখানেই ছেঁটে শেষে "…"।
+            $s .= self::t(130, $y + $bh / 2 + 5, self::fitLabel((string) ($o['l'][$i] ?? '')), ['size' => 14, 'fill' => self::INK, 'anchor' => 'end', 'weight' => 600]);
             $s .= '<rect x="140" y="'.self::n($y).'" width="'.self::n(max($w, 2)).'" height="'.self::n($bh).'" rx="7" fill="'.self::colour($o, $i).'"/>';
             $s .= self::t(146 + $w, $y + $bh / 2 + 5, $o['top'][$i] ?? self::short($n), ['size' => 13, 'fill' => self::INK, 'anchor' => 'start', 'weight' => 700]);
             $y += $bh + 10;
@@ -887,6 +889,22 @@ final class Svg
         }
 
         return self::svg($s);
+    }
+
+    /**
+     * আড়াআড়ি দাগের নাম — 13 অক্ষরের বেশি হলে 12টা আর "…" (নামের ঘর 130 একক)।
+     * ⓘ অক্ষর = চোখে দেখা অক্ষর (grapheme): "সী" একটা — কোড-পয়েন্টে কাটলে কার-চিহ্ন ঝুলে থাকত ("দোকা")।
+     */
+    public static function fitLabel(string $label): string
+    {
+        if (function_exists('grapheme_strlen')) {
+            $length = grapheme_strlen($label);
+            if (is_int($length)) {
+                return $length > 13 ? rtrim((string) grapheme_substr($label, 0, 12)).'…' : $label;
+            }
+        }
+
+        return mb_strlen($label) > 13 ? rtrim(mb_substr($label, 0, 12)).'…' : $label;
     }
 
     /** ছোট লেখা — 12500 → 12.5k, 1250000 → 12.5L, 12500000 → 1.25Cr; ছোট সংখ্যা যেমন আছে (ইংরেজি অঙ্ক) */
