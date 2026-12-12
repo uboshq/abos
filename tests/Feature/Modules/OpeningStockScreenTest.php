@@ -207,7 +207,7 @@ class OpeningStockScreenTest extends TestCase
                 $this->service()->bringIn($this->product, $this->warehouse, $qty, '50');
                 $this->fail("{$qty} পরিমাণে খোলা মজুদ বসে গেল।");
             } catch (ValidationException) {
-                $this->assertTrue(true);
+                $this->addToAssertionCount(1);
             }
         }
     }

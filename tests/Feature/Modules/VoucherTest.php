@@ -203,7 +203,7 @@ class VoucherTest extends TestCase
                 $this->simple('receipt', $this->receivable, $this->cash, $amount);
                 $this->fail("{$amount} টাকার ভাউচার তৈরি হয়ে গেল।");
             } catch (ValidationException) {
-                $this->assertTrue(true);
+                $this->addToAssertionCount(1);
             }
         }
     }

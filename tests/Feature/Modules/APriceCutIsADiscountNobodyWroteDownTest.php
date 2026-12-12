@@ -94,7 +94,7 @@ class APriceCutIsADiscountNobodyWroteDownTest extends TestCase
      */
     public function test_with_no_policy_set_nothing_is_stopped(): void
     {
-        $this->assertNotNull($this->bill('1')->id, 'সীমা না বসিয়েও দর আটকে দেওয়া হচ্ছে।');
+        $this->assertGreaterThan(0, $this->bill('1')->id, 'সীমা না বসিয়েও দর আটকে দেওয়া হচ্ছে।');
     }
 
     /**
@@ -107,7 +107,7 @@ class APriceCutIsADiscountNobodyWroteDownTest extends TestCase
     {
         $this->policy(PricingRule::BLOCK, 5);
 
-        $this->assertNotNull($this->bill('960')->id, '৪% সরে গিয়েও আটকে গেছে — সীমা ৫%।');
+        $this->assertGreaterThan(0, $this->bill('960')->id, '৪% সরে গিয়েও আটকে গেছে — সীমা ৫%।');
     }
 
     /**
@@ -136,7 +136,7 @@ class APriceCutIsADiscountNobodyWroteDownTest extends TestCase
 
         $invoice = $this->bill('800');
 
-        $this->assertNotNull($invoice->id, 'সতর্কতার নীতিতেও বিলটা আটকে গেছে।');
+        $this->assertGreaterThan(0, $invoice->id, 'সতর্কতার নীতিতেও বিলটা আটকে গেছে।');
 
         $this->assertNotEmpty(session('price_warnings'),
             'দর সীমার বাইরে, অথচ পর্দায় কিছুই বলা হয়নি।');
@@ -153,7 +153,7 @@ class APriceCutIsADiscountNobodyWroteDownTest extends TestCase
     {
         $this->policy(PricingRule::BLOCK, 5, below: true, above: false);
 
-        $this->assertNotNull($this->bill('1500')->id,
+        $this->assertGreaterThan(0, $this->bill('1500')->id,
             'উপরের পাহারা বন্ধ, তবু বেশি দামে বেচা আটকে গেছে।');
 
         $this->expectException(ValidationException::class);
@@ -182,7 +182,7 @@ class APriceCutIsADiscountNobodyWroteDownTest extends TestCase
             'trx_date' => now()->toDateString(),
         ], [['product_id' => $product->id, 'qty' => '1', 'rate' => '5000']]);
 
-        $this->assertNotNull($invoice->id,
+        $this->assertGreaterThan(0, $invoice->id,
             'মান দাম বসানো নেই বলে পণ্যটা আর বেচাই যাচ্ছে না।');
     }
 

@@ -80,7 +80,7 @@ class ProductDuplicateTest extends TestCase
         }
 
         $second = $this->make('Acme Gadget', extra: ['allow_duplicate' => true]);
-        $this->assertNotNull($second->id);
+        $this->assertGreaterThan(0, $second->id);
         $this->assertSame(2, Product::query()->where('name_en', 'Acme Gadget')->count());
     }
 
@@ -120,7 +120,7 @@ class ProductDuplicateTest extends TestCase
         $this->make('Chal 50 kg');
         $second = $this->make('Chal 25 kg');
 
-        $this->assertNotNull($second->id);
+        $this->assertGreaterThan(0, $second->id);
     }
 
     /** নিজের সারি নিজের নকল নয় — সম্পাদনায় নাম রাখলে আটকায় না। */

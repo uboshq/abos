@@ -190,7 +190,8 @@ class NobodyEverHeardItBreakTest extends TestCase
         try {
             $this->journal->record(new RuntimeException('and now the journal is gone too'));
 
-            $this->assertTrue(true, 'খাতা লিখতে না পারলেও কিছু ছোঁড়া যাবে না।');
+            // খাতা লিখতে না পারলেও কিছু ছোঁড়া যাবে না।
+            $this->addToAssertionCount(1);
         } finally {
             /*
              * ⛔ টেবিলটা ফিরিয়ে দেওয়া — নাহলে বাকি সুইট ওটা ছাড়াই চলে।

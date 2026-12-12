@@ -249,7 +249,7 @@ class ACostFileLeavesATraceTest extends TestCase
     {
         $this->exportByCustomer()->assertOk();
 
-        $this->assertNull(ExportLog::UPDATED_AT);
+        $this->assertNull((new ExportLog)->getUpdatedAtColumn());
 
         $this->assertFalse(
             Schema::hasColumn('export_log', 'updated_at'),

@@ -673,12 +673,6 @@ parameters:
 			path: tests/Feature/Core/NoCodeFieldIsEverLeftForTheUserToInventTest.php
 
 		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true and ''খাতা লিখতে না…'' will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 1
-			path: tests/Feature/Core/NobodyEverHeardItBreakTest.php
-
-		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertFalse\(\) with true and ''খাত সরিয়েও চেইন…'' will always evaluate to true\.$#'
 			identifier: method.alreadyNarrowedType
 			count: 1
@@ -703,12 +697,6 @@ parameters:
 			path: tests/Feature/Modules/ABackupOnOneDiskIsNotABackupTest.php
 
 		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNull\(\) with null will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 1
-			path: tests/Feature/Modules/ACostFileLeavesATraceTest.php
-
-		-
 			message: '#^Offset ''from'' on string\|null on left side of \?\? does not exist\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -719,12 +707,6 @@ parameters:
 			identifier: nullCoalesce.offset
 			count: 1
 			path: tests/Feature/Modules/ACostFileLeavesATraceTest.php
-
-		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with int and ''মান দাম বসানো নেই…'' will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 1
-			path: tests/Feature/Modules/APriceCutIsADiscountNobodyWroteDownTest.php
 
 		-
 			message: '#^Method Tests\\Feature\\Modules\\AProfitAndLossThatNeverSaidProfitTest\:\:summary\(\) never returns null so it can be removed from the return type\.$#'
@@ -751,18 +733,6 @@ parameters:
 			path: tests/Feature/Modules/ControlPanelTest.php
 
 		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with string will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 1
-			path: tests/Feature/Modules/Customer/ConductTest.php
-
-		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with App\\Modules\\Customer\\Models\\Customer will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 1
-			path: tests/Feature/Modules/CustomerTest.php
-
-		-
 			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
 			count: 1
@@ -785,12 +755,6 @@ parameters:
 			identifier: nullCoalesce.offset
 			count: 1
 			path: tests/Feature/Modules/Inventory/ANoticeThatRanAllDayAndNobodyReadItTest.php
-
-		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with int will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 2
-			path: tests/Feature/Modules/Inventory/ProductDuplicateTest.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:auditTrail\(\)\.$#'
@@ -817,18 +781,6 @@ parameters:
 			path: tests/Feature/Modules/MasterDataTest.php
 
 		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with int will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 2
-			path: tests/Feature/Modules/OneCustomerTwoRowsAndHalfTheDuesTest.php
-
-		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 1
-			path: tests/Feature/Modules/OpeningStockScreenTest.php
-
-		-
 			message: '#^Method Tests\\Feature\\Modules\\PurchaseReturnTest\:\:availableQty\(\) is unused\.$#'
 			identifier: method.unused
 			count: 1
@@ -847,12 +799,6 @@ parameters:
 			path: tests/Feature/Modules/Sales/TheLorryFareNeverReachedTheBooksTest.php
 
 		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with App\\Modules\\Supplier\\Models\\Supplier will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 1
-			path: tests/Feature/Modules/SupplierTest.php
-
-		-
 			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
 			identifier: foreach.nonIterable
 			count: 1
@@ -863,12 +809,6 @@ parameters:
 			identifier: offsetAccess.notFound
 			count: 4
 			path: tests/Feature/Modules/TheBooksCheckThemselvesTest.php
-
-		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with int will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 1
-			path: tests/Feature/Modules/TheCustomerCouldNeverSeeHisOwnLedgerTest.php
 
 		-
 			message: '#^Access to an undefined property App\\Modules\\Purchase\\Models\\PurchaseBillLine\:\:\$tax_variance\.$#'
@@ -899,18 +839,6 @@ parameters:
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Feature/Modules/TwoChecksWithOneNameTest.php
-
-		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertTrue\(\) with true will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 1
-			path: tests/Feature/Modules/VoucherTest.php
-
-		-
-			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertNotNull\(\) with App\\Models\\FinancialYear will always evaluate to true\.$#'
-			identifier: method.alreadyNarrowedType
-			count: 2
-			path: tests/Feature/Modules/YearEndTest.php
 
 		-
 			message: '#^Match expression does not handle remaining value\: string$#'
