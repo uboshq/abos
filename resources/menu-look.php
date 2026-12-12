@@ -109,6 +109,10 @@ return [
         'data' => ['#65a30d', 'database'],
         'governance' => ['#dc2626', 'shield-check'],
         'backup' => ['#4f46e5', 'database-backup'],
+        // ⭐ Managio-র রিটেইল ম্যানেজমেন্টের ভাঁজ (মালিক, ১২ ডিসেম্বর ২০২৬, ক্রয় কাউন্টারের নমুনা "ওকে")
+        'buying' => ['#0891b2', 'shopping-cart'],
+        'suppliers' => ['#b45309', 'truck'],
+        'products' => ['#9333ea', 'package'],
     ],
     'order' => [
         'accounts' => ['start', 'daily', 'receivable', 'payable', 'bank_cash', 'loans_invest', 'fixed_assets', 'budget', 'reports_close'],

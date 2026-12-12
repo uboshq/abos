@@ -323,6 +323,8 @@ final class MenuBuilder
 
                 // ⭐ বাঁয়ের মেনুর ভাগ, এই ক্রমে — খালি মানে ভাগ নেই, আগের মতো এক তালিকা
                 'panel_sections' => $module->nav['panel_sections'] ?? [],
+                // ⭐ একা সারির ভাগ মাথা ছাড়া (Managio-র রিটেইল ম্যানেজমেন্ট, [[ModuleDefinition::editionNav()]])
+                'lone_rows_plain' => $module->nav['lone_rows_plain'] ?? false,
 
                 /*
                  * এই টাইলটা যে যে মডিউলের রুট ঢেকে রাখে — নিজেরটা, আর

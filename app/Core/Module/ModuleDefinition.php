@@ -717,7 +717,7 @@ final class ModuleDefinition
             version: (string) ($raw['version'] ?? '1.0.0'),
             dependsOn: array_values($raw['depends_on'] ?? []),
             menu: $menu,
-            nav: self::validateNav($raw['nav'] ?? null, $path, (string) ($raw['code'] ?? '')),
+            nav: self::validateNav(self::editionNav($raw, $path), $path, (string) ($raw['code'] ?? '')),
             permissions: array_values($raw['permissions'] ?? []),
             docTypes: $raw['doc_types'] ?? [],
             drillSources: $raw['drill_sources'] ?? [],
@@ -1043,6 +1043,21 @@ final class ModuleDefinition
                 );
             }
             $validated['panel_sections'] = array_values($sections);
+        }
+
+        /*
+         * ⭐ `lone_rows_plain` — যে ভাগে একটাই সারি, সেটা ভাঁজের মাথা ছাড়া সরাসরি সারি (Managio-র রিটেইল ম্যানেজমেন্ট, মালিক
+         *   ১২ ডিসেম্বর ২০২৬, ক্রয় কাউন্টারের নমুনা "ওকে": ড্যাশবোর্ড/POS/কাস্টমার সরাসরি, পারচেজ/সাপ্লায়ার/পণ্যে চাপলে ভিতরের মেনু)।
+         *   ⓘ কেবল `editions.<edition>.panel_sections` থেকে আসে ([[editionNav()]]) — সিস্টেম প্রশাসনের ভাগ আগের মতোই।
+         */
+        if (isset($nav['lone_rows_plain'])) {
+            if ($nav['lone_rows_plain'] !== true || ! isset($validated['panel_sections'])) {
+                throw new InvalidArgumentException(
+                    "{$path}: nav 'lone_rows_plain' must be true and needs 'panel_sections' — it means \"a section with one row shows "
+                    .'that row alone, without a fold head\".'
+                );
+            }
+            $validated['lone_rows_plain'] = true;
         }
 
         /*
@@ -1919,6 +1934,37 @@ final class ModuleDefinition
         $settings = $editions[self::currentEdition()] ?? null;
 
         return is_array($settings) && isset($settings['menu']) ? $settings['menu'] : null;
+    }
+
+    /**
+     * ⭐ ব্র্যান্ডের নিজের মেনুর ভাগ — `editions.<edition>.panel_sections` থাকলে মডিউলের nav-এ সেই ভাগ, আর একা সারির ভাগ
+     * মাথা ছাড়া (`lone_rows_plain`)। মালিক, ১২ ডিসেম্বর ২০২৬ (ক্রয় কাউন্টারের নমুনা "ওকে"): Managio-র বাঁয়ের মেনুতে পারচেজ,
+     * সাপ্লায়ার, পণ্য ও দাম চাপলে ভিতরের মেনু নিচে খোলে। ⓘ অন্য ব্র্যান্ডে nav যেমন ছিল তেমনই।
+     *
+     * @param  array<string, mixed>  $raw
+     */
+    private static function editionNav(array $raw, string $path): mixed
+    {
+        $nav = $raw['nav'] ?? null;
+        $editions = is_array($raw['editions'] ?? null) ? $raw['editions'] : [];
+
+        foreach ($editions as $edition => $settings) {
+            if (is_array($settings) && array_key_exists('panel_sections', $settings) && ! isset($settings['menu'])) {
+                throw new InvalidArgumentException(
+                    "{$path}: editions.{$edition}.panel_sections needs editions.{$edition}.menu — the sections divide that menu."
+                );
+            }
+        }
+
+        $settings = $editions[self::currentEdition()] ?? null;
+        if (! is_array($nav) || ! is_array($settings) || ! array_key_exists('panel_sections', $settings)) {
+            return $nav;
+        }
+
+        $nav['panel_sections'] = $settings['panel_sections'];
+        $nav['lone_rows_plain'] = true;
+
+        return $nav;
     }
 
     /** এখন চলা ব্র্যান্ড — config না থাকলে (বুটের আগে) abos। */

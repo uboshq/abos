@@ -16,4 +16,18 @@ return [
     'customers' => 'কাস্টমার',
     'products' => 'পণ্য ও দাম',
     'reports' => 'রিটেইল রিপোর্ট',
+    // ⭐ ভিতরের মেনু আর তার ভাগ (মালিক, ১২ ডিসেম্বর ২০২৬, ক্রয় কাউন্টারের নমুনা "ওকে")
+    'purchase_counter' => 'ক্রয় কাউন্টার',
+    'purchase_list' => 'ক্রয়ের তালিকা',
+    'purchase_orders' => 'ক্রয় অর্ডার (PO)',
+    'purchase_returns' => 'সাপ্লায়ারকে ফেরত',
+    'supplier_payments' => 'সাপ্লায়ারকে পরিশোধ',
+    'supplier_dues' => 'সাপ্লায়ারের পাওনা',
+    'supplier_ageing' => 'সাপ্লায়ারের পাওনার বয়স',
+    'supplier_ledger' => 'সাপ্লায়ারের খতিয়ান',
+    'labels' => 'বারকোড ও লেবেল',
+    'offers' => 'অফার ও ছাড়',
+    'section_buying' => 'পারচেজ',
+    'section_suppliers' => 'সাপ্লায়ার',
+    'section_products' => 'পণ্য ও দাম',
 ];

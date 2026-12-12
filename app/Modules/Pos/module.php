@@ -45,24 +45,52 @@ return [
              * তাই অনুমতি আর সুইচ সেই মডিউলেরই — নতুন দরজা নয়। ⓘ নতুন পর্দা (ড্যাশবোর্ড, ক্রয় কাউন্টার, রিপোর্ট, সেটিং) তৈরি
              * হওয়ার সাথে সাথে সারিটা "শীঘ্রই"/পুরনো পাতা থেকে সেখানে সরে।
              */
+            /*
+             * ⭐ ভিতরের মেনু — মালিক, ১২ ডিসেম্বর ২০২৬ (ক্রয় কাউন্টারের নমুনা "ওকে"): পারচেজ, সাপ্লায়ার, পণ্য ও দাম চাপলে নিচে
+             * ভিতরের সারিগুলো খোলে; একা সারির ভাগ (ড্যাশবোর্ড, POS, কাস্টমার, রিপোর্ট, সেটিং) সরাসরি সারি
+             * ([[ModuleDefinition::editionNav()]])। ⓘ মাপ ও রং, দাম বদল — পর্দা তৈরি হলে এখানে আসবে।
+             */
+            'panel_sections' => ['dashboard', 'pos', 'buying', 'suppliers', 'customers', 'products', 'reports', 'settings'],
             'menu' => [
-                'dashboard' => [['label' => 'pos::menu.dashboard', 'icon' => 'dashboard', 'route' => 'pos.dashboard', 'permission' => 'pos.view']],
+                'dashboard' => [['label' => 'pos::menu.dashboard', 'icon' => 'dashboard', 'route' => 'pos.dashboard', 'permission' => 'pos.view',
+                    'section' => 'dashboard']],
                 'transactions' => [
                     ['label' => 'pos::menu.pos', 'icon' => 'cash', 'route' => 'sales.pos.index', 'permission' => 'sales.pos',
-                        'from' => 'sales', 'setting' => 'sales.screen_pos'],
-                    ['label' => 'pos::menu.purchase', 'icon' => 'cart', 'route' => 'purchase.direct.create',
-                        'permission' => 'purchase.bill.create', 'from' => 'purchase'],
+                        'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos'],
+                    ['label' => 'pos::menu.purchase_counter', 'icon' => 'cart', 'route' => 'purchase.direct.create',
+                        'permission' => 'purchase.bill.create', 'from' => 'purchase', 'section' => 'buying'],
+                    ['label' => 'pos::menu.purchase_list', 'icon' => 'list', 'route' => 'purchase.bill.index',
+                        'permission' => 'purchase.bill.view', 'from' => 'purchase', 'section' => 'buying'],
+                    ['label' => 'pos::menu.purchase_orders', 'icon' => 'receipt', 'route' => 'purchase.order.index',
+                        'permission' => 'purchase.order.view', 'from' => 'purchase', 'section' => 'buying'],
+                    ['label' => 'pos::menu.purchase_returns', 'icon' => 'swap', 'route' => 'purchase.return.index',
+                        'permission' => 'purchase.return.view', 'from' => 'purchase', 'section' => 'buying'],
+                    ['label' => 'pos::menu.supplier_payments', 'icon' => 'outbox', 'route' => 'purchase.payment.index',
+                        'permission' => 'purchase.payment.view', 'from' => 'purchase', 'section' => 'suppliers'],
                 ],
                 'master' => [
                     ['label' => 'pos::menu.suppliers', 'icon' => 'truck', 'route' => 'supplier.index', 'permission' => 'supplier.view',
-                        'from' => 'supplier'],
+                        'from' => 'supplier', 'section' => 'suppliers'],
                     ['label' => 'pos::menu.customers', 'icon' => 'users', 'route' => 'customer.index', 'permission' => 'customer.view',
-                        'from' => 'customer'],
+                        'from' => 'customer', 'section' => 'customers'],
                     ['label' => 'pos::menu.products', 'icon' => 'box', 'route' => 'inventory.product.index',
-                        'permission' => 'inventory.product.view', 'from' => 'inventory'],
+                        'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'products'],
+                    ['label' => 'pos::menu.labels', 'icon' => 'printer', 'route' => 'inventory.label.index',
+                        'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'products'],
+                    ['label' => 'pos::menu.offers', 'icon' => 'star', 'route' => 'promotion.index',
+                        'permission' => 'promotion.view', 'from' => 'promotion', 'section' => 'products'],
                 ],
-                'reports' => [['label' => 'pos::menu.reports', 'icon' => 'reports', 'route' => 'pos.reports', 'permission' => 'pos.view']],
-                'settings' => [['label' => 'pos::menu.settings', 'icon' => 'settings', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage']],
+                'reports' => [
+                    ['label' => 'pos::menu.supplier_dues', 'icon' => 'wallet', 'route' => 'supplier.report.show',
+                        'route_params' => ['slug' => 'payable-list'], 'permission' => 'supplier.report', 'from' => 'supplier', 'section' => 'suppliers'],
+                    ['label' => 'pos::menu.supplier_ageing', 'icon' => 'clock', 'route' => 'supplier.report.show',
+                        'route_params' => ['slug' => 'ageing'], 'permission' => 'supplier.report', 'from' => 'supplier', 'section' => 'suppliers'],
+                    ['label' => 'pos::menu.supplier_ledger', 'icon' => 'list', 'route' => 'accounts.report.show',
+                        'route_params' => ['slug' => 'supplier-ledger'], 'permission' => 'accounts.report', 'from' => 'accounts', 'section' => 'suppliers'],
+                    ['label' => 'pos::menu.reports', 'icon' => 'reports', 'route' => 'pos.reports', 'permission' => 'pos.view', 'section' => 'reports'],
+                ],
+                'settings' => [['label' => 'pos::menu.settings', 'icon' => 'settings', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage',
+                    'section' => 'settings']],
             ],
         ],
     ],

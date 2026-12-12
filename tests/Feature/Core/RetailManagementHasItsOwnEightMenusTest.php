@@ -27,9 +27,18 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** ⓘ ৮ ভাগ (মেনু), প্রতিটার প্রথম সারি — ভাগ একা হলে সারিটাই মেনু, নইলে চাপলে ভিতরের মেনু খোলে */
     private const EIGHT = [
-        'pos.dashboard', 'sales.pos.index', 'purchase.direct.create', 'supplier.index', 'customer.index',
-        'inventory.product.index', 'pos.reports', 'pos.settings',
+        'dashboard' => 'pos.dashboard', 'pos' => 'sales.pos.index', 'buying' => 'purchase.direct.create',
+        'suppliers' => 'supplier.index', 'customers' => 'customer.index', 'products' => 'inventory.product.index',
+        'reports' => 'pos.reports', 'settings' => 'pos.settings',
+    ];
+
+    /** ⓘ ভিতরের মেনু — মালিক, ১২ ডিসেম্বর ২০২৬ (ক্রয় কাউন্টারের নমুনা "ওকে") */
+    private const INSIDE = [
+        'buying' => ['purchase.direct.create', 'purchase.bill.index', 'purchase.order.index', 'purchase.return.index'],
+        'suppliers' => ['supplier.index', 'purchase.payment.index', 'supplier.report.show', 'supplier.report.show', 'accounts.report.show'],
+        'products' => ['inventory.product.index', 'inventory.label.index', 'promotion.index'],
     ];
 
     private function posIn(string $edition): ModuleDefinition
@@ -56,7 +65,46 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
 
     public function test_managio_shows_the_eight_retail_menus_in_the_samples_order(): void
     {
-        $this->assertSame(self::EIGHT, $this->routes($this->posIn('managio')));
+        $module = $this->posIn('managio');
+        $this->assertSame(array_keys(self::EIGHT), $module->nav['panel_sections']);
+        $this->assertTrue($module->nav['lone_rows_plain']);
+
+        $bySection = [];
+        foreach ($module->menu as $rows) {
+            foreach ($rows as $row) {
+                $this->assertArrayHasKey($row['section'] ?? '', self::EIGHT, "ভাগ ছাড়া সারি: {$row['route']}");
+                $bySection[$row['section']][] = (string) $row['route'];
+            }
+        }
+
+        foreach (self::EIGHT as $section => $first) {
+            $expected = self::INSIDE[$section] ?? [$first];
+            sort($expected);
+            $got = $bySection[$section] ?? [];
+            sort($got);
+            $this->assertSame($expected, $got, "ভাগ {$section}");
+            $this->assertContains($first, $got);
+        }
+    }
+
+    public function test_abos_and_adi_keep_the_pos_menu_without_sections(): void
+    {
+        $this->assertArrayNotHasKey('panel_sections', $this->posIn('abos')->nav);
+        $this->assertArrayNotHasKey('lone_rows_plain', $this->posIn('abos')->nav);
+    }
+
+    public function test_sections_without_a_brand_menu_stop_the_boot(): void
+    {
+        config(['abos.edition' => 'managio']);
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches('/editions\\.managio\\.panel_sections needs editions\\.managio\\.menu/');
+
+        ModuleDefinition::fromArray([
+            'code' => 'shop',
+            'name' => ['en' => 'POS', 'bn' => 'POS'],
+            'nav' => ['section' => 'business', 'order' => 10],
+            'editions' => ['managio' => ['name' => ['en' => 'Retail Management', 'bn' => 'রিটেইল ম্যানেজমেন্ট'], 'panel_sections' => ['a']]],
+        ], 'test/module.php', 'App\\Modules\\Shop');
     }
 
     public function test_abos_and_adi_keep_the_pos_menu_as_it_was(): void

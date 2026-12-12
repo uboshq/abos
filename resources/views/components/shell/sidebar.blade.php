@@ -37,7 +37,15 @@
      */
     $routeName = (string) (request()->route()?->getName() ?? '');
 
+    /*
+     * ⭐ ব্র্যান্ডের ভাগ করা মেনু আগে (Managio-র রিটেইল ম্যানেজমেন্ট, মালিক ১২ ডিসেম্বর ২০২৬) — ক্রয়ের তালিকা বা সাপ্লায়ারের পাতা
+     * খুললেও বাঁয়ে রিটেইলের মেনুই থাকে, পারচেজের ভাগ খোলা; ক্রয় মডিউলের নিজের মেনুতে লাফ দেয় না।
+     * ⓘ `lone_rows_plain` কেবল ব্র্যান্ডের মেনুতে ([[ModuleDefinition::editionNav()]]) — ABOS/আদিতে এই ধাপ কিছুই ধরে না।
+     */
     $activeModule = collect($menu)->first(
+        fn ($m) => ($m['lone_rows_plain'] ?? false) && collect($m['groups'])->flatten(1)->contains('active', true),
+    )
+        ?? collect($menu)->first(
         fn ($m) => collect($m['groups'])->flatten(1)->contains('active', true),
     )
         ?? collect($menu)->first(
@@ -770,10 +778,23 @@
                              */
                             $foldKeyOf = [];
                             $foldHere = [];
+                            /*
+                             * ⭐ একা সারির ভাগ — মাথা ছাড়া সরাসরি সারি (Managio-র রিটেইল ম্যানেজমেন্ট, মালিক ১২ ডিসেম্বর ২০২৬, ক্রয়
+                             * কাউন্টারের নমুনা "ওকে": ড্যাশবোর্ড, POS, কাস্টমার সরাসরি; পারচেজ, সাপ্লায়ার, পণ্যে চাপলে ভিতরের মেনু)।
+                             * ⓘ কেবল যে মডিউল `lone_rows_plain` বলে — সিস্টেম প্রশাসনের ভাগ আগের মতোই।
+                             */
+                            $loneSections = ($activeModule['lone_rows_plain'] ?? false)
+                                ? array_keys(array_filter($panelRows->countBy(fn ($row) => $row['section'] ?? 'other')->all(), fn ($n) => $n === 1))
+                                : [];
                             $foldSeen = [];
                             $foldNow = null;
                             foreach ($panelRows as $foldAt => $foldRow) {
                                 if ($foldSections) {
+                                    if (in_array($foldRow['section'] ?? 'other', $loneSections, true)) {
+                                        $foldKeyOf[$foldAt] = null;
+
+                                        continue;
+                                    }
                                     $foldNow = 'sec-'.($foldRow['section'] ?? 'other');
                                     $foldKeyOf[$foldAt] = $foldNow;
                                     if ($foldRow['active'] ?? false) {
@@ -853,6 +874,7 @@
                                 <div class="menu-fold-items" data-menu-fold-items="{{ $foldKey }}">
                                 @php($foldOpenGroup = $foldKey)
                             @elseif (! $foldSections && $panelSections !== [] && ($item['section'] ?? null) !== null
+                                && ! in_array($item['section'], $loneSections, true)
                                 && ($item['section'] ?? null) !== ($panelRows[$loop->index - 1]['section'] ?? null))
                                 <p data-panel-section="{{ $item['section'] }}"
                                    class="px-2.5 pt-3 pb-1 text-2xs font-semibold uppercase tracking-wide text-(--color-ink-muted)">
