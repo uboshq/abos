@@ -107,8 +107,8 @@
                     <template x-if="r.l.track"><input type="hidden" :name="field(i, 'serial_kind')" :value="r.l.kind"></template>
                     <template x-for="(p, j) in r.pieces" :key="p.no">
                         <span>
-                            <input type="hidden" :name="serialField(i, j, 'no')\" :value="p.no">
-                            <input type="hidden" :name="serialField(i, j, 'no2')\" :value="p.no2" :disabled="!p.no2">
+                            <input type="hidden" :name="serialField(i, j, 'no')" :value="p.no">
+                            <input type="hidden" :name="serialField(i, j, 'no2')" :value="p.no2" :disabled="!p.no2">
                         </span>
                     </template>
                 </span>
