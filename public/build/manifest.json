@@ -1,14 +1,4 @@
 {
-  "../fe-deps/node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2": {
-    "file": "assets/material-symbols-outlined-latin-wght-normal-BsBqAFWm.woff2",
-    "src": "../fe-deps/node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2"
-  },
-  "../fe-deps/node_modules/livekit-client/dist/livekit-client.esm.mjs": {
-    "file": "assets/livekit-client.esm-Cc589mEs.js",
-    "name": "livekit-client.esm",
-    "src": "../fe-deps/node_modules/livekit-client/dist/livekit-client.esm.mjs",
-    "isDynamicEntry": true
-  },
   "_mail-Du49m7xz.css": {
     "file": "assets/mail-Du49m7xz.css",
     "src": "_mail-Du49m7xz.css"
@@ -16,6 +6,16 @@
   "_preload-helper-BPf9s95w.js": {
     "file": "assets/preload-helper-BPf9s95w.js",
     "name": "preload-helper"
+  },
+  "node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2": {
+    "file": "assets/material-symbols-outlined-latin-wght-normal-BsBqAFWm.woff2",
+    "src": "node_modules/@fontsource-variable/material-symbols-outlined/files/material-symbols-outlined-latin-wght-normal.woff2"
+  },
+  "node_modules/livekit-client/dist/livekit-client.esm.mjs": {
+    "file": "assets/livekit-client.esm-Cc589mEs.js",
+    "name": "livekit-client.esm",
+    "src": "node_modules/livekit-client/dist/livekit-client.esm.mjs",
+    "isDynamicEntry": true
   },
   "resources/css/abos-look.css": {
     "file": "assets/abos-look-Bvk8n7ZX.css",
@@ -27,7 +27,7 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-CuF1RSzO.css",
+    "file": "assets/app-BpRWL5PP.css",
     "name": "app",
     "names": [
       "app.css"
@@ -129,12 +129,30 @@
     "isEntry": true
   },
   "resources/css/pages/pos.css": {
-    "file": "assets/pos-D901doSl.css",
+    "file": "assets/pos-CSqFv_RG.css",
     "name": "pos",
     "names": [
       "pos.css"
     ],
     "src": "resources/css/pages/pos.css",
+    "isEntry": true
+  },
+  "resources/css/pages/price-change.css": {
+    "file": "assets/price-change-DtlRRxpJ.css",
+    "name": "price-change",
+    "names": [
+      "price-change.css"
+    ],
+    "src": "resources/css/pages/price-change.css",
+    "isEntry": true
+  },
+  "resources/css/pages/purchase-counter.css": {
+    "file": "assets/purchase-counter-y1OS_W-B.css",
+    "name": "purchase-counter",
+    "names": [
+      "purchase-counter.css"
+    ],
+    "src": "resources/css/pages/purchase-counter.css",
     "isEntry": true
   },
   "resources/css/signin-glass.css": {
@@ -156,7 +174,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BnT2pf7r.js",
+    "file": "assets/app-B7tksdPo.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -202,7 +220,7 @@
       "_preload-helper-BPf9s95w.js"
     ],
     "dynamicImports": [
-      "../fe-deps/node_modules/livekit-client/dist/livekit-client.esm.mjs"
+      "node_modules/livekit-client/dist/livekit-client.esm.mjs"
     ]
   },
   "resources/js/messenger-call.js": {
@@ -214,7 +232,7 @@
       "_preload-helper-BPf9s95w.js"
     ],
     "dynamicImports": [
-      "../fe-deps/node_modules/livekit-client/dist/livekit-client.esm.mjs"
+      "node_modules/livekit-client/dist/livekit-client.esm.mjs"
     ]
   },
   "resources/js/messenger-meeting.js": {

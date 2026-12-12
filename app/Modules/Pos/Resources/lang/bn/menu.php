@@ -27,6 +27,7 @@ return [
     'supplier_ledger' => 'সাপ্লায়ারের খতিয়ান',
     'labels' => 'বারকোড ও লেবেল',
     'offers' => 'অফার ও ছাড়',
+    'price_change' => 'দাম বদল',
     'section_buying' => 'পারচেজ',
     'section_suppliers' => 'সাপ্লায়ার',
     'section_products' => 'পণ্য ও দাম',

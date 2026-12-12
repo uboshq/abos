@@ -80,6 +80,9 @@ return [
                         'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'products'],
                     ['label' => 'pos::menu.offers', 'icon' => 'star', 'route' => 'promotion.index',
                         'permission' => 'promotion.view', 'from' => 'promotion', 'section' => 'products'],
+                    // ⭐ দাম বদল — মালিকের ok করা নমুনা (১২ ডিসেম্বর ২০২৬, [[PriceChangeController]]); তোলার পর্দাই খোলে, তাই তোলার চাবি
+                    ['label' => 'pos::menu.price_change', 'icon' => 'tags', 'route' => 'sales.price_change.create',
+                        'permission' => 'sales.price_change.create', 'from' => 'sales', 'section' => 'products'],
                 ],
                 'reports' => [
                     ['label' => 'pos::menu.supplier_dues', 'icon' => 'wallet', 'route' => 'supplier.report.show',

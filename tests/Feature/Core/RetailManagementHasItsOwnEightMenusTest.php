@@ -29,16 +29,16 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
 
     /** ⓘ ৮ ভাগ (মেনু), প্রতিটার প্রথম সারি — ভাগ একা হলে সারিটাই মেনু, নইলে চাপলে ভিতরের মেনু খোলে */
     private const EIGHT = [
-        'dashboard' => 'pos.dashboard', 'pos' => 'sales.pos.index', 'buying' => 'purchase.direct.create',
+        'dashboard' => 'pos.dashboard', 'pos' => 'sales.pos.index', 'buying' => 'pos.purchase',
         'suppliers' => 'supplier.index', 'customers' => 'customer.index', 'products' => 'inventory.product.index',
         'reports' => 'pos.reports', 'settings' => 'pos.settings',
     ];
 
     /** ⓘ ভিতরের মেনু — মালিক, ১২ ডিসেম্বর ২০২৬ (ক্রয় কাউন্টারের নমুনা "ওকে") */
     private const INSIDE = [
-        'buying' => ['purchase.direct.create', 'purchase.bill.index', 'purchase.order.index', 'purchase.return.index'],
+        'buying' => ['pos.purchase', 'purchase.bill.index', 'purchase.order.index', 'purchase.return.index'],
         'suppliers' => ['supplier.index', 'purchase.payment.index', 'supplier.report.show', 'supplier.report.show', 'accounts.report.show'],
-        'products' => ['inventory.product.index', 'inventory.label.index', 'promotion.index'],
+        'products' => ['inventory.product.index', 'inventory.label.index', 'promotion.index', 'sales.price_change.create'],
     ];
 
     private function posIn(string $edition): ModuleDefinition

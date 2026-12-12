@@ -27,6 +27,7 @@ return [
     'supplier_ledger' => 'Supplier ledger',
     'labels' => 'Barcodes and labels',
     'offers' => 'Offers and discounts',
+    'price_change' => 'Price change',
     'section_buying' => 'Purchase',
     'section_suppliers' => 'Suppliers',
     'section_products' => 'Products and prices',
