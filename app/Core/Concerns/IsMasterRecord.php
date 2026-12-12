@@ -66,7 +66,8 @@ trait IsMasterRecord
      */
     public static function supportsDefault(): bool
     {
-        return in_array('is_default', (new static)->getFillable(), true);
+        // ⓘ `new static` নয় — PHPStan প্রতিটা মডেলে "unsafe" বলত (baseline-এর ২৩টা সারি, 12 Dec 2026); মডেলটা কোয়েরি থেকেই
+        return in_array('is_default', static::query()->getModel()->getFillable(), true);
     }
 
     /** ডিফল্ট রেকর্ডটা — যে তালিকায় ডিফল্ট আছে সেখানে একটাই। */

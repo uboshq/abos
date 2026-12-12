@@ -511,7 +511,12 @@ final class Accent
         return isset(self::all()[$key]);
     }
 
-    /** @return array{label: string, swatch: string, scale: array<string, string>} */
+    /**
+     * ⓘ [[all()]]-এর একই গড়ন — আগে এখানে ink/dark/dark_600/dark_ink বাদ ছিল, তাই [[styleFor()]]-এর চারটা পড়াকে PHPStan "নেই" বলত
+     * (baseline-এর ৪টা সারি, 12 Dec 2026)।
+     *
+     * @return array{label: string, swatch: string, ink: string, dark: string, dark_600: string, dark_ink: string, scale: array<string, string>, frame?: array{bg: string, ink: string, ink_muted: string, field: string, hover: string, border: string}}
+     */
     public static function get(string $key): array
     {
         return self::all()[$key] ?? self::all()[self::DEFAULT];
