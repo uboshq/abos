@@ -32,6 +32,9 @@ use InvalidArgumentException;
 final class ModuleDefinition
 {
     /** সব মডিউলে একই ছয়-ভাগ প্যাটার্ন — প্ল্যান সেকশন ১৫.২ */
+    /** ⭐ ব্র্যান্ড-সংস্করণ — [[config/abos.php]] `edition`; ডিফল্ট `abos` (আদি, ডেমো, বাকি সব)। */
+    public const EDITIONS = ['abos', 'managio'];
+
     public const MENU_GROUPS = ['dashboard', 'master', 'transactions', 'approval', 'reports', 'settings'];
 
     /**
@@ -581,6 +584,8 @@ final class ModuleDefinition
                 "{$path}: name needs both 'en' and 'bn'. দ্বিভাষিক বাধ্যতামূলক — প্ল্যান সেকশন ৩ নিয়ম ৯."
             );
         }
+
+        $name = self::editionName($raw, $name, $path);
 
         $menu = $raw['menu'] ?? [];
         foreach ($menu as $group => $items) {
@@ -1853,6 +1858,42 @@ final class ModuleDefinition
         }
 
         return array_values($duplicates);
+    }
+
+    /**
+     * ⭐ একই কোড, দুই ব্র্যান্ড — মালিক, ১২ ডিসেম্বর ২০২৬ (E:\ABOS\মালিকের-ফাইল\রিটেইল-ম্যানেজমেন্ট-পরিকল্পনা-চূড়ান্ত-১২-ডিসেম্বর.html)।
+     *
+     * ABOS/আদিতে দোকানের মডিউল "POS" (কাস্টমার, সাপ্লায়ার, পারচেজ সেখানে আলাদা মডিউল); Managio-তে একই মডিউল "রিটেইল
+     * ম্যানেজমেন্ট" (সব এক পর্দায়)। module.php-র `editions.<edition>.name` থাকলে আর `config('abos.edition')` সেটাই হলে নামটা
+     * বদলায় — কোড (`pos`), অনুমতি, রুট, হিসাব কিছুই না।
+     * ⓘ নাম এখানেই বদলায় (এক জায়গায়), কারণ ড্যাশবোর্ড, অনুমোদন, কোপাইলট সবাই সরাসরি `->name` পড়ে।
+     * ⚠️ ভুল আকারের `editions` চুপচাপ বাদ নয় — বুট থামে, `name`-এর মতোই (দুই ভাষা বাধ্যতামূলক)।
+     *
+     * @param  array<string, mixed>  $raw
+     * @param  array<string, string>  $name
+     * @return array<string, string>
+     */
+    private static function editionName(array $raw, array $name, string $path): array
+    {
+        $editions = $raw['editions'] ?? [];
+
+        if (! is_array($editions)) {
+            throw new InvalidArgumentException("{$path}: 'editions' must be a map of edition => settings.");
+        }
+
+        foreach ($editions as $edition => $settings) {
+            $editionName = is_array($settings) ? ($settings['name'] ?? null) : null;
+
+            if (! in_array($edition, self::EDITIONS, true) || ! is_array($editionName) || ! isset($editionName['en'], $editionName['bn'])) {
+                throw new InvalidArgumentException(
+                    "{$path}: editions.{$edition} needs a known edition (".implode(', ', self::EDITIONS).") and a name with both 'en' and 'bn'."
+                );
+            }
+        }
+
+        $current = function_exists('app') && app()->bound('config') ? (string) config('abos.edition', 'abos') : 'abos';
+
+        return isset($editions[$current]) ? $editions[$current]['name'] : $name;
     }
 
     /** ব্যবহারকারীর ভাষায় মডিউলের নাম। */

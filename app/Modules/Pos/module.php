@@ -27,6 +27,19 @@ return [
         'bn' => 'POS কাউন্টার',
     ],
 
+    /*
+     * ⭐ Managio-তে এই মডিউলই "রিটেইল ম্যানেজমেন্ট" — POS, পারচেজ, সাপ্লায়ার, কাস্টমার, রিপোর্ট এক পর্দায় (মালিক, ১২ ডিসেম্বর ২০২৬)।
+     * ⓘ ABOS/আদিতে নাম "POS"-ই — ওখানে বাকিগুলো আলাদা মডিউল। কোড `pos` দুই জায়গাতেই এক ([[ModuleDefinition::editionName()]])।
+     */
+    'editions' => [
+        'managio' => [
+            'name' => [
+                'en' => 'Retail Management',
+                'bn' => 'রিটেইল ম্যানেজমেন্ট',
+            ],
+        ],
+    ],
+
     'version' => '0.1.0',
 
     'depends_on' => ['master_data', 'accounts', 'inventory', 'sales'],

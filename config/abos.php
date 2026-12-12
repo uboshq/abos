@@ -375,4 +375,12 @@ return [
      * ⛔ কেবল লাইভের `.env`-এ `ABOS_LOGIN_BRAND=adi` — কোডে কোনো ডোমেইনের নাম নেই।
      */
     'login_brand' => in_array(env('ABOS_LOGIN_BRAND', 'abos'), ['abos', 'adi'], true) ? env('ABOS_LOGIN_BRAND', 'abos') : 'abos',
+
+    /*
+     * ⭐ সংস্করণ — একই কোড, দুই ব্র্যান্ড (মালিক, ১২ ডিসেম্বর ২০২৬: "আদি কর্পোরেশনে পজটাই থাকবে … ম্যানেজিওতে থাকবে রিটেল ম্যানেজমেন্ট")।
+     *   abos    — ABOS/আদি/ডেমো: মডিউলের নাম যেমন আছে ("POS")।
+     *   managio — Managio-র সার্ভার: module.php-র `editions.managio` ("রিটেইল ম্যানেজমেন্ট") ([[ModuleDefinition::editionName()]])।
+     * ⛔ কেবল Managio-র `.env`-এ `ABOS_EDITION=managio`; অজানা মান মানে `abos` — ভুল বানানে আদির নাম বদলাবে না।
+     */
+    'edition' => in_array(env('ABOS_EDITION', 'abos'), ['abos', 'managio'], true) ? env('ABOS_EDITION', 'abos') : 'abos',
 ];
