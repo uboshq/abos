@@ -41,7 +41,7 @@ final class ConsentController
 
         if ($answer === 'yes') {
             abort_unless($key->consent === 'pending' && $key->revoked_at === null, 409);
-            $asked = array_values((array) $key->scopes);
+            $asked = (array) $key->scopes;
             $data = $request->validate([
                 'name' => ['required', 'string', 'min:3', 'max:120'],
                 'phone' => ['required', 'string', 'regex:/^[0-9+\-\s]{7,20}$/'],

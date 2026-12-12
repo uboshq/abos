@@ -96,7 +96,7 @@ class ApiKey extends Model
     /**
      * নতুন চাবি — লেখাটা কেবল এই ফেরতে।
      *
-     * @param  array{name: string, kind?: string, distributor_id?: int|null, scopes: list<string>, remote_url?: string|null}  $data
+     * @param  array{name: string, kind?: string, is_test?: bool, distributor_id?: int|null, scopes: list<string>, remote_url?: string|null}  $data
      * @return array{0: self, 1: string}
      */
     public static function issue(array $data, int $by): array

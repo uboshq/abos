@@ -39,8 +39,6 @@ final class TheDepotSendsItsDayEndStockTest extends TestCase
 
     private Distributor $rahman;
 
-    private Distributor $karim;
-
     private Product $a;
 
     private Product $b;
@@ -60,7 +58,8 @@ final class TheDepotSendsItsDayEndStockTest extends TestCase
         $area = GeoUnit::query()->create(['parent_id' => $region->id, 'level' => 'area', 'code' => 'MIR', 'name_bn' => 'মিরপুর']);
         $territory = GeoUnit::query()->create(['parent_id' => $area->id, 'level' => 'territory', 'code' => 'MIR-2', 'name_bn' => 'মিরপুর-২']);
         $this->rahman = Distributor::query()->create(['code' => 'D-0217', 'name' => 'রহমান ট্রেডার্স', 'territory_id' => $territory->id]);
-        $this->karim = Distributor::query()->create(['code' => 'D-0218', 'name' => 'করিম এন্টারপ্রাইজ', 'territory_id' => $territory->id]);
+        // ⓘ একই এলাকার দ্বিতীয় ডিস্ট্রিবিউটর — মজুদ অন্যের খাতায় যেন না যায়
+        Distributor::query()->create(['code' => 'D-0218', 'name' => 'করিম এন্টারপ্রাইজ', 'territory_id' => $territory->id]);
         [$this->a, $this->b] = Product::query()->whereNotNull('code')->orderBy('id')->limit(2)->get()->all();
     }
 

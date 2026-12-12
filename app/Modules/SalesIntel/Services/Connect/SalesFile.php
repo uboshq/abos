@@ -65,7 +65,7 @@ final class SalesFile
             throw ValidationException::withMessages(['file' => __('core.import.empty_file')]);
         }
 
-        return array_values(array_map(fn ($c) => trim(str_replace("\u{FEFF}", '', (string) $c)), $header));
+        return array_map(fn ($c) => trim(str_replace("\u{FEFF}", '', (string) $c)), $header);
     }
 
     /**
@@ -197,7 +197,7 @@ final class SalesFile
 
         return DB::transaction(function () use ($key, $groups, $mark, $by): array {
             $landed = $waiting = 0;
-            foreach (array_values($groups) as $n => $g) {
+            foreach ($groups as $n => $g) {
                 $in = $g['in'] + ['reference' => $mark.'-'.($n + 1)];
                 $judged = $this->judge($key, ['in' => $in, 'errors' => $g['errors']]);
                 if ($judged['will'] === 'stop') {

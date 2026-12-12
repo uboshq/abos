@@ -26,6 +26,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * ⭐ বাঁচে এভাবে: ছাড়ের অঙ্কটা আর অফারের কাগজ থেকে পড়া হয় না, এই সারি
  * থেকে পড়া হয়। ⚠️ মেয়াদ পিছিয়ে আনলে নতুন বিলে অফারটা আর খাটে না,
  * কিন্তু কাটা বিলের ছাড় যেমন ছিল তেমনই থাকে।
+ *
+ * @property BenefitKind $benefit_kind
+ * @property \Illuminate\Support\Carbon|null $reversed_at
  */
 class PromotionApplication extends Model
 {

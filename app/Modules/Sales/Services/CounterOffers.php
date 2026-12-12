@@ -273,7 +273,7 @@ final class CounterOffers
      */
     public function earnOn(SalesInvoice $invoice): void
     {
-        if (! $this->offers->enabled() || $invoice->customer_id === null
+        if (! $this->offers->enabled() || (int) $invoice->customer_id <= 0
             || (int) $invoice->customer_id === (int) app(\App\Core\Services\SettingsService::class)->get('sales.walkin_customer_id', 0)) {
             return;
         }

@@ -29,6 +29,10 @@ use Illuminate\Support\Carbon;
  *
  * ⓘ ঠিক এই ভুলটা নোটিশে একবার করা হয়েছে আর মেপে শেখা হয়েছে: পাহারাটা
  * কাজ করেছিল, ভুল দরজাটা ব্যবহার করা হচ্ছিল।
+ *
+ * @property PromotionType $type
+ * @property PromotionStatus $status
+ * @property PromotionCombines $combines
  */
 class Promotion extends Model
 {
