@@ -100,7 +100,7 @@ class TheOwnerTookMoneyAndNobodyWroteItDownTest extends TestCase
             ->where('company_id', $this->company->id)
             ->where('account_id', $account->id)
             ->selectRaw('COALESCE(SUM(debit), 0) as d, COALESCE(SUM(credit), 0) as c')
-            ->first();
+            ->toBase()->first();
 
         return bcsub((string) $row->d, (string) $row->c, 4);
     }

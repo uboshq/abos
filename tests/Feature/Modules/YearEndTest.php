@@ -250,7 +250,7 @@ class YearEndTest extends TestCase
         $row = LedgerEntry::query()
             ->whereDate('trx_date', '<=', $newYear->starts_on)
             ->selectRaw('SUM(debit) as d, SUM(credit) as c')
-            ->first();
+            ->toBase()->first();
 
         $this->assertSame(0, bccomp((string) $row->d, (string) $row->c, 4), 'ট্রায়াল ব্যালেন্স মেলে না।');
     }

@@ -79,7 +79,7 @@ class OneNumberOneSourceTest extends TestCase
             ->where('company_id', $this->company->id)
             ->where('account_id', $account->id)
             ->selectRaw('COALESCE(SUM(debit), 0) as d, COALESCE(SUM(credit), 0) as c')
-            ->first();
+            ->toBase()->first();
 
         return bcsub((string) $row->d, (string) $row->c, 4);
     }
@@ -151,7 +151,7 @@ class OneNumberOneSourceTest extends TestCase
         $row = LedgerEntry::query()
             ->where('company_id', $this->company->id)
             ->selectRaw('COALESCE(SUM(debit), 0) as d, COALESCE(SUM(credit), 0) as c')
-            ->first();
+            ->toBase()->first();
 
         $this->assertSame(0, bccomp((string) $row->d, (string) $row->c, 4),
             'জের বসানোর পর ডেবিট আর ক্রেডিট আর সমান নেই।');
