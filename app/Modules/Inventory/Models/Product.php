@@ -51,6 +51,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
 
     protected $fillable = [
         'company_id', 'code', 'name_en', 'name_bn', 'barcode', 'primary_image_id',
+        // ⭐ রঙের ভ্যারিয়েন্ট — কোন মডেলের রং, রঙের নাম, ফিতার রং (12 Dec 2026; [[ProductVariants]])
+        'variant_of_id', 'variant_label', 'variant_swatch',
         'brand', 'category', 'brand_id', 'category_id', 'unit_id', 'tax_id',
 
         /*
@@ -194,6 +196,18 @@ class Product extends Model implements Drillable, IsAMasterRecord
      *
      * @return BelongsTo<Attachment, $this>
      */
+    /** @return BelongsTo<Product, $this> এই রংটা কোন মডেলের — মডেল নিজে হলে null */
+    public function variantOf(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'variant_of_id');
+    }
+
+    /** @return HasMany<Product, $this> মডেলের রংগুলো, নাম ধরে */
+    public function variants(): HasMany
+    {
+        return $this->hasMany(Product::class, 'variant_of_id')->orderBy('variant_label');
+    }
+
     public function primaryImage(): BelongsTo
     {
         return $this->belongsTo(Attachment::class, 'primary_image_id');

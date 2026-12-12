@@ -11,14 +11,17 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\RoleLabel;
 use App\Http\Controllers\Controller;
+use App\Models\Attachment;
 use App\Models\NumberSeries;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\CashTill;
 use App\Modules\Accounts\Services\MoneyAccountRule;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\ProductUnit;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\PackConversion;
+use App\Modules\Inventory\Services\ProductImageService;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\PaymentTerm;
 use App\Modules\MasterData\Services\MethodFitsAccount;
@@ -92,10 +95,25 @@ class DirectPurchaseController extends Controller implements HasMiddleware
      */
     public function counter(Request $request): View
     {
+        $photos = Attachment::query()->where('source_module', ProductImageService::MODULE)->where('source_entity', ProductImageService::ENTITY)
+            ->where('mime_type', 'like', 'image/%')->current()
+            ->selectRaw('source_entity_id, count(*) as n')->groupBy('source_entity_id')->pluck('n', 'source_entity_id');
+
         return view('purchase::counter.index', $this->screen($request, $this->warehouse($request)) + [
             // ⓘ স্ক্যানের জন্য বারকোড আর "নম্বর ধরা পণ্য কি না" — সরাসরি ক্রয়ের তালিকায় এ দুটো নেই
-            'extras' => Product::query()->get(['id', 'barcode', 'track_serial'])
-                ->mapWithKeys(fn (Product $p): array => [(string) $p->id => ['barcode' => (string) ($p->barcode ?? ''), 'track' => (bool) $p->track_serial]]),
+            // ⭐ 12 Dec 2026 (নমুনা পর্দা 2): মডেল আর রং (`of`/`label`/`swatch`), আর ছবির সংখ্যা — ছবি নিজে আসে চাপলে
+            'extras' => Product::query()->get(['id', 'barcode', 'track_serial', 'variant_of_id', 'variant_label', 'variant_swatch'])
+                ->mapWithKeys(fn (Product $p): array => [(string) $p->id => [
+                    'barcode' => (string) ($p->barcode ?? ''), 'track' => (bool) $p->track_serial,
+                    'of' => $p->variant_of_id, 'label' => $p->variant_label, 'swatch' => $p->variant_swatch,
+                    'photos' => (int) ($photos[$p->id] ?? 0),
+                ]]),
+            // ⭐ কার্টনের বারকোড (GTIN-14 / ITF-14) = পণ্যের প্যাক ([[ProductUnit]]): কোন পণ্য, কোন একক, কয় পিস
+            'packs' => ProductUnit::query()->whereNotNull('barcode')->where('barcode', '!=', '')->where('is_active', true)
+                ->get(['product_id', 'unit_id', 'factor', 'barcode'])
+                ->mapWithKeys(fn (ProductUnit $u): array => [(string) $u->barcode => [
+                    'product_id' => (int) $u->product_id, 'unit_id' => (int) $u->unit_id, 'factor' => (string) $u->factor,
+                ]]),
             'priceNeedsSignature' => app(\App\Core\Engines\Approval\ApprovalEngine::class)->requires('purchase', 'bill', null, 'PurchaseBill'),
         ]);
     }

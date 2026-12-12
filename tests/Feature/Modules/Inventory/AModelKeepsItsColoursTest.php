@@ -1,0 +1,234 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules\Inventory;
+
+use App\Core\Support\CompanyContext;
+use App\Models\Attachment;
+use App\Models\Company;
+use App\Models\User;
+use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\ProductUnit;
+use App\Modules\Inventory\Models\SerialNumber;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\ProductGallery;
+use App\Modules\Inventory\Services\ProductVariants;
+use App\Modules\Inventory\Support\Imei;
+use App\Modules\Purchase\Services\DirectPurchaseService;
+use App\Modules\Supplier\Models\Supplier;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+/**
+ * ⭐ একটা মডেল, তার রং, রং ধরে ছবি — 12 Dec 2026, মালিকের "ওকে" দেওয়া ক্রয় কাউন্টার (নমুনা পর্দা 2, 2খ, 2গ)।
+ *
+ * দাবি:
+ * - "+ রং" একটা আলাদা পণ্য বানায়: মডেলের শ্রেণি, একক, সিরিয়াল ধরা আর দাম নিয়ে, নিজের কোড (মডেল-1) আর নামে ("… · নীল")।
+ *   একই নাম দুইবার নয় (ছোট-বড় হাতের তফাত হলেও), রঙের রং নয়, ফিতার রং কেবল #rrggbb।
+ * - ⛔ IMEI সেই রং-পণ্যের সাথেই বাঁধা: বিলে রং-প্রতি লাইন, পিসটা যে লাইনে, খাতায় তার পণ্য সেই রং।
+ * - ছবি: প্রথমটা নিজে প্রধান, প্রতিটা ≤300 KB-তে নামে, একটা রঙে সর্বোচ্চ 8টা; প্রধানটা সরালে পরেরটা প্রধান; অন্য পণ্যের ছবি
+ *   এই পণ্যের দরজায় চলে না।
+ * - কাউন্টার পাতা মডেল আর রং, ছবির সংখ্যা আর কার্টনের বারকোড (কয় পিস) পায়; রং যোগের দরজা পণ্য বানানোর চাবি চায়।
+ */
+final class AModelKeepsItsColoursTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $owner;
+
+    private Product $phone;
+
+    private int $n = 0;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DemoSeeder::class);
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $this->actingAs($this->owner);
+        app(StandardChart::class)->install();
+
+        $this->phone = Product::query()->whereNull('tax_id')->where('track_batch', false)->where('qc_required', false)->orderBy('id')->firstOrFail();
+        $this->phone->forceFill(['track_serial' => true, 'purchase_price' => '19800', 'sale_price' => '21900'])->save();
+    }
+
+    public function test_a_colour_is_its_own_product_made_from_the_model(): void
+    {
+        $blue = app(ProductVariants::class)->addColour($this->phone, '  নীল ', '#2f5bd3');
+
+        $this->assertNotSame($this->phone->id, $blue->id);
+        $this->assertSame($this->phone->id, $blue->variant_of_id);
+        $this->assertSame('নীল', $blue->variant_label, '⛔ রঙের নামের ফাঁকা জায়গা থেকে গেল।');
+        $this->assertSame('#2f5bd3', $blue->variant_swatch);
+        $this->assertSame($this->phone->code.'-1', $blue->code);
+        $this->assertSame($this->phone->name_en.' · নীল', $blue->name_en);
+        $this->assertTrue((bool) $blue->track_serial, '⛔ মডেলের IMEI ধরা রঙে আসেনি।');
+        $this->assertSame($this->phone->unit_id, $blue->unit_id);
+        $this->assertSame($this->phone->category_id, $blue->category_id);
+        $this->assertSame(0, bccomp('21900', (string) $blue->sale_price, 4));
+        $this->assertNull($blue->barcode, '⛔ মডেলের বারকোড রঙে বসল — বাক্সের বারকোড প্রতি রঙে আলাদা।');
+
+        $black = app(ProductVariants::class)->addColour($this->phone, 'কালো');
+        $this->assertSame($this->phone->code.'-2', $black->code);
+        $this->assertSame(['কালো', 'নীল'], $this->phone->variants()->pluck('variant_label')->all());
+
+        foreach ([
+            fn () => app(ProductVariants::class)->addColour($this->phone, 'নীল'),
+            fn () => app(ProductVariants::class)->addColour($this->phone, ''),
+            fn () => app(ProductVariants::class)->addColour($this->phone, 'সবুজ', 'red;background:url(x)'),
+            fn () => app(ProductVariants::class)->addColour($blue, 'গাঢ় নীল'),
+        ] as $i => $bad) {
+            try {
+                $bad();
+                $this->fail("⛔ ভুল রং #{$i} ঢুকে গেল।");
+            } catch (ValidationException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+
+        // ⓘ ছোট-বড় হাতের তফাত হলেও একই রং
+        $this->expectException(ValidationException::class);
+        app(ProductVariants::class)->addColour($this->phone, 'Blue');
+        app(ProductVariants::class)->addColour($this->phone, 'BLUE');
+    }
+
+    public function test_every_imei_stays_bound_to_its_own_colour(): void
+    {
+        $blue = app(ProductVariants::class)->addColour($this->phone, 'নীল', '#2f5bd3');
+        $black = app(ProductVariants::class)->addColour($this->phone, 'কালো', '#1f2430');
+        [$b1, $b2, $k1] = [$this->imei(), $this->imei(), $this->imei()];
+
+        $bill = app(DirectPurchaseService::class)->complete([
+            'supplier_id' => Supplier::query()->orderBy('id')->firstOrFail()->id,
+            'warehouse_id' => Warehouse::query()->where('is_default', true)->firstOrFail()->id,
+            'trx_date' => now()->toDateString(),
+            'supplier_bill_no' => 'COL-1',
+            'unload_mode' => 'supplier',
+        ], [
+            ['product_id' => $blue->id, 'qty' => '2', 'rate' => '19800', 'sales_price' => '21900', 'serials' => [$b1, $b2], 'serial_kind' => 'imei'],
+            ['product_id' => $black->id, 'qty' => '1', 'rate' => '19800', 'sales_price' => '21900', 'serials' => [$k1], 'serial_kind' => 'imei'],
+        ])['bill'];
+
+        $this->assertSame(2, $bill->lines()->count(), '⛔ রং-প্রতি একটা লাইন হয়নি।');
+        $this->assertSame($blue->id, (int) SerialNumber::query()->where('serial_no', $b1)->value('product_id'));
+        $this->assertSame($blue->id, (int) SerialNumber::query()->where('serial_no', $b2)->value('product_id'));
+        $this->assertSame($black->id, (int) SerialNumber::query()->where('serial_no', $k1)->value('product_id'), '⛔ কালো ফোনের IMEI কালো রঙে বাঁধা নয়।');
+        $this->assertSame(0, SerialNumber::query()->where('product_id', $this->phone->id)->count(), '⛔ IMEI রঙের বদলে মডেলে বসল।');
+    }
+
+    public function test_photos_shrink_count_up_to_eight_and_keep_a_main_one(): void
+    {
+        Storage::fake('local');
+        $gallery = app(ProductGallery::class);
+        $blue = app(ProductVariants::class)->addColour($this->phone, 'নীল', '#2f5bd3');
+
+        $first = $gallery->add($blue, $this->bigPhoto('front.png'), $this->owner->id);
+        $this->assertSame($first->id, $blue->fresh()->primary_image_id, '⛔ প্রথম ছবি প্রধান হয়নি।');
+        $this->assertLessThanOrEqual(ProductGallery::BUDGET, (int) $first->size_bytes, '⛔ ছবি 300 KB-তে নামেনি।');
+        $this->assertLessThanOrEqual(ProductGallery::BUDGET, strlen((string) Storage::disk('local')->get($first->stored_path)));
+
+        for ($i = 2; $i <= ProductGallery::MAX_PER_PRODUCT; $i++) {
+            $gallery->add($blue, UploadedFile::fake()->image("p{$i}.jpg", 400, 400), $this->owner->id);
+        }
+        $this->assertSame(ProductGallery::MAX_PER_PRODUCT, $gallery->count($blue));
+
+        try {
+            $gallery->add($blue, UploadedFile::fake()->image('p9.jpg', 400, 400), $this->owner->id);
+            $this->fail('⛔ নবম ছবি ঢুকে গেল।');
+        } catch (ValidationException) {
+            $this->assertSame(ProductGallery::MAX_PER_PRODUCT, $gallery->count($blue));
+        }
+
+        $gallery->remove($blue->fresh(), $first);
+        $next = $gallery->of($blue->fresh())->first();
+        $this->assertSame($next?->id, $blue->fresh()->primary_image_id, '⛔ প্রধান ছবি সরানোর পর পরেরটা প্রধান হয়নি।');
+        $this->assertSoftDeleted($first);
+
+        // ⛔ অন্য পণ্যের ছবি এই পণ্যের দরজায় নয়
+        $other = app(ProductVariants::class)->addColour($this->phone, 'কালো');
+        $foreign = $gallery->add($other, UploadedFile::fake()->image('o.jpg', 300, 300), $this->owner->id);
+        $this->postJson(route('inventory.product.photos.main', [$blue, $foreign]))->assertNotFound();
+        $this->deleteJson(route('inventory.product.photos.destroy', [$blue, $foreign]))->assertNotFound();
+        $this->assertNotSoftDeleted($foreign);
+    }
+
+    public function test_the_doors_answer_in_json_and_ask_for_the_products_own_rights(): void
+    {
+        Storage::fake('local');
+        $this->postJson(route('inventory.product.colours.store', $this->phone), ['label' => 'সবুজ', 'swatch' => '#2f9e6b'])
+            ->assertCreated()->assertJsonPath('colour.label', 'সবুজ');
+        $this->getJson(route('inventory.product.colours', $this->phone))
+            ->assertOk()->assertJsonPath('model.id', $this->phone->id)->assertJsonCount(1, 'colours')->assertJsonPath('colours.0.photos', 0);
+
+        $green = $this->phone->variants()->firstOrFail();
+        $this->post(route('inventory.product.photos.store', $green), ['image' => UploadedFile::fake()->image('g.jpg', 500, 500)], ['Accept' => 'application/json'])
+            ->assertCreated();
+        $this->getJson(route('inventory.product.photos', $green))->assertOk()->assertJsonCount(1, 'photos');
+
+        // ⛔ ছবি নয় এমন ফাইল
+        $this->post(route('inventory.product.photos.store', $green), ['image' => UploadedFile::fake()->create('x.pdf', 20, 'application/pdf')], ['Accept' => 'application/json'])
+            ->assertUnprocessable();
+
+        // ⛔ পণ্য বানানোর চাবি ছাড়া রং যোগ নয়, বদলের চাবি ছাড়া ছবি নয়
+        $clerk = User::factory()->create(['current_company_id' => CompanyContext::id(), 'is_active' => true]);
+        $clerk->companies()->attach(CompanyContext::id(), ['is_active' => true]);
+        $this->actingAs($clerk);
+        $this->postJson(route('inventory.product.colours.store', $this->phone), ['label' => 'লাল'])->assertForbidden();
+        $this->post(route('inventory.product.photos.store', $green), ['image' => UploadedFile::fake()->image('g2.jpg', 50, 50)], ['Accept' => 'application/json'])
+            ->assertForbidden();
+        $this->assertSame(1, $this->phone->variants()->count());
+    }
+
+    public function test_the_counter_page_knows_models_colours_photos_and_cartons(): void
+    {
+        $blue = app(ProductVariants::class)->addColour($this->phone, 'নীল', '#2f5bd3');
+        ProductUnit::query()->create([
+            'company_id' => CompanyContext::id(), 'product_id' => $blue->id, 'unit_id' => $blue->unit_id,
+            'factor' => '50', 'barcode' => '10194644031107', 'is_active' => true,
+        ]);
+
+        $page = $this->get(route('pos.purchase'))->assertOk();
+        $extras = $page->viewData('extras');
+        $this->assertSame($this->phone->id, $extras[(string) $blue->id]['of'], '⛔ কাউন্টার জানে না রংটা কোন মডেলের।');
+        $this->assertSame('নীল', $extras[(string) $blue->id]['label']);
+        $this->assertSame('#2f5bd3', $extras[(string) $blue->id]['swatch']);
+        $this->assertSame(0, $extras[(string) $blue->id]['photos']);
+        $this->assertNull($extras[(string) $this->phone->id]['of']);
+
+        $packs = $page->viewData('packs');
+        $this->assertSame($blue->id, $packs['10194644031107']['product_id'], '⛔ কার্টনের বারকোড কাউন্টারে পৌঁছায়নি।');
+        $this->assertSame(0, bccomp('50', (string) $packs['10194644031107']['factor'], 4), '⛔ কার্টনে কয় পিস, কাউন্টার জানে না।');
+    }
+
+    private function bigPhoto(string $name): UploadedFile
+    {
+        // ⓘ নয়েজে ভরা 2000×2000 PNG — চাপ ছাড়া কয়েক MB; 300 KB-তে নামাতে ইঞ্জিনকে সত্যিই কাজ করতে হয়
+        $img = imagecreatetruecolor(2000, 2000);
+        mt_srand(7);
+        for ($y = 0; $y < 2000; $y += 4) {
+            for ($x = 0; $x < 2000; $x += 4) {
+                imagefilledrectangle($img, $x, $y, $x + 3, $y + 3, imagecolorallocate($img, mt_rand(0, 255), mt_rand(0, 255), mt_rand(0, 255)));
+            }
+        }
+        $path = tempnam(sys_get_temp_dir(), 'pg').'.png';
+        imagepng($img, $path);
+        imagedestroy($img);
+
+        return new UploadedFile($path, $name, 'image/png', null, true);
+    }
+
+    private function imei(): string
+    {
+        $body = '35'.str_pad((string) (++$this->n * 7919 + 9000), 12, '0', STR_PAD_LEFT);
+
+        return $body.Imei::checkDigit($body);
+    }
+}

@@ -7,6 +7,7 @@ use App\Modules\Inventory\Http\Controllers\LabelController;
 use App\Modules\Inventory\Http\Controllers\OpeningStockController;
 use App\Modules\Inventory\Http\Controllers\StrandedStockController;
 use App\Modules\Inventory\Http\Controllers\ProductController;
+use App\Modules\Inventory\Http\Controllers\ProductVariantController;
 use App\Modules\Inventory\Http\Controllers\StockAnalysisController;
 use App\Modules\Inventory\Http\Controllers\QualityInspectionController;
 use App\Modules\Inventory\Http\Controllers\SerialNumberController;
@@ -51,6 +52,20 @@ Route::middleware('auth')->prefix('inventory')->group(function () {
         Route::put('/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('update');
         Route::delete('/{product}', [ProductController::class, 'destroy'])->whereNumber('product')->name('destroy');
         Route::post('/{product}/activate', [ProductController::class, 'activate'])->whereNumber('product')->name('activate');
+
+        // ⭐ রঙের ফিতা আর রং ধরে ছবি — ক্রয় কাউন্টার (12 Dec 2026); চাবি পণ্যের নিজের ([[ProductVariantController]])
+        Route::get('/{product}/colours', [ProductVariantController::class, 'colours'])->whereNumber('product')
+            ->middleware('can:view,product')->name('colours');
+        Route::post('/{product}/colours', [ProductVariantController::class, 'addColour'])->whereNumber('product')
+            ->middleware(['can:create,'.\App\Modules\Inventory\Models\Product::class, 'throttle:60,1'])->name('colours.store');
+        Route::get('/{product}/photos', [ProductVariantController::class, 'photos'])->whereNumber('product')
+            ->middleware('can:view,product')->name('photos');
+        Route::post('/{product}/photos', [ProductVariantController::class, 'addPhoto'])->whereNumber('product')
+            ->middleware(['can:update,product', 'throttle:60,1'])->name('photos.store');
+        Route::post('/{product}/photos/{attachment}/main', [ProductVariantController::class, 'makeMain'])
+            ->whereNumber(['product', 'attachment'])->middleware('can:update,product')->name('photos.main');
+        Route::delete('/{product}/photos/{attachment}', [ProductVariantController::class, 'removePhoto'])
+            ->whereNumber(['product', 'attachment'])->middleware('can:update,product')->name('photos.destroy');
     });
 
     Route::prefix('warehouses')->name('warehouse.')->group(function () {
