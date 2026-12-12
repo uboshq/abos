@@ -104,6 +104,7 @@ return [
     'returned_to_draft' => 'Approved-but-stuck sale returned to draft',
     'serial_back_to_stock' => 'Returned piece checked and taken back into stock',
     'price_changed' => 'Sale price changed',
+    'price_change_applied' => 'Price change applied',
     'serials_in' => 'Piece numbers recorded on purchase',
     'serials_taken_back' => 'Piece numbers taken off on cancel',
     'serials_to_supplier' => 'Pieces returned to the supplier',
