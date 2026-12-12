@@ -16,4 +16,24 @@ return [
     'scale_port' => 'Scale connected through',
     'scale_baud' => 'Scale speed (baud)',
     'port_is' => ['none' => 'None', 'serial' => 'Serial/USB (Web Serial)'],
+    'receipt_paper' => 'Counter receipt paper',
+    'owned_where' => 'This changes on the Retail settings page (POS › Settings)',
+    'page' => [
+        'title' => 'Retail settings',
+        'lead' => 'Counter printer, receipt, drawer and scale — changes apply from the next bill.',
+        'save' => 'Save',
+        'coming' => 'Coming',
+        'scanner' => 'Barcode scanners work like a keyboard — no setting needed; they type straight into the counter scan box.',
+        'section' => [
+            'receipt' => 'Receipt and printer',
+            'drawer' => 'Cash drawer and cash limits',
+            'scale' => 'Weighing scale',
+            'more' => 'More devices',
+        ],
+        'planned' => [
+            'labels' => 'Barcode label printer',
+            'ecr' => 'Bank card machine (ECR)',
+            'display' => 'Customer-facing display',
+        ],
+    ],
 ];

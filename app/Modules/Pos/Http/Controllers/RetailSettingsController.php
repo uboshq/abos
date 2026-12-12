@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Pos\Http\Controllers;
+
+use App\Core\Engines\Print\PaperSize;
+use App\Core\Services\MenuBuilder;
+use App\Core\Services\SettingOptions;
+use App\Core\Services\SettingsService;
+use App\Core\Services\SettingsWriter;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\View\View;
+
+/**
+ * ⭐ রিটেইল সেটিং — কাউন্টারের প্রিন্টার, রসিদের মাপ, ড্রয়ার, ওজনের মেশিন, টাকার সীমা এক পর্দায়, ভাগে ভাগে
+ * (মালিক, ১২ ডিসেম্বর ২০২৬; নমুনা ২, পর্দা ৬: "সব ডিভাইসের সেটিং")।
+ *
+ * ⓘ ঘরগুলো POS মডিউলের ঘোষিত সেটিং, আর `owned_by` => এই পর্দা — তাই সেটিংসের পাতা এগুলো আর আঁকে না, হাতে পাঠালে ফেরায়
+ * ([[OwnedSettings]]); এক ঘর দুই পাতা থেকে বদলায় না। বসানো হয় [[SettingsWriter]] দিয়ে — সেটিংসের পাতার একই নিয়ম।
+ * ⓘ যন্ত্র যা এখনো তৈরি হয়নি (লেবেল প্রিন্টার, ব্যাংকের কার্ড মেশিন ECR, কাস্টমার ডিসপ্লে) "আসছে" দাগে — ঘর নয়, কারণ
+ * যে সুইচ কিছুই চালায় না সেটা মিথ্যা কথা।
+ */
+final class RetailSettingsController implements HasMiddleware
+{
+    /** ভাগ => তার ঘরগুলো (নমুনার ক্রমে) */
+    public const SECTIONS = [
+        'receipt' => ['pos.receipt.paper'],
+        'drawer' => ['pos.drawer.port', 'pos.drawer.baud', 'pos.shift.drawer_limit', 'pos.shift.difference_limit'],
+        'scale' => ['pos.scale.port', 'pos.scale.baud', 'pos.scale.prefix', 'pos.scale.code_digits', 'pos.scale.value', 'pos.scale.decimals'],
+    ];
+
+    /** ⓘ তৈরি হয়নি — কেবল নাম আর "আসছে" */
+    public const PLANNED = ['labels', 'ecr', 'display'];
+
+    public function __construct(
+        private readonly MenuBuilder $menu,
+        private readonly SettingsService $settings,
+    ) {}
+
+    public static function middleware(): array
+    {
+        return [new Middleware('can:pos.settings.manage')];
+    }
+
+    public function edit(Request $request): View
+    {
+        $definitions = $this->settings->definitions();
+        $sections = [];
+
+        foreach (self::SECTIONS as $section => $keys) {
+            foreach ($keys as $key) {
+                $definition = $definitions[$key];
+                $sections[$section][] = [
+                    'key' => $key,
+                    'field' => 'retail-'.str_replace('.', '-', $key),
+                    'label' => __((string) $definition['label']),
+                    'type' => (string) $definition['type'],
+                    'value' => $this->settings->get($key),
+                    'options' => $this->options($definition),
+                ];
+            }
+        }
+
+        return view('pos::settings', [
+            'menu' => $this->menu->forUser($request->user()),
+            'sections' => $sections,
+            'planned' => self::PLANNED,
+        ]);
+    }
+
+    public function update(Request $request, SettingsWriter $writer): RedirectResponse
+    {
+        /** @var array<string, mixed> $submitted ⓘ পুরো অ্যারে — চাবিতে ডট আছে, `input('settings.'.$key)` পথ ধরে নিত */
+        $submitted = (array) $request->input('settings', []);
+        $editable = array_intersect_key($this->settings->definitions(), array_flip(array_merge(...array_values(self::SECTIONS))));
+
+        ['changed' => $changed, 'waiting' => $waiting, 'blocked' => $blocked] = $writer->apply($editable, $submitted, $request->user());
+
+        $notes = array_filter([
+            $waiting !== [] ? __('system_admin::settings.change_waits', ['names' => implode(', ', $waiting)]) : null,
+            $blocked !== [] ? __('system_admin::settings.change_blocked', ['names' => implode(', ', $blocked)]) : null,
+        ]);
+
+        if ($notes !== []) {
+            session()->flash('setting_waits', $notes);
+        }
+
+        return redirect()->route('pos.settings')->with('saved', trans_choice('system_admin::settings.saved', $changed, ['count' => $changed]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $definition
+     * @return array<string, string>|null মান => দেখানোর নাম
+     */
+    private function options(array $definition): ?array
+    {
+        $options = SettingOptions::of($definition);
+
+        if ($options === null) {
+            return null;
+        }
+
+        $prefix = isset($definition['option_label']) ? (string) $definition['option_label'] : null;
+        $out = [];
+
+        foreach ($options as $value) {
+            $out[$value] = match (true) {
+                $prefix !== null => __($prefix.$value),
+                ($definition['key'] ?? null) === 'pos.receipt.paper' => PaperSize::of($value)->label(),
+                default => $value,
+            };
+        }
+
+        return $out;
+    }
+}

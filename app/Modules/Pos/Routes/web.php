@@ -13,5 +13,8 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     // ⭐ রিটেইল ড্যাশবোর্ড — মালিক, ১২ ডিসেম্বর ২০২৬ (নমুনা ২); ⓘ `{page}`-এর আগে, নাহলে "শীঘ্রই" পাতা ধরে নিত
     Route::get('/dashboard', \App\Modules\Pos\Http\Controllers\RetailDashboardController::class)->name('dashboard');
     Route::get('/reports', \App\Modules\Pos\Http\Controllers\RetailReportsController::class)->name('reports');
+    // ⭐ রিটেইল সেটিং — প্রিন্টার, রসিদ, ড্রয়ার, ওজনের মেশিন (নমুনা ২, পর্দা ৬); চাবি pos.settings.manage কন্ট্রোলারে
+    Route::get('/settings', [\App\Modules\Pos\Http\Controllers\RetailSettingsController::class, 'edit'])->name('settings');
+    Route::put('/settings', [\App\Modules\Pos\Http\Controllers\RetailSettingsController::class, 'update'])->name('settings.update');
     Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
 });

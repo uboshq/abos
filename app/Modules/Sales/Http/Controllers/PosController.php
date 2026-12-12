@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Contracts\RecipeBook;
+use App\Core\Engines\Print\PaperSize;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
@@ -146,6 +147,7 @@ class PosController extends Controller implements HasMiddleware
                 ->latest('id')
                 ->first(['id', 'document_no']),
             // ⭐ কাউন্টারের যন্ত্র (Ctrl+D ড্রয়ার, Alt+W ওজন) — কোম্পানির সেটিং ([[Pos module.php]] devices)
+            'receiptPaper' => $this->receiptPaper(),
             'devices' => [
                 'drawer' => (string) $this->settings->get('pos.drawer.port', 'none'),
                 'drawerBaud' => (int) $this->settings->get('pos.drawer.baud', 9600),
@@ -443,7 +445,18 @@ class PosController extends Controller implements HasMiddleware
                 'no' => $result['invoice']->document_no,
                 'change' => Money::format($result['change']),
             ]))
-            ->with('print_url', route('sales.print.invoice', ['invoice' => $result['invoice']->id, 'paper' => '80mm']));
+            ->with('print_url', route('sales.print.invoice', ['invoice' => $result['invoice']->id, 'paper' => $this->receiptPaper()]));
+    }
+
+    /**
+     * ⭐ রসিদের কাগজ — রিটেইল সেটিং থেকে (১২ ডিসেম্বর ২০২৬, `pos.receipt.paper`; ডিফল্ট 80mm, আগের মতোই)।
+     * ⛔ অচেনা মান এলে 80mm — ছাপা কখনো ভাঙা ঠিকানায় যায় না।
+     */
+    private function receiptPaper(): string
+    {
+        $paper = (string) $this->settings->get('pos.receipt.paper', PaperSize::THERMAL_80);
+
+        return in_array($paper, PaperSize::all(), true) ? $paper : PaperSize::THERMAL_80;
     }
 
     /**

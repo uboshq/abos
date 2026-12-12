@@ -1,0 +1,72 @@
+{{--
+    ⭐ রিটেইল সেটিং — মালিক, ১২ ডিসেম্বর ২০২৬ (নমুনা ২, পর্দা ৬: প্রিন্টার, রসিদের মাপ, ড্রয়ার, ওজনের মেশিন)।
+    প্রতিটা যন্ত্র একটা কার্ড; ঘরগুলো POS মডিউলের ঘোষিত সেটিং ([[RetailSettingsController]])। তৈরি হয়নি এমন যন্ত্র কেবল নাম আর "আসছে"।
+--}}
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('pos::settings.page.title') }}</x-slot:title>
+
+    <form method="POST" action="{{ route('pos.settings.update') }}" data-retail-settings class="space-y-4">
+        @csrf
+        @method('PUT')
+
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="min-w-0 flex-1">
+                <h1 data-page-title class="text-xl font-semibold">{{ __('pos::settings.page.title') }}</h1>
+                <p class="text-sm text-(--color-ink-muted)">{{ __('pos::settings.page.lead') }}</p>
+            </div>
+            <x-ui.button type="submit" data-retail-settings-save>{{ __('pos::settings.page.save') }}</x-ui.button>
+        </div>
+
+        <x-ui.errors />
+
+        @if (session('setting_waits'))
+            <ul data-retail-settings-waits class="rounded-(--radius-card) border border-(--color-border) bg-(--color-badge-info-bg) p-3 text-sm text-(--color-badge-info-ink)">
+                @foreach ((array) session('setting_waits') as $note)
+                    <li>{{ $note }}</li>
+                @endforeach
+            </ul>
+        @endif
+
+        <div class="grid gap-3 lg:grid-cols-2">
+            @foreach ($sections as $section => $fields)
+                <section data-retail-settings-section="{{ $section }}" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                    <h2 class="mb-3 text-base font-semibold">{{ __('pos::settings.page.section.'.$section) }}</h2>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        @foreach ($fields as $field)
+                            <div class="flex flex-col gap-1">
+                                <label for="{{ $field['field'] }}" class="text-sm font-medium">{{ $field['label'] }}</label>
+                                @if ($field['options'] !== null)
+                                    <select id="{{ $field['field'] }}" name="settings[{{ $field['key'] }}]" data-setting="{{ $field['key'] }}"
+                                            class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5">
+                                        @foreach ($field['options'] as $value => $name)
+                                            <option value="{{ $value }}" @selected((string) $field['value'] === (string) $value)>{{ $name }}</option>
+                                        @endforeach
+                                    </select>
+                                @else
+                                    <input id="{{ $field['field'] }}" name="settings[{{ $field['key'] }}]" data-setting="{{ $field['key'] }}"
+                                           value="{{ $field['value'] }}" @if (in_array($field['type'], ['integer', 'number'], true)) inputmode="numeric" @endif
+                                           class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 tabular-nums">
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                    @if ($section === 'receipt')
+                        <p class="mt-3 text-xs text-(--color-ink-muted)">{{ __('pos::settings.page.scanner') }}</p>
+                    @endif
+                </section>
+            @endforeach
+
+            <section data-retail-settings-section="more" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="mb-3 text-base font-semibold">{{ __('pos::settings.page.section.more') }}</h2>
+                <ul class="divide-y divide-dashed divide-(--color-border) text-sm">
+                    @foreach ($planned as $device)
+                        <li data-retail-settings-planned="{{ $device }}" class="flex items-center gap-2 py-1.5">
+                            <span class="text-(--color-ink-muted)">{{ __('pos::settings.page.planned.'.$device) }}</span>
+                            <span class="ms-auto rounded-full bg-(--color-badge-info-bg) px-2 text-2xs font-semibold text-(--color-badge-info-ink)">{{ __('pos::settings.page.coming') }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        </div>
+    </form>
+</x-layouts.app>

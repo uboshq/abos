@@ -19,7 +19,6 @@ final class SoonController
         'counter' => ['counter', 3],
         'shift' => ['shift', 2],
         'kinds' => ['kinds', 1],
-        'settings' => ['settings', 1],
     ];
 
     public function __invoke(Request $request, string $page, MenuBuilder $menu): View

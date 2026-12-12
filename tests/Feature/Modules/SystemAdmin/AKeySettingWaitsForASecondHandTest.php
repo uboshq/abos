@@ -197,8 +197,13 @@ final class AKeySettingWaitsForASecondHandTest extends TestCase
         }
         $this->assertFalse($signed->guards('hr.show_left_employees'), '⛔ সাধারণ সেটিংও পাহারায় — সব বদল দুই হাতে গেলে কাজ থেমে যায়।');
 
-        foreach (['SystemAdmin/Http/Controllers/SettingsController.php', 'SystemAdmin/Http/Controllers/ControlPanelController.php', 'Accounts/Http/Controllers/AccountsSettingsController.php'] as $screen) {
-            $this->assertStringContainsString('$signed->guards($key)', (string) file_get_contents(app_path('Modules/'.$screen)),
+        // ⓘ ১২ ডিসেম্বর ২০২৬: সেটিংসের পাতা আর রিটেইল সেটিং বসায় [[SettingsWriter]] দিয়ে — পাহারাটা সেখানে থাকতেই হবে
+        $this->assertStringContainsString('$this->signed->guards($key)', (string) file_get_contents(app_path('Core/Services/SettingsWriter.php')),
+            '⛔ সেটিং বসানোর ভাগের ক্লাসে পাহারা নেই — জরুরি সেটিং এক হাতে বদলানো যায়।');
+
+        foreach (['SystemAdmin/Http/Controllers/SettingsController.php', 'SystemAdmin/Http/Controllers/ControlPanelController.php', 'Accounts/Http/Controllers/AccountsSettingsController.php', 'Pos/Http/Controllers/RetailSettingsController.php'] as $screen) {
+            $code = (string) file_get_contents(app_path('Modules/'.$screen));
+            $this->assertTrue(str_contains($code, '$signed->guards($key)') || str_contains($code, 'SettingsWriter::class)->apply('),
                 "⛔ এই সেটিং-পর্দায় পাহারা নেই — জরুরি সেটিং এখান দিয়ে এক হাতে বদলানো যায়: {$screen}");
         }
     }

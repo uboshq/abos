@@ -7,9 +7,7 @@ namespace App\Modules\SystemAdmin\Http\Controllers;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\OwnedSettings;
 use App\Core\Services\MenuBuilder;
-use App\Core\Services\SettingOptions;
 use App\Core\Services\SettingsService;
-use App\Core\Support\PlainNumber;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -122,127 +120,9 @@ class SettingsController extends Controller implements HasMiddleware
             return back()->withInput()->withErrors(['settings' => $refusal]);
         }
 
-        $changed = 0;
-        $signed = app(\App\Core\Services\SignedSettings::class);
-        $waiting = [];
-        $blocked = [];
-
-        foreach ($this->editable() as $key => $definition) {
-            /*
-             * ⚠️ চেকবক্স না দেখালে ব্রাউজার **কিছুই পাঠায় না**, তাই
-             * boolean সবসময় "আছে কি নেই" হিসেবে পড়া হয়। ⓘ integer-এ
-             * সেটা চলে না: ঘর ফাঁকা রাখা আর শূন্য লেখা এক জিনিস নয়, আর
-             * ফাঁকা মানে "যা ছিল তাই থাক"।
-             */
-            $raw = $submitted[$key] ?? null;
-
-            $value = match ($definition['type']) {
-                'boolean' => filter_var($raw, FILTER_VALIDATE_BOOLEAN),
-                // ⛔ ভুল লেখা হলে "যা ছিল তাই থাক" — `(int)` আর কেটে নেয় না ([[PlainNumber::wholeFrom()]], ১৪ অক্টোবর ২০২৬)
-                'integer' => $raw === null || $raw === '' ? null : \App\Core\Support\PlainNumber::wholeFrom($raw),
-
-                /*
-                 * ⚠️ `number` ঘরটা প্রথম খসড়ায় ছিল না — ৭ সেপ্টেম্বর ২০২৬।
-                 *
-                 * ⓘ চারটা সেটিং এই ধরনের (কমিশনের সর্বোচ্চ টাকা, রাউন্ডিং,
-                 * অনুমোদনের নিজের সীমা)। ⛔ ঘরটা না থাকায় ওগুলো `default`
-                 * শাখায় পড়ে **কাঁচা স্ট্রিং** হিসেবে যেত, আর নিচের তুলনাটা
-                 * `5 === '5'` মিলত না — ফলে প্রতিবার সেভ করলেই ওরা "বদলেছে"
-                 * ধরা হত।
-                 */
-                /*
-                 * ⚠️ `(float)` নয় — ৭ সেপ্টেম্বর ২০২৬, পূর্ণ সুইটে ধরা।
-                 *
-                 * ⓘ এই ঘরগুলো **টাকা**: কমিশনের সর্বোচ্চ অঙ্ক, রাউন্ডিংয়ের
-                 * সীমা, অনুমোদনের নিজের সীমা। ⛔ `MoneyIsNeverAFloat`
-                 * পাহারাটা ঠিকই ধরেছে, আর ছাড় নেওয়ার কোনো কারণ নেই।
-                 *
-                 * ⭐ `settings.value` একটা **টেক্সট কলাম**, আর নিচের
-                 * তুলনাটাও স্ট্রিং ধরে হয় — তাই সংখ্যায় বদলানোর দরকারই
-                 * ছিল না। ⓘ যা দরকার তা হলো "খালি নয়" আর "সংখ্যা" —
-                 * দুইটাই `is_numeric` বলে দেয়।
-                 *
-                 * ⚠️ `0.1 + 0.2` এখানে না ঘটলেও নিয়মটা সস্তা রাখাই ভালো:
-                 * একদিন কেউ এই মানটা ধরে হিসাব করবেন, আর তখন উৎসটা
-                 * float হলে ভুলটা এখান থেকেই শুরু হত।
-                 */
-                // ⭐ "১০,০০০" → "10000", আর `1e5` নয় — Control Panel-এর একই নিয়ম ([[PlainNumber]], পুনঃনিরীক্ষা ৯ অক্টোবর ২০২৬)
-                'number' => PlainNumber::from($raw),
-
-                /*
-                 * ⓘ বাছাইয়ের ঘর — ছাপার কাগজের মাপ। ⛔ তালিকার বাইরের কিছু
-                 * এলে `null`, অর্থাৎ "যা ছিল তাই থাক": হাতে বদলানো ফর্ম বা
-                 * পুরনো ট্যাব থেকে অচেনা মান এসে বসলে ছাপা ভেঙে পড়ত, আর
-                 * কারণটা সেটিংসের পাতায় দেখে বোঝা যেত না।
-                 */
-                'choice' => SettingOptions::allows($definition, $raw) ? $raw : null,
-
-                // ⛔ লেখার ঘরে তালিকা এলে "যা ছিল তাই থাক" — আগে `(string) array`-এ ৫০০ (সেটিং লাইন-ধরে নিরীক্ষা, ১৪ অক্টোবর ২০২৬)
-                default => is_scalar($raw) || $definition['type'] === 'json' ? $raw : null,
-            };
-
-            if ($value === null) {
-                continue;
-            }
-
-            /*
-             * ⛔ তালিকা আছে এমন যেকোনো ঘরে তালিকার বাইরের কিছু নয় — ৩ অক্টোবর ২০২৬।
-             *
-             * ⓘ লাইভে কন্ট্রোল প্যানেলের বিক্রয় ট্যাব সংরক্ষণে ~১৮টা বাছাইয়ের সারিতে `"0"`
-             * বসেছিল, আর মালিকের ছাপার নকশা নীরবে বন্ধ হয়েছিল। ⚠️ এই পর্দায় তালিকাওয়ালা কিছু
-             * ঘর লেখার ঘর হয়ে আঁকা (`sales.price_policy`, `company.date_format`,
-             * `promotion.combines_default`) — হাতে লেখা ভুল মান এলে "যা ছিল তাই থাক"।
-             * ⓘ না ছাঁকলে [[SettingsService::set()]]-এর পাহারা ব্যতিক্রম ছুঁড়ত, আর পাতা ৫০০ দিত।
-             */
-            if (! SettingOptions::allows($definition, $value)) {
-                continue;
-            }
-
-            /*
-             * ⛔ যা বদলায়নি তার জন্য সারি বসানো হয় না — আর এটাই আসল কথা।
-             *
-             * ── ⚠️ কী ঘটেছিল, ৭ সেপ্টেম্বর ২০২৬ ─────────────────────────
-             * তুলনাটা ছিল `get($key) === $value`, অর্থাৎ **কড়া**। ⓘ কিন্তু
-             * সারি না থাকলে `get()` ফেরত দেয় `module.php`-এর ডিফল্ট — যেটা
-             * সংখ্যা (`5`), আর ফর্ম পাঠায় স্ট্রিং (`'5'`)। ⛔ ফলে লাইভে
-             * **একটা** সুইচ টিপে **পাঁচটা** সারি বসে গিয়েছিল।
-             *
-             * ── কেন সেটা ক্ষতিকর, যদিও মানটা একই ─────────────────────────
-             * ⚠️ একটা override সারি মানে ওই কোম্পানি আর **পণ্যের ডিফল্ট
-             * অনুসরণ করে না**। ⓘ কাল ডিফল্টটা বদলালে — নিরাপদ কোনো নতুন
-             * মানে — এই কোম্পানিগুলো নীরবে পুরনোটাই ধরে রাখত, আর কেউ বলতে
-             * পারত না কেন তারা আলাদা।
-             *
-             * ── কেন স্ট্রিং ধরে তুলনা ────────────────────────────────────
-             * ⭐ সংরক্ষণের সময় `encode()` যা করে, এটা তার আয়না: সবই টেক্সট
-             * কলামে যায়। ⓘ তাই "যা বসত, তা-ই কি আছে?" প্রশ্নটার সবচেয়ে সৎ
-             * রূপ এটাই — টাইপ মিলুক বা না মিলুক।
-             */
-            $current = $this->settings->get($key);
-
-            if ($this->asStored($current) === $this->asStored($value)) {
-                continue;
-            }
-
-            /* ⛔ কেবল সুপার অ্যাডমিনের সুইচ — নিয়মটা [[SettingsService::mayChange()]]-এ */
-            if (! $this->settings->mayChange($key, $request->user())) {
-                continue;
-            }
-
-            /* ⭐ জরুরি সেটিং — সরাসরি নয়, অন্য কারও অনুমোদনের অপেক্ষায়; অনুমোদন দেওয়ার কেউ না থাকলে আটকে যায় (কন্ট্রোল প্যানেলের পরিকল্পনা, দফা ৭ — অনুমোদন, বাকির সীমা আর বেতনের সেটিং বদলালে দ্বিতীয় সই; [[SignedSettings]]) */
-            if ($signed->guards($key)) {
-                if ($signed->propose($key, $value, $request->user())) {
-                    $waiting[] = $signed->labelOf($key);
-                } else {
-                    $blocked[] = $signed->labelOf($key);
-                }
-
-                continue;
-            }
-
-            $this->settings->set($key, $value);
-            $changed++;
-        }
+        /* ⭐ বসানোর নিয়ম (দ্বিতীয় সই, সুপার অ্যাডমিনের সুইচ, "যা বদলায়নি তার সারি নয়") একটাই জায়গায় — [[SettingsWriter]] */
+        ['changed' => $changed, 'waiting' => $waiting, 'blocked' => $blocked]
+            = app(\App\Core\Services\SettingsWriter::class)->apply($this->editable(), $submitted, $request->user());
 
         if ($waiting !== [] || $blocked !== []) {
             session()->flash('setting_waits', array_filter([
@@ -256,25 +136,6 @@ class SettingsController extends Controller implements HasMiddleware
             $changed,
             ['count' => $changed],
         ));
-    }
-
-    /**
-     * একটা মান ডাটাবেসে যে চেহারায় বসত।
-     *
-     * ⓘ [[SettingsService::encode()]]-এর আয়না: `boolean` হয় `'1'`/`'0'`,
-     * বাকি সব `(string)`। ⚠️ ওটা private, তাই এখানে ছোট করে আবার লেখা —
-     * আর সেজন্যই এই মন্তব্যটা, যাতে একদিন ওটা বদলালে কেউ এটাও দেখেন।
-     *
-     * ⛔ `(string) true` = `'1'` আর `(string) false` = `''` — তাই boolean-টা
-     * আলাদা করে লেখা হয়েছে; নাহলে "বন্ধ" আর "কিছুই নেই" এক দেখাত।
-     */
-    private function asStored(mixed $value): string
-    {
-        if (is_bool($value)) {
-            return $value ? '1' : '0';
-        }
-
-        return (string) $value;
     }
 
     /**

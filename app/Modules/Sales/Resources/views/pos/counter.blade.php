@@ -19,7 +19,7 @@
     <div data-pos-sale
          x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($methods), @js($roundingOn), {
              urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
-                     lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => '80mm']) : ''),
+                     lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => $receiptPaper]) : ''),
                      lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
                      x: @js(route('sales.pos.x', ['shift' => $shift->id])), offers: @js(route('sales.pos.offers')), coupon: @js(route('sales.pos.coupon')), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()) },
              devices: @js($devices),

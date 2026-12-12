@@ -29,7 +29,7 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
 
     private const EIGHT = [
         'pos.dashboard', 'sales.pos.index', 'purchase.direct.create', 'supplier.index', 'customer.index',
-        'inventory.product.index', 'pos.reports', 'pos.soon',
+        'inventory.product.index', 'pos.reports', 'pos.settings',
     ];
 
     private function posIn(string $edition): ModuleDefinition
@@ -65,7 +65,8 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
 
         $this->assertNotContains('supplier.index', $routes);
         $this->assertNotContains('customer.index', $routes);
-        $this->assertSame(['pos.soon', 'pos.soon', 'pos.soon', 'pos.soon'], $routes);
+        // ⓘ সেটিং-এর পর্দা তৈরি (১২ ডিসেম্বর ২০২৬) — ABOS/আদির POS মেনুতেও "শীঘ্রই"-এর জায়গায় আসল পর্দা
+        $this->assertSame(['pos.soon', 'pos.soon', 'pos.soon', 'pos.settings'], $routes);
     }
 
     public function test_every_retail_menu_opens_a_real_address(): void
@@ -85,14 +86,16 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
         $person = User::factory()->create(['current_company_id' => $company->id]);
         $person->companies()->attach($company->id);
 
-        $this->actingAs($person)->get(route('pos.soon', ['page' => 'settings']))->assertForbidden();
+        $this->actingAs($person)->get(route('pos.soon', ['page' => 'counter']))->assertForbidden();
         $this->actingAs($person)->get(route('pos.dashboard'))->assertForbidden();
         $this->actingAs($person)->get(route('pos.reports'))->assertForbidden();
 
         $person->givePermissionTo('pos.view');
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $this->actingAs($person->fresh())->get(route('pos.soon', ['page' => 'settings']))->assertOk();
+        $this->actingAs($person->fresh())->get(route('pos.soon', ['page' => 'counter']))->assertOk();
+        // ⛔ কাউন্টার দেখার চাবিতে সেটিং বদলানো যায় না — আলাদা চাবি pos.settings.manage
+        $this->actingAs($person->fresh())->get(route('pos.settings'))->assertForbidden();
         $this->actingAs($person->fresh())->get(route('pos.dashboard'))->assertOk();
         $this->actingAs($person->fresh())->get(route('pos.reports'))->assertOk();
     }

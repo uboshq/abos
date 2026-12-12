@@ -6,4 +6,5 @@ return [
     'limits' => 'Counter cash limits',
     'scale' => 'Scale barcode',
     'devices' => 'Counter devices',
+    'receipt' => 'Receipt paper',
 ];
