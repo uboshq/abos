@@ -7,8 +7,7 @@ return [
     'counter' => 'Counter',
     'shift' => 'Shift and handover',
     'kinds' => 'Business kinds',
-    // ⓘ "Settings" alone was also Accounts' settings — two doors, one name (Core OneNameInTwoMenus, r156b 12 Dec 2026)
-    'settings' => 'POS settings',
+    'settings' => 'POS settings', // ⓘ "Settings" alone was also Accounts' name (OneNameInTwoMenusAndNobodyKnowsWhichDoorTest, 11 Dec 2026)
     // Managio's Retail Management (owner, 12 Dec 2026)
     'dashboard' => 'Retail dashboard',
     'pos' => 'POS',

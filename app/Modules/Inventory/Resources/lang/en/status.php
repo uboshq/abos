@@ -16,6 +16,8 @@ return [
     'serial_in_stock' => 'In stock',
     'serial_sold' => 'With the customer',
     'serial_returned' => 'Returned',
+    'serial_in_qc' => 'Awaiting QC',
+    'serial_in_repair' => 'In repair',
     'under_warranty' => 'In warranty',
     'no_warranty' => 'No warranty',
 ];

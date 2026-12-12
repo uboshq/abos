@@ -16,6 +16,7 @@
     <x-slot:title>{{ __('sales::counter.sale_strip', ['till' => $tillName]) }}</x-slot:title>
     <x-page-css name="pos" />
 
+    @include('sales::pos.partials.display-hook')
     <div data-pos-sale
          x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($methods), @js($roundingOn), {
              urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
@@ -71,6 +72,7 @@
             <p x-show="notFound" x-cloak class="pos-miss" role="status">
                 {{ __('sales::counter.not_found') }} <span class="tabular-nums" x-text="notFound"></span>
             </p>
+            @include('sales::pos.partials.colour-ask')
 
             <div class="pos-cats" role="group" aria-label="{{ __('sales::counter.cats') }}" x-show="cats.length > 0">
                 <button type="button" @click="chooseCat('')" :aria-pressed="cat === '' ? 'true' : 'false'">
@@ -163,7 +165,8 @@
                     </div>
                 @endif
 
-                <div class="pos-scroll">
+                {{-- ⓘ খালি বিলে ভেতরে ধরার মতো কিছু থাকে না — তাই নিজেই Tab-এ আসে, যাতে কিবোর্ডেও স্ক্রল করা যায় (axe scrollable-region-focusable, POS gate ১১ ডিসেম্বর ২০২৬, 1024) --}}
+                <div class="pos-scroll" tabindex="0" role="region" aria-labelledby="pos-bill-h">
                     <table class="ui-lines pos-lines tabular-nums">
                         <thead>
                             <tr>
@@ -337,7 +340,7 @@
                     <div class="pos-part">
                         <input type="hidden" :name="'payments[' + p + '][payment_method_id]'" :value="part.method_id">
                         <input type="hidden" :name="'payments[' + p + '][amount]'" :value="part.amount">
-                        <input type="text" x-show="needsReference(part)" x-model="part.reference" :name="'payments[' + p + '][reference]'"
+                        <input type="text" x-show="needsReference(part)" x-model="part.reference" :name="'payments[' + p + '][reference]'" autocomplete="off" spellcheck="false"
                                placeholder="{{ __('sales::field.instrument_no') }}" aria-label="{{ __('sales::field.instrument_no') }}">
                     </div>
                 </template>
@@ -354,7 +357,7 @@
                 @if ($awaitingApproval)
                     <div class="pos-approve">
                         <p>{{ __('sales::message.pos_needs_approval') }}</p>
-                        <input type="email" name="approver_email" autocomplete="off" value="{{ old('approver_email') }}"
+                        <input type="email" name="approver_email" autocomplete="off" spellcheck="false" value="{{ old('approver_email') }}"
                                placeholder="{{ __('sales::field.approver_email') }}" aria-label="{{ __('sales::field.approver_email') }}">
                         <input type="password" name="approver_password" autocomplete="new-password"
                                placeholder="{{ __('sales::field.approver_password') }}" aria-label="{{ __('sales::field.approver_password') }}">

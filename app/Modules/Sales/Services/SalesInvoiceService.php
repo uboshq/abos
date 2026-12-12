@@ -30,6 +30,7 @@ use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\CostLayerService;
 use App\Modules\Inventory\Services\PrintedPriceCeiling;
+use App\Modules\Inventory\Services\ProductVariants;
 use App\Modules\Inventory\Services\ReadsPackedQuantities;
 use App\Modules\Inventory\Services\SellableHere;
 use App\Modules\Inventory\Services\StockService;
@@ -378,6 +379,9 @@ final class SalesInvoiceService
             throw ValidationException::withMessages(['lines' => __('sales::validation.no_lines')]);
         }
 
+        // ⛔ রঙ-আছে মূল মডেলের লাইন নয় — রংটা বাছতে হয় ([[ProductVariants::refuseModels()]])
+        app(ProductVariants::class)->refuseModels($lines);
+
         return DB::transaction(function () use ($data, $lines) {
             $trxDate = Carbon::parse($data['trx_date'] ?? now());
             $year = $this->resolveFinancialYear($trxDate);
@@ -558,6 +562,9 @@ final class SalesInvoiceService
         if ($lines === []) {
             throw ValidationException::withMessages(['lines' => __('sales::validation.no_lines')]);
         }
+
+        // ⛔ রঙ-আছে মূল মডেলের লাইন নয় — রংটা বাছতে হয় ([[ProductVariants::refuseModels()]])
+        app(ProductVariants::class)->refuseModels($lines);
 
         return DB::transaction(function () use ($invoice, $data, $lines) {
             /*

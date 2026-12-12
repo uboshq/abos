@@ -18,6 +18,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\ProductVariants;
 use App\Modules\Inventory\Services\ReadsPackedQuantities;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\Sales\Events\SalesOrderApproved;
@@ -80,6 +81,8 @@ final class SalesOrderService
     public function create(array $data, array $lines): SalesOrder
     {
         $this->assertHasLines($lines);
+        // ⛔ রঙ-আছে মূল মডেলের লাইন নয় — রংটা বাছতে হয় ([[ProductVariants::refuseModels()]])
+        app(ProductVariants::class)->refuseModels($lines);
 
         return DB::transaction(function () use ($data, $lines) {
             $trxDate = Carbon::parse($data['trx_date'] ?? now());
@@ -138,6 +141,8 @@ final class SalesOrderService
     {
         $this->assertEditable($order);
         $this->assertHasLines($lines);
+        // ⛔ রঙ-আছে মূল মডেলের লাইন নয় — রংটা বাছতে হয় ([[ProductVariants::refuseModels()]])
+        app(ProductVariants::class)->refuseModels($lines);
 
         return DB::transaction(function () use ($order, $data, $lines) {
             /*

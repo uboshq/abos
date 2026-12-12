@@ -97,7 +97,7 @@ class PurchaseBill extends Model implements Drillable, SettlementTerms, \App\Cor
 
     protected $fillable = [
         'company_id', 'branch_id', 'financial_year_id', 'document_no',
-        'supplier_id', 'warehouse_id', 'trx_date', 'due_on', 'supplier_bill_no',
+        'supplier_id', 'warehouse_id', 'trx_date', 'due_on', 'supplier_bill_no', 'supplier_challan_no',
         // ⭐ উৎসে কর্তন — হিসাব #১, ২০ অক্টোবর ২০২৬ ([[WithheldTax]])
         'ait_amount', 'vds_amount',
 

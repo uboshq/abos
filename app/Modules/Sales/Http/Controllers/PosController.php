@@ -372,6 +372,24 @@ class PosController extends Controller implements HasMiddleware
             'lines.*.offers.*' => ['integer', 'min:1'],
             // ⭐ F7 কুপন — একটা সারিতে; খাটে কি না কুপনের ডেস্ক দেখে ([[CounterOffers::seat()]])
             'lines.*.coupon' => ['nullable', 'string', 'max:40'],
+            /*
+             * ⭐ সারির পিসগুলোর নম্বর (IMEI বা সিরিয়াল) — নম্বর-রাখা পণ্যে বাধ্যতামূলক, পরিমাণের সমান (মালিক, ১১ ডিসেম্বর ২০২৬;
+             * গ্যাজেট কাউন্টার)। ⓘ কোন পিস বেরোল, তার পাহারা সেবায় ([[PosService::assertSerialsCover()]], [[SerialNumberService::issue()]])।
+             */
+            'lines.*.serials' => ['nullable', 'array', 'max:500'],
+            'lines.*.serials.*' => ['string', 'max:80'],
+            'lines.*.warranty_months' => ['nullable', 'integer', 'min:0', 'max:600'],
+            /*
+             * ⭐ কার্টে বদলানো পিস (ভুল IMEI স্ক্যান → সম্পাদনায় অন্য পিস) — বিলের অডিটে, পাকা হওয়ার একই লেনদেনে (মালিক,
+             * ১১ ডিসেম্বর ২০২৬; [[PosService::recordCounterEdits()]])। ⓘ বাতিল সারি আগের `voided[]` পথেই ([[self::logVoided()]])।
+             */
+            'piece_swaps' => ['nullable', 'array', 'max:200'],
+            'piece_swaps.*.product_id' => ['required', 'integer'],
+            'piece_swaps.*.from' => ['required', 'array', 'min:1', 'max:500'],
+            'piece_swaps.*.from.*' => ['string', 'max:80'],
+            'piece_swaps.*.to' => ['required', 'array', 'min:1', 'max:500'],
+            'piece_swaps.*.to.*' => ['string', 'max:80'],
+            'piece_swaps.*.reason' => ['nullable', 'string', 'max:200'],
             // ⭐ পয়েন্টে দেওয়া — সাধারণ দশমিক মাত্র (`1e3` bcmath-এ ভাঙে); ব্যালান্সের পাহারা পয়েন্টের খাতায়
             'points' => ['nullable', 'regex:/^\d{1,9}(\.\d{1,4})?$/'],
 
@@ -409,6 +427,9 @@ class PosController extends Controller implements HasMiddleware
             'voided.*.rate' => ['nullable', 'numeric', 'min:0'],
             'voided.*.reason' => ['required', Rule::in(self::VOID_REASONS)],
             'voided.*.at' => ['nullable', 'date_format:H:i'],
+            // ⭐ বাতিল সারির পিসের নম্বর (IMEI) — কোন ফোনটা কার্ট থেকে নামল, অডিটে (১১ ডিসেম্বর ২০২৬)
+            'voided.*.serials' => ['nullable', 'array', 'max:500'],
+            'voided.*.serials.*' => ['string', 'max:80'],
         ]);
 
         $this->assertTheSplitAddsUp($data);
@@ -445,7 +466,47 @@ class PosController extends Controller implements HasMiddleware
                 'no' => $result['invoice']->document_no,
                 'change' => Money::format($result['change']),
             ]))
-            ->with('print_url', route('sales.print.invoice', ['invoice' => $result['invoice']->id, 'paper' => $this->receiptPaper()]));
+            ->with('print_url', route('sales.print.invoice', ['invoice' => $result['invoice']->id, 'paper' => $this->receiptPaper()]))
+            ->with('display_paid', $this->displayPaid($result['invoice'], $data, (string) $result['change']));
+    }
+
+    /**
+     * ⭐ ক্রেতার ডিসপ্লের "পরিশোধ" পর্দা — বিল নম্বর, মোট, কোন পথে কত, ফেরত ([[pos-display.js]] `paidState`)।
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{bill_no: string, customer: string, pieces: float, payable: string, parts: list<array{label: string, amount: string}>, change: string}
+     */
+    private function displayPaid(SalesInvoice $invoice, array $data, string $change): array
+    {
+        $rows = array_values(array_filter((array) ($data['payments'] ?? []), fn ($r) => is_array($r) && bccomp((string) ($r['amount'] ?? '0'), '0', 4) > 0));
+        $names = PaymentMethod::query()->whereKey(array_map(fn (array $r) => (int) ($r['payment_method_id'] ?? 0), $rows))->get()->keyBy('id');
+
+        $parts = $rows === []
+            ? [['label' => (string) __('sales::field.cash'), 'amount' => (string) ($data['paid'] ?? '0')]]
+            : array_map(fn (array $r) => [
+                'label' => $this->methodLabel($names->get((int) ($r['payment_method_id'] ?? 0))),
+                'amount' => (string) $r['amount'],
+            ], $rows);
+
+        $walkin = (int) $this->settings->get('sales.walkin_customer_id', 0);
+
+        return [
+            'bill_no' => (string) $invoice->document_no,
+            'customer' => (int) $invoice->customer_id === $walkin ? '' : (string) ($invoice->customer?->name() ?? ''),
+            'pieces' => (float) $invoice->lines->sum(fn ($l) => (float) $l->qty),
+            'payable' => (string) $invoice->total_amount,
+            'parts' => $parts,
+            'change' => $change,
+        ];
+    }
+
+    private function methodLabel(?PaymentMethod $method): string
+    {
+        if ($method === null) {
+            return (string) __('sales::field.cash');
+        }
+
+        return (string) (app()->getLocale() === 'bn' && filled($method->name_bn) ? $method->name_bn : $method->name_en);
     }
 
     /**
@@ -777,6 +838,8 @@ class PosController extends Controller implements HasMiddleware
         $product = Product::query()
             ->active()
             ->where(fn ($q) => $q->where('barcode', $code)->orWhere('code', $code))
+            // ⛔ মডেলের কোড স্ক্যান করলে "নেই" — বাক্সের (রঙের) বারকোড স্ক্যান করতে হয় ([[Product::scopeNotAColourModel()]])
+            ->notAColourModel()
             ->with('unit')
             ->first();
 
@@ -784,6 +847,21 @@ class PosController extends Controller implements HasMiddleware
          * ⭐ ওজনের মেশিনের বারকোড ([[ScaleBarcode]]) — পণ্যের নিজের বারকোডে না মিললে তবেই। পণ্য PLU দিয়ে (`code`, সামনের
          * শূন্যসহ বা ছাড়া), পরিমাণ বারকোডের ওজন — বা দাম ÷ দর। ⓘ দর আসে আগের মতোই দর তালিকা থেকে; বারকোড দর ঠিক করে না।
          */
+        /*
+         * ⭐ মডেলের কোড স্ক্যান হলে "নেই" নয় — "কোন রং?" (CO, ১২ ডিসেম্বর ২০২৬)। ⛔ "নেই" দেখলে দোকানদার ভাবতেন পণ্যটাই
+         *   নেই, অথচ রংগুলো তাকে। ⓘ ৪০৯ আর রঙের সারি (নাম, ফিতার রং, বিক্রয়যোগ্য মজুদ); বাছলে পর্দা রঙের কোডেই আবার খোঁজে।
+         */
+        if ($product === null) {
+            $model = Product::query()->active()
+                ->where(fn ($q) => $q->where('barcode', $code)->orWhere('code', $code))
+                ->whereHas('variants')
+                ->first();
+
+            if ($model !== null) {
+                return $this->askForColour($model, $this->warehouse($request));
+            }
+        }
+
         $weighed = null;
 
         if ($product === null && ($weighed = app(\App\Modules\Sales\Services\ScaleBarcode::class)->read($raw)) !== null) {
@@ -791,6 +869,7 @@ class PosController extends Controller implements HasMiddleware
             $product = Product::query()
                 ->active()
                 ->where(fn ($q) => $q->where('code', $plu)->orWhere('code', ltrim($plu, '0')))
+                ->notAColourModel()
                 ->with('unit')
                 ->first();
         }
@@ -848,6 +927,33 @@ class PosController extends Controller implements HasMiddleware
     }
 
     /**
+     * ⭐ মডেলের রংগুলো — কাউন্টারের "কোন রং?" বাছাইয়ের জন্য ([[Product::scopeNotAColourModel()]])।
+     */
+    private function askForColour(Product $model, ?Warehouse $warehouse): JsonResponse
+    {
+        $colours = $model->variants()->active()->get();
+        $stock = app(StockService::class);
+
+        return response()->json([
+            'message' => \App\Modules\Inventory\Services\ProductVariants::pickAColour($model->setRelation('variants', $colours)),
+            'model' => ['id' => $model->id, 'name' => $model->name()],
+            'colours' => $colours->map(fn (Product $c) => [
+                'id' => $c->id,
+                'code' => $c->code,
+                'label' => (string) $c->variant_label,
+                'swatch' => $c->variant_swatch,
+                'available' => self::plainQty($stock->availableQty($c, $warehouse)),
+            ])->values()->all(),
+        ], 409);
+    }
+
+    /** ⓘ "3.0000" → "3", "2.5000" → "2.5" — বাছাইয়ের বোতামে পড়ার মতো */
+    private static function plainQty(string $qty): string
+    {
+        return str_contains($qty, '.') ? rtrim(rtrim($qty, '0'), '.') : $qty;
+    }
+
+    /**
      * পর্দার সাথে যাওয়া পণ্যতালিকা — বিক্রয়যোগ্য সংখ্যা সহ।
      *
      * সংখ্যাটা সাব-সিলেক্টে, সারি প্রতি কোয়েরিতে নয় — মজুদের পর্দায় এই
@@ -868,6 +974,8 @@ class PosController extends Controller implements HasMiddleware
         /** @var Collection<int, object> $rows */
         $rows = Product::query()->soldInViewedBranch()
             ->active()
+            // ⛔ রঙ-আছে মডেল নয়, রঙগুলো আসে ([[Product::scopeNotAColourModel()]])
+            ->notAColourModel()
             ->with(['unit', 'categoryRow'])
             ->select('inv_products.*')
             // ⓘ বিক্রয়যোগ্য মজুদের একটাই সূত্রে — মেয়াদ পেরোনো লট বাদ ([[StockService::availableSql()]], মজুদ M27)
@@ -891,6 +999,8 @@ class PosController extends Controller implements HasMiddleware
                 'category' => $p->categoryRow?->name() ?? '',
                 'rate' => $prices[(int) $p->id]->price,
                 'barcode' => (string) $p->barcode,
+                // ⓘ রং-পণ্য হলে রঙের নাম আর ফিতা — ক্রেতার ডিসপ্লেতে ([[pos-display.js]])
+                'colour' => $p->variant_of_id === null ? null : ['name' => (string) $p->variant_label, 'swatch' => $p->variant_swatch],
                 'available' => $this->sellable($p, $warehouse),
                 'fav' => isset($favourites[(int) $p->id]),
             ])
@@ -982,8 +1092,20 @@ class PosController extends Controller implements HasMiddleware
                 'rate' => Money::format((string) ($v['rate'] ?? '0')),
                 'at' => (string) ($v['at'] ?? now()->format('H:i')),
                 'reason' => __('sales::counter.void_'.$v['reason']),
-            ]));
+            ]).$this->numbersOf($v['serials'] ?? []));
         }
+    }
+
+    /**
+     * ⭐ বাতিল সারির পিসের নম্বর, লগের শেষে (" · নম্বর: 3569…, 8601…") — নম্বর না থাকলে কিছু নয়।
+     *
+     * @param  mixed  $serials
+     */
+    private function numbersOf(mixed $serials): string
+    {
+        $list = array_values(array_filter(array_map(fn ($s): string => trim((string) $s), (array) $serials), fn (string $s): bool => $s !== ''));
+
+        return $list === [] ? '' : __('sales::counter.void_log_numbers', ['serials' => implode(', ', $list)]);
     }
 
     /**

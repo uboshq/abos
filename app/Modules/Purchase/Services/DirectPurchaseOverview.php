@@ -48,8 +48,15 @@ final class DirectPurchaseOverview
             ->head(__('purchase::field.supplier'), $supplier->name())
             ->head(__('purchase::field.date'), DateFormat::format($data['trx_date'] ?? now()->toDateString()))
             ->head(__('purchase::field.supplier_bill_no'), filled($data['supplier_bill_no'] ?? null) ? (string) $data['supplier_bill_no'] : null)
+            ->head(__('purchase::field.supplier_challan_no'), filled($data['supplier_challan_no'] ?? null) ? (string) $data['supplier_challan_no'] : null)
             ->head(__('purchase::overview_confirm.term'), $this->termLabel($data))
             ->head(__('purchase::field.warehouse'), $warehouse?->name());
+
+        // ⭐ একই সাপ্লায়ারের একই চালান আগে কোনো বিলে — সতর্কতা, থামা নয় (12 Dec 2026; [[PurchaseBillService::challanSeenBefore()]])
+        $seen = app(PurchaseBillService::class)->challanSeenBefore((int) $supplier->id, $data['supplier_challan_no'] ?? null);
+        if ($seen !== null) {
+            $o->note(__('purchase::overview_confirm.challan_seen', ['no' => trim((string) $data['supplier_challan_no']), 'bill' => $seen->document_no]), 'warn');
+        }
 
         // ⓘ `complete()`-এর বাছাই — পণ্য আর পরিমাণ ছাড়া সারি বিলে যায় না, তাই সারাংশেও না
         $lines = array_values(array_filter(
@@ -78,7 +85,7 @@ final class DirectPurchaseOverview
                 is_numeric($free) && bccomp($free, '0', 4) > 0 ? __('purchase::overview_confirm.free', ['qty' => Money::quantity($free)]) : null,
                 bccomp($figures['discount'], '0', 4) > 0 ? __('purchase::overview_confirm.discount', ['amount' => Money::format($figures['discount'])]) : null,
                 bccomp($figures['tax'], '0', 4) > 0 ? __('purchase::overview_confirm.vat', ['amount' => Money::format($figures['tax'])]) : null,
-                filled($line['sales_price'] ?? null) ? __('purchase::overview_confirm.sales_price', ['amount' => Money::format((string) $line['sales_price'])]) : null,
+                $this->salesPriceNote($product, $line['sales_price'] ?? null),
             ], Money::format($figures['amount']));
         }
 
@@ -124,6 +131,22 @@ final class DirectPurchaseOverview
         }
 
         return $o;
+    }
+
+    /**
+     * ⭐ বিক্রয় দাম — বদলালে "আগের → নতুন" (রিটেইল ক্রয় কাউন্টার, কোঅর্ডিনেটরের শর্ত ক, ১২ ডিসেম্বর ২০২৬); না বদলালে আগের মতো এক দাম।
+     */
+    private function salesPriceNote(Product $product, mixed $price): ?string
+    {
+        if (! filled($price) || ! is_numeric((string) $price)) {
+            return null;
+        }
+
+        $old = (string) ($product->sale_price ?? '0');
+
+        return bccomp($old, '0', 4) > 0 && bccomp($old, (string) $price, 4) !== 0
+            ? __('purchase::overview_confirm.sales_price_change', ['old' => Money::format($old), 'new' => Money::format((string) $price)])
+            : __('purchase::overview_confirm.sales_price', ['amount' => Money::format((string) $price)]);
     }
 
     /** শূন্যের বেশি কি না — bcmath-এ ([[MoneyIsNeverAFloatTest]]); খালি বা অসংখ্যা মানে "না" */

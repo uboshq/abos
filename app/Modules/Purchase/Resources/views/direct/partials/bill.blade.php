@@ -189,6 +189,14 @@
                                       border-(--color-border) bg-(--color-surface-card) px-2 text-xs">
                     </label>
 
+                    {{-- ⭐ সাপ্লায়ারের চালান নম্বর — ক্রয় কাউন্টারের মতোই (12 Dec 2026); একই চালান আবার এলে সারাংশে সতর্কতা --}}
+                    <label class="block">
+                        <span class="mb-0.5 block text-2xs text-(--color-ink-muted)">{{ __('purchase::field.supplier_challan_no') }}</span>
+                        <input type="text" name="supplier_challan_no" value="{{ old('supplier_challan_no') }}" maxlength="64"
+                               class="h-(--spacing-field-dense) w-full rounded-(--radius-field) border
+                                      border-(--color-border) bg-(--color-surface-card) px-2 text-xs">
+                    </label>
+
                     {{-- ── পরিশোধের শর্ত — একটাই ঘর, সাতটা বিকল্প ─────────
 
                          মালিকের সিদ্ধান্ত (৫ সেপ্টেম্বর ২০২৬):

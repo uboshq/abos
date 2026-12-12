@@ -43,6 +43,9 @@ class PurchaseReceiptRequest extends FormRequest
             // লট ধরা পণ্যে নম্বরটা বাধ্যতামূলক, কিন্তু সেটা সেবা স্তর
             // ঠিক করে — কোন পণ্য লট ধরে চলে তা পণ্যটা না দেখে বলা যায় না
             'lines.*.batch_no' => ['nullable', 'string', 'max:60'],
+            // ⭐ প্রতিটা পিসের নম্বর ([[PurchaseSerials]], 12 Dec 2026): তালিকা (নম্বর বা {no, no2}) অথবা লাইনে-ভাগ করা লেখা; গভীর যাচাই সেবায়
+            'lines.*.serials' => ['nullable', 'max:5000'],
+            'lines.*.serial_kind' => ['nullable', 'in:serial,imei'],
             'lines.*.expiry_date' => ['nullable', 'date'],
             'lines.*.mrp' => ['nullable', 'numeric', 'min:0'],
 

@@ -353,7 +353,8 @@ final class PurchaseReceiptService
                 ? ['pricing_anchor' => $line->pricing_anchor, 'pricing_pct' => $line->pricing_pct]
                 : [];
 
-            $line->product->update(['sale_price' => $line->sales_price] + $policy);
+            // ⭐ একটাই দরজা — অডিটে আগের → নতুন ([[SalesPriceSetter]], 12 Dec 2026)
+            app(\App\Modules\Inventory\Services\SalesPriceSetter::class)->apply($line->product, (string) $line->sales_price, $policy, (string) $receipt->document_no);
         }
     }
 
@@ -501,6 +502,9 @@ final class PurchaseReceiptService
                     );
                 }
 
+                // ⭐ পিসের নম্বর খাতায় — মালের সাথে একই লেনদেনে; পাকা করার মুহূর্তে আবার যাচাই ([[PurchaseSerials::bringIn()]])
+                app(PurchaseSerials::class)->bringIn($line->product, $line->serials, $receipt->warehouse, $receipt, PurchaseReceipt::STOCK_SOURCE, $receipt->trx_date);
+
                 /*
                  * মালের সাথে তার দামও ঢোকে — এখানেই, একই লেনদেনে।
                  *
@@ -625,6 +629,9 @@ final class PurchaseReceiptService
             $this->assertNotBilled($receipt);
 
             if ($receipt->status === DocumentStatus::CONFIRMED) {
+                // ⛔ আগে পিসগুলো — একটাও বেরিয়ে গেলে বাতিল এখানেই থামে, দাম বা মাল ছোঁয়ার আগে ([[PurchaseSerials::takeBack()]])
+                app(PurchaseSerials::class)->takeBack($receipt, PurchaseReceipt::STOCK_SOURCE, $reason, $date);
+
                 /*
                  * দামটা আগে তোলা হয়, মাল সরানোর আগে — ইচ্ছাকৃতভাবে।
                  *
@@ -797,6 +804,9 @@ final class PurchaseReceiptService
             ->map(fn ($id) => (int) $id)
             ->all();
 
+        // ⓘ একই কাগজে একই পিসের নম্বর দুই সারিতে নয় ([[PurchaseSerials::forLine()]])
+        $seenSerials = [];
+
         foreach ($lines as $line) {
             $productId = (int) ($line['product_id'] ?? 0);
             $qty = $this->positive($line['received_qty'] ?? null, 'received_qty');
@@ -847,6 +857,9 @@ final class PurchaseReceiptService
                 $line['unit_id'] ?? null,
             )['qty'];
 
+            // ⭐ প্রতিটা পিসের নম্বর — খসড়ায় সারিতেই, খাতায় নয় ([[PurchaseSerials]], রিটেইল 12 Dec 2026)
+            $serials = app(PurchaseSerials::class)->forLine($product, $line['serials'] ?? null, $line['serial_kind'] ?? null, (string) $qty, (string) $free, $seenSerials);
+
             $batchNo = filled($line['batch_no'] ?? null) ? trim((string) $line['batch_no']) : null;
 
             if ($batchNo === null && in_array($productId, $tracked, true)) {
@@ -861,6 +874,7 @@ final class PurchaseReceiptService
                 'purchase_order_line_id' => $orderLine?->id,
                 'received_qty' => $qty,
                 'free_qty' => $free,
+                'serials' => $serials,
 
                 /*
                  * লট, মেয়াদ ও ছাপা দাম — যিনি মাল বুঝে নিচ্ছেন তিনিই

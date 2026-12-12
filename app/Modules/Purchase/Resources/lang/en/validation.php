@@ -132,4 +132,12 @@ return [
     'withheld_over_total' => 'Tax withheld at source (:withheld) cannot exceed the bill total (:total).',
     'withheld_twice' => 'Tax was already withheld on bill :no — it cannot be withheld again on the payment.',
     'withheld_takes_all' => 'The tax and VAT withheld on :no equal or exceed the whole amount — nothing is left to pay by cheque. Check the amount or the rates.',
+
+    'serial_kind_bad' => 'Unknown number kind — choose IMEI or serial.',
+    'serial_whole_qty' => ':product keeps a number for every piece — enter a whole quantity.',
+    'serial_count' => ':product: :want piece numbers are needed, :got given.',
+    'serial_numbers_missing' => ':product keeps a number for every piece — this paper cannot be finished without them.',
+    'serial_left_cannot_cancel' => 'Piece :no is no longer in stock since this paper brought it in (sold, returned or in QC) — the paper cannot be cancelled.',
+    'serial_not_in_this_warehouse' => 'Piece :no is not in this return\'s warehouse.',
+    'serial_not_returnable' => 'Piece :no is not in stock — it cannot go back to the supplier.',
 ];

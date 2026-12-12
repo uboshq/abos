@@ -70,6 +70,7 @@ final class DirectPurchaseRules
                 Rule::in(['cash', 'credit', 'month_end', 'fixed'])],
 
             'supplier_bill_no' => ['nullable', 'string', 'max:64'],
+            'supplier_challan_no' => ['nullable', 'string', 'max:64'],
             'due_on' => ['nullable', 'date'],
             'narration' => ['nullable', 'string', 'max:500'],
 
@@ -233,6 +234,9 @@ final class DirectPurchaseRules
              * কাউকে জিজ্ঞেস করত না।
              */
             'lines.*.batch_no' => ['nullable', 'string', 'max:60'],
+            // ⭐ প্রতিটা পিসের নম্বর ([[PurchaseSerials]], 12 Dec 2026): তালিকা (নম্বর বা {no, no2}) অথবা লাইনে-ভাগ করা লেখা; গভীর যাচাই সেবায়
+            'lines.*.serials' => ['nullable', 'max:5000'],
+            'lines.*.serial_kind' => ['nullable', 'in:serial,imei'],
             'lines.*.expiry_date' => ['nullable', 'date'],
             'lines.*.mrp' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0'],
             'lines.*.unit_id' => ['nullable', 'integer',

@@ -9,6 +9,7 @@
 
 import { taka } from './components/money.js'
 import { kickDrawer, readWeight, weighOnce } from './pos-devices.js'
+import { cartState, emitCart, paidOnPage, paidState } from './pos-display.js'
 
 
 const FAV = '\u0000fav';
@@ -244,6 +245,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         notFound: '',
 
+        // ⭐ মডেলের কোড স্ক্যান হলে "কোন রং?" — সার্ভারের ৪০৯ ({message, model, colours}); বাছলে রঙের কোডে আবার খোঁজা
+        colourAsk: null,
+
         /*
          * ⭐ নমুনার বিক্রির পর্দা (মালিকের ok, ৮ ডিসেম্বর ২০২৬) — ভাগের বোতাম, ↑↓ দিয়ে বাছা সারি, টাকার উপায়, রাখা বিলের প্যানেল।
          * ⓘ সবই কেবল চোখ আর হাতের জন্য; টাকার হিসাব আগের মতোই সার্ভারে ([[PosService::checkout()]])।
@@ -434,6 +438,31 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (urls.offers) {
                 this.$watch?.('lines', () => this.queueOffers());
             }
+
+            // ⭐ ক্রেতার ডিসপ্লে — কার্ট বদলালেই `abos:cart` ([[pos-display.js]]); বিক্রি শেষের পাতায় প্রথমে "পরিশোধ"
+            const paid = paidOnPage(document);
+            if (paid) {
+                emitCart(paidState(paid), window, this.displayLast);
+            } else {
+                this.pushDisplay();
+            }
+            ['lines', 'pointsInput', 'pointsInfo', 'roundingInput', 'roundingSign', 'chosen'].forEach((k) => this.$watch?.(k, () => this.pushDisplay()));
+        },
+
+        displayLast: { key: '' },
+
+        pushDisplay() {
+            emitCart(cartState(this, this.customerLabel()), window, this.displayLast);
+        },
+
+        /** ⓘ ক্রেতার নাম ডিসপ্লেতে — খুচরা ক্রেতা হলে ফাঁকা */
+        customerLabel() {
+            const select = document.querySelector('[name=customer_id]');
+            if (!select || String(select.value) === String(this.walkinId) || select.value === '') {
+                return '';
+            }
+            const option = select.options ? select.options[select.selectedIndex] : null;
+            return option ? String(option.textContent || '').trim() : '';
         },
 
         queueOffers() {
@@ -444,6 +473,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         customerChanged(event) {
             if (event?.target?.name === 'customer_id') {
                 this.queueOffers();
+                this.pushDisplay();
             }
         },
 
@@ -718,12 +748,36 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.askServer(scanned);
         },
 
+        pickColour(colour) {
+            this.colourAsk = null;
+            this.askServer(colour.code);
+        },
+
+        closeColourAsk() {
+            this.colourAsk = null;
+        },
+
+        // ⓘ CSP-সংস্করণের Alpine-এ বাঁধনে লেখা জোড়া চলে না — তাই method
+        colourSwatch(colour) {
+            return colour.swatch ? 'background:' + colour.swatch : 'background:var(--color-surface-muted)';
+        },
+
+        colourEmpty(colour) {
+            return Number(colour.available) <= 0;
+        },
+
         async askServer(code) {
             try {
                 const response = await fetch(
                     urls.lookup + '?code=' + encodeURIComponent(code),
                     { headers: { 'Accept': 'application/json' } },
                 );
+
+                if (response.status === 409) {
+                    this.notFound = '';
+                    this.colourAsk = await response.json();
+                    return;
+                }
 
                 if (!response.ok) {
                     this.notFound = code;
@@ -771,6 +825,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.lines.push({
                     id: product.id,
                     name: product.name,
+                    // ⓘ ক্রেতার ডিসপ্লের জন্য — কোড আর রং ([[pos-display.js]])
+                    code: product.code || '',
+                    colour: product.colour || null,
                     // ⓘ খাতা দাম পাঠায় ৪ ঘরে ("110.0000") — ২ ঘরের পরের শূন্যগুলো ছাঁটা, মান একই থাকে;
                     //   সত্যিকারের ৪ ঘরের দাম (12.3456) যেমন আছে তেমন (POS gate, ১০ ডিসেম্বর ২০২৬: ঘরে "250.000" কাটা পড়ছিল)
                     rate: String(product.rate ?? '').replace(/^(-?\d+\.\d\d)0+$/, '$1'),

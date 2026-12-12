@@ -96,6 +96,7 @@
         preventDefault দরকার: F2 ব্রাউজারের নিজের কাজ নয়, কিন্তু কিছু
         ব্রাউজারে F4/F8 ঠিকানার বার বা ডিবাগারে যায়।
     --}}
+    @include('sales::pos.partials.display-hook')
     <div x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($methods), @js($roundingOn), {
              urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')) },
              texts: { billNotFound: @js(__('sales::message.pos_bill_not_found')) },
@@ -159,6 +160,7 @@
                     {{ __('sales::message.pos_not_found') }}
                     <span class="num" x-text="notFound"></span>
                 </p>
+                @include('sales::pos.partials.colour-ask')
             </div>
 
             {{-- পণ্যের কার্ড — আঙুলে চাপার মতো বড়, আর বিক্রয়যোগ্য সংখ্যা

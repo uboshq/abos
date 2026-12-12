@@ -10,7 +10,7 @@
     <span class="flex h-(--spacing-field-compact) items-center rounded-(--radius-field) bg-(--color-surface-card) px-2">
         <x-brand.live-logo class="counter-logo" />
     </span>
-    <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" style="background: var(--color-warning)">
+    <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" style="background: var(--color-warning)" data-counter-mode>
         {{ __('core.counter.mode') }} · {{ $title }}
     </span>
     {{-- ⭐ কোম্পানি বড় আর মোটা, শাখা হলুদ গোল ঘরে — বেশি চোখে পড়ে (মালিক, ২৬ নভেম্বর ২০২৬) --}}

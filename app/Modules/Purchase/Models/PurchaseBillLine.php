@@ -41,10 +41,12 @@ class PurchaseBillLine extends Model
          */
         'entered_free_qty', 'free_unit_id',
         'batch_no', 'expiry_date', 'mrp',
-        'rate', 'sales_price', 'pricing_anchor', 'pricing_pct',
+        'rate', 'sales_price', 'pricing_anchor', 'pricing_pct', 'prior_sale_price',
         'discount', 'tax', 'tax_variance', 'amount', 'line_no', 'narration',
         // ⭐ হাতের আনলোড দর (কার্টনপ্রতি) — মালিক, ১৮ নভেম্বর ২০২৬ ([[ChargesUnloading]])
         'unload_rate',
+        // ⭐ প্রতিটা পিসের নম্বর — {kind, pieces:[{no,no2}]} ([[PurchaseSerials]], 12 Dec 2026)
+        'serials',
     ];
 
     protected function casts(): array
@@ -52,6 +54,7 @@ class PurchaseBillLine extends Model
         return [
             'qty' => 'decimal:4',
             'free_qty' => 'decimal:4',
+            'serials' => 'array',
             // ⭐ আনলোডিং — টাকা float নয়
             'unload_rate' => 'decimal:4',
             'unload_cartons' => 'decimal:4',
@@ -66,6 +69,7 @@ class PurchaseBillLine extends Model
             // এটাও decimal। cast ছাড়া ছিল, আর তখন markup/margin-এর
             // অঙ্কে একটা `+` লিখলেই PHP float বানিয়ে ফেলত।
             'sales_price' => 'decimal:4',
+            'prior_sale_price' => 'decimal:4',
             'pricing_pct' => 'decimal:4',
 
             'discount' => 'decimal:4',

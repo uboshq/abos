@@ -713,6 +713,8 @@ return [
         'transfer' => 'inventory::approval.transfer',
         'count' => 'inventory::approval.count',
         'issue' => 'inventory::approval.issue',
+        // ⭐ একসাথে বিক্রয় দাম বদল — শেষ অনুমোদনে বসে ([[PriceChanges]], 12 Dec 2026)
+        'price_change' => 'inventory::approval.price_change',
     ],
 
     /*
@@ -992,7 +994,11 @@ return [
 
     'listeners' => [
         // ⭐ শেষ সইয়ে "মাল বের করা" নিজেই শেষ (গ৫)
-        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Inventory\Listeners\FinishTheIssueOnTheLastSignature::class],
+        \App\Core\Events\ApprovalDecided::class => [
+            \App\Modules\Inventory\Listeners\FinishTheIssueOnTheLastSignature::class,
+            // ⭐ শেষ অনুমোদনে একসাথে দাম বদল বসে ([[PriceChanges::applySigned()]])
+            \App\Modules\Inventory\Listeners\ApplyTheSignedPriceChange::class,
+        ],
     ],
 
     // ⭐ ফোনের হোম-স্ক্রিন উইজেট — মজুদ সতর্কতা (নকশা ৫), মালিকের আদেশ ২০ অক্টোবর ২০২৬ (ec)

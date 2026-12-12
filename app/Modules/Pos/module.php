@@ -57,8 +57,9 @@ return [
                 'transactions' => [
                     ['label' => 'pos::menu.pos', 'icon' => 'cash', 'route' => 'sales.pos.index', 'permission' => 'sales.pos',
                         'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos'],
-                    ['label' => 'pos::menu.purchase_counter', 'icon' => 'cart', 'route' => 'purchase.direct.create',
-                        'permission' => 'purchase.bill.create', 'from' => 'purchase', 'section' => 'buying'],
+                    // ⓘ আসল রিটেইল ক্রয় কাউন্টার (নমুনার পর্দা ২, [[DirectPurchaseController::counter()]]) — আগে সাধারণ সরাসরি ক্রয়ে যেত
+                    ['label' => 'pos::menu.purchase_counter', 'icon' => 'cart', 'route' => 'pos.purchase',
+                        'permission' => 'pos.purchase', 'section' => 'buying'],
                     ['label' => 'pos::menu.purchase_list', 'icon' => 'list', 'route' => 'purchase.bill.index',
                         'permission' => 'purchase.bill.view', 'from' => 'purchase', 'section' => 'buying'],
                     ['label' => 'pos::menu.purchase_orders', 'icon' => 'receipt', 'route' => 'purchase.order.index',
@@ -106,11 +107,18 @@ return [
     'permissions' => [
         'pos.view',
         'pos.settings.manage',
+        // ⭐ রিটেইল ক্রয় কাউন্টার (নমুনার পর্দা ২, ১২ ডিসেম্বর ২০২৬) — সাথে ক্রয় বিল বানানোর অনুমতিও লাগে
+        'pos.purchase',
     ],
 
     // ⓘ আপাতত "শীঘ্রই আসছে" — পরিকল্পনার ধাপ অনুযায়ী; আসল পর্দা এলে সারিটা সেখানে যায়
     'menu' => [
-        'transactions' => [$soon('counter'), $soon('shift')],
+        'transactions' => [
+            $soon('counter'),
+            // ⭐ রিটেইল ক্রয় কাউন্টার — আসল পর্দা (নমুনার পর্দা ২)
+            ['label' => 'pos::menu.purchase_counter', 'icon' => 'list', 'route' => 'pos.purchase', 'permission' => 'pos.purchase'],
+            $soon('shift'),
+        ],
         'settings' => [$soon('kinds'), ['label' => 'pos::menu.settings', 'icon' => 'settings', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage']],
     ],
 

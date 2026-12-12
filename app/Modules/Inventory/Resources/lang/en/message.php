@@ -223,4 +223,5 @@ return [
         'required' => 'Write the English name.',
         'failed' => 'Could not add it — try again, or add it from the master list page.',
     ],
+    'price_changed' => 'Sale price :old → :new (:paper)',
 ];

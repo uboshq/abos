@@ -51,6 +51,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
 
     protected $fillable = [
         'company_id', 'code', 'name_en', 'name_bn', 'barcode', 'primary_image_id',
+        // ⭐ রঙের ভ্যারিয়েন্ট — কোন মডেলের রং, রঙের নাম, ফিতার রং (12 Dec 2026; [[ProductVariants]])
+        'variant_of_id', 'variant_label', 'variant_swatch',
         'brand', 'category', 'brand_id', 'category_id', 'unit_id', 'tax_id',
 
         /*
@@ -160,6 +162,21 @@ class Product extends Model implements Drillable, IsAMasterRecord
                 ->where('inv_product_branches.branch_id', $branch)));
     }
 
+    /**
+     * ⭐ রঙ-আছে এমন মূল মডেল বাদ — বেচা হয় রঙটা, মডেল নয় ([[ProductVariants]], ১২ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ মডেলের নিজের মজুদ থাকে না (ক্রয় ঢোকে রঙ ধরে), তাই কাউন্টারে মডেল বসলে বিলে এমন পণ্য উঠত যার মাল নেই, আর
+     *   কোন রঙের IMEI গেল তা জানা যেত না। ⓘ মুছে ফেলা রঙ গোনা হয় না — শেষ রঙ মুছলে মডেল আবার নিজে বিক্রয়যোগ্য।
+     */
+    public function scopeNotAColourModel(Builder $query): Builder
+    {
+        $table = $query->getModel()->getTable();
+
+        return $query->whereNotExists(fn ($s) => $s->from('inv_products as colour_row')
+            ->whereColumn('colour_row.variant_of_id', $table.'.id')
+            ->whereNull('colour_row.deleted_at'));
+    }
+
     /** @return BelongsTo<Unit, $this> */
     public function unit(): BelongsTo
     {
@@ -194,6 +211,18 @@ class Product extends Model implements Drillable, IsAMasterRecord
      *
      * @return BelongsTo<Attachment, $this>
      */
+    /** @return BelongsTo<Product, $this> এই রংটা কোন মডেলের — মডেল নিজে হলে null */
+    public function variantOf(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'variant_of_id');
+    }
+
+    /** @return HasMany<Product, $this> মডেলের রংগুলো, নাম ধরে */
+    public function variants(): HasMany
+    {
+        return $this->hasMany(Product::class, 'variant_of_id')->orderBy('variant_label');
+    }
+
     public function primaryImage(): BelongsTo
     {
         return $this->belongsTo(Attachment::class, 'primary_image_id');

@@ -35,6 +35,7 @@ class PurchaseBillRequest extends FormRequest
             'trx_date' => ['required', 'date', 'before_or_equal:today'],
             'due_on' => ['nullable', 'date', 'after_or_equal:trx_date'],
             'supplier_bill_no' => ['nullable', 'string', 'max:64'],
+            'supplier_challan_no' => ['nullable', 'string', 'max:64'],
             // ⭐ উৎসে কর্তন (হিসাব #১) — টাকার অঙ্ক
             'ait_amount' => ['nullable', 'numeric', 'min:0'],
             'vds_amount' => ['nullable', 'numeric', 'min:0'],
@@ -68,6 +69,9 @@ class PurchaseBillRequest extends FormRequest
              * পণ্যের নাম থাকে — "কোন সারিতে" প্রশ্নের উত্তরসহ।
              */
             'lines.*.batch_no' => ['nullable', 'string', 'max:60'],
+            // ⭐ প্রতিটা পিসের নম্বর ([[PurchaseSerials]], 12 Dec 2026): তালিকা (নম্বর বা {no, no2}) অথবা লাইনে-ভাগ করা লেখা; গভীর যাচাই সেবায়
+            'lines.*.serials' => ['nullable', 'max:5000'],
+            'lines.*.serial_kind' => ['nullable', 'in:serial,imei'],
             'lines.*.expiry_date' => ['nullable', 'date'],
             'lines.*.mrp' => ['nullable', 'numeric', 'min:0'],
 
@@ -130,7 +134,7 @@ class PurchaseBillRequest extends FormRequest
     public function documentData(): array
     {
         return $this->safe()->only([
-            'supplier_id', 'trx_date', 'due_on', 'supplier_bill_no', 'narration',
+            'supplier_id', 'trx_date', 'due_on', 'supplier_bill_no', 'supplier_challan_no', 'narration',
             // ⭐ উৎসে কর্তন — হিসাব #১
             'ait_amount', 'vds_amount',
             'other_cost',

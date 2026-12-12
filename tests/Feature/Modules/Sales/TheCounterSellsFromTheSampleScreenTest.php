@@ -154,7 +154,8 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
             'paid' => '300',
             'idempotency_key' => 'test-void-once',
             'lines' => [['product_id' => $this->product->id, 'qty' => '2', 'rate' => '150']],
-            'voided' => [['product_id' => $this->product->id, 'qty' => '1', 'rate' => '150', 'reason' => 'customer_declined', 'at' => '11:39']],
+            'voided' => [['product_id' => $this->product->id, 'qty' => '1', 'rate' => '150', 'reason' => 'customer_declined', 'at' => '11:39',
+                'serials' => ['356938035643809']]],
         ];
         $this->post(route('sales.pos.checkout', ['counter' => 1]), $form)->assertSessionHasNoErrors();
         $this->post(route('sales.pos.checkout', ['counter' => 1]), $form)->assertSessionHasNoErrors();
@@ -166,6 +167,8 @@ final class TheCounterSellsFromTheSampleScreenTest extends TestCase
         $this->assertStringContainsString($this->product->name(), (string) $logs->first()?->reason, '⛔ কোন পণ্য বাতিল, খাতায় নেই');
         $this->assertStringContainsString(__('sales::counter.void_customer_declined'), (string) $logs->first()?->reason, '⛔ বাতিলের কারণ খাতায় নেই');
         $this->assertStringContainsString('11:39', (string) $logs->first()?->reason);
+        // ⭐ কোন ফোনটা কার্ট থেকে নামল — IMEI খাতায় (১১ ডিসেম্বর ২০২৬)
+        $this->assertStringContainsString(__('sales::counter.void_log_numbers', ['serials' => '356938035643809']), (string) $logs->first()?->reason, '⛔ বাতিল সারির IMEI খাতায় নেই');
         $this->assertSame(0, bccomp((string) $bill->total, '300', 4), '⛔ বাতিল সারি বিলের মোটে ঢুকল');
     }
 

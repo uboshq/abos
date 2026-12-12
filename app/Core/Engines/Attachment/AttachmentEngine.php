@@ -193,6 +193,7 @@ final class AttachmentEngine
         ?int $userId = null,
         ?int $maxBytes = null,
         ?array $only = null,
+        ?int $imageBudget = null,
     ): Attachment {
         // ⓘ `$only` — কেবল এই ধরনগুলো (যেমন [[SLIP]]); বাকি সব পাহারা তবুও চলে
         if ($only !== null) {
@@ -218,7 +219,8 @@ final class AttachmentEngine
         );
 
         // ⭐ স্লিপ ছোট বাজেটে — সেটিংসের KB (মালিক, ১৬ নভেম্বর ২০২৬); বাকি কাগজ আগের মতো ([[budgetFor()]])
-        $kept = $this->keep($file, $directory, $storedName, $extension, $this->budgetFor($only));
+        // ⓘ `$imageBudget` — ডাকার জায়গা নিজের ছাদ দিলে সেটাই (পণ্যের গ্যালারি ≤300 KB, [[ProductGallery]], 12 Dec 2026)
+        $kept = $this->keep($file, $directory, $storedName, $extension, $imageBudget ?? $this->budgetFor($only));
 
         $version = 1;
 

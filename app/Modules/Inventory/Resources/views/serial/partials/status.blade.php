@@ -10,6 +10,11 @@
             => ['success', __('inventory::status.serial_sold')],
         \App\Modules\Inventory\Models\SerialNumber::RETURNED
             => ['pending', __('inventory::status.serial_returned')],
+        /* ⓘ পুরনো কেনা যন্ত্র — QC পাসের আগে বা মেরামতে; বেচা যায় না (১১ ডিসেম্বর ২০২৬) */
+        \App\Modules\Inventory\Models\SerialNumber::IN_QC
+            => ['pending', __('inventory::status.serial_in_qc')],
+        \App\Modules\Inventory\Models\SerialNumber::IN_REPAIR
+            => ['pending', __('inventory::status.serial_in_repair')],
         default => ['draft', __('inventory::status.serial_in_stock')],
     };
 @endphp
