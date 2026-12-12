@@ -31,7 +31,7 @@
                      drawerOpened: @js(__('sales::counter.drawer_opened')), drawerNoDevice: @js(__('sales::counter.drawer_no_device')),
                      scaleUnstable: @js(__('sales::counter.scale_unstable')), scaleNone: @js(__('sales::counter.scale_none')), weightBad: @js(__('sales::counter.weight_bad')),
                      couponNone: @js(__('sales::counter.coupon_none')), couponFailed: @js(__('sales::counter.coupon_failed')),
-                     pieceNotSellable: @js(__('sales::counter.piece_not_sellable')), pieceTwice: @js(__('sales::counter.piece_twice')), pieceUnknown: @js(__('sales::counter.piece_unknown')),
+                     pieceNotSellable: @js(__('sales::counter.piece_not_sellable')), pieceTwice: @js(__('sales::counter.piece_twice')), pieceOtherPrice: @js(__('sales::counter.piece_other_price')), pieceUnknown: @js(__('sales::counter.piece_unknown')),
                      pieceNoLine: @js(__('sales::counter.piece_no_line')), pieceLoadFail: @js(__('sales::counter.piece_load_fail')), pieceGap: @js(__('sales::counter.piece_gap')),
                      pieceLeft: @js(__('sales::counter.piece_left')), pieceCount: @js(__('sales::counter.piece_count')),
                      me: @js(auth()->user()?->name), voidRibbon: @js(__('sales::counter.void_ribbon')), swapNote: @js(__('sales::counter.swap_note')),
@@ -135,6 +135,9 @@
 
             {{-- ⭐ ১খ · পণ্যের পপআপ — বিলের উপরে; ভাগের বোতাম আর "ছাঁকনি ও সাজানো" এর ভেতরে, ছাঁকনিও এর ভেতরেই খোলে (s7) --}}
             <div class="pos-pop" id="pos-pop" role="dialog" aria-label="{{ __('sales::counter.pop_title') }}" x-show="popOpen" x-cloak @click.outside="closePop()">
+                {{-- ⓘ x-if: তালিকার ৬০ সারি পাতা খোলার সময় তৈরি হয় না, পপআপ খুললে হয় (Lighthouse, ১২ ডিসেম্বর ২০২৬: DOM 1012, 1.5.5-এ 478). সব অবস্থা কম্পোনেন্টে, তাই খুললে আগের ছাঁকনি/লেখা থাকে --}}
+                <template x-if="popOpen">
+                <div class="pos-popin">
                 <div class="pos-cats" role="group" aria-label="{{ __('sales::counter.cats') }}">
                     <button type="button" @click="chooseCat('')" :aria-pressed="cat === '' ? 'true' : 'false'">
                         {{ __('sales::counter.cat_all') }} <span class="tabular-nums" x-text="catalogue.length"></span>
@@ -239,6 +242,8 @@
                                 x-text="@js(__('sales::counter.filter_show', ['n' => '__N__'])).replace('__N__', matching.length)"></button>
                     </div>
                 </div>
+                </div>
+                </template>
             </div>
 
 
@@ -311,6 +316,10 @@
                                                     <span class="pos-tag is-ok tabular-nums" x-show="! piece.imei1" x-text="@js(__('sales::counter.piece_serial')) + ' ' + shortNo(piece.number) + ' ✓'"></span>
                                                 </span>
                                             </template>
+                                            {{-- ⭐ পুরনো যন্ত্র — গ্রেড আর দোকানের ওয়ারেন্টি (দিন), নিজের দামে (POS তালিকার ৬) --}}
+                                            <span class="pos-tag is-sn" x-show="line.grade" x-text="@js(__('sales::counter.used_grade', ['grade' => '__G__'])).replace('__G__', line.grade)"></span>
+                                            <span class="pos-tag tabular-nums" x-show="usedWarranty(line) !== ''"
+                                                  x-text="@js(__('sales::counter.used_warranty', ['days' => '__D__'])).replace('__D__', usedWarranty(line))"></span>
                                             <span class="pos-tag tabular-nums" x-show="warrantyEnd(line) !== ''"
                                                   x-text="@js(__('sales::counter.piece_warranty_until', ['months' => '__M__', 'date' => '__D__'])).replace('__M__', line.warranty).replace('__D__', warrantyEnd(line))"></span>
                                             <button type="button" class="pos-tag is-warn tabular-nums" x-show="pieceGap(line) !== 0" @click="openPieces(i)" x-text="pieceLeftText(line)"></button>
@@ -439,157 +448,7 @@
             </section>
         </div>
 
-            {{-- ডানে: গ্রাহক · কার্টে কয়টা · মোট · সাশ্রয় · টাকা --}}
-            <section class="pos-card pos-pay" aria-label="{{ __('sales::counter.grand') }}">
-                <div class="pos-cust">
-                    <div class="pos-cust-pick">
-                        <x-ui.select name="customer_id" :label="__('sales::counter.customer')"
-                                     :options="$customers->mapWithKeys(fn ($c) => [$c->id => $c->nameWithPoint()])"
-                                     :selected="$walkinId ?: null" />
-                    </div>
-                    {{-- ⭐ পয়েন্ট ডানে, নিচে সমান টাকা (মালিক, ১১ ডিসেম্বর ২০২৬) --}}
-                    <span class="pos-pts tabular-nums" x-show="pointsInfo !== null" x-cloak>
-                        <span class="pos-l1">{{ __('sales::counter.points') }}<b x-text="pointsInfo ? qty(pointsInfo.points) : ''"></b></span>
-                        <span class="pos-l2" x-text="pointsInfo ? '= ৳' + money(pointsInfo.worth) : ''"></span>
-                    </span>
-                </div>
-                @if ($salespersonMode !== 'off')
-                    <div class="pos-sp-pick">
-                        <x-ui.select name="sales_person_id" :label="__('sales::counter.salesperson')"
-                                     :options="$salespeople->pluck('name', 'id')"
-                                     :placeholder="__('sales::counter.salesperson_pick')"
-                                     :required="$salespersonMode === 'required'" />
-                    </div>
-                @endif
-                <div x-show="fulfil === 'delivery'" x-cloak class="pos-deliver">
-                    <label for="pos-deliver-addr">{{ __('sales::counter.deliver_address') }}</label>
-                    <textarea id="pos-deliver-addr" name="delivery_address" rows="2" maxlength="500" autocomplete="street-address"
-                              :required="fulfil === 'delivery'" :disabled="fulfil !== 'delivery'">{{ old('delivery_address') }}</textarea>
-                    <label for="pos-deliver-phone">{{ __('sales::counter.deliver_phone') }}</label>
-                    <input id="pos-deliver-phone" type="tel" name="delivery_phone" maxlength="30" inputmode="tel" autocomplete="tel"
-                           value="{{ old('delivery_phone') }}" :disabled="fulfil !== 'delivery'">
-                </div>
-
-                {{-- ⭐ কার্টে কয়টা — গ্রাহকের ঠিক নিচে পুরো চওড়া পুদিনা-রঙা পট্টি (মালিক, ১১ ডিসেম্বর ২০২৬) --}}
-                <div class="pos-cnt tabular-nums">
-                    <span>{{ __('sales::counter.cnt_in_cart') }}</span><b x-text="cartItems"></b><span>{{ __('sales::counter.cnt_items') }}</span>
-                    <span class="pos-sep"></span>
-                    <b x-text="qty(pieces)"></b><span>{{ __('sales::counter.cnt_pieces') }}</span>
-                    <span class="pos-cnt-r" x-show="hasTracked" x-cloak x-text="@js(__('sales::counter.cnt_matched', ['n' => '__N__'])).replace('__N__', piecesMatched)"></span>
-                </div>
-
-                <dl class="pos-tot tabular-nums">
-                    <div class="is-sub"><dt>{{ __('sales::counter.list_total') }}</dt><dd x-text="'৳' + money(grossSum)"></dd></div>
-                    <div class="is-muted"><dt x-text="@js(__('sales::counter.offers_off', ['n' => '__N__'])).replace('__N__', offerLines)"></dt><dd x-text="(offersOff > 0 ? '−' : '') + '৳' + money(offersOff)"></dd></div>
-                    <div class="is-muted"><dt>{{ __('sales::counter.discount_row') }}</dt><dd x-text="(manualOff > 0 ? '−' : '') + '৳' + money(manualOff)"></dd></div>
-                    @if ($roundingOn)
-                        <div class="is-muted">
-                            <dt><label for="rounding">{{ __('sales::field.rounding') }}</label></dt>
-                            <dd class="pos-round">
-                                <select x-model="roundingSign" aria-label="{{ __('sales::field.rounding') }}"><option value="+">+</option><option value="-">−</option></select>
-                                <input id="rounding" type="number" step="0.01" min="0" x-model="roundingInput" inputmode="decimal" autocomplete="off">
-                                <input type="hidden" name="rounding_amount" :value="roundingValue">
-                            </dd>
-                        </div>
-                    @else
-                        <div class="is-muted"><dt>{{ __('sales::field.rounding') }}</dt><dd>৳0</dd></div>
-                    @endif
-                </dl>
-
-                {{-- ⭐ পয়েন্ট খরচ — নামের ক্রেতার ব্যালান্স থেকে, আর এই বিলে কত জমবে --}}
-                <div class="pos-points tabular-nums" x-show="pointsCanSpend || pointsWillEarn" x-cloak>
-                    <label class="pos-field-row" x-show="pointsCanSpend">{{ __('sales::counter.points_spend') }}
-                        <input type="number" name="points" min="0" step="1" inputmode="numeric" autocomplete="off" x-model="pointsInput"
-                               :max="pointsInfo ? pointsInfo.points : 0" :disabled="!pointsCanSpend">
-                    </label>
-                    <p class="pos-hint" x-show="pointsWillEarn"
-                       x-text="pointsInfo ? @js(__('sales::counter.points_earn', ['points' => '__E__'])).replace('__E__', qty(pointsInfo.earn)) : ''"></p>
-                </div>
-
-                <div class="pos-grand tabular-nums"><span>{{ __('sales::counter.grand_due') }}</span><b x-text="'৳' + money(total)"></b></div>
-                {{-- ⭐ আপনার সাশ্রয় — দিতে হবের ঠিক নিচে, কমলা খোপে; রসিদেও ছাপা হয় (মালিক, ১১ ডিসেম্বর ২০২৬) --}}
-                <div class="pos-savebox tabular-nums" x-show="saving > 0" x-cloak>
-                    <span>{{ __('sales::counter.save_box') }}</span><b x-text="'৳' + money(saving)"></b>
-                </div>
-
-                <div class="pos-tenders is-six" role="group" aria-label="{{ __('sales::counter.tenders') }}">
-                    <button type="button" @click="chooseGroup('cash')" :aria-pressed="isGroup('cash') ? 'true' : 'false'">
-                        <x-ui.icon name="cash" :size="18" /> {{ __('sales::counter.tender_cash') }}
-                    </button>
-                    @foreach (['card' => 'card', 'mfs' => 'mobile', 'bank' => 'bank'] as $g => $icon)
-                        @if ($hasGroup($g))
-                            <button type="button" @click="chooseGroup('{{ $g }}')" :aria-pressed="isGroup('{{ $g }}') ? 'true' : 'false'">
-                        @else
-                            {{-- ⓘ কোম্পানির উপায়ে এই ধরন নেই — সেটিংসে যোগ করলে আপনা থেকে চালু --}}
-                            <button type="button" aria-disabled="true" title="{{ __('sales::counter.tender_none') }}">
-                        @endif
-                            <x-ui.icon :name="$icon" :size="18" />
-                            @if ($g === 'mfs')
-                                <span class="pos-t2"><b>MFS</b><small>{{ __('sales::counter.tender_mfs_sub') }}</small></span>
-                            @else
-                                {{ __('sales::counter.tender_'.$g) }}
-                            @endif
-                        </button>
-                    @endforeach
-                    <button type="button" @click="chooseGroup('credit')" :aria-pressed="isGroup('credit') ? 'true' : 'false'">
-                        <x-ui.icon name="book" :size="18" /> {{ __('sales::counter.tender_credit') }}
-                    </button>
-                    {{-- ⓘ EMI — ব্যাংক কিস্তির হিসাব এখনো নেই; বদল/পুরনো কেনার মতো "শীঘ্রই" (কোঅর্ডিনেটর, ১১ ডিসেম্বর ২০২৬) --}}
-                    <button type="button" aria-disabled="true" title="{{ __('sales::counter.mode_soon') }}">
-                        <x-ui.icon name="emi" :size="18" /> EMI
-                    </button>
-                </div>
-                {{-- ⭐ MFS/ব্যাংক/কার্ডে একাধিক উপায় থাকলে — কোনটা (বিকাশ · নগদ · রকেট …), বোতাম চাপার পরে --}}
-                <div class="pos-prov" role="group" aria-label="{{ __('sales::counter.tender_which') }}" x-show="providers.length > 1" x-cloak>
-                    <template x-for="m in providers" :key="m.id">
-                        <button type="button" @click="useTender(m.id)" :aria-pressed="isTender(m.id) ? 'true' : 'false'" x-text="m.label"></button>
-                    </template>
-                </div>
-
-                {{-- একটা উপায় বাছলে পুরো টাকা ঐ ভাগে; লেনদেন-নম্বর লাগলে ঘরটা আসে --}}
-                <template x-for="(part, p) in payments" :key="p">
-                    <div class="pos-part">
-                        <input type="hidden" :name="'payments[' + p + '][payment_method_id]'" :value="part.method_id">
-                        <input type="hidden" :name="'payments[' + p + '][amount]'" :value="part.amount">
-                        <input type="text" x-show="needsReference(part)" x-model="part.reference" :name="'payments[' + p + '][reference]'" autocomplete="off" spellcheck="false"
-                               placeholder="{{ __('sales::field.instrument_no') }}" aria-label="{{ __('sales::field.instrument_no') }}">
-                    </div>
-                </template>
-
-                <div class="pos-paid">
-                    <label for="paid">{{ __('sales::counter.paid') }}</label>
-                    <input id="paid" name="paid" type="number" step="0.01" min="0" inputmode="decimal" x-model="paid" x-ref="paid" autocomplete="off"
-                           @keydown.enter.prevent="pay()" class="tabular-nums">
-                    <p class="pos-change tabular-nums" x-show="change > 0" x-cloak>
-                        <span>{{ __('sales::counter.change') }}</span><b x-text="'৳' + money(change)"></b>
-                    </p>
-                </div>
-
-                @if ($awaitingApproval)
-                    <div class="pos-approve">
-                        <p>{{ __('sales::message.pos_needs_approval') }}</p>
-                        <input type="email" name="approver_email" autocomplete="off" spellcheck="false" value="{{ old('approver_email') }}"
-                               placeholder="{{ __('sales::field.approver_email') }}" aria-label="{{ __('sales::field.approver_email') }}">
-                        <input type="password" name="approver_password" autocomplete="new-password"
-                               placeholder="{{ __('sales::field.approver_password') }}" aria-label="{{ __('sales::field.approver_password') }}">
-                    </div>
-                @endif
-
-                {{-- ⭐ রসিদের কথা — প্রতিটা IMEI/সিরিয়াল আর ওয়ারেন্টির শেষ তারিখ ছাপা হয় (কেবল নম্বর-রাখা পণ্য থাকলে) --}}
-                <p class="pos-note" x-show="hasTracked" x-cloak><x-ui.icon name="verified" :size="18" /><span>{{ __('sales::counter.receipt_note') }}</span></p>
-
-                {{-- ⛔ নম্বর বাকি থাকলে পরিশোধ বন্ধ — F9 পিস বাছার পর্দা খোলে --}}
-                <p id="pos-piece-lock" class="pos-alert" role="status" x-show="piecesMissing > 0" x-cloak>{{ __('sales::counter.piece_lock') }}</p>
-                <button type="submit" class="pos-paybtn tabular-nums" x-ref="checkout" data-opens-print
-                        data-print-waiting="{{ __('core.print.preparing') }}" :disabled="lines.length === 0" @click.prevent="pay()"
-                        :aria-describedby="piecesMissing > 0 ? 'pos-piece-lock' : null" :class="piecesMissing > 0 ? 'is-locked' : ''">
-                    <span>{{ __('sales::counter.pay') }}</span>
-                    <span><b x-text="'৳' + money(total)"></b><kbd>F9</kbd></span>
-                </button>
-                {{-- ⚠️ "বিল রাখুন" জমা-বোতাম "পরিশোধ"-এর **পরে** — ঘরে Enter চাপলে ব্রাউজার প্রথম জমা-বোতামটা চাপে, আগে থাকলে বিল নীরবে রাখা হয়ে যেত --}}
-                <button type="submit" formaction="{{ route('sales.pos.park', $stay) }}" x-ref="hold" class="sr-only" tabindex="-1">{{ __('sales::counter.k_hold') }}</button>
-                <p class="pos-today tabular-nums">{{ __('sales::counter.today') }}: ৳{{ Money::format($todaysTotal) }}</p>
-            </section>
+            @include('sales::pos.partials.pay-panel')
         </form>
 
         {{-- ── নিচে: চাবির সারি ── --}}
@@ -833,6 +692,7 @@
 
         {{-- Alt+I · পিস বাছুন — এই পণ্যের এই গুদামের পিস, পুরনোটা আগে (FIFO); বিক্রিযোগ্য নয় এমন পিস ধূসর (মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬) --}}
         <div x-show="pieceOpen" x-effect="panel($el, pieceOpen)" x-cloak class="pos-modal" @click.self="pieceOpen = false">
+            <template x-if="pieceOpen">
             <div class="pos-dialog pos-pieces" role="dialog" aria-modal="true" aria-labelledby="pos-piece-h">
                 <h2 id="pos-piece-h" x-text="@js(__('sales::counter.piece_title', ['product' => '__P__'])).replace('__P__', pieceLineNow ? pieceLineNow.name : '')"></h2>
                 <p class="pos-hint tabular-nums" x-text="pieceCountText"></p>
@@ -884,12 +744,14 @@
                 <button type="button" class="pos-kb is-pay" @click="donePieces()">{{ __('sales::counter.piece_done') }}<kbd>Enter</kbd></button>
                 <button type="button" class="pos-kb" @click="pieceOpen = false">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
             </div>
+            </template>
         </div>
 
         {{-- ⋮ → সম্পাদনা · ২খ (মালিকের ok করা নমুনা s2b, ১১ ডিসেম্বর ২০২৬): পিস ও IMEI · অন্য শাখার মজুদ · ওয়ারেন্টি · দাম বদল (অনুমোদন লাগে).
              ⓘ পিস বদল কার্টেই — বিল পাকা হলে "আগে → এখন" খাতায় ([[PosController]] piece_swaps); আগের পিস তখনো গুদামেই, কারণ নম্বর বেরোয় কেবল বিল পাকা হলে --}}
         <div x-show="editAt !== null" x-effect="panel($el, editAt !== null)" x-cloak class="pos-modal" @click.self="editAt = null"
              @keydown.enter="$event.target.tagName === 'BUTTON' ? null : saveEdit()">
+            <template x-if="editAt !== null">
             <div class="pos-dialog pos-pieces pos-edit" role="dialog" aria-modal="true" aria-labelledby="pos-edit-h">
                 <h2 id="pos-edit-h" x-text="editLine ? @js(__('sales::counter.edit_title', ['n' => '__N__', 'product' => '__P__'])).replace('__N__', editAt + 1).replace('__P__', editLine.name) : ''"></h2>
                 <div class="pos-tabs" role="tablist" aria-label="{{ __('sales::counter.edit_tabs') }}">
@@ -997,6 +859,7 @@
                     <button type="button" class="pos-kb" @click="editAt = null">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
                 </div>
             </div>
+            </template>
         </div>
 
         {{-- Del / ✕ · সারি বাতিলের কারণ --}}

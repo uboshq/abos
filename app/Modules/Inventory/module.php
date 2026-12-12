@@ -624,6 +624,9 @@ return [
          * ⓘ রোজ ০১ থেকে, কাগজের তারিখে; ছক নম্বর-ক্রমের পাতা থেকে বদলানো যায় ([[NumberSeriesProvisioner]], [[PurchaseLots]])।
          */
         'LOT' => 'inventory::doc.lot',
+
+        /* ⭐ ওয়ারেন্টি-দাবি — RMA-…, নিজের সিরিজ: গ্রাহক ও সার্ভিস সেন্টার কাগজটা নাম ধরে খোঁজেন (১২ ডিসেম্বর ২০২৬; [[RmaService]]) */
+        'RMA' => 'inventory::doc.rma',
     ],
 
     'drill_sources' => [

@@ -131,13 +131,17 @@ final class SerialNumberService
      *
      * ⓘ `in_qc` বা মেরামত-ফেরত `in_repair` থেকে `in_stock`। QC-তে গ্রেড নামতে পারে — নতুন গ্রেড দিলে সেটাই বসে। কে কবে
      *   পাস করলেন, পিসে আর অডিটে লেখা (`serial_qc_passed`)। ⛔ নাগালের বাইরের গুদামের পিস নেই বলে ধরা।
+     *
+     * ⭐ পুরনো যন্ত্রে নিজের দাম আর দোকানের ওয়ারেন্টির দিন বাধ্যতামূলক (কোঅর্ডিনেটর, POS তালিকার ৬, ১১ ডিসেম্বর ২০২৬):
+     *   একই মডেলের দুই পুরনো ফোন দুই দামে বিকোয়, তাই দাম পিসের; কাউন্টার ঐ দামেই বেচে ([[PosService]])। ⓘ ০ দিন মানে
+     *   দোকানের ওয়ারেন্টি নেই। মেরামত-ফেরত নতুন পিসে দাম লাগে না (পণ্যের দামেই বিকোয়)।
      */
-    public function passQc(SerialNumber $piece, ?int $gradeId = null, ?string $note = null): SerialNumber
+    public function passQc(SerialNumber $piece, ?int $gradeId = null, ?string $note = null, ?string $price = null, ?int $warrantyDays = null): SerialNumber
     {
         $this->assertReach($piece);
         $grade = $gradeId !== null ? $this->gradeOf($gradeId) : null;
 
-        return DB::transaction(function () use ($piece, $grade, $note) {
+        return DB::transaction(function () use ($piece, $grade, $note, $price, $warrantyDays) {
             $locked = SerialNumber::query()->whereKey($piece->id)->lockForUpdate()->firstOrFail();
 
             if (! in_array($locked->status, [SerialNumber::IN_QC, SerialNumber::IN_REPAIR], true)) {
@@ -146,11 +150,27 @@ final class SerialNumberService
                 ]);
             }
 
+            if ($locked->item_condition === SerialNumber::USED) {
+                if ($price === null || ! is_numeric($price) || bccomp($price, '0', 4) <= 0) {
+                    throw ValidationException::withMessages(['sale_price' => __('inventory::validation.used_price_needed')]);
+                }
+
+                if ($warrantyDays === null || $warrantyDays < 0 || $warrantyDays > 3650) {
+                    throw ValidationException::withMessages(['shop_warranty_days' => __('inventory::validation.used_warranty_days')]);
+                }
+
+                if ($grade === null && $locked->grade_id === null) {
+                    throw ValidationException::withMessages(['grade_id' => __('inventory::validation.grade_needed')]);
+                }
+            }
+
             $locked->update([
                 'status' => SerialNumber::IN_STOCK,
                 'grade_id' => $grade?->id ?? $locked->grade_id,
                 'qc_passed_at' => now(),
                 'qc_passed_by' => auth()->id(),
+                'sale_price' => $price ?? $locked->sale_price,
+                'shop_warranty_days' => $warrantyDays ?? $locked->shop_warranty_days,
             ]);
             app(\App\Core\Engines\Audit\AuditEngine::class)->recordAction($locked, 'serial_qc_passed', $note);
 
@@ -305,6 +325,26 @@ final class SerialNumberService
                     ]);
                 }
 
+                /*
+                 * ⭐ পুরনো যন্ত্রে দোকানের ওয়ারেন্টি — দিনে, QC-তে বসানো ([[passQc()]]); বিলের মাস এখানে খাটে না
+                 *   (কোম্পানির ওয়ারেন্টি পুরনো যন্ত্রে থাকে না)। ০ দিন = ওয়ারেন্টি নেই, তারিখ দুইটাই খালি।
+                 */
+                $until = null;
+
+                /*
+                 * ⭐ নতুন মালে: কাউন্টারে লেখা মাস আগে; না লিখলে পণ্যের ওয়ারেন্টি-দিন (POS warranty/RMA, ১২ ডিসেম্বর ২০২৬) —
+                 *   ⛔ আগে মাস না লিখলে ওয়ারেন্টিই বসত না, আর দাবির দিনে ফোনটা "ওয়ারেন্টি নেই" দেখাত।
+                 */
+                $productDays = $piece->item_condition === SerialNumber::USED ? null : $piece->product?->warranty_days;
+
+                if ($piece->item_condition === SerialNumber::USED && $piece->shop_warranty_days !== null) {
+                    $until = $piece->shop_warranty_days > 0 ? $issuedOn->copy()->addDays($piece->shop_warranty_days) : null;
+                } elseif ($months > 0) {
+                    $until = $issuedOn->copy()->addMonths($months);
+                } elseif ($productDays !== null && $productDays > 0) {
+                    $until = $issuedOn->copy()->addDays($productDays);
+                }
+
                 $piece->update([
                     'status' => SerialNumber::SOLD,
                     'out_source_type' => $data['source_type'] ?? null,
@@ -317,10 +357,8 @@ final class SerialNumberService
                      * দুইটাই খালি থাকে। ⛔ শূন্য মাসের একটা তারিখ বসালে
                      * ওটা *"আজই শেষ"* বলত, যা মিথ্যা।
                      */
-                    'warranty_from' => $months > 0 ? $issuedOn->toDateString() : null,
-                    'warranty_to' => $months > 0
-                        ? $issuedOn->copy()->addMonths($months)->toDateString()
-                        : null,
+                    'warranty_from' => $until ? $issuedOn->toDateString() : null,
+                    'warranty_to' => $until ? $until->toDateString() : null,
                 ]);
 
                 $out[] = $piece->fresh();
@@ -376,6 +414,32 @@ final class SerialNumberService
 
             $locked->update(['status' => SerialNumber::IN_STOCK]);
             app(\App\Core\Engines\Audit\AuditEngine::class)->recordAction($locked, 'serial_back_to_stock', $note);
+
+            return $locked->fresh();
+        });
+    }
+
+    /**
+     * ⭐ ফেরত পিস QC-তে — `returned` থেকে `in_qc` (কোঅর্ডিনেটর, POS তালিকার ৭, ১১ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ খোলা বাক্স বা দাগ-লাগা ফোন নতুনের তাকে নয়: QC-তে যায়, পাস হলে গ্রেড, নিজের দাম আর দোকানের ওয়ারেন্টি নিয়ে
+     *   পুরনো যন্ত্র হিসেবে বিক্রির তালিকায় ([[passQc()]])। ⛔ QC পাসের আগে বেচা যায় না ([[issue()]])। অডিটে `serial_returned_to_qc`।
+     */
+    public function returnedToQc(SerialNumber $piece, ?string $note = null): SerialNumber
+    {
+        $this->assertReach($piece);
+
+        return DB::transaction(function () use ($piece, $note) {
+            $locked = SerialNumber::query()->whereKey($piece->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== SerialNumber::RETURNED) {
+                throw ValidationException::withMessages([
+                    'serial' => __('inventory::validation.serial_not_returned', ['no' => $locked->serial_no]),
+                ]);
+            }
+
+            $locked->update(['status' => SerialNumber::IN_QC, 'item_condition' => SerialNumber::USED]);
+            app(\App\Core\Engines\Audit\AuditEngine::class)->recordAction($locked, 'serial_returned_to_qc', $note);
 
             return $locked->fresh();
         });

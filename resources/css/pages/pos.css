@@ -349,6 +349,8 @@
 /* ১খ · পণ্যের পপআপ — বিলের উপরে, বারকোডের ঘরের নিচ থেকে কলামের শেষ পর্যন্ত */
 [data-pos-sale] .pos-pop { position: absolute; top: 66px; inset-inline: 0; bottom: 0; z-index: 12; display: flex; flex-direction: column; overflow: hidden;
     background: var(--color-surface-card); border: 1px solid var(--color-border-strong); border-radius: 16px; box-shadow: 0 24px 60px rgb(15 23 42 / .28); }
+/* ⓘ x-if-এর মোড়ক (১২ ডিসেম্বর ২০২৬) — নিজে কোনো বাক্স নয়, ভেতরের ঘরগুলো আগের মতোই .pos-pop-এর flex-এ সাজে */
+[data-pos-sale] .pos-popin { display: contents; }
 [data-pos-sale] .pos-pop .pos-cats { padding: 12px 14px; border-bottom: 1px solid var(--color-border); align-items: center; }
 [data-pos-sale] .pos-tools { margin-inline-start: auto; display: flex; gap: 6px; flex: none; }
 [data-pos-sale] .pos-fbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; border: 1.5px solid var(--color-border-strong); background: var(--color-surface-card);
