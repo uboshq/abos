@@ -20,6 +20,7 @@ use App\Modules\MasterData\Models\TransferMode;
 use App\Modules\Sales\Models\CardCharge;
 use App\Modules\Sales\Models\CardTerminal;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Services\CounterPins;
 use App\Modules\Sales\Support\CardTerminalDrivers;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,6 +40,7 @@ use Tests\TestCase;
  * - `spend()` না ডাকলে — একই অনুমোদন দুই বিলে চলে।
  * - CARD-পথে চার্জের দাবি তুলে দিলে — মেশিন ছাড়া কার্ডের টাকা বিলে ওঠে।
  * - হাতে লেখার সময়-পাহারা তুলে দিলে — জোড়া মেশিনে সাথে সাথে হাতে নম্বর বসে।
+ * - ম্যানেজারের PIN-এর পাহারা তুলে দিলে — একজন ক্যাশিয়ারই চুপ মেশিনে "কার্ডে পেয়েছি" লিখে দেন।
  */
 final class TheCardMachineIsToldTheAmountTest extends TestCase
 {
@@ -66,6 +68,10 @@ final class TheCardMachineIsToldTheAmountTest extends TestCase
 
     private CardTerminal $handMachine;
 
+    private User $owner;
+
+    private User $manager;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -73,7 +79,16 @@ final class TheCardMachineIsToldTheAmountTest extends TestCase
 
         $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
-        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+
+        // ⓘ জোড়া মেশিন চুপ থাকলে হাতে লেখায় ম্যানেজারের PIN (Nexus CO, ১২ ডিসেম্বর ২০২৬)
+        $this->manager = User::factory()->create(['name' => 'Floor Manager', 'current_company_id' => $this->company->id]);
+        $this->manager->companies()->attach($this->company->id, ['is_active' => true]);
+        foreach ([$this->owner, $this->manager] as $user) {
+            $this->actingAs($user);
+            app(CounterPins::class)->set($user, '2580');
+        }
+        $this->actingAs($this->owner);
 
         app(StandardChart::class)->install();
         app(CashTillService::class)->ensurePrimaryTill();
@@ -196,24 +211,38 @@ final class TheCardMachineIsToldTheAmountTest extends TestCase
         $this->assertSame(CardCharge::APPROVED, $charge->fresh()->status);
     }
 
-    /** ⛔ জোড়া মেশিনে হাতে নম্বর কেবল মেশিন চুপ থাকলে; হাতে-লেখার মেশিনে সাথে সাথে */
-    public function test_a_code_by_hand_waits_for_a_silent_machine(): void
+    /**
+     * ⛔ জোড়া মেশিনে হাতে নম্বর কেবল মেশিন চুপ থাকলে, আর তখনও আরেকজনের (ম্যানেজারের) PIN-এ — খাতায় কে লিখলেন, কে অনুমোদন দিলেন।
+     * ⓘ জোড়া-ছাড়া মেশিনে ক্যাশিয়ার নিজেই, সাথে সাথে (আজকের TrxID-এর মতো)।
+     */
+    public function test_a_code_by_hand_waits_for_a_silent_machine_and_a_managers_pin(): void
     {
         $charge = $this->startCharge('1500', 'POS-1-3311');
+        $slip = ['approval_code' => '482913', 'card_last4' => '4417', 'approver_id' => $this->manager->id, 'approver_pin' => '2580'];
 
-        $this->postJson(route('sales.pos.card_charge.by_hand', $charge->public_id), ['approval_code' => '482913', 'card_last4' => '4417'])
-            ->assertStatus(422)
+        $this->byHand($charge, $slip)->assertStatus(422)
             ->assertJsonPath('errors.approval_code.0', __('sales::card_machine.by_hand_too_soon', ['seconds' => CardTerminalDrivers::SILENT_SECONDS]));
-        $this->assertSame(CardCharge::SENT, $charge->fresh()->status);
 
         $this->travel(CardTerminalDrivers::SILENT_SECONDS + 1)->seconds();
 
-        $this->postJson(route('sales.pos.card_charge.by_hand', $charge->public_id), ['approval_code' => '482913', 'card_last4' => '4417'])
-            ->assertOk()->assertJsonPath('data.status', CardCharge::APPROVED)->assertJsonPath('data.by_hand', true);
+        $this->byHand($charge, ['approver_id' => null] + $slip)->assertStatus(422)
+            ->assertJsonPath('errors.approver_id.0', __('sales::card_machine.by_hand_needs_manager'));
+        $this->byHand($charge, ['approver_id' => $this->owner->id] + $slip)->assertStatus(422)
+            ->assertJsonPath('errors.approver_id.0', __('sales::card_machine.approver_is_you'));
+        $this->byHand($charge, ['approver_pin' => '0000'] + $slip)->assertStatus(422)->assertJsonValidationErrors('approver_pin');
+        $this->assertSame(CardCharge::SENT, $charge->fresh()->status);
+
+        $this->byHand($charge, $slip)->assertOk()
+            ->assertJsonPath('data.status', CardCharge::APPROVED)->assertJsonPath('data.by_hand', true);
+
+        $charge->refresh();
+        $this->assertSame($this->owner->id, (int) $charge->typed_by);
+        $this->assertSame($this->manager->id, (int) $charge->decided_by);
 
         $byHand = $this->startCharge('900', 'POS-1-3312', $this->handMachine);
-        $this->postJson(route('sales.pos.card_charge.by_hand', $byHand->public_id), ['approval_code' => 'a1b2c3', 'card_last4' => '0042'])
-            ->assertOk()->assertJsonPath('data.approval_code', 'A1B2C3');
+        $this->byHand($byHand, ['approval_code' => 'a1b2c3', 'card_last4' => '0042'])
+            ->assertOk()->assertJsonPath('data.approval_code', 'A1B2C3')->assertJsonPath('data.needs_manager', false);
+        $this->assertSame($this->owner->id, (int) $byHand->fresh()->decided_by);
     }
 
     /** ⛔ একটা মেশিনে একসাথে একটাই — চুপ হয়ে যাওয়া পুরনোটা আপনিই বাতিল */
@@ -296,6 +325,12 @@ final class TheCardMachineIsToldTheAmountTest extends TestCase
         ])->assertCreated()->json('data.id');
 
         return CardCharge::query()->findOrFail($id);
+    }
+
+    /** @param  array<string, mixed>  $slip */
+    private function byHand(CardCharge $charge, array $slip): TestResponse
+    {
+        return $this->postJson(route('sales.pos.card_charge.by_hand', $charge->public_id), $slip);
     }
 
     private function declinedCharge(): CardCharge

@@ -48,6 +48,8 @@ return new class extends Migration
             $table->string('rrn', 20)->nullable();
             $table->boolean('by_hand')->default(false);
             $table->foreignId('requested_by')->nullable()->constrained('users')->nullOnDelete();
+            // ⓘ হাতে লেখা হলে: কে লিখলেন, আর জোড়া মেশিনে কে অনুমোদন দিলেন (ম্যানেজারের PIN)
+            $table->foreignId('typed_by')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('decided_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('decided_at')->nullable();
             $table->foreignId('voucher_id')->nullable()->constrained('vouchers')->nullOnDelete();

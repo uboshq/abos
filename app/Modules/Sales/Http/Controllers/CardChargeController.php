@@ -50,9 +50,15 @@ class CardChargeController extends Controller implements HasMiddleware
         $data = $request->validate([
             'approval_code' => ['required', 'string', 'max:12'],
             'card_last4' => ['required', 'string', 'max:4'],
+            // ⓘ জোড়া মেশিন চুপ থাকলে ম্যানেজারের PIN ([[CardChargeService::byHand()]])
+            'approver_id' => ['nullable', 'integer'],
+            'approver_pin' => ['nullable', 'string', 'max:12'],
         ]);
 
-        $done = $this->cards->byHand($this->find($charge), $data['approval_code'], $data['card_last4'], (int) $request->user()->id);
+        $done = $this->cards->byHand(
+            $this->find($charge), $data['approval_code'], $data['card_last4'], (int) $request->user()->id,
+            isset($data['approver_id']) ? (int) $data['approver_id'] : null, $data['approver_pin'] ?? null,
+        );
 
         return response()->json(['data' => $this->facts($done)]);
     }
@@ -81,6 +87,7 @@ class CardChargeController extends Controller implements HasMiddleware
             'approval_code' => $charge->approval_code,
             'card_last4' => $charge->card_last4,
             'by_hand' => (bool) $charge->by_hand,
+            'needs_manager' => $charge->terminal?->driver !== CardTerminalDrivers::MANUAL,
             'by_hand_allowed' => $charge->status === CardCharge::SENT
                 && app(CardTerminalDrivers::class)->for((string) $charge->terminal?->driver)->allowsByHand($charge),
         ];
