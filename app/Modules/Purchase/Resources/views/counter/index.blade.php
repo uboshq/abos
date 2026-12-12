@@ -1,62 +1,71 @@
 {{--
-    ⭐ রিটেইল ক্রয় কাউন্টার — মালিকের ok করা নমুনার পর্দা ২ (১২ ডিসেম্বর ২০২৬, "ওকে, শুরু করো কাজ";
-    `মালিকের-ফাইল/রিটেইল-ম্যানেজমেন্ট-নমুনা-১২-ডিসেম্বর/নমুনা.html` #s2)।
-    ⓘ বাঁয়ে সাপ্লায়ার · বড় স্ক্যান (তিন ধরন) · সারি আর IMEI-র ড্রয়ার; ডানে "নিশ্চিত করার আগে", মোট, নগদ/আংশিক/বাকি; নিচে চাবির সারি।
+    ⭐ রিটেইল ক্রয় কাউন্টার v2 — মালিকের "ওকে" দেওয়া নমুনা পর্দা 2, 2খ, 2গ (12 Dec 2026;
+    `মালিকের-ফাইল/রিটেইল-ম্যানেজমেন্ট-নমুনা-১২-ডিসেম্বর/নমুনা.html` #s2 #s2b #s2c)।
+    ⓘ সারি মডেলপ্রতি একটা, নিচে রঙের ফিতা (রং = নিজের পণ্য, [[ProductVariants]]); IMEI পপআপ রং ধরে, পাতায় পাতায়; ছবি রং ধরে।
+    ⓘ পাতার মাথায় ভাগের ট্যাব নেই — বাঁয়ের মেনুর ভিতরের মেনুতে (পারচেজ › ক্রয় কাউন্টার)।
     ⛔ নিজের নিশ্চিত-করার কোড নেই: ফর্ম যায় `purchase.direct.store`-এ, আগে সারাংশ `purchase.direct.overview` ([[DirectPurchaseController::counter()]])।
 --}}
 @php
+    use App\Modules\Inventory\Models\Product;
+    use App\Modules\Inventory\Services\ProductGallery;
     use Illuminate\Support\Facades\Route;
 
     $t = fn (string $k, array $r = []) => __('purchase::counter.'.$k, $r);
     $done = session('counter_done');
-    // ⓘ খসড়া কেবল এই কম্পিউটারে — চাবিতে কোম্পানি · শাখা · মানুষ, তাই অন্য শাখা বা অন্য মানুষের হাতে যায় না (এক পক্ষ, শাখাভেদে আলাদা)
+    // ⓘ খসড়া কেবল এই কম্পিউটারে — চাবিতে কোম্পানি · শাখা · মানুষ, তাই অন্য শাখা বা অন্য মানুষের হাতে যায় না
     $draftKey = 'abos.pcounter.'.\App\Core\Support\CompanyContext::id().'.'.(\App\Core\Support\CompanyContext::branchId() ?? 0).'.'.auth()->id();
-    $tabs = [
-        ['pos.purchase', 'tab_counter'], ['purchase.bill.index', 'tab_list'], ['purchase.order.index', 'tab_order'], ['purchase.return.index', 'tab_return'],
-    ];
     $newProduct = Route::has('inventory.product.create') ? route('inventory.product.create') : null;
     $fromPo = Route::has('purchase.order.index') ? route('purchase.order.index') : null;
+    $labels = Route::has('inventory.label.index') ? route('inventory.label.index') : null;
+    $canEdit = auth()->user()?->can('create', Product::class) ?? false;
+    $supplierInfo = $suppliers->mapWithKeys(fn ($s) => [(string) $s->id => ['phone' => (string) ($s->phone ?? ''), 'code' => (string) $s->code, 'short' => mb_substr((string) $s->name(), 0, 2)]]);
+    $id = '__ID__';
 @endphp
 
 <x-layouts.app :menu="$menu">
-    <x-slot:title>{{ $t('tab_counter') }}</x-slot:title>
+    <x-slot:title>{{ $t('title') }}</x-slot:title>
     <x-page-css name="purchase-counter" />
 
     <div data-pcounter
          x-data="purchaseCounter({
              catalogue: @js($products),
              extras: @js($extras),
+             packs: @js($packs),
              needsSignature: @js($priceNeedsSignature),
+             canEdit: @js($canEdit),
              draftKey: @js($draftKey),
-             defaults: { supplierId: @js((string) old('supplier_id', '')), warehouseId: @js((string) ($warehouse?->id ?? '')), done: @js($done !== null) },
-             urls: { piece: @js(route('pos.purchase.piece')), csrf: @js(csrf_token()) },
+             defaults: { supplierId: @js((string) old('supplier_id', '')), warehouseId: @js((string) ($warehouse?->id ?? '')), today: @js(now()->toDateString()), done: @js($done !== null) },
+             urls: {
+                 piece: @js(route('pos.purchase.piece')), csrf: @js(csrf_token()),
+                 colourStore: @js(route('inventory.product.colours.store', $id)),
+                 photos: @js(route('inventory.product.photos', $id)),
+                 photoStore: @js(route('inventory.product.photos.store', $id)),
+                 photoMain: @js(route('inventory.product.photos.main', [$id, '__A__'])),
+                 photoRemove: @js(route('inventory.product.photos.destroy', [$id, '__A__'])),
+             },
              texts: {
                  notFound: @js($t('not_found')), pickPhoneFirst: @js($t('pick_phone_first')), dupInPaper: @js($t('dup_in_paper')),
-                 imeiBad: @js($t('imei_bad')), checkFailed: @js($t('check_failed')), notNeeded: @js($t('not_needed')),
+                 imeiBad: @js($t('imei_bad')), checkFailed: @js($t('check_failed')), notNeeded: @js($t('not_needed')), notNeededShort: @js($t('not_needed_short')),
                  piecesLeft: @js($t('pieces_left')), piecesDone: @js($t('pieces_done')), clearConfirm: @js($t('clear_confirm')),
+                 colourPieces: @js($t('colour_pieces')), pickColour: @js($t('pick_colour')), chkColour: @js($t('chk_colour')),
+                 colourNow: @js($t('colour_now')), bulkAdded: @js($t('bulk_added')), csvOnly: @js($t('csv_only')), photoRemoveConfirm: @js($t('photo_remove_confirm')),
                  chkSupplier: @js($t('chk_supplier')), chkPrices: @js($t('chk_prices')), chkPieces: @js($t('chk_pieces')),
                  chkMoney: @js($t('chk_money')), chkPrice: @js($t('chk_price')), chkPriceSign: @js($t('chk_price_sign')),
              },
          })"
          @keydown.window.f2.prevent="$refs.scan.focus()"
-         @keydown.window.f4.prevent="setMode('piece')"
+         @keydown.window.f4.prevent="current && openPieces(current)"
          @keydown.window.f9.prevent="save()"
+         @keydown.window.f10.prevent="current && openPhotos(current)"
          @keydown.window.f12.prevent="go()"
          @keydown.window.escape="clearAll()">
 
         <div class="pc-ph">
             <h1>{{ $t('title') }}</h1>
-            <nav class="pc-seg" aria-label="{{ $t('title') }}">
-                @foreach ($tabs as [$route, $label])
-                    @if (Route::has($route))
-                        <a href="{{ route($route) }}" @if ($route === 'pos.purchase') aria-current="page" @endif>{{ $t($label) }}</a>
-                    @endif
-                @endforeach
-            </nav>
-            <span class="pc-sp"></span>
             <span class="pc-tag pc-t-a" role="status" x-text="savedAt ? @js($t('draft_saved', ['time' => '__T__'])).replace('__T__', savedAt) : @js($t('draft_here'))">{{ $t('draft_here') }}</span>
+            <span class="pc-sp"></span>
             @if ($fromPo)
-                <a class="pc-btn" href="{{ $fromPo }}">{{ $t('from_po') }}</a>
+                <a class="pc-btn" href="{{ $fromPo }}">{{ $t('from_po') }} <kbd class="pc-kbd">F7</kbd></a>
             @endif
         </div>
 
@@ -86,21 +95,52 @@
             <input type="hidden" name="unload_mode" :value="unloadMode">
             <input type="hidden" name="bill_discount_mode" value="amount">
 
+            {{-- ⓘ বিলের লাইন — রং-প্রতি একটা; পিস রং ধরে ([[purchase-counter.js]] postLines) --}}
+            <template x-for="(r, i) in postLines" :key="r.k">
+                <span hidden>
+                    <input type="hidden" :name="`lines[${i}][product_id]`" :value="r.c.id">
+                    <input type="hidden" :name="`lines[${i}][unit_id]`" :value="r.l.unitId" :disabled="!r.l.unitId">
+                    <input type="hidden" :name="`lines[${i}][qty]`" :value="r.c.qty">
+                    <input type="hidden" :name="`lines[${i}][rate]`" :value="r.l.rate">
+                    <input type="hidden" :name="`lines[${i}][sales_price]`" :value="r.l.sales">
+                    <input type="hidden" :name="`lines[${i}][mrp]`" :value="r.l.mrp">
+                    <template x-if="r.l.track"><input type="hidden" :name="`lines[${i}][serial_kind]`" :value="r.l.kind"></template>
+                    <template x-for="(p, j) in r.pieces" :key="p.no">
+                        <span>
+                            <input type="hidden" :name="`lines[${i}][serials][${j}][no]`" :value="p.no">
+                            <input type="hidden" :name="`lines[${i}][serials][${j}][no2]`" :value="p.no2" :disabled="!p.no2">
+                        </span>
+                    </template>
+                </span>
+            </template>
+
             <div class="pc-lcol">
                 <section class="pc-card pc-suphead">
                     <div>
                         <label for="pc-supplier">{{ $t('supplier') }}</label>
-                        <select id="pc-supplier" name="supplier_id" x-model="supplierId" required>
-                            <option value="">{{ $t('pick_supplier') }}</option>
-                            @foreach ($suppliers as $s)
-                                <option value="{{ $s->id }}">{{ $s->name() }} · {{ $s->code }}</option>
-                            @endforeach
-                        </select>
+                        <div class="pc-v">
+                            <span class="pc-sav" aria-hidden="true" x-text="(@js($supplierInfo)[supplierId] || {}).short || '—'"></span>
+                            <select id="pc-supplier" name="supplier_id" x-model="supplierId" required>
+                                <option value="">{{ $t('pick_supplier') }}</option>
+                                @foreach ($suppliers as $s)
+                                    <option value="{{ $s->id }}">{{ $s->name() }} · {{ $s->code }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="pc-s pc-num" x-show="(@js($supplierInfo)[supplierId] || {}).phone"
+                             x-text="@js($t('supplier_phone')) + ' ' + (@js($supplierInfo)[supplierId] || {}).phone"></div>
                     </div>
                     <div>
                         <label for="pc-bill">{{ $t('supplier_bill') }}</label>
                         <input id="pc-bill" name="supplier_bill_no" x-model="supplierBillNo" maxlength="64" autocomplete="off" class="pc-num">
-                        <div class="pc-s">{{ \App\Core\Support\DateFormat::format(now()) }}</div>
+                        <div class="pc-pair" style="margin-top: 4px">
+                            <label class="sr-only" for="pc-date">{{ $t('bill_date') }}</label>
+                            <input id="pc-date" type="date" name="trx_date" x-model="trxDate" max="{{ now()->toDateString() }}" title="{{ $t('bill_date') }}" style="font-weight: 500; font-size: 13px; min-height: 30px">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="pc-recv">{{ $t('received_on') }}</label>
+                        <input id="pc-recv" type="date" name="received_on" x-model="receivedOn" max="{{ now()->toDateString() }}">
                     </div>
                     <div>
                         <label for="pc-wh">{{ $t('warehouse') }}</label>
@@ -109,10 +149,7 @@
                                 <option value="{{ $w->id }}">{{ $w->name() }}</option>
                             @endforeach
                         </select>
-                    </div>
-                    <div>
-                        <label>{{ $t('unloading') }}</label>
-                        <div class="pc-s" style="font-weight: 700; color: var(--color-ink); font-size: 15px">{{ $t('unload_supplier') }}</div>
+                        <div class="pc-s">{{ $t('unloading') }} · {{ $t('unload_supplier') }}</div>
                     </div>
                 </section>
 
@@ -129,6 +166,9 @@
                         </span>
                         <kbd class="pc-kbd">F2</kbd>
                     </label>
+                    <div class="pc-scanhelp">
+                        <span>{!! $t('scan_help_box') !!}</span><span>{!! $t('scan_help_carton') !!}</span><span>{!! $t('scan_help_piece') !!}</span>
+                    </div>
                     <p class="pc-miss" role="alert" x-show="miss" x-text="miss" style="margin-top: 6px"></p>
                     <ul class="pc-picks pc-card" x-show="picks.length" style="margin-top: 6px">
                         <template x-for="p in picks" :key="p.id">
@@ -144,13 +184,12 @@
                                 <th scope="col" style="width: 28px">#</th>
                                 <th scope="col">{{ $t('col_product') }}</th>
                                 <th scope="col" class="pc-r">{{ $t('col_qty') }}</th>
-                                <th scope="col">{{ $t('col_pieces') }}</th>
                                 <th scope="col" class="pc-r">{{ $t('col_rate') }}</th>
                                 <th scope="col" class="pc-r">{{ $t('col_sales') }}</th>
                                 <th scope="col" class="pc-r">{{ $t('col_mrp') }}</th>
                                 <th scope="col" class="pc-r">{{ $t('col_margin') }}</th>
                                 <th scope="col" class="pc-r">{{ $t('col_total') }}</th>
-                                <th scope="col"><span class="sr-only">{{ $t('remove') }}</span></th>
+                                <th scope="col" style="width: 40px"><span class="sr-only">{{ $t('menu') }}</span></th>
                             </tr>
                         </thead>
                         <template x-for="(l, i) in lines" :key="l.key">
@@ -159,64 +198,73 @@
                                     <td x-text="i + 1"></td>
                                     <td>
                                         <div class="pc-pn">
-                                            <span class="pc-pimg" aria-hidden="true" x-text="(l.name || '?').slice(0, 2).toUpperCase()"></span>
+                                            <button type="button" class="pc-phb" :class="photos(l) === 0 && 'is-add'" @click.stop="openPhotos(l)"
+                                                    :aria-label="@js($t('photos')) + ' — ' + l.name">
+                                                <x-ui.icon name="eye" :size="17" />
+                                                <b x-text="photos(l) || '+'"></b>
+                                            </button>
                                             <span>
                                                 <b><span x-text="l.name"></span>
+                                                    <span class="pc-tag pc-t-b" x-show="Object.keys(l.cartons || {}).length">{{ $t('carton_tag') }}</span>
                                                     <span class="pc-tag pc-t-a" x-show="priceChanged(l)" x-text="needsSignature ? @js($t('price_change_sign')) : @js($t('price_change'))"></span></b>
-                                                <small><span x-text="l.barcode || l.code"></span>
+                                                <small><span x-text="l.code"></span>
                                                     <span x-show="priceChanged(l)" x-text="' · ' + @js($t('old_sales', ['amount' => '__A__'])).replace('__A__', money(Math.round(Number(l.oldSales) * 100)))"></span></small>
                                             </span>
                                         </div>
-                                        <input type="hidden" :name="`lines[${i}][product_id]`" :value="l.id">
-                                        <input type="hidden" :name="`lines[${i}][unit_id]`" :value="l.unitId" :disabled="!l.unitId">
-                                        <template x-if="l.track">
-                                            <input type="hidden" :name="`lines[${i}][serial_kind]`" :value="l.kind">
-                                        </template>
-                                        <template x-for="(p, j) in goodPieces(l)" :key="p.no">
-                                            <input type="hidden" :name="`lines[${i}][serials][${j}][no]`" :value="p.no">
-                                        </template>
                                     </td>
-                                    <td class="pc-r">
-                                        <span class="pc-step">
-                                            <button type="button" @click.stop="bump(l, -1)" aria-label="{{ $t('less') }}">−</button>
-                                            <input type="text" inputmode="numeric" :name="`lines[${i}][qty]`" x-model="l.qty" aria-label="{{ $t('col_qty') }}">
-                                            <button type="button" @click.stop="bump(l, 1)" aria-label="{{ $t('more') }}">+</button>
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <button type="button" class="pc-ser" :class="pieceTone(l)" x-show="l.track" @click.stop="sel = l.key; setMode('piece')" x-text="pieceTag(l)"></button>
-                                        <span class="pc-muted" x-show="!l.track" x-text="pieceTag(l)"></span>
-                                    </td>
-                                    <td class="pc-r"><input class="pc-inp" inputmode="decimal" :name="`lines[${i}][rate]`" x-model="l.rate" aria-label="{{ $t('col_rate') }}"></td>
-                                    <td class="pc-r"><input class="pc-inp" :class="priceChanged(l) && 'is-warn'" inputmode="decimal" :name="`lines[${i}][sales_price]`" x-model="l.sales" aria-label="{{ $t('col_sales') }}"></td>
-                                    <td class="pc-r"><input class="pc-inp" inputmode="decimal" :name="`lines[${i}][mrp]`" x-model="l.mrp" aria-label="{{ $t('col_mrp') }}"></td>
+                                    <td class="pc-r"><b x-text="qty(l)"></b></td>
+                                    <td class="pc-r"><input class="pc-inp" inputmode="decimal" x-model="l.rate" aria-label="{{ $t('col_rate') }}"></td>
+                                    <td class="pc-r"><input class="pc-inp" :class="priceChanged(l) && 'is-warn'" inputmode="decimal" x-model="l.sales" aria-label="{{ $t('col_sales') }}"></td>
+                                    <td class="pc-r"><input class="pc-inp" inputmode="decimal" x-model="l.mrp" aria-label="{{ $t('col_mrp') }}"></td>
                                     <td class="pc-r"><span class="pc-mg" :class="margin(l) === null ? '' : (margin(l) >= 0 ? 'is-up' : 'is-down')" x-text="margin(l) === null ? '—' : margin(l) + '%'"></span></td>
                                     <td class="pc-r"><b x-text="money(lineTotal(l))"></b></td>
-                                    <td><button type="button" class="pc-del" @click.stop="remove(l)" aria-label="{{ $t('remove') }}"><x-ui.icon name="trash" :size="16" /></button></td>
-                                </tr>
-                                <tr x-show="l.track && sel === l.key">
-                                    <td colspan="10" style="padding: 0">
-                                        <div class="pc-drawer">
-                                            <h2>
-                                                <span x-text="@js($t('drawer', ['name' => '__N__'])).replace('__N__', l.name)"></span>
-                                                <span class="pc-modes" role="group">
-                                                    <button type="button" :aria-pressed="l.kind === 'imei'" @click="l.kind = 'imei'">{{ $t('kind_imei') }}</button>
-                                                    <button type="button" :aria-pressed="l.kind === 'serial'" @click="l.kind = 'serial'">{{ $t('kind_serial') }}</button>
-                                                </span>
-                                                <span class="pc-muted" style="font-weight: 500">· {{ $t('drawer_hint') }}</span>
-                                            </h2>
-                                            <ul class="pc-chips pc-num">
-                                                <template x-for="(p, j) in l.pieces" :key="p.no + j">
-                                                    <li class="pc-chip" :class="{ 'is-ok': p.state === 'ok', 'is-bad': p.state === 'bad' }" :title="p.msg">
-                                                        <span x-text="p.state === 'ok' ? '✓' : (p.state === 'bad' ? '✗' : '…')" aria-hidden="true"></span>
-                                                        <span x-text="p.no"></span>
-                                                        <span x-show="p.msg" x-text="'· ' + p.msg"></span>
-                                                        <button type="button" @click="dropPiece(l, j)" aria-label="{{ $t('piece_remove') }}">×</button>
-                                                    </li>
-                                                </template>
-                                                <li class="pc-chip is-empty" x-show="goodPieces(l).length < Number(l.qty)"
-                                                    x-text="pieceTag(l)"></li>
+                                    <td>
+                                        <div class="pc-menuwrap" @click.outside="menuFor === l.key && (menuFor = null)">
+                                            <button type="button" class="pc-dots" @click.stop="menuFor = menuFor === l.key ? null : l.key"
+                                                    :aria-expanded="menuFor === l.key" aria-haspopup="menu" aria-label="{{ $t('menu') }}">⋮</button>
+                                            <ul class="pc-menu" role="menu" x-show="menuFor === l.key" x-cloak>
+                                                @if ($labels)
+                                                    <li role="none"><a role="menuitem" href="{{ $labels }}" target="_blank" rel="noopener">{{ $t('menu_label') }}</a></li>
+                                                @endif
+                                                <li role="none"><a role="menuitem" :href="@js(route('inventory.product.show', $id)).replace('__ID__', l.modelId)" target="_blank" rel="noopener">{{ $t('menu_history') }}</a></li>
+                                                <li role="none" x-show="canEdit"><button type="button" role="menuitem" @click="openColourForm(l)">{{ $t('menu_colour') }}</button></li>
+                                                <li role="none"><button type="button" role="menuitem" class="is-danger" @click="remove(l)">{{ $t('remove') }}</button></li>
                                             </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="pc-rib" :class="sel === l.key && 'is-sel'">
+                                    <td></td>
+                                    <td colspan="8">
+                                        <div class="pc-ribbon">
+                                            <span class="pc-rl">{{ $t('colour') }}</span>
+                                            <template x-for="c in l.colours" :key="c.id">
+                                                <span class="pc-rc" :class="{ 'is-todo': l.track && !colourDone(l, c), 'is-done': colourDone(l, c), 'is-active': l.active === c.id }">
+                                                    <button type="button" class="pc-open" @click="l.track ? openPieces(l, c.id) : (l.active = c.id)"
+                                                            :aria-label="(c.label || @js($t('no_colour'))) + ' — ' + colourTag(l, c)">
+                                                        <i class="pc-sw" :style="c.swatch ? `background:${c.swatch}` : 'background:var(--color-surface-muted)'"></i>
+                                                        <b x-text="c.label || @js($t('no_colour'))"></b>
+                                                    </button>
+                                                    <input class="pc-qty" inputmode="numeric" x-model="c.qty" :aria-label="(c.label || @js($t('no_colour'))) + ' — ' + @js($t('col_qty'))">
+                                                    <em :class="!l.track ? 'is-na' : (colourDone(l, c) ? 'is-ok' : 'is-left')" x-text="colourTag(l, c)"></em>
+                                                    <u x-show="l.track" aria-hidden="true"><i :style="`width:${colourShare(l, c)}%`"></i></u>
+                                                </span>
+                                            </template>
+                                            <template x-if="cf && cf.key === l.key">
+                                                <span class="pc-cform">
+                                                    <label class="sr-only" :for="`pc-cf-${l.key}`">{{ $t('colour_name') }}</label>
+                                                    <input type="text" :id="`pc-cf-${l.key}`" x-ref="cfLabel" x-model="cf.label" maxlength="40" placeholder="{{ $t('colour_name') }}" @keydown.enter.prevent="saveColour()">
+                                                    <input type="color" x-model="cf.swatch" aria-label="{{ $t('colour_swatch') }}">
+                                                    <button type="button" class="pc-btn is-pri" @click="saveColour()" :disabled="cf.busy">{{ $t('save') }}</button>
+                                                    <button type="button" class="pc-btn" @click="cf = null">{{ $t('cancel') }}</button>
+                                                    <span class="pc-miss" x-show="cf.err" x-text="cf.err"></span>
+                                                </span>
+                                            </template>
+                                            <button type="button" class="pc-rc is-add" x-show="canEdit && !(cf && cf.key === l.key)" @click="openColourForm(l)">{{ $t('add_colour') }}</button>
+                                            <span class="pc-sp"></span>
+                                            <button type="button" class="pc-imgo" :class="goodPieces(l).length === qty(l) && 'is-ok'" x-show="l.track" @click="openPieces(l)">
+                                                <span x-text="@js($t('pieces_button')).replace(':tag', pieceTag(l))"></span><kbd>F4</kbd>
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -235,7 +283,10 @@
                             <li>
                                 <span :class="c.ok === true ? 'is-ok' : (c.ok === false ? 'is-no' : 'is-warn')" aria-hidden="true"
                                       x-text="c.ok === true ? '✓' : (c.ok === false ? '✗' : '!')"></span>
-                                <span x-text="c.text"></span>
+                                <template x-if="c.pieces">
+                                    <button type="button" class="pc-lnk" x-text="c.text" @click="openPieces(lines.find((x) => x.key === c.key))"></button>
+                                </template>
+                                <template x-if="!c.pieces"><span x-text="c.text"></span></template>
                             </li>
                         </template>
                     </ul>
@@ -288,15 +339,223 @@
             @if ($newProduct)
                 <a class="pc-kb" href="{{ $newProduct }}" target="_blank" rel="noopener" @keydown.window.f3.prevent="window.open(@js($newProduct), '_blank', 'noopener')"><span>{{ $t('k_new') }}</span><kbd>F3</kbd></a>
             @endif
-            <button type="button" class="pc-kb" @click="setMode('piece')"><span>{{ $t('k_piece') }}</span><kbd>F4</kbd></button>
+            <button type="button" class="pc-kb" @click="current && openPieces(current)" :disabled="!current || !current.track"><span>{{ $t('k_piece') }}</span><kbd>F4</kbd></button>
             @if ($fromPo)
-                <a class="pc-kb" href="{{ $fromPo }}"><span>{{ $t('k_po') }}</span><kbd>F7</kbd></a>
+                <a class="pc-kb" href="{{ $fromPo }}" @keydown.window.f7.prevent="window.location = @js($fromPo)"><span>{{ $t('k_po') }}</span><kbd>F7</kbd></a>
             @endif
             <button type="button" class="pc-kb" @click="save()"><span>{{ $t('k_draft') }}</span><kbd>F9</kbd></button>
+            <button type="button" class="pc-kb" @click="current && openPhotos(current)" :disabled="!current"><span>{{ $t('k_photos') }}</span><kbd>F10</kbd></button>
             <span class="pc-sp"></span>
             <button type="button" class="pc-kb is-esc" @click="clearAll()"><span>{{ $t('k_cancel') }}</span><kbd>Esc</kbd></button>
             <button type="button" class="pc-kb is-ok" @click="go()" :disabled="!ready || busy"><span>{{ $t('k_go') }}</span><kbd>F12</kbd></button>
         </div>
+
+        {{-- ═══ 2খ — IMEI ও রং ═══ --}}
+        <template x-if="im && imLine">
+            <div class="pc-veil" @click.self="im = null">
+                <div class="pc-modal is-im" role="dialog" aria-modal="true" aria-labelledby="pc-im-title">
+                    <div class="pc-mh">
+                        <h2 id="pc-im-title" x-text="@js($t('im_title', ['name' => '__N__'])).replace('__N__', imLine.name)"></h2>
+                        <span class="pc-tag pc-num" :class="goodPieces(imLine).length === qty(imLine) ? 'pc-t-g' : 'pc-t-a'" x-text="pieceTag(imLine)"></span>
+                        <span class="pc-sp"></span>
+                        <button type="button" class="pc-btn" @click="im = null">{{ $t('close') }} <kbd class="pc-kbd">Esc</kbd></button>
+                    </div>
+                    <div class="pc-ibody">
+                        <div class="pc-ileft">
+                            <label class="pc-iscan">
+                                <x-ui.icon name="search" :size="20" />
+                                <span class="sr-only">{{ $t('im_scan') }}</span>
+                                <input type="text" x-ref="imScan" x-model="im.scan" @keydown.enter.prevent="imScan()" placeholder="{{ $t('im_scan') }}" autocomplete="off" spellcheck="false">
+                            </label>
+                            <p class="pc-note" role="status" x-show="im.note" x-text="im.note" style="margin: 0"></p>
+                            <div class="pc-bulk">
+                                <label class="pc-bk">
+                                    <x-ui.icon name="attachment" :size="20" />
+                                    <b>{{ $t('im_file') }}</b><small>{{ $t('im_file_sub') }}</small>
+                                    <input type="file" accept=".csv,.txt,text/csv,text/plain" class="sr-only" @change="fileIn($event)">
+                                </label>
+                                <button type="button" class="pc-bk" @click="im.showPaste = !im.showPaste" :aria-expanded="im.showPaste">
+                                    <x-ui.icon name="paper" :size="20" />
+                                    <b>{{ $t('im_paste') }}</b><small>{{ $t('im_paste_sub') }}</small>
+                                </button>
+                                <template x-if="im.showPaste">
+                                    <div style="display: grid; gap: 6px">
+                                        <label class="sr-only" for="pc-paste">{{ $t('im_paste') }}</label>
+                                        <textarea id="pc-paste" class="pc-paste pc-num" x-model="im.paste"></textarea>
+                                        <button type="button" class="pc-btn is-pri" @click="pasteIn()">{{ $t('im_paste_go') }}</button>
+                                    </div>
+                                </template>
+                                <button type="button" class="pc-bk" @click="$refs.imScan?.focus()">
+                                    <x-ui.icon name="grid" :size="20" />
+                                    <b>{{ $t('im_qr') }}</b><small>{{ $t('im_qr_sub') }}</small>
+                                </button>
+                            </div>
+                            <h3 class="pc-ih">{{ $t('im_by_colour') }}</h3>
+                            <div class="pc-cbar pc-num">
+                                <template x-for="c in imLine.colours" :key="c.id">
+                                    <button type="button" :aria-pressed="im.colour === c.id" @click="im.colour = im.colour === c.id ? '' : c.id; im.page = 1; imLine.active = c.id">
+                                        <i class="pc-sw" style="width: 14px; height: 14px; border-radius: 50%; display: block" :style="c.swatch ? `background:${c.swatch}` : 'background:var(--color-surface-muted)'"></i>
+                                        <span x-text="c.label || @js($t('no_colour'))"></span>
+                                        <u><em :style="`width:${colourShare(imLine, c)}%`"></em></u>
+                                        <b x-text="goodPieces(imLine, c.id).length + ' / ' + c.qty"></b>
+                                    </button>
+                                </template>
+                            </div>
+                            <h3 class="pc-ih">{{ $t('im_rules') }}</h3>
+                            <ul class="pc-rules">
+                                <li>✓ {{ $t('im_rule_luhn') }}</li>
+                                <li>✓ {{ $t('im_rule_dup') }}</li>
+                                <li>✓ {{ $t('im_rule_stock') }}</li>
+                                <li>✓ {{ $t('im_rule_colour') }}</li>
+                            </ul>
+                        </div>
+                        <div class="pc-iright">
+                            <div class="pc-itool">
+                                <div class="pc-fseg pc-num" role="group" aria-label="{{ $t('col_state') }}">
+                                    @foreach (['all' => 'f_all', 'ok' => 'f_ok', 'left' => 'f_left', 'bad' => 'f_bad'] as $f => $label)
+                                        <button type="button" @if ($f === 'bad') class="is-bad" @endif :aria-pressed="im.filter === '{{ $f }}'" @click="im.filter = '{{ $f }}'; im.page = 1">{{ $t($label) }} <b x-text="imCount('{{ $f }}')"></b></button>
+                                    @endforeach
+                                </div>
+                                <label class="sr-only" for="pc-im-q">{{ $t('im_search') }}</label>
+                                <input id="pc-im-q" class="pc-fsearch pc-num" type="search" x-model="im.q" @input="im.page = 1" placeholder="{{ $t('im_search') }}" autocomplete="off">
+                            </div>
+                            <div class="pc-selbar" x-show="im.picked.length" role="group">
+                                <b x-text="@js($t('im_picked', ['n' => '__N__'])).replace('__N__', im.picked.length)"></b>
+                                <span>{{ $t('im_set_colour') }}</span>
+                                <template x-for="c in imLine.colours" :key="c.id">
+                                    <button type="button" class="pc-cl" @click="colourPicked(c.id)">
+                                        <i class="pc-sw" style="width: 12px; height: 12px; border-radius: 50%; display: block" :style="c.swatch ? `background:${c.swatch}` : 'background:var(--color-surface-muted)'"></i>
+                                        <span x-text="c.label || @js($t('no_colour'))"></span>
+                                    </button>
+                                </template>
+                                <span class="pc-sp"></span>
+                                <button type="button" class="pc-lnk" @click="im.picked = []">{{ $t('im_unpick') }}</button>
+                            </div>
+                            <div class="pc-itw">
+                                <table class="pc-grid pc-num pc-it">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" style="width: 30px"><span class="sr-only">{{ $t('im_picked', ['n' => '']) }}</span></th>
+                                            <th scope="col" style="width: 44px">#</th>
+                                            <th scope="col">{{ $t('col_imei1') }}</th>
+                                            <th scope="col">{{ $t('col_imei2') }}</th>
+                                            <th scope="col">{{ $t('colour') }}</th>
+                                            <th scope="col">{{ $t('col_state') }}</th>
+                                            <th scope="col" style="width: 40px"><span class="sr-only">{{ $t('piece_remove') }}</span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template x-for="(r, n) in imPage().rows" :key="r.p ? 'p' + r.p.no + r.p.state : 'l' + r.colourId + n">
+                                            <tr :class="{ 'is-left': !r.p, 'is-chk': r.p && im.picked.includes(r.p) }">
+                                                <td><input type="checkbox" x-show="r.p" :checked="r.p && im.picked.includes(r.p)" @change="togglePick(r.p)" :aria-label="r.p ? r.p.no : ''"></td>
+                                                <td x-text="(imPage().page - 1) * 50 + n + 1"></td>
+                                                <td class="pc-mono" x-text="r.p ? r.p.no : '—'"></td>
+                                                <td class="pc-mono" x-text="r.p && r.p.no2 ? r.p.no2 : '—'"></td>
+                                                <td>
+                                                    <template x-if="r.p">
+                                                        <select :value="r.p.colourId" @change="setPieceColour(imLine, r.p, $event.target.value)" :aria-label="@js($t('colour')) + ' — ' + r.p.no">
+                                                            <template x-for="c in imLine.colours" :key="c.id">
+                                                                <option :value="c.id" :selected="String(c.id) === String(r.p.colourId)" x-text="c.label || @js($t('no_colour'))"></option>
+                                                            </template>
+                                                        </select>
+                                                    </template>
+                                                    <template x-if="!r.p"><span x-text="(colour(imLine, r.colourId) || {}).label || @js($t('no_colour'))"></span></template>
+                                                </td>
+                                                <td>
+                                                    <span class="pc-tag" :class="{ 'pc-t-g': r.state === 'ok', 'pc-t-r': r.state === 'bad', 'pc-t-a': r.state === 'wait' || r.state === 'left' }"
+                                                          x-text="r.state === 'ok' ? @js($t('st_ok')) : (r.state === 'bad' ? r.p.msg : (r.state === 'wait' ? @js($t('st_wait')) : @js($t('st_left'))))"></span>
+                                                </td>
+                                                <td><button type="button" class="pc-del" x-show="r.p" @click="dropPiece(imLine, r.p)" :aria-label="@js($t('piece_remove')) + ' ' + (r.p ? r.p.no : '')">×</button></td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="pc-ifoot pc-num">
+                                <button type="button" class="pc-btn" @click="im.page = Math.max(1, im.page - 1)" :disabled="imPage().page <= 1" aria-label="{{ $t('im_prev') }}">‹</button>
+                                <span x-text="@js($t('im_page', ['p' => '__P__', 'n' => '__N__'])).replace('__P__', imPage().page).replace('__N__', imPage().pages)"></span>
+                                <button type="button" class="pc-btn" @click="im.page = im.page + 1" :disabled="imPage().page >= imPage().pages" aria-label="{{ $t('im_next') }}">›</button>
+                                <span class="pc-sp"></span>
+                                <span class="pc-muted">{{ $t('im_later') }}</span>
+                                <button type="button" class="pc-btn is-pri" @click="im = null">{{ $t('im_ok') }}</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        {{-- ═══ 2গ — রং ধরে ছবি ═══ --}}
+        <template x-if="gal && galLine">
+            <div class="pc-veil" @click.self="gal = null">
+                <div class="pc-modal is-ph" role="dialog" aria-modal="true" aria-labelledby="pc-ph-title">
+                    <div class="pc-mh">
+                        <h2 id="pc-ph-title" x-text="@js(__('inventory::gallery.title', ['name' => '__N__'])).replace('__N__', galLine.name)"></h2>
+                        <span class="pc-tag pc-t-b">{{ __('inventory::gallery.by_colour') }}</span>
+                        <span class="pc-sp"></span>
+                        <button type="button" class="pc-btn" @click="gal = null">{{ $t('close') }} <kbd class="pc-kbd">Esc</kbd></button>
+                    </div>
+                    <div class="pc-pbody">
+                        <div>
+                            <nav class="pc-ctabs" aria-label="{{ __('inventory::gallery.by_colour') }}">
+                                <template x-for="c in galLine.colours.filter((x) => String(x.id) !== String(galLine.modelId))" :key="c.id">
+                                    <button type="button" :aria-pressed="gal.tab === String(c.id)" @click="galTab(c.id)">
+                                        <i class="pc-sw" :style="c.swatch ? `background:${c.swatch}` : 'background:var(--color-surface-muted)'"></i>
+                                        <span x-text="c.label || @js($t('no_colour'))"></span>
+                                    </button>
+                                </template>
+                                <button type="button" :aria-pressed="gal.tab === String(galLine.modelId)" @click="galTab(galLine.modelId)">
+                                    <i class="pc-sw" style="background: conic-gradient(var(--color-brand-600) 0 33%, var(--color-ink) 0 66%, var(--color-success) 0)"></i>
+                                    {{ __('inventory::gallery.all_colours') }}
+                                </button>
+                            </nav>
+                            <p class="pc-miss" role="alert" x-show="gal.err" x-text="gal.err"></p>
+                            <div class="pc-pgrid" :aria-busy="gal.busy">
+                                <template x-for="a in gal.photos" :key="a.id">
+                                    <figure class="pc-ptile" :class="gal.main === a.id && 'is-lead'">
+                                        <button type="button" @click="gal.big = a.url" :aria-label="@js(__('inventory::gallery.main'))"><img :src="a.url" alt="" loading="lazy"></button>
+                                        <figcaption class="pc-num">
+                                            <span x-text="a.kb + ' KB'"></span>
+                                            <span class="pc-tag pc-t-g" x-show="gal.main === a.id">{{ __('inventory::gallery.main') }}</span>
+                                            <span class="pc-sp"></span>
+                                            <template x-if="canEdit && gal.main !== a.id"><button type="button" class="pc-lnk" @click="photoMain(a)">{{ __('inventory::gallery.make_main') }}</button></template>
+                                            <template x-if="canEdit"><button type="button" class="pc-lnk" style="color: var(--color-danger)" @click="photoRemove(a)">{{ __('inventory::gallery.remove') }}</button></template>
+                                        </figcaption>
+                                    </figure>
+                                </template>
+                                <figure class="pc-ptile is-add" x-show="canEdit && gal.photos.length < gal.max" @dragover.prevent @drop.prevent="photoAdd($event)">
+                                    <label>
+                                        <x-ui.icon name="plus" :size="28" />
+                                        <b>{{ __('inventory::gallery.add') }}</b>
+                                        <small>{{ __('inventory::gallery.add_hint') }}</small>
+                                        <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple class="sr-only" @change="photoAdd($event)">
+                                    </label>
+                                </figure>
+                            </div>
+                            <p class="pc-muted" x-show="!gal.busy && !gal.photos.length && !canEdit">{{ __('inventory::gallery.none') }}</p>
+                        </div>
+                        <aside class="pc-pside">
+                            <h3 class="pc-ih">{{ $t('photo_where') }}</h3>
+                            <ul class="pc-rules">
+                                <li><span>{!! $t('photo_where_pos') !!}</span></li>
+                                <li><span>{{ $t('photo_where_colour') }}</span></li>
+                            </ul>
+                            <h3 class="pc-ih">{{ $t('photo_rules') }}</h3>
+                            <ul class="pc-rules pc-muted">
+                                <li><span>{{ $t('photo_rule_kb') }}</span></li>
+                                <li><span>{{ $t('photo_rule_max', ['max' => ProductGallery::MAX_PER_PRODUCT]) }}</span></li>
+                                <li><span>{{ $t('photo_rule_light') }}</span></li>
+                            </ul>
+                        </aside>
+                    </div>
+                    <div class="pc-mf">
+                        <span class="pc-muted" style="margin-inline-end: auto; font-size: 13px">{{ __('inventory::gallery.stays') }}</span>
+                        <button type="button" class="pc-btn is-pri" @click="gal = null">{{ $t('im_ok') }}</button>
+                    </div>
+                </div>
+                <button type="button" class="pc-big-photo" x-show="gal.big" @click="gal.big = null" aria-label="{{ $t('close') }}"><img :src="gal.big" alt=""></button>
+            </div>
+        </template>
 
         <x-ui.confirm-overview :draft="false" />
     </div>
