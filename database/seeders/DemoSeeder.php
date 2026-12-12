@@ -317,6 +317,8 @@ class DemoSeeder extends Seeder
 
                         // ⛔ দর তালিকা বসানো — কে কত দেবেন তা ঠিক করা; ঘোষণার সাথেই বাদ (৫ অক্টোবর ২০২৬)
                         'sales.price_list.manage',
+                        // ⛔ দাম বদলের কাগজ তোলা — একই কারণে (১২ ডিসেম্বর ২০২৬; [[PriceChanges]])
+                        'sales.price_change.create',
 
                         /*
                          * ⛔ সবার লিড ও সুযোগ দেখার চাবি — একই ফাঁদ আবার।

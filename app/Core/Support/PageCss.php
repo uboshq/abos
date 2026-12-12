@@ -51,6 +51,8 @@ final class PageCss
         'journal' => 'resources/css/pages/journal.css',
         // ⭐ লগইনের কাচের কার্ড আর জলছাপ (মালিক, ২ ডিসেম্বর ২০২৬; [[auth/signin]])
         'signin' => 'resources/css/signin-glass.css',
+        // ⭐ পণ্য ও দাম › দাম বদল — মালিকের ok করা নমুনা (১২ ডিসেম্বর ২০২৬; [[PriceChangeController]])
+        'price-change' => 'resources/css/pages/price-change.css',
     ];
 
     /** @return list<string> রূপের ফাইল — থাকলে একটা, না থাকলে কিছু না */

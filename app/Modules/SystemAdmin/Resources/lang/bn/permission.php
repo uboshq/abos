@@ -167,6 +167,8 @@ return [
         // ⓘ ডেলিভারি খরচের রিপোর্ট — sales.delivery_cost.report (২১ নভেম্বর ২০২৬)
         'sales.delivery_cost' => 'ডেলিভারি খরচ',
         'sales.price_list' => 'দামের তালিকা',
+        // ⓘ দাম বদলের কাগজ (PCH) — দেখা আর তোলা; দাম বসে কেবল অনুমোদনে (১২ ডিসেম্বর ২০২৬)
+        'sales.price_change' => 'দাম বদল',
         'purchase.requisition' => 'ক্রয়ের চাহিদা',
         'purchase.contract' => 'ক্রয় চুক্তি',
         'purchase.rfq' => 'দরপত্রের অনুরোধ',
