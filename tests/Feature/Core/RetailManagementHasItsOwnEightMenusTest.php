@@ -28,7 +28,7 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
     use RefreshDatabase;
 
     private const EIGHT = [
-        'pos.soon', 'sales.pos.index', 'purchase.direct.create', 'supplier.index', 'customer.index',
+        'pos.dashboard', 'sales.pos.index', 'purchase.direct.create', 'supplier.index', 'customer.index',
         'inventory.product.index', 'pos.soon', 'pos.soon',
     ];
 
@@ -75,7 +75,7 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
         }
     }
 
-    public function test_the_coming_soon_pages_open_with_the_pos_key_and_stay_shut_without_it(): void
+    public function test_the_retail_pages_open_with_the_pos_key_and_stay_shut_without_it(): void
     {
         $this->seed(DemoSeeder::class);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
@@ -85,16 +85,18 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
         $person = User::factory()->create(['current_company_id' => $company->id]);
         $person->companies()->attach($company->id);
 
-        foreach (['dashboard', 'reports', 'settings'] as $page) {
+        foreach (['reports', 'settings'] as $page) {
             $this->actingAs($person)->get(route('pos.soon', ['page' => $page]))->assertForbidden();
         }
+        $this->actingAs($person)->get(route('pos.dashboard'))->assertForbidden();
 
         $person->givePermissionTo('pos.view');
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        foreach (['dashboard', 'reports', 'settings'] as $page) {
+        foreach (['reports', 'settings'] as $page) {
             $this->actingAs($person->fresh())->get(route('pos.soon', ['page' => $page]))->assertOk();
         }
+        $this->actingAs($person->fresh())->get(route('pos.dashboard'))->assertOk();
     }
 
     public function test_a_retail_row_borrowing_another_modules_page_must_say_whose_it_is(): void

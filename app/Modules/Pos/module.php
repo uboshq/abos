@@ -45,7 +45,7 @@ return [
              * হওয়ার সাথে সাথে সারিটা "শীঘ্রই"/পুরনো পাতা থেকে সেখানে সরে।
              */
             'menu' => [
-                'dashboard' => [$soon('dashboard')],
+                'dashboard' => [['label' => 'pos::menu.dashboard', 'icon' => 'dashboard', 'route' => 'pos.dashboard', 'permission' => 'pos.view']],
                 'transactions' => [
                     ['label' => 'pos::menu.pos', 'icon' => 'cash', 'route' => 'sales.pos.index', 'permission' => 'sales.pos',
                         'from' => 'sales', 'setting' => 'sales.screen_pos'],

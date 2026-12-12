@@ -21,7 +21,6 @@ final class SoonController
         'kinds' => ['kinds', 1],
         'settings' => ['settings', 1],
         // ⓘ Managio-র রিটেইল ম্যানেজমেন্ট (মালিক, ১২ ডিসেম্বর ২০২৬) — নমুনা ২ ok, পর্দা তৈরি হচ্ছে
-        'dashboard' => ['dashboard', 2],
         'reports' => ['reports', 2],
     ];
 
