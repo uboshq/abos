@@ -704,78 +704,6 @@ parameters:
 			path: app/Modules/Inventory/Sync/StockOnHandSync.php
 
 		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\Brand\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/MasterData/Models/Brand.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\Brand\:\:\$name_bn\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/MasterData/Models/Brand.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\Brand\:\:\$name_en\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/MasterData/Models/Brand.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\Department\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/MasterData/Models/Department.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\Department\:\:\$name_bn\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/MasterData/Models/Department.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\Department\:\:\$name_en\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/MasterData/Models/Department.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\Designation\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/MasterData/Models/Designation.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\Designation\:\:\$name_bn\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/MasterData/Models/Designation.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\Designation\:\:\$name_en\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/MasterData/Models/Designation.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\EmploymentType\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/MasterData/Models/EmploymentType.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\EmploymentType\:\:\$name_bn\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/MasterData/Models/EmploymentType.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\EmploymentType\:\:\$name_en\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/MasterData/Models/EmploymentType.php
-
-		-
 			message: '#^Method App\\Modules\\MasterData\\Models\\Location\:\:gather\(\) should return Illuminate\\Database\\Eloquent\\Collection\<int, App\\Modules\\MasterData\\Models\\Location\> but returns Illuminate\\Database\\Eloquent\\Collection\<int, \$this\(App\\Modules\\MasterData\\Models\\Location\)\>\.$#'
 			identifier: return.type
 			count: 1
@@ -786,24 +714,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Modules/MasterData/Models/Location.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\ProductCategory\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Modules/MasterData/Models/ProductCategory.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\ProductCategory\:\:\$name_bn\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/MasterData/Models/ProductCategory.php
-
-		-
-			message: '#^Access to an undefined property App\\Modules\\MasterData\\Models\\ProductCategory\:\:\$name_en\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Modules/MasterData/Models/ProductCategory.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$code\.$#'

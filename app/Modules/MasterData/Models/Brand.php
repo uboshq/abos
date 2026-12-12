@@ -29,6 +29,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * ব্র্যান্ড চার সারিতে ভাগ হয়ে যেত, প্রতিটার অঙ্ক আসলের এক-চতুর্থাংশ,
  * আর কোনো সারিই সত্যি নয়। তার উপর সেই তালিকা দেখেই কেউ ঠিক করত কোন
  * ব্র্যান্ড রাখা হবে আর কোনটা বাদ।
+ *
+ * @property string $code
+ * @property string $name_en
+ * @property string|null $name_bn
  */
 class Brand extends Model implements Drillable
 {

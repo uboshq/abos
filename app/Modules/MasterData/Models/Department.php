@@ -21,6 +21,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * কর্মী কোন বিভাগের তা এখান থেকেই আসে, আর বেতনের খরচ কোন বিভাগে বসল
  * সেই প্রশ্নের উত্তরও একই তালিকা ধরে।
+ *
+ * @property string $code
+ * @property string $name_en
+ * @property string|null $name_bn
  */
 class Department extends Model implements Drillable
 {
