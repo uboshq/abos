@@ -239,6 +239,8 @@ final class PurchaseBillService
                 'payment_term' => $data['payment_term'] ?? null,
 
                 'supplier_bill_no' => $data['supplier_bill_no'] ?? null,
+                // ⭐ সাপ্লায়ারের চালান নম্বর — একই চালান আবার এলে সতর্কতা, থামা নয় ([[challanSeenBefore()]]; 12 Dec 2026)
+                'supplier_challan_no' => self::challanOf($data, null),
 
                 // ⭐ উৎসে কর্তন — টাকার অঙ্ক, হার নয় (হার বদলায়); খাতায় বসে পাকা হলে ([[postToLedger()]]; হিসাব #১)
                 'ait_amount' => self::withheldField($data, 'ait_amount'),
@@ -372,6 +374,8 @@ final class PurchaseBillService
                 'trx_date' => $trxDate->toDateString(),
                 'due_on' => $data['due_on'] ?? null,
                 'supplier_bill_no' => $billNo,
+                // ⓘ ঘরটা না পাঠালে (API, পুরনো ফর্ম) আগেরটাই থাকে
+                'supplier_challan_no' => self::challanOf($data, $bill->supplier_challan_no),
                 'ait_amount' => self::withheldField($data, 'ait_amount'),
                 'vds_amount' => self::withheldField($data, 'vds_amount'),
                 'narration' => $data['narration'] ?? null,
@@ -2531,6 +2535,39 @@ final class PurchaseBillService
      * সরবরাহকারী ভুল করে দুইবার একই বিল পাঠালে ধরা না পড়লে একই মালের দাম
      * দুইবার শোধ হয়ে যেত, আর সেটা ধরা পড়ত অনেক পরে — যদি আদৌ পড়ত।
      */
+    /**
+     * ⭐ একই সাপ্লায়ারের এই চালান আগে কোন বিলে এসেছে — সতর্কতার জন্য, থামানোর জন্য নয় (12 Dec 2026)।
+     *
+     * ⓘ বিল নম্বরের মতো কড়া নয় ([[assertBillNoIsFree()]]): এক চালানের মাল দুই বিলে ভাগ হওয়া হয়। ⓘ সব শাখা জুড়ে, বাতিল বাদ।
+     */
+    public function challanSeenBefore(int $supplierId, mixed $challanNo, ?int $exceptId = null): ?PurchaseBill
+    {
+        $challanNo = trim((string) ($challanNo ?? ''));
+
+        if ($challanNo === '') {
+            return null;
+        }
+
+        return PurchaseBill::acrossBranches()
+            ->where('supplier_id', $supplierId)
+            ->where('supplier_challan_no', $challanNo)
+            ->where('status', '<>', DocumentStatus::CANCELLED)
+            ->when($exceptId, fn ($q) => $q->whereKeyNot($exceptId))
+            ->orderBy('id')
+            ->first();
+    }
+
+    /** চালান নম্বর — ছাঁটা, খালি হলে null; ঘরটা না এলে আগেরটা */
+    private static function challanOf(array $data, ?string $kept): ?string
+    {
+        if (! array_key_exists('supplier_challan_no', $data)) {
+            return $kept;
+        }
+        $no = trim((string) ($data['supplier_challan_no'] ?? ''));
+
+        return $no === '' ? null : $no;
+    }
+
     private function assertBillNoIsFree(int $supplierId, mixed $billNo, ?int $exceptId = null): void
     {
         $billNo = trim((string) ($billNo ?? ''));

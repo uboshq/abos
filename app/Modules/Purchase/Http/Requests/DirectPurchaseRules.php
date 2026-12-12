@@ -70,6 +70,7 @@ final class DirectPurchaseRules
                 Rule::in(['cash', 'credit', 'month_end', 'fixed'])],
 
             'supplier_bill_no' => ['nullable', 'string', 'max:64'],
+            'supplier_challan_no' => ['nullable', 'string', 'max:64'],
             'due_on' => ['nullable', 'date'],
             'narration' => ['nullable', 'string', 'max:500'],
 

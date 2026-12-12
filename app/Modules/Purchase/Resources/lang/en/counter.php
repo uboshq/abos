@@ -87,6 +87,8 @@ return [
     'supplier_phone' => 'Phone',
     'bill_date' => 'Bill date',
     'received_on' => 'Goods came',
+    'challan' => 'Supplier challan number',
+    'challan_date' => 'Challan date',
     'from_file' => 'Bring the supplier file (CSV)',
     'scan_help_box' => '<b>Box barcode</b> (EAN-13) = product + colour',
     'scan_help_carton' => '<b>Carton barcode</b> (ITF-14) = the whole carton',

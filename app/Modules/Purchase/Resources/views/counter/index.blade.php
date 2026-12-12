@@ -139,8 +139,12 @@
                         </div>
                     </div>
                     <div>
-                        <label for="pc-recv">{{ $t('received_on') }}</label>
-                        <input id="pc-recv" type="date" name="received_on" x-model="receivedOn" max="{{ now()->toDateString() }}">
+                        <label for="pc-challan">{{ $t('challan') }}</label>
+                        <input id="pc-challan" name="supplier_challan_no" x-model="supplierChallanNo" maxlength="64" autocomplete="off" class="pc-num">
+                        <div class="pc-pair" style="margin-top: 4px">
+                            <label class="sr-only" for="pc-recv">{{ $t('challan_date') }}</label>
+                            <input id="pc-recv" type="date" name="received_on" x-model="receivedOn" max="{{ now()->toDateString() }}" title="{{ $t('challan_date') }}" style="font-weight: 500; font-size: 13px; min-height: 30px">
+                        </div>
                     </div>
                     <div>
                         <label for="pc-wh">{{ $t('warehouse') }}</label>

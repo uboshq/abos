@@ -91,6 +91,8 @@ return [
     'supplier_phone' => 'ফোন',
     'bill_date' => 'বিলের তারিখ',
     'received_on' => 'মাল এল',
+    'challan' => 'সাপ্লায়ারের চালান নম্বর',
+    'challan_date' => 'চালানের তারিখ',
     'from_file' => 'সাপ্লায়ারের ফাইল (CSV) আনুন',
     'scan_help_box' => '<b>বাক্সের বারকোড</b> (EAN-13) = পণ্য + রং',
     'scan_help_carton' => '<b>কার্টনের বারকোড</b> (ITF-14) = পুরো কার্টন',

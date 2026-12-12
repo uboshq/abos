@@ -94,6 +94,8 @@ class PurchasePrintController extends Controller implements HasMiddleware
                 'core.print.date' => DateFormat::format($bill->trx_date),
                 'purchase::field.supplier' => $bill->supplier?->name() ?? '',
                 'purchase::field.supplier_bill_no' => (string) ($bill->supplier_bill_no ?? ''),
+                // ⭐ সাপ্লায়ারের চালান — থাকলে তবেই (12 Dec 2026)
+                'purchase::field.supplier_challan_no' => (string) ($bill->supplier_challan_no ?? ''),
                 'supplier::labour.unloading' => $unloading,
                 // ⭐ অন্যান্য খরচ — থাকলে তবেই; খালি ঘর কাগজে বসে না (নমুনা v6 গ, ২১ নভেম্বর ২০২৬)
                 'purchase::field.other_cost' => $price && bccomp((string) ($bill->other_cost ?? '0'), '0', 4) > 0

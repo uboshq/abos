@@ -48,8 +48,15 @@ final class DirectPurchaseOverview
             ->head(__('purchase::field.supplier'), $supplier->name())
             ->head(__('purchase::field.date'), DateFormat::format($data['trx_date'] ?? now()->toDateString()))
             ->head(__('purchase::field.supplier_bill_no'), filled($data['supplier_bill_no'] ?? null) ? (string) $data['supplier_bill_no'] : null)
+            ->head(__('purchase::field.supplier_challan_no'), filled($data['supplier_challan_no'] ?? null) ? (string) $data['supplier_challan_no'] : null)
             ->head(__('purchase::overview_confirm.term'), $this->termLabel($data))
             ->head(__('purchase::field.warehouse'), $warehouse?->name());
+
+        // ⭐ একই সাপ্লায়ারের একই চালান আগে কোনো বিলে — সতর্কতা, থামা নয় (12 Dec 2026; [[PurchaseBillService::challanSeenBefore()]])
+        $seen = app(PurchaseBillService::class)->challanSeenBefore((int) $supplier->id, $data['supplier_challan_no'] ?? null);
+        if ($seen !== null) {
+            $o->note(__('purchase::overview_confirm.challan_seen', ['no' => trim((string) $data['supplier_challan_no']), 'bill' => $seen->document_no]), 'warn');
+        }
 
         // ⓘ `complete()`-এর বাছাই — পণ্য আর পরিমাণ ছাড়া সারি বিলে যায় না, তাই সারাংশেও না
         $lines = array_values(array_filter(

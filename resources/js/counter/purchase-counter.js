@@ -79,6 +79,7 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
         nextKey: 1,
         supplierId: defaults.supplierId || '',
         supplierBillNo: '',
+        supplierChallanNo: '',
         trxDate: defaults.today || '',
         receivedOn: '',
         warehouseId: defaults.warehouseId || '',
@@ -104,7 +105,7 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
         init() {
             this.restore()
             this.$watch('lines', () => this.save(), { deep: true })
-            ;['supplierId', 'supplierBillNo', 'trxDate', 'receivedOn', 'warehouseId', 'payMode', 'paidNow', 'methodId', 'accountId', 'transport', 'discount', 'unloadMode']
+            ;['supplierId', 'supplierBillNo', 'supplierChallanNo', 'trxDate', 'receivedOn', 'warehouseId', 'payMode', 'paidNow', 'methodId', 'accountId', 'transport', 'discount', 'unloadMode']
                 .forEach((k) => this.$watch(k, () => this.save()))
             this.$nextTick(() => this.$refs.scan?.focus())
         },
@@ -113,7 +114,7 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
         save() {
             try {
                 localStorage.setItem(draftKey, JSON.stringify({
-                    v: 2, lines: this.lines, supplierId: this.supplierId, supplierBillNo: this.supplierBillNo, trxDate: this.trxDate,
+                    v: 2, lines: this.lines, supplierId: this.supplierId, supplierBillNo: this.supplierBillNo, supplierChallanNo: this.supplierChallanNo, trxDate: this.trxDate,
                     receivedOn: this.receivedOn, warehouseId: this.warehouseId, payMode: this.payMode, paidNow: this.paidNow,
                     methodId: this.methodId, accountId: this.accountId, transport: this.transport, discount: this.discount, unloadMode: this.unloadMode,
                 }))
@@ -160,6 +161,7 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
             this.transport = ''
             this.discount = ''
             this.supplierBillNo = ''
+            this.supplierChallanNo = ''
             this.receivedOn = ''
             localStorage.removeItem(draftKey)
             this.$refs.scan?.focus()

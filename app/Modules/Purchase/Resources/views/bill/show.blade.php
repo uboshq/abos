@@ -103,6 +103,7 @@
                     'purchase::field.date' => \App\Core\Support\DateFormat::format($bill->trx_date),
                     'purchase::field.due_on' => \App\Core\Support\DateFormat::format($bill->due_on) ?: '-',
                     'purchase::field.supplier_bill_no' => $bill->supplier_bill_no ?: '-',
+                    'purchase::field.supplier_challan_no' => $bill->supplier_challan_no ?: '-',
                     'purchase::field.narration' => $bill->narration ?: '-',
                 ]
                 + (bccomp((string) ($bill->transport_cost ?? '0'), '0', 4) > 0 ? ['purchase::field.transport_cost' => '৳'.\App\Core\Support\Money::format((string) $bill->transport_cost)] : [])

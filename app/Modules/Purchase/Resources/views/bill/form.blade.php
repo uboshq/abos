@@ -234,6 +234,9 @@
 
                 <x-ui.field name="supplier_bill_no" :label="__('purchase::field.supplier_bill_no')"
                             :value="old('supplier_bill_no', $bill->supplier_bill_no)" />
+
+                <x-ui.field name="supplier_challan_no" :label="__('purchase::field.supplier_challan_no')"
+                            :value="old('supplier_challan_no', $bill->supplier_challan_no)" />
             </div>
 
             {{-- ⭐ উৎসে কর্তন — টাকার অঙ্ক (হিসাব #১, ২০ অক্টোবর ২০২৬; [[WithheldTax]])। ⓘ Alpine নেই, সাধারণ ঘর। --}}
