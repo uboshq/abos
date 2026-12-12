@@ -53,6 +53,23 @@ class CompanyLink extends Model
         'tested_at', 'sends_primary', 'sends_secondary', 'sends_collection', 'send_at', 'is_active', 'last_sent_on',
     ];
 
+    /**
+     * ⓘ টেবিলের ডিফল্টের হুবহু আয়না (মাইগ্রেশন 2027_06_22_100000) — 12 Dec 2026।
+     *
+     * ⚠️ কেন: শুধু create() করা মডেলে খাতার ডিফল্ট থাকে না, null থাকে। তখন carries() false দিত আর send() নীরবে কিছুই
+     *   পাঠাত না — পরিবেশকের দিন কোম্পানিতে যেত না, কোনো ভুলের বার্তাও না (Mac r156m-এ পরীক্ষা এভাবেই খালি তালিকা পেয়েছিল)।
+     *   টেবিলের ডিফল্ট বদলালে এখানেও বদলান।
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'sends_primary' => true,
+        'sends_secondary' => true,
+        'sends_collection' => true,
+        'send_at' => '22:00',
+        'is_active' => true,
+    ];
+
     /** ⛔ চাবি কখনো JSON-এ, অডিটে বা লগে নয় */
     protected $hidden = ['token'];
 
