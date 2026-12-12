@@ -127,19 +127,6 @@ parameters:
 			path: app/Core/Engines/Sync/SyncService.php
 
 		-
-			message: '#^Property App\\Models\\SyncDevice\:\:\$last_seen_at \(string\|null\) does not accept Illuminate\\Support\\Carbon\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Core/Engines/Sync/SyncService.php
-
-
-
-
-
-
-
-
-		-
 			message: '#^Empty array passed to foreach\.$#'
 			identifier: foreach.emptyArray
 			count: 1
@@ -330,18 +317,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Modules/Accounts/Services/AccountsFacts.php
-
-		-
-			message: '#^Comparison operation "\>" between 0 and 0 is always false\.$#'
-			identifier: greater.alwaysFalse
-			count: 2
-			path: app/Modules/Backup/Models/BackupVerification.php
-
-		-
-			message: '#^Result of \|\| is always false\.$#'
-			identifier: booleanOr.alwaysFalse
-			count: 1
-			path: app/Modules/Backup/Models/BackupVerification.php
 
 		-
 			message: '#^Offset ''tables'' on array\{database\: string, tables\: int\} on left side of \?\? always exists and is not nullable\.$#'
@@ -617,12 +592,6 @@ parameters:
 			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
-			path: app/Modules/SystemAdmin/Services/ScheduleService.php
-
-		-
-			message: '#^Property App\\Models\\ReportSchedule\:\:\$next_run_at \(string\|null\) does not accept Illuminate\\Support\\Carbon\.$#'
-			identifier: assign.propertyType
-			count: 2
 			path: app/Modules/SystemAdmin/Services/ScheduleService.php
 
 		-

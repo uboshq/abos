@@ -21,6 +21,7 @@ use Illuminate\Support\Collection;
  * যে ক্রয়মূল্য পর্দায় দেখতে পান না তা তাঁর ফাইলেও থাকে না।
  *
  * @property array<int, mixed>|null $recipients
+ * @property \Illuminate\Support\Carbon|null $next_run_at
  */
 class ReportSchedule extends Model
 {
