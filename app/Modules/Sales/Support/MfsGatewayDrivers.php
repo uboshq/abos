@@ -73,6 +73,11 @@ final class MfsGatewayDrivers
                     return (string) $payment->status;
                 }
 
+                /*
+                 * ⛔ জোড়া পথে TrxID হাতে কখনো নয় — কার্ড মেশিনের চেয়ে কড়া (সমন্বয়কারীর ok, ১২ ডিসেম্বর ২০২৬)। কার্ডে চুপ মেশিনে
+                 *   অন্য জনের PIN দিয়ে হাতে লেখা যায় ([[CardChargeService::byHand()]]); এখানে নয়, কারণ প্রদানকারী টাকাটা দেখেনি।
+                 * ⓘ জোড়া পথ চুপ হয়ে গেলে: চেকআউটটা বাতিল, গ্রাহক আবার পে-বিল করেন হাতের পথে (`manual`), ক্যাশিয়ার TrxID লেখেন।
+                 */
                 public function allowsByHand(MfsPayment $payment): bool
                 {
                     return false;
