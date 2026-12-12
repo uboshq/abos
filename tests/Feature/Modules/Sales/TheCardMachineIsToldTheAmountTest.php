@@ -358,6 +358,30 @@ final class TheCardMachineIsToldTheAmountTest extends TestCase
         $this->assertSame(0, bccomp(SalesInvoice::query()->latest('id')->firstOrFail()->dueAmount(), '0', 4));
     }
 
+    /**
+     * ⭐ এক চার্জ = এক বিক্রি, ধীর সংযোগে বা অফলাইন সারি থেকে একই বিক্রি আবার এলেও (Nexus CO, ১২ ডিসেম্বর ২০২৬):
+     *   একই চাবিতে দ্বিতীয়বার → আগের বিলটাই, নতুন বিল-রসিদ নেই, চার্জ "আগেই খরচ" বলে থামে না।
+     * ⛔ অন্য চাবিতে একই চার্জ → থামে (দ্বিতীয় ক্রেতার বিলে একই কার্ডের টাকা নয়)।
+     */
+    public function test_a_replayed_sale_with_its_key_spends_the_charge_once(): void
+    {
+        $charge = $this->startCharge('2500', 'POS-1-3320');
+        $this->signedResult($this->machine, $this->approved($charge, '2500.00'))->assertOk();
+
+        $money = $this->cardPart($charge, '2500') + ['idempotency_key' => 'till-1-cart-77'];
+        $this->checkout('2500', $money)->assertSessionHasNoErrors()->assertRedirect();
+        $this->checkout('2500', $money)->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertSame(1, SalesInvoice::query()->count(), '⛔ একই চাবিতে দুই বিল');
+        $receipt = Voucher::query()->where('type', Voucher::RECEIPT)->sole();
+        $this->assertSame($receipt->id, (int) $charge->fresh()->voucher_id);
+        $this->assertSame(0, bccomp($this->ebl->fresh()->balanceOn(), '2500', 4), '⛔ EBL-এ টাকা দুবার');
+
+        $other = $this->cardPart($charge, '2500') + ['idempotency_key' => 'till-1-cart-78'];
+        $this->checkout('2500', $other)->assertSessionHasErrors('payments');
+        $this->assertSame(1, SalesInvoice::query()->count(), '⛔ একই চার্জে দ্বিতীয় বিল');
+    }
+
     // ── যন্ত্রপাতি ──────────────────────────────────────────────────────
 
     private function startCharge(string $amount, string $billNo, ?CardTerminal $machine = null): CardCharge
