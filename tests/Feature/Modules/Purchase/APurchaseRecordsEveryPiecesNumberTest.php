@@ -220,7 +220,7 @@ final class APurchaseRecordsEveryPiecesNumberTest extends TestCase
         $back = SerialNumber::query()->numbered($a)->first();
         $this->assertNotNull($back, '⛔ ফেরত বাতিলে পিস ফিরল না।');
         $this->assertSame(SerialNumber::IN_STOCK, $back->status);
-        $this->assertTrue(AuditTrail::query()->where('action', 'serials_back_from_supplier')->where('auditable_id', $return->id)->exists());
+        $this->assertTrue(AuditTrail::query()->where('action', 'serials_back_in')->where('auditable_id', $return->id)->exists());
     }
 
     /** ⛔ অন্য কোম্পানির দেয়াল — ওদের খাতায় একই IMEI নেই, তাই ওদের খসড়ায় চলে; আমাদের পিস ওদের কাছে অদৃশ্য */

@@ -292,7 +292,7 @@ final class PurchaseSerials
             $piece->update(['status' => SerialNumber::IN_STOCK, 'out_source_type' => null, 'out_source_id' => null, 'issued_on' => null]);
         }
 
-        $this->audit->recordAction($paper, 'serials_back_from_supplier', __('purchase::message.serials_back_from_supplier', [
+        $this->audit->recordAction($paper, 'serials_back_in', __('purchase::message.serials_back_from_supplier', [
             'count' => $pieces->count(), 'nos' => $pieces->pluck('serial_no')->take(20)->implode(', '),
         ]));
     }

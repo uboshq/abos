@@ -108,7 +108,7 @@ return [
     'serials_in' => 'Piece numbers recorded on purchase',
     'serials_taken_back' => 'Piece numbers taken off on cancel',
     'serials_to_supplier' => 'Pieces returned to the supplier',
-    'serials_back_from_supplier' => 'Return cancelled — pieces back in stock',
+    'serials_back_in' => 'Return cancelled — pieces back in stock',
     'serial_qc_passed' => 'Used device passed QC — in stock for sale',
     'serial_to_repair' => 'Failed QC — sent to repair',
     'pos_piece_swapped' => 'Piece (IMEI) swapped at the counter',

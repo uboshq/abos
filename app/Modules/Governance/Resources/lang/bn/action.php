@@ -125,7 +125,7 @@ return [
     'serials_in' => 'ক্রয়ে পিসের নম্বর খাতায়',
     'serials_taken_back' => 'বাতিলে পিসের নম্বর খাতা থেকে নামল',
     'serials_to_supplier' => 'পিস সরবরাহকারীকে ফেরত',
-    'serials_back_from_supplier' => 'ফেরত বাতিল — পিস আবার গুদামে',
+    'serials_back_in' => 'ফেরত বাতিল — পিস আবার গুদামে',
     'serial_qc_passed' => 'পুরনো যন্ত্রের QC পাস — বেচার জন্য গুদামে',
     'serial_to_repair' => 'QC-তে আটকে মেরামতে পাঠানো',
     'pos_piece_swapped' => 'কাউন্টারে পিস (IMEI) বদল',
