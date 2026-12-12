@@ -576,13 +576,25 @@ class MasterListController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function store(Request $request, string $kind): RedirectResponse
+    public function store(Request $request, string $kind): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $spec = $this->spec($kind);
 
         // `$kind` পাঠানো হয় কারণ প্রচলিত কোডের অভিধান তালিকাভেদে আলাদা —
         // একক জানে `Kilogram` মানে `KG`, ব্র্যান্ড ওরকম কিছু জানে না।
-        $this->lists->create($spec['model'], $this->validated($request, $spec), $kind);
+        $record = $this->lists->create($spec['model'], $this->validated($request, $spec), $kind);
+
+        /*
+         * ⭐ পণ্যের ফর্মের "+" (রিটেইল ম্যানেজমেন্ট, নমুনা ২ পর্দা ৪; ১২ ডিসেম্বর ২০২৬) — একই দরজা, একই নিয়ম (চাবি, নকল নামের
+         * সতর্কতা, নিজে বসা কোড), কেবল উত্তর JSON-এ: নতুন সারির id আর নাম, যাতে ফর্ম না ছেড়ে বাছাইয়ে বসে। ⓘ ভুল হলে Laravel-এর
+         * নিজের ৪২২ — নকল নামের সতর্কতাও সেখানে; জোর করে নকল বসাতে হলে পুরো ফর্ম।
+         */
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => $record->getKey(),
+                'name' => method_exists($record, 'name') ? (string) $record->name() : (string) $record->getAttribute('name_en'),
+            ], 201);
+        }
 
         return redirect()
             ->route('master_data.'.$spec['route'].'.index')

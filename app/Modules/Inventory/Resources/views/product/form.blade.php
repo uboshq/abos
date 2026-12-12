@@ -72,17 +72,29 @@
                     ঠিক: নতুন একটা ব্র্যান্ড বসানো একটা সিদ্ধান্ত, টাইপো
                     নয়।
                 --}}
+                {{-- ⭐ "+" কেবল Managio-তে, মাস্টার-তালিকার চাবিওয়ালার (নমুনা ২, পর্দা ৪); ABOS/আদিতে আগের মতোই সেটিংস থেকে --}}
+                @php $quickAdd = config('abos.edition') === 'managio' && auth()->user()?->can('master_data.manage'); @endphp
                 @if ($brandOn)
+                    <div class="flex flex-col gap-1">
                     <x-ui.select name="brand_id" :label="__('inventory::field.brand')"
                                  :options="$brands->mapWithKeys(fn ($b) => [$b->id => $b->name()])"
                                  :selected="$product->brand_id"
                                  placeholder="-" />
+                    @if ($quickAdd)
+                        @include('inventory::product.partials.quick-add', ['kind' => 'brand', 'target' => 'brand_id'])
+                    @endif
+                    </div>
                 @endif
 
+                <div class="flex flex-col gap-1">
                 <x-ui.select name="category_id" :label="__('inventory::field.category')"
                              :options="$categories->mapWithKeys(fn ($c) => [$c->id => $c->name()])"
                              :selected="$product->category_id"
                              placeholder="-" />
+                @if ($quickAdd)
+                    @include('inventory::product.partials.quick-add', ['kind' => 'category', 'target' => 'category_id'])
+                @endif
+                </div>
 
                 <x-ui.select name="unit_id" :label="__('inventory::field.unit')"
                              :options="$units->mapWithKeys(fn ($u) => [$u->id => $u->name()])"

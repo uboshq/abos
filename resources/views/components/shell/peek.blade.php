@@ -25,7 +25,7 @@
 --}}
 {{-- ⭐ Managio: পিক ডান দিক থেকে স্লাইড করে আসে, পুরো উচ্চতায়, পাশে তালিকা দেখা যায় — মালিকের ok করা নমুনা ২, পর্দা ৩খ
      (১২ ডিসেম্বর ২০২৬; সাপ্লায়ার/কাস্টমারের লেনদেন তালিকা না ছেড়ে)। ⓘ ABOS/আদিতে আগের মতোই মাঝখানের পপআপ। --}}
-@php($peekSide = config('abos.edition') === 'managio')
+@php $peekSide = config('abos.edition') === 'managio'; @endphp
 <div x-data="peek"
      @if ($peekSide) data-peek-side @endif
      x-show="open"

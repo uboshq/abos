@@ -212,4 +212,15 @@ return [
     'serial_back_in_stock' => 'The piece :no was checked and taken back into stock — it can be sold again.',
     'opening_principal_lots' => ':count lots',
     'count_products' => ':count products',
+    // ⭐ the product form's "+" — a new brand/category without leaving the form (Retail Management, 12 Dec 2026)
+    'quick' => [
+        'add_brand' => 'New brand',
+        'add_category' => 'New category',
+        'name_en' => 'Name (English)',
+        'name_bn' => 'Name (Bangla)',
+        'save' => 'Add',
+        'cancel' => 'Cancel',
+        'required' => 'Write the English name.',
+        'failed' => 'Could not add it — try again, or add it from the master list page.',
+    ],
 ];

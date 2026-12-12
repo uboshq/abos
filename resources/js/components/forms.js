@@ -1596,3 +1596,74 @@ export function filterToggle () {
         },
     }
 }
+
+/*
+ * ⭐ "+" — বাছাইয়ের ঘরের পাশে ছোট ফর্ম: নতুন ব্র্যান্ড বা শ্রেণি, পণ্যের ফর্ম না ছেড়ে (রিটেইল ম্যানেজমেন্ট, মালিকের ok করা
+ * নমুনা ২, পর্দা ৪; ১২ ডিসেম্বর ২০২৬)। ⓘ সার্ভারের দরজা মাস্টার-তালিকার পুরনোটাই (চাবি, নকল নামের সতর্কতা) — উত্তর JSON-এ।
+ * ⓘ ঘরগুলোর `name` নেই, তাই বাইরের ফর্মের সাথে যায় না; Enter বাইরের ফর্ম জমা দেয় না।
+ */
+export function quickAdd ({ url, target, csrf, failed = '', required = '' }) {
+    return {
+        open: false,
+        busy: false,
+        nameEn: '',
+        nameBn: '',
+        error: '',
+
+        toggle () {
+            this.open = ! this.open
+            this.error = ''
+            if (this.open && this.$nextTick) this.$nextTick(() => this.$refs?.first?.focus())
+        },
+
+        close () {
+            this.open = false
+        },
+
+        async save () {
+            if (this.busy) return
+            if (this.nameEn.trim() === '') {
+                this.error = required
+
+                return
+            }
+
+            this.busy = true
+            this.error = ''
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+                    body: JSON.stringify({ name_en: this.nameEn.trim(), name_bn: this.nameBn.trim() }),
+                })
+                const data = await response.json().catch(() => ({}))
+
+                if (! response.ok) {
+                    const first = Object.values(data?.errors ?? {}).flat()[0]
+                    this.error = first ?? data?.message ?? failed
+
+                    return
+                }
+
+                const select = document.getElementById(target)
+                if (select) {
+                    const option = document.createElement('option')
+                    option.value = String(data.id)
+                    option.textContent = String(data.name)
+                    select.append(option)
+                    select.value = option.value
+                    select.dispatchEvent(new Event('change', { bubbles: true }))
+                }
+
+                this.nameEn = ''
+                this.nameBn = ''
+                this.open = false
+            } catch {
+                this.error = failed
+            } finally {
+                this.busy = false
+            }
+        },
+    }
+}
