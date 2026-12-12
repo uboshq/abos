@@ -21,6 +21,7 @@ return new class extends Migration
     {
         Schema::create('inv_own_barcode_counters', function (Blueprint $table) {
             $table->id();
+            $table->publicId();
             $table->foreignId('company_id')->constrained('companies')->cascadeOnDelete();
             $table->string('prefix', 3);
             $table->unsignedBigInteger('last_seq')->default(0);

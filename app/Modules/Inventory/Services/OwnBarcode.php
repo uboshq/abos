@@ -8,6 +8,7 @@ use App\Core\Services\SettingsService;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\ProductUnit;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -103,7 +104,7 @@ final class OwnBarcode
         $max = (int) str_repeat('9', $digits);
 
         DB::table('inv_own_barcode_counters')->insertOrIgnore([
-            'company_id' => $companyId, 'prefix' => $prefix, 'last_seq' => 0, 'created_at' => now(), 'updated_at' => now(),
+            'public_id' => (string) Str::uuid7(), 'company_id' => $companyId, 'prefix' => $prefix, 'last_seq' => 0, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
         $row = DB::table('inv_own_barcode_counters')
