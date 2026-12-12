@@ -159,7 +159,7 @@
 
                 <div>
                     <label class="pc-scanbar">
-                        <x-ui.icon name="search" :size="26" />
+                        <x-ui.licon name="scan-barcode" :size="26" />
                         <span class="sr-only">{{ $t('scan') }}</span>
                         <input type="text" x-ref="scan" x-model="term" @input="search()" @keydown.enter.prevent="enter()"
                                placeholder="{{ $t('scan') }}" autocomplete="off" spellcheck="false">
@@ -367,7 +367,7 @@
                     <div class="pc-ibody">
                         <div class="pc-ileft">
                             <label class="pc-iscan">
-                                <x-ui.icon name="search" :size="20" />
+                                <x-ui.licon name="scan-barcode" :size="20" />
                                 <span class="sr-only">{{ $t('im_scan') }}</span>
                                 <input type="text" x-ref="imScan" x-model="im.scan" @keydown.enter.prevent="imScan()" placeholder="{{ $t('im_scan') }}" autocomplete="off" spellcheck="false">
                             </label>
