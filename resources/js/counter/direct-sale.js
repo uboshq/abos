@@ -621,6 +621,7 @@ export default function directSale({
          */
         get confirmProblem() {
             if (this.viewOnly) return String(texts.confirm?.viewOnly ?? '');
+            if (this.allBranchesLocked) return this.allBranchesHint;
             if (this.customerId === '') return String(texts.confirm?.needCustomer ?? '');
             if (this.lines.length === 0) return String(texts.confirm?.needLines ?? '');
             if (this.customerHasOpenDraft) return this.openDraftText;
@@ -1287,9 +1288,25 @@ export default function directSale({
             form.submit();
         },
 
+        /*
+         * ⛔ "সব শাখা" = কেবল দেখা ([[AllBranchesView]], [[all-branches-view.js]]) — খোলস `<html data-all-branches-view>` আঁকে।
+         *
+         * ── কী ঘটেছিল (লাইভ S-0570, ১২ ডিসেম্বর ২০২৬) ─────────────────────
+         * "সব শাখা"-তে খোলসের তালা বোতাম দুটো ধূসর করে ক্লিক গিলে নিল, অথচ বোতামের উপরের লাইন লিখল "Ready to confirm —
+         * every field is in order"। বিক্রেতা, মালিক, সবাই ভাবলেন বিল আটকে গেছে। ⭐ এখন লাইন কারণটাই বলে, আর বোতামও সত্যি বন্ধ।
+         */
+        get allBranchesLocked() {
+            return typeof document !== 'undefined' && document.documentElement.hasAttribute('data-all-branches-view');
+        },
+
+        get allBranchesHint() {
+            return typeof document === 'undefined' ? '' : String(document.documentElement.getAttribute('data-all-branches-hint') ?? '');
+        },
+
         get canConfirm() {
             /* ⛔ সইয়ের অপেক্ষার বিক্রি কেবল দেখা — আগে খসড়ায় ফেরাতে হয় ([[viewOnly]]) */
             if (this.viewOnly) return false;
+            if (this.allBranchesLocked) return false;
 
             /* ⛔ খোলা খসড়া থাকলে দুইটা বোতামই বন্ধ ([[customerHasOpenDraft]]); ⛔ ভাড়া বাকি থাকলেও ([[fareMissing]]) */
             return this.lines.length > 0 && this.customerId !== '' && ! this.customerHasOpenDraft && ! this.fareMissing;
