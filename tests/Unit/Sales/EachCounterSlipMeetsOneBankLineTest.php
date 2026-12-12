@@ -60,7 +60,8 @@ final class EachCounterSlipMeetsOneBankLineTest extends TestCase
         $this->assertSame([7], $result['not_in_books']);
 
         $byKey = array_column($result['matched'], null, 'key');
-        $this->assertSame(['3307', '3311', '3309', '3314', '3312'], array_keys($byKey));
+        // ⓘ সরাসরি `key` ঘর — array_keys() সংখ্যার মতো চাবি ('3307') int বানায় (Mac run settle)
+        $this->assertSame(['3307', '3311', '3309', '3314', '3312'], array_column($result['matched'], 'key'));
         $this->assertSame(['44839.00', '672.59', '44166.41', true], [$byKey['3307']['gross'], $byKey['3307']['charge'], $byKey['3307']['net'], $byKey['3307']['bank_kept_charge']]);
         $this->assertSame(['187.50', '12312.50'], [$byKey['3311']['charge'], $byKey['3311']['net']]);
         $this->assertSame(['450.00', '29550.00'], [$byKey['3309']['charge'], $byKey['3309']['net']]);
