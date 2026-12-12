@@ -776,7 +776,7 @@ final class DirectPurchaseService
                 : [];
 
             // ⓘ ক্রয়দর উপরে বসে গেছে — এখানে কেবল বিক্রয়দর আর নীতি
-            $line->product->forceFill(['sale_price' => (string) $line->sales_price] + $policy)->save();
+            app(\App\Modules\Inventory\Services\SalesPriceSetter::class)->apply($line->product, (string) $line->sales_price, $policy, (string) $bill->document_no, $line);
         }
     }
 

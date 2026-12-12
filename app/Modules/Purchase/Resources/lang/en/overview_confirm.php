@@ -30,4 +30,5 @@ return [
     'return_total' => 'Return total',
     'return_lowers_debt' => 'What we owe the supplier drops by',
     'return_signature' => 'This return needs an approval. Confirming saves it as a draft awaiting approval; until it is approved the goods do not leave the warehouse or reach the books.',
+    'sales_price_change' => 'Sale price change: :old → :new',
 ];

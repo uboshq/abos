@@ -44,4 +44,5 @@ return [
     'approved_by' => 'Approved by',
     'printed' => 'Printed',
     'page' => 'Page',
+    'price_change' => 'Sale price :old → :new',
 ];

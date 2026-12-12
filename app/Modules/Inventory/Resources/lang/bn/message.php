@@ -216,4 +216,6 @@ return [
     'serial_back_in_stock' => ':no পিসটা দেখে গুদামে ফেরত নেওয়া হলো — এখন বেচা যায়।',
     'opening_principal_lots' => ':count টা লট',
     'count_products' => ':count টা পণ্য',
+    // ⓘ বিক্রয় দাম বদল ([[SalesPriceSetter]]) — 12 Dec 2026
+    'price_changed' => 'বিক্রয় দাম :old → :new (:paper)',
 ];

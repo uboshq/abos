@@ -130,6 +130,20 @@ class PurchasePrintController extends Controller implements HasMiddleware
      *
      * @return array<string, mixed>
      */
+    private function priceChange(PurchaseBill $bill, \App\Modules\Purchase\Models\PurchaseBillLine $line): string
+    {
+        $new = $line->sales_price === null ? null : (string) $line->sales_price;
+        $old = $line->prior_sale_price !== null
+            ? (string) $line->prior_sale_price
+            : ($bill->isDraft() ? (string) ($line->product?->sale_price ?? '') : null);
+
+        if ($new === null || $old === null || $old === '' || bccomp($old, '0', 4) <= 0 || bccomp($old, $new, 4) === 0) {
+            return '';
+        }
+
+        return __('purchase::bill_paper.price_change', ['old' => $this->money($old), 'new' => $this->money($new)]);
+    }
+
     private function billFacts(PurchaseBill $bill, bool $price): array
     {
         $bill->loadMissing(['warehouse', 'creator']);
@@ -174,6 +188,8 @@ class PurchasePrintController extends Controller implements HasMiddleware
                 'rate' => $price ? $this->money($line->packedRate('rate', 'qty')) : '',
                 'discount' => $price && ! $blank($line->discount) ? $this->money($line->discount) : '',
                 'amount' => $price ? $this->money($line->amount) : '',
+                // ⭐ বিক্রয় দাম বদল — "আগের → নতুন" (শর্ত ক, ১২ ডিসেম্বর ২০২৬): পাকা বিলে সারির মনে রাখা দাম, খসড়ায় পণ্যের আজকের দাম
+                'price_change' => $price ? $this->priceChange($bill, $line) : '',
             ];
         }
 

@@ -212,4 +212,5 @@ return [
     'serial_back_in_stock' => 'The piece :no was checked and taken back into stock — it can be sold again.',
     'opening_principal_lots' => ':count lots',
     'count_products' => ':count products',
+    'price_changed' => 'Sale price :old → :new (:paper)',
 ];

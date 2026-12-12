@@ -81,9 +81,60 @@ class DirectPurchaseController extends Controller implements HasMiddleware
 
     public function create(Request $request): View
     {
-        $warehouse = $this->warehouse($request);
+        return view('purchase::direct.index', $this->screen($request, $this->warehouse($request)));
+    }
 
-        return view('purchase::direct.index', [
+    /**
+     * ⭐ রিটেইল ক্রয় কাউন্টার — মালিকের ok করা নমুনার পর্দা ২ (১২ ডিসেম্বর ২০২৬, "ওকে, শুরু করো কাজ")।
+     *
+     * ⓘ নিজের পাকা-করার কোড নেই: জমা যায় এই কন্ট্রোলারেরই [[store()]]-এ, সারাংশ [[DirectPurchaseOverviewController]]-এ —
+     * সই, দাম বসানো ([[SalesPriceSetter]]), IMEI ([[PurchaseSerials]]) সবই সরাসরি ক্রয়ের একই পথে। পর্দার তথ্যও একই ([[screen()]])।
+     */
+    public function counter(Request $request): View
+    {
+        return view('purchase::counter.index', $this->screen($request, $this->warehouse($request)) + [
+            // ⓘ স্ক্যানের জন্য বারকোড আর "নম্বর ধরা পণ্য কি না" — সরাসরি ক্রয়ের তালিকায় এ দুটো নেই
+            'extras' => Product::query()->get(['id', 'barcode', 'track_serial'])
+                ->mapWithKeys(fn (Product $p): array => [(string) $p->id => ['barcode' => (string) ($p->barcode ?? ''), 'track' => (bool) $p->track_serial]]),
+            'priceNeedsSignature' => app(\App\Core\Engines\Approval\ApprovalEngine::class)->requires('purchase', 'bill', null, 'PurchaseBill'),
+        ]);
+    }
+
+    /**
+     * ⭐ কাউন্টারে একটা পিস স্ক্যান — IMEI-এর শেষ অঙ্ক, আগে থেকে চালু কি না; নিয়ম [[PurchaseSerials::forLine()]]-এরই, পাকা করার
+     * মুহূর্তে আবার দেখা হয় (এটা কেবল আগাম খবর)।
+     */
+    public function checkPiece(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'product_id' => ['required', 'integer'],
+            'no' => ['required', 'string', 'max:64'],
+            'no2' => ['nullable', 'string', 'max:64'],
+            'kind' => ['nullable', 'in:serial,imei'],
+        ]);
+
+        $product = Product::query()->findOrFail((int) $data['product_id']);
+        $seen = [];
+
+        try {
+            $pieces = app(\App\Modules\Purchase\Services\PurchaseSerials::class)->forLine(
+                $product, [['no' => $data['no'], 'no2' => $data['no2'] ?? null]], $data['kind'] ?? null, '1', '0', $seen,
+            );
+        } catch (ValidationException $e) {
+            return response()->json(['ok' => false, 'message' => collect($e->errors())->flatten()->first()], 422);
+        }
+
+        return response()->json(['ok' => true, 'piece' => $pieces[0] ?? null]);
+    }
+
+    /**
+     * সরাসরি ক্রয় আর ক্রয় কাউন্টার — দুই পর্দার একই তথ্য।
+     *
+     * @return array<string, mixed>
+     */
+    private function screen(Request $request, ?Warehouse $warehouse): array
+    {
+        return [
             'menu' => $this->menu->forUser($request->user()),
             'products' => $this->catalogue($warehouse),
             'suppliers' => Supplier::query()->inViewedBranch()->active()->forPurchasing()->orderBy('name_en')->get(),
@@ -290,7 +341,7 @@ class DirectPurchaseController extends Controller implements HasMiddleware
             'unloadRate' => UnloadingSplit::rate(),
             // ⓘ "＋ নতুন ঠিকাদার" — সেবাদাতার ফর্ম, নতুন ট্যাবে (হাম্মালি ঠিকাদার = সেবাদাতা, ধরন LABOUR)
             'newContractorUrl' => route('supplier.create', ['kind' => 'service']),
-        ]);
+        ];
     }
 
     public function store(Request $request): RedirectResponse
@@ -362,8 +413,12 @@ class DirectPurchaseController extends Controller implements HasMiddleware
         if ($request->boolean(\App\Core\Support\CounterMode::PARAM)) {
             $bill = $result['bill'];
 
-            return redirect()
-                ->route('purchase.direct.create', [\App\Core\Support\CounterMode::PARAM => 1])
+            // ⓘ রিটেইল ক্রয় কাউন্টার থেকে এলে সেখানেই ফেরে ([[counter()]])
+            $back = $request->input('from') === 'pos' && \Illuminate\Support\Facades\Route::has('pos.purchase')
+                ? redirect()->route('pos.purchase')
+                : redirect()->route('purchase.direct.create', [\App\Core\Support\CounterMode::PARAM => 1]);
+
+            return $back
                 ->with('counter_done', [
                     'no' => (string) $bill->document_no,
                     'party' => (string) ($bill->supplier?->name() ?? ''),

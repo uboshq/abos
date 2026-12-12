@@ -26,6 +26,7 @@ import materialColors from './material-colors.js'
 import { bootWatermarks, bootSigninGlass, fitSignature } from './signin-watermarks.js'
 import directSale from './counter/direct-sale.js'
 import directPurchase from './counter/direct-purchase.js'
+import purchaseCounter from './counter/purchase-counter.js'
 import openingCart from './counter/opening-cart.js'
 import siEntry from './sales-intel/entry.js'
 import { registerComponents } from './components/index.js'
@@ -126,6 +127,7 @@ document.addEventListener('alpine:init', () => {
      */
     Alpine.data('directSale', directSale)
     Alpine.data('directPurchase', directPurchase)
+    Alpine.data('purchaseCounter', purchaseCounter)
     // ⭐ খোলা মজুদের কার্ট — সার্চ, ফ্রি, দাম, Enter = পরের ঘর (মালিক, ৬ অক্টোবর ২০২৬)
     Alpine.data('openingCart', openingCart)
     // ⭐ সেলস ইন্টেলিজেন্সের এন্ট্রি — কার্টন + পিস, পণ্য ধরে / মোট টাকায় (মালিক "ok", ১ ডিসেম্বর ২০২৬)

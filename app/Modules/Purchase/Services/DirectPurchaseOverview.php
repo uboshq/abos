@@ -78,7 +78,7 @@ final class DirectPurchaseOverview
                 is_numeric($free) && bccomp($free, '0', 4) > 0 ? __('purchase::overview_confirm.free', ['qty' => Money::quantity($free)]) : null,
                 bccomp($figures['discount'], '0', 4) > 0 ? __('purchase::overview_confirm.discount', ['amount' => Money::format($figures['discount'])]) : null,
                 bccomp($figures['tax'], '0', 4) > 0 ? __('purchase::overview_confirm.vat', ['amount' => Money::format($figures['tax'])]) : null,
-                filled($line['sales_price'] ?? null) ? __('purchase::overview_confirm.sales_price', ['amount' => Money::format((string) $line['sales_price'])]) : null,
+                $this->salesPriceNote($product, $line['sales_price'] ?? null),
             ], Money::format($figures['amount']));
         }
 
@@ -124,6 +124,22 @@ final class DirectPurchaseOverview
         }
 
         return $o;
+    }
+
+    /**
+     * ⭐ বিক্রয় দাম — বদলালে "আগের → নতুন" (রিটেইল ক্রয় কাউন্টার, কোঅর্ডিনেটরের শর্ত ক, ১২ ডিসেম্বর ২০২৬); না বদলালে আগের মতো এক দাম।
+     */
+    private function salesPriceNote(Product $product, mixed $price): ?string
+    {
+        if (! filled($price) || ! is_numeric((string) $price)) {
+            return null;
+        }
+
+        $old = (string) ($product->sale_price ?? '0');
+
+        return bccomp($old, '0', 4) > 0 && bccomp($old, (string) $price, 4) !== 0
+            ? __('purchase::overview_confirm.sales_price_change', ['old' => Money::format($old), 'new' => Money::format((string) $price)])
+            : __('purchase::overview_confirm.sales_price', ['amount' => Money::format((string) $price)]);
     }
 
     /** শূন্যের বেশি কি না — bcmath-এ ([[MoneyIsNeverAFloatTest]]); খালি বা অসংখ্যা মানে "না" */

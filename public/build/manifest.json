@@ -137,6 +137,15 @@
     "src": "resources/css/pages/pos.css",
     "isEntry": true
   },
+  "resources/css/pages/purchase-counter.css": {
+    "file": "assets/purchase-counter-C1ki8hHx.css",
+    "name": "purchase-counter",
+    "names": [
+      "purchase-counter.css"
+    ],
+    "src": "resources/css/pages/purchase-counter.css",
+    "isEntry": true
+  },
   "resources/css/signin-glass.css": {
     "file": "assets/signin-glass-DnTGjxRD.css",
     "name": "signin-glass",
@@ -156,7 +165,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BThpZ4R1.js",
+    "file": "assets/app-CnMHQQm_.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

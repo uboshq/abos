@@ -53,6 +53,8 @@ final class PageCss
         'signin' => 'resources/css/signin-glass.css',
         // ⭐ POS কাউন্টার — মালিকের ok করা নমুনা (৮ ডিসেম্বর ২০২৬; [[CounterOpenController]])
         'pos' => 'resources/css/pages/pos.css',
+        // ⭐ রিটেইল ক্রয় কাউন্টার — মালিকের ok করা নমুনার পর্দা ২ (১২ ডিসেম্বর ২০২৬; [[DirectPurchaseController::counter()]])
+        'purchase-counter' => 'resources/css/pages/purchase-counter.css',
     ];
 
     /** @return list<string> রূপের ফাইল — থাকলে একটা, না থাকলে কিছু না */

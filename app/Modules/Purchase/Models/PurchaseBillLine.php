@@ -37,7 +37,7 @@ class PurchaseBillLine extends Model
          */
         'entered_free_qty', 'free_unit_id',
         'batch_no', 'expiry_date', 'mrp',
-        'rate', 'sales_price', 'pricing_anchor', 'pricing_pct',
+        'rate', 'sales_price', 'pricing_anchor', 'pricing_pct', 'prior_sale_price',
         'discount', 'tax', 'tax_variance', 'amount', 'line_no', 'narration',
         // ⭐ হাতের আনলোড দর (কার্টনপ্রতি) — মালিক, ১৮ নভেম্বর ২০২৬ ([[ChargesUnloading]])
         'unload_rate',
@@ -65,6 +65,7 @@ class PurchaseBillLine extends Model
             // এটাও decimal। cast ছাড়া ছিল, আর তখন markup/margin-এর
             // অঙ্কে একটা `+` লিখলেই PHP float বানিয়ে ফেলত।
             'sales_price' => 'decimal:4',
+            'prior_sale_price' => 'decimal:4',
             'pricing_pct' => 'decimal:4',
 
             'discount' => 'decimal:4',

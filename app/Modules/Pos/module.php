@@ -37,11 +37,18 @@ return [
     // ⓘ সেটিং বদলের অনুমতি আসবে সেটিং-এর পর্দার সাথে — যে অনুমতি কোথাও যাচাই হয় না তা ঘোষণা নয়
     'permissions' => [
         'pos.view',
+        // ⭐ রিটেইল ক্রয় কাউন্টার (নমুনার পর্দা ২, ১২ ডিসেম্বর ২০২৬) — সাথে ক্রয় বিল বানানোর অনুমতিও লাগে
+        'pos.purchase',
     ],
 
     // ⓘ আপাতত "শীঘ্রই আসছে" — পরিকল্পনার ধাপ অনুযায়ী; আসল পর্দা এলে সারিটা সেখানে যায়
     'menu' => [
-        'transactions' => [$soon('counter'), $soon('shift')],
+        'transactions' => [
+            $soon('counter'),
+            // ⭐ রিটেইল ক্রয় কাউন্টার — আসল পর্দা (নমুনার পর্দা ২)
+            ['label' => 'pos::menu.purchase', 'icon' => 'list', 'route' => 'pos.purchase', 'permission' => 'pos.purchase'],
+            $soon('shift'),
+        ],
         'settings' => [$soon('kinds'), $soon('settings')],
     ],
 

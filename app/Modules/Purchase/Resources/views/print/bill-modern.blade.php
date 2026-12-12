@@ -132,7 +132,7 @@
         @foreach ($bill['lines'] as $i => $l)
             <tr class="{{ $i % 2 === 1 ? 'alt' : '' }}">
                 <td class="muted fig">{{ $i + 1 }}</td>
-                <td><span class="code">{{ $l['code'] }}</span> {{ $l['name'] }}</td>
+                <td><span class="code">{{ $l['code'] }}</span> {{ $l['name'] }}@if (($l['price_change'] ?? '') !== '')<br><span class="muted" style="font-size: 7pt">{{ $l['price_change'] }}</span>@endif</td>
                 <td class="lot">{{ $l['lot'] }}</td>
                 <td class="num">{{ $l['qty'] }} <span class="muted" style="font-family: hindsiliguri; font-size: 7pt">{{ $l['unit'] }}</span></td>
                 <td class="num {{ $l['free'] !== '' ? 'freeq' : 'muted' }}">{{ $l['free'] !== '' ? $l['free'] : '—' }}</td>

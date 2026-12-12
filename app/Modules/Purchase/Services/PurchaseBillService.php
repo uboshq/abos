@@ -1100,7 +1100,8 @@ final class PurchaseBillService
                 ? ['pricing_anchor' => $line->pricing_anchor, 'pricing_pct' => $line->pricing_pct]
                 : [];
 
-            $line->product->update(['sale_price' => $line->sales_price] + $policy);
+            // ⭐ একটাই দরজা — অডিটে আগের → নতুন ([[SalesPriceSetter]], 12 Dec 2026)
+            app(\App\Modules\Inventory\Services\SalesPriceSetter::class)->apply($line->product, (string) $line->sales_price, $policy, (string) $bill->document_no, $line);
         }
     }
 

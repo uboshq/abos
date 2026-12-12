@@ -44,4 +44,5 @@ return [
     'approved_by' => 'অনুমোদনকারী',
     'printed' => 'ছাপা',
     'page' => 'পাতা',
+    'price_change' => 'বিক্রয় দাম :old → :new',
 ];
