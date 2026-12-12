@@ -90,6 +90,12 @@ class PackBarcode
             return $empty;
         }
 
+        /*
+         * ⓘ চাবি `array-key`: PHP '10', '17', '21'-কে পূর্ণসংখ্যার চাবি বানায় — `array<string, string>` ধরলে PHPStan ভাবত '10' কখনো
+         * থাকে না, আর লট/সিরিয়াল/মেয়াদের তিনটা পড়াই "সবসময় খালি" (baseline-এর ৫টা সারি, 12 Dec 2026)।
+         *
+         * @var array<array-key, string> $fields
+         */
         $fields = [];
         $at = 0;
         $length = strlen($data);
