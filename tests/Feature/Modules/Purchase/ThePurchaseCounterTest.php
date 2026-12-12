@@ -78,7 +78,10 @@ final class ThePurchaseCounterTest extends TestCase
             ->assertSee('data-pcounter', false)
             ->assertSee(route('purchase.direct.store'), false)
             ->assertSee(route('purchase.direct.overview'), false)
-            ->assertSee(__('purchase::counter.tab_counter'));
+            ->assertSee(__('purchase::counter.tab_counter'))
+            // ⓘ খসড়া এই কম্পিউটারেই — পর্দায় বলা, আর চাবিতে কোম্পানি · শাখা · মানুষ
+            ->assertSee(__('purchase::counter.draft_here'))
+            ->assertSee('abos.pcounter.'.CompanyContext::id().'.'.(CompanyContext::branchId() ?? 0).'.'.$this->owner->id, false);
     }
 
     public function test_a_scanned_number_is_checked_by_the_same_rules_before_the_paper(): void

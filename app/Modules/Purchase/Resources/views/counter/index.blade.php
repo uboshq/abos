@@ -9,7 +9,8 @@
 
     $t = fn (string $k, array $r = []) => __('purchase::counter.'.$k, $r);
     $done = session('counter_done');
-    $draftKey = 'abos.pcounter.'.\App\Core\Support\CompanyContext::id().'.'.auth()->id();
+    // ⓘ খসড়া কেবল এই কম্পিউটারে — চাবিতে কোম্পানি · শাখা · মানুষ, তাই অন্য শাখা বা অন্য মানুষের হাতে যায় না (এক পক্ষ, শাখাভেদে আলাদা)
+    $draftKey = 'abos.pcounter.'.\App\Core\Support\CompanyContext::id().'.'.(\App\Core\Support\CompanyContext::branchId() ?? 0).'.'.auth()->id();
     $tabs = [
         ['pos.purchase', 'tab_counter'], ['purchase.bill.index', 'tab_list'], ['purchase.order.index', 'tab_order'], ['purchase.return.index', 'tab_return'],
     ];
