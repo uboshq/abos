@@ -199,4 +199,8 @@ return [
     'many_need_qty' => 'enter a quantity (a purchase line cannot be free only).',
     'many_nothing_until_apply' => 'Nothing goes on the bill until you press "Add to cart". Cancel leaves everything as it was. · Esc = close',
     'scheme_hint' => 'Company scheme — how much came free with how much bought, on the last bill from this supplier',
+
+    'reorder_narration' => 'Drafted from low stock — check it before confirming.',
+    'reorder_line' => 'Sellable :available, reorder level :level, on order :coming',
+    'reorder_drafted' => 'Draft order for :count products from low stock',
 ];
