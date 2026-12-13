@@ -103,6 +103,16 @@ final class CatalogController extends Controller
         ]));
     }
 
+    /** ⭐ নতুন দোকানের শুরুর প্যাক — কেবল ব্র্যান্ড আর ক্যাটাগরি (নমুনা পর্দা ৩) */
+    public function starter(Request $request): RedirectResponse
+    {
+        $this->authorize('create', Product::class);
+
+        $done = $this->copy->bringLists();
+
+        return redirect()->route('inventory.product.index')->with('saved', __('inventory::catalog.starter_done', $done));
+    }
+
     /** @return list<int> */
     private function ids(Request $request): array
     {

@@ -38,4 +38,11 @@ return [
     'back' => 'Go back',
     'bring' => 'Add :count products',
     'brought' => ':items sale items added (:products model versions); :already were already there.',
+    'starter_hello' => 'Your product list is empty — start from the ready catalog?',
+    'starter_note' => 'Brands, categories and models sold in Bangladesh are ready for gadget shops. Remove what you do not need later.',
+    'starter_lists' => 'Add brands and categories only',
+    'starter_lists_note' => ':brands brands, :categories categories — pick models yourself later',
+    'starter_pick' => 'I will pick models',
+    'starter_pick_note' => 'Open the catalog page — tick by brand',
+    'starter_done' => ':brands brands and :categories categories added.',
 ];

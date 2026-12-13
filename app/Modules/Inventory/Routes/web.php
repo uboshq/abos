@@ -56,6 +56,7 @@ Route::middleware('auth')->prefix('inventory')->group(function () {
         Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog.index');
         Route::get('/catalog/preview', [CatalogController::class, 'preview'])->name('catalog.preview');
         Route::post('/catalog', [CatalogController::class, 'store'])->middleware('throttle:20,1')->name('catalog.store');
+        Route::post('/catalog/starter', [CatalogController::class, 'starter'])->middleware('throttle:20,1')->name('catalog.starter.store');
         Route::get('/{product}', [ProductController::class, 'show'])->whereNumber('product')->name('show');
         Route::get('/{product}/edit', [ProductController::class, 'edit'])->whereNumber('product')->name('edit');
         Route::put('/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('update');

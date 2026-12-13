@@ -97,6 +97,24 @@ final class AShopBringsModelsFromTheCatalogTest extends TestCase
         $this->get(route('inventory.product.catalog.index'))->assertSee('data-already-here', false);
     }
 
+    public function test_the_starter_pack_lays_only_brands_and_categories_once(): void
+    {
+        // ⓘ ডেমো দোকানে পণ্য আছে — শুরুর প্যাকের কার্ড কেবল খালি দোকানে
+        $this->get(route('inventory.product.index'))->assertOk()->assertDontSee('data-catalog-starter', false);
+
+        $products = Product::query()->count();
+        $this->post(route('inventory.product.catalog.starter.store'))->assertRedirect(route('inventory.product.index'));
+
+        $this->assertSame(1, Brand::query()->where('name_en', 'Samsung')->count());
+        $this->assertSame(1, Brand::query()->where('name_en', 'realme')->count());
+        $this->assertSame(1, ProductCategory::query()->where('name_en', 'Smartphone')->count());
+        $this->assertSame($products, Product::query()->count(), '⛔ শুরুর প্যাক পণ্য বসিয়ে দিল');
+
+        $brands = Brand::query()->count();
+        $this->post(route('inventory.product.catalog.starter.store'))->assertRedirect();
+        $this->assertSame($brands, Brand::query()->count(), '⛔ আবার চাপলে ব্র্যান্ড দ্বিগুণ হলো');
+    }
+
     public function test_a_blank_price_a_draft_and_a_shop_without_the_key_are_all_held_back(): void
     {
         $this->post(route('inventory.product.catalog.store'), ['models' => [$this->c67->id], 'price' => 'blank'])->assertRedirect();

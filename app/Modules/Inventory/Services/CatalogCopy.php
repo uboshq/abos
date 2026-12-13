@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Services;
 
+use App\Core\Platform\Catalog\CatalogBrand;
+use App\Core\Platform\Catalog\CatalogCategory;
 use App\Core\Platform\Catalog\CatalogColour;
 use App\Core\Platform\Catalog\CatalogModel;
 use App\Core\Platform\Catalog\CatalogVersion;
@@ -150,6 +152,38 @@ final class CatalogCopy
                             ->forceFill(['catalog_version_id' => $version->id])->save();
                         $done['items']++;
                     }
+                }
+            }
+
+            return $done;
+        });
+    }
+
+    /**
+     * ⭐ নতুন দোকানের শুরুর প্যাক — কেবল ব্র্যান্ড আর ক্যাটাগরি (নমুনা পর্দা ৩, "কেবল ব্র্যান্ড আর ক্যাটাগরি"): প্রকাশিত মডেল আছে
+     *   এমন প্রতিটা ব্র্যান্ড আর ক্যাটাগরি দোকানের তালিকায়, পণ্য একটাও নয় — মডেল দোকান পরে নিজে বাছে।
+     * ⓘ যা আগে থেকেই আছে (নাম মিলে) তা ছোঁয় না; এক ট্রানজ্যাকশনে।
+     *
+     * @return array{brands: int, categories: int}
+     */
+    public function bringLists(): array
+    {
+        $brands = CatalogBrand::query()->whereHas('models', fn ($q) => $q->published())->orderBy('sort')->orderBy('name')->get();
+        $categories = CatalogCategory::query()->whereHas('models', fn ($q) => $q->published())->orderBy('sort')->get();
+
+        return DB::transaction(function () use ($brands, $categories): array {
+            $done = ['brands' => 0, 'categories' => 0];
+
+            foreach ($brands as $brand) {
+                if ($this->brandHere($brand->name) === null) {
+                    $this->masterCalled(Brand::class, 'brands', $brand->name, null);
+                    $done['brands']++;
+                }
+            }
+            foreach ($categories as $category) {
+                if ($this->categoryHere($category->name_en) === null) {
+                    $this->masterCalled(ProductCategory::class, 'product_categories', $category->name_en, $category->name_bn);
+                    $done['categories']++;
                 }
             }
 

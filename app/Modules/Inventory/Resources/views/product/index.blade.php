@@ -213,6 +213,31 @@
         </div>
     @endif
 
+    {{-- ⭐ নতুন দোকানের শুরুর প্যাক (মালিক, ১৩ ডিসেম্বর ২০২৬; নমুনা পর্দা ৩) — পণ্য একটাও নেই, আর প্ল্যাটফর্মে প্রকাশিত মডেল আছে --}}
+    @can('create', \App\Modules\Inventory\Models\Product::class)
+        @if (! \App\Modules\Inventory\Models\Product::query()->exists() && \App\Core\Platform\Catalog\CatalogModel::query()->published()->exists())
+            @php
+                $starterBrands = \App\Core\Platform\Catalog\CatalogBrand::query()->whereHas('models', fn ($q) => $q->published())->count();
+                $starterCategories = \App\Core\Platform\Catalog\CatalogCategory::query()->whereHas('models', fn ($q) => $q->published())->count();
+            @endphp
+            <section data-catalog-starter class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-5">
+                <h2 class="text-lg font-semibold">{{ __('inventory::catalog.starter_hello') }}</h2>
+                <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('inventory::catalog.starter_note') }}</p>
+                <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                    <form method="POST" action="{{ route('inventory.product.catalog.starter.store') }}" class="flex flex-col justify-between gap-3 rounded-(--radius-card) border border-(--color-border) p-4">
+                        @csrf
+                        <span><b class="block">{{ __('inventory::catalog.starter_lists') }}</b><span class="text-sm text-(--color-ink-muted)">{{ __('inventory::catalog.starter_lists_note', ['brands' => $starterBrands, 'categories' => $starterCategories]) }}</span></span>
+                        <x-ui.button tone="primary" type="submit" class="self-start">{{ __('inventory::catalog.starter_lists') }}</x-ui.button>
+                    </form>
+                    <div class="flex flex-col justify-between gap-3 rounded-(--radius-card) border border-(--color-border) p-4">
+                        <span><b class="block">{{ __('inventory::catalog.starter_pick') }}</b><span class="text-sm text-(--color-ink-muted)">{{ __('inventory::catalog.starter_pick_note') }}</span></span>
+                        <x-ui.button tone="secondary" :href="route('inventory.product.catalog.index')" class="self-start">{{ __('inventory::catalog.title') }}</x-ui.button>
+                    </div>
+                </div>
+            </section>
+        @endif
+    @endcan
+
     <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
