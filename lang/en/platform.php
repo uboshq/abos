@@ -62,4 +62,7 @@ return [
     'request_title' => 'Send a request', 'request_note' => 'A large business or many branches? Send a request — we will open it for you.',
     'request_go' => 'Send request', 'requested' => 'Request received — we will contact you soon.', 'note' => 'Anything to add',
     'signup_welcome' => 'Welcome! Your 14-day trial has started.', 'have_account' => 'Already have an account? Log in',
+    'modules' => 'Modules & menu', 'modules_note' => 'Unticking removes it from this company\'s menu and its address stops opening. Nothing is deleted — tick again to bring it back. Locked ones (accounts, master data…) cannot be switched off.',
+    'modules_saved' => ':n change(s) saved — written to the log.', 'locked' => 'Always on', 'screens_n' => ':n screens',
+    'event' => ['opened' => 'Opened', 'status' => 'Status', 'module' => 'Module/menu', 'preset' => 'Business-type preset', 'limit' => 'Limit'],
 ];

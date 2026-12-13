@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Platform\PlatformCompanyController;
+use App\Http\Controllers\Platform\PlatformModuleController;
 use App\Http\Controllers\Platform\PlatformPlanController;
 use App\Http\Controllers\Platform\PlatformRequestController;
 use App\Http\Controllers\Platform\PlatformSignupController;
@@ -27,6 +28,8 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::post('/companies', [PlatformCompanyController::class, 'store'])->name('company.store');
         Route::get('/companies/{company}', [PlatformCompanyController::class, 'show'])->whereNumber('company')->name('company.show');
         Route::post('/companies/{company}/status', [PlatformCompanyController::class, 'status'])->whereNumber('company')->name('company.status');
+        Route::get('/companies/{company}/modules', [PlatformModuleController::class, 'show'])->whereNumber('company')->name('company.modules');
+        Route::put('/companies/{company}/modules', [PlatformModuleController::class, 'update'])->whereNumber('company')->name('company.modules.update');
 
         Route::post('/requests/{platformRequest}/approve', [PlatformRequestController::class, 'approve'])->whereNumber('platformRequest')->name('request.approve');
         Route::post('/requests/{platformRequest}/reject', [PlatformRequestController::class, 'reject'])->whereNumber('platformRequest')->name('request.reject');

@@ -15,6 +15,7 @@
         <h1 class="text-xl font-semibold">{{ $company->name() }}</h1>
         <x-platform-status :status="(string) $company->platform_status" />
         <span class="text-sm text-(--color-ink-muted)">{{ $company->code }}</span>
+        <x-ui.button tone="secondary" class="ms-auto" :href="route('platform.company.modules', $company)" data-platform-modules-link>{{ __('platform.modules') }}</x-ui.button>
     </div>
 
     <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-platform-summary>
@@ -57,7 +58,8 @@
                     <tbody>
                     @foreach ($events as $e)
                         <tr><td class="{{ $td }} whitespace-nowrap">{{ $e->created_at?->translatedFormat('j M Y, H:i') }}</td><td class="{{ $td }}">{{ $e->user?->name ?? '—' }}</td>
-                            <td class="{{ $td }}">{{ $e->before ? __('platform.status.'.$e->before) : '' }} → {{ $e->after ? __('platform.status.'.$e->after) : '' }}</td><td class="{{ $td }}">{{ $e->reason }}</td></tr>
+                            @php $isStatus = in_array($e->action, ['opened', 'status'], true); @endphp
+                            <td class="{{ $td }}">@unless ($isStatus)<span class="text-xs text-(--color-ink-muted)">{{ __('platform.event.'.$e->action) }} · {{ $e->field }}</span><br>@endunless{{ $e->before ? ($isStatus ? __('platform.status.'.$e->before) : $e->before) : '' }} → {{ $e->after ? ($isStatus ? __('platform.status.'.$e->after) : $e->after) : '' }}</td><td class="{{ $td }}">{{ $e->reason }}</td></tr>
                     @endforeach
                     </tbody>
                 </table></div>

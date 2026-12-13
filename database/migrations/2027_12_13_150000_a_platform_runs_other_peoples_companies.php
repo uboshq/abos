@@ -86,7 +86,7 @@ return new class extends Migration
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('company_id')->nullable()->constrained('companies')->nullOnDelete();
             $table->string('action', 40);
-            $table->string('field', 40)->nullable();
+            $table->string('field', 191)->nullable();
             $table->string('before', 191)->nullable();
             $table->string('after', 191)->nullable();
             $table->string('reason', 500)->nullable();

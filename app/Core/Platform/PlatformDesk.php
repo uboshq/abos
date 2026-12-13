@@ -29,12 +29,12 @@ use Illuminate\Support\Str;
  */
 final class PlatformDesk
 {
-    /** ⓘ ব্যবসার ধরন — নমুনার তালিকা; মডিউলের preset আসবে মডিউল-মেনুর গাছের ধাপে। */
+    /** ⓘ ব্যবসার ধরন — নমুনার তালিকা; প্রতিটার শুরুর মডিউল-সাজ [[PlatformModules::PRESETS]]-এ। */
     public const BUSINESS_TYPES = ['gadget_shop', 'grocery', 'pharmacy', 'service_centre', 'restaurant', 'distributor', 'other'];
 
     public const LIVE = ['trial', 'active', 'vendor'];
 
-    public function __construct(private readonly CompanyProvisioner $provisioner) {}
+    public function __construct(private readonly CompanyProvisioner $provisioner, private readonly PlatformModules $modules) {}
 
     /**
      * @param  array{business_name: string, business_type: string, plan_id: int|null, start: string, admin_name: string, email: string, mobile?: string|null, password?: string|null, district?: string|null}  $data
@@ -84,6 +84,9 @@ final class PlatformDesk
             $this->provisioner->grantAccess($company, $admin);
 
             PlatformEvent::write($by, $company->id, 'opened', 'platform_status', null, $company->platform_status, $origin);
+
+            // ⭐ ব্যবসার ধরনের সাজ — দোকানে HR/স্থায়ী সম্পদ বন্ধ, ডিস্ট্রিবিউটরে POS বন্ধ ইত্যাদি; পরে যেকোনোটা খোলা যায়
+            $this->modules->preset($company, $data['business_type'], $by);
 
             $invite = $ownPassword ? null : route('password.reset', ['token' => Password::broker()->createToken($admin), 'email' => $admin->email]);
 
