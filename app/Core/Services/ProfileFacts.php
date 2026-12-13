@@ -10,6 +10,7 @@ use App\Core\Module\ModuleRegistry;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
 use App\Core\Support\RoleLabel;
+use App\Core\Support\UserDesignation;
 use App\Models\AuditTrail;
 use App\Models\Branch;
 use App\Models\Company;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 
 /**
  * ⭐ একজন মানুষের প্রোফাইল — ওয়েবের "আমার প্রোফাইল" আর অ্যাপের "আমি" একই তথ্য এখান থেকে পায় (মালিক, ২০ নভেম্বর ২০২৬:
@@ -57,7 +59,7 @@ final class ProfileFacts
         'deposits_matched' => ['deposits', 'deposit', '#7c3aed'],
     ];
 
-    private const ACTIONS =['created', 'confirmed', 'approved', 'rejected', 'cancelled', 'returned_to_draft', 'reopened'];
+    private const ACTIONS = ['created', 'confirmed', 'approved', 'rejected', 'cancelled', 'returned_to_draft', 'reopened'];
 
     public function __construct(
         private readonly DrillResolver $drill,
@@ -197,10 +199,8 @@ final class ProfileFacts
             return (string) $identity['designation'];
         }
 
-        // ⓘ কর্মীর খাতা বা পদ না থাকলে প্রথম রোলের নাম (মালিক → "মালিক")
-        $role = $this->roleNames($owner)[0] ?? null;
-
-        return $role === null ? null : RoleLabel::for($role);
+        // ⓘ কর্মীর খাতা না থাকলে নিজের পদবি, তাও না থাকলে প্রথম রোলের নাম (মালিক → "মালিক") — [[UserDesignation]]
+        return UserDesignation::of($owner);
     }
 
     /** @return list<string> */
@@ -445,7 +445,7 @@ final class ProfileFacts
                 'at' => $row->created_at?->toIso8601String(),
                 'ago' => $this->ago($row->created_at),
                 'kind' => $type,
-                'url' => is_array($route) && isset($route[0]) && \Illuminate\Support\Facades\Route::has((string) $route[0])
+                'url' => is_array($route) && isset($route[0]) && Route::has((string) $route[0])
                     ? route((string) $route[0], $route[1] ?? [], false)
                     : null,
             ];

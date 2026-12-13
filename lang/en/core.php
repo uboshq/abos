@@ -1453,12 +1453,18 @@ return [
          *
          * The user ID is the one the support desk asks for, so it needs to
          * be readable and copyable; it is not a field anybody types into.
-         * The designation belongs to HR: a person setting their own would
-         * read on screen exactly like a real one.
+         * The designation comes from HR when the person has an employee
+         * record (read-only); otherwise they set a temporary one here, and
+         * with none set the role shows (owner, 13 Dec 2026).
          */
         'user_id' => 'User ID',
         'designation' => 'Designation',
-        'designation_none' => 'Not set — HR keeps this',
+        'designation_none' => 'Not set',
+        'designation_en' => 'Designation — English',
+        'designation_bn' => 'Designation — Bengali',
+        'designation_from_hr' => 'Comes from your HR employee record — change it in HR.',
+        'designation_from_group' => 'Comes from the group setting — one title in every company.',
+        'designation_own_note' => 'You have no HR employee record, so you can set a temporary designation here. Left empty, your role shows under your name (now: :shown).',
 
         'login_id' => 'Login ID',
         'login_id_note' => 'Lowercase letters, digits, dot, underscore or hyphen — starting with a letter. You can log in with this instead of your email.',

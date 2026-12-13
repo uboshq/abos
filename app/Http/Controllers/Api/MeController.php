@@ -10,13 +10,17 @@ use App\Core\Services\PhoneModules;
 use App\Core\Services\SettingsService;
 use App\Core\Services\WebInsideApp;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\UserDesignation;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
 use App\Models\UserDataScope;
+use App\Modules\Messaging\Services\LiveKitToken;
+use App\Modules\Sales\Sync\CollectionSync;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 /**
  * "আমি কে, আর আমি কী দেখব" — ফোনের প্রথম প্রশ্ন।
@@ -101,23 +105,23 @@ class MeController extends Controller
              * করা, a6, ২০ অক্টোবর ২০২৬)। ⓘ রুট সত্যিই থাকলে তবেই true; পুরনো সার্ভারে ঘরটাই নেই, অ্যাপ তখন দুটোই false ধরে।
              */
             'features' => [
-                'profile_photo' => \Illuminate\Support\Facades\Route::has('api.me.photo.store')
-                    && \Illuminate\Support\Facades\Route::has('api.users.photo'),
-                'my_phones' => \Illuminate\Support\Facades\Route::has('api.me.devices.index')
-                    && \Illuminate\Support\Facades\Route::has('api.me.devices.destroy'),
+                'profile_photo' => Route::has('api.me.photo.store')
+                    && Route::has('api.users.photo'),
+                'my_phones' => Route::has('api.me.devices.index')
+                    && Route::has('api.me.devices.destroy'),
                 // ⭐ প্রোফাইল পাতা আর মলাট ছবি (২০ নভেম্বর ২০২৬) — পুরনো সার্ভারে ঘর নেই, অ্যাপ false ধরে
-                'profile_page' => \Illuminate\Support\Facades\Route::has('api.me.profile')
-                    && \Illuminate\Support\Facades\Route::has('api.users.profile'),
-                'cover_photo' => \Illuminate\Support\Facades\Route::has('api.me.cover.store')
-                    && \Illuminate\Support\Facades\Route::has('api.users.cover'),
+                'profile_page' => Route::has('api.me.profile')
+                    && Route::has('api.users.profile'),
+                'cover_photo' => Route::has('api.me.cover.store')
+                    && Route::has('api.users.cover'),
                 // ⭐ বার্তা ও কল (২১ নভেম্বর ২০২৬) — দরজা আছে, ফোনে মডিউল চালু, আর এই মানুষের চাবি; কল আলাদা: LiveKit বসানো থাকলে তবেই
-                'messaging' => \Illuminate\Support\Facades\Route::has('api.messaging.threads')
+                'messaging' => Route::has('api.messaging.threads')
                     && $this->phone->isReachable('messaging')
                     && $request->user()->can('messaging.use'),
-                'calls' => \Illuminate\Support\Facades\Route::has('api.messaging.calls.start')
+                'calls' => Route::has('api.messaging.calls.start')
                     && $this->phone->isReachable('messaging')
                     && $request->user()->can('messaging.use')
-                    && app(\App\Modules\Messaging\Services\LiveKitToken::class)->configured(),
+                    && app(LiveKitToken::class)->configured(),
             ],
 
             /*
@@ -132,14 +136,14 @@ class MeController extends Controller
              * খাতায় টাকা তোলার চাবি (`accounts.voucher.create` — হিসাবরক্ষক আর মালিকের, মাঠের নয়), আর ডিলারে বাঁধা নন।
              * ⓘ পুরনো অ্যাপ এটা পড়ে না।
              */
-            'mayCollect' => \App\Modules\Sales\Sync\CollectionSync::officeMayCollect($user),
+            'mayCollect' => CollectionSync::officeMayCollect($user),
 
             /*
              * ⭐ ফোনের পর্দা আড়াল আর উইজেটের অঙ্ক — মালিকের দুই সুইচ (সমন্বয়কের অ্যাপ-অডিট, ৭ অক্টোবর ২০২৬; [[PhoneModules]])।
              * ⓘ পুরনো অ্যাপ পড়ে না; নতুন অ্যাপ না পেলে আড়াল চালু আর অঙ্ক লুকানো ধরে।
              */
-            'secureScreens' => (bool) app(SettingsService::class)->get(\App\Core\Services\PhoneModules::SECURE_SCREENS, true),
-            'widgetAmounts' => (bool) app(SettingsService::class)->get(\App\Core\Services\PhoneModules::WIDGET_AMOUNTS, false),
+            'secureScreens' => (bool) app(SettingsService::class)->get(PhoneModules::SECURE_SCREENS, true),
+            'widgetAmounts' => (bool) app(SettingsService::class)->get(PhoneModules::WIDGET_AMOUNTS, false),
 
             // ⭐ অ্যাপের ভিতরে ওয়েবের পর্দা খোলা চালু কি না — কোম্পানির সুইচ ([[WebInsideApp]], ১৩ অক্টোবর ২০২৬)
             'webInsideApp' => $this->inside->isOn(),
@@ -182,8 +186,8 @@ class MeController extends Controller
             /*
              * ⭐ পদবি আর ছবি — মালিক, ২ অক্টোবর ২০২৬: *"app e profile photo dekhay na, role nadekiye designation dekhabe"*।
              * ⓘ ওয়েবের ফুটারের একই নিয়ম ([[x-shell.statusbar]]): HR-এর কর্মী-রেকর্ডের পদবি ([[FactRegistry]]),
-             * আর গ্রুপের মালিকের এক পদবি সব কোম্পানিতে ([[Ownership::groupOwnerTitle()]])। ⛔ পদবি না থাকলে খালি —
-             * ফাঁক ভরাতে রোল নয় (মালিক: "namer sate podobi rakbe roll noy")।
+             * আর গ্রুপের মালিকের এক পদবি সব কোম্পানিতে ([[Ownership::groupOwnerTitle()]])। এদের কোনোটা না থাকলে
+             * নিজের পদবি, তাও না থাকলে রোল (মালিক, ১৩ ডিসেম্বর ২০২৬ — [[UserDesignation]])।
              * ⓘ ছবির ঠিকানা পুরো (https://…), ফোন নিজে জুড়ে নিতে পারে না।
              * ⛔ ২০ অক্টোবর ২০২৬ (a6): ঠিকানাটা টোকেন চাওয়া দরজা (`/api/v1/users/{id}/photo`), public ফাইল নয় — ফোন ছবিটা
              * `Authorization: Bearer` সহ আনে ([[User::avatarApiUrl()]])।
@@ -195,15 +199,8 @@ class MeController extends Controller
 
     private function designationOf(User $user): ?string
     {
-        $ownership = app(\App\Core\Services\Ownership::class);
-
-        if ($ownership->isGroupOwner($user) && ($title = $ownership->groupOwnerTitle()) !== null) {
-            return $title;
-        }
-
-        $value = app(\App\Core\Panels\FactRegistry::class)->forRecord('user', (int) $user->id)[0]->value ?? null;
-
-        return filled($value) ? (string) $value : null;
+        // ⓘ গ্রুপ-মালিক → HR → নিজের পদবি → রোল — ওয়েবের একই নিয়ম (মালিক, ১৩ ডিসেম্বর ২০২৬)
+        return UserDesignation::of($user);
     }
 
     /**
