@@ -64,7 +64,11 @@
 --}}
 {{-- ⭐ আদি কর্পোরেশনের লাইভের ডিফল্ট জমিন (মালিক, ১৪ ডিসেম্বর ২০২৬, নমুনা "ফাইনাল"): হালকা টিল, লোগোর চার ফোঁটার রঙে চারটা বল,
      নিচে তিনটা কাচের বাক্স; বলের মাপ পর্দার চওড়ার ভাগে (১৯২০-এর নমুনার অনুপাতে, ল্যাপটপে কার্ডে লাগে না); ব্র্যান্ডের জলছাপ আর বড় "A" নেই। ⓘ রংগুলো inline — নতুন CSS বিল্ড ছাড়াই লাইভে বসে; ⋮-এর বাকি জমিন আগের মতো। --}}
-<body class="relative min-h-dvh overflow-x-hidden" style="background: {{ $adiBrand ? 'linear-gradient(155deg, #2fa89c 0%, #45bcb0 55%, #62cdc2 100%)' : '#EEF5F7' }};">
+@php
+    // ⭐ ABOS-এর নিজের লগইন (ডেমো, abos.ubosbd.com) — রয়্যাল ব্লু জমিন (মালিক, ১৪ ডিসেম্বর ২০২৬: "রয়্যাল ব্লু করো… এবার লাইভে দিয়ে দাও")
+    $abosBlue = ! $managio && ! $adiBrand;
+@endphp
+<body class="relative min-h-dvh overflow-x-hidden" style="background: {{ $abosBlue ? '#1f47d1' : ($adiBrand ? 'linear-gradient(155deg, #2fa89c 0%, #45bcb0 55%, #62cdc2 100%)' : '#EEF5F7') }};">
 
     <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden" data-sig-ground>
         @if ($managio)
@@ -99,6 +103,25 @@
             <div data-sig-circle style="position: absolute; width: 12vw; height: 12vw; border-radius: 50%; left: 17vw; bottom: 22vh; opacity: .9;
                         background: radial-gradient(circle at 35% 35%, #4fe08f, #00a651 65%, #00803e);"></div>
             <div data-sig-pic></div>
+        @elseif ($abosBlue)
+            {{-- ⓘ নমুনা "১-ABOS-ডেমো-রয়্যাল-ব্লু" হুবহু: লাল উপর-বাঁয়ে, সবুজ ডানে, বেগুনি ডান-নিচে, সোনালি বল, বাঁ-নিচে রঙিন ABOS চিহ্ন।
+                 বৃত্তগুলো data-sig-circle — জলছাপ লোগো এদের এড়িয়ে বসে ([[signin-watermarks.js]]); inline, তাই নতুন CSS বিল্ড লাগে না --}}
+            <div style="position: absolute; inset: 0; background: radial-gradient(60vw 70vh at 72% 25%, #3d6bff 0%, transparent 60%), linear-gradient(155deg, #122f9e 0%, #1f47d1 55%, #2a5be8 100%);"></div>
+            @foreach ([
+                ['29vw', 'left: -9.9vw; top: -13vw;', '#ff7a82, #ea1c2a 55%, #a3000c', '0 2vw 4vw rgb(0 0 0 / .22)'],
+                ['10.9vw', 'right: 15%; top: 47%;', '#7ef0aa, #12b45e 58%, #007a3b', '0 2vw 4vw rgb(0 0 0 / .22)'],
+                ['25vw', 'right: -8.3vw; bottom: -10.4vw;', '#d9a8ff, #9b30ff 50%, #5b0fa8', '0 0 3vw rgb(155 48 255 / .35)'],
+                ['6.25vw', 'right: 24%; top: 11%;', '#ffe9a8, #f2b632 52%, #b8780a', '0 0 3.6vw rgb(242 182 50 / .55)'],
+                ['2.4vw', 'left: 31%; top: 17%;', '#ffe9a8, #f2b632 52%, #b8780a', '0 0 2vw rgb(242 182 50 / .5)'],
+            ] as [$bSize, $bAt, $bColours, $bGlow])
+                <div data-sig-circle style="position: absolute; width: {{ $bSize }}; height: {{ $bSize }}; {{ $bAt }} border-radius: 50%;
+                     background: radial-gradient(ellipse 17% 12% at 35% 24%, rgb(255 255 255 / .7), rgb(255 255 255 / 0) 100%), radial-gradient(circle at 36% 34%, {{ $bColours }});
+                     box-shadow: inset -1vw -1.5vw 3vw rgb(0 0 0 / .25), inset .5vw .7vw 1.6vw rgb(255 255 255 / .25), {{ $bGlow }};"></div>
+            @endforeach
+            <img data-sig-big src="{{ asset('brand/abos-icon-transparent.png') }}" alt=""
+                 style="position: absolute; width: 13vw; height: auto; left: 3.6vw; bottom: calc(150px + 1vw); filter: drop-shadow(0 1vw 2vw rgb(0 0 0 / .45)) drop-shadow(0 0 2vw rgb(160 190 255 / .45));">
+            <div data-sig-pic></div>
+            @include('auth._watermarks')
         @else
         <div data-sig-circle style="position: absolute; width: 640px; height: 640px; border-radius: 50%; left: -200px; top: -260px; opacity: .55;
                     background: radial-gradient(circle at 35% 35%, #BFF0F8, #8EDCEA 60%, #6CCBDD);"></div>
