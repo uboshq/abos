@@ -240,6 +240,7 @@ class MoneyIsNeverAFloatTest extends TestCase
     private const BOARD_FIGURES = 'বোর্ডের দেখানো অঙ্ক — ভাগ, বৃদ্ধি %, চার্টের মাপ, ছোট করে দেখানো টাকা (৳ লাখ/কোটি); জমা বা পোস্ট হয় না, সমান-কিনা মেলানো হয় না';
 
     private const FLOAT_IS_DELIBERATE = [
+        'app/Modules/Pos/Dashboard/RetailDashboard.php' => 'রিটেইল ড্যাশবোর্ডের চার্টের আঁকার মাপ (বারের উচ্চতা, পাইয়ের ভাগ) — টাকা bcmath স্ট্রিং-এ থাকে, float কেবল ছবির জন্য; কোথাও জমা, খাতা বা মেলানোয় যায় না',
         'app/Modules/Mail/Http/Controllers/MailAdminController.php' => 'মেইলবক্সের জায়গার যোগ MB থেকে GB — দেখানোর মাপ, টাকা নয়',
         'app/Modules/Mail/Services/CpanelMailHost.php' => 'মেইলবক্সের ব্যবহৃত জায়গা (MB) — সার্ভারের মাপ, টাকা নয়',
         'app/Modules/Mail/Resources/views/admin/index.blade.php' => 'মেইলবক্সের জায়গা GB-তে আর ভরা % — দেখানোর মাপ, টাকা নয়',

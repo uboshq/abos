@@ -459,7 +459,7 @@
                                                 <td class="pc-mono" x-text="r.p && r.p.no2 ? r.p.no2 : '—'"></td>
                                                 <td>
                                                     <template x-if="r.p">
-                                                        <select :value="r.p.colourId" @change="setPieceColour(imLine, r.p, $event.target.value)" :aria-label="@js($t('colour')) + ' — ' + r.p.no">
+                                                        <select :value="r.p.colourId" @change="setPieceColour(imLine, r.p, $event.target.value)" aria-label="{{ $t('colour') }}" :aria-label="@js($t('colour')) + ' — ' + r.p.no">
                                                             <template x-for="c in imLine.colours" :key="c.id">
                                                                 <option :value="c.id" :selected="sameId(c.id, r.p.colourId)" x-text="c.label || @js($t('no_colour'))"></option>
                                                             </template>

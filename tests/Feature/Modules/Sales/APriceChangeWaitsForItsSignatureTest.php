@@ -210,7 +210,7 @@ final class APriceChangeWaitsForItsSignatureTest extends TestCase
         $this->get(route('sales.price_change.index'))->assertOk()->assertSee($doc->document_no)
             ->assertSee(__('sales::price_change.waiting_banner', ['no' => $doc->document_no]));
         $this->get(route('sales.price_change.show', $doc))->assertOk()->assertSee($doc->document_no)->assertSee($this->first->code);
-        $this->get(route('sales.price_change.show', ['change' => $doc, 'export' => 'print']))->assertOk()->assertSee($doc->document_no);
+        $this->get(route('sales.price_change.show', ['change' => $doc, 'export' => 'print', 'paper' => 'a4']))->assertOk()->assertSee($doc->document_no);
     }
 
     public function test_a_salesman_sees_the_papers_but_cannot_raise_one(): void
