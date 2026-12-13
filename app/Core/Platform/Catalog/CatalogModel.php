@@ -35,6 +35,9 @@ final class CatalogModel extends Model
 
     public const PUBLISHED = 'published';
 
+    /** ⓘ নন-ব্র্যান্ড মালের ব্র্যান্ড ([[StartingGadgetList]]) */
+    public const NO_BRAND = 'Generic';
+
     protected $table = 'platform_catalog_models';
 
     protected $fillable = ['brand_id', 'category_id', 'name', 'track_serial', 'status', 'published_at'];
@@ -72,6 +75,11 @@ final class CatalogModel extends Model
     public function fullName(): string
     {
         $brand = (string) $this->brand->name;
+
+        // ⓘ নন-ব্র্যান্ড মাল (কভার, গ্লাস, পলি, ওয়ালেট) — "Generic" নামের আগে বসে না: "Silicone Back Cover", "Generic Silicone …" নয়
+        if ($brand === self::NO_BRAND) {
+            return $this->name;
+        }
 
         return str_starts_with(mb_strtolower($this->name), mb_strtolower($brand).' ') ? $this->name : trim($brand.' '.$this->name);
     }

@@ -48,7 +48,7 @@ final class ThePlatformKeepsAReadyCatalogTest extends TestCase
         $this->artisan('platform:catalog-seed')->assertSuccessful();
 
         $this->assertSame(count(StartingGadgetList::CATEGORIES), CatalogCategory::query()->count());
-        $this->assertSame(55, CatalogBrand::query()->count());
+        $this->assertSame(count(StartingGadgetList::BRANDS), CatalogBrand::query()->count());
         $this->assertSame(count(StartingGadgetList::MODELS), CatalogModel::query()->where('status', CatalogModel::DRAFT)->count());
         $this->assertSame(count(StartingGadgetList::MODELS), CatalogVersion::query()->where('label', '')->count(), 'প্রতিটা মডেলে একটা খালি সংস্করণ');
         $this->assertTrue((bool) CatalogModel::query()->where('name', 'Galaxy A15')->value('track_serial'), 'ফোনে IMEI ধরা');
@@ -81,6 +81,11 @@ final class ThePlatformKeepsAReadyCatalogTest extends TestCase
         $this->assertSame([$kept], $model->versions->pluck('id')->all(), '⛔ আগের সংস্করণের সারি বদলে গেল — দোকানের জোড়া ভাঙত');
         $this->assertSame('20999.00', (string) $model->versions[0]->mrp);
         $this->assertSame(1, CatalogColour::query()->count(), 'বাদ পড়া রং আর সংস্করণ মোছে');
+
+        $cover = $desk->save(null, ['brand' => CatalogModel::NO_BRAND, 'category_id' => $phones->id, 'name' => 'Silicone Back Cover',
+            'versions' => 'Galaxy A15 | 350 | কালো, নীল'], $this->owner);
+        $this->assertSame('Silicone Back Cover', $cover->fullName(), 'নন-ব্র্যান্ড মালের নামে "Generic" বসে না');
+        $this->assertSame('Samsung Galaxy A15', $model->fullName());
 
         foreach (['6/128 | দাম | কালো' => 'বাজারদর', '6/128 | 100 | নীল=blue' => 'রঙের কোড', "6/128 | 1\n6/128 | 2" => 'দুইবার'] as $bad => $word) {
             try {
