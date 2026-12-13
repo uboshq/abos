@@ -10,6 +10,7 @@ use App\Core\Support\CompanyContext;
 use App\Models\Approval;
 use App\Models\ApprovalFlow;
 use App\Models\ApprovalFlowStep;
+use App\Models\AuditTrail;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
@@ -98,6 +99,12 @@ final class APriceChangeWaitsForItsSignatureTest extends TestCase
         $this->assertSame(0, bccomp((string) $this->second->fresh()->sale_price, $this->lowered($this->second), 4));
         $this->assertSame([PriceChangeLine::APPLIED], $doc->lines()->pluck('status')->unique()->values()->all());
         $this->assertTrue(Approval::query()->findOrFail($doc->approval_id)->isUsed(), 'সই একবার খাটার ছাপ নেই।');
+
+        // ⭐ দাম বসে একমাত্র দরজা দিয়ে ([[SalesPriceSetter]]) — পণ্যের অডিটে আগের → নতুন আর কোন কাগজ; কাগজের অডিটে "বসল"
+        $audit = AuditTrail::query()->where('action', 'price_changed')->where('auditable_id', $this->first->id)->latest('id')->firstOrFail();
+        $this->assertStringContainsString((string) $doc->document_no, (string) $audit->reason, '⛔ অডিটে কোন কাগজ, তা নেই।');
+        $this->assertSame(1, AuditTrail::query()->where('action', 'price_changed')->where('auditable_id', $this->second->id)->count());
+        $this->assertTrue(AuditTrail::query()->where('action', 'price_change_applied')->where('auditable_id', $doc->id)->exists(), '⛔ কাগজের অডিটে "বসল" নেই।');
     }
 
     public function test_a_price_moved_meanwhile_is_left_out_with_its_reason(): void
