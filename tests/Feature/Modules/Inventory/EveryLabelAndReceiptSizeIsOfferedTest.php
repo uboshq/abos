@@ -65,7 +65,7 @@ final class EveryLabelAndReceiptSizeIsOfferedTest extends TestCase
         $bars = Barcode::pdf('T-PRD-01', 13.5, 4);
         $this->assertStringContainsString('<barcode code="T-PRD-01" type="C128B"', $bars);
         preg_match('/size="([\d.]+)"/', $bars, $m);
-        $this->assertLessThanOrEqual(13.5, (array_sum(Barcode::bars('T-PRD-01')) + 8) * 0.381 * (float) $m[1] + 0.01,
+        $this->assertLessThanOrEqual(13.5, (array_sum(Barcode::bars('T-PRD-01')) + 8) * 0.381 * (float) $m[1],
             '১৫mm স্টিকারে দাগ স্টিকারের বাইরে যায়');
 
         // ⓘ বিক্রয়ের ছাপা রসিদ রোল চেনে — ৪০mm বাছলে ৪০mm-ই, A4-এ নেমে যায় না
