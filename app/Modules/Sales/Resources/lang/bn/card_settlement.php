@@ -5,7 +5,7 @@ declare(strict_types=1);
 // ⭐ কার্ড ও MFS-এর settlement কাগজ (CST) — মালিকের বিকল্প খ, 13 Dec 2026 ([[CardSettlements]])
 return [
     'doc' => 'settlement কাগজ',
-    'approval' => 'কার্ড ও MFS-এর settlement (clearing থেকে ব্যাংকে)',
+    'approval' => 'কার্ড ও MFS-এর টাকা ব্যাংকে তোলা',
     'method' => 'পদ্ধতি',
     'lands_in' => 'টাকা যে খাতে নামবে',
     'bank_date' => 'ব্যাংকের তারিখ',
