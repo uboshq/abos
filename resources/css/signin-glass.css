@@ -446,3 +446,60 @@ html.sig-dark .sig-adi-logo--white { display: inline-block; }
   /* ⓘ কালো বা ছবির দেয়ালে (⋮) কার্ডের মতোই সাদা লেখা */
   html.sig-dark .sig-corner-box :is(p, span, b, em) { color: #fff !important; text-shadow: 0 1px 2px rgb(0 0 0 / .35); }
 }
+
+/* ⭐ Managio-র লগইন (মালিক, ১৩ ডিসেম্বর ২০২৬, নমুনা ৯ ok; managio.ubosbd.com) — শুধু config abos.login_brand = managio হলে `html.mg`;
+   ABOS ও আদির পাতায় এর কিছুই আসে না। টিল জমিন, Managio লোগো, ঘরের লেখা ঘরের মাঝখানে কালোয় (লিখলে সরে যায়),
+   আর নিচে তিনটা সমান কাচের বাক্স — চওড়া পর্দায় একদম নিচে, ফোনে কার্ডের নিচে। কাচ ABOS-এরই (--gf/--gb/--gs, #sig-lens)। */
+html.mg body { background: #0f766e !important; }
+html.mg [data-sig-circle] { background: rgb(255 255 255 / .09) !important; opacity: 1 !important; }
+html.mg [data-sig-big], html.mg .sig-wm, html.mg [data-abos-loading] { display: none !important; }
+html.mg .mg-wm { position: absolute; left: -70px; bottom: -70px; width: 440px; height: 440px; fill: #fff; opacity: .10; transform: rotate(-12deg); }
+html.mg .sig-card, html.mg .mg-box {
+    background:
+        linear-gradient(160deg, rgb(255 255 255 / calc(var(--gs) * .45)) 0%, rgb(255 255 255 / 0) 34%),
+        linear-gradient(160deg, rgb(255 255 255 / calc(.10 + .80 * var(--gf))), rgb(255 255 255 / calc(.05 + .72 * var(--gf))));
+}
+html.mg .sig-card { --sig-accent: #0f766e; --sig-accent-soft: rgb(15 118 110 / .18); }
+html.mg .mg-brand { position: relative; width: 330px; max-width: 100%; }
+html.mg .mg-brand img { display: block; width: 100%; height: auto; }
+html.mg .mg-dots { position: absolute; left: 0; top: 0; width: 16.333%; height: auto; aspect-ratio: 1; }
+html.mg .mg-tag { display: flex; justify-content: space-between; margin: 9px 1.3% 0 19.8%; font: 700 11.6px/1 system-ui, sans-serif; letter-spacing: .2px; }
+html.mg .mg-tag .w1 { color: #E3000F; } html.mg .mg-tag .w2 { color: #0072CE; } html.mg .mg-tag .w3 { color: #00A651; } html.mg .mg-tag .w4 { color: #d99a00; }
+html.mg .mg-tag em { font-style: italic; font-size: 13px; background: linear-gradient(90deg, #E3000F, #0072CE, #00A651, #d99a00); -webkit-background-clip: text; background-clip: text; color: transparent;
+    border-bottom: 2px solid #9acd32; padding-bottom: 1px; }
+/* ঘরের লেখা ঘরের ভিতরে মাঝখানে, কালোয়; লিখলে বা ঘরে ঢুকলে মিলিয়ে যায় (উপরে ওঠে না) */
+html.mg .sig-fl input { text-align: center; padding: 0 44px; background: rgb(255 255 255 / .85); }
+html.mg .sig-fl--pw input { padding-inline: 80px; }
+html.mg .sig-fl label { inset-inline: 0; margin: 0; text-align: center; color: #111 !important; font-weight: 500; background: none !important; transition: opacity .15s; }
+html.mg .sig-fl input:focus + label, html.mg .sig-fl input:not(:placeholder-shown) + label { transform: translateY(-50%); opacity: 0; }
+/* তিনটা বাক্স */
+html.mg .mg-boxes { display: grid; gap: 10px; margin-top: 14px; }
+html.mg .mg-box {
+    position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box; height: 80px; padding: 10px 14px; border-radius: 18px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; color: #46646c;
+    -webkit-backdrop-filter: blur(var(--gb)) saturate(170%); backdrop-filter: blur(var(--gb)) url(#sig-lens) saturate(170%);
+    border: 1px solid rgb(255 255 255 / .7);
+    box-shadow: inset 0 1.5px 0 rgb(255 255 255 / calc(.4 + var(--gs) * .5)), 0 10px 30px rgb(4 40 37 / .28);
+}
+@supports not (backdrop-filter: url(#x)) { html.mg .mg-box { backdrop-filter: blur(var(--gb)) saturate(170%); } }
+html.mg .mg-box p { margin: 0; }
+html.mg .mg-l1 { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 28px; white-space: nowrap; font-size: 12px; }
+html.mg .mg-l2 { font-size: 11.5px; line-height: 1.2; white-space: nowrap; }
+html.mg .mg-box--v .mg-live { display: block; width: 76px; flex: none; }
+html.mg .mg-box--v b { font-size: 14px; font-weight: 600; color: #0b2a2e; }
+html.mg .mg-box--v .mg-l2 { font-size: 12.5px; font-weight: 500; color: #1d4249; }
+html.mg .mg-box--p .mg-l1 img { height: 28px; width: auto; }
+html.mg .mg-box--p .mg-l2 { font-size: 12.5px; font-weight: 600; letter-spacing: .3px; color: #115e59; }
+html.mg .mg-box--u .mg-l1 { gap: 8px; }
+html.mg .mg-box--u .mg-l1 img { width: 34px; height: 34px; }
+html.mg .mg-nm { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: start; }
+html.mg .mg-nm b { font-size: 14px; font-weight: 600; letter-spacing: .6px; color: #0b5aa8; }
+html.mg .mg-nm em { font-size: 12.8px; font-weight: 600; font-style: normal; letter-spacing: .2px; color: #b7791f; }
+html.mg [data-sig-foot-narrow] { display: none; }
+@media (min-width: 1200px) {
+    /* ⓘ কার্ড মাঝখান থেকে একটু উপরে, বাক্স তিনটা পর্দার একদম নিচে বাঁ-মাঝ-ডান */
+    html.mg [data-sig-card] { margin-top: -120px; }
+    html.mg .mg-boxes { position: fixed; inset-inline: 40px; bottom: 24px; z-index: 30; margin: 0; grid-template-columns: repeat(3, 310px); justify-content: space-between; }
+    html.mg .mg-box { width: 310px; }
+}
+html.sig-dark.mg .mg-box :is(b, em, p, span, div) { color: #fff !important; text-shadow: 0 1px 2px rgb(0 0 0 / .35); }

@@ -69,7 +69,7 @@
                                autocomplete="current-password" required
                                @keyup="caps" @keydown="caps"
                                @if ($errors->has('identifier')) aria-invalid="true" aria-describedby="sig-err" @endif>
-                        <label for="password">{{ __('auth.card.password') }}</label>
+                        <label for="password">{{ config('abos.login_brand') === 'managio' ? __('auth.card.password_enter') : __('auth.card.password') }}</label>
                         @include('auth.card._password-icons')
                         <p x-show="capsOn" x-cloak class="sig-caps" role="status">{{ __('auth.card.caps') }}</p>
                     </div>

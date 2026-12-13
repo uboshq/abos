@@ -128,7 +128,11 @@ export function bootWatermarks() {
  * ⭐ লগইনের ⋮ নিয়ন্ত্রণ — পটভূমি (ABOS-এর নিজেরটা প্রথমে, তারপর ১৯টা ছবি), কাচের চার মাপ আর তিন ধাঁচ (নমুনার হুবহু মান)।
  * ⓘ ঢোকার আগের পাতা — মানুষ জানা নেই, তাই বাছাই এই ব্রাউজারে (localStorage); বাইরে চাপ দিলে বা Esc-এ বন্ধ।
  */
-const PRESETS = { max: { t: 100, b: 0, s: 100, r: 60 }, site: { t: 0, b: 26, s: 100, r: 0 }, frost: { t: 20, b: 30, s: 60, r: 0 } };
+const PRESETS = {
+    max: { t: 100, b: 0, s: 100, r: 60 }, site: { t: 0, b: 26, s: 100, r: 0 }, frost: { t: 20, b: 30, s: 60, r: 0 },
+    // ⭐ Managio-র চার ধাপ — সবচেয়ে স্বচ্ছ, স্বচ্ছ (শুরু), মাঝারি, ঘন (মালিক, ১৩ ডিসেম্বর ২০২৬, নমুনা ৫)
+    mg1: { t: 85, b: 10, s: 100, r: 60 }, mg2: { t: 55, b: 24, s: 90, r: 30 }, mg3: { t: 30, b: 28, s: 70, r: 10 }, mg4: { t: 8, b: 30, s: 50, r: 0 },
+};
 
 export function bootSigninGlass() {
     const sheet = document.querySelector('[data-sig-sheet]');
@@ -138,7 +142,10 @@ export function bootSigninGlass() {
     const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } };
     const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ⓘ ব্যক্তিগত মোডে চুপ */ } };
 
-    let glass = read('abos.loginGlass', { ...PRESETS.max });
+    // ⓘ Managio-র পাতা নিজের চাবিতে রাখে আর "স্বচ্ছ" থেকে শুরু — টিল জমিনে পুরো স্বচ্ছ কাচে লেখা পড়া যেত না
+    const mg = root.classList.contains('mg');
+    const KEY = mg ? 'managio.loginGlass' : 'abos.loginGlass';
+    let glass = read(KEY, { ...(mg ? PRESETS.mg2 : PRESETS.max) });
     const apply = () => {
         root.style.setProperty('--gf', (1 - glass.t / 100).toFixed(2));
         root.style.setProperty('--gb', `${glass.b}px`);
@@ -149,7 +156,7 @@ export function bootSigninGlass() {
             const p = PRESETS[b.dataset.preset];
             b.setAttribute('aria-pressed', String(p.t === glass.t && p.b === glass.b && p.s === glass.s && p.r === glass.r));
         });
-        write('abos.loginGlass', glass);
+        write(KEY, glass);
     };
     sheet.querySelectorAll('input[type=range]').forEach((i) => i.addEventListener('input', () => { glass = { ...glass, [i.name]: +i.value }; apply(); }));
     sheet.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => { glass = { ...PRESETS[b.dataset.preset] }; apply(); }));
@@ -199,4 +206,67 @@ export function fitSignature() {
         const gap = parseFloat(getComputedStyle(ver).columnGap) || 8;
         if (img && txt) img.style.width = `${Math.max(60, width(dates) - width(txt) - gap)}px`;
     });
+}
+
+/**
+ * ⭐ Managio-র ফেভিকন — চার বিন্দু কেবল কাজ চলার সময় নড়ে: পাতা আসার সময় (লোড শেষ হওয়া পর্যন্ত) আর "প্রবেশ করুন" চাপার পর
+ * পরের পাতা আসা পর্যন্ত; চুপ থাকলে স্থির, পাতার লোগোও স্থির (মালিক, ১৩ ডিসেম্বর ২০২৬: "যখন সে কাজ করবে তখন এটা ঘুরবে")।
+ * দশ রকম নড়াচড়া এলোমেলো, ~১২ ছবি/সেকেন্ড, ৬৪×৬৪ ক্যানভাসে। ⓘ Safari ফেভিকন নড়ায় না — সেখানে স্থিরই থাকে।
+ */
+export function bootManagioFavicon() {
+    const link = document.querySelector('link[data-mg-favicon]');
+    if (!link || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const still = link.href;
+    const C = [[25.5, 25.5], [71.5, 25.5], [71.5, 71.5], [25.5, 71.5]];
+    const COL = ['#E3000F', '#0072CE', '#FFF201', '#00A651'];
+    const M = 49;
+    const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+    const bump = (t, i, step, len) => { const a = (t - i * step) / len; return a <= 0 || a >= 1 ? 0 : Math.sin(Math.PI * a); };
+    const lap = (p) => { p = ((p % 4) + 4) % 4; const k = Math.floor(p); const f = p - k; const a = C[k]; const b = C[(k + 1) % 4]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+    const MOVES = {
+        spin: (t) => ({ rot: 360 * ease(t) }),
+        orbit: (t, i) => { const q = lap(i + 4 * ease(t)); return { x: q[0], y: q[1] }; },
+        swap: (t, i) => { const o = C[(i + 2) % 4]; const k = Math.sin(Math.PI * t); return { x: C[i][0] + (o[0] - C[i][0]) * k, y: C[i][1] + (o[1] - C[i][1]) * k }; },
+        gather: (t, i) => { const k = Math.sin(Math.PI * t) * 0.62; return { x: C[i][0] + (M - C[i][0]) * k, y: C[i][1] + (M - C[i][1]) * k, s: 1 - 0.35 * Math.sin(Math.PI * t) }; },
+        breathe: (t, i) => { const k = Math.sin(Math.PI * t) * 0.3; return { x: C[i][0] + (C[i][0] - M) * k, y: C[i][1] + (C[i][1] - M) * k }; },
+        wave: (t, i) => ({ dy: -16 * bump(t, i, 0.15, 0.45) }),
+        beat: (t, i) => ({ s: 1 + 0.32 * bump(t, i, 0.15, 0.4) }),
+        blink: (t, i) => ({ o: 1 - 0.85 * bump(t, i, 0.15, 0.4) }),
+        flip: (t) => ({ sx: Math.cos(2 * Math.PI * ease(t)) }),
+        think: (t, i) => { const k = Math.sin(Math.PI * t); return { rot: 720 * ease(t), x: C[i][0] + (M - C[i][0]) * k * 0.4, y: C[i][1] + (M - C[i][1]) * k * 0.4, s: 1 - 0.3 * k }; },
+    };
+    const names = Object.keys(MOVES);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 64;
+    const cx = cv.getContext('2d');
+    if (!cx) return;
+    let cur = null; let t0 = 0; let last = 0; let busy = 0; let run = false;
+    const pick = () => { const c = names.filter((n) => n !== cur); cur = c[Math.floor(Math.random() * c.length)]; };
+    const draw = (t) => {
+        const k = 64 / 98;
+        const f = [0, 1, 2, 3].map((i) => ({ x: C[i][0], y: C[i][1], s: 1, o: 1, rot: 0, sx: 1, ...MOVES[cur](t, i) }));
+        cx.clearRect(0, 0, 64, 64);
+        cx.save();
+        cx.translate(32, 32); cx.rotate((f[0].rot * Math.PI) / 180); cx.scale(f[0].sx, 1); cx.translate(-32, -32);
+        f.forEach((d, i) => { cx.globalAlpha = d.o; cx.fillStyle = COL[i]; cx.beginPath(); cx.arc(d.x * k, (d.y + (d.dy || 0)) * k, 19 * k * d.s, 0, Math.PI * 2); cx.fill(); });
+        cx.restore();
+        link.href = cv.toDataURL('image/png');
+    };
+    const tick = (now) => {
+        if (busy <= 0) { run = false; t0 = 0; link.href = still; return; }
+        if (!t0) t0 = now;
+        let e = now - t0;
+        if (e >= 1100) { t0 = now; pick(); e = 0; }
+        if (now - last >= 80) { last = now; draw(e / 1100); }
+        requestAnimationFrame(tick);
+    };
+    const start = () => { busy++; if (!run) { run = true; pick(); requestAnimationFrame(tick); } };
+    const stop = () => { busy = Math.max(0, busy - 1); };
+    start();
+    if (document.readyState === 'complete') setTimeout(stop, 600);
+    else addEventListener('load', () => setTimeout(stop, 600), { once: true });
+    // ⓘ যেকোনো ফর্ম জমা (লগইন, কোড, পাসওয়ার্ড বদল) আর পাতা ছাড়া — পরের পাতা না আসা পর্যন্ত নড়ে
+    document.addEventListener('submit', (e) => { if (!e.defaultPrevented) start(); });
+    addEventListener('beforeunload', start);
+    addEventListener('pageshow', (e) => { if (e.persisted) { busy = 0; } });
 }

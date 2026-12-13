@@ -374,7 +374,7 @@ return [
      *          ডান-নিচের কোণে আর সংস্করণ-তারিখ বাঁ-নিচের কোণে; মোবাইল ও ট্যাবলেটে পাদটীকা আগের মতো কার্ডের ভিতরে।
      * ⛔ কেবল লাইভের `.env`-এ `ABOS_LOGIN_BRAND=adi` — কোডে কোনো ডোমেইনের নাম নেই।
      */
-    'login_brand' => in_array(env('ABOS_LOGIN_BRAND', 'abos'), ['abos', 'adi'], true) ? env('ABOS_LOGIN_BRAND', 'abos') : 'abos',
+    'login_brand' => in_array(env('ABOS_LOGIN_BRAND', 'abos'), ['abos', 'adi', 'managio'], true) ? env('ABOS_LOGIN_BRAND', 'abos') : 'abos',
 
     /*
      * ⭐ সংস্করণ — একই কোড, দুই ব্র্যান্ড (মালিক, ১২ ডিসেম্বর ২০২৬: "আদি কর্পোরেশনে পজটাই থাকবে … ম্যানেজিওতে থাকবে রিটেল ম্যানেজমেন্ট")।

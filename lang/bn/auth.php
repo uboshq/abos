@@ -162,6 +162,7 @@ return [
     'card' => [
         'identifier' => 'ইমেইল, মোবাইল বা ব্যবহারকারী',
         'password' => 'পাসওয়ার্ড',
+        'password_enter' => 'পাসওয়ার্ড লিখুন',
         'hold_to_show' => 'চেপে ধরে দেখুন',
         'keep_open' => 'খোলা রাখুন',
         'keep_closed' => 'আবার লুকান',

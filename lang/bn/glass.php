@@ -16,5 +16,9 @@ return [
     // ⓘ লগইনের ⋮ (মালিক, ২ ডিসেম্বর ২০২৬)
     'screen_settings' => 'পর্দার সেটিং',
     'preset_max' => 'সর্বোচ্চ স্বচ্ছ',
+    'preset_mg_clearest' => 'সবচেয়ে স্বচ্ছ',
+    'preset_mg_clear' => 'স্বচ্ছ',
+    'preset_mg_medium' => 'মাঝারি',
+    'preset_mg_dense' => 'ঘন',
     'preset_site' => 'ওয়েবসাইটের মতো',
 ];

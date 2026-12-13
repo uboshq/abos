@@ -16,5 +16,9 @@ return [
     // the sign-in ⋮ (owner, 2 Dec 2026)
     'screen_settings' => 'Screen settings',
     'preset_max' => 'Clearest',
+    'preset_mg_clearest' => 'Clearest',
+    'preset_mg_clear' => 'Clear',
+    'preset_mg_medium' => 'Medium',
+    'preset_mg_dense' => 'Dense',
     'preset_site' => 'Like the website',
 ];
