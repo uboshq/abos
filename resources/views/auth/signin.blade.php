@@ -53,9 +53,22 @@
     ⓘ নরম টিয়া বৃত্ত আর ABOS-এর "A" চিহ্নের হালকা জলছাপ; সবই `aria-hidden`, ক্লিক ধরে না।
     ⚠️ রংগুলো inline — নতুন CSS বানানো ছাড়াই লাইভে বসে।
 --}}
-<body class="relative min-h-dvh overflow-x-hidden" style="background: #EEF5F7;">
+{{-- ⭐ আদি কর্পোরেশনের লাইভের ডিফল্ট জমিন (মালিক, ১৪ ডিসেম্বর ২০২৬, নমুনা "ফাইনাল"): হালকা টিল, লোগোর চার ফোঁটার রঙে চারটা বল,
+     নিচে তিনটা কাচের বাক্স; ব্র্যান্ডের জলছাপ আর বড় "A" নেই। ⓘ রংগুলো inline — নতুন CSS বিল্ড ছাড়াই লাইভে বসে; ⋮-এর বাকি জমিন আগের মতো। --}}
+<body class="relative min-h-dvh overflow-x-hidden" style="background: {{ $adiBrand ? 'linear-gradient(155deg, #2fa89c 0%, #45bcb0 55%, #62cdc2 100%)' : '#EEF5F7' }};">
 
     <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden" data-sig-ground>
+        @if ($adiBrand)
+            <div data-sig-circle style="position: absolute; width: 680px; height: 680px; border-radius: 50%; left: -230px; top: -290px; opacity: .85;
+                        background: radial-gradient(circle at 38% 38%, #ff5a64, #e3000f 60%, #a8000b);"></div>
+            <div data-sig-circle style="position: absolute; width: 560px; height: 560px; border-radius: 50%; right: -190px; bottom: -250px; opacity: .85;
+                        background: radial-gradient(circle at 40% 40%, #4aa8ff, #0072ce 65%, #00539a);"></div>
+            <div data-sig-circle style="position: absolute; width: 180px; height: 180px; border-radius: 50%; right: 19%; top: 9%; opacity: .95;
+                        background: radial-gradient(circle at 35% 35%, #fff3a0, #ffd200 60%, #e0b400); box-shadow: 0 0 60px rgb(255 210 0 / .35);"></div>
+            <div data-sig-circle style="position: absolute; width: 230px; height: 230px; border-radius: 50%; left: 19%; bottom: 20%; opacity: .9;
+                        background: radial-gradient(circle at 35% 35%, #4fe08f, #00a651 65%, #00803e);"></div>
+            <div data-sig-pic></div>
+        @else
         <div data-sig-circle style="position: absolute; width: 640px; height: 640px; border-radius: 50%; left: -200px; top: -260px; opacity: .55;
                     background: radial-gradient(circle at 35% 35%, #BFF0F8, #8EDCEA 60%, #6CCBDD);"></div>
         <div data-sig-circle style="position: absolute; width: 520px; height: 520px; border-radius: 50%; right: -170px; bottom: -230px; opacity: .7;
@@ -66,6 +79,7 @@
         {{-- ⭐ ছবির পটভূমি (⋮ থেকে বাছলে) আর মালিকের সব প্রতিষ্ঠানের জলছাপ — মালিক, ২ ডিসেম্বর ২০২৬ --}}
         <div data-sig-pic></div>
         @include('auth._watermarks')
+        @endif
     </div>
     {{-- ⓘ কার্ডের কাচের বাঁকানো আলো — নমুনার একই লেন্স (কেবল Chromium; বাকিতে কেবল ঝাপসা) --}}
     <svg width="0" height="0" aria-hidden="true" style="position: absolute">
@@ -207,6 +221,12 @@
              (মালিক, ১১ ডিসেম্বর ২০২৬, নমুনা ok)। ⚠️ কার্ডের বাইরে, কারণ কার্ডের backdrop-filter ভিতরের position:fixed-কে কার্ডেই আটকায়। --}}
         <div class="sig-corners text-2xs text-(--color-ink-muted)" data-sig-corners>
             @include('auth._signature', ['split' => true])
+            {{-- ⭐ মাঝের বাক্স — "A product of" UBOS, নিচে পুরো নাম (আদির ফাইনাল নমুনা, ১৪ ডিসেম্বর ২০২৬); দুই কোণের বাক্সের একই কাচ --}}
+            <div class="sig-corner-box" lang="en" style="left: 50%; transform: translateX(-50%); align-items: center; text-align: center; gap: 4px;">
+                <p style="display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 13px;">A product of
+                    <img src="{{ asset('brand/ubos.png') }}" alt="UBOS" style="height: 30px; width: auto;"></p>
+                <p style="font-size: 13px; font-weight: 600; letter-spacing: .3px; color: #115e59; white-space: nowrap;">Univer Business Operating System</p>
+            </div>
         </div>
     @endif
     {{-- ⭐ লোড হওয়ার পর্দা — পাতা বদলাতে দেরি হলে পুরো জীবন্ত লোগো (মালিক, ১ নভেম্বর ২০২৬: "loding eo Abos er full logo bosbe") --}}
