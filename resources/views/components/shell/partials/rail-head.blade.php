@@ -33,7 +33,7 @@
        class="relative flex h-8 w-full items-center justify-center
               focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand-gold)"
        @if ($onDashboard) aria-current="page" @endif
-       aria-label="ABOS · {{ __('core.a11y.home') }}"
+       aria-label="{{ config('abos.login_brand') === 'managio' ? 'Managio' : 'ABOS' }} · {{ __('core.a11y.home') }}"
        title="{{ __('core.a11y.home') }}">
         <span class="grid size-8 place-items-center bg-(--color-logo-plate)" aria-hidden="true"
               style="border-radius: var(--rail-tile-radius);

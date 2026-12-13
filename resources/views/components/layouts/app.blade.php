@@ -1,3 +1,7 @@
+@php
+    // ⭐ ট্যাবের নামে পণ্যের নাম — Managio-তে "Managio", বাকিতে "ABOS" (মালিক, ১৪ ডিসেম্বর ২০২৬)
+    $brandTitle = config('abos.login_brand') === 'managio' ? 'Managio' : 'ABOS';
+@endphp
 {{--
     Application Shell — প্ল্যান সেকশন ১৫.১।
 
@@ -47,7 +51,7 @@
     {{-- ⭐ তালিকার কেবল তালিকা-অংশ — খোঁজা, সাজানো, পাতা বদলানোয় পুরো পাতা নয় (মালিক, ২৩ নভেম্বর ২০২৬; [[ListPart]],
          [[list-swap.js]])। ⓘ ব্রাউজার এখান থেকে কেবল `data-list-part` চিহ্নের অংশগুলো নেয়; যোগফলের স্ট্যাক আলাদা ঘরে। --}}
     <div {{ \App\Core\Support\ListPart::FRAGMENT }}>
-        <title>{{ isset($title) ? $title . ' — ABOS' : 'ABOS' }}</title>
+        <title>{{ isset($title) ? $title . ' — '.$brandTitle : $brandTitle }}</title>
         <main id="main">
             @isset($header)
                 <div>{{ $header }}</div>
@@ -131,9 +135,14 @@
     <script @nonce src="{{ asset('fit-1920.js') }}?v={{ @filemtime(public_path('fit-1920.js')) }}"></script>
     @endif
 
-    <title>{{ isset($title) ? $title . ' — ABOS' : 'ABOS' }}</title>
+    <title>{{ isset($title) ? $title . ' — '.$brandTitle : $brandTitle }}</title>
 
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    {{-- ⭐ Managio-তে ট্যাবের আইকন Managio-র (মালিক, ১৪ ডিসেম্বর ২০২৬) --}}
+    @if (config('abos.login_brand') === 'managio')
+        <link rel="icon" href="{{ asset('brand/managio/favicon.svg') }}?v=final-13dec" type="image/svg+xml">
+    @else
+        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    @endif
 
     {{-- ⭐ রিয়েল-টাইম সিঙ্ক — পাতা কোন মুহূর্তের তথ্য দেখাচ্ছে, আর জিজ্ঞাসার চাবি ([[LiveStamp]], মালিক, ১০ অক্টোবর ২০২৬) --}}
     @if (auth()->check() && \App\Core\Support\CompanyContext::id() !== null)
@@ -540,7 +549,7 @@
                     {{-- ⭐ পাতায় কোনো h1 না থাকলে অদৃশ্য একটা, পাতার নামে — প্রতিটা পাতায় ঠিক একটা মূল শিরোনাম
                          (ওয়েব-মান ধাপ ২, ২০ অক্টোবর ২০২৬; [[PageHeading]])। ⓘ স্লট আগেই আঁকা, তাই দেখে বলা যায়। --}}
                     @unless (\App\Core\Support\PageHeading::present((string) ($header ?? ''), (string) $slot))
-                        <h1 class="sr-only">{{ $title ?? 'ABOS' }}</h1>
+                        <h1 class="sr-only">{{ $title ?? $brandTitle }}</h1>
                     @endunless
 
                     {{-- ⛔ ফর্ম যে শাখায় খোলা, জমাও সেই শাখায় — থামলে কারণ আর "X-এই জমা দিন" বোতাম, একবারই, সব পাতায়

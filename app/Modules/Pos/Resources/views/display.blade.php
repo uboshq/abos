@@ -12,7 +12,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $shop }} — {{ __('pos::display.title') }}</title>
-    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" href="{{ config('abos.login_brand') === 'managio' ? asset('brand/managio/favicon.svg').'?v=final-13dec' : asset('favicon.ico') }}">
     <x-view-transition-quiet />
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/js/app.js'])
     <style @nonce>
