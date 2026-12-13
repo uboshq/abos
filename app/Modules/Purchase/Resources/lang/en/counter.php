@@ -170,4 +170,16 @@ return [
     'photo_rule_max' => 'At most :max photos per colour · JPG / PNG / WebP',
     'photo_rule_light' => 'The list holds only a small button — photos load when pressed, so the counter stays fast',
     'k_photos' => 'Photos',
+    // ⓘ সাপ্লায়ারের সারি আর মোট বিলের কলাম — মালিক, ১৩ ডিসেম্বর ২০২৬ রাত
+    'find_supplier' => 'Find a supplier…',
+    'new_supplier' => 'New supplier',
+    'warehouse_short' => 'Warehouse',
+    'bill_total' => 'Bill total',
+    'subtotal' => 'Subtotal (goods)',
+    'bill_discount' => 'Bill discount',
+    'total_payable' => 'Total payable',
+    'paid_this' => 'Paid (this bill)',
+    'bill_left' => 'Left on this bill',
+    'cost_title' => 'Cost of bringing the goods',
+    'cost_note' => 'added to the goods’ real cost (IAS 2)',
 ];
