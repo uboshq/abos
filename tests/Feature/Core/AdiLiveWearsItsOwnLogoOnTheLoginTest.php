@@ -114,7 +114,7 @@ final class AdiLiveWearsItsOwnLogoOnTheLoginTest extends TestCase
 
         $this->assertIsString($config);
         $this->assertMatchesRegularExpression(
-            "#'login_brand' => in_array\\(env\\('ABOS_LOGIN_BRAND', 'abos'\\), \\['abos', 'adi'\\], true\\)#",
+            "#'login_brand' => in_array\\(env\\('ABOS_LOGIN_BRAND', 'abos'\\), \\['abos', 'adi', 'managio'\\], true\\) \\? env\\('ABOS_LOGIN_BRAND', 'abos'\\) : 'abos'#",
             $config,
             'অচেনা মান (বানান ভুল) abos-এ ফিরবে'
         );
