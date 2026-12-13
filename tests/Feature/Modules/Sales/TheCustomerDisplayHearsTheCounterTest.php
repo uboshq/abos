@@ -67,7 +67,7 @@ final class TheCustomerDisplayHearsTheCounterTest extends TestCase
         $this->assertSame((string) $invoice->document_no, $paid['bill_no']);
         $this->assertSame('', $paid['customer'], 'খুচরা ক্রেতার নাম ডিসপ্লেতে যাওয়ার কথা নয়।');
         // ⓘ দর আসে দর তালিকা থেকে, লেখা `rate` থেকে নয় (কাউন্টার নিজে দাম বসায় না) — তাই বিলের নিজের মোটটাই মাপ, ৩০০ ধরে নেওয়া নয়
-        $total = (string) $invoice->total_amount;
+        $total = (string) $invoice->total;
         $this->assertSame(1, bccomp($total, '0', 4), 'বিলের মোট শূন্য।');
         $this->assertSame(0, bccomp((string) $paid['payable'], $total, 4), 'ডিসপ্লের "দেনা" বিলের মোট নয়।');
         $this->assertSame(0, bccomp((string) $paid['change'], bcsub('500', $total, 4), 4), 'ফেরত = দেওয়া − মোট নয়।');
