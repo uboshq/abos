@@ -685,12 +685,6 @@ parameters:
 			path: tests/Feature/Modules/TwoChecksWithOneNameTest.php
 
 		-
-			message: '#^Match expression does not handle remaining value\: string$#'
-			identifier: match.unhandled
-			count: 1
-			path: tests/Feature/ProfileAvatarTest.php
-
-		-
 			message: '#^Call to method PHPUnit\\Framework\\Assert\:\:assertIsInt\(\) with int and non\-falsy\-string will always evaluate to true\.$#'
 			identifier: method.alreadyNarrowedType
 			count: 1
@@ -701,15 +695,3 @@ parameters:
 			identifier: method.alreadyNarrowedType
 			count: 1
 			path: tests/Unit/ExampleTest.php
-
-		-
-			message: '#^Parameter \#1 \$dailyBalances of static method App\\Modules\\Accounts\\Services\\LoanSchedule\:\:interestOnDailyBalance\(\) expects array\<string, string\>, array\<int, string\> given\.$#'
-			identifier: argument.type
-			count: 3
-			path: tests/Unit/LoanScheduleTest.php
-
-		-
-			message: '#^Class Kernel not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: tests/phase0/big_data_report_test.php

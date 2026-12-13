@@ -33,7 +33,11 @@ class ProfileAvatarTest extends TestCase
         $this->user->forceFill(['current_company_id' => $company->id])->save();
     }
 
-    /** পরীক্ষার জন্য আসল ছবি — নকল বাইট নয়, কারণ সার্ভিসটা ছবিটা খুলে দেখে। */
+    /**
+     * পরীক্ষার জন্য আসল ছবি — নকল বাইট নয়, কারণ সার্ভিসটা ছবিটা খুলে দেখে।
+     *
+     * @param  'jpg'|'png'|'webp'  $format
+     */
     private function image(int $width, int $height, string $format = 'jpg'): UploadedFile
     {
         $gd = imagecreatetruecolor($width, $height);

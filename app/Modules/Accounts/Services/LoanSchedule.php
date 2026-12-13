@@ -178,7 +178,7 @@ final class LoanSchedule
      *
      * তাই দিনগুলোর বকেয়া যোগ করে দিন দিয়ে ভাগ। ব্যাংকও তাই করে।
      *
-     * @param  array<string, string>  $dailyBalances  তারিখ => সেদিনের বকেয়া
+     * @param  array<array-key, string>  $dailyBalances  তারিখ (বা ক্রম) => সেদিনের বকেয়া — চাবিটা হিসাবে লাগে না
      */
     public static function interestOnDailyBalance(array $dailyBalances, string $annualRate): string
     {
