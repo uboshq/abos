@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Platform;
+
+use App\Core\Platform\Models\PlatformEvent;
+use App\Core\Platform\Models\PlatformPlan;
+use App\Core\Platform\Models\PlatformRequest;
+use App\Core\Platform\PlatformDesk;
+use App\Core\Support\LoginMobile;
+use App\Models\Branch;
+use App\Models\Company;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * ⭐ সব কোম্পানি, অনুমোদনের অপেক্ষা, নতুন কোম্পানি, কোম্পানির পাতা — মালিক, ১৩ ডিসেম্বর ২০২৬ (নমুনা ১, ২, ৫)।
+ * ⛔ কোনো কোম্পানির ব্যবসার তথ্য এখানে নেই — কেবল সংখ্যা আর আকার (মানুষ, শাখা)।
+ */
+final class PlatformCompanyController extends PlatformController
+{
+    public function index(): View
+    {
+        $this->authorizePlatform('view');
+
+        $companies = Company::query()->with('platformPlan')->orderByRaw("platform_status = 'vendor' desc")->orderBy('name_en')->get();
+        $people = DB::table('company_user')->where('is_active', true)->selectRaw('company_id, count(*) as n')->groupBy('company_id')->pluck('n', 'company_id');
+        $branches = Branch::query()->withoutGlobalScopes()->selectRaw('company_id, count(*) as n')->groupBy('company_id')->pluck('n', 'company_id');
+
+        return $this->page('index', [
+            'companies' => $companies,
+            'people' => $people,
+            'branches' => $branches,
+            'requests' => PlatformRequest::query()->with('plan')->where('status', 'pending')->latest()->get(),
+            'counts' => $companies->countBy('platform_status'),
+            'monthly' => $this->monthly($companies),
+        ]);
+    }
+
+    public function create(): View
+    {
+        $this->authorizePlatform('open');
+
+        return $this->page('create', ['plans' => PlatformPlan::query()->where('is_active', true)->orderBy('sort')->get(), 'types' => PlatformDesk::BUSINESS_TYPES]);
+    }
+
+    public function store(Request $request, PlatformDesk $desk): RedirectResponse
+    {
+        $this->authorizePlatform('open');
+        LoginMobile::prepare($request);
+
+        $data = $request->validate([
+            'business_name' => ['required', 'string', 'max:160', 'regex:/[A-Za-z]/'],
+            'business_type' => ['required', Rule::in(PlatformDesk::BUSINESS_TYPES)],
+            'plan_id' => ['required', 'integer', Rule::exists('platform_plans', 'id')->where('is_active', true)],
+            'start' => ['required', Rule::in(['trial', 'active'])],
+            'admin_name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:191', Rule::unique('users', 'email')],
+            'mobile' => LoginMobile::rules(null),
+        ], LoginMobile::messages() + ['business_name.regex' => __('platform.name_needs_latin')]);
+
+        $opened = $desk->open(array_merge($data, ['plan_id' => (int) $data['plan_id']]), 'platform', $request->user());
+
+        return redirect()->route('platform.company.show', $opened['company'])->with('invite', $opened['invite']);
+    }
+
+    public function show(Company $company): View
+    {
+        $this->authorizePlatform('view');
+
+        return $this->page('show', [
+            'company' => $company->load('platformPlan'),
+            'people' => DB::table('company_user')->where('company_id', $company->id)->where('is_active', true)->count(),
+            'branches' => Branch::query()->withoutGlobalScopes()->where('company_id', $company->id)->count(),
+            'events' => PlatformEvent::query()->with('user')->where('company_id', $company->id)->latest('created_at')->limit(50)->get(),
+        ]);
+    }
+
+    public function status(Request $request, Company $company, PlatformDesk $desk): RedirectResponse
+    {
+        $this->authorizePlatform('lifecycle');
+
+        $data = $request->validate([
+            'to' => ['required', Rule::in(['active', 'suspended', 'closed'])],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $desk->move($company, $data['to'], $data['reason'], $request->user());
+
+        return back()->with('saved', __('platform.status_saved'));
+    }
+
+    /**
+     * ⓘ মাসিক আয় — চালু কোম্পানির প্ল্যানের দাম যোগ; টাকা স্ট্রিং-এ (bcadd), float নয়।
+     *
+     * @param  Collection<int, Company>  $companies
+     */
+    private function monthly($companies): string
+    {
+        $sum = '0.00';
+
+        foreach ($companies as $company) {
+            if ($company->platform_status === 'active' && $company->platformPlan !== null) {
+                $sum = bcadd($sum, (string) $company->platformPlan->monthly_price, 2);
+            }
+        }
+
+        return $sum;
+    }
+}

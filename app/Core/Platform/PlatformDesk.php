@@ -1,0 +1,225 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core\Platform;
+
+use App\Core\Platform\Models\PlatformEvent;
+use App\Core\Platform\Models\PlatformPlan;
+use App\Core\Platform\Models\PlatformRequest;
+use App\Core\Services\CompanyProvisioner;
+use App\Core\Support\CodeFromName;
+use App\Models\Branch;
+use App\Models\Company;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+
+/**
+ * ⭐ কোম্পানি আসা থেকে বন্ধ পর্যন্ত — মালিক, ১৩ ডিসেম্বর ২০২৬: *"নতুন কোম্পানি শুধু আমি করব, গ্রাহক অনুরোধ করবে, নিজে নিবন্ধন করবে
+ *   গ্রাহক, তিনটাই লাগবে"*।
+ *
+ * ⓘ তিন পথ, এক দরজা ([[self::open()]]):
+ *   প্ল্যাটফর্ম খোলে     → `platform`, সরাসরি ট্রায়াল বা চালু; প্রথম অ্যাডমিন আমন্ত্রণের লিংক পান (পাসওয়ার্ড হাতে দিতে হয় না)
+ *   গ্রাহকের অনুরোধ     → `request` সারি অপেক্ষায়; অনুমোদনে খোলে ([[self::approve()]])
+ *   নিজে নিবন্ধন         → `signup` সারি + সাথে সাথে ট্রায়াল; নিজের দেওয়া পাসওয়ার্ড ([[self::signUp()]])
+ * ⓘ কোম্পানি বানানো আগের মতোই [[CompanyProvisioner]] দিয়ে — শাখা, অর্থবছর, সিরিজ, মডিউলের ভিত্তি; মালিকের রোল `grantAccess()`-এ।
+ * ⛔ কিছু মোছা হয় না: বন্ধ মানে নতুন কাজ বন্ধ (`is_active = false`), খাতা যেমন ছিল।
+ */
+final class PlatformDesk
+{
+    /** ⓘ ব্যবসার ধরন — নমুনার তালিকা; মডিউলের preset আসবে মডিউল-মেনুর গাছের ধাপে। */
+    public const BUSINESS_TYPES = ['gadget_shop', 'grocery', 'pharmacy', 'service_centre', 'restaurant', 'distributor', 'other'];
+
+    public const LIVE = ['trial', 'active', 'vendor'];
+
+    public function __construct(private readonly CompanyProvisioner $provisioner) {}
+
+    /**
+     * @param  array{business_name: string, business_type: string, plan_id: int|null, start: string, admin_name: string, email: string, mobile?: string|null, password?: string|null, district?: string|null}  $data
+     * @return array{company: Company, admin: User, invite: string|null}
+     */
+    public function open(array $data, string $origin, ?User $by): array
+    {
+        return DB::transaction(function () use ($data, $origin, $by): array {
+            $plan = $data['plan_id'] !== null ? PlatformPlan::query()->find($data['plan_id']) : null;
+            $trial = $data['start'] === 'trial';
+
+            $code = CodeFromName::forQuery($data['business_name'], Company::query());
+            if ($code === '') {
+                $code = 'C'.strtoupper(Str::random(5));
+            }
+
+            $branchCode = CodeFromName::forQuery('Main '.$data['business_name'], Branch::query()->withoutGlobalScopes());
+
+            $company = $this->provisioner->create(
+                ['code' => $code, 'name_en' => $data['business_name'], 'name_bn' => $data['business_name'], 'locale' => 'bn'],
+                ['code' => $branchCode !== '' ? $branchCode : $code, 'name_en' => 'Main Branch', 'name_bn' => 'প্রধান শাখা', 'is_default' => true],
+                CompanyProvisioner::currentBangladeshiYear(),
+            );
+
+            $company->forceFill([
+                'platform_status' => $trial ? 'trial' : 'active',
+                'platform_plan_id' => $plan?->id,
+                'trial_ends_at' => $trial ? now()->addDays($plan->trial_days ?? 14)->toDateString() : null,
+                'platform_origin' => $origin,
+                'business_type' => $data['business_type'],
+                'brand' => config('abos.login_brand') === 'managio' ? 'managio' : null,
+                'status_changed_at' => now(),
+            ])->save();
+
+            $ownPassword = filled($data['password'] ?? null);
+
+            $admin = User::query()->create([
+                'name' => $data['admin_name'],
+                'email' => mb_strtolower(trim($data['email'])),
+                'mobile' => filled($data['mobile'] ?? null) ? $data['mobile'] : null,
+                'password' => $ownPassword ? $data['password'] : Str::password(32),
+                'locale' => 'bn',
+                'is_active' => true,
+            ]);
+            $admin->forceFill(['current_company_id' => $company->id])->save();
+
+            $this->provisioner->grantAccess($company, $admin);
+
+            PlatformEvent::write($by, $company->id, 'opened', 'platform_status', null, $company->platform_status, $origin);
+
+            $invite = $ownPassword ? null : route('password.reset', ['token' => Password::broker()->createToken($admin), 'email' => $admin->email]);
+
+            return ['company' => $company->fresh() ?? $company, 'admin' => $admin, 'invite' => $invite];
+        });
+    }
+
+    /**
+     * @return array{company: Company, admin: User, invite: string|null}
+     */
+    public function approve(PlatformRequest $request, string $start, User $by): array
+    {
+        abort_unless($request->status === 'pending', 409);
+
+        return DB::transaction(function () use ($request, $start, $by): array {
+            $opened = $this->open([
+                'business_name' => $request->business_name,
+                'business_type' => $request->business_type,
+                'plan_id' => $request->platform_plan_id,
+                'start' => $start,
+                'admin_name' => $request->contact_name,
+                'email' => (string) $request->email,
+                'mobile' => $request->mobile,
+                'district' => $request->district,
+            ], 'request', $by);
+
+            $request->forceFill(['status' => 'approved', 'company_id' => $opened['company']->id, 'decided_by' => $by->id, 'decided_at' => now()])->save();
+
+            return $opened;
+        });
+    }
+
+    public function reject(PlatformRequest $request, string $note, User $by): void
+    {
+        abort_unless($request->status === 'pending', 409);
+
+        $request->forceFill(['status' => 'rejected', 'decided_by' => $by->id, 'decided_at' => now(), 'decision_note' => $note])->save();
+        PlatformEvent::write($by, null, 'request_rejected', 'request', $request->business_name, null, $note);
+    }
+
+    /**
+     * ⭐ নিজে নিবন্ধন — সাথে সাথে ট্রায়াল, নিজের পাসওয়ার্ড।
+     *
+     * @param  array{business_name: string, business_type: string, plan_id: int|null, contact_name: string, mobile: string, email: string, password: string, district?: string|null}  $data
+     */
+    public function signUp(array $data, ?string $ip): User
+    {
+        return DB::transaction(function () use ($data, $ip): User {
+            $row = PlatformRequest::query()->create([
+                'source' => 'signup', 'status' => 'approved', 'business_name' => $data['business_name'], 'business_type' => $data['business_type'],
+                'platform_plan_id' => $data['plan_id'], 'contact_name' => $data['contact_name'], 'mobile' => $data['mobile'],
+                'email' => $data['email'], 'district' => $data['district'] ?? null, 'ip' => $ip, 'decided_at' => now(),
+            ]);
+
+            $opened = $this->open([
+                'business_name' => $data['business_name'], 'business_type' => $data['business_type'], 'plan_id' => $data['plan_id'],
+                'start' => 'trial', 'admin_name' => $data['contact_name'], 'email' => $data['email'], 'mobile' => $data['mobile'],
+                'password' => $data['password'],
+            ], 'signup', null);
+
+            $row->forceFill(['company_id' => $opened['company']->id])->save();
+
+            return $opened['admin'];
+        });
+    }
+
+    /**
+     * ⭐ জীবনচক্র — স্থগিত, আবার চালু, বন্ধ; কারণ লাগে, খাতায় লেখা হয়।
+     * ⛔ প্ল্যাটফর্মের নিজের কোম্পানি (`vendor`) এখান থেকে বদলায় না — নিজের ডালে করাত চালানো।
+     */
+    public function move(Company $company, string $to, string $reason, User $by): void
+    {
+        abort_if($company->platform_status === 'vendor', 409);
+        abort_unless(in_array($to, ['active', 'suspended', 'closed'], true), 422);
+
+        $before = (string) $company->platform_status;
+
+        $company->forceFill([
+            'platform_status' => $to,
+            'is_active' => $to === 'active',
+            'status_reason' => $reason,
+            'status_changed_at' => now(),
+            'trial_ends_at' => $to === 'active' ? null : $company->trial_ends_at,
+        ])->save();
+
+        PlatformEvent::write($by, $company->id, 'status', 'platform_status', $before, $to, $reason);
+    }
+
+    /**
+     * ⭐ প্ল্যাটফর্মের কর্মী খোলা — নিজের কোম্পানিতে (`vendor`) সদস্য, কোনো কোম্পানির রোল ছাড়া; আমন্ত্রণের লিংক।
+     *
+     * @return array{user: User, invite: string}
+     */
+    public function addStaff(string $name, string $email, string $role, User $by): array
+    {
+        abort_unless(in_array($role, PlatformRole::ROLES, true), 422);
+
+        return DB::transaction(function () use ($name, $email, $role, $by): array {
+            $vendor = $this->vendor($by);
+
+            $user = User::query()->create([
+                'name' => $name, 'email' => mb_strtolower(trim($email)), 'password' => Str::password(32), 'locale' => 'bn', 'is_active' => true,
+            ]);
+            $user->forceFill(['platform_role' => $role, 'current_company_id' => $vendor?->id])->save();
+
+            if ($vendor !== null) {
+                $user->companies()->attach($vendor->id, ['is_active' => true]);
+            }
+
+            PlatformEvent::write($by, null, 'staff_added', 'platform_role', null, $role, $user->email);
+
+            return ['user' => $user, 'invite' => route('password.reset', ['token' => Password::broker()->createToken($user), 'email' => $user->email])];
+        });
+    }
+
+    public function setStaffRole(User $staff, ?string $role, User $by): void
+    {
+        abort_if($staff->id === $by->id, 409);   // ⛔ নিজের ভূমিকা নিজে নয় — শেষ মালিক নিজেকে বের করে দিতে পারতেন
+        abort_unless($role === null || in_array($role, PlatformRole::ROLES, true), 422);
+
+        $before = (string) $staff->platform_role;
+        $staff->forceFill(['platform_role' => $role])->save();
+
+        PlatformEvent::write($by, null, 'staff_role', 'platform_role', $before, $role ?? '—', $staff->email);
+    }
+
+    /** ⓘ প্ল্যাটফর্মের নিজের কোম্পানি — যাঁর চোখে দেখছি তাঁর চলতি কোম্পানি, প্রথমবার সেটাই `vendor` হয়ে যায়। */
+    public function vendor(?User $by): ?Company
+    {
+        $vendor = Company::query()->where('platform_status', 'vendor')->orderBy('id')->first();
+
+        if ($vendor === null && $by?->current_company_id !== null) {
+            $vendor = Company::query()->find($by->current_company_id);
+            $vendor?->forceFill(['platform_status' => 'vendor'])->save();
+        }
+
+        return $vendor;
+    }
+}

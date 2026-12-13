@@ -6,8 +6,10 @@ namespace App\Models;
 
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Platform\Models\PlatformPlan;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -145,6 +147,16 @@ class Company extends Model
     }
 
     /** ব্যবহারকারীর ভাষায় নাম — বাংলা না থাকলে ইংরেজি (সেকশন ১৮.৩)। */
+    /**
+     * ⭐ প্ল্যাটফর্মের প্ল্যান (মালিক, ১৩ ডিসেম্বর ২০২৬) — ভাড়ার ইনস্টলে; নিজের ব্যবসার সার্ভারে খালি।
+     *
+     * @return BelongsTo<PlatformPlan, $this>
+     */
+    public function platformPlan(): BelongsTo
+    {
+        return $this->belongsTo(PlatformPlan::class, 'platform_plan_id');
+    }
+
     public function name(?string $locale = null): string
     {
         $locale = $locale ?? app()->getLocale();

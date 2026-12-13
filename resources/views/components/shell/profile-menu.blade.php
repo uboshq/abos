@@ -58,6 +58,14 @@
             {{ __('core.profile.title') }}
         </a>
 
+        {{-- ⭐ প্ল্যাটফর্ম ব্যবস্থাপনা — কেবল প্ল্যাটফর্মের কর্মী, কেবল ভাড়ার ইনস্টলে (মালিক, ১৩ ডিসেম্বর ২০২৬; [[\App\Core\Platform\PlatformRole]]) --}}
+        @if (\App\Core\Platform\PlatformRole::allows(auth()->user(), 'view'))
+            <a href="{{ route('platform.index') }}" role="menuitem" class="{{ $row }}" data-platform-link>
+                <x-ui.icon name="globe" :size="16" />
+                {{ __('platform.title') }}
+            </a>
+        @endif
+
         {{-- ⭐ আমার মেইল ↗ — নিজের ট্যাবে (মেইল মডিউল, নমুনা v4 পর্দা ১) --}}
         @if (\Illuminate\Support\Facades\Route::has('mail.index') && auth()->user()?->can('mail.use'))
             <a href="{{ route('mail.index', ['counter' => 1]) }}" target="abos-mail" role="menuitem" class="{{ $row }}" data-my-mail>

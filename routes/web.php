@@ -361,3 +361,6 @@ Route::get('/live/{key}', \App\Http\Controllers\LiveController::class)
     ->name('live.pulse');
 
 require __DIR__.'/auth.php';
+
+// ⭐ প্ল্যাটফর্ম ব্যবস্থাপনা — মালিক, ১৩ ডিসেম্বর ২০২৬ (বন্ধ থাকলে সব ৪০৪)
+require __DIR__.'/platform.php';
