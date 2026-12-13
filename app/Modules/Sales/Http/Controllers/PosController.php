@@ -529,7 +529,7 @@ class PosController extends Controller implements HasMiddleware
     {
         $paper = (string) $this->settings->get('pos.receipt.paper', PaperSize::THERMAL_80);
 
-        return in_array($paper, PaperSize::all(), true) ? $paper : PaperSize::THERMAL_80;
+        return in_array($paper, [...PaperSize::receiptRolls(), PaperSize::A5, PaperSize::A4], true) ? $paper : PaperSize::THERMAL_80;
     }
 
     /**

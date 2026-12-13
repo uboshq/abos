@@ -919,6 +919,8 @@ return [
             'a5' => 'A5',
             '80_mm' => '80 mm (thermal)',
             '58_mm' => '58 mm (thermal)',
+            'roll' => ':mm mm roll (thermal)',
+            'label_size' => ':w × :h mm sticker',
         ],
         'document_no' => 'No.',
         'date' => 'Date',

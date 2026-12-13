@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Core\Engines\Print;
 
 use App\Core\Support\Money;
+use Illuminate\Http\Request;
 use InvalidArgumentException;
 
 /**
  * কাগজের মাপ — সেকশন ২ ও প্ল্যানের প্রিন্টিং প্রয়োজনীয়তা।
  *
- * তিনটাই: A4, ৮০mm ও ৫৮mm থার্মাল। বাকি সব মাপ কেউ চায়নি, আর প্রতিটা
- * বাড়তি মাপ মানে প্রতিটা ডকুমেন্ট আরও একবার চোখে দেখে যাচাই করা।
+ * সাধারণ কাগজ ([[all()]]): A4, A5, ৮০mm ও ৫৮mm থার্মাল। ⭐ রিটেইলের রসিদ আর বারকোড লেবেলের জন্য আলাদা
+ * দুই তালিকা — সব রোল ৩৮–১১২mm ([[receiptRolls()]]) আর সব স্টিকার ১৫×১০–১০০×১৫০mm ([[labelSizes()]]),
+ * মালিক ১৩ ডিসেম্বর ২০২৬। ⓘ বাকি কাগজের মেনু আগের চারটাই দেখায়।
  *
  * থার্মালে প্রস্থ স্থির কিন্তু উচ্চতা নয় — রোল কাগজ যত লাগে তত কাটে।
  * mPDF-কে একটা উচ্চতা দিতেই হয়, তাই যথেষ্ট বড় একটা দিয়ে শেষে ছেঁটে
@@ -31,6 +33,23 @@ final class PaperSize
 
     public const THERMAL_58 = '58mm';
 
+    /**
+     * ⭐ রসিদ প্রিন্টারের সব রোল — ছোট থেকে বড় (মালিক, ১৩ ডিসেম্বর ২০২৬: "৪০ mm হয়, ৩৮ mm হয়, যত ছোটো হয় যত বড় হয়
+     * সর্বোচ্চ সবগুলা সাইজেই রাখতে হবে")। বাজারে চলা থার্মাল রোলের প্রস্থ, মিমিতে।
+     */
+    public const RECEIPT_WIDTHS = [38, 40, 44, 48, 50, 54, 57, 58, 60, 76, 80, 104, 110, 112];
+
+    /**
+     * ⭐ বারকোড লেবেল প্রিন্টারের সব স্টিকার — প্রস্থ × উচ্চতা মিমিতে, সবচেয়ে ছোট থেকে সবচেয়ে বড় (মালিক, ১৩ ডিসেম্বর ২০২৬)।
+     * ⓘ প্রতিটা মাপে এক পাতা = এক স্টিকার: লেবেল প্রিন্টার এক স্টিকার শেষ হলে ফাঁক দেখে পরেরটায় যায়।
+     */
+    public const LABEL_SIZES = [
+        [15, 10], [20, 10], [25, 15], [30, 15], [30, 20], [32, 19], [35, 25], [38, 25],
+        [40, 20], [40, 25], [40, 30], [40, 40], [50, 20], [50, 25], [50, 30], [50, 40],
+        [50, 50], [57, 32], [58, 40], [60, 30], [60, 40], [60, 60], [70, 40], [70, 50],
+        [75, 50], [80, 50], [80, 60], [100, 50], [100, 70], [100, 100], [100, 150],
+    ];
+
     private function __construct(
         public readonly string $name,
         /** @var string|array{0: float, 1: float} */
@@ -38,10 +57,52 @@ final class PaperSize
         public readonly float $margin,
         public readonly float $fontSize,
         public readonly bool $isThermal,
+        // ⓘ এক পাতা = এক স্টিকার (`label-40x30`) — উচ্চতা ছাঁটা হয় না, পাতাটাই স্টিকারের মাপ
+        public readonly bool $isLabel = false,
     ) {}
+
+    /** রসিদ রোলের নাম — "38mm" … "112mm"। @return list<string> */
+    public static function receiptRolls(): array
+    {
+        return array_map(fn (int $mm): string => $mm.'mm', self::RECEIPT_WIDTHS);
+    }
+
+    /** লেবেল স্টিকারের নাম — "label-15x10" … "label-100x150"। @return list<string> */
+    public static function labelSizes(): array
+    {
+        return array_map(fn (array $s): string => 'label-'.$s[0].'x'.$s[1], self::LABEL_SIZES);
+    }
 
     public static function of(string $name): self
     {
+        if (in_array($name, self::receiptRolls(), true) && $name !== self::THERMAL_80 && $name !== self::THERMAL_58) {
+            $mm = (int) $name;
+
+            /*
+             * সরু রোলে মার্জিন ও লেখা ছোট — ৩৮mm-এ ৩mm মার্জিন দিলে লেখার জন্য থাকে ৩২mm। ⓘ ৮০mm-এর বেশি
+             * চওড়া রোলে (১০৪–১১২) লেখা একটু বড়, কারণ ওখানে জায়গা আছে।
+             */
+            return new self($name, [$mm, 3000],
+                match (true) {
+                    $mm <= 50 => 1.5, $mm <= 60 => 2, default => 3
+                },
+                match (true) {
+                    $mm <= 44 => 6.5, $mm <= 60 => 7.5, $mm <= 80 => 8.5, default => 9.5
+                },
+                true);
+        }
+
+        if (in_array($name, self::labelSizes(), true)) {
+            [$w, $h] = array_map('intval', explode('x', substr($name, 6)));
+
+            // ⓘ লেখা স্টিকারের ছোট দিক ধরে — ১০mm উঁচু স্টিকারে ৮pt নাম ধরে না
+            return new self($name, [$w, $h], $h <= 15 ? 0.5 : 1,
+                match (true) {
+                    min($w, $h) <= 15 => 5, min($w, $h) <= 25 => 6, min($w, $h) <= 40 => 7.5, default => 9
+                },
+                false, true);
+        }
+
         return match ($name) {
             self::A4 => new self(self::A4, 'A4', 12, 10, false),
             self::A5 => new self(self::A5, 'A5', 9, 9, false),
@@ -142,7 +203,7 @@ final class PaperSize
      * সারিয়েছিল ([[SalesPrintController::askedPaper()]]); ভাউচার, নোট, টাকা হস্তান্তর, মজুদ, ক্রয়, পেস্লিপ, কোটেশন, বছর-শেষ আর
      * হ্যান্ড লোনের দরজায় একই ফাঁক ছিল — এখন সবাই এই এক জায়গা ডাকে।
      */
-    public static function fromQuery(\Illuminate\Http\Request $request): ?string
+    public static function fromQuery(Request $request): ?string
     {
         $asked = $request->query('paper');
 
@@ -156,7 +217,8 @@ final class PaperSize
     public static function chosen(?string $requested, ?string $configured): string
     {
         foreach ([$requested, $configured] as $candidate) {
-            if (is_string($candidate) && in_array($candidate, self::all(), true)) {
+            // ⓘ রসিদ রোলও চেনা (৩৮–১১২mm) — রিটেইলের রসিদ `?paper=40mm` নিয়ে বিক্রয়ের ছাপায় আসে
+            if (is_string($candidate) && (in_array($candidate, self::all(), true) || in_array($candidate, self::receiptRolls(), true))) {
                 return $candidate;
             }
         }
@@ -167,15 +229,27 @@ final class PaperSize
     /** থার্মালে কলাম কম — ৫৮mm-এ পাঁচটা কলাম ধরে না, আর ধরালে পড়া যায় না। */
     public function maxColumns(): int
     {
-        return match ($this->name) {
-            self::THERMAL_58 => 3,
-            self::THERMAL_80 => 4,
-            default => 8,
-        };
+        if ($this->isThermal && is_array($this->format)) {
+            $mm = $this->format[0];
+
+            return match (true) {
+                $mm <= 50 => 2, $mm <= 60 => 3, $mm <= 80 => 4, default => 5
+            };
+        }
+
+        return 8;
     }
 
     public function label(): string
     {
+        if ($this->isLabel && is_array($this->format)) {
+            return __('core.print.paper.label_size', ['w' => $this->format[0], 'h' => $this->format[1]]);
+        }
+
+        if ($this->name !== self::THERMAL_80 && $this->name !== self::THERMAL_58 && $this->isThermal && is_array($this->format)) {
+            return __('core.print.paper.roll', ['mm' => $this->format[0]]);
+        }
+
         return __('core.print.paper.'.str_replace('mm', '_mm', $this->name));
     }
 }
