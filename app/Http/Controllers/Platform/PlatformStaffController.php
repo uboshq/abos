@@ -15,7 +15,7 @@ use Illuminate\View\View;
 
 /**
  * ⭐ প্ল্যাটফর্মের কর্মী — মালিক, ১৩ ডিসেম্বর ২০২৬: *"আমি ছাড়া আরও কয়েকজন থাকবে, সেটা যাতে ক্রিয়েট করে নেওয়া যায়"*।
- * ⓘ দেখা — সব কর্মী; যোগ ও ভূমিকা বদল — কেবল প্ল্যাটফর্মের মালিক।
+ * ⓘ দেখা — সব কর্মী; যোগ, ভূমিকা বদল আর নতুন ভূমিকা বানানো — কেবল প্ল্যাটফর্ম অ্যাডমিন (মালিক, ১৪ ডিসেম্বর ২০২৬)।
  */
 final class PlatformStaffController extends PlatformController
 {
@@ -27,8 +27,12 @@ final class PlatformStaffController extends PlatformController
             // ⓘ প্ল্যাটফর্মের কর্মী মানে প্ল্যাটফর্মের নিজের (vendor) কোম্পানির সদস্য — অন্য কোনো কোম্পানির মানুষ এই তালিকায় আসেন না
             'staff' => User::query()->whereNotNull('platform_role')->whereHas('companies', fn ($q) => $q->where('companies.platform_status', 'vendor'))
                 ->orderBy('name')->paginate(PerPage::of())->withQueryString(),
-            'roles' => PlatformRole::ROLES,
-            'abilities' => PlatformRole::ABILITIES,
+            // ⓘ ছকের কলাম: অ্যাডমিন, তৈরি চারটা, তারপর অ্যাডমিনের বানানো — প্রতিটার কাজ এক জায়গা থেকে ([[PlatformRole::abilitiesOf]])
+            'columns' => array_merge([PlatformRole::ADMIN => PlatformRole::label(PlatformRole::ADMIN)], PlatformRole::assignable()),
+            'assignable' => PlatformRole::assignable(),
+            'abilities' => array_keys(PlatformRole::ABILITIES),
+            'grantable' => PlatformRole::GRANTABLE,
+            'custom' => PlatformRole::custom(),
         ]);
     }
 
@@ -39,7 +43,7 @@ final class PlatformStaffController extends PlatformController
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:191', Rule::unique('users', 'email')],
-            'role' => ['required', Rule::in(PlatformRole::ROLES)],
+            'role' => ['required', Rule::in(array_keys(PlatformRole::assignable()))],
         ]);
 
         $added = $desk->addStaff($data['name'], $data['email'], $data['role'], $request->user());
@@ -52,9 +56,26 @@ final class PlatformStaffController extends PlatformController
         $this->authorizePlatform('staff');
         abort_if($staff->platform_role === null, 404);
 
-        $data = $request->validate(['role' => ['nullable', Rule::in(PlatformRole::ROLES)]]);
+        $data = $request->validate(['role' => ['nullable', Rule::in(array_keys(PlatformRole::assignable()))]]);
         $desk->setStaffRole($staff, $data['role'] ?? null, $request->user());
 
         return back()->with('saved', __('platform.staff_saved'));
+    }
+
+    /** ⭐ অ্যাডমিনের নতুন ভূমিকা, বা বানানো ভূমিকার কাজ বদল (`key` থাকলে) */
+    public function saveRole(Request $request, PlatformDesk $desk): RedirectResponse
+    {
+        $this->authorizePlatform('staff');
+
+        $data = $request->validate([
+            'key' => ['nullable', 'string', Rule::in(array_keys(PlatformRole::custom()))],
+            'name' => ['required', 'string', 'max:80'],
+            'abilities' => ['required', 'array', 'min:1'],
+            'abilities.*' => ['string', Rule::in(PlatformRole::GRANTABLE)],
+        ]);
+
+        $desk->saveRole($data['key'] ?? null, $data['name'], array_values($data['abilities']), $request->user());
+
+        return back()->with('saved', __('platform.role_saved'));
     }
 }

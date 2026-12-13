@@ -203,7 +203,8 @@ final class PlatformDesk
      */
     public function addStaff(string $name, string $email, string $role, User $by): array
     {
-        abort_unless(in_array($role, PlatformRole::ROLES, true), 422);
+        // ⛔ প্ল্যাটফর্ম অ্যাডমিন একজনই — পর্দা থেকে কেবল তৈরি বা অ্যাডমিনের বানানো ভূমিকা (মালিক, ১৪ ডিসেম্বর ২০২৬)
+        abort_unless(array_key_exists($role, PlatformRole::assignable()), 422);
 
         return DB::transaction(function () use ($name, $email, $role, $by): array {
             $vendor = $this->vendor($by);
@@ -225,13 +226,52 @@ final class PlatformDesk
 
     public function setStaffRole(User $staff, ?string $role, User $by): void
     {
-        abort_if($staff->id === $by->id, 409);   // ⛔ নিজের ভূমিকা নিজে নয় — শেষ মালিক নিজেকে বের করে দিতে পারতেন
-        abort_unless($role === null || in_array($role, PlatformRole::ROLES, true), 422);
+        abort_if($staff->id === $by->id, 409);   // ⛔ নিজের ভূমিকা নিজে নয় — অ্যাডমিন নিজেকে বের করে দিতে পারতেন
+        // ⛔ অ্যাডমিনকে পর্দা থেকে নামানো যায় না, আর কাউকে অ্যাডমিন বানানো যায় না — হস্তান্তর কেবল `platform:staff --transfer`-এ
+        abort_if($staff->platform_role === PlatformRole::ADMIN, 409);
+        abort_unless($role === null || array_key_exists($role, PlatformRole::assignable()), 422);
 
         $before = (string) $staff->platform_role;
         $staff->forceFill(['platform_role' => $role])->save();
 
         PlatformEvent::write($by, null, 'staff_role', 'platform_role', $before, $role ?? '—', $staff->email);
+    }
+
+    /**
+     * ⭐ অ্যাডমিনের বানানো ভূমিকা — নাম আর টিক দেওয়া কাজ (মালিক, ১৪ ডিসেম্বর ২০২৬: "তাদের জন্য আলাদা রুল ক্রিয়েট করতে পারবে")।
+     * ⛔ কাজ কেবল [[PlatformRole::GRANTABLE]] থেকে — "কর্মী ও ভূমিকা" অ্যাডমিনেরই থাকে। `$key` দিলে সেই ভূমিকা বদলায়।
+     *
+     * @param  list<string>  $abilities
+     */
+    public function saveRole(?string $key, string $name, array $abilities, User $by): string
+    {
+        $abilities = array_values(array_intersect(PlatformRole::GRANTABLE, $abilities));
+        abort_if($abilities === [], 422);
+
+        $key = DB::transaction(function () use ($key, $name, $abilities, $by): string {
+            if ($key !== null) {
+                $before = DB::table('platform_roles')->where('key', $key)->first();
+                abort_if($before === null, 404);
+                DB::table('platform_roles')->where('key', $key)->update(['name' => $name, 'abilities' => json_encode($abilities), 'updated_at' => now()]);
+                PlatformEvent::write($by, null, 'role_changed', $key, (string) $before->abilities, implode(',', $abilities), $name);
+
+                return $key;
+            }
+
+            $id = DB::table('platform_roles')->insertGetId([
+                'public_id' => (string) Str::uuid(), 'key' => 'pending-'.Str::random(8), 'name' => $name, 'abilities' => json_encode($abilities),
+                'created_by' => $by->id, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $key = 'custom_'.$id;
+            DB::table('platform_roles')->where('id', $id)->update(['key' => $key]);
+            PlatformEvent::write($by, null, 'role_added', $key, null, implode(',', $abilities), $name);
+
+            return $key;
+        });
+
+        PlatformRole::forget();
+
+        return $key;
     }
 
     /** ⓘ প্ল্যাটফর্মের নিজের কোম্পানি — যাঁর চোখে দেখছি তাঁর চলতি কোম্পানি, প্রথমবার সেটাই `vendor` হয়ে যায়। */

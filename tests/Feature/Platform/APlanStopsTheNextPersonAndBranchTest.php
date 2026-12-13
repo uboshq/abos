@@ -151,7 +151,7 @@ final class APlanStopsTheNextPersonAndBranchTest extends TestCase
 
         $owner = User::factory()->create(['is_active' => true]);
         app(CompanyProvisioner::class)->grantAccess($vendor, $owner);
-        $owner->forceFill(['current_company_id' => $vendor->id, 'platform_role' => PlatformRole::OWNER])->save();
+        $owner->forceFill(['current_company_id' => $vendor->id, 'platform_role' => PlatformRole::ADMIN])->save();
 
         return $owner;
     }

@@ -43,6 +43,7 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::get('/staff', [PlatformStaffController::class, 'index'])->name('staff.index');
         Route::post('/staff', [PlatformStaffController::class, 'store'])->name('staff.store');
         Route::put('/staff/{staff}', [PlatformStaffController::class, 'update'])->whereNumber('staff')->name('staff.update');
+        Route::post('/staff/roles', [PlatformStaffController::class, 'saveRole'])->name('staff.roles.save');
 
         Route::get('/plans', [PlatformPlanController::class, 'index'])->name('plan.index');
         Route::put('/plans/{plan}', [PlatformPlanController::class, 'update'])->whereNumber('plan')->name('plan.update');

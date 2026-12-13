@@ -40,7 +40,7 @@ final class ThePlatformShapesACompanysModulesTest extends TestCase
 
         $this->owner = User::factory()->create(['is_active' => true]);
         app(CompanyProvisioner::class)->grantAccess($vendor, $this->owner);
-        $this->owner->forceFill(['current_company_id' => $vendor->id, 'platform_role' => PlatformRole::OWNER])->save();
+        $this->owner->forceFill(['current_company_id' => $vendor->id, 'platform_role' => PlatformRole::ADMIN])->save();
     }
 
     private function open(string $name, string $type): Company

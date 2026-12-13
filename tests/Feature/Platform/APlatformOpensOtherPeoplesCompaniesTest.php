@@ -44,7 +44,7 @@ final class APlatformOpensOtherPeoplesCompaniesTest extends TestCase
 
         $this->owner = User::factory()->create(['email' => 'boss@platform.test', 'is_active' => true]);
         app(CompanyProvisioner::class)->grantAccess($this->vendor, $this->owner);
-        $this->owner->forceFill(['current_company_id' => $this->vendor->id, 'platform_role' => PlatformRole::OWNER])->save();
+        $this->owner->forceFill(['current_company_id' => $this->vendor->id, 'platform_role' => PlatformRole::ADMIN])->save();
         $this->vendor->forceFill(['platform_status' => 'vendor'])->save();
     }
 
