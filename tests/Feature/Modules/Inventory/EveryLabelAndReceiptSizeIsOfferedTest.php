@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Inventory;
 
 use App\Core\Engines\Print\PaperSize;
+use App\Core\Support\Barcode;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
@@ -59,6 +61,13 @@ final class EveryLabelAndReceiptSizeIsOfferedTest extends TestCase
 
         $this->assertSame([40, 30], PaperSize::of('label-40x30')->format);
 
+        // ⛔ দাগ mPDF-এর নিজের ট্যাগে — inline-block ঘর mPDF আঁকত না, লেবেলে দাগ উঠত না (১৩ ডিসেম্বর ২০২৬)
+        $bars = Barcode::pdf('T-PRD-01', 13.5, 4);
+        $this->assertStringContainsString('<barcode code="T-PRD-01" type="C128B"', $bars);
+        preg_match('/size="([\d.]+)"/', $bars, $m);
+        $this->assertLessThanOrEqual(13.5, (array_sum(Barcode::bars('T-PRD-01')) + 8) * 0.381 * (float) $m[1] + 0.01,
+            '১৫mm স্টিকারে দাগ স্টিকারের বাইরে যায়');
+
         // ⓘ বিক্রয়ের ছাপা রসিদ রোল চেনে — ৪০mm বাছলে ৪০mm-ই, A4-এ নেমে যায় না
         $this->assertSame('40mm', PaperSize::chosen('40mm', null));
         $this->assertSame('a4', PaperSize::chosen('label-40x30', null), 'স্টিকার কোনো ডকুমেন্টের কাগজ নয়');
@@ -77,7 +86,7 @@ final class EveryLabelAndReceiptSizeIsOfferedTest extends TestCase
         }
 
         // ⓘ রিটেইল সেটিংয়ে মাপের নাম মানুষের ভাষায় — কাঁচা "38mm" নয় (আগে সংজ্ঞায় না-থাকা চাবি খুঁজত বলে কখনো বসেনি)
-        if (\Illuminate\Support\Facades\Route::has('pos.settings')) {
+        if (Route::has('pos.settings')) {
             $this->get(route('pos.settings'))->assertOk()
                 ->assertSee(PaperSize::of('38mm')->label())
                 ->assertSee(PaperSize::of('label-100x150')->label());

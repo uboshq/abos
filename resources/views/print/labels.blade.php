@@ -51,9 +51,8 @@
             <div class="name">{{ \Illuminate\Support\Str::limit($label['name'], max(8, (int) (($sw - 2 * $paper->margin) / ($paper->fontSize * 0.3)) * ($sh >= 40 ? 2 : 1))) }}</div>
         @endunless
 
-        {{-- ⓘ দাগের পুরুত্ব স্টিকারের প্রস্থে আঁটে (দুই পাশে মার্জিন বাদ, ৯০%), ০.৩৩mm-এর বেশি নয়; উচ্চতা স্টিকারের প্রায় এক-তৃতীয়াংশ --}}
-        @php($units = max(1, array_sum(Barcode::bars($label['payload']))))
-        <div class="bars">{!! Barcode::html($label['payload'], round(min(0.33, ($sw - 2 * $paper->margin) * 0.9 / $units), 3), round(max(4, min(18, $sh * 0.35)), 1)) !!}</div>
+        {{-- ⓘ দাগ স্টিকারের প্রস্থে আঁটে (দুই পাশে মার্জিন বাদ), ০.৩৩mm-এর বেশি পুরু নয়; উচ্চতা স্টিকারের প্রায় এক-তৃতীয়াংশ --}}
+        <div class="bars">{!! Barcode::pdf($label['payload'], ($sw - 2 * $paper->margin) * 0.95, round(max(4, min(18, $sh * 0.35)), 1)) !!}</div>
 
         <div class="code">{{ $label['payload'] }}</div>
 
@@ -109,7 +108,7 @@
                 <td class="label">
                     <div class="name">{{ $label['name'] }}</div>
 
-                    <div class="bars">{!! Barcode::html($label['payload'], $thermal ? 0.3 : 0.33, $thermal ? 10 : 12) !!}</div>
+                    <div class="bars">{!! Barcode::pdf($label['payload'], $thermal ? $paper->format[0] - 2 * $paper->margin - 3 : 56, $thermal ? 10 : 12, $thermal ? 0.3 : 0.33) !!}</div>
 
                     {{-- দাগের নিচে লেখাটাও থাকে: স্ক্যানার না পড়লে
                          মানুষ হাতে টাইপ করতে পারেন, আর ওটাই একমাত্র
