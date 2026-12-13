@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Core\Platform\PlatformRole;
 use App\Core\Security\MfaService;
 use App\Core\Services\PermissionSyncer;
 use App\Models\User;
@@ -109,6 +110,14 @@ final class SuperAdminMustHaveTwoSteps
     public static function isRequiredFor(User $user): bool
     {
         if ((bool) ($user->two_step_required ?? false)) {
+            return true;
+        }
+
+        /*
+         * ⭐ প্ল্যাটফর্মের কর্মী — প্ল্যাটফর্ম পরিকল্পনা ১৩ ডিসেম্বর ২০২৬, ধাপ ক: যিনি অন্যের কোম্পানি খোলেন, স্থগিত করেন, মডিউল বদলান,
+         *   তাঁর একটা পাসওয়ার্ডই সব গ্রাহকের তালা হতে পারে না। ⓘ চালুর দিন বাছার সুইচ সুপার অ্যাডমিনেরটাই — একটা সুইচ, দুইটা নয়।
+         */
+        if (PlatformRole::of($user) !== null && (bool) config('abos.super_admin_two_step', true)) {
             return true;
         }
 

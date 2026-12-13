@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\SystemAdmin\Http\Controllers;
 
 use App\Core\Engines\Audit\AuditEngine;
+use App\Core\ListFilter\ListSort;
 use App\Core\Module\ModuleRegistry;
+use App\Core\Platform\PlatformLimits;
 use App\Core\Security\InviteLinks;
 use App\Core\Security\MfaService;
 use App\Core\Services\DataScope;
@@ -14,6 +16,7 @@ use App\Core\Services\Ownership;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\LoginMobile;
+use App\Core\Support\PerPage;
 use App\Core\Support\RoleLabel;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RefuseInactiveAccounts;
@@ -27,6 +30,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -81,7 +85,7 @@ class UserController extends Controller implements HasMiddleware
             : [(int) CompanyContext::id()];
         $companyChoices = Company::query()->whereKey($seen)->orderBy('id')->get()
             ->mapWithKeys(fn (Company $c) => [(int) $c->id => $c->name()])->all();
-        $roleChoices = \Spatie\Permission\Models\Role::query()->whereIn('company_id', $seen)->orderBy('name')->pluck('name')
+        $roleChoices = Role::query()->whereIn('company_id', $seen)->orderBy('name')->pluck('name')
             ->unique()->mapWithKeys(fn ($name) => [(string) $name => RoleLabel::for((string) $name)])->all();
 
         $status = (string) $request->query('status', '');
@@ -97,7 +101,7 @@ class UserController extends Controller implements HasMiddleware
                 // ⓘ only a company the reader may see — never widens the wall below
                 ->when($company > 0 && in_array($company, $seen, true), fn ($q) => $q->whereHas('companies', fn ($c) => $c->whereKey($company)))
                 // ⓘ straight from the grants — spatie's `roles` relation sees only the open company (teams)
-                ->when(isset($roleChoices[$role]), fn ($q) => $q->whereIn('users.id', \Illuminate\Support\Facades\DB::table('model_has_roles')
+                ->when(isset($roleChoices[$role]), fn ($q) => $q->whereIn('users.id', DB::table('model_has_roles')
                     ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
                     ->where('roles.name', $role)
                     ->where('model_has_roles.model_type', (new User)->getMorphClass())
@@ -153,8 +157,8 @@ class UserController extends Controller implements HasMiddleware
                         ->orWhere('email', 'like', $like));
                 })
                 // ⭐ পুরো বারের সাজানো ([[ListSort]], ২৭ নভেম্বর ২০২৬) — প্রথমটা আগের ক্রম
-                ->tap(fn ($q) => \App\Core\ListFilter\ListSort::apply($q, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]))
-                ->paginate(\App\Core\Support\PerPage::of())
+                ->tap(fn ($q) => ListSort::apply($q, $request, ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]))
+                ->paginate(PerPage::of())
                 // ⓘ পাতা বদলালে খোঁজা আর ঘনত্ব হারায় না
                 ->withQueryString(),
         ]);
@@ -364,7 +368,7 @@ class UserController extends Controller implements HasMiddleware
          * পাসওয়ার্ড বসানো আগের মতো চলে (প্রশাসকের কাজ, নিচে সব সেশন কাটে)।
          */
         if (($data['password'] ?? '') !== '' && $request->user()?->is($user)
-            && ! \Illuminate\Support\Facades\Hash::check((string) $request->input('current_password', ''), (string) $user->password)) {
+            && ! Hash::check((string) $request->input('current_password', ''), (string) $user->password)) {
             throw ValidationException::withMessages([
                 'current_password' => __('core.profile.password_wrong'),
             ]);
@@ -523,6 +527,12 @@ class UserController extends Controller implements HasMiddleware
          * ⭐ এখন: টিক দেওয়াগুলো বসে/হালনাগাদ হয়, আর মোছা যায় কেবল নাগালের
          * ভেতরের যেগুলো টিক পায়নি। নাগালের বাইরের সারিতে একটা বাইটও বদলায় না।
          */
+        // ⛔ প্ল্যানের মানুষের সীমা — নতুন যে কোম্পানিতে ঢুকছেন কেবল সেখানে গোনা ([[PlatformLimits]]; প্ল্যাটফর্ম বন্ধ ইনস্টলে কিছুই করে না)
+        $already = $user->exists ? $user->companies()->pluck('companies.id')->map(fn ($id) => (int) $id)->all() : [];
+        foreach (Company::query()->whereKey(array_diff(array_map('intval', array_keys($companies)), $already))->get() as $joining) {
+            app(PlatformLimits::class)->assertRoom($joining, 'users', 'companies');
+        }
+
         $user->companies()->syncWithoutDetaching($companies);
 
         $gone = array_values(array_diff($reach, array_keys($companies)));

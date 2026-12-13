@@ -1019,6 +1019,7 @@ return [
 
     'role' => [
         'super_admin' => 'Super Admin',
+        'business_admin' => 'Admin',
         'accountant' => 'Accountant',
         'salesman' => 'Salesman',
         'Copilot user' => 'Copilot user',

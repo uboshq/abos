@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Core\Services\AvatarService;
+use App\Core\Services\DataScope;
 use App\Core\Services\PermissionSyncer;
+use App\Core\Services\ProfileFacts;
 use App\Core\Support\CompanyContext;
 use App\Models\User;
+use App\Models\UserDataScope;
 use App\Models\UserPermissionOverride;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Support\Facades\DB;
@@ -83,7 +86,7 @@ class UserPolicy
      */
     public function seeProfile(User $viewer, User $owner): Response
     {
-        return app(\App\Core\Services\ProfileFacts::class)->opens($viewer, $owner)
+        return app(ProfileFacts::class)->opens($viewer, $owner)
             ? Response::allow()
             : Response::denyAsNotFound();
     }
@@ -185,7 +188,8 @@ class UserPolicy
             return true;
         }
 
-        if ($role->name === PermissionSyncer::SUPER_ADMIN_ROLE) {
+        // ⛔ ব্যবসার অ্যাডমিন রোলও কেবল সুপার অ্যাডমিন দেন — মালিক, ১৪ ডিসেম্বর ২০২৬ ("যাকে যাকে মন চায় এই অ্যাডমিনের পাওয়ার দিতে পারবে")
+        if ($role->name === PermissionSyncer::SUPER_ADMIN_ROLE || $role->name === PermissionSyncer::ADMIN_ROLE) {
             return false;
         }
 
@@ -213,9 +217,9 @@ class UserPolicy
      */
     private function seesNoLessThan(User $actor, User $target): bool
     {
-        $scope = app(\App\Core\Services\DataScope::class);
+        $scope = app(DataScope::class);
 
-        foreach ([\App\Models\UserDataScope::BRANCH, \App\Models\UserDataScope::WAREHOUSE] as $type) {
+        foreach ([UserDataScope::BRANCH, UserDataScope::WAREHOUSE] as $type) {
             $mine = $scope->idsFor($actor, $type);
 
             if ($mine === null) {

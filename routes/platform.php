@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Platform\PlatformCompanyController;
+use App\Http\Controllers\Platform\PlatformModuleController;
+use App\Http\Controllers\Platform\PlatformPlanController;
+use App\Http\Controllers\Platform\PlatformRequestController;
+use App\Http\Controllers\Platform\PlatformSignupController;
+use App\Http\Controllers\Platform\PlatformStaffController;
+use App\Http\Controllers\Platform\PlatformSubscriptionController;
+use App\Http\Middleware\PlatformIsOn;
+use Illuminate\Support\Facades\Route;
+
+/**
+ * ⭐ প্ল্যাটফর্ম ব্যবস্থাপনার দরজা — মালিক, ১৩ ডিসেম্বর ২০২৬।
+ *
+ * ⓘ প্রতিটা পদ্ধতি নিজে `authorizePlatform()` ডাকে (`platform.*` — [[PlatformRole]]); এগুলো কোনো মডিউলের অনুমতি নয়।
+ * ⛔ `ABOS_PLATFORM` বন্ধ → সব ৪০৪ ([[PlatformIsOn]])। নিজে নিবন্ধনের দুই দরজা লগইন ছাড়া, throttle সহ।
+ */
+Route::middleware(PlatformIsOn::class)->group(function () {
+    Route::get('/start', [PlatformSignupController::class, 'show'])->middleware('guest')->name('platform.signup');
+    Route::post('/start', [PlatformSignupController::class, 'store'])->middleware(['guest', 'throttle:5,60'])->name('platform.signup.store');
+    Route::post('/start/request', [PlatformSignupController::class, 'request'])->middleware('throttle:5,60')->name('platform.request.store');
+
+    // ⭐ গ্রাহকের নিজের "আমার সাবস্ক্রিপশন" — কোম্পানির প্রশাসক, কেবল দেখা
+    Route::get('/subscription', [PlatformSubscriptionController::class, 'show'])->middleware(['auth', 'can:system_admin.settings.manage'])->name('platform.subscription');
+    Route::post('/subscription/raise', [PlatformSubscriptionController::class, 'raise'])->middleware(['auth', 'can:system_admin.settings.manage', 'throttle:10,60'])->name('platform.subscription.raise.store');
+
+    Route::middleware('auth')->prefix('platform')->name('platform.')->group(function () {
+        Route::get('/', [PlatformCompanyController::class, 'index'])->name('index');
+        Route::get('/companies/new', [PlatformCompanyController::class, 'create'])->name('company.create');
+        Route::post('/companies', [PlatformCompanyController::class, 'store'])->name('company.store');
+        Route::get('/companies/{company}', [PlatformCompanyController::class, 'show'])->whereNumber('company')->name('company.show');
+        Route::post('/companies/{company}/status', [PlatformCompanyController::class, 'status'])->whereNumber('company')->name('company.status');
+        Route::put('/companies/{company}/limits', [PlatformCompanyController::class, 'limits'])->whereNumber('company')->name('company.limits');
+        Route::get('/companies/{company}/modules', [PlatformModuleController::class, 'show'])->whereNumber('company')->name('company.modules');
+        Route::put('/companies/{company}/modules', [PlatformModuleController::class, 'update'])->whereNumber('company')->name('company.modules.update');
+
+        Route::post('/requests/{platformRequest}/approve', [PlatformRequestController::class, 'approve'])->whereNumber('platformRequest')->name('request.approve');
+        Route::post('/requests/{platformRequest}/reject', [PlatformRequestController::class, 'reject'])->whereNumber('platformRequest')->name('request.reject');
+
+        Route::get('/staff', [PlatformStaffController::class, 'index'])->name('staff.index');
+        Route::post('/staff', [PlatformStaffController::class, 'store'])->name('staff.store');
+        Route::put('/staff/{staff}', [PlatformStaffController::class, 'update'])->whereNumber('staff')->name('staff.update');
+        Route::post('/staff/roles', [PlatformStaffController::class, 'saveRole'])->name('staff.roles.save');
+
+        Route::get('/plans', [PlatformPlanController::class, 'index'])->name('plan.index');
+        Route::put('/plans/{plan}', [PlatformPlanController::class, 'update'])->whereNumber('plan')->name('plan.update');
+    });
+});

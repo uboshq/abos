@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\SystemAdmin\Services;
 
+use App\Core\Platform\PlatformLimits;
 use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
@@ -49,6 +50,9 @@ final class BranchDesk
      */
     public function open(Company $company, array $data): Branch
     {
+        // ⛔ প্ল্যানের শাখার সীমা ([[PlatformLimits]]; প্ল্যাটফর্ম বন্ধ ইনস্টলে কিছুই করে না)
+        app(PlatformLimits::class)->assertRoom($company, 'branches', 'code');
+
         return CompanyContext::forCompany($company->id, function () use ($data) {
             $code = strtoupper((string) $data['code']);
 
