@@ -17,7 +17,9 @@
     পরিচয় দেন; কোম্পানি ঠিক হয় লগইনের পরে, তাঁর নিজের রেকর্ড থেকে।
 --}}
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light"
+{{-- ⭐ Managio-র লগইন (মালিক, ১৩ ডিসেম্বর ২০২৬, নমুনা ৯ ok — managio.ubosbd.com): login_brand = managio হলে `html.mg` — টিল জমিন,
+     Managio লোগো, নিচে তিনটা সমান কাচের বাক্স; ভিতরের পর্দা ABOS-এরই ([[signin-glass.css]] html.mg) --}}
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light" @if (config('abos.login_brand') === 'managio') class="mg" @endif
       style="{{ \App\Core\Support\Accent::styleFor(\App\Core\Support\Accent::DEFAULT) }}">
 <head>
     <meta charset="utf-8">
@@ -28,10 +30,14 @@
     {{-- ⭐ আদি কর্পোরেশনের লাইভে ট্যাবে চার ফোঁটার আইকন; বাকি সবখানে ABOS-এর (মালিক, ১১ ডিসেম্বর ২০২৬; [[config/abos.php]] login_brand) --}}
     @php
         $adiBrand = config('abos.login_brand') === 'adi';
+        $managio = config('abos.login_brand') === 'managio';
     @endphp
     {{-- ⭐ আদির লাইভে ট্যাবের নাম "লগইন করুন — আদি কর্পোরেশন" (মালিক, ১১ ডিসেম্বর ২০২৬ সন্ধ্যা) --}}
-    <title>{{ $pageTitle ?? __('auth.sign_in') }} — {{ $adiBrand ? __('core.brand.adi_name') : 'ABOS' }}</title>
-    @if ($adiBrand)
+    <title>{{ $pageTitle ?? __('auth.sign_in') }} — {{ $managio ? 'Managio' : ($adiBrand ? __('core.brand.adi_name') : 'ABOS') }}</title>
+    @if ($managio)
+        {{-- ⓘ চার বিন্দু — কেবল কাজ চলার সময় নড়ে (পাতা আসছে, প্রবেশ হচ্ছে), পাতার লোগো স্থির ([[signin-watermarks.js]] bootManagioFavicon) --}}
+        <link rel="icon" href="{{ asset('brand/managio/favicon.svg') }}" type="image/svg+xml" data-mg-favicon>
+    @elseif ($adiBrand)
         <link rel="icon" href="{{ asset('brand/adi/favicon.ico') }}" sizes="any">
         <link rel="icon" href="{{ asset('brand/adi/adi-icon.svg') }}" type="image/svg+xml">
         <link rel="apple-touch-icon" href="{{ asset('brand/adi/apple-touch-icon.png') }}">
@@ -68,6 +74,9 @@
              style="position: absolute; width: 520px; max-width: 90vw; height: auto; left: 4%; bottom: -120px; opacity: .07; transform: rotate(-12deg);">
         {{-- ⭐ ছবির পটভূমি (⋮ থেকে বাছলে) আর মালিকের সব প্রতিষ্ঠানের জলছাপ — মালিক, ২ ডিসেম্বর ২০২৬ --}}
         <div data-sig-pic></div>
+        @if ($managio)
+            <svg class="mg-wm" viewBox="0 0 98 98" aria-hidden="true"><circle cx="25.5" cy="25.5" r="19"/><circle cx="71.5" cy="25.5" r="19"/><circle cx="25.5" cy="71.5" r="19"/><circle cx="71.5" cy="71.5" r="19"/></svg>
+        @endif
         @include('auth._watermarks')
     </div>
     {{-- ⓘ কার্ডের কাচের বাঁকানো আলো — নমুনার একই লেন্স (কেবল Chromium; বাকিতে কেবল ঝাপসা) --}}
@@ -125,9 +134,16 @@
                 <label>{{ __('glass.'.$label) }} <input type="range" name="{{ $key }}" min="{{ $min }}" max="{{ $max }}" step="1"></label>
             @endforeach
             <div class="sig-presets">
+                @if ($managio)
+                    {{-- ⓘ Managio-র চার ধাপ (নমুনা ৫, মালিক ১৩ ডিসেম্বর ২০২৬) --}}
+                    @foreach (['mg1' => 'clearest', 'mg2' => 'clear', 'mg3' => 'medium', 'mg4' => 'dense'] as $key => $label)
+                        <button type="button" data-preset="{{ $key }}" aria-pressed="false">{{ __('glass.preset_mg_'.$label) }}</button>
+                    @endforeach
+                @else
                 <button type="button" data-preset="max" aria-pressed="false">{{ __('glass.preset_max') }}</button>
                 <button type="button" data-preset="site" aria-pressed="false">{{ __('glass.preset_site') }}</button>
                 <button type="button" data-preset="frost" aria-pressed="false">{{ __('glass.preset_frosted') }}</button>
+                @endif
             </div>
         </div>
 
@@ -143,7 +159,14 @@
         <div class="mb-3 text-center">
             {{-- ⭐ লোগো এখন শুধু লোগো — লিংক নয় (মালিক, ৭ ডিসেম্বর ২০২৬: ওয়েলকাম পেজ মোছা; আগে এটা `?full` দিয়ে সেই পাতায় নিত) --}}
             <div class="mx-auto block w-fit">
-                @if ($adiBrand)
+                @if ($managio)
+                    {{-- ⭐ Managio: চার বিন্দু + নাম, নিচে নামের অক্ষর বরাবর চার রঙের স্লোগান --}}
+                    <div class="mg-brand">
+                        <svg class="mg-dots" viewBox="0 0 98 98" aria-hidden="true"><circle cx="25.5" cy="25.5" r="19" fill="#E3000F"/><circle cx="71.5" cy="25.5" r="19" fill="#0072CE"/><circle cx="25.5" cy="71.5" r="19" fill="#00A651"/><circle cx="71.5" cy="71.5" r="19" fill="#FFF201"/></svg>
+                        <img src="{{ asset('brand/managio/managio-wordmark.png') }}" alt="Managio" width="600" height="98">
+                        <p class="mg-tag" lang="en"><span class="w1">Manage</span><span class="w2">Your</span><span class="w3">Entire</span><span class="w4">Business.</span><em>Simply.</em></p>
+                    </div>
+                @elseif ($adiBrand)
                     {{-- ⭐ আদি কর্পোরেশনের লাইভ: মালিকের ফাইনাল লোগো (Fredoka SemiBold, i-এর মাথায় চার ফোঁটা; ১১ ডিসেম্বর ২০২৬);
                          কালো দেয়ালে সাদা লেখার রূপটা ([[signin-glass.css]] html.sig-dark) --}}
                     <img src="{{ asset('brand/adi/adi-corporation.svg') }}" alt="Adi Corporation" width="742" height="129"
@@ -219,13 +242,17 @@
             তলটা `surface-card` নয়, `surface-muted` — নাহলে দুইটা সাদা
             বাক্স পাশাপাশি বসত আর চোখ ঠিক করতে পারত না **কোনটায় কাজ**।
         --}}
-        <footer class="mt-4 border-t border-(--color-border) pt-3" @if ($adiBrand) data-sig-foot-narrow @endif>
+        <footer class="mt-4 border-t border-(--color-border) pt-3" @if ($adiBrand || $managio) data-sig-foot-narrow @endif>
             <div class="text-center text-2xs text-(--color-ink-muted)">
 
                 @include('auth._signature')
             </div>
         </footer>
         </div>
+        @if ($managio)
+            {{-- ⭐ Managio: তিনটা সমান কাচের বাক্স — চওড়া পর্দায় একদম নিচে বাঁ-মাঝ-ডান, ফোনে কার্ডের নিচে একটার নিচে একটা --}}
+            <div class="mg-boxes" data-sig-corner>@include('auth._managio-boxes')</div>
+        @endif
         @endif
     </div>
     @if ($adiBrand && ! ($wide ?? false))

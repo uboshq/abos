@@ -27,7 +27,7 @@ import partyVoucher from './party-voucher.js'
 import partySearch from './party-search.js'
 import glassControls from './glass-controls.js'
 import materialColors from './material-colors.js'
-import { bootWatermarks, bootSigninGlass, fitSignature } from './signin-watermarks.js'
+import { bootWatermarks, bootSigninGlass, fitSignature, bootManagioFavicon } from './signin-watermarks.js'
 import { signinPassword, signinDigits, signinCountdown, signinNewPassword, signinCodes } from './signin-card.js'
 import { signinPasskey, passkeyAdd } from './signin-passkey.js'
 import { signinQr } from './signin-qr.js'
@@ -291,6 +291,7 @@ Alpine.start()
 // ⭐ লগইনের জলছাপ, ⋮ নিয়ন্ত্রণ আর স্বাক্ষরের মাপ — কেবল লগইনের পাতায় কাজ করে ([[signin-watermarks.js]]; মালিক, ২ ডিসেম্বর ২০২৬)
 bootWatermarks()
 bootSigninGlass()
+bootManagioFavicon()
 document.fonts?.ready.then(fitSignature)
 addEventListener('load', fitSignature)
 // ⓘ আদির লাইভে ১২০০px পেরোলে দেখা স্বাক্ষর বদলায় (কার্ড ↔ কোণ) — নতুনটা মাপা (মালিক, ১১ ডিসেম্বর ২০২৬)
