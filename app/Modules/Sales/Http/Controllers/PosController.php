@@ -506,7 +506,7 @@ class PosController extends Controller implements HasMiddleware
             'bill_no' => (string) $invoice->document_no,
             'customer' => (int) $invoice->customer_id === $walkin ? '' : (string) ($invoice->customer?->name() ?? ''),
             'pieces' => (string) $invoice->lines->reduce(fn (string $sum, $l) => bcadd($sum, (string) $l->qty, 4), '0'), // ⓘ লেখা অঙ্ক, float নয় — ডিসপ্লে Number() দিয়ে পড়ে
-            'payable' => (string) $invoice->total_amount,
+            'payable' => (string) $invoice->total, // ⛔ ঘরের নাম `total` — `total_amount` নেই, ডিসপ্লে "দেনা ০" দেখাত (Mac run of 85a7905c8)
             'parts' => $parts,
             'change' => $change,
         ];
