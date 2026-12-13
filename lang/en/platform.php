@@ -65,4 +65,14 @@ return [
     'modules' => 'Modules & menu', 'modules_note' => 'Unticking removes it from this company\'s menu and its address stops opening. Nothing is deleted — tick again to bring it back. Locked ones (accounts, master data…) cannot be switched off.',
     'modules_saved' => ':n change(s) saved — written to the log.', 'locked' => 'Always on', 'screens_n' => ':n screens',
     'event' => ['opened' => 'Opened', 'status' => 'Status', 'module' => 'Module/menu', 'preset' => 'Business-type preset', 'limit' => 'Limit'],
+    'limit_reached' => [
+        'users' => ':company\'s plan allows at most :max users — no more can be added. Deactivate someone, or ask us to raise the plan.',
+        'branches' => ':company\'s plan allows at most :max branches — no more can be opened. Deactivate a branch, or ask us to raise the plan.',
+    ],
+    'limit_near' => [
+        'users' => 'Users :used / :max — close to the limit.',
+        'branches' => 'Branches :used / :max — close to the limit.',
+    ],
+    'limits' => 'Limits', 'limits_note' => 'Leave blank to use the plan\'s limit. Lowering it removes nobody — it only stops new additions.',
+    'limit_users' => 'Max users', 'limit_branches' => 'Max branches', 'limits_saved' => 'Limits saved — written to the log.',
 ];

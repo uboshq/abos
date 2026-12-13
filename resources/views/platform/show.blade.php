@@ -48,6 +48,23 @@
             @endif
         </section>
 
+        <section class="{{ $card }}" data-platform-limits>
+            <h2 class="mb-1 font-semibold">{{ __('platform.limits') }}</h2>
+            <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.limits_note') }}</p>
+            <form method="POST" action="{{ route('platform.company.limits', $company) }}" class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                @csrf
+                @method('PUT')
+                @foreach (['users' => $plan?->max_users, 'branches' => $plan?->max_branches] as $kind => $fromPlan)
+                    <label class="text-sm">
+                        <span class="mb-1 block text-(--color-ink-muted)">{{ __('platform.limit_'.$kind) }}</span>
+                        <input type="number" min="1" name="max_{{ $kind }}" value="{{ old('max_'.$kind, $company->{'max_'.$kind}) }}" placeholder="{{ $fromPlan ?? '—' }}" @disabled(! auth()->user()->can('platform.shape'))
+                               class="h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 tabular-nums">
+                    </label>
+                @endforeach
+                @can('platform.shape')<x-ui.button tone="primary" type="submit">{{ __('platform.save') }}</x-ui.button>@endcan
+            </form>
+        </section>
+
         <section class="{{ $card }}" data-platform-history>
             <h2 class="mb-3 font-semibold">{{ __('platform.history') }}</h2>
             @if ($events->isEmpty())

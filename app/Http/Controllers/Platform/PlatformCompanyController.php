@@ -95,6 +95,28 @@ final class PlatformCompanyController extends PlatformController
         return back()->with('saved', __('platform.status_saved'));
     }
 
+    /** ⭐ এই কোম্পানির নিজের সীমা — খালি = প্ল্যানেরটা; প্রতিটা বদল খাতায় */
+    public function limits(Request $request, Company $company): RedirectResponse
+    {
+        $this->authorizePlatform('shape');
+
+        $data = $request->validate([
+            'max_users' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'max_branches' => ['nullable', 'integer', 'min:1', 'max:10000'],
+        ]);
+
+        foreach (['max_users', 'max_branches'] as $field) {
+            $new = isset($data[$field]) ? (int) $data[$field] : null;
+            $old = $company->{$field} === null ? null : (int) $company->{$field};
+            if ($new !== $old) {
+                $company->forceFill([$field => $new])->save();
+                PlatformEvent::write($request->user(), (int) $company->id, 'limit', $field, $old === null ? '—' : (string) $old, $new === null ? '—' : (string) $new);
+            }
+        }
+
+        return back()->with('saved', __('platform.limits_saved'));
+    }
+
     /**
      * ⓘ মাসিক আয় — চালু কোম্পানির প্ল্যানের দাম যোগ; টাকা স্ট্রিং-এ (bcadd), float নয়।
      *
