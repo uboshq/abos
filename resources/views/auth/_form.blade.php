@@ -159,7 +159,8 @@
                         তা দেখে না**। রংটা ঠিক ছিল, ব্যবহারটা ভুল।
                     --}}
                     {{-- ⭐ গাঢ় বোতাম — মুক্তা-সাদা নকশা (মালিক, ১ অক্টোবর ২০২৬); সাদা লেখা ১৪:১-এর বেশি --}}
-                    <button type="submit" class="sig-go"
+                    {{-- ⭐ আদির লাইভে বোতাম নমুনার টিলে (মালিক, ১৪ ডিসেম্বর ২০২৬) --}}
+                    <button type="submit" class="sig-go"@if (config('abos.login_brand') === 'adi') style="background: linear-gradient(180deg, #14a397, #0d7f76);"@endif
                             :aria-busy="busy"
                             :class="busy && 'pointer-events-none opacity-70'">
                         <span x-show="!busy">{{ __('auth.card.enter') }}</span>
