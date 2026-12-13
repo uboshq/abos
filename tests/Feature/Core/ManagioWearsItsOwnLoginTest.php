@@ -42,6 +42,12 @@ final class ManagioWearsItsOwnLoginTest extends TestCase
         $this->assertStringContainsString(e(__('auth.card.password_write')), $html);
         $this->assertSame(4, preg_match_all('#data-preset="mg[1-4]"#', $html), '⋮-এ চার ধাপ চাই');
         $this->assertStringNotContainsString('brand/adi/', $html);
+
+        // ⭐ টিল জমিনে লোগোর চার রঙের বল আর একটাই পাওয়ার-সুইচ, মাথা লাল (মালিক, ১৪ ডিসেম্বর ২০২৬)
+        $this->assertSame(4, substr_count($html, 'data-mg-ball'), 'চার রঙের চারটা বল চাই');
+        $this->assertSame(1, substr_count($html, 'data-mg-switch'), 'সুইচ একটাই');
+        $this->assertStringContainsString('stroke="url(#mg-switch-red)"', $html, 'সুইচের মাথা লাল');
+        $this->assertStringNotContainsString('data-sig-circle', $html, 'ABOS-এর হালকা বৃত্ত Managio-তে নয়');
     }
 
     public function test_abos_and_adi_pages_carry_nothing_of_managio(): void
@@ -54,6 +60,8 @@ final class ManagioWearsItsOwnLoginTest extends TestCase
             $this->assertStringNotContainsString('mg-boxes', $html, $brand);
             $this->assertDoesNotMatchRegularExpression('#<html[^>]*class="mg"#', $html, $brand);
             $this->assertStringNotContainsString('data-preset="mg1"', $html, $brand);
+            $this->assertStringNotContainsString('data-mg-ball', $html, $brand);
+            $this->assertStringNotContainsString('data-mg-switch', $html, $brand);
         }
     }
 }

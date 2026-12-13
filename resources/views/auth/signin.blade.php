@@ -65,6 +65,27 @@
 <body class="relative min-h-dvh overflow-x-hidden" style="background: #EEF5F7;">
 
     <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden" data-sig-ground>
+        @if ($managio)
+            {{-- ⭐ Managio-র লগইন, টিল (মালিক, ১৪ ডিসেম্বর ২০২৬: "টিল কালারটা ভালো লাগতেছে… লাইভে দিয়ে দাও"): লোগোর চার রঙের চকচকে বল,
+                 আর একটা পাওয়ার-সুইচ — মাথা লাল, লগইন বাক্সের ডান-নিচের কোনা আর সবুজ বলের মাঝামাঝি। inline — নতুন CSS বিল্ড ছাড়াই বসে। --}}
+            <div style="position: absolute; inset: 0; background: radial-gradient(60vw 70vh at 72% 25%, #16a394 0%, transparent 60%), linear-gradient(155deg, #0b4f49 0%, #0f766e 55%, #13867d 100%);"></div>
+            @foreach ([
+                ['27vw', 'left: -9.4vw; top: -12vw;', '#ff7a82, #ea1c2a 55%, #a3000c'],
+                ['10.4vw', 'left: 15%; top: 53%;', '#7cc4ff, #1a7fe0 58%, #0a4f9c'],
+                ['6.8vw', 'right: 27%; top: 12%;', '#fff6b0, #ffd60a 55%, #e0a800'],
+                ['24.5vw', 'right: -8.3vw; bottom: -10.4vw;', '#7ef0aa, #12b45e 58%, #007a3b'],
+            ] as [$mgSize, $mgAt, $mgColours])
+                <div data-mg-ball style="position: absolute; width: {{ $mgSize }}; height: {{ $mgSize }}; {{ $mgAt }} border-radius: 50%;
+                     background: radial-gradient(ellipse 17% 12% at 35% 24%, rgb(255 255 255 / .7), rgb(255 255 255 / 0) 100%), radial-gradient(circle at 36% 34%, {{ $mgColours }});
+                     box-shadow: inset -1.2vw -1.8vw 3.5vw rgb(0 0 0 / .22), inset .6vw .9vw 1.8vw rgb(255 255 255 / .25), 0 2vw 4vw rgb(0 0 0 / .22);"></div>
+            @endforeach
+            <div style="position: absolute; left: 69.5vw; top: 65.5vh; width: 9.9vw; height: 9.9vw; border-radius: 50%; background: radial-gradient(circle, rgb(140 240 225 / .30), transparent 65%);"></div>
+            <svg data-mg-switch viewBox="0 0 100 100" style="position: absolute; left: 70.8vw; top: 67.9vh; width: 7.3vw; height: 7.3vw;">
+                <defs><linearGradient id="mg-switch-red" gradientUnits="userSpaceOnUse" x1="50" y1="8" x2="50" y2="48"><stop offset="0" stop-color="#ff5a64"/><stop offset="1" stop-color="#c4000d"/></linearGradient></defs>
+                <path d="M30 24A34 34 0 1 0 70 24" fill="none" stroke="rgb(255 255 255 / .16)" stroke-width="7" stroke-linecap="round"/>
+                <path d="M50 8V48" stroke="url(#mg-switch-red)" stroke-width="7" stroke-linecap="round"/>
+            </svg>
+        @else
         <div data-sig-circle style="position: absolute; width: 640px; height: 640px; border-radius: 50%; left: -200px; top: -260px; opacity: .55;
                     background: radial-gradient(circle at 35% 35%, #BFF0F8, #8EDCEA 60%, #6CCBDD);"></div>
         <div data-sig-circle style="position: absolute; width: 520px; height: 520px; border-radius: 50%; right: -170px; bottom: -230px; opacity: .7;
@@ -72,11 +93,9 @@
         <div data-sig-circle style="position: absolute; width: 170px; height: 170px; border-radius: 50%; right: 18%; top: 9%; opacity: .8; background: #CFEFF5;"></div>
         <img data-sig-big src="{{ asset('brand/abos-icon-transparent.png') }}" alt=""
              style="position: absolute; width: 520px; max-width: 90vw; height: auto; left: 4%; bottom: -120px; opacity: .07; transform: rotate(-12deg);">
+        @endif
         {{-- ⭐ ছবির পটভূমি (⋮ থেকে বাছলে) আর মালিকের সব প্রতিষ্ঠানের জলছাপ — মালিক, ২ ডিসেম্বর ২০২৬ --}}
         <div data-sig-pic></div>
-        @if ($managio)
-            <svg class="mg-wm" viewBox="0 0 98 98" aria-hidden="true"><circle cx="25.5" cy="25.5" r="19"/><circle cx="71.5" cy="25.5" r="19"/><circle cx="25.5" cy="71.5" r="19"/><circle cx="71.5" cy="71.5" r="19"/></svg>
-        @endif
         @include('auth._watermarks')
     </div>
     {{-- ⓘ কার্ডের কাচের বাঁকানো আলো — নমুনার একই লেন্স (কেবল Chromium; বাকিতে কেবল ঝাপসা) --}}
