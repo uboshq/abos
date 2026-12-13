@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Purchase\Http\Controllers;
 
+use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Engines\Approval\HeldForApproval;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\CounterMode;
+use App\Core\Support\Money;
 use App\Core\Support\RoleLabel;
 use App\Http\Controllers\Controller;
 use App\Models\Attachment;
@@ -29,6 +32,8 @@ use App\Modules\Purchase\Http\Requests\DirectPurchaseRules;
 use App\Modules\Purchase\Services\DirectPurchaseService;
 use App\Modules\Purchase\Services\LastPaidRate;
 use App\Modules\Purchase\Services\PurchaseLots;
+use App\Modules\Purchase\Services\PurchaseSerials;
+use App\Modules\Purchase\Services\SupplierPieceFile;
 use App\Modules\Purchase\Services\UnloadingSplit;
 use App\Modules\Supplier\Models\Supplier;
 use App\Modules\Supplier\Services\LabourCost;
@@ -40,7 +45,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Carbon;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -99,7 +104,8 @@ class DirectPurchaseController extends Controller implements HasMiddleware
             ->where('mime_type', 'like', 'image/%')->current()
             ->selectRaw('source_entity_id, count(*) as n')->groupBy('source_entity_id')->pluck('n', 'source_entity_id');
 
-        return view('purchase::counter.index', $this->screen($request, $this->warehouse($request)) + [
+        // ⚠️ array_merge, `+` নয়: সরাসরি ক্রয়ের পর্দার `packs` (একক-তালিকা, সুইচ বন্ধে খালি) কাউন্টারের কার্টন-বারকোডকে ঢেকে দিত
+        return view('purchase::counter.index', array_merge($this->screen($request, $this->warehouse($request)), [
             // ⓘ স্ক্যানের জন্য বারকোড আর "নম্বর ধরা পণ্য কি না" — সরাসরি ক্রয়ের তালিকায় এ দুটো নেই
             // ⭐ 12 Dec 2026 (নমুনা পর্দা 2): মডেল আর রং (`of`/`label`/`swatch`), আর ছবির সংখ্যা — ছবি নিজে আসে চাপলে
             'extras' => Product::query()->get(['id', 'barcode', 'track_serial', 'variant_of_id', 'variant_label', 'variant_swatch'])
@@ -114,8 +120,8 @@ class DirectPurchaseController extends Controller implements HasMiddleware
                 ->mapWithKeys(fn (ProductUnit $u): array => [(string) $u->barcode => [
                     'product_id' => (int) $u->product_id, 'unit_id' => (int) $u->unit_id, 'factor' => (string) $u->factor,
                 ]]),
-            'priceNeedsSignature' => app(\App\Core\Engines\Approval\ApprovalEngine::class)->requires('purchase', 'bill', null, 'PurchaseBill'),
-        ]);
+            'priceNeedsSignature' => app(ApprovalEngine::class)->requires('purchase', 'bill', null, 'PurchaseBill'),
+        ]));
     }
 
     /**
@@ -135,7 +141,7 @@ class DirectPurchaseController extends Controller implements HasMiddleware
         $seen = [];
 
         try {
-            $pieces = app(\App\Modules\Purchase\Services\PurchaseSerials::class)->forLine(
+            $pieces = app(PurchaseSerials::class)->forLine(
                 $product, [['no' => $data['no'], 'no2' => $data['no2'] ?? null]], $data['kind'] ?? null, '1', '0', $seen,
             );
         } catch (ValidationException $e) {
@@ -157,7 +163,7 @@ class DirectPurchaseController extends Controller implements HasMiddleware
             'file' => ['required', 'file', 'extensions:xlsx', 'mimes:xlsx', 'max:5120'],
         ], array_fill_keys(['file.required', 'file.file', 'file.extensions', 'file.mimes', 'file.max'], $only));
 
-        $read = app(\App\Modules\Purchase\Services\SupplierPieceFile::class)->read((string) $request->file('file')?->getRealPath());
+        $read = app(SupplierPieceFile::class)->read((string) $request->file('file')?->getRealPath());
 
         return response()->json([
             'pieces' => $read['pieces'],
@@ -449,19 +455,19 @@ class DirectPurchaseController extends Controller implements HasMiddleware
         }
 
         // ⭐ কাউন্টার মোড — ট্যাব খোলা থাকে, নতুন খালি বিল; উপরে "জমা হয়েছে" আর ছাপার বোতাম (মালিক, ২৬ নভেম্বর ২০২৬; [[CounterMode]])
-        if ($request->boolean(\App\Core\Support\CounterMode::PARAM)) {
+        if ($request->boolean(CounterMode::PARAM)) {
             $bill = $result['bill'];
 
             // ⓘ রিটেইল ক্রয় কাউন্টার থেকে এলে সেখানেই ফেরে ([[counter()]])
-            $back = $request->input('from') === 'pos' && \Illuminate\Support\Facades\Route::has('pos.purchase')
+            $back = $request->input('from') === 'pos' && Route::has('pos.purchase')
                 ? redirect()->route('pos.purchase')
-                : redirect()->route('purchase.direct.create', [\App\Core\Support\CounterMode::PARAM => 1]);
+                : redirect()->route('purchase.direct.create', [CounterMode::PARAM => 1]);
 
             return $back
                 ->with('counter_done', [
                     'no' => (string) $bill->document_no,
                     'party' => (string) ($bill->supplier?->name() ?? ''),
-                    'total' => \App\Core\Support\Money::format((string) $bill->total),
+                    'total' => Money::format((string) $bill->total),
                     'view' => route('purchase.bill.show', $bill->id),
                     'print' => route('purchase.print.bill', $bill->id),
                 ]);
