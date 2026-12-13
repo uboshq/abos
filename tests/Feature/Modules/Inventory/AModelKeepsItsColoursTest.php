@@ -230,6 +230,9 @@ final class AModelKeepsItsColoursTest extends TestCase
 
     public function test_the_model_with_colours_is_not_sold_at_the_counter_its_colours_are(): void
     {
+        // ⓘ কাউন্টারের পর্দা চালু — বন্ধ থাকলে `sales.pos.*` দরজা ৪০৪ দেয় (সুইচের নিয়ম), আর ৪০৯ পর্যন্ত পৌঁছায়ই না (Mac, ১৩ ডিসেম্বর ২০২৬)
+        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
+
         $blue = app(ProductVariants::class)->addColour($this->phone, 'নীল', '#2f5bd3');
         app(ProductVariants::class)->addColour($this->phone, 'কালো', '#1f2430');
 
@@ -339,12 +342,19 @@ final class AModelKeepsItsColoursTest extends TestCase
 
     private function bigPhoto(string $name): UploadedFile
     {
-        // ⓘ নয়েজে ভরা 2000×2000 PNG — চাপ ছাড়া কয়েক MB; 300 KB-তে নামাতে ইঞ্জিনকে সত্যিই কাজ করতে হয়
+        /*
+         * ⓘ ফোনের ছবির মতো 2000×2000 PNG — রঙের ঢাল আর তার উপর হালকা দানা; চাপ ছাড়া কয়েক MB, তাই 300 KB-তে নামাতে ইঞ্জিনকে
+         *   সত্যিই কাজ করতে হয়। ⚠️ আগে ছিল পুরো এলোমেলো রঙের দানা (০–২৫৫) — কোনো ক্যামেরা এমন ছবি তোলে না, আর ইঞ্জিন ইচ্ছা করেই
+         *   বাহু ১১০০px-এর নিচে নামায় না ([[ImageEngine::READABLE_EDGE]]: পড়া-যায় এমন ছবি আগে); ঐ দানা ১১০০px-এও ৪২৮ KB থাকত (Mac, ১৩ ডিসেম্বর ২০২৬)।
+         */
         $img = imagecreatetruecolor(2000, 2000);
         mt_srand(7);
         for ($y = 0; $y < 2000; $y += 4) {
             for ($x = 0; $x < 2000; $x += 4) {
-                imagefilledrectangle($img, $x, $y, $x + 3, $y + 3, imagecolorallocate($img, mt_rand(0, 255), mt_rand(0, 255), mt_rand(0, 255)));
+                $r = max(0, min(255, intdiv($x * 255, 2000) + mt_rand(-12, 12)));
+                $g = max(0, min(255, intdiv($y * 255, 2000) + mt_rand(-12, 12)));
+                $b = max(0, min(255, 128 + mt_rand(-12, 12)));
+                imagefilledrectangle($img, $x, $y, $x + 3, $y + 3, imagecolorallocate($img, $r, $g, $b));
             }
         }
         $path = tempnam(sys_get_temp_dir(), 'pg').'.png';
