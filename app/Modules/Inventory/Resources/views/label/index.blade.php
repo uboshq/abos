@@ -26,11 +26,7 @@
                             :hint="__('inventory::label.copies_hint')" />
 
                 <x-ui.select name="paper" :label="__('core.print.choose_paper')"
-                             :options="[
-                                 'a4' => __('core.print.paper.a4'),
-                                 '80mm' => __('core.print.paper.80_mm'),
-                                 '58mm' => __('core.print.paper.58_mm'),
-                             ]"
+                             :options="$papers"
                              :selected="$defaultPaper" />
 
                 <label class="flex min-h-(--spacing-touch) items-center gap-2 self-end text-sm">

@@ -7,6 +7,7 @@ namespace App\Core\Engines\Print;
 use App\Core\Services\BranchSettings;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\PaperLanguage;
 use App\Models\Company;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
@@ -65,7 +66,7 @@ final class PrintEngine
     ): string {
         $size = PaperSize::of($paper);
         // ⭐ ডাকা জায়গা না বললে কাগজের ভাষা — ছাপার মেনুর বাছাই, নয়তো কোম্পানির (চেকলিস্ট ভা-১৬, [[PaperLanguage]])
-        $locale = $locale ?? \App\Core\Support\PaperLanguage::for();
+        $locale = $locale ?? PaperLanguage::for();
         $company = $this->withInvoiceLogo($company ?? $this->currentCompany());
 
         $view = $this->resolveTemplate($template);
@@ -109,7 +110,7 @@ final class PrintEngine
         ?Company $company = null, ?float $margin = null): array
     {
         $size = PaperSize::of($paper);
-        $locale = $locale ?? \App\Core\Support\PaperLanguage::for();
+        $locale = $locale ?? PaperLanguage::for();
         $company = $this->withInvoiceLogo($company ?? $this->currentCompany());
         $view = $this->resolveTemplate($template);
 
@@ -186,7 +187,7 @@ final class PrintEngine
         $size = PaperSize::of($paper);
         // ⭐ নমুনাও আসল ছাপার নিয়মে — ছাপার মেনুর বাছাই (`?lang`) মানে ([[render()]]-এর একই, ভা-১৬); ⛔ আগে সবসময় পর্দার ভাষা,
         // তাই "English" নমুনায় বাংলা নোট আর সইয়ের ঘর
-        $locale = $locale ?? \App\Core\Support\PaperLanguage::for();
+        $locale = $locale ?? PaperLanguage::for();
         $company = $this->withInvoiceLogo($company ?? $this->currentCompany());
 
         $view = $this->resolveTemplate($template);
@@ -306,6 +307,14 @@ final class PrintEngine
              * ওটাই যথেষ্ট -- এত ছোট কাগজে বাক্সটা এড়ানোর উপায় নেই।
              */
             return $this->toThermalPdf($html, $size, $title);
+        }
+
+        /*
+         * ⭐ লেবেল স্টিকার: এক পাতা = এক স্টিকার (১৩ ডিসেম্বর ২০২৬)। ⛔ এক পাতায় আঁটানো (fitOnOnePage) এখানে ভুল —
+         * ত্রিশটা স্টিকার ছোট করে একটার মধ্যে ঢুকিয়ে দিত। জলছাপও নয়, স্টিকারে জায়গা নেই।
+         */
+        if ($size->isLabel) {
+            return $this->write($this->newMpdf($size), $html, $title);
         }
 
         $mpdf = $this->newMpdf($size);

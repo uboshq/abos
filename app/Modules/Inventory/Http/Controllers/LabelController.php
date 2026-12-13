@@ -15,6 +15,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -79,6 +80,9 @@ class LabelController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'products' => Product::query()->soldInViewedBranch()->active()->with('unit')->orderBy('name_en')->get(),
             'defaultPaper' => $this->defaultPaper(),
+            // ⭐ সব স্টিকার মাপ, A4 শীট, তারপর সব রোল — ছোট থেকে বড় (মালিক, ১৩ ডিসেম্বর ২০২৬)
+            'papers' => collect([...PaperSize::labelSizes(), PaperSize::A4, ...PaperSize::receiptRolls()])
+                ->mapWithKeys(fn (string $p): array => [$p => PaperSize::of($p)->label()])->all(),
             'defaultPrice' => (bool) $this->settings->get('pos.label.price', false),
         ]);
     }
@@ -91,7 +95,13 @@ class LabelController extends Controller implements HasMiddleware
     {
         $paper = (string) $this->settings->get('pos.label.paper', PaperSize::A4);
 
-        return in_array($paper, PaperSize::all(), true) ? $paper : PaperSize::A4;
+        return self::isLabelPaper($paper) ? $paper : PaperSize::A4;
+    }
+
+    /** ⓘ লেবেলের কাগজ — A4 শীট, যে কোনো রসিদ রোল বা যে কোনো স্টিকার মাপ (১৩ ডিসেম্বর ২০২৬)। */
+    private static function isLabelPaper(string $paper): bool
+    {
+        return in_array($paper, [PaperSize::A4, ...PaperSize::receiptRolls(), ...PaperSize::labelSizes()], true);
     }
 
     public function print(Request $request): Response
@@ -120,13 +130,13 @@ class LabelController extends Controller implements HasMiddleware
         $copies = (int) ($data['copies'] ?? 1);
 
         if (count($data['products']) * $copies > self::MAX_LABELS) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'copies' => __('inventory::validation.too_many_labels', ['max' => self::MAX_LABELS]),
             ]);
         }
         $withPrice = (bool) ($data['price'] ?? false);
 
-        $paper = in_array($data['paper'] ?? '', PaperSize::all(), true)
+        $paper = self::isLabelPaper((string) ($data['paper'] ?? ''))
             ? $data['paper']
             : $this->defaultPaper();
 

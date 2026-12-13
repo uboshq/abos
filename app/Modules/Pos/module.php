@@ -140,14 +140,16 @@ return [
          * 58mm রোল, A5 বা A4। ⓘ সব POS সেটিং `owned_by` এই পর্দা — সেটিংসের পাতা আঁকে না, এক ঘর দুই পাতা থেকে বদলায় না।
          */
         ['key' => 'pos.receipt.paper', 'label' => 'pos::settings.receipt_paper', 'type' => 'choice',
-            'options' => [PaperSize::THERMAL_80, PaperSize::THERMAL_58, PaperSize::A5, PaperSize::A4],
+            // ⭐ ছোট থেকে বড় সব রোল — ৩৮mm থেকে ১১২mm (মালিক, ১৩ ডিসেম্বর ২০২৬), তারপর A5 আর A4
+            'options' => [...PaperSize::receiptRolls(), PaperSize::A5, PaperSize::A4],
             'default' => PaperSize::THERMAL_80, 'group' => 'receipt', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         /*
          * ⭐ বারকোড লেবেল — দোকানের নিজের ডিফল্ট (মালিক, ১২ ডিসেম্বর ২০২৬, নমুনা ২ পর্দা ৬ "সব ডিভাইসের সেটিং"): লেবেলের পাতা খুললে
          * এই কাগজ আর "দামসহ" আগে থেকে বাছা; ছাপার সময় বদলানো যায়। ⓘ ডিফল্ট A4 আর দাম ছাড়া — আগের লেবেল পাতা যেমন ছিল।
          */
         ['key' => 'pos.label.paper', 'label' => 'pos::settings.label_paper', 'type' => 'choice',
-            'options' => [PaperSize::A4, PaperSize::THERMAL_80, PaperSize::THERMAL_58],
+            // ⭐ সব স্টিকার মাপ — ১৫×১০mm থেকে ১০০×১৫০mm (মালিক, ১৩ ডিসেম্বর ২০২৬), তারপর A4 শীট আর একটানা রোল
+            'options' => [...PaperSize::labelSizes(), PaperSize::A4, ...PaperSize::receiptRolls()],
             'default' => PaperSize::A4, 'group' => 'labels', 'owned_by' => 'pos.settings', 'owned_where' => 'pos::settings.owned_where'],
         /*
          * ⭐ ক্রেতার দিকের ডিসপ্লে (মালিক, ১২ ডিসেম্বর ২০২৬, নমুনা "ওকে") — "কেউ নেই" পর্দার খোলার সময় আর Wi-Fi, আর
