@@ -55,6 +55,8 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'accounts.period.close' => 'company period lock, no paper',
         'appearance.save' => 'personal appearance',
         'pos.display.push' => 'the counter keeps its own bill state for the customer display in a 15-minute cache (CustomerDisplayState whitelist); no paper, no money, writes nothing to the database — the branch is only in the cache key (owner OK 12 Dec 2026)',
+        'pos.purchase.piece' => 'the purchase counter asks whether one typed IMEI/serial is free before the bill is saved; reads only, answers JSON, writes nothing — the branch pin sits on the bill save (purchase.direct.store)',
+        'pos.purchase.pieces_file' => 'reads an uploaded IMEI/serial list into the open purchase screen; reads only, answers JSON, writes nothing — the branch pin sits on the bill save (purchase.direct.store)',
         'approval.inbox.bulk' => 'signs existing papers in their own branch',
         // ⓘ একই ধরনের দরজা — থাকা এন্ট্রিতে অনুমোদন; নতুন কাগজ বা টাকা নয়, আর si_entries-এ শাখাই নেই (২ ডিসেম্বর ২০২৬)
         'sales_intel.review.approve_many' => 'approves existing Sales Intelligence entries; no new paper, no money, and si_entries carry no branch',

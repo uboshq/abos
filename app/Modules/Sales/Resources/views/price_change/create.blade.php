@@ -119,7 +119,7 @@
                                         <td x-text="r.brand"></td>
                                         <td class="r" x-text="costText(r)"></td>
                                         <td class="r" x-text="oldText(r)"></td>
-                                        <td class="r"><input :class="npClass(r)" inputmode="decimal" x-model="r.nw" @change="save()" :aria-label="r.name"></td>
+                                        <td class="r"><input :class="npClass(r)" inputmode="decimal" x-model="r.nw" @change="save()" aria-label="{{ $t('col_new') }}" :aria-label="@js($t('col_new')) + ' — ' + r.name"></td>
                                         <td class="r"><span :class="deltaClass(r)" x-text="deltaText(r)"></span></td>
                                         <td class="r"><span :class="marginClass(r)" x-text="marginText(r)"></span></td>
                                     </tr>

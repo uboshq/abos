@@ -75,18 +75,18 @@ final class TheCustomerDisplayHearsTheCounterTest extends TestCase
         $this->assertMatchesRegularExpression('/<script type="application\/json" id="pos-display-paid">\{[^<]*"bill_no":"'.preg_quote((string) $invoice->document_no, '/').'"/', (string) $html);
     }
 
+    /**
+     * ⓘ গ্রাহকের ডিসপ্লের দরজা (`pos.display.push`) এখন এই কোডেই আছে (মালিকের ok, ১২ ডিসেম্বর ২০২৬, 986f3f839) — আগে দাবিটা
+     * দরজা না থাকা ধরে শুরু হত। এখন: দরজা আছে, তাই কাউন্টার পাতায় meta বসে; বিক্রি শেষের JSON কেবল বিক্রি শেষ হলে।
+     */
     public function test_the_meta_shows_only_when_the_display_door_exists(): void
     {
         $this->actingAs($this->owner);
 
-        $this->assertFalse(Route::has('pos.display.push'), 'দরজাটা এই শাখায় থাকার কথা নয় — দাবিটা অন্য কিছু মাপছে।');
-        $this->get(route('sales.pos.index'))->assertOk()->assertDontSee('name="pos-display-push"', false)->assertDontSee('id="pos-display-paid"', false);
-
-        Route::post('/pos-counter/display/push', fn () => response()->noContent())->name('pos.display.push');
-        app('router')->getRoutes()->refreshNameLookups();
-
+        $this->assertTrue(Route::has('pos.display.push'), 'গ্রাহকের ডিসপ্লের দরজা নেই।');
         $this->get(route('sales.pos.index'))->assertOk()
-            ->assertSee('<meta name="pos-display-push" content="'.route('pos.display.push').'">', false);
+            ->assertSee('<meta name="pos-display-push" content="'.route('pos.display.push').'">', false)
+            ->assertDontSee('id="pos-display-paid"', false);
     }
 
     public function test_the_counter_catalogue_carries_the_colour_field(): void

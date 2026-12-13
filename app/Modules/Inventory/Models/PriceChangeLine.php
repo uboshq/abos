@@ -50,6 +50,20 @@ class PriceChangeLine extends Model
         return $this->belongsTo(PriceChange::class);
     }
 
+    /** ⓘ অডিটের দাগ কাগজের খাতায় — সারির নিজের company_id নেই, কাগজটা জানে কার। */
+    public function auditCompanyId(): ?int
+    {
+        return $this->priceChange?->company_id;
+    }
+
+    /** ⓘ শাখাও কাগজের — একই কাগজের সব সারি একই শাখায়। */
+    public function auditBranchId(): ?int
+    {
+        $branch = $this->priceChange?->branch_id;
+
+        return $branch === null ? null : (int) $branch;
+    }
+
     /** ⓘ সারির নিজের company_id নেই — কোম্পানির দেয়াল কাগজের ভেতর দিয়ে ([[BelongsToCompanyThroughParent]])। */
     protected function companyParent(): string
     {

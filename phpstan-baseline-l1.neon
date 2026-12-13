@@ -24,13 +24,6 @@ parameters:
 			count: 1
 			path: app/Modules/Notification/Reports/Filters/FixedListFilter.php
 
-		# larastan DB::transaction()-কে void ধরে; closure অফারটা ফেরত দেয়, আর সেটাই ফেরে
-		-
-			message: '#^Result of static method Illuminate\\Database\\Connection\:\:transaction\(\) \(void\) is used\.$#'
-			identifier: staticMethod.void
-			count: 1
-			path: app/Modules/Promotion/Services/PromotionLifecycle.php
-
 		# ঘরটা আছে — অনেক টেবিলে এক লুপে বসানো মাইগ্রেশন বা ভাগের trait-এর ঘর larastan ধরে না; নামটা মাইগ্রেশনে মিলিয়ে দেখা (২২ অক্টোবর ২০২৬)
 		-
 			message: '#^Offset decimal\-int\-string on array\<string, array\{paid\: string, free\: string\}\> on left side of \?\? does not exist\.$#'
