@@ -26,16 +26,19 @@ final class AdiLiveWearsItsOwnLogoOnTheLoginTest extends TestCase
         return $this->get(route('login'))->assertOk();
     }
 
-    public function test_abos_is_the_default_and_the_page_is_unchanged(): void
+    public function test_abos_is_the_default_and_wears_the_three_bottom_boxes(): void
     {
         $html = $this->loginPage()->getContent();
 
         $this->assertSame('abos', config('abos.login_brand'));
         $this->assertStringContainsString('abos-live', $html, 'ABOS-এর জীবন্ত লোগো থাকতে হবে');
         $this->assertStringNotContainsString('brand/adi/', $html, 'ABOS-এর পাতায় আদির কোনো ফাইল আসবে না');
-        $this->assertStringNotContainsString('data-sig-corners', $html);
-        $this->assertStringNotContainsString('data-sig-foot-narrow', $html);
-        $this->assertSame(1, substr_count($html, 'data-release-line'), 'পাদটীকা একবারই, কার্ডের ভিতরে');
+        // ⭐ ABOS রয়্যাল ব্লু (মালিক, ১৪ ডিসেম্বর ২০২৬, নমুনা "১-ABOS-ডেমো-রয়্যাল-ব্লু"): আদির মতোই নিচে তিন কাচের বাক্স —
+        //    চওড়া পর্দায় কোণে, ছোট পর্দায় কার্ডের ভিতরের পাদটীকা; তাই সংস্করণ-লাইন দুইবার, দেখা যায় একটাই
+        $this->assertStringContainsString('data-sig-corners', $html);
+        $this->assertStringContainsString('data-sig-foot-narrow', $html);
+        $this->assertSame(2, substr_count($html, 'data-release-line'), 'কার্ডে একবার (ছোট পর্দা), কোণে একবার (চওড়া পর্দা)');
+        $this->assertStringContainsString('A product of', $html, 'মাঝের বাক্স — A product of UBOS');
         $this->assertMatchesRegularExpression('#<link rel="icon" href="[^"]*/favicon\.ico"#', $html);
     }
 

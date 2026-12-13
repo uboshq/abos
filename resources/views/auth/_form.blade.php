@@ -160,7 +160,7 @@
                     --}}
                     {{-- ⭐ গাঢ় বোতাম — মুক্তা-সাদা নকশা (মালিক, ১ অক্টোবর ২০২৬); সাদা লেখা ১৪:১-এর বেশি --}}
                     {{-- ⭐ আদির লাইভে বোতাম নমুনার টিলে (মালিক, ১৪ ডিসেম্বর ২০২৬) --}}
-                    <button type="submit" class="sig-go"@if (config('abos.login_brand') === 'adi') style="background: linear-gradient(180deg, #14a397, #0d7f76);"@endif
+                    <button type="submit" class="sig-go"@if (config('abos.login_brand') === 'adi') style="background: linear-gradient(180deg, #14a397, #0d7f76);"@elseif (! in_array(config('abos.login_brand'), ['adi', 'managio'], true)) style="background: linear-gradient(180deg, #3d6bff, #1f47d1);"@endif
                             :aria-busy="busy"
                             :class="busy && 'pointer-events-none opacity-70'">
                         <span x-show="!busy">{{ __('auth.card.enter') }}</span>

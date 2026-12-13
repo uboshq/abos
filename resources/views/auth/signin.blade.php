@@ -209,7 +209,8 @@
         @if ($wide ?? false)
             <main>@include('auth._card')</main>
         @else
-        <div class="sig-card px-6 pb-5 pt-6" data-sig-card style="--spacing-field: 2.5rem;">
+        {{-- ⭐ ABOS রয়্যাল ব্লু: নমুনার মতো হালকা সাদাটে কাচ আর নীল ঝোঁক — স্বচ্ছ কাচ নীল জমিনে নীল হয়ে লেখা ডুবিয়ে দিত (ডেমো, ১৪ ডিসেম্বর ২০২৬) --}}
+        <div class="sig-card px-6 pb-5 pt-6" data-sig-card style="--spacing-field: 2.5rem;@if ($abosBlue) background: linear-gradient(160deg, rgb(255 255 255 / .86) 0%, rgb(222 230 255 / .80) 100%); --sig-accent: #1f47d1; --sig-accent-soft: #dfe7ff;@endif">
 
         {{-- ব্র্যান্ড — পুরো লকআপ, তারপর সম্ভাষণ --}}
         <div class="mb-3 text-center">
@@ -232,7 +233,7 @@
                          class="sig-adi-logo sig-adi-logo--white" style="height: 48px; width: auto;">
                 @else
                     {{-- ⭐ জীবন্ত লোগো — দশটা নড়াচড়া এলোমেলো ক্রমে (মালিক, ১ নভেম্বর ২০২৬) --}}
-                    <x-brand.live-logo style="width: 132px;" />
+                    <x-brand.live-logo style="width: {{ $abosBlue ? '232px' : '132px' }};" />
                 @endif
             </div>
 
@@ -299,7 +300,7 @@
             তলটা `surface-card` নয়, `surface-muted` — নাহলে দুইটা সাদা
             বাক্স পাশাপাশি বসত আর চোখ ঠিক করতে পারত না **কোনটায় কাজ**।
         --}}
-        <footer class="mt-4 border-t border-(--color-border) pt-3" @if ($adiBrand || $managio) data-sig-foot-narrow @endif>
+        <footer class="mt-4 border-t border-(--color-border) pt-3" @if ($adiBrand || $managio || $abosBlue) data-sig-foot-narrow @endif>
             <div class="text-center text-2xs text-(--color-ink-muted)">
 
                 @include('auth._signature')
@@ -312,7 +313,7 @@
         @endif
         @endif
     </div>
-    @if ($adiBrand && ! ($wide ?? false))
+    @if (($adiBrand || $abosBlue) && ! ($wide ?? false))
         {{-- ⭐ আদি কর্পোরেশনের লাইভ, চওড়া পর্দা (≥১২০০px): পাদটীকা কার্ড থেকে দুই কোণে — ডান-নিচে "Powered by … / Developed by",
              বাঁ-নিচে সংস্করণ আর তারিখ; মোবাইল-ট্যাবলেটে এটা লুকানো আর কার্ডের ভিতরের পাদটীকাই দেখা যায় — দুটোর একটাই কোনো সময় দেখা যায়
              (মালিক, ১১ ডিসেম্বর ২০২৬, নমুনা ok)। ⚠️ কার্ডের বাইরে, কারণ কার্ডের backdrop-filter ভিতরের position:fixed-কে কার্ডেই আটকায়। --}}
@@ -322,7 +323,7 @@
             <div class="sig-corner-box" lang="en" style="left: 50%; transform: translateX(-50%); align-items: center; text-align: center; gap: 4px;">
                 <p style="display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 13px;">A product of
                     <img src="{{ asset('brand/ubos.png') }}" alt="UBOS" style="height: 30px; width: auto;"></p>
-                <p style="font-size: 13px; font-weight: 600; letter-spacing: .3px; color: #115e59; white-space: nowrap;">Univer Business Operating System</p>
+                <p style="font-size: 13px; font-weight: 600; letter-spacing: .3px; color: {{ $abosBlue ? '#1f47d1' : '#115e59' }}; white-space: nowrap;">Univer Business Operating System</p>
             </div>
         </div>
     @endif
