@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Core\Platform\HostCompany;
 use App\Core\Services\DataScope;
+use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\FinancialYear;
 use App\Models\User;
 use App\Models\UserDataScope;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -93,6 +96,26 @@ class ResolveCompanyContext
 
         app()->setLocale($user->locale ?? config('app.locale'));
 
+        /*
+         * ⭐ এক দোকানের নিজের ঠিকানা ([[HostCompany]]; মালিক, ১৪ ডিসেম্বর ২০২৬) — অন্য কোম্পানির কেউ এখানে ঢুকলে বের করে দেওয়া,
+         * আর সেই দোকানের মানুষের চলতি কোম্পানি সবসময় সেই দোকান (বদলালেও পরের অনুরোধেই ফেরে)।
+         */
+        $locked = HostCompany::for($request);
+        if ($locked !== null) {
+            if ($locked === 0 || ! $user->canAccessCompany($locked)) {
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return redirect()->route('login')->withErrors(['login' => __('auth.not_this_business')]);
+            }
+
+            if ((int) $user->current_company_id !== $locked) {
+                $user->switchCompany($locked);
+                $user->refresh();
+            }
+        }
+
         $companyId = $user->current_company_id;
 
         // প্রথমবার লগইন, বা যে কোম্পানিতে ছিল সেটা থেকে সরিয়ে দেওয়া হয়েছে।
@@ -155,7 +178,7 @@ class ResolveCompanyContext
         CompanyContext::set($companyId, $user->current_branch_id, $financialYearId);
 
         /* ⭐ নতুন ড্যাশবোর্ড নিয়ন্ত্রণ প্যানেল থেকেও খোলে (system.dashboards_v2, মালিক, ৬ অক্টোবর ২০২৬) — কেবল খোলে, .env-এ চালু থাকলে বন্ধ করে না */
-        if (! config('abos.dashboards_v2') && app(\App\Core\Services\SettingsService::class)->get('system.dashboards_v2')) {
+        if (! config('abos.dashboards_v2') && app(SettingsService::class)->get('system.dashboards_v2')) {
             config(['abos.dashboards_v2' => true]);
         }
 

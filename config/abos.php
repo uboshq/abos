@@ -374,6 +374,9 @@ return [
      *          ডান-নিচের কোণে আর সংস্করণ-তারিখ বাঁ-নিচের কোণে; মোবাইল ও ট্যাবলেটে পাদটীকা আগের মতো কার্ডের ভিতরে।
      * ⛔ কেবল লাইভের `.env`-এ `ABOS_LOGIN_BRAND=adi` — কোডে কোনো ডোমেইনের নাম নেই।
      */
+    // ⭐ এক দোকানের নিজের ঠিকানা: "ঠিকানা=কোড", কমা দিয়ে একাধিক — সেখানে কেবল সেই কোম্পানি ([[HostCompany]]; মালিক, ১৪ ডিসেম্বর ২০২৬)
+    'host_companies' => (string) env('ABOS_HOST_COMPANIES', ''),
+
     'login_brand' => in_array(env('ABOS_LOGIN_BRAND', 'abos'), ['abos', 'adi', 'managio'], true) ? env('ABOS_LOGIN_BRAND', 'abos') : 'abos',
 
     /*

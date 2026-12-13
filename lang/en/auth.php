@@ -447,4 +447,6 @@ return [
         'not_set' => 'No PIN is set on this phone.',
         'device' => 'PIN',
     ],
+    // ⭐ এক দোকানের নিজের ঠিকানা ([[HostCompany]], ১৪ ডিসেম্বর ২০২৬)
+    'not_this_business' => 'This address belongs to one business only, and your account is not part of it. Please sign in at your own business\'s address.',
 ];
