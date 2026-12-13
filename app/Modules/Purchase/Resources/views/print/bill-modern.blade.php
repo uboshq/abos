@@ -100,6 +100,7 @@
             <table class="facts">
                 <tr><td>{{ $L('bill_no') }}</td><td class="v fig">{{ $bill['no'] }}</td></tr>
                 <tr><td>{{ $L('supplier_no') }}</td><td class="v fig" data-supplier-bill-no>{{ $bill['supplier_no'] !== '' ? $bill['supplier_no'] : '—' }}</td></tr>
+                @if (($bill['challan_no'] ?? '') !== '')<tr><td>{{ $L('challan_no') }}</td><td class="v fig" data-supplier-challan-no>{{ $bill['challan_no'] }}</td></tr>@endif
                 <tr><td>{{ $L('bill_date') }}</td><td class="v">{{ $bill['date'] }}</td></tr>
                 <tr><td>{{ $L('due_on') }}</td><td class="v">{{ $bill['due'] !== '' ? $bill['due'] : '—' }}</td></tr>
                 <tr><td>{{ $L('status') }}</td><td class="v"><span class="status">{{ $bill['status'] }}</span></td></tr>

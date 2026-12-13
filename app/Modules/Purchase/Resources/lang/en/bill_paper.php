@@ -16,6 +16,7 @@ return [
     'details' => 'Bill details',
     'bill_no' => 'Bill No.',
     'supplier_no' => 'Supplier Inv. No.',
+    'challan_no' => 'Supplier Challan No.',
     'bill_date' => 'Bill Date',
     'due_on' => 'Due On',
     'status' => 'Status',
