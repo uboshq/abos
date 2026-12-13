@@ -75,4 +75,6 @@ return [
     ],
     'limits' => 'Limits', 'limits_note' => 'Leave blank to use the plan\'s limit. Lowering it removes nobody — it only stops new additions.',
     'limit_users' => 'Max users', 'limit_branches' => 'Max branches', 'limits_saved' => 'Limits saved — written to the log.',
+    'my_subscription' => 'My subscription', 'subscription_note' => 'Contact us to change your plan or raise a limit.',
+    'usage' => 'Usage', 'no_plan' => 'No plan set', 'unlimited' => 'No limit', 'paid_until' => 'Paid until',
 ];

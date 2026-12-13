@@ -8,6 +8,7 @@ use App\Http\Controllers\Platform\PlatformPlanController;
 use App\Http\Controllers\Platform\PlatformRequestController;
 use App\Http\Controllers\Platform\PlatformSignupController;
 use App\Http\Controllers\Platform\PlatformStaffController;
+use App\Http\Controllers\Platform\PlatformSubscriptionController;
 use App\Http\Middleware\PlatformIsOn;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,9 @@ Route::middleware(PlatformIsOn::class)->group(function () {
     Route::get('/start', [PlatformSignupController::class, 'show'])->middleware('guest')->name('platform.signup');
     Route::post('/start', [PlatformSignupController::class, 'store'])->middleware(['guest', 'throttle:5,60'])->name('platform.signup.store');
     Route::post('/start/request', [PlatformSignupController::class, 'request'])->middleware('throttle:5,60')->name('platform.request.store');
+
+    // ⭐ গ্রাহকের নিজের "আমার সাবস্ক্রিপশন" — কোম্পানির প্রশাসক, কেবল দেখা
+    Route::get('/subscription', PlatformSubscriptionController::class)->middleware(['auth', 'can:system_admin.settings.manage'])->name('platform.subscription');
 
     Route::middleware('auth')->prefix('platform')->name('platform.')->group(function () {
         Route::get('/', [PlatformCompanyController::class, 'index'])->name('index');

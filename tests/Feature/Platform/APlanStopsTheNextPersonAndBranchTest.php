@@ -101,4 +101,21 @@ final class APlanStopsTheNextPersonAndBranchTest extends TestCase
         $this->assertSame(['used' => 0, 'max' => 6], app(PlatformLimits::class)->of($this->company->fresh(), 'users'));
         $this->assertTrue(PlatformEvent::query()->where('company_id', $this->company->id)->where('action', 'limit')->where('field', 'max_users')->where('after', '6')->exists());
     }
+
+    public function test_the_companys_admin_sees_their_own_subscription_and_a_member_does_not(): void
+    {
+        $admin = User::factory()->create(['is_active' => true]);
+        app(CompanyProvisioner::class)->grantAccess($this->company, $admin);
+        $admin->forceFill(['current_company_id' => $this->company->id])->save();
+
+        $this->actingAs($admin)->get(route('platform.subscription'))->assertOk()
+            ->assertSee('data-subscription', false)->assertSee('data-limit-near="branches"', false)->assertSee('শুরু');
+
+        $member = $this->member();
+        $member->forceFill(['current_company_id' => $this->company->id])->save();
+        $this->actingAs($member)->get(route('platform.subscription'))->assertForbidden();
+
+        config(['abos.platform.enabled' => false]);
+        $this->actingAs($admin)->get('/subscription')->assertNotFound();
+    }
 }

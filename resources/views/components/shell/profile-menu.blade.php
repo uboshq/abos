@@ -66,6 +66,14 @@
             </a>
         @endif
 
+        {{-- ⭐ আমার সাবস্ক্রিপশন — ভাড়ার ইনস্টলে কোম্পানির প্রশাসক (প্ল্যাটফর্ম পরিকল্পনা ১৩ ডিসেম্বর ২০২৬) --}}
+        @if (\App\Core\Platform\PlatformRole::enabled() && auth()->user()?->can('system_admin.settings.manage'))
+            <a href="{{ route('platform.subscription') }}" role="menuitem" class="{{ $row }}" data-my-subscription>
+                <x-ui.icon name="receipt" :size="16" />
+                {{ __('platform.my_subscription') }}
+            </a>
+        @endif
+
         {{-- ⭐ আমার মেইল ↗ — নিজের ট্যাবে (মেইল মডিউল, নমুনা v4 পর্দা ১) --}}
         @if (\Illuminate\Support\Facades\Route::has('mail.index') && auth()->user()?->can('mail.use'))
             <a href="{{ route('mail.index', ['counter' => 1]) }}" target="abos-mail" role="menuitem" class="{{ $row }}" data-my-mail>
