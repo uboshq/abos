@@ -20,6 +20,7 @@ use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\Sales\Services\PosService;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -167,7 +168,7 @@ final class TheCardMoneyWaitsInClearingTest extends TestCase
         return Account::query()->where('code', StandardChart::CARD_MFS_CLEARING.'-'.$method->id)->firstOrFail();
     }
 
-    /** @return \Illuminate\Database\Eloquent\Collection<int, Voucher> */
+    /** @return Collection<int, Voucher> */
     private function counterReceipts()
     {
         return Voucher::query()->where('type', Voucher::RECEIPT)->where('origin', Voucher::ORIGIN_COUNTER)

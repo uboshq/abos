@@ -16,6 +16,7 @@ use App\Modules\MasterData\Models\PaymentMethod;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * ⭐ কার্ড বা MFS-এর settlement কাগজ (CST) — মালিকের বিকল্প খ, 13 Dec 2026 ([[CardSettlements]])।
@@ -27,7 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $gross
  * @property string $fee
  * @property string $net
- * @property \Illuminate\Support\Carbon $bank_date
+ * @property Carbon $bank_date
  */
 class CardSettlement extends Model implements ShowsItselfForSigning
 {
