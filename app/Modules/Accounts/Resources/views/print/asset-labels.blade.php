@@ -36,7 +36,7 @@
                     <div class="owner">{{ $company?->name() }} · {{ $label['branch'] }}</div>
                     <div class="name">{{ $label['name'] }}</div>
                     @if (preg_match('/^[\x20-\x7E]+$/', $label['payload']))
-                        <div class="bars">{!! Barcode::html($label['payload'], $thermal ? 0.3 : 0.33, $thermal ? 10 : 12) !!}</div>
+                        <div class="bars">{!! Barcode::pdf($label['payload'], $thermal ? $paper->format[0] - 2 * $paper->margin - 3 : 56, $thermal ? 10 : 12, $thermal ? 0.3 : 0.33) !!}</div>
                     @endif
                     <div class="code">{{ $label['payload'] }}</div>
                 </td>

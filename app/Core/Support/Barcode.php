@@ -140,4 +140,21 @@ final class Barcode
 
         return $html;
     }
+
+    /**
+     * ⭐ PDF-এর জন্য — mPDF-এর নিজের `<barcode>` ট্যাগ (১৩ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ [[html()]]-এর inline-block ঘর mPDF আঁকে না: লেবেলের PDF-এ নাম আর নম্বর উঠত, দাগ একটাও না (ডেমোর ছাপা ছবি করে ধরা)।
+     * ⓘ একই Code 128 — দাগের পুরুত্ব `$unit` মিমি, তবে `$maxWidth` মিমির মধ্যে আঁটে (ছোট স্টিকারে সরু হয়);
+     * দুই পাশের ফাঁকা অংশ ৪ X — স্টিকারে ১০ X-এর জায়গা নেই, আর স্ক্যানার ৪ X-এ পড়ে।
+     */
+    public static function pdf(string $value, float $maxWidth, float $height = 12, float $unit = 0.33): string
+    {
+        $modules = array_sum(self::bars($value)) + 8;
+        $nominal = 0.381; // mPDF-এর Code 128 নামমাত্র X মিমিতে
+        $size = round(max(0.1, min($unit / $nominal, $maxWidth / ($modules * $nominal))), 4);
+
+        return '<barcode code="'.e($value).'" type="C128B" size="'.$size.'" height="'
+            .round($height / (10 * $size), 4).'" quiet_zone_left="4" quiet_zone_right="4" />';
+    }
 }
