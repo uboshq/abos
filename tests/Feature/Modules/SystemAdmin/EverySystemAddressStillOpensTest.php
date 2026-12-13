@@ -74,7 +74,7 @@ final class EverySystemAddressStillOpensTest extends TestCase
     {
         $this->actingAs($this->owner);
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
-        $role = Role::query()->where('company_id', $company->id)->where('name', '!=', \App\Core\Services\PermissionSyncer::SUPER_ADMIN_ROLE)->firstOrFail();
+        $role = Role::query()->where('company_id', $company->id)->whereNotIn('name', [\App\Core\Services\PermissionSyncer::SUPER_ADMIN_ROLE, \App\Core\Services\PermissionSyncer::ADMIN_ROLE])->firstOrFail();
         $notice = Notice::create(['title' => 'ঠিকানার পরীক্ষা', 'body' => 'x', 'is_active' => true, 'created_by' => $this->owner->id]);
 
         $pages = [

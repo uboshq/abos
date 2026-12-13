@@ -228,7 +228,7 @@ final class TheRoleScreenWasTwoScreensTest extends TestCase
     {
         return Role::query()
             ->where('company_id', CompanyContext::id())
-            ->where('name', '!=', PermissionSyncer::SUPER_ADMIN_ROLE)
+            ->whereNotIn('name', [PermissionSyncer::SUPER_ADMIN_ROLE, PermissionSyncer::ADMIN_ROLE])
             ->firstOrFail();
     }
 
