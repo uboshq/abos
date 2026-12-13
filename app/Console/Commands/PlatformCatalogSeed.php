@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Commands;
+
+use App\Core\Platform\Catalog\CatalogBrand;
+use App\Core\Platform\Catalog\CatalogCategory;
+use App\Core\Platform\Catalog\CatalogModel;
+use App\Core\Platform\Catalog\CatalogVersion;
+use App\Core\Platform\Catalog\StartingGadgetList;
+use App\Core\Platform\Models\PlatformEvent;
+use App\Core\Platform\PlatformRole;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * ⭐ গ্যাজেট ক্যাটালগের শুরুর তালিকা বসানো — মালিক, ১৩ ডিসেম্বর ২০২৬ ([[StartingGadgetList]])।
+ *
+ * ⓘ `php artisan platform:catalog-seed` — ক্যাটাগরি, ব্র্যান্ড আর মডেলের নাম; প্রতিটা মডেলে একটা খালি সংস্করণ (মডেলটাই একটা পণ্য),
+ *   সংস্করণ/রং/বাজারদর পরে পর্দা থেকে। `--publish` দিলে মডেলগুলো সাথে সাথে দোকানে দেখা যায়, নাহলে খসড়া।
+ * ⓘ আবার চালালে যা আছে তা ছোঁয় না — নাম ধরে মেলায়, কেবল নতুনটা বসায়।
+ * ⛔ `ABOS_PLATFORM` বন্ধ থাকলে থামে — নিজের ব্যবসার সার্ভারে ভুলে চালালেও কিছু হয় না।
+ */
+final class PlatformCatalogSeed extends Command
+{
+    protected $signature = 'platform:catalog-seed {--publish : Publish the new models at once}';
+
+    protected $description = 'Load the starting gadget catalog (categories, brands, model names)';
+
+    public function handle(): int
+    {
+        if (! PlatformRole::enabled()) {
+            $this->error('ABOS_PLATFORM is off on this install.');
+
+            return self::FAILURE;
+        }
+
+        $publish = (bool) $this->option('publish');
+
+        $added = DB::transaction(function () use ($publish): array {
+            $count = ['categories' => 0, 'brands' => 0, 'models' => 0];
+
+            $categories = [];
+            foreach (StartingGadgetList::CATEGORIES as $sort => [$en, $bn]) {
+                $row = CatalogCategory::query()->firstOrCreate(['name_en' => $en], ['name_bn' => $bn, 'sort' => $sort]);
+                $count['categories'] += $row->wasRecentlyCreated ? 1 : 0;
+                $categories[$en] = $row;
+            }
+
+            $brands = [];
+            foreach (StartingGadgetList::BRANDS as $sort => $name) {
+                $row = CatalogBrand::query()->firstOrCreate(['name' => $name], ['sort' => $sort]);
+                $count['brands'] += $row->wasRecentlyCreated ? 1 : 0;
+                $brands[$name] = $row;
+            }
+
+            foreach (StartingGadgetList::MODELS as [$brand, $category, $name, $serial]) {
+                $model = CatalogModel::query()->firstOrCreate(
+                    ['brand_id' => $brands[$brand]->id, 'name' => $name],
+                    ['category_id' => $categories[$category]->id, 'track_serial' => $serial,
+                        'status' => $publish ? CatalogModel::PUBLISHED : CatalogModel::DRAFT, 'published_at' => $publish ? now() : null],
+                );
+                if ($model->wasRecentlyCreated) {
+                    CatalogVersion::query()->create(['model_id' => $model->id, 'label' => '', 'mrp' => null, 'sort' => 0]);
+                    $count['models']++;
+                }
+            }
+
+            return $count;
+        });
+
+        PlatformEvent::write(null, null, 'catalog', 'seed', null, implode(' · ', array_map(fn ($k, $v) => $k.' '.$v, array_keys($added), $added)));
+        $this->info(sprintf('Added: %d categories, %d brands, %d models%s.', $added['categories'], $added['brands'], $added['models'], $publish ? ' (published)' : ' (draft)'));
+
+        return self::SUCCESS;
+    }
+}

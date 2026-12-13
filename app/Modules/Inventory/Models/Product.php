@@ -53,6 +53,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
         'company_id', 'code', 'name_en', 'name_bn', 'barcode', 'primary_image_id',
         // ⭐ রঙের ভ্যারিয়েন্ট — কোন মডেলের রং, রঙের নাম, ফিতার রং (12 Dec 2026; [[ProductVariants]])
         'variant_of_id', 'variant_label', 'variant_swatch',
+        // ⭐ কোন ক্যাটালগ-সংস্করণ থেকে এল (13 Dec 2026; [[CatalogCopy]])
+        'catalog_version_id',
         'brand', 'category', 'brand_id', 'category_id', 'unit_id', 'tax_id',
 
         /*

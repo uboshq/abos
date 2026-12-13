@@ -34,7 +34,7 @@ return [
     'one_admin_note' => 'প্ল্যাটফর্ম অ্যাডমিন একজনই, সব কাজ পারেন। সহযোগীদের জন্য তৈরি চারটা ভূমিকা আছে, আর নিচে টিক দিয়ে নতুন ভূমিকা বানানো যায়। "কর্মী ও ভূমিকা" কেবল অ্যাডমিনের।',
     'abilities' => [
         'view' => 'সব দেখা', 'open' => 'কোম্পানি খোলা / অনুমোদন', 'lifecycle' => 'স্থগিত / আবার চালু / বন্ধ',
-        'shape' => 'মডিউল ও সীমা বদল', 'plans' => 'প্ল্যান ও দাম', 'staff' => 'কর্মী যোগ / ভূমিকা',
+        'shape' => 'মডিউল ও সীমা বদল', 'plans' => 'প্ল্যান ও দাম', 'staff' => 'কর্মী যোগ / ভূমিকা', 'catalog' => 'রেডিমেড ক্যাটালগ রাখা ও প্রকাশ',
     ],
     'approve' => 'অনুমোদন', 'reject' => 'ফেরত', 'reject_reason' => 'ফেরতের কারণ',
     'start_trial' => 'ট্রায়াল দিয়ে শুরু', 'start_active' => 'সরাসরি চালু', 'start' => 'শুরু',
@@ -83,4 +83,17 @@ return [
     'raise_go' => 'অনুরোধ পাঠান', 'raise_sent' => 'অনুরোধ পৌঁছেছে — শিগগির জানানো হবে।', 'raise_waiting' => ':when পাঠানো অনুরোধ অপেক্ষায় আছে।',
     'raise_close' => 'নিষ্পত্তি',
     'password_hint' => 'অন্তত ১২টা — অক্ষর আর সংখ্যা দুটোই থাকবে।',
+    // ⭐ রেডিমেড ক্যাটালগ — মালিক, ১৩ ডিসেম্বর ২০২৬ (নমুনা পর্দা ৫)
+    'catalog' => 'রেডিমেড ক্যাটালগ', 'catalog_note' => 'দোকানগুলো এখান থেকে এক ক্লিকে নিজের পণ্যে কপি করে। কেবল প্রকাশিত মডেল দোকানে দেখা যায়; বদল কারো আগের পণ্যে নিজে থেকে যায় না।',
+    'catalog_brands' => 'ব্র্যান্ড', 'catalog_models' => 'মডেল', 'catalog_items' => 'বিক্রির পণ্য (সংস্করণ × রং)', 'catalog_drafts' => 'খসড়া — প্রকাশের অপেক্ষায়',
+    'catalog_shops' => 'দোকান ব্যবহার করছে', 'catalog_new_model' => 'নতুন মডেল', 'catalog_edit' => 'সম্পাদনা',
+    'catalog_col_model' => 'মডেল', 'catalog_col_versions' => 'সংস্করণ · রং', 'catalog_col_mrp' => 'বাজারদর', 'catalog_col_state' => 'অবস্থা', 'catalog_col_shops' => 'দোকানে',
+    'catalog_draft' => 'খসড়া', 'catalog_published' => 'প্রকাশিত', 'catalog_publish' => 'প্রকাশ করুন', 'catalog_all' => 'সব',
+    'catalog_brand' => 'ব্র্যান্ড', 'catalog_category' => 'ক্যাটাগরি', 'catalog_name' => 'মডেলের নাম', 'catalog_track_serial' => 'IMEI / সিরিয়াল ধরা হবে',
+    'catalog_versions' => 'সংস্করণ — লাইনপ্রতি একটা', 'catalog_versions_hint' => 'নাম | বাজারদর | রং, রং — যেমন: 6/128 | 21999 | কালো, নীল=#3b6fd8। সংস্করণ না থাকলে খালি রাখুন (মডেলটাই একটা পণ্য)।',
+    'catalog_saved' => 'মডেল রাখা হলো।', 'catalog_published_ok' => 'প্রকাশ হলো — দোকানগুলো এখন দেখতে পাবে।',
+    'catalog_model_taken' => 'এই ব্র্যান্ডে এই নামের মডেল আগেই আছে।', 'catalog_brand_needed' => 'ব্র্যান্ড লিখুন।',
+    'catalog_mrp_bad' => 'লাইন :line: বাজারদর কেবল সংখ্যা (যেমন 21999)।', 'catalog_version_twice' => 'লাইন :line: একই সংস্করণ দুইবার।',
+    'catalog_swatch_bad' => 'লাইন :line: রঙের কোড #rrggbb (যেমন =#3b6fd8)।', 'catalog_too_many_colours' => 'লাইন :line: সর্বোচ্চ :maxটা রং।',
+    'catalog_too_many_versions' => 'সর্বোচ্চ :maxটা সংস্করণ।', 'catalog_search' => 'মডেল খুঁজুন', 'catalog_colour_count' => ':countটা রং', 'catalog_filter' => 'ছাঁকুন',
 ];

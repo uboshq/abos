@@ -4,6 +4,7 @@
         ['platform.index', __('platform.companies')],
         ['platform.company.create', __('platform.new_company')],
         ['platform.plan.index', __('platform.plans')],
+        ['platform.catalog.index', __('platform.catalog')],
         ['platform.staff.index', __('platform.staff')],
     ];
 @endphp

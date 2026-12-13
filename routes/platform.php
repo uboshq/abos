@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Platform\PlatformCatalogController;
 use App\Http\Controllers\Platform\PlatformCompanyController;
 use App\Http\Controllers\Platform\PlatformModuleController;
 use App\Http\Controllers\Platform\PlatformPlanController;
@@ -47,5 +48,13 @@ Route::middleware(PlatformIsOn::class)->group(function () {
 
         Route::get('/plans', [PlatformPlanController::class, 'index'])->name('plan.index');
         Route::put('/plans/{plan}', [PlatformPlanController::class, 'update'])->whereNumber('plan')->name('plan.update');
+
+        // ⭐ রেডিমেড ক্যাটালগ (মালিক, ১৩ ডিসেম্বর ২০২৬) — দোকান কপি করে "ক্যাটালগ থেকে আনুন"-এ ([[CatalogCopy]])
+        Route::get('/catalog', [PlatformCatalogController::class, 'index'])->name('catalog.index');
+        Route::get('/catalog/new', [PlatformCatalogController::class, 'create'])->name('catalog.create');
+        Route::post('/catalog', [PlatformCatalogController::class, 'store'])->name('catalog.store');
+        Route::get('/catalog/{catalogModel}/edit', [PlatformCatalogController::class, 'edit'])->whereNumber('catalogModel')->name('catalog.edit');
+        Route::put('/catalog/{catalogModel}', [PlatformCatalogController::class, 'update'])->whereNumber('catalogModel')->name('catalog.update');
+        Route::post('/catalog/{catalogModel}/publish', [PlatformCatalogController::class, 'publish'])->whereNumber('catalogModel')->name('catalog.publish');
     });
 });

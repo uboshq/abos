@@ -53,11 +53,12 @@ final class PlatformRole
         'lifecycle' => [self::ADMIN, self::BILLING],                // স্থগিত, আবার চালু, বন্ধ
         'shape' => [self::ADMIN, self::SUPPORT],                    // মডিউল, সীমা, সম্পাদনা
         'plans' => [self::ADMIN, self::BILLING],                    // প্ল্যান ও দাম
+        'catalog' => [self::ADMIN, self::SUPPORT],                  // ⭐ রেডিমেড ক্যাটালগ রাখা ও প্রকাশ (১৩ ডিসেম্বর ২০২৬)
         'staff' => [self::ADMIN],                                   // কর্মী যোগ ও ভূমিকা — কেবল অ্যাডমিন
     ];
 
     /** ⛔ অ্যাডমিনের বানানো ভূমিকায় টিক দেওয়া যায় এগুলোই — "কর্মী ও ভূমিকা" কেবল অ্যাডমিনের, নইলে কেউ নিজেকেই সব দিয়ে দিত */
-    public const GRANTABLE = ['view', 'open', 'lifecycle', 'shape', 'plans'];
+    public const GRANTABLE = ['view', 'open', 'lifecycle', 'shape', 'plans', 'catalog'];
 
     /**
      * ⓘ এক অনুরোধে একবার পড়া — অ্যাপের সাথে বাঁধা, যাতে পরের অ্যাপ (পরের পরীক্ষা, পরের কাজ) পুরনো তালিকা না দেখে।
