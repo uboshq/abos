@@ -8,10 +8,10 @@
      "মডিউল বারে হোম বাটনে … নতুন আইকনের বলটা হচ্ছে গোল্ডেন, এই বলটা দিয়ে এটাও জীবন্ত করা কথা ছিল") --}}
 {{-- ⭐ Managio-তে ভিতরের সব জায়গায় Managio-র চিহ্ন — চার বিন্দু, পুরোটায় সাথে নাম (মালিক, ১৪ ডিসেম্বর ২০২৬: "এবছর লোগোগুলো চেঞ্জ করে
      ম্যানেজিও লোগো বসাও, ম্যানেজিও আইকন বসাও")। ⓘ একটা component-এই, তাই রেল, উপরের বার, পাদটীকা, কাউন্টার আর লোড-পর্দা একসাথে বদলায়;
-     মাপ ডাকার জায়গার class থেকে (h-[…]), না দিলে লোড-পর্দার ৬৪px। ⓘ `?v=` — Cloudflare ছবি ৭ দিন রাখে। --}}
+     মাপ ডাকার জায়গার class থেকে (h-[…]), না দিলে লোড-পর্দার 4rem; বিন্দুগুলো favicon.svg থেকে, তাই রং এক জায়গায়। ⓘ `?v=` — Cloudflare ছবি ৭ দিন রাখে। --}}
 @if (config('abos.login_brand') === 'managio')
-<span data-managio-mark role="img" aria-label="Managio" {{ $attributes->merge(['class' => 'inline-flex items-center gap-[.35em] '.$class]) }}@if ($class === '') style="height: 64px"@endif>
-    <svg viewBox="0 0 98 98" aria-hidden="true" style="height: 100%; width: auto; flex: none;"><circle cx="25.5" cy="25.5" r="19" fill="#E3000F"/><circle cx="71.5" cy="25.5" r="19" fill="#0072CE"/><circle cx="25.5" cy="71.5" r="19" fill="#00A651"/><circle cx="71.5" cy="71.5" r="19" fill="#FFF201"/></svg>
+<span data-managio-mark role="img" aria-label="Managio" {{ $attributes->merge(['class' => 'inline-flex items-center gap-[.35em] '.$class]) }}@if ($class === '') style="height: 4rem"@endif>
+    <img src="{{ asset('brand/managio/favicon.svg') }}?v=final-13dec" alt="" style="height: 100%; width: auto; flex: none;">
     @if (! $iconOnly)
         <img src="{{ asset('brand/managio/managio-wordmark.png') }}?v=final-13dec" alt="" style="height: 62%; width: auto;">
     @endif

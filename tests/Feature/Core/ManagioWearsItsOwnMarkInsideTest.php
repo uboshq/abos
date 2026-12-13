@@ -25,7 +25,7 @@ final class ManagioWearsItsOwnMarkInsideTest extends TestCase
             $this->assertStringContainsString('aria-label="Managio"', $html);
             $this->assertStringNotContainsString('data-abos-live', $html);
             $this->assertStringNotContainsString('brand/live/', $html, 'ABOS-এর লোগোর কোনো ছবি নয়');
-            $this->assertSame(4, substr_count($html, '<circle'));
+            $this->assertStringContainsString('brand/managio/favicon.svg', $html, 'চার বিন্দু — Managio-র আইকন');
         }
         $this->assertStringContainsString('managio-wordmark.png', $full);
         $this->assertStringNotContainsString('managio-wordmark.png', $icon, 'আইকনে কেবল চার বিন্দু');
