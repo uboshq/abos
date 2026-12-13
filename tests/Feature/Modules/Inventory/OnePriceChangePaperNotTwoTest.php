@@ -34,8 +34,9 @@ final class OnePriceChangePaperNotTwoTest extends TestCase
 
     public function test_only_the_one_price_setter_stays_in_inventory(): void
     {
-        foreach (['Models\\PriceChange', 'Models\\PriceChangeLine', 'Services\\PriceChanges', 'Listeners\\ApplyTheSignedPriceChange'] as $gone) {
-            $this->assertFalse(class_exists('App\\Modules\\Inventory\\'.$gone), "⛔ Inventory\\{$gone} এখনো আছে।");
+        // ⓘ ফাইল ধরে — ক্লাসের নাম ধরে জিজ্ঞেস করলে PHPStan আগেই জানে উত্তর "না" (মুছে ফেলা ক্লাস), তাই প্রশ্নটা ফাঁকা হত
+        foreach (['Models/PriceChange.php', 'Models/PriceChangeLine.php', 'Services/PriceChanges.php', 'Listeners/ApplyTheSignedPriceChange.php'] as $gone) {
+            $this->assertFileDoesNotExist(app_path('Modules/Inventory/'.$gone), "⛔ Inventory/{$gone} এখনো আছে।");
         }
 
         $this->assertTrue(class_exists(SalesPriceSetter::class), 'দাম বসানোর একমাত্র দরজা হারিয়েছে।');
