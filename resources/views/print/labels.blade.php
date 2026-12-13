@@ -18,9 +18,50 @@
 
     $thermal = $paper->isThermal;
 
+    /*
+     * ⭐ স্টিকারের মাপ (`label-40x30`, মালিক ১৩ ডিসেম্বর ২০২৬) — এক পাতা = এক স্টিকার। লেখা আর দাগ স্টিকারের
+     * মাপ ধরে: ১৫×১০mm-এ কেবল দাগ আর নম্বর, নাম ধরে না।
+     */
+    $sticker = $paper->isLabel;
+    [$sw, $sh] = $sticker ? $paper->format : [0, 0];
+    $small = $sticker && min($sw, $sh) <= 15;
+
     // থার্মাল রোলে এক সারিতে একটাই লেবেল; A4-তে তিনটা পাশাপাশি
     $columns = $thermal ? 1 : 3;
 @endphp
+
+@if ($sticker)
+<style @nonce>
+    * { box-sizing: border-box; }
+    body { font-family: hindsiliguri, sans-serif; color: #000; font-size: {{ $paper->fontSize }}pt; }
+    div.sticker { text-align: center; overflow: hidden; }
+    .name { font-weight: bold; line-height: 1.1; overflow: hidden; }
+    .code { font-size: {{ max(4.5, $paper->fontSize - 1.5) }}pt; letter-spacing: 0.2mm; }
+    .price { font-weight: bold; font-size: {{ $paper->fontSize + 1 }}pt; }
+    .bars { line-height: 0; }
+</style>
+
+@foreach ($labels as $label)
+    @if (! $loop->first)
+        <pagebreak />
+    @endif
+    <div class="sticker">
+        {{-- ⓘ নাম এক লাইনে ধরে এমন করে ছাঁটা (৪০mm-এর বেশি উঁচু স্টিকারে দুই লাইন) — উপচালে স্টিকার পরের পাতায় গড়াত --}}
+        @unless ($small)
+            <div class="name">{{ \Illuminate\Support\Str::limit($label['name'], max(8, (int) (($sw - 2 * $paper->margin) / ($paper->fontSize * 0.22)) * ($sh >= 40 ? 2 : 1))) }}</div>
+        @endunless
+
+        {{-- ⓘ দাগ স্টিকারের প্রস্থে আঁটে (দুই পাশে মার্জিন বাদ), ০.৩৩mm-এর বেশি পুরু নয়; উচ্চতা স্টিকারের প্রায় এক-তৃতীয়াংশ --}}
+        <div class="bars">{!! Barcode::pdf($label['payload'], ($sw - 2 * $paper->margin) * 0.95, round(max(4, min(18, $sh * 0.35)), 1)) !!}</div>
+
+        <div class="code">{{ $label['payload'] }}</div>
+
+        @if ($label['price'] !== null && ! $small)
+            <div class="price">{{ Money::format($label['price']) }}</div>
+        @endif
+    </div>
+@endforeach
+@else
 
 <style @nonce>
     * { box-sizing: border-box; }
@@ -67,7 +108,7 @@
                 <td class="label">
                     <div class="name">{{ $label['name'] }}</div>
 
-                    <div class="bars">{!! Barcode::html($label['payload'], $thermal ? 0.3 : 0.33, $thermal ? 10 : 12) !!}</div>
+                    <div class="bars">{!! Barcode::pdf($label['payload'], $thermal ? $paper->format[0] - 2 * $paper->margin - 3 : 56, $thermal ? 10 : 12, $thermal ? 0.3 : 0.33) !!}</div>
 
                     {{-- দাগের নিচে লেখাটাও থাকে: স্ক্যানার না পড়লে
                          মানুষ হাতে টাইপ করতে পারেন, আর ওটাই একমাত্র
@@ -88,3 +129,4 @@
         </tr>
     @endforeach
 </table>
+@endif

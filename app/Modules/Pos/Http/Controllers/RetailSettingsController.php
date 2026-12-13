@@ -62,7 +62,7 @@ final class RetailSettingsController implements HasMiddleware
                     'label' => __((string) $definition['label']),
                     'type' => (string) $definition['type'],
                     'value' => $this->settings->get($key),
-                    'options' => $this->options($definition),
+                    'options' => $this->options($key, $definition),
                 ];
             }
         }
@@ -98,7 +98,7 @@ final class RetailSettingsController implements HasMiddleware
      * @param  array<string, mixed>  $definition
      * @return array<string, string>|null মান => দেখানোর নাম
      */
-    private function options(array $definition): ?array
+    private function options(string $key, array $definition): ?array
     {
         $options = SettingOptions::of($definition);
 
@@ -112,7 +112,8 @@ final class RetailSettingsController implements HasMiddleware
         foreach ($options as $value) {
             $out[$value] = match (true) {
                 $prefix !== null => __($prefix.$value),
-                in_array($definition['key'] ?? null, ['pos.receipt.paper', 'pos.label.paper'], true) => PaperSize::of($value)->label(),
+                // ⛔ আগে `$definition['key']` খুঁজত — সংজ্ঞায় চাবিটা থাকে না, তাই কাগজের নাম কখনো বসেনি (১৩ ডিসেম্বর ২০২৬)
+                in_array($key, ['pos.receipt.paper', 'pos.label.paper'], true) => PaperSize::of($value)->label(),
                 default => $value,
             };
         }

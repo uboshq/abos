@@ -13,5 +13,4 @@ return [
     'count' => 'Stock count or adjustment (accepting the difference)',
     'issue' => 'Goods given out without a sale (hospitality, gifts, use by the owner)',
     'transfer' => 'Dispatching a stock transfer',
-    'price_change' => 'Sale price change (many products)',
 ];

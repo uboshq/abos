@@ -66,13 +66,16 @@ final class TheCustomerDisplayHearsTheCounterTest extends TestCase
         $this->assertIsArray($paid, 'বিক্রি শেষের তথ্য সেশনে নেই।');
         $this->assertSame((string) $invoice->document_no, $paid['bill_no']);
         $this->assertSame('', $paid['customer'], 'খুচরা ক্রেতার নাম ডিসপ্লেতে যাওয়ার কথা নয়।');
-        $this->assertSame(0, bccomp((string) $paid['payable'], '300', 4));
-        $this->assertSame(0, bccomp((string) $paid['change'], '200', 4));
+        // ⓘ দর আসে দর তালিকা থেকে, লেখা `rate` থেকে নয় (কাউন্টার নিজে দাম বসায় না) — তাই বিলের নিজের মোটটাই মাপ, ৩০০ ধরে নেওয়া নয়
+        $total = (string) $invoice->total;
+        $this->assertSame(1, bccomp($total, '0', 4), 'বিলের মোট শূন্য।');
+        $this->assertSame(0, bccomp((string) $paid['payable'], $total, 4), 'ডিসপ্লের "দেনা" বিলের মোট নয়।');
+        $this->assertSame(0, bccomp((string) $paid['change'], bcsub('500', $total, 4), 4), 'ফেরত = দেওয়া − মোট নয়।');
         $this->assertSame((string) __('sales::field.cash'), $paid['parts'][0]['label']);
         $this->assertSame(2.0, (float) $paid['pieces']);
 
         $html = $this->withSession(['display_paid' => $paid])->get(route('sales.pos.index'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/<script type="application\/json" id="pos-display-paid">\{[^<]*"bill_no":"'.preg_quote((string) $invoice->document_no, '/').'"/', (string) $html);
+        $this->assertMatchesRegularExpression('/<script type="application\/json" id="pos-display-paid"[^>]*>\{[^<]*"bill_no":"'.preg_quote((string) $invoice->document_no, '/').'"/', (string) $html);
     }
 
     /**

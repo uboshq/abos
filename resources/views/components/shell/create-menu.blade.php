@@ -102,20 +102,20 @@
 {{-- ⓘ ফোনের নিচের বারের ＋ এই তালিকাই খোলে (`open-create-menu`, [[shell.bottom-nav]]) — পরের টিকে, নইলে একই চাপ বোতামের
      `click.outside`-এ পৌঁছে সাথে সাথে বন্ধ করে দিত --}}
 <div x-data="createMenu" class="relative" data-shell-create @open-create-menu.window="openSoon()">
+    {{-- ⭐ শুধু ＋ চিহ্ন, "তৈরি করুন" লেখা নেই — মালিক, ১৩ ডিসেম্বর ২০২৬ রাত: "তৈরি করুন লিখতে হবে না, প্লাস চিহ্ন দেয়া থাকতে হবে"।
+         ⓘ নামটা পর্দা-পাঠক আর হাতের কার্সারে থাকে (`aria-label`, `title`)। --}}
     <button type="button"
-            @click="open = ! open" @click.outside="open = false" aria-label="{{ __('core.action.create') }}"
+            @click="open = ! open" @click.outside="open = false" aria-label="{{ __('core.action.create') }}" title="{{ __('core.action.create') }}"
             @keydown.escape.window="open = false"
             :aria-expanded="open.toString()"
-            class="flex min-h-(--spacing-touch) items-center gap-1.5 rounded-(--radius-field)
-                   bg-(--color-brand-500) px-2 sm:px-3 text-sm font-medium text-white
+            class="grid size-(--spacing-touch) place-items-center rounded-(--radius-field)
+                   bg-(--color-brand-500) text-white
                    transition-colors hover:brightness-110">
-        <svg viewBox="0 0 24 24" aria-hidden="true" class="size-4 shrink-0 fill-current">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="size-6 shrink-0 fill-current">
             <path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z"/>
         </svg>
-        <span class="topbar-label hidden sm:inline">{{ __('core.action.create') }}</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true" class="hidden size-3 shrink-0 fill-current opacity-70 sm:block">
-            <path d="M7 10l5 5 5-5H7Z"/>
-        </svg>
+        {{-- ⚠️ শেষের লুকানো তীরটা রাখা — কয়েকটা রূপ "শেষ svg" লুকায় (navy-look `svg:last-child`); তীর না থাকলে ＋ নিজেই শেষ হয়ে লুকিয়ে যেত --}}
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="hidden"><path d="M7 10l5 5 5-5H7Z"/></svg>
     </button>
 
     <div x-show="open" x-cloak x-transition.opacity
