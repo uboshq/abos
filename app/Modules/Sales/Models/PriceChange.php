@@ -88,19 +88,20 @@ class PriceChange extends Model implements ShowsItselfForSigning
                 ['label' => __('sales::price_change.below_cost'), 'value' => (string) $this->lines->filter(fn (PriceChangeLine $l) => $l->belowCost())->count()],
                 ['label' => __('sales::price_change.asked_by'), 'value' => (string) ($this->requester?->name ?? '')],
             ], fn (array $f) => trim($f['value']) !== '')),
+            // ⓘ কলাম key-সহ, সারি key ধরে — স্বাক্ষরের পাতা প্রতিটা কলামকে array হিসেবে পড়ে; সরল লেখার কলামে পাতাটাই ৫০০ ([[ShowsItselfForSigning]])
             'columns' => [
-                __('sales::price_change.col_product'),
-                __('sales::price_change.col_cost'),
-                __('sales::price_change.col_old'),
-                __('sales::price_change.col_new'),
-                __('sales::price_change.col_change'),
+                ['key' => 'product', 'label' => (string) __('sales::price_change.col_product')],
+                ['key' => 'cost', 'label' => (string) __('sales::price_change.col_cost'), 'numeric' => true],
+                ['key' => 'old', 'label' => (string) __('sales::price_change.col_old'), 'numeric' => true],
+                ['key' => 'new', 'label' => (string) __('sales::price_change.col_new'), 'numeric' => true],
+                ['key' => 'change', 'label' => (string) __('sales::price_change.col_change'), 'numeric' => true],
             ],
             'rows' => $this->lines->map(fn (PriceChangeLine $l) => [
-                trim(($l->product?->name() ?? '').' ('.($l->product?->code ?? '').')'),
-                $l->cost === null ? '' : Money::format((string) $l->cost),
-                Money::format((string) $l->old_price),
-                Money::format((string) $l->new_price),
-                $l->changeText(),
+                'product' => trim(($l->product?->name() ?? '').' ('.($l->product->code ?? '').')'),
+                'cost' => $l->cost === null ? null : Money::format((string) $l->cost),
+                'old' => Money::format((string) $l->old_price),
+                'new' => Money::format((string) $l->new_price),
+                'change' => $l->changeText(),
             ])->values()->all(),
         ];
     }
