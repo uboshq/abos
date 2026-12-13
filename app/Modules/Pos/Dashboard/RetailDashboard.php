@@ -7,8 +7,9 @@ namespace App\Modules\Pos\Dashboard;
 use App\Core\Dashboard\Viz\Card;
 use App\Core\Dashboard\Viz\Svg;
 use App\Core\Engines\Dashboard\Stat;
-use App\Core\Support\Money;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\DocumentStatus;
+use App\Core\Support\Money;
 use App\Models\User;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Customer\Models\Customer;
@@ -19,8 +20,9 @@ use App\Modules\MasterData\Models\ProductCategory;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Models\SalesReturn;
-use App\Core\Support\DocumentStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -318,7 +320,7 @@ final class RetailDashboard
     // ── সহায়ক ────────────────────────────────────────────────────────────
 
     /** খাতায় বসা বিল, এই সময়ের (আর ক্যাশিয়ার বাছা থাকলে তাঁর) */
-    private function bills(?string $from = null, ?string $to = null): \Illuminate\Database\Eloquent\Builder
+    private function bills(?string $from = null, ?string $to = null): Builder
     {
         return SalesInvoice::query()->posted()
             ->whereBetween('trx_date', [$from ?? $this->from, $to ?? $this->to])
@@ -370,7 +372,7 @@ final class RetailDashboard
             ->map(fn ($v) => (string) $v)->all();
     }
 
-    /** @param \Closure(list<int>): \Illuminate\Support\Collection<int, string> $names */
+    /** @param \Closure(list<int>): Collection<int, string> $names */
     private function ranked(string $key, string $column, \Closure $names, string $colour): array
     {
         $rows = array_slice($this->lineTotals($column), 0, self::RANKED, true);

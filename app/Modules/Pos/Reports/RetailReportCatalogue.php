@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Pos\Reports;
 
+use Illuminate\Support\Facades\Route;
+
 /**
  * ⭐ রিটেইল রিপোর্টের তালিকা — মালিক, ১২ ডিসেম্বর ২০২৬ (নমুনা ২, পর্দা ৫: "রিপোর্টের জন্য … পৃথিবীতে যত টাইপের রিপোর্ট আছে সব")।
  *
@@ -106,7 +108,7 @@ final class RetailReportCatalogue
                 }
 
                 [$route, $slug] = [$row[0], $row[1] ?? null];
-                if (! \Illuminate\Support\Facades\Route::has($route)) {
+                if (! Route::has($route)) {
                     continue;
                 }
                 $url = route($route, $slug === null ? [] : ['slug' => $slug]);

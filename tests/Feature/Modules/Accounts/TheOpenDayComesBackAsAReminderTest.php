@@ -6,10 +6,12 @@ namespace Tests\Feature\Modules\Accounts;
 
 use App\Core\Engines\Posting\PostingEngine;
 use App\Core\Services\SettingsService;
+use App\Core\Services\StatusNotices;
 use App\Core\Support\CompanyContext;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\DayClose;
+use App\Models\Notification;
 use App\Models\PeriodLock;
 use App\Models\User;
 use App\Modules\Accounts\Models\Account;
@@ -203,7 +205,7 @@ final class TheOpenDayComesBackAsAReminderTest extends TestCase
     {
         config(['abos.backup.mirror' => null]);
         $receipt = storage_path('app/backup-offsite.json');
-        $words = fn () => array_column(app(\App\Core\Services\StatusNotices::class)->all(), 'text');
+        $words = fn () => array_column(app(StatusNotices::class)->all(), 'text');
 
         /*
          * ⚠️ নিজের একটা টাটকা ডাম্প — মেশিনের আসল ব্যাকআপ ফোল্ডারের উপর ভরসা নয়। ⓘ ফোল্ডার খালি হলে "ব্যাকআপ নেই" বার্তাটা
@@ -221,12 +223,12 @@ final class TheOpenDayComesBackAsAReminderTest extends TestCase
             $this->assertContains(__('core.notice.backup_no_mirror'), $words(), '⛔ রসিদ না থাকলেও "একই ডিস্কে" বলছে না');
 
             file_put_contents($receipt, json_encode(['at' => now()->subHours(5)->toIso8601String(), 'where' => 'office Mac']));
-            \App\Core\Services\StatusNotices::forget((int) $this->company->id, (int) $this->owner->id);
+            StatusNotices::forget((int) $this->company->id, (int) $this->owner->id);
             $this->assertNotContains(__('core.notice.backup_no_mirror'), $words(), '⛔ ম্যাকের টাটকা কপির পরেও "একই ডিস্কে" বলছে');
             $this->assertNotContains(__('core.notice.backup_mirror_stale'), $words());
 
             file_put_contents($receipt, json_encode(['at' => now()->subDays(3)->toIso8601String(), 'where' => 'office Mac']));
-            \App\Core\Services\StatusNotices::forget((int) $this->company->id, (int) $this->owner->id);
+            StatusNotices::forget((int) $this->company->id, (int) $this->owner->id);
             $this->assertContains(__('core.notice.backup_mirror_stale'), $words(), '⛔ ম্যাকের কপি তিন দিন থেমে, অথচ চুপ');
         } finally {
             @unlink($receipt);
@@ -244,7 +246,7 @@ final class TheOpenDayComesBackAsAReminderTest extends TestCase
         ], self::DAY, 'journal_voucher');
 
         $this->artisan('abos:staff-cash-afternoon')->assertSuccessful();
-        $this->assertSame(0, \App\Models\Notification::query()->where('type', 'accounts.staff_cash_held')->count(), '⛔ মালিকের নিজের নগদের খবর গেল');
+        $this->assertSame(0, Notification::query()->where('type', 'accounts.staff_cash_held')->count(), '⛔ মালিকের নিজের নগদের খবর গেল');
 
         $rafiq = User::factory()->create(['name' => 'Rafiq Cashier', 'is_active' => true, 'locale' => 'en']);
         $rafiq->companies()->attach($this->company->id, ['default_branch_id' => $this->a->id, 'is_active' => true]);
@@ -253,7 +255,7 @@ final class TheOpenDayComesBackAsAReminderTest extends TestCase
         $this->artisan('abos:staff-cash-afternoon')->assertSuccessful();
         $this->artisan('abos:staff-cash-afternoon')->assertSuccessful();
 
-        $sent = \App\Models\Notification::query()->where('type', 'accounts.staff_cash_held')->get();
+        $sent = Notification::query()->where('type', 'accounts.staff_cash_held')->get();
         $this->assertCount(1, $sent, '⛔ কর্মীর হাতে টাকার খবর দিনে একবারের বেশি গেল, বা যায়নি');
         $this->assertSame($rafiq->id, (int) $sent[0]->user_id, '⛔ খবর জিম্মাদার কর্মীর কাছে যায়নি');
         $this->assertStringContainsString('7,000', (string) $sent[0]->title, '⛔ খবরে টাকার অঙ্ক নেই');

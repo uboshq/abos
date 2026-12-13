@@ -11,6 +11,7 @@ use App\Modules\Pos\Dashboard\RetailDashboard;
 use App\Modules\Sales\Models\SalesInvoice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /**
@@ -44,9 +45,9 @@ final class RetailDashboardController
     /**
      * যাঁরা শেষ ৯০ দিনে এই শাখায় বিল কেটেছেন — বিলের মডেল দিয়ে, তাই কোম্পানি আর শাখার দেয়াল বিলেরই।
      *
-     * @return \Illuminate\Support\Collection<int, string>
+     * @return Collection<int, string>
      */
-    private function cashiers(): \Illuminate\Support\Collection
+    private function cashiers(): Collection
     {
         if (! auth()->user()?->can('sales.invoice.view')) {
             return collect();

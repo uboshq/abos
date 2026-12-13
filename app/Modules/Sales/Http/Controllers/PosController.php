@@ -6,23 +6,35 @@ namespace App\Modules\Sales\Http\Controllers;
 
 use App\Core\Contracts\RecipeBook;
 use App\Core\Engines\Print\PaperSize;
+use App\Core\Services\AllBranchesView;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\CounterMode;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
 use App\Http\Controllers\Controller;
+use App\Models\AuditTrail;
+use App\Models\Branch;
+use App\Models\User;
+use App\Modules\Accounts\Models\Account;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\PackBarcode;
+use App\Modules\Inventory\Services\ProductVariants;
 use App\Modules\Inventory\Services\StockService;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Services\CounterApproval;
 use App\Modules\Sales\Services\CounterOffers;
 use App\Modules\Sales\Services\PosService;
+use App\Modules\Sales\Services\SalesPrice;
+use App\Modules\Sales\Services\ScaleBarcode;
+use App\Modules\Sales\Services\ShiftMovements;
+use App\Modules\Sales\Services\ShiftService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -101,8 +113,8 @@ class PosController extends Controller implements HasMiddleware
          * ⓘ অফিসের সাধারণ পর্দা (কাউন্টার মোড ছাড়া) আগের মতোই।
          */
         $shift = null;
-        if (\App\Core\Support\CounterMode::wanted()) {
-            $shift = app(\App\Modules\Sales\Services\ShiftService::class)->openFor((int) $request->user()->id);
+        if (CounterMode::wanted()) {
+            $shift = app(ShiftService::class)->openFor((int) $request->user()->id);
 
             if ($shift === null) {
                 return redirect()->route('sales.pos.open', ['counter' => 1]);
@@ -118,21 +130,21 @@ class PosController extends Controller implements HasMiddleware
              *   এখন মাথায় এক লাইন আর শিফটের শাখায় যাওয়ার বোতাম — হেডারের শাখা বাছার একই দরজা (branch.switch)।
              * ⛔ চুপচাপ শাখা বদলানো নয়, পাহারায় ছাড়ও নয় (সমন্বয়ক, ১০ ডিসেম্বর ২০২৬)।
              */
-            'allBranchesShift' => $shift !== null && $shift->branch_id !== null && app(\App\Core\Services\AllBranchesView::class)->on($request->user())
-                ? \App\Models\Branch::query()->find((int) $shift->branch_id)
+            'allBranchesShift' => $shift !== null && $shift->branch_id !== null && app(AllBranchesView::class)->on($request->user())
+                ? Branch::query()->find((int) $shift->branch_id)
                 : null,
 
             /*
              * ⭐ Ctrl+T টাকা তোলা — কোন নগদ খাতে (সেফ/মূল ক্যাশ; এই ড্রয়ারটা নিজে নয়), আর কে সাক্ষী (আমি ছাড়া কোম্পানির যে কেউ, তাঁর পিনে)।
              * ⓘ নিয়ম [[ShiftMovements::pickup()]]-এ — এখানে কেবল বাছার তালিকা।
              */
-            'pickupTo' => $shift === null ? collect() : app(\App\Modules\Sales\Services\ShiftMovements::class)->accountsFor($shift, \App\Modules\Accounts\Models\Account::CASH),
+            'pickupTo' => $shift === null ? collect() : app(ShiftMovements::class)->accountsFor($shift, Account::CASH),
             /*
              * ⭐ Alt+B ব্যাংকে জমা — কোন ব্যাংক খাতে ([[ShiftMovements::bankDeposit()]]); টাকা তোলার তালিকার একই শাখার নিয়ম
              *   (মালিকের ok ১০ ডিসেম্বর ২০২৬, টাকা তোলার ধাঁচ) — তালিকা এক জায়গায়: [[ShiftMovements::accountsFor()]]
              */
-            'bankTo' => $shift === null ? collect() : app(\App\Modules\Sales\Services\ShiftMovements::class)->accountsFor($shift, \App\Modules\Accounts\Models\Account::BANK),
-            'witnesses' => $shift === null ? collect() : app(\App\Modules\Sales\Services\ShiftMovements::class)->witnessesFor((int) $request->user()->id),
+            'bankTo' => $shift === null ? collect() : app(ShiftMovements::class)->accountsFor($shift, Account::BANK),
+            'witnesses' => $shift === null ? collect() : app(ShiftMovements::class)->witnessesFor((int) $request->user()->id),
             /*
              * ⭐ F10 ছাপা / F12 আগের বিল — এই শিফট খোলার পরে এই ক্যাশিয়ারের শেষ পোস্ট হওয়া বিল।
              * ⓘ বিলে শিফটের ঘর নেই; শিফট এক জনের এক ড্রয়ারে, তাই "আমার, শিফট খোলার পরে, কাউন্টারের চাবিসহ" = এই শিফটের
@@ -156,7 +168,7 @@ class PosController extends Controller implements HasMiddleware
             ],
             // ⭐ বিক্রয়কর্মী বাছা — সেটিং বন্ধ থাকলে তালিকাই যায় না
             'salespersonMode' => (string) $this->settings->get('sales.pos_salesperson', 'off'),
-            'salespeople' => $shift === null || $this->settings->get('sales.pos_salesperson', 'off') === 'off' ? collect() : \App\Models\User::query()
+            'salespeople' => $shift === null || $this->settings->get('sales.pos_salesperson', 'off') === 'off' ? collect() : User::query()
                 ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id())->where('company_user.is_active', true))
                 ->orderBy('name')->get(['id', 'name']),
             'menu' => $this->menu->forUser($request->user()),
@@ -233,7 +245,7 @@ class PosController extends Controller implements HasMiddleware
      */
     private function stay(array $params = []): array
     {
-        return \App\Core\Support\CounterMode::wanted() ? [...$params, \App\Core\Support\CounterMode::PARAM => 1] : $params;
+        return CounterMode::wanted() ? [...$params, CounterMode::PARAM => 1] : $params;
     }
 
     /** ঠিকানায় বলা খসড়াটা — থাকলে, আর সেটা এখনো খসড়া হলে। */
@@ -864,7 +876,7 @@ class PosController extends Controller implements HasMiddleware
 
         $weighed = null;
 
-        if ($product === null && ($weighed = app(\App\Modules\Sales\Services\ScaleBarcode::class)->read($raw)) !== null) {
+        if ($product === null && ($weighed = app(ScaleBarcode::class)->read($raw)) !== null) {
             $plu = $weighed['plu'];
             $product = Product::query()
                 ->active()
@@ -892,7 +904,7 @@ class PosController extends Controller implements HasMiddleware
             ->first();
 
         // ⭐ বাছা গ্রাহকের (`?customer=`, নাহলে হাঁটা খদ্দেরের) দর তালিকার দাম ([[SalesPrice]], ৫ অক্টোবর ২০২৬)
-        $rate = (string) app(\App\Modules\Sales\Services\SalesPrice::class)->for(
+        $rate = (string) app(SalesPrice::class)->for(
             Customer::query()->inViewedBranch()->find((int) ($request->query('customer') ?: $this->settings->get('sales.walkin_customer_id', 0))),
             $product,
         )->price;
@@ -935,7 +947,7 @@ class PosController extends Controller implements HasMiddleware
         $stock = app(StockService::class);
 
         return response()->json([
-            'message' => \App\Modules\Inventory\Services\ProductVariants::pickAColour($model->setRelation('variants', $colours)),
+            'message' => ProductVariants::pickAColour($model->setRelation('variants', $colours)),
             'model' => ['id' => $model->id, 'name' => $model->name()],
             'colours' => $colours->map(fn (Product $c) => [
                 'id' => $c->id,
@@ -985,7 +997,7 @@ class PosController extends Controller implements HasMiddleware
             ->get()
             // ⭐ হাঁটা খদ্দেরের দর তালিকার দাম, নাহলে পণ্যের ([[SalesPrice]], ৫ অক্টোবর ২০২৬) — বিলের পাহারা একই গ্রাহক ধরে মাপে
             ->tap(function ($rows) use (&$prices) {
-                $prices = app(\App\Modules\Sales\Services\SalesPrice::class)->forMany(
+                $prices = app(SalesPrice::class)->forMany(
                     Customer::query()->inViewedBranch()->find((int) $this->settings->get('sales.walkin_customer_id', 0)),
                     $rows,
                 );
@@ -1073,7 +1085,7 @@ class PosController extends Controller implements HasMiddleware
      */
     private function logVoided(SalesInvoice $invoice, array $voided): void
     {
-        if ($voided === [] || \App\Models\AuditTrail::query()
+        if ($voided === [] || AuditTrail::query()
             ->forRecord(SalesInvoice::class, (int) $invoice->id)
             ->where('action', 'pos_line_voided')
             ->exists()) {
@@ -1098,8 +1110,6 @@ class PosController extends Controller implements HasMiddleware
 
     /**
      * ⭐ বাতিল সারির পিসের নম্বর, লগের শেষে (" · নম্বর: 3569…, 8601…") — নম্বর না থাকলে কিছু নয়।
-     *
-     * @param  mixed  $serials
      */
     private function numbersOf(mixed $serials): string
     {
@@ -1116,7 +1126,7 @@ class PosController extends Controller implements HasMiddleware
      */
     private function favourites(): array
     {
-        $ids = \App\Modules\Sales\Models\SalesInvoiceLine::query()
+        $ids = SalesInvoiceLine::query()
             ->whereHas('invoice', fn ($q) => $q
                 ->whereNotNull('idempotency_key')
                 ->whereNull('parked_at')

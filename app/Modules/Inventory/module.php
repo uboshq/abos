@@ -3,11 +3,16 @@
 declare(strict_types=1);
 
 use App\Core\Engines\Print\PaperSize;
+use App\Core\Events\ApprovalDecided;
 use App\Models\UserDataScope;
+use App\Modules\Inventory\Assistant\StockOnHandTool;
+use App\Modules\Inventory\Assistant\StockSummaryTool;
 use App\Modules\Inventory\Dashboard\InventoryDashboard;
 use App\Modules\Inventory\Dashboard\InventoryWidgets;
 use App\Modules\Inventory\Imports\OpeningStockImporter;
 use App\Modules\Inventory\Imports\ProductImporter;
+use App\Modules\Inventory\Listeners\ApplyTheSignedPriceChange;
+use App\Modules\Inventory\Listeners\FinishTheIssueOnTheLastSignature;
 use App\Modules\Inventory\Models\CostLayer;
 use App\Modules\Inventory\Models\CostLayerUse;
 use App\Modules\Inventory\Models\Product;
@@ -15,8 +20,15 @@ use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\StockTransfer;
 use App\Modules\Inventory\Models\UsedGrade;
 use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Phone\StockTransferPaper;
+use App\Modules\Inventory\Reports\Filters\BatchFilter;
+use App\Modules\Inventory\Reports\Filters\ProductFilter;
+use App\Modules\Inventory\Reports\Filters\WarehouseFilter;
+use App\Modules\Inventory\Reports\InventoryAnalysisReports;
+use App\Modules\Inventory\Reports\InventoryControlReports;
 use App\Modules\Inventory\Reports\StockReports;
 use App\Modules\Inventory\Services\GoodsWaitingToBePlaced;
+use App\Modules\Inventory\Widgets\StockAlertsSummary;
 
 /**
  * Inventory — প্ল্যান Phase 6।
@@ -748,17 +760,17 @@ return [
      * ⓘ পর্দা বাছাই-ঘর আঁকে, আর ইঞ্জিন ঠিকানার মান এই তালিকা দিয়ে মেলায় — বাইরের নম্বর এলে রিপোর্টই ফেরে।
      */
     'report_filters' => [
-        'warehouse_id' => \App\Modules\Inventory\Reports\Filters\WarehouseFilter::class,
-        'product_id' => \App\Modules\Inventory\Reports\Filters\ProductFilter::class,
+        'warehouse_id' => WarehouseFilter::class,
+        'product_id' => ProductFilter::class,
         // ⭐ লট — ফোনের রিপোর্ট-পর্দার বাছাই, ওয়েবের লটের খোঁজেও (১৭ অক্টোবর ২০২৬)
-        'batch_id' => \App\Modules\Inventory\Reports\Filters\BatchFilter::class,
+        'batch_id' => BatchFilter::class,
     ],
 
     'reports' => [
         StockReports::class,
         // ⭐ রিপোর্ট সেন্টার — মজুদের নিয়ন্ত্রণ (মালিক, ১ অক্টোবর ২০২৬)
-        \App\Modules\Inventory\Reports\InventoryControlReports::class,
-        \App\Modules\Inventory\Reports\InventoryAnalysisReports::class,
+        InventoryControlReports::class,
+        InventoryAnalysisReports::class,
     ],
 
     /*
@@ -771,7 +783,7 @@ return [
 
     // ⭐ ফোনের নিজের পর্দায় লেনদেনের তালিকা আর পাতা (মালিক, ১৭ অক্টোবর ২০২৬; [[PhonePaperRegistry]])
     'phone_papers' => [
-        \App\Modules\Inventory\Phone\StockTransferPaper::class,
+        StockTransferPaper::class,
     ],
 
     'widgets' => [
@@ -997,21 +1009,21 @@ return [
 
     'listeners' => [
         // ⭐ শেষ সইয়ে "মাল বের করা" নিজেই শেষ (গ৫)
-        \App\Core\Events\ApprovalDecided::class => [
-            \App\Modules\Inventory\Listeners\FinishTheIssueOnTheLastSignature::class,
+        ApprovalDecided::class => [
+            FinishTheIssueOnTheLastSignature::class,
             // ⭐ শেষ অনুমোদনে একসাথে দাম বদল বসে ([[PriceChanges::applySigned()]])
-            \App\Modules\Inventory\Listeners\ApplyTheSignedPriceChange::class,
+            ApplyTheSignedPriceChange::class,
         ],
     ],
 
     // ⭐ ফোনের হোম-স্ক্রিন উইজেট — মজুদ সতর্কতা (নকশা ৫), মালিকের আদেশ ২০ অক্টোবর ২০২৬ (ec)
     'phone_widgets' => [
-        \App\Modules\Inventory\Widgets\StockAlertsSummary::class,
+        StockAlertsSummary::class,
     ],
     // ⭐ কোপাইলটের দরজা — কেবল পড়ার, নিজের চাবির পেছনে ([[ToolRegistry]]; ১১ নভেম্বর ২০২৬)
     'assistant_tools' => [
-        \App\Modules\Inventory\Assistant\StockOnHandTool::class,
+        StockOnHandTool::class,
         // ⭐ পুরো মজুদ — "সব স্টক", "আজকের স্টক" (১৩ নভেম্বর ২০২৬)
-        \App\Modules\Inventory\Assistant\StockSummaryTool::class,
+        StockSummaryTool::class,
     ],
 ];
