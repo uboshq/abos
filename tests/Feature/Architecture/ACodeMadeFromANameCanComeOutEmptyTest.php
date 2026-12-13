@@ -53,6 +53,8 @@ class ACodeMadeFromANameCanComeOutEmptyTest extends TestCase
 
         'app/Modules/SystemAdmin/Services/FirstRun.php' => 'খালি হলে LogicException; পর্দার যাচাইও ইংরেজি অক্ষর বাধ্যতামূলক করে',
 
+        'app/Core/Platform/PlatformDesk.php' => 'খালি হলে `C` + ৫টা এলোমেলো অক্ষর (কোম্পানি), শাখার খালিতে কোম্পানির কোডটাই; পর্দার যাচাইও নামে ইংরেজি অক্ষর চায়',
+
         'app/Core/Engines/Coding/CodeSuggester.php' => 'খালি হলে fallbackPrefix থেকে কোড বানায় (Location · Scheme · MasterList সবাই প্রিফিক্স দেয়)',
     ];
 

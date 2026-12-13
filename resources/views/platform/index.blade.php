@@ -79,5 +79,6 @@
             @endforeach
             </tbody>
         </table></div>
+        <x-ui.pager :rows="$companies" />
     </section>
 </x-layouts.app>

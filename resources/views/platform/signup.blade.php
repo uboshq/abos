@@ -33,9 +33,10 @@
         <label class="block"><span class="{{ $label }}">{{ __('platform.email') }}</span>
             <input name="email" type="email" required maxlength="191" value="{{ old('email') }}" autocomplete="email" class="{{ $field }}"></label>
         <label class="block"><span class="{{ $label }}">{{ __('platform.password') }}</span>
-            <input name="password" type="password" required minlength="8" autocomplete="new-password" class="{{ $field }}"></label>
+            <input name="password" type="password" required minlength="12" autocomplete="new-password" aria-describedby="pw-hint" class="{{ $field }}">
+            <span id="pw-hint" class="mt-1 block text-xs text-(--color-ink-muted)">{{ __('platform.password_hint') }}</span></label>
         <label class="block"><span class="{{ $label }}">{{ __('platform.password_again') }}</span>
-            <input name="password_confirmation" type="password" required minlength="8" autocomplete="new-password" class="{{ $field }}"></label>
+            <input name="password_confirmation" type="password" required minlength="12" autocomplete="new-password" class="{{ $field }}"></label>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="terms" value="1" required> {{ __('platform.terms') }}</label>
         <x-ui.button tone="primary" type="submit" class="w-full">{{ __('platform.signup_go') }}</x-ui.button>
     </form>

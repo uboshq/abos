@@ -80,4 +80,5 @@ return [
     'raise_title' => 'Raise a limit / change plan', 'raise_placeholder' => 'e.g. we need 3 more users, or we want the Medium plan',
     'raise_go' => 'Send request', 'raise_sent' => 'Request received — we will get back to you soon.', 'raise_waiting' => 'Your request sent :when is waiting.',
     'raise_close' => 'Close',
+    'password_hint' => 'At least 12 characters, with both letters and numbers.',
 ];

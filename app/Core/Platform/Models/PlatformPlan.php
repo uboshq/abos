@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Core\Platform\Models;
 
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
+use App\Models\Company;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -25,6 +28,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 final class PlatformPlan extends Model
 {
+    use HasPublicId;
+    use IsAudited;
+
     protected $table = 'platform_plans';
 
     protected $fillable = ['code', 'name_bn', 'name_en', 'for_bn', 'monthly_price', 'max_users', 'max_branches', 'storage_mb', 'trial_days', 'is_active', 'sort'];
@@ -44,6 +50,14 @@ final class PlatformPlan extends Model
 
     public function name(?string $locale = null): string
     {
-        return ($locale ?? app()->getLocale()) === 'bn' ? $this->name_bn : $this->name_en;
+        return ($locale ?? app()->getLocale()) === 'bn' ? ($this->name_bn ?? $this->name_en) : $this->name_en;
+    }
+
+    /** ⓘ অডিট প্ল্যাটফর্মের নিজের কোম্পানির খাতায় — চলতি কোম্পানির নয় (কর্মী কোনো গ্রাহকের কোম্পানিতে বসে বদলালে সেখানে উঠত); প্ল্যাটফর্মের কোম্পানি না থাকলে লেখা হয় না */
+    public function auditCompanyId(): ?int
+    {
+        $id = Company::query()->where('platform_status', 'vendor')->value('id');
+
+        return $id === null ? null : (int) $id;
     }
 }

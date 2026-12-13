@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Platform;
 
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\Models\PlatformPlan;
+use App\Core\Support\PerPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -19,7 +20,7 @@ final class PlatformPlanController extends PlatformController
     {
         $this->authorizePlatform('view');
 
-        return $this->page('plans', ['plans' => PlatformPlan::query()->orderBy('sort')->get()]);
+        return $this->page('plans', ['plans' => PlatformPlan::query()->orderBy('sort')->orderBy('id')->paginate(PerPage::of())->withQueryString()]);
     }
 
     public function update(Request $request, PlatformPlan $plan): RedirectResponse

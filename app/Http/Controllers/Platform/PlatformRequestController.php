@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Platform;
 
 use App\Core\Platform\Models\PlatformRequest;
 use App\Core\Platform\PlatformDesk;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -23,7 +23,8 @@ final class PlatformRequestController extends PlatformController
 
         $data = $request->validate(['start' => ['required', Rule::in(['trial', 'active'])]]);
 
-        if (! filled($platformRequest->email) || User::query()->where('email', mb_strtolower((string) $platformRequest->email))->exists()) {
+        // ⓘ ইমেইল গোটা ব্যবস্থায় অনন্য — নিবন্ধনের দরজার একই নিয়ম (Rule::unique), কারো তালিকা পড়া নয়
+        if (! filled($platformRequest->email) || Validator::make(['email' => mb_strtolower((string) $platformRequest->email)], ['email' => [Rule::unique('users', 'email')]])->fails()) {
             throw ValidationException::withMessages(['request' => __('platform.request_email_taken')]);
         }
 

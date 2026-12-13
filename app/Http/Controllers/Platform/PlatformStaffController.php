@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Platform;
 
 use App\Core\Platform\PlatformDesk;
 use App\Core\Platform\PlatformRole;
+use App\Core\Support\PerPage;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,9 @@ final class PlatformStaffController extends PlatformController
         $this->authorizePlatform('view');
 
         return $this->page('staff', [
-            'staff' => User::query()->whereNotNull('platform_role')->orderBy('name')->get(),
+            // ⓘ প্ল্যাটফর্মের কর্মী মানে প্ল্যাটফর্মের নিজের (vendor) কোম্পানির সদস্য — অন্য কোনো কোম্পানির মানুষ এই তালিকায় আসেন না
+            'staff' => User::query()->whereNotNull('platform_role')->whereHas('companies', fn ($q) => $q->where('companies.platform_status', 'vendor'))
+                ->orderBy('name')->paginate(PerPage::of())->withQueryString(),
             'roles' => PlatformRole::ROLES,
             'abilities' => PlatformRole::ABILITIES,
         ]);

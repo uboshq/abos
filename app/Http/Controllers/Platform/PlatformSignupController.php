@@ -43,7 +43,7 @@ final class PlatformSignupController extends Controller
             'contact_name' => ['required', 'string', 'max:120'],
             'mobile' => array_merge(['required'], array_values(array_filter(LoginMobile::rules(null), fn ($r) => $r !== 'nullable'))),
             'email' => ['required', 'email', 'max:191', Rule::unique('users', 'email')],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', 'confirmed', Password::min(12)->letters()->numbers()],
             'terms' => ['accepted'],
         ], LoginMobile::messages() + ['business_name.regex' => __('platform.name_needs_latin')]);
 

@@ -31,8 +31,9 @@ return new class extends Migration
 
         Schema::create('platform_plans', function (Blueprint $table) {
             $table->id();
+            $table->publicId();
             $table->string('code', 32)->unique();
-            $table->string('name_bn', 80);
+            $table->string('name_bn', 80)->nullable();
             $table->string('name_en', 80);
             $table->string('for_bn', 160)->nullable();
             $table->decimal('monthly_price', 14, 2);
@@ -63,6 +64,7 @@ return new class extends Migration
 
         Schema::create('platform_requests', function (Blueprint $table) {
             $table->id();
+            $table->publicId();
             $table->string('source', 16);                           // request · signup
             $table->string('status', 16)->default('pending')->index(); // pending · approved · rejected
             $table->string('business_name', 160);
@@ -83,6 +85,7 @@ return new class extends Migration
 
         Schema::create('platform_events', function (Blueprint $table) {
             $table->id();
+            $table->publicId();
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('company_id')->nullable()->constrained('companies')->nullOnDelete();
             $table->string('action', 40);

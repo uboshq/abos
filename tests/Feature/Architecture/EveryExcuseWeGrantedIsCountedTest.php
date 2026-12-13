@@ -627,7 +627,11 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⭐ ৬৬৩ → ৬৬৪ (+১) — EveryNewPaperFormCarriesItsBranchTest::EXCLUDED `pos.display.push`: কাউন্টার নিজের বিলের অবস্থা ক্রেতার
     //   ডিসপ্লের জন্য ১৫ মিনিটের ক্যাশে রাখে ([[CustomerDisplayController::push()]], শাদা-তালিকা [[CustomerDisplayState]]); কাগজ নয়, টাকা নয়,
     //   ডাটাবেজে কিছু লেখে না — শাখা কেবল ক্যাশের চাবিতে। coordinator OK 13 Dec 2026 (owner delegation 28 Nov; ক্রেতার ডিসপ্লে owner OK 12 Dec)
-    private const CEILING = 664;
+    // ⭐ ৬৬৪ → ৬৬৮ (+৪) — প্ল্যাটফর্ম ব্যবস্থাপনা, ধাপ ক (মালিকের সিদ্ধান্ত ১৩ ডিসেম্বর ২০২৬: *"গ্রাহক অনুরোধ করবে, নিজে নিবন্ধন করবে"*):
+    //   +৩ EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD — platform.signup, platform.signup.store, platform.request.store (লগইনের আগে নিবন্ধন
+    //   আর অনুরোধ; throttle ৫/ঘণ্টা, ফাঁদ-ঘর, ABOS_PLATFORM বন্ধে ৪০৪); +১ EveryChangeableRowRemembersWhoChangedItTest::EXEMPT — PlatformEvent
+    //   (প্ল্যাটফর্মের নিজের একবার-লেখা খাতা)। coordinator OK 13 Dec 2026 (owner delegation 28 Nov; plan owner OK 13 Dec)
+    private const CEILING = 668;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

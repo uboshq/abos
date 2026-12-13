@@ -9,11 +9,11 @@ use App\Core\Platform\Models\PlatformPlan;
 use App\Core\Platform\Models\PlatformRequest;
 use App\Core\Platform\PlatformDesk;
 use App\Core\Support\LoginMobile;
+use App\Core\Support\PerPage;
 use App\Models\Branch;
 use App\Models\Company;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -28,7 +28,8 @@ final class PlatformCompanyController extends PlatformController
     {
         $this->authorizePlatform('view');
 
-        $companies = Company::query()->with('platformPlan')->orderByRaw("platform_status = 'vendor' desc")->orderBy('name_en')->get();
+        $companies = Company::query()->with('platformPlan')->orderByRaw("platform_status = 'vendor' desc")->orderBy('name_en')->orderBy('id')
+            ->paginate(PerPage::of())->withQueryString();
         $people = DB::table('company_user')->where('is_active', true)->selectRaw('company_id, count(*) as n')->groupBy('company_id')->pluck('n', 'company_id');
         $branches = Branch::query()->withoutGlobalScopes()->selectRaw('company_id, count(*) as n')->groupBy('company_id')->pluck('n', 'company_id');
 
@@ -37,8 +38,9 @@ final class PlatformCompanyController extends PlatformController
             'people' => $people,
             'branches' => $branches,
             'requests' => PlatformRequest::query()->with('plan')->where('status', 'pending')->latest()->get(),
-            'counts' => $companies->countBy('platform_status'),
-            'monthly' => $this->monthly($companies),
+            // ⓘ গোনা আর মাসিক আয় গোটা টেবিলের — এই পাতার নয়
+            'counts' => Company::query()->selectRaw('platform_status, count(*) as n')->groupBy('platform_status')->pluck('n', 'platform_status'),
+            'monthly' => $this->monthly(),
         ]);
     }
 
@@ -117,19 +119,15 @@ final class PlatformCompanyController extends PlatformController
         return back()->with('saved', __('platform.limits_saved'));
     }
 
-    /**
-     * ⓘ মাসিক আয় — চালু কোম্পানির প্ল্যানের দাম যোগ; টাকা স্ট্রিং-এ (bcadd), float নয়।
-     *
-     * @param  Collection<int, Company>  $companies
-     */
-    private function monthly($companies): string
+    /** ⓘ মাসিক আয় — চালু কোম্পানি প্ল্যান ধরে গুনে × প্ল্যানের দাম; টাকা স্ট্রিং-এ (bcmul/bcadd), float নয় */
+    private function monthly(): string
     {
-        $sum = '0.00';
+        $active = Company::query()->where('platform_status', 'active')->whereNotNull('platform_plan_id')
+            ->selectRaw('platform_plan_id, count(*) as n')->groupBy('platform_plan_id')->pluck('n', 'platform_plan_id');
 
-        foreach ($companies as $company) {
-            if ($company->platform_status === 'active' && $company->platformPlan !== null) {
-                $sum = bcadd($sum, (string) $company->platformPlan->monthly_price, 2);
-            }
+        $sum = '0.00';
+        foreach (PlatformPlan::query()->whereKey($active->keys()->all())->pluck('monthly_price', 'id') as $id => $price) {
+            $sum = bcadd($sum, bcmul((string) $price, (string) $active[$id], 2), 2);
         }
 
         return $sum;

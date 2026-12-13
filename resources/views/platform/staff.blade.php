@@ -37,6 +37,7 @@
                 @endforeach
                 </tbody>
             </table></div>
+            <x-ui.pager :rows="$staff" />
 
             @can('platform.staff')
                 <form method="POST" action="{{ route('platform.staff.store') }}" class="mt-4 grid gap-2 sm:grid-cols-4" data-platform-staff-new>
