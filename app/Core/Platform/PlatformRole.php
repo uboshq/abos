@@ -38,6 +38,7 @@ final class PlatformRole
         'lifecycle' => [self::OWNER, self::BILLING],     // স্থগিত, আবার চালু, বন্ধ
         'shape' => [self::OWNER, self::SUPPORT],         // মডিউল, সীমা, সম্পাদনা
         'plans' => [self::OWNER, self::BILLING],         // প্ল্যান ও দাম
+        'catalog' => [self::OWNER, self::SUPPORT],       // ⭐ রেডিমেড ক্যাটালগ রাখা ও প্রকাশ (১৩ ডিসেম্বর ২০২৬)
         'staff' => [self::OWNER],                        // কর্মী যোগ ও ভূমিকা
     ];
 

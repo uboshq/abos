@@ -3,23 +3,27 @@
 declare(strict_types=1);
 
 use App\Modules\Inventory\Http\Controllers\BatchController;
+use App\Modules\Inventory\Http\Controllers\CatalogController;
 use App\Modules\Inventory\Http\Controllers\LabelController;
+use App\Modules\Inventory\Http\Controllers\OpeningCorrectionController;
+use App\Modules\Inventory\Http\Controllers\OpeningPrincipalController;
 use App\Modules\Inventory\Http\Controllers\OpeningStockController;
-use App\Modules\Inventory\Http\Controllers\StrandedStockController;
 use App\Modules\Inventory\Http\Controllers\ProductController;
 use App\Modules\Inventory\Http\Controllers\ProductVariantController;
-use App\Modules\Inventory\Http\Controllers\StockAnalysisController;
 use App\Modules\Inventory\Http\Controllers\QualityInspectionController;
 use App\Modules\Inventory\Http\Controllers\SerialNumberController;
-use App\Modules\Inventory\Http\Controllers\StockCountController;
+use App\Modules\Inventory\Http\Controllers\StockAnalysisController;
 use App\Modules\Inventory\Http\Controllers\StockController;
+use App\Modules\Inventory\Http\Controllers\StockCountController;
 use App\Modules\Inventory\Http\Controllers\StockOverviewController;
 use App\Modules\Inventory\Http\Controllers\StockPlacementController;
 use App\Modules\Inventory\Http\Controllers\StockPrintController;
 use App\Modules\Inventory\Http\Controllers\StockReportController;
 use App\Modules\Inventory\Http\Controllers\StockTransferController;
 use App\Modules\Inventory\Http\Controllers\StorageLocationController;
+use App\Modules\Inventory\Http\Controllers\StrandedStockController;
 use App\Modules\Inventory\Http\Controllers\WarehouseController;
+use App\Modules\Inventory\Models\Product;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -47,6 +51,11 @@ Route::middleware('auth')->prefix('inventory')->group(function () {
         Route::get('/', [ProductController::class, 'index'])->name('index');
         Route::get('/create', [ProductController::class, 'create'])->name('create');
         Route::post('/', [ProductController::class, 'store'])->name('store');
+
+        // ⭐ রেডিমেড ক্যাটালগ থেকে আনা (মালিক, 13 Dec 2026; [[CatalogController]]) — চাবি পণ্য তৈরির
+        Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog.index');
+        Route::get('/catalog/preview', [CatalogController::class, 'preview'])->name('catalog.preview');
+        Route::post('/catalog', [CatalogController::class, 'store'])->middleware('throttle:20,1')->name('catalog.store');
         Route::get('/{product}', [ProductController::class, 'show'])->whereNumber('product')->name('show');
         Route::get('/{product}/edit', [ProductController::class, 'edit'])->whereNumber('product')->name('edit');
         Route::put('/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('update');
@@ -57,7 +66,7 @@ Route::middleware('auth')->prefix('inventory')->group(function () {
         Route::get('/{product}/colours', [ProductVariantController::class, 'colours'])->whereNumber('product')
             ->middleware('can:view,product')->name('colours');
         Route::post('/{product}/colours', [ProductVariantController::class, 'addColour'])->whereNumber('product')
-            ->middleware(['can:create,'.\App\Modules\Inventory\Models\Product::class, 'throttle:60,1'])->name('colours.store');
+            ->middleware(['can:create,'.Product::class, 'throttle:60,1'])->name('colours.store');
         Route::get('/{product}/photos', [ProductVariantController::class, 'photos'])->whereNumber('product')
             ->middleware('can:view,product')->name('photos');
         Route::post('/{product}/photos', [ProductVariantController::class, 'addPhoto'])->whereNumber('product')
@@ -149,13 +158,13 @@ Route::middleware('auth')->prefix('inventory')->group(function () {
         Route::post('/opening/cart', [OpeningStockController::class, 'storeMany'])->name('opening.cart');
 
         // ⭐ আগে বসানো খোলা মজুদে প্রিন্সিপাল বসানো — মালিক, ৬ অক্টোবর ২০২৬ ([[OpeningPrincipalController]])
-        Route::get('/opening/principal', [\App\Modules\Inventory\Http\Controllers\OpeningPrincipalController::class, 'index'])->name('opening.principal');
-        Route::post('/opening/principal', [\App\Modules\Inventory\Http\Controllers\OpeningPrincipalController::class, 'update'])->name('opening.principal.update');
+        Route::get('/opening/principal', [OpeningPrincipalController::class, 'index'])->name('opening.principal');
+        Route::post('/opening/principal', [OpeningPrincipalController::class, 'update'])->name('opening.principal.update');
 
         // ⭐ খোলা মজুদের সারি সংশোধন ও মুছে ফেলা — মালিক, ৬ অক্টোবর ২০২৬ ([[OpeningCorrectionController]])
-        Route::get('/opening/{movement}/edit', [\App\Modules\Inventory\Http\Controllers\OpeningCorrectionController::class, 'edit'])->whereNumber('movement')->name('opening.edit');
-        Route::put('/opening/{movement}', [\App\Modules\Inventory\Http\Controllers\OpeningCorrectionController::class, 'update'])->whereNumber('movement')->name('opening.update');
-        Route::delete('/opening/{movement}', [\App\Modules\Inventory\Http\Controllers\OpeningCorrectionController::class, 'destroy'])->whereNumber('movement')->name('opening.destroy');
+        Route::get('/opening/{movement}/edit', [OpeningCorrectionController::class, 'edit'])->whereNumber('movement')->name('opening.edit');
+        Route::put('/opening/{movement}', [OpeningCorrectionController::class, 'update'])->whereNumber('movement')->name('opening.update');
+        Route::delete('/opening/{movement}', [OpeningCorrectionController::class, 'destroy'])->whereNumber('movement')->name('opening.destroy');
 
         /*
          * লট বসানো — মাল আনা নয়, নাম বসানো।

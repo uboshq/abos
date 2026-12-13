@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Inventory\Http\Controllers;
+
+use App\Core\Platform\Catalog\CatalogBrand;
+use App\Core\Platform\Catalog\CatalogCategory;
+use App\Core\Platform\Catalog\CatalogModel;
+use App\Core\Services\MenuBuilder;
+use App\Core\Support\PerPage;
+use App\Http\Controllers\Controller;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Services\CatalogCopy;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/**
+ * ⭐ "ক্যাটালগ থেকে আনুন" — মালিক, ১৩ ডিসেম্বর ২০২৬ (নমুনা পর্দা ১ ও ২ ওকে)।
+ *
+ * ⓘ তিন ধাপ: বাছা (ব্র্যান্ড/ক্যাটাগরি ধরে ছাঁকা, টিক) → আনার আগে দেখা (কত ব্র্যান্ড, কত বিক্রির পণ্য, দামের পছন্দ) → আনা।
+ * ⓘ চাবি পণ্য তৈরির নিজের চাবি (`create` — [[ProductPolicy]]); দোকান কেবল প্রকাশিত মডেল দেখে ([[CatalogModel::scopePublished()]])।
+ */
+final class CatalogController extends Controller
+{
+    public function __construct(
+        private readonly CatalogCopy $copy,
+        private readonly MenuBuilder $menu,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $this->authorize('create', Product::class);
+
+        $data = $request->validate([
+            'brand' => ['nullable', 'array', 'max:60'],
+            'brand.*' => ['integer'],
+            'category' => ['nullable', 'array', 'max:60'],
+            'category.*' => ['integer'],
+            'q' => ['nullable', 'string', 'max:80'],
+        ]);
+        $brands = array_map('intval', $data['brand'] ?? []);
+        $categories = array_map('intval', $data['category'] ?? []);
+        $q = trim((string) ($data['q'] ?? ''));
+
+        $models = CatalogModel::query()->published()
+            ->with(['brand', 'category', 'versions.colours'])
+            ->when($brands !== [], fn ($w) => $w->whereIn('brand_id', $brands))
+            ->when($categories !== [], fn ($w) => $w->whereIn('category_id', $categories))
+            ->when($q !== '', fn ($w) => $w->where('name', 'like', '%'.addcslashes($q, '%_\\').'%'))
+            ->orderBy('brand_id')->orderBy('name')
+            ->paginate(PerPage::of())->withQueryString();
+
+        $here = [];
+        foreach ($models as $model) {
+            $here[$model->id] = $model->versions->contains(fn ($v) => $this->copy->existing($model, $v) !== null);
+        }
+
+        return view('inventory::catalog.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'models' => $models,
+            'here' => $here,
+            'brandList' => CatalogBrand::query()->whereHas('models', fn ($w) => $w->published())->orderBy('sort')->orderBy('name')->get(),
+            'categoryList' => CatalogCategory::query()->whereHas('models', fn ($w) => $w->published())->orderBy('sort')->get(),
+            'brands' => $brands,
+            'categories' => $categories,
+            'q' => $q,
+        ]);
+    }
+
+    public function preview(Request $request): View|RedirectResponse
+    {
+        $this->authorize('create', Product::class);
+
+        $picked = $this->copy->picked($this->ids($request));
+        if ($picked->isEmpty()) {
+            return redirect()->route('inventory.product.catalog.index')->withErrors(['models' => __('inventory::catalog.pick_some')]);
+        }
+
+        return view('inventory::catalog.preview', [
+            'menu' => $this->menu->forUser($request->user()),
+            'models' => $picked,
+            'sum' => $this->copy->preview($picked),
+            'copy' => $this->copy,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $this->authorize('create', Product::class);
+
+        $data = $request->validate(['price' => ['required', 'in:mrp,blank']]);
+        $picked = $this->copy->picked($this->ids($request));
+        if ($picked->isEmpty()) {
+            return redirect()->route('inventory.product.catalog.index')->withErrors(['models' => __('inventory::catalog.pick_some')]);
+        }
+
+        $done = $this->copy->bring($picked, $data['price'] === 'mrp');
+
+        return redirect()->route('inventory.product.index')->with('saved', __('inventory::catalog.brought', [
+            'items' => $done['items'], 'products' => $done['products'], 'already' => $done['already'],
+        ]));
+    }
+
+    /** @return list<int> */
+    private function ids(Request $request): array
+    {
+        $data = $request->validate(['models' => ['required', 'array', 'max:'.CatalogCopy::MAX_MODELS], 'models.*' => ['integer']]);
+
+        return array_values(array_unique(array_map('intval', $data['models'])));
+    }
+}

@@ -32,7 +32,7 @@ return [
     'roles' => ['owner' => 'Platform owner', 'support' => 'Support', 'billing' => 'Billing', 'viewer' => 'Read-only'],
     'abilities' => [
         'view' => 'See everything', 'open' => 'Open / approve companies', 'lifecycle' => 'Suspend / resume / close',
-        'shape' => 'Change modules and limits', 'plans' => 'Plans and prices', 'staff' => 'Add staff / roles',
+        'shape' => 'Change modules and limits', 'plans' => 'Plans and prices', 'staff' => 'Add staff / roles', 'catalog' => 'Keep and publish the ready catalog',
     ],
     'approve' => 'Approve', 'reject' => 'Return', 'reject_reason' => 'Reason for returning',
     'start_trial' => 'Start on trial', 'start_active' => 'Start active', 'start' => 'Start',
@@ -81,4 +81,17 @@ return [
     'raise_go' => 'Send request', 'raise_sent' => 'Request received — we will get back to you soon.', 'raise_waiting' => 'Your request sent :when is waiting.',
     'raise_close' => 'Close',
     'password_hint' => 'At least 12 characters, with both letters and numbers.',
+    // ⭐ Ready-made catalog — owner, 13 Dec 2026
+    'catalog' => 'Ready catalog', 'catalog_note' => 'Shops copy from here into their own products in one click. Only published models are shown to shops; changes never reach products a shop already has.',
+    'catalog_brands' => 'Brands', 'catalog_models' => 'Models', 'catalog_items' => 'Sale items (version × colour)', 'catalog_drafts' => 'Drafts — waiting to publish',
+    'catalog_shops' => 'Shops using it', 'catalog_new_model' => 'New model', 'catalog_edit' => 'Edit',
+    'catalog_col_model' => 'Model', 'catalog_col_versions' => 'Versions · colours', 'catalog_col_mrp' => 'Market price', 'catalog_col_state' => 'State', 'catalog_col_shops' => 'Shops',
+    'catalog_draft' => 'Draft', 'catalog_published' => 'Published', 'catalog_publish' => 'Publish', 'catalog_all' => 'All',
+    'catalog_brand' => 'Brand', 'catalog_category' => 'Category', 'catalog_name' => 'Model name', 'catalog_track_serial' => 'Track IMEI / serial',
+    'catalog_versions' => 'Versions — one per line', 'catalog_versions_hint' => 'name | market price | colour, colour — e.g. 6/128 | 21999 | Black, Blue=#3b6fd8. Leave empty when there are no versions (the model is one product).',
+    'catalog_saved' => 'Model saved.', 'catalog_published_ok' => 'Published — shops can see it now.',
+    'catalog_model_taken' => 'This brand already has a model with this name.', 'catalog_brand_needed' => 'Enter the brand.',
+    'catalog_mrp_bad' => 'Line :line: the market price must be a number (e.g. 21999).', 'catalog_version_twice' => 'Line :line: the same version twice.',
+    'catalog_swatch_bad' => 'Line :line: colour code must be #rrggbb (e.g. =#3b6fd8).', 'catalog_too_many_colours' => 'Line :line: at most :max colours.',
+    'catalog_too_many_versions' => 'At most :max versions.', 'catalog_search' => 'Search models', 'catalog_colour_count' => ':count colours', 'catalog_filter' => 'Filter',
 ];

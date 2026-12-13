@@ -224,6 +224,12 @@
                 view>
         <x-slot:actions>
             @can('create', \App\Modules\Inventory\Models\Product::class)
+                    {{-- ⭐ রেডিমেড ক্যাটালগ (মালিক, ১৩ ডিসেম্বর ২০২৬) — প্ল্যাটফর্মে প্রকাশিত মডেল থাকলেই বোতাম --}}
+                    @if (\App\Core\Platform\Catalog\CatalogModel::query()->published()->exists())
+                        <x-ui.button tone="secondary" icon="download" :href="route('inventory.product.catalog.index')" data-from-catalog>
+                            {{ __('inventory::catalog.title') }}
+                        </x-ui.button>
+                    @endif
                     <x-ui.button tone="primary" icon="plus" :href="route('inventory.product.create')">
                         {{ __('inventory::action.new_product') }}
                     </x-ui.button>
