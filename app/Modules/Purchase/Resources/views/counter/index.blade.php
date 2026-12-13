@@ -18,7 +18,10 @@
     $fromPo = Route::has('purchase.order.index') ? route('purchase.order.index') : null;
     $labels = Route::has('inventory.label.index') ? route('inventory.label.index') : null;
     $canEdit = auth()->user()?->can('create', Product::class) ?? false;
-    $supplierInfo = $suppliers->mapWithKeys(fn ($s) => [(string) $s->id => ['phone' => (string) ($s->phone ?? ''), 'code' => (string) $s->code, 'short' => mb_substr((string) $s->name(), 0, 2)]]);
+    // ⓘ সাপ্লায়ারের বাক্সে দুই লাইন — নাম, তারপর মোবাইল · ছোট ঠিকানা (মালিক, ১৩ ডিসেম্বর ২০২৬ রাত)
+    $supplierInfo = $suppliers->mapWithKeys(fn ($s) => [(string) $s->id => ['phone' => (string) ($s->phone ?? ''), 'code' => (string) $s->code,
+        'short' => mb_substr((string) $s->name(), 0, 2), 'place' => \Illuminate\Support\Str::limit(trim((string) ($s->address() ?? '')), 40)]]);
+    $newSupplier = Route::has('supplier.create') && (auth()->user()?->can('supplier.create') ?? false) ? route('supplier.create') : null;
     $id = '__ID__';
 @endphp
 
@@ -60,14 +63,9 @@
          @keydown.window.f12.prevent="go()"
          @keydown.window.escape="clearAll()">
 
-        <div class="pc-ph">
-            <h1 data-page-title>{{ $t('title') }}</h1>
-            <span class="pc-tag pc-t-a" role="status" x-text="savedAt ? @js($t('draft_saved', ['time' => '__T__'])).replace('__T__', savedAt) : @js($t('draft_here'))">{{ $t('draft_here') }}</span>
-            <span class="pc-sp"></span>
-            @if ($fromPo)
-                <a class="pc-btn" href="{{ $fromPo }}">{{ $t('from_po') }} <kbd class="pc-kbd">F7</kbd></a>
-            @endif
-        </div>
+        {{-- ⭐ মাথার সারি নেই — মালিক, ১৩ ডিসেম্বর ২০২৬ রাত: "ক্রয় কাউন্টার" লেখা আর "PO থেকে আনুন" উপরে থাকবে না; পাতার নাম বাঁয়ের মেনুতে জ্বলে,
+             PO এখন সাপ্লায়ারের সারিতে, খসড়ার খবর নিচের চাবির সারিতে। ডানের মোট বিলের কলাম তাই একদম মাথা থেকে শুরু হয়। --}}
+        <h1 class="sr-only" data-page-title>{{ $t('title') }}</h1>
 
         @if ($done)
             <div class="pc-done" role="status">
@@ -115,48 +113,52 @@
             </template>
 
             <div class="pc-lcol">
+                {{-- ⭐ সাপ্লায়ারের সারি — মালিক, ১৩ ডিসেম্বর ২০২৬ রাত (নমুনা `ক্রয়-কাউন্টার-উপরের-সারি-নমুনা-১৩-ডিসেম্বর.html`, "ঠিক আছে"):
+                     সরাসরি ক্রয়ের কাউন্টারের মতো বাঁয়ে রঙিন সাপ্লায়ারের বাক্স — শুধু নাম, নিচে মোবাইল · ছোট ঠিকানা; তারপর কেবল
+                     বিলের তারিখ, বিল নম্বর, গুদাম আর "PO থেকে আনুন"। ⓘ চালান নম্বর আর মাল আসার দিন ঐচ্ছিক ([[DirectPurchaseRules]]) —
+                     ঘর নেই, তবে খসড়ায় থাকা মান লুকানো ঘরে যায়, হারায় না। --}}
                 <section class="pc-card pc-suphead">
-                    <div>
-                        <label for="pc-supplier">{{ $t('supplier') }}</label>
-                        <div class="pc-v">
-                            <span class="pc-sav" aria-hidden="true" x-text="(@js($supplierInfo)[supplierId] || {}).short || '—'"></span>
+                    <div class="pc-sbox">
+                        <x-ui.licon name="search" :size="18" class="pc-sq" />
+                        <div class="pc-sname">
+                            <label class="sr-only" for="pc-supplier">{{ $t('supplier') }}</label>
                             <select id="pc-supplier" name="supplier_id" x-model="supplierId" required>
-                                <option value="">{{ $t('pick_supplier') }}</option>
+                                <option value="">{{ $t('find_supplier') }}</option>
                                 @foreach ($suppliers as $s)
-                                    <option value="{{ $s->id }}">{{ $s->name() }} · {{ $s->code }}</option>
+                                    <option value="{{ $s->id }}">{{ $s->name() }}</option>
                                 @endforeach
                             </select>
+                            <small class="pc-num" x-show="supplierId"
+                                   x-text="[(@js($supplierInfo)[supplierId] || {}).phone, (@js($supplierInfo)[supplierId] || {}).place].filter(Boolean).join(' · ')"></small>
                         </div>
-                        <div class="pc-s pc-num" x-show="(@js($supplierInfo)[supplierId] || {}).phone"
-                             x-text="@js($t('supplier_phone')) + ' ' + (@js($supplierInfo)[supplierId] || {}).phone"></div>
+                        @if ($newSupplier)
+                            <a class="pc-sadd" href="{{ $newSupplier }}" target="_blank" rel="noopener" aria-label="{{ $t('new_supplier') }}" title="{{ $t('new_supplier') }}">+</a>
+                        @endif
+                    </div>
+                    <div>
+                        <label for="pc-date">{{ $t('bill_date') }}</label>
+                        {{-- ⓘ ABOS-এর নিজের তারিখের ঘর (দিন-মাস-বছর), ব্রাউজারের নয় — [[DatesAndNegativesReadTheSameEverywhereTest]] --}}
+                        <x-ui.date dense id="pc-date" name="trx_date" bind-iso="trxDate" bind-model="trxDate" title="{{ $t('bill_date') }}" class="pc-num" />
                     </div>
                     <div>
                         <label for="pc-bill">{{ $t('supplier_bill') }}</label>
                         <input id="pc-bill" name="supplier_bill_no" x-model="supplierBillNo" maxlength="64" autocomplete="off" class="pc-num">
-                        <div class="pc-pair" style="margin-top: 4px">
-                            <label class="sr-only" for="pc-date">{{ $t('bill_date') }}</label>
-                            {{-- ⓘ ABOS-এর নিজের তারিখের ঘর (দিন-মাস-বছর), ব্রাউজারের নয় — [[DatesAndNegativesReadTheSameEverywhereTest]] --}}
-                            <x-ui.date dense id="pc-date" name="trx_date" bind-iso="trxDate" bind-model="trxDate" title="{{ $t('bill_date') }}" class="pc-num" />
-                        </div>
                     </div>
                     <div>
-                        <label for="pc-challan">{{ $t('challan') }}</label>
-                        <input id="pc-challan" name="supplier_challan_no" x-model="supplierChallanNo" maxlength="64" autocomplete="off" class="pc-num">
-                        <div class="pc-pair" style="margin-top: 4px">
-                            <label class="sr-only" for="pc-recv">{{ $t('challan_date') }}</label>
-                            {{-- ⓘ ABOS-এর নিজের তারিখের ঘর (দিন-মাস-বছর), ব্রাউজারের নয় — [[DatesAndNegativesReadTheSameEverywhereTest]] --}}
-                            <x-ui.date dense id="pc-recv" name="received_on" bind-iso="receivedOn" bind-model="receivedOn" title="{{ $t('challan_date') }}" class="pc-num" />
-                        </div>
-                    </div>
-                    <div>
-                        <label for="pc-wh">{{ $t('warehouse') }}</label>
+                        <label for="pc-wh">{{ $t('warehouse_short') }}</label>
                         <select id="pc-wh" name="warehouse_id" x-model="warehouseId">
                             @foreach ($warehouses as $w)
                                 <option value="{{ $w->id }}">{{ $w->name() }}</option>
                             @endforeach
                         </select>
-                        <div class="pc-s">{{ $t('unloading') }} · {{ $t('unload_supplier') }}</div>
                     </div>
+                    @if ($fromPo)
+                        <div class="pc-pocell">
+                            <a class="pc-btn pc-po" href="{{ $fromPo }}">{{ $t('from_po') }} <kbd class="pc-kbd">F7</kbd></a>
+                        </div>
+                    @endif
+                    <input type="hidden" name="supplier_challan_no" :value="supplierChallanNo">
+                    <input type="hidden" name="received_on" :value="receivedOn" :disabled="!receivedOn">
                 </section>
 
                 <div>
@@ -281,34 +283,34 @@
                 </section>
             </div>
 
+            {{-- ⭐ ডানের কলাম — সরাসরি ক্রয়ের কাউন্টারের মতো (মালিকের স্ক্রিনশট, ১৩ ডিসেম্বর ২০২৬ রাত): মাথায় মোট বিল, নিচে বিলের হিসাব,
+                 তারপর মাল আনার খরচ, পরিশোধ; "নিশ্চিত করার আগে" একদম নিচে, নিশ্চিত বোতামের ঠিক উপরে। --}}
             <div class="pc-rcol">
-                <section class="pc-card pc-ready" aria-live="polite">
-                    <h2>{{ $t('ready') }}</h2>
-                    <ul>
-                        <template x-for="c in checks" :key="c.text">
-                            <li>
-                                <span :class="c.ok === true ? 'is-ok' : (c.ok === false ? 'is-no' : 'is-warn')" aria-hidden="true"
-                                      x-text="c.ok === true ? '✓' : (c.ok === false ? '✗' : '!')"></span>
-                                <template x-if="c.pieces">
-                                    <button type="button" class="pc-lnk" x-text="c.text" @click="openPiecesByKey(c.key)"></button>
-                                </template>
-                                <template x-if="!c.pieces"><span x-text="c.text"></span></template>
-                            </li>
-                        </template>
-                    </ul>
+                <section class="pc-card pc-total pc-num">
+                    <div class="pc-th"><span>{{ $t('bill_total') }}</span><b x-text="money(payable)"></b></div>
+                    <div class="pc-tb">
+                        <div class="pc-tl"><span x-text="@js($t('count', ['lines' => '__L__', 'pieces' => '__P__'])).replace('__L__', lines.length).replace('__P__', pieces)"></span></div>
+                        <div class="pc-tl"><span>{{ $t('subtotal') }}</span><b x-text="money(goods)"></b></div>
+                        <div class="pc-tl is-disc"><label for="pc-disc">{{ $t('bill_discount') }}</label><input id="pc-disc" name="bill_discount" inputmode="decimal" x-model="discount"></div>
+                        <div class="pc-tl is-pay"><span>{{ $t('total_payable') }}</span><b x-text="money(payable)"></b></div>
+                        <div class="pc-tl is-paid"><span>{{ $t('paid_this') }}</span><b x-text="paying > 0 ? money(paying) : '—'"></b></div>
+                        <div class="pc-tl is-left"><span>{{ $t('bill_left') }}</span><b x-text="money(owed)"></b></div>
+                    </div>
+                </section>
+
+                <section class="pc-card pc-cost pc-num">
+                    <h2>{{ $t('cost_title') }} <small>{{ $t('cost_note') }}</small></h2>
+                    <div class="pc-cl is-fare">
+                        <label for="pc-fare">{{ $t('transport') }}<small>{{ $t('transport_tag') }}</small></label>
+                        <input id="pc-fare" name="transport_cost" inputmode="decimal" x-model="transport">
+                    </div>
+                    <div class="pc-cl is-carrier" x-show="hasTransport()">
+                        <label for="pc-carrier">{{ $t('carrier') }}</label>
+                        <input id="pc-carrier" name="carrier_name" maxlength="120" :required="hasTransport()">
+                    </div>
                 </section>
 
                 <section class="pc-card pc-money">
-                    <div class="pc-sum pc-num">
-                        <div><span class="pc-sm" x-text="@js($t('count', ['lines' => '__L__', 'pieces' => '__P__'])).replace('__L__', lines.length).replace('__P__', pieces)"></span></div>
-                        <div><span>{{ $t('goods') }}</span><b x-text="money(goods)"></b></div>
-                        <div><label for="pc-disc">{{ $t('discount') }}</label><input id="pc-disc" name="bill_discount" inputmode="decimal" x-model="discount"></div>
-                        <div><label for="pc-fare">{{ $t('transport') }} <span class="pc-tag pc-t-b">{{ $t('transport_tag') }}</span></label>
-                            <input id="pc-fare" name="transport_cost" inputmode="decimal" x-model="transport"></div>
-                        <div x-show="hasTransport()"><label for="pc-carrier">{{ $t('carrier') }}</label>
-                            <input id="pc-carrier" name="carrier_name" maxlength="120" :required="hasTransport()"></div>
-                    </div>
-                    <div class="pc-big pc-num"><span>{{ $t('payable') }}</span><b x-text="money(payable)"></b></div>
                     <div class="pc-payseg" role="group" aria-label="{{ $t('payable') }}">
                         <button type="button" :aria-pressed="payMode === 'cash'" @click="payMode = 'cash'">{{ $t('pay_cash') }}</button>
                         <button type="button" :aria-pressed="payMode === 'part'" @click="payMode = 'part'">{{ $t('pay_part') }}</button>
@@ -332,11 +334,27 @@
                             </select></div>
                         <input type="hidden" :name="paying > 0 ? 'deposits[0][amount]' : ''" :value="(paying / 100).toFixed(2)">
                     </div>
-                    <div class="pc-sum pc-num"><div><span class="pc-sm">{{ $t('owed') }}</span><b x-text="money(owed)"></b></div></div>
-                    <button type="submit" class="pc-go" x-ref="go" data-overview-trigger :disabled="!ready || busy">
-                        <span>{{ $t('go') }}</span><kbd>F12</kbd>
-                    </button>
                 </section>
+
+                <section class="pc-card pc-ready" aria-live="polite">
+                    <h2>{{ $t('ready') }}</h2>
+                    <ul>
+                        <template x-for="c in checks" :key="c.text">
+                            <li>
+                                <span :class="c.ok === true ? 'is-ok' : (c.ok === false ? 'is-no' : 'is-warn')" aria-hidden="true"
+                                      x-text="c.ok === true ? '✓' : (c.ok === false ? '✗' : '!')"></span>
+                                <template x-if="c.pieces">
+                                    <button type="button" class="pc-lnk" x-text="c.text" @click="openPiecesByKey(c.key)"></button>
+                                </template>
+                                <template x-if="!c.pieces"><span x-text="c.text"></span></template>
+                            </li>
+                        </template>
+                    </ul>
+                </section>
+
+                <button type="submit" class="pc-go" x-ref="go" data-overview-trigger :disabled="!ready || busy">
+                    <span>{{ $t('go') }}</span><kbd>F12</kbd>
+                </button>
             </div>
         </form>
 
@@ -352,6 +370,7 @@
             <button type="button" class="pc-kb" @click="save()"><span>{{ $t('k_draft') }}</span><kbd>F9</kbd></button>
             <button type="button" class="pc-kb" @click="current && openPhotos(current)" :disabled="!current"><span>{{ $t('k_photos') }}</span><kbd>F10</kbd></button>
             <span class="pc-sp"></span>
+            <span class="pc-tag pc-t-a" role="status" x-text="savedAt ? @js($t('draft_saved', ['time' => '__T__'])).replace('__T__', savedAt) : @js($t('draft_here'))">{{ $t('draft_here') }}</span>
             <button type="button" class="pc-kb is-esc" @click="clearAll()"><span>{{ $t('k_cancel') }}</span><kbd>Esc</kbd></button>
             <button type="button" class="pc-kb is-ok" @click="go()" :disabled="!ready || busy"><span>{{ $t('k_go') }}</span><kbd>F12</kbd></button>
         </div>
