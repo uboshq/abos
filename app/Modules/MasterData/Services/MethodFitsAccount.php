@@ -58,6 +58,8 @@ final class MethodFitsAccount
             'mfs' => $account->isMfs(),
             // ⛔ ব্যাংক মানে ব্যাংক — MFS নয় ([[Account::isBank]])
             'bank' => $account->isBank(),
+            // ⓘ কার্ড মেশিন ব্যাংকের — settlement ব্যাংক হিসাবে নামে (13 Dec 2026)
+            'card' => $account->isBank(),
             // ⚠️ বদ্ধ তালিকার বাইরের ধরন — নিঃশব্দে ছাড় নয়
             default => false,
         };

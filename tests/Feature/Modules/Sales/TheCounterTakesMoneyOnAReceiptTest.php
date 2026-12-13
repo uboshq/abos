@@ -141,14 +141,17 @@ final class TheCounterTakesMoneyOnAReceiptTest extends TestCase
         $byBkash = $receipts->firstWhere('instrument_no', 'TRX-CTR-1');
         $this->assertNotNull($byBkash, '⛔ বিকাশের ভাগের রসিদে TrxID নেই।');
         $this->assertSame(0, bccomp((string) $byBkash->amount, '2000', 4));
-        $this->assertTrue($this->debits($byBkash, $bkash->id, '2000'), '⛔ বিকাশের রসিদ বিকাশের খাতে ডেবিট নয়।');
+        // ⭐ মালিকের বিকল্প খ (13 Dec 2026): MFS-এর টাকা আগে পদ্ধতির clearing খাতে — settlement-এর সইয়ে তবেই বিকাশের খাতে ([[CardClearing]])
+        $clearing = Account::query()->where('code', StandardChart::CARD_MFS_CLEARING.'-'.$method->id)->firstOrFail();
+        $this->assertTrue($this->debits($byBkash, (int) $clearing->id, '2000'), '⛔ বিকাশের রসিদ বিকাশের clearing খাতে ডেবিট নয়।');
 
         $byCash = $receipts->first(fn (Voucher $v) => $v->id !== $byBkash->id);
         $this->assertSame(0, bccomp((string) $byCash->amount, '300', 4));
         $this->assertTrue($this->debits($byCash, (int) $this->till()->id, '300'), '⛔ নগদের রসিদ টিলে ডেবিট নয়।');
         $this->assertSame('cash', $byCash->instrument);
 
-        $this->assertSame(0, bccomp($bkash->fresh()->balanceOn(), '2000', 4));
+        $this->assertSame(0, bccomp($clearing->fresh()->balanceOn(), '2000', 4));
+        $this->assertSame(0, bccomp($bkash->fresh()->balanceOn(), '0', 4), '⛔ settlement-এর আগেই টাকা বিকাশের খাতে।');
         $this->assertSame(0, Collection::query()->count());
     }
 

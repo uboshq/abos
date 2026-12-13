@@ -627,7 +627,8 @@ final class PosService
             $this->vouchers->post($this->counterReceipt(
                 $invoice,
                 $customer,
-                $this->moneyAccountOf($method, $data),
+                // ⭐ কার্ড বা MFS — পদ্ধতির clearing খাতে, settlement-এর সইয়ে তবেই ব্যাংকে (মালিকের বিকল্প খ, 13 Dec 2026; [[CardClearing]])
+                app(CardClearing::class)->accountFor($method) ?? $this->moneyAccountOf($method, $data),
                 $part['amount'],
                 $method,
                 $reference,

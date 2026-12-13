@@ -7,4 +7,5 @@ return [
     'bank' => 'Bank',
     'mfs' => 'MFS',
     'cheque' => 'Cheque',
+    'card' => 'Card',
 ];

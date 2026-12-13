@@ -85,6 +85,37 @@ final class AccountService
     }
 
     /**
+     * এই টাকা নেওয়ার পদ্ধতির clearing খাত — না থাকলে তৈরি, কার্ড ও MFS ক্লিয়ারিং দলের নিচে ([[StandardChart::CARD_MFS_CLEARING]])।
+     *
+     * ⓘ [[overdraftFor()]]-এর একই ধাঁচ: কোড `1106-<পদ্ধতির id>` — নির্দিষ্ট, তাই একই পদ্ধতির দ্বিতীয়বারও একই খাত; নাম পদ্ধতির নামে,
+     *   যাতে রেওয়ামিলে কোন মেশিন বা MFS-এর টাকা পথে আছে তা পড়া যায়। ⓘ দলটা না থাকলে (পুরনো কোম্পানি) ছক আগে বসে।
+     */
+    public function clearingFor(int $methodId, string $nameEn, ?string $nameBn = null): Account
+    {
+        $code = StandardChart::CARD_MFS_CLEARING.'-'.$methodId;
+
+        $existing = Account::query()->where('code', $code)->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $group = StandardChart::find(StandardChart::CARD_MFS_CLEARING);
+
+        if ($group === null) {
+            app(StandardChart::class)->install();
+            $group = StandardChart::find(StandardChart::CARD_MFS_CLEARING);
+        }
+
+        return $this->create([
+            'code' => $code,
+            'name_en' => 'Clearing — '.$nameEn,
+            'name_bn' => 'ক্লিয়ারিং — '.($nameBn ?: $nameEn),
+            'parent_id' => $group?->id,
+        ]);
+    }
+
+    /**
      * @param  bool  $chartRow  কেবল [[StandardChart::install()]] — মান ছকের কোড কেবল ছকের নিজের সারি পায়
      */
     public function create(array $data, bool $withAKeeper = false, bool $chartRow = false): Account
