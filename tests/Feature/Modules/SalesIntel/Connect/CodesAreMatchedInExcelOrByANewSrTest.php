@@ -102,8 +102,8 @@ final class CodesAreMatchedInExcelOrByANewSrTest extends TestCase
     public function test_the_sheet_lists_every_code_with_the_suggestion_filled_in(): void
     {
         [$key, $token] = $this->key();
-        $this->sale($token, 'C-SR-12', 'a-1', ['sr_name' => 'Md. Rafiqul', 'sr_phone' => '+880 1711 450921'])->assertStatus(202);
-        $this->sale($token, 'C-SR-31', 'a-2', ['sr_name' => 'Sujon'])->assertStatus(202);
+        $this->sale($token, 'C-SR-12', 'a-000001', ['sr_name' => 'Md. Rafiqul', 'sr_phone' => '+880 1711 450921'])->assertStatus(202);
+        $this->sale($token, 'C-SR-31', 'a-000002', ['sr_name' => 'Sujon'])->assertStatus(202);
 
         $csv = app(CodeSheet::class)->export($key, 'sr');
         $this->assertStringStartsWith("\xEF\xBB\xBF".implode(',', CodeSheet::HEADER), $csv);
@@ -116,9 +116,9 @@ final class CodesAreMatchedInExcelOrByANewSrTest extends TestCase
     public function test_a_filled_sheet_matches_and_the_waiting_entries_land(): void
     {
         [$key, $token] = $this->key();
-        $this->sale($token, 'C-SR-12', 'b-1')->assertStatus(202);
-        $this->sale($token, 'C-SR-31', 'b-2')->assertStatus(202);
-        $this->sale($token, 'C-SR-77', 'b-3')->assertStatus(202);
+        $this->sale($token, 'C-SR-12', 'b-000001')->assertStatus(202);
+        $this->sale($token, 'C-SR-31', 'b-000002')->assertStatus(202);
+        $this->sale($token, 'C-SR-77', 'b-000003')->assertStatus(202);
 
         $this->upload($key, "their_code,their_name,their_phone,our_code\nC-SR-12,,,SR-0142\nC-SR-31,,,SR-0187\nC-SR-77,,,\n")
             ->assertRedirect()->assertSessionHas('saved');
@@ -131,8 +131,8 @@ final class CodesAreMatchedInExcelOrByANewSrTest extends TestCase
     public function test_one_wrong_row_and_nothing_is_saved(): void
     {
         [$key, $token] = $this->key();
-        $this->sale($token, 'C-SR-12', 'c-1')->assertStatus(202);
-        $this->sale($token, 'C-SR-31', 'c-2')->assertStatus(202);
+        $this->sale($token, 'C-SR-12', 'c-000001')->assertStatus(202);
+        $this->sale($token, 'C-SR-31', 'c-000002')->assertStatus(202);
 
         $this->upload($key, "their_code,our_code\nC-SR-12,SR-0142\nC-SR-31,SR-9999\n")->assertSessionHasErrors('file');
         $this->upload($key, "their_code,our_code\nC-SR-12,SR-0142\nNOT-THEIRS,SR-0187\n")->assertSessionHasErrors('file');
@@ -150,7 +150,7 @@ final class CodesAreMatchedInExcelOrByANewSrTest extends TestCase
     public function test_a_new_sr_from_the_code_page_is_saved_matched_and_the_entry_lands(): void
     {
         [$key, $token] = $this->key();
-        $this->sale($token, 'C-SR-64', 'd-1', ['sr_name' => 'Abdul Karim', 'sr_phone' => '01912-334455'])->assertStatus(202);
+        $this->sale($token, 'C-SR-64', 'd-000001', ['sr_name' => 'Abdul Karim', 'sr_phone' => '01912-334455'])->assertStatus(202);
         $row = CodeMap::query()->where('their_code', 'C-SR-64')->firstOrFail();
 
         $this->get(route('sales_intel.team.create', ['code_map' => $row->id]))->assertOk()
@@ -167,7 +167,7 @@ final class CodesAreMatchedInExcelOrByANewSrTest extends TestCase
     public function test_a_new_person_of_another_position_is_not_matched_to_an_sr_code(): void
     {
         [, $token] = $this->key();
-        $this->sale($token, 'C-SR-65', 'e-1')->assertStatus(202);
+        $this->sale($token, 'C-SR-65', 'e-000001')->assertStatus(202);
         $row = CodeMap::query()->where('their_code', 'C-SR-65')->firstOrFail();
 
         $this->post(route('sales_intel.team.store'), ['code_map' => $row->id, 'code' => 'AM-0009', 'name' => 'করিম', 'position' => 'am', 'is_active' => '1'])

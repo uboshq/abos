@@ -52,6 +52,9 @@ final class TheirSoftwareHearsBackSignedTest extends TestCase
 
     private Product $product;
 
+    /** তাদের সার্ভারের উত্তর — 200, নাহলে সেই কোড। ⓘ `Http::fake` দুবার ডাকলে প্রথম stub-টাই আগে মেলে, তাই পরে বদলানো যেত না */
+    private int $hookStatus = 200;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -73,7 +76,8 @@ final class TheirSoftwareHearsBackSignedTest extends TestCase
         $this->product = Product::query()->whereNotNull('code')->where('sale_price', '>', 0)->orderBy('id')->firstOrFail();
 
         PublicAddress::$resolver = fn (string $host): array => ['93.184.216.34'];
-        Http::fake(['erp.city.example/*' => Http::response(['ok' => true], 200)]);
+        Http::fake(['erp.city.example/*' => fn () => $this->hookStatus === 200
+            ? Http::response(['ok' => true], 200) : Http::response('down', $this->hookStatus)]);
     }
 
     protected function tearDown(): void
@@ -112,13 +116,13 @@ final class TheirSoftwareHearsBackSignedTest extends TestCase
     public function test_a_landed_entry_is_told_once_and_the_signature_holds_only_for_the_exact_body(): void
     {
         [, $token, $secret] = $this->key();
-        $made = $this->send($token, $this->sale(), 'city-1')->assertCreated();
+        $made = $this->send($token, $this->sale(), 'city-0001')->assertCreated();
 
         $heard = $this->heard();
         $this->assertCount(1, $heard);
         $this->assertSame('entry.landed', $heard[0]['event']);
         $this->assertSame($made->json('data.id'), $heard[0]['data']['entry']['id']);
-        $this->assertSame('city-1', $heard[0]['data']['idempotency_key']);
+        $this->assertSame('city-0001', $heard[0]['data']['idempotency_key']);
 
         /** @var Sent $sent */
         $sent = $heard[0]['sent'];
@@ -133,16 +137,18 @@ final class TheirSoftwareHearsBackSignedTest extends TestCase
     public function test_waiting_then_matched_then_dropped_each_is_told(): void
     {
         [$key, $token] = $this->key();
-        $this->send($token, $this->sale(['sr' => 'C-SR-12']), 'city-2')->assertStatus(202);
-        $this->send($token, $this->sale(['sr' => 'C-SR-99']), 'city-3')->assertStatus(202);
+        $this->send($token, $this->sale(['sr' => 'C-SR-12']), 'city-0002')->assertStatus(202);
+        $this->send($token, $this->sale(['sr' => 'C-SR-99']), 'city-0003')->assertStatus(202);
 
         $map = CodeMap::query()->where('kind', 'sr')->where('their_code', 'C-SR-12')->firstOrFail();
         $this->post(route('sales_intel.connect.codes.map', $map), ['our_id' => $this->rafiq->id])->assertRedirect();
-        app(WaitingEntries::class)->drop(WaitingEntry::query()->where('idempotency_key', 'city-3')->firstOrFail(), 'ভুল SR', $this->owner->id);
+        app(WaitingEntries::class)->drop(WaitingEntry::query()->where('idempotency_key', 'city-0003')->firstOrFail(), 'ভুল SR', $this->owner->id);
 
         $events = array_map(fn (array $h) => $h['event'].':'.($h['data']['idempotency_key'] ?? ''), $this->heard());
-        $this->assertSame(['entry.waiting:city-2', 'entry.waiting:city-3', 'entry.landed:city-2', 'entry.dropped:city-3'], $events);
-        $this->assertSame([['kind' => 'sr', 'code' => 'C-SR-12']], $this->heard()[0]['data']['waiting']);
+        $this->assertSame(['entry.waiting:city-0002', 'entry.waiting:city-0003', 'entry.landed:city-0002', 'entry.dropped:city-0003'], $events);
+        // ⓘ assertEquals, assertSame নয়: খবরটা আগে খাতায় (MySQL JSON) বসে, আর MySQL JSON চাবির ক্রম নিজে সাজায় — JSON-এ ক্রমের
+        //    অর্থ নেই, আর সই পাঠানো লেখার ওপরেই। চাবি আর মান দুটোই মেলানো হচ্ছে, কেবল ক্রম নয়।
+        $this->assertEquals([['kind' => 'sr', 'code' => 'C-SR-12']], $this->heard()[0]['data']['waiting']);
         $this->assertSame('ভুল SR', $this->heard()[3]['data']['reason']);
         $this->assertSame($key->id, (int) WebhookSend::query()->value('api_key_id'));
     }
@@ -150,7 +156,7 @@ final class TheirSoftwareHearsBackSignedTest extends TestCase
     public function test_the_decision_is_told_to_the_software_that_sent_the_entry(): void
     {
         [, $token] = $this->key();
-        $this->send($token, $this->sale(), 'city-4')->assertCreated();
+        $this->send($token, $this->sale(), 'city-0004')->assertCreated();
         $entry = Entry::query()->firstOrFail();
 
         app(EntryService::class)->decide($entry, $this->owner, 'returned', 'দর ভুল');
@@ -164,7 +170,7 @@ final class TheirSoftwareHearsBackSignedTest extends TestCase
     public function test_no_address_no_news(): void
     {
         [, $token] = $this->key(null);
-        $this->send($token, $this->sale(), 'city-5')->assertCreated();
+        $this->send($token, $this->sale(), 'city-0005')->assertCreated();
 
         Http::assertNothingSent();
         $this->assertSame(0, WebhookSend::query()->count());
@@ -184,7 +190,7 @@ final class TheirSoftwareHearsBackSignedTest extends TestCase
         PublicAddress::$resolver = fn (string $host): array => ['93.184.216.34'];
         [, $token] = $this->key();
         PublicAddress::$resolver = fn (string $host): array => ['192.168.1.10'];
-        $this->send($token, $this->sale(), 'city-6')->assertCreated();
+        $this->send($token, $this->sale(), 'city-0006')->assertCreated();
 
         Http::assertNothingSent();
         $this->assertSame('failed', WebhookSend::query()->firstOrFail()->status);
@@ -192,9 +198,9 @@ final class TheirSoftwareHearsBackSignedTest extends TestCase
 
     public function test_an_unreachable_server_is_kept_in_the_book_not_counted_as_sent(): void
     {
-        Http::fake(['erp.city.example/*' => Http::response('down', 503)]);
+        $this->hookStatus = 503;
         [, $token] = $this->key();
-        $this->send($token, $this->sale(), 'city-7')->assertCreated();
+        $this->send($token, $this->sale(), 'city-0007')->assertCreated();
 
         $send = WebhookSend::query()->firstOrFail();
         $this->assertNotSame('sent', $send->status, '⛔ 503 পেয়েও "পৌঁছেছে"');

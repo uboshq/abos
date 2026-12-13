@@ -103,7 +103,7 @@ final class TheDepotSaysYesBeforeItsDataFlowsTest extends TestCase
         $this->assertNotNull($consent, '⛔ ডিস্ট্রিবিউটরের চাবিতে সম্মতির লিংক দেখানো হয়নি');
         $this->assertNotSame($consent, $key->consent_hash, '⛔ লিংকের টোকেন খোলা লেখায় রাখা হল');
 
-        $this->send($token, 'r-0001')->assertStatus(403);
+        $this->send($token, 'r-000001')->assertStatus(403);
         $this->withHeaders(['Authorization' => 'Bearer '.$token])->getJson('/api/v1/sales-intel/ext/products')->assertStatus(403);
         $this->assertSame(0, Entry::query()->count());
 
@@ -123,7 +123,7 @@ final class TheDepotSaysYesBeforeItsDataFlowsTest extends TestCase
         $this->assertSame('আব্দুর রহমান', $key->consent_name);
         $this->assertNotNull($key->consented_at);
 
-        $this->send($token, 'r-0002')->assertStatus(201);
+        $this->send($token, 'r-000002')->assertStatus(201);
         $this->assertSame(1, Entry::query()->count());
     }
 
@@ -139,11 +139,11 @@ final class TheDepotSaysYesBeforeItsDataFlowsTest extends TestCase
 
         auth()->logout();
         $this->yes($fresh)->assertRedirect();
-        $this->send($token, 'r-0101')->assertStatus(201);
+        $this->send($token, 'r-000101')->assertStatus(201);
 
         $this->post(route('sales_intel.consent.answer', ['token' => $fresh]), ['answer' => 'stop'])->assertRedirect();
         $this->assertSame('withdrawn', $key->fresh()->consent);
-        $this->send($token, 'r-0102')->assertStatus(403);
+        $this->send($token, 'r-000102')->assertStatus(403);
         $this->yes($fresh)->assertStatus(409);
         $this->assertSame('withdrawn', $key->fresh()->consent, '⛔ বন্ধের পরে একই লিংকে আবার চালু হয়ে গেল');
         $this->assertSame(1, Entry::query()->count());
@@ -155,7 +155,7 @@ final class TheDepotSaysYesBeforeItsDataFlowsTest extends TestCase
 
         $this->assertSame('none', $key->consent);
         $this->assertNull($consent);
-        $this->send($token, 'h-0001')->assertStatus(201);
+        $this->send($token, 'h-000001')->assertStatus(201);
     }
 
     public function test_the_limits_the_depot_agreed_to_hold(): void
@@ -171,17 +171,17 @@ final class TheDepotSaysYesBeforeItsDataFlowsTest extends TestCase
         $this->yes($consent)->assertRedirect();
 
         // অনুমতির বাইরের ব্র্যান্ড
-        $this->send($token, 'l-0001')->assertStatus(422)->assertJsonValidationErrors('lines.0.product');
+        $this->send($token, 'l-000001')->assertStatus(422)->assertJsonValidationErrors('lines.0.product');
 
         $key->forceFill(['brand_ids' => [$alpha->id, $beta->id]])->save();
         // "কবে থেকে"-র আগের তারিখ
-        $this->send($token, 'l-0002', ['entry_date' => now()->subDays(4)->toDateString()])->assertStatus(422)->assertJsonValidationErrors('entry_date');
+        $this->send($token, 'l-000002', ['entry_date' => now()->subDays(4)->toDateString()])->assertStatus(422)->assertJsonValidationErrors('entry_date');
         $this->assertSame(0, Entry::query()->count());
 
         // দিনে ২ বার — ফেরানোগুলো গোনা হয় না
-        $this->send($token, 'l-0003')->assertStatus(201);
-        $this->send($token, 'l-0004')->assertStatus(201);
-        $this->send($token, 'l-0005')->assertStatus(429)->assertHeader('Retry-After');
+        $this->send($token, 'l-000003')->assertStatus(201);
+        $this->send($token, 'l-000004')->assertStatus(201);
+        $this->send($token, 'l-000005')->assertStatus(429)->assertHeader('Retry-After');
         $this->assertSame(2, Entry::query()->count());
     }
 
