@@ -117,6 +117,15 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
         // ⓘ রিটেইল ক্রয় কাউন্টার (১২ ডিসেম্বর ২০২৬, নমুনার পর্দা ২) — কাউন্টার আর শিফটের মাঝে আসল পর্দা
         // ⭐ কাউন্টার আর শিফট এখন আসল পর্দা (মালিক, ১৩ ডিসেম্বর ২০২৬ রাত: "পজ কাউন্টারটা খুলতেছে না" — ওরা "শীঘ্রই"-তে যেত)
         $this->assertSame(['sales.pos.index', 'pos.purchase', 'sales.shift.index', 'pos.soon', 'pos.settings'], $routes);
+
+        // ⛔ প্রতিটা সারির নাম মেনুর দলে আছে — না থাকলে সারিটা দল ছাড়া নিচে আলগা পড়ে ("POS"/"শিফট", ১৩ ডিসেম্বর ২০২৬ রাত)
+        $placed = (require resource_path('menu-look.php'))['modules']['pos'] ?? null;
+        $this->assertIsArray($placed, 'menu-look.php-তে POS-এর সারির তালিকা নেই');
+        foreach ($this->posIn('abos')->menu as $rows) {
+            foreach ($rows as $row) {
+                $this->assertArrayHasKey((string) $row['label'], $placed, "POS মেনুর সারি দল পায়নি: {$row['label']}");
+            }
+        }
     }
 
     public function test_every_retail_menu_opens_a_real_address(): void

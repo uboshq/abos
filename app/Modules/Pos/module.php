@@ -120,11 +120,13 @@ return [
         'transactions' => [
             // ⛔ "কাউন্টার" আর "শিফট" আগে "শীঘ্রই আসছে" পাতায় যেত — মালিক, ১৩ ডিসেম্বর ২০২৬ রাত: "পজ কাউন্টারটা খুলতেছে না"।
             // ⭐ এখন আসল পর্দা — বিক্রয়ের কাউন্টার আর তার শিফট (রিটেইল ম্যানেজমেন্টের মেনুর মতোই, `from` => sales)
-            ['label' => 'pos::menu.pos', 'icon' => 'cash', 'route' => 'sales.pos.index', 'permission' => 'sales.pos',
+            // ⛔ নাম `pos::menu.counter`-ই থাকবে — বাঁয়ের মেনুর দল নাম ধরে বসে (resources/menu-look.php); "POS" নামে সারিটা দল
+            //   না পেয়ে নিচে আলগা পড়ত (মালিক, ১৩ ডিসেম্বর ২০২৬ রাত: "একটা এক জায়গায় চলে গেছে")
+            ['label' => 'pos::menu.counter', 'icon' => 'cash', 'route' => 'sales.pos.index', 'permission' => 'sales.pos',
                 'from' => 'sales', 'setting' => 'sales.screen_pos'],
             // ⭐ রিটেইল ক্রয় কাউন্টার — আসল পর্দা (নমুনার পর্দা ২)
             ['label' => 'pos::menu.purchase_counter', 'icon' => 'list', 'route' => 'pos.purchase', 'permission' => 'pos.purchase'],
-            ['label' => 'sales::menu.shift', 'icon' => 'clock', 'route' => 'sales.shift.index', 'permission' => 'sales.pos',
+            ['label' => 'pos::menu.shift', 'icon' => 'clock', 'route' => 'sales.shift.index', 'permission' => 'sales.pos',
                 'from' => 'sales', 'setting' => 'sales.screen_pos'],
         ],
         'settings' => [$soon('kinds'), ['label' => 'pos::menu.settings', 'icon' => 'settings', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage']],
