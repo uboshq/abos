@@ -144,7 +144,7 @@ return [
     'card' => [
         'identifier' => 'Email, mobile or username',
         'password' => 'Password',
-        'password_enter' => 'Enter password',
+        'password_write' => 'Enter password',
         'hold_to_show' => 'Hold to show',
         'keep_open' => 'Keep it shown',
         'keep_closed' => 'Hide it again',

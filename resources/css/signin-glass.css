@@ -471,7 +471,10 @@ html.mg .mg-tag em { font-style: italic; font-size: 13px; background: linear-gra
 html.mg .sig-fl input { text-align: center; padding: 0 44px; background: rgb(255 255 255 / .85); }
 html.mg .sig-fl--pw input { padding-inline: 80px; }
 html.mg .sig-fl label { inset-inline: 0; margin: 0; text-align: center; color: #111 !important; font-weight: 500; background: none !important; transition: opacity .15s; }
-html.mg .sig-fl input:focus + label, html.mg .sig-fl input:not(:placeholder-shown) + label { transform: translateY(-50%); opacity: 0; }
+/* ⓘ ঘরে কার্সার থাকলেও লেখা থাকে (প্রথম ঘরে শুরুতেই কার্সার); কেবল কিছু লিখলে মিলিয়ে যায় */
+html.mg .sig-fl input:focus + label { transform: translateY(-50%); color: #111 !important; }
+html.mg .sig-fl input:not(:placeholder-shown) + label { transform: translateY(-50%); opacity: 0; }
+html.mg .sig-go { background: linear-gradient(180deg, #14857b, #0f766e); box-shadow: 0 8px 20px rgb(15 118 110 / .35); }
 /* তিনটা বাক্স */
 html.mg .mg-boxes { display: grid; gap: 10px; margin-top: 14px; }
 html.mg .mg-box {

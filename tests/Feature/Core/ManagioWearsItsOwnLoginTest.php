@@ -39,7 +39,7 @@ final class ManagioWearsItsOwnLoginTest extends TestCase
         $this->assertStringContainsString(e(__('core.brand.powered_by_slogan')), $boxes);
         $this->assertStringContainsString('data-sig-foot-narrow', $html, 'কার্ডের ভিতরের পাদটীকা লুকানোর চিহ্ন');
 
-        $this->assertStringContainsString(e(__('auth.card.password_enter')), $html);
+        $this->assertStringContainsString(e(__('auth.card.password_write')), $html);
         $this->assertSame(4, preg_match_all('#data-preset="mg[1-4]"#', $html), '⋮-এ চার ধাপ চাই');
         $this->assertStringNotContainsString('brand/adi/', $html);
     }
