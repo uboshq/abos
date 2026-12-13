@@ -191,6 +191,28 @@ final class CatalogCopy
         });
     }
 
+    public const NEW_DAYS = 30;
+
+    /**
+     * ⭐ নতুন মডেলের খবর (নমুনা পর্দা ৪) — গত ৩০ দিনে প্রকাশিত, দোকানের নিজের ব্র্যান্ডের, এখনো না-আনা মডেলের id।
+     * ⓘ কিছু মনে রাখা হয় না: ৩০ দিন পেরোলে বা এনে ফেললে নিজেই সরে যায়।
+     *
+     * @return list<int>
+     */
+    public function newForThisShop(): array
+    {
+        $mine = Brand::query()->pluck('name_en')->map(fn ($n) => mb_strtolower((string) $n))->all();
+        if ($mine === []) {
+            return [];
+        }
+
+        return CatalogModel::query()->published()->where('published_at', '>=', now()->subDays(self::NEW_DAYS))
+            ->with(['brand', 'versions'])->get()
+            ->filter(fn (CatalogModel $m) => in_array(mb_strtolower($m->brand->name), $mine, true)
+                && $m->versions->every(fn (CatalogVersion $v) => $this->existing($m, $v) === null))
+            ->map(fn (CatalogModel $m) => (int) $m->id)->values()->all();
+    }
+
     /** "Samsung Galaxy A15 6/128" — সংস্করণ না থাকলে কেবল মডেল */
     public function productName(CatalogModel $model, CatalogVersion $version): string
     {

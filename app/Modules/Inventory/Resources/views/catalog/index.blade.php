@@ -34,6 +34,8 @@
                 </div>
             </fieldset>
 
+            <label class="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" name="new" value="1" @checked($onlyNew)> {{ __('inventory::catalog.only_new') }}</label>
+
             <x-ui.button tone="secondary" type="submit" class="mt-4 w-full justify-center">{{ __('inventory::catalog.filter') }}</x-ui.button>
         </form>
 
@@ -59,6 +61,7 @@
                                     @if ($mrps->isNotEmpty())
                                         <span class="{{ $chip }}">{{ __('inventory::catalog.mrp') }}: <x-ui.amount :value="(string) $mrps->min()" />@if ($mrps->count() > 1)–<x-ui.amount :value="(string) $mrps->max()" />@endif</span>
                                     @endif
+                                    @if ($m->published_at !== null && $m->published_at->gte($newSince))<span class="{{ $chip }}" data-new-model>{{ __('inventory::catalog.new_tag') }}</span>@endif
                                     @if ($m->track_serial)<span class="{{ $chip }}">IMEI</span>@endif
                                     @if ($here[$m->id] ?? false)<span class="{{ $chip }}" data-already-here>{{ __('inventory::catalog.already_here') }}</span>@endif
                                 </span>

@@ -45,4 +45,7 @@ return [
     'starter_pick' => 'I will pick models',
     'starter_pick_note' => 'Open the catalog page — tick by brand',
     'starter_done' => ':brands brands and :categories categories added.',
+    'only_new' => 'New only (last 30 days, my brands)',
+    'new_tag' => 'New',
+    'news' => ':count new models from your brands in the catalog — have a look',
 ];

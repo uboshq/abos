@@ -39,16 +39,19 @@ final class CatalogController extends Controller
             'category' => ['nullable', 'array', 'max:60'],
             'category.*' => ['integer'],
             'q' => ['nullable', 'string', 'max:80'],
+            'new' => ['nullable', 'boolean'],
         ]);
         $brands = array_map('intval', $data['brand'] ?? []);
         $categories = array_map('intval', $data['category'] ?? []);
         $q = trim((string) ($data['q'] ?? ''));
+        $onlyNew = (bool) ($data['new'] ?? false);
 
         $models = CatalogModel::query()->published()
             ->with(['brand', 'category', 'versions.colours'])
             ->when($brands !== [], fn ($w) => $w->whereIn('brand_id', $brands))
             ->when($categories !== [], fn ($w) => $w->whereIn('category_id', $categories))
             ->when($q !== '', fn ($w) => $w->where('name', 'like', '%'.addcslashes($q, '%_\\').'%'))
+            ->when($onlyNew, fn ($w) => $w->whereKey($this->copy->newForThisShop()))
             ->orderBy('brand_id')->orderBy('name')
             ->paginate(PerPage::of())->withQueryString();
 
@@ -66,6 +69,8 @@ final class CatalogController extends Controller
             'brands' => $brands,
             'categories' => $categories,
             'q' => $q,
+            'onlyNew' => $onlyNew,
+            'newSince' => now()->subDays(CatalogCopy::NEW_DAYS),
         ]);
     }
 

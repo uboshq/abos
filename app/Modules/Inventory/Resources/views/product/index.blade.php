@@ -236,6 +236,14 @@
                 </div>
             </section>
         @endif
+        {{-- ⭐ নতুন মডেলের খবর (নমুনা পর্দা ৪) — নিজের ব্র্যান্ডের, গত ৩০ দিনে প্রকাশিত, এখনো না-আনা --}}
+        @php $catalogNews = count(app(\App\Modules\Inventory\Services\CatalogCopy::class)->newForThisShop()); @endphp
+        @if ($catalogNews > 0)
+            <a data-catalog-news href="{{ route('inventory.product.catalog.index', ['new' => 1]) }}"
+               class="mb-4 flex items-center justify-between gap-3 rounded-(--radius-field) bg-(--color-badge-info-bg) px-4 py-2 text-sm text-(--color-badge-info-ink) hover:underline">
+                <span>{{ __('inventory::catalog.news', ['count' => $catalogNews]) }}</span><span aria-hidden="true">→</span>
+            </a>
+        @endif
     @endcan
 
     <x-ui.filter-layout :filters="$facetPanel" form="list-form">

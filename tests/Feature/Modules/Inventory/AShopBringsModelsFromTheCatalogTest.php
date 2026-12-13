@@ -11,6 +11,7 @@ use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Services\CatalogCopy;
 use App\Modules\MasterData\Models\Brand;
 use App\Modules\MasterData\Models\ProductCategory;
 use Database\Seeders\DemoSeeder;
@@ -113,6 +114,25 @@ final class AShopBringsModelsFromTheCatalogTest extends TestCase
         $brands = Brand::query()->count();
         $this->post(route('inventory.product.catalog.starter.store'))->assertRedirect();
         $this->assertSame($brands, Brand::query()->count(), '⛔ আবার চাপলে ব্র্যান্ড দ্বিগুণ হলো');
+    }
+
+    public function test_a_new_model_of_my_brand_shows_as_news_until_i_bring_it(): void
+    {
+        $copy = app(CatalogCopy::class);
+        $this->assertSame([], $copy->newForThisShop(), 'দোকানে Samsung নেই — খবর নয়');
+
+        $this->post(route('inventory.product.catalog.store'), ['models' => [$this->a15->id], 'price' => 'mrp'])->assertRedirect();
+        $this->assertSame([], $copy->newForThisShop(), 'A15 এনে ফেলা হয়েছে, A16 এখনো খসড়া');
+
+        app(CatalogDesk::class)->publish($this->draft, $this->owner);
+        $this->assertSame([$this->draft->id], $copy->newForThisShop(), 'Samsung-এর নতুন A16 — খবর');
+        $this->get(route('inventory.product.index'))->assertSee('data-catalog-news', false);
+        $this->get(route('inventory.product.catalog.index', ['new' => 1]))->assertSee('Samsung Galaxy A16')->assertDontSee('Samsung Galaxy A15')
+            ->assertSee('data-new-model', false);
+
+        $this->post(route('inventory.product.catalog.store'), ['models' => [$this->draft->id], 'price' => 'mrp'])->assertRedirect();
+        $this->assertSame([], $copy->newForThisShop(), 'এনে ফেললে খবর সরে যায়');
+        $this->get(route('inventory.product.index'))->assertDontSee('data-catalog-news', false);
     }
 
     public function test_a_blank_price_a_draft_and_a_shop_without_the_key_are_all_held_back(): void
