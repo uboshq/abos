@@ -6,6 +6,7 @@ namespace App\Core\Platform\Models;
 
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Platform\Catalog\KeptInThePlatformBooks;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -21,6 +22,7 @@ final class PlatformStaffRole extends Model
 {
     use HasPublicId;
     use IsAudited;
+    use KeptInThePlatformBooks;
 
     protected $table = 'platform_roles';
 
