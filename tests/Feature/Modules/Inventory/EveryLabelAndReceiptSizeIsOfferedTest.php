@@ -76,6 +76,13 @@ final class EveryLabelAndReceiptSizeIsOfferedTest extends TestCase
             $page->assertSee('value="'.$paper.'"', false);
         }
 
+        // ⓘ রিটেইল সেটিংয়ে মাপের নাম মানুষের ভাষায় — কাঁচা "38mm" নয় (আগে সংজ্ঞায় না-থাকা চাবি খুঁজত বলে কখনো বসেনি)
+        if (\Illuminate\Support\Facades\Route::has('pos.settings')) {
+            $this->get(route('pos.settings'))->assertOk()
+                ->assertSee(PaperSize::of('38mm')->label())
+                ->assertSee(PaperSize::of('label-100x150')->label());
+        }
+
         $ids = Product::query()->orderBy('id')->limit(2)->pluck('id')->all();
 
         foreach (['label-15x10', 'label-40x30', 'label-100x150', '40mm'] as $paper) {
