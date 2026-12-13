@@ -205,6 +205,8 @@ class PurchasePrintController extends Controller implements HasMiddleware
         return [
             'no' => (string) $bill->document_no,
             'supplier_no' => (string) ($bill->supplier_bill_no ?? ''),
+            // ⭐ সরবরাহকারীর চালান — থাকলে তবেই; ১২ ডিসেম্বরে কেবল সাধারণ ছাঁচের meta-তে বসেছিল, নতুন A4 কাগজে আসত না (ABillNamesTheSuppliersChallanTest, 13 Dec 2026)
+            'challan_no' => (string) ($bill->supplier_challan_no ?? ''),
             'date' => DateFormat::format($bill->trx_date),
             'received' => DateFormat::format($bill->received_on ?? $bill->trx_date),
             'due' => $bill->due_on ? DateFormat::format($bill->due_on) : '',

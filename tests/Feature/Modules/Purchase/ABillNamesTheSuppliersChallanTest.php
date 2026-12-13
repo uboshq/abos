@@ -16,6 +16,7 @@ use App\Modules\Purchase\Services\PurchaseBillService;
 use App\Modules\Supplier\Models\Supplier;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\View;
 use Tests\TestCase;
 
 /**
@@ -90,8 +91,21 @@ final class ABillNamesTheSuppliersChallanTest extends TestCase
 
         $this->get(route('purchase.bill.show', $bill))->assertOk()
             ->assertSee(__('purchase::field.supplier_challan_no'))->assertSee('CH-PRINT-9');
-        // ⓘ কাগজের মাপ না দিলে প্রিন্ট PDF ফেরায় — a4 দিলে সেই কাগজেরই HTML, অন্য প্রিন্ট-পরীক্ষার মতো
-        $this->get(route('purchase.print.bill', ['bill' => $bill->id, 'paper' => 'a4']))->assertOk()->assertSee('CH-PRINT-9');
+        /*
+         * ⓘ ক্রয়ের সব কাগজ PDF — মাপ দিলেও (PurchasePrintController::pdf())। তাই PDF-টা নিশ্চিত করে, যে ছাঁচে আঁকা হলো
+         *   তার তথ্য ধরে আবার আঁকি আর চালানটা খুঁজি ([[TheNewPurchaseBillPaperTest]]-এর মতো; 13 Dec 2026 — আগে এখানে HTML ধরা হত, আর
+         *   নতুন A4 কাগজে চালান আসতই না)।
+         */
+        $seen = [];
+        View::composer('purchase::print.bill-modern', function ($v) use (&$seen) {
+            $seen = $v->getData();
+        });
+        $this->get(route('purchase.print.bill', ['bill' => $bill->id, 'paper' => 'a4']))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertNotSame([], $seen, '⛔ বিলটা নতুন A4 কাগজে আঁকা হয়নি।');
+        View::flushState();
+        $paper = view('purchase::print.bill-modern', $seen)->render();
+        $this->assertStringContainsString('CH-PRINT-9', $paper, '⛔ সরবরাহকারীর চালান ছাপা কাগজে নেই।');
+        $this->assertStringContainsString((string) __('purchase::bill_paper.challan_no'), $paper);
     }
 
     private function buy(Supplier $supplier, string $challan): PurchaseBill
