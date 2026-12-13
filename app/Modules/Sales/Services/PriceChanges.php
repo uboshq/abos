@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Services;
 
 use App\Core\Engines\Approval\ApprovalEngine;
+use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
 use App\Models\Approval;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Services\SalesPriceSetter;
 use App\Modules\Sales\Models\PriceChange;
 use App\Modules\Sales\Models\PriceChangeLine;
 use Illuminate\Support\Facades\DB;
@@ -22,8 +24,10 @@ use Illuminate\Validation\ValidationException;
  *
  * ── যা হয় ─────────────────────────────────────────────────────────────
  * ১. কাগজ যায় অনুমোদনে (`sales.price_change`); **অনুমোদনের আগে কোনো দাম বদলায় না** — কাউন্টারে আগের দামেই বিক্রি।
- * ২. অনুমোদন পড়লে প্রতিটা পণ্যের নতুন দাম বসে [[SalePriceBook::setPrice()]] দিয়ে — তাই ইতিহাস আগের মতোই পণ্যের
- *    অডিট-খাতায়, "আগের → নতুন"।
+ * ২. অনুমোদন পড়লে প্রতিটা পণ্যের নতুন দাম বসে দাম বসানোর একমাত্র দরজা [[SalesPriceSetter::apply()]] দিয়ে — ক্রয় বিল,
+ *    সরাসরি ক্রয় আর মাল গ্রহণ যেটা দিয়ে বসায়। তাই পণ্যের অডিটে `price_changed` "আগের → নতুন (PCH-…)", আর কাগজের
+ *    অডিটে `price_change_applied` (কতটা বসল, কতটা বাদ)।
+ *    ⓘ 13 Dec 2026: Inventory-র আলাদা দাম-বদলের কাগজ (inv_price_changes) এখানে এক করা হলো — একই কাজের দুই কাঠামো নয়।
  * ৩. ⛔ মাঝে কোনো পণ্যের দাম অন্য পথে বদলালে সেই সারি বসে না — `skipped`, কারণসহ। নইলে পুরনো কাগজ নতুন সিদ্ধান্তের
  *    উপর চুপচাপ পুরনো দাম বসিয়ে দিত।
  * ⓘ সইয়ের ছক বন্ধ থাকলে (কোম্পানির নিজের সুইচ) কাগজ জমার মুহূর্তেই বসে — সই বন্ধ মানে সই ছাড়া, যেমন বাকি সব কাগজে।
@@ -38,7 +42,8 @@ final class PriceChanges
     public function __construct(
         private readonly ApprovalEngine $approvals,
         private readonly NumberSeriesEngine $numbers,
-        private readonly SalePriceBook $book,
+        private readonly SalesPriceSetter $prices,
+        private readonly AuditEngine $audit,
     ) {}
 
     /** ⓘ "কে অনুমোদন দেবেন" — পাতার "এরপর কী হবে"-র জন্য; ছক বন্ধ থাকলে null */
@@ -198,7 +203,7 @@ final class PriceChanges
                 continue;
             }
 
-            $this->book->setPrice($product, (string) $line->new_price);
+            $this->prices->apply($product, (string) $line->new_price, [], (string) $doc->document_no);
             $line->forceFill(['status' => PriceChangeLine::APPLIED])->save();
         }
 
@@ -208,6 +213,12 @@ final class PriceChanges
             'decided_at' => now(),
             'applied_at' => now(),
         ])->save();
+
+        $this->audit->recordAction($doc, 'price_change_applied', __('sales::price_change.audit', [
+            'no' => (string) $doc->document_no,
+            'applied' => $doc->lines()->where('status', PriceChangeLine::APPLIED)->count(),
+            'skipped' => $skipped,
+        ]));
     }
 
     /**

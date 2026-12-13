@@ -10,6 +10,7 @@ use App\Core\Support\CompanyContext;
 use App\Models\Approval;
 use App\Models\ApprovalFlow;
 use App\Models\ApprovalFlowStep;
+use App\Models\AuditTrail;
 use App\Models\Company;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
@@ -98,6 +99,12 @@ final class APriceChangeWaitsForItsSignatureTest extends TestCase
         $this->assertSame(0, bccomp((string) $this->second->fresh()->sale_price, $this->lowered($this->second), 4));
         $this->assertSame([PriceChangeLine::APPLIED], $doc->lines()->pluck('status')->unique()->values()->all());
         $this->assertTrue(Approval::query()->findOrFail($doc->approval_id)->isUsed(), 'সই একবার খাটার ছাপ নেই।');
+
+        // ⭐ দাম বসে একমাত্র দরজা দিয়ে ([[SalesPriceSetter]]) — পণ্যের অডিটে আগের → নতুন আর কোন কাগজ; কাগজের অডিটে "বসল"
+        $audit = AuditTrail::query()->where('action', 'price_changed')->where('auditable_id', $this->first->id)->latest('id')->firstOrFail();
+        $this->assertStringContainsString((string) $doc->document_no, (string) $audit->reason, '⛔ অডিটে কোন কাগজ, তা নেই।');
+        $this->assertSame(1, AuditTrail::query()->where('action', 'price_changed')->where('auditable_id', $this->second->id)->count());
+        $this->assertTrue(AuditTrail::query()->where('action', 'price_change_applied')->where('auditable_id', $doc->id)->exists(), '⛔ কাগজের অডিটে "বসল" নেই।');
     }
 
     public function test_a_price_moved_meanwhile_is_left_out_with_its_reason(): void
@@ -228,10 +235,19 @@ final class APriceChangeWaitsForItsSignatureTest extends TestCase
 
         $this->assertCount(5, $sheet['columns']);
         $this->assertCount(2, $sheet['rows']);
-        $this->assertStringContainsString((string) $this->first->code, $sheet['rows'][0][0]);
-        $this->assertStringStartsWith('+', $sheet['rows'][0][4]);
-        $this->assertStringStartsWith('−', $sheet['rows'][1][4]);
+        $this->assertStringContainsString((string) $this->first->code, (string) $sheet['rows'][0]['product']);
+        $this->assertStringStartsWith('+', (string) $sheet['rows'][0]['change']);
+        $this->assertStringStartsWith('−', (string) $sheet['rows'][1]['change']);
         $this->assertContains($doc->document_no, array_column($sheet['facts'], 'value'));
+
+        // ⭐ স্বাক্ষরের পাতা প্রতিটা কলাম array হিসেবে পড়ে — সরল লেখার কলামে পাতাটাই ৫০০ (pcc L5, 13 Dec 2026)
+        $keys = array_column($sheet['columns'], 'key');
+        $this->assertCount(5, $keys, '⛔ কোনো কলামের key নেই।');
+        foreach ($sheet['rows'] as $row) {
+            $this->assertSame([], array_values(array_diff(array_keys($row), $keys)), '⛔ সারির ঘর কলামের key-তে নেই।');
+        }
+        $this->actingAs($this->manager)->get(route('approval.inbox.show', $this->pending()->id))
+            ->assertOk()->assertSee((string) $this->first->code)->assertSee((string) $this->second->code);
     }
 
     public function test_a_paper_cannot_be_deleted(): void

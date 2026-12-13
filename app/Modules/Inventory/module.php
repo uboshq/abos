@@ -11,7 +11,6 @@ use App\Modules\Inventory\Dashboard\InventoryDashboard;
 use App\Modules\Inventory\Dashboard\InventoryWidgets;
 use App\Modules\Inventory\Imports\OpeningStockImporter;
 use App\Modules\Inventory\Imports\ProductImporter;
-use App\Modules\Inventory\Listeners\ApplyTheSignedPriceChange;
 use App\Modules\Inventory\Listeners\FinishTheIssueOnTheLastSignature;
 use App\Modules\Inventory\Models\CostLayer;
 use App\Modules\Inventory\Models\CostLayerUse;
@@ -728,8 +727,6 @@ return [
         'transfer' => 'inventory::approval.transfer',
         'count' => 'inventory::approval.count',
         'issue' => 'inventory::approval.issue',
-        // ⭐ একসাথে বিক্রয় দাম বদল — শেষ অনুমোদনে বসে ([[PriceChanges]], 12 Dec 2026)
-        'price_change' => 'inventory::approval.price_change',
     ],
 
     /*
@@ -1011,8 +1008,6 @@ return [
         // ⭐ শেষ সইয়ে "মাল বের করা" নিজেই শেষ (গ৫)
         ApprovalDecided::class => [
             FinishTheIssueOnTheLastSignature::class,
-            // ⭐ শেষ অনুমোদনে একসাথে দাম বদল বসে ([[PriceChanges::applySigned()]])
-            ApplyTheSignedPriceChange::class,
         ],
     ],
 
