@@ -627,7 +627,12 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⭐ ৬৬৩ → ৬৬৪ (+১) — EveryNewPaperFormCarriesItsBranchTest::EXCLUDED `pos.display.push`: কাউন্টার নিজের বিলের অবস্থা ক্রেতার
     //   ডিসপ্লের জন্য ১৫ মিনিটের ক্যাশে রাখে ([[CustomerDisplayController::push()]], শাদা-তালিকা [[CustomerDisplayState]]); কাগজ নয়, টাকা নয়,
     //   ডাটাবেজে কিছু লেখে না — শাখা কেবল ক্যাশের চাবিতে। coordinator OK 13 Dec 2026 (owner delegation 28 Nov; ক্রেতার ডিসপ্লে owner OK 12 Dec)
-    private const CEILING = 664;
+    // ⭐ ৬৬৪ → ৬৬৭ (+৩) — e1e2a1532-এ বসানো তিনটা ছাড়, তখন ছাদ বাড়ানো হয়নি (Tab 2 ধরেছে, ১৩ ডিসেম্বর ২০২৬):
+    //   +২ EveryNewPaperFormCarriesItsBranchTest::EXCLUDED `pos.purchase.piece`, `pos.purchase.pieces_file` — ক্রয় কাউন্টারে IMEI/সিরিয়াল
+    //   যাচাই আর ফাইল পড়া; কেবল পড়ে, JSON দেয়, কিছু লেখে না — শাখার পিন বিল রাখায় (purchase.direct.store)
+    //   +১ MoneyIsNeverAFloatTest::FLOAT_IS_DELIBERATE `RetailDashboard` — চার্টের আঁকার মাপ ([[Svg]] float নেয়); টাকা bcmath স্ট্রিং
+    //   coordinator OK 13 Dec 2026 (owner delegation 28 Nov; গ্যাজেট ক্রয় কাউন্টার owner OK 11 Dec, রিটেইল ড্যাশবোর্ড owner OK 12 Dec)
+    private const CEILING = 667;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

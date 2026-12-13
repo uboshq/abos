@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Core\Panels\FactRegistry;
 use App\Core\Services\AvatarService;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\LoginMobile;
 use App\Core\Support\MailReach;
+use App\Core\Support\UserDesignation;
 use App\Http\Middleware\RefuseInactiveAccounts;
 use App\Models\User;
 use App\Notifications\EmailChangeLink;
@@ -41,7 +41,6 @@ class ProfileController extends Controller
     public function __construct(
         private readonly MenuBuilder $menu,
         private readonly AvatarService $avatars,
-        private readonly FactRegistry $facts,
     ) {}
 
     public function edit(Request $request): View
@@ -54,7 +53,7 @@ class ProfileController extends Controller
             'maxMb' => (int) round(AvatarService::MAX_BYTES / 1024 / 1024),
 
             /*
-             * ⭐ পদবি — দেখানো হয়, বদলানো যায় না, আর সেটাই ঠিক।
+             * ⭐ পদবি — HR থাকলে HR-এরটা, দেখানো হয়, বদলানো যায় না।
              *
              * ⓘ পদবি থাকে `hr_employees`-এ, অর্থাৎ HR মডিউলে। ⚠️ এই
              * কন্ট্রোলারটা কোরের, আর কোর `App\Modules\` চেনে না — এই
@@ -63,16 +62,17 @@ class ProfileController extends Controller
              * সম্পর্কে কার কী বলার আছে", আর HR উত্তর দেয়
              * ([[App\Modules\Hr\Panels\EmployeeFacts]])।
              *
-             * ⛔ সম্পাদনার ঘর করা হয়নি: পদবি কে ঠিক করবেন সেটা HR-এর
-             * সিদ্ধান্ত, নিজের নয়। কেউ নিজের পদবি "ব্যবস্থাপনা পরিচালক"
-             * লিখে দিলে ওটা পর্দায় সত্যির মতোই দেখাত।
+             * ⭐ মালিক, ১৩ ডিসেম্বর ২০২৬: HR-এ যাঁর সারি নেই তিনি নিজের
+             * অস্থায়ী পদবি এখানেই বসান; কিছুই না বসালে রোলের নাম দেখায়
+             * ([[UserDesignation]])। ⛔ HR-এ সারি থাকলে ঘরটা শুধু-পড়া,
+             * আর সার্ভারও তখন পাঠানো পদবি ফেলে দেয় ([[self::update()]])।
              *
              * ⚠️ একই কোড ফুটারেও আছে ([[components/shell/statusbar]]) —
              * ⓘ ওটা এক লাইন, আর দুইটার একটাও অন্যটার উপর দাঁড়িয়ে নেই।
              */
-            'designation' => $user
-                ? ($this->facts->forRecord('user', $user->id)[0]->value ?? null)
-                : null,
+            'designation' => $user ? UserDesignation::of($user) : null,
+            // ⭐ মালিক, ১৩ ডিসেম্বর ২০২৬: HR-এ সারি নেই এমন মানুষ নিজের (অস্থায়ী) পদবি এখানে বসান; HR থাকলে HR-এরটাই
+            'designationLock' => $user ? UserDesignation::lockedBy($user) : 'hr',
         ]);
     }
 
@@ -119,7 +119,25 @@ class ProfileController extends Controller
             'mobile' => LoginMobile::rules($request->user()->id),
             'mobile_alt' => ['nullable', 'string', 'max:25'],
             'address' => ['nullable', 'string', 'max:500'],
+
+            // ⭐ নিজের (অস্থায়ী) পদবি — মালিক, ১৩ ডিসেম্বর ২০২৬; `max` মাইগ্রেশনের ১০০-র সাথে মেলানো
+            'designation' => ['nullable', 'string', 'max:100'],
+            'designation_bn' => ['nullable', 'string', 'max:100'],
         ], LoginMobile::messages());
+
+        /*
+         * ⛔ HR বা গ্রুপের সেটিং পদবি রাখলে পাঠানো পদবি ফেলে দেওয়া হয় — পর্দার শুধু-পড়া ঘরটা হাতে-বানানো
+         * অনুরোধে পার হওয়া যেত। ঘর না পাঠালে (পুরনো ফর্ম) আগেরটা যেমন ছিল তেমনই থাকে।
+         */
+        foreach (['designation', 'designation_bn'] as $column) {
+            if (UserDesignation::lockedBy($request->user()) !== null || ! $request->exists($column)) {
+                unset($validated[$column]);
+
+                continue;
+            }
+
+            $validated[$column] = blank($validated[$column] ?? null) ? null : trim((string) $validated[$column]);
+        }
 
         $request->user()->forceFill($validated)->save();
 

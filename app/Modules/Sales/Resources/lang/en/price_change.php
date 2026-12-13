@@ -96,4 +96,6 @@ return [
     'state' => 'State',
     'clear_confirm' => 'Clear every change on this paper and go back to the old prices?',
     'loss_mark' => 'Below cost',
+    // ⓘ কাগজের অডিট — নতুন দাম বসার পরে (13 Dec 2026)
+    'audit' => ':no applied — :applied prices changed, :skipped left out',
 ];

@@ -148,6 +148,9 @@ final class ThePhoneRunsTheCreditDeskTest extends TestCase
         $this->assertStringContainsString('PH-LATE', $values, '⛔ কোন গ্রাহক — সইয়ের পাতায় নেই।');
         $this->assertStringContainsString('40,000', $values, '⛔ চাওয়া সীমা সইয়ের পাতায় নেই।');
         $this->assertSame(Approval::PENDING, Approval::query()->findOrFail($request->approval_id)->status);
+
+        // ⛔ ওয়েবের সইয়ের পাতাও খোলে — কাগজটা Drillable নয়, তবু ৫০০ নয় (১৩ ডিসেম্বর ২০২৬)
+        $this->actingAs($this->owner)->get(route('approval.inbox.show', $request->approval_id))->assertOk()->assertSee('ঈদের মৌসুম');
     }
 
     public function test_a_bounced_cheque_block_is_lifted_only_by_the_owner_a_hand_block_by_the_keyholder(): void

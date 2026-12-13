@@ -252,23 +252,38 @@
                          ⓘ `public_id` নিজে মোছা হয়নি — drill-এর পথ আর
                          অডিট ঐ নম্বরের উপর দাঁড়িয়ে। কেবল পর্দা থেকে সরানো। --}}
 
-                    {{-- ⭐ পদবি — দেখানো হয়, বদলানো যায় না।
+                    {{-- ⭐ পদবি — মালিক, ১৩ ডিসেম্বর ২০২৬: *"টেম্পোরারি পদবি বসানোর ব্যবস্থা … যাদের এইচআর থাকবে তাদেরটা
+                         এইচআরে কানেক্ট হবে, যাদের এইচআর থাকবে না … এইখান থেকেই পদবিটা বসায় নেবে"*।
 
-                         ⓘ পদবি থাকে HR-এর কর্মী-রেকর্ডে, আর এই পাতাটা
-                         কোরের। উত্তরটা আসে ফ্যাক্ট-রেজিস্ট্রি দিয়ে,
-                         কন্ট্রোলারে — কোর HR-কে চেনে না।
-
-                         ⛔ সম্পাদনার ঘর করা হয়নি: কেউ নিজের পদবি
-                         "ব্যবস্থাপনা পরিচালক" লিখে দিলে ওটা পর্দায়
-                         সত্যির মতোই দেখাত। ⚠️ যাঁর কর্মী-রেকর্ড নেই
-                         তাঁর ঘরটা ফাঁকা থাকে, আর ঘরটা কেন ফাঁকা সেটাও
-                         লেখা — নাহলে মানুষ ভাবতেন ব্যবস্থাটা ভাঙা। --}}
-                    <label class="block">
-                        <span class="mb-1 block text-sm font-medium">{{ __('core.profile.designation') }}</span>
-                        <input type="text" readonly
-                               value="{{ $designation ?? __('core.profile.designation_none') }}"
-                               class="{{ $fieldReadOnly }}">
-                    </label>
+                         ⓘ HR-এ সারি থাকলে (বা গ্রুপ-মালিকের সেটিং) ঘরটা শুধু-পড়া, আর কোথা থেকে আসে সেটা লেখা।
+                         না থাকলে দুই ভাষার দুই ঘর — ফাঁকা রাখলে নামের নিচে রোল দেখায় ([[UserDesignation]])। --}}
+                    @if ($designationLock !== null)
+                        <label class="block">
+                            <span class="mb-1 block text-sm font-medium">{{ __('core.profile.designation') }}</span>
+                            <input type="text" readonly
+                                   value="{{ $designation ?? __('core.profile.designation_none') }}"
+                                   class="{{ $fieldReadOnly }}">
+                            <span class="mt-1 block text-xs text-(--color-ink-muted)">
+                                {{ __($designationLock === 'group' ? 'core.profile.designation_from_group' : 'core.profile.designation_from_hr') }}
+                            </span>
+                        </label>
+                    @else
+                        <label class="block">
+                            <span class="mb-1 block text-sm font-medium">{{ __('core.profile.designation_bn') }}</span>
+                            <input type="text" name="designation_bn" maxlength="100"
+                                   value="{{ old('designation_bn', $user->designation_bn) }}"
+                                   class="{{ $field }}">
+                        </label>
+                        <label class="block">
+                            <span class="mb-1 block text-sm font-medium">{{ __('core.profile.designation_en') }}</span>
+                            <input type="text" name="designation" maxlength="100"
+                                   value="{{ old('designation', $user->designation) }}"
+                                   class="{{ $field }}">
+                        </label>
+                        <p class="text-xs text-(--color-ink-muted) sm:col-span-2">
+                            {{ __('core.profile.designation_own_note', ['shown' => $designation ?? __('core.profile.designation_none')]) }}
+                        </p>
+                    @endif
                 </div>
             </section>
 
