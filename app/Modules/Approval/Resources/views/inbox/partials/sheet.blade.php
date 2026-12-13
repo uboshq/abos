@@ -66,7 +66,8 @@
                     bg-(--color-surface-card) p-5 shadow-lg">
             <div class="flex items-start justify-between gap-4">
                 <p id="sheet-title-{{ $approval->id }}" class="text-lg font-bold text-(--color-ink)">
-                    {{ $document?->drillDocumentNo() ?? __('approval::field.document') }}
+                    {{-- ⛔ সব সই-যোগ্য কাগজ Drillable নয় (বাকির সীমার অনুরোধ, দাম বদল) — আগে সরাসরি ডাকায় পাতাটা ৫০০ (Tab 2-এর page-open পরীক্ষা, ১৩ ডিসেম্বর ২০২৬) --}}
+                    {{ $document !== null && method_exists($document, 'drillDocumentNo') ? $document->drillDocumentNo() : __('approval::field.document') }}
                 </p>
 
                 <button type="button" x-on:click="open = false"
