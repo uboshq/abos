@@ -75,7 +75,7 @@ final class TheCustomerDisplayHearsTheCounterTest extends TestCase
         $this->assertSame(2.0, (float) $paid['pieces']);
 
         $html = $this->withSession(['display_paid' => $paid])->get(route('sales.pos.index'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/<script type="application\/json" id="pos-display-paid">\{[^<]*"bill_no":"'.preg_quote((string) $invoice->document_no, '/').'"/', (string) $html);
+        $this->assertMatchesRegularExpression('/<script type="application\/json" id="pos-display-paid"[^>]*>\{[^<]*"bill_no":"'.preg_quote((string) $invoice->document_no, '/').'"/', (string) $html);
     }
 
     /**
