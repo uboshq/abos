@@ -93,8 +93,7 @@ final class APlanStopsTheNextPersonAndBranchTest extends TestCase
 
     public function test_the_platform_raises_a_companys_own_limit_and_it_is_written_down(): void
     {
-        $owner = User::factory()->create(['is_active' => true]);
-        $owner->forceFill(['platform_role' => PlatformRole::OWNER])->save();
+        $owner = $this->platformOwner();
 
         $this->actingAs($owner)->put(route('platform.company.limits', $this->company), ['max_users' => 6, 'max_branches' => ''])->assertSessionHasNoErrors();
 
@@ -126,13 +125,12 @@ final class APlanStopsTheNextPersonAndBranchTest extends TestCase
         app(CompanyProvisioner::class)->grantAccess($this->company, $admin);
         $admin->forceFill(['current_company_id' => $this->company->id])->save();
 
-        $this->actingAs($admin)->post(route('platform.subscription.raise'), ['note' => 'আরো ৩ জন লাগবে'])->assertSessionHasNoErrors();
-        $this->actingAs($admin)->post(route('platform.subscription.raise'), ['note' => 'আবার'])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('platform.subscription.raise.store'), ['note' => 'আরো ৩ জন লাগবে'])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('platform.subscription.raise.store'), ['note' => 'আবার'])->assertSessionHasNoErrors();
         $this->assertSame(1, PlatformRequest::query()->where('source', 'raise')->count(), 'একটা খোলা অনুরোধই থাকার কথা।');
         $this->get(route('platform.subscription'))->assertSee('আরো ৩ জন লাগবে');
 
-        $owner = User::factory()->create(['is_active' => true]);
-        $owner->forceFill(['platform_role' => PlatformRole::OWNER])->save();
+        $owner = $this->platformOwner();
         $raise = PlatformRequest::query()->where('source', 'raise')->firstOrFail();
 
         $this->actingAs($owner)->get(route('platform.index'))->assertSee('data-raise-request', false);
@@ -142,5 +140,19 @@ final class APlanStopsTheNextPersonAndBranchTest extends TestCase
 
         $this->post(route('platform.request.reject', $raise), ['note' => '৬ জন করা হলো'])->assertSessionHasNoErrors();
         $this->assertSame('done', $raise->fresh()->status);
+    }
+
+    /** ⓘ প্ল্যাটফর্মের কর্মী সবসময় প্ল্যাটফর্মের নিজের (vendor) কোম্পানির সদস্য — `platform:staff` ও কর্মী যোগের মতোই */
+    private function platformOwner(): User
+    {
+        $vendor = app(CompanyProvisioner::class)->create(['code' => 'MGO', 'name_en' => 'Managio'],
+            ['code' => 'MGOHQ', 'name_en' => 'Head Office', 'is_default' => true], CompanyProvisioner::currentBangladeshiYear());
+        $vendor->forceFill(['platform_status' => 'vendor'])->save();
+
+        $owner = User::factory()->create(['is_active' => true]);
+        app(CompanyProvisioner::class)->grantAccess($vendor, $owner);
+        $owner->forceFill(['current_company_id' => $vendor->id, 'platform_role' => PlatformRole::OWNER])->save();
+
+        return $owner;
     }
 }

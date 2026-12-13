@@ -99,6 +99,8 @@ class ModuleServiceProvider extends ServiceProvider
 
         // ⓘ বিক্রয় বন্ধ থাকলে রসিদে বাছার মতো খোলা বিল নেই ([[PartyOpenBills]], অডিট ম১)
         $this->app->bind(PartyOpenBills::class, NoPartyOpenBills::class);
+        // ⓘ প্রশাসন মডিউল না থাকলে নতুন কোম্পানির শুরুর সাজ নেই ([[\App\Core\Contracts\ShapesANewCompany]], প্ল্যাটফর্ম ১৩ ডিসেম্বর ২০২৬)
+        $this->app->bind(\App\Core\Contracts\ShapesANewCompany::class, \App\Core\Services\NoShapingOfANewCompany::class);
         // ⓘ ক্রয় বন্ধ থাকলে পরিশোধ ভাউচারে সরবরাহকারীর খোলা বিল নেই ([[\App\Core\Contracts\PayableOpenBills]], cb-ma-5)
         $this->app->bind(\App\Core\Contracts\PayableOpenBills::class, \App\Core\Services\NoPayableOpenBills::class);
         // ⓘ ক্রয় বন্ধ থাকলে সরাসরি বিক্রয়ের "ক্রয়মূল্য"-তে কোনো ক্রয় নেই, কেবল খাতার খরচ ([[\App\Core\Contracts\LastPurchaseCost]])

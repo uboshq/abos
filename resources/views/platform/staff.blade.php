@@ -37,6 +37,7 @@
                 @endforeach
                 </tbody>
             </table></div>
+            <x-ui.list-totals :rows="$staff" />
             <x-ui.pager :rows="$staff" />
 
             @can('platform.staff')

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace App\Core\Platform;
+namespace App\Modules\SystemAdmin\Support;
 
+use App\Core\Contracts\ShapesANewCompany;
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
-use App\Modules\SystemAdmin\Support\ModuleBoard;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  * ⛔ তালাবন্ধ মডিউল ([[ModuleBoard::locked()]] — হিসাব, মূল তথ্য, নিয়ন্ত্রণ, ব্যাকআপ, প্রশাসন) বন্ধ হয় না; ফর্মে এলেও উপেক্ষা।
  * ⓘ প্রতিটা বদল প্ল্যাটফর্মের খাতায় ([[PlatformEvent]]) — কে, কোন চাবি, আগে, পরে।
  */
-final class PlatformModules
+final class PlatformModules implements ShapesANewCompany
 {
     /**
      * ⭐ ব্যবসার ধরন → শুরুতে যে মডিউলগুলো চালু (তালাবন্ধগুলো সবসময় চালু)। `other` = সব চালু।

@@ -63,4 +63,10 @@ final class PlatformRequest extends Model
 
         return $id === null ? null : (int) $id;
     }
+
+    /** ⓘ প্ল্যাটফর্মের সারি কোনো শাখার নয় */
+    public function auditBranchId(): ?int
+    {
+        return null;
+    }
 }

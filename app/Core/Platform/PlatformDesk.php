@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core\Platform;
 
+use App\Core\Contracts\ShapesANewCompany;
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\Models\PlatformPlan;
 use App\Core\Platform\Models\PlatformRequest;
@@ -29,12 +30,12 @@ use Illuminate\Support\Str;
  */
 final class PlatformDesk
 {
-    /** ⓘ ব্যবসার ধরন — নমুনার তালিকা; প্রতিটার শুরুর মডিউল-সাজ [[PlatformModules::PRESETS]]-এ। */
+    /** ⓘ ব্যবসার ধরন — নমুনার তালিকা; প্রতিটার শুরুর মডিউল-সাজ [[ShapesANewCompany]] (প্রশাসন মডিউলে)-এ। */
     public const BUSINESS_TYPES = ['gadget_shop', 'grocery', 'pharmacy', 'service_centre', 'restaurant', 'distributor', 'other'];
 
     public const LIVE = ['trial', 'active', 'vendor'];
 
-    public function __construct(private readonly CompanyProvisioner $provisioner, private readonly PlatformModules $modules) {}
+    public function __construct(private readonly CompanyProvisioner $provisioner, private readonly ShapesANewCompany $modules) {}
 
     /**
      * @param  array{business_name: string, business_type: string, plan_id: int|null, start: string, admin_name: string, email: string, mobile?: string|null, password?: string|null, district?: string|null}  $data

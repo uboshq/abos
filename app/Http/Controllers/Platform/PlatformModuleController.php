@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Platform;
 
-use App\Core\Platform\PlatformModules;
 use App\Models\Company;
+use App\Modules\SystemAdmin\Support\PlatformModules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;

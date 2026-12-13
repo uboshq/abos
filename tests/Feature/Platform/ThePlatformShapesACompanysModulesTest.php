@@ -6,13 +6,13 @@ namespace Tests\Feature\Platform;
 
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\Models\PlatformPlan;
-use App\Core\Platform\PlatformModules;
 use App\Core\Platform\PlatformRole;
 use App\Core\Services\CompanyProvisioner;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
+use App\Modules\SystemAdmin\Support\PlatformModules;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -117,7 +117,8 @@ final class ThePlatformShapesACompanysModulesTest extends TestCase
     {
         $company = $this->open('Gadget Point', 'gadget_shop');
         $viewer = User::factory()->create(['is_active' => true]);
-        $viewer->forceFill(['platform_role' => PlatformRole::VIEWER])->save();
+        $viewer->companies()->attach((int) $this->owner->current_company_id, ['is_active' => true]);
+        $viewer->forceFill(['current_company_id' => $this->owner->current_company_id, 'platform_role' => PlatformRole::VIEWER])->save();
 
         $this->actingAs($viewer)->get(route('platform.company.modules', $company))->assertOk();
         $this->actingAs($viewer)->put(route('platform.company.modules.update', $company), ['on' => []])->assertForbidden();

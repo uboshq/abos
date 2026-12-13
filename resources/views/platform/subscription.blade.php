@@ -53,7 +53,7 @@
             <p class="mt-1 text-sm">{{ $asked->note }}</p>
         @else
             <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.subscription_note') }}</p>
-            <form method="POST" action="{{ route('platform.subscription.raise') }}" class="space-y-2">
+            <form method="POST" action="{{ route('platform.subscription.raise.store') }}" class="space-y-2">
                 @csrf
                 <textarea name="note" required maxlength="500" rows="3" aria-label="{{ __('platform.raise_title') }}" placeholder="{{ __('platform.raise_placeholder') }}"
                           class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">{{ old('note') }}</textarea>

@@ -63,6 +63,11 @@ return [
      */
     'depends_on' => ['master_data'],
 
+    // ⭐ নতুন কোম্পানির ব্যবসার ধরনের সাজ — প্ল্যাটফর্ম খুললে (পরিকল্পনা ১৩ ডিসেম্বর ২০২৬)
+    'bindings' => [
+        \App\Core\Contracts\ShapesANewCompany::class => \App\Modules\SystemAdmin\Support\PlatformModules::class,
+    ],
+
     'dashboard' => SystemAdminDashboard::class,
 
     /*

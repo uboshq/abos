@@ -34,6 +34,7 @@
             @endforeach
             </tbody>
         </table></div>
-        <x-ui.pager :rows="$plans" />
+        <x-ui.list-totals :rows="$plans" />
+            <x-ui.pager :rows="$plans" />
     </section>
 </x-layouts.app>

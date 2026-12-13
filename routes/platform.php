@@ -25,7 +25,7 @@ Route::middleware(PlatformIsOn::class)->group(function () {
 
     // ⭐ গ্রাহকের নিজের "আমার সাবস্ক্রিপশন" — কোম্পানির প্রশাসক, কেবল দেখা
     Route::get('/subscription', [PlatformSubscriptionController::class, 'show'])->middleware(['auth', 'can:system_admin.settings.manage'])->name('platform.subscription');
-    Route::post('/subscription/raise', [PlatformSubscriptionController::class, 'raise'])->middleware(['auth', 'can:system_admin.settings.manage', 'throttle:10,60'])->name('platform.subscription.raise');
+    Route::post('/subscription/raise', [PlatformSubscriptionController::class, 'raise'])->middleware(['auth', 'can:system_admin.settings.manage', 'throttle:10,60'])->name('platform.subscription.raise.store');
 
     Route::middleware('auth')->prefix('platform')->name('platform.')->group(function () {
         Route::get('/', [PlatformCompanyController::class, 'index'])->name('index');
