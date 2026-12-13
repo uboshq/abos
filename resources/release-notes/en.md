@@ -1,5 +1,13 @@
 # What's new
 
+## 1.5.6 — 14-12-2026
+
+- POS: gadget-shop sale, exchange and buy-back on one screen; the customer display shows the right amount.
+- Purchase counter: new layout; every label and receipt size.
+- Ready-made catalog: bring brands, categories and models into your own products in one click.
+- Roles: one Super Admin per business, with Admins below.
+- The sign-in page in new colours.
+
 ## 1.5.5 — 07-12-2026
 
 - ABOS look: "All modules" in the top bar opens full screen again — before, the bar went hazy and only the search box showed.
