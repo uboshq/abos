@@ -23,6 +23,9 @@ final class PlatformRequestController extends PlatformController
 
         $data = $request->validate(['start' => ['required', Rule::in(['trial', 'active'])]]);
 
+        // ⓘ সীমা বাড়ানোর অনুরোধ কোম্পানি খোলে না — ইমেইল দেখার আগেই 409 (কোম্পানির নিজের ইমেইল তো ব্যবহারকারীর তালিকায় থাকবেই)
+        abort_if($platformRequest->source === 'raise', 409);
+
         // ⓘ ইমেইল গোটা ব্যবস্থায় অনন্য — নিবন্ধনের দরজার একই নিয়ম (Rule::unique), কারো তালিকা পড়া নয়
         if (! filled($platformRequest->email) || Validator::make(['email' => mb_strtolower((string) $platformRequest->email)], ['email' => [Rule::unique('users', 'email')]])->fails()) {
             throw ValidationException::withMessages(['request' => __('platform.request_email_taken')]);
