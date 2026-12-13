@@ -7,5 +7,5 @@
     <meta name="pos-display-push" content="{{ route('pos.display.push') }}">
 @endif
 @if (is_array(session('display_paid')))
-    <script type="application/json" id="pos-display-paid">@json(session('display_paid'))</script>
+    <script type="application/json" id="pos-display-paid" @nonce>@json(session('display_paid'))</script>
 @endif

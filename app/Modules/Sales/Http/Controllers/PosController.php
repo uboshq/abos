@@ -474,7 +474,7 @@ class PosController extends Controller implements HasMiddleware
      * ⭐ ক্রেতার ডিসপ্লের "পরিশোধ" পর্দা — বিল নম্বর, মোট, কোন পথে কত, ফেরত ([[pos-display.js]] `paidState`)।
      *
      * @param  array<string, mixed>  $data
-     * @return array{bill_no: string, customer: string, pieces: float, payable: string, parts: list<array{label: string, amount: string}>, change: string}
+     * @return array{bill_no: string, customer: string, pieces: string, payable: string, parts: list<array{label: string, amount: string}>, change: string}
      */
     private function displayPaid(SalesInvoice $invoice, array $data, string $change): array
     {
@@ -493,7 +493,7 @@ class PosController extends Controller implements HasMiddleware
         return [
             'bill_no' => (string) $invoice->document_no,
             'customer' => (int) $invoice->customer_id === $walkin ? '' : (string) ($invoice->customer?->name() ?? ''),
-            'pieces' => (float) $invoice->lines->sum(fn ($l) => (float) $l->qty),
+            'pieces' => (string) $invoice->lines->reduce(fn (string $sum, $l) => bcadd($sum, (string) $l->qty, 4), '0'), // ⓘ লেখা অঙ্ক, float নয় — ডিসপ্লে Number() দিয়ে পড়ে
             'payable' => (string) $invoice->total_amount,
             'parts' => $parts,
             'change' => $change,

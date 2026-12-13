@@ -556,6 +556,7 @@ return [
         'pos' => [
             'pos::menu.counter' => ['counter', 'monitor'],
             'pos::menu.shift' => ['counter', 'clock'],
+            'pos::menu.purchase_counter' => ['counter', 'shopping-bag'], // ⭐ রিটেইল ক্রয় কাউন্টার (১২ ডিসেম্বর ২০২৬)
             'pos::menu.kinds' => ['setup', 'layers'],
             'pos::menu.settings' => ['setup', 'settings'],
         ],

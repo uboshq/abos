@@ -40,6 +40,7 @@ return new class extends Migration
                 $table->decimal('old_price', 18, 4);
                 $table->decimal('new_price', 18, 4);
                 $table->string('outcome', 16)->nullable();
+                $table->publicId();
                 $table->timestamps();
                 $table->unique(['price_change_id', 'product_id'], 'inv_pcl_once');
             });

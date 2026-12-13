@@ -23,7 +23,7 @@
              },
          })">
         <div class="ph">
-            <h1>{{ $t('products_and_prices') }} · {{ $t('title') }}</h1>
+            <h1 data-page-title>{{ $t('products_and_prices') }} · {{ $t('title') }}</h1>
             <span class="sp"></span>
             <span class="tag t-a">{{ $t('draft_here') }}</span>
             @can('sales.price_change.view')
@@ -91,7 +91,7 @@
 
                 <section class="card tablecard">
                     <div class="tw">
-                        <table class="grid num">
+                        <table class="ui-lines grid num">
                             <thead>
                                 <tr>
                                     <th scope="col" style="width: 34px"><input type="checkbox" :checked="allPicked" @change="toggleAll()" aria-label="{{ $t('pick_all') }}"></th>

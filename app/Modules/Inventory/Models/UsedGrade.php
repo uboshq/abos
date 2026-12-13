@@ -6,6 +6,7 @@ namespace App\Modules\Inventory\Models;
 
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use App\Core\Support\CompanyContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +21,7 @@ class UsedGrade extends Model
 {
     use BelongsToCompany;
     use HasPublicId;
+    use IsAudited;
 
     protected $table = 'inv_used_grades';
 
@@ -49,7 +51,7 @@ class UsedGrade extends Model
 
     public function name(): string
     {
-        return app()->getLocale() === 'bn' ? $this->name_bn : $this->name_en;
+        return app()->getLocale() === 'bn' ? ($this->name_bn ?: $this->name_en) : $this->name_en;
     }
 
     /**

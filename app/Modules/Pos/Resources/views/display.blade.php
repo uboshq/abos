@@ -13,6 +13,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $shop }} — {{ __('pos::display.title') }}</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <x-view-transition-quiet />
     @vite(['resources/css/base.css', 'resources/css/app.css', 'resources/js/app.js'])
     <style @nonce>
         html { font-size: 1.25vw; }
@@ -117,7 +118,7 @@
         <main class="cd-thanks" x-show="isPaid()" x-cloak data-display-phase="paid">
             <div>
                 <div class="cd-ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="#15803d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-                <h1><span x-show="hasCustomer()">{{ __('pos::display.thanks_named') }} <span x-text="customerName()"></span>!</span><span x-show="! hasCustomer()">{{ __('pos::display.thanks') }}</span></h1>
+                <h1 data-page-title><span x-show="hasCustomer()">{{ __('pos::display.thanks_named') }} <span x-text="customerName()"></span>!</span><span x-show="! hasCustomer()">{{ __('pos::display.thanks') }}</span></h1>
                 <p class="cd-lead">{{ __('pos::display.thanks_lead') }}</p>
             </div>
             <div class="cd-card">

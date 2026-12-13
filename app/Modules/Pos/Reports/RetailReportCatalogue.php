@@ -25,12 +25,14 @@ final class RetailReportCatalogue
             ['sales.report.show', 'by-brand'], ['sales.report.show', 'by-biller'], ['sales.report.show', 'money-in'],
             ['sales.report.show', 'branch-sales'], ['plan' => 'weekday_hour'], ['sales.report.show', 'monthly'], ['sales.report.show', 'sales-trend'],
             ['sales.report.show', 'register'], ['sales.return.report.show', 'by-reason'], ['plan' => 'voids'], ['sales.report.show', 'scheme-cost'],
+            // ⓘ পণ্যের ABC বিক্রির রিপোর্টের চাবিতে খোলে — স্টক ভাগে থাকলে শুধু-বিক্রির কর্মীও স্টক ভাগ দেখতেন
+            ['sales.report.show', 'product-abc'],
         ],
         'stock' => [
             ['inventory.report.show', 'stock-summary'], ['inventory.report.show', 'stock-value'], ['inventory.report.show', 'stock-position'],
             ['inventory.report.show', 'stock-alerts'], ['inventory.report.show', 'replenishment'], ['inventory.report.show', 'slow-dead'],
             ['inventory.stock.age', null], ['inventory.report.show', 'expiring'], ['inventory.report.show', 'count-vs-book'],
-            ['inventory.report.show', 'stock-by-warehouse'], ['sales.report.show', 'product-abc'], ['inventory.report.show', 'stock-ledger'],
+            ['inventory.report.show', 'stock-by-warehouse'], ['inventory.report.show', 'stock-ledger'],
         ],
         'customers' => [
             ['customer.report.show', 'due-list'], ['customer.report.show', 'ageing'], ['accounts.report.show', 'customer-ledger'],

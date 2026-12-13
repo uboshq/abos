@@ -36,6 +36,9 @@ final class AFileIsChosenInBengaliTest extends TestCase
         // ⓘ স্ক্যানের আসল জমার ঘর — লুকানো, জাভাস্ক্রিপ্ট পাতাগুলো জোড়ে ([[documentScan.syncInput]]); দেখার বোতাম বাংলা
         'Modules/Documents/Resources/views/scan/create.blade.php',
         'Modules/Inventory/Resources/views/product/form.blade.php',
+        // ⓘ রিটেইল ক্রয় কাউন্টার (১২ ডিসেম্বর ২০২৬, মালিকের ok করা নমুনা): দুটো লুকানো ঘর — IMEI-র Excel/CSV ("ফাইল থেকে" টাইল)
+        //   আর পণ্যের ছবি ("যোগ" টাইল, ক্যামেরা/ফাইল/টেনে আনা); দেখার বোতাম দুটোই বাংলায়
+        'Modules/Purchase/Resources/views/counter/index.blade.php',
         // ⓘ বার্তা (২১ নভেম্বর ২০২৬): তিনটা লুকানো ঘর (ফাইল, ছবি, ক্যামেরা) — দেখার বোতাম চ্যাটের নিজের 📎 মেনু, বাংলায়; "Choose File" কখনো দেখা যায় না
         'Modules/Messaging/Resources/views/index.blade.php',
         'Modules/Sales/Resources/views/portal/claim.blade.php',

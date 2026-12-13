@@ -61,7 +61,7 @@
          @keydown.window.escape="clearAll()">
 
         <div class="pc-ph">
-            <h1>{{ $t('title') }}</h1>
+            <h1 data-page-title>{{ $t('title') }}</h1>
             <span class="pc-tag pc-t-a" role="status" x-text="savedAt ? @js($t('draft_saved', ['time' => '__T__'])).replace('__T__', savedAt) : @js($t('draft_here'))">{{ $t('draft_here') }}</span>
             <span class="pc-sp"></span>
             @if ($fromPo)
@@ -135,7 +135,8 @@
                         <input id="pc-bill" name="supplier_bill_no" x-model="supplierBillNo" maxlength="64" autocomplete="off" class="pc-num">
                         <div class="pc-pair" style="margin-top: 4px">
                             <label class="sr-only" for="pc-date">{{ $t('bill_date') }}</label>
-                            <input id="pc-date" type="date" name="trx_date" x-model="trxDate" max="{{ now()->toDateString() }}" title="{{ $t('bill_date') }}" style="font-weight: 500; font-size: 13px; min-height: 30px">
+                            {{-- ⓘ ABOS-এর নিজের তারিখের ঘর (দিন-মাস-বছর), ব্রাউজারের নয় — [[DatesAndNegativesReadTheSameEverywhereTest]] --}}
+                            <x-ui.date dense id="pc-date" name="trx_date" bind-iso="trxDate" bind-model="trxDate" title="{{ $t('bill_date') }}" class="pc-num" />
                         </div>
                     </div>
                     <div>
@@ -143,7 +144,8 @@
                         <input id="pc-challan" name="supplier_challan_no" x-model="supplierChallanNo" maxlength="64" autocomplete="off" class="pc-num">
                         <div class="pc-pair" style="margin-top: 4px">
                             <label class="sr-only" for="pc-recv">{{ $t('challan_date') }}</label>
-                            <input id="pc-recv" type="date" name="received_on" x-model="receivedOn" max="{{ now()->toDateString() }}" title="{{ $t('challan_date') }}" style="font-weight: 500; font-size: 13px; min-height: 30px">
+                            {{-- ⓘ ABOS-এর নিজের তারিখের ঘর (দিন-মাস-বছর), ব্রাউজারের নয় — [[DatesAndNegativesReadTheSameEverywhereTest]] --}}
+                            <x-ui.date dense id="pc-recv" name="received_on" bind-iso="receivedOn" bind-model="receivedOn" title="{{ $t('challan_date') }}" class="pc-num" />
                         </div>
                     </div>
                     <div>
@@ -182,7 +184,7 @@
                 </div>
 
                 <section class="pc-card pc-lines">
-                    <table class="pc-grid pc-num">
+                    <table class="ui-lines pc-grid pc-num">
                         <thead>
                             <tr>
                                 <th scope="col" style="width: 28px">#</th>
@@ -249,7 +251,7 @@
                                                         <i class="pc-sw" :style="swatchStyle(c)"></i>
                                                         <b x-text="c.label || @js($t('no_colour'))"></b>
                                                     </button>
-                                                    <input class="pc-qty" inputmode="numeric" x-model="c.qty" :aria-label="(c.label || @js($t('no_colour'))) + ' — ' + @js($t('col_qty'))">
+                                                    <input class="pc-qty" inputmode="numeric" x-model="c.qty" aria-label="{{ $t('col_qty') }}" :aria-label="(c.label || @js($t('no_colour'))) + ' — ' + @js($t('col_qty'))">
                                                     <em :class="!l.track ? 'is-na' : (colourDone(l, c) ? 'is-ok' : 'is-left')" x-text="colourTag(l, c)"></em>
                                                     <u x-show="l.track" aria-hidden="true"><i :style="shareStyle(l, c)"></i></u>
                                                 </span>
@@ -257,7 +259,7 @@
                                             <template x-if="cf && cf.key === l.key">
                                                 <span class="pc-cform">
                                                     <label class="sr-only" :for="cfId(l)">{{ $t('colour_name') }}</label>
-                                                    <input type="text" :id="cfId(l)" x-ref="cfLabel" x-model="cf.label" maxlength="40" placeholder="{{ $t('colour_name') }}" @keydown.enter.prevent="saveColour()">
+                                                    <input type="text" :id="cfId(l)" x-ref="cfLabel" x-model="cf.label" maxlength="40" placeholder="{{ $t('colour_name') }}" aria-label="{{ $t('colour_name') }}" @keydown.enter.prevent="saveColour()">
                                                     <input type="color" x-model="cf.swatch" aria-label="{{ $t('colour_swatch') }}">
                                                     <button type="button" class="pc-btn is-pri" @click="saveColour()" :disabled="cf.busy">{{ $t('save') }}</button>
                                                     <button type="button" class="pc-btn" @click="cf = null">{{ $t('cancel') }}</button>
@@ -398,7 +400,7 @@
                             <div class="pc-cbar pc-num">
                                 <template x-for="c in imLine.colours" :key="c.id">
                                     <button type="button" :aria-pressed="sameId(im.colour, c.id)" @click="pickImColour(c)">
-                                        <i class="pc-sw" style="width: 14px; height: 14px; border-radius: 50%; display: block" :style="swatchStyle(c)"></i>
+                                        <i class="pc-sw pc-sw-14" :style="swatchStyle(c)"></i>
                                         <span x-text="c.label || @js($t('no_colour'))"></span>
                                         <u><em :style="shareStyle(imLine, c)"></em></u>
                                         <b x-text="goodPieces(imLine, c.id).length + ' / ' + c.qty"></b>
@@ -428,7 +430,7 @@
                                 <span>{{ $t('im_set_colour') }}</span>
                                 <template x-for="c in imLine.colours" :key="c.id">
                                     <button type="button" class="pc-cl" @click="colourPicked(c.id)">
-                                        <i class="pc-sw" style="width: 12px; height: 12px; border-radius: 50%; display: block" :style="swatchStyle(c)"></i>
+                                        <i class="pc-sw pc-sw-12" :style="swatchStyle(c)"></i>
                                         <span x-text="c.label || @js($t('no_colour'))"></span>
                                     </button>
                                 </template>
@@ -436,7 +438,7 @@
                                 <button type="button" class="pc-lnk" @click="im.picked = []">{{ $t('im_unpick') }}</button>
                             </div>
                             <div class="pc-itw">
-                                <table class="pc-grid pc-num pc-it">
+                                <table class="ui-lines pc-grid pc-num pc-it">
                                     <thead>
                                         <tr>
                                             <th scope="col" style="width: 30px"><span class="sr-only">{{ $t('im_picked', ['n' => '']) }}</span></th>
@@ -517,7 +519,7 @@
                             <div class="pc-pgrid" :aria-busy="gal.busy">
                                 <template x-for="a in gal.photos" :key="a.id">
                                     <figure class="pc-ptile" :class="gal.main === a.id && 'is-lead'">
-                                        <button type="button" @click="gal.big = a.url" :aria-label="@js(__('inventory::gallery.main'))"><img :src="a.url" alt="" loading="lazy"></button>
+                                        <button type="button" @click="gal.big = a.url" aria-label="{{ __('inventory::gallery.main') }}"><img :src="a.url" alt="" loading="lazy"></button>
                                         <figcaption class="pc-num">
                                             <span x-text="a.kb + ' KB'"></span>
                                             <span class="pc-tag pc-t-g" x-show="gal.main === a.id">{{ __('inventory::gallery.main') }}</span>

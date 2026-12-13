@@ -54,6 +54,7 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
         'accounts.control.catch_up' => 'number series upkeep, no paper',
         'accounts.period.close' => 'company period lock, no paper',
         'appearance.save' => 'personal appearance',
+        'pos.display.push' => 'the counter keeps its own bill state for the customer display in a 15-minute cache (CustomerDisplayState whitelist); no paper, no money, writes nothing to the database — the branch is only in the cache key (owner OK 12 Dec 2026)',
         'approval.inbox.bulk' => 'signs existing papers in their own branch',
         // ⓘ একই ধরনের দরজা — থাকা এন্ট্রিতে অনুমোদন; নতুন কাগজ বা টাকা নয়, আর si_entries-এ শাখাই নেই (২ ডিসেম্বর ২০২৬)
         'sales_intel.review.approve_many' => 'approves existing Sales Intelligence entries; no new paper, no money, and si_entries carry no branch',

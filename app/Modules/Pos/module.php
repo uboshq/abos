@@ -58,7 +58,7 @@ return [
                     ['label' => 'pos::menu.pos', 'icon' => 'cash', 'route' => 'sales.pos.index', 'permission' => 'sales.pos',
                         'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos'],
                     // ⓘ আসল রিটেইল ক্রয় কাউন্টার (নমুনার পর্দা ২, [[DirectPurchaseController::counter()]]) — আগে সাধারণ সরাসরি ক্রয়ে যেত
-                    ['label' => 'pos::menu.purchase_counter', 'icon' => 'cart', 'route' => 'pos.purchase',
+                    ['label' => 'pos::menu.purchase_counter', 'icon' => 'purchase', 'route' => 'pos.purchase',
                         'permission' => 'pos.purchase', 'section' => 'buying'],
                     ['label' => 'pos::menu.purchase_list', 'icon' => 'list', 'route' => 'purchase.bill.index',
                         'permission' => 'purchase.bill.view', 'from' => 'purchase', 'section' => 'buying'],
@@ -70,18 +70,18 @@ return [
                         'permission' => 'purchase.payment.view', 'from' => 'purchase', 'section' => 'suppliers'],
                 ],
                 'master' => [
-                    ['label' => 'pos::menu.suppliers', 'icon' => 'truck', 'route' => 'supplier.index', 'permission' => 'supplier.view',
+                    ['label' => 'pos::menu.suppliers', 'icon' => 'supplier', 'route' => 'supplier.index', 'permission' => 'supplier.view',
                         'from' => 'supplier', 'section' => 'suppliers'],
-                    ['label' => 'pos::menu.customers', 'icon' => 'users', 'route' => 'customer.index', 'permission' => 'customer.view',
+                    ['label' => 'pos::menu.customers', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view',
                         'from' => 'customer', 'section' => 'customers'],
-                    ['label' => 'pos::menu.products', 'icon' => 'box', 'route' => 'inventory.product.index',
+                    ['label' => 'pos::menu.products', 'icon' => 'inventory', 'route' => 'inventory.product.index',
                         'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'products'],
                     ['label' => 'pos::menu.labels', 'icon' => 'printer', 'route' => 'inventory.label.index',
                         'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'products'],
                     ['label' => 'pos::menu.offers', 'icon' => 'star', 'route' => 'promotion.index',
                         'permission' => 'promotion.view', 'from' => 'promotion', 'section' => 'products'],
                     // ⭐ দাম বদল — মালিকের ok করা নমুনা (১২ ডিসেম্বর ২০২৬, [[PriceChangeController]]); তোলার পর্দাই খোলে, তাই তোলার চাবি
-                    ['label' => 'pos::menu.price_change', 'icon' => 'tags', 'route' => 'sales.price_change.create',
+                    ['label' => 'pos::menu.price_change', 'icon' => 'swap', 'route' => 'sales.price_change.create',
                         'permission' => 'sales.price_change.create', 'from' => 'sales', 'section' => 'products'],
                 ],
                 'reports' => [
@@ -101,7 +101,8 @@ return [
 
     'version' => '0.1.0',
 
-    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales'],
+    // ⓘ customer (রিটেইল ড্যাশবোর্ডের ক্রেতার কার্ড) আর purchase (রিটেইল ক্রয় কাউন্টার) — ১২ ডিসেম্বর ২০২৬
+    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer', 'purchase'],
 
     // ⓘ বিক্রয়ের ভাগে, রেস্টুরেন্টের (৬০) আগে — POS আর রেস্টুরেন্ট একই কাউন্টার ইঞ্জিন ভাগ করে
     'nav' => ['section' => 'business', 'order' => 58],

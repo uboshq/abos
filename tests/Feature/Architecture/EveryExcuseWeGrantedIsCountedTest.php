@@ -124,6 +124,8 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
      * @var list<string>
      */
     private const NOT_EXCUSES = [
+        // ⓘ চাহিদা, ছাড় নয়: CSP-Alpine-এর পার্সার যা পড়তে পারে না তার তালিকা — নাম মানে **নিষেধ**, পাশ কাটানো নয় (১৩ ডিসেম্বর ২০২৬)
+        'NoAlpineBindingReachesPastTheCspParserTest::KINDS',
         // ⓘ চাহিদা, ছাড় নয়: নকল রূপের নিজের CSS ফাইল → তার চাবি; এখানে নাম মানে ফাইলটার প্রতিটা নিয়ম কেবল সেই রূপে খাটার **পাহারা** (ABOS-এর
         //   তিন রূপের দেয়াল, ৩০ নভেম্বর ২০২৬)
         'TheThreeAbosLooksStayAsTheyAreTest::COPIED_CSS',
@@ -622,7 +624,10 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   ceiling 647→649, owner OK 9 Dec 2026 (login-v2-এর দুই +২-এর সাথে মেশানো: ৬৪৫, ৬৪৭)
     // ⭐ ৬৬১ → ৬৬৩ (+২) — 1.5.6-এ দুই শাখা মেশানো: উপরের login-v2-এর ৬৬১-র সাথে SAML-এর একই দুই দরজা (login.saml.metadata, login.saml.acs),
     //   SAML শাখায় ৬৪৭→৬৪৯ হিসেবে লেখা ছিল; owner OK 9 Dec 2026। নতুন কোনো দরজা নয় — কেবল দুই শাখার যোগফল।
-    private const CEILING = 663;
+    // ⭐ ৬৬৩ → ৬৬৪ (+১) — EveryNewPaperFormCarriesItsBranchTest::EXCLUDED `pos.display.push`: কাউন্টার নিজের বিলের অবস্থা ক্রেতার
+    //   ডিসপ্লের জন্য ১৫ মিনিটের ক্যাশে রাখে ([[CustomerDisplayController::push()]], শাদা-তালিকা [[CustomerDisplayState]]); কাগজ নয়, টাকা নয়,
+    //   ডাটাবেজে কিছু লেখে না — শাখা কেবল ক্যাশের চাবিতে। coordinator OK 13 Dec 2026 (owner delegation 28 Nov; ক্রেতার ডিসপ্লে owner OK 12 Dec)
+    private const CEILING = 664;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

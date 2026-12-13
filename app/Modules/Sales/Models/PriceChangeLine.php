@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Models;
 
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use App\Core\Support\Money;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +21,7 @@ class PriceChangeLine extends Model
 {
     use BelongsToCompany;
     use HasPublicId;
+    use IsAudited;
 
     public const WAITING = 'waiting';
 
@@ -52,13 +54,22 @@ class PriceChangeLine extends Model
         $sign = bccomp($diff, '0', 4) >= 0 ? '+' : '−';
         $abs = ltrim($diff, '-');
         $pct = bccomp((string) $this->old_price, '0', 4) > 0
-            ? number_format((float) bcdiv(bcmul($abs, '100', 6), (string) $this->old_price, 6), 1)
+            ? self::tenths(bcdiv(bcmul($abs, '100', 6), (string) $this->old_price, 6))
             : null;
 
         return $sign.Money::format($abs).($pct === null ? '' : ' · '.$sign.$pct.'%');
     }
 
     /** @return BelongsTo<PriceChange, $this> */
+    /** শতাংশ এক ঘর দশমিকে, অর্ধেক হলে উপরে — bcmath-এ, float নয় ([[MoneyIsNeverAFloatTest]]); ঋণাত্মক আসে না (abs থেকে) */
+    private static function tenths(string $percent): string
+    {
+        $rounded = bcdiv(bcadd(bcmul($percent, '10', 6), '0.5', 6), '1', 0);
+        $whole = bcdiv($rounded, '10', 0);
+
+        return number_format((int) $whole).'.'.bcmod($rounded, '10');
+    }
+
     public function priceChange(): BelongsTo
     {
         return $this->belongsTo(PriceChange::class);

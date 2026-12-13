@@ -28,7 +28,7 @@ return new class extends Migration
             $t->id();
             $t->foreignId('company_id')->constrained()->cascadeOnDelete();
             $t->string('code', 10);
-            $t->string('name_bn', 80);
+            $t->string('name_bn', 80)->nullable();
             $t->string('name_en', 80);
             $t->unsignedSmallInteger('sort')->default(0);
             $t->boolean('is_active')->default(true);
@@ -59,6 +59,7 @@ return new class extends Migration
 
             /* ⓘ বড় হরফে, ফাঁকা বাদে — খোঁজা আর মেলানো একই চেহারায় */
             $t->string('value', 80);
+            $t->publicId();
             $t->timestamps();
 
             $t->unique(['company_id', 'value'], 'inv_ident_once');
@@ -75,9 +76,11 @@ return new class extends Migration
             ['company_id', 'serial_number_id', 'kind', 'value', 'created_at', 'updated_at'],
             DB::table('inv_serial_numbers')->select([
                 'company_id', 'id', DB::raw("'SERIAL'"), DB::raw('UPPER(TRIM(serial_no))'),
-                DB::raw('CURRENT_TIMESTAMP'), DB::raw('CURRENT_TIMESTAMP'),
+                DB::raw('NULL'), DB::raw('NULL'),
             ]),
         );
+        // ⓘ সময়টা অ্যাপের ঘড়ি থেকে, ডাটাবেজের ঘড়ি থেকে নয় — দুই ঘড়ির অঞ্চল আলাদা হতে পারে
+        DB::table('inv_serial_identifiers')->whereNull('created_at')->update(['created_at' => $now, 'updated_at' => $now]);
 
         /* ⓘ শুরুর চারটা গ্রেড — প্রতিটা কোম্পানিতে; পরে দোকান নিজে বদলায় */
         foreach (DB::table('companies')->pluck('id') as $companyId) {

@@ -42,7 +42,7 @@
 
     <div data-pch>
         <div class="ph">
-            <h1>{{ $t('doc') }} · <span class="num">{{ $doc->document_no }}</span></h1>
+            <h1 data-page-title>{{ $t('doc') }} · <span class="num">{{ $doc->document_no }}</span></h1>
             @include('sales::price_change.partials.state', ['doc' => $doc])
             <span class="sp"></span>
             <a class="btn" href="{{ route('sales.price_change.index') }}">{{ $t('papers') }}</a>
@@ -50,6 +50,9 @@
                 <x-ui.licon name="printer" :size="18" />{{ $t('print') }}
             </a>
         </div>
+
+        {{-- ⓘ সই/বাতিল ফিরিয়ে দিলে কারণটা এখানে ([[ARefusalNobodyEverSawTest]]) --}}
+        <x-ui.errors />
 
         <section class="card box" style="margin-bottom: 12px">
             <dl class="kv num">
@@ -62,7 +65,7 @@
 
         <section class="card listcard">
             <div class="tw">
-                <table class="grid num">
+                <table class="ui-lines grid num">
                     <thead>
                         <tr>
                             <th scope="col">{{ $t('col_product') }}</th>

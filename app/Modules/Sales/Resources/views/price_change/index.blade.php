@@ -10,7 +10,7 @@
 
     <div data-pch>
         <div class="ph">
-            <h1>{{ $t('products_and_prices') }} · {{ $t('title') }}</h1>
+            <h1 data-page-title>{{ $t('products_and_prices') }} · {{ $t('title') }}</h1>
             <span class="sp"></span>
             @if ($canCreate)
                 <a class="btn pri" href="{{ route('sales.price_change.create') }}"><x-ui.licon name="file-plus" :size="18" />{{ $t('new') }}</a>
@@ -45,7 +45,7 @@
                 @endif
             </div>
             <div class="tw">
-                <table class="grid num">
+                <table class="ui-lines grid num">
                     <thead>
                         <tr>
                             <th scope="col">{{ $t('col_doc') }}</th>
@@ -74,6 +74,8 @@
             </div>
             <div class="lfoot2"><span>{{ $t('skipped_note') }}</span></div>
         </section>
+
+        <x-ui.list-totals :rows="$papers" />
 
         <div style="margin-top: 10px">{{ $papers->links() }}</div>
     </div>

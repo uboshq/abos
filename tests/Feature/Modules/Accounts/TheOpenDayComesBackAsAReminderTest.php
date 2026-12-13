@@ -205,6 +205,17 @@ final class TheOpenDayComesBackAsAReminderTest extends TestCase
         $receipt = storage_path('app/backup-offsite.json');
         $words = fn () => array_column(app(\App\Core\Services\StatusNotices::class)->all(), 'text');
 
+        /*
+         * ⚠️ নিজের একটা টাটকা ডাম্প — মেশিনের আসল ব্যাকআপ ফোল্ডারের উপর ভরসা নয়। ⓘ ফোল্ডার খালি হলে "ব্যাকআপ নেই" বার্তাটা
+         *   আগে বসে আর দ্বিতীয় কপির প্রশ্নটা আর ওঠেই না, তাই পরীক্ষাটা মেশিনভেদে লাল-সবুজ হতো (১৩ ডিসেম্বর ২০২৬, Mac-এর তিন ট্রি)।
+         */
+        $dumps = sys_get_temp_dir().DIRECTORY_SEPARATOR.'abos-offsite-test-'.getmypid();
+        @mkdir($dumps);
+        $dump = $dumps.DIRECTORY_SEPARATOR.'abos-2026-11-17-090000.sql.gz';
+        file_put_contents($dump, 'x');
+        touch($dump, now()->subHour()->getTimestamp());
+        config(['abos.backup.path' => $dumps]);
+
         try {
             @unlink($receipt);
             $this->assertContains(__('core.notice.backup_no_mirror'), $words(), '⛔ রসিদ না থাকলেও "একই ডিস্কে" বলছে না');
@@ -219,6 +230,8 @@ final class TheOpenDayComesBackAsAReminderTest extends TestCase
             $this->assertContains(__('core.notice.backup_mirror_stale'), $words(), '⛔ ম্যাকের কপি তিন দিন থেমে, অথচ চুপ');
         } finally {
             @unlink($receipt);
+            @unlink($dump);
+            @rmdir($dumps);
         }
     }
 

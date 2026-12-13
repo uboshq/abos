@@ -14,8 +14,7 @@
             <nav data-retail-periods aria-label="{{ __('pos::dashboard.periods') }}"
                  class="flex gap-0.5 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-0.5 text-sm">
                 @foreach (\App\Modules\Pos\Dashboard\RetailDashboard::PERIODS as $p)
-                    <a href="{{ route('pos.dashboard', array_filter(['period' => $p, 'cashier' => $cashier])) }}" data-period="{{ $p }}"
-                       @if ($p === $period) aria-current="page" @endif
+                    <a href="{{ route('pos.dashboard', array_filter(['period' => $p, 'cashier' => $cashier])) }}" data-period="{{ $p }}" @if ($p === $period) aria-current="page" @endif
                        @class(['rounded-(--radius-field) px-3 py-1 font-medium whitespace-nowrap',
                            'bg-(--color-brand-600) text-white' => $p === $period,
                            'text-(--color-ink-muted) hover:text-(--color-ink)' => $p !== $period])>{{ __('pos::dashboard.period_'.$p) }}</a>

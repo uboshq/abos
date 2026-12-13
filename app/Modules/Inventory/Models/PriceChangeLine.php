@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Models;
 
+use App\Core\Concerns\BelongsToCompanyThroughParent;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -18,6 +21,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class PriceChangeLine extends Model
 {
+    use BelongsToCompanyThroughParent;
+    use HasPublicId;
+    use IsAudited;
+
     public const APPLIED = 'applied';
 
     public const MOVED = 'moved';
@@ -41,5 +48,11 @@ class PriceChangeLine extends Model
     public function priceChange(): BelongsTo
     {
         return $this->belongsTo(PriceChange::class);
+    }
+
+    /** ⓘ সারির নিজের company_id নেই — কোম্পানির দেয়াল কাগজের ভেতর দিয়ে ([[BelongsToCompanyThroughParent]])। */
+    protected function companyParent(): string
+    {
+        return 'priceChange';
     }
 }

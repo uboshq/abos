@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Pos\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
 use App\Models\User;
 use App\Modules\Pos\Dashboard\RetailDashboard;
 use App\Modules\Sales\Models\SalesInvoice;
@@ -54,6 +55,6 @@ final class RetailDashboardController
         $ids = SalesInvoice::query()->where('trx_date', '>=', Carbon::today()->subDays(90)->toDateString())
             ->whereNotNull('created_by')->distinct()->pluck('created_by');
 
-        return User::query()->whereIn('id', $ids)->orderBy('name')->pluck('name', 'id');
+        return User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereIn('id', $ids)->orderBy('name')->pluck('name', 'id');
     }
 }

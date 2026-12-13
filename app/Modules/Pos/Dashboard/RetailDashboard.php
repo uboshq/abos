@@ -8,6 +8,7 @@ use App\Core\Dashboard\Viz\Card;
 use App\Core\Dashboard\Viz\Svg;
 use App\Core\Engines\Dashboard\Stat;
 use App\Core\Support\Money;
+use App\Core\Support\CompanyContext;
 use App\Models\User;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Customer\Models\Customer;
@@ -224,7 +225,7 @@ final class RetailDashboard
     {
         $rows = $this->bills()->selectRaw('created_by as k, COALESCE(SUM(total - tax - freight_charge), 0) as v')
             ->groupBy('k')->orderByDesc('v')->limit(self::RANKED)->toBase()->pluck('v', 'k')->all();
-        $names = User::query()->whereIn('id', array_keys($rows))->pluck('name', 'id');
+        $names = User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->whereIn('id', array_keys($rows))->pluck('name', 'id');
 
         return Card::make($this->t('by_cashier'), 'hbars', [
             'v' => array_map('floatval', array_values($rows)),

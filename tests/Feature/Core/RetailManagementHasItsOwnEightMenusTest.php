@@ -114,7 +114,8 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
         $this->assertNotContains('supplier.index', $routes);
         $this->assertNotContains('customer.index', $routes);
         // ⓘ সেটিং-এর পর্দা তৈরি (১২ ডিসেম্বর ২০২৬) — ABOS/আদির POS মেনুতেও "শীঘ্রই"-এর জায়গায় আসল পর্দা
-        $this->assertSame(['pos.soon', 'pos.soon', 'pos.soon', 'pos.settings'], $routes);
+        // ⓘ রিটেইল ক্রয় কাউন্টার (১২ ডিসেম্বর ২০২৬, নমুনার পর্দা ২) — কাউন্টার আর শিফটের মাঝে আসল পর্দা
+        $this->assertSame(['pos.soon', 'pos.purchase', 'pos.soon', 'pos.soon', 'pos.settings'], $routes);
     }
 
     public function test_every_retail_menu_opens_a_real_address(): void
