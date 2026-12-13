@@ -153,7 +153,7 @@
                         </select>
                     </div>
                     @if ($fromPo)
-                        <div class="pc-pocell">
+                        <div>
                             <a class="pc-btn pc-po" href="{{ $fromPo }}">{{ $t('from_po') }} <kbd class="pc-kbd">F7</kbd></a>
                         </div>
                     @endif
@@ -300,7 +300,7 @@
 
                 <section class="pc-card pc-cost pc-num">
                     <h2>{{ $t('cost_title') }} <small>{{ $t('cost_note') }}</small></h2>
-                    <div class="pc-cl is-fare">
+                    <div class="pc-cl">
                         <label for="pc-fare">{{ $t('transport') }}<small>{{ $t('transport_tag') }}</small></label>
                         <input id="pc-fare" name="transport_cost" inputmode="decimal" x-model="transport">
                     </div>

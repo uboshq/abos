@@ -152,7 +152,8 @@ final class Barcode
     {
         $modules = array_sum(self::bars($value)) + 8;
         $nominal = 0.381; // mPDF-এর Code 128 নামমাত্র X মিমিতে
-        $size = round(max(0.1, min($unit / $nominal, $maxWidth / ($modules * $nominal))), 4);
+        // ⓘ নিচের দিকে কাটা — round() উপরে তুললে দাগ স্টিকারের কিনার ছাড়াত (১৫mm-এ ১৩.৫১ মিমি)
+        $size = floor(max(0.1, min($unit / $nominal, $maxWidth / ($modules * $nominal))) * 10000) / 10000;
 
         return '<barcode code="'.e($value).'" type="C128B" size="'.$size.'" height="'
             .round($height / (10 * $size), 4).'" quiet_zone_left="4" quiet_zone_right="4" />';
