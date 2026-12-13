@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Modules\Inventory;
 
 use App\Core\Module\ModuleRegistry;
+use App\Modules\Inventory\Services\SalesPriceSetter;
+use App\Modules\Sales\Services\PriceChanges;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -36,8 +38,8 @@ final class OnePriceChangePaperNotTwoTest extends TestCase
             $this->assertFalse(class_exists('App\\Modules\\Inventory\\'.$gone), "⛔ Inventory\\{$gone} এখনো আছে।");
         }
 
-        $this->assertTrue(class_exists(\App\Modules\Inventory\Services\SalesPriceSetter::class), 'দাম বসানোর একমাত্র দরজা হারিয়েছে।');
-        $this->assertTrue(class_exists(\App\Modules\Sales\Services\PriceChanges::class));
+        $this->assertTrue(class_exists(SalesPriceSetter::class), 'দাম বসানোর একমাত্র দরজা হারিয়েছে।');
+        $this->assertTrue(class_exists(PriceChanges::class));
     }
 
     public function test_the_approval_list_names_the_price_change_once(): void
