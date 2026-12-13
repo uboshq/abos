@@ -94,7 +94,8 @@ final class ProductVariants
             'sale_price' => $model->sale_price,
             'pricing_anchor' => $model->getAttribute('pricing_anchor'),
             'pricing_pct' => $model->getAttribute('pricing_pct'),
-            'reorder_level' => $model->getAttribute('reorder_level'),
+            // ⓘ মডেলটা সদ্য তৈরি হলে ডাটাবেজের ডিফল্ট (০) মেমোরিতে নেই — null পাঠালে NOT NULL ঘরে সংরক্ষণ ভাঙত
+            'reorder_level' => $model->getAttribute('reorder_level') ?? '0',
             'variant_of_id' => $model->id,
             'variant_label' => $label,
             'variant_swatch' => $swatch,

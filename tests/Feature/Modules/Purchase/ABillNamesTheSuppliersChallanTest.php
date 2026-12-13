@@ -90,7 +90,8 @@ final class ABillNamesTheSuppliersChallanTest extends TestCase
 
         $this->get(route('purchase.bill.show', $bill))->assertOk()
             ->assertSee(__('purchase::field.supplier_challan_no'))->assertSee('CH-PRINT-9');
-        $this->get(route('purchase.print.bill', $bill))->assertOk()->assertSee('CH-PRINT-9');
+        // ⓘ কাগজের মাপ না দিলে প্রিন্ট PDF ফেরায় — a4 দিলে সেই কাগজেরই HTML, অন্য প্রিন্ট-পরীক্ষার মতো
+        $this->get(route('purchase.print.bill', ['bill' => $bill->id, 'paper' => 'a4']))->assertOk()->assertSee('CH-PRINT-9');
     }
 
     private function buy(Supplier $supplier, string $challan): PurchaseBill
