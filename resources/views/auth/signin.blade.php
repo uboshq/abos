@@ -54,18 +54,18 @@
     ⚠️ রংগুলো inline — নতুন CSS বানানো ছাড়াই লাইভে বসে।
 --}}
 {{-- ⭐ আদি কর্পোরেশনের লাইভের ডিফল্ট জমিন (মালিক, ১৪ ডিসেম্বর ২০২৬, নমুনা "ফাইনাল"): হালকা টিল, লোগোর চার ফোঁটার রঙে চারটা বল,
-     নিচে তিনটা কাচের বাক্স; ব্র্যান্ডের জলছাপ আর বড় "A" নেই। ⓘ রংগুলো inline — নতুন CSS বিল্ড ছাড়াই লাইভে বসে; ⋮-এর বাকি জমিন আগের মতো। --}}
+     নিচে তিনটা কাচের বাক্স; বলের মাপ পর্দার চওড়ার ভাগে (১৯২০-এর নমুনার অনুপাতে, ল্যাপটপে কার্ডে লাগে না); ব্র্যান্ডের জলছাপ আর বড় "A" নেই। ⓘ রংগুলো inline — নতুন CSS বিল্ড ছাড়াই লাইভে বসে; ⋮-এর বাকি জমিন আগের মতো। --}}
 <body class="relative min-h-dvh overflow-x-hidden" style="background: {{ $adiBrand ? 'linear-gradient(155deg, #2fa89c 0%, #45bcb0 55%, #62cdc2 100%)' : '#EEF5F7' }};">
 
     <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden" data-sig-ground>
         @if ($adiBrand)
-            <div data-sig-circle style="position: absolute; width: 680px; height: 680px; border-radius: 50%; left: -230px; top: -290px; opacity: .85;
+            <div data-sig-circle style="position: absolute; width: 35vw; height: 35vw; border-radius: 50%; left: -12vw; top: -15vw; opacity: .85;
                         background: radial-gradient(circle at 38% 38%, #ff5a64, #e3000f 60%, #a8000b);"></div>
-            <div data-sig-circle style="position: absolute; width: 560px; height: 560px; border-radius: 50%; right: -190px; bottom: -250px; opacity: .85;
+            <div data-sig-circle style="position: absolute; width: 29vw; height: 29vw; border-radius: 50%; right: -10vw; bottom: -13vw; opacity: .85;
                         background: radial-gradient(circle at 40% 40%, #4aa8ff, #0072ce 65%, #00539a);"></div>
-            <div data-sig-circle style="position: absolute; width: 180px; height: 180px; border-radius: 50%; right: 19%; top: 9%; opacity: .95;
+            <div data-sig-circle style="position: absolute; width: 9.5vw; height: 9.5vw; border-radius: 50%; right: 19%; top: 9%; opacity: .95;
                         background: radial-gradient(circle at 35% 35%, #fff3a0, #ffd200 60%, #e0b400); box-shadow: 0 0 60px rgb(255 210 0 / .35);"></div>
-            <div data-sig-circle style="position: absolute; width: 230px; height: 230px; border-radius: 50%; left: 19%; bottom: 20%; opacity: .9;
+            <div data-sig-circle style="position: absolute; width: 12vw; height: 12vw; border-radius: 50%; left: 17vw; bottom: 22vh; opacity: .9;
                         background: radial-gradient(circle at 35% 35%, #4fe08f, #00a651 65%, #00803e);"></div>
             <div data-sig-pic></div>
         @else

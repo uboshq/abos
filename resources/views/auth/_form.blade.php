@@ -204,7 +204,7 @@
                             :aria-busy="busy"
                             :class="busy && 'pointer-events-none opacity-70'"
                             class="w-full font-semibold transition-opacity hover:opacity-90"
-                            style="height: 52px; border-radius: 14px; background: #0B2A31; color: #fff; letter-spacing: .3px;">
+                            style="height: 52px; border-radius: 14px; background: {{ config('abos.login_brand') === 'adi' ? 'linear-gradient(180deg, #14a397, #0d7f76)' : '#0B2A31' }}; color: #fff; letter-spacing: .3px;">
                         <span x-show="!busy">{{ __('auth.sign_in') }}</span>
                         <span x-show="busy" x-cloak>{{ __('auth.authenticating') }}</span>
                     </button>
