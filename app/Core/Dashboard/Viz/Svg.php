@@ -892,19 +892,39 @@ final class Svg
     }
 
     /**
-     * আড়াআড়ি দাগের নাম — 13 অক্ষরের বেশি হলে 12টা আর "…" (নামের ঘর 130 একক)।
-     * ⓘ অক্ষর = চোখে দেখা অক্ষর (grapheme): "সী" একটা — কোড-পয়েন্টে কাটলে কার-চিহ্ন ঝুলে থাকত ("দোকা")।
+     * আড়াআড়ি দাগের নাম — আন্দাজি প্রস্থ 124 এককের বেশি হলে যতটা ধরে ততটা আর "…" (নামের ঘর 130 একক, 14-মাপের মোটা অক্ষর)।
+     * ⓘ অক্ষর গুনে নয়: বাংলা যুক্ত-অক্ষর ইংরেজির প্রায় দেড়গুণ চওড়া — 12টা বাংলা অক্ষরও ঘর ছাড়িয়ে বাঁয়ে কাটা পড়ত
+     *   (check3 dash-accounts, ১৩ ডিসেম্বর ২০২৬: "QA সীমা দোকান ৩…" ≈ 136 একক)। মাপ সেই ছবি থেকে: বাংলা 15, ইংরেজি বড় হাতের 9.5,
+     *   ছোট হাতের/অঙ্ক 8.5, ফাঁকা 4, অন্য চিহ্ন 6, "…" 12।
+     * ⓘ ভাগ চোখে দেখা অক্ষরে (grapheme) — "সী" একটা; কোড-পয়েন্টে কাটলে কার-চিহ্ন ঝুলে থাকত।
      */
     public static function fitLabel(string $label): string
     {
-        if (function_exists('grapheme_strlen')) {
-            $length = grapheme_strlen($label);
-            if (is_int($length)) {
-                return $length > 13 ? rtrim((string) grapheme_substr($label, 0, 12)).'…' : $label;
-            }
+        $budget = 124.0;
+        $parts = preg_split('/(\X)/u', $label, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [];
+        $width = fn (string $g): float => match (true) {
+            strlen($g) > 1 => 15.0,
+            $g === ' ' => 4.0,
+            ctype_upper($g) => 9.5,
+            ctype_alnum($g) => 8.5,
+            default => 6.0,
+        };
+
+        if (array_sum(array_map($width, $parts)) <= $budget) {
+            return $label;
         }
 
-        return mb_strlen($label) > 13 ? rtrim(mb_substr($label, 0, 12)).'…' : $label;
+        $kept = '';
+        $used = 12.0;
+        foreach ($parts as $g) {
+            if ($used + $width($g) > $budget) {
+                break;
+            }
+            $kept .= $g;
+            $used += $width($g);
+        }
+
+        return rtrim($kept).'…';
     }
 
     /** ছোট লেখা — 12500 → 12.5k, 1250000 → 12.5L, 12500000 → 1.25Cr; ছোট সংখ্যা যেমন আছে (ইংরেজি অঙ্ক) */

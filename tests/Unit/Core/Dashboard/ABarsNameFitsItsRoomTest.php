@@ -18,7 +18,15 @@ final class ABarsNameFitsItsRoomTest extends TestCase
     public function test_a_long_name_is_cut_with_an_ellipsis(): void
     {
         $this->assertSame('QA সীমা দোকান…', Svg::fitLabel('QA সীমা দোকান ৩০০০ · QA'));
-        $this->assertSame(13, mb_strlen(Svg::fitLabel('abcdefghijklmnopqrstuvwxyz')));
+        // ⓘ ইংরেজি সরু — বাংলার চেয়ে বেশি অক্ষর ধরে: 13টা আর "…"
+        $this->assertSame('abcdefghijklm…', Svg::fitLabel('abcdefghijklmnopqrstuvwxyz'));
+    }
+
+    public function test_a_bengali_name_is_cut_sooner_than_an_english_one(): void
+    {
+        // ⓘ যে নাম ছবিতে কাটা পড়েছিল (16 কোড-পয়েন্ট, 12টা চোখে-দেখা অক্ষর) — এখন ঘরের ভেতরে
+        $this->assertSame('QA সীমা দোকান…', Svg::fitLabel('QA সীমা দোকান ৩…'));
+        $this->assertSame('রহিম শাহ · H…', Svg::fitLabel('রহিম শাহ · Head Office'));
     }
 
     public function test_a_short_name_stays_as_it_is(): void

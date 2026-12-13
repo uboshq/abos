@@ -74,13 +74,13 @@ final class RetailSettingsController implements HasMiddleware
         ]);
     }
 
-    public function update(Request $request, SettingsWriter $writer): RedirectResponse
+    public function update(Request $request): RedirectResponse
     {
         /** @var array<string, mixed> $submitted ⓘ পুরো অ্যারে — চাবিতে ডট আছে, `input('settings.'.$key)` পথ ধরে নিত */
         $submitted = (array) $request->input('settings', []);
         $editable = array_intersect_key($this->settings->definitions(), array_flip(array_merge(...array_values(self::SECTIONS))));
 
-        ['changed' => $changed, 'waiting' => $waiting, 'blocked' => $blocked] = $writer->apply($editable, $submitted, $request->user());
+        ['changed' => $changed, 'waiting' => $waiting, 'blocked' => $blocked] = app(SettingsWriter::class)->apply($editable, $submitted, $request->user()); // ⓘ সেটিংসের পাতার একই রূপ — পাহারার দাবি [[AKeySettingWaitsForASecondHandTest]] এটা খোঁজে
 
         $notes = array_filter([
             $waiting !== [] ? __('system_admin::settings.change_waits', ['names' => implode(', ', $waiting)]) : null,

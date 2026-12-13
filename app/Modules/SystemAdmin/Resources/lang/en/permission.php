@@ -139,6 +139,7 @@ return [
         'sales.customer_target' => 'Customer monthly targets',
         // ⓘ Counter shifts — sales.shift.supervise / open_alone (POS step 2, 4 Dec 2026)
         'sales.shift' => 'Counter shifts',
+        'pos.settings' => 'POS settings (printers, receipt, drawer, labels, customer display)',
         'sales.margin' => 'Margin',
         // ⓘ Delivery cost report — sales.delivery_cost.report (21 Nov 2026)
         'sales.delivery_cost' => 'Delivery cost',
@@ -167,6 +168,8 @@ return [
     'verbs' => [
         'credit_loss' => 'Expected loss and write-off drafts',
         // ⓘ চেক ছাপা, পার্টির বার্তা, SMS ফোন, কোপাইলট (১০–১২ নভেম্বর ২০২৬)
+        // ⓘ রিটেইল ক্রয় কাউন্টার — pos.purchase (১২ ডিসেম্বর ২০২৬)
+        'purchase' => 'Buy at the purchase counter',
         'print_free' => 'Print a cheque only',
         'layout' => 'Cheque layouts and books',
         'party_templates' => 'Party message templates',
