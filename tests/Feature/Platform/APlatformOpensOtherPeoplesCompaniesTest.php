@@ -9,6 +9,7 @@ use App\Core\Platform\Models\PlatformPlan;
 use App\Core\Platform\Models\PlatformRequest;
 use App\Core\Platform\PlatformRole;
 use App\Core\Services\CompanyProvisioner;
+use App\Http\Middleware\SuperAdminMustHaveTwoSteps;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -215,10 +216,10 @@ final class APlatformOpensOtherPeoplesCompaniesTest extends TestCase
         config(['abos.super_admin_two_step' => true]);
 
         $viewer = $this->staff(PlatformRole::VIEWER);
-        $this->assertTrue(\App\Http\Middleware\SuperAdminMustHaveTwoSteps::isRequiredFor($viewer));
+        $this->assertTrue(SuperAdminMustHaveTwoSteps::isRequiredFor($viewer));
         $this->actingAs($viewer)->get(route('platform.index'))->assertRedirect(route('mfa'));
 
         config(['abos.platform.enabled' => false]);
-        $this->assertFalse(\App\Http\Middleware\SuperAdminMustHaveTwoSteps::isRequiredFor($viewer->fresh()), 'প্ল্যাটফর্ম বন্ধ ইনস্টলে কর্মীর ভূমিকা কিছু নয়।');
+        $this->assertFalse(SuperAdminMustHaveTwoSteps::isRequiredFor($viewer->fresh()), 'প্ল্যাটফর্ম বন্ধ ইনস্টলে কর্মীর ভূমিকা কিছু নয়।');
     }
 }

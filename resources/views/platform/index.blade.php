@@ -26,7 +26,7 @@
                 <tbody>
                 @foreach ($requests as $r)
                     <tr data-request="{{ $r->id }}">
-                        <td class="{{ $td }} font-medium">{{ $r->business_name }}@if ($r->district)<span class="block text-xs text-(--color-ink-muted)">{{ $r->district }}</span>@endif</td>
+                        <td class="{{ $td }} font-medium">@if ($r->source === 'raise')<span class="block text-xs font-semibold text-(--color-brand-600)" data-raise-request>{{ __('platform.raise_title') }}</span><a href="{{ route('platform.company.show', $r->company_id) }}" class="underline-offset-2 hover:underline">{{ $r->business_name }}</a>@if ($r->note)<span class="block text-xs font-normal text-(--color-ink-muted)">{{ $r->note }}</span>@endif @else {{ $r->business_name }} @endif @if ($r->district)<span class="block text-xs text-(--color-ink-muted)">{{ $r->district }}</span>@endif</td>
                         <td class="{{ $td }}">{{ __('platform.types.'.$r->business_type) }}</td>
                         <td class="{{ $td }}">{{ $r->plan?->name() ?? '—' }}</td>
                         <td class="{{ $td }}">{{ $r->contact_name }} · {{ $r->mobile }}<span class="block text-xs text-(--color-ink-muted)">{{ $r->email }}</span></td>
@@ -34,6 +34,7 @@
                         <td class="{{ $td }}">
                             @can('platform.open')
                                 <div class="flex flex-wrap items-center justify-end gap-2">
+                                    @if ($r->source !== 'raise')
                                     <form method="POST" action="{{ route('platform.request.approve', $r) }}" class="flex items-center gap-2">
                                         @csrf
                                         <select name="start" aria-label="{{ __('platform.start') }}" class="h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
@@ -41,11 +42,12 @@
                                         </select>
                                         <x-ui.button tone="primary" type="submit">{{ __('platform.approve') }}</x-ui.button>
                                     </form>
+                                    @endif
                                     <form method="POST" action="{{ route('platform.request.reject', $r) }}" class="flex items-center gap-2">
                                         @csrf
                                         <input name="note" required maxlength="500" placeholder="{{ __('platform.reject_reason') }}" aria-label="{{ __('platform.reject_reason') }}"
                                                class="h-(--spacing-field) w-40 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
-                                        <x-ui.button tone="secondary" type="submit">{{ __('platform.reject') }}</x-ui.button>
+                                        <x-ui.button tone="secondary" type="submit">{{ $r->source === 'raise' ? __('platform.raise_close') : __('platform.reject') }}</x-ui.button>
                                     </form>
                                 </div>
                             @endcan

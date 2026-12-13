@@ -43,5 +43,23 @@
             </div>
         @endforeach
     </div>
-    <p class="mt-4 text-sm text-(--color-ink-muted)">{{ __('platform.subscription_note') }}</p>
+    @if (session('saved'))
+        <div role="status" class="mt-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
+    @endif
+    <section class="{{ $card }} mt-4 max-w-2xl" data-raise>
+        <h2 class="mb-1 font-semibold">{{ __('platform.raise_title') }}</h2>
+        @if ($asked)
+            <p class="text-sm text-(--color-ink-muted)">{{ __('platform.raise_waiting', ['when' => $asked->created_at?->diffForHumans()]) }}</p>
+            <p class="mt-1 text-sm">{{ $asked->note }}</p>
+        @else
+            <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.subscription_note') }}</p>
+            <form method="POST" action="{{ route('platform.subscription.raise') }}" class="space-y-2">
+                @csrf
+                <textarea name="note" required maxlength="500" rows="3" aria-label="{{ __('platform.raise_title') }}" placeholder="{{ __('platform.raise_placeholder') }}"
+                          class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">{{ old('note') }}</textarea>
+                @error('note')<p class="text-sm text-(--color-badge-danger-ink)">{{ $message }}</p>@enderror
+                <x-ui.button tone="primary" type="submit">{{ __('platform.raise_go') }}</x-ui.button>
+            </form>
+        @endif
+    </section>
 </x-layouts.app>

@@ -95,11 +95,30 @@ final class PlatformDesk
     }
 
     /**
+     * ⭐ গ্রাহকের "সীমা বাড়ান" অনুরোধ — নিজের সাবস্ক্রিপশনের পাতা থেকে; প্ল্যাটফর্মের অপেক্ষার সারিতে বসে।
+     * ⛔ একই কোম্পানির একটা খোলা অনুরোধ থাকলে নতুনটা নয় — সেটাই ফেরত।
+     */
+    public function askToRaise(Company $company, User $by, string $note): PlatformRequest
+    {
+        $open = PlatformRequest::query()->where('company_id', $company->id)->where('source', 'raise')->where('status', 'pending')->first();
+        if ($open !== null) {
+            return $open;
+        }
+
+        return PlatformRequest::query()->create([
+            'source' => 'raise', 'status' => 'pending', 'business_name' => $company->name(), 'business_type' => $company->business_type ?? 'other',
+            'platform_plan_id' => $company->platform_plan_id, 'contact_name' => $by->name, 'mobile' => (string) ($by->mobile ?? ''),
+            'email' => $by->email, 'note' => $note, 'company_id' => $company->id,
+        ]);
+    }
+
+    /**
      * @return array{company: Company, admin: User, invite: string|null}
      */
     public function approve(PlatformRequest $request, string $start, User $by): array
     {
         abort_unless($request->status === 'pending', 409);
+        abort_if($request->source === 'raise', 409);   // ⓘ সীমা বাড়ানোর অনুরোধে কোম্পানি খোলে না — সীমা কোম্পানির পাতায়, তারপর "নিষ্পত্তি"
 
         return DB::transaction(function () use ($request, $start, $by): array {
             $opened = $this->open([
@@ -123,8 +142,9 @@ final class PlatformDesk
     {
         abort_unless($request->status === 'pending', 409);
 
-        $request->forceFill(['status' => 'rejected', 'decided_by' => $by->id, 'decided_at' => now(), 'decision_note' => $note])->save();
-        PlatformEvent::write($by, null, 'request_rejected', 'request', $request->business_name, null, $note);
+        $raise = $request->source === 'raise';
+        $request->forceFill(['status' => $raise ? 'done' : 'rejected', 'decided_by' => $by->id, 'decided_at' => now(), 'decision_note' => $note])->save();
+        PlatformEvent::write($by, $raise ? $request->company_id : null, $raise ? 'raise_done' : 'request_rejected', 'request', $request->business_name, null, $note);
     }
 
     /**

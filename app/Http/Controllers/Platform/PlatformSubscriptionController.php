@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Platform;
 
+use App\Core\Platform\Models\PlatformRequest;
+use App\Core\Platform\PlatformDesk;
 use App\Core\Platform\PlatformLimits;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -19,7 +22,7 @@ use Illuminate\View\View;
  */
 final class PlatformSubscriptionController extends Controller
 {
-    public function __invoke(Request $request, PlatformLimits $limits, MenuBuilder $menu): View
+    public function show(Request $request, PlatformLimits $limits, MenuBuilder $menu): View
     {
         $company = Company::query()->with('platformPlan')->findOrFail((int) CompanyContext::id());
 
@@ -33,6 +36,18 @@ final class PlatformSubscriptionController extends Controller
             'company' => $company,
             'usage' => $usage,
             'near' => $limits->near($company),
+            'asked' => PlatformRequest::query()->where('company_id', $company->id)->where('source', 'raise')->where('status', 'pending')->first(),
         ]);
+    }
+
+    /** ⭐ "সীমা বাড়ান / প্ল্যান বদলান" — প্ল্যাটফর্মের অপেক্ষার সারিতে যায় */
+    public function raise(Request $request, PlatformDesk $desk): RedirectResponse
+    {
+        $data = $request->validate(['note' => ['required', 'string', 'max:500']]);
+        $company = Company::query()->findOrFail((int) CompanyContext::id());
+
+        $desk->askToRaise($company, $request->user(), $data['note']);
+
+        return redirect()->route('platform.subscription')->with('saved', __('platform.raise_sent'));
     }
 }

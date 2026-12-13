@@ -6,6 +6,7 @@ namespace Tests\Feature\Platform;
 
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\Models\PlatformPlan;
+use App\Core\Platform\Models\PlatformRequest;
 use App\Core\Platform\PlatformLimits;
 use App\Core\Platform\PlatformRole;
 use App\Core\Services\CompanyProvisioner;
@@ -117,5 +118,29 @@ final class APlanStopsTheNextPersonAndBranchTest extends TestCase
 
         config(['abos.platform.enabled' => false]);
         $this->actingAs($admin)->get('/subscription')->assertNotFound();
+    }
+
+    public function test_a_raise_request_waits_once_and_the_platform_closes_it_without_opening_a_company(): void
+    {
+        $admin = User::factory()->create(['is_active' => true]);
+        app(CompanyProvisioner::class)->grantAccess($this->company, $admin);
+        $admin->forceFill(['current_company_id' => $this->company->id])->save();
+
+        $this->actingAs($admin)->post(route('platform.subscription.raise'), ['note' => 'আরো ৩ জন লাগবে'])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('platform.subscription.raise'), ['note' => 'আবার'])->assertSessionHasNoErrors();
+        $this->assertSame(1, PlatformRequest::query()->where('source', 'raise')->count(), 'একটা খোলা অনুরোধই থাকার কথা।');
+        $this->get(route('platform.subscription'))->assertSee('আরো ৩ জন লাগবে');
+
+        $owner = User::factory()->create(['is_active' => true]);
+        $owner->forceFill(['platform_role' => PlatformRole::OWNER])->save();
+        $raise = PlatformRequest::query()->where('source', 'raise')->firstOrFail();
+
+        $this->actingAs($owner)->get(route('platform.index'))->assertSee('data-raise-request', false);
+        $companies = Company::query()->count();
+        $this->post(route('platform.request.approve', $raise), ['start' => 'active'])->assertStatus(409);
+        $this->assertSame($companies, Company::query()->count(), '⛔ সীমার অনুরোধে নতুন কোম্পানি খুলে গেল।');
+
+        $this->post(route('platform.request.reject', $raise), ['note' => '৬ জন করা হলো'])->assertSessionHasNoErrors();
+        $this->assertSame('done', $raise->fresh()->status);
     }
 }
