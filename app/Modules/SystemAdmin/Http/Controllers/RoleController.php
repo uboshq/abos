@@ -11,18 +11,18 @@ use App\Core\Services\ListExport;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\PermissionSyncer;
 use App\Core\Services\RoleTerms;
-use App\Core\Support\RoleLabel;
-use App\Modules\SystemAdmin\Support\DutyClash;
-use Illuminate\Support\Carbon;
 use App\Core\Support\CompanyContext;
+use App\Core\Support\RoleLabel;
 use App\Http\Controllers\Controller;
 use App\Models\ApprovalFlowStep;
 use App\Models\AuditTrail;
 use App\Models\User;
+use App\Modules\SystemAdmin\Support\DutyClash;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -134,7 +134,7 @@ class RoleController extends Controller implements HasMiddleware
             $this->mustBeInThisCompany($source);
             abort_if($source->name === PermissionSyncer::SUPER_ADMIN_ROLE, 404);
 
-            $role->name = __('system_admin::permission.copy_name', ['name' => \App\Core\Support\RoleLabel::for($source->name)]);
+            $role->name = __('system_admin::permission.copy_name', ['name' => RoleLabel::for($source->name)]);
             $held = $source->permissions->pluck('name')->all();
         }
 
@@ -206,7 +206,7 @@ class RoleController extends Controller implements HasMiddleware
      * ⭐ "শেষ বদল" — দফা ১০, মাথার "অনুমতি ৩১৯"-এর জায়গায়। ⓘ রোলের নিজের অডিট থেকে (নাম বা অনুমতি বদল, কে বদলালেন); কোনো সারি না
      * থাকলে রোলের নিজের `updated_at`, লোক ছাড়া। ⓘ রোল না বাছা থাকলে এই কোম্পানির যেকোনো রোলের শেষ বদল।
      *
-     * @return array{at: \Illuminate\Support\Carbon, by: ?string}|null
+     * @return array{at: Carbon, by: ?string}|null
      */
     private function lastChange(?Role $role): ?array
     {
@@ -222,7 +222,7 @@ class RoleController extends Controller implements HasMiddleware
 
         $at = $role ? $role->updated_at : Role::query()->whereIn('id', $ids)->max('updated_at');
 
-        return $at ? ['at' => \Illuminate\Support\Carbon::parse($at), 'by' => null] : null;
+        return $at ? ['at' => Carbon::parse($at), 'by' => null] : null;
     }
 
     public function store(Request $request): RedirectResponse
@@ -702,7 +702,8 @@ class RoleController extends Controller implements HasMiddleware
 
     private function assertNotTheOwnerRole(Role $role): void
     {
-        if ($role->name === PermissionSyncer::SUPER_ADMIN_ROLE) {
+        // ⓘ ব্যবসার অ্যাডমিনও সিস্টেমের নিজের রোল — নাম, অনুমতি বা মোছা বদলায় না; সিঙ্কার প্রতিবার পুরো করে দেয় (মালিক, ১৪ ডিসেম্বর ২০২৬)
+        if ($role->name === PermissionSyncer::SUPER_ADMIN_ROLE || $role->name === PermissionSyncer::ADMIN_ROLE) {
             throw ValidationException::withMessages([
                 'name' => __('system_admin::validation.owner_role_is_fixed'),
             ]);

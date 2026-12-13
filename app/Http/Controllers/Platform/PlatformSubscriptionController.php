@@ -8,6 +8,7 @@ use App\Core\Platform\Models\PlatformRequest;
 use App\Core\Platform\PlatformDesk;
 use App\Core\Platform\PlatformLimits;
 use App\Core\Services\MenuBuilder;
+use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
@@ -43,6 +44,9 @@ final class PlatformSubscriptionController extends Controller
     /** ⭐ "সীমা বাড়ান / প্ল্যান বদলান" — প্ল্যাটফর্মের অপেক্ষার সারিতে যায় */
     public function raise(Request $request, PlatformDesk $desk): RedirectResponse
     {
+        // ⛔ সাবস্ক্রিপশন বা প্ল্যান বদলের অনুরোধ কেবল ব্যবসার সুপার অ্যাডমিনের — অ্যাডমিন ব্যবসা চালান, চুক্তি নয় (মালিক, ১৪ ডিসেম্বর ২০২৬)
+        abort_unless($request->user()->hasRole(PermissionSyncer::SUPER_ADMIN_ROLE), 403);
+
         $data = $request->validate(['note' => ['required', 'string', 'max:500']]);
         $company = Company::query()->findOrFail((int) CompanyContext::id());
 

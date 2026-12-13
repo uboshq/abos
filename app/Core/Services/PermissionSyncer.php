@@ -59,6 +59,17 @@ final class PermissionSyncer
      */
     public const SUPER_ADMIN_GRANTS = ['executive.view', 'executive.links.manage'];
 
+    /**
+     * ⭐ ব্যবসার "অ্যাডমিন" — সুপার অ্যাডমিনের নিচে, ব্যবসা সামলানোর জন্য (মালিক, ১৪ ডিসেম্বর ২০২৬: *"সুপার অ্যাডমিনের নিচে অ্যাডমিন থাকবে
+     *   তার ব্যবসা সামলানোর জন্য, যাকে যাকে মন চায় এই অ্যাডমিনের পাওয়ার দিতে পারবে"*)।
+     * ⓘ সব মডিউল-অনুমতি, কেবল মালিকের কেন্দ্র ([[SUPER_ADMIN_GRANTS]]) বাদ; নতুন অনুমতি এলে নিজে থেকেই পায়, সুপার অ্যাডমিনের মতো।
+     * ⛔ যা অনুমতি নয়, রোলের নামে বাঁধা — মালিকানা হস্তান্তর, সুপার অ্যাডমিনকে বদলানো, নিজের সই নিজে, সাবস্ক্রিপশন বদল — সেগুলো
+     *   সুপার অ্যাডমিনেরই থাকে। কেবল সুপার অ্যাডমিন এই রোল দেন ([[\App\Policies\UserPolicy::grantRole]])।
+     * ⚠️ নাম `business_admin`, কেবল `admin` নয় — কোনো কোম্পানি নিজে "admin" নামে রোল বানিয়ে থাকলে সেটার অনুমতি এখানে নীরবে
+     *   বদলে যেত। পর্দায় নাম "অ্যাডমিন" (`core.role.business_admin`)।
+     */
+    public const ADMIN_ROLE = 'business_admin';
+
     public function __construct(
         private readonly ModuleRegistry $registry,
         private readonly RoleTemplateRegistry $templates,
@@ -122,6 +133,7 @@ final class PermissionSyncer
         foreach (Company::query()->orderBy('id')->pluck('id') as $companyId) {
             CompanyContext::forCompany((int) $companyId, function () use ($guard, &$granted, &$rolesCreated) {
                 $granted += $this->keepOwnerComplete($guard);
+                $granted += $this->keepAdminComplete($guard);
                 $rolesCreated = array_values(array_unique([...$rolesCreated, ...$this->applyRoleTemplates($guard)]));
             });
         }
@@ -154,7 +166,7 @@ final class PermissionSyncer
         $created = [];
 
         foreach ($this->templates->all() as $roleName => $permissions) {
-            if ($roleName === self::SUPER_ADMIN_ROLE) {
+            if ($roleName === self::SUPER_ADMIN_ROLE || $roleName === self::ADMIN_ROLE) {
                 continue;
             }
 
@@ -207,6 +219,27 @@ final class PermissionSyncer
      *
      * @return int কয়টা নতুন অনুমতি মালিকের রোলে বসল
      */
+    /** ⓘ ব্যবসার অ্যাডমিন রোল — না থাকলে বানায়, সব অনুমতি দেয় মালিকের কেন্দ্র ছাড়া ([[ADMIN_ROLE]]) */
+    private function keepAdminComplete(string $guard): int
+    {
+        $admin = Role::query()
+            ->where('name', self::ADMIN_ROLE)
+            ->where('guard_name', $guard)
+            ->where('company_id', CompanyContext::id())
+            ->first() ?? Role::create(['name' => self::ADMIN_ROLE, 'guard_name' => $guard]);
+
+        $all = Permission::query()->where('guard_name', $guard)->whereNotIn('name', self::SUPER_ADMIN_GRANTS)->pluck('name');
+        $missing = $all->diff($admin->permissions->pluck('name'));
+
+        if ($missing->isEmpty()) {
+            return 0;
+        }
+
+        $admin->givePermissionTo($missing->all());
+
+        return $missing->count();
+    }
+
     private function keepOwnerComplete(string $guard): int
     {
         $owner = Role::query()
