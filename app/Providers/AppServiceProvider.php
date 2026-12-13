@@ -7,30 +7,49 @@ use App\Core\Contracts\TurnsATypedNameIntoAParty;
 use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Engines\Drill\DrillResolver;
 use App\Core\Engines\Print\PrintScale;
+use App\Core\Licence\LicenceReader;
+use App\Core\Platform\PlatformRole;
+use App\Core\Security\CheapPermissionRegistrar;
+use App\Core\Security\LoginLock;
+use App\Core\Security\StaffSessionHandler;
+use App\Core\Services\DashboardFigureCache;
 use App\Core\Services\DataScope;
+use App\Core\Services\DealerScope;
+use App\Core\Services\FormBranchPin;
 use App\Core\Services\FormIsNotSubmittedTwice;
+use App\Core\Services\GateMemo;
 use App\Core\Services\LedgerBalances;
 use App\Core\Services\ListExport;
 use App\Core\Services\NobodyCanMakeAParty;
 use App\Core\Services\NobodyKnowsWhereTheMoneyBelongs;
+use App\Core\Services\NoticeNudge;
 use App\Core\Services\Ownership;
 use App\Core\Services\PermissionOverrides;
+use App\Core\Services\ReadWindow;
+use App\Core\Services\RoleTerms;
 use App\Core\Services\SettingsService;
 use App\Core\Services\ShellFacts;
 use App\Core\Support\AlpineLiteral;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Csp;
+use App\Models\Notification;
 use App\Models\User;
 use App\Policies\UserPolicy;
+use App\View\IconMemo;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Queue\Queue;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Session;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Permission\PermissionRegistrar;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -91,9 +110,9 @@ class AppServiceProvider extends ServiceProvider
          * line, so a remembered answer is the gate's own final answer (stored by the `after` hook below, after the
          * dealer wall, the overrides and spatie all spoke). Outside a GET/HEAD request it never answers.
          */
-        $this->app->singleton(\App\Core\Services\ReadWindow::class);
-        $this->app->singleton(\App\Core\Services\GateMemo::class);
-        Gate::before(fn ($user, string $ability, array $arguments = []): mixed => app(\App\Core\Services\GateMemo::class)->recall($user, $ability, $arguments));
+        $this->app->singleton(ReadWindow::class);
+        $this->app->singleton(GateMemo::class);
+        Gate::before(fn ($user, string $ability, array $arguments = []): mixed => app(GateMemo::class)->recall($user, $ability, $arguments));
 
         /*
          * ⭐ The messenger is for every active person of the group, SR to owner — no key to hand out, nothing to take away
@@ -103,14 +122,14 @@ class AppServiceProvider extends ServiceProvider
          */
         Gate::before(fn ($user, string $ability): ?bool => $ability === 'messaging.use' && (bool) ($user->is_active ?? false) ? true : null);
         Gate::after(function ($user, string $ability, mixed $result, array $arguments = []): mixed {
-            app(\App\Core\Services\GateMemo::class)->remember($user, $ability, $result, $arguments);
+            app(GateMemo::class)->remember($user, $ability, $result, $arguments);
 
             return null;
         });
 
         Gate::before(fn (User $user, string $ability): ?bool => CompanyContext::id() === null
             ? null
-            : app(\App\Core\Services\DealerScope::class)->mayDo($user, $ability));
+            : app(DealerScope::class)->mayDo($user, $ability));
 
         Gate::before(function (User $user, string $ability) {
             if (CompanyContext::id() === null) {
@@ -209,7 +228,7 @@ class AppServiceProvider extends ServiceProvider
          * ⭐ লাইসেন্সের কাগজ অনুরোধ-প্রতি একবার পড়া ([[LicensedModules]], ৫ ডিসেম্বর ২০২৬): মেনু প্রতিটা মডিউলে জিজ্ঞেস করে,
          * আর scoped না হলে প্রতিবার ফাইল পড়া + সই যাচাই হত (২৫টা মডিউল = ২৫ বার)।
          */
-        $this->app->scoped(\App\Core\Licence\LicenceReader::class);
+        $this->app->scoped(LicenceReader::class);
 
         /*
          * অনুমোদনের ইঞ্জিনও অনুরোধ প্রতি একটা।
@@ -260,7 +279,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(DataScope::class);
 
         // ⭐ ডিলারের দেয়াল — নিচের গাছটা অনুরোধে একবার গোনা, পরের অনুরোধে নতুন (⛔১৬)
-        $this->app->scoped(\App\Core\Services\DealerScope::class);
+        $this->app->scoped(DealerScope::class);
 
         /*
          * অনুমতির ব্যতিক্রম — অনুরোধ প্রতি একটা।
@@ -301,10 +320,10 @@ class AppServiceProvider extends ServiceProvider
         //   the core names no module (BoundariesTest)
 
         // ⭐ dashboard figures for five minutes per company, branch and user ([[DashboardFigureCache]], speed work 23 Nov 2026)
-        $this->app->scoped(\App\Core\Services\DashboardFigureCache::class);
+        $this->app->scoped(DashboardFigureCache::class);
 
         // ⭐ a row menu's icons drawn once per page ([[IconMemo]], speed work 23 Nov 2026)
-        $this->app->scoped(\App\View\IconMemo::class);
+        $this->app->scoped(IconMemo::class);
     }
 
     /**
@@ -312,32 +331,40 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        /*
+         * ⭐ প্ল্যাটফর্মের দরজা (মালিক, ১৩ ডিসেম্বর ২০২৬) — `platform.*` কোনো মডিউলের অনুমতি নয়, Spatie-তে নেই; উত্তর কেবল
+         * `users.platform_role` থেকে ([[\App\Core\Platform\PlatformRole]])। ⛔ অনুমতি হলে কোম্পানির super_admin সব পেতেন।
+         */
+        foreach (array_keys(PlatformRole::ABILITIES) as $platformAbility) {
+            Gate::define('platform.'.$platformAbility, fn (User $user): bool => PlatformRole::allows($user, $platformAbility));
+        }
+
         // ⭐ অনুমতি-তালিকা — একই উত্তর, সস্তায় পড়া। ⛔ boot-এই: spatie নিজেরটা boot-এ বাঁধে, register-এ বসালে হারত ([[CheapPermissionRegistrar]])
-        $this->app->singleton(\Spatie\Permission\PermissionRegistrar::class, \App\Core\Security\CheapPermissionRegistrar::class);
+        $this->app->singleton(PermissionRegistrar::class, CheapPermissionRegistrar::class);
 
         /*
          * ⭐ প্রতিটা সারির কাজে কোম্পানির দাগ — `abos_company` (অডিট ⛔৯, ৬ অক্টোবর ২০২৬)।
          * ⓘ `failed_jobs`-এ কোম্পানির ঘর নেই; দাগ ছাড়া হিসাবের "পটভূমির কাজ" পাতা সব প্রতিষ্ঠানের ব্যর্থ কাজ, তাদের ভুলের
          * বার্তা আর SQL-এর মানসহ দেখাত ([[FinanceControlController::jobs()]])। দাগ থাকলে পাতা কেবল নিজের কোম্পানিরটা দেখায়।
          */
-        \Illuminate\Queue\Queue::createPayloadUsing(fn () => ['abos_company' => \App\Core\Support\CompanyContext::id()]);
+        Queue::createPayloadUsing(fn () => ['abos_company' => CompanyContext::id()]);
 
         /*
          * ⓘ A chart, till or ledger write empties the read-only page's memories, and posting busts the dashboard figures —
          *   each model carries that itself ([[EmptiesTheReadWindow]], [[BustsDashboardFigures]]); the core names no module.
          */
-        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\TransactionRolledBack::class,
-            static fn () => \App\Core\Services\DashboardFigureCache::rolledBack());
+        Event::listen(TransactionRolledBack::class,
+            static fn () => DashboardFigureCache::rolledBack());
 
         // ⭐ a bell item for a user → a silent "notice" push to the user's phones, at most one per 10 s ([[NoticeNudge]]; speed work 23 Nov 2026)
-        \App\Models\Notification::created(static fn (\App\Models\Notification $row) => app(\App\Core\Services\NoticeNudge::class)
+        Notification::created(static fn (Notification $row) => app(NoticeNudge::class)
             ->touch($row->user_id === null ? null : (int) $row->user_id, (string) $row->type));
 
         /*
          * ⭐ `database` সেশনের `user_id` কেবল কর্মীর — পোর্টালের গ্রাহকের id নয় ([[StaffSessionHandler]],
          * মালিকের সিদ্ধান্ত ১৬, ১৭ অক্টোবর ২০২৬)। ⓘ বাকিটা ফ্রেমওয়ার্কের নিজের `createDatabaseDriver()`-এর মতোই।
          */
-        \Illuminate\Support\Facades\Session::extend('database', fn ($app) => new \App\Core\Security\StaffSessionHandler(
+        Session::extend('database', fn ($app) => new StaffSessionHandler(
             $app['db']->connection($app['config']->get('session.connection')),
             $app['config']->get('session.table'),
             $app['config']->get('session.lifetime'),
@@ -348,9 +375,9 @@ class AppServiceProvider extends ServiceProvider
          * ⭐ সময়-বাঁধা রোল — লগইনের মুহূর্তে মেয়াদ পেরোনো রোল তোলা (রোলের পাতার নমুনা, মালিক "ok", ২০ নভেম্বর ২০২৬)।
          * ⓘ রোজ রাতের `abos:role-terms` কোনো কারণে না চললেও পুরনো রোলে কেউ ঢোকেন না ([[RoleTerms::expireFor()]])।
          */
-        Event::listen(\Illuminate\Auth\Events\Login::class, function (\Illuminate\Auth\Events\Login $event): void {
+        Event::listen(Login::class, function (Login $event): void {
             if ($event->user instanceof User) {
-                app(\App\Core\Services\RoleTerms::class)->expireFor($event->user);
+                app(RoleTerms::class)->expireFor($event->user);
             }
         });
 
@@ -404,7 +431,7 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('login', fn ($request) => [
             // ⛔ তালার একই রূপ — নম্বর অন্যভাবে লিখে নতুন থলে নয় ([[LoginLock::canonical()]], ১৪ অক্টোবর ২০২৬)
-            Limit::perMinute(10)->by('name|'.$request->ip().'|'.\App\Core\Security\LoginLock::canonical((string) $request->input('identifier'))),
+            Limit::perMinute(10)->by('name|'.$request->ip().'|'.LoginLock::canonical((string) $request->input('identifier'))),
             Limit::perMinute(120)->by('address|'.$request->ip()),
         ]);
 
@@ -542,7 +569,7 @@ class AppServiceProvider extends ServiceProvider
          */
         Blade::directive('csrf', fn (): string => '<?php echo csrf_field(), '
             .'app('.FormIsNotSubmittedTwice::class.'::class)->field(), '
-            .'app('.\App\Core\Services\FormBranchPin::class.'::class)->field(); ?>');
+            .'app('.FormBranchPin::class.'::class)->field(); ?>');
 
         /*
          * ⭐ `@nonce` — ইনলাইন `<script>` ও `<style>` ব্লকের ছাড়পত্র।

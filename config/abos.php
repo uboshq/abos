@@ -383,4 +383,13 @@ return [
      * ⛔ কেবল Managio-র `.env`-এ `ABOS_EDITION=managio`; অজানা মান মানে `abos` — ভুল বানানে আদির নাম বদলাবে না।
      */
     'edition' => in_array(env('ABOS_EDITION', 'abos'), ['abos', 'managio'], true) ? env('ABOS_EDITION', 'abos') : 'abos',
+
+    /*
+     * ⭐ প্ল্যাটফর্ম ব্যবস্থাপনা — অন্যের কোম্পানি খোলা, প্ল্যান, সীমা (মালিক, ১৩ ডিসেম্বর ২০২৬)।
+     * ⛔ কেবল ভাড়ার ইনস্টলে (Managio) `ABOS_PLATFORM=true`; erp.adi.com.bd-তে কখনো নয় — সেখানে অন্য কারো কোম্পানি খোলা হয় না।
+     *   বন্ধ থাকলে প্রতিটা প্ল্যাটফর্ম-দরজা ৪০৪, আর কেউই প্ল্যাটফর্মের কর্মী নন ([[\App\Core\Platform\PlatformRole::enabled()]])।
+     */
+    'platform' => [
+        'enabled' => (bool) env('ABOS_PLATFORM', false),
+    ],
 ];

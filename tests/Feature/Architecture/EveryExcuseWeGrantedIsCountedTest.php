@@ -632,7 +632,11 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   যাচাই আর ফাইল পড়া; কেবল পড়ে, JSON দেয়, কিছু লেখে না — শাখার পিন বিল রাখায় (purchase.direct.store)
     //   +১ MoneyIsNeverAFloatTest::FLOAT_IS_DELIBERATE `RetailDashboard` — চার্টের আঁকার মাপ ([[Svg]] float নেয়); টাকা bcmath স্ট্রিং
     //   coordinator OK 13 Dec 2026 (owner delegation 28 Nov; গ্যাজেট ক্রয় কাউন্টার owner OK 11 Dec, রিটেইল ড্যাশবোর্ড owner OK 12 Dec)
-    private const CEILING = 667;
+    // ⭐ ৬৬৭ → ৬৭২ (+৫; ভিত্তি r156n-এর ৬৬৭, e1e2a1532-এর তিনটা সহ) — প্ল্যাটফর্ম ব্যবস্থাপনা, ধাপ ক (মালিকের সিদ্ধান্ত ১৩ ডিসেম্বর ২০২৬: *"গ্রাহক অনুরোধ করবে, নিজে নিবন্ধন করবে"*):
+    //   +৩ EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD — platform.signup, platform.signup.store, platform.request.store (লগইনের আগে নিবন্ধন
+    //   আর অনুরোধ; throttle ৫/ঘণ্টা, ফাঁদ-ঘর, ABOS_PLATFORM বন্ধে ৪০৪); +১ EveryChangeableRowRemembersWhoChangedItTest::EXEMPT — PlatformEvent
+    //   (প্ল্যাটফর্মের নিজের একবার-লেখা খাতা); +১ ACodeMadeFromANameCanComeOutEmptyTest::HANDLED — PlatformDesk (খালি কোডে এলোমেলো C-কোড)। coordinator OK 13 Dec 2026 (owner delegation 28 Nov; plan owner OK 13 Dec)
+    private const CEILING = 672;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
