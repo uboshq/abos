@@ -111,6 +111,19 @@ class CardSettlement extends Model implements ShowsItselfForSigning
         ];
     }
 
+    // ── স্বাক্ষরের পাতার নাম — পাতা কাগজের নম্বর drillDocumentNo() দিয়েই পড়ে; না থাকলে পাতাটাই ৫০০ (pc1b, 13 Dec 2026; [[Document]]-এর মতো)।
+    // ⓘ drillRoute() নেই, কারণ কাগজের নিজের পাতা মালিকের OK-র পরে আসবে — ততদিন স্বাক্ষরের পাতা কাগজের নাম লেখে, লিংক নয়।
+
+    public function drillDocumentNo(): string
+    {
+        return (string) $this->document_no;
+    }
+
+    public function drillLabel(): string
+    {
+        return (string) __('sales::card_settlement.doc');
+    }
+
     /** @return HasMany<CardSettlementLine, $this> */
     public function lines(): HasMany
     {
