@@ -210,7 +210,9 @@ final class APriceChangeWaitsForItsSignatureTest extends TestCase
         $this->get(route('sales.price_change.index'))->assertOk()->assertSee($doc->document_no)
             ->assertSee(__('sales::price_change.waiting_banner', ['no' => $doc->document_no]));
         $this->get(route('sales.price_change.show', $doc))->assertOk()->assertSee($doc->document_no)->assertSee($this->first->code);
-        $this->get(route('sales.price_change.show', ['change' => $doc, 'export' => 'print', 'paper' => 'a4']))->assertOk()->assertSee($doc->document_no);
+        // ⓘ প্রিন্ট = PDF, অন্য সব কাগজের মতো (রেওয়ামিল, আর্থিক বিবরণী) — বাইটে নম্বর খোঁজা যায় না, তাই ধরন আর inline দেখা
+        $pdf = $this->get(route('sales.price_change.show', ['change' => $doc, 'export' => 'print', 'paper' => 'a4']))->assertOk();
+        $this->assertSame('application/pdf', $pdf->headers->get('content-type'), '⛔ দাম বদলের প্রিন্ট PDF নয়');
     }
 
     public function test_a_salesman_sees_the_papers_but_cannot_raise_one(): void
