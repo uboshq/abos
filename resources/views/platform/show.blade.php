@@ -12,7 +12,7 @@
     @include('platform._nav')
 
     <div class="mb-4 flex flex-wrap items-center gap-3">
-        <h1 class="text-xl font-semibold">{{ $company->name() }}</h1>
+        <h1 data-page-title class="text-xl font-semibold">{{ $company->name() }}</h1>
         <x-platform-status :status="(string) $company->platform_status" />
         <span class="text-sm text-(--color-ink-muted)">{{ $company->code }}</span>
         <x-ui.button tone="secondary" class="ms-auto" :href="route('platform.company.modules', $company)" data-platform-modules-link>{{ __('platform.modules') }}</x-ui.button>
@@ -70,7 +70,7 @@
             @if ($events->isEmpty())
                 <p class="text-sm text-(--color-ink-muted)">{{ __('platform.no_history') }}</p>
             @else
-                <div class="overflow-x-auto"><table class="w-full">
+                <div class="overflow-x-auto"><table class="ui-list w-full">
                     <thead><tr><th class="{{ $th }}">{{ __('platform.col_when') }}</th><th class="{{ $th }}">{{ __('platform.col_name') }}</th><th class="{{ $th }}">{{ __('platform.col_status') }}</th><th class="{{ $th }}">{{ __('platform.reason') }}</th></tr></thead>
                     <tbody>
                     @foreach ($events as $e)

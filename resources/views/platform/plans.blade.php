@@ -12,7 +12,7 @@
 
     <section class="{{ $card }}" data-platform-plans>
         <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.plans_note') }}</p>
-        <div class="overflow-x-auto"><table class="w-full">
+        <div class="overflow-x-auto"><table class="ui-grid w-full">
             <thead><tr><th class="{{ $th }}">{{ __('platform.col_plan') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_price') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_people') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_branches') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_storage') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_trial') }}</th><th class="{{ $th }}"></th></tr></thead>
             <tbody>
             @foreach ($plans as $p)

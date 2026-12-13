@@ -13,7 +13,7 @@
     <div class="grid gap-4 xl:grid-cols-2">
         <section class="{{ $card }}" data-platform-staff>
             <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.staff_note') }}</p>
-            <div class="overflow-x-auto"><table class="w-full">
+            <div class="overflow-x-auto"><table class="ui-list w-full">
                 <thead><tr><th class="{{ $th }}">{{ __('platform.col_name') }}</th><th class="{{ $th }}">{{ __('platform.col_email') }}</th><th class="{{ $th }}">{{ __('platform.col_role') }}</th></tr></thead>
                 <tbody>
                 @foreach ($staff as $s)
@@ -55,7 +55,7 @@
         <section class="{{ $card }}" data-platform-who-can>
             <h2 class="mb-1 font-semibold">{{ __('platform.who_can') }}</h2>
             <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.one_admin_note') }}</p>
-            <div class="overflow-x-auto"><table class="w-full">
+            <div class="overflow-x-auto"><table class="ui-list w-full">
                 <thead><tr><th class="{{ $th }}"></th>@foreach ($columns as $r => $rName)<th class="{{ $th }} text-center" data-role-col="{{ $r }}">{{ $rName }}</th>@endforeach</tr></thead>
                 <tbody>
                 @foreach ($abilities as $ability)

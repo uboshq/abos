@@ -7,21 +7,23 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('inventory::catalog.title') }}</x-slot:title>
 
-    <x-ui.page-header :title="__('inventory::catalog.title')" :subtitle="__('inventory::catalog.subtitle')" />
+    {{-- ⓘ খোঁজা শেয়ার্ড টুলবারে (সব তালিকার মতো); বাঁয়ের ছাঁকনির ঘরগুলো form="list-form" দিয়ে একই GET ফর্মে — খুঁজলে বাছা ক্যাটাগরি-ব্র্যান্ড হারায় না --}}
+    <form id="list-form" method="GET" action="{{ route('inventory.product.catalog.index') }}" class="contents">
+        <x-ui.toolbar :title="__('inventory::catalog.title')" :subtitle="__('inventory::catalog.subtitle')" :search-placeholder="__('inventory::catalog.search')"
+            :filter="false" :export="false" :print="false" :share="false" :density="false" :quiet="['category', 'brand', 'new']">
+        </x-ui.toolbar>
+    </form>
 
     @if ($errors->any())
         <div role="alert" class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm text-(--color-badge-danger-ink)">{{ $errors->first() }}</div>
     @endif
 
     <div class="grid gap-4 lg:grid-cols-[16rem_1fr]">
-        <form method="GET" action="{{ route('inventory.product.catalog.index') }}" class="{{ $card }} h-fit p-4" data-catalog-filters>
-            <label class="block text-xs font-semibold text-(--color-ink-muted)" for="catalog-q">{{ __('inventory::catalog.search') }}</label>
-            <input id="catalog-q" name="q" value="{{ $q }}" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 text-sm">
-
-            <fieldset class="mt-4">
+        <div class="{{ $card }} h-fit p-4" data-catalog-filters>
+            <fieldset>
                 <legend class="text-xs font-semibold text-(--color-ink-muted)">{{ __('inventory::catalog.categories') }}</legend>
                 @foreach ($categoryList as $c)
-                    <label class="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" name="category[]" value="{{ $c->id }}" @checked(in_array($c->id, $categories, true))> {{ $c->name() }}</label>
+                    <label class="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" form="list-form" name="category[]" value="{{ $c->id }}" @checked(in_array($c->id, $categories, true))> {{ $c->name() }}</label>
                 @endforeach
             </fieldset>
 
@@ -29,15 +31,15 @@
                 <legend class="text-xs font-semibold text-(--color-ink-muted)">{{ __('inventory::catalog.brands') }}</legend>
                 <div class="max-h-72 overflow-y-auto pr-1">
                     @foreach ($brandList as $b)
-                        <label class="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" name="brand[]" value="{{ $b->id }}" @checked(in_array($b->id, $brands, true))> {{ $b->name }}</label>
+                        <label class="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" form="list-form" name="brand[]" value="{{ $b->id }}" @checked(in_array($b->id, $brands, true))> {{ $b->name }}</label>
                     @endforeach
                 </div>
             </fieldset>
 
-            <label class="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" name="new" value="1" @checked($onlyNew)> {{ __('inventory::catalog.only_new') }}</label>
+            <label class="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" form="list-form" name="new" value="1" @checked($onlyNew)> {{ __('inventory::catalog.only_new') }}</label>
 
-            <x-ui.button tone="secondary" type="submit" class="mt-4 w-full justify-center">{{ __('inventory::catalog.filter') }}</x-ui.button>
-        </form>
+            <x-ui.button tone="secondary" type="submit" form="list-form" class="mt-4 w-full justify-center">{{ __('inventory::catalog.filter') }}</x-ui.button>
+        </div>
 
         <div class="{{ $card }} overflow-hidden">
             <form id="catalog-pick" method="GET" action="{{ route('inventory.product.catalog.preview') }}">

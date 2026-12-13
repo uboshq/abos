@@ -10,7 +10,7 @@
 
     <x-ui.page-header :title="__('inventory::catalog.preview_title')" :subtitle="__('inventory::catalog.preview_note')" />
 
-    <form method="POST" action="{{ route('inventory.product.catalog.store') }}" class="{{ $card }} mx-auto max-w-5xl p-5" data-catalog-preview>
+    <form method="POST" action="{{ route('inventory.product.catalog.store') }}" class="{{ $card }} p-5" data-catalog-preview>
         @csrf
         @foreach ($models as $m)<input type="hidden" name="models[]" value="{{ $m->id }}">@endforeach
 
@@ -21,7 +21,7 @@
             <div class="{{ $stat }}" data-catalog-items="{{ $sum['items'] }}"><b class="block text-2xl tabular-nums">{{ $sum['items'] }}</b><span class="text-xs text-(--color-ink-muted)">{{ __('inventory::catalog.sum_items') }}</span></div>
         </div>
 
-        <div class="mt-4 overflow-x-auto"><table class="w-full">
+        <div class="mt-4 overflow-x-auto"><table class="ui-list w-full">
             <thead><tr><th class="{{ $th }}">{{ __('inventory::catalog.col_model') }}</th><th class="{{ $th }}">{{ __('inventory::catalog.col_version') }}</th><th class="{{ $th }}">{{ __('inventory::catalog.col_colours') }}</th><th class="{{ $th }} text-right">{{ __('inventory::catalog.mrp') }}</th></tr></thead>
             <tbody>
             @foreach ($models as $m)

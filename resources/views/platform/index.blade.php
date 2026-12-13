@@ -21,7 +21,7 @@
         @if ($requests->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('platform.no_requests') }}</p>
         @else
-            <div class="overflow-x-auto"><table class="w-full">
+            <div class="overflow-x-auto"><table class="ui-list w-full">
                 <thead><tr><th class="{{ $th }}">{{ __('platform.col_company') }}</th><th class="{{ $th }}">{{ __('platform.col_type') }}</th><th class="{{ $th }}">{{ __('platform.col_plan') }}</th><th class="{{ $th }}">{{ __('platform.col_contact') }}</th><th class="{{ $th }}">{{ __('platform.col_when') }}</th><th class="{{ $th }}"></th></tr></thead>
                 <tbody>
                 @foreach ($requests as $r)
@@ -62,7 +62,7 @@
     <section class="{{ $card }}" data-platform-companies>
         <h2 class="font-semibold">{{ __('platform.companies') }}</h2>
         <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.all_note') }}</p>
-        <div class="overflow-x-auto"><table class="w-full">
+        <div class="overflow-x-auto"><table class="ui-list w-full">
             <thead><tr><th class="{{ $th }}">{{ __('platform.col_company') }}</th><th class="{{ $th }}">{{ __('platform.col_status') }}</th><th class="{{ $th }}">{{ __('platform.col_plan') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_people') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_branches') }}</th><th class="{{ $th }}">{{ __('platform.col_until') }}</th><th class="{{ $th }}">{{ __('platform.col_origin') }}</th></tr></thead>
             <tbody>
             @foreach ($companies as $c)

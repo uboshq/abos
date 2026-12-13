@@ -7,7 +7,7 @@
     <x-slot:title>{{ __('platform.my_subscription') }}</x-slot:title>
 
     <div class="mb-4 flex flex-wrap items-center gap-3">
-        <h1 class="text-xl font-semibold">{{ __('platform.my_subscription') }}</h1>
+        <h1 data-page-title class="text-xl font-semibold">{{ __('platform.my_subscription') }}</h1>
         <x-platform-status :status="(string) $company->platform_status" />
     </div>
 

@@ -10,7 +10,7 @@
     <div class="mb-2 flex flex-wrap items-center gap-3">
         <a href="{{ route('platform.company.show', $company) }}" class="text-sm text-(--color-ink-muted) underline-offset-2 hover:underline">{{ $company->name() }}</a>
         <span aria-hidden="true" class="text-(--color-ink-muted)">›</span>
-        <h1 class="text-xl font-semibold">{{ __('platform.modules') }}</h1>
+        <h1 data-page-title class="text-xl font-semibold">{{ __('platform.modules') }}</h1>
     </div>
     <p class="mb-4 max-w-3xl text-sm text-(--color-ink-muted)">{{ __('platform.modules_note') }}</p>
 
@@ -52,7 +52,7 @@
             @endforeach
         </div>
         @if ($canShape)
-            <div class="sticky bottom-0 mt-4 flex justify-end gap-2 border-t border-(--color-border) bg-(--color-surface-page) py-3">
+            <div class="sticky bottom-0 mt-4 flex justify-end gap-2 border-t border-(--color-border) bg-(--color-surface-card) py-3">
                 <x-ui.button tone="secondary" :href="route('platform.company.show', $company)">{{ __('platform.cancel') }}</x-ui.button>
                 <x-ui.button tone="primary" type="submit">{{ __('platform.save') }}</x-ui.button>
             </div>

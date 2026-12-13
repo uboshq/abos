@@ -38,7 +38,7 @@
         </div>
         <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.catalog_note') }}</p>
 
-        <div class="overflow-x-auto"><table class="w-full">
+        <div class="overflow-x-auto"><table class="ui-list w-full">
             <thead><tr>
                 <th class="{{ $th }}">{{ __('platform.catalog_col_model') }}</th>
                 <th class="{{ $th }}">{{ __('platform.catalog_col_versions') }}</th>
