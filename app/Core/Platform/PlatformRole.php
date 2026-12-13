@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Core\Platform;
 
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -155,7 +154,7 @@ final class PlatformRole
         }
 
         $rows = [];
-        foreach (DB::table('platform_roles')->orderBy('name')->get(['key', 'name', 'abilities']) as $row) {
+        foreach (Models\PlatformStaffRole::query()->orderBy('name')->get(['key', 'name', 'abilities']) as $row) {
             $abilities = json_decode((string) $row->abilities, true);
             $rows[(string) $row->key] = [
                 'name' => (string) $row->name,

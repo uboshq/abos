@@ -39,7 +39,6 @@ class EveryRawQueryNamesItsCompanyTest extends TestCase
      * সিদ্ধান্তের কারণ পাশেই লেখা।
      */
     private const NO_COMPANY_COLUMN = [
-        'platform_roles' => 'প্ল্যাটফর্মের কর্মীদের ভূমিকা — সব কোম্পানির উপরে, কোনো কোম্পানির নয় (মালিক, ১৪ ডিসেম্বর ২০২৬)',
         'sessions' => 'লগইন সেশন — ব্যবহারকারীর, কোম্পানির নয়; ছাঁকনি user_id',
         'users' => 'একজন ব্যবহারকারী একাধিক কোম্পানিতে থাকতে পারেন',
         'companies' => 'কোম্পানির তালিকা নিজেই',

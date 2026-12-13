@@ -8,6 +8,7 @@ use App\Core\Contracts\ShapesANewCompany;
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\Models\PlatformPlan;
 use App\Core\Platform\Models\PlatformRequest;
+use App\Core\Platform\Models\PlatformStaffRole;
 use App\Core\Services\CompanyProvisioner;
 use App\Core\Support\CodeFromName;
 use App\Models\Branch;
@@ -250,20 +251,20 @@ final class PlatformDesk
 
         $key = DB::transaction(function () use ($key, $name, $abilities, $by): string {
             if ($key !== null) {
-                $before = DB::table('platform_roles')->where('key', $key)->first();
-                abort_if($before === null, 404);
-                DB::table('platform_roles')->where('key', $key)->update(['name' => $name, 'abilities' => json_encode($abilities), 'updated_at' => now()]);
-                PlatformEvent::write($by, null, 'role_changed', $key, (string) $before->abilities, implode(',', $abilities), $name);
+                $role = PlatformStaffRole::query()->where('key', $key)->first();
+                abort_if($role === null, 404);
+                $before = $role->abilities;
+                $role->update(['name' => $name, 'abilities' => json_encode($abilities)]);
+                PlatformEvent::write($by, null, 'role_changed', $key, $before, implode(',', $abilities), $name);
 
                 return $key;
             }
 
-            $id = DB::table('platform_roles')->insertGetId([
-                'public_id' => (string) Str::uuid(), 'key' => 'pending-'.Str::random(8), 'name' => $name, 'abilities' => json_encode($abilities),
-                'created_by' => $by->id, 'created_at' => now(), 'updated_at' => now(),
+            $role = PlatformStaffRole::query()->create([
+                'key' => 'pending-'.Str::random(8), 'name' => $name, 'abilities' => json_encode($abilities), 'created_by' => $by->id,
             ]);
-            $key = 'custom_'.$id;
-            DB::table('platform_roles')->where('id', $id)->update(['key' => $key]);
+            $key = 'custom_'.$role->id;
+            $role->update(['key' => $key]);
             PlatformEvent::write($by, null, 'role_added', $key, null, implode(',', $abilities), $name);
 
             return $key;
