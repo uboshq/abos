@@ -209,4 +209,16 @@ final class APlatformOpensOtherPeoplesCompaniesTest extends TestCase
         $this->assertSame('2000.00', (string) $plan->fresh()->monthly_price);
         $this->assertTrue(PlatformEvent::query()->where('field', 'start.monthly_price')->where('before', '1500.00')->where('after', '2000')->exists());
     }
+
+    public function test_platform_staff_must_have_two_steps_when_the_switch_is_on(): void
+    {
+        config(['abos.super_admin_two_step' => true]);
+
+        $viewer = $this->staff(PlatformRole::VIEWER);
+        $this->assertTrue(\App\Http\Middleware\SuperAdminMustHaveTwoSteps::isRequiredFor($viewer));
+        $this->actingAs($viewer)->get(route('platform.index'))->assertRedirect(route('mfa'));
+
+        config(['abos.platform.enabled' => false]);
+        $this->assertFalse(\App\Http\Middleware\SuperAdminMustHaveTwoSteps::isRequiredFor($viewer->fresh()), 'প্ল্যাটফর্ম বন্ধ ইনস্টলে কর্মীর ভূমিকা কিছু নয়।');
+    }
 }
