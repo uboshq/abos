@@ -253,15 +253,15 @@ final class PlatformDesk
             if ($key !== null) {
                 $role = PlatformStaffRole::query()->where('key', $key)->first();
                 abort_if($role === null, 404);
-                $before = $role->abilities;
-                $role->update(['name' => $name, 'abilities' => json_encode($abilities)]);
+                $before = implode(',', $role->abilities ?? []);
+                $role->update(['name' => $name, 'abilities' => $abilities]);
                 PlatformEvent::write($by, null, 'role_changed', $key, $before, implode(',', $abilities), $name);
 
                 return $key;
             }
 
             $role = PlatformStaffRole::query()->create([
-                'key' => 'pending-'.Str::random(8), 'name' => $name, 'abilities' => json_encode($abilities), 'created_by' => $by->id,
+                'key' => 'pending-'.Str::random(8), 'name' => $name, 'abilities' => $abilities, 'created_by' => $by->id,
             ]);
             $key = 'custom_'.$role->id;
             $role->update(['key' => $key]);

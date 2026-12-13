@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Platform\Models;
 
 use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -14,13 +15,19 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $key
  * @property string $name
- * @property string $abilities
+ * @property list<string> $abilities
  */
 final class PlatformStaffRole extends Model
 {
     use HasPublicId;
+    use IsAudited;
 
     protected $table = 'platform_roles';
 
     protected $fillable = ['key', 'name', 'abilities', 'created_by'];
+
+    protected function casts(): array
+    {
+        return ['abilities' => 'array'];
+    }
 }

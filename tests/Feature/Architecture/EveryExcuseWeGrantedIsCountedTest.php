@@ -636,7 +636,10 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     //   +৩ EveryRouteIsGuardedTest::OPEN_TO_THE_WORLD — platform.signup, platform.signup.store, platform.request.store (লগইনের আগে নিবন্ধন
     //   আর অনুরোধ; throttle ৫/ঘণ্টা, ফাঁদ-ঘর, ABOS_PLATFORM বন্ধে ৪০৪); +১ EveryChangeableRowRemembersWhoChangedItTest::EXEMPT — PlatformEvent
     //   (প্ল্যাটফর্মের নিজের একবার-লেখা খাতা); +১ ACodeMadeFromANameCanComeOutEmptyTest::HANDLED — PlatformDesk (খালি কোডে এলোমেলো C-কোড)। coordinator OK 13 Dec 2026 (owner delegation 28 Nov; plan owner OK 13 Dec)
-    private const CEILING = 672;
+    // ⭐ ৬৭২ → ৬৭৩ (+১) — EveryNewPaperFormCarriesItsBranchTest::EXCLUDED 'platform.staff.roles.save': প্ল্যাটফর্ম অ্যাডমিন কর্মী-ভূমিকার নাম আর
+    //   কাজ ঠিক করেন — সব কোম্পানির উপরে, কাগজ-টাকা-শাখা নেই (মালিক, ১৪ ডিসেম্বর ২০২৬: "আলাদা রুল ক্রিয়েট করতে পারবে"); platform_roles-এর
+    //   কাঁচা কোয়েরি model-এ নেওয়া হলো, তাই সেখানে ছাড় লাগেনি। coordinator OK 14 Dec 2026 (owner delegation 28 Nov)
+    private const CEILING = 673;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────

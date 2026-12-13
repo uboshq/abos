@@ -155,7 +155,7 @@ final class PlatformRole
 
         $rows = [];
         foreach (Models\PlatformStaffRole::query()->orderBy('name')->get(['key', 'name', 'abilities']) as $row) {
-            $abilities = json_decode((string) $row->abilities, true);
+            $abilities = $row->abilities;
             $rows[(string) $row->key] = [
                 'name' => (string) $row->name,
                 'abilities' => array_values(array_intersect(self::GRANTABLE, is_array($abilities) ? $abilities : [])),
