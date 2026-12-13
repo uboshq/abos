@@ -54,7 +54,7 @@ final class CardSettlements
     /** এই পদ্ধতির clearing খাত — এখনো কোনো রসিদ না বসলে null */
     public function clearingOf(PaymentMethod $method): ?Account
     {
-        return Account::query()->where('code', StandardChart::CARD_MFS_CLEARING.'-'.$method->id)->first();
+        return Account::query()->postable()->where('code', StandardChart::CARD_MFS_CLEARING.'-'.$method->id)->first();
     }
 
     /**
