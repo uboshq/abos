@@ -54,6 +54,14 @@ final class ManagioWearsItsOwnLoginTest extends TestCase
             $this->assertStringNotContainsString('mg-boxes', $html, $brand);
             $this->assertDoesNotMatchRegularExpression('#<html[^>]*class="mg"#', $html, $brand);
             $this->assertStringNotContainsString('data-preset="mg1"', $html, $brand);
+
+            // ⭐ ABOS-এর নিজের পাতা রয়্যাল ব্লু, পাঁচটা রঙিন বল (মালিক, ১৪ ডিসেম্বর ২০২৬); আদির পাতা নিজের রঙেই
+            $blue = str_contains($html, 'style="background: #1f47d1;"');
+            $this->assertSame($brand === 'abos', $blue, $brand.': রয়্যাল ব্লু কেবল ABOS-এর');
+            if ($brand === 'abos') {
+                $this->assertSame(5, substr_count($html, 'data-sig-circle'), 'ABOS-এর পাতায় পাঁচটা বল');
+                $this->assertStringContainsString('#9b30ff', $html, 'ডান-নিচের বল বেগুনি');
+            }
         }
     }
 }
