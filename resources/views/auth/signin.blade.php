@@ -163,7 +163,8 @@
                     {{-- ⭐ Managio: চার বিন্দু + নাম, নিচে নামের অক্ষর বরাবর চার রঙের স্লোগান --}}
                     <div class="mg-brand">
                         <svg class="mg-dots" viewBox="0 0 98 98" aria-hidden="true"><circle cx="25.5" cy="25.5" r="19" fill="#E3000F"/><circle cx="71.5" cy="25.5" r="19" fill="#0072CE"/><circle cx="25.5" cy="71.5" r="19" fill="#00A651"/><circle cx="71.5" cy="71.5" r="19" fill="#FFF201"/></svg>
-                        <img src="{{ asset('brand/managio/managio-wordmark.png') }}" alt="Managio" width="600" height="98">
+                        {{-- ⓘ `?v=` — Cloudflare ছবিটা ৭ দিন ধরে রাখে; ফাইনাল লোগো (মালিক, ১৩ ডিসেম্বর ২০২৬) বদলালে এই চিহ্নও বদলাতে হবে --}}
+                        <img src="{{ asset('brand/managio/managio-wordmark.png') }}?v=final-13dec" alt="Managio" width="600" height="98">
                         <p class="mg-tag" lang="en"><span class="w1">Manage</span><span class="w2">Your</span><span class="w3">Entire</span><span class="w4">Business.</span><em>Simply.</em></p>
                     </div>
                 @elseif ($adiBrand)
