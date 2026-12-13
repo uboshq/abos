@@ -133,7 +133,12 @@ final class ThePlatformKeepsAReadyCatalogTest extends TestCase
         }
 
         $user = User::factory()->create(['is_active' => true]);
-        app(CompanyProvisioner::class)->grantAccess($vendor, $user);
+        // ⓘ প্রথমজন কোম্পানির মালিক (grantAccess); পরেরজন কেবল সদস্য — মালিক একজনই থাকেন ([[Ownership]])
+        if ($vendor->users()->exists()) {
+            $user->companies()->attach($vendor->id, ['is_active' => true]);
+        } else {
+            app(CompanyProvisioner::class)->grantAccess($vendor, $user);
+        }
         $user->forceFill(['current_company_id' => $vendor->id, 'platform_role' => $role])->save();
 
         return $user;
