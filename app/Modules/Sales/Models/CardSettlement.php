@@ -8,6 +8,7 @@ use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Contracts\ShowsItselfForSigning;
+use App\Core\Support\DateFormat;
 use App\Core\Support\Money;
 use App\Models\Approval;
 use App\Models\User;
@@ -89,22 +90,24 @@ class CardSettlement extends Model implements ShowsItselfForSigning
                 ['label' => __('sales::card_settlement.gross'), 'value' => Money::format((string) $this->gross)],
                 ['label' => __('sales::card_settlement.fee'), 'value' => Money::format((string) $this->fee)],
                 ['label' => __('sales::card_settlement.net'), 'value' => Money::format((string) $this->net)],
-                ['label' => __('sales::card_settlement.asked_by'), 'value' => (string) ($this->requester?->name ?? '')],
+                ['label' => __('sales::card_settlement.asked_by'), 'value' => (string) ($this->requester->name ?? '')],
             ], fn (array $f) => trim($f['value']) !== '')),
+            // ⓘ কলাম key-সহ, সারি key ধরে — স্বাক্ষরের পাতা প্রতিটা কলামকে array হিসেবে পড়ে ([[ShowsItselfForSigning]])
             'columns' => [
-                __('sales::card_settlement.col_receipt'),
-                __('sales::card_settlement.col_date'),
-                __('sales::card_settlement.col_reference'),
-                __('sales::card_settlement.col_cashier'),
-                __('sales::card_settlement.col_amount'),
+                ['key' => 'receipt', 'label' => (string) __('sales::card_settlement.col_receipt')],
+                ['key' => 'date', 'label' => (string) __('sales::card_settlement.col_date')],
+                ['key' => 'reference', 'label' => (string) __('sales::card_settlement.col_reference')],
+                ['key' => 'cashier', 'label' => (string) __('sales::card_settlement.col_cashier')],
+                ['key' => 'amount', 'label' => (string) __('sales::card_settlement.col_amount'), 'numeric' => true],
             ],
             'rows' => $this->lines->map(fn (CardSettlementLine $l) => [
-                (string) ($l->receipt?->document_no ?? ''),
-                (string) ($l->receipt?->trx_date?->toDateString() ?? ''),
-                (string) $l->reference,
-                (string) ($l->receipt?->creator?->name ?? ''),
-                Money::format((string) $l->amount),
+                'receipt' => $l->receipt->document_no ?? null,
+                'date' => DateFormat::format($l->receipt->trx_date ?? null),
+                'reference' => $l->reference,
+                'cashier' => $l->receipt->creator->name ?? null,
+                'amount' => Money::format((string) $l->amount),
             ])->values()->all(),
+            'totals' => ['amount' => Money::format((string) $this->gross)],
         ];
     }
 

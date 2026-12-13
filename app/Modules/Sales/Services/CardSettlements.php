@@ -113,7 +113,7 @@ final class CardSettlements
         $used = [];
         $out = ['matched' => [], 'amount_differs' => [], 'bank_only' => [], 'not_in_bank' => []];
 
-        foreach (array_values($bankLines) as $i => $line) {
+        foreach ($bankLines as $i => $line) {
             $code = self::code($line['reference'] ?? null);
             $amount = trim(str_replace(',', '', (string) ($line['amount'] ?? '')));
             $candidates = array_values(array_filter($byCode[$code] ?? [], fn (array $r) => ! isset($used[(int) $r['receipt']->id])));
@@ -173,12 +173,12 @@ final class CardSettlements
         $groups = [];
 
         foreach ($this->waitingReceipts($method) as $r) {
-            if ($r['receipt']->trx_date->toDateString() > $cutoff) {
+            if (Carbon::parse($r['receipt']->trx_date)->toDateString() > $cutoff) {
                 continue;
             }
 
             $id = (int) $r['receipt']->created_by;
-            $groups[$id] ??= ['cashier_id' => $id, 'cashier' => (string) ($r['receipt']->creator?->name ?? ''), 'count' => 0, 'total' => '0', 'receipts' => []];
+            $groups[$id] ??= ['cashier_id' => $id, 'cashier' => (string) ($r['receipt']->creator->name ?? ''), 'count' => 0, 'total' => '0', 'receipts' => []];
             $groups[$id]['count']++;
             $groups[$id]['total'] = bcadd($groups[$id]['total'], $r['amount'], 4);
             $groups[$id]['receipts'][] = $r;
@@ -186,7 +186,7 @@ final class CardSettlements
 
         usort($groups, fn (array $a, array $b) => bccomp($b['total'], $a['total'], 4) ?: strcmp($a['cashier'], $b['cashier']));
 
-        return array_values($groups);
+        return $groups;
     }
 
     /** ⓘ "কে অনুমোদন দেবেন" — পাতার জন্য; ছক বন্ধ থাকলে null */
@@ -246,7 +246,7 @@ final class CardSettlements
 
             $rows = collect($ids)->map(fn (int $id) => $waiting->get($id));
             $gross = $rows->reduce(fn (string $sum, array $r) => bcadd($sum, $r['amount'], 4), '0');
-            $latest = $rows->max(fn (array $r) => $r['receipt']->trx_date->toDateString());
+            $latest = $rows->max(fn (array $r) => Carbon::parse($r['receipt']->trx_date)->toDateString());
 
             if ($date->toDateString() < (string) $latest) {
                 throw ValidationException::withMessages(['bank_date' => __('sales::card_settlement.bank_date_before_sale')]);

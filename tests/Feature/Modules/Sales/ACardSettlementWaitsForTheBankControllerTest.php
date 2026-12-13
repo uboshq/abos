@@ -116,7 +116,16 @@ final class ACardSettlementWaitsForTheBankControllerTest extends TestCase
         $this->assertSame(0, bccomp((string) $doc->net, '1477.5', 4));
         $this->assertSame(0, bccomp($this->bank->fresh()->balanceOn(), '0', 4), '⛔ সইয়ের আগেই ব্যাংকে টাকা।');
         $this->assertSame(0, bccomp($this->clearing($this->card)->balanceOn(), '1500', 4));
-        $this->assertCount(2, $doc->signingSheet()['rows'], '⛔ সইদাতা সব রসিদ দেখেন না।');
+        $sheet = $doc->signingSheet();
+        $this->assertCount(2, $sheet['rows'], '⛔ সইদাতা সব রসিদ দেখেন না।');
+        // ⭐ স্বাক্ষরের পাতা প্রতিটা কলাম array হিসেবে পড়ে — সরল লেখার কলাম দিলে পাতাটাই ৫০০ (pcc L5, 13 Dec 2026)
+        $keys = array_column($sheet['columns'], 'key');
+        $this->assertCount(count($sheet['columns']), $keys, '⛔ কোনো কলামের key নেই।');
+        foreach ($sheet['rows'] as $row) {
+            $this->assertSame([], array_values(array_diff(array_keys($row), $keys)), '⛔ সারির ঘর কলামের key-তে নেই।');
+        }
+        $this->actingAs($this->controller)->get(route('approval.inbox.show', $this->pending()->id))
+            ->assertOk()->assertSee('APR-1')->assertSee('APR-2');
 
         app(ApprovalEngine::class)->approve($this->pending(), $this->controller);
 
