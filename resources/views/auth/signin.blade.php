@@ -317,7 +317,8 @@
         {{-- ⭐ আদি কর্পোরেশনের লাইভ, চওড়া পর্দা (≥১২০০px): পাদটীকা কার্ড থেকে দুই কোণে — ডান-নিচে "Powered by … / Developed by",
              বাঁ-নিচে সংস্করণ আর তারিখ; মোবাইল-ট্যাবলেটে এটা লুকানো আর কার্ডের ভিতরের পাদটীকাই দেখা যায় — দুটোর একটাই কোনো সময় দেখা যায়
              (মালিক, ১১ ডিসেম্বর ২০২৬, নমুনা ok)। ⚠️ কার্ডের বাইরে, কারণ কার্ডের backdrop-filter ভিতরের position:fixed-কে কার্ডেই আটকায়। --}}
-        <div class="sig-corners text-2xs text-(--color-ink-muted)" data-sig-corners>
+        {{-- ⓘ ABOS রয়্যাল ব্লু: কোণের কাচ কার্ডের মতো হালকা সাদাটে (--gf = কাচের সাদা ভরাট) — স্বচ্ছ কাচ নীলে ডুবে লেখা পড়া যেত না --}}
+        <div class="sig-corners text-2xs text-(--color-ink-muted)" data-sig-corners @if ($abosBlue) style="--gf: 4.2;" @endif>
             @include('auth._signature', ['split' => true])
             {{-- ⭐ মাঝের বাক্স — "A product of" UBOS, নিচে পুরো নাম (আদির ফাইনাল নমুনা, ১৪ ডিসেম্বর ২০২৬); দুই কোণের বাক্সের একই কাচ --}}
             <div class="sig-corner-box" lang="en" style="left: 50%; transform: translateX(-50%); align-items: center; text-align: center; gap: 4px;">
