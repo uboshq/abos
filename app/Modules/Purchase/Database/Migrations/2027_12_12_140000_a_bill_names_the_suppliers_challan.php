@@ -26,7 +26,15 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('pur_bills', function (Blueprint $table) {
+        // ⛔ MySQL নিজে বানানো supplier_id-এর FK সূচিটা চুপচাপ ফেলে দেয়, যখন (supplier_id, চালান) সূচি এসে সেই কাজ নিতে পারে —
+        //   তখন এই সূচি মোছা যায় না ("1553 needed in a foreign key constraint"; Mac cand, TwoCountersRaceTest-এর rollback)।
+        //   ⭐ তাই আগে supplier_id-এর নিজের সূচি ফিরিয়ে দেওয়া, তারপর মোছা।
+        $plain = Schema::hasIndex('pur_bills', ['supplier_id']);
+
+        Schema::table('pur_bills', function (Blueprint $table) use ($plain) {
+            if (! $plain) {
+                $table->index('supplier_id');
+            }
             $table->dropIndex('pur_bills_supplier_challan');
             $table->dropColumn('supplier_challan_no');
         });

@@ -31,9 +31,11 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('inv_products', function (Blueprint $table) {
+            // ⛔ আগে FK: MySQL variant_of_id-এর নিজের সূচি ফেলে দিয়ে FK-কে (variant_of_id, label) সূচিতে বসায় — FK থাকতে সেই
+            //   সূচি মোছা যায় না ("1553 needed in a foreign key constraint"; Mac cand, ১৩ ডিসেম্বর ২০২৬)
+            $table->dropForeign(['variant_of_id']);
             $table->dropUnique('inv_products_variant_once');
-            $table->dropConstrainedForeignId('variant_of_id');
-            $table->dropColumn(['variant_label', 'variant_swatch']);
+            $table->dropColumn(['variant_of_id', 'variant_label', 'variant_swatch']);
         });
     }
 };
