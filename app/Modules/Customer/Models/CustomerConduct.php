@@ -19,9 +19,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * নাম ও গুরুত্ব কলামে জমা নয় — `type` কোড থেকে [[ConductType]] বলে দেয়।
  * তাই তালিকার লেবেল বদলালেও পুরনো সারি ভুল হয় না, আর একই অভ্যাস সব
  * ডিপোতে এক থাকে।
- *
- * @property \Illuminate\Support\Carbon|null $recorded_at
- * @property \Illuminate\Support\Carbon|null $retired_at
  */
 class CustomerConduct extends Model
 {

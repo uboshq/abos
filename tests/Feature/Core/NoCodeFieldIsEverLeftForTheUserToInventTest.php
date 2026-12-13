@@ -294,6 +294,7 @@ class NoCodeFieldIsEverLeftForTheUserToInventTest extends TestCase
         $this->assertInstanceOf(Unit::class, $unit);
 
         $after = $lists->update($unit, ['code' => '', 'name_en' => 'Kilogram']);
+        $this->assertInstanceOf(Unit::class, $after);
 
         $this->assertSame('KG', $after->code);
     }

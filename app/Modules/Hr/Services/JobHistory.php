@@ -38,7 +38,7 @@ final class JobHistory
     /**
      * নতুন থেকে পুরনো।
      *
-     * @return list<array{date: Carbon, field: string, from: ?string, to: ?string, by: ?string}>
+     * @return list<array{date: \Carbon\CarbonInterface, field: string, from: ?string, to: ?string, by: ?string}>
      */
     public function of(Employee $employee): array
     {

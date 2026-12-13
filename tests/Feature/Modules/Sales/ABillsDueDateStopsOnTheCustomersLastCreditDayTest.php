@@ -89,11 +89,11 @@ final class ABillsDueDateStopsOnTheCustomersLastCreditDayTest extends TestCase
         $this->post(route('sales.invoice.store'), $this->officeBill($this->challan(), $this->day(self::DAYS)))
             ->assertSessionHasNoErrors()->assertRedirect();
         $this->assertSame($before + 1, $this->bills(), 'ঠিক শেষ বাকির দিনে অফিসের বিল আটকাল।');
-        $this->assertSame($this->day(self::DAYS), $this->latestBill()->due_on?->toDateString());
+        $this->assertSame($this->day(self::DAYS), $this->latestBill()->due_on->toDateString());
 
         // ⭐ আগের তারিখ চলে
         $this->post(route('sales.invoice.store'), $this->officeBill($this->challan(), $this->day(3)))->assertSessionHasNoErrors();
-        $this->assertSame($this->day(3), $this->latestBill()->due_on?->toDateString(), 'আগের মেয়াদ আটকাল।');
+        $this->assertSame($this->day(3), $this->latestBill()->due_on->toDateString(), 'আগের মেয়াদ আটকাল।');
     }
 
     public function test_an_office_edit_cannot_push_the_due_date_past_the_last_credit_day(): void
@@ -101,15 +101,15 @@ final class ABillsDueDateStopsOnTheCustomersLastCreditDayTest extends TestCase
         $challan = $this->challan();
         $this->post(route('sales.invoice.store'), $this->officeBill($challan, $this->day(10)))->assertSessionHasNoErrors();
         $bill = $this->latestBill();
-        $this->assertSame($this->day(10), $bill->due_on?->toDateString(), 'বিলটা ১০ দিনে বসেনি — দাবি অন্ধ।');
+        $this->assertSame($this->day(10), $bill->due_on->toDateString(), 'বিলটা ১০ দিনে বসেনি — দাবি অন্ধ।');
 
         $edit = fn (string $due) => $this->put(route('sales.invoice.update', $bill), $this->officeBill($challan, $due));
 
         $edit($this->day(self::DAYS + 1))->assertSessionHasErrors(['due_on' => $this->refusal($this->day(self::DAYS + 1))]);
-        $this->assertSame($this->day(10), $bill->fresh()->due_on?->toDateString(), '⛔ সম্পাদনায় মেয়াদ বাকির দিনের বাইরে গেল।');
+        $this->assertSame($this->day(10), $bill->fresh()->due_on->toDateString(), '⛔ সম্পাদনায় মেয়াদ বাকির দিনের বাইরে গেল।');
 
         $edit($this->day(self::DAYS))->assertSessionHasNoErrors();
-        $this->assertSame($this->day(self::DAYS), $bill->fresh()->due_on?->toDateString(), 'সম্পাদনায় ঠিক শেষ দিন আটকাল।');
+        $this->assertSame($this->day(self::DAYS), $bill->fresh()->due_on->toDateString(), 'সম্পাদনায় ঠিক শেষ দিন আটকাল।');
     }
 
     /** ⓘ বাকির দিন ০ (ঘরের ডিফল্ট) = বিলের দিনেই শোধ — নতুন নীতি নয়, [[DueWithinTerms]]-এর মালিকের নিয়ম (১৮ অক্টোবর, D10) */
@@ -140,11 +140,11 @@ final class ABillsDueDateStopsOnTheCustomersLastCreditDayTest extends TestCase
 
         $this->counterSale(['payment_term' => 'fixed', 'due_on' => $this->day(self::DAYS)], $lot, '4')->assertSessionHasNoErrors();
         $this->assertSame($before + 1, $this->bills(), 'ঠিক শেষ বাকির দিনে কাউন্টার আটকাল।');
-        $this->assertSame($this->day(self::DAYS), $this->latestBill()->due_on?->toDateString());
+        $this->assertSame($this->day(self::DAYS), $this->latestBill()->due_on->toDateString());
 
         $this->counterSale(['payment_term' => 'credit', 'credit_period_days' => (string) self::DAYS], $lot, '5')->assertSessionHasNoErrors();
         $this->assertSame($before + 2, $this->bills(), 'ঠিক ২১ দিনের সংখ্যায় কাউন্টার আটকাল।');
-        $this->assertSame($this->day(self::DAYS), $this->latestBill()->due_on?->toDateString());
+        $this->assertSame($this->day(self::DAYS), $this->latestBill()->due_on->toDateString());
     }
 
     public function test_the_phone_counter_takes_the_last_credit_day_and_refuses_one_more_with_422(): void
@@ -160,7 +160,7 @@ final class ABillsDueDateStopsOnTheCustomersLastCreditDayTest extends TestCase
 
         $this->phoneSale($this->day(self::DAYS), $lot, '7')->assertCreated();
         $this->assertSame($before + 1, $this->bills(), 'ঠিক শেষ বাকির দিনে ফোন আটকাল।');
-        $this->assertSame($this->day(self::DAYS), $this->latestBill()->due_on?->toDateString());
+        $this->assertSame($this->day(self::DAYS), $this->latestBill()->due_on->toDateString());
     }
 
     // ── যন্ত্রপাতি ──

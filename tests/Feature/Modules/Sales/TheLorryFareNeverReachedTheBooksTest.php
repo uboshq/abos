@@ -237,7 +237,7 @@ final class TheLorryFareNeverReachedTheBooksTest extends TestCase
         return $challan;
     }
 
-    /** @return Collection<int, object> */
+    /** @return Collection<int, \stdClass> */
     private function ledgerOf(DeliveryChallan $challan): Collection
     {
         return LedgerEntry::query()
