@@ -245,7 +245,7 @@ final class TheLorryFareNeverReachedTheBooksTest extends TestCase
             ->where('ledger_entries.source_type', DeliveryChallan::STOCK_SOURCE)
             ->where('ledger_entries.source_id', $challan->id)
             ->toBase()
-            ->get(['accounts.code', 'ledger_entries.debit', 'ledger_entries.credit',
+            ->get(['accounts.code', 'accounts.is_group', 'ledger_entries.debit', 'ledger_entries.credit',
                 'ledger_entries.party_type', 'ledger_entries.party_id']);
     }
 

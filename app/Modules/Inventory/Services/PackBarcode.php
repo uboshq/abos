@@ -91,10 +91,8 @@ class PackBarcode
         }
 
         /*
-         * ⓘ চাবি `array-key`: PHP '10', '17', '21'-কে পূর্ণসংখ্যার চাবি বানায় — `array<string, string>` ধরলে PHPStan ভাবত '10' কখনো
-         * থাকে না, আর লট/সিরিয়াল/মেয়াদের তিনটা পড়াই "সবসময় খালি" (baseline-এর ৫টা সারি, 12 Dec 2026)।
-         *
-         * @var array<array-key, string> $fields
+         * ⓘ চাবি "ai" + শনাক্তকারী ('ai10', 'ai17' …): খালি '10'/'17'/'21' PHP পূর্ণসংখ্যার চাবি বানায়, আর PHPStan তখন ভাবত
+         * লট/সিরিয়াল/মেয়াদের পড়া "সবসময় খালি" (baseline-এর ৫টা সারি; @var দিয়ে ধরন বলাটা লুপের লেখায় মুছে যেত — stan13b, 13 Dec 2026)।
          */
         $fields = [];
         $at = 0;
@@ -136,15 +134,15 @@ class PackBarcode
                 $at = $end;
             }
 
-            $fields[$ai] = $value;
+            $fields['ai'.$ai] = $value;
         }
 
         return [
-            'gtin' => $fields['01'] ?? null,
-            'batch_no' => ($fields['10'] ?? '') !== '' ? $fields['10'] : null,
-            'serial_no' => ($fields['21'] ?? '') !== '' ? $fields['21'] : null,
-            'expiry_date' => isset($fields['17']) ? $this->date($fields['17']) : null,
-            'is_gs1' => isset($fields['01']) || isset($fields['10']),
+            'gtin' => $fields['ai01'] ?? null,
+            'batch_no' => ($fields['ai10'] ?? '') !== '' ? $fields['ai10'] : null,
+            'serial_no' => ($fields['ai21'] ?? '') !== '' ? $fields['ai21'] : null,
+            'expiry_date' => isset($fields['ai17']) ? $this->date($fields['ai17']) : null,
+            'is_gs1' => isset($fields['ai01']) || isset($fields['ai10']),
         ];
     }
 
