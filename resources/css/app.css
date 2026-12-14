@@ -3631,3 +3631,9 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
     :root[data-ui='glass'] header[data-topbar] [data-shell-product][data-managio-wordmark] { margin-inline-start: -13px !important; width: 263px !important; min-width: 263px; padding: 0 56px 0 16px !important; }
     :root[data-ui='glass'] header[data-topbar] [data-shell-product][data-managio-wordmark] img { max-width: 100%; height: auto; max-height: 30px; }
 }
+/* ⭐ Managio: মডিউল নেই এমন পাতায় (হোম, চেহারা …) মেনুর প্যানেল নয় — কেবল রেল, বাকিটা পাতার (মালিক, ১৫ ডিসেম্বর ২০২৬) */
+@media (min-width: 768px) {
+    /* ⓘ কেবল রেল-ওয়ালা রূপে (UBOS, Univer) — UBOS স্মার্টে মডিউলের তালিকা এই প্যানেলের নিচেই, লুকালে চলাফেরার পথই থাকত না */
+    :root:is([data-ui='navy'], [data-ui='blue']) [data-site-map][data-no-module] { display: none !important; }
+    :root:is([data-ui='navy'], [data-ui='blue']) aside:has([data-site-map][data-no-module]) { width: var(--spacing-sidebar-icon) !important; }
+}

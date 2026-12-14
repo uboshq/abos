@@ -635,7 +635,17 @@
                  টেস্টের জন্য, আর ইচ্ছাকৃতভাবে **কোড**, নাম নয়: নামটা
                  ভাষার সাথে বদলায় আর মেনুর সারিতেও একই শব্দ থাকে, তাই
                  নাম ধরে খুঁজলে গার্ডটা হয় ভঙ্গুর হত নয় সবসময় সবুজ। --}}
-            <div data-site-map
+            @php
+                // ⭐ Managio: হোমে আর কোনো মডিউলের নয় এমন পাতায় (চেহারা, প্রোফাইল, সেটিং) মেনুর প্যানেল খোলে না — কেবল রেল, পাতা পুরো চওড়া
+                //    (মালিক, ১৫ ডিসেম্বর ২০২৬: "হোম বাটনে ক্লিক করলে … মেনুর বারটা ওপেন হবে না … অ্যাপিয়ারেন্স … অ্যাকাউন্টস শো করতেছে")।
+                //    ⓘ আগে এমন পাতায় "শেষ ভরসা" হিসেবে প্রথম কাজের মডিউল (হিসাব) খুলত।
+                $noModulePanel = config('abos.login_brand') === 'managio'
+                    && (request()->routeIs('dashboard') || ! collect($menu)->contains(
+                        fn ($m) => collect($m['groups'])->flatten(1)->contains('active', true)
+                            || collect($m['codes'])->contains(fn ($c) => str_starts_with((string) $routeName, $c.'.')),
+                    ));
+            @endphp
+            <div data-site-map @if ($noModulePanel) data-no-module @endif
                  @if ($activeModule) data-active-module="{{ $activeModule['code'] }}" @endif
                  class="menu-panel hidden min-h-0 min-w-0 flex-1 flex-col border-e border-(--color-border)
                         bg-(--color-sidebar-panel) lg:flex"
