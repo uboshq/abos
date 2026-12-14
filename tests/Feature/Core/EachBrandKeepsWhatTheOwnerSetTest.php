@@ -48,6 +48,19 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         $this->assertMatchesRegularExpression('/<title>[^<]*Managio<\/title>/u', $html);
     }
 
+    public function test_managio_name_follows_the_look_dark_on_smart_and_colourful_on_glass_and_material(): void
+    {
+        $rose = $this->pageFor('managio', 'rose');
+        $this->assertStringContainsString('managio-wordmark-dark.png', $rose, '⛔ ABOS স্মার্টে গাঢ় নাম নেই।');
+        $this->assertStringNotContainsString('data-logo-plate', $rose, '⛔ ABOS স্মার্টে সাদা পাত ফিরে এসেছে।');
+
+        foreach (['glass', 'material'] as $look) {
+            $html = $this->pageFor('managio', $look);
+            $this->assertStringNotContainsString('managio-wordmark-white.png', $html, "⛔ {$look}-এ সাদা নাম — রঙিন লোগো হওয়ার কথা।");
+            $this->assertStringContainsString('managio-wordmark.png', $html, "⛔ {$look}-এ আসল রঙিন লোগো নেই।");
+        }
+    }
+
     public function test_adi_tab_says_adi_corporation_and_wears_nothing_of_managio(): void
     {
         $html = $this->pageFor('adi');
@@ -69,10 +82,10 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         $this->assertStringContainsString('var(--color-launcher-1)', $html, '⛔ ABOS-এর চার বর্গ নেই।');
     }
 
-    private function pageFor(string $brand): string
+    private function pageFor(string $brand, string $look = 'navy'): string
     {
         config(['abos.login_brand' => $brand]);
-        $this->owner->forceFill(['ui' => 'navy', 'locale' => 'bn'])->save();
+        $this->owner->forceFill(['ui' => $look, 'locale' => 'bn'])->save();
         $this->app['auth']->forgetGuards();
 
         return (string) $this->actingAs($this->owner->fresh())->get(route('dashboard'))->assertOk()->getContent();

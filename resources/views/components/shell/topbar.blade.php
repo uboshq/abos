@@ -126,13 +126,20 @@
         {{-- ⓘ মেনু গুটালে ABOS-এর লেখাও লুকায় (মালিক, ১ নভেম্বর ২০২৬: "menubar hide korle abos top bare hide hobe") --}}
         {{-- ⭐ আইকনসহ জীবন্ত লোগো, ১০টা নড়াচড়া পালা করে (মালিক, ৬ নভেম্বর ২০২৬: "logo icon soho live jibonto 10 ti movement") —
              সাদা পাতে, কারণ চিহ্নটা সাদা জমিনের জন্য আঁকা ([[x-brand.live-logo]]) --}}
-        @if (config('abos.login_brand') === 'managio')
+        @php
+            // ⓘ Managio-র নাম রূপ ধরে (মালিক, ১৪ ডিসেম্বর ২০২৬): ABOS সাধারণ (navy) — নীল বারে সাদা নাম; ABOS স্মার্ট (rose) —
+            // সাদা পাত ছাড়া আসল গাঢ় নাম; Liquid Glass, Material ও বাকি রূপ — আসল রঙিন লোগো (চার বিন্দু + নাম) পাতে, আগের মতো।
+            $managioLook = config('abos.login_brand') === 'managio'
+                ? \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui))
+                : null;
+        @endphp
+        @if (in_array($managioLook, ['navy', 'rose'], true))
         {{-- ⭐ Managio: সাদা পাত নেই, বিন্দুও নেই (সেগুলো ⊞-এর জায়গায়) — নীল বারে কেবল সাদা "MANAGIO", ☰ সহ নিচের মেনুর
              চওড়াতেই শেষ হয় (মালিক, ১৪ ডিসেম্বর ২০২৬: "সাদা অংশটা ফালায় দেও, শুধু ম্যানেজিও নামটা লেখো … অতটুক পরিমাণেই") --}}
         <a href="{{ route('dashboard') }}" data-shell-product data-managio-wordmark x-data x-show="! $store.sidebar.collapsed"
            class="hidden h-[46px] shrink-0 items-center px-3 md:flex w-[calc(var(--spacing-sidebar)-48px)] xl:w-[calc(var(--spacing-sidebar-wide)-48px)]"
            style="--topbar-control-h: 46px" title="Managio" aria-label="Managio">
-            <img src="{{ asset('brand/managio/managio-wordmark-white.png') }}?v=white-14dec" alt="" class="block h-auto max-h-[34px] w-full object-contain object-left">
+            <img src="{{ asset($managioLook === 'navy' ? 'brand/managio/managio-wordmark-white.png' : 'brand/managio/managio-wordmark-dark.png') }}?v=look-15dec" alt="" class="block h-auto max-h-[34px] w-full object-contain object-left">
         </a>
         @else
         <a href="{{ route('dashboard') }}" data-shell-product x-data x-show="! $store.sidebar.collapsed"
