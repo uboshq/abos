@@ -3561,7 +3561,7 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
 :root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-actions] > [data-notify-bell-root]::before { border-inline-end: 1px solid var(--cap-line) !important; inset: 0 0 0 -1px !important; }
 /* ⭐ Managio · Material: ৯ ফোঁটার বোতাম Material-এর মাপে — ছোঁয়ার ঘর ৪৮dp, চিহ্ন ২৮dp, বর্গ আর ফাঁক সমান ধাপে (মালিক, ১৪ ডিসেম্বর ২০২৬: "ছবির সাথে ম্যাচ করে … জ্যামিতিক হারে") */
 :root[data-ui='material'] header[data-topbar] [data-m3-module-launcher] { width: 48px !important; height: 48px !important; }
-:root[data-ui='material'] header[data-topbar] [data-m3-module-launcher] svg { width: 28px; height: 28px; }
+:root[data-ui='material'] header[data-topbar] [data-m3-module-launcher] svg { width: 24px; height: 24px; } /* ⓘ ২০ ছোট, ২৮ বড় (মালিক) — ২৪, Material-এর আদর্শ আইকন মাপ */
 /* ⭐ Managio · Liquid Glass: MANAGIO আর ☰‹ এক কাচের বাক্সে, বারের বাকি দলগুলোর মতো (মালিক, ১৪ ডিসেম্বর ২০২৬)।
    ⓘ বাক্সটা নামের ঘরই — ডানে ৫৬px জায়গা রাখে, ☰‹ −৬০px টেনে সেখানে বসে (বারের ফাঁক ১২ + বোতাম ৪৪ + ডান কিনারা ৪)। */
 @media (min-width: 768px) {
