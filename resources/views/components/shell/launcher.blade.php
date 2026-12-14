@@ -98,7 +98,17 @@
             title="{{ __('core.ui.all_modules') }} (Alt+M)">
         {{-- চারটা বর্গ — ⊞। ⓘ ৯ ফোঁটা Odoo-র চিহ্ন; এটা ABOS-এর নিজের, তাই আলাদা দেখতে হওয়াই ঠিক। --}}
         {{-- ⭐ Managio-তে চার বর্গের বদলে Managio-র চার গোল বিন্দু (মালিক, ১৪ ডিসেম্বর ২০২৬) --}}
-        @if (config('abos.login_brand') === 'managio')
+        @if (config('abos.login_brand') === 'managio'
+             && \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)) === 'blue')
+            {{-- ⭐ Managio · Univer: Microsoft-এর মতো ৩×৩ বর্গ, ভরা সাদা — টিল বারে সবচেয়ে স্পষ্ট (মালিক, ১৪ ডিসেম্বর ২০২৬) --}}
+            <svg data-univer-waffle viewBox="0 0 18 18" width="24" height="24" fill="#ffffff" aria-hidden="true">
+                @foreach ([1, 7.5, 14] as $y)
+                    @foreach ([1, 7.5, 14] as $x)
+                        <rect x="{{ $x }}" y="{{ $y }}" width="3" height="3" rx=".4"/>
+                    @endforeach
+                @endforeach
+            </svg>
+        @elseif (config('abos.login_brand') === 'managio')
             <img src="{{ asset('brand/managio/favicon.svg') }}?v=final-13dec" alt="" aria-hidden="true" class="block size-[35px]">
         @else
         <span class="grid grid-cols-2 gap-[5px]" aria-hidden="true">
