@@ -31,9 +31,9 @@ return [
         '--color-link' => '#0d9488',
 
         // ⓘ রেল আর উপরের বার একই নীলে — নমুনার `.app{background:#0d9488}`; ফ্রেমের হালকা নীল CSS-এ পাতার জমিন
-        '--color-sidebar' => '#13ab9e',
+        '--color-sidebar' => '#02b8cb',
         '--color-sidebar-active' => '#ffffff',
-        '--color-sidebar-border' => '#13ab9e',
+        '--color-sidebar-border' => '#02b8cb',
         '--color-sidebar-hover' => 'rgb(255 255 255 / 0.14)',
         '--color-sidebar-icon' => '#d2f4ef',
         '--color-sidebar-panel' => '#ffffff',
@@ -51,8 +51,8 @@ return [
         '--color-row-alt' => '#f7fcfb',
         '--color-section-head' => '#f3fbfa',
 
-        '--color-topbar' => '#13ab9e',
-        '--color-topbar-border' => '#13ab9e',
+        '--color-topbar' => '#02b8cb',
+        '--color-topbar-border' => '#02b8cb',
         '--color-topbar-field' => 'rgb(255 255 255 / 0.14)',
         '--color-topbar-hover' => 'rgb(255 255 255 / 0.18)',
         '--color-topbar-ink' => '#ffffff',
