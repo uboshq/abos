@@ -13,9 +13,14 @@
             class="relative flex h-10 w-full shrink-0 items-center justify-center
                    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand-500)">
         <span data-rail-launcher-tile class="grid size-10 place-items-center rounded-[10px]" aria-hidden="true">
-            @if (config('abos.login_brand') === 'managio')
-                <img src="{{ asset('brand/managio/favicon.svg') }}?v=final-13dec" alt="" class="block size-[26px]">
+            @if (config('abos.login_brand') !== 'managio')
+            <span class="grid grid-cols-2 gap-[3px]">
+                @foreach ([1, 2, 3, 4] as $square)
+                    <span class="block size-[11px] rounded-[3px]" style="background: var(--color-launcher-{{ $square }})"></span>
+                @endforeach
+            </span>
             @else
+            {{-- ⓘ কেবল Managio-তে (মালিক, ১৪ ডিসেম্বর ২০২৬: "এই পরিবর্তনগুলো শুধুমাত্র ম্যানেজিওর জন্যই") --}}
             {{-- ⭐ ABOS রূপে ৩×৩ নয় ফোঁটা — "সব মডিউল"-এর আন্তর্জাতিক চেনা চিহ্ন (Google/Microsoft 365), রেলের লেখার রঙে,
                  অন্ধকারেও দেখা যায় (মালিক, ১৪ ডিসেম্বর ২০২৬: "৩ লাইনে ৯টা ফোঁটা … এন্টারপ্রাইজ গ্রেডের একটা মডিউল আইকন") --}}
             <span data-rail-launcher-dots class="grid grid-cols-3 gap-[4px] text-(--color-ink)">
