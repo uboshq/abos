@@ -57,6 +57,9 @@ return [
             ['label' => 'platform.coupon.title', 'icon' => 'card', 'route' => 'platform.coupons.index', 'permission' => 'platform.view'],
             ['label' => 'platform.legal.title', 'icon' => 'book', 'route' => 'platform.legal.index', 'permission' => 'platform.view'],
             ['label' => 'platform.settings.title', 'icon' => 'edit', 'route' => 'platform.settings.edit', 'permission' => 'platform.plans'],
+            // ⭐ গোটা ব্যবস্থার রূপ আর ব্যাকআপ — সিস্টেম অ্যাডমিন থেকে সরে এল (১৬ ডিসেম্বর ২০২৬; [[PlatformOwnsThisPage]])
+            ['label' => 'core.look.title', 'icon' => 'palette', 'route' => 'system_admin.look.index', 'permission' => 'platform.shape'],
+            ['label' => 'backup::menu.backups', 'icon' => 'download', 'route' => 'backup.index', 'permission' => 'platform.shape'],
         ],
     ],
 

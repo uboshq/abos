@@ -35,6 +35,20 @@ Route::middleware(PlatformIsOn::class)->group(function () {
     Route::get('/subscription', [PlatformSubscriptionController::class, 'show'])->middleware(['auth', 'can:system_admin.settings.manage'])->name('platform.subscription');
     Route::post('/subscription/raise', [PlatformSubscriptionController::class, 'raise'])->middleware(['auth', 'can:system_admin.settings.manage', 'throttle:10,60'])->name('platform.subscription.raise.store');
 
+    // ⭐ কোম্পানির "সংযোগ" — API চাবি, webhook, SCIM, সাপোর্টের দেখার অনুমতি (১৬ ডিসেম্বর ২০২৬); কেবল সুপার অ্যাডমিন, কন্ট্রোলারে যাচাই
+    Route::middleware('auth')->prefix('integrations')->name('platform.int.')->group(function () {
+        $c = \App\Http\Controllers\Platform\CompanyIntegrationsController::class;
+        Route::get('/', [$c, 'index'])->name('index');
+        Route::post('/keys', [$c, 'keyStore'])->middleware('throttle:10,60')->name('keys.store');
+        Route::post('/keys/{key}/revoke', [$c, 'keyRevoke'])->whereNumber('key')->name('keys.revoke');
+        Route::post('/hooks', [$c, 'hookStore'])->middleware('throttle:10,60')->name('hooks.store');
+        Route::post('/hooks/{hook}/toggle', [$c, 'hookToggle'])->whereNumber('hook')->name('hooks.toggle');
+        Route::post('/hooks/{hook}/remove', [$c, 'hookDelete'])->whereNumber('hook')->name('hooks.remove');
+        Route::post('/hooks/{hook}/test', [$c, 'hookTest'])->whereNumber('hook')->middleware('throttle:10,60')->name('hooks.test');
+        Route::post('/view-grants/{grant}', [\App\Http\Controllers\Platform\PlatformViewAsController::class, 'decide'])->whereNumber('grant')->name('grants.decide');
+    });
+    Route::post('/view-as/stop', [\App\Http\Controllers\Platform\PlatformViewAsController::class, 'stop'])->middleware('auth')->name('platform.view_as.stop');
+
     Route::middleware('auth')->prefix('platform')->name('platform.')->group(function () {
         Route::get('/', [PlatformCompanyController::class, 'index'])->name('index');
         // ⭐ ১৫ ডিসেম্বর ২০২৬ — ড্যাশবোর্ড, সম্পাদনা, ছাড়, বিল ও আদায়, কর্মীর কাজের খাতা
@@ -85,6 +99,10 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::post('/companies/{company}/domains/{domain}/verify', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'domainVerify'])->whereNumber(['company', 'domain'])->middleware('throttle:10,1')->name('domains.verify');
         Route::post('/companies/{company}/domains/{domain}/remove', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'domainRemove'])->whereNumber(['company', 'domain'])->name('domains.remove');
         Route::post('/companies/{company}/contracts', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'contractStore'])->whereNumber('company')->name('contracts.store');
+        // ⭐ ১৬ ডিসেম্বর ২০২৬ — সাপোর্টের দেখা (সম্মতি সহ) আর সিস্টেম অ্যাডমিন থেকে সরে আসা ছবির মাপ
+        Route::post('/companies/{company}/view-as', [\App\Http\Controllers\Platform\PlatformViewAsController::class, 'ask'])->whereNumber('company')->middleware('throttle:10,60')->name('view_as.ask');
+        Route::post('/view-as/{grant}/start', [\App\Http\Controllers\Platform\PlatformViewAsController::class, 'start'])->whereNumber('grant')->name('view_as.start');
+        Route::post('/companies/{company}/limits', [\App\Http\Controllers\Platform\PlatformCompanySettingsController::class, 'update'])->whereNumber('company')->name('company.limits');
         Route::get('/activity', [\App\Http\Controllers\Platform\PlatformActivityController::class, 'index'])->name('activity.index');
         Route::post('/plans', [PlatformPlanController::class, 'store'])->name('plan.store');
         Route::put('/plans/{plan}/modules', [PlatformPlanController::class, 'modules'])->whereNumber('plan')->name('plan.modules');

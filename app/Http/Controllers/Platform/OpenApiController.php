@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Platform;
+
+use App\Core\Platform\Models\CompanyApiKey;
+use App\Core\Platform\Models\CompanyWebhook;
+use App\Http\Controllers\Controller;
+use App\Models\Company;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * ⭐ কোম্পানির খোলা API, কেবল পড়া (১৬ ডিসেম্বর ২০২৬) — `/api/open/v1/*`, চাবি [[AuthenticatesCompanyKey]]।
+ * ⓘ কোম্পানির প্রসঙ্গ চাবি থেকে বসে, তাই প্রতিটা মডেলের নিজের কোম্পানি-ছাঁকনি (BelongsToCompany) কাজ করে।
+ * ⓘ পাতা ধরে (`?page=`, `?per_page=` ≤ ১০০), `?updated_since=ISO-8601`।
+ */
+final class OpenApiController extends Controller
+{
+    public function company(Request $request): JsonResponse
+    {
+        /** @var CompanyApiKey $key */
+        $key = $request->attributes->get('company_api_key');
+        $company = Company::query()->findOrFail($key->company_id);
+
+        return response()->json(['data' => [
+            'id' => $company->id,
+            'name' => $company->name,
+            'key' => ['name' => $key->name, 'scopes' => $key->scopes],
+            'webhook_events' => CompanyWebhook::EVENTS,
+        ]]);
+    }
+
+    public function customers(Request $request): JsonResponse
+    {
+        return $this->list($request, \App\Modules\Customer\Models\Customer::query(),
+            ['id', 'code', 'name_en', 'name_bn', 'phone', 'email', 'customer_type', 'is_active', 'created_at', 'updated_at']);
+    }
+
+    public function products(Request $request): JsonResponse
+    {
+        return $this->list($request, \App\Modules\Inventory\Models\Product::query(),
+            ['id', 'code', 'name_en', 'name_bn', 'barcode', 'brand', 'category', 'created_at', 'updated_at']);
+    }
+
+    public function salesInvoices(Request $request): JsonResponse
+    {
+        return $this->list($request, \App\Modules\Sales\Models\SalesInvoice::query(),
+            ['id', 'document_no', 'branch_id', 'customer_id', 'total_amount', 'status', 'created_at', 'updated_at']);
+    }
+
+    /**
+     * @param  Builder<\Illuminate\Database\Eloquent\Model>  $query
+     * @param  list<string>  $fields
+     */
+    private function list(Request $request, Builder $query, array $fields): JsonResponse
+    {
+        $request->validate([
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'updated_since' => ['nullable', 'date'],
+        ]);
+
+        // ⛔ দুই স্তরের দেয়াল — মডেলের নিজের ছাঁকনির ওপরেও চাবির কোম্পানি স্পষ্ট করে
+        $query->where($query->getModel()->getTable().'.company_id', (int) $request->attributes->get('company_api_key')->company_id);
+
+        if ($request->filled('updated_since')) {
+            $query->where('updated_at', '>=', \Illuminate\Support\Carbon::parse((string) $request->query('updated_since')));
+        }
+
+        $page = $query->orderBy('id')->paginate((int) $request->query('per_page', 50));
+
+        return response()->json([
+            'data' => collect($page->items())->map(fn ($row) => $row->only($fields))->values(),
+            'meta' => ['page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()],
+        ]);
+    }
+}

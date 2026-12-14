@@ -328,6 +328,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
             // ⛔ অ্যাপের ভিতরে খোলা ওয়েবে SR মজুদ দেখেন না (মালিক, ১ ও ১৩ অক্টোবর ২০২৬) — ব্রাউজারে কিছু বদলায় না
             \App\Http\Middleware\InAppHidesStock::class,
+
+            // ⭐ ভাড়ার ইনস্টলে রূপ, ব্যাকআপ, কোম্পানি-মডিউল পাতা কেবল প্ল্যাটফর্ম কর্মীর (১৬ ডিসেম্বর ২০২৬)
+            \App\Http\Middleware\PlatformOwnsThisPage::class,
+
+            // ⭐ সাপোর্টের "কোম্পানির চোখে দেখা" — কেবল পড়া, মেয়াদ শেষে নিজে থেকে ফেরে
+            \App\Http\Middleware\ViewAsIsReadOnly::class,
         ]);
 
         /*

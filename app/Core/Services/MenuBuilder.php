@@ -142,7 +142,8 @@ final class MenuBuilder
 
                     // ⭐ ভাড়ার ইনস্টলে (প্ল্যাটফর্ম চালু) কোম্পানি আর মডিউল-কেনা সিস্টেম অ্যাডমিন থেকে প্ল্যাটফর্মে যায় (পরিকল্পনা ১৫ ডিসেম্বর ২০২৬);
                     // Adi-র মতো নিজের ইনস্টলে যেমন আছে তেমন
-                    if (($item['platform_moves'] ?? false) === true && \App\Core\Platform\PlatformRole::enabled()) {
+                    if (($item['platform_moves'] ?? false) === true && \App\Core\Platform\PlatformRole::enabled()
+                        && \App\Core\Platform\PlatformRole::of($user) === null) {
                         continue;
                     }
 

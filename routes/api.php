@@ -523,3 +523,26 @@ Route::prefix('v1')
                 ->name('last-sync');
         });
     });
+
+/*
+ * ⭐ কোম্পানির খোলা API (কেবল পড়া) আর SCIM 2.0 — ১৬ ডিসেম্বর ২০২৬, প্ল্যাটফর্ম চালু থাকলে কেবল।
+ * চাবি: কোম্পানির "সংযোগ" পাতা (`/integrations`), `Authorization: Bearer mgo_…`। প্রসঙ্গ চাবি থেকে ([[AuthenticatesCompanyKey]])।
+ */
+Route::prefix('open/v1')->middleware(\App\Http\Middleware\AuthenticatesCompanyKey::class.':read')->name('api.open.')->group(function (): void {
+    $c = \App\Http\Controllers\Platform\OpenApiController::class;
+    Route::get('/company', [$c, 'company'])->name('company');
+    Route::get('/customers', [$c, 'customers'])->name('customers');
+    Route::get('/products', [$c, 'products'])->name('products');
+    Route::get('/sales-invoices', [$c, 'salesInvoices'])->name('sales_invoices');
+});
+
+Route::prefix('scim/v2')->middleware(\App\Http\Middleware\AuthenticatesCompanyKey::class.':scim')->name('api.scim.')->group(function (): void {
+    $c = \App\Http\Controllers\Platform\ScimController::class;
+    Route::get('/ServiceProviderConfig', [$c, 'config'])->name('config');
+    Route::get('/Users', [$c, 'index'])->name('users');
+    Route::post('/Users', [$c, 'store'])->name('users.store');
+    Route::get('/Users/{id}', [$c, 'show'])->whereNumber('id')->name('users.show');
+    Route::put('/Users/{id}', [$c, 'replace'])->whereNumber('id')->name('users.replace');
+    Route::patch('/Users/{id}', [$c, 'patch'])->whereNumber('id')->name('users.patch');
+    Route::delete('/Users/{id}', [$c, 'destroy'])->whereNumber('id')->name('users.destroy');
+});

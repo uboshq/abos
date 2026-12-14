@@ -68,6 +68,14 @@
             </a>
         @endif
 
+        {{-- ⭐ সংযোগ — API চাবি, webhook, SCIM, সাপোর্টের দেখার অনুমতি; কেবল কোম্পানির সুপার অ্যাডমিন (১৬ ডিসেম্বর ২০২৬) --}}
+        @if (\App\Core\Platform\PlatformRole::enabled() && auth()->user() && app(\App\Core\Services\Ownership::class)->isOwnerIn(auth()->user(), (int) \App\Core\Support\CompanyContext::id()))
+            <a href="{{ route('platform.int.index') }}" role="menuitem" class="{{ $row }}" data-integrations>
+                <x-ui.icon name="globe" :size="16" />
+                {{ __('platform.int.title') }}
+            </a>
+        @endif
+
         {{-- ⭐ আমার মেইল ↗ — নিজের ট্যাবে (মেইল মডিউল, নমুনা v4 পর্দা ১) --}}
         @if (\Illuminate\Support\Facades\Route::has('mail.index') && auth()->user()?->can('mail.use'))
             <a href="{{ route('mail.index', ['counter' => 1]) }}" target="abos-mail" role="menuitem" class="{{ $row }}" data-my-mail>

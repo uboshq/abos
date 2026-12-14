@@ -169,6 +169,9 @@ final class PlatformCompanyController extends PlatformController
             'roleCounts' => DB::table('model_has_roles as mhr')->join('roles as r', 'r.id', '=', 'mhr.role_id')
                 ->where('mhr.company_id', $company->id)->where('mhr.model_type', \App\Models\User::class)
                 ->selectRaw('r.name, count(*) as n')->groupBy('r.name')->orderByDesc('n')->pluck('n', 'r.name'),
+            // ⭐ সাপোর্টের দেখার সম্মতি আর ছবির মাপ (১৬ ডিসেম্বর ২০২৬)
+            'grants' => \App\Core\Platform\Models\PlatformViewGrant::query()->with(['asker', 'decider'])->where('company_id', $company->id)->latest('id')->limit(5)->get(),
+            'imageLimits' => \App\Http\Controllers\Platform\PlatformCompanySettingsController::valuesFor($company->id),
         ]);
     }
 

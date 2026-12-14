@@ -67,3 +67,43 @@
         </div>
     </div>
 </section>
+
+{{-- ⭐ সাপোর্টের "কোম্পানির চোখে দেখা" (সম্মতি সহ) আর সিস্টেম অ্যাডমিন থেকে সরে আসা ছবির মাপ — ১৬ ডিসেম্বর ২০২৬ --}}
+@php $mini2 = 'h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm'; @endphp
+<section class="mt-4 grid gap-4 lg:grid-cols-2" data-platform-support-view>
+    <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-1 font-semibold">{{ __('platform.va.title') }}</h2>
+        <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('platform.va.note') }}</p>
+        @error('view_as')<p role="alert" class="mb-2 text-sm text-(--color-danger)">{{ $message }}</p>@enderror
+        @foreach ($grants as $g)
+            <div class="flex items-center justify-between gap-2 border-b border-(--color-border) py-1 text-sm">
+                <span><span class="font-semibold">{{ __('platform.va.statuses.'.($g->usable() ? 'granted' : ($g->status === 'granted' ? 'ended' : $g->status))) }}</span>
+                    · {{ $g->asker?->name }} · {{ $g->hours }}h @if ($g->expires_at) · {{ __('platform.va.until', ['t' => $g->expires_at->format('d M H:i')]) }}@endif
+                    <span class="block text-xs text-(--color-ink-muted)">{{ $g->reason }}@if ($g->decider) — {{ $g->decider->name }}@endif</span></span>
+                @if ($g->usable() && (int) $g->asked_by === (int) auth()->id())
+                    <form method="POST" action="{{ route('platform.view_as.start', $g) }}">@csrf<x-ui.button type="submit">{{ __('platform.va.start') }}</x-ui.button></form>
+                @endif
+            </div>
+        @endforeach
+        @can('platform.open')
+            <form method="POST" action="{{ route('platform.view_as.ask', $company) }}" class="mt-2 flex flex-wrap gap-2">@csrf
+                <input name="reason" required maxlength="500" placeholder="{{ __('platform.va.reason') }}" aria-label="{{ __('platform.va.reason') }}" class="{{ $mini2 }} min-w-0 flex-1">
+                <select name="hours" aria-label="{{ __('platform.va.hours') }}" class="{{ $mini2 }}">@foreach ([1, 2, 4, 8, 24] as $h)<option value="{{ $h }}" @selected($h === 2)>{{ $h }}h</option>@endforeach</select>
+                <x-ui.button tone="secondary" type="submit">{{ __('platform.va.ask') }}</x-ui.button></form>
+        @endcan
+    </div>
+    <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-platform-limits>
+        <h2 class="mb-1 font-semibold">{{ __('platform.cset.title') }}</h2>
+        <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('platform.cset.note') }}</p>
+        <form method="POST" action="{{ route('platform.company.limits', $company) }}" class="space-y-1">@csrf
+            @foreach ($imageLimits as $key => $l)
+                <label class="flex items-center justify-between gap-2 text-sm"><span>{{ __($l['label']) }}</span>
+                    <span class="flex items-center gap-1"><input name="limits[{{ $key }}]" type="number" min="20" max="10240" value="{{ $l['value'] }}" @cannot('platform.shape') disabled @endcannot class="{{ $mini2 }} w-24 text-end tabular-nums">KB</span></label>
+            @endforeach
+            @can('platform.shape')
+                <input name="reason" required maxlength="300" placeholder="{{ __('platform.va.reason') }}" aria-label="{{ __('platform.va.reason') }}" class="{{ $mini2 }} mt-2 w-full">
+                <x-ui.button tone="secondary" type="submit">{{ __('platform.cset.save') }}</x-ui.button>
+            @endcan
+        </form>
+    </div>
+</section>

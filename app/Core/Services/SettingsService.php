@@ -134,6 +134,12 @@ final class SettingsService
                 ];
 
                 $definitions[$key]['module'] = $module->code;
+
+                // ⭐ প্ল্যাটফর্ম চালু থাকলে এই ঘর প্ল্যাটফর্ম অ্যাডমিনের হাতে (কোম্পানির পাতা) — কোম্পানির সেটিংসে আর নয়
+                if (($setting['platform_moves'] ?? false) === true && \App\Core\Platform\PlatformRole::enabled()) {
+                    $definitions[$key]['owned_by'] = 'platform';
+                    $definitions[$key]['owned_where'] = 'platform.moved_to_platform';
+                }
             }
         }
 

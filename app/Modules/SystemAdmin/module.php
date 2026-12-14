@@ -340,7 +340,7 @@ return [
             ['label' => 'master_data::menu.number_series', 'icon' => 'sort', 'route' => 'master_data.series.index', 'section' => 'control',
                 'permission' => 'system_admin.settings.manage'],
             ['label' => 'core.custom_field.title', 'route' => 'system_admin.custom_field.index', 'section' => 'control', 'permission' => 'system_admin.settings.manage'],
-            ['label' => 'core.look.title', 'route' => 'system_admin.look.index', 'section' => 'org', 'permission' => 'system_admin.look.manage'],
+            ['label' => 'core.look.title', 'route' => 'system_admin.look.index', 'section' => 'org', 'platform_moves' => true, 'permission' => 'system_admin.look.manage'],
             /* ব্যাকআপের সারি সরেছে — এখন নিজের মডিউলে ([[Backup/module.php]]) */
 
             /*
@@ -775,6 +775,7 @@ return [
              * ⓘ ইঞ্জিন মান আর মাপ কমিয়ে এর নিচে আনে, তবে লেখা পড়া যায় এমন মাপের নিচে নয় ([[ImageEngine::READABLE_EDGE]])।
              */
             'key' => 'system.image_kb.slip',
+            'platform_moves' => true,
             'label' => 'system_admin::settings.image_kb_slip',
             'type' => 'integer',
             'default' => \App\Core\Engines\Attachment\AttachmentEngine::SLIP_KB,
@@ -787,6 +788,7 @@ return [
              *   ([[AttachmentEngine::slipMaxKb()]])।
              */
             'key' => 'system.slip_max_kb.image',
+            'platform_moves' => true,
             'label' => 'system_admin::settings.slip_max_kb_image',
             'type' => 'integer',
             'default' => \App\Core\Engines\Attachment\AttachmentEngine::SLIP_IMAGE_MAX_KB,
@@ -794,6 +796,7 @@ return [
         ],
         [
             'key' => 'system.slip_max_kb.pdf',
+            'platform_moves' => true,
             'label' => 'system_admin::settings.slip_max_kb_pdf',
             'type' => 'integer',
             'default' => \App\Core\Engines\Attachment\AttachmentEngine::SLIP_PDF_MAX_KB,
@@ -806,6 +809,7 @@ return [
          */
         [
             'key' => 'system.image_kb.paper',
+            'platform_moves' => true,
             'label' => 'system_admin::settings.image_kb_paper',
             'type' => 'integer',
             'default' => \App\Core\Engines\Image\ImageEngine::KB_DEFAULTS['paper'],
@@ -813,6 +817,7 @@ return [
         ],
         [
             'key' => 'system.image_kb.photo',
+            'platform_moves' => true,
             'label' => 'system_admin::settings.image_kb_photo',
             'type' => 'integer',
             'default' => \App\Core\Engines\Image\ImageEngine::KB_DEFAULTS['photo'],
@@ -820,6 +825,7 @@ return [
         ],
         [
             'key' => 'system.image_kb.face',
+            'platform_moves' => true,
             'label' => 'system_admin::settings.image_kb_face',
             'type' => 'integer',
             'default' => \App\Core\Engines\Image\ImageEngine::KB_DEFAULTS['face'],
@@ -827,6 +833,7 @@ return [
         ],
         [
             'key' => 'system.image_kb.cover',
+            'platform_moves' => true,
             'label' => 'system_admin::settings.image_kb_cover',
             'type' => 'integer',
             'default' => \App\Core\Engines\Image\ImageEngine::KB_DEFAULTS['cover'],
@@ -834,6 +841,7 @@ return [
         ],
         [
             'key' => 'system.image_kb.mark',
+            'platform_moves' => true,
             'label' => 'system_admin::settings.image_kb_mark',
             'type' => 'integer',
             'default' => \App\Core\Engines\Image\ImageEngine::KB_DEFAULTS['mark'],
