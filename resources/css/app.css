@@ -3613,3 +3613,4 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
     :root[data-ui='navy'] header[data-topbar] [data-univer-waffle] { color: #1e293b !important; }
     :root[data-ui='navy']:has([data-managio-wordmark]) nav[data-rail] [data-rail-launcher] { display: none !important; }
 }
+@media (min-width: 768px) { :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-module-launcher] { display: grid !important; } }
