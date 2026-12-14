@@ -463,10 +463,10 @@ html.mg .sig-card { --sig-accent: #0f766e; --sig-accent-soft: rgb(15 118 110 / .
 html.mg .mg-brand { position: relative; width: 330px; max-width: 100%; }
 html.mg .mg-brand img { display: block; width: 100%; height: auto; }
 html.mg .mg-dots { position: absolute; left: 0; top: 0; width: 16.333%; height: auto; aspect-ratio: 1; }
-html.mg .mg-tag { display: flex; justify-content: space-between; margin: 9px 1.3% 0 19.8%; font: 700 11.6px/1 system-ui, sans-serif; letter-spacing: .2px; }
-html.mg .mg-tag .w1 { color: #E3000F; } html.mg .mg-tag .w2 { color: #0072CE; } html.mg .mg-tag .w3 { color: #00A651; } html.mg .mg-tag .w4 { color: #d99a00; }
-html.mg .mg-tag em { font-style: italic; font-size: 13px; background: linear-gradient(90deg, #E3000F, #0072CE, #00A651, #d99a00); -webkit-background-clip: text; background-clip: text; color: transparent;
-    border-bottom: 2px solid #9acd32; padding-bottom: 1px; }
+/* স্লোগান এক রঙে, MANAGIO-র মতো জ্যামিতিক Montserrat; নামের নেভি (#001841), কেবল "Simply." Managio-র টিলে; নামের অক্ষর বরাবর সমান ছড়ানো
+   (মালিক, ১৫ ডিসেম্বর ২০২৬: "বিভিন্ন কালার দেওয়াতে অস্পষ্ট … স্মার্ট কালার, স্মার্ট ফন্ট … সমান করে সুন্দর করে বসায় দাও") */
+html.mg .mg-tag { display: flex; justify-content: space-between; margin: 8px 1.3% 0 19.8%; font: 600 12.5px/1 'Montserrat', system-ui, sans-serif; letter-spacing: .3px; color: #001841; }
+html.mg .mg-tag em { font-style: normal; font-weight: 700; color: #0f766e; }
 /* ঘরের লেখা ঘরের ভিতরে মাঝখানে, কালোয়; লিখলে বা ঘরে ঢুকলে মিলিয়ে যায় (উপরে ওঠে না) */
 html.mg .sig-fl input { text-align: center; padding: 0 44px; background: rgb(255 255 255 / .85); }
 html.mg .sig-fl--pw input { padding-inline: 80px; }

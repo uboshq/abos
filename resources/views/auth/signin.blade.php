@@ -217,12 +217,12 @@
             {{-- ⭐ লোগো এখন শুধু লোগো — লিংক নয় (মালিক, ৭ ডিসেম্বর ২০২৬: ওয়েলকাম পেজ মোছা; আগে এটা `?full` দিয়ে সেই পাতায় নিত) --}}
             <div class="mx-auto block w-fit">
                 @if ($managio)
-                    {{-- ⭐ Managio: চার বিন্দু + নাম, নিচে নামের অক্ষর বরাবর চার রঙের স্লোগান --}}
+                    {{-- ⭐ Managio: চার বিন্দু + নাম, নিচে নামের অক্ষর বরাবর এক রঙের স্লোগান (১৫ ডিসেম্বর) --}}
                     <div class="mg-brand">
                         <svg class="mg-dots" viewBox="0 0 98 98" aria-hidden="true"><circle cx="25.5" cy="25.5" r="19" fill="#E3000F"/><circle cx="71.5" cy="25.5" r="19" fill="#0072CE"/><circle cx="25.5" cy="71.5" r="19" fill="#00A651"/><circle cx="71.5" cy="71.5" r="19" fill="#FFF201"/></svg>
                         {{-- ⓘ `?v=` — Cloudflare ছবিটা ৭ দিন ধরে রাখে; ফাইনাল লোগো (মালিক, ১৩ ডিসেম্বর ২০২৬) বদলালে এই চিহ্নও বদলাতে হবে --}}
                         <img src="{{ asset('brand/managio/managio-wordmark.png') }}?v=final-13dec" alt="Managio" width="600" height="98">
-                        <p class="mg-tag" lang="en"><span class="w1">Manage</span><span class="w2">Your</span><span class="w3">Entire</span><span class="w4">Business.</span><em>Simply.</em></p>
+                        <p class="mg-tag" lang="en"><span>Manage</span><span>Your</span><span>Entire</span><span>Business.</span><em>Simply.</em></p>
                     </div>
                 @elseif ($adiBrand)
                     {{-- ⭐ আদি কর্পোরেশনের লাইভ: মালিকের ফাইনাল লোগো (Fredoka SemiBold, i-এর মাথায় চার ফোঁটা; ১১ ডিসেম্বর ২০২৬);
