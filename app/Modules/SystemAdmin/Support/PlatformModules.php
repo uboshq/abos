@@ -119,6 +119,36 @@ final class PlatformModules implements ShapesANewCompany
         return $this->write($company, $changes, $by, 'preset', $type);
     }
 
+    /** ⭐ প্ল্যানের সুবিধা — প্ল্যানে না থাকা (তালাবন্ধ নয় এমন) মডিউল বন্ধ; খালি তালিকা = সব খোলা, কিছু বদলায় না (১৫ ডিসেম্বর ২০২৬) */
+    public function applyPlan(Company $company, ?array $codes, ?User $by, string $plan): int
+    {
+        if ($codes === null || $codes === []) {
+            return 0;
+        }
+        $changes = [];
+        foreach ($this->switches->tree() as $module) {
+            if ($module['essential'] || $this->board->locked($module['code']) || in_array($module['code'], $codes, true)) {
+                continue;
+            }
+            $changes[$module['key']] = false;
+        }
+
+        return CompanyContext::forCompany((int) $company->id, fn () => $this->write($company, array_filter($changes, fn ($on, $key) => (bool) $this->settings->get($key, true) !== $on, ARRAY_FILTER_USE_BOTH), $by, 'plan_modules', $plan));
+    }
+
+    /** @return list<array{code: string, label: string}> তালাবন্ধ নয় এমন মডিউল — প্ল্যানের সুবিধার ছকে */
+    public function choosable(): array
+    {
+        $out = [];
+        foreach ($this->switches->tree() as $module) {
+            if (! $module['essential'] && ! $this->board->locked($module['code'])) {
+                $out[] = ['code' => $module['code'], 'label' => $module['label']];
+            }
+        }
+
+        return $out;
+    }
+
     /** @param  array<string, bool>  $changes */
     private function write(Company $company, array $changes, ?User $by, string $action, ?string $reason = null): int
     {

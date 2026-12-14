@@ -105,7 +105,47 @@ final class PlatformCompanyController extends PlatformController
             'mobile' => LoginMobile::rules(null),
         ], LoginMobile::messages() + ['business_name.regex' => __('platform.name_needs_latin')]);
 
+        // ⭐ ৬ ঘরের বাকি তথ্য (১৫ ডিসেম্বর ২০২৬) — খোলার পরে কোম্পানিতে বসে; কুপন আগে যাচাই
+        $extra = $request->validate([
+            'name_bn' => ['nullable', 'string', 'max:191'], 'legal_name' => ['nullable', 'string', 'max:191'],
+            'bin' => ['nullable', 'string', 'max:32'], 'tin' => ['nullable', 'string', 'max:32'], 'trade_licence' => ['nullable', 'string', 'max:64'],
+            'address_bn' => ['nullable', 'string', 'max:500'], 'district' => ['nullable', 'string', 'max:60'],
+            'company_phone' => ['nullable', 'string', 'max:25'], 'company_email' => ['nullable', 'email', 'max:191'],
+            'billing_cycle' => ['nullable', Rule::in(['monthly', 'yearly'])], 'billing_email' => ['nullable', 'email', 'max:191'], 'billing_phone' => ['nullable', 'string', 'max:25'],
+            'coupon' => ['nullable', 'string', 'max:32'],
+        ]);
+        $coupon = null;
+        if (filled($extra['coupon'] ?? null)) {
+            $coupon = \App\Core\Platform\Models\PlatformCoupon::query()->where('code', mb_strtoupper(trim((string) $extra['coupon'])))->first();
+            if (! $coupon || ! $coupon->usable()) {
+                return back()->withInput()->withErrors(['coupon' => __('platform.coupon.bad')]);
+            }
+        }
+
         $opened = $desk->open(array_merge($data, ['plan_id' => (int) $data['plan_id']]), 'platform', $request->user());
+
+        // ⭐ প্ল্যানের সুবিধা — প্ল্যানে না থাকা মডিউল বন্ধ (ব্যবসার ধরনের সাজের পরে)
+        $openedPlan = PlatformPlan::query()->find((int) $data['plan_id']);
+        app(\App\Modules\SystemAdmin\Support\PlatformModules::class)->applyPlan($opened['company'], $openedPlan?->modules, $request->user(), (string) $openedPlan?->code);
+
+        $fill = array_filter([
+            'name_bn' => $extra['name_bn'] ?? null, 'legal_name' => $extra['legal_name'] ?? null, 'bin' => $extra['bin'] ?? null, 'tin' => $extra['tin'] ?? null,
+            'trade_licence' => $extra['trade_licence'] ?? null, 'address_bn' => $extra['address_bn'] ?? null, 'district' => $extra['district'] ?? null,
+            'phone' => $extra['company_phone'] ?? null, 'email' => $extra['company_email'] ?? null, 'billing_cycle' => $extra['billing_cycle'] ?? null,
+            'billing_email' => $extra['billing_email'] ?? null, 'billing_phone' => $extra['billing_phone'] ?? null,
+        ], fn ($v) => filled($v));
+        if ($fill !== []) {
+            $opened['company']->forceFill($fill)->save();
+        }
+        if ($coupon) {
+            \App\Core\Platform\Models\PlatformDiscount::query()->create([
+                'company_id' => $opened['company']->id, 'kind' => $coupon->kind, 'value' => $coupon->value,
+                'starts_on' => today(), 'ends_on' => today()->addMonthsNoOverflow($coupon->months)->subDay(),
+                'reason' => __('platform.coupon.reason', ['code' => $coupon->code]), 'created_by' => $request->user()->id,
+            ]);
+            $coupon->increment('used');
+            PlatformEvent::write($request->user(), $opened['company']->id, 'discount', 'coupon', null, $coupon->code);
+        }
 
         return redirect()->route('platform.company.show', $opened['company'])->with('invite', $opened['invite']);
     }

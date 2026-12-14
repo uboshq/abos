@@ -76,6 +76,7 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::get('/reports', \App\Http\Controllers\Platform\PlatformReportController::class)->name('reports');
         Route::get('/activity', [\App\Http\Controllers\Platform\PlatformActivityController::class, 'index'])->name('activity.index');
         Route::post('/plans', [PlatformPlanController::class, 'store'])->name('plan.store');
+        Route::put('/plans/{plan}/modules', [PlatformPlanController::class, 'modules'])->whereNumber('plan')->name('plan.modules');
         Route::get('/companies/new', [PlatformCompanyController::class, 'create'])->name('company.create');
         Route::post('/companies', [PlatformCompanyController::class, 'store'])->name('company.store');
         Route::get('/companies/{company}', [PlatformCompanyController::class, 'show'])->whereNumber('company')->name('company.show');

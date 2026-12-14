@@ -50,6 +50,30 @@
         <x-ui.pager :rows="$plans" />
     </section>
 
+    {{-- ⭐ প্ল্যানের সুবিধা — কোন মডিউল কোন প্ল্যানে (১৫ ডিসেম্বর ২০২৬); সব টিক = সব মডিউল --}}
+    <section class="{{ $card }} mt-4" data-platform-plan-modules>
+        <h2 class="mb-1 font-semibold">{{ __('platform.plan_modules') }}</h2>
+        <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.plan_modules_note') }}</p>
+        <div class="grid gap-3 lg:grid-cols-2 2xl:grid-cols-4">
+            @foreach ($plans as $p)
+                @php $has = $p->modules === null ? null : (array) $p->modules; @endphp
+                <form method="POST" action="{{ route('platform.plan.modules', $p) }}" class="rounded-(--radius-field) border border-(--color-border) p-3">
+                    @csrf @method('PUT')
+                    <p class="mb-2 font-semibold">{{ $p->name() }} <span class="text-xs font-normal text-(--color-ink-muted)">{{ $has === null ? __('platform.plan_all_modules') : count($has).' / '.count($choosable) }}</span></p>
+                    <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+                        @foreach ($choosable as $m)
+                            <label class="flex items-center gap-1.5"><input type="checkbox" name="modules[]" value="{{ $m['code'] }}" @checked($has === null || in_array($m['code'], $has, true)) @disabled(! $canEdit)> {{ $m['label'] }}</label>
+                        @endforeach
+                    </div>
+                    @if ($canEdit)
+                        <label class="mt-2 flex items-center gap-1.5 text-xs"><input type="checkbox" name="apply" value="1"> {{ __('platform.plan_modules_apply') }}</label>
+                        <x-ui.button tone="secondary" type="submit" class="mt-2">{{ __('platform.save') }}</x-ui.button>
+                    @endif
+                </form>
+            @endforeach
+        </div>
+    </section>
+
     @if ($canEdit)
         <section class="{{ $card }} mt-4" data-platform-plan-new>
             <h2 class="mb-3 font-semibold">{{ __('platform.plan_new') }}</h2>

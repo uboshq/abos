@@ -20,7 +20,10 @@ final class PlatformPlanController extends PlatformController
     {
         $this->authorizePlatform('view');
 
-        return $this->page('plans', ['plans' => PlatformPlan::query()->orderBy('sort')->orderBy('id')->paginate(PerPage::of())->withQueryString()]);
+        return $this->page('plans', [
+            'plans' => PlatformPlan::query()->orderBy('sort')->orderBy('id')->paginate(PerPage::of())->withQueryString(),
+            'choosable' => app(\App\Modules\SystemAdmin\Support\PlatformModules::class)->choosable(),
+        ]);
     }
 
     public function update(Request $request, PlatformPlan $plan): RedirectResponse
@@ -54,6 +57,27 @@ final class PlatformPlanController extends PlatformController
         $plan->forceFill($data)->save();
 
         return back()->with('saved', __('platform.plan_saved'));
+    }
+
+    /** ⭐ প্ল্যানের সুবিধা — কোন মডিউল আছে; চাইলে এই প্ল্যানের সব কোম্পানিতে এখনই খাটানো (প্ল্যানে না থাকা মডিউল বন্ধ) */
+    public function modules(Request $request, PlatformPlan $plan, \App\Modules\SystemAdmin\Support\PlatformModules $modules): RedirectResponse
+    {
+        $this->authorizePlatform('plans');
+        $codes = array_column($modules->choosable(), 'code');
+        $data = $request->validate(['modules' => ['array'], 'modules.*' => [\Illuminate\Validation\Rule::in($codes)], 'apply' => ['nullable', 'boolean']]);
+        $want = array_values($data['modules'] ?? []);
+        $value = count($want) === count($codes) ? null : $want;
+        PlatformEvent::write($request->user(), null, 'plan', $plan->code.'.modules', implode(',', (array) $plan->modules), $value === null ? '*' : implode(',', $value));
+        $plan->forceFill(['modules' => $value])->save();
+
+        $n = 0;
+        if ($request->boolean('apply')) {
+            foreach (\App\Models\Company::query()->where('platform_plan_id', $plan->id)->whereNotIn('platform_status', ['vendor', 'closed'])->get() as $company) {
+                $n += $modules->applyPlan($company, $value, $request->user(), $plan->code);
+            }
+        }
+
+        return back()->with('saved', __('platform.plan_modules_saved', ['n' => $n]));
     }
 
     /** ⭐ নতুন প্ল্যান — নাম, কোড, দাম, সীমা (১৫ ডিসেম্বর ২০২৬); কোডে কোনো প্ল্যানের নাম নয়, সব সারি */
