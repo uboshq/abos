@@ -99,7 +99,9 @@ final class TheCounterScreenSendsItsSplitTest extends TestCase
             ],
         ])->assertSessionHasNoErrors()->assertRedirect();
 
-        $this->assertSame(0, bccomp($this->bkash->fresh()->balanceOn(), '2000', 4), '⛔ বিকাশের ২,০০০ বিকাশের খাতে পৌঁছায়নি — সারিগুলো দরজায় হারিয়েছে?');
+        // ⭐ মালিকের বিকল্প খ (13 Dec 2026): বিকাশের ভাগ আগে বিকাশের clearing খাতে, settlement-এর সইয়ে তবেই বিকাশের খাতে
+        $this->assertSame(0, bccomp($this->clearing()->balanceOn(), '2000', 4), '⛔ বিকাশের ২,০০০ বিকাশের clearing খাতে পৌঁছায়নি — সারিগুলো দরজায় হারিয়েছে?');
+        $this->assertSame(0, bccomp($this->bkash->fresh()->balanceOn(), '0', 4), '⛔ settlement-এর আগেই টাকা বিকাশের খাতে।');
         $this->assertSame(0, bccomp(bcsub($this->till()->fresh()->balanceOn(), $tillBefore, 4), '300', 4), '⛔ টিলে ৩০০ নয় — পুরো টাকা নগদে বসেছে?');
 
         $receipts = $this->counterReceipts();
@@ -121,7 +123,8 @@ final class TheCounterScreenSendsItsSplitTest extends TestCase
             ],
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame(0, bccomp($this->bkash->fresh()->balanceOn(), '2000', 4));
+        $this->assertSame(0, bccomp($this->clearing()->balanceOn(), '2000', 4));
+        $this->assertSame(0, bccomp($this->bkash->fresh()->balanceOn(), '0', 4));
         $this->assertSame(0, bccomp(bcsub($this->till()->fresh()->balanceOn(), $tillBefore, 4), '300', 4), '⛔ ড্রয়ারে ৩০০ থাকার কথা (৫০০ নেওয়া, ২০০ ফেরত)।');
     }
 
@@ -200,5 +203,11 @@ final class TheCounterScreenSendsItsSplitTest extends TestCase
     private function counterReceipts()
     {
         return Voucher::query()->where('type', Voucher::RECEIPT)->where('origin', Voucher::ORIGIN_COUNTER)->orderBy('id')->get();
+    }
+
+    /** বিকাশ পদ্ধতির clearing খাত — `1106-<পদ্ধতির id>` ([[AccountService::clearingFor()]]) */
+    private function clearing(): Account
+    {
+        return Account::query()->where('code', StandardChart::CARD_MFS_CLEARING.'-'.$this->bkashMethod->id)->firstOrFail();
     }
 }

@@ -55,7 +55,16 @@ class PaymentMethod extends Model implements Drillable, MasterRecord
      *
      * @var list<string>
      */
-    public const KINDS = ['cash', 'bank', 'mfs', 'cheque'];
+    public const KINDS = ['cash', 'bank', 'mfs', 'cheque', 'card'];
+
+    /**
+     * ⭐ যে ধরনের টাকা কাউন্টারে নেওয়ার মুহূর্তে হাতে আসে না — ব্যাংক বা MFS পরে settlement-এ পাঠায় (মালিকের বিকল্প খ,
+     * 13 Dec 2026, [[CardClearing]])। ⓘ এদের রসিদ বসে পদ্ধতির নিজের clearing খাতে (১১০৬-এর সন্তান), আর settlement মিলিয়ে
+     * ব্যাংক-নিয়ন্ত্রকের সইয়ে তবেই খাতে (পদ্ধতির `account_id`)। ⓘ `card` = ব্যাংকের কার্ড মেশিন; খাত ব্যাংকের।
+     *
+     * @var list<string>
+     */
+    public const SETTLES_LATER = ['card', 'mfs'];
 
     protected $fillable = [
         'company_id', 'code', 'name_en', 'name_bn', 'kind',

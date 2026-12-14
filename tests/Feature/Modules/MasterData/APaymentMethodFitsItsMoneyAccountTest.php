@@ -108,8 +108,18 @@ final class APaymentMethodFitsItsMoneyAccountTest extends TestCase
     /** ⚠️ বদ্ধ তালিকার বাইরের ধরন নিঃশব্দে ছাড় পায় না। */
     public function test_a_kind_outside_the_closed_list_is_refused(): void
     {
-        $this->assertFalse(app(MethodFitsAccount::class)->fits($this->bank, $this->method('card')),
-            '⛔ তালিকার বাইরের ধরন ("card") যেকোনো খাতে বসে যাচ্ছে।');
+        // ⓘ 13 Dec 2026 থেকে "card" তালিকায় (মালিকের বিকল্প খ) — বাইরের উদাহরণ এখন "crypto"
+        $this->assertNotContains('crypto', PaymentMethod::KINDS);
+        $this->assertFalse(app(MethodFitsAccount::class)->fits($this->bank, $this->method('crypto')),
+            '⛔ তালিকার বাইরের ধরন ("crypto") যেকোনো খাতে বসে যাচ্ছে।');
+    }
+
+    /** ⭐ কার্ড মেশিন ব্যাংকের — ব্যাংকের খাতে মেলে, বিকাশে বা নগদে থামে (13 Dec 2026) */
+    public function test_a_card_method_fits_a_bank_and_nothing_else(): void
+    {
+        $this->assertTrue(app(MethodFitsAccount::class)->fits($this->bank, $this->method('card')), '⛔ কার্ড মেশিন ব্যাংকের খাতে থামছে।');
+        $this->assertRefused($this->method('card'), $this->bkash);
+        $this->assertRefused($this->method('card'), $this->cash);
     }
 
     /** ⭐ মিলে গেলে কিছুই থামে না — তিন জোড়াই। */

@@ -143,9 +143,14 @@ final class APaymentMethodFitsItsMoneyAccountAfterThePatchTest extends TestCase
         $this->sell(['payment_method_id' => $method->id, 'reference' => 'TRX-FITP-1']);
 
         // ⓘ ২০ নভেম্বর ২০২৬ থেকে কাউন্টারের টাকা রসিদ ভাউচারে (উৎস "কাউন্টার"), আদায়ে নয়
+        // ⭐ মালিকের বিকল্প খ (13 Dec 2026): MFS-এর টাকা আগে পদ্ধতির clearing-এ, settlement-এর সইয়ে তবেই বিকাশে ([[CardClearing]])
+        $clearing = Account::query()->where('code', StandardChart::CARD_MFS_CLEARING.'-'.$method->id)->firstOrFail();
         $this->assertSame(1, Voucher::query()->where('origin', Voucher::ORIGIN_COUNTER)->where('type', Voucher::RECEIPT)
-            ->whereHas('lines', fn ($l) => $l->where('account_id', $this->bkash->id)->where('debit', '>', 0))->count(),
-            'মেলা জোড়ায় কাউন্টারের টাকা বিকাশে বসেনি।');
+            ->whereHas('lines', fn ($l) => $l->where('account_id', $clearing->id)->where('debit', '>', 0))->count(),
+            'মেলা জোড়ায় কাউন্টারের টাকা বিকাশের clearing-এ বসেনি।');
+        $this->assertSame(0, Voucher::query()->where('origin', Voucher::ORIGIN_COUNTER)
+            ->whereHas('lines', fn ($l) => $l->where('account_id', $this->bkash->id))->count(),
+            '⛔ settlement-এর আগেই কাউন্টারের টাকা বিকাশের খাতে।');
         $this->assertSame(0, Collection::query()->count(), 'কাউন্টার আর আদায় লেখে না।');
     }
 

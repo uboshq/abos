@@ -871,6 +871,8 @@ return [
         'OPP' => 'sales::crm.doc_opportunity',
         // ⭐ দাম বদলের কাগজ — PCH-00042 ([[PriceChanges]], ১২ ডিসেম্বর ২০২৬)
         'PCH' => 'sales::price_change.doc',
+        // ⭐ কার্ড ও MFS-এর settlement কাগজ — CST-00042 ([[CardSettlements]], মালিকের বিকল্প খ, 13 Dec 2026)
+        'CST' => 'sales::card_settlement.doc',
     ],
 
     /*
@@ -1055,6 +1057,8 @@ return [
             \App\Modules\Sales\Listeners\FinishTheHeldSaleOnTheLastSignature::class,
             // ⭐ দাম বদলের কাগজ — শেষ সইয়ে নতুন দাম বসে, "না"-তে কিছুই না ([[PriceChanges]], ১২ ডিসেম্বর ২০২৬)
             \App\Modules\Sales\Listeners\ApplyTheSignedPriceChange::class,
+            // ⭐ settlement কাগজ — শেষ সইয়ে clearing থেকে ব্যাংকে, "না"-তে কিছুই না ([[CardSettlements::applySigned()]])
+            \App\Modules\Sales\Listeners\ApplyTheSignedCardSettlement::class,
             // ⭐ অফিসের চালানও — শেষ সইয়ে নিজে পাকা ([[SignedChallanConfirmer]], ২৯ সেপ্টেম্বর ২০২৬)
             \App\Modules\Sales\Listeners\ConfirmTheChallanOnTheLastSignature::class,
             // ⭐ DO-র সুপারভাইজার — শেষ সইয়ে অনুমোদিত, ফেরতে থামে ([[MoveTheDeliveryOrderOnItsSignature]], ২ অক্টোবর ২০২৬)
@@ -1177,6 +1181,8 @@ return [
         'delivery_order' => 'sales::delivery_order.approval',
         // ⭐ দাম বদলের কাগজ (PCH) — অনুমোদনের আগে কোনো দাম বদলায় না (মালিকের "ওকে" দেওয়া নমুনা, ১২ ডিসেম্বর ২০২৬)
         'price_change' => 'sales::price_change.approval',
+        // ⭐ কার্ড ও MFS-এর settlement (CST) — ব্যাংক-নিয়ন্ত্রকের সইয়ে তবেই clearing থেকে ব্যাংকে (মালিকের বিকল্প খ, 13 Dec 2026)
+        'card_settlement' => 'sales::card_settlement.approval',
     ],
 
     /*
@@ -1191,7 +1197,7 @@ return [
      * মিলিয়ে দেখে। ⛔ একটা টাইপো নীরবে কাগজটাকে bulk-এ
      * ঢুকিয়ে দিত।
      */
-    'moves_money' => ['collection'],
+    'moves_money' => ['collection', 'card_settlement'],
 
     /*
      * ⭐ নতুন কোম্পানির বিক্রয়-সুইচ — ২৩ সেপ্টেম্বর ২০২৬।

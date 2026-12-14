@@ -110,6 +110,16 @@ final class StandardChart implements ProvisionsCompany
     public const CHEQUES_IN_HAND = '1104';
 
     /**
+     * ⭐ কার্ড ও MFS ক্লিয়ারিং — কাউন্টারে কার্ড বা MFS-এ নেওয়া টাকা, ব্যাংক বা MFS এখনো পাঠায়নি (মালিকের বিকল্প খ, 13 Dec 2026)।
+     *
+     * ⓘ চেকের (১১০৪) একই যুক্তি: স্লিপ হাতে পাওয়া আর টাকা ব্যাংকে আসা এক নয় — সরাসরি ব্যাংকে বসালে ব্যাংকের খাতা এমন টাকা
+     *   দেখাত যা settlement-এ ফি কেটে কম আসে, বা আসেই না। প্রতিটা পদ্ধতির নিজের সন্তান খাত (`1106-<পদ্ধতির id>`,
+     *   [[AccountService::clearingFor()]]); settlement মিলিয়ে ব্যাংক-নিয়ন্ত্রকের সইয়ে টাকা খাতে যায় ([[CardSettlements]])।
+     * ⚠️ `money_kind` নেই — টাকার খাতের picker-এ দেখায় না, হাতে বাছা যায় না।
+     */
+    public const CARD_MFS_CLEARING = '1106';
+
+    /**
      * টাকা ধরে, অথচ তিন মায়ের সন্তান নয় — এমন পাতা-খাত।
      *
      * ── কেন এটা আলাদা তালিকা, ব্যতিক্রম নয় ──────────────────────────────
@@ -1162,6 +1172,8 @@ final class StandardChart implements ProvisionsCompany
             ['1103', 'Cash in Transit', 'পথের টাকা', $A, '1100', false, []],
 
             ['1104', 'Cheques in Hand', 'হাতে চেক', $A, '1100', false, []],
+            // ⭐ কার্ড ও MFS ক্লিয়ারিং — প্রতিটা পদ্ধতির নিজের সন্তান খাত ([[CARD_MFS_CLEARING]], 13 Dec 2026)
+            ['1106', 'Card & MFS Clearing', 'কার্ড ও MFS ক্লিয়ারিং', $A, '1100', true, []],
             ['1110', 'Accounts Receivable', 'প্রাপ্য হিসাব', $A, '1100', false, []],
             // ⭐ IFRS 9 সম্ভাব্য ক্ষতির ভাতা — পাওনার বিপরীত খাত, ক্রেডিট প্রকৃতি ([[LOSS_ALLOWANCE]])
             ['1119', 'Loss Allowance on Receivables', 'পাওনার সম্ভাব্য ক্ষতির ভাতা', $A, '1100', false, ['nature' => Account::CREDIT]],
