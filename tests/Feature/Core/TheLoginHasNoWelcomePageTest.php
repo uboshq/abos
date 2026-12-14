@@ -95,7 +95,8 @@ class TheLoginHasNoWelcomePageTest extends TestCase
     {
         $html = (string) $this->get(route('login'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/<body\b[^>]*style="background: #EEF5F7;"/', $html, '⛔ লগইন: আগের হালকা জমিন নেই।');
+        // ⓘ ABOS-এর নিজের লগইন এখন royal blue জমিন (মালিক, 14 Dec 2026, ffb16b9ea/cd13a1be2); হালকা #EEF5F7 আছে Managio-র জন্য
+        $this->assertMatchesRegularExpression('/<body\b[^>]*style="background: #1f47d1;"/', $html, '⛔ লগইন: ABOS-এর royal blue জমিন নেই।');
         $this->assertStringContainsString('style="max-width: 420px;"', $html, '⛔ লগইন: বাক্স সরু নয়।');
         // ⭐ ২ ডিসেম্বর ২০২৬ (মালিক): বাক্সটা univer.com.bd-এর কাচের কার্ড ([[signin-glass.css]])
         $this->assertStringContainsString('data-sig-more', $html, '⛔ লগইন: ভাষার পাশে ⋮ নেই।');

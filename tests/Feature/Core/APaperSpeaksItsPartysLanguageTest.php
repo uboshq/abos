@@ -121,7 +121,9 @@ final class APaperSpeaksItsPartysLanguageTest extends TestCase
     public function test_the_print_engine_and_the_sales_paper_follow_the_rule(): void
     {
         $engine = (string) file_get_contents(app_path('Core/Engines/Print/PrintEngine.php'));
-        $this->assertStringContainsString('$locale = $locale ?? \\App\\Core\\Support\\PaperLanguage::for();', $engine, '⛔ ছাপার যন্ত্র কাগজের ভাষা না মেনে পর্দার ভাষায় আঁকে।');
+        // ⓘ ক্লাসটা `use` দিয়ে আনা (3eb04391d, 14 Dec 2026) — তাই দুটোই দেখি: আমদানিটা আর ডিফল্টের লাইনটা
+        $this->assertStringContainsString("\nuse App\\Core\\Support\\PaperLanguage;\n", $engine, '⛔ ছাপার যন্ত্রে কাগজের ভাষার নিয়মটাই আনা নেই।');
+        $this->assertStringContainsString('$locale = $locale ?? PaperLanguage::for();', $engine, '⛔ ছাপার যন্ত্র কাগজের ভাষা না মেনে পর্দার ভাষায় আঁকে।');
 
         $sales = (string) file_get_contents(app_path('Modules/Sales/Http/Controllers/SalesPrintController.php'));
         $this->assertMatchesRegularExpression('/\$locale = \\\\App\\\\Core\\\\Support\\\\PaperLanguage::for\(/', $sales, '⛔ বিক্রয়ের কাগজ গ্রাহকের ভাষা ধরে না।');
