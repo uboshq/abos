@@ -103,7 +103,8 @@ final class AnAdjustingJournalLookedLikeAnyOtherTest extends TestCase
     {
         $customer = Customer::query()->orderBy('id')->firstOrFail();
         $party = app(OpeningBalanceService::class)->forReceivable(Customer::drillSourceType(), (int) $customer->id, (string) $customer->code, '500', null);
-        $stock = app(OpeningBalanceService::class)->forInventory(sourceId: 9001, documentNo: 'OPENING', amount: '700');
+        $stock = app(OpeningBalanceService::class)->forInventory(sourceId: 987654321, // ⓘ ডেমোর মজুদ বাড়লে 9001 সত্যিকারের একটা মজুদ সারি হয়ে খাতায় বসে যেত (১৪ ডিসেম্বর ২০২৬)
+            documentNo: 'OPENING', amount: '700');
         $account = app(AccountService::class)->create([
             'code' => StandardChart::BANK.'-77', 'name_en' => 'Opening bank',
             'parent_id' => Account::query()->where('code', StandardChart::BANK)->value('id'),

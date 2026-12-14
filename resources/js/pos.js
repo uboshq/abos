@@ -1098,7 +1098,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         voidRibbon(v) {
-            return (texts.voidRibbon || '').replace(':by', v.by || '—').replace(':at', v.at).replace(':reason', texts['void_' + v.reason] || v.reason);
+            return (texts.voidRibbon || '').replace(':by', v.by || '—').replace(':at', v.at).replace(':reason', (texts.voidTexts || {})['void_' + v.reason] || v.reason);
         },
 
         // ── ⋮ সারির কাজ: সম্পাদনা (Enter) · অন্য শাখার মজুদ (Alt+S) · মুছুন (Del) ──
