@@ -26,6 +26,13 @@
      */
     'overRail' => false,
 ])
+@php
+    // ⛔ ফাইলের মাথায় — আগে কেবল লোগোর ঘরে সংজ্ঞা ছিল, আর Tiles/Suite-এর মতো রূপে সেই ঘর আঁকা হয় না, তাই নিচের ☰ আর ৯ ফোঁটায়
+    //    "Undefined variable" — পুরো পাতা ৫০০ (mgo-তে ধরা, ১৫ ডিসেম্বর ২০২৬)।
+    $managioLook = config('abos.login_brand') === 'managio'
+        ? \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui))
+        : null;
+@endphp
 
 {{--
     টপ নেভিগেশন — সেকশন ১৫.১।
