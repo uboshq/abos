@@ -42,7 +42,7 @@ class Company extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'monthly_price' => 'decimal:2'];
     }
 
     /**

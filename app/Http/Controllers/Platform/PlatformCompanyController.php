@@ -129,8 +129,8 @@ final class PlatformCompanyController extends PlatformController
             'price_note' => ['nullable', 'string', 'max:200'],
         ]);
 
-        $new = isset($data['monthly_price']) ? number_format((float) $data['monthly_price'], 2, '.', '') : null;
-        $old = $company->monthly_price === null ? null : number_format((float) $company->monthly_price, 2, '.', '');
+        $new = isset($data['monthly_price']) ? bcadd((string) $data['monthly_price'], '0', 2) : null;
+        $old = $company->monthly_price === null ? null : bcadd((string) $company->monthly_price, '0', 2);
         $note = filled($data['price_note'] ?? null) ? trim((string) $data['price_note']) : null;
 
         if ($new !== $old || $note !== $company->price_note) {
