@@ -119,15 +119,36 @@ final class PlatformCompanyController extends PlatformController
         return back()->with('saved', __('platform.limits_saved'));
     }
 
-    /** ⓘ মাসিক আয় — চালু কোম্পানি প্ল্যান ধরে গুনে × প্ল্যানের দাম; টাকা স্ট্রিং-এ (bcmul/bcadd), float নয় */
+    /** ⭐ এই কোম্পানির নিজের মাসিক দাম আর ছাড়ের কারণ — খালি = প্ল্যানের দাম; প্রতিটা বদল খাতায় (মালিক, ১৪ ডিসেম্বর ২০২৬) */
+    public function price(Request $request, Company $company): RedirectResponse
+    {
+        $this->authorizePlatform('plans');
+
+        $data = $request->validate([
+            'monthly_price' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
+            'price_note' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $new = isset($data['monthly_price']) ? number_format((float) $data['monthly_price'], 2, '.', '') : null;
+        $old = $company->monthly_price === null ? null : number_format((float) $company->monthly_price, 2, '.', '');
+        $note = filled($data['price_note'] ?? null) ? trim((string) $data['price_note']) : null;
+
+        if ($new !== $old || $note !== $company->price_note) {
+            $company->forceFill(['monthly_price' => $new, 'price_note' => $note])->save();
+            PlatformEvent::write($request->user(), (int) $company->id, 'price', 'monthly_price', $old ?? '—', $new ?? '—', $note);
+        }
+
+        return back()->with('saved', __('platform.price_saved'));
+    }
+
+    /** ⓘ মাসিক আয় — চালু কোম্পানির নিজের দাম, না থাকলে প্ল্যানের; টাকা স্ট্রিং-এ (bcadd), float নয় */
     private function monthly(): string
     {
-        $active = Company::query()->where('platform_status', 'active')->whereNotNull('platform_plan_id')
-            ->selectRaw('platform_plan_id, count(*) as n')->groupBy('platform_plan_id')->pluck('n', 'platform_plan_id');
+        $prices = PlatformPlan::query()->pluck('monthly_price', 'id');
 
         $sum = '0.00';
-        foreach (PlatformPlan::query()->whereKey($active->keys()->all())->pluck('monthly_price', 'id') as $id => $price) {
-            $sum = bcadd($sum, bcmul((string) $price, (string) $active[$id], 2), 2);
+        foreach (Company::query()->where('platform_status', 'active')->whereNotNull('platform_plan_id')->get(['id', 'platform_plan_id', 'monthly_price']) as $c) {
+            $sum = bcadd($sum, (string) ($c->monthly_price ?? $prices[$c->platform_plan_id] ?? '0'), 2);
         }
 
         return $sum;

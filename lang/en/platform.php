@@ -96,4 +96,6 @@ return [
     'catalog_mrp_bad' => 'Line :line: the market price must be a number (e.g. 21999).', 'catalog_version_twice' => 'Line :line: the same version twice.',
     'catalog_swatch_bad' => 'Line :line: colour code must be #rrggbb (e.g. =#3b6fd8).', 'catalog_too_many_colours' => 'Line :line: at most :max colours.',
     'catalog_too_many_versions' => 'At most :max versions.', 'catalog_search' => 'Search models', 'catalog_colour_count' => ':count colours', 'catalog_filter' => 'Filter',
+    'own_price' => 'Own monthly price', 'own_price_note' => 'Write the price here when you give a discount, with the reason beside it. Empty = the plan\'s price; every change is logged.',
+    'monthly_price' => 'Monthly price (BDT)', 'price_reason' => 'Reason for the discount', 'plan_price' => 'plan', 'price_saved' => 'Price saved — written to the log.',
 ];

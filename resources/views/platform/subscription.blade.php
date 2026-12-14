@@ -21,7 +21,7 @@
         <div class="{{ $card }}">
             <p class="text-xs text-(--color-ink-muted)">{{ __('platform.col_plan') }}</p>
             <p class="text-lg font-semibold">{{ $plan?->name() ?? __('platform.no_plan') }}</p>
-            @if ($plan)<p class="text-xs text-(--color-ink-muted)"><x-ui.amount :value="$plan->monthly_price" />{{ __('platform.per_month') }}</p>@endif
+            @if ($plan)<p class="text-xs text-(--color-ink-muted)"><x-ui.amount :value="$company->monthly_price ?? $plan->monthly_price" />{{ __('platform.per_month') }}</p>@endif
         </div>
         <div class="{{ $card }}">
             <p class="text-xs text-(--color-ink-muted)">{{ __('platform.col_status') }}</p>

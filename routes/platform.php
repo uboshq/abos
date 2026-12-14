@@ -35,6 +35,7 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::get('/companies/{company}', [PlatformCompanyController::class, 'show'])->whereNumber('company')->name('company.show');
         Route::post('/companies/{company}/status', [PlatformCompanyController::class, 'status'])->whereNumber('company')->name('company.status');
         Route::put('/companies/{company}/limits', [PlatformCompanyController::class, 'limits'])->whereNumber('company')->name('company.limits');
+        Route::put('/companies/{company}/price', [PlatformCompanyController::class, 'price'])->whereNumber('company')->name('company.price');
         Route::get('/companies/{company}/modules', [PlatformModuleController::class, 'show'])->whereNumber('company')->name('company.modules');
         Route::put('/companies/{company}/modules', [PlatformModuleController::class, 'update'])->whereNumber('company')->name('company.modules.update');
 

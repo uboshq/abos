@@ -102,6 +102,24 @@ final class APlanStopsTheNextPersonAndBranchTest extends TestCase
         $this->assertTrue(PlatformEvent::query()->where('company_id', $this->company->id)->where('action', 'limit')->where('field', 'max_users')->where('after', '6')->exists());
     }
 
+    /** ⭐ মালিক, ১৪ ডিসেম্বর ২০২৬: "৫০০ টাকা ডিসকাউন্ট দিয়ে ১০০০ টাকা করে দিছি" — কোম্পানির নিজের দাম, কারণসহ খাতায়; খালি করলে আবার প্ল্যানের দাম */
+    public function test_a_company_may_pay_its_own_discounted_price_and_it_is_written_down(): void
+    {
+        $owner = $this->platformOwner();
+
+        $this->actingAs($owner)->put(route('platform.company.price', $this->company), ['monthly_price' => '1000', 'price_note' => 'উদ্বোধনী ছাড় ৳৫০০'])->assertSessionHasNoErrors();
+
+        $fresh = $this->company->fresh();
+        $this->assertSame('1000.00', (string) $fresh->monthly_price);
+        $this->assertSame('উদ্বোধনী ছাড় ৳৫০০', $fresh->price_note);
+        $this->assertTrue(PlatformEvent::query()->where('company_id', $this->company->id)->where('action', 'price')->where('after', '1000.00')->where('reason', 'উদ্বোধনী ছাড় ৳৫০০')->exists());
+        $this->actingAs($owner)->get(route('platform.company.show', $this->company))->assertOk()->assertSee('data-platform-own-price', false)->assertSee('উদ্বোধনী ছাড় ৳৫০০');
+
+        $this->actingAs($owner)->put(route('platform.company.price', $this->company), ['monthly_price' => '', 'price_note' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($this->company->fresh()->monthly_price);
+        $this->actingAs($owner)->put(route('platform.company.price', $this->company), ['monthly_price' => '-5'])->assertSessionHasErrors('monthly_price');
+    }
+
     public function test_the_companys_admin_sees_their_own_subscription_and_a_member_does_not(): void
     {
         $admin = User::factory()->create(['is_active' => true]);
