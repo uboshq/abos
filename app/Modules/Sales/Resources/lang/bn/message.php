@@ -346,4 +346,6 @@ return [
     'final_confirm_question' => 'পোস্ট হলে আর বদলানো যাবে না — নিশ্চিত?',
     'final_draft_question' => 'খসড়া পরে "পেন্ডিং" থেকে খুলে শেষ করা যাবে। রাখবেন?',
     'scheme_hint' => 'কোম্পানির স্কিম — এই পণ্যটা শেষবার কত কিনে কত ফ্রি এসেছিল',
+    'pos_emi_narration' => 'EMI: :plan',
+    'pos_emi_charge_narration' => ':no — EMI-র ব্যাংক চার্জ (:plan, :rate%)',
 ];

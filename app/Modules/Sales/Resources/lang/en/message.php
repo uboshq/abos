@@ -327,4 +327,6 @@ return [
     'final_confirm_question' => 'Once final it cannot be changed — sure?',
     'final_draft_question' => 'The draft can be opened from "Pending" and finished later. Keep it?',
     'scheme_hint' => 'Company scheme — how much came free with how much bought, the last time this product came in',
+    'pos_emi_narration' => 'EMI: :plan',
+    'pos_emi_charge_narration' => ':no — bank charge on EMI (:plan, :rate%)',
 ];
