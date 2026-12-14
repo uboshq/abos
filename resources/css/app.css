@@ -3618,3 +3618,6 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
 @media (min-width: 768px) { :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-logo] { display: flex !important; } }
 /* ⓘ Managio · UBOS: খোঁজার ঘর ছোট (৫০০→৩৬০px), যাতে কোম্পানির নাম কাটা না পড়ে (মালিক, ১৫ ডিসেম্বর ২০২৬) */
 @media (min-width: 768px) { :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-search] { flex: 0 1 360px !important; } :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-start] { flex-shrink: 0; } }
+/* ⛔ Material ও Liquid Glass-এ ⊞-এর ঘর পুরো লুকানো ছিল, তাই তালিকার পাতাও লুকাত — ডানের ৯ ফোঁটা চাপলে কিছুই খুলত না (মালিক, ১৫ ডিসেম্বর ২০২৬)। ঘর contents, কেবল বারের পুরোনো বোতাম লুকায়। */
+:root:is([data-ui='material'], [data-ui='glass']) header[data-topbar]:has([data-m3-module-launcher]) [data-menu-cell] { display: contents !important; }
+:root:is([data-ui='material'], [data-ui='glass']) header[data-topbar]:has([data-m3-module-launcher]) [data-module-launcher] { display: none !important; }
