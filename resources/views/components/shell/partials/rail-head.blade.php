@@ -23,11 +23,14 @@
             {{-- ⓘ কেবল Managio-তে (মালিক, ১৪ ডিসেম্বর ২০২৬: "এই পরিবর্তনগুলো শুধুমাত্র ম্যানেজিওর জন্যই") --}}
             {{-- ⭐ ABOS রূপে ৩×৩ নয় ফোঁটা — "সব মডিউল"-এর আন্তর্জাতিক চেনা চিহ্ন (Google/Microsoft 365), রেলের লেখার রঙে,
                  অন্ধকারেও দেখা যায় (মালিক, ১৪ ডিসেম্বর ২০২৬: "৩ লাইনে ৯টা ফোঁটা … এন্টারপ্রাইজ গ্রেডের একটা মডিউল আইকন") --}}
-            <span data-rail-launcher-dots class="grid grid-cols-3 gap-[4px] text-(--color-ink)">
-                @foreach (range(1, 9) as $dot)
-                    <span class="block size-[4.5px] rounded-full bg-current"></span>
+            {{-- ⓘ Microsoft 365-এর অ্যাপ-চালকের মতো ৩×৩ ছোট বর্গ, মাঝে স্পষ্ট ফাঁক (মালিক, ১৪ ডিসেম্বর ২০২৬: "মাইক্রোসফটের সেম আইকনটা") — SVG, তাই মাপ ভাঙে না --}}
+            <svg data-rail-launcher-dots viewBox="0 0 18 18" width="20" height="20" fill="currentColor" class="text-(--color-ink)" aria-hidden="true">
+                @foreach ([1, 7.5, 14] as $y)
+                    @foreach ([1, 7.5, 14] as $x)
+                        <rect x="{{ $x }}" y="{{ $y }}" width="3" height="3" rx=".4"/>
+                    @endforeach
                 @endforeach
-            </span>
+            </svg>
             @endif
         </span>
     </button>
