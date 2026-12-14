@@ -133,7 +133,7 @@
                 ? \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui))
                 : null;
         @endphp
-        @if (in_array($managioLook, ['navy', 'rose'], true))
+        @if ($managioLook !== null)
         {{-- ⭐ Managio: সাদা পাত নেই, বিন্দুও নেই (সেগুলো ⊞-এর জায়গায়) — নীল বারে কেবল সাদা "MANAGIO", ☰ সহ নিচের মেনুর
              চওড়াতেই শেষ হয় (মালিক, ১৪ ডিসেম্বর ২০২৬: "সাদা অংশটা ফালায় দেও, শুধু ম্যানেজিও নামটা লেখো … অতটুক পরিমাণেই") --}}
         <a href="{{ route('dashboard') }}" data-shell-product data-managio-wordmark x-data x-show="! $store.sidebar.collapsed"
@@ -164,7 +164,12 @@
                 aria-label="{{ __('core.a11y.menu') }}"
                 title="{{ __('core.a11y.menu') }}"
                 :aria-expanded="$store.sidebar.collapsed ? 'false' : 'true'">
+            @if ($managioLook === 'rose')
+                {{-- ⓘ Managio · ABOS স্মার্ট: Material-এর মতো তিন দাগ আর তীর, বাঁয়ে (মালিক, ১৪ ডিসেম্বর ২০২৬) --}}
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h12M3 12h9M3 18h12M21 9l-3 3 3 3"/></svg>
+            @else
             <x-ui.icon name="list" :size="22" />
+            @endif
         </button>
     @else
         <button type="button"

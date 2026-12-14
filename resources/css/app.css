@@ -3475,3 +3475,12 @@ header[data-topbar]:focus-within {
     color: var(--color-ink-muted);
     font-size: 13px;
 }
+
+/* ⭐ Managio-র নাম — কোনো রূপেই আইকন বা সাদা পাত নয়, কেবল নাম, মেনুর চওড়ায় (মালিক, ১৪ ডিসেম্বর ২০২৬)।
+   ABOS স্মার্টে: ☰ (তীরসহ) একদম বাঁয়ে, তারপর ⊞, তারপর নাম — মাঝের ফাঁক কম। */
+header[data-topbar] [data-shell-product][data-managio-wordmark] {
+    background: transparent !important; box-shadow: none !important; border: 0 !important;
+    justify-content: flex-start !important; align-items: center !important; padding: 0 6px !important; overflow: visible;
+}
+:root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-toggle] { order: -2; }
+:root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] { order: -1; width: auto; padding-inline: 4px; }

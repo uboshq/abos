@@ -57,7 +57,9 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         foreach (['glass', 'material'] as $look) {
             $html = $this->pageFor('managio', $look);
             $this->assertStringNotContainsString('managio-wordmark-white.png', $html, "⛔ {$look}-এ সাদা নাম — রঙিন লোগো হওয়ার কথা।");
-            $this->assertStringContainsString('managio-wordmark.png', $html, "⛔ {$look}-এ আসল রঙিন লোগো নেই।");
+            $this->assertStringContainsString('data-managio-wordmark', $html, "⛔ {$look}-এ কেবল নাম নেই।");
+            $this->assertStringContainsString('managio-wordmark-dark.png', $html, "⛔ {$look}-এ আসল রঙের নাম নেই।");
+            $this->assertStringNotContainsString('data-logo-plate', $html, "⛔ {$look}-এ আইকনসহ পাত ফিরে এসেছে।");
         }
     }
 
