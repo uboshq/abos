@@ -1,0 +1,329 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Sales\Services;
+
+use App\Core\Engines\NumberSeries\NumberSeriesEngine;
+use App\Core\Engines\Posting\PostingEngine;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\Money;
+use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\SerialNumber;
+use App\Modules\Inventory\Models\UsedGrade;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\CostLayerService;
+use App\Modules\Inventory\Services\SerialNumberService;
+use App\Modules\Inventory\Services\StockService;
+use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Models\TradeIn;
+use App\Modules\Sales\Models\TradeInGuide;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * ⭐ বদল — ক্রেতার পুরনো ফোন নিয়ে নতুন বিলের একটা অংশ শোধ (মালিক, ১১ ডিসেম্বর ২০২৬; গ্যাজেট কাউন্টার)।
+ *
+ * ── NEXUS-এর একই হিসাব (Nexus CO, ১১ ডিসেম্বর ২০২৬: "main a6b97665d-এর নিয়ম অপরিবর্তিত") ──────────────────
+ * ⓘ ডেবিট মজুদ (পুরনো ফোনের নিজের পণ্যে, দেওয়া দামে) / ক্রেডিট ক্রেতার পাওনা, নাম ধরে। বিলটা একই লেনদেনে ক্রেতার
+ *   পাওনায় ডেবিট — তাই ক্রেতার খাতা বদলের অংশে মিলে শূন্য, আর বিলের গায়ে বদলের টাকা নিজের সারি ([[SalesInvoice::tradedAmount()]])।
+ * ⓘ বদলের টাকা বিলের বেশি নয় — বেশি হলে সেটা পুরনো কেনা (BB), টাকা ড্রয়ার থেকে যায়, বদল নয়।
+ * ⓘ ফোনটা ঢোকে `in_qc`, গ্রেডসহ — QC পাসের আগে বেচা যায় না ([[SerialNumberService::issue()]])।
+ * ⛔ পরিচয় ছাড়া নয়: নামের ক্রেতা (খুচরা নয়), NID, ঘোষণায় সই, ফোনের তথ্য মোছা, NEIR দেখা — কে দেখলেন সেটা খাতায়।
+ *
+ * ⓘ ডাকা হয় বিল পাকা হওয়ার একই লেনদেনে ([[PosService::confirmAndTakeMoney()]]) — একটা না মিললে পুরো বিল ফেরে।
+ */
+final class TradeInService
+{
+    /** পুরনো ফোনের পণ্যের কোডের শেষ — NEXUS-এর `usedSkuSuffix`-এর একই ডিফল্ট */
+    public const USED_SUFFIX = '-U';
+
+    public function __construct(
+        private readonly NumberSeriesEngine $numbers,
+        private readonly PostingEngine $posting,
+        private readonly StockService $stock,
+        private readonly CostLayerService $costs,
+        private readonly SerialNumberService $serials,
+    ) {}
+
+    /**
+     * কাউন্টারে পাঠানো বদলের ঘরগুলো যাচাই — বিল বসার আগেই, যাতে ভুল বদলে কোনো খসড়া বা নম্বর খরচ না হয়।
+     *
+     * @param  array<string, mixed>  $in
+     */
+    public function assertCanTakeIn(array $in, Customer $customer, int $walkInId): void
+    {
+        $fail = fn (string $field, string $key, array $r = []) => throw ValidationException::withMessages(["trade_in.{$field}" => __("sales::trade_in.{$key}", $r)]);
+
+        if ((int) $customer->id === $walkInId) {
+            $fail('customer', 'needs_customer');
+        }
+        if (trim((string) ($in['nid'] ?? '')) === '') {
+            $fail('nid', 'needs_nid');
+        }
+        if (! filter_var($in['declared'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $fail('declared', 'needs_declaration');
+        }
+        if (! filter_var($in['data_wiped'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $fail('data_wiped', 'needs_wipe');
+        }
+        if (! filter_var($in['neir_checked'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $fail('neir_checked', 'needs_neir');
+        }
+
+        $price = trim((string) ($in['price'] ?? ''));
+        if (! is_numeric($price) || bccomp($price, '0', 4) <= 0) {
+            $fail('price', 'needs_price');
+        }
+
+        $model = Product::query()->find((int) ($in['product_id'] ?? 0));
+        if ($model === null || ! $model->track_serial || $model->used_twin_of !== null) {
+            $fail('product_id', 'needs_model');
+        }
+
+        if (UsedGrade::query()->whereKey((int) ($in['grade_id'] ?? 0))->doesntExist()) {
+            $fail('grade_id', 'needs_grade');
+        }
+
+        if (trim((string) ($in['imei'] ?? '')) === '') {
+            $fail('imei', 'needs_imei');
+        }
+    }
+
+    /**
+     * ⭐ কারও অনুমোদন লাগবে কি না — দামের গাইড আর (পুরনো কেনায়) নগদের সীমা; লাগলে আরেকজনের PIN যাচাই করে তাঁর id।
+     *
+     * ⛔ গাইডের বেশি দাম, বা এই মডেল-গ্রেডের গাইডই নেই — অনুমোদন (NEXUS-এর নিয়ম: "গাইডের বেশি দামে অনুমোদন")। গাইড না থাকলেও,
+     *   কারণ তখন দামটা কেউ যাচাই করেনি — কাউন্টারের একার কথায় দোকানের টাকা যেত।
+     * ⛔ পুরনো কেনায় নগদের সীমার বেশি — অনুমোদন ([[buyBack()]])। দুই কারণ একসাথে হলেও একজনের PIN-ই যথেষ্ট।
+     * ⛔ নিজে নিজের অনুমোদন নয়। ⓘ ডাকতে হয় লেনদেনের বাইরে — ভুল পিনের গোনা যেন থেকে যায় ([[ShiftMovements]]-এর একই নিয়ম)।
+     *
+     * @param  array<string, mixed>  $in
+     * @param  string|null  $cashLimit  কেবল পুরনো কেনায়; বদলে নগদ যায় না
+     */
+    public function approverFor(array $in, ?string $cashLimit = null): ?int
+    {
+        $price = bcadd((string) $in['price'], '0', 4);
+        $guide = TradeInGuide::priceFor((int) $in['product_id'], (int) $in['grade_id']);
+
+        $reason = match (true) {
+            $guide === null => __('sales::trade_in.needs_approver_no_guide'),
+            bccomp($price, $guide, 4) > 0 => __('sales::trade_in.needs_approver_over_guide', ['guide' => Money::format($guide)]),
+            $cashLimit !== null && bccomp($price, $cashLimit, 4) > 0 => __('sales::trade_in.needs_approver', ['limit' => $cashLimit]),
+            default => null,
+        };
+
+        if ($reason === null) {
+            return null;
+        }
+
+        $approver = (int) ($in['approver_id'] ?? 0);
+
+        if ($approver <= 0) {
+            throw ValidationException::withMessages(['trade_in.approver_id' => $reason]);
+        }
+        if ($approver === (int) auth()->id()) {
+            throw ValidationException::withMessages(['trade_in.approver_id' => __('sales::trade_in.approver_is_you')]);
+        }
+
+        app(CounterPins::class)->verify($approver, (string) ($in['approver_pin'] ?? ''), 'trade_in.approver_pin');
+
+        return $approver;
+    }
+
+    /**
+     * ফোনটা নেওয়া, আর বিলের গায়ে খরচ — বিল পাকা হওয়ার লেনদেনের ভেতরে ডাকতে হয়।
+     *
+     * @param  array<string, mixed>  $in
+     */
+    public function takeIn(array $in, Customer $customer, SalesInvoice $invoice): TradeIn
+    {
+        $price = bcadd((string) $in['price'], '0', 4);
+
+        // ⛔ বদলের টাকা বিলের বেশি নয় — বেশিটা ড্রয়ার থেকে যেত, সেটা পুরনো কেনা (BB), বদল নয়
+        if (bccomp($price, (string) $invoice->total, 4) > 0) {
+            throw ValidationException::withMessages(['trade_in.price' => __('sales::trade_in.over_bill', [
+                'price' => $price, 'total' => (string) $invoice->total,
+            ])]);
+        }
+
+        $trade = $this->intake($in, $customer, Warehouse::query()->findOrFail((int) $invoice->warehouse_id),
+            $invoice->trx_date?->toDateString() ?? now()->toDateString(), $invoice->branch_id, [
+                'kind' => TradeIn::KIND_TRADE_IN,
+                'status' => TradeIn::SPENT,
+                'document_no' => $this->numbers->next('EX', $invoice->branch_id),
+                'sales_invoice_id' => $invoice->id,
+                // ⓘ কাউন্টার আগেই যাচাই করে বসায় ([[approverFor()]], লেনদেনের বাইরে) — পর্দার পাঠানো ঘর নয়
+                'approved_by' => $in['approved_by'] ?? null,
+            ], (string) $invoice->document_no);
+
+        $trade->auditAction('trade_in_taken', __('sales::trade_in.audit', [
+            'no' => $trade->document_no, 'imei' => trim((string) $in['imei']), 'price' => $trade->price, 'bill' => $invoice->document_no,
+        ]));
+
+        return $trade;
+    }
+
+    /**
+     * ⭐ পুরনো কেনা (BB-…) — ক্রেতার ফোন কিনে নেওয়া, টাকা ড্রয়ার থেকে (মালিক, ১১ ডিসেম্বর ২০২৬; POS তালিকা ৫, NEXUS-এর একই হিসাব)।
+     *
+     * ⓘ খাতায় দুই ধাপে, দুটোই দেখা যায়: ফোন ঢোকে ডেবিট মজুদ / ক্রেডিট ক্রেতার পাওনা (বদলের হুবহু), তারপর ড্রয়ার থেকে
+     *   পরিশোধ ভাউচার ক্রেতাকে — ডেবিট পাওনা / ক্রেডিট টিল। মিলে: ডেবিট মজুদ / ক্রেডিট টিল; ক্রেতার খাতা শূন্য। ⓘ ফেরতের টাকার
+     *   একই পথ ([[PosService::refund()]]), তাই দিনশেষে টিলের গোনায় টাকাটা ধরা পড়ে।
+     * ⛔ নগদের সীমা (`sales.buyback_cash_limit`, ডিফল্ট ০) — তার বেশি হলে আরেকজনের (ম্যানেজারের) PIN; মালিক সংখ্যা না বসালে
+     *   প্রতিটা পুরনো কেনাতেই PIN — কেউ সংখ্যা না দিলে ড্রয়ার খোলা থাকে না। নিজে নিজের অনুমোদন নয়।
+     *
+     * @param  array<string, mixed>  $in
+     */
+    public function buyBack(array $in, Customer $seller, int $walkInId, int $warehouseId, int $tillAccountId): TradeIn
+    {
+        $this->assertCanTakeIn($in, $seller, $walkInId);
+
+        $price = bcadd((string) $in['price'], '0', 4);
+        $limit = (string) (app(\App\Core\Services\SettingsService::class)->get('sales.buyback_cash_limit', 0) ?: '0');
+        $approver = $this->approverFor($in, $limit);
+
+        $warehouse = Warehouse::query()->findOrFail($warehouseId);
+        $date = now()->toDateString();
+        $branchId = $warehouse->branch_id ?? CompanyContext::branchId();
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($in, $seller, $warehouse, $date, $branchId, $price, $approver, $tillAccountId) {
+            $trade = $this->intake($in, $seller, $warehouse, $date, $branchId, [
+                'kind' => TradeIn::KIND_BUY_BACK,
+                'status' => TradeIn::DONE,
+                'document_no' => $this->numbers->next('BB', $branchId),
+                'approved_by' => $approver,
+            ], '—');
+
+            $vouchers = app(\App\Modules\Accounts\Services\VoucherService::class);
+            $voucher = $vouchers->post($vouchers->create([
+                'type' => \App\Modules\Accounts\Models\Voucher::PAYMENT,
+                'trx_date' => $date,
+                'branch_id' => $branchId,
+                'party_type' => 'customer',
+                'party_id' => $seller->id,
+                'instrument' => 'cash',
+                'narration' => __('sales::trade_in.paid_narration', ['no' => $trade->document_no]),
+                'origin' => \App\Modules\Accounts\Models\Voucher::ORIGIN_COUNTER,
+            ], $vouchers->twoLineEntry(
+                type: \App\Modules\Accounts\Models\Voucher::PAYMENT,
+                fromAccountId: $tillAccountId,
+                toAccountId: StandardChart::accountFor(StandardChart::RECEIVABLE)->id,
+                amount: $price,
+            )));
+
+            $trade->forceFill(['voucher_id' => $voucher->id])->save();
+
+            $trade->auditAction('buy_back_taken', __('sales::trade_in.buy_audit', [
+                'no' => $trade->document_no, 'imei' => trim((string) $in['imei']), 'price' => $price, 'voucher' => $voucher->document_no ?? $voucher->id,
+            ]));
+
+            return $trade;
+        });
+    }
+
+    /**
+     * বদল আর পুরনো কেনার একই অংশ — কাগজ, পিস (`in_qc`, গ্রেডসহ), মজুদে এক, দেওয়া দামের স্তর, আর খাতায় ডেবিট মজুদ /
+     * ক্রেডিট ক্রেতার পাওনা।
+     *
+     * @param  array<string, mixed>  $in
+     * @param  array<string, mixed>  $head
+     */
+    private function intake(array $in, Customer $customer, Warehouse $warehouse, string $date, ?int $branchId, array $head, string $against): TradeIn
+    {
+        $price = bcadd((string) $in['price'], '0', 4);
+        $model = Product::query()->findOrFail((int) $in['product_id']);
+        $used = $this->usedTwinOf($model);
+
+        $trade = TradeIn::create([
+            ...$head,
+            'branch_id' => $branchId,
+            'trx_date' => $date,
+            'customer_id' => $customer->id,
+            'seller_nid' => mb_substr(trim((string) $in['nid']), 0, 30),
+            'declared' => true,
+            'data_wiped' => true,
+            'neir_checked_by' => auth()->id(),
+            'neir_checked_at' => now(),
+            'model_product_id' => $model->id,
+            'used_product_id' => $used->id,
+            'grade_id' => (int) $in['grade_id'],
+            'warehouse_id' => $warehouse->id,
+            'accessories' => filled($in['accessories'] ?? null) ? mb_substr(trim((string) $in['accessories']), 0, 300) : null,
+            'price' => $price,
+            'created_by' => auth()->id(),
+        ]);
+
+        // ⭐ পিস — দুই নম্বরসহ, পুরনো, গ্রেডসহ, `in_qc`; নম্বর আগে থেকে খাতায় থাকলে এখানেই থামে (বাংলা বার্তায়)
+        $imei = trim((string) $in['imei']);
+        $imei2 = trim((string) ($in['imei2'] ?? ''));
+        [$piece] = $this->serials->receive($used, [['no' => $imei, 'no2' => $imei2 !== '' ? $imei2 : null]], [
+            'kind' => ctype_digit($imei) && strlen($imei) === 15 ? 'imei' : 'serial',
+            'item_condition' => SerialNumber::USED,
+            'grade_id' => (int) $in['grade_id'],
+            'warehouse_id' => $warehouse->id,
+            'source_type' => TradeIn::STOCK_SOURCE,
+            'source_id' => $trade->id,
+            'received_on' => $date,
+        ]);
+
+        $this->stock->move(
+            product: $used,
+            warehouse: $warehouse,
+            sourceType: TradeIn::STOCK_SOURCE,
+            sourceId: $trade->id,
+            floor: '1',
+            date: $date,
+            documentNo: $trade->document_no,
+        );
+
+        // ⭐ দাম — দেওয়া টাকাই পুরনো ফোনের খরচ; পুরনো ফোন বেচলে মুনাফা এটা থেকেই
+        $this->costs->receive($used, '1', $price, TradeIn::STOCK_SOURCE, $trade->id, $trade->document_no, $date);
+
+        $narration = __('sales::trade_in.narration', ['no' => $trade->document_no, 'bill' => $against]);
+        $this->posting->post(
+            sourceType: TradeIn::STOCK_SOURCE,
+            sourceId: $trade->id,
+            trxDate: $date,
+            documentNo: $trade->document_no,
+            branchId: $branchId,
+            lines: [
+                ['account_id' => StandardChart::accountFor(StandardChart::INVENTORY)->id, 'debit' => $price, 'narration' => $narration],
+                ['account_id' => StandardChart::accountFor(StandardChart::RECEIVABLE)->id, 'party_type' => 'customer',
+                    'party_id' => $customer->id, 'credit' => $price, 'narration' => $narration],
+            ],
+        );
+
+        $trade->forceFill(['serial_number_id' => $piece->id])->save();
+
+        return $trade;
+    }
+
+    /**
+     * পুরনো ফোনের নিজের পণ্য — প্রথমবার বানানো হয়, তারপর একই জোড়া।
+     *
+     * ⓘ নাম "… (পুরনো)", কোড মূলের কোড + `-U`; বারকোড নেই (বাক্সের বারকোড নতুন ফোনের)। নম্বর-রাখা, কারণ প্রতিটা পুরনো ফোন
+     *   তার IMEI দিয়েই চেনা।
+     */
+    public function usedTwinOf(Product $model): Product
+    {
+        $twin = Product::query()->where('used_twin_of', $model->id)->first();
+
+        if ($twin !== null) {
+            return $twin;
+        }
+
+        $twin = $model->replicate(['public_id', 'barcode', 'primary_image_id']);
+        $twin->forceFill([
+            'code' => mb_substr((string) $model->code, 0, 40).self::USED_SUFFIX,
+            'name_bn' => trim((string) $model->name_bn).' (পুরনো)',
+            'name_en' => trim((string) ($model->name_en ?? $model->name_bn)).' (Used)',
+            'track_serial' => true,
+            'used_twin_of' => $model->id,
+            'company_id' => $model->company_id ?? CompanyContext::id(),
+        ])->save();
+
+        return $twin;
+    }
+}

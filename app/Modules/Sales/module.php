@@ -867,6 +867,9 @@ return [
         'COL' => 'sales::doc.collection',
         'SR' => 'sales::doc.return',
         'CMC' => 'sales::doc.commission',
+        // ⭐ গ্যাজেট কাউন্টার (মালিক, ১১ ডিসেম্বর ২০২৬): বদলে নেওয়া পুরনো ফোন (EX) আর কিনে নেওয়া পুরনো ফোন (BB) — নিজের ক্রম ([[TradeInService]])
+        'EX' => 'sales::doc.exchange',
+        'BB' => 'sales::doc.buy_back',
         'LD' => 'sales::crm.doc_lead',
         'OPP' => 'sales::crm.doc_opportunity',
         // ⭐ দাম বদলের কাগজ — PCH-00042 ([[PriceChanges]], ১২ ডিসেম্বর ২০২৬)
@@ -900,6 +903,7 @@ return [
     'drill_sources' => [
         'sales_invoice_cancellation' => \App\Modules\Sales\Models\SalesInvoiceCancellation::class,
         'commission_claim' => CommissionClaim::class,
+        'trade_in' => \App\Modules\Sales\Models\TradeIn::class,
         'sales_order' => SalesOrder::class,
         'sales_quotation' => SalesQuotation::class,
         'delivery_challan' => DeliveryChallan::class,
@@ -1878,6 +1882,20 @@ return [
             'type' => 'integer',
             'default' => 0,
             'group' => 'entry',
+        ],
+        [
+            /*
+             * ⭐ পুরনো কেনায় ড্রয়ার থেকে কত টাকা পর্যন্ত ক্যাশিয়ার একা দিতে পারেন (মালিক, ১১ ডিসেম্বর ২০২৬; NEXUS-এর একই নিয়ম)।
+             * ⓘ এর বেশি হলে আরেকজনের PIN ([[TradeInService::buyBack()]])। ডিফল্ট ০ — মালিক সংখ্যা না বসানো পর্যন্ত প্রতিটা
+             *   পুরনো কেনাতেই PIN।
+             */
+            'key' => 'sales.buyback_cash_limit',
+            // ⛔ কেবল মালিক — টাকার নিয়ম শিথিল করার সুইচ
+            'super_admin_only' => true,
+            'label' => 'sales::settings.buyback_cash_limit',
+            'type' => 'number',
+            'default' => 0,
+            'group' => 'limits',
         ],
         /*
          * কোন পর্দাগুলো থাকবে — মালিকের সিদ্ধান্ত, কোডের নয়।

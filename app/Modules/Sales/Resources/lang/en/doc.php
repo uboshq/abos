@@ -20,6 +20,8 @@ return [
 
     // ডিলারের কমিশন — কোম্পানির কাছে দাবি
     'commission' => 'Commission claim',
+    'exchange' => 'Old phone taken in exchange',
+    'buy_back' => 'Old phone bought',
     // ⓘ Gadget receipt: piece number and warranty end (owner-approved sample, 11 Dec 2026)
     'piece_imei' => 'IMEI :no',
     'piece_serial' => 'Serial :no',

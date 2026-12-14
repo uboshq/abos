@@ -185,4 +185,5 @@ return [
     'advice_four_eyes' => 'Whoever sent a payment advice does not accept it (the owner may, and the audit marks it)', // ⭐ টাকার পরিকল্পনা ৩
     'deposit_bank_line_first' => 'A reported deposit is matched to a bank statement line before it is taken into a bank or MFS account (the bank has the final word)', // ⭐ step C
     'deposit_match_days' => 'Days before or after the reported date to suggest a bank match', // ⭐ step C
+    'buyback_cash_limit' => 'Used-goods buy: cash a cashier may pay alone (৳) — above it, a manager\'s PIN',
 ];
