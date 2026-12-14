@@ -56,6 +56,9 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         $this->assertStringNotContainsString('data-logo-plate', $rose, '⛔ ABOS স্মার্টে সাদা পাত ফিরে এসেছে।');
 
         $material = $this->pageFor('managio', 'material');
+        if (is_string(getenv('DUMP_SHELL_HTML')) && getenv('DUMP_SHELL_HTML') !== '') {
+            file_put_contents(getenv('DUMP_SHELL_HTML'), $material); // ⓘ কেবল চোখে দেখার জন্য, টেস্টের অংশ নয়
+        }
         $actions = substr($material, (int) strpos($material, 'data-shell-actions'));
         $this->assertLessThan(strpos($actions, 'data-profile') ?: PHP_INT_MAX, strpos($actions, 'data-m3-module-launcher') ?: PHP_INT_MAX,
             '⛔ Material-এ ৯ ফোঁটার মডিউল বোতাম প্রোফাইলের আগে, ডানে নেই।');

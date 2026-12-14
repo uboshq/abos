@@ -3488,3 +3488,9 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
 :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] { order: 0; width: auto; padding-inline: 4px; }
 /* ⓘ Managio · Material: মডিউল বোতাম কেবল উপরের বারের ডানে — রেলেরটা লুকায়, দুইটা নয় */
 :root[data-ui='material']:has([data-m3-module-launcher]) [data-rail-launcher] { display: none !important; }
+/* ⭐ Managio · Material (মালিক, ১৪ ডিসেম্বর ২০২৬): বাঁয়ে MANAGIO, ঠিক তার ডানে মেনু লুকাও/খোলো; ৯ ফোঁটা ডানে — ঘণ্টার পরে,
+   প্রোফাইল ছবির ঠিক বাঁয়ে। ⛔ আগে বোতামের order ছিল না (০), তাই display:contents বারে সে সবার আগে, লোগোর বাঁয়ে বসেছিল। */
+:root[data-ui='material'] header[data-topbar] [data-m3-module-launcher] { order: 8; }
+@media (min-width: 768px) {
+    :root[data-ui='material'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-toggle] { position: static !important; order: 2; }
+}
