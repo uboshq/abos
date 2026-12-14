@@ -59,7 +59,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         // ⭐ বিলের ভয়েস কল — সেবাদাতা বসানো পর্যন্ত কেবল খাতায় লেখে ([[\App\Core\Platform\Billing\VoiceCaller]], ১৫ ডিসেম্বর ২০২৬)
-        $this->app->bind(\App\Core\Platform\Billing\VoiceCaller::class, \App\Core\Platform\Billing\LogVoiceCaller::class);
+        $this->app->bind(\App\Core\Platform\Billing\VoiceCaller::class, fn () => \App\Core\Platform\Models\PlatformSetting::get('voice_provider') === 'http'
+            ? new \App\Core\Platform\Billing\HttpVoiceCaller
+            : new \App\Core\Platform\Billing\LogVoiceCaller);
 
         /*
          * ── কেন `register()`-এ, `boot()`-এ নয় ───────────────────────

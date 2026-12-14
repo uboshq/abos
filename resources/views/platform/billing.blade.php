@@ -46,4 +46,5 @@
             <x-ui.pager :rows="$invoices" />
         @endif
     </section>
+    @include('platform._audit', ['actions' => ['invoice', 'payment', 'invoice_void', 'dunning']])
 </x-layouts.app>

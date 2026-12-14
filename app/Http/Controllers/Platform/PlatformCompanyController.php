@@ -28,8 +28,7 @@ final class PlatformCompanyController extends PlatformController
     {
         $this->authorizePlatform('view');
 
-        $companies = Company::query()->with('platformPlan')->orderByRaw("platform_status = 'vendor' desc")->orderBy('name_en')->orderBy('id')
-            ->paginate(PerPage::of())->withQueryString();
+        $companies = $this->filtered(request())->paginate(PerPage::of())->withQueryString();
         $people = DB::table('company_user')->where('is_active', true)->selectRaw('company_id, count(*) as n')->groupBy('company_id')->pluck('n', 'company_id');
         $branches = Branch::query()->withoutGlobalScopes()->selectRaw('company_id, count(*) as n')->groupBy('company_id')->pluck('n', 'company_id');
 
@@ -42,6 +41,46 @@ final class PlatformCompanyController extends PlatformController
             'counts' => Company::query()->selectRaw('platform_status, count(*) as n')->groupBy('platform_status')->pluck('n', 'platform_status'),
             'monthly' => $this->monthly(),
         ]);
+    }
+
+    /** ⭐ তালিকার খোঁজা ও ছাঁকনি — নাম/কোড/ইমেইল/ফোন, অবস্থা, প্ল্যান, ধরন (১৫ ডিসেম্বর ২০২৬) */
+    private function filtered(Request $request): \Illuminate\Database\Eloquent\Builder
+    {
+        $q = Company::query()->with('platformPlan')->orderByRaw("platform_status = 'vendor' desc")->orderBy('name_en')->orderBy('id');
+        if ($term = trim((string) $request->query('q', ''))) {
+            $q->where(fn ($w) => $w->where('name_en', 'like', "%{$term}%")->orWhere('name_bn', 'like', "%{$term}%")->orWhere('code', 'like', "%{$term}%")
+                ->orWhere('email', 'like', "%{$term}%")->orWhere('phone', 'like', "%{$term}%"));
+        }
+        if ($status = (string) $request->query('status', '')) {
+            $q->where('platform_status', $status);
+        }
+        if ($plan = (int) $request->query('plan', 0)) {
+            $q->where('platform_plan_id', $plan);
+        }
+        if ($type = (string) $request->query('type', '')) {
+            $q->where('business_type', $type);
+        }
+
+        return $q;
+    }
+
+    /** ⭐ তালিকা Excel-এ (CSV, বাংলা ঠিক রাখতে BOM) — ছাঁকনি মেনে */
+    public function export(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $this->authorizePlatform('view');
+        $rows = $this->filtered($request)->get();
+        $people = DB::table('company_user')->where('is_active', true)->selectRaw('company_id, count(*) as n')->groupBy('company_id')->pluck('n', 'company_id');
+        PlatformEvent::write($request->user(), null, 'export', 'companies', null, (string) $rows->count());
+
+        return response()->streamDownload(function () use ($rows, $people): void {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [__('platform.col_code'), __('platform.col_name'), __('platform.col_status'), __('platform.col_plan'), __('platform.col_type'), __('platform.col_people'), __('platform.edit.phone'), __('platform.edit.email'), __('platform.edit.bin'), __('platform.edit.district'), __('platform.trial_until')]);
+            foreach ($rows as $c) {
+                fputcsv($out, [$c->code, $c->name(), __('platform.status.'.$c->platform_status), $c->platformPlan?->name(), $c->business_type ? __('platform.types.'.$c->business_type) : '', (int) ($people[$c->id] ?? 0), $c->phone, $c->email, $c->bin, $c->district, $c->trial_ends_at]);
+            }
+            fclose($out);
+        }, 'companies-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function create(): View
@@ -84,6 +123,12 @@ final class PlatformCompanyController extends PlatformController
             'discounts' => \App\Core\Platform\Models\PlatformDiscount::query()->with('creator')->where('company_id', $company->id)->latest('id')->get(),
             'bills' => \App\Core\Platform\Models\PlatformInvoice::query()->where('company_id', $company->id)->latest('period')->limit(24)->get(),
             'preview' => app(\App\Core\Platform\Billing\PlatformBilling::class)->preview($company, today()),
+            // ⭐ সুপার অ্যাডমিন সামলানো + রোলের সারাংশ (১৫ ডিসেম্বর ২০২৬) — নাম আর সংখ্যা, ব্যবসার তথ্য নয়
+            'owners' => app(\App\Core\Services\Ownership::class)->activeOwnersIn($company->id),
+            'members' => \App\Models\User::query()->where('is_active', true)->whereHas('companies', fn ($q) => $q->whereKey($company->id))->orderBy('name')->get(['id', 'name', 'email']),
+            'roleCounts' => DB::table('model_has_roles as mhr')->join('roles as r', 'r.id', '=', 'mhr.role_id')
+                ->where('mhr.company_id', $company->id)->where('mhr.model_type', \App\Models\User::class)
+                ->selectRaw('r.name, count(*) as n')->groupBy('r.name')->orderByDesc('n')->pluck('n', 'r.name'),
         ]);
     }
 

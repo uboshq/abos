@@ -22,11 +22,11 @@ final class PlatformPayment extends Model
 
     protected $table = 'platform_payments';
 
-    protected $fillable = ['platform_invoice_id', 'amount', 'method', 'reference', 'received_on', 'recorded_by'];
+    protected $fillable = ['receipt_no', 'vds', 'platform_invoice_id', 'amount', 'method', 'reference', 'received_on', 'recorded_by'];
 
     protected function casts(): array
     {
-        return ['amount' => 'decimal:2', 'received_on' => 'date'];
+        return ['vds' => 'decimal:2', 'amount' => 'decimal:2', 'received_on' => 'date'];
     }
 
     public function invoice(): BelongsTo

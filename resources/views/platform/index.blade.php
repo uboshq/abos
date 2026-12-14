@@ -62,6 +62,19 @@
     <section class="{{ $card }}" data-platform-companies>
         <h2 class="font-semibold">{{ __('platform.companies') }}</h2>
         <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.all_note') }}</p>
+        {{-- ⭐ খোঁজা, ছাঁকনি, Excel (১৫ ডিসেম্বর ২০২৬) --}}
+        @php $fl = 'h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3'; @endphp
+        <form method="GET" class="mb-3 flex flex-wrap gap-2" data-platform-company-filter>
+            <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('platform.find_company') }}" aria-label="{{ __('platform.find_company') }}" class="{{ $fl }} w-64">
+            <select name="status" aria-label="{{ __('platform.col_status') }}" class="{{ $fl }}"><option value="">{{ __('platform.bill.all') }} — {{ __('platform.col_status') }}</option>
+                @foreach (['trial', 'active', 'suspended', 'closed', 'vendor'] as $s)<option value="{{ $s }}" @selected(request('status') === $s)>{{ __('platform.status.'.$s) }}</option>@endforeach</select>
+            <select name="plan" aria-label="{{ __('platform.col_plan') }}" class="{{ $fl }}"><option value="">{{ __('platform.bill.all') }} — {{ __('platform.col_plan') }}</option>
+                @foreach (\App\Core\Platform\Models\PlatformPlan::query()->orderBy('sort')->get() as $pp)<option value="{{ $pp->id }}" @selected((string) request('plan') === (string) $pp->id)>{{ $pp->name() }}</option>@endforeach</select>
+            <select name="type" aria-label="{{ __('platform.col_type') }}" class="{{ $fl }}"><option value="">{{ __('platform.bill.all') }} — {{ __('platform.col_type') }}</option>
+                @foreach (\App\Core\Platform\PlatformDesk::BUSINESS_TYPES as $t)<option value="{{ $t }}" @selected(request('type') === $t)>{{ __('platform.types.'.$t) }}</option>@endforeach</select>
+            <x-ui.button tone="secondary" type="submit">{{ __('platform.activity.filter') }}</x-ui.button>
+            <x-ui.button tone="secondary" class="ms-auto" :href="route('platform.company.export', request()->query())" data-platform-export>{{ __('platform.export_excel') }}</x-ui.button>
+        </form>
         <div class="overflow-x-auto"><table class="ui-list w-full">
             <thead><tr><th class="{{ $th }}">{{ __('platform.col_company') }}</th><th class="{{ $th }}">{{ __('platform.col_status') }}</th><th class="{{ $th }}">{{ __('platform.col_plan') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_people') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_branches') }}</th><th class="{{ $th }}">{{ __('platform.col_until') }}</th><th class="{{ $th }}">{{ __('platform.col_origin') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_action') }}</th></tr></thead>
             <tbody>

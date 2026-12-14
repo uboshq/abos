@@ -90,6 +90,43 @@
             </form>
         </section>
 
+        {{-- ⭐ সুপার অ্যাডমিন সামলানো + রোলের সারাংশ (১৫ ডিসেম্বর ২০২৬) — প্রতিটা কাজে কারণ, খাতায় লাল --}}
+        <section id="super-admin" class="{{ $card }} scroll-mt-20" data-platform-super-admin>
+            <h2 class="mb-1 font-semibold">{{ __('platform.sa.title') }}</h2>
+            <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.sa.note') }}</p>
+            @forelse ($owners as $o)
+                <div class="mb-3 rounded-(--radius-field) border border-(--color-border) p-2 text-sm">
+                    <p class="font-semibold">{{ $o->name }} <span class="font-normal text-(--color-ink-muted)">{{ $o->email }}</span></p>
+                    <p class="text-xs text-(--color-ink-muted)">{{ __('platform.sa.two_step') }}: {{ $o->mfa_confirmed_at ? __('platform.sa.on') : __('platform.sa.off') }} · {{ __('platform.sa.last_login') }}: {{ $o->last_login_at ? \Illuminate\Support\Carbon::parse($o->last_login_at)->translatedFormat('j M Y, g:i A') : '—' }}</p>
+                    @can('platform.lifecycle')
+                        <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                            <form method="POST" action="{{ route('platform.sa.invite', [$company, $o]) }}" class="flex gap-1">@csrf<input name="reason" required minlength="5" maxlength="500" placeholder="{{ __('platform.reason') }}" aria-label="{{ __('platform.reason') }}" class="h-(--spacing-field) min-w-0 flex-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2"><x-ui.button tone="secondary" type="submit">{{ __('platform.sa.invite') }}</x-ui.button></form>
+                            @if ($o->mfa_confirmed_at)
+                                <form method="POST" action="{{ route('platform.sa.two_step', [$company, $o]) }}" class="flex gap-1">@csrf<input name="reason" required minlength="5" maxlength="500" placeholder="{{ __('platform.reason') }}" aria-label="{{ __('platform.reason') }}" class="h-(--spacing-field) min-w-0 flex-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2"><x-ui.button tone="warning" type="submit">{{ __('platform.sa.reset_two_step') }}</x-ui.button></form>
+                            @endif
+                        </div>
+                    @endcan
+                </div>
+            @empty
+                <p class="mb-3 text-sm text-(--color-danger)">{{ __('platform.sa.no_owner') }}</p>
+            @endforelse
+            @can('platform.lifecycle')
+                @if ($owners->isNotEmpty() && $members->count() > 1)
+                    <form method="POST" action="{{ route('platform.sa.change', $company) }}" class="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                        @csrf
+                        <label class="text-sm">{{ __('platform.sa.new_owner') }}<select name="user_id" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2">
+                            @foreach ($members as $m)@unless ($owners->contains('id', $m->id))<option value="{{ $m->id }}">{{ $m->name }} — {{ $m->email }}</option>@endunless @endforeach</select></label>
+                        <label class="text-sm">{{ __('platform.reason') }}<input name="reason" required minlength="5" maxlength="500" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2"></label>
+                        <x-ui.button tone="danger" type="submit">{{ __('platform.sa.change') }}</x-ui.button>
+                    </form>
+                @endif
+            @endcan
+            <h3 class="mt-4 mb-1 text-sm font-semibold">{{ __('platform.sa.roles') }}</h3>
+            <div class="flex flex-wrap gap-2 text-xs" data-platform-role-summary>
+                @forelse ($roleCounts as $r => $n)<span class="rounded-full border border-(--color-border) px-2 py-0.5">{{ \App\Core\Support\RoleLabel::for((string) $r) }} · {{ $n }}</span>@empty<span class="text-(--color-ink-muted)">—</span>@endforelse
+            </div>
+        </section>
+
         {{-- ⭐ বিশেষ ছাড় — কত, কবে থেকে কবে, কেন (মালিক, ১৫ ডিসেম্বর ২০২৬) --}}
         <section id="discounts" class="{{ $card }} scroll-mt-20" data-platform-discounts>
             <h2 class="mb-1 font-semibold">{{ __('platform.discount.title') }}</h2>

@@ -17,8 +17,9 @@
             'bg-(--color-danger) text-white' => $invoice->overdue(),
             'bg-(--color-success) text-white' => $invoice->status === 'paid',
             'border border-(--color-border)' => ! $invoice->overdue() && $invoice->status !== 'paid'])>{{ $invoice->overdue() ? __('platform.bill.status_overdue') : __('platform.bill.status_'.$invoice->status) }}</span>
+        <x-ui.button tone="secondary" class="ms-auto" :href="route('platform.billing.print', $invoice)" target="_blank" data-platform-bill-print>{{ __('platform.print.bill_button') }}</x-ui.button>
         @if ($open)
-            <form method="POST" action="{{ route('platform.billing.notify', $invoice) }}" class="ms-auto">@csrf<x-ui.button tone="secondary" type="submit" data-platform-bill-notify>{{ __('platform.bill.notify') }}</x-ui.button></form>
+            <form method="POST" action="{{ route('platform.billing.notify', $invoice) }}">@csrf<x-ui.button tone="secondary" type="submit" data-platform-bill-notify>{{ __('platform.bill.notify') }}</x-ui.button></form>
         @endif
     </div>
     @if ($errors->any())<div class="mb-4 rounded-(--radius-card) border border-(--color-danger) p-3 text-sm text-(--color-danger)" role="alert">@foreach ($errors->all() as $err)<p>{{ $err }}</p>@endforeach</div>@endif
@@ -54,6 +55,7 @@
                         <form method="POST" action="{{ route('platform.billing.pay', $invoice) }}" class="space-y-2">
                             @csrf
                             <label class="block text-sm">{{ __('platform.bill.amount') }}<input name="amount" required inputmode="decimal" value="{{ old('amount', $invoice->due()) }}" class="{{ $field }} text-right"></label>
+                            <label class="block text-sm">{{ __('platform.bill.vds') }}<input name="vds" inputmode="decimal" value="{{ old('vds', '0') }}" class="{{ $field }} text-right"><span class="text-xs text-(--color-ink-muted)">{{ __('platform.bill.vds_hint') }}</span></label>
                             <label class="block text-sm">{{ __('platform.bill.method') }}<select name="method" class="{{ $field }}">@foreach (__('platform.bill.methods') as $k => $label)<option value="{{ $k }}" @selected(old('method') === $k)>{{ $label }}</option>@endforeach</select></label>
                             <label class="block text-sm">{{ __('platform.bill.reference') }}<input name="reference" maxlength="120" value="{{ old('reference') }}" class="{{ $field }}"></label>
                             <label class="block text-sm">{{ __('platform.bill.received_on') }}<input type="date" name="received_on" required value="{{ old('received_on', today()->toDateString()) }}" class="{{ $field }}"></label>
@@ -82,10 +84,10 @@
                 <p class="text-sm text-(--color-ink-muted)">—</p>
             @else
                 <table class="ui-grid w-full">
-                    <thead><tr><th class="{{ $th }}">{{ __('platform.bill.received_on') }}</th><th class="{{ $th }}">{{ __('platform.bill.method') }}</th><th class="{{ $th }}">{{ __('platform.bill.reference') }}</th><th class="{{ $th }} text-right">{{ __('platform.bill.amount') }}</th><th class="{{ $th }}">{{ __('platform.activity.who') }}</th></tr></thead>
+                    <thead><tr><th class="{{ $th }}">{{ __('platform.bill.received_on') }}</th><th class="{{ $th }}">{{ __('platform.bill.method') }}</th><th class="{{ $th }}">{{ __('platform.bill.reference') }}</th><th class="{{ $th }} text-right">{{ __('platform.bill.amount') }}</th><th class="{{ $th }}">{{ __('platform.activity.who') }}</th><th class="{{ $th }}">{{ __('platform.print.receipt_no') }}</th></tr></thead>
                     <tbody>
                     @foreach ($invoice->payments as $pay)
-                        <tr><td class="{{ $td }}">{{ $pay->received_on?->translatedFormat('j M Y') }}</td><td class="{{ $td }}">{{ __('platform.bill.methods.'.$pay->method) }}</td><td class="{{ $td }}">{{ $pay->reference }}</td><td class="{{ $td }} text-right"><x-ui.amount :value="$pay->amount" /></td><td class="{{ $td }}">{{ $pay->recorder?->name }}</td></tr>
+                        <tr><td class="{{ $td }}">{{ $pay->received_on?->translatedFormat('j M Y') }}</td><td class="{{ $td }}">{{ __('platform.bill.methods.'.$pay->method) }}</td><td class="{{ $td }}">{{ $pay->reference }}</td><td class="{{ $td }} text-right"><x-ui.amount :value="$pay->amount" /></td><td class="{{ $td }}">{{ $pay->recorder?->name }}</td><td class="{{ $td }}"><a class="text-(--color-link) hover:underline" target="_blank" href="{{ route('platform.billing.receipt', $pay) }}">{{ $pay->receipt_no ?: '#'.$pay->id }}</a>@if (bccomp((string) $pay->vds, '0', 2) > 0)<span class="block text-xs text-(--color-ink-muted)">{{ __('platform.bill.vds') }} <x-ui.amount :value="$pay->vds" /></span>@endif</td></tr>
                     @endforeach
                     </tbody>
                 </table>
@@ -109,4 +111,5 @@
             @endif
         </section>
     </div>
+    @include('platform._audit', ['actions' => ['invoice', 'payment', 'invoice_void', 'dunning', 'notice']])
 </x-layouts.app>

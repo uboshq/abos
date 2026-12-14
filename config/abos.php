@@ -396,5 +396,7 @@ return [
      */
     'platform' => [
         'enabled' => (bool) env('ABOS_PLATFORM', false),
+        // ⓘ ভয়েস-কল সেবাদাতার চাবি — কেবল .env-এ ([[HttpVoiceCaller]])
+        'voice_token' => env('ABOS_VOICE_TOKEN'),
     ],
 ];

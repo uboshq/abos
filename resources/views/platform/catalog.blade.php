@@ -72,4 +72,5 @@
         <x-ui.list-totals :rows="$models" />
         <x-ui.pager :rows="$models" />
     </section>
+    @include('platform._audit', ['actions' => ['catalog']])
 </x-layouts.app>

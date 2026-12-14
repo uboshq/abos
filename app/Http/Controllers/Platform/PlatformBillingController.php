@@ -70,14 +70,31 @@ final class PlatformBillingController extends PlatformController
         $this->authorizePlatform('plans');
 
         $data = $request->validate([
-            'amount' => ['required', 'decimal:0,2', 'gt:0'],
+            'amount' => ['required', 'decimal:0,2', 'min:0'],
+            'vds' => ['nullable', 'decimal:0,2', 'min:0'],
             'method' => ['required', Rule::in(PlatformPayment::METHODS)],
             'reference' => ['nullable', 'string', 'max:120'],
             'received_on' => ['required', 'date', 'before_or_equal:today'],
         ]);
-        $billing->pay($invoice, (string) $data['amount'], $data['method'], $data['reference'] ?? null, Carbon::parse($data['received_on']), $request->user());
+        $billing->pay($invoice, (string) $data['amount'], $data['method'], $data['reference'] ?? null, Carbon::parse($data['received_on']), $request->user(), (string) ($data['vds'] ?? '0'));
 
         return back()->with('saved', __('platform.bill.paid_saved'));
+    }
+
+    /** ⭐ ছাপার বিল — মূসক-৬.৩ ধাঁচে (বিক্রেতার BIN, ক্রেতার BIN, মূসক আলাদা) */
+    public function print(PlatformInvoice $invoice): \Illuminate\View\View
+    {
+        $this->authorizePlatform('view');
+
+        return view('platform.print-bill', ['invoice' => $invoice->load(['company', 'plan', 'payments'])]);
+    }
+
+    /** ⭐ টাকা পাওয়ার রসিদ */
+    public function receipt(\App\Core\Platform\Models\PlatformPayment $payment): \Illuminate\View\View
+    {
+        $this->authorizePlatform('view');
+
+        return view('platform.print-receipt', ['payment' => $payment->load(['invoice.company', 'recorder'])]);
     }
 
     public function void(Request $request, PlatformInvoice $invoice, PlatformBilling $billing): RedirectResponse

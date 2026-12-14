@@ -42,6 +42,17 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::post('/billing/{invoice}/pay', [\App\Http\Controllers\Platform\PlatformBillingController::class, 'pay'])->whereNumber('invoice')->name('billing.pay');
         Route::post('/billing/{invoice}/void', [\App\Http\Controllers\Platform\PlatformBillingController::class, 'void'])->whereNumber('invoice')->name('billing.void');
         Route::post('/billing/{invoice}/notify', [\App\Http\Controllers\Platform\PlatformBillingController::class, 'notify'])->whereNumber('invoice')->middleware('throttle:10,1')->name('billing.notify');
+        Route::get('/companies/export', [PlatformCompanyController::class, 'export'])->middleware('throttle:10,1')->name('company.export');
+        Route::post('/companies/{company}/super-admin/{user}/invite', [\App\Http\Controllers\Platform\PlatformSuperAdminController::class, 'invite'])->whereNumber(['company', 'user'])->middleware('throttle:10,1')->name('sa.invite');
+        Route::post('/companies/{company}/super-admin/{user}/two-step', [\App\Http\Controllers\Platform\PlatformSuperAdminController::class, 'resetTwoStep'])->whereNumber(['company', 'user'])->name('sa.two_step');
+        Route::post('/companies/{company}/super-admin', [\App\Http\Controllers\Platform\PlatformSuperAdminController::class, 'change'])->whereNumber('company')->name('sa.change');
+        Route::get('/billing/{invoice}/print', [\App\Http\Controllers\Platform\PlatformBillingController::class, 'print'])->whereNumber('invoice')->name('billing.print');
+        Route::get('/receipts/{payment}', [\App\Http\Controllers\Platform\PlatformBillingController::class, 'receipt'])->whereNumber('payment')->name('billing.receipt');
+        Route::get('/subscriptions', [\App\Http\Controllers\Platform\PlatformSubscriptionListController::class, 'index'])->name('subscriptions.index');
+        Route::get('/settings', [\App\Http\Controllers\Platform\PlatformSettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('/settings', [\App\Http\Controllers\Platform\PlatformSettingsController::class, 'update'])->name('settings.update');
+        Route::get('/legal', [\App\Http\Controllers\Platform\PlatformLegalController::class, 'index'])->name('legal.index');
+        Route::post('/legal', [\App\Http\Controllers\Platform\PlatformLegalController::class, 'store'])->name('legal.store');
         Route::get('/activity', [\App\Http\Controllers\Platform\PlatformActivityController::class, 'index'])->name('activity.index');
         Route::post('/plans', [PlatformPlanController::class, 'store'])->name('plan.store');
         Route::get('/companies/new', [PlatformCompanyController::class, 'create'])->name('company.create');

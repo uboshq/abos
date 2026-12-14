@@ -85,4 +85,5 @@
             @endcan
         </section>
     </div>
+    @include('platform._audit', ['actions' => ['staff_added', 'staff_role', 'role_added', 'role_changed']])
 </x-layouts.app>

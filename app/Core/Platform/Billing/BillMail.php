@@ -37,7 +37,7 @@ final class BillMail extends Notification
 
         return $mail
             ->line('**'.__('platform.bill.total').': ৳'.Money::format($i->due()).'**')
-            ->line(__('platform.bill.mail_pay'))
+            ->line(\App\Core\Platform\Models\PlatformSetting::get('pay_instructions') ?: __('platform.bill.mail_pay'))
             ->salutation(config('app.name'));
     }
 }

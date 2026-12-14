@@ -157,7 +157,7 @@ final class PlatformBilling
                 'company_id' => $company->id,
                 'period' => $period,
                 'issued_on' => $day->toDateString(),
-                'due_on' => $day->copy()->addDays(self::DUE_DAYS)->toDateString(),
+                'due_on' => $day->copy()->addDays(\App\Core\Platform\Models\PlatformSetting::int('due_days') ?: self::DUE_DAYS)->toDateString(),
                 'platform_plan_id' => $bill['plan_id'],
                 'lines' => array_merge($bill['lines'], $bill['discount_note'] ? [['label' => __('platform.bill.discount_line', ['note' => $bill['discount_note']]), 'qty' => 1, 'rate' => '-'.$bill['discount'], 'amount' => '-'.$bill['discount']]] : []),
                 'subtotal' => $bill['subtotal'],
@@ -196,23 +196,31 @@ final class PlatformBilling
     }
 
     /** ⭐ টাকা পাওয়া — বিলের বকেয়ার বেশি নয় */
-    public function pay(PlatformInvoice $invoice, string $amount, string $method, ?string $reference, Carbon $on, User $by): PlatformPayment
+    public function pay(PlatformInvoice $invoice, string $amount, string $method, ?string $reference, Carbon $on, User $by, string $vds = '0'): PlatformPayment
     {
+        // ⭐ উৎসে কাটা মূসক (VDS) — বড় ক্রেতা মূসক কেটে সরকারকে দেয়; টাকা + VDS মিলে বকেয়া শোধ (১৫ ডিসেম্বর ২০২৬)
+        $vds = bccomp($vds, '0', 2) > 0 ? $vds : '0';
+        if (bccomp($vds, (string) $invoice->vat, 2) > 0) {
+            throw ValidationException::withMessages(['vds' => __('platform.bill.vds_too_much', ['vat' => $invoice->vat])]);
+        }
+        $settles = bcadd($amount, $vds, 2);
         if (in_array($invoice->status, [PlatformInvoice::VOID, PlatformInvoice::PAID], true)) {
             throw ValidationException::withMessages(['amount' => __('platform.bill.not_open')]);
         }
-        if (bccomp($amount, '0', 2) <= 0 || bccomp($amount, $invoice->due(), 2) > 0) {
+        if (bccomp($amount, '0', 2) < 0 || bccomp($settles, '0', 2) <= 0 || bccomp($settles, $invoice->due(), 2) > 0) {
             throw ValidationException::withMessages(['amount' => __('platform.bill.amount_range', ['due' => $invoice->due()])]);
         }
 
-        return DB::transaction(function () use ($invoice, $amount, $method, $reference, $on, $by): PlatformPayment {
+        return DB::transaction(function () use ($invoice, $amount, $vds, $settles, $method, $reference, $on, $by): PlatformPayment {
             $payment = PlatformPayment::query()->create([
+                'receipt_no' => $this->nextReceipt($on), 'vds' => $vds,
                 'platform_invoice_id' => $invoice->id, 'amount' => $amount, 'method' => $method,
                 'reference' => $reference, 'received_on' => $on->toDateString(), 'recorded_by' => $by->id,
             ]);
-            $paid = bcadd((string) $invoice->paid, $amount, 2);
+            $paid = bcadd((string) $invoice->paid, $settles, 2);
             $invoice->forceFill([
                 'paid' => $paid,
+                'vds' => bcadd((string) $invoice->vds, $vds, 2),
                 'status' => bccomp($paid, (string) $invoice->total, 2) >= 0 ? PlatformInvoice::PAID : PlatformInvoice::PARTLY,
             ])->save();
             PlatformEvent::write($by, $invoice->company_id, 'payment', $invoice->number, $method.($reference ? ' '.$reference : ''), $amount);
@@ -229,6 +237,15 @@ final class PlatformBilling
         }
         $invoice->forceFill(['status' => PlatformInvoice::VOID, 'void_reason' => $reason])->save();
         PlatformEvent::write($by, $invoice->company_id, 'invoice_void', $invoice->number, (string) $invoice->total, null, $reason);
+    }
+
+    private function nextReceipt(Carbon $day): string
+    {
+        $prefix = 'PR-'.$day->format('Ym').'-';
+        $last = PlatformPayment::query()->where('receipt_no', 'like', $prefix.'%')->lockForUpdate()->max('receipt_no');
+        $n = $last === null ? 1 : ((int) substr((string) $last, strlen($prefix))) + 1;
+
+        return $prefix.str_pad((string) $n, 4, '0', STR_PAD_LEFT);
     }
 
     private function nextNumber(Carbon $day): string

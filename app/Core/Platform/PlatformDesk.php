@@ -179,7 +179,7 @@ final class PlatformDesk
      * ⭐ জীবনচক্র — স্থগিত, আবার চালু, বন্ধ; কারণ লাগে, খাতায় লেখা হয়।
      * ⛔ প্ল্যাটফর্মের নিজের কোম্পানি (`vendor`) এখান থেকে বদলায় না — নিজের ডালে করাত চালানো।
      */
-    public function move(Company $company, string $to, string $reason, User $by): void
+    public function move(Company $company, string $to, string $reason, ?User $by): void
     {
         abort_if($company->platform_status === 'vendor', 409);
         abort_unless(in_array($to, ['active', 'suspended', 'closed'], true), 422);

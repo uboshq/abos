@@ -4,11 +4,14 @@
         ['platform.dashboard', __('platform.dashboard')],
         ['platform.index', __('platform.companies')],
         ['platform.company.create', __('platform.new_company')],
+        ['platform.subscriptions.index', __('platform.subs.title')],
         ['platform.billing.index', __('platform.bill.title')],
         ['platform.plan.index', __('platform.plans')],
         ['platform.catalog.index', __('platform.catalog')],
         ['platform.staff.index', __('platform.staff')],
         ['platform.activity.index', __('platform.activity.title')],
+        ['platform.legal.index', __('platform.legal.title')],
+        ['platform.settings.edit', __('platform.settings.title')],
     ];
 @endphp
 <nav data-platform-nav class="mb-4 flex flex-wrap gap-1 border-b border-(--color-border)" aria-label="{{ __('platform.title') }}">

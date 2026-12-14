@@ -68,4 +68,5 @@
             </form>
         </section>
     @endif
+    @include('platform._audit', ['actions' => ['plan']])
 </x-layouts.app>
