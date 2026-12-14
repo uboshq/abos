@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * ⭐ UBOS (চাবি `navy`) সবার শুরুর রূপ — মালিক, ১৫ ডিসেম্বর ২০২৬: "ইউবস রূপটা বাই ডিফল্ট সবার জন্য ডিফল্ট থাকবে, পরে যদি কেউ
+ * ⭐ Managio-তে UBOS (চাবি `navy`) সবার শুরুর রূপ — কেবল Managio-র ঘরে — মালিক, ১৫ ডিসেম্বর ২০২৬: "ইউবস রূপটা বাই ডিফল্ট সবার জন্য ডিফল্ট থাকবে, পরে যদি কেউ
  *   চেঞ্জ করতে চায় তাহলে অন্যান্য রূপে যাবে"। আগের মতোই (২০২৭_০৪_২০): সবার পছন্দ আগে ফাইলে রাখা, তারপর সবাই navy, কলামের ডিফল্টও navy;
  *   ফেরত নিলে আগের পছন্দ ফিরে আসে।
  */
@@ -19,6 +19,11 @@ return new class extends Migration
 
     public function up(): void
     {
+        // ⛔ কেবল Managio — ABOS আর Adi-র কারো রূপ বদলায় না (মালিক, ১৫ ডিসেম্বর ২০২৬)
+        if (config('abos.login_brand') !== 'managio') {
+            return;
+        }
+
         $before = DB::table('users')->orderBy('id')->pluck('ui', 'id')->all();
 
         if (! Storage::disk('local')->exists(self::BACKUP)) {
@@ -34,6 +39,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (config('abos.login_brand') !== 'managio') {
+            return;
+        }
+
         Schema::table('users', function (Blueprint $table) {
             $table->string('ui', 64)->default('rose')->change();
         });
