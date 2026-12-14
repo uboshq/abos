@@ -20,7 +20,7 @@ final class CompanyHooks
     public const SOURCES = [
         'customer.created' => [\App\Modules\Customer\Models\Customer::class, ['id', 'code', 'name_en', 'name_bn', 'phone', 'email', 'created_at']],
         'product.created' => [\App\Modules\Inventory\Models\Product::class, ['id', 'code', 'name_en', 'name_bn', 'barcode', 'created_at']],
-        'sales_invoice.created' => [\App\Modules\Sales\Models\SalesInvoice::class, ['id', 'document_no', 'branch_id', 'total_amount', 'status', 'created_at']],
+        'sales_invoice.created' => [\App\Modules\Sales\Models\SalesInvoice::class, ['id', 'document_no', 'branch_id', 'total', 'status', 'created_at']],
     ];
 
     public static function listen(): void

@@ -27,7 +27,7 @@ final class OpenApiController extends Controller
 
         return response()->json(['data' => [
             'id' => $company->id,
-            'name' => $company->name,
+            'name' => $company->name_en, 'name_bn' => $company->name_bn,
             'key' => ['name' => $key->name, 'scopes' => $key->scopes],
             'webhook_events' => CompanyWebhook::EVENTS,
         ]]);
@@ -48,7 +48,7 @@ final class OpenApiController extends Controller
     public function salesInvoices(Request $request): JsonResponse
     {
         return $this->list($request, \App\Modules\Sales\Models\SalesInvoice::query(),
-            ['id', 'document_no', 'branch_id', 'customer_id', 'total_amount', 'status', 'created_at', 'updated_at']);
+            ['id', 'document_no', 'branch_id', 'customer_id', 'subtotal', 'total', 'status', 'created_at', 'updated_at']);
     }
 
     /**
