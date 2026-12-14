@@ -38,7 +38,7 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         $html = $this->pageFor('managio');
 
         $this->assertStringContainsString('data-managio-wordmark', $html, '⛔ Managio-র বারে সাদা "MANAGIO" নাম নেই।');
-        $this->assertStringContainsString('managio-wordmark-white.png', $html, '⛔ নামটা সাদা ছবি নয়।');
+        $this->assertStringContainsString('managio-wordmark-dark.png', $html, '⛔ UBOS-এ আসল রঙের নাম নেই।');
         $this->assertStringNotContainsString('data-logo-plate', $html, '⛔ Managio-র নামের পেছনে সাদা পাত ফিরে এসেছে।');
         $this->assertFileExists(public_path('brand/managio/managio-wordmark-white.png'));
 

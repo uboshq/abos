@@ -139,7 +139,7 @@
         <a href="{{ route('dashboard') }}" data-shell-product data-managio-wordmark x-data x-show="! $store.sidebar.collapsed"
            class="hidden h-[46px] shrink-0 items-center px-3 md:flex w-[calc(var(--spacing-sidebar)-48px)] xl:w-[calc(var(--spacing-sidebar-wide)-48px)]"
            style="--topbar-control-h: 46px" title="Managio" aria-label="Managio">
-            <img src="{{ asset($managioLook === 'rose' ? 'brand/managio/managio-wordmark-teal.png' : ($managioLook === 'navy' ? 'brand/managio/managio-wordmark-white.png' : 'brand/managio/managio-wordmark-dark.png')) }}?v=look-15dec-d" alt="" class="block h-auto max-h-[34px] w-full object-contain object-left">
+            <img src="{{ asset($managioLook === 'rose' ? 'brand/managio/managio-wordmark-teal.png' : 'brand/managio/managio-wordmark-dark.png') }}?v=look-15dec-e" alt="" class="block h-auto max-h-[34px] w-full object-contain object-left">
         </a>
         @else
         <a href="{{ route('dashboard') }}" data-shell-product x-data x-show="! $store.sidebar.collapsed"

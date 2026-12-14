@@ -3601,3 +3601,9 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
 /* ⓘ Managio · UBOS স্মার্ট: মেনুর মাথার মডিউল (আইকন + নাম) বাঁয়ে, উপরের ⊞-এর সাথে এক সোজা লাইনে (মালিক, ১৪ ডিসেম্বর ২০২৬) */
 :root[data-ui='rose']:has([data-managio-wordmark]) [data-site-map].menu-panel { padding-left: 4px !important; }
 :root[data-ui='rose']:has([data-managio-wordmark]) [data-site-map] .module-head { padding-left: 2px !important; }
+/* ⭐ Managio · UBOS (navy): বারটা হালকা কাচ, আর এই রূপ বারের লোগো লুকায় — Managio-তে বাঁ কোণে আসল রঙের MANAGIO, ঠিক পরে ☰
+   (মালিক, ১৫ ডিসেম্বর ২০২৬: "টপ বারে বাম পাশে ম্যানেজিও লোগোটা … দাও") */
+@media (min-width: 768px) {
+    :root[data-ui='navy'] header[data-topbar] [data-shell-product][data-managio-wordmark] { display: flex !important; order: 0; width: auto !important; padding: 0 6px 0 4px !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-managio-wordmark] img { height: 30px; max-height: 30px; width: auto; }
+}
