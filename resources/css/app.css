@@ -3483,4 +3483,6 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
     justify-content: flex-start !important; align-items: center !important; padding: 0 6px !important; overflow: visible;
 }
 :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-toggle] { order: -2; }
-:root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] { order: -1; width: auto; padding-inline: 4px; }
+:root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-product] { order: -1; }
+/* ⓘ ⊞ নামের ডানে (মালিক, ১৪ ডিসেম্বর ২০২৬: "মডিউল আইকনটা এটা ডান পাশে চলে আসবে") */
+:root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] { order: 0; width: auto; padding-inline: 4px; }

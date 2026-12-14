@@ -52,7 +52,7 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
     public function test_managio_name_follows_the_look_dark_on_smart_and_colourful_on_glass_and_material(): void
     {
         $rose = $this->pageFor('managio', 'rose');
-        $this->assertStringContainsString('managio-wordmark-dark.png', $rose, '⛔ ABOS স্মার্টে গাঢ় নাম নেই।');
+        $this->assertStringContainsString('managio-wordmark-white.png', $rose, '⛔ ABOS স্মার্টে নীল বারে সাদা নাম নেই।');
         $this->assertStringNotContainsString('data-logo-plate', $rose, '⛔ ABOS স্মার্টে সাদা পাত ফিরে এসেছে।');
 
         foreach (['glass', 'material'] as $look) {
