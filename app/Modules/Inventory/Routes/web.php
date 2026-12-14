@@ -157,6 +157,8 @@ Route::middleware('auth')->prefix('inventory')->group(function () {
         Route::post('/opening', [OpeningStockController::class, 'store'])->name('opening.store');
         // ⭐ খোলা মজুদের কার্ট — এক চাপে অনেক সারি (মালিক, ৬ অক্টোবর ২০২৬)
         Route::post('/opening/cart', [OpeningStockController::class, 'storeMany'])->name('opening.cart');
+        // ⭐ স্ক্যান করে খোলা মজুদ — মডেল বেছে বাক্সের IMEI/সিরিয়াল একটার পর একটা (মালিক, ১৪ ডিসেম্বর ২০২৬)
+        Route::post('/opening/scan', [OpeningStockController::class, 'storeScanned'])->name('opening.scan');
 
         // ⭐ আগে বসানো খোলা মজুদে প্রিন্সিপাল বসানো — মালিক, ৬ অক্টোবর ২০২৬ ([[OpeningPrincipalController]])
         Route::get('/opening/principal', [OpeningPrincipalController::class, 'index'])->name('opening.principal');

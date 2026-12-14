@@ -227,6 +227,40 @@
             </form>
         </section>
 
+        {{-- ⭐ স্ক্যান করে খোলা মজুদ — মডেল, দর, তারপর বাক্সের IMEI/সিরিয়াল; স্ক্যানার নিজেই Enter চাপে, তাই প্রতিটা নিজের লাইনে (মালিক, ১৪ ডিসেম্বর ২০২৬) --}}
+        @if ($serialProducts->isNotEmpty())
+        <section data-boxed data-opening-scan class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-1 font-semibold">{{ __('inventory::message.opening_scan_title') }}</h2>
+            <p class="mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">{{ __('inventory::message.opening_scan_note') }}</p>
+            <form method="POST" action="{{ route('inventory.stock.opening.scan') }}" class="grid gap-3">
+                @csrf
+                <div class="grid gap-3 sm:grid-cols-4">
+                    <x-ui.select name="warehouse_id" :label="__('inventory::field.warehouse')"
+                                 :options="$warehouses->mapWithKeys(fn ($w) => [$w->id => $w->name()])"
+                                 :selected="old('warehouse_id', $mainStore)" placeholder="-" required />
+                    <x-ui.field name="trx_date" type="date" :label="__('inventory::field.date')" :value="old('trx_date', now()->toDateString())" />
+                    <x-ui.field name="product" list="opening-scan-models" :label="__('inventory::message.opening_scan_product')" :value="old('product')" required autocomplete="off" />
+                    <x-ui.field name="unit_cost" type="number" step="0.01" min="0" :label="__('inventory::field.purchase_price')" :value="old('unit_cost')" required />
+                </div>
+                <datalist id="opening-scan-models">
+                    @foreach ($serialProducts as $p)<option value="{{ $p->code }} — {{ $p->name() }}"></option>@endforeach
+                </datalist>
+                <label class="text-sm">
+                    <span class="mb-1 block text-(--color-ink-muted)">{{ __('inventory::message.opening_scan_pieces') }}</span>
+                    <textarea name="pieces" rows="8" required spellcheck="false" autocomplete="off" data-opening-scan-pieces
+                              class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 font-mono tabular-nums">{{ old('pieces') }}</textarea>
+                </label>
+                @error('pieces')<p role="alert" class="text-sm font-medium text-(--color-badge-danger-ink)">{{ $message }}</p>@enderror
+                @error('serials')<p role="alert" class="text-sm font-medium text-(--color-badge-danger-ink)">{{ $message }}</p>@enderror
+                <label class="inline-flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="two_imei" value="1" @checked(old('two_imei'))>
+                    {{ __('inventory::message.opening_scan_two_imei') }}
+                </label>
+                <div><x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button></div>
+            </form>
+        </section>
+        @endif
+
         {{-- ⭐ দর লুকানো থাকলে মূল্যও — অডিট ম১২, ৫ অক্টোবর ২০২৬। ⛔ আগে দর ঢাকা অথচ মূল্য খোলা: মূল্য ÷ পরিমাণ = দর, পাহারাটা অলংকার। --}}
         @php $showCost = \App\Core\Security\FieldSecurity::visible(\App\Modules\Inventory\Models\StockMovement::class, 'unit_cost'); @endphp
         {{-- ⓘ লিঙ্কটা এখানে, কলামের তালিকায় নয় — `:columns="…"`-এর ভেতরে `"` বসলে অ্যাট্রিবিউটটাই কেটে যায় আর পুরো টেবিল কাঁচা লেখা হয়ে ছাপে --}}

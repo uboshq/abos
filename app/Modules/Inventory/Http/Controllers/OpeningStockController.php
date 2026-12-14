@@ -7,6 +7,8 @@ namespace App\Modules\Inventory\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\Money;
+use App\Core\Support\PerPage;
+use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
@@ -14,6 +16,9 @@ use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\BatchService;
 use App\Modules\Inventory\Services\OpeningStockService;
+use App\Modules\Inventory\Services\SerialNumberService;
+use App\Modules\Inventory\Support\Imei;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -21,6 +26,7 @@ use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -55,6 +61,8 @@ class OpeningStockController extends Controller implements HasMiddleware
         return view('inventory::stock.opening', [
             'menu' => $this->menu->forUser($request->user()),
             'warehouses' => Warehouse::query()->active()->orderBy('code')->get(),
+            // ⭐ স্ক্যানের ঘরের মডেল — কেবল নম্বর-ধরা পণ্য
+            'serialProducts' => Product::query()->soldInViewedBranch()->where('track_serial', true)->where('is_active', true)->orderBy('code')->get(),
 
             /*
              * ⓘ বাছার ঘরের পণ্যগুলো — পাতা ভাগ হয় না, আর হওয়ার কথাও নয়।
@@ -109,7 +117,7 @@ class OpeningStockController extends Controller implements HasMiddleware
             ->where('suppliers.is_active', true)
             ->where(fn ($q) => $q->whereNull('suppliers.party_type_id')->orWhere('pt.code', 'VENDOR'));
 
-        return \App\Core\Support\ViewedBranch::narrow($query, 'suppliers.branch_id')
+        return ViewedBranch::narrow($query, 'suppliers.branch_id')
             ->orderBy('suppliers.name_en')
             ->get(['suppliers.id', 'suppliers.short_name', 'suppliers.name_en', 'suppliers.name_bn'])
             ->mapWithKeys(fn ($s) => [(int) $s->id => filled($s->short_name) ? (string) $s->short_name
@@ -174,14 +182,14 @@ class OpeningStockController extends Controller implements HasMiddleware
         }
 
         if ($unknown !== []) {
-            throw \Illuminate\Validation\ValidationException::withMessages($unknown);
+            throw ValidationException::withMessages($unknown);
         }
 
         $warehouse = Warehouse::query()->findOrFail($head['warehouse_id']);
 
         try {
             $movements = $this->opening->bringInMany($warehouse, array_values($rows), $head['trx_date'] ?? null, $head['narration'] ?? null);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             // ⓘ সেবা সারি গোনে ০ থেকে, খালি সারি বাদ দিয়ে — পর্দার সারির নম্বরে ফেরানো, যাতে ঠিক সেই সারিটা লাল হয়
             $keys = array_keys($rows);
             $mapped = [];
@@ -190,7 +198,7 @@ class OpeningStockController extends Controller implements HasMiddleware
                 $mapped[preg_replace_callback('/^rows\.(\d+)\./', fn ($m) => 'rows.'.($keys[(int) $m[1]] ?? $m[1]).'.', $field)] = $messages;
             }
 
-            throw \Illuminate\Validation\ValidationException::withMessages($mapped);
+            throw ValidationException::withMessages($mapped);
         }
 
         $value = collect($rows)->reduce(fn (string $sum, array $r) => bcadd($sum, bcmul((string) $r['qty'], (string) $r['unit_cost'], 4), 4), '0');
@@ -213,6 +221,124 @@ class OpeningStockController extends Controller implements HasMiddleware
         return Product::query()->soldInViewedBranch()
             ->where(fn ($q) => $q->where('code', $code)->orWhere('barcode', $code))
             ->first();
+    }
+
+    /**
+     * ⭐ স্ক্যান করে খোলা মজুদ (মালিক, ১৪ ডিসেম্বর ২০২৬: "সফটওয়্যার ডিরেক্ট স্ক্যান করে করে ঢোকাবো")।
+     *
+     * ⓘ একটা মডেল, একটা দর; নিচের ঘরে প্রতি লাইনে একটা পিস — স্ক্যানার নিজেই Enter চাপে। এক লাইনে দুইটা নম্বর (ফাঁকা বা
+     *   কমা দিয়ে) = IMEI-১ আর IMEI-২; "প্রতি ফোনে দুই IMEI" চালু থাকলে পরপর দুই লাইন এক ফোন।
+     * ⛔ মজুদ আর নম্বর এক লেনদেনে — একটা নম্বর দুইবার বা ভুল হলে কিছুই বসে না, আর কোন নম্বরটা সেটা বাংলায় ফেরে।
+     */
+    public function storeScanned(Request $request): RedirectResponse
+    {
+        $companyId = CompanyContext::id();
+
+        $v = $request->validate([
+            'warehouse_id' => ['required', 'integer', Rule::exists('inv_warehouses', 'id')->where('company_id', $companyId)],
+            'trx_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'product' => ['required', 'string', 'max:300'],
+            'unit_cost' => ['required', 'numeric', 'gt:0'],
+            'pieces' => ['required', 'string', 'max:60000'],
+            'two_imei' => ['nullable', 'boolean'],
+        ]);
+
+        $product = $this->productFromTyped(trim((string) $v['product']));
+
+        if ($product === null) {
+            throw ValidationException::withMessages(['product' => __('inventory::message.opening_unknown_product')]);
+        }
+
+        if (! $product->track_serial) {
+            throw ValidationException::withMessages(['product' => __('inventory::validation.serial_not_tracked', ['product' => $product->name()])]);
+        }
+
+        $pieces = $this->scannedPieces((string) $v['pieces'], (bool) ($v['two_imei'] ?? false));
+        $numbers = array_merge(...array_map(fn (array $p) => array_values(array_filter([$p['no'], $p['no2'] ?? null])), $pieces));
+        $twice = array_keys(array_filter(array_count_values($numbers), fn (int $n) => $n > 1));
+
+        if ($twice !== []) {
+            throw ValidationException::withMessages(['pieces' => __('inventory::message.opening_scan_twice', ['no' => implode(', ', $twice)])]);
+        }
+
+        $imei = array_filter($numbers, fn (string $n) => preg_match('/^\d{15}$/', $n) === 1 && Imei::valid($n)) === $numbers;
+        $warehouse = Warehouse::query()->findOrFail((int) $v['warehouse_id']);
+        $date = $v['trx_date'] ?? now()->toDateString();
+
+        DB::transaction(function () use ($product, $warehouse, $v, $date, $pieces, $imei) {
+            $movement = $this->opening->bringIn(
+                product: $product,
+                warehouse: $warehouse,
+                qty: (string) count($pieces),
+                unitCost: (string) $v['unit_cost'],
+                date: $date,
+                narration: __('inventory::message.opening_scan_narration'),
+                batch: $this->lotFor($product, []),
+            );
+
+            app(SerialNumberService::class)->receive($product, $pieces, [
+                'kind' => $imei ? 'imei' : 'serial',
+                'warehouse_id' => $warehouse->id,
+                'received_on' => $date,
+                'source_type' => OpeningStockService::SOURCE_TYPE,
+                'source_id' => $movement->id,
+            ]);
+        });
+
+        return back()->withInput($request->only('warehouse_id', 'trx_date'))->with('saved', __('inventory::message.opening_scan_saved', [
+            'product' => $product->name(),
+            'n' => count($pieces),
+        ]));
+    }
+
+    /**
+     * স্ক্যানের লেখা → পিসের তালিকা। খালি লাইন বাদ; এক লাইনে দুই নম্বর = এক ফোনের দুই IMEI।
+     *
+     * @return list<array{no: string, no2?: string}>
+     */
+    private function scannedPieces(string $text, bool $twoPerPhone): array
+    {
+        $lines = [];
+        foreach (preg_split('/\R/u', $text) ?: [] as $line) {
+            $tokens = preg_split('/[\s,;]+/u', trim($line), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            if ($tokens !== []) {
+                $lines[] = $tokens;
+            }
+        }
+
+        $pieces = [];
+        $waiting = null;
+        foreach ($lines as $tokens) {
+            if (count($tokens) > 2) {
+                throw ValidationException::withMessages(['pieces' => __('inventory::message.opening_scan_too_many', ['line' => implode(' ', $tokens)])]);
+            }
+            if (count($tokens) === 2) {
+                $pieces[] = ['no' => $tokens[0], 'no2' => $tokens[1]];
+
+                continue;
+            }
+            if (! $twoPerPhone) {
+                $pieces[] = ['no' => $tokens[0]];
+
+                continue;
+            }
+            if ($waiting === null) {
+                $waiting = $tokens[0];
+            } else {
+                $pieces[] = ['no' => $waiting, 'no2' => $tokens[0]];
+                $waiting = null;
+            }
+        }
+
+        if ($waiting !== null) {
+            throw ValidationException::withMessages(['pieces' => __('inventory::message.opening_scan_odd', ['no' => $waiting])]);
+        }
+
+        if ($pieces === []) {
+            throw ValidationException::withMessages(['pieces' => __('inventory::validation.serial_needs_numbers')]);
+        }
+
+        return $pieces;
     }
 
     public function store(Request $request): RedirectResponse
@@ -260,7 +386,7 @@ class OpeningStockController extends Controller implements HasMiddleware
         $product = Product::query()->soldInViewedBranch()->whereKey((int) $validated['product_id'])->first();
 
         if ($product === null) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['product_id' => __('inventory::message.opening_unknown_product')]);
+            throw ValidationException::withMessages(['product_id' => __('inventory::message.opening_unknown_product')]);
         }
 
         $warehouse = Warehouse::query()->findOrFail($validated['warehouse_id']);
@@ -351,7 +477,7 @@ class OpeningStockController extends Controller implements HasMiddleware
             ->when($request->query('sort') === 'name', fn ($q) => $q->orderBy('inv_products.name_en'))
             ->orderByDesc('inv_stock_movements.id');
 
-        return $query->paginate(\App\Core\Support\PerPage::of())
+        return $query->paginate(PerPage::of())
             ->withQueryString();
     }
 
@@ -376,7 +502,7 @@ class OpeningStockController extends Controller implements HasMiddleware
     }
 
     /** তালিকার ছাঁকনি — খোঁজা (পণ্যের কোড/নাম), গুদাম, তারিখ; তালিকা আর তার যোগফল দুজনেই এটাই */
-    private function narrowed(Request $request): \Illuminate\Database\Eloquent\Builder
+    private function narrowed(Request $request): Builder
     {
         $term = is_string($request->query('q')) ? trim($request->query('q')) : '';
         $like = '%'.addcslashes($term, '%_\\').'%';
