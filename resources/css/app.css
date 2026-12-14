@@ -3536,3 +3536,19 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
 }
 /* ⓘ চার বিন্দু নিজের ঘরের ঠিক মাঝে (ছবিতে বাঁয়ে সরে ছিল — একই বাক্সের flex নিয়মে justify ছিল না) */
 :root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-actions] > [data-m3-module-launcher] { justify-content: center; width: 52px; }
+/* ⭐ Managio · Liquid Glass — তিন টুকরোর মাঝের দুই দাগ বাদ (মালিক, ১৪ ডিসেম্বর ২০২৬: "মাঝখানে দুইটা দাগ পড়ছে")।
+   ⓘ আগে প্রতিটা টুকরো নিজের কাচ, পাড় আর ছায়া আঁকত, জোড়ায় দাগ পড়ত। এখন টুকরোগুলো স্বচ্ছ, প্রতিটা ঠিক ৫২px, আর পুরো বাক্সটা একবারই
+   আঁকা হয় — ＋ টুকরোর ::before থেকে ১৫৬px চওড়া (৩ × ৫২); ＋ টুকরো নিজের স্তর বানায়, তাই পরের দুই টুকরো বাক্সের উপরে বসে। */
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) :is([data-shell-create], [data-m3-module-launcher], [data-profile-menu]) {
+    width: 52px !important; height: 52px; justify-content: center; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+    background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) :is([data-m3-module-launcher], [data-profile-menu]) { margin-inline-start: -12px !important; }
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-create] { position: relative; isolation: auto; z-index: 0; }
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-create]::before {
+    content: ''; position: absolute; top: 0; left: 0; width: 156px; height: 52px; z-index: -1; pointer-events: none; border-radius: 999px;
+    background: var(--cap-bg); border: 1px solid var(--cap-line); box-shadow: var(--cap-shadow);
+    -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
+}
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) :is([data-m3-module-launcher], [data-profile-menu])::before { display: none !important; }
+:root[data-ui='glass'] header[data-topbar] [data-m3-module-launcher] img { width: 28px; height: 28px; }
