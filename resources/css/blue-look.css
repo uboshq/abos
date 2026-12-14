@@ -3,7 +3,7 @@
    BTey3zZ3nnwspGzPMDVfMd সংস্করণ ৫)।
 
    ⓘ রং আর কোণ `app/Core/Support/Looks/blue.php`-এ (টোকেন); এখানে কেবল যা markup-এর জায়গা বদলায়:
-     · বাইরের ফ্রেম নেই (মালিক, ২৩ নভেম্বর ২০২৬) — উপরের বার আর রেল-মেনু #2160d8, কাজের জায়গা ডান কিনারা ও নিচের বার পর্যন্ত
+     · বাইরের ফ্রেম নেই (মালিক, ২৩ নভেম্বর ২০২৬) — উপরের বার আর রেল-মেনু #0d9488, কাজের জায়গা ডান কিনারা ও নিচের বার পর্যন্ত
      · মেনু আর কাজের জায়গা নীলের উপর আলাদা ভাসমান প্যানেল (২৪px আর ২৬px কোণ)
      · খোঁজার ঘর, বোতাম, চিপ, মেনুর সারি — পুরো গোল (পিল)
      · নিচের বার পাতার সাধারণ সাদা বার, পুরো চওড়ায়
@@ -16,31 +16,31 @@
     --blue-shell: var(--color-topbar);
     --blue-ring: 0px;
     --blue-gap: 10px;
-    /* ⭐ মেনু প্যানেলের জমিন আর দাগ — দুইটা মান, যাতে মালিক চাইলে পুরো সমতল রূপে যাওয়া দুই ঘরের বদল (জমিন #2160d8,
+    /* ⭐ মেনু প্যানেলের জমিন আর দাগ — দুইটা মান, যাতে মালিক চাইলে পুরো সমতল রূপে যাওয়া দুই ঘরের বদল (জমিন #0d9488,
        দাগ transparent; মালিক, ১৮ নভেম্বর ২০২৬: আগে হালকা ছোপেই দেখবেন) */
     --blue-menu-bg: rgb(255 255 255 / 0.10);
     --blue-menu-border: rgb(255 255 255 / 0.22);
 
     /* ⭐ চার্টের সারি নীলের পরিবারে — নমুনার brand · brand2 · brand3 আর তাদের মাঝের ধাপ; ধূসর-নীল চতুর্থ ("পথে") */
-    --color-chart-1: #2563eb;
-    --color-chart-2: #7aa2f7;
-    --color-chart-3: #1e40af;
+    --color-chart-1: #0d9488;
+    --color-chart-2: #5eead4;
+    --color-chart-3: #115e59;
     --color-chart-4: #94a3b8;
-    --color-chart-5: #60a5fa;
-    --color-chart-6: #1d4ed8;
-    --color-chart-7: #93c5fd;
-    --color-chart-8: #3b82f6;
+    --color-chart-5: #2dd4bf;
+    --color-chart-6: #0f766e;
+    --color-chart-7: #99f6e4;
+    --color-chart-8: #14b8a6;
 }
 
 :root[data-ui='blue'][data-theme='dark'] {
-    --color-chart-1: #6c9bff;
-    --color-chart-2: #a9c2fb;
-    --color-chart-3: #3b6fe0;
+    --color-chart-1: #2dd4bf;
+    --color-chart-2: #99f6e4;
+    --color-chart-3: #14b8a6;
     --color-chart-4: #8a9bbb;
-    --color-chart-5: #8fb3ff;
-    --color-chart-6: #4f7fe8;
-    --color-chart-7: #c3d3f3;
-    --color-chart-8: #7aa2f7;
+    --color-chart-5: #5eead4;
+    --color-chart-6: #0d9488;
+    --color-chart-7: #ccfbf1;
+    --color-chart-8: #5eead4;
 }
 
 /* ⛔ বাইরের নীল ফ্রেম উঠে গেছে (মালিক, ২৩ নভেম্বর ২০২৬, ছবিতে লাল বাক্সে: চারপাশের ১২px ফ্রেম, ডানের নীল পট্টি, নিচের নীল ফালি)।
@@ -88,8 +88,8 @@
 }
 
 /* ⭐ মেনু — ফ্রেমের একই নীলে আলাদা ভাসমান প্যানেল, ২৪px কোণ (মালিক, ১৮ নভেম্বর ২০২৬ রাতে: "মেনু সাদা নয়, ফ্রেমের নীল";
-   নমুনার `.menu`): সাদার ১০% ছোপ, সাদার ২২% দাগ, ছায়া নেই; লেখা সাদা, ভাগের নাম #cfe0ff, চালু সারি সাদা পিলে #2160d8।
-   ⓘ মাপা (WCAG, আলো থিমে প্যানেলের জমিন ≈ #376fdb): সাদা লেখা ৪.৮ঃ১, চালু পিলে #2160d8 সাদায় ৫.৪ঃ১; অন্ধকারে (≈ #2d4579) সাদা ৯.৬ঃ১। */
+   নমুনার `.menu`): সাদার ১০% ছোপ, সাদার ২২% দাগ, ছায়া নেই; লেখা সাদা, ভাগের নাম #c9f1eb, চালু সারি সাদা পিলে #0d9488।
+   ⓘ মাপা (WCAG, আলো থিমে প্যানেলের জমিন ≈ #0f9f94): সাদা লেখা ৪.৮ঃ১, চালু পিলে #0d9488 সাদায় ৫.৪ঃ১; অন্ধকারে (≈ #1f5550) সাদা ৯.৬ঃ১। */
 :root[data-ui='blue'] [data-site-map].menu-panel {
     background: var(--blue-menu-bg);
     border: 1px solid var(--blue-menu-border);
@@ -100,13 +100,13 @@
     padding-top: 6px;
     color: #ffffff;
     --rail-item-on-bg: #ffffff;
-    --rail-item-on-ink: #2160d8;
+    --rail-item-on-ink: #0d9488;
 }
 
 :root[data-ui='blue'] [data-site-map] > p,
 :root[data-ui='blue'] [data-site-map] [data-panel-section],
 :root[data-ui='blue'] [data-site-map] .menu-kind-head {
-    color: #cfe0ff;
+    color: #c9f1eb;
 }
 
 :root[data-ui='blue'] [data-site-map] .menu-kind-head::before {
@@ -123,7 +123,7 @@
 
 :root[data-ui='blue'] [data-site-map] .rail-item[aria-current] {
     background: #ffffff;
-    color: #2160d8;
+    color: #0d9488;
     font-weight: 600;
 }
 
@@ -139,8 +139,8 @@
 }
 
 :root[data-ui='blue'] [data-site-map] .rail-item[aria-current] .menu-icon {
-    background: #e8f0ff;
-    color: #2160d8;
+    background: #e3f7f4;
+    color: #0d9488;
 }
 
 :root[data-ui='blue'] [data-site-map] input[type='search'] {
@@ -151,12 +151,12 @@
 }
 
 :root[data-ui='blue'] [data-site-map] input[type='search']::placeholder {
-    color: #cfe0ff;
+    color: #c9f1eb;
 }
 
 :root[data-ui='blue'] [data-site-map] label > span[aria-hidden],
 :root[data-ui='blue'] [data-site-map] label .pointer-events-none {
-    color: #cfe0ff;
+    color: #c9f1eb;
 }
 
 /* ⭐ কাজের জায়গা — হালকা নীল, মেনুর পাশে বাঁয়ে ২৬px গোল; ডান কিনারা আর নিচের বার পর্যন্ত টানা (ফ্রেম নেই) */
@@ -232,7 +232,7 @@
 
 :root[data-ui='blue'] [data-shell-create] > button {
     background: #ffffff;
-    color: #2160d8;
+    color: #0d9488;
     border-radius: 999px;
     font-weight: 600;
 }
@@ -258,7 +258,7 @@
 }
 
 :root[data-ui='blue'] {
-    --rail-label-ink: #dbe7ff;
+    --rail-label-ink: #d2f4ef;
 }
 
 :root[data-ui='blue'] [data-rail] [data-rail-module] > a,
@@ -438,11 +438,11 @@
 
 /* ── ডার্ক = কালো (মালিক, ৬ ডিসেম্বর ২০২৬ রাত: "একদম কালো স্ক্রিন হবে") — ফ্রেম টোকেন থেকেই কালো ([[Looks/blue.php]]); এখানে যা সাদা বাঁধা
    ছিল: চালু মেনু-সারি (#fff পিল) ও তার চিহ্ন, "+ তৈরি করুন" বোতাম। নীল কেবল চালু জিনিসে। ⓘ লোগোর পাত সাদাই ([[tokens.css]] logo-plate)। */
-:root[data-ui='blue'][data-theme='dark'] [data-site-map].menu-panel { --rail-item-on-bg: #1a2540; }
-:root[data-ui='blue'][data-theme='dark'] [data-site-map] .rail-item[aria-current] { background: #1a2540; color: #8fb0ff; }
-:root[data-ui='blue'][data-theme='dark'] [data-site-map] .rail-item[aria-current] .menu-icon { background: rgb(143 176 255 / 0.16); color: #8fb0ff; }
-:root[data-ui='blue'][data-theme='dark'] [data-shell-create] > button { background: #1f5eff; color: #ffffff; }
-:root[data-ui='blue'][data-theme='dark'] [data-home-listing] .paper-state { background: #1a2540; color: #8fb0ff; }
+:root[data-ui='blue'][data-theme='dark'] [data-site-map].menu-panel { --rail-item-on-bg: #132e2c; }
+:root[data-ui='blue'][data-theme='dark'] [data-site-map] .rail-item[aria-current] { background: #132e2c; color: #5eead4; }
+:root[data-ui='blue'][data-theme='dark'] [data-site-map] .rail-item[aria-current] .menu-icon { background: rgb(143 176 255 / 0.16); color: #5eead4; }
+:root[data-ui='blue'][data-theme='dark'] [data-shell-create] > button { background: #0d9488; color: #ffffff; }
+:root[data-ui='blue'][data-theme='dark'] [data-home-listing] .paper-state { background: #132e2c; color: #5eead4; }
 
 /* ⛔ ১০২৪/৭৬৮-এ বারের খোঁজা আর কোম্পানির নাম ০px-এ চেপে একে অপরের উপর বসত, ৭৬৮-এ খোঁজার ঘর Ai-বোতাম আর "তৈরি করুন"-এর নিচে
    পড়ত (ড্যাশবোর্ড এজেন্টের ছবি, demo ৮ ডিসেম্বর ২০২৬)। নেভির ৬ ডিসেম্বরের সারাইয়ের মতো: ১২৮০-র নিচে নিজের নাম, "/" চাবি আর

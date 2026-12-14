@@ -588,7 +588,7 @@ return [
         'material_pick' => 'Choose a module',
         'glass' => 'Liquid Glass',
         'glass_blurb' => 'Like Apple — clear glass over a wallpaper, blur to taste.',
-        'blue' => 'UBOS Blue',
+        'blue' => 'Univer',
         'blue_blurb' => 'An ABOS original — a bright blue frame, white floating panels, clearly round corners.',
         'like' => 'Like :erp',
     ],

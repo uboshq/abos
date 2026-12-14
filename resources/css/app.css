@@ -3576,3 +3576,8 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
         background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
     }
 }
+/* ⭐ Managio · Univer (blue): বাঁয়ের ⊞ আর MANAGIO-র মাঝে ফাঁক নয় — নাম আইকনের ঠিক পাশে (মালিক, ১৪ ডিসেম্বর ২০২৬) */
+@media (min-width: 768px) {
+    :root[data-ui='blue'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] { width: auto !important; padding-inline: 8px 0 !important; }
+    :root[data-ui='blue'] header[data-topbar] [data-shell-product][data-managio-wordmark] { margin-inline-start: -4px !important; padding-inline-start: 0 !important; }
+}

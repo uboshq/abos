@@ -7,8 +7,8 @@ declare(strict_types=1);
  *
  * ── রং কোথা থেকে ─────────────────────────────────────────────────────
  * মালিকের পাঠানো CRM-এর ছবি আর তাঁর অনুমোদিত নমুনা (claude.ai artifact BTey3zZ3nnwspGzPMDVfMd, সংস্করণ ৫)।
- * নমুনার `:root`-এর টোকেন হুবহু এখানে: ফ্রেম #3a7be9, রেল ও উপরের বার #2160d8, কাজের জায়গা #eef3fc,
- * সাদা কার্ড, কালি #152238, ফিকে কালি #5f6f8a, দাগ #e3e9f4, ব্র্যান্ড #2563eb (অ্যাকসেন্ট `blue`-এর ৬০০)।
+ * নমুনার `:root`-এর টোকেন হুবহু এখানে: ফ্রেম #14b8a6, রেল ও উপরের বার #0d9488, কাজের জায়গা #eef8f7,
+ * সাদা কার্ড, কালি #152238, ফিকে কালি #5f6f8a, দাগ #e3e9f4, ব্র্যান্ড #0d9488 (অ্যাকসেন্ট `blue`-এর ৬০০)।
  * ⛔ মালিক Microsoft Fluent-এর গাঢ় নেভিতে রেগে গিয়েছিলেন — এই রংগুলো বদলানো চলবে না।
  *
  * ── কোণ ──────────────────────────────────────────────────────────────
@@ -23,49 +23,49 @@ declare(strict_types=1);
 return [
     'light' => [
         '--color-border' => '#e3e9f4',
-        '--color-border-strong' => '#c9d6ee',
+        '--color-border-strong' => '#c4e3df',
         '--color-cell-line' => 'transparent',
         '--color-ink' => '#152238',
         '--color-ink-body' => '#152238',
         '--color-ink-muted' => '#5f6f8a',
-        '--color-link' => '#2563eb',
+        '--color-link' => '#0d9488',
 
-        // ⓘ রেল আর উপরের বার একই নীলে — নমুনার `.app{background:#2160d8}`; ফ্রেমের হালকা নীল CSS-এ পাতার জমিন
-        '--color-sidebar' => '#2160d8',
+        // ⓘ রেল আর উপরের বার একই নীলে — নমুনার `.app{background:#0d9488}`; ফ্রেমের হালকা নীল CSS-এ পাতার জমিন
+        '--color-sidebar' => '#0d9488',
         '--color-sidebar-active' => '#ffffff',
-        '--color-sidebar-border' => '#2160d8',
+        '--color-sidebar-border' => '#0d9488',
         '--color-sidebar-hover' => 'rgb(255 255 255 / 0.14)',
-        '--color-sidebar-icon' => '#dbe7ff',
+        '--color-sidebar-icon' => '#d2f4ef',
         '--color-sidebar-panel' => '#ffffff',
         '--color-state-on' => '#107c10',
 
-        '--color-surface-app' => '#eef3fc',
+        '--color-surface-app' => '#eef8f7',
         '--color-surface-card' => '#ffffff',
-        '--color-surface-hover' => '#f2f6fd',
-        '--color-surface-muted' => '#f5f8fe',
-        '--color-surface-selected' => '#e8f0ff',
-        '--color-surface-sunken' => '#eef3fc',
-        '--color-table-head' => '#f5f8fe',
+        '--color-surface-hover' => '#effaf8',
+        '--color-surface-muted' => '#f3fbfa',
+        '--color-surface-selected' => '#e3f7f4',
+        '--color-surface-sunken' => '#eef8f7',
+        '--color-table-head' => '#f3fbfa',
         '--color-table-head-ink' => '#5f6f8a',
         '--color-toolbar' => '#ffffff',
-        '--color-row-alt' => '#f8faff',
-        '--color-section-head' => '#f5f8fe',
+        '--color-row-alt' => '#f7fcfb',
+        '--color-section-head' => '#f3fbfa',
 
-        '--color-topbar' => '#2160d8',
-        '--color-topbar-border' => '#2160d8',
+        '--color-topbar' => '#0d9488',
+        '--color-topbar-border' => '#0d9488',
         '--color-topbar-field' => 'rgb(255 255 255 / 0.14)',
         '--color-topbar-hover' => 'rgb(255 255 255 / 0.18)',
         '--color-topbar-ink' => '#ffffff',
-        '--color-topbar-ink-muted' => '#eef5ff',
+        '--color-topbar-ink-muted' => '#e9faf7',
 
         '--color-modulebar' => '#ffffff',
         '--color-modulebar-border' => '#e3e9f4',
         '--color-topnav' => '#ffffff',
         '--color-topnav-border' => '#e3e9f4',
-        '--color-topnav-hover' => '#f2f6fd',
+        '--color-topnav-hover' => '#effaf8',
         '--color-topnav-ink' => '#152238',
         '--color-topnav-ink-muted' => '#5f6f8a',
-        '--color-topnav-selected' => '#e8f0ff',
+        '--color-topnav-selected' => '#e3f7f4',
 
         '--color-footer' => '#ffffff',
         '--color-footer-border' => 'transparent',
@@ -97,8 +97,8 @@ return [
         '--radius-pill' => '999px',
 
         '--rail-tile-radius' => '16px',
-        '--rail-item-on-bg' => '#e8f0ff',
-        '--rail-item-on-ink' => '#2563eb',
+        '--rail-item-on-bg' => '#e3f7f4',
+        '--rail-item-on-ink' => '#0d9488',
         '--rail-item-h' => '32px',
         '--rail-item-font' => '13.5px',
         '--rail-item-radius' => '999px',
@@ -109,19 +109,19 @@ return [
     ],
 
     /*
-     * গাঢ় থিম — নমুনার `[data-theme="dark"]` হুবহু: ফ্রেম #1c3f8f, রেল #16336f, জমিন #0f1830, কার্ড #17223f।
+     * গাঢ় থিম — নমুনার `[data-theme="dark"]` হুবহু: ফ্রেম #115e59, রেল #0f3f3b, জমিন #0b1c1b, কার্ড #112a28।
      * ⓘ কোণ, ঘনত্ব, সারির উচ্চতা এখানে নেই — রাতে ওগুলো বদলায় না ([[LookRegistry::tokens()]] আলোর উপর গাঢ় বসায়)।
      */
     'dark' => [
-        /* ⭐⭐ ডার্ক মানে কালো — মালিক, ৬ ডিসেম্বর ২০২৬ রাত: "ডার্ক মোড মানে ডার্ক মোড, ওকে, একদম কালো স্ক্রিন হবে"। ফ্রেমের নীল (#16336f) ডার্কে
-         *   আর থাকে না: পাতা #000, ফ্রেম/মেনু #0b0b0d, কার্ড #121214, দাগ #26262b, লেখা #ececf1 / #a1a1aa; চালু সারি #1a2540-এ #8fb0ff। */
+        /* ⭐⭐ ডার্ক মানে কালো — মালিক, ৬ ডিসেম্বর ২০২৬ রাত: "ডার্ক মোড মানে ডার্ক মোড, ওকে, একদম কালো স্ক্রিন হবে"। ফ্রেমের নীল (#0f3f3b) ডার্কে
+         *   আর থাকে না: পাতা #000, ফ্রেম/মেনু #0b0b0d, কার্ড #121214, দাগ #26262b, লেখা #ececf1 / #a1a1aa; চালু সারি #132e2c-এ #5eead4। */
         '--color-border' => '#26262b',
         '--color-border-strong' => '#3a3a40',
         '--color-cell-line' => '#26262b',
         '--color-ink' => '#ececf1',
         '--color-ink-body' => '#ececf1',
         '--color-ink-muted' => '#a1a1aa',
-        '--color-link' => '#8fb3ff',
+        '--color-link' => '#5eead4',
 
         '--color-sidebar' => '#0b0b0d',
         '--color-sidebar-active' => '#ffffff',
@@ -135,7 +135,7 @@ return [
         '--color-surface-card' => '#121214',
         '--color-surface-hover' => '#1d1d21',
         '--color-surface-muted' => '#18181b',
-        '--color-surface-selected' => '#1a2540',
+        '--color-surface-selected' => '#132e2c',
         '--color-surface-sunken' => '#0b0b0d',
         '--color-table-head' => '#18181b',
         '--color-table-head-ink' => '#b4b4bd',
@@ -158,7 +158,7 @@ return [
         '--color-topnav-hover' => '#1d1d21',
         '--color-topnav-ink' => '#ececf1',
         '--color-topnav-ink-muted' => '#a1a1aa',
-        '--color-topnav-selected' => '#1a2540',
+        '--color-topnav-selected' => '#132e2c',
 
         '--color-footer' => '#0b0b0d',
         '--color-footer-border' => 'transparent',
@@ -179,7 +179,7 @@ return [
 
         '--shadow-card' => '0 1px 2px rgb(0 0 0 / 0.4), 0 4px 14px rgb(0 0 0 / 0.35)',
 
-        '--rail-item-on-bg' => '#1a2540',
-        '--rail-item-on-ink' => '#8fb0ff',
+        '--rail-item-on-bg' => '#132e2c',
+        '--rail-item-on-ink' => '#5eead4',
     ],
 ];
