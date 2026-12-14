@@ -3494,3 +3494,15 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
 @media (min-width: 768px) {
     :root[data-ui='material'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-toggle] { position: static !important; order: 2; }
 }
+/* ⭐ Managio · Liquid Glass (মালিক, ১৪ ডিসেম্বর ২০২৬): MANAGIO, তার ডানে ☰‹; ৯ ফোঁটা প্রোফাইল ছবির ঠিক বাঁয়ে, নিজের গোল কাচে;
+   ＋ বোতাম গোল, চিহ্ন ঠিক মাঝখানে। */
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-toggle] { order: 2; }
+:root[data-ui='glass'] header[data-topbar] [data-shell-actions] > [data-m3-module-launcher] {
+    order: 9; width: 44px; height: 44px; margin: 0 !important; padding: 0 !important; border-radius: 999px;
+    display: grid; place-items: center;
+}
+:root[data-ui='glass'] header[data-topbar] [data-shell-actions] > [data-m3-module-launcher]::before { border: 1px solid var(--cap-line) !important; border-radius: 999px !important; }
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-create] > :is(button, a) {
+    width: 44px; min-width: 44px; padding: 0 !important; gap: 0; justify-content: center; align-items: center;
+}
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-create] > :is(button, a) > :not(svg) { display: none !important; }

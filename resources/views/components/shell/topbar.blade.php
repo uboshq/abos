@@ -374,8 +374,8 @@
             @include('mail::partials.topbar-mail')
         @endif
         <x-shell.notification-bell />
-        @if ($managioLook === 'material')
-            {{-- ⭐ Managio · Material: ৯ ফোঁটার মডিউল বোতাম ডানে, প্রোফাইলের ঠিক আগে — Google-এর নিজের জায়গা
+        @if (in_array($managioLook, ['material', 'glass'], true))
+            {{-- ⭐ Managio · Material ও Liquid Glass: ৯ ফোঁটার মডিউল বোতাম ডানে, প্রোফাইলের ঠিক আগে — Google-এর নিজের জায়গা
                  (মালিক, ১৪ ডিসেম্বর ২০২৬: "তোমার সাজেস্ট মতো জায়গায় দাও") --}}
             <button type="button" data-m3-module-launcher
                     @click="$dispatch('open-module-launcher')"
