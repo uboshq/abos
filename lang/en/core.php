@@ -589,7 +589,7 @@ return [
         'glass' => 'Liquid Glass',
         'glass_blurb' => 'Like Apple — clear glass over a wallpaper, blur to taste.',
         'blue' => 'Univer',
-        'blue_blurb' => 'An ABOS original — a bright blue frame, white floating panels, clearly round corners.',
+        'blue_blurb' => 'An ABOS original — a bright teal frame, white floating panels, clearly round corners.',
         'like' => 'Like :erp',
     ],
 

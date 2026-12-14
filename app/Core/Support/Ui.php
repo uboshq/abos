@@ -193,7 +193,7 @@ final class Ui
                 'label' => 'core.ui.blue',
                 'blurb' => 'core.ui.blue_blurb',
                 'imitates' => null,
-                'accent' => 'blue',
+                'accent' => 'abos', // ⓘ Univer = টিল (মালিক, ১৪ ডিসেম্বর ২০২৬)
                 'commands' => 'inline',
                 'filters' => 'chips',
                 'views' => 'title',
@@ -203,7 +203,7 @@ final class Ui
                 'topnav' => 'none',
                 'band' => 'none',
                 'density' => 'dense',
-                'swatch' => '#2563eb',
+                'swatch' => '#02b8cb',
                 'ink' => '#152238',
                 'panel' => 'light',
                 'shell' => 'split',
