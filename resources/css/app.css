@@ -3595,7 +3595,7 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
 /* ⓘ UBOS স্মার্ট: ⊞ নামের উচ্চতার সমান (৩০px), নাম আরও বাঁয়ে (মালিক, ১৪ ডিসেম্বর ২০২৬) */
 @media (min-width: 768px) {
     :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] { padding-inline: 2px 0 !important; }
-    :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] [data-univer-waffle] { width: 30px; height: 30px; }
+    :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] [data-univer-waffle] { width: 26px; height: 26px; } /* ⓘ ৩০ বেশি বড় (মালিক, ১৫ ডিসেম্বর) */
     :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-product] { margin-inline-start: -10px !important; }
 }
 /* ⓘ Managio · UBOS স্মার্ট: মেনুর মাথার মডিউল (আইকন + নাম) বাঁয়ে, উপরের ⊞-এর সাথে এক সোজা লাইনে (মালিক, ১৪ ডিসেম্বর ২০২৬) */
