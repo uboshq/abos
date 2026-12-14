@@ -43,6 +43,7 @@ return [
 
         'reports' => [
             ['label' => 'platform.activity.title', 'icon' => 'clock', 'route' => 'platform.activity.index', 'permission' => 'platform.view'],
+            ['label' => 'platform.health.title', 'icon' => 'dashboard', 'route' => 'platform.health', 'permission' => 'platform.view'],
         ],
 
         'settings' => [

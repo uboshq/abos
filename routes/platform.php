@@ -53,6 +53,9 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::put('/settings', [\App\Http\Controllers\Platform\PlatformSettingsController::class, 'update'])->name('settings.update');
         Route::get('/legal', [\App\Http\Controllers\Platform\PlatformLegalController::class, 'index'])->name('legal.index');
         Route::post('/legal', [\App\Http\Controllers\Platform\PlatformLegalController::class, 'store'])->name('legal.store');
+        Route::get('/health', \App\Http\Controllers\Platform\PlatformHealthController::class)->name('health');
+        Route::post('/companies/{company}/export', [\App\Http\Controllers\Platform\PlatformExportController::class, 'store'])->whereNumber('company')->middleware('throttle:3,1')->name('company.export.full');
+        Route::get('/companies/{company}/export/{file}', [\App\Http\Controllers\Platform\PlatformExportController::class, 'download'])->whereNumber('company')->name('company.export.download');
         Route::get('/activity', [\App\Http\Controllers\Platform\PlatformActivityController::class, 'index'])->name('activity.index');
         Route::post('/plans', [PlatformPlanController::class, 'store'])->name('plan.store');
         Route::get('/companies/new', [PlatformCompanyController::class, 'create'])->name('company.create');

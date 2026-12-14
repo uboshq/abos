@@ -186,6 +186,21 @@
             @endif
         </section>
 
+        {{-- ⭐ বিদায় ও পূর্ণ রপ্তানি (ধাপ B) — কোম্পানির সব তথ্য zip-এ; গোপন ঘর বাদ --}}
+        <section id="exit" class="{{ $card }} scroll-mt-20" data-platform-exit>
+            <h2 class="mb-1 font-semibold">{{ __('platform.exit.title') }}</h2>
+            <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.exit.note') }}</p>
+            @php $exports = collect(glob(\App\Core\Platform\CompanyExport::dir().'/'.preg_replace('/[^A-Za-z0-9_-]/', '', (string) $company->code).'-*.zip') ?: [])->sortDesc()->take(5); @endphp
+            @foreach ($exports as $f)
+                <a class="block text-sm text-(--color-link) hover:underline" href="{{ route('platform.company.export.download', [$company, basename($f)]) }}">{{ basename($f) }} · {{ number_format(filesize($f) / 1048576, 1) }} MB</a>
+            @endforeach
+            @can('platform.lifecycle')
+                <form method="POST" action="{{ route('platform.company.export.full', $company) }}" class="mt-3 flex gap-2">@csrf
+                    <input name="reason" required minlength="5" maxlength="500" placeholder="{{ __('platform.reason') }}" aria-label="{{ __('platform.reason') }}" class="h-(--spacing-field) min-w-0 flex-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3">
+                    <x-ui.button tone="secondary" type="submit">{{ __('platform.exit.make') }}</x-ui.button></form>
+            @endcan
+        </section>
+
         <section class="{{ $card }}" data-platform-history>
             <h2 class="mb-3 font-semibold">{{ __('platform.history') }}</h2>
             @if ($events->isEmpty())

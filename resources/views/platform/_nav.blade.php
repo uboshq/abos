@@ -10,6 +10,7 @@
         ['platform.catalog.index', __('platform.catalog')],
         ['platform.staff.index', __('platform.staff')],
         ['platform.activity.index', __('platform.activity.title')],
+        ['platform.health', __('platform.health.title')],
         ['platform.legal.index', __('platform.legal.title')],
         ['platform.settings.edit', __('platform.settings.title')],
     ];

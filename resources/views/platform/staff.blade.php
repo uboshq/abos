@@ -14,8 +14,13 @@
         <section class="{{ $card }}" data-platform-staff>
             <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.staff_note') }}</p>
             <div class="overflow-x-auto"><table class="ui-list w-full">
-                <thead><tr><th class="{{ $th }}">{{ __('platform.col_name') }}</th><th class="{{ $th }}">{{ __('platform.col_email') }}</th><th class="{{ $th }}">{{ __('platform.col_role') }}</th></tr></thead>
+                <thead><tr><th class="{{ $th }}">{{ __('platform.col_name') }}</th><th class="{{ $th }}">{{ __('platform.col_email') }}</th><th class="{{ $th }}">{{ __('platform.col_role') }}</th><th class="{{ $th }}">{{ __('platform.sa.last_login') }}</th><th class="{{ $th }}">{{ __('platform.activity.where') }}</th></tr></thead>
                 <tbody>
+                @php
+                    // ⭐ কর্মীর শেষ লগইন, IP, যন্ত্র, শেষ ৩০ দিনের ব্যর্থ চেষ্টা (পরিকল্পনা ধাপ B — কর্মীর সেশন/IP)
+                    $lastOk = \App\Models\LoginAttempt::query()->whereIn('user_id', $staff->pluck('id'))->where('succeeded', true)->latest('id')->get()->unique('user_id')->keyBy('user_id');
+                    $fails = \App\Models\LoginAttempt::query()->whereIn('user_id', $staff->pluck('id'))->where('succeeded', false)->where('created_at', '>=', now()->subDays(30))->selectRaw('user_id, count(*) as n')->groupBy('user_id')->pluck('n', 'user_id');
+                @endphp
                 @foreach ($staff as $s)
                     <tr data-staff="{{ $s->id }}">
                         <td class="{{ $td }} font-medium">{{ $s->name }}</td>
@@ -34,6 +39,8 @@
                                 <x-ui.badge tone="info">{{ \App\Core\Platform\PlatformRole::label($s->platform_role) }}</x-ui.badge>
                             @endif
                         </td>
+                        <td class="{{ $td }} whitespace-nowrap text-xs">{{ $s->last_login_at ? \Illuminate\Support\Carbon::parse($s->last_login_at)->translatedFormat('j M Y, g:i A') : '—' }}@if (($fails[$s->id] ?? 0) > 0)<span class="block text-(--color-danger)">{{ __('platform.staff_fails', ['n' => $fails[$s->id]]) }}</span>@endif</td>
+                        <td class="{{ $td }} text-xs text-(--color-ink-muted)">{{ $lastOk[$s->id]->ip_address ?? '—' }}@if ($lastOk[$s->id]->user_agent ?? null)<span class="block max-w-[14rem] truncate" title="{{ $lastOk[$s->id]->user_agent }}">{{ $lastOk[$s->id]->user_agent }}</span>@endif</td>
                     </tr>
                 @endforeach
                 </tbody>

@@ -196,4 +196,7 @@ return [
         'print' => 'Print', 'bill_button' => 'Printable bill', 'bill_heading' => 'Tax invoice / Bill', 'bill_sub' => 'Mushak-6.3 style', 'buyer' => 'Buyer',
         'prepared_by' => 'Prepared by', 'authorised' => 'Authorised signature', 'receipt_heading' => 'Money receipt', 'received_from' => 'Received from', 'receipt_no' => 'Receipt no.', 'left_due' => 'Still due',
     ],
+    'staff_fails' => ':n failed attempts in 30 days',
+    'health' => ['title' => 'Server health', 'last_backup' => 'Last good backup', 'never' => 'Never', 'mirror_on' => 'Second copy on', 'mirror_off' => 'No second copy — one disk only!', 'disk' => 'Disk — free / total', 'free_pct' => ':n% free', 'jobs' => 'Background jobs — queued · failed', 'failed' => ':n failed', 'version' => 'Version', 'runs' => 'Last 10 backups', 'open_backup' => 'Backup module', 'size' => 'Size', 'recent_failed' => 'Latest failed jobs'],
+    'exit' => ['title' => 'Exit & full export', 'note' => 'All the company\'s data (one CSV per table) in one zip — for leaving or on request. Passwords/keys removed. Needs a reason, shows red in the log.', 'make' => 'Make full export', 'made' => ':file made — :tables tables, :rows rows.'],
 ];

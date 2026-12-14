@@ -114,7 +114,7 @@ return [
              * আরেকটা বাছাইয়ের ঘর লাগত। কোম্পানির পাতাতেই তার শাখাগুলো
              * থাকলে প্রশ্নটাই ওঠে না।
              */
-            ['label' => 'system_admin::menu.companies', 'icon' => 'building', 'route' => 'system_admin.company.index', 'section' => 'org', 'loose' => true, 'permission' => 'system_admin.company.manage'],
+            ['label' => 'system_admin::menu.companies', 'icon' => 'building', 'route' => 'system_admin.company.index', 'section' => 'org', 'loose' => true, 'platform_moves' => true, 'permission' => 'system_admin.company.manage'],
             /*
              * ⭐ শাখার নিজের সারি — মালিকের নির্দেশ, ২৭ সেপ্টেম্বর ২০২৬।
              * ⓘ উপরের যুক্তি (শাখা কোম্পানির ভিতরের জিনিস) ঠিক ছিল, কিন্তু শাখা
@@ -198,7 +198,7 @@ return [
              *
              * ⛔ একই চাবি — দুইটা একই প্রশ্নের দুই অর্ধেক।
              */
-            ['label' => 'system_admin::module_board.companies', 'icon' => 'building', 'route' => 'system_admin.module.companies', 'section' => 'modules',
+            ['label' => 'system_admin::module_board.companies', 'icon' => 'building', 'route' => 'system_admin.module.companies', 'section' => 'modules', 'platform_moves' => true,
                 'permission' => 'system_admin.settings.manage'],
             ['label' => 'system_admin::branch_module.title', 'icon' => 'building', 'route' => 'system_admin.module.branches', 'section' => 'modules',
                 'permission' => 'system_admin.settings.manage'],
@@ -206,7 +206,7 @@ return [
                 'permission' => 'system_admin.settings.manage'],
             ['label' => 'system_admin::module_board.app', 'icon' => 'settings', 'route' => 'system_admin.module.app', 'section' => 'modules',
                 'permission' => 'system_admin.settings.manage'],
-            ['label' => 'system_admin::module_board.packages', 'icon' => 'list', 'route' => 'system_admin.module.packages', 'section' => 'modules',
+            ['label' => 'system_admin::module_board.packages', 'icon' => 'list', 'route' => 'system_admin.module.packages', 'section' => 'modules', 'platform_moves' => true,
                 'permission' => 'system_admin.settings.manage'],
             ['label' => 'system_admin::module_board.why', 'icon' => 'help', 'route' => 'system_admin.module.why', 'section' => 'modules',
                 'permission' => 'system_admin.user.manage'],
