@@ -94,7 +94,8 @@
 
             @foreach ([1] as $_)
                 @if ($group->isNotEmpty())
-                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-look-grid>
+                    {{-- ⓘ Managio-র পাঁচটা রূপ এক সারিতে (মালিক, ১৫ ডিসেম্বর ২০২৬: "এক লাইনে দিলে ভালো হবে") --}}
+                    <div @class(['grid gap-3 sm:grid-cols-2', 'lg:grid-cols-5' => config('abos.login_brand') === 'managio', 'lg:grid-cols-4' => config('abos.login_brand') !== 'managio']) data-look-grid>
                         @foreach ($group as $key => $ui)
                             @include('workspace.partials.ui-card', [
                                 'key' => $key,
