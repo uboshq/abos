@@ -655,7 +655,9 @@ final class ModuleDefinition
                             );
                         }
                     }
-                } elseif (! in_array($item['permission'], $raw['permissions'] ?? [], true)) {
+                } elseif (! in_array($item['permission'], $raw['permissions'] ?? [], true)
+                    // ⓘ প্ল্যাটফর্ম ম্যানেজমেন্ট — `platform.*` Gate-এর চাবি, Spatie-র অনুমতি নয় ([[app/Modules/Platform/module.php]])
+                    && ! (($raw['code'] ?? '') === 'platform' && str_starts_with((string) $item['permission'], 'platform.'))) {
                     throw new InvalidArgumentException(
                         "{$path}: menu item '{$item['route']}' asks for permission '{$item['permission']}', which "
                         .'this module does not declare. Nobody would ever be granted it, so the item would be '

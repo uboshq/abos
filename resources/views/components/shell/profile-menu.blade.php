@@ -58,13 +58,7 @@
             {{ __('core.profile.title') }}
         </a>
 
-        {{-- ⭐ প্ল্যাটফর্ম ব্যবস্থাপনা — কেবল প্ল্যাটফর্মের কর্মী, কেবল ভাড়ার ইনস্টলে (মালিক, ১৩ ডিসেম্বর ২০২৬; [[\App\Core\Platform\PlatformRole]]) --}}
-        @if (\App\Core\Platform\PlatformRole::allows(auth()->user(), 'view'))
-            <a href="{{ route('platform.index') }}" role="menuitem" class="{{ $row }}" data-platform-link>
-                <x-ui.icon name="globe" :size="16" />
-                {{ __('platform.title') }}
-            </a>
-        @endif
+        {{-- ⓘ প্ল্যাটফর্ম ম্যানেজমেন্ট এখন নিজের মডিউল, রেল আর ⊞-তে — প্রোফাইল মেনুতে নয় (মালিক, ১৫ ডিসেম্বর ২০২৬; [[app/Modules/Platform/module.php]]) --}}
 
         {{-- ⭐ আমার সাবস্ক্রিপশন — ভাড়ার ইনস্টলে কোম্পানির প্রশাসক (প্ল্যাটফর্ম পরিকল্পনা ১৩ ডিসেম্বর ২০২৬) --}}
         @if (\App\Core\Platform\PlatformRole::enabled() && auth()->user()?->can('system_admin.settings.manage'))

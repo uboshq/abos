@@ -18,7 +18,7 @@
             'approval' => 'badge-check', 'approvals' => 'badge-check', 'assistant' => 'sparkles', 'copilot' => 'sparkles',
             'messaging' => 'messages-square', 'mail' => 'messages-square', 'notification' => 'bell', 'notifications' => 'bell',
             'hr' => 'briefcase', 'documents' => 'file-text', 'executive' => 'chart-line', 'governance' => 'shield-check',
-            'sales_intel' => 'trending-up', 'restaurant' => 'utensils', 'backup' => 'archive', 'reports' => 'chart-bar',
+            'sales_intel' => 'trending-up', 'restaurant' => 'utensils', 'backup' => 'archive', 'platform' => 'globe', 'reports' => 'chart-bar',
             'system' => 'settings', 'system_admin' => 'settings', 'admin' => 'settings',
         ];
 

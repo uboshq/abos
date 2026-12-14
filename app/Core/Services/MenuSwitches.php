@@ -106,6 +106,11 @@ final class MenuSwitches
         $out = [];
 
         foreach ($this->registry->all() as $module) {
+            // ⓘ প্ল্যাটফর্ম ম্যানেজমেন্ট দোকানের সুইচ নয় ([[app/Modules/Platform/module.php]])
+            if ($module->code === 'platform') {
+                continue;
+            }
+
             $groups = [];
 
             foreach ($module->menu as $group => $items) {

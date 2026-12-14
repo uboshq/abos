@@ -107,6 +107,8 @@
            রেলে কোনটা কোনটা বোঝা যেত না। অগ্নিনির্বাপকটা কাজটাও ঠিক
            বলে: এটা রোজ লাগে না, লাগে যেদিন কিছু পুড়ে যায়। */
         'backup' => '🧯',
+        /* প্ল্যাটফর্ম ম্যানেজমেন্ট — গ্লোব: সব ব্যবসার উপরে (১৫ ডিসেম্বর ২০২৬) */
+        'platform' => '🌐',
         /* ডকুমেন্ট ম্যানেজমেন্ট — খোলা ফোল্ডার (৩০ সেপ্টেম্বর ২০২৬); না থাকলে
            মডিউলের টাইলটা ফাঁকা ঘর হত, আর IconSetTest লাল হত */
         'documents' => '📂',
@@ -147,7 +149,7 @@
         'dashboard' => 'layout-dashboard', 'master_data' => 'library', 'customer' => 'handshake', 'promotion' => 'gift',
         'supplier' => 'factory', 'sales' => 'truck', 'purchase' => 'package-open', 'inventory' => 'warehouse',
         'accounts' => 'book-open', 'finance' => 'landmark', 'hr' => 'users', 'restaurant' => 'utensils', 'pos' => 'store',
-        'approval' => 'circle-check-big', 'governance' => 'scale', 'system_admin' => 'shield-check', 'backup' => 'database-backup',
+        'approval' => 'circle-check-big', 'governance' => 'scale', 'system_admin' => 'shield-check', 'backup' => 'database-backup', 'platform' => 'globe',
         'documents' => 'folder-open', 'fixed_assets' => 'building-2', 'executive' => 'gauge', 'assistant' => 'brain',
         'notification' => 'bell', 'messaging' => 'messages-square', 'mail' => 'mail-open', 'credit_control' => 'credit-card',
         'sales_intel' => 'chart-line',
@@ -261,6 +263,7 @@
          * ব্যাকআপ ঠেকায় না — দুর্ঘটনার **পরে** কাজে লাগে। ⭐ তাই
          * "রাখা আছে, আর ফিরিয়ে আনা যায়"।
          */
+        'platform' => '<circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3c2.5 2.6 3.6 5.6 3.6 9s-1.1 6.4-3.6 9c-2.5-2.6-3.6-5.6-3.6-9S9.5 5.6 12 3z"/>',
         'backup' => '<ellipse cx="12" cy="6" rx="7" ry="2.8"/>'
             .'<path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6"/>'
             .'<path d="M8.5 19.5h7M12 16v7M9.5 20.5 12 23l2.5-2.5"/>',
