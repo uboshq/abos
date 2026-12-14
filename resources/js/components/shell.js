@@ -1016,6 +1016,64 @@ export function peekFragmentOf (html) {
     return only
 }
 
+/* ⓘ যে অ্যাট্রিবিউটগুলো অন্য ঘরের id ধরে রাখে — পিকের ভিতরে নাম বদলালে এগুলোও বদলায় */
+const PEEK_ID_REFS = ['form', 'data-form', 'for', 'list', 'aria-controls', 'aria-labelledby', 'aria-describedby']
+
+/**
+ * ⭐ পিকের পাতা নিজের ফর্মেই জমা দেয় — পেছনের তালিকায় নয় (মালিক, ১৪ ডিসেম্বর ২০২৬: "প্রিন্সিপালের তালিকায় মাস শুরুর দিন
+ * এবং শেষের দিন সিলেক্ট করা যাচ্ছে না")।
+ *
+ * ⚠️ তালিকা আর ডকুমেন্টের পাতা দুইটাতেই `id="list-form"`। পিকে বসানো পাতার ছাঁকনির ঘর `form="list-form"` বলে, আর ব্রাউজার
+ *   দলিলের **প্রথম** `#list-form` ধরে — পেছনের তালিকারটা। তারিখ বাছলে তাই তালিকাটা `?from=…` নিয়ে আবার খুলত, খতিয়ান
+ *   যেমন ছিল তেমনই।
+ * ⓘ তাই পিকের যে id পেছনের পাতায় আগে থেকেই আছে, সেটা `peek-…` হয়ে যায় (আর যে ঘর ঐ id ধরে, সেটাও); আর ঠিকানা-ছাড়া GET
+ *   ফর্ম পিক করা পাতার ঠিকানাতেই যায় — ছাঁকনি দিলে সেই পাতা পুরো খোলে, বাছা তারিখসহ।
+ *
+ * @param {ParentNode} root  পিকের টুকরো (এখনো দলিলে বসেনি)
+ * @param {string} url       পিক করা পাতার ঠিকানা
+ * @param {Document} doc
+ */
+export function peekOwnsItsForms (root, url, doc = document) {
+    const renamed = new Map()
+
+    root.querySelectorAll('[id]').forEach((el) => {
+        const id = el.id
+
+        if (id !== '' && doc.getElementById(id) !== null) {
+            renamed.set(id, 'peek-' + id)
+            el.id = 'peek-' + id
+        }
+    })
+
+    if (renamed.size > 0) {
+        for (const attr of PEEK_ID_REFS) {
+            root.querySelectorAll(`[${attr}]`).forEach((el) => {
+                const value = el.getAttribute(attr) ?? ''
+                const next = value.split(/\s+/).map(token => renamed.get(token) ?? token).join(' ')
+
+                if (next !== value) {
+                    el.setAttribute(attr, next)
+                }
+            })
+        }
+    }
+
+    let target = url
+
+    try {
+        const at = new URL(url, doc.location?.href || 'http://localhost/')
+        target = at.origin + at.pathname
+    } catch {
+        target = url
+    }
+
+    root.querySelectorAll('form').forEach((form) => {
+        if ((form.getAttribute('method') || 'get').toLowerCase() === 'get' && ! form.hasAttribute('action')) {
+            form.setAttribute('action', target)
+        }
+    })
+}
+
 export function peek () {
     return {
         open: false,
@@ -1169,7 +1227,10 @@ export function peek () {
                 return
             }
 
-            this.$refs.body.appendChild(document.importNode(fragment, true))
+            const node = document.importNode(fragment, true)
+
+            peekOwnsItsForms(node, url)
+            this.$refs.body.appendChild(node)
             this.title = this.$refs.body.querySelector('h1, h2')?.textContent?.trim() || ''
             this.$refs.panel.focus()
         },
