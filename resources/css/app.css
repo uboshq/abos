@@ -3616,3 +3616,5 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
 @media (min-width: 768px) { :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-module-launcher] { display: grid !important; } }
 /* ⭐ Managio · UBOS: কোম্পানির নিজের লোগো নামের আগে (মালিক, ১৫ ডিসেম্বর ২০২৬: "ইউজার কোম্পানির লোগোটা বসানোর ব্যবস্থা") */
 @media (min-width: 768px) { :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-logo] { display: flex !important; } }
+/* ⓘ Managio · UBOS: খোঁজার ঘর ছোট (৫০০→৩৬০px), যাতে কোম্পানির নাম কাটা না পড়ে (মালিক, ১৫ ডিসেম্বর ২০২৬) */
+@media (min-width: 768px) { :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-search] { flex: 0 1 360px !important; } :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-start] { flex-shrink: 0; } }
