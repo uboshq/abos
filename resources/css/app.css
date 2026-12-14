@@ -3527,3 +3527,10 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
     height: 44px; padding: 0 !important; gap: 0; background: transparent !important; border: 0 !important; box-shadow: none !important;
 }
 :root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-profile-identity] { display: none !important; }
+/* ⭐ Managio · Material (মালিক, ১৪ ডিসেম্বর ২০২৬): নাম একদম বাঁ কিনারা ঘেঁষে, একটু বড়; ঠিক পাশে ☰‹ — বাঁয়ের ৮০px ফাঁকা জায়গা ছিল
+   ☰-এর পুরোনো স্থির জায়গার জন্য, ☰ এখন নামের পাশে তাই ফাঁকা দরকার নেই। */
+@media (min-width: 768px) {
+    :root[data-ui='material'] header[data-topbar]:has([data-managio-wordmark]) { padding-left: 16px !important; }
+    :root[data-ui='material'] header[data-topbar] [data-shell-product][data-managio-wordmark] { width: auto !important; margin-left: 0 !important; padding: 0 !important; }
+    :root[data-ui='material'] header[data-topbar] [data-managio-wordmark] img { height: 40px; max-height: 40px; width: auto; }
+}
