@@ -93,6 +93,14 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         $this->assertStringContainsString('var(--color-launcher-1)', $html, '⛔ ABOS-এর চার বর্গ নেই।');
     }
 
+    public function test_managio_offers_only_its_five_looks_and_abos_offers_all(): void
+    {
+        config(['abos.login_brand' => 'managio']);
+        $this->assertSame(['navy', 'blue', 'rose', 'material', 'glass'], array_keys(\App\Core\Support\Ui::offeredInAppearanceOrder()), '⛔ Managio-র চেহারার পাতায় পাঁচটা রূপ নয়।');
+        config(['abos.login_brand' => 'abos']);
+        $this->assertCount(count(\App\Core\Support\Ui::keys()), \App\Core\Support\Ui::offeredInAppearanceOrder());
+    }
+
     private function pageFor(string $brand, string $look = 'navy'): string
     {
         config(['abos.login_brand' => $brand]);

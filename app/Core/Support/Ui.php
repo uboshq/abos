@@ -634,6 +634,24 @@ final class Ui
     // ⓘ ১৪ ডিসেম্বর ২০২৬ (মালিক): UBOS, Univer (আগের ব্লু, এখন উজ্জ্বল টিল), UBOS স্মার্ট, ম্যাটেরিয়াল, লিকুইড গ্লাস, টাইলস — বাকিরা আগের ক্রমে
     public const APPEARANCE_ORDER = ['navy', 'blue', 'rose', 'material', 'glass', 'tiles', 'dynamic', 'fno', 'suite', 'apps', 'redwood', 'salesforce', 'linear', 'classic'];
 
+    /**
+     * ⭐ Managio বিক্রির পণ্য — চেহারার পাতায় কেবল এই পাঁচটা রূপ (মালিক, ১৫ ডিসেম্বর ২০২৬: "ইউবস, ইউনিভার, ইউবস স্মার্ট,
+     *   ম্যাটেরিয়াল এবং লিকুইড গ্লাস … বাকিগুলা হাইড করে ফেলো")। ABOS আর Adi-তে সব রূপ আগের মতো।
+     */
+    public const MANAGIO_LOOKS = ['navy', 'blue', 'rose', 'material', 'glass'];
+
+    /** @return list<string> এই ঘরে বাছাই করা যায় এমন রূপের চাবি */
+    public static function offeredKeys(): array
+    {
+        return config('abos.login_brand') === 'managio' ? self::MANAGIO_LOOKS : self::keys();
+    }
+
+    /** @return array<string, array<string, mixed>> চেহারার পাতায় যা দেখানো হয় — Managio-তে পাঁচটা, বাকি ঘরে সব */
+    public static function offeredInAppearanceOrder(): array
+    {
+        return array_intersect_key(self::inAppearanceOrder(), array_flip(self::offeredKeys()));
+    }
+
     /** @return array<string, array<string, mixed>> চেহারার পাতার ক্রমে সব রূপ */
     public static function inAppearanceOrder(): array
     {

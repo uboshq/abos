@@ -366,7 +366,7 @@ class WorkspaceController extends Controller
         return view('workspace.appearance', [
             'menu' => $this->menu->forUser($user),
             'accents' => Accent::all(),
-            'uis' => Ui::inAppearanceOrder(), // ⭐ মালিকের ক্রম (১৮ নভেম্বর ২০২৬ রাত) — ABOS Navy, Blue, Rose, তারপর বাকিরা
+            'uis' => Ui::offeredInAppearanceOrder(), // ⭐ মালিকের ক্রম (১৮ নভেম্বর ২০২৬ রাত) — ABOS Navy, Blue, Rose, তারপর বাকিরা
 
             /*
              * কোম্পানির নিজের রূপগুলো — কেবল প্রকাশিতগুলো।
@@ -426,7 +426,7 @@ class WorkspaceController extends Controller
              * দরজা থাকে।
              */
             'ui' => ['sometimes', 'string', Rule::in([
-                ...Ui::keys(),
+                ...Ui::offeredKeys(),
                 ...LookSkin::query()->published()->pluck('public_id')->all(),
             ])],
             /*
