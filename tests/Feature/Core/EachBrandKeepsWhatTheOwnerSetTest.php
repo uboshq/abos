@@ -46,6 +46,7 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         $this->assertStringContainsString('brand/managio/favicon.svg', $launcher, '⛔ বারের ⊞-এ Managio-র চার বিন্দু নেই।');
         $this->assertStringContainsString('data-rail-launcher-dots', $html, '⛔ রেলের মডিউল বোতামে নয় ফোঁটা নেই।');
         $this->assertMatchesRegularExpression('/<title>[^<]*Managio<\/title>/u', $html);
+        $this->assertStringContainsString('data-menu-toggle-arrow', $html, '⛔ মেনু লুকাও/খোলো বোতামে তীরসহ তিন দাগ নেই।');
     }
 
     public function test_managio_name_follows_the_look_dark_on_smart_and_colourful_on_glass_and_material(): void

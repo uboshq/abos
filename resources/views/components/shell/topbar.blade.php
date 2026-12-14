@@ -164,9 +164,14 @@
                 aria-label="{{ __('core.a11y.menu') }}"
                 title="{{ __('core.a11y.menu') }}"
                 :aria-expanded="$store.sidebar.collapsed ? 'false' : 'true'">
-            @if ($managioLook === 'rose')
-                {{-- ⓘ Managio · ABOS স্মার্ট: Material-এর মতো তিন দাগ আর তীর, বাঁয়ে (মালিক, ১৪ ডিসেম্বর ২০২৬) --}}
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h12M3 12h9M3 18h12M21 9l-3 3 3 3"/></svg>
+            @if ($managioLook !== null)
+                {{-- ⓘ Managio-র সব রূপে: Material-এর মতো তিন দাগ আর তীর — খোলা থাকলে ‹ (লুকাও), বন্ধ থাকলে › (খোলো)
+                     (মালিক, ১৪ ডিসেম্বর ২০২৬: "হাইড করা আর ওপেন করার আইকন, এইটা বসাও সব দিকে") --}}
+                <svg data-menu-toggle-arrow viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 6h12M3 12h9M3 18h12"/>
+                    <path x-show="! $store.sidebar.collapsed" d="M21 9l-3 3 3 3"/>
+                    <path x-show="$store.sidebar.collapsed" d="M18 9l3 3-3 3"/>
+                </svg>
             @else
             <x-ui.icon name="list" :size="22" />
             @endif
