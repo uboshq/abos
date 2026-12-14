@@ -97,11 +97,16 @@
             aria-label="{{ __('core.ui.all_modules') }}"
             title="{{ __('core.ui.all_modules') }} (Alt+M)">
         {{-- চারটা বর্গ — ⊞। ⓘ ৯ ফোঁটা Odoo-র চিহ্ন; এটা ABOS-এর নিজের, তাই আলাদা দেখতে হওয়াই ঠিক। --}}
+        {{-- ⭐ Managio-তে চার বর্গের বদলে Managio-র চার গোল বিন্দু (মালিক, ১৪ ডিসেম্বর ২০২৬) --}}
+        @if (config('abos.login_brand') === 'managio')
+            <img src="{{ asset('brand/managio/favicon.svg') }}?v=final-13dec" alt="" aria-hidden="true" class="block size-[35px]">
+        @else
         <span class="grid grid-cols-2 gap-[5px]" aria-hidden="true">
             @foreach ([1, 2, 3, 4] as $square)
                 <span class="block size-[15px] rounded-[4px]" style="background: var(--color-launcher-{{ $square }})"></span>
             @endforeach
         </span>
+        @endif
     </button>
 
     {{--

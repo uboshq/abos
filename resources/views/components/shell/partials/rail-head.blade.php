@@ -13,11 +13,15 @@
             class="relative flex h-10 w-full shrink-0 items-center justify-center
                    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand-500)">
         <span data-rail-launcher-tile class="grid size-10 place-items-center rounded-[10px]" aria-hidden="true">
+            @if (config('abos.login_brand') === 'managio')
+                <img src="{{ asset('brand/managio/favicon.svg') }}?v=final-13dec" alt="" class="block size-[26px]">
+            @else
             <span class="grid grid-cols-2 gap-[3px]">
                 @foreach ([1, 2, 3, 4] as $square)
                     <span class="block size-[11px] rounded-[3px]" style="background: var(--color-launcher-{{ $square }})"></span>
                 @endforeach
             </span>
+            @endif
         </span>
     </button>
 @endif

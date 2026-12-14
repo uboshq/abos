@@ -126,6 +126,15 @@
         {{-- ⓘ মেনু গুটালে ABOS-এর লেখাও লুকায় (মালিক, ১ নভেম্বর ২০২৬: "menubar hide korle abos top bare hide hobe") --}}
         {{-- ⭐ আইকনসহ জীবন্ত লোগো, ১০টা নড়াচড়া পালা করে (মালিক, ৬ নভেম্বর ২০২৬: "logo icon soho live jibonto 10 ti movement") —
              সাদা পাতে, কারণ চিহ্নটা সাদা জমিনের জন্য আঁকা ([[x-brand.live-logo]]) --}}
+        @if (config('abos.login_brand') === 'managio')
+        {{-- ⭐ Managio: সাদা পাত নেই, বিন্দুও নেই (সেগুলো ⊞-এর জায়গায়) — নীল বারে কেবল সাদা "MANAGIO", ☰ সহ নিচের মেনুর
+             চওড়াতেই শেষ হয় (মালিক, ১৪ ডিসেম্বর ২০২৬: "সাদা অংশটা ফালায় দেও, শুধু ম্যানেজিও নামটা লেখো … অতটুক পরিমাণেই") --}}
+        <a href="{{ route('dashboard') }}" data-shell-product data-managio-wordmark x-data x-show="! $store.sidebar.collapsed"
+           class="hidden h-[46px] shrink-0 items-center px-3 md:flex w-[calc(var(--spacing-sidebar)-48px)] xl:w-[calc(var(--spacing-sidebar-wide)-48px)]"
+           style="--topbar-control-h: 46px" title="Managio" aria-label="Managio">
+            <img src="{{ asset('brand/managio/managio-wordmark-white.png') }}?v=white-14dec" alt="" class="block h-auto max-h-[34px] w-full object-contain object-left">
+        </a>
+        @else
         <a href="{{ route('dashboard') }}" data-shell-product x-data x-show="! $store.sidebar.collapsed"
            class="hidden h-[46px] shrink-0 items-center overflow-hidden rounded-[12px] bg-(--color-logo-plate) px-4 md:flex" title="ABOS"
            style="--topbar-control-h: 46px"
@@ -135,6 +144,7 @@
                  পাত ৪৬px — ৫৬px বারের ভিতরে, উপরে-নিচে ৫px ফাঁক (মালিক, পরে একই দিনে: বারের কিনারায় লেগে ছিল) — চিহ্ন ৩৬px (১.২৮ গুণে ~৪৬px), পাত নিজের বাইরে কিছু আঁকে না --}}
             <x-brand.live-logo class="h-[36px] w-auto" />
         </a>
+        @endif
         <button type="button"
                 x-data
                 data-menu-toggle
