@@ -3628,6 +3628,6 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
 }
 /* ⓘ Managio · Liquid Glass: নাম+☰ বাক্স নিচের মেনুর কাচের বাক্সের সাথে সোজা — বাঁ ১৫px, চওড়া ২৬৩px (মাপা, ১৫ ডিসেম্বর ২০২৬) */
 @media (min-width: 768px) {
-    :root[data-ui='glass'] header[data-topbar] [data-shell-product][data-managio-wordmark] { margin-inline-start: -1px !important; width: 263px !important; min-width: 263px; padding: 0 56px 0 16px !important; }
+    :root[data-ui='glass'] header[data-topbar] [data-shell-product][data-managio-wordmark] { margin-inline-start: -13px !important; width: 263px !important; min-width: 263px; padding: 0 56px 0 16px !important; }
     :root[data-ui='glass'] header[data-topbar] [data-shell-product][data-managio-wordmark] img { max-width: 100%; height: auto; max-height: 30px; }
 }
