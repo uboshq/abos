@@ -181,6 +181,16 @@ final class PlatformCompanyController extends PlatformController
             'reason' => ['required', 'string', 'max:500'],
         ]);
 
+        // ⭐ legal hold থাকলে বন্ধ নয়; দুইজনের সই চালু থাকলে বন্ধ অপেক্ষায় যায় (১৬ ডিসেম্বর ২০২৬)
+        if ($data['to'] === 'closed' && $company->legal_hold_at !== null) {
+            return back()->withErrors(['to' => __('platform.hold.blocks_close')]);
+        }
+        if ($data['to'] === 'closed' && \App\Core\Platform\TwoPerson::on()) {
+            \App\Core\Platform\TwoPerson::ask('close', $company, [], $data['reason'], $request->user());
+
+            return back()->with('saved', __('platform.two.waiting'));
+        }
+
         $desk->move($company, $data['to'], $data['reason'], $request->user());
 
         return back()->with('saved', __('platform.status_saved'));

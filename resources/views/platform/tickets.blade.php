@@ -16,7 +16,8 @@
         @foreach ($tickets as $t)
             <tr><td class="{{ $td }}"><a class="font-medium text-(--color-link) hover:underline" href="{{ route('platform.tickets.show', $t) }}">{{ $t->number }}</a></td><td class="{{ $td }}">{{ $t->company?->name() }}</td><td class="{{ $td }}">{{ $t->subject }}<span class="block text-xs text-(--color-ink-muted)">{{ __('platform.ticket.categories.'.$t->category) }} · {{ $t->created_at->diffForHumans() }}</span></td>
                 <td @class([$td, 'font-semibold text-(--color-danger)' => in_array($t->priority, ['urgent', 'high'], true)])>{{ __('platform.ticket.priorities.'.$t->priority) }}</td><td class="{{ $td }}">{{ __('platform.ticket.statuses.'.$t->status) }}</td><td class="{{ $td }}">{{ $t->assignee?->name ?? '—' }}</td>
-                <td class="{{ $td }} text-xs">{{ $t->first_reply_at ? $t->created_at->diffForHumans($t->first_reply_at, true) : '—' }}</td></tr>
+                @php $slaH = (int) ($slaHours[$t->company_id] ?? 24); $missed = $t->first_reply_at ? $t->first_reply_at->gt($t->created_at->copy()->addHours($slaH)) : ($t->status !== 'closed' && now()->gt($t->created_at->copy()->addHours($slaH))); @endphp
+                <td @class([$td, 'text-xs', 'font-semibold text-(--color-danger)' => $missed])>{{ $t->first_reply_at ? $t->created_at->diffForHumans($t->first_reply_at, true) : '—' }}@if ($missed)<span class="block">{{ __('platform.sla.breach') }} ({{ $slaH }}h)</span>@endif</td></tr>
         @endforeach
         </tbody></table></div><x-ui.pager :rows="$tickets" />@endif
     </section>

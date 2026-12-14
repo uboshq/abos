@@ -5,6 +5,8 @@
     $groups = [
         'billing' => ['due_days', 'remind_before_days', 'remind_after_days'],
         'dunning' => ['warn_after_days', 'suspend_after_days', 'auto_suspend'],
+        'safety' => ['two_person'],
+        'safety' => ['two_person'],
         'seller' => ['seller_name', 'seller_address', 'seller_bin', 'seller_phone', 'seller_email', 'pay_instructions'],
         'voice' => ['voice_provider', 'voice_http_url', 'voice_sender'],
     ];

@@ -55,6 +55,11 @@ final class PlatformSuperAdminController extends PlatformController
         ]);
 
         $to = User::query()->whereHas('companies', fn ($q) => $q->whereKey($company->id))->findOrFail((int) $data['user_id']);
+        if (\App\Core\Platform\TwoPerson::on()) {
+            \App\Core\Platform\TwoPerson::ask('super_admin', $company, ['user_id' => $to->id], $data['reason'], $request->user());
+
+            return back()->with('saved', __('platform.two.waiting'));
+        }
         $from = $this->ownership->activeOwnersIn($company->id)->first();
         abort_if($from === null, 422, __('platform.sa.no_owner'));
 

@@ -22,6 +22,7 @@ final class PlatformSetting extends Model
         'warn_after_days' => ['15', 'int'],
         'suspend_after_days' => ['30', 'int'],
         'auto_suspend' => ['0', 'select:0,1'],
+        'two_person' => ['0', 'select:0,1'],
         'seller_name' => ['', 'text'],
         'seller_address' => ['', 'text'],
         'seller_bin' => ['', 'text'],

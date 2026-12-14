@@ -27,6 +27,9 @@ final class PlatformTicketController extends PlatformController
         return $this->page('tickets', [
             'tickets' => $q->paginate(PerPage::of())->withQueryString(),
             'openCount' => PlatformTicket::query()->whereIn('status', ['open', 'waiting'])->count(),
+            // ⭐ SLA — চালু চুক্তির "কত ঘণ্টায় প্রথম উত্তর"; না থাকলে ২৪ ঘণ্টা
+            'slaHours' => \Illuminate\Support\Facades\DB::table('platform_contracts')->where('starts_on', '<=', today())
+                ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', today()))->orderBy('starts_on')->pluck('response_hours', 'company_id'),
         ]);
     }
 

@@ -10,6 +10,8 @@
         ['platform.announcements.index', __('platform.ann.title')],
         ['platform.plan.index', __('platform.plans')],
         ['platform.coupons.index', __('platform.coupon.title')],
+        ['platform.features.index', __('platform.feat.title')],
+        ['platform.approvals.index', __('platform.two.title')],
         ['platform.catalog.index', __('platform.catalog')],
         ['platform.staff.index', __('platform.staff')],
         ['platform.activity.index', __('platform.activity.title')],

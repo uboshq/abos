@@ -204,6 +204,8 @@
             @endcan
         </section>
 
+        @include('platform._company-controls')
+
         <section class="{{ $card }}" data-platform-history>
             <h2 class="mb-3 font-semibold">{{ __('platform.history') }}</h2>
             @if ($events->isEmpty())

@@ -18,6 +18,11 @@ final class PlatformExportController extends PlatformController
     {
         $this->authorizePlatform('lifecycle');
         $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
+        if (\App\Core\Platform\TwoPerson::on()) {
+            \App\Core\Platform\TwoPerson::ask('export', $company, [], $data['reason'], $request->user());
+
+            return redirect()->to(route('platform.company.show', $company).'#exit')->with('saved', __('platform.two.waiting'));
+        }
         $made = $export->run($company);
         PlatformEvent::write($request->user(), $company->id, 'export', 'full', null, $made['file'].' · '.$made['tables'].' tables · '.$made['rows'].' rows', $data['reason']);
 

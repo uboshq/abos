@@ -52,6 +52,8 @@ return [
         'settings' => [
             ['label' => 'platform.plans', 'icon' => 'card', 'route' => 'platform.plan.index', 'permission' => 'platform.view'],
             ['label' => 'platform.staff', 'icon' => 'people', 'route' => 'platform.staff.index', 'permission' => 'platform.staff'],
+            ['label' => 'platform.feat.title', 'icon' => 'grid', 'route' => 'platform.features.index', 'permission' => 'platform.view'],
+            ['label' => 'platform.two.title', 'icon' => 'people', 'route' => 'platform.approvals.index', 'permission' => 'platform.view'],
             ['label' => 'platform.coupon.title', 'icon' => 'card', 'route' => 'platform.coupons.index', 'permission' => 'platform.view'],
             ['label' => 'platform.legal.title', 'icon' => 'book', 'route' => 'platform.legal.index', 'permission' => 'platform.view'],
             ['label' => 'platform.settings.title', 'icon' => 'edit', 'route' => 'platform.settings.edit', 'permission' => 'platform.plans'],

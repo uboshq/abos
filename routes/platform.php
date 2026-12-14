@@ -74,6 +74,17 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::post('/coupons/{coupon}/toggle', [\App\Http\Controllers\Platform\PlatformCouponController::class, 'toggle'])->whereNumber('coupon')->name('coupons.toggle');
         Route::post('/companies/{company}/coupon', [\App\Http\Controllers\Platform\PlatformCouponController::class, 'apply'])->whereNumber('company')->middleware('throttle:10,1')->name('coupons.apply');
         Route::get('/reports', \App\Http\Controllers\Platform\PlatformReportController::class)->name('reports');
+        Route::get('/features', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'features'])->name('features.index');
+        Route::post('/features', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'featureStore'])->name('features.store');
+        Route::post('/features/{feature}/default', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'featureDefault'])->whereNumber('feature')->name('features.default');
+        Route::post('/companies/{company}/features', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'featureForCompany'])->whereNumber('company')->name('features.company');
+        Route::get('/approvals', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'approvals'])->name('approvals.index');
+        Route::post('/approvals/{action}', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'decide'])->whereNumber('action')->name('approvals.decide');
+        Route::post('/companies/{company}/legal-hold', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'hold'])->whereNumber('company')->name('hold');
+        Route::post('/companies/{company}/domains', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'domainStore'])->whereNumber('company')->name('domains.store');
+        Route::post('/companies/{company}/domains/{domain}/verify', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'domainVerify'])->whereNumber(['company', 'domain'])->middleware('throttle:10,1')->name('domains.verify');
+        Route::post('/companies/{company}/domains/{domain}/remove', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'domainRemove'])->whereNumber(['company', 'domain'])->name('domains.remove');
+        Route::post('/companies/{company}/contracts', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'contractStore'])->whereNumber('company')->name('contracts.store');
         Route::get('/activity', [\App\Http\Controllers\Platform\PlatformActivityController::class, 'index'])->name('activity.index');
         Route::post('/plans', [PlatformPlanController::class, 'store'])->name('plan.store');
         Route::put('/plans/{plan}/modules', [PlatformPlanController::class, 'modules'])->whereNumber('plan')->name('plan.modules');
