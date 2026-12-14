@@ -3592,3 +3592,9 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
     :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-product] { order: -2 !important; margin-inline-start: -4px !important; padding-inline-start: 0 !important; }
     :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-toggle] { order: -1 !important; }
 }
+/* ⓘ UBOS স্মার্ট: ⊞ নামের উচ্চতার সমান (৩০px), নাম আরও বাঁয়ে (মালিক, ১৪ ডিসেম্বর ২০২৬) */
+@media (min-width: 768px) {
+    :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] { padding-inline: 2px 0 !important; }
+    :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] [data-univer-waffle] { width: 30px; height: 30px; }
+    :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-product] { margin-inline-start: -10px !important; }
+}
