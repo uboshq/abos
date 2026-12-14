@@ -3621,3 +3621,8 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
 /* ⛔ Material ও Liquid Glass-এ ⊞-এর ঘর পুরো লুকানো ছিল, তাই তালিকার পাতাও লুকাত — ডানের ৯ ফোঁটা চাপলে কিছুই খুলত না (মালিক, ১৫ ডিসেম্বর ২০২৬)। ঘর contents, কেবল বারের পুরোনো বোতাম লুকায়। */
 :root:is([data-ui='material'], [data-ui='glass']) header[data-topbar]:has([data-m3-module-launcher]) [data-menu-cell] { display: contents !important; }
 :root:is([data-ui='material'], [data-ui='glass']) header[data-topbar]:has([data-m3-module-launcher]) [data-module-launcher] { display: none !important; }
+/* ⓘ Univer ও UBOS স্মার্ট: খোঁজার ঘর অর্ধেক (~৪৪০/৪৬০ → ২২০/২৩০px) (মালিক, ১৫ ডিসেম্বর ২০২৬: "জাস্ট অর্ধেক করো") */
+@media (min-width: 768px) {
+    :root[data-ui='blue'] header[data-topbar] [data-shell-search] { flex: 0 1 220px !important; width: 220px !important; max-width: 220px !important; min-width: 0 !important; }
+    :root[data-ui='rose'] header[data-topbar] [data-shell-search] { flex: 0 1 230px !important; width: 230px !important; max-width: 230px !important; min-width: 0 !important; }
+}
