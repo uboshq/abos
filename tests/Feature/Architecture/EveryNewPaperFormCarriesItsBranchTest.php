@@ -34,6 +34,7 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
      */
     private const EXCLUDED = [
         'platform.staff.roles.save' => 'the Platform Admin names a platform staff role and ticks its abilities; platform-wide, no company paper, no money, no branch (owner, 14 Dec 2026)',
+        'sales.pos.card_charge.start' => 'tells the card machine the amount: one CardCharge row (sent → approved/declined), behind can:sales.pos and throttle 30/min; no paper and no money until the counter sale claims it inside checkout, which is the guarded door (claimed: TheCardMachineIsToldTheAmountTest)',
         'mail.accounts.add' => 'adds a mailbox (company or approved personal); no paper, no money, no branch — mail is per person and company',
         'mail.parties' => 'reads which senders are customers/suppliers for the list tags; changes nothing',
         'mail.signature.update' => 'the person\'s own mail signature and photo; no paper, no money, no branch',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Middleware\RefuseModulesOffOnThePhone;
 use App\Http\Middleware\ResolveCompanyContext;
+use App\Modules\Sales\Http\Controllers\CardTerminalCallbackController;
 use App\Modules\Sales\Http\Controllers\DepositRequestController;
 use App\Modules\Sales\Http\Controllers\OrderStandingController;
 use App\Modules\Sales\Http\Controllers\QrScanController;
@@ -145,4 +146,16 @@ Route::prefix('v1/sales')
         Route::post('/quotations/{id}/accept', [\App\Modules\Sales\Http\Controllers\SalesQuotationApiController::class, 'accept'])->whereUuid('id')->name('quotation.accept');
         Route::post('/quotations/{id}/reject', [\App\Modules\Sales\Http\Controllers\SalesQuotationApiController::class, 'reject'])->whereUuid('id')->middleware(\App\Http\Middleware\RemembersAPhoneWrite::class)->name('quotation.reject');
         Route::post('/quotations/{id}/convert', [\App\Modules\Sales\Http\Controllers\SalesQuotationApiController::class, 'convert'])->whereUuid('id')->name('quotation.convert');
+    });
+
+/*
+ * ⭐ কার্ড মেশিনের দরজা — লগইন নেই, পাহারা মেশিনের চাবির সইয়ে (মালিক, ১২ ডিসেম্বর ২০২৬; [[CardChargeService]])।
+ * ⓘ `/api/v1/card-terminals/{কোম্পানির public_id}/{মেশিনের public_id}/next|result`
+ */
+Route::prefix('v1/card-terminals/{company}/{terminal}')
+    ->middleware('throttle:120,1')
+    ->whereUuid(['company', 'terminal'])
+    ->group(function (): void {
+        Route::get('/next', [CardTerminalCallbackController::class, 'next'])->name('api.card-terminals.next');
+        Route::post('/result', [CardTerminalCallbackController::class, 'report'])->name('api.card-terminals.result');
     });

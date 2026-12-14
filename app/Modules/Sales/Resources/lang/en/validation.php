@@ -11,6 +11,10 @@ return [
     'group_takes_no_money' => '":name" is a head, not an account — money posted there shows up in no balance. Pick one of the accounts under it.',
     'no_cash_counter' => 'There is no cash counter yet. Open one first — without it there is no way to say whose custody the money went into.',
     'unknown_payment_method' => 'That payment method was not found, or it has been switched off.',
+    // How the money came (owner, 12 December 2026)
+    'unknown_transfer_mode' => 'How the money came: that way was not found, or it is turned off.',
+    'transfer_mode_not_for_cash' => 'Cash has no way of coming: "how it came" is only for bank or MFS money.',
+    'transfer_mode_not_for_kind' => 'Money does not come to :method by «:mode». Pick a way this account takes.',
     'reference_required' => 'Money taken through :method needs its transaction number — without it there is no way to reconcile against the statement later.',
     'free_over_allowance' => 'At most :allowed free can go on this line — no more than the supplier gave.',
 

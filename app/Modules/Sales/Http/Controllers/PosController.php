@@ -9,6 +9,7 @@ use App\Core\Engines\Print\PaperSize;
 use App\Core\Services\AllBranchesView;
 use App\Core\Services\MenuBuilder;
 use App\Core\Services\SettingsService;
+use App\Core\Support\BanglaQr;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\CounterMode;
 use App\Core\Support\DocumentStatus;
@@ -47,6 +48,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 /**
  * কাউন্টারের পর্দা।
@@ -448,6 +450,11 @@ class PosController extends Controller implements HasMiddleware
                 Rule::exists('mdm_payment_methods', 'id')->where('company_id', $companyId)],
             'payments.*.amount' => ['nullable', 'numeric', 'min:0'],
             'payments.*.reference' => ['nullable', 'string', 'max:100'],
+            // ⭐ কীভাবে এল — পে-বিল, বাংলা QR, ব্যাংক ট্রান্সফার (মালিক, ১২ ডিসেম্বর ২০২৬); ধরন আর নগদের পাহারা সেবায়
+            // ⓘ কেবল সারিতে — দরজা উপরের payment_method_id নেয় না (পর্দা এক উপায়েও এক সারি পাঠায়), তাই উপরের পথও নয়
+            'payments.*.transfer_mode_id' => ['nullable', 'integer'],
+            // ⭐ কার্ড মেশিনের অনুমোদিত চার্জ (ECR) — এই ভাগের ([[CardChargeService::claim()]])
+            'payments.*.card_charge_id' => ['nullable', 'integer'],
             // ⭐ কার্ডে কিস্তি (EMI) — প্ল্যান এই কোম্পানির; পদ্ধতি, ব্যাংক আর ন্যূনতম সেবার পাহারা ([[CounterEmiService::planFor()]])
             'payments.*.emi_plan_id' => ['nullable', 'integer',
                 Rule::exists('mdm_emi_plans', 'id')->where('company_id', $companyId)],
@@ -863,6 +870,39 @@ class PosController extends Controller implements HasMiddleware
         }
 
         return response()->json($found);
+    }
+
+    /**
+     * ⭐ এই বিলের বাংলা QR (ধাপ খ) — পদ্ধতিতে রাখা ব্যাংকের স্থির QR-এ অঙ্ক আর বিল নম্বর বসিয়ে; গ্রাহক স্ক্যান করলে অঙ্ক
+     *   আর বিল নম্বর নিজেই বসে থাকে, হাতে টাইপ করতে হয় না।
+     *
+     * ⓘ কিছু লেখে না, তাই GET। টাকা নেওয়া হয় পরে, আগের মতো — পদ্ধতি + reference (ব্যাংকের লেনদেন নম্বর) দিয়ে।
+     */
+    public function billQr(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'payment_method_id' => ['required', 'integer'],
+            'amount' => ['required', 'string', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
+            'bill_no' => ['required', 'string', 'max:25'],
+        ]);
+
+        $method = PaymentMethod::query()->active()->find((int) $data['payment_method_id']);
+
+        if ($method === null) {
+            return response()->json(['message' => __('sales::bangla_qr.unknown_method')], 422);
+        }
+
+        try {
+            $payload = $method->billQr($data['amount'], $data['bill_no']);
+        } catch (InvalidArgumentException $e) {
+            return response()->json(['message' => __('sales::'.$e->getMessage())], 422);
+        }
+
+        return response()->json([
+            'payload' => $payload,
+            'amount' => BanglaQr::amountOf($payload),
+            'bill_no' => BanglaQr::billNoOf($payload),
+        ]);
     }
 
     public function lookup(Request $request, PackBarcode $barcodes): JsonResponse

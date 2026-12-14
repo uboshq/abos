@@ -17,14 +17,22 @@ use App\Modules\Accounts\Services\MoneyAccountRule;
 use App\Modules\Accounts\Services\StandardChart;
 use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Customer\Models\Customer;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\SerialIdentifier;
+use App\Modules\Inventory\Models\SerialNumber;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\ProductVariants;
+use App\Modules\Inventory\Services\SerialNumberService;
 use App\Modules\MasterData\Models\EmiPlan;
 use App\Modules\MasterData\Models\PaymentMethod;
+use App\Modules\MasterData\Models\TransferMode;
 use App\Modules\MasterData\Services\MethodFitsAccount;
 use App\Modules\Sales\Metrics\SalesMetrics;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Models\SalesInvoiceLine;
 use App\Modules\Sales\Models\SalesReturn;
 use App\Modules\Sales\Models\SalesReturnLine;
+use App\Modules\Sales\Models\TradeIn;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -191,7 +199,7 @@ final class PosService
         $customer = $this->resolveCustomer($data['customer_id'] ?? null);
 
         // ⛔ রঙ-আছে মূল মডেল বিলে নয় — রঙটা বাছতে হয় (১২ ডিসেম্বর ২০২৬); IMEI-র প্রশ্নের আগে, কারণ মডেলের পিসই নেই
-        app(\App\Modules\Inventory\Services\ProductVariants::class)->refuseModels($lines);
+        app(ProductVariants::class)->refuseModels($lines);
 
         // ⛔ নম্বর-রাখা পণ্যে প্রতিটা পিসের নম্বর — খসড়া বসার আগেই (১১ ডিসেম্বর ২০২৬)
         $this->assertSerialsCover($lines);
@@ -406,7 +414,7 @@ final class PosService
      */
     private function assertSerialsCover(array $lines): void
     {
-        $tracked = \App\Modules\Inventory\Models\Product::query()
+        $tracked = Product::query()
             ->whereIn('id', array_map(fn (array $l) => (int) ($l['product_id'] ?? 0), $lines))
             ->where('track_serial', true)
             ->get()->keyBy('id');
@@ -417,7 +425,7 @@ final class PosService
 
             if ($product === null) {
                 if ($serials !== []) {
-                    throw ValidationException::withMessages(["lines.{$i}.serials" => __('sales::validation.serials_not_tracked', ['product' => \App\Modules\Inventory\Models\Product::query()->find((int) ($line['product_id'] ?? 0))?->name() ?? ''])]);
+                    throw ValidationException::withMessages(["lines.{$i}.serials" => __('sales::validation.serials_not_tracked', ['product' => Product::query()->find((int) ($line['product_id'] ?? 0))?->name() ?? ''])]);
                 }
 
                 continue;
@@ -443,7 +451,7 @@ final class PosService
      */
     private function issueSerials(SalesInvoice $invoice, array $lines, ?Customer $customer): void
     {
-        $serials = app(\App\Modules\Inventory\Services\SerialNumberService::class);
+        $serials = app(SerialNumberService::class);
 
         foreach ($lines as $line) {
             $numbers = array_values(array_filter(array_map(fn ($s) => trim((string) $s), (array) ($line['serials'] ?? [])), fn ($s) => $s !== ''));
@@ -480,9 +488,9 @@ final class PosService
         $prices = [];
 
         foreach ($numbers as $no) {
-            $piece = \App\Modules\Inventory\Models\SerialNumber::query()->numbered($no)->first();
+            $piece = SerialNumber::query()->numbered($no)->first();
 
-            if ($piece !== null && $piece->item_condition === \App\Modules\Inventory\Models\SerialNumber::USED && $piece->sale_price !== null) {
+            if ($piece !== null && $piece->item_condition === SerialNumber::USED && $piece->sale_price !== null) {
                 $prices[(string) $piece->sale_price] = $no;
             }
         }
@@ -500,7 +508,7 @@ final class PosService
 
         if (! is_numeric($rate) || bccomp($rate, $price, 2) !== 0) {
             throw ValidationException::withMessages(['lines' => __('sales::validation.used_piece_price', [
-                'no' => $prices[$price], 'price' => \App\Core\Support\Money::format($price),
+                'no' => $prices[$price], 'price' => Money::format($price),
             ])]);
         }
     }
@@ -524,8 +532,8 @@ final class PosService
             return;
         }
 
-        $audit = app(\App\Core\Engines\Audit\AuditEngine::class);
-        $names = \App\Modules\Inventory\Models\Product::query()
+        $audit = app(AuditEngine::class);
+        $names = Product::query()
             ->whereIn('id', array_map(fn ($r) => (int) ($r['product_id'] ?? 0), $swaps))
             ->get()->keyBy('id');
         $numbers = fn ($list) => implode(', ', array_values(array_filter(array_map(fn ($s) => trim((string) $s), (array) $list), fn ($s) => $s !== '')));
@@ -534,13 +542,13 @@ final class PosService
         $sold = [];
         foreach ($lines as $line) {
             foreach ((array) ($line['serials'] ?? []) as $s) {
-                $sold[] = \App\Modules\Inventory\Models\SerialIdentifier::normalise((string) $s);
+                $sold[] = SerialIdentifier::normalise((string) $s);
             }
         }
 
         foreach ($swaps as $i => $row) {
             $product = $names->get((int) ($row['product_id'] ?? 0));
-            $to = array_map(fn ($s) => \App\Modules\Inventory\Models\SerialIdentifier::normalise((string) $s), (array) ($row['to'] ?? []));
+            $to = array_map(fn ($s) => SerialIdentifier::normalise((string) $s), (array) ($row['to'] ?? []));
 
             if ($product === null || ! $onBill->has($product->id) || array_diff($to, $sold) !== []) {
                 throw ValidationException::withMessages(["piece_swaps.{$i}.to" => __('sales::validation.swap_not_on_bill')]);
@@ -688,6 +696,29 @@ final class PosService
              * ⓘ সই বা দ্বিতীয় হাত নেই: কাউন্টারের বিক্রিটাই অনুমোদন — সেবার নিজের পোস্ট (`byHand` নয়)। খাতের নিয়ম, টিলের
              * নিয়ম, রেফারেন্সের পাহারা আগের মতোই খাটে ([[VoucherService::post()]])।
              */
+            /*
+             * ⭐ কার্ড মেশিন (ECR, মালিক ১২ ডিসেম্বর ২০২৬: "সবভাবেই") — যে হিসাবে মেশিন বাঁধা, সেখানে "কার্ড মেশিনে এল" টাকা কেবল
+             *   মেশিনের অনুমোদিত চার্জে, ঠিক এই ভাগের অঙ্কে; রেফারেন্স = মেশিনের অনুমোদন নম্বর ([[CardChargeService::claim()]])।
+             * ⛔ চার্জ ছাড়া নয় — "কার্ড না গেলে বিল পাকা হয় না" (নমুনা পর্দা ১০)।
+             */
+            $cards = app(CardChargeService::class);
+            $charge = null;
+
+            $card = $cards->cardModeId();
+
+            if (filled($part['charge']) || ($part['mode'] !== null && $part['mode'] === $card && $cards->requiresCharge($method))) {
+                if (! filled($part['charge'])) {
+                    throw ValidationException::withMessages(['payments' => __('sales::card_machine.charge_required', [
+                        'method' => $method?->name() ?? '',
+                    ])]);
+                }
+
+                $charge = $cards->claim($part['charge'], $method, $part['amount']);
+                $part['reference'] = $charge->approval_code;
+                // ⓘ মেশিনের চার্জ মানেই কার্ডে এল — পর্দা অন্য পথ বললেও
+                $part['mode'] = $card;
+            }
+
             // ⓘ নম্বরের প্রশ্ন আগে, খাতের পরে — আগের আদায়ের পথের একই ক্রম (কোন ঘরে ত্রুটি আগে দেখায়)
             $reference = $this->reference($method, $part['reference']);
 
@@ -704,8 +735,13 @@ final class PosService
                 $method,
                 $reference,
                 $trxDate,
+                $part['mode'],
                 $plan !== null ? $this->emi->narrationOf($plan) : null,
             ));
+
+            if ($charge !== null) {
+                $cards->spend($charge, (int) $receipt->id);
+            }
 
             /*
              * ⭐ কার্ডে কিস্তি — রসিদ পুরো অঙ্কে (উপরে), চার্জ আলাদা খরচ ভাউচারে, একই লেনদেনে ([[CounterEmiService::record()]]):
@@ -760,6 +796,7 @@ final class PosService
         ?PaymentMethod $method,
         ?string $reference,
         string $trxDate,
+        ?int $transferModeId = null,
         ?string $more = null,
     ): Voucher {
         // ⛔ খাত কোড ধরে, মানে ধরেই — না পেলে থামা ([[StandardChart::accountFor()]])
@@ -777,6 +814,8 @@ final class PosService
                 'party_id' => $customer->id,
                 'instrument' => $this->instrumentOf($method, $moneyAccount),
                 'instrument_no' => $reference,
+                // ⭐ কীভাবে এল — পে-বিল, বাংলা QR, ব্যাংক ট্রান্সফার (মালিক, ১২ ডিসেম্বর ২০২৬; [[transferMode()]])
+                'transfer_mode_id' => $transferModeId,
                 'narration' => $narration,
                 'against_type' => SalesInvoice::drillSourceType(),
                 'against_id' => $invoice->id,
@@ -934,10 +973,10 @@ final class PosService
      *
      * @param  array<string, mixed>  $data
      */
-    public function buyBack(array $data): \App\Modules\Sales\Models\TradeIn
+    public function buyBack(array $data): TradeIn
     {
         $seller = $this->resolveCustomer($data['customer_id'] ?? null);
-        $warehouseId = (int) ($data['warehouse_id'] ?? 0) ?: (int) \App\Modules\Inventory\Models\Warehouse::query()->where('is_default', true)->value('id');
+        $warehouseId = (int) ($data['warehouse_id'] ?? 0) ?: (int) Warehouse::query()->where('is_default', true)->value('id');
 
         return app(TradeInService::class)->buyBack(
             (array) ($data['trade_in'] ?? []),
@@ -1042,17 +1081,21 @@ final class PosService
      * দেওয়ার কিছু নেই।
      *
      * @param  array<string, mixed>  $data
-     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, emi: ?EmiPlan}>
+     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed, emi: ?EmiPlan}>
      */
     private function split(array $data, string $applied): array
     {
         $payments = $data['payments'] ?? null;
 
         if (! is_array($payments) || $payments === []) {
+            $method = $this->paymentMethod($data['payment_method_id'] ?? null);
+
             return [[
-                'method' => $this->paymentMethod($data['payment_method_id'] ?? null),
+                'method' => $method,
                 'amount' => $applied,
                 'reference' => $data['reference'] ?? null,
+                'mode' => $this->transferMode($data['transfer_mode_id'] ?? null, $method, 'transfer_mode_id'),
+                'charge' => $data['card_charge_id'] ?? null,
                 'emi' => null,
             ]];
         }
@@ -1075,6 +1118,8 @@ final class PosService
                 'method' => $method,
                 'amount' => $amount,
                 'reference' => $payment['reference'] ?? null,
+                'mode' => $this->transferMode($payment['transfer_mode_id'] ?? null, $method, 'payments'),
+                'charge' => $payment['card_charge_id'] ?? null,
                 // ⓘ কার্ডে কিস্তি — যাচাই আগেই হয়েছে ([[assertEmiParts()]]); এখানে আবার, কারণ এখান থেকেই খাতায় যায়
                 'emi' => $this->emi->planFor($method, $payment['emi_plan_id'] ?? null, $amount),
             ];
@@ -1116,8 +1161,8 @@ final class PosService
     /**
      * ফেরতটা নগদের ভাগ থেকে কেটে নেওয়া।
      *
-     * @param  list<array{method: ?PaymentMethod, amount: string, reference: ?string, emi: ?EmiPlan}>  $parts
-     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, emi: ?EmiPlan}>
+     * @param  list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed, emi: ?EmiPlan}>  $parts
+     * @return list<array{method: ?PaymentMethod, amount: string, reference: ?string, mode: ?int, charge: mixed, emi: ?EmiPlan}>
      */
     private function takeChangeFromCash(array $parts, string $change): array
     {
@@ -1275,6 +1320,40 @@ final class PosService
      * নিষ্ক্রিয় উপায় বাছা যায় না: কেউ "কার্ড" বন্ধ করে দিলে সেটা আর
      * নতুন বিক্রয়ে আসা উচিত নয়, অথচ পুরনো বিক্রয়গুলোয় থেকে যায়।
      */
+    /**
+     * ⭐ টাকা কীভাবে এল — পে-বিল/সরাসরি, বাংলা QR, না ব্যাংক ট্রান্সফার (মালিক, ১২ ডিসেম্বর ২০২৬: "প্রত্যেকটা অ্যাকাউন্টে এই
+     *   দুইটা জিনিস দিলেই তো হয়ে যায়")। হিসাব একবারই (পদ্ধতি), পথটা কেবল টাকার সাথে লেখা।
+     *
+     * ⛔ নগদে কোনো পথ নেই — ড্রয়ারের টাকা "বাংলা QR-এ এল" লেখা থাকলে দিনশেষের মেলানো ভুল বলত।
+     * ⛔ পথের ধরন বাঁধা থাকলে (`applies_to`) হিসাবের ধরনের সাথে মিলতে হবে — ব্যাংকের হিসাবে "পে-বিল" নেই, বিকাশে "RTGS" নেই।
+     * ⓘ না বলা = জানা নেই (null), আগের মতো।
+     */
+    private function transferMode(mixed $id, ?PaymentMethod $method, string $field): ?int
+    {
+        if (! filled($id)) {
+            return null;
+        }
+
+        $mode = TransferMode::query()->active()->find((int) $id);
+
+        if ($mode === null) {
+            throw ValidationException::withMessages([$field => __('sales::validation.unknown_transfer_mode')]);
+        }
+
+        if ($method === null || $method->isCashKind()) {
+            throw ValidationException::withMessages([$field => __('sales::validation.transfer_mode_not_for_cash')]);
+        }
+
+        if (filled($mode->applies_to) && $mode->applies_to !== $method->kind) {
+            throw ValidationException::withMessages([$field => __('sales::validation.transfer_mode_not_for_kind', [
+                'mode' => $mode->name(),
+                'method' => $method->name(),
+            ])]);
+        }
+
+        return (int) $mode->id;
+    }
+
     private function paymentMethod(mixed $id): ?PaymentMethod
     {
         if (blank($id)) {
