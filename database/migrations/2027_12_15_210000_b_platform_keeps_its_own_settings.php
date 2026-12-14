@@ -43,7 +43,7 @@ return new class extends Migration
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->string('ip', 45)->nullable();
             $table->timestamp('accepted_at');
-            $table->unique(['platform_document_id', 'company_id']);
+            $table->unique(['platform_document_id', 'company_id'], 'pda_doc_company_unique');
         });
 
         Schema::table('platform_invoices', function (Blueprint $table) {
