@@ -3598,3 +3598,6 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
     :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] [data-univer-waffle] { width: 30px; height: 30px; }
     :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-product] { margin-inline-start: -10px !important; }
 }
+/* ⓘ Managio · UBOS স্মার্ট: মেনুর মাথার মডিউল (আইকন + নাম) বাঁয়ে, উপরের ⊞-এর সাথে এক সোজা লাইনে (মালিক, ১৪ ডিসেম্বর ২০২৬) */
+:root[data-ui='rose']:has([data-managio-wordmark]) [data-site-map].menu-panel { padding-left: 4px !important; }
+:root[data-ui='rose']:has([data-managio-wordmark]) [data-site-map] .module-head { padding-left: 2px !important; }
