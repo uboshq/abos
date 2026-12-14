@@ -3424,3 +3424,54 @@ header[data-topbar]:focus-within {
     min-width: calc(24px / var(--fit-z, 1));
     min-height: calc(24px / var(--fit-z, 1));
 }
+
+/*
+ * ⛔ লম্বা বাছাইয়ে খোঁজার তালিকা — JS ([[select-search.js]]) rose, navy আর blue তিন রূপেই চলে, কিন্তু গড়নটা কেবল rose-এর ফাইলে ছিল।
+ *   Navy-তে (Adi লাইভ) তাই তালিকাটা পাতার একেবারে নিচে স্বচ্ছ হয়ে বসত, পর্দায় কিছু দেখা যেত না, পাতা কেবল নড়ত — মালিক, ১৪ ডিসেম্বর
+ *   ২০২৬: "মাস শুরুর দিন … ক্লিক করলেই ঝাঁকুনি দেয়, কিন্তু কোনো কিছু ওপেন হয় না"।
+ */
+.select-search {
+    position: fixed;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    padding: 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-surface-card);
+    box-shadow: var(--shadow-overlay);
+}
+
+.select-search input {
+    height: 36px;
+    margin-bottom: 6px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-surface-app);
+    color: var(--color-ink);
+}
+
+.select-search [role='listbox'] {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.select-search-row {
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.select-search-row:hover,
+.select-search-row[aria-selected='true'] {
+    background: var(--color-surface-selected);
+    color: var(--color-ink);
+}
+
+.select-search-none {
+    padding: 10px;
+    color: var(--color-ink-muted);
+    font-size: 13px;
+}

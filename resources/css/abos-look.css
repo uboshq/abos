@@ -1070,52 +1070,7 @@
     :root[data-ui='rose'] td[data-pick-col] { text-align: start; }
 }
 
-/* লম্বা বাছাইয়ে খোঁজা ([[select-search.js]]; অডিট, ২৫ নভেম্বর ২০২৬) */
-.select-search {
-    position: fixed;
-    z-index: 90;
-    display: flex;
-    flex-direction: column;
-    padding: 6px;
-    border: 1px solid var(--color-border);
-    border-radius: 12px;
-    background: var(--color-surface-card);
-    box-shadow: var(--shadow-overlay);
-}
-
-.select-search input {
-    height: 36px;
-    margin-bottom: 6px;
-    padding: 0 10px;
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-    background: var(--color-surface-app);
-    color: var(--color-ink);
-}
-
-.select-search [role='listbox'] {
-    min-height: 0;
-    overflow-y: auto;
-}
-
-.select-search-row {
-    padding: 7px 10px;
-    border-radius: 8px;
-    font-size: 13px;
-    cursor: pointer;
-}
-
-.select-search-row:hover,
-.select-search-row[aria-selected='true'] {
-    background: var(--color-surface-selected);
-    color: var(--color-ink);
-}
-
-.select-search-none {
-    padding: 10px;
-    color: var(--color-ink-muted);
-    font-size: 13px;
-}
+/* লম্বা বাছাইয়ে খোঁজার গড়ন এখন [[app.css]]-এ — rose, navy, blue তিন রূপেই লাগে (১৪ ডিসেম্বর ২০২৬) */
 
 /* ⭐ সারির কাজ ⋯-এ গোটানো ([[fold-row-acts.js]]; মালিকের অডিট, ২৫ নভেম্বর ২০২৬) */
 [data-folded-acts-button] {

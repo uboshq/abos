@@ -18,7 +18,7 @@
     "name": "preload-helper"
   },
   "resources/css/abos-look.css": {
-    "file": "assets/abos-look-Bvk8n7ZX.css",
+    "file": "assets/abos-look-DKoJRoRH.css",
     "name": "abos-look",
     "names": [
       "abos-look.css"
@@ -27,7 +27,7 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-BpRWL5PP.css",
+    "file": "assets/app-B1sMEdlC.css",
     "name": "app",
     "names": [
       "app.css"
