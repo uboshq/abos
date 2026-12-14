@@ -285,8 +285,8 @@ class TheOtherNineLooksWereNotTouchedTest extends TestCase
         $this->assertSame('rose', Ui::DEFAULT, '⛔ নতুন "ABOS" ডিফল্ট নয় — মালিকের ১৯ নভেম্বরের সিদ্ধান্ত।');
         // ⓘ ক্রম মালিকের ৬ ডিসেম্বর ২০২৬ রাতের তালিকায় (৩ ডিসেম্বরেরটা বদলে) — ABOS, ABOS Smart, Material, Liquid Glass, Dynamic,
         //   (F&O — এলে), Tiles, Suite, Odoo, ABOS Blue, Redwood, Salesforce, Linear, Classic
-        $this->assertSame(['navy', 'rose', 'material', 'glass', 'dynamic', 'fno', 'tiles', 'suite', 'apps', 'blue', 'redwood', 'salesforce', 'linear', 'classic'], Ui::APPEARANCE_ORDER, '⛔ চেহারার পাতার ক্রম মালিকের ৬ ডিসেম্বরের তালিকা নয়।');
-        $this->assertSame(['navy', 'rose', 'material', 'glass', 'dynamic'], array_slice(array_keys(Ui::inAppearanceOrder()), 0, 5), '⛔ চেহারার পাতায় প্রথম পাঁচটা রূপ মালিকের ক্রমে নয়।');
+        $this->assertSame(['navy', 'rose', 'blue', 'material', 'glass', 'tiles', 'dynamic', 'fno', 'suite', 'apps', 'redwood', 'salesforce', 'linear', 'classic'], Ui::APPEARANCE_ORDER, '⛔ চেহারার পাতার ক্রম মালিকের ১৪ ডিসেম্বরের তালিকা নয়।');
+        $this->assertSame(['navy', 'rose', 'blue', 'material', 'glass'], array_slice(array_keys(Ui::inAppearanceOrder()), 0, 5), '⛔ চেহারার পাতায় প্রথম পাঁচটা রূপ মালিকের ক্রমে নয়।');
         // ⓘ দেখানো নাম "ABOS স্মার্ট" / "ABOS Smart" (মালিক, ২০ নভেম্বর ২০২৬) — চাবি `rose` আগের মতো
         $this->assertSame('ABOS স্মার্ট', __('core.ui.rose', [], 'bn'));
         $this->assertSame('ABOS Smart', __('core.ui.rose', [], 'en'));

@@ -631,7 +631,8 @@ final class Ui
      *   ৪ Liquid Glass, ৫ Dynamic, ৬ Tiles, ৭ Suite (NetSuite), ৮ Odoo (apps), ৯ ABOS Blue, ১০ Redwood, ১১ Salesforce,
      *   তারপর Linear, Classic। ⓘ fno এখনো main-এ নেই (চেহারার পাতায় দেখায় না) — এলে Dynamic-এর ঠিক পরে, আগের কথামতো।
      */
-    public const APPEARANCE_ORDER = ['navy', 'rose', 'material', 'glass', 'dynamic', 'fno', 'tiles', 'suite', 'apps', 'blue', 'redwood', 'salesforce', 'linear', 'classic'];
+    // ⓘ ১৪ ডিসেম্বর ২০২৬ (মালিক): UBOS, UBOS স্মার্ট, UBOS ব্লু, ম্যাটেরিয়াল, লিকুইড গ্লাস, টাইলস — বাকিরা আগের ক্রমে
+    public const APPEARANCE_ORDER = ['navy', 'rose', 'blue', 'material', 'glass', 'tiles', 'dynamic', 'fno', 'suite', 'apps', 'redwood', 'salesforce', 'linear', 'classic'];
 
     /** @return array<string, array<string, mixed>> চেহারার পাতার ক্রমে সব রূপ */
     public static function inAppearanceOrder(): array
