@@ -3336,7 +3336,12 @@ html:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue']) .toolbar-view labe
 :root:is([data-ui='rose'], [data-ui='blue']) .list-filter-tools button { display: inline-flex; align-items: center; min-height: 28px; }
 
 /* উপরের বার — খোঁজার ঘর (সাদা লেখা ৪.৩ → ৫.৩) আর পদবির সোনালি (৪.০ → ৫.১) */
-:root:is([data-ui='rose'], [data-ui='blue']):not([data-theme='dark']):not(.dark) [data-search-field] { background: #3567cf; }
+:root[data-ui='rose']:not([data-theme='dark']):not(.dark) [data-search-field] { background: #3567cf; }
+/* ⭐ Univer (blue): খোঁজার ঘর সাদা, লেখা গাঢ় — টিল বারে সবচেয়ে পড়া যায় (মালিক, ১৪ ডিসেম্বর ২০২৬: "হালকা টিল … অথবা সাদা") */
+:root[data-ui='blue']:not([data-theme='dark']):not(.dark) header[data-topbar] [data-search-field] { background: #ffffff !important; border-color: #ffffff !important; color: #152238 !important; }
+:root[data-ui='blue']:not([data-theme='dark']):not(.dark) header[data-topbar] [data-search-field] :is(input, span) { color: #152238 !important; }
+:root[data-ui='blue']:not([data-theme='dark']):not(.dark) header[data-topbar] [data-search-field] input::placeholder { color: #5f6f8a !important; }
+:root[data-ui='blue']:not([data-theme='dark']):not(.dark) header[data-topbar] [data-search-field] svg { color: #0d9488 !important; }
 :root:is([data-ui='rose'], [data-ui='blue']) [data-topbar] { --color-brand-gold-bright: #fff3c4; }
 /* ABOS: ভরা টিয়া "+ তৈরি করুন" — একই টিয়া, গাঢ় (২.৪ → ৫.৬) */
 :root[data-ui='rose'] [data-shell-create] > button { background: #0b7285; }
