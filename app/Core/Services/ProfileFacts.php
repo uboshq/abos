@@ -216,6 +216,10 @@ final class ProfileFacts
     private function rolesOf(User $owner): ?string
     {
         $names = array_map(fn (string $r) => RoleLabel::for($r), $this->roleNames($owner));
+        // ⭐ প্ল্যাটফর্ম অ্যাডমিন নাম আগে (মালিক, ১৫ ডিসেম্বর ২০২৬)
+        if (\App\Core\Platform\PlatformRole::enabled() && filled($owner->platform_role) && is_string($pl = __('platform.roles.'.$owner->platform_role))) {
+            array_unshift($names, $pl);
+        }
 
         if ($names === []) {
             return null;

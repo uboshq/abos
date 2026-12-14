@@ -31,11 +31,14 @@ final class PlatformEvent extends Model
 
     protected $table = 'platform_events';
 
-    protected $fillable = ['user_id', 'company_id', 'action', 'field', 'before', 'after', 'reason'];
+    protected $fillable = ['user_id', 'company_id', 'action', 'field', 'before', 'after', 'reason', 'ip', 'agent', 'major'];
+
+    /** ⭐ বড় কাজ — কাজের খাতায় লাল দাগ (মালিক, ১৫ ডিসেম্বর ২০২৬: "প্ল্যাটফর্ম কর্মীর কে কি কাজ করলো … খুব স্পেশাল ভাবে") */
+    public const MAJOR = ['status', 'price', 'discount', 'discount_revoked', 'invoice_void', 'payment', 'staff_role', 'super_admin', 'plan', 'company_edit'];
 
     protected function casts(): array
     {
-        return ['created_at' => 'datetime'];
+        return ['created_at' => 'datetime', 'major' => 'boolean'];
     }
 
     public static function write(?User $by, ?int $companyId, string $action, ?string $field = null, ?string $before = null, ?string $after = null, ?string $reason = null): self
@@ -48,10 +51,19 @@ final class PlatformEvent extends Model
             'before' => $before === null ? null : mb_substr($before, 0, 191),
             'after' => $after === null ? null : mb_substr($after, 0, 191),
             'reason' => $reason === null ? null : mb_substr($reason, 0, 500),
+            // ⓘ কোথা থেকে — কনসোলে চললে খালি
+            'ip' => app()->runningInConsole() ? null : request()->ip(),
+            'agent' => app()->runningInConsole() ? 'console' : mb_substr((string) request()->userAgent(), 0, 255),
+            'major' => in_array($action, self::MAJOR, true),
         ]);
     }
 
     /** @return BelongsTo<User, $this> */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\Company::class);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

@@ -1,11 +1,14 @@
 {{-- ⭐ প্ল্যাটফর্মের ভিতরের ট্যাব — মালিক, ১৩ ডিসেম্বর ২০২৬; প্রতিটা লাইন নিজের পাতা --}}
 @php
     $platformTabs = [
+        ['platform.dashboard', __('platform.dashboard')],
         ['platform.index', __('platform.companies')],
         ['platform.company.create', __('platform.new_company')],
+        ['platform.billing.index', __('platform.bill.title')],
         ['platform.plan.index', __('platform.plans')],
         ['platform.catalog.index', __('platform.catalog')],
         ['platform.staff.index', __('platform.staff')],
+        ['platform.activity.index', __('platform.activity.title')],
     ];
 @endphp
 <nav data-platform-nav class="mb-4 flex flex-wrap gap-1 border-b border-(--color-border)" aria-label="{{ __('platform.title') }}">

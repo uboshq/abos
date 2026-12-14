@@ -73,6 +73,15 @@ final class UserDesignation
 
     public static function role(User $user): ?string
     {
+        // ⭐ মালিক, ১৫ ডিসেম্বর ২০২৬: "আমার রোল প্ল্যাটফর্ম অ্যাডমিন, সুপার অ্যাডমিন নয়" — প্ল্যাটফর্মের ভূমিকা আগে
+        if (\App\Core\Platform\PlatformRole::enabled() && filled($user->platform_role)) {
+            $key = 'platform.roles.'.$user->platform_role;
+            $label = __($key);
+            if (is_string($label) && $label !== $key) {
+                return $label;
+            }
+        }
+
         try {
             $role = $user->getRoleNames()->first();
         } catch (\Throwable) {

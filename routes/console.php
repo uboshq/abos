@@ -496,3 +496,9 @@ Schedule::command('abos:mail-auto')
 Schedule::command('abos:mail-outbox')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+/*
+ * ⭐ প্ল্যাটফর্মের মাসিক বিল আর তার ইমেইল/ভয়েস খবর — রোজ সকালে (মালিক, ১৫ ডিসেম্বর ২০২৬; [[PlatformBills]])।
+ * ⓘ ভাড়ার ইনস্টল ছাড়া কিছুই করে না।
+ */
+Schedule::command('platform:bills')->dailyAt('09:30')->withoutOverlapping();

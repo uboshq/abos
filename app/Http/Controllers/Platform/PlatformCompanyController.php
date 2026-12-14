@@ -80,6 +80,10 @@ final class PlatformCompanyController extends PlatformController
             'people' => DB::table('company_user')->where('company_id', $company->id)->where('is_active', true)->count(),
             'branches' => Branch::query()->withoutGlobalScopes()->where('company_id', $company->id)->count(),
             'events' => PlatformEvent::query()->with('user')->where('company_id', $company->id)->latest('created_at')->limit(50)->get(),
+            // ⭐ ছাড়, বিল, পরের বিল কেমন হবে (১৫ ডিসেম্বর ২০২৬)
+            'discounts' => \App\Core\Platform\Models\PlatformDiscount::query()->with('creator')->where('company_id', $company->id)->latest('id')->get(),
+            'bills' => \App\Core\Platform\Models\PlatformInvoice::query()->where('company_id', $company->id)->latest('period')->limit(24)->get(),
+            'preview' => app(\App\Core\Platform\Billing\PlatformBilling::class)->preview($company, today()),
         ]);
     }
 

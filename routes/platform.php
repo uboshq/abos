@@ -30,6 +30,20 @@ Route::middleware(PlatformIsOn::class)->group(function () {
 
     Route::middleware('auth')->prefix('platform')->name('platform.')->group(function () {
         Route::get('/', [PlatformCompanyController::class, 'index'])->name('index');
+        // ⭐ ১৫ ডিসেম্বর ২০২৬ — ড্যাশবোর্ড, সম্পাদনা, ছাড়, বিল ও আদায়, কর্মীর কাজের খাতা
+        Route::get('/dashboard', \App\Http\Controllers\Platform\PlatformDashboardController::class)->name('dashboard');
+        Route::get('/companies/{company}/edit', [\App\Http\Controllers\Platform\PlatformCompanyEditController::class, 'edit'])->whereNumber('company')->name('company.edit');
+        Route::put('/companies/{company}', [\App\Http\Controllers\Platform\PlatformCompanyEditController::class, 'update'])->whereNumber('company')->name('company.update');
+        Route::post('/companies/{company}/discounts', [\App\Http\Controllers\Platform\PlatformDiscountController::class, 'store'])->whereNumber('company')->name('discount.store');
+        Route::post('/discounts/{discount}/revoke', [\App\Http\Controllers\Platform\PlatformDiscountController::class, 'revoke'])->whereNumber('discount')->name('discount.revoke');
+        Route::get('/billing', [\App\Http\Controllers\Platform\PlatformBillingController::class, 'index'])->name('billing.index');
+        Route::post('/billing/run', [\App\Http\Controllers\Platform\PlatformBillingController::class, 'run'])->middleware('throttle:6,1')->name('billing.run');
+        Route::get('/billing/{invoice}', [\App\Http\Controllers\Platform\PlatformBillingController::class, 'show'])->whereNumber('invoice')->name('billing.show');
+        Route::post('/billing/{invoice}/pay', [\App\Http\Controllers\Platform\PlatformBillingController::class, 'pay'])->whereNumber('invoice')->name('billing.pay');
+        Route::post('/billing/{invoice}/void', [\App\Http\Controllers\Platform\PlatformBillingController::class, 'void'])->whereNumber('invoice')->name('billing.void');
+        Route::post('/billing/{invoice}/notify', [\App\Http\Controllers\Platform\PlatformBillingController::class, 'notify'])->whereNumber('invoice')->middleware('throttle:10,1')->name('billing.notify');
+        Route::get('/activity', [\App\Http\Controllers\Platform\PlatformActivityController::class, 'index'])->name('activity.index');
+        Route::post('/plans', [PlatformPlanController::class, 'store'])->name('plan.store');
         Route::get('/companies/new', [PlatformCompanyController::class, 'create'])->name('company.create');
         Route::post('/companies', [PlatformCompanyController::class, 'store'])->name('company.store');
         Route::get('/companies/{company}', [PlatformCompanyController::class, 'show'])->whereNumber('company')->name('company.show');

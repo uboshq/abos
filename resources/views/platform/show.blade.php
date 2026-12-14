@@ -16,7 +16,8 @@
         <h1 data-page-title class="text-xl font-semibold">{{ $company->name() }}</h1>
         <x-platform-status :status="(string) $company->platform_status" />
         <span class="text-sm text-(--color-ink-muted)">{{ $company->code }}</span>
-        <x-ui.button tone="secondary" class="ms-auto" :href="route('platform.company.modules', $company)" data-platform-modules-link>{{ __('platform.modules') }}</x-ui.button>
+        @can('platform.shape')<x-ui.button tone="primary" class="ms-auto" :href="route('platform.company.edit', $company)" data-platform-edit-link>{{ __('platform.edit.button') }}</x-ui.button>@endcan
+        <x-ui.button tone="secondary" :href="route('platform.company.modules', $company)" data-platform-modules-link>{{ __('platform.modules') }}</x-ui.button>
     </div>
 
     <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-platform-summary>
@@ -89,6 +90,65 @@
             </form>
         </section>
 
+        {{-- ⭐ বিশেষ ছাড় — কত, কবে থেকে কবে, কেন (মালিক, ১৫ ডিসেম্বর ২০২৬) --}}
+        <section id="discounts" class="{{ $card }} scroll-mt-20" data-platform-discounts>
+            <h2 class="mb-1 font-semibold">{{ __('platform.discount.title') }}</h2>
+            <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.discount.note') }}</p>
+            @forelse ($discounts as $d)
+                @php
+                    $state = $d->revoked_at ? 'revoked' : ($d->starts_on?->isFuture() ? 'future' : ($d->ends_on && $d->ends_on->lt(today()) ? 'over' : 'active'));
+                @endphp
+                <div class="mb-2 rounded-(--radius-field) border border-(--color-border) p-2 text-sm" data-discount="{{ $state }}">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-semibold">{{ $d->kind === 'percent' ? rtrim(rtrim((string) $d->value, '0'), '.').'%' : '৳'.$d->value }}</span>
+                        <span class="text-(--color-ink-muted)">{{ $d->starts_on?->translatedFormat('j M Y') }} → {{ $d->ends_on ? $d->ends_on->translatedFormat('j M Y') : __('platform.discount.until_revoked') }}</span>
+                        <span @class(['ms-auto rounded-full px-2 text-xs', 'bg-(--color-success) text-white' => $state === 'active', 'border border-(--color-border)' => $state !== 'active'])>{{ __('platform.discount.state_'.$state) }}</span>
+                    </div>
+                    <p class="text-xs text-(--color-ink-muted)">{{ $d->reason }} · {{ __('platform.discount.by') }}: {{ $d->creator?->name ?? '—' }}@if ($d->revoke_reason) · {{ __('platform.discount.revoke_reason') }}: {{ $d->revoke_reason }}@endif</p>
+                    @if (! $d->revoked_at && $state !== 'over')
+                        @can('platform.plans')
+                            <form method="POST" action="{{ route('platform.discount.revoke', $d) }}" class="mt-2 flex gap-2">@csrf
+                                <input name="reason" required minlength="5" maxlength="500" placeholder="{{ __('platform.discount.revoke_reason') }}" aria-label="{{ __('platform.discount.revoke_reason') }}" class="h-(--spacing-field) flex-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3">
+                                <x-ui.button tone="danger" type="submit">{{ __('platform.discount.revoke') }}</x-ui.button></form>
+                        @endcan
+                    @endif
+                </div>
+            @empty
+                <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.discount.none') }}</p>
+            @endforelse
+            @can('platform.plans')
+                <form method="POST" action="{{ route('platform.discount.store', $company) }}" class="mt-3 grid gap-2 sm:grid-cols-2" data-platform-discount-form>
+                    @csrf
+                    <label class="text-sm">{{ __('platform.discount.kind') }}<select name="kind" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3"><option value="percent">{{ __('platform.discount.percent') }}</option><option value="amount">{{ __('platform.discount.amount') }}</option></select></label>
+                    <label class="text-sm">{{ __('platform.discount.value') }}<input name="value" required inputmode="decimal" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 text-right"></label>
+                    <label class="text-sm">{{ __('platform.discount.starts_on') }}<input type="date" name="starts_on" required value="{{ today()->toDateString() }}" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3"></label>
+                    <label class="text-sm">{{ __('platform.discount.ends_on') }}<input type="date" name="ends_on" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3"></label>
+                    <label class="text-sm sm:col-span-2">{{ __('platform.discount.reason') }}<input name="reason" required minlength="5" maxlength="500" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3"></label>
+                    <div><x-ui.button type="submit">{{ __('platform.discount.add') }}</x-ui.button></div>
+                </form>
+            @endcan
+        </section>
+
+        {{-- ⭐ এই কোম্পানির বিল + পরের বিল কেমন হবে --}}
+        <section id="bills" class="{{ $card }} scroll-mt-20" data-platform-company-bills>
+            <h2 class="mb-2 font-semibold">{{ __('platform.bill.company_bills') }}</h2>
+            <div class="mb-3 rounded-(--radius-field) border border-dashed border-(--color-border) p-2 text-sm" data-platform-bill-preview>
+                <p class="mb-1 text-xs font-semibold text-(--color-ink-muted)">{{ __('platform.bill.preview') }}</p>
+                @foreach ($preview['lines'] as $line)<div class="flex justify-between"><span>{{ $line['label'] }}</span><x-ui.amount :value="(string) $line['amount']" /></div>@endforeach
+                @if (bccomp((string) $preview['discount'], '0', 2) === 1)<div class="flex justify-between text-(--color-success)"><span>{{ __('platform.bill.discount') }} — {{ $preview['discount_note'] }}</span><span>−<x-ui.amount :value="(string) $preview['discount']" /></span></div>@endif
+                <div class="flex justify-between"><span>{{ __('platform.bill.vat') }}</span><x-ui.amount :value="(string) $preview['vat']" /></div>
+                <div class="flex justify-between font-semibold"><span>{{ __('platform.bill.total') }}</span><x-ui.amount :value="(string) $preview['total']" /></div>
+            </div>
+            @if ($bills->isEmpty())
+                <p class="text-sm text-(--color-ink-muted)">{{ __('platform.bill.none') }}</p>
+            @else
+                <div class="overflow-x-auto"><table class="ui-grid w-full">
+                    <thead><tr><th class="{{ $th }}">{{ __('platform.bill.no') }}</th><th class="{{ $th }}">{{ __('platform.bill.period') }}</th><th class="{{ $th }}">{{ __('platform.bill.due_on') }}</th><th class="{{ $th }} text-right">{{ __('platform.bill.total') }}</th><th class="{{ $th }} text-right">{{ __('platform.bill.paid') }}</th><th class="{{ $th }} text-right">{{ __('platform.bill.due') }}</th><th class="{{ $th }}">{{ __('platform.bill.status') }}</th></tr></thead>
+                    <tbody>@foreach ($bills as $inv) @include('platform._bill-row', ['inv' => $inv, 'withCompany' => false]) @endforeach</tbody>
+                </table></div>
+            @endif
+        </section>
+
         <section class="{{ $card }}" data-platform-history>
             <h2 class="mb-3 font-semibold">{{ __('platform.history') }}</h2>
             @if ($events->isEmpty())
@@ -100,7 +160,7 @@
                     @foreach ($events as $e)
                         <tr><td class="{{ $td }} whitespace-nowrap">{{ $e->created_at?->translatedFormat('j M Y, H:i') }}</td><td class="{{ $td }}">{{ $e->user?->name ?? '—' }}</td>
                             @php $isStatus = in_array($e->action, ['opened', 'status'], true); @endphp
-                            <td class="{{ $td }}">@unless ($isStatus)<span class="text-xs text-(--color-ink-muted)">{{ __('platform.event.'.$e->action) }} · {{ $e->field }}</span><br>@endunless{{ $e->before ? ($isStatus ? __('platform.status.'.$e->before) : $e->before) : '' }} → {{ $e->after ? ($isStatus ? __('platform.status.'.$e->after) : $e->after) : '' }}</td><td class="{{ $td }}">{{ $e->reason }}</td></tr>
+                            <td class="{{ $td }}">@unless ($isStatus)<span class="text-xs text-(--color-ink-muted)">{{ \Illuminate\Support\Facades\Lang::has('platform.event.'.$e->action) ? __('platform.event.'.$e->action) : $e->action }} · {{ $e->field }}</span><br>@endunless{{ $e->before ? ($isStatus ? __('platform.status.'.$e->before) : $e->before) : '' }} → {{ $e->after ? ($isStatus ? __('platform.status.'.$e->after) : $e->after) : '' }}</td><td class="{{ $td }}">{{ $e->reason }}</td></tr>
                     @endforeach
                     </tbody>
                 </table></div>

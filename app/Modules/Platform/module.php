@@ -27,15 +27,26 @@ return [
 
     'essential' => true,
 
+    // ⭐ লাইন ক্রম — আপনার চূড়ান্ত পরিকল্পনা (Nexus ১০.২) ধরে, এই ধাপে যা বানানো (১৫ ডিসেম্বর ২০২৬)
     'menu' => [
+        'dashboard' => [
+            ['label' => 'platform.dashboard', 'icon' => 'dashboard', 'route' => 'platform.dashboard', 'permission' => 'platform.view'],
+        ],
+
         'transactions' => [
-            ['label' => 'platform.companies', 'icon' => 'building-2', 'route' => 'platform.index', 'permission' => 'platform.view'],
-            ['label' => 'platform.catalog', 'icon' => 'library', 'route' => 'platform.catalog.index', 'permission' => 'platform.view'],
+            ['label' => 'platform.companies', 'icon' => 'building', 'route' => 'platform.index', 'permission' => 'platform.view'],
+            ['label' => 'platform.new_company', 'icon' => 'plus', 'route' => 'platform.company.create', 'permission' => 'platform.open'],
+            ['label' => 'platform.bill.title', 'icon' => 'receipt', 'route' => 'platform.billing.index', 'permission' => 'platform.view'],
+            ['label' => 'platform.catalog', 'icon' => 'book', 'route' => 'platform.catalog.index', 'permission' => 'platform.view'],
+        ],
+
+        'reports' => [
+            ['label' => 'platform.activity.title', 'icon' => 'clock', 'route' => 'platform.activity.index', 'permission' => 'platform.view'],
         ],
 
         'settings' => [
-            ['label' => 'platform.plans', 'icon' => 'credit-card', 'route' => 'platform.plan.index', 'permission' => 'platform.view'],
-            ['label' => 'platform.staff', 'icon' => 'users', 'route' => 'platform.staff.index', 'permission' => 'platform.staff'],
+            ['label' => 'platform.plans', 'icon' => 'card', 'route' => 'platform.plan.index', 'permission' => 'platform.view'],
+            ['label' => 'platform.staff', 'icon' => 'people', 'route' => 'platform.staff.index', 'permission' => 'platform.staff'],
         ],
     ],
 

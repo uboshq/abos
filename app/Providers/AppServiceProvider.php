@@ -58,6 +58,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // ⭐ বিলের ভয়েস কল — সেবাদাতা বসানো পর্যন্ত কেবল খাতায় লেখে ([[\App\Core\Platform\Billing\VoiceCaller]], ১৫ ডিসেম্বর ২০২৬)
+        $this->app->bind(\App\Core\Platform\Billing\VoiceCaller::class, \App\Core\Platform\Billing\LogVoiceCaller::class);
+
         /*
          * ── কেন `register()`-এ, `boot()`-এ নয় ───────────────────────
          * প্রথমে এটা `boot()`-এ বসানো ছিল, আর **কেড়ে নেওয়াটা কাজ
