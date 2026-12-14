@@ -383,6 +383,10 @@
                     aria-label="{{ __('core.ui.all_modules') }}" title="{{ __('core.ui.all_modules') }} (Alt+M)"
                     class="grid size-10 shrink-0 place-items-center rounded-full text-(--color-topbar-ink-muted) hover:bg-(--color-topbar-hover)
                            focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand-500)">
+                @if ($managioLook === 'glass')
+                    {{-- ⓘ Liquid Glass-এ Managio-র চার রঙিন বিন্দু — কাচে ধূসর ৯ বর্গ ঝাপসা (মালিক, ১৪ ডিসেম্বর ২০২৬) --}}
+                    <img src="{{ asset('brand/managio/favicon.svg') }}?v=final-13dec" alt="" aria-hidden="true" class="block size-[24px]">
+                @else
                 <svg viewBox="0 0 18 18" width="20" height="20" fill="currentColor" aria-hidden="true">
                     @foreach ([1, 7.5, 14] as $y)
                         @foreach ([1, 7.5, 14] as $x)
@@ -390,6 +394,7 @@
                         @endforeach
                     @endforeach
                 </svg>
+                @endif
             </button>
         @endif
         <x-shell.profile-menu :user="$user" :company="$company" :branch="$branch" />
