@@ -16,9 +16,11 @@
             @if (config('abos.login_brand') === 'managio')
                 <img src="{{ asset('brand/managio/favicon.svg') }}?v=final-13dec" alt="" class="block size-[26px]">
             @else
-            <span class="grid grid-cols-2 gap-[3px]">
-                @foreach ([1, 2, 3, 4] as $square)
-                    <span class="block size-[11px] rounded-[3px]" style="background: var(--color-launcher-{{ $square }})"></span>
+            {{-- ⭐ ABOS রূপে ৩×৩ নয় ফোঁটা — "সব মডিউল"-এর আন্তর্জাতিক চেনা চিহ্ন (Google/Microsoft 365), রেলের লেখার রঙে,
+                 অন্ধকারেও দেখা যায় (মালিক, ১৪ ডিসেম্বর ২০২৬: "৩ লাইনে ৯টা ফোঁটা … এন্টারপ্রাইজ গ্রেডের একটা মডিউল আইকন") --}}
+            <span data-rail-launcher-dots class="grid grid-cols-3 gap-[4px] text-(--color-ink)">
+                @foreach (range(1, 9) as $dot)
+                    <span class="block size-[4.5px] rounded-full bg-current"></span>
                 @endforeach
             </span>
             @endif
