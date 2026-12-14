@@ -25,9 +25,12 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('inv_serial_identifiers', function (Blueprint $t): void {
-            $t->publicId();
-        });
+        // ⓘ রিলিজের 12_11 মাইগ্রেশন ঘরটা আগেই বসায় (লাইভে চলে গেছে) — তখন কেবল ফাঁকা চাবি ভরা (১৪ ডিসেম্বর ২০২৬)
+        if (! Schema::hasColumn('inv_serial_identifiers', 'public_id')) {
+            Schema::table('inv_serial_identifiers', function (Blueprint $t): void {
+                $t->publicId();
+            });
+        }
 
         DB::table('inv_serial_identifiers')->whereNull('public_id')->orderBy('id')
             ->chunkById(500, function ($rows): void {
