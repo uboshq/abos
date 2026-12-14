@@ -110,6 +110,7 @@ final class FormBranchPin
         'sales.shift.open',                   // ক্যাশিয়ারের পালা খোলা — খোলার নগদ
         'inventory.stock.opening.cart',       // অনেক পণ্যের প্রারম্ভিক মজুদ — মজুদ আর খাতার সারি
         'inventory.stock.opening.scan',       // ⭐ স্ক্যান করে প্রারম্ভিক মজুদ (IMEI/সিরিয়াল) — মজুদ, নম্বর আর খাতার সারি (১৪ ডিসেম্বর ২০২৬)
+        'sales.pos.buy_back',                 // ⭐ কাউন্টারে পুরনো ফোন কেনা — পিস মজুদে, নগদ বা দেনা, ভাউচার (গ্যাজেট কাউন্টার, ১১ ডিসেম্বর ২০২৬)
         'credit_control.loss.provision',      // সম্ভাব্য ক্ষতির ভাতার জাবেদা — ভাউচার
         'credit_control.loss.write_off',      // অনাদায়ী পাওনা বাদ — ভাউচারের খসড়া
         'purchase.payment_schedule.propose',  // সরবরাহকারীর পরিশোধের প্রস্তাব — পরিশোধের খসড়া

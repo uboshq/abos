@@ -101,8 +101,12 @@ final class TheCounterSaysHowTheMoneyCameTest extends TestCase
         $this->assertSame($this->payBill->id, (int) $byRef['TRX-HOW-1']->transfer_mode_id);
         $this->assertSame($this->qr->id, (int) $byRef['BQR-HOW-1']->transfer_mode_id);
 
-        // ⓘ পথ টাকার খাত বদলায় না
-        $this->assertSame(0, bccomp($this->bkash->fresh()->balanceOn(), '2000', 4));
+        // ⓘ পথ টাকার খাত বদলায় না। ⭐ MFS-এর টাকা আগে পদ্ধতির ক্লিয়ারিং খাতে, settlement-এর সইয়ে তবেই বিকাশের খাতে (মালিকের বিকল্প খ,
+        //   ১৩ ডিসেম্বর ২০২৬) — তাই বিকাশের খাত এখনো শূন্য, ক্লিয়ারিং-এ ২,০০০
+        $clearing = app(\App\Modules\Sales\Services\CardClearing::class)->accountFor($this->bkashMethod);
+        $this->assertNotNull($clearing, '⛔ MFS-এর ক্লিয়ারিং খাত নেই।');
+        $this->assertSame(0, bccomp(\App\Modules\Accounts\Models\Account::query()->findOrFail($clearing)->balanceOn(), '2000', 4));
+        $this->assertSame(0, bccomp($this->bkash->fresh()->balanceOn(), '0', 4));
         $this->assertSame(0, bccomp($this->islami->fresh()->balanceOn(), '300', 4));
         $this->assertSame(0, bccomp($this->lastInvoice()->dueAmount(), '0', 4));
     }
