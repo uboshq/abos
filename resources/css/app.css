@@ -3586,3 +3586,9 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
     :root[data-ui='blue'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] { width: auto !important; padding-inline: 8px 0 !important; }
     :root[data-ui='blue'] header[data-topbar] [data-shell-product][data-managio-wordmark] { margin-inline-start: -4px !important; padding-inline-start: 0 !important; }
 }
+/* ⭐ Managio · UBOS স্মার্ট (মালিক, ১৪ ডিসেম্বর ২০২৬, পরের কথা): ⊞ (সাদা ৯ বর্গ) একদম বাঁয়ে → MANAGIO → ☰‹ ডানে; নাম আরও বাঁয়ে */
+@media (min-width: 768px) {
+    :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] { order: -3 !important; width: auto !important; padding-inline: 8px 0 !important; }
+    :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-product] { order: -2 !important; margin-inline-start: -4px !important; padding-inline-start: 0 !important; }
+    :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-toggle] { order: -1 !important; }
+}
