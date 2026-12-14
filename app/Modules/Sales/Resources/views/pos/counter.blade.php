@@ -13,6 +13,8 @@
 
     // ⓘ ছয় বোতামের ভাগ — [[PosController::tenderButtons()]]
     $hasGroup = fn (string $g) => $tenderMethods->contains('group', $g);
+    // ⓘ বাতিলের কারণগুলো — x-data-র ভিতরে `\App\…` লিখলে CSP-পাহারা (NoAlpineBindingReachesPastTheCspParser) সেটাকে বাঁধনের অংশ পড়ে
+    $voidReasons = \App\Modules\Sales\Http\Controllers\PosController::VOID_REASONS;
 @endphp
 
 <x-layouts.app :menu="$menu">
@@ -37,7 +39,7 @@
                      pieceLeft: @js(__('sales::counter.piece_left')), pieceCount: @js(__('sales::counter.piece_count')),
                      me: @js(auth()->user()?->name), voidRibbon: @js(__('sales::counter.void_ribbon')), swapNote: @js(__('sales::counter.swap_note')),
                      elsewhereFail: @js(__('sales::counter.elsewhere_fail')),
-                     @foreach (\App\Modules\Sales\Http\Controllers\PosController::VOID_REASONS as $reason)
+                     @foreach ($voidReasons as $reason)
                          {{ 'void_'.$reason }}: @js(__('sales::counter.void_'.$reason)),
                      @endforeach
                    },

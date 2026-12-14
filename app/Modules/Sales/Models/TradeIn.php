@@ -8,6 +8,7 @@ use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserBranch;
+use App\Core\Concerns\ScopedToUserDealers;
 use App\Core\Contracts\Drillable;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
@@ -44,6 +45,7 @@ class TradeIn extends Model implements Drillable
     use HasPublicId;
     use IsAudited;
     use ScopedToUserBranch;
+    use ScopedToUserDealers;
     use SoftDeletes;
 
     public const STOCK_SOURCE = 'trade_in';

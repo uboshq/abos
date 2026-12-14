@@ -28,7 +28,7 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
 
-            $table->unique(['company_id', 'model_product_id', 'grade_id']);
+            $table->unique(['company_id', 'model_product_id', 'grade_id'], 'sal_tig_company_model_grade');
         });
     }
 

@@ -639,7 +639,10 @@ final class EveryExcuseWeGrantedIsCountedTest extends TestCase
     // ⭐ ৬৭২ → ৬৭৩ (+১) — EveryNewPaperFormCarriesItsBranchTest::EXCLUDED 'platform.staff.roles.save': প্ল্যাটফর্ম অ্যাডমিন কর্মী-ভূমিকার নাম আর
     //   কাজ ঠিক করেন — সব কোম্পানির উপরে, কাগজ-টাকা-শাখা নেই (মালিক, ১৪ ডিসেম্বর ২০২৬: "আলাদা রুল ক্রিয়েট করতে পারবে"); platform_roles-এর
     //   কাঁচা কোয়েরি model-এ নেওয়া হলো, তাই সেখানে ছাড় লাগেনি। coordinator OK 14 Dec 2026 (owner delegation 28 Nov)
-    private const CEILING = 673;
+    // ⭐ ৬৭৩ → ৬৭৬ (+৩) — গ্যাজেট কাউন্টারের শাখাগুলো (pos-gadget-ui/exchange/return-used/warranty/emi, pos-bangla-qr) রিলিজে মেলানো
+    //   (মালিক, ১৪ ডিসেম্বর ২০২৬: "যা কিছু কমপ্লিট করা আছে সমস্ত কিছু লাইভে দাও"); প্রতিটা শাখা নিজের রানে সবুজ ছিল, তিনটা ছাড় তাদের নিজের
+    //   কারণসহ (যেমন কার্ড-মেশিনের দরজা: কাগজ-টাকা নেই, বিক্রিই পাহারা দেওয়া দরজা)। coordinator OK 14 Dec 2026 (owner delegation 28 Nov)
+    private const CEILING = 676;
 
     /*
      * ── ⚠️ ২২২ → ২২৪, ২৩ সেপ্টেম্বর ২০২৬ ───────────────────────────
