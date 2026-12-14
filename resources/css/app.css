@@ -3551,4 +3551,11 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
     -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
 }
 :root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) :is([data-m3-module-launcher], [data-profile-menu])::before { display: none !important; }
-:root[data-ui='glass'] header[data-topbar] [data-m3-module-launcher] img { width: 28px; height: 28px; }
+:root[data-ui='glass'] header[data-topbar] [data-m3-module-launcher] img { width: 36px; height: 36px; } /* ⓘ পাশের ＋ আর ছবির (৪৪px) সাথে মিলিয়ে */
+/* ⭐ Managio · Liquid Glass — অনুমোদন · কাগজ · ঘণ্টার বাক্সেও মাঝের দাগ নয় (মালিক, ১৪ ডিসেম্বর ২০২৬: "দাগগুলো না দিলে সুন্দর লাগবে")।
+   ⓘ দাগ আসত প্রতিটা টুকরোর নিজের ছায়া আর পাড় থেকে; টুকরোগুলো এখন কেবল কাচ (ছায়া/পাশের পাড় নয়), আর ছায়া পুরো দলের দুই প্রান্তে। */
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-actions] > :not([data-shell-create], [data-profile-menu], [data-m3-module-launcher])::before {
+    box-shadow: none !important; border-inline: 0 !important; inset: 0 -1px !important;
+}
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-actions] > :nth-child(2)::before { border-inline-start: 1px solid var(--cap-line) !important; inset: 0 -1px 0 0 !important; }
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-actions] > [data-notify-bell-root]::before { border-inline-end: 1px solid var(--cap-line) !important; inset: 0 0 0 -1px !important; }
