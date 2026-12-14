@@ -20,10 +20,13 @@
             <span class="shrink-0 rounded-full px-3.5 py-0.5 font-extrabold" data-counter-branch>{{ $user->currentBranch->name() }}</span>
         @endif
     </span>
+    {{-- ⓘ পাতার নিজের অংশ (POS-এর বিক্রি · বদল · পুরনো কেনা · ফেরত বাক্স, মালিকের নমুনা ১১ ডিসেম্বর ২০২৬) — অন্য পাতায় খালি, সারি আগের মতো --}}
+    @stack('counter-strip-mode')
     {{-- ⓘ পুরো কালি, `opacity-80` নয় — ৮০% সাদায় brand-700 জমিনে ৩.৭৪:১ ছিল (axe color-contrast, ১০ ডিসেম্বর ২০২৬); ink-inverse আর brand-700
          জোড়াটা নিজে ৪.৫ পাশ করে (tokens.css), অস্বচ্ছতা কমিয়ে সেটা ভাঙা হচ্ছিল। রং, মাপ, জায়গা একই। --}}
     <span class="hidden truncate md:inline">{{ __('core.counter.billing_by', ['name' => $user?->name]) }}</span>
     <span class="ms-auto flex items-center gap-2">
+        @stack('counter-strip-right')
         <x-shell.notification-bell />
         <button type="button" data-counter-close
                 class="rounded-(--radius-field) bg-(--color-surface-card) px-3 py-1 text-xs font-bold text-(--color-danger)">✕ {{ __('core.counter.close') }}</button>

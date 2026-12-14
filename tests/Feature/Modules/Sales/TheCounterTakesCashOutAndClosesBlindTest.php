@@ -396,9 +396,48 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         ]);
         $this->assertFalse($cash->isCash(), 'দাবি অন্ধ — খাতহীন উপায়কে isCash() নগদ বলছে');
 
-        $html = (string) $this->get(route('sales.pos.index', ['counter' => 1]))->assertOk()->getContent();
+        $bank = \App\Modules\MasterData\Models\PaymentMethod::query()->create([
+            'code' => 'AAA-BANK', 'name_en' => 'City Bank', 'name_bn' => 'সিটি ব্যাংক', 'kind' => 'bank', 'account_id' => null, 'is_active' => true,
+        ]);
 
-        $this->assertStringNotContainsString("useTender('".$cash->id."')", $html, '⛔ "নগদ" দ্বিতীয়বার বোতামে — খাতহীন নগদ উপায়');
+        // ⓘ ছয় বোতামের পর থেকে উপায়গুলো x-data-র তালিকায় ([[PosController::tenderButtons()]]) — তালিকাটাই দেখা হয়
+        $tenders = $this->get(route('sales.pos.index', ['counter' => 1]))->assertOk()->viewData('tenderMethods');
+
+        $this->assertFalse($tenders->contains('id', $cash->id), '⛔ "নগদ" দ্বিতীয়বার বোতামে — খাতহীন নগদ উপায়');
+        $this->assertSame('bank', $tenders->firstWhere('id', $bank->id)['group'] ?? null, 'দাবি অন্ধ — অন্য উপায়ও তালিকায় নেই');
+    }
+
+    /**
+     * ⭐ টাকার ছয় বোতাম (মালিক, ১১ ডিসেম্বর ২০২৬ রাত): নগদ · কার্ড · MFS · ব্যাংক ট্রান্সফার · বাকি · EMI।
+     * কোম্পানির উপায় কোন বোতামে যায় — বিকাশ আর নগদ (MFS) এক বোতামে, কার্ড আলাদা, চেক ছয়ের বাইরে; সারি না থাকলে বোতাম চাপা যায় না।
+     */
+    public function test_the_six_tender_buttons_group_the_companys_methods(): void
+    {
+        $url = route('sales.pos.index', ['counter' => 1]);
+        $before = $this->get($url)->assertOk();
+        $this->assertFalse($before->viewData('tenderMethods')->contains('group', 'card'), 'প্রস্তুতিটাই ভুল — কার্ডের উপায় আগেই আছে।');
+        $this->assertStringContainsString('title="'.e(__('sales::counter.tender_none')).'"', (string) $before->getContent(),
+            '⛔ কার্ডের সারি নেই, তবু বোতাম চাপা যায়।');
+        $this->assertStringNotContainsString("chooseGroup('card')", (string) $before->getContent());
+
+        $make = fn (string $code, string $en, string $bn, string $kind) => \App\Modules\MasterData\Models\PaymentMethod::query()->create(
+            ['code' => $code, 'name_en' => $en, 'name_bn' => $bn, 'kind' => $kind, 'needs_reference' => true, 'is_active' => true]);
+        $bkash = $make('BKASH', 'bKash', 'বিকাশ', 'mfs');
+        $nagad = $make('NAGAD', 'Nagad', 'নগদ এমএফএস', 'mfs');
+        $card = $make('CARD-CITY', 'City card', 'সিটি কার্ড', 'bank');
+        $cheque = $make('CHQ-X', 'Cheque X', 'চেক এক্স', 'cheque');
+
+        $page = $this->get($url)->assertOk();
+        $groups = $page->viewData('tenderMethods')->pluck('group', 'id');
+        $this->assertSame(['mfs', 'mfs', 'card', 'other'],
+            [$groups[$bkash->id] ?? null, $groups[$nagad->id] ?? null, $groups[$card->id] ?? null, $groups[$cheque->id] ?? null], '⛔ উপায় ভুল বোতামে।');
+
+        $html = (string) $page->getContent();
+        foreach (['cash', 'card', 'mfs', 'credit'] as $g) {
+            $this->assertStringContainsString("chooseGroup('{$g}')", $html, "⛔ {$g} বোতাম চাপা যায় না।");
+        }
+        $this->assertStringContainsString(e(__('sales::counter.tender_mfs_sub')), $html, '⛔ MFS-এর নিচে "মোবাইল ব্যাংকিং" নেই।');
+        $this->assertMatchesRegularExpression('/aria-disabled="true"[^>]*>\s*<svg[^>]*>.*?<\/svg>\s*EMI/su', $html, '⛔ EMI চাপা যায় — হিসাব এখনো নেই।');
     }
 
     /**

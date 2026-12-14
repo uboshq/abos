@@ -129,7 +129,11 @@
     "isEntry": true
   },
   "resources/css/pages/pos.css": {
+<<<<<<< HEAD
     "file": "assets/pos-CSqFv_RG.css",
+=======
+    "file": "assets/pos-Rofw9kV1.css",
+>>>>>>> origin/fe/pos-gadget-ui
     "name": "pos",
     "names": [
       "pos.css"
@@ -174,7 +178,11 @@
     "isEntry": true
   },
   "resources/js/app.js": {
+<<<<<<< HEAD
     "file": "assets/app-Bni1TNQk.js",
+=======
+    "file": "assets/app-C_-EMtf6.js",
+>>>>>>> origin/fe/pos-gadget-ui
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
