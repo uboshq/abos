@@ -377,8 +377,8 @@
         @if (in_array($managioLook, ['material', 'glass'], true))
             {{-- ⭐ Managio · Material ও Liquid Glass: ৯ ফোঁটার মডিউল বোতাম ডানে, প্রোফাইলের ঠিক আগে — Google-এর নিজের জায়গা
                  (মালিক, ১৪ ডিসেম্বর ২০২৬: "তোমার সাজেস্ট মতো জায়গায় দাও") --}}
-            <button type="button" data-m3-module-launcher
-                    @click="$dispatch('open-module-launcher')"
+            <button type="button" data-m3-module-launcher x-data
+                    @click.stop="$dispatch('open-module-launcher')"
                     aria-haspopup="dialog" aria-controls="module-launcher" aria-keyshortcuts="Alt+M"
                     aria-label="{{ __('core.ui.all_modules') }}" title="{{ __('core.ui.all_modules') }} (Alt+M)"
                     class="grid size-10 shrink-0 place-items-center rounded-full text-(--color-topbar-ink-muted) hover:bg-(--color-topbar-hover)
