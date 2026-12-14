@@ -129,7 +129,7 @@
                                 @endforeach
                             </select>
                             <small class="pc-num" x-show="supplierId"
-                                   x-text="[(@js($supplierInfo)[supplierId] || {}).phone, (@js($supplierInfo)[supplierId] || {}).place].filter(Boolean).join(' · ')"></small>
+                                   x-text="supplierLine(@js($supplierInfo))"></small>
                         </div>
                         @if ($newSupplier)
                             <a class="pc-sadd" href="{{ $newSupplier }}" target="_blank" rel="noopener" aria-label="{{ $t('new_supplier') }}" title="{{ $t('new_supplier') }}">+</a>

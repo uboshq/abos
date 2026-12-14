@@ -78,6 +78,13 @@ export default function purchaseCounter({ catalogue, extras, packs, urls, texts,
         sel: null,
         nextKey: 1,
         supplierId: defaults.supplierId || '',
+
+        /* ⓘ সরবরাহকারীর ফোন · জায়গা — ব্লেডে `.filter(Boolean)` CSP-Alpine পড়তে পারে না (বৈশ্বিক নাম), তাই এখানে */
+        supplierLine(info) {
+            const row = (info || {})[this.supplierId] || {}
+
+            return [row.phone, row.place].filter(part => !!part).join(' · ')
+        },
         supplierBillNo: '',
         supplierChallanNo: '',
         trxDate: defaults.today || '',
