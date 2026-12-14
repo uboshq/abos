@@ -25,6 +25,13 @@ Route::middleware(PlatformIsOn::class)->group(function () {
     Route::post('/start/request', [PlatformSignupController::class, 'request'])->middleware('throttle:5,60')->name('platform.request.store');
 
     // ⭐ গ্রাহকের নিজের "আমার সাবস্ক্রিপশন" — কোম্পানির প্রশাসক, কেবল দেখা
+    // ⭐ কোম্পানির দিকের সাপোর্ট টিকিট (১৫ ডিসেম্বর ২০২৬)
+    Route::middleware(['auth', 'can:system_admin.settings.manage'])->group(function () {
+        Route::get('/support', [\App\Http\Controllers\Platform\CompanySupportController::class, 'index'])->name('platform.support');
+        Route::post('/support', [\App\Http\Controllers\Platform\CompanySupportController::class, 'store'])->middleware('throttle:10,60')->name('platform.support.store');
+        Route::get('/support/{ticket}', [\App\Http\Controllers\Platform\CompanySupportController::class, 'show'])->whereNumber('ticket')->name('platform.support.show');
+        Route::post('/support/{ticket}/reply', [\App\Http\Controllers\Platform\CompanySupportController::class, 'reply'])->whereNumber('ticket')->middleware('throttle:30,60')->name('platform.support.reply');
+    });
     Route::get('/subscription', [PlatformSubscriptionController::class, 'show'])->middleware(['auth', 'can:system_admin.settings.manage'])->name('platform.subscription');
     Route::post('/subscription/raise', [PlatformSubscriptionController::class, 'raise'])->middleware(['auth', 'can:system_admin.settings.manage', 'throttle:10,60'])->name('platform.subscription.raise.store');
 
@@ -56,6 +63,17 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::get('/health', \App\Http\Controllers\Platform\PlatformHealthController::class)->name('health');
         Route::post('/companies/{company}/export', [\App\Http\Controllers\Platform\PlatformExportController::class, 'store'])->whereNumber('company')->middleware('throttle:3,1')->name('company.export.full');
         Route::get('/companies/{company}/export/{file}', [\App\Http\Controllers\Platform\PlatformExportController::class, 'download'])->whereNumber('company')->name('company.export.download');
+        Route::get('/announcements', [\App\Http\Controllers\Platform\PlatformAnnouncementController::class, 'index'])->name('announcements.index');
+        Route::post('/announcements', [\App\Http\Controllers\Platform\PlatformAnnouncementController::class, 'store'])->name('announcements.store');
+        Route::post('/announcements/{announcement}/withdraw', [\App\Http\Controllers\Platform\PlatformAnnouncementController::class, 'withdraw'])->whereNumber('announcement')->name('announcements.withdraw');
+        Route::get('/tickets', [\App\Http\Controllers\Platform\PlatformTicketController::class, 'index'])->name('tickets.index');
+        Route::get('/tickets/{ticket}', [\App\Http\Controllers\Platform\PlatformTicketController::class, 'show'])->whereNumber('ticket')->name('tickets.show');
+        Route::post('/tickets/{ticket}/reply', [\App\Http\Controllers\Platform\PlatformTicketController::class, 'reply'])->whereNumber('ticket')->name('tickets.reply');
+        Route::get('/coupons', [\App\Http\Controllers\Platform\PlatformCouponController::class, 'index'])->name('coupons.index');
+        Route::post('/coupons', [\App\Http\Controllers\Platform\PlatformCouponController::class, 'store'])->name('coupons.store');
+        Route::post('/coupons/{coupon}/toggle', [\App\Http\Controllers\Platform\PlatformCouponController::class, 'toggle'])->whereNumber('coupon')->name('coupons.toggle');
+        Route::post('/companies/{company}/coupon', [\App\Http\Controllers\Platform\PlatformCouponController::class, 'apply'])->whereNumber('company')->middleware('throttle:10,1')->name('coupons.apply');
+        Route::get('/reports', \App\Http\Controllers\Platform\PlatformReportController::class)->name('reports');
         Route::get('/activity', [\App\Http\Controllers\Platform\PlatformActivityController::class, 'index'])->name('activity.index');
         Route::post('/plans', [PlatformPlanController::class, 'store'])->name('plan.store');
         Route::get('/companies/new', [PlatformCompanyController::class, 'create'])->name('company.create');

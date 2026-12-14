@@ -34,7 +34,7 @@ final class PlatformEvent extends Model
     protected $fillable = ['user_id', 'company_id', 'action', 'field', 'before', 'after', 'reason', 'ip', 'agent', 'major'];
 
     /** ⭐ বড় কাজ — কাজের খাতায় লাল দাগ (মালিক, ১৫ ডিসেম্বর ২০২৬: "প্ল্যাটফর্ম কর্মীর কে কি কাজ করলো … খুব স্পেশাল ভাবে") */
-    public const MAJOR = ['status', 'price', 'discount', 'discount_revoked', 'invoice_void', 'payment', 'staff_role', 'super_admin', 'plan', 'company_edit'];
+    public const MAJOR = ['status', 'price', 'discount', 'discount_revoked', 'invoice_void', 'payment', 'staff_role', 'super_admin', 'plan', 'company_edit', 'export', 'break_glass'];
 
     protected function casts(): array
     {

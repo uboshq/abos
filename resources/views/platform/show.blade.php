@@ -154,6 +154,9 @@
                 <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.discount.none') }}</p>
             @endforelse
             @can('platform.plans')
+                <form method="POST" action="{{ route('platform.coupons.apply', $company) }}" class="mt-3 flex gap-2" data-platform-coupon-apply>@csrf
+                    <input name="code" required maxlength="32" placeholder="{{ __('platform.coupon.code') }}" aria-label="{{ __('platform.coupon.code') }}" class="h-(--spacing-field) min-w-0 flex-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 font-mono uppercase">
+                    <x-ui.button tone="secondary" type="submit">{{ __('platform.coupon.apply') }}</x-ui.button></form>
                 <form method="POST" action="{{ route('platform.discount.store', $company) }}" class="mt-3 grid gap-2 sm:grid-cols-2" data-platform-discount-form>
                     @csrf
                     <label class="text-sm">{{ __('platform.discount.kind') }}<select name="kind" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3"><option value="percent">{{ __('platform.discount.percent') }}</option><option value="amount">{{ __('platform.discount.amount') }}</option></select></label>

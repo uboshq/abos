@@ -38,17 +38,21 @@ return [
             ['label' => 'platform.new_company', 'icon' => 'plus', 'route' => 'platform.company.create', 'permission' => 'platform.open'],
             ['label' => 'platform.subs.title', 'icon' => 'refresh', 'route' => 'platform.subscriptions.index', 'permission' => 'platform.view'],
             ['label' => 'platform.bill.title', 'icon' => 'receipt', 'route' => 'platform.billing.index', 'permission' => 'platform.view'],
+            ['label' => 'platform.ticket.title', 'icon' => 'receipt', 'route' => 'platform.tickets.index', 'permission' => 'platform.view'],
+            ['label' => 'platform.ann.title', 'icon' => 'globe', 'route' => 'platform.announcements.index', 'permission' => 'platform.view'],
             ['label' => 'platform.catalog', 'icon' => 'book', 'route' => 'platform.catalog.index', 'permission' => 'platform.view'],
         ],
 
         'reports' => [
             ['label' => 'platform.activity.title', 'icon' => 'clock', 'route' => 'platform.activity.index', 'permission' => 'platform.view'],
+            ['label' => 'platform.rep.title', 'icon' => 'dashboard', 'route' => 'platform.reports', 'permission' => 'platform.view'],
             ['label' => 'platform.health.title', 'icon' => 'dashboard', 'route' => 'platform.health', 'permission' => 'platform.view'],
         ],
 
         'settings' => [
             ['label' => 'platform.plans', 'icon' => 'card', 'route' => 'platform.plan.index', 'permission' => 'platform.view'],
             ['label' => 'platform.staff', 'icon' => 'people', 'route' => 'platform.staff.index', 'permission' => 'platform.staff'],
+            ['label' => 'platform.coupon.title', 'icon' => 'card', 'route' => 'platform.coupons.index', 'permission' => 'platform.view'],
             ['label' => 'platform.legal.title', 'icon' => 'book', 'route' => 'platform.legal.index', 'permission' => 'platform.view'],
             ['label' => 'platform.settings.title', 'icon' => 'edit', 'route' => 'platform.settings.edit', 'permission' => 'platform.plans'],
         ],

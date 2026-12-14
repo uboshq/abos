@@ -5,6 +5,8 @@
 @endphp
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('platform.my_subscription') }}</x-slot:title>
+    {{-- ⭐ সাহায্য লাগলে — প্ল্যাটফর্মের সাপোর্ট টিকিট (১৫ ডিসেম্বর ২০২৬) --}}
+    <div class="mb-3 flex justify-end"><x-ui.button tone="secondary" :href="route('platform.support')" data-support-link>{{ __('platform.ticket.support') }}</x-ui.button></div>
 
     <div class="mb-4 flex flex-wrap items-center gap-3">
         <h1 data-page-title class="text-xl font-semibold">{{ __('platform.my_subscription') }}</h1>
