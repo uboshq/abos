@@ -3486,3 +3486,5 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
 :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-product] { order: -1; }
 /* ⓘ ⊞ নামের ডানে (মালিক, ১৪ ডিসেম্বর ২০২৬: "মডিউল আইকনটা এটা ডান পাশে চলে আসবে") */
 :root[data-ui='rose'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] { order: 0; width: auto; padding-inline: 4px; }
+/* ⓘ Managio · Material: মডিউল বোতাম কেবল উপরের বারের ডানে — রেলেরটা লুকায়, দুইটা নয় */
+:root[data-ui='material']:has([data-m3-module-launcher]) [data-rail-launcher] { display: none !important; }

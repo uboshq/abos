@@ -55,6 +55,11 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         $this->assertStringContainsString('managio-wordmark-white.png', $rose, '⛔ ABOS স্মার্টে নীল বারে সাদা নাম নেই।');
         $this->assertStringNotContainsString('data-logo-plate', $rose, '⛔ ABOS স্মার্টে সাদা পাত ফিরে এসেছে।');
 
+        $material = $this->pageFor('managio', 'material');
+        $actions = substr($material, (int) strpos($material, 'data-shell-actions'));
+        $this->assertLessThan(strpos($actions, 'data-profile') ?: PHP_INT_MAX, strpos($actions, 'data-m3-module-launcher') ?: PHP_INT_MAX,
+            '⛔ Material-এ ৯ ফোঁটার মডিউল বোতাম প্রোফাইলের আগে, ডানে নেই।');
+
         foreach (['glass', 'material'] as $look) {
             $html = $this->pageFor('managio', $look);
             $this->assertStringNotContainsString('managio-wordmark-white.png', $html, "⛔ {$look}-এ সাদা নাম — রঙিন লোগো হওয়ার কথা।");

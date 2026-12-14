@@ -374,6 +374,24 @@
             @include('mail::partials.topbar-mail')
         @endif
         <x-shell.notification-bell />
+        @if ($managioLook === 'material')
+            {{-- ⭐ Managio · Material: ৯ ফোঁটার মডিউল বোতাম ডানে, প্রোফাইলের ঠিক আগে — Google-এর নিজের জায়গা
+                 (মালিক, ১৪ ডিসেম্বর ২০২৬: "তোমার সাজেস্ট মতো জায়গায় দাও") --}}
+            <button type="button" data-m3-module-launcher
+                    @click="$dispatch('open-module-launcher')"
+                    aria-haspopup="dialog" aria-controls="module-launcher" aria-keyshortcuts="Alt+M"
+                    aria-label="{{ __('core.ui.all_modules') }}" title="{{ __('core.ui.all_modules') }} (Alt+M)"
+                    class="grid size-10 shrink-0 place-items-center rounded-full text-(--color-topbar-ink-muted) hover:bg-(--color-topbar-hover)
+                           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-brand-500)">
+                <svg viewBox="0 0 18 18" width="20" height="20" fill="currentColor" aria-hidden="true">
+                    @foreach ([1, 7.5, 14] as $y)
+                        @foreach ([1, 7.5, 14] as $x)
+                            <rect x="{{ $x }}" y="{{ $y }}" width="3" height="3" rx=".4"/>
+                        @endforeach
+                    @endforeach
+                </svg>
+            </button>
+        @endif
         <x-shell.profile-menu :user="$user" :company="$company" :branch="$branch" />
     </div>
 </header>
