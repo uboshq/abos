@@ -3506,3 +3506,24 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
     width: 44px; min-width: 44px; padding: 0 !important; gap: 0; justify-content: center; align-items: center;
 }
 :root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-create] > :is(button, a) > :not(svg) { display: none !important; }
+/* ⭐ Managio · Liquid Glass (মালিক, ১৪ ডিসেম্বর ২০২৬): ডানে এক কাচের বাক্সে তিনটা — ＋ (নীল গোল) · ৯ ফোঁটা · ছবি (একদম ডানে);
+   নাম আর পদবি নয়। ⓘ তিন টুকরো পাশাপাশি জোড়া (বারের ফাঁক ১২px, তাই −১২px), বাঁ টুকরোর বাঁ কোণ আর ডান টুকরোর ডান কোণ গোল। */
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) :is([data-shell-create], [data-m3-module-launcher], [data-profile-menu]) {
+    height: 52px; display: flex; align-items: center; position: relative; isolation: isolate;
+    background: var(--cap-bg) !important; border-block: 1px solid var(--cap-line); box-shadow: var(--cap-shadow);
+    -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
+}
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-create] {
+    order: 9; padding-inline: 4px 2px; border-inline-start: 1px solid var(--cap-line); border-radius: 999px 0 0 999px;
+}
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-actions] > [data-m3-module-launcher] {
+    order: 10; width: 48px; height: 52px; margin-inline-start: -12px !important; border-radius: 0;
+}
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-shell-actions] > [data-m3-module-launcher]::before { display: none; }
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-profile-menu] {
+    order: 11; margin-inline-start: -12px; padding-inline: 2px 4px; border-inline-end: 1px solid var(--cap-line); border-radius: 0 999px 999px 0;
+}
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-profile-menu] > button {
+    height: 44px; padding: 0 !important; gap: 0; background: transparent !important; border: 0 !important; box-shadow: none !important;
+}
+:root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-profile-identity] { display: none !important; }
