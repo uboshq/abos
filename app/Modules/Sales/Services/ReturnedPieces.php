@@ -79,7 +79,7 @@ final class ReturnedPieces
 
         foreach ($return->lines as $line) {
             foreach ((array) ($line->serials ?? []) as $no) {
-                $piece = $this->soldOn((string) $no, $line->product, (int) ($line->invoiceLine?->sales_invoice_id ?? $return->sales_invoice_id), lock: true);
+                $piece = $this->soldOn((string) $no, $line->product, (int) ($line->invoiceLine->sales_invoice_id ?? $return->sales_invoice_id), lock: true);
                 $piece->update(['status' => SerialNumber::RETURNED, 'warehouse_id' => $return->warehouse_id ?? $piece->warehouse_id]);
                 app(AuditEngine::class)->recordAction($piece, 'serial_returned', $return->document_no);
             }

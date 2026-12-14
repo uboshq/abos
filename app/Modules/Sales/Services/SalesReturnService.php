@@ -671,7 +671,7 @@ final class SalesReturnService
 
                 // ⭐ কোন পিস ফিরল — বিলে পিস বেরোলে বাধ্যতামূলক, আর ঐ বিলেরই পিস ([[ReturnedPieces]], ১১ ডিসেম্বর ২০২৬)
                 'serials' => app(ReturnedPieces::class)->clean($product, $line['serials'] ?? [], $qty,
-                    $invoiceLine?->sales_invoice_id ?? $return->sales_invoice_id) ?: null,
+                    $invoiceLine->sales_invoice_id ?? $return->sales_invoice_id) ?: null,
 
                 'line_no' => ++$lineNo,
             ]);
