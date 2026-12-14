@@ -63,7 +63,7 @@
         <h2 class="font-semibold">{{ __('platform.companies') }}</h2>
         <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.all_note') }}</p>
         <div class="overflow-x-auto"><table class="ui-list w-full">
-            <thead><tr><th class="{{ $th }}">{{ __('platform.col_company') }}</th><th class="{{ $th }}">{{ __('platform.col_status') }}</th><th class="{{ $th }}">{{ __('platform.col_plan') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_people') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_branches') }}</th><th class="{{ $th }}">{{ __('platform.col_until') }}</th><th class="{{ $th }}">{{ __('platform.col_origin') }}</th></tr></thead>
+            <thead><tr><th class="{{ $th }}">{{ __('platform.col_company') }}</th><th class="{{ $th }}">{{ __('platform.col_status') }}</th><th class="{{ $th }}">{{ __('platform.col_plan') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_people') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_branches') }}</th><th class="{{ $th }}">{{ __('platform.col_until') }}</th><th class="{{ $th }}">{{ __('platform.col_origin') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_action') }}</th></tr></thead>
             <tbody>
             @foreach ($companies as $c)
                 @php $plan = $c->platformPlan; @endphp
@@ -75,6 +75,21 @@
                     <td class="{{ $td }} text-right tabular-nums">{{ (int) ($branches[$c->id] ?? 0) }} / {{ (int) ($c->max_branches ?? $plan?->max_branches ?? 0) }}</td>
                     <td class="{{ $td }}">{{ $c->platform_status === 'trial' && $c->trial_ends_at ? \Illuminate\Support\Carbon::parse($c->trial_ends_at)->translatedFormat('j M Y') : '—' }}</td>
                     <td class="{{ $td }}">{{ $c->platform_origin ? __('platform.origin.'.$c->platform_origin) : '—' }}</td>
+                    {{-- ⭐ ⋮ অ্যাকশন — দেখা, সম্পাদনা, মডিউল, অবস্থা বদল (মালিক, ১৫ ডিসেম্বর ২০২৬: "3টা ডট দিয়ে অ্যাকশন বাটন … এডিট, আপডেট, ডিলিট").
+                         ⛔ মোছা নয়, "বন্ধ" — কোম্পানির খাতায় হিসাব থাকে, মুছলে ফেরে না; বন্ধ/স্থগিত কারণসহ বিস্তারিত পাতায় --}}
+                    <td class="{{ $td }} text-right" data-company-actions>
+                        <x-ui.row-actions :items="array_values(array_filter([
+                            ['label' => __('platform.act_open'), 'url' => route('platform.company.show', $c), 'icon' => 'eye', 'peek' => false],
+                            ['label' => __('platform.act_edit'), 'url' => route('platform.company.show', $c).'#limits', 'icon' => 'edit', 'peek' => false],
+                            ['label' => __('platform.act_modules'), 'url' => route('platform.company.modules', $c), 'icon' => 'grid', 'peek' => false],
+                            ['line' => true],
+                            $c->platform_status === 'suspended'
+                                ? ['label' => __('platform.act_resume'), 'url' => route('platform.company.show', $c).'#lifecycle', 'icon' => 'refresh', 'tone' => 'success', 'peek' => false]
+                                : ['label' => __('platform.act_suspend'), 'url' => route('platform.company.show', $c).'#lifecycle', 'icon' => 'pause', 'peek' => false],
+                            $c->platform_status === 'closed' ? null
+                                : ['label' => __('platform.act_close'), 'url' => route('platform.company.show', $c).'#lifecycle', 'icon' => 'trash', 'tone' => 'danger', 'peek' => false],
+                        ]))" />
+                    </td>
                 </tr>
             @endforeach
             </tbody>

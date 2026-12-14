@@ -31,7 +31,7 @@
     </div>
 
     <div class="grid gap-4 lg:grid-cols-2">
-        <section class="{{ $card }}" data-platform-lifecycle>
+        <section id="lifecycle" class="{{ $card }} scroll-mt-20" data-platform-lifecycle>
             <h2 class="mb-1 font-semibold">{{ __('platform.lifecycle') }}</h2>
             <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.suspend_note') }}</p>
             @if ($company->status_reason)<p class="mb-3 text-sm"><span class="text-(--color-ink-muted)">{{ __('platform.reason') }}:</span> {{ $company->status_reason }}</p>@endif
@@ -51,7 +51,7 @@
             @endif
         </section>
 
-        <section class="{{ $card }}" data-platform-limits>
+        <section id="limits" class="{{ $card }} scroll-mt-20" data-platform-limits>
             <h2 class="mb-1 font-semibold">{{ __('platform.limits') }}</h2>
             <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.limits_note') }}</p>
             <form method="POST" action="{{ route('platform.company.limits', $company) }}" class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">

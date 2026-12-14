@@ -98,4 +98,6 @@ return [
     'catalog_too_many_versions' => 'সর্বোচ্চ :maxটা সংস্করণ।', 'catalog_search' => 'মডেল খুঁজুন', 'catalog_colour_count' => ':countটা রং', 'catalog_filter' => 'ছাঁকুন',
     'own_price' => 'নিজের মাসিক দাম', 'own_price_note' => 'ছাড় দিলে এখানে দাম লিখুন, পাশে কারণ। খালি রাখলে প্ল্যানের দামই চলবে; প্রতিটা বদল খাতায় থাকে।',
     'monthly_price' => 'মাসিক দাম (৳)', 'price_reason' => 'ছাড়ের কারণ', 'plan_price' => 'প্ল্যানে', 'price_saved' => 'দাম রাখা হলো — খাতায় লেখা আছে।',
+    // ⭐ তালিকার ⋮ অ্যাকশন (১৫ ডিসেম্বর ২০২৬)
+    'col_action' => 'অ্যাকশন', 'act_open' => 'দেখুন', 'act_edit' => 'সম্পাদনা — সীমা ও দাম', 'act_modules' => 'মডিউল চালু/বন্ধ', 'act_suspend' => 'স্থগিত করুন', 'act_resume' => 'আবার চালু করুন', 'act_close' => 'বন্ধ করুন',
 ];

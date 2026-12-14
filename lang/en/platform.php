@@ -98,4 +98,6 @@ return [
     'catalog_too_many_versions' => 'At most :max versions.', 'catalog_search' => 'Search models', 'catalog_colour_count' => ':count colours', 'catalog_filter' => 'Filter',
     'own_price' => 'Own monthly price', 'own_price_note' => 'Write the price here when you give a discount, with the reason beside it. Empty = the plan\'s price; every change is logged.',
     'monthly_price' => 'Monthly price (BDT)', 'price_reason' => 'Reason for the discount', 'plan_price' => 'plan', 'price_saved' => 'Price saved — written to the log.',
+    // ⭐ তালিকার ⋮ অ্যাকশন (১৫ ডিসেম্বর ২০২৬)
+    'col_action' => 'Action', 'act_open' => 'Open', 'act_edit' => 'Edit — limits & price', 'act_modules' => 'Modules on/off', 'act_suspend' => 'Suspend', 'act_resume' => 'Resume', 'act_close' => 'Close',
 ];
