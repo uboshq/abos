@@ -243,7 +243,7 @@
                     <x-ui.field name="unit_cost" type="number" step="0.01" min="0" :label="__('inventory::field.purchase_price')" :value="old('unit_cost')" required />
                 </div>
                 <datalist id="opening-scan-models">
-                    @foreach ($serialProducts as $p)<option value="{{ $p->code }} — {{ $p->name() }}"></option>@endforeach
+                    @foreach ($serialProducts as $p)<option value="{{ $p->code }} — {{ $p->name() }}{{ $p->variant_label ? ' — '.$p->variant_label : '' }}{{ $p->barcode ? ' — '.$p->barcode : '' }}"></option>@endforeach
                 </datalist>
                 <label class="text-sm">
                     <span class="mb-1 block text-(--color-ink-muted)">{{ __('inventory::message.opening_scan_pieces') }}</span>
