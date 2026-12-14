@@ -3562,3 +3562,17 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
 /* ⭐ Managio · Material: ৯ ফোঁটার বোতাম Material-এর মাপে — ছোঁয়ার ঘর ৪৮dp, চিহ্ন ২৮dp, বর্গ আর ফাঁক সমান ধাপে (মালিক, ১৪ ডিসেম্বর ২০২৬: "ছবির সাথে ম্যাচ করে … জ্যামিতিক হারে") */
 :root[data-ui='material'] header[data-topbar] [data-m3-module-launcher] { width: 48px !important; height: 48px !important; }
 :root[data-ui='material'] header[data-topbar] [data-m3-module-launcher] svg { width: 28px; height: 28px; }
+/* ⭐ Managio · Liquid Glass: MANAGIO আর ☰‹ এক কাচের বাক্সে, বারের বাকি দলগুলোর মতো (মালিক, ১৪ ডিসেম্বর ২০২৬)।
+   ⓘ বাক্সটা নামের ঘরই — ডানে ৫৬px জায়গা রাখে, ☰‹ −৬০px টেনে সেখানে বসে (বারের ফাঁক ১২ + বোতাম ৪৪ + ডান কিনারা ৪)। */
+@media (min-width: 768px) {
+    :root[data-ui='glass'] header[data-topbar] [data-shell-product][data-managio-wordmark] {
+        width: auto !important; height: 52px !important; padding: 0 56px 0 20px !important; border-radius: 999px;
+        background: var(--cap-bg) !important; border: 1px solid var(--cap-line) !important; box-shadow: var(--cap-shadow) !important;
+        -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
+    }
+    :root[data-ui='glass'] header[data-topbar] [data-shell-product][data-managio-wordmark] img { height: 30px; max-height: 30px; width: auto; }
+    :root[data-ui='glass'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-toggle] {
+        margin-inline-start: -60px !important; position: relative; z-index: 1;
+        background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    }
+}
