@@ -9,6 +9,7 @@ return [
     'warehouse_code' => 'গুদাম কোড',
     'production' => 'রান্না',
     'quality_inspection' => 'গুণমান পরিদর্শন',
+    'rma' => 'ওয়ারেন্টি-দাবি (RMA)',
     'stock_count' => 'মাল গোনা',
     'lot' => 'লট নম্বর',
 ];

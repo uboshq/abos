@@ -263,6 +263,9 @@ final class SalesReturnService
                 );
             }
 
+            // ⭐ পিসগুলো `returned` — সিদ্ধান্ত বাকি (গুদামে বা QC-তে); তালার ভিতরে আবার দেখা ([[ReturnedPieces::takeBack()]])
+            app(ReturnedPieces::class)->takeBack($return);
+
             $this->putCostBackInLayers($return);
             $this->postToLedger($return);
 
@@ -341,6 +344,9 @@ final class SalesReturnService
 
             if ($return->status === DocumentStatus::CONFIRMED) {
                 $return->loadMissing(['lines.product', 'lines.batch', 'warehouse']);
+
+                // ⛔ পিস আগে — গুদামে/QC-তে চলে যাওয়া বা আবার বেচা পিসের ফেরত বাতিল মানা ([[ReturnedPieces::undo()]])
+                app(ReturnedPieces::class)->undo($return);
 
                 /*
                  * ⭐ স্তরে যা ফিরেছিল, তা আবার তোলা — ২৭ সেপ্টেম্বর ২০২৬।
@@ -662,6 +668,10 @@ final class SalesReturnService
                 'reason_code_id' => $line['reason_code_id'] ?? null,
                 'reason_note' => $line['reason_note'] ?? null,
                 'batch_id' => $line['batch_id'] ?? null,
+
+                // ⭐ কোন পিস ফিরল — বিলে পিস বেরোলে বাধ্যতামূলক, আর ঐ বিলেরই পিস ([[ReturnedPieces]], ১১ ডিসেম্বর ২০২৬)
+                'serials' => app(ReturnedPieces::class)->clean($product, $line['serials'] ?? [], $qty,
+                    $invoiceLine?->sales_invoice_id ?? $return->sales_invoice_id) ?: null,
 
                 'line_no' => ++$lineNo,
             ]);

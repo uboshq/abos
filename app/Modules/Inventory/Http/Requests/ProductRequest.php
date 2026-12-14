@@ -103,6 +103,7 @@ class ProductRequest extends FormRequest
             'track_batch' => ['nullable', 'boolean'],
             'qc_required' => ['nullable', 'boolean'],
             'track_serial' => ['nullable', 'boolean'],
+            'warranty_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
 
             /*
              * ⭐ কোন শাখায় বিক্রি হয় (৩০ সেপ্টেম্বর ২০২৬) — খালি মানে সব শাখায়।

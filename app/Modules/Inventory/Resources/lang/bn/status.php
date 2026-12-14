@@ -24,6 +24,12 @@ return [
     'serial_returned' => 'ফেরত এসেছে',
     'serial_in_qc' => 'QC বাকি',
     'serial_in_repair' => 'মেরামতে',
+    'serial_in_rma' => 'ওয়ারেন্টি-দাবিতে',
+    'rma_received' => 'দোকানে নেওয়া',
+    'rma_sent_out' => 'সার্ভিসে পাঠানো',
+    'rma_back' => 'সার্ভিস থেকে ফিরেছে',
+    'rma_returned' => 'গ্রাহককে ফেরত',
+    'rma_replaced' => 'বদলে দেওয়া',
     'under_warranty' => 'ওয়ারেন্টিতে',
     'no_warranty' => 'ওয়ারেন্টি নেই',
 ];

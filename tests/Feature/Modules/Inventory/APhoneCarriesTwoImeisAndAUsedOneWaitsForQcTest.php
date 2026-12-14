@@ -144,7 +144,9 @@ final class APhoneCarriesTwoImeisAndAUsedOneWaitsForQcTest extends TestCase
         $this->refused(fn () => $svc->sendToRepair($used->fresh()), 'serial_not_in_qc', ['no' => self::A1]);
 
         // ⭐ মেরামতের পরে QC পাস, গ্রেড নেমে C — এবার বেচা যায়
-        $passed = $svc->passQc($used->fresh(), $c->id, 'ডিসপ্লে বদলানো');
+        // ⓘ পুরনো যন্ত্রে নিজের দাম আর দোকানের ওয়ারেন্টি এখন বাধ্যতামূলক (POS তালিকার ৬, ১১ ডিসেম্বর ২০২৬) — দাম ছাড়া মানা
+        $this->refused(fn () => $svc->passQc($used->fresh(), $c->id), 'used_price_needed');
+        $passed = $svc->passQc($used->fresh(), $c->id, 'ডিসপ্লে বদলানো', '18500', 15);
         $this->assertSame([SerialNumber::IN_STOCK, $c->id], [$passed->status, $passed->grade_id]);
         $this->assertNotNull($passed->qc_passed_at);
         $this->assertSame(auth()->id(), $passed->qc_passed_by, '⛔ কে QC পাস করালেন, পিসে নেই।');
