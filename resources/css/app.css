@@ -3607,3 +3607,9 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
     :root[data-ui='navy'] header[data-topbar] [data-shell-product][data-managio-wordmark] { display: flex !important; order: 0; width: auto !important; padding: 0 6px 0 4px !important; }
     :root[data-ui='navy'] header[data-topbar] [data-managio-wordmark] img { height: 30px; max-height: 30px; width: auto; }
 }
+/* ⭐ Managio · UBOS (navy): ৯ বর্গের মডিউল বোতাম রেল থেকে উপরের বারের একদম বাঁয়ে, MANAGIO-র আগে; হালকা বারে গাঢ় রং (মালিক, ১৫ ডিসেম্বর ২০২৬) */
+@media (min-width: 768px) {
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] { display: flex !important; order: -1 !important; width: auto !important; padding-inline: 4px 0 !important; margin: 0 !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-univer-waffle] { color: #1e293b !important; }
+    :root[data-ui='navy']:has([data-managio-wordmark]) nav[data-rail] [data-rail-launcher] { display: none !important; }
+}
