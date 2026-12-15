@@ -40,4 +40,15 @@ final class InManagioPosOpensTheNewCounterTest extends TestCase
         config(['abos.edition' => 'abos']);
         $this->get(route('sales.pos.index'))->assertOk();
     }
+
+    public function test_managio_create_menu_starts_with_pos_and_the_purchase_counter(): void
+    {
+        config(['abos.edition' => 'managio']);
+        $html = $this->get(route('inventory.product.index'))->assertOk()->getContent();
+        $pos = strpos($html, route('sales.pos.index', ['counter' => 1]));
+        $direct = strpos($html, route('sales.direct.create'));
+        $this->assertNotFalse($pos, 'POS is missing from the create menu');
+        $this->assertTrue($direct === false || $pos < $direct, 'POS must come first');
+        $this->assertStringContainsString(route('pos.purchase'), $html);
+    }
 }

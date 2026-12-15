@@ -69,7 +69,17 @@
         ['route' => 'customer.create', 'label' => 'core.create.customer', 'group' => 'sales', 'icon' => 'customer', 'can' => 'customer.create'],
         ['route' => 'supplier.create', 'label' => 'core.create.supplier', 'group' => 'purchase', 'icon' => 'supplier', 'can' => 'supplier.create'],
         ['route' => 'inventory.product.create', 'label' => 'core.create.product', 'group' => 'inventory', 'icon' => 'inventory', 'can' => 'inventory.product.create'],
-    ])->filter(fn ($e) => ! ($e['can'] ?? null) || auth()->user()?->can($e['can']))
+    ])
+      /*
+       * ⭐ Managio — ＋-এ সবার আগে POS, আর ক্রয়ে সবার আগে POS ক্রয় (মালিক, ১৫ ডিসেম্বর ২০২৬:
+       *   "Top bare + botame fast POS dibe … Purches e pos purches dibe fast e")।
+       */
+      ->when(config('abos.edition') === 'managio', fn ($c) => $c->prepend(
+          ['route' => 'pos.purchase', 'label' => 'pos::menu.purchase_counter', 'group' => 'purchase', 'icon' => 'purchase', 'can' => 'pos.purchase'],
+      )->prepend(
+          ['route' => 'sales.pos.index', 'params' => ['counter' => 1], 'label' => 'pos::menu.pos', 'group' => 'sales', 'icon' => 'cash', 'can' => 'sales.pos'],
+      ))
+      ->filter(fn ($e) => ! ($e['can'] ?? null) || auth()->user()?->can($e['can']))
 
       /*
        * ⚠️ ঠিকানাটা এখানেই বানানো হয়, আর **বানাতে না পারলে সারিটা বাদ**।
