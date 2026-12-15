@@ -19,13 +19,24 @@ final class PlatformTicketController extends PlatformController
     public function index(Request $request): View
     {
         $this->authorizePlatform('view');
-        $q = PlatformTicket::query()->with(['company', 'assignee'])->orderByRaw("status = 'closed'")->orderByRaw("CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END")->latest('updated_at');
-        if ($s = (string) $request->query('status', '')) {
-            $q->where('status', $s);
-        }
+        // ⭐ এক-লাইনের বার (১৬ ডিসেম্বর ২০২৬)
+        $term = self::term($request);
+        $named = fn (array $keys, string $group) => collect($keys)->mapWithKeys(fn ($k) => [$k => __('platform.ticket.'.$group.'.'.$k)])->all();
+        [$q, $filters] = $this->listBar($request,
+            fn () => PlatformTicket::query()->with(['company', 'assignee'])->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('number', 'like', "%{$t}%")
+                ->orWhere('subject', 'like', "%{$t}%")->orWhereHas('company', fn ($c) => $c->where('name_en', 'like', "%{$t}%")->orWhere('name_bn', 'like', "%{$t}%")))),
+            [
+                \App\Core\ListFilter\Columns::is('status', __('platform.bill.status'), 'status', $named(PlatformTicket::STATUSES, 'statuses')),
+                \App\Core\ListFilter\Columns::is('priority', __('platform.ticket.priority'), 'priority', $named(PlatformTicket::PRIORITIES, 'priorities')),
+                \App\Core\ListFilter\Columns::is('category', __('platform.ticket.category'), 'category', $named(PlatformTicket::CATEGORIES, 'categories')),
+                \App\Core\ListFilter\Columns::between(__('platform.activity.when'), 'created_at', false),
+            ],
+            ['newest' => ['updated_at', 'desc'], 'oldest' => ['created_at', 'asc']],
+        );
 
         return $this->page('tickets', [
             'tickets' => $q->paginate(PerPage::of())->withQueryString(),
+            'filters' => $filters,
             'openCount' => PlatformTicket::query()->whereIn('status', ['open', 'waiting'])->count(),
             // ⭐ SLA — চালু চুক্তির "কত ঘণ্টায় প্রথম উত্তর"; না থাকলে ২৪ ঘণ্টা
             'slaHours' => \Illuminate\Support\Facades\DB::table('platform_contracts')->where('starts_on', '<=', today())

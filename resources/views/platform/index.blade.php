@@ -59,55 +59,37 @@
         @endif
     </section>
 
-    <section class="{{ $card }}" data-platform-companies>
-        <h2 class="font-semibold">{{ __('platform.companies') }}</h2>
-        <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.all_note') }}</p>
-        {{-- ⭐ খোঁজা, ছাঁকনি, Excel (১৫ ডিসেম্বর ২০২৬) --}}
-        @php $fl = 'h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3'; @endphp
-        <form method="GET" class="mb-3 flex flex-wrap gap-2" data-platform-company-filter>
-            <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('platform.find_company') }}" aria-label="{{ __('platform.find_company') }}" class="{{ $fl }} w-64">
-            <select name="status" aria-label="{{ __('platform.col_status') }}" class="{{ $fl }}"><option value="">{{ __('platform.bill.all') }} — {{ __('platform.col_status') }}</option>
-                @foreach (['trial', 'active', 'suspended', 'closed', 'vendor'] as $s)<option value="{{ $s }}" @selected(request('status') === $s)>{{ __('platform.status.'.$s) }}</option>@endforeach</select>
-            <select name="plan" aria-label="{{ __('platform.col_plan') }}" class="{{ $fl }}"><option value="">{{ __('platform.bill.all') }} — {{ __('platform.col_plan') }}</option>
-                @foreach (\App\Core\Platform\Models\PlatformPlan::query()->orderBy('sort')->get() as $pp)<option value="{{ $pp->id }}" @selected((string) request('plan') === (string) $pp->id)>{{ $pp->name() }}</option>@endforeach</select>
-            <select name="type" aria-label="{{ __('platform.col_type') }}" class="{{ $fl }}"><option value="">{{ __('platform.bill.all') }} — {{ __('platform.col_type') }}</option>
-                @foreach (\App\Core\Platform\PlatformDesk::BUSINESS_TYPES as $t)<option value="{{ $t }}" @selected(request('type') === $t)>{{ __('platform.types.'.$t) }}</option>@endforeach</select>
-            <x-ui.button tone="secondary" type="submit">{{ __('platform.activity.filter') }}</x-ui.button>
-            <x-ui.button tone="secondary" class="ms-auto" :href="route('platform.company.export', request()->query())" data-platform-export>{{ __('platform.export_excel') }}</x-ui.button>
-        </form>
-        <div class="overflow-x-auto"><table class="ui-list w-full">
-            <thead><tr><th class="{{ $th }}">{{ __('platform.col_company') }}</th><th class="{{ $th }}">{{ __('platform.col_status') }}</th><th class="{{ $th }}">{{ __('platform.col_plan') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_people') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_branches') }}</th><th class="{{ $th }}">{{ __('platform.col_until') }}</th><th class="{{ $th }}">{{ __('platform.col_origin') }}</th><th class="{{ $th }} text-right">{{ __('platform.col_action') }}</th></tr></thead>
-            <tbody>
-            @foreach ($companies as $c)
-                @php $plan = $c->platformPlan; @endphp
-                <tr data-company="{{ $c->id }}">
-                    <td class="{{ $td }}"><a href="{{ route('platform.company.show', $c) }}" class="font-medium text-(--color-brand-600) hover:underline">{{ $c->name() }}</a><span class="block text-xs text-(--color-ink-muted)">{{ $c->code }}</span></td>
-                    <td class="{{ $td }}"><x-platform-status :status="(string) $c->platform_status" /></td>
-                    <td class="{{ $td }}">{{ $plan?->name() ?? '—' }}</td>
-                    <td class="{{ $td }} text-right tabular-nums">{{ (int) ($people[$c->id] ?? 0) }} / {{ (int) ($c->max_users ?? $plan?->max_users ?? 0) }}</td>
-                    <td class="{{ $td }} text-right tabular-nums">{{ (int) ($branches[$c->id] ?? 0) }} / {{ (int) ($c->max_branches ?? $plan?->max_branches ?? 0) }}</td>
-                    <td class="{{ $td }}">{{ $c->platform_status === 'trial' && $c->trial_ends_at ? \Illuminate\Support\Carbon::parse($c->trial_ends_at)->translatedFormat('j M Y') : '—' }}</td>
-                    <td class="{{ $td }}">{{ $c->platform_origin ? __('platform.origin.'.$c->platform_origin) : '—' }}</td>
-                    {{-- ⭐ ⋮ অ্যাকশন — দেখা, সম্পাদনা, মডিউল, অবস্থা বদল (মালিক, ১৫ ডিসেম্বর ২০২৬: "3টা ডট দিয়ে অ্যাকশন বাটন … এডিট, আপডেট, ডিলিট").
-                         ⛔ মোছা নয়, "বন্ধ" — কোম্পানির খাতায় হিসাব থাকে, মুছলে ফেরে না; বন্ধ/স্থগিত কারণসহ বিস্তারিত পাতায় --}}
-                    <td class="{{ $td }} text-right" data-company-actions>
-                        <x-ui.row-actions :items="array_values(array_filter([
-                            ['label' => __('platform.act_open'), 'url' => route('platform.company.show', $c), 'icon' => 'eye', 'peek' => false],
-                            ['label' => __('platform.act_edit'), 'url' => route('platform.company.show', $c).'#limits', 'icon' => 'edit', 'peek' => false],
-                            ['label' => __('platform.act_modules'), 'url' => route('platform.company.modules', $c), 'icon' => 'grid', 'peek' => false],
-                            ['line' => true],
-                            $c->platform_status === 'suspended'
-                                ? ['label' => __('platform.act_resume'), 'url' => route('platform.company.show', $c).'#lifecycle', 'icon' => 'refresh', 'tone' => 'success', 'peek' => false]
-                                : ['label' => __('platform.act_suspend'), 'url' => route('platform.company.show', $c).'#lifecycle', 'icon' => 'pause', 'peek' => false],
-                            $c->platform_status === 'closed' ? null
-                                : ['label' => __('platform.act_close'), 'url' => route('platform.company.show', $c).'#lifecycle', 'icon' => 'trash', 'tone' => 'danger', 'peek' => false],
-                        ]))" />
-                    </td>
-                </tr>
-            @endforeach
-            </tbody>
-        </table></div>
-        <x-ui.list-totals :rows="$companies" />
-            <x-ui.pager :rows="$companies" />
+    {{-- ⭐ সব কোম্পানি — এক-লাইনের বার: খোঁজা · ছাঁকনি (প্যানেলে) · সাজানো · প্রিন্ট · Excel (মালিক, ১৬ ডিসেম্বর ২০২৬) --}}
+    @php
+        $companyColumns = [
+            ['key' => 'company', 'label' => __('platform.col_company'),
+                'render' => fn ($c) => new \Illuminate\Support\HtmlString('<a href="'.e(route('platform.company.show', $c)).'" class="font-medium text-(--color-link) hover:underline">'.e($c->name()).'</a><span class="block text-xs text-(--color-ink-muted)">'.e($c->code).'</span>')],
+            ['key' => 'status', 'label' => __('platform.col_status'), 'width' => '9rem',
+                'render' => fn ($c) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render('<x-platform-status :status="$s" />', ['s' => (string) $c->platform_status]))],
+            ['key' => 'plan', 'label' => __('platform.col_plan'), 'render' => fn ($c) => $c->platformPlan?->name() ?? '—'],
+            ['key' => 'people', 'label' => __('platform.col_people'), 'numeric' => true, 'width' => '7rem',
+                'render' => fn ($c) => (int) ($people[$c->id] ?? 0).' / '.(int) ($c->max_users ?? $c->platformPlan?->max_users ?? 0)],
+            ['key' => 'branches', 'label' => __('platform.col_branches'), 'numeric' => true, 'width' => '7rem',
+                'render' => fn ($c) => (int) ($branches[$c->id] ?? 0).' / '.(int) ($c->max_branches ?? $c->platformPlan?->max_branches ?? 0)],
+            ['key' => 'until', 'label' => __('platform.col_until'), 'width' => '8rem',
+                'render' => fn ($c) => $c->platform_status === 'trial' && $c->trial_ends_at ? \Illuminate\Support\Carbon::parse($c->trial_ends_at)->translatedFormat('j M Y') : '—'],
+            ['key' => 'origin', 'label' => __('platform.col_origin'), 'render' => fn ($c) => $c->platform_origin ? __('platform.origin.'.$c->platform_origin) : '—'],
+        ];
+    @endphp
+    <section class="mb-1" data-platform-companies>
+        <div class="mb-2 flex flex-wrap items-end gap-3"><div><h2 class="font-semibold">{{ __('platform.companies') }}</h2><p class="text-sm text-(--color-ink-muted)">{{ __('platform.all_note') }}</p></div>
+            @can('platform.open')<x-ui.button class="ms-auto" tone="primary" icon="plus" :href="route('platform.company.create')">{{ __('platform.new_company') }}</x-ui.button>@endcan</div>
+        <x-ui.filter-layout :filters="$filters" form="list-form">
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest', 'oldest'])" :facets="$filters"
+                              :columns="$companyColumns" />
+            </form>
+            <x-ui.table :rows="$companies" :columns="$companyColumns" :empty="__('platform.dash.none')"
+                        :row-menu="fn ($c) => view('platform._company-row-menu', ['c' => $c])" />
+        </div>
+        </x-ui.filter-layout>
+        <div class="mt-3"><x-ui.pager :rows="$companies" /></div>
+        <x-ui.list-totals :rows="$companies" :columns="$companyColumns" />
     </section>
 </x-layouts.app>

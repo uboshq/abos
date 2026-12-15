@@ -22,22 +22,32 @@ final class PlatformBillingController extends PlatformController
     {
         $this->authorizePlatform('view');
 
-        $status = (string) $request->query('status', '');
-        $q = PlatformInvoice::query()->with('company')->latest('issued_on')->latest('id');
-        if ($status === 'overdue') {
-            $q->whereIn('status', [PlatformInvoice::OPEN, PlatformInvoice::PARTLY])->whereDate('due_on', '<', today());
-        } elseif (in_array($status, [PlatformInvoice::OPEN, PlatformInvoice::PARTLY, PlatformInvoice::PAID, PlatformInvoice::VOID], true)) {
-            $q->where('status', $status);
-        }
-        if ($term = trim((string) $request->query('q', ''))) {
-            $q->where(fn ($w) => $w->where('number', 'like', "%{$term}%")->orWhereHas('company', fn ($c) => $c->where('name_en', 'like', "%{$term}%")->orWhere('name_bn', 'like', "%{$term}%")->orWhere('code', 'like', "%{$term}%")));
-        }
+        // ⭐ এক-লাইনের বার (১৬ ডিসেম্বর ২০২৬) — "মেয়াদোত্তীর্ণ" কলাম নয়, তাই নিজের প্রশ্ন
+        $term = self::term($request);
+        $live = [PlatformInvoice::OPEN, PlatformInvoice::PARTLY];
+        [$q, $filters] = $this->listBar($request,
+            fn () => PlatformInvoice::query()->with('company')->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('number', 'like', "%{$t}%")
+                ->orWhereHas('company', fn ($c) => $c->where('name_en', 'like', "%{$t}%")->orWhere('name_bn', 'like', "%{$t}%")->orWhere('code', 'like', "%{$t}%")))),
+            [
+                $this->choice('status', __('platform.bill.status'), [
+                    'overdue' => [__('platform.bill.status_overdue'), fn ($q) => $q->whereIn('status', $live)->whereDate('due_on', '<', today())],
+                    'open' => [__('platform.bill.status_open'), fn ($q) => $q->where('status', PlatformInvoice::OPEN)],
+                    'partly' => [__('platform.bill.status_partly'), fn ($q) => $q->where('status', PlatformInvoice::PARTLY)],
+                    'paid' => [__('platform.bill.status_paid'), fn ($q) => $q->where('status', PlatformInvoice::PAID)],
+                    'void' => [__('platform.bill.status_void'), fn ($q) => $q->where('status', PlatformInvoice::VOID)],
+                ]),
+                \App\Core\ListFilter\Columns::is('period', __('platform.bill.period'), 'period',
+                    PlatformInvoice::query()->distinct()->orderByDesc('period')->limit(24)->pluck('period')->mapWithKeys(fn ($p) => [$p => $p])->all()),
+                \App\Core\ListFilter\Columns::between(__('platform.bill.due_on'), 'due_on', false),
+            ],
+            ['newest' => ['issued_on', 'desc'], 'oldest' => ['issued_on', 'asc'], 'due_soon' => ['due_on', 'asc'], 'amount_high' => ['total', 'desc'], 'amount_low' => ['total', 'asc']],
+        );
 
         $open = PlatformInvoice::query()->whereIn('status', [PlatformInvoice::OPEN, PlatformInvoice::PARTLY]);
 
         return $this->page('billing', [
             'invoices' => $q->paginate(PerPage::of())->withQueryString(),
-            'status' => $status,
+            'filters' => $filters,
             'due' => (string) (clone $open)->selectRaw('COALESCE(SUM(total - paid), 0) as d')->value('d'),
             'overdueCount' => (clone $open)->whereDate('due_on', '<', today())->count(),
             'thisMonth' => (string) PlatformInvoice::query()->where('period', today()->format('Y-m'))->where('status', '!=', PlatformInvoice::VOID)->sum('total'),

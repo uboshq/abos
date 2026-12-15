@@ -28,12 +28,29 @@ final class PlatformCompanyController extends PlatformController
     {
         $this->authorizePlatform('view');
 
-        $companies = $this->filtered(request())->paginate(PerPage::of())->withQueryString();
+        // ⭐ এক-লাইনের বার — খোঁজা, ছাঁকনি, সাজানো, প্রিন্ট, Excel (১৬ ডিসেম্বর ২০২৬)
+        $request = request();
+        $term = self::term($request);
+        [$query, $filters] = $this->listBar($request,
+            fn () => Company::query()->with('platformPlan')->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('name_en', 'like', "%{$t}%")
+                ->orWhere('name_bn', 'like', "%{$t}%")->orWhere('code', 'like', "%{$t}%")->orWhere('email', 'like', "%{$t}%")->orWhere('phone', 'like', "%{$t}%"))),
+            [
+                \App\Core\ListFilter\Columns::is('status', __('platform.col_status'), 'platform_status',
+                    collect(['trial', 'active', 'suspended', 'closed', 'vendor'])->mapWithKeys(fn ($s) => [$s => __('platform.status.'.$s)])->all()),
+                \App\Core\ListFilter\Columns::is('plan', __('platform.col_plan'), 'platform_plan_id',
+                    \App\Core\Platform\Models\PlatformPlan::query()->orderBy('sort')->get()->mapWithKeys(fn ($p) => [(string) $p->id => $p->name()])->all()),
+                \App\Core\ListFilter\Columns::is('type', __('platform.col_type'), 'business_type',
+                    collect(PlatformDesk::BUSINESS_TYPES)->mapWithKeys(fn ($t) => [$t => __('platform.types.'.$t)])->all()),
+            ],
+            ['name_az' => ['name_en', 'asc'], 'name_za' => ['name_en', 'desc'], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']],
+        );
+        $companies = $query->paginate(PerPage::of())->withQueryString();
         $people = DB::table('company_user')->where('is_active', true)->selectRaw('company_id, count(*) as n')->groupBy('company_id')->pluck('n', 'company_id');
         $branches = Branch::query()->withoutGlobalScopes()->selectRaw('company_id, count(*) as n')->groupBy('company_id')->pluck('n', 'company_id');
 
         return $this->page('index', [
             'companies' => $companies,
+            'filters' => $filters,
             'people' => $people,
             'branches' => $branches,
             'requests' => PlatformRequest::query()->with('plan')->where('status', 'pending')->latest()->get(),

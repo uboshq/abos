@@ -21,13 +21,23 @@ final class PlatformSubscriptionListController extends PlatformController
     {
         $this->authorizePlatform('view');
 
-        $q = Company::query()->with('platformPlan')->whereNotIn('platform_status', ['vendor', 'closed'])->orderBy('name_en');
-        if ($plan = (int) $request->query('plan', 0)) {
-            $q->where('platform_plan_id', $plan);
-        }
-        if ($cycle = (string) $request->query('cycle', '')) {
-            $q->where('billing_cycle', $cycle);
-        }
+        // ⭐ এক-লাইনের বার (১৬ ডিসেম্বর ২০২৬)
+        $term = self::term($request);
+        [$q, $filters] = $this->listBar($request,
+            fn () => Company::query()->with('platformPlan')->whereNotIn('platform_status', ['vendor', 'closed'])
+                ->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('name_en', 'like', "%{$t}%")->orWhere('name_bn', 'like', "%{$t}%")->orWhere('code', 'like', "%{$t}%"))),
+            [
+                \App\Core\ListFilter\Columns::is('status', __('platform.col_status'), 'platform_status',
+                    collect(['trial', 'active', 'suspended'])->mapWithKeys(fn ($s) => [$s => __('platform.status.'.$s)])->all()),
+                \App\Core\ListFilter\Columns::is('plan', __('platform.col_plan'), 'platform_plan_id',
+                    \App\Core\Platform\Models\PlatformPlan::query()->orderBy('sort')->get()->mapWithKeys(fn ($p) => [(string) $p->id => $p->name()])->all()),
+                $this->choice('cycle', __('platform.edit.billing_cycle'), [
+                    'monthly' => [__('platform.edit.monthly'), fn ($q) => $q->where(fn ($w) => $w->whereNull('billing_cycle')->orWhere('billing_cycle', 'monthly'))],
+                    'yearly' => [__('platform.edit.yearly'), fn ($q) => $q->where('billing_cycle', 'yearly')],
+                ]),
+            ],
+            ['name_az' => ['name_en', 'asc'], 'name_za' => ['name_en', 'desc'], 'newest' => ['id', 'desc']],
+        );
         $companies = $q->paginate(PerPage::of())->withQueryString();
         $ids = $companies->pluck('id');
 

@@ -21,27 +21,29 @@ final class PlatformActivityController extends PlatformController
     {
         $this->authorizePlatform('view');
 
-        $q = PlatformEvent::query()->with(['user', 'company'])->latest('id');
-        foreach (['user_id', 'company_id', 'action'] as $f) {
-            if ($v = $request->query($f)) {
-                $q->where($f, $v);
-            }
-        }
-        if ($request->boolean('major')) {
-            $q->where('major', true);
-        }
-        if ($from = $request->query('from')) {
-            $q->whereDate('created_at', '>=', $from);
-        }
-        if ($to = $request->query('to')) {
-            $q->whereDate('created_at', '<=', $to);
-        }
+        // ⭐ এক-লাইনের বার (১৬ ডিসেম্বর ২০২৬)
+        $term = self::term($request);
+        $label = fn (string $a): string => __('platform.event.'.$a) === 'platform.event.'.$a ? $a : (string) __('platform.event.'.$a);
+        [$q, $filters] = $this->listBar($request,
+            fn () => PlatformEvent::query()->with(['user', 'company'])->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('reason', 'like', "%{$t}%")
+                ->orWhere('before', 'like', "%{$t}%")->orWhere('after', 'like', "%{$t}%")->orWhere('field', 'like', "%{$t}%"))),
+            [
+                $this->choice('major', __('platform.activity.major'), ['1' => [__('platform.activity.major_only'), fn ($q) => $q->where('major', true)]], 'red'),
+                \App\Core\ListFilter\Columns::is('action', __('platform.activity.what'), 'action',
+                    PlatformEvent::query()->distinct()->orderBy('action')->pluck('action')->mapWithKeys(fn ($a) => [$a => $label((string) $a)])->all()),
+                \App\Core\ListFilter\Columns::is('user_id', __('platform.activity.who'), 'user_id',
+                    User::query()->whereIn('id', PlatformEvent::query()->whereNotNull('user_id')->distinct()->pluck('user_id'))->orderBy('name')->pluck('name', 'id')->all()),
+                \App\Core\ListFilter\Columns::is('company_id', __('platform.activity.company'), 'company_id',
+                    Company::query()->whereIn('id', PlatformEvent::query()->whereNotNull('company_id')->distinct()->pluck('company_id'))->get()->mapWithKeys(fn ($c) => [(string) $c->id => $c->name()])->all()),
+                \App\Core\ListFilter\Columns::between(__('platform.activity.when'), 'created_at'),
+            ],
+            ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']],
+        );
 
         return $this->page('activity', [
             'events' => $q->paginate(PerPage::of())->withQueryString(),
-            'staff' => User::query()->whereIn('id', PlatformEvent::query()->whereNotNull('user_id')->distinct()->pluck('user_id'))->orderBy('name')->get(['id', 'name', 'email', 'platform_role']),
-            'companies' => Company::query()->whereIn('id', PlatformEvent::query()->whereNotNull('company_id')->distinct()->pluck('company_id'))->get(),
-            'actions' => PlatformEvent::query()->distinct()->orderBy('action')->pluck('action'),
+            'filters' => $filters,
+            'label' => $label,
         ]);
     }
 }

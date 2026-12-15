@@ -31,19 +31,22 @@ final class PlatformCatalogController extends PlatformController
     {
         $this->authorizePlatform('view');
 
-        $data = $request->validate([
-            'status' => ['nullable', Rule::in([CatalogModel::DRAFT, CatalogModel::PUBLISHED])],
-            'brand' => ['nullable', 'integer'],
-            'q' => ['nullable', 'string', 'max:80'],
-        ]);
-        $q = trim((string) ($data['q'] ?? ''));
-
-        $models = CatalogModel::query()->with(['brand', 'category', 'versions.colours'])
-            ->when(($data['status'] ?? null) !== null, fn ($w) => $w->where('status', $data['status']))
-            ->when(($data['brand'] ?? null) !== null, fn ($w) => $w->where('brand_id', (int) $data['brand']))
-            ->when($q !== '', fn ($w) => $w->where('name', 'like', '%'.addcslashes($q, '%_\\').'%'))
-            ->orderByRaw("status = 'draft' desc")->orderBy('brand_id')->orderBy('name')
-            ->paginate(PerPage::of())->withQueryString();
+        // ⭐ এক-লাইনের বার (১৬ ডিসেম্বর ২০২৬) — খসড়া আগে থাকে ডিফল্ট সাজানোয়
+        $term = self::term($request);
+        [$query, $filters] = $this->listBar($request,
+            fn () => CatalogModel::query()->with(['brand', 'category', 'versions.colours'])
+                ->when($term, fn ($w, $t) => $w->where('name', 'like', '%'.addcslashes(mb_substr($t, 0, 80), '%_\\').'%')),
+            [
+                \App\Core\ListFilter\Columns::is('status', __('platform.catalog_col_state'), 'status',
+                    [CatalogModel::DRAFT => __('platform.catalog_draft'), CatalogModel::PUBLISHED => __('platform.catalog_published')]),
+                \App\Core\ListFilter\Columns::is('brand', __('platform.catalog_brand'), 'brand_id',
+                    CatalogBrand::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
+                \App\Core\ListFilter\Columns::is('category', __('platform.catalog_category'), 'category_id',
+                    CatalogCategory::query()->get()->mapWithKeys(fn ($c) => [(string) $c->id => $c->name()])->all()),
+            ],
+            ['name_az' => [[DB::raw("status = 'draft'"), 'desc'], ['brand_id', 'asc'], ['name', 'asc']], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']],
+        );
+        $models = $query->paginate(PerPage::of())->withQueryString();
 
         $shops = $this->shopsPerModel($models->getCollection()->pluck('id')->all());
 
@@ -58,7 +61,7 @@ final class PlatformCatalogController extends PlatformController
                 'drafts' => CatalogModel::query()->where('status', CatalogModel::DRAFT)->count(),
                 'shops' => (int) DB::table('inv_products')->whereNotNull('catalog_version_id')->distinct()->count('company_id'),
             ],
-            'filters' => ['status' => $data['status'] ?? null, 'brand' => $data['brand'] ?? null, 'q' => $q],
+            'filters' => $filters,
         ]);
     }
 

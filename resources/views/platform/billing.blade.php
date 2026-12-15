@@ -23,28 +23,40 @@
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.bill.overdue_count') }}</p><p @class(['text-2xl font-bold tabular-nums', 'text-(--color-danger)' => $overdueCount > 0])>{{ $overdueCount }}</p></div>
     </div>
 
-    <section class="{{ $card }}" data-platform-bills>
-        <form method="GET" class="mb-3 flex flex-wrap gap-2">
-            <select name="status" aria-label="{{ __('platform.bill.status') }}" class="{{ $field }}">
-                <option value="">{{ __('platform.bill.all') }}</option>
-                @foreach (['open', 'partly', 'overdue', 'paid', 'void'] as $s)<option value="{{ $s }}" @selected($status === $s)>{{ __('platform.bill.status_'.$s) }}</option>@endforeach
-            </select>
-            <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('platform.bill.search') }}" aria-label="{{ __('platform.bill.search') }}" class="{{ $field }} w-64">
-            <x-ui.button tone="secondary" type="submit">{{ __('platform.activity.filter') }}</x-ui.button>
-        </form>
-        @if ($invoices->isEmpty())
-            <p class="text-sm text-(--color-ink-muted)">{{ __('platform.bill.none') }}</p>
-        @else
-            <div class="overflow-x-auto"><table class="ui-grid w-full">
-                <thead><tr><th class="{{ $th }}">{{ __('platform.bill.no') }}</th><th class="{{ $th }}">{{ __('platform.bill.company') }}</th><th class="{{ $th }}">{{ __('platform.bill.period') }}</th><th class="{{ $th }}">{{ __('platform.bill.due_on') }}</th><th class="{{ $th }} text-right">{{ __('platform.bill.total') }}</th><th class="{{ $th }} text-right">{{ __('platform.bill.paid') }}</th><th class="{{ $th }} text-right">{{ __('platform.bill.due') }}</th><th class="{{ $th }}">{{ __('platform.bill.status') }}</th></tr></thead>
-                <tbody>
-                @foreach ($invoices as $inv)
-                    @include('platform._bill-row', ['inv' => $inv, 'withCompany' => true])
-                @endforeach
-                </tbody>
-            </table></div>
-            <x-ui.pager :rows="$invoices" />
-        @endif
+    {{-- ⭐ এক-লাইনের বার — খোঁজা · ছাঁকনি · সাজানো · প্রিন্ট · Excel (মালিক, ১৬ ডিসেম্বর ২০২৬) --}}
+    @php
+        $money = fn ($v) => \App\Core\Support\Money::format((string) $v);
+        $billColumns = [
+            ['key' => 'number', 'label' => __('platform.bill.no'), 'width' => '9rem',
+                'render' => fn ($i) => new \Illuminate\Support\HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('platform.billing.show', $i)).'">'.e($i->number).'</a>')],
+            ['key' => 'company', 'label' => __('platform.bill.company'),
+                'render' => fn ($i) => $i->company ? new \Illuminate\Support\HtmlString('<a class="hover:underline" href="'.e(route('platform.company.show', $i->company)).'">'.e($i->company->name()).'</a>') : '—'],
+            ['key' => 'period', 'label' => __('platform.bill.period'), 'width' => '7rem'],
+            ['key' => 'due_on', 'label' => __('platform.bill.due_on'), 'width' => '8rem', 'render' => fn ($i) => $i->due_on?->translatedFormat('j M Y')],
+            ['key' => 'total', 'label' => __('platform.bill.total'), 'numeric' => true, 'total' => 'money', 'render' => fn ($i) => $money($i->total)],
+            ['key' => 'paid', 'label' => __('platform.bill.paid'), 'numeric' => true, 'total' => 'money', 'render' => fn ($i) => $money($i->paid)],
+            ['key' => 'due', 'label' => __('platform.bill.due'), 'numeric' => true, 'total' => 'money',
+                'raw' => fn ($i) => $i->status === 'void' ? '0' : (string) $i->due(), 'render' => fn ($i) => $money($i->status === 'void' ? '0' : $i->due())],
+            ['key' => 'status', 'label' => __('platform.bill.status'), 'width' => '8rem', 'render' => function ($i) {
+                $late = $i->overdue();
+                $tone = match (true) { $i->status === 'void' => 'draft', $i->status === 'paid' => 'success', $late => 'danger', default => 'pending' };
+
+                return new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$t">{{ $l }}</x-ui.badge>',
+                    ['t' => $tone, 'l' => $late ? __('platform.bill.status_overdue') : __('platform.bill.status_'.$i->status)]));
+            }],
+        ];
+    @endphp
+    <section data-platform-bills>
+        <x-ui.filter-layout :filters="$filters" form="list-form">
+        <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest', 'due_soon', 'amount_high', 'amount_low'])" :facets="$filters" :columns="$billColumns" />
+            </form>
+            <x-ui.table :rows="$invoices" :columns="$billColumns" :empty="__('platform.bill.none')" />
+        </div>
+        </x-ui.filter-layout>
+        <div class="mt-3"><x-ui.pager :rows="$invoices" /></div>
+        <x-ui.list-totals :rows="$invoices" :columns="$billColumns" />
     </section>
     @include('platform._audit', ['actions' => ['invoice', 'payment', 'invoice_void', 'dunning']])
 </x-layouts.app>
