@@ -25,6 +25,7 @@ final class InManagioPosOpensTheNewCounterTest extends TestCase
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
     }
 
     public function test_managio_sends_pos_to_the_counter(): void
