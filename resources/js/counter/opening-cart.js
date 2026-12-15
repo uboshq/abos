@@ -182,12 +182,19 @@ export default function openingCart({ products = [], rows = {}, count = 15, text
             this.scan.serial = ''
             this.scan.error = product && ! product.serial ? (this.texts.not_tracked || '') : ''
             this.scan.open = true
+
+            const dialog = this.$root.querySelector('[data-scan-panel]')
+            if (dialog && ! dialog.open && typeof dialog.showModal === 'function') dialog.showModal()
+
             this.focusScan()
         },
 
         closePieces() {
             this.scan.open = false
             this.scan.row = null
+
+            const dialog = this.$root.querySelector('[data-scan-panel]')
+            if (dialog && dialog.open) dialog.close()
         },
 
         scanEnter(event, field) {

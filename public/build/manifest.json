@@ -36,11 +36,7 @@
     "isEntry": true
   },
   "resources/css/base.css": {
-<<<<<<< HEAD
-    "file": "assets/base-DLPqC4uT.css",
-=======
-    "file": "assets/base-uw28aMEZ.css",
->>>>>>> 53a88bb9e (Opening stock: scan IMEI-1, IMEI-2, serial and colour on each cart row; filter bar on top with the page name in every look)
+    "file": "assets/base-BwjSXYsJ.css",
     "name": "base",
     "names": [
       "base.css"
@@ -178,11 +174,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-<<<<<<< HEAD
-    "file": "assets/app-Bl8Xhebk.js",
-=======
-    "file": "assets/app-VaaaMV13.js",
->>>>>>> 53a88bb9e (Opening stock: scan IMEI-1, IMEI-2, serial and colour on each cart row; filter bar on top with the page name in every look)
+    "file": "assets/app-IX4BkFRA.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

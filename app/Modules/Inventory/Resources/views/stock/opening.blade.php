@@ -283,9 +283,10 @@
 
 
                 {{-- ⭐ স্ক্যানের প্যানেল — স্ক্যানার নিজেই Enter চাপে: IMEI-১ → IMEI-২ → সিরিয়াল → পিস যোগ; রং থেকে যায় পরের পিসেও --}}
-                <div x-show="scan.open" x-cloak data-scan-panel role="dialog" aria-modal="true" aria-labelledby="scan-title"
-                     class="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:p-10" x-on:keydown.escape="closePieces()">
-                    <div class="w-full max-w-4xl rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 shadow-xl">
+                {{-- ⓘ ব্রাউজারের নিজের <dialog> — সবকিছুর উপরে (top layer); আগে fixed div বাঁয়ের মেনুর নিচে ঢুকে "ঠিক আছে" ঢাকত --}}
+                <dialog data-scan-panel aria-labelledby="scan-title" x-on:close="closePieces()"
+                        class="m-auto w-[min(56rem,calc(100vw-2rem))] max-h-[90vh] overflow-y-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-0 text-(--color-ink) shadow-xl backdrop:bg-black/40">
+                    <div class="p-4">
                         <div class="mb-3 flex items-start gap-3">
                             <div class="min-w-0 flex-1">
                                 <h2 id="scan-title" class="font-semibold">{{ __('inventory::message.opening_pieces_title') }}</h2>
@@ -305,7 +306,7 @@
                             <label class="text-xs" x-show="scan.useImei2">IMEI-২<input x-model="scan.imei2" data-scan-field="imei2" x-on:keydown.enter="scanEnter($event, 'imei2')" autocomplete="off" spellcheck="false" inputmode="numeric" class="mt-1 h-9 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
                             <label class="text-xs" x-show="scan.useSerial">{{ __('inventory::message.opening_pieces_serial') }}<input x-model="scan.serial" data-scan-field="serial" x-on:keydown.enter="scanEnter($event, 'serial')" autocomplete="off" spellcheck="false" class="mt-1 h-9 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
                             <label class="text-xs">{{ __('inventory::message.opening_pieces_color') }}<input x-model="scan.color" data-scan-field="color" x-on:keydown.enter="scanEnter($event, 'color')" autocomplete="off" list="opening-piece-colors" placeholder="{{ __('inventory::message.opening_pieces_color_hint') }}" class="mt-1 h-9 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm"></label>
-                            <x-ui.button type="button" tone="primary" icon="plus" x-on:click="addPiece()">{{ __('inventory::message.opening_pieces_add') }}</x-ui.button>
+                            <button type="button" x-on:click="addPiece()" data-scan-add class="inline-flex h-9 items-center justify-center gap-1 rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white hover:bg-(--color-brand-700)"><x-ui.icon name="plus" :size="16" />{{ __('inventory::message.opening_pieces_add') }}</button>
                         </div>
                         <datalist id="opening-piece-colors">@foreach (__('inventory::message.opening_piece_colors') as $c)<option value="{{ $c }}">@endforeach</datalist>
                         <p x-show="scan.error" x-cloak role="alert" class="mt-2 text-sm font-medium text-(--color-badge-danger-ink)" x-text="scan.error"></p>
@@ -328,11 +329,11 @@
                             <p x-show="scanCount === 0" class="p-3 text-sm text-(--color-ink-muted)">{{ __('inventory::message.opening_pieces_empty') }}</p>
                         </div>
                         <div class="mt-3 flex items-center gap-3">
-                            <x-ui.button type="button" tone="primary" x-on:click="closePieces()">{{ __('inventory::message.opening_pieces_done') }}</x-ui.button>
+                            <button type="button" x-on:click="closePieces()" data-scan-done class="inline-flex h-9 items-center rounded-(--radius-field) bg-(--color-brand-600) px-5 text-sm font-semibold text-white hover:bg-(--color-brand-700)">{{ __('inventory::message.opening_pieces_done') }}</button>
                             <span class="text-xs text-(--color-ink-muted)">{{ __('inventory::message.opening_pieces_note') }}</span>
                         </div>
                     </div>
-                </div>
+                </dialog>
                 <div class="mt-3 flex flex-wrap items-center gap-3">
                     <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
                     <button type="button" x-on:click="addRows()" class="text-sm text-(--color-brand-600) hover:underline" data-cart-more>
