@@ -10,9 +10,24 @@
             <section class="pos-card pos-pay" aria-label="{{ __('sales::counter.grand') }}">
                 <div class="pos-cust">
                     <div class="pos-cust-pick">
-                        <x-ui.select name="customer_id" :label="__('sales::counter.customer')"
-                                     :options="$customers->mapWithKeys(fn ($c) => [$c->id => $c->nameWithPoint()])"
-                                     :selected="$walkinId ?: null" />
+                        {{-- ⭐ খোঁজা যায় এমন পিকার — ডিরেক্ট সেলসের মতো: নাম, মোবাইল বা ঠিকানা লিখে খোঁজা; নামের নিচে মোবাইল · ঠিকানা
+                             (মালিক, ১৬ ডিসেম্বর ২০২৬)। পাঠানো মান আগের মতো `customer_id`; বাছলে লুকানো ঘর `change` ছাড়ে। --}}
+                        @php
+                            $customerRows = $customers->map(function ($c) {
+                                $address = (string) ($c->address_bn ?: $c->address_en);
+                                $hint = implode(' · ', array_filter([(string) $c->phone, $address]));
+
+                                return [
+                                    'id' => $c->id,
+                                    'label' => $c->nameWithPoint(),
+                                    'hint' => $hint,
+                                    'find' => mb_strtolower(implode(' ', [$c->code, $c->name_en, $c->name_bn, $c->phone, preg_replace('/\D/', '', (string) $c->phone), $c->address_en, $c->address_bn])),
+                                ];
+                            })->values()->all();
+                        @endphp
+                        <x-ui.party-search name="customer_id" id="pos-customer" :label="__('sales::counter.customer')"
+                                           :options="$customerRows" :selected="$walkinId ?: null" stacked wide
+                                           :placeholder="__('sales::counter.customer_search')" />
                         {{-- ⭐ ＋ নতুন গ্রাহক — বিল না ছেড়ে (মালিক, ১৫ ডিসেম্বর ২০২৬) --}}
                         @can('customer.create')
                             @include('sales::pos.partials.quick-customer')

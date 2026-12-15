@@ -185,7 +185,7 @@ class PosController extends Controller implements HasMiddleware
                 ->orderBy('name')->get(['id', 'name']),
             'menu' => $this->menu->forUser($request->user()),
             'products' => $this->catalogue($warehouse),
-            'customers' => Customer::query()->inViewedBranch()->active()->with(Customer::PLACE)->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn', 'location_id', 'branch_id']),
+            'customers' => Customer::query()->inViewedBranch()->active()->with(Customer::PLACE)->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn', 'phone', 'address_en', 'address_bn', 'location_id', 'branch_id']),
             'warehouses' => Warehouse::query()->active()->orderBy('code')->get(),
             'warehouse' => $warehouse,
             'walkinId' => (int) $this->settings->get('sales.walkin_customer_id', 0),

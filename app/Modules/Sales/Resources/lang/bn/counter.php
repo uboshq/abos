@@ -88,6 +88,7 @@ return [
     'foot_rows' => ':rows সারি · মোট :pieces',
     'foot_tip' => 'সারিতে: পরিমাণ · ছাড় · মুছুন ✕',
     'customer' => 'গ্রাহক',
+    'customer_search' => 'নাম, মোবাইল বা ঠিকানা লিখুন…',
     'quick_customer' => "নতুন গ্রাহক",
     'quick_customer_name' => "নাম (ইচ্ছেমতো)",
     'quick_customer_phone' => "মোবাইল *",
