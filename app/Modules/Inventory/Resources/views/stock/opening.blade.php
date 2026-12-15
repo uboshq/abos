@@ -210,7 +210,7 @@
                                     {{-- ⭐ IMEI / সিরিয়াল / রং — সারির পিস স্ক্যান (মালিক, ১৬ ডিসেম্বর ২০২৬); পিস যত, পরিমাণ তত --}}
                                     <td>
                                         <button type="button" data-cart-pieces x-on:click="openPieces(row)" :disabled="noProduct(row)"
-                                                class="inline-flex h-8 w-full items-center justify-center gap-1 whitespace-nowrap rounded-(--radius-field) border border-(--color-brand-500) px-2 text-xs font-semibold text-(--color-brand-600) hover:bg-(--color-brand-50) disabled:border-(--color-border) disabled:text-(--color-ink-muted)">
+                                                class="inline-flex h-(--spacing-field-compact) w-full items-center justify-center gap-1 whitespace-nowrap rounded-(--radius-field) border border-(--color-brand-500) px-2 text-xs font-semibold text-(--color-brand-600) hover:bg-(--color-brand-50) disabled:border-(--color-border) disabled:text-(--color-ink-muted)">
                                             <x-ui.icon name="scan" :size="14" />{{ __('inventory::message.opening_pieces_button') }}
                                             <span x-show="hasPieces(row)" x-cloak class="rounded-full bg-(--color-brand-600) px-1.5 text-white" x-text="pieceCount(row)"></span>
                                         </button>
@@ -302,25 +302,25 @@
                             <label class="inline-flex items-center gap-1"><input type="checkbox" x-model="scan.useSerial"> {{ __('inventory::message.opening_pieces_serial') }}</label>
                         </div>
                         <div class="grid items-end gap-2 sm:grid-cols-5">
-                            <label class="text-xs" x-show="scan.useImei1">IMEI-১<input x-model="scan.imei1" data-scan-field="imei1" x-on:keydown.enter="scanEnter($event, 'imei1')" autocomplete="off" spellcheck="false" inputmode="numeric" class="mt-1 h-9 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
-                            <label class="text-xs" x-show="scan.useImei2">IMEI-২<input x-model="scan.imei2" data-scan-field="imei2" x-on:keydown.enter="scanEnter($event, 'imei2')" autocomplete="off" spellcheck="false" inputmode="numeric" class="mt-1 h-9 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
-                            <label class="text-xs" x-show="scan.useSerial">{{ __('inventory::message.opening_pieces_serial') }}<input x-model="scan.serial" data-scan-field="serial" x-on:keydown.enter="scanEnter($event, 'serial')" autocomplete="off" spellcheck="false" class="mt-1 h-9 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
-                            <label class="text-xs">{{ __('inventory::message.opening_pieces_color') }}<input x-model="scan.color" data-scan-field="color" x-on:keydown.enter="scanEnter($event, 'color')" autocomplete="off" list="opening-piece-colors" placeholder="{{ __('inventory::message.opening_pieces_color_hint') }}" class="mt-1 h-9 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm"></label>
-                            <button type="button" x-on:click="addPiece()" data-scan-add class="inline-flex h-9 items-center justify-center gap-1 rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white hover:bg-(--color-brand-700)"><x-ui.icon name="plus" :size="16" />{{ __('inventory::message.opening_pieces_add') }}</button>
+                            <label class="text-xs" x-show="scan.useImei1">IMEI-১<input x-model="scan.imei1" data-scan-field="imei1" x-on:keydown.enter="scanEnter($event, 'imei1')" autocomplete="off" spellcheck="false" inputmode="numeric" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
+                            <label class="text-xs" x-show="scan.useImei2">IMEI-২<input x-model="scan.imei2" data-scan-field="imei2" x-on:keydown.enter="scanEnter($event, 'imei2')" autocomplete="off" spellcheck="false" inputmode="numeric" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
+                            <label class="text-xs" x-show="scan.useSerial">{{ __('inventory::message.opening_pieces_serial') }}<input x-model="scan.serial" data-scan-field="serial" x-on:keydown.enter="scanEnter($event, 'serial')" autocomplete="off" spellcheck="false" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
+                            <label class="text-xs">{{ __('inventory::message.opening_pieces_color') }}<input x-model="scan.color" data-scan-field="color" x-on:keydown.enter="scanEnter($event, 'color')" autocomplete="off" list="opening-piece-colors" placeholder="{{ __('inventory::message.opening_pieces_color_hint') }}" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm"></label>
+                            <button type="button" x-on:click="addPiece()" data-scan-add class="inline-flex h-(--spacing-field) items-center justify-center gap-1 rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white hover:bg-(--color-brand-700)"><x-ui.icon name="plus" :size="16" />{{ __('inventory::message.opening_pieces_add') }}</button>
                         </div>
                         <datalist id="opening-piece-colors">@foreach (__('inventory::message.opening_piece_colors') as $c)<option value="{{ $c }}">@endforeach</datalist>
                         <p x-show="scan.error" x-cloak role="alert" class="mt-2 text-sm font-medium text-(--color-badge-danger-ink)" x-text="scan.error"></p>
                         <div class="mt-3 max-h-80 overflow-y-auto rounded-(--radius-field) border border-(--color-border)">
                             <table class="ui-list w-full text-sm">
-                                <thead><tr class="border-b border-(--color-border) text-left text-(--color-ink-muted)"><th class="w-10 px-2">#</th><th class="px-2">IMEI-১</th><th class="px-2">IMEI-২</th><th class="px-2">{{ __('inventory::message.opening_pieces_serial') }}</th><th class="px-2">{{ __('inventory::message.opening_pieces_color') }}</th><th class="w-10"></th></tr></thead>
+                                <thead><tr class="border-b border-(--color-border) text-left text-(--color-ink-muted)"><th class="w-10">#</th><th>IMEI-১</th><th>IMEI-২</th><th>{{ __('inventory::message.opening_pieces_serial') }}</th><th>{{ __('inventory::message.opening_pieces_color') }}</th><th class="w-10"></th></tr></thead>
                                 <tbody>
                                     <template x-for="(pc, k) in scanPieces" :key="k">
                                         <tr data-scan-piece class="border-b border-(--color-border)/60">
-                                            <td class="num px-2 text-(--color-ink-muted)" x-text="k + 1"></td>
-                                            <td class="px-2 font-mono" x-text="pc.imei1"></td>
-                                            <td class="px-2 font-mono" x-text="pc.imei2"></td>
-                                            <td class="px-2 font-mono" x-text="pc.serial"></td>
-                                            <td class="px-2" x-text="pc.color"></td>
+                                            <td class="num text-(--color-ink-muted)" x-text="k + 1"></td>
+                                            <td class="font-mono" x-text="pc.imei1"></td>
+                                            <td class="font-mono" x-text="pc.imei2"></td>
+                                            <td class="font-mono" x-text="pc.serial"></td>
+                                            <td x-text="pc.color"></td>
                                             <td><button type="button" x-on:click="removePiece(k)" class="rounded p-1 text-(--color-badge-danger-ink) hover:bg-(--color-badge-danger-bg)" aria-label="{{ __('core.action.delete') }}"><x-ui.icon name="trash" :size="14" /></button></td>
                                         </tr>
                                     </template>
@@ -329,7 +329,7 @@
                             <p x-show="scanCount === 0" class="p-3 text-sm text-(--color-ink-muted)">{{ __('inventory::message.opening_pieces_empty') }}</p>
                         </div>
                         <div class="mt-3 flex items-center gap-3">
-                            <button type="button" x-on:click="closePieces()" data-scan-done class="inline-flex h-9 items-center rounded-(--radius-field) bg-(--color-brand-600) px-5 text-sm font-semibold text-white hover:bg-(--color-brand-700)">{{ __('inventory::message.opening_pieces_done') }}</button>
+                            <button type="button" x-on:click="closePieces()" data-scan-done class="inline-flex h-(--spacing-field) items-center rounded-(--radius-field) bg-(--color-brand-600) px-5 text-sm font-semibold text-white hover:bg-(--color-brand-700)">{{ __('inventory::message.opening_pieces_done') }}</button>
                             <span class="text-xs text-(--color-ink-muted)">{{ __('inventory::message.opening_pieces_note') }}</span>
                         </div>
                     </div>
