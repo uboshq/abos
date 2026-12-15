@@ -75,7 +75,7 @@ final class AShopBringsModelsFromTheCatalogTest extends TestCase
 
         $this->get(route('inventory.product.catalog.index', ['group' => [$gadget->id]]))->assertOk()
             ->assertSee('Amazfit Bip Test')->assertDontSee('Samsung Galaxy A15')
-            ->assertSee('Smartwatch Test')->assertSee('data-catalog-bar', false)->assertSee('data-submit-on-change', false);
+            ->assertSee('ঘড়ি পরীক্ষা')->assertSee('data-catalog-bar', false)->assertSee('data-submit-on-change', false);
         $this->get(route('inventory.product.catalog.index', ['group' => [$mobile->id]]))
             ->assertSee('Samsung Galaxy A15')->assertDontSee('Amazfit Bip Test');
 
