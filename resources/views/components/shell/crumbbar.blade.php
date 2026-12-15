@@ -89,5 +89,6 @@
 
          পর্দাগুলো নিজের কাজ এখানে পাঠায় `crumb_actions` স্ট্যাক দিয়ে,
          তাই খালি থাকলে বারটা শুধু পথটাই দেখায় — ফাঁকা বোতামের সারি নয়। --}}
+    <div class="flex shrink-0 items-center gap-4 text-xs" data-crumb-end>{{ \App\Core\Support\CrumbEnd::mark() }}@stack('crumb-end')</div>
     @stack('crumb_actions')
 </div>

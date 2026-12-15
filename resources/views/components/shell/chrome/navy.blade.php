@@ -141,7 +141,7 @@
         $crumbModuleUrl = collect($crumbRows)->firstWhere('url', '!==', null)['url'] ?? null;
     @endphp
     @if ($crumbModule && $crumbAt !== false)
-        <nav class="print-hide" data-navy-crumbs aria-label="{{ __('core.a11y.breadcrumb') }}">
+        <nav class="print-hide flex items-center" data-navy-crumbs aria-label="{{ __('core.a11y.breadcrumb') }}">
             <ol>
                 <li>@if ($crumbModuleUrl)<a href="{{ $crumbModuleUrl }}">{{ $crumbModule['label'] }}</a>@else<span>{{ $crumbModule['label'] }}</span>@endif</li>
                 @if ($crumbGroup)
@@ -149,6 +149,7 @@
                 @endif
                 <li><span class="navy-crumb-sep" aria-hidden="true"><x-ui.licon name="chevron-right" :size="13" /></span><span aria-current="page">{{ $crumbRows[$crumbAt]['label'] }}</span></li>
             </ol>
+            <div class="ms-auto flex shrink-0 items-center gap-4 ps-4 text-xs" data-crumb-end>{{ \App\Core\Support\CrumbEnd::mark() }}@stack('crumb-end')</div>
         </nav>
     @endif
 @endif

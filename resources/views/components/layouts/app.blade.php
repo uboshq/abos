@@ -471,6 +471,10 @@
             @unless ($counter)
                 <x-shell.chrome region="page-head" :menu="$menu ?? []" />
             @endunless
+            {{-- ⭐ পথ-বার না আঁকা রূপে পাতার ডান-প্রান্তের লিংক এখানে, ডানে ([[CrumbEnd]]) --}}
+            @if (! \App\Core\Support\CrumbEnd::shown() && trim($__env->yieldPushContent('crumb-end')) !== '')
+                <div class="flex justify-end gap-4 px-3 pt-2 text-xs md:px-5 print-hide" data-crumb-end>@stack('crumb-end')</div>
+            @endif
             {{-- ⭐ প্ল্যাটফর্মের ঘোষণার ফিতা — পথের (breadcrumb) নিচে, পথ সবার উপরে থাকে (মালিক, ১৬ ডিসেম্বর ২০২৬); কাউন্টারেও দেখায় --}}
             <x-shell.platform-announcements />
 
