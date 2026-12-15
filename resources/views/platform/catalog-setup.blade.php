@@ -39,7 +39,7 @@
         @endphp
         @component('platform._new-panel', ['id' => 'new-item', 'title' => $newLabel, 'open' => $errors->any()]) {!! $formOf(null) !!} @endcomponent
         @foreach ($rows as $r)
-            @component('platform._new-panel', ['id' => 'edit-'.$tab.'-'.$r->id, 'title' => __('platform.plan_edit', ['name' => $r->name ?? $r->name()])]) {!! $formOf($r) !!} @endcomponent
+            @component('platform._new-panel', ['id' => 'edit-'.$tab.'-'.$r->id, 'title' => __('platform.plan_edit', ['name' => $tab === 'brands' ? $r->name : $r->name()])]) {!! $formOf($r) !!} @endcomponent
         @endforeach
     @endif
 
