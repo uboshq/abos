@@ -154,14 +154,16 @@ final class AnInvitationLinkLetsANewPersonInTest extends TestCase
     }
 
     /**
-     * ⭐ নিয়মের ছক — কর্মীর দরজার সমান (১২ অক্ষর, অক্ষর আর সংখ্যা, দুইবার মেলে); ⛔ ভুল পাসওয়ার্ডে লিংক খরচ হয় না।
+     * ⭐ নিয়মের ছক — কর্মীর দরজার সমান (৮ অক্ষর — বড় ক্ষমতায় ১২, অক্ষর আর সংখ্যা, দুইবার মেলে); ⛔ ভুল পাসওয়ার্ডে লিংক খরচ হয় না।
      *
      * @return array<string, array{0: string, 1: string|null, 2: bool}>
      */
     public static function passwords(): array
     {
         return [
-            '11 অক্ষর' => ['Ghor-2026-a', null, false],
+            // ⭐ মেঝে ৮ (মালিক, ১৬ ডিসেম্বর ২০২৬; [[LongerForTopRoles]]) — সাধারণ কর্মীর আমন্ত্রণ
+            '7 অক্ষর' => ['Ghor-26', null, false],
+            '8 অক্ষর, ঠিক' => ['Ghor-26a', null, true],
             '12 অক্ষর, ঠিক' => ['Ghor-2026-ab', null, true],
             'সংখ্যা নেই' => ['Notun-ghor-abc', null, false],
             'অক্ষর নেই' => ['123456789012', null, false],
