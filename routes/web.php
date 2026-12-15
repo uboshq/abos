@@ -167,7 +167,7 @@ Route::middleware('auth')->group(function () {
         ->name('profile.password');
     // ⭐ নিজের কাউন্টার-পিন (মালিক, ১৫ ডিসেম্বর ২০২৬)
     Route::put('/profile/counter-pin', [ProfileController::class, 'updateCounterPin'])
-        ->middleware('throttle:6,1')->name('profile.counter_pin');
+        ->middleware(['can:sales.pos', 'throttle:6,1'])->name('profile.counter_pin');
 
     /*
      * ইমেইল বদলানোর অনুরোধ — এখানে কিছুই বদলায় না, কেবল চিঠি যায়।

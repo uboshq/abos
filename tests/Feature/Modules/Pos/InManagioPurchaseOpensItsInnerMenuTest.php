@@ -66,7 +66,8 @@ class InManagioPurchaseOpensItsInnerMenuTest extends TestCase
     {
         $xpath = $this->menuOf('managio', route('pos.dashboard'));
 
-        $this->assertSame(['buying' => 'false', 'suppliers' => 'false', 'products' => 'false'], $this->heads($xpath));
+        // ⓘ গ্রাহকের ভাগেও এখন দুই সারি (গ্রাহক + পয়েন্ট খাতা, ১৫ ডিসেম্বর ২০২৬) — তাই সেটাও ভাঁজ হয়
+        $this->assertSame(['buying' => 'false', 'suppliers' => 'false', 'customers' => 'false', 'products' => 'false'], $this->heads($xpath));
 
         // ⓘ একা সারি কোনো ভাঁজের ভিতরে নয়
         foreach (['pos.dashboard', 'customer.index', 'pos.reports', 'pos.settings'] as $route) {
@@ -87,7 +88,7 @@ class InManagioPurchaseOpensItsInnerMenuTest extends TestCase
     {
         $xpath = $this->menuOf('managio', route('purchase.bill.index'));
 
-        $this->assertSame(['buying' => 'true', 'suppliers' => 'false', 'products' => 'false'], $this->heads($xpath));
+        $this->assertSame(['buying' => 'true', 'suppliers' => 'false', 'customers' => 'false', 'products' => 'false'], $this->heads($xpath));
     }
 
     public function test_abos_keeps_the_pos_menu_without_sections(): void

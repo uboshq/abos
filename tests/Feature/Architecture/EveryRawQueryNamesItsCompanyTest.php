@@ -91,6 +91,8 @@ class EveryRawQueryNamesItsCompanyTest extends TestCase
         'app/Core/Platform/TwoPerson.php' => 'প্ল্যাটফর্মের দুই-জনের অনুমোদনের সারি — প্ল্যাটফর্ম-জুড়ে (কোনো কোম্পানির পর্দা নয়); কেবল প্ল্যাটফর্ম কর্মী authorizePlatform-এর পিছনে পড়েন/লেখেন',
         'app/Http/Controllers/Platform/PlatformControlsController.php' => 'প্ল্যাটফর্ম কর্মী যেকোনো কোম্পানি সামলান — ছাঁকনি রুটের {company} (company_id = $company->id), CompanyContext নয়; বৈশিষ্ট্যের মোট সংখ্যা প্ল্যাটফর্ম-জুড়েই চাওয়া',
         'app/Http/Controllers/Platform/PlatformLegalController.php' => 'প্ল্যাটফর্মের আইনি কাগজ আর কতজন মেনেছে তার মোট — প্ল্যাটফর্ম-জুড়ে, কেবল প্ল্যাটফর্ম কর্মী দেখেন',
+        // ⓘ প্ল্যাটফর্মের তৈরি ক্যাটালগ (মালিক, ১৩ ডিসেম্বর ২০২৬)
+        'app/Console/Commands/PlatformCatalogSeed.php' => 'প্ল্যাটফর্মের ক্যাটালগ সব কোম্পানির ভাগের — খালি সংস্করণ মোছার আগে দেখা হয় কোনো কোম্পানির পণ্য সেটা ধরে আছে কি না; তাই ইচ্ছা করেই কোম্পানি-জুড়ে, কেবল সংস্করণের আইডি পড়ে, কিছু লেখে না',
         'app/Jobs/SendCompanyWebhook.php' => 'হুক পাঠানোর খাতা — সারিটা webhook id ধরে, আর হুকটা কোম্পানির নিজের (CompanyWebhook-এ company_id); কাজটা কোম্পানির ঘটনা থেকেই আসে',
         // ⭐ মজুদের বোর্ডের সরবরাহকারী সারি (মালিকের চূড়ান্ত নমুনা, ১০ নভেম্বর ২০২৬) — চারটা কোয়েরিই লাইনের টেবিলে
         'app/Modules/Purchase/Services/PurchaseStockSupply.php' => 'আদেশ, গ্রহণ আর বিলের লাইন-টেবিলে company_id নেই; প্রতিটা কোয়েরি মাথার আইডিতে বাঁধা '

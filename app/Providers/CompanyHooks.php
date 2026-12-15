@@ -8,6 +8,7 @@ use App\Core\Platform\Models\CompanyWebhook;
 use App\Core\Platform\PlatformRole;
 use App\Jobs\SendCompanyWebhook;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Event;
 use Throwable;
 
 /**
@@ -17,11 +18,16 @@ use Throwable;
  */
 final class CompanyHooks
 {
-    /** @var array<string, array{0: class-string<Model>, 1: list<string>}> */
+    /**
+     * ⓘ টেবিল → ঘটনা আর বাইরে যাওয়া ঘর। ⛔ মডিউলের ক্লাসের নাম নয়, টেবিলের নাম — কোর কোনো মডিউলের নাম জানে না
+     * (BoundariesTest); মডিউল বন্ধ বা সরানো থাকলে তার টেবিলে কিছু তৈরিই হয় না, তাই এখানে কিছু ভাঙে না।
+     *
+     * @var array<string, array{0: string, 1: list<string>}>
+     */
     public const SOURCES = [
-        'customer.created' => [\App\Modules\Customer\Models\Customer::class, ['id', 'code', 'name_en', 'name_bn', 'phone', 'email', 'created_at']],
-        'product.created' => [\App\Modules\Inventory\Models\Product::class, ['id', 'code', 'name_en', 'name_bn', 'barcode', 'created_at']],
-        'sales_invoice.created' => [\App\Modules\Sales\Models\SalesInvoice::class, ['id', 'document_no', 'branch_id', 'total', 'status', 'created_at']],
+        'customers' => ['customer.created', ['id', 'code', 'name_en', 'name_bn', 'phone', 'email', 'created_at']],
+        'inv_products' => ['product.created', ['id', 'code', 'name_en', 'name_bn', 'barcode', 'created_at']],
+        'sal_invoices' => ['sales_invoice.created', ['id', 'document_no', 'branch_id', 'total', 'status', 'created_at']],
     ];
 
     public static function listen(): void
@@ -30,15 +36,16 @@ final class CompanyHooks
             return;
         }
 
-        foreach (self::SOURCES as $event => [$model, $fields]) {
-            if (! class_exists($model)) {
-                continue;
+        Event::listen('eloquent.created: *', static function (string $name, array $payload): void {
+            $row = $payload[0] ?? null;
+
+            if (! $row instanceof Model || ! isset(self::SOURCES[$row->getTable()])) {
+                return;
             }
 
-            $model::created(static function (Model $row) use ($event, $fields): void {
-                self::fire((int) $row->getAttribute('company_id'), $event, $row->only($fields));
-            });
-        }
+            [$event, $fields] = self::SOURCES[$row->getTable()];
+            self::fire((int) $row->getAttribute('company_id'), $event, $row->only($fields));
+        });
     }
 
     /** @param array<string, mixed> $data */

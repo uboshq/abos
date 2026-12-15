@@ -36,7 +36,7 @@ final class CounterCustomerController extends Controller implements HasMiddlewar
         $phone = trim($data['phone']);
         $digits = preg_replace('/\D/', '', $phone) ?? '';
 
-        $existing = Customer::query()
+        $existing = Customer::query()->inViewedBranch()
             ->where('phone', 'like', '%'.substr($digits, -4).'%')
             ->limit(500)
             ->get(['id', 'phone', 'name_en', 'name_bn', 'location_id', 'branch_id'])

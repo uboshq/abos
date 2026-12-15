@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 final class PlatformBillNotice extends Model
 {
+    use IsAudited;
+
     protected $table = 'platform_bill_notices';
 
     protected $fillable = ['platform_invoice_id', 'channel', 'kind', 'to', 'status', 'detail'];

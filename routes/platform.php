@@ -61,7 +61,7 @@ Route::middleware(PlatformIsOn::class)->group(function () {
     Route::middleware('auth')->prefix('platform')->name('platform.')->group(function () {
         Route::get('/', [PlatformCompanyController::class, 'index'])->name('index');
         // ⭐ ১৫ ডিসেম্বর ২০২৬ — ড্যাশবোর্ড, সম্পাদনা, ছাড়, বিল ও আদায়, কর্মীর কাজের খাতা
-        Route::get('/dashboard', \App\Http\Controllers\Platform\PlatformDashboardController::class)->name('dashboard')->middleware('can:platform.view');
+        Route::get('/dashboard', \App\Http\Controllers\Platform\PlatformDashboardController::class)->name('dashboard');
         Route::get('/companies/{company}/edit', [\App\Http\Controllers\Platform\PlatformCompanyEditController::class, 'edit'])->whereNumber('company')->name('company.edit');
         Route::put('/companies/{company}', [\App\Http\Controllers\Platform\PlatformCompanyEditController::class, 'update'])->whereNumber('company')->name('company.update');
         Route::post('/companies/{company}/discounts', [\App\Http\Controllers\Platform\PlatformDiscountController::class, 'store'])->whereNumber('company')->name('discount.store');
@@ -83,7 +83,7 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::put('/settings', [\App\Http\Controllers\Platform\PlatformSettingsController::class, 'update'])->name('settings.update');
         Route::get('/legal', [\App\Http\Controllers\Platform\PlatformLegalController::class, 'index'])->name('legal.index');
         Route::post('/legal', [\App\Http\Controllers\Platform\PlatformLegalController::class, 'store'])->name('legal.store');
-        Route::get('/health', \App\Http\Controllers\Platform\PlatformHealthController::class)->name('health')->middleware('can:platform.view');
+        Route::get('/health', \App\Http\Controllers\Platform\PlatformHealthController::class)->name('health');
         Route::post('/companies/{company}/export', [\App\Http\Controllers\Platform\PlatformExportController::class, 'store'])->whereNumber('company')->middleware('throttle:3,1')->name('company.export.full');
         Route::get('/companies/{company}/export/{file}', [\App\Http\Controllers\Platform\PlatformExportController::class, 'download'])->whereNumber('company')->name('company.export.download');
         Route::get('/announcements', [\App\Http\Controllers\Platform\PlatformAnnouncementController::class, 'index'])->name('announcements.index');
@@ -97,7 +97,7 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::post('/coupons', [\App\Http\Controllers\Platform\PlatformCouponController::class, 'store'])->name('coupons.store');
         Route::post('/coupons/{coupon}/toggle', [\App\Http\Controllers\Platform\PlatformCouponController::class, 'toggle'])->whereNumber('coupon')->name('coupons.toggle');
         Route::post('/companies/{company}/coupon', [\App\Http\Controllers\Platform\PlatformCouponController::class, 'apply'])->whereNumber('company')->middleware('throttle:10,1')->name('coupons.apply');
-        Route::get('/reports', \App\Http\Controllers\Platform\PlatformReportController::class)->name('reports')->middleware('can:platform.view');
+        Route::get('/reports', \App\Http\Controllers\Platform\PlatformReportController::class)->name('reports');
         Route::get('/features', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'features'])->name('features.index');
         Route::post('/features', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'featureStore'])->name('features.store');
         Route::post('/features/{feature}/default', [\App\Http\Controllers\Platform\PlatformControlsController::class, 'featureDefault'])->whereNumber('feature')->name('features.default');
