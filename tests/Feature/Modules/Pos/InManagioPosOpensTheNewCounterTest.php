@@ -60,4 +60,17 @@ final class InManagioPosOpensTheNewCounterTest extends TestCase
         $this->assertDatabaseHas('customers', ['name_en' => 'Counter Walk Buyer']);
         $this->postJson(route('sales.pos.customer.store'), ['name_en' => ''])->assertUnprocessable();
     }
+
+    /** ⭐ Managio-তে গ্রাহকের পয়েন্ট নেই — ফর্মে ঘর নেই, নামে পয়েন্ট নেই (মালিক, ১৫ ডিসেম্বর ২০২৬) */
+    public function test_managio_customers_have_no_point(): void
+    {
+        config(['abos.edition' => 'managio']);
+        $this->get(route('customer.create'))->assertOk()->assertDontSee('name="location_id"', false);
+        $customer = \App\Modules\Customer\Models\Customer::query()->whereNotNull('location_id')->first();
+        if ($customer !== null) {
+            $this->assertSame($customer->name(), $customer->nameWithPoint());
+        }
+        config(['abos.edition' => 'abos']);
+        $this->get(route('customer.create'))->assertOk()->assertSee('location_id', false);
+    }
 }

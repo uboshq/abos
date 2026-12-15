@@ -158,6 +158,8 @@
                              :selected="old('branch_id', $customer->branch_id)"
                              placeholder="—" />
 
+                {{-- ⭐ Managio-তে পয়েন্ট নেই — দোকানের গ্রাহক, পরিবেশকের এলাকা ভাগ নয় (মালিক, ১৫ ডিসেম্বর ২০২৬: "point er nam bad dite hobe") --}}
+                @unless (config('abos.edition') === 'managio')
                 <div class="sm:col-span-2">
                     <span id="location_id-label" class="mb-1 block text-sm font-medium">
                         {{ __('customer::field.point') }}
@@ -177,6 +179,7 @@
                                        ])->all()" />
                     <p class="mt-1 text-2xs text-(--color-ink-muted)">{{ __('customer::message.point_hint') }}</p>
                 </div>
+                @endunless
             </div>
 
             {{-- ── সারি ২ — ঠিকানা, দুই ভাষায় ── --}}

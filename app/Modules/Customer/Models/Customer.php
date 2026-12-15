@@ -455,6 +455,11 @@ class Customer extends Model implements AuthenticatableContract, Drillable, IsAM
      */
     public function nameWithPoint(): string
     {
+        // ⭐ Managio-তে পয়েন্টের নাম নয় — কেবল গ্রাহকের নাম (মালিক, ১৫ ডিসেম্বর ২০২৬)
+        if (config('abos.edition') === 'managio') {
+            return $this->name();
+        }
+
         $place = $this->placeName();
 
         return $this->name().($place === null ? '' : ' · '.$place);
