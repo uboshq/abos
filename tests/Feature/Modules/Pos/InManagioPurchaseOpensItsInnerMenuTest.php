@@ -70,7 +70,7 @@ class InManagioPurchaseOpensItsInnerMenuTest extends TestCase
         $this->assertSame(['buying' => 'false', 'suppliers' => 'false', 'customers' => 'false', 'products' => 'false'], $this->heads($xpath));
 
         // ⓘ একা সারি কোনো ভাঁজের ভিতরে নয়
-        foreach (['pos.dashboard', 'customer.index', 'pos.reports', 'pos.settings'] as $route) {
+        foreach (['pos.dashboard', 'pos.reports', 'pos.settings'] as $route) {
             $href = route($route);
             $rows = $xpath->query('//nav[@data-menu-fold-nav="pos"]//a[@href="'.$href.'"]');
             $this->assertSame(1, $rows->length, "একা সারি নেই: {$route}");

@@ -24,6 +24,19 @@ final class PlatformBillNotice extends Model
 
     protected $fillable = ['platform_invoice_id', 'channel', 'kind', 'to', 'status', 'detail'];
 
+    /** ⓘ অডিট-সারি বিলের কোম্পানির খাতায় — নোটিশের নিজের company_id নেই; ⛔ বিল না পেলে null (প্ল্যাটফর্মের খাতা), কাজ থামে না */
+    public function auditCompanyId(): ?int
+    {
+        $id = PlatformInvoice::query()->whereKey($this->platform_invoice_id)->value('company_id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    public function auditBranchId(): ?int
+    {
+        return null;
+    }
+
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(PlatformInvoice::class, 'platform_invoice_id');
