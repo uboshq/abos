@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Core\Platform\Models\CompanyWebhook;
+use App\Core\Platform\PlatformRole;
 use App\Jobs\SendCompanyWebhook;
 use Illuminate\Database\Eloquent\Model;
 use Throwable;
