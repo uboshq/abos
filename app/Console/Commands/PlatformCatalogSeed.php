@@ -9,6 +9,7 @@ use App\Core\Platform\Catalog\CatalogCategory;
 use App\Core\Platform\Catalog\CatalogModel;
 use App\Core\Platform\Catalog\CatalogVersion;
 use App\Core\Platform\Catalog\StartingGadgetList;
+use App\Core\Platform\Catalog\StartingVariants;
 use App\Core\Platform\Models\PlatformEvent;
 use App\Core\Platform\PlatformRole;
 use Illuminate\Console\Command;
@@ -39,7 +40,7 @@ final class PlatformCatalogSeed extends Command
         $publish = (bool) $this->option('publish');
 
         $added = DB::transaction(function () use ($publish): array {
-            $count = ['categories' => 0, 'brands' => 0, 'models' => 0];
+            $count = ['categories' => 0, 'brands' => 0, 'models' => 0, 'variants' => 0];
 
             $categories = [];
             foreach (StartingGadgetList::CATEGORIES as $sort => [$en, $bn]) {
@@ -72,11 +73,36 @@ final class PlatformCatalogSeed extends Command
                 }
             }
 
+            /*
+             * ⭐ RAM/স্টোরেজ ভেরিয়েন্ট আর এক্সচেঞ্জের পুরনো মডেল ([[StartingVariants]]; মালিক, ১৬ ডিসেম্বর ২০২৬)।
+             * ⓘ ভেরিয়েন্ট বসলে খালি সংস্করণটা সরে — কেবল যদি কোনো দোকান সেটা নিজের পণ্যে না নিয়ে থাকে।
+             */
+            foreach (StartingVariants::rows() as $row) {
+                $brand = $brands[$row['brand']] ??= CatalogBrand::query()->firstOrCreate(['name' => $row['brand']], ['sort' => count($brands)]);
+                $model = CatalogModel::query()->firstOrCreate(
+                    ['brand_id' => $brand->id, 'name' => $row['model']],
+                    ['category_id' => $categories[$row['category']]->id, 'track_serial' => StartingVariants::tracksSerial($row['category']),
+                        'status' => $publish ? CatalogModel::PUBLISHED : CatalogModel::DRAFT, 'published_at' => $publish ? now() : null],
+                );
+                $count['models'] += $model->wasRecentlyCreated ? 1 : 0;
+                if ($row['variants'] === []) {
+                    CatalogVersion::query()->firstOrCreate(['model_id' => $model->id, 'label' => ''], ['mrp' => null, 'sort' => 0]);
+
+                    continue;
+                }
+                foreach ($row['variants'] as $sort => $label) {
+                    $count['variants'] += CatalogVersion::query()->firstOrCreate(['model_id' => $model->id, 'label' => $label], ['mrp' => null, 'sort' => $sort + 1])->wasRecentlyCreated ? 1 : 0;
+                }
+                CatalogVersion::query()->where('model_id', $model->id)->where('label', '')->whereDoesntHave('colours')
+                    ->whereNotIn('id', DB::table('inv_products')->whereNotNull('catalog_version_id')->select('catalog_version_id'))
+                    ->delete();
+            }
+
             return $count;
         });
 
         PlatformEvent::write(null, null, 'catalog', 'seed', null, implode(' · ', array_map(fn ($k, $v) => $k.' '.$v, array_keys($added), $added)));
-        $this->info(sprintf('Added: %d categories, %d brands, %d models%s.', $added['categories'], $added['brands'], $added['models'], $publish ? ' (published)' : ' (draft)'));
+        $this->info(sprintf('Added: %d categories, %d brands, %d models, %d variants%s.', $added['categories'], $added['brands'], $added['models'], $added['variants'], $publish ? ' (published)' : ' (draft)'));
 
         return self::SUCCESS;
     }

@@ -49,12 +49,26 @@ final class ThePlatformKeepsAReadyCatalogTest extends TestCase
 
         $this->assertSame(count(StartingGadgetList::CATEGORIES), CatalogCategory::query()->count());
         $this->assertSame(count(StartingGadgetList::BRANDS), CatalogBrand::query()->count());
-        $this->assertSame(count(StartingGadgetList::MODELS), CatalogModel::query()->where('status', CatalogModel::DRAFT)->count());
-        $this->assertSame(count(StartingGadgetList::MODELS), CatalogVersion::query()->where('label', '')->count(), 'প্রতিটা মডেলে একটা খালি সংস্করণ');
+        // ⭐ শুরুর তালিকা + ভেরিয়েন্টের তালিকা (এক্সচেঞ্জের পুরনো মডেলসহ) — একই ব্র্যান্ড-মডেল একবারই ([[StartingVariants]])
+        $keys = [];
+        foreach (StartingGadgetList::MODELS as [$brand, , $name]) {
+            $keys[strtolower($brand.'|'.$name)] = true;
+        }
+        foreach (\App\Core\Platform\Catalog\StartingVariants::rows() as $row) {
+            $keys[strtolower($row['brand'].'|'.$row['model'])] = true;
+        }
+        $this->assertSame(count($keys), CatalogModel::query()->where('status', CatalogModel::DRAFT)->count());
+        $this->assertSame(0, CatalogModel::query()->whereDoesntHave('versions')->count(), 'প্রতিটা মডেলে অন্তত একটা সংস্করণ');
         $this->assertTrue((bool) CatalogModel::query()->where('name', 'Galaxy A15')->value('track_serial'), 'ফোনে IMEI ধরা');
+        $a15 = CatalogModel::query()->where('name', 'Galaxy A15')->firstOrFail();
+        $this->assertSame(['4GB/128GB', '6GB/128GB', '8GB/256GB'], $a15->versions()->orderBy('sort')->pluck('label')->all(), 'RAM/স্টোরেজ ভেরিয়েন্ট, খালি সংস্করণ সরে গেছে');
+        $this->assertSame(['128GB', '256GB', '512GB'], CatalogModel::query()->where('name', 'iPhone 15')->firstOrFail()->versions()->orderBy('sort')->pluck('label')->all());
+        $this->assertTrue(CatalogModel::query()->where('name', 'Galaxy A12')->exists(), 'এক্সচেঞ্জের পুরনো মডেলও আছে');
+        $versions = CatalogVersion::query()->count();
 
         $this->artisan('platform:catalog-seed --publish')->assertSuccessful();
-        $this->assertSame(count(StartingGadgetList::MODELS), CatalogModel::query()->count(), '⛔ আবার চালালে মডেল দ্বিগুণ হলো');
+        $this->assertSame(count($keys), CatalogModel::query()->count(), '⛔ আবার চালালে মডেল দ্বিগুণ হলো');
+        $this->assertSame($versions, CatalogVersion::query()->count(), '⛔ আবার চালালে ভেরিয়েন্ট দ্বিগুণ হলো');
         $this->assertSame(0, CatalogModel::query()->where('status', CatalogModel::PUBLISHED)->count(), 'আগের খসড়া নিজে থেকে প্রকাশ হয় না');
     }
 
