@@ -9,7 +9,8 @@
  *   · নতুন ট্যাব কেবল Ctrl/⌘/Shift/মাঝের বোতামে — ব্রাউজারের নিজের নিয়ম;
  *   · ABOS-এর মূল ট্যাবের নাম "abos-main" — মেইলের ভিতরের বিল/রসিদ/গ্রাহক সেখানে খোলে, মেইলের ট্যাব যেখানে ছিল সেখানেই থাকে।
  */
-export const COUNTER_PATHS = ['/purchase/direct', '/sales/direct', '/mail']
+// ⭐ POS আর POS ক্রয়ও নিজের ট্যাবে (মালিক, ১৫ ডিসেম্বর ২০২৬: "Pos counter new tab e open houar kotha")
+export const COUNTER_PATHS = ['/purchase/direct', '/sales/direct', '/mail', '/sales/pos', '/pos-counter/purchase']
 
 export const MAIL_WINDOW = 'abos-mail'
 

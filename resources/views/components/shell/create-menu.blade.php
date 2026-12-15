@@ -77,7 +77,7 @@
       ->when(config('abos.edition') === 'managio', fn ($c) => $c->prepend(
           ['route' => 'pos.purchase', 'label' => 'pos::menu.purchase_counter', 'group' => 'purchase', 'icon' => 'purchase', 'can' => 'pos.purchase'],
       )->prepend(
-          ['route' => 'sales.pos.index', 'params' => ['counter' => 1], 'label' => 'pos::menu.pos', 'group' => 'sales', 'icon' => 'cash', 'can' => 'sales.pos'],
+          ['route' => 'sales.pos.index', 'label' => 'pos::menu.pos', 'group' => 'sales', 'icon' => 'cash', 'can' => 'sales.pos'],
       ))
       ->filter(fn ($e) => ! ($e['can'] ?? null) || auth()->user()?->can($e['can']))
 
