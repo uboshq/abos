@@ -2,7 +2,7 @@
     ⭐ পাসওয়ার্ড ভুলে গেছেন — ৩. নতুন পাসওয়ার্ড (মালিকের অনুমোদিত নমুনা, ৭ ডিসেম্বর ২০২৬, পর্দা ৮: "শক্তি মাপা হয় · আগের
     পাসওয়ার্ড চলবে না")।
 
-    ⓘ শক্তি-মাপক কেবল দেখায় ([[signin-card.js::strength()]]); আটকায় সার্ভার — কর্মীর দরজার সমান নিয়ম: ১২ অক্ষর, অক্ষর ও
+    ⓘ শক্তি-মাপক কেবল দেখায় ([[signin-card.js::strength()]]); আটকায় সার্ভার — কর্মীর দরজার সমান নিয়ম: ৮ অক্ষর (বড় ক্ষমতায় ১২), অক্ষর ও
     সংখ্যা, ফাঁসের তালিকায় নেই, আর এখনকারটা নয় ([[PasswordCodeController::store()]])।
 --}}
 <h2 class="sig-tt">{{ __('auth.card.new_title') }}</h2>
@@ -16,7 +16,7 @@
     <input type="text" name="username" autocomplete="username" value="{{ $typed ?? '' }}" hidden readonly tabindex="-1" aria-hidden="true">
     <div class="sig-fl sig-fl--pw">
         <input id="password" name="password" :type="type" type="password" placeholder=" " required autofocus
-               autocomplete="new-password" minlength="12" @input="typeFirst" @keyup="caps"
+               autocomplete="new-password" minlength="8" @input="typeFirst" @keyup="caps"
                aria-describedby="sig-meter-text @if ($errors->has('password')) sig-err @endif"
                @if ($errors->has('password')) aria-invalid="true" @endif>
         <label for="password">{{ __('auth.card.new_password') }}</label>

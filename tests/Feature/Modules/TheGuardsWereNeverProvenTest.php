@@ -150,7 +150,7 @@ class TheGuardsWereNeverProvenTest extends TestCase
 
         $this->assertStringContainsString('name="password_confirmation"', $html);
         $this->assertSame(2, substr_count($html, 'data-password-eye'), 'দুই ঘরে দুইটা চোখের বোতাম থাকার কথা।');
-        $this->assertStringNotContainsString('অন্তত আট অক্ষর', $html, 'নিয়ম ১২ অক্ষর, অথচ লেখা বলছে আট।');
+        $this->assertStringNotContainsString('অন্তত আট অক্ষর', $html, 'লেখাটা সংখ্যায় (8 / 12) — শব্দে "আট" লিখলে দুই জায়গায় বদলাতে হত।');
     }
 
     public function test_a_short_password_is_refused(): void

@@ -178,8 +178,8 @@ class PasswordCodeController extends Controller
         }
 
         $data = $request->validate([
-            // ⛔ কর্মীর দরজার সমান নিয়ম — ১২ অক্ষর, অক্ষর ও সংখ্যা, ফাঁসের তালিকা ([[NoDoorIsWeakerThanTheStaffDoorTest]])
-            'password' => ['required', 'confirmed', Password::min(12)->letters()->numbers()->uncompromised()],
+            // ⛔ কর্মীর দরজার সমান নিয়ম — ৮ অক্ষর (বড় ক্ষমতায় ১২, [[LongerForTopRoles]]), অক্ষর ও সংখ্যা, ফাঁসের তালিকা ([[NoDoorIsWeakerThanTheStaffDoorTest]])
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()->uncompromised(), \App\Core\Security\LongerForTopRoles::for($user)],
         ]);
 
         // ⭐ "আগের পাসওয়ার্ড চলবে না" (নমুনা, পর্দা ৮) — একই পাসওয়ার্ড আবার বসালে রিসেটের কোনো মানে থাকত না

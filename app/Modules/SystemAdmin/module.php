@@ -824,6 +824,11 @@ return [
         ['key' => 'system.backup.company_daily', 'label' => 'system_admin::settings.backup_daily', 'type' => 'boolean', 'default' => true, 'group' => 'backup'],
         ['key' => 'system.backup.keep_hours', 'label' => 'system_admin::settings.backup_keep_hours', 'type' => 'integer', 'default' => 24, 'group' => 'backup'],
         ['key' => 'system.backup.keep_days', 'label' => 'system_admin::settings.backup_keep_days', 'type' => 'integer', 'default' => 30, 'group' => 'backup'],
+        /*
+         * ⭐ পাসওয়ার্ডের সর্বনিম্ন দৈর্ঘ্য — সাধারণ ইউজার ৮, সুপার অ্যাডমিন ১২ (মালিক, ১৬ ডিসেম্বর ২০২৬); কেবল বাড়ানো যায় ([[LongerForTopRoles]])
+         */
+        ['key' => 'security.password_min', 'label' => 'system_admin::settings.password_min', 'type' => 'integer', 'default' => 8, 'group' => 'general'],
+        ['key' => 'security.password_min_top', 'label' => 'system_admin::settings.password_min_top', 'type' => 'integer', 'default' => 12, 'group' => 'general'],
         [
             'key' => 'system.image_kb.photo',
             'platform_moves' => true,

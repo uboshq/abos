@@ -49,7 +49,8 @@ class NoDoorIsWeakerThanTheStaffDoorTest extends TestCase
      * হয় — তখন নিয়মটা নিরাপত্তা বাড়ায় না, কমায়।
      */
     // ⛔ ৮ থেকে ১২ — নিরীক্ষা, ২৭ সেপ্টেম্বর ২০২৬ ([[AnEightLetterPasswordWasEnoughTest]])
-    private const STAFF_MIN = 12;
+    // ⭐ ১২ থেকে ৮ — মালিক, ১৬ ডিসেম্বর ২০২৬ (NIST/OWASP মেঝে); বড় ক্ষমতায় ১২ বসায় [[LongerForTopRoles]]
+    private const STAFF_MIN = 8;
 
     /**
      * ⚠️ যে দরজাগুলো সত্যিই আছে — পাহারাটা অন্তত এগুলো দেখেই থাকবে।

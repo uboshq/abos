@@ -1191,7 +1191,9 @@ class UserController extends Controller implements HasMiddleware
                  * ⚠️ একই নিয়ম পাঁচটা দরজায় — [[AnEightLetterPasswordWasEnoughTest]]
                  * প্রতিটায় আলাদা করে প্রমাণ করে।
                  */
-                Password::min(12)->letters()->numbers()->uncompromised(),
+                Password::min(8)->letters()->numbers()->uncompromised(),
+                // ⭐ মেঝে ৮ (মালিক, ১৬ ডিসেম্বর ২০২৬); সুপার অ্যাডমিন/প্ল্যাটফর্মের লোক ১২ — [[LongerForTopRoles]]
+                \App\Core\Security\LongerForTopRoles::for($user),
 
                 /* ⭐ দ্বিতীয়বার লেখা মিলতে হবে — মালিক, ৩০ সেপ্টেম্বর ২০২৬: "2 bar like confam korlei valo vul hoyna" */
                 'confirmed',

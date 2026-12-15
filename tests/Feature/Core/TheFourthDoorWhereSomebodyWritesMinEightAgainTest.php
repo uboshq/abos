@@ -35,7 +35,8 @@ final class TheFourthDoorWhereSomebodyWritesMinEightAgainTest extends TestCase
 {
     /** কর্মী-অ্যাকাউন্টের নিয়ম — সবার মেঝে, ছাদ নয়। */
     // ⛔ ৮ থেকে ১২ — নিরীক্ষা, ২৭ সেপ্টেম্বর ২০২৬ ([[AnEightLetterPasswordWasEnoughTest]])
-    private const FLOOR = 12;
+    // ⭐ ১২ থেকে ৮ — মালিক, ১৬ ডিসেম্বর ২০২৬ (NIST/OWASP মেঝে); বড় ক্ষমতায় ১২ বসায় [[LongerForTopRoles]]
+    private const FLOOR = 8;
 
     /**
      * যে জায়গাগুলো পাসওয়ার্ড **যাচাই** করে, বসায় না — আর কেন।

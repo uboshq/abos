@@ -48,6 +48,12 @@ final class AnEightLetterPasswordWasEnoughTest extends TestCase
     /** এগারো অক্ষর, অক্ষর আর সংখ্যা দুইটাই — কেবল দৈর্ঘ্যে এক কম। */
     private const ELEVEN = 'depot-key-7';
 
+    /** সাত অক্ষর — সাধারণ ইউজারের মেঝের এক কম। */
+    private const SEVEN = 'depot-7';
+
+    /** আট অক্ষর — সাধারণ ইউজারের নিয়ম মানে (মালিক, ১৬ ডিসেম্বর ২০২৬: "৮ অক্ষর হলে তো এনাফ"; [[LongerForTopRoles]])। */
+    private const EIGHT = 'depot-k7';
+
     /** বারো অক্ষর — নিয়ম মানে, ফাঁসের তালিকায় নেই। */
     private const TWELVE = 'depot-key-7a';
 
@@ -104,28 +110,48 @@ final class AnEightLetterPasswordWasEnoughTest extends TestCase
     }
 
     #[DataProvider('doors')]
-    public function test_eleven_letters_and_a_leaked_password_are_refused_and_twelve_is_accepted(string $door): void
+    public function test_a_too_short_and_a_leaked_password_are_refused_and_a_long_enough_one_is_accepted(string $door): void
     {
         $this->prepare($door);
 
-        $this->send($door, self::ELEVEN)->assertSessionHasErrors('password');
-        $this->assertFalse($this->opens($door, self::ELEVEN), "{$door}: ১১ অক্ষরের পাসওয়ার্ড বসে গেছে।");
+        // ⭐ সাধারণ ইউজার (বিক্রেতা, ডিলার) মেঝে ৮; প্রথম মালিকের সেটআপ ১২ — [[LongerForTopRoles]]
+        [$short, $ok] = $door === 'setup' ? [self::ELEVEN, self::TWELVE] : [self::SEVEN, self::EIGHT];
+
+        $this->send($door, $short)->assertSessionHasErrors('password');
+        $this->assertFalse($this->opens($door, $short), "{$door}: মেঝের চেয়ে ছোট পাসওয়ার্ড বসে গেছে।");
 
         $this->send($door, self::BREACHED)->assertSessionHasErrors('password');
         $this->assertFalse($this->opens($door, self::BREACHED), "{$door}: ফাঁস হওয়া পাসওয়ার্ড বসে গেছে।");
 
-        $this->send($door, self::TWELVE)->assertSessionHasNoErrors();
-        $this->assertTrue($this->opens($door, self::TWELVE), "{$door}: ১২ অক্ষরের ভালো পাসওয়ার্ড বসেনি।");
+        $this->send($door, $ok)->assertSessionHasNoErrors();
+        $this->assertTrue($this->opens($door, $ok), "{$door}: নিয়ম-মানা ভালো পাসওয়ার্ড বসেনি।");
 
         /*
          * ⭐ ফাঁসের তালিকা সত্যিই জিজ্ঞেস করা হয়েছে — আর কেবল প্রথম পাঁচ
          * অক্ষরের hash দিয়ে, পুরো পাসওয়ার্ড বা পুরো hash নয়।
          */
-        $prefix = substr(strtoupper(sha1(self::TWELVE)), 0, 5);
+        $prefix = substr(strtoupper(sha1($ok)), 0, 5);
 
         Http::assertSent(fn (HttpRequest $r) => $r->url() === "https://api.pwnedpasswords.com/range/{$prefix}");
-        Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->url(), self::TWELVE)
-            || str_contains($r->url(), strtoupper(sha1(self::TWELVE))));
+        Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->url(), $ok)
+            || str_contains($r->url(), strtoupper(sha1($ok))));
+    }
+
+    /**
+     * ⭐ সুপার অ্যাডমিনের নিজের পাসওয়ার্ড ৮-এ চলে না — ১২ লাগে (মালিক, ১৬ ডিসেম্বর ২০২৬; [[LongerForTopRoles]])।
+     */
+    public function test_a_super_admin_still_needs_twelve(): void
+    {
+        $this->prepare('profile');
+        $this->assertTrue(\App\Core\Security\LongerForTopRoles::isTop($this->actor), 'ডেমোর মালিক সুপার অ্যাডমিন নন — পরীক্ষার ভিত্তিই ভুল।');
+
+        foreach ([self::EIGHT => true, self::ELEVEN => true, self::TWELVE => false] as $password => $refused) {
+            $response = $this->actingAs($this->actor)->put(route('profile.password'), [
+                'current_password' => 'password', 'password' => $password, 'password_confirmation' => $password,
+            ]);
+            $refused ? $response->assertSessionHasErrors('password') : $response->assertSessionHasNoErrors();
+        }
+        $this->assertTrue(Hash::check(self::TWELVE, $this->actor->fresh()->password), '১২ অক্ষরের পাসওয়ার্ড মালিকের হিসাবে বসেনি।');
     }
 
     /* ── দরজাগুলো ──────────────────────────────────────────────────── */
