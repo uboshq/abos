@@ -94,7 +94,10 @@ final class TheTwoLateListsCarryTheWholeBarTest extends TestCase
                 $this->get($url)->assertOk()->assertSee('id="list-form"', false);
             }
             $this->look('tiles');
-            $this->get($url)->assertOk()->assertDontSee('id="list-form"', false);
+            // ⭐ খোলা মজুদে ছাঁকনির বার সব রূপে (মালিক, ১৬ ডিসেম্বর ২০২৬: "ফিল্টার বারটা ম্যান্ডেটরি")
+            $url === route('inventory.stock.opening')
+                ? $this->get($url)->assertOk()->assertSee('id="list-form"', false)
+                : $this->get($url)->assertOk()->assertDontSee('id="list-form"', false);
         }
     }
 
