@@ -47,7 +47,7 @@
          @keydown.window.f1.prevent="helping = !helping"
          @keydown.window.f2.prevent="openPop()"
          @change="customerChanged($event)"
-         @keydown.window.f3.prevent="$focus('[name=customer_id]')"
+         @keydown.window.f3.prevent="focusCustomer()"
          @keydown.window.f4.prevent="focusDiscount()"
          @keydown.window.f5.prevent="$press($refs.hold)"
          @keydown.window.f6.prevent="toggleHeld()"
@@ -458,7 +458,7 @@
         <nav class="pos-keys" aria-label="{{ __('sales::counter.keys') }}">
             <button type="button" class="pos-kb" @click="helping = !helping">{{ __('sales::counter.k_help') }}<kbd>F1</kbd></button>
             <button type="button" class="pos-kb" @click="openPop()">{{ __('sales::counter.k_search') }}<kbd>F2</kbd></button>
-            <button type="button" class="pos-kb" @click="$focus('[name=customer_id]')">{{ __('sales::counter.k_customer') }}<kbd>F3</kbd></button>
+            <button type="button" class="pos-kb" @click="focusCustomer()">{{ __('sales::counter.k_customer') }}<kbd>F3</kbd></button>
             @if ($discountOn)
                 <button type="button" class="pos-kb" @click="focusDiscount()" :disabled="lines.length === 0">{{ __('sales::counter.k_discount') }}<kbd>F4</kbd></button>
             @endif

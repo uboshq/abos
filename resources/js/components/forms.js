@@ -1647,8 +1647,21 @@ export function quickAdd ({ url, target, csrf, failed = '', required = '', field
                     return
                 }
 
+                // ⭐ খোঁজার পিকার (১৬ ডিসেম্বর ২০২৬) — নতুন সারি পিকারের তালিকায়, মান বাইরে থেকে বসে, তারপর `change`
+                const hidden = document.querySelector(`input[type=hidden][name="${target}"]`)
+                const picker = hidden?.closest('[x-data]')
+                const state = picker && window.Alpine ? window.Alpine.$data(picker) : null
+                if (hidden && state && Array.isArray(state.options)) {
+                    if (! state.options.some((o) => String(o.id) === String(data.id))) {
+                        state.options.push({ id: data.id, label: String(data.name), hint: this.phone.trim(), find: `${String(data.name)} ${this.phone.trim()}`.toLowerCase() })
+                    }
+                    picker.dispatchEvent(new CustomEvent('party-search-set', { detail: { value: data.id } }))
+                    hidden.value = String(data.id)
+                    hidden.dispatchEvent(new Event('change', { bubbles: true }))
+                }
+
                 const select = document.getElementById(target)
-                if (select) {
+                if (select && select.tagName === 'SELECT') {
                     const option = document.createElement('option')
                     option.value = String(data.id)
                     option.textContent = String(data.name)

@@ -88,6 +88,7 @@ return [
     'foot_rows' => ':rows rows · :pieces in all',
     'foot_tip' => 'On a row: qty · discount · remove ✕',
     'customer' => 'Customer',
+    'customer_search' => 'Type a name, mobile or address…',
     'quick_customer' => "New customer",
     'quick_customer_name' => "Name (optional)",
     'quick_customer_phone' => "Mobile *",

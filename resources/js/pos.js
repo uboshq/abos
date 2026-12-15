@@ -486,13 +486,24 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (!select || String(select.value) === String(this.walkinId) || select.value === '') {
                 return '';
             }
-            const option = select.options ? select.options[select.selectedIndex] : null;
+            // ⓘ খোঁজার পিকারে (১৬ ডিসেম্বর ২০২৬) নামটা পিকারের নিজের লেখায়; পুরনো `<select>`-এ বাছা option-এ
+            if (!select.options) {
+                const shown = select.closest('[x-data]')?.querySelector('[data-party-picked-label]');
+                return shown ? String(shown.textContent || '').trim() : '';
+            }
+            const option = select.options[select.selectedIndex];
             return option ? String(option.textContent || '').trim() : '';
         },
 
         queueOffers() {
             clearTimeout(this.offerTimer);
             this.offerTimer = setTimeout(() => this.refreshOffers(), 350);
+        },
+
+        /** ⓘ F3 — গ্রাহকের খোঁজার পিকারে (১৬ ডিসেম্বর ২০২৬); পুরনো `<select>` থাকলে সেটাতেই */
+        focusCustomer() {
+            const target = document.querySelector('.pos-cust [data-party-picker]') || document.querySelector('[name=customer_id]');
+            target?.focus?.();
         },
 
         customerChanged(event) {
