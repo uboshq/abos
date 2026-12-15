@@ -352,7 +352,9 @@ class ProfileController extends Controller
                  * ⚠️ একই নিয়ম পাঁচটা দরজায় — [[AnEightLetterPasswordWasEnoughTest]]
                  * প্রতিটায় আলাদা করে প্রমাণ করে।
                  */
-                Password::min(12)->letters()->numbers()->uncompromised(),
+                Password::min(8)->letters()->numbers()->uncompromised(),
+                // ⭐ মেঝে ৮ (মালিক, ১৬ ডিসেম্বর ২০২৬); সুপার অ্যাডমিন/প্ল্যাটফর্মের লোক ১২ — [[LongerForTopRoles]]
+                \App\Core\Security\LongerForTopRoles::for($request->user()),
             ],
         ]);
 

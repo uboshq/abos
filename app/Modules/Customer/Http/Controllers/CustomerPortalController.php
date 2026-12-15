@@ -72,8 +72,10 @@ class CustomerPortalController extends Controller
              */
             'password' => [
                 'required', 'string', 'max:191', 'confirmed',
-                // ⛔ ১২ অক্ষর আর ফাঁসের তালিকা — নিরীক্ষা ২৭ সেপ্টেম্বর ২০২৬; কারণ UserController-এ
-                Password::min(12)->letters()->numbers()->uncompromised(),
+                // ⛔ ৮ অক্ষর (বড় ক্ষমতায় ১২, [[LongerForTopRoles]]) আর ফাঁসের তালিকা — নিরীক্ষা ২৭ সেপ্টেম্বর ২০২৬; কারণ UserController-এ
+                Password::min(8)->letters()->numbers()->uncompromised(),
+                // ⭐ মেঝে ৮ (মালিক, ১৬ ডিসেম্বর ২০২৬); সুপার অ্যাডমিন/প্ল্যাটফর্মের লোক ১২ — [[LongerForTopRoles]]
+                \App\Core\Security\LongerForTopRoles::for(null),
             ],
         ]);
 

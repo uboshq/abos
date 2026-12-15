@@ -79,8 +79,8 @@ final class InviteController extends Controller
         }
 
         $data = $request->validate([
-            // ⛔ কর্মীর দরজার সমান নিয়ম — ১২ অক্ষর, অক্ষর ও সংখ্যা, ফাঁসের তালিকা ([[NoDoorIsWeakerThanTheStaffDoorTest]])
-            'password' => ['required', 'confirmed', Password::min(12)->letters()->numbers()->uncompromised()],
+            // ⛔ কর্মীর দরজার সমান নিয়ম — ৮ অক্ষর (বড় ক্ষমতায় ১২, [[LongerForTopRoles]]), অক্ষর ও সংখ্যা, ফাঁসের তালিকা ([[NoDoorIsWeakerThanTheStaffDoorTest]])
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()->uncompromised(), \App\Core\Security\LongerForTopRoles::for($user)],
         ]);
 
         // ⛔ খরচ আর পাসওয়ার্ড একসাথে — দুই ট্যাবে একসাথে চাপলে একটাই জেতে, হারাটা কিছু বদলায় না

@@ -811,6 +811,8 @@ return [
             'default' => \App\Core\Engines\Image\ImageEngine::KB_DEFAULTS['paper'],
             'group' => 'general',
         ],
+        ['key' => 'security.password_min', 'label' => 'system_admin::settings.password_min', 'type' => 'integer', 'default' => 8, 'group' => 'general'],
+        ['key' => 'security.password_min_top', 'label' => 'system_admin::settings.password_min_top', 'type' => 'integer', 'default' => 12, 'group' => 'general'],
         [
             'key' => 'system.image_kb.photo',
             'label' => 'system_admin::settings.image_kb_photo',

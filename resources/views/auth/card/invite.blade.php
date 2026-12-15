@@ -37,7 +37,7 @@
     <input type="text" name="username" autocomplete="username" value="{{ $who->email }}" hidden readonly tabindex="-1" aria-hidden="true">
     <div class="sig-fl sig-fl--pw">
         <input id="password" name="password" :type="type" type="password" placeholder=" " required
-               autocomplete="new-password" minlength="12" @input="typeFirst" @keyup="caps"
+               autocomplete="new-password" minlength="8" @input="typeFirst" @keyup="caps"
                aria-describedby="sig-meter-text @if ($errors->has('password')) sig-err @endif"
                @if ($errors->has('password')) aria-invalid="true" @endif>
         <label for="password">{{ __('auth.card.new_password') }}</label>
