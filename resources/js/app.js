@@ -62,6 +62,7 @@ import { listenForFreshData } from './live.js'
 import { watchIdle } from './idle-watch.js'
 import { guardAllBranchesView } from './all-branches-view.js'
 import { pageSkeleton } from './page-skeleton.js'
+import { initClearFixedError } from './clear-fixed-error.js'
 import { installCounterMode } from './counter-mode.js'
 import { holdPrintTabOnSubmit, handPrintToTab } from './print-tab.js'
 
@@ -324,5 +325,6 @@ wireCustomerDisplayPush(window, document)
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initPenDrive())
 else initPenDrive()
 initSubmitOnChange()
+initClearFixedError()
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initCatalogPick())
 else initCatalogPick()

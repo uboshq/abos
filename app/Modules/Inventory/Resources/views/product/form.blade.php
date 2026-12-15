@@ -26,12 +26,14 @@
         @unless ($isNew) @method('PUT') @endunless
 
         @if ($errors->any())
-            <div role="alert"
+            <div role="alert" data-error-summary
                  class="rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm
                         text-(--color-badge-danger-ink)">
                 <ul class="list-inside list-disc">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
+                    @foreach ($errors->messages() as $errorKey => $errorList)
+                        @foreach ($errorList as $error)
+                            <li data-error-for="{{ $errorKey }}">{{ $error }}</li>
+                        @endforeach
                     @endforeach
                 </ul>
             </div>
