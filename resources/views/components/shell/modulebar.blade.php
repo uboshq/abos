@@ -525,6 +525,7 @@
          ⚠️ স্ট্যাকটা রাখা **বাধ্যতামূলক**: দুইশোর বেশি পর্দা নিজের
          বোতাম এখানে পাঠায় (`crumb_actions`), আর বারটা বদলাতে গিয়ে
          ওগুলো ফেলে দিলে প্রতিটা পর্দার প্রধান কাজটাই উধাও হত। --}}
+    <div class="flex shrink-0 items-center gap-4 text-xs" data-crumb-end>{{ \App\Core\Support\CrumbEnd::mark() }}@stack('crumb-end')</div>
     @stack('crumb_actions')
 </div>
 @endif

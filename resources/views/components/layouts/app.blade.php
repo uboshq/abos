@@ -470,6 +470,10 @@
             @unless ($counter)
                 <x-shell.chrome region="page-head" :menu="$menu ?? []" />
             @endunless
+            {{-- ⭐ পথ-বার না আঁকা রূপে পাতার ডান-প্রান্তের লিংক এখানে, ডানে ([[CrumbEnd]]) --}}
+            @if (! \App\Core\Support\CrumbEnd::shown() && trim($__env->yieldPushContent('crumb-end')) !== '')
+                <div class="flex justify-end gap-4 px-3 pt-2 text-xs md:px-5 print-hide" data-crumb-end>@stack('crumb-end')</div>
+            @endif
 
             {{--
                 কাজের পটি — কেবল যে চেহারাগুলো ওটা চায়।
