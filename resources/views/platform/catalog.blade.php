@@ -41,7 +41,9 @@
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest', 'oldest'])" :facets="$filters" :columns="$catalogColumns">
-                    @if ($canEdit)<x-slot:end><x-ui.button tone="primary" icon="plus" :href="route('platform.catalog.create')">{{ __('platform.catalog_new_model') }}</x-ui.button></x-slot:end>@endif
+                    @if ($canEdit)
+                        <x-slot:end><x-ui.button tone="primary" icon="plus" :href="route('platform.catalog.create')">{{ __('platform.catalog_new_model') }}</x-ui.button></x-slot:end>
+                    @endif
                 </x-ui.toolbar>
             </form>
             <x-ui.table :rows="$models" :columns="$catalogColumns" :empty="__('platform.dash.none')"
