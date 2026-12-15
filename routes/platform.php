@@ -81,6 +81,7 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::post('/announcements', [\App\Http\Controllers\Platform\PlatformAnnouncementController::class, 'store'])->name('announcements.store');
         Route::post('/announcements/{announcement}/withdraw', [\App\Http\Controllers\Platform\PlatformAnnouncementController::class, 'withdraw'])->whereNumber('announcement')->name('announcements.withdraw');
         Route::get('/tickets', [\App\Http\Controllers\Platform\PlatformTicketController::class, 'index'])->name('tickets.index');
+        Route::post('/tickets', [\App\Http\Controllers\Platform\PlatformTicketController::class, 'store'])->middleware('throttle:30,60')->name('tickets.store');
         Route::get('/tickets/{ticket}', [\App\Http\Controllers\Platform\PlatformTicketController::class, 'show'])->whereNumber('ticket')->name('tickets.show');
         Route::post('/tickets/{ticket}/reply', [\App\Http\Controllers\Platform\PlatformTicketController::class, 'reply'])->whereNumber('ticket')->name('tickets.reply');
         Route::get('/coupons', [\App\Http\Controllers\Platform\PlatformCouponController::class, 'index'])->name('coupons.index');

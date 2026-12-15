@@ -44,6 +44,32 @@ final class PlatformTicketController extends PlatformController
         ]);
     }
 
+    /** ⭐ প্ল্যাটফর্ম নিজে টিকিট খোলে — ফোনে বা মেইলে আসা সমস্যা কোম্পানির নামে লিখে রাখা (মালিক, ১৬ ডিসেম্বর ২০২৬) */
+    public function store(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $this->authorizePlatform('view');
+        $data = $request->validate([
+            'company_id' => ['required', 'integer', 'exists:companies,id'],
+            'subject' => ['required', 'string', 'max:191'],
+            'category' => ['required', \Illuminate\Validation\Rule::in(PlatformTicket::CATEGORIES)],
+            'priority' => ['required', \Illuminate\Validation\Rule::in(PlatformTicket::PRIORITIES)],
+            'body' => ['required', 'string', 'max:10000'],
+        ]);
+        $ticket = \Illuminate\Support\Facades\DB::transaction(function () use ($data, $request): PlatformTicket {
+            $t = PlatformTicket::query()->create([
+                'number' => PlatformTicket::nextNumber(), 'company_id' => (int) $data['company_id'], 'opened_by' => $request->user()->id,
+                'assigned_to' => $request->user()->id,
+                'subject' => $data['subject'], 'category' => $data['category'], 'priority' => $data['priority'], 'status' => 'open',
+            ]);
+            $t->messages()->create(['user_id' => $request->user()->id, 'from_platform' => true, 'body' => $data['body']]);
+
+            return $t;
+        });
+        \App\Core\Platform\Models\PlatformEvent::write($request->user(), $ticket->company_id, 'ticket', 'opened', null, $ticket->number);
+
+        return redirect()->route('platform.tickets.show', $ticket)->with('saved', __('platform.ticket.sent', ['no' => $ticket->number]));
+    }
+
     public function show(PlatformTicket $ticket): View
     {
         $this->authorizePlatform('view');

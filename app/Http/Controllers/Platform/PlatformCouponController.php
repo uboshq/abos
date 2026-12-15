@@ -18,11 +18,21 @@ use Illuminate\View\View;
 /** ⭐ কুপন — বানানো, বন্ধ/চালু, কোম্পানিতে বসানো (কুপন = মেয়াদি PlatformDiscount); পরিকল্পনা ধাপ C */
 final class PlatformCouponController extends PlatformController
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorizePlatform('view');
+        // ⭐ এক-লাইনের বার (১৬ ডিসেম্বর ২০২৬)
+        $term = self::term($request);
+        [$query, $filters] = $this->listBar($request,
+            fn () => PlatformCoupon::query()->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('code', 'like', "%{$t}%")->orWhere('note', 'like', "%{$t}%"))),
+            [
+                \App\Core\ListFilter\Columns::is('active', __('platform.coupon.state'), 'is_active', ['1' => __('platform.coupon.start'), '0' => __('platform.coupon.stop')]),
+                \App\Core\ListFilter\Columns::is('kind', __('platform.discount.kind'), 'kind', [PlatformDiscount::PERCENT => __('platform.discount.percent'), PlatformDiscount::AMOUNT => __('platform.discount.amount')]),
+            ],
+            ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc'], 'code' => ['code', 'asc'], 'amount_high' => ['value', 'desc']],
+        );
 
-        return $this->page('coupons', ['coupons' => PlatformCoupon::query()->latest('id')->get()]);
+        return $this->page('coupons', ['coupons' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(), 'filters' => $filters]);
     }
 
     public function store(Request $request): RedirectResponse

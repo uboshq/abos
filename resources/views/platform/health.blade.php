@@ -10,7 +10,15 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('platform.health.title') }}</x-slot:title>
     @include('platform._nav')
-    <h1 data-page-title class="mb-4 text-xl font-semibold">{{ __('platform.health.title') }}</h1>
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+        <div data-boxed class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest'])" :facets="$filters" :density="false" :export="false" :share="false">
+                    <x-slot:start><h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.health.title') }}</h1></x-slot:start>
+                </x-ui.toolbar>
+            </form>
+        </div>
+    </x-ui.filter-layout>
     <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-platform-health data-figures>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.health.last_backup') }}</p>
             <p @class(['text-lg font-bold', 'text-(--color-danger)' => $stale, 'text-(--color-success)' => ! $stale])>{{ $lastOk ? \Illuminate\Support\Carbon::parse($lastOk->finished_at ?? $lastOk->created_at)->diffForHumans() : __('platform.health.never') }}</p>
@@ -27,7 +35,8 @@
             @if ($runs->isEmpty())<p class="text-sm text-(--color-ink-muted)">{{ __('platform.health.never') }}</p>@else
             <table class="ui-grid w-full"><thead><tr><th class="{{ $th }}">{{ __('platform.activity.when') }}</th><th class="{{ $th }}">{{ __('platform.bill.status') }}</th><th class="{{ $th }} text-right">{{ __('platform.health.size') }}</th></tr></thead><tbody>
                 @foreach ($runs as $r)<tr><td class="{{ $td }}">{{ $r->started_at ? \Illuminate\Support\Carbon::parse($r->started_at)->translatedFormat('j M, g:i A') : '—' }}</td><td @class([$td, 'text-(--color-danger)' => ! in_array($r->status, ['success', 'running'], true)])>{{ $r->status }}@if ($r->error)<span class="block text-xs">{{ \Illuminate\Support\Str::limit((string) $r->error, 80) }}</span>@endif</td><td class="{{ $td }} text-right tabular-nums">{{ $r->bytes ? number_format($r->bytes / 1048576, 1).' MB' : '—' }}</td></tr>@endforeach
-            </tbody></table>@endif
+            </tbody></table>
+            <div class="mt-2"><x-ui.pager :rows="$runs" /></div>@endif
         </section>
         <section class="{{ $card }}">
             <h2 class="mb-2 font-semibold">{{ __('platform.health.recent_failed') }}</h2>

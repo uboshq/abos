@@ -15,17 +15,26 @@ use Illuminate\View\View;
  */
 final class PlatformHealthController extends PlatformController
 {
-    public function __invoke(): View
+    public function __invoke(\Illuminate\Http\Request $request): View
     {
         $this->authorizePlatform('view');
-
-        $runs = BackupRun::query()->withoutGlobalScopes()->latest('id')->limit(10)->get();
+        // ⭐ এক-লাইনের বার (১৬ ডিসেম্বর ২০২৬) — ব্যাকআপের তালিকা অবস্থা আর তারিখে ছাঁকা যায়
+        $term = self::term($request);
+        [$query, $filters] = $this->listBar($request,
+            fn () => BackupRun::query()->withoutGlobalScopes()->when($term, fn ($q, $t) => $q->where('error', 'like', "%{$t}%")),
+            [
+                \App\Core\ListFilter\Columns::is('status', __('platform.bill.status'), 'status', ['success' => 'success', 'failed' => 'failed', 'running' => 'running']),
+                \App\Core\ListFilter\Columns::between(__('platform.activity.when'), 'started_at'),
+            ],
+            ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']],
+        );
+        $runs = $query->paginate(10)->withQueryString();
         $path = (string) config('abos.backup.path');
         $disk = @disk_free_space(base_path()) ?: null;
         $total = @disk_total_space(base_path()) ?: null;
 
         return $this->page('health', [
-            'runs' => $runs,
+            'runs' => $runs, 'filters' => $filters,
             'lastOk' => BackupRun::query()->withoutGlobalScopes()->where('status', 'success')->latest('id')->first(),
             'mirror' => filled(config('abos.backup.mirror')),
             'backupPath' => $path,

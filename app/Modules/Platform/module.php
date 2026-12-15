@@ -38,7 +38,6 @@ return [
 
         'transactions' => [
             ['label' => 'platform.companies', 'icon' => 'building', 'route' => 'platform.index', 'section' => 'companies', 'permission' => 'platform.view'],
-            ['label' => 'platform.new_company', 'icon' => 'plus', 'route' => 'platform.company.create', 'section' => 'companies', 'permission' => 'platform.open'],
             ['label' => 'platform.subs.title', 'icon' => 'refresh', 'route' => 'platform.subscriptions.index', 'section' => 'companies', 'permission' => 'platform.view'],
             ['label' => 'platform.bill.title', 'icon' => 'receipt', 'route' => 'platform.billing.index', 'section' => 'money', 'permission' => 'platform.view'],
             ['label' => 'platform.ticket.title', 'icon' => 'receipt', 'route' => 'platform.tickets.index', 'section' => 'support', 'permission' => 'platform.view'],

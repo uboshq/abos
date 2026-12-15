@@ -6,7 +6,6 @@
         'billing' => ['due_days', 'remind_before_days', 'remind_after_days'],
         'dunning' => ['warn_after_days', 'suspend_after_days', 'auto_suspend'],
         'safety' => ['two_person'],
-        'safety' => ['two_person'],
         'seller' => ['seller_name', 'seller_address', 'seller_bin', 'seller_phone', 'seller_email', 'pay_instructions'],
         'voice' => ['voice_provider', 'voice_http_url', 'voice_sender'],
     ];
@@ -15,11 +14,16 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('platform.settings.title') }}</x-slot:title>
     @include('platform._nav')
-    <h1 data-page-title class="mb-4 text-xl font-semibold">{{ __('platform.settings.title') }}</h1>
     @if ($errors->any())<div class="mb-4 rounded-(--radius-card) border border-(--color-danger) p-3 text-sm text-(--color-danger)" role="alert">@foreach ($errors->all() as $err)<p>{{ $err }}</p>@endforeach</div>@endif
     <form method="POST" action="{{ route('platform.settings.update') }}" data-platform-settings>
         @csrf
         @method('PUT')
+        {{-- ⭐ এক লাইনের মাথা: নাম বাঁয়ে, রাখুন ডানে (মালিক, ১৬ ডিসেম্বর ২০২৬: "সেটিংসেও সেম সমস্যা") --}}
+        <div class="sticky top-0 z-10 mb-4 flex h-12 items-center gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) px-3">
+            <h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.settings.title') }}</h1>
+            <span class="ms-auto"></span>
+            <x-ui.button type="submit" icon="check-circle">{{ __('platform.edit.save') }}</x-ui.button>
+        </div>
         <div class="grid gap-4 lg:grid-cols-2">
             @foreach ($groups as $g => $keys)
                 <section class="{{ $card }} space-y-3">
@@ -38,7 +42,6 @@
                 </section>
             @endforeach
         </div>
-        <div class="mt-4"><x-ui.button type="submit">{{ __('platform.edit.save') }}</x-ui.button></div>
     </form>
     @include('platform._audit', ['actions' => ['setting']])
 </x-layouts.app>

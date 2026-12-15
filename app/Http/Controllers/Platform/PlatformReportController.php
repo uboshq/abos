@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Platform;
 
 use App\Core\Platform\Models\PlatformInvoice;
 use App\Models\Company;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -16,11 +17,29 @@ use Illuminate\View\View;
  */
 final class PlatformReportController extends PlatformController
 {
-    public function __invoke(): View
+    public function __invoke(Request $request): View
     {
         $this->authorizePlatform('view');
+        // ⭐ রিপোর্টের এক-লাইনের বার (মালিক, ১৬ ডিসেম্বর ২০২৬: "রিপোর্টে তো ফিল্টার বার ম্যান্ডেটরি") — সময়কাল, প্ল্যান, অবস্থা, স্বাস্থ্য, খোঁজা
+        $span = (int) (collect((array) $request->query('period'))->map(fn ($v) => (int) $v)->filter(fn ($v) => in_array($v, [3, 6, 12, 24], true))->max() ?: 12);
+        $bands = collect((array) $request->query('band'))->intersect(['risk', 'mid', 'good'])->values()->all();
+        $term = self::term($request);
+        $same = fn ($q) => $q;
+        [$query, $filters] = $this->listBar($request,
+            fn () => Company::query()->with('platformPlan')->whereIn('platform_status', ['trial', 'active', 'suspended'])
+                ->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('name_en', 'like', "%{$t}%")->orWhere('name_bn', 'like', "%{$t}%"))),
+            [
+                $this->choice('period', __('platform.rep.period'), collect([3, 6, 12, 24])->mapWithKeys(fn ($n) => [$n => [__('platform.rep.months_n', ['n' => $n]), $same]])->all(), 'blue'),
+                \App\Core\ListFilter\Columns::is('plan', __('platform.col_plan'), 'platform_plan_id', \App\Core\Platform\Models\PlatformPlan::query()->orderBy('sort')->get()->mapWithKeys(fn ($p) => [(string) $p->id => $p->name()])->all()),
+                \App\Core\ListFilter\Columns::is('status', __('platform.bill.status'), 'platform_status', collect(['trial', 'active', 'suspended'])->mapWithKeys(fn ($k) => [$k => __('platform.status.'.$k)])->all()),
+                $this->choice('band', __('platform.rep.score'), [
+                    'risk' => [__('platform.rep.band_risk'), $same], 'mid' => [__('platform.rep.band_mid'), $same], 'good' => [__('platform.rep.band_good'), $same],
+                ], 'red'),
+            ],
+            ['name_az' => ['name_en', 'asc'], 'name_za' => ['name_en', 'desc'], 'newest' => ['id', 'desc']],
+        );
 
-        $from = today()->subMonths(11)->startOfMonth();
+        $from = today()->subMonths($span - 1)->startOfMonth();
         $months = [];
         for ($d = $from->copy(); $d->lte(today()); $d->addMonth()) {
             $months[$d->format('Y-m')] = ['billed' => '0', 'paid' => '0', 'opened' => 0, 'closed' => 0];
@@ -40,7 +59,7 @@ final class PlatformReportController extends PlatformController
             isset($months[$k]) && $months[$k]['closed']++;
         }
 
-        $companies = Company::query()->with('platformPlan')->whereIn('platform_status', ['trial', 'active', 'suspended'])->orderBy('name_en')->get();
+        $companies = $query->get();
         $ids = $companies->pluck('id');
         $members = DB::table('company_user')->whereIn('company_id', $ids)->where('is_active', true)->selectRaw('company_id, count(*) as n')->groupBy('company_id')->pluck('n', 'company_id');
         $active30 = DB::table('company_user as cu')->join('login_history as la', 'la.user_id', '=', 'cu.user_id')
@@ -61,8 +80,9 @@ final class PlatformReportController extends PlatformController
             $pay = ((int) ($late[$c->id] ?? 0)) === 0 ? 30 : 0;
 
             return ['company' => $c, 'score' => $recency + $usage + $pay, 'last' => $last, 'active' => (int) ($active30[$c->id] ?? 0), 'members' => (int) ($members[$c->id] ?? 0), 'late' => (int) ($late[$c->id] ?? 0)];
-        })->sortBy('score')->values();
+        })->filter(fn ($h) => $bands === [] || in_array($h['score'] < 40 ? 'risk' : ($h['score'] < 70 ? 'mid' : 'good'), $bands, true));
+        $health = ($request->query('sort') ? $health : $health->sortBy('score'))->values();
 
-        return $this->page('reports', ['months' => $months, 'health' => $health]);
+        return $this->page('reports', ['months' => $months, 'health' => $health, 'filters' => $filters]);
     }
 }

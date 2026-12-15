@@ -439,6 +439,12 @@
     <div class="order-2 flex flex-wrap items-center gap-2 border-t border-(--color-border) px-2 py-1.5">
     <div class="contents">
 
+        {{-- ⭐ বারের বাঁ কোণে পাতার নাম — আলাদা শিরোনামের সারি নয়, ছাঁকনির আগে একই লাইনে
+             (মালিক, ১৬ ডিসেম্বর ২০২৬: "সাবস্ক্রিপশন লেখাটা … ওই যে চাকনির লাইনের মধ্যে লেখার দরকার ছিল") --}}
+        @isset($start)
+            <span data-bar-start class="flex min-w-0 shrink-0 items-center gap-2 pe-1" style="order: -1">{{ $start }}</span>
+        @endisset
+
         {{--
             সক্রিয় ছাঁকনিগুলো — সরানো-যায় এমন পিল।
 

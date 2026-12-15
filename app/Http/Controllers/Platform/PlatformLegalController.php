@@ -19,14 +19,23 @@ final class PlatformLegalController extends PlatformController
 {
     public const KINDS = ['terms', 'privacy', 'dpa', 'sla'];
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorizePlatform('view');
-
-        $docs = DB::table('platform_documents')->orderBy('kind')->orderByDesc('effective_on')->get();
+        // ⭐ এক-লাইনের বার (১৬ ডিসেম্বর ২০২৬)
+        $term = self::term($request);
+        [$query, $filters] = $this->listBar($request,
+            fn () => \App\Core\Platform\Models\PlatformRow::of('platform_documents')->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('title', 'like', "%{$t}%")->orWhere('version', 'like', "%{$t}%"))),
+            [
+                \App\Core\ListFilter\Columns::is('kind', __('platform.legal.kind'), 'kind', collect(self::KINDS)->mapWithKeys(fn ($k) => [$k => __('platform.legal.kinds.'.$k)])->all()),
+                \App\Core\ListFilter\Columns::between(__('platform.legal.effective_on'), 'effective_on'),
+            ],
+            ['newest' => ['effective_on', 'desc'], 'oldest' => ['effective_on', 'asc'], 'name_az' => ['title', 'asc']],
+        );
+        $docs = $query->paginate(\App\Core\Support\PerPage::of())->withQueryString();
         $accepted = DB::table('platform_document_acceptances')->selectRaw('platform_document_id, count(*) as n')->groupBy('platform_document_id')->pluck('n', 'platform_document_id');
 
-        return $this->page('legal', ['docs' => $docs, 'accepted' => $accepted, 'kinds' => self::KINDS]);
+        return $this->page('legal', ['docs' => $docs, 'accepted' => $accepted, 'kinds' => self::KINDS, 'filters' => $filters]);
     }
 
     public function store(Request $request): RedirectResponse

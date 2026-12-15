@@ -10,11 +10,11 @@
     <x-slot:title>{{ __('platform.catalog') }}</x-slot:title>
     @include('platform._nav')
 
-    <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-catalog-stats data-figures>
-        <div class="{{ $card }}"><b class="block text-2xl tabular-nums">{{ $stats['brands'] }}</b><span class="text-xs text-(--color-ink-muted)">{{ __('platform.catalog_brands') }}</span></div>
-        <div class="{{ $card }}"><b class="block text-2xl tabular-nums">{{ $stats['models'] }}</b><span class="text-xs text-(--color-ink-muted)">{{ __('platform.catalog_models') }} · {{ $stats['items'] }} {{ __('platform.catalog_items') }}</span></div>
-        <div class="{{ $card }}"><b class="block text-2xl tabular-nums">{{ $stats['shops'] }}</b><span class="text-xs text-(--color-ink-muted)">{{ __('platform.catalog_shops') }}</span></div>
-        <div class="{{ $card }}"><b class="block text-2xl tabular-nums">{{ $stats['drafts'] }}</b><span class="text-xs text-(--color-ink-muted)">{{ __('platform.catalog_drafts') }}</span></div>
+    {{-- ⭐ চার সংখ্যা এক চিকন লাইনে (মালিক, ১৬ ডিসেম্বর ২০২৬: "একদম চিকন করে দিবা … এক লাইনে") --}}
+    <div class="mb-3 flex flex-wrap items-center gap-2 text-sm" data-catalog-stats data-figures>
+        @foreach ([[$stats['brands'], __('platform.catalog_brands')], [$stats['models'], __('platform.catalog_models')], [$stats['items'], __('platform.catalog_items')], [$stats['shops'], __('platform.catalog_shops')], [$stats['drafts'], __('platform.catalog_drafts')]] as [$n, $label])
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-(--color-border) bg-(--color-surface-card) px-3 py-1"><b class="tabular-nums">{{ $n }}</b><span class="text-(--color-ink-muted)">{{ $label }}</span></span>
+        @endforeach
     </div>
 
     {{-- ⭐ এক-লাইনের বার — খোঁজা · ছাঁকনি (অবস্থা, ব্র্যান্ড, শ্রেণি) · সাজানো · প্রিন্ট · Excel (মালিক, ১৬ ডিসেম্বর ২০২৬) --}}
@@ -41,6 +41,7 @@
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest', 'oldest'])" :facets="$filters" :columns="$catalogColumns">
+                    <x-slot:start><h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.catalog') }}</h1></x-slot:start>
                     @if ($canEdit)
                         <x-slot:end><x-ui.button tone="primary" icon="plus" :href="route('platform.catalog.create')">{{ __('platform.catalog_new_model') }}</x-ui.button></x-slot:end>
                     @endif

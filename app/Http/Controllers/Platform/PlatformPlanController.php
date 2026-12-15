@@ -16,12 +16,22 @@ use Illuminate\View\View;
  */
 final class PlatformPlanController extends PlatformController
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorizePlatform('view');
 
+        // ⭐ এক-লাইনের বার (মালিক, ১৬ ডিসেম্বর ২০২৬: "নতুন প্ল্যান ক্রিয়েট … ফিল্টার বারের মধ্যেই")
+        $term = self::term($request);
+        [$query, $filters] = $this->listBar($request,
+            fn () => PlatformPlan::query()->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('code', 'like', "%{$t}%")
+                ->orWhere('name_en', 'like', "%{$t}%")->orWhere('name_bn', 'like', "%{$t}%"))),
+            [\App\Core\ListFilter\Columns::is('active', __('platform.plan_active'), 'is_active', ['1' => __('platform.plan_active'), '0' => __('platform.plan_hidden')])],
+            ['code' => ['sort', 'asc'], 'amount_low' => ['monthly_price', 'asc'], 'amount_high' => ['monthly_price', 'desc'], 'newest' => ['id', 'desc']],
+        );
+
         return $this->page('plans', [
-            'plans' => PlatformPlan::query()->orderBy('sort')->orderBy('id')->paginate(PerPage::of())->withQueryString(),
+            'filters' => $filters,
+            'plans' => $query->paginate(PerPage::of())->withQueryString(),
             'choosable' => app(\App\Modules\SystemAdmin\Support\PlatformModules::class)->choosable(),
         ]);
     }

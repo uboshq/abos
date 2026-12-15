@@ -8,7 +8,6 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('platform.ticket.title') }}</x-slot:title>
     @include('platform._nav')
-    <div class="mb-4 flex items-center gap-3"><h1 data-page-title class="text-xl font-semibold">{{ __('platform.ticket.title') }}</h1><span class="rounded-full bg-(--color-danger) px-2 text-xs text-white">{{ $openCount }}</span></div>
     {{-- ⭐ এক-লাইনের বার — খোঁজা · ছাঁকনি · সাজানো · প্রিন্ট · Excel (মালিক, ১৬ ডিসেম্বর ২০২৬) --}}
     @php
         $missed = function ($t) use ($slaHours): array {
@@ -36,11 +35,15 @@
             }],
         ];
     @endphp
+    @include('platform._ticket-new')
     <section data-platform-tickets>
         <x-ui.filter-layout :filters="$filters" form="list-form">
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <form id="list-form" method="GET" class="contents">
-                <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest'])" :facets="$filters" :columns="$ticketColumns" />
+                <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest'])" :facets="$filters" :columns="$ticketColumns">
+                    <x-slot:start><h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.ticket.title') }}</h1><span class="rounded-full bg-(--color-danger) px-2 text-xs text-white" title="{{ __('platform.ticket.open_count') }}">{{ $openCount }}</span></x-slot:start>
+                    <x-slot:end><x-ui.button tone="primary" icon="plus" href="#new-ticket">{{ __('platform.ticket.new') }}</x-ui.button></x-slot:end>
+                </x-ui.toolbar>
             </form>
             <x-ui.table :rows="$tickets" :columns="$ticketColumns" :empty="__('platform.dash.none')" />
         </div>

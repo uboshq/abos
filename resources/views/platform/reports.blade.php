@@ -8,7 +8,16 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('platform.rep.title') }}</x-slot:title>
     @include('platform._nav')
-    <h1 data-page-title class="mb-4 text-xl font-semibold">{{ __('platform.rep.title') }}</h1>
+    {{-- ⭐ এক লাইনের বার: নাম · ছাঁকনি (সময়কাল, প্ল্যান, অবস্থা, স্বাস্থ্য) · খোঁজা · সাজানো · নামান/প্রিন্ট (১৬ ডিসেম্বর ২০২৬) --}}
+    <x-ui.filter-layout :filters="$filters" form="list-form">
+        <div data-boxed class="mb-4 overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+            <form id="list-form" method="GET" class="contents">
+                <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest'])" :facets="$filters" :density="false">
+                    <x-slot:start><h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.rep.title') }}</h1></x-slot:start>
+                </x-ui.toolbar>
+            </form>
+        </div>
+    </x-ui.filter-layout>
     <div class="grid gap-4 xl:grid-cols-2">
         <section class="{{ $card }}" data-platform-revenue>
             <h2 class="mb-1 font-semibold">{{ __('platform.rep.revenue') }}</h2>

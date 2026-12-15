@@ -19,14 +19,22 @@ use Illuminate\View\View;
  */
 final class PlatformStaffController extends PlatformController
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorizePlatform('view');
+        // ⭐ এক-লাইনের বার (১৬ ডিসেম্বর ২০২৬)
+        $term = self::term($request);
+        [$query, $filters] = $this->listBar($request,
+            // ⓘ প্ল্যাটফর্মের কর্মী মানে প্ল্যাটফর্মের নিজের (vendor) কোম্পানির সদস্য — অন্য কোনো কোম্পানির মানুষ এই তালিকায় আসেন না
+            fn () => User::query()->whereNotNull('platform_role')->whereHas('companies', fn ($q) => $q->where('companies.platform_status', 'vendor'))
+                ->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('name', 'like', "%{$t}%")->orWhere('email', 'like', "%{$t}%"))),
+            [\App\Core\ListFilter\Columns::is('role', __('platform.col_role'), 'platform_role', array_merge([PlatformRole::ADMIN => PlatformRole::label(PlatformRole::ADMIN)], PlatformRole::assignable()))],
+            ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']],
+        );
 
         return $this->page('staff', [
-            // ⓘ প্ল্যাটফর্মের কর্মী মানে প্ল্যাটফর্মের নিজের (vendor) কোম্পানির সদস্য — অন্য কোনো কোম্পানির মানুষ এই তালিকায় আসেন না
-            'staff' => User::query()->whereNotNull('platform_role')->whereHas('companies', fn ($q) => $q->where('companies.platform_status', 'vendor'))
-                ->orderBy('name')->paginate(PerPage::of())->withQueryString(),
+            'filters' => $filters,
+            'staff' => $query->paginate(PerPage::of())->withQueryString(),
             // ⓘ ছকের কলাম: অ্যাডমিন, তৈরি চারটা, তারপর অ্যাডমিনের বানানো — প্রতিটার কাজ এক জায়গা থেকে ([[PlatformRole::abilitiesOf]])
             'columns' => array_merge([PlatformRole::ADMIN => PlatformRole::label(PlatformRole::ADMIN)], PlatformRole::assignable()),
             'assignable' => PlatformRole::assignable(),

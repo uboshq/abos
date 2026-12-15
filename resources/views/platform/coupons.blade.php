@@ -8,37 +8,36 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('platform.coupon.title') }}</x-slot:title>
     @include('platform._nav')
-    <h1 data-page-title class="mb-1 text-xl font-semibold">{{ __('platform.coupon.title') }}</h1>
-    <p class="mb-4 text-sm text-(--color-ink-muted)">{{ __('platform.coupon.note') }}</p>
-    <div class="grid gap-4 lg:grid-cols-3">
-        <section class="{{ $card }} lg:col-span-2" data-platform-coupons>
-            @if ($coupons->isEmpty())<p class="text-sm text-(--color-ink-muted)">{{ __('platform.dash.none') }}</p>@else
-            <table class="ui-grid w-full"><thead><tr><th class="{{ $th }}">{{ __('platform.coupon.code') }}</th><th class="{{ $th }}">{{ __('platform.discount.value') }}</th><th class="{{ $th }}">{{ __('platform.coupon.months') }}</th><th class="{{ $th }}">{{ __('platform.coupon.uses') }}</th><th class="{{ $th }}">{{ __('platform.coupon.expires') }}</th><th class="{{ $th }}"></th></tr></thead><tbody>
-            @foreach ($coupons as $c)
-                <tr @class(['opacity-60' => ! $c->usable()])><td class="{{ $td }} font-mono font-semibold">{{ $c->code }}@if ($c->note)<span class="block font-sans text-xs font-normal text-(--color-ink-muted)">{{ $c->note }}</span>@endif</td>
-                    <td class="{{ $td }}">{{ $c->kind === 'percent' ? rtrim(rtrim((string) $c->value, '0'), '.').'%' : '৳'.$c->value }}</td><td class="{{ $td }} tabular-nums">{{ $c->months }}</td><td class="{{ $td }} tabular-nums">{{ $c->used }} / {{ $c->max_uses ?? '∞' }}</td>
-                    <td class="{{ $td }}">{{ $c->expires_on?->translatedFormat('j M Y') ?? '—' }}</td>
-                    <td class="{{ $td }}">@can('platform.plans')<form method="POST" action="{{ route('platform.coupons.toggle', $c) }}">@csrf<x-ui.button tone="secondary" type="submit">{{ $c->is_active ? __('platform.coupon.stop') : __('platform.coupon.start') }}</x-ui.button></form>@endcan</td></tr>
-            @endforeach
-            </tbody></table>@endif
-        </section>
-        @can('platform.plans')
-        <section class="{{ $card }}">
-            <h2 class="mb-2 font-semibold">{{ __('platform.coupon.new') }}</h2>
-            <form method="POST" action="{{ route('platform.coupons.store') }}" class="space-y-2">@csrf
+    @php
+        $money = fn ($c) => $c->kind === 'percent' ? rtrim(rtrim((string) $c->value, '0'), '.').'%' : '৳'.number_format((float) $c->value, 2);
+        $couponColumns = [
+            ['key' => 'code', 'label' => __('platform.coupon.code'), 'width' => '12rem', 'render' => fn ($c) => new \Illuminate\Support\HtmlString('<span class="font-mono font-semibold">'.e($c->code).'</span>'.($c->note ? '<span class="block text-xs text-(--color-ink-muted)">'.e($c->note).'</span>' : ''))],
+            ['key' => 'value', 'label' => __('platform.discount.value'), 'numeric' => true, 'width' => '8rem', 'render' => $money],
+            ['key' => 'months', 'label' => __('platform.coupon.months'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($c) => $c->months],
+            ['key' => 'uses', 'label' => __('platform.coupon.uses'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($c) => $c->used.' / '.($c->max_uses ?? '∞')],
+            ['key' => 'expires', 'label' => __('platform.coupon.expires'), 'width' => '9rem', 'render' => fn ($c) => $c->expires_on?->translatedFormat('j M Y') ?? '—'],
+            ['key' => 'state', 'label' => __('platform.coupon.state'), 'width' => '7rem', 'render' => fn ($c) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$t">{{ $l }}</x-ui.badge>', ['t' => $c->usable() ? 'success' : 'draft', 'l' => $c->is_active ? __('platform.coupon.start') : __('platform.coupon.stop')]))],
+        ];
+        $canPlans = auth()->user()->can('platform.plans');
+    @endphp
+    @if ($canPlans)
+        @component('platform._new-panel', ['id' => 'new-coupon', 'title' => __('platform.coupon.new'), 'open' => $errors->any()])
+            <form method="POST" action="{{ route('platform.coupons.store') }}" class="grid gap-3 sm:grid-cols-3 xl:grid-cols-7 items-end">@csrf
                 <label class="block text-sm">{{ __('platform.coupon.code') }}<input name="code" required maxlength="32" placeholder="EID25" class="{{ $field }} font-mono uppercase"></label>
-                <div class="grid grid-cols-2 gap-2">
+                
                     <label class="text-sm">{{ __('platform.discount.kind') }}<select name="kind" class="{{ $field }}"><option value="percent">{{ __('platform.discount.percent') }}</option><option value="amount">{{ __('platform.discount.amount') }}</option></select></label>
                     <label class="text-sm">{{ __('platform.discount.value') }}<input name="value" required inputmode="decimal" class="{{ $field }} text-right"></label>
                     <label class="text-sm">{{ __('platform.coupon.months') }}<input name="months" type="number" min="1" max="36" required value="1" class="{{ $field }}"></label>
                     <label class="text-sm">{{ __('platform.coupon.max_uses') }}<input name="max_uses" type="number" min="1" class="{{ $field }}"></label>
-                </div>
+                
                 <label class="block text-sm">{{ __('platform.coupon.expires') }}<input type="date" name="expires_on" class="{{ $field }}"></label>
                 <label class="block text-sm">{{ __('platform.coupon.note_label') }}<input name="note" maxlength="191" class="{{ $field }}"></label>
                 <x-ui.button type="submit">{{ __('platform.coupon.create') }}</x-ui.button>
             </form>
-        </section>
-        @endcan
-    </div>
+        @endcomponent
+    @endif
+    @include('platform._listpage', ['barTitle' => __('platform.coupon.title'), 'columns' => $couponColumns, 'rows' => $coupons, 'sortKeys' => ['newest', 'oldest', 'code', 'amount_high'],
+        'new' => $canPlans ? [__('platform.coupon.new'), '#new-coupon'] : null,
+        'rowMenu' => $canPlans ? fn ($c) => view('platform._row-post', ['items' => [[$c->is_active ? __('platform.coupon.stop') : __('platform.coupon.start'), route('platform.coupons.toggle', $c), 'refresh']]]) : null])
     @include('platform._audit', ['actions' => ['coupon']])
 </x-layouts.app>

@@ -8,39 +8,30 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('platform.legal.title') }}</x-slot:title>
     @include('platform._nav')
-    <h1 data-page-title class="mb-1 text-xl font-semibold">{{ __('platform.legal.title') }}</h1>
-    <p class="mb-4 text-sm text-(--color-ink-muted)">{{ __('platform.legal.note') }}</p>
-    <div class="grid gap-4 lg:grid-cols-3">
-        <section class="{{ $card }} lg:col-span-2" data-platform-legal>
-            @if ($docs->isEmpty())
-                <p class="text-sm text-(--color-ink-muted)">{{ __('platform.legal.none') }}</p>
-            @else
-                <table class="ui-grid w-full">
-                    <thead><tr><th class="{{ $th }}">{{ __('platform.legal.kind') }}</th><th class="{{ $th }}">{{ __('platform.legal.version') }}</th><th class="{{ $th }}">{{ __('platform.legal.doc_title') }}</th><th class="{{ $th }}">{{ __('platform.legal.effective_on') }}</th><th class="{{ $th }} text-right">{{ __('platform.legal.accepted') }}</th></tr></thead>
-                    <tbody>
-                    @foreach ($docs as $d)
-                        <tr><td class="{{ $td }}">{{ __('platform.legal.kinds.'.$d->kind) }}</td><td class="{{ $td }}">{{ $d->version }}</td>
-                            <td class="{{ $td }}"><details><summary class="cursor-pointer">{{ $d->title }}</summary><div class="mt-2 whitespace-pre-line text-xs">{{ $d->body }}</div></details></td>
-                            <td class="{{ $td }}">{{ \Illuminate\Support\Carbon::parse($d->effective_on)->translatedFormat('j M Y') }}</td><td class="{{ $td }} text-right tabular-nums">{{ (int) ($accepted[$d->id] ?? 0) }}</td></tr>
-                    @endforeach
-                    </tbody>
-                </table>
-            @endif
-        </section>
-        @can('platform.plans')
-            <section class="{{ $card }}">
-                <h2 class="mb-2 font-semibold">{{ __('platform.legal.add') }}</h2>
-                <form method="POST" action="{{ route('platform.legal.store') }}" class="space-y-2">
+    @php
+        $legalColumns = [
+            ['key' => 'kind', 'label' => __('platform.legal.kind'), 'width' => '10rem', 'render' => fn ($d) => __('platform.legal.kinds.'.$d->kind)],
+            ['key' => 'version', 'label' => __('platform.legal.version'), 'width' => '6rem', 'render' => fn ($d) => $d->version],
+            ['key' => 'title', 'label' => __('platform.legal.doc_title'), 'wrap' => true, 'render' => fn ($d) => new \Illuminate\Support\HtmlString('<details><summary class="cursor-pointer">'.e($d->title).'</summary><div class="mt-2 whitespace-pre-line text-xs">'.e($d->body).'</div></details>')],
+            ['key' => 'effective_on', 'label' => __('platform.legal.effective_on'), 'width' => '9rem', 'render' => fn ($d) => \Illuminate\Support\Carbon::parse($d->effective_on)->translatedFormat('j M Y')],
+            ['key' => 'accepted', 'label' => __('platform.legal.accepted'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($d) => (int) ($accepted[$d->id] ?? 0)],
+        ];
+        $canPlans = auth()->user()->can('platform.plans');
+    @endphp
+    @if ($canPlans)
+        @component('platform._new-panel', ['id' => 'new-doc', 'title' => __('platform.legal.add'), 'open' => $errors->any()])
+            <form method="POST" action="{{ route('platform.legal.store') }}" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 items-end">
                     @csrf
                     <label class="block text-sm">{{ __('platform.legal.kind') }}<select name="kind" class="{{ $field }}">@foreach ($kinds as $k)<option value="{{ $k }}">{{ __('platform.legal.kinds.'.$k) }}</option>@endforeach</select></label>
                     <label class="block text-sm">{{ __('platform.legal.version') }}<input name="version" required maxlength="24" placeholder="1.0" class="{{ $field }}"></label>
                     <label class="block text-sm">{{ __('platform.legal.doc_title') }}<input name="title" required maxlength="191" class="{{ $field }}"></label>
                     <label class="block text-sm">{{ __('platform.legal.effective_on') }}<input type="date" name="effective_on" required value="{{ today()->toDateString() }}" class="{{ $field }}"></label>
-                    <label class="block text-sm">{{ __('platform.legal.body') }}<textarea name="body" required rows="8" class="mt-1 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2"></textarea></label>
+                    <label class="block text-sm sm:col-span-2 xl:col-span-4">{{ __('platform.legal.body') }}<textarea name="body" required rows="5" class="mt-1 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2"></textarea></label>
                     <x-ui.button type="submit">{{ __('platform.legal.add') }}</x-ui.button>
                 </form>
-            </section>
-        @endcan
-    </div>
+        @endcomponent
+    @endif
+    @include('platform._listpage', ['barTitle' => __('platform.legal.title'), 'columns' => $legalColumns, 'rows' => $docs, 'sortKeys' => ['newest', 'oldest', 'name_az'],
+        'empty' => __('platform.legal.none'), 'new' => $canPlans ? [__('platform.legal.add'), '#new-doc'] : null])
     @include('platform._audit', ['actions' => ['legal']])
 </x-layouts.app>

@@ -8,10 +8,6 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('platform.subs.title') }}</x-slot:title>
     @include('platform._nav')
-    <div class="mb-4 flex flex-wrap items-end gap-3">
-        <h1 data-page-title class="text-xl font-semibold">{{ __('platform.subs.title') }}</h1>
-        <div class="{{ $card }} ms-auto py-2"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.subs.mrr') }}</p><p class="text-xl font-bold"><x-ui.amount :value="$mrr" /></p></div>
-    </div>
     {{-- ⭐ এক-লাইনের বার — খোঁজা · ছাঁকনি · সাজানো · প্রিন্ট · Excel (মালিক, ১৬ ডিসেম্বর ২০২৬) --}}
     @php
         $money = fn ($v) => \App\Core\Support\Money::format((string) $v);
@@ -43,7 +39,9 @@
         <x-ui.filter-layout :filters="$filters" form="list-form">
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <form id="list-form" method="GET" class="contents">
-                <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest'])" :facets="$filters" :columns="$subColumns" />
+                <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest'])" :facets="$filters" :columns="$subColumns">
+                    <x-slot:start><h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.subs.title') }}</h1></x-slot:start>
+                </x-ui.toolbar>
             </form>
             <x-ui.table :rows="$companies" :columns="$subColumns" :empty="__('platform.dash.none')" />
         </div>

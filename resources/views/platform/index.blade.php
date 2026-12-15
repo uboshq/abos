@@ -82,6 +82,7 @@
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest', 'oldest'])" :facets="$filters"
                               :columns="$companyColumns">
+                    <x-slot:start><h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.companies') }}</h1></x-slot:start>
                     @can('platform.open')
                         <x-slot:end><x-ui.button tone="primary" icon="plus" :href="route('platform.company.create')">{{ __('platform.new_company') }}</x-ui.button></x-slot:end>
                     @endcan

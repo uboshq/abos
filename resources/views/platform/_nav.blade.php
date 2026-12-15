@@ -9,7 +9,6 @@
         ['home', 'dashboard', [['platform.dashboard', __('platform.dashboard'), 'dashboard']]],
         ['companies', 'building', [
             ['platform.index', __('platform.companies'), 'building'],
-            ['platform.company.create', __('platform.new_company'), 'plus'],
             ['platform.subscriptions.index', __('platform.subs.title'), 'refresh'],
             ['platform.plan.index', __('platform.plans'), 'card'],
             ['platform.features.index', __('platform.feat.title'), 'grid'],

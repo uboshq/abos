@@ -8,45 +8,38 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('platform.ann.title') }}</x-slot:title>
     @include('platform._nav')
-    <h1 data-page-title class="mb-1 text-xl font-semibold">{{ __('platform.ann.title') }}</h1>
-    <p class="mb-4 text-sm text-(--color-ink-muted)">{{ __('platform.ann.note') }}</p>
-    <div class="grid gap-4 lg:grid-cols-3">
-        <section class="{{ $card }} lg:col-span-2" data-platform-announcements>
-            @if ($items->isEmpty())<p class="text-sm text-(--color-ink-muted)">{{ __('platform.dash.none') }}</p>@else
-            <table class="ui-grid w-full"><thead><tr><th class="{{ $th }}">{{ __('platform.ann.kind') }}</th><th class="{{ $th }}">{{ __('platform.ann.head') }}</th><th class="{{ $th }}">{{ __('platform.ann.when') }}</th><th class="{{ $th }}">{{ __('platform.col_plan') }}</th><th class="{{ $th }}"></th></tr></thead><tbody>
-            @foreach ($items as $a)
-                @php $live = ! $a->withdrawn_at && $a->starts_at->lte(now()) && (! $a->ends_at || $a->ends_at->gte(now())); @endphp
-                <tr @class(['opacity-60' => ! $live])>
-                    <td class="{{ $td }}">{{ __('platform.ann.kinds.'.$a->kind) }}@if ($a->version) <span class="text-xs">v{{ $a->version }}</span>@endif<span @class(['block text-xs', 'text-(--color-danger)' => $a->level === 'danger', 'text-(--color-warning-ink)' => $a->level === 'warning'])>{{ __('platform.ann.levels.'.$a->level) }}</span></td>
-                    <td class="{{ $td }}"><span class="font-medium">{{ $a->title }}</span>@if ($a->body)<span class="block text-xs text-(--color-ink-muted)">{{ \Illuminate\Support\Str::limit($a->body, 160) }}</span>@endif</td>
-                    <td class="{{ $td }} whitespace-nowrap text-xs">{{ $a->starts_at->translatedFormat('j M, g:i A') }}<br>→ {{ $a->ends_at?->translatedFormat('j M, g:i A') ?? '∞' }}</td>
-                    <td class="{{ $td }} text-xs">{{ $plans->firstWhere('id', $a->platform_plan_id)?->name() ?? __('platform.ann.everyone') }}</td>
-                    <td class="{{ $td }}">@if ($a->withdrawn_at)<span class="text-xs">{{ __('platform.ann.withdrawn_tag') }}</span>@else @can('platform.lifecycle')<form method="POST" action="{{ route('platform.announcements.withdraw', $a) }}">@csrf<x-ui.button tone="secondary" type="submit">{{ __('platform.ann.withdraw') }}</x-ui.button></form>@endcan @endif</td>
-                </tr>
-            @endforeach
-            </tbody></table>
-            <x-ui.pager :rows="$items" />@endif
-        </section>
-        @can('platform.lifecycle')
-        <section class="{{ $card }}">
-            <h2 class="mb-2 font-semibold">{{ __('platform.ann.new') }}</h2>
-            <form method="POST" action="{{ route('platform.announcements.store') }}" class="space-y-2">@csrf
-                <div class="grid grid-cols-2 gap-2">
+    @php
+        $isLive = fn ($a) => ! $a->withdrawn_at && $a->starts_at->lte(now()) && (! $a->ends_at || $a->ends_at->gte(now()));
+        $annColumns = [
+            ['key' => 'kind', 'label' => __('platform.ann.kind'), 'width' => '9rem', 'render' => fn ($a) => new \Illuminate\Support\HtmlString(e(__('platform.ann.kinds.'.$a->kind)).($a->version ? ' <span class="text-xs">v'.e($a->version).'</span>' : '').'<span class="block text-xs '.($a->level === 'danger' ? 'text-(--color-danger)' : ($a->level === 'warning' ? 'text-(--color-warning-ink)' : 'text-(--color-ink-muted)')).'">'.e(__('platform.ann.levels.'.$a->level)).'</span>')],
+            ['key' => 'head', 'label' => __('platform.ann.head'), 'wrap' => true, 'render' => fn ($a) => new \Illuminate\Support\HtmlString('<span class="font-medium">'.e($a->title).'</span>'.($a->body ? '<span class="block text-xs text-(--color-ink-muted)">'.e(\Illuminate\Support\Str::limit($a->body, 160)).'</span>' : ''))],
+            ['key' => 'when', 'label' => __('platform.ann.when'), 'width' => '12rem', 'render' => fn ($a) => $a->starts_at->translatedFormat('j M, g:i A').' → '.($a->ends_at?->translatedFormat('j M, g:i A') ?? '∞')],
+            ['key' => 'plan', 'label' => __('platform.col_plan'), 'width' => '9rem', 'render' => fn ($a) => $plans->firstWhere('id', $a->platform_plan_id)?->name() ?? __('platform.ann.everyone')],
+            ['key' => 'state', 'label' => __('platform.ann.state'), 'width' => '7rem', 'render' => fn ($a) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$t">{{ $l }}</x-ui.badge>', ['t' => $isLive($a) ? 'success' : 'draft', 'l' => $a->withdrawn_at ? __('platform.ann.withdrawn_tag') : ($isLive($a) ? __('platform.ann.live') : '—')]))],
+        ];
+        $canLife = auth()->user()->can('platform.lifecycle');
+    @endphp
+    @if ($canLife)
+        @component('platform._new-panel', ['id' => 'new-announcement', 'title' => __('platform.ann.new'), 'open' => $errors->any()])
+            <form method="POST" action="{{ route('platform.announcements.store') }}" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 items-end">@csrf
+                
                     <label class="text-sm">{{ __('platform.ann.kind') }}<select name="kind" class="{{ $field }}">@foreach (\App\Core\Platform\Models\PlatformAnnouncement::KINDS as $k)<option value="{{ $k }}">{{ __('platform.ann.kinds.'.$k) }}</option>@endforeach</select></label>
                     <label class="text-sm">{{ __('platform.ann.level') }}<select name="level" class="{{ $field }}">@foreach (\App\Core\Platform\Models\PlatformAnnouncement::LEVELS as $k)<option value="{{ $k }}">{{ __('platform.ann.levels.'.$k) }}</option>@endforeach</select></label>
-                </div>
+                
                 <label class="block text-sm">{{ __('platform.ann.head') }}<input name="title" required maxlength="191" class="{{ $field }}"></label>
-                <label class="block text-sm">{{ __('platform.ann.body') }}<textarea name="body" rows="4" maxlength="5000" class="mt-1 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2"></textarea></label>
-                <div class="grid grid-cols-2 gap-2">
+                <label class="block text-sm sm:col-span-2 xl:col-span-4">{{ __('platform.ann.body') }}<textarea name="body" rows="2" maxlength="5000" class="mt-1 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2"></textarea></label>
+                
                     <label class="text-sm">{{ __('platform.ann.version') }}<input name="version" maxlength="24" placeholder="1.6.0" class="{{ $field }}"></label>
                     <label class="text-sm">{{ __('platform.col_plan') }}<select name="platform_plan_id" class="{{ $field }}"><option value="">{{ __('platform.ann.everyone') }}</option>@foreach ($plans as $p)<option value="{{ $p->id }}">{{ $p->name() }}</option>@endforeach</select></label>
                     <label class="text-sm">{{ __('platform.ann.starts') }}<input type="datetime-local" name="starts_at" required value="{{ now()->format('Y-m-d\TH:i') }}" class="{{ $field }}"></label>
                     <label class="text-sm">{{ __('platform.ann.ends') }}<input type="datetime-local" name="ends_at" class="{{ $field }}"></label>
-                </div>
+                
                 <x-ui.button type="submit">{{ __('platform.ann.publish') }}</x-ui.button>
             </form>
-        </section>
-        @endcan
-    </div>
+        @endcomponent
+    @endif
+    @include('platform._listpage', ['barTitle' => __('platform.ann.title'), 'columns' => $annColumns, 'rows' => $items, 'sortKeys' => ['newest', 'oldest'],
+        'new' => $canLife ? [__('platform.ann.new'), '#new-announcement'] : null,
+        'rowMenu' => $canLife ? fn ($a) => $a->withdrawn_at ? null : view('platform._row-post', ['items' => [[__('platform.ann.withdraw'), route('platform.announcements.withdraw', $a), 'trash', 'post', 'danger']]]) : null])
     @include('platform._audit', ['actions' => ['announcement']])
 </x-layouts.app>

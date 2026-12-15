@@ -10,23 +10,15 @@
     <x-slot:title>{{ __('platform.staff') }}</x-slot:title>
     @include('platform._nav')
 
-    <div class="grid gap-4 xl:grid-cols-2">
-        <section class="{{ $card }}" data-platform-staff>
-            <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.staff_note') }}</p>
-            <div class="overflow-x-auto"><table class="ui-list w-full">
-                <thead><tr><th class="{{ $th }}">{{ __('platform.col_name') }}</th><th class="{{ $th }}">{{ __('platform.col_email') }}</th><th class="{{ $th }}">{{ __('platform.col_role') }}</th><th class="{{ $th }}">{{ __('platform.sa.last_login') }}</th><th class="{{ $th }}">{{ __('platform.activity.where') }}</th></tr></thead>
-                <tbody>
-                @php
+    @php
                     // ⭐ কর্মীর শেষ লগইন, IP, যন্ত্র, শেষ ৩০ দিনের ব্যর্থ চেষ্টা (পরিকল্পনা ধাপ B — কর্মীর সেশন/IP)
                     $lastOk = \App\Models\LoginAttempt::query()->whereIn('user_id', $staff->pluck('id'))->where('succeeded', true)->latest('id')->get()->unique('user_id')->keyBy('user_id');
                     $fails = \App\Models\LoginAttempt::query()->whereIn('user_id', $staff->pluck('id'))->where('succeeded', false)->where('created_at', '>=', now()->subDays(30))->selectRaw('user_id, count(*) as n')->groupBy('user_id')->pluck('n', 'user_id');
-                @endphp
-                @foreach ($staff as $s)
-                    <tr data-staff="{{ $s->id }}">
-                        <td class="{{ $td }} font-medium">{{ $s->name }}</td>
-                        <td class="{{ $td }}">{{ $s->email }}</td>
-                        <td class="{{ $td }}">
-                            @if (auth()->id() !== $s->id && $s->platform_role !== \App\Core\Platform\PlatformRole::ADMIN && auth()->user()->can('platform.staff'))
+        $staffColumns = [
+            ['key' => 'name', 'label' => __('platform.col_name'), 'render' => fn ($s) => new \Illuminate\Support\HtmlString('<span class="font-medium" data-staff="'.$s->id.'">'.e($s->name).'</span>')],
+            ['key' => 'email', 'label' => __('platform.col_email'), 'render' => fn ($s) => $s->email],
+            ['key' => 'role', 'label' => __('platform.col_role'), 'width' => '16rem', 'render' => fn ($s) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render(<<<'B'
+@if (auth()->id() !== $s->id && $s->platform_role !== \App\Core\Platform\PlatformRole::ADMIN && auth()->user()->can('platform.staff'))
                                 <form method="POST" action="{{ route('platform.staff.update', $s) }}" class="flex items-center gap-2">
                                     @csrf @method('PUT')
                                     <select name="role" aria-label="{{ __('platform.col_role') }}" class="h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
@@ -38,27 +30,33 @@
                             @else
                                 <x-ui.badge tone="info">{{ \App\Core\Platform\PlatformRole::label($s->platform_role) }}</x-ui.badge>
                             @endif
-                        </td>
-                        <td class="{{ $td }} whitespace-nowrap text-xs">{{ $s->last_login_at ? \Illuminate\Support\Carbon::parse($s->last_login_at)->translatedFormat('j M Y, g:i A') : '—' }}@if (($fails[$s->id] ?? 0) > 0)<span class="block text-(--color-danger)">{{ __('platform.staff_fails', ['n' => $fails[$s->id]]) }}</span>@endif</td>
-                        <td class="{{ $td }} text-xs text-(--color-ink-muted)">{{ $lastOk[$s->id]->ip_address ?? '—' }}@if ($lastOk[$s->id]->user_agent ?? null)<span class="block max-w-[14rem] truncate" title="{{ $lastOk[$s->id]->user_agent }}">{{ $lastOk[$s->id]->user_agent }}</span>@endif</td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table></div>
-            <x-ui.list-totals :rows="$staff" />
-            <x-ui.pager :rows="$staff" />
-
-            @can('platform.staff')
-                <form method="POST" action="{{ route('platform.staff.store') }}" class="mt-4 grid gap-2 sm:grid-cols-4" data-platform-staff-new>
+B, ['s' => $s, 'assignable' => $assignable, 'lastOk' => $lastOk, 'fails' => $fails]))],
+            ['key' => 'last', 'label' => __('platform.sa.last_login'), 'width' => '11rem', 'render' => fn ($s) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render(<<<'B'
+{{ $s->last_login_at ? \Illuminate\Support\Carbon::parse($s->last_login_at)->translatedFormat('j M Y, g:i A') : '—' }}@if (($fails[$s->id] ?? 0) > 0)<span class="block text-(--color-danger)">{{ __('platform.staff_fails', ['n' => $fails[$s->id]]) }}</span>@endif
+B, ['s' => $s, 'assignable' => $assignable, 'lastOk' => $lastOk, 'fails' => $fails]))],
+            ['key' => 'where', 'label' => __('platform.activity.where'), 'width' => '14rem', 'render' => fn ($s) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render(<<<'B'
+{{ $lastOk[$s->id]->ip_address ?? '—' }}@if ($lastOk[$s->id]->user_agent ?? null)<span class="block max-w-[14rem] truncate" title="{{ $lastOk[$s->id]->user_agent }}">{{ $lastOk[$s->id]->user_agent }}</span>@endif
+B, ['s' => $s, 'assignable' => $assignable, 'lastOk' => $lastOk, 'fails' => $fails]))],
+        ];
+        $canStaff = auth()->user()->can('platform.staff');
+    @endphp
+    @if ($canStaff)
+        @component('platform._new-panel', ['id' => 'new-staff', 'title' => __('platform.add_staff'), 'open' => $errors->any()])
+            <form method="POST" action="{{ route('platform.staff.store') }}" class="grid gap-3 sm:grid-cols-4 items-end" data-platform-staff-new>
                     @csrf
                     <input name="name" required maxlength="120" placeholder="{{ __('platform.col_name') }}" aria-label="{{ __('platform.col_name') }}" value="{{ old('name') }}" class="{{ $field }}">
                     <input name="email" type="email" required maxlength="191" placeholder="{{ __('platform.col_email') }}" aria-label="{{ __('platform.col_email') }}" value="{{ old('email') }}" class="{{ $field }}">
                     <select name="role" aria-label="{{ __('platform.col_role') }}" class="{{ $field }}">@foreach ($assignable as $r => $rName)<option value="{{ $r }}">{{ $rName }}</option>@endforeach</select>
                     <x-ui.button tone="primary" type="submit">{{ __('platform.add_staff') }}</x-ui.button>
                 </form>
-            @endcan
-        </section>
+        @endcomponent
+    @endif
+    <div data-platform-staff>
+    @include('platform._listpage', ['barTitle' => __('platform.staff'), 'filters' => $filters, 'columns' => $staffColumns, 'rows' => $staff, 'sortKeys' => ['name_az', 'name_za', 'newest'],
+        'new' => $canStaff ? [__('platform.add_staff'), '#new-staff'] : null])
+    </div>
 
+    <div class="mt-4 grid gap-4 xl:grid-cols-2">
         <section class="{{ $card }}" data-platform-who-can>
             <h2 class="mb-1 font-semibold">{{ __('platform.who_can') }}</h2>
             <p class="mb-3 text-sm text-(--color-ink-muted)">{{ __('platform.one_admin_note') }}</p>

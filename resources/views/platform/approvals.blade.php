@@ -7,30 +7,27 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('platform.two.title') }}</x-slot:title>
     @include('platform._nav')
-    <h1 data-page-title class="mb-1 text-xl font-semibold">{{ __('platform.two.title') }}</h1>
-    <p class="mb-4 text-sm text-(--color-ink-muted)">{{ \App\Core\Platform\TwoPerson::on() ? __('platform.two.note_on') : __('platform.two.note_off') }}</p>
     @if ($errors->any())<div class="mb-4 rounded-(--radius-card) border border-(--color-danger) p-3 text-sm text-(--color-danger)" role="alert">@foreach ($errors->all() as $err)<p>{{ $err }}</p>@endforeach</div>@endif
-    <section class="{{ $card }}" data-platform-approvals>
-        @if ($rows->isEmpty())<p class="text-sm text-(--color-ink-muted)">{{ __('platform.dash.none') }}</p>@else
-        <table class="ui-grid w-full"><thead><tr><th class="{{ $th }}">#</th><th class="{{ $th }}">{{ __('platform.two.kind') }}</th><th class="{{ $th }}">{{ __('platform.col_company') }}</th><th class="{{ $th }}">{{ __('platform.two.asked') }}</th><th class="{{ $th }}">{{ __('platform.reason') }}</th><th class="{{ $th }}">{{ __('platform.bill.status') }}</th></tr></thead><tbody>
-        @foreach ($rows as $r)
-            <tr><td class="{{ $td }}">{{ $r->id }}</td><td class="{{ $td }} font-semibold text-(--color-danger)">{{ __('platform.two.kinds.'.$r->kind) }}</td><td class="{{ $td }}">{{ $r->company_name ?? '—' }}</td>
-                <td class="{{ $td }} text-xs">{{ $r->asker }}<br>{{ \Illuminate\Support\Carbon::parse($r->created_at)->translatedFormat('j M, g:i A') }}</td><td class="{{ $td }}">{{ $r->reason }}</td>
-                <td class="{{ $td }}">
-                    @if ($r->status === 'waiting')
-                        @can('platform.lifecycle')
-                            <form method="POST" action="{{ route('platform.approvals.decide', $r->id) }}" class="flex flex-wrap gap-1">@csrf
-                                <input name="note" required minlength="3" maxlength="500" placeholder="{{ __('platform.two.note') }}" aria-label="{{ __('platform.two.note') }}" class="h-(--spacing-field) min-w-0 flex-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2">
-                                <x-ui.button tone="success" type="submit" name="approve" value="1">{{ __('platform.two.approve') }}</x-ui.button>
-                                <x-ui.button tone="danger" type="submit" name="approve" value="0">{{ __('platform.two.refuse') }}</x-ui.button>
-                            </form>
-                        @endcan
-                    @else
-                        {{ __('platform.two.statuses.'.$r->status) }} — {{ $r->decider }}<span class="block text-xs text-(--color-ink-muted)">{{ $r->decision_note }}</span>
-                    @endif
-                </td></tr>
-        @endforeach
-        </tbody></table>@endif
-    </section>
+    @php
+        $canLife = auth()->user()->can('platform.lifecycle');
+        $twoColumns = [
+            ['key' => 'id', 'label' => '#', 'width' => '4rem', 'render' => fn ($r) => $r->id],
+            ['key' => 'kind', 'label' => __('platform.two.kind'), 'width' => '10rem', 'render' => fn ($r) => new \Illuminate\Support\HtmlString('<span class="font-semibold text-(--color-danger)">'.e(__('platform.two.kinds.'.$r->kind)).'</span>')],
+            ['key' => 'company', 'label' => __('platform.col_company'), 'render' => fn ($r) => $r->company_name ?? '—'],
+            ['key' => 'asked', 'label' => __('platform.two.asked'), 'width' => '11rem', 'render' => fn ($r) => $r->asker.' · '.\Illuminate\Support\Carbon::parse($r->created_at)->translatedFormat('j M, g:i A')],
+            ['key' => 'reason', 'label' => __('platform.reason'), 'wrap' => true, 'render' => fn ($r) => $r->reason],
+            ['key' => 'status', 'label' => __('platform.bill.status'), 'width' => '22rem', 'wrap' => true, 'render' => fn ($r) => $r->status === 'waiting'
+                ? ($canLife ? new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render(<<<'B'
+                    <form method="POST" action="{{ route('platform.approvals.decide', $r->id) }}" class="flex flex-wrap items-center gap-1">@csrf
+                        <input name="note" required minlength="3" maxlength="500" placeholder="{{ __('platform.two.note') }}" aria-label="{{ __('platform.two.note') }}" class="h-8 min-w-0 flex-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
+                        <x-ui.button tone="success" type="submit" name="approve" value="1">{{ __('platform.two.approve') }}</x-ui.button>
+                        <x-ui.button tone="danger" type="submit" name="approve" value="0">{{ __('platform.two.refuse') }}</x-ui.button>
+                    </form>
+                    B, ['r' => $r])) : __('platform.two.statuses.waiting'))
+                : new \Illuminate\Support\HtmlString(e(__('platform.two.statuses.'.$r->status).' — '.$r->decider).'<span class="block text-xs text-(--color-ink-muted)">'.e($r->decision_note).'</span>')],
+        ];
+    @endphp
+    @include('platform._listpage', ['barTitle' => __('platform.two.title'), 'columns' => $twoColumns, 'rows' => $rows, 'sortKeys' => ['newest', 'oldest'],
+        'badge' => '<span class="text-xs text-(--color-ink-muted) whitespace-nowrap">'.e(\App\Core\Platform\TwoPerson::on() ? __('platform.two.note_on') : __('platform.two.note_off')).'</span>'])
     @include('platform._audit', ['actions' => ['two_person']])
 </x-layouts.app>

@@ -9,13 +9,9 @@
     <x-slot:title>{{ __('platform.bill.title') }}</x-slot:title>
     @include('platform._nav')
 
-    <div class="mb-4 flex flex-wrap items-center gap-3">
-        <h1 data-page-title class="text-xl font-semibold">{{ __('platform.bill.title') }}</h1>
-        @can('platform.plans')
-            <form method="POST" action="{{ route('platform.billing.run') }}" class="ms-auto">@csrf<x-ui.button type="submit" data-platform-bill-run>{{ __('platform.bill.run') }}</x-ui.button></form>
-        @endcan
-    </div>
-    <p class="mb-4 text-sm text-(--color-ink-muted)">{{ __('platform.bill.note') }}</p>
+    @can('platform.plans')
+        <form id="bill-run" method="POST" action="{{ route('platform.billing.run') }}" hidden>@csrf</form>
+    @endcan
 
     <div class="mb-4 grid gap-3 sm:grid-cols-3" data-platform-bill-kpis data-figures>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.bill.this_month') }}</p><p class="text-2xl font-bold"><x-ui.amount :value="$thisMonth" /></p></div>
@@ -50,7 +46,12 @@
         <x-ui.filter-layout :filters="$filters" form="list-form">
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <form id="list-form" method="GET" class="contents">
-                <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest', 'due_soon', 'amount_high', 'amount_low'])" :facets="$filters" :columns="$billColumns" />
+                <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest', 'due_soon', 'amount_high', 'amount_low'])" :facets="$filters" :columns="$billColumns">
+                    <x-slot:start><h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.bill.title') }}</h1></x-slot:start>
+                    @can('platform.plans')
+                        <x-slot:end><x-ui.button type="submit" form="bill-run" icon="plus" data-platform-bill-run>{{ __('platform.bill.run') }}</x-ui.button></x-slot:end>
+                    @endcan
+                </x-ui.toolbar>
             </form>
             <x-ui.table :rows="$invoices" :columns="$billColumns" :empty="__('platform.bill.none')" />
         </div>

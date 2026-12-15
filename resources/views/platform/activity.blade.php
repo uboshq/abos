@@ -10,8 +10,6 @@
     <x-slot:title>{{ __('platform.activity.title') }}</x-slot:title>
     @include('platform._nav')
 
-    <h1 data-page-title class="mb-1 text-xl font-semibold">{{ __('platform.activity.title') }}</h1>
-    <p class="mb-4 text-sm text-(--color-ink-muted)">{{ __('platform.activity.note') }}</p>
 
     {{-- ⭐ এক-লাইনের বার — খোঁজা · ছাঁকনি (বড় কাজ, কী, কে, কোম্পানি, তারিখ) · সাজানো · প্রিন্ট · Excel (মালিক, ১৬ ডিসেম্বর ২০২৬) --}}
     @php
@@ -36,7 +34,9 @@
         <x-ui.filter-layout :filters="$filters" form="list-form">
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <form id="list-form" method="GET" class="contents">
-                <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest'])" :facets="$filters" :columns="$eventColumns" />
+                <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['newest', 'oldest'])" :facets="$filters" :columns="$eventColumns">
+                    <x-slot:start><h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.activity.title') }}</h1></x-slot:start>
+                </x-ui.toolbar>
             </form>
             <x-ui.table :rows="$events" :columns="$eventColumns" :empty="__('platform.activity.none')" />
         </div>
