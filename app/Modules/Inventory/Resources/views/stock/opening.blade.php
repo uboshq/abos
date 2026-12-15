@@ -138,7 +138,8 @@
         @endphp
         <section data-boxed data-opening-cart class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <div class="mb-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <h2 class="font-semibold">{{ __('inventory::message.opening_cart_title') }}</h2>
+                {{-- ⓘ "এক পর্দায় অনেক পণ্য" শিরোনাম সরানো — পাতার নাম উপরের বারেই (মালিক, ১৬ ডিসেম্বর ২০২৬) --}}
+                <h2 class="sr-only">{{ __('inventory::message.opening_cart_title') }}</h2>
                 <span class="ms-auto"></span>
                 <a href="{{ route('inventory.stock.opening.principal') }}" class="text-sm whitespace-nowrap text-(--color-brand-600) hover:underline" data-opening-principal-link>{{ __('inventory::message.opening_principal_link') }}</a>
                 <a href="{{ route('system_admin.import.index') }}" class="text-sm whitespace-nowrap text-(--color-brand-600) hover:underline" data-opening-import>{{ __('inventory::message.opening_cart_import') }}</a>
