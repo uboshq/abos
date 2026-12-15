@@ -34,13 +34,16 @@ final class PlatformCatalogController extends PlatformController
         // ⭐ এক-লাইনের বার (১৬ ডিসেম্বর ২০২৬) — খসড়া আগে থাকে ডিফল্ট সাজানোয়
         $term = self::term($request);
         [$query, $filters] = $this->listBar($request,
-            fn () => CatalogModel::query()->with(['brand', 'category', 'versions.colours'])
+            fn () => CatalogModel::query()->with(['brand', 'category.group', 'category.parent', 'versions.colours'])
                 ->when($term, fn ($w, $t) => $w->where('name', 'like', '%'.addcslashes(mb_substr($t, 0, 80), '%_\\').'%')),
             [
                 \App\Core\ListFilter\Columns::is('status', __('platform.catalog_col_state'), 'status',
                     [CatalogModel::DRAFT => __('platform.catalog_draft'), CatalogModel::PUBLISHED => __('platform.catalog_published')]),
                 \App\Core\ListFilter\Columns::is('brand', __('platform.catalog_brand'), 'brand_id',
                     CatalogBrand::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
+                // ⭐ দোকানের দল — মোবাইল, গ্যাজেট, … (১৬ ডিসেম্বর ২০২৬)
+                $this->choice('group', __('platform.cs.group'), \App\Core\Platform\Catalog\CatalogGroup::query()->orderBy('sort')->get()
+                    ->mapWithKeys(fn ($g) => [(string) $g->id => [$g->name(), fn ($q) => $q->whereHas('category', fn ($c) => $c->where('group_id', $g->id))]])->all(), 'teal'),
                 \App\Core\ListFilter\Columns::is('category', __('platform.catalog_category'), 'category_id',
                     CatalogCategory::query()->get()->mapWithKeys(fn ($c) => [(string) $c->id => $c->name()])->all()),
             ],

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'backup_hourly' => 'ঘণ্টায় ঘণ্টায় ব্যাকআপ', 'backup_daily' => 'দিনে একবার ব্যাকআপ', 'backup_keep_hours' => 'ঘণ্টার ব্যাকআপ কত ঘণ্টা রাখা', 'backup_keep_days' => 'দিনের ব্যাকআপ কত দিন রাখা',
     'notice' => 'প্রতিষ্ঠানের নোটিশ (নিচের বারে দেখাবে)',
     'default_paper' => 'ছাপার ডিফল্ট কাগজ',
     'print_format' => 'কাগজের রূপ',

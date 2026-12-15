@@ -340,6 +340,8 @@ return [
             ['label' => 'master_data::menu.number_series', 'icon' => 'sort', 'route' => 'master_data.series.index', 'section' => 'control',
                 'permission' => 'system_admin.settings.manage'],
             ['label' => 'core.custom_field.title', 'route' => 'system_admin.custom_field.index', 'section' => 'control', 'permission' => 'system_admin.settings.manage'],
+            // ⭐ আমার ব্যাকআপ — কোম্পানির সুপার অ্যাডমিন (১৬ ডিসেম্বর ২০২৬)
+            ['label' => 'platform.cbk.title', 'icon' => 'download', 'route' => 'platform.cbk.index', 'section' => 'control', 'permission' => 'system_admin.settings.manage'],
             ['label' => 'core.look.title', 'route' => 'system_admin.look.index', 'section' => 'org', 'platform_moves' => true, 'permission' => 'system_admin.look.manage'],
             /* ব্যাকআপের সারি সরেছে — এখন নিজের মডিউলে ([[Backup/module.php]]) */
 
@@ -815,6 +817,13 @@ return [
             'default' => \App\Core\Engines\Image\ImageEngine::KB_DEFAULTS['paper'],
             'group' => 'general',
         ],
+        /*
+         * ⭐ কোম্পানির নিজের ব্যাকআপ — ঘণ্টায় ঘণ্টায় / দিনে একবার, কত দিন রাখা ([[CompanyBackups]]; মালিক, ১৬ ডিসেম্বর ২০২৬)
+         */
+        ['key' => 'system.backup.company_hourly', 'label' => 'system_admin::settings.backup_hourly', 'type' => 'boolean', 'default' => false, 'group' => 'backup'],
+        ['key' => 'system.backup.company_daily', 'label' => 'system_admin::settings.backup_daily', 'type' => 'boolean', 'default' => true, 'group' => 'backup'],
+        ['key' => 'system.backup.keep_hours', 'label' => 'system_admin::settings.backup_keep_hours', 'type' => 'integer', 'default' => 24, 'group' => 'backup'],
+        ['key' => 'system.backup.keep_days', 'label' => 'system_admin::settings.backup_keep_days', 'type' => 'integer', 'default' => 30, 'group' => 'backup'],
         [
             'key' => 'system.image_kb.photo',
             'platform_moves' => true,

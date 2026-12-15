@@ -47,6 +47,16 @@ final class StartingGadgetList
         ['Trimmer', 'ট্রিমার'],
         ['Wi-Fi Camera', 'ওয়াই-ফাই ক্যামেরা'],
         ['Bluetooth Adapter / Card Reader', 'ব্লুটুথ অ্যাডাপ্টার / কার্ড রিডার'],
+        // ⭐ গ্যাজেটের দোকানের আরও শ্রেণি (মালিক, ১৬ ডিসেম্বর ২০২৬: "গ্যাজেটের যে সব প্রোডাক্ট আছে")
+        ['Action Camera', 'অ্যাকশন ক্যামেরা'],
+        ['Gimbal', 'গিম্বল'],
+        ['Mini Fan', 'মিনি ফ্যান'],
+        ['Projector', 'প্রজেক্টর'],
+        ['TV Box / Streaming Stick', 'টিভি বক্স / স্ট্রিমিং স্টিক'],
+        ['Laptop Stand / Accessories', 'ল্যাপটপ স্ট্যান্ড / অ্যাক্সেসরিজ'],
+        ['Smart Plug / Smart Home', 'স্মার্ট প্লাগ / স্মার্ট হোম'],
+        ['Hair Dryer / Straightener', 'হেয়ার ড্রায়ার / স্ট্রেইটনার'],
+        ['Smart Ring', 'স্মার্ট রিং'],
     ];
 
     /** @var list<string> */
@@ -59,6 +69,9 @@ final class StartingGadgetList
         'Lenovo', 'Havit', 'Fantech', 'A4Tech', 'Logitech', 'TP-Link', 'Tenda', 'SanDisk',
         'Kingston', 'Transcend', 'Netac', 'Spigen', 'Boya', 'Green Lion', 'Yesido',
         'Generic', 'Nillkin', 'ESR', 'Casio', 'Fastrack', 'Titan', 'Naviforce', 'Curren', 'Skmei', 'Olevs', 'Poedagar', 'Philips', 'Kemei', 'Huawei', 'Colmi', 'Mibro', 'Vention', 'Orico', 'HP', 'Ezviz', 'KZ', 'QKZ',
+        // ⭐ বাংলাদেশের গ্যাজেটের দোকানে চলা আরও ব্র্যান্ড (মালিক, ১৬ ডিসেম্বর ২০২৬)
+        'WiWU', 'Kakusiga', 'Borofone', 'LDNIO', 'Yison', 'Celebrat', 'Moxom', 'USAMS', 'Rapoo', 'Redragon',
+        'Lenyes', 'Kisonli', 'Microlab', 'Noise', 'boAt', 'Zeblaze', 'DJI', 'Insta360', 'GoPro', 'Mercusys', 'Vision',
     ];
 
     /** @var list<array{0: string, 1: string, 2: string, 3: bool}> [ব্র্যান্ড, ক্যাটাগরি, মডেল, IMEI/সিরিয়াল ধরা] */

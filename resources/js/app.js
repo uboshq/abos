@@ -36,6 +36,7 @@ import directSale from './counter/direct-sale.js'
 import directPurchase from './counter/direct-purchase.js'
 import purchaseCounter from './counter/purchase-counter.js'
 import openingCart from './counter/opening-cart.js'
+import { initPenDrive } from './pen-drive-backup.js'
 import priceChange from './counter/price-change.js'
 import siEntry from './sales-intel/entry.js'
 import { registerComponents } from './components/index.js'
@@ -316,3 +317,7 @@ if (document.querySelector('[data-msgr-root]')) {
 posOpen(document)
 // ⓘ কাউন্টারের পাতায় `<meta name="pos-display-push">` থাকলেই কার্ট ক্রেতার ডিসপ্লেতে যায়; বাকি পাতায় কিছুই করে না
 wireCustomerDisplayPush(window, document)
+
+// ⭐ আমার ব্যাকআপ › পেনড্রাইভ (১৬ ডিসেম্বর ২০২৬)
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initPenDrive())
+else initPenDrive()

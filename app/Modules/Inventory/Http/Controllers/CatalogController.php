@@ -36,6 +36,8 @@ final class CatalogController extends Controller
         $data = $request->validate([
             'brand' => ['nullable', 'array', 'max:60'],
             'brand.*' => ['integer'],
+            'group' => ['nullable', 'array', 'max:20'],
+            'group.*' => ['integer'],
             'category' => ['nullable', 'array', 'max:60'],
             'category.*' => ['integer'],
             'q' => ['nullable', 'string', 'max:80'],
@@ -43,12 +45,15 @@ final class CatalogController extends Controller
         ]);
         $brands = array_map('intval', $data['brand'] ?? []);
         $categories = array_map('intval', $data['category'] ?? []);
+        // ⭐ দোকানের দল — মোবাইলের দোকান মোবাইলের ক্যাটালগ, গ্যাজেটের দোকান গ্যাজেটের (মালিক, ১৬ ডিসেম্বর ২০২৬)
+        $groups = array_map('intval', $data['group'] ?? []);
         $q = trim((string) ($data['q'] ?? ''));
         $onlyNew = (bool) ($data['new'] ?? false);
 
         $models = CatalogModel::query()->published()
             ->with(['brand', 'category', 'versions.colours'])
             ->when($brands !== [], fn ($w) => $w->whereIn('brand_id', $brands))
+            ->when($groups !== [], fn ($w) => $w->whereHas('category', fn ($c) => $c->whereIn('group_id', $groups)))
             ->when($categories !== [], fn ($w) => $w->whereIn('category_id', $categories))
             ->when($q !== '', fn ($w) => $w->where('name', 'like', '%'.addcslashes($q, '%_\\').'%'))
             ->when($onlyNew, fn ($w) => $w->whereKey($this->copy->newForThisShop()))
@@ -65,7 +70,10 @@ final class CatalogController extends Controller
             'models' => $models,
             'here' => $here,
             'brandList' => CatalogBrand::query()->whereHas('models', fn ($w) => $w->published())->orderBy('sort')->orderBy('name')->get(),
-            'categoryList' => CatalogCategory::query()->whereHas('models', fn ($w) => $w->published())->orderBy('sort')->get(),
+            'categoryList' => CatalogCategory::query()->whereHas('models', fn ($w) => $w->published())
+                ->when($groups !== [], fn ($w) => $w->whereIn('group_id', $groups))->orderBy('sort')->get(),
+            'groupList' => \App\Core\Platform\Catalog\CatalogGroup::query()->whereHas('categories.models', fn ($w) => $w->published())->orderBy('sort')->get(),
+            'groups' => $groups,
             'brands' => $brands,
             'categories' => $categories,
             'q' => $q,

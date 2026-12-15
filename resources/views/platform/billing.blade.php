@@ -53,7 +53,13 @@
                     @endcan
                 </x-ui.toolbar>
             </form>
-            <x-ui.table :rows="$invoices" :columns="$billColumns" :empty="__('platform.bill.none')" />
+            <x-ui.table :rows="$invoices" :columns="$billColumns" :empty="__('platform.bill.none')"
+                        :row-menu="fn ($i) => view('platform._row-post', ['items' => [
+                            [__('platform.row.open'), route('platform.billing.show', $i), 'eye', 'get'],
+                            [__('platform.row.print'), route('platform.billing.print', $i), 'download', 'get'],
+                            in_array($i->status, ['open', 'partly'], true) ? [__('platform.row.take_pay'), route('platform.billing.show', $i).'#pay', 'wallet', 'get'] : null,
+                            in_array($i->status, ['open', 'partly'], true) ? [__('platform.row.notify'), route('platform.billing.notify', $i), 'megaphone'] : null,
+                        ]])" />
         </div>
         </x-ui.filter-layout>
         <div class="mt-3"><x-ui.pager :rows="$invoices" /></div>

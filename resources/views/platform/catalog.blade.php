@@ -22,6 +22,10 @@
         $catalogColumns = [
             ['key' => 'model', 'label' => __('platform.catalog_col_model'), 'render' => fn ($m) => new \Illuminate\Support\HtmlString(
                 '<a href="'.e(route('platform.catalog.edit', $m)).'" class="font-medium text-(--color-link) hover:underline">'.e($m->fullName()).'</a><span class="block text-xs text-(--color-ink-muted)">'.e($m->category->name()).'</span>')],
+            // ⭐ ব্র্যান্ড, শ্রেণি (উপ-শ্রেণিসহ) আর দোকানের দল আলাদা কলামে (মালিক, ১৬ ডিসেম্বর ২০২৬)
+            ['key' => 'brand', 'label' => __('platform.catalog_brand'), 'width' => '9rem', 'render' => fn ($m) => $m->brand?->name ?? '—'],
+            ['key' => 'category', 'label' => __('platform.catalog_category'), 'width' => '12rem', 'render' => fn ($m) => $m->category?->path() ?? '—'],
+            ['key' => 'group', 'label' => __('platform.cs.group'), 'width' => '10rem', 'render' => fn ($m) => $m->category?->group?->name() ?? '—'],
             ['key' => 'versions', 'label' => __('platform.catalog_col_versions'), 'render' => function ($m) {
                 $versions = $m->versions->pluck('label')->filter();
                 $colours = $m->versions->flatMap->colours->unique('label')->count();
@@ -43,12 +47,15 @@
                 <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest', 'oldest'])" :facets="$filters" :columns="$catalogColumns">
                     <x-slot:start><h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.catalog') }}</h1></x-slot:start>
                     @if ($canEdit)
-                        <x-slot:end><x-ui.button tone="primary" icon="plus" :href="route('platform.catalog.create')">{{ __('platform.catalog_new_model') }}</x-ui.button></x-slot:end>
+                        <x-slot:end><x-ui.button tone="secondary" icon="settings" :href="route('platform.catalog.setup')">{{ __('platform.cs.short') }}</x-ui.button><x-ui.button tone="primary" icon="plus" :href="route('platform.catalog.create')">{{ __('platform.catalog_new_model') }}</x-ui.button></x-slot:end>
                     @endif
                 </x-ui.toolbar>
             </form>
             <x-ui.table :rows="$models" :columns="$catalogColumns" :empty="__('platform.dash.none')"
-                        :row-menu="fn ($m) => $canEdit && $m->status === 'draft' ? view('platform._catalog-publish', ['m' => $m]) : ''" />
+                        :row-menu="fn ($m) => $canEdit ? view('platform._row-post', ['items' => [
+                            [__('platform.row.edit'), route('platform.catalog.edit', $m), 'edit', 'get'],
+                            $m->status === 'draft' ? [__('platform.row.publish'), route('platform.catalog.publish', $m), 'check-circle'] : null,
+                        ]]) : ''" />
         </div>
         </x-ui.filter-layout>
         <div class="mt-3"><x-ui.pager :rows="$models" /></div>

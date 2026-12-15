@@ -48,7 +48,7 @@ return [
     'count' => ':lines পণ্য · :pieces পিস',
     'goods' => 'মালের দাম',
     'discount' => 'সাপ্লায়ারের ছাড়',
-    'transport' => 'গাড়ি ভাড়া',
+    'transport' => 'পরিবহন খরচ',
     'transport_tag' => 'কেনা দামে ভাগ হবে',
     'carrier' => 'কে আনল',
     'payable' => 'সাপ্লায়ারকে দিতে হবে',

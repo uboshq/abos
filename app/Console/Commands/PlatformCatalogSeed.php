@@ -44,6 +44,11 @@ final class PlatformCatalogSeed extends Command
             $categories = [];
             foreach (StartingGadgetList::CATEGORIES as $sort => [$en, $bn]) {
                 $row = CatalogCategory::query()->firstOrCreate(['name_en' => $en], ['name_bn' => $bn, 'sort' => $sort]);
+                // ⭐ দোকানের দল — ফোন-ট্যাব মোবাইলে, বাকি গ্যাজেটে (দল আগে থেকে বসানো থাকলে হাত দেয় না)
+                if ($row->group_id === null) {
+                    $group = \App\Core\Platform\Catalog\CatalogGroup::query()->where('key', in_array($en, ['Smartphone', 'Feature Phone', 'Tablet'], true) ? 'mobile' : 'gadget')->value('id');
+                    $group !== null && $row->forceFill(['group_id' => $group])->save();
+                }
                 $count['categories'] += $row->wasRecentlyCreated ? 1 : 0;
                 $categories[$en] = $row;
             }

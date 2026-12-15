@@ -43,7 +43,13 @@
                     <x-slot:start><h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.subs.title') }}</h1></x-slot:start>
                 </x-ui.toolbar>
             </form>
-            <x-ui.table :rows="$companies" :columns="$subColumns" :empty="__('platform.dash.none')" />
+            <x-ui.table :rows="$companies" :columns="$subColumns" :empty="__('platform.dash.none')"
+                        :row-menu="fn ($c) => view('platform._row-post', ['items' => [
+                            [__('platform.row.open'), route('platform.company.show', $c), 'eye', 'get'],
+                            auth()->user()->can('platform.plans') ? [__('platform.row.edit'), route('platform.company.edit', $c), 'edit', 'get'] : null,
+                            [__('platform.row.modules'), route('platform.company.modules', $c), 'grid', 'get'],
+                            [__('platform.row.bills'), route('platform.billing.index', ['q' => $c->name_en]), 'receipt', 'get'],
+                        ]])" />
         </div>
         </x-ui.filter-layout>
         <div class="mt-3"><x-ui.pager :rows="$companies" /></div>

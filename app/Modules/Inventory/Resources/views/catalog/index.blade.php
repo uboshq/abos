@@ -20,6 +20,15 @@
 
     <div class="grid gap-4 lg:grid-cols-[16rem_1fr]">
         <div class="{{ $card }} h-fit p-4" data-catalog-filters>
+            {{-- ⭐ আপনার দোকানের ধরন — কোন দলের ক্যাটালগ (১৬ ডিসেম্বর ২০২৬) --}}
+            @if ($groupList->count() > 1)
+            <fieldset class="mb-4" data-catalog-groups>
+                <legend class="text-xs font-semibold text-(--color-ink-muted)">{{ __('inventory::catalog.groups') }}</legend>
+                @foreach ($groupList as $g)
+                    <label class="mt-1 flex items-center gap-2 text-sm font-medium"><input type="checkbox" form="list-form" name="group[]" value="{{ $g->id }}" @checked(in_array($g->id, $groups, true))> {{ $g->name() }}</label>
+                @endforeach
+            </fieldset>
+            @endif
             <fieldset>
                 <legend class="text-xs font-semibold text-(--color-ink-muted)">{{ __('inventory::catalog.categories') }}</legend>
                 @foreach ($categoryList as $c)

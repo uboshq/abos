@@ -95,7 +95,7 @@
     <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4" data-platform-limits>
         <h2 class="mb-1 font-semibold">{{ __('platform.cset.title') }}</h2>
         <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('platform.cset.note') }}</p>
-        <form method="POST" action="{{ route('platform.company.limits', $company) }}" class="space-y-1">@csrf
+        <form method="POST" action="{{ route('platform.company.image_limits', $company) }}" class="space-y-1">@csrf
             @foreach ($imageLimits as $key => $l)
                 <label class="flex items-center justify-between gap-2 text-sm"><span>{{ __($l['label']) }}</span>
                     <span class="flex items-center gap-1"><input name="limits[{{ $key }}]" type="number" min="20" max="10240" value="{{ $l['value'] }}" @cannot('platform.shape') disabled @endcannot class="{{ $mini2 }} w-24 text-end tabular-nums">KB</span></label>

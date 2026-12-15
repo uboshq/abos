@@ -502,3 +502,11 @@ Schedule::command('abos:mail-outbox')
  * ⓘ ভাড়ার ইনস্টল ছাড়া কিছুই করে না।
  */
 Schedule::command('platform:bills')->dailyAt('09:30')->withoutOverlapping();
+
+/*
+ * ⭐ কোম্পানির নিজের ব্যাকআপ — প্রতি ঘণ্টায় দেখে, যার যা চালু ([[CompanyBackupsDue]]; মালিক, ১৬ ডিসেম্বর ২০২৬)
+ */
+Schedule::command('abos:company-backups')
+    ->hourlyAt(23)
+    ->withoutOverlapping(120)
+    ->appendOutputTo(storage_path('logs/company-backups.log'));

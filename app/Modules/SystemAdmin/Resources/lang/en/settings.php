@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'backup_hourly' => 'Hourly backup', 'backup_daily' => 'Daily backup', 'backup_keep_hours' => 'Keep hourly backups for (hours)', 'backup_keep_days' => 'Keep daily backups for (days)',
     'notice' => 'Company notice (shown in the bottom bar)',
     'default_paper' => 'Default paper for printing',
     'print_format' => 'Paper format',

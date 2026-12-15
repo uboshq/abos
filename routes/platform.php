@@ -47,6 +47,15 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         Route::post('/hooks/{hook}/test', [$c, 'hookTest'])->whereNumber('hook')->middleware('throttle:10,60')->name('hooks.test');
         Route::post('/view-grants/{grant}', [\App\Http\Controllers\Platform\PlatformViewAsController::class, 'decide'])->whereNumber('grant')->name('grants.decide');
     });
+    // ⭐ কোম্পানির নিজের ব্যাকআপ — সিস্টেম অ্যাডমিন › আমার ব্যাকআপ (মালিক, ১৬ ডিসেম্বর ২০২৬)
+    Route::middleware('auth')->prefix('my-backup')->name('platform.cbk.')->group(function () {
+        $c = \App\Http\Controllers\Platform\CompanyBackupController::class;
+        Route::get('/', [$c, 'index'])->name('index');
+        Route::post('/run', [$c, 'run'])->middleware('throttle:6,60')->name('run');
+        Route::post('/plan', [$c, 'plan'])->name('plan');
+        Route::get('/latest', [$c, 'latest'])->middleware('throttle:12,60')->name('latest');
+        Route::get('/file/{file}', [$c, 'download'])->where('file', '[A-Za-z0-9_-]+\.zip')->name('download');
+    });
     Route::post('/view-as/stop', [\App\Http\Controllers\Platform\PlatformViewAsController::class, 'stop'])->middleware('auth')->name('platform.view_as.stop');
 
     Route::middleware('auth')->prefix('platform')->name('platform.')->group(function () {
@@ -103,7 +112,7 @@ Route::middleware(PlatformIsOn::class)->group(function () {
         // ⭐ ১৬ ডিসেম্বর ২০২৬ — সাপোর্টের দেখা (সম্মতি সহ) আর সিস্টেম অ্যাডমিন থেকে সরে আসা ছবির মাপ
         Route::post('/companies/{company}/view-as', [\App\Http\Controllers\Platform\PlatformViewAsController::class, 'ask'])->whereNumber('company')->middleware('throttle:10,60')->name('view_as.ask');
         Route::post('/view-as/{grant}/start', [\App\Http\Controllers\Platform\PlatformViewAsController::class, 'start'])->whereNumber('grant')->name('view_as.start');
-        Route::post('/companies/{company}/limits', [\App\Http\Controllers\Platform\PlatformCompanySettingsController::class, 'update'])->whereNumber('company')->name('company.limits');
+        Route::post('/companies/{company}/image-limits', [\App\Http\Controllers\Platform\PlatformCompanySettingsController::class, 'update'])->whereNumber('company')->name('company.image_limits');
         Route::get('/activity', [\App\Http\Controllers\Platform\PlatformActivityController::class, 'index'])->name('activity.index');
         Route::post('/plans', [PlatformPlanController::class, 'store'])->name('plan.store');
         Route::put('/plans/{plan}/modules', [PlatformPlanController::class, 'modules'])->whereNumber('plan')->name('plan.modules');
@@ -129,6 +138,11 @@ Route::middleware(PlatformIsOn::class)->group(function () {
 
         // ⭐ রেডিমেড ক্যাটালগ (মালিক, ১৩ ডিসেম্বর ২০২৬) — দোকান কপি করে "ক্যাটালগ থেকে আনুন"-এ ([[CatalogCopy]])
         Route::get('/catalog', [PlatformCatalogController::class, 'index'])->name('catalog.index');
+        // ⭐ ক্যাটালগের দল, শ্রেণি/উপ-শ্রেণি, ব্র্যান্ড (মালিক, ১৬ ডিসেম্বর ২০২৬)
+        Route::get('/catalog/setup', [\App\Http\Controllers\Platform\PlatformCatalogSetupController::class, 'index'])->name('catalog.setup');
+        Route::post('/catalog/groups/{group?}', [\App\Http\Controllers\Platform\PlatformCatalogSetupController::class, 'groupSave'])->whereNumber('group')->name('catalog.group.save');
+        Route::post('/catalog/categories/{category?}', [\App\Http\Controllers\Platform\PlatformCatalogSetupController::class, 'categorySave'])->whereNumber('category')->name('catalog.category.save');
+        Route::post('/catalog/brands/{brand?}', [\App\Http\Controllers\Platform\PlatformCatalogSetupController::class, 'brandSave'])->whereNumber('brand')->name('catalog.brand.save');
         Route::get('/catalog/new', [PlatformCatalogController::class, 'create'])->name('catalog.create');
         Route::post('/catalog', [PlatformCatalogController::class, 'store'])->name('catalog.store');
         Route::get('/catalog/{catalogModel}/edit', [PlatformCatalogController::class, 'edit'])->whereNumber('catalogModel')->name('catalog.edit');

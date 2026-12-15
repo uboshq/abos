@@ -38,7 +38,8 @@
                     <x-slot:start><h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.activity.title') }}</h1></x-slot:start>
                 </x-ui.toolbar>
             </form>
-            <x-ui.table :rows="$events" :columns="$eventColumns" :empty="__('platform.activity.none')" />
+            <x-ui.table :rows="$events" :columns="$eventColumns" :empty="__('platform.activity.none')"
+                        :row-menu="fn ($e) => $e->company_id ? view('platform._row-post', ['items' => [[__('platform.row.company'), route('platform.company.show', $e->company_id), 'building', 'get']]]) : ''" />
         </div>
         </x-ui.filter-layout>
         <div class="mt-3"><x-ui.pager :rows="$events" /></div>

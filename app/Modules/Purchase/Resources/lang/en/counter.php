@@ -45,7 +45,7 @@ return [
     'count' => ':lines products · :pieces pieces',
     'goods' => 'Goods',
     'discount' => 'Supplier discount',
-    'transport' => 'Freight',
+    'transport' => 'Freight-in',
     'transport_tag' => 'Spread into the cost',
     'carrier' => 'Brought by',
     'payable' => 'To pay the supplier',

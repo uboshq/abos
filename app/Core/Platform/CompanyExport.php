@@ -24,14 +24,16 @@ final class CompanyExport
     }
 
     /** @return array{file: string, tables: int, rows: int} */
-    public function run(Company $company): array
+    public function run(Company $company, ?string $dir = null): array
     {
         @set_time_limit(600);
-        if (! is_dir(self::dir())) {
-            mkdir(self::dir(), 0750, true);
+        // ⓘ $dir — কোম্পানির নিজের ব্যাকআপ আলাদা ফোল্ডারে ([[CompanyBackups]]); না দিলে প্ল্যাটফর্মের বিদায়-রপ্তানির ফোল্ডার
+        $dir ??= self::dir();
+        if (! is_dir($dir)) {
+            mkdir($dir, 0750, true);
         }
         $name = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $company->code).'-'.now()->format('Ymd-His').'.zip';
-        $path = self::dir().'/'.$name;
+        $path = $dir.'/'.$name;
 
         $zip = new ZipArchive;
         $zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE);

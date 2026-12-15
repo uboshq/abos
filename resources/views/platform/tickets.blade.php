@@ -45,7 +45,11 @@
                     <x-slot:end><x-ui.button tone="primary" icon="plus" href="#new-ticket">{{ __('platform.ticket.new') }}</x-ui.button></x-slot:end>
                 </x-ui.toolbar>
             </form>
-            <x-ui.table :rows="$tickets" :columns="$ticketColumns" :empty="__('platform.dash.none')" />
+            <x-ui.table :rows="$tickets" :columns="$ticketColumns" :empty="__('platform.dash.none')"
+                        :row-menu="fn ($t) => view('platform._row-post', ['items' => [
+                            [__('platform.row.open_reply'), route('platform.tickets.show', $t), 'chat', 'get'],
+                            $t->company_id ? [__('platform.row.company'), route('platform.company.show', $t->company_id), 'building', 'get'] : null,
+                        ]])" />
         </div>
         </x-ui.filter-layout>
         <div class="mt-3"><x-ui.pager :rows="$tickets" /></div>
