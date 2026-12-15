@@ -398,6 +398,29 @@ class ProfileController extends Controller
     }
 
     /**
+     * ⭐ নিজের কাউন্টার-পিন — শিফট খোলা, ড্রয়ার বুঝে নেওয়া, পুরনো কেনা এই পিনেই
+     *   (মালিক, ১৫ ডিসেম্বর ২০২৬: "পিন বসানো নেই … কোথায় বসাতে হবে")। ⓘ আগে পিন বসানোর কোনো পাতাই ছিল না।
+     * ⛔ পাসওয়ার্ড দিয়ে নিশ্চিত — খোলা পর্দায় অন্য কেউ যেন পিন বদলাতে না পারেন।
+     */
+    public function updateCounterPin(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'pin_password' => ['required', 'string', 'max:191'],
+            'pin' => ['required', 'string', 'confirmed', 'max:6'],
+        ]);
+
+        $user = $request->user();
+
+        if (! Hash::check($data['pin_password'], (string) $user->password)) {
+            throw ValidationException::withMessages(['pin_password' => __('core.profile.password_wrong')]);
+        }
+
+        app(\App\Modules\Sales\Services\CounterPins::class)->set($user, $data['pin']);
+
+        return back()->with('counter_pin_saved', true);
+    }
+
+    /**
      * ছবি আপলোড।
      *
      * ভ্যালিডেশন দুই স্তরে: এখানে দ্রুত ও পঠনযোগ্য বার্তার জন্য, আর

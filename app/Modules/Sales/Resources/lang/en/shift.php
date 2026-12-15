@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Counter and shift — POS plan step 2 (4 Dec 2026, abos-82)
 return [
-    'pin_not_set' => ':name has no counter PIN yet — set one on your own page first.',
+    'pin_not_set' => ':name has no counter PIN yet — set one first on the profile settings page (/profile), box «Counter PIN».',
     'pin_locked' => 'Wrong PIN five times — try again in :minutes minutes.',
     'pin_wrong' => 'The PIN does not match — :left tries left, then a 15-minute lock.',
     'pin_shape' => 'A PIN has 4 to 6 digits, digits only; not all one digit (1111) or a run (1234).',

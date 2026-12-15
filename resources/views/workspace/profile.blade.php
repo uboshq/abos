@@ -438,6 +438,53 @@
             </section>
         </form>
 
+        {{-- ⭐ কাউন্টার-পিন — শিফট খোলা, ড্রয়ার বুঝে নেওয়া, বড় অঙ্কে অনুমোদন (মালিক, ১৫ ডিসেম্বর ২০২৬: "পিন বসানো নেই … কোথায় বসাতে হবে")।
+             ⓘ কেবল যাঁর কাউন্টার চালানোর অধিকার আছে; নিজের ফর্ম, পাসওয়ার্ডের মতোই। --}}
+        @can('sales.pos')
+            @php $pinIsSet = app(\App\Modules\Sales\Services\CounterPins::class)->has((int) auth()->id()); @endphp
+            <form method="POST" action="{{ route('profile.counter_pin') }}" id="counter-pin" data-counter-pin-form>
+                @csrf
+                @method('PUT')
+
+                <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                    <h2 class="font-semibold">{{ __('core.profile.counter_pin') }}</h2>
+                    <p class="mt-0.5 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">{{ __('core.profile.counter_pin_note') }}</p>
+                    <p class="mt-1 mb-3 text-sm font-medium {{ $pinIsSet ? 'text-(--color-success)' : 'text-(--color-danger)' }}">
+                        {{ $pinIsSet ? __('core.profile.counter_pin_is_set') : __('core.profile.counter_pin_not_set') }}
+                    </p>
+
+                    @if (session('counter_pin_saved'))
+                        <div role="status" class="mb-3 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
+                            {{ __('core.profile.counter_pin_saved') }}
+                        </div>
+                    @endif
+
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <label class="block">
+                            <span class="mb-1 block text-sm font-medium">{{ __('core.profile.counter_pin_new') }}</span>
+                            <input type="password" name="pin" required inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6"
+                                   autocomplete="off" class="{{ $field }}">
+                            @error('pin')<p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p>@enderror
+                        </label>
+                        <label class="block">
+                            <span class="mb-1 block text-sm font-medium">{{ __('core.profile.counter_pin_confirm') }}</span>
+                            <input type="password" name="pin_confirmation" required inputmode="numeric" pattern="[0-9]{4,6}" minlength="4" maxlength="6"
+                                   autocomplete="off" class="{{ $field }}">
+                        </label>
+                        <label class="block sm:col-span-2">
+                            <span class="mb-1 block text-sm font-medium">{{ __('core.profile.counter_pin_password') }}</span>
+                            <input type="password" name="pin_password" required autocomplete="current-password" class="{{ $field }}">
+                            @error('pin_password')<p class="mt-1 text-2xs text-(--color-danger)">{{ $message }}</p>@enderror
+                        </label>
+                    </div>
+
+                    <div class="mt-3">
+                        <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
+                    </div>
+                </section>
+            </form>
+        @endcan
+
         {{-- ⭐ নিষ্ক্রিয় থাকলে বেরিয়ে যাওয়া — প্রত্যেকে নিজে বাছেন, কোম্পানির সর্বোচ্চ পর্যন্ত (মালিক, ৮ ডিসেম্বর ২০২৬;
              [[IdleChoiceController]], [[IdleClock::choices()]])। ⓘ নিজের ফর্ম, পাসওয়ার্ডের মতোই — অন্য ঘরের সাথে জোড়া নয়। --}}
         @php

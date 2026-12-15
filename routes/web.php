@@ -165,6 +165,9 @@ Route::middleware('auth')->group(function () {
      */
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
         ->name('profile.password');
+    // ⭐ নিজের কাউন্টার-পিন (মালিক, ১৫ ডিসেম্বর ২০২৬)
+    Route::put('/profile/counter-pin', [ProfileController::class, 'updateCounterPin'])
+        ->middleware('throttle:6,1')->name('profile.counter_pin');
 
     /*
      * ইমেইল বদলানোর অনুরোধ — এখানে কিছুই বদলায় না, কেবল চিঠি যায়।
