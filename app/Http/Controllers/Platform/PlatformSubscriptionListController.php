@@ -57,6 +57,6 @@ final class PlatformSubscriptionListController extends PlatformController
             $mrr = bcadd($mrr, (string) $own, 2);
         }
 
-        return $this->page('subscriptions', compact('companies', 'lastBill', 'due', 'discounts', 'mrr'));
+        return $this->page('subscriptions', compact('companies', 'filters', 'lastBill', 'due', 'discounts', 'mrr'));
     }
 }
