@@ -55,6 +55,28 @@ export function rowValue(row) {
  *
  * @param {object} seed  সার্ভার ফেরত দিলে আগের লেখা, আর ভুল থাকলে তার বার্তা
  */
+/** IMEI — ১৫ অঙ্ক আর লুন যোগফল (সার্ভারও দেখে; এখানে আগেভাগে লাল) */
+export function imeiOk(no) {
+    if (! /^\d{15}$/.test(no)) return false
+
+    let sum = 0
+
+    for (let i = 0; i < 15; i++) {
+        let d = Number(no[i])
+
+        if (i % 2 === 1) {
+            d *= 2
+            if (d > 9) d -= 9
+        }
+
+        sum += d
+    }
+
+    return sum % 10 === 0
+}
+
+const clean = (v) => String(v || '').trim().toUpperCase()
+
 export function makeRow(key, seed = {}) {
     const anchor = seed.pricing_anchor || ''
 
@@ -73,6 +95,10 @@ export function makeRow(key, seed = {}) {
         expiry_date: seed.expiry_date || '',
         supplier_id: seed.supplier_id ? String(seed.supplier_id) : '',
         error: seed.error || '',
+        // ⭐ স্ক্যান করা পিস — IMEI-১, IMEI-২, সিরিয়াল, রং (মালিক, ১৬ ডিসেম্বর ২০২৬)
+        pieces: Object.values(seed.pieces || {}).map((pc) => ({
+            imei1: String(pc.imei1 || ''), imei2: String(pc.imei2 || ''), serial: String(pc.serial || ''), color: String(pc.color || ''),
+        })),
         open: false,
         cursor: 0,
     }
@@ -86,7 +112,7 @@ export function makeRow(key, seed = {}) {
  *   rows     — সার্ভারের ফেরত দেওয়া পুরনো সারি, পর্দার সারির নম্বর ধরে
  *   count    — কতগুলো সারি আঁকা হবে
  */
-export default function openingCart({ products = [], rows = {}, count = 15 } = {}) {
+export default function openingCart({ products = [], rows = {}, count = 15, texts = {} } = {}) {
     const list = []
 
     for (let i = 0; i < count; i++) {
@@ -97,6 +123,157 @@ export default function openingCart({ products = [], rows = {}, count = 15 } = {
         products: products.map((p) => ({ ...p, find: (p.find || `${p.code} ${p.name} ${p.barcode || ''}`).toLowerCase() })),
         rows: list,
         nextKey: count,
+        texts,
+        scan: { open: false, row: null, imei1: '', imei2: '', serial: '', color: '', useImei1: true, useImei2: true, useSerial: false, error: '' },
+
+        // ── স্ক্যানের প্যানেল ────────────────────────────────────────────
+        productOf(row) {
+            return this.products.find((p) => String(p.id) === String(row.product_id)) || null
+        },
+
+        noProduct(row) {
+            return ! row.product_id
+        },
+
+        pieceCount(row) {
+            return row.pieces.length > 0 ? `${row.pieces.length}` : ''
+        },
+
+        hasPieces(row) {
+            return row.pieces.length > 0
+        },
+
+        pieceName(index, k, field) {
+            return `rows[${index}][pieces][${k}][${field}]`
+        },
+
+        get scanPieces() {
+            return this.scan.row ? this.scan.row.pieces : []
+        },
+
+        get scanTitle() {
+            return this.scan.row ? this.scan.row.search : ''
+        },
+
+        get scanCount() {
+            return this.scanPieces.length
+        },
+
+        scanFields() {
+            const on = { imei1: this.scan.useImei1, imei2: this.scan.useImei2, serial: this.scan.useSerial }
+
+            return ['imei1', 'imei2', 'serial'].filter((f) => on[f])
+        },
+
+        focusScan(field) {
+            this.$nextTick(() => {
+                const el = this.$root.querySelector(`[data-scan-field="${field || this.scanFields()[0] || 'imei1'}"]`)
+
+                if (el) el.focus()
+            })
+        },
+
+        openPieces(row) {
+            const product = this.productOf(row)
+
+            this.scan.row = row
+            this.scan.imei1 = ''
+            this.scan.imei2 = ''
+            this.scan.serial = ''
+            this.scan.error = product && ! product.serial ? (this.texts.not_tracked || '') : ''
+            this.scan.open = true
+            this.focusScan()
+        },
+
+        closePieces() {
+            this.scan.open = false
+            this.scan.row = null
+        },
+
+        scanEnter(event, field) {
+            event.preventDefault()
+
+            const order = this.scanFields()
+            const at = order.indexOf(field)
+
+            if (at >= 0 && at < order.length - 1 && clean(this.scan[field]) !== '') {
+                this.focusScan(order[at + 1])
+
+                return
+            }
+
+            this.addPiece()
+        },
+
+        allNumbers(except = null) {
+            const out = []
+
+            for (const r of this.rows) {
+                r.pieces.forEach((pc, k) => {
+                    if (r === except?.row && k === except.k) return
+                    for (const n of [pc.imei1, pc.imei2, pc.serial]) if (n) out.push(n)
+                })
+            }
+
+            return out
+        },
+
+        addPiece() {
+            const row = this.scan.row
+            const product = row ? this.productOf(row) : null
+
+            if (! row || ! product || ! product.serial) {
+                this.scan.error = this.texts.not_tracked || ''
+
+                return
+            }
+
+            const piece = { imei1: clean(this.scan.imei1), imei2: clean(this.scan.imei2), serial: clean(this.scan.serial), color: String(this.scan.color || '').trim() }
+
+            if (piece.imei1 === '' && piece.serial === '') {
+                this.scan.error = this.texts.needs_number || ''
+                this.focusScan()
+
+                return
+            }
+
+            for (const n of [piece.imei1, piece.imei2]) {
+                if (n && ! imeiOk(n)) {
+                    this.scan.error = (this.texts.bad_imei || '').replace(':no', n)
+                    this.focusScan()
+
+                    return
+                }
+            }
+
+            const taken = this.allNumbers()
+            const twice = [piece.imei1, piece.imei2, piece.serial].filter((n) => n && taken.includes(n))
+
+            if (twice.length > 0 || (piece.imei1 && piece.imei1 === piece.imei2)) {
+                this.scan.error = (this.texts.twice || '').replace(':no', twice[0] || piece.imei1)
+                this.focusScan()
+
+                return
+            }
+
+            row.pieces.push(piece)
+            this.syncQty(row)
+            this.scan.imei1 = ''
+            this.scan.imei2 = ''
+            this.scan.serial = ''
+            this.scan.error = ''
+            this.focusScan()
+        },
+
+        removePiece(k) {
+            if (! this.scan.row) return
+            this.scan.row.pieces.splice(k, 1)
+            this.syncQty(this.scan.row)
+        },
+
+        syncQty(row) {
+            row.qty = String(Math.max(row.pieces.length - num(row.free_qty), 0))
+        },
 
         // ── খোঁজা ──────────────────────────────────────────────────────
 

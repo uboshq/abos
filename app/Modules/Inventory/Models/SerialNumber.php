@@ -86,7 +86,7 @@ class SerialNumber extends Model
     public const USED = 'used';
 
     protected $fillable = [
-        'company_id', 'product_id', 'batch_id', 'serial_no', 'warehouse_id',
+        'company_id', 'product_id', 'batch_id', 'serial_no', 'color', 'warehouse_id',
         'in_source_type', 'in_source_id', 'received_on',
         'out_source_type', 'out_source_id', 'issued_on',
         'sold_to', 'warranty_from', 'warranty_to',
