@@ -116,6 +116,14 @@ class PosController extends Controller implements HasMiddleware
          * ⛔ শিফট খোলা না থাকলে বিক্রি নয় — আগে কাউন্টার খোলা ([[CounterOpenController]]), কারণ ড্রয়ারের দায় কারও নামে থাকতেই হবে।
          * ⓘ অফিসের সাধারণ পর্দা (কাউন্টার মোড ছাড়া) আগের মতোই।
          */
+        /*
+         * ⭐ Managio-তে POS মানেই নতুন কাউন্টার — অফিসের পুরনো সাদা পর্দা নয়
+         *   (মালিক, ১৫ ডিসেম্বর ২০২৬: "Puraton counter dila keno?" — মেনুর POS `?counter=1` ছাড়া খুলত)।
+         */
+        if (! CounterMode::wanted() && config('abos.edition') === 'managio') {
+            return redirect()->route('sales.pos.index', ['counter' => 1] + $request->query());
+        }
+
         $shift = null;
         if (CounterMode::wanted()) {
             $shift = app(ShiftService::class)->openFor((int) $request->user()->id);
