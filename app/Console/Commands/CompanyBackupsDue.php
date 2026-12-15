@@ -22,6 +22,7 @@ final class CompanyBackupsDue extends Command
 
     public function handle(): int
     {
+        @ini_set('memory_limit', '512M');
         $made = 0;
         foreach (Company::query()->where(fn ($q) => $q->whereNull('platform_status')->orWhereNotIn('platform_status', ['closed']))->get() as $company) {
             try {

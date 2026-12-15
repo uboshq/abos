@@ -39,10 +39,13 @@ final class CompanyExport
         $zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE);
         $tables = 0;
         $rows = 0;
+        // ⓘ প্রতি টেবিল নিজের অস্থায়ী ফাইলে, ZIP পড়ে বন্ধের সময় — আগে পুরো টেবিল মেমরিতে জমত, বড় কোম্পানিতে মেমরি ফুরাত
+        $temps = [];
 
         foreach ($this->tablesWithCompany() as $table) {
             $cols = array_values(array_diff(Schema::getColumnListing($table), self::SECRET));
-            $tmp = fopen('php://temp', 'w+');
+            $tmpPath = (string) tempnam(sys_get_temp_dir(), 'cexp');
+            $tmp = fopen($tmpPath, 'w+');
             fwrite($tmp, "\xEF\xBB\xBF");
             fputcsv($tmp, $cols);
             $n = 0;
@@ -53,18 +56,23 @@ final class CompanyExport
                         $n++;
                     }
                 });
+            fclose($tmp);
             if ($n > 0) {
-                rewind($tmp);
-                $zip->addFromString($table.'.csv', (string) stream_get_contents($tmp));
+                $zip->addFile($tmpPath, $table.'.csv');
+                $temps[] = $tmpPath;
                 $tables++;
                 $rows += $n;
+            } else {
+                @unlink($tmpPath);
             }
-            fclose($tmp);
         }
         $company_row = (array) DB::table('companies')->where('id', $company->id)->first();
         $zip->addFromString('company.json', (string) json_encode($company_row, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
         $zip->addFromString('README.txt', "Export of {$company->code} at ".now()->toIso8601String()."\nOne CSV per table (UTF-8 with BOM). Secrets removed.\n");
         $zip->close();
+        foreach ($temps as $t) {
+            @unlink($t);
+        }
 
         return ['file' => $name, 'tables' => $tables, 'rows' => $rows];
     }
