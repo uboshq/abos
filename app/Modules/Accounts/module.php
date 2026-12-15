@@ -1270,6 +1270,10 @@ return [
         VoucherPosted::class => [
             \App\Modules\Accounts\Listeners\TellThePartyTheMoneyCame::class,
         ],
+        // ⭐ ড্রয়ার বুঝে নেওয়ার অনুরোধ ফেরালে কাগজটাও বাতিল — নইলে কাউন্টার আর খোলে না (মালিক, ১৫ ডিসেম্বর ২০২৬)
+        \App\Core\Events\ApprovalWithdrawn::class => [
+            \App\Modules\Accounts\Listeners\CancelTheHandoverOnWithdrawal::class,
+        ],
     ],
 
     // ⭐ প্রোফাইলের "এই মাসে আমার কাজ" — পোস্ট করা ভাউচার ([[ContributesToAProfile]]; ২১ নভেম্বর ২০২৬)

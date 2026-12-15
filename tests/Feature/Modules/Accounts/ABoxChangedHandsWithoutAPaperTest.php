@@ -111,6 +111,29 @@ final class ABoxChangedHandsWithoutAPaperTest extends TestCase
         $this->assertTrue($handover->fresh()->isConfirmed());
     }
 
+    /** ⭐ অনুরোধ ফেরালে কাগজ বাতিল, বাক্স আগের জনের, আর নতুন হস্তান্তর আটকায় না (মালিক, ১৫ ডিসেম্বর ২০২৬: "Ekhono counter khulena") */
+    public function test_a_withdrawn_handover_is_cancelled_and_does_not_block_the_next(): void
+    {
+        $signer = User::query()->where('email', 'accounts@abos.test')->firstOrFail();
+        $flow = app(ApprovalFlowService::class)->create(
+            ['module' => 'accounts', 'action' => 'till_handover', 'is_active' => true],
+            [['level' => 1, 'approver_type' => ApprovalFlowStep::BY_USER, 'approver_id' => $signer->id, 'requires_all' => false]],
+        );
+
+        $handover = app(TillHandoverService::class)->handOver($this->till, (int) $this->rahim->id);
+        $this->assertTrue($handover->isAwaiting());
+
+        app(ApprovalEngine::class)->cancel(
+            Approval::query()->where('approvable_type', $handover->getMorphClass())->where('approvable_id', $handover->id)->sole(), $this->owner);
+
+        $this->assertSame(\App\Core\Support\DocumentStatus::CANCELLED, $handover->fresh()->status, '⛔ অনুরোধ ফেরানোর পরেও কাগজ ঝুলে রইল।');
+        $this->assertSame((int) $this->owner->id, (int) $this->till->fresh()->holder_id);
+
+        $flow->forceFill(['is_active' => false])->save();
+        $next = app(TillHandoverService::class)->handOver($this->till, (int) $this->rahim->id);
+        $this->assertTrue($next->isConfirmed(), '⛔ আগের ফেরানো কাগজ নতুন হস্তান্তর আটকাল।');
+    }
+
     /** ⓘ গুনে কম — পার্থক্য নগদ গণনার কাগজে, হস্তান্তর নিজে কোনো হিসাব লেখে না */
     public function test_a_short_count_goes_to_a_cash_count_paper(): void
     {
