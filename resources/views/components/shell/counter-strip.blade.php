@@ -27,6 +27,8 @@
     <span class="hidden truncate md:inline">{{ __('core.counter.billing_by', ['name' => $user?->name]) }}</span>
     <span class="ms-auto flex items-center gap-2">
         @stack('counter-strip-right')
+        {{-- ⭐ ＋ তৈরি — কাউন্টারেও (মালিক, ১৫ ডিসেম্বর ২০২৬: "Counter top bare create botameo daw") --}}
+        <x-shell.create-menu />
         <x-shell.notification-bell />
         <button type="button" data-counter-close
                 class="rounded-(--radius-field) bg-(--color-surface-card) px-3 py-1 text-xs font-bold text-(--color-danger)">✕ {{ __('core.counter.close') }}</button>
