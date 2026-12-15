@@ -11,28 +11,72 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('inventory::menu.opening') }}</x-slot:title>
 
-    <x-slot:header>
-        @if (\App\Core\Support\AbosHead::on())
-            {{-- ⭐ তিন ABOS রূপ: ব্যাখ্যা ⓘ-এ, দুই লিংক শিরোনামের সারিতে (মালিক, ১৯ ও ২৪ নভেম্বর ২০২৬) --}}
-            <x-ui.page-header :title="__('inventory::menu.opening')" :info="__('inventory::message.opening_note')">
-                <x-slot:actions>
-                    <a href="{{ route('inventory.stock.opening.principal') }}" class="text-sm text-(--color-brand-600) hover:underline" data-opening-principal-link>{{ __('inventory::message.opening_principal_link') }}</a>
-                    <a href="{{ route('system_admin.import.index') }}" class="ms-3 text-sm text-(--color-brand-600) hover:underline" data-opening-import>{{ __('inventory::message.opening_cart_import') }}</a>
-                </x-slot:actions>
-            </x-ui.page-header>
-        @else
-            <x-ui.page-header :title="__('inventory::menu.opening')" />
-        @endif
-    </x-slot:header>
+    {{-- ⭐ দর লুকানো থাকলে মূল্যও — অডিট ম১২, ৫ অক্টোবর ২০২৬। ⛔ আগে দর ঢাকা অথচ মূল্য খোলা: মূল্য ÷ পরিমাণ = দর, পাহারাটা অলংকার। --}}
+    @php $showCost = \App\Core\Security\FieldSecurity::visible(\App\Modules\Inventory\Models\StockMovement::class, 'unit_cost'); @endphp
+    {{-- ⓘ লিঙ্কটা এখানে, কলামের তালিকায় নয় — `:columns="…"`-এর ভেতরে `"` বসলে অ্যাট্রিবিউটটাই কেটে যায় আর পুরো টেবিল কাঁচা লেখা হয়ে ছাপে --}}
+    @php
+        $editLink = fn ($r) => new \Illuminate\Support\HtmlString(
+            '<a data-opening-edit href="'.e(route('inventory.stock.opening.edit', $r->id)).'" class="text-(--color-brand-600) hover:underline">'.e(__('core.action.edit')).'</a>'
+        );
+    @endphp
 
-    {{-- ⭐ আগে বসানো খোলা মজুদে প্রিন্সিপাল বসানোর পাতা (মালিক, ৬ অক্টোবর ২০২৬) --}}
-    @unless (\App\Core\Support\AbosHead::on())
-    <p class="mb-3 text-sm">
-        <a href="{{ route('inventory.stock.opening.principal') }}" class="text-(--color-brand-600) hover:underline" data-opening-principal-link>
-            {{ __('inventory::message.opening_principal_link') }}
-        </a>
-    </p>
-    @endunless
+    @php
+        $columns = [
+                ['key' => 'trx_date', 'label' => __('inventory::field.date'), 'width' => '7rem',
+                 'render' => fn ($r) => \App\Core\Support\DateFormat::format($r->trx_date)],
+                ['key' => 'product', 'label' => __('inventory::field.product'),
+                 'render' => fn ($r) => $r->product_code . ' - '
+                     . (app()->getLocale() === 'bn' && $r->name_bn ? $r->name_bn : $r->name_en)],
+                ['key' => 'warehouse', 'label' => __('inventory::field.warehouse'), 'width' => '10rem',
+                 'render' => fn ($r) => app()->getLocale() === 'bn' && $r->warehouse_bn
+                     ? $r->warehouse_bn : $r->warehouse_en],
+                ['key' => 'qty', 'label' => __('inventory::field.quantity'), 'numeric' => true, 'width' => '7rem',
+                 'render' => fn ($r) => \App\Core\Support\Money::format($r->qty)],
+                /*
+                 * খোলা মজুদের দর — অন্য নামে ক্রয়মূল্য।
+                 *
+                 * পণ্যের পাতায় ক্রয়মূল্য ঢেকে এখানে খোলা রাখলে
+                 * পাহারাটা অলংকার হত: এক পর্দায় বন্ধ, অন্যটায়
+                 * একই সংখ্যা।
+                 */
+                ['key' => 'unit_cost', 'label' => __('inventory::field.opening_rate'),
+                 'numeric' => true, 'width' => '8rem',
+                 'render' => fn ($r) => $showCost
+                     ? \App\Core\Support\Money::format($r->unit_cost)
+                     : \App\Core\Security\FieldSecurity::mask()],
+                ['key' => 'value', 'label' => __('inventory::field.opening_value'),
+                 'numeric' => true, 'width' => '9rem',
+                 'render' => fn ($r) => $showCost
+                     ? \App\Core\Support\Money::format($r->value)
+                     : \App\Core\Security\FieldSecurity::mask()],
+                /* ⭐ সংশোধন — মালিক, ৬ অক্টোবর ২০২৬ ([[OpeningCorrectionController]]); শর্ত না মিললে সেই পাতাই বলে কেন */
+                ['key' => 'edit', 'label' => '', 'width' => '6rem', 'render' => $editLink],
+            ];
+
+        // ⭐ ছাঁকনির বার সব রূপে, পাতার একেবারে উপরে নামের সাথে এক লাইনে (মালিক, ১৬ ডিসেম্বর ২০২৬: "ফিল্টার বারটা ম্যান্ডেটরি")
+        $facetPanel = \App\Core\ListFilter\Facets::panel([
+            \App\Core\ListFilter\Facets::dates(__('core.list_filter.date')),
+            \App\Core\ListFilter\Facets::pick('warehouse', __('inventory::field.warehouse'), $warehouses->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all()),
+        ]);
+    @endphp
+
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+    <div data-boxed data-opening-bar class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" class="contents">
+            <x-ui.toolbar :count="trans_choice('core.count.records', $entered->total(), ['count' => $entered->total()])"
+                          :search-placeholder="__('inventory::field.product')" :columns="$columns"
+                          :sort="['recent' => __('inventory::sort.recent'), 'oldest' => __('inventory::sort.oldest'), 'name' => __('inventory::sort.name')]"
+                          :quiet="['rows']" :facets="$facetPanel">
+                <x-slot:start><h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('inventory::menu.opening') }}</h1></x-slot:start>
+                <x-slot:end>
+                    <a href="{{ route('inventory.stock.opening.principal') }}" class="text-sm whitespace-nowrap text-(--color-brand-600) hover:underline" data-opening-principal-link>{{ __('inventory::message.opening_principal_link') }}</a>
+                    <a href="{{ route('system_admin.import.index') }}" class="text-sm whitespace-nowrap text-(--color-brand-600) hover:underline" data-opening-import>{{ __('inventory::message.opening_cart_import') }}</a>
+                </x-slot:end>
+            </x-ui.toolbar>
+        </form>
+    </div>
+
+
 
     @if (session('saved'))
         <div role="status"
@@ -83,28 +127,28 @@
                 'sales_price' => $p->sale_price !== null ? (string) $p->sale_price : '',
                 'pricing_anchor' => (string) ($p->pricing_anchor ?? ''),
                 'pricing_pct' => $p->pricing_pct !== null ? (string) $p->pricing_pct : null,
+                // ⭐ নম্বর-ধরা পণ্য — সারির "IMEI / সিরিয়াল" বোতাম কেবল এতে পিস নেয়
+                'serial' => (bool) $p->track_serial,
             ])->values()->all();
+            $cartTexts = [
+                'not_tracked' => __('inventory::message.opening_pieces_not_tracked'),
+                'needs_number' => __('inventory::message.opening_pieces_needs_number'),
+                'bad_imei' => __('inventory::validation.imei_invalid', ['no' => ':no']),
+                'twice' => __('inventory::message.opening_scan_twice', ['no' => ':no']),
+            ];
             $seed = collect((array) old('rows', []))->map(fn ($r, $i) => array_merge((array) $r, [
                 'error' => collect($errors->get("rows.$i.*"))->flatten()->implode(' '),
             ]))->all();
         @endphp
         <section data-boxed data-opening-cart class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-1 font-semibold">{{ __('inventory::message.opening_cart_title') }}</h2>
-            @unless (\App\Core\Support\AbosHead::on())
-            <p class="mb-3 max-w-(--spacing-prose-max) text-sm text-(--color-ink-muted)">
-                {{ __('inventory::message.opening_note') }}
-                <a href="{{ route('system_admin.import.index') }}" class="ms-2 text-(--color-brand-600) hover:underline" data-opening-import>
-                    {{ __('inventory::message.opening_cart_import') }}
-                </a>
-            </p>
-            @endunless
 
             @if ($bad !== [])
                 <p role="alert" class="mb-3 text-sm font-medium text-(--color-badge-danger-ink)">{{ __('inventory::message.opening_cart_row_error') }}</p>
             @endif
 
             <form method="POST" action="{{ route('inventory.stock.opening.cart') }}"
-                  x-data="openingCart({ products: @js($catalogue), rows: @js((object) $seed), count: @js($cartRows) })">
+                  x-data="openingCart({ products: @js($catalogue), rows: @js((object) $seed), count: @js($cartRows), texts: @js($cartTexts) })">
                 @csrf
 
                 <div class="mb-3 grid gap-3 sm:grid-cols-3">
@@ -123,6 +167,7 @@
                             <tr class="border-b border-(--color-border) text-left text-(--color-ink-muted)">
                                 <th class="w-8">#</th>
                                 <th class="min-w-56">{{ __('inventory::field.product') }}</th>
+                                <th class="w-28">{{ __('inventory::message.opening_pieces_col') }}</th>
                                 <th class="w-20 text-right">{{ __('inventory::field.quantity') }}</th>
                                 <th class="w-16 text-right">{{ __('inventory::field.free') }}</th>
                                 <th class="w-24 text-right">{{ __('inventory::field.opening_rate') }}</th>
@@ -160,6 +205,22 @@
                                             <li x-show="matches(row).length === 0" class="px-2 py-1 text-(--color-ink-muted)">{{ __('inventory::message.opening_cart_no_match') }}</li>
                                         </ul>
                                         <span x-show="row.error" class="block text-2xs text-(--color-badge-danger-ink)" x-text="row.error"></span>
+                                    </td>
+                                    {{-- ⭐ IMEI / সিরিয়াল / রং — সারির পিস স্ক্যান (মালিক, ১৬ ডিসেম্বর ২০২৬); পিস যত, পরিমাণ তত --}}
+                                    <td>
+                                        <button type="button" data-cart-pieces x-on:click="openPieces(row)" :disabled="noProduct(row)"
+                                                class="inline-flex h-8 w-full items-center justify-center gap-1 whitespace-nowrap rounded-(--radius-field) border border-(--color-brand-500) px-2 text-xs font-semibold text-(--color-brand-600) hover:bg-(--color-brand-50) disabled:border-(--color-border) disabled:text-(--color-ink-muted)">
+                                            <x-ui.icon name="scan" :size="14" />{{ __('inventory::message.opening_pieces_button') }}
+                                            <span x-show="hasPieces(row)" x-cloak class="rounded-full bg-(--color-brand-600) px-1.5 text-white" x-text="pieceCount(row)"></span>
+                                        </button>
+                                        <template x-for="(pc, k) in row.pieces" :key="k">
+                                            <span hidden>
+                                                <input type="hidden" :name="pieceName(i, k, 'imei1')" :value="pc.imei1">
+                                                <input type="hidden" :name="pieceName(i, k, 'imei2')" :value="pc.imei2">
+                                                <input type="hidden" :name="pieceName(i, k, 'serial')" :value="pc.serial">
+                                                <input type="hidden" :name="pieceName(i, k, 'color')" :value="pc.color">
+                                            </span>
+                                        </template>
                                     </td>
                                     <td><input :name="name(i, 'qty')" x-model="row.qty" data-cell="qty" type="number" step="any" min="0" inputmode="decimal"
                                                aria-label="{{ __('inventory::field.quantity') }}" x-on:keydown.enter="enter($event, row)"
@@ -208,6 +269,7 @@
                             <tr class="border-t border-(--color-border) font-semibold" data-cart-totals>
                                 <td></td>
                                 <td>{{ __('inventory::message.opening_cart_rows') }}: <span class="num" x-text="filledCount"></span></td>
+                                <td></td>
                                 <td class="num text-right" x-text="totalQty"></td>
                                 <td class="num text-right" x-text="totalFree"></td>
                                 <td colspan="4" class="text-right">{{ __('inventory::message.opening_cart_value') }}</td>
@@ -218,6 +280,58 @@
                     </table>
                 </div>
 
+
+                {{-- ⭐ স্ক্যানের প্যানেল — স্ক্যানার নিজেই Enter চাপে: IMEI-১ → IMEI-২ → সিরিয়াল → পিস যোগ; রং থেকে যায় পরের পিসেও --}}
+                <div x-show="scan.open" x-cloak data-scan-panel role="dialog" aria-modal="true" aria-labelledby="scan-title"
+                     class="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:p-10" x-on:keydown.escape="closePieces()">
+                    <div class="w-full max-w-4xl rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 shadow-xl">
+                        <div class="mb-3 flex items-start gap-3">
+                            <div class="min-w-0 flex-1">
+                                <h2 id="scan-title" class="font-semibold">{{ __('inventory::message.opening_pieces_title') }}</h2>
+                                <p class="truncate text-sm text-(--color-ink-muted)" x-text="scanTitle"></p>
+                            </div>
+                            <span class="rounded-full bg-(--color-brand-600) px-3 py-1 text-sm font-semibold text-white">{{ __('inventory::message.opening_pieces_count_label') }}: <span x-text="scanCount"></span></span>
+                            <button type="button" x-on:click="closePieces()" class="rounded p-1 text-(--color-ink-muted) hover:bg-(--color-surface-sunken)" aria-label="{{ __('core.action.close') }}"><x-ui.icon name="x" :size="18" /></button>
+                        </div>
+                        <div class="mb-3 flex flex-wrap gap-4 text-sm">
+                            <span class="text-(--color-ink-muted)">{{ __('inventory::message.opening_pieces_scan_what') }}</span>
+                            <label class="inline-flex items-center gap-1"><input type="checkbox" x-model="scan.useImei1"> IMEI-১</label>
+                            <label class="inline-flex items-center gap-1"><input type="checkbox" x-model="scan.useImei2"> IMEI-২</label>
+                            <label class="inline-flex items-center gap-1"><input type="checkbox" x-model="scan.useSerial"> {{ __('inventory::message.opening_pieces_serial') }}</label>
+                        </div>
+                        <div class="grid items-end gap-2 sm:grid-cols-5">
+                            <label class="text-xs" x-show="scan.useImei1">IMEI-১<input x-model="scan.imei1" data-scan-field="imei1" x-on:keydown.enter="scanEnter($event, 'imei1')" autocomplete="off" spellcheck="false" inputmode="numeric" class="mt-1 h-9 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
+                            <label class="text-xs" x-show="scan.useImei2">IMEI-২<input x-model="scan.imei2" data-scan-field="imei2" x-on:keydown.enter="scanEnter($event, 'imei2')" autocomplete="off" spellcheck="false" inputmode="numeric" class="mt-1 h-9 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
+                            <label class="text-xs" x-show="scan.useSerial">{{ __('inventory::message.opening_pieces_serial') }}<input x-model="scan.serial" data-scan-field="serial" x-on:keydown.enter="scanEnter($event, 'serial')" autocomplete="off" spellcheck="false" class="mt-1 h-9 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 font-mono text-sm"></label>
+                            <label class="text-xs">{{ __('inventory::message.opening_pieces_color') }}<input x-model="scan.color" data-scan-field="color" x-on:keydown.enter="scanEnter($event, 'color')" autocomplete="off" list="opening-piece-colors" placeholder="{{ __('inventory::message.opening_pieces_color_hint') }}" class="mt-1 h-9 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm"></label>
+                            <x-ui.button type="button" tone="primary" icon="plus" x-on:click="addPiece()">{{ __('inventory::message.opening_pieces_add') }}</x-ui.button>
+                        </div>
+                        <datalist id="opening-piece-colors">@foreach (__('inventory::message.opening_piece_colors') as $c)<option value="{{ $c }}">@endforeach</datalist>
+                        <p x-show="scan.error" x-cloak role="alert" class="mt-2 text-sm font-medium text-(--color-badge-danger-ink)" x-text="scan.error"></p>
+                        <div class="mt-3 max-h-80 overflow-y-auto rounded-(--radius-field) border border-(--color-border)">
+                            <table class="ui-list w-full text-sm">
+                                <thead><tr class="border-b border-(--color-border) text-left text-(--color-ink-muted)"><th class="w-10 px-2">#</th><th class="px-2">IMEI-১</th><th class="px-2">IMEI-২</th><th class="px-2">{{ __('inventory::message.opening_pieces_serial') }}</th><th class="px-2">{{ __('inventory::message.opening_pieces_color') }}</th><th class="w-10"></th></tr></thead>
+                                <tbody>
+                                    <template x-for="(pc, k) in scanPieces" :key="k">
+                                        <tr data-scan-piece class="border-b border-(--color-border)/60">
+                                            <td class="num px-2 text-(--color-ink-muted)" x-text="k + 1"></td>
+                                            <td class="px-2 font-mono" x-text="pc.imei1"></td>
+                                            <td class="px-2 font-mono" x-text="pc.imei2"></td>
+                                            <td class="px-2 font-mono" x-text="pc.serial"></td>
+                                            <td class="px-2" x-text="pc.color"></td>
+                                            <td><button type="button" x-on:click="removePiece(k)" class="rounded p-1 text-(--color-badge-danger-ink) hover:bg-(--color-badge-danger-bg)" aria-label="{{ __('core.action.delete') }}"><x-ui.icon name="trash" :size="14" /></button></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                            <p x-show="scanCount === 0" class="p-3 text-sm text-(--color-ink-muted)">{{ __('inventory::message.opening_pieces_empty') }}</p>
+                        </div>
+                        <div class="mt-3 flex items-center gap-3">
+                            <x-ui.button type="button" tone="primary" x-on:click="closePieces()">{{ __('inventory::message.opening_pieces_done') }}</x-ui.button>
+                            <span class="text-xs text-(--color-ink-muted)">{{ __('inventory::message.opening_pieces_note') }}</span>
+                        </div>
+                    </div>
+                </div>
                 <div class="mt-3 flex flex-wrap items-center gap-3">
                     <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
                     <button type="button" x-on:click="addRows()" class="text-sm text-(--color-brand-600) hover:underline" data-cart-more>
@@ -261,62 +375,8 @@
         </section>
         @endif
 
-        {{-- ⭐ দর লুকানো থাকলে মূল্যও — অডিট ম১২, ৫ অক্টোবর ২০২৬। ⛔ আগে দর ঢাকা অথচ মূল্য খোলা: মূল্য ÷ পরিমাণ = দর, পাহারাটা অলংকার। --}}
-        @php $showCost = \App\Core\Security\FieldSecurity::visible(\App\Modules\Inventory\Models\StockMovement::class, 'unit_cost'); @endphp
-        {{-- ⓘ লিঙ্কটা এখানে, কলামের তালিকায় নয় — `:columns="…"`-এর ভেতরে `"` বসলে অ্যাট্রিবিউটটাই কেটে যায় আর পুরো টেবিল কাঁচা লেখা হয়ে ছাপে --}}
-        @php
-            $editLink = fn ($r) => new \Illuminate\Support\HtmlString(
-                '<a data-opening-edit href="'.e(route('inventory.stock.opening.edit', $r->id)).'" class="text-(--color-brand-600) hover:underline">'.e(__('core.action.edit')).'</a>'
-            );
-        @endphp
 
-        @php
-            $columns = [
-                    ['key' => 'trx_date', 'label' => __('inventory::field.date'), 'width' => '7rem',
-                     'render' => fn ($r) => \App\Core\Support\DateFormat::format($r->trx_date)],
-                    ['key' => 'product', 'label' => __('inventory::field.product'),
-                     'render' => fn ($r) => $r->product_code . ' - '
-                         . (app()->getLocale() === 'bn' && $r->name_bn ? $r->name_bn : $r->name_en)],
-                    ['key' => 'warehouse', 'label' => __('inventory::field.warehouse'), 'width' => '10rem',
-                     'render' => fn ($r) => app()->getLocale() === 'bn' && $r->warehouse_bn
-                         ? $r->warehouse_bn : $r->warehouse_en],
-                    ['key' => 'qty', 'label' => __('inventory::field.quantity'), 'numeric' => true, 'width' => '7rem',
-                     'render' => fn ($r) => \App\Core\Support\Money::format($r->qty)],
-                    /*
-                     * খোলা মজুদের দর — অন্য নামে ক্রয়মূল্য।
-                     *
-                     * পণ্যের পাতায় ক্রয়মূল্য ঢেকে এখানে খোলা রাখলে
-                     * পাহারাটা অলংকার হত: এক পর্দায় বন্ধ, অন্যটায়
-                     * একই সংখ্যা।
-                     */
-                    ['key' => 'unit_cost', 'label' => __('inventory::field.opening_rate'),
-                     'numeric' => true, 'width' => '8rem',
-                     'render' => fn ($r) => $showCost
-                         ? \App\Core\Support\Money::format($r->unit_cost)
-                         : \App\Core\Security\FieldSecurity::mask()],
-                    ['key' => 'value', 'label' => __('inventory::field.opening_value'),
-                     'numeric' => true, 'width' => '9rem',
-                     'render' => fn ($r) => $showCost
-                         ? \App\Core\Support\Money::format($r->value)
-                         : \App\Core\Security\FieldSecurity::mask()],
-                    /* ⭐ সংশোধন — মালিক, ৬ অক্টোবর ২০২৬ ([[OpeningCorrectionController]]); শর্ত না মিললে সেই পাতাই বলে কেন */
-                    ['key' => 'edit', 'label' => '', 'width' => '6rem', 'render' => $editLink],
-                ];
-
-            // ⛔ মাথা আর প্যানেল কেবল ABOS Smart, Navy, Blue-এ — বাকি রূপ হুবহু আগের মতো ([[AbosHead]])
-            $abosHead = \App\Core\Support\AbosHead::on();
-            $facetPanel = ! $abosHead ? null : \App\Core\ListFilter\Facets::panel([
-                \App\Core\ListFilter\Facets::dates(__('core.list_filter.date')),
-                \App\Core\ListFilter\Facets::pick('warehouse', __('inventory::field.warehouse'), $warehouses->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all()),
-            ]);
-        @endphp
-
-        @if ($facetPanel)
-            <x-ui.filter-layout :filters="$facetPanel" form="list-form">
-                @include('inventory::stock.partials.opening-list')
-            </x-ui.filter-layout>
-        @else
-            @include('inventory::stock.partials.opening-list')
-        @endif
+        @include('inventory::stock.partials.opening-list')
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>

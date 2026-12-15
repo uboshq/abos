@@ -12,6 +12,7 @@ use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Inventory\Models\Batch;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\SerialIdentifier;
 use App\Modules\Inventory\Models\StockMovement;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\BatchService;
@@ -145,6 +146,7 @@ class OpeningStockController extends Controller implements HasMiddleware
 
         $rows = [];
         $unknown = [];
+        $pieces = [];
 
         foreach ((array) $request->input('rows', []) as $i => $row) {
             $typed = trim((string) ($row['product'] ?? ''));
@@ -179,16 +181,48 @@ class OpeningStockController extends Controller implements HasMiddleware
                 'pricing_anchor' => $row['pricing_anchor'] ?? null,
                 'pricing_pct' => $row['pricing_pct'] ?? null,
             ];
+
+            // ⭐ সারির স্ক্যান করা পিস — IMEI-১, IMEI-২, সিরিয়াল, রং (মালিক, ১৬ ডিসেম্বর ২০২৬)
+            $scanned = $this->cartPieces((array) ($row['pieces'] ?? []));
+
+            if ($scanned !== []) {
+                $error = $this->piecesProblem($product, $scanned, $rows[(int) $i]);
+
+                if ($error !== null) {
+                    $unknown["rows.{$i}.pieces"] = [$error];
+                } else {
+                    $pieces[(int) $i] = $scanned;
+                }
+            }
         }
+
+        $unknown += $this->piecesTwice($pieces);
 
         if ($unknown !== []) {
             throw ValidationException::withMessages($unknown);
         }
 
         $warehouse = Warehouse::query()->findOrFail($head['warehouse_id']);
+        $date = $head['trx_date'] ?? now()->toDateString();
 
         try {
-            $movements = $this->opening->bringInMany($warehouse, array_values($rows), $head['trx_date'] ?? null, $head['narration'] ?? null);
+            // ⛔ মজুদ আর পিসের নম্বর এক লেনদেনে — একটা নম্বর ভুল হলে কোনো সারিই বসে না
+            $movements = DB::transaction(function () use ($warehouse, $rows, $head, $pieces, $date) {
+                $made = $this->opening->bringInMany($warehouse, array_values($rows), $head['trx_date'] ?? null, $head['narration'] ?? null);
+                $at = array_flip(array_keys($rows));
+
+                foreach ($pieces as $i => $list) {
+                    $movement = $made[$at[$i]] ?? null;
+
+                    try {
+                        $this->receiveCartPieces(Product::query()->findOrFail($rows[$i]['product_id']), $list, $warehouse, $date, $movement);
+                    } catch (ValidationException $e) {
+                        throw ValidationException::withMessages(["rows.{$at[$i]}.pieces" => collect($e->errors())->flatten()->all()]);
+                    }
+                }
+
+                return $made;
+            });
         } catch (ValidationException $e) {
             // ⓘ সেবা সারি গোনে ০ থেকে, খালি সারি বাদ দিয়ে — পর্দার সারির নম্বরে ফেরানো, যাতে ঠিক সেই সারিটা লাল হয়
             $keys = array_keys($rows);
@@ -207,6 +241,137 @@ class OpeningStockController extends Controller implements HasMiddleware
             'count' => count($movements),
             'value' => Money::format($value),
         ]));
+    }
+
+    /**
+     * কার্টের এক সারির পিস — খালি লাইন বাদ, বড় হাতের অক্ষরে।
+     *
+     * @return list<array{imei1: string, imei2: string, serial: string, color: string}>
+     */
+    private function cartPieces(array $raw): array
+    {
+        $out = [];
+
+        foreach (array_slice($raw, 0, 2000) as $p) {
+            $p = (array) $p;
+            $piece = [
+                'imei1' => SerialIdentifier::normalise((string) ($p['imei1'] ?? '')),
+                'imei2' => SerialIdentifier::normalise((string) ($p['imei2'] ?? '')),
+                'serial' => SerialIdentifier::normalise((string) ($p['serial'] ?? '')),
+                'color' => mb_substr(trim((string) ($p['color'] ?? '')), 0, 40),
+            ];
+
+            if ($piece['imei1'] !== '' || $piece['imei2'] !== '' || $piece['serial'] !== '') {
+                $out[] = $piece;
+            }
+        }
+
+        return $out;
+    }
+
+    /** ⛔ পিসের সংখ্যা = পরিমাণ + ফ্রি, পণ্যে নম্বর-ধরা চালু, প্রতিটা পিসে IMEI-১ বা সিরিয়াল, IMEI ঠিক */
+    private function piecesProblem(Product $product, array $pieces, array $row): ?string
+    {
+        if (! $product->track_serial) {
+            return __('inventory::validation.serial_not_tracked', ['product' => $product->name()]);
+        }
+
+        $want = bcadd((string) (is_numeric($row['qty']) ? $row['qty'] : '0'), (string) (is_numeric($row['free_qty'] ?? null) ? $row['free_qty'] : '0'), 4);
+
+        if (bccomp($want, (string) count($pieces), 4) !== 0) {
+            return __('inventory::message.opening_pieces_count', ['n' => count($pieces), 'qty' => rtrim(rtrim($want, '0'), '.')]);
+        }
+
+        foreach ($pieces as $p) {
+            if ($p['imei1'] === '' && $p['serial'] === '') {
+                return __('inventory::message.opening_pieces_needs_number');
+            }
+
+            foreach (array_filter([$p['imei1'], $p['imei2']]) as $n) {
+                if (! Imei::valid($n)) {
+                    return __('inventory::validation.imei_invalid', ['no' => $n]);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * ⛔ একই নম্বর কার্টে দুইবার, বা আগেই খাতায় — সারি ধরে লাল।
+     *
+     * @param  array<int, list<array<string, string>>>  $pieces
+     * @return array<string, list<string>>
+     */
+    private function piecesTwice(array $pieces): array
+    {
+        $seen = [];
+        $errors = [];
+
+        foreach ($pieces as $i => $list) {
+            foreach ($list as $p) {
+                foreach (array_filter([$p['imei1'], $p['imei2'], $p['serial']]) as $n) {
+                    if (isset($seen[$n])) {
+                        $errors["rows.{$i}.pieces"] = [__('inventory::message.opening_scan_twice', ['no' => $n])];
+                    }
+                    $seen[$n] = $i;
+                }
+            }
+        }
+
+        $taken = $seen === [] ? [] : SerialIdentifier::query()->whereIn('value', array_keys($seen))->pluck('value')->all();
+
+        foreach ($taken as $n) {
+            $i = $seen[SerialIdentifier::normalise((string) $n)] ?? null;
+
+            if ($i !== null) {
+                $errors["rows.{$i}.pieces"] = [__('inventory::validation.serial_twice', ['no' => $n])];
+            }
+        }
+
+        return $errors;
+    }
+
+    /** পিসগুলো খাতায় — IMEI-ওয়ালা আর কেবল-সিরিয়াল আলাদা দলে; তারপর রং আর বাড়তি সিরিয়াল */
+    private function receiveCartPieces(Product $product, array $pieces, Warehouse $warehouse, string $date, ?StockMovement $movement): void
+    {
+        $byImei = array_values(array_filter($pieces, fn ($p) => $p['imei1'] !== ''));
+        $bySerial = array_values(array_filter($pieces, fn ($p) => $p['imei1'] === ''));
+        $base = [
+            'warehouse_id' => $warehouse->id,
+            'received_on' => $date,
+            'batch_id' => $movement?->batch_id,
+            'source_type' => OpeningStockService::SOURCE_TYPE,
+            'source_id' => $movement?->id,
+        ];
+        $service = app(SerialNumberService::class);
+        $made = [];
+
+        if ($byImei !== []) {
+            $made = array_merge($made, $service->receive($product, array_map(fn ($p) => ['no' => $p['imei1'], 'no2' => $p['imei2']], $byImei), $base + ['kind' => 'imei']));
+        }
+
+        if ($bySerial !== []) {
+            $made = array_merge($made, $service->receive($product, array_map(fn ($p) => ['no' => $p['serial']], $bySerial), $base + ['kind' => 'serial']));
+        }
+
+        $info = collect($pieces)->keyBy(fn ($p) => $p['imei1'] !== '' ? $p['imei1'] : $p['serial']);
+
+        foreach ($made as $piece) {
+            $p = $info[SerialIdentifier::normalise((string) $piece->serial_no)] ?? null;
+
+            if ($p === null) {
+                continue;
+            }
+
+            if ($p['color'] !== '') {
+                $piece->forceFill(['color' => $p['color']])->save();
+            }
+
+            if ($p['imei1'] !== '' && $p['serial'] !== '') {
+                $piece->identifiers()->create(['company_id' => $piece->company_id, 'kind' => SerialIdentifier::SERIAL, 'value' => $p['serial']]);
+            }
+        }
     }
 
     /** "কোড — নাম — বারকোড" বা কেবল কোড/বারকোড — এই কোম্পানির, এই শাখায় বিক্রি হওয়া পণ্য */
