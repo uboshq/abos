@@ -68,6 +68,7 @@ export function mergeMoneyHead (root = document) {
  * ⭐ পাতার নিজের ব্যাখ্যার লাইন (page-header-এর `subtitle` নয় — পাতা নিজেই লেখা একটা ম্লান `<p>`, তালিকার বাক্সের আগে) — লুকায়,
  *   আর লেখাটা নামের পাশে ⓘ-এর ভিতরে যায়, মাউস রাখলে দেখা যায়। "ABOS" আর "Dynamic"-এ (মালিক, ১৯ নভেম্বর ২০২৬ রাত — Dynamic-এর
  *   কোম্পানির পাতার ছবি: "এই ধরনের সমস্যা আছে কোথায় কোথায় দেখে এগুলো রিমুভ করে")।
+ * ⓘ সংখ্যার বাক্সের নাম (`data-figures`, প্ল্যাটফর্মের চার বাক্স — মালিক ১৬ ডিসেম্বর ২০২৬: "কোনটা কিসের বক্স … লেখা নাই") ছোঁয় না।
  * ⓘ সতর্কবার্তা (`role=alert`), ফর্ম, বাক্স বা টেবিলের ভিতরের লেখা ছোঁয় না — কেবল মাথা আর প্রথম বাক্সের মাঝের ম্লান লাইন।
  */
 const INFO = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'
@@ -87,7 +88,7 @@ export function foldPageNotes (root = document) {
     const notes = [...main.querySelectorAll('p')].filter(p => before(p, box)
         && /(^|\s)text-\(--color-ink-muted\)(\s|$)/.test(p.className) && ! p.hidden && p.textContent.trim() !== ''
         && ! p.hasAttribute('data-page-subtitle')
-        && ! p.closest('[data-boxed], form, section, table, dialog, aside, li, details, [role=alert], [data-head-filter], [data-page-kind] > [data-money-hero]'))
+        && ! p.closest('[data-boxed], form, section, table, dialog, aside, li, details, [role=alert], [data-head-filter], [data-figures], [data-page-kind] > [data-money-hero]'))
 
     if (notes.length === 0) {
         return 0

@@ -385,7 +385,6 @@
             {{-- ⭐ খোলার সময়ের মাঝখানের পপআপ — জরুরি খবর, দিন বা মাস বন্ধ হয়নি; কেটে দেওয়া যায়, কিছু আটকায় না (মালিক, ১৮–১৯ নভেম্বর ২০২৬) --}}
             <x-shell.day-check />
             <x-shell.platform-view-as />
-            <x-shell.platform-announcements />
 
 
             @if (! $counter && $topnavShape !== 'none')
@@ -428,6 +427,9 @@
             @elseif (\App\Core\Support\Ui::pathBar($shellLook) === 'crumbs')
                 <x-shell.crumbbar :menu="$menu ?? []" />
             @endif
+
+            {{-- ⭐ প্ল্যাটফর্মের ঘোষণার ফিতা — পথের (breadcrumb) নিচে, পথ সবার উপরে থাকে (মালিক, ১৬ ডিসেম্বর ২০২৬) --}}
+            <x-shell.platform-announcements />
 
             {{-- নিচের প্যাডিং যা যা ঢেকে রাখে তার সমষ্টির চেয়ে বেশি:
                  মোবাইলে bottom nav, বড় স্ক্রিনে স্থির স্ট্যাটাস বার। ঠিক

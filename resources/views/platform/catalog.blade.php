@@ -10,7 +10,7 @@
     <x-slot:title>{{ __('platform.catalog') }}</x-slot:title>
     @include('platform._nav')
 
-    <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-catalog-stats>
+    <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-catalog-stats data-figures>
         <div class="{{ $card }}"><b class="block text-2xl tabular-nums">{{ $stats['brands'] }}</b><span class="text-xs text-(--color-ink-muted)">{{ __('platform.catalog_brands') }}</span></div>
         <div class="{{ $card }}"><b class="block text-2xl tabular-nums">{{ $stats['models'] }}</b><span class="text-xs text-(--color-ink-muted)">{{ __('platform.catalog_models') }} · {{ $stats['items'] }} {{ __('platform.catalog_items') }}</span></div>
         <div class="{{ $card }}"><b class="block text-2xl tabular-nums">{{ $stats['shops'] }}</b><span class="text-xs text-(--color-ink-muted)">{{ __('platform.catalog_shops') }}</span></div>
@@ -37,14 +37,12 @@
         ];
     @endphp
     <section data-platform-catalog>
-        <div class="mb-2 flex flex-wrap items-end gap-3">
-            <p class="text-sm text-(--color-ink-muted)">{{ __('platform.catalog_note') }}</p>
-            @if ($canEdit)<x-ui.button class="ms-auto" tone="primary" icon="plus" :href="route('platform.catalog.create')">{{ __('platform.catalog_new_model') }}</x-ui.button>@endif
-        </div>
         <x-ui.filter-layout :filters="$filters" form="list-form">
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <form id="list-form" method="GET" class="contents">
-                <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest', 'oldest'])" :facets="$filters" :columns="$catalogColumns" />
+                <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest', 'oldest'])" :facets="$filters" :columns="$catalogColumns">
+                    @if ($canEdit)<x-slot:end><x-ui.button tone="primary" icon="plus" :href="route('platform.catalog.create')">{{ __('platform.catalog_new_model') }}</x-ui.button></x-slot:end>@endif
+                </x-ui.toolbar>
             </form>
             <x-ui.table :rows="$models" :columns="$catalogColumns" :empty="__('platform.dash.none')"
                         :row-menu="fn ($m) => $canEdit && $m->status === 'draft' ? view('platform._catalog-publish', ['m' => $m]) : ''" />

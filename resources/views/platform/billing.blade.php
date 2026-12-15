@@ -17,7 +17,7 @@
     </div>
     <p class="mb-4 text-sm text-(--color-ink-muted)">{{ __('platform.bill.note') }}</p>
 
-    <div class="mb-4 grid gap-3 sm:grid-cols-3" data-platform-bill-kpis>
+    <div class="mb-4 grid gap-3 sm:grid-cols-3" data-platform-bill-kpis data-figures>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.bill.this_month') }}</p><p class="text-2xl font-bold"><x-ui.amount :value="$thisMonth" /></p></div>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.bill.due_total') }}</p><p class="text-2xl font-bold"><x-ui.amount :value="$due" /></p></div>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.bill.overdue_count') }}</p><p @class(['text-2xl font-bold tabular-nums', 'text-(--color-danger)' => $overdueCount > 0])>{{ $overdueCount }}</p></div>

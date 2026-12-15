@@ -8,7 +8,7 @@
     <x-slot:title>{{ __('platform.title') }}</x-slot:title>
     @include('platform._nav')
 
-    <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-platform-kpis>
+    <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-platform-kpis data-figures>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.k_live') }}</p><p class="text-2xl font-bold">{{ (int) ($counts['active'] ?? 0) }}</p></div>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.k_trial') }}</p><p class="text-2xl font-bold">{{ (int) ($counts['trial'] ?? 0) }}</p></div>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.k_requests') }}</p><p class="text-2xl font-bold text-(--color-badge-pending-ink)">{{ $requests->count() }}</p></div>
@@ -77,13 +77,15 @@
         ];
     @endphp
     <section class="mb-1" data-platform-companies>
-        <div class="mb-2 flex flex-wrap items-end gap-3"><div><h2 class="font-semibold">{{ __('platform.companies') }}</h2><p class="text-sm text-(--color-ink-muted)">{{ __('platform.all_note') }}</p></div>
-            @can('platform.open')<x-ui.button class="ms-auto" tone="primary" icon="plus" :href="route('platform.company.create')">{{ __('platform.new_company') }}</x-ui.button>@endcan</div>
         <x-ui.filter-layout :filters="$filters" form="list-form">
         <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
             <form id="list-form" method="GET" class="contents">
                 <x-ui.toolbar :sort="\App\Core\ListFilter\ListSort::labels(['name_az', 'name_za', 'newest', 'oldest'])" :facets="$filters"
-                              :columns="$companyColumns" />
+                              :columns="$companyColumns">
+                    @can('platform.open')
+                        <x-slot:end><x-ui.button tone="primary" icon="plus" :href="route('platform.company.create')">{{ __('platform.new_company') }}</x-ui.button></x-slot:end>
+                    @endcan
+                </x-ui.toolbar>
             </form>
             <x-ui.table :rows="$companies" :columns="$companyColumns" :empty="__('platform.dash.none')"
                         :row-menu="fn ($c) => view('platform._company-row-menu', ['c' => $c])" />

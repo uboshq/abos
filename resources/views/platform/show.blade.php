@@ -20,7 +20,7 @@
         <x-ui.button tone="secondary" :href="route('platform.company.modules', $company)" data-platform-modules-link>{{ __('platform.modules') }}</x-ui.button>
     </div>
 
-    <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-platform-summary>
+    <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-platform-summary data-figures>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.col_plan') }}</p><p class="text-lg font-semibold">{{ $plan?->name() ?? '—' }}</p>
             @if ($plan)<p class="text-xs text-(--color-ink-muted)" data-platform-price><x-ui.amount :value="$ownPrice ?? $plan->monthly_price" />{{ __('platform.per_month') }}@if ($ownPrice !== null) · {{ __('platform.plan_price') }} <x-ui.amount :value="$plan->monthly_price" />@endif</p>
                 @if ($company->price_note)<p class="text-xs text-(--color-ink-muted)">{{ $company->price_note }}</p>@endif

@@ -818,6 +818,12 @@
                 <span data-print-on-load hidden></span>
             @endif
 
+            {{-- ⭐ বারের ডান কোণে নিজের বোতাম (যেমন "+ নতুন কোম্পানি") — শিরোনামের আলাদা সারি না বানিয়ে, এক লাইনেই
+                 (মালিক, ১৬ ডিসেম্বর ২০২৬: "প্লাস … ফিল্টার বারের মধ্যেই … ডান পাশে … তাহলে 1 লাইনে যাবে") --}}
+            @isset($end)
+                <span data-bar-end class="print-hide ms-1 flex shrink-0 items-center gap-2">{{ $end }}</span>
+            @endisset
+
         </div>
     </div>
     </div>{{-- ২য় লাইনের ধারক --}}

@@ -11,7 +11,7 @@
     <x-slot:title>{{ __('platform.health.title') }}</x-slot:title>
     @include('platform._nav')
     <h1 data-page-title class="mb-4 text-xl font-semibold">{{ __('platform.health.title') }}</h1>
-    <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-platform-health>
+    <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-platform-health data-figures>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.health.last_backup') }}</p>
             <p @class(['text-lg font-bold', 'text-(--color-danger)' => $stale, 'text-(--color-success)' => ! $stale])>{{ $lastOk ? \Illuminate\Support\Carbon::parse($lastOk->finished_at ?? $lastOk->created_at)->diffForHumans() : __('platform.health.never') }}</p>
             <p class="text-xs text-(--color-ink-muted)">{{ $mirror ? __('platform.health.mirror_on') : __('platform.health.mirror_off') }}</p></div>

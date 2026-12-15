@@ -9,7 +9,7 @@
     <x-slot:title>{{ __('platform.title') }} — {{ __('platform.dashboard') }}</x-slot:title>
     @include('platform._nav')
 
-    <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-platform-dash-kpis>
+    <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-platform-dash-kpis data-figures>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.dash.billed') }}</p><p class="text-2xl font-bold"><x-ui.amount :value="$monthBilled" /></p></div>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.dash.paid') }}</p><p class="text-2xl font-bold text-(--color-success)"><x-ui.amount :value="$monthPaid" /></p></div>
         <div class="{{ $card }}"><p class="text-xs text-(--color-ink-muted)">{{ __('platform.dash.due') }}</p><p class="text-2xl font-bold"><x-ui.amount :value="$due" /></p></div>
