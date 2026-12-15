@@ -60,7 +60,20 @@
         </div>
 
         <div class="{{ $card }} overflow-hidden">
-            <form id="catalog-pick" method="GET" action="{{ route('inventory.product.catalog.preview') }}">
+            <form id="catalog-pick" method="GET" action="{{ route('inventory.product.catalog.preview') }}" data-catalog-pick data-picked-text="{{ __('inventory::catalog.picked_n') }}">
+                {{-- ⭐ সব বাছুন — এই ছাঁকনির সবগুলো, তারপর যেটার টিক তুলবেন সেটা বাদ (মালিক, ১৬ ডিসেম্বর ২০২৬) --}}
+                <input type="hidden" name="all" value="0" data-catalog-all-flag>
+                @foreach ($groups as $g)<input type="hidden" name="group[]" value="{{ $g }}">@endforeach
+                @foreach ($categories as $c)<input type="hidden" name="category[]" value="{{ $c }}">@endforeach
+                @foreach ($brands as $b)<input type="hidden" name="brand[]" value="{{ $b }}">@endforeach
+                @if ($q !== '')<input type="hidden" name="q" value="{{ $q }}">@endif
+                @if ($onlyNew)<input type="hidden" name="new" value="1">@endif
+                @if ($models->isNotEmpty())
+                    <div class="flex flex-wrap items-center gap-3 border-b border-(--color-border) px-4 py-2 text-sm">
+                        <label class="flex items-center gap-2 font-medium"><input type="checkbox" data-catalog-select-all data-total="{{ $models->total() }}"> {{ __('inventory::catalog.select_all', ['count' => $models->total()]) }}</label>
+                        <span class="text-(--color-ink-muted)" data-catalog-picked-count aria-live="polite"></span>
+                    </div>
+                @endif
                 <div class="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" data-catalog-grid>
                     @forelse ($models as $m)
                         @php
@@ -96,12 +109,6 @@
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-(--color-border) px-4 py-3">
                 <p class="text-sm text-(--color-ink-muted)">{{ __('inventory::catalog.pick_hint') }}</p>
                 <div class="flex flex-wrap gap-2">
-                    @if ($models->isNotEmpty())
-                        <form method="GET" action="{{ route('inventory.product.catalog.preview') }}" data-catalog-all>
-                            @foreach ($models as $m)<input type="hidden" name="models[]" value="{{ $m->id }}">@endforeach
-                            <x-ui.button tone="secondary" type="submit">{{ __('inventory::catalog.all_on_page', ['count' => $models->count()]) }}</x-ui.button>
-                        </form>
-                    @endif
                     <x-ui.button tone="primary" type="submit" form="catalog-pick">{{ __('inventory::catalog.see_before') }}</x-ui.button>
                 </div>
             </div>

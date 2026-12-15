@@ -38,6 +38,7 @@ import purchaseCounter from './counter/purchase-counter.js'
 import openingCart from './counter/opening-cart.js'
 import { initPenDrive } from './pen-drive-backup.js'
 import { initSubmitOnChange } from './submit-on-change.js'
+import { initCatalogPick } from './catalog-pick.js'
 import priceChange from './counter/price-change.js'
 import siEntry from './sales-intel/entry.js'
 import { registerComponents } from './components/index.js'
@@ -323,3 +324,5 @@ wireCustomerDisplayPush(window, document)
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initPenDrive())
 else initPenDrive()
 initSubmitOnChange()
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => initCatalogPick())
+else initCatalogPick()

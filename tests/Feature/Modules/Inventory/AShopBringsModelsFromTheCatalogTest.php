@@ -89,6 +89,19 @@ final class AShopBringsModelsFromTheCatalogTest extends TestCase
         $this->get(route('inventory.product.catalog.index', ['group' => [0]]))->assertSee('Amazfit Bip Test')->assertSee('Samsung Galaxy A15');
     }
 
+    /** ⭐ "সব বাছুন" এই ছাঁকনির সবগুলো, টিক-তোলাগুলো বাদ (মালিক, ১৬ ডিসেম্বর ২০২৬) */
+    public function test_select_all_takes_the_whole_filter_except_what_was_unticked(): void
+    {
+        $this->get(route('inventory.product.catalog.index'))->assertSee('data-catalog-select-all', false);
+
+        $this->get(route('inventory.product.catalog.preview', ['all' => 1]))->assertOk()
+            ->assertSee('Samsung Galaxy A15')->assertSee('realme C67')->assertDontSee('Galaxy A16');
+        $this->get(route('inventory.product.catalog.preview', ['all' => 1, 'except' => [$this->c67->id]]))->assertOk()
+            ->assertSee('Samsung Galaxy A15')->assertDontSee('realme C67');
+        $this->get(route('inventory.product.catalog.preview', ['all' => 1, 'q' => 'realme']))->assertOk()
+            ->assertSee('realme C67')->assertDontSee('Samsung Galaxy A15');
+    }
+
     public function test_the_shop_sees_published_models_and_a_true_count_before_anything_is_added(): void
     {
         $this->get(route('inventory.product.catalog.index'))->assertOk()

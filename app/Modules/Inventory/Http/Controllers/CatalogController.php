@@ -65,14 +65,8 @@ final class CatalogController extends Controller
         $q = trim((string) ($data['q'] ?? ''));
         $onlyNew = (bool) ($data['new'] ?? false);
 
-        $models = CatalogModel::query()->published()
+        $models = $this->filtered($brands, $groups, $categories, $q, $onlyNew)
             ->with(['brand', 'category', 'versions.colours'])
-            ->when($brands !== [], fn ($w) => $w->whereIn('brand_id', $brands))
-            ->when($groups !== [], fn ($w) => $w->whereHas('category', fn ($c) => $c->whereIn('group_id', $groups)))
-            ->when($categories !== [], fn ($w) => $w->whereIn('category_id', $categories))
-            ->when($q !== '', fn ($w) => $w->where('name', 'like', '%'.addcslashes($q, '%_\\').'%'))
-            ->when($onlyNew, fn ($w) => $w->whereKey($this->copy->newForThisShop()))
-            ->orderBy('brand_id')->orderBy('name')
             ->paginate(PerPage::of())->withQueryString();
 
         $here = [];
@@ -145,8 +139,43 @@ final class CatalogController extends Controller
     /** @return list<int> */
     private function ids(Request $request): array
     {
+        /*
+         * ⭐ "সব বাছুন" — এই ছাঁকনির সব মডেল, যেগুলোর টিক তোলা হয়েছে সেগুলো বাদ (মালিক, ১৬ ডিসেম্বর ২০২৬:
+         *   "ওয়াল সিলেক্ট করার পরে 2-1টা জিনিস বাদ দিতে হবে")। ছাঁকনি আসে বাছাইয়ের ফর্মের লুকানো ঘর থেকে।
+         */
+        if ($request->boolean('all')) {
+            $f = $request->validate([
+                'brand' => ['nullable', 'array', 'max:60'], 'brand.*' => ['integer'],
+                'group' => ['nullable', 'array', 'max:20'], 'group.*' => ['integer'],
+                'category' => ['nullable', 'array', 'max:60'], 'category.*' => ['integer'],
+                'q' => ['nullable', 'string', 'max:80'], 'new' => ['nullable', 'boolean'],
+                'except' => ['nullable', 'array', 'max:'.CatalogCopy::MAX_MODELS], 'except.*' => ['integer'],
+            ]);
+            $ints = fn (string $k) => array_values(array_filter(array_map('intval', $f[$k] ?? [])));
+
+            return $this->filtered($ints('brand'), $ints('group'), $ints('category'), trim((string) ($f['q'] ?? '')), (bool) ($f['new'] ?? false))
+                ->whereKeyNot($ints('except'))->limit(CatalogCopy::MAX_MODELS + 1)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        }
+
         $data = $request->validate(['models' => ['required', 'array', 'max:'.CatalogCopy::MAX_MODELS], 'models.*' => ['integer']]);
 
         return array_values(array_unique(array_map('intval', $data['models'])));
+    }
+
+    /**
+     * @param  list<int>  $brands
+     * @param  list<int>  $groups
+     * @param  list<int>  $categories
+     * @return \Illuminate\Database\Eloquent\Builder<CatalogModel>
+     */
+    private function filtered(array $brands, array $groups, array $categories, string $q, bool $onlyNew): \Illuminate\Database\Eloquent\Builder
+    {
+        return CatalogModel::query()->published()
+            ->when($brands !== [], fn ($w) => $w->whereIn('brand_id', $brands))
+            ->when($groups !== [], fn ($w) => $w->whereHas('category', fn ($c) => $c->whereIn('group_id', $groups)))
+            ->when($categories !== [], fn ($w) => $w->whereIn('category_id', $categories))
+            ->when($q !== '', fn ($w) => $w->where('name', 'like', '%'.addcslashes($q, '%_\\').'%'))
+            ->when($onlyNew, fn ($w) => $w->whereKey($this->copy->newForThisShop()))
+            ->orderBy('brand_id')->orderBy('name');
     }
 }
