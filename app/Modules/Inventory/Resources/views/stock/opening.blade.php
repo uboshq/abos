@@ -68,10 +68,6 @@
                           :sort="['recent' => __('inventory::sort.recent'), 'oldest' => __('inventory::sort.oldest'), 'name' => __('inventory::sort.name')]"
                           :quiet="['rows']" :facets="$facetPanel">
                 <x-slot:start><h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('inventory::menu.opening') }}</h1></x-slot:start>
-                <x-slot:end>
-                    <a href="{{ route('inventory.stock.opening.principal') }}" class="text-sm whitespace-nowrap text-(--color-brand-600) hover:underline" data-opening-principal-link>{{ __('inventory::message.opening_principal_link') }}</a>
-                    <a href="{{ route('system_admin.import.index') }}" class="text-sm whitespace-nowrap text-(--color-brand-600) hover:underline" data-opening-import>{{ __('inventory::message.opening_cart_import') }}</a>
-                </x-slot:end>
             </x-ui.toolbar>
         </form>
     </div>
@@ -141,7 +137,12 @@
             ]))->all();
         @endphp
         <section data-boxed data-opening-cart class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            <h2 class="mb-1 font-semibold">{{ __('inventory::message.opening_cart_title') }}</h2>
+            <div class="mb-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                <h2 class="font-semibold">{{ __('inventory::message.opening_cart_title') }}</h2>
+                <span class="ms-auto"></span>
+                <a href="{{ route('inventory.stock.opening.principal') }}" class="text-sm whitespace-nowrap text-(--color-brand-600) hover:underline" data-opening-principal-link>{{ __('inventory::message.opening_principal_link') }}</a>
+                <a href="{{ route('system_admin.import.index') }}" class="text-sm whitespace-nowrap text-(--color-brand-600) hover:underline" data-opening-import>{{ __('inventory::message.opening_cart_import') }}</a>
+            </div>
 
             @if ($bad !== [])
                 <p role="alert" class="mb-3 text-sm font-medium text-(--color-badge-danger-ink)">{{ __('inventory::message.opening_cart_row_error') }}</p>
