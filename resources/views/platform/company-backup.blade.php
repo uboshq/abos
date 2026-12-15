@@ -2,7 +2,7 @@
      কত দিন রাখা, পেনড্রাইভে প্রতিদিন; কেবল এই কোম্পানির সারি ([[CompanyBackups]]) --}}
 @php
     $card = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4';
-    $mini = 'mt-1 h-8 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-right text-sm tabular-nums';
+    $mini = 'mt-1 h-(--spacing-field-compact) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-right text-sm tabular-nums';
     $mb = fn ($b) => number_format($b / 1048576, 2).' MB';
 @endphp
 <x-layouts.app :menu="$menu">
@@ -21,8 +21,8 @@
         <section class="{{ $card }}" data-cbk-plan>
             <h2 class="mb-2 font-semibold">{{ __('platform.cbk.plan') }}</h2>
             <form method="POST" action="{{ route('platform.cbk.plan') }}" class="flex flex-wrap items-end gap-4">@csrf
-                <label class="inline-flex h-8 items-center gap-2 text-sm"><input type="hidden" name="hourly" value="0"><input type="checkbox" name="hourly" value="1" @checked($plan['hourly'])> {{ __('system_admin::settings.backup_hourly') }}</label>
-                <label class="inline-flex h-8 items-center gap-2 text-sm"><input type="hidden" name="daily" value="0"><input type="checkbox" name="daily" value="1" @checked($plan['daily'])> {{ __('system_admin::settings.backup_daily') }}</label>
+                <label class="inline-flex h-(--spacing-field-compact) items-center gap-2 text-sm"><input type="hidden" name="hourly" value="0"><input type="checkbox" name="hourly" value="1" @checked($plan['hourly'])> {{ __('system_admin::settings.backup_hourly') }}</label>
+                <label class="inline-flex h-(--spacing-field-compact) items-center gap-2 text-sm"><input type="hidden" name="daily" value="0"><input type="checkbox" name="daily" value="1" @checked($plan['daily'])> {{ __('system_admin::settings.backup_daily') }}</label>
                 <label class="w-36 text-xs">{{ __('system_admin::settings.backup_keep_hours') }}<input name="keep_hours" type="number" min="1" max="168" value="{{ $plan['keep_hours'] }}" class="{{ $mini }}"></label>
                 <label class="w-36 text-xs">{{ __('system_admin::settings.backup_keep_days') }}<input name="keep_days" type="number" min="1" max="365" value="{{ $plan['keep_days'] }}" class="{{ $mini }}"></label>
                 <x-ui.button type="submit" tone="secondary">{{ __('platform.save') }}</x-ui.button>

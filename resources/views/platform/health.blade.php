@@ -36,7 +36,7 @@
             <table class="ui-grid w-full"><thead><tr><th class="{{ $th }}">{{ __('platform.activity.when') }}</th><th class="{{ $th }}">{{ __('platform.bill.status') }}</th><th class="{{ $th }} text-right">{{ __('platform.health.size') }}</th></tr></thead><tbody>
                 @foreach ($runs as $r)<tr><td class="{{ $td }}">{{ $r->started_at ? \Illuminate\Support\Carbon::parse($r->started_at)->translatedFormat('j M, g:i A') : '—' }}</td><td @class([$td, 'text-(--color-danger)' => ! in_array($r->status, ['success', 'running'], true)])>{{ $r->status }}@if ($r->error)<span class="block text-xs">{{ \Illuminate\Support\Str::limit((string) $r->error, 80) }}</span>@endif</td><td class="{{ $td }} text-right tabular-nums">{{ $r->bytes ? number_format($r->bytes / 1048576, 1).' MB' : '—' }}</td></tr>@endforeach
             </tbody></table>
-            <div class="mt-2"><x-ui.pager :rows="$runs" /></div>@endif
+            <div class="mt-2"><x-ui.pager :rows="$runs" /></div><x-ui.list-totals :rows="$runs" />@endif
         </section>
         <section class="{{ $card }}">
             <h2 class="mb-2 font-semibold">{{ __('platform.health.recent_failed') }}</h2>

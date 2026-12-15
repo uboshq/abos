@@ -46,13 +46,13 @@ final class PlatformPlanController extends PlatformController
             'max_branches' => ['required', 'integer', 'min:1', 'max:10000'],
             'storage_mb' => ['required', 'integer', 'min:100', 'max:10000000'],
             'trial_days' => ['required', 'integer', 'min:0', 'max:90'],
-            // ⭐ প্ল্যানের পূর্ণ ঘর (১৫ ডিসেম্বর ২০২৬)
+            // ⭐ প্ল্যানের পূর্ণ ঘর (১৫ ডিসেম্বর ২০২৬) — না পাঠালে আগের মান থাকে (পুরনো ফর্ম/শুধু দাম বদল)
             'yearly_price' => ['nullable', 'decimal:0,2', 'min:0', 'max:99999999'],
-            'setup_fee' => ['required', 'decimal:0,2', 'min:0', 'max:9999999'],
-            'extra_user_price' => ['required', 'decimal:0,2', 'min:0', 'max:999999'],
-            'extra_branch_price' => ['required', 'decimal:0,2', 'min:0', 'max:999999'],
-            'vat_percent' => ['required', 'decimal:0,2', 'min:0', 'max:100'],
-            'is_active' => ['required', 'boolean'],
+            'setup_fee' => ['sometimes', 'required', 'decimal:0,2', 'min:0', 'max:9999999'],
+            'extra_user_price' => ['sometimes', 'required', 'decimal:0,2', 'min:0', 'max:999999'],
+            'extra_branch_price' => ['sometimes', 'required', 'decimal:0,2', 'min:0', 'max:999999'],
+            'vat_percent' => ['sometimes', 'required', 'decimal:0,2', 'min:0', 'max:100'],
+            'is_active' => ['sometimes', 'required', 'boolean'],
             'description_bn' => ['nullable', 'string', 'max:500'],
         ]);
 

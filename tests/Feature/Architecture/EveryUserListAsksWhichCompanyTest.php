@@ -94,6 +94,10 @@ class EveryUserListAsksWhichCompanyTest extends TestCase
      * @var array<string, string>
      */
     private const EXEMPT = [
+        'app/Http/Controllers/Platform/PlatformActivityController.php' => 'প্ল্যাটফর্মের কাজের খাতা — সব কোম্পানি জুড়ে, কেবল প্ল্যাটফর্ম কর্মী (authorizePlatform)',
+        'app/Http/Controllers/Platform/PlatformStaffController.php' => 'প্ল্যাটফর্মের কর্মীদের তালিকা — platform_role ধরে, কোনো কোম্পানির নয় (authorizePlatform)',
+        'app/Http/Controllers/Platform/PlatformTicketController.php' => 'টিকিট দেওয়ার জন্য প্ল্যাটফর্মের কর্মী — platform_role ধরে, কোনো কোম্পানির নয় (authorizePlatform)',
+        'app/Http/Controllers/Platform/ScimController.php' => 'SCIM — চাবির কোম্পানির সদস্য ধরেই চলে (members($companyId): company_user join); চাবি থেকেই কোম্পানি, CompanyContext নয়',
         'app/Http/Controllers/Auth/LoginController.php' => 'লগইনের মুহূর্তে কোনো কোম্পানি বাছাই হয়নি — ছাঁকনির প্রসঙ্গই নেই',
 
         'app/Http/Controllers/Auth/WebHandoffController.php' => 'অ্যাপের ভিতরের ওয়েবের চাবি খরচ — লগইনের আগের মুহূর্ত, কোনো কোম্পানির প্রসঙ্গ নেই; '

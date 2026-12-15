@@ -88,6 +88,10 @@ class EveryRawQueryNamesItsCompanyTest extends TestCase
      * @var array<string, string>
      */
     private const DECLARED = [
+        'app/Core/Platform/TwoPerson.php' => 'প্ল্যাটফর্মের দুই-জনের অনুমোদনের সারি — প্ল্যাটফর্ম-জুড়ে (কোনো কোম্পানির পর্দা নয়); কেবল প্ল্যাটফর্ম কর্মী authorizePlatform-এর পিছনে পড়েন/লেখেন',
+        'app/Http/Controllers/Platform/PlatformControlsController.php' => 'প্ল্যাটফর্ম কর্মী যেকোনো কোম্পানি সামলান — ছাঁকনি রুটের {company} (company_id = $company->id), CompanyContext নয়; বৈশিষ্ট্যের মোট সংখ্যা প্ল্যাটফর্ম-জুড়েই চাওয়া',
+        'app/Http/Controllers/Platform/PlatformLegalController.php' => 'প্ল্যাটফর্মের আইনি কাগজ আর কতজন মেনেছে তার মোট — প্ল্যাটফর্ম-জুড়ে, কেবল প্ল্যাটফর্ম কর্মী দেখেন',
+        'app/Jobs/SendCompanyWebhook.php' => 'হুক পাঠানোর খাতা — সারিটা webhook id ধরে, আর হুকটা কোম্পানির নিজের (CompanyWebhook-এ company_id); কাজটা কোম্পানির ঘটনা থেকেই আসে',
         // ⭐ মজুদের বোর্ডের সরবরাহকারী সারি (মালিকের চূড়ান্ত নমুনা, ১০ নভেম্বর ২০২৬) — চারটা কোয়েরিই লাইনের টেবিলে
         'app/Modules/Purchase/Services/PurchaseStockSupply.php' => 'আদেশ, গ্রহণ আর বিলের লাইন-টেবিলে company_id নেই; প্রতিটা কোয়েরি মাথার আইডিতে বাঁধা '
             .'(PurchaseOrder/PurchaseReceipt-এর কোম্পানি-স্কোপের Eloquent থেকে তোলা, বা সেই আদেশের id), তাই অন্য কোম্পানির সারি ঢোকে না',

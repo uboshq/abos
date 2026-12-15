@@ -16,7 +16,7 @@
             ['key' => 'months', 'label' => __('platform.coupon.months'), 'numeric' => true, 'width' => '7rem', 'render' => fn ($c) => $c->months],
             ['key' => 'uses', 'label' => __('platform.coupon.uses'), 'numeric' => true, 'width' => '8rem', 'render' => fn ($c) => $c->used.' / '.($c->max_uses ?? '∞')],
             ['key' => 'expires', 'label' => __('platform.coupon.expires'), 'width' => '9rem', 'render' => fn ($c) => $c->expires_on?->translatedFormat('j M Y') ?? '—'],
-            ['key' => 'state', 'label' => __('platform.coupon.state'), 'width' => '7rem', 'render' => fn ($c) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$t">{{ $l }}</x-ui.badge>', ['t' => $c->usable() ? 'success' : 'draft', 'l' => $c->is_active ? __('platform.coupon.start') : __('platform.coupon.stop')]))],
+            ['key' => 'state', 'label' => __('platform.coupon.state'), 'width' => '7rem', 'render' => fn ($c) => new \Illuminate\Support\HtmlString(view('platform.cells.coupons-1', ['t' => $c->usable() ? 'success' : 'draft', 'l' => $c->is_active ? __('platform.coupon.start') : __('platform.coupon.stop')])->render())],
         ];
         $canPlans = auth()->user()->can('platform.plans');
     @endphp
@@ -30,7 +30,7 @@
                     <label class="text-sm">{{ __('platform.coupon.months') }}<input name="months" type="number" min="1" max="36" required value="1" class="{{ $field }}"></label>
                     <label class="text-sm">{{ __('platform.coupon.max_uses') }}<input name="max_uses" type="number" min="1" class="{{ $field }}"></label>
                 
-                <label class="block text-sm">{{ __('platform.coupon.expires') }}<input type="date" name="expires_on" class="{{ $field }}"></label>
+                <label class="block text-sm">{{ __('platform.coupon.expires') }}<x-ui.date name="expires_on" /></label>
                 <label class="block text-sm">{{ __('platform.coupon.note_label') }}<input name="note" maxlength="191" class="{{ $field }}"></label>
                 <x-ui.button type="submit">{{ __('platform.coupon.create') }}</x-ui.button>
             </form>

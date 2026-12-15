@@ -27,6 +27,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class PlatformViewGrant extends Model
 {
+    use \App\Core\Concerns\IsAudited;
+
     protected $fillable = ['company_id', 'asked_by', 'reason', 'hours', 'status', 'decided_by', 'decided_at', 'expires_at', 'started_at', 'ended_at'];
 
     protected function casts(): array

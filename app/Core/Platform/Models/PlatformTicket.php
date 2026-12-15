@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** ⭐ সাপোর্ট টিকিট — কোম্পানি লেখে, প্ল্যাটফর্ম উত্তর দেয়; প্রথম উত্তরের সময় ধরে রাখা (SLA) */
 final class PlatformTicket extends Model
 {
+    use \App\Core\Concerns\IsAudited;
+
     public const CATEGORIES = ['question', 'problem', 'billing', 'request'];
 
     public const PRIORITIES = ['low', 'normal', 'high', 'urgent'];

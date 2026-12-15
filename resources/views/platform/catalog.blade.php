@@ -35,8 +35,7 @@
             }],
             ['key' => 'mrp', 'label' => __('platform.catalog_col_mrp'), 'numeric' => true,
                 'render' => fn ($m) => ($mrps = $m->versions->pluck('mrp')->filter())->isNotEmpty() ? \App\Core\Support\Money::format((string) $mrps->min()) : '—'],
-            ['key' => 'state', 'label' => __('platform.catalog_col_state'), 'width' => '8rem', 'render' => fn ($m) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render(
-                '<x-ui.badge :tone="$t">{{ $l }}</x-ui.badge>', ['t' => $m->status === 'published' ? 'success' : 'info', 'l' => $m->status === 'published' ? __('platform.catalog_published') : __('platform.catalog_draft')]))],
+            ['key' => 'state', 'label' => __('platform.catalog_col_state'), 'width' => '8rem', 'render' => fn ($m) => new \Illuminate\Support\HtmlString(view('platform.cells.catalog-1', ['t' => $m->status === 'published' ? 'success' : 'info', 'l' => $m->status === 'published' ? __('platform.catalog_published') : __('platform.catalog_draft')])->render())],
             ['key' => 'shops', 'label' => __('platform.catalog_col_shops'), 'numeric' => true, 'width' => '6rem', 'render' => fn ($m) => (int) ($shops[$m->id] ?? 0)],
         ];
     @endphp

@@ -25,7 +25,7 @@
                     <label class="block text-sm">{{ __('platform.legal.kind') }}<select name="kind" class="{{ $field }}">@foreach ($kinds as $k)<option value="{{ $k }}">{{ __('platform.legal.kinds.'.$k) }}</option>@endforeach</select></label>
                     <label class="block text-sm">{{ __('platform.legal.version') }}<input name="version" required maxlength="24" placeholder="1.0" class="{{ $field }}"></label>
                     <label class="block text-sm">{{ __('platform.legal.doc_title') }}<input name="title" required maxlength="191" class="{{ $field }}"></label>
-                    <label class="block text-sm">{{ __('platform.legal.effective_on') }}<input type="date" name="effective_on" required value="{{ today()->toDateString() }}" class="{{ $field }}"></label>
+                    <label class="block text-sm">{{ __('platform.legal.effective_on') }}<x-ui.date name="effective_on" :value="today()->toDateString()" :required="true" /></label>
                     <label class="block text-sm sm:col-span-2 xl:col-span-4">{{ __('platform.legal.body') }}<textarea name="body" required rows="5" class="mt-1 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) p-2"></textarea></label>
                     <x-ui.button type="submit">{{ __('platform.legal.add') }}</x-ui.button>
                 </form>

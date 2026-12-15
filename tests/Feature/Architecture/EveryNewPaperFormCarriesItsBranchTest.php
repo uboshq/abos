@@ -33,6 +33,10 @@ final class EveryNewPaperFormCarriesItsBranchTest extends TestCase
      * এই তালিকায় নেই। ⚠️ নতুন প্যারামিটারহীন POST এলে এখানে বা CREATE_DOORS-এ বসাতেই হবে, নইলে দাবি লাল।
      */
     private const EXCLUDED = [
+        'platform.billing.run' => 'the platform writes this month\'s subscription bills (platform_invoices) for every company; platform-wide, not a company paper, no company branch (owner, 15 Dec 2026)',
+        'platform.cbk.plan' => 'the super admin sets when the company\'s own backup runs (settings rows); no paper, no money, no branch (owner, 16 Dec 2026)',
+        'platform.cbk.run' => 'the super admin takes a backup zip of the company now; reads only, no paper, no money, no branch (owner, 16 Dec 2026)',
+        'platform.view_as.stop' => 'platform staff stop looking at a company as its user; session only, no paper, no money',
         'platform.staff.roles.save' => 'the Platform Admin names a platform staff role and ticks its abilities; platform-wide, no company paper, no money, no branch (owner, 14 Dec 2026)',
         'sales.pos.card_charge.start' => 'tells the card machine the amount: one CardCharge row (sent → approved/declined), behind can:sales.pos and throttle 30/min; no paper and no money until the counter sale claims it inside checkout, which is the guarded door (claimed: TheCardMachineIsToldTheAmountTest)',
         'mail.accounts.add' => 'adds a mailbox (company or approved personal); no paper, no money, no branch — mail is per person and company',

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'backup' => 'Backup',
     'general' => 'General',
     'entry' => 'Entry rules',
     'print' => 'Printing',

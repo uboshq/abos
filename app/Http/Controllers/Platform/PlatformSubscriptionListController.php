@@ -57,6 +57,14 @@ final class PlatformSubscriptionListController extends PlatformController
             $mrr = bcadd($mrr, (string) $own, 2);
         }
 
-        return $this->page('subscriptions', compact('companies', 'filters', 'lastBill', 'due', 'discounts', 'mrr'));
+        // ⭐ ছাঁকনির সব কোম্পানির মোট — মাসিক দাম আর বাকি ([[AMoneyListEndsInATotalTest]])
+        $all = (clone $q)->reorder()->with('platformPlan')->get(['id', 'monthly_price', 'platform_plan_id']);
+        $grand = [
+            'price' => $all->reduce(fn (string $sum, $c) => bcadd($sum, (string) ($c->monthly_price ?? $c->platformPlan?->monthly_price ?? '0'), 2), '0'),
+            'due' => (string) (PlatformInvoice::query()->whereIn('company_id', $all->pluck('id'))->whereIn('status', [PlatformInvoice::OPEN, PlatformInvoice::PARTLY])
+                ->selectRaw('COALESCE(SUM(total - paid),0) as d')->value('d') ?? '0'),
+        ];
+
+        return $this->page('subscriptions', compact('companies', 'filters', 'lastBill', 'due', 'discounts', 'mrr', 'grand'));
     }
 }

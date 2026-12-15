@@ -37,8 +37,8 @@
                 $late = $i->overdue();
                 $tone = match (true) { $i->status === 'void' => 'draft', $i->status === 'paid' => 'success', $late => 'danger', default => 'pending' };
 
-                return new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$t">{{ $l }}</x-ui.badge>',
-                    ['t' => $tone, 'l' => $late ? __('platform.bill.status_overdue') : __('platform.bill.status_'.$i->status)]));
+                return new \Illuminate\Support\HtmlString(view('platform.cells.billing-1',
+                    ['t' => $tone, 'l' => $late ? __('platform.bill.status_overdue') : __('platform.bill.status_'.$i->status)])->render());
             }],
         ];
     @endphp
@@ -53,7 +53,7 @@
                     @endcan
                 </x-ui.toolbar>
             </form>
-            <x-ui.table :rows="$invoices" :columns="$billColumns" :empty="__('platform.bill.none')"
+            <x-ui.table :rows="$invoices" :columns="$billColumns" :grand="$grand" :empty="__('platform.bill.none')"
                         :row-menu="fn ($i) => view('platform._row-post', ['items' => [
                             [__('platform.row.open'), route('platform.billing.show', $i), 'eye', 'get'],
                             [__('platform.row.print'), route('platform.billing.print', $i), 'download', 'get'],
@@ -63,7 +63,7 @@
         </div>
         </x-ui.filter-layout>
         <div class="mt-3"><x-ui.pager :rows="$invoices" /></div>
-        <x-ui.list-totals :rows="$invoices" :columns="$billColumns" />
+        <x-ui.list-totals :rows="$invoices" :columns="$billColumns" :grand="$grand" />
     </section>
     @include('platform._audit', ['actions' => ['invoice', 'payment', 'invoice_void', 'dunning']])
 </x-layouts.app>

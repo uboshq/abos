@@ -48,6 +48,7 @@ class EveryChangeableRowRemembersWhoChangedItTest extends TestCase
      * @var array<string, string>
      */
     private const EXEMPT = [
+        'App\Core\Platform\Models\PlatformRow' => 'কেবল পড়ার ছাঁচ — যেকোনো প্ল্যাটফর্ম টেবিল পড়তে (`PlatformRow::of()`); কখনো সারি লেখে না (guarded *)',
         // ⓘ মেইল (২৬ নভেম্বর ২০২৬) — দুই জায়গায়: এখানে আর `app/Modules/Mail/module.php`-এর `audit_exempt`-এ
         'App\Modules\Mail\Models\MailLink' => 'মেইলকে গ্রাহকের পাতায় রাখার সারি — সারিটাই খাতা (কে, কবে, কোন মেইল); টাকা নেই, অবস্থা নেই',
         'App\Modules\Mail\Models\MailSend' => 'পাঠানো মেইলের খাতা — সারিটা নিজেই রেকর্ড, কখনো বদলায় না; প্রতিটা পাঠানো মেইলবক্সের অডিটেও এক লাইন',

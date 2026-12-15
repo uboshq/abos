@@ -32,9 +32,18 @@ final class PlatformStaffController extends PlatformController
             ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']],
         );
 
+        $staff = $query->paginate(PerPage::of())->withQueryString();
+        $ids = $staff->pluck('id');
+
         return $this->page('staff', [
             'filters' => $filters,
-            'staff' => $query->paginate(PerPage::of())->withQueryString(),
+            'staff' => $staff,
+            // ⭐ কর্মীর শেষ লগইন, IP, যন্ত্র, শেষ ৩০ দিনের ব্যর্থ চেষ্টা (পরিকল্পনা ধাপ B) — যন্ত্রের লেখা এখানেই, পর্দা কেবল দেখায়
+            'lastOk' => \App\Models\LoginAttempt::query()->whereIn('user_id', $ids)->where('succeeded', true)->latest('id')
+                ->get(['id', 'user_id', 'ip_address', 'user_agent', 'created_at'])->unique('user_id')
+                ->mapWithKeys(fn ($a) => [$a->user_id => (object) ['ip_address' => $a->ip_address, 'device' => $a->user_agent, 'created_at' => $a->created_at]]),
+            'fails' => \App\Models\LoginAttempt::query()->whereIn('user_id', $ids)->where('succeeded', false)->where('created_at', '>=', now()->subDays(30))
+                ->selectRaw('user_id, count(*) as n')->groupBy('user_id')->pluck('n', 'user_id'),
             // ⓘ ছকের কলাম: অ্যাডমিন, তৈরি চারটা, তারপর অ্যাডমিনের বানানো — প্রতিটার কাজ এক জায়গা থেকে ([[PlatformRole::abilitiesOf]])
             'columns' => array_merge([PlatformRole::ADMIN => PlatformRole::label(PlatformRole::ADMIN)], PlatformRole::assignable()),
             'assignable' => PlatformRole::assignable(),

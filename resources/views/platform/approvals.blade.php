@@ -17,13 +17,7 @@
             ['key' => 'asked', 'label' => __('platform.two.asked'), 'width' => '11rem', 'render' => fn ($r) => $r->asker.' · '.\Illuminate\Support\Carbon::parse($r->created_at)->translatedFormat('j M, g:i A')],
             ['key' => 'reason', 'label' => __('platform.reason'), 'wrap' => true, 'render' => fn ($r) => $r->reason],
             ['key' => 'status', 'label' => __('platform.bill.status'), 'width' => '22rem', 'wrap' => true, 'render' => fn ($r) => $r->status === 'waiting'
-                ? ($canLife ? new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render(<<<'B'
-                    <form method="POST" action="{{ route('platform.approvals.decide', $r->id) }}" class="flex flex-wrap items-center gap-1">@csrf
-                        <input name="note" required minlength="3" maxlength="500" placeholder="{{ __('platform.two.note') }}" aria-label="{{ __('platform.two.note') }}" class="h-8 min-w-0 flex-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
-                        <x-ui.button tone="success" type="submit" name="approve" value="1">{{ __('platform.two.approve') }}</x-ui.button>
-                        <x-ui.button tone="danger" type="submit" name="approve" value="0">{{ __('platform.two.refuse') }}</x-ui.button>
-                    </form>
-                    B, ['r' => $r])) : __('platform.two.statuses.waiting'))
+                ? ($canLife ? new \Illuminate\Support\HtmlString(view('platform.cells.approvals-1', ['r' => $r])->render()) : __('platform.two.statuses.waiting'))
                 : new \Illuminate\Support\HtmlString(e(__('platform.two.statuses.'.$r->status).' — '.$r->decider).'<span class="block text-xs text-(--color-ink-muted)">'.e($r->decision_note).'</span>')],
         ];
     @endphp

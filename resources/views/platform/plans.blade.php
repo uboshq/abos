@@ -30,8 +30,7 @@
             $planColumns[] = ['key' => $name, 'label' => $label, 'numeric' => true, 'width' => '7rem',
                 'render' => fn ($p) => $mode === 'decimal' ? $money($p->getAttribute($name)) : ($p->getAttribute($name) ?? '—')];
         }
-        $planColumns[] = ['key' => 'active', 'label' => __('platform.plan_active'), 'width' => '6rem', 'render' => fn ($p) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render(
-            '<x-ui.badge :tone="$t">{{ $l }}</x-ui.badge>', ['t' => $p->is_active ? 'success' : 'draft', 'l' => $p->is_active ? __('platform.plan_active') : __('platform.plan_hidden')]))];
+        $planColumns[] = ['key' => 'active', 'label' => __('platform.plan_active'), 'width' => '6rem', 'render' => fn ($p) => new \Illuminate\Support\HtmlString(view('platform.cells.plans-1', ['t' => $p->is_active ? 'success' : 'draft', 'l' => $p->is_active ? __('platform.plan_active') : __('platform.plan_hidden')])->render())];
         $mini = 'mt-1 h-8 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-right text-sm tabular-nums';
     @endphp
 
@@ -84,6 +83,7 @@
         </div>
         </x-ui.filter-layout>
         <div class="mt-3"><x-ui.pager :rows="$plans" /></div>
+        <x-ui.list-totals :rows="$plans" :columns="$planColumns" />
     </section>
 
     {{-- ⭐ প্ল্যানের সুবিধা — কোন মডিউল কোন প্ল্যানে (১৫ ডিসেম্বর ২০২৬); সব টিক = সব মডিউল --}}

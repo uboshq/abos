@@ -1,7 +1,7 @@
 {{-- ⭐ প্ল্যাটফর্ম › রেডিমেড ক্যাটালগ › দল, শ্রেণি, ব্র্যান্ড (মালিক, ১৬ ডিসেম্বর ২০২৬) — এক লাইনের বার: নাম · ট্যাব · খোঁজা · "+ নতুন";
      সারির ⋮ → সম্পাদনা, একই পাতার ছোট প্যানেলে --}}
 @php
-    $field = 'mt-1 h-8 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm';
+    $field = 'mt-1 h-(--spacing-field-compact) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm';
     $canEdit = auth()->user()->can('platform.catalog');
     $tabs = ['categories' => __('platform.cs.categories'), 'brands' => __('platform.cs.brands'), 'groups' => __('platform.cs.groups')];
     $newLabel = ['categories' => __('platform.cs.new_category'), 'brands' => __('platform.cs.new_brand'), 'groups' => __('platform.cs.new_group')][$tab];
@@ -16,24 +16,24 @@
     {{-- ── নতুন/সম্পাদনার প্যানেল ── --}}
     @if ($canEdit)
         @php
-            $catForm = fn ($c) => '<form method="POST" action="'.e(route('platform.catalog.category.save', $c?->id)).'" class="flex flex-wrap items-end gap-3">'.csrf_field()
+            $catForm = fn ($c) => '<form method="POST" action="'.e(route('platform.catalog.category.save', $c?->id)).'" class="flex flex-wrap items-end gap-3">'.\Illuminate\Support\Facades\Blade::render('@csrf')
                 .'<label class="w-48 text-xs">'.e(__('platform.cs.name_en')).'<input name="name_en" required maxlength="80" value="'.e($c?->name_en).'" class="'.$field.'"></label>'
                 .'<label class="w-48 text-xs">'.e(__('platform.cs.name_bn')).'<input name="name_bn" maxlength="80" value="'.e($c?->name_bn).'" class="'.$field.'"></label>'
                 .'<label class="w-44 text-xs">'.e(__('platform.cs.group')).'<select name="group_id" required class="'.$field.'">'.$groupSelect($c?->group_id).'</select></label>'
                 .'<label class="w-48 text-xs">'.e(__('platform.cs.parent')).'<select name="parent_id" class="'.$field.'"><option value="">'.e(__('platform.cs.no_parent')).'</option>'
                 .collect($parents)->reject(fn ($p) => $p->id === $c?->id)->map(fn ($p) => '<option value="'.$p->id.'"'.($c?->parent_id === $p->id ? ' selected' : '').'>'.e($p->name()).'</option>')->implode('').'</select></label>'
                 .'<label class="w-20 text-xs">'.e(__('platform.cs.sort')).'<input name="sort" type="number" min="0" max="999" value="'.e($c?->sort ?? 0).'" class="'.$field.' text-right"></label>'
-                .'<button type="submit" class="h-8 rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white">'.e(__('platform.save')).'</button></form>';
-            $brandForm = fn ($b) => '<form method="POST" action="'.e(route('platform.catalog.brand.save', $b?->id)).'" class="flex flex-wrap items-end gap-3">'.csrf_field()
+                .'<button type="submit" class="h-(--spacing-field-compact) rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white">'.e(__('platform.save')).'</button></form>';
+            $brandForm = fn ($b) => '<form method="POST" action="'.e(route('platform.catalog.brand.save', $b?->id)).'" class="flex flex-wrap items-end gap-3">'.\Illuminate\Support\Facades\Blade::render('@csrf')
                 .'<label class="w-56 text-xs">'.e(__('platform.cs.brand_name')).'<input name="name" required maxlength="80" value="'.e($b?->name).'" class="'.$field.'"></label>'
                 .'<label class="w-20 text-xs">'.e(__('platform.cs.sort')).'<input name="sort" type="number" min="0" max="999" value="'.e($b?->sort ?? 0).'" class="'.$field.' text-right"></label>'
-                .'<button type="submit" class="h-8 rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white">'.e(__('platform.save')).'</button></form>';
-            $groupForm = fn ($g) => '<form method="POST" action="'.e(route('platform.catalog.group.save', $g?->id)).'" class="flex flex-wrap items-end gap-3">'.csrf_field()
+                .'<button type="submit" class="h-(--spacing-field-compact) rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white">'.e(__('platform.save')).'</button></form>';
+            $groupForm = fn ($g) => '<form method="POST" action="'.e(route('platform.catalog.group.save', $g?->id)).'" class="flex flex-wrap items-end gap-3">'.\Illuminate\Support\Facades\Blade::render('@csrf')
                 .'<label class="w-32 text-xs">'.e(__('platform.cs.key')).'<input name="key" required maxlength="32" pattern="[A-Za-z0-9_\-]+" value="'.e($g?->key).'" class="'.$field.' font-mono"></label>'
                 .'<label class="w-48 text-xs">'.e(__('platform.cs.name_en')).'<input name="name_en" required maxlength="80" value="'.e($g?->name_en).'" class="'.$field.'"></label>'
                 .'<label class="w-48 text-xs">'.e(__('platform.cs.name_bn')).'<input name="name_bn" maxlength="80" value="'.e($g?->name_bn).'" class="'.$field.'"></label>'
                 .'<label class="w-20 text-xs">'.e(__('platform.cs.sort')).'<input name="sort" type="number" min="0" max="999" value="'.e($g?->sort ?? 0).'" class="'.$field.' text-right"></label>'
-                .'<button type="submit" class="h-8 rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white">'.e(__('platform.save')).'</button></form>';
+                .'<button type="submit" class="h-(--spacing-field-compact) rounded-(--radius-field) bg-(--color-brand-600) px-4 text-sm font-semibold text-white">'.e(__('platform.save')).'</button></form>';
             $rows = ['categories' => $categories, 'brands' => $brands, 'groups' => $groups][$tab];
             $formOf = ['categories' => $catForm, 'brands' => $brandForm, 'groups' => $groupForm][$tab];
         @endphp
@@ -73,13 +73,13 @@
                 @endforeach
             </nav>
             @if ($tab === 'categories')
-                <select name="group" aria-label="{{ __('platform.cs.group') }}" class="h-9 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
+                <select name="group" aria-label="{{ __('platform.cs.group') }}" class="h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
                     <option value="">{{ __('platform.cs.all_groups') }}</option>
                     @foreach ($groups as $g)<option value="{{ $g->id }}" @selected((string) request('group') === (string) $g->id)>{{ $g->name() }}</option>@endforeach
                 </select>
             @endif
             @if ($tab !== 'groups')
-                <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('core.action.search') }}" aria-label="{{ __('core.action.search') }}" class="h-9 w-56 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 text-sm">
+                <input type="search" name="q" value="{{ request('q') }}" placeholder="{{ __('core.action.search') }}" aria-label="{{ __('core.action.search') }}" class="h-(--spacing-field) w-56 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 text-sm">
             @endif
             <x-ui.button type="submit" tone="secondary" icon="refresh">{{ __('platform.cs.apply') }}</x-ui.button>
             <span class="ms-auto"></span>

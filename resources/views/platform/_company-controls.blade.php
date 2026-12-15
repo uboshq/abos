@@ -57,8 +57,8 @@
                 <form method="POST" action="{{ route('platform.contracts.store', $company) }}" class="mt-2 grid grid-cols-2 gap-2 text-sm">@csrf
                     <select name="sla" aria-label="{{ __('platform.sla.title') }}" class="{{ $mini }}">@foreach (['standard', 'priority', 'enterprise'] as $l)<option value="{{ $l }}">{{ __('platform.sla.levels.'.$l) }}</option>@endforeach</select>
                     <input name="response_hours" type="number" min="1" max="168" required value="24" aria-label="{{ __('platform.sla.response') }}" title="{{ __('platform.sla.response') }}" class="{{ $mini }}">
-                    <input name="starts_on" type="date" required value="{{ today()->toDateString() }}" aria-label="{{ __('platform.discount.starts_on') }}" class="{{ $mini }}">
-                    <input name="ends_on" type="date" aria-label="{{ __('platform.discount.ends_on') }}" class="{{ $mini }}">
+                    <x-ui.date name="starts_on" :value="today()->toDateString()" :required="true" aria-label="{{ __('platform.discount.starts_on') }}" />
+                    <x-ui.date name="ends_on" aria-label="{{ __('platform.discount.ends_on') }}" />
                     <input name="uptime_percent" inputmode="decimal" placeholder="99.5" aria-label="{{ __('platform.sla.uptime') }}" class="{{ $mini }}">
                     <input name="note" maxlength="500" placeholder="{{ __('platform.coupon.note_label') }}" aria-label="{{ __('platform.coupon.note_label') }}" class="{{ $mini }}">
                     <div class="col-span-2"><x-ui.button tone="secondary" type="submit">{{ __('platform.sla.add') }}</x-ui.button></div>

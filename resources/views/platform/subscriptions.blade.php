@@ -15,7 +15,7 @@
             ['key' => 'company', 'label' => __('platform.col_company'),
                 'render' => fn ($c) => new \Illuminate\Support\HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('platform.company.show', $c)).'">'.e($c->name()).'</a>')],
             ['key' => 'status', 'label' => __('platform.col_status'), 'width' => '8rem',
-                'render' => fn ($c) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render('<x-platform-status :status="$s" />', ['s' => (string) $c->platform_status]))],
+                'render' => fn ($c) => new \Illuminate\Support\HtmlString(view('platform.cells.subscriptions-1', ['s' => (string) $c->platform_status])->render())],
             ['key' => 'plan', 'label' => __('platform.col_plan'), 'render' => fn ($c) => $c->platformPlan?->name() ?? '—'],
             ['key' => 'cycle', 'label' => __('platform.edit.billing_cycle'), 'width' => '7rem', 'render' => fn ($c) => __('platform.edit.'.($c->billing_cycle ?: 'monthly'))],
             ['key' => 'price', 'label' => __('platform.subs.price'), 'numeric' => true, 'total' => 'money',
@@ -43,7 +43,7 @@
                     <x-slot:start><h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.subs.title') }}</h1></x-slot:start>
                 </x-ui.toolbar>
             </form>
-            <x-ui.table :rows="$companies" :columns="$subColumns" :empty="__('platform.dash.none')"
+            <x-ui.table :rows="$companies" :columns="$subColumns" :grand="$grand" :empty="__('platform.dash.none')"
                         :row-menu="fn ($c) => view('platform._row-post', ['items' => [
                             [__('platform.row.open'), route('platform.company.show', $c), 'eye', 'get'],
                             auth()->user()->can('platform.plans') ? [__('platform.row.edit'), route('platform.company.edit', $c), 'edit', 'get'] : null,
@@ -53,7 +53,7 @@
         </div>
         </x-ui.filter-layout>
         <div class="mt-3"><x-ui.pager :rows="$companies" /></div>
-        <x-ui.list-totals :rows="$companies" :columns="$subColumns" />
+        <x-ui.list-totals :rows="$companies" :columns="$subColumns" :grand="$grand" />
     </section>
     @include('platform._audit', ['actions' => ['plan', 'price', 'discount', 'discount_revoked']])
 </x-layouts.app>

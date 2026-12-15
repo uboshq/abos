@@ -24,6 +24,10 @@ final class AMoneyListEndsInATotalTest extends TestCase
 {
     /** আজকের ব্যতিক্রম — কেবল কমে */
     private const ALLOWED = [
+        // ⓘ প্ল্যাটফর্ম (১৬ ডিসেম্বর ২০২৬): প্যাকেজের দামের তালিকা আর ক্যাটালগের বাজারদর — দামের তালিকা, যোগ অর্থহীন
+        //   (যেমন Inventory/product/index আর Sales/price_book/history)
+        'resources/views/platform/plans.blade.php',
+        'resources/views/platform/catalog.blade.php',
         // ⓘ ২ ডিসেম্বর ২০২৬ (abos-20-এর ok): ইনসেনটিভের নিয়মের তালিকা — "সর্বোচ্চ" নিয়মের একটা মাপ, যোগের অঙ্ক নয় (খালি = সীমা নেই); হিসাবের ট্যাবে মোট আছে
         'app/Modules/SalesIntel/Resources/views/incentive/index.blade.php',
         // ⓘ SI পণ্যের দাম (নমুনা v4 পর্দা ১৮, ৫ ডিসেম্বর ২০২৬) — দামের তালিকা আর দামের বদলের ইতিহাস; দামের যোগ অর্থহীন,

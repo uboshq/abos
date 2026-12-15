@@ -7,7 +7,7 @@
     <div class="box"><div>{{ __('platform.bill.no') }}: <span class="b">{{ $invoice->number }}</span></div><div>{{ __('platform.bill.period') }}: {{ $invoice->period }}</div>
         <div>{{ __('platform.bill.issued_on') }}: {{ $invoice->issued_on?->format('d-m-Y') }}</div><div>{{ __('platform.bill.due_on') }}: {{ $invoice->due_on?->format('d-m-Y') }}</div></div>
 </div>
-<table>
+<table class="ui-list">
     <thead><tr><th>#</th><th>{{ __('platform.bill.item') }}</th><th class="r">{{ __('platform.bill.qty') }}</th><th class="r">{{ __('platform.bill.rate') }}</th><th class="r">{{ __('platform.bill.amount') }}</th></tr></thead>
     <tbody>
     @foreach ((array) $invoice->lines as $i => $line)

@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Cache;
  */
 final class PlatformSetting extends Model
 {
+    use \App\Core\Concerns\IsAudited;
+
     protected $fillable = ['key', 'value', 'updated_by'];
 
     /** ⓘ ঘর => [ডিফল্ট, ধরন] — ধরন: int | text | email | phone | select:a,b */

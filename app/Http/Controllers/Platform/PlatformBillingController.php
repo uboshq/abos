@@ -46,6 +46,9 @@ final class PlatformBillingController extends PlatformController
         $open = PlatformInvoice::query()->whereIn('status', [PlatformInvoice::OPEN, PlatformInvoice::PARTLY]);
 
         return $this->page('billing', [
+            // ⭐ ছাঁকনির সব বিলের মোট (কেবল এই পাতার নয়) — বাতিল বাদ ([[AMoneyListEndsInATotalTest]])
+            'grand' => (fn ($g) => ['total' => (string) $g->t, 'paid' => (string) $g->p, 'due' => bcsub((string) $g->t, (string) $g->p, 2)])(
+                (clone $q)->reorder()->where('status', '!=', PlatformInvoice::VOID)->selectRaw('COALESCE(SUM(total),0) as t, COALESCE(SUM(paid),0) as p')->first()),
             'invoices' => $q->paginate(PerPage::of())->withQueryString(),
             'filters' => $filters,
             'due' => (string) (clone $open)->selectRaw('COALESCE(SUM(total - paid), 0) as d')->value('d'),

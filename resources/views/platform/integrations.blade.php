@@ -20,20 +20,20 @@
     <div class="grid gap-4 lg:grid-cols-2">
         <section class="{{ $card }}" data-int-keys>
             <h2 class="mb-2 font-semibold">{{ __('platform.int.keys') }}</h2>
-            <table class="w-full text-sm">
+            <table class="ui-list w-full text-sm">
                 <thead><tr class="border-b border-(--color-border) text-start text-xs text-(--color-ink-muted)">
-                    <th class="py-1 text-start">{{ __('platform.int.name') }}</th><th class="text-start">{{ __('platform.int.scopes') }}</th><th class="text-start">{{ __('platform.int.last_used') }}</th><th></th></tr></thead>
+                    <th class="text-start">{{ __('platform.int.name') }}</th><th class="text-start">{{ __('platform.int.scopes') }}</th><th class="text-start">{{ __('platform.int.last_used') }}</th><th></th></tr></thead>
                 <tbody>
                 @forelse ($keys as $k)
                     <tr class="border-b border-(--color-border)">
-                        <td class="py-1">{{ $k->name }} <span class="font-mono text-xs text-(--color-ink-muted)">{{ $k->prefix }}…</span></td>
+                        <td>{{ $k->name }} <span class="font-mono text-xs text-(--color-ink-muted)">{{ $k->prefix }}…</span></td>
                         <td>{{ collect($k->scopes)->map(fn ($s) => __('platform.int.scope_'.$s))->join(', ') }}</td>
                         <td class="text-xs">{{ $k->revoked_at ? __('platform.int.revoked_at', ['t' => $k->revoked_at->format('d M Y')]) : ($k->last_used_at?->diffForHumans() ?? '—') }}</td>
                         <td class="text-end">@unless ($k->revoked_at)
                             <form method="POST" action="{{ route('platform.int.keys.revoke', $k) }}">@csrf<button type="submit" class="text-xs text-(--color-danger) hover:underline">{{ __('platform.int.revoke') }}</button></form>
                         @endunless</td>
                     </tr>
-                @empty<tr><td colspan="4" class="py-2 text-(--color-ink-muted)">{{ __('platform.dash.none') }}</td></tr>@endforelse
+                @empty<tr><td colspan="4" class="text-(--color-ink-muted)">{{ __('platform.dash.none') }}</td></tr>@endforelse
                 </tbody>
             </table>
             <form method="POST" action="{{ route('platform.int.keys.store') }}" class="mt-3 flex flex-wrap items-center gap-2">@csrf

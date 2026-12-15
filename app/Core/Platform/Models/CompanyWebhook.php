@@ -22,6 +22,14 @@ use Illuminate\Database\Eloquent\Model;
  */
 class CompanyWebhook extends Model
 {
+    use \App\Core\Concerns\IsAudited;
+
+    /** ⛔ গোপন চাবি অডিটের খাতায় যায় না */
+    public function auditIgnores(): array
+    {
+        return ['secret'];
+    }
+
     public const EVENTS = ['customer.created', 'sales_invoice.created', 'product.created'];
 
     public const GIVE_UP_AFTER = 10;

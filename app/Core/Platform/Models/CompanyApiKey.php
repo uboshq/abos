@@ -22,6 +22,14 @@ use Illuminate\Support\Str;
  */
 class CompanyApiKey extends Model
 {
+    use \App\Core\Concerns\IsAudited;
+
+    /** ⛔ গোপন চাবি অডিটের খাতায় যায় না */
+    public function auditIgnores(): array
+    {
+        return ['token_hash'];
+    }
+
     public const SCOPES = ['read', 'scim'];
 
     protected $fillable = ['company_id', 'name', 'prefix', 'token_hash', 'scopes', 'per_minute', 'created_by'];

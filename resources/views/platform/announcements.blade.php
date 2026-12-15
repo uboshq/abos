@@ -15,7 +15,7 @@
             ['key' => 'head', 'label' => __('platform.ann.head'), 'wrap' => true, 'render' => fn ($a) => new \Illuminate\Support\HtmlString('<span class="font-medium">'.e($a->title).'</span>'.($a->body ? '<span class="block text-xs text-(--color-ink-muted)">'.e(\Illuminate\Support\Str::limit($a->body, 160)).'</span>' : ''))],
             ['key' => 'when', 'label' => __('platform.ann.when'), 'width' => '12rem', 'render' => fn ($a) => $a->starts_at->translatedFormat('j M, g:i A').' → '.($a->ends_at?->translatedFormat('j M, g:i A') ?? '∞')],
             ['key' => 'plan', 'label' => __('platform.col_plan'), 'width' => '9rem', 'render' => fn ($a) => $plans->firstWhere('id', $a->platform_plan_id)?->name() ?? __('platform.ann.everyone')],
-            ['key' => 'state', 'label' => __('platform.ann.state'), 'width' => '7rem', 'render' => fn ($a) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render('<x-ui.badge :tone="$t">{{ $l }}</x-ui.badge>', ['t' => $isLive($a) ? 'success' : 'draft', 'l' => $a->withdrawn_at ? __('platform.ann.withdrawn_tag') : ($isLive($a) ? __('platform.ann.live') : '—')]))],
+            ['key' => 'state', 'label' => __('platform.ann.state'), 'width' => '7rem', 'render' => fn ($a) => new \Illuminate\Support\HtmlString(view('platform.cells.announcements-1', ['t' => $isLive($a) ? 'success' : 'draft', 'l' => $a->withdrawn_at ? __('platform.ann.withdrawn_tag') : ($isLive($a) ? __('platform.ann.live') : '—')])->render())],
         ];
         $canLife = auth()->user()->can('platform.lifecycle');
     @endphp

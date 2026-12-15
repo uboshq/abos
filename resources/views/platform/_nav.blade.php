@@ -58,7 +58,7 @@
             <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
                 <button type="button" @click="open = ! open" :aria-expanded="open" aria-haspopup="true"
                         @class(['inline-flex h-9 items-center gap-2 rounded-(--radius-field) px-3 text-sm transition-colors',
-                                'bg-(--color-brand-50) font-semibold text-(--color-brand-700) ring-1 ring-(--color-brand-200)' => $here,
+                                'bg-(--color-brand-50) font-semibold text-(--color-brand-700) ring-1 ring-(--color-brand-400)' => $here,
                                 'text-(--color-ink) hover:bg-(--color-surface-muted)' => ! $here])>
                     <x-ui.icon :name="$icon" :size="16" />{{ __('platform::menu.section_'.$key) }}
                     <span aria-hidden="true" class="text-xs opacity-60">▾</span>

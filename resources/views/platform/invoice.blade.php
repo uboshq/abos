@@ -36,12 +36,12 @@
                 @endforeach
                 </tbody>
                 <tfoot class="text-sm">
-                    <tr><td colspan="3" class="px-3 py-1 text-right text-(--color-ink-muted)">{{ __('platform.bill.subtotal') }}</td><td class="px-3 py-1 text-right"><x-ui.amount :value="$invoice->subtotal" /></td></tr>
-                    @if (bccomp((string) $invoice->discount, '0', 2) === 1)<tr><td colspan="3" class="px-3 py-1 text-right text-(--color-ink-muted)">{{ __('platform.bill.discount') }}</td><td class="px-3 py-1 text-right">−<x-ui.amount :value="$invoice->discount" /></td></tr>@endif
-                    <tr><td colspan="3" class="px-3 py-1 text-right text-(--color-ink-muted)">{{ __('platform.bill.vat') }}@if ($invoice->plan) ({{ $invoice->plan->vat_percent }}%)@endif</td><td class="px-3 py-1 text-right"><x-ui.amount :value="$invoice->vat" /></td></tr>
-                    <tr class="font-semibold"><td colspan="3" class="px-3 py-1 text-right">{{ __('platform.bill.total') }}</td><td class="px-3 py-1 text-right"><x-ui.amount :value="$invoice->total" /></td></tr>
-                    <tr><td colspan="3" class="px-3 py-1 text-right text-(--color-ink-muted)">{{ __('platform.bill.paid') }}</td><td class="px-3 py-1 text-right"><x-ui.amount :value="$invoice->paid" /></td></tr>
-                    <tr class="font-semibold"><td colspan="3" class="px-3 py-1 text-right">{{ __('platform.bill.due') }}</td><td class="px-3 py-1 text-right"><x-ui.amount :value="$invoice->status === 'void' ? '0' : $invoice->due()" /></td></tr>
+                    <tr><td colspan="3" class="text-right text-(--color-ink-muted)">{{ __('platform.bill.subtotal') }}</td><td class="text-right"><x-ui.amount :value="$invoice->subtotal" /></td></tr>
+                    @if (bccomp((string) $invoice->discount, '0', 2) === 1)<tr><td colspan="3" class="text-right text-(--color-ink-muted)">{{ __('platform.bill.discount') }}</td><td class="text-right">−<x-ui.amount :value="$invoice->discount" /></td></tr>@endif
+                    <tr><td colspan="3" class="text-right text-(--color-ink-muted)">{{ __('platform.bill.vat') }}@if ($invoice->plan) ({{ $invoice->plan->vat_percent }}%)@endif</td><td class="text-right"><x-ui.amount :value="$invoice->vat" /></td></tr>
+                    <tr class="font-semibold"><td colspan="3" class="text-right">{{ __('platform.bill.total') }}</td><td class="text-right"><x-ui.amount :value="$invoice->total" /></td></tr>
+                    <tr><td colspan="3" class="text-right text-(--color-ink-muted)">{{ __('platform.bill.paid') }}</td><td class="text-right"><x-ui.amount :value="$invoice->paid" /></td></tr>
+                    <tr class="font-semibold"><td colspan="3" class="text-right">{{ __('platform.bill.due') }}</td><td class="text-right"><x-ui.amount :value="$invoice->status === 'void' ? '0' : $invoice->due()" /></td></tr>
                 </tfoot>
             </table>
             @if ($invoice->void_reason)<p class="mt-3 text-sm text-(--color-danger)">{{ __('platform.bill.void_reason') }}: {{ $invoice->void_reason }}</p>@endif
@@ -58,7 +58,7 @@
                             <label class="block text-sm">{{ __('platform.bill.vds') }}<input name="vds" inputmode="decimal" value="{{ old('vds', '0') }}" class="{{ $field }} text-right"><span class="text-xs text-(--color-ink-muted)">{{ __('platform.bill.vds_hint') }}</span></label>
                             <label class="block text-sm">{{ __('platform.bill.method') }}<select name="method" class="{{ $field }}">@foreach (__('platform.bill.methods') as $k => $label)<option value="{{ $k }}" @selected(old('method') === $k)>{{ $label }}</option>@endforeach</select></label>
                             <label class="block text-sm">{{ __('platform.bill.reference') }}<input name="reference" maxlength="120" value="{{ old('reference') }}" class="{{ $field }}"></label>
-                            <label class="block text-sm">{{ __('platform.bill.received_on') }}<input type="date" name="received_on" required value="{{ old('received_on', today()->toDateString()) }}" class="{{ $field }}"></label>
+                            <label class="block text-sm">{{ __('platform.bill.received_on') }}<x-ui.date name="received_on" :value="old('received_on', today()->toDateString())" :required="true" /></label>
                             <x-ui.button tone="success" type="submit">{{ __('platform.bill.save_payment') }}</x-ui.button>
                         </form>
                     </section>

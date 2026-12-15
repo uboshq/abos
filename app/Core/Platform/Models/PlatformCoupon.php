@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 /** ⭐ কুপন — কোড দিলে কয়েক মাসের ছাড় (PlatformDiscount হয়ে বসে); ব্যবহারের সীমা, মেয়াদ */
 final class PlatformCoupon extends Model
 {
+    use \App\Core\Concerns\IsAudited;
+
     protected $fillable = ['code', 'kind', 'value', 'months', 'max_uses', 'used', 'expires_on', 'note', 'is_active', 'created_by'];
 
     protected function casts(): array

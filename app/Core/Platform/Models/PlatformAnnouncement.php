@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Model;
 /** ⭐ প্ল্যাটফর্মের ঘোষণা — সব কোম্পানির পর্দার মাথায় (খবর, রক্ষণাবেক্ষণ, নতুন সংস্করণ) */
 final class PlatformAnnouncement extends Model
 {
+    use \App\Core\Concerns\IsAudited;
+
     public const KINDS = ['news', 'maintenance', 'release'];
 
     public const LEVELS = ['info', 'warning', 'danger'];

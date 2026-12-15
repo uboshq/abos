@@ -19,10 +19,10 @@
         @csrf
         @method('PUT')
         {{-- ⭐ এক লাইনের মাথা: নাম বাঁয়ে, রাখুন ডানে (মালিক, ১৬ ডিসেম্বর ২০২৬: "সেটিংসেও সেম সমস্যা") --}}
-        <div class="sticky top-0 z-10 mb-4 flex h-12 items-center gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) px-3">
+        <div class="sticky top-0 z-10 mb-4 flex min-h-(--spacing-command) items-center gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) px-3">
             <h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('platform.settings.title') }}</h1>
             <span class="ms-auto"></span>
-            <x-ui.button type="submit" icon="check-circle">{{ __('platform.edit.save') }}</x-ui.button>
+            <x-ui.button type="submit" icon="check">{{ __('platform.edit.save') }}</x-ui.button>
         </div>
         <div class="grid gap-4 lg:grid-cols-2">
             @foreach ($groups as $g => $keys)

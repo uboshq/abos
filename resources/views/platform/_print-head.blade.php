@@ -21,7 +21,7 @@
 <script @nonce>document.querySelector('[data-print-now]').addEventListener('click', () => window.print());</script>
 @php $S = \App\Core\Platform\Models\PlatformSetting::class; @endphp
 <div class="head">
-    <div><h1>{{ $S::get('seller_name') ?: config('app.name') }}</h1>
+    <div><h1 data-page-title>{{ $S::get('seller_name') ?: config('app.name') }}</h1>
         <div class="muted">{{ $S::get('seller_address') }}</div>
         <div class="muted">@if ($S::get('seller_bin')) BIN: {{ $S::get('seller_bin') }} · @endif{{ $S::get('seller_phone') }} {{ $S::get('seller_email') }}</div></div>
     <div style="text-align:right"><div class="b">{{ $heading }}</div><div class="muted">{{ $sub ?? '' }}</div></div>

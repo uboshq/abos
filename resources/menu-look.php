@@ -804,6 +804,7 @@ return [
             'system_admin::module_board.packages' => ['setup', 'package'],
             'system_admin::module_board.why' => ['setup', 'message-circle-question'],
             'system_admin::menu.control_panel' => ['setup', 'sliders-horizontal'],
+            'platform.cbk.title' => ['setup', 'download'],
             'master_data::menu.number_series' => ['forms', 'list-ordered'],
             'core.custom_field.title' => ['forms', 'text-cursor-input'],
             'system_admin::notice.title' => ['notice', 'megaphone'],

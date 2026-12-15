@@ -11,31 +11,15 @@
     @include('platform._nav')
 
     @php
-                    // ⭐ কর্মীর শেষ লগইন, IP, যন্ত্র, শেষ ৩০ দিনের ব্যর্থ চেষ্টা (পরিকল্পনা ধাপ B — কর্মীর সেশন/IP)
-                    $lastOk = \App\Models\LoginAttempt::query()->whereIn('user_id', $staff->pluck('id'))->where('succeeded', true)->latest('id')->get()->unique('user_id')->keyBy('user_id');
-                    $fails = \App\Models\LoginAttempt::query()->whereIn('user_id', $staff->pluck('id'))->where('succeeded', false)->where('created_at', '>=', now()->subDays(30))->selectRaw('user_id, count(*) as n')->groupBy('user_id')->pluck('n', 'user_id');
         $staffColumns = [
             ['key' => 'name', 'label' => __('platform.col_name'), 'render' => fn ($s) => new \Illuminate\Support\HtmlString('<span class="font-medium" data-staff="'.$s->id.'">'.e($s->name).'</span>')],
             ['key' => 'email', 'label' => __('platform.col_email'), 'render' => fn ($s) => $s->email],
-            ['key' => 'role', 'label' => __('platform.col_role'), 'width' => '16rem', 'render' => fn ($s) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render(<<<'B'
-@if (auth()->id() !== $s->id && $s->platform_role !== \App\Core\Platform\PlatformRole::ADMIN && auth()->user()->can('platform.staff'))
-                                <form method="POST" action="{{ route('platform.staff.update', $s) }}" class="flex items-center gap-2">
-                                    @csrf @method('PUT')
-                                    <select name="role" aria-label="{{ __('platform.col_role') }}" class="h-(--spacing-field) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 text-sm">
-                                        @foreach ($assignable as $r => $rName)<option value="{{ $r }}" @selected($s->platform_role === $r)>{{ $rName }}</option>@endforeach
-                                        <option value="">{{ __('platform.remove_role') }}</option>
-                                    </select>
-                                    <x-ui.button tone="secondary" type="submit">{{ __('platform.save') }}</x-ui.button>
-                                </form>
-                            @else
-                                <x-ui.badge tone="info">{{ \App\Core\Platform\PlatformRole::label($s->platform_role) }}</x-ui.badge>
-                            @endif
-B, ['s' => $s, 'assignable' => $assignable, 'lastOk' => $lastOk, 'fails' => $fails]))],
+            ['key' => 'role', 'label' => __('platform.col_role'), 'width' => '16rem', 'render' => fn ($s) => new \Illuminate\Support\HtmlString(view('platform.cells.staff-1', ['s' => $s, 'assignable' => $assignable, 'lastOk' => $lastOk, 'fails' => $fails])->render())],
             ['key' => 'last', 'label' => __('platform.sa.last_login'), 'width' => '11rem', 'render' => fn ($s) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render(<<<'B'
 {{ $s->last_login_at ? \Illuminate\Support\Carbon::parse($s->last_login_at)->translatedFormat('j M Y, g:i A') : '—' }}@if (($fails[$s->id] ?? 0) > 0)<span class="block text-(--color-danger)">{{ __('platform.staff_fails', ['n' => $fails[$s->id]]) }}</span>@endif
 B, ['s' => $s, 'assignable' => $assignable, 'lastOk' => $lastOk, 'fails' => $fails]))],
             ['key' => 'where', 'label' => __('platform.activity.where'), 'width' => '14rem', 'render' => fn ($s) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render(<<<'B'
-{{ $lastOk[$s->id]->ip_address ?? '—' }}@if ($lastOk[$s->id]->user_agent ?? null)<span class="block max-w-[14rem] truncate" title="{{ $lastOk[$s->id]->user_agent }}">{{ $lastOk[$s->id]->user_agent }}</span>@endif
+{{ $lastOk[$s->id]->ip_address ?? '—' }}@if ($lastOk[$s->id]->device ?? null)<span class="block max-w-[14rem] truncate" title="{{ $lastOk[$s->id]->device }}">{{ $lastOk[$s->id]->device }}</span>@endif
 B, ['s' => $s, 'assignable' => $assignable, 'lastOk' => $lastOk, 'fails' => $fails]))],
         ];
         $canStaff = auth()->user()->can('platform.staff');

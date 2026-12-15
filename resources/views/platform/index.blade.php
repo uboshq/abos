@@ -65,7 +65,7 @@
             ['key' => 'company', 'label' => __('platform.col_company'),
                 'render' => fn ($c) => new \Illuminate\Support\HtmlString('<a href="'.e(route('platform.company.show', $c)).'" class="font-medium text-(--color-link) hover:underline">'.e($c->name()).'</a><span class="block text-xs text-(--color-ink-muted)">'.e($c->code).'</span>')],
             ['key' => 'status', 'label' => __('platform.col_status'), 'width' => '9rem',
-                'render' => fn ($c) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render('<x-platform-status :status="$s" />', ['s' => (string) $c->platform_status]))],
+                'render' => fn ($c) => new \Illuminate\Support\HtmlString(view('platform.cells.index-1', ['s' => (string) $c->platform_status])->render())],
             ['key' => 'plan', 'label' => __('platform.col_plan'), 'render' => fn ($c) => $c->platformPlan?->name() ?? '—'],
             ['key' => 'people', 'label' => __('platform.col_people'), 'numeric' => true, 'width' => '7rem',
                 'render' => fn ($c) => (int) ($people[$c->id] ?? 0).' / '.(int) ($c->max_users ?? $c->platformPlan?->max_users ?? 0)],

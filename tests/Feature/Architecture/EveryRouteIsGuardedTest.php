@@ -39,6 +39,17 @@ class EveryRouteIsGuardedTest extends TestCase
      * সিদ্ধান্তের কারণ পাশেই লেখা থাকে।
      */
     private const OPEN_TO_THE_WORLD = [
+        'api.open.company' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
+        'api.open.customers' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
+        'api.open.products' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
+        'api.open.sales_invoices' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:read) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
+        'api.scim.config' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
+        'api.scim.users' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
+        'api.scim.users.destroy' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
+        'api.scim.users.patch' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
+        'api.scim.users.replace' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
+        'api.scim.users.show' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
+        'api.scim.users.store' => 'বাইরের সফটওয়্যার কোম্পানির নিজের API চাবি দিয়ে ডাকে (AuthenticatesCompanyKey:scim) — মানুষের লগইন নয়; চাবি থেকেই কোম্পানি, প্রতি মিনিটের সীমাসহ (প্ল্যাটফর্ম, ১৬ ডিসেম্বর ২০২৬)',
         // ⭐ দোকানের কার্ড মেশিন (ECR) নিজে ডাকে — মানুষের লগইন নয় (মালিক, ১২ ডিসেম্বর ২০২৬: "সবভাবেই"; [[CardChargeService::asTerminal()]])
         'api.sales.api.card-terminals.next' => 'কার্ড মেশিন জিজ্ঞেস করে কোন অঙ্ক নেবে — ঠিকানার কোম্পানি আর চালু, সই-করা মেশিন মিললে, মেশিনের নিজের গোপন চাবিতে HMAC-SHA256 (X-ABOS-Signature, hash_equals) আর ৩০০ সেকেন্ডের সময়-সীমা, নইলে ৪০১/৪০৪; ফেরে কেবল সেই মেশিনের ১২০ সেকেন্ডের ভেতরের অঙ্ক আর বিল নম্বর, throttle:120,1',
         'api.sales.api.card-terminals.result' => 'কার্ড মেশিনের ফল (অনুমোদিত/বাতিল) — একই সই আর সময়-সীমা, বডি ৪ KB-র কম, অঙ্ক চার্জের সাথে ২ ঘরে মিলতে হবে, কেবল সেই মেশিনের নিজের অপেক্ষমাণ চার্জ বদলায়; টাকা খাতায় ওঠে না (তা ওঠে কাউন্টারের বিক্রিতে, can:sales.pos), throttle:120,1',
@@ -538,6 +549,20 @@ class EveryRouteIsGuardedTest extends TestCase
      * "নিজের প্রোফাইল দেখার" চাবি আলাদা করে দিতে হত।
      */
     private const ANY_SIGNED_IN_USER = [
+        'platform.cbk.download' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyBackupController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩ (মালিক, ১৬ ডিসেম্বর ২০২৬)',
+        'platform.cbk.index' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyBackupController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩ (মালিক, ১৬ ডিসেম্বর ২০২৬)',
+        'platform.cbk.latest' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyBackupController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩ (মালিক, ১৬ ডিসেম্বর ২০২৬)',
+        'platform.cbk.plan' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyBackupController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩ (মালিক, ১৬ ডিসেম্বর ২০২৬)',
+        'platform.cbk.run' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyBackupController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩ (মালিক, ১৬ ডিসেম্বর ২০২৬)',
+        'platform.int.grants.decide' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyIntegrationsController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩; চাবি/হুক নিজের কোম্পানির না হলে ৪০৪',
+        'platform.int.hooks.remove' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyIntegrationsController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩; চাবি/হুক নিজের কোম্পানির না হলে ৪০৪',
+        'platform.int.hooks.store' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyIntegrationsController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩; চাবি/হুক নিজের কোম্পানির না হলে ৪০৪',
+        'platform.int.hooks.test' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyIntegrationsController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩; চাবি/হুক নিজের কোম্পানির না হলে ৪০৪',
+        'platform.int.hooks.toggle' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyIntegrationsController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩; চাবি/হুক নিজের কোম্পানির না হলে ৪০৪',
+        'platform.int.index' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyIntegrationsController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩; চাবি/হুক নিজের কোম্পানির না হলে ৪০৪',
+        'platform.int.keys.revoke' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyIntegrationsController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩; চাবি/হুক নিজের কোম্পানির না হলে ৪০৪',
+        'platform.int.keys.store' => 'কেবল এই কোম্পানির সুপার অ্যাডমিন — CompanyIntegrationsController::guard() Ownership::isOwnerIn দেখে, নাহলে ৪০৩; চাবি/হুক নিজের কোম্পানির না হলে ৪০৪',
+        'platform.view_as.stop' => 'প্ল্যাটফর্ম কর্মী কোম্পানিকে দেখা থামান — কেবল নিজের সেশন মোছে, কোনো তথ্য দেখায়/বদলায় না',
         /*
          * নিজের ঘণ্টার সুইচ — ২০ সেপ্টেম্বর ২০২৬। কোম্পানির কোনো তথ্য
          * নেই, আর নিজের খবর বন্ধ করতে অনুমতি লাগলে প্রতিটা নতুন কর্মীকে

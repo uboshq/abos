@@ -337,7 +337,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // ⭐ কোম্পানির webhook — গ্রাহক, পণ্য, বিল তৈরি হলে (প্ল্যাটফর্ম চালু থাকলে কেবল; ১৬ ডিসেম্বর ২০২৬)
-        \App\Core\Platform\CompanyHooks::listen();
+        \App\Providers\CompanyHooks::listen();
 
         /*
          * ⭐ প্ল্যাটফর্মের দরজা (মালিক, ১৩ ডিসেম্বর ২০২৬) — `platform.*` কোনো মডিউলের অনুমতি নয়, Spatie-তে নেই; উত্তর কেবল

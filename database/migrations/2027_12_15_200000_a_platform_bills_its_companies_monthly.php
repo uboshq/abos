@@ -94,7 +94,7 @@ return new class extends Migration
             $table->string('status', 10);                    // sent · logged · failed · skipped
             $table->string('detail', 500)->nullable();
             $table->timestamps();
-            $table->index(['platform_invoice_id', 'channel', 'kind']);
+            $table->index(['platform_invoice_id', 'channel', 'kind'], 'plat_bill_notice_inv_ch_kind');
         });
 
         Schema::table('platform_events', function (Blueprint $table) {

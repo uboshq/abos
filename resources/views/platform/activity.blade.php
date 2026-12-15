@@ -43,5 +43,6 @@
         </div>
         </x-ui.filter-layout>
         <div class="mt-3"><x-ui.pager :rows="$events" /></div>
+        <x-ui.list-totals :rows="$events" :columns="$eventColumns" />
     </section>
 </x-layouts.app>

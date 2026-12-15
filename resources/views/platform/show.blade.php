@@ -161,8 +161,8 @@
                     @csrf
                     <label class="text-sm">{{ __('platform.discount.kind') }}<select name="kind" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3"><option value="percent">{{ __('platform.discount.percent') }}</option><option value="amount">{{ __('platform.discount.amount') }}</option></select></label>
                     <label class="text-sm">{{ __('platform.discount.value') }}<input name="value" required inputmode="decimal" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 text-right"></label>
-                    <label class="text-sm">{{ __('platform.discount.starts_on') }}<input type="date" name="starts_on" required value="{{ today()->toDateString() }}" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3"></label>
-                    <label class="text-sm">{{ __('platform.discount.ends_on') }}<input type="date" name="ends_on" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3"></label>
+                    <label class="text-sm">{{ __('platform.discount.starts_on') }}<x-ui.date name="starts_on" :value="today()->toDateString()" :required="true" /></label>
+                    <label class="text-sm">{{ __('platform.discount.ends_on') }}<x-ui.date name="ends_on" /></label>
                     <label class="text-sm sm:col-span-2">{{ __('platform.discount.reason') }}<input name="reason" required minlength="5" maxlength="500" class="mt-1 h-(--spacing-field) w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3"></label>
                     <div><x-ui.button type="submit">{{ __('platform.discount.add') }}</x-ui.button></div>
                 </form>

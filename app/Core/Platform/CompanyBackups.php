@@ -24,7 +24,7 @@ final class CompanyBackups
     {
         $out = [];
         foreach (glob(self::dir($companyId).'/*.zip') ?: [] as $path) {
-            $out[] = ['name' => basename($path), 'size' => (int) filesize($path), 'at' => Carbon::createFromTimestamp((int) filemtime($path))];
+            $out[] = ['name' => basename($path), 'size' => (int) filesize($path), 'at' => Carbon::createFromTimestamp((int) filemtime($path), config('app.timezone'))];
         }
         usort($out, fn ($a, $b) => $b['at'] <=> $a['at']);
 

@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 final class PlatformTicketMessage extends Model
 {
+    use \App\Core\Concerns\IsAudited;
+
     protected $fillable = ['platform_ticket_id', 'user_id', 'from_platform', 'internal', 'body'];
 
     protected function casts(): array

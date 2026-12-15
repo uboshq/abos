@@ -12,8 +12,7 @@
         $featColumns = [
             ['key' => 'key', 'label' => __('platform.feat.key'), 'width' => '12rem', 'render' => fn ($f) => new \Illuminate\Support\HtmlString('<span class="font-mono text-xs">'.e($f->key).'</span>')],
             ['key' => 'name', 'label' => __('platform.feat.name'), 'wrap' => true, 'render' => fn ($f) => new \Illuminate\Support\HtmlString(e($f->name).($f->description ? '<span class="block text-xs text-(--color-ink-muted)">'.e($f->description).'</span>' : ''))],
-            ['key' => 'default', 'label' => __('platform.feat.default'), 'width' => '9rem', 'render' => fn ($f) => new \Illuminate\Support\HtmlString(\Illuminate\Support\Facades\Blade::render(
-                '<x-ui.badge :tone="$t">{{ $l }}</x-ui.badge>', ['t' => $f->default_on ? 'success' : 'draft', 'l' => $f->default_on ? __('platform.feat.on_all') : __('platform.feat.off_all')]))],
+            ['key' => 'default', 'label' => __('platform.feat.default'), 'width' => '9rem', 'render' => fn ($f) => new \Illuminate\Support\HtmlString(view('platform.cells.features-1', ['t' => $f->default_on ? 'success' : 'draft', 'l' => $f->default_on ? __('platform.feat.on_all') : __('platform.feat.off_all')])->render())],
             ['key' => 'own', 'label' => __('platform.feat.own'), 'width' => '12rem', 'render' => fn ($f) => __('platform.feat.own_n', ['on' => (int) ($counts[$f->id]->on_n ?? 0), 'n' => (int) ($counts[$f->id]->n ?? 0)])],
         ];
         $canPlans = auth()->user()->can('platform.plans');

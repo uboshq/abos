@@ -87,8 +87,12 @@ final class PlatformTicketController extends PlatformController
             'body' => ['required', 'string', 'max:10000'],
             'internal' => ['nullable', 'boolean'],
             'status' => ['nullable', Rule::in(PlatformTicket::STATUSES)],
-            'assigned_to' => ['nullable', 'integer', 'exists:users,id'],
+            'assigned_to' => ['nullable', 'integer'],
         ]);
+        // ⛔ কেবল প্ল্যাটফর্মের কর্মীকে দেওয়া যায় — কোনো কোম্পানির ইউজার নয়
+        if (filled($data['assigned_to'] ?? null) && ! \App\Models\User::query()->whereKey($data['assigned_to'])->whereNotNull('platform_role')->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['assigned_to' => __('validation.exists', ['attribute' => 'assigned_to'])]);
+        }
         $internal = (bool) ($data['internal'] ?? false);
         $ticket->messages()->create(['user_id' => $request->user()->id, 'from_platform' => true, 'internal' => $internal, 'body' => $data['body']]);
         $ticket->forceFill([

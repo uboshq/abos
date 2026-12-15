@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Core\Platform;
+namespace App\Providers;
 
 use App\Core\Platform\Models\CompanyWebhook;
 use App\Jobs\SendCompanyWebhook;
