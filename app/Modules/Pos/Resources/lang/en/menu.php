@@ -26,6 +26,7 @@ return [
     'supplier_ageing' => 'Supplier dues by age',
     'supplier_ledger' => 'Supplier ledger',
     'labels' => 'Barcodes and labels',
+    'warehouses' => 'Warehouses',
     'offers' => 'Offers and discounts',
     'price_change' => 'Price change',
     'section_buying' => 'Purchase',

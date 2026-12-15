@@ -78,6 +78,9 @@ return [
                         'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'products'],
                     ['label' => 'pos::menu.labels', 'icon' => 'printer', 'route' => 'inventory.label.index',
                         'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'products'],
+                    // ⭐ গুদাম — নতুন গুদাম খোলা এখান থেকেই (মালিক, ১৫ ডিসেম্বর ২০২৬: "গোডাউন কোথায় খুলবে নতুন … Managio তে")
+                    ['label' => 'pos::menu.warehouses', 'icon' => 'building', 'route' => 'inventory.warehouse.index',
+                        'permission' => 'inventory.warehouse.view', 'from' => 'inventory', 'section' => 'products'],
                     ['label' => 'pos::menu.offers', 'icon' => 'star', 'route' => 'promotion.index',
                         'permission' => 'promotion.view', 'from' => 'promotion', 'section' => 'products'],
                     // ⭐ দাম বদল — মালিকের ok করা নমুনা (১২ ডিসেম্বর ২০২৬, [[PriceChangeController]]); তোলার পর্দাই খোলে, তাই তোলার চাবি

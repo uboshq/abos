@@ -26,6 +26,7 @@ return [
     'supplier_ageing' => 'সাপ্লায়ারের পাওনার বয়স',
     'supplier_ledger' => 'সাপ্লায়ারের খতিয়ান',
     'labels' => 'বারকোড ও লেবেল',
+    'warehouses' => 'গুদাম',
     'offers' => 'অফার ও ছাড়',
     'price_change' => 'দাম বদল',
     'section_buying' => 'পারচেজ',
