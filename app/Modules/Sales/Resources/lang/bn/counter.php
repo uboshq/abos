@@ -179,6 +179,7 @@ return [
     'points_have' => ':points পয়েন্ট = ৳:worth',
     'points_spend' => 'পয়েন্টে দেবেন',
     'points_earn' => 'এই বিলে পয়েন্ট জমবে +:points',
+    'points_blocked' => 'এক্সট্রা ছাড় সীমার বেশি — এই বিলে পয়েন্ট নেই',
     'k_last' => 'আগের বিল',
     'k_close' => 'হাতবদল / বন্ধ',
     'k_cancel' => 'বাতিল',

@@ -68,13 +68,15 @@
                 </dl>
 
                 {{-- ⭐ পয়েন্ট খরচ — নামের ক্রেতার ব্যালান্স থেকে, আর এই বিলে কত জমবে --}}
-                <div class="pos-points tabular-nums" x-show="pointsCanSpend || pointsWillEarn" x-cloak>
+                <div class="pos-points tabular-nums" x-show="pointsCanSpend || pointsWillEarn || pointsBlocked" x-cloak>
                     <label class="pos-field-row" x-show="pointsCanSpend">{{ __('sales::counter.points_spend') }}
                         <input type="number" name="points" min="0" step="1" inputmode="numeric" autocomplete="off" x-model="pointsInput"
                                :max="pointsInfo ? pointsInfo.points : 0" :disabled="!pointsCanSpend">
                     </label>
                     <p class="pos-hint" x-show="pointsWillEarn"
                        x-text="pointsInfo ? @js(__('sales::counter.points_earn', ['points' => '__E__'])).replace('__E__', qty(pointsInfo.earn)) : ''"></p>
+                    {{-- ⛔ হাতের এক্সট্রা ছাড় সেটিংয়ের সীমা ছাড়িয়েছে — এই বিলে পয়েন্ট নেই (মালিক, ১৫ ডিসেম্বর ২০২৬) --}}
+                    <p class="pos-hint text-(--color-danger) font-semibold" role="status" x-show="pointsBlocked" data-points-blocked>{{ __('sales::counter.points_blocked') }}</p>
                 </div>
 
                 <div class="pos-grand tabular-nums"><span>{{ __('sales::counter.grand_due') }}</span><b x-text="'৳' + money(total)"></b></div>

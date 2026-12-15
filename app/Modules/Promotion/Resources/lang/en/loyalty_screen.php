@@ -30,4 +30,14 @@ return [
 
     'none' => 'No customer holds points right now.',
     'no_entries' => 'Nothing has been written to this customer\'s ledger yet.',
+
+    /* ⭐ হাতে পয়েন্ট বদল (১৫ ডিসেম্বর ২০২৬) */
+    'adjust' => 'Change points',
+    'direction' => 'Action',
+    'add' => '＋ Add',
+    'remove' => '－ Remove',
+    'reason' => 'Reason',
+    'never_expires' => 'These points never expire (unticked = the set validity)',
+    'adjust_save' => 'Change points',
+    'adjusted' => 'Points changed.',
 ];

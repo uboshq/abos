@@ -13,6 +13,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Promotion\Models\LoyaltyEntry;
 use App\Modules\Promotion\Services\LoyaltyLedger;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
@@ -63,7 +64,10 @@ final class PromotionLoyaltyController extends Controller implements HasMiddlewa
 
     public static function middleware(): array
     {
-        return [new Middleware('can:promotion.loyalty')];
+        return [
+            new Middleware('can:promotion.loyalty'),
+            new Middleware('can:promotion.loyalty_adjust', only: ['adjust']),
+        ];
     }
 
     /**
@@ -161,6 +165,28 @@ final class PromotionLoyaltyController extends Controller implements HasMiddlewa
             'balance' => $this->plain($balance),
             'worth' => $this->plain($this->ledger->worthOf($balance)),
         ]);
+    }
+
+    /**
+     * ⭐ হাতে পয়েন্ট যোগ বা বিয়োগ — কারণ বাধ্যতামূলক (মালিক, ১৫ ডিসেম্বর ২০২৬, পয়েন্ট-মেম্বারশিপের নমুনা "ওকে")।
+     * ⛔ যে ক্রেতা এই ব্যবহারকারী দেখতে পান না, তাঁর খাতাতেও হাত নয় — ৪০৪। বিয়োগ ব্যালান্সের বেশি নয় ([[LoyaltyLedger::adjust()]])।
+     */
+    public function adjust(Request $request, Customer $customer): RedirectResponse
+    {
+        abort_unless($this->visibleCustomers($request->user())->whereKey($customer->id)->exists(), 404);
+
+        $data = $request->validate([
+            'direction' => ['required', 'in:add,remove'],
+            'points' => ['required', 'regex:/^\d+(\.\d{1,4})?$/'],
+            'note' => ['required', 'string', 'max:255'],
+            'never_expires' => ['nullable', 'boolean'],
+        ]);
+
+        $points = $data['direction'] === 'remove' ? '-'.$data['points'] : $data['points'];
+
+        $this->ledger->adjust((int) $customer->id, $points, $data['note'], $request->boolean('never_expires') ? 0 : null);
+
+        return redirect()->route('promotion.loyalty.show', $customer)->with('status', __('promotion::loyalty_screen.adjusted'));
     }
 
     /**

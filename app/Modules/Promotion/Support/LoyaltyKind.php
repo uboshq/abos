@@ -31,6 +31,9 @@ enum LoyaltyKind: string
      */
     case REVERSE = 'reverse';
 
+    /* ⭐ হাতে যোগ/বিয়োগ — কারণ সহ (মালিক, ১৫ ডিসেম্বর ২০২৬); ধনাত্মক হলে নতুন লট, ঋণাত্মক হলে খরচের মতো */
+    case ADJUST = 'adjust';
+
     public function label(): string
     {
         return __('promotion::loyalty.kind.'.$this->value);

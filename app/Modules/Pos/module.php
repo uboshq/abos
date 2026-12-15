@@ -74,6 +74,9 @@ return [
                         'from' => 'supplier', 'section' => 'suppliers'],
                     ['label' => 'pos::menu.customers', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view',
                         'from' => 'customer', 'section' => 'customers'],
+                    // ⭐ পয়েন্ট খাতা — কার কত পয়েন্ট, হাতে যোগ/বিয়োগ (মালিক, ১৫ ডিসেম্বর ২০২৬, পয়েন্ট-মেম্বারশিপের নমুনা "ওকে")
+                    ['label' => 'pos::menu.points', 'icon' => 'wallet', 'route' => 'promotion.loyalty.index',
+                        'permission' => 'promotion.loyalty', 'from' => 'promotion', 'section' => 'customers'],
                     ['label' => 'pos::menu.products', 'icon' => 'inventory', 'route' => 'inventory.product.index',
                         'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'products'],
                     ['label' => 'pos::menu.labels', 'icon' => 'printer', 'route' => 'inventory.label.index',

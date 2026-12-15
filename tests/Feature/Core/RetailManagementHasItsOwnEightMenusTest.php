@@ -39,6 +39,8 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
         'buying' => ['pos.purchase', 'purchase.bill.index', 'purchase.order.index', 'purchase.return.index'],
         'suppliers' => ['supplier.index', 'purchase.payment.index', 'supplier.report.show', 'supplier.report.show', 'accounts.report.show'],
         'products' => ['inventory.product.index', 'inventory.label.index', 'inventory.warehouse.index', 'promotion.index', 'sales.price_change.create'],
+        // ⓘ পয়েন্ট খাতা — মালিক, ১৫ ডিসেম্বর ২০২৬
+        'customers' => ['customer.index', 'promotion.loyalty.index'],
     ];
 
     private function posIn(string $edition): ModuleDefinition

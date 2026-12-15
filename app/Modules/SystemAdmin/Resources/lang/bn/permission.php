@@ -266,6 +266,7 @@ return [
         'gift' => 'উপহার',
         'coupon' => 'কুপন',
         'loyalty' => 'লয়্যালটি',
+        'loyalty_adjust' => 'পয়েন্ট বদল',
         'recall' => 'প্রত্যাহার',
         'analytics' => 'পরিসংখ্যান',
         'import' => 'আমদানি',

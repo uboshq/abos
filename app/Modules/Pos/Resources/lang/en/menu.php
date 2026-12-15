@@ -28,6 +28,7 @@ return [
     'labels' => 'Barcodes and labels',
     'warehouses' => 'Warehouses',
     'offers' => 'Offers and discounts',
+    'points' => 'Points ledger',
     'price_change' => 'Price change',
     'section_buying' => 'Purchase',
     'section_suppliers' => 'Suppliers',

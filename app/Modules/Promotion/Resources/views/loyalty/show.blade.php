@@ -35,6 +35,29 @@
             <p class="mt-2 text-sm text-(--color-ink-muted)">{{ __('promotion::loyalty_screen.balance_note') }}</p>
         </section>
 
+        {{-- ⭐ হাতে পয়েন্ট যোগ/বিয়োগ, কারণ সহ (মালিক, ১৫ ডিসেম্বর ২০২৬) --}}
+        @can('promotion.loyalty_adjust')
+            <section data-boxed data-loyalty-adjust class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="mb-3 font-semibold">{{ __('promotion::loyalty_screen.adjust') }}</h2>
+                <form method="POST" action="{{ route('promotion.loyalty.adjust', $customer) }}" class="grid gap-3 sm:grid-cols-4 sm:items-end">
+                    @csrf
+                    <x-ui.select name="direction" :label="__('promotion::loyalty_screen.direction')" :selected="old('direction', 'add')"
+                        :options="['add' => __('promotion::loyalty_screen.add'), 'remove' => __('promotion::loyalty_screen.remove')]" />
+                    <x-ui.field name="points" :label="__('promotion::loyalty_screen.points')" :value="old('points')" required numeric />
+                    <div class="sm:col-span-2">
+                        <x-ui.field name="note" :label="__('promotion::loyalty_screen.reason')" :value="old('note')" required />
+                    </div>
+                    <label class="flex items-center gap-2 text-sm sm:col-span-3">
+                        <input type="checkbox" name="never_expires" value="1" @checked(old('never_expires'))>
+                        {{ __('promotion::loyalty_screen.never_expires') }}
+                    </label>
+                    <div class="sm:text-end">
+                        <x-ui.button tone="primary" type="submit">{{ __('promotion::loyalty_screen.adjust_save') }}</x-ui.button>
+                    </div>
+                </form>
+            </section>
+        @endcan
+
         @if ($entries->isEmpty())
             <p class="text-sm text-(--color-ink-muted)">{{ __('promotion::loyalty_screen.no_entries') }}</p>
         @else
@@ -66,7 +89,7 @@
                                         {{ __('promotion::loyalty_screen.never') }}
                                     @endif
                                 </td>
-                                <td>{{ $entry->source_type }} #{{ $entry->source_id }}</td>
+                                <td>{{ $entry->note ?: $entry->source_type.' #'.$entry->source_id }}</td>
                                 <td @class(['num tabular-nums', 'text-(--color-danger)' => str_starts_with($running[$entry->id] ?? '0', '-')])>
                                     {{ $running[$entry->id] ?? '0' }}
                                 </td>

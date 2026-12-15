@@ -40,7 +40,7 @@ class LoyaltyEntry extends Model
 
     protected $fillable = [
         'company_id', 'customer_id', 'promotion_application_id', 'kind', 'points',
-        'expires_on', 'reverses_entry_id', 'source_type', 'source_id',
+        'expires_on', 'reverses_entry_id', 'source_type', 'source_id', 'note',
         'occurred_at', 'created_by',
     ];
 

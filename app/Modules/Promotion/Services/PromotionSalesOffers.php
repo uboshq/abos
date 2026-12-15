@@ -231,6 +231,34 @@ final class PromotionSalesOffers implements SalesOffers
         return $earned;
     }
 
+    public function billPointsToEarn(string $net, string $gross, string $extraDiscount): array
+    {
+        $rule = app(BillPointRule::class);
+
+        return [
+            'points' => $rule->pointsFor($net, $gross, $extraDiscount),
+            'over_cap' => $rule->on() && $rule->overDiscountCap($gross, $extraDiscount),
+        ];
+    }
+
+    public function earnBillPoints(int $customerId, string $net, string $gross, string $extraDiscount, string $sourceType, int $sourceId): string
+    {
+        $points = app(BillPointRule::class)->pointsFor($net, $gross, $extraDiscount);
+
+        if (bccomp($points, '0', 4) <= 0) {
+            return '0';
+        }
+
+        app(LoyaltyLedger::class)->earnForBill($customerId, $points, $sourceType, $sourceId);
+
+        return $points;
+    }
+
+    public function checkPointsSpend(string $points, string $worth, string $bill): void
+    {
+        app(BillPointRule::class)->checkSpend($points, $worth, $bill);
+    }
+
     public function pointsToEarn(array $line): string
     {
         $points = '0';

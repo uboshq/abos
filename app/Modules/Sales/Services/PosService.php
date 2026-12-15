@@ -274,6 +274,14 @@ final class PosService
             }
 
             $pointsWorth = app(SalesOffers::class)->pointsWorth($points);
+
+            // ⛔ খরচের সীমা — কমপক্ষে কত পয়েন্ট, বিলের সর্বোচ্চ কত % (মালিক, ১৫ ডিসেম্বর ২০২৬)
+            $billBeforePoints = '0';
+            foreach ($lines as $l) {
+                $billBeforePoints = bcadd($billBeforePoints, bcsub(bcmul(Money::of($l['qty'] ?? '0'), Money::of($l['rate'] ?? '0'), 4), Money::of($l['discount'] ?? '0'), 4), 4);
+            }
+            app(SalesOffers::class)->checkPointsSpend($points, $pointsWorth, $billBeforePoints);
+
             $lines = app(CounterOffers::class)->spreadPoints($pointsWorth, $lines);
         }
 

@@ -236,6 +236,7 @@ return [
         'gift' => 'Gifts',
         'coupon' => 'Coupons',
         'loyalty' => 'Loyalty',
+        'loyalty_adjust' => 'Change points',
         'recall' => 'Recall',
         'analytics' => 'Analytics',
         'import' => 'Import',

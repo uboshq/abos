@@ -89,4 +89,16 @@ final class NoSalesOffers implements SalesOffers
     {
         return [];
     }
+
+    public function billPointsToEarn(string $net, string $gross, string $extraDiscount): array
+    {
+        return ['points' => '0', 'over_cap' => false];
+    }
+
+    public function earnBillPoints(int $customerId, string $net, string $gross, string $extraDiscount, string $sourceType, int $sourceId): string
+    {
+        return '0';
+    }
+
+    public function checkPointsSpend(string $points, string $worth, string $bill): void {}
 }

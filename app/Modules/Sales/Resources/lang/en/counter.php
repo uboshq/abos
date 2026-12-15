@@ -179,6 +179,7 @@ return [
     'points_have' => ':points points = ৳:worth',
     'points_spend' => 'Pay with points',
     'points_earn' => 'This bill earns +:points points',
+    'points_blocked' => 'Extra discount is over the limit — no points on this bill',
     'k_last' => 'Last bill',
     'k_close' => 'Hand over / close',
     'k_cancel' => 'Cancel',

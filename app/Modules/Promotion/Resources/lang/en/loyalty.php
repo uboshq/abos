@@ -9,6 +9,7 @@ return [
         'redeem' => 'Redeemed',
         'expire' => 'Expired',
         'reverse' => 'Reversed',
+        'adjust' => 'Manual change',
     ],
 
     'points' => 'Points',
@@ -22,4 +23,7 @@ return [
 
     'setting_valid_days' => 'Loyalty points stay valid for (days, 0 = never expire)',
     'setting_point_value' => 'Value of one loyalty point (taka)',
+    'reason_needed' => 'Write the reason.',
+    'below_min' => 'At least :min points are needed to spend.',
+    'over_bill_percent' => 'Points can pay at most :percent% of a bill.',
 ];

@@ -187,6 +187,9 @@ return [
         /* ⭐ ক্রেতার পয়েন্ট দেখা — দরজাটা [[PromotionLoyaltyController]] */
         'promotion.loyalty',
 
+        /* ⭐ হাতে পয়েন্ট যোগ/বিয়োগ, কারণ সহ — দরজাটা [[PromotionLoyaltyController::adjust()]] (১৫ ডিসেম্বর ২০২৬) */
+        'promotion.loyalty_adjust',
+
         /*
          * ⓘ এক সময় তিনটা চাবি দরজা ছাড়া ঘোষিত ছিল (`gift.issue`, `budget.view`, `report`)।
          * ⓘ বাজেট দেখা `view`-এর ভিতরে — অফারের পাতাতেই দেখায়।
@@ -301,6 +304,66 @@ return [
             'type' => 'boolean',
             'default' => true,
             'group' => 'entry',
+        ],
+        /*
+         * ⭐ পয়েন্টের নিয়ম — পয়েন্ট-মেম্বারশিপের নমুনা "ওকে" (মালিক, ১৫ ডিসেম্বর ২০২৬)। ⓘ চালু থাকলে অফার ছাড়াই প্রতি বিলে
+         * পয়েন্ট ([[BillPointRule]]); ⛔ হাতের এক্সট্রা ছাড় শেষ সীমার বেশি হলে ঐ বিলে পয়েন্ট নেই। ⓘ ০ মানে সীমা নেই / মেয়াদ নেই।
+         */
+        [
+            'key' => 'promotion.points_auto',
+            'super_admin_only' => true,
+            'label' => 'promotion::settings.points_auto',
+            'type' => 'boolean',
+            'default' => false,
+            'group' => 'points',
+        ],
+        [
+            'key' => 'promotion.points_per_amount',
+            'super_admin_only' => true,
+            'label' => 'promotion::settings.points_per_amount',
+            'type' => 'number',
+            'default' => 100,
+            'group' => 'points',
+        ],
+        [
+            'key' => 'promotion.loyalty_point_value',
+            'super_admin_only' => true,
+            'label' => 'promotion::settings.loyalty_point_value',
+            'type' => 'number',
+            'default' => 1,
+            'group' => 'points',
+        ],
+        [
+            'key' => 'promotion.loyalty_valid_days',
+            'super_admin_only' => true,
+            'label' => 'promotion::settings.loyalty_valid_days',
+            'type' => 'integer',
+            'default' => 0,
+            'group' => 'points',
+        ],
+        [
+            'key' => 'promotion.points_min_redeem',
+            'super_admin_only' => true,
+            'label' => 'promotion::settings.points_min_redeem',
+            'type' => 'number',
+            'default' => 0,
+            'group' => 'points',
+        ],
+        [
+            'key' => 'promotion.points_max_bill_percent',
+            'super_admin_only' => true,
+            'label' => 'promotion::settings.points_max_bill_percent',
+            'type' => 'number',
+            'default' => 100,
+            'group' => 'points',
+        ],
+        [
+            'key' => 'promotion.points_no_earn_above_discount',
+            'super_admin_only' => true,
+            'label' => 'promotion::settings.points_no_earn_above_discount',
+            'type' => 'number',
+            'default' => 10,
+            'group' => 'points',
         ],
     ],
 

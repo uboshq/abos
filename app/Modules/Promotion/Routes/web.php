@@ -53,6 +53,8 @@ Route::middleware('auth')->prefix('promotions')->group(function () {
     Route::get('/loyalty', [\App\Modules\Promotion\Http\Controllers\PromotionLoyaltyController::class, 'index'])->name('loyalty.index');
     Route::get('/loyalty/{customer}', [\App\Modules\Promotion\Http\Controllers\PromotionLoyaltyController::class, 'show'])
         ->whereNumber('customer')->name('loyalty.show');
+    Route::post('/loyalty/{customer}/adjust', [\App\Modules\Promotion\Http\Controllers\PromotionLoyaltyController::class, 'adjust'])
+        ->whereNumber('customer')->middleware('throttle:30,1')->name('loyalty.adjust');
 
     Route::post('/', [PromotionController::class, 'store'])->name('store');
 

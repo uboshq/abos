@@ -829,6 +829,7 @@ class PosController extends Controller implements HasMiddleware
             'lines.*.product_id' => ['required', 'integer'],
             'lines.*.qty' => ['required', 'numeric', 'gt:0'],
             'lines.*.rate' => ['required', 'numeric', 'gt:0'],
+            'lines.*.discount' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $customer = filled($data['customer_id'] ?? null) ? Customer::query()->inViewedBranch()->find((int) $data['customer_id']) : null;
@@ -836,6 +837,7 @@ class PosController extends Controller implements HasMiddleware
             'product_id' => (int) $l['product_id'],
             'qty' => Money::of($l['qty']),
             'rate' => Money::of($l['rate']),
+            'discount' => Money::of($l['discount'] ?? '0'),
         ], array_values($data['lines']));
 
         $warehouseId = filled($data['warehouse_id'] ?? null) ? (int) $data['warehouse_id'] : null;

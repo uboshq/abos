@@ -264,7 +264,13 @@ final class CounterOffers
             }
         }
 
-        return [...$this->offers->pointsOf((int) $customer->id), 'earn' => $earn];
+        // ⭐ বিলের নিজের পয়েন্ট (সেটিংয়ের হার) — হাতের ছাড় সীমা ছাড়ালে শূন্য, পর্দায় লাল (মালিক, ১৫ ডিসেম্বর ২০২৬)
+        [$net, $gross, $extra] = $this->billFigures(array_map(fn (array $l): array => [
+            'qty' => $l['qty'], 'rate' => $l['rate'], 'discount' => $l['discount'] ?? '0', 'promotion_discount' => '0',
+        ], $lines), '0');
+        $bill = $this->offers->billPointsToEarn($net, $gross, $extra);
+
+        return [...$this->offers->pointsOf((int) $customer->id), 'earn' => bcadd($earn, $bill['points'], 4), 'over_cap' => $bill['over_cap']];
     }
 
     /**
@@ -288,6 +294,45 @@ final class CounterOffers
                 SalesInvoice::drillSourceType(), (int) $invoice->id, (int) $line->id,
             );
         }
+
+        /*
+         * ⭐ বিলের নিজের পয়েন্ট — ভ্যাট বাদে, সব ছাড় আর পয়েন্টে কাটা অংশের পরে যা দিলেন তার উপর; হাতের এক্সট্রা ছাড়
+         * সেটিংয়ের %-এর বেশি হলে শূন্য (মালিক, ১৫ ডিসেম্বর ২০২৬)। ⓘ সেটিং বন্ধ থাকলে কিছুই নয়।
+         */
+        [$net, $gross, $extra] = $this->billFigures(
+            $invoice->lines()->get(['qty', 'rate', 'discount', 'promotion_discount'])->map(fn ($l): array => [
+                'qty' => (string) $l->qty, 'rate' => (string) $l->rate,
+                'discount' => (string) ($l->discount ?? '0'), 'promotion_discount' => (string) ($l->promotion_discount ?? '0'),
+            ])->all(),
+            (string) ($invoice->bill_discount ?? '0'),
+        );
+
+        $this->offers->earnBillPoints((int) $invoice->customer_id, $net, $gross, $extra, SalesInvoice::drillSourceType(), (int) $invoice->id);
+    }
+
+    /**
+     * ⓘ বিলের তিন অঙ্ক — যা দিলেন (ভ্যাট বাদে), ছাড়ের আগের দাম, আর হাতের এক্সট্রা ছাড় ([[DiscountCap]]-এর একই মাপ:
+     * সারির `discount` − অফারের `promotion_discount`, যোগ মাথার ছাড়)।
+     *
+     * @param  list<array{qty: string, rate: string, discount: string, promotion_discount: string}>  $lines
+     * @return array{0: string, 1: string, 2: string}
+     */
+    private function billFigures(array $lines, string $billDiscount): array
+    {
+        $gross = '0';
+        $discount = '0';
+        $extra = '0';
+
+        foreach ($lines as $l) {
+            $gross = bcadd($gross, bcmul(Money::of($l['qty']), Money::of($l['rate']), 4), 4);
+            $discount = bcadd($discount, Money::of($l['discount']), 4);
+            $extra = bcadd($extra, bcsub(Money::of($l['discount']), Money::of($l['promotion_discount']), 4), 4);
+        }
+
+        $billDiscount = Money::of($billDiscount);
+        $net = bcsub(bcsub($gross, $discount, 4), $billDiscount, 4);
+
+        return [bccomp($net, '0', 4) > 0 ? $net : '0', $gross, bcadd($extra, $billDiscount, 4)];
     }
 
     /**

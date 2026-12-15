@@ -29,6 +29,8 @@ export function cartUrl(base, extra, lines, doc = globalThis.document) {
         put(`lines[${i}][product_id]`, l.id);
         put(`lines[${i}][qty]`, l.qty);
         put(`lines[${i}][rate]`, l.rate);
+        // ⓘ হাতের ছাড় — পয়েন্টের সীমা দেখাতে (এক্সট্রা ছাড় বেশি হলে "এই বিলে পয়েন্ট নেই"; ১৫ ডিসেম্বর ২০২৬)
+        if (Number(l.discount) > 0) put(`lines[${i}][discount]`, l.discount);
     });
 
     return url.toString();
@@ -1767,6 +1769,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         get pointsWillEarn() {
             return this.pointsInfo !== null && Number(this.pointsInfo.earn) > 0;
+        },
+
+        // ⛔ এক্সট্রা ছাড় সীমা ছাড়িয়েছে — এই বিলে পয়েন্ট নেই (১৫ ডিসেম্বর ২০২৬)
+        get pointsBlocked() {
+            return this.pointsInfo !== null && this.pointsInfo.over_cap === true;
         },
 
         get pointsTaka() {

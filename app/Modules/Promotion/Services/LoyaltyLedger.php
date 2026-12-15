@@ -110,6 +110,104 @@ final class LoyaltyLedger
     }
 
     /**
+     * ⭐ বিলের নিজের পয়েন্ট — অফার ছাড়াই, সেটিংয়ের হারে ([[BillPointRule]]; মালিক, ১৫ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ একটা বিলে একবারই: তালার ভিতরে দেখা — বিল দুইবার বসলেও দ্বিতীয়টা আগেরটাই ফেরত দেয়।
+     * ⓘ সারিটা বিলের কাগজে বাঁধা, তাই বিল বাতিলে [[reverse()]] এটাও ফেরায়।
+     */
+    public function earnForBill(int $customerId, string $points, string $sourceType, int $sourceId): ?LoyaltyEntry
+    {
+        if (preg_match('/^\d+(\.\d+)?$/', $points) !== 1 || bccomp($points, '0', self::SCALE) <= 0) {
+            return null;
+        }
+
+        $days = (int) $this->settings->get('promotion.loyalty_valid_days', 0);
+
+        return DB::transaction(function () use ($customerId, $points, $sourceType, $sourceId, $days) {
+            $customer = $this->lockCustomer($customerId);
+
+            $already = LoyaltyEntry::query()
+                ->where('customer_id', $customerId)
+                ->whereNull('promotion_application_id')
+                ->where('kind', LoyaltyKind::EARN->value)
+                ->where('source_type', $sourceType)
+                ->where('source_id', $sourceId)
+                ->first();
+
+            if ($already !== null) {
+                return $already;
+            }
+
+            $now = Carbon::now();
+
+            return $this->write([
+                'company_id' => $customer->company_id,
+                'customer_id' => $customerId,
+                'kind' => LoyaltyKind::EARN,
+                'points' => $points,
+                'expires_on' => $days > 0 ? $now->copy()->addDays($days)->toDateString() : null,
+                'source_type' => $sourceType,
+                'source_id' => $sourceId,
+                'occurred_at' => $now,
+            ]);
+        });
+    }
+
+    /**
+     * ⭐ হাতে পয়েন্ট যোগ বা বিয়োগ — কারণ বাধ্যতামূলক (মালিক, ১৫ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ বিয়োগ ব্যালান্সের বেশি নয়। ⓘ সারিটা কখনো বদলায় না; ভুল হলে উল্টো আরেকটা বদল।
+     *
+     * @param  string  $points  ধনাত্মক = যোগ, ঋণাত্মক = বিয়োগ
+     * @param  int|null  $validDays  যোগের মেয়াদ; `null` হলে সেটিং, `0` হলে কখনো ফুরোয় না
+     */
+    public function adjust(int $customerId, string $points, string $note, ?int $validDays = null): LoyaltyEntry
+    {
+        $note = trim($note);
+
+        if (preg_match('/^-?\d+(\.\d+)?$/', $points) !== 1 || bccomp($points, '0', self::SCALE) === 0) {
+            throw ValidationException::withMessages(['points' => __('promotion::loyalty.not_positive')]);
+        }
+
+        if ($note === '') {
+            throw ValidationException::withMessages(['note' => __('promotion::loyalty.reason_needed')]);
+        }
+
+        $days = $validDays ?? (int) $this->settings->get('promotion.loyalty_valid_days', 0);
+
+        return DB::transaction(function () use ($customerId, $points, $note, $days) {
+            $customer = $this->lockCustomer($customerId);
+            $now = Carbon::now();
+            $adding = bccomp($points, '0', self::SCALE) > 0;
+
+            if (! $adding) {
+                $balance = $this->replay($customerId, $now, true)['balance'];
+                $asked = bcmul($points, '-1', self::SCALE);
+
+                if (bccomp($asked, $balance, self::SCALE) > 0) {
+                    throw ValidationException::withMessages([
+                        'points' => __('promotion::loyalty.not_enough', ['asked' => $asked, 'balance' => $balance]),
+                    ]);
+                }
+            }
+
+            $entry = $this->write([
+                'company_id' => $customer->company_id,
+                'customer_id' => $customerId,
+                'kind' => LoyaltyKind::ADJUST,
+                'points' => $points,
+                'expires_on' => $adding && $days > 0 ? $now->copy()->addDays($days)->toDateString() : null,
+                'source_type' => 'promotion:loyalty-adjust',
+                'source_id' => $customerId,
+                'note' => mb_substr($note, 0, 255),
+                'occurred_at' => $now,
+            ]);
+
+            return $entry;
+        });
+    }
+
+    /**
      * ⭐ ক্রেতা পয়েন্ট খরচ করেন — ব্যালান্সের বেশি কখনো নয়।
      *
      * ── ⛔ সীমানা ছুঁলে চলে, ছাড়ালে থামে ────────────────────────────

@@ -28,6 +28,7 @@ return [
     'labels' => 'বারকোড ও লেবেল',
     'warehouses' => 'গুদাম',
     'offers' => 'অফার ও ছাড়',
+    'points' => 'পয়েন্ট খাতা',
     'price_change' => 'দাম বদল',
     'section_buying' => 'পারচেজ',
     'section_suppliers' => 'সাপ্লায়ার',

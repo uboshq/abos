@@ -244,6 +244,8 @@ return [
     ],
 
     'settings_group' => [
+        // ⓘ পয়েন্টের নিয়ম (মালিক, ১৫ ডিসেম্বর ২০২৬)
+        'points' => 'Reward points',
         'loss' => 'Expected loss rates (ECL)',
         'entry' => 'Entry rules',
         'model' => 'Copilot model',

@@ -119,6 +119,19 @@ interface SalesOffers
     public function pointsToEarn(array $line): string;
 
     /**
+     * ⭐ বিলের নিজের পয়েন্ট — অফার ছাড়াই, সেটিংয়ের হারে; এক্সট্রা ছাড় সীমা ছাড়ালে শূন্য (মালিক, ১৫ ডিসেম্বর ২০২৬)।
+     *
+     * @return array{points: string, over_cap: bool}
+     */
+    public function billPointsToEarn(string $net, string $gross, string $extraDiscount): array;
+
+    /** ⭐ ঐ পয়েন্ট খাতায় — বিলে একবারই; বিল বাতিলে [[reverseAll()]] ফেরায়। @return string জমা পয়েন্ট */
+    public function earnBillPoints(int $customerId, string $net, string $gross, string $extraDiscount, string $sourceType, int $sourceId): string;
+
+    /** ⛔ পয়েন্ট খরচের সীমা — কমপক্ষে কত পয়েন্ট, বিলের সর্বোচ্চ কত % */
+    public function checkPointsSpend(string $points, string $worth, string $bill): void;
+
+    /**
      * ⭐ ক্রেতার দিকের ডিসপ্লেতে দেখানোর মতো চলমান অফার (মালিক, ১২ ডিসেম্বর ২০২৬, ক্রেতার ডিসপ্লের নমুনা "ওকে")।
      * ⛔ কেবল যা এই শাখার সবার জন্য খোলা — নির্দিষ্ট ক্রেতা, ক্রেতার ধরন বা এলাকার অফার পাশের লোককে দেখানো যায় না;
      * অন্য শাখার অফারও নয়। ⓘ বন্ধ থাকলে খালি তালিকা — ডিসপ্লে কেবল দোকানের নাম দেখায়।
