@@ -1602,7 +1602,7 @@ export function filterToggle () {
  * নমুনা ২, পর্দা ৪; ১২ ডিসেম্বর ২০২৬)। ⓘ সার্ভারের দরজা মাস্টার-তালিকার পুরনোটাই (চাবি, নকল নামের সতর্কতা) — উত্তর JSON-এ।
  * ⓘ ঘরগুলোর `name` নেই, তাই বাইরের ফর্মের সাথে যায় না; Enter বাইরের ফর্ম জমা দেয় না।
  */
-export function quickAdd ({ url, target, csrf, failed = '', required = '' }) {
+export function quickAdd ({ url, target, csrf, failed = '', required = '', fields = ['name_en', 'name_bn'] }) {
     return {
         open: false,
         busy: false,
@@ -1635,7 +1635,8 @@ export function quickAdd ({ url, target, csrf, failed = '', required = '' }) {
                 const response = await fetch(url, {
                     method: 'POST',
                     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
-                    body: JSON.stringify({ name_en: this.nameEn.trim(), name_bn: this.nameBn.trim() }),
+                    // ⓘ দ্বিতীয় ঘরের নাম ডাকার জায়গা বলে — ব্র্যান্ডে `name_bn`, কাউন্টারের নতুন গ্রাহকে `phone` (১৫ ডিসেম্বর ২০২৬)
+                    body: JSON.stringify({ [fields[0]]: this.nameEn.trim(), [fields[1]]: this.nameBn.trim() }),
                 })
                 const data = await response.json().catch(() => ({}))
 

@@ -106,6 +106,8 @@ Route::middleware('auth')->prefix('sales')->group(function () {
          * পাঠানো লিংকেই বিলটা কাউন্টারের তালিকা থেকে হারিয়ে যেত।
          */
         Route::post('/park', [PosController::class, 'park'])->name('park');
+        // ⭐ কাউন্টার থেকেই নতুন গ্রাহক (মালিক, ১৫ ডিসেম্বর ২০২৬)
+        Route::post('/customer', [\App\Modules\Sales\Http\Controllers\CounterCustomerController::class, 'store'])->middleware('throttle:30,1')->name('customer.store');
 
         Route::post('/{invoice}/resume', [PosController::class, 'resume'])
             ->whereNumber('invoice')->name('resume');

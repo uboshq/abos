@@ -51,4 +51,13 @@ final class InManagioPosOpensTheNewCounterTest extends TestCase
         $this->assertTrue($direct === false || $pos < $direct, 'POS must come first');
         $this->assertStringContainsString(route('pos.purchase'), $html);
     }
+
+    /** ⭐ কাউন্টার থেকেই নতুন গ্রাহক (মালিক, ১৫ ডিসেম্বর ২০২৬) */
+    public function test_the_counter_adds_a_customer_without_leaving_the_bill(): void
+    {
+        $this->postJson(route('sales.pos.customer.store'), ['name_en' => 'Counter Walk Buyer', 'phone' => '01711-000999'])
+            ->assertCreated()->assertJsonStructure(['id', 'name']);
+        $this->assertDatabaseHas('customers', ['name_en' => 'Counter Walk Buyer']);
+        $this->postJson(route('sales.pos.customer.store'), ['name_en' => ''])->assertUnprocessable();
+    }
 }

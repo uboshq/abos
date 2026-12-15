@@ -13,6 +13,10 @@
                         <x-ui.select name="customer_id" :label="__('sales::counter.customer')"
                                      :options="$customers->mapWithKeys(fn ($c) => [$c->id => $c->nameWithPoint()])"
                                      :selected="$walkinId ?: null" />
+                        {{-- ⭐ ＋ নতুন গ্রাহক — বিল না ছেড়ে (মালিক, ১৫ ডিসেম্বর ২০২৬) --}}
+                        @can('customer.create')
+                            @include('sales::pos.partials.quick-customer')
+                        @endcan
                     </div>
                     {{-- ⭐ পয়েন্ট ডানে, নিচে সমান টাকা (মালিক, ১১ ডিসেম্বর ২০২৬) --}}
                     <span class="pos-pts tabular-nums" x-show="pointsInfo !== null" x-cloak>
