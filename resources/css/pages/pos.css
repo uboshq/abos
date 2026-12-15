@@ -441,6 +441,18 @@
 /* ডানে: গ্রাহকের হালকা নীল ঘর · পয়েন্ট · কার্টের পুদিনা পট্টি · মোট · সাশ্রয় */
 [data-pos-sale] .pos-cust { display: flex; align-items: flex-end; gap: 14px; padding: 14px 16px; border-radius: var(--pos-r) var(--pos-r) 0 0; background: #f2f6ff; border-bottom: 1px solid #cddbf7; }
 [data-pos-sale] .pos-cust-pick { flex: 1; min-width: 0; }
+/* ⭐ গ্রাহকের কার্ড — ডিরেক্ট সেলসের মতো (মালিক, ১৬ ডিসেম্বর ২০২৬): হালকা রঙ, কালো লেখা; বাঁয়ে খোঁজার চিহ্ন, বড় নাম,
+   নিচে মোবাইল · ঠিকানা; ডানে পয়েন্ট। বকেয়া নয় — মালিক: "বকেয়া আনতে হবে না"। */
+[data-pos-sale] .pos-cust { align-items: center; background: #e7f6f3; border-bottom-color: #b9e2da; }
+[data-pos-sale] .pos-cust-pick [id$="-label"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+[data-pos-sale] .pos-cust-pick [data-party-picker] { position: relative; min-height: 56px; padding-inline-start: 52px; background: #f4fbf9; border: 1px solid #9fd6cb; color: #0f172a; }
+[data-pos-sale] .pos-cust-pick [data-party-picker]::before { content: ""; position: absolute; inset-inline-start: 10px; top: 50%; width: 34px; height: 34px; margin-top: -17px; border-radius: 8px; background: #0f766e; }
+[data-pos-sale] .pos-cust-pick [data-party-picker]::after { content: ""; position: absolute; inset-inline-start: 19px; top: 50%; width: 16px; height: 16px; margin-top: -8px; background: #fff;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-pos-sale] .pos-cust-pick [data-party-picked-label] { font-size: 19px; font-weight: 700; color: #0f172a; }
+[data-pos-sale] .pos-cust-pick [data-party-picked-hint] { font-size: 14px; font-weight: 500; color: #1f2937; }
+[data-pos-sale] .pos-cust .pos-pts { border-inline-start-color: #b9e2da; }
 [data-pos-sale] .pos-pts { margin-inline-start: auto; text-align: end; padding-inline-start: 16px; border-inline-start: 1px solid #cddbf7; color: #334155; }
 [data-pos-sale] .pos-pts .pos-l1 { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; }
 [data-pos-sale] .pos-pts .pos-l1 b { font-size: 21px; font-weight: 700; color: #0f172a; margin-inline-start: 6px; }
