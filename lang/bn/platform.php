@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /* ⭐ প্ল্যাটফর্ম ব্যবস্থাপনা — মালিক, ১৩ ডিসেম্বর ২০২৬ */
 return [
+    'staff_short' => 'কর্মী',
     'close_panel' => 'বন্ধ', 'plan_edit' => 'সম্পাদনা: :name',
     'title' => 'প্ল্যাটফর্ম ম্যানেজমেন্ট',
     'companies' => 'সব কোম্পানি',

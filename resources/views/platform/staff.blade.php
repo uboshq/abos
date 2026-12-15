@@ -52,7 +52,7 @@ B, ['s' => $s, 'assignable' => $assignable, 'lastOk' => $lastOk, 'fails' => $fai
         @endcomponent
     @endif
     <div data-platform-staff>
-    @include('platform._listpage', ['barTitle' => __('platform.staff'), 'filters' => $filters, 'columns' => $staffColumns, 'rows' => $staff, 'sortKeys' => ['name_az', 'name_za', 'newest'],
+    @include('platform._listpage', ['barTitle' => __('platform.staff_short'), 'filters' => $filters, 'columns' => $staffColumns, 'rows' => $staff, 'sortKeys' => ['name_az', 'name_za', 'newest'],
         'new' => $canStaff ? [__('platform.add_staff'), '#new-staff'] : null])
     </div>
 

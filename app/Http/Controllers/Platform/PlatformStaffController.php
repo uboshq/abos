@@ -25,8 +25,8 @@ final class PlatformStaffController extends PlatformController
         // ⭐ এক-লাইনের বার (১৬ ডিসেম্বর ২০২৬)
         $term = self::term($request);
         [$query, $filters] = $this->listBar($request,
-            // ⓘ প্ল্যাটফর্মের কর্মী মানে প্ল্যাটফর্মের নিজের (vendor) কোম্পানির সদস্য — অন্য কোনো কোম্পানির মানুষ এই তালিকায় আসেন না
-            fn () => User::query()->whereNotNull('platform_role')->whereHas('companies', fn ($q) => $q->where('companies.platform_status', 'vendor'))
+            // ⓘ প্ল্যাটফর্মের কর্মী মানে প্ল্যাটফর্মের নিজের (vendor) কোম্পানির সদস্য — অন্য কোনো কোম্পানির মানুষ এই তালিকায় আসেন না; প্ল্যাটফর্ম অ্যাডমিন (একজনই) সবসময় থাকেন
+            fn () => User::query()->whereNotNull('platform_role')->where(fn ($w) => $w->where('platform_role', PlatformRole::ADMIN)->orWhereHas('companies', fn ($q) => $q->where('companies.platform_status', 'vendor')))
                 ->when($term, fn ($q, $t) => $q->where(fn ($w) => $w->where('name', 'like', "%{$t}%")->orWhere('email', 'like', "%{$t}%"))),
             [\App\Core\ListFilter\Columns::is('role', __('platform.col_role'), 'platform_role', array_merge([PlatformRole::ADMIN => PlatformRole::label(PlatformRole::ADMIN)], PlatformRole::assignable()))],
             ['name_az' => ['name', 'asc'], 'name_za' => ['name', 'desc'], 'newest' => ['id', 'desc']],

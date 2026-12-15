@@ -25,7 +25,8 @@
         $planColumns = [
             ['key' => 'plan', 'label' => __('platform.col_plan'), 'render' => fn ($p) => new \Illuminate\Support\HtmlString('<span class="font-medium">'.e($p->name()).'</span><span class="block text-xs text-(--color-ink-muted)">'.e($p->code).($p->for_bn ? ' · '.e($p->for_bn) : '').'</span>')],
         ];
-        foreach ($cols as $name => [$label, $mode]) {
+        // ⓘ তালিকায় কেবল মূল ছয়টা ঘর — সেটআপ ফি, VAT, বাড়তি ব্যবহারকারী/শাখার দাম ⋮ → সম্পাদনায় (পাতা যেন চাপা না হয়)
+        foreach (array_intersect_key($cols, array_flip(['monthly_price', 'yearly_price', 'max_users', 'max_branches', 'storage_mb', 'trial_days'])) as $name => [$label, $mode]) {
             $planColumns[] = ['key' => $name, 'label' => $label, 'numeric' => true, 'width' => '7rem',
                 'render' => fn ($p) => $mode === 'decimal' ? $money($p->getAttribute($name)) : ($p->getAttribute($name) ?? '—')];
         }
@@ -36,30 +37,30 @@
 
     @if ($canEdit)
         @component('platform._new-panel', ['id' => 'new-plan', 'title' => __('platform.plan_new'), 'open' => $errors->any() && old('code')])
-            <form method="POST" action="{{ route('platform.plan.store') }}" class="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-9">
+            <form method="POST" action="{{ route('platform.plan.store') }}" class="flex flex-wrap items-end gap-3">
                 @csrf
-                <label class="text-xs">{{ __('platform.plan_code') }}<input name="code" required maxlength="32" pattern="[A-Za-z0-9_\-]+" value="{{ old('code') }}" class="{{ $mini }} text-left"></label>
-                <label class="text-xs xl:col-span-2">{{ __('platform.plan_name_en') }}<input name="name_en" required maxlength="80" value="{{ old('name_en') }}" class="{{ $mini }} text-left"></label>
-                <label class="text-xs xl:col-span-2">{{ __('platform.plan_name_bn') }}<input name="name_bn" maxlength="80" value="{{ old('name_bn') }}" class="{{ $mini }} text-left"></label>
-                <label class="text-xs">{{ __('platform.col_price') }}<input name="monthly_price" required inputmode="decimal" value="{{ old('monthly_price') }}" class="{{ $mini }}"></label>
-                <label class="text-xs">{{ __('platform.plan_yearly') }}<input name="yearly_price" inputmode="decimal" value="{{ old('yearly_price') }}" class="{{ $mini }}"></label>
-                <label class="text-xs">{{ __('platform.col_people') }}<input name="max_users" required inputmode="numeric" value="{{ old('max_users', 3) }}" class="{{ $mini }}"></label>
-                <label class="text-xs">{{ __('platform.col_branches') }}<input name="max_branches" required inputmode="numeric" value="{{ old('max_branches', 1) }}" class="{{ $mini }}"></label>
-                <label class="text-xs">{{ __('platform.col_storage') }}<input name="storage_mb" required inputmode="numeric" value="{{ old('storage_mb', 1024) }}" class="{{ $mini }}"></label>
-                <label class="text-xs">{{ __('platform.col_trial') }}<input name="trial_days" required inputmode="numeric" value="{{ old('trial_days', 14) }}" class="{{ $mini }}"></label>
-                <div class="col-span-2 flex items-end sm:col-span-4 xl:col-span-9"><x-ui.button type="submit">{{ __('platform.plan_add') }}</x-ui.button></div>
+                <label class="w-28 text-xs">{{ __('platform.plan_code') }}<input name="code" required maxlength="32" pattern="[A-Za-z0-9_\-]+" value="{{ old('code') }}" class="{{ $mini }} text-left"></label>
+                <label class="w-44 text-xs">{{ __('platform.plan_name_en') }}<input name="name_en" required maxlength="80" value="{{ old('name_en') }}" class="{{ $mini }} text-left"></label>
+                <label class="w-44 text-xs">{{ __('platform.plan_name_bn') }}<input name="name_bn" maxlength="80" value="{{ old('name_bn') }}" class="{{ $mini }} text-left"></label>
+                <label class="w-28 text-xs">{{ __('platform.col_price') }}<input name="monthly_price" required inputmode="decimal" value="{{ old('monthly_price') }}" class="{{ $mini }}"></label>
+                <label class="w-28 text-xs">{{ __('platform.plan_yearly') }}<input name="yearly_price" inputmode="decimal" value="{{ old('yearly_price') }}" class="{{ $mini }}"></label>
+                <label class="w-28 text-xs">{{ __('platform.col_people') }}<input name="max_users" required inputmode="numeric" value="{{ old('max_users', 3) }}" class="{{ $mini }}"></label>
+                <label class="w-28 text-xs">{{ __('platform.col_branches') }}<input name="max_branches" required inputmode="numeric" value="{{ old('max_branches', 1) }}" class="{{ $mini }}"></label>
+                <label class="w-28 text-xs">{{ __('platform.col_storage') }}<input name="storage_mb" required inputmode="numeric" value="{{ old('storage_mb', 1024) }}" class="{{ $mini }}"></label>
+                <label class="w-28 text-xs">{{ __('platform.col_trial') }}<input name="trial_days" required inputmode="numeric" value="{{ old('trial_days', 14) }}" class="{{ $mini }}"></label>
+                <div><x-ui.button type="submit">{{ __('platform.plan_add') }}</x-ui.button></div>
             </form>
         @endcomponent
 
         @foreach ($plans as $p)
             @component('platform._new-panel', ['id' => 'edit-plan-'.$p->id, 'title' => __('platform.plan_edit', ['name' => $p->name()])])
-                <form method="POST" action="{{ route('platform.plan.update', $p) }}" class="grid grid-cols-2 gap-3 sm:grid-cols-5 xl:grid-cols-11" data-plan-edit="{{ $p->code }}">
+                <form method="POST" action="{{ route('platform.plan.update', $p) }}" class="flex flex-wrap items-end gap-3" data-plan-edit="{{ $p->code }}">
                     @csrf @method('PUT')
                     <input type="hidden" name="description_bn" value="{{ $p->description_bn }}">
                     @foreach ($cols as $name => [$label, $mode])
-                        <label class="text-xs">{{ $label }}<input name="{{ $name }}" inputmode="{{ $mode }}" value="{{ $p->getAttribute($name) }}" class="{{ $mini }}"></label>
+                        <label class="w-28 text-xs">{{ $label }}<input name="{{ $name }}" inputmode="{{ $mode }}" value="{{ $p->getAttribute($name) }}" class="{{ $mini }}"></label>
                     @endforeach
-                    <label class="text-xs">{{ __('platform.plan_active') }}<select name="is_active" class="{{ $mini }} text-left">
+                    <label class="w-28 text-xs">{{ __('platform.plan_active') }}<select name="is_active" class="{{ $mini }} text-left">
                         <option value="1" @selected($p->is_active)>{{ __('platform.plan_active') }}</option><option value="0" @selected(! $p->is_active)>{{ __('platform.plan_hidden') }}</option></select></label>
                     <div class="col-span-2 flex items-end sm:col-span-5 xl:col-span-11"><x-ui.button type="submit">{{ __('platform.save') }}</x-ui.button></div>
                 </form>

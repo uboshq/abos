@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /* Platform Management — owner, 13 Dec 2026 */
 return [
+    'staff_short' => 'Staff',
     'close_panel' => 'Close', 'plan_edit' => 'Edit :name',
     'title' => 'Platform Management',
     'companies' => 'All companies',
