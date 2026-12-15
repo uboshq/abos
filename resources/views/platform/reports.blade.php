@@ -20,7 +20,7 @@
     </x-ui.filter-layout>
     <div class="grid gap-4 xl:grid-cols-2">
         <section class="{{ $card }}" data-platform-revenue>
-            <h2 class="mb-1 font-semibold">{{ __('platform.rep.revenue') }}</h2>
+            <h2 class="mb-1 font-semibold">{{ __('platform.rep.revenue', ['n' => count($months)]) }}</h2>
             <p class="mb-3 flex gap-4 text-xs text-(--color-ink-muted)"><span><span class="inline-block size-2.5 rounded-sm bg-(--color-brand-500)/35"></span> {{ __('platform.bill.title') }}</span><span><span class="inline-block size-2.5 rounded-sm bg-(--color-brand-500)"></span> {{ __('platform.bill.paid') }}</span></p>
             <div class="flex h-44 items-end gap-1.5">
                 @foreach ($months as $k => $m)
