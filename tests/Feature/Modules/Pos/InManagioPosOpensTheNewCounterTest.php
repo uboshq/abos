@@ -52,13 +52,20 @@ final class InManagioPosOpensTheNewCounterTest extends TestCase
         $this->assertStringContainsString(route('pos.purchase'), $html);
     }
 
-    /** ⭐ কাউন্টার থেকেই নতুন গ্রাহক (মালিক, ১৫ ডিসেম্বর ২০২৬) */
-    public function test_the_counter_adds_a_customer_without_leaving_the_bill(): void
+    /** ⭐ কাউন্টার থেকেই নতুন গ্রাহক — মোবাইল বাধ্যতামূলক, নাম-ঠিকানা ইচ্ছেমতো; চেনা মোবাইলে পুরনো গ্রাহকই (মালিক, ১৫ ডিসেম্বর ২০২৬) */
+    public function test_the_counter_adds_a_customer_by_mobile_without_leaving_the_bill(): void
     {
-        $this->postJson(route('sales.pos.customer.store'), ['name_en' => 'Counter Walk Buyer', 'phone' => '01711-000999'])
-            ->assertCreated()->assertJsonStructure(['id', 'name']);
-        $this->assertDatabaseHas('customers', ['name_en' => 'Counter Walk Buyer']);
-        $this->postJson(route('sales.pos.customer.store'), ['name_en' => ''])->assertUnprocessable();
+        $first = $this->postJson(route('sales.pos.customer.store'), ['phone' => '01987-654321', 'name' => 'Counter Walk Buyer', 'address' => 'Mirpur 10'])
+            ->assertCreated()->assertJsonPath('existing', false);
+        $this->assertDatabaseHas('customers', ['id' => $first->json('id'), 'name_en' => 'Counter Walk Buyer', 'address_en' => 'Mirpur 10']);
+
+        $this->postJson(route('sales.pos.customer.store'), ['phone' => '01987654321'])
+            ->assertOk()->assertJsonPath('existing', true)->assertJsonPath('id', $first->json('id'));
+
+        $bare = $this->postJson(route('sales.pos.customer.store'), ['phone' => '01555000111'])->assertCreated();
+        $this->assertDatabaseHas('customers', ['id' => $bare->json('id'), 'name_en' => '01555000111']);
+
+        $this->postJson(route('sales.pos.customer.store'), ['phone' => '', 'name' => 'No Mobile'])->assertUnprocessable()->assertJsonValidationErrors('phone');
     }
 
     /** ⭐ Managio-তে গ্রাহকের পয়েন্ট নেই — ফর্মে ঘর নেই, নামে পয়েন্ট নেই (মালিক, ১৫ ডিসেম্বর ২০২৬) */

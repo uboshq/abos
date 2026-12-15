@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Services\CustomerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,9 +13,10 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 
 /**
- * ⭐ কাউন্টার থেকেই নতুন গ্রাহক — নাম আর মোবাইল, বিল না ছেড়ে (মালিক, ১৫ ডিসেম্বর ২০২৬:
- *   "Pos counter e customer ekhn thekei zate create korte pare tar jonno +botam dite hobe")।
- * ⓘ দরজা গ্রাহকের পুরনো সেবাটাই ([[CustomerService::create()]]) — কোড সিরিজ, নকল মোবাইলের পাহারা, শাখা সব একই; উত্তর JSON-এ।
+ * ⭐ কাউন্টার থেকেই নতুন গ্রাহক — মোবাইল (বাধ্যতামূলক), নাম আর ঠিকানা ইচ্ছেমতো, বিল না ছেড়ে
+ *   (মালিক, ১৫ ডিসেম্বর ২০২৬: "প্রথম মোবাইল নাম্বার … তারপরে নাম … তারপরে ঠিকানা")।
+ * ⓘ মোবাইলটা আগেই কোনো গ্রাহকের হলে নতুন নয় — সেই গ্রাহককেই ফেরত (`existing`), কাউন্টার তাঁকে বিলে বসায়।
+ * ⓘ নাম না দিলে মোবাইলটাই নাম। দরজা গ্রাহকের পুরনো সেবাটাই ([[CustomerService::create()]])।
  */
 final class CounterCustomerController extends Controller implements HasMiddleware
 {
@@ -26,12 +28,31 @@ final class CounterCustomerController extends Controller implements HasMiddlewar
     public function store(Request $request, CustomerService $customers): JsonResponse
     {
         $data = $request->validate([
-            'name_en' => ['required', 'string', 'max:191'],
-            'phone' => ['nullable', 'string', 'max:32', 'regex:/^[0-9+\-\s]{6,32}$/'],
+            'phone' => ['required', 'string', 'max:32', 'regex:/^\+?[0-9][0-9\-\s]{5,30}$/'],
+            'name' => ['nullable', 'string', 'max:191'],
+            'address' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $customer = $customers->create(['name_en' => trim($data['name_en']), 'phone' => filled($data['phone'] ?? null) ? trim($data['phone']) : null]);
+        $phone = trim($data['phone']);
+        $digits = preg_replace('/\D/', '', $phone) ?? '';
 
-        return response()->json(['id' => $customer->id, 'name' => $customer->nameWithPoint()], 201);
+        $existing = Customer::query()
+            ->where('phone', 'like', '%'.substr($digits, -4).'%')
+            ->limit(500)
+            ->get(['id', 'phone', 'name_en', 'name_bn', 'location_id', 'branch_id'])
+            ->first(fn (Customer $c) => preg_replace('/\D/', '', (string) $c->phone) === $digits);
+
+        if ($existing !== null) {
+            return response()->json(['id' => $existing->id, 'name' => $existing->nameWithPoint(), 'existing' => true]);
+        }
+
+        $name = trim((string) ($data['name'] ?? ''));
+        $customer = $customers->create(array_filter([
+            'name_en' => $name !== '' ? $name : $phone,
+            'phone' => $phone,
+            'address_en' => filled($data['address'] ?? null) ? trim($data['address']) : null,
+        ], fn ($v) => $v !== null));
+
+        return response()->json(['id' => $customer->id, 'name' => $customer->nameWithPoint(), 'existing' => false], 201);
     }
 }

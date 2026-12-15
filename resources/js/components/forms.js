@@ -1668,3 +1668,82 @@ export function quickAdd ({ url, target, csrf, failed = '', required = '', field
         },
     }
 }
+
+/*
+ * ⭐ কাউন্টারের ＋ নতুন গ্রাহক — মোবাইল (বাধ্যতামূলক) · নাম · ঠিকানা (মালিক, ১৫ ডিসেম্বর ২০২৬)।
+ * ⓘ মোবাইলটা আগেই কোনো গ্রাহকের হলে নতুন বানায় না — সেই গ্রাহককেই বিলে বসায় (সার্ভার বলে `existing`)।
+ * ⓘ ঘরগুলোর `name` নেই — বিলের ফর্মের সাথে যায় না; Enter বিল জমা দেয় না।
+ */
+export function quickCustomer ({ url, target, csrf, failed = '', required = '', found = '' }) {
+    return {
+        open: false,
+        busy: false,
+        phone: '',
+        name: '',
+        address: '',
+        error: '',
+        note: '',
+
+        toggle () {
+            this.open = ! this.open
+            this.error = ''
+            this.note = ''
+            if (this.open && this.$nextTick) this.$nextTick(() => this.$refs?.first?.focus())
+        },
+
+        close () {
+            this.open = false
+        },
+
+        async save () {
+            if (this.busy) return
+            if (this.phone.trim() === '') {
+                this.error = required
+
+                return
+            }
+
+            this.busy = true
+            this.error = ''
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+                    body: JSON.stringify({ phone: this.phone.trim(), name: this.name.trim(), address: this.address.trim() }),
+                })
+                const data = await response.json().catch(() => ({}))
+
+                if (! response.ok) {
+                    const first = Object.values(data?.errors ?? {}).flat()[0]
+                    this.error = first ?? data?.message ?? failed
+
+                    return
+                }
+
+                const select = document.getElementById(target)
+                if (select) {
+                    let option = [...select.options].find((o) => o.value === String(data.id))
+                    if (! option) {
+                        option = document.createElement('option')
+                        option.value = String(data.id)
+                        option.textContent = String(data.name)
+                        select.append(option)
+                    }
+                    select.value = option.value
+                    select.dispatchEvent(new Event('change', { bubbles: true }))
+                }
+
+                this.phone = ''
+                this.name = ''
+                this.address = ''
+                this.open = false
+                this.note = data.existing ? found : ''
+            } catch {
+                this.error = failed
+            } finally {
+                this.busy = false
+            }
+        },
+    }
+}
