@@ -568,7 +568,7 @@ return [
             'system_admin::menu.report_schedules' => ['reports', 'calendar-clock'],
             'core.import.title' => ['setup', 'import'],
             'system_admin::menu.control_panel' => ['setup', 'sliders-horizontal'],
-            'platform.cbk.title' => ['setup', 'download'],
+            'platform.cbk.title' => ['setup', 'arrow-down-to-line'],
             'system_admin::branch_module.title' => ['setup', 'blocks'],
             'system_admin::notice.title' => ['notice', 'megaphone'],
             'core.notice.analytics_title' => ['notice', 'chart-bar'],

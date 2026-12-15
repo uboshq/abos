@@ -108,6 +108,7 @@ return [
 
     // ⭐ 15 Dec 2026 — dashboard, edit, discounts, billing, staff activity log
     'dashboard' => 'Dashboard',
+    'menu_dashboard' => 'Platform dashboard', 'menu_reports' => 'Platform reports', 'menu_coupons' => 'Platform coupons',
     'dash' => [
         'companies' => 'Companies by status', 'pending' => 'Awaiting approval', 'trials' => 'Trials ending within 7 days',
         'billed' => 'Billed this month', 'paid' => 'Received this month', 'due' => 'Total due', 'overdue' => 'Overdue bills',

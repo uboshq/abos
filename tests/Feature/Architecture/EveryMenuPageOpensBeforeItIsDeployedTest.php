@@ -164,6 +164,11 @@ final class EveryMenuPageOpensBeforeItIsDeployedTest extends TestCase
                         continue;
                     }
 
+                    // ⓘ প্ল্যাটফর্মের পাতা কেবল প্ল্যাটফর্ম চালু সাইটে (Managio) আর কেবল প্ল্যাটফর্ম কর্মীর — এখানে সুইচ বন্ধ, তাই ৪০৪ ঠিকই
+                    if (str_starts_with($name, 'platform.') && ! \App\Core\Platform\PlatformRole::enabled()) {
+                        continue;
+                    }
+
                     /*
                      * ⛔ সুইচ-বন্ধ সারি বাদ — আর সেটাই ঠিক।
                      *

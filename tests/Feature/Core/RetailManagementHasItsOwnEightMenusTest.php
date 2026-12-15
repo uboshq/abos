@@ -38,7 +38,7 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
     private const INSIDE = [
         'buying' => ['pos.purchase', 'purchase.bill.index', 'purchase.order.index', 'purchase.return.index'],
         'suppliers' => ['supplier.index', 'purchase.payment.index', 'supplier.report.show', 'supplier.report.show', 'accounts.report.show'],
-        'products' => ['inventory.product.index', 'inventory.label.index', 'promotion.index', 'sales.price_change.create'],
+        'products' => ['inventory.product.index', 'inventory.label.index', 'inventory.warehouse.index', 'promotion.index', 'sales.price_change.create'],
     ];
 
     private function posIn(string $edition): ModuleDefinition

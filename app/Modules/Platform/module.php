@@ -33,7 +33,7 @@ return [
     // ⭐ লাইন ক্রম — আপনার চূড়ান্ত পরিকল্পনা (Nexus ১০.২) ধরে, এই ধাপে যা বানানো (১৫ ডিসেম্বর ২০২৬)
     'menu' => [
         'dashboard' => [
-            ['label' => 'platform.dashboard', 'icon' => 'dashboard', 'route' => 'platform.dashboard', 'section' => 'home', 'permission' => 'platform.view'],
+            ['label' => 'platform.menu_dashboard', 'icon' => 'dashboard', 'route' => 'platform.dashboard', 'section' => 'home', 'permission' => 'platform.view'],
         ],
 
         'transactions' => [
@@ -47,7 +47,7 @@ return [
 
         'reports' => [
             ['label' => 'platform.activity.title', 'icon' => 'clock', 'route' => 'platform.activity.index', 'section' => 'control', 'permission' => 'platform.view'],
-            ['label' => 'platform.rep.title', 'icon' => 'dashboard', 'route' => 'platform.reports', 'section' => 'reports', 'permission' => 'platform.view'],
+            ['label' => 'platform.menu_reports', 'icon' => 'dashboard', 'route' => 'platform.reports', 'section' => 'reports', 'permission' => 'platform.view'],
             ['label' => 'platform.health.title', 'icon' => 'dashboard', 'route' => 'platform.health', 'section' => 'reports', 'permission' => 'platform.view'],
         ],
 
@@ -56,7 +56,7 @@ return [
             ['label' => 'platform.staff', 'icon' => 'people', 'route' => 'platform.staff.index', 'section' => 'control', 'permission' => 'platform.staff'],
             ['label' => 'platform.feat.title', 'icon' => 'grid', 'route' => 'platform.features.index', 'section' => 'companies', 'permission' => 'platform.view'],
             ['label' => 'platform.two.title', 'icon' => 'people', 'route' => 'platform.approvals.index', 'section' => 'control', 'permission' => 'platform.view'],
-            ['label' => 'platform.coupon.title', 'icon' => 'card', 'route' => 'platform.coupons.index', 'section' => 'money', 'permission' => 'platform.view'],
+            ['label' => 'platform.menu_coupons', 'icon' => 'card', 'route' => 'platform.coupons.index', 'section' => 'money', 'permission' => 'platform.view'],
             ['label' => 'platform.legal.title', 'icon' => 'book', 'route' => 'platform.legal.index', 'section' => 'control', 'permission' => 'platform.view'],
             ['label' => 'platform.settings.title', 'icon' => 'edit', 'route' => 'platform.settings.edit', 'section' => 'settings', 'permission' => 'platform.plans'],
             // ⭐ গোটা ব্যবস্থার রূপ আর ব্যাকআপ — সিস্টেম অ্যাডমিন থেকে সরে এল (১৬ ডিসেম্বর ২০২৬; [[PlatformOwnsThisPage]])
