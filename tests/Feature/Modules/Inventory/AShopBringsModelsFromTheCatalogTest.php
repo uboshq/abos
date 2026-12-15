@@ -60,6 +60,35 @@ final class AShopBringsModelsFromTheCatalogTest extends TestCase
         $desk->publish($this->c67, $this->owner);
     }
 
+    /**
+     * ⭐ দোকানের ধরন — মোবাইলের দোকান মোবাইলের, গ্যাজেটের দোকান গ্যাজেটের মডেল; বাঁয়ের ক্যাটাগরিও সেই দলের
+     *   (মালিক, ১৬ ডিসেম্বর ২০২৬: "গ্যাজেটের দোকান দিলে গ্যাজেটেরগুলো আসবে … কিছু চেঞ্জ হচ্ছে না")।
+     */
+    public function test_the_shop_kind_switches_the_models_and_the_category_list(): void
+    {
+        $mobile = \App\Core\Platform\Catalog\CatalogGroup::query()->where('key', 'mobile')->firstOrFail();
+        $gadget = \App\Core\Platform\Catalog\CatalogGroup::query()->where('key', 'gadget')->firstOrFail();
+        CatalogCategory::query()->where('name_en', 'Smartphone')->update(['group_id' => $mobile->id]);
+        $watches = CatalogCategory::query()->create(['name_en' => 'Smartwatch Test', 'name_bn' => 'ঘড়ি পরীক্ষা', 'group_id' => $gadget->id]);
+        $desk = app(CatalogDesk::class);
+        $desk->publish($desk->save(null, ['brand' => 'Amazfit', 'category_id' => $watches->id, 'name' => 'Bip Test', 'track_serial' => true, 'versions' => ''], $this->owner), $this->owner);
+
+        $this->get(route('inventory.product.catalog.index', ['group' => [$gadget->id]]))->assertOk()
+            ->assertSee('Amazfit Bip Test')->assertDontSee('Samsung Galaxy A15')
+            ->assertSee('Smartwatch Test')->assertSee('data-catalog-bar', false)->assertSee('data-submit-on-change', false);
+        $this->get(route('inventory.product.catalog.index', ['group' => [$mobile->id]]))
+            ->assertSee('Samsung Galaxy A15')->assertDontSee('Amazfit Bip Test');
+
+        // ⛔ মোবাইলের ক্যাটাগরিতে টিক রেখে গ্যাজেটে গেলে খালি পাতা নয় — অন্য দলের টিক বাদ পড়ে
+        $phones = CatalogCategory::query()->where('name_en', 'Smartphone')->value('id');
+        $this->get(route('inventory.product.catalog.index', ['group' => [$gadget->id], 'category' => [$phones]]))->assertSee('Amazfit Bip Test');
+
+        // ⭐ কিছু বাছা না থাকলে দোকানের নিজের ধরন; "সব" (group[]=0) সবগুলো
+        Company::query()->where('code', 'TDEPOT')->update(['business_type' => 'gadget_shop']);
+        $this->get(route('inventory.product.catalog.index'))->assertSee('Amazfit Bip Test')->assertDontSee('Samsung Galaxy A15');
+        $this->get(route('inventory.product.catalog.index', ['group' => [0]]))->assertSee('Amazfit Bip Test')->assertSee('Samsung Galaxy A15');
+    }
+
     public function test_the_shop_sees_published_models_and_a_true_count_before_anything_is_added(): void
     {
         $this->get(route('inventory.product.catalog.index'))->assertOk()

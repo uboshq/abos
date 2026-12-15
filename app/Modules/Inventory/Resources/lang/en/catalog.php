@@ -5,6 +5,7 @@ declare(strict_types=1);
 // ⭐ রেডিমেড ক্যাটালগ থেকে আনা — মালিক, ১৩ ডিসেম্বর ২০২৬ ([[CatalogController]])
 return [
     'groups' => 'Your shop kind',
+    'all_kinds' => 'All',
     'title' => 'Bring from the catalog',
     'subtitle' => 'Brands and models sold in Bangladesh, ready made — tick them and they join your product list in one click.',
     'search' => 'Search models',

@@ -7,12 +7,41 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('inventory::catalog.title') }}</x-slot:title>
 
-    {{-- ⓘ খোঁজা শেয়ার্ড টুলবারে (সব তালিকার মতো); বাঁয়ের ছাঁকনির ঘরগুলো form="list-form" দিয়ে একই GET ফর্মে — খুঁজলে বাছা ক্যাটাগরি-ব্র্যান্ড হারায় না --}}
-    <form id="list-form" method="GET" action="{{ route('inventory.product.catalog.index') }}" class="contents">
-        <x-ui.toolbar :title="__('inventory::catalog.title')" :subtitle="__('inventory::catalog.subtitle')" :search-placeholder="__('inventory::catalog.search')"
-            :filter="false" :export="false" :print="false" :share="false" :density="false" :quiet="['category', 'brand', 'new']">
-        </x-ui.toolbar>
-    </form>
+    @php
+        // ⭐ উপরে এক লাইনের বার — পাতার নাম, দোকানের ধরন, খোঁজা, ছাঁকনি (মালিক, ১৬ ডিসেম্বর ২০২৬: "ফিল্টার বাটন … ফিল্টারের বার নাই")
+        $facetPanel = \App\Core\ListFilter\Facets::panel([
+            \App\Core\ListFilter\Facets::many('brand', __('inventory::catalog.brands'), $brandList->mapWithKeys(fn ($b) => [$b->id => $b->name])->all()),
+            \App\Core\ListFilter\Facets::flag('new', __('inventory::catalog.only_new')),
+        ]);
+        $kindLink = fn (array $g) => route('inventory.product.catalog.index', array_filter(['group' => $g, 'q' => $q !== '' ? $q : null]));
+        $seg = 'whitespace-nowrap rounded-(--radius-field) px-3 py-1 text-sm font-medium';
+    @endphp
+    <x-ui.filter-layout :filters="$facetPanel" form="list-form">
+    <div data-boxed data-catalog-bar class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <form id="list-form" method="GET" action="{{ route('inventory.product.catalog.index') }}" class="contents">
+            @foreach ($groups as $g)<input type="hidden" name="group[]" value="{{ $g }}">@endforeach
+            @if ($groups === [] && request()->has('group'))<input type="hidden" name="group[]" value="0">@endif
+            <x-ui.toolbar :count="trans_choice('core.count.records', $models->total(), ['count' => $models->total()])"
+                :search-placeholder="__('inventory::catalog.search')" :facets="$facetPanel"
+                :export="false" :print="false" :share="false" :density="false" :quiet="['category']">
+                <x-slot:start>
+                    <h1 data-page-title class="text-base font-semibold whitespace-nowrap">{{ __('inventory::catalog.title') }}</h1>
+                    @if ($groupList->count() > 1)
+                        {{-- ⭐ আপনার দোকানের ধরন — এক চাপে বদলায়; বাঁয়ের ক্যাটাগরি সেই দলেরগুলোই দেখায় --}}
+                        <nav aria-label="{{ __('inventory::catalog.groups') }}" class="ms-3 flex items-center gap-1 rounded-(--radius-field) border border-(--color-border) p-0.5" data-catalog-groups>
+                            @foreach ($groupList as $g)
+                                @php $on = $groups === [(int) $g->id]; @endphp
+                                <a href="{{ $kindLink([$g->id]) }}" @if ($on) aria-current="true" @endif data-catalog-group="{{ $g->key }}"
+                                   class="{{ $seg }} {{ $on ? 'bg-(--color-brand-600) text-white' : 'text-(--color-ink-muted) hover:bg-(--color-surface-hover)' }}">{{ $g->name() }}</a>
+                            @endforeach
+                            <a href="{{ $kindLink([0]) }}" @if ($groups === []) aria-current="true" @endif data-catalog-group="all"
+                               class="{{ $seg }} {{ $groups === [] ? 'bg-(--color-brand-600) text-white' : 'text-(--color-ink-muted) hover:bg-(--color-surface-hover)' }}">{{ __('inventory::catalog.all_kinds') }}</a>
+                        </nav>
+                    @endif
+                </x-slot:start>
+            </x-ui.toolbar>
+        </form>
+    </div>
 
     @if ($errors->any())
         <div role="alert" class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm text-(--color-badge-danger-ink)">{{ $errors->first() }}</div>
@@ -20,34 +49,14 @@
 
     <div class="grid gap-4 lg:grid-cols-[16rem_1fr]">
         <div class="{{ $card }} h-fit p-4" data-catalog-filters>
-            {{-- ⭐ আপনার দোকানের ধরন — কোন দলের ক্যাটালগ (১৬ ডিসেম্বর ২০২৬) --}}
-            @if ($groupList->count() > 1)
-            <fieldset class="mb-4" data-catalog-groups>
-                <legend class="text-xs font-semibold text-(--color-ink-muted)">{{ __('inventory::catalog.groups') }}</legend>
-                @foreach ($groupList as $g)
-                    <label class="mt-1 flex items-center gap-2 text-sm font-medium"><input type="checkbox" form="list-form" name="group[]" value="{{ $g->id }}" @checked(in_array($g->id, $groups, true))> {{ $g->name() }}</label>
-                @endforeach
-            </fieldset>
-            @endif
+            {{-- ⭐ টিক দিলেই ডানে সেই ক্যাটাগরির মডেল — বোতাম চাপতে হয় না (মালিক, ১৬ ডিসেম্বর ২০২৬: "কিছু চেঞ্জ হচ্ছে না") --}}
             <fieldset>
                 <legend class="text-xs font-semibold text-(--color-ink-muted)">{{ __('inventory::catalog.categories') }}</legend>
                 @foreach ($categoryList as $c)
-                    <label class="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" form="list-form" name="category[]" value="{{ $c->id }}" @checked(in_array($c->id, $categories, true))> {{ $c->name() }}</label>
+                    <label class="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" form="list-form" name="category[]" value="{{ $c->id }}" data-submit-on-change @checked(in_array($c->id, $categories, true))> {{ $c->name() }}</label>
                 @endforeach
             </fieldset>
-
-            <fieldset class="mt-4">
-                <legend class="text-xs font-semibold text-(--color-ink-muted)">{{ __('inventory::catalog.brands') }}</legend>
-                <div class="max-h-72 overflow-y-auto pr-1">
-                    @foreach ($brandList as $b)
-                        <label class="mt-1 flex items-center gap-2 text-sm"><input type="checkbox" form="list-form" name="brand[]" value="{{ $b->id }}" @checked(in_array($b->id, $brands, true))> {{ $b->name }}</label>
-                    @endforeach
-                </div>
-            </fieldset>
-
-            <label class="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" form="list-form" name="new" value="1" @checked($onlyNew)> {{ __('inventory::catalog.only_new') }}</label>
-
-            <x-ui.button tone="secondary" type="submit" form="list-form" class="mt-4 w-full justify-center">{{ __('inventory::catalog.filter') }}</x-ui.button>
+            <noscript><x-ui.button tone="secondary" type="submit" form="list-form" class="mt-4 w-full justify-center">{{ __('inventory::catalog.filter') }}</x-ui.button></noscript>
         </div>
 
         <div class="{{ $card }} overflow-hidden">
@@ -101,4 +110,5 @@
             <x-ui.list-totals :rows="$models" />
         </div>
     </div>
+    </x-ui.filter-layout>
 </x-layouts.app>
