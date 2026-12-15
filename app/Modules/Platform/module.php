@@ -21,7 +21,10 @@ return [
 
     'version' => '1.0.0',
 
-    'nav' => ['section' => 'system', 'order' => 5],
+    'nav' => ['section' => 'system', 'order' => 5,
+        // ⭐ বাঁয়ের মেনু ছয় ভাগে (মালিক, ১৬ ডিসেম্বর ২০২৬: "এতগুলো মেনু … ছোট করে কয়েকটা গ্রুপে ভাগ করা"); উপরের মেনুও একই ভাগে
+        'panel_sections' => ['home', 'companies', 'money', 'support', 'control', 'reports', 'settings'],
+        'lone_rows_plain' => true],
 
     'depends_on' => [],
 
@@ -30,36 +33,36 @@ return [
     // ⭐ লাইন ক্রম — আপনার চূড়ান্ত পরিকল্পনা (Nexus ১০.২) ধরে, এই ধাপে যা বানানো (১৫ ডিসেম্বর ২০২৬)
     'menu' => [
         'dashboard' => [
-            ['label' => 'platform.dashboard', 'icon' => 'dashboard', 'route' => 'platform.dashboard', 'permission' => 'platform.view'],
+            ['label' => 'platform.dashboard', 'icon' => 'dashboard', 'route' => 'platform.dashboard', 'section' => 'home', 'permission' => 'platform.view'],
         ],
 
         'transactions' => [
-            ['label' => 'platform.companies', 'icon' => 'building', 'route' => 'platform.index', 'permission' => 'platform.view'],
-            ['label' => 'platform.new_company', 'icon' => 'plus', 'route' => 'platform.company.create', 'permission' => 'platform.open'],
-            ['label' => 'platform.subs.title', 'icon' => 'refresh', 'route' => 'platform.subscriptions.index', 'permission' => 'platform.view'],
-            ['label' => 'platform.bill.title', 'icon' => 'receipt', 'route' => 'platform.billing.index', 'permission' => 'platform.view'],
-            ['label' => 'platform.ticket.title', 'icon' => 'receipt', 'route' => 'platform.tickets.index', 'permission' => 'platform.view'],
-            ['label' => 'platform.ann.title', 'icon' => 'globe', 'route' => 'platform.announcements.index', 'permission' => 'platform.view'],
-            ['label' => 'platform.catalog', 'icon' => 'book', 'route' => 'platform.catalog.index', 'permission' => 'platform.view'],
+            ['label' => 'platform.companies', 'icon' => 'building', 'route' => 'platform.index', 'section' => 'companies', 'permission' => 'platform.view'],
+            ['label' => 'platform.new_company', 'icon' => 'plus', 'route' => 'platform.company.create', 'section' => 'companies', 'permission' => 'platform.open'],
+            ['label' => 'platform.subs.title', 'icon' => 'refresh', 'route' => 'platform.subscriptions.index', 'section' => 'companies', 'permission' => 'platform.view'],
+            ['label' => 'platform.bill.title', 'icon' => 'receipt', 'route' => 'platform.billing.index', 'section' => 'money', 'permission' => 'platform.view'],
+            ['label' => 'platform.ticket.title', 'icon' => 'receipt', 'route' => 'platform.tickets.index', 'section' => 'support', 'permission' => 'platform.view'],
+            ['label' => 'platform.ann.title', 'icon' => 'globe', 'route' => 'platform.announcements.index', 'section' => 'support', 'permission' => 'platform.view'],
+            ['label' => 'platform.catalog', 'icon' => 'book', 'route' => 'platform.catalog.index', 'section' => 'companies', 'permission' => 'platform.view'],
         ],
 
         'reports' => [
-            ['label' => 'platform.activity.title', 'icon' => 'clock', 'route' => 'platform.activity.index', 'permission' => 'platform.view'],
-            ['label' => 'platform.rep.title', 'icon' => 'dashboard', 'route' => 'platform.reports', 'permission' => 'platform.view'],
-            ['label' => 'platform.health.title', 'icon' => 'dashboard', 'route' => 'platform.health', 'permission' => 'platform.view'],
+            ['label' => 'platform.activity.title', 'icon' => 'clock', 'route' => 'platform.activity.index', 'section' => 'control', 'permission' => 'platform.view'],
+            ['label' => 'platform.rep.title', 'icon' => 'dashboard', 'route' => 'platform.reports', 'section' => 'reports', 'permission' => 'platform.view'],
+            ['label' => 'platform.health.title', 'icon' => 'dashboard', 'route' => 'platform.health', 'section' => 'reports', 'permission' => 'platform.view'],
         ],
 
         'settings' => [
-            ['label' => 'platform.plans', 'icon' => 'card', 'route' => 'platform.plan.index', 'permission' => 'platform.view'],
-            ['label' => 'platform.staff', 'icon' => 'people', 'route' => 'platform.staff.index', 'permission' => 'platform.staff'],
-            ['label' => 'platform.feat.title', 'icon' => 'grid', 'route' => 'platform.features.index', 'permission' => 'platform.view'],
-            ['label' => 'platform.two.title', 'icon' => 'people', 'route' => 'platform.approvals.index', 'permission' => 'platform.view'],
-            ['label' => 'platform.coupon.title', 'icon' => 'card', 'route' => 'platform.coupons.index', 'permission' => 'platform.view'],
-            ['label' => 'platform.legal.title', 'icon' => 'book', 'route' => 'platform.legal.index', 'permission' => 'platform.view'],
-            ['label' => 'platform.settings.title', 'icon' => 'edit', 'route' => 'platform.settings.edit', 'permission' => 'platform.plans'],
+            ['label' => 'platform.plans', 'icon' => 'card', 'route' => 'platform.plan.index', 'section' => 'companies', 'permission' => 'platform.view'],
+            ['label' => 'platform.staff', 'icon' => 'people', 'route' => 'platform.staff.index', 'section' => 'control', 'permission' => 'platform.staff'],
+            ['label' => 'platform.feat.title', 'icon' => 'grid', 'route' => 'platform.features.index', 'section' => 'companies', 'permission' => 'platform.view'],
+            ['label' => 'platform.two.title', 'icon' => 'people', 'route' => 'platform.approvals.index', 'section' => 'control', 'permission' => 'platform.view'],
+            ['label' => 'platform.coupon.title', 'icon' => 'card', 'route' => 'platform.coupons.index', 'section' => 'money', 'permission' => 'platform.view'],
+            ['label' => 'platform.legal.title', 'icon' => 'book', 'route' => 'platform.legal.index', 'section' => 'control', 'permission' => 'platform.view'],
+            ['label' => 'platform.settings.title', 'icon' => 'edit', 'route' => 'platform.settings.edit', 'section' => 'settings', 'permission' => 'platform.plans'],
             // ⭐ গোটা ব্যবস্থার রূপ আর ব্যাকআপ — সিস্টেম অ্যাডমিন থেকে সরে এল (১৬ ডিসেম্বর ২০২৬; [[PlatformOwnsThisPage]])
-            ['label' => 'core.look.title', 'icon' => 'palette', 'route' => 'system_admin.look.index', 'permission' => 'platform.shape'],
-            ['label' => 'backup::menu.backups', 'icon' => 'download', 'route' => 'backup.index', 'permission' => 'platform.shape'],
+            ['label' => 'core.look.title', 'icon' => 'palette', 'route' => 'system_admin.look.index', 'section' => 'settings', 'permission' => 'platform.shape'],
+            ['label' => 'backup::menu.backups', 'icon' => 'download', 'route' => 'backup.index', 'section' => 'settings', 'permission' => 'platform.shape'],
         ],
     ],
 
