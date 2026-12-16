@@ -8,6 +8,7 @@ use App\Core\Support\DocumentStatus;
 use App\Modules\Crm\Models\CustomerStanding;
 use App\Modules\Crm\Models\CustomerTier;
 use App\Modules\Crm\Models\StandingMove;
+use App\Modules\Crm\Support\ModulesOn;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\SalesInvoice;
 use Carbon\CarbonImmutable;
@@ -26,14 +27,21 @@ use Illuminate\Support\Facades\DB;
  *
  * ⛔ শাখার নিয়ম: বিল মাপা হয় এই গ্রাহক-ID ধরে। অন্য শাখায় একই মানুষের বিল যোগ হয় না।
  * ⓘ মাপ শুধু পাকা বিল (DocumentStatus::POSTED)। খসড়া আর বাতিল ধরা হয় না।
+ * ⭐ শুধু-CRM সংস্করণে (বিক্রি বন্ধ) রাতের বসানো কিছু বদলায় না — বিল না-দেখা মানে বিল শূন্য নয়, তাই কাউকে নামানো হয়
+ *   না। হাতে বসানো আর ছাড়া চলে।
  */
 final class TierPlacement
 {
+    public function __construct(private readonly ModulesOn $modules) {}
+
     /**
      * এখনকার কোম্পানির সব গ্রাহককে বসায় (রাতের কাজ)। ফেরত দেয় কতজনের স্তর বদলাল।
      */
     public function placeAll(?CarbonImmutable $today = null): int
     {
+        if (! $this->modules->on('sales')) {
+            return 0;
+        }
         $today ??= CarbonImmutable::today();
         $tiers = $this->ladder();
 
@@ -60,6 +68,9 @@ final class TierPlacement
     /** ⓘ একজন গ্রাহককে এখনই মাপা (যেমন বিল পাকা হওয়ার পর)। ফেরত দেয় স্তর বদলাল কিনা। */
     public function placeOne(Customer $customer, ?CarbonImmutable $today = null): bool
     {
+        if (! $this->modules->on('sales')) {
+            return false;
+        }
         $today ??= CarbonImmutable::today();
         $tiers = $this->ladder();
         $figures = [];

@@ -9,6 +9,7 @@ use App\Models\PartyMessage;
 use App\Modules\Crm\Models\ContactConsent;
 use App\Modules\Crm\Models\StandingMove;
 use App\Modules\Crm\Models\Ticket;
+use App\Modules\Crm\Support\ModulesOn;
 use App\Modules\Crm\Support\TimelineEntry;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Promotion\Models\LoyaltyEntry;
@@ -25,12 +26,17 @@ use Illuminate\Support\Collection;
  * নিজের খাতা থেকেই পড়া হয়, কোনো কপি রাখা হয় না, তাই টাইমলাইন আর খাতা কখনো আলাদা কথা বলে না।
  * ⭐ অভিযোগ (টিকিট, C3) — খোলার দিনে, এখনকার অবস্থাসহ।
  *
+ * ⭐ শুধু-CRM সংস্করণ: বিক্রি বন্ধ থাকলে বিল, আদায় আর ফেরত আসে না; পয়েন্ট বন্ধ থাকলে পয়েন্ট আসে না ([[ModulesOn]])।
+ *   বন্ধ মডিউলের কাগজ দেখানো মানে এমন ঠিকানার পথ, যা খোলে না।
+ *
  * ⛔ শাখার নিয়ম: সব উৎস পড়া হয় এই গ্রাহক-ID ধরে। একই মানুষ অন্য শাখায় অন্য ID, তাই তার কিছু এখানে আসে না।
  * নাম বা ফোন মিলিয়ে কখনো শাখা পেরিয়ে টানা হয় না।
  * ⓘ খসড়া দেখানো হয় না। বাতিল দেখানো হয়, তার অবস্থাসহ, কারণ বাতিল হওয়াটাও গ্রাহকের ইতিহাস।
  */
 final class CustomerTimeline
 {
+    public function __construct(private readonly ModulesOn $modules) {}
+
     /** @return Collection<int, TimelineEntry> */
     public function for(Customer $customer, ?CarbonImmutable $from = null, ?CarbonImmutable $to = null, int $limit = 200): Collection
     {
@@ -49,11 +55,12 @@ final class CustomerTimeline
 
         $entries = collect();
 
-        foreach ([
+        $salesPapers = $this->modules->on('sales') ? [
             ['bill', SalesInvoice::class, 'total'],
             ['collection', SalesCollection::class, 'amount'],
             ['return', SalesReturn::class, 'total'],
-        ] as [$kind, $model, $money]) {
+        ] : [];
+        foreach ($salesPapers as [$kind, $model, $money]) {
             $rows = $window($model::query()->where('customer_id', $id)->whereIn('status', $shown), 'trx_date')
                 ->orderByDesc('trx_date')->orderByDesc('id')->limit($limit)
                 ->get(['id', 'document_no', 'trx_date', $money, 'status']);
@@ -72,7 +79,7 @@ final class CustomerTimeline
             }
         }
 
-        $points = $window(LoyaltyEntry::query()->where('customer_id', $id), 'occurred_at')
+        $points = ! $this->modules->on('promotion') ? collect() : $window(LoyaltyEntry::query()->where('customer_id', $id), 'occurred_at')
             ->orderByDesc('occurred_at')->orderByDesc('id')->limit($limit)->get();
         foreach ($points as $row) {
             $entries->push(new TimelineEntry(
