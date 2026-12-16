@@ -78,6 +78,11 @@ class ProductRequest extends FormRequest
                 Rule::exists('mdm_brands', 'id')->where('company_id', $companyId)],
             'category_id' => ['nullable', 'integer',
                 Rule::exists('mdm_product_categories', 'id')->where('company_id', $companyId)],
+            // ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬ — সাব-ক্যাটাগরি আর প্রস্তুতকারক কোম্পানি, একই কোম্পানি-পাহারায়
+            'sub_category_id' => ['nullable', 'integer',
+                Rule::exists('mdm_product_sub_categories', 'id')->where('company_id', $companyId)],
+            'manufacturer_id' => ['nullable', 'integer',
+                Rule::exists('mdm_manufacturers', 'id')->where('company_id', $companyId)],
 
             /*
              * ⭐ একক বাধ্যতামূলক — মালিকের সিদ্ধান্ত, ১৯ সেপ্টেম্বর ২০২৬।

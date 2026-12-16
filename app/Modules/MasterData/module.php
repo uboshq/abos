@@ -14,7 +14,9 @@ use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\PaymentTerm;
 use App\Modules\MasterData\Models\Person;
 use App\Modules\MasterData\Models\PriceList;
+use App\Modules\MasterData\Models\Manufacturer;
 use App\Modules\MasterData\Models\ProductCategory;
+use App\Modules\MasterData\Models\SubCategory;
 use App\Modules\MasterData\Models\ReasonCode;
 use App\Modules\MasterData\Models\SalesChannel;
 use App\Modules\MasterData\Models\Tax;
@@ -105,8 +107,8 @@ return [
              *   যে তালিকা অন্য মডিউলে তৈরি হয়, সেটা সেখানেই থাকে — এখানে কেবল অতিথি সারি (`from`), অনুমতি সেই মডিউলের।
              *   নতুন দুটো (সাব-ক্যাটাগরি, প্রস্তুতকারক কোম্পানি) পর্দা না আসা পর্যন্ত "শীঘ্রই"।
              */
-            ['label' => 'master_data::menu.sub_categories', 'icon' => 'grid', 'route' => 'master_data.sub_category.index', 'permission' => 'master_data.view', 'planned' => true],
-            ['label' => 'master_data::menu.manufacturers', 'icon' => 'building', 'route' => 'master_data.manufacturer.index', 'permission' => 'master_data.view', 'planned' => true],
+            ['label' => 'master_data::menu.sub_categories', 'icon' => 'grid', 'route' => 'master_data.sub_category.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.manufacturers', 'icon' => 'building', 'route' => 'master_data.manufacturer.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.products_link', 'icon' => 'inventory', 'route' => 'inventory.product.index', 'permission' => 'inventory.product.view', 'from' => 'inventory'],
             ['label' => 'master_data::menu.warehouses_link', 'icon' => 'building', 'route' => 'inventory.warehouse.index', 'permission' => 'inventory.warehouse.view', 'from' => 'inventory'],
             ['label' => 'master_data::menu.payment_terms', 'icon' => 'calendar', 'route' => 'master_data.term.index', 'permission' => 'master_data.view'],
@@ -323,6 +325,8 @@ return [
     'duplicates' => [
         ['model' => Brand::class, 'name' => ['name_en', 'name_bn']],
         ['model' => ProductCategory::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => SubCategory::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => Manufacturer::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Unit::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Tax::class, 'name' => ['name_en', 'name_bn']],
         ['model' => PaymentTerm::class, 'name' => ['name_en', 'name_bn']],

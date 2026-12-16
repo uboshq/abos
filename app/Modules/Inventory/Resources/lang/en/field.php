@@ -191,4 +191,6 @@ return [
     'pool_free' => 'Free goods',
     'free_count_paper' => 'Free goods adjustment - no money moves in the books',
     'running_balance' => 'Balance',
+    'sub_category' => 'Sub-category',
+    'manufacturer' => 'Manufacturer',
 ];

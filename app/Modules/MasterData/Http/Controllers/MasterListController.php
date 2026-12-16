@@ -23,7 +23,9 @@ use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\PaymentTerm;
 use App\Modules\MasterData\Models\Person;
 use App\Modules\MasterData\Models\PriceList;
+use App\Modules\MasterData\Models\Manufacturer;
 use App\Modules\MasterData\Models\ProductCategory;
+use App\Modules\MasterData\Models\SubCategory;
 use App\Modules\MasterData\Models\ReasonCode;
 use App\Modules\MasterData\Models\SalesChannel;
 use App\Modules\MasterData\Models\Tax;
@@ -105,6 +107,27 @@ class MasterListController extends Controller implements HasMiddleware
             'title' => 'master_data::menu.product_categories',
             'fields' => [],
             'columns' => [],
+        ],
+
+        // ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬ — সাব-ক্যাটাগরি (কোন ক্যাটাগরির নিচে) আর প্রস্তুতকারক কোম্পানি
+        'sub-categories' => [
+            'model' => SubCategory::class,
+            'route' => 'sub_category',
+            'title' => 'master_data::menu.sub_categories',
+            'fields' => [
+                'category_id' => ['type' => 'select', 'label' => 'master_data::field.parent_category', 'options' => 'product_categories', 'rules' => ['required']],
+            ],
+            'columns' => ['category_id'],
+        ],
+
+        'manufacturers' => [
+            'model' => Manufacturer::class,
+            'route' => 'manufacturer',
+            'title' => 'master_data::menu.manufacturers',
+            'fields' => [
+                'country' => ['type' => 'text', 'label' => 'master_data::field.country'],
+            ],
+            'columns' => ['country'],
         ],
 
         'units' => [
@@ -918,6 +941,7 @@ class MasterListController extends Controller implements HasMiddleware
     {
         return [
             'units' => Unit::query()->active()->orderBy('code')->get(),
+            'product_categories' => ProductCategory::query()->active()->orderBy('code')->get(),
             'party_types' => PartyType::query()->active()->orderBy('code')->get(),
             'accounts' => Account::query()->postable()->active()->orderBy('code')->get(),
 

@@ -56,6 +56,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
         // ⭐ কোন ক্যাটালগ-সংস্করণ থেকে এল (13 Dec 2026; [[CatalogCopy]])
         'catalog_version_id',
         'brand', 'category', 'brand_id', 'category_id', 'unit_id', 'tax_id',
+        // ⭐ সাব-ক্যাটাগরি আর প্রস্তুতকারক কোম্পানি (মালিক, ১৬ ডিসেম্বর ২০২৬) — ঐচ্ছিক
+        'sub_category_id', 'manufacturer_id',
 
         /*
          * ⭐ লট ধরা হবে কি না — ২৩ সেপ্টেম্বর ২০২৬।

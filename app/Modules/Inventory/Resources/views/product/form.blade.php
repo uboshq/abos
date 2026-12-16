@@ -98,6 +98,20 @@
                 @endif
                 </div>
 
+                {{-- ⭐ সাব-ক্যাটাগরি আর প্রস্তুতকারক কোম্পানি (মালিক, ১৬ ডিসেম্বর ২০২৬) — তালিকা মাস্টার ডাটায় --}}
+                @if (($subCategories ?? collect())->isNotEmpty())
+                    <x-ui.select name="sub_category_id" :label="__('inventory::field.sub_category')"
+                                 :options="$subCategories->mapWithKeys(fn ($c) => [$c->id => $c->name()])"
+                                 :selected="$product->sub_category_id"
+                                 placeholder="-" />
+                @endif
+                @if (($manufacturers ?? collect())->isNotEmpty())
+                    <x-ui.select name="manufacturer_id" :label="__('inventory::field.manufacturer')"
+                                 :options="$manufacturers->mapWithKeys(fn ($m) => [$m->id => $m->name()])"
+                                 :selected="$product->manufacturer_id"
+                                 placeholder="-" />
+                @endif
+
                 <x-ui.select name="unit_id" :label="__('inventory::field.unit')"
                              :options="$units->mapWithKeys(fn ($u) => [$u->id => $u->name()])"
                              :selected="$product->unit_id"

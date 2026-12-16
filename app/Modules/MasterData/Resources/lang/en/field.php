@@ -78,4 +78,5 @@ return [
     // Sales responsibility of an area, from area bindings active today (owner, 23 Nov 2026)
     'responsibility' => 'Responsibility',
     'responsible_from' => ':name (from :date)',
+    'country' => 'Country',
 ];
