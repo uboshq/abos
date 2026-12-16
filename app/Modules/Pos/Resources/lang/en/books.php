@@ -22,6 +22,7 @@ return [
         'shift_opened_with_pin' => 'Shift opened with PIN', 'buy_back_taken' => 'Buy-back', 'trade_in_taken' => 'Trade-in'],
     'mushak_print' => 'Print Mushak-6.3',
     'lead' => [
+        'layaway' => "Goods put aside — the customer pays advances and collects when paid in full. Goods are held once the order is confirmed; take advances as receipts in the customer's name.", 'preorders' => 'Orders taken with an advance before the goods arrive — challan and bill when they come. Take advances as receipts.', 
         'e_receipts' => 'Which bills were sent to the customer by WhatsApp or SMS — "Send" opens the bill, send it from its print menu (private link, expires in 30 days).',
         'mushak_63' => 'VAT tax invoice (Mushak-6.3) of posted bills in the NBR format — find by bill number and print.',
         'manager_override' => 'Sensitive counter actions — line voids, no-sale drawer opens, cancelled bills, PIN shift opens — who, when, why.',
@@ -37,6 +38,7 @@ return [
         'reorder' => 'Products below their reorder level — lowest first, with how much to order.',
     ],
     'col' => [
+        'advance' => 'Customer credit (advance)', 'status' => 'Status', 
         'phone' => 'Phone', 'sent' => 'Sent',
         'no' => 'No.', 'date' => 'Date', 'customer' => 'Customer', 'total' => 'Total', 'held_at' => 'Held at',
         'cancelled_at' => 'Cancelled at', 'by' => 'By', 'reason' => 'Reason', 'till' => 'Counter', 'cashier' => 'Cashier',
@@ -48,4 +50,6 @@ return [
         'serial' => 'IMEI / serial', 'sold_on' => 'Sold on', 'warranty_to' => 'Warranty until',
     ],
     'ereceipt' => ['not_sent' => 'Not sent', 'send' => 'Send', 'state' => ['opened' => 'Opened', 'waiting' => 'Queued', 'sent' => 'Sent', 'delivered' => 'Delivered', 'read' => 'Read', 'failed' => 'Failed']],
+    'new_layaway' => 'New layaway',
+    'new_preorders' => 'New pre-order',
 ];
