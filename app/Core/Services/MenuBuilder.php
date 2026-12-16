@@ -263,6 +263,8 @@ final class MenuBuilder
                            ব্যতিক্রম, আর সেটা গোটা মেনু নামিয়ে দিত */
                         'url' => $planned || ! $reachable ? null : route($item['route'], $params),
                         'planned' => $planned,
+                        // ⭐ ঢোকার বোতাম — ভরাট রঙে, নতুন ট্যাবে (মালিক, ১৬ ডিসেম্বর ২০২৬: "POS কাউন্টার খুলুন")
+                        'cta' => ($item['cta'] ?? false) === true,
                         'active' => ! $planned && $reachable
                             && $this->onThisScreen($item['route'], $exact)
                             && $this->paramsMatch($params),

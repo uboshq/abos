@@ -48,8 +48,9 @@ $retail = [
             'dashboard' => [['label' => 'pos::menu.dashboard', 'icon' => 'dashboard', 'route' => 'pos.dashboard', 'permission' => 'pos.view',
                 'section' => 'dashboard']],
             'transactions' => [
-                ['label' => 'pos::menu.pos', 'icon' => 'cash', 'route' => 'sales.pos.index', 'permission' => 'sales.pos',
-                    'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos'],
+                // ⭐ "POS কাউন্টার খুলুন" — ভরাট বোতাম, নতুন ট্যাবে পুরো পর্দা (মালিক, ১৬ ডিসেম্বর ২০২৬: Odoo-র "Open Register"-এর মতো)
+                ['label' => 'pos::menu.open_counter', 'icon' => 'cash', 'route' => 'sales.pos.index', 'permission' => 'sales.pos',
+                    'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos', 'cta' => true],
                 /*
                  * ⭐ আন্তর্জাতিক রিটেইলের পূর্ণ মেনু (মালিক, ১৬ ডিসেম্বর ২০২৬: "আন্তর্জাতিক স্ট্যান্ডার্ড … যা যা লাগবে সব ঢোকাও") —
                  *   Lightspeed/Shopify POS/Square/LS Retail-এর মিল। পর্দা না আসা পর্যন্ত `planned` ("শীঘ্রই", নিভে থাকে)।

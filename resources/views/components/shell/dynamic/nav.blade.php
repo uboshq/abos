@@ -54,7 +54,7 @@
                                     {{-- ⓘ এক করা মডিউলে অতিথির দলের নাম "অর্থ · লেনদেন" ([[MenuBuilder]]); বাকিদের আগের মতো --}}
                                     <p class="dyn-drop-head">{{ $module['group_titles'][$group] ?? __('core.menu.'.$group) }}</p>
                                     @foreach ($items as $item)
-                                        <a @if ($item['url']) href="{{ $item['url'] }}" @else aria-disabled="true" @endif
+                                        <a @if ($item['url']) href="{{ $item['url'] }}" @else aria-disabled="true" @endif @if ($item['cta'] ?? false) target="_blank" rel="noopener" data-menu-cta @endif
                                            @class(['dyn-drop-item', 'dyn-drop-on' => $item['active'], 'dyn-drop-off' => ! $item['url']])
                                            @if ($item['active']) aria-current="page" @endif>{{ $item['label'] }}</a>
                                     @endforeach
@@ -79,7 +79,7 @@
                         <div class="dyn-all-module">
                             <p class="dyn-all-title">{{ $module['label'] }}</p>
                             @foreach (collect($module['groups'])->flatten(1) as $item)
-                                <a @if ($item['url']) href="{{ $item['url'] }}" @else aria-disabled="true" @endif
+                                <a @if ($item['url']) href="{{ $item['url'] }}" @else aria-disabled="true" @endif @if ($item['cta'] ?? false) target="_blank" rel="noopener" data-menu-cta @endif
                                    @class(['dyn-drop-item', 'dyn-drop-on' => $item['active'], 'dyn-drop-off' => ! $item['url']])>{{ $item['label'] }}</a>
                             @endforeach
                         </div>

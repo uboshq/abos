@@ -92,4 +92,5 @@ return [
     'section_omnichannel' => 'Online and delivery',
     'section_compliance' => 'VAT and compliance',
     'section_control' => 'Controls',
+    'open_counter' => 'Open POS register',
 ];

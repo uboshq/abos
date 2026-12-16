@@ -92,4 +92,5 @@ return [
     'section_omnichannel' => 'অনলাইন ও ডেলিভারি',
     'section_compliance' => 'ভ্যাট ও আইন',
     'section_control' => 'নজরদারি',
+    'open_counter' => 'POS কাউন্টার খুলুন',
 ];

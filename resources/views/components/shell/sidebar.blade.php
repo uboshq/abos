@@ -592,7 +592,7 @@
 
                             <div class="max-h-[70vh] overflow-y-auto">
                                 @foreach (collect($module['groups'])->flatten(1) as $item)
-                                    <a @if ($item['url']) href="{{ $item['url'] }}" @endif
+                                    <a @if ($item['url']) href="{{ $item['url'] }}" @endif @if ($item['cta'] ?? false) target="_blank" rel="noopener" data-menu-cta @endif
                                        @class([
                                            'flex items-center px-3 py-1.5 text-sm',
                                            'font-semibold text-(--color-brand-700)' => $item['active'],
@@ -899,7 +899,7 @@
                                      দাগ নয়: দাগটা সরু আর ফিকে টিন্টের সাথে
                                      মিলে যেত, আর তালিকাটা লম্বা হলে "আমি
                                      কোথায়" প্রশ্নের উত্তর খুঁজতে হত। --}}
-                                <a @if ($item['url']) href="{{ $item['url'] }}" @endif
+                                <a @if ($item['url']) href="{{ $item['url'] }}" @endif @if ($item['cta'] ?? false) target="_blank" rel="noopener" data-menu-cta @endif
                                    x-show="shows(@js(mb_strtolower($item['label'])))"
                                    @class([
                                        'rail-item flex min-h-(--rail-item-h) items-center gap-2 px-2.5 text-(length:--rail-item-font) transition-colors',
