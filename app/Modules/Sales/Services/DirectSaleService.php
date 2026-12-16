@@ -2003,6 +2003,7 @@ final class DirectSaleService
             'do_no' => $data['do_no'] ?? null,
             'discount_amount' => $this->money($data['discount_amount'] ?? '0'),
             'discount_reason' => $this->discountReason($data),
+            ...CounterVat::exemption($data),
             'expense_amount' => $this->money($data['expense_amount'] ?? '0'),
             /*
              * ⚠️ রাউন্ডিং `money()` দিয়ে নয় — ওটা ঋণাত্মক প্রত্যাখ্যান করে।

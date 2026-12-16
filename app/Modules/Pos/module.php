@@ -111,7 +111,7 @@ $retail = [
                 ['label' => 'pos::menu.endless_aisle', 'icon' => 'list', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage', 'from' => 'commerce', 'section' => 'omnichannel'],
                 ['label' => 'pos::menu.mushak_63', 'icon' => 'receipt', 'route' => 'pos.mushak_63', 'permission' => 'pos.view', 'section' => 'compliance'],
                 ['label' => 'pos::menu.efd_link', 'icon' => 'printer', 'route' => 'pos.efd_link', 'permission' => 'pos.view', 'section' => 'compliance', 'planned' => true],
-                ['label' => 'pos::menu.tax_free', 'icon' => 'receipt', 'route' => 'pos.tax_free', 'permission' => 'pos.view', 'section' => 'compliance', 'planned' => true],
+                ['label' => 'pos::menu.tax_free', 'icon' => 'receipt', 'route' => 'pos.tax_free', 'permission' => 'pos.view', 'section' => 'compliance'],
                 ['label' => 'pos::menu.void_audit', 'icon' => 'list', 'route' => 'pos.void_audit', 'permission' => 'pos.settings.manage', 'section' => 'control'],
                 ['label' => 'pos::menu.manager_override', 'icon' => 'check', 'route' => 'pos.manager_override', 'permission' => 'pos.settings.manage', 'section' => 'control'],
                 ['label' => 'pos::menu.cash_variance', 'icon' => 'cash', 'route' => 'pos.cash_variance', 'permission' => 'pos.settings.manage', 'section' => 'control'],

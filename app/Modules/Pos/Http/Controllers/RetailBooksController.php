@@ -102,6 +102,29 @@ final class RetailBooksController
             ['href' => route('pos.emi_plans'), 'text' => __('pos::books.emi_plans')]);
     }
 
+    /**
+     * ⭐ ট্যাক্স-ফ্রি ও কূটনৈতিক বিক্রি (১৮ ডিসেম্বর ২০২৬) — ভ্যাটমুক্ত পাকা বিল, কারণ আর কাগজের নম্বরসহ।
+     * ⓘ রাজস্ব কর্মকর্তার "কেন ভ্যাট নেননি" প্রশ্নের উত্তর এক পাতায়; কাগজ ছাড়া কূটনৈতিক/পর্যটক/রপ্তানি লালে।
+     */
+    public function taxFree(Request $request): View
+    {
+        [$from, $to] = $this->range($request);
+        $paper = \App\Modules\Sales\Services\CounterVat::REASONS_WITH_PAPER;
+        $rows = \App\Modules\Sales\Models\SalesInvoice::query()->with('customer')
+            ->whereNotNull('vat_exempt_reason')->whereNull('cancelled_at')
+            ->whereBetween('trx_date', [$from, $to])->latest('id')->limit(self::LIMIT)->get()
+            ->map(fn ($i) => [
+                ['text' => $i->document_no ?? '—', 'href' => route('sales.invoice.show', $i)],
+                $i->trx_date?->format('d-m-Y'),
+                $i->customer?->name(),
+                __('sales::field.vat_exempt_why.'.$i->vat_exempt_reason),
+                ['text' => $i->vat_exempt_ref ?? '—', 'tone' => $i->vat_exempt_ref === null && in_array($i->vat_exempt_reason, $paper, true) ? 'bad' : null],
+                ['text' => $this->money($i->total), 'num' => true],
+            ]);
+
+        return $this->page($request, 'tax_free', ['no', 'date', 'customer', 'reason', 'paper', 'total'], $rows, $from, $to);
+    }
+
     /** ⭐ লেঅ্যাওয়ে — মাল তুলে রাখা আদেশ, অগ্রিম কিস্তিতে (১৮ ডিসেম্বর ২০২৬; বিক্রয় আদেশেরই এক ধরন, মাল ধরে রাখে) */
     public function layaway(Request $request): View
     {

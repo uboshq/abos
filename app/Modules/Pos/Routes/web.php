@@ -44,6 +44,7 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::post('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credit'])->middleware('throttle:30,1')->name('store_credit.give');
     Route::get('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'index'])->name('feedback');
     Route::post('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'store'])->middleware('throttle:60,1')->name('feedback.store');
+    Route::get('/tax-free', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'taxFree'])->name('tax_free');
     Route::get('/installments', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'installments'])->name('installments');
     Route::get('/layaway', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'layaway'])->name('layaway');
     Route::get('/preorders', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'preorders'])->name('preorders');

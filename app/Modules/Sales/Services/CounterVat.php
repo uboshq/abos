@@ -20,6 +20,34 @@ final class CounterVat
 {
     public const MODES = ['exclusive', 'inclusive', 'exempt'];
 
+    /*
+     * ⭐ ভ্যাটমুক্ত কেন (১৮ ডিসেম্বর ২০২৬): কূটনৈতিক সুবিধা, বিদেশি পর্যটক, রপ্তানি, অথবা পণ্যটাই ভ্যাটমুক্ত।
+     * প্রথম তিনটায় সনদ / পাসপোর্ট / রপ্তানি কাগজের নম্বর লাগে — রাজস্ব কর্মকর্তা দেখতে চাইবেন।
+     */
+    public const REASONS = ['diplomatic', 'tourist', 'export', 'exempt_goods'];
+
+    public const REASONS_WITH_PAPER = ['diplomatic', 'tourist', 'export'];
+
+    /**
+     * বিলে বসানোর ঘর — ভ্যাটমুক্ত না হলে দুটোই খালি (অন্য বাছাইয়ে পুরনো কারণ থেকে যায় না)।
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{vat_exempt_reason: ?string, vat_exempt_ref: ?string}
+     */
+    public static function exemption(array $data): array
+    {
+        if ((string) ($data['vat_mode'] ?? '') !== 'exempt') {
+            return ['vat_exempt_reason' => null, 'vat_exempt_ref' => null];
+        }
+
+        $ref = trim((string) ($data['vat_exempt_ref'] ?? ''));
+
+        return [
+            'vat_exempt_reason' => in_array($data['vat_exempt_reason'] ?? null, self::REASONS, true) ? $data['vat_exempt_reason'] : null,
+            'vat_exempt_ref' => $ref === '' ? null : $ref,
+        ];
+    }
+
     /** @param  array<string, mixed>  $data  কাউন্টারের যাচাই করা ঘর */
     public static function rule(array $data): ?Tax
     {

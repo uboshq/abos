@@ -356,6 +356,9 @@ final class DirectSaleRules
             // ⭐ পুরো কাগজের ভ্যাট বাছাই — সার্ভার এখন মানে ([[CounterVat]], Sales অডিট ১০ অক্টোবর ২০২৬)
             'vat_mode' => ['nullable', Rule::in(\App\Modules\Sales\Services\CounterVat::MODES)],
             'vat_rate' => ['nullable', 'required_if:vat_mode,exclusive,inclusive', 'numeric', PlainNumber::RULE, 'min:0', 'max:100'],
+            // ⭐ ভ্যাটমুক্ত হলে কারণ বাধ্যতামূলক; কূটনৈতিক / পর্যটক / রপ্তানিতে কাগজের নম্বরও (১৮ ডিসেম্বর ২০২৬)
+            'vat_exempt_reason' => ['nullable', 'required_if:vat_mode,exempt', Rule::in(\App\Modules\Sales\Services\CounterVat::REASONS)],
+            'vat_exempt_ref' => ['nullable', 'string', 'max:60', 'required_if:vat_exempt_reason,'.implode(',', \App\Modules\Sales\Services\CounterVat::REASONS_WITH_PAPER)],
 
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.product_id' => ['required', 'integer',

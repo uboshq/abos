@@ -582,7 +582,7 @@ final class EveryCounterSaleMustMatchTheBooksFiveWaysTest extends TestCase
 
         $vatted = $this->vattedProduct();
         $before = $this->snapshot($vatted);
-        $this->sell([$this->line($vatted, '8', '150', ['discount_percent' => '10'])], [$this->cash('1080')], ['vat_mode' => 'exempt'])
+        $this->sell([$this->line($vatted, '8', '150', ['discount_percent' => '10'])], [$this->cash('1080')], ['vat_mode' => 'exempt', 'vat_exempt_reason' => 'exempt_goods'])
             ->assertSessionHasNoErrors();
         $invoice = $this->lastInvoiceOf($this->dealer);
         $this->assertSame(0, bccomp((string) $invoice->tax, '0', 4), '⛔ "ভ্যাটমুক্ত" বাছাই, অথচ পণ্যের নিজের ভ্যাট বসেছে।');
