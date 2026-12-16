@@ -67,7 +67,7 @@ export function whenShown(el, fn, left = 250) {
     }
 }
 
-export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [] } = {}) {
+export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {} } = {}) {
     return {
         catalogue,
         walkinId,
@@ -444,6 +444,10 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         offerTimer: null,
 
         init() {
+            this.tick();
+            setInterval(() => this.tick(), 30000);
+            this.$nextTick(() => this.syncCustomer());
+
             // ⓘ উপরের পট্টির "ফেরত" — পট্টিটা এই অংশের বাইরে, তাই সরাসরি শোনা (F8-এর একই কাজ)
             document.querySelector('[data-pos-mode=return]')?.addEventListener('click', () => this.openReturn());
 
@@ -501,13 +505,39 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         /** ⓘ F3 — গ্রাহকের খোঁজার পিকারে (১৬ ডিসেম্বর ২০২৬); পুরনো `<select>` থাকলে সেটাতেই */
+        /*
+         * ⭐ গ্রাহকের পপআপ — টপ বারের গ্রাহকে চাপলে বা F3 (মালিক, ১৭ ডিসেম্বর ২০২৬, নমুনা v2)। টপ বারে নাম আর ফোন নম্বর দেখায়।
+         */
+        custOpen: false,
+        custName: '',
+        custPhone: '',
+        clock: '',
+
+        syncCustomer() {
+            const select = document.querySelector('[name=customer_id]');
+            const id = select ? String(select.value) : '';
+            this.custName = this.customerLabel() || '';
+            this.custPhone = (id !== '' && id !== String(this.walkinId)) ? (custPhones[id] || '') : '';
+        },
+
+        tick() {
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            this.clock = pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear() + ', ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+        },
+
         focusCustomer() {
-            const target = document.querySelector('.pos-cust [data-party-picker]') || document.querySelector('[name=customer_id]');
-            target?.focus?.();
+            this.custOpen = true;
+            this.$nextTick(() => {
+                const target = document.querySelector('.pos-cust [data-party-picker]') || document.querySelector('[name=customer_id]');
+                target?.focus?.();
+            });
         },
 
         customerChanged(event) {
             if (event?.target?.name === 'customer_id') {
+                this.syncCustomer();
+                this.custOpen = false;
                 this.queueOffers();
                 this.pushDisplay();
             }
@@ -1660,6 +1690,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** Esc — আগে খোঁজার লেখা, তারপর খোলা প্যানেল, শেষে (জিজ্ঞেস করে) পুরো বিল */
         escape() {
+            if (this.custOpen) {
+                this.custOpen = false;
+
+                return;
+            }
+
             if (this.term) {
                 this.term = '';
 

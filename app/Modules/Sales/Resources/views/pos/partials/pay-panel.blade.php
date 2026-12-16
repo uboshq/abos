@@ -8,6 +8,13 @@
 @endphp
             {{-- ডানে: গ্রাহক · কার্টে কয়টা · মোট · সাশ্রয় · টাকা --}}
             <section class="pos-card pos-pay" aria-label="{{ __('sales::counter.grand') }}">
+                {{-- ⭐ গ্রাহক বাছাই — টপ বারের গ্রাহকে চাপলে (বা F3) মাঝখানে পপআপ: খুঁজুন, না পেলে ＋ নতুন গ্রাহক (মালিক, ১৭ ডিসেম্বর ২০২৬).
+                     ⓘ ঘরগুলো বিলের ফর্মেই থাকে (customer_id জমা হয়), কেবল দেখানোটা পপআপে। --}}
+                <div class="pos-cust-modal" x-show="custOpen" x-cloak role="dialog" aria-modal="true" aria-labelledby="pos-cust-h"
+                     @keydown.escape.stop="custOpen = false" @click.self="custOpen = false" data-pos-customer-modal>
+                <div class="pos-cust-box">
+                <div class="pos-cust-head"><h2 id="pos-cust-h">{{ __('sales::counter.cust_modal_title') }}</h2>
+                    <button type="button" class="pos-cust-x" @click="custOpen = false">{{ __('sales::counter.cust_modal_close') }} · Esc</button></div>
                 <div class="pos-cust">
                     <div class="pos-cust-pick">
                         {{-- ⭐ খোঁজা যায় এমন পিকার — ডিরেক্ট সেলসের মতো: নাম, মোবাইল বা ঠিকানা লিখে খোঁজা; নামের নিচে মোবাইল · ঠিকানা
@@ -39,14 +46,10 @@
                         <span class="pos-l2" x-text="pointsInfo ? '= ৳' + money(pointsInfo.worth) : ''"></span>
                     </span>
                 </div>
-                @if ($salespersonMode !== 'off')
-                    <div class="pos-sp-pick">
-                        <x-ui.select name="sales_person_id" :label="__('sales::counter.salesperson')"
-                                     :options="$salespeople->pluck('name', 'id')"
-                                     :placeholder="__('sales::counter.salesperson_pick')"
-                                     :required="$salespersonMode === 'required'" />
-                    </div>
-                @endif
+                <p class="pos-cust-note">{{ __('sales::counter.cust_modal_note') }}</p>
+                </div>
+                </div>
+                {{-- ⓘ বিক্রয়কর্মী এখন টপ বারের হলুদ ঘরে ([[top-bar]]) --}}
                 <div x-show="fulfil === 'delivery'" x-cloak class="pos-deliver">
                     <label for="pos-deliver-addr">{{ __('sales::counter.deliver_address') }}</label>
                     <textarea id="pos-deliver-addr" name="delivery_address" rows="2" maxlength="500" autocomplete="street-address"
@@ -56,16 +59,9 @@
                            value="{{ old('delivery_phone') }}" :disabled="fulfil !== 'delivery'">
                 </div>
 
-                {{-- ⭐ কার্টে কয়টা — গ্রাহকের ঠিক নিচে পুরো চওড়া পুদিনা-রঙা পট্টি (মালিক, ১১ ডিসেম্বর ২০২৬) --}}
-                <div class="pos-cnt tabular-nums">
-                    <span>{{ __('sales::counter.cnt_in_cart') }}</span><b x-text="cartItems"></b><span>{{ __('sales::counter.cnt_items') }}</span>
-                    <span class="pos-sep"></span>
-                    <b x-text="qty(pieces)"></b><span>{{ __('sales::counter.cnt_pieces') }}</span>
-                    <span class="pos-cnt-r" x-show="hasTracked" x-cloak x-text="@js(__('sales::counter.cnt_matched', ['n' => '__N__'])).replace('__N__', piecesMatched)"></span>
-                </div>
-
-                <dl class="pos-tot tabular-nums">
-                    <div class="is-sub"><dt>{{ __('sales::counter.list_total') }}</dt><dd x-text="'৳' + money(grossSum)"></dd></div>
+                {{-- ⓘ কার্টে কয়টা আর গ্রাহক এখন টপ বারে — ডানে দুইবার নয় (মালিক, ১৭ ডিসেম্বর ২০২৬) --}}
+                <dl class="pos-tot tabular-nums" aria-label="{{ __('sales::counter.sum_title') }}">
+                    <div class="is-sub"><dt>{{ __('sales::counter.subtotal') }} <small>{{ __('sales::counter.subtotal_hint') }}</small></dt><dd x-text="'৳' + money(grossSum)"></dd></div>
                     <div class="is-muted"><dt x-text="@js(__('sales::counter.offers_off', ['n' => '__N__'])).replace('__N__', offerLines)"></dt><dd x-text="(offersOff > 0 ? '−' : '') + '৳' + money(offersOff)"></dd></div>
                     <div class="is-muted"><dt>{{ __('sales::counter.discount_row') }}</dt><dd x-text="(manualOff > 0 ? '−' : '') + '৳' + money(manualOff)"></dd></div>
                     @if ($roundingOn)

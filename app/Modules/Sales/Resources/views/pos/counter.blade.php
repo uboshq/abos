@@ -29,8 +29,8 @@
                      lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => $receiptPaper]) : ''),
                      lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
                      x: @js(route('sales.pos.x', ['shift' => $shift->id])), offers: @js(route('sales.pos.offers')), coupon: @js(route('sales.pos.coupon')), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()) },
-             devices: @js($devices), emiPlans: @js($emiPlans ?? []),
-             texts: { emiCharge: @js(__('sales::counter.emi_charge')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
+             devices: @js($devices), custPhones: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->phone])), emiPlans: @js($emiPlans ?? []),
+             texts: { walkin: @js(__('sales::counter.top_walkin')), emiCharge: @js(__('sales::counter.emi_charge')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
                      billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')), xFailed: @js(__('sales::counter.x_failed')),
                      drawerFailed: @js(__('sales::counter.drawer_failed')), drawerLogged: @js(__('sales::counter.drawer_logged')),
                      drawerOpened: @js(__('sales::counter.drawer_opened')), drawerNoDevice: @js(__('sales::counter.drawer_no_device')),
@@ -71,30 +71,11 @@
          @keydown.window="voidDigit($event, @js(\App\Modules\Sales\Http\Controllers\PosController::VOID_REASONS))">
         <h1 class="sr-only">{{ __('sales::counter.sale_title') }}</h1>
 
-        {{-- ⭐ উপরের পট্টিতে কাউন্টারের চার কাজ — এক রঙের বাক্স, চালু কাজ নীল (মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬).
-             ⓘ বদল আর পুরনো কেনা এখনো তৈরি হচ্ছে — চাপা যায় না, "শীঘ্রই" লেখা; ফেরত = F8 (কাউন্টার থেকেই ফেরত) --}}
-        @push('counter-strip-mode')
-            <span class="pos-seg" role="group" aria-label="{{ __('sales::counter.mode_group') }}" data-pos-modes>
-                <button type="button" aria-pressed="true">{{ __('sales::counter.mode_sale') }} <kbd>Alt+1</kbd></button>
-                <button type="button" aria-pressed="false" aria-disabled="true" title="{{ __('sales::counter.mode_soon') }}">{{ __('sales::counter.mode_swap') }} <kbd>Alt+2</kbd></button>
-                <button type="button" aria-pressed="false" aria-disabled="true" title="{{ __('sales::counter.mode_soon') }}">{{ __('sales::counter.mode_buy') }} <kbd>Alt+3</kbd></button>
-                <button type="button" aria-pressed="false" data-pos-mode="return">{{ __('sales::counter.mode_return') }} <kbd>F8</kbd></button>
-            </span>
-            {{-- ⓘ মোডের ঠিক পরে নেটের অবস্থা — নেট গেলে লাল ([[pos.js]] init শোনে online/offline) --}}
-            <span class="pos-net" role="status" data-pos-net>
-                <i aria-hidden="true"></i><span data-on>{{ __('sales::counter.net_on') }}</span><span data-off hidden>{{ __('sales::counter.net_off') }}</span>
-            </span>
-        @endpush
-        {{-- ⭐ লেনদেন নং — আন্তর্জাতিক নিয়মে "বিল নং" নয় (মালিক, ১১ ডিসেম্বর ২০২৬ রাত); নতুন বিলে নম্বর পাকা হলে বসে --}}
-        @push('counter-strip-right')
-            <span class="pos-txn tabular-nums">
-                <small>{{ __('sales::counter.txn_label') }}</small>
-                <b>{{ $resumedId ? (\App\Modules\Sales\Models\SalesInvoice::query()->whereKey($resumedId)->value('document_no') ?? '—') : __('sales::counter.txn_new') }}</b>
-            </span>
-        @endpush
+        {{-- ⭐ দুই সারির টপ বার — মালিকের ok করা নমুনা v2 (১৭ ডিসেম্বর ২০২৬); আগের পাতলা পট্টি এই পাতায় লুকায় (pos.css) --}}
+        @include('sales::pos.partials.top-bar')
 
         {{-- ── বিল + ডানে টাকা: একটাই ফর্ম (আগের কাউন্টারের হুবহু ঘর) ── --}}
-        <form method="POST" action="{{ route('sales.pos.checkout', $stay) }}" class="pos-billform">
+        <form method="POST" action="{{ route('sales.pos.checkout', $stay) }}" class="pos-billform" id="pos-billform">
             @csrf
             {{-- ⛔ দুবার Enter = একই বিক্রি, দ্বিতীয় বিল নয় — প্রতিবার পাতা খোলায় নতুন চাবি ([[PosService::checkout()]] খুঁজে আগেরটা ফেরত দেয়) --}}
             <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
@@ -467,7 +448,6 @@
             <button type="button" class="pos-kb" @click="toggleHeld()">
                 <span>{{ __('sales::counter.k_held') }}@if ($parked->isNotEmpty())<span class="pos-badge tabular-nums">{{ $parked->count() }}</span>@endif</span><kbd>F6</kbd>
             </button>
-            <button type="button" class="pos-kb" @click="openReturn()">{{ __('sales::counter.k_return') }}<kbd>F8</kbd></button>
             <button type="button" class="pos-kb" @click="openCheck()">{{ __('sales::counter.k_stock') }}<kbd>F11</kbd></button>
             <button type="button" class="pos-kb" @click="openCheck()">{{ __('sales::counter.k_price') }}<kbd>Ctrl+P</kbd></button>
             <button type="button" class="pos-kb" @click="printLast()" @disabled(! $lastBill)
@@ -483,6 +463,8 @@
             <button type="button" class="pos-kb" @click="openX()">{{ __('sales::counter.k_x') }}<kbd>Ctrl+X</kbd></button>
             <button type="button" class="pos-kb" @click="closeShift()">{{ __('sales::counter.k_close') }}<kbd>Ctrl+H</kbd></button>
             <span class="pos-sp"></span>
+            {{-- ⭐ ফেরত ডানের বোতামে, বাতিল-পরিশোধের পাশে (মালিক, ১৭ ডিসেম্বর ২০২৬) --}}
+            <button type="button" class="pos-kb is-ret" @click="openReturn()">{{ __('sales::counter.k_return') }}<kbd>F8</kbd></button>
             <button type="button" class="pos-kb is-esc" @click="escape()">{{ __('sales::counter.k_cancel') }}<kbd>Esc</kbd></button>
             <button type="button" class="pos-kb is-pay" @click="pay()" :disabled="lines.length === 0">{{ __('sales::counter.k_pay') }}<kbd>F9</kbd></button>
         </nav>
