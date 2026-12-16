@@ -28,6 +28,11 @@ final class CompanyHooks
         'customers' => ['customer.created', ['id', 'code', 'name_en', 'name_bn', 'phone', 'email', 'created_at']],
         'inv_products' => ['product.created', ['id', 'code', 'name_en', 'name_bn', 'barcode', 'created_at']],
         'sal_invoices' => ['sales_invoice.created', ['id', 'document_no', 'branch_id', 'total', 'status', 'created_at']],
+        /* ⓘ CRM C7 (১৭ ডিসেম্বর ২০২৬): নতুন লিড, অভিযোগ, জেতা চুক্তি, নতুন কথোপকথন, জরিপের উত্তর নয় (সেটা বদল, তৈরি নয়) */
+        'sal_leads' => ['lead.created', ['id', 'public_id', 'document_no', 'name', 'phone', 'email', 'source', 'status', 'created_at']],
+        'crm_tickets' => ['ticket.created', ['id', 'public_id', 'ticket_no', 'branch_id', 'customer_id', 'subject', 'channel', 'priority', 'status', 'created_at']],
+        'crm_won_deals' => ['deal.won', ['id', 'public_id', 'branch_id', 'customer_id', 'quotation_id', 'won_on', 'total', 'status', 'created_at']],
+        'crm_conversations' => ['conversation.started', ['id', 'public_id', 'branch_id', 'channel', 'customer_id', 'status', 'created_at']],
     ];
 
     public static function listen(): void
