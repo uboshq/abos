@@ -508,9 +508,9 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-top-f small { font-size: 12.5px; color: #cde9dd; font-weight: 600; }
 .pos-top-f b { font-size: 17px; font-weight: 700; }
 .pos-top-f.is-cust { flex-direction: row; align-items: center; gap: 10px; background: transparent; border-top: 0; border-bottom: 0; border-inline-start: 0; color: inherit; border-radius: 10px; padding: 4px 14px 4px 6px; cursor: pointer; text-align: start; font: inherit; }
-.pos-top-f.is-cust { flex: 1 1 520px; min-width: 300px; max-width: 620px; }
+.pos-top-f.is-cust { flex: 0 1 390px; min-width: 260px; max-width: 390px; }
 .pos-top-f.is-cust > span:last-child { display: flex; flex-direction: column; min-width: 0; }
-.pos-top-f.is-cust b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.15; }
+.pos-top-f.is-cust b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pos-top-f.is-cust .pos-top-av { flex: none; }
 .pos-top-f, .pos-top-yb, .pos-top-kv, .pos-top-tools { flex: none; }
 .pos-top-f.is-cust:hover, .pos-top-f.is-cust.is-on { background: rgb(255 255 255 / .14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35); }
