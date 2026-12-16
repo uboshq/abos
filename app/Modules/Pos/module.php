@@ -69,7 +69,7 @@ return [
                      *   Lightspeed/Shopify POS/Square/LS Retail-এর মিল। পর্দা না আসা পর্যন্ত `planned` ("শীঘ্রই", নিভে থাকে)।
                      */
                     ['label' => 'pos::menu.receipts', 'icon' => 'receipt', 'route' => 'pos.receipts', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
-                    ['label' => 'pos::menu.returns', 'icon' => 'swap', 'route' => 'pos.returns', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
+                    ['label' => 'pos::menu.returns', 'icon' => 'swap', 'route' => 'sales.return.index', 'permission' => 'sales.return.view', 'from' => 'sales', 'section' => 'selling'],
                     ['label' => 'pos::menu.held_bills', 'icon' => 'clock', 'route' => 'pos.held_bills', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
                     ['label' => 'pos::menu.layaway', 'icon' => 'calendar', 'route' => 'pos.layaway', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
                     ['label' => 'pos::menu.preorders', 'icon' => 'book', 'route' => 'pos.preorders', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
@@ -82,8 +82,8 @@ return [
                     ['label' => 'pos::menu.shift', 'icon' => 'clock', 'route' => 'sales.shift.index', 'permission' => 'sales.pos',
                         'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'shift'],
                     ['label' => 'pos::menu.cash_in_out', 'icon' => 'cash', 'route' => 'pos.cash_in_out', 'permission' => 'pos.view', 'section' => 'shift', 'planned' => true],
-                    ['label' => 'pos::menu.stock_count', 'icon' => 'list', 'route' => 'pos.stock_count', 'permission' => 'pos.view', 'section' => 'store_stock', 'planned' => true],
-                    ['label' => 'pos::menu.stock_transfer', 'icon' => 'swap', 'route' => 'pos.stock_transfer', 'permission' => 'pos.view', 'section' => 'store_stock', 'planned' => true],
+                    ['label' => 'pos::menu.stock_count', 'icon' => 'list', 'route' => 'inventory.count.index', 'permission' => 'inventory.count.view', 'from' => 'inventory', 'section' => 'store_stock'],
+                    ['label' => 'pos::menu.stock_transfer', 'icon' => 'swap', 'route' => 'inventory.transfer.index', 'permission' => 'inventory.transfer.view', 'from' => 'inventory', 'section' => 'store_stock'],
                     ['label' => 'pos::menu.reorder', 'icon' => 'inventory', 'route' => 'pos.reorder', 'permission' => 'pos.view', 'section' => 'store_stock', 'planned' => true],
                 ],
                 'master' => [
@@ -92,7 +92,7 @@ return [
                         'permission' => 'promotion.loyalty', 'from' => 'promotion', 'section' => 'loyalty'],
                     ['label' => 'pos::menu.offers', 'icon' => 'star', 'route' => 'promotion.index',
                         'permission' => 'promotion.view', 'from' => 'promotion', 'section' => 'loyalty'],
-                    ['label' => 'pos::menu.coupons', 'icon' => 'star', 'route' => 'pos.coupons', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
+                    ['label' => 'pos::menu.coupons', 'icon' => 'star', 'route' => 'promotion.coupon.index', 'permission' => 'promotion.coupon', 'from' => 'promotion', 'section' => 'loyalty'],
                     ['label' => 'pos::menu.memberships', 'icon' => 'people', 'route' => 'pos.memberships', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
                     // ⭐ দাম বদল — মালিকের ok করা নমুনা (১২ ডিসেম্বর ২০২৬, [[PriceChangeController]])
                     ['label' => 'pos::menu.price_change', 'icon' => 'swap', 'route' => 'sales.price_change.create',
@@ -101,11 +101,11 @@ return [
                         'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'pricing'],
                     ['label' => 'pos::menu.markdowns', 'icon' => 'swap', 'route' => 'pos.markdowns', 'permission' => 'pos.view', 'section' => 'pricing', 'planned' => true],
                     ['label' => 'pos::menu.cashiers', 'icon' => 'people', 'route' => 'pos.cashiers', 'permission' => 'pos.view', 'section' => 'staff', 'planned' => true],
-                    ['label' => 'pos::menu.commission', 'icon' => 'wallet', 'route' => 'pos.commission', 'permission' => 'pos.view', 'section' => 'staff', 'planned' => true],
-                    ['label' => 'pos::menu.targets', 'icon' => 'star', 'route' => 'pos.targets', 'permission' => 'pos.view', 'section' => 'staff', 'planned' => true],
+                    ['label' => 'pos::menu.commission', 'icon' => 'wallet', 'route' => 'sales.commission.index', 'permission' => 'sales.commission.view', 'from' => 'sales', 'section' => 'staff'],
+                    ['label' => 'pos::menu.targets', 'icon' => 'star', 'route' => 'sales.target.index', 'permission' => 'sales.target.view', 'from' => 'sales', 'section' => 'staff'],
                     ['label' => 'pos::menu.registers', 'icon' => 'cash', 'route' => 'pos.registers', 'permission' => 'pos.view', 'section' => 'devices', 'planned' => true],
                     ['label' => 'pos::menu.hardware', 'icon' => 'printer', 'route' => 'pos.hardware', 'permission' => 'pos.view', 'section' => 'devices', 'planned' => true],
-                    ['label' => 'pos::menu.customer_display', 'icon' => 'dashboard', 'route' => 'pos.customer_display', 'permission' => 'pos.view', 'section' => 'devices', 'planned' => true],
+                    ['label' => 'pos::menu.customer_display', 'icon' => 'dashboard', 'route' => 'pos.display', 'permission' => 'pos.view', 'section' => 'devices'],
                 ],
                 'reports' => [
                     ['label' => 'pos::menu.reports', 'icon' => 'reports', 'route' => 'pos.reports', 'permission' => 'pos.view', 'section' => 'reports'],
