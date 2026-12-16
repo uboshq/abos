@@ -233,7 +233,7 @@ final class BillPromotionEngine
             ->orderByDesc('priority')
             ->get()
             // ⭐ হ্যাপি আওয়ার — বান্ডলেও রোজকার জানালা মানা ([[Promotion::hoursFit()]])
-            ->filter(fn (Promotion $p) => $p->hoursFit($at))
+            ->filter(fn (Promotion $p) => $p->gatesFit($at, (array) (reset($lines) ?: [])))
             ->values();
 
         if ($combos->isEmpty()) {

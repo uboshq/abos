@@ -75,6 +75,20 @@ interface SalesOffers
      */
     public function earnCashback(array $line, string $sourceType, int $sourceId, int $sourceLineId): string;
 
+    /**
+     * ⭐ স্ট্যাম্প কার্ড — বিল পাকা হলে মেলা অফারে স্ট্যাম্প, উপহারের বিলে আগেরগুলো খরচ ([[CustomerGates::earnStamps()]])।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     */
+    public function earnStamps(array $lines, int $customerId, string $sourceType, int $sourceId): void;
+
+    /**
+     * ⭐ রেফারেল — এই বিলে খাটা রেফারেল-অফারে "যিনি নিয়ে এলেন" কত স্টোর ক্রেডিট পাবেন।
+     *
+     * @return list<array{promotion_id: int, amount: string}>
+     */
+    public function referralRewards(string $sourceType, int $sourceId): array;
+
     /** একটা সারি থেকে একটা অফার তোলা — কাগজটা খসড়া থাকতেই। */
     public function remove(int $offerId, string $sourceType, int $sourceId, int $sourceLineId): void;
 

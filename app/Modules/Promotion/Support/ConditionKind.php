@@ -48,6 +48,24 @@ enum ConditionKind: string
      */
     case TIME = 'time';
 
+    /*
+     * ⭐ ক্রেতা-দরজা (Retail-এর লয়্যালটি, ১৮ ডিসেম্বর ২০২৬; [[CustomerGates]]) — ধাপ নয়, অফার খোলার শর্ত:
+     *   birthday — জন্মদিনে বা তার পরের `value_from` দিনের মধ্যে (ক্রেতার জন্মতারিখ থাকলে);
+     *   referral — রেফার হয়ে আসা ক্রেতার প্রথম বিল; `value_from` = যিনি নিয়ে এলেন তাঁর স্টোর ক্রেডিট (০ = নেই);
+     *   stamps   — স্ট্যাম্প কার্ড: আগের `value_from − 1`টা বিলে স্ট্যাম্প জমলে এই বিলে উপহার।
+     */
+    case BIRTHDAY = 'birthday';
+
+    case REFERRAL = 'referral';
+
+    case STAMPS = 'stamps';
+
+    /** ⓘ এই শর্তগুলো ধাপ নয় — দরজা; ধাপের তালিকায় দেখায় না, ইঞ্জিন মাপে না */
+    public function isGate(): bool
+    {
+        return in_array($this, [self::TIME, self::BIRTHDAY, self::REFERRAL, self::STAMPS], true);
+    }
+
     public function label(): string
     {
         return __('promotion::condition.'.$this->value);

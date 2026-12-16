@@ -59,6 +59,10 @@ class CustomerRequest extends FormRequest
              */
             'allow_duplicate' => ['nullable', 'boolean'],
             'email' => ['nullable', 'email', 'max:191'],
+            // ⭐ লয়্যালটি — জন্মতারিখ আর কে নিয়ে এলেন (কোড বা মোবাইল লিখলে আইডি নিচে বসে)
+            'birth_date' => ['nullable', 'date', 'before:today', 'after:1900-01-01'],
+            'referred_by_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('customers', 'id')->where('company_id', \App\Core\Support\CompanyContext::id()),
+                \Illuminate\Validation\Rule::notIn([(int) ($this->route('customer')?->id ?? 0)])],
             'address_en' => ['nullable', 'string', 'max:500'],
             'address_bn' => ['nullable', 'string', 'max:500'],
             // ⭐ কাগজের ভাষা (চেকলিস্ট ভা-১৬; [[PaperLanguage]])
@@ -133,6 +137,18 @@ class CustomerRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        // ⭐ রেফারার — কোড বা মোবাইল থেকে একজন ক্রেতা; না মিললে বা একাধিক মিললে -1 (exists থামায়)
+        if ($this->has('referred_by_code')) {
+            $code = trim((string) $this->input('referred_by_code'));
+            $id = null;
+            if ($code !== '') {
+                $hits = \App\Modules\Customer\Models\Customer::query()->where(fn ($q) => $q->where('code', $code)->orWhere('phone', $code))->limit(2)->pluck('id');
+                $id = $hits->count() === 1 ? (int) $hits->first() : -1;
+            }
+            $this->merge(['referred_by_id' => $id]);
+            $this->request->remove('referred_by_code');
+        }
+
         // ⛔ খালি ঘর মানে ০ — "" null হয়ে `NOT NULL` ঘরে ৫০০ দিত (Customer নিরীক্ষা, ১৩ অক্টোবর ২০২৬;
         // [[ABlankNumberBrokeTheCustomerFormTest]])। ⓘ যে ঘর আসেইনি (সুইচ বন্ধ), সেটা ছোঁয়া হয় না
         foreach (['credit_limit', 'credit_days', 'opening_balance'] as $key) {

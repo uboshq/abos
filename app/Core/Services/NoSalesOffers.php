@@ -116,4 +116,11 @@ final class NoSalesOffers implements SalesOffers
     {
         return '0';
     }
+
+    public function earnStamps(array $lines, int $customerId, string $sourceType, int $sourceId): void {}
+
+    public function referralRewards(string $sourceType, int $sourceId): array
+    {
+        return [];
+    }
 }

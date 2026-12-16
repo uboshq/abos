@@ -90,6 +90,9 @@ Route::middleware('auth')->prefix('promotions')->group(function () {
     // ⭐ হ্যাপি আওয়ার — রোজকার সময়ের জানালা, কেবল খসড়ায় ([[HappyHours]])
     Route::post('/{promotion}/hours', [\App\Modules\Promotion\Http\Controllers\PromotionHoursController::class, 'store'])->name('hours.store');
     Route::delete('/{promotion}/hours', [\App\Modules\Promotion\Http\Controllers\PromotionHoursController::class, 'destroy'])->name('hours.destroy');
+    // ⭐ ক্রেতা-দরজা — জন্মদিন, রেফারেল, স্ট্যাম্প ([[CustomerGates]])
+    Route::post('/{promotion}/gates', [\App\Modules\Promotion\Http\Controllers\PromotionGateController::class, 'store'])->name('gate.store');
+    Route::delete('/{promotion}/gates', [\App\Modules\Promotion\Http\Controllers\PromotionGateController::class, 'destroy'])->name('gate.destroy');
     Route::post('/{promotion}/combo', [\App\Modules\Promotion\Http\Controllers\PromotionComboController::class, 'store'])->name('combo.store');
     Route::delete('/{promotion}/combo/{item}', [\App\Modules\Promotion\Http\Controllers\PromotionComboController::class, 'destroy'])
         ->whereNumber('item')->name('combo.destroy');

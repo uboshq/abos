@@ -65,6 +65,9 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::get('/markdowns', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'markdowns'])->name('markdowns');
     // ⭐ লয়্যালটি — ক্যাশব্যাক (প্রমোশনের অফার, সইয়ের পথে)
     Route::get('/cashback', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'cashback'])->name('cashback');
+    Route::get('/stamp-cards', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'stampCards'])->name('stamp_cards');
+    Route::get('/referrals', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'referrals'])->name('referrals');
+    Route::get('/birthday-rewards', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'birthdayRewards'])->name('birthday_rewards');
     // ⭐ মূসক-৬.৩ কর চালানপত্র (NBR) — পাকা বিলের আরেক ছাপা
     Route::get('/mushak-63', [\App\Modules\Pos\Http\Controllers\MushakController::class, 'index'])->name('mushak_63');
     Route::get('/mushak-63/{invoice}', [\App\Modules\Pos\Http\Controllers\MushakController::class, 'show'])->whereNumber('invoice')->name('mushak_63.show');

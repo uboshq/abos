@@ -240,6 +240,9 @@ final class CounterOffers
             'brand_id' => $product->brand_id !== null ? (int) $product->brand_id : null,
             'qty' => $qty,
             'value' => bcmul($qty, $rate, 4),
+            // ⭐ ক্রেতা-দরজা — জন্মদিন আর রেফার হয়ে আসা ক্রেতার প্রথম বিল ([[Promotion::gatesFit()]])
+            'birth_date' => $customer?->birth_date?->toDateString(),
+            'first_referred' => $this->firstReferred($customer),
         ];
     }
 
@@ -288,6 +291,7 @@ final class CounterOffers
         }
 
         $cashback = '0';
+        $contexts = [];
 
         foreach ($invoice->lines()->with('product')->get() as $line) {
             if ($line->product === null) {
@@ -295,6 +299,7 @@ final class CounterOffers
             }
 
             $context = $this->contextOf($invoice, $line->product, (string) $line->qty, (string) $line->rate);
+            $contexts[] = $context;
             $this->offers->earnPoints($context, SalesInvoice::drillSourceType(), (int) $invoice->id, (int) $line->id);
             // ⭐ ক্যাশব্যাক — সইয়ের পথে চালু অফার; টাকাটা নিচে একটা কার্ডে (Retail, ১৮ ডিসেম্বর ২০২৬)
             $cashback = bcadd($cashback, $this->offers->earnCashback($context, SalesInvoice::drillSourceType(), (int) $invoice->id, (int) $line->id), 4);
@@ -302,6 +307,15 @@ final class CounterOffers
 
         if (bccomp($cashback, '0', 4) > 0 && $invoice->customer !== null) {
             app(\App\Modules\Pos\Services\GiftCardService::class)->cashback($invoice->customer, $cashback, $invoice);
+        }
+
+        // ⭐ স্ট্যাম্প কার্ড আর রেফারেলের পুরস্কার (Retail-এর লয়্যালটি, ১৮ ডিসেম্বর ২০২৬; [[CustomerGates]])
+        $this->offers->earnStamps($contexts, (int) $invoice->customer_id, SalesInvoice::drillSourceType(), (int) $invoice->id);
+        $referrer = $invoice->customer?->referred_by_id !== null ? Customer::query()->find((int) $invoice->customer->referred_by_id) : null;
+        if ($referrer !== null) {
+            foreach ($this->offers->referralRewards(SalesInvoice::drillSourceType(), (int) $invoice->id) as $reward) {
+                app(\App\Modules\Pos\Services\GiftCardService::class)->cashback($referrer, $reward['amount'], $invoice, 'referral');
+            }
         }
 
         /*
@@ -510,6 +524,20 @@ final class CounterOffers
                 }
             }
         }
+    }
+
+    /** @var array<int, bool> */
+    private array $firstReferred = [];
+
+    /** ⓘ রেফার হয়ে আসা ক্রেতা, আর এখনো একটাও পাকা বিল নেই — অনুরোধে একবার পড়া */
+    private function firstReferred(?Customer $customer): bool
+    {
+        if ($customer === null || $customer->referred_by_id === null) {
+            return false;
+        }
+
+        return $this->firstReferred[(int) $customer->id] ??= ! SalesInvoice::query()->where('customer_id', $customer->id)
+            ->whereIn('status', \App\Core\Support\DocumentStatus::POSTED)->exists();
     }
 
     private function ids(mixed $offerIds): array

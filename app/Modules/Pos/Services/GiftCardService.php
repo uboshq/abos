@@ -101,15 +101,16 @@ final class GiftCardService
      * ⓘ [[credit()]]-এর মতো কার্ড, কিন্তু উৎস ছাড়ের খরচ: ডেবিট ৫৩০০ / ক্রেডিট ২১৫১ — ক্রেতার নিজের জমা কাটে না।
      * ⓘ মেয়াদ সেটিং `promotion.cashback_days` (ফাঁকা/০ = মেয়াদ নেই)।
      */
-    public function cashback(Customer $customer, string $amount, \App\Modules\Sales\Models\SalesInvoice $invoice): GiftCard
+    public function cashback(Customer $customer, string $amount, \App\Modules\Sales\Models\SalesInvoice $invoice, string $why = 'cashback'): GiftCard
     {
         $amount = $this->amount($amount);
         $liability = StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY);
         $expense = StandardChart::accountFor(StandardChart::DISCOUNT_GIVEN);
         $days = (int) app(\App\Core\Services\SettingsService::class)->get('promotion.cashback_days', 90);
 
-        return DB::transaction(function () use ($customer, $amount, $invoice, $liability, $expense, $days): GiftCard {
-            $note = __('pos::gift.cashback_note', ['no' => $invoice->document_no]);
+        return DB::transaction(function () use ($customer, $amount, $invoice, $liability, $expense, $days, $why): GiftCard {
+            // ⓘ রেফারেলের পুরস্কারও একই পথে — যিনি নিয়ে এলেন তাঁর নামে ([[CounterOffers::earnOn()]])
+            $note = __($why === 'referral' ? 'pos::gift.referral_note' : 'pos::gift.cashback_note', ['no' => $invoice->document_no]);
             $card = $this->open(GiftCard::CREDIT, $amount, $customer, $days > 0 ? now()->addDays($days)->toDateString() : null, $note);
             $voucher = $this->vouchers->post($this->vouchers->create([
                 'type' => Voucher::JOURNAL,

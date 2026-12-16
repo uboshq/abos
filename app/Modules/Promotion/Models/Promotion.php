@@ -104,6 +104,62 @@ class Promotion extends Model
     }
 
     /**
+     * ⭐ সব দরজা — সময়ের জানালা আর ক্রেতা-দরজা (জন্মদিন, রেফারেল, স্ট্যাম্প; [[CustomerGates]], ১৮ ডিসেম্বর ২০২৬)।
+     * ⓘ ক্রেতার খবর আসে সারির প্রসঙ্গে: `birth_date`, `first_referred`, `customer_id` ([[CounterOffers]])।
+     *
+     * @param  array<string, mixed>  $line
+     */
+    public function gatesFit(Carbon $at, array $line): bool
+    {
+        if (! $this->hoursFit($at)) {
+            return false;
+        }
+
+        foreach ($this->conditions as $c) {
+            $fits = match ($c->kind) {
+                \App\Modules\Promotion\Support\ConditionKind::BIRTHDAY => self::isBirthdayWindow($line['birth_date'] ?? null, (int) $c->value_from, $at),
+                \App\Modules\Promotion\Support\ConditionKind::REFERRAL => ! empty($line['first_referred']),
+                \App\Modules\Promotion\Support\ConditionKind::STAMPS => $this->stampsReady((int) $c->value_from, isset($line['customer_id']) ? (int) $line['customer_id'] : null),
+                default => true,
+            };
+            if (! $fits) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** ⓘ জন্মদিনে বা তার পরের `$days` দিনের মধ্যে; বছর পেরোনো জানালাও (৩০ ডিসেম্বর + ৭ দিন) */
+    public static function isBirthdayWindow(mixed $birth, int $days, Carbon $at): bool
+    {
+        if ($birth === null || $birth === '') {
+            return false;
+        }
+        $born = Carbon::parse((string) $birth);
+        $today = $at->copy()->startOfDay();
+        foreach ([$today->year, $today->year - 1] as $year) {
+            $day = Carbon::create($year, $born->month, min($born->day, Carbon::create($year, $born->month, 1)->daysInMonth))->startOfDay();
+            if ($today->gte($day) && $today->lte($day->copy()->addDays(max(0, $days)))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** ⓘ স্ট্যাম্প কার্ড — আগের `$every − 1`টা খোলা স্ট্যাম্প জমেছে কি না; এই বিলটা `$every`-তম */
+    private function stampsReady(int $every, ?int $customerId): bool
+    {
+        if ($customerId === null || $every < 2) {
+            return false;
+        }
+
+        return PromotionStamp::query()->where('promotion_id', $this->id)->where('customer_id', $customerId)
+            ->whereNull('used_at')->whereNull('voided_at')->count() >= $every - 1;
+    }
+
+    /**
      * ⓘ কী পাবেন — শর্তের সাথে জোড়া, বা শর্তহীন।
      *
      * @return HasMany<PromotionBenefit, $this>

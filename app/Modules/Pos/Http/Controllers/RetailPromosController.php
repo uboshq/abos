@@ -61,6 +61,28 @@ final class RetailPromosController extends Controller implements HasMiddleware
             fn (Builder $q) => $q->where('type', PromotionType::CASHBACK->value));
     }
 
+    /** ⭐ স্ট্যাম্প কার্ড, রেফারেল, জন্মদিন — ক্রেতা-দরজাওয়ালা অফার ([[CustomerGates]]) */
+    public function stampCards(Request $request): View
+    {
+        return $this->gated($request, 'stamp_cards', ConditionKind::STAMPS);
+    }
+
+    public function referrals(Request $request): View
+    {
+        return $this->gated($request, 'referrals', ConditionKind::REFERRAL);
+    }
+
+    public function birthdayRewards(Request $request): View
+    {
+        return $this->gated($request, 'birthday_rewards', ConditionKind::BIRTHDAY);
+    }
+
+    private function gated(Request $request, string $page, ConditionKind $kind): View
+    {
+        return $this->page($request, $page, PromotionType::PERCENT_DISCOUNT,
+            fn (Builder $q) => $q->whereHas('conditions', fn ($c) => $c->where('kind', $kind->value)));
+    }
+
     /** ⓘ মার্কডাউন = পণ্য/শ্রেণি/ব্র্যান্ডে দাম কমানো, সবার জন্য, সারাদিন — ক্রেতা-বাঁধা বা সময়-বাঁধা নয় */
     public function markdowns(Request $request): View
     {

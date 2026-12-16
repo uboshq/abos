@@ -169,6 +169,18 @@ final class PromotionSalesOffers implements SalesOffers
     public function reverseAll(string $sourceType, int $sourceId): void
     {
         $this->reversal->forSource($sourceType, $sourceId);
+        // ⭐ উল্টানো বিলের স্ট্যাম্পও বাতিল ([[CustomerGates::voidStamps()]])
+        app(CustomerGates::class)->voidStamps($sourceType, $sourceId);
+    }
+
+    public function earnStamps(array $lines, int $customerId, string $sourceType, int $sourceId): void
+    {
+        app(CustomerGates::class)->earnStamps($lines, $customerId, $sourceType, $sourceId);
+    }
+
+    public function referralRewards(string $sourceType, int $sourceId): array
+    {
+        return app(CustomerGates::class)->referralRewards($sourceType, $sourceId);
     }
 
     public function carryOrderCoupons(array $orderIds, int $invoiceId, string $room): void
