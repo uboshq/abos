@@ -62,15 +62,24 @@ class InManagioPurchaseOpensItsInnerMenuTest extends TestCase
         return $out;
     }
 
+    /*
+     * ⓘ ১৬ ডিসেম্বর ২০২৬ (মালিক): রিটেইলের মেনু আন্তর্জাতিক ভাগে (বিক্রি, দোকানের মজুদ, লয়্যালটি, দাম, অমনিচ্যানেল,
+     *   কর, নিয়ন্ত্রণ, কর্মী …); ক্রয়, সরবরাহকারী, গ্রাহক, পণ্য নিজের নিজের মেনুতে চলে গেছে। একা সারি এখনো সরাসরি।
+     */
     public function test_only_purchase_suppliers_and_products_fold_and_the_rest_are_plain_rows(): void
     {
         $xpath = $this->menuOf('managio', route('pos.dashboard'));
+        $heads = $this->heads($xpath);
 
-        // ⓘ গ্রাহকের ভাগেও এখন দুই সারি (গ্রাহক + পয়েন্ট খাতা, ১৫ ডিসেম্বর ২০২৬) — তাই সেটাও ভাঁজ হয়
-        $this->assertSame(['buying' => 'false', 'suppliers' => 'false', 'customers' => 'false', 'products' => 'false'], $this->heads($xpath));
+        foreach (['selling', 'loyalty', 'pricing', 'control'] as $section) {
+            $this->assertSame('false', $heads[$section] ?? null, "রিটেইলের ভাগ {$section} ভাঁজ হয় না");
+        }
+        foreach (['buying', 'suppliers', 'customers', 'products'] as $gone) {
+            $this->assertArrayNotHasKey($gone, $heads, "{$gone} ১৬ ডিসেম্বর থেকে নিজের মেনুতে — রিটেইলে ফিরে এসেছে");
+        }
 
         // ⓘ একা সারি কোনো ভাঁজের ভিতরে নয়
-        foreach (['pos.dashboard', 'pos.reports', 'pos.settings'] as $route) {
+        foreach (['pos.dashboard', 'pos.reports'] as $route) {
             $href = route($route);
             $rows = $xpath->query('//nav[@data-menu-fold-nav="pos"]//a[@href="'.$href.'"]');
             $this->assertSame(1, $rows->length, "একা সারি নেই: {$route}");
@@ -78,7 +87,7 @@ class InManagioPurchaseOpensItsInnerMenuTest extends TestCase
         }
 
         // ⓘ ভিতরের সারি নিজের ভাগের ভাঁজে
-        foreach (['purchase.bill.index' => 'sec-buying', 'purchase.payment.index' => 'sec-suppliers', 'inventory.label.index' => 'sec-products'] as $route => $fold) {
+        foreach (['pos.receipts' => 'sec-selling', 'pos.gift_cards' => 'sec-selling', 'pos.tax_free' => 'sec-compliance'] as $route => $fold) {
             $rows = $xpath->query('//*[@data-menu-fold-items="'.$fold.'"]//a[@href="'.route($route).'"]');
             $this->assertSame(1, $rows->length, "{$route} ভাঁজ {$fold}-এ নেই");
         }
@@ -86,15 +95,19 @@ class InManagioPurchaseOpensItsInnerMenuTest extends TestCase
 
     public function test_the_purchase_list_keeps_the_retail_menu_with_purchase_open(): void
     {
+        // ⓘ ১৬ ডিসেম্বর থেকে ক্রয়ের তালিকা ক্রয়ের নিজের মেনুতে — রিটেইলের মেনু সেখানে নেই
         $xpath = $this->menuOf('managio', route('purchase.bill.index'));
 
-        $this->assertSame(['buying' => 'true', 'suppliers' => 'false', 'customers' => 'false', 'products' => 'false'], $this->heads($xpath));
+        $this->assertSame([], $this->heads($xpath));
     }
 
     public function test_abos_keeps_the_pos_menu_without_sections(): void
     {
-        $xpath = $this->menuOf('abos', route('pos.settings'));
+        // ⓘ ১৬ ডিসেম্বর থেকে ABOS/আদির POS মেনুও একই আন্তর্জাতিক ভাগে (এক সফটওয়্যার, ব্র্যান্ড কেবল চেহারা)
+        $heads = $this->heads($this->menuOf('abos', route('pos.dashboard')));
 
-        $this->assertSame([], $this->heads($xpath));
+        foreach (['selling', 'loyalty', 'pricing', 'control'] as $section) {
+            $this->assertArrayHasKey($section, $heads, "ABOS-এর POS মেনুতে {$section} ভাগ নেই");
+        }
     }
 }

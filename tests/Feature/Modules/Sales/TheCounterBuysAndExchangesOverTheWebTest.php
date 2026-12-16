@@ -110,7 +110,8 @@ final class TheCounterBuysAndExchangesOverTheWebTest extends TestCase
     {
         $html = (string) $this->get(route('sales.pos.index', ['counter' => 1, 'mode' => 'buy']))->assertOk()->assertViewIs('sales::pos.counter')->getContent();
 
-        $this->assertStringContainsString("startMode: 'buy'", $html, '⛔ ?mode=buy পর্দায় কেনার মোডে পৌঁছায় না।');
+        // ⓘ @js() বৈশিষ্ট্যের ভিতরে "buy" লেখে, HTML-এ &quot;buy&quot; — উদ্ধৃতিচিহ্ন যেটাই হোক
+        $this->assertMatchesRegularExpression('/startMode: (\'|&quot;|")buy\1/', $html, '⛔ ?mode=buy পর্দায় কেনার মোডে পৌঁছায় না।');
     }
 
     public function test_a_buy_back_from_the_walk_in_customer_is_refused(): void
