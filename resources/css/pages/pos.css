@@ -494,21 +494,25 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 @media (max-width: 1023.98px) { [data-pos-sale]:has([data-pos-top]) { grid-template-areas: "top" "main" "pay" "keys"; } }
 [data-pos-sale] .pos-top { grid-area: top; margin-inline: -20px; color: #fff; }
 @media (min-width: 1440px) { [data-pos-sale] .pos-top { margin-inline: -4px; } }
-.pos-top-r1 { min-height: 62px; display: flex; align-items: center; gap: 14px; padding: 6px 16px; background: #155e4b; flex-wrap: wrap; }
+.pos-top-r1 { min-height: 62px; display: flex; align-items: center; gap: 14px; padding: 6px 16px; background: #155e4b; flex-wrap: nowrap; }
 .pos-top-r2 { min-height: 30px; display: flex; align-items: center; gap: 26px; padding: 0 20px; background: #0f4a3b; color: #e6f4ee; font-size: 14px; flex-wrap: wrap; }
 .pos-top-r2 b { color: #fff; font-weight: 700; }
 .pos-top-sp { flex: 1; }
-.pos-top-co { display: flex; align-items: center; gap: 10px; padding-inline-end: 16px; border-inline-end: 1px solid rgb(255 255 255 / .18); min-width: 0; }
+.pos-top-co { flex: 0 1 auto; min-width: 220px; display: flex; align-items: center; gap: 10px; padding-inline-end: 16px; border-inline-end: 1px solid rgb(255 255 255 / .18); min-width: 0; }
 .pos-top-logo { width: 44px; height: 44px; border-radius: 10px; background: #fff; object-fit: cover; flex: none; }
 .pos-top-logo.is-text { display: grid; place-items: center; color: #155e4b; font-weight: 800; font-size: 18px; }
 .pos-top-co > span:last-child { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
-.pos-top-co b { font-size: 22px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
+.pos-top-co b { font-size: 22px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 520px; }
 .pos-top-co small { font-size: 13.5px; color: #cde9dd; font-weight: 600; }
 .pos-top-f { display: flex; flex-direction: column; line-height: 1.15; padding-inline-end: 14px; border-inline-end: 1px solid rgb(255 255 255 / .18); }
 .pos-top-f small { font-size: 12.5px; color: #cde9dd; font-weight: 600; }
 .pos-top-f b { font-size: 17px; font-weight: 700; }
 .pos-top-f.is-cust { flex-direction: row; align-items: center; gap: 10px; background: transparent; border-top: 0; border-bottom: 0; border-inline-start: 0; color: inherit; border-radius: 10px; padding: 4px 14px 4px 6px; cursor: pointer; text-align: start; font: inherit; }
-.pos-top-f.is-cust > span:last-child { display: flex; flex-direction: column; }
+.pos-top-f.is-cust { flex: 1 1 520px; min-width: 300px; max-width: 620px; }
+.pos-top-f.is-cust > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.pos-top-f.is-cust b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.15; }
+.pos-top-f.is-cust .pos-top-av { flex: none; }
+.pos-top-f, .pos-top-yb, .pos-top-kv, .pos-top-tools { flex: none; }
 .pos-top-f.is-cust:hover, .pos-top-f.is-cust.is-on { background: rgb(255 255 255 / .14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35); }
 .pos-top-av { width: 38px; height: 38px; border-radius: 50%; background: #e8f5ef; color: #155e4b; display: grid; place-items: center; font-weight: 800; font-size: 15px; }
 .pos-top-yb { display: flex; gap: 8px; background: #f5c542; border-radius: 10px; padding: 5px 8px; }

@@ -20,12 +20,12 @@
             @else
                 <span class="pos-top-logo is-text" aria-hidden="true">{{ mb_substr((string) $company?->name(), 0, 1) }}</span>
             @endif
-            <span><b>{{ $company?->name() }}</b><small>{{ $u?->currentBranch?->name() }}</small></span>
+            <span><b title="{{ $company?->name() }}">{{ $company?->name() }}</b><small>{{ $u?->currentBranch?->name() }}</small></span>
         </span>
         <button type="button" class="pos-top-f is-cust" @click="focusCustomer()" :class="custOpen && 'is-on'" data-pos-top-customer
                 title="{{ __('sales::counter.top_customer_tip') }}">
             <span class="pos-top-av" x-text="(custName || '?').trim().charAt(0)"></span>
-            <span><small>{{ __('sales::counter.top_customer') }} ▾</small><b x-text="custName || @js(__('sales::counter.top_walkin'))"></b></span>
+            <span><small>{{ __('sales::counter.top_customer') }} ▾</small><b :title="custName" x-text="custName || @js(__('sales::counter.top_walkin'))"></b></span>
         </button>
         <span class="pos-top-f"><small>{{ __('sales::counter.top_phone') }}</small><b class="tabular-nums" x-text="custPhone || '—'"></b></span>
         <span class="pos-top-f"><small>{{ __('sales::counter.points') }}</small><b class="tabular-nums" x-text="pointsInfo ? qty(pointsInfo.points) : '0'"></b></span>
