@@ -18,7 +18,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('svc_job_cards', function (Blueprint $t) {
-            $t->foreignId('rma_case_id')->nullable()->constrained('inv_rma_cases')->nullOnDelete();
+            /*
+             * ⛔ নতুন ডাটাবেসে `inv_rma_cases` এই ফাইলের পরে খোলে (২০২৭_১২_১২ মজুদের ফাইল) — তাই বাঁধন এখানে কেবল টেবিল থাকলে;
+             *   না থাকলে বাঁধনটা দেয় 2027_12_18_120000 ([[Mac রান rt18a, ১৮ ডিসেম্বর ২০২৬: নতুন ডাটাবেসে 1824]])।
+             */
+            $t->unsignedBigInteger('rma_case_id')->nullable()->index();
             $t->string('courier', 80)->nullable();
             $t->string('tracking_no', 80)->nullable();
             $t->date('expected_back_on')->nullable();
@@ -27,12 +31,21 @@ return new class extends Migration
             $t->date('claim_settled_on')->nullable();
             $t->string('claim_note', 300)->nullable();
         });
+
+        if (Schema::hasTable('inv_rma_cases')) {
+            Schema::table('svc_job_cards', function (Blueprint $t) {
+                $t->foreign('rma_case_id')->references('id')->on('inv_rma_cases')->nullOnDelete();
+            });
+        }
     }
 
     public function down(): void
     {
         Schema::table('svc_job_cards', function (Blueprint $t) {
-            $t->dropConstrainedForeignId('rma_case_id');
+            if (collect(Schema::getForeignKeys('svc_job_cards'))->contains(fn ($k) => $k['columns'] === ['rma_case_id'])) {
+                $t->dropForeign(['rma_case_id']);
+            }
+            $t->dropColumn('rma_case_id');
             $t->dropColumn(['courier', 'tracking_no', 'expected_back_on', 'claim_amount', 'claim_state', 'claim_settled_on', 'claim_note']);
         });
     }
