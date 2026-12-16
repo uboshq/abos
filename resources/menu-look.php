@@ -902,6 +902,7 @@ return [
             'system_admin::menu.users' => ['access', 'users'],
             'system_admin::menu.roles' => ['access', 'key-round'],
             'system_admin::menu.login_security' => ['access', 'shield-check'],
+            'system_admin::menu.company_profile' => ['company', 'id-card'],
             'system_admin::menu.companies' => ['company', 'building'],
             'system_admin::menu.branches' => ['company', 'git-branch'],
             'core.look.title' => ['forms', 'palette'],

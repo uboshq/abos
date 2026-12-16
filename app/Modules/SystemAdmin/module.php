@@ -114,6 +114,8 @@ return [
              * আরেকটা বাছাইয়ের ঘর লাগত। কোম্পানির পাতাতেই তার শাখাগুলো
              * থাকলে প্রশ্নটাই ওঠে না।
              */
+            // ⭐ নিজের কোম্পানির প্রোফাইল — নাম, লোগো, ঠিকানা, BIN/TIN (মালিক, ১৭ ডিসেম্বর ২০২৬); প্ল্যাটফর্ম চালু থাকলেও থাকে
+            ['label' => 'system_admin::menu.company_profile', 'icon' => 'building', 'route' => 'system_admin.company.profile', 'section' => 'org', 'loose' => true, 'permission' => 'system_admin.company.manage'],
             ['label' => 'system_admin::menu.companies', 'icon' => 'building', 'route' => 'system_admin.company.index', 'section' => 'org', 'loose' => true, 'platform_moves' => true, 'permission' => 'system_admin.company.manage'],
             /*
              * ⭐ শাখার নিজের সারি — মালিকের নির্দেশ, ২৭ সেপ্টেম্বর ২০২৬।
