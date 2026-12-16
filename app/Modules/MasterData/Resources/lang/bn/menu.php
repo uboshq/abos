@@ -36,4 +36,9 @@ return [
     'coa_link' => 'হিসাবের খাত',
     'tills_link' => 'ক্যাশ টিল',
     'employees_link' => 'কর্মী',
+    'countries' => 'দেশ',
+    'hs_codes' => 'HS কোড',
+    'product_attributes' => 'পণ্যের বৈশিষ্ট্য (সাইজ, রং)',
+    'banks' => 'ব্যাংক',
+    'incoterms' => 'ইনকোটার্মস',
 ];

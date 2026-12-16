@@ -111,6 +111,18 @@
                                  :selected="$product->manufacturer_id"
                                  placeholder="-" />
                 @endif
+                @if (($hsCodes ?? collect())->isNotEmpty())
+                    <x-ui.select name="hs_code_id" :label="__('inventory::field.hs_code')"
+                                 :options="$hsCodes->mapWithKeys(fn ($h) => [$h->id => $h->code.' — '.$h->name()])"
+                                 :selected="$product->hs_code_id"
+                                 placeholder="-" />
+                @endif
+                @if (($countries ?? collect())->isNotEmpty())
+                    <x-ui.select name="origin_country_id" :label="__('inventory::field.origin_country')"
+                                 :options="$countries->mapWithKeys(fn ($c) => [$c->id => $c->name()])"
+                                 :selected="$product->origin_country_id"
+                                 placeholder="-" />
+                @endif
 
                 <x-ui.select name="unit_id" :label="__('inventory::field.unit')"
                              :options="$units->mapWithKeys(fn ($u) => [$u->id => $u->name()])"

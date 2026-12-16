@@ -58,6 +58,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
         'brand', 'category', 'brand_id', 'category_id', 'unit_id', 'tax_id',
         // ⭐ সাব-ক্যাটাগরি আর প্রস্তুতকারক কোম্পানি (মালিক, ১৬ ডিসেম্বর ২০২৬) — ঐচ্ছিক
         'sub_category_id', 'manufacturer_id',
+        // ⭐ HS কোড আর উৎপত্তির দেশ — আমদানি, শুল্ক, ভ্যাটের কাগজে (আন্তর্জাতিক মাস্টার ডাটা, ১৬ ডিসেম্বর ২০২৬)
+        'hs_code_id', 'origin_country_id',
 
         /*
          * ⭐ লট ধরা হবে কি না — ২৩ সেপ্টেম্বর ২০২৬।

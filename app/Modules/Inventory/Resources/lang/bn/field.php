@@ -224,4 +224,6 @@ return [
     'running_balance' => 'জের',
     'sub_category' => 'সাব-ক্যাটাগরি',
     'manufacturer' => 'প্রস্তুতকারক কোম্পানি',
+    'hs_code' => 'HS কোড',
+    'origin_country' => 'উৎপত্তির দেশ',
 ];

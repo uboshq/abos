@@ -35,4 +35,9 @@ return [
     'coa_link' => 'Chart of accounts',
     'tills_link' => 'Cash tills',
     'employees_link' => 'Employees',
+    'countries' => 'Countries',
+    'hs_codes' => 'HS codes',
+    'product_attributes' => 'Product attributes (size, colour)',
+    'banks' => 'Banks',
+    'incoterms' => 'Incoterms',
 ];

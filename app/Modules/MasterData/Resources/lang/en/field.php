@@ -79,4 +79,10 @@ return [
     'responsibility' => 'Responsibility',
     'responsible_from' => ':name (from :date)',
     'country' => 'Country',
+    'customs_duty' => 'Customs duty (%)',
+    'vat_rate' => 'VAT (%)',
+    'attribute_values' => 'Values',
+    'swift_code' => 'SWIFT/BIC code',
+    'routing_no' => 'Routing number',
+    'intl_code' => 'International code',
 ];

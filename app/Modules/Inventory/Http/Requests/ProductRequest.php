@@ -83,6 +83,10 @@ class ProductRequest extends FormRequest
                 Rule::exists('mdm_product_sub_categories', 'id')->where('company_id', $companyId)],
             'manufacturer_id' => ['nullable', 'integer',
                 Rule::exists('mdm_manufacturers', 'id')->where('company_id', $companyId)],
+            'hs_code_id' => ['nullable', 'integer',
+                Rule::exists('mdm_hs_codes', 'id')->where('company_id', $companyId)],
+            'origin_country_id' => ['nullable', 'integer',
+                Rule::exists('mdm_countries', 'id')->where('company_id', $companyId)],
 
             /*
              * ⭐ একক বাধ্যতামূলক — মালিকের সিদ্ধান্ত, ১৯ সেপ্টেম্বর ২০২৬।

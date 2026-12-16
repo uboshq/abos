@@ -193,4 +193,6 @@ return [
     'running_balance' => 'Balance',
     'sub_category' => 'Sub-category',
     'manufacturer' => 'Manufacturer',
+    'hs_code' => 'HS code',
+    'origin_country' => 'Country of origin',
 ];

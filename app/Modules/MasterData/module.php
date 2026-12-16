@@ -14,7 +14,12 @@ use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\PaymentTerm;
 use App\Modules\MasterData\Models\Person;
 use App\Modules\MasterData\Models\PriceList;
+use App\Modules\MasterData\Models\Bank;
+use App\Modules\MasterData\Models\Country;
+use App\Modules\MasterData\Models\HsCode;
+use App\Modules\MasterData\Models\Incoterm;
 use App\Modules\MasterData\Models\Manufacturer;
+use App\Modules\MasterData\Models\ProductAttribute;
 use App\Modules\MasterData\Models\ProductCategory;
 use App\Modules\MasterData\Models\SubCategory;
 use App\Modules\MasterData\Models\ReasonCode;
@@ -87,6 +92,8 @@ return [
 
         'master' => [
             ['label' => 'master_data::menu.locations', 'icon' => 'globe', 'route' => 'master_data.location.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.countries', 'icon' => 'globe', 'route' => 'master_data.country.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.incoterms', 'icon' => 'share', 'route' => 'master_data.incoterm.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.units', 'icon' => 'scale', 'route' => 'master_data.unit.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.taxes', 'icon' => 'receipt', 'route' => 'master_data.tax.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.payment_methods', 'icon' => 'wallet', 'route' => 'master_data.payment_method.index', 'permission' => 'master_data.view'],
@@ -109,6 +116,8 @@ return [
              */
             ['label' => 'master_data::menu.sub_categories', 'icon' => 'grid', 'route' => 'master_data.sub_category.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.manufacturers', 'icon' => 'building', 'route' => 'master_data.manufacturer.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.product_attributes', 'icon' => 'list', 'route' => 'master_data.product_attribute.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.hs_codes', 'icon' => 'book', 'route' => 'master_data.hs_code.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.products_link', 'icon' => 'inventory', 'route' => 'inventory.product.index', 'permission' => 'inventory.product.view', 'from' => 'inventory'],
             ['label' => 'master_data::menu.warehouses_link', 'icon' => 'building', 'route' => 'inventory.warehouse.index', 'permission' => 'inventory.warehouse.view', 'from' => 'inventory'],
             ['label' => 'master_data::menu.payment_terms', 'icon' => 'calendar', 'route' => 'master_data.term.index', 'permission' => 'master_data.view'],
@@ -147,6 +156,7 @@ return [
              * যেখানে বদলটা অডিটে বসে।
              */
             ['label' => 'master_data::menu.money_categories', 'icon' => 'wallet', 'route' => 'master_data.money_category.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.banks', 'icon' => 'building', 'route' => 'master_data.bank.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.coa_link', 'icon' => 'book', 'route' => 'accounts.coa.index', 'permission' => 'accounts.coa.view', 'from' => 'accounts'],
             ['label' => 'master_data::menu.tills_link', 'icon' => 'cash', 'route' => 'accounts.till.index', 'permission' => 'accounts.till.view', 'from' => 'accounts'],
 
@@ -327,6 +337,11 @@ return [
         ['model' => ProductCategory::class, 'name' => ['name_en', 'name_bn']],
         ['model' => SubCategory::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Manufacturer::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => Country::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => HsCode::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => ProductAttribute::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => Bank::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => Incoterm::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Unit::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Tax::class, 'name' => ['name_en', 'name_bn']],
         ['model' => PaymentTerm::class, 'name' => ['name_en', 'name_bn']],

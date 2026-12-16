@@ -33,7 +33,7 @@ class Manufacturer extends Model implements Drillable, MasterRecord
     protected $table = 'mdm_manufacturers';
 
     protected $fillable = [
-        'company_id', 'code', 'name_en', 'name_bn', 'is_active', 'created_by', 'country',
+        'company_id', 'code', 'name_en', 'name_bn', 'is_active', 'created_by', 'country_id',
     ];
 
     protected function casts(): array

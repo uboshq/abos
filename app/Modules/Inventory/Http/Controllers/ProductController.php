@@ -326,6 +326,8 @@ class ProductController extends Controller implements HasMiddleware
             'categories' => ProductCategory::query()->active()->orderBy('name_en')->get(),
             'subCategories' => \App\Modules\MasterData\Models\SubCategory::query()->active()->orderBy('name_en')->get(),
             'manufacturers' => \App\Modules\MasterData\Models\Manufacturer::query()->active()->orderBy('name_en')->get(),
+            'hsCodes' => \App\Modules\MasterData\Models\HsCode::query()->active()->orderBy('code')->get(),
+            'countries' => \App\Modules\MasterData\Models\Country::query()->active()->orderBy('name_en')->get(),
             // ⭐ কোন শাখায় বিক্রি হয় (৩০ সেপ্টেম্বর ২০২৬) — এক শাখার কোম্পানিতে ঘরটাই দেখায় না
             'branches' => Branch::query()->orderBy('name_en')->get(),
             // ব্র্যান্ডের ঘরটা প্রতি-কোম্পানি সুইচে (নিয়ম ৭)
