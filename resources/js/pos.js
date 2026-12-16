@@ -591,6 +591,52 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.tradeOpen = true;
         },
 
+        /*
+         * ⭐ গিফট কার্ড / স্টোর ক্রেডিট — নম্বর দিয়ে ব্যালান্স দেখা, তারপর কতটা এই বিলে (১৮ ডিসেম্বর ২০২৬)।
+         * ⓘ বদলের টাকার মতোই বিলের একটা অংশ; বাকিটা অন্য মাধ্যমে। ⛔ আসল যাচাই সার্ভারে ([[GiftCardService::redeem()]])।
+         */
+        giftOpen: false,
+        giftCode: '',
+        giftAmount: '',
+        giftInfo: null,
+        giftMsg: '',
+
+        get giftBalance() {
+            return this.giftInfo && this.giftInfo.ok ? Number(this.giftInfo.balance) || 0 : 0;
+        },
+
+        get giftCredit() {
+            const want = Math.round((Number(this.giftAmount) || 0) * 100) / 100;
+
+            return want > 0 && this.giftBalance > 0 ? Math.min(want, this.giftBalance) : 0;
+        },
+
+        async checkGift() {
+            this.giftInfo = null;
+            this.giftMsg = '';
+            if (!urls.giftCard || String(this.giftCode).trim() === '') return;
+            try {
+                const r = await fetch(urls.giftCard + '?code=' + encodeURIComponent(String(this.giftCode).trim()), { headers: { Accept: 'application/json' } });
+                const j = await r.json();
+                this.giftInfo = j;
+                this.giftMsg = j.message || '';
+                if (j.ok) {
+                    const due = Math.max(0, this.lineSum - this.pointsTaka + this.rounding - this.tradeCredit);
+                    this.giftAmount = String(Math.min(Number(j.balance) || 0, due).toFixed(2));
+                }
+            } catch (e) {
+                this.giftMsg = texts.giftFail || '';
+            }
+        },
+
+        clearGift() {
+            this.giftCode = '';
+            this.giftAmount = '';
+            this.giftInfo = null;
+            this.giftMsg = '';
+            this.giftOpen = false;
+        },
+
         clearTrade() {
             this.trade = { product_id: '', imei: '', imei2: '', grade_id: '', price: '', nid: '', declared: false, data_wiped: false, neir_checked: false, accessories: '', approver_id: '', approver_pin: '' };
         },
@@ -1970,7 +2016,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get total() {
-            return this.lineSum - this.pointsTaka + this.rounding - this.tradeCredit;
+            return this.lineSum - this.pointsTaka + this.rounding - this.tradeCredit - this.giftCredit;
         },
 
         /*

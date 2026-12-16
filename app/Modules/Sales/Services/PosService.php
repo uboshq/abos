@@ -212,6 +212,11 @@ final class PosService
             $data['trade_in']['approved_by'] = app(TradeInService::class)->approverFor((array) $data['trade_in']);
         }
 
+        // ⛔ গিফট কার্ড / স্টোর ক্রেডিট — নম্বর, মেয়াদ, ব্যালান্স, কার মালিকানা — খসড়া বসার আগেই (১৮ ডিসেম্বর ২০২৬; [[GiftCardService]])
+        if (filled($data['gift_card']['code'] ?? null)) {
+            app(\App\Modules\Pos\Services\GiftCardService::class)->assertCanRedeem((string) $data['gift_card']['code'], (string) ($data['gift_card']['amount'] ?? ''), $customer);
+        }
+
         /*
          * ভাগ করে দিলে "যা দিলেন" ভাগগুলোর যোগফলই।
          *
@@ -605,6 +610,11 @@ final class PosService
              */
             $tradeIn = filled($data['trade_in'] ?? null) ? (array) $data['trade_in'] : [];
             $credit = $tradeIn !== [] ? bcadd((string) $tradeIn['price'], '0', 4) : '0.0000';
+            // ⭐ গিফট কার্ড — বদলের টাকার মতোই বিলের একটা অংশ শোধ করে (ডেবিট ২১৫১ / ক্রেডিট পাওনা)
+            $gift = filled($data['gift_card']['code'] ?? null) ? (array) $data['gift_card'] : [];
+            if ($gift !== []) {
+                $credit = bcadd($credit, bcadd(trim((string) $gift['amount']), '0', 4), 4);
+            }
 
             $invoice = $this->invoices->confirm($invoice, bcadd($paid, $credit, 4));
 
@@ -617,6 +627,14 @@ final class PosService
             // ⭐ পুরনো ফোনটা ঢুকল (EX-…), খাতায় বসল — একই লেনদেনে; বিলের বেশি হলে পুরো বিল ফেরে
             if ($tradeIn !== []) {
                 app(TradeInService::class)->takeIn($tradeIn, $customer, $invoice);
+            }
+
+            // ⭐ কার্ড থেকে কাটা — একই লেনদেনে; ব্যালান্স না থাকলে পুরো বিল ফেরে
+            if ($gift !== []) {
+                if (bccomp($credit, (string) $invoice->total, 4) > 0) {
+                    throw ValidationException::withMessages(['gift_card.amount' => __('pos::gift.over_bill')]);
+                }
+                app(\App\Modules\Pos\Services\GiftCardService::class)->redeem((string) $gift['code'], (string) $gift['amount'], $customer, $invoice);
             }
 
             /*

@@ -598,3 +598,12 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-grand.is-out b { color: #b45309; }
 .pos-paybtn.is-buy { background: #b45309; }
 .pos-paybtn.is-buy:disabled { opacity: .55; }
+
+/* ═══ গিফট কার্ড / স্টোর ক্রেডিট — ডানের প্যানেলে ভাঁজ-করা ঘর ═══ */
+.pos-giftcard { margin-top: 8px; border: 1px solid #d9e0ea; border-radius: 10px; background: #f8fafc; }
+.pos-giftcard-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; background: transparent; padding: 8px 12px; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; color: var(--color-ink); }
+.pos-giftcard-toggle b { color: #047857; }
+.pos-giftcard-body { padding: 0 12px 10px; display: flex; flex-direction: column; gap: 6px; }
+.pos-giftcard-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.pos-giftcard-row input { flex: 1; min-width: 0; height: 36px; border: 1px solid var(--color-border-strong); border-radius: 8px; padding: 0 10px; font: inherit; }
+.pos-giftcard-row button { height: 36px; border: 1px solid #155e4b; color: #155e4b; background: #fff; border-radius: 8px; padding: 0 12px; font-weight: 700; cursor: pointer; }

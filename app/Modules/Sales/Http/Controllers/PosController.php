@@ -442,6 +442,10 @@ class PosController extends Controller implements HasMiddleware
             'piece_swaps.*.to.*' => ['string', 'max:80'],
             'piece_swaps.*.reason' => ['nullable', 'string', 'max:200'],
             // ⭐ বদল — ক্রেতার পুরনো ফোন (১২ ডিসেম্বর ২০২৬; বাকি নিয়ম [[TradeInService::assertCanTakeIn()]]-এ, বাংলা বার্তায়)
+            // ⭐ গিফট কার্ড / স্টোর ক্রেডিট — বিলের একটা অংশ ([[GiftCardService::redeem()]])
+            'gift_card' => ['nullable', 'array'],
+            'gift_card.code' => ['nullable', 'string', 'max:24'],
+            'gift_card.amount' => ['required_with:gift_card.code', 'nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
             'trade_in' => ['nullable', 'array'],
             'trade_in.product_id' => ['required_with:trade_in', 'integer'],
             'trade_in.imei' => ['required_with:trade_in', 'string', 'max:80'],
@@ -938,6 +942,24 @@ class PosController extends Controller implements HasMiddleware
             'payload' => $payload,
             'amount' => BanglaQr::amountOf($payload),
             'bill_no' => BanglaQr::billNoOf($payload),
+        ]);
+    }
+
+    /** ⭐ কাউন্টারে কার্ডের নম্বরে ব্যালান্স — কেবল পড়ে ([[GiftCardService]]) */
+    public function giftCard(Request $request): JsonResponse
+    {
+        $card = \App\Modules\Pos\Models\GiftCard::query()->where('code', trim((string) $request->query('code', '')))->first();
+
+        if ($card === null) {
+            return response()->json(['ok' => false, 'message' => __('pos::gift.not_found')]);
+        }
+
+        return response()->json([
+            'ok' => $card->status === \App\Modules\Pos\Models\GiftCard::ACTIVE && ! $card->isExpired(),
+            'balance' => (string) $card->balance,
+            'kind' => $card->kind,
+            'customer_id' => $card->customer_id,
+            'message' => $card->isExpired() ? __('pos::gift.expired_cant') : ($card->status !== \App\Modules\Pos\Models\GiftCard::ACTIVE ? __('pos::gift.spent') : ''),
         ]);
     }
 
