@@ -548,7 +548,7 @@
 
                             {{-- ⭐ নাম আইকনের নিচে (মালিক, ৬ নভেম্বর ২০২৬) — দুই লাইন পর্যন্ত ভাঙে, কাটে না --}}
                             <span data-rail-label class="block w-full px-0.5 text-center text-[10px] leading-[1.15]"
-                                  style="color: var(--rail-label-ink)">{{ $module['label'] }}</span>
+                                  style="color: var(--rail-label-ink)">{{ \Illuminate\Support\Facades\Lang::has('core.rail_short.'.$module['code']) ? __('core.rail_short.'.$module['code']) : $module['label'] }}</span>
                         </a>
 
                         {{-- ⛔ তিন ABOS রূপে হোভারে কেবল মডিউলের নাম — মালিক, ৬ ডিসেম্বর ২০২৬ রাত (লাইভের ছবি দেখিয়ে): "Module আইকনের
