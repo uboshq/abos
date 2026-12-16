@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Service\Http\Controllers\BoardController;
 use App\Modules\Service\Http\Controllers\JobActionController;
 use App\Modules\Service\Http\Controllers\JobCardController;
+use App\Modules\Service\Http\Controllers\RmaController;
 use App\Modules\Service\Http\Controllers\TechnicianController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,7 +30,16 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/consent', [JobActionController::class, 'consent'])->whereNumber('job')->name('consent');
         Route::post('/{job}/hold', [JobActionController::class, 'hold'])->whereNumber('job')->name('hold');
         Route::post('/{job}/clock', [JobActionController::class, 'clock'])->whereNumber('job')->name('clock');
+
+        // ⭐ S4 — ব্র্যান্ডে পাঠানো আর দাবি ([[RmaDesk]])
+        Route::post('/{job}/rma', [RmaController::class, 'send'])->whereNumber('job')->name('rma.send');
+        Route::post('/{job}/rma/back', [RmaController::class, 'receive'])->whereNumber('job')->name('rma.back');
+        Route::post('/{job}/claim', [RmaController::class, 'claim'])->whereNumber('job')->name('claim');
     });
+
+    Route::get('/rma', [RmaController::class, 'index'])->name('rma.index');
+    Route::get('/claims', [RmaController::class, 'claims'])->name('claim.index');
+    Route::get('/parts', [RmaController::class, 'parts'])->name('parts.index');
 
     Route::get('/board', BoardController::class)->name('board');
 

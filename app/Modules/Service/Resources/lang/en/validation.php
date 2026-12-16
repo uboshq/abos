@@ -15,4 +15,9 @@ return [
     'consent_via' => 'Pick how the approval was taken',
     'not_awaiting_consent' => 'The card is not waiting for approval',
     'clock_wrong_stage' => 'The clock runs only during diagnosis and repair',
+    'rma_needs_warranty' => 'Only our own sale, in warranty, can go to the brand',
+    'rma_wrong_stage' => 'It can go only from check-in or diagnosis, and only once',
+    'rma_not_out' => 'The device is not out with a brand',
+    'claim_state' => 'Pick the claim status',
+    'claim_needs_warranty' => 'Claims are only for warranty jobs',
 ];

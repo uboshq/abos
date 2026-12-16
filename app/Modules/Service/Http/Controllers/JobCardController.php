@@ -97,12 +97,14 @@ class JobCardController extends Controller implements HasMiddleware
     {
         return view('service::job.show', [
             'menu' => $this->menu->forUser($request->user()),
-            'job' => $job->load(['branch', 'receiver', 'piece.product', 'technician.user', 'lines', 'events.user']),
+            'job' => $job->load(['branch', 'receiver', 'piece.product', 'technician.user', 'lines', 'events.user', 'rma']),
             'passcode' => session('service.passcode.'.$job->id),
             // ⭐ S3 — কাজের ধাপ: এখান থেকে কোথায় যাওয়া যায়, আর কাকে দেওয়া যায়
             'next' => $workflow->nextFor($job),
             'technicians' => \App\Modules\Service\Models\Technician::query()->with('user')->where('is_active', true)->get()
                 ->mapWithKeys(fn ($t) => [$t->id => $t->name()])->all(),
+            // ⭐ S4 — ব্র্যান্ডে পাঠানোর সময় পিস কোন গুদামে থাকবে
+            'warehouses' => \App\Modules\Inventory\Models\Warehouse::query()->get()->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all(),
         ]);
     }
 

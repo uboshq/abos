@@ -263,6 +263,24 @@ final class JobWorkflow
         }
     }
 
+    /**
+     * ⓘ অন্য কাজের ধারার ধাপ বদল (ব্র্যান্ডে পাঠানো — [[RmaDesk]]) — নিয়ম সেখানে যাচাই হয়, এখানে কেবল ঘড়ি থামা আর লেখা।
+     * ⛔ লক করা কার্ড নিয়েই ডাকতে হবে (লেনদেনের ভেতরে)।
+     */
+    public function enter(JobCard $locked, string $to, ?string $note = null, ?string $outcome = null): void
+    {
+        $this->stopClock($locked);
+        $this->record($locked, $to, $note);
+        $locked->hold_reason = null;
+        if ($outcome !== null) {
+            $locked->outcome = $outcome;
+        }
+        $locked->save();
+        if ($to === JobCard::READY) {
+            $this->text($locked, 'service::sms.ready');
+        }
+    }
+
     /** ⓘ ধাপ বদল লেখা — আগের ধাপে কত মিনিট, তারপর নতুন ধাপের ঘড়ি (SLA) শুরু */
     private function record(JobCard $job, string $to, ?string $note): void
     {

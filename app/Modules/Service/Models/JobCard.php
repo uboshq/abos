@@ -81,7 +81,7 @@ class JobCard extends Model implements Drillable
 
     /** ⓘ যেগুলোয় যন্ত্র এখনো দোকানে — শেষ নয় */
     public const OPEN_STATES = [
-        self::RECEIVED, self::DIAGNOSING, self::AWAITING_CONSENT, self::AWAITING_PARTS, self::IN_REPAIR, self::QC, self::READY,
+        self::RECEIVED, self::DIAGNOSING, self::AWAITING_CONSENT, self::AWAITING_PARTS, self::IN_REPAIR, self::QC, self::SENT_TO_BRAND, self::READY,
     ];
 
     // ── যন্ত্র আর জমার তালিকা ──────────────────────────────────────────
@@ -109,7 +109,10 @@ class JobCard extends Model implements Drillable
     public const CONSENT_VIAS = ['phone', 'in_store', 'sms'];
 
     /** ⓘ SLA-র ধাপ — কাজের বোর্ডের কলাম, এই ক্রমে */
-    public const BOARD = [self::RECEIVED, self::DIAGNOSING, self::AWAITING_CONSENT, self::AWAITING_PARTS, self::IN_REPAIR, self::QC, self::READY];
+    public const BOARD = [self::RECEIVED, self::DIAGNOSING, self::AWAITING_CONSENT, self::AWAITING_PARTS, self::IN_REPAIR, self::QC, self::SENT_TO_BRAND, self::READY];
+
+    /** ⓘ ব্র্যান্ডের কাছে দাবি (S4) — খোলা, টাকা পাওয়া গেল, নাকি নাকচ */
+    public const CLAIM_STATES = ['open', 'settled', 'rejected'];
 
     public const BRAND_WARRANTY = 'brand';
 
@@ -125,6 +128,7 @@ class JobCard extends Model implements Drillable
         'technician_id', 'stage_since', 'hold_reason', 'outcome', 'diagnosis', 'diagnosis_fee', 'quote_total', 'quote_version',
         'consent_state', 'consent_version', 'consent_via', 'consent_note', 'consent_at', 'consent_by',
         'work_started_at', 'work_minutes', 'closed_at',
+        'rma_case_id', 'courier', 'tracking_no', 'expected_back_on', 'claim_amount', 'claim_state', 'claim_settled_on', 'claim_note',
     ];
 
     protected $hidden = ['passcode'];
@@ -151,6 +155,9 @@ class JobCard extends Model implements Drillable
             'consent_at' => 'datetime',
             'work_started_at' => 'datetime',
             'closed_at' => 'datetime',
+            'expected_back_on' => 'date',
+            'claim_settled_on' => 'date',
+            'claim_amount' => 'decimal:4',
             'quote_version' => 'integer',
             'consent_version' => 'integer',
             'work_minutes' => 'integer',
@@ -227,6 +234,11 @@ class JobCard extends Model implements Drillable
     public function piece(): BelongsTo
     {
         return $this->belongsTo(SerialNumber::class, 'serial_number_id');
+    }
+
+    public function rma(): BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Inventory\Models\RmaCase::class, 'rma_case_id');
     }
 
     public function technician(): BelongsTo

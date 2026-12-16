@@ -16,4 +16,5 @@ return [
     'sla_in_repair' => 'SLA: repair (hours)',
     'sla_qc' => 'SLA: quality check (hours)',
     'sla_ready' => 'SLA: ready to collection (hours)',
+    'sla_sent_to_brand' => 'SLA: back from the brand (hours)',
 ];

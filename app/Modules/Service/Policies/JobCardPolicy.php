@@ -47,6 +47,12 @@ class JobCardPolicy
         return $user->can('service.job.consent') && $job->status === JobCard::AWAITING_CONSENT;
     }
 
+    /** ⓘ ব্র্যান্ডে পাঠানো, ফেরত নেওয়া, দাবি — ম্যানেজার আর ডেস্ক */
+    public function rma(User $user, JobCard $job): bool
+    {
+        return $user->can('service.job.rma');
+    }
+
     /** ⓘ জব কার্ড মোছা যায় না — ভুল হলে বাতিল (S3, কাজের বোর্ডের সাথে) */
     public function delete(User $user, JobCard $job): bool
     {

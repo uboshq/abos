@@ -22,4 +22,13 @@ return [
     'technician_saved' => 'Technician saved',
     'no_technicians' => 'No technicians yet.',
     'handover_s4' => 'Handover and billing come in the next step (through the counter).',
+    'rma_sent' => 'Claim :case — sent to :to',
+    'rma_back' => 'Claim :case — came back repaired',
+    'rma_replaced' => 'Claim :case — replaced with new unit :no',
+    'rma_saved' => 'Brand send-out saved',
+    'claim_saved' => 'Claim saved',
+    'no_rma' => 'Nothing is out with a brand.',
+    'no_claims' => 'No claims.',
+    'no_parts' => 'No parts needed on open jobs.',
+    'parts_hint' => 'Parts on the quotes of open jobs, against stock — red means short; raise a purchase requisition for those',
 ];

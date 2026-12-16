@@ -112,4 +112,5 @@
     </div>
 
     @include('service::job.partials.workflow')
+    @include('service::job.partials.rma')
 </x-layouts.app>
