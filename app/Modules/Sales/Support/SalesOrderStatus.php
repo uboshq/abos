@@ -118,8 +118,11 @@ final class SalesOrderStatus
     /** ⭐ অফিস থেকে লেখা আদেশ — সমন্বয়কের উত্তর, প্রশ্ন ৭ (৪ অক্টোবর ২০২৬) */
     public const SOURCE_OFFICE = 'office';
 
+    /** ⭐ অনলাইন দোকানের অর্ডার — ডিজিটাল কমার্স D2 (18 Dec 2026, [[OnlineOrders]]) */
+    public const SOURCE_ONLINE = 'online';
+
     /** @var list<string> */
-    public const SOURCES = [self::SOURCE_PORTAL, self::SOURCE_SR, self::SOURCE_COUNTER, self::SOURCE_OFFICE];
+    public const SOURCES = [self::SOURCE_PORTAL, self::SOURCE_SR, self::SOURCE_COUNTER, self::SOURCE_OFFICE, self::SOURCE_ONLINE];
 
     public static function label(string $status): string
     {

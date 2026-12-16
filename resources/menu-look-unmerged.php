@@ -446,6 +446,23 @@ return [
             'supplier::menu.settlement' => ['settle', 'handshake'],
             'supplier::menu.return_on_capital' => ['settle', 'piggy-bank'],
         ],
+        // ⭐ ডিজিটাল কমার্স (D1+D2, 17 Dec 2026) — পাশের দলের রং দূরে থাকে বলে ক্রম: তালিকা → অফার → দাম → অর্ডার
+        'commerce' => [
+            'commerce::menu.shops' => ['master', 'store'],
+            'commerce::menu.online_products' => ['master', 'shopping-bag'],
+            'commerce::menu.products' => ['master', 'package'],
+            'commerce::menu.categories' => ['master', 'folder-tree'],
+            'commerce::menu.brands' => ['master', 'badge-check'],
+            'commerce::menu.stock' => ['master', 'boxes'],
+            'commerce::menu.customers' => ['master', 'users'],
+            'commerce::menu.coupons' => ['offers', 'ticket'],
+            'commerce::menu.points' => ['offers', 'star'],
+            'commerce::menu.price_lists' => ['price', 'tags'],
+            'commerce::menu.orders' => ['orders', 'shopping-cart'],
+            'commerce::menu.pickup' => ['orders', 'package-check'],
+            'commerce::menu.delivery' => ['orders', 'truck'],
+            'commerce::menu.aisle' => ['orders', 'warehouse'],
+        ],
         'restaurant' => [
             'restaurant::dashboard.title' => ['start', 'layout-dashboard'],
             'restaurant::menu.kitchen_board' => ['kitchen', 'chef-hat'],
