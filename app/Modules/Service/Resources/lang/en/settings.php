@@ -20,4 +20,7 @@ return [
     'labour_code' => 'Labour service product code',
     'diagnosis_code' => 'Diagnosis fee service product code',
     'fee_waived_on_repair' => 'Waive the diagnosis fee when repaired',
+    'sms_feedback' => 'Feedback SMS after handover',
+    'remind_days' => 'Reminder days for uncollected devices (comma separated, e.g. 30,60,90)',
+    'abandon_days' => 'Days until a device counts as abandoned',
 ];

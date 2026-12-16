@@ -131,6 +131,8 @@ class JobCard extends Model implements Drillable
         'rma_case_id', 'courier', 'tracking_no', 'expected_back_on', 'claim_amount', 'claim_state', 'claim_settled_on', 'claim_note',
         // ⭐ S4 — বিল আর হাতে দেওয়া
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
+        // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
+        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at',
     ];
 
     protected $hidden = ['passcode'];
@@ -161,6 +163,10 @@ class JobCard extends Model implements Drillable
             'claim_settled_on' => 'date',
             'billed_at' => 'datetime',
             'delivered_at' => 'datetime',
+            'csat_score' => 'integer',
+            'csat_at' => 'datetime',
+            'reminded_days' => 'integer',
+            'abandoned_at' => 'datetime',
             'claim_amount' => 'decimal:4',
             'quote_version' => 'integer',
             'consent_version' => 'integer',
@@ -238,6 +244,12 @@ class JobCard extends Model implements Drillable
     public function piece(): BelongsTo
     {
         return $this->belongsTo(SerialNumber::class, 'serial_number_id');
+    }
+
+    /** ⭐ S5 — গ্রাহকের অবস্থা দেখার লিংক (লগইন ছাড়া; public_id অনুমান করা যায় না) */
+    public function trackUrl(): string
+    {
+        return route('service.track.show', ['code' => $this->public_id]);
     }
 
     /** ⭐ কাউন্টারের বিল — বিক্রয়ের নিজের কাগজ ([[JobBilling]]) */

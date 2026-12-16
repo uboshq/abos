@@ -295,7 +295,7 @@ final class JobWorkflow
     }
 
     /** @param  array<string, string>  $extra */
-    private function text(JobCard $job, string $key, array $extra = []): void
+    public function text(JobCard $job, string $key, array $extra = []): void
     {
         $phone = PartyMessages::phone($job->customer_phone);
         if ($phone === null || ! (bool) $this->settings->get('service.sms.on_progress', true) || ! $this->sms->hasPhone()) {
@@ -303,6 +303,6 @@ final class JobWorkflow
         }
 
         $company = CompanyContext::id() === null ? '' : (string) Company::query()->find(CompanyContext::id())?->name();
-        $this->sms->queue($phone, __($key, ['company' => $company, 'no' => $job->document_no, 'device' => $job->deviceName(), ...$extra]), SmsOutbox::PARTY);
+        $this->sms->queue($phone, __($key, ['company' => $company, 'no' => $job->document_no, 'device' => $job->deviceName(), 'link' => $job->trackUrl(), ...$extra]), SmsOutbox::PARTY);
     }
 }

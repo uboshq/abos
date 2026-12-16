@@ -46,7 +46,8 @@ $menu = [
         ['label' => 'service::menu.rma', 'icon' => 'share', 'route' => 'service.rma.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.warranty_claims', 'icon' => 'receipt', 'route' => 'service.claim.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.parts_requests', 'icon' => 'inventory', 'route' => 'service.parts.index', 'permission' => 'service.job.view'],
-        $soon('abandoned', 'service.abandoned.index', 'trash'),
+        // ⭐ S5 — পড়ে থাকা যন্ত্র
+        ['label' => 'service::menu.abandoned', 'icon' => 'trash', 'route' => 'service.abandoned.index', 'permission' => 'service.job.view'],
     ],
     'master' => [
         ['label' => 'service::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index',
@@ -144,6 +145,10 @@ return [
         // ⭐ S4 — বিলের সেবা পণ্য (মজুদ নেই, `is_service`) কোড দিয়ে; ডায়াগনসিস ফি মেরামত হলে মাফ (দোকানের সাধারণ নিয়ম)
         ['key' => 'service.labour_code', 'label' => 'service::settings.labour_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.diagnosis_code', 'label' => 'service::settings.diagnosis_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        // ⭐ S5 — কাজ শেষে মতামতের SMS; নিতে না এলে কবে কবে মনে করানো; কত দিনে "পড়ে থাকা"
+        ['key' => 'service.sms.feedback', 'label' => 'service::settings.sms_feedback', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        ['key' => 'service.remind_days', 'label' => 'service::settings.remind_days', 'type' => 'string', 'default' => '30,60,90', 'group' => 'service'],
+        ['key' => 'service.abandon_days', 'label' => 'service::settings.abandon_days', 'type' => 'integer', 'default' => 90, 'group' => 'service'],
         ['key' => 'service.fee_waived_on_repair', 'label' => 'service::settings.fee_waived_on_repair', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         /*
          * ⭐ SLA — প্রতি ধাপে সময়ের লক্ষ্য, ঘণ্টায় (পরিকল্পনার অংশ ৪); ব্র্যান্ডে পাঠানো ৩৩৬ (১৪ দিন)। ⓘ ডিফল্ট মোবাইল রিপেয়ারের সাধারণ মান (RepairDesk/

@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Modules\Service\Http\Controllers\AbandonedController;
 use App\Modules\Service\Http\Controllers\BoardController;
 use App\Modules\Service\Http\Controllers\JobActionController;
 use App\Modules\Service\Http\Controllers\JobBillingController;
 use App\Modules\Service\Http\Controllers\JobCardController;
 use App\Modules\Service\Http\Controllers\RmaController;
 use App\Modules\Service\Http\Controllers\TechnicianController;
+use App\Modules\Service\Http\Controllers\TrackController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -44,6 +46,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/rma', [RmaController::class, 'index'])->name('rma.index');
     Route::get('/claims', [RmaController::class, 'claims'])->name('claim.index');
     Route::get('/parts', [RmaController::class, 'parts'])->name('parts.index');
+    // ⭐ S5 — পড়ে থাকা যন্ত্র
+    Route::get('/abandoned', [AbandonedController::class, 'index'])->name('abandoned.index');
+    Route::post('/abandoned/{job}', [AbandonedController::class, 'mark'])->whereNumber('job')->name('abandoned.mark');
 
     Route::get('/board', BoardController::class)->name('board');
 
@@ -54,4 +59,15 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::get('/{technician}/edit', [TechnicianController::class, 'edit'])->whereNumber('technician')->name('edit');
         Route::put('/{technician}', [TechnicianController::class, 'update'])->whereNumber('technician')->name('update');
     });
+});
+
+/*
+ * ⭐ S5 — গ্রাহকের অবস্থা পাতা, লগইন ছাড়া ([[TrackController]])। ⛔ ধীর করা (throttle) — জব নম্বর আর ফোন আন্দাজে খোঁজা ঠেকাতে।
+ */
+Route::prefix('repair')->name('track.')->middleware('throttle:20,1,service-track')->group(function () {
+    Route::get('/', [TrackController::class, 'form'])->name('form');
+    Route::post('/', [TrackController::class, 'find'])->name('find');
+    Route::get('/{code}', [TrackController::class, 'show'])->name('show');
+    Route::post('/{code}/consent', [TrackController::class, 'consent'])->name('consent');
+    Route::post('/{code}/rate', [TrackController::class, 'rate'])->name('rate');
 });

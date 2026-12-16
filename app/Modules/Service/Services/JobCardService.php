@@ -114,6 +114,7 @@ final class JobCardService
             'no' => $job->document_no,
             'device' => $job->deviceName(),
             'date' => $job->promised_on?->format('d/m/Y') ?? '—',
+            'link' => $job->trackUrl(),
         ]), SmsOutbox::PARTY);
     }
 }

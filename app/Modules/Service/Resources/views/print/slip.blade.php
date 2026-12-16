@@ -39,6 +39,14 @@
             @endif
         </div>
 
+        {{-- ⭐ S5 — গ্রাহকের কপিতে অবস্থা দেখার QR (লগইন ছাড়া পাতা, [[TrackController]]) --}}
+        @if ($loop->first && $job->public_id)
+            <div style="text-align: center; margin: 1mm 0;">
+                <img src="data:image/svg+xml;base64,{{ base64_encode(\App\Core\Support\QrCode::svg($job->trackUrl(), scale: 4, quiet: 2)) }}" style="width: 22mm; height: 22mm;" alt="">
+                <div style="font-size: 7.5pt;">{{ __('service::field.track_scan') }}</div>
+            </div>
+        @endif
+
         <table class="facts">
             <tr><td class="k">{{ __('service::field.received_at') }}</td><td>{{ $job->received_at?->format('d/m/Y H:i') }}</td></tr>
             <tr><td class="k">{{ __('service::field.customer') }}</td><td>{{ $job->customer_name }} · {{ $job->customer_phone }}</td></tr>

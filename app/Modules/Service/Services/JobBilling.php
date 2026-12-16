@@ -156,6 +156,11 @@ final class JobBilling
             ]);
             $this->workflow->enter($locked, JobCard::DELIVERED, $note);
 
+            // ⭐ S5 — ধন্যবাদ আর মতামতের লিংক (CSAT)
+            if ((bool) $this->settings->get('service.sms.feedback', true)) {
+                $this->workflow->text($locked, 'service::sms.thanks');
+            }
+
             return $locked;
         });
     }
