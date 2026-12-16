@@ -6,6 +6,7 @@ namespace App\Modules\Pos\Http\Controllers;
 
 use App\Core\Support\DocumentStatus;
 use App\Models\AuditTrail;
+use App\Models\PartyMessage;
 use App\Models\User;
 use App\Core\Services\MenuBuilder;
 use App\Modules\Accounts\Models\CashTill;
@@ -46,6 +47,37 @@ final class RetailBooksController
             ]);
 
         return $this->page($request, 'receipts', ['no', 'date', 'customer', 'total', ''], $rows, $from, $to);
+    }
+
+    /**
+     * ⭐ ই-রসিদ — কোন বিল গ্রাহককে WhatsApp/SMS-এ পাঠানো হয়েছে, কোনটা হয়নি (মালিক, ১৭ ডিসেম্বর ২০২৬: "শীঘ্রই" সারিগুলো শেষ করো)।
+     * ⓘ পাঠানো হয় বিলের পাতার পুরনো পথেই — গোপন লিংক, ৩০ দিনে নিজে মরে ([[PaperShareController]]); এখানে কেবল খাতা আর "পাঠান"।
+     */
+    public function eReceipts(Request $request): View
+    {
+        [$from, $to] = $this->range($request);
+        $bills = SalesInvoice::query()->with('customer')->where('status', DocumentStatus::POSTED)
+            ->whereBetween('trx_date', [$from, $to])->latest('id')->limit(self::LIMIT)->get();
+        $sent = PartyMessage::query()->where('document_type', 'sales_invoice')->whereIn('document_id', $bills->pluck('id'))
+            ->orderBy('id')->get(['document_id', 'channel', 'status', 'phone', 'created_at'])->groupBy('document_id');
+        $rows = $bills->map(function (SalesInvoice $i) use ($sent) {
+            $last = $sent->get($i->id)?->last();
+            $phone = (string) ($i->customer?->phone ?? '');
+
+            return [
+                ['text' => $i->document_no, 'href' => route('sales.invoice.show', $i)],
+                $i->trx_date?->format('d-m-Y'),
+                $i->customer?->name(),
+                $phone !== '' ? $phone : '—',
+                ['text' => $this->money($i->total), 'num' => true],
+                $last === null
+                    ? ['text' => __('pos::books.ereceipt.not_sent'), 'tone' => 'warn']
+                    : ['text' => __('pos::books.ereceipt.state.'.$last->status).' · '.strtoupper((string) $last->channel).' · '.$last->created_at?->format('d-m H:i').($sent->get($i->id)->count() > 1 ? ' (×'.$sent->get($i->id)->count().')' : ''), 'tone' => $last->status === PartyMessage::FAILED ? 'bad' : 'ok'],
+                ['text' => __('pos::books.ereceipt.send'), 'href' => route('sales.invoice.show', $i)],
+            ];
+        });
+
+        return $this->page($request, 'e_receipts', ['no', 'date', 'customer', 'phone', 'total', 'sent', ''], $rows, $from, $to);
     }
 
     /** রাখা বিল — কাউন্টারে ধরে রাখা, ক্রেতা ফিরলে কাউন্টার থেকেই খোলে */
