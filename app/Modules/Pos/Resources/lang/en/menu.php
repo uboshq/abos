@@ -31,6 +31,8 @@ return [
     'points' => 'Points ledger',
     'price_change' => 'Price change',
     'section_buying' => 'Purchase',
+    // ⓘ পয়েন্ট খাতা আসার পর (১৫ ডিসেম্বর ২০২৬) ভাগটা একা নয়, তাই মাথা দেখায় — নাম ছিল না
+    'section_customers' => 'Customers',
     'section_suppliers' => 'Suppliers',
     'section_products' => 'Products and prices',
 ];

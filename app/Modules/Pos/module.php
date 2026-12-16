@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Engines\Print\PaperSize;
+use App\Modules\MasterData\Support\PartyKinds;
 use App\Modules\Pos\Models\BusinessKind;
 
 $soon = fn (string $page): array => [
@@ -72,8 +73,32 @@ return [
                 'master' => [
                     ['label' => 'pos::menu.suppliers', 'icon' => 'supplier', 'route' => 'supplier.index', 'permission' => 'supplier.view',
                         'from' => 'supplier', 'section' => 'suppliers'],
+                    // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬, [[PartyKinds]]) — কোম্পানিতে চালু ধরনগুলোই
+                    ['label' => 'supplier::menu.kinds.VENDOR', 'icon' => 'supplier', 'route' => 'supplier.index', 'route_params' => ['kind' => 'VENDOR'],
+                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['VENDOR']]],
+                    ['label' => 'supplier::menu.kinds.GENERAL', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'GENERAL'],
+                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['GENERAL']]],
+                    ['label' => 'supplier::menu.kinds.INDIV', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'INDIV'],
+                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['INDIV']]],
+                    ['label' => 'supplier::menu.kinds.SERVICE', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'SERVICE'],
+                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['SERVICE']]],
+                    ['label' => 'supplier::menu.kinds.TRANSPORT', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'TRANSPORT'],
+                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['TRANSPORT']]],
                     ['label' => 'pos::menu.customers', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view',
                         'from' => 'customer', 'section' => 'customers'],
+                    // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬, [[PartyKinds]]) — কোম্পানিতে চালু ধরনগুলোই
+                    ['label' => 'customer::menu.kinds.CONSUMER', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CONSUMER'],
+                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['CONSUMER']]],
+                    ['label' => 'customer::menu.kinds.CORP', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CORP'],
+                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['CORP']]],
+                    ['label' => 'customer::menu.kinds.WHOLEBUY', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'WHOLEBUY'],
+                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['WHOLEBUY']]],
+                    ['label' => 'customer::menu.kinds.RETAIL', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'RETAIL'],
+                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['RETAIL']]],
+                    ['label' => 'customer::menu.kinds.WHOLE', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'WHOLE'],
+                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['WHOLE']]],
+                    ['label' => 'customer::menu.kinds.DISTRIB', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'DISTRIB'],
+                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['DISTRIB']]],
                     // ⭐ পয়েন্ট খাতা — কার কত পয়েন্ট, হাতে যোগ/বিয়োগ (মালিক, ১৫ ডিসেম্বর ২০২৬, পয়েন্ট-মেম্বারশিপের নমুনা "ওকে")
                     ['label' => 'pos::menu.points', 'icon' => 'wallet', 'route' => 'promotion.loyalty.index',
                         'permission' => 'promotion.loyalty', 'from' => 'promotion', 'section' => 'customers'],

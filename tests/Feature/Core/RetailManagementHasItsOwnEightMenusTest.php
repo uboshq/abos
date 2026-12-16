@@ -37,10 +37,11 @@ class RetailManagementHasItsOwnEightMenusTest extends TestCase
     /** ⓘ ভিতরের মেনু — মালিক, ১২ ডিসেম্বর ২০২৬ (ক্রয় কাউন্টারের নমুনা "ওকে") */
     private const INSIDE = [
         'buying' => ['pos.purchase', 'purchase.bill.index', 'purchase.order.index', 'purchase.return.index'],
-        'suppliers' => ['supplier.index', 'purchase.payment.index', 'supplier.report.show', 'supplier.report.show', 'accounts.report.show'],
+        // ⓘ ধরন ধরে তালিকা — মালিক, ১৬ ডিসেম্বর ২০২৬ (ডেমোতে সব ধরন চালু)
+        'suppliers' => ['supplier.index', 'supplier.index', 'supplier.service.index', 'supplier.service.index', 'supplier.service.index', 'supplier.service.index', 'purchase.payment.index', 'supplier.report.show', 'supplier.report.show', 'accounts.report.show'],
         'products' => ['inventory.product.index', 'inventory.label.index', 'inventory.warehouse.index', 'promotion.index', 'sales.price_change.create'],
         // ⓘ পয়েন্ট খাতা — মালিক, ১৫ ডিসেম্বর ২০২৬
-        'customers' => ['customer.index', 'promotion.loyalty.index'],
+        'customers' => ['customer.index', 'customer.index', 'customer.index', 'customer.index', 'customer.index', 'customer.index', 'customer.index', 'promotion.loyalty.index'],
     ];
 
     private function posIn(string $edition): ModuleDefinition

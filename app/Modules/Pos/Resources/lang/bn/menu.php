@@ -31,6 +31,8 @@ return [
     'points' => 'পয়েন্ট খাতা',
     'price_change' => 'দাম বদল',
     'section_buying' => 'পারচেজ',
+    // ⓘ পয়েন্ট খাতা আসার পর (১৫ ডিসেম্বর ২০২৬) ভাগটা একা নয়, তাই মাথা দেখায় — নাম ছিল না
+    'section_customers' => 'কাস্টমার',
     'section_suppliers' => 'সাপ্লায়ার',
     'section_products' => 'পণ্য ও দাম',
 ];
