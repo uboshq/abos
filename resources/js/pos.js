@@ -67,7 +67,7 @@ export function whenShown(el, fn, left = 250) {
     }
 }
 
-export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {} } = {}) {
+export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [] } = {}) {
     return {
         catalogue,
         walkinId,
@@ -1327,7 +1327,65 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.methods.filter((m) => m.group === group);
         },
 
+        /*
+         * ⭐ EMI — কার্ডে কিস্তি (মালিক, ১৭ ডিসেম্বর ২০২৬)। প্ল্যান = ব্যাংকের কার্ড-পদ্ধতি × মেয়াদ × দোকানের চার্জ।
+         * ⓘ পুরো টাকা ঐ পদ্ধতিতে এক ভাগ, সাথে `emi_plan_id`; চার্জ আলাদা খরচে বসায় সার্ভার ([[CounterEmiService]])।
+         */
+        emiPlans,
+        emiPlanId: '',
+
+        get hasEmi() {
+            return this.emiPlans.length > 0;
+        },
+
+        emiFits(plan) {
+            return this.total >= (Number(plan.min) || 0);
+        },
+
+        isEmi(id) {
+            return this.emiPlanId === String(id);
+        },
+
+        useEmi(id) {
+            const plan = this.emiPlans.find((p) => String(p.id) === String(id));
+
+            if (! plan || ! this.emiFits(plan)) {
+                return;
+            }
+
+            this.useTender(plan.method_id);
+            this.tenderGroup = 'emi';
+            this.emiPlanId = String(plan.id);
+            this.payments = [{ method_id: String(plan.method_id), amount: this.total.toFixed(2), reference: '', emi_plan_id: plan.id }];
+        },
+
+        get emiNote() {
+            const plan = this.emiPlans.find((p) => String(p.id) === this.emiPlanId);
+
+            if (! plan) {
+                return this.emiPlans.some((p) => this.emiFits(p)) ? '' : (texts.emiTooSmall || '');
+            }
+
+            const charge = (this.total * (Number(plan.rate) || 0) / 100).toFixed(2);
+
+            return (texts.emiCharge || '').replace(':rate', plan.rate).replace(':charge', charge);
+        },
+
         chooseGroup(group) {
+            if (group === 'emi') {
+                const first = this.emiPlans.find((p) => this.emiFits(p));
+
+                if (first) {
+                    this.useEmi(first.id);
+                } else if (this.hasEmi) {
+                    this.tenderGroup = 'emi';
+                }
+
+                return;
+            }
+
+            this.emiPlanId = '';
+
             if (group === 'cash' || group === 'credit') {
                 this.useTender(group);
 
@@ -1355,6 +1413,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         useTender(kind) {
+            this.emiPlanId = '';
             this.tender = String(kind);
             const method = this.methods.find((m) => String(m.id) === this.tender);
             this.tenderGroup = method ? method.group : this.tender;

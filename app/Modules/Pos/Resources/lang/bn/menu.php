@@ -93,4 +93,5 @@ return [
     'section_compliance' => 'ভ্যাট ও আইন',
     'section_control' => 'নজরদারি',
     'open_counter' => 'POS কাউন্টার খুলুন',
+    'emi_plans' => 'EMI প্ল্যান',
 ];

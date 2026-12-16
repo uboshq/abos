@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'companies' => 'কোম্পানি',
+    'company_profile' => 'কোম্পানির প্রোফাইল',
     'branches' => 'শাখা',
     'users' => 'ব্যবহারকারী',
     'ownership' => 'মালিকানা হস্তান্তর',

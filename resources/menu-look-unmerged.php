@@ -572,6 +572,7 @@ return [
         ],
         'system_admin' => [
             'system_admin::dashboard.title' => ['start', 'layout-dashboard'],
+            'system_admin::menu.company_profile' => ['company', 'id-card'],
             'system_admin::menu.companies' => ['company', 'building'],
             'system_admin::menu.branches' => ['company', 'git-branch'],
             'system_admin::menu.users' => ['access', 'users'],

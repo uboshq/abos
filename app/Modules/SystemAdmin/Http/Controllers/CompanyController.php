@@ -341,6 +341,20 @@ class CompanyController extends Controller implements HasMiddleware
         abort_unless($request->user()?->canInCompany((int) $company->id, 'system_admin.company.manage'), 404);
     }
 
+    /**
+     * ⭐ নিজের কোম্পানির প্রোফাইল — মালিক, ১৭ ডিসেম্বর ২০২৬: "কোম্পানির নাম নিজে এডিট করার ব্যবস্থা … আমারটাই নাই কেন?"
+     * ⓘ ভাড়ার ইনস্টলে (প্ল্যাটফর্ম চালু) "কোম্পানি" তালিকা প্ল্যাটফর্মে যায়, তাই কোম্পানির নিজের মানুষ নিজের নাম, লোগো, ঠিকানা,
+     *   BIN/TIN বদলানোর পথ পেতেন না। Zoho/Odoo/D365-এর "Organisation profile"-এর মতো এই সারি সবসময় — চলতি কোম্পানির সম্পাদনার পাতা।
+     *   ⛔ অন্য কোম্পানি নয় ([[mustBeYourCompany()]] সম্পাদনাতেই পাহারা দেয়); নতুন কোম্পানি খোলা, চালু/বন্ধ আগের মতোই কেবল মালিকের।
+     */
+    public function profile(Request $request): RedirectResponse
+    {
+        $id = CompanyContext::id();
+        abort_if($id === null, 404);
+
+        return redirect()->route('system_admin.company.edit', ['company' => $id]);
+    }
+
     public function edit(Request $request, Company $company): View
     {
         $this->mustBeYourCompany($request, $company);
@@ -661,6 +675,11 @@ class CompanyController extends Controller implements HasMiddleware
      */
     private function mayChangeCode(Request $request, Company $company): bool
     {
+        // ⛔ ভাড়ার ইনস্টলে কোড প্ল্যাটফর্মের — ঠিকানা-বাঁধা (ABOS_HOST_COMPANIES=mgc…=MRG) কোড ধরেই চলে; কোম্পানির নিজের মানুষ বদলালে ঢোকাই বন্ধ হত
+        if (\App\Core\Platform\PlatformRole::enabled() && \App\Core\Platform\PlatformRole::of($request->user()) === null) {
+            return false;
+        }
+
         if ($company->canChangeCode()) {
             return true;
         }
