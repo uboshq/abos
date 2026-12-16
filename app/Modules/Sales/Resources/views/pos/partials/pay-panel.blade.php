@@ -201,7 +201,6 @@
                 @if ($trade)
                     <div class="pos-buypay tabular-nums">
                         <dl class="pos-tot" aria-label="{{ __('sales::counter.trade_buy_sum') }}">
-                            <div class="is-sub"><dt>{{ __('sales::counter.trade_buy_sum') }}</dt><dd></dd></div>
                             <div><dt>{{ __('sales::counter.trade_model') }}</dt><dd x-text="tradeModelName || '—'"></dd></div>
                             <div><dt>{{ __('sales::counter.trade_grade') }}</dt><dd x-text="tradeGradeName || '—'"></dd></div>
                             <div><dt>{{ __('sales::counter.trade_guide') }}</dt><dd x-text="tradeGuideText"></dd></div>
