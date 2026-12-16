@@ -39,7 +39,7 @@ final class TheBarFollowsTheMenuPlanOrderTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_the_sales_bar_puts_customers_second_and_reports_last(): void
+    public function test_the_sales_bar_starts_with_its_dashboard_and_ends_with_reports(): void
     {
         $html = (string) $this->get(route('module.dashboard', 'sales'))->assertOk()->getContent();
         $start = strpos($html, 'background:var(--color-modulebar');
@@ -49,12 +49,13 @@ final class TheBarFollowsTheMenuPlanOrderTest extends TestCase
         preg_match_all('/<div x-show="open"[^>]*data-modulebar-fold="([^"]+)"/', $bar, $m);
         $folds = $m[1];
 
-        foreach (['dashboard', 'customer', 'reports'] as $need) {
+        foreach (['dashboard', 'reports'] as $need) {
             $this->assertContains($need, $folds, "⛔ বিক্রয়ের বারে '{$need}' ড্রপডাউন নেই: ".implode(', ', $folds));
         }
 
         $this->assertSame('dashboard', $folds[0], '⛔ বারের প্রথম ঘর ড্যাশবোর্ড নয়: '.implode(', ', $folds));
-        $this->assertSame('customer', $folds[1], '⛔ "গ্রাহক" বারের দ্বিতীয় ঘর নয় (পরিকল্পনা: শুরু → গ্রাহক …): '.implode(', ', $folds));
+        // ⓘ গ্রাহক ১৬ ডিসেম্বর ২০২৬ থেকে নিজের মেনুতে (মালিক) — বিক্রয়ের বারে আর নেই
+        $this->assertNotContains('customer', $folds, '⛔ "গ্রাহক" এখনো বিক্রয়ের বারে: '.implode(', ', $folds));
         $this->assertSame('reports', end($folds), '⛔ "রিপোর্ট" বারের শেষে নয়: '.implode(', ', $folds));
 
         // ⓘ অতিথি "বাকি নিয়ন্ত্রণ" বিলের পরে, রিপোর্টের আগে — শেষে নয়
@@ -84,8 +85,8 @@ final class TheBarFollowsTheMenuPlanOrderTest extends TestCase
 
     public function test_the_bar_order_follows_the_plan_and_keeps_unlisted_kinds_in_place(): void
     {
-        // পরিকল্পনা: start, customers, price, …, reports — `*` নেই, তাই অচেনা দল শেষে, আগের ক্রমে
-        $this->assertSame([0, 3, 1, 2, 4], MenuLook::barOrder('sales', ['start', 'reports', null, 'customers', 'unknown']));
+        // পরিকল্পনা: start, price, …, reports — `*` নেই, তাই অচেনা দল শেষে, আগের ক্রমে
+        $this->assertSame([0, 3, 1, 2, 4], MenuLook::barOrder('sales', ['start', 'reports', null, 'price', 'unknown']));
 
         // ⓘ `order` নেই এমন মডিউলে কিছুই নড়ে না
         $this->assertSame([0, 1, 2], MenuLook::barOrder('no-such-module', ['reports', 'start', null]));

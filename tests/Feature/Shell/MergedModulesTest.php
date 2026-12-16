@@ -474,9 +474,10 @@ final class MergedModulesTest extends TestCase
     {
         $this->owner->forceFill(['ui' => 'rose'])->save();
 
-        $body = (string) $this->actingAs($this->owner->fresh())->getJson(route('search', ['q' => 'গ্রাহক']))->assertOk()->getContent();
-        $this->assertStringContainsString('বিক্রয় › গ্রাহক', json_encode(json_decode($body, true), JSON_UNESCAPED_UNICODE),
-            '⛔ "গ্রাহক" লিখে মডিউলটা পাওয়া গেল না — এক করার পর নিজের টাইল নেই, খোঁজার ঘরও ভুলে গেল');
+        // ⓘ গ্রাহক ১৬ ডিসেম্বর ২০২৬ থেকে নিজের টাইলে — এক করা অতিথির উদাহরণ এখন বাকি নিয়ন্ত্রণ
+        $body = (string) $this->actingAs($this->owner->fresh())->getJson(route('search', ['q' => 'বাকি নিয়ন্ত্রণ']))->assertOk()->getContent();
+        $this->assertStringContainsString('বিক্রয় › বাকি নিয়ন্ত্রণ', json_encode(json_decode($body, true), JSON_UNESCAPED_UNICODE),
+            '⛔ "বাকি নিয়ন্ত্রণ" লিখে মডিউলটা পাওয়া গেল না — এক করার পর নিজের টাইল নেই, খোঁজার ঘরও ভুলে গেল');
 
         $body = (string) $this->actingAs($this->owner->fresh())->getJson(route('search', ['q' => 'ব্যাকআপ']))->assertOk()->getContent();
         $this->assertStringContainsString('সিস্টেম ও প্রশাসন › ব্যাকআপ ও পুনরুদ্ধার', json_encode(json_decode($body, true), JSON_UNESCAPED_UNICODE),

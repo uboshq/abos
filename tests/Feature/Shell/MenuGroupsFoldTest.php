@@ -233,7 +233,7 @@ final class MenuGroupsFoldTest extends TestCase
         app()->setLocale('bn');
 
         foreach ([route('purchase.order.index') => ['purchase', 'ক্রয়'], route('accounts.voucher.list') => ['accounts', 'হিসাব ও অর্থ'],
-            route('customer.index') => ['sales', 'বিক্রয়']] as $url => [$lead, $name]) {
+            route('customer.index') => ['customer', 'গ্রাহক']] as $url => [$lead, $name]) {
             $xpath = $this->menuOf('rose', $url);
             $head = $xpath->query('//*[@data-site-map]//*[@data-module-head]');
 

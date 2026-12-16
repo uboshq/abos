@@ -69,8 +69,11 @@ class TheMenuStandsInTheOrderTheOwnerAskedForTest extends TestCase
          * থেকে তিনি আসেন **মাল আসার পরে**, আর ডিপোর দিনটাও শুরু হয়
          * গাড়ি দিয়ে। ⭐ ক্রমটাই নতুন কর্মীকে ব্যবসাটা শিখিয়ে দেয়।
          */
+        // ⭐ গ্রাহক আর সরবরাহকারী নিজের টাইলে আবার (মালিক, ১৬ ডিসেম্বর ২০২৬) — মালের পথ ধরে, ৫ সেপ্টেম্বরের ক্রমে
+        ['business', 'supplier'],
         ['business', 'purchase'],
         ['business', 'inventory'],
+        ['business', 'customer'],
 
         ['business', 'sales'],
 
