@@ -474,3 +474,39 @@ html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] input[type='s
 html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] input[type='search']:focus { border-color: #4f8cff; outline-color: rgb(79 140 255 / .35); }
 html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] :is(summary, button):hover { background-color: rgb(255 255 255 / .06); }
 html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] a[data-menu-cta] { color: #ffffff !important; }
+
+/*
+ * ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬: "মেনুর লেখা পূর্ণাঙ্গ সাদা … সাব মেনুগুলো একদমই বোঝা যাচ্ছে না … ফন্ট একটু বড় …
+ *   মডিউলের আইকনের নিচে নাম, যতটুকু শর্ট করে" — রেলে ছোট নাম ([[lang/bn/core.php]] rail_short), মেনু পুরো সাদা, বড় লেখা, চওড়া মেনু।
+ */
+:root[data-ui='navy'] { --spacing-sidebar-icon: 78px; --spacing-sidebar: 318px; --spacing-sidebar-wide: 318px; }
+:root[data-ui='navy'] nav[data-rail] [data-rail-module] > a { padding-block: 5px !important; gap: 3px !important; }
+:root[data-ui='navy'] nav[data-rail] [data-rail-label] {
+    position: static !important; width: 100% !important; height: auto !important; overflow: visible !important;
+    clip: auto !important; white-space: normal !important;
+    font-size: 11px !important; line-height: 1.15 !important; font-weight: 600 !important; text-align: center;
+}
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-label] { color: #e6edf7 !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-module] > a:hover [data-rail-label],
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-module] > a[aria-current] [data-rail-label] { color: #ffffff !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-tile] { --rail-tile-ink: #dbe4f2; color: #dbe4f2 !important; }
+
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] {
+    --color-ink-body: #ffffff; --color-ink: #ffffff; --color-ink-muted: #c3d0e2; --color-ink-disabled: #aab8cc;
+    --color-surface-hover: rgb(255 255 255 / .08); --rail-item-font: 15px; color: #ffffff;
+}
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .menu-fold-head,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .menu-fold-name,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .menu-fold-chev,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .menu-kind-head { color: #ffffff !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .menu-fold-name { font-size: 15px !important; font-weight: 700 !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .menu-kind-head { font-size: 13px !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item * { color: #ffffff !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item { font-size: 15px !important; min-height: 36px; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item .menu-icon,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item .menu-icon svg { color: #dbe4f2 !important; }
+/* "শীঘ্রই" সারি — সাদা, কেবল একটু কম উজ্জ্বল, যাতে পড়া যায় কিন্তু চেনা যায় এখনো তৈরি নয় */
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-disabled='true'],
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-disabled='true'] * { color: #c9d5e6 !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] [data-panel-section] { color: #c3d0e2 !important; }
