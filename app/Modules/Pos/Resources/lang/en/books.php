@@ -22,6 +22,7 @@ return [
         'shift_opened_with_pin' => 'Shift opened with PIN', 'buy_back_taken' => 'Buy-back', 'trade_in_taken' => 'Trade-in'],
     'mushak_print' => 'Print Mushak-6.3',
     'lead' => [
+        'e_receipts' => 'Which bills were sent to the customer by WhatsApp or SMS — "Send" opens the bill, send it from its print menu (private link, expires in 30 days).',
         'mushak_63' => 'VAT tax invoice (Mushak-6.3) of posted bills in the NBR format — find by bill number and print.',
         'manager_override' => 'Sensitive counter actions — line voids, no-sale drawer opens, cancelled bills, PIN shift opens — who, when, why.',
         'loss_prevention' => 'Risk signals per cashier — red when above twice the shop average.',
@@ -36,6 +37,7 @@ return [
         'reorder' => 'Products below their reorder level — lowest first, with how much to order.',
     ],
     'col' => [
+        'phone' => 'Phone', 'sent' => 'Sent',
         'no' => 'No.', 'date' => 'Date', 'customer' => 'Customer', 'total' => 'Total', 'held_at' => 'Held at',
         'cancelled_at' => 'Cancelled at', 'by' => 'By', 'reason' => 'Reason', 'till' => 'Counter', 'cashier' => 'Cashier',
         'shift' => 'Shift', 'expected' => 'Expected', 'counted' => 'Counted', 'difference' => 'Variance', 'when' => 'When',
@@ -45,4 +47,5 @@ return [
         'document' => 'Document', 'line_voids' => 'Line voids', 'no_sale' => 'No-sale opens', 'cancels' => 'Cancelled bills', 'short' => 'Cash short',
         'serial' => 'IMEI / serial', 'sold_on' => 'Sold on', 'warranty_to' => 'Warranty until',
     ],
+    'ereceipt' => ['not_sent' => 'Not sent', 'send' => 'Send', 'state' => ['opened' => 'Opened', 'waiting' => 'Queued', 'sent' => 'Sent', 'delivered' => 'Delivered', 'read' => 'Read', 'failed' => 'Failed']],
 ];

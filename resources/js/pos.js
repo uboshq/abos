@@ -67,7 +67,7 @@ export function whenShown(el, fn, left = 250) {
     }
 }
 
-export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [] } = {}) {
+export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, trade = null, shiftFrom = '', startMode = 'sale' } = {}) {
     return {
         catalogue,
         walkinId,
@@ -444,6 +444,14 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         offerTimer: null,
 
         init() {
+            this.tick();
+            setInterval(() => this.tick(), 30000);
+            // ⓘ কাউন্টার ঠিক জানালার বাকি উচ্চতায় — উপরে নোটিশের পট্টি থাকলেও নিচের বোতামের সারি কাটে না
+            const fitHeight = () => this.$el.style.setProperty('--pos-above', Math.max(0, Math.round(this.$el.getBoundingClientRect().top + window.scrollY)) + 'px');
+            fitHeight();
+            window.addEventListener('resize', fitHeight);
+            this.$nextTick(() => this.syncCustomer());
+
             // ⓘ উপরের পট্টির "ফেরত" — পট্টিটা এই অংশের বাইরে, তাই সরাসরি শোনা (F8-এর একই কাজ)
             document.querySelector('[data-pos-mode=return]')?.addEventListener('click', () => this.openReturn());
 
@@ -501,13 +509,131 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         /** ⓘ F3 — গ্রাহকের খোঁজার পিকারে (১৬ ডিসেম্বর ২০২৬); পুরনো `<select>` থাকলে সেটাতেই */
+        /*
+         * ⭐ গ্রাহকের পপআপ — টপ বারের গ্রাহকে চাপলে বা F3 (মালিক, ১৭ ডিসেম্বর ২০২৬, নমুনা v2)। টপ বারে নাম আর ফোন নম্বর দেখায়।
+         */
+        custOpen: false,
+        custName: '',
+        custPhone: '',
+        custId: '',
+        custLimit: 0,
+        clock: '',
+        shiftFor: '',
+        meOpen: false,
+
+        /** ⓘ সদস্যের স্তর — পয়েন্টের তথ্যে থাকলে; নইলে ড্যাশ (বাঁধনে শর্ত নয়, getter — CSP) */
+        get memberTier() {
+            return this.pointsInfo && this.pointsInfo.tier ? this.pointsInfo.tier : '—';
+        },
+
+        /*
+         * ⭐ বিক্রির ধরন — সাধারণ বিক্রি · বদল (পুরনো দিয়ে নতুন) · পুরনো কেনা (মালিক, ১৭ ডিসেম্বর ২০২৬; নমুনা s3/s4)।
+         * ⓘ বদলে পুরনো ফোনের দাম বিলের একটা অংশ শোধ করে; পুরনো কেনায় বিল নেই, টাকা ড্রয়ার থেকে ক্রেতাকে।
+         * ⛔ নিয়ম (NID, ঘোষণা, তথ্য মোছা, NEIR, গাইড, PIN) সার্ভারে — এখানে কেবল আগেভাগে দেখানো ([[TradeInService]])।
+         */
+        mode: ['swap', 'buy'].includes(startMode) && trade ? startMode : 'sale',
+        tradeOpen: false,
+        trade: { product_id: '', imei: '', imei2: '', grade_id: '', price: '', nid: '', declared: false, data_wiped: false, neir_checked: false, accessories: '', approver_id: '', approver_pin: '' },
+        tradeModels: trade ? trade.models : [],
+        tradeGrades: trade ? trade.grades : [],
+
+        get tradeGuide() {
+            const g = trade && trade.guides ? trade.guides[this.trade.product_id + ':' + this.trade.grade_id] : undefined;
+
+            return g === undefined || g === null ? null : Number(g);
+        },
+
+        get tradeGuideText() {
+            return this.tradeGuide === null ? (texts.tradeNoGuide || '—') : '৳' + taka(this.tradeGuide);
+        },
+
+        get tradeNeedsPin() {
+            const price = Number(this.trade.price) || 0;
+            if (price <= 0 || this.trade.product_id === '' || this.trade.grade_id === '') return false;
+            if (this.tradeGuide === null || price > this.tradeGuide) return true;
+
+            return this.mode === 'buy' && price > (Number(trade ? trade.limit : 0) || 0);
+        },
+
+        get tradeWalkin() {
+            return this.custId === '' || this.custId === String(this.walkinId);
+        },
+
+        get tradeReady() {
+            const t = this.trade;
+            const base = t.product_id !== '' && String(t.imei).trim() !== '' && t.grade_id !== '' && (Number(t.price) || 0) > 0
+                && String(t.nid).trim() !== '' && t.declared && t.data_wiped && t.neir_checked;
+
+            return base && !this.tradeWalkin && (!this.tradeNeedsPin || (t.approver_id !== '' && String(t.approver_pin).trim() !== ''));
+        },
+
+        get tradeCredit() {
+            return this.mode === 'swap' && this.tradeReady ? Math.round((Number(this.trade.price) || 0) * 100) / 100 : 0;
+        },
+
+        get tradeOver() {
+            return this.tradeCredit > 0 && this.tradeCredit > this.lineSum - this.pointsTaka + this.rounding;
+        },
+
+        get tradeModelName() {
+            const m = this.tradeModels.find((x) => String(x.id) === String(this.trade.product_id));
+
+            return m ? m.name : '';
+        },
+
+        get tradeGradeName() {
+            const g = this.tradeGrades.find((x) => String(x.id) === String(this.trade.grade_id));
+
+            return g ? g.name : '';
+        },
+
+        openTrade() {
+            this.tradeOpen = true;
+        },
+
+        clearTrade() {
+            this.trade = { product_id: '', imei: '', imei2: '', grade_id: '', price: '', nid: '', declared: false, data_wiped: false, neir_checked: false, accessories: '', approver_id: '', approver_pin: '' };
+        },
+
+        /** ⓘ পুরনো কেনা — ক্রেতাকে টাকা দিয়ে ফোন নেওয়া; জমা আলাদা ফর্মে (sales.pos.buy_back) */
+        buyNow() {
+            if (!this.tradeReady) return;
+            document.getElementById('pos-buyform')?.requestSubmit();
+        },
+
+        syncCustomer() {
+            const select = document.querySelector('[name=customer_id]');
+            const id = select ? String(select.value) : '';
+            this.custName = this.customerLabel() || '';
+            this.custPhone = (id !== '' && id !== String(this.walkinId)) ? (custPhones[id] || '') : '';
+            this.custId = id;
+            this.custLimit = Number(custLimits[id] || 0);
+        },
+
+        tick() {
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            this.clock = pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear() + ', ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+            // ⓘ শিফট কতক্ষণ চলছে — নমুনার "10:00 থেকে · 4 ঘ 12 মি"
+            const from = shiftFrom ? new Date(shiftFrom) : null;
+            if (from && !isNaN(from.getTime())) {
+                const mins = Math.max(0, Math.floor((now.getTime() - from.getTime()) / 60000));
+                this.shiftFor = (texts.shiftFor || ':h ঘ :m মি').replace(':h', String(Math.floor(mins / 60))).replace(':m', String(mins % 60));
+            }
+        },
+
         focusCustomer() {
-            const target = document.querySelector('.pos-cust [data-party-picker]') || document.querySelector('[name=customer_id]');
-            target?.focus?.();
+            this.custOpen = true;
+            this.$nextTick(() => {
+                const target = document.querySelector('.pos-cust [data-party-picker]') || document.querySelector('[name=customer_id]');
+                target?.focus?.();
+            });
         },
 
         customerChanged(event) {
             if (event?.target?.name === 'customer_id') {
+                this.syncCustomer();
+                this.custOpen = false;
                 this.queueOffers();
                 this.pushDisplay();
             }
@@ -1637,7 +1763,19 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** F9 / সবুজ বোতাম — টাকার ঘর খালি থাকলে ঠিক মোটটা ধরে, তারপর বিল জমা */
         pay() {
+            // ⭐ পুরনো কেনায় F9 = ক্রেতাকে টাকা দিয়ে ফোন নেওয়া
+            if (this.mode === 'buy') {
+                this.buyNow();
+
+                return;
+            }
             if (this.lines.length === 0) return;
+            // ⛔ বদলে পুরনো ফোনের ঘর অসম্পূর্ণ — আগে ঘরটা খোলে
+            if (this.mode === 'swap' && !this.tradeReady) {
+                this.openTrade();
+
+                return;
+            }
 
             // ⛔ নম্বর বাকি থাকলে পরিশোধ বন্ধ — প্রথম নম্বর-বাকি সারির পিস বাছতে খোলে
             if (this.piecesMissing > 0) {
@@ -1660,6 +1798,22 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** Esc — আগে খোঁজার লেখা, তারপর খোলা প্যানেল, শেষে (জিজ্ঞেস করে) পুরো বিল */
         escape() {
+            if (this.tradeOpen) {
+                this.tradeOpen = false;
+
+                return;
+            }
+            if (this.meOpen) {
+                this.meOpen = false;
+
+                return;
+            }
+            if (this.custOpen) {
+                this.custOpen = false;
+
+                return;
+            }
+
             if (this.term) {
                 this.term = '';
 
@@ -1816,7 +1970,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get total() {
-            return this.lineSum - this.pointsTaka + this.rounding;
+            return this.lineSum - this.pointsTaka + this.rounding - this.tradeCredit;
         },
 
         /*
