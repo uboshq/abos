@@ -57,13 +57,23 @@ return [
              *   রিটেইল ম্যানেজমেন্টে কেবল দোকানের কাজ: ড্যাশবোর্ড, বিক্রয় কাউন্টার, এক্সচেঞ্জ ও পুরাতন কেনা (এক পর্দা — শীঘ্রই),
              *   ক্রয় কাউন্টার (দোকানের, সরাসরি ক্রয়ের সঙ্গে আলাদা), শিফট, পয়েন্ট, অফার, দাম বদল, লেবেল, রিপোর্ট, সেটিং।
              */
-            'panel_sections' => ['dashboard', 'pos', 'exchange', 'buying', 'shift', 'loyalty', 'pricing', 'reports', 'settings'],
+            'panel_sections' => ['dashboard', 'pos', 'selling', 'exchange', 'buying', 'store_stock', 'shift', 'loyalty', 'pricing', 'staff', 'devices', 'reports', 'settings'],
             'menu' => [
                 'dashboard' => [['label' => 'pos::menu.dashboard', 'icon' => 'dashboard', 'route' => 'pos.dashboard', 'permission' => 'pos.view',
                     'section' => 'dashboard']],
                 'transactions' => [
                     ['label' => 'pos::menu.pos', 'icon' => 'cash', 'route' => 'sales.pos.index', 'permission' => 'sales.pos',
                         'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos'],
+                    /*
+                     * ⭐ আন্তর্জাতিক রিটেইলের পূর্ণ মেনু (মালিক, ১৬ ডিসেম্বর ২০২৬: "আন্তর্জাতিক স্ট্যান্ডার্ড … যা যা লাগবে সব ঢোকাও") —
+                     *   Lightspeed/Shopify POS/Square/LS Retail-এর মিল। পর্দা না আসা পর্যন্ত `planned` ("শীঘ্রই", নিভে থাকে)।
+                     */
+                    ['label' => 'pos::menu.receipts', 'icon' => 'receipt', 'route' => 'pos.receipts', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
+                    ['label' => 'pos::menu.returns', 'icon' => 'swap', 'route' => 'pos.returns', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
+                    ['label' => 'pos::menu.held_bills', 'icon' => 'clock', 'route' => 'pos.held_bills', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
+                    ['label' => 'pos::menu.layaway', 'icon' => 'calendar', 'route' => 'pos.layaway', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
+                    ['label' => 'pos::menu.preorders', 'icon' => 'book', 'route' => 'pos.preorders', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
+                    ['label' => 'pos::menu.gift_cards', 'icon' => 'wallet', 'route' => 'pos.gift_cards', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
                     [...$soon('exchange'), 'icon' => 'swap', 'section' => 'exchange'],
                     // ⓘ দোকানের ক্রয় কাউন্টার ([[DirectPurchaseController::counter()]]) — ক্রয় মডিউলের সরাসরি ক্রয় থেকে আলাদা
                     // ⭐ "সরাসরি ক্রয়" — মেনু তালিকা খোলে, তালিকার "+ নতুন" দোকানের পুরনো কাউন্টার (pos.purchase) (মালিক, ১৬ ডিসেম্বর ২০২৬)
@@ -71,6 +81,10 @@ return [
                         'permission' => 'purchase.bill.view', 'from' => 'purchase', 'section' => 'buying'],
                     ['label' => 'pos::menu.shift', 'icon' => 'clock', 'route' => 'sales.shift.index', 'permission' => 'sales.pos',
                         'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'shift'],
+                    ['label' => 'pos::menu.cash_in_out', 'icon' => 'cash', 'route' => 'pos.cash_in_out', 'permission' => 'pos.view', 'section' => 'shift', 'planned' => true],
+                    ['label' => 'pos::menu.stock_count', 'icon' => 'list', 'route' => 'pos.stock_count', 'permission' => 'pos.view', 'section' => 'store_stock', 'planned' => true],
+                    ['label' => 'pos::menu.stock_transfer', 'icon' => 'swap', 'route' => 'pos.stock_transfer', 'permission' => 'pos.view', 'section' => 'store_stock', 'planned' => true],
+                    ['label' => 'pos::menu.reorder', 'icon' => 'inventory', 'route' => 'pos.reorder', 'permission' => 'pos.view', 'section' => 'store_stock', 'planned' => true],
                 ],
                 'master' => [
                     // ⭐ পয়েন্ট খাতা (মালিক, ১৫ ডিসেম্বর ২০২৬, পয়েন্ট-মেম্বারশিপের নমুনা "ওকে")
@@ -78,11 +92,20 @@ return [
                         'permission' => 'promotion.loyalty', 'from' => 'promotion', 'section' => 'loyalty'],
                     ['label' => 'pos::menu.offers', 'icon' => 'star', 'route' => 'promotion.index',
                         'permission' => 'promotion.view', 'from' => 'promotion', 'section' => 'loyalty'],
+                    ['label' => 'pos::menu.coupons', 'icon' => 'star', 'route' => 'pos.coupons', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
+                    ['label' => 'pos::menu.memberships', 'icon' => 'people', 'route' => 'pos.memberships', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
                     // ⭐ দাম বদল — মালিকের ok করা নমুনা (১২ ডিসেম্বর ২০২৬, [[PriceChangeController]])
                     ['label' => 'pos::menu.price_change', 'icon' => 'swap', 'route' => 'sales.price_change.create',
                         'permission' => 'sales.price_change.create', 'from' => 'sales', 'section' => 'pricing'],
                     ['label' => 'pos::menu.labels', 'icon' => 'printer', 'route' => 'inventory.label.index',
                         'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'pricing'],
+                    ['label' => 'pos::menu.markdowns', 'icon' => 'swap', 'route' => 'pos.markdowns', 'permission' => 'pos.view', 'section' => 'pricing', 'planned' => true],
+                    ['label' => 'pos::menu.cashiers', 'icon' => 'people', 'route' => 'pos.cashiers', 'permission' => 'pos.view', 'section' => 'staff', 'planned' => true],
+                    ['label' => 'pos::menu.commission', 'icon' => 'wallet', 'route' => 'pos.commission', 'permission' => 'pos.view', 'section' => 'staff', 'planned' => true],
+                    ['label' => 'pos::menu.targets', 'icon' => 'star', 'route' => 'pos.targets', 'permission' => 'pos.view', 'section' => 'staff', 'planned' => true],
+                    ['label' => 'pos::menu.registers', 'icon' => 'cash', 'route' => 'pos.registers', 'permission' => 'pos.view', 'section' => 'devices', 'planned' => true],
+                    ['label' => 'pos::menu.hardware', 'icon' => 'printer', 'route' => 'pos.hardware', 'permission' => 'pos.view', 'section' => 'devices', 'planned' => true],
+                    ['label' => 'pos::menu.customer_display', 'icon' => 'dashboard', 'route' => 'pos.customer_display', 'permission' => 'pos.view', 'section' => 'devices', 'planned' => true],
                 ],
                 'reports' => [
                     ['label' => 'pos::menu.reports', 'icon' => 'reports', 'route' => 'pos.reports', 'permission' => 'pos.view', 'section' => 'reports'],

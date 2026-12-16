@@ -27,4 +27,13 @@ return [
     'designations' => 'পদবি',
     'employment_types' => 'নিয়োগের ধরন',
     'cost_centers' => 'খরচের কেন্দ্র',
+    'sub_categories' => 'সাব-ক্যাটাগরি',
+    'manufacturers' => 'প্রস্তুতকারক কোম্পানি',
+    'products_link' => 'পণ্য',
+    'warehouses_link' => 'গুদাম',
+    'customers_link' => 'গ্রাহক',
+    'suppliers_link' => 'সরবরাহকারী',
+    'coa_link' => 'হিসাবের খাত',
+    'tills_link' => 'ক্যাশ টিল',
+    'employees_link' => 'কর্মী',
 ];
