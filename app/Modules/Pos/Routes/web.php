@@ -35,6 +35,21 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::get('/display/state', [\App\Modules\Pos\Http\Controllers\CustomerDisplayController::class, 'state'])->name('display.state');
     Route::post('/display/state', [\App\Modules\Pos\Http\Controllers\CustomerDisplayController::class, 'push'])
         ->middleware('throttle:240,1')->name('display.push');
+    // ⭐ রিটেইলের খাতা-দেখার পাতা — "শীঘ্রই" থেকে আসল (মালিক, ১৭ ডিসেম্বর ২০২৬); ⚠️ `{page}`-এর আগে
+    Route::get('/receipts', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'receipts'])->name('receipts');
+    Route::get('/held-bills', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'held'])->name('held_bills');
+    Route::get('/void-audit', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'voids'])->name('void_audit');
+    Route::get('/cash-variance', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'variance'])->name('cash_variance');
+    Route::get('/cash-in-out', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'moves'])->name('cash_in_out');
+    Route::get('/cashiers', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'cashiers'])->name('cashiers');
+    Route::get('/registers', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'registers'])->name('registers');
+    Route::get('/reorder', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'reorder'])->name('reorder');
+    Route::get('/warranty', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'warranty'])->name('warranty');
+    Route::get('/manager-override', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'overrides'])->name('manager_override');
+    Route::get('/loss-prevention', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'loss'])->name('loss_prevention');
+    // ⭐ মূসক-৬.৩ কর চালানপত্র (NBR) — পাকা বিলের আরেক ছাপা
+    Route::get('/mushak-63', [\App\Modules\Pos\Http\Controllers\MushakController::class, 'index'])->name('mushak_63');
+    Route::get('/mushak-63/{invoice}', [\App\Modules\Pos\Http\Controllers\MushakController::class, 'show'])->whereNumber('invoice')->name('mushak_63.show');
     // ⭐ ব্যবসার ধরন (মালিক, ১৭ ডিসেম্বর ২০২৬) — চাবি pos.settings.manage কন্ট্রোলারে; ⚠️ `{page}`-এর আগে
     Route::get('/kinds', [\App\Modules\Pos\Http\Controllers\BusinessKindController::class, 'edit'])->name('kinds');
     Route::put('/kinds', [\App\Modules\Pos\Http\Controllers\BusinessKindController::class, 'update'])->name('kinds.update');

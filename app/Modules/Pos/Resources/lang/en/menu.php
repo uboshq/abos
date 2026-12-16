@@ -94,4 +94,5 @@ return [
     'section_control' => 'Controls',
     'open_counter' => 'Open POS register',
     'emi_plans' => 'EMI plans',
+    'section_settings' => 'Settings',
 ];
