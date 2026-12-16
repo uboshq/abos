@@ -158,4 +158,18 @@ return [
     'need' => 'Needed',
     'have' => 'In stock',
     'to_purchase' => 'Purchase requisitions',
+    // ⭐ S4 — billing and handover
+    'billing' => 'Bill and handover',
+    'bill_total' => 'To collect at the counter',
+    'nothing_to_charge' => 'Nothing to charge',
+    'warranty_no_bill' => 'Warranty job — no bill to the customer',
+    'bill' => 'Bill',
+    'bill_state_is' => ['paid' => 'Paid', 'at_counter' => 'Waiting at the counter', 'cancelled' => 'Cancelled'],
+    'delivered_on' => 'Handed over',
+    'collected_by' => 'Collected by',
+    'make_bill' => 'Send bill to the counter',
+    'make_bill_hint' => 'The bill waits at the counter as a parked bill; the cashier resumes it and takes the money. Parts are taken from this warehouse.',
+    'deliver' => 'Hand over the device',
+    'pay_at_counter' => 'The bill is at the counter — hand over once it is paid.',
+    'bill_narration' => 'Service :no — :device',
 ];

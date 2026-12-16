@@ -233,6 +233,11 @@ final class SalesReturnService
             }
 
             foreach ($return->lines as $line) {
+                // ⭐ সেবা লাইন (মজুরি, ফি) — ফেরার মতো মাল নেই; টাকার ফেরত নিচে খাতায় স্বাভাবিক (CO সিদ্ধান্ত ক)
+                if ($line->product?->isService()) {
+                    continue;
+                }
+
                 $this->freeBack($return, $line, '1');
 
                 if (bccomp((string) $line->qty, '0', 4) <= 0) {
@@ -356,6 +361,10 @@ final class SalesReturnService
                 $this->costs->undoReturn(SalesReturn::STOCK_SOURCE, $return->id, $date);
 
                 foreach ($return->lines as $line) {
+                    if ($line->product?->isService()) {
+                        continue;
+                    }
+
                     $this->freeBack($return, $line, '-1', $date, $reason);
 
                     if (bccomp((string) $line->qty, '0', 4) <= 0) {
@@ -452,8 +461,8 @@ final class SalesReturnService
             ->all();
 
         foreach ($return->lines as $line) {
-            // ফ্রি মালের স্তর নেই — শূন্য দামে এসেছিল, শূন্য দামে ফেরে
-            if (bccomp((string) $line->qty, '0', 4) <= 0) {
+            // ফ্রি মালের স্তর নেই — শূন্য দামে এসেছিল, শূন্য দামে ফেরে; সেবা লাইনেরও স্তর নেই (CO সিদ্ধান্ত ক)
+            if (bccomp((string) $line->qty, '0', 4) <= 0 || $line->product?->isService()) {
                 continue;
             }
 

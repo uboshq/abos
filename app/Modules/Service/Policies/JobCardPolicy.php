@@ -64,4 +64,10 @@ class JobCardPolicy
     {
         return $user->can('service.job.passcode') && $job->isOpen();
     }
+
+    /** ⭐ S4 — বিল বানানো আর হাতে দেওয়া, কেবল প্রস্তুত কাজে */
+    public function bill(User $user, JobCard $job): bool
+    {
+        return $user->can('service.job.bill') && $job->status === JobCard::READY;
+    }
 }

@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Services;
+
+use App\Core\Services\SettingsService;
+use App\Core\Support\Actor;
+use App\Core\Support\DocumentStatus;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Services\PosService;
+use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\QuoteLine;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * ⭐ S4 — জব কার্ড থেকে বিল, আর যন্ত্র হাতে তুলে দেওয়া (পরিকল্পনার অংশ ৮)।
+ *
+ * ⓘ বিল বিক্রয়ের: [[PosService::park()]] একটা ধরে রাখা বিল বানায়, ক্যাশিয়ার কাউন্টারে তুলে টাকা নেন — নিজের কোনো টাকার পথ নেই।
+ * ⓘ যন্ত্রাংশ মজুদের পণ্য হিসেবে বিলে যায় (বিক্রিতে মজুদ কমে, খরচ ওঠে); মজুরি আর ডায়াগনসিস ফি সেবা পণ্য (`is_service`) —
+ *   মজুদ নেই, আয় আর ভ্যাট স্বাভাবিক। ⛔ ছাড় দিলে বিক্রয়ের সইয়ের নিয়মই খাটে (ছাড় সবসময় সই চায়)।
+ * ⓘ ওয়ারেন্টির কাজে বিল নেই — খরচ ব্র্যান্ডের দাবিতে ([[RmaDesk::claim()]])।
+ */
+final class JobBilling
+{
+    public function __construct(
+        private readonly SettingsService $settings,
+        private readonly PosService $pos,
+        private readonly JobWorkflow $workflow,
+    ) {}
+
+    /**
+     * কাউন্টারে কী উঠবে — বিক্রয়ের লাইনের আকারে।
+     *
+     * @return list<array{product_id: int, qty: string, rate: string, narration: ?string}>
+     */
+    public function linesFor(JobCard $job): array
+    {
+        if (! $job->isChargeable()) {
+            return [];
+        }
+
+        $lines = [];
+
+        // ⓘ মেরামত হয়ে থাকলে উদ্ধৃতির যন্ত্রাংশ আর মজুরি; না হলে (ফেরত বা অসাধ্য) কেবল ডায়াগনসিস ফি
+        if ($job->outcome === JobCard::REPAIRED) {
+            foreach ($job->lines()->orderBy('line_no')->get() as $q) {
+                $lines[] = [
+                    'product_id' => $q->kind === QuoteLine::PART ? $this->partProduct($q) : $this->serviceProduct('service.labour_code')->id,
+                    'qty' => (string) $q->qty,
+                    'rate' => (string) $q->unit_price,
+                    'narration' => $q->description,
+                ];
+            }
+        }
+
+        $fee = (string) ($job->diagnosis_fee ?? '0');
+        $waived = $job->outcome === JobCard::REPAIRED && (bool) $this->settings->get('service.fee_waived_on_repair', true);
+
+        if (bccomp($fee, '0', 4) > 0 && ! $waived) {
+            $lines[] = [
+                'product_id' => $this->serviceProduct('service.diagnosis_code')->id,
+                'qty' => '1',
+                'rate' => $fee,
+                'narration' => __('service::field.diagnosis_fee'),
+            ];
+        }
+
+        return $lines;
+    }
+
+    /** ⓘ টাকা নেওয়ার কিছু আছে কি না — না থাকলে বিল ছাড়াই হাতে দেওয়া যায় */
+    public function needsBill(JobCard $job): bool
+    {
+        return $job->isChargeable() && $this->total($job) !== '0.0000';
+    }
+
+    public function total(JobCard $job): string
+    {
+        if (! $job->isChargeable()) {
+            return '0.0000';
+        }
+
+        $sum = '0';
+        if ($job->outcome === JobCard::REPAIRED) {
+            $sum = bcadd($sum, (string) $job->lines()->sum('amount'), 4);
+        }
+        $fee = (string) ($job->diagnosis_fee ?? '0');
+        if (bccomp($fee, '0', 4) > 0 && ! ($job->outcome === JobCard::REPAIRED && (bool) $this->settings->get('service.fee_waived_on_repair', true))) {
+            $sum = bcadd($sum, $fee, 4);
+        }
+
+        return bcadd($sum, '0', 4);
+    }
+
+    /** ⭐ কাউন্টারের জন্য ধরে রাখা বিল — একবারই; বাতিল হলে আবার বানানো যায় */
+    public function bill(JobCard $job, int $warehouseId): SalesInvoice
+    {
+        return DB::transaction(function () use ($job, $warehouseId): SalesInvoice {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+
+            if ($locked->status !== JobCard::READY) {
+                throw ValidationException::withMessages(['bill' => __('service::validation.bill_when_ready')]);
+            }
+
+            $existing = $locked->invoice;
+            if ($existing !== null && $existing->status !== DocumentStatus::CANCELLED) {
+                throw ValidationException::withMessages(['bill' => __('service::validation.already_billed', ['no' => $existing->document_no])]);
+            }
+
+            $lines = $this->linesFor($locked);
+            if ($lines === []) {
+                throw ValidationException::withMessages(['bill' => __('service::validation.nothing_to_bill')]);
+            }
+
+            $invoice = $this->pos->park([
+                'customer_id' => $locked->customer_id,
+                'warehouse_id' => $warehouseId,
+                'narration' => __('service::field.bill_narration', ['no' => $locked->document_no, 'device' => $locked->deviceName()]),
+            ], $lines);
+
+            $locked->forceFill(['sales_invoice_id' => $invoice->id, 'billed_at' => Carbon::now()])->save();
+
+            return $invoice;
+        });
+    }
+
+    /** ⭐ যন্ত্র হাতে — প্রস্তুত থেকে বিতরণ; টাকার কাজে বিল আগে কাউন্টারে নিশ্চিত হতে হবে */
+    public function deliver(JobCard $job, ?string $collectedBy, ?string $note): JobCard
+    {
+        return DB::transaction(function () use ($job, $collectedBy, $note): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+
+            if ($locked->status !== JobCard::READY) {
+                throw ValidationException::withMessages(['deliver' => __('service::validation.deliver_when_ready')]);
+            }
+
+            if ($this->needsBill($locked)) {
+                $invoice = $locked->invoice;
+                if ($invoice === null || ! in_array($invoice->status, DocumentStatus::POSTED, true)) {
+                    throw ValidationException::withMessages(['deliver' => __('service::validation.pay_first')]);
+                }
+            }
+
+            $now = Carbon::now();
+            $locked->forceFill([
+                'delivered_at' => $now,
+                'delivered_by' => Actor::userId(),
+                'collected_by' => $collectedBy === null ? null : mb_substr(trim($collectedBy), 0, 120),
+                'closed_at' => $now,
+            ]);
+            $this->workflow->enter($locked, JobCard::DELIVERED, $note);
+
+            return $locked;
+        });
+    }
+
+    private function partProduct(QuoteLine $q): int
+    {
+        if ($q->product_id === null) {
+            throw ValidationException::withMessages(['bill' => __('service::validation.part_without_product', ['part' => $q->description])]);
+        }
+
+        return (int) $q->product_id;
+    }
+
+    /** ⓘ মজুরি / ডায়াগনসিস ফির সেবা পণ্য — সেটিংসে কোড দিয়ে বাছা; মজুদের পণ্য হলে চলবে না */
+    private function serviceProduct(string $key): Product
+    {
+        $code = trim((string) $this->settings->get($key, ''));
+        $product = $code === '' ? null : Product::query()->where('code', $code)->first();
+
+        if ($product === null || ! $product->isService()) {
+            throw ValidationException::withMessages(['bill' => __('service::validation.service_product_missing', [
+                'setting' => __('service::settings.'.str_replace('service.', '', $key)),
+            ])]);
+        }
+
+        return $product;
+    }
+}

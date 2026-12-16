@@ -608,6 +608,11 @@ final class MarginGuard
             return '0';
         }
 
+        // ⭐ সেবা পণ্যের খরচের স্তর নেই — খরচ শূন্য, ঠিক বিলের [[SalesInvoiceService::takeCostFromLayers()]]-এর মতো (CO সিদ্ধান্ত ক)
+        if ($product->isService()) {
+            return '0';
+        }
+
         if ($this->recipes->consumesOnSale((int) $product->id)) {
             $needs = $this->recipes->needsFor((int) $product->id, $qty);
 

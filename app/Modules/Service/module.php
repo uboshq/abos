@@ -103,6 +103,8 @@ return [
         'service.technician.manage',
         // ⭐ S4 — ব্র্যান্ডে পাঠানো, ফেরত, দাবি
         'service.job.rma',
+        // ⭐ S4 — কাউন্টারের বিল বানানো আর যন্ত্র হাতে দেওয়া
+        'service.job.bill',
     ],
 
     /*
@@ -111,9 +113,9 @@ return [
      */
     'role_templates' => [
         'Manager' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.update', 'service.job.passcode',
-            'service.job.assign', 'service.job.diagnose', 'service.job.consent', 'service.technician.manage', 'service.job.rma'],
+            'service.job.assign', 'service.job.diagnose', 'service.job.consent', 'service.technician.manage', 'service.job.rma', 'service.job.bill'],
         // ⓘ ডেস্ক কাজ ভাগ করে আর গ্রাহকের সম্মতি নেয়; প্রস্তাব লেখে টেকনিশিয়ান
-        'Service Desk' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.assign', 'service.job.consent', 'service.job.rma'],
+        'Service Desk' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.assign', 'service.job.consent', 'service.job.rma', 'service.job.bill'],
         'Technician' => ['service.view', 'service.job.view', 'service.job.update', 'service.job.passcode', 'service.job.diagnose'],
     ],
 
@@ -139,6 +141,10 @@ return [
         ['key' => 'service.tag.paper', 'label' => 'service::settings.tag_paper', 'type' => 'choice',
             'options' => PaperSize::labelSizes(), 'default' => 'label-50x30', 'group' => 'service'],
         ['key' => 'service.sms.on_progress', 'label' => 'service::settings.sms_on_progress', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        // ⭐ S4 — বিলের সেবা পণ্য (মজুদ নেই, `is_service`) কোড দিয়ে; ডায়াগনসিস ফি মেরামত হলে মাফ (দোকানের সাধারণ নিয়ম)
+        ['key' => 'service.labour_code', 'label' => 'service::settings.labour_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.diagnosis_code', 'label' => 'service::settings.diagnosis_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.fee_waived_on_repair', 'label' => 'service::settings.fee_waived_on_repair', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         /*
          * ⭐ SLA — প্রতি ধাপে সময়ের লক্ষ্য, ঘণ্টায় (পরিকল্পনার অংশ ৪); ব্র্যান্ডে পাঠানো ৩৩৬ (১৪ দিন)। ⓘ ডিফল্ট মোবাইল রিপেয়ারের সাধারণ মান (RepairDesk/
          *   ServiceM8-এর ধাঁচে): জমা থেকে টেকনিশিয়ানের হাতে ২ ঘণ্টা, রোগনির্ণয় ২৪, সম্মতি ৪৮, যন্ত্রাংশ ৭২, মেরামত ২৪, যাচাই ৪,

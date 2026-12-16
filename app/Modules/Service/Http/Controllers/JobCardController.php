@@ -97,7 +97,9 @@ class JobCardController extends Controller implements HasMiddleware
     {
         return view('service::job.show', [
             'menu' => $this->menu->forUser($request->user()),
-            'job' => $job->load(['branch', 'receiver', 'piece.product', 'technician.user', 'lines', 'events.user', 'rma']),
+            'job' => $job->load(['branch', 'receiver', 'piece.product', 'technician.user', 'lines', 'events.user', 'rma', 'invoice']),
+            // ⭐ S4 — কাউন্টারে কত উঠবে ([[JobBilling]])
+            'billTotal' => app(\App\Modules\Service\Services\JobBilling::class)->total($job),
             'passcode' => session('service.passcode.'.$job->id),
             // ⭐ S3 — কাজের ধাপ: এখান থেকে কোথায় যাওয়া যায়, আর কাকে দেওয়া যায়
             'next' => $workflow->nextFor($job),

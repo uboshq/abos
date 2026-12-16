@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Service\Http\Controllers\BoardController;
 use App\Modules\Service\Http\Controllers\JobActionController;
+use App\Modules\Service\Http\Controllers\JobBillingController;
 use App\Modules\Service\Http\Controllers\JobCardController;
 use App\Modules\Service\Http\Controllers\RmaController;
 use App\Modules\Service\Http\Controllers\TechnicianController;
@@ -35,6 +36,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/rma', [RmaController::class, 'send'])->whereNumber('job')->name('rma.send');
         Route::post('/{job}/rma/back', [RmaController::class, 'receive'])->whereNumber('job')->name('rma.back');
         Route::post('/{job}/claim', [RmaController::class, 'claim'])->whereNumber('job')->name('claim');
+        // ⭐ S4 — কাউন্টারের বিল আর হাতে দেওয়া
+        Route::post('/{job}/bill', [JobBillingController::class, 'bill'])->whereNumber('job')->name('bill');
+        Route::post('/{job}/deliver', [JobBillingController::class, 'deliver'])->whereNumber('job')->name('deliver');
     });
 
     Route::get('/rma', [RmaController::class, 'index'])->name('rma.index');

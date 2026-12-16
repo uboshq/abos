@@ -195,4 +195,5 @@ return [
     'manufacturer' => 'Manufacturer',
     'hs_code' => 'HS code',
     'origin_country' => 'Country of origin',
+    'is_service' => 'Service (no stock)',
 ];

@@ -56,6 +56,11 @@ class ProductRequest extends FormRequest
         if ((bool) app(SettingsService::class)->get('inventory.lots_always', true)) {
             $this->merge(['track_batch' => true]);
         }
+
+        // ⭐ সেবা পণ্যের লট, পিস-নম্বর, পরিদর্শন কিছুই নেই — মাল নেই বলেই (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)
+        if ($this->boolean('is_service')) {
+            $this->merge(['track_batch' => false, 'track_serial' => false, 'qc_required' => false]);
+        }
     }
 
     public function rules(): array
@@ -112,6 +117,8 @@ class ProductRequest extends FormRequest
             'track_batch' => ['nullable', 'boolean'],
             'qc_required' => ['nullable', 'boolean'],
             'track_serial' => ['nullable', 'boolean'],
+            // ⭐ সেবা পণ্য, মজুদ নেই (CO সিদ্ধান্ত ক) — বদল আটকায় [[ProductService::assertKindCanChange()]]
+            'is_service' => ['nullable', 'boolean'],
             'warranty_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
 
             /*

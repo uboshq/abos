@@ -226,4 +226,5 @@ return [
     'manufacturer' => 'প্রস্তুতকারক কোম্পানি',
     'hs_code' => 'HS কোড',
     'origin_country' => 'উৎপত্তির দেশ',
+    'is_service' => 'সেবা (মজুদ নেই)',
 ];

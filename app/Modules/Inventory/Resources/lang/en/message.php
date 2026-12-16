@@ -251,4 +251,7 @@ return [
         'failed' => 'Could not add it — try again, or add it from the master list page.',
     ],
     'price_changed' => 'Sale price :old → :new (:paper)',
+    'is_service_hint' => 'Like labour, a diagnosis fee or installation — billed with revenue and VAT, but no stock, cost or reservation in any warehouse. Cannot be changed once stock has moved or it has been sold.',
+    'service_kind_locked' => 'This product already has stock movements or sales lines — it cannot switch between service and goods. Open a new product instead.',
+    'service_has_no_stock' => ':name is a service product — it holds no stock, so it cannot go into or out of a warehouse.',
 ];

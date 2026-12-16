@@ -31,4 +31,6 @@ return [
     'no_claims' => 'No claims.',
     'no_parts' => 'No parts needed on open jobs.',
     'parts_hint' => 'Parts on the quotes of open jobs, against stock — red means short; raise a purchase requisition for those',
+    'billed' => 'Bill :no sent to the counter.',
+    'delivered' => 'Device handed over.',
 ];

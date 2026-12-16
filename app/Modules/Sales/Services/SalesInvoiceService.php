@@ -771,6 +771,11 @@ final class SalesInvoiceService
                     continue;
                 }
 
+                // ⭐ সেবা লাইন (মজুরি, ফি) — মাল নেই, তাই কিছু বেরোয় না; আয় আর ভ্যাট নিচে খাতায় স্বাভাবিক (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)
+                if ($line->product?->isService()) {
+                    continue;
+                }
+
                 $warehouse = $invoice->warehouse ?? $this->defaultWarehouse();
 
                 /*
@@ -1583,6 +1588,13 @@ final class SalesInvoiceService
              * রাখলে ৭ আগস্টের সেই ভুলটাই ফিরত — মাল ঢুকত এক দামে,
              * বেরোত আরেক দামে।
              */
+            // ⭐ সেবা লাইনের খরচের স্তর নেই — মাল কেনাই হয়নি; বিক্রিত মালের খরচে শূন্য (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)
+            if ($line->product?->isService()) {
+                $line->update(['unit_cost' => '0']);
+
+                continue;
+            }
+
             if ($this->recipes->consumesOnSale((int) $line->product->id)) {
                 $cost = bcadd($cost, $this->cookedCost($invoice, $line), 4);
 

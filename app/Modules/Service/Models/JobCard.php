@@ -129,6 +129,8 @@ class JobCard extends Model implements Drillable
         'consent_state', 'consent_version', 'consent_via', 'consent_note', 'consent_at', 'consent_by',
         'work_started_at', 'work_minutes', 'closed_at',
         'rma_case_id', 'courier', 'tracking_no', 'expected_back_on', 'claim_amount', 'claim_state', 'claim_settled_on', 'claim_note',
+        // ⭐ S4 — বিল আর হাতে দেওয়া
+        'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
     ];
 
     protected $hidden = ['passcode'];
@@ -157,6 +159,8 @@ class JobCard extends Model implements Drillable
             'closed_at' => 'datetime',
             'expected_back_on' => 'date',
             'claim_settled_on' => 'date',
+            'billed_at' => 'datetime',
+            'delivered_at' => 'datetime',
             'claim_amount' => 'decimal:4',
             'quote_version' => 'integer',
             'consent_version' => 'integer',
@@ -234,6 +238,12 @@ class JobCard extends Model implements Drillable
     public function piece(): BelongsTo
     {
         return $this->belongsTo(SerialNumber::class, 'serial_number_id');
+    }
+
+    /** ⭐ কাউন্টারের বিল — বিক্রয়ের নিজের কাগজ ([[JobBilling]]) */
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Sales\Models\SalesInvoice::class, 'sales_invoice_id');
     }
 
     public function rma(): BelongsTo

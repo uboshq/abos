@@ -305,6 +305,19 @@
                     </span>
                 </span>
             </label>
+
+            {{-- ⭐ সেবা পণ্য — মজুদ নেই (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)। ⛔ চলাচল বা বিক্রি হয়ে গেলে সার্ভার বদল আটকায়। --}}
+            <label class="mt-3 flex min-h-(--spacing-touch) items-start gap-2 text-sm">
+                <input type="hidden" name="is_service" value="0">
+                <input type="checkbox" name="is_service" value="1" class="mt-0.5 size-4"
+                       @checked(old('is_service', $product->is_service ?? false))>
+                <span>
+                    {{ __('inventory::field.is_service') }}
+                    <span class="mt-0.5 block text-2xs text-(--color-ink-muted)">
+                        {{ __('inventory::message.is_service_hint') }}
+                    </span>
+                </span>
+            </label>
         </section>
 
         {{-- ── পরিকল্পনা ────────────────────────────────────────────────

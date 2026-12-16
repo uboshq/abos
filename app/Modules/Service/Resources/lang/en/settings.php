@@ -17,4 +17,7 @@ return [
     'sla_qc' => 'SLA: quality check (hours)',
     'sla_ready' => 'SLA: ready to collection (hours)',
     'sla_sent_to_brand' => 'SLA: back from the brand (hours)',
+    'labour_code' => 'Labour service product code',
+    'diagnosis_code' => 'Diagnosis fee service product code',
+    'fee_waived_on_repair' => 'Waive the diagnosis fee when repaired',
 ];

@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Services\JobBilling;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
+
+/**
+ * ⭐ S4 — জব কার্ড থেকে কাউন্টারের বিল আর যন্ত্র হাতে দেওয়া ([[JobBilling]])।
+ */
+class JobBillingController extends Controller implements HasMiddleware
+{
+    public static function middleware(): array
+    {
+        return [new Middleware('can:bill,job')];
+    }
+
+    public function bill(Request $request, JobCard $job, JobBilling $billing): RedirectResponse
+    {
+        $data = $request->validate([
+            'warehouse_id' => ['required', 'integer', Rule::in(Warehouse::query()->pluck('id')->all())],
+        ]);
+        $invoice = $billing->bill($job, (int) $data['warehouse_id']);
+
+        return redirect()->route('service.job.show', ['job' => $job->id])
+            ->with('saved', __('service::message.billed', ['no' => $invoice->document_no]));
+    }
+
+    public function deliver(Request $request, JobCard $job, JobBilling $billing): RedirectResponse
+    {
+        $data = $request->validate([
+            'collected_by' => ['nullable', 'string', 'max:120'],
+            'note' => ['nullable', 'string', 'max:300'],
+        ]);
+        $billing->deliver($job, $data['collected_by'] ?? null, $data['note'] ?? null);
+
+        return redirect()->route('service.job.show', ['job' => $job->id])->with('saved', __('service::message.delivered'));
+    }
+}
