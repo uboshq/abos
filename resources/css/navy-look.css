@@ -433,3 +433,44 @@ html:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-copilot-b
    ⓘ এই রূপে ডানের দল `order` দিয়ে সাজানো (ঘণ্টা ৮, প্রোফাইল ৯) — বোতামের ৭ ছিল, তাই ঘণ্টার আগে বসত। */
 :root[data-ui='navy'] header[data-topbar] [data-shell-actions] > [data-m3-module-launcher] { order: 8; }
 :root[data-ui='navy'] header[data-topbar] [data-shell-actions] > [data-notify-bell-root] { order: 8; }
+
+/*
+ * ⭐ গাঢ় নেভি-স্লেট রেল আর মেনু (মালিক, ১৬ ডিসেম্বর ২০২৬: "তোমার প্ল্যান অনুযায়ী … নমুনা নয়, সরাসরি ডেমোতে")।
+ * SAP Fiori শেল / Azure পোর্টাল / Oracle Redwood-এর মতো: রেল সবচেয়ে গাঢ়, মেনু এক ধাপ হালকা, কাজের পাতা সাদা।
+ * লেখা ও চিহ্নের রং গাঢ় পটে AA (৪.৫:১-এর বেশি)। চলতি সারি নীল আভা, বাঁয়ে উজ্জ্বল নীল দাগ। ডার্ক থিমে আগের নিয়মই থাকে।
+ */
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] {
+    --color-sidebar: #0b1628;
+    background: #0b1628 !important;
+    border-inline-end: 1px solid #0b1628 !important;
+}
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-tile] { --rail-tile-on-bg: rgb(79 140 255 / .2); --rail-tile-ink: #9fb0c8; color: #9fb0c8 !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-module] > a:hover [data-rail-tile],
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-launcher]:hover [data-rail-launcher-tile],
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-launcher][aria-expanded='true'] [data-rail-launcher-tile] { background: rgb(255 255 255 / .08) !important; color: #ffffff !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-tile][style*='box-shadow'] { color: #ffffff !important; background: rgb(79 140 255 / .22) !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-tile][style*='box-shadow']::before { background: #4f8cff; }
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-sep] { background: rgb(255 255 255 / .1) !important; }
+
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] {
+    background: #12223a !important; border-inline-end: 1px solid #0b1628 !important; color: #d3dceb;
+}
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] [class*='text-ink'] { color: #b4c2d6 !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .module-head { border-bottom-color: rgb(255 255 255 / .08); }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .module-head-name { color: #ffffff; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .menu-kind-head { color: #8ea0ba !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item { color: #d3dceb; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item:hover { background: rgb(255 255 255 / .07); color: #ffffff; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item .menu-icon,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item .menu-icon svg { color: #9fb0c8 !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-current='page'] { background: rgb(79 140 255 / .2) !important; color: #ffffff !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-current='page'] .menu-icon,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-current='page'] .menu-icon svg { color: #8fb4ff !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-current='page']::before { background: #4f8cff; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] input[type='search'] {
+    background: rgb(255 255 255 / .06); border-color: rgb(255 255 255 / .14); color: #ffffff;
+}
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] input[type='search']::placeholder { color: #8ea0ba; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] input[type='search']:focus { border-color: #4f8cff; outline-color: rgb(79 140 255 / .35); }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] :is(summary, button):hover { background-color: rgb(255 255 255 / .06); }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] a[data-menu-cta] { color: #ffffff !important; }
