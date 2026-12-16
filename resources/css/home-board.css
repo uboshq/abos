@@ -323,3 +323,28 @@ a.hb-bar-name { display: block; min-height: 24px; line-height: 24px; }
 /* ⓘ "এক নজরে" কার্ডের ছোট দুই-কলামের ঘরে চিহ্ন নয় — জায়গা কম, নাম কাটা পড়ত */
 :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) .hb-glance .hb-tile { padding-inline-start: 12px; min-height: 0; }
 :root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) .hb-glance .hb-tile .hb-ico { display: none; }
+
+/*
+ * ⭐ সব মডিউলের ড্যাশবোর্ড — হোমের মতোই রং (মালিক, ১৭ ডিসেম্বর ২০২৬: "সবগুলা ড্যাশবোর্ড A to Z … এরকম কালার")।
+ * ২৩টা মডিউল-ড্যাশবোর্ড (module-v2 + বোর্ডের সারি [data-board-row], board-arrange.js) আর রিটেইলের নিজের (viz-board):
+ *   পাতার পট হালকা ধূসর-নীল; প্রতিটা বাক্স ছয় রঙের চক্রে নিজের হালকা রঙে, সীমানা সেই রঙে; জোড় সারিতে চক্র তিন ঘর সরে (পাশাপাশি আর
+ *   উপর-নিচে একই রং পড়ে না)। কেবল ABOS-এর তিন রূপে, আলো-থিমে।
+ */
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) { background: #eef2f8; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row] > section, [data-board-row] > div > section, .viz-card, [data-boxed][data-panel], [data-boxed][data-listing], [data-top-sections] > section) {
+    --db-soft: #f3f7ff; --db-edge: #d6e2fb;
+    background: var(--db-soft) !important; border: 1px solid var(--db-edge) !important;
+    box-shadow: 0 1px 2px rgb(16 24 40 / .05), 0 3px 10px rgb(16 24 40 / .05) !important;
+}
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row]:nth-child(odd), [data-viz-grid], .viz-board, [data-top-sections], [data-stat-grid]) > :is(section, .viz-card):nth-child(6n+1) { --db-soft: #f3f7ff; --db-edge: #d6e2fb; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) [data-board-row]:nth-child(even) > section:nth-child(6n+1) { --db-soft: #f6f2ff; --db-edge: #e0d6fb; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row]:nth-child(odd), [data-viz-grid], .viz-board, [data-top-sections], [data-stat-grid]) > :is(section, .viz-card):nth-child(6n+2) { --db-soft: #effbf5; --db-edge: #cdeedd; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) [data-board-row]:nth-child(even) > section:nth-child(6n+2) { --db-soft: #fff2f5; --db-edge: #f7d3dc; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row]:nth-child(odd), [data-viz-grid], .viz-board, [data-top-sections], [data-stat-grid]) > :is(section, .viz-card):nth-child(6n+3) { --db-soft: #fff8ec; --db-edge: #f5e2bd; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) [data-board-row]:nth-child(even) > section:nth-child(6n+3) { --db-soft: #ecfafb; --db-edge: #c7ebee; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row]:nth-child(odd), [data-viz-grid], .viz-board, [data-top-sections], [data-stat-grid]) > :is(section, .viz-card):nth-child(6n+4) { --db-soft: #f6f2ff; --db-edge: #e0d6fb; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) [data-board-row]:nth-child(even) > section:nth-child(6n+4) { --db-soft: #f3f7ff; --db-edge: #d6e2fb; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row]:nth-child(odd), [data-viz-grid], .viz-board, [data-top-sections], [data-stat-grid]) > :is(section, .viz-card):nth-child(6n+5) { --db-soft: #fff2f5; --db-edge: #f7d3dc; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) [data-board-row]:nth-child(even) > section:nth-child(6n+5) { --db-soft: #effbf5; --db-edge: #cdeedd; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row]:nth-child(odd), [data-viz-grid], .viz-board, [data-top-sections], [data-stat-grid]) > :is(section, .viz-card):nth-child(6n) { --db-soft: #ecfafb; --db-edge: #c7ebee; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) [data-board-row]:nth-child(even) > section:nth-child(6n) { --db-soft: #fff8ec; --db-edge: #f5e2bd; }
