@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserDealers;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
@@ -25,6 +26,8 @@ class StandingMove extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    /* ⓘ বিক্রয়কর্মী কেবল নিজের ডিলারের সারি দেখেন (⛔১৬) */
+    use ScopedToUserDealers;
 
     protected $table = 'crm_customer_standing_moves';
 

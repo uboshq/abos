@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserDealers;
 use App\Modules\Crm\Support\ConsentChannel;
 use App\Modules\Crm\Support\ConsentSource;
 use App\Modules\Crm\Support\ConsentState;
@@ -33,6 +34,8 @@ class ContactConsent extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    /* ⓘ বিক্রয়কর্মী কেবল নিজের ডিলারের সারি দেখেন (⛔১৬) */
+    use ScopedToUserDealers;
 
     protected $table = 'crm_contact_consents';
 

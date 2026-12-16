@@ -51,14 +51,14 @@ final class OneCustomerOneBranchOneStoryTest extends TestCase
         parent::setUp();
         $this->seed(DemoSeeder::class);
 
-        $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
-        CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
-
-        $billed = SalesInvoice::query()->withoutGlobalScopes()
-            ->where('company_id', $this->company->id)
+        /* ⓘ যে ডেমো কোম্পানিতে পাকা বিল আছে, সেটাই (TDEPOT-এ বিল নেই, Mac run crm-c1-b) */
+        $bill = SalesInvoice::query()->withoutGlobalScopes()
             ->whereIn('status', DocumentStatus::POSTED)->whereNotNull('customer_id')
-            ->orderBy('id')->value('customer_id');
-        $this->assertNotNull($billed, 'The demo company needs one customer with a posted bill.');
+            ->orderBy('id')->first(['company_id', 'customer_id']);
+        $this->assertNotNull($bill, 'The demo needs one customer with a posted bill.');
+        $billed = $bill->customer_id;
+        $this->company = Company::query()->findOrFail($bill->company_id);
+        CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
         $this->here = Customer::query()->withoutGlobalScopes()->findOrFail($billed);
         if (blank($this->here->phone)) {
             $this->here->forceFill(['phone' => '01711000111'])->saveQuietly();

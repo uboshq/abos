@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Modules\Crm\Models\CustomerTier;
+use App\Modules\Crm\Models\Mark;
+
 /**
  * CRM — গ্রাহক সম্পর্ক ব্যবস্থাপনা, ধাপ C1: ভিত, পর্দা ছাড়া (মালিকের OK, ১৬ ডিসেম্বর ২০২৬)।
  *
@@ -33,12 +36,11 @@ return [
 
     'menu' => [],
 
-    'permissions' => [
-        /* ⓘ টাইমলাইন, স্তর, চিহ্ন আর সম্মতি পড়া */
-        'crm.customer.view',
-        /* ⓘ চিহ্ন দেওয়া/সরানো, স্তর হাতে বসানো, সম্মতি লেখা */
-        'crm.customer.edit',
-        /* ⓘ স্তরের সিঁড়ি আর চিহ্নের তালিকা সাজানো */
-        'crm.settings.manage',
+    /* ⓘ অনুমতি আসবে পর্দার সাথে — যাচাই না হওয়া অনুমতি ভূমিকার পর্দায় মিথ্যা টিক হত। */
+    'permissions' => [],
+
+    'duplicates' => [
+        ['model' => CustomerTier::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => Mark::class, 'name' => ['name_en', 'name_bn']],
     ],
 ];

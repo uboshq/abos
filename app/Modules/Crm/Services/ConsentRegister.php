@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Concerns\ScopedToUserDealers;
 use App\Modules\Crm\Models\ContactConsent;
 use App\Modules\Crm\Support\ConsentChannel;
 use App\Modules\Crm\Support\ConsentSource;
@@ -73,7 +74,8 @@ final class ConsentRegister
         $email = self::email($customer->email);
         $branchId = $customer->branch_id;
 
-        return ContactConsent::query()
+        /* ⓘ এটা পাহারা, তালিকা নয়: ডিলারের দেয়াল সরিয়ে পড়া হয়, যাতে নম্বর-ধরা "না" (গ্রাহক-ID ছাড়া) কেউ না হারায়। */
+        return ContactConsent::query()->withoutGlobalScope(ScopedToUserDealers::DEALER_WALL)
             ->whereIn('channel', [$channel->value, ConsentChannel::ALL->value])
             ->where(function (Builder $q) use ($customer, $phone, $email, $branchId) {
                 $q->where('customer_id', $customer->getKey());
