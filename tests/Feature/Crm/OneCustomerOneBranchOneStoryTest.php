@@ -8,6 +8,7 @@ use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Models\Branch;
 use App\Models\Company;
+use App\Models\FinancialYear;
 use App\Modules\Crm\Models\ContactConsent;
 use App\Modules\Crm\Models\CustomerMark;
 use App\Modules\Crm\Models\CustomerStanding;
@@ -51,15 +52,19 @@ final class OneCustomerOneBranchOneStoryTest extends TestCase
         parent::setUp();
         $this->seed(DemoSeeder::class);
 
-        /* ⓘ যে ডেমো কোম্পানিতে পাকা বিল আছে, সেটাই (TDEPOT-এ বিল নেই, Mac run crm-c1-b) */
-        $bill = SalesInvoice::query()->withoutGlobalScopes()
-            ->whereIn('status', DocumentStatus::POSTED)->whereNotNull('customer_id')
-            ->orderBy('id')->first(['company_id', 'customer_id']);
-        $this->assertNotNull($bill, 'The demo needs one customer with a posted bill.');
-        $billed = $bill->customer_id;
-        $this->company = Company::query()->findOrFail($bill->company_id);
+        $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
-        $this->here = Customer::query()->withoutGlobalScopes()->findOrFail($billed);
+
+        /* ⓘ ডেমোতে কোনো পাকা বিল নেই (Mac run crm-c1-c), তাই একজন গ্রাহককে দুটো পাকা বিল দেওয়া হয় */
+        $this->here = Customer::query()->orderBy('id')->firstOrFail();
+        $year = FinancialYear::query()->where('is_current', true)->firstOrFail()->id;
+        foreach (['CRM-T-1' => '12000', 'CRM-T-2' => '8000'] as $no => $total) {
+            SalesInvoice::create([
+                'company_id' => $this->company->id, 'branch_id' => $this->here->branch_id ?? $this->company->defaultBranch()?->id,
+                'financial_year_id' => $year, 'document_no' => $no, 'customer_id' => $this->here->id,
+                'trx_date' => now()->subDays(3)->toDateString(), 'subtotal' => $total, 'total' => $total, 'status' => 'confirmed',
+            ]);
+        }
         if (blank($this->here->phone)) {
             $this->here->forceFill(['phone' => '01711000111'])->saveQuietly();
         }
