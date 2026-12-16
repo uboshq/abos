@@ -51,4 +51,7 @@ return [
     'cashback_note' => 'Cashback on bill :no',
     'narration_cashback' => 'Cashback store credit :code — bill :no',
     'referral_note' => 'Referral reward — bill :no',
+    'clawback_note' => 'Cashback taken back — bill :no returned or cancelled',
+    'clawback_short' => 'Cashback already spent — charged to the customer, bill :no',
+    'clawback_audit' => 'Card :code: ৳:taken taken back, ৳:short charged to the customer (bill :no)',
 ];

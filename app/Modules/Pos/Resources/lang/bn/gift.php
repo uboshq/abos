@@ -52,4 +52,7 @@ return [
     'cashback_note' => 'বিল :no-এর ক্যাশব্যাক',
     'narration_cashback' => 'ক্যাশব্যাকের স্টোর ক্রেডিট :code — বিল :no',
     'referral_note' => 'রেফারেলের পুরস্কার — বিল :no',
+    'clawback_note' => 'ক্যাশব্যাক ফেরত — বিল :no ফেরত বা বাতিল',
+    'clawback_short' => 'ক্যাশব্যাক আগেই খরচ — ক্রেতার পাওনায়, বিল :no',
+    'clawback_audit' => 'কার্ড :code: ৳:taken ফেরত নেওয়া, ৳:short ক্রেতার পাওনায় (বিল :no)',
 ];

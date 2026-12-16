@@ -964,6 +964,8 @@ final class PosService
             if (($data['refund'] ?? false) && bccomp((string) $return->total, '0', 4) > 0) {
                 // ⛔ কেবল যতটা শোধ বাকির বেশি হয়ে গেছে — বাকির বিলের ফেরতে ড্রয়ার থেকে নগদ নয় ([[refundable()]])
                 $amount = $this->refundable($invoice->fresh(), (string) $return->total);
+                // ⭐ ক্যাশব্যাক আগেই খরচ হয়ে থাকলে ঘাটতিটা ফেরতের নগদ থেকে — পাওনায় লেখা ডেবিট এতে মেলে ([[GiftCardService::clawback()]])
+                $amount = bcsub($amount, \App\Modules\Pos\Services\GiftCardService::shortfallOf('return:'.$return->id), 4);
 
                 if (bccomp($amount, '0', 4) > 0) {
                     $refund = $this->refund($return, $amount);

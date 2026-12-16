@@ -131,6 +131,107 @@ final class GiftCardService
         });
     }
 
+    /** @var array<string, string> ঘটনা → ক্রেতার নিজের কার্ডের ঘাটতি (এই অনুরোধে; ফেরতের নগদ থেকে কাটতে) */
+    private static array $shortByRef = [];
+
+    /**
+     * ⭐ ক্যাশব্যাক/রেফারেলের ক্রেডিট ফেরত নেওয়া — বিল ফেরত বা বাতিলে (CO/মালিক, ১৮ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ যে কার্ডগুলো এই বিলের জন্য খুলেছিল ([[cashback()]], ISSUE-এর `invoice_id`), প্রতিটা থেকে দেওয়া অঙ্কের `$fraction` ভাগ:
+     *   কার্ডে যত বাকি তত পর্যন্ত কাটা — ডেবিট ২১৫১ / ক্রেডিট ৫৩০০; বাকিটা (আগেই খরচ হয়ে গেলে) কার্ডের মালিকের পাওনায় —
+     *   ডেবিট ক্রেতার পাওনা / ক্রেডিট ৫৩০০। ক্রেতার নিজের ঘাটতিটা কাউন্টারের নগদ ফেরত থেকে কমে ([[PosService::takeBack()]]),
+     *   তাই পাওনা শূন্যে মেলে; নগদ না গেলে পাওনাই থাকে।
+     * ⛔ এক কার্ডে এক ঘটনায় একবার (`ref` ইউনিক); কয়েক ঘটনা মিলে দেওয়া অঙ্কের বেশি নয়। প্রতিটা ঘটনা খাতায়, নড়াচড়ায় আর অডিটে।
+     *
+     * @return array{taken: string, short: string, buyer_short: string}
+     */
+    public function clawback(\App\Modules\Sales\Models\SalesInvoice $invoice, string $ref, string $fraction): array
+    {
+        $fraction = bccomp($fraction, '0', 6) < 0 ? '0' : (bccomp($fraction, '1', 6) > 0 ? '1' : $fraction);
+        $out = ['taken' => '0', 'short' => '0', 'buyer_short' => '0'];
+        $cardIds = GiftCardMove::query()->where('kind', GiftCardMove::ISSUE)->where('invoice_id', $invoice->id)->pluck('gift_card_id');
+        if ($cardIds->isEmpty() || bccomp($fraction, '0', 6) === 0) {
+            return $out;
+        }
+
+        return DB::transaction(function () use ($invoice, $ref, $fraction, $cardIds, $out): array {
+            $liability = StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY);
+            $expense = StandardChart::accountFor(StandardChart::DISCOUNT_GIVEN);
+            $receivable = StandardChart::accountFor(StandardChart::RECEIVABLE);
+
+            foreach (GiftCard::query()->whereKey($cardIds)->orderBy('id')->lockForUpdate()->get() as $card) {
+                $moves = GiftCardMove::query()->where('gift_card_id', $card->id)->where('kind', GiftCardMove::CLAWBACK);
+                if ((clone $moves)->whereIn('ref', [$ref, $ref.':short'])->exists()) {
+                    continue;
+                }
+                $room = bcsub((string) $card->amount, (string) (clone $moves)->sum('amount'), 4);
+                $due = bcdiv(bcmul((string) $card->amount, $fraction, 6), '1', 2);
+                $due = bccomp($due, $room, 4) > 0 ? $room : $due;
+                if (bccomp($due, '0', 4) <= 0) {
+                    continue;
+                }
+                $take = bccomp($due, (string) $card->balance, 4) > 0 ? (string) $card->balance : $due;
+                $short = bcsub($due, $take, 4);
+                $note = __('pos::gift.clawback_note', ['no' => $invoice->document_no]);
+
+                if (bccomp($take, '0', 4) > 0) {
+                    $voucher = $this->journal($card, $note, (int) $expense->id, (int) $liability->id, $take, null);
+                    $card->balance = bcsub((string) $card->balance, $take, 4);
+                    $card->save();
+                    $this->clawMove($card, $take, (int) $voucher->id, (int) $invoice->id, $note, $ref);
+                }
+                if (bccomp($short, '0', 4) > 0) {
+                    // ⓘ কার্ডের টাকা আগেই খরচ — ঘাটতি কার্ডের মালিকের পাওনায়
+                    $voucher = $this->journal($card, __('pos::gift.clawback_short', ['no' => $invoice->document_no]), (int) $expense->id, (int) $receivable->id, $short, $card->customer_id);
+                    $this->clawMove($card, $short, (int) $voucher->id, (int) $invoice->id, __('pos::gift.clawback_short', ['no' => $invoice->document_no]), $ref.':short');
+                    if ((int) $card->customer_id === (int) $invoice->customer_id) {
+                        $out['buyer_short'] = bcadd($out['buyer_short'], $short, 4);
+                    }
+                }
+                $card->auditAction('cashback_taken_back', __('pos::gift.clawback_audit', ['code' => $card->code, 'taken' => $take, 'short' => $short, 'no' => $invoice->document_no]));
+                $out['taken'] = bcadd($out['taken'], $take, 4);
+                $out['short'] = bcadd($out['short'], $short, 4);
+            }
+            self::$shortByRef[$ref] = $out['buyer_short'];
+
+            return $out;
+        });
+    }
+
+    /** ⓘ এই অনুরোধে ঘটনার ক্রেতা-ঘাটতি — কাউন্টারের নগদ ফেরত থেকে কমাতে */
+    public static function shortfallOf(string $ref): string
+    {
+        return self::$shortByRef[$ref] ?? '0';
+    }
+
+    /** ⓘ ডেবিট `$debitId` / ক্রেডিট `$creditId` — দুই সারির জাবেদা; পাওনার সারিতে ক্রেতা */
+    private function journal(GiftCard $card, string $narration, int $creditId, int $debitId, string $amount, ?int $customerId): Voucher
+    {
+        return $this->vouchers->post($this->vouchers->create(array_filter([
+            'type' => Voucher::JOURNAL,
+            'trx_date' => now()->toDateString(),
+            'branch_id' => $card->branch_id,
+            'party_type' => $customerId !== null ? 'customer' : null,
+            'party_id' => $customerId,
+            'narration' => $narration,
+            'origin' => Voucher::ORIGIN_COUNTER,
+        ], fn ($v) => $v !== null), $this->vouchers->twoLineEntry(
+            type: Voucher::JOURNAL,
+            fromAccountId: $creditId,
+            toAccountId: $debitId,
+            amount: $amount,
+        )));
+    }
+
+    private function clawMove(GiftCard $card, string $amount, int $voucherId, int $invoiceId, string $note, string $ref): void
+    {
+        GiftCardMove::query()->create([
+            'company_id' => $card->company_id, 'gift_card_id' => $card->id, 'kind' => GiftCardMove::CLAWBACK,
+            'amount' => $amount, 'balance_after' => $card->balance, 'voucher_id' => $voucherId, 'invoice_id' => $invoiceId,
+            'note' => $note, 'ref' => $ref, 'created_by' => auth()->id(),
+        ]);
+    }
+
     /**
      * ⭐ কাউন্টারে কার্ডে কেনা — যাচাই কেবল পড়ে, বিলের খসড়া বসার আগে (কিছু লেখে না)।
      * ⛔ মেয়াদ শেষ, বন্ধ, ব্যালান্সের বেশি, বা স্টোর ক্রেডিট অন্য ক্রেতার — চলে না।

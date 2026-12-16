@@ -1019,6 +1019,9 @@ final class SalesInvoiceService
         // ⭐ অফার, উপহার, কুপন আর পয়েন্টও ফেরে — চালানের সাধারণ বাতিলের মতো (পুরো ERP অডিট, প্রমোশন ⛔১, ৬ অক্টোবর ২০২৬)
         app(SalesOffers::class)->reverseAll(SalesInvoice::drillSourceType(), (int) $invoice->id);
 
+        // ⭐ বিল বাতিল — এই বিলের ক্যাশব্যাক/রেফারেলের ক্রেডিট পুরোটা ফেরত, একবারই ([[GiftCardService::clawback()]], ১৮ ডিসেম্বর ২০২৬)
+        app(\App\Modules\Pos\Services\GiftCardService::class)->clawback($invoice, 'cancel:'.$invoice->id, '1');
+
         $this->unpost($invoice, $date, $reason, $paperNo);
 
         $invoice->update([
