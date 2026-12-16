@@ -178,8 +178,6 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/appearance', [WorkspaceController::class, 'appearance'])->name('appearance');
     Route::post('/appearance', [WorkspaceController::class, 'saveAppearance'])->name('appearance.save');
-    // ⭐ প্রোফাইল মেনু থেকে এক চাপে রূপ বদল (মালিক, ১৬ ডিসেম্বর ২০২৬)
-    Route::post('/appearance/look', [WorkspaceController::class, 'saveLook'])->middleware('throttle:30,1')->name('appearance.look');
 
     /*
      * দুই ধাপের লগইন — নিজের অ্যাকাউন্টে, তাই নিজের পর্দা।

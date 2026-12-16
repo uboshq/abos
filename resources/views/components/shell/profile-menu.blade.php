@@ -107,8 +107,9 @@
 
         {{-- ⭐ রূপ — এক চাপে বদল, চলতিটা চিহ্নিত; "আরও রূপ…" চেহারার পাতায় (মালিক, ১৬ ডিসেম্বর ২০২৬, NEXUS-এর মেনুর মতো) --}}
         @php $currentLook = \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen($user?->ui)); @endphp
-        <form method="POST" action="{{ route('appearance.look') }}" class="border-y border-(--color-border) px-3 py-2 text-sm" data-menu-look>
+        <form method="POST" action="{{ route('appearance.save') }}" class="border-y border-(--color-border) px-3 py-2 text-sm" data-menu-look>
             @csrf
+            <input type="hidden" name="look_only" value="1">
             <span class="flex items-center gap-2">
                 <x-ui.icon name="palette" :size="16" />
                 <span>{{ __('core.appearance.look_row') }}</span>

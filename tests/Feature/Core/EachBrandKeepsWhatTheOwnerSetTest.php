@@ -112,9 +112,9 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         $user = \App\Models\User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $html = $this->actingAs($user)->get(route('appearance'))->getContent();
         $this->assertStringContainsString('data-menu-look', (string) $html, '⛔ প্রোফাইল মেনুতে রূপের সারি নেই।');
-        $this->actingAs($user)->post(route('appearance.look'), ['ui' => 'material'])->assertRedirect();
+        $this->actingAs($user)->post(route('appearance.save'), ['look_only' => 1, 'ui' => 'material'])->assertRedirect();
         $this->assertSame('material', $user->fresh()?->ui);
-        $this->actingAs($user)->post(route('appearance.look'), ['ui' => 'suite'])->assertSessionHasErrors('ui');
+        $this->actingAs($user)->post(route('appearance.save'), ['look_only' => 1, 'ui' => 'suite'])->assertSessionHasErrors('ui');
         $this->assertSame('material', $user->fresh()?->ui);
     }
 

@@ -394,7 +394,7 @@ class WorkspaceController extends Controller
      * ⭐ প্রোফাইল মেনুর "রূপ" সারি — শুধু রূপ বদলায়; রং, আলো/আঁধার, ভাষা যেমন আছে থাকে (মালিক, ১৬ ডিসেম্বর ২০২৬,
      *   NEXUS-এর মেনুর মতো)। রূপের নিজের রংটাও বসে, চেহারার পাতার ডিফল্ট টিকের মতো।
      */
-    public function saveLook(Request $request): RedirectResponse
+    private function saveLook(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'ui' => ['required', 'string', Rule::in([
@@ -416,6 +416,11 @@ class WorkspaceController extends Controller
 
     public function saveAppearance(Request $request): RedirectResponse
     {
+        // ⓘ প্রোফাইল মেনুর রূপ-সারি একই ঠিকানায় আসে (`look_only=1`) — আলাদা রুট নয়, তাই পাহারার নতুন ছাড়ও নয়
+        if ($request->boolean('look_only')) {
+            return $this->saveLook($request);
+        }
+
         $validated = $request->validate([
             // মুক্ত পিকার নয় — যাচাই করা তালিকার বাইরের কোনো মান নেওয়া হয় না,
             // কারণ একটা অপঠনযোগ্য রঙে সেভ বোতামটাই হারিয়ে যায়।
