@@ -22,6 +22,7 @@ return [
         'shift_opened_with_pin' => 'Shift opened with PIN', 'buy_back_taken' => 'Buy-back', 'trade_in_taken' => 'Trade-in'],
     'mushak_print' => 'Print Mushak-6.3',
     'lead' => [
+        'installments' => 'Bills sold on card EMI — which card, how many months, the shop charge taken. Set plans under "EMI plans".', 
         'layaway' => "Goods put aside — the customer pays advances and collects when paid in full. Goods are held once the order is confirmed; take advances as receipts in the customer's name.", 'preorders' => 'Orders taken with an advance before the goods arrive — challan and bill when they come. Take advances as receipts.', 
         'e_receipts' => 'Which bills were sent to the customer by WhatsApp or SMS — "Send" opens the bill, send it from its print menu (private link, expires in 30 days).',
         'mushak_63' => 'VAT tax invoice (Mushak-6.3) of posted bills in the NBR format — find by bill number and print.',
@@ -38,6 +39,7 @@ return [
         'reorder' => 'Products below their reorder level — lowest first, with how much to order.',
     ],
     'col' => [
+        'card' => 'Card / bank', 'months' => 'Months', 'rate' => 'Charge rate', 'charge' => 'Charge', 
         'advance' => 'Customer credit (advance)', 'status' => 'Status', 
         'phone' => 'Phone', 'sent' => 'Sent',
         'no' => 'No.', 'date' => 'Date', 'customer' => 'Customer', 'total' => 'Total', 'held_at' => 'Held at',
@@ -52,4 +54,5 @@ return [
     'ereceipt' => ['not_sent' => 'Not sent', 'send' => 'Send', 'state' => ['opened' => 'Opened', 'waiting' => 'Queued', 'sent' => 'Sent', 'delivered' => 'Delivered', 'read' => 'Read', 'failed' => 'Failed']],
     'new_layaway' => 'New layaway',
     'new_preorders' => 'New pre-order',
+    'emi_plans' => 'EMI plans',
 ];

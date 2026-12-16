@@ -66,7 +66,7 @@ $retail = [
                 ['label' => 'pos::menu.gift_cards', 'icon' => 'wallet', 'route' => 'pos.gift_cards', 'permission' => 'pos.view', 'section' => 'selling'],
                 ['label' => 'pos::menu.store_credit', 'icon' => 'wallet', 'route' => 'pos.store_credit', 'permission' => 'pos.view', 'section' => 'selling'],
                 ['label' => 'pos::menu.credit_sales', 'icon' => 'receipt', 'route' => 'customer.report.show', 'route_params' => ['slug' => 'ageing'], 'permission' => 'customer.report', 'from' => 'customer', 'section' => 'selling'],
-                ['label' => 'pos::menu.installments', 'icon' => 'calendar', 'route' => 'pos.installments', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
+                ['label' => 'pos::menu.installments', 'icon' => 'calendar', 'route' => 'pos.installments', 'permission' => 'pos.view', 'section' => 'selling'],
                 ['label' => 'pos::menu.e_receipts', 'icon' => 'share', 'route' => 'pos.e_receipts', 'permission' => 'pos.view', 'section' => 'selling'],
                 ['label' => 'pos::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index', 'permission' => 'inventory.serial.view', 'from' => 'inventory', 'section' => 'selling'],
                 ['label' => 'pos::menu.warranty', 'icon' => 'check', 'route' => 'pos.warranty', 'permission' => 'pos.view', 'section' => 'selling'],

@@ -80,6 +80,28 @@ final class RetailBooksController
         return $this->page($request, 'e_receipts', ['no', 'date', 'customer', 'phone', 'total', 'sent', ''], $rows, $from, $to);
     }
 
+    /** ⭐ কিস্তি (EMI) — কাউন্টারে কার্ডের EMI-তে বেচা বিল: কোন ব্যাংক/কার্ড, কত মাস, দোকানের চার্জ (১৮ ডিসেম্বর ২০২৬; [[CounterEmiService]]) */
+    public function installments(Request $request): View
+    {
+        [$from, $to] = $this->range($request);
+        $rows = \App\Modules\Sales\Models\CounterEmi::query()->with(['invoice.customer', 'plan'])
+            ->whereHas('invoice', fn ($q) => $q->whereBetween('trx_date', [$from, $to]))
+            ->latest('id')->limit(self::LIMIT)->get()
+            ->map(fn ($e) => [
+                ['text' => $e->invoice?->document_no ?? '—', 'href' => $e->invoice ? route('sales.invoice.show', $e->invoice) : null],
+                $e->invoice?->trx_date?->format('d-m-Y'),
+                $e->invoice?->customer?->name(),
+                \App\Modules\MasterData\Models\PaymentMethod::query()->whereKey($e->payment_method_id)->first()?->name() ?? '—',
+                ['text' => (string) $e->months, 'num' => true],
+                ['text' => $this->money($e->amount), 'num' => true],
+                ['text' => rtrim(rtrim((string) $e->merchant_rate, '0'), '.').'%', 'num' => true],
+                ['text' => $this->money($e->charge), 'num' => true, 'tone' => 'muted'],
+            ]);
+
+        return $this->page($request, 'installments', ['no', 'date', 'customer', 'card', 'months', 'total', 'rate', 'charge'], $rows, $from, $to,
+            ['href' => route('pos.emi_plans'), 'text' => __('pos::books.emi_plans')]);
+    }
+
     /** ⭐ লেঅ্যাওয়ে — মাল তুলে রাখা আদেশ, অগ্রিম কিস্তিতে (১৮ ডিসেম্বর ২০২৬; বিক্রয় আদেশেরই এক ধরন, মাল ধরে রাখে) */
     public function layaway(Request $request): View
     {
