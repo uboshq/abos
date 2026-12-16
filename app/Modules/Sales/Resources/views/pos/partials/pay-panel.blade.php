@@ -76,6 +76,8 @@
                     @else
                         <div class="is-muted"><dt>{{ __('sales::field.rounding') }}</dt><dd>৳0</dd></div>
                     @endif
+                    {{-- ⭐ বদল — পুরনো ফোনের দাম বিল থেকে বাদ --}}
+                    <div class="is-trade" x-show="mode === 'swap'" x-cloak><dt>{{ __('sales::counter.trade_row') }}</dt><dd x-text="(tradeCredit > 0 ? '−' : '') + '৳' + money(tradeCredit)"></dd></div>
                 </dl>
 
                 {{-- ⭐ পয়েন্ট খরচ — নামের ক্রেতার ব্যালান্স থেকে, আর এই বিলে কত জমবে --}}
@@ -90,6 +92,19 @@
                     <p class="pos-hint text-(--color-danger) font-semibold" role="status" x-show="pointsBlocked" data-points-blocked>{{ __('sales::counter.points_blocked') }}</p>
                 </div>
 
+                {{-- ⭐ বদল — পুরনো ফোনের কার্ড: খালি হলে "যোগ করুন", ভরা হলে মডেল · IMEI · গ্রেড · দাম --}}
+                <div class="pos-tradecard" x-show="mode === 'swap'" x-cloak>
+                    <div x-show="!tradeReady">
+                        <b>{{ __('sales::counter.trade_card_title') }}</b>
+                        <small>{{ __('sales::counter.trade_card_empty') }}</small>
+                    </div>
+                    <div x-show="tradeReady">
+                        <b x-text="tradeModelName"></b>
+                        <small class="tabular-nums"><span>IMEI </span><span x-text="trade.imei"></span><span> · </span><span x-text="tradeGradeName"></span></small>
+                    </div>
+                    <button type="button" @click="openTrade()" x-text="tradeReady ? @js(__('sales::counter.trade_edit')) : @js(__('sales::counter.trade_add'))"></button>
+                </div>
+                <p class="pos-alert" role="status" x-show="tradeOver" x-cloak>{{ __('sales::counter.trade_over') }}</p>
                 <div class="pos-grand tabular-nums"><span>{{ __('sales::counter.grand_due') }}</span><b x-text="'৳' + money(total)"></b></div>
                 {{-- ⭐ আপনার সাশ্রয় — দিতে হবের ঠিক নিচে, কমলা খোপে; রসিদেও ছাপা হয় (মালিক, ১১ ডিসেম্বর ২০২৬) --}}
                 <div class="pos-savebox tabular-nums" x-show="saving > 0" x-cloak>
@@ -182,5 +197,22 @@
                 </button>
                 {{-- ⚠️ "বিল রাখুন" জমা-বোতাম "পরিশোধ"-এর **পরে** — ঘরে Enter চাপলে ব্রাউজার প্রথম জমা-বোতামটা চাপে, আগে থাকলে বিল নীরবে রাখা হয়ে যেত --}}
                 <button type="submit" formaction="{{ route('sales.pos.park', $stay) }}" x-ref="hold" class="sr-only" tabindex="-1">{{ __('sales::counter.k_hold') }}</button>
+                {{-- ⭐ পুরনো কেনা — ডানে কেবল ক্রেতাকে কত দিতে হবে আর কেনার বোতাম (বাকি সব লুকানো, pos.css) --}}
+                @if ($trade)
+                    <div class="pos-buypay tabular-nums">
+                        <dl class="pos-tot" aria-label="{{ __('sales::counter.trade_buy_sum') }}">
+                            <div class="is-sub"><dt>{{ __('sales::counter.trade_buy_sum') }}</dt><dd></dd></div>
+                            <div><dt>{{ __('sales::counter.trade_model') }}</dt><dd x-text="tradeModelName || '—'"></dd></div>
+                            <div><dt>{{ __('sales::counter.trade_grade') }}</dt><dd x-text="tradeGradeName || '—'"></dd></div>
+                            <div><dt>{{ __('sales::counter.trade_guide') }}</dt><dd x-text="tradeGuideText"></dd></div>
+                        </dl>
+                        <div class="pos-grand is-out"><span>{{ __('sales::counter.trade_buy_due') }}</span><b x-text="'৳' + money(trade.price)"></b></div>
+                        <p class="pos-hint" x-show="tradeNeedsPin" x-cloak>{{ __('sales::counter.trade_pin_note') }}</p>
+                        <button type="button" class="pos-paybtn is-buy" :disabled="!tradeReady" @click="buyNow()">
+                            <span>{{ __('sales::counter.trade_buy_btn') }}</span>
+                            <span><b x-text="'৳' + money(trade.price)"></b><kbd>F9</kbd></span>
+                        </button>
+                    </div>
+                @endif
                 <p class="pos-today tabular-nums">{{ __('sales::counter.today') }}: ৳{{ Money::format($todaysTotal) }}</p>
             </section>

@@ -23,14 +23,16 @@
     <x-page-css name="pos" />
 
     @include('sales::pos.partials.display-hook')
-    <div data-pos-sale
+    <div data-pos-sale :data-mode="mode"
          x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($tenderMethods), @js($roundingOn), {
              urls: { bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), pieces: @js(route('sales.pos.pieces')), elsewhere: @js(route('sales.pos.elsewhere')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
                      lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => $receiptPaper]) : ''),
                      lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
                      x: @js(route('sales.pos.x', ['shift' => $shift->id])), offers: @js(route('sales.pos.offers')), coupon: @js(route('sales.pos.coupon')), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()) },
              devices: @js($devices), custPhones: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->phone])), emiPlans: @js($emiPlans ?? []),
-             texts: { walkin: @js(__('sales::counter.top_walkin')), emiCharge: @js(__('sales::counter.emi_charge')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
+             custLimits: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => $c->effectiveCreditLimit()])), trade: @js($trade),
+             shiftFrom: @js($shift->opened_at?->toIso8601String()), startMode: @js((string) request()->query('mode', 'sale')),
+             texts: { walkin: @js(__('sales::counter.top_walkin')), tradeNoGuide: @js(__('sales::counter.trade_no_guide')), shiftFor: @js(__('sales::counter.top_shift_for')), emiCharge: @js(__('sales::counter.emi_charge')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
                      billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')), xFailed: @js(__('sales::counter.x_failed')),
                      drawerFailed: @js(__('sales::counter.drawer_failed')), drawerLogged: @js(__('sales::counter.drawer_logged')),
                      drawerOpened: @js(__('sales::counter.drawer_opened')), drawerNoDevice: @js(__('sales::counter.drawer_no_device')),
@@ -87,6 +89,23 @@
                     <input type="hidden" :name="'piece_swaps[' + n + '][product_id]'" :value="sw.product_id">
                     <template x-for="no in sw.from" :key="'f' + no"><input type="hidden" :name="'piece_swaps[' + n + '][from][]'" :value="no"></template>
                     <template x-for="no in sw.to" :key="'t' + no"><input type="hidden" :name="'piece_swaps[' + n + '][to][]'" :value="no"></template>
+                </span>
+            </template>
+            {{-- ⭐ বদল — পুরনো ফোনের ঘর, বিলের সাথেই জমা (দাম বিলের একটা অংশ শোধ করে; [[TradeInService::takeIn()]]) --}}
+            <template x-if="tradeCredit > 0">
+                <span class="contents">
+                    <input type="hidden" name="trade_in[product_id]" :value="trade.product_id">
+                    <input type="hidden" name="trade_in[imei]" :value="trade.imei">
+                    <input type="hidden" name="trade_in[imei2]" :value="trade.imei2">
+                    <input type="hidden" name="trade_in[grade_id]" :value="trade.grade_id">
+                    <input type="hidden" name="trade_in[price]" :value="trade.price">
+                    <input type="hidden" name="trade_in[nid]" :value="trade.nid">
+                    <input type="hidden" name="trade_in[declared]" value="1">
+                    <input type="hidden" name="trade_in[data_wiped]" value="1">
+                    <input type="hidden" name="trade_in[neir_checked]" value="1">
+                    <input type="hidden" name="trade_in[accessories]" :value="trade.accessories">
+                    <input type="hidden" name="trade_in[approver_id]" :value="trade.approver_id">
+                    <input type="hidden" name="trade_in[approver_pin]" :value="trade.approver_pin">
                 </span>
             </template>
             @if ($resumedId)
@@ -435,6 +454,8 @@
 
             @include('sales::pos.partials.pay-panel')
         </form>
+
+        @include('sales::pos.partials.trade')
 
         {{-- ── নিচে: চাবির সারি ── --}}
         <nav class="pos-keys" aria-label="{{ __('sales::counter.keys') }}">
