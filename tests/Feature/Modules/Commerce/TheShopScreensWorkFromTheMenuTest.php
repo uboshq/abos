@@ -37,6 +37,8 @@ final class TheShopScreensWorkFromTheMenuTest extends TestCase
 
         $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
+        // ⓘ কমার্স ডিফল্টে বন্ধ (CO, 16 Dec 2026) — এই কোম্পানিতে চালু করে নেওয়া
+        app(\App\Core\Services\SettingsService::class)->set('commerce.enabled', true);
         $this->owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $this->actingAs($this->owner);
     }

@@ -61,6 +61,21 @@ return [
         ],
     ],
 
+    /*
+     * ⛔ ডিফল্টে বন্ধ — CO-র সিদ্ধান্ত, 16 Dec 2026: নতুন মডিউল, তাই পুরনো কোম্পানিতে (Adi/Managio/MRG) নিজে থেকে দেখা দেয় না;
+     *    কন্ট্রোল প্যানেল বা Platform Admin থেকে চালু করলে দেখায়। ডাটায় কিছু লেখা হয় না — কেবল ঘোষিত ডিফল্ট
+     *    (Restaurant-এর `restaurant.enabled`-এর ছাঁচ; [[SettingsService::get()]]-এ ঘোষিত ডিফল্টই উত্তর দেয়)।
+     */
+    'settings' => [
+        [
+            'key' => 'commerce.enabled',
+            'label' => 'commerce::settings.enabled',
+            'type' => 'boolean',
+            'default' => false,
+            'group' => 'screens',
+        ],
+    ],
+
     'permissions' => [
         'commerce.view',
         // ⓘ দোকান খোলা/বন্ধ, ঠিকানা, গুদাম, দামের তালিকা

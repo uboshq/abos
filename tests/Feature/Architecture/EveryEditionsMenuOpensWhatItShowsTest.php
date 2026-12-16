@@ -38,6 +38,8 @@ final class EveryEditionsMenuOpensWhatItShowsTest extends TestCase
 
         $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        // ⓘ কমার্স ডিফল্টে বন্ধ (CO, 16 Dec 2026) — চালু না করলে তার ধার-নেওয়া সারি এই টেস্টে কখনো পরখ হত না
+        app(SettingsService::class)->set('commerce.enabled', true);
 
         $pair = sodium_crypto_sign_keypair();
         $this->secretKey = sodium_crypto_sign_secretkey($pair);

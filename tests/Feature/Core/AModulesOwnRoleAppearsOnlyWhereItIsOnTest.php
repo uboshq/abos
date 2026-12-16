@@ -31,7 +31,8 @@ final class AModulesOwnRoleAppearsOnlyWhereItIsOnTest extends TestCase
         $off = Company::query()->where('code', 'FMART')->firstOrFail();
 
         Role::query()->whereIn('name', ['Commerce Manager', 'Commerce Staff'])->delete();
-        CompanyContext::forCompany((int) $off->id, fn () => app(SettingsService::class)->set('commerce.enabled', false));
+        // ⓘ কমার্স ডিফল্টে বন্ধ (CO, 16 Dec 2026) — একটায় চালু, অন্যটা ডিফল্টেই বন্ধ
+        CompanyContext::forCompany((int) $on->id, fn () => app(SettingsService::class)->set('commerce.enabled', true));
 
         app(PermissionSyncer::class)->sync();
 
