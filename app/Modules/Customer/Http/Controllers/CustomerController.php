@@ -78,7 +78,9 @@ class CustomerController extends Controller implements HasMiddleware
         $base = fn () => Customer::query()->inViewedBranch()
             ->search($request->query('q'))
             ->when($request->boolean('over_limit'), fn ($q) => $q->overCreditLimit())
-            ->when($request->filled('party_type'), fn ($q) => $q->where('party_type_id', $request->integer('party_type')));
+            ->when($request->filled('party_type'), fn ($q) => $q->where('party_type_id', $request->integer('party_type')))
+            // ⭐ মেনুর ধরন-সারি (`?kind=CONSUMER`, ১৬ ডিসেম্বর ২০২৬) — কোড ধরে, এই কোম্পানির ধরনের তালিকা থেকে
+            ->when($request->filled('kind'), fn ($q) => $q->whereIn('party_type_id', PartyType::query()->where('code', (string) $request->query('kind'))->select('id')));
 
         $query = $base()
             /*

@@ -207,6 +207,10 @@ return [
         'approval' => 'Approval',
         'reports' => 'Reports',
         'settings' => 'Settings',
+        // ⭐ গ্রাহক ও সরবরাহকারীর ধরন ধরে তালিকা (১৬ ডিসেম্বর ২০২৬)
+        'b2c' => 'B2C customers',
+        'b2b' => 'B2B customers',
+        'kinds' => 'By kind',
 
         /* দলের ভেতরের ভাঁজ — এক নামে কয়েকটা পর্দা (১৯ সেপ্টেম্বর ২০২৬) */
         'vouchers' => 'Vouchers',

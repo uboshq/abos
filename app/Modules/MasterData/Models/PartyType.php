@@ -39,8 +39,33 @@ class PartyType extends Model implements Drillable, MasterRecord
 
     protected $fillable = [
         'company_id', 'code', 'name_en', 'name_bn',
-        'applies_to', 'is_default', 'is_active', 'created_by',
+        'applies_to', 'segment', 'is_default', 'is_active', 'created_by',
     ];
+
+    protected static function booted(): void
+    {
+        // ⓘ মেনুর চালু-ধরনের তালিকা এক অনুরোধে একবার পড়া ([[PartyKinds::activeCodes()]]) — ধরন বদলালে পরের পড়া নতুন করে
+        static::saved(fn () => \App\Modules\MasterData\Support\PartyKinds::forget());
+        static::deleted(fn () => \App\Modules\MasterData\Support\PartyKinds::forget());
+    }
+
+    /**
+     * ⭐ ডিফল্ট প্রতিটা দিকে আলাদা (১৬ ডিসেম্বর ২০২৬) — গ্রাহকের একটা, সরবরাহকারীর একটা; আগে পুরো তালিকায় একটাই ছিল, তাই সরবরাহকারীর
+     *   ডিফল্ট বসালে গ্রাহকের ডিফল্ট উঠে যেত। ⓘ "দুই দিকেই" ধরন দুই দিকের সাথেই গোনা হয়।
+     */
+    public function makeDefault(): static
+    {
+        $sides = $this->applies_to === self::BOTH ? self::APPLIES : [$this->applies_to, self::BOTH];
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($sides): void {
+            static::query()->where('is_default', true)->whereKeyNot($this->getKey())->whereIn('applies_to', $sides)->get()
+                ->each(fn (self $other) => $other->forceFill(['is_default' => false])->save());
+
+            $this->refresh()->forceFill(['is_default' => true, 'is_active' => true])->save();
+        });
+
+        return $this->fresh();
+    }
 
     protected function casts(): array
     {

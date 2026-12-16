@@ -15,4 +15,13 @@ return [
     // What a customer is called when named as a party on a ledger line
     'party' => 'Customer',
     'no_limit' => 'Who has no credit limit',
+    // ⭐ ধরন ধরে তালিকা (১৬ ডিসেম্বর ২০২৬, [[PartyKinds]])
+    'kinds' => [
+        'CONSUMER' => 'Retail Customer',
+        'CORP' => 'Corporate Customer',
+        'WHOLEBUY' => 'Wholesale Customer',
+        'RETAIL' => 'Retailer',
+        'WHOLE' => 'Wholesaler',
+        'DISTRIB' => 'Distributor',
+    ],
 ];

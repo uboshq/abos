@@ -140,6 +140,12 @@ final class MenuBuilder
                         continue;
                     }
 
+                    // ⭐ সারির নিজের শর্ত (১৬ ডিসেম্বর ২০২৬) — `shown_when` = [ক্লাস, মেথড, যুক্তি]; মডিউল নিজে বলে কখন দেখাবে (যেমন বন্ধ
+                    //   গ্রাহক-ধরনের তালিকা নেই), কোরে কোনো মডিউলের নাম ছাড়াই
+                    if (isset($item['shown_when']) && ! $this->shownWhen($item['shown_when'])) {
+                        continue;
+                    }
+
                     // ⭐ ভাড়ার ইনস্টলে (প্ল্যাটফর্ম চালু) কোম্পানি আর মডিউল-কেনা সিস্টেম অ্যাডমিন থেকে প্ল্যাটফর্মে যায় (পরিকল্পনা ১৫ ডিসেম্বর ২০২৬);
                     // Adi-র মতো নিজের ইনস্টলে যেমন আছে তেমন
                     if (($item['platform_moves'] ?? false) === true && \App\Core\Platform\PlatformRole::enabled()
@@ -826,6 +832,14 @@ final class MenuBuilder
 
         /* ⓘ শূন্য মানে বলার কিছু নেই — ব্যাজও নেই। */
         return $count > 0 ? $count : null;
+    }
+
+    /** @param  array{0: class-string, 1: string, 2?: list<mixed>}  $when */
+    private function shownWhen(array $when): bool
+    {
+        $call = [$when[0], $when[1]];
+
+        return is_callable($call) && (bool) call_user_func_array($call, $when[2] ?? []);
     }
 
     private function allowed(?User $user, ?string $permission): bool

@@ -17,6 +17,7 @@ use App\Modules\MasterData\Models\Department;
 use App\Modules\MasterData\Models\Designation;
 use App\Modules\MasterData\Models\EmploymentType;
 use App\Modules\MasterData\Models\PartyType;
+use App\Modules\MasterData\Support\PartyKinds;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\PaymentTerm;
 use App\Modules\MasterData\Models\PriceList;
@@ -751,11 +752,14 @@ final class MasterListService implements ProvisionsCompany
          * যেকোনো দিন বদলানো যায়। তালিকা খোলা — ক্রেতা নতুন ধরন যোগ করতে পারেন।
          */
         $made['party_types'] = $this->seed(PartyType::class, [
-            // গ্রাহকের সিঁড়ি
-            ['DISTRIB', 'Distributor', 'পরিবেশক', ['applies_to' => PartyType::CUSTOMER, 'is_default' => true]],
-            ['WHOLE', 'Wholesaler', 'পাইকারি বিক্রেতা', ['applies_to' => PartyType::CUSTOMER]],
-            ['RETAIL', 'Retailer', 'খুচরা বিক্রেতা', ['applies_to' => PartyType::CUSTOMER]],
-            ['CONSUMER', 'Consumer', 'ভোক্তা', ['applies_to' => PartyType::CUSTOMER]],
+            // গ্রাহকের সিঁড়ি — ⭐ ১৬ ডিসেম্বর ২০২৬ থেকে দুই দলে (B2B / B2C) আর দুইটা নতুন ধরন ([[PartyKinds]]); ⓘ নতুন কোম্পানিতে ব্যবসার
+            //   ধরন মেনে ডিফল্ট আর চালু ধরন [[PartyKinds::presetFor()]] বসায়
+            ['DISTRIB', 'Distributor', 'পরিবেশক', ['applies_to' => PartyType::CUSTOMER, 'segment' => PartyKinds::B2B, 'is_default' => true]],
+            ['WHOLE', 'Wholesaler', 'পাইকারি বিক্রেতা', ['applies_to' => PartyType::CUSTOMER, 'segment' => PartyKinds::B2B]],
+            ['RETAIL', 'Retailer', 'খুচরা বিক্রেতা', ['applies_to' => PartyType::CUSTOMER, 'segment' => PartyKinds::B2B]],
+            ['WHOLEBUY', 'Wholesale Customer', 'পাইকারি ক্রেতা', ['applies_to' => PartyType::CUSTOMER, 'segment' => PartyKinds::B2B]],
+            ['CORP', 'Corporate Customer', 'প্রাতিষ্ঠানিক গ্রাহক', ['applies_to' => PartyType::CUSTOMER, 'segment' => PartyKinds::B2B]],
+            ['CONSUMER', 'Retail Customer', 'সাধারণ গ্রাহক', ['applies_to' => PartyType::CUSTOMER, 'segment' => PartyKinds::B2C]],
 
             // দুই দিকেই
             ['INST', 'Institution', 'প্রতিষ্ঠান', ['applies_to' => PartyType::BOTH]],
@@ -764,11 +768,12 @@ final class MasterListService implements ProvisionsCompany
             // ⭐ মালিক, ৬ অক্টোবর ২০২৬: "প্রিন্সিপাল শুধু ম্যানুফ্যাকচারারের জন্য, ডিপোর জন্য; সাধারণ সরবরাহকারী সেবাদাতায়"।
             // ⓘ কোড VENDOR থাকে (মূল সরবরাহকারী তালিকা এই কোড ধরে চেনে — [[Supplier::VENDOR_CODE]]), নাম প্রিন্সিপাল।
             ['VENDOR', 'Principal', 'প্রিন্সিপাল', ['applies_to' => PartyType::SUPPLIER]],
-            ['GENERAL', 'Supplier', 'সরবরাহকারী', ['applies_to' => PartyType::SUPPLIER]],
-            ['TRANSPORT', 'Transport Vendor', 'পরিবহনকারী', ['applies_to' => PartyType::SUPPLIER]],
+            ['GENERAL', 'Direct Supplier', 'সরাসরি সরবরাহকারী', ['applies_to' => PartyType::SUPPLIER]],
+            ['INDIV', 'Individual Seller', 'ব্যক্তি বিক্রেতা', ['applies_to' => PartyType::SUPPLIER]],
+            ['TRANSPORT', 'Carrier', 'পরিবহনকারী', ['applies_to' => PartyType::SUPPLIER]],
             ['LABOUR', 'Labour Contractor', 'হাম্মালি ঠিকাদার', ['applies_to' => PartyType::SUPPLIER]],
             ['COURIER', 'Courier', 'কুরিয়ার', ['applies_to' => PartyType::SUPPLIER]],
-            ['SERVICE', 'Service Provider', 'সার্ভিস প্রোভাইডার', ['applies_to' => PartyType::SUPPLIER]],
+            ['SERVICE', 'Service Provider', 'সেবাদাতা', ['applies_to' => PartyType::SUPPLIER]],
         ]);
 
         $made['price_lists'] = $this->seed(PriceList::class, [
