@@ -44,10 +44,15 @@ final class JobBilling
         }
 
         $lines = [];
+        $cover = $this->covered($job);
 
         // ⓘ মেরামত হয়ে থাকলে উদ্ধৃতির যন্ত্রাংশ আর মজুরি; না হলে (ফেরত বা অসাধ্য) কেবল ডায়াগনসিস ফি
         if ($job->outcome === JobCard::REPAIRED) {
             foreach ($job->lines()->orderBy('line_no')->get() as $q) {
+                // ⭐ S6 — চুক্তিতে ঢাকা অংশ বিলে ওঠে না
+                if ($q->kind === QuoteLine::PART ? $cover['parts'] : $cover['labour']) {
+                    continue;
+                }
                 $lines[] = [
                     'product_id' => $q->kind === QuoteLine::PART ? $this->partProduct($q) : $this->serviceProduct('service.labour_code')->id,
                     'qty' => (string) $q->qty,
@@ -60,7 +65,7 @@ final class JobBilling
         $fee = (string) ($job->diagnosis_fee ?? '0');
         $waived = $job->outcome === JobCard::REPAIRED && (bool) $this->settings->get('service.fee_waived_on_repair', true);
 
-        if (bccomp($fee, '0', 4) > 0 && ! $waived) {
+        if (bccomp($fee, '0', 4) > 0 && ! $waived && ! $cover['labour']) {
             $lines[] = [
                 'product_id' => $this->serviceProduct('service.diagnosis_code')->id,
                 'qty' => '1',
@@ -97,11 +102,16 @@ final class JobBilling
         }
 
         $sum = '0';
+        $cover = $this->covered($job);
         if ($job->outcome === JobCard::REPAIRED) {
-            $sum = bcadd($sum, (string) $job->lines()->sum('amount'), 4);
+            foreach ($job->lines()->get(['kind', 'amount']) as $q) {
+                if (! ($q->kind === QuoteLine::PART ? $cover['parts'] : $cover['labour'])) {
+                    $sum = bcadd($sum, (string) $q->amount, 4);
+                }
+            }
         }
         $fee = (string) ($job->diagnosis_fee ?? '0');
-        if (bccomp($fee, '0', 4) > 0 && ! ($job->outcome === JobCard::REPAIRED && (bool) $this->settings->get('service.fee_waived_on_repair', true))) {
+        if (bccomp($fee, '0', 4) > 0 && ! $cover['labour'] && ! ($job->outcome === JobCard::REPAIRED && (bool) $this->settings->get('service.fee_waived_on_repair', true))) {
             $sum = bcadd($sum, $fee, 4);
         }
         foreach ($job->trips()->get() as $trip) {
@@ -166,7 +176,7 @@ final class JobBilling
             }
 
             // ⛔ ওয়ারেন্টির কাজে যন্ত্রাংশ লাগলে আগে মজুদ থেকে ওয়ারেন্টি খরচে — নাহলে মাল তাকে থেকে যেত, খাতায় খরচ উঠত না
-            if (! $locked->isChargeable() && $locked->parts_issued_at === null && $this->warrantyParts($locked)->isNotEmpty()) {
+            if ($this->partsOnUs($locked) && $locked->parts_issued_at === null && $this->warrantyParts($locked)->isNotEmpty()) {
                 throw ValidationException::withMessages(['deliver' => __('service::validation.issue_parts_first')]);
             }
 
@@ -207,7 +217,7 @@ final class JobBilling
         return DB::transaction(function () use ($job, $warehouseId): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
-            if ($locked->isChargeable() || $locked->parts_issued_at !== null || $locked->status !== JobCard::READY) {
+            if (! $this->partsOnUs($locked) || $locked->parts_issued_at !== null || $locked->status !== JobCard::READY) {
                 throw ValidationException::withMessages(['parts' => __('service::validation.parts_not_for_this_job')]);
             }
 
@@ -246,6 +256,28 @@ final class JobBilling
     {
         return $job->lines()->with('product')->where('kind', QuoteLine::PART)->whereNotNull('product_id')->get()
             ->filter(fn (QuoteLine $l) => $l->product !== null && ! $l->product->isService())->values();
+    }
+
+    /**
+     * ⭐ S6 — চুক্তি কী ঢাকে: চালু চুক্তি জমার দিনে বৈধ হলে মজুরি (আর রোগনির্ণয়ের ফি), "যন্ত্রাংশসহ" হলে যন্ত্রাংশও।
+     *
+     * @return array{labour: bool, parts: bool}
+     */
+    public function covered(JobCard $job): array
+    {
+        $contract = $job->contract_id === null ? null : \App\Modules\Service\Models\Contract::query()
+            ->withoutGlobalScope('user-branch')->find($job->contract_id);
+        if ($contract === null || ! $contract->covers(($job->received_at ?? Carbon::now())->copy()->startOfDay())) {
+            return ['labour' => false, 'parts' => false];
+        }
+
+        return ['labour' => true, 'parts' => $contract->covers === \App\Modules\Service\Models\Contract::PARTS_AND_LABOUR];
+    }
+
+    /** ⓘ যন্ত্রাংশের দাম গ্রাহক দেন না — ওয়ারেন্টির কাজ, বা যন্ত্রাংশসহ চুক্তি; তখন মাল মজুদ থেকে খরচে যায় */
+    public function partsOnUs(JobCard $job): bool
+    {
+        return ! $job->isChargeable() || ($job->outcome === JobCard::REPAIRED && $this->covered($job)['parts']);
     }
 
     private function repairWarrantyDays(JobCard $job): int

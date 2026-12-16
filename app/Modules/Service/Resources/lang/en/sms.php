@@ -9,4 +9,5 @@ return [
     'ready' => ':company: job :no — your :device is ready to collect. Bring the slip or job number.',
     'uncollected' => ':company: job :no — your :device has been ready for :days days. Please collect it. :link',
     'thanks' => ':company: thank you for collecting job :no. Tell us how we did: :link',
+    'visit_due' => ':company: contract :no — your device maintenance is due on :date. Call us to fix a time.',
 ];

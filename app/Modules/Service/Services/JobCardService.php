@@ -96,6 +96,8 @@ final class JobCardService
 
         // ⭐ S5 — খাতার গ্রাহকের সাথে ফোনে মেলানো (একই শাখা, একজনই মিললে)
         app(CustomerMatch::class)->link($job);
+        // ⭐ S6 — চালু চুক্তিতে ঢাকা যন্ত্র হলে কার্ডে বাঁধা
+        app(ContractService::class)->cover($job);
 
         $this->tellTheCustomer($job);
 

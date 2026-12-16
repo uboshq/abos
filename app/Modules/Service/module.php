@@ -59,7 +59,8 @@ $menu = [
         // ⭐ S5 — সেবার দামের তালিকা
         ['label' => 'service::menu.price_list', 'icon' => 'wallet', 'route' => 'service.price.index', 'permission' => 'service.job.view'],
         // ⓘ ধাপ S6 (পরে, মালিকের OK নিয়ে) — এন্টারপ্রাইজের জন্য
-        $soon('contracts', 'service.contract.index', 'book'),
+        // ⭐ S6 — সেবা চুক্তি আর বাড়তি ওয়ারেন্টি
+        ['label' => 'service::menu.contracts', 'icon' => 'book', 'route' => 'service.contract.index', 'permission' => 'service.job.view'],
         $soon('field_service', 'service.field.index', 'globe'),
     ],
     'reports' => [
@@ -118,6 +119,7 @@ return [
         'service.settings.manage',
         // ⭐ S6 — লোনার আর আনা-নেওয়া; সেবা চুক্তি; মাঠের সেবা
         'service.logistics.manage',
+        'service.contract.manage',
     ],
 
     /*
@@ -127,7 +129,8 @@ return [
     'role_templates' => [
         'Manager' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.update', 'service.job.passcode',
             'service.job.assign', 'service.job.diagnose', 'service.job.consent', 'service.technician.manage', 'service.job.rma', 'service.job.bill',
-            'service.price.manage', 'service.report.view', 'service.settings.manage', 'service.logistics.manage'],
+            'service.price.manage', 'service.report.view', 'service.settings.manage', 'service.logistics.manage',
+            'service.contract.manage'],
         // ⓘ ডেস্ক কাজ ভাগ করে আর গ্রাহকের সম্মতি নেয়; প্রস্তাব লেখে টেকনিশিয়ান
         'Service Desk' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.assign', 'service.job.consent', 'service.job.rma', 'service.job.bill',
             'service.logistics.manage'],
@@ -168,6 +171,8 @@ return [
         // ⭐ S5 — ওয়ারেন্টির কাজের যন্ত্রাংশ কোন কারণ-কোডে বেরোবে (মজুদ বের করার কারণ, যার হিসাব = ওয়ারেন্টি খরচ)
         ['key' => 'service.warranty_reason', 'label' => 'service::settings.warranty_reason', 'type' => 'string', 'default' => '', 'group' => 'service'],
         // ⭐ S6 — আনা-নেওয়ার খরচের সেবা পণ্য
+        ['key' => 'service.sms.visit_reminder', 'label' => 'service::settings.sms_visit_reminder', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        ['key' => 'service.contract_code', 'label' => 'service::settings.contract_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.trip_code', 'label' => 'service::settings.trip_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.fee_waived_on_repair', 'label' => 'service::settings.fee_waived_on_repair', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         /*
@@ -183,6 +188,8 @@ return [
     // ⓘ জব নম্বর — কোম্পানি-ব্যাপী সিরিজ নিজে তৈরি হয়; শাখা ধরে আলাদা চাইলে মাস্টার ডাটার নম্বর সিরিজে
     'doc_types' => [
         JobCard::DOC_TYPE => 'service::doc.job',
+        // ⭐ S6 — সেবা চুক্তি
+        \App\Modules\Service\Models\Contract::DOC_TYPE => 'service::doc.contract',
     ],
 
     'drill_sources' => [

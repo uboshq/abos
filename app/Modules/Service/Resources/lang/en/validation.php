@@ -39,4 +39,9 @@ return [
     'trip_settled' => 'This trip already has a result.',
     'trip_on_bill' => 'The trip fee is on the bill — cancel the bill first.',
     'return_loaner_first' => 'Take the loaner back first, then hand over the customer\'s device.',
+    'contract_not_draft' => 'A contract can be changed or activated only as a draft.',
+    'contract_needs_device' => 'Give at least one device IMEI or serial.',
+    'contract_bill_waiting' => 'The contract bill is waiting at the counter — cancel the bill first.',
+    'visit_closed' => 'This visit already has a result.',
+    'contract_customer_unknown' => 'No single ledger customer matches this code or phone.',
 ];

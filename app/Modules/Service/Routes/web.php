@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Service\Http\Controllers\AbandonedController;
 use App\Modules\Service\Http\Controllers\BoardController;
+use App\Modules\Service\Http\Controllers\ContractController;
 use App\Modules\Service\Http\Controllers\JobActionController;
 use App\Modules\Service\Http\Controllers\JobBillingController;
 use App\Modules\Service\Http\Controllers\JobCardController;
@@ -61,6 +62,20 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::post('/abandoned/{job}', [AbandonedController::class, 'mark'])->whereNumber('job')->name('abandoned.mark');
 
     Route::get('/board', BoardController::class)->name('board');
+
+    // ⭐ S6 — সেবা চুক্তি (AMC), বাড়তি ওয়ারেন্টি, রক্ষণাবেক্ষণের সূচি
+    Route::prefix('contracts')->name('contract.')->group(function () {
+        Route::get('/', [ContractController::class, 'index'])->name('index');
+        Route::get('/visits', [ContractController::class, 'visits'])->name('visits');
+        Route::get('/create', [ContractController::class, 'create'])->name('create');
+        Route::post('/', [ContractController::class, 'store'])->name('store');
+        Route::get('/{contract}', [ContractController::class, 'show'])->whereNumber('contract')->name('show');
+        Route::get('/{contract}/edit', [ContractController::class, 'edit'])->whereNumber('contract')->name('edit');
+        Route::put('/{contract}', [ContractController::class, 'update'])->whereNumber('contract')->name('update');
+        Route::post('/{contract}/activate', [ContractController::class, 'activate'])->whereNumber('contract')->name('activate');
+        Route::post('/{contract}/cancel', [ContractController::class, 'cancel'])->whereNumber('contract')->name('cancel');
+        Route::post('/visits/{visit}', [ContractController::class, 'visit'])->whereNumber('visit')->name('visit');
+    });
 
     // ⭐ S6 — লোনার যন্ত্র আর দিনের আনা-নেওয়া
     Route::prefix('loaners')->name('loaner.')->group(function () {

@@ -26,4 +26,6 @@ return [
     'repair_warranty_days' => 'Repair warranty (days)',
     'warranty_reason' => 'Warranty parts reason code (stock issue)',
     'trip_code' => 'Pickup/drop fee service product code',
+    'contract_code' => 'Service contract service product code',
+    'sms_visit_reminder' => 'SMS three days before maintenance',
 ];

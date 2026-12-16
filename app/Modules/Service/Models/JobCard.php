@@ -133,6 +133,8 @@ class JobCard extends Model implements Drillable
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
         // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
         'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'parts_issued_at',
+        // ⭐ S6 — চুক্তিতে ঢাকা যন্ত্র
+        'contract_id',
     ];
 
     protected $hidden = ['passcode'];
@@ -252,6 +254,12 @@ class JobCard extends Model implements Drillable
     public function trackUrl(): string
     {
         return route('service.track.show', ['code' => $this->public_id]);
+    }
+
+    /** ⭐ S6 — যে চুক্তিতে যন্ত্রটা ঢাকা ([[ContractService::cover()]]); অন্য শাখার চুক্তিও খাটে */
+    public function contract(): BelongsTo
+    {
+        return $this->belongsTo(Contract::class)->withoutGlobalScope('user-branch');
     }
 
     /** ⭐ S6 — লোনারের দেওয়া-ফেরা আর আনা-নেওয়ার যাত্রা */

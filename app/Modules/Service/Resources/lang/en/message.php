@@ -48,4 +48,10 @@ return [
     'trip_planned' => 'Trip planned.',
     'trip_saved' => 'Trip result saved.',
     'no_trips' => 'No pickups or drops on this day.',
+    'contract_saved' => 'Contract saved.',
+    'contract_active' => 'Contract activated.',
+    'contract_cancelled' => 'Contract cancelled.',
+    'visit_saved' => 'Visit result saved.',
+    'no_contracts' => 'No contracts.',
+    'no_visits' => 'No visits due.',
 ];

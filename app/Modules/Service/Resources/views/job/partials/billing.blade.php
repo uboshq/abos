@@ -59,7 +59,7 @@
         @endif
 
         {{-- ⭐ S5 — ওয়ারেন্টির কাজ: যন্ত্রাংশ মজুদ থেকে ওয়ারেন্টি খরচে, হাতে দেওয়ার আগে --}}
-        @if (! $job->isChargeable() && $job->parts_issued_at === null && $job->lines->contains(fn ($l) => $l->kind === \App\Modules\Service\Models\QuoteLine::PART && $l->product_id))
+        @if (app(\App\Modules\Service\Services\JobBilling::class)->partsOnUs($job) && $job->parts_issued_at === null && $job->lines->contains(fn ($l) => $l->kind === \App\Modules\Service\Models\QuoteLine::PART && $l->product_id))
             <form method="POST" action="{{ route('service.job.parts', ['job' => $job->id]) }}" class="mt-3 grid gap-2 sm:grid-cols-3">
                 @csrf
                 <x-ui.select name="warehouse_id" id="parts_warehouse" :label="__('service::field.warehouse')" :options="$warehouses" placeholder="—" required />

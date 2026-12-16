@@ -7,9 +7,16 @@
     $out = $job->openLoaner();
 @endphp
 
-@if ($job->isOpen() || $job->loanerIssues->isNotEmpty() || $job->trips->isNotEmpty())
+@if ($job->isOpen() || $job->contract_id || $job->loanerIssues->isNotEmpty() || $job->trips->isNotEmpty())
 <section data-boxed class="{{ $box }} mt-4">
     <h2 class="mb-2 font-semibold">{{ __('service::field.logistics') }}</h2>
+
+    {{-- ⭐ S6 — চুক্তিতে ঢাকা যন্ত্র --}}
+    @if ($job->contract)
+        <p class="mb-2 text-sm">{{ __('service::field.covered_by') }}:
+            <a class="text-(--color-link) underline" href="{{ route('service.contract.show', ['contract' => $job->contract->id]) }}">{{ $job->contract->document_no }}</a>
+            · {{ __('service::field.covers_is.'.$job->contract->covers) }} · {{ $job->contract->ends_on->format('d/m/Y') }}</p>
+    @endif
 
     {{-- লোনার --}}
     @if ($out)
