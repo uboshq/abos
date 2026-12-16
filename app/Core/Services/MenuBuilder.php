@@ -598,10 +598,9 @@ final class MenuBuilder
             $rank = array_flip($order);
             usort($menu, fn (array $a, array $b): int => [$rank[$a['code']] ?? PHP_INT_MAX, $at[$a['code']]]
                 <=> [$rank[$b['code']] ?? PHP_INT_MAX, $at[$b['code']]]);
-        } else {
-            usort($menu, fn (array $a, array $b): int => [-(int) ($a['reach'] ?? 0), $at[$a['code']]]
-                <=> [-(int) ($b['reach'] ?? 0), $at[$b['code']]]);
         }
+        /* ⓘ ১৬ ডিসেম্বর ২০২৬, মালিক: মডিউলের ক্রম আন্তর্জাতিক নিয়মে স্থির (ModuleDefinition::NAV_SECTIONS + nav.order) —
+           খোলা পাতার অনুপাত (`reach`) দিয়ে আর ওলট-পালট নয়; "শীঘ্রই" সারি থাকা মডিউল নিচে নামত, তাই ক্রম ভাঙত। */
 
         $grouped = array_column($menu, 'code') === $before;
 

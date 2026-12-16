@@ -486,11 +486,14 @@ export function launcher () {
                 return
             }
 
+            /* ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬: সব রূপে পপআপে স্ক্রল নেই — রেলের মতোই কলাম মডিউলের সংখ্যা ধরে, কার্ড চওড়া হয় */
             const r = button.getBoundingClientRect()
-            const width = Math.min(400, window.innerWidth - 16)
+            const count = this.$root.querySelectorAll('[data-launcher-cell]').length
+            const cols = count <= 16 ? 4 : (count <= 25 ? 5 : 6)
+            const width = Math.min(cols * 112 + 24, window.innerWidth - 16)
             const left = Math.max(8, Math.min(r.left + r.width / 2 - width / 2, window.innerWidth - width - 8))
 
-            this.panel = `top: ${Math.round(r.bottom + 8)}px; left: ${Math.round(left)}px; width: ${Math.round(width)}px`
+            this.panel = `top: ${Math.round(r.bottom + 8)}px; left: ${Math.round(left)}px; width: ${Math.round(width)}px; --launcher-cols: ${cols}`
         },
 
         show () {

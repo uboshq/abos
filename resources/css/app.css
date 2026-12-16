@@ -3662,3 +3662,28 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
 [data-look-chip='glass'] { --chip: #0284c7; }
 [data-look-chip='tiles'] { --chip: #d97706; }
 [data-look-chip='dynamic'] { --chip: #16a34a; }
+
+/* ⭐ মডিউলের পপআপ — মালিক, ১৬ ডিসেম্বর ২০২৬: "হালকা আকর্ষণীয় কালারের ব্যাকগ্রাউন্ড … স্ক্রল না করতে হয় … একটা স্ক্রিনে"।
+   ⓘ সব রূপে: কলাম JS বসায় (`--launcher-cols`), উচ্চতার সীমা পর্দা জুড়ে, ভেতরে স্ক্রল নেই; পেছনে রূপের রঙে হালকা দুই-রঙা আভা। */
+@media (min-width: 768px) {
+    [data-launcher-panel] { max-height: calc(100dvh - 16px) !important; }
+    [data-launcher-panel] #module-launcher-grid { overflow: visible !important; }
+    [data-launcher-panel] [data-launcher-row] { grid-template-columns: repeat(var(--launcher-cols, 4), minmax(0, 1fr)); gap: 6px; }
+    [data-launcher-panel] [data-launcher-tile] { padding-block: 10px 8px; background: rgb(255 255 255 / .62); border: 1px solid rgb(255 255 255 / .9); box-shadow: 0 1px 2px rgb(15 23 42 / .05); }
+    [data-launcher-panel] [data-launcher-tile]:hover { background: #fff; box-shadow: 0 4px 14px rgb(15 23 42 / .10); }
+    [data-launcher-panel] {
+        background:
+            radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, rgb(var(--accent-500, 13 148 136)) 22%, transparent) 0%, transparent 60%),
+            radial-gradient(110% 90% at 100% 100%, color-mix(in srgb, #f59e0b 16%, transparent) 0%, transparent 62%),
+            linear-gradient(135deg, color-mix(in srgb, rgb(var(--accent-50, 240 253 250)) 85%, #fff) 0%, #fdf8f1 100%) !important;
+        border-color: color-mix(in srgb, rgb(var(--accent-500, 13 148 136)) 25%, #fff) !important;
+    }
+    :root[data-theme='dark'] [data-launcher-panel] {
+        background:
+            radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, rgb(var(--accent-500, 13 148 136)) 28%, transparent) 0%, transparent 60%),
+            linear-gradient(135deg, #0f1b2d 0%, #161e2e 100%) !important;
+        border-color: rgb(255 255 255 / .12) !important;
+    }
+    :root[data-theme='dark'] [data-launcher-panel] [data-launcher-tile] { background: rgb(255 255 255 / .05); border-color: rgb(255 255 255 / .08); }
+    :root[data-theme='dark'] [data-launcher-panel] [data-launcher-tile]:hover { background: rgb(255 255 255 / .10); }
+}
