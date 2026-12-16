@@ -640,12 +640,24 @@ final class Ui
      * ⭐ Managio বিক্রির পণ্য — চেহারার পাতায় কেবল এই পাঁচটা রূপ (মালিক, ১৫ ডিসেম্বর ২০২৬: "ইউবস, ইউনিভার, ইউবস স্মার্ট,
      *   ম্যাটেরিয়াল এবং লিকুইড গ্লাস … বাকিগুলা হাইড করে ফেলো")। ABOS আর Adi-তে সব রূপ আগের মতো।
      */
-    public const MANAGIO_LOOKS = ['navy', 'blue', 'rose', 'material', 'glass'];
+    // ⭐ ১৬ ডিসেম্বর ২০২৬ (মালিক): "managio te rup থাকবে হচ্ছে 2টা, ইউবস আর ইউনিভার"
+    public const MANAGIO_LOOKS = ['navy', 'blue'];
+
+    /**
+     * ⭐ ABOS আর Adi — কেবল এই সাতটা রূপ বাছা যায় (মালিক, ১৬ ডিসেম্বর ২০২৬: "ইউবস ইউনিভার, ইউবস স্মার্ট, ম্যাটেরিয়াল,
+     *   লিকুইড গ্লাস, সাপ আর ডাইনামিক। বাকিগুলো হাইড করে দাও")। ⓘ লুকানো মানে বাছাইয়ে নেই; কারো আগে বাছা থাকলে সেটা চলে।
+     */
+    public const ABOS_LOOKS = ['navy', 'blue', 'rose', 'material', 'glass', 'tiles', 'dynamic'];
 
     /** @return list<string> এই ঘরে বাছাই করা যায় এমন রূপের চাবি */
     public static function offeredKeys(): array
     {
-        return config('abos.login_brand') === 'managio' ? self::MANAGIO_LOOKS : self::keys();
+        $want = (array) config('abos.offered_looks', []);
+        if ($want === []) {
+            $want = config('abos.login_brand') === 'managio' ? self::MANAGIO_LOOKS : self::ABOS_LOOKS;
+        }
+
+        return array_values(array_intersect($want, self::keys()));
     }
 
     /** @return array<string, array<string, mixed>> চেহারার পাতায় যা দেখানো হয় — Managio-তে পাঁচটা, বাকি ঘরে সব */

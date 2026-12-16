@@ -379,6 +379,12 @@ return [
     // ⭐ এক দোকানের নিজের ঠিকানা: "ঠিকানা=কোড", কমা দিয়ে একাধিক — সেখানে কেবল সেই কোম্পানি ([[HostCompany]]; মালিক, ১৪ ডিসেম্বর ২০২৬)
     'host_companies' => (string) env('ABOS_HOST_COMPANIES', ''),
 
+    /*
+     * ⭐ বাছাইয়ে কোন রূপগুলো দেখাবে — খালি থাকলে কোডের তালিকা (ABOS ৭টা, Managio ২টা; মালিক, ১৬ ডিসেম্বর ২০২৬)।
+     *   লুকানো রূপ মোছা হয়নি — ফেরাতে .env-এ লিখুন, যেমন ABOS_LOOKS=navy,blue,rose,suite (মালিক: "প্রয়োজন হইলে যাতে আবার নেওয়া যায়")।
+     */
+    'offered_looks' => array_values(array_filter(array_map('trim', explode(',', (string) env('ABOS_LOOKS', ''))))),
+
     'login_brand' => in_array(env('ABOS_LOGIN_BRAND', 'abos'), ['abos', 'adi', 'managio'], true) ? env('ABOS_LOGIN_BRAND', 'abos') : 'abos',
 
     /*

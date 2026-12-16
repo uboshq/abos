@@ -48,7 +48,7 @@ class OneChoiceChangesTheWholeErpTest extends TestCase
     {
         $this->actingAs($this->user)
             ->post(route('appearance.save'), [
-                'ui' => 'apps',
+                'ui' => 'tiles', // ⓘ ১৬ ডিসেম্বর থেকে apps লুকানো (মালিক) — বাছা যায় এমন একটা
                 'accent' => 'blue',
                 'theme' => 'light',
                 'locale' => 'bn',
@@ -62,7 +62,7 @@ class OneChoiceChangesTheWholeErpTest extends TestCase
          * কখনো ডিস্কে না পৌঁছত — আর ঠিক ওই ব্যর্থতাটাই ব্যবহারকারী
          * টের পেতেন, পরের দিন লগইন করে।
          */
-        $this->assertSame('apps', User::query()->find($this->user->id)?->ui);
+        $this->assertSame('tiles', User::query()->find($this->user->id)?->ui);
     }
 
     /** কড়া ২ — পাতাটা সত্যিই ওই চেহারাটা পরে বেরোয়। */

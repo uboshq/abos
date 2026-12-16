@@ -93,12 +93,29 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         $this->assertStringContainsString('var(--color-launcher-1)', $html, '⛔ ABOS-এর চার বর্গ নেই।');
     }
 
-    public function test_managio_offers_only_its_five_looks_and_abos_offers_all(): void
+    /** ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬: Managio-তে ২টা (ইউবস, ইউনিভার), ABOS-এ ৭টা; বাকিরা লুকানো, মোছা নয় — .env-এ ফেরানো যায় */
+    public function test_managio_offers_two_looks_abos_seven_and_hidden_ones_come_back_from_env(): void
     {
-        config(['abos.login_brand' => 'managio']);
-        $this->assertSame(['navy', 'blue', 'rose', 'material', 'glass'], array_keys(\App\Core\Support\Ui::offeredInAppearanceOrder()), '⛔ Managio-র চেহারার পাতায় পাঁচটা রূপ নয়।');
+        config(['abos.login_brand' => 'managio', 'abos.offered_looks' => []]);
+        $this->assertSame(['navy', 'blue'], array_keys(\App\Core\Support\Ui::offeredInAppearanceOrder()), '⛔ Managio-র রূপ দুইটা নয়।');
         config(['abos.login_brand' => 'abos']);
-        $this->assertCount(count(\App\Core\Support\Ui::keys()), \App\Core\Support\Ui::offeredInAppearanceOrder());
+        $this->assertSame(['navy', 'blue', 'rose', 'material', 'glass', 'tiles', 'dynamic'], array_keys(\App\Core\Support\Ui::offeredInAppearanceOrder()), '⛔ ABOS-এর রূপ সাতটা নয়।');
+        $this->assertContains('suite', \App\Core\Support\Ui::keys(), '⛔ লুকানো রূপ মুছে গেছে — মালিক মুছতে বলেননি।');
+        config(['abos.offered_looks' => ['navy', 'suite']]);
+        $this->assertSame(['navy', 'suite'], array_keys(\App\Core\Support\Ui::offeredInAppearanceOrder()), '⛔ .env-এর ABOS_LOOKS দিয়ে লুকানো রূপ ফেরে না।');
+    }
+
+    /** ⭐ প্রোফাইল মেনুর "রূপ" সারি — এক চাপে বদলায়, লুকানোটা বাছা যায় না */
+    public function test_the_profile_menu_changes_the_look_in_one_tap(): void
+    {
+        config(['abos.login_brand' => 'abos', 'abos.offered_looks' => []]);
+        $user = \App\Models\User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $html = $this->actingAs($user)->get(route('appearance'))->getContent();
+        $this->assertStringContainsString('data-menu-look', (string) $html, '⛔ প্রোফাইল মেনুতে রূপের সারি নেই।');
+        $this->actingAs($user)->post(route('appearance.look'), ['ui' => 'material'])->assertRedirect();
+        $this->assertSame('material', $user->fresh()?->ui);
+        $this->actingAs($user)->post(route('appearance.look'), ['ui' => 'suite'])->assertSessionHasErrors('ui');
+        $this->assertSame('material', $user->fresh()?->ui);
     }
 
     private function pageFor(string $brand, string $look = 'navy'): string

@@ -390,6 +390,30 @@ class WorkspaceController extends Controller
         ]);
     }
 
+    /**
+     * ⭐ প্রোফাইল মেনুর "রূপ" সারি — শুধু রূপ বদলায়; রং, আলো/আঁধার, ভাষা যেমন আছে থাকে (মালিক, ১৬ ডিসেম্বর ২০২৬,
+     *   NEXUS-এর মেনুর মতো)। রূপের নিজের রংটাও বসে, চেহারার পাতার ডিফল্ট টিকের মতো।
+     */
+    public function saveLook(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ui' => ['required', 'string', Rule::in([
+                ...Ui::offeredKeys(),
+                ...LookSkin::query()->published()->pluck('public_id')->all(),
+            ])],
+        ]);
+
+        $user = $request->user();
+        if ($validated['ui'] !== $user->ui) {
+            $user->forceFill([
+                'ui' => $validated['ui'],
+                'accent' => Ui::accent(LookRegistry::lookFor($validated['ui'])),
+            ])->save();
+        }
+
+        return back();
+    }
+
     public function saveAppearance(Request $request): RedirectResponse
     {
         $validated = $request->validate([
