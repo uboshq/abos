@@ -75,6 +75,7 @@ return [
         'restaurant.kitchen' => 'Kitchen',
         'restaurant.production' => 'Cooking',
         'restaurant.recipe' => 'Recipes',
+        'service' => 'Whole Service Management module',
         'sales' => 'Whole sales module',
         'sales.challan' => 'Delivery challans',
         'sales.claim' => 'Claims on principal',

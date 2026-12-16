@@ -31,7 +31,7 @@ final class PlatformModules implements ShapesANewCompany
         'gadget_shop' => ['pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'approval', 'documents', 'notification', 'messaging', 'mail'],
         'grocery' => ['pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'promotion', 'approval', 'documents', 'notification', 'messaging', 'mail'],
         'pharmacy' => ['pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'approval', 'documents', 'notification', 'messaging', 'mail'],
-        'service_centre' => ['pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'approval', 'documents', 'notification', 'messaging', 'mail'],
+        'service_centre' => ['service', 'pos', 'sales', 'customer', 'inventory', 'purchase', 'supplier', 'approval', 'documents', 'notification', 'messaging', 'mail'],
         'restaurant' => ['restaurant', 'pos', 'customer', 'inventory', 'purchase', 'supplier', 'approval', 'documents', 'notification', 'messaging', 'mail'],
         'distributor' => ['sales', 'customer', 'credit_control', 'promotion', 'purchase', 'supplier', 'inventory', 'finance', 'approval', 'hr',
             'sales_intel', 'documents', 'notification', 'messaging', 'mail', 'executive'],

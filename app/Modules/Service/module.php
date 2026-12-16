@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Service\Dashboard\ServiceDashboard;
+
+/*
+ * ⭐ সার্ভিস ম্যানেজমেন্ট — মেরামত ও সার্ভিস সেন্টার (মালিক, ১২ ডিসেম্বর ২০২৬: "মেরামত POS-এ নয়, আলাদা মডিউল")।
+ * পরিকল্পনা: E:\ABOS\মালিকের-ফাইল\সার্ভিস-ম্যানেজমেন্ট-পরিকল্পনা-১৬-ডিসেম্বর.md (১৪ অংশ, ধাপ S1–S6) ·
+ * মিলানো: RepairDesk, RepairShopr, ServiceM8, Odoo Repair/Field Service, Dynamics 365 Field Service, SAP Service।
+ *
+ * ⓘ খাতা রাখে না — রেস্টুরেন্টের মতোই "সাজানোর স্তর": যন্ত্রাংশ কাটে মজুদ, বিল করে বিক্রয়, টাকা নেয় POS কাউন্টার,
+ *   সই নেয় অনুমোদন, খবর পাঠায় নোটিশ/SMS। ⛔ এখানে নিজের মজুদ বা নিজের টাকার খাতা বানানো নিষেধ — দুই জায়গায় দুই হিসাব হত।
+ * ⓘ IMEI/সিরিয়াল আর RMA আগে থেকেই মজুদে ([[SerialNumberService]], [[RmaService]]) — এখানে কেবল ব্যবহার।
+ */
+$soon = fn (string $page, string $route, string $icon, array $extra = []): array => [
+    'label' => 'service::menu.'.$page, 'icon' => $icon, 'route' => $route, 'permission' => 'service.view', 'planned' => true, ...$extra,
+];
+
+/*
+ * ⭐ মেনু — আন্তর্জাতিক ক্রমে (পরিকল্পনার "ঙ"): ড্যাশবোর্ড → নতুন জব কার্ড (CTA) → কাজের ধারা → তালিকা → রিপোর্ট → সেটিংস।
+ * ⓘ যা এখনো তৈরি হয়নি তা `planned` ("শীঘ্রই") — রুট নেই, আর থাকা উচিতও নয় ([[ModuleMenuTest]] উল্টো দিকও পাহারা দেয়)।
+ * ⓘ IMEI খোঁজা মজুদের পাতা, অতিথি সারি (`from`) — অনুমতি আর সুইচ মজুদেরই; একই পাতা দুই মেনুতে থাকায় `_via=service`
+ *   বসে আর মডিউলটা ধরা থাকে ([[MenuBuilder::keepTheHost()]])।
+ */
+$menu = [
+    'dashboard' => [
+        ['label' => 'service::menu.dashboard', 'icon' => 'dashboard', 'route' => 'module.dashboard',
+            'route_params' => ['module' => 'service'], 'permission' => 'service.view'],
+    ],
+    'transactions' => [
+        $soon('new_job', 'service.job.create', 'plus', ['cta' => true]),
+        $soon('jobs', 'service.job.index', 'list'),
+        $soon('board', 'service.board', 'grid'),
+        $soon('diagnosis', 'service.diagnosis.index', 'check'),
+        $soon('awaiting_consent', 'service.consent.index', 'clock'),
+        $soon('ready', 'service.ready.index', 'check-circle'),
+        $soon('rma', 'service.rma.index', 'share'),
+        $soon('warranty_claims', 'service.claim.index', 'receipt'),
+        $soon('parts_requests', 'service.parts.index', 'inventory'),
+        $soon('abandoned', 'service.abandoned.index', 'trash'),
+    ],
+    'master' => [
+        ['label' => 'service::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index',
+            'permission' => 'inventory.serial.view', 'from' => 'inventory'],
+        $soon('technicians', 'service.technician.index', 'people'),
+        $soon('price_list', 'service.price.index', 'wallet'),
+        // ⓘ ধাপ S6 (পরে, মালিকের OK নিয়ে) — এন্টারপ্রাইজের জন্য
+        $soon('contracts', 'service.contract.index', 'book'),
+        $soon('field_service', 'service.field.index', 'globe'),
+    ],
+    'reports' => [
+        $soon('reports', 'service.report.index', 'reports'),
+    ],
+    'settings' => [
+        $soon('settings', 'service.settings', 'settings'),
+    ],
+];
+
+return [
+    'code' => 'service',
+
+    'name' => [
+        'en' => 'Service Management',
+        'bn' => 'সার্ভিস ম্যানেজমেন্ট',
+    ],
+
+    // ⓘ ABOS/আদি আর Managio — নাম আর মেনু একই; ভিন্নতা এলে কেবল এখানেই বদলাবে
+    'editions' => [
+        'abos' => ['name' => ['en' => 'Service Management', 'bn' => 'সার্ভিস ম্যানেজমেন্ট'], 'menu' => $menu],
+        'managio' => ['name' => ['en' => 'Service Management', 'bn' => 'সার্ভিস ম্যানেজমেন্ট'], 'menu' => $menu],
+    ],
+
+    'version' => '0.1.0',
+
+    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer'],
+
+    // ⓘ ব্যবসার ভাগে, রেস্টুরেন্টের পরে
+    'nav' => ['section' => 'business', 'order' => 72],
+
+    'dashboard' => ServiceDashboard::class,
+
+    // ⓘ চাবি আসে পর্দার সাথে — আজ কেবল দেখা; জব কার্ডের চাবি S2-এ
+    'permissions' => [
+        'service.view',
+    ],
+
+    'role_templates' => [
+        'Manager' => ['service.view'],
+    ],
+
+    'menu' => $menu,
+
+    /*
+     * ⛔ ডিফল্টে বন্ধ — CO-র নির্দেশ, ১৬ ডিসেম্বর ২০২৬ (Restaurant আর Commerce-এর ছাঁচ): নতুন মডিউল Adi, Managio আর MRG-এ
+     *    নিজে থেকে আসে না; কন্ট্রোল প্যানেল বা Platform Admin থেকে চালু করলে দেখা দেয়। ⓘ নতুন "সার্ভিস সেন্টার" ধরনের
+     *    কোম্পানি খুললে চালু হয়েই আসে ([[PlatformModules::PRESETS]])।
+     */
+    'settings' => [
+        [
+            'key' => 'service.enabled',
+            'label' => 'service::settings.enabled',
+            'type' => 'boolean',
+            'default' => false,
+            'group' => 'screens',
+        ],
+    ],
+
+    // ⓘ টাকা নড়ে বিক্রয় আর কাউন্টারে — এখানে নয় ([[EveryModuleSaysWhereMoneyMovesTest]])
+    'moves_money' => [],
+];

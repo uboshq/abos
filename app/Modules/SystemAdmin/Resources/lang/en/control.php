@@ -51,6 +51,7 @@ return [
         'pos' => 'Shop counter, business kinds and their fields',
         'restaurant' => 'Tables, orders and the kitchen',
         'sales' => 'Quotations, orders, delivery, invoices and collection',
+        'service' => 'Repair: job cards, warranty, technicians and RMA',
         'supplier' => 'Suppliers, principals and payables',
         'system_admin' => 'Companies, users, roles and settings',
     ],

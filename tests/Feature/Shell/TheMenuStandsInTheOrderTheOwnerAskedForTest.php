@@ -93,6 +93,8 @@ class TheMenuStandsInTheOrderTheOwnerAskedForTest extends TestCase
         // ⭐ POS কাউন্টার (মালিক, ৪ ডিসেম্বর ২০২৬) — নতুন মডিউল, রেস্টুরেন্টের আগে (একই কাউন্টার ইঞ্জিন)
         ['business', 'pos'],
         ['business', 'restaurant'],
+        // ⭐ সার্ভিস ম্যানেজমেন্ট (১৬ ডিসেম্বর ২০২৬) — রেস্টুরেন্টের পরে (nav.order 72)
+        ['business', 'service'],
 
         ['people', 'hr'],
         // ⓘ নিয়ন্ত্রণ ও নিরীক্ষা এখন "সিস্টেম ও প্রশাসন"-এর ভিতরে (মালিক, ২৩ নভেম্বর ২০২৬) — নিজের টাইল নেই; ভিতরে বসা
