@@ -101,4 +101,14 @@ final class NoSalesOffers implements SalesOffers
     }
 
     public function checkPointsSpend(string $points, string $worth, string $bill): void {}
+
+    public function billSuggest(array $lines): array
+    {
+        return [];
+    }
+
+    public function applyBill(int $offerId, array $lines, string $sourceType, int $sourceId, array $sourceLineIds): array
+    {
+        throw \Illuminate\Validation\ValidationException::withMessages(['lines' => __('core.offers_off')]);
+    }
 }

@@ -45,6 +45,28 @@ interface SalesOffers
      */
     public function apply(int $offerId, array $line, string $sourceType, int $sourceId, int $sourceLineId): string;
 
+    /**
+     * ⭐ বান্ডল/কম্বো — গোটা বিল দেখে যে অফার খাটে (Retail, ১৮ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ প্রতিটা সারি [[suggest()]]-এর সারির আকারে, সাথে `line_id` (বিলের ভিতরের চাবি)।
+     * ⓘ ফেরত: `[['id', 'code', 'name', 'worth', 'billable', 'spread' => [line_id => অঙ্ক]]]` — spread-এর যোগফল ঠিক worth।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array{id: int, code: string, name: string, worth: string, billable: bool, spread: array<int|string, string>}>
+     */
+    public function billSuggest(array $lines): array;
+
+    /**
+     * ⭐ একটা বান্ডল বিলে বসাও — প্রতিটা সারিতে তার ভাগ লেখা হয়; ফেরত `line_id => বসা অঙ্ক`।
+     *
+     * ⛔ আর না খাটলে, ছাদ শেষ হলে, আগেই বসানো থাকলে, বা টাকার ছাড় না হলে `ValidationException`।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @param  array<int|string, int>  $sourceLineIds  line_id → কাগজের সারির id
+     * @return array<int|string, string>
+     */
+    public function applyBill(int $offerId, array $lines, string $sourceType, int $sourceId, array $sourceLineIds): array;
+
     /** একটা সারি থেকে একটা অফার তোলা — কাগজটা খসড়া থাকতেই। */
     public function remove(int $offerId, string $sourceType, int $sourceId, int $sourceLineId): void;
 

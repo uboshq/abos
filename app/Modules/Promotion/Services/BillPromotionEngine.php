@@ -231,7 +231,10 @@ final class BillPromotionEngine
             ->whereIn('type', array_map(fn (PromotionType $t) => $t->value, self::BILL_TYPES))
             ->with(['scopes', 'conditions.benefits.giftProduct', 'benefits.giftProduct'])
             ->orderByDesc('priority')
-            ->get();
+            ->get()
+            // ⭐ হ্যাপি আওয়ার — বান্ডলেও রোজকার জানালা মানা ([[Promotion::hoursFit()]])
+            ->filter(fn (Promotion $p) => $p->hoursFit($at))
+            ->values();
 
         if ($combos->isEmpty()) {
             return [];

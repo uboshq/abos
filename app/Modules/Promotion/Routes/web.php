@@ -87,6 +87,9 @@ Route::middleware('auth')->prefix('promotions')->group(function () {
 
     /* ⭐ কুপনের কোড আর কম্বোর উপাদান — অফারের নিজের পাতা থেকে */
     Route::post('/{promotion}/coupons', [\App\Modules\Promotion\Http\Controllers\PromotionCouponController::class, 'store'])->name('coupon.store');
+    // ⭐ হ্যাপি আওয়ার — রোজকার সময়ের জানালা, কেবল খসড়ায় ([[HappyHours]])
+    Route::post('/{promotion}/hours', [\App\Modules\Promotion\Http\Controllers\PromotionHoursController::class, 'store'])->name('hours.store');
+    Route::delete('/{promotion}/hours', [\App\Modules\Promotion\Http\Controllers\PromotionHoursController::class, 'destroy'])->name('hours.destroy');
     Route::post('/{promotion}/combo', [\App\Modules\Promotion\Http\Controllers\PromotionComboController::class, 'store'])->name('combo.store');
     Route::delete('/{promotion}/combo/{item}', [\App\Modules\Promotion\Http\Controllers\PromotionComboController::class, 'destroy'])
         ->whereNumber('item')->name('combo.destroy');

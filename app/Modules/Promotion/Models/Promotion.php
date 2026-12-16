@@ -93,6 +93,17 @@ class Promotion extends Model
     }
 
     /**
+     * ⭐ হ্যাপি আওয়ার — এই মুহূর্তে অফারটা তার রোজকার জানালার ভিতরে কি না ([[PromotionCondition::openAt()]])।
+     * ⓘ সময়ের শর্ত না থাকলে সারাদিন খোলা; থাকলে অন্তত একটা জানালায় পড়তে হয়।
+     */
+    public function hoursFit(Carbon $at): bool
+    {
+        $windows = $this->conditions->filter(fn (PromotionCondition $c) => $c->kind === \App\Modules\Promotion\Support\ConditionKind::TIME);
+
+        return $windows->isEmpty() || $windows->contains(fn (PromotionCondition $c) => $c->openAt($at));
+    }
+
+    /**
      * ⓘ কী পাবেন — শর্তের সাথে জোড়া, বা শর্তহীন।
      *
      * @return HasMany<PromotionBenefit, $this>
