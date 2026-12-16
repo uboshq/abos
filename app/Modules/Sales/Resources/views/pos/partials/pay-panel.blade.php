@@ -122,11 +122,20 @@
                     <button type="button" @click="chooseGroup('credit')" :aria-pressed="isGroup('credit') ? 'true' : 'false'">
                         <x-ui.icon name="book" :size="18" /> {{ __('sales::counter.tender_credit') }}
                     </button>
-                    {{-- ⓘ EMI — ব্যাংক কিস্তির হিসাব এখনো নেই; বদল/পুরনো কেনার মতো "শীঘ্রই" (কোঅর্ডিনেটর, ১১ ডিসেম্বর ২০২৬) --}}
-                    <button type="button" aria-disabled="true" title="{{ __('sales::counter.mode_soon') }}">
+                    {{-- ⭐ EMI — কার্ডে কিস্তি; প্ল্যান না থাকলে নিভে থাকে, কারণসহ (মালিক, ১৭ ডিসেম্বর ২০২৬) --}}
+                    <button type="button" data-pos-emi @click="chooseGroup('emi')" :aria-pressed="isGroup('emi') ? 'true' : 'false'"
+                            :aria-disabled="hasEmi ? 'false' : 'true'" :title="hasEmi ? '' : @js(__('sales::counter.emi_none'))">
                         <x-ui.icon name="emi" :size="18" /> EMI
                     </button>
                 </div>
+                {{-- ⭐ EMI-র প্ল্যান — ব্যাংক × মেয়াদ; বিলের অঙ্ক প্ল্যানের ন্যূনতমের নিচে হলে প্ল্যানটা নিভে থাকে --}}
+                <div class="pos-prov" role="group" aria-label="{{ __('sales::counter.emi_which') }}" x-show="isGroup('emi')" x-cloak data-pos-emi-plans>
+                    <template x-for="pl in emiPlans" :key="pl.id">
+                        <button type="button" @click="useEmi(pl.id)" :aria-pressed="isEmi(pl.id) ? 'true' : 'false'"
+                                :aria-disabled="emiFits(pl) ? 'false' : 'true'" x-text="pl.label"></button>
+                    </template>
+                </div>
+                <p class="pos-hint" role="status" x-show="isGroup('emi') && emiNote" x-text="emiNote" x-cloak data-pos-emi-note></p>
                 {{-- ⭐ MFS/ব্যাংক/কার্ডে একাধিক উপায় থাকলে — কোনটা (বিকাশ · নগদ · রকেট …), বোতাম চাপার পরে --}}
                 <div class="pos-prov" role="group" aria-label="{{ __('sales::counter.tender_which') }}" x-show="providers.length > 1" x-cloak>
                     <template x-for="m in providers" :key="m.id">
@@ -139,6 +148,7 @@
                     <div class="pos-part">
                         <input type="hidden" :name="'payments[' + p + '][payment_method_id]'" :value="part.method_id">
                         <input type="hidden" :name="'payments[' + p + '][amount]'" :value="part.amount">
+                        <input type="hidden" :name="'payments[' + p + '][emi_plan_id]'" :value="part.emi_plan_id || ''">
                         <input type="text" x-show="needsReference(part)" x-model="part.reference" :name="'payments[' + p + '][reference]'" autocomplete="off" spellcheck="false"
                                placeholder="{{ __('sales::field.instrument_no') }}" aria-label="{{ __('sales::field.instrument_no') }}">
                     </div>

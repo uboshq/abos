@@ -342,4 +342,10 @@ return [
     'price_note' => 'A lower price or a discount needs the owner\'s approval before the bill is posted.',
     'edit_foot' => 'Wrong IMEI? Pick another piece here and update — who changed it and when is logged.',
     'update' => 'Update',
+    // ⭐ EMI — কাউন্টারে কার্ডে কিস্তি (১৭ ডিসেম্বর ২০২৬)
+    'emi_plan' => ':bank · :months months',
+    'emi_none' => 'No EMI plan yet — add one under Retail › EMI plans',
+    'emi_which' => 'Which bank, how many months',
+    'emi_charge' => 'Customer pays the full amount by card; the bank charge :rate% = :charge is booked as the shop\'s expense',
+    'emi_too_small' => 'This bill is below every EMI plan\'s minimum',
 ];

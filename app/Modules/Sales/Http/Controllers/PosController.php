@@ -209,6 +209,17 @@ class PosController extends Controller implements HasMiddleware
             'methods' => $methods = PaymentMethod::query()->active()->orderBy('code')->with('account')
                 ->get(['id', 'code', 'name_en', 'name_bn', 'needs_reference', 'account_id', 'kind']),
             'tenderMethods' => self::tenderButtons($methods),
+            // ⭐ কার্ডে কিস্তি (EMI) — কাউন্টারের বোতাম চালু (মালিক, ১৭ ডিসেম্বর ২০২৬: "শীঘ্রই লেখা যেগুলো, করে ফেলো");
+            //   খাতা আগেই তৈরি ([[CounterEmiService]]) — পর্দা কেবল প্ল্যান বেছে `emi_plan_id` পাঠায়
+            'emiPlans' => \App\Modules\MasterData\Models\EmiPlan::query()->active()->with('paymentMethod')->orderBy('payment_method_id')->orderBy('months')->get()
+                ->map(fn (\App\Modules\MasterData\Models\EmiPlan $plan) => [
+                    'id' => (int) $plan->id,
+                    'method_id' => (int) $plan->payment_method_id,
+                    'months' => (int) $plan->months,
+                    'rate' => (float) $plan->merchant_rate,
+                    'min' => (float) ($plan->min_amount ?? 0),
+                    'label' => __('sales::counter.emi_plan', ['bank' => $plan->paymentMethod?->name() ?? '', 'months' => $plan->months]),
+                ])->values(),
 
             /*
              * কাউন্টারে ঝুলে থাকা বিলগুলো — পুরনোটা আগে।

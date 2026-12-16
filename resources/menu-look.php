@@ -638,6 +638,7 @@ return [
             'pos::menu.customer_display' => ['direct', 'layout-template'],
             'pos::menu.reports' => ['direct', 'chart-column'],
             'pos::menu.kinds' => ['direct', 'layers'],
+            'pos::menu.emi_plans' => ['direct', 'calendar-clock'],
             'pos::menu.settings' => ['direct', 'settings'],
             'purchase::menu.store_direct' => ['direct', 'shopping-bag'],
         ],

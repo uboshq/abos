@@ -93,4 +93,5 @@ return [
     'section_compliance' => 'VAT and compliance',
     'section_control' => 'Controls',
     'open_counter' => 'Open POS register',
+    'emi_plans' => 'EMI plans',
 ];

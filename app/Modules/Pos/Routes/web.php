@@ -35,5 +35,12 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::get('/display/state', [\App\Modules\Pos\Http\Controllers\CustomerDisplayController::class, 'state'])->name('display.state');
     Route::post('/display/state', [\App\Modules\Pos\Http\Controllers\CustomerDisplayController::class, 'push'])
         ->middleware('throttle:240,1')->name('display.push');
+    // ⭐ ব্যবসার ধরন (মালিক, ১৭ ডিসেম্বর ২০২৬) — চাবি pos.settings.manage কন্ট্রোলারে; ⚠️ `{page}`-এর আগে
+    Route::get('/kinds', [\App\Modules\Pos\Http\Controllers\BusinessKindController::class, 'edit'])->name('kinds');
+    Route::put('/kinds', [\App\Modules\Pos\Http\Controllers\BusinessKindController::class, 'update'])->name('kinds.update');
+    // ⭐ EMI প্ল্যান (মালিক, ১৭ ডিসেম্বর ২০২৬) — চাবি pos.settings.manage কন্ট্রোলারে; ⚠️ `{page}`-এর আগে
+    Route::get('/emi-plans', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'index'])->name('emi_plans');
+    Route::post('/emi-plans', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'store'])->name('emi_plans.store');
+    Route::put('/emi-plans/{plan}', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'update'])->whereNumber('plan')->name('emi_plans.update');
     Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
 });
