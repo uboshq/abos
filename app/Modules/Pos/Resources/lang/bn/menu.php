@@ -35,4 +35,9 @@ return [
     'section_customers' => 'কাস্টমার',
     'section_suppliers' => 'সাপ্লায়ার',
     'section_products' => 'পণ্য ও দাম',
+    'exchange' => 'এক্সচেঞ্জ ও পুরাতন কেনা',
+    'section_exchange' => 'এক্সচেঞ্জ ও পুরাতন কেনা',
+    'section_shift' => 'শিফট ও দিন শেষ',
+    'section_loyalty' => 'পয়েন্ট ও অফার',
+    'section_pricing' => 'দাম ও লেবেল',
 ];

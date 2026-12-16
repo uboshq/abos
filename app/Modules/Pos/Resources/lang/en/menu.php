@@ -35,4 +35,9 @@ return [
     'section_customers' => 'Customers',
     'section_suppliers' => 'Suppliers',
     'section_products' => 'Products and prices',
+    'exchange' => 'Exchange and buy-back',
+    'section_exchange' => 'Exchange and buy-back',
+    'section_shift' => 'Shift and day close',
+    'section_loyalty' => 'Points and offers',
+    'section_pricing' => 'Prices and labels',
 ];

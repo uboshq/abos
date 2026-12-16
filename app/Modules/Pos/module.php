@@ -52,77 +52,38 @@ return [
              * ভিতরের সারিগুলো খোলে; একা সারির ভাগ (ড্যাশবোর্ড, POS, কাস্টমার, রিপোর্ট, সেটিং) সরাসরি সারি
              * ([[ModuleDefinition::editionNav()]])। ⓘ মাপ ও রং, দাম বদল — পর্দা তৈরি হলে এখানে আসবে।
              */
-            'panel_sections' => ['dashboard', 'pos', 'buying', 'suppliers', 'customers', 'products', 'reports', 'settings'],
+            /*
+             * ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬: গ্রাহক, সরবরাহকারী, ক্রয় (তালিকা/অর্ডার/ফেরত/পেমেন্ট), পণ্য ও গুদাম — নিজ নিজ মডিউলে।
+             *   রিটেইল ম্যানেজমেন্টে কেবল দোকানের কাজ: ড্যাশবোর্ড, বিক্রয় কাউন্টার, এক্সচেঞ্জ ও পুরাতন কেনা (এক পর্দা — শীঘ্রই),
+             *   ক্রয় কাউন্টার (দোকানের, সরাসরি ক্রয়ের সঙ্গে আলাদা), শিফট, পয়েন্ট, অফার, দাম বদল, লেবেল, রিপোর্ট, সেটিং।
+             */
+            'panel_sections' => ['dashboard', 'pos', 'exchange', 'buying', 'shift', 'loyalty', 'pricing', 'reports', 'settings'],
             'menu' => [
                 'dashboard' => [['label' => 'pos::menu.dashboard', 'icon' => 'dashboard', 'route' => 'pos.dashboard', 'permission' => 'pos.view',
                     'section' => 'dashboard']],
                 'transactions' => [
                     ['label' => 'pos::menu.pos', 'icon' => 'cash', 'route' => 'sales.pos.index', 'permission' => 'sales.pos',
                         'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos'],
-                    // ⓘ আসল রিটেইল ক্রয় কাউন্টার (নমুনার পর্দা ২, [[DirectPurchaseController::counter()]]) — আগে সাধারণ সরাসরি ক্রয়ে যেত
+                    [...$soon('exchange'), 'icon' => 'swap', 'section' => 'exchange'],
+                    // ⓘ দোকানের ক্রয় কাউন্টার ([[DirectPurchaseController::counter()]]) — ক্রয় মডিউলের সরাসরি ক্রয় থেকে আলাদা
                     ['label' => 'pos::menu.purchase_counter', 'icon' => 'purchase', 'route' => 'pos.purchase',
                         'permission' => 'pos.purchase', 'section' => 'buying'],
-                    ['label' => 'pos::menu.purchase_list', 'icon' => 'list', 'route' => 'purchase.bill.index',
-                        'permission' => 'purchase.bill.view', 'from' => 'purchase', 'section' => 'buying'],
-                    ['label' => 'pos::menu.purchase_orders', 'icon' => 'receipt', 'route' => 'purchase.order.index',
-                        'permission' => 'purchase.order.view', 'from' => 'purchase', 'section' => 'buying'],
-                    ['label' => 'pos::menu.purchase_returns', 'icon' => 'swap', 'route' => 'purchase.return.index',
-                        'permission' => 'purchase.return.view', 'from' => 'purchase', 'section' => 'buying'],
-                    ['label' => 'pos::menu.supplier_payments', 'icon' => 'outbox', 'route' => 'purchase.payment.index',
-                        'permission' => 'purchase.payment.view', 'from' => 'purchase', 'section' => 'suppliers'],
+                    ['label' => 'pos::menu.shift', 'icon' => 'clock', 'route' => 'sales.shift.index', 'permission' => 'sales.pos',
+                        'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'shift'],
                 ],
                 'master' => [
-                    ['label' => 'pos::menu.suppliers', 'icon' => 'supplier', 'route' => 'supplier.index', 'permission' => 'supplier.view',
-                        'from' => 'supplier', 'section' => 'suppliers'],
-                    // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬, [[PartyKinds]]) — কোম্পানিতে চালু ধরনগুলোই
-                    ['label' => 'supplier::menu.kinds.VENDOR', 'icon' => 'supplier', 'route' => 'supplier.index', 'route_params' => ['kind' => 'VENDOR'],
-                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['VENDOR']]],
-                    ['label' => 'supplier::menu.kinds.GENERAL', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'GENERAL'],
-                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['GENERAL']]],
-                    ['label' => 'supplier::menu.kinds.INDIV', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'INDIV'],
-                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['INDIV']]],
-                    ['label' => 'supplier::menu.kinds.SERVICE', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'SERVICE'],
-                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['SERVICE']]],
-                    ['label' => 'supplier::menu.kinds.TRANSPORT', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'TRANSPORT'],
-                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['TRANSPORT']]],
-                    ['label' => 'pos::menu.customers', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view',
-                        'from' => 'customer', 'section' => 'customers'],
-                    // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬, [[PartyKinds]]) — কোম্পানিতে চালু ধরনগুলোই
-                    ['label' => 'customer::menu.kinds.CONSUMER', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CONSUMER'],
-                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['CONSUMER']]],
-                    ['label' => 'customer::menu.kinds.CORP', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CORP'],
-                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['CORP']]],
-                    ['label' => 'customer::menu.kinds.WHOLEBUY', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'WHOLEBUY'],
-                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['WHOLEBUY']]],
-                    ['label' => 'customer::menu.kinds.RETAIL', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'RETAIL'],
-                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['RETAIL']]],
-                    ['label' => 'customer::menu.kinds.WHOLE', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'WHOLE'],
-                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['WHOLE']]],
-                    ['label' => 'customer::menu.kinds.DISTRIB', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'DISTRIB'],
-                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['DISTRIB']]],
-                    // ⭐ পয়েন্ট খাতা — কার কত পয়েন্ট, হাতে যোগ/বিয়োগ (মালিক, ১৫ ডিসেম্বর ২০২৬, পয়েন্ট-মেম্বারশিপের নমুনা "ওকে")
+                    // ⭐ পয়েন্ট খাতা (মালিক, ১৫ ডিসেম্বর ২০২৬, পয়েন্ট-মেম্বারশিপের নমুনা "ওকে")
                     ['label' => 'pos::menu.points', 'icon' => 'wallet', 'route' => 'promotion.loyalty.index',
-                        'permission' => 'promotion.loyalty', 'from' => 'promotion', 'section' => 'customers'],
-                    ['label' => 'pos::menu.products', 'icon' => 'inventory', 'route' => 'inventory.product.index',
-                        'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'products'],
-                    ['label' => 'pos::menu.labels', 'icon' => 'printer', 'route' => 'inventory.label.index',
-                        'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'products'],
-                    // ⭐ গুদাম — নতুন গুদাম খোলা এখান থেকেই (মালিক, ১৫ ডিসেম্বর ২০২৬: "গোডাউন কোথায় খুলবে নতুন … Managio তে")
-                    ['label' => 'pos::menu.warehouses', 'icon' => 'building', 'route' => 'inventory.warehouse.index',
-                        'permission' => 'inventory.warehouse.view', 'from' => 'inventory', 'section' => 'products'],
+                        'permission' => 'promotion.loyalty', 'from' => 'promotion', 'section' => 'loyalty'],
                     ['label' => 'pos::menu.offers', 'icon' => 'star', 'route' => 'promotion.index',
-                        'permission' => 'promotion.view', 'from' => 'promotion', 'section' => 'products'],
-                    // ⭐ দাম বদল — মালিকের ok করা নমুনা (১২ ডিসেম্বর ২০২৬, [[PriceChangeController]]); তোলার পর্দাই খোলে, তাই তোলার চাবি
+                        'permission' => 'promotion.view', 'from' => 'promotion', 'section' => 'loyalty'],
+                    // ⭐ দাম বদল — মালিকের ok করা নমুনা (১২ ডিসেম্বর ২০২৬, [[PriceChangeController]])
                     ['label' => 'pos::menu.price_change', 'icon' => 'swap', 'route' => 'sales.price_change.create',
-                        'permission' => 'sales.price_change.create', 'from' => 'sales', 'section' => 'products'],
+                        'permission' => 'sales.price_change.create', 'from' => 'sales', 'section' => 'pricing'],
+                    ['label' => 'pos::menu.labels', 'icon' => 'printer', 'route' => 'inventory.label.index',
+                        'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'pricing'],
                 ],
                 'reports' => [
-                    ['label' => 'pos::menu.supplier_dues', 'icon' => 'wallet', 'route' => 'supplier.report.show',
-                        'route_params' => ['slug' => 'payable-list'], 'permission' => 'supplier.report', 'from' => 'supplier', 'section' => 'suppliers'],
-                    ['label' => 'pos::menu.supplier_ageing', 'icon' => 'clock', 'route' => 'supplier.report.show',
-                        'route_params' => ['slug' => 'ageing'], 'permission' => 'supplier.report', 'from' => 'supplier', 'section' => 'suppliers'],
-                    ['label' => 'pos::menu.supplier_ledger', 'icon' => 'list', 'route' => 'accounts.report.show',
-                        'route_params' => ['slug' => 'supplier-ledger'], 'permission' => 'accounts.report', 'from' => 'accounts', 'section' => 'suppliers'],
                     ['label' => 'pos::menu.reports', 'icon' => 'reports', 'route' => 'pos.reports', 'permission' => 'pos.view', 'section' => 'reports'],
                 ],
                 'settings' => [['label' => 'pos::menu.settings', 'icon' => 'settings', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage',
