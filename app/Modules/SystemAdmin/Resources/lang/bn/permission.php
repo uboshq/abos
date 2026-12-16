@@ -102,6 +102,9 @@ return [
         'service' => 'পুরো সার্ভিস ম্যানেজমেন্ট মডিউল',
         'service.job' => 'জব কার্ড',
         'service.technician' => 'টেকনিশিয়ান',
+        'service.price' => 'সেবার দামের তালিকা',
+        'service.report' => 'সার্ভিসের রিপোর্ট',
+        'service.settings' => 'সার্ভিসের সেটিংস',
 
         'sales' => 'পুরো বিক্রয় মডিউল',
         'sales.challan' => 'ডেলিভারি চালান',

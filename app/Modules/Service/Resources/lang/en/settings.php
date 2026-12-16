@@ -24,4 +24,5 @@ return [
     'remind_days' => 'Reminder days for uncollected devices (comma separated, e.g. 30,60,90)',
     'abandon_days' => 'Days until a device counts as abandoned',
     'repair_warranty_days' => 'Repair warranty (days)',
+    'warranty_reason' => 'Warranty parts reason code (stock issue)',
 ];

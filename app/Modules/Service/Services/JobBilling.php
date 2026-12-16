@@ -112,6 +112,9 @@ final class JobBilling
                 throw ValidationException::withMessages(['bill' => __('service::validation.already_billed', ['no' => $existing->document_no])]);
             }
 
+            // ⭐ S5 — জমার পরে গ্রাহক খোলা হয়ে থাকলে এখন বাঁধা; না মিললে হাঁটা-গ্রাহক
+            app(CustomerMatch::class)->link($locked);
+
             $lines = $this->linesFor($locked);
             if ($lines === []) {
                 throw ValidationException::withMessages(['bill' => __('service::validation.nothing_to_bill')]);
@@ -140,6 +143,11 @@ final class JobBilling
                 throw ValidationException::withMessages(['deliver' => __('service::validation.deliver_when_ready')]);
             }
 
+            // ⛔ ওয়ারেন্টির কাজে যন্ত্রাংশ লাগলে আগে মজুদ থেকে ওয়ারেন্টি খরচে — নাহলে মাল তাকে থেকে যেত, খাতায় খরচ উঠত না
+            if (! $locked->isChargeable() && $locked->parts_issued_at === null && $this->warrantyParts($locked)->isNotEmpty()) {
+                throw ValidationException::withMessages(['deliver' => __('service::validation.issue_parts_first')]);
+            }
+
             if ($this->needsBill($locked)) {
                 $invoice = $locked->invoice;
                 if ($invoice === null || ! in_array($invoice->status, DocumentStatus::POSTED, true)) {
@@ -166,6 +174,56 @@ final class JobBilling
 
             return $locked;
         });
+    }
+
+    /**
+     * ⭐ S5 — ওয়ারেন্টির কাজের যন্ত্রাংশ: মজুদ থেকে বের, খরচ ওয়ারেন্টির খাতে (কারণ-কোডের হিসাব, [[StockAdjustmentService::issue()]])।
+     * ⓘ ব্র্যান্ডের কাছে টাকা চাওয়া আলাদা — দাবি ([[RmaDesk::claim()]])। ⛔ একবারই; টাকার কাজে নয় (সেখানে বিলে মাল বেরোয়)।
+     */
+    public function issueWarrantyParts(JobCard $job, int $warehouseId): JobCard
+    {
+        return DB::transaction(function () use ($job, $warehouseId): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if ($locked->isChargeable() || $locked->parts_issued_at !== null || $locked->status !== JobCard::READY) {
+                throw ValidationException::withMessages(['parts' => __('service::validation.parts_not_for_this_job')]);
+            }
+
+            $parts = $this->warrantyParts($locked);
+            if ($parts->isEmpty()) {
+                throw ValidationException::withMessages(['parts' => __('service::validation.no_parts_to_issue')]);
+            }
+
+            $code = trim((string) $this->settings->get('service.warranty_reason', ''));
+            $reason = $code === '' ? null : \App\Modules\MasterData\Models\ReasonCode::query()
+                ->inContext(\App\Modules\MasterData\Models\ReasonCode::STOCK_ISSUE)->where('code', $code)->first();
+            if ($reason === null) {
+                throw ValidationException::withMessages(['parts' => __('service::validation.warranty_reason_missing')]);
+            }
+
+            $warehouse = \App\Modules\Inventory\Models\Warehouse::query()->findOrFail($warehouseId);
+            $issuer = app(\App\Modules\Inventory\Services\StockAdjustmentService::class);
+            foreach ($parts as $line) {
+                $issuer->issue(
+                    product: $line->product,
+                    warehouse: $warehouse,
+                    qty: (string) $line->qty,
+                    reason: $reason,
+                    narration: __('service::field.warranty_parts_narration', ['no' => $locked->document_no, 'device' => $locked->deviceName()]),
+                );
+            }
+
+            $locked->forceFill(['parts_issued_at' => Carbon::now()])->save();
+
+            return $locked;
+        });
+    }
+
+    /** @return \Illuminate\Support\Collection<int, QuoteLine> মজুদের পণ্যে বাঁধা যন্ত্রাংশের সারি */
+    public function warrantyParts(JobCard $job): \Illuminate\Support\Collection
+    {
+        return $job->lines()->with('product')->where('kind', QuoteLine::PART)->whereNotNull('product_id')->get()
+            ->filter(fn (QuoteLine $l) => $l->product !== null && ! $l->product->isService())->values();
     }
 
     private function repairWarrantyDays(JobCard $job): int

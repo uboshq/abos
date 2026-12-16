@@ -35,6 +35,17 @@ class JobBillingController extends Controller implements HasMiddleware
             ->with('saved', __('service::message.billed', ['no' => $invoice->document_no]));
     }
 
+    /** ⭐ S5 — ওয়ারেন্টির কাজের যন্ত্রাংশ মজুদ থেকে ওয়ারেন্টি খরচে */
+    public function parts(Request $request, JobCard $job, JobBilling $billing): RedirectResponse
+    {
+        $data = $request->validate([
+            'warehouse_id' => ['required', 'integer', Rule::in(Warehouse::query()->pluck('id')->all())],
+        ]);
+        $billing->issueWarrantyParts($job, (int) $data['warehouse_id']);
+
+        return redirect()->route('service.job.show', ['job' => $job->id])->with('saved', __('service::message.parts_issued'));
+    }
+
     public function deliver(Request $request, JobCard $job, JobBilling $billing): RedirectResponse
     {
         $data = $request->validate([

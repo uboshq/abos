@@ -94,6 +94,9 @@ final class JobCardService
             'user_id' => Actor::userId(), 'happened_at' => $job->received_at,
         ]);
 
+        // ⭐ S5 — খাতার গ্রাহকের সাথে ফোনে মেলানো (একই শাখা, একজনই মিললে)
+        app(CustomerMatch::class)->link($job);
+
         $this->tellTheCustomer($job);
 
         return $job;

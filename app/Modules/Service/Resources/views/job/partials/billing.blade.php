@@ -10,6 +10,21 @@
     $charge = bccomp((string) $billTotal, '0', 4) > 0;
 @endphp
 
+{{-- ⭐ S5 — আগাম টাকা: গ্রাহকের খাতায় আদায় (বিক্রয়ের আদায়ের পাতা), বিলের সময় কাউন্টারে মেলে। ⛔ হাঁটা-গ্রাহকে আগাম নয় — কার টাকা বোঝা যেত না --}}
+@if ($job->isOpen() && $job->isChargeable())
+<section data-boxed class="{{ $box }} mt-4">
+    <h2 class="mb-2 font-semibold">{{ __('service::field.advance') }}</h2>
+    @if ($job->customer)
+        <p class="text-sm">{{ $job->customer->name() }} · {{ __('service::field.advance_held') }}: <b class="tabular-nums">৳{{ \App\Core\Support\Money::format((string) ($advance ?? '0')) }}</b></p>
+        @can('sales.collection.create')
+            <x-ui.button class="mt-2" tone="secondary" :href="route('sales.collection.create', ['customer' => $job->customer_id])" target="_blank">{{ __('service::field.take_advance') }}</x-ui.button>
+        @endcan
+    @else
+        <p class="text-sm text-(--color-ink-muted)">{{ __('service::field.advance_needs_customer') }}</p>
+    @endif
+</section>
+@endif
+
 @if (in_array($job->status, [JobCard::READY, JobCard::DELIVERED], true))
 <section data-boxed class="{{ $box }} mt-4">
     <h2 class="mb-2 font-semibold">{{ __('service::field.billing') }}</h2>
@@ -40,6 +55,16 @@
                 <x-ui.select name="warehouse_id" id="bill_warehouse" :label="__('service::field.warehouse')" :options="$warehouses" placeholder="—" required />
                 <div class="self-end"><x-ui.button type="submit" tone="primary">{{ __('service::field.make_bill') }}</x-ui.button></div>
                 <p class="text-xs text-(--color-ink-muted) sm:col-span-3">{{ __('service::field.make_bill_hint') }}</p>
+            </form>
+        @endif
+
+        {{-- ⭐ S5 — ওয়ারেন্টির কাজ: যন্ত্রাংশ মজুদ থেকে ওয়ারেন্টি খরচে, হাতে দেওয়ার আগে --}}
+        @if (! $job->isChargeable() && $job->parts_issued_at === null && $job->lines->contains(fn ($l) => $l->kind === \App\Modules\Service\Models\QuoteLine::PART && $l->product_id))
+            <form method="POST" action="{{ route('service.job.parts', ['job' => $job->id]) }}" class="mt-3 grid gap-2 sm:grid-cols-3">
+                @csrf
+                <x-ui.select name="warehouse_id" id="parts_warehouse" :label="__('service::field.warehouse')" :options="$warehouses" placeholder="—" required />
+                <div class="self-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.issue_warranty_parts') }}</x-ui.button></div>
+                <p class="text-xs text-(--color-ink-muted) sm:col-span-3">{{ __('service::field.issue_warranty_parts_hint') }}</p>
             </form>
         @endif
 

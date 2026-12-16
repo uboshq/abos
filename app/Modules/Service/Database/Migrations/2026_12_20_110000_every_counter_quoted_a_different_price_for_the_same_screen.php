@@ -41,6 +41,10 @@ return new class extends Migration
             if (! Schema::hasColumn('svc_job_cards', 'repair_warranty_to')) {
                 $t->date('repair_warranty_to')->nullable()->after('abandoned_at');
             }
+            // ⭐ ওয়ারেন্টির কাজের যন্ত্রাংশ মজুদ থেকে ওয়ারেন্টি খরচে লেখা হলো কবে (একবারই)
+            if (! Schema::hasColumn('svc_job_cards', 'parts_issued_at')) {
+                $t->timestamp('parts_issued_at')->nullable()->after('repair_warranty_to');
+            }
         });
         Schema::table('svc_job_quote_lines', function (Blueprint $t): void {
             if (! Schema::hasColumn('svc_job_quote_lines', 'price_item_id')) {
@@ -58,7 +62,7 @@ return new class extends Migration
         });
         Schema::table('svc_job_cards', function (Blueprint $t): void {
             if (Schema::hasColumn('svc_job_cards', 'repair_warranty_to')) {
-                $t->dropColumn('repair_warranty_to');
+                $t->dropColumn(['repair_warranty_to', 'parts_issued_at']);
             }
         });
         Schema::dropIfExists('svc_price_items');

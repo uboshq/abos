@@ -132,7 +132,7 @@ class JobCard extends Model implements Drillable
         // ⭐ S4 — বিল আর হাতে দেওয়া
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
         // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
-        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to',
+        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'parts_issued_at',
     ];
 
     protected $hidden = ['passcode'];
@@ -168,6 +168,7 @@ class JobCard extends Model implements Drillable
             'reminded_days' => 'integer',
             'abandoned_at' => 'datetime',
             'repair_warranty_to' => 'date',
+            'parts_issued_at' => 'datetime',
             'claim_amount' => 'decimal:4',
             'quote_version' => 'integer',
             'consent_version' => 'integer',
@@ -251,6 +252,12 @@ class JobCard extends Model implements Drillable
     public function trackUrl(): string
     {
         return route('service.track.show', ['code' => $this->public_id]);
+    }
+
+    /** ⭐ S5 — খাতার গ্রাহক (ফোনে মেলানো, [[CustomerMatch]])। */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Customer\Models\Customer::class);
     }
 
     /** ⭐ কাউন্টারের বিল — বিক্রয়ের নিজের কাগজ ([[JobBilling]]) */

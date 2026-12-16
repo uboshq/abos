@@ -101,6 +101,8 @@ class JobCardController extends Controller implements HasMiddleware
             // ⭐ S4 — কাউন্টারে কত উঠবে ([[JobBilling]])
             // ⭐ S5 — দামের তালিকার যা এই যন্ত্রে খাটে
             'priceItems' => \App\Modules\Service\Models\PriceItem::query()->for($job)->with('part')->limit(40)->get(),
+            // ⭐ S5 — গ্রাহকের খাতায় জমা আগাম (আদায় থেকে; বিলে কাউন্টার মেলায়)
+            'advance' => $job->customer === null ? null : app(\App\Modules\Sales\Services\OrderStanding::class)->for($job->customer)['advance'],
             'billTotal' => app(\App\Modules\Service\Services\JobBilling::class)->total($job),
             'passcode' => session('service.passcode.'.$job->id),
             // ⭐ S3 — কাজের ধাপ: এখান থেকে কোথায় যাওয়া যায়, আর কাকে দেওয়া যায়

@@ -83,6 +83,8 @@ final class SalesOrderService
         $this->assertHasLines($lines);
         // ⛔ রঙ-আছে মূল মডেলের লাইন নয় — রংটা বাছতে হয় ([[ProductVariants::refuseModels()]])
         app(ProductVariants::class)->refuseModels($lines);
+        // ⛔ সেবা পণ্য আদেশ বা চালানে নয় ([[ServiceLinesStayOffGoodsPapers]])
+        app(ServiceLinesStayOffGoodsPapers::class)->refuse($lines);
 
         return DB::transaction(function () use ($data, $lines) {
             $trxDate = Carbon::parse($data['trx_date'] ?? now());
@@ -143,6 +145,8 @@ final class SalesOrderService
         $this->assertHasLines($lines);
         // ⛔ রঙ-আছে মূল মডেলের লাইন নয় — রংটা বাছতে হয় ([[ProductVariants::refuseModels()]])
         app(ProductVariants::class)->refuseModels($lines);
+        // ⛔ সেবা পণ্য আদেশ বা চালানে নয় ([[ServiceLinesStayOffGoodsPapers]])
+        app(ServiceLinesStayOffGoodsPapers::class)->refuse($lines);
 
         return DB::transaction(function () use ($order, $data, $lines) {
             /*

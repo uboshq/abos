@@ -38,4 +38,7 @@ return [
     'no_abandoned' => 'No uncollected devices.',
     'price_saved' => 'Price list saved.',
     'no_prices' => 'The price list is empty.',
+    'no_open_jobs' => 'No open jobs.',
+    'no_rows' => 'Nothing in this period.',
+    'parts_issued' => 'Parts booked to warranty expense.',
 ];

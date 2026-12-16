@@ -27,4 +27,8 @@ return [
     'pay_first' => 'Take the bill\'s payment at the counter first, then hand over the device.',
     'part_without_product' => 'Part ":part" is not linked to a product — give a product code in the quote.',
     'service_product_missing' => 'Set ":setting" in settings — the code of a service product (no stock).',
+    'issue_parts_first' => 'Book the parts of this warranty job to warranty expense first, then hand over.',
+    'parts_not_for_this_job' => 'Parts cannot be booked to warranty on this job (paid job, already booked, or not ready).',
+    'no_parts_to_issue' => 'No parts linked to a product.',
+    'warranty_reason_missing' => 'Set the warranty expense reason code (stock issue) in service settings.',
 ];

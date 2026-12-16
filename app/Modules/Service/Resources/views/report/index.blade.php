@@ -1,0 +1,87 @@
+{{-- ⭐ S5 — সার্ভিসের রিপোর্ট ([[ReportController]], [[ServiceReports]]) --}}
+@php
+    use App\Core\Support\Money;
+    use App\Modules\Service\Services\ServiceReports;
+
+    $box = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4';
+    $th = 'px-2 py-1.5 text-start text-xs font-medium text-(--color-ink-muted)';
+    $td = 'px-2 py-1.5 tabular-nums';
+    $kpi = fn ($label, $value) => '<div><div class="text-xs text-(--color-ink-muted)">'.e($label).'</div><div class="text-lg font-semibold tabular-nums">'.e($value).'</div></div>';
+@endphp
+
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('service::menu.reports') }}</x-slot:title>
+
+    <x-ui.page-header :title="__('service::menu.reports')" :subtitle="$from->format('d/m/Y').' – '.$to->format('d/m/Y')" />
+
+    <form method="GET" class="mb-4 flex flex-wrap items-end gap-2">
+        <div class="w-44"><x-ui.field name="from" type="date" :label="__('service::field.from')" :value="$from->toDateString()" /></div>
+        <div class="w-44"><x-ui.field name="to" type="date" :label="__('service::field.to')" :value="$to->toDateString()" /></div>
+        <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
+    </form>
+
+    <section data-boxed class="{{ $box }} grid gap-4 sm:grid-cols-4">
+        {!! $kpi(__('service::field.rep_paid_revenue').' ('.$money['paid_jobs'].')', '৳'.Money::format($money['paid_revenue'])) !!}
+        {!! $kpi(__('service::field.rep_parts_cost'), '৳'.Money::format($money['parts_cost'])) !!}
+        {!! $kpi(__('service::field.rep_warranty_jobs'), (string) $money['warranty_jobs']) !!}
+        {!! $kpi(__('service::field.rep_claims_open'), '৳'.Money::format($money['claims_open'])) !!}
+        {!! $kpi(__('service::field.rep_tat_avg'), $tat['avg_hours'] === null ? '—' : $tat['avg_hours'].' '.__('service::field.hours')) !!}
+        {!! $kpi(__('service::field.rep_tat_median'), $tat['median_hours'] === null ? '—' : $tat['median_hours'].' '.__('service::field.hours')) !!}
+        {!! $kpi(__('service::field.rep_on_time'), $tat['count'] === 0 ? '—' : $tat['within_promise'].'/'.$tat['count']) !!}
+        {!! $kpi(__('service::field.rep_comeback'), $comeback['rate'] === null ? '—' : $comeback['rate'].'% ('.$comeback['comebacks'].')') !!}
+        {!! $kpi(__('service::field.rep_csat'), $money['csat'] === null ? '—' : $money['csat'].'/5 ('.$money['csat_count'].')') !!}
+        {!! $kpi(__('service::field.rep_claims_settled'), '৳'.Money::format($money['claims_settled'])) !!}
+    </section>
+
+    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+        <section data-boxed class="{{ $box }} overflow-x-auto">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.rep_open_by_stage') }}</h2>
+            <table class="w-full text-sm">
+                <thead><tr>
+                    <th class="{{ $th }}">{{ __('service::field.status') }}</th>
+                    @foreach (array_keys(ServiceReports::AGE_BUCKETS) as $b)<th class="{{ $th }} text-end">{{ __('service::field.age_is.'.$b) }}</th>@endforeach
+                    <th class="{{ $th }} text-end">{{ __('service::field.total') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.sla_breached') }}</th>
+                </tr></thead>
+                <tbody>
+                    @forelse ($open as $r)
+                        <tr class="border-t border-(--color-border)">
+                            <td class="px-2 py-1.5"><a class="text-(--color-link) hover:underline" href="{{ route('service.job.index', ['state' => $r['state']]) }}">{{ __('service::field.state_is.'.$r['state']) }}</a></td>
+                            @foreach ($r['buckets'] as $n)<td class="{{ $td }} text-end">{{ $n ?: '' }}</td>@endforeach
+                            <td class="{{ $td }} text-end font-semibold">{{ $r['total'] }}</td>
+                            <td class="{{ $td }} text-end {{ $r['breached'] ? 'font-semibold text-(--color-danger)' : '' }}">{{ $r['breached'] ?: '' }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7" class="px-2 py-3 text-(--color-ink-muted)">{{ __('service::message.no_open_jobs') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </section>
+
+        <section data-boxed class="{{ $box }} overflow-x-auto">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.rep_technicians') }}</h2>
+            <table class="w-full text-sm">
+                <thead><tr>
+                    <th class="{{ $th }}">{{ __('service::field.technician') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.rep_done') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.rep_hours_worked') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.rep_csat') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.rep_comeback') }}</th>
+                </tr></thead>
+                <tbody>
+                    @forelse ($techs as $t)
+                        <tr class="border-t border-(--color-border)">
+                            <td class="px-2 py-1.5">{{ $t['technician'] }}</td>
+                            <td class="{{ $td }} text-end">{{ $t['done'] }}</td>
+                            <td class="{{ $td }} text-end">{{ round($t['minutes'] / 60, 1) }}</td>
+                            <td class="{{ $td }} text-end">{{ $t['csat'] ?? '—' }}</td>
+                            <td class="{{ $td }} text-end">{{ $t['comebacks'] ?: '' }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="px-2 py-3 text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </section>
+    </div>
+</x-layouts.app>

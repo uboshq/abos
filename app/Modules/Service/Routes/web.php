@@ -8,6 +8,8 @@ use App\Modules\Service\Http\Controllers\JobActionController;
 use App\Modules\Service\Http\Controllers\JobBillingController;
 use App\Modules\Service\Http\Controllers\JobCardController;
 use App\Modules\Service\Http\Controllers\PriceItemController;
+use App\Modules\Service\Http\Controllers\ReportController;
+use App\Modules\Service\Http\Controllers\SettingsController;
 use App\Modules\Service\Http\Controllers\RmaController;
 use App\Modules\Service\Http\Controllers\TechnicianController;
 use App\Modules\Service\Http\Controllers\TrackController;
@@ -42,6 +44,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         // ⭐ S4 — কাউন্টারের বিল আর হাতে দেওয়া
         Route::post('/{job}/bill', [JobBillingController::class, 'bill'])->whereNumber('job')->name('bill');
         Route::post('/{job}/deliver', [JobBillingController::class, 'deliver'])->whereNumber('job')->name('deliver');
+        Route::post('/{job}/parts', [JobBillingController::class, 'parts'])->whereNumber('job')->name('parts');
     });
 
     Route::get('/rma', [RmaController::class, 'index'])->name('rma.index');
@@ -52,6 +55,13 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::post('/abandoned/{job}', [AbandonedController::class, 'mark'])->whereNumber('job')->name('abandoned.mark');
 
     Route::get('/board', BoardController::class)->name('board');
+
+    // ⭐ S5 — সার্ভিসের নিজের সেটিংস
+    Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
+    Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+
+    // ⭐ S5 — রিপোর্ট
+    Route::get('/reports', ReportController::class)->name('report.index');
 
     // ⭐ S5 — সেবার দামের তালিকা
     Route::prefix('prices')->name('price.')->group(function () {
