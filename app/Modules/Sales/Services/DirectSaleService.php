@@ -2003,7 +2003,6 @@ final class DirectSaleService
             'do_no' => $data['do_no'] ?? null,
             'discount_amount' => $this->money($data['discount_amount'] ?? '0'),
             'discount_reason' => $this->discountReason($data),
-            ...CounterVat::exemption($data),
             'expense_amount' => $this->money($data['expense_amount'] ?? '0'),
             /*
              * ⚠️ রাউন্ডিং `money()` দিয়ে নয় — ওটা ঋণাত্মক প্রত্যাখ্যান করে।
@@ -2598,6 +2597,8 @@ final class DirectSaleService
         return [
             'bill_discount' => $this->money($data['discount_amount'] ?? '0'),
             'discount_reason' => $this->discountReason($data),
+            // ⭐ ভ্যাটমুক্ত কেন, কোন কাগজে — কেবল বিলে, চালানে নয় ([[CounterVat::exemption()]])
+            ...CounterVat::exemption($data),
             'rounding_amount' => $this->signedMoney($data['rounding_amount'] ?? '0'),
             'freight_charge' => ($data['fare_paid_by'] ?? null) === 'us_add_to_bill'
                 ? $this->money($data['transport_cost'] ?? '0')
