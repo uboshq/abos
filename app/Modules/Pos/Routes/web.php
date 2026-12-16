@@ -37,6 +37,11 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
         ->middleware('throttle:240,1')->name('display.push');
     // ⭐ রিটেইলের খাতা-দেখার পাতা — "শীঘ্রই" থেকে আসল (মালিক, ১৭ ডিসেম্বর ২০২৬); ⚠️ `{page}`-এর আগে
     Route::get('/receipts', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'receipts'])->name('receipts');
+    // ⭐ গিফট কার্ড ও স্টোর ক্রেডিট (১৮ ডিসেম্বর ২০২৬; [[GiftCardService]])
+    Route::get('/gift-cards', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'index'])->name('gift_cards');
+    Route::post('/gift-cards', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'sell'])->middleware(['can:sales.pos', 'throttle:30,1'])->name('gift_cards.sell');
+    Route::get('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credits'])->name('store_credit');
+    Route::post('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credit'])->middleware('throttle:30,1')->name('store_credit.give');
     Route::get('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'index'])->name('feedback');
     Route::post('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'store'])->middleware('throttle:60,1')->name('feedback.store');
     Route::get('/e-receipts', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'eReceipts'])->name('e_receipts');
