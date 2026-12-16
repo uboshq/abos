@@ -96,6 +96,7 @@
         /* থালা ও ছুরি-কাঁটা — রেস্টুরেন্ট একটা সাজানোর স্তর, রান্নাঘর
            তার ভেতরের একটা পর্দা মাত্র (৩ সেপ্টেম্বর ২০২৬) */
         'restaurant' => '🍽️',
+        'service' => '🔧',
         /* দোকানের কাউন্টার — POS ও শিল্প-প্যাক (মালিক, ৪ ডিসেম্বর ২০২৬) */
         'pos' => '🏪',
         'approval' => '✅',
@@ -148,7 +149,7 @@
     $moduleTiles = [
         'dashboard' => 'layout-dashboard', 'master_data' => 'library', 'customer' => 'handshake', 'promotion' => 'gift',
         'supplier' => 'factory', 'sales' => 'truck', 'purchase' => 'package-open', 'inventory' => 'warehouse',
-        'accounts' => 'book-open', 'finance' => 'landmark', 'hr' => 'users', 'restaurant' => 'utensils', 'pos' => 'store',
+        'accounts' => 'book-open', 'finance' => 'landmark', 'hr' => 'users', 'restaurant' => 'utensils', 'pos' => 'store', 'service' => 'wrench',
         'approval' => 'circle-check-big', 'governance' => 'scale', 'system_admin' => 'shield-check', 'backup' => 'database-backup', 'platform' => 'globe',
         'documents' => 'folder-open', 'fixed_assets' => 'building-2', 'executive' => 'gauge', 'assistant' => 'brain',
         'notification' => 'bell', 'messaging' => 'messages-square', 'mail' => 'mail-open', 'credit_control' => 'credit-card',
@@ -250,6 +251,7 @@
 
         /* থালা ও একটাই কাঁটা — ছুরি-কাঁটা দুইটাই ছোট মাপে জট পাকায়,
            আর সিলুয়েটটা তবু রেস্টুরেন্টই বলে */
+        'service' => '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
         'restaurant' => '<circle cx="10" cy="12" r="6.5"/><circle cx="10" cy="12" r="2.6"/>'
             .'<path d="M18.5 4v7M21 4v7M19.75 11v9"/>',
         /* দোকানের সামনেটা — ছাউনি আর দরজা (POS কাউন্টার) */

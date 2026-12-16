@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Http\Requests;
+
+use App\Modules\Inventory\Support\Imei;
+use App\Modules\Service\Models\JobCard;
+use Closure;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+/**
+ * ⓘ জব কার্ডের ফর্ম। ⛔ ১৫ অঙ্কের IMEI Luhn মেলাতে হবে ([[Imei::valid()]]) — ভুল এক অঙ্কে অন্য যন্ত্রের ওয়ারেন্টি খুলে যেত।
+ * ⛔ শর্তাবলি মানা বাধ্যতামূলক — ডেটা হারানোর দায় দোকানের নয়, এটা গ্রাহক জেনে দেন (পরিকল্পনার অংশ ১)।
+ */
+class JobCardRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $clean = fn ($v) => is_string($v) ? (trim($v) === '' ? null : preg_replace('/\s+/', '', trim($v))) : $v;
+        $this->merge([
+            'imei1' => $clean($this->input('imei1')),
+            'imei2' => $clean($this->input('imei2')),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        $imei = function (string $attribute, mixed $value, Closure $fail): void {
+            if (is_string($value) && preg_match('/^\d{15}$/', $value) === 1 && ! Imei::valid($value)) {
+                $fail(__('service::validation.imei_check_digit'));
+            }
+        };
+
+        return [
+            'customer_name' => ['required', 'string', 'max:200'],
+            'customer_phone' => ['required', 'string', 'max:30', 'regex:/^[+0-9০-৯ \-]{6,30}$/u'],
+            'device_type' => ['required', Rule::in(JobCard::DEVICE_TYPES)],
+            'brand' => ['nullable', 'string', 'max:80'],
+            'model' => ['nullable', 'string', 'max:120'],
+            'imei1' => ['nullable', 'string', 'max:20', 'regex:/^[0-9A-Za-z]{8,20}$/', $imei],
+            'imei2' => ['nullable', 'string', 'max:20', 'regex:/^[0-9A-Za-z]{8,20}$/', $imei, 'different:imei1'],
+            'serial_no' => ['nullable', 'string', 'max:80'],
+            'color' => ['nullable', 'string', 'max:40'],
+            'intake_kind' => ['nullable', Rule::in(JobCard::KINDS)],
+            'express' => ['nullable', 'boolean'],
+            'accessories' => ['nullable', 'array'],
+            'accessories.*' => [Rule::in(JobCard::ACCESSORIES)],
+            'conditions' => ['nullable', 'array'],
+            'conditions.*' => [Rule::in(JobCard::CONDITIONS)],
+            'pre_checks' => ['nullable', 'array'],
+            'pre_checks.*' => [Rule::in(JobCard::CHECK_RESULTS)],
+            'condition_note' => ['nullable', 'string', 'max:2000'],
+            'problem' => ['required', 'string', 'max:2000'],
+            'passcode_kind' => ['nullable', Rule::in(JobCard::PASSCODE_KINDS)],
+            'passcode' => ['nullable', 'string', 'max:60'],
+            'estimate_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'promised_on' => ['nullable', 'date', 'after_or_equal:today'],
+            'terms_accepted' => ['accepted'],
+            // ⭐ S6 ধাপ ৪ — CRM-এর টিকিট থেকে এলে কোথা থেকে, কোন নম্বর
+            'source' => ['nullable', Rule::in(JobCard::SOURCES)],
+            'source_ref' => ['nullable', 'required_with:source', 'string', 'max:60'],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function validatedWithChecks(): array
+    {
+        $data = $this->validated();
+        // ⓘ পরীক্ষার ঘর কেবল চেনা নামগুলো — অচেনা চাবি ফেলে দেওয়া
+        $data['pre_checks'] = array_intersect_key($data['pre_checks'] ?? [], array_flip(JobCard::PRE_CHECKS));
+
+        return $data;
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return collect(['customer_name', 'customer_phone', 'device_type', 'brand', 'model', 'imei1', 'imei2', 'serial_no', 'color',
+            'problem', 'passcode', 'estimate_amount', 'promised_on', 'terms_accepted', 'intake_kind'])
+            ->mapWithKeys(fn (string $f) => [$f => __('service::field.'.$f)])->all();
+    }
+}

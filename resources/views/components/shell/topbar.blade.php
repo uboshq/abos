@@ -231,9 +231,10 @@
            title="{{ $brandName }}"
            @unless ($brandLogo) aria-label="{{ $brandName }}" @endunless>
             @if ($brandLogo)
-                <span class="flex size-10 items-center justify-center rounded-[10px] p-[3px]" style="background: var(--color-company-logo-plate)">
+                <span class="flex size-10 items-center justify-center overflow-hidden rounded-[10px]" style="background: var(--color-company-logo-plate)">
+                    {{-- ⭐ লোগো পুরো বাক্স জুড়ে, ফাঁক ছাড়া (মালিক, ১৬ ডিসেম্বর ২০২৬: "ফুল বক্সটার মধ্যে বসবে"); যেকোনো মাপের লোগো বাক্স ভরে (cover) — পাশে সাদা ফাঁক থাকে না --}}
                     <img src="{{ $brandLogo }}" alt="{{ $brandName }}" data-company-logo
-                         style="max-width: 34px; max-height: 34px; object-fit: contain;">
+                         style="width: 100%; height: 100%; object-fit: cover;">
                 </span>
             @else
                 <span data-company-initials aria-hidden="true"
@@ -379,7 +380,10 @@
             @include('mail::partials.topbar-mail')
         @endif
         <x-shell.notification-bell />
-        @if (in_array($managioLook, ['material', 'glass'], true))
+        {{-- ⭐ UBOS (navy) রূপেও — মালিক, ১৬ ডিসেম্বর ২০২৬: "৯টা ফুটার আইকন … নোটিফিকেশনের ঘণ্টার ডানে, প্রোফাইল ছবির বাঁয়ে" --}}
+        {{-- ⭐ ABOS/আদির UBOS (navy) রূপেও ৯ ফোঁটা প্রোফাইলের পাশে (মালিক, ১৬ ডিসেম্বর ২০২৬); ⓘ এক লাইনের রূপে — ব্লক-রূপ হলে উপরের মন্তব্যের শব্দটা থেকে শেষ পর্যন্ত সব গিলে ফেলত (ডেমো ৫০০) --}}
+        @php($abosNavy = config('abos.login_brand') !== 'managio' && \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui)) === 'navy')
+        @if (in_array($managioLook, ['material', 'glass', 'navy'], true) || $abosNavy)
             {{-- ⭐ Managio · Material ও Liquid Glass: ৯ ফোঁটার মডিউল বোতাম ডানে, প্রোফাইলের ঠিক আগে — Google-এর নিজের জায়গা
                  (মালিক, ১৪ ডিসেম্বর ২০২৬: "তোমার সাজেস্ট মতো জায়গায় দাও") --}}
             <button type="button" data-m3-module-launcher x-data

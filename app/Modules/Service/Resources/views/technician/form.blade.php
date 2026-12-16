@@ -1,0 +1,45 @@
+@php
+    use App\Modules\Service\Models\Technician;
+
+    $skills = old('skills', $technician->skills ?? []);
+@endphp
+
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('service::field.technician') }}</x-slot:title>
+
+    <x-ui.page-header :title="__('service::field.technician')" />
+
+    <form method="POST" action="{{ $technician->exists ? route('service.technician.update', ['technician' => $technician->id]) : route('service.technician.store') }}">
+        @csrf
+        @if ($technician->exists) @method('PUT') @endif
+
+        <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <div class="grid gap-3 sm:grid-cols-3">
+                <x-ui.select name="user_id" :label="__('service::field.user')" :options="$users" :selected="old('user_id', $technician->user_id)" placeholder="—" required />
+                <x-ui.select name="branch_id" :label="__('service::field.branch')" :options="$branches" :selected="old('branch_id', $technician->branch_id)" placeholder="—" />
+                <x-ui.field name="bench" :label="__('service::field.bench')" :value="old('bench', $technician->bench)" />
+            </div>
+
+            <fieldset class="mt-3">
+                <legend class="mb-1 font-semibold">{{ __('service::field.skills') }}</legend>
+                <div class="flex flex-wrap gap-x-4">
+                    @foreach (Technician::SKILLS as $skill)
+                        <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
+                            <input type="checkbox" name="skills[]" value="{{ $skill }}" @checked(in_array($skill, $skills, true))
+                                   class="size-4 rounded-(--radius-field) border-(--color-border)">
+                            {{ __('service::field.skill_is.'.$skill) }}
+                        </label>
+                    @endforeach
+                </div>
+            </fieldset>
+
+            <label class="mt-2 flex min-h-(--spacing-touch) items-center gap-2 text-sm">
+                <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $technician->is_active ?? true))
+                       class="size-4 rounded-(--radius-field) border-(--color-border)">
+                {{ __('service::field.active') }}
+            </label>
+        </section>
+
+        <x-ui.form-actions :cancel="route('service.technician.index')" />
+    </form>
+</x-layouts.app>

@@ -359,6 +359,8 @@ Route::middleware('auth')->prefix('system')->group(function () {
     Route::prefix('companies')->name('company.')->group(function () {
         Route::get('/', [CompanyController::class, 'index'])->name('index');
         Route::get('/create', [CompanyController::class, 'create'])->name('create');
+        // ⭐ নিজের কোম্পানির প্রোফাইল — চলতি কোম্পানির সম্পাদনার পাতা (মালিক, ১৭ ডিসেম্বর ২০২৬)
+        Route::get('/profile', [CompanyController::class, 'profile'])->name('profile');
         Route::post('/', [CompanyController::class, 'store'])->name('store');
         Route::get('/{company}/edit', [CompanyController::class, 'edit'])->whereNumber('company')->name('edit');
         Route::put('/{company}', [CompanyController::class, 'update'])->whereNumber('company')->name('update');

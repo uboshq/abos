@@ -376,3 +376,176 @@ html:root[data-ui='navy'][data-theme='dark'] main#main .list-filter-open { backg
 html:root[data-ui='navy'][data-theme='dark'] main#main .list-filter-open:hover { background: #22305a !important; }
 html:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-module-launcher]:hover,
 html:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-copilot-button]:hover { background: rgb(255 255 255 / .08) !important; }
+
+/* ⭐ Managio · UBOS (navy) — মালিক, ১৬ ডিসেম্বর ২০২৬:
+   বার: উপরের MANAGIO নাম নেই; বাঁ থেকে — মেনু লুকাও/খোলো, কোম্পানির লোগো, কোম্পানির নাম (বারের সমান বড়, সবচেয়ে মোটা), শাখা এক মাপ বড়;
+   ৯ ফোঁটা ডানে — ঘণ্টার পরে, প্রোফাইল ছবির আগে (রেলেরটা লুকায়, দুইটা নয়)।
+   ফুটার: বাঁয়ের আইকন নেই; MANAGIO নাম একদম বাঁ কিনারা থেকে, ফুটারের পুরো উচ্চতায়। */
+@media (min-width: 768px) {
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-managio-wordmark] { display: none !important; }
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-toggle] {
+        order: -2; flex: none;
+    }
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] {
+        order: -3; width: 0 !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible;
+    }
+    :root[data-ui='navy'] header[data-topbar]:has([data-m3-module-launcher]) [data-module-launcher-box] > button { display: none !important; }
+    :root[data-ui='navy']:has([data-m3-module-launcher]) [data-rail-launcher] { display: none !important; }
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col { max-width: 32rem; }
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col > span:first-child {
+        font-size: 28px !important; font-weight: 900 !important; line-height: 1.1 !important; letter-spacing: -.01em;
+        font-family: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+    }
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] [data-shell-branch] { font-size: 14px !important; font-weight: 600 !important; margin-top: 3px !important; }
+    :root[data-ui='navy'] [data-footer]:has([data-managio-mark]) { padding-inline-start: 4px; }
+    :root[data-ui='navy'] [data-footer] [data-footer-brand] [data-managio-mark] { height: calc(var(--spacing-status-bar) - 4px) !important; gap: 0 !important; }
+    :root[data-ui='navy'] [data-footer] [data-footer-brand] [data-managio-mark] > img:first-child { display: none !important; }
+    :root[data-ui='navy'] [data-footer] [data-footer-brand] [data-managio-mark] > img:last-child { height: 100% !important; width: auto; }
+}
+@media (min-width: 768px) and (max-width: 1439px) {
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col > span:first-child { font-size: 24px !important; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col > span:first-child { font-size: 19px !important; }
+}
+
+/* ⭐ UBOS (navy), দুই ব্র্যান্ডেই — মালিক, ১৬ ডিসেম্বর ২০২৬: "কোম্পানির নামটা আরও বড় … লোগোর বক্সটা দিয়ে দিলেই হবে … ইউজারের ছবির পাশে
+   মডিউলের আইকন"। ⓘ ৬ ডিসেম্বরের "লোগো বারে নেই" নিয়ম এখানে উঠল — কোম্পানির লোগো/আদ্যক্ষরের বাক্স নামের বাঁয়ে। */
+@media (min-width: 768px) {
+    :root[data-ui='navy'] header[data-topbar] [data-shell-logo] { display: flex !important; }
+    :root[data-ui='navy'] header[data-topbar]:has([data-m3-module-launcher]) [data-menu-cell] {
+        width: 0 !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible;
+    }
+    :root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child {
+        font-size: 32px !important; line-height: 42px !important; font-weight: 900 !important; letter-spacing: -.015em; max-width: 34vw;
+        font-family: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+    }
+    :root[data-ui='navy'] header[data-topbar] [data-shell-branch] { font-size: 15px !important; height: 32px; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child { font-size: 26px !important; line-height: 36px !important; max-width: 26vw; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child { font-size: 20px !important; line-height: 30px !important; max-width: 20vw; }
+}
+
+/* ⭐ ৯ ফোঁটা ঘণ্টার ডানে, প্রোফাইল ছবির বাঁয়ে — মালিক, ১৬ ডিসেম্বর ২০২৬ ("ঘণ্টার বাম পাশে দিছো … ডান পাশে হবে")।
+   ⓘ এই রূপে ডানের দল `order` দিয়ে সাজানো (ঘণ্টা ৮, প্রোফাইল ৯) — বোতামের ৭ ছিল, তাই ঘণ্টার আগে বসত। */
+:root[data-ui='navy'] header[data-topbar] [data-shell-actions] > [data-m3-module-launcher] { order: 8; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-actions] > [data-notify-bell-root] { order: 8; }
+
+/*
+ * ⭐ গাঢ় নেভি-স্লেট রেল আর মেনু (মালিক, ১৬ ডিসেম্বর ২০২৬: "তোমার প্ল্যান অনুযায়ী … নমুনা নয়, সরাসরি ডেমোতে")।
+ * SAP Fiori শেল / Azure পোর্টাল / Oracle Redwood-এর মতো: রেল সবচেয়ে গাঢ়, মেনু এক ধাপ হালকা, কাজের পাতা সাদা।
+ * লেখা ও চিহ্নের রং গাঢ় পটে AA (৪.৫:১-এর বেশি)। চলতি সারি নীল আভা, বাঁয়ে উজ্জ্বল নীল দাগ। ডার্ক থিমে আগের নিয়মই থাকে।
+ */
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] {
+    --color-sidebar: #0b1628;
+    background: #0b1628 !important;
+    border-inline-end: 1px solid #0b1628 !important;
+}
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-tile] { --rail-tile-on-bg: rgb(79 140 255 / .2); --rail-tile-ink: #9fb0c8; color: #9fb0c8 !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-module] > a:hover [data-rail-tile],
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-launcher]:hover [data-rail-launcher-tile],
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-launcher][aria-expanded='true'] [data-rail-launcher-tile] { background: rgb(255 255 255 / .08) !important; color: #ffffff !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-tile][style*='box-shadow'] { color: #ffffff !important; background: rgb(79 140 255 / .22) !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-tile][style*='box-shadow']::before { background: #4f8cff; }
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-sep] { background: rgb(255 255 255 / .1) !important; }
+
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] {
+    background: #12223a !important; border-inline-end: 1px solid #0b1628 !important; color: #d3dceb;
+}
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] [class*='text-ink'] { color: #b4c2d6 !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .module-head { border-bottom-color: rgb(255 255 255 / .08); }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .module-head-name { color: #ffffff; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .menu-kind-head { color: #8ea0ba !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item { color: #d3dceb; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item:hover { background: rgb(255 255 255 / .07); color: #ffffff; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item .menu-icon,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item .menu-icon svg { color: #9fb0c8 !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-current='page'] { background: rgb(79 140 255 / .2) !important; color: #ffffff !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-current='page'] .menu-icon,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-current='page'] .menu-icon svg { color: #8fb4ff !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-current='page']::before { background: #4f8cff; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] input[type='search'] {
+    background: rgb(255 255 255 / .06); border-color: rgb(255 255 255 / .14); color: #ffffff;
+}
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] input[type='search']::placeholder { color: #8ea0ba; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] input[type='search']:focus { border-color: #4f8cff; outline-color: rgb(79 140 255 / .35); }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] :is(summary, button):hover { background-color: rgb(255 255 255 / .06); }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] a[data-menu-cta] { color: #ffffff !important; }
+
+/*
+ * ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬: "মেনুর লেখা পূর্ণাঙ্গ সাদা … সাব মেনুগুলো একদমই বোঝা যাচ্ছে না … ফন্ট একটু বড় …
+ *   মডিউলের আইকনের নিচে নাম, যতটুকু শর্ট করে" — রেলে ছোট নাম ([[lang/bn/core.php]] rail_short), মেনু পুরো সাদা, বড় লেখা, চওড়া মেনু।
+ */
+:root[data-ui='navy'] { --spacing-sidebar-icon: 78px; --spacing-sidebar: 318px; --spacing-sidebar-wide: 318px; }
+:root[data-ui='navy'] nav[data-rail] [data-rail-module] > a { padding-block: 5px !important; gap: 3px !important; }
+:root[data-ui='navy'] nav[data-rail] [data-rail-label] {
+    position: static !important; width: 100% !important; height: auto !important; overflow: visible !important;
+    clip: auto !important; white-space: normal !important;
+    font-size: 11px !important; line-height: 1.15 !important; font-weight: 600 !important; text-align: center;
+}
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-label] { color: #e6edf7 !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-module] > a:hover [data-rail-label],
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-module] > a[aria-current] [data-rail-label] { color: #ffffff !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) nav[data-rail] [data-rail-tile] { --rail-tile-ink: #dbe4f2; color: #dbe4f2 !important; }
+
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] {
+    --color-ink-body: #ffffff; --color-ink: #ffffff; --color-ink-muted: #c3d0e2; --color-ink-disabled: #aab8cc;
+    --color-surface-hover: rgb(255 255 255 / .08); --rail-item-font: 15px; color: #ffffff;
+}
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .menu-fold-head,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .menu-fold-name,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .menu-fold-chev,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .menu-kind-head { color: #ffffff !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .menu-fold-name { font-size: 15px !important; font-weight: 700 !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .menu-kind-head { font-size: 13px !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item * { color: #ffffff !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item { font-size: 15px !important; min-height: 36px; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item .menu-icon,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item .menu-icon svg { color: #dbe4f2 !important; }
+/* "শীঘ্রই" সারি — সাদা, কেবল একটু কম উজ্জ্বল, যাতে পড়া যায় কিন্তু চেনা যায় এখনো তৈরি নয় */
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-disabled='true'],
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-disabled='true'] * { color: #c9d5e6 !important; }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] [data-panel-section] { color: #c3d0e2 !important; }
+
+
+/*
+ * ⭐ UBOS টপ বার, দুই ব্র্যান্ডে — মালিক, ১৬ ডিসেম্বর ২০২৬ রাত: "হাইড করার বোতাম একদম সাইডে … পাশেই কোম্পানির লোগো, মাঝে ফাঁকা নয় …
+ *   লোগোর একদম পাশে নাম … যতটুকু বড় করা যায় … বোল্ড, মোটা অক্ষর"। ⓘ বাংলা হরফের সবচেয়ে মোটা ভার (Hind Siliguri 700) আর হালকা রেখা
+ *   (text-stroke) মিলিয়ে মোটা দেখায় — ৯০০ ভারের বাংলা ফন্ট নেই, তাই ৯০০ চাইলে ব্রাউজার চিকনই দেখাত।
+ */
+@media (min-width: 768px) {
+    :root[data-ui='navy'] header[data-topbar] { padding-inline-start: 0 !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-menu-toggle] {
+        order: -2 !important; flex: none; width: 40px !important; height: 40px !important; margin-inline: 8px 2px !important; border-radius: 9px !important;
+    }
+    :root[data-ui='navy'] header[data-topbar] [data-shell-start] { order: -1 !important; gap: 10px !important; margin-inline-start: 0 !important; padding-inline-start: 0 !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-company-text] { max-width: 44vw !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-company-name] {
+        font-family: 'Hind Siliguri', 'Inter', system-ui, sans-serif !important;
+        font-size: 36px !important; line-height: 42px !important; font-weight: 700 !important; letter-spacing: 0 !important;
+        -webkit-text-stroke: .7px currentColor; paint-order: stroke fill; max-width: 44vw;
+    }
+}
+@media (min-width: 768px) and (max-width: 1439px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-name] { font-size: 30px !important; line-height: 38px !important; -webkit-text-stroke: .6px currentColor; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-name] { font-size: 22px !important; line-height: 28px !important; -webkit-text-stroke: .4px currentColor; }
+}
+
+/* ⭐ চলতি পাতার সারি — গাঢ় মেনুতে সাদা পট নয় (মালিকের ছবি, ১৬ ডিসেম্বর ২০২৬: "Document number series" সাদায় সাদা লেখা, পড়া যায় না) —
+   নীল আভা আর সাদা লেখা; ভাঁজের ভিতরের সারি (--fold-on-bg) আর সাধারণ সারি (--rail-item-on-bg) দুইটাই */
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] {
+    --rail-item-on-bg: rgb(79 140 255 / .26); --rail-item-on-ink: #ffffff; --fold-on-bg: rgb(79 140 255 / .26);
+}
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item.font-semibold,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-current] { background: rgb(79 140 255 / .26) !important; color: #ffffff !important; }
+/* ⭐ মাউস রাখলে সাদা হয়ে যেত (মালিক, ১৬ ডিসেম্বর ২০২৬ রাত) — গাঢ় মেনুতে সারি, ভাঁজের সারি আর দলের মাথা হালকা সাদা আভা, লেখা সাদাই */
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] { --fold-hover: rgb(255 255 255 / .09); --color-surface-hover: rgb(255 255 255 / .09); }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] :is(.rail-item, .menu-fold-head, a[data-menu-fold-row]):not([aria-current]):not(.font-semibold):not([data-menu-cta]):hover {
+    background: rgb(255 255 255 / .09) !important; color: #ffffff !important;
+}

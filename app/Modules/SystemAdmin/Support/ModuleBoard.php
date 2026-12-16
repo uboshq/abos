@@ -34,7 +34,7 @@ final class ModuleBoard
 
     /** পর্দার চার ভাগ — তালিকায় না থাকা মডিউল শেষ ভাগে */
     private const GROUPS = [
-        'business' => ['sales', 'customer', 'credit_control', 'promotion', 'purchase', 'supplier', 'inventory', 'restaurant'],
+        'business' => ['sales', 'customer', 'credit_control', 'promotion', 'purchase', 'supplier', 'inventory', 'restaurant', 'service'],
         'money' => ['accounts', 'finance', 'fixed_assets', 'approval'],
         'people' => ['hr', 'messaging', 'notification', 'assistant'],
         'base' => ['master_data', 'documents', 'executive', 'governance', 'backup', 'system_admin'],

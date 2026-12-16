@@ -35,5 +35,35 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::get('/display/state', [\App\Modules\Pos\Http\Controllers\CustomerDisplayController::class, 'state'])->name('display.state');
     Route::post('/display/state', [\App\Modules\Pos\Http\Controllers\CustomerDisplayController::class, 'push'])
         ->middleware('throttle:240,1')->name('display.push');
+    // ⭐ রিটেইলের খাতা-দেখার পাতা — "শীঘ্রই" থেকে আসল (মালিক, ১৭ ডিসেম্বর ২০২৬); ⚠️ `{page}`-এর আগে
+    Route::get('/receipts', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'receipts'])->name('receipts');
+    // ⭐ গিফট কার্ড ও স্টোর ক্রেডিট (১৮ ডিসেম্বর ২০২৬; [[GiftCardService]])
+    Route::get('/gift-cards', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'index'])->name('gift_cards');
+    Route::post('/gift-cards', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'sell'])->middleware(['can:sales.pos', 'throttle:30,1'])->name('gift_cards.sell');
+    Route::get('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credits'])->name('store_credit');
+    Route::post('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credit'])->middleware('throttle:30,1')->name('store_credit.give');
+    Route::get('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'index'])->name('feedback');
+    Route::post('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'store'])->middleware('throttle:60,1')->name('feedback.store');
+    Route::get('/e-receipts', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'eReceipts'])->name('e_receipts');
+    Route::get('/held-bills', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'held'])->name('held_bills');
+    Route::get('/void-audit', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'voids'])->name('void_audit');
+    Route::get('/cash-variance', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'variance'])->name('cash_variance');
+    Route::get('/cash-in-out', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'moves'])->name('cash_in_out');
+    Route::get('/cashiers', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'cashiers'])->name('cashiers');
+    Route::get('/registers', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'registers'])->name('registers');
+    Route::get('/reorder', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'reorder'])->name('reorder');
+    Route::get('/warranty', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'warranty'])->name('warranty');
+    Route::get('/manager-override', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'overrides'])->name('manager_override');
+    Route::get('/loss-prevention', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'loss'])->name('loss_prevention');
+    // ⭐ মূসক-৬.৩ কর চালানপত্র (NBR) — পাকা বিলের আরেক ছাপা
+    Route::get('/mushak-63', [\App\Modules\Pos\Http\Controllers\MushakController::class, 'index'])->name('mushak_63');
+    Route::get('/mushak-63/{invoice}', [\App\Modules\Pos\Http\Controllers\MushakController::class, 'show'])->whereNumber('invoice')->name('mushak_63.show');
+    // ⭐ ব্যবসার ধরন (মালিক, ১৭ ডিসেম্বর ২০২৬) — চাবি pos.settings.manage কন্ট্রোলারে; ⚠️ `{page}`-এর আগে
+    Route::get('/kinds', [\App\Modules\Pos\Http\Controllers\BusinessKindController::class, 'edit'])->name('kinds');
+    Route::put('/kinds', [\App\Modules\Pos\Http\Controllers\BusinessKindController::class, 'update'])->name('kinds.update');
+    // ⭐ EMI প্ল্যান (মালিক, ১৭ ডিসেম্বর ২০২৬) — চাবি pos.settings.manage কন্ট্রোলারে; ⚠️ `{page}`-এর আগে
+    Route::get('/emi-plans', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'index'])->name('emi_plans');
+    Route::post('/emi-plans', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'store'])->name('emi_plans.store');
+    Route::put('/emi-plans/{plan}', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'update'])->whereNumber('plan')->name('emi_plans.update');
     Route::get('/{page}', SoonController::class)->where('page', '[a-z0-9-]+')->name('soon');
 });

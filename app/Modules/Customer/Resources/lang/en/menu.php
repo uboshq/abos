@@ -5,6 +5,8 @@ declare(strict_types=1);
 return [
     'dashboard' => 'Customer Dashboard',
     'customers' => 'Customers',
+    'dealer_list' => 'Dealer list',
+    'b2c_list' => 'Individual customers',
     'distributors' => 'Distributors',
     'statement' => 'Customer Statement',
     'due_list' => 'Due List',

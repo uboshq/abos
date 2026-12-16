@@ -1,0 +1,78 @@
+{{-- ⭐ S5 — গ্রাহকের অবস্থা পাতা ([[TrackController]])। ⛔ পাসকোড, টেকনিশিয়ান, ভেতরের টীকা দেখানো হয় না। --}}
+@php
+    use App\Modules\Service\Models\JobCard;
+    use App\Modules\Service\Models\QuoteLine;
+
+    $steps = [JobCard::RECEIVED, JobCard::DIAGNOSING, JobCard::IN_REPAIR, JobCard::READY, JobCard::DELIVERED];
+    $at = match ($job->status) {
+        JobCard::AWAITING_CONSENT, JobCard::DIAGNOSING => 1,
+        JobCard::AWAITING_PARTS, JobCard::IN_REPAIR, JobCard::QC, JobCard::SENT_TO_BRAND => 2,
+        JobCard::READY => 3,
+        JobCard::DELIVERED => 4,
+        default => 0,
+    };
+@endphp
+<x-auth.plain :title="__('service::field.track_title')" :lead="($company?->name() ?? '').' · '.$job->document_no">
+    @if (session('saved'))
+        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
+    @endif
+
+    <p class="text-sm"><b>{{ $job->deviceName() }}</b></p>
+    <p class="mt-1 text-sm">{{ __('service::field.status') }}: <x-ui.badge tone="info">{{ __('service::field.state_is.'.$job->status) }}</x-ui.badge></p>
+    @if ($job->promised_on && $job->isOpen())
+        <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('service::field.promised_on') }}: {{ $job->promised_on->format('d/m/Y') }}</p>
+    @endif
+
+    @if ($job->status !== JobCard::CANCELLED)
+        <ol class="mt-4 grid gap-1 text-sm" aria-label="{{ __('service::field.track_steps') }}">
+            @foreach ($steps as $i => $s)
+                <li class="flex items-center gap-2 {{ $i <= $at ? 'font-semibold' : 'text-(--color-ink-muted)' }}">
+                    <span aria-hidden="true">{{ $i < $at ? '✓' : ($i === $at ? '●' : '○') }}</span>{{ __('service::field.state_is.'.$s) }}
+                </li>
+            @endforeach
+        </ol>
+    @endif
+
+    @if ($job->status === JobCard::AWAITING_CONSENT)
+        <section class="mt-4 rounded-(--radius-field) border border-(--color-border) p-3">
+            <h2 class="font-semibold">{{ __('service::field.track_quote') }}</h2>
+            @if ($job->diagnosis)<p class="mt-1 text-sm">{{ $job->diagnosis }}</p>@endif
+            <ul class="mt-2 text-sm">
+                @foreach ($job->lines as $l)
+                    <li class="flex justify-between gap-2"><span>{{ $l->description }}@if ($l->kind === QuoteLine::PART) ({{ __('service::field.part') }})@endif</span>
+                        <span class="tabular-nums">{{ number_format((float) $l->amount, 2) }}</span></li>
+                @endforeach
+            </ul>
+            <p class="mt-2 flex justify-between text-sm font-semibold"><span>{{ __('service::field.quote_total') }}</span><span class="tabular-nums">৳{{ number_format((float) $job->quote_total, 2) }}</span></p>
+            <form method="POST" action="{{ route('service.track.consent', ['code' => $job->public_id]) }}" class="mt-3 grid grid-cols-2 gap-2">
+                @csrf
+                <x-ui.button type="submit" name="answer" value="yes" tone="primary">{{ __('service::field.answer_yes') }}</x-ui.button>
+                <x-ui.button type="submit" name="answer" value="no" tone="secondary">{{ __('service::field.answer_no') }}</x-ui.button>
+            </form>
+        </section>
+    @endif
+
+    @if ($job->status === JobCard::READY && bccomp((string) $billTotal, '0', 4) > 0)
+        <p class="mt-4 text-sm">{{ __('service::field.bill_total') }}: <b class="tabular-nums">৳{{ number_format((float) $billTotal, 2) }}</b></p>
+    @endif
+
+    @if ($job->status === JobCard::DELIVERED)
+        @if ($job->csat_at === null)
+            <form method="POST" action="{{ route('service.track.rate', ['code' => $job->public_id]) }}" class="mt-4 grid gap-2">
+                @csrf
+                <fieldset>
+                    <legend class="text-sm font-semibold">{{ __('service::field.track_rate') }}</legend>
+                    <div class="mt-1 flex gap-3">
+                        @foreach (range(1, 5) as $n)
+                            <label class="flex min-h-(--spacing-touch) items-center gap-1 text-sm"><input type="radio" name="score" value="{{ $n }}" required> {{ $n }}</label>
+                        @endforeach
+                    </div>
+                </fieldset>
+                <x-ui.field name="note" :label="__('service::field.track_rate_note')" />
+                <x-ui.button type="submit" tone="primary">{{ __('service::field.track_rate_send') }}</x-ui.button>
+            </form>
+        @else
+            <p class="mt-4 text-sm text-(--color-ink-muted)">{{ __('service::field.track_rated', ['score' => $job->csat_score]) }}</p>
+        @endif
+    @endif
+</x-auth.plain>

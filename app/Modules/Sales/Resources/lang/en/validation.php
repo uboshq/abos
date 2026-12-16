@@ -222,4 +222,6 @@ return [
     'emi_cash' => 'Cash',
     'emi_other_bank' => '":plan" belongs to another bank — choose a plan of the bank behind ":method".',
     'emi_below_minimum' => '":plan" needs at least ৳:min; this part is ৳:amount.',
+    // ⭐ service products stay off goods papers
+    'service_not_on_goods_paper' => ':code is a service product — not on an order or challan; put it straight on the bill or at the counter.',
 ];

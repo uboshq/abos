@@ -74,7 +74,7 @@ return [
      * দলগুলোর তালিকা আর কেন এটা `depends_on`-এর থেকে আলাদা:
      * [[ModuleDefinition::NAV_SECTIONS]].
      */
-    'nav' => ['section' => 'business', 'order' => 50],
+    'nav' => ['section' => 'business', 'order' => 20],
 
     /*
      * `supplier`-টা যোগ হয়েছে কমিশনের দাবির জন্য।

@@ -1,0 +1,106 @@
+{{-- ⭐ S6 ধাপ ৩ — একটা সাইট-ভিজিট, ফোনের মাপে ([[FieldVisitController::show()]]): ফোন, মানচিত্র, পথে/পৌঁছেছি, সই নিয়ে শেষ --}}
+@php
+    use App\Modules\Service\Models\FieldVisit;
+
+    $box = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4';
+    $area = 'mt-1 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm';
+    $job = $visit->job;
+@endphp
+
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('service::field.site_visits') }} · {{ $visit->scheduled_at->format('d/m H:i') }}</x-slot:title>
+
+    <div class="mx-auto grid max-w-xl gap-4">
+        <section data-boxed class="{{ $box }}">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="font-semibold">{{ $visit->scheduled_at->format('d/m/Y H:i') }} · {{ $visit->duration_minutes }} {{ __('service::field.visit_minutes') }}</h2>
+                <x-ui.badge :tone="$visit->state === FieldVisit::DONE ? 'success' : ($visit->isOpen() ? 'pending' : 'danger')">{{ __('service::field.field_state_is.'.$visit->state) }}</x-ui.badge>
+            </div>
+            <dl class="mt-2 grid gap-1 text-sm">
+                @if ($job)
+                    <div><dt class="inline text-(--color-ink-muted)">{{ __('service::doc.job') }}:</dt>
+                        <dd class="inline"><a class="text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $job->id]) }}">{{ $job->document_no }}</a>
+                            · {{ $job->customer_name }}</dd></div>
+                @endif
+                <div><dt class="inline text-(--color-ink-muted)">{{ __('service::field.address') }}:</dt> <dd class="inline">{{ $visit->address }}</dd></div>
+                <div><dt class="inline text-(--color-ink-muted)">{{ __('service::field.technician') }}:</dt> <dd class="inline">{{ $visit->technician?->name() }}</dd></div>
+                @if ($visit->purpose)
+                    <div><dt class="inline text-(--color-ink-muted)">{{ __('service::field.visit_purpose') }}:</dt> <dd class="inline">{{ $visit->purpose }}</dd></div>
+                @endif
+                @if ($visit->arrived_at)
+                    <div><dt class="inline text-(--color-ink-muted)">{{ __('service::field.arrived_at') }}:</dt> <dd class="inline">{{ $visit->arrived_at->format('d/m H:i') }}</dd></div>
+                @endif
+            </dl>
+            <div class="mt-3 flex flex-wrap gap-2">
+                @if ($visit->contact_phone)
+                    <a class="inline-flex min-h-(--spacing-touch) items-center rounded-(--radius-field) border border-(--color-border) px-3 text-sm font-medium" href="tel:{{ preg_replace('/[^0-9+]/', '', $visit->contact_phone) }}">{{ __('service::field.call') }} {{ $visit->contact_phone }}</a>
+                @endif
+                <a class="inline-flex min-h-(--spacing-touch) items-center rounded-(--radius-field) border border-(--color-border) px-3 text-sm font-medium" href="{{ $visit->mapUrl() }}" target="_blank" rel="noopener noreferrer">{{ __('service::field.map') }}</a>
+            </div>
+        </section>
+
+        @can('work', $visit)
+            @if ($visit->state === FieldVisit::PLANNED)
+                <form method="POST" action="{{ route('service.field.start', ['visit' => $visit->id]) }}">
+                    @csrf
+                    <x-ui.button type="submit" tone="primary">{{ __('service::field.visit_start') }}</x-ui.button>
+                </form>
+            @endif
+            @if (in_array($visit->state, [FieldVisit::PLANNED, FieldVisit::ON_THE_WAY], true))
+                <form method="POST" action="{{ route('service.field.arrive', ['visit' => $visit->id]) }}" x-data="sharePlace" class="flex flex-wrap items-center gap-2">
+                    @csrf
+                    <input type="hidden" name="lat" x-ref="lat">
+                    <input type="hidden" name="lng" x-ref="lng">
+                    <x-ui.button type="button" tone="secondary" x-on:click="locate" x-bind:disabled="asking">{{ __('service::field.visit_share_place') }}</x-ui.button>
+                    <x-ui.button type="submit" tone="primary">{{ __('service::field.visit_arrive') }}</x-ui.button>
+                </form>
+            @endif
+            @if ($visit->state === FieldVisit::ARRIVED)
+                <form method="POST" action="{{ route('service.field.finish', ['visit' => $visit->id]) }}" x-data="signaturePad" class="{{ $box }} grid gap-3">
+                    @csrf
+                    <div>
+                        <label for="work_done" class="text-sm font-medium">{{ __('service::field.work_done') }}</label>
+                        <textarea id="work_done" name="work_done" rows="3" required class="{{ $area }}">{{ old('work_done') }}</textarea>
+                    </div>
+                    <x-ui.field name="signer_name" :label="__('service::field.signer_name')" :value="old('signer_name', $job?->customer_name)" required />
+                    <div>
+                        <p class="text-sm font-medium">{{ __('service::field.signature') }}</p>
+                        <p class="text-xs text-(--color-ink-muted)">{{ __('service::field.signature_hint') }}</p>
+                        <canvas x-ref="pad" class="mt-1 h-44 w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
+                            aria-label="{{ __('service::field.signature') }}"
+                            x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
+                        <input type="hidden" name="signature" x-ref="out">
+                        <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear">{{ __('service::field.signature_clear') }}</button>
+                        @error('signature')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+                    </div>
+                    <div><x-ui.button type="submit" tone="primary">{{ __('service::field.visit_finish') }}</x-ui.button></div>
+                </form>
+            @endif
+            <form method="POST" action="{{ route('service.field.fail', ['visit' => $visit->id]) }}" class="flex flex-wrap items-end gap-2">
+                @csrf
+                <div class="grow"><x-ui.field name="fail_reason" id="fail_reason" :label="__('service::field.fail_reason')" required /></div>
+                <x-ui.button type="submit" tone="secondary">{{ __('service::field.visit_fail') }}</x-ui.button>
+            </form>
+        @endcan
+        @can('cancel', $visit)
+            <form method="POST" action="{{ route('service.field.cancel', ['visit' => $visit->id]) }}" class="flex flex-wrap items-end gap-2">
+                @csrf
+                <div class="grow"><x-ui.field name="fail_reason" id="cancel_reason" :label="__('service::field.fail_reason')" required /></div>
+                <x-ui.button type="submit" tone="danger">{{ __('service::field.visit_cancel') }}</x-ui.button>
+            </form>
+        @endcan
+
+        @if ($visit->state === FieldVisit::DONE)
+            <section data-boxed class="{{ $box }} text-sm">
+                <p><span class="text-(--color-ink-muted)">{{ __('service::field.work_done') }}:</span> {{ $visit->work_done }}</p>
+                <p class="mt-1"><span class="text-(--color-ink-muted)">{{ __('service::field.finished_at') }}:</span> {{ $visit->finished_at?->format('d/m/Y H:i') }}</p>
+                <p class="mt-1"><span class="text-(--color-ink-muted)">{{ __('service::field.signer_name') }}:</span> {{ $visit->signer_name }}</p>
+                @if ($signature)
+                    <img src="{{ $signature }}" alt="{{ __('service::field.signature') }}" class="mt-2 h-32 rounded-(--radius-field) border border-(--color-border) bg-white">
+                @endif
+            </section>
+        @elseif ($visit->fail_reason)
+            <p class="text-sm"><span class="text-(--color-ink-muted)">{{ __('service::field.fail_reason') }}:</span> {{ $visit->fail_reason }}</p>
+        @endif
+    </div>
+</x-layouts.app>

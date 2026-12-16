@@ -1,0 +1,179 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Http\Controllers;
+
+use App\Core\Concerns\AuthorizesResource;
+use App\Core\Concerns\SortsLists;
+use App\Core\Engines\Print\PaperSize;
+use App\Core\Engines\Print\PrintEngine;
+use App\Core\Services\MenuBuilder;
+use App\Core\Services\SettingsService;
+use App\Http\Controllers\Controller;
+use App\Modules\Service\Http\Requests\JobCardRequest;
+use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Services\JobCardService;
+use App\Modules\Service\Services\WarrantyCheck;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\View\View;
+
+/**
+ * ⭐ জব কার্ড — জমা নেওয়া, তালিকা, দেখা, স্লিপ আর ট্যাগ ছাপা (সার্ভিস ম্যানেজমেন্ট S2)।
+ *
+ * ⓘ ওয়ারেন্টি যাচাই সার্ভারে, পাতা ফেরত দিয়ে (`?code=`) — জাভাস্ক্রিপ্ট ছাড়াই চলে, আর CSP-র ঝামেলা নেই।
+ */
+class JobCardController extends Controller implements HasMiddleware
+{
+    use AuthorizesResource;
+    use SortsLists;
+
+    public function __construct(
+        private readonly MenuBuilder $menu,
+    ) {}
+
+    public static function middleware(): array
+    {
+        return [
+            ...static::resourcePermissions(JobCard::class, 'job'),
+            new Middleware('can:view,job', only: ['slip', 'tag']),
+            new Middleware('can:passcode,job', only: ['passcode']),
+        ];
+    }
+
+    public function index(Request $request): View
+    {
+        $state = (string) $request->query('state', '');
+        $query = JobCard::query()
+            ->when($state === 'open', fn ($q) => $q->whereIn('status', JobCard::OPEN_STATES))
+            ->when(in_array($state, JobCard::STATES, true), fn ($q) => $q->where('status', $state))
+            ->when((string) $request->query('q') !== '', function ($q) use ($request) {
+                $term = '%'.trim((string) $request->query('q')).'%';
+                $q->where(fn ($w) => $w->where('document_no', 'like', $term)->orWhere('customer_name', 'like', $term)
+                    ->orWhere('customer_phone', 'like', $term)->orWhere('imei1', 'like', $term)->orWhere('imei2', 'like', $term)
+                    ->orWhere('serial_no', 'like', $term)->orWhere('model', 'like', $term));
+            });
+
+        $sort = $this->applySort($query, $request, [
+            'recent' => fn ($q) => $q->orderByDesc('id'),
+            'promised' => fn ($q) => $q->orderByRaw('promised_on is null')->orderBy('promised_on'),
+        ]);
+
+        return view('service::job.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'jobs' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
+            'q' => $request->query('q'),
+            'sort' => $sort,
+            'sortOptions' => ['recent' => __('service::field.sort_recent'), 'promised' => __('service::field.sort_promised')],
+        ]);
+    }
+
+    public function create(Request $request, WarrantyCheck $warranty, SettingsService $settings): View
+    {
+        $code = trim((string) $request->query('code', ''));
+        $verdict = $code === '' ? null : $warranty->check($code);
+
+        return view('service::job.form', [
+            'menu' => $this->menu->forUser($request->user()),
+            'code' => $code,
+            'verdict' => $verdict,
+            'terms' => $this->terms($settings),
+            'from' => $this->from($request),
+        ]);
+    }
+
+    /**
+     * ⭐ S6 ধাপ ৪ — অন্য মডিউল (CRM-এর টিকিট) থেকে খোলা: `?source=crm.ticket&source_ref=…&name=…&phone=…&problem=…`।
+     * ⓘ কেবল ঘর ভরে দেয় — জমা নেওয়া আগের মতোই কাউন্টারের হাতে; অচেনা উৎস ফেলে দেওয়া।
+     *
+     * @return array{source: ?string, source_ref: ?string, name: ?string, phone: ?string, problem: ?string}
+     */
+    private function from(Request $request): array
+    {
+        $source = in_array($request->query('source'), JobCard::SOURCES, true) ? (string) $request->query('source') : null;
+        $text = fn (string $key, int $max) => is_string($v = $request->query($key)) ? mb_substr(trim($v), 0, $max) : null;
+
+        return ['source' => $source, 'source_ref' => $source === null ? null : $text('source_ref', 60),
+            'name' => $text('name', 200), 'phone' => $text('phone', 30), 'problem' => $text('problem', 2000)];
+    }
+
+    public function store(JobCardRequest $request, JobCardService $service): RedirectResponse
+    {
+        $job = $service->receive($request->validatedWithChecks());
+
+        return redirect()->route('service.job.show', ['job' => $job->id])
+            ->with('saved', __('service::message.received', ['no' => $job->document_no]));
+    }
+
+    public function show(Request $request, JobCard $job, \App\Modules\Service\Services\JobWorkflow $workflow): View
+    {
+        return view('service::job.show', [
+            'menu' => $this->menu->forUser($request->user()),
+            'job' => $job->load(['branch', 'receiver', 'piece.product', 'technician.user', 'lines', 'events.user', 'rma', 'invoice', 'trips', 'loanerIssues', 'fieldVisits.technician.user']),
+            // ⭐ S6 — ধার দেওয়ার মতো লোনার
+            'availableLoaners' => \App\Modules\Service\Models\Loaner::query()->where('status', \App\Modules\Service\Models\Loaner::AVAILABLE)
+                ->orderBy('name')->pluck('name', 'id')->all(),
+            // ⭐ S4 — কাউন্টারে কত উঠবে ([[JobBilling]])
+            // ⭐ S5 — দামের তালিকার যা এই যন্ত্রে খাটে
+            'priceItems' => \App\Modules\Service\Models\PriceItem::query()->for($job)->with('part')->limit(40)->get(),
+            // ⭐ S5 — গ্রাহকের খাতায় জমা আগাম (আদায় থেকে; বিলে কাউন্টার মেলায়)
+            'advance' => $job->customer === null ? null : app(\App\Modules\Sales\Services\OrderStanding::class)->for($job->customer)['advance'],
+            'billTotal' => app(\App\Modules\Service\Services\JobBilling::class)->total($job),
+            'passcode' => session('service.passcode.'.$job->id),
+            // ⭐ S3 — কাজের ধাপ: এখান থেকে কোথায় যাওয়া যায়, আর কাকে দেওয়া যায়
+            'next' => $workflow->nextFor($job),
+            'technicians' => \App\Modules\Service\Models\Technician::query()->with('user')->where('is_active', true)->get()
+                ->mapWithKeys(fn ($t) => [$t->id => $t->name()])->all(),
+            // ⭐ S4 — ব্র্যান্ডে পাঠানোর সময় পিস কোন গুদামে থাকবে
+            'warehouses' => \App\Modules\Inventory\Models\Warehouse::query()->get()->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all(),
+        ]);
+    }
+
+    /** ⛔ পাসকোড একবার দেখানো — অডিটে "পাসকোড দেখা" লেখা হয়, সেশনে কেবল পরের পাতার জন্য (flash) */
+    public function passcode(JobCard $job): RedirectResponse
+    {
+        $job->auditAction('passcode_viewed');
+
+        return redirect()->route('service.job.show', ['job' => $job->id])
+            ->with('service.passcode.'.$job->id, (string) $job->passcode);
+    }
+
+    /** ⓘ জব স্লিপ — গ্রাহকের কপি (A4/A5 বা রসিদ রোল); দুই কপি: গ্রাহক আর দোকান */
+    public function slip(Request $request, JobCard $job, PrintEngine $print, SettingsService $settings): Response
+    {
+        $paper = PaperSize::chosen(PaperSize::fromQuery($request), (string) $settings->get('service.slip.paper', PaperSize::THERMAL_80));
+
+        $pdf = $print->render(
+            template: 'service::print.slip',
+            data: ['title' => __('service::doc.job').' '.$job->document_no, 'job' => $job->load('branch'), 'terms' => $this->terms($settings)],
+            paper: $paper,
+        );
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$job->document_no.'.pdf"']);
+    }
+
+    /** ⓘ যন্ত্রের গায়ে লাগানোর ট্যাগ — লেবেল প্রিন্টারে এক স্টিকার: জব নম্বরের বারকোড আর অবস্থা দেখার QR */
+    public function tag(Request $request, JobCard $job, PrintEngine $print, SettingsService $settings): Response
+    {
+        $paper = PaperSize::chosen(PaperSize::fromQuery($request), (string) $settings->get('service.tag.paper', 'label-50x30'));
+
+        $pdf = $print->render(
+            template: 'service::print.tag',
+            data: ['title' => $job->document_no, 'job' => $job],
+            paper: $paper,
+        );
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="tag-'.$job->document_no.'.pdf"']);
+    }
+
+    private function terms(SettingsService $settings): string
+    {
+        $own = trim((string) $settings->get('service.terms', ''));
+
+        return $own !== '' ? $own : (string) __('service::message.default_terms');
+    }
+}

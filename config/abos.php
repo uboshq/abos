@@ -271,6 +271,7 @@ return [
         'purchase' => 'shopping-cart',
         'restaurant' => 'utensils',
         'sales' => 'receipt-text',
+        'service' => 'wrench',
         'supplier' => 'factory',
         'system_admin' => 'settings',
     ],

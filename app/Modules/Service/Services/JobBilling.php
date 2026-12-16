@@ -1,0 +1,306 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Services;
+
+use App\Core\Services\SettingsService;
+use App\Core\Support\Actor;
+use App\Core\Support\DocumentStatus;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Sales\Services\PosService;
+use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\QuoteLine;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * ⭐ S4 — জব কার্ড থেকে বিল, আর যন্ত্র হাতে তুলে দেওয়া (পরিকল্পনার অংশ ৮)।
+ *
+ * ⓘ বিল বিক্রয়ের: [[PosService::park()]] একটা ধরে রাখা বিল বানায়, ক্যাশিয়ার কাউন্টারে তুলে টাকা নেন — নিজের কোনো টাকার পথ নেই।
+ * ⓘ যন্ত্রাংশ মজুদের পণ্য হিসেবে বিলে যায় (বিক্রিতে মজুদ কমে, খরচ ওঠে); মজুরি আর ডায়াগনসিস ফি সেবা পণ্য (`is_service`) —
+ *   মজুদ নেই, আয় আর ভ্যাট স্বাভাবিক। ⛔ ছাড় দিলে বিক্রয়ের সইয়ের নিয়মই খাটে (ছাড় সবসময় সই চায়)।
+ * ⓘ ওয়ারেন্টির কাজে বিল নেই — খরচ ব্র্যান্ডের দাবিতে ([[RmaDesk::claim()]])।
+ */
+final class JobBilling
+{
+    public function __construct(
+        private readonly SettingsService $settings,
+        private readonly PosService $pos,
+        private readonly JobWorkflow $workflow,
+    ) {}
+
+    /**
+     * কাউন্টারে কী উঠবে — বিক্রয়ের লাইনের আকারে।
+     *
+     * @return list<array{product_id: int, qty: string, rate: string, narration: ?string}>
+     */
+    public function linesFor(JobCard $job): array
+    {
+        if (! $job->isChargeable()) {
+            return [];
+        }
+
+        $lines = [];
+        $cover = $this->covered($job);
+
+        // ⓘ মেরামত হয়ে থাকলে উদ্ধৃতির যন্ত্রাংশ আর মজুরি; না হলে (ফেরত বা অসাধ্য) কেবল ডায়াগনসিস ফি
+        if ($job->outcome === JobCard::REPAIRED) {
+            foreach ($job->lines()->orderBy('line_no')->get() as $q) {
+                // ⭐ S6 — চুক্তিতে ঢাকা অংশ বিলে ওঠে না
+                if ($q->kind === QuoteLine::PART ? $cover['parts'] : $cover['labour']) {
+                    continue;
+                }
+                $lines[] = [
+                    'product_id' => $q->kind === QuoteLine::PART ? $this->partProduct($q) : $this->serviceProduct('service.labour_code')->id,
+                    'qty' => (string) $q->qty,
+                    'rate' => (string) $q->unit_price,
+                    'narration' => $q->description,
+                ];
+            }
+        }
+
+        $fee = (string) ($job->diagnosis_fee ?? '0');
+        $waived = $job->outcome === JobCard::REPAIRED && (bool) $this->settings->get('service.fee_waived_on_repair', true);
+
+        if (bccomp($fee, '0', 4) > 0 && ! $waived && ! $cover['labour']) {
+            $lines[] = [
+                'product_id' => $this->serviceProduct('service.diagnosis_code')->id,
+                'qty' => '1',
+                'rate' => $fee,
+                'narration' => __('service::field.diagnosis_fee'),
+            ];
+        }
+
+        // ⭐ S6 — আনা-নেওয়ার খরচ (পরিকল্পিত বা হয়ে যাওয়া যাত্রা) সেবা পণ্য হয়ে
+        foreach ($job->trips()->get() as $trip) {
+            if ($trip->billable()) {
+                $lines[] = [
+                    'product_id' => $this->serviceProduct('service.trip_code')->id,
+                    'qty' => '1',
+                    'rate' => (string) $trip->fee,
+                    'narration' => __('service::field.trip_kind_is.'.$trip->kind).' '.$trip->scheduled_on->format('d/m/Y'),
+                ];
+            }
+        }
+
+        return $lines;
+    }
+
+    /** ⓘ টাকা নেওয়ার কিছু আছে কি না — না থাকলে বিল ছাড়াই হাতে দেওয়া যায় */
+    public function needsBill(JobCard $job): bool
+    {
+        return $job->isChargeable() && $this->total($job) !== '0.0000';
+    }
+
+    public function total(JobCard $job): string
+    {
+        if (! $job->isChargeable()) {
+            return '0.0000';
+        }
+
+        $sum = '0';
+        $cover = $this->covered($job);
+        if ($job->outcome === JobCard::REPAIRED) {
+            foreach ($job->lines()->get(['kind', 'amount']) as $q) {
+                if (! ($q->kind === QuoteLine::PART ? $cover['parts'] : $cover['labour'])) {
+                    $sum = bcadd($sum, (string) $q->amount, 4);
+                }
+            }
+        }
+        $fee = (string) ($job->diagnosis_fee ?? '0');
+        if (bccomp($fee, '0', 4) > 0 && ! $cover['labour'] && ! ($job->outcome === JobCard::REPAIRED && (bool) $this->settings->get('service.fee_waived_on_repair', true))) {
+            $sum = bcadd($sum, $fee, 4);
+        }
+        foreach ($job->trips()->get() as $trip) {
+            if ($trip->billable()) {
+                $sum = bcadd($sum, (string) $trip->fee, 4);
+            }
+        }
+
+        return bcadd($sum, '0', 4);
+    }
+
+    /** ⭐ কাউন্টারের জন্য ধরে রাখা বিল — একবারই; বাতিল হলে আবার বানানো যায় */
+    public function bill(JobCard $job, int $warehouseId): SalesInvoice
+    {
+        return DB::transaction(function () use ($job, $warehouseId): SalesInvoice {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+
+            if ($locked->status !== JobCard::READY) {
+                throw ValidationException::withMessages(['bill' => __('service::validation.bill_when_ready')]);
+            }
+
+            $existing = $locked->invoice;
+            if ($existing !== null && $existing->status !== DocumentStatus::CANCELLED) {
+                throw ValidationException::withMessages(['bill' => __('service::validation.already_billed', ['no' => $existing->document_no])]);
+            }
+
+            // ⭐ S5 — জমার পরে গ্রাহক খোলা হয়ে থাকলে এখন বাঁধা; না মিললে হাঁটা-গ্রাহক
+            app(CustomerMatch::class)->link($locked);
+
+            $lines = $this->linesFor($locked);
+            if ($lines === []) {
+                throw ValidationException::withMessages(['bill' => __('service::validation.nothing_to_bill')]);
+            }
+
+            $invoice = $this->pos->park([
+                'customer_id' => $locked->customer_id,
+                'warehouse_id' => $warehouseId,
+                'narration' => __('service::field.bill_narration', ['no' => $locked->document_no, 'device' => $locked->deviceName()]),
+            ], $lines);
+
+            $locked->forceFill(['sales_invoice_id' => $invoice->id, 'billed_at' => Carbon::now()])->save();
+
+            return $invoice;
+        });
+    }
+
+    /** ⭐ যন্ত্র হাতে — প্রস্তুত থেকে বিতরণ; টাকার কাজে বিল আগে কাউন্টারে নিশ্চিত হতে হবে */
+    public function deliver(JobCard $job, ?string $collectedBy, ?string $note): JobCard
+    {
+        return DB::transaction(function () use ($job, $collectedBy, $note): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+
+            if ($locked->status !== JobCard::READY) {
+                throw ValidationException::withMessages(['deliver' => __('service::validation.deliver_when_ready')]);
+            }
+
+            // ⛔ S6 — লোনার ফেরত না এলে নিজের যন্ত্র হাতে নয় (জামানতের সাধারণ নিয়ম)
+            if ($locked->openLoaner() !== null) {
+                throw ValidationException::withMessages(['deliver' => __('service::validation.return_loaner_first')]);
+            }
+
+            // ⛔ ওয়ারেন্টির কাজে যন্ত্রাংশ লাগলে আগে মজুদ থেকে ওয়ারেন্টি খরচে — নাহলে মাল তাকে থেকে যেত, খাতায় খরচ উঠত না
+            if ($this->partsOnUs($locked) && $locked->parts_issued_at === null && $this->warrantyParts($locked)->isNotEmpty()) {
+                throw ValidationException::withMessages(['deliver' => __('service::validation.issue_parts_first')]);
+            }
+
+            if ($this->needsBill($locked)) {
+                $invoice = $locked->invoice;
+                if ($invoice === null || ! in_array($invoice->status, DocumentStatus::POSTED, true)) {
+                    throw ValidationException::withMessages(['deliver' => __('service::validation.pay_first')]);
+                }
+            }
+
+            $now = Carbon::now();
+            $locked->forceFill([
+                'delivered_at' => $now,
+                'delivered_by' => Actor::userId(),
+                'collected_by' => $collectedBy === null ? null : mb_substr(trim($collectedBy), 0, 120),
+                'closed_at' => $now,
+                // ⭐ S5 — মেরামতের ওয়ারেন্টি: দামের তালিকার কাজের দিন (সবচেয়ে বেশিটা), নাহলে সেটিংসের দিন; কেবল মেরামত হলে
+                'repair_warranty_to' => $locked->outcome === JobCard::REPAIRED && ($days = $this->repairWarrantyDays($locked)) > 0
+                    ? $now->copy()->addDays($days)->toDateString() : null,
+            ]);
+            $this->workflow->enter($locked, JobCard::DELIVERED, $note);
+
+            // ⭐ S5 — ধন্যবাদ আর মতামতের লিংক (CSAT)
+            if ((bool) $this->settings->get('service.sms.feedback', true)) {
+                $this->workflow->text($locked, 'service::sms.thanks');
+            }
+
+            return $locked;
+        });
+    }
+
+    /**
+     * ⭐ S5 — ওয়ারেন্টির কাজের যন্ত্রাংশ: মজুদ থেকে বের, খরচ ওয়ারেন্টির খাতে (কারণ-কোডের হিসাব, [[StockAdjustmentService::issue()]])।
+     * ⓘ ব্র্যান্ডের কাছে টাকা চাওয়া আলাদা — দাবি ([[RmaDesk::claim()]])। ⛔ একবারই; টাকার কাজে নয় (সেখানে বিলে মাল বেরোয়)।
+     */
+    public function issueWarrantyParts(JobCard $job, int $warehouseId): JobCard
+    {
+        return DB::transaction(function () use ($job, $warehouseId): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if (! $this->partsOnUs($locked) || $locked->parts_issued_at !== null || $locked->status !== JobCard::READY) {
+                throw ValidationException::withMessages(['parts' => __('service::validation.parts_not_for_this_job')]);
+            }
+
+            $parts = $this->warrantyParts($locked);
+            if ($parts->isEmpty()) {
+                throw ValidationException::withMessages(['parts' => __('service::validation.no_parts_to_issue')]);
+            }
+
+            $code = trim((string) $this->settings->get('service.warranty_reason', ''));
+            $reason = $code === '' ? null : \App\Modules\MasterData\Models\ReasonCode::query()
+                ->inContext(\App\Modules\MasterData\Models\ReasonCode::STOCK_ISSUE)->where('code', $code)->first();
+            if ($reason === null) {
+                throw ValidationException::withMessages(['parts' => __('service::validation.warranty_reason_missing')]);
+            }
+
+            $warehouse = \App\Modules\Inventory\Models\Warehouse::query()->findOrFail($warehouseId);
+            $issuer = app(\App\Modules\Inventory\Services\StockAdjustmentService::class);
+            foreach ($parts as $line) {
+                $issuer->issue(
+                    product: $line->product,
+                    warehouse: $warehouse,
+                    qty: (string) $line->qty,
+                    reason: $reason,
+                    narration: __('service::field.warranty_parts_narration', ['no' => $locked->document_no, 'device' => $locked->deviceName()]),
+                );
+            }
+
+            $locked->forceFill(['parts_issued_at' => Carbon::now()])->save();
+
+            return $locked;
+        });
+    }
+
+    /** @return \Illuminate\Support\Collection<int, QuoteLine> মজুদের পণ্যে বাঁধা যন্ত্রাংশের সারি */
+    public function warrantyParts(JobCard $job): \Illuminate\Support\Collection
+    {
+        return $job->lines()->with('product')->where('kind', QuoteLine::PART)->whereNotNull('product_id')->get()
+            ->filter(fn (QuoteLine $l) => $l->product !== null && ! $l->product->isService())->values();
+    }
+
+    /**
+     * ⭐ S6 — চুক্তি কী ঢাকে: চালু চুক্তি জমার দিনে বৈধ হলে মজুরি (আর রোগনির্ণয়ের ফি), "যন্ত্রাংশসহ" হলে যন্ত্রাংশও।
+     *
+     * @return array{labour: bool, parts: bool}
+     */
+    public function covered(JobCard $job): array
+    {
+        $contract = $job->contract_id === null ? null : \App\Modules\Service\Models\Contract::query()
+            ->withoutGlobalScope('user-branch')->find($job->contract_id);
+        if ($contract === null || ! $contract->covers(($job->received_at ?? Carbon::now())->copy()->startOfDay())) {
+            return ['labour' => false, 'parts' => false];
+        }
+
+        return ['labour' => true, 'parts' => $contract->covers === \App\Modules\Service\Models\Contract::PARTS_AND_LABOUR];
+    }
+
+    /** ⓘ যন্ত্রাংশের দাম গ্রাহক দেন না — ওয়ারেন্টির কাজ, বা যন্ত্রাংশসহ চুক্তি; তখন মাল মজুদ থেকে খরচে যায় */
+    public function partsOnUs(JobCard $job): bool
+    {
+        return ! $job->isChargeable() || ($job->outcome === JobCard::REPAIRED && $this->covered($job)['parts']);
+    }
+
+    private function repairWarrantyDays(JobCard $job): int
+    {
+        $fromList = (int) \App\Modules\Service\Models\PriceItem::query()
+            ->whereIn('id', $job->lines()->whereNotNull('price_item_id')->pluck('price_item_id'))->max('warranty_days');
+
+        return $fromList > 0 ? $fromList : (int) $this->settings->get('service.repair_warranty_days', 30);
+    }
+
+    private function partProduct(QuoteLine $q): int
+    {
+        if ($q->product_id === null) {
+            throw ValidationException::withMessages(['bill' => __('service::validation.part_without_product', ['part' => $q->description])]);
+        }
+
+        return (int) $q->product_id;
+    }
+
+    /** ⓘ মজুরি / ডায়াগনসিস ফির সেবা পণ্য — সেটিংসে কোড দিয়ে বাছা; মজুদের পণ্য হলে চলবে না */
+    /** ⓘ কোড ফাঁকা হলে প্রথমবারেই নিজে খোলে ([[ServiceProducts]]) */
+    private function serviceProduct(string $key): Product
+    {
+        return app(ServiceProducts::class)->for($key);
+    }
+}

@@ -162,6 +162,16 @@ final class StockService
          */
         array $ownReservations = [],
     ): StockMovement {
+        /*
+         * ⛔ সেবা পণ্যের মাল নেই — তাই চলাচলও নেই (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)।
+         * ⓘ বিক্রয়ের পথগুলো সেবা লাইন আগেই বাদ দেয়; এই দরজা শেষ পাহারা, যাতে কোনো পথ ভুলে গেলেও খাতায় ভূতুড়ে মজুদ না বসে।
+         */
+        if ($product->isService()) {
+            throw ValidationException::withMessages([
+                'product_id' => __('inventory::message.service_has_no_stock', ['name' => $product->code]),
+            ]);
+        }
+
         $this->assertSomethingMoves(
             $floor, $reserved, $hold, $free, $freeReserved, $unplaced, $unplacedFree,
         );

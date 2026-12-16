@@ -208,6 +208,15 @@ final class MenuLook
             }
 
             [$kind, $icon] = $entry;
+
+            // ⭐ "সরাসরি" — দলের মাথা ছাড়া একা সারি, নিজের চিহ্নসহ (মালিক, ১৬ ডিসেম্বর ২০২৬: ড্যাশবোর্ড, ব্যক্তি গ্রাহক, সরবরাহকারীর ধরন)
+            if ($kind === 'direct') {
+                $out[] = ['kind' => null, 'name' => null, 'colour' => null, 'icon' => $icon, 'kind_icon' => null, 'starts' => false];
+                $previousKind = null;
+
+                continue;
+            }
+
             $starts = $kind !== $previousKind;
 
             if ($starts) {

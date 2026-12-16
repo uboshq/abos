@@ -387,6 +387,12 @@ final class StandardChart implements ProvisionsCompany
 
     public const TENANT_DEPOSITS = '2155';
 
+    /**
+     * ⭐ গিফট কার্ড ও স্টোর ক্রেডিটের দায় (মালিক, ১৮ ডিসেম্বর ২০২৬; IFRS 15 "contract liability") — কার্ড বেচা টাকা বা ক্রেতার
+     *   পাওনা এখানে জমে, আয় নয়; কার্ডে কেনার দিনই বিক্রি হয়। ⓘ কার্ড ধরে হিসাব [[GiftCard]]-এ, খাতে কেবল মোট।
+     */
+    public const GIFT_CARD_LIABILITY = '2151';
+
     public const RENT_INCOME = '4320';
 
     /*
@@ -1347,6 +1353,7 @@ final class StandardChart implements ProvisionsCompany
             ['2141', 'Rent Payable', 'প্রদেয় ভাড়া', $L, '2100', false, []],
             ['2155', 'Tenant Security Deposits', 'ভাড়াটের জামানত', $L, '2100', false, []],
             ['2150', 'Advance from Customers', 'গ্রাহকের অগ্রিম', $L, '2100', false, []],
+            ['2151', 'Gift Card & Store Credit Liability', 'গিফট কার্ড ও স্টোর ক্রেডিটের দায়', $L, '2100', false, []],
             // মাল এসেছে, বিল আসেনি — ধ্রুবকটার মন্তব্যে কারণ লেখা আছে
             ['2160', 'Goods Received Not Invoiced', 'প্রাপ্ত মাল, বিল আসেনি', $L, '2100', false, []],
 

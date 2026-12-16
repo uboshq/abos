@@ -353,6 +353,7 @@
                                 <a href="{{ $widget->href }}" data-kpi data-boxed class="hb-card hb-tile"
                                    style="--hb-tone: var({{ $tones[$loop->index % count($tones)] }})"
                                    @if ($widget->definition) title="{{ $widget->definition }}" @endif>
+                                    <span class="hb-ico" aria-hidden="true">@if ($widget->icon)<x-ui.icon :name="$widget->icon" :size="20" drawn />@else<x-ui.licon name="activity" :size="20" />@endif</span>
                                     <span data-kpi-label class="hb-lb">{{ $widget->label }}</span>
                                     <span data-kpi-value class="hb-v num">{{ $widget->value }}</span>
                                     @if ($widget->delta || $widget->hint)

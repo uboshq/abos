@@ -21,113 +21,141 @@ $soon = fn (string $page): array => [
  * একটা কাউন্টার ইঞ্জিন; প্রতিটা ব্যবসার চাহিদা "প্যাক" — ধরন আর তার ঘর সারিতে, কোম্পানি › শাখা › কাউন্টার স্তরে চালু।
  * ⓘ খাতা রাখে না: বিক্রি বিক্রয়ে, মাল মজুদে, টাকা হিসাবে — আজকের মতোই। এই ধাপ (১) কেবল প্যাক ইঞ্জিন; পর্দা আসবে নমুনায় মালিকের "ok"-এর পর।
  */
+$retail = [
+        'name' => [
+            'en' => 'Retail Management',
+            'bn' => 'রিটেইল ম্যানেজমেন্ট',
+        ],
+
+        /*
+         * ⭐ রিটেইল ম্যানেজমেন্টের ৮ মেনু — মালিক, ১২ ডিসেম্বর ২০২৬ (নমুনা ২ ok, E:\ABOS\মালিকের-ফাইল\রিটেইল-ম্যানেজমেন্ট-নমুনা-১২-ডিসেম্বর):
+         * "এত মডিউলে এত মেনু বাড়াবো না" — প্রতিটা মেনু এক পর্দা, ভিতরে ট্যাব। যে পাতা অন্য মডিউলে আছে তা অতিথি সারি (`from`),
+         * তাই অনুমতি আর সুইচ সেই মডিউলেরই — নতুন দরজা নয়। ⓘ নতুন পর্দা (ড্যাশবোর্ড, ক্রয় কাউন্টার, রিপোর্ট, সেটিং) তৈরি
+         * হওয়ার সাথে সাথে সারিটা "শীঘ্রই"/পুরনো পাতা থেকে সেখানে সরে।
+         */
+        /*
+         * ⭐ ভিতরের মেনু — মালিক, ১২ ডিসেম্বর ২০২৬ (ক্রয় কাউন্টারের নমুনা "ওকে"): পারচেজ, সাপ্লায়ার, পণ্য ও দাম চাপলে নিচে
+         * ভিতরের সারিগুলো খোলে; একা সারির ভাগ (ড্যাশবোর্ড, POS, কাস্টমার, রিপোর্ট, সেটিং) সরাসরি সারি
+         * ([[ModuleDefinition::editionNav()]])। ⓘ মাপ ও রং, দাম বদল — পর্দা তৈরি হলে এখানে আসবে।
+         */
+        /*
+         * ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬: গ্রাহক, সরবরাহকারী, ক্রয় (তালিকা/অর্ডার/ফেরত/পেমেন্ট), পণ্য ও গুদাম — নিজ নিজ মডিউলে।
+         *   রিটেইল ম্যানেজমেন্টে কেবল দোকানের কাজ: ড্যাশবোর্ড, বিক্রয় কাউন্টার, এক্সচেঞ্জ ও পুরাতন কেনা (এক পর্দা — শীঘ্রই),
+         *   ক্রয় কাউন্টার (দোকানের, সরাসরি ক্রয়ের সঙ্গে আলাদা), শিফট, পয়েন্ট, অফার, দাম বদল, লেবেল, রিপোর্ট, সেটিং।
+         */
+        'panel_sections' => ['dashboard', 'pos', 'selling', 'buying', 'store_stock', 'shift', 'loyalty', 'pricing', 'omnichannel', 'compliance', 'control', 'staff', 'devices', 'reports', 'settings'],
+        'menu' => [
+            'dashboard' => [['label' => 'pos::menu.dashboard', 'icon' => 'dashboard', 'route' => 'pos.dashboard', 'permission' => 'pos.view',
+                'section' => 'dashboard']],
+            'transactions' => [
+                // ⭐ "POS কাউন্টার খুলুন" — ভরাট বোতাম, নতুন ট্যাবে পুরো পর্দা (মালিক, ১৬ ডিসেম্বর ২০২৬: Odoo-র "Open Register"-এর মতো)
+                ['label' => 'pos::menu.open_counter', 'icon' => 'cash', 'route' => 'sales.pos.index', 'route_params' => ['counter' => 1], 'permission' => 'sales.pos',
+                    'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos', 'cta' => true],
+                // ⭐ "বদল ও পুরাতন কেনা" — কাউন্টারের ঠিক নিচে, দ্বিতীয় রঙের ভরাট বোতাম (মালিক, ১৬ ডিসেম্বর ২০২৬: "পজ কাউন্টারের মতোই জরুরি … কমলা না")
+                ['label' => 'pos::menu.exchange', 'icon' => 'swap', 'route' => 'sales.pos.index', 'route_params' => ['counter' => 1, 'mode' => 'swap'], 'permission' => 'sales.pos',
+                    'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos', 'cta' => true],
+                /*
+                 * ⭐ আন্তর্জাতিক রিটেইলের পূর্ণ মেনু (মালিক, ১৬ ডিসেম্বর ২০২৬: "আন্তর্জাতিক স্ট্যান্ডার্ড … যা যা লাগবে সব ঢোকাও") —
+                 *   Lightspeed/Shopify POS/Square/LS Retail-এর মিল। পর্দা না আসা পর্যন্ত `planned` ("শীঘ্রই", নিভে থাকে)।
+                 */
+                ['label' => 'pos::menu.receipts', 'icon' => 'receipt', 'route' => 'pos.receipts', 'permission' => 'pos.view', 'section' => 'selling'],
+                ['label' => 'pos::menu.returns', 'icon' => 'swap', 'route' => 'sales.return.index', 'permission' => 'sales.return.view', 'from' => 'sales', 'section' => 'selling'],
+                ['label' => 'pos::menu.held_bills', 'icon' => 'clock', 'route' => 'pos.held_bills', 'permission' => 'pos.view', 'section' => 'selling'],
+                ['label' => 'pos::menu.layaway', 'icon' => 'calendar', 'route' => 'pos.layaway', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
+                ['label' => 'pos::menu.preorders', 'icon' => 'book', 'route' => 'pos.preorders', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
+                ['label' => 'pos::menu.gift_cards', 'icon' => 'wallet', 'route' => 'pos.gift_cards', 'permission' => 'pos.view', 'section' => 'selling'],
+                ['label' => 'pos::menu.store_credit', 'icon' => 'wallet', 'route' => 'pos.store_credit', 'permission' => 'pos.view', 'section' => 'selling'],
+                ['label' => 'pos::menu.credit_sales', 'icon' => 'receipt', 'route' => 'customer.report.show', 'route_params' => ['slug' => 'ageing'], 'permission' => 'customer.report', 'from' => 'customer', 'section' => 'selling'],
+                ['label' => 'pos::menu.installments', 'icon' => 'calendar', 'route' => 'pos.installments', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
+                ['label' => 'pos::menu.e_receipts', 'icon' => 'share', 'route' => 'pos.e_receipts', 'permission' => 'pos.view', 'section' => 'selling'],
+                ['label' => 'pos::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index', 'permission' => 'inventory.serial.view', 'from' => 'inventory', 'section' => 'selling'],
+                ['label' => 'pos::menu.warranty', 'icon' => 'check', 'route' => 'pos.warranty', 'permission' => 'pos.view', 'section' => 'selling'],
+                // ⓘ দোকানের ক্রয় কাউন্টার ([[DirectPurchaseController::counter()]]) — ক্রয় মডিউলের সরাসরি ক্রয় থেকে আলাদা
+                // ⭐ "সরাসরি ক্রয়" — মেনু তালিকা খোলে, তালিকার "+ নতুন" দোকানের পুরনো কাউন্টার (pos.purchase) (মালিক, ১৬ ডিসেম্বর ২০২৬)
+                ['label' => 'purchase::menu.store_direct', 'icon' => 'purchase', 'route' => 'purchase.bill.index', 'route_params' => ['channel' => 'store_counter'],
+                    'permission' => 'purchase.bill.view', 'from' => 'purchase', 'section' => 'buying',
+                    'shown_when' => [\App\Core\Support\Edition::class, 'is', ['managio']]],
+                ['label' => 'pos::menu.shift', 'icon' => 'clock', 'route' => 'sales.shift.index', 'permission' => 'sales.pos',
+                    'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'shift'],
+                ['label' => 'pos::menu.cash_in_out', 'icon' => 'cash', 'route' => 'pos.cash_in_out', 'permission' => 'pos.view', 'section' => 'shift'],
+                ['label' => 'pos::menu.stock_count', 'icon' => 'list', 'route' => 'inventory.count.index', 'permission' => 'inventory.count.view', 'from' => 'inventory', 'section' => 'store_stock'],
+                ['label' => 'pos::menu.stock_transfer', 'icon' => 'swap', 'route' => 'inventory.transfer.index', 'permission' => 'inventory.transfer.view', 'from' => 'inventory', 'section' => 'store_stock'],
+                ['label' => 'pos::menu.reorder', 'icon' => 'inventory', 'route' => 'pos.reorder', 'permission' => 'pos.view', 'section' => 'store_stock'],
+            ],
+            'master' => [
+                // ⭐ পয়েন্ট খাতা (মালিক, ১৫ ডিসেম্বর ২০২৬, পয়েন্ট-মেম্বারশিপের নমুনা "ওকে")
+                ['label' => 'pos::menu.points', 'icon' => 'wallet', 'route' => 'promotion.loyalty.index',
+                    'permission' => 'promotion.loyalty', 'from' => 'promotion', 'section' => 'loyalty'],
+                ['label' => 'pos::menu.offers', 'icon' => 'star', 'route' => 'promotion.index',
+                    'permission' => 'promotion.view', 'from' => 'promotion', 'section' => 'loyalty'],
+                ['label' => 'pos::menu.coupons', 'icon' => 'star', 'route' => 'promotion.coupon.index', 'permission' => 'promotion.coupon', 'from' => 'promotion', 'section' => 'loyalty'],
+                ['label' => 'pos::menu.memberships', 'icon' => 'people', 'route' => 'pos.memberships', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
+                ['label' => 'pos::menu.gift_with_purchase', 'icon' => 'star', 'route' => 'promotion.gift.index', 'permission' => 'promotion.gift', 'from' => 'promotion', 'section' => 'loyalty'],
+                ['label' => 'pos::menu.stamp_cards', 'icon' => 'star', 'route' => 'pos.stamp_cards', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
+                ['label' => 'pos::menu.cashback', 'icon' => 'wallet', 'route' => 'pos.cashback', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
+                ['label' => 'pos::menu.referrals', 'icon' => 'people', 'route' => 'pos.referrals', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
+                ['label' => 'pos::menu.birthday_rewards', 'icon' => 'calendar', 'route' => 'pos.birthday_rewards', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
+                ['label' => 'pos::menu.bundles', 'icon' => 'inventory', 'route' => 'pos.bundles', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
+                ['label' => 'pos::menu.happy_hours', 'icon' => 'clock', 'route' => 'pos.happy_hours', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
+                ['label' => 'pos::menu.special_discounts', 'icon' => 'people', 'route' => 'pos.special_discounts', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
+                ['label' => 'pos::menu.feedback', 'icon' => 'star', 'route' => 'pos.feedback', 'permission' => 'pos.view', 'section' => 'loyalty'],
+                // ⭐ দাম বদল — মালিকের ok করা নমুনা (১২ ডিসেম্বর ২০২৬, [[PriceChangeController]])
+                ['label' => 'pos::menu.price_change', 'icon' => 'swap', 'route' => 'sales.price_change.create',
+                    'permission' => 'sales.price_change.create', 'from' => 'sales', 'section' => 'pricing'],
+                ['label' => 'pos::menu.labels', 'icon' => 'printer', 'route' => 'inventory.label.index',
+                    'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'pricing'],
+                ['label' => 'pos::menu.markdowns', 'icon' => 'swap', 'route' => 'pos.markdowns', 'permission' => 'pos.view', 'section' => 'pricing', 'planned' => true],
+                ['label' => 'pos::menu.click_collect', 'icon' => 'inventory', 'route' => 'commerce.order.pickup', 'permission' => 'commerce.view', 'from' => 'commerce', 'section' => 'omnichannel'],
+                ['label' => 'pos::menu.home_delivery', 'icon' => 'share', 'route' => 'commerce.order.delivery', 'permission' => 'commerce.view', 'from' => 'commerce', 'section' => 'omnichannel'],
+                ['label' => 'pos::menu.online_orders', 'icon' => 'list', 'route' => 'commerce.order.index', 'permission' => 'commerce.view', 'from' => 'commerce', 'section' => 'omnichannel'],
+                ['label' => 'pos::menu.endless_aisle', 'icon' => 'list', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage', 'from' => 'commerce', 'section' => 'omnichannel'],
+                ['label' => 'pos::menu.mushak_63', 'icon' => 'receipt', 'route' => 'pos.mushak_63', 'permission' => 'pos.view', 'section' => 'compliance'],
+                ['label' => 'pos::menu.efd_link', 'icon' => 'printer', 'route' => 'pos.efd_link', 'permission' => 'pos.view', 'section' => 'compliance', 'planned' => true],
+                ['label' => 'pos::menu.tax_free', 'icon' => 'receipt', 'route' => 'pos.tax_free', 'permission' => 'pos.view', 'section' => 'compliance', 'planned' => true],
+                ['label' => 'pos::menu.void_audit', 'icon' => 'list', 'route' => 'pos.void_audit', 'permission' => 'pos.settings.manage', 'section' => 'control'],
+                ['label' => 'pos::menu.manager_override', 'icon' => 'check', 'route' => 'pos.manager_override', 'permission' => 'pos.settings.manage', 'section' => 'control'],
+                ['label' => 'pos::menu.cash_variance', 'icon' => 'cash', 'route' => 'pos.cash_variance', 'permission' => 'pos.settings.manage', 'section' => 'control'],
+                ['label' => 'pos::menu.loss_prevention', 'icon' => 'list', 'route' => 'pos.loss_prevention', 'permission' => 'pos.settings.manage', 'section' => 'control'],
+                ['label' => 'pos::menu.cashiers', 'icon' => 'people', 'route' => 'pos.cashiers', 'permission' => 'pos.settings.manage', 'section' => 'staff'],
+                ['label' => 'pos::menu.commission', 'icon' => 'wallet', 'route' => 'sales.commission.index', 'permission' => 'sales.commission.view', 'from' => 'sales', 'section' => 'staff'],
+                ['label' => 'pos::menu.targets', 'icon' => 'star', 'route' => 'sales.target.index', 'permission' => 'sales.target.view', 'from' => 'sales', 'section' => 'staff'],
+                ['label' => 'pos::menu.registers', 'icon' => 'cash', 'route' => 'pos.registers', 'permission' => 'pos.view', 'section' => 'devices'],
+                ['label' => 'pos::menu.hardware', 'icon' => 'printer', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage', 'section' => 'devices'],
+                ['label' => 'pos::menu.customer_display', 'icon' => 'dashboard', 'route' => 'pos.display', 'permission' => 'pos.view', 'section' => 'devices'],
+            ],
+            'reports' => [
+                ['label' => 'pos::menu.reports', 'icon' => 'reports', 'route' => 'pos.reports', 'permission' => 'pos.view', 'section' => 'reports'],
+            ],
+            'settings' => [
+                // ⭐ ব্যবসার ধরন আর EMI প্ল্যান — "শীঘ্রই" থেকে আসল পাতা (মালিক, ১৭ ডিসেম্বর ২০২৬)
+                ['label' => 'pos::menu.kinds', 'icon' => 'list', 'route' => 'pos.kinds', 'permission' => 'pos.settings.manage', 'section' => 'settings'],
+                ['label' => 'pos::menu.emi_plans', 'icon' => 'wallet', 'route' => 'pos.emi_plans', 'permission' => 'pos.settings.manage', 'section' => 'settings'],
+                ['label' => 'pos::menu.settings', 'icon' => 'settings', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage',
+                    'section' => 'settings'],
+            ],
+        ],
+];
+
 return [
     'code' => 'pos',
 
+    // ⭐ সব জায়গায় "রিটেইল ম্যানেজমেন্ট" — ABOS, আদি, Managio (মালিক, ১৬ ডিসেম্বর ২০২৬)
     'name' => [
-        'en' => 'POS counter',
-        'bn' => 'POS কাউন্টার',
+        'en' => 'Retail Management',
+        'bn' => 'রিটেইল ম্যানেজমেন্ট',
     ],
 
     /*
      * ⭐ Managio-তে এই মডিউলই "রিটেইল ম্যানেজমেন্ট" — POS, পারচেজ, সাপ্লায়ার, কাস্টমার, রিপোর্ট এক পর্দায় (মালিক, ১২ ডিসেম্বর ২০২৬)।
      * ⓘ ABOS/আদিতে নাম "POS"-ই — ওখানে বাকিগুলো আলাদা মডিউল। কোড `pos` দুই জায়গাতেই এক ([[ModuleDefinition::editionName()]])।
      */
+    /*
+     * ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬: "রিটেল ম্যানেজমেন্টে ক্লিক করলে … পজ কাউন্টার খুলে যায়" — ABOS/আদির পুরনো মেনুতে ড্যাশবোর্ড
+     *   ছিল না, প্রথম সারি কাউন্টার। এখন দুই সংস্করণে একই পূর্ণ মেনু (প্রথমে ড্যাশবোর্ড); কেবল দোকানের "সরাসরি ক্রয়" Managio-তে।
+     */
     'editions' => [
-        'managio' => [
-            'name' => [
-                'en' => 'Retail Management',
-                'bn' => 'রিটেইল ম্যানেজমেন্ট',
-            ],
-
-            /*
-             * ⭐ রিটেইল ম্যানেজমেন্টের ৮ মেনু — মালিক, ১২ ডিসেম্বর ২০২৬ (নমুনা ২ ok, E:\ABOS\মালিকের-ফাইল\রিটেইল-ম্যানেজমেন্ট-নমুনা-১২-ডিসেম্বর):
-             * "এত মডিউলে এত মেনু বাড়াবো না" — প্রতিটা মেনু এক পর্দা, ভিতরে ট্যাব। যে পাতা অন্য মডিউলে আছে তা অতিথি সারি (`from`),
-             * তাই অনুমতি আর সুইচ সেই মডিউলেরই — নতুন দরজা নয়। ⓘ নতুন পর্দা (ড্যাশবোর্ড, ক্রয় কাউন্টার, রিপোর্ট, সেটিং) তৈরি
-             * হওয়ার সাথে সাথে সারিটা "শীঘ্রই"/পুরনো পাতা থেকে সেখানে সরে।
-             */
-            /*
-             * ⭐ ভিতরের মেনু — মালিক, ১২ ডিসেম্বর ২০২৬ (ক্রয় কাউন্টারের নমুনা "ওকে"): পারচেজ, সাপ্লায়ার, পণ্য ও দাম চাপলে নিচে
-             * ভিতরের সারিগুলো খোলে; একা সারির ভাগ (ড্যাশবোর্ড, POS, কাস্টমার, রিপোর্ট, সেটিং) সরাসরি সারি
-             * ([[ModuleDefinition::editionNav()]])। ⓘ মাপ ও রং, দাম বদল — পর্দা তৈরি হলে এখানে আসবে।
-             */
-            'panel_sections' => ['dashboard', 'pos', 'buying', 'suppliers', 'customers', 'products', 'reports', 'settings'],
-            'menu' => [
-                'dashboard' => [['label' => 'pos::menu.dashboard', 'icon' => 'dashboard', 'route' => 'pos.dashboard', 'permission' => 'pos.view',
-                    'section' => 'dashboard']],
-                'transactions' => [
-                    ['label' => 'pos::menu.pos', 'icon' => 'cash', 'route' => 'sales.pos.index', 'permission' => 'sales.pos',
-                        'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos'],
-                    // ⓘ আসল রিটেইল ক্রয় কাউন্টার (নমুনার পর্দা ২, [[DirectPurchaseController::counter()]]) — আগে সাধারণ সরাসরি ক্রয়ে যেত
-                    ['label' => 'pos::menu.purchase_counter', 'icon' => 'purchase', 'route' => 'pos.purchase',
-                        'permission' => 'pos.purchase', 'section' => 'buying'],
-                    ['label' => 'pos::menu.purchase_list', 'icon' => 'list', 'route' => 'purchase.bill.index',
-                        'permission' => 'purchase.bill.view', 'from' => 'purchase', 'section' => 'buying'],
-                    ['label' => 'pos::menu.purchase_orders', 'icon' => 'receipt', 'route' => 'purchase.order.index',
-                        'permission' => 'purchase.order.view', 'from' => 'purchase', 'section' => 'buying'],
-                    ['label' => 'pos::menu.purchase_returns', 'icon' => 'swap', 'route' => 'purchase.return.index',
-                        'permission' => 'purchase.return.view', 'from' => 'purchase', 'section' => 'buying'],
-                    ['label' => 'pos::menu.supplier_payments', 'icon' => 'outbox', 'route' => 'purchase.payment.index',
-                        'permission' => 'purchase.payment.view', 'from' => 'purchase', 'section' => 'suppliers'],
-                ],
-                'master' => [
-                    ['label' => 'pos::menu.suppliers', 'icon' => 'supplier', 'route' => 'supplier.index', 'permission' => 'supplier.view',
-                        'from' => 'supplier', 'section' => 'suppliers'],
-                    // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬, [[PartyKinds]]) — কোম্পানিতে চালু ধরনগুলোই
-                    ['label' => 'supplier::menu.kinds.VENDOR', 'icon' => 'supplier', 'route' => 'supplier.index', 'route_params' => ['kind' => 'VENDOR'],
-                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['VENDOR']]],
-                    ['label' => 'supplier::menu.kinds.GENERAL', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'GENERAL'],
-                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['GENERAL']]],
-                    ['label' => 'supplier::menu.kinds.INDIV', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'INDIV'],
-                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['INDIV']]],
-                    ['label' => 'supplier::menu.kinds.SERVICE', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'SERVICE'],
-                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['SERVICE']]],
-                    ['label' => 'supplier::menu.kinds.TRANSPORT', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'TRANSPORT'],
-                        'permission' => 'supplier.view', 'from' => 'supplier', 'section' => 'suppliers', 'shown_when' => [PartyKinds::class, 'isOn', ['TRANSPORT']]],
-                    ['label' => 'pos::menu.customers', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view',
-                        'from' => 'customer', 'section' => 'customers'],
-                    // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬, [[PartyKinds]]) — কোম্পানিতে চালু ধরনগুলোই
-                    ['label' => 'customer::menu.kinds.CONSUMER', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CONSUMER'],
-                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['CONSUMER']]],
-                    ['label' => 'customer::menu.kinds.CORP', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CORP'],
-                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['CORP']]],
-                    ['label' => 'customer::menu.kinds.WHOLEBUY', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'WHOLEBUY'],
-                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['WHOLEBUY']]],
-                    ['label' => 'customer::menu.kinds.RETAIL', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'RETAIL'],
-                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['RETAIL']]],
-                    ['label' => 'customer::menu.kinds.WHOLE', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'WHOLE'],
-                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['WHOLE']]],
-                    ['label' => 'customer::menu.kinds.DISTRIB', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'DISTRIB'],
-                        'permission' => 'customer.view', 'from' => 'customer', 'section' => 'customers', 'shown_when' => [PartyKinds::class, 'isOn', ['DISTRIB']]],
-                    // ⭐ পয়েন্ট খাতা — কার কত পয়েন্ট, হাতে যোগ/বিয়োগ (মালিক, ১৫ ডিসেম্বর ২০২৬, পয়েন্ট-মেম্বারশিপের নমুনা "ওকে")
-                    ['label' => 'pos::menu.points', 'icon' => 'wallet', 'route' => 'promotion.loyalty.index',
-                        'permission' => 'promotion.loyalty', 'from' => 'promotion', 'section' => 'customers'],
-                    ['label' => 'pos::menu.products', 'icon' => 'inventory', 'route' => 'inventory.product.index',
-                        'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'products'],
-                    ['label' => 'pos::menu.labels', 'icon' => 'printer', 'route' => 'inventory.label.index',
-                        'permission' => 'inventory.product.view', 'from' => 'inventory', 'section' => 'products'],
-                    // ⭐ গুদাম — নতুন গুদাম খোলা এখান থেকেই (মালিক, ১৫ ডিসেম্বর ২০২৬: "গোডাউন কোথায় খুলবে নতুন … Managio তে")
-                    ['label' => 'pos::menu.warehouses', 'icon' => 'building', 'route' => 'inventory.warehouse.index',
-                        'permission' => 'inventory.warehouse.view', 'from' => 'inventory', 'section' => 'products'],
-                    ['label' => 'pos::menu.offers', 'icon' => 'star', 'route' => 'promotion.index',
-                        'permission' => 'promotion.view', 'from' => 'promotion', 'section' => 'products'],
-                    // ⭐ দাম বদল — মালিকের ok করা নমুনা (১২ ডিসেম্বর ২০২৬, [[PriceChangeController]]); তোলার পর্দাই খোলে, তাই তোলার চাবি
-                    ['label' => 'pos::menu.price_change', 'icon' => 'swap', 'route' => 'sales.price_change.create',
-                        'permission' => 'sales.price_change.create', 'from' => 'sales', 'section' => 'products'],
-                ],
-                'reports' => [
-                    ['label' => 'pos::menu.supplier_dues', 'icon' => 'wallet', 'route' => 'supplier.report.show',
-                        'route_params' => ['slug' => 'payable-list'], 'permission' => 'supplier.report', 'from' => 'supplier', 'section' => 'suppliers'],
-                    ['label' => 'pos::menu.supplier_ageing', 'icon' => 'clock', 'route' => 'supplier.report.show',
-                        'route_params' => ['slug' => 'ageing'], 'permission' => 'supplier.report', 'from' => 'supplier', 'section' => 'suppliers'],
-                    ['label' => 'pos::menu.supplier_ledger', 'icon' => 'list', 'route' => 'accounts.report.show',
-                        'route_params' => ['slug' => 'supplier-ledger'], 'permission' => 'accounts.report', 'from' => 'accounts', 'section' => 'suppliers'],
-                    ['label' => 'pos::menu.reports', 'icon' => 'reports', 'route' => 'pos.reports', 'permission' => 'pos.view', 'section' => 'reports'],
-                ],
-                'settings' => [['label' => 'pos::menu.settings', 'icon' => 'settings', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage',
-                    'section' => 'settings']],
-            ],
-        ],
+        'managio' => $retail,
+        'abos' => $retail,
     ],
 
     'version' => '0.1.0',
@@ -136,7 +164,7 @@ return [
     'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer', 'purchase'],
 
     // ⓘ বিক্রয়ের ভাগে, রেস্টুরেন্টের (৬০) আগে — POS আর রেস্টুরেন্ট একই কাউন্টার ইঞ্জিন ভাগ করে
-    'nav' => ['section' => 'business', 'order' => 58],
+    'nav' => ['section' => 'business', 'order' => 30],
 
     // ⭐ সেটিং বদলের চাবি এল সেটিং-এর পর্দার সাথে (১২ ডিসেম্বর ২০২৬, [[RetailSettingsController]]) — ডিফল্টে কেবল মালিক
     'permissions' => [
@@ -160,7 +188,7 @@ return [
             ['label' => 'pos::menu.shift', 'icon' => 'clock', 'route' => 'sales.shift.index', 'permission' => 'sales.pos',
                 'from' => 'sales', 'setting' => 'sales.screen_pos'],
         ],
-        'settings' => [$soon('kinds'), ['label' => 'pos::menu.settings', 'icon' => 'settings', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage']],
+        'settings' => [['label' => 'pos::menu.kinds', 'icon' => 'list', 'route' => 'pos.kinds', 'permission' => 'pos.settings.manage'], ['label' => 'pos::menu.settings', 'icon' => 'settings', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage']],
     ],
 
     /*

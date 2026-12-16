@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'companies' => 'Companies',
+    'company_profile' => 'Company profile',
     'branches' => 'Branches',
     'users' => 'Users',
     'ownership' => 'Transfer ownership',

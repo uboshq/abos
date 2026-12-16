@@ -21,7 +21,7 @@ return [
 
     'version' => '1.0.0',
 
-    'nav' => ['section' => 'system', 'order' => 5,
+    'nav' => ['section' => 'system', 'order' => 90,
         // ⭐ বাঁয়ের মেনু ছয় ভাগে (মালিক, ১৬ ডিসেম্বর ২০২৬: "এতগুলো মেনু … ছোট করে কয়েকটা গ্রুপে ভাগ করা"); উপরের মেনুও একই ভাগে
         'panel_sections' => ['home', 'companies', 'money', 'support', 'control', 'reports', 'settings'],
         'lone_rows_plain' => true],

@@ -279,7 +279,7 @@
                     </div>
 
                     @foreach ($entry['items'] as $item)
-                        <a @if ($item['url']) href="{{ $item['url'] }}" @endif
+                        <a @if ($item['url']) href="{{ $item['url'] }}" @endif @if ($item['cta'] ?? false) target="_blank" rel="noopener" data-menu-cta @endif
                            @class([
                                'flex items-center px-3 py-1.5 text-sm',
                                'font-semibold text-(--color-brand-700)' => $item['active'],

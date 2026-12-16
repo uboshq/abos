@@ -12,6 +12,7 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\ProductUnit;
 use App\Modules\Inventory\Models\StockMovement;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -123,6 +124,15 @@ final class ProductService
 
         if (isset($data['barcode']) && $data['barcode'] !== $product->barcode) {
             $this->assertBarcodeIsFree($data['barcode'], $product->id);
+        }
+
+        /*
+         * ⛔ সেবা/মাল বদল — মজুদ বা বিক্রির লাইন হয়ে গেলে আর নয় (CO সিদ্ধান্ত ক, শর্ত ১, ১৬ ডিসেম্বর ২০২৬)।
+         * ⓘ ফর্মে লুকানো যথেষ্ট নয় — সার্ভারই থামায়। বদলালে পুরনো চলাচল আর খরচের স্তর অর্থহীন হয়ে যেত।
+         */
+        if (array_key_exists('is_service', $data) && $data['is_service'] !== null
+            && (bool) $data['is_service'] !== $product->isService()) {
+            $this->assertKindCanChange($product);
         }
 
         /*
@@ -349,6 +359,23 @@ final class ProductService
         if ($taken) {
             throw ValidationException::withMessages([
                 'barcode' => __('inventory::validation.barcode_taken', ['barcode' => $barcode]),
+            ]);
+        }
+    }
+
+    /** ⛔ সেবা ↔ মাল — কেবল যতক্ষণ পণ্যের কোনো চলাচল বা বিক্রির লাইন নেই। */
+    private function assertKindCanChange(Product $product): void
+    {
+        $moved = StockMovement::query()->withoutGlobalScopes()->where('product_id', $product->id)->exists();
+        $sold = false;
+
+        foreach (['sal_invoice_lines', 'sal_order_lines'] as $table) {
+            $sold = $sold || (Schema::hasTable($table) && DB::table($table)->where('product_id', $product->id)->exists());
+        }
+
+        if ($moved || $sold) {
+            throw ValidationException::withMessages([
+                'is_service' => __('inventory::message.service_kind_locked'),
             ]);
         }
     }

@@ -158,6 +158,21 @@ class PosController extends Controller implements HasMiddleware
             'bankTo' => $shift === null ? collect() : app(ShiftMovements::class)->accountsFor($shift, Account::BANK),
             'witnesses' => $shift === null ? collect() : app(ShiftMovements::class)->witnessesFor((int) $request->user()->id),
             /*
+             * ⭐ বদল ও পুরনো কেনার পর্দা (মালিক, ১৭ ডিসেম্বর ২০২৬: "বাই এবং এক্সচেঞ্জের নমুনা অনুযায়ী কাউন্টারগুলো করে ফেলো") —
+             *   নম্বর-রাখা নতুন মডেল, গ্রেড, মডেল×গ্রেডের দামের গাইড আর পুরনো কেনার নগদ সীমা।
+             * ⓘ পর্দা কেবল দেখায় কখন PIN লাগবে; আসল যাচাই সার্ভারেই ([[TradeInService::assertCanTakeIn()]], [[TradeInService::approverFor()]])।
+             */
+            'trade' => $shift === null ? null : [
+                'models' => Product::query()->where('track_serial', true)->whereNull('used_twin_of')->where('is_active', true)
+                    ->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn'])
+                    ->map(fn (Product $p) => ['id' => (string) $p->id, 'name' => $p->name().' · '.$p->code])->values(),
+                'grades' => \App\Modules\Inventory\Models\UsedGrade::query()->active()->orderBy('sort')->get()
+                    ->map(fn ($g) => ['id' => (string) $g->id, 'name' => $g->name()])->values(),
+                'guides' => \App\Modules\Sales\Models\TradeInGuide::query()->get(['model_product_id', 'grade_id', 'price'])
+                    ->mapWithKeys(fn ($g) => [$g->model_product_id.':'.$g->grade_id => (string) $g->price]),
+                'limit' => (string) ($this->settings->get('sales.buyback_cash_limit', 0) ?: '0'),
+            ],
+            /*
              * ⭐ F10 ছাপা / F12 আগের বিল — এই শিফট খোলার পরে এই ক্যাশিয়ারের শেষ পোস্ট হওয়া বিল।
              * ⓘ বিলে শিফটের ঘর নেই; শিফট এক জনের এক ড্রয়ারে, তাই "আমার, শিফট খোলার পরে, কাউন্টারের চাবিসহ" = এই শিফটের
              *   (শিফটের বিল-গোনা [[ShiftService::figures()]]-এর একই সংজ্ঞা — অফিসের বিল আসে না)।
@@ -185,7 +200,7 @@ class PosController extends Controller implements HasMiddleware
                 ->orderBy('name')->get(['id', 'name']),
             'menu' => $this->menu->forUser($request->user()),
             'products' => $this->catalogue($warehouse),
-            'customers' => Customer::query()->inViewedBranch()->active()->with(Customer::PLACE)->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn', 'phone', 'address_en', 'address_bn', 'location_id', 'branch_id']),
+            'customers' => Customer::query()->inViewedBranch()->active()->with(Customer::PLACE)->orderBy('name_en')->get(['id', 'code', 'name_en', 'name_bn', 'phone', 'address_en', 'address_bn', 'location_id', 'branch_id', 'credit_limit', 'temp_credit_limit', 'temp_credit_limit_until']),
             'warehouses' => Warehouse::query()->active()->orderBy('code')->get(),
             'warehouse' => $warehouse,
             'walkinId' => (int) $this->settings->get('sales.walkin_customer_id', 0),
@@ -209,6 +224,17 @@ class PosController extends Controller implements HasMiddleware
             'methods' => $methods = PaymentMethod::query()->active()->orderBy('code')->with('account')
                 ->get(['id', 'code', 'name_en', 'name_bn', 'needs_reference', 'account_id', 'kind']),
             'tenderMethods' => self::tenderButtons($methods),
+            // ⭐ কার্ডে কিস্তি (EMI) — কাউন্টারের বোতাম চালু (মালিক, ১৭ ডিসেম্বর ২০২৬: "শীঘ্রই লেখা যেগুলো, করে ফেলো");
+            //   খাতা আগেই তৈরি ([[CounterEmiService]]) — পর্দা কেবল প্ল্যান বেছে `emi_plan_id` পাঠায়
+            'emiPlans' => \App\Modules\MasterData\Models\EmiPlan::query()->active()->with('paymentMethod')->orderBy('payment_method_id')->orderBy('months')->get()
+                ->map(fn (\App\Modules\MasterData\Models\EmiPlan $plan) => [
+                    'id' => (int) $plan->id,
+                    'method_id' => (int) $plan->payment_method_id,
+                    'months' => (int) $plan->months,
+                    'rate' => (float) $plan->merchant_rate,
+                    'min' => (float) ($plan->min_amount ?? 0),
+                    'label' => __('sales::counter.emi_plan', ['bank' => $plan->paymentMethod?->name() ?? '', 'months' => $plan->months]),
+                ])->values(),
 
             /*
              * কাউন্টারে ঝুলে থাকা বিলগুলো — পুরনোটা আগে।
@@ -416,6 +442,10 @@ class PosController extends Controller implements HasMiddleware
             'piece_swaps.*.to.*' => ['string', 'max:80'],
             'piece_swaps.*.reason' => ['nullable', 'string', 'max:200'],
             // ⭐ বদল — ক্রেতার পুরনো ফোন (১২ ডিসেম্বর ২০২৬; বাকি নিয়ম [[TradeInService::assertCanTakeIn()]]-এ, বাংলা বার্তায়)
+            // ⭐ গিফট কার্ড / স্টোর ক্রেডিট — বিলের একটা অংশ ([[GiftCardService::redeem()]])
+            'gift_card' => ['nullable', 'array'],
+            'gift_card.code' => ['nullable', 'string', 'max:24'],
+            'gift_card.amount' => ['required_with:gift_card.code', 'nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
             'trade_in' => ['nullable', 'array'],
             'trade_in.product_id' => ['required_with:trade_in', 'integer'],
             'trade_in.imei' => ['required_with:trade_in', 'string', 'max:80'],
@@ -912,6 +942,24 @@ class PosController extends Controller implements HasMiddleware
             'payload' => $payload,
             'amount' => BanglaQr::amountOf($payload),
             'bill_no' => BanglaQr::billNoOf($payload),
+        ]);
+    }
+
+    /** ⭐ কাউন্টারে কার্ডের নম্বরে ব্যালান্স — কেবল পড়ে ([[GiftCardService]]) */
+    public function giftCard(Request $request): JsonResponse
+    {
+        $card = \App\Modules\Pos\Models\GiftCard::query()->where('code', trim((string) $request->query('code', '')))->first();
+
+        if ($card === null) {
+            return response()->json(['ok' => false, 'message' => __('pos::gift.not_found')]);
+        }
+
+        return response()->json([
+            'ok' => $card->status === \App\Modules\Pos\Models\GiftCard::ACTIVE && ! $card->isExpired(),
+            'balance' => (string) $card->balance,
+            'kind' => $card->kind,
+            'customer_id' => $card->customer_id,
+            'message' => $card->isExpired() ? __('pos::gift.expired_cant') : ($card->status !== \App\Modules\Pos\Models\GiftCard::ACTIVE ? __('pos::gift.spent') : ''),
         ]);
     }
 

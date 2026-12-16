@@ -89,4 +89,5 @@ return [
     'yes_draft' => 'হ্যাঁ, খসড়া রাখুন',
     'yes_take_goods' => 'হ্যাঁ, মাল বুঝে নিলাম',
     'many_apply' => 'কার্টে দিন',
+    'new_entry' => 'নতুন',
 ];

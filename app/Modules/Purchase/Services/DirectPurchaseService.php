@@ -167,6 +167,8 @@ final class DirectPurchaseService
 
         $result = DB::transaction(function () use ($data, $lines, $gifts, &$held) {
             $bill = $this->bills->create($data, $this->billLines($lines));
+            // ⭐ দুই কাউন্টার, দুই তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬) — দোকানের কাউন্টার না বললে সরাসরি মাল গ্রহণ
+            $bill->forceFill(['entry_channel' => ($data['entry_channel'] ?? null) === 'store_counter' ? 'store_counter' : 'direct'])->save();
 
             /*
              * ⭐ উপহারের **সারিগুলো** কাগজের সাথেই — ওরা নথি, ঘটনা নয়।

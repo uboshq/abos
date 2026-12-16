@@ -46,7 +46,7 @@ return [
      * কারণ ও নজির গ্রাহকের `module.php`-তে।
      */
     // ⭐ নিজের মেনু আবার (মালিক, ১৬ ডিসেম্বর ২০২৬) — ২০ নভেম্বরে ক্রয়ের ভিতরে বসেছিল (154ac21fa, কেবল মেনু); রুট, চাবি, ডাটা আগের মতো
-    'nav' => ['section' => 'business', 'order' => 20],
+    'nav' => ['section' => 'business', 'order' => 40],
 
     // দেনা হিসাবের খাতায় বসে, আর ধরন ও শর্ত মাস্টার ডাটা থেকে
     'depends_on' => ['accounts', 'master_data'],
@@ -58,13 +58,11 @@ return [
         ],
 
         'master' => [
-            ['label' => 'supplier::menu.suppliers', 'icon' => 'supplier', 'route' => 'supplier.index', 'permission' => 'supplier.view'],
+            // ⓘ ১৬ ডিসেম্বর ২০২৬ (মালিক): "প্রিন্সিপাল দুইবার" — সাধারণ তালিকার সারি বাদ, ধরনের সারিগুলোই সরাসরি মেনুতে (ঠিকানা আগের মতো খোলে)
 
             /* ⭐ সেবাদাতা — মালিকের নির্দেশ, ১৬ সেপ্টেম্বর ২০২৬: সরবরাহকারীর
                পাশে আলাদা একটা বোতাম, আর সরবরাহকারী বাদে বাকি সব ধরন ওখানে।
                ⓘ আইকন `handover` — মাল নয়, হাতবদল হওয়া সেবা। */
-            ['label' => 'supplier::menu.service_providers', 'icon' => 'handover',
-                'route' => 'supplier.service.index', 'permission' => 'supplier.view'],
             // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬) — প্রিন্সিপাল সরবরাহকারীর তালিকায়, বাকিরা সেবাদাতার তালিকায় (যেখানে ওরা আগে থেকেই
             //   থাকে); কোম্পানিতে বন্ধ ধরনের সারি নেই ([[PartyKinds]])
             ['label' => 'supplier::menu.kinds.VENDOR', 'icon' => 'supplier', 'route' => 'supplier.index', 'route_params' => ['kind' => 'VENDOR'],

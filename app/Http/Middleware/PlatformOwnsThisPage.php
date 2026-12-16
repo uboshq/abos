@@ -24,10 +24,21 @@ final class PlatformOwnsThisPage
         'system_admin.module.packages*',
     ];
 
+    /**
+     * ⭐ নিজের কোম্পানির প্রোফাইল — প্ল্যাটফর্ম চালু থাকলেও কোম্পানির নিজের মানুষ নিজের নাম, লোগো, ঠিকানা বদলান (মালিক, ১৭ ডিসেম্বর ২০২৬;
+     *   Zoho/Odoo-র "Organisation profile")। ⛔ কেবল নিজের কোম্পানি — [[CompanyController::mustBeYourCompany()]]; খোলা, চালু/বন্ধ, শাখা প্ল্যাটফর্মেই।
+     */
+    public const OWN_COMPANY_ROUTES = [
+        'system_admin.company.profile',
+        'system_admin.company.edit',
+        'system_admin.company.update',
+    ];
+
     public function handle(Request $request, Closure $next): Response
     {
         if (PlatformRole::enabled()
             && $request->routeIs(...self::ROUTES)
+            && ! $request->routeIs(...self::OWN_COMPANY_ROUTES)
             && PlatformRole::of($request->user()) === null) {
             abort(403, __('platform.moved_to_platform'));
         }

@@ -71,12 +71,12 @@
                      দেখলেন কোড আগের প্রতিষ্ঠানেরই রয়ে গেছে (২০ সেপ্টেম্বর
                      ২০২৬)। শর্তটা [[Company::canChangeCode()]]-এ, আর
                      যাচাইও ঐ একই উত্তরে। --}}
-                @if ($isNew || $company->canChangeCode())
+                @if ($isNew || ($company->canChangeCode() && ! (\App\Core\Platform\PlatformRole::enabled() && \App\Core\Platform\PlatformRole::of(auth()->user()) === null)))
                     <x-ui.field name="code" :label="__('master_data::field.code')"
                                 :value="old('code', $company->code)"
                                 :placeholder="$isNew ? __('core.create.code_auto') : null"
                                 :hint="$isNew ? __('core.create.code_auto_hint') : __('system_admin::message.code_still_free')" />
-                @elseif (auth()->user()?->roles->contains('name', \App\Core\Services\PermissionSyncer::SUPER_ADMIN_ROLE))
+                @elseif (auth()->user()?->roles->contains('name', \App\Core\Services\PermissionSyncer::SUPER_ADMIN_ROLE) && ! (\App\Core\Platform\PlatformRole::enabled() && \App\Core\Platform\PlatformRole::of(auth()->user()) === null))
                     {{-- ⭐ কাগজ বেরিয়ে গেছে, তবু সুপার অ্যাডমিন বদলাতে পারেন —
                          ২০ সেপ্টেম্বর ২০২৬। ⓘ নিশ্চিত করতে পুরনো কোডটা হুবহু
                          লিখতে হয়, বছর খোলার মতোই। --}}

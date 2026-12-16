@@ -21,7 +21,7 @@ return [
     'version' => '1.0.0',
 
     // ⓘ নিজের ঘর — বার্তার নিচে নয় (মালিক: "একদম আলাদা মডিউল")
-    'nav' => ['section' => 'system', 'order' => 16],
+    'nav' => ['section' => 'system', 'order' => 30],
 
     // ⓘ গ্রাহক/সরবরাহকারীর কার্ড ও ঘর, বিক্রয়-হিসাব-ক্রয়ের কাগজ সংযুক্ত, পয়েন্ট, পাসওয়ার্ড বার্তায়
     'depends_on' => ['customer', 'supplier', 'sales', 'accounts', 'purchase', 'promotion', 'messaging'],

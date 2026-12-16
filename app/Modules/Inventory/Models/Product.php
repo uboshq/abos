@@ -56,6 +56,10 @@ class Product extends Model implements Drillable, IsAMasterRecord
         // ⭐ কোন ক্যাটালগ-সংস্করণ থেকে এল (13 Dec 2026; [[CatalogCopy]])
         'catalog_version_id',
         'brand', 'category', 'brand_id', 'category_id', 'unit_id', 'tax_id',
+        // ⭐ সাব-ক্যাটাগরি আর প্রস্তুতকারক কোম্পানি (মালিক, ১৬ ডিসেম্বর ২০২৬) — ঐচ্ছিক
+        'sub_category_id', 'manufacturer_id',
+        // ⭐ HS কোড আর উৎপত্তির দেশ — আমদানি, শুল্ক, ভ্যাটের কাগজে (আন্তর্জাতিক মাস্টার ডাটা, ১৬ ডিসেম্বর ২০২৬)
+        'hs_code_id', 'origin_country_id',
 
         /*
          * ⭐ লট ধরা হবে কি না — ২৩ সেপ্টেম্বর ২০২৬।
@@ -86,6 +90,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
          * প্রতিটা বস্তার নম্বর বসাতে হত, আর গুদাম থেমে যেত।
          */
         'track_serial',
+        // ⭐ সেবা পণ্য — মজুদ, খরচের স্তর, সংরক্ষণ, গুদাম কিছুই নেই; আয় আর ভ্যাট স্বাভাবিক (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)
+        'is_service',
         // ⭐ নতুন মালের ওয়ারেন্টি, দিনে — কাউন্টারে মাস না লিখলে বিক্রির দিন থেকে এটাই (POS warranty/RMA, ১২ ডিসেম্বর ২০২৬)
         'warranty_days',
         'purchase_price', 'sale_price', 'pricing_anchor', 'pricing_pct', 'reorder_level',
@@ -103,6 +109,12 @@ class Product extends Model implements Drillable, IsAMasterRecord
         'max_level', 'reorder_qty', 'lead_days',
         'status', 'is_active', 'created_by',
     ];
+
+    /** ⭐ মজুদ নেই এমন পণ্য — মজুরি, ফি, সেবা ([[StockService::move()]] এমন পণ্যে মাল নাড়ে না)। */
+    public function isService(): bool
+    {
+        return (bool) $this->is_service;
+    }
 
     protected function casts(): array
     {
@@ -126,6 +138,7 @@ class Product extends Model implements Drillable, IsAMasterRecord
             'max_level' => 'decimal:4',
             'reorder_qty' => 'decimal:4',
             'is_active' => 'boolean',
+            'is_service' => 'boolean',
         ];
     }
 

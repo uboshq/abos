@@ -66,7 +66,7 @@ return [
      * ছুঁতে হয়নি।
      */
     // ⭐ নিজের মেনু আবার (মালিক, ১৬ ডিসেম্বর ২০২৬) — ২০ নভেম্বরে বিক্রয়ের ভিতরে বসেছিল (154ac21fa, কেবল মেনু); রুট, চাবি, ডাটা আগের মতো
-    'nav' => ['section' => 'business', 'order' => 45],
+    'nav' => ['section' => 'business', 'order' => 10],
 
     // গ্রাহকের পাওনা হিসাবের খাতায় বসে, তাই accounts আগে তৈরি হতে হবে।
     /*
@@ -97,14 +97,14 @@ return [
         ],
 
         'master' => [
-            ['label' => 'customer::menu.customers', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view'],
+            ['label' => 'customer::menu.dealer_list', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view'],
             // ⭐ কোন কর্মী কোন ডিলারের — চালুর আগে এই পর্দা (⛔১৬, ২ অক্টোবর ২০২৬)
             ['label' => 'customer::binding.menu', 'icon' => 'customer', 'route' => 'customer.binding.index', 'permission' => 'customer.binding.manage'],
             // ⭐ ফিল্ড ফোর্সের গাছ — কে কার নিচে, এলাকা আর ডিপো (মালিক, ১২ নভেম্বর ২০২৬)
             ['label' => 'customer::fieldforce.menu', 'icon' => 'customer', 'route' => 'customer.fieldforce.index', 'permission' => 'customer.binding.manage'],
             // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬) — একই তালিকা, ধরনের ছাঁকনি; কোম্পানিতে বন্ধ ধরনের সারি নেই ([[PartyKinds]]);
             //   ABOS রূপে B2C / B2B মাথার নিচে (menu-look)
-            ['label' => 'customer::menu.kinds.CONSUMER', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CONSUMER'],
+            ['label' => 'customer::menu.b2c_list', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CONSUMER'],
                 'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['CONSUMER']]],
             ['label' => 'customer::menu.kinds.CORP', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CORP'],
                 'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['CORP']]],

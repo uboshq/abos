@@ -68,7 +68,7 @@ return [
      * দলগুলোর তালিকা আর কেন এটা `depends_on`-এর থেকে আলাদা:
      * [[ModuleDefinition::NAV_SECTIONS]].
      */
-    'nav' => ['section' => 'business', 'order' => 40],
+    'nav' => ['section' => 'business', 'order' => 60],
 
     // একক, ভ্যাট ও কারণ-কোড মাস্টার ডাটা থেকে; মূল্যায়ন হিসাবের খাতায় যায়
     'depends_on' => ['master_data', 'accounts'],

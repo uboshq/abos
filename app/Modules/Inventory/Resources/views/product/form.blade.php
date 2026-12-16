@@ -98,6 +98,32 @@
                 @endif
                 </div>
 
+                {{-- ⭐ সাব-ক্যাটাগরি আর প্রস্তুতকারক কোম্পানি (মালিক, ১৬ ডিসেম্বর ২০২৬) — তালিকা মাস্টার ডাটায় --}}
+                @if (($subCategories ?? collect())->isNotEmpty())
+                    <x-ui.select name="sub_category_id" :label="__('inventory::field.sub_category')"
+                                 :options="$subCategories->mapWithKeys(fn ($c) => [$c->id => $c->name()])"
+                                 :selected="$product->sub_category_id"
+                                 placeholder="-" />
+                @endif
+                @if (($manufacturers ?? collect())->isNotEmpty())
+                    <x-ui.select name="manufacturer_id" :label="__('inventory::field.manufacturer')"
+                                 :options="$manufacturers->mapWithKeys(fn ($m) => [$m->id => $m->name()])"
+                                 :selected="$product->manufacturer_id"
+                                 placeholder="-" />
+                @endif
+                @if (($hsCodes ?? collect())->isNotEmpty())
+                    <x-ui.select name="hs_code_id" :label="__('inventory::field.hs_code')"
+                                 :options="$hsCodes->mapWithKeys(fn ($h) => [$h->id => $h->code.' — '.$h->name()])"
+                                 :selected="$product->hs_code_id"
+                                 placeholder="-" />
+                @endif
+                @if (($countries ?? collect())->isNotEmpty())
+                    <x-ui.select name="origin_country_id" :label="__('inventory::field.origin_country')"
+                                 :options="$countries->mapWithKeys(fn ($c) => [$c->id => $c->name()])"
+                                 :selected="$product->origin_country_id"
+                                 placeholder="-" />
+                @endif
+
                 <x-ui.select name="unit_id" :label="__('inventory::field.unit')"
                              :options="$units->mapWithKeys(fn ($u) => [$u->id => $u->name()])"
                              :selected="$product->unit_id"
@@ -276,6 +302,19 @@
                     {{ __('inventory::field.track_serial') }}
                     <span class="mt-0.5 block text-2xs text-(--color-ink-muted)">
                         {{ __('inventory::message.track_serial_hint') }}
+                    </span>
+                </span>
+            </label>
+
+            {{-- ⭐ সেবা পণ্য — মজুদ নেই (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)। ⛔ চলাচল বা বিক্রি হয়ে গেলে সার্ভার বদল আটকায়। --}}
+            <label class="mt-3 flex min-h-(--spacing-touch) items-start gap-2 text-sm">
+                <input type="hidden" name="is_service" value="0">
+                <input type="checkbox" name="is_service" value="1" class="mt-0.5 size-4"
+                       @checked(old('is_service', $product->is_service ?? false))>
+                <span>
+                    {{ __('inventory::field.is_service') }}
+                    <span class="mt-0.5 block text-2xs text-(--color-ink-muted)">
+                        {{ __('inventory::message.is_service_hint') }}
                     </span>
                 </span>
             </label>

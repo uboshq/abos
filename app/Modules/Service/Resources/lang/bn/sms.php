@@ -1,0 +1,13 @@
+<?php
+
+declare(strict_types=1);
+
+// ⓘ SMS ছোট রাখা — এক বাংলা SMS ৭০ অক্ষর; তিন ভাগের বেশি নয়। ⭐ S5: :link = লগইন ছাড়া অবস্থা দেখার পাতা
+return [
+    'received' => ':company: আপনার :device জমা নেওয়া হলো। জব নং :no। সম্ভাব্য ফেরত :date। অবস্থা: :link',
+    'quote' => ':company: জব :no — :device মেরামতে খরচ ৳:total। হ্যাঁ/না জানান: :link',
+    'ready' => ':company: জব :no — আপনার :device নিতে আসুন। স্লিপ বা জব নম্বর সাথে আনুন।',
+    'uncollected' => ':company: জব :no — আপনার :device :days দিন ধরে প্রস্তুত পড়ে আছে। দয়া করে নিয়ে যান। :link',
+    'thanks' => ':company: জব :no নেওয়ার জন্য ধন্যবাদ। সেবা কেমন লাগল জানান: :link',
+    'visit_due' => ':company: চুক্তি :no — আপনার যন্ত্রের নিয়মিত রক্ষণাবেক্ষণ :date তারিখে। সময় ঠিক করতে ফোন করুন।',
+];

@@ -58,7 +58,8 @@ final class ModuleDefinition
      * ১৩তম মডিউল যোগ করতে কোর ফাইল খুলতে হত — সেকশন ১৯.৭ ঠিক সেটাই
      * নিষেধ করে। প্রতিটা মডিউল নিজে বলে সে কোথায় বসবে; কোর শুধু সাজায়।
      */
-    public const NAV_SECTIONS = ['top', 'finance', 'business', 'people', 'system'];
+    // ⭐ আন্তর্জাতিক ধারা (মালিক, ১৬ ডিসেম্বর ২০২৬): বিক্রি → কেনা → মজুদ, তারপর হিসাব, কর্মী, সহায়ক কাজ
+    public const NAV_SECTIONS = ['top', 'business', 'finance', 'people', 'system'];
 
     private function __construct(
         public readonly string $code,

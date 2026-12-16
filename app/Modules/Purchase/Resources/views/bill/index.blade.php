@@ -127,7 +127,26 @@
 @endphp
 
 <x-layouts.app :menu="$menu" :process-band="$processBand ?? []">
-    <x-slot:title>{{ __('purchase::menu.bills') }}</x-slot:title>
+@php
+    /* ⭐ দুই কাউন্টারের নিজের তালিকা — নাম আর "+ নতুন" কাউন্টার ধরে (মালিক, ১৬ ডিসেম্বর ২০২৬) */
+    $channel = $channel ?? '';
+    $listTitle = match ($channel) {
+        'store_counter' => __('purchase::menu.store_direct'),
+        'direct' => __('purchase::menu.direct_receipt'),
+        default => __('purchase::menu.bills'),
+    };
+    $newHref = match ($channel) {
+        'store_counter' => \Illuminate\Support\Facades\Route::has('pos.purchase') ? route('pos.purchase') : null,
+        'direct' => route('purchase.direct.create'),
+        default => null,
+    };
+    $newAllowed = match ($channel) {
+        'store_counter' => auth()->user()?->can('pos.purchase') && auth()->user()?->can('purchase.bill.create'),
+        'direct' => auth()->user()?->can('purchase.bill.create'),
+        default => false,
+    };
+@endphp
+    <x-slot:title>{{ $listTitle }}</x-slot:title>
 
     @if (session('saved'))
         <div role="status"
@@ -140,13 +159,24 @@
     <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <form id="list-form" method="GET" class="contents">
-            <x-ui.toolbar :title="__('purchase::menu.bills')" :count="__('purchase::message.bill_note')"
+            @if ($channel !== '')
+                <input type="hidden" name="channel" value="{{ $channel }}">
+            @endif
+            <x-ui.toolbar :title="$listTitle" :count="__('purchase::message.bill_note')"
                 :columns="$columns" :search-placeholder="__('purchase::message.bill_search')"
                           :sort="$sortOptions" :facets="$facetPanel">
         {{-- ⭐ "নতুন বিল" নেই — মালিকের নির্দেশ, ১৯ সেপ্টেম্বর ২০২৬: বিল জন্মায়
              মাল গ্রহণে আর সরাসরি ক্রয়ে, আপনা থেকে। এই পাতা কেবল তালিকা; বিল
              খুলে সম্পাদনা করা যায়। ⓘ আদেশের পাতার "এই আদেশের বিল করুন" থাকল —
              যে ডিপো মাল গ্রহণের পর্দা বন্ধ রাখে, তার একমাত্র পথ ওটাই। --}}
+        {{-- ⭐ কাউন্টারের তালিকায় "+ নতুন" — আলাদা ট্যাবে কাউন্টার খোলে; তালিকায় N চাপলেও (মালিক, ১৬ ডিসেম্বর ২০২৬) --}}
+        @if ($newHref && $newAllowed)
+            <x-slot:actions>
+                <x-ui.button tone="primary" icon="plus" :href="$newHref" target="_blank" data-list-new aria-keyshortcuts="N">
+                    {{ __('purchase::action.new_entry') }}
+                </x-ui.button>
+            </x-slot:actions>
+        @endif
             </x-ui.toolbar>
         </form>
 

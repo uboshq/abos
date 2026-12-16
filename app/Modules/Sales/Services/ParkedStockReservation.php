@@ -124,7 +124,8 @@ final class ParkedStockReservation
             }
 
             foreach ($invoice->lines as $line) {
-                if ($line->product === null) {
+                // ⭐ সেবা লাইন (মজুরি, ফি) — আটকানোর মতো মাল নেই (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)
+                if ($line->product === null || $line->product->isService()) {
                     continue;
                 }
 
