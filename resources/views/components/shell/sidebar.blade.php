@@ -796,6 +796,10 @@
                             $loneSections = ($activeModule['lone_rows_plain'] ?? false)
                                 ? array_keys(array_filter($panelRows->countBy(fn ($row) => $row['section'] ?? 'other')->all(), fn ($n) => $n === 1))
                                 : [];
+                            // ⭐ যে ভাগের সব সারিই ভরাট বোতাম (cta) — মাথা বা ভাঁজ ছাড়া সরাসরি বোতাম (মালিক, ১৬ ডিসেম্বর ২০২৬: "POS কাউন্টার" আর
+                            //   "বদল ও পুরাতন কেনা" দুটো বোতাম সরাসরি, কোনো লুকানো দল নয়)
+                            $loneSections = array_values(array_unique([...$loneSections, ...$panelRows->groupBy(fn ($row) => $row['section'] ?? 'other')
+                                ->filter(fn ($rows) => $rows->every(fn ($row) => ($row['cta'] ?? false) === true))->keys()->all()]));
                             $foldSeen = [];
                             $foldNow = null;
                             foreach ($panelRows as $foldAt => $foldRow) {

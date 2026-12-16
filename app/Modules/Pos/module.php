@@ -49,10 +49,10 @@ $retail = [
                 'section' => 'dashboard']],
             'transactions' => [
                 // ⭐ "POS কাউন্টার খুলুন" — ভরাট বোতাম, নতুন ট্যাবে পুরো পর্দা (মালিক, ১৬ ডিসেম্বর ২০২৬: Odoo-র "Open Register"-এর মতো)
-                ['label' => 'pos::menu.open_counter', 'icon' => 'cash', 'route' => 'sales.pos.index', 'permission' => 'sales.pos',
+                ['label' => 'pos::menu.open_counter', 'icon' => 'cash', 'route' => 'sales.pos.index', 'route_params' => ['counter' => 1], 'permission' => 'sales.pos',
                     'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos', 'cta' => true],
                 // ⭐ "বদল ও পুরাতন কেনা" — কাউন্টারের ঠিক নিচে, দ্বিতীয় রঙের ভরাট বোতাম (মালিক, ১৬ ডিসেম্বর ২০২৬: "পজ কাউন্টারের মতোই জরুরি … কমলা না")
-                ['label' => 'pos::menu.exchange', 'icon' => 'swap', 'route' => 'sales.pos.index', 'route_params' => ['mode' => 'swap'], 'permission' => 'sales.pos',
+                ['label' => 'pos::menu.exchange', 'icon' => 'swap', 'route' => 'sales.pos.index', 'route_params' => ['counter' => 1, 'mode' => 'swap'], 'permission' => 'sales.pos',
                     'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos', 'cta' => true],
                 /*
                  * ⭐ আন্তর্জাতিক রিটেইলের পূর্ণ মেনু (মালিক, ১৬ ডিসেম্বর ২০২৬: "আন্তর্জাতিক স্ট্যান্ডার্ড … যা যা লাগবে সব ঢোকাও") —
