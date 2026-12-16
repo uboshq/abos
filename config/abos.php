@@ -142,6 +142,10 @@ return [
         'editions' => [
             'full' => null,
             'sales_intel' => ['sales_intel', 'approval', 'notification', 'messaging', 'backup'],
+            /* ⭐ শুধু ডিজিটাল কমার্স, আর কমার্স+CRM (মালিক, ১৬ ডিসেম্বর ২০২৬) — পণ্য, মজুদ, অর্ডার, গ্রাহকের পর্দা কমার্সের মেনুতে
+               অতিথি সারি হয়ে আসে, মূল মডিউল লাইসেন্সে নয় ([[RefuseSwitchedOffScreens]]-এর ধার দেওয়া দরজা)। */
+            'commerce' => ['commerce', 'approval', 'notification', 'messaging', 'mail', 'backup'],
+            'commerce_crm' => ['commerce', 'crm', 'approval', 'notification', 'messaging', 'mail', 'backup'],
         ],
     ],
 
