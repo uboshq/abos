@@ -30,7 +30,54 @@ return [
 
     'depends_on' => ['master_data', 'inventory', 'sales', 'customer'],
 
-    'menu' => [],
+    /*
+     * ⭐ D1 মেনু (নমুনায় মালিকের "ok", ১৬ ডিসেম্বর ২০২৬)। নিজের পর্দা: দোকান, অনলাইন পণ্য।
+     * ⓘ বাকি সারি ধার-নেওয়া (`from`) — রুট আর চাবি আসল মডিউলের; `opens` = সেই পাতার ভেতরের পাতা
+     *    (নতুন/বদল/দেখা), "শুধু কমার্স" সংস্করণে সারির সাথেই খোলে ([[ModuleDefinition]] যাচাই করে)।
+     * ⓘ অর্ডার আসবে D2-এ — কমার্সের নিজের অনলাইন অর্ডার, ABOS-এর বিক্রয় অর্ডারে রূপান্তর হয়ে।
+     */
+    'menu' => [
+        'master' => [
+            ['label' => 'commerce::menu.shops', 'icon' => 'building', 'route' => 'commerce.shop.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.online_products', 'icon' => 'list', 'route' => 'commerce.listing.index', 'permission' => 'commerce.view'],
+            ['from' => 'inventory', 'label' => 'commerce::menu.products', 'icon' => 'inventory', 'route' => 'inventory.product.index',
+                'permission' => 'inventory.product.view', 'opens' => ['inventory.product.*']],
+            ['from' => 'master_data', 'label' => 'commerce::menu.categories', 'icon' => 'list', 'route' => 'master_data.product_category.index',
+                'permission' => 'master_data.view', 'opens' => ['master_data.product_category.*']],
+            ['from' => 'master_data', 'label' => 'commerce::menu.brands', 'icon' => 'star', 'route' => 'master_data.brand.index',
+                'permission' => 'master_data.view', 'opens' => ['master_data.brand.*']],
+            ['from' => 'master_data', 'label' => 'commerce::menu.price_lists', 'icon' => 'receipt', 'route' => 'master_data.price_list.index',
+                'permission' => 'master_data.view', 'opens' => ['master_data.price_list.*']],
+            ['from' => 'inventory', 'label' => 'commerce::menu.stock', 'icon' => 'inventory', 'route' => 'inventory.stock.index',
+                'permission' => 'inventory.stock.view'],
+        ],
+        'transactions' => [
+            ['from' => 'customer', 'label' => 'commerce::menu.customers', 'icon' => 'customer', 'route' => 'customer.index',
+                'permission' => 'customer.view', 'opens' => ['customer.create', 'customer.store', 'customer.show', 'customer.edit', 'customer.update']],
+            ['from' => 'promotion', 'label' => 'commerce::menu.coupons', 'icon' => 'receipt', 'route' => 'promotion.coupon.index',
+                'permission' => 'promotion.coupon', 'opens' => ['promotion.coupon.*']],
+            ['from' => 'promotion', 'label' => 'commerce::menu.points', 'icon' => 'wallet', 'route' => 'promotion.loyalty.index',
+                'permission' => 'promotion.loyalty', 'opens' => ['promotion.loyalty.*']],
+        ],
+    ],
 
-    'permissions' => [],
+    'permissions' => [
+        'commerce.view',
+        // ⓘ দোকান খোলা/বন্ধ, ঠিকানা, গুদাম, দামের তালিকা
+        'commerce.shop.manage',
+        // ⓘ কোন পণ্য অনলাইনে, কবে থেকে কবে, পণ্যের পাতা (শিরোনাম, বিবরণ, ছবি)
+        'commerce.listing.manage',
+    ],
+
+    /*
+     * ⭐ "Commerce Manager" — একই নামের ভূমিকা প্রতিটা মডিউল নিজের চাবি দিয়ে গড়ে ([[RoleTemplateRegistry]] মেলায়):
+     *    এখানে কমার্সের, Inventory/MasterData/Customer/Promotion-এর module.php-তে তাদের নিজের।
+     */
+    'role_templates' => [
+        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage'],
+        'Commerce Staff' => ['commerce.view', 'commerce.listing.manage'],
+    ],
+
+    // ⓘ এই দুই ভূমিকা কমার্সের নিজের — কেবল যে কোম্পানিতে কমার্স লাইসেন্সে আর চালু, সেখানেই বসে ([[PermissionSyncer]])
+    'own_roles' => ['Commerce Manager', 'Commerce Staff'],
 ];

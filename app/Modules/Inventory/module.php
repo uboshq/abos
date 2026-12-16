@@ -509,6 +509,9 @@ return [
      * Manager: মজুদ ও রিপোর্ট দেখা।
      */
     'role_templates' => [
+        // ⭐ ডিজিটাল কমার্সের ভূমিকা — এই মডিউলের নিজের চাবি; ভূমিকার পর্দায় "কমার্স"-এর নিচে, পাশে এই মডিউলের নাম (১৬ ডিসেম্বর ২০২৬)
+        'Commerce Manager' => ['inventory.product.view', 'inventory.product.create', 'inventory.product.update', 'inventory.stock.view'],
+        'Commerce Staff' => ['inventory.product.view', 'inventory.stock.view'],
         'Accountant' => [
             // ⭐ মালিকের ভূমিকা-ভাগ, ২৭ সেপ্টেম্বর ২০২৬ (*"baki sob tumar poramorso motei koro"*)
             'inventory.cost.view',
