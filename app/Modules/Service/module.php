@@ -53,7 +53,8 @@ $menu = [
         ['label' => 'service::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index',
             'permission' => 'inventory.serial.view', 'from' => 'inventory'],
         ['label' => 'service::menu.technicians', 'icon' => 'people', 'route' => 'service.technician.index', 'permission' => 'service.job.view'],
-        $soon('price_list', 'service.price.index', 'wallet'),
+        // ⭐ S5 — সেবার দামের তালিকা
+        ['label' => 'service::menu.price_list', 'icon' => 'wallet', 'route' => 'service.price.index', 'permission' => 'service.job.view'],
         // ⓘ ধাপ S6 (পরে, মালিকের OK নিয়ে) — এন্টারপ্রাইজের জন্য
         $soon('contracts', 'service.contract.index', 'book'),
         $soon('field_service', 'service.field.index', 'globe'),
@@ -106,6 +107,9 @@ return [
         'service.job.rma',
         // ⭐ S4 — কাউন্টারের বিল বানানো আর যন্ত্র হাতে দেওয়া
         'service.job.bill',
+        // ⭐ S5 — দামের তালিকা বদলানো, রিপোর্ট দেখা
+        'service.price.manage',
+        'service.report.view',
     ],
 
     /*
@@ -114,7 +118,8 @@ return [
      */
     'role_templates' => [
         'Manager' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.update', 'service.job.passcode',
-            'service.job.assign', 'service.job.diagnose', 'service.job.consent', 'service.technician.manage', 'service.job.rma', 'service.job.bill'],
+            'service.job.assign', 'service.job.diagnose', 'service.job.consent', 'service.technician.manage', 'service.job.rma', 'service.job.bill',
+            'service.price.manage', 'service.report.view'],
         // ⓘ ডেস্ক কাজ ভাগ করে আর গ্রাহকের সম্মতি নেয়; প্রস্তাব লেখে টেকনিশিয়ান
         'Service Desk' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.assign', 'service.job.consent', 'service.job.rma', 'service.job.bill'],
         'Technician' => ['service.view', 'service.job.view', 'service.job.update', 'service.job.passcode', 'service.job.diagnose'],
@@ -149,6 +154,8 @@ return [
         ['key' => 'service.sms.feedback', 'label' => 'service::settings.sms_feedback', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.remind_days', 'label' => 'service::settings.remind_days', 'type' => 'string', 'default' => '30,60,90', 'group' => 'service'],
         ['key' => 'service.abandon_days', 'label' => 'service::settings.abandon_days', 'type' => 'integer', 'default' => 90, 'group' => 'service'],
+        // ⭐ S5 — মেরামতের ওয়ারেন্টি, দিনে (দামের তালিকার কাজে নিজের দিন থাকলে সেটাই)
+        ['key' => 'service.repair_warranty_days', 'label' => 'service::settings.repair_warranty_days', 'type' => 'integer', 'default' => 30, 'group' => 'service'],
         ['key' => 'service.fee_waived_on_repair', 'label' => 'service::settings.fee_waived_on_repair', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         /*
          * ⭐ SLA — প্রতি ধাপে সময়ের লক্ষ্য, ঘণ্টায় (পরিকল্পনার অংশ ৪); ব্র্যান্ডে পাঠানো ৩৩৬ (১৪ দিন)। ⓘ ডিফল্ট মোবাইল রিপেয়ারের সাধারণ মান (RepairDesk/

@@ -24,7 +24,7 @@ class QuoteLine extends Model
 
     public const KINDS = [self::PART, self::LABOUR];
 
-    protected $fillable = ['company_id', 'job_card_id', 'kind', 'product_id', 'description', 'qty', 'unit_price', 'amount', 'line_no'];
+    protected $fillable = ['company_id', 'job_card_id', 'kind', 'product_id', 'price_item_id', 'description', 'qty', 'unit_price', 'amount', 'line_no'];
 
     protected function casts(): array
     {

@@ -29,7 +29,8 @@
 
     @if ($job->status === JobCard::DELIVERED)
         <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('service::field.delivered_on') }} {{ $job->delivered_at?->format('d/m/Y H:i') }}
-            @if ($job->collected_by) · {{ __('service::field.collected_by') }}: {{ $job->collected_by }} @endif</p>
+            @if ($job->collected_by) · {{ __('service::field.collected_by') }}: {{ $job->collected_by }} @endif
+            @if ($job->repair_warranty_to) · {{ __('service::field.repair_warranty_to') }} {{ $job->repair_warranty_to->format('d/m/Y') }} @endif</p>
     @endif
 
     @can('bill', $job)

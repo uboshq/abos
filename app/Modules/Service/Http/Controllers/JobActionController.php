@@ -6,6 +6,7 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\PriceItem;
 use App\Modules\Service\Models\QuoteLine;
 use App\Modules\Service\Models\Technician;
 use App\Modules\Service\Services\JobWorkflow;
@@ -65,6 +66,10 @@ class JobActionController extends Controller implements HasMiddleware
             'lines.*.description' => ['nullable', 'string', 'max:200'],
             'lines.*.qty' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
             'lines.*.unit_price' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'lines.*.price_item_id' => ['nullable', 'integer', Rule::in(PriceItem::query()->pluck('id')->all())],
+            // ⭐ S5 — দামের তালিকা থেকে বাছা কাজ; প্রতিটা থেকে মজুরির সারি, আর যন্ত্রাংশ থাকলে তার সারি
+            'price_items' => ['nullable', 'array', 'max:20'],
+            'price_items.*' => ['integer'],
         ]);
 
         // ⓘ ফাঁকা সারি বাদ — পর্দায় কয়েকটা খালি সারি থাকে; বর্ণনা বা দাম থাকলে সারিটা পূর্ণ হতে হবে
@@ -78,6 +83,16 @@ class JobActionController extends Controller implements HasMiddleware
                 "lines.$i.qty" => ['required'], "lines.$i.unit_price" => ['required'],
             ]);
             $lines[] = $line;
+        }
+
+        $picked = PriceItem::query()->for($job)->with('part')->whereKey($data['price_items'] ?? [])->get();
+        foreach ($picked as $item) {
+            $lines[] = ['kind' => QuoteLine::LABOUR, 'description' => $item->name, 'qty' => '1',
+                'unit_price' => (string) $item->labour_price, 'price_item_id' => $item->id];
+            if ($item->part !== null) {
+                $lines[] = ['kind' => QuoteLine::PART, 'product_code' => $item->part->code, 'description' => $item->part->name(),
+                    'qty' => '1', 'unit_price' => (string) ($item->part->sale_price ?? '0'), 'price_item_id' => $item->id];
+            }
         }
 
         $this->workflow->quote($job, $data['diagnosis'], isset($data['diagnosis_fee']) ? (string) $data['diagnosis_fee'] : null, $lines);

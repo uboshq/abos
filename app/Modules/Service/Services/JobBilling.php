@@ -153,6 +153,9 @@ final class JobBilling
                 'delivered_by' => Actor::userId(),
                 'collected_by' => $collectedBy === null ? null : mb_substr(trim($collectedBy), 0, 120),
                 'closed_at' => $now,
+                // ⭐ S5 — মেরামতের ওয়ারেন্টি: দামের তালিকার কাজের দিন (সবচেয়ে বেশিটা), নাহলে সেটিংসের দিন; কেবল মেরামত হলে
+                'repair_warranty_to' => $locked->outcome === JobCard::REPAIRED && ($days = $this->repairWarrantyDays($locked)) > 0
+                    ? $now->copy()->addDays($days)->toDateString() : null,
             ]);
             $this->workflow->enter($locked, JobCard::DELIVERED, $note);
 
@@ -163,6 +166,14 @@ final class JobBilling
 
             return $locked;
         });
+    }
+
+    private function repairWarrantyDays(JobCard $job): int
+    {
+        $fromList = (int) \App\Modules\Service\Models\PriceItem::query()
+            ->whereIn('id', $job->lines()->whereNotNull('price_item_id')->pluck('price_item_id'))->max('warranty_days');
+
+        return $fromList > 0 ? $fromList : (int) $this->settings->get('service.repair_warranty_days', 30);
     }
 
     private function partProduct(QuoteLine $q): int

@@ -7,6 +7,7 @@ use App\Modules\Service\Http\Controllers\BoardController;
 use App\Modules\Service\Http\Controllers\JobActionController;
 use App\Modules\Service\Http\Controllers\JobBillingController;
 use App\Modules\Service\Http\Controllers\JobCardController;
+use App\Modules\Service\Http\Controllers\PriceItemController;
 use App\Modules\Service\Http\Controllers\RmaController;
 use App\Modules\Service\Http\Controllers\TechnicianController;
 use App\Modules\Service\Http\Controllers\TrackController;
@@ -51,6 +52,15 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::post('/abandoned/{job}', [AbandonedController::class, 'mark'])->whereNumber('job')->name('abandoned.mark');
 
     Route::get('/board', BoardController::class)->name('board');
+
+    // ⭐ S5 — সেবার দামের তালিকা
+    Route::prefix('prices')->name('price.')->group(function () {
+        Route::get('/', [PriceItemController::class, 'index'])->name('index');
+        Route::get('/create', [PriceItemController::class, 'create'])->name('create');
+        Route::post('/', [PriceItemController::class, 'store'])->name('store');
+        Route::get('/{item}/edit', [PriceItemController::class, 'edit'])->whereNumber('item')->name('edit');
+        Route::put('/{item}', [PriceItemController::class, 'update'])->whereNumber('item')->name('update');
+    });
 
     Route::prefix('technicians')->name('technician.')->group(function () {
         Route::get('/', [TechnicianController::class, 'index'])->name('index');

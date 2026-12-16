@@ -9,7 +9,7 @@
     $box = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4';
     $input = 'w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1.5 text-sm';
     $lines = $job->lines->map(fn ($l) => ['kind' => $l->kind, 'product_code' => $l->product?->code, 'description' => $l->description,
-        'qty' => rtrim(rtrim((string) $l->qty, '0'), '.'), 'unit_price' => (string) $l->unit_price])->all();
+        'qty' => rtrim(rtrim((string) $l->qty, '0'), '.'), 'unit_price' => (string) $l->unit_price, 'price_item_id' => $l->price_item_id])->all();
     $lines = array_pad(old('lines', $lines), max(count($lines) + 3, 5), ['kind' => 'part', 'product_code' => '', 'description' => '', 'qty' => '1', 'unit_price' => '']);
     $due = $job->slaDue();
 @endphp
@@ -129,6 +129,21 @@
                     <x-ui.field name="diagnosis_fee" type="number" numeric :label="__('service::field.diagnosis_fee')" :value="old('diagnosis_fee', $job->diagnosis_fee)" />
                 </div>
 
+                {{-- ⭐ S5 — দামের তালিকা থেকে: এই যন্ত্রে যা খাটে; বাছলে মজুরি আর যন্ত্রাংশের সারি নিজে বসে --}}
+                @if (($priceItems ?? collect())->isNotEmpty())
+                    <fieldset class="mt-3">
+                        <legend class="mb-1 text-sm font-medium">{{ __('service::field.from_price_list') }}</legend>
+                        <div class="grid gap-1 sm:grid-cols-2">
+                            @foreach ($priceItems as $item)
+                                <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
+                                    <input type="checkbox" name="price_items[]" value="{{ $item->id }}" class="size-4">
+                                    <span>{{ $item->label() }} · ৳{{ \App\Core\Support\Money::format((string) $item->labour_price) }}@if ($item->part) + {{ $item->part->code }}@endif</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                @endif
+
                 <div class="mt-3 overflow-x-auto">
                     <div class="grid min-w-[44rem] grid-cols-[8rem_10rem_1fr_5rem_7rem] gap-2 text-xs font-medium text-(--color-text-muted)">
                         <span>{{ __('service::field.line_kind') }}</span><span>{{ __('service::field.product_code') }}</span>
@@ -141,6 +156,7 @@
                                     <option value="{{ $kind }}" @selected(($line['kind'] ?? 'part') === $kind)>{{ __('service::field.line_kind_is.'.$kind) }}</option>
                                 @endforeach
                             </select>
+                            @if (! empty($line['price_item_id']))<input type="hidden" name="lines[{{ $i }}][price_item_id]" value="{{ $line['price_item_id'] }}">@endif
                             <input name="lines[{{ $i }}][product_code]" value="{{ $line['product_code'] ?? '' }}" aria-label="{{ __('service::field.product_code') }}" class="{{ $input }}">
                             <input name="lines[{{ $i }}][description]" value="{{ $line['description'] ?? '' }}" aria-label="{{ __('service::field.description') }}" class="{{ $input }}">
                             <input name="lines[{{ $i }}][qty]" value="{{ $line['qty'] ?? '1' }}" inputmode="decimal" aria-label="{{ __('service::field.qty') }}" class="{{ $input }} text-end">

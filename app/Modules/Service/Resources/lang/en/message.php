@@ -36,4 +36,6 @@ return [
     'track_thanks' => 'Thank you — we have your answer.',
     'abandoned_marked' => 'Job :no marked abandoned.',
     'no_abandoned' => 'No uncollected devices.',
+    'price_saved' => 'Price list saved.',
+    'no_prices' => 'The price list is empty.',
 ];

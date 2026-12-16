@@ -157,6 +157,7 @@ final class JobWorkflow
                 $total = bcadd($total, $amount, 4);
                 QuoteLine::query()->create([
                     'job_card_id' => $locked->id, 'kind' => $line['kind'], 'product_id' => $productId,
+                    'price_item_id' => isset($line['price_item_id']) ? (int) $line['price_item_id'] : null,
                     'description' => $line['description'], 'qty' => $line['qty'], 'unit_price' => $line['unit_price'],
                     'amount' => $amount, 'line_no' => $i + 1,
                 ]);
