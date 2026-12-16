@@ -1982,6 +1982,7 @@ return [
     ],
     /* ⭐ রঙিন মেনুর দলের নাম ([[MenuLook]]; মালিক, ৮ নভেম্বর ২০২৬) */
     'menu_kind' => [
+        'dealer' => 'Dealers',
         'b2c' => 'Individual customers (B2C)',
         'b2b' => 'Business customers (B2B)',
         'start' => 'Start',
