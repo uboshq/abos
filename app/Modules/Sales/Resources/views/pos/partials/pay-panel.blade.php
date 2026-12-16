@@ -76,6 +76,7 @@
                     @else
                         <div class="is-muted"><dt>{{ __('sales::field.rounding') }}</dt><dd>৳0</dd></div>
                     @endif
+                    <div class="is-trade" x-show="giftCredit > 0" x-cloak><dt>{{ __('pos::gift.row') }}</dt><dd x-text="'−৳' + money(giftCredit)"></dd></div>
                     {{-- ⭐ বদল — পুরনো ফোনের দাম বিল থেকে বাদ --}}
                     <div class="is-trade" x-show="mode === 'swap'" x-cloak><dt>{{ __('sales::counter.trade_row') }}</dt><dd x-text="(tradeCredit > 0 ? '−' : '') + '৳' + money(tradeCredit)"></dd></div>
                 </dl>
@@ -103,6 +104,25 @@
                         <small class="tabular-nums"><span>IMEI </span><span x-text="trade.imei"></span><span> · </span><span x-text="tradeGradeName"></span></small>
                     </div>
                     <button type="button" @click="openTrade()" x-text="tradeReady ? @js(__('sales::counter.trade_edit')) : @js(__('sales::counter.trade_add'))"></button>
+                </div>
+                {{-- ⭐ গিফট কার্ড / স্টোর ক্রেডিট — নম্বর → ব্যালান্স → এই বিলে কত (১৮ ডিসেম্বর ২০২৬) --}}
+                <div class="pos-giftcard">
+                    <button type="button" class="pos-giftcard-toggle" @click="giftOpen = !giftOpen" :aria-expanded="giftOpen ? 'true' : 'false'">
+                        <span>{{ __('pos::gift.tender') }}</span>
+                        <b class="tabular-nums" x-show="giftCredit > 0" x-cloak x-text="'−৳' + money(giftCredit)"></b>
+                    </button>
+                    <div class="pos-giftcard-body" x-show="giftOpen" x-cloak>
+                        <div class="pos-giftcard-row">
+                            <input type="text" x-model="giftCode" placeholder="{{ __('pos::gift.code_ph') }}" autocomplete="off" inputmode="numeric" aria-label="{{ __('pos::gift.code_ph') }}" @keydown.enter.prevent="checkGift()">
+                            <button type="button" @click="checkGift()">{{ __('pos::gift.check') }}</button>
+                        </div>
+                        <p class="pos-hint tabular-nums" x-show="giftBalance > 0" x-cloak><span>{{ __('pos::gift.balance') }}: </span><b x-text="'৳' + money(giftBalance)"></b></p>
+                        <p class="pos-alert" role="status" x-show="giftMsg !== ''" x-cloak x-text="giftMsg"></p>
+                        <label class="pos-giftcard-row" x-show="giftBalance > 0" x-cloak><span>{{ __('pos::gift.use') }}</span>
+                            <input type="number" min="0" step="0.01" x-model="giftAmount" inputmode="decimal" class="tabular-nums">
+                            <button type="button" @click="clearGift()">{{ __('pos::gift.remove') }}</button>
+                        </label>
+                    </div>
                 </div>
                 <p class="pos-alert" role="status" x-show="tradeOver" x-cloak>{{ __('sales::counter.trade_over') }}</p>
                 <div class="pos-grand tabular-nums"><span>{{ __('sales::counter.grand_due') }}</span><b x-text="'৳' + money(total)"></b></div>

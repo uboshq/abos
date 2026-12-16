@@ -96,6 +96,90 @@ final class GiftCardService
         });
     }
 
+    /**
+     * ⭐ কাউন্টারে কার্ডে কেনা — যাচাই কেবল পড়ে, বিলের খসড়া বসার আগে (কিছু লেখে না)।
+     * ⛔ মেয়াদ শেষ, বন্ধ, ব্যালান্সের বেশি, বা স্টোর ক্রেডিট অন্য ক্রেতার — চলে না।
+     */
+    public function assertCanRedeem(string $code, string $amount, ?Customer $customer): void
+    {
+        $this->usable($this->find($code), $this->amountFor('gift_card.amount', $amount), $customer);
+    }
+
+    /**
+     * ⭐ বিল পাকা হওয়ার লেনদেনের ভেতরে — কার্ডে তালা, ব্যালান্স কমানো, নড়াচড়া, আর খাতা:
+     *   ডেবিট ২১৫১ দায় / ক্রেডিট ক্রেতার পাওনা (বিলের একটা অংশ শোধ; বদলের টাকার একই পথ)।
+     */
+    public function redeem(string $code, string $amount, Customer $customer, \App\Modules\Sales\Models\SalesInvoice $invoice): GiftCard
+    {
+        $amount = $this->amountFor('gift_card.amount', $amount);
+        $card = GiftCard::query()->whereKey($this->find($code)->id)->lockForUpdate()->firstOrFail();
+        $this->usable($card, $amount, $customer);
+
+        $voucher = $this->vouchers->post($this->vouchers->create([
+            'type' => Voucher::JOURNAL,
+            'trx_date' => $invoice->trx_date?->toDateString() ?? now()->toDateString(),
+            'branch_id' => $invoice->branch_id,
+            'party_type' => 'customer',
+            'party_id' => $customer->id,
+            'narration' => __('pos::gift.narration_redeem', ['code' => $card->code, 'bill' => $invoice->document_no]),
+            'origin' => Voucher::ORIGIN_COUNTER,
+        ], $this->vouchers->twoLineEntry(
+            type: Voucher::JOURNAL,
+            fromAccountId: (int) StandardChart::accountFor(StandardChart::RECEIVABLE)->id,
+            toAccountId: (int) StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY)->id,
+            amount: $amount,
+        )));
+
+        $card->balance = bcsub((string) $card->balance, $amount, 4);
+        if (bccomp((string) $card->balance, '0', 4) === 0) {
+            $card->status = GiftCard::USED;
+        }
+        $card->save();
+
+        $this->move($card, GiftCardMove::REDEEM, $amount, (int) $voucher->id, (int) $invoice->id, null);
+        $card->auditAction('gift_card_spent', __('pos::gift.audit', ['code' => $card->code, 'amount' => $amount]));
+
+        return $card;
+    }
+
+    private function find(string $code): GiftCard
+    {
+        $card = GiftCard::query()->where('code', trim($code))->first();
+        if ($card === null) {
+            throw ValidationException::withMessages(['gift_card.code' => __('pos::gift.not_found')]);
+        }
+
+        return $card;
+    }
+
+    private function usable(GiftCard $card, string $amount, ?Customer $customer): void
+    {
+        $fail = fn (string $key, array $r = []) => throw ValidationException::withMessages(['gift_card.code' => __('pos::gift.'.$key, $r)]);
+
+        if ($card->status !== GiftCard::ACTIVE) {
+            $fail('spent');
+        }
+        if ($card->isExpired()) {
+            $fail('expired_cant');
+        }
+        if ($card->kind === GiftCard::CREDIT && (int) $card->customer_id !== (int) $customer?->id) {
+            $fail('not_theirs');
+        }
+        if (bccomp($amount, (string) $card->balance, 4) > 0) {
+            $fail('over_balance', ['balance' => \App\Core\Support\Money::format((string) $card->balance, 2)]);
+        }
+    }
+
+    private function amountFor(string $field, string $amount): string
+    {
+        $amount = trim($amount);
+        if (preg_match('/^\d{1,12}(\.\d{1,2})?$/', $amount) !== 1 || bccomp($amount, '0', 4) <= 0) {
+            throw ValidationException::withMessages([$field => __('pos::gift.amount_bad')]);
+        }
+
+        return bcadd($amount, '0', 4);
+    }
+
     private function open(string $kind, string $amount, ?Customer $customer, ?string $expiresOn, ?string $note): GiftCard
     {
         return GiftCard::query()->create([
