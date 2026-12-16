@@ -101,6 +101,7 @@ return [
         'restaurant.recipe' => 'রেসিপি',
         'service' => 'পুরো সার্ভিস ম্যানেজমেন্ট মডিউল',
         'service.job' => 'জব কার্ড',
+        'service.technician' => 'টেকনিশিয়ান',
 
         'sales' => 'পুরো বিক্রয় মডিউল',
         'sales.challan' => 'ডেলিভারি চালান',

@@ -8,4 +8,12 @@ return [
     'sms_on_intake' => 'SMS the customer on check-in',
     'slip_paper' => 'Job slip paper',
     'tag_paper' => 'Device tag size',
+    'sms_on_progress' => 'SMS the customer the quote and the ready notice',
+    'sla_received' => 'SLA: check-in to technician (hours)',
+    'sla_diagnosing' => 'SLA: diagnosis (hours)',
+    'sla_awaiting_consent' => 'SLA: customer approval (hours)',
+    'sla_awaiting_parts' => 'SLA: waiting for parts (hours)',
+    'sla_in_repair' => 'SLA: repair (hours)',
+    'sla_qc' => 'SLA: quality check (hours)',
+    'sla_ready' => 'SLA: ready to collection (hours)',
 ];

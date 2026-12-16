@@ -1,0 +1,290 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Services;
+
+use App\Core\Services\PartyMessages;
+use App\Core\Services\SettingsService;
+use App\Core\Services\SmsOutboxService;
+use App\Core\Support\Actor;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\Money;
+use App\Models\Company;
+use App\Models\SmsOutbox;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\JobEvent;
+use App\Modules\Service\Models\QuoteLine;
+use App\Modules\Service\Models\Technician;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * ⭐ জব কার্ডের কাজের ধারা — সার্ভিস ম্যানেজমেন্ট S3 (পরিকল্পনার অংশ ৩, ৪, ৫)।
+ *
+ *     জমা → রোগনির্ণয় → (প্রস্তাব) সম্মতির অপেক্ষা → যন্ত্রাংশের অপেক্ষা → মেরামত চলছে → মান যাচাই → প্রস্তুত
+ *
+ * ⛔ ধাপের নিয়ম এক জায়গায় ([[self::NEXT]]) — পর্দা কেবল জিজ্ঞেস করে "এখান থেকে কোথায় যাওয়া যায়"।
+ * ⛔ টাকার কাজে (`isChargeable`) মেরামত শুরু হয় না এখনকার প্রস্তাবে গ্রাহকের "হ্যাঁ" ছাড়া; খরচ বাড়লে আবার সম্মতি
+ *   (RepairShopr/ServiceM8-এর "re-approval")। ওয়ারেন্টির কাজে গ্রাহক টাকা দেন না, তাই সম্মতির ধাপ লাগে না।
+ * ⓘ প্রতিটা ধাপ বদল [[JobEvent]]-এ — আগের ধাপে কত মিনিট, কে, কোন টেকনিশিয়ান; SLA ঘড়ি নতুন ধাপে আবার শুরু।
+ * ⛔ "প্রস্তুত" থেকে হস্তান্তর এখানে নেই — বিল আর টাকা S4-এ বিক্রয় আর কাউন্টার দিয়ে।
+ */
+final class JobWorkflow
+{
+    /** ⓘ কোন ধাপ থেকে কোথায় — সম্মতির ধাপে যাওয়া কেবল প্রস্তাব দিয়ে, সম্মতি থেকে বেরোনো কেবল গ্রাহকের উত্তরে */
+    public const NEXT = [
+        JobCard::RECEIVED => [JobCard::DIAGNOSING, JobCard::CANCELLED],
+        JobCard::DIAGNOSING => [JobCard::AWAITING_PARTS, JobCard::IN_REPAIR, JobCard::READY, JobCard::CANCELLED],
+        JobCard::AWAITING_CONSENT => [JobCard::CANCELLED],
+        JobCard::AWAITING_PARTS => [JobCard::IN_REPAIR],
+        JobCard::IN_REPAIR => [JobCard::AWAITING_PARTS, JobCard::QC, JobCard::READY],
+        JobCard::QC => [JobCard::READY, JobCard::IN_REPAIR],
+        JobCard::READY => [],
+    ];
+
+    public function __construct(
+        private readonly SettingsService $settings,
+        private readonly SmsOutboxService $sms,
+    ) {}
+
+    /** @return list<string> এই কার্ড এখন যেখানে যেতে পারে */
+    public function nextFor(JobCard $job): array
+    {
+        $next = self::NEXT[$job->status] ?? [];
+
+        // ⛔ টাকার কাজে সম্মতি ছাড়া মেরামত বা যন্ত্রাংশের দিকে নয়
+        if ($job->isChargeable() && ! $job->consented()) {
+            $next = array_values(array_diff($next, [JobCard::IN_REPAIR, JobCard::AWAITING_PARTS]));
+        }
+
+        return array_values($next);
+    }
+
+    public function move(JobCard $job, string $to, ?string $note = null, ?string $outcome = null): JobCard
+    {
+        return DB::transaction(function () use ($job, $to, $note, $outcome): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+
+            if (! in_array($to, $this->nextFor($locked), true)) {
+                throw ValidationException::withMessages(['to' => __('service::validation.move_not_allowed', [
+                    'from' => __('service::field.state_is.'.$locked->status), 'to' => __('service::field.state_is.'.$to),
+                ])]);
+            }
+
+            if ($to === JobCard::READY) {
+                $outcome ??= JobCard::REPAIRED;
+                if (! in_array($outcome, JobCard::OUTCOMES, true)) {
+                    throw ValidationException::withMessages(['outcome' => __('service::validation.outcome_needed')]);
+                }
+                $locked->outcome = $outcome;
+            }
+
+            if ($to === JobCard::CANCELLED && trim((string) $note) === '') {
+                throw ValidationException::withMessages(['note' => __('service::validation.reason_needed')]);
+            }
+
+            $this->stopClock($locked);
+            $this->record($locked, $to, $note);
+            $locked->hold_reason = null;
+            if ($to === JobCard::CANCELLED) {
+                $locked->closed_at = Carbon::now();
+            }
+            $locked->save();
+
+            if ($to === JobCard::READY) {
+                $this->text($locked, 'service::sms.ready');
+            }
+
+            return $locked;
+        });
+    }
+
+    /** ⓘ টেকনিশিয়ান দেওয়া — জমা ধাপে থাকলে কাজটা রোগনির্ণয়ে যায় (কারও হাতে গেলেই কাজ শুরু) */
+    public function assign(JobCard $job, Technician $technician): JobCard
+    {
+        if (! $technician->is_active) {
+            throw ValidationException::withMessages(['technician_id' => __('service::validation.technician_inactive')]);
+        }
+
+        return DB::transaction(function () use ($job, $technician): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if (! $locked->isOpen()) {
+                throw ValidationException::withMessages(['technician_id' => __('service::validation.job_closed')]);
+            }
+            $this->stopClock($locked);
+            $locked->technician_id = $technician->id;
+            if ($locked->status === JobCard::RECEIVED) {
+                $this->record($locked, JobCard::DIAGNOSING, __('service::message.assigned', ['name' => $technician->name()]));
+            }
+            $locked->save();
+
+            return $locked;
+        });
+    }
+
+    /**
+     * ⭐ রোগনির্ণয় আর খরচের প্রস্তাব। ⓘ টাকার কাজে কার্ড "সম্মতির অপেক্ষা"-য় যায়, আর গ্রাহককে SMS-এ মোট খরচ;
+     *   ⓘ আগে সম্মতি থাকলেও মোট বাড়লে আবার সম্মতি লাগে (সংস্করণ বাড়ে)। ওয়ারেন্টির কাজে কেবল লেখা থাকে।
+     *
+     * @param  list<array{kind: string, product_code?: ?string, description: string, qty: string|float, unit_price: string|float}>  $lines
+     */
+    public function quote(JobCard $job, string $diagnosis, ?string $fee, array $lines): JobCard
+    {
+        return DB::transaction(function () use ($job, $diagnosis, $fee, $lines): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if (! in_array($locked->status, [JobCard::DIAGNOSING, JobCard::AWAITING_CONSENT, JobCard::AWAITING_PARTS, JobCard::IN_REPAIR], true)) {
+                throw ValidationException::withMessages(['diagnosis' => __('service::validation.quote_wrong_stage')]);
+            }
+
+            $locked->lines()->delete();
+            $total = '0';
+            foreach (array_values($lines) as $i => $line) {
+                $productId = null;
+                $code = trim((string) ($line['product_code'] ?? ''));
+                if ($line['kind'] === QuoteLine::PART && $code !== '') {
+                    $productId = Product::query()->where('code', $code)->orWhere('barcode', $code)->value('id');
+                    if ($productId === null) {
+                        throw ValidationException::withMessages(["lines.$i.product_code" => __('service::validation.part_unknown', ['code' => $code])]);
+                    }
+                }
+                $amount = Money::round(bcmul((string) $line['qty'], (string) $line['unit_price'], 6));
+                $total = bcadd($total, $amount, 4);
+                QuoteLine::query()->create([
+                    'job_card_id' => $locked->id, 'kind' => $line['kind'], 'product_id' => $productId,
+                    'description' => $line['description'], 'qty' => $line['qty'], 'unit_price' => $line['unit_price'],
+                    'amount' => $amount, 'line_no' => $i + 1,
+                ]);
+            }
+            $total = bcadd($total, (string) ($fee ?? '0'), 4);
+
+            $before = $locked->quote_total;
+            $locked->diagnosis = $diagnosis;
+            $locked->diagnosis_fee = $fee;
+            $locked->quote_total = $total;
+
+            $needsConsent = $locked->isChargeable()
+                && ($locked->quote_version === 0 || $before === null || bccomp($total, (string) $before, 4) > 0 || ! $locked->consented());
+            if ($needsConsent) {
+                $locked->quote_version = $locked->quote_version + 1;
+                $locked->consent_state = 'pending';
+                $this->stopClock($locked);
+                if ($locked->status !== JobCard::AWAITING_CONSENT) {
+                    $this->record($locked, JobCard::AWAITING_CONSENT, __('service::message.quote_sent', ['total' => Money::format($total)]));
+                }
+            }
+            $locked->save();
+
+            if ($needsConsent) {
+                $this->text($locked, 'service::sms.quote', ['total' => Money::format($total)]);
+            }
+
+            return $locked;
+        });
+    }
+
+    /**
+     * ⭐ গ্রাহকের সম্মতি — ফোনে (কে নিলেন লেখা থাকে) বা দোকানে সই। ⓘ "না" হলে কেবল রোগনির্ণয়ের ফি; যন্ত্র "প্রস্তুত"
+     *   ধাপে যায় ফল "গ্রাহক না বললেন" নিয়ে, ফেরতের অপেক্ষায়।
+     */
+    public function consent(JobCard $job, bool $approved, string $via, ?string $note): JobCard
+    {
+        if (! in_array($via, JobCard::CONSENT_VIAS, true)) {
+            throw ValidationException::withMessages(['via' => __('service::validation.consent_via')]);
+        }
+
+        return DB::transaction(function () use ($job, $approved, $via, $note): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if ($locked->status !== JobCard::AWAITING_CONSENT) {
+                throw ValidationException::withMessages(['via' => __('service::validation.not_awaiting_consent')]);
+            }
+
+            $locked->fill([
+                'consent_state' => $approved ? 'approved' : 'declined', 'consent_version' => $locked->quote_version,
+                'consent_via' => $via, 'consent_note' => $note, 'consent_at' => Carbon::now(), 'consent_by' => Actor::userId(),
+            ]);
+
+            if ($approved) {
+                $this->record($locked, JobCard::IN_REPAIR, __('service::message.consent_yes', ['via' => __('service::field.via_is.'.$via)]));
+            } else {
+                $locked->outcome = JobCard::DECLINED;
+                $this->record($locked, JobCard::READY, __('service::message.consent_no', ['via' => __('service::field.via_is.'.$via)]));
+            }
+            $locked->save();
+
+            if (! $approved) {
+                $this->text($locked, 'service::sms.ready');
+            }
+
+            return $locked;
+        });
+    }
+
+    /** ⓘ কেন আটকে আছে — ধাপ বদলায় না, কারণটা বোর্ডে দেখা যায়; খালি দিলে মুছে যায় */
+    public function hold(JobCard $job, ?string $reason): JobCard
+    {
+        $job->hold_reason = trim((string) $reason) === '' ? null : trim((string) $reason);
+        $job->save();
+
+        return $job;
+    }
+
+    /** ⭐ কাজের ঘড়ি — মজুরির ঘণ্টা (অংশ ৫)। ⓘ কেবল মেরামত চলার সময়; ধাপ বদলালে নিজে থামে */
+    public function clock(JobCard $job, bool $start): JobCard
+    {
+        return DB::transaction(function () use ($job, $start): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if ($start) {
+                if (! in_array($locked->status, [JobCard::DIAGNOSING, JobCard::IN_REPAIR], true)) {
+                    throw ValidationException::withMessages(['clock' => __('service::validation.clock_wrong_stage')]);
+                }
+                $locked->work_started_at ??= Carbon::now();
+            } else {
+                $this->stopClock($locked);
+            }
+            $locked->save();
+
+            return $locked;
+        });
+    }
+
+    private function stopClock(JobCard $job): void
+    {
+        if ($job->work_started_at !== null) {
+            $job->work_minutes = (int) $job->work_minutes + max(0, (int) $job->work_started_at->diffInMinutes(Carbon::now()));
+            $job->work_started_at = null;
+        }
+    }
+
+    /** ⓘ ধাপ বদল লেখা — আগের ধাপে কত মিনিট, তারপর নতুন ধাপের ঘড়ি (SLA) শুরু */
+    private function record(JobCard $job, string $to, ?string $note): void
+    {
+        $now = Carbon::now();
+        JobEvent::query()->create([
+            'job_card_id' => $job->id, 'from_state' => $job->status, 'to_state' => $to, 'note' => $note === null ? null : mb_substr($note, 0, 300),
+            'minutes_in_stage' => $job->stage_since === null ? null : max(0, (int) $job->stage_since->diffInMinutes($now)),
+            'technician_id' => $job->technician_id, 'user_id' => Actor::userId(), 'happened_at' => $now,
+        ]);
+        $job->status = $to;
+        $job->stage_since = $now;
+    }
+
+    /** @param  array<string, string>  $extra */
+    private function text(JobCard $job, string $key, array $extra = []): void
+    {
+        $phone = PartyMessages::phone($job->customer_phone);
+        if ($phone === null || ! (bool) $this->settings->get('service.sms.on_progress', true) || ! $this->sms->hasPhone()) {
+            return;
+        }
+
+        $company = CompanyContext::id() === null ? '' : (string) Company::query()->find(CompanyContext::id())?->name();
+        $this->sms->queue($phone, __($key, ['company' => $company, 'no' => $job->document_no, 'device' => $job->deviceName(), ...$extra]), SmsOutbox::PARTY);
+    }
+}

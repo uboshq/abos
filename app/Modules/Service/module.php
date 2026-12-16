@@ -34,10 +34,14 @@ $menu = [
         // ⭐ জব কার্ড — S2 (জমা নেওয়া, ওয়ারেন্টি যাচাই, স্লিপ আর ট্যাগ, SMS)
         ['label' => 'service::menu.new_job', 'icon' => 'plus', 'route' => 'service.job.create', 'permission' => 'service.job.create', 'cta' => true],
         ['label' => 'service::menu.jobs', 'icon' => 'list', 'route' => 'service.job.index', 'permission' => 'service.job.view'],
-        $soon('board', 'service.board', 'grid'),
-        $soon('diagnosis', 'service.diagnosis.index', 'check'),
-        $soon('awaiting_consent', 'service.consent.index', 'clock'),
-        $soon('ready', 'service.ready.index', 'check-circle'),
+        // ⭐ S3 — বোর্ড আর তিনটা কাজের সারি (জব কার্ডের তালিকাই, ধাপ ধরে ছাঁকা)
+        ['label' => 'service::menu.board', 'icon' => 'grid', 'route' => 'service.board', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.diagnosis', 'icon' => 'check', 'route' => 'service.job.index', 'route_params' => ['state' => JobCard::DIAGNOSING],
+            'permission' => 'service.job.view'],
+        ['label' => 'service::menu.awaiting_consent', 'icon' => 'clock', 'route' => 'service.job.index', 'route_params' => ['state' => JobCard::AWAITING_CONSENT],
+            'permission' => 'service.job.view'],
+        ['label' => 'service::menu.ready', 'icon' => 'check-circle', 'route' => 'service.job.index', 'route_params' => ['state' => JobCard::READY],
+            'permission' => 'service.job.view'],
         $soon('rma', 'service.rma.index', 'share'),
         $soon('warranty_claims', 'service.claim.index', 'receipt'),
         $soon('parts_requests', 'service.parts.index', 'inventory'),
@@ -46,7 +50,7 @@ $menu = [
     'master' => [
         ['label' => 'service::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index',
             'permission' => 'inventory.serial.view', 'from' => 'inventory'],
-        $soon('technicians', 'service.technician.index', 'people'),
+        ['label' => 'service::menu.technicians', 'icon' => 'people', 'route' => 'service.technician.index', 'permission' => 'service.job.view'],
         $soon('price_list', 'service.price.index', 'wallet'),
         // ⓘ ধাপ S6 (পরে, মালিকের OK নিয়ে) — এন্টারপ্রাইজের জন্য
         $soon('contracts', 'service.contract.index', 'book'),
@@ -91,6 +95,11 @@ return [
         'service.job.update',
         // ⛔ গ্রাহকের পাসকোড দেখা — আলাদা চাবি; প্রতিবার দেখা অডিটে লেখা হয়
         'service.job.passcode',
+        // ⭐ S3 — টেকনিশিয়ান দেওয়া, রোগনির্ণয়/প্রস্তাব, গ্রাহকের সম্মতি লেখা, টেকনিশিয়ানের তালিকা
+        'service.job.assign',
+        'service.job.diagnose',
+        'service.job.consent',
+        'service.technician.manage',
     ],
 
     /*
@@ -98,9 +107,11 @@ return [
      *   (যন্ত্র খুলতে লাগে) — RepairDesk/RepairShopr-এর একই ভাগ।
      */
     'role_templates' => [
-        'Manager' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.update', 'service.job.passcode'],
-        'Service Desk' => ['service.view', 'service.job.view', 'service.job.create'],
-        'Technician' => ['service.view', 'service.job.view', 'service.job.update', 'service.job.passcode'],
+        'Manager' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.update', 'service.job.passcode',
+            'service.job.assign', 'service.job.diagnose', 'service.job.consent', 'service.technician.manage'],
+        // ⓘ ডেস্ক কাজ ভাগ করে আর গ্রাহকের সম্মতি নেয়; প্রস্তাব লেখে টেকনিশিয়ান
+        'Service Desk' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.assign', 'service.job.consent'],
+        'Technician' => ['service.view', 'service.job.view', 'service.job.update', 'service.job.passcode', 'service.job.diagnose'],
     ],
 
     'menu' => $menu,
@@ -124,6 +135,15 @@ return [
             'options' => [...PaperSize::receiptRolls(), PaperSize::A5, PaperSize::A4], 'default' => PaperSize::THERMAL_80, 'group' => 'service'],
         ['key' => 'service.tag.paper', 'label' => 'service::settings.tag_paper', 'type' => 'choice',
             'options' => PaperSize::labelSizes(), 'default' => 'label-50x30', 'group' => 'service'],
+        ['key' => 'service.sms.on_progress', 'label' => 'service::settings.sms_on_progress', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        /*
+         * ⭐ SLA — প্রতি ধাপে সময়ের লক্ষ্য, ঘণ্টায় (পরিকল্পনার অংশ ৪)। ⓘ ডিফল্ট মোবাইল রিপেয়ারের সাধারণ মান (RepairDesk/
+         *   ServiceM8-এর ধাঁচে): জমা থেকে টেকনিশিয়ানের হাতে ২ ঘণ্টা, রোগনির্ণয় ২৪, সম্মতি ৪৮, যন্ত্রাংশ ৭২, মেরামত ২৪, যাচাই ৪,
+         *   প্রস্তুত থেকে নিতে আসা ৭২। জরুরি কাজে অর্ধেক; ০ = সেই ধাপে লক্ষ্য নেই।
+         */
+        ...array_map(fn (string $state, int $hours): array => ['key' => 'service.sla.'.$state, 'label' => 'service::settings.sla_'.$state,
+            'type' => 'integer', 'default' => $hours, 'group' => 'service'],
+            JobCard::BOARD, [2, 24, 48, 72, 24, 4, 72]),
     ],
 
     // ⓘ জব নম্বর — কোম্পানি-ব্যাপী সিরিজ নিজে তৈরি হয়; শাখা ধরে আলাদা চাইলে মাস্টার ডাটার নম্বর সিরিজে

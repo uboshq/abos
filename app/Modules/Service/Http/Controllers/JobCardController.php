@@ -93,12 +93,16 @@ class JobCardController extends Controller implements HasMiddleware
             ->with('saved', __('service::message.received', ['no' => $job->document_no]));
     }
 
-    public function show(Request $request, JobCard $job): View
+    public function show(Request $request, JobCard $job, \App\Modules\Service\Services\JobWorkflow $workflow): View
     {
         return view('service::job.show', [
             'menu' => $this->menu->forUser($request->user()),
-            'job' => $job->load(['branch', 'receiver', 'piece.product']),
+            'job' => $job->load(['branch', 'receiver', 'piece.product', 'technician.user', 'lines', 'events.user']),
             'passcode' => session('service.passcode.'.$job->id),
+            // ⭐ S3 — কাজের ধাপ: এখান থেকে কোথায় যাওয়া যায়, আর কাকে দেওয়া যায়
+            'next' => $workflow->nextFor($job),
+            'technicians' => \App\Modules\Service\Models\Technician::query()->with('user')->where('is_active', true)->get()
+                ->mapWithKeys(fn ($t) => [$t->id => $t->name()])->all(),
         ]);
     }
 

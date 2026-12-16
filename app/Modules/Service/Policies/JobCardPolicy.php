@@ -29,6 +29,24 @@ class JobCardPolicy
         return $user->can('service.job.update') && $job->isOpen();
     }
 
+    /** ⓘ টেকনিশিয়ান দেওয়া বা বদলানো — সাধারণত ম্যানেজার/সার্ভিস ডেস্ক */
+    public function assign(User $user, JobCard $job): bool
+    {
+        return $user->can('service.job.assign') && $job->isOpen();
+    }
+
+    /** ⓘ রোগনির্ণয় আর খরচের প্রস্তাব — টেকনিশিয়ান */
+    public function diagnose(User $user, JobCard $job): bool
+    {
+        return $user->can('service.job.diagnose') && $job->isOpen();
+    }
+
+    /** ⓘ গ্রাহকের সম্মতি লেখা — ফোনে বা দোকানে; কে নিলেন তা কার্ডে থাকে */
+    public function consent(User $user, JobCard $job): bool
+    {
+        return $user->can('service.job.consent') && $job->status === JobCard::AWAITING_CONSENT;
+    }
+
     /** ⓘ জব কার্ড মোছা যায় না — ভুল হলে বাতিল (S3, কাজের বোর্ডের সাথে) */
     public function delete(User $user, JobCard $job): bool
     {

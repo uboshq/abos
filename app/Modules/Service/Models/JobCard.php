@@ -14,6 +14,8 @@ use App\Models\User;
 use App\Modules\Inventory\Models\SerialNumber;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -98,6 +100,17 @@ class JobCard extends Model implements Drillable
 
     public const PASSCODE_KINDS = ['pin', 'pattern', 'password'];
 
+    /** ⓘ শেষের ফল — "প্রস্তুত" ধাপে যন্ত্র ফেরতের অপেক্ষায়, কিন্তু কেন: সারানো, সারানো গেল না, নাকি গ্রাহক না বললেন */
+    public const REPAIRED = 'repaired';
+
+    public const OUTCOMES = [self::REPAIRED, self::UNREPAIRABLE, self::DECLINED];
+
+    /** ⓘ সম্মতি নেওয়ার তিন পথ (পরিকল্পনার অংশ ৩) — SMS লিংক আসবে অবস্থা দেখার লিংকের সাথে (S5) */
+    public const CONSENT_VIAS = ['phone', 'in_store', 'sms'];
+
+    /** ⓘ SLA-র ধাপ — কাজের বোর্ডের কলাম, এই ক্রমে */
+    public const BOARD = [self::RECEIVED, self::DIAGNOSING, self::AWAITING_CONSENT, self::AWAITING_PARTS, self::IN_REPAIR, self::QC, self::READY];
+
     public const BRAND_WARRANTY = 'brand';
 
     public const SHOP_WARRANTY = 'shop';
@@ -109,6 +122,9 @@ class JobCard extends Model implements Drillable
         'serial_number_id', 'sold_on', 'warranty_kind', 'warranty_to', 'under_warranty', 'warranty_void',
         'accessories', 'conditions', 'pre_checks', 'condition_note', 'problem',
         'passcode', 'passcode_kind', 'estimate_amount', 'terms_accepted', 'received_by', 'created_by',
+        'technician_id', 'stage_since', 'hold_reason', 'outcome', 'diagnosis', 'diagnosis_fee', 'quote_total', 'quote_version',
+        'consent_state', 'consent_version', 'consent_via', 'consent_note', 'consent_at', 'consent_by',
+        'work_started_at', 'work_minutes', 'closed_at',
     ];
 
     protected $hidden = ['passcode'];
@@ -129,6 +145,15 @@ class JobCard extends Model implements Drillable
             'pre_checks' => 'array',
             'passcode' => 'encrypted',
             'estimate_amount' => 'decimal:4',
+            'diagnosis_fee' => 'decimal:4',
+            'quote_total' => 'decimal:4',
+            'stage_since' => 'datetime',
+            'consent_at' => 'datetime',
+            'work_started_at' => 'datetime',
+            'closed_at' => 'datetime',
+            'quote_version' => 'integer',
+            'consent_version' => 'integer',
+            'work_minutes' => 'integer',
         ];
     }
 
@@ -147,6 +172,39 @@ class JobCard extends Model implements Drillable
     public function isChargeable(): bool
     {
         return in_array($this->intake_kind, [self::OWN_PAID, self::OUTSIDE], true);
+    }
+
+    /** ⓘ এখনকার প্রস্তাবে গ্রাহকের "হ্যাঁ" আছে কি না — খরচ বাড়লে সংস্করণ বাড়ে, পুরনো সম্মতি আর চলে না */
+    public function consented(): bool
+    {
+        return $this->consent_state === 'approved' && $this->consent_version !== null && $this->consent_version === $this->quote_version;
+    }
+
+    /** ⓘ এই ধাপের SLA লক্ষ্য (ঘণ্টা) — সেটিং `service.sla.<ধাপ>`; জরুরি কাজে অর্ধেক; ০ = লক্ষ্য নেই */
+    public function slaHours(): int
+    {
+        $hours = (int) app(\App\Core\Services\SettingsService::class)->get('service.sla.'.$this->status, 0);
+
+        return $hours > 0 && $this->express ? max(1, intdiv($hours, 2)) : $hours;
+    }
+
+    public function slaDue(): ?Carbon
+    {
+        $hours = $this->slaHours();
+
+        return $hours > 0 && $this->stage_since !== null ? $this->stage_since->copy()->addHours($hours) : null;
+    }
+
+    public function slaBreached(?Carbon $now = null): bool
+    {
+        $due = $this->slaDue();
+
+        return $due !== null && $this->isOpen() && ($now ?? Carbon::now())->gt($due);
+    }
+
+    public function clockRunning(): bool
+    {
+        return $this->work_started_at !== null;
     }
 
     public function hasPasscode(): bool
@@ -169,6 +227,21 @@ class JobCard extends Model implements Drillable
     public function piece(): BelongsTo
     {
         return $this->belongsTo(SerialNumber::class, 'serial_number_id');
+    }
+
+    public function technician(): BelongsTo
+    {
+        return $this->belongsTo(Technician::class);
+    }
+
+    public function lines(): HasMany
+    {
+        return $this->hasMany(QuoteLine::class)->orderBy('line_no');
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(JobEvent::class)->orderBy('happened_at')->orderBy('id');
     }
 
     public function receiver(): BelongsTo

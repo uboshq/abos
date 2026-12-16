@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\QuoteLine;
+use App\Modules\Service\Models\Technician;
+use App\Modules\Service\Services\JobWorkflow;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
+
+/**
+ * ⭐ জব কার্ডের কাজ — ধাপ বদল, টেকনিশিয়ান, প্রস্তাব, সম্মতি, আটকে থাকার কারণ, কাজের ঘড়ি (S3)।
+ * ⓘ সব নিয়ম [[JobWorkflow]]-এ; এখানে কেবল অনুমতি, ফর্ম যাচাই আর ফেরার পথ।
+ */
+class JobActionController extends Controller implements HasMiddleware
+{
+    public function __construct(private readonly JobWorkflow $workflow) {}
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock']),
+            new Middleware('can:assign,job', only: ['assign']),
+            new Middleware('can:diagnose,job', only: ['quote']),
+            new Middleware('can:consent,job', only: ['consent']),
+        ];
+    }
+
+    public function move(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'to' => ['required', Rule::in(JobCard::STATES)],
+            'note' => ['nullable', 'string', 'max:300'],
+            'outcome' => ['nullable', Rule::in(JobCard::OUTCOMES)],
+        ]);
+        $this->workflow->move($job, $data['to'], $data['note'] ?? null, $data['outcome'] ?? null);
+
+        return $this->back($request, $job, __('service::message.moved', ['state' => __('service::field.state_is.'.$data['to'])]));
+    }
+
+    public function assign(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate(['technician_id' => ['required', 'integer']]);
+        $technician = Technician::query()->findOrFail($data['technician_id']);
+        $this->workflow->assign($job, $technician);
+
+        return $this->back($request, $job, __('service::message.assigned', ['name' => $technician->name()]));
+    }
+
+    public function quote(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'diagnosis' => ['required', 'string', 'max:2000'],
+            'diagnosis_fee' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'lines' => ['nullable', 'array', 'max:30'],
+            'lines.*.kind' => ['nullable', Rule::in(QuoteLine::KINDS)],
+            'lines.*.product_code' => ['nullable', 'string', 'max:60'],
+            'lines.*.description' => ['nullable', 'string', 'max:200'],
+            'lines.*.qty' => ['nullable', 'numeric', 'gt:0', 'max:9999'],
+            'lines.*.unit_price' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+        ]);
+
+        // ⓘ ফাঁকা সারি বাদ — পর্দায় কয়েকটা খালি সারি থাকে; বর্ণনা বা দাম থাকলে সারিটা পূর্ণ হতে হবে
+        $lines = [];
+        foreach ($data['lines'] ?? [] as $i => $line) {
+            if (trim((string) ($line['description'] ?? '')) === '' && ($line['unit_price'] ?? null) === null) {
+                continue;
+            }
+            $request->validate([
+                "lines.$i.kind" => ['required'], "lines.$i.description" => ['required'],
+                "lines.$i.qty" => ['required'], "lines.$i.unit_price" => ['required'],
+            ]);
+            $lines[] = $line;
+        }
+
+        $this->workflow->quote($job, $data['diagnosis'], isset($data['diagnosis_fee']) ? (string) $data['diagnosis_fee'] : null, $lines);
+
+        return $this->back($request, $job, __('service::message.quote_saved'));
+    }
+
+    public function consent(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'answer' => ['required', Rule::in(['yes', 'no'])],
+            'via' => ['required', Rule::in(['phone', 'in_store'])],
+            'note' => ['nullable', 'string', 'max:300'],
+        ]);
+        $this->workflow->consent($job, $data['answer'] === 'yes', $data['via'], $data['note'] ?? null);
+
+        return $this->back($request, $job, __('service::message.consent_saved'));
+    }
+
+    public function hold(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate(['hold_reason' => ['nullable', 'string', 'max:200']]);
+        $this->workflow->hold($job, $data['hold_reason'] ?? null);
+
+        return $this->back($request, $job, __('service::message.hold_saved'));
+    }
+
+    public function clock(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate(['run' => ['required', Rule::in(['start', 'stop'])]]);
+        $this->workflow->clock($job, $data['run'] === 'start');
+
+        return $this->back($request, $job, __('service::message.clock_'.$data['run']));
+    }
+
+    /** ⓘ বোর্ড থেকে এলে বোর্ডে ফেরা, নইলে কার্ডে */
+    private function back(Request $request, JobCard $job, string $message): RedirectResponse
+    {
+        $to = $request->input('from') === 'board'
+            ? redirect()->route('service.board')
+            : redirect()->route('service.job.show', ['job' => $job->id]);
+
+        return $to->with('saved', $message);
+    }
+}

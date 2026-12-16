@@ -1,0 +1,164 @@
+{{--
+    ⭐ কাজের ধাপ — S3: টেকনিশিয়ান, পরের ধাপ, আটকে থাকার কারণ, কাজের ঘড়ি, প্রস্তাব, সম্মতি, ধাপের ইতিহাস।
+    ⓘ প্রতিটা ফর্ম আলাদা POST; নিয়ম সার্ভারে ([[JobWorkflow]]) — বোতাম কেবল যেখানে যাওয়া যায় সেগুলোই।
+--}}
+@php
+    use App\Modules\Service\Models\JobCard;
+    use App\Modules\Service\Models\QuoteLine;
+
+    $box = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4';
+    $input = 'w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1.5 text-sm';
+    $lines = $job->lines->map(fn ($l) => ['kind' => $l->kind, 'product_code' => $l->product?->code, 'description' => $l->description,
+        'qty' => rtrim(rtrim((string) $l->qty, '0'), '.'), 'unit_price' => (string) $l->unit_price])->all();
+    $lines = array_pad(old('lines', $lines), max(count($lines) + 3, 5), ['kind' => 'part', 'product_code' => '', 'description' => '', 'qty' => '1', 'unit_price' => '']);
+    $due = $job->slaDue();
+@endphp
+
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+    {{-- ক · ধাপ, টেকনিশিয়ান, SLA --}}
+    <section data-boxed class="{{ $box }}">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.workflow') }}</h2>
+        <p class="text-sm">
+            {{ __('service::field.status') }}: <b>{{ __('service::field.state_is.'.$job->status) }}</b>
+            @if ($job->outcome) · {{ __('service::field.outcome_is.'.$job->outcome) }} @endif
+            @if ($job->stage_since) · {{ __('service::field.in_stage') }}: {{ $job->stage_since->diffForHumans(null, true) }} @endif
+        </p>
+        @if ($due)
+            <p class="text-sm @if ($job->slaBreached()) font-semibold text-(--color-danger) @endif">
+                {{ $job->slaBreached() ? __('service::field.sla_over') : __('service::field.sla_due') }}: {{ $due->format('d/m H:i') }}
+            </p>
+        @endif
+
+        <p class="mt-2 text-sm">{{ __('service::field.technician') }}: <b>{{ $job->technician?->name() ?? __('service::field.no_technician') }}</b></p>
+        @can('assign', $job)
+            @if ($technicians !== [])
+                <form method="POST" action="{{ route('service.job.assign', ['job' => $job->id]) }}" class="mt-1 flex flex-wrap items-end gap-2">
+                    @csrf
+                    <div class="min-w-48 flex-1">
+                        <x-ui.select name="technician_id" :label="__('service::field.technician')" :options="$technicians" :selected="$job->technician_id" placeholder="—" required />
+                    </div>
+                    <x-ui.button type="submit" tone="secondary">{{ __('service::field.assign') }}</x-ui.button>
+                </form>
+            @endif
+        @endcan
+
+        @can('update', $job)
+            @if ($next !== [])
+                <form method="POST" action="{{ route('service.job.move', ['job' => $job->id]) }}" class="mt-3 grid gap-2 sm:grid-cols-2">
+                    @csrf
+                    <x-ui.select name="to" :label="__('service::field.move_to')"
+                                 :options="collect($next)->mapWithKeys(fn ($s) => [$s => __('service::field.state_is.'.$s)])->all()" required />
+                    <x-ui.select name="outcome" :label="__('service::field.outcome')"
+                                 :options="collect([JobCard::REPAIRED, JobCard::UNREPAIRABLE])->mapWithKeys(fn ($o) => [$o => __('service::field.outcome_is.'.$o)])->all()" />
+                    <div class="sm:col-span-2"><x-ui.field name="note" :label="__('service::field.note')" /></div>
+                    <div><x-ui.button type="submit" tone="primary">{{ __('service::field.move_to') }}</x-ui.button></div>
+                </form>
+            @elseif ($job->status === JobCard::READY)
+                <p class="mt-3 text-sm text-(--color-text-muted)">{{ __('service::message.handover_s4') }}</p>
+            @endif
+
+            <form method="POST" action="{{ route('service.job.hold', ['job' => $job->id]) }}" class="mt-3 flex flex-wrap items-end gap-2">
+                @csrf
+                <div class="min-w-48 flex-1"><x-ui.field name="hold_reason" :label="__('service::field.hold_reason')" :value="$job->hold_reason" /></div>
+                <x-ui.button type="submit" tone="secondary">{{ __('service::field.save_hold') }}</x-ui.button>
+            </form>
+
+            <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                <span>{{ __('service::field.clock') }}: {{ __('service::field.worked') }} {{ __('service::field.minutes', ['m' => $job->work_minutes]) }}
+                    @if ($job->clockRunning()) · {{ __('service::field.clock_running', ['time' => $job->work_started_at->format('H:i')]) }} @endif</span>
+                @if (in_array($job->status, [JobCard::DIAGNOSING, JobCard::IN_REPAIR], true) || $job->clockRunning())
+                    <form method="POST" action="{{ route('service.job.clock', ['job' => $job->id]) }}">
+                        @csrf
+                        <input type="hidden" name="run" value="{{ $job->clockRunning() ? 'stop' : 'start' }}">
+                        <x-ui.button type="submit" tone="secondary">{{ $job->clockRunning() ? __('service::field.clock_stop') : __('service::field.clock_start') }}</x-ui.button>
+                    </form>
+                @endif
+            </div>
+        @endcan
+    </section>
+
+    {{-- খ · সম্মতি আর ইতিহাস --}}
+    <section data-boxed class="{{ $box }}">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.consent') }}</h2>
+        @if ($job->consent_state)
+            <p class="text-sm">{{ __('service::field.consent_state_is.'.$job->consent_state) }}
+                @if ($job->consent_via) · {{ __('service::field.via_is.'.$job->consent_via) }} @endif
+                @if ($job->consent_at) · {{ $job->consent_at->format('d/m/Y H:i') }} @endif
+                · {{ __('service::field.quote_version') }} {{ $job->quote_version }}
+                @if ($job->consent_note) — {{ $job->consent_note }} @endif</p>
+        @else
+            <p class="text-sm text-(--color-text-muted)">—</p>
+        @endif
+
+        @can('consent', $job)
+            <form method="POST" action="{{ route('service.job.consent', ['job' => $job->id]) }}" class="mt-2 grid gap-2 sm:grid-cols-2">
+                @csrf
+                <x-ui.select name="answer" :label="__('service::field.consent')"
+                             :options="['yes' => __('service::field.answer_yes'), 'no' => __('service::field.answer_no')]" required />
+                <x-ui.select name="via" :label="__('service::field.via')"
+                             :options="['phone' => __('service::field.via_is.phone'), 'in_store' => __('service::field.via_is.in_store')]" required />
+                <div class="sm:col-span-2"><x-ui.field name="note" id="consent_note" :label="__('service::field.note')" /></div>
+                <div><x-ui.button type="submit" tone="primary">{{ __('service::field.save_consent') }}</x-ui.button></div>
+            </form>
+        @endcan
+
+        <h3 class="mb-1 mt-4 font-semibold">{{ __('service::field.history') }}</h3>
+        <ol class="space-y-0.5 text-sm">
+            @foreach ($job->events as $event)
+                <li>{{ $event->happened_at->format('d/m H:i') }} — {{ __('service::field.state_is.'.$event->to_state) }}
+                    @if ($event->minutes_in_stage !== null) <span class="text-(--color-text-muted)">({{ __('service::field.minutes', ['m' => $event->minutes_in_stage]) }})</span> @endif
+                    · {{ $event->user?->name ?? '—' }} @if ($event->note) — {{ $event->note }} @endif</li>
+            @endforeach
+        </ol>
+    </section>
+
+    {{-- গ · রোগনির্ণয় আর প্রস্তাব --}}
+    <section data-boxed class="{{ $box }} lg:col-span-2">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.diagnosis') }} · {{ __('service::field.quote') }}</h2>
+        @if ($job->quote_total !== null)
+            <p class="mb-2 text-sm">{{ __('service::field.quote_total') }}: <b>৳ {{ \App\Core\Support\Money::format((string) $job->quote_total) }}</b>
+                · {{ __('service::field.quote_version') }} {{ $job->quote_version }}</p>
+        @endif
+
+        @can('diagnose', $job)
+            <form method="POST" action="{{ route('service.job.quote', ['job' => $job->id]) }}">
+                @csrf
+                <label for="diagnosis" class="block text-sm font-medium">{{ __('service::field.diagnosis') }}</label>
+                <textarea id="diagnosis" name="diagnosis" rows="2" required class="{{ $input }}">{{ old('diagnosis', $job->diagnosis) }}</textarea>
+                <div class="mt-2 max-w-60">
+                    <x-ui.field name="diagnosis_fee" type="number" numeric :label="__('service::field.diagnosis_fee')" :value="old('diagnosis_fee', $job->diagnosis_fee)" />
+                </div>
+
+                <div class="mt-3 overflow-x-auto">
+                    <div class="grid min-w-[44rem] grid-cols-[8rem_10rem_1fr_5rem_7rem] gap-2 text-xs font-medium text-(--color-text-muted)">
+                        <span>{{ __('service::field.line_kind') }}</span><span>{{ __('service::field.product_code') }}</span>
+                        <span>{{ __('service::field.description') }}</span><span>{{ __('service::field.qty') }}</span><span>{{ __('service::field.unit_price') }}</span>
+                    </div>
+                    @foreach ($lines as $i => $line)
+                        <div class="mt-1 grid min-w-[44rem] grid-cols-[8rem_10rem_1fr_5rem_7rem] gap-2">
+                            <select name="lines[{{ $i }}][kind]" aria-label="{{ __('service::field.line_kind') }}" class="{{ $input }}">
+                                @foreach (QuoteLine::KINDS as $kind)
+                                    <option value="{{ $kind }}" @selected(($line['kind'] ?? 'part') === $kind)>{{ __('service::field.line_kind_is.'.$kind) }}</option>
+                                @endforeach
+                            </select>
+                            <input name="lines[{{ $i }}][product_code]" value="{{ $line['product_code'] ?? '' }}" aria-label="{{ __('service::field.product_code') }}" class="{{ $input }}">
+                            <input name="lines[{{ $i }}][description]" value="{{ $line['description'] ?? '' }}" aria-label="{{ __('service::field.description') }}" class="{{ $input }}">
+                            <input name="lines[{{ $i }}][qty]" value="{{ $line['qty'] ?? '1' }}" inputmode="decimal" aria-label="{{ __('service::field.qty') }}" class="{{ $input }} text-end">
+                            <input name="lines[{{ $i }}][unit_price]" value="{{ $line['unit_price'] ?? '' }}" inputmode="decimal" aria-label="{{ __('service::field.unit_price') }}" class="{{ $input }} text-end">
+                        </div>
+                    @endforeach
+                </div>
+                <div class="mt-3"><x-ui.button type="submit" tone="primary">{{ __('service::field.save_quote') }}</x-ui.button></div>
+            </form>
+        @else
+            <p class="whitespace-pre-line text-sm">{{ $job->diagnosis ?: '—' }}</p>
+            @if ($job->lines->isNotEmpty())
+                <ul class="mt-2 text-sm">
+                    @foreach ($job->lines as $l)
+                        <li>{{ __('service::field.line_kind_is.'.$l->kind) }} · {{ $l->description }} · {{ rtrim(rtrim((string) $l->qty, '0'), '.') }} × {{ \App\Core\Support\Money::format((string) $l->unit_price) }} = {{ \App\Core\Support\Money::format((string) $l->amount) }}</li>
+                    @endforeach
+                </ul>
+            @endif
+        @endcan
+    </section>
+</div>

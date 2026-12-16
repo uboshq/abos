@@ -85,8 +85,14 @@ final class JobCardService
                 'terms_accepted' => true,
                 'received_by' => Actor::userId(),
                 'created_by' => Actor::userId(),
+                'stage_since' => $now,
             ]);
         });
+
+        \App\Modules\Service\Models\JobEvent::query()->create([
+            'job_card_id' => $job->id, 'from_state' => null, 'to_state' => JobCard::RECEIVED,
+            'user_id' => Actor::userId(), 'happened_at' => $job->received_at,
+        ]);
 
         $this->tellTheCustomer($job);
 

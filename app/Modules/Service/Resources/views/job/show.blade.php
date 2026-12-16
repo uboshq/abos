@@ -110,4 +110,6 @@
             </dl>
         </section>
     </div>
+
+    @include('service::job.partials.workflow')
 </x-layouts.app>

@@ -9,4 +9,12 @@ return [
     'sms_on_intake' => 'জমা নেওয়ার সাথে গ্রাহককে SMS',
     'slip_paper' => 'জব স্লিপের কাগজ',
     'tag_paper' => 'যন্ত্রের ট্যাগের মাপ',
+    'sms_on_progress' => 'প্রস্তাব আর প্রস্তুতের খবর গ্রাহককে SMS-এ',
+    'sla_received' => 'SLA: জমা থেকে টেকনিশিয়ানের হাতে (ঘণ্টা)',
+    'sla_diagnosing' => 'SLA: রোগনির্ণয় (ঘণ্টা)',
+    'sla_awaiting_consent' => 'SLA: গ্রাহকের সম্মতি (ঘণ্টা)',
+    'sla_awaiting_parts' => 'SLA: যন্ত্রাংশের অপেক্ষা (ঘণ্টা)',
+    'sla_in_repair' => 'SLA: মেরামত (ঘণ্টা)',
+    'sla_qc' => 'SLA: মান যাচাই (ঘণ্টা)',
+    'sla_ready' => 'SLA: প্রস্তুত থেকে নিতে আসা (ঘণ্টা)',
 ];

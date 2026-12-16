@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Modules\Service\Http\Controllers\BoardController;
+use App\Modules\Service\Http\Controllers\JobActionController;
 use App\Modules\Service\Http\Controllers\JobCardController;
+use App\Modules\Service\Http\Controllers\TechnicianController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -18,5 +21,23 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/passcode', [JobCardController::class, 'passcode'])->whereNumber('job')->name('passcode');
         Route::get('/{job}/slip', [JobCardController::class, 'slip'])->whereNumber('job')->name('slip');
         Route::get('/{job}/tag', [JobCardController::class, 'tag'])->whereNumber('job')->name('tag');
+
+        // ⭐ S3 — কাজের ধারা ([[JobWorkflow]])
+        Route::post('/{job}/move', [JobActionController::class, 'move'])->whereNumber('job')->name('move');
+        Route::post('/{job}/assign', [JobActionController::class, 'assign'])->whereNumber('job')->name('assign');
+        Route::post('/{job}/quote', [JobActionController::class, 'quote'])->whereNumber('job')->name('quote');
+        Route::post('/{job}/consent', [JobActionController::class, 'consent'])->whereNumber('job')->name('consent');
+        Route::post('/{job}/hold', [JobActionController::class, 'hold'])->whereNumber('job')->name('hold');
+        Route::post('/{job}/clock', [JobActionController::class, 'clock'])->whereNumber('job')->name('clock');
+    });
+
+    Route::get('/board', BoardController::class)->name('board');
+
+    Route::prefix('technicians')->name('technician.')->group(function () {
+        Route::get('/', [TechnicianController::class, 'index'])->name('index');
+        Route::get('/create', [TechnicianController::class, 'create'])->name('create');
+        Route::post('/', [TechnicianController::class, 'store'])->name('store');
+        Route::get('/{technician}/edit', [TechnicianController::class, 'edit'])->whereNumber('technician')->name('edit');
+        Route::put('/{technician}', [TechnicianController::class, 'update'])->whereNumber('technician')->name('update');
     });
 });
