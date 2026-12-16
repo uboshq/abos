@@ -48,6 +48,20 @@ final class RoleTemplateRegistry
     }
 
     /**
+     * ⓘ রোলটা কোন মডিউলের নিজের (`own_roles`) — না থাকলে null, মানে সব কোম্পানিতে বসে (আগের মতো)।
+     */
+    public function homeOf(string $role): ?\App\Core\Module\ModuleDefinition
+    {
+        foreach ($this->registry->all() as $module) {
+            if (in_array($role, $module->ownRoles, true)) {
+                return $module;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * যেসব রোল টেমপ্লেটে ঘোষিত — নাম ধরে।
      *
      * @return list<string>

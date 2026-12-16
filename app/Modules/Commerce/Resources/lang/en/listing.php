@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'count' => '{0} No products|{1} :count product|[2,*] :count products',
+    'search' => 'Search by code, name or barcode',
+    'none' => 'No products.',
+    'no_shop' => 'Open an online shop first to list products.',
+    'show_button' => 'Show',
+    'listed' => 'The product is now in the shop.',
+    'saved' => 'Saved.',
+    'page_saved' => 'Product page saved.',
+    'page_title' => 'What buyers read online',
+    'page_write' => 'Write the page',
+    'list' => 'Put in shop',
+    'publish' => 'Show',
+    'unpublish' => 'Hide',
+    'only' => [
+        'all' => 'All products',
+        'listed' => 'In the shop',
+        'not_listed' => 'Not in the shop',
+    ],
+    'field' => [
+        'shop' => 'Shop',
+        'show' => 'Show',
+        'code' => 'Code',
+        'product' => 'Product',
+        'price' => 'Online price',
+        'sellable' => 'Sellable',
+        'state' => 'What buyers see',
+        'page' => 'Product page',
+        'online' => 'Online',
+        'slug' => 'Address ending',
+        'title_en' => 'Title (English)',
+        'title_bn' => 'Title (Bangla)',
+        'description_en' => 'Description (English)',
+        'description_bn' => 'Description (Bangla)',
+        'seo_title' => 'Search title',
+        'seo_description' => 'Search description',
+    ],
+    'hint' => [
+        'slug' => 'Lower-case letters, digits and hyphens — e.g. red-tea-pack',
+    ],
+    'state' => [
+        'on_sale' => 'On sale',
+        'low' => 'Few left',
+        'sold_out' => 'Sold out (shown)',
+        'sold_out_hidden' => 'Sold out (hidden)',
+        'no_price' => 'No price',
+        'product_off' => 'Product off',
+        'out_of_window' => 'Outside its dates',
+        'not_published' => 'Not in the shop',
+        'shop_not_live' => 'Shop not live',
+    ],
+];

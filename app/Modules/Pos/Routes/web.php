@@ -44,6 +44,8 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::post('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credit'])->middleware('throttle:30,1')->name('store_credit.give');
     Route::get('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'index'])->name('feedback');
     Route::post('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'store'])->middleware('throttle:60,1')->name('feedback.store');
+    Route::get('/layaway', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'layaway'])->name('layaway');
+    Route::get('/preorders', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'preorders'])->name('preorders');
     Route::get('/e-receipts', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'eReceipts'])->name('e_receipts');
     Route::get('/held-bills', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'held'])->name('held_bills');
     Route::get('/void-audit', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'voids'])->name('void_audit');

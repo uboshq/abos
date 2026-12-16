@@ -80,6 +80,41 @@ final class RetailBooksController
         return $this->page($request, 'e_receipts', ['no', 'date', 'customer', 'phone', 'total', 'sent', ''], $rows, $from, $to);
     }
 
+    /** ⭐ লেঅ্যাওয়ে — মাল তুলে রাখা আদেশ, অগ্রিম কিস্তিতে (১৮ ডিসেম্বর ২০২৬; বিক্রয় আদেশেরই এক ধরন, মাল ধরে রাখে) */
+    public function layaway(Request $request): View
+    {
+        return $this->orders($request, \App\Modules\Sales\Support\SalesOrderStatus::SOURCE_LAYAWAY, 'layaway');
+    }
+
+    /** ⭐ প্রি-অর্ডার — মাল আসার আগেই অগ্রিম নিয়ে আদেশ */
+    public function preorders(Request $request): View
+    {
+        return $this->orders($request, \App\Modules\Sales\Support\SalesOrderStatus::SOURCE_PREORDER, 'preorders');
+    }
+
+    private function orders(Request $request, string $source, string $page): View
+    {
+        [$from, $to] = $this->range($request);
+        $orders = \App\Modules\Sales\Models\SalesOrder::query()->with('customer')->where('source', $source)
+            ->whereBetween('trx_date', [$from, $to])->latest('id')->limit(self::LIMIT)->get();
+        $rows = $orders->map(function ($o) {
+            $owed = $o->customer?->outstanding() ?? '0';
+            $advance = bccomp($owed, '0', 4) < 0 ? bcsub('0', $owed, 4) : '0';
+
+            return [
+                ['text' => $o->document_no, 'href' => route('sales.order.show', $o)],
+                $o->trx_date?->format('d-m-Y'),
+                $o->customer?->name(),
+                ['text' => $this->money($o->total), 'num' => true],
+                ['text' => $this->money($advance), 'num' => true, 'tone' => bccomp($advance, '0', 4) > 0 ? 'ok' : 'muted'],
+                \App\Modules\Sales\Support\SalesOrderStatus::label((string) $o->status),
+            ];
+        });
+
+        return $this->page($request, $page, ['no', 'date', 'customer', 'total', 'advance', 'status'], $rows, $from, $to,
+            ['href' => route('sales.order.create', ['source' => $source]), 'text' => __('pos::books.new_'.$page)]);
+    }
+
     /** রাখা বিল — কাউন্টারে ধরে রাখা, ক্রেতা ফিরলে কাউন্টার থেকেই খোলে */
     public function held(Request $request): View
     {

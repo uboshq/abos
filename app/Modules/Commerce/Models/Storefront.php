@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Commerce\Models;
+
+use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
+use App\Modules\Commerce\Support\StorefrontStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * একটা অনলাইন দোকান (NEXUS dc_storefronts)। এক শাখার, এক দামের তালিকার, এক বা একাধিক গুদামের মাল বেচে।
+ *
+ * ⛔ দাম আর মজুদ এখানে রাখা হয় না: দাম দোকানের দামের তালিকা থেকে, মজুদ দোকানের গুদামগুলো থেকে ([[ShopShelf]])।
+ *
+ * @property int $branch_id
+ * @property string $code
+ * @property string $name_en
+ * @property string|null $name_bn
+ * @property int|null $price_list_id
+ * @property StorefrontStatus $status
+ * @property string $default_locale
+ * @property string $currency
+ * @property int|null $low_stock_below
+ * @property string|null $preview_password_hash
+ * @property bool $noindex
+ * @property bool $phone_code_required
+ * @property bool $sign_in_google
+ * @property bool $sign_in_microsoft
+ * @property bool $show_sold_out
+ * @property \Illuminate\Support\Carbon|null $live_at
+ * @property \Illuminate\Support\Carbon|null $closed_at
+ */
+class Storefront extends Model
+{
+    use BelongsToCompany;
+    use HasPublicId;
+    use IsAudited;
+    use SoftDeletes;
+
+    protected $table = 'commerce_storefronts';
+
+    protected $fillable = [
+        'company_id', 'branch_id', 'code', 'name_en', 'name_bn', 'price_list_id', 'status', 'default_locale', 'currency',
+        'low_stock_below', 'preview_password_hash', 'noindex', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft',
+        'show_sold_out', 'live_at', 'closed_at', 'created_by',
+    ];
+
+    protected $hidden = ['preview_password_hash'];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => StorefrontStatus::class,
+            'low_stock_below' => 'integer',
+            'noindex' => 'boolean',
+            'phone_code_required' => 'boolean',
+            'sign_in_google' => 'boolean',
+            'sign_in_microsoft' => 'boolean',
+            'show_sold_out' => 'boolean',
+            'live_at' => 'datetime',
+            'closed_at' => 'datetime',
+        ];
+    }
+
+    /** @return HasMany<StorefrontDomain, $this> */
+    public function domains(): HasMany
+    {
+        return $this->hasMany(StorefrontDomain::class);
+    }
+
+    /** @return HasMany<StorefrontWarehouse, $this> */
+    public function warehouses(): HasMany
+    {
+        return $this->hasMany(StorefrontWarehouse::class);
+    }
+
+    /** @return HasMany<StorefrontProduct, $this> */
+    public function products(): HasMany
+    {
+        return $this->hasMany(StorefrontProduct::class);
+    }
+
+    /** ⓘ পর্দার ভাষায় নাম; বাংলা না থাকলে ইংরেজি। */
+    public function name(): string
+    {
+        return app()->getLocale() === 'bn' && filled($this->name_bn) ? (string) $this->name_bn : $this->name_en;
+    }
+}

@@ -209,6 +209,9 @@ return [
      * নীরবে ধরে নেওয়ার চেয়ে খারাপ কিছু নেই।
      */
     'role_templates' => [
+        // ⭐ ডিজিটাল কমার্সের ভূমিকা — এই মডিউলের নিজের চাবি; ভূমিকার পর্দায় "কমার্স"-এর নিচে, পাশে এই মডিউলের নাম (১৬ ডিসেম্বর ২০২৬)
+        'Commerce Manager' => ['promotion.view', 'promotion.coupon', 'promotion.loyalty'],
+        'Commerce Staff' => ['promotion.view', 'promotion.coupon', 'promotion.loyalty'],
         'Field Sales' => ['promotion.view', 'promotion.apply'],
         'Manager' => ['promotion.view', 'promotion.create', 'promotion.update', 'promotion.report'],
 

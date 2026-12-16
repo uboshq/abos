@@ -118,8 +118,20 @@ final class SalesOrderStatus
     /** ⭐ অফিস থেকে লেখা আদেশ — সমন্বয়কের উত্তর, প্রশ্ন ৭ (৪ অক্টোবর ২০২৬) */
     public const SOURCE_OFFICE = 'office';
 
+    /** ⭐ অনলাইন দোকানের অর্ডার — ডিজিটাল কমার্স D2 (18 Dec 2026, [[OnlineOrders]]) */
+    public const SOURCE_ONLINE = 'online';
+
     /** @var list<string> */
-    public const SOURCES = [self::SOURCE_PORTAL, self::SOURCE_SR, self::SOURCE_COUNTER, self::SOURCE_OFFICE];
+    /** ⭐ লেঅ্যাওয়ে — মাল তুলে রাখা, কিস্তিতে অগ্রিম, পুরো শোধে নিয়ে যান (মালিক, ১৮ ডিসেম্বর ২০২৬); মাল ধরে রাখে */
+    public const SOURCE_LAYAWAY = 'layaway';
+
+    /** ⭐ প্রি-অর্ডার — মাল আসার আগেই অগ্রিম নিয়ে আদেশ; মাল এলে ডেলিভারি */
+    public const SOURCE_PREORDER = 'preorder';
+
+    /** ⓘ দোকান থেকে খোলা যায় এমন আদেশের ধরন — অফিসের আদেশের ফর্মে `source` হয়ে আসে */
+    public const RETAIL_SOURCES = [self::SOURCE_LAYAWAY, self::SOURCE_PREORDER];
+
+    public const SOURCES = [self::SOURCE_PORTAL, self::SOURCE_SR, self::SOURCE_COUNTER, self::SOURCE_OFFICE, self::SOURCE_ONLINE, self::SOURCE_LAYAWAY, self::SOURCE_PREORDER];
 
     public static function label(string $status): string
     {

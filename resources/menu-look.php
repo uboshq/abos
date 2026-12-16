@@ -139,6 +139,7 @@ return [
         // ⭐ POS কাউন্টার (মালিক, ৪ ডিসেম্বর ২০২৬) — কাউন্টারের কাজ আগে, তারপর সেটিংস
         'pos' => ['counter', 'setup'],
         'service' => ['start', 'orders', 'returns', 'stock', 'master', 'reports', 'setup'],
+        'commerce' => ['master', 'promo', 'price', 'orders'],
     ],
     'modules' => [
         /*
@@ -722,6 +723,23 @@ return [
             'service::menu.field_service' => ['master', 'map-pin'],
             'service::menu.reports' => ['reports', 'chart-column'],
             'service::menu.settings' => ['setup', 'settings'],
+        ],
+        // ⭐ ডিজিটাল কমার্স (D1+D2, 17 Dec 2026) — পাশের দলের রং দূরে থাকে বলে ক্রম: তালিকা → অফার → দাম → অর্ডার
+        'commerce' => [
+            'commerce::menu.shops' => ['master', 'store'],
+            'commerce::menu.online_products' => ['master', 'shopping-bag'],
+            'commerce::menu.products' => ['master', 'package'],
+            'commerce::menu.categories' => ['master', 'folder-tree'],
+            'commerce::menu.brands' => ['master', 'badge-check'],
+            'commerce::menu.stock' => ['master', 'boxes'],
+            'commerce::menu.customers' => ['master', 'users'],
+            'commerce::menu.coupons' => ['promo', 'ticket'],
+            'commerce::menu.points' => ['promo', 'star'],
+            'commerce::menu.price_lists' => ['price', 'tags'],
+            'commerce::menu.orders' => ['orders', 'shopping-cart'],
+            'commerce::menu.pickup' => ['orders', 'package-check'],
+            'commerce::menu.delivery' => ['orders', 'truck'],
+            'commerce::menu.aisle' => ['orders', 'warehouse'],
         ],
         'restaurant' => [
             'restaurant::dashboard.title' => ['start', 'layout-dashboard'],
