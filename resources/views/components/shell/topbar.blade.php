@@ -231,9 +231,10 @@
            title="{{ $brandName }}"
            @unless ($brandLogo) aria-label="{{ $brandName }}" @endunless>
             @if ($brandLogo)
-                <span class="flex size-10 items-center justify-center rounded-[10px] p-[3px]" style="background: var(--color-company-logo-plate)">
+                <span class="flex size-10 items-center justify-center overflow-hidden rounded-[10px]" style="background: var(--color-company-logo-plate)">
+                    {{-- ⭐ যেকোনো মাপের লোগো বাক্স ভরে (cover) — পাশে সাদা ফাঁক থাকে না (মালিক, ১৬ ডিসেম্বর ২০২৬) --}}
                     <img src="{{ $brandLogo }}" alt="{{ $brandName }}" data-company-logo
-                         style="max-width: 34px; max-height: 34px; object-fit: contain;">
+                         style="width: 100%; height: 100%; object-fit: cover;">
                 </span>
             @else
                 <span data-company-initials aria-hidden="true"
