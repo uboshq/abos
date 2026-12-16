@@ -26,6 +26,9 @@ return [
 
     'version' => '0.1.0',
 
+    /* ⓘ বিক্রির ভেতরে বসবে; মেনু খালি থাকায় এখন সাইডবারে কিছু আঁকা হয় না। */
+    'nav' => ['section' => 'business', 'order' => 53, 'under' => 'sales'],
+
     'depends_on' => ['customer', 'sales', 'promotion'],
 
     'menu' => [],
