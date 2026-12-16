@@ -379,7 +379,8 @@
             @include('mail::partials.topbar-mail')
         @endif
         <x-shell.notification-bell />
-        @if (in_array($managioLook, ['material', 'glass'], true))
+        {{-- ⭐ UBOS (navy) রূপেও — মালিক, ১৬ ডিসেম্বর ২০২৬: "৯টা ফুটার আইকন … নোটিফিকেশনের ঘণ্টার ডানে, প্রোফাইল ছবির বাঁয়ে" --}}
+        @if (in_array($managioLook, ['material', 'glass', 'navy'], true))
             {{-- ⭐ Managio · Material ও Liquid Glass: ৯ ফোঁটার মডিউল বোতাম ডানে, প্রোফাইলের ঠিক আগে — Google-এর নিজের জায়গা
                  (মালিক, ১৪ ডিসেম্বর ২০২৬: "তোমার সাজেস্ট মতো জায়গায় দাও") --}}
             <button type="button" data-m3-module-launcher x-data

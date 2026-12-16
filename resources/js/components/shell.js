@@ -479,6 +479,20 @@ export function launcher () {
                 return
             }
 
+            /* ⭐ Managio-র ৯ ফোঁটা বোতাম বারের ডানে (Material, Liquid Glass, UBOS) — কার্ড তার ঠিক নিচে, ডান কিনারা মিলিয়ে (১৬ ডিসেম্বর ২০২৬) */
+            const m3 = document.querySelector('[data-m3-module-launcher]')
+
+            if (wide && m3 && m3.offsetParent !== null) {
+                const r = m3.getBoundingClientRect()
+                const count = this.$root.querySelectorAll('[data-launcher-cell]').length
+                const cols = count <= 16 ? 4 : (count <= 25 ? 5 : 6)
+                const width = Math.min(cols * 112 + 24, window.innerWidth - 16)
+                const left = Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8))
+
+                this.panel = `top: ${Math.round(r.bottom + 8)}px; left: ${Math.round(left)}px; width: ${Math.round(width)}px; --launcher-cols: ${cols}`
+                return
+            }
+
             const button = this.$refs.button
 
             if (! wide || ! button || button.offsetParent === null) {

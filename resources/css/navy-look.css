@@ -376,3 +376,35 @@ html:root[data-ui='navy'][data-theme='dark'] main#main .list-filter-open { backg
 html:root[data-ui='navy'][data-theme='dark'] main#main .list-filter-open:hover { background: #22305a !important; }
 html:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-module-launcher]:hover,
 html:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-copilot-button]:hover { background: rgb(255 255 255 / .08) !important; }
+
+/* ⭐ Managio · UBOS (navy) — মালিক, ১৬ ডিসেম্বর ২০২৬:
+   বার: উপরের MANAGIO নাম নেই; বাঁ থেকে — মেনু লুকাও/খোলো, কোম্পানির লোগো, কোম্পানির নাম (বারের সমান বড়, সবচেয়ে মোটা), শাখা এক মাপ বড়;
+   ৯ ফোঁটা ডানে — ঘণ্টার পরে, প্রোফাইল ছবির আগে (রেলেরটা লুকায়, দুইটা নয়)।
+   ফুটার: বাঁয়ের আইকন নেই; MANAGIO নাম একদম বাঁ কিনারা থেকে, ফুটারের পুরো উচ্চতায়। */
+@media (min-width: 768px) {
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-managio-wordmark] { display: none !important; }
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-toggle] {
+        order: -2; width: var(--spacing-sidebar-icon); border-radius: 0; flex: none;
+    }
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] {
+        order: -3; width: 0 !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible;
+    }
+    :root[data-ui='navy'] header[data-topbar]:has([data-m3-module-launcher]) [data-module-launcher-box] > button { display: none !important; }
+    :root[data-ui='navy']:has([data-m3-module-launcher]) [data-rail-launcher] { display: none !important; }
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col { max-width: 32rem; }
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col > span:first-child {
+        font-size: 28px !important; font-weight: 900 !important; line-height: 1.1 !important; letter-spacing: -.01em;
+        font-family: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+    }
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] [data-shell-branch] { font-size: 14px !important; font-weight: 600 !important; margin-top: 3px !important; }
+    :root[data-ui='navy'] [data-footer]:has([data-managio-mark]) { padding-inline-start: 4px; }
+    :root[data-ui='navy'] [data-footer] [data-footer-brand] [data-managio-mark] { height: calc(var(--spacing-status-bar) - 4px) !important; gap: 0 !important; }
+    :root[data-ui='navy'] [data-footer] [data-footer-brand] [data-managio-mark] > img:first-child { display: none !important; }
+    :root[data-ui='navy'] [data-footer] [data-footer-brand] [data-managio-mark] > img:last-child { height: 100% !important; width: auto; }
+}
+@media (min-width: 768px) and (max-width: 1439px) {
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col > span:first-child { font-size: 24px !important; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+    :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col > span:first-child { font-size: 19px !important; }
+}
