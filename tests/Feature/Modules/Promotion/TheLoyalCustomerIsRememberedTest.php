@@ -22,6 +22,7 @@ use App\Modules\Promotion\Support\PromotionCombines;
 use App\Modules\Promotion\Support\PromotionStatus;
 use App\Modules\Promotion\Support\PromotionType;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Core\Support\DocumentStatus;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -101,7 +102,7 @@ final class TheLoyalCustomerIsRememberedTest extends TestCase
     public function test_cashback_lands_as_store_credit_in_the_customers_name(): void
     {
         $customer = Customer::query()->firstOrFail();
-        $invoice = SalesInvoice::query()->firstOrFail();
+        $invoice = $this->aBill($customer);
         $card = app(GiftCardService::class)->cashback($customer, '150', $invoice);
 
         $this->assertSame(GiftCard::CREDIT, $card->kind);
@@ -133,5 +134,12 @@ final class TheLoyalCustomerIsRememberedTest extends TestCase
         $offer->save();
 
         return $offer;
+    }
+    /** ⓘ নতুন ডাটাবেসে বিল নেই — টেস্টের নিজের একটা পাকা বিল (Mac rt18b) */
+    private function aBill(Customer $customer): SalesInvoice
+    {
+        return SalesInvoice::query()->create(['document_no' => 'CB-'.uniqid(), 'customer_id' => $customer->id,
+            'branch_id' => CompanyContext::branchId(), 'trx_date' => now()->toDateString(), 'due_on' => now()->toDateString(),
+            'subtotal' => '1000', 'discount' => '0', 'tax' => '0', 'total' => '1000', 'status' => DocumentStatus::CONFIRMED]);
     }
 }

@@ -12,6 +12,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Pos\Models\GiftCardMove;
 use App\Modules\Pos\Services\GiftCardService;
 use App\Modules\Sales\Models\SalesInvoice;
+use App\Core\Support\DocumentStatus;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -38,8 +39,7 @@ final class TheCashbackGoesBackWithTheBillTest extends TestCase
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         $this->customer = Customer::query()->firstOrFail();
-        $this->invoice = SalesInvoice::query()->firstOrFail();
-        $this->invoice->forceFill(['customer_id' => $this->customer->id])->saveQuietly();
+        $this->invoice = $this->aBill($this->customer);
     }
 
     public function test_the_card_gives_back_what_it_still_holds_and_only_once(): void
@@ -87,10 +87,17 @@ final class TheCashbackGoesBackWithTheBillTest extends TestCase
 
     public function test_a_bill_without_cashback_changes_nothing(): void
     {
-        $other = SalesInvoice::query()->whereKeyNot($this->invoice->id)->first() ?? $this->invoice;
+        $other = $this->aBill($this->customer);
         $out = app(GiftCardService::class)->clawback($other, 'cancel:'.$other->id, '1');
 
         $this->assertSame('0', $out['taken']);
         $this->assertSame(0, GiftCardMove::query()->where('kind', GiftCardMove::CLAWBACK)->count());
+    }
+    /** ⓘ নতুন ডাটাবেসে বিল নেই — টেস্টের নিজের একটা পাকা বিল (Mac rt18b) */
+    private function aBill(Customer $customer): SalesInvoice
+    {
+        return SalesInvoice::query()->create(['document_no' => 'CB-'.uniqid(), 'customer_id' => $customer->id,
+            'branch_id' => CompanyContext::branchId(), 'trx_date' => now()->toDateString(), 'due_on' => now()->toDateString(),
+            'subtotal' => '1000', 'discount' => '0', 'tax' => '0', 'total' => '1000', 'status' => DocumentStatus::CONFIRMED]);
     }
 }
