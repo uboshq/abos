@@ -127,13 +127,47 @@ final class RefuseSwitchedOffScreens
         }
 
         // ⭐ লাইসেন্সে নেই এমন মডিউলের পর্দা — মেনুর একই উত্তর ([[LicensedModules]], ৫ ডিসেম্বর ২০২৬)
-        if ($module !== null && ! app(LicensedModules::class)->covers($module)) {
+        if ($module !== null && ! app(LicensedModules::class)->covers($module) && ! $this->lentByAModuleThatIsOn($module, $name)) {
             return true;
         }
 
         $setting = $this->switchFor($name, $params);
 
         return $setting !== null && ! $this->settings->get($setting, true);
+    }
+
+    /**
+     * ⭐ ধার দেওয়া দরজা — শুধু কমার্স বা শুধু CRM সংস্করণ (মালিক, ১৬ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ কমার্স কিনলে পণ্য, মজুদ, অর্ডার আর গ্রাহকের পর্দা কমার্সের মেনুতে অতিথি সারি হয়ে আসে (`'from' => …`),
+     * অথচ সেই মডিউলগুলো লাইসেন্সে থাকে না। ⛔ আগে মেনু সারিটা দেখাত ([[MenuSwitches::itemIsOn()]] অতিথি-মডিউলের
+     * লাইসেন্স দেখে না), আর দরজা ৪০৪ দিত। একই প্রশ্নের দুই উত্তর।
+     *
+     * ⭐ এখন দরজা খোলে শুধু সেই রুটে, যেটা চালু আর লাইসেন্স-পাওয়া কোনো মডিউলের মেনুতে অতিথি সারি হিসেবে আছে।
+     * সেই মডিউলের বাকি পর্দা বন্ধই থাকে। অনুমতি আগের মতোই রুটের নিজের চাবিতে, এখানে কিছু ঢিলা হয় না।
+     * ⓘ ধার-নেওয়া মডিউলটা নিজে কোম্পানির সুইচে বা এই শাখায় বন্ধ থাকলে ধারও বন্ধ।
+     */
+    private function lentByAModuleThatIsOn(string $host, string $route): bool
+    {
+        $licence = app(LicensedModules::class);
+        $switchedOff = BranchModule::switchedOffIn(CompanyContext::branchId());
+
+        foreach ($this->registry->all() as $borrower) {
+            if ($borrower->code === $host || ! $licence->covers($borrower->code, $borrower->essential)
+                || ! $this->switches->moduleIsOn($this->settings, $borrower, $switchedOff)) {
+                continue;
+            }
+
+            foreach ($borrower->menu as $rows) {
+                foreach ($rows as $row) {
+                    if (($row['from'] ?? null) === $host && ($row['route'] ?? null) === $route) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
