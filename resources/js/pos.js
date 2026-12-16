@@ -446,6 +446,10 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         init() {
             this.tick();
             setInterval(() => this.tick(), 30000);
+            // ⓘ কাউন্টার ঠিক জানালার বাকি উচ্চতায় — উপরে নোটিশের পট্টি থাকলেও নিচের বোতামের সারি কাটে না
+            const fitHeight = () => this.$el.style.setProperty('--pos-above', Math.max(0, Math.round(this.$el.getBoundingClientRect().top + window.scrollY)) + 'px');
+            fitHeight();
+            window.addEventListener('resize', fitHeight);
             this.$nextTick(() => this.syncCustomer());
 
             // ⓘ উপরের পট্টির "ফেরত" — পট্টিটা এই অংশের বাইরে, তাই সরাসরি শোনা (F8-এর একই কাজ)

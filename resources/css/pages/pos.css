@@ -489,7 +489,7 @@
 body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] { --pos-top-h: 92px; }
 @media (min-width: 1024px) {
-    [data-pos-sale]:has([data-pos-top]) { height: 100dvh; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "main pay" "keys keys"; padding-top: 0; }
+    [data-pos-sale]:has([data-pos-top]) { height: calc(100dvh - var(--pos-above, 0px)); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "main pay" "keys keys"; padding-top: 0; }
 }
 @media (max-width: 1023.98px) { [data-pos-sale]:has([data-pos-top]) { grid-template-areas: "top" "main" "pay" "keys"; } }
 [data-pos-sale] .pos-top { grid-area: top; margin-inline: -20px; color: #fff; }
