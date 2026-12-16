@@ -428,3 +428,8 @@ html:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-copilot-b
 @media (min-width: 768px) and (max-width: 1023px) {
     :root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child { font-size: 20px !important; line-height: 30px !important; max-width: 20vw; }
 }
+
+/* ⭐ ৯ ফোঁটা ঘণ্টার ডানে, প্রোফাইল ছবির বাঁয়ে — মালিক, ১৬ ডিসেম্বর ২০২৬ ("ঘণ্টার বাম পাশে দিছো … ডান পাশে হবে")।
+   ⓘ এই রূপে ডানের দল `order` দিয়ে সাজানো (ঘণ্টা ৮, প্রোফাইল ৯) — বোতামের ৭ ছিল, তাই ঘণ্টার আগে বসত। */
+:root[data-ui='navy'] header[data-topbar] [data-shell-actions] > [data-m3-module-launcher] { order: 8; }
+:root[data-ui='navy'] header[data-topbar] [data-shell-actions] > [data-notify-bell-root] { order: 8; }
