@@ -384,7 +384,7 @@ html:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-copilot-b
 @media (min-width: 768px) {
     :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-managio-wordmark] { display: none !important; }
     :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-toggle] {
-        order: -2; width: var(--spacing-sidebar-icon); border-radius: 0; flex: none;
+        order: -2; flex: none;
     }
     :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-menu-cell] {
         order: -3; width: 0 !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible;
@@ -511,29 +511,28 @@ html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[ar
 html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-disabled='true'] * { color: #c9d5e6 !important; }
 html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] [data-panel-section] { color: #c3d0e2 !important; }
 
+
 /*
- * ⭐ হোম ড্যাশবোর্ডের রং (মালিক, ১৬ ডিসেম্বর ২০২৬: "একদম সাদা … চোখে ধরে না … প্রত্যেকটা বক্সে হালকা কালার" — আগে কেবল হোম, পরে বাকিগুলো)।
- * SAP Fiori / Dynamics 365 / Salesforce-এর ধাঁচ: পাতার পট হালকা ধূসর-নীল, সাদা কার্ড স্পষ্ট সীমানা আর নরম ছায়ায়; সংখ্যার ঘরে নিজের রঙের
- * হালকা আভা, নাম সেই রঙের গাঢ় রূপে। ⛔ ঘরের মাথায় রঙিন দাগ নয় (সস্তা ধাঁচ — মালিক)। কেবল আলো-থিমে; ডার্ক আগের মতো।
+ * ⭐ UBOS টপ বার, দুই ব্র্যান্ডে — মালিক, ১৬ ডিসেম্বর ২০২৬ রাত: "হাইড করার বোতাম একদম সাইডে … পাশেই কোম্পানির লোগো, মাঝে ফাঁকা নয় …
+ *   লোগোর একদম পাশে নাম … যতটুকু বড় করা যায় … বোল্ড, মোটা অক্ষর"। ⓘ বাংলা হরফের সবচেয়ে মোটা ভার (Hind Siliguri 700) আর হালকা রেখা
+ *   (text-stroke) মিলিয়ে মোটা দেখায় — ৯০০ ভারের বাংলা ফন্ট নেই, তাই ৯০০ চাইলে ব্রাউজার চিকনই দেখাত।
  */
-html:root[data-ui='navy']:not([data-theme='dark']) main:has([data-home-unit]) { background: #eef2f8; }
-html:root[data-ui='navy']:not([data-theme='dark']) main:has([data-home-unit]) .hb-card {
-    background: #ffffff; border: 1px solid #dde4ee; box-shadow: 0 1px 2px rgb(16 24 40 / .05), 0 2px 8px rgb(16 24 40 / .05);
+@media (min-width: 768px) {
+    :root[data-ui='navy'] header[data-topbar] { padding-inline-start: 0 !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-menu-toggle] {
+        order: -2 !important; flex: none; width: 40px !important; height: 40px !important; margin-inline: 8px 2px !important; border-radius: 9px !important;
+    }
+    :root[data-ui='navy'] header[data-topbar] [data-shell-start] { order: -1 !important; gap: 10px !important; margin-inline-start: 0 !important; padding-inline-start: 0 !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-company-text] { max-width: 44vw !important; }
+    :root[data-ui='navy'] header[data-topbar] [data-company-name] {
+        font-family: 'Hind Siliguri', 'Inter', system-ui, sans-serif !important;
+        font-size: 36px !important; line-height: 42px !important; font-weight: 700 !important; letter-spacing: 0 !important;
+        -webkit-text-stroke: .7px currentColor; paint-order: stroke fill; max-width: 44vw;
+    }
 }
-html:root[data-ui='navy']:not([data-theme='dark']) main:has([data-home-unit]) .hb-tile {
-    border-top: 1px solid color-mix(in srgb, var(--hb-tone) 30%, #ffffff) !important;
-    border-color: color-mix(in srgb, var(--hb-tone) 30%, #ffffff);
-    background: color-mix(in srgb, var(--hb-tone) 11%, #ffffff);
+@media (min-width: 768px) and (max-width: 1439px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-name] { font-size: 30px !important; line-height: 38px !important; -webkit-text-stroke: .6px currentColor; }
 }
-html:root[data-ui='navy']:not([data-theme='dark']) main:has([data-home-unit]) .hb-tile:hover { background: color-mix(in srgb, var(--hb-tone) 18%, #ffffff); }
-html:root[data-ui='navy']:not([data-theme='dark']) main:has([data-home-unit]) .hb-tile .hb-lb { color: color-mix(in srgb, var(--hb-tone) 62%, #101828); font-weight: 600; }
-html:root[data-ui='navy']:not([data-theme='dark']) main:has([data-home-unit]) .hb-tile .hb-v { color: #101828; }
-html:root[data-ui='navy']:not([data-theme='dark']) main:has([data-home-unit]) .hb-cash { background: #fff8e8; }
-html:root[data-ui='navy']:not([data-theme='dark']) main:has([data-home-unit]) .hb-parts div,
-html:root[data-ui='navy']:not([data-theme='dark']) main:has([data-home-unit]) .hb-io { background: #ffffff; border: 1px solid #f1e4c4; }
-/* চার্ট, তালিকা, কাজের কার্ডের মাথা — হালকা নীল-ধূসর পাত, যাতে প্রতিটা বাক্স আলাদা চোখে পড়ে */
-html:root[data-ui='navy']:not([data-theme='dark']) main:has([data-home-unit]) .hb-card .hb-head {
-    background: #f5f8fd; border-bottom: 1px solid #e6ecf5; border-radius: var(--radius-card) var(--radius-card) 0 0;
+@media (min-width: 768px) and (max-width: 1023px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-name] { font-size: 22px !important; line-height: 28px !important; -webkit-text-stroke: .4px currentColor; }
 }
-html:root[data-ui='navy']:not([data-theme='dark']) main:has([data-home-unit]) [data-picture] { background: #ffffff; }
-html:root[data-ui='navy']:not([data-theme='dark']) main:has([data-home-unit]) [data-picture]:hover { background: #f5f8fd; }
