@@ -3706,3 +3706,7 @@ a[data-menu-cta]:focus-visible { outline: 2px solid rgb(var(--accent-600, 8 127 
 /* ⭐ Managio — উপরের বারে "MANAGIO" নাম কোনো রূপেই নেই (মালিক, ১৬ ডিসেম্বর ২০২৬: "টপ বারের … ম্যানেজিও লেখাটা বাদ দিতে হবে");
    ব্র্যান্ড ফুটারে। ⓘ ঘরটা DOM-এ থাকে, কারণ রূপের সাজানোর নিয়মগুলো `:has([data-managio-wordmark])` দিয়ে Managio চেনে। */
 header[data-topbar] [data-managio-wordmark] { display: none !important; }
+
+/* ⭐ দ্বিতীয় জরুরি বোতাম "বদল ও পুরাতন কেনা" — POS কাউন্টারের নীল থেকে আলাদা, পান্না-সবুজ (মালিক, ১৬ ডিসেম্বর ২০২৬: "কমলা না, অন্য রং") */
+a[data-menu-cta][href*='mode=swap'] { background: #0e9f6e !important; margin-top: 6px; }
+a[data-menu-cta][href*='mode=swap']:hover { background: #057a55 !important; }

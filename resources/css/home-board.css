@@ -274,3 +274,14 @@ a.hb-bar-name { display: block; min-height: 24px; line-height: 24px; }
     .hb-todo-item > b { color: var(--m3-on-surface) !important; }
     .hb-todo-item[data-level='urgent'] > b { color: var(--m3-error) !important; }
 }
+
+/* ⭐ KPI ঘরের চিহ্ন — ABOS-এর রূপগুলোয় নিজের রঙের টাইলে সাদা চিহ্ন, বাঁয়ে; লেখা তার ডানে (মালিক, ১৬ ডিসেম্বর ২০২৬) */
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) .hb-tile { padding-inline-start: 68px; min-height: 76px; }
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) .hb-tile .hb-ico {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+    background: var(--hb-tone); color: #ffffff; box-shadow: 0 2px 6px color-mix(in srgb, var(--hb-tone) 35%, transparent);
+}
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) .hb-tile .hb-ico svg { position: static; width: 20px; height: 20px; color: #ffffff; }
+.hb-ico { display: none; }
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) .hb-ico { display: grid; }

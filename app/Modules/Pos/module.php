@@ -43,13 +43,16 @@ $retail = [
          *   রিটেইল ম্যানেজমেন্টে কেবল দোকানের কাজ: ড্যাশবোর্ড, বিক্রয় কাউন্টার, এক্সচেঞ্জ ও পুরাতন কেনা (এক পর্দা — শীঘ্রই),
          *   ক্রয় কাউন্টার (দোকানের, সরাসরি ক্রয়ের সঙ্গে আলাদা), শিফট, পয়েন্ট, অফার, দাম বদল, লেবেল, রিপোর্ট, সেটিং।
          */
-        'panel_sections' => ['dashboard', 'pos', 'selling', 'exchange', 'buying', 'store_stock', 'shift', 'loyalty', 'pricing', 'omnichannel', 'compliance', 'control', 'staff', 'devices', 'reports', 'settings'],
+        'panel_sections' => ['dashboard', 'pos', 'selling', 'buying', 'store_stock', 'shift', 'loyalty', 'pricing', 'omnichannel', 'compliance', 'control', 'staff', 'devices', 'reports', 'settings'],
         'menu' => [
             'dashboard' => [['label' => 'pos::menu.dashboard', 'icon' => 'dashboard', 'route' => 'pos.dashboard', 'permission' => 'pos.view',
                 'section' => 'dashboard']],
             'transactions' => [
                 // ⭐ "POS কাউন্টার খুলুন" — ভরাট বোতাম, নতুন ট্যাবে পুরো পর্দা (মালিক, ১৬ ডিসেম্বর ২০২৬: Odoo-র "Open Register"-এর মতো)
                 ['label' => 'pos::menu.open_counter', 'icon' => 'cash', 'route' => 'sales.pos.index', 'permission' => 'sales.pos',
+                    'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos', 'cta' => true],
+                // ⭐ "বদল ও পুরাতন কেনা" — কাউন্টারের ঠিক নিচে, দ্বিতীয় রঙের ভরাট বোতাম (মালিক, ১৬ ডিসেম্বর ২০২৬: "পজ কাউন্টারের মতোই জরুরি … কমলা না")
+                ['label' => 'pos::menu.exchange', 'icon' => 'swap', 'route' => 'sales.pos.index', 'route_params' => ['mode' => 'swap'], 'permission' => 'sales.pos',
                     'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos', 'cta' => true],
                 /*
                  * ⭐ আন্তর্জাতিক রিটেইলের পূর্ণ মেনু (মালিক, ১৬ ডিসেম্বর ২০২৬: "আন্তর্জাতিক স্ট্যান্ডার্ড … যা যা লাগবে সব ঢোকাও") —
@@ -67,7 +70,6 @@ $retail = [
                 ['label' => 'pos::menu.e_receipts', 'icon' => 'share', 'route' => 'pos.e_receipts', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
                 ['label' => 'pos::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index', 'permission' => 'inventory.serial.view', 'from' => 'inventory', 'section' => 'selling'],
                 ['label' => 'pos::menu.warranty', 'icon' => 'check', 'route' => 'pos.warranty', 'permission' => 'pos.view', 'section' => 'selling', 'planned' => true],
-                [...$soon('exchange'), 'icon' => 'swap', 'section' => 'exchange'],
                 // ⓘ দোকানের ক্রয় কাউন্টার ([[DirectPurchaseController::counter()]]) — ক্রয় মডিউলের সরাসরি ক্রয় থেকে আলাদা
                 // ⭐ "সরাসরি ক্রয়" — মেনু তালিকা খোলে, তালিকার "+ নতুন" দোকানের পুরনো কাউন্টার (pos.purchase) (মালিক, ১৬ ডিসেম্বর ২০২৬)
                 ['label' => 'purchase::menu.store_direct', 'icon' => 'purchase', 'route' => 'purchase.bill.index', 'route_params' => ['channel' => 'store_counter'],
