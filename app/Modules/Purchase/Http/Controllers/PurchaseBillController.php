@@ -60,6 +60,15 @@ class PurchaseBillController extends Controller implements HasMiddleware
             ->when(! $request->boolean('cancelled'),
                 fn ($q) => $q->where('status', '<>', DocumentStatus::CANCELLED));
 
+        /*
+         * ⭐ দুই কাউন্টারের নিজের তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬): `?channel=store_counter` — রিটেইলের "সরাসরি ক্রয়",
+         *   `?channel=direct` — ক্রয়ের "সরাসরি মাল গ্রহণ"। মেনু তালিকা খোলে, ফিল্টারের ডানে "+ নতুন" কাউন্টার খোলে।
+         */
+        $channel = in_array($request->query('channel'), ['store_counter', 'direct'], true) ? (string) $request->query('channel') : '';
+        if ($channel !== '') {
+            $query->where('entry_channel', $channel);
+        }
+
         // ধাপের পটির হিসাব অবস্থার ছাঁকনির আগে — কারণটা
         // [[ProcessBand::forStatuses()]]-এ লেখা
         $bandBase = clone $query;
@@ -102,6 +111,7 @@ class PurchaseBillController extends Controller implements HasMiddleware
         $query->with(['branch', 'warehouse', 'creator'])->withPaid()->withCount('lines');
 
         return view('purchase::bill.index', [
+            'channel' => $channel,
             'menu' => $this->menu->forUser($request->user()),
             'grand' => $this->grandTotals($query, ['total' => 't.total', 'paid_total' => 'COALESCE(t.paid_total, 0) + COALESCE(t.voucher_paid_total, 0)', 'due' => 'GREATEST(t.total - t.ait_amount - t.vds_amount - COALESCE(t.paid_total, 0) - COALESCE(t.voucher_paid_total, 0) - COALESCE(t.returned_total, 0), 0)']),
             'bills' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),

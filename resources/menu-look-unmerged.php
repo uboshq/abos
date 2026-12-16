@@ -411,6 +411,7 @@ return [
             'purchase::menu.rfqs' => ['source', 'megaphone'],
             'purchase::menu.contracts' => ['source', 'signature'],
             'purchase::menu.direct' => ['papers', 'shopping-bag'],
+            'purchase::menu.direct_receipt' => ['papers', 'shopping-bag'],
             'purchase::menu.orders' => ['papers', 'clipboard-list'],
             'purchase::menu.bills' => ['papers', 'receipt'],
             'purchase::menu.returns' => ['papers', 'rotate-ccw'],

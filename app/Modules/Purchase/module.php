@@ -155,8 +155,14 @@ return [
             ['label' => 'purchase::menu.contracts', 'icon' => 'handover', 'route' => 'purchase.contract.index',
                 'permission' => 'purchase.contract.view'],
 
-            ['label' => 'purchase::menu.direct', 'icon' => 'purchase', 'route' => 'purchase.direct.create', 'permission' => 'purchase.bill.create',
-                'setting' => 'purchase.screen_direct'],
+            /*
+             * ⭐ "সরাসরি মাল গ্রহণ" — ডিপো/ডিলার/পাইকারির ইনভয়েস দেখে সরাসরি গুদামে নেওয়া (মালিক, ১৬ ডিসেম্বর ২০২৬)।
+             *   মেনু তালিকা খোলে; তালিকার "+ নতুন" পুরনো কাউন্টারটাই (purchase.direct.create)। ⓘ কেবল ABOS/আদিতে — Managio-তে
+             *   দোকানের "সরাসরি ক্রয়" রিটেইল ম্যানেজমেন্টে।
+             */
+            ['label' => 'purchase::menu.direct_receipt', 'icon' => 'purchase', 'route' => 'purchase.bill.index', 'route_params' => ['channel' => 'direct'],
+                'permission' => 'purchase.bill.view', 'setting' => 'purchase.screen_direct',
+                'shown_when' => [\App\Core\Support\Edition::class, 'isNot', ['managio']]],
             ['label' => 'purchase::menu.orders', 'icon' => 'book', 'route' => 'purchase.order.index', 'permission' => 'purchase.order.view',
                 'setting' => 'purchase.screen_orders'],
             /*

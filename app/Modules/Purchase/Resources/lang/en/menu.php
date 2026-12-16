@@ -28,4 +28,6 @@ return [
     'requisitions' => 'Purchase Requisitions',
     'rfqs' => 'Requests for Quotation',
     'contracts' => 'Purchase Contracts',
+    'store_direct' => 'Direct purchase',
+    'direct_receipt' => 'Direct goods receipt',
 ];

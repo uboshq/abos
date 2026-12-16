@@ -66,8 +66,9 @@ return [
                         'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos'],
                     [...$soon('exchange'), 'icon' => 'swap', 'section' => 'exchange'],
                     // ⓘ দোকানের ক্রয় কাউন্টার ([[DirectPurchaseController::counter()]]) — ক্রয় মডিউলের সরাসরি ক্রয় থেকে আলাদা
-                    ['label' => 'pos::menu.purchase_counter', 'icon' => 'purchase', 'route' => 'pos.purchase',
-                        'permission' => 'pos.purchase', 'section' => 'buying'],
+                    // ⭐ "সরাসরি ক্রয়" — মেনু তালিকা খোলে, তালিকার "+ নতুন" দোকানের পুরনো কাউন্টার (pos.purchase) (মালিক, ১৬ ডিসেম্বর ২০২৬)
+                    ['label' => 'purchase::menu.store_direct', 'icon' => 'purchase', 'route' => 'purchase.bill.index', 'route_params' => ['channel' => 'store_counter'],
+                        'permission' => 'purchase.bill.view', 'from' => 'purchase', 'section' => 'buying'],
                     ['label' => 'pos::menu.shift', 'icon' => 'clock', 'route' => 'sales.shift.index', 'permission' => 'sales.pos',
                         'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'shift'],
                 ],

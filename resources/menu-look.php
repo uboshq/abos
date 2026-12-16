@@ -568,6 +568,7 @@ return [
             'pos::menu.counter' => ['counter', 'monitor'],
             'pos::menu.shift' => ['counter', 'clock'],
             'pos::menu.purchase_counter' => ['counter', 'shopping-bag'], // ⭐ রিটেইল ক্রয় কাউন্টার (১২ ডিসেম্বর ২০২৬)
+            'purchase::menu.store_direct' => ['counter', 'shopping-bag'], // ⭐ দোকানের সরাসরি ক্রয়ের তালিকা (১৬ ডিসেম্বর ২০২৬)
             'pos::menu.kinds' => ['setup', 'layers'],
             'pos::menu.settings' => ['setup', 'settings'],
         ],
@@ -605,6 +606,7 @@ return [
             'purchase::menu.contracts' => ['source', 'signature'],
             'purchase::menu.orders' => ['papers', 'clipboard-list'],
             'purchase::menu.direct' => ['papers', 'shopping-bag'],
+            'purchase::menu.direct_receipt' => ['papers', 'shopping-bag'],
             'purchase::menu.bills' => ['papers', 'receipt'],
             'purchase::menu.returns' => ['papers', 'rotate-ccw'],
             // ⓘ কোম্পানির সাথে সংযোগ — দিনের কাগজ কোম্পানির সেলস ইন্টেলিজেন্সে যায় (নমুনা v5, ৫ ডিসেম্বর ২০২৬)
