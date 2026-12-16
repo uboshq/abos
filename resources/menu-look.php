@@ -138,6 +138,7 @@ return [
         'sales_intel' => ['start', 'master', 'si_entry', 'si_dist', 'approve', 'target', 'plan', 'reports', 'setup'],
         // ⭐ POS কাউন্টার (মালিক, ৪ ডিসেম্বর ২০২৬) — কাউন্টারের কাজ আগে, তারপর সেটিংস
         'pos' => ['counter', 'setup'],
+        'service' => ['start', 'orders', 'returns', 'stock', 'master', 'reports', 'setup'],
     ],
     'modules' => [
         /*
@@ -697,6 +698,27 @@ return [
             'purchase::menu.price_history' => ['reports', 'history'],
             'purchase::menu.by_supplier' => ['reports', 'truck'],
             'purchase::cost_report.menu' => ['reports', 'container'],
+        ],
+        // ⭐ সার্ভিস ম্যানেজমেন্ট (১৬ ডিসেম্বর ২০২৬) — শুরু → জব কার্ড → ফেরত/দাবি → মজুদ → তালিকা → রিপোর্ট → সেটিংস
+        'service' => [
+            'service::menu.dashboard' => ['start', 'layout-dashboard'],
+            'service::menu.new_job' => ['orders', 'circle-plus'],
+            'service::menu.jobs' => ['orders', 'clipboard-list'],
+            'service::menu.board' => ['orders', 'columns-3'],
+            'service::menu.diagnosis' => ['orders', 'microscope'],
+            'service::menu.awaiting_consent' => ['orders', 'hourglass'],
+            'service::menu.ready' => ['orders', 'package-check'],
+            'service::menu.rma' => ['returns', 'truck'],
+            'service::menu.warranty_claims' => ['returns', 'shield-check'],
+            'service::menu.parts_requests' => ['stock', 'package'],
+            'service::menu.abandoned' => ['stock', 'archive'],
+            'service::menu.serial_lookup' => ['master', 'scan-barcode'],
+            'service::menu.technicians' => ['master', 'users-round'],
+            'service::menu.price_list' => ['master', 'tags'],
+            'service::menu.contracts' => ['master', 'file-check'],
+            'service::menu.field_service' => ['master', 'map-pin'],
+            'service::menu.reports' => ['reports', 'chart-column'],
+            'service::menu.settings' => ['setup', 'settings'],
         ],
         'restaurant' => [
             'restaurant::dashboard.title' => ['start', 'layout-dashboard'],

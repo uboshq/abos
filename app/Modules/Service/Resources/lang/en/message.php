@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'received' => 'Job card :no opened',
+    'no_jobs' => 'No job cards yet.',
+    'job_count' => '{0} No job cards|{1} 1 job card|[2,*] :count job cards',
+    'check_first' => 'Check the IMEI or serial first, then fill in the rest. If there is none, fill in directly.',
+    'passcode_shown' => 'Passcode — it will not show again once you leave this page; the viewing was recorded in the audit',
+    'default_terms' => "1. The shop is not responsible for data on the device (photos, contacts, apps) — back it up before handing it over.\n2. If new faults are found once opened, the cost may change; any increase needs your approval first.\n3. Water-damaged, opened or broken devices carry no warranty.\n4. The shop is not responsible for devices not collected within 30 days of the ready notice; after 90 days they are disposed of under the shop's policy.\n5. Bring this slip or the job number to collect the device.",
+];
