@@ -50,6 +50,7 @@ return [
         'referral' => 'Referral',
         'phone_call' => 'Phone call',
         'walk_in' => 'Walk-in',
+        'web_form' => 'Website form',
         'other' => 'Other',
     ],
 

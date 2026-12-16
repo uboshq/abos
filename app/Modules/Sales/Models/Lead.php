@@ -59,7 +59,7 @@ class Lead extends Model
     public const STATUSES = [self::NEW, self::CONTACTED, self::QUALIFIED, self::LOST, self::CONVERTED];
 
     /** @var list<string> */
-    public const SOURCES = ['field_visit', 'referral', 'phone_call', 'walk_in', 'other'];
+    public const SOURCES = ['field_visit', 'referral', 'phone_call', 'walk_in', 'web_form', 'other'];
 
     protected $fillable = [
         'company_id', 'document_no', 'name', 'contact_person', 'phone', 'address',
