@@ -36,11 +36,17 @@ return [
 
     'menu' => [],
 
+    'listeners' => [
+        /* ⭐ লিড লেখা হলে স্কোর, আর নতুন লিডে নাম না থাকলে বণ্টনের নিয়মে মালিক (C2) */
+        \App\Modules\Sales\Events\LeadWritten::class => [\App\Modules\Crm\Listeners\ScoreAndPlaceTheLead::class],
+    ],
+
     /* ⓘ অনুমতি আসবে পর্দার সাথে — যাচাই না হওয়া অনুমতি ভূমিকার পর্দায় মিথ্যা টিক হত। */
     'permissions' => [],
 
     'duplicates' => [
         ['model' => CustomerTier::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Mark::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => \App\Modules\Crm\Models\ScoreRule::class, 'name' => ['name_en', 'name_bn']],
     ],
 ];

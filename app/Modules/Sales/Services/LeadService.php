@@ -9,6 +9,7 @@ use App\Core\Support\CompanyContext;
 use App\Models\User;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Services\CustomerService;
+use App\Modules\Sales\Events\LeadWritten;
 use App\Modules\Sales\Models\Lead;
 use App\Modules\Sales\Models\Opportunity;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -73,16 +74,23 @@ final class LeadService
      */
     public function create(array $data, User $actor): Lead
     {
+        $data['owner_user_id_given'] = $data['owner_user_id'] ?? null;
         $data['owner_user_id'] = $this->ownerFor($data['owner_user_id'] ?? null, $actor, null);
         $this->assertStatus($data);
 
-        return DB::transaction(function () use ($data, $actor) {
-            return Lead::create([
+        /* ⓘ CRM-এর বণ্টনের নিয়ম চলে কেবল যখন ফর্মে কারো নাম দেওয়া হয়নি (NEXUS CrmLeadService) */
+        $ownerNamed = filled($data['owner_user_id_given'] ?? null);
+
+        return DB::transaction(function () use ($data, $actor, $ownerNamed) {
+            $lead = Lead::create([
                 ...$this->only($data),
                 'document_no' => $this->numbers->next('LD'),
                 'status' => $data['status'] ?? Lead::NEW,
                 'created_by' => $actor->id,
             ]);
+            event(LeadWritten::from($lead, true, $ownerNamed));
+
+            return $lead->fresh() ?? $lead;
         });
     }
 
@@ -97,6 +105,7 @@ final class LeadService
         $this->assertStatus($data);
 
         $lead->update($this->only($data));
+        event(LeadWritten::from($lead, false, true));
 
         return $lead->fresh();
     }
@@ -262,6 +271,8 @@ final class LeadService
         return array_intersect_key($data, array_flip([
             'name', 'contact_person', 'phone', 'address', 'location_id', 'source',
             'owner_user_id', 'status', 'lost_reason', 'notes',
+            /* ⓘ CRM C2 — স্কোর এখানে নয়, CRM নিজে গোনে */
+            'email', 'expected_value', 'has_budget', 'is_decision_maker', 'has_need', 'buying_within_days',
         ]));
     }
 }

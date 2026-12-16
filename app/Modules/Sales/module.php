@@ -980,6 +980,8 @@ return [
      */
     'events' => [
         InvoiceConfirmed::class,
+        // ⭐ লিড লেখা হলো — CRM স্কোর গোনে আর বণ্টনের নিয়মে মালিক বাছে (CRM ধাপ C2, ১৬ ডিসেম্বর ২০২৬)
+        \App\Modules\Sales\Events\LeadWritten::class,
         // ⭐ আদায় পাকা — টাকার জন্য আটকে থাকা DO আবার যাচাই (বিক্রয়ের কাজের ধারা, ২ অক্টোবর ২০২৬)
         \App\Modules\Sales\Events\CollectionConfirmed::class,
         // ⭐ ডেলিভারি অর্ডার — সুপারভাইজার পেরোল / থামল (২ অক্টোবর ২০২৬); শোনেন abos-86 (হিসাব, মজুদ)

@@ -65,12 +65,20 @@ class Lead extends Model
         'company_id', 'document_no', 'name', 'contact_person', 'phone', 'address',
         'location_id', 'source', 'owner_user_id', 'status', 'lost_reason', 'notes',
         'customer_id', 'converted_at', 'converted_by', 'created_by',
+        /* ⓘ CRM C2: লিড কতটা তৈরি, আর তার স্কোর (স্কোর লেখে কেবল CRM-এর LeadScoring) */
+        'email', 'expected_value', 'has_budget', 'is_decision_maker', 'has_need', 'buying_within_days', 'score', 'assigned_by_rule_id',
     ];
 
     protected function casts(): array
     {
         return [
             'converted_at' => 'datetime',
+            'expected_value' => 'decimal:4',
+            'has_budget' => 'boolean',
+            'is_decision_maker' => 'boolean',
+            'has_need' => 'boolean',
+            'buying_within_days' => 'integer',
+            'score' => 'integer',
         ];
     }
 
