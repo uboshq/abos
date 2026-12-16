@@ -3637,3 +3637,28 @@ header[data-topbar] [data-shell-product][data-managio-wordmark] {
     :root:is([data-ui='navy'], [data-ui='blue']) [data-site-map][data-no-module] { display: none !important; }
     :root:is([data-ui='navy'], [data-ui='blue']) aside:has([data-site-map][data-no-module]) { width: var(--spacing-sidebar-icon) !important; }
 }
+
+/* ⭐ প্রোফাইল মেনুর রূপ-বোতাম — প্রতিটার নিজের রং; বাছাটা গাঢ় ভরা সাদা লেখায়, বাকিরা নিজের রঙের হালকা ছায়ায় (মালিক, ১৬ ডিসেম্বর ২০২৬) */
+.look-chip {
+    --chip: #475569;
+    border-radius: 999px;
+    padding: 3px 11px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: color-mix(in srgb, var(--chip) 82%, #000);
+    background: color-mix(in srgb, var(--chip) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--chip) 28%, transparent);
+    transition: background-color .15s, color .15s;
+}
+.look-chip:hover { background: color-mix(in srgb, var(--chip) 24%, transparent); }
+.look-chip[aria-checked='true'] { color: #fff; background: var(--chip); border-color: var(--chip); box-shadow: 0 1px 3px color-mix(in srgb, var(--chip) 45%, transparent); }
+.look-chip:focus-visible { outline: 2px solid var(--chip); outline-offset: 2px; }
+:root[data-theme='dark'] .look-chip:not([aria-checked='true']) { color: color-mix(in srgb, var(--chip) 55%, #fff); }
+[data-look-chip='navy'] { --chip: #1e3a8a; }
+[data-look-chip='blue'] { --chip: #0891a6; }
+[data-look-chip='rose'] { --chip: #e11d48; }
+[data-look-chip='material'] { --chip: #6750a4; }
+[data-look-chip='glass'] { --chip: #0284c7; }
+[data-look-chip='tiles'] { --chip: #d97706; }
+[data-look-chip='dynamic'] { --chip: #16a34a; }
