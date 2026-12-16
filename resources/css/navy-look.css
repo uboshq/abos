@@ -536,3 +536,11 @@ html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] [data-panel-s
 @media (min-width: 768px) and (max-width: 1023px) {
     :root[data-ui='navy'] header[data-topbar] [data-company-name] { font-size: 22px !important; line-height: 28px !important; -webkit-text-stroke: .4px currentColor; }
 }
+
+/* ⭐ চলতি পাতার সারি — গাঢ় মেনুতে সাদা পট নয় (মালিকের ছবি, ১৬ ডিসেম্বর ২০২৬: "Document number series" সাদায় সাদা লেখা, পড়া যায় না) —
+   নীল আভা আর সাদা লেখা; ভাঁজের ভিতরের সারি (--fold-on-bg) আর সাধারণ সারি (--rail-item-on-bg) দুইটাই */
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] {
+    --rail-item-on-bg: rgb(79 140 255 / .26); --rail-item-on-ink: #ffffff; --fold-on-bg: rgb(79 140 255 / .26);
+}
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item.font-semibold,
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-current] { background: rgb(79 140 255 / .26) !important; color: #ffffff !important; }
