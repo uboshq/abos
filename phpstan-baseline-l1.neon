@@ -4,18 +4,8 @@
 parameters:
 	ignoreErrors:
 		# সারির গড়নের docblock-এ route/vouched/address নেই — চলার সময় আছে, দেখানোর আগে তোলা হয়
-		-
-			message: '#^Cannot unset offset ''address'' on array\{label\: string, url\: string\|null, note\: string\|null, done\: bool\}\.$#'
-			identifier: unset.offset
-			count: 1
-			path: app/Core/Engines/Map/MapEngine.php
 
 		# অকারণ ?? — ক্ষতিহীন; খাতার ইঞ্জিন বিশ্লেষকের খাতিরে বদলানো হয় না
-		-
-			message: '#^Variable \$rowBranch on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.variable
-			count: 1
-			path: app/Core/Engines/Posting/PostingEngine.php
 
 		# trait বা বিমূর্ত শ্রেণিতে new static — প্রতিটা উপশ্রেণি Eloquent/ফিল্টারের একই constructor নেয়, তাই নিরাপদ
 		-
