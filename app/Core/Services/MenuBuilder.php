@@ -356,7 +356,79 @@ final class MenuBuilder
             ];
         }
 
-        return $this->inNavOrder($this->settleGuestsIntoTheirHosts($menu));
+        return $this->keepTheHost($this->inNavOrder($this->settleGuestsIntoTheirHosts($menu)));
+    }
+
+    /**
+     * ⭐ যে মডিউল থেকে ঢুকলেন, ঘর সেটাই থাকে — মালিক, ১৬ ডিসেম্বর ২০২৬: "লিঙ্ক এখানে আসবে, বাট পর্দা, মেনু বার সব কিছু এই
+     *   জায়গাতেই থাকবে … এক পর্দা সাইডে আরেক জায়গায় চলে যাওয়াটা বিশৃঙ্খলা" (Dynamics 365 / Odoo-র নিয়ম)।
+     *
+     * ⓘ একই পাতা দুই মডিউলের মেনুতে থাকলে (মাস্টার ডাটার "গুদাম" আর মজুদের "গুদাম") দুই সারির ঠিকানায় `_via=<মডিউল>` বসে;
+     *   চাপলে সেটা সেশনে মনে থাকে, আর পরের পাতাগুলোতেও (খোলা, সম্পাদনা, সংরক্ষণ) সেই মডিউলের সারিই "এখানে আছেন" — অন্যটার দাগ
+     *   ওঠে। ⓘ যে পাতা কেবল এক মডিউলে, সেখানে কিছুই বদলায় না; মনে রাখা মডিউলের সারি না মিললে আগের নিয়ম (প্রথমটা)।
+     *
+     * @param  list<array<string, mixed>>  $menu
+     * @return list<array<string, mixed>>
+     */
+    private function keepTheHost(array $menu): array
+    {
+        $via = request()->query('_via');
+        if (is_string($via) && preg_match('/^[a-z_]{2,40}$/', $via) === 1 && request()->hasSession()) {
+            request()->session()->put('menu.host', $via);
+        }
+
+        // একই রুট কোন কোন টাইলে — একাধিকে থাকলে ঠিকানায় টাইলের নাম
+        $routeHomes = [];
+        foreach ($menu as $entry) {
+            foreach ($entry['groups'] as $rows) {
+                foreach ($rows as $row) {
+                    if (($row['url'] ?? null) !== null) {
+                        $routeHomes[$row['route']][$entry['code']] = true;
+                    }
+                }
+            }
+        }
+
+        $activeIn = [];
+        foreach ($menu as $i => $entry) {
+            foreach ($entry['groups'] as $group => $rows) {
+                foreach ($rows as $j => $row) {
+                    if (($row['url'] ?? null) !== null && count($routeHomes[$row['route']] ?? []) > 1) {
+                        $menu[$i]['groups'][$group][$j]['url'] = $row['url'].(str_contains($row['url'], '?') ? '&' : '?').'_via='.$entry['code'];
+                    }
+                    if ($row['active'] ?? false) {
+                        $activeIn[$entry['code']] = true;
+                    }
+                }
+            }
+        }
+
+        $host = request()->hasSession() ? request()->session()->get('menu.host') : null;
+
+        // ⓘ মনে রাখা মডিউলের কোনো সারি এই পাতায় নেই মানে মানুষটা অন্য ঘরে চলে গেছেন — ভুলে যাই, যাতে পরে বিক্রয় থেকে গ্রাহক খুললে
+        //   পুরনো "মাস্টার ডাটা" ফিরে না আসে
+        if (is_string($host) && $activeIn !== [] && ! isset($activeIn[$host])) {
+            request()->session()->forget('menu.host');
+
+            return $menu;
+        }
+
+        if (count($activeIn) < 2 || ! is_string($host) || ! isset($activeIn[$host])) {
+            return $menu;
+        }
+
+        foreach ($menu as $i => $entry) {
+            if ($entry['code'] === $host) {
+                continue;
+            }
+            foreach ($entry['groups'] as $group => $rows) {
+                foreach ($rows as $j => $row) {
+                    $menu[$i]['groups'][$group][$j]['active'] = false;
+                }
+            }
+        }
+
+        return $menu;
     }
 
     /**
