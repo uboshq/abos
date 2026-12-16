@@ -121,7 +121,7 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
     /** ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬: ABOS স্মার্টে ☰-এ তীর আছে, আর মেনু গুটালে ABOS-এর লোগো লুকায় না */
     public function test_abos_smart_menu_button_has_its_arrow_and_the_logo_stays(): void
     {
-        foreach ([['abos', 'rose'], ['abos', 'blue'], ['managio', 'navy'], ['managio', 'blue']] as [$brand, $look]) {
+        foreach ([['abos', 'navy'], ['abos', 'rose'], ['abos', 'blue'], ['abos', 'material'], ['managio', 'navy'], ['managio', 'blue'], ['managio', 'rose']] as [$brand, $look]) {
             $html = $this->pageFor($brand, $look);
             $this->assertStringContainsString('data-menu-toggle-arrow', $html, "⛔ {$brand}/{$look}: ☰-এ তীর নেই।");
             $this->assertDoesNotMatchRegularExpression('/data-shell-product[^>]*x-show="! \\$store\\.sidebar\\.collapsed"/', $html, "⛔ {$brand}/{$look}: মেনু গুটালে লোগোও লুকায়।");
