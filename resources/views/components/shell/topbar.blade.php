@@ -139,6 +139,10 @@
             $managioLook = config('abos.login_brand') === 'managio'
                 ? \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui))
                 : null;
+            // ⭐ ABOS স্মার্ট (rose): ☰ চাপলে মেনু গুটায়, ABOS-এর লোগো থাকে (মালিক, ১৬ ডিসেম্বর ২০২৬: "অ্যাবসের লোগো সহ হাইড হবে না")
+            $abosLook = $managioLook === null
+                ? \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui))
+                : null;
         @endphp
         @if ($managioLook !== null)
         {{-- ⭐ Managio: সাদা পাত নেই, বিন্দুও নেই (সেগুলো ⊞-এর জায়গায়) — নীল বারে কেবল সাদা "MANAGIO", ☰ সহ নিচের মেনুর
@@ -149,7 +153,7 @@
             <img src="{{ asset($managioLook === 'rose' ? 'brand/managio/managio-wordmark-teal.png' : 'brand/managio/managio-wordmark-dark.png') }}?v=look-15dec-e" alt="" class="block h-auto max-h-[34px] w-full object-contain object-left">
         </a>
         @else
-        <a href="{{ route('dashboard') }}" data-shell-product x-data x-show="! $store.sidebar.collapsed"
+        <a href="{{ route('dashboard') }}" data-shell-product x-data @if ($abosLook !== 'rose') x-show="! $store.sidebar.collapsed" @endif
            class="hidden h-[46px] shrink-0 items-center overflow-hidden rounded-[12px] bg-(--color-logo-plate) px-4 md:flex" title="ABOS"
            style="--topbar-control-h: 46px"
            data-logo-plate>
@@ -171,7 +175,7 @@
                 aria-label="{{ __('core.a11y.menu') }}"
                 title="{{ __('core.a11y.menu') }}"
                 :aria-expanded="$store.sidebar.collapsed ? 'false' : 'true'">
-            @if ($managioLook !== null)
+            {{-- ⭐ ১৬ ডিসেম্বর ২০২৬ (মালিক): ABOS-এর রূপেও একই তীর — খোলা থাকলে ‹ (লুকাও), বন্ধ থাকলে › (খোলো) --}}
                 {{-- ⓘ Managio-র সব রূপে: Material-এর মতো তিন দাগ আর তীর — খোলা থাকলে ‹ (লুকাও), বন্ধ থাকলে › (খোলো)
                      (মালিক, ১৪ ডিসেম্বর ২০২৬: "হাইড করা আর ওপেন করার আইকন, এইটা বসাও সব দিকে") --}}
                 <svg data-menu-toggle-arrow viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -179,9 +183,6 @@
                     <path x-show="! $store.sidebar.collapsed" d="M21 9l-3 3 3 3"/>
                     <path x-show="$store.sidebar.collapsed" d="M18 9l3 3-3 3"/>
                 </svg>
-            @else
-            <x-ui.icon name="list" :size="22" />
-            @endif
         </button>
     @else
         <button type="button"

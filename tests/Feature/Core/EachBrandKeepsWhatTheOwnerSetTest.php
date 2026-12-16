@@ -118,6 +118,14 @@ final class EachBrandKeepsWhatTheOwnerSetTest extends TestCase
         $this->assertSame('material', $user->fresh()?->ui);
     }
 
+    /** ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬: ABOS স্মার্টে ☰-এ তীর আছে, আর মেনু গুটালে ABOS-এর লোগো লুকায় না */
+    public function test_abos_smart_menu_button_has_its_arrow_and_the_logo_stays(): void
+    {
+        $html = $this->pageFor('abos', 'rose');
+        $this->assertStringContainsString('data-menu-toggle-arrow', $html, '⛔ ABOS স্মার্টের ☰-এ তীর নেই।');
+        $this->assertDoesNotMatchRegularExpression('/data-shell-product[^>]*x-show="! \$store\.sidebar\.collapsed"/', $html, '⛔ মেনু গুটালে ABOS-এর লোগোও লুকায়।');
+    }
+
     private function pageFor(string $brand, string $look = 'navy'): string
     {
         config(['abos.login_brand' => $brand]);
