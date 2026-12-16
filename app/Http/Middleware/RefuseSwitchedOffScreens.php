@@ -160,7 +160,12 @@ final class RefuseSwitchedOffScreens
 
             foreach ($borrower->menu as $rows) {
                 foreach ($rows as $row) {
-                    if (($row['from'] ?? null) === $host && ($row['route'] ?? null) === $route) {
+                    if (($row['from'] ?? null) !== $host) {
+                        continue;
+                    }
+
+                    // ⓘ সারির নিজের রুট, নয়তো সারি যে ভেতরের পাতাগুলো খোলে বলে ঘোষণা করেছে (`opens`, ModuleDefinition যাচাই করে)
+                    if (($row['route'] ?? null) === $route || \Illuminate\Support\Str::is((array) ($row['opens'] ?? []), $route)) {
                         return true;
                     }
                 }

@@ -563,6 +563,15 @@ final class ModuleDefinition
          * @var array<string, array{signer_key?: string, amount_key?: string, second_hand?: list<string>, no_bulk?: bool, summary?: class-string<\App\Core\Contracts\SummarisesAnApproval>}>
          */
         public readonly array $approvalRules = [],
+
+        /**
+         * ⭐ এই মডিউলের নিজের ভূমিকা (`own_roles`) — ১৬ ডিসেম্বর ২০২৬, ডিজিটাল কমার্স ("Commerce Manager")।
+         * ⓘ অন্য মডিউলও একই নামে নিজের চাবি দেয়, কিন্তু ভূমিকাটা কোম্পানিতে বসে কেবল যেখানে এই মডিউল লাইসেন্সে
+         *    আছে আর চালু ([[PermissionSyncer::applyRoleTemplates()]]) — নইলে কমার্স ছাড়া কোম্পানিতেও "Commerce Manager" দেখা দিত।
+         *
+         * @var list<string>
+         */
+        public readonly array $ownRoles = [],
     ) {}
 
     /**
@@ -652,6 +661,21 @@ final class ModuleDefinition
                                 ."{$field} must start with '{$host}.' — got '{$item[$field]}'. A guest row that "
                                 .'half belongs to two modules would answer one way in the menu and another at '
                                 .'the door.'
+                            );
+                        }
+                    }
+
+                    /*
+                     * ⓘ `opens` — ধার-নেওয়া পাতার ভেতরের পাতাগুলো (নতুন, বদল, দেখা), যেগুলো মেনুর সারি নয় কিন্তু
+                     *    "শুধু কমার্স" সংস্করণে সারির সাথেই খুলতে হবে ([[RefuseSwitchedOffScreens::lentByAModuleThatIsOn()]])।
+                     * ⛔ প্রতিটা নাম আসল মডিউলের নামে শুরু — নইলে এক সারি দিয়ে অন্য মডিউলের দরজা খুলে যেত।
+                     */
+                    foreach ((array) ($item['opens'] ?? []) as $pattern) {
+                        if (! is_string($pattern) || ! str_starts_with($pattern, $host.'.') || $pattern === $host.'.*') {
+                            throw new InvalidArgumentException(
+                                "{$path}: menu item '{$item['route']}' is borrowed from '{$host}' and lists '"
+                                .(is_string($pattern) ? $pattern : gettype($pattern))."' in opens. Each must be a "
+                                ."route name or pattern under '{$host}.' and narrower than the whole module."
                             );
                         }
                     }
@@ -799,6 +823,7 @@ final class ModuleDefinition
                 $raw['permissions'] ?? [],
                 $path,
             ),
+            ownRoles: self::validateOwnRoles($raw['own_roles'] ?? [], $raw['role_templates'] ?? [], $path),
         );
     }
 
@@ -1735,6 +1760,27 @@ final class ModuleDefinition
      * @param  list<string>  $permissions  এই মডিউলের ঘোষিত অনুমতি
      * @return array<string, list<string>>
      */
+    /**
+     * ⓘ নিজের ভূমিকা কেবল সেই নাম, যা এই মডিউলের role_templates-এ আছে — টাইপো বুটেই ধরা পড়ে।
+     *
+     * @param  array<array-key, mixed>  $roles
+     * @param  array<array-key, mixed>  $templates
+     * @return list<string>
+     */
+    private static function validateOwnRoles(array $roles, array $templates, string $path): array
+    {
+        foreach ($roles as $role) {
+            if (! is_string($role) || ! array_key_exists($role, $templates)) {
+                throw new InvalidArgumentException(
+                    "{$path}: own_roles names '".(is_string($role) ? $role : gettype($role))."', which is not one of this "
+                    .'module\'s role_templates. A module can only own a role it starts.'
+                );
+            }
+        }
+
+        return array_values($roles);
+    }
+
     private static function validateRoleTemplates(array $templates, array $permissions, string $path): array
     {
         $clean = [];

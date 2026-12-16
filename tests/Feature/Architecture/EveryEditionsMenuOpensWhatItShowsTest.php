@@ -92,6 +92,30 @@ final class EveryEditionsMenuOpensWhatItShowsTest extends TestCase
         }
     }
 
+    /**
+     * ⓘ ধার-নেওয়া সারির `opens` — প্রতিটা নাম সত্যিকারের অন্তত একটা রুট ধরে; নইলে টাইপোটা নীরবে দরজা বন্ধ রাখত
+     *    (16 Dec 2026, কমার্সের মেনু: পণ্যের তালিকা খোলে কিন্তু "নতুন পণ্য" আটকে যেত)।
+     */
+    public function test_every_door_a_borrowed_row_says_it_opens_is_a_real_route(): void
+    {
+        $names = array_keys(Route::getRoutes()->getRoutesByName());
+        $checked = 0;
+
+        foreach (app(ModuleRegistry::class)->all() as $module) {
+            foreach ($module->menu as $rows) {
+                foreach ($rows as $row) {
+                    foreach ((array) ($row['opens'] ?? []) as $pattern) {
+                        $checked++;
+                        $this->assertNotSame([], array_values(array_filter($names, fn (string $n) => \Illuminate\Support\Str::is($pattern, $n))),
+                            "⛔ {$module->code}: '{$row['route']}' সারির opens '{$pattern}' কোনো রুট ধরে না");
+                    }
+                }
+            }
+        }
+
+        $this->assertGreaterThan(0, $checked, 'কোনো opens-ই নেই — কমার্সের মেনু কি বদলেছে?');
+    }
+
     /** @param  array<string, mixed>  $extra */
     private function writeLicence(array $extra): void
     {
