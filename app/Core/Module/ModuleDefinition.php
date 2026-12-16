@@ -89,7 +89,7 @@ final class ModuleDefinition
          * ওখানে ক্রস-মডিউল ট্যাবের পুরো ব্যবস্থাটা কোনোদিন চলতেই পারেনি।
          * নতুন চাবি যোগ করলে এখানেও যোগ করবেন — এই লাইনটাই ঐ পাহারা।
          *
-         * @var array<string, list<array{label: string, route: string, icon?: string, permission?: string, route_params?: array<string, mixed>, planned?: bool, setting?: string}>>
+         * @var array<string, list<array{label: string, route: string, icon?: string, permission?: string, route_params?: array<string, mixed>, planned?: bool, setting?: string, shown_when?: array{0: class-string, 1: string, 2?: list<mixed>}}>>
          */
         public readonly array $menu,
         /**

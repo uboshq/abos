@@ -49,8 +49,9 @@ final class PartyKinds
     public const ADDED = ['CORP', 'WHOLEBUY', 'INDIV'];
 
     /**
-     * @var array<string, array{0: string, 1: string}> কোড => আগের ডিফল্ট নাম [English, বাংলা] — নাম এখনো সেটাই থাকলে তবেই নতুন নাম বসে;
-     *   ⛔ কোম্পানি নিজে নাম বদলে থাকলে ছোঁয়া হয় না
+     * ⓘ নাম এখনো আগের ডিফল্ট থাকলে তবেই নতুন নাম বসে; ⛔ কোম্পানি নিজে নাম বদলে থাকলে ছোঁয়া হয় না।
+     *
+     * @var array<string, array{0: string, 1: string}> কোড => আগের ডিফল্ট নাম [English, বাংলা]
      */
     public const OLD_NAMES = [
         'CONSUMER' => ['Consumer', 'ভোক্তা'],
