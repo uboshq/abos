@@ -408,3 +408,23 @@ html:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-copilot-b
 @media (min-width: 768px) and (max-width: 1023px) {
     :root[data-ui='navy'] header[data-topbar]:has([data-managio-wordmark]) [data-company-branch] > button > span.flex-col > span:first-child { font-size: 19px !important; }
 }
+
+/* ⭐ UBOS (navy), দুই ব্র্যান্ডেই — মালিক, ১৬ ডিসেম্বর ২০২৬: "কোম্পানির নামটা আরও বড় … লোগোর বক্সটা দিয়ে দিলেই হবে … ইউজারের ছবির পাশে
+   মডিউলের আইকন"। ⓘ ৬ ডিসেম্বরের "লোগো বারে নেই" নিয়ম এখানে উঠল — কোম্পানির লোগো/আদ্যক্ষরের বাক্স নামের বাঁয়ে। */
+@media (min-width: 768px) {
+    :root[data-ui='navy'] header[data-topbar] [data-shell-logo] { display: flex !important; }
+    :root[data-ui='navy'] header[data-topbar]:has([data-m3-module-launcher]) [data-menu-cell] {
+        width: 0 !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible;
+    }
+    :root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child {
+        font-size: 32px !important; line-height: 42px !important; font-weight: 900 !important; letter-spacing: -.015em; max-width: 34vw;
+        font-family: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+    }
+    :root[data-ui='navy'] header[data-topbar] [data-shell-branch] { font-size: 15px !important; height: 32px; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child { font-size: 26px !important; line-height: 36px !important; max-width: 26vw; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child { font-size: 20px !important; line-height: 30px !important; max-width: 20vw; }
+}
