@@ -139,7 +139,7 @@
             $managioLook = config('abos.login_brand') === 'managio'
                 ? \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui))
                 : null;
-            // ⭐ ABOS স্মার্ট (rose): ☰ চাপলে মেনু গুটায়, ABOS-এর লোগো থাকে (মালিক, ১৬ ডিসেম্বর ২০২৬: "অ্যাবসের লোগো সহ হাইড হবে না")
+            // ⭐ ABOS স্মার্ট (rose): ☰ চাপলে মেনু গুটায়, ABOS-এর লোগো থাকে (মালিক, ১৬ ডিসেম্বর ২০২৬: "অ্যাবসের লোগো সহ হাইড হবে না"); ইউনিভার (blue) আর Managio-র নামও থাকে — গুটায় শুধু নিচের মেনু
             $abosLook = $managioLook === null
                 ? \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen(auth()->user()?->ui))
                 : null;
@@ -147,13 +147,13 @@
         @if ($managioLook !== null)
         {{-- ⭐ Managio: সাদা পাত নেই, বিন্দুও নেই (সেগুলো ⊞-এর জায়গায়) — নীল বারে কেবল সাদা "MANAGIO", ☰ সহ নিচের মেনুর
              চওড়াতেই শেষ হয় (মালিক, ১৪ ডিসেম্বর ২০২৬: "সাদা অংশটা ফালায় দেও, শুধু ম্যানেজিও নামটা লেখো … অতটুক পরিমাণেই") --}}
-        <a href="{{ route('dashboard') }}" data-shell-product data-managio-wordmark x-data x-show="! $store.sidebar.collapsed"
+        <a href="{{ route('dashboard') }}" data-shell-product data-managio-wordmark
            class="hidden h-[46px] shrink-0 items-center px-3 md:flex w-[calc(var(--spacing-sidebar)-48px)] xl:w-[calc(var(--spacing-sidebar-wide)-48px)]"
            style="--topbar-control-h: 46px" title="Managio" aria-label="Managio">
             <img src="{{ asset($managioLook === 'rose' ? 'brand/managio/managio-wordmark-teal.png' : 'brand/managio/managio-wordmark-dark.png') }}?v=look-15dec-e" alt="" class="block h-auto max-h-[34px] w-full object-contain object-left">
         </a>
         @else
-        <a href="{{ route('dashboard') }}" data-shell-product x-data @if ($abosLook !== 'rose') x-show="! $store.sidebar.collapsed" @endif
+        <a href="{{ route('dashboard') }}" data-shell-product x-data @if (! in_array($abosLook, ['rose', 'blue'], true)) x-show="! $store.sidebar.collapsed" @endif
            class="hidden h-[46px] shrink-0 items-center overflow-hidden rounded-[12px] bg-(--color-logo-plate) px-4 md:flex" title="ABOS"
            style="--topbar-control-h: 46px"
            data-logo-plate>
