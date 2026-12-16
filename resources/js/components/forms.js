@@ -1723,7 +1723,8 @@ export function quickCustomer ({ url, target, csrf, failed = '', required = '', 
                 const response = await fetch(url, {
                     method: 'POST',
                     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
-                    body: JSON.stringify({ phone: this.phone.trim(), name: this.name.trim(), address: this.address.trim() }),
+                    // ⛔ শাখার ছাপ — নইলে শাখার পাহারা "পুরনো পাতার ফর্ম" বলে থামায় ([[KeepsAFormInItsOwnBranch]]; মালিক, ১৬ ডিসেম্বর ২০২৬)
+                    body: JSON.stringify({ phone: this.phone.trim(), name: this.name.trim(), address: this.address.trim(), _branch: document.querySelector('input[name=_branch]')?.value ?? '' }),
                 })
                 const data = await response.json().catch(() => ({}))
 
