@@ -8,6 +8,7 @@ use App\Core\Support\DocumentStatus;
 use App\Models\PartyMessage;
 use App\Modules\Crm\Models\ContactConsent;
 use App\Modules\Crm\Models\StandingMove;
+use App\Modules\Crm\Models\Ticket;
 use App\Modules\Crm\Support\TimelineEntry;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Promotion\Models\LoyaltyEntry;
@@ -22,7 +23,7 @@ use Illuminate\Support\Collection;
  *
  * ⭐ বিল, আদায়, ফেরত, পয়েন্ট, গ্রাহককে পাঠানো বার্তা, স্তরের বদল আর সম্মতি — নতুন দেখা সবার আগে। প্রতিটা উৎস
  * নিজের খাতা থেকেই পড়া হয়, কোনো কপি রাখা হয় না, তাই টাইমলাইন আর খাতা কখনো আলাদা কথা বলে না।
- * ⓘ অভিযোগ (টিকিট) আসবে C3-এ, তখন এখানে একটা উৎস যোগ হবে।
+ * ⭐ অভিযোগ (টিকিট, C3) — খোলার দিনে, এখনকার অবস্থাসহ।
  *
  * ⛔ শাখার নিয়ম: সব উৎস পড়া হয় এই গ্রাহক-ID ধরে। একই মানুষ অন্য শাখায় অন্য ID, তাই তার কিছু এখানে আসে না।
  * নাম বা ফোন মিলিয়ে কখনো শাখা পেরিয়ে টানা হয় না।
@@ -104,6 +105,15 @@ final class CustomerTimeline
             $entries->push(new TimelineEntry(
                 'consent', CarbonImmutable::parse($row->said_at), null, null,
                 $row->state->value, ContactConsent::class, (int) $row->id, $row->channel->value,
+            ));
+        }
+
+        $tickets = $window(Ticket::query()->where('customer_id', $id), 'created_at')
+            ->orderByDesc('created_at')->orderByDesc('id')->limit($limit)->get();
+        foreach ($tickets as $row) {
+            $entries->push(new TimelineEntry(
+                'ticket', CarbonImmutable::parse($row->created_at), $row->ticket_no, null,
+                (string) $row->status, Ticket::class, (int) $row->id, $row->subject,
             ));
         }
 

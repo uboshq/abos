@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Crm\Models;
+
+use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserDealers;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * অভিযোগ বা সেবার অনুরোধ ([[TicketDesk]])। status: open, in_progress, resolved, closed। ⛔ শাখার গ্রাহক।
+ */
+class Ticket extends Model
+{
+    use BelongsToCompany;
+    use HasPublicId;
+    use IsAudited;
+    use ScopedToUserDealers;
+
+    protected $table = 'crm_tickets';
+
+    protected $fillable = ['company_id', 'branch_id', 'ticket_no', 'customer_id', 'contact_name', 'contact_mobile', 'invoice_id', 'subject', 'description', 'category', 'channel', 'priority', 'status', 'assignee_user_id', 'first_response_due', 'resolve_due', 'first_responded_at', 'resolved_at', 'closed_at', 'escalated_at', 'csat_score', 'created_by'];
+
+    protected function casts(): array
+    {
+        return ['first_response_due' => 'datetime', 'resolve_due' => 'datetime', 'first_responded_at' => 'datetime', 'resolved_at' => 'datetime', 'closed_at' => 'datetime', 'escalated_at' => 'datetime', 'csat_score' => 'integer'];
+    }
+
+    /** খোলা = open বা in_progress */
+    public function isOpen(): bool
+    {
+        return in_array($this->status, ['open', 'in_progress'], true);
+    }
+}

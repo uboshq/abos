@@ -49,4 +49,7 @@ return [
         ['model' => Mark::class, 'name' => ['name_en', 'name_bn']],
         ['model' => \App\Modules\Crm\Models\ScoreRule::class, 'name' => ['name_en', 'name_bn']],
     ],
+
+    /* ⓘ C3: প্রতি ১০ মিনিটে সময় পেরোনো টিকিট এক ধাপ উপরে, দেরির সিঁড়ি, আর অপেক্ষার টিকিট কারো হাতে
+       ([[TicketDesk::escalate()]], [[SlaWatch]], [[TicketRouting]]) — চালানোর কমান্ড আসবে পর্দার সাথে। */
 ];

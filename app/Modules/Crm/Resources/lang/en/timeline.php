@@ -11,6 +11,7 @@ return [
         'message' => 'Message',
         'tier' => 'Tier change',
         'consent' => 'Message consent',
+        'ticket' => 'Complaint',
     ],
     'consent' => [
         'opt_in' => 'Wants promotions',
