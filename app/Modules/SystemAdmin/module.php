@@ -42,7 +42,7 @@ return [
      */
     // ⭐ এক করা মডিউল (মালিক, ২৩ নভেম্বর ২০২৬; D365 "System administration", SAP Basis): সিস্টেম প্রশাসন + নিয়ন্ত্রণ ও নিরীক্ষা + ব্যাকআপ —
     //   অতিথিরা বসলে নাম "সিস্টেম ও প্রশাসন"; তাদের সারি নিজের নিজের ভাগে, এই মডিউলের ভাগগুলোর পরে ([[MenuBuilder::settleGuestsIntoTheirHosts()]])
-    'nav' => ['section' => 'system', 'order' => 10, 'panel_sections' => ['home', 'people', 'org', 'modules', 'control', 'comms', 'data'],
+    'nav' => ['section' => 'system', 'order' => 80, 'panel_sections' => ['home', 'people', 'org', 'modules', 'control', 'comms', 'data'],
         'merged_label' => 'system_admin::menu.merged_title'],
 
     /*

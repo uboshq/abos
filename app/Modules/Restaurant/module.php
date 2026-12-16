@@ -56,7 +56,7 @@ return [
 
     'depends_on' => ['master_data', 'accounts', 'inventory', 'sales'],
 
-    'nav' => ['section' => 'business', 'order' => 60],
+    'nav' => ['section' => 'business', 'order' => 70],
 
     'dashboard' => RestaurantDashboard::class,
 

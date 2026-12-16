@@ -24,9 +24,10 @@ $soon = fn (string $page): array => [
 return [
     'code' => 'pos',
 
+    // ⭐ সব জায়গায় "রিটেইল ম্যানেজমেন্ট" — ABOS, আদি, Managio (মালিক, ১৬ ডিসেম্বর ২০২৬)
     'name' => [
-        'en' => 'POS counter',
-        'bn' => 'POS কাউন্টার',
+        'en' => 'Retail Management',
+        'bn' => 'রিটেইল ম্যানেজমেন্ট',
     ],
 
     /*
@@ -136,7 +137,7 @@ return [
     'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer', 'purchase'],
 
     // ⓘ বিক্রয়ের ভাগে, রেস্টুরেন্টের (৬০) আগে — POS আর রেস্টুরেন্ট একই কাউন্টার ইঞ্জিন ভাগ করে
-    'nav' => ['section' => 'business', 'order' => 58],
+    'nav' => ['section' => 'business', 'order' => 30],
 
     // ⭐ সেটিং বদলের চাবি এল সেটিং-এর পর্দার সাথে (১২ ডিসেম্বর ২০২৬, [[RetailSettingsController]]) — ডিফল্টে কেবল মালিক
     'permissions' => [

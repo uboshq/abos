@@ -44,7 +44,7 @@ return [
      * দলগুলোর তালিকা আর কেন এটা `depends_on`-এর থেকে আলাদা:
      * [[ModuleDefinition::NAV_SECTIONS]].
      */
-    'nav' => ['section' => 'people', 'order' => 30],
+    'nav' => ['section' => 'system', 'order' => 50],
 
     // ইঞ্জিনটা কোরের, আর ছকে যে মডিউলের নাম বসবে সেটা রেজিস্ট্রি থেকে
     // আসে — তাই কারও উপর নির্ভরতা নেই
