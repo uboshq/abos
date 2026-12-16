@@ -275,8 +275,17 @@ class TheMenuStandsInTheOrderTheOwnerAskedForTest extends TestCase
             )),
         );
 
+        /*
+         * ⓘ প্ল্যাটফর্ম মডিউল (১৫ ডিসেম্বর ২০২৬) কেবল Platform Admin-এর মেনুতে — কোম্পানির মালিকের সাইডবারে নয়, তাই উপরের তালিকায়ও নয়।
+         *   ⛔ ছাড়টা কেবল তখনই খাটে, যখন সত্যিই মালিকের মেনুতে নেই।
+         */
+        $platformOnly = ['platform'];
+        foreach ($platformOnly as $code) {
+            $this->assertNotContains($code, array_column($this->menuOf($this->owner()), 'code'), "⛔ {$code} মালিকের সাইডবারে এল — তাহলে উপরের তালিকায় বসাতে হবে");
+        }
+
         sort($boot);
-        $sortedHuman = array_merge($human, $guests);
+        $sortedHuman = array_merge($human, $guests, $platformOnly);
         sort($sortedHuman);
 
         $this->assertSame($sortedHuman, $boot, 'দুইটা ক্রমে একই মডিউলগুলো নেই।');
