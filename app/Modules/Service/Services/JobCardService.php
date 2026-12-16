@@ -57,6 +57,9 @@ final class JobCardService
                 'received_at' => $now,
                 'promised_on' => $data['promised_on'] ?? null,
                 'intake_kind' => $kind,
+                // ⭐ S6 ধাপ ৪ — CRM-এর টিকিট থেকে এলে
+                'source' => $data['source'] ?? null,
+                'source_ref' => isset($data['source']) ? ($data['source_ref'] ?? null) : null,
                 'status' => JobCard::RECEIVED,
                 'express' => (bool) ($data['express'] ?? false),
                 'customer_name' => $data['customer_name'],

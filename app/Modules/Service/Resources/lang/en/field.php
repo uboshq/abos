@@ -315,4 +315,5 @@ return [
     'map' => 'Map',
     'arrived_at' => 'Arrived',
     'finished_at' => 'Finished',
+    'from_source' => ['crm.ticket' => 'From CRM ticket'],
 ];

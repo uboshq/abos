@@ -82,7 +82,23 @@ class JobCardController extends Controller implements HasMiddleware
             'code' => $code,
             'verdict' => $verdict,
             'terms' => $this->terms($settings),
+            'from' => $this->from($request),
         ]);
+    }
+
+    /**
+     * ⭐ S6 ধাপ ৪ — অন্য মডিউল (CRM-এর টিকিট) থেকে খোলা: `?source=crm.ticket&source_ref=…&name=…&phone=…&problem=…`।
+     * ⓘ কেবল ঘর ভরে দেয় — জমা নেওয়া আগের মতোই কাউন্টারের হাতে; অচেনা উৎস ফেলে দেওয়া।
+     *
+     * @return array{source: ?string, source_ref: ?string, name: ?string, phone: ?string, problem: ?string}
+     */
+    private function from(Request $request): array
+    {
+        $source = in_array($request->query('source'), JobCard::SOURCES, true) ? (string) $request->query('source') : null;
+        $text = fn (string $key, int $max) => is_string($v = $request->query($key)) ? mb_substr(trim($v), 0, $max) : null;
+
+        return ['source' => $source, 'source_ref' => $source === null ? null : $text('source_ref', 60),
+            'name' => $text('name', 200), 'phone' => $text('phone', 30), 'problem' => $text('problem', 2000)];
     }
 
     public function store(JobCardRequest $request, JobCardService $service): RedirectResponse

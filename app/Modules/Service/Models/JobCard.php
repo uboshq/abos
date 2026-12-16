@@ -12,6 +12,7 @@ use App\Core\Contracts\Drillable;
 use App\Models\Branch;
 use App\Models\User;
 use App\Modules\Inventory\Models\SerialNumber;
+use App\Modules\Service\Events\JobCardStatusChanged;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,6 +38,11 @@ class JobCard extends Model implements Drillable
     protected $table = 'svc_job_cards';
 
     public const DOC_TYPE = 'JOB';
+
+    /** ⭐ S6 ধাপ ৪ — জব কোথা থেকে এল: CRM-এর টিকিট ([[JobCardStatusChanged]]) */
+    public const FROM_CRM_TICKET = 'crm.ticket';
+
+    public const SOURCES = [self::FROM_CRM_TICKET];
 
     // ── জমার ধরন ─────────────────────────────────────────────────────
     public const OWN_REPAIR = 'own_repair';
@@ -120,7 +126,7 @@ class JobCard extends Model implements Drillable
 
     protected $fillable = [
         'company_id', 'branch_id', 'document_no', 'received_at', 'promised_on', 'intake_kind', 'status', 'express',
-        'customer_id', 'customer_name', 'customer_phone',
+        'customer_id', 'customer_name', 'customer_phone', 'source', 'source_ref',
         'device_type', 'brand', 'model', 'imei1', 'imei2', 'serial_no', 'color',
         'serial_number_id', 'sold_on', 'warranty_kind', 'warranty_to', 'under_warranty', 'warranty_void',
         'accessories', 'conditions', 'pre_checks', 'condition_note', 'problem',
@@ -138,6 +144,16 @@ class JobCard extends Model implements Drillable
     ];
 
     protected $hidden = ['passcode'];
+
+    /** ⭐ S6 ধাপ ৪ — অবস্থা বদলালেই একটা ঘটনা, যে পথেই বদলাক ([[JobCardStatusChanged]]) */
+    protected static function booted(): void
+    {
+        static::updated(function (JobCard $job): void {
+            if ($job->wasChanged('status')) {
+                JobCardStatusChanged::dispatch($job, $job->getOriginal('status'), (string) $job->status);
+            }
+        });
+    }
 
     protected function casts(): array
     {

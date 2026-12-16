@@ -64,6 +64,9 @@ class JobCardRequest extends FormRequest
             'estimate_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'promised_on' => ['nullable', 'date', 'after_or_equal:today'],
             'terms_accepted' => ['accepted'],
+            // ⭐ S6 ধাপ ৪ — CRM-এর টিকিট থেকে এলে কোথা থেকে, কোন নম্বর
+            'source' => ['nullable', Rule::in(JobCard::SOURCES)],
+            'source_ref' => ['nullable', 'required_with:source', 'string', 'max:60'],
         ];
     }
 

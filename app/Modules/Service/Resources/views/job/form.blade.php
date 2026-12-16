@@ -66,8 +66,8 @@
         <section data-boxed class="{{ $box }}">
             <h2 class="mb-3 font-semibold">{{ __('service::field.customer') }}</h2>
             <div class="grid gap-3 sm:grid-cols-2">
-                <x-ui.field name="customer_name" :label="__('service::field.customer_name')" :value="old('customer_name')" required />
-                <x-ui.field name="customer_phone" type="tel" :label="__('service::field.customer_phone')" :value="old('customer_phone')" required />
+                <x-ui.field name="customer_name" :label="__('service::field.customer_name')" :value="old('customer_name', $from['name'] ?? null)" required />
+                <x-ui.field name="customer_phone" type="tel" :label="__('service::field.customer_phone')" :value="old('customer_phone', $from['phone'] ?? null)" required />
             </div>
         </section>
 
@@ -137,7 +137,13 @@
         {{-- ৬ · সমস্যা, পাসকোড, খরচ --}}
         <section data-boxed class="{{ $box }}">
             <label for="problem" class="block text-sm font-medium">{{ __('service::field.problem') }} <span aria-hidden="true">*</span></label>
-            <textarea id="problem" name="problem" rows="3" required class="{{ $area }}">{{ old('problem') }}</textarea>
+            <textarea id="problem" name="problem" rows="3" required class="{{ $area }}">{{ old('problem', $from['problem'] ?? null) }}</textarea>
+            {{-- ⭐ S6 ধাপ ৪ — CRM-এর টিকিট থেকে এলে উৎস সঙ্গে যায় --}}
+            @if (old('source', $from['source'] ?? null))
+                <input type="hidden" name="source" value="{{ old('source', $from['source'] ?? null) }}">
+                <input type="hidden" name="source_ref" value="{{ old('source_ref', $from['source_ref'] ?? null) }}">
+                <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('service::field.from_source.'.old('source', $from['source'] ?? null)) }}: {{ old('source_ref', $from['source_ref'] ?? null) }}</p>
+            @endif
 
             <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <x-ui.select name="passcode_kind" :label="__('service::field.passcode_kind')"

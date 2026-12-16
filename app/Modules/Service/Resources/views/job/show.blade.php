@@ -31,7 +31,7 @@
     @endif
 
     <x-ui.page-header :title="__('service::doc.job').' '.$job->document_no"
-                      :subtitle="$job->customer_name.' · '.$job->customer_phone.' · '.$job->deviceName()">
+                      :subtitle="$job->customer_name.' · '.$job->customer_phone.' · '.$job->deviceName().($job->source ? ' · '.__('service::field.from_source.'.$job->source).' '.$job->source_ref : '')">
         <x-slot:actions>
             <x-ui.print-menu :documents="[
                 ['label' => __('service::field.print_slip'), 'url' => route('service.job.slip', ['job' => $job->id])],

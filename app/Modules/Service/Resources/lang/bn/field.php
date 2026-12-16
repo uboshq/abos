@@ -315,4 +315,5 @@ return [
     'map' => 'মানচিত্র',
     'arrived_at' => 'পৌঁছেছেন',
     'finished_at' => 'শেষ হয়েছে',
+    'from_source' => ['crm.ticket' => 'CRM-এর টিকিট থেকে'],
 ];
