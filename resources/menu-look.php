@@ -117,8 +117,8 @@ return [
     'order' => [
         'accounts' => ['start', 'daily', 'receivable', 'payable', 'bank_cash', 'loans_invest', 'fixed_assets', 'budget', 'reports_close'],
         // ⭐ ২৭ নভেম্বর ২০২৬ (মালিক): মূল তালিকা আগে, রিপোর্ট শেষে — বিক্রয় Order-to-Cash, ক্রয় Procure-to-Pay, মজুদ SAP IM-এর ধারায়
-        'sales' => ['start', 'customers', 'price', 'promo', 'crm', 'quote', 'orders', 'direct', 'deliver', 'bill', 'returns', 'credit', 'target', 'control', 'reports'],
-        'purchase' => ['start', 'suppliers', 'source', 'papers', 'payable', 'settle', 'control', 'reports'],
+        'sales' => ['start', 'price', 'promo', 'crm', 'quote', 'orders', 'direct', 'deliver', 'bill', 'returns', 'credit', 'target', 'control', 'reports'],
+        'purchase' => ['start', 'source', 'papers', 'payable', 'settle', 'control', 'reports'],
         'inventory' => ['start', 'master', 'stock', 'inspect', 'control', 'reports'],
         // ⭐ মালিক, ২৩ নভেম্বর ২০২৬ — আমার নোটিশ → গ্রাহককে বার্তা → সেটআপ ও নজরদারি
         // ⓘ ২৭ নভেম্বর ২০২৬: নোটিশের রিপোর্টগুলো সেটআপ থেকে আলাদা হয়ে শেষে
