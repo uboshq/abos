@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Service\Services;
 
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
-use App\Core\Services\SettingsService;
 use App\Core\Support\Actor;
 use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
-use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\SerialIdentifier;
 use App\Modules\Sales\Services\PosService;
 use App\Modules\Service\Models\Contract;
@@ -32,7 +30,6 @@ final class ContractService
 {
     public function __construct(
         private readonly NumberSeriesEngine $numbers,
-        private readonly SettingsService $settings,
     ) {}
 
     /**
@@ -85,13 +82,7 @@ final class ContractService
             }
 
             if (bccomp((string) $locked->price, '0', 4) > 0) {
-                $code = trim((string) $this->settings->get('service.contract_code', ''));
-                $product = $code === '' ? null : Product::query()->where('code', $code)->first();
-                if ($product === null || ! $product->isService()) {
-                    throw ValidationException::withMessages(['status' => __('service::validation.service_product_missing', [
-                        'setting' => __('service::settings.contract_code'),
-                    ])]);
-                }
+                $product = app(ServiceProducts::class)->for('service.contract_code', 'status');
                 $invoice = app(PosService::class)->park([
                     'customer_id' => $locked->customer_id,
                     'warehouse_id' => $warehouseId,

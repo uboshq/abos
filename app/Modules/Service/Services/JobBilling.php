@@ -298,17 +298,9 @@ final class JobBilling
     }
 
     /** ⓘ মজুরি / ডায়াগনসিস ফির সেবা পণ্য — সেটিংসে কোড দিয়ে বাছা; মজুদের পণ্য হলে চলবে না */
+    /** ⓘ কোড ফাঁকা হলে প্রথমবারেই নিজে খোলে ([[ServiceProducts]]) */
     private function serviceProduct(string $key): Product
     {
-        $code = trim((string) $this->settings->get($key, ''));
-        $product = $code === '' ? null : Product::query()->where('code', $code)->first();
-
-        if ($product === null || ! $product->isService()) {
-            throw ValidationException::withMessages(['bill' => __('service::validation.service_product_missing', [
-                'setting' => __('service::settings.'.str_replace('service.', '', $key)),
-            ])]);
-        }
-
-        return $product;
+        return app(ServiceProducts::class)->for($key);
     }
 }

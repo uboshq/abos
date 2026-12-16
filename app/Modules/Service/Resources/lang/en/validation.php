@@ -26,7 +26,7 @@ return [
     'deliver_when_ready' => 'A device is handed over only once the job is ready.',
     'pay_first' => 'Take the bill\'s payment at the counter first, then hand over the device.',
     'part_without_product' => 'Part ":part" is not linked to a product — give a product code in the quote.',
-    'service_product_missing' => 'Set ":setting" in settings — the code of a service product (no stock).',
+    'service_product_missing' => 'The code in ":setting" is not a service product — fix it, or leave it empty and one is opened for you.',
     'issue_parts_first' => 'Book the parts of this warranty job to warranty expense first, then hand over.',
     'parts_not_for_this_job' => 'Parts cannot be booked to warranty on this job (paid job, already booked, or not ready).',
     'no_parts_to_issue' => 'No parts linked to a product.',
