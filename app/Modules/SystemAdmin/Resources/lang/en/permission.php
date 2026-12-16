@@ -81,6 +81,7 @@ return [
         'service.price' => 'Service price list',
         'service.report' => 'Service reports',
         'service.settings' => 'Service settings',
+        'service.logistics' => 'Loaners and pickup/drop',
         'sales' => 'Whole sales module',
         'sales.challan' => 'Delivery challans',
         'sales.claim' => 'Claims on principal',

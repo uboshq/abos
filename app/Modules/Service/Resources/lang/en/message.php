@@ -41,4 +41,11 @@ return [
     'no_open_jobs' => 'No open jobs.',
     'no_rows' => 'Nothing in this period.',
     'parts_issued' => 'Parts booked to warranty expense.',
+    'loaner_saved' => 'Loaner saved.',
+    'no_loaners' => 'No loaner devices.',
+    'loaner_lent' => 'Loaner lent.',
+    'loaner_back' => 'Loaner taken back.',
+    'trip_planned' => 'Trip planned.',
+    'trip_saved' => 'Trip result saved.',
+    'no_trips' => 'No pickups or drops on this day.',
 ];

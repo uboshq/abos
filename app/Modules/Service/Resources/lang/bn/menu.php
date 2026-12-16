@@ -21,4 +21,7 @@ return [
     'field_service' => 'মাঠের সেবা',
     'reports' => 'রিপোর্ট',
     'settings' => 'সেটিংস',
+    // ⭐ S6
+    'trips' => 'আনা-নেওয়া',
+    'loaners' => 'লোনার যন্ত্র',
 ];

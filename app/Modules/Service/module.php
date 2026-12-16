@@ -47,6 +47,9 @@ $menu = [
         ['label' => 'service::menu.warranty_claims', 'icon' => 'receipt', 'route' => 'service.claim.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.parts_requests', 'icon' => 'inventory', 'route' => 'service.parts.index', 'permission' => 'service.job.view'],
         // ⭐ S5 — পড়ে থাকা যন্ত্র
+        // ⭐ S6 — আনা-নেওয়া আর লোনার
+        ['label' => 'service::menu.trips', 'icon' => 'share', 'route' => 'service.trip.index', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.loaners', 'icon' => 'list', 'route' => 'service.loaner.index', 'permission' => 'service.job.view'],
         ['label' => 'service::menu.abandoned', 'icon' => 'trash', 'route' => 'service.abandoned.index', 'permission' => 'service.job.view'],
     ],
     'master' => [
@@ -113,6 +116,8 @@ return [
         'service.price.manage',
         'service.report.view',
         'service.settings.manage',
+        // ⭐ S6 — লোনার আর আনা-নেওয়া; সেবা চুক্তি; মাঠের সেবা
+        'service.logistics.manage',
     ],
 
     /*
@@ -122,9 +127,10 @@ return [
     'role_templates' => [
         'Manager' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.update', 'service.job.passcode',
             'service.job.assign', 'service.job.diagnose', 'service.job.consent', 'service.technician.manage', 'service.job.rma', 'service.job.bill',
-            'service.price.manage', 'service.report.view', 'service.settings.manage'],
+            'service.price.manage', 'service.report.view', 'service.settings.manage', 'service.logistics.manage'],
         // ⓘ ডেস্ক কাজ ভাগ করে আর গ্রাহকের সম্মতি নেয়; প্রস্তাব লেখে টেকনিশিয়ান
-        'Service Desk' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.assign', 'service.job.consent', 'service.job.rma', 'service.job.bill'],
+        'Service Desk' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.assign', 'service.job.consent', 'service.job.rma', 'service.job.bill',
+            'service.logistics.manage'],
         'Technician' => ['service.view', 'service.job.view', 'service.job.update', 'service.job.passcode', 'service.job.diagnose'],
     ],
 
@@ -161,6 +167,8 @@ return [
         ['key' => 'service.repair_warranty_days', 'label' => 'service::settings.repair_warranty_days', 'type' => 'integer', 'default' => 30, 'group' => 'service'],
         // ⭐ S5 — ওয়ারেন্টির কাজের যন্ত্রাংশ কোন কারণ-কোডে বেরোবে (মজুদ বের করার কারণ, যার হিসাব = ওয়ারেন্টি খরচ)
         ['key' => 'service.warranty_reason', 'label' => 'service::settings.warranty_reason', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        // ⭐ S6 — আনা-নেওয়ার খরচের সেবা পণ্য
+        ['key' => 'service.trip_code', 'label' => 'service::settings.trip_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.fee_waived_on_repair', 'label' => 'service::settings.fee_waived_on_repair', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         /*
          * ⭐ SLA — প্রতি ধাপে সময়ের লক্ষ্য, ঘণ্টায় (পরিকল্পনার অংশ ৪); ব্র্যান্ডে পাঠানো ৩৩৬ (১৪ দিন)। ⓘ ডিফল্ট মোবাইল রিপেয়ারের সাধারণ মান (RepairDesk/

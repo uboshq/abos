@@ -712,6 +712,8 @@ return [
             'service::menu.rma' => ['returns', 'truck'],
             'service::menu.warranty_claims' => ['returns', 'shield-check'],
             'service::menu.parts_requests' => ['stock', 'package'],
+            'service::menu.trips' => ['orders', 'route'],
+            'service::menu.loaners' => ['stock', 'arrow-left-right'],
             'service::menu.abandoned' => ['stock', 'archive'],
             'service::menu.serial_lookup' => ['master', 'scan-barcode'],
             'service::menu.technicians' => ['master', 'users-round'],

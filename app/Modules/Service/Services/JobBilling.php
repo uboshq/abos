@@ -69,6 +69,18 @@ final class JobBilling
             ];
         }
 
+        // ⭐ S6 — আনা-নেওয়ার খরচ (পরিকল্পিত বা হয়ে যাওয়া যাত্রা) সেবা পণ্য হয়ে
+        foreach ($job->trips()->get() as $trip) {
+            if ($trip->billable()) {
+                $lines[] = [
+                    'product_id' => $this->serviceProduct('service.trip_code')->id,
+                    'qty' => '1',
+                    'rate' => (string) $trip->fee,
+                    'narration' => __('service::field.trip_kind_is.'.$trip->kind).' '.$trip->scheduled_on->format('d/m/Y'),
+                ];
+            }
+        }
+
         return $lines;
     }
 
@@ -91,6 +103,11 @@ final class JobBilling
         $fee = (string) ($job->diagnosis_fee ?? '0');
         if (bccomp($fee, '0', 4) > 0 && ! ($job->outcome === JobCard::REPAIRED && (bool) $this->settings->get('service.fee_waived_on_repair', true))) {
             $sum = bcadd($sum, $fee, 4);
+        }
+        foreach ($job->trips()->get() as $trip) {
+            if ($trip->billable()) {
+                $sum = bcadd($sum, (string) $trip->fee, 4);
+            }
         }
 
         return bcadd($sum, '0', 4);
@@ -141,6 +158,11 @@ final class JobBilling
 
             if ($locked->status !== JobCard::READY) {
                 throw ValidationException::withMessages(['deliver' => __('service::validation.deliver_when_ready')]);
+            }
+
+            // ⛔ S6 — লোনার ফেরত না এলে নিজের যন্ত্র হাতে নয় (জামানতের সাধারণ নিয়ম)
+            if ($locked->openLoaner() !== null) {
+                throw ValidationException::withMessages(['deliver' => __('service::validation.return_loaner_first')]);
             }
 
             // ⛔ ওয়ারেন্টির কাজে যন্ত্রাংশ লাগলে আগে মজুদ থেকে ওয়ারেন্টি খরচে — নাহলে মাল তাকে থেকে যেত, খাতায় খরচ উঠত না

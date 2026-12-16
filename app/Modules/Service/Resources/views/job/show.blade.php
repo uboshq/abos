@@ -113,5 +113,6 @@
 
     @include('service::job.partials.workflow')
     @include('service::job.partials.rma')
+    @include('service::job.partials.logistics')
     @include('service::job.partials.billing')
 </x-layouts.app>

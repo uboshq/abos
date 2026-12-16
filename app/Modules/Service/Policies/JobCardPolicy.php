@@ -70,4 +70,10 @@ class JobCardPolicy
     {
         return $user->can('service.job.bill') && $job->status === JobCard::READY;
     }
+
+    /** ⭐ S6 — লোনার দেওয়া-ফেরা আর আনা-নেওয়া, খোলা কাজে */
+    public function logistics(User $user, JobCard $job): bool
+    {
+        return $user->can('service.logistics.manage') && ($job->isOpen() || $job->status === JobCard::READY);
+    }
 }

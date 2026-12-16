@@ -25,4 +25,5 @@ return [
     'abandon_days' => 'Days until a device counts as abandoned',
     'repair_warranty_days' => 'Repair warranty (days)',
     'warranty_reason' => 'Warranty parts reason code (stock issue)',
+    'trip_code' => 'Pickup/drop fee service product code',
 ];

@@ -254,6 +254,22 @@ class JobCard extends Model implements Drillable
         return route('service.track.show', ['code' => $this->public_id]);
     }
 
+    /** ⭐ S6 — লোনারের দেওয়া-ফেরা আর আনা-নেওয়ার যাত্রা */
+    public function loanerIssues(): HasMany
+    {
+        return $this->hasMany(LoanerIssue::class);
+    }
+
+    public function openLoaner(): ?LoanerIssue
+    {
+        return $this->loanerIssues()->whereNull('returned_at')->with('loaner')->first();
+    }
+
+    public function trips(): HasMany
+    {
+        return $this->hasMany(Trip::class)->orderBy('scheduled_on');
+    }
+
     /** ⭐ S5 — খাতার গ্রাহক (ফোনে মেলানো, [[CustomerMatch]])। */
     public function customer(): BelongsTo
     {

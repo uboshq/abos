@@ -31,4 +31,12 @@ return [
     'parts_not_for_this_job' => 'Parts cannot be booked to warranty on this job (paid job, already booked, or not ready).',
     'no_parts_to_issue' => 'No parts linked to a product.',
     'warranty_reason_missing' => 'Set the warranty expense reason code (stock issue) in service settings.',
+    'loaner_not_available' => 'This loaner is not free.',
+    'loaner_already_out' => 'A loaner is already out on this job.',
+    'no_loaner_out' => 'No loaner is out on this job.',
+    'drop_when_ready' => 'A drop-off can be planned only once the job is ready.',
+    'pickup_when_received' => 'A pickup can be planned only at the received stage.',
+    'trip_settled' => 'This trip already has a result.',
+    'trip_on_bill' => 'The trip fee is on the bill — cancel the bill first.',
+    'return_loaner_first' => 'Take the loaner back first, then hand over the customer\'s device.',
 ];

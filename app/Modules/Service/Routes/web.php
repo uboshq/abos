@@ -7,6 +7,8 @@ use App\Modules\Service\Http\Controllers\BoardController;
 use App\Modules\Service\Http\Controllers\JobActionController;
 use App\Modules\Service\Http\Controllers\JobBillingController;
 use App\Modules\Service\Http\Controllers\JobCardController;
+use App\Modules\Service\Http\Controllers\JobLogisticsController;
+use App\Modules\Service\Http\Controllers\LoanerController;
 use App\Modules\Service\Http\Controllers\PriceItemController;
 use App\Modules\Service\Http\Controllers\ReportController;
 use App\Modules\Service\Http\Controllers\SettingsController;
@@ -45,6 +47,10 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/bill', [JobBillingController::class, 'bill'])->whereNumber('job')->name('bill');
         Route::post('/{job}/deliver', [JobBillingController::class, 'deliver'])->whereNumber('job')->name('deliver');
         Route::post('/{job}/parts', [JobBillingController::class, 'parts'])->whereNumber('job')->name('parts');
+        // ⭐ S6 — লোনার আর আনা-নেওয়া
+        Route::post('/{job}/loaner', [JobLogisticsController::class, 'lend'])->whereNumber('job')->name('loaner.lend');
+        Route::post('/{job}/loaner/back', [JobLogisticsController::class, 'takeBack'])->whereNumber('job')->name('loaner.back');
+        Route::post('/{job}/trip', [JobLogisticsController::class, 'plan'])->whereNumber('job')->name('trip');
     });
 
     Route::get('/rma', [RmaController::class, 'index'])->name('rma.index');
@@ -55,6 +61,17 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::post('/abandoned/{job}', [AbandonedController::class, 'mark'])->whereNumber('job')->name('abandoned.mark');
 
     Route::get('/board', BoardController::class)->name('board');
+
+    // ⭐ S6 — লোনার যন্ত্র আর দিনের আনা-নেওয়া
+    Route::prefix('loaners')->name('loaner.')->group(function () {
+        Route::get('/', [LoanerController::class, 'index'])->name('index');
+        Route::get('/create', [LoanerController::class, 'create'])->name('create');
+        Route::post('/', [LoanerController::class, 'store'])->name('store');
+        Route::get('/{loaner}/edit', [LoanerController::class, 'edit'])->whereNumber('loaner')->name('edit');
+        Route::put('/{loaner}', [LoanerController::class, 'update'])->whereNumber('loaner')->name('update');
+    });
+    Route::get('/trips', [JobLogisticsController::class, 'trips'])->name('trip.index');
+    Route::post('/trips/{trip}', [JobLogisticsController::class, 'settle'])->whereNumber('trip')->name('trip.settle');
 
     // ⭐ S5 — সার্ভিসের নিজের সেটিংস
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');

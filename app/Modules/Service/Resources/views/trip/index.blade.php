@@ -1,0 +1,40 @@
+{{-- ⭐ S6 — দিনের আনা-নেওয়া ([[JobLogisticsController::trips()]]); আগের দিনের বাকি পরিকল্পনাও উপরে থাকে --}}
+@php
+    use App\Modules\Service\Models\Trip;
+    use Illuminate\Support\HtmlString;
+
+    $canSettle = auth()->user()?->can('service.logistics.manage');
+    $columns = [
+        ['key' => 'scheduled_on', 'label' => __('service::field.trip_on'), 'width' => '8rem', 'render' => fn ($t) => $t->scheduled_on->format('d/m').($t->slot ? ' · '.$t->slot : '')],
+        ['key' => 'kind', 'label' => __('service::field.trip_kind'), 'width' => '7rem', 'render' => fn ($t) => __('service::field.trip_kind_is.'.$t->kind)],
+        ['key' => 'job', 'label' => __('service::doc.job'), 'width' => '9rem', 'render' => fn ($t) => $t->job === null ? null
+            : new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('service.job.show', ['job' => $t->job->id])).'">'.e($t->job->document_no).'</a>')],
+        ['key' => 'address', 'label' => __('service::field.address'), 'width' => '16rem', 'render' => fn ($t) => trim($t->address.($t->contact_phone ? ' · '.$t->contact_phone : ''))],
+        ['key' => 'rider', 'label' => __('service::field.rider'), 'width' => '9rem'],
+        ['key' => 'fee', 'label' => __('service::field.trip_fee'), 'width' => '6rem', 'align' => 'end', 'render' => fn ($t) => \App\Core\Support\Money::format((string) $t->fee)],
+        ['key' => 'state', 'label' => __('service::field.status'), 'width' => '14rem', 'render' => function ($t) use ($canSettle) {
+            if ($t->state !== Trip::PLANNED || ! $canSettle) {
+                return __('service::field.trip_state_is.'.$t->state);
+            }
+            $form = '<form method="POST" action="'.e(route('service.trip.settle', ['trip' => $t->id])).'" class="flex flex-wrap items-center gap-1">'.csrf_field()
+                .'<input name="note" aria-label="'.e(__('service::field.note')).'" placeholder="'.e(__('service::field.note')).'" class="h-8 w-24 rounded-(--radius-field) border border-(--color-border) px-2 text-xs">';
+            foreach ([Trip::DONE, Trip::FAILED, Trip::CANCELLED] as $s) {
+                $form .= '<button type="submit" name="state" value="'.$s.'" class="text-xs font-medium text-(--color-link) hover:underline">'.e(__('service::field.trip_state_is.'.$s)).'</button>';
+            }
+
+            return new HtmlString($form.'</form>');
+        }],
+    ];
+@endphp
+
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('service::menu.trips') }}</x-slot:title>
+    <form method="GET" class="mb-3 flex items-end gap-2">
+        <div class="w-44"><x-ui.field name="date" type="date" :label="__('service::field.trip_on')" :value="$day->toDateString()" /></div>
+        <x-ui.button type="submit" tone="secondary">{{ __('service::field.show') }}</x-ui.button>
+    </form>
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <x-ui.toolbar :title="__('service::menu.trips')" :count="(string) $trips->count()" :columns="$columns" />
+        <x-ui.table :empty="__('service::message.no_trips')" :rows="$trips" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+    </div>
+</x-layouts.app>

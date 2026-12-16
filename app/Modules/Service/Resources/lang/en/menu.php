@@ -21,4 +21,7 @@ return [
     'field_service' => 'Field service',
     'reports' => 'Reports',
     'settings' => 'Settings',
+    // ⭐ S6
+    'trips' => 'Pickups and drops',
+    'loaners' => 'Loaner devices',
 ];

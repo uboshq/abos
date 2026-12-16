@@ -105,6 +105,7 @@ return [
         'service.price' => 'সেবার দামের তালিকা',
         'service.report' => 'সার্ভিসের রিপোর্ট',
         'service.settings' => 'সার্ভিসের সেটিংস',
+        'service.logistics' => 'লোনার ও আনা-নেওয়া',
 
         'sales' => 'পুরো বিক্রয় মডিউল',
         'sales.challan' => 'ডেলিভারি চালান',
