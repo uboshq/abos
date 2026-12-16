@@ -62,16 +62,17 @@ return [
     ],
 
     /*
-     * ⛔ ডিফল্টে বন্ধ — CO-র সিদ্ধান্ত, 16 Dec 2026: নতুন মডিউল, তাই পুরনো কোম্পানিতে (Adi/Managio/MRG) নিজে থেকে দেখা দেয় না;
-     *    কন্ট্রোল প্যানেল বা Platform Admin থেকে চালু করলে দেখায়। ডাটায় কিছু লেখা হয় না — কেবল ঘোষিত ডিফল্ট
-     *    (Restaurant-এর `restaurant.enabled`-এর ছাঁচ; [[SettingsService::get()]]-এ ঘোষিত ডিফল্টই উত্তর দেয়)।
+     * ⛔ মালিকের আদেশ, 17 Dec 2026: ডিফল্টে চালু (ABOS/Adi), কেবল Managio-তে ডিফল্টে বন্ধ
+     *    (`.env` ABOS_EDITION=managio)। কন্ট্রোল প্যানেল বা Platform Admin থেকে যেকোনো কোম্পানিতে বদলানো যায়।
+     *    ডাটায় কিছু লেখা হয় না — কেবল ঘোষিত ডিফল্ট (Sales-এর edition-ডিফল্টের ছাঁচ; [[SettingsService::get()]]-এ
+     *    ঘোষিত ডিফল্টই উত্তর দেয়)।
      */
     'settings' => [
         [
             'key' => 'commerce.enabled',
             'label' => 'commerce::settings.enabled',
             'type' => 'boolean',
-            'default' => false,
+            'default' => config('abos.edition') !== 'managio',
             'group' => 'screens',
         ],
     ],
