@@ -112,7 +112,7 @@
             শাখার রংটা ম্লান রাখা — নাম আগে পড়া হোক, শাখা তার পরে।
         --}}
         <span class="flex min-w-0 max-w-64 flex-col items-start text-start leading-tight">
-            <span class="max-w-full truncate font-bold text-(--color-ink)" style="font-size: 15px;">{{ $company->name() }}</span>
+            <span class="max-w-full truncate font-bold text-(--color-ink)" style="font-size: 15px;">{{ $company->name() }}@if ($canSwitch)<svg viewBox="0 0 24 24" data-company-chev class="ms-1.5 hidden size-4 shrink-0 align-middle" aria-hidden="true"><path d="M8 9.5 12 5.5l4 4M8 14.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>@endif</span>
             @if ($branchLabel)
                 <span data-shell-branch class="mt-0.5 inline-flex max-w-full items-center gap-1 truncate rounded-full px-2 text-2xs font-semibold"
                       style="background: var(--color-topbar-pill-bg); border: 1px solid var(--color-topbar-pill-border); color: var(--color-topbar-pill-ink); --branch-colour: {{ $branchColour }};">

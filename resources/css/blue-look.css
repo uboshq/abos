@@ -467,10 +467,13 @@
 
 /* ⭐ ইউনিভারে উপরের বারে কোম্পানির নাম বড় — মালিক, ১৬ ডিসেম্বর ২০২৬: "ফন্টটা আরও অনেক বড় হওয়ার দরকার" (Liquid Glass-এর একই ধাঁচে) */
 :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col { max-width: 28rem; }
-:root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 24px !important; font-weight: 800 !important; line-height: 1.2 !important; }
-:root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] { font-size: 13px !important; }
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 26px !important; font-weight: 800 !important; line-height: 1.15 !important; display: inline-flex; align-items: center; }
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] { font-size: 13px !important; margin-top: 5px !important; }
+/* ⭐ লম্বা দুই-তীর নয় — নামের পাশে ছোট্ট ⌃⌄ তীর, UBOS-এর মতো (মালিক, ১৬ ডিসেম্বর ২০২৬) */
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > svg { display: none; }
+:root[data-ui='blue'] header[data-topbar] [data-company-chev] { display: inline-block; opacity: .85; }
 @media (max-width: 1439px) {
-    :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 21px !important; }
+    :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 22px !important; }
 }
 @media (max-width: 1023px) {
     :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 18px !important; }
