@@ -1,0 +1,339 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Crm\Services;
+
+use App\Core\Services\SmsOutboxService;
+use App\Core\Support\CompanyContext;
+use App\Modules\Crm\Models\CannedReply;
+use App\Modules\Crm\Models\Conversation;
+use App\Modules\Crm\Models\ConversationMessage;
+use App\Modules\Crm\Models\Ticket;
+use App\Modules\Customer\Models\Customer;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+
+/**
+ * CRM C4 — এক ইনবক্স (NEXUS CrmInbox/CrmConversations-এর নিয়ম থেকে, nexus-kit/crm):
+ *
+ * - আসা বার্তা (receive): একই শাখা + মাধ্যম + ঠিকানার খোলা কথোপকথনে বসে, না থাকলে নতুন; বন্ধ থাকলে আবার খোলে।
+ *   একই external_id দ্বিতীয়বার এলে নতুন সারি হয় না (গেটওয়ে আবার পাঠালেও এক বার্তা)।
+ * - গ্রাহক মেলে শুধু সেই শাখার গ্রাহকে, মোবাইল বা ইমেইল ধরে (⛔ শাখাভিত্তিক আলাদা গ্রাহক)।
+ * - উত্তর (reply): SMS যায় ABOS-এর SmsOutbox দিয়ে; অন্য মাধ্যম "queued" — সংযোগ পরে। প্রথম মানুষের উত্তরের সময় থাকে,
+ *   অপেক্ষা থামে, না-পড়া শূন্য হয়। ভেতরের নোট (note) গ্রাহকের কাছে যায় না।
+ * - তৈরি উত্তর: ছোট নাম দিয়ে ডাকা, {name} {ticket} {agent} বসে, কতবার কাজে লাগল গোনা হয়।
+ * - কথোপকথন থেকে টিকিট: TicketDesk দিয়েই (ইঞ্জিন একটাই), একবারই।
+ */
+final class Inbox
+{
+    public const CHANNELS = ['sms', 'whatsapp', 'email', 'chat', 'facebook', 'instagram'];
+
+    public const STATUSES = ['open', 'pending', 'closed'];
+
+    /** ইনবক্সের মাধ্যম => টিকিটের মাধ্যম */
+    private const TICKET_CHANNEL = ['sms' => 'phone', 'whatsapp' => 'whatsapp', 'email' => 'email', 'chat' => 'chat', 'facebook' => 'facebook', 'instagram' => 'instagram'];
+
+    public function __construct(
+        private readonly TicketDesk $desk,
+        private readonly SmsOutboxService $sms,
+    ) {}
+
+    /**
+     * @param  array{channel:string, address:string, body:string, branch_id:int, name?:?string, subject?:?string, external_id?:?string}  $data
+     */
+    public function receive(int $companyId, array $data, ?CarbonImmutable $now = null): ConversationMessage
+    {
+        $now ??= CarbonImmutable::now();
+        $channel = (string) ($data['channel'] ?? '');
+        $this->mustBe(in_array($channel, self::CHANNELS, true), "Unknown channel: {$channel}");
+        $address = $this->address($channel, (string) ($data['address'] ?? ''));
+        $this->mustBe($address !== null, 'A message needs who it came from.');
+        $body = trim((string) ($data['body'] ?? ''));
+        $this->mustBe($body !== '', 'An empty message is not kept.');
+        $branchId = (int) ($data['branch_id'] ?? 0);
+        $this->mustBe($branchId > 0, 'A message lands in a branch.');
+        $externalId = ($data['external_id'] ?? '') !== '' ? (string) $data['external_id'] : null;
+
+        return DB::transaction(function () use ($companyId, $channel, $address, $body, $branchId, $externalId, $data, $now) {
+            $conversation = Conversation::acrossDealers()
+                ->where('company_id', $companyId)->where('branch_id', $branchId)
+                ->where('channel', $channel)->where('address', $address)
+                ->orderByDesc('id')->lockForUpdate()->first();
+
+            if ($conversation !== null && $externalId !== null) {
+                $seen = ConversationMessage::query()->where('conversation_id', $conversation->id)->where('external_id', $externalId)->first();
+                if ($seen !== null) {
+                    return $seen;
+                }
+            }
+
+            if ($conversation === null) {
+                $conversation = Conversation::query()->create([
+                    'company_id' => $companyId,
+                    'branch_id' => $branchId,
+                    'channel' => $channel,
+                    'address' => $address,
+                    'contact_name' => ($data['name'] ?? '') !== '' ? Str::limit((string) $data['name'], 200, '') : null,
+                    'customer_id' => $this->customerFor($companyId, $branchId, $channel, $address),
+                    'status' => 'open',
+                ]);
+            } elseif ($conversation->status === 'closed') {
+                $conversation->status = 'open';
+                $conversation->closed_at = null;
+            }
+
+            $message = ConversationMessage::query()->create([
+                'company_id' => $companyId,
+                'conversation_id' => $conversation->id,
+                'direction' => 'in',
+                'kind' => 'text',
+                'body' => $body,
+                'subject' => ($data['subject'] ?? '') !== '' ? Str::limit((string) $data['subject'], 500, '') : null,
+                'external_id' => $externalId,
+                'status' => 'received',
+                'at' => $now,
+            ]);
+
+            $conversation->unread = (int) $conversation->unread + 1;
+            $conversation->last_in_at = $now;
+            $conversation->last_message_at = $now;
+            $conversation->last_text = Str::limit($body, 297);
+            $conversation->waiting_since ??= $now;
+            $conversation->save();
+
+            return $message;
+        });
+    }
+
+    /** গ্রাহককে উত্তর — তৈরি উত্তর দিলে তার লেখা বসে যায় (body খালি রাখলে) */
+    public function reply(Conversation $conversation, string $body, int $byUserId, ?int $cannedReplyId = null, ?CarbonImmutable $now = null): ConversationMessage
+    {
+        $now ??= CarbonImmutable::now();
+        $canned = null;
+        if ($cannedReplyId !== null) {
+            $canned = CannedReply::query()->whereKey($cannedReplyId)->where('company_id', $conversation->company_id)->where('is_active', true)->first();
+            $this->mustBe($canned !== null, 'No such saved reply.');
+            $this->mustBe($canned->owner_user_id === null || (int) $canned->owner_user_id === $byUserId, 'That saved reply is someone else\'s own.');
+            if (trim($body) === '') {
+                $body = $this->fill($canned, $conversation, $byUserId);
+            }
+        }
+        $body = trim($body);
+        $this->mustBe($body !== '', 'An empty reply is not sent.');
+
+        return DB::transaction(function () use ($conversation, $body, $byUserId, $canned, $now) {
+            $conversation = Conversation::acrossDealers()->whereKey($conversation->id)->lockForUpdate()->firstOrFail();
+            $this->mustBe($conversation->status !== 'closed', 'This conversation is closed — it opens again when the customer writes.');
+
+            $outboxId = null;
+            $status = 'queued';
+            if ($conversation->channel === 'sms') {
+                $outbox = CompanyContext::forCompany((int) $conversation->company_id,
+                    fn () => $this->sms->queue((string) $conversation->address, $body, 'crm_conversation', (int) $conversation->id));
+                $outboxId = (int) $outbox->id;
+            }
+
+            $message = ConversationMessage::query()->create([
+                'company_id' => $conversation->company_id,
+                'conversation_id' => $conversation->id,
+                'direction' => 'out',
+                'kind' => 'text',
+                'body' => $body,
+                'sent_by_user_id' => $byUserId,
+                'canned_reply_id' => $canned?->id,
+                'sms_outbox_id' => $outboxId,
+                'status' => $status,
+                'at' => $now,
+            ]);
+
+            if ($canned !== null) {
+                $canned->uses = (int) $canned->uses + 1;
+                $canned->save();
+            }
+
+            $conversation->first_human_at ??= $now;
+            $conversation->waiting_since = null;
+            $conversation->unread = 0;
+            $conversation->owner_user_id ??= $byUserId;
+            $conversation->last_message_at = $now;
+            $conversation->last_text = Str::limit($body, 297);
+            if ($conversation->status === 'pending') {
+                $conversation->status = 'open';
+            }
+            $conversation->save();
+
+            return $message;
+        });
+    }
+
+    /** ভেতরের নোট — গ্রাহক দেখে না, অপেক্ষার ঘড়ি থামায় না */
+    public function note(Conversation $conversation, string $body, int $byUserId, ?CarbonImmutable $now = null): ConversationMessage
+    {
+        $body = trim($body);
+        $this->mustBe($body !== '', 'An empty note is not kept.');
+
+        return ConversationMessage::query()->create([
+            'company_id' => $conversation->company_id,
+            'conversation_id' => $conversation->id,
+            'direction' => 'note',
+            'kind' => 'text',
+            'body' => $body,
+            'sent_by_user_id' => $byUserId,
+            'status' => 'internal',
+            'at' => $now ?? CarbonImmutable::now(),
+        ]);
+    }
+
+    public function read(Conversation $conversation): void
+    {
+        $conversation->unread = 0;
+        $conversation->save();
+    }
+
+    public function assign(Conversation $conversation, ?int $userId): void
+    {
+        if ($userId !== null) {
+            $user = User::query()->whereKey($userId)->first();
+            $this->mustBe($user !== null && (bool) $user->is_active, 'That user cannot take conversations.');
+        }
+        $conversation->owner_user_id = $userId;
+        $conversation->save();
+    }
+
+    public function setStatus(Conversation $conversation, string $status, ?CarbonImmutable $now = null): void
+    {
+        $this->mustBe(in_array($status, self::STATUSES, true), "Unknown status: {$status}");
+        $conversation->status = $status;
+        $conversation->closed_at = $status === 'closed' ? ($now ?? CarbonImmutable::now()) : null;
+        if ($status === 'closed') {
+            $conversation->waiting_since = null;
+        }
+        $conversation->save();
+    }
+
+    /** কথোপকথন থেকে টিকিট — একবারই; আবার চাইলে আগেরটাই ফেরে */
+    public function toTicket(Conversation $conversation, int $byUserId, ?string $subject = null, string $priority = 'normal', ?CarbonImmutable $now = null): Ticket
+    {
+        return DB::transaction(function () use ($conversation, $byUserId, $subject, $priority, $now) {
+            $conversation = Conversation::acrossDealers()->whereKey($conversation->id)->lockForUpdate()->firstOrFail();
+            if ($conversation->ticket_id !== null) {
+                $open = Ticket::acrossDealers()->whereKey($conversation->ticket_id)->first();
+                if ($open !== null && $open->isOpen()) {
+                    return $open;
+                }
+            }
+
+            $firstIn = ConversationMessage::query()->where('conversation_id', $conversation->id)->where('direction', 'in')->orderBy('at')->orderBy('id')->first();
+            $subject = trim((string) $subject) !== '' ? (string) $subject : Str::limit((string) ($firstIn->subject ?? $conversation->last_text ?? ''), 180);
+
+            $ticket = $this->desk->open((int) $conversation->company_id, [
+                'branch_id' => $conversation->branch_id,
+                'customer_id' => $conversation->customer_id,
+                'contact_name' => $conversation->contact_name,
+                'contact_mobile' => in_array($conversation->channel, ['sms', 'whatsapp'], true) ? $conversation->address : ($conversation->customer_id === null ? $conversation->address : null),
+                'subject' => $subject !== '' ? $subject : 'Message from '.$conversation->address,
+                'description' => $firstIn?->body,
+                'channel' => self::TICKET_CHANNEL[$conversation->channel],
+                'priority' => $priority,
+            ], $byUserId, $now);
+
+            $conversation->ticket_id = $ticket->id;
+            $conversation->save();
+
+            return $ticket;
+        });
+    }
+
+    /** কোনো তৈরি উত্তর ছোট নামে — এই মানুষ যেটা দেখতে পান (সবার বা নিজের) */
+    public function canned(int $companyId, string $shortcut, int $userId): ?CannedReply
+    {
+        return CannedReply::query()->where('company_id', $companyId)->where('shortcut', ltrim(strtolower(trim($shortcut)), '/'))
+            ->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('owner_user_id')->orWhere('owner_user_id', $userId))
+            ->first();
+    }
+
+    /** @param array{shortcut:string, title:string, body:string, category?:?string, owner_user_id?:?int} $data */
+    public function saveCanned(int $companyId, array $data, ?CannedReply $reply = null): CannedReply
+    {
+        $shortcut = ltrim(strtolower(trim((string) ($data['shortcut'] ?? ''))), '/');
+        $this->mustBe(preg_match('/^[a-z0-9_-]{1,30}$/', $shortcut) === 1, 'A shortcut is 1–30 letters, digits, - or _.');
+        $this->mustBe(trim((string) ($data['title'] ?? '')) !== '' && trim((string) ($data['body'] ?? '')) !== '', 'A saved reply needs a title and words.');
+        $taken = CannedReply::query()->where('company_id', $companyId)->where('shortcut', $shortcut)
+            ->when($reply !== null, fn ($q) => $q->whereKeyNot($reply->id))->exists();
+        $this->mustBe(! $taken, "The shortcut /{$shortcut} is already used.");
+
+        $reply ??= new CannedReply(['company_id' => $companyId]);
+        $reply->fill([
+            'shortcut' => $shortcut,
+            'title' => trim((string) $data['title']),
+            'body' => trim((string) $data['body']),
+            'category' => ($data['category'] ?? '') !== '' ? (string) $data['category'] : null,
+            'owner_user_id' => $data['owner_user_id'] ?? null,
+        ]);
+        $reply->save();
+
+        return $reply;
+    }
+
+    public function fill(CannedReply $reply, Conversation $conversation, int $agentId): string
+    {
+        $name = $conversation->contact_name;
+        if ($conversation->customer_id !== null) {
+            $name = Customer::query()->whereKey($conversation->customer_id)->value('name_en') ?? $name;
+        }
+        $ticketNo = $conversation->ticket_id !== null ? Ticket::acrossDealers()->whereKey($conversation->ticket_id)->value('ticket_no') : null;
+
+        return strtr((string) $reply->body, [
+            '{name}' => (string) ($name ?? ''),
+            '{ticket}' => (string) ($ticketNo ?? ''),
+            '{agent}' => (string) (User::query()->whereKey($agentId)->value('name') ?? ''),
+        ]);
+    }
+
+    private function customerFor(int $companyId, int $branchId, string $channel, string $address): ?int
+    {
+        $query = Customer::acrossDealers()->where('company_id', $companyId)->where('branch_id', $branchId);
+
+        if ($channel === 'email') {
+            $id = $query->whereRaw('LOWER(email) = ?', [$address])->orderBy('id')->value('id');
+
+            return $id !== null ? (int) $id : null;
+        }
+
+        foreach ($query->where('phone', 'like', '%'.substr($address, -10))->orderBy('id')->get(['id', 'phone']) as $customer) {
+            if (ConsentRegister::phone((string) $customer->phone) === $address) {
+                return (int) $customer->id;
+            }
+        }
+
+        return null;
+    }
+
+    private function address(string $channel, string $raw): ?string
+    {
+        if ($channel === 'email') {
+            $email = ConsentRegister::email($raw);
+
+            return $email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null;
+        }
+        if (in_array($channel, ['sms', 'whatsapp'], true)) {
+            return ConsentRegister::phone($raw);
+        }
+
+        $raw = trim($raw);
+
+        return $raw === '' ? null : Str::limit($raw, 320, '');
+    }
+
+    private function mustBe(bool $ok, string $message): void
+    {
+        if (! $ok) {
+            throw new InvalidArgumentException($message);
+        }
+    }
+}
