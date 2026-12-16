@@ -141,9 +141,9 @@ final class ANoVatBillKeepsWhyAndWhichPaperTest extends TestCase
     {
         $this->sell(['vat_mode' => 'exempt', 'vat_exempt_reason' => 'diplomatic', 'vat_exempt_ref' => 'MOFA-1'])->assertSessionHasNoErrors();
         $kept = $this->lastBill();
-        $this->sell(['vat_mode' => 'exempt', 'vat_exempt_reason' => 'tourist', 'vat_exempt_ref' => 'P-2'])->assertSessionHasNoErrors();
+        $this->sell(['vat_mode' => 'exempt', 'vat_exempt_reason' => 'tourist', 'vat_exempt_ref' => 'P-2', 'confirm_duplicate' => '1'])->assertSessionHasNoErrors();
         $cancelled = $this->lastBill();
-        $this->sell(['vat_mode' => 'exempt', 'vat_exempt_reason' => 'export', 'vat_exempt_ref' => 'EXP-3'])->assertSessionHasNoErrors();
+        $this->sell(['vat_mode' => 'exempt', 'vat_exempt_reason' => 'export', 'vat_exempt_ref' => 'EXP-3', 'confirm_duplicate' => '1'])->assertSessionHasNoErrors();
         $paperless = $this->lastBill();
         $this->sell(['vat_mode' => 'exclusive', 'vat_rate' => '15'], '172.50', '1')->assertSessionHasNoErrors(); // ⓘ ভ্যাটসহ বিল (১৫০ + ২২.৫০) — পাতায় আসে না
         $plain = $this->lastBill();
