@@ -544,3 +544,8 @@ html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] {
 }
 html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item.font-semibold,
 html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] .rail-item[aria-current] { background: rgb(79 140 255 / .26) !important; color: #ffffff !important; }
+/* ⭐ মাউস রাখলে সাদা হয়ে যেত (মালিক, ১৬ ডিসেম্বর ২০২৬ রাত) — গাঢ় মেনুতে সারি, ভাঁজের সারি আর দলের মাথা হালকা সাদা আভা, লেখা সাদাই */
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] { --fold-hover: rgb(255 255 255 / .09); --color-surface-hover: rgb(255 255 255 / .09); }
+html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] :is(.rail-item, .menu-fold-head, a[data-menu-fold-row]):not([aria-current]):not(.font-semibold):not([data-menu-cta]):hover {
+    background: rgb(255 255 255 / .09) !important; color: #ffffff !important;
+}
