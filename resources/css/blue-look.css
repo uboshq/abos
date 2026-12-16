@@ -464,3 +464,14 @@
     :root[data-ui='blue'] header[data-topbar] [data-shell-company] [data-company-branch] > button { display: none !important; }
     :root[data-ui='blue'] header[data-topbar] div:has(> [data-search-field]) { min-width: 44px; }
 }
+
+/* ⭐ ইউনিভারে উপরের বারে কোম্পানির নাম বড় — মালিক, ১৬ ডিসেম্বর ২০২৬: "ফন্টটা আরও অনেক বড় হওয়ার দরকার" (Liquid Glass-এর একই ধাঁচে) */
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col { max-width: 28rem; }
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 24px !important; font-weight: 800 !important; line-height: 1.2 !important; }
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] { font-size: 13px !important; }
+@media (max-width: 1439px) {
+    :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 21px !important; }
+}
+@media (max-width: 1023px) {
+    :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 18px !important; }
+}
