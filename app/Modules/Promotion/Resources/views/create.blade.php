@@ -44,7 +44,7 @@
             --}}
             <x-ui.select name="type" :label="__('promotion::field.type')"
                          :options="collect($types)->mapWithKeys(fn ($t) => [$t->value => $t->label()])"
-                         :value="old('type')" required />
+                         :value="old('type', request()->query('type'))" required />
 
             {{--
                 ⭐ একাধিক অফার একসাথে — মালিকের সিদ্ধান্ত, ২৬ সেপ্টেম্বর।

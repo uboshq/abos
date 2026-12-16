@@ -72,6 +72,8 @@ final class PromotionEngine
             ->get();
 
         $fit = $live
+            // ⭐ হ্যাপি আওয়ার — রোজকার জানালার বাইরে অফার খোলে না ([[Promotion::hoursFit()]])
+            ->filter(fn (Promotion $p) => $p->hoursFit($at))
             ->filter(fn (Promotion $p) => $this->scopeFits($p, $line))
             ->map(fn (Promotion $p) => $this->bestBenefitOf($p, $line))
             ->filter()
@@ -350,6 +352,7 @@ final class PromotionEngine
                 ->orWhereIn('id', array_map('intval', (array) ($line['coupon_promotion_ids'] ?? []))))
             ->with(['scopes', 'conditions'])
             ->get()
+            ->filter(fn (Promotion $p) => $p->hoursFit($at))
             ->filter(fn (Promotion $p) => $this->scopeFits($p, $line))
             ->map(function (Promotion $p) use ($line) {
                 $gap = null;

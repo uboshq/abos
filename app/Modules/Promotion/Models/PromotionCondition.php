@@ -9,6 +9,7 @@ use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Modules\Promotion\Support\ConditionKind;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -73,5 +74,38 @@ class PromotionCondition extends Model
         }
 
         return true;
+    }
+
+    /**
+     * ⭐ হ্যাপি আওয়ার — রোজকার সময়ের জানালা আর বার ([[HappyHours]], ১৮ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ `weekdays` = ISO বারের অঙ্ক ("12345" = সোম–শুক্র; ৭ = রবি); ফাঁকা মানে রোজ।
+     * ⓘ শুরু শেষের পরে হলে জানালা মাঝরাত পেরোয় (২২:০০–০২:০০): তখন ভোরের ভাগটা আগের দিনের বার ধরে।
+     */
+    public function openAt(Carbon $at): bool
+    {
+        if ($this->kind !== ConditionKind::TIME) {
+            return true;
+        }
+        $from = $this->from_time === null ? '00:00:00' : substr((string) $this->from_time, 0, 8);
+        $to = $this->to_time === null ? '23:59:59' : substr((string) $this->to_time, 0, 8);
+        $clock = $at->format('H:i:s');
+
+        if ($from <= $to) {
+            return $clock >= $from && $clock <= $to && $this->dayFits($at->dayOfWeekIso);
+        }
+
+        if ($clock >= $from) {
+            return $this->dayFits($at->dayOfWeekIso);
+        }
+
+        return $clock <= $to && $this->dayFits($at->copy()->subDay()->dayOfWeekIso);
+    }
+
+    private function dayFits(int $isoDay): bool
+    {
+        $days = (string) $this->weekdays;
+
+        return $days === '' || str_contains($days, (string) $isoDay);
     }
 }
