@@ -470,6 +470,8 @@ return [
     ],
 
     'appearance' => [
+        'look_row' => 'Look',
+        'more_looks' => 'More looks…',
         'density' => 'List rows',
         'density_normal' => 'Normal',
         'density_compact' => 'Compact — more rows on a screen',

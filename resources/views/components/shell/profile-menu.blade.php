@@ -105,6 +105,25 @@
             @endforeach
         </form>
 
+        {{-- ⭐ রূপ — এক চাপে বদল, চলতিটা চিহ্নিত; "আরও রূপ…" চেহারার পাতায় (মালিক, ১৬ ডিসেম্বর ২০২৬, NEXUS-এর মেনুর মতো) --}}
+        @php $currentLook = \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen($user?->ui)); @endphp
+        <form method="POST" action="{{ route('appearance.look') }}" class="border-y border-(--color-border) px-3 py-2 text-sm" data-menu-look>
+            @csrf
+            <span class="flex items-center gap-2">
+                <x-ui.icon name="palette" :size="16" />
+                <span>{{ __('core.appearance.look_row') }}</span>
+            </span>
+            <span class="mt-1 flex flex-wrap gap-1 ps-6">
+                @foreach (\App\Core\Support\Ui::offeredInAppearanceOrder() as $lookKey => $lookInfo)
+                    <button type="submit" name="ui" value="{{ $lookKey }}" role="menuitemradio"
+                            aria-checked="{{ $currentLook === $lookKey ? 'true' : 'false' }}"
+                            @class(['rounded-(--radius-field) px-2 py-0.5 hover:bg-(--color-surface-hover)',
+                                    'bg-(--color-surface-hover) font-semibold underline' => $currentLook === $lookKey])>{{ __($lookInfo['label']) }}</button>
+                @endforeach
+                <a href="{{ route('appearance') }}" role="menuitem" class="rounded-(--radius-field) px-2 py-0.5 text-(--color-link) hover:bg-(--color-surface-hover)">{{ __('core.appearance.more_looks') }}</a>
+            </span>
+        </form>
+
         {{-- রং — ফোনের মতো (যন্ত্রের পছন্দ), আলো, অন্ধকার — অ্যাপের একই তিনটা --}}
         <form method="POST" action="{{ route('theme.switch') }}" class="flex min-h-(--spacing-touch) flex-wrap items-center gap-x-2 px-3 text-sm" data-menu-theme>
             @csrf
