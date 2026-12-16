@@ -34,7 +34,7 @@ return [
      * ⭐ D1 মেনু (নমুনায় মালিকের "ok", ১৬ ডিসেম্বর ২০২৬)। নিজের পর্দা: দোকান, অনলাইন পণ্য।
      * ⓘ বাকি সারি ধার-নেওয়া (`from`) — রুট আর চাবি আসল মডিউলের; `opens` = সেই পাতার ভেতরের পাতা
      *    (নতুন/বদল/দেখা), "শুধু কমার্স" সংস্করণে সারির সাথেই খোলে ([[ModuleDefinition]] যাচাই করে)।
-     * ⓘ অর্ডার আসবে D2-এ — কমার্সের নিজের অনলাইন অর্ডার, ABOS-এর বিক্রয় অর্ডারে রূপান্তর হয়ে।
+     * ⓘ D2 (18 Dec 2026): অনলাইন অর্ডার — কমার্সের খোলস, ভেতরে ABOS-এর বিক্রয় আদেশ।
      */
     'menu' => [
         'master' => [
@@ -52,6 +52,11 @@ return [
                 'permission' => 'inventory.stock.view'],
         ],
         'transactions' => [
+            // ⭐ D2 (18 Dec 2026) — অনলাইন অর্ডার; প্রতিটা অর্ডার আসলে বিক্রয় আদেশ (source = online), [[OnlineOrders]]
+            ['label' => 'commerce::menu.orders', 'icon' => 'transactions', 'route' => 'commerce.order.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.pickup', 'icon' => 'handover', 'route' => 'commerce.order.pickup', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.delivery', 'icon' => 'truck', 'route' => 'commerce.order.delivery', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.aisle', 'icon' => 'inventory', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage'],
             ['from' => 'customer', 'label' => 'commerce::menu.customers', 'icon' => 'customer', 'route' => 'customer.index',
                 'permission' => 'customer.view', 'opens' => ['customer.create', 'customer.store', 'customer.show', 'customer.edit', 'customer.update']],
             ['from' => 'promotion', 'label' => 'commerce::menu.coupons', 'icon' => 'receipt', 'route' => 'promotion.coupon.index',
@@ -83,6 +88,8 @@ return [
         'commerce.shop.manage',
         // ⓘ কোন পণ্য অনলাইনে, কবে থেকে কবে, পণ্যের পাতা (শিরোনাম, বিবরণ, ছবি)
         'commerce.listing.manage',
+        // ⓘ অনলাইন অর্ডার নেওয়া, তৈরি, হাতে দেওয়া, বাতিল (D2)
+        'commerce.order.manage',
     ],
 
     /*
@@ -90,8 +97,8 @@ return [
      *    এখানে কমার্সের, Inventory/MasterData/Customer/Promotion-এর module.php-তে তাদের নিজের।
      */
     'role_templates' => [
-        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage'],
-        'Commerce Staff' => ['commerce.view', 'commerce.listing.manage'],
+        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage'],
+        'Commerce Staff' => ['commerce.view', 'commerce.listing.manage', 'commerce.order.manage'],
     ],
 
     // ⓘ এই দুই ভূমিকা কমার্সের নিজের — কেবল যে কোম্পানিতে কমার্স লাইসেন্সে আর চালু, সেখানেই বসে ([[PermissionSyncer]])

@@ -1,0 +1,260 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Commerce\Services;
+
+use App\Core\Support\CompanyContext;
+use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Support\Fulfilment;
+use App\Modules\Commerce\Support\OnlineOrderStatus;
+use App\Modules\Commerce\Support\ShelfState;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\StockService;
+use App\Modules\Sales\Services\SalesOrderService;
+use App\Modules\Sales\Support\SalesOrderStatus;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * অনলাইন অর্ডার নেওয়া, তৈরি, হাতে দেওয়া, বাতিল — ডিজিটাল কমার্স D2 (18 Dec 2026)।
+ *
+ * ⛔ এক ইঞ্জিন: অর্ডারটা আসলে বিক্রয় আদেশ — [[SalesOrderService::create()]] (source = online), তারপর
+ *    [[SalesOrderService::confirm()]] (মাল ধরা পড়ে; কোম্পানির নিয়মে সই লাগলে সই চায়)। বাতিলে [[SalesOrderService::cancel()]]
+ *    ধরা মাল ছাড়ে। চালান, বিল আর খাতা বিক্রয়ের নিজের পথে — হিসাব চালু থাকলে খাতায় আগের মতোই বসে।
+ * ⛔ দাম দোকানের দামের তালিকা থেকে, মজুদ দোকানের গুদাম থেকে ([[ShopShelf]]) — ফর্মে লেখা দাম মানা হয় না।
+ */
+final class OnlineOrders
+{
+    /** ⓘ এই অঙ্কের উপরে অর্ডার হলে ঝুঁকি বাড়ে */
+    public const BIG_AMOUNT = '20000';
+
+    /** ⓘ এর বেশি ঝুঁকি হলে তালিকায় লাল — অর্ডার আটকায় না, কর্মী ফোন করে মিলিয়ে নেন */
+    public const RISKY_FROM = 50;
+
+    public function __construct(
+        private readonly ShopShelf $shelf,
+        private readonly StockService $stock,
+        private readonly SalesOrderService $orders,
+    ) {}
+
+    /**
+     * @param  array{customer_id: int, fulfilment: string, channel?: string, ship_name?: ?string, ship_phone?: ?string,
+     *               ship_address?: ?string, ship_area?: ?string, pickup_branch_id?: ?int, note?: ?string}  $data
+     * @param  list<array{product_id: int, qty: string}>  $lines
+     */
+    public function place(Storefront $shop, array $data, array $lines): OnlineOrder
+    {
+        $fulfilment = Fulfilment::from($data['fulfilment']);
+        $lines = $this->mergeLines($lines);
+
+        if ($lines === []) {
+            throw ValidationException::withMessages(['lines' => __('commerce::order.refuse.no_lines')]);
+        }
+
+        if ($fulfilment->needsAddress() && (blank($data['ship_address'] ?? null) || blank($data['ship_phone'] ?? null))) {
+            throw ValidationException::withMessages(['ship_address' => __('commerce::order.refuse.no_address')]);
+        }
+
+        if ($fulfilment->needsPickupBranch() && empty($data['pickup_branch_id'])) {
+            throw ValidationException::withMessages(['pickup_branch_id' => __('commerce::order.refuse.no_pickup_branch')]);
+        }
+
+        $products = Product::query()->whereIn('id', array_keys($lines))->get()->keyBy('id');
+        $shelf = $this->shelf->linesFor($shop, $products->all());
+        $soLines = [];
+
+        foreach ($lines as $productId => $qty) {
+            $product = $products->get($productId);
+            $line = $shelf[$productId] ?? null;
+
+            if ($product === null || $line === null || ! in_array($line->state, [ShelfState::ON_SALE, ShelfState::LOW], true) || $line->price === null) {
+                throw ValidationException::withMessages(['lines' => __('commerce::order.refuse.not_on_sale', ['product' => $product->name_en ?? '#'.$productId])]);
+            }
+
+            if (bccomp($qty, $line->sellable, 4) > 0) {
+                throw ValidationException::withMessages(['lines' => __('commerce::order.refuse.short', ['product' => $product->name_en, 'qty' => $line->sellable])]);
+            }
+
+            $soLines[] = ['product_id' => $productId, 'ordered_qty' => $qty, 'rate' => $line->price];
+        }
+
+        $warehouse = $this->pickWarehouse($shop, $products->all(), $lines);
+
+        return DB::transaction(function () use ($shop, $data, $fulfilment, $soLines, $warehouse) {
+            $order = $this->orders->create([
+                'customer_id' => (int) $data['customer_id'],
+                'branch_id' => $shop->branch_id,
+                'warehouse_id' => $warehouse->id,
+                'source' => SalesOrderStatus::SOURCE_ONLINE,
+                'narration' => __('commerce::order.narration', ['shop' => $shop->code]),
+            ], $soLines);
+
+            // ⓘ মাল ধরা পড়ে; কোম্পানিতে সইয়ের নিয়ম চালু থাকলে এটা সইয়ের জন্য জমা হয় — দুটোই বিক্রয়ের নিজের নিয়ম
+            $order = $this->orders->confirm($order);
+
+            [$score, $reasons] = $this->risk($data, (string) $order->total, (int) $data['customer_id']);
+
+            return OnlineOrder::query()->create([
+                'company_id' => CompanyContext::id(),
+                'storefront_id' => $shop->id,
+                'sales_order_id' => $order->id,
+                'customer_id' => (int) $data['customer_id'],
+                'warehouse_id' => $warehouse->id,
+                'fulfilment' => $fulfilment,
+                'channel' => ($data['channel'] ?? 'manual') === 'web' ? 'web' : 'manual',
+                'status' => OnlineOrderStatus::PLACED,
+                'ship_name' => $data['ship_name'] ?? null,
+                'ship_phone' => isset($data['ship_phone']) ? $this->phone((string) $data['ship_phone']) : null,
+                'ship_address' => $data['ship_address'] ?? null,
+                'ship_area' => $data['ship_area'] ?? null,
+                'pickup_branch_id' => $fulfilment->needsPickupBranch() ? (int) $data['pickup_branch_id'] : null,
+                'risk_score' => $score,
+                'risk_reasons' => $reasons,
+                'note' => $data['note'] ?? null,
+                'created_by' => auth()->id(),
+            ]);
+        });
+    }
+
+    public function markReady(OnlineOrder $order): OnlineOrder
+    {
+        return $this->move($order, OnlineOrderStatus::PLACED, OnlineOrderStatus::READY, ['ready_at' => now()]);
+    }
+
+    /**
+     * ⓘ হাতে দেওয়া — দোকান থেকে নিলে ক্রেতার হাতে, বাড়িতে পাঠালে কুরিয়ারের হাতে (কুরিয়ারের জোড়া D4-এ)।
+     * ⛔ চালান আর বিল বিক্রয় আদেশ থেকে বিক্রয়ের পর্দায় — এখানে নতুন চালান বা বিল তৈরি হয় না।
+     */
+    public function handOver(OnlineOrder $order): OnlineOrder
+    {
+        return $this->move($order, OnlineOrderStatus::READY, OnlineOrderStatus::HANDED_OVER, ['handed_over_at' => now()]);
+    }
+
+    public function cancel(OnlineOrder $order, string $reason): OnlineOrder
+    {
+        return DB::transaction(function () use ($order, $reason) {
+            $fresh = OnlineOrder::query()->lockForUpdate()->findOrFail($order->id);
+
+            if (! $fresh->status->isOpen()) {
+                throw ValidationException::withMessages(['status' => __('commerce::order.refuse.not_open')]);
+            }
+
+            // ⓘ বিক্রয় আদেশ বাতিল — ধরা মাল ছাড়ে, নিজের নিয়মে (চালান হয়ে গেলে আটকায়)
+            $this->orders->cancel($fresh->salesOrder()->firstOrFail(), $reason);
+
+            $fresh->update(['status' => OnlineOrderStatus::CANCELLED, 'cancelled_at' => now(), 'cancel_reason' => $reason]);
+
+            return $fresh;
+        });
+    }
+
+    /**
+     * ⓘ দোকানের গুদামগুলোর মধ্যে প্রথমটা যেখানে সব মাল একসাথে আছে — এক অর্ডার এক গুদাম (এক চালান)।
+     *
+     * @param  array<int, Product>  $products
+     * @param  array<int, string>  $lines
+     */
+    public function pickWarehouse(Storefront $shop, array $products, array $lines): Warehouse
+    {
+        $ids = $shop->warehouses()->orderBy('id')->pluck('warehouse_id')->all();
+
+        foreach (Warehouse::query()->whereIn('id', $ids)->orderBy('id')->get() as $warehouse) {
+            $fits = true;
+
+            foreach ($lines as $productId => $qty) {
+                if (bccomp($this->stock->availableQty($products[$productId], $warehouse), $qty, 4) < 0) {
+                    $fits = false;
+                    break;
+                }
+            }
+
+            if ($fits) {
+                return $warehouse;
+            }
+        }
+
+        throw ValidationException::withMessages(['lines' => __('commerce::order.refuse.no_single_warehouse')]);
+    }
+
+    /** @param array<string, mixed> $extra */
+    private function move(OnlineOrder $order, OnlineOrderStatus $from, OnlineOrderStatus $to, array $extra): OnlineOrder
+    {
+        return DB::transaction(function () use ($order, $from, $to, $extra) {
+            $fresh = OnlineOrder::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($fresh->status !== $from) {
+                throw ValidationException::withMessages(['status' => __('commerce::order.refuse.wrong_step')]);
+            }
+
+            $fresh->update(['status' => $to] + $extra);
+
+            return $fresh;
+        });
+    }
+
+    /**
+     * ⓘ একই পণ্য দুই সারিতে লিখলে এক সারি; শূন্য বা ফাঁকা সারি বাদ।
+     *
+     * @param  list<array{product_id?: mixed, qty?: mixed}>  $lines
+     * @return array<int, string>
+     */
+    private function mergeLines(array $lines): array
+    {
+        $out = [];
+
+        foreach ($lines as $line) {
+            $id = (int) ($line['product_id'] ?? 0);
+            $qty = trim((string) ($line['qty'] ?? ''));
+
+            if ($id <= 0 || $qty === '' || ! is_numeric($qty) || bccomp($qty, '0', 4) <= 0) {
+                continue;
+            }
+
+            $out[$id] = bcadd($out[$id] ?? '0', $qty, 4);
+        }
+
+        return $out;
+    }
+
+    /**
+     * ⓘ ঝুঁকি 0–100: প্রথম অর্ডার, একই ফোনে আজ অনেক অর্ডার, বড় অঙ্ক, বাড়িতে পাঠাতে এলাকা নেই।
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{0: int, 1: list<string>}
+     */
+    private function risk(array $data, string $total, int $customerId): array
+    {
+        $reasons = [];
+
+        if (! OnlineOrder::query()->where('customer_id', $customerId)->exists()) {
+            $reasons[] = 'first_order';
+        }
+
+        $phone = isset($data['ship_phone']) ? $this->phone((string) $data['ship_phone']) : '';
+
+        if ($phone !== '' && OnlineOrder::query()->where('ship_phone', $phone)->where('created_at', '>=', now()->startOfDay())->count() >= 2) {
+            $reasons[] = 'many_today';
+        }
+
+        if (bccomp($total, self::BIG_AMOUNT, 4) >= 0) {
+            $reasons[] = 'big_amount';
+        }
+
+        if (($data['fulfilment'] ?? null) === Fulfilment::DELIVERY->value && blank($data['ship_area'] ?? null)) {
+            $reasons[] = 'no_area';
+        }
+
+        $weights = ['first_order' => 20, 'many_today' => 40, 'big_amount' => 30, 'no_area' => 10];
+        $score = min(100, array_sum(array_map(fn (string $r) => $weights[$r], $reasons)));
+
+        return [$score, $reasons];
+    }
+
+    private function phone(string $raw): string
+    {
+        return substr((string) preg_replace('/\D+/', '', $raw), 0, 20);
+    }
+}

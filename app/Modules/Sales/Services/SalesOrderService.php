@@ -252,7 +252,7 @@ final class SalesOrderService
             $this->refuseOverTheLimit($order, $customer, CreditPaper::of('sales_order', $order));
 
             // ⓘ ডিফল্ট বন্ধ — মালিক, ৬ অক্টোবর ২০২৬: মাল ধরা শুরু ডিপোর চালান নিশ্চিত হলে, আদেশে নয়
-            if ($this->settings->get('sales.reserve_on_order', false)) {
+            if ($this->reservesOnOrder($order)) {
                 $warehouse = $order->warehouse ?? $this->defaultWarehouse();
 
                 if ($warehouse === null) {
@@ -366,6 +366,16 @@ final class SalesOrderService
     /**
      * কোম্পানি নতুন ধারায় চলে কি না — DO বিক্রয় আদেশে মেশানো ([[REPLACES_DO]], ডিফল্ট বন্ধ)।
      */
+    /**
+     * ⭐ আদেশেই মাল ধরা হবে কি না — কোম্পানির সুইচ (`sales.reserve_on_order`, ডিফল্ট বন্ধ, মালিক ৬ অক্টোবর ২০২৬), অথবা অনলাইন
+     *    দোকানের আদেশ (ডিজিটাল কমার্স D2, 18 Dec 2026: চেকলিস্টের "মজুদ ধরে রাখা")। ⛔ অনলাইনে না ধরলে একই শেষ মাল দুইজন ক্রেতা
+     *    কিনে ফেলত। ⓘ ছাড়া (বাতিল/বন্ধ/চালান) খাতা থেকে গোনে ([[heldByThisOrder()]]), তাই এই বদলে ছাড়ার পথ বদলায় না।
+     */
+    public function reservesOnOrder(SalesOrder $order): bool
+    {
+        return $order->source === SalesOrderStatus::SOURCE_ONLINE || (bool) $this->settings->get('sales.reserve_on_order', false);
+    }
+
     public function replacesDo(): bool
     {
         return (bool) $this->settings->get(self::REPLACES_DO, false);
@@ -1227,7 +1237,7 @@ final class SalesOrderService
             }
         }
 
-        if (! $submits && $stops === [] && $this->settings->get('sales.reserve_on_order', false)) {
+        if (! $submits && $stops === [] && $this->reservesOnOrder($order)) {
             $warehouse = $order->warehouse ?? $this->defaultWarehouse();
 
             try {
@@ -1260,7 +1270,7 @@ final class SalesOrderService
      */
     public function availableToPromise(SalesOrder $order): array
     {
-        if ($order->warehouse === null || (bool) app(\App\Core\Services\SettingsService::class)->get('sales.reserve_on_order', false)
+        if ($order->warehouse === null || $this->reservesOnOrder($order)
             || in_array($order->status, [SalesOrderStatus::CLOSED, SalesOrderStatus::CANCELLED, SalesOrderStatus::REJECTED], true)) {
             return [];
         }

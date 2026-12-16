@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Commerce\Http\Controllers;
+
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
+use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
+use App\Models\Branch;
+use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Services\OnlineOrders;
+use App\Modules\Commerce\Support\Fulfilment;
+use App\Modules\Commerce\Support\OnlineOrderStatus;
+use App\Modules\Commerce\Support\StorefrontStatus;
+use App\Modules\Customer\Models\Customer;
+use App\Modules\Inventory\Models\Product;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * অনলাইন অর্ডার — তালিকা, হাতে নেওয়া অর্ডার, ধাপ বদল (ডিজিটাল কমার্স D2, 18 Dec 2026)।
+ *
+ * ⓘ চারটা দরজা এক তালিকার: সব অর্ডার, দোকান থেকে নেওয়া (ক্লিক-কালেক্ট), বাড়িতে পাঠানো, এন্ডলেস আইল (নতুন অর্ডার)।
+ *    Retail মেনুর "শীঘ্রই" সারিগুলো এই রুটে জোড়া লাগে (CO)।
+ * ⛔ নিয়ম কন্ট্রোলারে নয়, [[OnlineOrders]]-এ; অর্ডারটা আসলে বিক্রয় আদেশ (এক ইঞ্জিন)।
+ */
+final class OrderController implements HasMiddleware
+{
+    public function __construct(private readonly MenuBuilder $menu, private readonly OnlineOrders $orders) {}
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:commerce.order.manage', except: ['index', 'pickup', 'delivery', 'show']),
+        ];
+    }
+
+    public function index(Request $request): View
+    {
+        return $this->list($request, null);
+    }
+
+    public function pickup(Request $request): View
+    {
+        return $this->list($request, Fulfilment::PICKUP);
+    }
+
+    public function delivery(Request $request): View
+    {
+        return $this->list($request, Fulfilment::DELIVERY);
+    }
+
+    public function create(Request $request): View
+    {
+        return $this->form($request, Fulfilment::tryFrom((string) $request->query('fulfilment')) ?? Fulfilment::DELIVERY);
+    }
+
+    /** ⓘ এন্ডলেস আইল — কাউন্টারে মাল নেই, অন্য গুদাম থেকে অর্ডার; একই ফর্ম, পৌঁছানো আগে থেকে বাছা */
+    public function aisle(Request $request): View
+    {
+        return $this->form($request, Fulfilment::AISLE);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $company = CompanyContext::id();
+
+        $data = $request->validate([
+            'shop' => ['required', 'integer', Rule::exists('commerce_storefronts', 'id')->where('company_id', $company)->whereNull('deleted_at')],
+            'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')->where('company_id', $company)->whereNull('deleted_at')],
+            'fulfilment' => ['required', Rule::enum(Fulfilment::class)],
+            'ship_name' => ['nullable', 'string', 'max:120'],
+            'ship_phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s]{6,20}$/'],
+            'ship_address' => ['nullable', 'string', 'max:500'],
+            'ship_area' => ['nullable', 'string', 'max:120'],
+            'pickup_branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where('company_id', $company)->whereNull('deleted_at')],
+            'note' => ['nullable', 'string', 'max:500'],
+            'lines' => ['required', 'array', 'max:50'],
+            'lines.*.product_id' => ['nullable', 'integer'],
+            'lines.*.qty' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+        ]);
+
+        $shop = Storefront::query()->findOrFail($data['shop']);
+        $order = $this->orders->place($shop, $data + ['channel' => 'manual'], array_values($data['lines']));
+
+        return redirect()->route('commerce.order.show', $order)
+            ->with('saved', __('commerce::order.placed', ['no' => $order->salesOrder?->document_no]));
+    }
+
+    public function show(Request $request, OnlineOrder $order): View
+    {
+        return view('commerce::order.show', [
+            'menu' => $this->menu->forUser($request->user()),
+            'order' => $order->load(['storefront', 'salesOrder.lines.product', 'customer', 'warehouse', 'pickupBranch']),
+        ]);
+    }
+
+    public function ready(OnlineOrder $order): RedirectResponse
+    {
+        $this->orders->markReady($order);
+
+        return back()->with('saved', __('commerce::order.now_ready'));
+    }
+
+    public function handOver(OnlineOrder $order): RedirectResponse
+    {
+        $this->orders->handOver($order);
+
+        return back()->with('saved', __('commerce::order.now_handed_over'));
+    }
+
+    public function cancel(Request $request, OnlineOrder $order): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
+        $this->orders->cancel($order, $data['reason']);
+
+        return back()->with('saved', __('commerce::order.now_cancelled'));
+    }
+
+    private function list(Request $request, ?Fulfilment $only): View
+    {
+        $list = OnlineOrder::query()->with(['storefront', 'salesOrder', 'customer', 'pickupBranch'])
+            ->when($only, fn ($q, Fulfilment $f) => $q->where('fulfilment', $f->value))
+            ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(fn ($w) => $w
+                ->where('ship_phone', 'like', '%'.preg_replace('/\D+/', '', $term).'%')
+                ->orWhere('ship_name', 'like', "%{$term}%")
+                ->orWhereHas('salesOrder', fn ($s) => $s->where('document_no', 'like', "%{$term}%"))
+                ->orWhereHas('customer', fn ($c) => $c->where('name_en', 'like', "%{$term}%")->orWhere('code', 'like', "%{$term}%"))))
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['newest' => ['id', 'desc'], 'oldest' => ['id', 'asc']]));
+
+        $status = collect(OnlineOrderStatus::cases())->mapWithKeys(fn (OnlineOrderStatus $s) => [$s->value => __('commerce::order.status.'.$s->value)])->all();
+        $fulfilment = collect(Fulfilment::cases())->mapWithKeys(fn (Fulfilment $f) => [$f->value => __('commerce::order.fulfilment.'.$f->value)])->all();
+
+        $filters = Columns::set([
+            Columns::is('status', __('commerce::order.field.status'), 'status', $status),
+            $only === null ? Columns::is('fulfilment', __('commerce::order.field.fulfilment'), 'fulfilment', $fulfilment) : null,
+        ]);
+        $whole = clone $list;
+        $filters->apply($list, $request);
+
+        return view('commerce::order.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            'orders' => $list->paginate(PerPage::of())->withQueryString(),
+            'only' => $only,
+            'q' => $request->query('q'),
+        ]);
+    }
+
+    private function form(Request $request, Fulfilment $fulfilment): View
+    {
+        $name = fn ($m) => $m->code.' · '.(app()->getLocale() === 'bn' && filled($m->name_bn) ? $m->name_bn : $m->name_en);
+        $shops = Storefront::query()->where('status', StorefrontStatus::LIVE->value)->orderBy('code')->get();
+        $shop = $shops->firstWhere('id', (int) $request->query('shop')) ?? $shops->first();
+
+        // ⓘ কেবল এই দোকানে প্রকাশিত পণ্য — দাম আর মজুদ সেবা আবার যাচাই করে
+        $productIds = $shop ? StorefrontProduct::query()->where('storefront_id', $shop->id)->where('published', true)->pluck('product_id') : collect();
+
+        return view('commerce::order.form', [
+            'menu' => $this->menu->forUser($request->user()),
+            'fulfilment' => $fulfilment,
+            'shops' => $shops->mapWithKeys(fn ($s) => [$s->id => $s->code.' · '.$s->name()])->all(),
+            'shop' => $shop,
+            'products' => Product::query()->whereIn('id', $productIds)->where('is_active', true)->orderBy('code')->limit(2000)->get()
+                ->mapWithKeys(fn ($p) => [$p->id => $name($p)])->all(),
+            'customers' => Customer::query()->orderBy('code')->limit(2000)->get()->mapWithKeys(fn ($c) => [$c->id => $name($c)])->all(),
+            'branches' => Branch::query()->orderBy('code')->get()->mapWithKeys(fn ($b) => [$b->id => $name($b)])->all(),
+            'fulfilments' => collect(Fulfilment::cases())->mapWithKeys(fn (Fulfilment $f) => [$f->value => __('commerce::order.fulfilment.'.$f->value)])->all(),
+        ]);
+    }
+}

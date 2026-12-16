@@ -13,4 +13,8 @@ return [
     'customers' => 'Customers',
     'coupons' => 'Coupons',
     'points' => 'Points',
+    'orders' => 'Online orders',
+    'pickup' => 'Click and collect',
+    'delivery' => 'Home delivery',
+    'aisle' => 'Endless aisle',
 ];
