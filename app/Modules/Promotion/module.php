@@ -336,6 +336,15 @@ return [
             'default' => 1,
             'group' => 'points',
         ],
+        // ⭐ ক্যাশব্যাকের স্টোর ক্রেডিট কত দিন চলে (০ = মেয়াদ নেই; Retail, ১৮ ডিসেম্বর ২০২৬; [[GiftCardService::cashback()]])
+        [
+            'key' => 'promotion.cashback_days',
+            'super_admin_only' => true,
+            'label' => 'promotion::settings.cashback_days',
+            'type' => 'integer',
+            'default' => 90,
+            'group' => 'points',
+        ],
         [
             'key' => 'promotion.loyalty_valid_days',
             'super_admin_only' => true,

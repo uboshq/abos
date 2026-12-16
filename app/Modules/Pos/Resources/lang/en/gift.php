@@ -48,4 +48,6 @@ return [
     'row' => 'Gift card / store credit',
     'remove' => 'Remove',
     'over_bill' => 'Gift card plus trade-in is more than the bill — use less.',
+    'cashback_note' => 'Cashback on bill :no',
+    'narration_cashback' => 'Cashback store credit :code — bill :no',
 ];

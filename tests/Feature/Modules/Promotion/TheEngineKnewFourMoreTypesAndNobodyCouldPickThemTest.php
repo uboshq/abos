@@ -118,7 +118,9 @@ final class TheEngineKnewFourMoreTypesAndNobodyCouldPickThemTest extends TestCas
         }
 
         /* ⓘ কম্বো/বান্ডেল বিলের জোড়ার পরে, লয়্যালটি পয়েন্ট খরচের পথ হলে, ক্যাশব্যাক হিসাব মডিউলের সাথে */
-        foreach ([PromotionType::CASHBACK, PromotionType::LOYALTY] as $type) {
+        // ⭐ ১৮ ডিসেম্বর ২০২৬ — ক্যাশব্যাক চালু ([[GiftCardService::cashback()]]); লয়্যালটি এখনো নয়
+        $this->assertContains(PromotionType::CASHBACK, PromotionType::built());
+        foreach ([PromotionType::LOYALTY] as $type) {
             $this->assertNotContains($type, PromotionType::built(),
                 $type->value.' বাছা যায়, অথচ ইঞ্জিন এটা হিসাব করে না।');
         }

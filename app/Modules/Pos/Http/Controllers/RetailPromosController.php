@@ -54,6 +54,13 @@ final class RetailPromosController extends Controller implements HasMiddleware
             fn (Builder $q) => $q->whereHas('scopes', fn ($s) => $s->whereIn('kind', $this->values(self::PRIVATE))));
     }
 
+    /** ⭐ ক্যাশব্যাক — কেনার পরে স্টোর ক্রেডিট দেওয়া অফার ([[GiftCardService::cashback()]]) */
+    public function cashback(Request $request): View
+    {
+        return $this->page($request, 'cashback', PromotionType::CASHBACK,
+            fn (Builder $q) => $q->where('type', PromotionType::CASHBACK->value));
+    }
+
     /** ⓘ মার্কডাউন = পণ্য/শ্রেণি/ব্র্যান্ডে দাম কমানো, সবার জন্য, সারাদিন — ক্রেতা-বাঁধা বা সময়-বাঁধা নয় */
     public function markdowns(Request $request): View
     {

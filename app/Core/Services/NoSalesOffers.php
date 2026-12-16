@@ -111,4 +111,9 @@ final class NoSalesOffers implements SalesOffers
     {
         throw \Illuminate\Validation\ValidationException::withMessages(['lines' => __('core.offers_off')]);
     }
+
+    public function earnCashback(array $line, string $sourceType, int $sourceId, int $sourceLineId): string
+    {
+        return '0';
+    }
 }

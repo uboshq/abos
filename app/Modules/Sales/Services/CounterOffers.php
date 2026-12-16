@@ -287,15 +287,21 @@ final class CounterOffers
             return;
         }
 
+        $cashback = '0';
+
         foreach ($invoice->lines()->with('product')->get() as $line) {
             if ($line->product === null) {
                 continue;
             }
 
-            $this->offers->earnPoints(
-                $this->contextOf($invoice, $line->product, (string) $line->qty, (string) $line->rate),
-                SalesInvoice::drillSourceType(), (int) $invoice->id, (int) $line->id,
-            );
+            $context = $this->contextOf($invoice, $line->product, (string) $line->qty, (string) $line->rate);
+            $this->offers->earnPoints($context, SalesInvoice::drillSourceType(), (int) $invoice->id, (int) $line->id);
+            // ⭐ ক্যাশব্যাক — সইয়ের পথে চালু অফার; টাকাটা নিচে একটা কার্ডে (Retail, ১৮ ডিসেম্বর ২০২৬)
+            $cashback = bcadd($cashback, $this->offers->earnCashback($context, SalesInvoice::drillSourceType(), (int) $invoice->id, (int) $line->id), 4);
+        }
+
+        if (bccomp($cashback, '0', 4) > 0 && $invoice->customer !== null) {
+            app(\App\Modules\Pos\Services\GiftCardService::class)->cashback($invoice->customer, $cashback, $invoice);
         }
 
         /*

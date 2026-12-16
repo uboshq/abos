@@ -12,4 +12,5 @@ return [
     'points_min_redeem' => 'Minimum points to spend',
     'points_max_bill_percent' => 'Max % of a bill payable by points',
     'points_no_earn_above_discount' => 'No points when extra discount is above this % (0 = no limit)',
+    'cashback_days' => 'Cashback store credit valid for (days, 0 = no expiry)',
 ];

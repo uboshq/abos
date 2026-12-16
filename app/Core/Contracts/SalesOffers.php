@@ -67,6 +67,14 @@ interface SalesOffers
      */
     public function applyBill(int $offerId, array $lines, string $sourceType, int $sourceId, array $sourceLineIds): array;
 
+    /**
+     * ⭐ ক্যাশব্যাক — বিল পাকা হওয়ার পরে সারিতে খাটা স্টোর-ক্রেডিটের অফার খাতায় বসাও; ফেরত মোট টাকা।
+     * ⓘ টাকাটা ক্রেতার কার্ডে তোলে বিক্রয় ([[CounterOffers::earnOn()]] → [[GiftCardService::cashback()]])।
+     *
+     * @param  array<string, mixed>  $line
+     */
+    public function earnCashback(array $line, string $sourceType, int $sourceId, int $sourceLineId): string;
+
     /** একটা সারি থেকে একটা অফার তোলা — কাগজটা খসড়া থাকতেই। */
     public function remove(int $offerId, string $sourceType, int $sourceId, int $sourceLineId): void;
 

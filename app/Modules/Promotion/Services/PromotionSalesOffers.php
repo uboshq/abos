@@ -248,6 +248,23 @@ final class PromotionSalesOffers implements SalesOffers
         return $earned;
     }
 
+    /** ⭐ ক্যাশব্যাক — [[earnPoints()]]-এর মতোই, সুবিধা `credit`; ডেস্ক খাতায় বসায়, টাকা তোলে বিক্রয় */
+    public function earnCashback(array $line, string $sourceType, int $sourceId, int $sourceLineId): string
+    {
+        $earned = '0';
+
+        foreach ($this->desk->suggest($line)['eligible'] as $row) {
+            if ($row['benefit']->kind !== BenefitKind::CREDIT) {
+                continue;
+            }
+
+            $applied = $this->desk->apply($row['promotion'], $line, $sourceType, $sourceId, $sourceLineId);
+            $earned = bcadd($earned, (string) $applied->worth, 4);
+        }
+
+        return $earned;
+    }
+
     public function billPointsToEarn(string $net, string $gross, string $extraDiscount): array
     {
         $rule = app(BillPointRule::class);

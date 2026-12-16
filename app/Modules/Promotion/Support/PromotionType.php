@@ -106,8 +106,13 @@ enum PromotionType: string
             self::BUNDLE => true,
 
             /*
+             * ⭐ ক্যাশব্যাক — বিল পাকা হলে ক্রেতার নামে স্টোর ক্রেডিট ([[GiftCardService::cashback()]]; Retail, ১৮ ডিসেম্বর ২০২৬)।
+             * ⓘ খাতা: ডেবিট ৫৩০০ ছাড়ের খরচ / ক্রেডিট ২১৫১ দায় — পরের কেনায় কার্ডে খরচ হয়।
+             */
+            self::CASHBACK => true,
+
+            /*
              * ⛔ এখনো নয়, আর কারণগুলো আলাদা:
-             * ⓘ CASHBACK — ক্রেতার খাতায় টাকা বসে, অর্থাৎ হিসাব মডিউলের কাজ।
              * ⓘ LOYALTY — পয়েন্টের খাতা এখনো নেই।
              */
             default => false,
@@ -145,6 +150,8 @@ enum PromotionType: string
             self::QUANTITY_SLAB, self::VALUE_SLAB, self::COUPON,
             self::COMBO, self::BUNDLE => [BenefitKind::PERCENT, BenefitKind::AMOUNT, BenefitKind::GOODS],
             self::LOYALTY => [BenefitKind::POINTS],
+            // ⓘ ক্যাশব্যাক = স্টোর ক্রেডিটের নির্দিষ্ট অঙ্ক; "কত কিনলে কত" স্ল্যাবের ধাপে
+            self::CASHBACK => [BenefitKind::CREDIT],
             default => [],
         };
     }

@@ -92,7 +92,7 @@ $retail = [
                 ['label' => 'pos::menu.memberships', 'icon' => 'people', 'route' => 'pos.memberships', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
                 ['label' => 'pos::menu.gift_with_purchase', 'icon' => 'star', 'route' => 'promotion.gift.index', 'permission' => 'promotion.gift', 'from' => 'promotion', 'section' => 'loyalty'],
                 ['label' => 'pos::menu.stamp_cards', 'icon' => 'star', 'route' => 'pos.stamp_cards', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
-                ['label' => 'pos::menu.cashback', 'icon' => 'wallet', 'route' => 'pos.cashback', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
+                ['label' => 'pos::menu.cashback', 'icon' => 'wallet', 'route' => 'pos.cashback', 'permission' => 'pos.view', 'section' => 'loyalty'],
                 ['label' => 'pos::menu.referrals', 'icon' => 'people', 'route' => 'pos.referrals', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
                 ['label' => 'pos::menu.birthday_rewards', 'icon' => 'calendar', 'route' => 'pos.birthday_rewards', 'permission' => 'pos.view', 'section' => 'loyalty', 'planned' => true],
                 ['label' => 'pos::menu.bundles', 'icon' => 'inventory', 'route' => 'pos.bundles', 'permission' => 'pos.view', 'section' => 'loyalty'],

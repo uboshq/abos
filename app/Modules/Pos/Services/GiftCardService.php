@@ -97,6 +97,40 @@ final class GiftCardService
     }
 
     /**
+     * ⭐ ক্যাশব্যাক — কেনার পরে ক্রেতার নামে স্টোর ক্রেডিট (Retail, ১৮ ডিসেম্বর ২০২৬; অফার সই হয়ে চালু, [[CounterOffers::earnOn()]])।
+     * ⓘ [[credit()]]-এর মতো কার্ড, কিন্তু উৎস ছাড়ের খরচ: ডেবিট ৫৩০০ / ক্রেডিট ২১৫১ — ক্রেতার নিজের জমা কাটে না।
+     * ⓘ মেয়াদ সেটিং `promotion.cashback_days` (ফাঁকা/০ = মেয়াদ নেই)।
+     */
+    public function cashback(Customer $customer, string $amount, \App\Modules\Sales\Models\SalesInvoice $invoice): GiftCard
+    {
+        $amount = $this->amount($amount);
+        $liability = StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY);
+        $expense = StandardChart::accountFor(StandardChart::DISCOUNT_GIVEN);
+        $days = (int) app(\App\Core\Services\SettingsService::class)->get('promotion.cashback_days', 90);
+
+        return DB::transaction(function () use ($customer, $amount, $invoice, $liability, $expense, $days): GiftCard {
+            $note = __('pos::gift.cashback_note', ['no' => $invoice->document_no]);
+            $card = $this->open(GiftCard::CREDIT, $amount, $customer, $days > 0 ? now()->addDays($days)->toDateString() : null, $note);
+            $voucher = $this->vouchers->post($this->vouchers->create([
+                'type' => Voucher::JOURNAL,
+                'trx_date' => now()->toDateString(),
+                'branch_id' => $card->branch_id,
+                'narration' => __('pos::gift.narration_cashback', ['code' => $card->code, 'no' => $invoice->document_no]),
+                'origin' => Voucher::ORIGIN_COUNTER,
+            ], $this->vouchers->twoLineEntry(
+                type: Voucher::JOURNAL,
+                fromAccountId: (int) $liability->id,
+                toAccountId: (int) $expense->id,
+                amount: $amount,
+            )));
+            $this->move($card, GiftCardMove::ISSUE, $amount, (int) $voucher->id, (int) $invoice->id, $note);
+            $card->auditAction('cashback_given', __('pos::gift.audit', ['code' => $card->code, 'amount' => $amount]));
+
+            return $card;
+        });
+    }
+
+    /**
      * ⭐ কাউন্টারে কার্ডে কেনা — যাচাই কেবল পড়ে, বিলের খসড়া বসার আগে (কিছু লেখে না)।
      * ⛔ মেয়াদ শেষ, বন্ধ, ব্যালান্সের বেশি, বা স্টোর ক্রেডিট অন্য ক্রেতার — চলে না।
      */
