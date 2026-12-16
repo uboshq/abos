@@ -14,7 +14,17 @@ return [
     'closed' => 'Closed',
     'open_by' => 'Open — :name (since :since)',
     'move' => ['pickup' => 'Cash pickup', 'bank_deposit' => 'Bank deposit'],
+    'search' => 'IMEI / serial / customer',
+    'warranty_on' => 'Active — :n days left',
+    'warranty_off' => 'Expired',
+    'open_job' => 'Open a service job',
+    'event' => ['pos_line_voided' => 'Line voided', 'drawer_opened' => 'No-sale drawer open', 'cancelled_by_cxl' => 'Bill cancelled', 'cancelled' => 'Bill cancelled',
+        'shift_opened_with_pin' => 'Shift opened with PIN', 'buy_back_taken' => 'Buy-back', 'trade_in_taken' => 'Trade-in'],
+    'mushak_print' => 'Print Mushak-6.3',
     'lead' => [
+        'mushak_63' => 'VAT tax invoice (Mushak-6.3) of posted bills in the NBR format — find by bill number and print.',
+        'manager_override' => 'Sensitive counter actions — line voids, no-sale drawer opens, cancelled bills, PIN shift opens — who, when, why.',
+        'loss_prevention' => 'Risk signals per cashier — red when above twice the shop average.',
         'receipts' => 'Posted sales bills — open one by its number, or print the receipt again.',
         'held_bills' => 'Bills held at the counter — reopen them from the counter\'s held bills.',
         'void_audit' => 'Cancelled bills — who, when and why. A control page.',
@@ -22,6 +32,7 @@ return [
         'cash_in_out' => 'Cash taken from the drawer and bank deposits during shifts, with the witness.',
         'cashiers' => 'Shifts per cashier and their total variance.',
         'registers' => 'Every cash drawer — open or not, who runs it, its cash limit.',
+        'warranty' => 'Warranty of sold pieces — search by IMEI or serial; open a service job if it needs repair.',
         'reorder' => 'Products below their reorder level — lowest first, with how much to order.',
     ],
     'col' => [
@@ -31,5 +42,7 @@ return [
         'kind' => 'Kind', 'amount' => 'Amount', 'reference' => 'Slip / reference', 'witness' => 'Witness', 'shifts' => 'Shifts',
         'open_now' => 'Open now', 'last_shift' => 'Last shift', 'code' => 'Code', 'name' => 'Name', 'branch' => 'Branch',
         'state' => 'State', 'limit' => 'Cash limit', 'product' => 'Product', 'have' => 'On hand', 'level' => 'Level', 'to_order' => 'To order',
+        'document' => 'Document', 'line_voids' => 'Line voids', 'no_sale' => 'No-sale opens', 'cancels' => 'Cancelled bills', 'short' => 'Cash short',
+        'serial' => 'IMEI / serial', 'sold_on' => 'Sold on', 'warranty_to' => 'Warranty until',
     ],
 ];

@@ -22,6 +22,14 @@
                     <x-ui.button type="submit">{{ __('pos::books.show') }}</x-ui.button>
                 </form>
             @endif
+            @if ($search !== null)
+                <form method="GET" class="flex items-end gap-2" data-book-search role="search">
+                    <label class="flex flex-col gap-1 text-sm font-medium">{{ __('pos::books.search') }}
+                        <input type="search" name="q" value="{{ $search }}" autocomplete="off" spellcheck="false" class="w-72 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-1.5 font-normal">
+                    </label>
+                    <x-ui.button type="submit">{{ __('pos::books.show') }}</x-ui.button>
+                </form>
+            @endif
             @if ($action !== null)
                 <x-ui.button :href="$action['href']" tone="primary" data-book-action>{{ $action['text'] }}</x-ui.button>
             @endif
