@@ -3703,3 +3703,7 @@ a[data-menu-cta] * { color: #fff !important; }
 a[data-menu-cta]::after { content: '↗'; margin-inline-start: auto; padding-inline-start: 8px; font-weight: 700; }
 a[data-menu-cta]:hover { background: rgb(var(--accent-700, 14 102 116)) !important; }
 a[data-menu-cta]:focus-visible { outline: 2px solid rgb(var(--accent-600, 8 127 145)); outline-offset: 2px; }
+
+/* ⭐ Managio — উপরের বারে "MANAGIO" নাম কোনো রূপেই নেই (মালিক, ১৬ ডিসেম্বর ২০২৬: "টপ বারের … ম্যানেজিও লেখাটা বাদ দিতে হবে");
+   ব্র্যান্ড ফুটারে। ⓘ ঘরটা DOM-এ থাকে, কারণ রূপের সাজানোর নিয়মগুলো `:has([data-managio-wordmark])` দিয়ে Managio চেনে। */
+header[data-topbar] [data-managio-wordmark] { display: none !important; }
