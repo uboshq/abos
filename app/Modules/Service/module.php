@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Core\Engines\Print\PaperSize;
 use App\Modules\Service\Dashboard\ServiceDashboard;
+use App\Modules\Service\Models\JobCard;
 
 /*
  * ⭐ সার্ভিস ম্যানেজমেন্ট — মেরামত ও সার্ভিস সেন্টার (মালিক, ১২ ডিসেম্বর ২০২৬: "মেরামত POS-এ নয়, আলাদা মডিউল")।
@@ -29,8 +31,9 @@ $menu = [
             'route_params' => ['module' => 'service'], 'permission' => 'service.view'],
     ],
     'transactions' => [
-        $soon('new_job', 'service.job.create', 'plus', ['cta' => true]),
-        $soon('jobs', 'service.job.index', 'list'),
+        // ⭐ জব কার্ড — S2 (জমা নেওয়া, ওয়ারেন্টি যাচাই, স্লিপ আর ট্যাগ, SMS)
+        ['label' => 'service::menu.new_job', 'icon' => 'plus', 'route' => 'service.job.create', 'permission' => 'service.job.create', 'cta' => true],
+        ['label' => 'service::menu.jobs', 'icon' => 'list', 'route' => 'service.job.index', 'permission' => 'service.job.view'],
         $soon('board', 'service.board', 'grid'),
         $soon('diagnosis', 'service.diagnosis.index', 'check'),
         $soon('awaiting_consent', 'service.consent.index', 'clock'),
@@ -80,13 +83,24 @@ return [
 
     'dashboard' => ServiceDashboard::class,
 
-    // ⓘ চাবি আসে পর্দার সাথে — আজ কেবল দেখা; জব কার্ডের চাবি S2-এ
+    // ⓘ চাবি আসে পর্দার সাথে — বাকি পর্দার চাবি তাদের ধাপে (S3–S5)
     'permissions' => [
         'service.view',
+        'service.job.view',
+        'service.job.create',
+        'service.job.update',
+        // ⛔ গ্রাহকের পাসকোড দেখা — আলাদা চাবি; প্রতিবার দেখা অডিটে লেখা হয়
+        'service.job.passcode',
     ],
 
+    /*
+     * ⓘ কাউন্টারের কর্মী (Service Desk) জমা নেন, পাসকোড দেখেন না; টেকনিশিয়ান কাজ করেন আর পাসকোড দেখতে পারেন
+     *   (যন্ত্র খুলতে লাগে) — RepairDesk/RepairShopr-এর একই ভাগ।
+     */
     'role_templates' => [
-        'Manager' => ['service.view'],
+        'Manager' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.update', 'service.job.passcode'],
+        'Service Desk' => ['service.view', 'service.job.view', 'service.job.create'],
+        'Technician' => ['service.view', 'service.job.view', 'service.job.update', 'service.job.passcode'],
     ],
 
     'menu' => $menu,
@@ -104,6 +118,21 @@ return [
             'default' => false,
             'group' => 'screens',
         ],
+        ['key' => 'service.terms', 'label' => 'service::settings.terms', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.sms.on_intake', 'label' => 'service::settings.sms_on_intake', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        ['key' => 'service.slip.paper', 'label' => 'service::settings.slip_paper', 'type' => 'choice',
+            'options' => [...PaperSize::receiptRolls(), PaperSize::A5, PaperSize::A4], 'default' => PaperSize::THERMAL_80, 'group' => 'service'],
+        ['key' => 'service.tag.paper', 'label' => 'service::settings.tag_paper', 'type' => 'choice',
+            'options' => PaperSize::labelSizes(), 'default' => 'label-50x30', 'group' => 'service'],
+    ],
+
+    // ⓘ জব নম্বর — কোম্পানি-ব্যাপী সিরিজ নিজে তৈরি হয়; শাখা ধরে আলাদা চাইলে মাস্টার ডাটার নম্বর সিরিজে
+    'doc_types' => [
+        JobCard::DOC_TYPE => 'service::doc.job',
+    ],
+
+    'drill_sources' => [
+        'service_job' => JobCard::class,
     ],
 
     // ⓘ টাকা নড়ে বিক্রয় আর কাউন্টারে — এখানে নয় ([[EveryModuleSaysWhereMoneyMovesTest]])

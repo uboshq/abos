@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Services;
+
+use App\Core\Engines\NumberSeries\NumberSeriesEngine;
+use App\Core\Services\PartyMessages;
+use App\Core\Services\SettingsService;
+use App\Core\Services\SmsOutboxService;
+use App\Core\Support\Actor;
+use App\Core\Support\CompanyContext;
+use App\Models\SmsOutbox;
+use App\Modules\Service\Models\JobCard;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * ⭐ জব কার্ডে জমা নেওয়া (পরিকল্পনার অংশ ১) — নম্বর, ওয়ারেন্টির রায়, আর গ্রাহককে SMS।
+ *
+ * ⛔ ধরন মানুষ ঠিক করেন না, সার্ভার করে ([[WarrantyCheck]]): ফর্মে "নিজেরা সারাই বিনা টাকায়" পাঠালেও খাতায় ওয়ারেন্টি না
+ *   থাকলে কার্ডটা হয় না — নইলে বিনা টাকার কাজ ফর্মের একটা ঘর দিয়েই খোলা যেত।
+ * ⓘ নম্বর কাগজ সংরক্ষণের একই লেনদেনে ([[NumberSeriesEngine::next()]]-এর শর্ত) — ব্যর্থ হলে নম্বর খরচ হয় না।
+ */
+final class JobCardService
+{
+    public function __construct(
+        private readonly NumberSeriesEngine $numbers,
+        private readonly WarrantyCheck $warranty,
+        private readonly SmsOutboxService $sms,
+        private readonly SettingsService $settings,
+    ) {}
+
+    /** @param  array<string, mixed>  $data  যাচাই করা ফর্ম ([[JobCardRequest]]) */
+    public function receive(array $data): JobCard
+    {
+        $conditions = array_values($data['conditions'] ?? []);
+        $verdict = $this->warranty->check($data['imei1'] ?? $data['serial_no'] ?? null, $conditions);
+        if ($verdict['piece'] === null && ($data['serial_no'] ?? null) !== null && ($data['imei1'] ?? null) !== null) {
+            $verdict = $this->warranty->check($data['serial_no'], $conditions);
+        }
+
+        $kind = (string) ($data['intake_kind'] ?? $verdict['kind']);
+        if (! in_array($kind, $verdict['kinds'], true)) {
+            throw ValidationException::withMessages(['intake_kind' => __('service::validation.kind_not_allowed', [
+                'kind' => __('service::field.kind_is.'.$kind),
+            ])]);
+        }
+
+        $job = DB::transaction(function () use ($data, $verdict, $kind): JobCard {
+            $now = Carbon::now();
+
+            return JobCard::query()->create([
+                'branch_id' => CompanyContext::branchId(),
+                'document_no' => $this->numbers->next(JobCard::DOC_TYPE, CompanyContext::branchId(), $now),
+                'received_at' => $now,
+                'promised_on' => $data['promised_on'] ?? null,
+                'intake_kind' => $kind,
+                'status' => JobCard::RECEIVED,
+                'express' => (bool) ($data['express'] ?? false),
+                'customer_name' => $data['customer_name'],
+                'customer_phone' => $data['customer_phone'],
+                'device_type' => $data['device_type'],
+                'brand' => $data['brand'] ?? null,
+                'model' => $data['model'] ?? null,
+                'imei1' => $data['imei1'] ?? null,
+                'imei2' => $data['imei2'] ?? null,
+                'serial_no' => $data['serial_no'] ?? null,
+                'color' => $data['color'] ?? null,
+                'serial_number_id' => $verdict['piece']?->id,
+                'sold_on' => $verdict['sold_on'],
+                'warranty_kind' => $verdict['warranty_kind'],
+                'warranty_to' => $verdict['warranty_to'],
+                'under_warranty' => $verdict['under_warranty'],
+                'warranty_void' => $verdict['void'],
+                'accessories' => array_values($data['accessories'] ?? []),
+                'conditions' => array_values($data['conditions'] ?? []),
+                'pre_checks' => $data['pre_checks'] ?? [],
+                'condition_note' => $data['condition_note'] ?? null,
+                'problem' => $data['problem'],
+                'passcode' => ($data['passcode'] ?? '') === '' ? null : $data['passcode'],
+                'passcode_kind' => ($data['passcode'] ?? '') === '' ? null : ($data['passcode_kind'] ?? 'pin'),
+                'estimate_amount' => $data['estimate_amount'] ?? null,
+                'terms_accepted' => true,
+                'received_by' => Actor::userId(),
+                'created_by' => Actor::userId(),
+            ]);
+        });
+
+        $this->tellTheCustomer($job);
+
+        return $job;
+    }
+
+    /**
+     * ⓘ জমার SMS — কোম্পানির SMS ফোন চালু থাকলে আর সেটিং বন্ধ না হলে। ⓘ না গেলে কার্ড ঠিকই হয়; SMS ঐচ্ছিক খবর।
+     */
+    private function tellTheCustomer(JobCard $job): void
+    {
+        $phone = PartyMessages::phone($job->customer_phone);
+        if ($phone === null || ! (bool) $this->settings->get('service.sms.on_intake', true) || ! $this->sms->hasPhone()) {
+            return;
+        }
+
+        $this->sms->queue($phone, __('service::sms.received', [
+            'company' => (string) (CompanyContext::id() !== null ? \App\Models\Company::query()->find(CompanyContext::id())?->name() : ''),
+            'no' => $job->document_no,
+            'device' => $job->deviceName(),
+            'date' => $job->promised_on?->format('d/m/Y') ?? '—',
+        ]), SmsOutbox::PARTY);
+    }
+}
