@@ -31,4 +31,5 @@ return [
     'coupon_unknown' => 'No active coupon has the code :code.',
     'points_over_bill' => 'The points come to more than the bill — spend fewer points.',
     'points_need_customer' => 'Spending points needs a named customer — a walk-in bill has no points.',
+    'bundle_not_here' => 'This bundle no longer fits the bill (a part is missing or the offer ended) — check the cart.',
 ];

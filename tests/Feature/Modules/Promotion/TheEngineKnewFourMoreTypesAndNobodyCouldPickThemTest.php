@@ -111,13 +111,14 @@ final class TheEngineKnewFourMoreTypesAndNobodyCouldPickThemTest extends TestCas
     public function test_the_four_types_can_be_picked_and_the_unknown_ones_still_cannot(): void
     {
         foreach ([PromotionType::PERCENT_DISCOUNT, PromotionType::FIXED_DISCOUNT,
-            PromotionType::BUY_X_GET_DISCOUNT, PromotionType::FREE_PRODUCT, PromotionType::COUPON] as $type) {
+            PromotionType::BUY_X_GET_DISCOUNT, PromotionType::FREE_PRODUCT, PromotionType::COUPON,
+            // ⭐ ১৮ ডিসেম্বর ২০২৬ — বিলের জোড়া হলো ([[BillOfferDesk]]), তাই কম্বো/বান্ডল এখন বাছা যায়
+            PromotionType::COMBO, PromotionType::BUNDLE] as $type) {
             $this->assertContains($type, PromotionType::built(), $type->value.' এখনো বাছা যায় না।');
         }
 
         /* ⓘ কম্বো/বান্ডেল বিলের জোড়ার পরে, লয়্যালটি পয়েন্ট খরচের পথ হলে, ক্যাশব্যাক হিসাব মডিউলের সাথে */
-        foreach ([PromotionType::COMBO, PromotionType::BUNDLE,
-            PromotionType::CASHBACK, PromotionType::LOYALTY] as $type) {
+        foreach ([PromotionType::CASHBACK, PromotionType::LOYALTY] as $type) {
             $this->assertNotContains($type, PromotionType::built(),
                 $type->value.' বাছা যায়, অথচ ইঞ্জিন এটা হিসাব করে না।');
         }

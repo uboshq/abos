@@ -36,6 +36,7 @@ final class PromotionSalesOffers implements SalesOffers
     public function __construct(
         private readonly PromotionDesk $desk,
         private readonly PromotionReversal $reversal,
+        private readonly BillOfferDesk $billDesk,
     ) {}
 
     /**
@@ -102,6 +103,22 @@ final class PromotionSalesOffers implements SalesOffers
         $applied = $this->desk->apply($offer, $line, $sourceType, $sourceId, $sourceLineId);
 
         return (string) $applied->worth;
+    }
+
+    /** ⭐ বান্ডল/কম্বো — গোটা বিল দেখে ([[BillOfferDesk]]) */
+    public function billSuggest(array $lines): array
+    {
+        return $this->billDesk->suggest($lines);
+    }
+
+    public function applyBill(int $offerId, array $lines, string $sourceType, int $sourceId, array $sourceLineIds): array
+    {
+        $offer = Promotion::query()->find($offerId);
+        if ($offer === null) {
+            throw ValidationException::withMessages(['promotion' => __('promotion::validation.not_found')]);
+        }
+
+        return $this->billDesk->apply($offer, $lines, $sourceType, $sourceId, $sourceLineIds);
     }
 
     public function remove(int $offerId, string $sourceType, int $sourceId, int $sourceLineId): void

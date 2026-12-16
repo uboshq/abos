@@ -690,6 +690,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
             if (!urls.offers || asked.length === 0) {
                 this.offerChoices = {};
+                this.bundleChoices = [];
+                this.bundlesChosen = [];
 
                 return;
             }
@@ -711,6 +713,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 asked.forEach((l, k) => { choices[l.id] = found[k] || []; });
                 this.offerChoices = choices;
                 this.pointsInfo = body.points || null;
+                // ⭐ বান্ডল/কম্বো — কার্ট বদলালে যে বান্ডল আর খাটে না, সেটা বাছাই থেকেও যায়
+                this.bundleChoices = body.bundles || [];
+                this.bundlesChosen = this.bundlesChosen.filter((id) => this.bundleChoices.some((b) => b.id === id));
             } catch {
                 // ⓘ জাল না পেলে চিপ আসে না — বিক্রি চলে, অফার ছাড়া
             }
@@ -2016,7 +2021,38 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get total() {
-            return this.lineSum - this.pointsTaka + this.rounding - this.tradeCredit - this.giftCredit;
+            return this.lineSum - this.pointsTaka - this.bundleTaka + this.rounding - this.tradeCredit - this.giftCredit;
+        },
+
+        /*
+         * ⭐ বান্ডল/কম্বো (Retail, ১৮ ডিসেম্বর ২০২৬) — কার্টে যে বান্ডল খাটে তার চিপ; চাপলে বিল থেকে বাদ।
+         * ⓘ অঙ্ক কেবল চোখের — সার্ভার নিজে আবার দেখে, সারিতে ভাগ করে বসায় ([[CounterOffers::bundleQuote()]])।
+         */
+        bundleChoices: [],
+        bundlesChosen: [],
+
+        get bundleTaka() {
+            return this.bundleChoices
+                .filter((b) => this.bundlesChosen.includes(b.id))
+                .reduce((sum, b) => sum + (Number(b.worth) || 0), 0);
+        },
+
+        get hasBundles() {
+            return this.bundleChoices.length > 0;
+        },
+
+        isBundleOn(bundle) {
+            return this.bundlesChosen.includes(bundle.id);
+        },
+
+        toggleBundle(bundle) {
+            this.bundlesChosen = this.isBundleOn(bundle)
+                ? this.bundlesChosen.filter((id) => id !== bundle.id)
+                : [...this.bundlesChosen, bundle.id];
+        },
+
+        bundleLabel(bundle) {
+            return bundle.name + ' −৳' + taka(bundle.worth);
         },
 
         /*

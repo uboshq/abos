@@ -412,4 +412,5 @@ return [
     'trade_edit' => 'Change',
     'trade_add' => 'Add',
     'trade_over' => 'The old phone is worth more than the bill — not an exchange; take it as a buy-back.',
+    'bundles' => 'Bundle offers on this cart',
 ];

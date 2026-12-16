@@ -7,6 +7,7 @@ namespace App\Modules\Sales\Services;
 use App\Core\Contracts\SalesOffers;
 use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
 use App\Modules\Accounts\Models\Account;
@@ -290,8 +291,21 @@ final class PosService
             $lines = app(CounterOffers::class)->spreadPoints($pointsWorth, $lines);
         }
 
+        /*
+         * ⭐ বান্ডল/কম্বো (Retail, ১৮ ডিসেম্বর ২০২৬) — বাছা বান্ডলের টাকা সারিগুলোতে ভাগ হয়ে সারির ছাড়ে যায় ([[CounterOffers::bundleQuote()]]),
+         *   আর অফারের খাতায় বসে বিল বসার একই লেনদেনে, নিচে। ⛔ `bundle_share` কেবল এখান থেকে — পর্দা থেকে আসা কিছু মানা হয় না।
+         */
+        foreach ($lines as $k => $l) {
+            unset($lines[$k]['bundle_share']);
+        }
+        $bundleQuote = app(CounterOffers::class)->bundleQuote($customer, CompanyContext::branchId(),
+            filled($data['warehouse_id'] ?? null) ? (int) $data['warehouse_id'] : null, $lines, $data['bundles'] ?? []);
+        if ($bundleQuote['offers'] !== []) {
+            $lines = app(CounterOffers::class)->withBundleShares($lines, $bundleQuote);
+        }
+
         $fresh = false;
-        $invoice = DB::transaction(function () use ($data, $lines, $customer, $key, &$fresh, $points, $pointsWorth) {
+        $invoice = DB::transaction(function () use ($data, $lines, $customer, $key, &$fresh, $points, $pointsWorth, $bundleQuote) {
             $head = [
                 'customer_id' => $customer->id,
                 'warehouse_id' => $data['warehouse_id'] ?? null,
@@ -351,6 +365,15 @@ final class PosService
                 if (bccomp($spent, $pointsWorth, 4) !== 0) {
                     throw ValidationException::withMessages(['points' => __('sales::offers.changed_while_billing')]);
                 }
+            }
+
+            // ⭐ বান্ডল অফারের খাতায় — সারির ক্রমে বিলের সারি (কাউন্টারের প্রতিটা সারি একটা বিলের সারি)
+            if ($bundleQuote['offers'] !== []) {
+                $lineIds = $invoice->lines()->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+                if (count($lineIds) !== count($lines)) {
+                    throw ValidationException::withMessages(['bundles' => __('sales::offers.changed_while_billing')]);
+                }
+                app(CounterOffers::class)->seatBundles($invoice, $bundleQuote, $lineIds);
             }
 
             return $invoice;
