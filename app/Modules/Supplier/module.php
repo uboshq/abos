@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\MasterData\Support\PartyKinds;
 use App\Modules\Supplier\Dashboard\SupplierDashboard;
 use App\Modules\Supplier\Dashboard\SupplierWidgets;
 use App\Modules\Supplier\Imports\SupplierImporter;
@@ -64,21 +65,18 @@ return [
                ⓘ আইকন `handover` — মাল নয়, হাতবদল হওয়া সেবা। */
             ['label' => 'supplier::menu.service_providers', 'icon' => 'handover',
                 'route' => 'supplier.service.index', 'permission' => 'supplier.view'],
-        ],
-
-        // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬) — প্রিন্সিপাল সরবরাহকারীর তালিকায়, বাকিরা সেবাদাতার তালিকায় (যেখানে ওরা আগে থেকেই থাকে);
-        //   কোম্পানিতে বন্ধ ধরনের সারি নেই ([[PartyKinds]])
-        'kinds' => [
+            // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬) — প্রিন্সিপাল সরবরাহকারীর তালিকায়, বাকিরা সেবাদাতার তালিকায় (যেখানে ওরা আগে থেকেই
+            //   থাকে); কোম্পানিতে বন্ধ ধরনের সারি নেই ([[PartyKinds]])
             ['label' => 'supplier::menu.kinds.VENDOR', 'icon' => 'supplier', 'route' => 'supplier.index', 'route_params' => ['kind' => 'VENDOR'],
-                'permission' => 'supplier.view', 'shown_when' => [\App\Modules\MasterData\Support\PartyKinds::class, 'isOn', ['VENDOR']]],
+                'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['VENDOR']]],
             ['label' => 'supplier::menu.kinds.GENERAL', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'GENERAL'],
-                'permission' => 'supplier.view', 'shown_when' => [\App\Modules\MasterData\Support\PartyKinds::class, 'isOn', ['GENERAL']]],
+                'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['GENERAL']]],
             ['label' => 'supplier::menu.kinds.INDIV', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'INDIV'],
-                'permission' => 'supplier.view', 'shown_when' => [\App\Modules\MasterData\Support\PartyKinds::class, 'isOn', ['INDIV']]],
+                'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['INDIV']]],
             ['label' => 'supplier::menu.kinds.SERVICE', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'SERVICE'],
-                'permission' => 'supplier.view', 'shown_when' => [\App\Modules\MasterData\Support\PartyKinds::class, 'isOn', ['SERVICE']]],
+                'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['SERVICE']]],
             ['label' => 'supplier::menu.kinds.TRANSPORT', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'TRANSPORT'],
-                'permission' => 'supplier.view', 'shown_when' => [\App\Modules\MasterData\Support\PartyKinds::class, 'isOn', ['TRANSPORT']]],
+                'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['TRANSPORT']]],
         ],
         'reports' => [
             // ⭐ খাতা মেলানো — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)

@@ -12,11 +12,13 @@ use App\Core\Concerns\IsMasterRecord;
 use App\Core\Contracts\Drillable;
 use App\Core\Contracts\MasterRecord;
 use App\Models\User;
+use App\Modules\MasterData\Support\PartyKinds;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 /**
  * পক্ষের ধরন — খুচরা, পাইকারি, ডিলার, প্রতিষ্ঠান।
@@ -45,8 +47,8 @@ class PartyType extends Model implements Drillable, MasterRecord
     protected static function booted(): void
     {
         // ⓘ মেনুর চালু-ধরনের তালিকা এক অনুরোধে একবার পড়া ([[PartyKinds::activeCodes()]]) — ধরন বদলালে পরের পড়া নতুন করে
-        static::saved(fn () => \App\Modules\MasterData\Support\PartyKinds::forget());
-        static::deleted(fn () => \App\Modules\MasterData\Support\PartyKinds::forget());
+        static::saved(fn () => PartyKinds::forget());
+        static::deleted(fn () => PartyKinds::forget());
     }
 
     /**
@@ -57,7 +59,7 @@ class PartyType extends Model implements Drillable, MasterRecord
     {
         $sides = $this->applies_to === self::BOTH ? self::APPLIES : [$this->applies_to, self::BOTH];
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($sides): void {
+        DB::transaction(function () use ($sides): void {
             static::query()->where('is_default', true)->whereKeyNot($this->getKey())->whereIn('applies_to', $sides)->get()
                 ->each(fn (self $other) => $other->forceFill(['is_default' => false])->save());
 

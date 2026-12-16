@@ -15,6 +15,7 @@ use App\Modules\Customer\Imports\CustomerImporter;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Panels\CustomerCardFacts;
 use App\Modules\Customer\Reports\PartyReports;
+use App\Modules\MasterData\Support\PartyKinds;
 
 return [
     'code' => 'customer',
@@ -101,24 +102,20 @@ return [
             ['label' => 'customer::binding.menu', 'icon' => 'customer', 'route' => 'customer.binding.index', 'permission' => 'customer.binding.manage'],
             // ⭐ ফিল্ড ফোর্সের গাছ — কে কার নিচে, এলাকা আর ডিপো (মালিক, ১২ নভেম্বর ২০২৬)
             ['label' => 'customer::fieldforce.menu', 'icon' => 'customer', 'route' => 'customer.fieldforce.index', 'permission' => 'customer.binding.manage'],
-        ],
-
-        // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬) — একই তালিকা, ধরনের ছাঁকনি; কোম্পানিতে বন্ধ ধরনের সারি নেই ([[PartyKinds]])
-        'b2c' => [
+            // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬) — একই তালিকা, ধরনের ছাঁকনি; কোম্পানিতে বন্ধ ধরনের সারি নেই ([[PartyKinds]]);
+            //   ABOS রূপে B2C / B2B মাথার নিচে (menu-look)
             ['label' => 'customer::menu.kinds.CONSUMER', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CONSUMER'],
-                'permission' => 'customer.view', 'shown_when' => [\App\Modules\MasterData\Support\PartyKinds::class, 'isOn', ['CONSUMER']]],
-        ],
-        'b2b' => [
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['CONSUMER']]],
             ['label' => 'customer::menu.kinds.CORP', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CORP'],
-                'permission' => 'customer.view', 'shown_when' => [\App\Modules\MasterData\Support\PartyKinds::class, 'isOn', ['CORP']]],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['CORP']]],
             ['label' => 'customer::menu.kinds.WHOLEBUY', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'WHOLEBUY'],
-                'permission' => 'customer.view', 'shown_when' => [\App\Modules\MasterData\Support\PartyKinds::class, 'isOn', ['WHOLEBUY']]],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['WHOLEBUY']]],
             ['label' => 'customer::menu.kinds.RETAIL', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'RETAIL'],
-                'permission' => 'customer.view', 'shown_when' => [\App\Modules\MasterData\Support\PartyKinds::class, 'isOn', ['RETAIL']]],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['RETAIL']]],
             ['label' => 'customer::menu.kinds.WHOLE', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'WHOLE'],
-                'permission' => 'customer.view', 'shown_when' => [\App\Modules\MasterData\Support\PartyKinds::class, 'isOn', ['WHOLE']]],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['WHOLE']]],
             ['label' => 'customer::menu.kinds.DISTRIB', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'DISTRIB'],
-                'permission' => 'customer.view', 'shown_when' => [\App\Modules\MasterData\Support\PartyKinds::class, 'isOn', ['DISTRIB']]],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['DISTRIB']]],
         ],
         'reports' => [
             // ⭐ খাতা মেলানো — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)
