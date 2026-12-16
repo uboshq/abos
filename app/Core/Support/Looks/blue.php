@@ -28,12 +28,12 @@ return [
         '--color-ink' => '#152238',
         '--color-ink-body' => '#152238',
         '--color-ink-muted' => '#5f6f8a',
-        '--color-link' => '#0d9488',
+        '--color-link' => 'rgb(var(--accent-600))',
 
         // ⓘ রেল আর উপরের বার একই নীলে — নমুনার `.app{background:#0d9488}`; ফ্রেমের হালকা নীল CSS-এ পাতার জমিন
-        '--color-sidebar' => '#02b8cb',
+        '--color-sidebar' => 'rgb(var(--accent-chrome))',
         '--color-sidebar-active' => '#ffffff',
-        '--color-sidebar-border' => '#02b8cb',
+        '--color-sidebar-border' => 'rgb(var(--accent-chrome))',
         '--color-sidebar-hover' => 'rgb(255 255 255 / 0.14)',
         '--color-sidebar-icon' => '#d2f4ef',
         '--color-sidebar-panel' => '#ffffff',
@@ -51,8 +51,8 @@ return [
         '--color-row-alt' => '#f7fcfb',
         '--color-section-head' => '#f3fbfa',
 
-        '--color-topbar' => '#02b8cb',
-        '--color-topbar-border' => '#02b8cb',
+        '--color-topbar' => 'rgb(var(--accent-chrome))',
+        '--color-topbar-border' => 'rgb(var(--accent-chrome))',
         '--color-topbar-field' => 'rgb(255 255 255 / 0.14)',
         '--color-topbar-hover' => 'rgb(255 255 255 / 0.18)',
         '--color-topbar-ink' => '#ffffff',
@@ -97,8 +97,8 @@ return [
         '--radius-pill' => '999px',
 
         '--rail-tile-radius' => '16px',
-        '--rail-item-on-bg' => '#e3f7f4',
-        '--rail-item-on-ink' => '#0d9488',
+        '--rail-item-on-bg' => 'rgb(var(--accent-50))',
+        '--rail-item-on-ink' => 'rgb(var(--accent-600))',
         '--rail-item-h' => '32px',
         '--rail-item-font' => '13.5px',
         '--rail-item-radius' => '999px',

@@ -527,6 +527,7 @@ return [
 
     'accent' => [
         /* ABOS own colour, taken from the logo. First in the list. */
+        'univer' => 'Univer teal',
         'abos' => 'ABOS teal',
         'blue' => 'Blue',
         'teal' => 'Teal',
