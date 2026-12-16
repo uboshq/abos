@@ -15,13 +15,9 @@ use App\Modules\Service\Models\JobCard;
  *   সই নেয় অনুমোদন, খবর পাঠায় নোটিশ/SMS। ⛔ এখানে নিজের মজুদ বা নিজের টাকার খাতা বানানো নিষেধ — দুই জায়গায় দুই হিসাব হত।
  * ⓘ IMEI/সিরিয়াল আর RMA আগে থেকেই মজুদে ([[SerialNumberService]], [[RmaService]]) — এখানে কেবল ব্যবহার।
  */
-$soon = fn (string $page, string $route, string $icon, array $extra = []): array => [
-    'label' => 'service::menu.'.$page, 'icon' => $icon, 'route' => $route, 'permission' => 'service.view', 'planned' => true, ...$extra,
-];
-
 /*
  * ⭐ মেনু — আন্তর্জাতিক ক্রমে (পরিকল্পনার "ঙ"): ড্যাশবোর্ড → নতুন জব কার্ড (CTA) → কাজের ধারা → তালিকা → রিপোর্ট → সেটিংস।
- * ⓘ যা এখনো তৈরি হয়নি তা `planned` ("শীঘ্রই") — রুট নেই, আর থাকা উচিতও নয় ([[ModuleMenuTest]] উল্টো দিকও পাহারা দেয়)।
+ * ⓘ S6-এ সব সারি তৈরি — `planned` আর নেই; নতুন অসমাপ্ত সারি হলে `planned => true` আর রুট নয় ([[ModuleMenuTest]])।
  * ⓘ IMEI খোঁজা মজুদের পাতা, অতিথি সারি (`from`) — অনুমতি আর সুইচ মজুদেরই; একই পাতা দুই মেনুতে থাকায় `_via=service`
  *   বসে আর মডিউলটা ধরা থাকে ([[MenuBuilder::keepTheHost()]])।
  */
@@ -61,7 +57,8 @@ $menu = [
         // ⓘ ধাপ S6 (পরে, মালিকের OK নিয়ে) — এন্টারপ্রাইজের জন্য
         // ⭐ S6 — সেবা চুক্তি আর বাড়তি ওয়ারেন্টি
         ['label' => 'service::menu.contracts', 'icon' => 'book', 'route' => 'service.contract.index', 'permission' => 'service.job.view'],
-        $soon('field_service', 'service.field.index', 'globe'),
+        // ⭐ S6 ধাপ ৩ — মাঠের সেবা (দিনের তালিকা; টেকনিশিয়ান নিজেরটা)
+        ['label' => 'service::menu.field_service', 'icon' => 'globe', 'route' => 'service.field.index', 'permission' => 'service.job.view'],
     ],
     'reports' => [
         // ⭐ S5 — রিপোর্ট (খোলা কাজ, TAT, টেকনিশিয়ান, আয়, দাবি, আবার ফেরত, মতামত)
@@ -120,6 +117,7 @@ return [
         // ⭐ S6 — লোনার আর আনা-নেওয়া; সেবা চুক্তি; মাঠের সেবা
         'service.logistics.manage',
         'service.contract.manage',
+        'service.field.manage',
     ],
 
     /*
@@ -130,10 +128,10 @@ return [
         'Manager' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.update', 'service.job.passcode',
             'service.job.assign', 'service.job.diagnose', 'service.job.consent', 'service.technician.manage', 'service.job.rma', 'service.job.bill',
             'service.price.manage', 'service.report.view', 'service.settings.manage', 'service.logistics.manage',
-            'service.contract.manage'],
+            'service.contract.manage', 'service.field.manage'],
         // ⓘ ডেস্ক কাজ ভাগ করে আর গ্রাহকের সম্মতি নেয়; প্রস্তাব লেখে টেকনিশিয়ান
         'Service Desk' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.assign', 'service.job.consent', 'service.job.rma', 'service.job.bill',
-            'service.logistics.manage'],
+            'service.logistics.manage', 'service.field.manage'],
         'Technician' => ['service.view', 'service.job.view', 'service.job.update', 'service.job.passcode', 'service.job.diagnose'],
     ],
 

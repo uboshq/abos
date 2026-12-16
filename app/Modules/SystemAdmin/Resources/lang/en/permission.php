@@ -83,6 +83,7 @@ return [
         'service.settings' => 'Service settings',
         'service.logistics' => 'Loaners and pickup/drop',
         'service.contract' => 'Service contracts',
+        'service.field' => 'Field service',
         'sales' => 'Whole sales module',
         'sales.challan' => 'Delivery challans',
         'sales.claim' => 'Claims on principal',

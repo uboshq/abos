@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Service\Http\Controllers\AbandonedController;
 use App\Modules\Service\Http\Controllers\BoardController;
 use App\Modules\Service\Http\Controllers\ContractController;
+use App\Modules\Service\Http\Controllers\FieldVisitController;
 use App\Modules\Service\Http\Controllers\JobActionController;
 use App\Modules\Service\Http\Controllers\JobBillingController;
 use App\Modules\Service\Http\Controllers\JobCardController;
@@ -64,6 +65,18 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/board', BoardController::class)->name('board');
 
     // ⭐ S6 — সেবা চুক্তি (AMC), বাড়তি ওয়ারেন্টি, রক্ষণাবেক্ষণের সূচি
+    // ⭐ S6 ধাপ ৩ — মাঠের সেবা
+    Route::prefix('field')->name('field.')->group(function () {
+        Route::get('/', [FieldVisitController::class, 'index'])->name('index');
+        Route::get('/{visit}', [FieldVisitController::class, 'show'])->whereNumber('visit')->name('show');
+        Route::post('/jobs/{job}', [FieldVisitController::class, 'schedule'])->whereNumber('job')->name('schedule');
+        Route::post('/{visit}/start', [FieldVisitController::class, 'start'])->whereNumber('visit')->name('start');
+        Route::post('/{visit}/arrive', [FieldVisitController::class, 'arrive'])->whereNumber('visit')->name('arrive');
+        Route::post('/{visit}/finish', [FieldVisitController::class, 'finish'])->whereNumber('visit')->name('finish');
+        Route::post('/{visit}/fail', [FieldVisitController::class, 'fail'])->whereNumber('visit')->name('fail');
+        Route::post('/{visit}/cancel', [FieldVisitController::class, 'cancel'])->whereNumber('visit')->name('cancel');
+    });
+
     Route::prefix('contracts')->name('contract.')->group(function () {
         Route::get('/', [ContractController::class, 'index'])->name('index');
         Route::get('/visits', [ContractController::class, 'visits'])->name('visits');

@@ -54,4 +54,11 @@ return [
     'visit_saved' => 'Visit result saved.',
     'no_contracts' => 'No contracts.',
     'no_visits' => 'No visits due.',
+    'visit_planned' => 'Site visit booked.',
+    'visit_started' => 'On the way.',
+    'visit_arrived' => 'Arrival noted.',
+    'visit_done' => 'Visit closed with the customer\'s signature.',
+    'visit_failed' => 'Visit marked as not done.',
+    'visit_cancelled' => 'Visit cancelled.',
+    'no_field_visits' => 'No site visits.',
 ];

@@ -278,6 +278,12 @@ class JobCard extends Model implements Drillable
         return $this->hasMany(Trip::class)->orderBy('scheduled_on');
     }
 
+    /** ⭐ S6 ধাপ ৩ — মাঠের সেবা: গ্রাহকের ঠিকানায় যাওয়া ([[FieldVisit]]) */
+    public function fieldVisits(): HasMany
+    {
+        return $this->hasMany(FieldVisit::class)->orderBy('scheduled_at');
+    }
+
     /** ⭐ S5 — খাতার গ্রাহক (ফোনে মেলানো, [[CustomerMatch]])। */
     public function customer(): BelongsTo
     {

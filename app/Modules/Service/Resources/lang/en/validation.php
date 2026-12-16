@@ -44,4 +44,7 @@ return [
     'contract_bill_waiting' => 'The contract bill is waiting at the counter — cancel the bill first.',
     'visit_closed' => 'This visit already has a result.',
     'contract_customer_unknown' => 'No single ledger customer matches this code or phone.',
+    'signature_needed' => 'The customer must sign on the screen.',
+    'technician_busy' => 'This technician already has a visit at :time.',
+    'visit_moved' => 'This visit has moved on — reload the page.',
 ];

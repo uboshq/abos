@@ -107,6 +107,7 @@ return [
         'service.settings' => 'সার্ভিসের সেটিংস',
         'service.logistics' => 'লোনার ও আনা-নেওয়া',
         'service.contract' => 'সেবা চুক্তি',
+        'service.field' => 'মাঠের সেবা',
 
         'sales' => 'পুরো বিক্রয় মডিউল',
         'sales.challan' => 'ডেলিভারি চালান',
