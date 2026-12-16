@@ -37,12 +37,15 @@ final class TicketDesk
     /** অগ্রাধিকার => [প্রথম উত্তর, সমাধান] ঘণ্টা — কোম্পানি নিজেরটা না লেখা পর্যন্ত */
     public const STARTING_HOURS = ['urgent' => [1, 8], 'high' => [4, 24], 'normal' => [8, 72], 'low' => [24, 168]];
 
-    public function __construct(private readonly TicketRouting $routing) {}
+    public function __construct(
+        private readonly TicketRouting $routing,
+        private readonly ServiceContracts $contracts,
+    ) {}
 
     /**
      * @param  array{branch_id?:int, customer_id?:int, contact_name?:string, contact_mobile?:string, invoice_id?:int,
      *               subject:string, description?:string, category?:string, channel?:string, priority?:string,
-     *               assignee_user_id?:int}  $data
+     *               assignee_user_id?:int, outside_contract_reason?:string}  $data
      */
     public function open(int $companyId, array $data, ?int $byUserId = null, ?CarbonImmutable $now = null): Ticket
     {
@@ -90,6 +93,16 @@ final class TicketDesk
                 'created_by' => $byUserId,
             ]);
         });
+
+        /* ⭐ চুক্তিওয়ালা গ্রাহক: সিদ্ধান্ত একবার, আর চুক্তি এই অগ্রাধিকারের ঘণ্টা বললে সেই ঘণ্টায় ([[ServiceContracts]]) */
+        $this->contracts->decide($ticket, $data['outside_contract_reason'] ?? null, $byUserId, $now);
+        $contractHours = $this->contracts->hoursFor($ticket, $priority);
+        if ($contractHours !== null) {
+            $ticket->forceFill([
+                'first_response_due' => $now->addHours($contractHours[0]),
+                'resolve_due' => $now->addHours($contractHours[1]),
+            ])->save();
+        }
 
         if (isset($data['assignee_user_id'])) {
             $this->routing->byHand($ticket, (int) $data['assignee_user_id'], $byUserId, $now);
@@ -141,7 +154,7 @@ final class TicketDesk
             $ticket->status = $status;
         }
         if ($priority !== null && $priority !== $ticket->priority) {
-            [$first, $resolve] = $this->hours((int) $ticket->company_id)[$priority];
+            [$first, $resolve] = $this->contracts->hoursFor($ticket, $priority) ?? $this->hours((int) $ticket->company_id)[$priority];
             $written = CarbonImmutable::parse($ticket->created_at);
             $ticket->priority = $priority;
             $ticket->first_response_due = $written->addHours($first);
