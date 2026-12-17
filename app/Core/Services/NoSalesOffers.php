@@ -90,7 +90,7 @@ final class NoSalesOffers implements SalesOffers
         return [];
     }
 
-    public function billPointsToEarn(string $net, string $gross, string $extraDiscount): array
+    public function billPointsToEarn(string $net, string $gross, string $extraDiscount, ?int $customerId = null): array
     {
         return ['points' => '0', 'over_cap' => false];
     }
