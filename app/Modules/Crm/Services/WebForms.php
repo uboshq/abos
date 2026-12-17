@@ -140,11 +140,12 @@ final class WebForms
         $form->save();
     }
 
-    private function openLeadFor(int $companyId, ?string $phone, ?string $email, CarbonImmutable $now): ?Lead
+    /** একই মোবাইল বা ইমেইলের খোলা লিড, গত ৩০ দিনে — ওয়েব-ফর্ম, বুকিং, ইভেন্ট সবাই এটাই ডাকে (এক নিয়ম) */
+    public function openLeadFor(int $companyId, ?string $phone, ?string $email, ?CarbonImmutable $now = null): ?Lead
     {
         return Lead::query()->withoutGlobalScopes()->where('company_id', $companyId)
             ->whereIn('status', [Lead::NEW, Lead::CONTACTED, Lead::QUALIFIED])
-            ->where('created_at', '>=', $now->subDays(self::DUPLICATE_DAYS))
+            ->where('created_at', '>=', ($now ?? CarbonImmutable::now())->subDays(self::DUPLICATE_DAYS))
             ->where(function ($q) use ($phone, $email) {
                 if ($phone !== null) {
                     $q->orWhere('phone', $phone);

@@ -46,6 +46,8 @@ return [
                 'permission' => 'crm.desk.manage'],
             ['label' => 'crm::landing.title', 'icon' => 'documents', 'route' => 'crm.landing.index',
                 'permission' => 'crm.campaign.view'],
+            ['label' => 'crm::event.title', 'icon' => 'messaging', 'route' => 'crm.event.index',
+                'permission' => 'crm.event.view'],
             ['label' => 'crm::activity.title', 'icon' => 'inbox', 'route' => 'crm.activity.index',
                 'permission' => 'crm.activity.view'],
             ['label' => 'crm::booking.title', 'icon' => 'inbox', 'route' => 'crm.booking.index',
@@ -108,6 +110,9 @@ return [
         /* আমার দিন: নিজের কাজ আর কলের খাতা; দলের যে কারো দিন আর কারো নামে কাজ আলাদা চাবিতে */
         'crm.activity.view',
         'crm.activity.manage',
+        /* ইভেন্ট: দেখা আর দরজায় কোড; বানানো, বন্ধ, না-আসা লেখা আলাদা চাবিতে */
+        'crm.event.view',
+        'crm.event.manage',
         /* বুকিং লিংক: নিজের লিংক আর সাক্ষাৎ; সবার আর অন্যের নামে লিংক আলাদা চাবিতে */
         'crm.booking.view',
         'crm.booking.manage',

@@ -11,6 +11,8 @@ use App\Modules\Crm\Http\Controllers\BookingPageController;
 use App\Modules\Crm\Http\Controllers\CalendarFeedController;
 use App\Modules\Crm\Http\Controllers\BookingPublicController;
 use App\Modules\Crm\Http\Controllers\DealCreditController;
+use App\Modules\Crm\Http\Controllers\EventController;
+use App\Modules\Crm\Http\Controllers\EventPublicController;
 use App\Modules\Crm\Http\Controllers\LandingPageController;
 use App\Modules\Crm\Http\Controllers\LandingPublicController;
 use App\Modules\Crm\Http\Controllers\DeskSetupController;
@@ -143,6 +145,14 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/landing-pages', [LandingPageController::class, 'store'])->name('landing.store');
     Route::post('/landing-pages/{page}/close', [LandingPageController::class, 'close'])->whereNumber('page')->name('landing.close');
 
+    /* ⭐ ইভেন্ট আর ওয়েবিনার — কর্মীর দিক ([[EventController]]) */
+    Route::get('/events', [EventController::class, 'index'])->name('event.index');
+    Route::post('/events', [EventController::class, 'store'])->name('event.store');
+    Route::get('/events/{event}', [EventController::class, 'show'])->whereNumber('event')->name('event.show');
+    Route::post('/events/{event}/check-in', [EventController::class, 'checkIn'])->whereNumber('event')->middleware('throttle:120,1')->name('event.checkin');
+    Route::post('/events/{event}/no-shows', [EventController::class, 'noShows'])->whereNumber('event')->name('event.noshows');
+    Route::post('/events/{event}/close', [EventController::class, 'close'])->whereNumber('event')->name('event.close');
+
     /* ⭐ বুকিং লিংক — কর্মীর দিক ([[BookingPageController]]) */
     Route::get('/booking-links', [BookingPageController::class, 'index'])->name('booking.index');
     Route::post('/booking-links', [BookingPageController::class, 'store'])->name('booking.store');
@@ -231,4 +241,12 @@ Route::group(['prefix' => 'crm/calendar', 'as' => 'calendar.', 'middleware' => '
 Route::group(['prefix' => 'crm/p', 'as' => 'landing.', 'middleware' => 'throttle:60,1,crm-landing', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
     Route::get('/{slug}', [LandingPublicController::class, 'show'])->where('slug', '[a-z0-9-]{8,90}')->name('public');
     Route::post('/{slug}', [LandingPublicController::class, 'submit'])->where('slug', '[a-z0-9-]{8,90}')->middleware('throttle:10,1')->name('submit');
+});
+
+/* ⭐ ইভেন্টের খোলা পাতা — লগইন নেই, ইভেন্টের চাবি; নিজের পাতা বাতিলের আলাদা চাবিতে ([[EventPublicController]]) */
+Route::group(['prefix' => 'crm/event', 'as' => 'event.', 'middleware' => 'throttle:30,1,crm-event', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::get('/{token}', [EventPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('public');
+    Route::post('/{token}', [EventPublicController::class, 'register'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('register');
+    Route::get('/mine/{cancel}', [EventPublicController::class, 'mine'])->where('cancel', '[A-Za-z0-9]{40}')->name('mine');
+    Route::post('/mine/{cancel}', [EventPublicController::class, 'cancel'])->where('cancel', '[A-Za-z0-9]{40}')->name('cancel');
 });

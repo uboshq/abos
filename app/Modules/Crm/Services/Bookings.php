@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Modules\Crm\Models\Activity;
 use App\Modules\Crm\Models\Booking;
 use App\Modules\Crm\Models\BookingPage;
-use App\Modules\Sales\Models\Lead;
 use App\Modules\Sales\Services\LeadService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -156,7 +155,7 @@ final class Bookings
             return CompanyContext::inBranch((int) $page->branch_id, function () use ($page, $slot, $name, $phone, $email, $data, $ipHash) {
                 $owner = User::query()->findOrFail($page->owner_user_id);
                 $note = trim((string) ($data['note'] ?? ''));
-                $lead = $this->openLeadFor((int) $page->company_id, $phone, $email) ?? $this->leads->create([
+                $lead = app(WebForms::class)->openLeadFor((int) $page->company_id, $phone, $email) ?? $this->leads->create([
                     'name' => $name,
                     'contact_person' => $name,
                     'phone' => $phone,
@@ -251,22 +250,6 @@ final class Bookings
         }
 
         return false;
-    }
-
-    private function openLeadFor(int $companyId, ?string $phone, ?string $email): ?Lead
-    {
-        return Lead::query()->withoutGlobalScopes()->where('company_id', $companyId)
-            ->whereIn('status', [Lead::NEW, Lead::CONTACTED, Lead::QUALIFIED])
-            ->where('created_at', '>=', CarbonImmutable::now()->subDays(WebForms::DUPLICATE_DAYS))
-            ->where(function ($q) use ($phone, $email) {
-                if ($phone !== null) {
-                    $q->orWhere('phone', $phone);
-                }
-                if ($email !== null) {
-                    $q->orWhere('email', $email);
-                }
-            })
-            ->orderBy('id')->first();
     }
 
     /** "09:30" → ৫৭০; ভুল হলে null */
