@@ -2101,6 +2101,47 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (urls.lastShow) window.open(urls.lastShow, '_blank', 'noopener');
         },
 
+        /*
+         * ⭐ নমুনার চাবির সারি (s1/s3/s4, ১৮ ডিসেম্বর ২০২৬) — "আরও ▾" মেনু আর গ্যাজেটের নতুন চাবি।
+         * ⓘ পাতার ঠিকানা Blade থেকে আসে (চাবি না থাকলে বোতামই নিভে থাকে); পিসের নম্বর বিলের শেষ পিস থেকে।
+         */
+        moreOpen: false,
+
+        toggleMore() {
+            this.moreOpen = !this.moreOpen;
+        },
+
+        /** বিলের শেষ নম্বর-রাখা পিস (IMEI-1 না থাকলে সিরিয়াল), না থাকলে '' */
+        get lastPieceNo() {
+            for (let i = this.lines.length - 1; i >= 0; i--) {
+                const pieces = this.lines[i].serials || [];
+                if (pieces.length > 0) return String(pieces[pieces.length - 1].number || '');
+            }
+
+            return '';
+        },
+
+        /** Alt+H — পিসের ইতিহাস (মজুদের সিরিয়াল খাতা), নতুন ট্যাবে; Alt+R — ওয়ারেন্টির খাতা, সেখান থেকে মেরামতের টিকিট */
+        openPieceBook(url, key) {
+            if (!url) return;
+            const no = this.lastPieceNo;
+            window.open(no ? url + (url.includes('?') ? '&' : '?') + key + '=' + encodeURIComponent(no) : url, '_blank', 'noopener');
+        },
+
+        /** Alt+E — কিস্তি: পরিশোধে EMI বাছা (প্ল্যান না থাকলে কিছুই নয়) */
+        emiKey() {
+            if (this.mode === 'sale' && this.hasEmi && this.lines.length > 0) this.chooseGroup('emi');
+        },
+
+        /** Alt+C অবস্থার যাচাই · Alt+N NEIR — পুরনো ফোনের ঘরের যাচাইয়ের টিক (বদলে পপআপ খোলে) */
+        focusTradeCheck(which) {
+            if (this.mode === 'sale') return;
+            if (this.mode === 'swap') this.openTrade();
+            const box = this.mode === 'swap' ? '.pos-trade-box' : '.pos-buy';
+            const at = which === 'neir' ? 2 : 0;
+            setTimeout(() => document.querySelectorAll(box + ' .pos-trade-checks input')[at]?.focus(), 60);
+        },
+
         /** F4 — শেষ সারির "দাম বদল" ট্যাব, ছাড়ের ঘরে (নমুনা s2b: দাম আর ছাড় সারির সম্পাদনায়, অনুমোদন লাগে) */
         focusDiscount() {
             if (this.lines.length === 0) return;

@@ -472,6 +472,19 @@
 [data-pos-sale] .pos-note.is-a { margin: 0; background: #fef9e1; color: #713f12; }
 [data-pos-sale] .pos-note.is-b { margin: 0; }
 [data-pos-sale] .pos-kb.is-pk { border-color: #d9c7fb; background: #f1eafe; color: #6d28d9; }
+/* ⭐ নমুনার চাবির সারি (১৮ ডিসেম্বর ২০২৬): বেগুনি চাবির kbd-ও বেগুনি; "শীঘ্রই" চাবি নেভানো (টুলটিপ দেখায়, তাই disabled নয়);
+   পুরনো কেনায় ম্যানেজার লাগলে ধূসর F9 (নমুনা s4); "আরও ▾" মেনু ওপরের দিকে খোলে */
+[data-pos-sale] .pos-kb.is-pk kbd { background: #e5d8fd; color: #6d28d9; }
+[data-pos-sale] .pos-kb.is-off { opacity: .55; cursor: not-allowed; }
+[data-pos-sale] .pos-kb.is-pay.is-wait { background: #475569; border-color: #475569; }
+[data-pos-sale] .pos-more { position: relative; display: inline-flex; }
+@media (min-width: 1440px) { [data-pos-sale] .pos-keys .pos-more { flex: 1 1 0; min-width: 0; } [data-pos-sale] .pos-more > .pos-kb { flex: 1 1 0; } }
+[data-pos-sale] .pos-moremenu { position: absolute; inset-inline-start: 0; bottom: calc(100% + 6px); z-index: 20; width: min(300px, 86vw); display: grid; padding: 6px;
+    background: var(--color-surface-card); border: 1px solid var(--color-border-strong); border-radius: var(--pos-r-s); box-shadow: 0 14px 30px rgb(0 0 0 / .18); }
+[data-pos-sale] .pos-moremenu button { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 0; background: transparent; border-radius: 8px;
+    padding: 9px 10px; font-size: 15px; text-align: start; color: var(--color-ink); cursor: pointer; }
+[data-pos-sale] .pos-moremenu button:is(:hover, :focus-visible) { background: var(--color-badge-info-bg); }
+[data-pos-sale] .pos-moremenu button:disabled { opacity: .55; cursor: not-allowed; }
 
 /* ২খ · সারি সম্পাদনা — চার ট্যাব */
 [data-pos-sale] .pos-dialog.pos-edit { max-width: 1040px; }
