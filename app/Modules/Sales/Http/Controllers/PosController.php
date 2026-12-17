@@ -686,15 +686,37 @@ class PosController extends Controller implements HasMiddleware
      *
      * @param  array<string, mixed>  $data
      */
+    /**
+     * ⭐ কোম্পানির ভাগ = মোট − বিলে যা শোধ হল: টাকা (`paid`; ভাগে দিলে ভাগগুলোর যোগ — [[PosService::paidTotal()]] মিলিয়ে নেয়)
+     *   **আর** বদলের পুরনো ফোনের দাম আর গিফট কার্ড — [[PosService]] বিল পাকায় ঠিক এই যোগফলেই (`paid + credit`)।
+     * ⛔ আগে কেবল `paid` বাদ যেত: গিফট কার্ড বা পুরনো ফোনে শোধ হওয়া অংশও কোম্পানির ভাগে উঠত — কোম্পানিকে বেশি বিল
+     *   (Apollo রিভিউ, ১৮ ডিসেম্বর ২০২৬)। শোধ মোটের বেশি হলে (ফেরত টাকা) ভাগ শূন্য।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function companyShare(string $total, array $data): string
+    {
+        $num = fn (mixed $v): string => is_numeric($v) ? bcadd((string) $v, '0', 4) : '0';
+        $settled = $num($data['paid'] ?? '0');
+
+        if (filled($data['trade_in'] ?? null)) {
+            $settled = bcadd($settled, $num($data['trade_in']['price'] ?? '0'), 4);
+        }
+
+        if (filled($data['gift_card']['code'] ?? null)) {
+            $settled = bcadd($settled, $num($data['gift_card']['amount'] ?? '0'), 4);
+        }
+
+        return bccomp($settled, $total, 4) >= 0 ? '0' : bcsub($total, $settled, 4);
+    }
+
     private function keepBilledFor(SalesInvoice $invoice, array $data): void
     {
         if (empty($data['company_bill'])) {
             return;
         }
 
-        $total = (string) $invoice->total;
-        $paid = (string) ($data['paid'] ?? '0');
-        $share = bccomp($paid, $total, 4) >= 0 ? '0' : bcsub($total, $paid, 4);
+        $share = self::companyShare((string) $invoice->total, $data);
 
         \App\Modules\Sales\Models\InvoiceBilledFor::query()->create([
             'company_id' => $invoice->company_id,
