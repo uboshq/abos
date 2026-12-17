@@ -305,6 +305,19 @@ class JobCardController extends Controller implements HasMiddleware
      * ⭐ সার্ভিসের ফাঁক ১২৬ — মেরামতের ওয়ারেন্টি কার্ড (RepairShopr / Zoho FSM-এর "warranty certificate"): ফেরত দেওয়া কাজেই,
      *   যার ওয়ারেন্টির শেষ দিন আছে। কী কী সারানো হলো, শেষ দিন, শর্ত, আর QR — ট্র্যাক পাতায় ওয়ারেন্টি এখনো আছে কিনা।
      */
+    /** ⭐ ফাঁক ১৫১ — মেরামত হয় না এমন যন্ত্রের চিঠি (বিমা/অফিসের জন্য); কারণ লেখা থাকলেই */
+    public function berLetter(Request $request, JobCard $job, PrintEngine $print): Response
+    {
+        abort_if($job->outcome !== JobCard::UNREPAIRABLE || $job->ber_reason === null, 404);
+        $pdf = $print->render(
+            template: 'service::print.ber',
+            data: ['title' => __('service::field.ber_letter').' '.$job->document_no, 'job' => $job->load(['branch', 'technician.user'])],
+            paper: PaperSize::chosen(PaperSize::fromQuery($request), PaperSize::A4),
+        );
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$job->document_no.'-ber.pdf"']);
+    }
+
     public function warrantyCard(Request $request, JobCard $job, PrintEngine $print, SettingsService $settings): Response
     {
         abort_if($job->status !== JobCard::DELIVERED || $job->repair_warranty_to === null, 404);

@@ -117,6 +117,8 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/progress', [JobActionController::class, 'progress'])->whereNumber('job')->name('progress'); // ⭐ ফাঁক ১১৮
         Route::get('/{job}/wipe-certificate', [JobCardController::class, 'wipeCertificate'])->whereNumber('job')->name('wipe.print');
         Route::get('/{job}/warranty-card', [JobCardController::class, 'warrantyCard'])->whereNumber('job')->name('warranty.print'); // ⭐ ফাঁক ১২৬
+        Route::get('/{job}/ber-letter', [JobCardController::class, 'berLetter'])->whereNumber('job')->name('ber.print'); // ⭐ ফাঁক ১৫১
+        Route::post('/{job}/ber', [JobActionController::class, 'ber'])->whereNumber('job')->name('ber');
         Route::post('/{job}/comeback-reason', [JobActionController::class, 'comebackReason'])->whereNumber('job')->name('comeback_reason'); // ⭐ ফাঁক ৭৪
 
         // ⭐ S4 — ব্র্যান্ডে পাঠানো আর দাবি ([[RmaDesk]])
