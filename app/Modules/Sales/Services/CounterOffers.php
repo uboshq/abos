@@ -274,7 +274,7 @@ final class CounterOffers
         [$net, $gross, $extra] = $this->billFigures(array_map(fn (array $l): array => [
             'qty' => $l['qty'], 'rate' => $l['rate'], 'discount' => $l['discount'] ?? '0', 'promotion_discount' => '0',
         ], $lines), '0');
-        $bill = $this->offers->billPointsToEarn($net, $gross, $extra);
+        $bill = $this->offers->billPointsToEarn($net, $gross, $extra, (int) $customer->id);
 
         return [...$this->offers->pointsOf((int) $customer->id), 'earn' => bcadd($earn, $bill['points'], 4), 'over_cap' => $bill['over_cap']];
     }

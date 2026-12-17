@@ -37,7 +37,7 @@ final class BillPointRule
      * @param  string  $gross  ছাড়ের আগে, ভ্যাট বাদে
      * @param  string  $extraDiscount  হাতে দেওয়া ছাড় (অফার আর পয়েন্ট বাদে)
      */
-    public function pointsFor(string $net, string $gross, string $extraDiscount): string
+    public function pointsFor(string $net, string $gross, string $extraDiscount, ?int $customerId = null): string
     {
         if (! $this->on() || $this->overDiscountCap($gross, $extraDiscount)) {
             return '0';
@@ -49,7 +49,14 @@ final class BillPointRule
             return '0';
         }
 
-        return bcdiv($net, $per, 0);
+        $points = bcdiv($net, $per, 0);
+
+        // ⭐ সদস্যপদের স্তরের গুণ (সিলভার ১.৫x, গোল্ড ২x …) — পূর্ণ সংখ্যা, নিচের দিকে ([[MemberTiers::multiplierFor()]])
+        if ($customerId !== null) {
+            $points = bcmul($points, app(MemberTiers::class)->multiplierFor($customerId), 0);
+        }
+
+        return $points;
     }
 
     /** ⓘ এক্সট্রা ছাড় সীমা ছাড়াল কি না — কাউন্টারে লাল লেখার জন্যও */
