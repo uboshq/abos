@@ -30,7 +30,7 @@ final class ShopCurrencies
         }
 
         return Currency::query()->where('is_active', true)->where('is_default', false)->whereIn('code', $codes)->orderBy('code')->get()
-            ->filter(fn (Currency $c) => $c->rateOn() !== null && bccomp((string) $c->rateOn(), '0', 6) > 0)->values();
+            ->filter(fn (Currency $c) => ($r = $this->rate($c)) !== null && bccomp($r, '0', 6) > 0)->values();
     }
 
     /** ⓘ ?cur=USD সেশনে মনে রাখা; ?cur=BDT বা অচেনা = দোকানের মুদ্রা */
@@ -55,10 +55,28 @@ final class ShopCurrencies
     /** ⓘ টাকা → বিদেশি মুদ্রা (দেখানোর জন্য, মুদ্রার দশমিকে) */
     public function show(string $amount, Currency $currency): string
     {
-        $rate = (string) $currency->rateOn();
+        $rate = (string) $this->rate($currency);
         $places = max(0, min(4, (int) $currency->decimal_places));
 
         return number_format((float) bcdiv($amount, $rate, $places + 2), $places);
+    }
+
+    /**
+     * ⓘ হার প্রতি অনুরোধে প্রতি মুদ্রায় একবারই পড়া (abos-64: ৫০০ পণ্যের পাতায় প্রতিটা দামে আবার পড়া হতো)।
+     *    মনে রাখা অনুরোধের নিজের ঝুলিতে — পরের অনুরোধ বা সারির কাজ পুরনো হার পায় না।
+     */
+    public function rate(Currency $currency): ?string
+    {
+        $memo = request()->attributes->get('commerce.rates', []);
+        $key = $currency->id.'|'.today()->toDateString();
+
+        if (! array_key_exists($key, $memo)) {
+            $r = $currency->rateOn();
+            $memo[$key] = $r === null ? null : (string) $r;
+            request()->attributes->set('commerce.rates', $memo);
+        }
+
+        return $memo[$key];
     }
 
     /** ⓘ অর্ডারে লেখা: ক্রেতা কোন মুদ্রা আর হারে দেখেছিলেন (বিল টাকাতেই) */
@@ -67,7 +85,7 @@ final class ShopCurrencies
         $currency = $this->chosen($request, $shop);
 
         if ($currency !== null) {
-            $order->forceFill(['shown_currency' => $currency->code, 'shown_rate' => (string) $currency->rateOn()])->save();
+            $order->forceFill(['shown_currency' => $currency->code, 'shown_rate' => (string) $this->rate($currency)])->save();
         }
     }
 }

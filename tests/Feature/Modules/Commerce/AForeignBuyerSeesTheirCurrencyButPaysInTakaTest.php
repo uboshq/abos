@@ -20,6 +20,7 @@ use App\Modules\MasterData\Models\PriceList;
 use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -93,5 +94,22 @@ final class AForeignBuyerSeesTheirCurrencyButPaysInTakaTest extends TestCase
         $this->assertSame(0, bccomp('120', (string) $order->shown_rate, 6));
         // ⛔ বিল টাকায় — মুদ্রা বাছায় অঙ্ক বদলায় না
         $this->assertSame(0, bccomp('170', (string) $order->salesOrder?->total, 2));
+    }
+
+    /** ⭐ abos-64 — একটা পাতায় একটা মুদ্রার হার একবারই পড়া হয় (দাম যত লাইনই হোক) */
+    public function test_a_page_reads_each_rate_once(): void
+    {
+        $page = route('commerce.storefront.show', $this->shop->public_id);
+        $this->get($page.'?cur=USD')->assertOk();
+
+        $table = (new ExchangeRate)->getTable();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->get($page)->assertOk()->assertSee('≈ USD', false);
+        $reads = collect(DB::getQueryLog())->filter(fn (array $q) => str_contains($q['query'], $table))->count();
+        DB::disableQueryLog();
+
+        // ⓘ দোকানে চালু প্রতিটা মুদ্রায় একবার (হার না থাকা মুদ্রাও একবার দেখা হয়)
+        $this->assertSame(count((array) $this->shop->fresh()->show_currencies), $reads, 'হার '.$reads.' বার পড়া হলো');
     }
 }
