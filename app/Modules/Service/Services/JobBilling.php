@@ -95,6 +95,16 @@ final class JobBilling
             ];
         }
 
+        // ⭐ ফাঁক ১২৩ — অফিস-সময়ের বাইরে/জরুরি ভিজিটের বাড়তি চার্জ (বাতিল বা ব্যর্থ ভিজিটে নয়)
+        foreach ($this->surcharged($job) as $visit) {
+            $lines[] = [
+                'product_id' => $this->serviceProduct('service.labour_code')->id,
+                'qty' => '1',
+                'rate' => (string) $visit->surcharge,
+                'narration' => __('service::field.surcharge_line.'.$visit->surcharge_reason, ['date' => $visit->scheduled_at->format('d/m/Y H:i')]),
+            ];
+        }
+
         // ⭐ S6 — আনা-নেওয়ার খরচ (পরিকল্পিত বা হয়ে যাওয়া যাত্রা) সেবা পণ্য হয়ে
         foreach ($job->trips()->get() as $trip) {
             if ($trip->billable()) {
@@ -127,6 +137,13 @@ final class JobBilling
             && $job->lines()->whereIn('id', $packaged)->where('kind', QuoteLine::PART)->whereNotNull('product_id')->exists();
     }
 
+    /** @return \Illuminate\Support\Collection<int, \App\Modules\Service\Models\FieldVisit> */
+    private function surcharged(JobCard $job): \Illuminate\Support\Collection
+    {
+        return \App\Modules\Service\Models\FieldVisit::query()->where('job_card_id', $job->id)->where('surcharge', '>', 0)
+            ->whereNotIn('state', [\App\Modules\Service\Models\FieldVisit::CANCELLED, \App\Modules\Service\Models\FieldVisit::FAILED])->orderBy('id')->get();
+    }
+
     public function total(JobCard $job): string
     {
         if (! $job->isChargeable()) {
@@ -152,6 +169,9 @@ final class JobBilling
             $sum = bcadd($sum, $fee, 4);
         }
         $sum = bcadd($sum, app(StorageFee::class)->forJob($job)['amount'], 4);
+        foreach ($this->surcharged($job) as $visit) {
+            $sum = bcadd($sum, (string) $visit->surcharge, 4);
+        }
         foreach ($job->trips()->get() as $trip) {
             if ($trip->billable()) {
                 $sum = bcadd($sum, (string) $trip->fee, 4);

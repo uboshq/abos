@@ -41,13 +41,15 @@ final class FieldService
         }
         $minutes = max(15, min(720, (int) ($data['duration_minutes'] ?? 60)));
         $this->assertFree($technician->id, $start, $minutes, null);
+        [$surcharge, $reason] = self::surcharge($start, $minutes, (bool) ($data['emergency'] ?? false));
 
-        return DB::transaction(function () use ($job, $technician, $data, $start, $minutes): FieldVisit {
+        return DB::transaction(function () use ($job, $technician, $data, $start, $minutes, $surcharge, $reason): FieldVisit {
             $visit = FieldVisit::query()->create([
                 'branch_id' => $job->branch_id, 'job_card_id' => $job->id, 'technician_id' => $technician->id,
                 'address' => $data['address'], 'contact_phone' => $data['contact_phone'] ?? null,
                 'scheduled_at' => $start, 'duration_minutes' => $minutes, 'state' => FieldVisit::PLANNED,
                 'purpose' => $data['purpose'] ?? null, 'created_by' => Actor::userId(),
+                'surcharge' => $surcharge, 'surcharge_reason' => $reason,
             ]);
             // ⭐ ফাঁক ৭৯ — ভ্যানওয়ালা টেকনিশিয়ান: কাজের ধরা যন্ত্রাংশ এখন থেকে তাঁর ভ্যানে ([[JobParts::warehouseFor()]])
             if ($technician->van_warehouse_id !== null && $job->sales_invoice_id === null && $job->parts_issued_at === null) {
@@ -56,6 +58,27 @@ final class FieldService
 
             return $visit;
         });
+    }
+
+    /**
+     * ⭐ ফাঁক ১২৩ — বাড়তি চার্জ: জরুরি হলে `service.emergency_fee`; নইলে ভিজিটের কোনো অংশ খোলা সময়ের বাইরে পড়লে
+     *   `service.after_hours_fee` ([[OpenHours]] — খোলা সময় ঠিক করা না থাকলে সবই খোলা, চার্জ নেই)। দুটো একসাথে নয়, বড়টা।
+     *   ⓘ বসার দিনের দরে লেখা থাকে — পরে সেটিং বদলালে পুরনো ভিজিট বদলায় না।
+     *
+     * @return array{0: string, 1: ?string}
+     */
+    public static function surcharge(Carbon $start, int $minutes, bool $emergency): array
+    {
+        $settings = app(\App\Core\Services\SettingsService::class);
+        $money = fn (string $key): string => bcadd((string) max(0, (float) $settings->get($key, 0)), '0', 4);
+        $emergencyFee = $money('service.emergency_fee');
+        if ($emergency && bccomp($emergencyFee, '0', 4) > 0) {
+            return [$emergencyFee, 'emergency'];
+        }
+        $late = \App\Modules\Service\Support\OpenHours::secondsBetween($start, $start->copy()->addMinutes($minutes)) < $minutes * 60;
+        $lateFee = $money('service.after_hours_fee');
+
+        return $late && bccomp($lateFee, '0', 4) > 0 ? [$lateFee, 'after_hours'] : ['0', null];
     }
 
     public function start(FieldVisit $visit): void

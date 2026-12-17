@@ -87,6 +87,7 @@
             @foreach ($job->fieldVisits as $v)
                 <li><a class="text-(--color-link) hover:underline" href="{{ route('service.field.show', ['visit' => $v->id]) }}">{{ $v->scheduled_at->format('d/m/Y H:i') }}</a>
                     · {{ $v->technician?->name() }} · {{ $v->address }}
+                    @if ($v->surcharge_reason) · <span data-visit-surcharge>{{ __('service::field.surcharge_is.'.$v->surcharge_reason) }} ৳{{ \App\Core\Support\Money::format((string) $v->surcharge) }}</span> @endif
                     · <x-ui.badge :tone="$v->state === FieldVisit::DONE ? 'success' : ($v->isOpen() ? 'pending' : 'danger')">{{ __('service::field.field_state_is.'.$v->state) }}</x-ui.badge></li>
             @endforeach
         </ul>
@@ -101,6 +102,7 @@
                 <x-ui.field name="scheduled_at" type="datetime-local" :label="__('service::field.visit_at')" required />
                 <x-ui.field name="duration_minutes" type="number" :label="__('service::field.visit_minutes')" value="60" />
                 <x-ui.field name="purpose" id="visit_purpose" :label="__('service::field.visit_purpose')" />
+                <label class="flex min-h-(--spacing-touch) items-center gap-2 self-end text-sm"><input type="checkbox" name="emergency" value="1" class="size-4"> {{ __('service::field.visit_emergency') }}</label>
                 <div class="self-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.visit_book') }}</x-ui.button></div>
             </form>
         @endcan

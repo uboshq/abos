@@ -101,4 +101,6 @@ return [
     'labour_rate_expert' => 'Expert technician labour rate, % of price list (100 or more)',
     'declined_remind_days' => 'Declined work SMS — days after, once (0 = off)',
     'warranty_terms' => 'Warranty card terms (one per line; empty = standard terms)',
+    'after_hours_fee' => 'After-hours field visit surcharge (0 = none)',
+    'emergency_fee' => 'Emergency field visit surcharge (0 = none)',
 ];
