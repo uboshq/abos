@@ -86,8 +86,10 @@ final class TheShopSellsFromTheBooksItAlreadyHasTest extends TestCase
     {
         $shop = $this->liveShop();
         $empty = Product::query()->whereNotNull('unit_id')->whereKeyNot($this->product->id)->where('is_active', true)
-            ->get()->first(fn (Product $p) => bccomp(app(StockService::class)->availableQty($p, $this->warehouse), '0', 4) <= 0);
-        $this->assertNotNull($empty, 'ডেমোতে মজুদহীন পণ্য নেই');
+            ->get()->first(fn (Product $p) => bccomp(app(StockService::class)->availableQty($p, $this->warehouse), '0', 4) <= 0)
+            // ⓘ ডেমো বীজে সব পণ্যের মজুদ থাকতে পারে (cm19) — তখন একটা নতুন, মজুদহীন পণ্য
+            ?? Product::query()->create(['code' => 'WEB-EMPTY', 'name_en' => 'Web empty', 'name_bn' => 'Web empty',
+                'unit_id' => $this->product->unit_id, 'is_active' => true]);
         $this->priceAndPlace($shop, $empty);
 
         $this->assertSame(ShelfState::SOLD_OUT, app(ShopShelf::class)->lineFor($shop, $empty)->state);
