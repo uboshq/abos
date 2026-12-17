@@ -72,7 +72,11 @@ class LeadApiController extends Controller implements HasMiddleware
     /** `POST /leads` — মালিক লেখক নিজে, যদি না ব্যবস্থাপক অন্য কাউকে দেন ([[LeadService::create()]]) */
     public function store(Request $request): JsonResponse
     {
-        $lead = $this->leads->create($this->validated($request), $request->user());
+        /* ⛔ শাখা: খোলা শাখা, নইলে বলা শাখা (বাধ্যতামূলক) — ওয়েবের ফর্মের একই নিয়ম */
+        $branch = $request->validate(['branch_id' => [\App\Core\Support\CompanyContext::branchId() === null ? 'required' : 'nullable', 'integer',
+            Rule::exists('branches', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())]]);
+        $lead = $this->leads->create([...$this->validated($request),
+            'branch_id' => (int) (\App\Core\Support\CompanyContext::branchId() ?? $branch['branch_id'])], $request->user());
 
         return response()->json($this->facts($lead->load('owner')), 201);
     }

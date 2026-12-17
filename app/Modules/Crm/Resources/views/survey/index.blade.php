@@ -1,0 +1,86 @@
+{{-- CSAT আর NPS — মাসের ফল, কম নম্বরের উত্তর, নিয়ম ([[SurveyController]]) --}}
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('crm::survey.title') }}</x-slot:title>
+
+    <x-slot:header>
+        <x-ui.page-header :title="__('crm::survey.title')" :subtitle="__('crm::survey.note')" />
+    </x-slot:header>
+
+    @if (session('saved'))
+        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
+    @endif
+
+    <x-ui.errors />
+
+    <form method="GET" action="{{ route('crm.survey.index') }}" class="mb-4 flex flex-wrap items-end gap-2">
+        <x-ui.month name="month" :value="$ym" />
+        <x-ui.button type="submit" tone="secondary">{{ __('crm::survey.show') }}</x-ui.button>
+    </form>
+
+    <section data-boxed class="mb-4 grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-2">
+        <div>
+            <p class="text-xs text-(--color-ink-muted)">NPS</p>
+            <p class="text-2xl font-semibold tabular-nums" data-nps>{{ $nps['nps'] ?? '-' }}</p>
+            <p class="text-xs text-(--color-ink-muted)">{{ __('crm::survey.nps_parts', ['p' => $nps['promoters'], 'n' => $nps['passives'], 'd' => $nps['detractors'], 'a' => $nps['answers']]) }}</p>
+        </div>
+        <div>
+            <p class="text-xs text-(--color-ink-muted)">CSAT</p>
+            <p class="text-2xl font-semibold tabular-nums" data-csat>{{ $csat['satisfied_pct'] === null ? '-' : $csat['satisfied_pct'] . '%' }}</p>
+            <p class="text-xs text-(--color-ink-muted)">{{ __('crm::survey.csat_parts', ['a' => $csat['answers']]) }}</p>
+        </div>
+    </section>
+
+    <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 text-sm font-semibold">{{ __('crm::survey.low_answers') }}</h2>
+        <table class="ui-list w-full text-sm">
+            <thead>
+                <tr>
+                    <th scope="col" class="text-left">{{ __('crm::survey.when') }}</th>
+                    <th scope="col" class="text-left">{{ __('crm::survey.kind') }}</th>
+                    <th scope="col" class="text-right">{{ __('crm::survey.score') }}</th>
+                    <th scope="col" class="text-left">{{ __('crm::survey.comment') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($low as $row)
+                    <tr>
+                        <td>{{ $row->answered_at?->format('d M Y') }}</td>
+                        <td>{{ strtoupper($row->kind) }}</td>
+                        <td class="text-right tabular-nums">{{ $row->score }}</td>
+                        <td>{{ $row->comment ?: '-' }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="text-(--color-ink-muted)">{{ __('crm::survey.no_low') }}</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </section>
+
+    @if ($canManage)
+        <form method="POST" action="{{ route('crm.survey.settings') }}" data-boxed
+              class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-2 xl:grid-cols-3">
+            @csrf
+            <h2 class="text-sm font-semibold sm:col-span-2 xl:col-span-3">{{ __('crm::survey.rules') }}</h2>
+            <label class="flex items-center gap-2 text-sm">
+                <input type="hidden" name="csat_enabled" value="0">
+                <input type="checkbox" name="csat_enabled" value="1" @checked(old('csat_enabled', $settings->csat_enabled))>
+                {{ __('crm::survey.csat_enabled') }}
+            </label>
+            <x-ui.field name="csat_delay_hours" type="number" min="0" max="168" :label="__('crm::survey.csat_delay_hours')" :value="old('csat_delay_hours', $settings->csat_delay_hours)" />
+            <x-ui.field name="csat_low_score" type="number" min="1" max="4" :label="__('crm::survey.csat_low_score')" :value="old('csat_low_score', $settings->csat_low_score)" />
+            <label class="flex items-center gap-2 text-sm">
+                <input type="hidden" name="nps_enabled" value="0">
+                <input type="checkbox" name="nps_enabled" value="1" @checked(old('nps_enabled', $settings->nps_enabled))>
+                {{ __('crm::survey.nps_enabled') }}
+            </label>
+            <x-ui.field name="nps_active_days" type="number" min="7" max="365" :label="__('crm::survey.nps_active_days')" :value="old('nps_active_days', $settings->nps_active_days)" />
+            <x-ui.field name="nps_per_year" type="number" min="1" max="4" :label="__('crm::survey.nps_per_year')" :value="old('nps_per_year', $settings->nps_per_year)" />
+            <x-ui.field name="nps_low_score" type="number" min="0" max="8" :label="__('crm::survey.nps_low_score')" :value="old('nps_low_score', $settings->nps_low_score)" />
+            <x-ui.field name="fatigue_days" type="number" min="1" max="365" :label="__('crm::survey.fatigue_days')" :value="old('fatigue_days', $settings->fatigue_days)" />
+            <x-ui.field name="expires_days" type="number" min="1" max="60" :label="__('crm::survey.expires_days')" :value="old('expires_days', $settings->expires_days)" />
+            <div class="sm:col-span-2 xl:col-span-3">
+                <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
+            </div>
+        </form>
+    @endif
+</x-layouts.app>

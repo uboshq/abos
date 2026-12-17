@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Crm\Models;
+
+use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\IsAudited;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * হাতে বাছা ভাগের একজন গ্রাহক।
+ */
+class SegmentMember extends Model
+{
+    use BelongsToCompany;
+    use IsAudited;
+
+    protected $table = 'crm_segment_members';
+
+    protected $fillable = ['company_id', 'segment_id', 'customer_id'];
+}

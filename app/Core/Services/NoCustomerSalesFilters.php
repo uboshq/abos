@@ -44,4 +44,9 @@ final class NoCustomerSalesFilters implements CustomerSalesFilters
     {
         return null;
     }
+
+    public function categoriesBought(string $from, string $to, array $customerIds = []): ?array
+    {
+        return null;
+    }
 }

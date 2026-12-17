@@ -229,6 +229,9 @@
     {{-- পার্টির আচরণ — Status বলে না, কাউন্টারে যা জানা দরকার --}}
     @include('customer::partials.conduct', ['customer' => $customer])
 
+    {{-- অন্য মডিউলের অংশ (CRM-এর টাইমলাইন…) — এই পাতা কারো নাম জানে না ([[PanelRegistry]]) --}}
+    <x-ui.record-panels entity="customer" :record="$customer" />
+
     {{-- গ্রাহক পোর্টালের চাবি --}}
     @can('managePortal', $customer)
         <section data-portal class="mt-4 rounded-(--radius-card) border border-(--color-border)

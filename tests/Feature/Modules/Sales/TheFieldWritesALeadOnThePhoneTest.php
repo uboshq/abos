@@ -41,7 +41,9 @@ final class TheFieldWritesALeadOnThePhoneTest extends TestCase
     public function test_the_same_person_needs_the_key_writes_in_their_own_name_and_another_cannot_see_it(): void
     {
         $sr = $this->staff([]);
-        $body = ['name' => 'নতুন মুদি দোকান', 'phone' => '01700000001', 'source' => 'field_visit', 'notes' => 'বাজারের মোড়ে'];
+        $body = ['name' => 'নতুন মুদি দোকান', 'phone' => '01700000001', 'source' => 'field_visit', 'notes' => 'বাজারের মোড়ে',
+            /* ⓘ লিড শাখার (১৯ ডিসেম্বর ২০২৬) — এই কর্মীর হেডারে সব শাখা, তাই শাখা বলতে হয় */
+            'branch_id' => (int) $this->company->defaultBranch()?->id];
 
         Sanctum::actingAs($sr, [AuthController::APP]);
         $this->postJson('/api/v1/sales/leads', $body)->assertForbidden();

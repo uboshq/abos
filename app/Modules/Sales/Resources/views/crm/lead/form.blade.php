@@ -42,6 +42,13 @@
             <x-ui.field name="phone" :label="__('sales::crm.phone')"
                         :value="old('phone', $lead->phone)" />
 
+            @if (! $lead->exists && $branches->isNotEmpty())
+                <x-ui.select name="branch_id" :label="__('sales::crm.branch')" required
+                             :options="$branches"
+                             :placeholder="__('core.form.choose')"
+                             :selected="old('branch_id')" />
+            @endif
+
             <x-ui.select name="location_id" :label="__('sales::crm.location')"
                          :options="$locations"
                          :placeholder="__('core.form.choose')"
