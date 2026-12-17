@@ -14,6 +14,7 @@ return [
     'needs_grade' => 'ফোনের গ্রেড বাছুন।',
     'needs_imei' => 'ফোনের IMEI বা সিরিয়াল লিখুন।',
     'over_bill' => 'বদলের দাম ৳:price বিলের ৳:total-এর বেশি — বাকিটা পুরনো কেনা (BB) হিসেবে নিন, বদলে নয়।',
+    'came_back' => 'আমাদের বিক্রি (বিল :bill), বদলে ফেরত :no',
     'narration' => 'বদলে পুরনো ফোন :no · বিল :bill',
     'audit' => ':no · IMEI :imei · ৳:price · বিল :bill',
     'needs_approver' => 'পুরনো কেনার দাম সীমার (৳:limit) বেশি — ম্যানেজার বাছুন আর তাঁর PIN দিন।',

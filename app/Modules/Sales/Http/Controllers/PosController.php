@@ -462,6 +462,12 @@ class PosController extends Controller implements HasMiddleware
             // ⓘ গাইডের বেশি দাম বা গাইড নেই — আরেকজনের PIN ([[TradeInService::approverFor()]])
             'trade_in.approver_id' => ['nullable', 'integer'],
             'trade_in.approver_pin' => ['nullable', 'string', 'max:12'],
+            // ⭐ অবস্থার যাচাই (নমুনা s3) — চেনা ঘর সেবায় ছাঁকা ([[TradeInService::CHECKS]])
+            'trade_in.checks' => ['nullable', 'array', 'max:10'],
+            'trade_in.checks.*' => ['nullable', 'string', 'max:40'],
+            // ⭐ ফোন ও NID-র ছবি (নমুনা s3, Alt+K) — বিল বসার পরে বদলের কাগজে সংযুক্তি
+            'trade_photos' => ['nullable', 'array', 'max:6'],
+            'trade_photos.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
             // ⭐ পয়েন্টে দেওয়া — সাধারণ দশমিক মাত্র (`1e3` bcmath-এ ভাঙে); ব্যালান্সের পাহারা পয়েন্টের খাতায়
             'points' => ['nullable', 'regex:/^\d{1,9}(\.\d{1,4})?$/'],
             // ⭐ বান্ডল/কম্বো — বাছা অফারের আইডি; খাটে কি না, কত — সার্ভার নিজে দেখে ([[CounterOffers::bundleQuote()]])
@@ -535,6 +541,7 @@ class PosController extends Controller implements HasMiddleware
 
         $result = $this->pos->checkout($data, $data['lines']);
         $this->logVoided($result['invoice'], $data['voided'] ?? []);
+        $this->keepTradePhotos($result['invoice'], $request->file('trade_photos', []));
 
         /*
          * সোজা রসিদে — কাউন্টারে বিক্রির পরের কাজটা ছাপা, আর কিছু নয়।
@@ -559,6 +566,28 @@ class PosController extends Controller implements HasMiddleware
      * @param  array<string, mixed>  $data
      * @return array{bill_no: string, customer: string, pieces: string, payable: string, parts: list<array{label: string, amount: string}>, change: string}
      */
+    /**
+     * ⭐ বদলের ফোন ও NID-র ছবি — বিল বসার পরে, বদলের কাগজে সংযুক্তি (নমুনা s3 "ছবি — ফোন ও NID")।
+     * ⓘ ধরন আর মাপ আগেই যাচাই হয়েছে; বদল না থাকলে কিছুই নয়।
+     *
+     * @param  array<int, \Illuminate\Http\UploadedFile>|\Illuminate\Http\UploadedFile|null  $photos
+     */
+    private function keepTradePhotos(SalesInvoice $invoice, mixed $photos): void
+    {
+        $photos = array_filter(is_array($photos) ? $photos : [$photos]);
+        if ($photos === []) {
+            return;
+        }
+        $trade = \App\Modules\Sales\Models\TradeIn::query()->where('sales_invoice_id', $invoice->id)->first();
+        if ($trade === null) {
+            return;
+        }
+        $engine = app(\App\Core\Engines\Attachment\AttachmentEngine::class);
+        foreach ($photos as $photo) {
+            $engine->store($photo, 'sales', 'trade_in', (int) $trade->id, userId: (int) auth()->id());
+        }
+    }
+
     private function displayPaid(SalesInvoice $invoice, array $data, string $change): array
     {
         $rows = array_values(array_filter((array) ($data['payments'] ?? []), fn ($r) => is_array($r) && bccomp((string) ($r['amount'] ?? '0'), '0', 4) > 0));
@@ -812,6 +841,9 @@ class PosController extends Controller implements HasMiddleware
             'trade_in.accessories' => ['nullable', 'string', 'max:300'],
             'trade_in.approver_id' => ['nullable', 'integer'],
             'trade_in.approver_pin' => ['nullable', 'string', 'max:12'],
+            // ⭐ অবস্থার যাচাই (নমুনা s3) — চেনা ঘর সেবায় ছাঁকা ([[TradeInService::CHECKS]])
+            'trade_in.checks' => ['nullable', 'array', 'max:10'],
+            'trade_in.checks.*' => ['nullable', 'string', 'max:40'],
         ]);
 
         $trade = $this->pos->buyBack($data);

@@ -593,6 +593,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         openTrade() {
+            // ⓘ বদলে পপআপ নেই — বাঁয়ের ঘরই (নমুনা s3); IMEI-র ঘরে
+            if (this.mode === 'swap') {
+                this.$nextTick?.(() => this.$refs.tradeImei?.focus());
+                return;
+            }
             this.tradeOpen = true;
         },
 
@@ -1730,6 +1735,218 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.tender === String(kind);
         },
 
+        // ── s3 · বদলের বাঁয়ের ঘর — গ্রাহক যে পণ্য দিচ্ছেন (নমুনা v2 s3; মালিক, ১৮ ডিসেম্বর ২০২৬: "সেম টু সেম") ─────────────
+        // ⓘ কোথাকার: আমাদের বিক্রি (মূল বিল খাতা থেকে) / বাইরের কেনা; IMEI খাতায় খোঁজা; অবস্থার যাচাই; গ্রেডের দর; ছবি।
+        // ⛔ দাম, PIN আর নিয়মের আসল যাচাই সার্ভারে ([[TradeInService]]); এখানে কেবল দেখানো আর ঘর ভরা।
+        tradeFrom: 'out',
+        tradeLook: null,
+        tradeLookBusy: false,
+        tradeChecks: { screen: '', body: '', battery: '', camera: '', charging: '', box: '' },
+        tradePhotoN: 0,
+
+        setTradeFrom(v) {
+            this.tradeFrom = v;
+            this.$nextTick?.(() => this.$refs.tradeImei?.focus());
+        },
+
+        tradeFromIs(v) {
+            return this.tradeFrom === v ? 'true' : 'false';
+        },
+
+        /** Alt+O — মূল বিল খুঁজুন: "আমাদের বিক্রি" বেছে IMEI-র ঘরে */
+        originKey() {
+            if (this.mode === 'swap') this.setTradeFrom('ours');
+        },
+
+        async lookTrade() {
+            const imei = String(this.trade.imei || '').trim();
+            this.tradeLook = null;
+            if (imei.length < 6 || !urls.tradeLookup) return;
+            this.tradeLookBusy = true;
+            try {
+                const r = await fetch(urls.tradeLookup + '?imei=' + encodeURIComponent(imei), { headers: { Accept: 'application/json' } });
+                if (!r.ok) return;
+                const d = await r.json();
+                this.tradeLook = d;
+                if (d && d.found && d.model_id && this.tradeModels.some((m) => String(m.id) === String(d.model_id))) {
+                    this.trade.product_id = String(d.model_id);
+                }
+                if (d && d.found && d.bill && !d.in_stock) this.tradeFrom = 'ours';
+            } catch (e) {
+                this.tradeLook = null;
+            } finally {
+                this.tradeLookBusy = false;
+            }
+        },
+
+        get tradeImeiTag() {
+            const d = String(this.trade.imei || '').replace(/\D/g, '');
+            if (d.length !== 15) return '';
+            let sum = 0;
+            for (let i = 0; i < 15; i++) {
+                let n = Number(d[i]);
+                if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; }
+                sum += n;
+            }
+            return sum % 10 === 0 ? (texts.pieceLuhnOk || '') : (texts.pieceLuhnBad || '');
+        },
+
+        get tradeImeiClass() {
+            return this.tradeImeiTag === (texts.pieceLuhnOk || '_') ? 'is-ok' : '';
+        },
+
+        /** মডেল — IMEI থেকে চেনা হলে কেবল দেখানো, নইলে তালিকা */
+        get tradeModelKnown() {
+            const d = this.tradeLook;
+            return !!(d && d.found && String(d.model_id) === String(this.trade.product_id));
+        },
+
+        get tradeModelLabel() {
+            const d = this.tradeLook;
+            if (!this.tradeModelKnown) return '';
+            return d.model + (d.colour ? ' · ' + d.colour : '');
+        },
+
+        get tradeLookText() {
+            const d = this.tradeLook;
+            if (this.tradeLookBusy) return texts.swapLooking || '';
+            if (!d) return texts.swapLookHint || '';
+            if (!d.found) return texts.swapNotOurs || '';
+            if (d.in_stock) return texts.swapInStock || '';
+            if (d.bill) {
+                return (texts.swapOurBill || '').replace(':no', d.bill.no).replace(':date', d.bill.date || '—')
+                    .replace(':days', d.bill.days === null ? '—' : String(d.bill.days))
+                    .replace(':paid', d.bill.paid ? '৳' + taka(Number(d.bill.paid)) : '—');
+            }
+            return texts.swapKnown || '';
+        },
+
+        get tradeLookClass() {
+            const d = this.tradeLook;
+            return d && d.found && d.in_stock ? 'is-r' : 'is-g';
+        },
+
+        toggleTradeFlag(k) {
+            this.trade[k] = !this.trade[k];
+        },
+
+        tradeFlagPressed(k) {
+            return this.trade[k] ? 'true' : 'false';
+        },
+
+        setCheck(k, v) {
+            this.tradeChecks[k] = this.tradeChecks[k] === v ? '' : v;
+        },
+
+        checkPressed(k, v) {
+            return this.tradeChecks[k] === v ? 'true' : 'false';
+        },
+
+        /** "অবস্থার যাচাই — ৬টার nটা ঠিক" — ব্যাটারি ৮০%-এর ওপরে আর বাক্স+চার্জার = ঠিক */
+        get tradeChecksText() {
+            const c = this.tradeChecks;
+            let ok = ['screen', 'body', 'camera', 'charging'].filter((k) => c[k] === 'ok').length;
+            if (Number(c.battery) >= 80) ok++;
+            if (c.box === 'full') ok++;
+            return (texts.swapChecks || '').replace(':n', String(ok));
+        },
+
+        tradeGradeGuide(g) {
+            const v = trade && trade.guides ? trade.guides[this.trade.product_id + ':' + g.id] : undefined;
+            return v === undefined || v === null ? null : Number(v);
+        },
+
+        tradeGradeText(g) {
+            const v = this.tradeGradeGuide(g);
+            return v === null ? '—' : '৳' + taka(v);
+        },
+
+        tradeGradeOn(g) {
+            return String(this.trade.grade_id) === String(g.id) ? 'is-on' : '';
+        },
+
+        pickGrade(g) {
+            this.trade.grade_id = String(g.id);
+            const v = this.tradeGradeGuide(g);
+            if (v !== null) this.trade.price = String(v);
+        },
+
+        /** Alt+P — দামের তালিকা: গ্রেডের দরের সারিতে */
+        priceListKey() {
+            if (this.mode !== 'swap') return;
+            document.querySelector('.pos-swap .pos-grade button')?.focus();
+        },
+
+        get tradeGuideLine() {
+            return (texts.swapGuideLine || '').replace(':grade', this.tradeGradeName || '—');
+        },
+
+        get tradeAdjust() {
+            if (this.tradeGuide === null) return 0;
+            return Math.round(((Number(this.trade.price) || 0) - this.tradeGuide) * 100) / 100;
+        },
+
+        get tradeAdjustText() {
+            const a = this.tradeAdjust;
+            return (a < 0 ? '−' : (a > 0 ? '+' : '')) + '৳' + taka(Math.abs(a));
+        },
+
+        get tradeAdjustClass() {
+            return this.tradeAdjust < 0 ? 'is-neg' : '';
+        },
+
+        /** Alt+K — ছবি তুলুন */
+        photoKey() {
+            if (this.mode === 'swap') this.$refs.tradePhotos?.click();
+        },
+
+        photosPicked(e) {
+            this.tradePhotoN = e && e.target && e.target.files ? e.target.files.length : 0;
+        },
+
+        get tradePhotoText() {
+            return this.tradePhotoN > 0 ? (texts.swapPhotos || '').replace(':n', String(this.tradePhotoN)) : (texts.swapPhotoAdd || '');
+        },
+
+        get tradePhotoClass() {
+            return this.tradePhotoN > 0 ? 'is-has' : '';
+        },
+
+        get tradeAccessoriesOut() {
+            return this.trade.accessories || (texts['swapBox_' + this.tradeChecks.box] || '');
+        },
+
+        /** বিলের মাথায় "নেওয়া হলো" সারি — মডেল আর দাম বসলে */
+        get gotRows() {
+            return this.mode === 'swap' && this.trade.product_id !== '' && (Number(this.trade.price) || 0) > 0 ? 1 : 0;
+        },
+
+        get gotName() {
+            return (texts.swapGot || '') + ' · ' + (this.tradeModelKnown ? this.tradeModelLabel : this.tradeModelName.split(' · ')[0]);
+        },
+
+        get gotImeiTag() {
+            const d = String(this.trade.imei || '');
+            return 'IMEI ' + (d.length > 10 ? d.slice(0, 6) + '…' + d.slice(-4) : d);
+        },
+
+        get gotPriceText() {
+            return '−৳' + taka(Number(this.trade.price) || 0);
+        },
+
+        get swapRowsText() {
+            return (texts.swapRows || '').replace(':n', String(this.lines.length + this.gotRows));
+        },
+
+        get swapFootText() {
+            return (texts.swapFoot || '').replace(':t', String(this.gotRows)).replace(':n', String(this.lines.length));
+        },
+
+        /** ক্যাশিয়ারের সীমা — বদলে পুরনো ফোনের দাম গাইডের ভেতরে হলে ম্যানেজার লাগে না */
+        get swapLimitText() {
+            return this.tradeNeedsPin ? (texts.swapLimitOver || '') : (texts.swapLimitOk || '');
+        },
+
         // ── Alt+I · পিস বাছুন (গ্যাজেট কাউন্টার, মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬) ─────────────
         pieceOpen: false,
         pieceLine: null,
@@ -2136,8 +2353,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         /** Alt+C অবস্থার যাচাই · Alt+N NEIR — পুরনো ফোনের ঘরের যাচাইয়ের টিক (বদলে পপআপ খোলে) */
         focusTradeCheck(which) {
             if (this.mode === 'sale') return;
-            if (this.mode === 'swap') this.openTrade();
-            const box = this.mode === 'swap' ? '.pos-trade-box' : '.pos-buy';
+            if (this.mode === 'swap') {
+                document.querySelector('.pos-swap .pos-ck button')?.focus();
+                return;
+            }
+            const box = '.pos-buy';
             const at = which === 'neir' ? 2 : 0;
             setTimeout(() => document.querySelectorAll(box + ' .pos-trade-checks input')[at]?.focus(), 60);
         },

@@ -93,7 +93,7 @@
 
                 {{-- ⓘ কার্টে কয়টা আর গ্রাহক এখন টপ বারে — ডানে দুইবার নয় (মালিক, ১৭ ডিসেম্বর ২০২৬) --}}
                 <dl class="pos-tot tabular-nums" aria-label="{{ __('sales::counter.sum_title') }}">
-                    <div class="is-sub"><dt>{{ __('sales::counter.subtotal') }} <small>{{ __('sales::counter.subtotal_hint') }}</small></dt><dd x-text="'৳' + money(grossSum)"></dd></div>
+                    <div class="is-sub"><dt><span x-show="mode !== 'swap'">{{ __('sales::counter.subtotal') }} <small>{{ __('sales::counter.subtotal_hint') }}</small></span><span x-show="mode === 'swap'" x-cloak>{{ __('sales::counter.swap_new_goods') }}</span></dt><dd x-text="'৳' + money(grossSum)"></dd></div>
                     <div class="is-muted"><dt x-text="@js(__('sales::counter.offers_off', ['n' => '__N__'])).replace('__N__', offerLines)"></dt><dd x-text="(offersOff > 0 ? '−' : '') + '৳' + money(offersOff)"></dd></div>
                     <div class="is-muted"><dt>{{ __('sales::counter.discount_row') }}</dt><dd x-text="(manualOff > 0 ? '−' : '') + '৳' + money(manualOff)"></dd></div>
                     @if ($roundingOn)
@@ -110,7 +110,7 @@
                     @endif
                     <div class="is-trade" x-show="giftCredit > 0" x-cloak><dt>{{ __('pos::gift.row') }}</dt><dd x-text="'−৳' + money(giftCredit)"></dd></div>
                     {{-- ⭐ বদল — পুরনো ফোনের দাম বিল থেকে বাদ --}}
-                    <div class="is-trade" x-show="mode === 'swap'" x-cloak><dt>{{ __('sales::counter.trade_row') }}</dt><dd x-text="(tradeCredit > 0 ? '−' : '') + '৳' + money(tradeCredit)"></dd></div>
+                    <div class="is-trade is-tin" x-show="mode === 'swap'" x-cloak><dt>{{ __('sales::counter.swap_old_price') }}</dt><dd x-text="(tradeCredit > 0 ? '−' : '') + '৳' + money(tradeCredit)"></dd></div>
                 </dl>
 
                 {{-- ⭐ পয়েন্ট খরচ — নামের ক্রেতার ব্যালান্স থেকে, আর এই বিলে কত জমবে --}}
@@ -138,18 +138,7 @@
                     </template>
                 </div>
 
-                {{-- ⭐ বদল — পুরনো ফোনের কার্ড: খালি হলে "যোগ করুন", ভরা হলে মডেল · IMEI · গ্রেড · দাম --}}
-                <div class="pos-tradecard" x-show="mode === 'swap'" x-cloak>
-                    <div x-show="!tradeReady">
-                        <b>{{ __('sales::counter.trade_card_title') }}</b>
-                        <small>{{ __('sales::counter.trade_card_empty') }}</small>
-                    </div>
-                    <div x-show="tradeReady">
-                        <b x-text="tradeModelName"></b>
-                        <small class="tabular-nums"><span>IMEI </span><span x-text="trade.imei"></span><span> · </span><span x-text="tradeGradeName"></span></small>
-                    </div>
-                    <button type="button" @click="openTrade()" x-text="tradeReady ? @js(__('sales::counter.trade_edit')) : @js(__('sales::counter.trade_add'))"></button>
-                </div>
+                {{-- ⓘ বদলের পুরনো ফোনের কার্ড এখানে আর নেই — বাঁয়ের নিজের কলামে (নমুনা s3, ১৮ ডিসেম্বর ২০২৬) --}}
                 {{-- ⭐ গিফট কার্ড / স্টোর ক্রেডিট — নম্বর → ব্যালান্স → এই বিলে কত (১৮ ডিসেম্বর ২০২৬) --}}
                 <div class="pos-giftcard">
                     <button type="button" class="pos-giftcard-toggle" @click="giftOpen = !giftOpen" :aria-expanded="giftOpen ? 'true' : 'false'">
@@ -170,7 +159,7 @@
                     </div>
                 </div>
                 <p class="pos-alert" role="status" x-show="tradeOver" x-cloak>{{ __('sales::counter.trade_over') }}</p>
-                <div class="pos-grand tabular-nums"><span>{{ __('sales::counter.grand_due') }}</span><b x-text="'৳' + money(total)"></b></div>
+                <div class="pos-grand tabular-nums"><span x-text="mode === 'swap' ? @js(__('sales::counter.swap_customer_pays')) : @js(__('sales::counter.grand_due'))">{{ __('sales::counter.grand_due') }}</span><b x-text="'৳' + money(total)"></b></div>
                 {{-- ⭐ আপনার সাশ্রয় — দিতে হবের ঠিক নিচে, কমলা খোপে; রসিদেও ছাপা হয় (মালিক, ১১ ডিসেম্বর ২০২৬) --}}
                 <div class="pos-savebox tabular-nums" x-show="saving > 0" x-cloak>
                     <span>{{ __('sales::counter.save_box') }}</span><b x-text="'৳' + money(saving)"></b>
@@ -250,14 +239,19 @@
                 @endif
 
                 {{-- ⭐ রসিদের কথা — প্রতিটা IMEI/সিরিয়াল আর ওয়ারেন্টির শেষ তারিখ ছাপা হয় (কেবল নম্বর-রাখা পণ্য থাকলে) --}}
-                <p class="pos-note" x-show="hasTracked" x-cloak><x-ui.icon name="verified" :size="18" /><span>{{ __('sales::counter.receipt_note') }}</span></p>
+                <p class="pos-note" x-show="hasTracked && mode !== 'swap'" x-cloak><x-ui.icon name="verified" :size="18" /><span>{{ __('sales::counter.receipt_note') }}</span></p>
+
+                {{-- ⭐ বদল — ক্যাশিয়ারের সীমা (হলুদ) আর কী ছাপা হবে (নীল), নমুনা s3 --}}
+                <p class="pos-note is-a pos-swapn" x-show="mode === 'swap'" x-cloak>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span x-text="swapLimitText"></span></p>
+                <p class="pos-note is-b pos-swapn" x-show="mode === 'swap'" x-cloak><x-ui.icon name="book" :size="18" /><span>{{ __('sales::counter.swap_print_note') }}</span></p>
 
                 {{-- ⛔ নম্বর বাকি থাকলে পরিশোধ বন্ধ — F9 পিস বাছার পর্দা খোলে --}}
                 <p id="pos-piece-lock" class="pos-alert" role="status" x-show="piecesMissing > 0" x-cloak>{{ __('sales::counter.piece_lock') }}</p>
                 <button type="submit" class="pos-paybtn tabular-nums" x-ref="checkout" data-opens-print
                         data-print-waiting="{{ __('core.print.preparing') }}" :disabled="lines.length === 0" @click.prevent="pay()"
                         :aria-describedby="piecesMissing > 0 ? 'pos-piece-lock' : null" :class="piecesMissing > 0 ? 'is-locked' : ''">
-                    <span>{{ __('sales::counter.pay') }}</span>
+                    <span x-text="mode === 'swap' ? @js(__('sales::counter.k_difference')) : @js(__('sales::counter.pay'))">{{ __('sales::counter.pay') }}</span>
                     <span><b x-text="'৳' + money(total)"></b><kbd>F9</kbd></span>
                 </button>
                 {{-- ⚠️ "বিল রাখুন" জমা-বোতাম "পরিশোধ"-এর **পরে** — ঘরে Enter চাপলে ব্রাউজার প্রথম জমা-বোতামটা চাপে, আগে থাকলে বিল নীরবে রাখা হয়ে যেত --}}

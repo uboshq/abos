@@ -5,20 +5,8 @@
     ⓘ বিলের ফর্মের বাইরে — ফর্মের ভেতরে ফর্ম চলে না।
 --}}
 @if ($trade)
-    {{-- বদলের পপআপ — পর্দার মাঝখানে --}}
-    <div class="pos-cust-modal" x-show="tradeOpen && mode === 'swap'" x-cloak role="dialog" aria-modal="true" aria-labelledby="pos-trade-h" @click.self="tradeOpen = false">
-        <div class="pos-cust-box pos-trade-box">
-            <div class="pos-cust-head">
-                <h2 id="pos-trade-h">{{ __('sales::counter.trade_swap_title') }}</h2>
-                <button type="button" class="pos-cust-x" @click="tradeOpen = false">{{ __('sales::counter.cust_modal_close') }}</button>
-            </div>
-            @include('sales::pos.partials.trade-fields')
-            <div class="pos-trade-foot">
-                <span class="tabular-nums" x-show="tradeReady" x-cloak>{{ __('sales::counter.trade_off_bill') }} <b x-text="'৳' + money(trade.price)"></b></span>
-                <button type="button" class="pos-trade-ok" @click="tradeOpen = false">{{ __('sales::counter.trade_done') }}</button>
-            </div>
-        </div>
-    </div>
+    {{-- বদল — পপআপ নয়, বাঁয়ের নিজের কলাম (নমুনা s3: তিন কলাম — পুরনো ফোন · বিল · টাকা; ১৮ ডিসেম্বর ২০২৬) --}}
+    @include('sales::pos.partials.trade-swap')
 
     {{-- পুরনো কেনার বড় ঘর — বিলের জায়গায় --}}
     <section class="pos-card pos-buy" aria-labelledby="pos-buy-h">

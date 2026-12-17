@@ -25,7 +25,7 @@
     @include('sales::pos.partials.display-hook')
     <div data-pos-sale :data-mode="mode"
          x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($tenderMethods), @js($roundingOn), {
-             urls: { giftCard: @js(route('sales.pos.gift_card')), bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), pieces: @js(route('sales.pos.pieces')), elsewhere: @js(route('sales.pos.elsewhere')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
+             urls: { giftCard: @js(route('sales.pos.gift_card')), tradeLookup: @js(route('sales.pos.trade_lookup')), bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), pieces: @js(route('sales.pos.pieces')), elsewhere: @js(route('sales.pos.elsewhere')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
                      lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => $receiptPaper]) : ''),
                      lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
                      x: @js(route('sales.pos.x', ['shift' => $shift->id])), offers: @js(route('sales.pos.offers')), coupon: @js(route('sales.pos.coupon')), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()),
@@ -47,7 +47,14 @@
                      pieceLeft: @js(__('sales::counter.piece_left')), pieceCount: @js(__('sales::counter.piece_count')),
                      me: @js(auth()->user()?->name), voidRibbon: @js(__('sales::counter.void_ribbon')), swapNote: @js(__('sales::counter.swap_note')),
                      elsewhereFail: @js(__('sales::counter.elsewhere_fail')),
-                     pieceLuhnOk: @js(__('sales::counter.piece_luhn_ok')), pieceLuhnBad: @js(__('sales::counter.piece_luhn_bad')),
+                     pieceLuhnOk: @js(__('sales::counter.piece_luhn_ok')),
+                     swapLooking: @js(__('sales::counter.swap_looking')), swapLookHint: @js(__('sales::counter.swap_look_hint')), swapNotOurs: @js(__('sales::counter.swap_not_ours')),
+                     swapInStock: @js(__('sales::counter.swap_in_stock')), swapOurBill: @js(__('sales::counter.swap_our_bill')), swapKnown: @js(__('sales::counter.swap_known')),
+                     swapChecks: @js(__('sales::counter.swap_checks')), swapGuideLine: @js(__('sales::counter.swap_guide_line')), swapPhotos: @js(__('sales::counter.swap_photos')),
+                     swapPhotoAdd: @js(__('sales::counter.swap_photo_add')), swapGot: @js(__('sales::counter.swap_got')), swapRows: @js(__('sales::counter.swap_rows')),
+                     swapFoot: @js(__('sales::counter.swap_foot')), swapLimitOk: @js(__('sales::counter.swap_limit_ok')), swapLimitOver: @js(__('sales::counter.swap_limit_over')),
+                     swapBox_full: @js(__('sales::counter.swap_box_full')), swapBox_box: @js(__('sales::counter.swap_box_box')), swapBox_none: @js(__('sales::counter.swap_box_none')),
+                     pieceLuhnBad: @js(__('sales::counter.piece_luhn_bad')),
                      pieceFrom: @js(__('sales::counter.piece_from')), pieceFifo: @js(__('sales::counter.piece_fifo')),
                      custFound: @js(__('sales::counter.cust_found')), custToday: @js(__('sales::counter.cust_today')), custDaysAgo: @js(__('sales::counter.cust_days_ago')),
                      custNewRequired: @js(__('sales::counter.quick_customer_required')), custNewFailed: @js(__('sales::counter.quick_customer_failed')),
@@ -82,6 +89,9 @@
          @keydown.window.alt.r.prevent="openPieceBook(@js(\Illuminate\Support\Facades\Route::has('pos.warranty') && auth()->user()?->can('pos.view') ? route('pos.warranty') : ''), 'q')"
          @keydown.window.alt.e.prevent="emiKey()"
          @keydown.window.alt.c.prevent="focusTradeCheck('checks')"
+         @keydown.window.alt.o.prevent="originKey()"
+         @keydown.window.alt.p.prevent="priceListKey()"
+         @keydown.window.alt.k.prevent="photoKey()"
          @keydown.window.alt.n.prevent="focusTradeCheck('neir')"
          @keydown.window="voidDigit($event, @js(\App\Modules\Sales\Http\Controllers\PosController::VOID_REASONS))">
         <h1 class="sr-only">{{ __('sales::counter.sale_title') }}</h1>
@@ -90,7 +100,7 @@
         @include('sales::pos.partials.top-bar')
 
         {{-- ── বিল + ডানে টাকা: একটাই ফর্ম (আগের কাউন্টারের হুবহু ঘর) ── --}}
-        <form method="POST" action="{{ route('sales.pos.checkout', $stay) }}" class="pos-billform" id="pos-billform">
+        <form method="POST" action="{{ route('sales.pos.checkout', $stay) }}" class="pos-billform" id="pos-billform" enctype="multipart/form-data">
             @csrf
             {{-- ⛔ দুবার Enter = একই বিক্রি, দ্বিতীয় বিল নয় — প্রতিবার পাতা খোলায় নতুন চাবি ([[PosService::checkout()]] খুঁজে আগেরটা ফেরত দেয়) --}}
             <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
@@ -116,7 +126,14 @@
                     <input type="hidden" name="trade_in[declared]" value="1">
                     <input type="hidden" name="trade_in[data_wiped]" value="1">
                     <input type="hidden" name="trade_in[neir_checked]" value="1">
-                    <input type="hidden" name="trade_in[accessories]" :value="trade.accessories">
+                    <input type="hidden" name="trade_in[accessories]" :value="tradeAccessoriesOut">
+                    {{-- ⭐ অবস্থার যাচাই (নমুনা s3) --}}
+                    <input type="hidden" name="trade_in[checks][screen]" :value="tradeChecks.screen">
+                    <input type="hidden" name="trade_in[checks][body]" :value="tradeChecks.body">
+                    <input type="hidden" name="trade_in[checks][battery]" :value="tradeChecks.battery">
+                    <input type="hidden" name="trade_in[checks][camera]" :value="tradeChecks.camera">
+                    <input type="hidden" name="trade_in[checks][charging]" :value="tradeChecks.charging">
+                    <input type="hidden" name="trade_in[checks][box]" :value="tradeChecks.box">
                     <input type="hidden" name="trade_in[approver_id]" :value="trade.approver_id">
                     <input type="hidden" name="trade_in[approver_pin]" :value="trade.approver_pin">
                 </span>
@@ -273,8 +290,10 @@
             <section class="pos-card pos-bill" aria-labelledby="pos-bill-h">
                 <div class="pos-bhead">
                     <h2 id="pos-bill-h" class="tabular-nums">
-                        {{ $resumedId ? __('sales::counter.bill_resumed') : __('sales::counter.bill_new') }}
-                        · <span x-text="@js(__('sales::counter.bill_rows', ['n' => '__N__'])).replace('__N__', lines.length)"></span>
+                        {{-- ⭐ বদলে "বদলের বিল · n সারি" — নেওয়া ফোনের সারিসহ (নমুনা s3) --}}
+                        <span x-show="mode === 'swap'" x-cloak x-text="swapRowsText"></span>
+                        <span x-show="mode !== 'swap'">{{ $resumedId ? __('sales::counter.bill_resumed') : __('sales::counter.bill_new') }}
+                        · <span x-text="@js(__('sales::counter.bill_rows', ['n' => '__N__'])).replace('__N__', lines.length)"></span></span>
                         <small class="pos-voidn" x-show="voided.length > 0" x-cloak x-text="@js(__('sales::counter.bill_voided', ['n' => '__N__'])).replace('__N__', voided.length)"></small>
                     </h2>
                     <span class="pos-chip tabular-nums">{{ __('sales::counter.shift_since', ['time' => $shift->opened_at?->format('H:i') ?? '—']) }}</span>
@@ -317,11 +336,29 @@
                                 <th scope="col"><span class="sr-only">{{ __('sales::counter.row_menu') }}</span></th>
                             </tr>
                         </thead>
+                        {{-- ⭐ বদল — "নেওয়া হলো" সারি, বিলের মাথায়, ঋণাত্মক (নমুনা s3); দাম বিলের পরিশোধ --}}
+                        <tbody x-show="gotRows > 0" x-cloak>
+                            <tr class="is-got">
+                                <td>1</td>
+                                <td class="pos-nm">
+                                    <b x-text="gotName"></b>
+                                    <span class="pos-facts">
+                                        <span class="pos-tag is-used" x-text="gotImeiTag"></span>
+                                        <span class="pos-tag is-used" x-show="tradeGradeName !== ''" x-text="tradeGradeName"></span>
+                                        <span class="pos-tag is-plain">{{ __('sales::counter.swap_goes') }}</span>
+                                    </span>
+                                </td>
+                                <td class="pos-r is-neg" x-text="gotPriceText"></td>
+                                <td class="pos-c">1</td>
+                                <td class="pos-r is-neg"><b x-text="gotPriceText"></b></td>
+                                <td></td>
+                            </tr>
+                        </tbody>
                         {{-- ⓘ প্রতিটা সারির নিজের <tbody> — সারি আর তার নিচের অফারের ফিতা একসাথে (নমুনা s1) --}}
                         <template x-for="(line, i) in lines" :key="line.id">
                             <tbody>
                                 <tr :class="(i === lines.length - 1 ? 'is-cur' : '') + (offerOff(line) > 0 ? ' is-has' : '')">
-                                    <td x-text="i + 1"></td>
+                                    <td x-text="i + 1 + gotRows"></td>
                                     <td class="pos-nm">
                                         <b :id="'pos-' + i + '-product'" x-text="line.name"></b>
                                         <small x-show="line.batch || line.expiry" x-cloak>
@@ -455,7 +492,12 @@
                             </tbody>
                         </template>
                     </table>
-                    <p x-show="lines.length === 0 && voided.length === 0" x-cloak class="pos-empty">{{ __('sales::counter.empty_bill') }}</p>
+                    <p x-show="lines.length === 0 && voided.length === 0 && gotRows === 0" x-cloak class="pos-empty">{{ __('sales::counter.empty_bill') }}</p>
+                    {{-- ⭐ বদল — পুরনো ফোনের দাম টাকা নয়, বিলের পরিশোধ (নমুনা s3, সবুজাভ নীল) --}}
+                    <div class="pos-note is-t pos-swapnote" x-show="mode === 'swap'" x-cloak>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>
+                        <span>{!! __('sales::counter.swap_teal_note') !!}</span>
+                    </div>
                 </div>
 
                 <div class="pos-bfoot tabular-nums">
@@ -465,8 +507,11 @@
                         <button type="button" @click="fulfil = 'delivery'" :aria-pressed="fulfil === 'delivery' ? 'true' : 'false'"><x-ui.icon name="truck" :size="18" /> {{ __('sales::counter.fulfil_delivery') }}</button>
                     </span>
                     {{-- ⓘ নমুনার মতো এক ঘরে: "5 সারি · 3টা পিসের নম্বর মেলানো"; নিয়মের কথা একবারই, ডানের tip-এ --}}
-                    <span x-text="@js(__('sales::counter.bill_rows', ['n' => '__N__'])).replace('__N__', lines.length) + (hasTracked ? ' · ' + @js(__('sales::counter.piece_foot', ['n' => '__N__'])).replace('__N__', piecesMatched) : '')"></span>
-                    <span class="pos-tip">{{ __('sales::counter.foot_tip2') }}</span>
+                    <span x-show="mode !== 'swap'" x-text="@js(__('sales::counter.bill_rows', ['n' => '__N__'])).replace('__N__', lines.length) + (hasTracked ? ' · ' + @js(__('sales::counter.piece_foot', ['n' => '__N__'])).replace('__N__', piecesMatched) : '')"></span>
+                    <span x-show="mode !== 'swap'" class="pos-tip">{{ __('sales::counter.foot_tip2') }}</span>
+                    {{-- ⭐ বদলে: "1 নেওয়া · n নতুন" আর মূল বিলের নিয়ম (নমুনা s3) --}}
+                    <span x-show="mode === 'swap'" x-cloak x-text="swapFootText"></span>
+                    <span x-show="mode === 'swap'" x-cloak class="pos-tip">{{ __('sales::counter.swap_foot_tip') }}</span>
                 </div>
             </section>
         </div>
@@ -525,11 +570,11 @@
                 <button type="button" class="pos-kb" @click="focusCustomer()">{{ __('sales::counter.k_customer') }}<kbd>F3</kbd></button>
                 <button type="button" class="pos-kb" @click="$press($refs.hold)" :disabled="lines.length === 0">{{ __('sales::counter.k_hold') }}<kbd>F5</kbd></button>
                 <button type="button" class="pos-kb" @click="printLast()" @disabled(! $lastBill)>{{ __('sales::counter.k_print') }}<kbd>F10</kbd></button>
-                <button type="button" class="pos-kb is-pk is-off" aria-disabled="true" title="{{ $soon }}">{{ __('sales::counter.k_origin') }}<kbd>Alt+O</kbd></button>
+                <button type="button" class="pos-kb is-pk" @click="originKey()">{{ __('sales::counter.k_origin') }}<kbd>Alt+O</kbd></button>
                 <button type="button" class="pos-kb is-pk" @click="openPieces()" :disabled="! hasTracked">{{ __('sales::counter.k_pieces') }}<kbd>Alt+I</kbd></button>
                 <button type="button" class="pos-kb is-pk" @click="focusTradeCheck('checks')">{{ __('sales::counter.k_condition') }}<kbd>Alt+C</kbd></button>
-                <button type="button" class="pos-kb is-pk is-off" aria-disabled="true" title="{{ $soon }}">{{ __('sales::counter.k_price_list') }}<kbd>Alt+P</kbd></button>
-                <button type="button" class="pos-kb is-pk is-off" aria-disabled="true" title="{{ $soon }}">{{ __('sales::counter.k_photo') }}<kbd>Alt+K</kbd></button>
+                <button type="button" class="pos-kb is-pk" @click="priceListKey()">{{ __('sales::counter.k_price_list') }}<kbd>Alt+P</kbd></button>
+                <button type="button" class="pos-kb is-pk" @click="photoKey()">{{ __('sales::counter.k_photo') }}<kbd>Alt+K</kbd></button>
                 </div>
                 </template>
 

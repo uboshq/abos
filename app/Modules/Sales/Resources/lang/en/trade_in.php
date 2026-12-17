@@ -14,6 +14,7 @@ return [
     'needs_grade' => 'Choose the phone\'s grade.',
     'needs_imei' => 'Enter the phone\'s IMEI or serial.',
     'over_bill' => 'The exchange price ৳:price is more than the bill ৳:total — take the rest as a used-goods buy (BB), not an exchange.',
+    'came_back' => 'Sold by us (bill :bill), taken back in exchange :no',
     'narration' => 'Old phone taken in exchange :no · bill :bill',
     'audit' => ':no · IMEI :imei · ৳:price · bill :bill',
     'needs_approver' => 'The buy price is above the limit (৳:limit) — choose a manager and enter their PIN.',

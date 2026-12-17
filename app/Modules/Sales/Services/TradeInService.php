@@ -39,6 +39,9 @@ final class TradeInService
     /** পুরনো ফোনের পণ্যের কোডের শেষ — NEXUS-এর `usedSkuSuffix`-এর একই ডিফল্ট */
     public const USED_SUFFIX = '-U';
 
+    /** ⭐ কাউন্টারের অবস্থার যাচাইয়ের ঘর (নমুনা s3): পর্দা · বডি · ব্যাটারি % · ক্যামেরা/ফেস আইডি · চার্জিং/স্পিকার/মাইক · বাক্স ও চার্জার */
+    public const CHECKS = ['screen', 'body', 'battery', 'camera', 'charging', 'box'];
+
     public function __construct(
         private readonly NumberSeriesEngine $numbers,
         private readonly PostingEngine $posting,
@@ -251,6 +254,8 @@ final class TradeInService
             'grade_id' => (int) $in['grade_id'],
             'warehouse_id' => $warehouse->id,
             'accessories' => filled($in['accessories'] ?? null) ? mb_substr(trim((string) $in['accessories']), 0, 300) : null,
+            // ⭐ কাউন্টারের অবস্থার যাচাই (নমুনা s3) — চেনা ঘরগুলোই, ছোট লেখা
+            'condition_checks' => $this->checksOf($in['checks'] ?? null),
             'price' => $price,
             'created_by' => auth()->id(),
         ]);
@@ -258,15 +263,45 @@ final class TradeInService
         // ⭐ পিস — দুই নম্বরসহ, পুরনো, গ্রেডসহ, `in_qc`; নম্বর আগে থেকে খাতায় থাকলে এখানেই থামে (বাংলা বার্তায়)
         $imei = trim((string) $in['imei']);
         $imei2 = trim((string) ($in['imei2'] ?? ''));
-        [$piece] = $this->serials->receive($used, [['no' => $imei, 'no2' => $imei2 !== '' ? $imei2 : null]], [
-            'kind' => ctype_digit($imei) && strlen($imei) === 15 ? 'imei' : 'serial',
-            'item_condition' => SerialNumber::USED,
-            'grade_id' => (int) $in['grade_id'],
-            'warehouse_id' => $warehouse->id,
-            'source_type' => TradeIn::STOCK_SOURCE,
-            'source_id' => $trade->id,
-            'received_on' => $date,
-        ]);
+        /*
+         * ⭐ আমাদেরই বিক্রি করা ফোন ফেরত এলে (নমুনা s3 "আমাদের বিক্রি — মূল বিল থেকে") — নতুন পিস নয়, সেই পিসটাই খাতায় ফেরে:
+         *   পুরনো-জোড়া পণ্যে, `in_qc`, গ্রেডসহ, এই বদলের সূত্রে (১৮ ডিসেম্বর ২০২৬)। ⛔ আগে নম্বরটা "আগেই খাতায়" বলে বদলটাই থামত।
+         * ⓘ মূল বিলের কথা পিসের মন্তব্যে থাকে; মূল বিলের ফেরত এরপর এই পিস ধরে না (বিক্রির সূত্র মুছে যায়) — পিসটা তো দোকানে ফিরেছে।
+         */
+        $sold = SerialNumber::query()->numbered($imei)->where('status', SerialNumber::SOLD)->lockForUpdate()->first();
+        $originBill = null;
+        if ($sold !== null) {
+            $originBill = (string) (\App\Modules\Sales\Models\SalesInvoice::query()->whereKey((int) $sold->out_source_id)->value('document_no') ?? '');
+            $sold->forceFill([
+                'product_id' => $used->id,
+                'status' => SerialNumber::IN_QC,
+                'item_condition' => SerialNumber::USED,
+                'grade_id' => (int) $in['grade_id'],
+                'warehouse_id' => $warehouse->id,
+                'in_source_type' => TradeIn::STOCK_SOURCE,
+                'in_source_id' => $trade->id,
+                'received_on' => $date,
+                'out_source_type' => null,
+                'out_source_id' => null,
+                'issued_on' => null,
+                'sold_to' => null,
+                'remarks' => mb_substr(trim(((string) $sold->remarks).' '.__('sales::trade_in.came_back', [
+                    'no' => $trade->document_no,
+                    'bill' => $originBill !== '' ? $originBill : '—',
+                ])), 0, 500),
+            ])->save();
+            $piece = $sold;
+        } else {
+            [$piece] = $this->serials->receive($used, [['no' => $imei, 'no2' => $imei2 !== '' ? $imei2 : null]], [
+                'kind' => ctype_digit($imei) && strlen($imei) === 15 ? 'imei' : 'serial',
+                'item_condition' => SerialNumber::USED,
+                'grade_id' => (int) $in['grade_id'],
+                'warehouse_id' => $warehouse->id,
+                'source_type' => TradeIn::STOCK_SOURCE,
+                'source_id' => $trade->id,
+                'received_on' => $date,
+            ]);
+        }
 
         $this->stock->move(
             product: $used,
@@ -295,9 +330,26 @@ final class TradeInService
             ],
         );
 
-        $trade->forceFill(['serial_number_id' => $piece->id])->save();
+        $trade->forceFill(['serial_number_id' => $piece->id, 'origin_bill_no' => $originBill !== '' ? $originBill : null])->save();
 
         return $trade;
+    }
+
+    /** ⓘ কেবল চেনা ঘর ([[CHECKS]]), প্রতিটা ৪০ অক্ষরে; খালি হলে null */
+    private function checksOf(mixed $checks): ?array
+    {
+        if (! is_array($checks)) {
+            return null;
+        }
+        $out = [];
+        foreach (self::CHECKS as $key) {
+            $v = trim((string) ($checks[$key] ?? ''));
+            if ($v !== '') {
+                $out[$key] = mb_substr($v, 0, 40);
+            }
+        }
+
+        return $out === [] ? null : $out;
     }
 
     /**

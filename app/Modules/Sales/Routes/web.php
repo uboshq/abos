@@ -121,6 +121,8 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::get('/bill', [PosController::class, 'bill'])->name('bill');
         Route::post('/return', [PosController::class, 'takeBack'])->name('return');
         // ⭐ পুরনো কেনা (BB-…) — টাকা ড্রয়ার থেকে; ভুল PIN-এর গোনা থামাতে ধীর ([[TradeInService::buyBack()]])
+        // ⭐ বদলের পর্দা (s3) — গ্রাহকের ফোনের IMEI আমাদের খাতায়: মূল বিল, মডেল; কেবল পড়া
+        Route::get('/trade-lookup', \App\Modules\Sales\Http\Controllers\CounterTradeLookupController::class)->middleware('throttle:60,1')->name('trade_lookup');
         Route::get('/gift-card', [PosController::class, 'giftCard'])->middleware('throttle:60,1')->name('gift_card');
         Route::post('/buy-back', [PosController::class, 'buyBack'])->middleware('throttle:30,1,pos-buy-back')->name('buy_back');
     });

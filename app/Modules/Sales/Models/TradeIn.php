@@ -69,6 +69,7 @@ class TradeIn extends Model implements Drillable
         'company_id', 'branch_id', 'document_no', 'trx_date', 'kind', 'status',
         'customer_id', 'seller_nid', 'declared', 'data_wiped', 'neir_checked_by', 'neir_checked_at',
         'model_product_id', 'used_product_id', 'serial_number_id', 'grade_id', 'warehouse_id', 'accessories',
+        'condition_checks', 'origin_bill_no',
         'price', 'sales_invoice_id', 'voucher_id', 'approved_by', 'created_by',
     ];
 
@@ -80,6 +81,7 @@ class TradeIn extends Model implements Drillable
             'data_wiped' => 'boolean',
             'neir_checked_at' => 'datetime',
             'price' => 'decimal:4',
+            'condition_checks' => 'array',
         ];
     }
 
