@@ -156,6 +156,14 @@ final class TheBurntRiceAndTheDaysTakingsAreWrittenTest extends TestCase
                 return $p;
             }
         }
-        $this->markTestSkipped('ডেমোর মূল ভাণ্ডারে মজুদওয়ালা পণ্য নেই।');
+        // ⓘ ডেমোতে না থাকলে নিজেই মাল আর দর বসায় — এড়িয়ে যাওয়া নয় (fc20)
+        $p = Product::query()->orderBy('id')->firstOrFail();
+        $qty = bcadd($atLeast, '5', 4);
+        $stock->move(product: $p, warehouse: $this->store, sourceType: 'test.opening', sourceId: $p->id, floor: $qty);
+        app(\App\Modules\Inventory\Services\CostLayerService::class)->receive(
+            product: $p, qty: $qty, unitCost: '60.00', sourceType: 'test.opening', sourceId: $p->id,
+        );
+
+        return $p;
     }
 }

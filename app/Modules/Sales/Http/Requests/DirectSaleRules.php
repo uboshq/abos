@@ -157,7 +157,7 @@ final class DirectSaleRules
              * না গেলে নয়।
              */
             'expense_narration' => ['nullable', 'string', 'max:191',
-                Rule::requiredIf(fn (): bool => (float) ($input['expense_amount'] ?? 0) > 0)],
+                Rule::requiredIf(fn (): bool => bccomp(\App\Core\Support\PlainNumber::from($input['expense_amount'] ?? 0) ?? '0', '0', 6) === 1)],
 
             /*
              * পরিবহন — গাড়ি ও চালক আগে থেকেই ছিল, ভাড়াটা ছিল না।
@@ -243,10 +243,11 @@ final class DirectSaleRules
              * পারে, তাই আসল পাহারা এখানেই।
              */
             'rounding_amount' => ['nullable', 'numeric', PlainNumber::RULE, function (string $attr, mixed $value, callable $fail) {
-                $max = (float) app(SettingsService::class)->get('sales.rounding_max', 0);
+                $max = \App\Core\Support\PlainNumber::from(app(SettingsService::class)->get('sales.rounding_max', 0)) ?? '0';
+                $asked = ltrim(\App\Core\Support\PlainNumber::from($value) ?? '0', '-');
 
-                if ($max > 0 && abs((float) $value) > $max) {
-                    $fail(__('sales::validation.rounding_over_limit', ['max' => $max]));
+                if (bccomp($max, '0', 4) === 1 && bccomp($asked, $max, 4) === 1) {
+                    $fail(__('sales::validation.rounding_over_limit', ['max' => \App\Core\Support\Money::quantity($max)]));
                 }
             }],
             'deposit' => ['nullable', 'numeric', PlainNumber::RULE, 'min:0'],

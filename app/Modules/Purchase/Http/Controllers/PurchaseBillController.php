@@ -387,7 +387,7 @@ class PurchaseBillController extends Controller implements HasMiddleware
              * হিসেবে পড়া হত।
              */
             'pricing' => $products
-                ->filter(fn (Product $p) => (float) ($p->purchase_price ?? 0) > 0)
+                ->filter(fn (Product $p) => bccomp(\App\Core\Support\PlainNumber::from($p->purchase_price ?? 0) ?? '0', '0', 6) === 1)
                 ->mapWithKeys(fn (Product $p) => [$p->id => [
                     'rate' => (string) $p->purchase_price,
                     'sale' => (string) ($p->sale_price ?? ''),

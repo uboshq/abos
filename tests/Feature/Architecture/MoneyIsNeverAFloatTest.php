@@ -284,23 +284,15 @@ class MoneyIsNeverAFloatTest extends TestCase
         // ⭐ সব মডিউলের ড্যাশবোর্ডের গ্রাফ (মালিকের নমুনা RoPEayT7, ২০ নভেম্বর ২০২৬) — SVG-র দণ্ড, বৃত্তচাপ আর বিন্দুর মাপ; টাকা আসে
         //   স্ট্রিং বা পূর্ণসংখ্যা হয়ে, এখানে কেবল আঁকার জন্য float — জমা, খাতা বা মেলানোয় যায় না
         'app/Core/Dashboard/Viz/Svg.php' => self::BOARD_FIGURES,
-        'app/Modules/Sales/Assistant/ProductNeedTool.php' => 'কোপাইলটের উত্তরে পরিমাণ দেখানো — পূর্ণ সংখ্যায় কমা বসানো (number_format), হিসাব ForecastEngine-এ',
         'app/Core/Engines/Forecast/ForecastEngine.php' => 'পূর্বাভাস — দিনের গড় হার, সপ্তাহের দিনের গুণক, মজুদ কত দিন চলবে; আনুমানিক সংখ্যা, কোথাও জমা হয় না, খাতায় ওঠে না (কোপাইলট, ১১ নভেম্বর ২০২৬)',
         // ⓘ ৬ অক্টোবর ২০২৬ (ec, পাহারার মিথ্যা লাল): চারটাই টাকা জমা বা গোনা নয় — পড়ে মিলিয়ে দেখা
         'app/Core/Services/LoginPlace.php' => 'লগইনের জায়গা — অক্ষাংশ/দ্রাঘিমাংশ আর নির্ভুলতার মিটার, টাকা নয়',
-        'app/Modules/Sales/Http/Requests/DirectSaleRules.php' => 'তুলনা — খরচ শূন্যের বেশি কি না, গোল করার সীমা পেরোল কি না; টাকা জমা হয় সেবায়, bcmath-এ',
         'app/Modules/Sales/Services/DirectSaleOptions.php' => 'কাউন্টারের পর্দার জাভাস্ক্রিপ্টে পাঠানো ভ্যাটের হার আর কেনা দর — দেখানোর সংখ্যা; বিলের সব হিসাব সেবায়, bcmath-এ',
         'app/Core/Engines/Print/PaperLook.php' => 'কাগজের মাপ (মিমি, pt) — A5-এ ×০.৭২/×০.৮৫, টাকা নয় (৩০ সেপ্টেম্বর ২০২৬)',
-        'app/Models/Attachment.php' => 'ফাইলের আকার, টাকা নয়',
         'app/Modules/Sales/Resources/views/print/partials/invoice-thermal.blade.php' => 'থার্মালের অক্ষরের মাপ (pt), টাকা নয় (৩০ সেপ্টেম্বর ২০২৬)',
         'app/Modules/Purchase/Http/Controllers/DirectPurchaseController.php' => 'তুলনা — শূন্যের বেশি কি না',
-        'app/Modules/Purchase/Http/Controllers/PurchaseBillController.php' => 'তুলনা — দর শূন্যের বেশি কি না (২১ সেপ্টেম্বর ২০২৬)',
-        'app/Modules/Purchase/Http/Requests/PaymentRequest.php' => 'তুলনা — খালি সারি ছাঁকা',
-        'app/Modules/Purchase/Http/Requests/PurchaseReturnRequest.php' => 'তুলনা — খালি সারি ছাঁকা',
         'app/Modules/Purchase/Services/DirectPurchaseService.php' => 'তুলনা, আর ব্রাউজারে পাঠানো মান',
         'app/Modules/Sales/Http/Controllers/DirectSaleController.php' => 'ব্রাউজারে পাঠানো মান — POS পর্দার JS',
-        'app/Modules/Sales/Http/Requests/CollectionRequest.php' => 'তুলনা — খালি সারি ছাঁকা',
-        'app/Modules/Sales/Http/Requests/SalesReturnRequest.php' => 'তুলনা — খালি সারি ছাঁকা',
 
         /*
          * ── ছবি আঁকার সংখ্যা, খাতার নয় (৪ সেপ্টেম্বর ২০২৬) ───────────
@@ -324,7 +316,6 @@ class MoneyIsNeverAFloatTest extends TestCase
         'app/Core/Engines/Dashboard/Breakdown.php' => 'ভাগের মোট — বারের প্রস্থের হর, শূন্য হলে ১',
         'app/Core/Engines/Dashboard/Series.php' => 'গ্রাফের সর্বোচ্চ — মাপনির হর, শূন্য হলে ১',
         'app/Core/Engines/Dashboard/Stat.php' => 'শতাংশ বদল — দেখানোর সংখ্যা, আর গতকাল ০ হলে null',
-        'app/Core/Engines/Dashboard/DashboardEngine.php' => 'তুলনা — লেখাটায় সব সংখ্যা শূন্য কি না',
         'app/Modules/Inventory/Resources/views/stock/overview.blade.php' => 'বারের উচ্চতা ও শতাংশ — CSS-এর জন্য',
         // ⭐ লিকুইড গ্লাসের নিয়ন্ত্রণ (মালিক, ২ ডিসেম্বর ২০২৬) — স্বচ্ছতা ০–০.৪, চকচকে ০–১.৫: পর্দার CSS মান, টাকা নয়; কোথাও খাতা বা মেলানোয় যায় না
         'app/Core/Support/GlassPrefs.php' => 'কাচের স্বচ্ছতা আর চকচকের মাপ (০–১.৫) — CSS-এর মান, টাকা নয়',
