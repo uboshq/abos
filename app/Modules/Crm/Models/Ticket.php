@@ -7,18 +7,22 @@ namespace App\Modules\Crm\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserBranch;
 use App\Core\Concerns\ScopedToUserDealers;
 use App\Core\Contracts\Drillable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * অভিযোগ বা সেবার অনুরোধ ([[TicketDesk]])। status: open, in_progress, resolved, closed। ⛔ শাখার গ্রাহক।
+ *
+ * ⛔ শাখার দেয়াল (১৭ ডিসেম্বর ২০২৬, abos-64-এর টেস্ট): নম্বর জানলেও অন্য শাখার কর্মী অভিযোগ খুলতে, উত্তর দিতে বা বদলাতে পারেন না — ৪০৪।
  */
 class Ticket extends Model implements Drillable
 {
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    use ScopedToUserBranch;
     use ScopedToUserDealers;
 
     protected $table = 'crm_tickets';

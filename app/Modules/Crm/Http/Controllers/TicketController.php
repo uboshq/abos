@@ -31,8 +31,10 @@ use LogicException;
  * এখানে কেবল ফর্ম পড়া আর ভুলকে ফর্মের ভুল করে ফেরানো।
  *
  * ── চাবি দুইটা ──────────────────────────────────────────────────────────
- *   crm.ticket.view    তালিকা, নতুন অভিযোগ, উত্তর, অবস্থা বদল
- *   crm.ticket.manage  কারো হাতে দেওয়া বা হাত থেকে সরানো
+ *   crm.ticket.view    তালিকা, পাতা দেখা, নতুন অভিযোগ লেখা
+ *   crm.ticket.manage  উত্তর, অবস্থা-অগ্রাধিকার-সন্তুষ্টি বদল, কারো হাতে দেওয়া (CO, ১৭ ডিসেম্বর ২০২৬)
+ *
+ * ⛔ শাখার দেয়াল মডেলে ([[Ticket]]-এর ScopedToUserBranch) — অন্য শাখার অভিযোগ চার পথেই ৪০৪।
  *
  * ⛔ শাখার গ্রাহক (মালিক, ১২ ডিসেম্বর): গ্রাহক বাছলে শাখা গ্রাহকের; অন্য শাখার গ্রাহক সার্ভিস ফেরায়।
  * ⓘ টিকিট খোঁজা কোয়েরিতে — মডেলের কোম্পানি আর ডিলারের দেয়াল ([[Ticket]]) রুট-বাঁধন ছাড়াই খাটে।
@@ -49,7 +51,7 @@ class TicketController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:crm.ticket.view'),
-            new Middleware('can:crm.ticket.manage', only: ['assign']),
+            new Middleware('can:crm.ticket.manage', only: ['reply', 'change', 'assign']),
         ];
     }
 

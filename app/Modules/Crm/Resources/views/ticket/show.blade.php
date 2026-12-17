@@ -55,7 +55,7 @@
                     @endforelse
                 </ol>
 
-                @if ($open)
+                @if ($open && $canManage)
                     <form method="POST" action="{{ route('crm.ticket.reply', $ticket->id) }}" class="mt-4 space-y-2">
                         @csrf
                         <label class="block">
@@ -110,7 +110,7 @@
                 </dl>
             </section>
 
-            @if ($open)
+            @if ($open && $canManage)
                 <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                     <form method="POST" action="{{ route('crm.ticket.change', $ticket->id) }}" class="space-y-3">
                         @csrf
@@ -124,7 +124,6 @@
                     </form>
                 </section>
 
-                @if ($canManage)
                     <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                         <form method="POST" action="{{ route('crm.ticket.assign', $ticket->id) }}" class="space-y-3">
                             @csrf
@@ -133,7 +132,6 @@
                             <x-ui.button type="submit" tone="secondary">{{ __('crm::desk.assign') }}</x-ui.button>
                         </form>
                     </section>
-                @endif
             @endif
         </div>
     </div>
