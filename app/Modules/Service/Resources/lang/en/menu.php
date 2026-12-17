@@ -20,6 +20,7 @@ return [
     'technicians' => 'Technicians',
     'price_list' => 'Service price list',
     'contracts' => 'Service contracts (AMC)',
+    'field_board' => 'Field calendar',
     'field_service' => 'Field service',
     'reports' => 'Reports',
     'settings' => 'Settings',

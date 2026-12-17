@@ -462,4 +462,13 @@ return [
     'deposit_kept_amount_hint' => 'নষ্ট হলে কতটা রাখবেন; খালি = পুরোটা, বাকিটা ফেরত',
     'preapproved_limit' => 'ফোন না করে সারানোর সীমা',
     'preapproved_hint' => 'গ্রাহক রাজি: খরচ এর মধ্যে হলে না জিজ্ঞেস করেই সারানো হবে।',
+    // ⭐ ফাঁক ৬৩ — মাঠের ক্যালেন্ডার
+    'board_view' => 'দেখার ধরন',
+    'board_day' => 'দিন',
+    'board_week' => 'সপ্তাহ',
+    'board_before' => 'আগে',
+    'board_after' => 'পরে',
+    'board_count' => ':countটা ভিজিট',
+    'board_no_technicians' => 'এখানে দেখানোর মতো কোনো টেকনিশিয়ান নেই।',
+    'board_leave' => 'ছুটি',
 ];

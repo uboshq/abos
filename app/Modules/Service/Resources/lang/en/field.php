@@ -462,4 +462,13 @@ return [
     'deposit_kept_amount_hint' => 'How much to keep if damaged; blank = all, the rest is refunded',
     'preapproved_limit' => 'Repair without calling up to',
     'preapproved_hint' => 'The customer agrees: if the repair costs no more than this, go ahead without asking.',
+    // ⭐ ফাঁক ৬৩ — মাঠের ক্যালেন্ডার
+    'board_view' => 'Show by',
+    'board_day' => 'Day',
+    'board_week' => 'Week',
+    'board_before' => 'Earlier',
+    'board_after' => 'Later',
+    'board_count' => ':count visits',
+    'board_no_technicians' => 'No technician to show here.',
+    'board_leave' => 'On leave',
 ];
