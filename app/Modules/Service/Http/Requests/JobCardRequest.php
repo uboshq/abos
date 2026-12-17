@@ -63,7 +63,7 @@ class JobCardRequest extends FormRequest
             'passcode_kind' => ['nullable', Rule::in(JobCard::PASSCODE_KINDS)],
             'passcode' => ['nullable', 'string', 'max:60'],
             'estimate_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
-            'preapproved_limit' => ['nullable', 'numeric', 'min:0', 'max:9999999'], // ⭐ ফাঁক ৬৬
+            'preapproved_limit' => ['nullable', 'numeric', 'min:0', 'max:9999999'], // ⭐ ফাঁক ৬৬ — জমার সই ছাড়া নয় (নিচে)
             'promised_on' => ['nullable', 'date', 'after_or_equal:today'],
             'terms_accepted' => ['accepted'],
             // ⭐ ফাঁক ৪৩ — ডেটার কথা (সেটিং `service.data_consent` চালু থাকলে বাধ্যতামূলক)
@@ -71,6 +71,7 @@ class JobCardRequest extends FormRequest
             // ⭐ S6 ধাপ ৪ — CRM-এর টিকিট থেকে এলে কোথা থেকে, কোন নম্বর
             // ⭐ ফাঁক ২০ — জমার সই (সেটিং `service.intake_signature` চালু হলে বাধ্যতামূলক)
             'intake_signature' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.intake_signature', false) ? 'required' : 'nullable',
+                'required_with:preapproved_limit', // ⭐ ফাঁক ৬৬ — সীমা দিলে সই লাগবেই (abos-64)
                 'string', 'max:'.\App\Modules\Service\Services\FieldService::SIGNATURE_MAX,
                 function (string $attribute, mixed $value, Closure $fail): void {
                     if (is_string($value) && $value !== '' && ! \App\Modules\Service\Services\FieldService::isSignature($value)) {

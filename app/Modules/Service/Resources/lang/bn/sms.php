@@ -26,4 +26,5 @@ return [
     'uncollected_fee' => ':company: জব :no — আপনার :device :days দিন ধরে প্রস্তুত পড়ে আছে। এখন পর্যন্ত রাখার খরচ ৳ :amount। দয়া করে নিয়ে যান। :link',
     'quote_preapproved' => ':company: জব :no — :device মেরামতে খরচ ৳:total, আপনার দেওয়া ৳:limit সীমার মধ্যে, তাই কাজ শুরু হলো। অবস্থা: :link',
     'quote_options' => ':company: জব :no — :device মেরামতের :count রকম উপায়, ৳:total থেকে শুরু। একটা বাছুন: :link',
+    'preapproved_told' => 'আপনি ৳:limit পর্যন্ত ফোন না করে সারাতে রাজি হয়েছেন — বদলাতে চাইলে আমাদের জানান।',
 ];

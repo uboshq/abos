@@ -461,7 +461,7 @@ return [
     'deposit_kept' => 'Kept from deposit',
     'deposit_kept_amount_hint' => 'How much to keep if damaged; blank = all, the rest is refunded',
     'preapproved_limit' => 'Repair without calling up to',
-    'preapproved_hint' => 'The customer agrees: if the repair costs no more than this, go ahead without asking.',
+    'preapproved_hint' => 'The customer agrees: if the repair costs no more than this, go ahead without asking. Needs the customer signature at drop-off.',
     'option' => 'Option',
     'option_always' => 'Always',
     'option_n' => 'Option :n',

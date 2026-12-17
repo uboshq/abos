@@ -121,8 +121,21 @@ final class JobCardService
         }
 
         $this->tellTheCustomer($job);
+        $this->autoAssign($job);
 
         return $job;
+    }
+
+    /** ⭐ ফাঁক ৬৪ — সেটিং চালু থাকলে জমার সাথে সাথে উপযুক্তজনকে কাজ ([[Technician::best()]]); কেউ না থাকলে ডেস্কের হাতে থাকে */
+    private function autoAssign(JobCard $job): void
+    {
+        if (! (bool) $this->settings->get('service.auto_assign', false) || $job->technician_id !== null) {
+            return;
+        }
+        $best = \App\Modules\Service\Models\Technician::best($job, max(0, (int) $this->settings->get('service.auto_assign_max', 0)));
+        if ($best !== null) {
+            app(JobWorkflow::class)->assign($job, $best, auto: true);
+        }
     }
 
     /**
@@ -145,7 +158,17 @@ final class JobCardService
             'device' => $job->deviceName(),
             'date' => $job->promised_on?->format('d/m/Y') ?? '—',
             'link' => $job->trackUrl(),
-        ], $job->smsLocale()), SmsOutbox::PARTY); // ⭐ ফাঁক ৫৯
+        ], $job->smsLocale()).$this->limitTold($job), SmsOutbox::PARTY); // ⭐ ফাঁক ৫৯
+    }
+
+    /** ⭐ ফাঁক ৬৬ — জমার SMS-এই আগাম সম্মতির সীমা, যাতে গ্রাহক তখনই আপত্তি করতে পারেন (abos-64) */
+    private function limitTold(JobCard $job): string
+    {
+        if ($job->preapproved_limit === null || ! filled($job->intake_signature)) {
+            return '';
+        }
+
+        return ' '.app(SmsTemplates::class)->render('preapproved_told', ['limit' => \App\Core\Support\Money::format((string) $job->preapproved_limit)], $job->smsLocale());
     }
 
     /** ⭐ ফাঁক ১৫ — দলে জমার একটাই SMS: কয়টা যন্ত্র, প্রথম আর শেষ জব নম্বর */

@@ -59,4 +59,6 @@ return [
     'storage_fee_cap' => 'Storage charge cap (0 = no cap)',
     'storage_code' => 'Storage charge service product code',
     'self_intake' => 'Customers fill the drop-off form from the shop QR',
+    'auto_assign' => 'Assign a technician on drop-off (by skill and workload)',
+    'auto_assign_max' => 'Skip technicians holding this many open jobs (0 = no limit)',
 ];

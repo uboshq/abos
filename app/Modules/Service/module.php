@@ -220,6 +220,9 @@ return [
         ['key' => 'service.storage_free_days', 'label' => 'service::settings.storage_free_days', 'type' => 'integer', 'default' => 30, 'group' => 'service'],
         ['key' => 'service.storage_fee_cap', 'label' => 'service::settings.storage_fee_cap', 'type' => 'number', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.storage_code', 'label' => 'service::settings.storage_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        // ⭐ ফাঁক ৬৪ — জমার সাথে সাথে দক্ষতা আর হাতের কাজ দেখে টেকনিশিয়ান বসানো ([[Technician::best()]]); ০ = হাতের কাজের সীমা নেই
+        ['key' => 'service.auto_assign', 'label' => 'service::settings.auto_assign', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
+        ['key' => 'service.auto_assign_max', 'label' => 'service::settings.auto_assign_max', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.fee_waived_on_repair', 'label' => 'service::settings.fee_waived_on_repair', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         /*
          * ⭐ SLA — প্রতি ধাপে সময়ের লক্ষ্য, ঘণ্টায় (পরিকল্পনার অংশ ৪); ব্র্যান্ডে পাঠানো ৩৩৬ (১৪ দিন)। ⓘ ডিফল্ট মোবাইল রিপেয়ারের সাধারণ মান (RepairDesk/

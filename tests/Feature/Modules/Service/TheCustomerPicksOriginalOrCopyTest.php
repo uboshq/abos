@@ -91,6 +91,7 @@ final class TheCustomerPicksOriginalOrCopyTest extends TestCase
     {
         return JobCard::query()->create([
             'branch_id' => CompanyContext::branchId(), 'document_no' => 'JOB-O-'.uniqid(), 'received_at' => now(), 'preapproved_limit' => $limit,
+            'intake_signature' => 'data:image/png;base64,iVBORw0KGgo=', 'intake_signer' => 'Test',
             'intake_kind' => JobCard::OWN_PAID, 'status' => JobCard::DIAGNOSING, 'customer_name' => 'Test', 'customer_phone' => '01711222997',
             'device_type' => 'phone', 'brand' => 'Test', 'model' => 'T1', 'problem' => 'screen', 'diagnosis_fee' => '0', 'stage_since' => now(),
         ])->fresh();

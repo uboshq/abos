@@ -131,7 +131,7 @@ final class JobWorkflow
     }
 
     /** ⓘ টেকনিশিয়ান দেওয়া — জমা ধাপে থাকলে কাজটা রোগনির্ণয়ে যায় (কারও হাতে গেলেই কাজ শুরু) */
-    public function assign(JobCard $job, Technician $technician): JobCard
+    public function assign(JobCard $job, Technician $technician, bool $auto = false): JobCard
     {
         if (! $technician->is_active) {
             throw ValidationException::withMessages(['technician_id' => __('service::validation.technician_inactive')]);
@@ -141,7 +141,7 @@ final class JobWorkflow
             throw ValidationException::withMessages(['technician_id' => __('service::validation.technician_on_leave', ['date' => $technician->off_until?->format('d/m/Y')])]);
         }
 
-        return DB::transaction(function () use ($job, $technician): JobCard {
+        return DB::transaction(function () use ($job, $technician, $auto): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
             if (! $locked->isOpen()) {
@@ -151,7 +151,7 @@ final class JobWorkflow
             $changed = (int) $locked->technician_id !== (int) $technician->id;
             $locked->technician_id = $technician->id;
             if ($locked->status === JobCard::RECEIVED) {
-                $this->record($locked, JobCard::DIAGNOSING, __('service::message.assigned', ['name' => $technician->name()]));
+                $this->record($locked, JobCard::DIAGNOSING, __($auto ? 'service::message.assigned_auto' : 'service::message.assigned', ['name' => $technician->name()]));
             }
             $locked->save();
             if ($changed) {
@@ -217,13 +217,21 @@ final class JobWorkflow
 
             $needsConsent = $locked->isChargeable()
                 && ($options !== [] || $locked->quote_version === 0 || $before === null || bccomp($total, (string) $before, 4) > 0 || ! $locked->consented());
+            // ⭐ ফাঁক ৬৬ — জমার সময় দেওয়া সীমার ভেতরে: ফোন না করেই "হ্যাঁ"। ⛔ কেবল জমার সই থাকলে (সই-ই সম্মতির প্রমাণ; abos-64);
+            //   বিকল্প থাকলে নয় (গ্রাহককেই বাছতে হয়); ওয়ারেন্টির কাজে সম্মতিই লাগে না
+            $limit = $locked->preapproved_limit === null ? null : (string) $locked->preapproved_limit;
+            $auto = $needsConsent && $options === [] && $limit !== null && filled($locked->intake_signature)
+                && bccomp($total, '0', 4) > 0 && bccomp($total, $limit, 4) <= 0;
             if ($needsConsent) {
                 $locked->quote_version = $locked->quote_version + 1;
                 $locked->consent_state = 'pending';
                 $locked->quote_sent_at = Carbon::now(); // ⭐ ফাঁক ২৯ — মেয়াদ এখান থেকে গোনা
                 $this->stopClock($locked);
                 if ($locked->status !== JobCard::AWAITING_CONSENT) {
-                    $this->record($locked, JobCard::AWAITING_CONSENT, __('service::message.quote_sent', ['total' => Money::format($total)]));
+                    // ⓘ সীমার ভেতরে হলে ইতিহাসে "পাঠানো হলো" নয় — সীমার কথা (abos-64)
+                    $this->record($locked, JobCard::AWAITING_CONSENT, $auto
+                        ? __('service::message.quote_within_limit', ['total' => Money::format($total), 'limit' => Money::format((string) $limit)])
+                        : __('service::message.quote_sent', ['total' => Money::format($total)]));
                 }
             }
             $locked->save();
@@ -233,9 +241,8 @@ final class JobWorkflow
                 $this->parts->reserve($locked);
             }
 
-            // ⭐ ফাঁক ৬৬ — জমার সময় দেওয়া সীমার ভেতরে: ফোন না করেই "হ্যাঁ" (জমার সই-ই সম্মতি; ইতিহাসে আর অডিটে লেখা)
-            $limit = $locked->preapproved_limit === null ? null : (string) $locked->preapproved_limit;
-            if ($needsConsent && $options === [] && $limit !== null && bccomp($total, '0', 4) > 0 && bccomp($total, $limit, 4) <= 0) {
+            // ⭐ ফাঁক ৬৬ — সীমার ভেতরে: নিজে থেকে "হ্যাঁ" (ইতিহাসে আর অডিটে লেখা)
+            if ($auto) {
                 $locked->auditAction('quote_preapproved', Money::format($total).' / '.Money::format($limit));
                 $this->text($locked, 'service::sms.quote_preapproved', ['total' => Money::format($total), 'limit' => Money::format($limit)]);
 
