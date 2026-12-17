@@ -200,6 +200,48 @@
         @endcan
     </section>
 
+    {{-- ⭐ ফাঁক ১১১ — বাইরের মেরামতকারীর কাছে পাঠানো; খরচ কাজের লাভে --}}
+    @php($sublets = $job->sublets()->latest('sent_at')->get())
+    @php($subletOut = $sublets->first(fn ($s) => ! $s->isBack()))
+    @if ($sublets->isNotEmpty() || ($job->isOpen() && auth()->user()?->can('assign', $job)))
+        <section data-boxed data-job-sublets class="{{ $box }}">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.sublets') }}</h2>
+            @foreach ($sublets as $s)
+                <div class="mt-1 flex flex-wrap items-center gap-2 text-sm" data-sublet="{{ $s->isBack() ? 'back' : 'out' }}">
+                    <span class="font-medium">{{ $s->vendor_name }}</span>
+                    @if ($s->vendor_phone) <span>· {{ $s->vendor_phone }}</span> @endif
+                    <span>· {{ $s->work }}</span>
+                    <span class="tabular-nums">· ৳{{ \App\Core\Support\Money::format((string) $s->cost) }}</span>
+                    @if ($s->isBack())
+                        <x-ui.badge tone="success">{{ __('service::field.sublet_returned', ['date' => $s->returned_at->format('d/m/Y')]) }}</x-ui.badge>
+                    @else
+                        <x-ui.badge :tone="$s->isLate() ? 'danger' : 'warning'">{{ __('service::field.sublet_out', ['date' => $s->sent_at->format('d/m/Y')]) }}@if ($s->isLate()) · {{ __('service::field.sublet_late') }}@endif</x-ui.badge>
+                        @can('assign', $job)
+                            <form method="POST" action="{{ route('service.job.sublet.back', ['job' => $job->id, 'sublet' => $s->id]) }}" class="flex items-end gap-2">
+                                @csrf
+                                <div class="w-32"><x-ui.field name="cost" type="number" step="0.01" min="0" :label="__('service::field.sublet_cost')" :value="(string) $s->cost" required /></div>
+                                <x-ui.button type="submit" tone="secondary">{{ __('service::field.sublet_back') }}</x-ui.button>
+                            </form>
+                        @endcan
+                    @endif
+                </div>
+            @endforeach
+            @if ($subletOut === null && $job->isOpen())
+                @can('assign', $job)
+                    <form method="POST" action="{{ route('service.job.sublet', ['job' => $job->id]) }}" class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        @csrf
+                        <x-ui.field name="vendor_name" :label="__('service::field.sublet_vendor')" :value="old('vendor_name')" required />
+                        <x-ui.field name="vendor_phone" type="tel" :label="__('service::field.sublet_phone')" :value="old('vendor_phone')" />
+                        <x-ui.field name="work" :label="__('service::field.sublet_work')" :value="old('work')" required />
+                        <x-ui.field name="cost" type="number" step="0.01" min="0" :label="__('service::field.sublet_cost_est')" :value="old('cost')" />
+                        <x-ui.field name="expected_on" type="date" :label="__('service::field.sublet_expected')" :value="old('expected_on')" />
+                        <div class="flex items-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.sublet_send') }}</x-ui.button></div>
+                    </form>
+                @endcan
+            @endif
+        </section>
+    @endif
+
     {{-- খ · সম্মতি আর ইতিহাস --}}
     <section data-boxed class="{{ $box }}">
         <h2 class="mb-2 font-semibold">{{ __('service::field.consent') }}</h2>

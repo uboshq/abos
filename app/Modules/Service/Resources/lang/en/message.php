@@ -132,4 +132,6 @@ return [
     'package_waits' => 'Package :no waits for the discount signature — take the money once it is signed.',
     'package_used' => 'The line is paid by the package.',
     'package_unused' => 'The package use is undone.',
+    'sublet_sent' => 'Device sent to the outside repairer.',
+    'sublet_back' => 'Device back; cost recorded.',
 ];

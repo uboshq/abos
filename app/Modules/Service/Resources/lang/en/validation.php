@@ -154,4 +154,6 @@ return [
     'package_one_at_a_time' => 'One use covers one — the line must be for one.',
     'package_line_taken' => 'That line is already paid by a package.',
     'package_use_fixed' => 'The job is billed — this use can no longer be undone.',
+    'sublet_not_allowed' => 'Cannot send out — the job is closed or the device is already out.',
+    'sublet_already_back' => 'The device is already back.',
 ];

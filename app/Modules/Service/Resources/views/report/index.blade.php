@@ -341,7 +341,7 @@
                             @if ($part !== 'jobs')
                                 <th class="{{ $td }} text-end">{{ __('service::field.rep_jobs') }}</th>
                             @endif
-                            @foreach (['revenue', 'parts', 'labour', 'incentive', 'profit'] as $k)
+                            @foreach (['revenue', 'parts', 'labour', 'incentive', 'sublet', 'profit'] as $k)
                                 <th class="{{ $td }} text-end">{{ __('service::field.profit_'.$k) }}</th>
                             @endforeach
                             @if ($part !== 'jobs')
@@ -358,7 +358,7 @@
                                 <td class="{{ $td }}">{{ $r['name'] }}</td>
                                 <td class="{{ $td }} text-end">{{ $r['jobs'] }}</td>
                             @endif
-                            @foreach (['revenue', 'parts', 'labour', 'incentive', 'profit'] as $k)
+                            @foreach (['revenue', 'parts', 'labour', 'incentive', 'sublet', 'profit'] as $k)
                                 <td class="{{ $td }} text-end {{ $k === 'profit' && bccomp($r[$k], '0', 4) < 0 ? 'text-(--color-danger)' : '' }}">{{ Money::format($r[$k]) }}</td>
                             @endforeach
                             @if ($part !== 'jobs')
@@ -366,7 +366,7 @@
                             @endif
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                        <tr><td colspan="9" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
                     @endforelse
                     </tbody>
                 </table>

@@ -153,7 +153,7 @@ final class ServiceReports
     /**
      * ⭐ ফাঁক ১০৪ — কাজের লাভ: আয় = নিশ্চিত বিল (কর বাদে) − সেই বিলের নিশ্চিত বিক্রয় ফেরত (কর বাদে);
      *   খরচ = বিলের মালের খরচ − ফেরতের মালের খরচ + ওয়ারেন্টি/চুক্তিতে মজুদ থেকে যাওয়া যন্ত্রাংশ (`parts_issue_cost`)
-     *   + ঘড়ির সময় × ঘণ্টার মজুরি (সেটিং `service.labour_cost_per_hour`) + টেকনিশিয়ানের প্রণোদনা।
+     *   + ঘড়ির সময় × ঘণ্টার মজুরি (সেটিং `service.labour_cost_per_hour`) + টেকনিশিয়ানের প্রণোদনা + বাইরের মেরামতকারীর খরচ (ফাঁক ১১১)।
      *   ⓘ সময়কালে হাতে দেওয়া সব কাজ — বিল না থাকলে (ওয়ারেন্টি, চুক্তি, ফেরত-মেরামত) আয় শূন্য, খরচ থাকে (abos-64:
      *   লোকসান সেখানেই বেশি)। হেডারের শাখা মানে।
      *   ⓘ কাজ ধরে (কম লাভ আগে, ৫০টা), টেকনিশিয়ান আর যন্ত্রের ধরন ধরে, আর মোট।
@@ -165,7 +165,7 @@ final class ServiceReports
         $settings = app(SettingsService::class);
         $rate = bcadd((string) max(0, (float) $settings->get('service.labour_cost_per_hour', 0)), '0', 4);
         $pct = (string) max(0, (float) $settings->get('service.incentive_percent', 0));
-        $jobs = $this->jobs()->with(['invoice', 'lines', 'technician.user'])->where('status', JobCard::DELIVERED)
+        $jobs = $this->jobs()->with(['invoice', 'lines', 'technician.user'])->withSum('sublets', 'cost')->where('status', JobCard::DELIVERED)
             ->whereBetween('delivered_at', [$from, $to])->get();
         $billIds = $jobs->filter(fn (JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true))->pluck('sales_invoice_id');
         $returns = $billIds->isEmpty() ? collect() : \App\Modules\Sales\Models\SalesReturn::query()->whereIn('sales_invoice_id', $billIds)
@@ -184,15 +184,16 @@ final class ServiceReports
                 }
                 $labour = bcdiv(bcmul((string) (int) $j->work_minutes, $rate, 6), '60', 4);
                 $incentive = bcadd($this->incentive($j, $pct), '0', 4);
-                $profit = bcsub(bcsub(bcsub($revenue, $parts, 4), $labour, 4), $incentive, 4);
+                $sublet = bcadd((string) ($j->sublets_sum_cost ?? '0'), '0', 4); // ⭐ ফাঁক ১১১ — বাইরের মেরামতকারীর খরচ
+                $profit = bcsub(bcsub(bcsub(bcsub($revenue, $parts, 4), $labour, 4), $incentive, 4), $sublet, 4);
 
                 return ['id' => (int) $j->id, 'no' => (string) $j->document_no, 'device' => $j->deviceName(), 'type' => (string) $j->device_type,
                     'technician' => $j->technician?->name() ?? '—', 'revenue' => $revenue, 'parts' => $parts, 'labour' => $labour,
-                    'incentive' => $incentive, 'profit' => $profit];
+                    'incentive' => $incentive, 'sublet' => $sublet, 'profit' => $profit];
             })->values();
         $sum = function (string $name, Collection $g): array {
             $t = ['name' => $name, 'jobs' => $g->count()];
-            foreach (['revenue', 'parts', 'labour', 'incentive', 'profit'] as $k) {
+            foreach (['revenue', 'parts', 'labour', 'incentive', 'sublet', 'profit'] as $k) {
                 $t[$k] = (string) $g->reduce(fn (string $s, array $r) => bcadd($s, $r[$k], 4), '0');
             }
             $t['margin'] = bccomp($t['revenue'], '0', 4) > 0 ? round((float) bcdiv(bcmul($t['profit'], '100', 6), $t['revenue'], 4), 1) : null;

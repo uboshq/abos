@@ -27,7 +27,7 @@ class JobActionController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:assign,job', only: ['helper']), // ⭐ ফাঁক ১০৭
+            new Middleware('can:assign,job', only: ['helper', 'sublet', 'subletBack']), // ⭐ ফাঁক ১০৭, ১১১
             new Middleware('can:view,job', only: ['helperClock']),
             new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder']),
             new Middleware('can:view,job', only: ['note']), // ⭐ ফাঁক ৮৭ — দেখতে পারলেই নোট লেখা যায়
@@ -283,6 +283,31 @@ class JobActionController extends Controller implements HasMiddleware
         $this->workflow->helperClock($job, $helper, $data['run'] === 'start');
 
         return $this->back($request, $job, __('service::message.clock_'.$data['run']));
+    }
+
+    /** ⭐ ফাঁক ১১১ — যন্ত্র বাইরের মেরামতকারীর কাছে ([[JobSublets::send()]]) */
+    public function sublet(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'vendor_name' => ['required', 'string', 'max:150'],
+            'vendor_phone' => ['nullable', 'string', 'max:30'],
+            'work' => ['required', 'string', 'max:255'],
+            'cost' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'expected_on' => ['nullable', 'date', 'after_or_equal:today'],
+        ]);
+        app(\App\Modules\Service\Services\JobSublets::class)->send($job, $data);
+
+        return $this->back($request, $job, __('service::message.sublet_sent'));
+    }
+
+    /** ⭐ ফাঁক ১১১ — বাইরে থেকে ফেরত, আসল খরচসহ ([[JobSublets::back()]]) */
+    public function subletBack(Request $request, JobCard $job, \App\Modules\Service\Models\JobSublet $sublet): RedirectResponse
+    {
+        abort_unless((int) $sublet->job_card_id === (int) $job->id, 404);
+        $data = $request->validate(['cost' => ['required', 'numeric', 'min:0', 'max:99999999']]);
+        app(\App\Modules\Service\Services\JobSublets::class)->back($job, $sublet, $data['cost']);
+
+        return $this->back($request, $job, __('service::message.sublet_back'));
     }
 
     /** ⭐ ফাঁক ৭৪ — ফেরত আসা কাজের কারণ (খোলা কাজে; অডিটে লেখা) */
