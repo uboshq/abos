@@ -67,6 +67,8 @@ $menu = [
         ['label' => 'service::menu.field_board', 'icon' => 'calendar', 'route' => 'service.field.board', 'permission' => 'service.job.view'],
         // ⭐ ১৮ ডিসেম্বর — অনলাইনে আসা মেরামতের অনুরোধ
         ['label' => 'service::menu.bookings', 'icon' => 'inbox', 'route' => 'service.booking.index', 'permission' => 'service.job.view'],
+        // ⭐ ফাঁক ৮৬ — যন্ত্র ছাড়া দ্রুত এস্টিমেট
+        ['label' => 'service::menu.estimates', 'icon' => 'receipt', 'route' => 'service.estimate.index', 'permission' => 'service.job.view'],
     ],
     'reports' => [
         // ⭐ S5 — রিপোর্ট (খোলা কাজ, TAT, টেকনিশিয়ান, আয়, দাবি, আবার ফেরত, মতামত)

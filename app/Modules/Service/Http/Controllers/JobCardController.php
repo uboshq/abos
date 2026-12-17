@@ -96,7 +96,7 @@ class JobCardController extends Controller implements HasMiddleware
      * ⭐ S6 ধাপ ৪ — অন্য মডিউল (CRM-এর টিকিট) থেকে খোলা: `?source=crm.ticket&source_ref=…&name=…&phone=…&problem=…`।
      * ⓘ কেবল ঘর ভরে দেয় — জমা নেওয়া আগের মতোই কাউন্টারের হাতে; অচেনা উৎস ফেলে দেওয়া।
      *
-     * @return array{source: ?string, source_ref: ?string, name: ?string, phone: ?string, problem: ?string}
+     * @return array{source: ?string, source_ref: ?string, name: ?string, phone: ?string, problem: ?string, device_type: ?string, brand: ?string, model: ?string, estimate: ?string}
      */
     private function from(Request $request): array
     {
@@ -104,7 +104,11 @@ class JobCardController extends Controller implements HasMiddleware
         $text = fn (string $key, int $max) => is_string($v = $request->query($key)) ? mb_substr(trim($v), 0, $max) : null;
 
         return ['source' => $source, 'source_ref' => $source === null ? null : $text('source_ref', 60),
-            'name' => $text('name', 200), 'phone' => $text('phone', 30), 'problem' => $text('problem', 2000)];
+            'name' => $text('name', 200), 'phone' => $text('phone', 30), 'problem' => $text('problem', 2000),
+            // ⭐ ফাঁক ৮৬ — এস্টিমেট থেকে: যন্ত্র আর আনুমানিক খরচও
+            'device_type' => in_array($request->query('device_type'), JobCard::DEVICE_TYPES, true) ? (string) $request->query('device_type') : null,
+            'brand' => $text('brand', 60), 'model' => $text('model', 120),
+            'estimate' => is_numeric($request->query('estimate')) ? (string) $request->query('estimate') : null];
     }
 
     public function store(JobCardRequest $request, JobCardService $service): RedirectResponse

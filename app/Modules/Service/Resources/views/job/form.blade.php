@@ -67,7 +67,7 @@
         @endif
     </form>
 
-    <form method="POST" action="{{ route('service.job.store') }}" class="mt-4 space-y-4" x-data="{ dtype: @js(old('device_type', 'phone')) }">
+    <form method="POST" action="{{ route('service.job.store') }}" class="mt-4 space-y-4" x-data="{ dtype: @js(old('device_type', $from['device_type'] ?? 'phone')) }">
         @csrf
 
         {{-- ২ · গ্রাহক --}}
@@ -85,9 +85,9 @@
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <x-ui.select name="device_type" :label="__('service::field.device_type')"
                              :options="collect(JobCard::DEVICE_TYPES)->mapWithKeys(fn ($t) => [$t => __('service::field.device_type_is.'.$t)])->all()"
-                             :selected="old('device_type', 'phone')" required x-model="dtype" />
-                <x-ui.field name="brand" :label="__('service::field.brand')" :value="old('brand', $v['brand'] ?? null)" />
-                <x-ui.field name="model" :label="__('service::field.model')" :value="old('model', $v['model'] ?? null)" />
+                             :selected="old('device_type', $from['device_type'] ?? 'phone')" required x-model="dtype" />
+                <x-ui.field name="brand" :label="__('service::field.brand')" :value="old('brand', $v['brand'] ?? $from['brand'] ?? null)" />
+                <x-ui.field name="model" :label="__('service::field.model')" :value="old('model', $v['model'] ?? $from['model'] ?? null)" />
                 <x-ui.field name="color" :label="__('service::field.color')" :value="old('color', $v['color'] ?? null)" />
                 <x-ui.field name="imei1" :label="__('service::field.imei1')" :value="old('imei1', $code15 ? $code : null)" />
                 <x-ui.field name="imei2" :label="__('service::field.imei2')" :value="old('imei2')" />
@@ -166,7 +166,7 @@
                              :selected="old('passcode_kind', 'pin')" />
                 <x-ui.field name="passcode" type="password" :label="__('service::field.passcode')" :hint="__('service::field.passcode_hint')" />
                 <x-ui.field name="estimate_amount" type="number" numeric :label="__('service::field.estimate_amount')"
-                            :value="old('estimate_amount')" :hint="__('service::field.estimate_hint')" />
+                            :value="old('estimate_amount', $from['estimate'] ?? null)" :hint="__('service::field.estimate_hint')" />
                 {{-- ⭐ ফাঁক ৬৬ — এত টাকার মধ্যে হলে ফোন না করেই সারানো --}}
                 <x-ui.field name="preapproved_limit" type="number" numeric :label="__('service::field.preapproved_limit')"
                             :value="old('preapproved_limit')" :hint="__('service::field.preapproved_hint')" />

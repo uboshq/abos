@@ -48,7 +48,10 @@ class JobCard extends Model implements Drillable
     /** ⭐ ফাঁক ১৫ — প্রতিষ্ঠানের অনেক যন্ত্র একসাথে ([[BatchIntakeController]]); `source_ref` = দলের কোড */
     public const FROM_BATCH = 'batch';
 
-    public const SOURCES = [self::FROM_CRM_TICKET, self::FROM_BOOKING];
+    /** ⭐ ফাঁক ৮৬ — যন্ত্র ছাড়া দেওয়া এস্টিমেট থেকে ([[Estimate]]); `source_ref` = এস্টিমেটের public_id */
+    public const FROM_ESTIMATE = 'service.estimate';
+
+    public const SOURCES = [self::FROM_CRM_TICKET, self::FROM_BOOKING, self::FROM_ESTIMATE];
 
     // ── জমার ধরন ─────────────────────────────────────────────────────
     public const OWN_REPAIR = 'own_repair';

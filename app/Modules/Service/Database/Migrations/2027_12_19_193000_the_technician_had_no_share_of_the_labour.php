@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * ⭐ সার্ভিসের ফাঁক ৮৪ — দামের তালিকার প্রতি কাজে টেকনিশিয়ানের নির্দিষ্ট কমিশন (RepairDesk commissions)।
- *   ⓘ খালি থাকলে সেটিংয়ের মজুরির % ([[ServiceReports::commissions()]])। কেবল হিসাব — টাকার ভাউচার নয়।
+ *   ⓘ খালি থাকলে আগের মতো প্রণোদনার % (ফাঁক ৩৩, [[ServiceReports::technicians()]])। কেবল হিসাব — টাকার ভাউচার নয়।
  */
 return new class extends Migration
 {
