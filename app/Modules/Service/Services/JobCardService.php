@@ -89,6 +89,7 @@ final class JobCardService
                 'pre_checks' => $data['pre_checks'] ?? [],
                 'condition_note' => $data['condition_note'] ?? null,
                 'data_backup' => $data['data_backup'] ?? null, // ⭐ ফাঁক ৪৩
+                'sms_locale' => $data['sms_locale'] ?? null, // ⭐ ফাঁক ৫৪
                 'problem' => $data['problem'],
                 'passcode' => ($data['passcode'] ?? '') === '' ? null : $data['passcode'],
                 'passcode_kind' => ($data['passcode'] ?? '') === '' ? null : ($data['passcode_kind'] ?? 'pin'),
@@ -139,7 +140,7 @@ final class JobCardService
             'device' => $job->deviceName(),
             'date' => $job->promised_on?->format('d/m/Y') ?? '—',
             'link' => $job->trackUrl(),
-        ]), SmsOutbox::PARTY);
+        ], $job->smsLocale()), SmsOutbox::PARTY);
     }
 
     /** ⭐ ফাঁক ১৫ — দলে জমার একটাই SMS: কয়টা যন্ত্র, প্রথম আর শেষ জব নম্বর */

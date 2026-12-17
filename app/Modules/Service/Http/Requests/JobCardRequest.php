@@ -80,6 +80,7 @@ class JobCardRequest extends FormRequest
             'source' => ['nullable', Rule::in(JobCard::SOURCES)],
             'source_ref' => ['nullable', 'required_with:source', 'string', 'max:60'],
             'duplicate_ok' => ['nullable', 'boolean'],
+            'sms_locale' => ['nullable', Rule::in(JobCard::SMS_LOCALES)], // ⭐ ফাঁক ৫৪
         ];
     }
 

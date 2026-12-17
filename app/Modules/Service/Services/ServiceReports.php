@@ -168,6 +168,21 @@ final class ServiceReports
     }
 
     /**
+     * ⭐ সার্ভিসের ফাঁক ৫২ — আটকে থাকা চলতি কাজ: কারণ, কবে থেকে, কত দিন — পুরনোটা আগে। হেডারের শাখা মানে।
+     *
+     * @return Collection<int, array{id: int, no: string, device: string, reason: string, stage: string, days: ?int}>
+     */
+    public function held(): Collection
+    {
+        return $this->jobs()->whereIn('status', JobCard::OPEN_STATES)->whereNotNull('hold_reason')
+            ->orderByRaw('hold_since is null')->orderBy('hold_since')->orderBy('id')->limit(200)->get()
+            ->map(fn (JobCard $j): array => [
+                'id' => (int) $j->id, 'no' => (string) $j->document_no, 'device' => $j->deviceName(), 'reason' => (string) $j->hold_reason,
+                'stage' => $j->status, 'days' => $j->hold_since === null ? null : (int) $j->hold_since->diffInDays(Carbon::now()),
+            ]);
+    }
+
+    /**
      * ⭐ সার্ভিসের ফাঁক ৫০ — কোটেশনের যন্ত্রাংশ বনাম সত্যিই লাগা ([[QuoteLine::billedQty()]]), হাতে দেওয়া কাজে, যন্ত্রাংশ ধরে।
      *   ⓘ কোন যন্ত্রাংশ বারবার বেশি ধরা হয় (রোগনির্ণয়ে ভুল, নাকি কোটেশন ফোলানো) — আর গ্রাহকের কত টাকা কম লাগল।
      *

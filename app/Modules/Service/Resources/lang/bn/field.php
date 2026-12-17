@@ -432,4 +432,8 @@ return [
     'quote_print_note' => 'যন্ত্র খুলে নতুন সমস্যা পেলে আগে জানিয়ে আবার সম্মতি নেওয়া হবে।',
     'quote_customer_agrees' => 'গ্রাহকের সম্মতি',
     'print_quote' => 'কোটেশন',
+    'rep_held' => 'আটকে থাকা কাজ (পুরনোটা আগে)',
+    'rep_days_held' => 'কত দিন আটকে',
+    'sms_locale' => 'গ্রাহকের SMS-এর ভাষা',
+    'sms_locale_default' => 'এই পর্দার ভাষাতেই',
 ];
