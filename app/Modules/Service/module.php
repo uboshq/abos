@@ -235,6 +235,8 @@ return [
         ['key' => 'service.incentive_percent', 'label' => 'service::settings.incentive_percent', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.quote_valid_days', 'label' => 'service::settings.quote_valid_days', 'type' => 'integer', 'default' => 7, 'group' => 'service'],
         ['key' => 'service.quote_signature', 'label' => 'service::settings.quote_signature', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        // ⭐ ফাঁক ১২৮ — আটকে থাকা / যন্ত্রাংশের অপেক্ষার কাজের ধরা মাল কত দিন পর তাকে ফেরে (০ = কখনো নয়)
+        ['key' => 'service.parts.reserve_days', 'label' => 'service::settings.parts_reserve_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.parts.reserve', 'label' => 'service::settings.parts_reserve', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         // ⭐ ফাঁক ৫৯ — গ্রাহক-SMS-এর কোম্পানির নিজের লেখা (আলাদা পাতায়, [[SmsTemplates]])
         ['key' => 'service.sms.templates', 'label' => 'service::field.sms_templates', 'type' => 'json', 'default' => null, 'group' => 'service'],

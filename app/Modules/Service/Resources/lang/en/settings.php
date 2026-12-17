@@ -100,4 +100,5 @@ return [
     'labour_rate_senior' => 'Senior technician labour rate, % of price list (100 or more)',
     'labour_rate_expert' => 'Expert technician labour rate, % of price list (100 or more)',
     'warranty_terms' => 'Warranty card terms (one per line; empty = standard terms)',
+    'parts_reserve_days' => 'Days before parts held by a job on hold or waiting for parts go back on the shelf (0 = never)',
 ];

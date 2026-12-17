@@ -138,4 +138,5 @@ return [
     'progress_saved' => 'Progress saved.',
     'flag_saved' => 'Customer alert saved.',
     'flag_removed' => 'Customer alert removed.',
+    'parts_released_idle' => 'The job sat too long, so its held parts went back on the shelf.',
 ];

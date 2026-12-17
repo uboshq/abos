@@ -64,6 +64,7 @@
         @foreach (\App\Modules\Service\Models\CustomerFlag::forPhone($job->customer_phone) as $flag)
             <span data-customer-flag="{{ $flag->kind }}" title="{{ $flag->note }}"><x-ui.badge :tone="$flag->tone()">{{ __('service::field.flag_is.'.$flag->kind) }}</x-ui.badge></span>
         @endforeach
+        @if ($job->parts_released_at) <span data-parts-released title="{{ $job->parts_released_at->format('d/m/Y') }}"><x-ui.badge tone="pending">{{ __('service::field.parts_released') }}</x-ui.badge></span> @endif
         @if ($job->activation_lock === 'on') <span data-activation-lock-on><x-ui.badge tone="danger">{{ __('service::field.activation_lock_on') }}</x-ui.badge></span> @endif
         @if ($job->under_warranty && ! $job->warranty_void)
             <x-ui.badge tone="success">{{ __('service::field.under_warranty') }}</x-ui.badge>

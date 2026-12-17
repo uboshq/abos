@@ -484,6 +484,10 @@ final class JobWorkflow
             // ⭐ ফাঁক ৫২ — কবে থেকে আটকে (কারণ বদলালে তারিখ থাকে; খালি হলে মোছে)
             $locked->hold_since = $locked->hold_reason === null ? null : ($locked->hold_since ?? Carbon::now());
             $locked->save();
+            // ⭐ ফাঁক ১২৮ — অলস বলে মাল তাকে ফিরেছিল; আটক ছাড়ায় কাজ আবার চলে, তাই আবার ধরা (যন্ত্রাংশের অপেক্ষায় থাকলে মেরামতে গেলে ধরে)
+            if ($locked->hold_reason === null && $wasHeld !== null && $locked->parts_released_at !== null && $locked->status !== JobCard::AWAITING_PARTS) {
+                $this->parts->reserve($locked);
+            }
 
             return $locked;
         });
