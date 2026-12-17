@@ -422,4 +422,5 @@ return [
     'make_express' => 'Make it express',
     'make_normal' => 'Back to normal',
     'sort_express' => 'Express first',
+    'batch_card_note' => 'Note for this card (what stayed back, why)',
 ];

@@ -123,6 +123,22 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $this->assertSame([(int) $this->product->id => '2.0000'], $this->held($job));
     }
 
+    /** ⛔ abos-64 — ঘাটতির কাজে সংরক্ষণে আবার ধরা নয়, ঘাটতির খবর আবার নয় */
+    public function test_a_short_job_saved_again_rings_nothing_new(): void
+    {
+        $have = app(StockService::class)->availableQty($this->product, $this->warehouse);
+        $job = app(JobWorkflow::class)->consent($this->quoted(bcadd($have, '3', 4)), true, 'phone', null);
+        $job->forceFill(['status' => JobCard::IN_REPAIR])->save();
+        $notes = \App\Models\Notification::query()->where('type', 'service.parts_short')->count();
+        $rows = \App\Modules\Inventory\Models\StockMovement::query()->withoutGlobalScopes()->count();
+        $line = $job->lines()->firstOrFail();
+
+        app(\App\Modules\Service\Services\JobBilling::class)->recordUse($job, [$line->id => (string) $line->qty]);
+
+        $this->assertSame($notes, \App\Models\Notification::query()->where('type', 'service.parts_short')->count());
+        $this->assertSame($rows, \App\Modules\Inventory\Models\StockMovement::query()->withoutGlobalScopes()->count());
+    }
+
     public function test_nothing_is_kept_aside_when_the_setting_is_off(): void
     {
         app(SettingsService::class)->set('service.parts.reserve', false);

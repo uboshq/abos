@@ -153,6 +153,9 @@ class BatchIntakeController extends Controller implements HasMiddleware
             'returned' => ['nullable', 'array'],
             'returned.*' => ['nullable', 'array'],
             'returned.*.*' => [Rule::in(JobCard::ACCESSORIES)],
+            // ⓘ abos-64 — কার্ড ধরে আলাদা টীকা (কোন কার্ডে কী কম গেল); না থাকলে সাধারণ টীকা
+            'notes' => ['nullable', 'array'],
+            'notes.*' => ['nullable', 'string', 'max:300'],
         ]);
         $jobs = JobCard::query()->where('source', JobCard::FROM_BATCH)->where('source_ref', $ref)
             ->whereKey(array_map('intval', $data['jobs']))->orderBy('id')->get();
@@ -164,7 +167,8 @@ class BatchIntakeController extends Controller implements HasMiddleware
                     throw \Illuminate\Validation\ValidationException::withMessages(['jobs' => __('service::validation.batch_not_ready', ['no' => $job->document_no])]);
                 }
                 try {
-                    $billing->deliver($job, $data['collected_by'] ?? null, $data['note'] ?? null, null, $job->pickup_code_hash !== null,
+                    $own = trim((string) ($data['notes'][$job->id] ?? ''));
+                    $billing->deliver($job, $data['collected_by'] ?? null, $own !== '' ? $own : ($data['note'] ?? null), null, $job->pickup_code_hash !== null,
                         array_values((array) ($data['returned'][$job->id] ?? []))); // ⛔ null নয় — নইলে জিনিসের যাচাই বাদ পড়ত
                 } catch (\Illuminate\Validation\ValidationException $e) {
                     throw \Illuminate\Validation\ValidationException::withMessages(['jobs' => $job->document_no.': '.collect($e->errors())->flatten()->first()]);

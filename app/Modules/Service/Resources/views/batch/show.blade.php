@@ -31,6 +31,10 @@
                         @foreach ((array) ($job->accessories ?? []) as $acc)
                             <label class="flex items-center gap-1" data-batch-returned="{{ $job->id }}"><input type="checkbox" name="returned[{{ $job->id }}][]" value="{{ $acc }}" class="size-4" checked> {{ __('service::field.accessory_is.'.$acc) }}</label>
                         @endforeach
+                        @if ((array) ($job->accessories ?? []) !== [])
+                            <input type="text" name="notes[{{ $job->id }}]" maxlength="300" placeholder="{{ __('service::field.batch_card_note') }}" aria-label="{{ $job->document_no }} {{ __('service::field.batch_card_note') }}"
+                                class="min-w-40 flex-1 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1" data-batch-note="{{ $job->id }}">
+                        @endif
                     @endif
                 </li>
             @endforeach

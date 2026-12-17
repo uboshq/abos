@@ -134,27 +134,22 @@ final class JobParts
     }
 
     /**
-     * ⓘ যতটা ধরা আছে ততটাই দরকার কি না (পণ্য ধরে) — মজুদের পণ্যগুলোর মধ্যে।
+     * ⓘ ধরা মাল দরকারের চেয়ে বেশি কি না (পণ্য ধরে) — কেবল তখনই ছেড়ে আবার ধরা হয় ([[JobBilling::recordUse()]])।
+     *   ⛔ abos-64: সমান হলে বা এখনো ঘাটতিতে (দরকার > ধরা) কিছুই নয় — নইলে প্রতি সংরক্ষণে মজুদের খাতায় অকারণ সারি,
+     *   আর ঘাটতির খবর আবার যেত।
      *
      * @param  array<int, string>  $held
      */
-    public function heldMatches(JobCard $job, array $held): bool
+    public function holdsMoreThanNeeded(JobCard $job, array $held): bool
     {
-        $need = array_filter($this->partsOf($job), function (string $q, int $id): bool {
-            $product = Product::query()->find($id);
-
-            return $product !== null && ! $product->isService();
-        }, ARRAY_FILTER_USE_BOTH);
-        if (count($need) !== count($held)) {
-            return false;
-        }
-        foreach ($need as $id => $qty) {
-            if (! isset($held[$id]) || bccomp($qty, (string) $held[$id], 4) !== 0) {
-                return false;
+        $need = $this->partsOf($job);
+        foreach ($held as $id => $qty) {
+            if (bccomp((string) $qty, $need[$id] ?? '0', 4) > 0) {
+                return true;
             }
         }
 
-        return true;
+        return false;
     }
 
     /** @return array<int, string> পণ্য → মোট পরিমাণ (একই পণ্য দুই সারিতে থাকলে যোগ) */

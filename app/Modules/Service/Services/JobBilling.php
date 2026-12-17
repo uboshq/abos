@@ -390,7 +390,7 @@ final class JobBilling
             // ⛔ abos-64 — ধরা আর দরকার সমান হলে কিছুই নয় (নইলে প্রতি সংরক্ষণে মজুদের খাতায় ছাড়া-ধরার দুটো অকারণ সারি)
             $parts = app(JobParts::class);
             $held = $parts->held($locked);
-            if ($held !== [] && ! $parts->heldMatches($locked, $held)) {
+            if ($held !== [] && $parts->holdsMoreThanNeeded($locked, $held)) {
                 $parts->reserve($locked);
             }
 

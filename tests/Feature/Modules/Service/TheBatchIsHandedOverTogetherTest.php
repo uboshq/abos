@@ -72,6 +72,13 @@ final class TheBatchIsHandedOverTogetherTest extends TestCase
         $this->post(route('service.batch.handover', ['ref' => self::REF]), ['jobs' => [$a->id], 'returned' => [$a->id => ['charger']]])
             ->assertSessionHasNoErrors();
         $this->assertSame(JobCard::DELIVERED, $a->fresh()->status);
+
+        // ⓘ abos-64 — কার্ডের নিজের টীকায় কী রইল লিখলে চার্জার ছাড়াই যায়
+        $b = $this->job(JobCard::READY);
+        $b->forceFill(['accessories' => ['charger']])->save();
+        $this->post(route('service.batch.handover', ['ref' => self::REF]), ['jobs' => [$b->id], 'notes' => [$b->id => 'Charger kept, cable burnt']])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(JobCard::DELIVERED, $b->fresh()->status);
     }
 
     public function test_a_job_of_another_batch_cannot_ride_along(): void

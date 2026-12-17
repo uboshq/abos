@@ -422,4 +422,5 @@ return [
     'make_express' => 'জরুরি করুন',
     'make_normal' => 'সাধারণে ফেরান',
     'sort_express' => 'জরুরি আগে',
+    'batch_card_note' => 'এই কার্ডের টীকা (কী রইল, কেন)',
 ];
