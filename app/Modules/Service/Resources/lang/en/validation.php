@@ -111,4 +111,7 @@ return [
     'van_par' => 'The level cannot be below zero.',
     'van_missing' => 'Open the van warehouse first.',
     'van_full' => 'Nothing to fill — the van holds every level.',
+    // ⭐ ৭১/৭৯ abos-64 রিভিউ
+    'part_return_serial' => 'A numbered (serial) part goes back from the purchase return screen, where the piece is picked.',
+    'part_return_draft_open' => 'A return for this part is still waiting to go — send or cancel it first.',
 ];

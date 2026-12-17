@@ -22,6 +22,9 @@
                         @endcan
                     @endif
                     <x-ui.badge :tone="$r->state() === 'confirmed' ? 'success' : ($r->state() === 'cancelled' ? 'draft' : 'pending')">{{ __('service::field.part_return_state_is.'.$r->state()) }}</x-ui.badge>
+                    @if ($r->cameBackToStock())
+                        <span class="basis-full text-xs text-(--color-danger)" data-part-back-in-stock>{{ __('service::field.part_return_back_in_stock') }}</span>
+                    @endif
                 </li>
             @endforeach
         </ul>

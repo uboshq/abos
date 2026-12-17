@@ -538,4 +538,7 @@ return [
     'van_refill_hint' => 'A draft stock transfer from the branch main warehouse to the van; Inventory sends and receives it.',
     'van_refill_narration' => 'Van refill — :name',
     'van_link' => 'Van',
+    // ⭐ ৭১/৭৯ abos-64 রিভিউ
+    'part_return_back_in_stock' => 'This return was sent and then cancelled — the faulty part is back in stock as sellable. Put it on hold or send it back again.',
+    'van_search' => 'Find a part',
 ];

@@ -95,11 +95,14 @@ final class FieldService
         if ((bool) app(\App\Core\Services\SettingsService::class)->get('service.field.after_photo', false) && self::photos($visit)['after'] === 0) {
             throw ValidationException::withMessages(['photo' => __('service::validation.visit_photo_needed')]);
         }
-        $this->move($visit, [FieldVisit::ARRIVED], [
-            'checks' => $answers === [] ? null : $answers,
-            'state' => FieldVisit::DONE, 'finished_at' => Carbon::now(), 'work_done' => $workDone,
-            'signer_name' => $signer, 'signature' => $signature, 'finished_by' => Actor::userId(),
-        ]);
+        DB::transaction(function () use ($visit, $answers, $workDone, $signer, $signature): void {
+            $this->move($visit, [FieldVisit::ARRIVED], [
+                'checks' => $answers === [] ? null : $answers,
+                'state' => FieldVisit::DONE, 'finished_at' => Carbon::now(), 'work_done' => $workDone,
+                'signer_name' => $signer, 'signature' => $signature, 'finished_by' => Actor::userId(),
+            ]);
+            $this->partsFollow($visit);
+        });
     }
 
     public function fail(FieldVisit $visit, string $reason, bool $cancel): void
@@ -107,10 +110,27 @@ final class FieldService
         if (trim($reason) === '') {
             throw ValidationException::withMessages(['fail_reason' => __('service::validation.reason_needed')]);
         }
-        $this->move($visit, FieldVisit::OPEN, [
-            'state' => $cancel ? FieldVisit::CANCELLED : FieldVisit::FAILED, 'finished_at' => Carbon::now(),
-            'fail_reason' => $reason, 'finished_by' => Actor::userId(),
-        ]);
+        DB::transaction(function () use ($visit, $reason, $cancel): void {
+            $this->move($visit, FieldVisit::OPEN, [
+                'state' => $cancel ? FieldVisit::CANCELLED : FieldVisit::FAILED, 'finished_at' => Carbon::now(),
+                'fail_reason' => $reason, 'finished_by' => Actor::userId(),
+            ]);
+            $this->partsFollow($visit);
+        });
+    }
+
+    /**
+     * ⛔ abos-64 (৭৯ ক/খ) — ভিজিট খোলা না থাকলে ([[JobParts::vanFor()]] কেবল খোলা ভিজিটে ভ্যান দেয়) ভ্যানে ধরা যন্ত্রাংশ
+     *   আবার ধরা হয় যেখান থেকে এখন যাবে — নইলে মাল ভ্যানে আটকে থাকত আর বিল আসত শাখার গুদাম থেকে। ⓘ বিল বা দেওয়া হয়ে গেলে কিছু নয়।
+     */
+    private function partsFollow(FieldVisit $visit): void
+    {
+        $hadVan = Technician::query()->withoutGlobalScopes()->whereKey((int) $visit->technician_id)->value('van_warehouse_id') !== null;
+        /** @var JobCard|null $job */
+        $job = JobCard::query()->withoutGlobalScopes()->lockForUpdate()->find((int) $visit->job_card_id);
+        if ($hadVan && $job !== null && $job->sales_invoice_id === null && $job->parts_issued_at === null) {
+            app(JobParts::class)->reserve($job);
+        }
     }
 
     /** ⓘ কেবল পর্দার আঁকা PNG — অন্য কিছু (SVG, লিংক) নয়, যাতে দেখানোর সময় কিছু চলে না */

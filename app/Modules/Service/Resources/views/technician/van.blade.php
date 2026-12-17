@@ -34,6 +34,10 @@
         <x-ui.table :empty="__('service::field.van_no_levels')" :rows="$rowsList" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
     </div>
     @if ($manage)
+        <form method="GET" action="{{ route('service.technician.van', ['technician' => $technician->id]) }}" class="mt-3 flex flex-wrap items-end gap-2" data-van-search>
+            <div class="w-72"><x-ui.field name="q" :label="__('service::field.van_search')" :value="request('q')" /></div>
+            <x-ui.button type="submit" tone="secondary">{{ __('service::field.van_search') }}</x-ui.button>
+        </form>
         <form method="POST" action="{{ route('service.technician.van.level', ['technician' => $technician->id]) }}" class="mt-3 flex flex-wrap items-end gap-2">
             @csrf
             <div class="w-72"><x-ui.select name="product_id" :label="__('service::field.van_part')" required :options="$products" :placeholder="__('core.form.choose')" /></div>
