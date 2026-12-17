@@ -74,7 +74,7 @@ final class Bkash implements Gateway
             return Verified::no($payment->tran_id, 'bkash:'.($answer['transactionStatus'] ?? $answer['statusCode'] ?? 'unknown'), $answer);
         }
 
-        return new Verified(true, $payment->tran_id, (string) $answer['trxID'], (string) ($answer['amount'] ?? ''), (string) ($answer['currency'] ?? 'BDT'), $answer);
+        return new Verified(true, $payment->tran_id, (string) $answer['trxID'], (string) ($answer['amount'] ?? ''), (string) ($answer['currency'] ?? ''), $answer);
     }
 
     public function refund(PaymentGateway $account, OnlinePayment $payment, string $amount, string $reason): ?string

@@ -145,6 +145,35 @@ final class AnOnlinePaymentIsTrustedOnlyWhenTheGatewaySaysSoTest extends TestCas
         $this->assertSame('unpaid', $order->fresh()?->payment_state);
     }
 
+    /** ⛔ CO, 17 Dec 2026: গেটওয়ে মুদ্রা না বললে বা ফাঁকা বললে টাকা নয় — আগে ফাঁকাকে BDT ধরা হত */
+    public function test_a_gateway_answer_that_names_no_currency_is_not_money(): void
+    {
+        $order = $this->order();
+        $total = (string) $order->salesOrder?->total;
+        Http::fake([
+            'sandbox.sslcommerz.com/gwprocess/*' => Http::response(['GatewayPageURL' => 'https://sandbox.sslcommerz.com/EasyCheckOut/x3']),
+            'sandbox.sslcommerz.com/validator/*' => fn () => Http::response(['status' => 'VALID', 'tran_id' => OnlinePayment::query()->latest('id')->value('tran_id'),
+                'amount' => $total, 'currency_amount' => $total, 'currency_type' => '', 'bank_tran_id' => 'BT1']),
+            'tokenized.sandbox.bka.sh/*/token/grant' => Http::response(['id_token' => 'T1']),
+            'tokenized.sandbox.bka.sh/*/checkout/create' => Http::response(['paymentID' => 'PID7', 'bkashURL' => 'https://sandbox.payment.bkash.com/?paymentId=PID7']),
+            'tokenized.sandbox.bka.sh/*/checkout/execute' => fn () => Http::response(['paymentID' => 'PID7', 'transactionStatus' => 'Completed', 'trxID' => 'TRX7',
+                'amount' => $total, 'merchantInvoiceNumber' => OnlinePayment::query()->latest('id')->value('tran_id')]),
+        ]);
+
+        $this->post(route('commerce.pay.start', [$order->pay_token, 'sslcommerz']));
+        $ssl = OnlinePayment::query()->latest('id')->firstOrFail();
+        $this->post(route('api.commerce.pay.ipn'), $this->ipn($ssl, $total))->assertOk();
+        $this->assertSame(PaymentStatus::FAILED, $ssl->fresh()?->status, 'ফাঁকা মুদ্রায় SSLCommerz-এর টাকা বসল');
+
+        $this->post(route('commerce.pay.start', [$order->pay_token, 'bkash']));
+        $bkash = OnlinePayment::query()->latest('id')->firstOrFail();
+        $this->get(route('api.commerce.pay.return', $bkash->tran_id).'?paymentID=PID7&status=success')->assertRedirect();
+        $this->assertSame(PaymentStatus::FAILED, $bkash->fresh()?->status, 'মুদ্রা ছাড়া bKash-এর টাকা বসল');
+
+        $this->assertSame('unpaid', $order->fresh()?->payment_state);
+        $this->assertSame(0, OnlinePayment::query()->where('status', PaymentStatus::PAID)->count());
+    }
+
     public function test_bkash_is_paid_only_by_its_own_execute_not_by_the_browser_saying_success(): void
     {
         $order = $this->order();

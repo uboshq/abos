@@ -265,7 +265,10 @@ final class OnlinePayments
     {
         return $verified->amount !== null && is_numeric($verified->amount)
             && bccomp(bcadd($verified->amount, '0', 2), bcadd((string) $payment->amount, '0', 2), 2) === 0
-            && in_array(strtoupper((string) $verified->currency), ['', 'BDT'], true);
+            // ⛔ মুদ্রা গেটওয়েকে বলতেই হবে, আর চেষ্টার মুদ্রার সাথে মিলতে হবে — ফাঁকা মানে যাচাই হয়নি, তাই টাকা নয়
+            //    (CO, 17 Dec 2026: আগে ফাঁকাকে BDT ধরা হত, তাই গেটওয়ে মুদ্রা না পাঠালে যাচাই হত না)
+            && trim((string) $verified->currency) !== ''
+            && strtoupper(trim((string) $verified->currency)) === strtoupper((string) $payment->currency);
     }
 
     /**
