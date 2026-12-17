@@ -418,4 +418,8 @@ return [
     'old_part' => 'Old part',
     'old_part_is' => ['returned' => 'Given back to the customer', 'kept_claim' => 'Kept for the brand claim', 'scrapped' => 'Scrapped'],
     'collect_at' => 'Collect at',
+    'express_reason' => 'Why the urgency changes',
+    'make_express' => 'Make it express',
+    'make_normal' => 'Back to normal',
+    'sort_express' => 'Express first',
 ];

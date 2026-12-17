@@ -28,7 +28,7 @@ class JobActionController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise']),
-            new Middleware('can:assign,job', only: ['assign', 'transfer']),
+            new Middleware('can:assign,job', only: ['assign', 'transfer', 'express']),
             new Middleware('can:diagnose,job', only: ['quote']),
             new Middleware('can:consent,job', only: ['consent']),
         ];
@@ -143,6 +143,20 @@ class JobActionController extends Controller implements HasMiddleware
         $this->workflow->hold($job, $data['hold_reason'] ?? null);
 
         return $this->back($request, $job, __('service::message.hold_saved'));
+    }
+
+    /**
+     * ⭐ ফাঁক ৪৮ — জমার পরে জরুরি করা বা সাধারণে ফেরানো (গ্রাহক পরে তাড়া দিলেন, বা ভুলে টিক পড়েছিল)।
+     *   ⓘ বোর্ড আর টেকনিশিয়ানের পাতা এই চিহ্নেই আগে সাজায়; কে কখন বদলালেন অডিটে।
+     */
+    public function express(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate(['express' => ['required', 'boolean'], 'express_reason' => ['required', 'string', 'min:3', 'max:200']]);
+        abort_unless($job->isOpen(), 422);
+        $job->forceFill(['express' => (bool) $data['express']])->save();
+        $job->auditAction($job->express ? 'made_express' : 'made_normal', $data['express_reason']);
+
+        return $this->back($request, $job, __('service::message.express_saved'));
     }
 
     /** ⭐ ফাঁক ৩৮ — অন্য শাখার ওয়ার্কশপে ([[JobWorkflow::transfer()]]); পাঠানোর পরে কাজ নতুন শাখায়, তাই তালিকায় ফেরা */

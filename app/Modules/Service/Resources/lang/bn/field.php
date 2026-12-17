@@ -418,4 +418,8 @@ return [
     'old_part' => 'পুরনো যন্ত্রাংশ',
     'old_part_is' => ['returned' => 'গ্রাহককে ফেরত', 'kept_claim' => 'ব্র্যান্ডের দাবির জন্য রাখা', 'scrapped' => 'ফেলে দেওয়া'],
     'collect_at' => 'যেখান থেকে নেবেন',
+    'express_reason' => 'জরুরি কেন বদলাচ্ছে',
+    'make_express' => 'জরুরি করুন',
+    'make_normal' => 'সাধারণে ফেরান',
+    'sort_express' => 'জরুরি আগে',
 ];

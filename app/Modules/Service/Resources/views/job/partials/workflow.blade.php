@@ -41,6 +41,15 @@
                     <x-ui.button type="submit" tone="secondary">{{ __('service::field.assign') }}</x-ui.button>
                 </form>
             @endif
+            {{-- ⭐ ফাঁক ৪৮ — জরুরি করা / সাধারণে ফেরানো --}}
+            @if ($job->isOpen())
+                <form method="POST" action="{{ route('service.job.express', ['job' => $job->id]) }}" class="mt-2 flex flex-wrap items-end gap-2" data-job-express>
+                    @csrf
+                    <input type="hidden" name="express" value="{{ $job->express ? '0' : '1' }}">
+                    <div class="min-w-48 flex-1"><x-ui.field name="express_reason" :label="__('service::field.express_reason')" required /></div>
+                    <x-ui.button type="submit" tone="secondary">{{ $job->express ? __('service::field.make_normal') : __('service::field.make_express') }}</x-ui.button>
+                </form>
+            @endif
             {{-- ⭐ ফাঁক ৩৮ — অন্য শাখার ওয়ার্কশপে পাঠানো (দাম বলার আগে) --}}
             @if (in_array($job->status, \App\Modules\Service\Services\JobWorkflow::TRANSFER_STATES, true))
                 @php($targets = app(\App\Modules\Service\Services\JobWorkflow::class)->transferTargets($job))

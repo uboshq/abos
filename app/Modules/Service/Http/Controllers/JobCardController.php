@@ -61,6 +61,7 @@ class JobCardController extends Controller implements HasMiddleware
 
         $sort = $this->applySort($query, $request, [
             'recent' => fn ($q) => $q->orderByDesc('id'),
+            'express' => fn ($q) => $q->orderByDesc('express')->orderByRaw('promised_on is null')->orderBy('promised_on')->orderBy('id'), // ⭐ ফাঁক ৪৮
             'promised' => fn ($q) => $q->orderByRaw('promised_on is null')->orderBy('promised_on'),
         ]);
 
@@ -69,7 +70,7 @@ class JobCardController extends Controller implements HasMiddleware
             'jobs' => $query->paginate(\App\Core\Support\PerPage::of())->withQueryString(),
             'q' => $request->query('q'),
             'sort' => $sort,
-            'sortOptions' => ['recent' => __('service::field.sort_recent'), 'promised' => __('service::field.sort_promised')],
+            'sortOptions' => ['recent' => __('service::field.sort_recent'), 'promised' => __('service::field.sort_promised'), 'express' => __('service::field.sort_express')],
         ]);
     }
 

@@ -80,4 +80,5 @@ return [
     'transferred' => ':from থেকে :to-তে পাঠানো',
     'transfer_done' => ':no অন্য শাখায় পাঠানো হলো',
     'batch_delivered' => ':countটি যন্ত্র হাতে দেওয়া হলো',
+    'express_saved' => 'জরুরি-চিহ্ন রাখা হলো',
 ];
