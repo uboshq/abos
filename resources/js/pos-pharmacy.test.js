@@ -82,3 +82,21 @@ describe('pharmacy counter', () => {
         expect(sent).toBe(1)
     })
 })
+
+describe('clear all on a pharmacy bill', () => {
+    it('also wipes the doctor, the patient and the prescription photo so the next customer starts clean', () => {
+        const c = counter({ doctor: true })
+        document.body.innerHTML = '<div id="r"><input name="rx[patient]" value="Karim"><input type="file" name="rx_photo"></div>'
+        c.$root = document.getElementById('r')
+        c.cbReset = () => {}
+        c.add({ id: 3, name: 'Napa 500', rate: '1.20' })
+        c.rxDoctor = 'Dr. Rahman'
+        c.rxPhoto = true
+        c.rxPhotoName = 'rx.jpg'
+        const confirm = window.confirm
+        window.confirm = () => true
+        c.clearAll()
+        window.confirm = confirm
+        expect([c.lines.length, c.rxDoctor, c.rxPhoto, c.rxPhotoName, c.$root.querySelector('input[name="rx[patient]"]').value]).toEqual([0, '', false, '', ''])
+    })
+})
