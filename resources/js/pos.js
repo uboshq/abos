@@ -1843,6 +1843,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.tender === String(kind);
         },
 
+        /** পপআপের ধরন-ট্যাগ (নমুনা s1b) — IMEI ×2 · IMEI ×1 · সিরিয়াল */
+        snKindText(p) {
+            return p && p.snkind === 'imei2' ? 'IMEI ×2' : (p && p.snkind === 'imei1' ? 'IMEI ×1' : (texts.kindSerialNo || ''));
+        },
+
         // ── s3 · বদলের বাঁয়ের ঘর — গ্রাহক যে পণ্য দিচ্ছেন (নমুনা v2 s3; মালিক, ১৮ ডিসেম্বর ২০২৬: "সেম টু সেম") ─────────────
         // ⓘ কোথাকার: আমাদের বিক্রি (মূল বিল খাতা থেকে) / বাইরের কেনা; IMEI খাতায় খোঁজা; অবস্থার যাচাই; গ্রেডের দর; ছবি।
         // ⛔ দাম, PIN আর নিয়মের আসল যাচাই সার্ভারে ([[TradeInService]]); এখানে কেবল দেখানো আর ঘর ভরা।

@@ -48,7 +48,7 @@
                      me: @js(auth()->user()?->name), voidRibbon: @js(__('sales::counter.void_ribbon')), swapNote: @js(__('sales::counter.swap_note')),
                      elsewhereFail: @js(__('sales::counter.elsewhere_fail')),
                      pieceLuhnOk: @js(__('sales::counter.piece_luhn_ok')),
-                     swapLooking: @js(__('sales::counter.swap_looking')), swapLookHint: @js(__('sales::counter.swap_look_hint')), swapNotOurs: @js(__('sales::counter.swap_not_ours')),
+                     swapLooking: @js(__('sales::counter.swap_looking')), kindSerialNo: @js(__('sales::counter.kind_serial_no')), swapLookHint: @js(__('sales::counter.swap_look_hint')), swapNotOurs: @js(__('sales::counter.swap_not_ours')),
                      swapInStock: @js(__('sales::counter.swap_in_stock')), swapOurBill: @js(__('sales::counter.swap_our_bill')), swapKnown: @js(__('sales::counter.swap_known')),
                      swapChecks: @js(__('sales::counter.swap_checks')), swapGuideLine: @js(__('sales::counter.swap_guide_line')), swapPhotos: @js(__('sales::counter.swap_photos')),
                      swapPhotoAdd: @js(__('sales::counter.swap_photo_add')), swapGot: @js(__('sales::counter.swap_got')), swapRows: @js(__('sales::counter.swap_rows')),
@@ -216,7 +216,9 @@
                                     <td x-text="p.code"></td>
                                     <td><button type="button" class="pos-pick" @click.stop="add(p)" x-text="p.name"></button></td>
                                     <td>
-                                        <span class="pos-tag is-sn" x-show="p.serial">{{ __('sales::counter.kind_serial') }}</span>
+                                        {{-- ⓘ নমুনা s1b: বেগুনি = IMEI ×2 / IMEI ×1 / সিরিয়াল · সবুজাভ = পুরনো · ধূসর = সাধারণ --}}
+                                        <span class="pos-tag is-used" x-show="p.used" x-cloak>{{ __('sales::counter.kind_used') }}</span>
+                                        <span class="pos-tag is-sn" x-show="p.serial && ! p.used" x-text="snKindText(p)">{{ __('sales::counter.kind_serial') }}</span>
                                         <span class="pos-tag" x-show="! p.serial">{{ __('sales::counter.kind_plain') }}</span>
                                     </td>
                                     <td class="pos-r" x-text="'৳' + money(p.rate)"></td>
@@ -228,8 +230,9 @@
                     <p x-show="visible.length === 0" x-cloak class="pos-empty">{{ __('sales::counter.no_match') }}</p>
                 </div>
                 <p class="pos-plfoot tabular-nums">
-                    <span>{{ __('sales::counter.pop_foot') }}</span>
-                    <span x-text="@js(__('sales::counter.shown', ['total' => '__T__', 'shown' => '__S__'])).replace('__T__', matching.length).replace('__S__', visible.length)"></span>
+                    <span>{!! __('sales::counter.pop_foot_b') !!}</span>
+                    {{-- ⓘ নমুনা s1b-র ডানের রঙের মানে --}}
+                    <span>{{ __('sales::counter.pop_legend') }}</span>
                 </p>
 
                 {{-- s7 · ছাঁকনি — যা বাছবেন, তালিকায় শুধু সেগুলো --}}

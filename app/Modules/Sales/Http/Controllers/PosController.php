@@ -1393,6 +1393,30 @@ class PosController extends Controller implements HasMiddleware
         return $facts;
     }
 
+    /**
+     * ⭐ নম্বর-রাখা পণ্যের নম্বরের ধরন — পিসগুলোর নম্বর দেখে: IMEI-২ আছে = imei2, কেবল IMEI-১ = imei1, নইলে serial।
+     * ⓘ এক কোয়েরিতে সব পণ্যের; পণ্যে আলাদা ঘর নেই, তাই পিস থেকেই (নমুনা s1b-র "IMEI ×2 / সিরিয়াল" ট্যাগ)।
+     *
+     * @return array<int, string>
+     */
+    private function serialKinds(Collection $rows): array
+    {
+        $ids = $rows->filter(fn ($p) => (bool) $p->track_serial)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($ids === []) {
+            return [];
+        }
+
+        return DB::table('inv_serial_identifiers as i')
+            ->join('inv_serial_numbers as s', 's.id', '=', 'i.serial_number_id')
+            ->where('s.company_id', CompanyContext::id())
+            ->whereIn('s.product_id', $ids)
+            ->groupBy('s.product_id')
+            ->selectRaw("s.product_id, MAX(CASE WHEN i.kind = 'IMEI2' THEN 1 ELSE 0 END) AS i2, MAX(CASE WHEN i.kind = 'IMEI1' THEN 1 ELSE 0 END) AS i1")
+            ->get()
+            ->mapWithKeys(fn ($r) => [(int) $r->product_id => (int) $r->i2 === 1 ? 'imei2' : ((int) $r->i1 === 1 ? 'imei1' : 'serial')])
+            ->all();
+    }
+
     private function catalogue(?Warehouse $warehouse)
     {
         $sum = fn (string $column) => DB::table('inv_stock_movements')
@@ -1417,7 +1441,8 @@ class PosController extends Controller implements HasMiddleware
             ->limit(self::INLINE_CATALOGUE_LIMIT)
             ->get()
             // ⭐ হাঁটা খদ্দেরের দর তালিকার দাম, নাহলে পণ্যের ([[SalesPrice]], ৫ অক্টোবর ২০২৬) — বিলের পাহারা একই গ্রাহক ধরে মাপে
-            ->tap(function ($rows) use (&$prices) {
+            ->tap(function ($rows) use (&$prices, &$snKinds) {
+                $snKinds = $this->serialKinds($rows);
                 $prices = app(SalesPrice::class)->forMany(
                     Customer::query()->inViewedBranch()->find((int) $this->settings->get('sales.walkin_customer_id', 0)),
                     $rows,
@@ -1438,6 +1463,9 @@ class PosController extends Controller implements HasMiddleware
                 'colour' => $p->variant_of_id === null ? null : ['name' => (string) $p->variant_label, 'swatch' => $p->variant_swatch],
                 // ⭐ প্রতিটা পিসের নিজের নম্বর লাগে (IMEI/সিরিয়াল) — পর্দা পিস বাছতে বলে, নম্বর বাকি থাকলে পরিশোধ বন্ধ
                 'serial' => (bool) $p->track_serial,
+                // ⭐ পপআপের ধরন-ট্যাগ (নমুনা s1b): IMEI ×2 · IMEI ×1 · সিরিয়াল — পিসের নম্বরের ধরন থেকে; পুরনো-জোড়া পণ্য = "পুরনো"
+                'snkind' => $p->track_serial ? ($snKinds[(int) $p->id] ?? 'serial') : null,
+                'used' => $p->used_twin_of !== null,
                 'available' => $this->sellable($p, $warehouse),
                 'fav' => isset($favourites[(int) $p->id]),
             ])

@@ -317,6 +317,8 @@ return [
     'pop_foot' => '↑ ↓ choose · Enter adds to cart · Esc closes · a scan goes straight to the cart',
     'col_kind' => 'Type',
     'kind_serial' => 'Needs a number',
+    'kind_serial_no' => 'Serial',
+    'kind_used' => 'Used',
     'kind_plain' => 'Plain',
     'filter_btn' => 'Filter & sort',
     'filter_title' => 'Filter',
@@ -565,4 +567,6 @@ return [
     'swap_limit_ok' => 'The old phone\'s price is within the price list — no manager needed. Above the list needs a manager PIN.',
     'swap_limit_over' => 'The old phone\'s price is above the price list (or there is no list) — a manager PIN is needed.',
     'swap_print_note' => 'Prints: the new phone\'s receipt + "receipt for the used item and seller\'s declaration" (ownership, not stolen) — the customer signs.',
+    'pop_foot_b' => '<b>↑ ↓</b> pick · <b>Enter</b> add to cart · <b>Esc</b> close · a scan goes straight to the cart',
+    'pop_legend' => 'Violet = each piece needs its own number · teal = used goods the shop bought',
 ];
