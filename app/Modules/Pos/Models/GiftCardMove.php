@@ -18,9 +18,12 @@ class GiftCardMove extends Model
 
     public const REDEEM = 'redeem';
 
+    /** ⭐ ক্যাশব্যাক/রেফারেলের ক্রেডিট ফেরত নেওয়া — বিল ফেরত বা বাতিলে ([[GiftCardService::clawback()]]) */
+    public const CLAWBACK = 'clawback';
+
     protected $table = 'pos_gift_card_moves';
 
-    protected $fillable = ['company_id', 'gift_card_id', 'kind', 'amount', 'balance_after', 'voucher_id', 'invoice_id', 'note', 'created_by'];
+    protected $fillable = ['company_id', 'gift_card_id', 'kind', 'amount', 'balance_after', 'voucher_id', 'invoice_id', 'note', 'ref', 'created_by'];
 
     protected function casts(): array
     {

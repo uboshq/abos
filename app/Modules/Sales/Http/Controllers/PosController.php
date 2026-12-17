@@ -462,6 +462,9 @@ class PosController extends Controller implements HasMiddleware
             'trade_in.approver_pin' => ['nullable', 'string', 'max:12'],
             // ⭐ পয়েন্টে দেওয়া — সাধারণ দশমিক মাত্র (`1e3` bcmath-এ ভাঙে); ব্যালান্সের পাহারা পয়েন্টের খাতায়
             'points' => ['nullable', 'regex:/^\d{1,9}(\.\d{1,4})?$/'],
+            // ⭐ বান্ডল/কম্বো — বাছা অফারের আইডি; খাটে কি না, কত — সার্ভার নিজে দেখে ([[CounterOffers::bundleQuote()]])
+            'bundles' => ['nullable', 'array', 'max:10'],
+            'bundles.*' => ['integer', 'min:1'],
 
             /*
              * ম্যানেজারের নিজের লগইন — ছাড় সীমা ছাড়ালে তবেই লাগে।
@@ -876,6 +879,8 @@ class PosController extends Controller implements HasMiddleware
             'lines' => $offers->forScreen($customer, CompanyContext::branchId(), $warehouseId, $lines),
             // ⭐ নমুনার "1,240 পয়েন্ট = ৳124" আর "এই বিলে পয়েন্ট জমবে +164" — নামের ক্রেতার; খুচরায় null
             'points' => $offers->pointsForScreen($customer, CompanyContext::branchId(), $warehouseId, $lines),
+            // ⭐ বান্ডল/কম্বো — এই কার্টে কোনগুলো খাটে ([[CounterOffers::bundlesForScreen()]])
+            'bundles' => $offers->bundlesForScreen($customer, CompanyContext::branchId(), $warehouseId, $lines),
         ]);
     }
 

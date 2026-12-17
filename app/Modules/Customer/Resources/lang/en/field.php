@@ -57,4 +57,7 @@ return [
     'party_type' => 'Party type',
     'payment_term' => 'Payment term',
     'advance_held' => 'Advance held',
+    'birth_date' => 'Date of birth',
+    'referred_by' => 'Referred by',
+    'referred_by_hint' => 'Code or mobile of the customer who brought them',
 ];

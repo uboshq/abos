@@ -99,6 +99,8 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
         'bill_discount',
         // ⭐ বিলের ছাড়ের কারণ — কাগজে ছাপা, অডিটে (নতুন কাউন্টার, ২৮ নভেম্বর ২০২৬)
         'discount_reason',
+        // ⭐ ভ্যাটমুক্ত বিক্রির কারণ ও সনদ/পাসপোর্ট নম্বর ([[CounterVat::REASONS]], ১৮ ডিসেম্বর ২০২৬)
+        'vat_exempt_reason', 'vat_exempt_ref',
         'status', 'narration', 'created_by',
         'cancelled_by', 'cancelled_at', 'cancel_reason',
 

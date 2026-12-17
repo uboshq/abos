@@ -99,9 +99,20 @@ enum PromotionType: string
             self::COUPON => true,
 
             /*
+             * ⭐ বান্ডল/কম্বো — গোটা বিল দেখে খোলে ([[BillPromotionEngine]]), কাউন্টারে বসে [[BillOfferDesk]]-এ
+             * (Retail, ১৮ ডিসেম্বর ২০২৬)। ⓘ কাউন্টারে কেবল টাকার ছাড়; উপহারের বান্ডল কাউন্টার নেয় না।
+             */
+            self::COMBO => true,
+            self::BUNDLE => true,
+
+            /*
+             * ⭐ ক্যাশব্যাক — বিল পাকা হলে ক্রেতার নামে স্টোর ক্রেডিট ([[GiftCardService::cashback()]]; Retail, ১৮ ডিসেম্বর ২০২৬)।
+             * ⓘ খাতা: ডেবিট ৫৩০০ ছাড়ের খরচ / ক্রেডিট ২১৫১ দায় — পরের কেনায় কার্ডে খরচ হয়।
+             */
+            self::CASHBACK => true,
+
+            /*
              * ⛔ এখনো নয়, আর কারণগুলো আলাদা:
-             * ⓘ COMBO/BUNDLE — একাধিক পণ্য একসাথে, অথচ ইঞ্জিন সারি ধরে দেখে।
-             * ⓘ CASHBACK — ক্রেতার খাতায় টাকা বসে, অর্থাৎ হিসাব মডিউলের কাজ।
              * ⓘ LOYALTY — পয়েন্টের খাতা এখনো নেই।
              */
             default => false,
@@ -139,6 +150,8 @@ enum PromotionType: string
             self::QUANTITY_SLAB, self::VALUE_SLAB, self::COUPON,
             self::COMBO, self::BUNDLE => [BenefitKind::PERCENT, BenefitKind::AMOUNT, BenefitKind::GOODS],
             self::LOYALTY => [BenefitKind::POINTS],
+            // ⓘ ক্যাশব্যাক = স্টোর ক্রেডিটের নির্দিষ্ট অঙ্ক; "কত কিনলে কত" স্ল্যাবের ধাপে
+            self::CASHBACK => [BenefitKind::CREDIT],
             default => [],
         };
     }

@@ -80,6 +80,86 @@ final class RetailBooksController
         return $this->page($request, 'e_receipts', ['no', 'date', 'customer', 'phone', 'total', 'sent', ''], $rows, $from, $to);
     }
 
+    /** ⭐ কিস্তি (EMI) — কাউন্টারে কার্ডের EMI-তে বেচা বিল: কোন ব্যাংক/কার্ড, কত মাস, দোকানের চার্জ (১৮ ডিসেম্বর ২০২৬; [[CounterEmiService]]) */
+    public function installments(Request $request): View
+    {
+        [$from, $to] = $this->range($request);
+        $rows = \App\Modules\Sales\Models\CounterEmi::query()->with(['invoice.customer', 'plan'])
+            ->whereHas('invoice', fn ($q) => $q->whereBetween('trx_date', [$from, $to]))
+            ->latest('id')->limit(self::LIMIT)->get()
+            ->map(fn ($e) => [
+                ['text' => $e->invoice?->document_no ?? '—', 'href' => $e->invoice ? route('sales.invoice.show', $e->invoice) : null],
+                $e->invoice?->trx_date?->format('d-m-Y'),
+                $e->invoice?->customer?->name(),
+                \App\Modules\MasterData\Models\PaymentMethod::query()->whereKey($e->payment_method_id)->first()?->name() ?? '—',
+                ['text' => (string) $e->months, 'num' => true],
+                ['text' => $this->money($e->amount), 'num' => true],
+                ['text' => rtrim(rtrim((string) $e->merchant_rate, '0'), '.').'%', 'num' => true],
+                ['text' => $this->money($e->charge), 'num' => true, 'tone' => 'muted'],
+            ]);
+
+        return $this->page($request, 'installments', ['no', 'date', 'customer', 'card', 'months', 'total', 'rate', 'charge'], $rows, $from, $to,
+            ['href' => route('pos.emi_plans'), 'text' => __('pos::books.emi_plans')]);
+    }
+
+    /**
+     * ⭐ ট্যাক্স-ফ্রি ও কূটনৈতিক বিক্রি (১৮ ডিসেম্বর ২০২৬) — ভ্যাটমুক্ত পাকা বিল, কারণ আর কাগজের নম্বরসহ।
+     * ⓘ রাজস্ব কর্মকর্তার "কেন ভ্যাট নেননি" প্রশ্নের উত্তর এক পাতায়; কাগজ ছাড়া কূটনৈতিক/পর্যটক/রপ্তানি লালে।
+     */
+    public function taxFree(Request $request): View
+    {
+        [$from, $to] = $this->range($request);
+        $paper = \App\Modules\Sales\Services\CounterVat::REASONS_WITH_PAPER;
+        $rows = \App\Modules\Sales\Models\SalesInvoice::query()->with('customer')
+            ->whereNotNull('vat_exempt_reason')->whereNull('cancelled_at')
+            ->whereBetween('trx_date', [$from, $to])->latest('id')->limit(self::LIMIT)->get()
+            ->map(fn ($i) => [
+                ['text' => $i->document_no ?? '—', 'href' => route('sales.invoice.show', $i)],
+                $i->trx_date?->format('d-m-Y'),
+                $i->customer?->name(),
+                __('sales::field.vat_exempt_why.'.$i->vat_exempt_reason),
+                ['text' => $i->vat_exempt_ref ?? '—', 'tone' => $i->vat_exempt_ref === null && in_array($i->vat_exempt_reason, $paper, true) ? 'bad' : null],
+                ['text' => $this->money($i->total), 'num' => true],
+            ]);
+
+        return $this->page($request, 'tax_free', ['no', 'date', 'customer', 'reason', 'paper', 'total'], $rows, $from, $to);
+    }
+
+    /** ⭐ লেঅ্যাওয়ে — মাল তুলে রাখা আদেশ, অগ্রিম কিস্তিতে (১৮ ডিসেম্বর ২০২৬; বিক্রয় আদেশেরই এক ধরন, মাল ধরে রাখে) */
+    public function layaway(Request $request): View
+    {
+        return $this->orders($request, \App\Modules\Sales\Support\SalesOrderStatus::SOURCE_LAYAWAY, 'layaway');
+    }
+
+    /** ⭐ প্রি-অর্ডার — মাল আসার আগেই অগ্রিম নিয়ে আদেশ */
+    public function preorders(Request $request): View
+    {
+        return $this->orders($request, \App\Modules\Sales\Support\SalesOrderStatus::SOURCE_PREORDER, 'preorders');
+    }
+
+    private function orders(Request $request, string $source, string $page): View
+    {
+        [$from, $to] = $this->range($request);
+        $orders = \App\Modules\Sales\Models\SalesOrder::query()->with('customer')->where('source', $source)
+            ->whereBetween('trx_date', [$from, $to])->latest('id')->limit(self::LIMIT)->get();
+        $rows = $orders->map(function ($o) {
+            $owed = $o->customer?->outstanding() ?? '0';
+            $advance = bccomp($owed, '0', 4) < 0 ? bcsub('0', $owed, 4) : '0';
+
+            return [
+                ['text' => $o->document_no, 'href' => route('sales.order.show', $o)],
+                $o->trx_date?->format('d-m-Y'),
+                $o->customer?->name(),
+                ['text' => $this->money($o->total), 'num' => true],
+                ['text' => $this->money($advance), 'num' => true, 'tone' => bccomp($advance, '0', 4) > 0 ? 'ok' : 'muted'],
+                \App\Modules\Sales\Support\SalesOrderStatus::label((string) $o->status),
+            ];
+        });
+
+        return $this->page($request, $page, ['no', 'date', 'customer', 'total', 'advance', 'status'], $rows, $from, $to,
+            ['href' => route('sales.order.create', ['source' => $source]), 'text' => __('pos::books.new_'.$page)]);
+    }
+
     /** রাখা বিল — কাউন্টারে ধরে রাখা, ক্রেতা ফিরলে কাউন্টার থেকেই খোলে */
     public function held(Request $request): View
     {

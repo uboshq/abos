@@ -44,6 +44,10 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::post('/store-credit', [\App\Modules\Pos\Http\Controllers\GiftCardController::class, 'credit'])->middleware('throttle:30,1')->name('store_credit.give');
     Route::get('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'index'])->name('feedback');
     Route::post('/feedback', [\App\Modules\Pos\Http\Controllers\FeedbackController::class, 'store'])->middleware('throttle:60,1')->name('feedback.store');
+    Route::get('/tax-free', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'taxFree'])->name('tax_free');
+    Route::get('/installments', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'installments'])->name('installments');
+    Route::get('/layaway', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'layaway'])->name('layaway');
+    Route::get('/preorders', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'preorders'])->name('preorders');
     Route::get('/e-receipts', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'eReceipts'])->name('e_receipts');
     Route::get('/held-bills', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'held'])->name('held_bills');
     Route::get('/void-audit', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'voids'])->name('void_audit');
@@ -55,6 +59,16 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::get('/warranty', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'warranty'])->name('warranty');
     Route::get('/manager-override', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'overrides'])->name('manager_override');
     Route::get('/loss-prevention', [\App\Modules\Pos\Http\Controllers\RetailBooksController::class, 'loss'])->name('loss_prevention');
+    // ⭐ প্রমোশনের চার পাতা — প্রমোশন মডিউলের অফারের ছাঁকা তালিকা ([[RetailPromosController]])
+    Route::get('/bundles', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'bundles'])->name('bundles');
+    Route::get('/happy-hours', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'happyHours'])->name('happy_hours');
+    Route::get('/special-discounts', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'specialDiscounts'])->name('special_discounts');
+    Route::get('/markdowns', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'markdowns'])->name('markdowns');
+    // ⭐ লয়্যালটি — ক্যাশব্যাক (প্রমোশনের অফার, সইয়ের পথে)
+    Route::get('/cashback', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'cashback'])->name('cashback');
+    Route::get('/stamp-cards', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'stampCards'])->name('stamp_cards');
+    Route::get('/referrals', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'referrals'])->name('referrals');
+    Route::get('/birthday-rewards', [\App\Modules\Pos\Http\Controllers\RetailPromosController::class, 'birthdayRewards'])->name('birthday_rewards');
     // ⭐ মূসক-৬.৩ কর চালানপত্র (NBR) — পাকা বিলের আরেক ছাপা
     Route::get('/mushak-63', [\App\Modules\Pos\Http\Controllers\MushakController::class, 'index'])->name('mushak_63');
     Route::get('/mushak-63/{invoice}', [\App\Modules\Pos\Http\Controllers\MushakController::class, 'show'])->whereNumber('invoice')->name('mushak_63.show');

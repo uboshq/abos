@@ -52,6 +52,9 @@
               customerId: @js((string) old('customer_id', $order->customer_id)),
           })">
         @csrf
+        @if (in_array(request('source'), \App\Modules\Sales\Support\SalesOrderStatus::RETAIL_SOURCES, true))
+            <input type="hidden" name="source" value="{{ request('source') }}">
+        @endif
         @unless ($isNew) @method('PUT') @endunless
 
         @if ($errors->any())

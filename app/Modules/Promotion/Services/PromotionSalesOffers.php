@@ -36,6 +36,7 @@ final class PromotionSalesOffers implements SalesOffers
     public function __construct(
         private readonly PromotionDesk $desk,
         private readonly PromotionReversal $reversal,
+        private readonly BillOfferDesk $billDesk,
     ) {}
 
     /**
@@ -104,6 +105,22 @@ final class PromotionSalesOffers implements SalesOffers
         return (string) $applied->worth;
     }
 
+    /** ⭐ বান্ডল/কম্বো — গোটা বিল দেখে ([[BillOfferDesk]]) */
+    public function billSuggest(array $lines): array
+    {
+        return $this->billDesk->suggest($lines);
+    }
+
+    public function applyBill(int $offerId, array $lines, string $sourceType, int $sourceId, array $sourceLineIds): array
+    {
+        $offer = Promotion::query()->find($offerId);
+        if ($offer === null) {
+            throw ValidationException::withMessages(['promotion' => __('promotion::validation.not_found')]);
+        }
+
+        return $this->billDesk->apply($offer, $lines, $sourceType, $sourceId, $sourceLineIds);
+    }
+
     public function remove(int $offerId, string $sourceType, int $sourceId, int $sourceLineId): void
     {
         DB::transaction(function () use ($offerId, $sourceType, $sourceId, $sourceLineId) {
@@ -152,6 +169,18 @@ final class PromotionSalesOffers implements SalesOffers
     public function reverseAll(string $sourceType, int $sourceId): void
     {
         $this->reversal->forSource($sourceType, $sourceId);
+        // ⭐ উল্টানো বিলের স্ট্যাম্পও বাতিল ([[CustomerGates::voidStamps()]])
+        app(CustomerGates::class)->voidStamps($sourceType, $sourceId);
+    }
+
+    public function earnStamps(array $lines, int $customerId, string $sourceType, int $sourceId): void
+    {
+        app(CustomerGates::class)->earnStamps($lines, $customerId, $sourceType, $sourceId);
+    }
+
+    public function referralRewards(string $sourceType, int $sourceId): array
+    {
+        return app(CustomerGates::class)->referralRewards($sourceType, $sourceId);
     }
 
     public function carryOrderCoupons(array $orderIds, int $invoiceId, string $room): void
@@ -226,6 +255,23 @@ final class PromotionSalesOffers implements SalesOffers
             // ⓘ ডেস্ক নিজেই একই লেনদেনে খাতায় জমা করে ([[PromotionDesk::apply()]] → [[LoyaltyLedger::earn()]])
             $applied = $this->desk->apply($row['promotion'], $line, $sourceType, $sourceId, $sourceLineId);
             $earned = bcadd($earned, (string) $applied->benefit_amount, 4);
+        }
+
+        return $earned;
+    }
+
+    /** ⭐ ক্যাশব্যাক — [[earnPoints()]]-এর মতোই, সুবিধা `credit`; ডেস্ক খাতায় বসায়, টাকা তোলে বিক্রয় */
+    public function earnCashback(array $line, string $sourceType, int $sourceId, int $sourceLineId): string
+    {
+        $earned = '0';
+
+        foreach ($this->desk->suggest($line)['eligible'] as $row) {
+            if ($row['benefit']->kind !== BenefitKind::CREDIT) {
+                continue;
+            }
+
+            $applied = $this->desk->apply($row['promotion'], $line, $sourceType, $sourceId, $sourceLineId);
+            $earned = bcadd($earned, (string) $applied->worth, 4);
         }
 
         return $earned;

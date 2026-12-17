@@ -142,7 +142,7 @@
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="mb-3 font-semibold">{{ __('promotion::section.steps') }}</h2>
 
-            @forelse ($offer->conditions as $step)
+            @forelse ($offer->conditions->reject(fn ($c) => $c->kind->isGate()) as $step)
                 <div class="flex items-center justify-between border-b border-(--color-border) py-2 text-sm">
                     <span>
                         {{ $step->kind->label() }}:
@@ -231,6 +231,12 @@
 
         {{-- ⭐ কম্বো ও বান্ডলের উপাদান — ধরন মেলে কেবল তখনই আঁকে ([[PromotionComboController]]) --}}
         @include('promotion::partials.combo-items')
+
+        {{-- ⭐ হ্যাপি আওয়ার — রোজকার সময়ের জানালা ([[PromotionHoursController]]) --}}
+        @include('promotion::partials.happy-hours')
+
+        {{-- ⭐ ক্রেতা-দরজা — জন্মদিন, রেফারেল, স্ট্যাম্প ([[PromotionGateController]]) --}}
+        @include('promotion::partials.customer-gates')
 
         {{--
             ⭐ বাজেট — ছাদ আর খরচ পাশাপাশি (স্পেক §১৫)।

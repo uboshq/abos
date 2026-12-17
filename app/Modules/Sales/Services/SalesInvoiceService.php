@@ -468,6 +468,8 @@ final class SalesInvoiceService
                 'bill_discount' => $data['bill_discount'] ?? '0',
                 // ⭐ বিলের ছাড়ের কারণ (নতুন কাউন্টার, ২৮ নভেম্বর ২০২৬)
                 'discount_reason' => $data['discount_reason'] ?? null,
+                'vat_exempt_reason' => $data['vat_exempt_reason'] ?? null,
+                'vat_exempt_ref' => $data['vat_exempt_ref'] ?? null,
                 // ⭐ বিলে যোগ করা গাড়িভাড়া ("Prepaid & Add", ৪ অক্টোবর ২০২৬) — মোটের ভিতরে ([[replaceLines()]])
                 'freight_charge' => $data['freight_charge'] ?? '0',
                 'status' => DocumentStatus::DRAFT,
@@ -597,6 +599,8 @@ final class SalesInvoiceService
                 // ⓘ রাউন্ডিংয়ের একই কারণে: চাবি না এলে আগেরটাই থাকে
                 'bill_discount' => $data['bill_discount'] ?? $invoice->bill_discount,
                 'discount_reason' => array_key_exists('discount_reason', $data) ? $data['discount_reason'] : $invoice->discount_reason,
+                'vat_exempt_reason' => array_key_exists('vat_exempt_reason', $data) ? $data['vat_exempt_reason'] : $invoice->vat_exempt_reason,
+                'vat_exempt_ref' => array_key_exists('vat_exempt_ref', $data) ? $data['vat_exempt_ref'] : $invoice->vat_exempt_ref,
                 'freight_charge' => $data['freight_charge'] ?? $invoice->freight_charge,
             ]);
 
@@ -1018,6 +1022,9 @@ final class SalesInvoiceService
 
         // ⭐ অফার, উপহার, কুপন আর পয়েন্টও ফেরে — চালানের সাধারণ বাতিলের মতো (পুরো ERP অডিট, প্রমোশন ⛔১, ৬ অক্টোবর ২০২৬)
         app(SalesOffers::class)->reverseAll(SalesInvoice::drillSourceType(), (int) $invoice->id);
+
+        // ⭐ বিল বাতিল — এই বিলের ক্যাশব্যাক/রেফারেলের ক্রেডিট পুরোটা ফেরত, একবারই ([[GiftCardService::clawback()]], ১৮ ডিসেম্বর ২০২৬)
+        app(\App\Modules\Pos\Services\GiftCardService::class)->clawback($invoice, 'cancel:'.$invoice->id, '1');
 
         $this->unpost($invoice, $date, $reason, $paperNo);
 

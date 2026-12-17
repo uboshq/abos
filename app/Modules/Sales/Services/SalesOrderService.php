@@ -377,7 +377,7 @@ final class SalesOrderService
      */
     public function reservesOnOrder(SalesOrder $order): bool
     {
-        return $order->source === SalesOrderStatus::SOURCE_ONLINE || (bool) $this->settings->get('sales.reserve_on_order', false);
+        return in_array($order->source, [SalesOrderStatus::SOURCE_ONLINE, SalesOrderStatus::SOURCE_LAYAWAY], true) || (bool) $this->settings->get('sales.reserve_on_order', false);
     }
 
     public function replacesDo(): bool

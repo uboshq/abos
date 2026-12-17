@@ -45,6 +45,50 @@ interface SalesOffers
      */
     public function apply(int $offerId, array $line, string $sourceType, int $sourceId, int $sourceLineId): string;
 
+    /**
+     * ⭐ বান্ডল/কম্বো — গোটা বিল দেখে যে অফার খাটে (Retail, ১৮ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ প্রতিটা সারি [[suggest()]]-এর সারির আকারে, সাথে `line_id` (বিলের ভিতরের চাবি)।
+     * ⓘ ফেরত: `[['id', 'code', 'name', 'worth', 'billable', 'spread' => [line_id => অঙ্ক]]]` — spread-এর যোগফল ঠিক worth।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array{id: int, code: string, name: string, worth: string, billable: bool, spread: array<int|string, string>}>
+     */
+    public function billSuggest(array $lines): array;
+
+    /**
+     * ⭐ একটা বান্ডল বিলে বসাও — প্রতিটা সারিতে তার ভাগ লেখা হয়; ফেরত `line_id => বসা অঙ্ক`।
+     *
+     * ⛔ আর না খাটলে, ছাদ শেষ হলে, আগেই বসানো থাকলে, বা টাকার ছাড় না হলে `ValidationException`।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @param  array<int|string, int>  $sourceLineIds  line_id → কাগজের সারির id
+     * @return array<int|string, string>
+     */
+    public function applyBill(int $offerId, array $lines, string $sourceType, int $sourceId, array $sourceLineIds): array;
+
+    /**
+     * ⭐ ক্যাশব্যাক — বিল পাকা হওয়ার পরে সারিতে খাটা স্টোর-ক্রেডিটের অফার খাতায় বসাও; ফেরত মোট টাকা।
+     * ⓘ টাকাটা ক্রেতার কার্ডে তোলে বিক্রয় ([[CounterOffers::earnOn()]] → [[GiftCardService::cashback()]])।
+     *
+     * @param  array<string, mixed>  $line
+     */
+    public function earnCashback(array $line, string $sourceType, int $sourceId, int $sourceLineId): string;
+
+    /**
+     * ⭐ স্ট্যাম্প কার্ড — বিল পাকা হলে মেলা অফারে স্ট্যাম্প, উপহারের বিলে আগেরগুলো খরচ ([[CustomerGates::earnStamps()]])।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     */
+    public function earnStamps(array $lines, int $customerId, string $sourceType, int $sourceId): void;
+
+    /**
+     * ⭐ রেফারেল — এই বিলে খাটা রেফারেল-অফারে "যিনি নিয়ে এলেন" কত স্টোর ক্রেডিট পাবেন।
+     *
+     * @return list<array{promotion_id: int, amount: string}>
+     */
+    public function referralRewards(string $sourceType, int $sourceId): array;
+
     /** একটা সারি থেকে একটা অফার তোলা — কাগজটা খসড়া থাকতেই। */
     public function remove(int $offerId, string $sourceType, int $sourceId, int $sourceLineId): void;
 

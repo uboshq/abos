@@ -177,6 +177,27 @@
                             <span class="num ms-auto" x-text="'৳' + money(vatAfterDiscount)"></span>
                         </span>
                     </x-sales::panel-row>
+
+                    {{-- ⭐ ভ্যাটমুক্ত কেন আর কোন কাগজে (১৮ ডিসেম্বর ২০২৬) — খাতা "ট্যাক্স-ফ্রি ও কূটনৈতিক বিক্রি" --}}
+                    <template x-if="vatMode === 'exempt'">
+                        <x-sales::panel-row :label="__('sales::field.vat_exempt_reason')" data-row="tax-exempt" tone="s">
+                            <span class="flex flex-1 flex-wrap items-center gap-1">
+                                <select name="vat_exempt_reason" required
+                                        class="h-(--spacing-inline) w-32 rounded-(--radius-field) border
+                                               border-(--color-border) bg-(--color-surface-app) px-1">
+                                    <option value="">—</option>
+                                    @foreach (\App\Modules\Sales\Services\CounterVat::REASONS as $why)
+                                        <option value="{{ $why }}" @selected(old('vat_exempt_reason') === $why)>{{ __('sales::field.vat_exempt_why.'.$why) }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="text" name="vat_exempt_ref" maxlength="60" value="{{ old('vat_exempt_ref') }}"
+                                       placeholder="{{ __('sales::field.vat_exempt_ref') }}"
+                                       title="{{ __('sales::field.vat_exempt_ref') }}"
+                                       class="h-(--spacing-inline) min-w-0 flex-1 rounded-(--radius-field) border
+                                              border-(--color-border) bg-(--color-surface-app) px-1">
+                            </span>
+                        </x-sales::panel-row>
+                    </template>
                 @endif
 
                 {{--

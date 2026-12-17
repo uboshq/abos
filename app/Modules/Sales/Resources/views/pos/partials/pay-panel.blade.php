@@ -93,6 +93,19 @@
                     <p class="pos-hint text-(--color-danger) font-semibold" role="status" x-show="pointsBlocked" data-points-blocked>{{ __('sales::counter.points_blocked') }}</p>
                 </div>
 
+                {{-- ⭐ বান্ডল/কম্বো — কার্টে যে সেট-অফার খাটে, চাপলে বিল থেকে বাদ; সার্ভার আবার দেখে বসায় ([[CounterOffers::bundleQuote()]]) --}}
+                <div class="pos-bundles" x-show="hasBundles" x-cloak>
+                    <p class="pos-hint">{{ __('sales::counter.bundles') }}</p>
+                    <div class="flex flex-wrap gap-1">
+                        <template x-for="b in bundleChoices" :key="b.id">
+                            <button type="button" class="pos-offer" :aria-pressed="isBundleOn(b) ? 'true' : 'false'" @click="toggleBundle(b)" x-text="bundleLabel(b)"></button>
+                        </template>
+                    </div>
+                    <template x-for="id in bundlesChosen" :key="id">
+                        <input type="hidden" name="bundles[]" :value="id">
+                    </template>
+                </div>
+
                 {{-- ⭐ বদল — পুরনো ফোনের কার্ড: খালি হলে "যোগ করুন", ভরা হলে মডেল · IMEI · গ্রেড · দাম --}}
                 <div class="pos-tradecard" x-show="mode === 'swap'" x-cloak>
                     <div x-show="!tradeReady">

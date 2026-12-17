@@ -140,6 +140,15 @@
                 <x-ui.field name="email" type="email" :label="__('customer::field.email')"
                                    :value="old('email', $customer->email)" />
             </div>
+
+            {{-- ⭐ লয়্যালটি — জন্মতারিখ (জন্মদিনের অফার) আর কে নিয়ে এলেন (রেফারেল); দুটোই ঐচ্ছিক --}}
+            <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                <x-ui.field name="birth_date" type="date" :label="__('customer::field.birth_date')"
+                                   :value="old('birth_date', $customer->birth_date?->toDateString())" />
+                <x-ui.field name="referred_by_code" :label="__('customer::field.referred_by')" :hint="__('customer::field.referred_by_hint')"
+                                   :value="old('referred_by_code', $customer->referred_by_id ? \App\Modules\Customer\Models\Customer::query()->whereKey($customer->referred_by_id)->value('code') : null)" />
+            </div>
+            @error('referred_by_id')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
         </section>
 
         <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
