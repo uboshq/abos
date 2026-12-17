@@ -4,110 +4,79 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Contracts\CustomerServiceContracts;
+use App\Core\Support\CompanyContext;
 use App\Modules\Crm\Models\ContractSetting;
 use App\Modules\Crm\Models\ContractSla;
-use App\Modules\Crm\Models\ServiceContract;
+use App\Modules\Crm\Models\ContractTerm;
 use App\Modules\Crm\Models\Ticket;
 use App\Modules\Crm\Models\TicketEntitlement;
-use App\Modules\Customer\Models\Customer;
+use App\Modules\Crm\Support\ModulesOn;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
-use LogicException;
 
 /**
- * সেবা চুক্তি ও নবায়ন (CRM ধাপ C3+; NEXUS CrmContracts-এর নিয়ম, PHP-তে নতুন করে লেখা)।
+ * সেবা চুক্তির CRM-এর দিক (CRM ধাপ C3+; NEXUS CrmContracts-এর নিয়ম, PHP-তে নতুন করে লেখা)।
  *
- * ⭐ টিকিট আর চুক্তি: চুক্তিওয়ালা গ্রাহকের টিকিট চুক্তির ঘণ্টায় চলে (চুক্তি যে অগ্রাধিকারের ঘণ্টা বলে)। টিকিটের সীমা
- * পেরোলে টিকিট "exhausted" — টাকা লাগবে। চুক্তির বাইরে রাখতে চাইলে কারণ লাগে ("overridden")। সিদ্ধান্ত প্রতি
- * টিকিটে একবার, সারিটা বদলায় না।
- * ⭐ দিনের কাজ ([[dayWork()]]): মেয়াদ পেরোনো চুক্তি expired; শেষের দিকের চুক্তিতে একবার "নবায়নের সময়" চিহ্ন, আর
- * চুক্তি বা কোম্পানি বললে নবায়নের খসড়া — একটাই (`renewal_of_id` ইউনিক)। খসড়া নিজে থেকে গ্রাহকের কাছে যায় না।
- * ⓘ চুক্তি চালুর সই (অনুমোদনের ইঞ্জিন) জুড়বে পর্দার সাথে; বিল বিক্রির সেবা-বিলে (আগাম আয়) — CRM টাকা রাখে না।
+ * ⛔ খাতা একটাই (CO, ১৭ ডিসেম্বর ২০২৬): চুক্তি লেখা, চালু, বাতিল, নম্বর, বিল আর মেয়াদ — সব Service মডিউলে। এখানে পড়া হয়
+ * [[CustomerServiceContracts]] দিয়ে, Service-এর মডেল সরাসরি নয়; Service বন্ধ থাকলে চুক্তির অংশ পুরো চুপ।
+ *
+ * CRM যা যোগ করে (Service-এ যা নেই):
+ *  - অগ্রাধিকার ধরে চুক্তির ঘণ্টা ([[setHours()]]) — চুক্তিওয়ালা গ্রাহকের অভিযোগ সেই ঘণ্টায় চলে।
+ *  - কটা অভিযোগ চুক্তিতে চলবে ([[setTerms()]]) — সীমা পেরোলে "exhausted", টাকা লাগবে। চুক্তির বাইরে রাখতে কারণ লাগে
+ *    ("overridden")। সিদ্ধান্ত প্রতি অভিযোগে একবার, সারিটা বদলায় না।
+ *  - নবায়ন ([[dayWork()]]): শেষ তারিখের N দিন আগে চুক্তির CRM-মালিকের নামে একটা কাজ, একবারই। খসড়া চুক্তি Service-এর কাজ।
  * ⛔ শাখা: চুক্তি গ্রাহকের শাখায়, গ্রাহক-ID ধরে।
  */
 final class ServiceContracts
 {
-    /** @param  array{customer_id:int, title:string, starts_on:string, ends_on:string, value?:string, bill_every?:string, owner_user_id?:int, visits_per_year?:int, tickets_limit?:int, parts_covered?:bool, labour_covered?:bool, auto_renew?:bool, notes?:string}  $data */
-    public function draft(int $companyId, array $data, ?int $byUserId = null): ServiceContract
-    {
-        $customer = Customer::query()->whereKey((int) ($data['customer_id'] ?? 0))->first(['id', 'company_id', 'branch_id']);
-        $this->mustBe($customer !== null && (int) $customer->company_id === $companyId, 'No such customer.');
-        $this->mustBe($customer->branch_id !== null, 'The customer has no branch.');
-        $starts = CarbonImmutable::parse($data['starts_on']);
-        $ends = CarbonImmutable::parse($data['ends_on']);
-        $this->mustBe($ends->greaterThanOrEqualTo($starts), 'A contract cannot end before it starts.');
-        $this->mustBe(trim((string) ($data['title'] ?? '')) !== '', 'A contract needs a title.');
-        $billEvery = $data['bill_every'] ?? 'year';
-        $this->mustBe(in_array($billEvery, ['once', 'month', 'quarter', 'half_year', 'year'], true), "Unknown billing: {$billEvery}");
-
-        return DB::transaction(fn () => ServiceContract::query()->create([
-            'company_id' => $companyId,
-            'branch_id' => $customer->branch_id,
-            'document_no' => $this->nextNumber($companyId),
-            'customer_id' => $customer->id,
-            'title' => trim((string) $data['title']),
-            'starts_on' => $starts->toDateString(),
-            'ends_on' => $ends->toDateString(),
-            'status' => 'draft',
-            'value' => (string) ($data['value'] ?? '0'),
-            'bill_every' => $billEvery,
-            'owner_user_id' => $data['owner_user_id'] ?? null,
-            'visits_per_year' => $data['visits_per_year'] ?? null,
-            'tickets_limit' => $data['tickets_limit'] ?? null,
-            'parts_covered' => (bool) ($data['parts_covered'] ?? false),
-            'labour_covered' => (bool) ($data['labour_covered'] ?? true),
-            'auto_renew' => (bool) ($data['auto_renew'] ?? false),
-            'notes' => $data['notes'] ?? null,
-            'created_by' => $byUserId,
-        ]));
-    }
+    public function __construct(
+        private readonly CustomerServiceContracts $book,
+        private readonly ModulesOn $modules,
+    ) {}
 
     /** @param  array<string, array{0:int, 1:int}>  $hours অগ্রাধিকার => [প্রথম উত্তর, সমাধান] */
-    public function setHours(ServiceContract $contract, array $hours): void
+    public function setHours(int $contractId, array $hours): void
     {
+        $companyId = (int) CompanyContext::id();
         foreach ($hours as $priority => [$first, $resolve]) {
             $this->mustBe(in_array($priority, TicketDesk::PRIORITIES, true), "Unknown priority: {$priority}");
             $this->mustBe($first > 0 && $first <= $resolve, "The first answer cannot be due after the resolution ({$priority}).");
             ContractSla::query()->updateOrCreate(
-                ['contract_id' => $contract->id, 'priority' => $priority],
-                ['company_id' => $contract->company_id, 'first_hours' => $first, 'resolve_hours' => $resolve],
+                ['contract_id' => $contractId, 'priority' => $priority],
+                ['company_id' => $companyId, 'first_hours' => $first, 'resolve_hours' => $resolve],
             );
         }
     }
 
-    public function activate(ServiceContract $contract): ServiceContract
+    /** @param  array{tickets_limit?:int|null, owner_user_id?:int|null}  $terms */
+    public function setTerms(int $contractId, array $terms): ContractTerm
     {
-        if ($contract->status !== 'draft') {
-            throw new LogicException("Contract {$contract->document_no} is {$contract->status} — only a draft is made active.");
+        if (isset($terms['tickets_limit'])) {
+            $this->mustBe((int) $terms['tickets_limit'] >= 0, 'A ticket allowance cannot be negative.');
         }
-        $contract->status = 'active';
-        $contract->save();
 
-        return $contract;
+        return ContractTerm::query()->updateOrCreate(
+            ['contract_id' => $contractId],
+            ['company_id' => (int) CompanyContext::id(), ...array_intersect_key($terms, array_flip(['tickets_limit', 'owner_user_id']))],
+        );
     }
 
-    public function cancel(ServiceContract $contract, string $reason): ServiceContract
+    /** এই দিনে গ্রাহকের চালু চুক্তি — Service বন্ধ থাকলে নেই। @return array{id:int, document_no:string, title:string, ends_on:string}|null */
+    public function coverFor(int $customerId, CarbonImmutable $on): ?array
     {
-        $this->mustBe(trim($reason) !== '', 'Cancelling a contract needs a reason.');
-        if (in_array($contract->status, ['cancelled', 'expired'], true)) {
-            throw new LogicException("Contract {$contract->document_no} is already {$contract->status}.");
-        }
-        $contract->forceFill(['status' => 'cancelled', 'cancel_reason' => trim($reason)])->save();
-
-        return $contract;
+        return $this->modules->on('service') ? $this->book->activeOn($customerId, $on->toDateString()) : null;
     }
 
-    /** এই দিনে গ্রাহকের চালু চুক্তি — একাধিক হলে যেটা শেষে ফুরায়। */
-    public function coverFor(int $customerId, CarbonImmutable $on): ?ServiceContract
+    /** @return list<array{id:int, document_no:string, title:string, status:string, starts_on:string, ends_on:string, url:?string}> */
+    public function ofCustomer(int $customerId): array
     {
-        return ServiceContract::acrossDealers()->where('customer_id', $customerId)->where('status', 'active')
-            ->whereDate('starts_on', '<=', $on->toDateString())->whereDate('ends_on', '>=', $on->toDateString())
-            ->orderByDesc('ends_on')->orderByDesc('id')->first();
+        return $this->modules->on('service') ? $this->book->ofCustomer($customerId) : [];
     }
 
     /**
-     * টিকিটটা চুক্তিতে কি না — একবারই লেখা। চুক্তি না থাকলে কিছু লেখা হয় না।
+     * অভিযোগটা চুক্তিতে কি না — একবারই লেখা। চুক্তি না থাকলে কিছু লেখা হয় না।
      * ⓘ কারণ দিলে চুক্তির বাইরে (overridden); নইলে সীমার ভেতরে covered, সীমা পেরোলে exhausted।
      */
     public function decide(Ticket $ticket, ?string $outsideReason = null, ?int $byUserId = null, ?CarbonImmutable $now = null): ?TicketEntitlement
@@ -123,18 +92,20 @@ final class ServiceContracts
         }
 
         return DB::transaction(function () use ($ticket, $contract, $outsideReason, $byUserId, $now) {
-            ServiceContract::acrossDealers()->whereKey($contract->id)->lockForUpdate()->first();
+            /* ⓘ একই চুক্তির দুই অভিযোগ একসাথে সীমা না পেরোয় — শর্তের সারিতে তালা (না থাকলে বানিয়ে) */
+            $made = ContractTerm::query()->firstOrCreate(['contract_id' => $contract['id']], ['company_id' => $ticket->company_id]);
+            $terms = ContractTerm::query()->whereKey($made->id)->lockForUpdate()->first() ?? $made;
             if ($outsideReason !== null && trim($outsideReason) !== '') {
                 $state = 'overridden';
             } else {
-                $used = TicketEntitlement::query()->where('contract_id', $contract->id)->where('state', 'covered')->count();
-                $state = $contract->tickets_limit !== null && $used >= (int) $contract->tickets_limit ? 'exhausted' : 'covered';
+                $used = TicketEntitlement::query()->where('contract_id', $contract['id'])->where('state', 'covered')->count();
+                $state = $terms->tickets_limit !== null && $used >= (int) $terms->tickets_limit ? 'exhausted' : 'covered';
             }
 
             return TicketEntitlement::query()->create([
                 'company_id' => $ticket->company_id,
                 'ticket_id' => $ticket->id,
-                'contract_id' => $contract->id,
+                'contract_id' => $contract['id'],
                 'state' => $state,
                 'reason' => $state === 'overridden' ? trim((string) $outsideReason) : null,
                 'decided_by' => $byUserId,
@@ -143,7 +114,7 @@ final class ServiceContracts
         });
     }
 
-    /** চুক্তিতে চলা টিকিটের এই অগ্রাধিকারের ঘণ্টা, চুক্তি বললে। @return array{0:int, 1:int}|null */
+    /** চুক্তিতে চলা অভিযোগের এই অগ্রাধিকারের ঘণ্টা, চুক্তি বললে। @return array{0:int, 1:int}|null */
     public function hoursFor(Ticket $ticket, string $priority): ?array
     {
         $entitlement = TicketEntitlement::query()->where('ticket_id', $ticket->id)->first();
@@ -155,65 +126,50 @@ final class ServiceContracts
         return $row === null ? null : [(int) $row->first_hours, (int) $row->resolve_hours];
     }
 
-    /** @return array{expired:int, told:int, drafted:int} */
+    /**
+     * নবায়নের কাজ: শেষ তারিখের N দিন আগের চালু চুক্তিতে CRM-মালিকের নামে একটা কাজ, একবারই।
+     * ⓘ মালিক না থাকলে কাজ খোলা হয় না, তবু "জানানো হয়েছে" চিহ্ন বসে — পরদিন আবার চেষ্টা নয়।
+     *
+     * @return array{told:int, tasks:int}
+     */
     public function dayWork(int $companyId, ?CarbonImmutable $today = null): array
     {
         $today ??= CarbonImmutable::today();
-        $settings = ContractSetting::query()->where('company_id', $companyId)->first();
-        $daysBefore = $settings !== null ? (int) $settings->renew_days_before : 30;
-        $uplift = $settings !== null ? (string) $settings->renew_uplift_pct : '0';
-        $draftAlways = $settings !== null && (bool) $settings->draft_renewal;
-        $out = ['expired' => 0, 'told' => 0, 'drafted' => 0];
 
-        /* ⓘ একটা একটা করে, যাতে প্রতিটা বদল অডিটে ওঠে */
-        $past = ServiceContract::acrossDealers()->where('company_id', $companyId)->where('status', 'active')
-            ->whereDate('ends_on', '<', $today->toDateString())->get();
-        foreach ($past as $contract) {
-            $contract->status = 'expired';
-            $contract->save();
-            $out['expired']++;
-        }
+        return CompanyContext::forCompany($companyId, function () use ($companyId, $today) {
+            $out = ['told' => 0, 'tasks' => 0];
+            if (! $this->modules->on('service')) {
+                return $out;
+            }
+            $settings = ContractSetting::query()->where('company_id', $companyId)->first();
+            $daysBefore = $settings !== null ? (int) $settings->renew_days_before : 30;
 
-        $nearEnd = ServiceContract::acrossDealers()->where('company_id', $companyId)->where('status', 'active')
-            ->whereNull('renewal_told_at')->whereDate('ends_on', '<=', $today->addDays($daysBefore)->toDateString())->get();
-        foreach ($nearEnd as $contract) {
-            DB::transaction(function () use ($contract, $uplift, $draftAlways, &$out) {
-                $contract->renewal_told_at = now();
-                $contract->save();
-                $out['told']++;
-                if (! ($contract->auto_renew || $draftAlways)
-                    || ServiceContract::acrossDealers()->where('renewal_of_id', $contract->id)->exists()) {
-                    return;
-                }
-                $starts = CarbonImmutable::parse($contract->ends_on)->addDay();
-                $length = CarbonImmutable::parse($contract->starts_on)->diffInDays(CarbonImmutable::parse($contract->ends_on));
-                $renewal = ServiceContract::query()->create([
-                    ...$contract->only(['company_id', 'branch_id', 'customer_id', 'title', 'bill_every', 'owner_user_id', 'visits_per_year',
-                        'tickets_limit', 'parts_covered', 'labour_covered', 'auto_renew']),
-                    'document_no' => $this->nextNumber((int) $contract->company_id),
-                    'starts_on' => $starts->toDateString(),
-                    'ends_on' => $starts->addDays((int) $length)->toDateString(),
-                    'status' => 'draft',
-                    'value' => bcmul((string) $contract->value, bcadd('1', bcdiv($uplift, '100', 6), 6), 4),
-                    'renewal_of_id' => $contract->id,
-                ]);
-                foreach (ContractSla::query()->where('contract_id', $contract->id)->get() as $sla) {
-                    ContractSla::query()->create(['company_id' => $sla->company_id, 'contract_id' => $renewal->id,
-                        'priority' => $sla->priority, 'first_hours' => $sla->first_hours, 'resolve_hours' => $sla->resolve_hours]);
-                }
-                $out['drafted']++;
-            });
-        }
+            foreach ($this->book->endingBetween($companyId, $today->toDateString(), $today->addDays($daysBefore)->toDateString()) as $contract) {
+                DB::transaction(function () use ($companyId, $contract, &$out) {
+                    $made = ContractTerm::query()->firstOrCreate(['contract_id' => $contract['id']], ['company_id' => $companyId]);
+                    $terms = ContractTerm::query()->whereKey($made->id)->lockForUpdate()->first();
+                    if ($terms === null || $terms->renewal_told_at !== null) {
+                        return;
+                    }
+                    $terms->renewal_told_at = now();
+                    if ($terms->owner_user_id !== null) {
+                        $task = app(Activities::class)->schedule([
+                            'kind' => 'todo',
+                            'subject' => "Renew {$contract['document_no']} — {$contract['title']} (ends {$contract['ends_on']})",
+                            'due_at' => now(),
+                            'owner_user_id' => (int) $terms->owner_user_id,
+                            'customer_id' => $contract['customer_id'],
+                        ], (int) $terms->owner_user_id);
+                        $terms->renewal_activity_id = $task->id;
+                        $out['tasks']++;
+                    }
+                    $terms->save();
+                    $out['told']++;
+                });
+            }
 
-        return $out;
-    }
-
-    private function nextNumber(int $companyId): string
-    {
-        $last = ServiceContract::acrossDealers()->where('company_id', $companyId)->lockForUpdate()->orderByDesc('id')->value('document_no');
-        $n = $last !== null && preg_match('/(\d+)$/', (string) $last, $m) ? (int) $m[1] + 1 : 1;
-
-        return 'AMC-'.str_pad((string) $n, 6, '0', STR_PAD_LEFT);
+            return $out;
+        });
     }
 
     private function mustBe(bool $ok, string $message): void

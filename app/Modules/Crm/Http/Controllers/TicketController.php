@@ -68,6 +68,8 @@ class TicketController extends Controller implements HasMiddleware
                     ->orWhere('subject', 'like', $like)
                     ->orWhere('contact_mobile', 'like', $like));
             })
+            /* ⓘ গ্রাহকের পাতার "খোলা অভিযোগ" থেকে আসা ([[CrmFacts]]) */
+            ->when($request->filled('customer'), fn ($q) => $q->where('customer_id', (int) $request->query('customer')))
             ->when(in_array($status, TicketDesk::STATUSES, true), fn ($q) => $q->where('status', $status))
             ->when($status === null || $status === '', fn ($q) => $q->whereIn('status', ['open', 'in_progress']))
             ->when(in_array($priority, TicketDesk::PRIORITIES, true), fn ($q) => $q->where('priority', $priority))

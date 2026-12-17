@@ -42,6 +42,9 @@ return [
     'csat' => 'Satisfaction (1–5)',
     'cannot_take' => 'This person cannot take tickets',
     'facts' => 'Details',
+    'service_contract' => 'Service contract',
+    'until' => 'until :date',
+    'open_tickets' => 'Open tickets',
     'status' => [
         'open' => 'Open',
         'in_progress' => 'In progress',

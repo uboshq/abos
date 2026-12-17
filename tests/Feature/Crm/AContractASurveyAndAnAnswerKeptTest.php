@@ -9,7 +9,8 @@ use App\Models\Company;
 use App\Models\User;
 use App\Modules\Crm\Models\Activity;
 use App\Modules\Crm\Models\ContractSetting;
-use App\Modules\Crm\Models\ServiceContract;
+use App\Modules\Crm\Models\ContractTerm;
+use App\Modules\Service\Models\Contract;
 use App\Modules\Crm\Models\Survey;
 use App\Modules\Crm\Models\SurveySetting;
 use App\Modules\Crm\Models\TicketEntitlement;
@@ -71,24 +72,29 @@ final class AContractASurveyAndAnAnswerKeptTest extends TestCase
         Carbon::setTestNow(Carbon::parse($when));
     }
 
-    private function contract(array $data = []): ServiceContract
+    /** ⓘ চুক্তি Service-এর খাতায় (খাতা একটাই, CO ১৭ ডিসেম্বর) — CRM কেবল ঘণ্টা আর শর্ত যোগ করে */
+    private function contract(array $data = []): Contract
     {
-        $c = app(ServiceContracts::class)->draft($this->company->id, [
-            'customer_id' => $this->customer->id, 'title' => 'AMC 2027', 'starts_on' => '2026-12-01', 'ends_on' => '2027-11-30',
-            'value' => '12000', ...$data,
-        ]);
+        static $n = 0;
+        $n++;
 
-        return app(ServiceContracts::class)->activate($c);
+        return Contract::query()->create([
+            'company_id' => $this->company->id, 'branch_id' => $this->customer->branch_id, 'document_no' => "SCN-CRM-{$n}",
+            'kind' => Contract::AMC, 'customer_id' => $this->customer->id, 'title' => 'AMC 2027', 'starts_on' => '2026-12-01',
+            'ends_on' => '2027-11-30', 'price' => '12000', 'covers' => Contract::LABOUR, 'status' => Contract::ACTIVE, ...$data,
+        ]);
     }
 
     public function test_a_covered_ticket_runs_on_the_contract_hours_and_past_its_allowance_is_chargeable(): void
     {
-        $c = $this->contract(['tickets_limit' => 1]);
-        app(ServiceContracts::class)->setHours($c, ['normal' => [2, 12]]);
+        $c = $this->contract();
+        app(ServiceContracts::class)->setTerms($c->id, ['tickets_limit' => 1]);
+        app(ServiceContracts::class)->setHours($c->id, ['normal' => [2, 12]]);
         $desk = app(TicketDesk::class);
 
         $first = $desk->open($this->company->id, ['customer_id' => $this->customer->id, 'subject' => 'AC not cooling']);
         $this->assertSame('covered', TicketEntitlement::query()->where('ticket_id', $first->id)->value('state'));
+        $this->assertSame((int) $c->id, (int) TicketEntitlement::query()->where('ticket_id', $first->id)->value('contract_id'), 'the Service contract, the one book');
         $this->assertTrue($this->t0->addHours(2)->equalTo($first->first_response_due));
         $this->assertTrue($this->t0->addHours(12)->equalTo($first->resolve_due));
 
@@ -104,27 +110,41 @@ final class AContractASurveyAndAnAnswerKeptTest extends TestCase
         $entitlement->update(['state' => 'covered']);
     }
 
-    public function test_a_contract_expires_after_its_end_and_a_renewal_is_drafted_once_with_its_uplift_and_hours(): void
+    public function test_a_draft_or_ended_contract_covers_nothing_and_with_service_off_the_contract_part_is_silent(): void
     {
-        ContractSetting::query()->create(['company_id' => $this->company->id, 'renew_days_before' => 30, 'renew_uplift_pct' => '10', 'draft_renewal' => false]);
-        $renewing = $this->contract(['ends_on' => '2027-01-10', 'auto_renew' => true]);
-        app(ServiceContracts::class)->setHours($renewing, ['urgent' => [1, 4]]);
+        $this->contract(['status' => Contract::DRAFT]);
+        $this->contract(['starts_on' => '2026-01-01', 'ends_on' => '2026-12-15']);
+        $desk = app(TicketDesk::class);
+        $t = $desk->open($this->company->id, ['customer_id' => $this->customer->id, 'subject' => 'No cover']);
+        $this->assertSame(0, TicketEntitlement::query()->where('ticket_id', $t->id)->count());
+
+        $this->contract();
+        \App\Core\Support\CompanyContext::forCompany($this->company->id, fn () => app(\App\Core\Services\SettingsService::class)->set('service.enabled', false));
+        $t2 = $desk->open($this->company->id, ['customer_id' => $this->customer->id, 'subject' => 'Service is off']);
+        $this->assertSame(0, TicketEntitlement::query()->where('ticket_id', $t2->id)->count(), 'Service off: CRM does not read contracts');
+        $this->assertSame([], app(ServiceContracts::class)->ofCustomer($this->customer->id));
+        $this->assertSame(['told' => 0, 'tasks' => 0], app(ServiceContracts::class)->dayWork($this->company->id, CarbonImmutable::parse('2027-11-01')));
+    }
+
+    public function test_a_contract_near_its_end_opens_one_renewal_task_for_its_crm_holder_once(): void
+    {
+        ContractSetting::query()->create(['company_id' => $this->company->id, 'renew_days_before' => 30, 'renew_uplift_pct' => '0', 'draft_renewal' => false]);
+        $renewing = $this->contract(['ends_on' => '2027-01-10']);
+        app(ServiceContracts::class)->setTerms($renewing->id, ['owner_user_id' => $this->agent->id]);
         $quiet = $this->contract(['ends_on' => '2027-01-05']);
-        $old = $this->contract(['starts_on' => '2026-01-01', 'ends_on' => '2026-12-15']);
+        $this->contract(['ends_on' => '2027-06-30']);
 
         $work = app(ServiceContracts::class)->dayWork($this->company->id, CarbonImmutable::parse('2026-12-16'));
-        $this->assertSame(['expired' => 1, 'told' => 2, 'drafted' => 1], $work);
-        $this->assertSame('expired', $old->fresh()->status);
-        $this->assertNotNull($quiet->fresh()->renewal_told_at);
-
-        $renewal = ServiceContract::query()->where('renewal_of_id', $renewing->id)->firstOrFail();
-        $this->assertSame('draft', $renewal->status);
-        $this->assertSame('2027-01-11', $renewal->starts_on->toDateString());
-        $this->assertSame(0, bccomp('13200', (string) $renewal->value, 2));
-        $this->assertSame(1, \App\Modules\Crm\Models\ContractSla::query()->where('contract_id', $renewal->id)->count());
+        $this->assertSame(['told' => 2, 'tasks' => 1], $work);
+        $this->assertNotNull(ContractTerm::query()->where('contract_id', $quiet->id)->value('renewal_told_at'));
+        $taskId = (int) ContractTerm::query()->where('contract_id', $renewing->id)->value('renewal_activity_id');
+        $task = Activity::query()->findOrFail($taskId);
+        $this->assertSame((int) $this->agent->id, (int) $task->owner_user_id);
+        $this->assertSame((int) $this->customer->id, (int) $task->customer_id);
+        $this->assertStringContainsString((string) $renewing->document_no, (string) $task->subject);
 
         $again = app(ServiceContracts::class)->dayWork($this->company->id, CarbonImmutable::parse('2026-12-17'));
-        $this->assertSame(['expired' => 0, 'told' => 0, 'drafted' => 0], $again);
+        $this->assertSame(['told' => 0, 'tasks' => 0], $again);
     }
 
     public function test_csat_goes_after_the_delay_once_per_ticket_and_a_low_answer_makes_a_to_do_for_the_holder(): void

@@ -66,6 +66,11 @@ return [
 
     'custom_fields' => ['crm_ticket'],
 
+    /* ⭐ গ্রাহকের পাতায় চালু সেবা-চুক্তি আর খোলা অভিযোগ — গ্রাহক মডিউলের ফাইলে হাত না দিয়ে ([[CrmFacts]]) */
+    'facts' => [
+        \App\Modules\Crm\Panels\CrmFacts::class,
+    ],
+
     'duplicates' => [
         ['model' => CustomerTier::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Mark::class, 'name' => ['name_en', 'name_bn']],

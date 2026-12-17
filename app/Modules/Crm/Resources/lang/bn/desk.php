@@ -42,6 +42,9 @@ return [
     'csat' => 'সন্তুষ্টি (১–৫)',
     'cannot_take' => 'এই মানুষ অভিযোগ নিতে পারেন না',
     'facts' => 'তথ্য',
+    'service_contract' => 'সেবা চুক্তি',
+    'until' => ':date পর্যন্ত',
+    'open_tickets' => 'খোলা অভিযোগ',
     'status' => [
         'open' => 'খোলা',
         'in_progress' => 'কাজ চলছে',
