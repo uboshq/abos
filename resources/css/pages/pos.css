@@ -1005,15 +1005,15 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-pay > .pos-paybtn { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 -8px 16px -8px rgb(15 23 42 / .25); }
 
 /* ⭐ নমুনা v2 s1 — মোটের ভেতরের চার জোড়ার ঘর, EMI-র পট্টি, টাকার ভাগ (কাউন্টার মেলানো, ১৮ ডিসেম্বর ২০২৬) */
-[data-pos-sale] .pos-tot .pos-tx { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; background: #fff; border: 1px solid #dde4ee; border-radius: 8px; padding: 6px 10px; margin: 6px 0 2px; font-size: 13.5px; color: var(--color-ink-muted); }
+[data-pos-sale] .pos-tot .pos-tx { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; background: var(--color-surface-card); border: 1px solid var(--color-border); border-radius: 8px; padding: 6px 10px; margin: 6px 0 2px; font-size: 13.5px; color: var(--color-ink-muted); }
 [data-pos-sale] .pos-tot .pos-tx dd { text-align: right; font-weight: 700; color: var(--color-ink); }
-[data-pos-sale] .pos-opt { display: flex; align-items: center; gap: 10px; margin: 4px 12px; border: 1px solid #d7e9e0; border-radius: var(--pos-r-s); padding: 10px 14px; font-size: 14.5px; }
+[data-pos-sale] .pos-opt { display: flex; align-items: center; gap: 10px; margin: 4px 12px; border: 1px solid color-mix(in srgb, var(--color-success) 25%, var(--color-border)); border-radius: var(--pos-r-s); padding: 10px 14px; font-size: 14.5px; }
 [data-pos-sale] .pos-opt b { font-weight: 600; }
 [data-pos-sale] .pos-opt .pos-tag { margin-inline-start: auto; }
-[data-pos-sale] .pos-psplit { margin: 4px 12px; font-size: 14.5px; border-radius: var(--pos-r-s); background: #f3f8f6; border: 1px solid #d7e9e0; padding: 10px 14px; display: grid; grid-template-columns: 1fr auto; row-gap: 4px; }
+[data-pos-sale] .pos-psplit { margin: 4px 12px; font-size: 14.5px; border-radius: var(--pos-r-s); background: color-mix(in srgb, var(--color-success) 6%, var(--color-surface-card)); border: 1px solid color-mix(in srgb, var(--color-success) 25%, var(--color-border)); padding: 10px 14px; display: grid; grid-template-columns: 1fr auto; row-gap: 4px; }
 [data-pos-sale] .pos-psplit b { text-align: right; }
-[data-pos-sale] .pos-psplit span:nth-last-of-type(1), [data-pos-sale] .pos-psplit b:last-child { border-top: 1px dashed #cfd8e4; padding-top: 4px; font-weight: 700; }
-[data-pos-sale] .pos-cphone { font-style: normal; font-size: 12.5px; color: #166534; font-weight: 600; margin-inline-start: 8px; }
+[data-pos-sale] .pos-psplit span:nth-last-of-type(1), [data-pos-sale] .pos-psplit b:last-child { border-top: 1px dashed var(--color-border-strong); padding-top: 4px; font-weight: 700; }
+[data-pos-sale] .pos-cphone { font-style: normal; font-size: 12.5px; color: var(--color-success); font-weight: 600; margin-inline-start: 8px; }
 [data-pos-sale] .pos-cphone.is-bad { color: var(--color-danger); }
 [data-pos-sale] .pos-s10-pick { display: grid; gap: 6px; }
 [data-pos-sale] .pos-s10-pick [aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
@@ -1024,7 +1024,7 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-tenders.is-six button .pos-t2 small { font-size: 11px; }
 [data-pos-sale] .pos-tenders svg { width: 16px; height: 16px; }
 
-.pos-giftcard { margin: 6px 12px 0; border: 1px dashed #94a3b8; border-radius: 10px; background: #f8fafc; }
+.pos-giftcard { margin: 6px 12px 0; border: 1px dashed var(--color-border-strong); border-radius: 10px; background: var(--color-surface-sunken); }
 .pos-giftcard-toggle { min-height: 36px; padding: 6px 12px; font-size: 13.5px; font-weight: 600; color: var(--color-ink); }
 .pos-giftcard-toggle b { font-variant-numeric: tabular-nums; }
 .pos-giftcard-body { padding: 0 12px 8px; gap: 6px; }
@@ -1035,30 +1035,28 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-top-cbwrap { position: relative; flex: none; margin: 0; }
 .pos-top-cbwrap > .pos-cbtn { width: auto; flex-direction: column; align-items: flex-start; gap: 0; padding: 4px 10px; border: 1px dashed rgb(255 255 255 / .55);
     background: transparent; color: inherit; border-radius: 10px; line-height: 1.15; cursor: pointer; }
-.pos-top-cbwrap > .pos-cbtn span { font-size: 12.5px; font-weight: 700; color: #cde9dd; }
+.pos-top-cbwrap > .pos-cbtn span { font-size: 12.5px; font-weight: 700; color: color-mix(in srgb, var(--pos-on-brand) 82%, transparent); }
 .pos-top-cbwrap > .pos-cbtn small { font-size: 13px; font-weight: 700; max-width: 150px; }
-.pos-top-cbwrap > .pos-cbtn.is-on { border-style: solid; border-color: #fff; background: rgb(255 255 255 / .16); color: #fff; }
+.pos-top-cbwrap > .pos-cbtn.is-on { border-style: solid; border-color: var(--pos-on-brand); background: color-mix(in srgb, var(--pos-on-brand) 16%, transparent); color: var(--pos-on-brand); }
 .pos-top-cbbox { position: absolute; inset-inline-start: 0; top: calc(100% + 6px); z-index: 60; width: 340px; color: var(--color-ink);
     box-shadow: 0 12px 32px rgb(15 23 42 / .22); }
 
-.pos-top-f.is-rx input { width: 170px; height: 28px; margin-top: 2px; border: 0; border-radius: 6px; background: #fff; color: #1f2937; font: inherit; font-size: 14px; font-weight: 600; padding: 0 8px; }
-.pos-top-yb input[type='text'] { min-width: 150px; height: 28px; border: 0; border-radius: 6px; background: #fff; color: #1f2937; font: inherit; font-size: 14px; font-weight: 600; padding: 0 8px; }
+.pos-top-f.is-rx input { width: 170px; height: 28px; margin-top: 2px; border: 0; border-radius: 6px; background: var(--pos-yb-field); color: var(--pos-yb-ink); font: inherit; font-size: 14px; font-weight: 600; padding: 0 8px; }
+.pos-top-yb input[type='text'] { min-width: 150px; height: 28px; border: 0; border-radius: 6px; background: var(--pos-yb-field); color: var(--pos-yb-ink); font: inherit; font-size: 14px; font-weight: 600; padding: 0 8px; }
 
 [data-pos-sale] .pos-scanrow { display: flex; gap: 8px; flex: none; }
 [data-pos-sale] .pos-scanrow > .pos-search { flex: 1; min-width: 0; }
-[data-pos-sale] .pos-scanrow > .pos-rxphoto { flex: none; height: 56px; padding: 0 14px; border-width: 2px; background: #fefce8; }
-[data-pos-sale] .pos-scanrow > .pos-rxphoto b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #ca8a04; color: #fff; font-size: 16px; }
+[data-pos-sale] .pos-scanrow > .pos-rxphoto { flex: none; height: 56px; padding: 0 14px; border-width: 2px; background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface-card)); }
+[data-pos-sale] .pos-scanrow > .pos-rxphoto b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--pos-amber); color: var(--pos-on-brand); font-size: 16px; }
 [data-pos-sale] .pos-scanrow > .pos-rxphoto span { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 [data-pos-sale] .pos-scanbtn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 56px; padding: 0 14px; border: 1.5px solid var(--color-border-strong);
     border-radius: var(--pos-r-s); background: var(--color-surface-card); color: var(--color-ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 [data-pos-sale] .pos-scanbtn[aria-pressed='true'] { border-color: var(--color-brand-500); background: var(--color-brand-500); color: var(--color-brand-ink); }
-[data-pos-sale] .pos-scanbtn.is-abv { cursor: default; background: #fef3c7; border-color: #f5c542; color: #5b3a00; }
-[data-pos-sale] .pos-scanbtn.is-clear { background: #f5c542; border-color: #e0ad1f; color: #3b2600; }
 [data-pos-sale] .pos-scanbtn.is-clear:disabled { opacity: .5; cursor: not-allowed; }
 .pos-top-r2 .pos-top-cbwrap { margin-inline-start: auto; }
-.pos-top-r2 .pos-top-cbwrap > .pos-cbtn { flex-direction: row; align-items: center; gap: 8px; padding: 2px 12px; border: 0; border-radius: 999px; background: #22c55e; color: #fff; }
-.pos-top-r2 .pos-top-cbwrap > .pos-cbtn span { color: #fff; font-size: 13px; }
-.pos-top-r2 .pos-top-cbwrap > .pos-cbtn.is-on { background: #15803d; }
+.pos-top-r2 .pos-top-cbwrap > .pos-cbtn { flex-direction: row; align-items: center; gap: 8px; padding: 2px 12px; border: 0; border-radius: 999px; background: var(--pos-chip-green); color: var(--pos-on-brand); }
+.pos-top-r2 .pos-top-cbwrap > .pos-cbtn span { color: var(--pos-on-brand); font-size: 13px; }
+.pos-top-r2 .pos-top-cbwrap > .pos-cbtn.is-on { background: var(--pos-chip-green-deep); }
 .pos-top-r2 .pos-top-cbbox { inset-inline-start: auto; inset-inline-end: 0; }
 /* ⭐ লোগো যতটা বড় সুন্দর লাগে — টপ বারের প্রথম সারির পুরো উচ্চতা (৫৪px), চওড়া লোগো পুরোটা দেখায়, কাটে না (মালিক, ১৮ ডিসেম্বর ২০২৬) */
 .pos-top-logo { width: auto; height: 54px; min-width: 54px; max-width: 150px; padding: 3px; border-radius: 12px; object-fit: contain; }
@@ -1071,9 +1069,9 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-top .pos-net .pos-wifi-x { display: none; stroke: #fff; stroke-width: 2.6; }
 [data-pos-sale] .pos-top .pos-net.is-off .pos-wifi-x { display: inline; }
 [data-pos-sale] .pos-top .pos-net.is-off .pos-wifi path:not(.pos-wifi-x), [data-pos-sale] .pos-top .pos-net.is-off .pos-wifi circle { opacity: .55; }
-[data-pos-sale] .pos-top .pos-net { color: #fff; background: #0f4a3b; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35); }
+[data-pos-sale] .pos-top .pos-net { color: var(--pos-on-brand); background: var(--pos-bar-deep); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35); }
 [data-pos-sale] .pos-top .pos-net i { width: 13px; height: 13px; background: #22c55e; box-shadow: 0 0 0 2px rgb(255 255 255 / .25); animation: pos-net-on 1.6s ease-in-out infinite; }
-[data-pos-sale] .pos-top .pos-net.is-off { background: #b91c1c; }
+[data-pos-sale] .pos-top .pos-net.is-off { background: var(--pos-red-deep); }
 [data-pos-sale] .pos-top .pos-net.is-off i { background: #ef4444; animation: pos-net-off .45s steps(2, jump-none) infinite; }
 @keyframes pos-net-on { 0%, 100% { background: #22c55e; box-shadow: 0 0 0 2px rgb(34 197 94 / .35); } 50% { background: #fff; box-shadow: 0 0 0 5px rgb(255 255 255 / .15); } }
 @keyframes pos-net-off { 0% { background: #ef4444; transform: scale(1.15); } 100% { background: #fff; transform: scale(.85); } }
@@ -1096,6 +1094,13 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
     --pos-chip-blue: #2563eb;
     --pos-chip-amber: #b45309;
     --pos-chip-green: #15803d;
+    --pos-chip-green-deep: #14532d;
+    --pos-amber: #a16207;
+    /* ⓘ টপ বার নিজেই ব্র্যান্ডের সবুজ, দুই থিমেই (.pos-top-r2 #0f4a3b) — নেটের চিহ্নের পটভূমি সেই রঙে */
+    --pos-bar-deep: #0f4a3b;
+    /* ⓘ হলুদ ঘরও দুই থিমে হলুদ (.pos-top-yb #f5c542) — ভেতরের ঘর সাদা, লেখা গাঢ়; বিক্রয়কর্মীর select/নামের সাথে এক */
+    --pos-yb-field: #fff;
+    --pos-yb-ink: #1f2937;
 }
 /* ৩) P = কেবল ক্যামেরার চিহ্ন; জেনেরিক টিল-নীল; ABV বেগুনি; সব মুছুন লাল, বাঁয়ে ⌫ */
 [data-pos-sale] .pos-scanrow > .pos-rxphoto { width: 56px; padding: 0; justify-content: center; }
@@ -1108,8 +1113,8 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-scanbtn.is-clear svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 
 /* ২) হলুদ ঘরের ডাক্তার-বোতাম আর বিলের উৎস */
-.pos-top-ybbtn { min-width: 150px; max-width: 220px; height: 28px; border: 0; border-radius: 6px; background: var(--color-surface-card); color: var(--color-ink); font: inherit; font-size: 14px; font-weight: 700; padding: 0 10px; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-.pos-top-ybbtn:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 1px; }
+.pos-top-ybbtn { min-width: 150px; max-width: 220px; height: 28px; border: 0; border-radius: 6px; background: var(--pos-yb-field); color: var(--pos-yb-ink); font: inherit; font-size: 14px; font-weight: 700; padding: 0 10px; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.pos-top-ybbtn:focus-visible { outline: 2px solid var(--pos-yb-ink); outline-offset: 1px; }
 .pos-top-yb [data-pos-source] select { min-width: 120px; }
 
 /* ৮d/৮f) সদস্যপদের দিন আর ছোট চিপ */
