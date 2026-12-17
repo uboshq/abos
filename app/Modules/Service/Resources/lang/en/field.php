@@ -488,7 +488,6 @@ return [
     'cf_yes_no' => ['yes' => 'Yes', 'no' => 'No'],
     'cf_type' => ['text' => 'Text', 'number' => 'Number', 'date' => 'Date', 'boolean' => 'Yes/No', 'select' => 'Choice'],
     'own_parts_on_bill' => 'Customer-supplied parts (no shop warranty): :parts',
-    'preapproved_hint' => 'The customer agrees: if the repair costs no more than this, go ahead without asking.',
     // ⭐ ফাঁক ৬৩ — মাঠের ক্যালেন্ডার
     'board_view' => 'Show by',
     'board_day' => 'Day',
