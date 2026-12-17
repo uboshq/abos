@@ -109,6 +109,8 @@ final class Subscriptions
             $sub->last_run_on = today();
 
             try {
+                // ⭐ E9 — দোকান পরে সীমা বসালে পরের অর্ডারও সেই নিয়মে; না মিললে আগের মতো ভুল গোনা হয় ([[OrderLimits]])
+                app(OrderLimits::class)->check($sub->storefront, $sub->lines->map(fn (SubscriptionLine $l) => ['product_id' => (int) $l->product_id, 'qty' => (string) $l->qty]));
                 $order = DB::transaction(fn () => $this->orders->place($sub->storefront, [
                     'customer_id' => $sub->customer_id,
                     'fulfilment' => $sub->fulfilment,

@@ -24,6 +24,7 @@ use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Services\OnlineReturns;
 use App\Modules\Commerce\Services\OrderGiftCards;
+use App\Modules\Commerce\Services\OrderLimits;
 use App\Modules\Commerce\Services\ProductPages;
 use App\Modules\Commerce\Services\QuoteRequests;
 use App\Modules\Commerce\Services\Recommendations;
@@ -363,6 +364,8 @@ final class StorefrontController extends Controller
         $data['line_notes'] = $expanded['notes'];
         // ⭐ E7 — উপহার: টিক, বার্তা, মোড়কের লাইন ([[GiftOptions]])
         $lines = app(GiftOptions::class)->lines($request, $shop, $lines, $data);
+        // ⭐ E9 — পণ্যপ্রতি কম আর বেশির সীমা, মিলিয়ে নেওয়া লাইনে (কিটের উপাদান আর দ্রুত অর্ডারও) ([[OrderLimits]])
+        app(OrderLimits::class)->check($shop, $lines);
 
         // ⭐ D5জ — অর্ডারের আগেই কার্ট রাখা; অর্ডার ফিরলে কার্ট থাকে, বসলে শেষ ([[CartReminders]])
         $carts = app(CartReminders::class);
