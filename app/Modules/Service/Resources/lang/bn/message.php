@@ -150,4 +150,6 @@ return [
     'battery_saved' => 'ব্যাটারির মাপ রাখা হলো।',
     'fit_added' => 'যোগ হলো',
     'fit_removed' => 'সরানো হলো',
+    'part_quote_saved' => 'সরবরাহকারীর দর রাখা হলো।',
+    'part_quote_chosen' => 'দর বাছা হলো — বিশেষ অর্ডারে এটাই যাবে।',
 ];

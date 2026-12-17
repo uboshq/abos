@@ -182,4 +182,6 @@ return [
     'commission_nothing' => 'Nothing left to pay for this technician in this period',
     'battery_stage' => 'The hand-over reading is taken during repair, QC or when ready.',
     'fit_exists' => 'This part is already listed for this model',
+    'part_quote_not_on_job' => 'That part is not on this job\'s quote.',
+    'part_quote_no_supplier' => 'No supplier with that code.',
 ];

@@ -150,4 +150,6 @@ return [
     'battery_saved' => 'Battery reading saved.',
     'fit_added' => 'Added',
     'fit_removed' => 'Removed',
+    'part_quote_saved' => 'Supplier quote saved.',
+    'part_quote_chosen' => 'Quote chosen — the special order will carry it.',
 ];
