@@ -105,6 +105,8 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(CustomerSalesFilters::class, NoCustomerSalesFilters::class);
         // ⓘ বিক্রয় বন্ধ থাকলে CRM বিল, আদায়, ফেরত বা ক্রেতা পায় না ([[CustomerSalesPapers]], CRM রিভিউ ৫)
         $this->app->bind(\App\Core\Contracts\CustomerSalesPapers::class, \App\Core\Services\NoCustomerSalesPapers::class);
+        // ⓘ বিক্রয় বন্ধ থাকলে কোটেশন নেই — উত্তর বা আদেশ চাইলে না ([[CustomerQuotations]])
+        $this->app->bind(\App\Core\Contracts\CustomerQuotations::class, \App\Core\Services\NoCustomerQuotations::class);
 
         // ⓘ ক্রেতার হ্যাঁ/না লেখা — CRM না থাকলে লেখা যায় না ([[ConsentRecorder]], কমার্স D6)
         $this->app->bind(ConsentRecorder::class, NoConsentRecorder::class);

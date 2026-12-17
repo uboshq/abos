@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Services;
 
 use App\Modules\Crm\Models\QuoteLink;
-use App\Modules\Sales\Models\SalesQuotation;
-use App\Modules\Sales\Services\SalesQuotationService;
+use App\Core\Contracts\CustomerQuotations;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -26,21 +27,20 @@ final class QuoteLinks
 {
     public const MAX_DAYS = 30;
 
-    public const OPEN = [SalesQuotation::APPROVED, SalesQuotation::SENT];
-
     public function __construct(
-        private readonly SalesQuotationService $quotations,
+        private readonly CustomerQuotations $quotations,
         private readonly WonDeals $wonDeals,
     ) {}
 
     /** নতুন লিংক — ফেরত: খোলা টোকেন (একবারই দেখা যায়) */
-    public function make(SalesQuotation $quotation, ?int $by = null, ?string $road = null, ?string $sentTo = null, ?CarbonImmutable $now = null): string
+    /** @param  Model  $quotation  বিক্রির কোটেশন ([[CustomerQuotations]], রিভিউ ৫) */
+    public function make(Model $quotation, ?int $by = null, ?string $road = null, ?string $sentTo = null, ?CarbonImmutable $now = null): string
     {
         $now ??= CarbonImmutable::now();
-        if (! in_array($quotation->status, self::OPEN, true)) {
+        if (! $this->quotations->isOpen($quotation)) {
             throw new LogicException("Quotation {$quotation->document_no} is not open for an answer — approve or send it first.");
         }
-        if ($quotation->isExpired()) {
+        if ($this->quotations->isExpired($quotation)) {
             throw new LogicException("Quotation {$quotation->document_no} has expired.");
         }
 
@@ -105,7 +105,8 @@ final class QuoteLinks
             if (! $locked->expires_at->greaterThan($now)) {
                 throw new LogicException('This link has expired.');
             }
-            $quotation = SalesQuotation::query()->withoutGlobalScopes()->whereKey($locked->quotation_id)->firstOrFail();
+            $quotation = $this->quotations->findForGuest((int) $locked->quotation_id)
+                ?? throw (new ModelNotFoundException)->setModel(QuoteLink::class, [$locked->getKey()]);
             $said = trim('Answered online by '.$name.'. '.trim((string) $note));
 
             $answer === 'accept'

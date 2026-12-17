@@ -10,7 +10,7 @@ use App\Models\Company;
 use App\Modules\Crm\Models\QuoteLink;
 use App\Modules\Crm\Services\QuoteLinks;
 use App\Modules\Crm\Support\ModulesOn;
-use App\Modules\Sales\Models\SalesQuotation;
+use App\Core\Contracts\CustomerQuotations;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -37,7 +37,8 @@ final class QuoteAnswerController extends Controller
         $link = $this->link($token);
         abort_if($link->revoked_at !== null, 404);
         $this->links->opened($link);
-        $quotation = SalesQuotation::query()->withoutGlobalScopes()->with(['lines.product', 'customer'])->findOrFail($link->quotation_id);
+        $quotations = app(CustomerQuotations::class);
+        $quotation = $quotations->findForGuest((int) $link->quotation_id, ['lines.product', 'customer']) ?? abort(404);
         // ⭐ দ্বিতীয় ফাঁক ৭ — প্রতিটি খোলা খাতায়, পাঠানো মানুষের ঘণ্টায় খবর ([[DocViews]])
         $view = app(\App\Modules\Crm\Services\DocViews::class)->viewed($link, request()->ip(), request()->userAgent());
 
@@ -47,7 +48,7 @@ final class QuoteAnswerController extends Controller
             'link' => $link,
             'quotation' => $quotation,
             'company' => Company::query()->find($link->company_id),
-            'live' => $link->isLive() && in_array($quotation->status, QuoteLinks::OPEN, true) && ! $quotation->isExpired(),
+            'live' => $link->isLive() && $quotations->isOpen($quotation) && ! $quotations->isExpired($quotation),
         ]);
     }
 

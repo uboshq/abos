@@ -8,7 +8,6 @@ use App\Core\Contracts\ContributesPanels;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\Lead;
 use App\Modules\Sales\Models\Opportunity;
-use App\Modules\Sales\Models\SalesQuotation;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -146,7 +145,7 @@ final class CrmPanels implements ContributesPanels
             return $panels;
         }
         /* ⭐ C7 — কোটেশনের পাতায় গ্রাহকের অনলাইন উত্তরের লিংক */
-        if ($entity === 'sales_quotation' && $record instanceof SalesQuotation) {
+        if ($entity === 'sales_quotation' && $record instanceof \Illuminate\Database\Eloquent\Model) {
             return [view('crm::quote.panel', ['quotation' => $record, 'seen' => app(\App\Modules\Crm\Services\DocViews::class)->forQuotation((int) $record->id)])];
         }
 

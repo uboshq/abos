@@ -4,7 +4,7 @@
 @php
     $links = \App\Modules\Crm\Models\QuoteLink::query()->where('quotation_id', $quotation->id)->orderByDesc('id')->limit(5)->get();
     $live = $links->first(fn ($l) => $l->isLive());
-    $open = in_array($quotation->status, \App\Modules\Crm\Services\QuoteLinks::OPEN, true);
+    $open = app(\App\Core\Contracts\CustomerQuotations::class)->isOpen($quotation);
     $roads = collect(\App\Modules\Crm\Http\Controllers\QuoteLinkController::ROADS)
         ->mapWithKeys(fn ($r) => [$r => __('crm::quote.roads.' . $r)])->all();
 @endphp
