@@ -211,9 +211,11 @@ class JobActionController extends Controller implements HasMiddleware
     /** ⓘ বোর্ড থেকে এলে বোর্ডে ফেরা, নইলে কার্ডে */
     private function back(Request $request, JobCard $job, string $message): RedirectResponse
     {
-        $to = $request->input('from') === 'board'
-            ? redirect()->route('service.board')
-            : redirect()->route('service.job.show', ['job' => $job->id]);
+        $to = match ($request->input('from')) {
+            'board' => redirect()->route('service.board'),
+            'my' => redirect()->route('service.my.index'), // ⭐ ফাঁক ৭২ — হাতের পর্দা থেকে এলে সেখানেই ফেরা
+            default => redirect()->route('service.job.show', ['job' => $job->id]),
+        };
 
         return $to->with('saved', $message);
     }

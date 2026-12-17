@@ -488,4 +488,7 @@ return [
     'cf_yes_no' => ['yes' => 'Yes', 'no' => 'No'],
     'cf_type' => ['text' => 'Text', 'number' => 'Number', 'date' => 'Date', 'boolean' => 'Yes/No', 'select' => 'Choice'],
     'own_parts_on_bill' => 'Customer-supplied parts (no shop warranty): :parts',
+    'my_free' => 'Jobs nobody has yet',
+    'my_take' => 'Take this job',
+    'clock_since' => 'running since :at',
 ];

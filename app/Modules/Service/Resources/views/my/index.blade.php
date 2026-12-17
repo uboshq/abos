@@ -45,6 +45,7 @@
                         @foreach ($next[$job->id] as $to)
                             <form method="POST" action="{{ route('service.job.move', ['job' => $job->id]) }}">
                                 @csrf
+                                <input type="hidden" name="from" value="my">
                                 <input type="hidden" name="to" value="{{ $to }}">
                                 <button type="submit" class="{{ $big }} {{ $to === JobCard::CANCELLED ? 'border border-(--color-border) text-(--color-danger)' : 'bg-(--color-brand-500) text-(--color-brand-ink)' }}">{{ __('service::field.state_is.'.$to) }}</button>
                             </form>
@@ -53,6 +54,18 @@
                 @endif
                 @if (in_array(JobCard::READY, app(\App\Modules\Service\Services\JobWorkflow::class)->nextFor($job), true))
                     <p class="mt-2 text-xs text-(--color-ink-muted)">{{ __('service::field.ready_on_full') }}</p>
+                @endif
+
+                {{-- ⭐ ফাঁক ৭২ — কাজের ঘড়ি, এখান থেকেই --}}
+                @if (in_array($job->status, [JobCard::DIAGNOSING, JobCard::IN_REPAIR], true))
+                    <form method="POST" action="{{ route('service.job.clock', ['job' => $job->id]) }}" class="mt-3" data-my-clock>
+                        @csrf
+                        <input type="hidden" name="from" value="my">
+                        <input type="hidden" name="run" value="{{ $job->clockRunning() ? 'stop' : 'start' }}">
+                        <button type="submit" class="{{ $big }} border border-(--color-border)">
+                            {{ $job->clockRunning() ? __('service::field.clock_stop').' · '.__('service::field.clock_since', ['at' => $job->work_started_at->format('H:i')]) : __('service::field.clock_start') }}
+                        </button>
+                    </form>
                 @endif
 
                 {{-- আগে/পরের ছবি — ফোনের ক্যামেরা সরাসরি --}}
@@ -77,5 +90,23 @@
                 </form>
             </article>
         @endforeach
+
+        {{-- ⭐ ফাঁক ৭২ — কারো হাতে নেই এমন কাজ: নিজে নিন --}}
+        @if ($free->isNotEmpty())
+            <h2 class="mt-2 font-semibold">{{ __('service::field.my_free') }}</h2>
+            @foreach ($free as $job)
+                <article data-my-free="{{ $job->id }}" class="{{ $card }}">
+                    <p class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-semibold">{{ $job->document_no }} · {{ $job->deviceName() }}</span>
+                        @if ($job->express)<x-ui.badge tone="danger">{{ __('service::field.express') }}</x-ui.badge>@endif
+                    </p>
+                    <p class="text-sm">{{ $job->problem }}</p>
+                    <form method="POST" action="{{ route('service.my.take', ['job' => $job->id]) }}" class="mt-2">
+                        @csrf
+                        <button type="submit" class="{{ $big }} bg-(--color-brand-500) text-(--color-brand-ink)">{{ __('service::field.my_take') }}</button>
+                    </form>
+                </article>
+            @endforeach
+        @endif
     </div>
 </x-layouts.app>

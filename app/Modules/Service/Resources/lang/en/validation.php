@@ -86,4 +86,5 @@ return [
     'cf_full' => 'At most :n fields for one device type.',
     'cf_key_taken' => 'This device type already has a field with this key.',
     'visit_checklist_changed' => 'The checklist has changed since this page was opened — open it again.',
+    'job_taken' => 'Someone else has just taken this job.',
 ];

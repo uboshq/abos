@@ -91,4 +91,5 @@ return [
     'cf_added' => 'Field added.',
     'cf_retired' => 'Field retired — what older jobs hold stays.',
     'cf_back' => 'Field back in use.',
+    'job_taken' => 'Job :no is yours now.',
 ];

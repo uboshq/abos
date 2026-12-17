@@ -40,6 +40,7 @@ class MyJobsController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:viewAny,'.JobCard::class, only: ['index']),
+            new Middleware('can:view,job', only: ['take']),
             new Middleware('can:update,job', only: ['photo', 'askPart']),
         ];
     }
@@ -58,7 +59,53 @@ class MyJobsController extends Controller implements HasMiddleware
             'tech' => $tech,
             'jobs' => $jobs,
             'next' => $jobs->mapWithKeys(fn (JobCard $j) => [$j->id => array_values(array_diff($workflow->nextFor($j), [JobCard::READY]))])->all(),
+            'free' => $this->freeJobs($tech),
         ]);
+    }
+
+    /**
+     * ⭐ ফাঁক ৭২ — কারো হাতে নেই এমন কাজ (সেটিং `service.self_take` চালু থাকলে; ডিফল্ট বন্ধ): যন্ত্রের দক্ষতা মেলা আগে, তারপর তাড়া আর পুরনো।
+     *
+     * @return \Illuminate\Support\Collection<int, JobCard>
+     */
+    private function freeJobs(?Technician $tech): \Illuminate\Support\Collection
+    {
+        if (! $this->mayTake($tech)) {
+            return collect();
+        }
+
+        return JobCard::query()->whereNull('technician_id')->where('status', JobCard::RECEIVED)
+            ->when($tech->branch_id !== null, fn ($q) => $q->where('branch_id', $tech->branch_id))
+            ->orderByDesc('express')->orderBy('received_at')->limit(30)->get()
+            ->sortBy(fn (JobCard $j): int => in_array($j->device_type, $tech->skills ?? [], true) ? 0 : 1)->values();
+    }
+
+    /** @phpstan-assert-if-true Technician $tech */
+    private function mayTake(?Technician $tech): bool
+    {
+        return $tech !== null && $tech->is_active && ! $tech->onLeave() && (bool) app(\App\Core\Services\SettingsService::class)->get('service.self_take', false);
+    }
+
+    /**
+     * ⭐ ফাঁক ৭২ — টেকনিশিয়ান নিজে কাজ নেন (RepairDesk/ServiceM8-এর "claim job")। ⛔ সেটিং বন্ধে নয়; ছুটিতে নয়; কেবল কারো হাতে নেই এমন
+     *   জমা-ধাপের কাজ, নিজের শাখার; একসাথে দুজন চাপলে প্রথমজন (দ্বিতীয়জন "অন্য কেউ নিয়েছেন")। ইতিহাসে আর অডিটে লেখা।
+     */
+    public function take(Request $request, JobCard $job, JobWorkflow $workflow): RedirectResponse
+    {
+        $tech = Technician::query()->where('user_id', $request->user()->id)->first();
+        abort_unless($this->mayTake($tech) && ($tech->branch_id === null || (int) $tech->branch_id === (int) $job->branch_id), 403);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($job, $tech, $workflow): void {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if ($locked->technician_id !== null || $locked->status !== JobCard::RECEIVED) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['take' => __('service::validation.job_taken')]);
+            }
+            $workflow->assign($locked, $tech);
+            $locked->auditAction('job_taken_by_technician', $tech->name());
+        });
+
+        return redirect()->route('service.my.index')->with('saved', __('service::message.job_taken', ['no' => $job->document_no]));
     }
 
     /** ⓘ ছবির নামের আগে "before-"/"after-" — কাজের পাতার কাগজের তালিকায় কোনটা আগের, কোনটা পরের বোঝা যায় */

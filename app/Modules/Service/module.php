@@ -229,6 +229,8 @@ return [
         ['key' => 'service.storage_fee_cap', 'label' => 'service::settings.storage_fee_cap', 'type' => 'number', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.storage_code', 'label' => 'service::settings.storage_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
         // ⭐ ফাঁক ৬৪ — জমার সাথে সাথে দক্ষতা আর হাতের কাজ দেখে টেকনিশিয়ান বসানো ([[Technician::best()]]); ০ = হাতের কাজের সীমা নেই
+        // ⭐ ফাঁক ৭২ — টেকনিশিয়ান নিজে কারো হাতে না থাকা কাজ নিতে পারেন কি না (ডিফল্ট বন্ধ — ভাগ করার কাজ ডেস্কের)
+        ['key' => 'service.self_take', 'label' => 'service::settings.self_take', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.auto_assign', 'label' => 'service::settings.auto_assign', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.auto_assign_skilled_only', 'label' => 'service::settings.auto_assign_skilled_only', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.auto_assign_max', 'label' => 'service::settings.auto_assign_max', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
