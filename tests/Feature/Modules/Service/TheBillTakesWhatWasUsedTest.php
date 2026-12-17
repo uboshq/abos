@@ -78,6 +78,15 @@ final class TheBillTakesWhatWasUsedTest extends TestCase
         $this->assertNull($this->screen->fresh()->used_qty, '⛔ মাল কাটা হয়ে যাওয়ার পরেও লাগা সংখ্যা বদলেছে।');
     }
 
+    /** ⛔ abos-64 — সব ঘর খালি করে সংরক্ষণ = কোটেশনের পুরোটায় ফেরা */
+    public function test_emptying_the_used_boxes_goes_back_to_the_quote(): void
+    {
+        $this->post(route('service.job.used', ['job' => $this->job->id]), ['used' => [$this->screen->id => '1']])->assertSessionHasNoErrors();
+        $this->assertNotNull($this->screen->fresh()->used_qty);
+        $this->post(route('service.job.used', ['job' => $this->job->id]), ['used' => [$this->screen->id => '', $this->glue->id => '']])->assertSessionHasNoErrors();
+        $this->assertNull($this->screen->fresh()->used_qty);
+    }
+
     /** ⭐ ফাঁক ৪২ — পুরনো যন্ত্রাংশের কী হলো: বিলের পরেও লেখা যায়, প্রতিবেদনে ছাপা হয়, হাতে দেওয়ার পরে নয় */
     public function test_the_old_part_is_written_and_printed(): void
     {

@@ -95,16 +95,7 @@ class JobCardRequest extends FormRequest
             if ($validator->errors()->isNotEmpty() || $this->boolean('duplicate_ok')) {
                 return;
             }
-            $codes = array_values(array_unique(array_filter(
-                array_map(fn ($c) => is_string($c) ? trim($c) : '', [$this->input('imei1'), $this->input('imei2'), $this->input('serial_no')]),
-                fn (string $c) => $c !== '',
-            )));
-            if ($codes === []) {
-                return;
-            }
-            $open = JobCard::query()->whereIn('status', JobCard::OPEN_STATES)
-                ->where(fn ($q) => $q->whereIn('imei1', $codes)->orWhereIn('imei2', $codes)->orWhereIn('serial_no', $codes))
-                ->orderByDesc('id')->first(['id', 'document_no', 'status']);
+            $open = JobCard::openWithCodes([$this->input('imei1'), $this->input('imei2'), $this->input('serial_no')]);
             if ($open !== null) {
                 $field = trim((string) $this->input('imei1')) !== '' ? 'imei1' : (trim((string) $this->input('imei2')) !== '' ? 'imei2' : 'serial_no');
                 $validator->errors()->add($field, __('service::validation.device_already_open',

@@ -109,6 +109,20 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $this->assertSame(0, bccomp(bcadd($available, '1', 4), app(StockService::class)->availableQty($this->product, $this->warehouse), 4));
     }
 
+    /** ⛔ abos-64 — একই সংখ্যা আবার সংরক্ষণে মজুদের খাতায় নতুন সারি নয় */
+    public function test_saving_the_same_use_writes_no_stock_rows(): void
+    {
+        $this->stock('5');
+        $job = app(JobWorkflow::class)->consent($this->quoted('2'), true, 'phone', null);
+        $line = $job->lines()->firstOrFail();
+        $rows = \App\Modules\Inventory\Models\StockMovement::query()->withoutGlobalScopes()->count();
+
+        app(\App\Modules\Service\Services\JobBilling::class)->recordUse($job, [$line->id => '2']);
+
+        $this->assertSame($rows, \App\Modules\Inventory\Models\StockMovement::query()->withoutGlobalScopes()->count(), '⛔ অকারণ ছাড়া-ধরার সারি।');
+        $this->assertSame([(int) $this->product->id => '2.0000'], $this->held($job));
+    }
+
     public function test_nothing_is_kept_aside_when_the_setting_is_off(): void
     {
         app(SettingsService::class)->set('service.parts.reserve', false);

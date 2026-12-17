@@ -56,6 +56,30 @@ final class TheSameDeviceIsNotTakenInTwiceTest extends TestCase
         $this->post(route('service.job.store'), $this->form(['serial_no' => 'SN-DONE-112233']))->assertSessionHasNoErrors();
     }
 
+    /** ⛔ abos-64 — দলের জমাতেও একই পাহারা */
+    public function test_the_batch_intake_stops_too(): void
+    {
+        $open = $this->job(JobCard::IN_REPAIR, 'SN-BATCH-4455');
+        $form = ['customer_name' => 'Acme Office', 'customer_phone' => '01711000000', 'terms_accepted' => '1', 'data_backup' => 'backed_up',
+            'devices' => [['device_type' => 'phone', 'brand' => 'X', 'serial_no' => 'SN-BATCH-4455', 'problem' => 'screen']]];
+
+        $this->post(route('service.batch.store'), $form)->assertSessionHasErrors(['devices.0.serial_no', 'duplicate_ok']);
+        $this->assertSame(0, JobCard::query()->where('source', JobCard::FROM_BATCH)->count());
+
+        $this->post(route('service.batch.store'), $form + ['duplicate_ok' => '1'])->assertSessionHasNoErrors();
+        $this->assertSame(1, JobCard::query()->where('source', JobCard::FROM_BATCH)->count());
+        $this->assertNotNull($open);
+    }
+
+    /** ⛔ abos-64 — "N/A", "-", "0" আর ৪ অক্ষরের কম মেলানো হয় না */
+    public function test_placeholder_serials_never_match(): void
+    {
+        $this->assertSame([], JobCard::matchableCodes(['N/A', '-', '0', '000', 'abc', ' ', null, 'na']));
+        $this->assertSame(['SN12'], JobCard::matchableCodes(['SN12']));
+        $this->job(JobCard::IN_REPAIR, 'N/A');
+        $this->post(route('service.job.store'), $this->form(['serial_no' => 'N/A']))->assertSessionHasNoErrors();
+    }
+
     /** @param array<string, string> $with */
     private function form(array $with = []): array
     {

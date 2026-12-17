@@ -387,8 +387,10 @@ final class JobBilling
             }
 
             // ⭐ সার্ভিসের ফাঁক ৩৬ — কম লাগলে বাকিটা মজুদে ফেরে (কাউন্টারে আবার বিক্রয়যোগ্য); ধরা না থাকলে কিছু নয়
+            // ⛔ abos-64 — ধরা আর দরকার সমান হলে কিছুই নয় (নইলে প্রতি সংরক্ষণে মজুদের খাতায় ছাড়া-ধরার দুটো অকারণ সারি)
             $parts = app(JobParts::class);
-            if ($parts->held($locked) !== []) {
+            $held = $parts->held($locked);
+            if ($held !== [] && ! $parts->heldMatches($locked, $held)) {
                 $parts->reserve($locked);
             }
 

@@ -62,6 +62,27 @@ final class AJobGoesToTheOtherWorkshopTest extends TestCase
         $this->assertTrue(JobEvent::query()->where('job_card_id', $job->id)->where('note', 'like', '%Big workshop%')->exists());
     }
 
+    /** ⭐ abos-64 — গ্রাহক SMS-এ আর অবস্থার পাতায় জানেন কোন শাখা থেকে নেবেন; লোনার খোলা থাকলে পাঠানো নয় */
+    public function test_the_customer_hears_where_to_collect_and_an_open_loaner_holds_it(): void
+    {
+        app(SettingsService::class)->set('service.sms.on_progress', true);
+        \App\Models\SmsGatewayPhone::query()->create(['company_id' => $this->company->id, 'name' => 'Office phone', 'token_hash' => hash('sha256', 'svc-transfer'),
+            'daily_limit' => 500, 'is_active' => true]);
+        $before = (int) \App\Models\SmsOutbox::query()->max('id');
+        $job = $this->job(JobCard::RECEIVED);
+
+        app(\App\Modules\Service\Services\JobWorkflow::class)->transfer($job, $this->away, 'big bench');
+        $this->assertStringContainsString('Big workshop', (string) \App\Models\SmsOutbox::query()->where('id', '>', $before)->latest('id')->value('body'));
+        $this->get(JobCard::query()->withoutGlobalScopes()->findOrFail($job->id)->trackUrl())->assertOk()->assertSee('data-track-branch', false)->assertSee('Big workshop');
+
+        $held = $this->job(JobCard::RECEIVED);
+        $loaner = \App\Modules\Service\Models\Loaner::query()->create(['branch_id' => CompanyContext::branchId(), 'name' => 'Spare phone', 'status' => 'out']);
+        \App\Modules\Service\Models\LoanerIssue::query()->create(['loaner_id' => $loaner->id, 'job_card_id' => $held->id, 'issued_at' => now()]);
+        $this->post(route('service.job.transfer', ['job' => $held->id]), ['branch_id' => $this->away, 'transfer_reason' => 'big bench'])
+            ->assertSessionHasErrors('branch_id');
+        $this->assertSame((int) CompanyContext::branchId(), (int) $held->fresh()->branch_id);
+    }
+
     public function test_not_after_pricing_and_not_to_a_strange_branch(): void
     {
         $priced = $this->job(JobCard::AWAITING_CONSENT);

@@ -15,6 +15,9 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasColumn('svc_job_quote_lines', 'old_part')) {
+            return;
+        }
         Schema::table('svc_job_quote_lines', function (Blueprint $table) {
             $table->string('old_part', 12)->nullable();
         });
@@ -22,6 +25,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Schema::hasColumn('svc_job_quote_lines', 'old_part')) {
+            return;
+        }
         Schema::table('svc_job_quote_lines', function (Blueprint $table) {
             $table->dropColumn('old_part');
         });

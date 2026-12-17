@@ -252,6 +252,34 @@ class JobCard extends Model implements Drillable
             ->whereNotNull('promised_on')->whereDate('promised_on', '<', \Illuminate\Support\Carbon::today());
     }
 
+    /**
+     * ⭐ ফাঁক ৩০ (abos-64-এর ধরা, ১৯ ডিসেম্বর) — মেলানোর মতো যন্ত্রের কোড: ৪ অক্ষরের কম, "N/A", "-", "0" আর শুধু শূন্য বাদ।
+     *
+     * @param  array<int, mixed>  $codes
+     * @return list<string>
+     */
+    public static function matchableCodes(array $codes): array
+    {
+        return array_values(array_unique(array_filter(
+            array_map(fn ($c) => is_string($c) ? trim($c) : '', $codes),
+            fn (string $c) => mb_strlen($c) >= 4 && ! in_array(mb_strtoupper($c), ['N/A', 'NA', 'NONE', 'NIL'], true)
+                && preg_match('/^[0\-\/\s]+$/', $c) !== 1,
+        )));
+    }
+
+    /** ⓘ এই কোডগুলোর কোনোটায় এখনো খোলা কাজ (প্রথমটা), নয়তো null */
+    public static function openWithCodes(array $codes): ?self
+    {
+        $codes = self::matchableCodes($codes);
+        if ($codes === []) {
+            return null;
+        }
+
+        return self::query()->whereIn('status', self::OPEN_STATES)
+            ->where(fn ($q) => $q->whereIn('imei1', $codes)->orWhereIn('imei2', $codes)->orWhereIn('serial_no', $codes))
+            ->orderByDesc('id')->first(['id', 'document_no', 'status']);
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->status, self::OPEN_STATES, true);

@@ -42,7 +42,8 @@ class JobActionController extends Controller implements HasMiddleware
             // ⭐ ফাঁক ৪২ — পুরনো যন্ত্রাংশের কী হলো (বিলের পরেও লেখা যায়, হাতে দেওয়ার আগ পর্যন্ত)
             'old_part' => ['nullable', 'array'], 'old_part.*' => ['nullable', Rule::in(QuoteLine::OLD_PART)],
         ]);
-        if (array_filter($data['used'] ?? [], fn ($v) => $v !== null && $v !== '') !== []) { // ⓘ বিলের পরে লেখা হলে recordUse নিজেই থামায়
+        // ⓘ used ঘরগুলো পাঠানো হলে (বিলের পরে সেগুলো বন্ধ থাকে) — সব খালি = কোটেশনের পুরোটায় ফেরা (abos-64); বিলের পরে recordUse নিজেই থামায়
+        if (array_key_exists('used', $data) && is_array($data['used'])) {
             $billing->recordUse($job, $data['used']);
         }
         if (($data['old_part'] ?? []) !== []) {

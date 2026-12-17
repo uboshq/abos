@@ -133,6 +133,30 @@ final class JobParts
             ->all();
     }
 
+    /**
+     * ⓘ যতটা ধরা আছে ততটাই দরকার কি না (পণ্য ধরে) — মজুদের পণ্যগুলোর মধ্যে।
+     *
+     * @param  array<int, string>  $held
+     */
+    public function heldMatches(JobCard $job, array $held): bool
+    {
+        $need = array_filter($this->partsOf($job), function (string $q, int $id): bool {
+            $product = Product::query()->find($id);
+
+            return $product !== null && ! $product->isService();
+        }, ARRAY_FILTER_USE_BOTH);
+        if (count($need) !== count($held)) {
+            return false;
+        }
+        foreach ($need as $id => $qty) {
+            if (! isset($held[$id]) || bccomp($qty, (string) $held[$id], 4) !== 0) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /** @return array<int, string> পণ্য → মোট পরিমাণ (একই পণ্য দুই সারিতে থাকলে যোগ) */
     private function partsOf(JobCard $job): array
     {

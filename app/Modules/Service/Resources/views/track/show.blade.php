@@ -19,6 +19,10 @@
 
     <p class="text-sm"><b>{{ $job->deviceName() }}</b></p>
     <p class="mt-1 text-sm">{{ __('service::field.status') }}: <x-ui.badge tone="info">{{ __('service::field.state_is.'.$job->status) }}</x-ui.badge></p>
+    {{-- ⭐ abos-64 — কোন শাখা থেকে নেবেন (কাজ অন্য শাখায় যেতে পারে) --}}
+    @if ($job->branch)
+        <p class="mt-1 text-sm" data-track-branch>{{ __('service::field.collect_at') }}: <b>{{ $job->branch->name() }}</b>@if ($job->branch->phone) · {{ $job->branch->phone }}@endif</p>
+    @endif
     @if ($job->promised_on && $job->isOpen())
         <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('service::field.promised_on') }}: {{ $job->promised_on->format('d/m/Y') }}</p>
     @endif

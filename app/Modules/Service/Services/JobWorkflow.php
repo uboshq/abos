@@ -481,7 +481,9 @@ final class JobWorkflow
         }
 
         $company = CompanyContext::id() === null ? '' : (string) Company::query()->find(CompanyContext::id())?->name();
-        $this->sms->queue($phone, __($key, ['company' => $company, 'no' => $job->document_no, 'device' => $job->deviceName(), 'link' => $job->trackUrl(), ...$extra]), SmsOutbox::PARTY);
+        // ⓘ :branch — কোন শাখা থেকে নেবেন (ফাঁক ৩৮-এর পরে কাজ অন্য শাখায় যেতে পারে, abos-64)
+        $branch = (string) (\App\Models\Branch::query()->withoutGlobalScopes()->find($job->branch_id)?->name() ?? '');
+        $this->sms->queue($phone, __($key, ['company' => $company, 'no' => $job->document_no, 'device' => $job->deviceName(), 'link' => $job->trackUrl(), 'branch' => $branch, ...$extra]), SmsOutbox::PARTY);
     }
 
     /**
@@ -537,6 +539,10 @@ final class JobWorkflow
             if (! in_array($locked->status, self::TRANSFER_STATES, true)) {
                 throw ValidationException::withMessages(['branch_id' => __('service::validation.transfer_stage')]);
             }
+            // ⛔ abos-64 — লোনার এই শাখার; খোলা থাকলে আগে ফেরত
+            if ($locked->openLoaner() !== null) {
+                throw ValidationException::withMessages(['branch_id' => __('service::validation.transfer_loaner')]);
+            }
             $from = \App\Models\Branch::query()->find($locked->branch_id)?->name() ?? '—';
             $to = \App\Models\Branch::query()->find($branchId)?->name() ?? '—';
             $note = mb_substr(__('service::message.transferred', ['from' => $from, 'to' => $to]).' — '.trim($reason), 0, 300);
@@ -549,6 +555,7 @@ final class JobWorkflow
             ]);
             $locked->forceFill(['branch_id' => $branchId, 'technician_id' => null, 'customer_id' => null])->save();
             $locked->auditAction('branch_moved', $note);
+            $this->text($locked, 'service::sms.transferred'); // ⓘ abos-64 — গ্রাহক জানুন কোন শাখা থেকে নেবেন
 
             return $locked;
         });
