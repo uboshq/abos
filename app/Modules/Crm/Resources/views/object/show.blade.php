@@ -42,6 +42,9 @@
                 <x-ui.button tone="secondary" :href="request()->fullUrlWithQuery(['export' => 'csv'])">{{ __('crm::object.export') }}</x-ui.button>
             </div>
         @endcan
+        @if ($cut)
+            <p role="status" data-records-cut class="mb-2 rounded-(--radius-field) bg-(--color-badge-pending-bg) px-3 py-2 text-xs text-(--color-badge-pending-ink)">{{ __('crm::object.cut', ['n' => $cut]) }}</p>
+        @endif
         <x-ui.table :rows="$rows" :columns="$columns" :empty="__('crm::object.no_records')" />
     </section>
 
@@ -68,7 +71,17 @@
 
     @if ($canDesign)
         <section data-boxed data-object-fields class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
-            <h2 class="mb-2 text-sm font-semibold">{{ __('crm::object.fields') }}</h2>
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-semibold">{{ __('crm::object.fields') }}</h2>
+                @if ($kind->is_active)
+                    <form method="POST" action="{{ route('crm.object.retire', $kind->id) }}">
+                        @csrf
+                        <x-ui.button type="submit" tone="secondary">{{ __('crm::object.retire_kind') }}</x-ui.button>
+                    </form>
+                @else
+                    <x-ui.badge tone="neutral">{{ __('crm::object.kind_retired') }}</x-ui.badge>
+                @endif
+            </div>
             <ul class="mb-3 space-y-1 text-sm">
                 @forelse ($fields as $f)
                     <li class="flex flex-wrap items-center gap-2">

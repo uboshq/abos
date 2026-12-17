@@ -3,6 +3,14 @@
 declare(strict_types=1);
 
 return [
+    'branch_wrong' => 'Pick a branch you may work in.',
+    'retired_now' => 'Kind of record retired — its records stay readable',
+    'deleted' => 'Record deleted',
+    'retire_kind' => 'Retire this kind',
+    'kind_retired' => 'Retired',
+    'delete' => 'Delete this record',
+    'cut' => 'Only the newest :n records are shown; the download has them all.',
+    'give_to' => 'Owner',
     'title' => 'Own kinds of record',
     'note' => 'Records the company designs itself — its own fields, linked to a customer or a lead if wanted',
     'name' => 'Kind',

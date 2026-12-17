@@ -152,6 +152,8 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::get('/objects', [CustomObjectController::class, 'index'])->name('object.index');
     Route::post('/objects', [CustomObjectController::class, 'define'])->name('object.define');
     Route::get('/objects/{object}', [CustomObjectController::class, 'show'])->whereNumber('object')->name('object.show');
+    Route::post('/objects/{object}/retire', [CustomObjectController::class, 'retire'])->whereNumber('object')->name('object.retire');
+    Route::post('/objects/{object}/records/{record}/delete', [CustomObjectController::class, 'destroy'])->whereNumber(['object', 'record'])->name('object.destroy');
     Route::post('/objects/{object}/fields', [CustomObjectController::class, 'addField'])->whereNumber('object')->name('object.field.add');
     Route::post('/objects/{object}/fields/{field}/retire', [CustomObjectController::class, 'retireField'])->whereNumber(['object', 'field'])->name('object.field.retire');
     Route::post('/objects/{object}/records', [CustomObjectController::class, 'store'])->whereNumber('object')->name('object.store');

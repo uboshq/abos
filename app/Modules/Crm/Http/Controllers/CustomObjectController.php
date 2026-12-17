@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Http\Controllers;
 
 use App\Core\Services\CustomFieldService;
+use App\Core\Services\DataScope;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
@@ -36,6 +37,10 @@ use InvalidArgumentException;
  */
 final class CustomObjectController extends Controller implements HasMiddleware
 {
+    public const SCREEN_MAX = 1000;
+
+    public const EXPORT_MAX = 20000;
+
     public function __construct(
         private readonly CustomObjects $objects,
         private readonly CustomFieldService $fields,
@@ -47,8 +52,8 @@ final class CustomObjectController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:crm.object.view'),
-            new Middleware('can:crm.object.write', only: ['store', 'edit', 'update']),
-            new Middleware('can:crm.object.design', only: ['define', 'addField', 'retireField']),
+            new Middleware('can:crm.object.write', only: ['store', 'edit', 'update', 'destroy']),
+            new Middleware('can:crm.object.design', only: ['define', 'addField', 'retireField', 'retire']),
         ];
     }
 
@@ -79,7 +84,11 @@ final class CustomObjectController extends Controller implements HasMiddleware
         $kind = CustomObject::query()->findOrFail($object);
         $user = $request->user();
         $fields = $this->fields->fieldsFor($kind->entity());
-        $rows = $this->records($user)->where('object_id', $kind->id)->orderByDesc('id')->limit(1000)->get();
+        /* ⓘ পর্দায় ১০০০ (বেশি হলে বলা হয়); নামানো ফাইলে পুরোটা (২০,০০০ পর্যন্ত) — abos-64 */
+        $cap = app(\App\Core\Services\ListExport::class)->wanted() ? self::EXPORT_MAX : self::SCREEN_MAX;
+        $rows = $this->records($user)->where('object_id', $kind->id)->orderByDesc('id')->limit($cap + 1)->get();
+        $cut = $rows->count() > $cap;
+        $rows = $rows->take($cap);
         $values = CustomFieldValue::query()->where('entity', $kind->entity())->whereIn('entity_id', $rows->pluck('id'))->get()
             ->groupBy('entity_id')->map(fn ($g) => $g->pluck('value', 'custom_field_id')->all())->all();
 
@@ -97,6 +106,7 @@ final class CustomObjectController extends Controller implements HasMiddleware
                 ? Branch::query()->orderBy('name_en')->get()->mapWithKeys(fn ($b) => [$b->id => $b->name()])->all() : [],
             'canWrite' => $user->can('crm.object.write'),
             'canDesign' => $user->can('crm.object.design'),
+            'cut' => $cut ? $cap : null,
             'types' => collect(CustomFieldService::TYPES)->mapWithKeys(fn ($t) => [$t => __('crm::object.types.'.$t)])->all(),
         ]);
     }
@@ -128,7 +138,13 @@ final class CustomObjectController extends Controller implements HasMiddleware
     {
         $kind = CustomObject::query()->findOrFail($object);
         $data = $this->validated($request);
-        $this->step(fn () => $this->objects->write($kind, CompanyContext::branchId() ?? (int) ($data['branch_id'] ?? 0), $data,
+        $branchId = CompanyContext::branchId() ?? (int) ($data['branch_id'] ?? 0);
+        /* ⛔ "সব শাখা" হেডারেও — কেবল নিজের দেখার শাখায় লেখা (abos-64) */
+        $allowed = app(DataScope::class)->viewBranchIds($request->user());
+        if ($allowed !== null && ! in_array($branchId, array_map('intval', $allowed), true)) {
+            throw ValidationException::withMessages(['branch_id' => __('crm::object.branch_wrong')]);
+        }
+        $this->step(fn () => $this->objects->write($kind, $branchId, $data,
             (array) $request->input('custom', []), (int) $request->user()->id), 'title');
 
         return back()->with('saved', __('crm::object.saved'));
@@ -147,6 +163,9 @@ final class CustomObjectController extends Controller implements HasMiddleware
             'values' => $this->fields->valuesFor($row),
             'customers' => $kind->links_to === 'customer' ? $this->customers([], (int) $row->branch_id) : [],
             'leads' => $kind->links_to === 'lead' ? $this->leadOptions($request->user(), array_filter([$row->lead_id])) : [],
+            'people' => $request->user()->can('crm.object.all')
+                ? User::query()->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all()
+                : [],
         ]);
     }
 
@@ -158,6 +177,21 @@ final class CustomObjectController extends Controller implements HasMiddleware
         $this->step(fn () => $this->objects->write($kind, (int) $row->branch_id, $data, (array) $request->input('custom', []), (int) $request->user()->id, $row), 'title');
 
         return redirect()->route('crm.object.show', $kind->id)->with('saved', __('crm::object.saved'));
+    }
+
+    public function retire(int $object): RedirectResponse
+    {
+        $this->objects->retire(CustomObject::query()->findOrFail($object));
+
+        return redirect()->route('crm.object.index')->with('saved', __('crm::object.retired_now'));
+    }
+
+    public function destroy(Request $request, int $object, int $record): RedirectResponse
+    {
+        $kind = CustomObject::query()->findOrFail($object);
+        $this->objects->delete($this->records($request->user())->where('object_id', $kind->id)->findOrFail($record));
+
+        return redirect()->route('crm.object.show', $kind->id)->with('saved', __('crm::object.deleted'));
     }
 
     /** ⛔ দেখার শাখার; crm.object.all না থাকলে কেবল নিজের দায়িত্বের সারি (বিক্রয়কর্মী নিজেরটাই দেখেন) */
@@ -176,14 +210,22 @@ final class CustomObjectController extends Controller implements HasMiddleware
             throw ValidationException::withMessages(['lead_id' => __('crm::object.lead_wrong')]);
         }
 
-        return $request->validate([
+        $data = $request->validate([
             'title' => ['required', 'string', 'max:191'],
             'branch_id' => [CompanyContext::branchId() === null && $new ? 'required' : 'nullable', 'integer',
                 Rule::exists('branches', 'id')->where('company_id', CompanyContext::id())],
             'customer_id' => ['nullable', 'integer'],
             'lead_id' => ['nullable', 'integer'],
             'custom' => ['nullable', 'array'],
+            'owner_user_id' => ['nullable', 'integer'],
         ]);
+
+        /* ⛔ দায়িত্ব বদল কেবল crm.object.all চাবিতে — নইলে ঘরটা ফেলে দেওয়া হয় (abos-64) */
+        if (! $request->user()->can('crm.object.all')) {
+            unset($data['owner_user_id']);
+        }
+
+        return $data;
     }
 
     /**

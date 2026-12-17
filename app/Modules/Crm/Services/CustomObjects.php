@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Services;
 
 use App\Core\Services\CustomFieldService;
+use App\Models\Company;
 use App\Models\CustomField;
+use App\Models\CustomFieldValue;
 use App\Modules\Crm\Models\CustomObject;
 use App\Modules\Crm\Models\CustomRecord;
 use App\Modules\Customer\Models\Customer;
@@ -37,16 +39,40 @@ final class CustomObjects
         $links = (string) ($data['links_to'] ?? 'none');
         $this->mustBe($name !== '' && mb_strlen($name) <= 120, 'A kind of record needs a name (at most 120 letters).');
         $this->mustBe(in_array($links, CustomObject::LINKS, true), 'Link to nothing, a customer or a lead.');
-        $this->mustBe(CustomObject::query()->where('company_id', $companyId)->count() < self::MAX_OBJECTS, 'At most '.self::MAX_OBJECTS.' kinds of record.');
 
-        $code = Str::limit(Str::slug($name, '_'), 30, '') ?: 'object';
-        $base = $code;
-        for ($i = 2; CustomObject::query()->where('company_id', $companyId)->where('code', $code)->exists(); $i++) {
-            $code = $base.'_'.$i;
-        }
+        /* ⛔ কোম্পানির সারিতে তালা — একসাথে দুই অনুরোধে ২১টা ধরন বা একই কোডে unique ভেঙে ৫০০ নয় (abos-64) */
+        return DB::transaction(function () use ($companyId, $name, $links, $data, $by): CustomObject {
+            Company::query()->whereKey($companyId)->lockForUpdate()->first();
+            /* ⓘ সীমায় কেবল চালু ধরন — অবসরেরগুলো জায়গা ছাড়ে */
+            $this->mustBe(CustomObject::query()->where('company_id', $companyId)->where('is_active', true)->count() < self::MAX_OBJECTS, 'At most '.self::MAX_OBJECTS.' kinds of record in use.');
 
-        return CustomObject::query()->create(['company_id' => $companyId, 'code' => $code, 'name_en' => $name,
-            'name_bn' => trim((string) ($data['name_bn'] ?? '')) ?: null, 'links_to' => $links, 'is_active' => true, 'created_by' => $by]);
+            $code = Str::limit(Str::slug($name, '_'), 30, '') ?: 'object';
+            $base = $code;
+            for ($i = 2; CustomObject::query()->where('company_id', $companyId)->where('code', $code)->exists(); $i++) {
+                $code = $base.'_'.$i;
+            }
+
+            return CustomObject::query()->create(['company_id' => $companyId, 'code' => $code, 'name_en' => $name,
+                'name_bn' => trim((string) ($data['name_bn'] ?? '')) ?: null, 'links_to' => $links, 'is_active' => true, 'created_by' => $by]);
+        });
+    }
+
+    /** ধরন অবসরে — সারি থাকে, পড়া যায়; নতুন সারি আর বদল নয় */
+    public function retire(CustomObject $object): CustomObject
+    {
+        $object->is_active = false;
+        $object->save();
+
+        return $object;
+    }
+
+    /** সারি মোছা — তার নিজস্ব ঘরের মানও (custom_field_values-এ বিদেশি চাবি নেই) */
+    public function delete(CustomRecord $record): void
+    {
+        DB::transaction(function () use ($record): void {
+            CustomFieldValue::query()->where('entity', $record->drillSourceType())->where('entity_id', $record->id)->delete();
+            $record->delete();
+        });
     }
 
     /** @param array{key?: string, label_en?: string, label_bn?: string, type?: string, options?: string|null, is_required?: bool} $data */
@@ -59,18 +85,22 @@ final class CustomObjects
         $this->mustBe(in_array($type, CustomFieldService::TYPES, true), 'Unknown kind of field.');
         $options = array_values(array_filter(array_map('trim', explode(',', (string) ($data['options'] ?? ''))), fn ($o) => $o !== ''));
         $this->mustBe($type !== 'select' || count($options) >= 2, 'A choice needs at least two options, separated by commas.');
-        $taken = CustomField::query()->where('company_id', $object->company_id)->where('entity', $object->entity());
-        $this->mustBe((clone $taken)->count() < self::MAX_FIELDS, 'At most '.self::MAX_FIELDS.' fields on one kind.');
-        $this->mustBe(! (clone $taken)->where('key', $key)->exists(), 'This key is already a field of this kind.');
+        return DB::transaction(function () use ($object, $data, $key, $type, $options): CustomField {
+            /* ⛔ ধরনের সারিতে তালা — একসাথে দুই অনুরোধে ৩১টা ঘর বা একই চাবি নয় */
+            CustomObject::query()->whereKey($object->id)->lockForUpdate()->first();
+            $taken = CustomField::query()->where('company_id', $object->company_id)->where('entity', $object->entity());
+            $this->mustBe((clone $taken)->count() < self::MAX_FIELDS, 'At most '.self::MAX_FIELDS.' fields on one kind.');
+            $this->mustBe(! (clone $taken)->where('key', $key)->exists(), 'This key is already a field of this kind.');
 
-        return CustomField::query()->create([
+            return CustomField::query()->create([
             'company_id' => $object->company_id, 'entity' => $object->entity(), 'key' => $key,
             'label_en' => mb_substr(trim((string) $data['label_en']), 0, 120),
             'label_bn' => mb_substr(trim((string) ($data['label_bn'] ?? '')) ?: trim((string) $data['label_en']), 0, 120),
             'type' => $type, 'options' => $type === 'select' ? $options : null,
             'is_required' => (bool) ($data['is_required'] ?? false), 'is_active' => true,
             'sort' => (clone $taken)->count() + 1,
-        ]);
+            ]);
+        });
     }
 
     /** ঘর অবসরে — পুরনো মান থাকে, নতুন লেখায় আর আসে না */
@@ -94,6 +124,9 @@ final class CustomObjects
         $leadId = $object->links_to === 'lead' && ! empty($data['lead_id']) ? (int) $data['lead_id'] : null;
         $this->mustBe($customerId === null || Customer::query()->withoutGlobalScopes()->where('company_id', $object->company_id)
             ->where('branch_id', $branchId)->whereKey($customerId)->exists(), 'Pick a customer of this branch.');
+        $ownerId = ! empty($data['owner_user_id']) ? (int) $data['owner_user_id'] : null;
+        $this->mustBe($ownerId === null || \App\Models\User::query()->whereKey($ownerId)->where('is_active', true)
+            ->whereHas('companies', fn ($q) => $q->whereKey($object->company_id))->exists(), 'Give it to an active person of this company.');
         $this->mustBe($leadId === null || Lead::query()->withoutGlobalScopes()->where('company_id', $object->company_id)
             ->whereKey($leadId)->exists(), 'Pick a lead of this company.');
 
