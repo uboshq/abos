@@ -116,7 +116,7 @@ final class TwoPeopleGaveTheSameMoneyBackTest extends TestCase
 
         Event::listen(QueryExecuted::class, function (QueryExecuted $q) use (&$armed, &$secondRan, &$secondStopped, $main, $payment, $total): void {
             if (! $armed || $q->connectionName !== $main
-                || ! str_contains($q->sql, 'payment_gateways') || ! str_starts_with(strtolower(ltrim($q->sql)), 'select')) {
+                || ! str_contains($q->sql, 'commerce_gateways') || ! str_starts_with(strtolower(ltrim($q->sql)), 'select')) {
                 return;
             }
             $armed = false;
