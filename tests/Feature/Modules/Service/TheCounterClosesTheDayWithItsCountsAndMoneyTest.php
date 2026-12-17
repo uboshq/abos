@@ -52,7 +52,7 @@ final class TheCounterClosesTheDayWithItsCountsAndMoneyTest extends TestCase
     public function test_the_day_counts_jobs_and_splits_the_money(): void
     {
         $tech = Technician::query()->create(['branch_id' => $this->here, 'user_id' => $this->owner->id, 'is_active' => true]);
-        [$billA, $billB, $billC] = SalesInvoice::query()->orderBy('id')->take(3)->pluck('id')->all();
+        [$billA, $billB, $billC] = [$this->bill(), $this->bill(), $this->bill()];
 
         $this->job(['received_at' => now()]);
         $this->job(['received_at' => now()->subDays(3), 'status' => JobCard::DELIVERED, 'delivered_at' => now(), 'sales_invoice_id' => $billA, 'technician_id' => $tech->id]);
@@ -84,7 +84,7 @@ final class TheCounterClosesTheDayWithItsCountsAndMoneyTest extends TestCase
 
     public function test_another_branch_in_the_header_sees_none_of_this_branch(): void
     {
-        $bill = (int) SalesInvoice::query()->value('id');
+        $bill = $this->bill();
         $this->job(['received_at' => now(), 'sales_invoice_id' => $bill]);
         $this->receipt($bill, 'cash', '400');
 
@@ -96,6 +96,16 @@ final class TheCounterClosesTheDayWithItsCountsAndMoneyTest extends TestCase
         $eod = app(DayEnd::class)->for(Carbon::today());
         $this->assertSame(0, $eod['received']);
         $this->assertSame(0, bccomp('0', $eod['total'], 4));
+    }
+
+    /** ⓘ sv22: ডেমোর এই শাখায় বিক্রির বিল নেই — টেস্ট নিজের বিল বানায় */
+    private function bill(): int
+    {
+        $customer = \App\Modules\Customer\Models\Customer::query()->firstOrCreate(['code' => 'EOD-C1'], ['name_en' => 'Day End Buyer', 'branch_id' => $this->here, 'is_active' => true]);
+
+        return (int) SalesInvoice::query()->create(['document_no' => 'SI-EOD-'.uniqid(), 'customer_id' => $customer->id, 'branch_id' => $this->here,
+            'trx_date' => now()->toDateString(), 'due_on' => now()->toDateString(), 'subtotal' => '1000', 'discount' => '0', 'tax' => '0', 'total' => '1000',
+            'status' => DocumentStatus::CONFIRMED])->id;
     }
 
     /** @param  array<string, mixed>  $extra */

@@ -42,7 +42,11 @@ final class TheJobShowsWhatItEarnedTest extends TestCase
     {
         $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
         $tech = Technician::query()->create(['branch_id' => $this->here, 'user_id' => $owner->id, 'is_active' => true]);
-        [$a, $b, $c] = SalesInvoice::query()->orderBy('id')->take(3)->get()->all();
+        // ⓘ sv22: ডেমোর এই শাখায় বিক্রির বিল নেই — টেস্ট নিজের তিনটা বানায়
+        $buyer = \App\Modules\Customer\Models\Customer::query()->create(['code' => 'PRF-C1', 'name_en' => 'Profit Buyer', 'branch_id' => $this->here, 'is_active' => true]);
+        [$a, $b, $c] = collect(range(1, 3))->map(fn () => SalesInvoice::query()->create(['document_no' => 'SI-PRF-'.uniqid(), 'customer_id' => $buyer->id,
+            'branch_id' => $this->here, 'trx_date' => now()->toDateString(), 'due_on' => now()->toDateString(),
+            'subtotal' => '0', 'discount' => '0', 'tax' => '0', 'total' => '0', 'status' => DocumentStatus::DRAFT]))->all();
         $a->forceFill(['status' => DocumentStatus::POSTED[0], 'total' => '1150', 'tax' => '150', 'cost_of_goods' => '400'])->save();
         $b->forceFill(['status' => DocumentStatus::POSTED[0], 'total' => '500', 'tax' => '0', 'cost_of_goods' => '600'])->save();
         $c->forceFill(['status' => DocumentStatus::DRAFT, 'total' => '9000', 'tax' => '0', 'cost_of_goods' => '0'])->save();
