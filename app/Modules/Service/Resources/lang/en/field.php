@@ -508,4 +508,7 @@ return [
     'abandoned_parts_narration' => 'Parts fitted in abandoned device, job :no',
     'abandoned_piece_note' => 'Came back abandoned after repair, job :no',
     'abandoned_in_stock' => 'In stock',
+    'sla_respond_hours' => 'Response time (hours)',
+    'sla_fix_hours' => 'Fix time (hours, drop-off to ready)',
+    'sla_contract_hint' => 'Blank = the shop\'s usual stage times',
 ];

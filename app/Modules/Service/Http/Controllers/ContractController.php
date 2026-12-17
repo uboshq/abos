@@ -137,6 +137,9 @@ class ContractController extends Controller implements HasMiddleware
             'price' => ['required', 'numeric', 'min:0', 'max:999999999'],
             'covers' => ['required', Rule::in(Contract::COVERS)],
             'visits_per_year' => ['nullable', 'integer', 'min:0', 'max:52'],
+            // ⭐ ফাঁক ৭৩ — চুক্তির SLA, ঘণ্টায় (খালি = দোকানের ধাপের ঘণ্টা)
+            'sla_respond_hours' => ['nullable', 'integer', 'min:1', 'max:720'],
+            'sla_fix_hours' => ['nullable', 'integer', 'min:1', 'max:2160'],
             'terms' => ['nullable', 'string', 'max:4000'],
             'items' => ['required', 'array', 'max:200'],
             'items.*.code' => ['nullable', 'string', 'max:60'],

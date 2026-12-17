@@ -508,4 +508,7 @@ return [
     'abandoned_parts_narration' => 'পরিত্যক্ত যন্ত্রে বসানো যন্ত্রাংশ, কাজ :no',
     'abandoned_piece_note' => 'মেরামতের পর পরিত্যক্ত হয়ে ফিরল, কাজ :no',
     'abandoned_in_stock' => 'মজুদে',
+    'sla_respond_hours' => 'সাড়া দেওয়ার সময় (ঘণ্টা)',
+    'sla_fix_hours' => 'সারানোর সময় (ঘণ্টা, জমা থেকে প্রস্তুত)',
+    'sla_contract_hint' => 'খালি = দোকানের সাধারণ ধাপের সময়',
 ];
