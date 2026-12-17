@@ -79,6 +79,8 @@ return [
     'hours_holidays' => 'Holidays (YYYY-MM-DD, comma separated) — not counted in deadlines',
     'intake_photo_required' => 'Photos of the device needed at drop-off',
     'portal_enabled' => 'Customer portal (see all jobs with a code sent to the phone)',
+    'parts_markup' => 'Parts pricing matrix — one "cost up to:markup %" per line, last "*:%" (e.g. 500:60, 2000:40, *:25); empty = product sale price',
+    'parts_markup_round' => 'Round part prices up to the nearest (0 = no rounding)',
     'labour_cost_per_hour' => 'Labour cost per clocked hour (for job profit)',
     'contract_remind_days' => 'Days before a service contract ends to text the customer about renewal (0 = off)',
     'queue_token' => 'Waiting-room screen key (empty = off; changing it shuts the old TV address)',

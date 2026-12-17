@@ -157,7 +157,7 @@ class JobActionController extends Controller implements HasMiddleware
             // ⭐ ফাঁক ৯৪ — মূল যন্ত্রাংশ আর কিটের বাকিগুলো, সংখ্যাসহ
             foreach ($item->partLines() as $p) {
                 $lines[] = ['kind' => QuoteLine::PART, 'product_code' => $p['product']->code, 'description' => $p['product']->name(),
-                    'qty' => $p['qty'], 'unit_price' => (string) ($p['product']->sale_price ?? '0'), 'price_item_id' => $item->id];
+                    'qty' => $p['qty'], 'unit_price' => app(\App\Modules\Service\Services\PartsMarkup::class)->price($p['product']), 'price_item_id' => $item->id]; // ⭐ ফাঁক ১১৫
             }
         }
 

@@ -247,6 +247,9 @@ return [
         // ⭐ ফাঁক ৮০ — ত্রুটির কোডের তালিকা (প্রতি লাইনে "কোড নাম"); খালি = কোড ছাড়া
         // ⭐ ফাঁক ১০০ — জমায় যন্ত্রের ছবি বাধ্যতামূলক কি না
         // ⭐ ফাঁক ১০৪ — কাজের লাভে মজুরির খরচ: ঘড়ির প্রতি ঘণ্টায় কত টাকা (০ = মজুরি ধরা হয় না)
+        // ⭐ ফাঁক ১১৫ — যন্ত্রাংশের দামের ধাপ (কেনা দাম ধরে হার; প্রতি লাইনে "সীমা:হার", শেষে "*:হার"; খালি = বিক্রয়মূল্য)
+        ['key' => 'service.parts_markup', 'label' => 'service::settings.parts_markup', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
+        ['key' => 'service.parts_markup_round', 'label' => 'service::settings.parts_markup_round', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.labour_cost_per_hour', 'label' => 'service::settings.labour_cost_per_hour', 'type' => 'number', 'default' => 0, 'group' => 'service'],
         // ⭐ ফাঁক ১১০ — রোগনির্ণয়ের চেকলিস্ট, যন্ত্রের ধরন ধরে (প্রতি লাইনে একটা; খালি = ঠিক-করা তালিকা)
         ['key' => 'service.diag.required', 'label' => 'service::settings.diag_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
