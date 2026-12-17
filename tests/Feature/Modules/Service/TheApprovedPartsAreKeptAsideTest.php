@@ -190,6 +190,30 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $this->assertSame([], $this->held($job));
     }
 
+    /** ⭐ ফাঁক ৮৩ — ঘাটতির বিশেষ অর্ডার = ক্রয়-চাহিদা (কেবল ঘাটতিটুকু, একবারই); মাল এলে কাজ নিজে মেরামতে আর গ্রাহককে SMS */
+    public function test_a_special_order_buys_the_missing_part_and_the_job_moves_when_it_comes(): void
+    {
+        $have = app(StockService::class)->availableQty($this->product, $this->warehouse);
+        $job = app(JobWorkflow::class)->consent($this->quoted(bcadd($have, '2', 4)), true, 'phone', null);
+        $this->assertSame(JobCard::AWAITING_PARTS, $job->status);
+
+        $this->post(route('service.job.special_order', ['job' => $job->id]), ['note' => 'urgent'])->assertSessionHasNoErrors()->assertRedirect();
+        $job = $job->fresh();
+        $pr = \App\Modules\Purchase\Models\PurchaseRequisition::query()->with('lines')->findOrFail($job->special_order_id);
+        $this->assertCount(1, $pr->lines);
+        $this->assertSame(0, bccomp('2', (string) $pr->lines[0]->qty, 4), '⛔ চাহিদায় ঘাটতির বেশি বা কম।');
+
+        $this->post(route('service.job.special_order', ['job' => $job->id]))->assertSessionHasErrors('special_order');
+
+        $this->assertSame(0, app(JobParts::class)->arrived(), '⛔ মাল আসার আগেই কাজ চালু হলো।');
+        $this->stock('2');
+        $this->assertSame(1, app(JobParts::class)->arrived());
+        $job = $job->fresh();
+        $this->assertSame(JobCard::IN_REPAIR, $job->status);
+        $this->assertNotNull($job->special_order_arrived_at);
+        $this->assertSame(0, app(JobParts::class)->arrived(), '⛔ একই কাজ দুবার চালু হলো।');
+    }
+
     private function stock(string $qty): void
     {
         app(StockService::class)->move(product: $this->product, warehouse: $this->warehouse, sourceType: StockService::ADJUSTMENT,

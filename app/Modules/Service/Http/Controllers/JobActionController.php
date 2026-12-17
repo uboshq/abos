@@ -27,11 +27,21 @@ class JobActionController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason']),
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'specialOrder']),
+            new Middleware('can:purchase.requisition.create', only: ['specialOrder']), // ⭐ ফাঁক ৮৩
             new Middleware('can:assign,job', only: ['assign', 'transfer', 'express']),
             new Middleware('can:diagnose,job', only: ['quote']),
             new Middleware('can:consent,job', only: ['consent']),
         ];
+    }
+
+    /** ⭐ ফাঁক ৮৩ — কাজ থেকেই ঘাটতির যন্ত্রাংশের বিশেষ অর্ডার (ক্রয়-চাহিদার খসড়া, [[JobParts::specialOrder()]]) */
+    public function specialOrder(Request $request, JobCard $job, \App\Modules\Service\Services\JobParts $parts): RedirectResponse
+    {
+        $data = $request->validate(['note' => ['nullable', 'string', 'max:300']]);
+        $pr = $parts->specialOrder($job, $data['note'] ?? null);
+
+        return $this->back($request, $job, __('service::message.special_order_made', ['no' => $pr->document_no]));
     }
 
     /** ⭐ ফাঁক ১৪ — কোটেশনের যন্ত্রাংশের কয়টা সত্যিই লাগল ([[JobBilling::recordUse()]]) */
