@@ -231,6 +231,41 @@
                     </div>
                 </template>
 
+                {{-- ⭐ কোম্পানির বিল — বিলের পুরো বা অংশ কোম্পানির হিসাবে (অ্যাপোলোর Corporate Billing, ১৮ ডিসেম্বর ২০২৬) --}}
+                <div class="pos-cbill" x-show="features.company_bill" x-cloak data-pos-cbill>
+                    <button type="button" class="pos-cbtn" @click="toggleCompanyBill()" :aria-expanded="cb.open ? 'true' : 'false'" :class="cb.on ? 'is-on' : ''">
+                        <span>{{ __('sales::counter.cb_btn') }}</span><small x-text="cbSummary"></small>
+                    </button>
+                    <div class="pos-cbbox" x-show="cb.open" x-cloak>
+                        <select x-model="cb.id" aria-label="{{ __('sales::counter.cb_company') }}">
+                            <option value="">{{ __('sales::counter.cb_company') }}</option>
+                            <template x-for="c in corpList" :key="c.id"><option :value="c.id" x-text="c.name"></option></template>
+                        </select>
+                        <input type="text" x-model="cb.name" maxlength="120" autocomplete="off" placeholder="{{ __('sales::counter.cb_name') }}" aria-label="{{ __('sales::counter.cb_name') }}">
+                        <div class="pos-cbrow">
+                            <input type="tel" x-model="cb.phone" maxlength="20" autocomplete="off" placeholder="{{ __('sales::counter.cb_phone') }}" aria-label="{{ __('sales::counter.cb_phone') }}">
+                            <input type="text" x-model="cb.ref" maxlength="60" autocomplete="off" placeholder="{{ __('sales::counter.cb_ref') }}" aria-label="{{ __('sales::counter.cb_ref') }}">
+                        </div>
+                        <div class="pos-cbrow">
+                            <button type="button" @click="cbFull()" :aria-pressed="cbIsFull ? 'true' : 'false'">{{ __('sales::counter.cb_full') }}</button>
+                            <button type="button" @click="cbPart()" :aria-pressed="cbIsPart ? 'true' : 'false'">{{ __('sales::counter.cb_part') }}</button>
+                            <input type="number" step="0.01" min="0" inputmode="decimal" x-show="cbIsPart" x-model="cb.share" placeholder="{{ __('sales::counter.cb_share') }}" aria-label="{{ __('sales::counter.cb_share') }}">
+                        </div>
+                        <p class="pos-hint is-r" role="alert" x-show="cb.error !== ''" x-text="cb.error"></p>
+                        <div class="pos-cbrow">
+                            <button type="button" class="pos-btn is-pri" @click="applyCompanyBill()">{{ __('sales::counter.cb_apply') }}</button>
+                            <button type="button" class="pos-btn" x-show="cb.on" @click="clearCompanyBill()">{{ __('sales::counter.cb_clear') }}</button>
+                        </div>
+                    </div>
+                    <template x-if="cb.on">
+                        <div>
+                            <input type="hidden" name="company_bill[name]" :value="cb.name">
+                            <input type="hidden" name="company_bill[phone]" :value="cb.phone">
+                            <input type="hidden" name="company_bill[ref]" :value="cb.ref">
+                        </div>
+                    </template>
+                </div>
+
                 <div class="pos-paid">
                     <label for="paid">{{ __('sales::counter.paid') }}</label>
                     <input id="paid" name="paid" type="number" step="0.01" min="0" inputmode="decimal" x-model="paid" x-ref="paid" autocomplete="off"

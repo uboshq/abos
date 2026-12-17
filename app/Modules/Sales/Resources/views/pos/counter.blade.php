@@ -39,6 +39,8 @@
              cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js($features ?? []),
              custAddresses: @js($trade ? $customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->address()])->filter()->all() : []),
              custList: @js($customers->map(fn ($c) => ['id' => $c->id, 'name' => $c->nameWithPoint(), 'phone' => (string) $c->phone,
+                 // ⓘ কোম্পানির বিলে বাছার যোগ্য — সাধারণ গ্রাহক (CONSUMER) আর হাঁটা খদ্দের নয়
+                 'corp' => (int) $c->id !== (int) $walkinId && $c->partyType?->code !== null && $c->partyType->code !== 'CONSUMER',
                  'find' => mb_strtolower(implode(' ', [$c->code, $c->name_en, $c->name_bn, $c->phone, preg_replace('/\D/', '', (string) $c->phone)]))] + ($customerFacts[(string) $c->id] ?? []))->values()),
              custNew: { url: @js(route('sales.pos.customer.store')), type: @js((int) (\App\Modules\MasterData\Models\PartyType::query()->for('customer')->where('is_active', true)->where('code', 'CONSUMER')->value('id') ?? 0)) },
              shiftFrom: @js($shift->opened_at?->toIso8601String()), startMode: @js((string) request()->query('mode', 'sale')),
@@ -52,7 +54,7 @@
                      pieceNoLine: @js(__('sales::counter.piece_no_line')), pieceLoadFail: @js(__('sales::counter.piece_load_fail')), pieceGap: @js(__('sales::counter.piece_gap')),
                      pieceLeft: @js(__('sales::counter.piece_left')), pieceCount: @js(__('sales::counter.piece_count')),
                      me: @js(auth()->user()?->name), voidRibbon: @js(__('sales::counter.void_ribbon')), swapNote: @js(__('sales::counter.swap_note')),
-                     elsewhereFail: @js(__('sales::counter.elsewhere_fail')), oosElsewhere: @js(__('sales::counter.oos_elsewhere')), oosNowhere: @js(__('sales::counter.oos_nowhere')),
+                     elsewhereFail: @js(__('sales::counter.elsewhere_fail')), oosElsewhere: @js(__('sales::counter.oos_elsewhere')), cbPick: @js(__('sales::counter.cb_pick_company')), cbName: @js(__('sales::counter.cb_need_name')), cbShare: @js(__('sales::counter.cb_need_share')), oosNowhere: @js(__('sales::counter.oos_nowhere')),
                      pieceLuhnOk: @js(__('sales::counter.piece_luhn_ok')),
                      swapLooking: @js(__('sales::counter.swap_looking')), kindSerialNo: @js(__('sales::counter.kind_serial_no')), swapLookHint: @js(__('sales::counter.swap_look_hint')), swapNotOurs: @js(__('sales::counter.swap_not_ours')),
                      swapInStock: @js(__('sales::counter.swap_in_stock')), swapOurBill: @js(__('sales::counter.swap_our_bill')), swapKnown: @js(__('sales::counter.swap_known')),

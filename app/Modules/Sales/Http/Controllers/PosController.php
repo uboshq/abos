@@ -486,6 +486,11 @@ class PosController extends Controller implements HasMiddleware
             'trade_in.checks' => ['nullable', 'array', 'max:10'],
             'trade_in.checks.*' => ['nullable', 'string', 'max:40'],
             // ⭐ ফোন ও NID-র ছবি (নমুনা s3, Alt+K) — বিল বসার পরে বদলের কাগজে সংযুক্তি
+            // ⭐ কোম্পানির বিল — যিনি মাল নিলেন ([[CounterFeatures]] `company_bill`, ১৮ ডিসেম্বর ২০২৬)
+            'company_bill' => ['nullable', 'array'],
+            'company_bill.name' => ['required_with:company_bill', 'string', 'max:120'],
+            'company_bill.phone' => ['nullable', 'string', 'max:20'],
+            'company_bill.ref' => ['nullable', 'string', 'max:60'],
             'trade_photos' => ['nullable', 'array', 'max:6'],
             'trade_photos.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
             // ⭐ পয়েন্টে দেওয়া — সাধারণ দশমিক মাত্র (`1e3` bcmath-এ ভাঙে); ব্যালান্সের পাহারা পয়েন্টের খাতায়
@@ -559,7 +564,9 @@ class PosController extends Controller implements HasMiddleware
             $data['rounding_amount'] = '0';
         }
 
+        $this->guardCompanyBill($data);
         $result = $this->pos->checkout($data, $data['lines']);
+        $this->keepBilledFor($result['invoice'], $data);
         $this->logVoided($result['invoice'], $data['voided'] ?? []);
         $this->keepTradePhotos($result['invoice'], $request->file('trade_photos', []));
 
@@ -592,6 +599,54 @@ class PosController extends Controller implements HasMiddleware
      *
      * @param  array<int, \Illuminate\Http\UploadedFile>|\Illuminate\Http\UploadedFile|null  $photos
      */
+    /**
+     * ⛔ কোম্পানির বিল কেবল সুইচ চালু থাকলে, আর গ্রাহক কোম্পানি হলে — হাঁটা খদ্দেরের নামে নয় (বাকিটা কার কাছে পাওনা, বলা যেত না)।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function guardCompanyBill(array $data): void
+    {
+        if (empty($data['company_bill'])) {
+            return;
+        }
+
+        $walkin = (int) $this->settings->get('sales.walkin_customer_id', 0);
+        $customer = (int) ($data['customer_id'] ?? 0);
+
+        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('company_bill', \App\Core\Support\ViewedBranch::one())) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['company_bill' => __('sales::counter.cb_off')]);
+        }
+
+        if ($customer === 0 || $customer === $walkin) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['company_bill' => __('sales::counter.cb_pick_company')]);
+        }
+    }
+
+    /**
+     * কোম্পানির ভাগ = বিলের মোট − ক্রেতা যা দিলেন (বাকিটা কোম্পানির হিসাবে বাকি; ক্রেডিট-সীমার পাহারা বিলেই হয়ে গেছে)।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function keepBilledFor(SalesInvoice $invoice, array $data): void
+    {
+        if (empty($data['company_bill'])) {
+            return;
+        }
+
+        $total = (string) $invoice->total;
+        $paid = (string) ($data['paid'] ?? '0');
+        $share = bccomp($paid, $total, 4) >= 0 ? '0' : bcsub($total, $paid, 4);
+
+        \App\Modules\Sales\Models\InvoiceBilledFor::query()->create([
+            'company_id' => $invoice->company_id,
+            'invoice_id' => $invoice->id,
+            'name' => trim((string) $data['company_bill']['name']),
+            'phone' => trim((string) ($data['company_bill']['phone'] ?? '')) ?: null,
+            'ref' => trim((string) ($data['company_bill']['ref'] ?? '')) ?: null,
+            'company_share' => $share,
+        ]);
+    }
+
     private function keepTradePhotos(SalesInvoice $invoice, mixed $photos): void
     {
         $photos = array_filter(is_array($photos) ? $photos : [$photos]);

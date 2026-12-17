@@ -173,6 +173,12 @@
 @if (filled($facts['bill_to']['point']))<div class="small" data-place>{{ mb_strimwidth($facts['bill_to']['point'], 0, 40, '…') }}</div>@endif
 @if (filled($facts['bill_to']['address']))<div class="small">{{ $facts['bill_to']['address'] }}</div>@endif
 @if (filled($facts['bill_to']['phone']))<div class="small">{{ $facts['bill_to']['phone'] }}</div>@endif
+{{-- ⭐ কোম্পানির বিল — যিনি মাল নিলেন, আর কোম্পানি কত দেবে ([[InvoiceBilledFor]], ১৮ ডিসেম্বর ২০২৬) --}}
+@php($billedFor = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? $doc->billedFor : null)
+@if ($billedFor)
+    <div class="small" data-billed-for>{{ __('sales::counter.cb_for', [], $st['lang']) }}: <strong>{{ $billedFor->name }}</strong>{{ $billedFor->phone ? ' · '.$billedFor->phone : '' }}{{ $billedFor->ref ? ' · '.$billedFor->ref : '' }}</div>
+    <div class="small" data-company-share>{{ __('sales::counter.cb_share', [], $st['lang']) }}: {{ $paper->money($billedFor->company_share) }}</div>
+@endif
 {{-- ⭐ কাউন্টারের "বাসায় পৌঁছানো" — ডেলিভারির লোক রসিদ থেকেই ঠিকানা পড়েন --}}
 @if (filled($facts['deliver_to']['address'] ?? null))
     <div class="rule"></div>

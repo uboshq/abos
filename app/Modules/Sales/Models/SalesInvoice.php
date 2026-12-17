@@ -136,6 +136,12 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
     }
 
     /** @return HasMany<SalesInvoiceLine, $this> */
+    /** কোম্পানির বিলে যিনি মাল নিলেন ([[InvoiceBilledFor]], ১৮ ডিসেম্বর ২০২৬) */
+    public function billedFor(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(InvoiceBilledFor::class, 'invoice_id');
+    }
+
     public function lines(): HasMany
     {
         return $this->hasMany(SalesInvoiceLine::class)->orderBy('line_no');

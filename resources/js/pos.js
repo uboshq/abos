@@ -1331,6 +1331,88 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             }, 350);
         },
 
+        /*
+         * ⭐ কোম্পানির বিল (অ্যাপোলোর Corporate Billing, মালিক ১৮ ডিসেম্বর ২০২৬; [[InvoiceBilledFor]]) — বিলের গ্রাহক কোম্পানি,
+         *   যিনি নিলেন তাঁর নাম/ফোন/রেফ বিলে; কোম্পানি পুরোটা দিলে বাকি, অংশ দিলে ক্রেতা বাকিটা নগদে দেন।
+         * ⛔ গ্রাহক কোম্পানি না হলে সার্ভার ফেরায় ([[PosController::guardCompanyBill()]]); ক্রেডিট-সীমা বিলেই পাহারা দেয়।
+         */
+        cb: { open: false, on: false, id: '', name: '', phone: '', ref: '', mode: 'full', share: '', error: '' },
+
+        get corpList() {
+            return custList.filter((c) => c.corp);
+        },
+
+        toggleCompanyBill() {
+            this.cb.open = ! this.cb.open;
+        },
+
+        cbFull() {
+            this.cb.mode = 'full';
+        },
+
+        cbPart() {
+            this.cb.mode = 'part';
+        },
+
+        get cbIsFull() {
+            return this.cb.mode === 'full';
+        },
+
+        get cbIsPart() {
+            return this.cb.mode === 'part';
+        },
+
+        applyCompanyBill() {
+            const company = custList.find((c) => String(c.id) === String(this.cb.id));
+
+            if (! company) {
+                this.cb.error = texts.cbPick || '';
+
+                return;
+            }
+
+            if (String(this.cb.name).trim() === '') {
+                this.cb.error = texts.cbName || '';
+
+                return;
+            }
+
+            const total = this.total;
+            const share = this.cb.mode === 'full' ? total : Math.min(total, Math.max(0, Number(this.cb.share) || 0));
+
+            if (share <= 0) {
+                this.cb.error = texts.cbShare || '';
+
+                return;
+            }
+
+            this.setCustomer(company.id, company.name);
+            this.cb.on = true;
+            this.cb.open = false;
+            this.cb.error = '';
+
+            if (share >= total) {
+                this.useTender('credit');
+            } else {
+                this.useTender('cash');
+                this.paid = (total - share).toFixed(2);
+            }
+        },
+
+        cbReset() {
+            this.cb = { open: false, on: false, id: '', name: '', phone: '', ref: '', mode: 'full', share: '', error: '' };
+        },
+
+        clearCompanyBill() {
+            this.cbReset();
+            this.setCustomer(this.walkinId || '', '');
+            this.useTender('cash');
+        },
+
+        get cbSummary() {
+            return this.cb.on ? String(this.cb.name) + (this.cb.ref ? ' · ' + this.cb.ref : '') : '';
+        },
+
         oosWhere(o) {
             const list = (o.elsewhere || []).map((r) => r.branch + ' ' + r.qty);
 
@@ -2803,6 +2885,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.lines = [];
                 this.paid = '';
                 this.useTender('cash');
+                this.cbReset();
             }
         },
 

@@ -951,3 +951,15 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-oos small { color: var(--color-ink-muted); }
 [data-pos-sale] .pos-ooswhere { margin-left: auto; color: #0f6b4f; font-weight: 600; }
 [data-pos-sale] .pos-tag.is-oos { background: #fde2e2; color: #b42318; border-color: #f5b5b5; }
+
+/* ⭐ কোম্পানির বিল (১৮ ডিসেম্বর ২০২৬) */
+[data-pos-sale] .pos-cbill { margin: 6px 0; }
+[data-pos-sale] .pos-cbtn { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 12px; border: 1px dashed #94a3b8; border-radius: 10px; background: #f8fafc; font-weight: 600; }
+[data-pos-sale] .pos-cbtn.is-on { border-style: solid; border-color: #0f6b4f; background: #ecfdf5; color: #0f6b4f; }
+[data-pos-sale] .pos-cbtn small { font-weight: 500; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-pos-sale] .pos-cbbox { display: grid; gap: 6px; margin-top: 6px; padding: 10px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+[data-pos-sale] .pos-cbbox select, [data-pos-sale] .pos-cbbox input { width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+[data-pos-sale] .pos-cbrow { display: flex; gap: 6px; }
+[data-pos-sale] .pos-cbrow > * { flex: 1; }
+[data-pos-sale] .pos-cbrow button[aria-pressed] { min-height: 36px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
+[data-pos-sale] .pos-cbrow button[aria-pressed="true"] { border-color: #1d4ed8; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
