@@ -265,6 +265,9 @@ return [
         // ⭐ ফাঁক ১২১ — "না" বলা কাজের কথা কত দিন পরে একবার SMS (০ = বন্ধ)
         ['key' => 'service.declined_remind_days', 'label' => 'service::settings.declined_remind_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         // ⭐ ফাঁক ১১৯ — হাতে দেওয়ার কত মাস পরে রক্ষণাবেক্ষণের SMS, যন্ত্রের ধরন ধরে (০ = বন্ধ)
+        // ⭐ ফাঁক ১৪০ — ঠিক-করা দেওয়ার দিন, যন্ত্রের ধরন ধরে (০ = দেওয়া হয় না)
+        ...array_map(fn (string $t): array => ['key' => 'service.promise_days.'.$t, 'label' => 'service::settings.promise_days_'.$t, 'type' => 'integer', 'default' => 0, 'group' => 'service'],
+            \App\Modules\Service\Models\JobCard::DEVICE_TYPES),
         ['key' => 'service.maintenance_months.phone', 'label' => 'service::settings.maintenance_months_phone', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.maintenance_months.tablet', 'label' => 'service::settings.maintenance_months_tablet', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.maintenance_months.laptop', 'label' => 'service::settings.maintenance_months_laptop', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
