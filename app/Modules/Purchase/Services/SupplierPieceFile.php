@@ -48,7 +48,7 @@ final class SupplierPieceFile
 
             foreach ($reader->getSheetIterator() as $sheet) {
                 // ⓘ কেবল প্রথম শিট — বাকিগুলো দেখা হয় না
-                $read = $this->readSheet($sheet->getRowIterator());
+                $read = $this->readSheet($sheet->getRowIterator(), $serialOnly);
 
                 if ($serialOnly) {
                     $read['pieces'] = array_map(fn (array $p): array => array_merge($p, ['no2' => '']), $read['pieces']);
@@ -69,7 +69,7 @@ final class SupplierPieceFile
      * @param  iterable<\OpenSpout\Common\Entity\Row>  $rows
      * @return array{pieces: list<array{no: string, no2: string, colour: string}>, skipped: int}
      */
-    private function readSheet(iterable $rows): array
+    private function readSheet(iterable $rows, bool $serialOnly = false): array
     {
         $columns = null;
         $seen = 0;
@@ -98,7 +98,8 @@ final class SupplierPieceFile
             }
 
             $no = strtoupper(preg_replace('/\s+/u', '', $no) ?? '');
-            if (preg_match('/^[0-9A-Z-]{6,64}$/', $no) !== 1 || preg_match('/\d{6,}/', $no) !== 1) {
+            // ⓘ ৬+ অঙ্ক টানা — IMEI-র চেনা; সিরিয়াল-পণ্যের নম্বরে নয় (HP ল্যাপটপ "5CD1234XYZ"-এ টানা ৪ অঙ্ক — Mac রান fb19)
+            if (preg_match('/^[0-9A-Z-]{6,64}$/', $no) !== 1 || (! $serialOnly && preg_match('/\d{6,}/', $no) !== 1)) {
                 $skipped++;
 
                 continue;
