@@ -253,6 +253,7 @@ return [
     'rep_tat_avg' => 'গড় TAT (জমা→প্রস্তুত)',
     'rep_tat_median' => 'মধ্যমা TAT',
     'rep_on_time' => 'কথামতো সময়ে প্রস্তুত',
+    'rep_first_time_fix' => 'মাঠে প্রথমবারেই ঠিক',
     'rep_comeback' => 'আবার ফেরত (৩০ দিনে)',
     'rep_csat' => 'গ্রাহকের মতামত',
     'rep_open_by_stage' => 'খোলা কাজ — ধাপ আর বয়স',

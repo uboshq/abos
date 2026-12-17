@@ -8,6 +8,7 @@ use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\User;
+use App\Modules\Service\Models\FieldVisit;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\QuoteLine;
 use App\Modules\Service\Services\ServiceReports;
@@ -51,6 +52,29 @@ final class TheReportShowsWhatWasQuotedButNotUsedTest extends TestCase
         $this->assertSame(0, bccomp('2000', $rows[0]['less_value'], 4));
 
         $this->get(route('service.report.index'))->assertOk()->assertSee('data-parts-variance', false)->assertSee('Screen');
+    }
+
+    /** ⭐ ফাঁক ৭৫ — এক ভিজিটেই শেষ = প্রথমবারেই; "হলো না"-র পরে আবার গিয়ে শেষ = নয়; বাতিল ভিজিট গোনে না */
+    public function test_the_field_first_time_fix_counts_one_visit_jobs(): void
+    {
+        $one = $this->job(JobCard::DELIVERED);
+        $this->visit($one, FieldVisit::DONE);
+        $this->visit($one, FieldVisit::CANCELLED);
+        $two = $this->job(JobCard::DELIVERED);
+        $this->visit($two, FieldVisit::FAILED);
+        $this->visit($two, FieldVisit::DONE);
+        $this->visit($this->job(JobCard::IN_REPAIR), FieldVisit::PLANNED); // ⓘ শেষ হয়নি — গোনে না
+
+        $ftf = app(ServiceReports::class)->firstTimeFix(now()->subDays(29)->startOfDay(), now()->endOfDay());
+
+        $this->assertSame(['jobs' => 2, 'first_time' => 1, 'rate' => 50.0], $ftf);
+        $this->get(route('service.report.index'))->assertOk()->assertSee('data-first-time-fix', false)->assertSee('50%');
+    }
+
+    private function visit(JobCard $job, string $state): void
+    {
+        $v = new FieldVisit(['branch_id' => $job->branch_id, 'job_card_id' => $job->id, 'address' => 'Dhaka', 'scheduled_at' => now()->subDays(2)]);
+        $v->forceFill(['state' => $state, 'finished_at' => in_array($state, [FieldVisit::DONE, FieldVisit::FAILED], true) ? now()->subDay() : null])->save();
     }
 
     private function job(string $status): JobCard

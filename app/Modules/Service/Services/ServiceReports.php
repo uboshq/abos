@@ -7,6 +7,7 @@ namespace App\Modules\Service\Services;
 use App\Core\Services\SettingsService;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\ViewedBranch;
+use App\Modules\Service\Models\FieldVisit;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\JobEvent;
 use App\Modules\Service\Models\QuoteLine;
@@ -281,6 +282,29 @@ final class ServiceReports
         $back = count($this->comebackIds($from, $to));
 
         return ['delivered' => $delivered, 'comebacks' => $back, 'rate' => $delivered === 0 ? null : round($back * 100 / $delivered, 1)];
+    }
+
+    /**
+     * ⭐ ফাঁক ৭৫ (১৯ ডিসেম্বর ২০২৬) — মাঠের কাজে প্রথমবারেই ঠিক (first-time fix rate, মাঠ-সার্ভিসের মূল KPI)।
+     *   ⓘ গোনা হয় সেই কাজ, যার শেষ "শেষ হলো" ভিজিট এই সময়ে; প্রথমবারেই = বাতিল বাদে ভিজিট ঠিক একটা।
+     *   ⓘ "হলো না" (FAILED) ভিজিট বা আবার যাওয়া থাকলে প্রথমবারে নয়।
+     *
+     * @return array{jobs: int, first_time: int, rate: ?float}
+     */
+    public function firstTimeFix(Carbon $from, Carbon $to): array
+    {
+        $narrow = fn () => ViewedBranch::narrow(FieldVisit::query(), 'svc_field_visits.branch_id');
+        $jobIds = $narrow()->where('state', FieldVisit::DONE)->whereNotNull('job_card_id')
+            ->groupBy('job_card_id')->havingRaw('MAX(finished_at) BETWEEN ? AND ?', [$from, $to])->pluck('job_card_id');
+        if ($jobIds->isEmpty()) {
+            return ['jobs' => 0, 'first_time' => 0, 'rate' => null];
+        }
+        $visits = $narrow()->whereIn('job_card_id', $jobIds)->where('state', '!=', FieldVisit::CANCELLED)
+            ->selectRaw('job_card_id, COUNT(*) as n')->groupBy('job_card_id')->pluck('n', 'job_card_id');
+        $jobs = $jobIds->count();
+        $first = $visits->filter(fn ($n) => (int) $n === 1)->count();
+
+        return ['jobs' => $jobs, 'first_time' => $first, 'rate' => round($first * 100 / $jobs, 1)];
     }
 
     /** @return list<int> আগের কাজগুলোর id, যাদের যন্ত্র ৩০ দিনে ফিরেছে */
