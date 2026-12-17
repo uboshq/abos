@@ -48,6 +48,9 @@ class JobCard extends Model implements Drillable
     /** ⭐ ফাঁক ১৫ — প্রতিষ্ঠানের অনেক যন্ত্র একসাথে ([[BatchIntakeController]]); `source_ref` = দলের কোড */
     public const FROM_BATCH = 'batch';
 
+    /** ⭐ ফাঁক ৮৫ — চুক্তির নিয়মিত রক্ষণাবেক্ষণ নিজে খোলা ([[ContractVisits]]); `source_ref` = চুক্তির ভিজিটের id */
+    public const FROM_CONTRACT_VISIT = 'contract.visit';
+
     public const SOURCES = [self::FROM_CRM_TICKET, self::FROM_BOOKING];
 
     // ── জমার ধরন ─────────────────────────────────────────────────────

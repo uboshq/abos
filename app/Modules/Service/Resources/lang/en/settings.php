@@ -29,6 +29,8 @@ return [
     'warranty_reason' => 'Warranty parts reason code (stock issue)',
     'trip_code' => 'Pickup/drop fee service product code',
     'contract_code' => 'Service contract service product code',
+    'pm_auto_job' => 'Open contract maintenance jobs automatically',
+    'pm_lead_days' => 'Open a maintenance job this many days ahead',
     'sms_visit_reminder' => 'SMS three days before maintenance',
     'sms_stages' => 'SMS the customer on entering these stages (comma-separated, e.g. in_repair,qc)',
     'price_list_public' => 'Repair price list on an open page, no login (link from the shop website/Facebook)',

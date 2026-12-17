@@ -30,4 +30,5 @@ return [
     'bookings' => 'Online requests',
     'sms_templates' => 'Customer SMS wording',
     'job_fields' => 'Drop-off form fields',
+    'day_end' => 'End of day',
 ];

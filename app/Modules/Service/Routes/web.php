@@ -158,6 +158,8 @@ Route::middleware('auth')->prefix('service')->group(function () {
 
     // ⭐ S5 — রিপোর্ট
     Route::get('/reports', ReportController::class)->name('report.index');
+    // ⭐ ফাঁক ৮৯ — কাউন্টারের দিনশেষ ([[DayEnd]])
+    Route::get('/reports/day', \App\Modules\Service\Http\Controllers\DayEndController::class)->name('report.day');
 
     // ⭐ S5 — সেবার দামের তালিকা
     Route::prefix('prices')->name('price.')->group(function () {

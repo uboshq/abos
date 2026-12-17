@@ -65,6 +65,8 @@
                         <span class="tabular-nums">{{ $v->due_on->format('d/m/Y') }}</span>
                         <x-ui.badge :tone="$v->state === ContractVisit::DONE ? 'success' : ($v->state === ContractVisit::DUE ? ($v->due_on->isPast() ? 'danger' : 'pending') : 'draft')">{{ __('service::field.visit_state_is.'.$v->state) }}</x-ui.badge>
                         @if ($v->note)<span class="text-(--color-ink-muted)">{{ $v->note }}</span>@endif
+                        {{-- ⭐ ফাঁক ৮৫ — নিজে খোলা কাজ ([[ContractVisits]]) --}}
+                        @if ($v->job)<a href="{{ route('service.job.show', ['job' => $v->job->id]) }}" class="text-xs text-(--color-link) hover:underline">{{ __('service::field.pm_job') }} {{ $v->job->document_no }}</a>@endif
                         @if ($v->state === ContractVisit::DUE)
                             @can('manage', $contract)
                                 <form method="POST" action="{{ route('service.contract.visit', ['visit' => $v->id]) }}" class="flex flex-wrap items-center gap-1">
