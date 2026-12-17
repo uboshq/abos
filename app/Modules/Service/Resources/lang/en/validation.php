@@ -59,4 +59,5 @@ return [
     'pickup_code_wrong' => 'The pickup code does not match — enter the 6 digits sent to the customer.',
     'pickup_override_needs' => 'Handing over without the code needs the assign key and the reason in the note (what you checked).',
     'promise_closed' => 'The date can only move while the job is still in work.',
+    'pickup_code_locked' => 'Too many wrong codes. Only a manager can hand it over now, with a reason.',
 ];

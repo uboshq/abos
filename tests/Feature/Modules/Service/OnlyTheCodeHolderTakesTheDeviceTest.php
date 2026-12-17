@@ -71,6 +71,25 @@ final class OnlyTheCodeHolderTakesTheDeviceTest extends TestCase
         $this->assertSame('override', $job->fresh()->pickup_checked_by);
     }
 
+    /** ⛔ abos-64 (১৯ ডিসেম্বর) — hash অ্যাপের চাবি ছাড়া বানানো যায় না; ৫ বার ভুলের পরে ঠিক কোডও চলে না */
+    public function test_the_hash_needs_the_app_key_and_five_misses_lock_the_code(): void
+    {
+        $job = $this->readyJob();
+        $body = (string) SmsOutbox::query()->where('id', '>', $this->before)->latest('id')->value('body');
+        preg_match('/\b(\d{6})\b/', $body, $m);
+        $this->assertNotSame(hash('sha256', 'svc-pickup:'.$job->id.':'.$m[1]), $job->fresh()->pickup_code_hash, '⛔ চাবি ছাড়া hash।');
+
+        $wrong = $m[1] === '111111' ? '222222' : '111111';
+        for ($i = 0; $i < JobCard::PICKUP_TRIES; $i++) {
+            $this->post(route('service.job.deliver', ['job' => $job->id]), ['pickup_code' => $wrong])->assertSessionHasErrors('pickup_code');
+        }
+        $this->post(route('service.job.deliver', ['job' => $job->id]), ['pickup_code' => $m[1]])->assertSessionHasErrors('pickup_code');
+        $this->assertSame(JobCard::READY, $job->fresh()->status, '⛔ ৫ বার ভুলের পরেও কোডে হাতে দেওয়া হলো।');
+
+        $this->post(route('service.job.deliver', ['job' => $job->id]), ['pickup_override' => '1', 'note' => 'NID checked'])->assertSessionHasNoErrors();
+        $this->assertSame('override', $job->fresh()->pickup_checked_by);
+    }
+
     private function readyJob(): JobCard
     {
         $job = JobCard::query()->create([

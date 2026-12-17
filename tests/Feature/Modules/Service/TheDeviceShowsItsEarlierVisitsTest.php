@@ -73,6 +73,23 @@ final class TheDeviceShowsItsEarlierVisitsTest extends TestCase
         $this->assertSame([$older->id], $now->customerJobs()->pluck('id')->all());
         $this->get(route('service.job.show', ['job' => $now->id]))->assertOk()
             ->assertSee('data-customer-job="'.$older->id.'"', false)->assertDontSee('data-customer-job="'.$stranger->id.'"', false);
+
+        // ⭐ abos-64 (১৯ ডিসেম্বর) — একই ফোন অন্যভাবে লেখা (+880…) হলেও ধরে
+        $written = $this->job(['customer_phone' => '+8801799111222']);
+        $this->assertContains($written->id, $now->customerJobs()->pluck('id')->all());
+    }
+
+    /** ⛔ abos-64 (১৯ ডিসেম্বর) — খাতার গ্রাহকের ফোন খালি হলে সব ফোনহীন কাজ "এই গ্রাহকের" হয়ে যেত */
+    public function test_a_ledger_customer_without_a_phone_does_not_pull_in_every_phoneless_job(): void
+    {
+        $customerId = (int) \App\Modules\Customer\Models\Customer::query()->value('id');
+        $this->assertGreaterThan(0, $customerId);
+        $phoneless = $this->job(['customer_phone' => '']);
+        $mine = $this->job(['customer_phone' => '', 'customer_id' => $customerId]);
+        $now = $this->job(['customer_phone' => '', 'customer_id' => $customerId]);
+
+        $this->assertSame([$mine->id], $now->customerJobs()->pluck('id')->all());
+        $this->assertNotContains($phoneless->id, $now->customerJobs()->pluck('id')->all());
     }
 
     public function test_a_device_without_codes_has_no_history(): void

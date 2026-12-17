@@ -14,6 +14,7 @@ use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\QuoteLine;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -197,12 +198,20 @@ final class JobBilling
             // ⭐ ফাঁক ১৯ — নেওয়ার কোড: মিললে হাতে; না মিললে কেবল কাজ ভাগ করার চাবিওয়ালা, কারণ লিখে (পরিচয়পত্র/স্লিপ দেখে)
             $checked = null;
             if ($locked->pickup_code_hash !== null) {
-                if ($locked->pickupCodeMatches($pickupCode)) {
+                // ⛔ abos-64 (১৯ ডিসেম্বর): ৫ বার ভুলের পরে কোড আর চলে না, কেবল চাবিওয়ালার পথ খোলা
+                $key = JobCard::pickupTriesKey((int) $locked->id);
+                $lockedOut = RateLimiter::tooManyAttempts($key, JobCard::PICKUP_TRIES);
+                if (! $lockedOut && ! $override && $pickupCode !== null && $pickupCode !== '' && ! $locked->pickupCodeMatches($pickupCode)) {
+                    RateLimiter::hit($key, 86400); // ⓘ ক্যাশ লেনদেনের বাইরে — নিচের throw-এ ফেরে না
+                }
+                if (! $lockedOut && $locked->pickupCodeMatches($pickupCode)) {
+                    RateLimiter::clear($key);
                     $checked = 'code';
                 } elseif ($override && (auth()->user()?->can('service.job.assign') ?? false) && trim((string) $note) !== '') {
                     $checked = 'override';
                 } else {
-                    throw ValidationException::withMessages(['pickup_code' => __($override ? 'service::validation.pickup_override_needs' : 'service::validation.pickup_code_wrong')]);
+                    throw ValidationException::withMessages(['pickup_code' => __($override ? 'service::validation.pickup_override_needs'
+                        : ($lockedOut ? 'service::validation.pickup_code_locked' : 'service::validation.pickup_code_wrong'))]);
                 }
             }
 

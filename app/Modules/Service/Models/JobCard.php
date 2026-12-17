@@ -379,16 +379,23 @@ class JobCard extends Model implements Drillable
      */
     public function customerJobs(int $limit = 10): \Illuminate\Support\Collection
     {
-        $phone = preg_replace('/\D+/', '', (string) $this->customer_phone);
-        if ($this->customer_id === null && strlen((string) $phone) < 6) {
+        // ⛔ abos-64-এর ধরা (১৯ ডিসেম্বর): ফোন খালি হলে orWhere(null) = সব ফোনহীন কাজ; তাই ফোন ধরা কেবল ৬+ অঙ্কে, শোধিত রূপগুলো দিয়ে
+        $phones = self::phoneForms((string) $this->customer_phone);
+        if ($this->customer_id === null && $phones === []) {
             return collect();
         }
 
         return self::query()
             ->whereKeyNot($this->getKey())
-            ->where(fn ($q) => $this->customer_id !== null
-                ? $q->where('customer_id', $this->customer_id)->orWhere('customer_phone', $this->customer_phone)
-                : $q->where('customer_phone', $this->customer_phone))
+            ->where('branch_id', $this->branch_id) // ⓘ একই গ্রাহক শাখা ধরে আলাদা
+            ->where(function ($q) use ($phones): void {
+                if ($this->customer_id !== null) {
+                    $q->where('customer_id', $this->customer_id);
+                }
+                if ($phones !== []) {
+                    $q->orWhereIn('customer_phone', $phones);
+                }
+            })
             ->orderByDesc('received_at')->orderByDesc('id')
             ->limit($limit)
             ->get();
@@ -442,9 +449,37 @@ class JobCard extends Model implements Drillable
     }
 
     /** ⭐ ফাঁক ১৯ — নেওয়ার কোডের hash (কাজের id মেশানো, যাতে এক কোড অন্য কাজে না খাটে) */
+    /**
+     * ⓘ একই ফোনের লেখার রূপগুলো (01…, 8801…, +8801…, কাঁচা অঙ্ক); ৬ অঙ্কের কম হলে কিছুই না।
+     *
+     * @return list<string>
+     */
+    public static function phoneForms(string $phone): array
+    {
+        $digits = (string) preg_replace('/\D+/', '', $phone);
+        if (strlen($digits) < 6) {
+            return [];
+        }
+        $forms = [$digits, trim($phone)];
+        if (preg_match('/^(?:88)?(01\d{9})$/', $digits, $m) === 1) {
+            array_push($forms, $m[1], '88'.$m[1], '+88'.$m[1]);
+        }
+
+        return array_values(array_unique(array_filter($forms, fn ($f) => $f !== '')));
+    }
+
+    /** ⛔ abos-64 (১৯ ডিসেম্বর): ৬ অঙ্কের কোড খালি sha256-এ ব্যাকআপ থেকে মুহূর্তে ভাঙে — অ্যাপের চাবি দিয়ে HMAC */
     public static function pickupHash(int $jobId, string $code): string
     {
-        return hash('sha256', 'svc-pickup:'.$jobId.':'.trim($code));
+        return hash_hmac('sha256', 'svc-pickup:'.$jobId.':'.trim($code), (string) config('app.key'));
+    }
+
+    /** ⓘ ভুল কোডের সীমা ([[JobBilling::deliver()]]) */
+    public const PICKUP_TRIES = 5;
+
+    public static function pickupTriesKey(int $jobId): string
+    {
+        return 'svc-pickup-miss:'.$jobId;
     }
 
     public function pickupCodeMatches(?string $code): bool
