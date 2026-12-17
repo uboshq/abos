@@ -42,4 +42,9 @@ return [
     'pickup_code' => 'Send a pickup code when ready and check it at handover',
     'intake_signature' => 'Require the customer signature at drop-off',
     'tax_code' => 'VAT on labour, fees and trips — the tax list code (empty = no VAT)',
+    'qc_checks_phone' => 'Phone: after-repair checks (comma list of power, display, touch, camera, speaker, microphone, charging, network, buttons; empty = usual list)',
+    'qc_checks_tablet' => 'Tablet: after-repair checks (comma list of power, display, touch, camera, speaker, microphone, charging, network, buttons; empty = usual list)',
+    'qc_checks_laptop' => 'Laptop: after-repair checks (comma list of power, display, touch, camera, speaker, microphone, charging, network, buttons; empty = usual list)',
+    'qc_checks_watch' => 'Watch: after-repair checks (comma list of power, display, touch, camera, speaker, microphone, charging, network, buttons; empty = usual list)',
+    'qc_checks_other' => 'Other device: after-repair checks (comma list of power, display, touch, camera, speaker, microphone, charging, network, buttons; empty = usual list)',
 ];
