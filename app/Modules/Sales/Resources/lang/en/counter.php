@@ -773,4 +773,7 @@ return [
     'tp_t_credit' => 'On credit',
     'tp_t_emi' => 'EMI — instalments',
     'tp_t_gift' => 'Gift card',
+    'cust_new_expired' => 'This page has expired — refresh (F5) and save again.',
+    'cust_new_denied' => 'You are not allowed to add customers — ask a manager.',
+    'cust_new_too_many' => 'Too many tries — wait a minute and try again.',
 ];
