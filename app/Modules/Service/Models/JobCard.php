@@ -142,7 +142,7 @@ class JobCard extends Model implements Drillable
         // ⭐ S4 — বিল আর হাতে দেওয়া
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
         // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
-        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'parts_issued_at',
+        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'parts_issued_at', 'rework_of_id',
         // ⭐ S6 — চুক্তিতে ঢাকা যন্ত্র
         'contract_id',
     ];
@@ -322,6 +322,12 @@ class JobCard extends Model implements Drillable
     public function rma(): BelongsTo
     {
         return $this->belongsTo(\App\Modules\Inventory\Models\RmaCase::class, 'rma_case_id');
+    }
+
+    /** ⭐ ফাঁক ৭ — আমাদের মেরামতের ওয়ারেন্টিতে ফেরত এলে আগের কাজ (শাখার দেয়াল ছাড়া, কোম্পানির দেয়ালসহ) */
+    public function reworkOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'rework_of_id')->withoutGlobalScope('user-branch');
     }
 
     public function technician(): BelongsTo

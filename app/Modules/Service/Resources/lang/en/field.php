@@ -204,6 +204,8 @@ return [
     'std_minutes' => 'Time (minutes)',
     'repair_warranty_days' => 'Repair warranty (days)',
     'repair_warranty_to' => 'Repair warranty until',
+    'rework_of' => 'Back under our repair warranty',
+    'rework_void' => 'Water, opened or broken — the repair warranty is void too',
     'steps' => 'Work steps (SOP)',
     'model_blank_hint' => 'Leave blank to apply to every model',
     'any_device' => 'Any device',

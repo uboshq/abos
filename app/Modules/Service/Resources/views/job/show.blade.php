@@ -17,6 +17,8 @@
         $row(__('service::field.sold_on'), $job->sold_on?->format('d/m/Y')),
         $row(__('service::field.warranty'), $job->warranty_kind ? __('service::field.warranty_kind_is.'.$job->warranty_kind) : null),
         $row(__('service::field.warranty_to'), $job->warranty_to?->format('d/m/Y')),
+        // ⭐ ফাঁক ৭ — আমাদের মেরামতের ওয়ারেন্টিতে ফেরত
+        ...($job->rework_of_id !== null ? [$row(__('service::field.rework_of'), $job->reworkOf?->document_no)] : []),
     ];
     $checks = collect($job->pre_checks ?? [])->map(fn ($r, $k) => __('service::field.check_is.'.$k).': '.__('service::field.result_is.'.$r))->implode(' · ');
 @endphp

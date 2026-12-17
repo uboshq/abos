@@ -73,9 +73,13 @@ final class JobCardService
                 'color' => $data['color'] ?? null,
                 'serial_number_id' => $verdict['piece']?->id,
                 'sold_on' => $verdict['sold_on'],
-                'warranty_kind' => $verdict['warranty_kind'],
-                'warranty_to' => $verdict['warranty_to'],
-                'under_warranty' => $verdict['under_warranty'],
+                // ⭐ ফাঁক ৭ — আমাদের মেরামতের ওয়ারেন্টিতে ফেরত: আগের কাজের সাথে বাঁধা, দোকানের ওয়ারেন্টি সেই কাজের দিন পর্যন্ত
+                'rework_of_id' => $kind === JobCard::OWN_REPAIR ? $verdict['rework_of']?->id : null,
+                'warranty_kind' => $kind === JobCard::OWN_REPAIR && ! $verdict['under_warranty'] && $verdict['rework_of'] !== null
+                    ? JobCard::SHOP_WARRANTY : $verdict['warranty_kind'],
+                'warranty_to' => $kind === JobCard::OWN_REPAIR && ! $verdict['under_warranty'] && $verdict['rework_of'] !== null
+                    ? $verdict['rework_of']->repair_warranty_to : $verdict['warranty_to'],
+                'under_warranty' => $verdict['under_warranty'] || ($kind === JobCard::OWN_REPAIR && $verdict['rework_of'] !== null),
                 'warranty_void' => $verdict['void'],
                 'accessories' => array_values($data['accessories'] ?? []),
                 'conditions' => array_values($data['conditions'] ?? []),
