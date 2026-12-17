@@ -103,4 +103,59 @@
             @endif
         @endif
     </section>
+
+    @if ($tracking !== null)
+        <section data-boxed data-tracking class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-1 text-sm font-semibold">{{ __('crm::campaign.tracking') }}</h2>
+            <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('crm::campaign.tracking_note') }}</p>
+            <table class="ui-list w-full text-sm">
+                <thead>
+                    <tr>
+                        <th scope="col" class="text-left"></th>
+                        <th scope="col" class="text-right">{{ __('crm::campaign.res.sent') }}</th>
+                        <th scope="col" class="text-right">{{ __('crm::campaign.opened') }}</th>
+                        <th scope="col" class="text-right">{{ __('crm::campaign.clicked') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row" class="text-left font-normal">{{ __('crm::campaign.all') }}</th>
+                        <td class="text-right tabular-nums">{{ $tracking['sent'] }}</td>
+                        <td class="text-right tabular-nums">{{ $tracking['opened'] }} @if ($tracking['open_pct'] !== null) ({{ $tracking['open_pct'] }}%) @endif</td>
+                        <td class="text-right tabular-nums">{{ $tracking['clicked'] }} @if ($tracking['click_pct'] !== null) ({{ $tracking['click_pct'] }}%) @endif</td>
+                    </tr>
+                    @if ($campaign->body_b)
+                        @foreach ($tracking['by_variant'] as $v => $row)
+                            <tr>
+                                <th scope="row" class="text-left font-normal">{{ strtoupper($v) }}</th>
+                                <td class="text-right tabular-nums">{{ $row['sent'] }}</td>
+                                <td class="text-right tabular-nums">{{ $row['opened'] }}</td>
+                                <td class="text-right tabular-nums">{{ $row['clicked'] }}</td>
+                            </tr>
+                        @endforeach
+                    @endif
+                </tbody>
+            </table>
+            @if ($tracking['by_link'] !== [])
+                <table class="ui-list mt-3 w-full text-sm">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="text-left">{{ __('crm::campaign.link') }}</th>
+                            <th scope="col" class="text-right">{{ __('crm::campaign.clicks') }}</th>
+                            <th scope="col" class="text-right">{{ __('crm::campaign.people') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($tracking['by_link'] as $l)
+                            <tr>
+                                <td class="break-all">{{ $l['url'] }}</td>
+                                <td class="text-right tabular-nums">{{ $l['clicks'] }}</td>
+                                <td class="text-right tabular-nums">{{ $l['people'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </section>
+    @endif
 </x-layouts.app>

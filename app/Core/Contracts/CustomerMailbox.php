@@ -33,8 +33,10 @@ interface CustomerMailbox
      * ⛔ যিনি মেইলে প্রচারণা বন্ধ করেছেন তাঁকে যায় না — তখন null।
      *
      * @param  string  $source  কোন প্রচারণা (বন্ধের খাতায় লেখা থাকে)
+     * @param  array{open?: string, links?: array<string, string>}  $tracking  খোলা-ক্লিক মাপা (CRM): `open` = ১×১ ছবির ঠিকানা;
+     *                                                                         `links` = আসল লিংক → ঘুরপথ (দেখানো লেখা আসলটাই)। খালি = কিছু নয়।
      *
      * @throws \LogicException পাঠানো না গেলে, কারণসহ
      */
-    public function sendPromotion(string $to, string $subject, string $text, string $source): ?string;
+    public function sendPromotion(string $to, string $subject, string $text, string $source, array $tracking = []): ?string;
 }

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Crm\Http\Controllers\CampaignController;
+use App\Modules\Crm\Http\Controllers\CampaignTrackController;
 use App\Modules\Crm\Http\Controllers\CannedReplyController;
 use App\Modules\Crm\Http\Controllers\ContractTermsController;
 use App\Modules\Crm\Http\Controllers\BookingPageController;
@@ -192,4 +193,10 @@ Route::group(['prefix' => 'crm/book', 'as' => 'book.', 'middleware' => 'throttle
     Route::post('/{token}', [BookingPublicController::class, 'book'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('take');
     Route::get('/mine/{cancel}', [BookingPublicController::class, 'mine'])->where('cancel', '[A-Za-z0-9]{40}')->name('mine');
     Route::post('/mine/{cancel}', [BookingPublicController::class, 'cancel'])->where('cancel', '[A-Za-z0-9]{40}')->name('cancel');
+});
+
+/* ⭐ মেইল-প্রচারণার খোলা আর ক্লিক — লগইন নেই, মেইলের নিজের চাবি ([[CampaignTrackController]]); কোম্পানি লাগে না, কেবল গোনা */
+Route::group(['prefix' => 'crm/t', 'as' => 'track.', 'middleware' => 'throttle:120,1,crm-track', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::get('/o/{token}.gif', [CampaignTrackController::class, 'open'])->where('token', '[A-Za-z0-9]{40}')->name('open');
+    Route::get('/c/{token}/{n}', [CampaignTrackController::class, 'click'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('n')->name('click');
 });

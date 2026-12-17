@@ -24,11 +24,11 @@ class Campaign extends Model implements ShowsItselfForSigning
 
     protected $table = 'crm_campaigns';
 
-    protected $fillable = ['company_id', 'branch_id', 'document_no', 'name', 'segment_id', 'road', 'subject', 'body', 'body_b', 'ab_share', 'ab_winner', 'send_at', 'status', 'planned', 'approved_by', 'approved_at', 'started_at', 'finished_at', 'cancel_reason', 'created_by'];
+    protected $fillable = ['company_id', 'branch_id', 'document_no', 'name', 'segment_id', 'road', 'subject', 'body', 'body_b', 'ab_share', 'ab_winner', 'track', 'send_at', 'status', 'planned', 'approved_by', 'approved_at', 'started_at', 'finished_at', 'cancel_reason', 'created_by'];
 
     protected function casts(): array
     {
-        return ['ab_share' => 'integer', 'planned' => 'integer', 'send_at' => 'datetime', 'approved_at' => 'datetime', 'started_at' => 'datetime', 'finished_at' => 'datetime'];
+        return ['track' => 'boolean', 'ab_share' => 'integer', 'planned' => 'integer', 'send_at' => 'datetime', 'approved_at' => 'datetime', 'started_at' => 'datetime', 'finished_at' => 'datetime'];
     }
 
     /** ⓘ সইয়ের ইনবক্সে কাগজের নম্বর */

@@ -99,6 +99,7 @@ class CampaignController extends Controller implements HasMiddleware
             'body_b' => ['nullable', 'string', 'max:5000'],
             'ab_share' => ['nullable', 'integer', 'between:5,50'],
             'send_at' => ['nullable', 'date', 'after_or_equal:now'],
+            'track' => ['nullable', 'boolean'],
         ]);
         /* ⛔ শাখা বাছা থাকলে সেই শাখারই — অন্য শাখার নামে প্রচারণা নয় */
         $data['branch_id'] = CompanyContext::branchId() ?? (int) $data['branch_id'];
@@ -117,6 +118,7 @@ class CampaignController extends Controller implements HasMiddleware
             'campaign' => $record,
             'segment' => Segment::query()->whereKey($record->segment_id)->value('name'),
             'results' => $this->campaigns->results($record),
+            'tracking' => $record->road === 'email' && $record->track ? app(\App\Modules\Crm\Services\CampaignTracking::class)->stats($record) : null,
             'approval' => $this->approvals->latestFor($record, Campaigns::ACTION),
             'canManage' => $request->user()->can('crm.campaign.manage'),
             'due' => $record->send_at === null || $record->send_at->isPast(),

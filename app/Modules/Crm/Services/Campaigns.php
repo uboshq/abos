@@ -87,6 +87,8 @@ final class Campaigns
             'body' => trim((string) $data['body']),
             'body_b' => $bodyB !== '' ? $bodyB : null,
             'ab_share' => $bodyB !== '' ? (int) $share : null,
+            /* ⓘ খোলা-ক্লিক মাপা — না বললে হ্যাঁ (কেবল মেইলে কাজে লাগে) */
+            'track' => (bool) ($data['track'] ?? true),
             'send_at' => ($data['send_at'] ?? '') !== '' ? CarbonImmutable::parse((string) $data['send_at']) : null,
             'status' => 'draft',
             'created_by' => $by,
@@ -248,11 +250,15 @@ final class Campaigns
     /**
      * একজনকে মেইল — ফেরত: সারির অবস্থা। ⓘ একজনের মেইল না গেলে বাকিরা থামে না; কারণটা খাতায় (report)।
      *
-     * @return array{status:string, skip_reason?:string}
+     * ⓘ প্রচারণায় মাপা চালু থাকলে মেইলের নিজের চাবি, খোলার ছবি আর লিংকের ঘুরপথ ([[CampaignTracking]])।
+     *
+     * @return array{status:string, skip_reason?:string, track_token?:string}
      */
     private function mailOne(Campaign $campaign, string $address, string $variant): array
     {
         $body = $variant === 'b' ? (string) $campaign->body_b : (string) $campaign->body;
+        $token = $campaign->track ? \Illuminate\Support\Str::random(40) : null;
+        $tracking = $token === null ? [] : app(CampaignTracking::class)->forMail($token, $body);
 
         /* ⓘ মেইলের ফাঁক — [[MailAuto]]-এর মতোই দুই সেকেন্ড, নইলে মেইল-সার্ভার একসাথে অনেক মেইলকে স্প্যাম ধরে */
         if ($this->mailed++ > 0) {
@@ -261,14 +267,18 @@ final class Campaigns
 
         try {
             $id = CompanyContext::forCompany((int) $campaign->company_id,
-                fn () => $this->mailbox->sendPromotion($address, (string) $campaign->subject, $body, 'crm_campaign:'.$campaign->document_no));
+                fn () => $this->mailbox->sendPromotion($address, (string) $campaign->subject, $body, 'crm_campaign:'.$campaign->document_no, $tracking));
         } catch (LogicException $e) {
             report($e);
 
             return ['status' => 'skipped', 'skip_reason' => 'mail_failed'];
         }
 
-        return $id === null ? ['status' => 'skipped', 'skip_reason' => 'unsubscribed'] : ['status' => 'sent'];
+        if ($id === null) {
+            return ['status' => 'skipped', 'skip_reason' => 'unsubscribed'];
+        }
+
+        return $token === null ? ['status' => 'sent'] : ['status' => 'sent', 'track_token' => $token];
     }
 
     public function pickWinner(Campaign $campaign, string $variant): void

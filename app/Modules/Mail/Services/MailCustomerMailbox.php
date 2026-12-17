@@ -61,7 +61,7 @@ final class MailCustomerMailbox implements CustomerMailbox
      * ⓘ [[MailAuto]]-এর একই পথ: `mail.auto_from`-এর বাক্স, প্রেরকের নাম বাক্সের বা কোম্পানির, বন্ধের লিংক-ফুটার-header,
      *   খাতায় "নিজে থেকে" ([[MailSends::record()]])।
      */
-    public function sendPromotion(string $to, string $subject, string $text, string $source): ?string
+    public function sendPromotion(string $to, string $subject, string $text, string $source, array $tracking = []): ?string
     {
         $box = $this->autoBox();
 
@@ -78,7 +78,9 @@ final class MailCustomerMailbox implements CustomerMailbox
 
         try {
             $id = $this->server->send($box, ['to' => [$to], 'subject' => $subject,
-                'html' => MailController::safe(nl2br(e($text)), true).$this->optOuts->footer($link),
+                'html' => MailController::safe(self::linked(nl2br(e($text)), $tracking['links'] ?? []), true)
+                    .(isset($tracking['open']) ? '<img src="'.e($tracking['open']).'" width="1" height="1" alt="">' : '')
+                    .$this->optOuts->footer($link),
                 'fromName' => $box->sender_name ?: $company, 'headers' => $this->optOuts->headers($link)]);
         } catch (\Throwable $e) {
             throw new LogicException('The mail did not go: '.$e->getMessage(), 0, $e);
@@ -87,6 +89,28 @@ final class MailCustomerMailbox implements CustomerMailbox
         $this->sends->record($box, null, ['to' => [mb_strtolower($to)], 'subject' => $subject, 'messageId' => $id, 'auto' => true]);
 
         return $id;
+    }
+
+    /**
+     * সাদা লেখার http(s) লিংক ক্লিকযোগ্য — দেখানো লেখা আসল ঠিকানা, href চাইলে ঘুরপথ (CRM-এর ক্লিক মাপা)।
+     * ⓘ লেখা আগেই e() করা, তাই ঠিকানায় `&amp;` — মিলানোর সময় আসলটায় ফেরানো হয়।
+     *
+     * @param  array<string, string>  $hrefs  আসল লিংক → ঘুরপথ
+     */
+    public static function linked(string $escaped, array $hrefs): string
+    {
+        return (string) preg_replace_callback('#https?://[^\s<>"\']+#u', function (array $m) use ($hrefs): string {
+            $shown = $m[0];
+            $trail = '';
+            while ($shown !== '' && str_contains('.,;:!?)]', mb_substr($shown, -1))) {
+                $trail = mb_substr($shown, -1).$trail;
+                $shown = mb_substr($shown, 0, -1);
+            }
+            $raw = html_entity_decode($shown, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $href = isset($hrefs[$raw]) ? e($hrefs[$raw]) : $shown;
+
+            return '<a href="'.$href.'">'.$shown.'</a>'.$trail;
+        }, $escaped);
     }
 
     private function autoBox(): ?MailAccount

@@ -51,6 +51,11 @@
             </label>
             <x-ui.field name="ab_share" type="number" min="5" max="50" :label="__('crm::campaign.ab_share')"
                         :hint="__('crm::campaign.ab_hint')" :value="old('ab_share')" />
+            <label class="flex items-center gap-2 text-sm sm:col-span-2">
+                <input type="hidden" name="track" value="0">
+                <input type="checkbox" name="track" value="1" @checked(old('track', true))>
+                {{ __('crm::campaign.track') }}
+            </label>
         </section>
 
         <div class="flex flex-wrap gap-2">

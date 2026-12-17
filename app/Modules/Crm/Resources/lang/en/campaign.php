@@ -48,4 +48,13 @@ return [
     'sent_rows' => 'Rows written for :n people',
     'mail_by_clock' => 'Mail goes by the clock — it starts within five minutes',
     'only_asker_withdraws' => 'Only the person who submitted can withdraw the signature request',
+    'track' => 'Count opens and link clicks (a tiny picture and a link detour in the mail)',
+    'tracking' => 'Opens and clicks',
+    'tracking_note' => 'Opens are an estimate — many mail apps block pictures or open mail by themselves. A click also counts as an open.',
+    'opened' => 'Opened',
+    'clicked' => 'Clicked',
+    'all' => 'All',
+    'link' => 'Link',
+    'clicks' => 'Clicks',
+    'people' => 'People',
 ];

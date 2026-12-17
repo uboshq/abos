@@ -20,10 +20,10 @@ class CampaignSend extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['company_id', 'campaign_id', 'customer_id', 'variant', 'address', 'status', 'skip_reason', 'sms_outbox_id', 'at'];
+    protected $fillable = ['company_id', 'campaign_id', 'customer_id', 'variant', 'address', 'status', 'skip_reason', 'sms_outbox_id', 'track_token', 'opened_at', 'open_count', 'clicked_at', 'click_count', 'at'];
 
     protected function casts(): array
     {
-        return ['at' => 'datetime'];
+        return ['at' => 'datetime', 'opened_at' => 'datetime', 'clicked_at' => 'datetime', 'open_count' => 'integer', 'click_count' => 'integer'];
     }
 }
