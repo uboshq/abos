@@ -24,7 +24,10 @@ class QuoteLine extends Model
 
     public const KINDS = [self::PART, self::LABOUR];
 
-    protected $fillable = ['company_id', 'job_card_id', 'kind', 'product_id', 'price_item_id', 'description', 'qty', 'unit_price', 'amount', 'line_no', 'used_qty'];
+    protected $fillable = ['company_id', 'job_card_id', 'kind', 'product_id', 'price_item_id', 'description', 'qty', 'unit_price', 'amount', 'line_no', 'used_qty', 'old_part'];
+
+    /** ⭐ ফাঁক ৪২ — পুরনো যন্ত্রাংশের কী হলো */
+    public const OLD_PART = ['returned', 'kept_claim', 'scrapped'];
 
     protected function casts(): array
     {

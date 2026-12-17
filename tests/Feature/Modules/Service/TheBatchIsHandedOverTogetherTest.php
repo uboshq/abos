@@ -60,6 +60,20 @@ final class TheBatchIsHandedOverTogetherTest extends TestCase
         $this->assertSame(JobCard::READY, $a->fresh()->status, '⛔ অর্ধেক দল হাতে চলে গেল।');
     }
 
+    /** ⛔ abos-64 — দলেও সাথের জিনিসের যাচাই: চার্জার টিক না থাকলে টীকা লাগে */
+    public function test_the_accessories_are_checked_in_a_batch_too(): void
+    {
+        $a = $this->job(JobCard::READY);
+        $a->forceFill(['accessories' => ['charger']])->save();
+
+        $this->post(route('service.batch.handover', ['ref' => self::REF]), ['jobs' => [$a->id]])->assertSessionHasErrors('jobs');
+        $this->assertSame(JobCard::READY, $a->fresh()->status);
+
+        $this->post(route('service.batch.handover', ['ref' => self::REF]), ['jobs' => [$a->id], 'returned' => [$a->id => ['charger']]])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(JobCard::DELIVERED, $a->fresh()->status);
+    }
+
     public function test_a_job_of_another_batch_cannot_ride_along(): void
     {
         $a = $this->job(JobCard::READY);

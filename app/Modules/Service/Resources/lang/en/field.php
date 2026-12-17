@@ -415,4 +415,7 @@ return [
     'transfer' => 'Send',
     'batch_handover' => 'Hand over the ticked devices',
     'batch_handover_note' => 'Note (needed when pickup codes are on)',
+    'old_part' => 'Old part',
+    'old_part_is' => ['returned' => 'Given back to the customer', 'kept_claim' => 'Kept for the brand claim', 'scrapped' => 'Scrapped'],
+    'collect_at' => 'Collect at',
 ];

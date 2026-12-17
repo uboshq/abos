@@ -86,7 +86,23 @@ class BatchIntakeController extends Controller implements HasMiddleware
             'devices.*.imei1' => ['nullable', 'string', 'max:20', 'regex:/^[0-9A-Za-z]{8,20}$/', $imei, 'distinct'],
             'devices.*.serial_no' => ['nullable', 'string', 'max:80', 'distinct'],
             'devices.*.problem' => ['required', 'string', 'max:2000'],
+            'duplicate_ok' => ['nullable', 'boolean'],
         ], [], ['devices' => __('service::field.batch_devices')]);
+
+        // ⭐ ফাঁক ৩০ (abos-64) — দলের জমাতেও একই পাহারা: কোনো যন্ত্রের খোলা কাজ থাকলে থামা, "তবুও নিন" টিকে এগোনো
+        if (! $request->boolean('duplicate_ok')) {
+            $errors = [];
+            foreach ($data['devices'] as $i => $d) {
+                $open = JobCard::openWithCodes([$d['imei1'] ?? null, $d['serial_no'] ?? null]);
+                if ($open !== null) {
+                    $errors['devices.'.$i.'.'.(($d['imei1'] ?? null) !== null ? 'imei1' : 'serial_no')] = __('service::validation.device_already_open',
+                        ['no' => $open->document_no, 'state' => __('service::field.state_is.'.$open->status)]);
+                }
+            }
+            if ($errors !== []) {
+                throw \Illuminate\Validation\ValidationException::withMessages($errors + ['duplicate_ok' => __('service::validation.device_already_open_hint')]);
+            }
+        }
 
         $ref = 'B'.now()->format('ymdHis').strtoupper(Str::random(3));
         $jobs = DB::transaction(function () use ($data, $service, $ref): array {
@@ -133,6 +149,10 @@ class BatchIntakeController extends Controller implements HasMiddleware
             'jobs.*' => ['integer'],
             'collected_by' => ['nullable', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:300'],
+            // ⭐ abos-64 — প্রতিটা কার্ডের সাথের জিনিস ফেরতের টিক (ফাঁক ৩১-এর যাচাই দলেও চলে)
+            'returned' => ['nullable', 'array'],
+            'returned.*' => ['nullable', 'array'],
+            'returned.*.*' => [Rule::in(JobCard::ACCESSORIES)],
         ]);
         $jobs = JobCard::query()->where('source', JobCard::FROM_BATCH)->where('source_ref', $ref)
             ->whereKey(array_map('intval', $data['jobs']))->orderBy('id')->get();
@@ -144,7 +164,8 @@ class BatchIntakeController extends Controller implements HasMiddleware
                     throw \Illuminate\Validation\ValidationException::withMessages(['jobs' => __('service::validation.batch_not_ready', ['no' => $job->document_no])]);
                 }
                 try {
-                    $billing->deliver($job, $data['collected_by'] ?? null, $data['note'] ?? null, null, $job->pickup_code_hash !== null);
+                    $billing->deliver($job, $data['collected_by'] ?? null, $data['note'] ?? null, null, $job->pickup_code_hash !== null,
+                        array_values((array) ($data['returned'][$job->id] ?? []))); // ⛔ null নয় — নইলে জিনিসের যাচাই বাদ পড়ত
                 } catch (\Illuminate\Validation\ValidationException $e) {
                     throw \Illuminate\Validation\ValidationException::withMessages(['jobs' => $job->document_no.': '.collect($e->errors())->flatten()->first()]);
                 }

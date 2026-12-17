@@ -26,6 +26,12 @@
                     <x-ui.badge tone="info">{{ __('service::field.state_is.'.$job->status) }}</x-ui.badge>
                     <a class="text-(--color-link) underline" href="{{ route('service.job.slip', ['job' => $job->id]) }}" target="_blank">{{ __('service::field.print_slip') }}</a>
                     <a class="text-(--color-link) underline" href="{{ route('service.job.tag', ['job' => $job->id]) }}" target="_blank">{{ __('service::field.print_tag') }}</a>
+                    {{-- ⭐ abos-64 — সাথের জিনিস ফেরতের টিক --}}
+                    @if ($job->status === \App\Modules\Service\Models\JobCard::READY)
+                        @foreach ((array) ($job->accessories ?? []) as $acc)
+                            <label class="flex items-center gap-1" data-batch-returned="{{ $job->id }}"><input type="checkbox" name="returned[{{ $job->id }}][]" value="{{ $acc }}" class="size-4" checked> {{ __('service::field.accessory_is.'.$acc) }}</label>
+                        @endforeach
+                    @endif
                 </li>
             @endforeach
         </ul>

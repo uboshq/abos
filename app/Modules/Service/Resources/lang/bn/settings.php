@@ -50,4 +50,9 @@ return [
     'pickup_code' => 'প্রস্তুত হলে গ্রাহকের ফোনে নেওয়ার কোড, হাতে দেওয়ার সময় মেলানো',
     'intake_signature' => 'জমার সময় গ্রাহকের সই বাধ্যতামূলক',
     'tax_code' => 'মজুরি, ফি আর আনা-নেওয়ার ভ্যাট — কর-তালিকার কোড (ফাঁকা = ভ্যাট নেই)',
+    'qc_checks_phone' => 'ফোন: মেরামতের পরের পরীক্ষার ঘর (কমা দিয়ে, power, display, touch, camera, speaker, microphone, charging, network, buttons থেকে; খালি = সাধারণ তালিকা)',
+    'qc_checks_tablet' => 'ট্যাবলেট: মেরামতের পরের পরীক্ষার ঘর (কমা দিয়ে, power, display, touch, camera, speaker, microphone, charging, network, buttons থেকে; খালি = সাধারণ তালিকা)',
+    'qc_checks_laptop' => 'ল্যাপটপ: মেরামতের পরের পরীক্ষার ঘর (কমা দিয়ে, power, display, touch, camera, speaker, microphone, charging, network, buttons থেকে; খালি = সাধারণ তালিকা)',
+    'qc_checks_watch' => 'ঘড়ি: মেরামতের পরের পরীক্ষার ঘর (কমা দিয়ে, power, display, touch, camera, speaker, microphone, charging, network, buttons থেকে; খালি = সাধারণ তালিকা)',
+    'qc_checks_other' => 'অন্য যন্ত্র: মেরামতের পরের পরীক্ষার ঘর (কমা দিয়ে, power, display, touch, camera, speaker, microphone, charging, network, buttons থেকে; খালি = সাধারণ তালিকা)',
 ];

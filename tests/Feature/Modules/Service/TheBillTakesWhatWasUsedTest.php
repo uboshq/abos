@@ -78,6 +78,34 @@ final class TheBillTakesWhatWasUsedTest extends TestCase
         $this->assertNull($this->screen->fresh()->used_qty, '⛔ মাল কাটা হয়ে যাওয়ার পরেও লাগা সংখ্যা বদলেছে।');
     }
 
+    /** ⛔ abos-64 — সব ঘর খালি করে সংরক্ষণ = কোটেশনের পুরোটায় ফেরা */
+    public function test_emptying_the_used_boxes_goes_back_to_the_quote(): void
+    {
+        $this->post(route('service.job.used', ['job' => $this->job->id]), ['used' => [$this->screen->id => '1']])->assertSessionHasNoErrors();
+        $this->assertNotNull($this->screen->fresh()->used_qty);
+        $this->post(route('service.job.used', ['job' => $this->job->id]), ['used' => [$this->screen->id => '', $this->glue->id => '']])->assertSessionHasNoErrors();
+        $this->assertNull($this->screen->fresh()->used_qty);
+    }
+
+    /** ⭐ ফাঁক ৪২ — পুরনো যন্ত্রাংশের কী হলো: বিলের পরেও লেখা যায়, প্রতিবেদনে ছাপা হয়, হাতে দেওয়ার পরে নয় */
+    public function test_the_old_part_is_written_and_printed(): void
+    {
+        $this->job->forceFill(['parts_issued_at' => now()])->save();
+        $this->post(route('service.job.used', ['job' => $this->job->id]), ['old_part' => [$this->screen->id => 'returned']])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('returned', $this->screen->fresh()->old_part);
+
+        $this->post(route('service.job.used', ['job' => $this->job->id]), ['old_part' => [$this->glue->id => 'stolen']])
+            ->assertSessionHasErrors('old_part.'.$this->glue->id);
+
+        $this->get(route('service.job.report', ['job' => $this->job->id]))->assertOk()
+            ->assertSee(__('service::field.old_part_is.returned'));
+
+        $this->job->forceFill(['status' => JobCard::DELIVERED])->save();
+        $this->post(route('service.job.used', ['job' => $this->job->id]), ['old_part' => [$this->screen->id => 'scrapped']]);
+        $this->assertSame('returned', $this->screen->fresh()->old_part, '⛔ হাতে দেওয়ার পরেও বদলাল।');
+    }
+
     private function line(string $kind, string $what, string $qty, string $price, int $no): QuoteLine
     {
         return QuoteLine::query()->create([

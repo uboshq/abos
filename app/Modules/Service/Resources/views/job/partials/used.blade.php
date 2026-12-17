@@ -17,10 +17,20 @@
                             placeholder="{{ rtrim(rtrim((string) $line->qty, '0'), '.') }}" class="w-20 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1"
                             @disabled($job->sales_invoice_id !== null || $job->parts_issued_at !== null || $job->status === \App\Modules\Service\Models\JobCard::DELIVERED)>
                     </label>
+                    {{-- ⭐ ফাঁক ৪২ — পুরনো যন্ত্রাংশ --}}
+                    <label class="flex items-center gap-1" data-old-part="{{ $line->id }}">{{ __('service::field.old_part') }}
+                        <select name="old_part[{{ $line->id }}]" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1"
+                            @disabled($job->status === \App\Modules\Service\Models\JobCard::DELIVERED)>
+                            <option value="">—</option>
+                            @foreach (\App\Modules\Service\Models\QuoteLine::OLD_PART as $choice)
+                                <option value="{{ $choice }}" @selected($line->old_part === $choice)>{{ __('service::field.old_part_is.'.$choice) }}</option>
+                            @endforeach
+                        </select>
+                    </label>
                 </li>
             @endforeach
         </ul>
-        @if ($job->sales_invoice_id === null && $job->parts_issued_at === null && $job->status !== \App\Modules\Service\Models\JobCard::DELIVERED)
+        @if ($job->status !== \App\Modules\Service\Models\JobCard::DELIVERED)
             @can('update', $job)
                 <div><x-ui.button type="submit" tone="secondary">{{ __('service::field.save_used') }}</x-ui.button></div>
             @endcan

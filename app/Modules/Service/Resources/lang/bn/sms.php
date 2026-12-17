@@ -6,7 +6,7 @@ declare(strict_types=1);
 return [
     'received' => ':company: আপনার :device জমা নেওয়া হলো। জব নং :no। সম্ভাব্য ফেরত :date। অবস্থা: :link',
     'quote' => ':company: জব :no — :device মেরামতে খরচ ৳:total। হ্যাঁ/না জানান: :link',
-    'ready' => ':company: জব :no — আপনার :device নিতে আসুন। স্লিপ বা জব নম্বর সাথে আনুন।',
+    'ready' => ':company: জব :no — আপনার :device প্রস্তুত। নিন :branch শাখা থেকে। স্লিপ বা জব নম্বর সাথে আনুন।',
     'uncollected' => ':company: জব :no — আপনার :device :days দিন ধরে প্রস্তুত পড়ে আছে। দয়া করে নিয়ে যান। :link',
     'thanks' => ':company: জব :no নেওয়ার জন্য ধন্যবাদ। সেবা কেমন লাগল জানান: :link',
     'visit_due' => ':company: চুক্তি :no — আপনার যন্ত্রের নিয়মিত রক্ষণাবেক্ষণ :date তারিখে। সময় ঠিক করতে ফোন করুন।',
@@ -19,6 +19,7 @@ return [
     'batch_received' => ':company: আপনার :count টা যন্ত্র জমা হলো — জব :first থেকে :last। প্রতিটার খবর আলাদা আসবে।',
     'warranty_ending' => ':company: জব :no — আপনার :device-এর মেরামতের ওয়ারেন্টি :date-এ শেষ। সমস্যা থাকলে এর আগে আনুন, বিনা খরচে দেখা হবে। :link',
     'quote_waiting' => ':company: জব :no — আপনার :device-এর মেরামতের খরচ ৳:total, আপনার উত্তরের অপেক্ষায় আছি। হ্যাঁ বা না জানাতে: :link',
-    'ready_code' => ':company: জব :no — আপনার :device প্রস্তুত। নিতে এলে এই কোড বলুন: :code (কাউকে দেবেন না)।',
+    'ready_code' => ':company: জব :no — আপনার :device প্রস্তুত। নিন :branch শাখা থেকে, এই কোড বলুন: :code (কাউকে দেবেন না)।',
     'promise_moved' => ':company: জব :no — আপনার :device দেওয়ার নতুন তারিখ :date। দেরির জন্য দুঃখিত। :link',
+    'transferred' => ':company: জব :no — মেরামতের জন্য আপনার :device আমাদের :branch শাখায় গেছে। প্রস্তুত হলে সেখান থেকে নেবেন। :link',
 ];

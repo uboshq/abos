@@ -110,6 +110,28 @@ class JobCard extends Model implements Drillable
 
     public const CHECK_RESULTS = ['ok', 'fault', 'untested'];
 
+    /** ⭐ ফাঁক ৪৪ — যন্ত্রের ধরন ধরে পরীক্ষার ঘর (ঘড়িতে ক্যামেরা নেই, ল্যাপটপে টাচ নেই); অচেনা ধরন = সব */
+    public const CHECKS_BY_TYPE = [
+        'laptop' => ['power', 'display', 'camera', 'speaker', 'microphone', 'charging', 'network', 'buttons'],
+        'watch' => ['power', 'display', 'touch', 'charging', 'buttons'],
+        'other' => ['power'],
+    ];
+
+    /**
+     * ⓘ এই যন্ত্রের পরীক্ষার ঘর: সেটিং `service.qc.checks.{ধরন}` (কমা দিয়ে) থাকলে সেটা, নইলে [[CHECKS_BY_TYPE]], নইলে সব।
+     *   চেনা নামগুলোই নেওয়া; সব বাদ পড়লে সব ঘর — খালি তালিকায় পরীক্ষা "পাস" হয়ে যেত।
+     *
+     * @return list<string>
+     */
+    public function checksFor(): array
+    {
+        $set = (string) app(\App\Core\Services\SettingsService::class)->get('service.qc.checks.'.$this->device_type, '');
+        $list = $set !== '' ? array_map('trim', explode(',', $set)) : (self::CHECKS_BY_TYPE[$this->device_type] ?? self::PRE_CHECKS);
+        $list = array_values(array_intersect(self::PRE_CHECKS, $list));
+
+        return $list === [] ? self::PRE_CHECKS : $list;
+    }
+
     public const PASSCODE_KINDS = ['pin', 'pattern', 'password'];
 
     /** ⭐ ফাঁক ৪৩ — ডেটার কথা: ব্যাকআপ নেওয়া / মুছে যেতে পারে মেনে নিলেন / ডেটা নেই (যেমন চার্জার) */
@@ -228,6 +250,34 @@ class JobCard extends Model implements Drillable
     {
         return $query->whereIn('status', array_values(array_diff(self::OPEN_STATES, [self::READY])))
             ->whereNotNull('promised_on')->whereDate('promised_on', '<', \Illuminate\Support\Carbon::today());
+    }
+
+    /**
+     * ⭐ ফাঁক ৩০ (abos-64-এর ধরা, ১৯ ডিসেম্বর) — মেলানোর মতো যন্ত্রের কোড: ৪ অক্ষরের কম, "N/A", "-", "0" আর শুধু শূন্য বাদ।
+     *
+     * @param  array<int, mixed>  $codes
+     * @return list<string>
+     */
+    public static function matchableCodes(array $codes): array
+    {
+        return array_values(array_unique(array_filter(
+            array_map(fn ($c) => is_string($c) ? trim($c) : '', $codes),
+            fn (string $c) => mb_strlen($c) >= 4 && ! in_array(mb_strtoupper($c), ['N/A', 'NA', 'NONE', 'NIL'], true)
+                && preg_match('/^[0\-\/\s]+$/', $c) !== 1,
+        )));
+    }
+
+    /** ⓘ এই কোডগুলোর কোনোটায় এখনো খোলা কাজ (প্রথমটা), নয়তো null */
+    public static function openWithCodes(array $codes): ?self
+    {
+        $codes = self::matchableCodes($codes);
+        if ($codes === []) {
+            return null;
+        }
+
+        return self::query()->whereIn('status', self::OPEN_STATES)
+            ->where(fn ($q) => $q->whereIn('imei1', $codes)->orWhereIn('imei2', $codes)->orWhereIn('serial_no', $codes))
+            ->orderByDesc('id')->first(['id', 'document_no', 'status']);
     }
 
     public function isOpen(): bool

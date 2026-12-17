@@ -189,6 +189,12 @@ return [
         ['key' => 'service.quote_signature', 'label' => 'service::settings.quote_signature', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.parts.reserve', 'label' => 'service::settings.parts_reserve', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.qc.checklist', 'label' => 'service::settings.qc_checklist', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        // ⭐ ফাঁক ৪৪ — যন্ত্রের ধরন ধরে পরীক্ষার ঘর (কমা দিয়ে; খালি = নিজস্ব তালিকা, [[JobCard::checksFor()]])
+        ['key' => 'service.qc.checks.phone', 'label' => 'service::settings.qc_checks_phone', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.qc.checks.tablet', 'label' => 'service::settings.qc_checks_tablet', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.qc.checks.laptop', 'label' => 'service::settings.qc_checks_laptop', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.qc.checks.watch', 'label' => 'service::settings.qc_checks_watch', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.qc.checks.other', 'label' => 'service::settings.qc_checks_other', 'type' => 'string', 'default' => '', 'group' => 'service'],
         // ⭐ S4 — বিলের সেবা পণ্য (মজুদ নেই, `is_service`) কোড দিয়ে; ডায়াগনসিস ফি মেরামত হলে মাফ (দোকানের সাধারণ নিয়ম)
         ['key' => 'service.labour_code', 'label' => 'service::settings.labour_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.diagnosis_code', 'label' => 'service::settings.diagnosis_code', 'type' => 'string', 'default' => '', 'group' => 'service'],

@@ -387,12 +387,43 @@ final class JobBilling
             }
 
             // ⭐ সার্ভিসের ফাঁক ৩৬ — কম লাগলে বাকিটা মজুদে ফেরে (কাউন্টারে আবার বিক্রয়যোগ্য); ধরা না থাকলে কিছু নয়
+            // ⛔ abos-64 — ধরা আর দরকার সমান হলে কিছুই নয় (নইলে প্রতি সংরক্ষণে মজুদের খাতায় ছাড়া-ধরার দুটো অকারণ সারি)
             $parts = app(JobParts::class);
-            if ($parts->held($locked) !== []) {
+            $held = $parts->held($locked);
+            if ($held !== [] && ! $parts->heldMatches($locked, $held)) {
                 $parts->reserve($locked);
             }
 
             return $locked;
+        });
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ৪২ — বদলানো পুরনো যন্ত্রাংশের কী হলো ([[QuoteLine::OLD_PART]]); মেরামতের প্রতিবেদনে ছাপা হয়।
+     *   ⓘ বিলের পরেও লেখা যায় (গ্রাহক কাউন্টারে দাঁড়িয়েই বলেন), হাতে দেওয়ার পরে নয়।
+     *
+     * @param  array<int|string, string|null>  $choices  কোটেশনের সারি → returned / kept_claim / scrapped
+     */
+    public function recordOldParts(JobCard $job, array $choices): void
+    {
+        DB::transaction(function () use ($job, $choices): void {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if (! in_array($locked->status, [JobCard::IN_REPAIR, JobCard::QC, JobCard::READY], true)) {
+                throw ValidationException::withMessages(['old_part' => __('service::validation.used_locked')]);
+            }
+            $lines = $locked->lines()->where('kind', QuoteLine::PART)->get()->keyBy('id');
+            foreach ($choices as $id => $value) {
+                $line = $lines->get((int) $id);
+                if ($line === null) {
+                    continue;
+                }
+                $value = $value === '' ? null : $value;
+                if ($value !== null && ! in_array($value, QuoteLine::OLD_PART, true)) {
+                    continue;
+                }
+                $line->forceFill(['old_part' => $value])->save();
+            }
         });
     }
 }

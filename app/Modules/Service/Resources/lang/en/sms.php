@@ -6,7 +6,7 @@ declare(strict_types=1);
 return [
     'received' => ':company: your :device was received. Job no :no. Expected back :date. Status: :link',
     'quote' => ':company: job :no — repairing your :device costs ৳:total. Approve or decline: :link',
-    'ready' => ':company: job :no — your :device is ready to collect. Bring the slip or job number.',
+    'ready' => ':company: job :no — your :device is ready. Collect it at :branch. Bring the slip or job number.',
     'uncollected' => ':company: job :no — your :device has been ready for :days days. Please collect it. :link',
     'thanks' => ':company: thank you for collecting job :no. Tell us how we did: :link',
     'visit_due' => ':company: contract :no — your device maintenance is due on :date. Call us to fix a time.',
@@ -19,6 +19,7 @@ return [
     'batch_received' => ':company: :count devices received — jobs :first to :last. You will hear about each one.',
     'warranty_ending' => ':company: job :no — the repair warranty on your :device ends on :date. Bring it before then if anything is wrong; it is checked free. :link',
     'quote_waiting' => ':company: job :no — the repair of your :device costs ৳:total and is waiting for your answer. Approve or decline: :link',
-    'ready_code' => ':company: job :no — your :device is ready. Say this code when you collect it: :code (do not share it).',
+    'ready_code' => ':company: job :no — your :device is ready. Collect it at :branch and say this code: :code (do not share it).',
     'promise_moved' => ':company: job :no — the new date for your :device is :date. Sorry for the wait. :link',
+    'transferred' => ':company: job :no — your :device has moved to our :branch branch for the repair. Collect it there when ready. :link',
 ];
