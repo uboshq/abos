@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\Service;
 
+use App\Modules\Service\Models\FieldVisit;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
@@ -112,6 +113,52 @@ final class ATechnicianCarriesStockInTheVanTest extends TestCase
         $this->assertSame((int) $van->id, (int) app(JobParts::class)->warehouseFor($job->fresh())->id);
         $this->assertSame('1.0000', bcadd(app(StockService::class)->reservedQty($this->part, $van), '0', 4), 'held in the van now');
         $this->assertSame('0.0000', bcadd(app(StockService::class)->reservedQty($this->part, $this->main), '0', 4), 'nothing left held in the main warehouse');
+    }
+
+    /** ⛔ abos-64 (৭৯ ক/খ/গ) — ভিজিট ব্যর্থ, বাতিল বা শেষ হলে ধরা মাল ভ্যান থেকে শাখার গুদামে ফেরে; নিষ্ক্রিয় টেকনিশিয়ানের ভ্যান নয় */
+    public function test_the_parts_leave_the_van_when_the_visit_is_no_longer_open(): void
+    {
+        $tech = $this->tech();
+        $van = app(VanStock::class)->open($tech);
+        app(StockService::class)->move(product: $this->part, warehouse: $van, sourceType: 'test_van', sourceId: 1, floor: '3', date: now());
+        $stock = app(StockService::class);
+        $heldIn = fn (Warehouse $w): string => bcadd($stock->reservedQty($this->part, $w), '0', 4);
+
+        foreach (['failed' => false, 'cancelled' => true] as $label => $cancel) {
+            $job = JobCard::query()->create([
+                'branch_id' => $this->main->branch_id, 'document_no' => 'JOB-VAN-'.uniqid(), 'received_at' => now()->subDay(),
+                'intake_kind' => JobCard::OWN_PAID, 'status' => JobCard::IN_REPAIR, 'customer_name' => 'Test', 'customer_phone' => '01700000000',
+                'device_type' => 'phone', 'brand' => 'Test', 'model' => 'T1', 'problem' => 'ac', 'diagnosis_fee' => '0', 'stage_since' => now(),
+            ])->fresh();
+            QuoteLine::query()->create(['job_card_id' => $job->id, 'kind' => QuoteLine::PART, 'product_id' => $this->part->id,
+                'description' => 'Valve', 'qty' => '1', 'unit_price' => '900', 'amount' => '900', 'line_no' => 1]);
+            $visit = app(FieldService::class)->schedule($job, ['technician_id' => $tech->id, 'address' => 'House 9',
+                'scheduled_at' => now()->addDays($cancel ? 3 : 2)->setTime(11, 0)->format('Y-m-d H:i:s')]);
+            $this->assertSame('1.0000', $heldIn($van), $label.': held in the van while the visit is open');
+
+            app(FieldService::class)->fail($visit, 'Nobody home', $cancel);
+
+            $this->assertSame((int) $this->main->id, (int) app(JobParts::class)->warehouseFor($job->fresh())->id, $label);
+            $this->assertSame('0.0000', $heldIn($van), $label.': nothing stuck in the van');
+            $this->assertSame('1.0000', bcadd($stock->reservedQty($this->part, $this->main), '0', 4), $label.': held in the main warehouse again');
+            app(JobParts::class)->release($job->fresh());
+        }
+
+        // ⓘ শেষ হওয়া ভিজিট: কেবল সেই ভিজিটে বিল হলে ভ্যান
+        $job = JobCard::query()->create([
+            'branch_id' => $this->main->branch_id, 'document_no' => 'JOB-VAN-'.uniqid(), 'received_at' => now()->subDay(),
+            'intake_kind' => JobCard::OWN_PAID, 'status' => JobCard::IN_REPAIR, 'customer_name' => 'Test', 'customer_phone' => '01700000000',
+            'device_type' => 'phone', 'brand' => 'Test', 'model' => 'T1', 'problem' => 'ac', 'diagnosis_fee' => '0', 'stage_since' => now(),
+        ])->fresh();
+        $visit = FieldVisit::query()->create(['branch_id' => $job->branch_id, 'job_card_id' => $job->id, 'technician_id' => $tech->id,
+            'address' => 'House 9', 'scheduled_at' => now()->subHour(), 'duration_minutes' => 60, 'state' => FieldVisit::DONE]);
+        $this->assertSame((int) $this->main->id, (int) app(JobParts::class)->warehouseFor($job)->id, 'brought to the shop: main warehouse');
+        $this->assertSame((int) $van->id, (int) app(JobParts::class)->warehouseFor($job, $visit)->id, 'billed at that visit: the van');
+
+        $visit->forceFill(['state' => FieldVisit::PLANNED])->save();
+        $this->assertSame((int) $van->id, (int) app(JobParts::class)->warehouseFor($job)->id);
+        $tech->forceFill(['is_active' => false])->save();
+        $this->assertSame((int) $this->main->id, (int) app(JobParts::class)->warehouseFor($job)->id, 'an inactive technician has no van');
     }
 
     public function test_the_technician_sees_only_their_own_van_and_only_the_manager_writes(): void

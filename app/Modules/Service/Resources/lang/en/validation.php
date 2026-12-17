@@ -125,6 +125,10 @@ return [
     'estimate_line_half' => 'Write both the description and the amount.',
     'deposit_short' => 'The deposit asked has not come yet — ৳:amount more; take it into the customer account first.',
     'kit_line_bad' => 'Kit line :line: :code is not a stock part, or the quantity is wrong.',
+    'portal_code_wrong' => 'The code did not match or expired — ask for a new one.',
+    // ⭐ ৭১/৭৯ abos-64 রিভিউ
+    'part_return_serial' => 'A numbered (serial) part goes back from the purchase return screen, where the piece is picked.',
+    'part_return_draft_open' => 'A return for this part is still waiting to go — send or cancel it first.',
     'claim_received_over' => 'What came in cannot be more than the claim.',
     'claim_settled_needs_money' => 'Write how much came in before marking it received.',
 ];

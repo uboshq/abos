@@ -76,6 +76,11 @@ class EveryRouteIsGuardedTest extends TestCase
             .'অজানা টোকেনে 404; খুললে কিছু বদলায় না; throttle 30/মিনিট (TheDepotSaysYesBeforeItsDataFlowsTest)',
         'sales_intel.consent.answer' => 'একই টোকেনে কেবল ঐ একটা চাবির সম্মতি বদলায় — "হ্যাঁ" (নাম, ফোন, টিক) বা বন্ধ; আর কিছু নয় (TheDepotSaysYesBeforeItsDataFlowsTest)',
         // ⭐ সার্ভিস S5 — গ্রাহকের মেরামতের অবস্থা পাতা (RepairDesk/RepairShopr-এর status portal); throttle:20,1; সার্ভিস বন্ধে ৪০৪
+        // ⭐ সার্ভিসের ফাঁক ৯৩ — গ্রাহকের নিজের পাতা; সেটিং `service.portal.enabled` বন্ধে ৪০৪ (TheCustomerSeesAllTheirJobsTest)
+        'service.portal.form' => 'কেবল ফোনের ঘর — কোম্পানির নাম ছাড়া কোনো ডেটা নয়; throttle',
+        'service.portal.send' => 'ফোনে কাজ থাকলে ৬ অঙ্কের কোড SMS-এ (ক্যাশে কেবল hash, ১০ মিনিট); না থাকলেও একই উত্তর — কে গ্রাহক তা ফাঁস হয় না; throttle ৫/মিনিট',
+        'service.portal.verify' => 'কোড মিললে সেশনে সেই ফোন, ২ ঘণ্টা, এই কোম্পানিতেই; ৫ বার ভুলে কোড বাতিল; throttle',
+        'service.portal.jobs' => 'কেবল সেশনের ফোনের কাজের তালিকা (নম্বর, যন্ত্র, ধাপ) — প্রতিটার অবস্থার পাতার লিংক; সেশন না থাকলে ফর্মে',
         'service.track.form' => 'গ্রাহক জব নম্বর আর ফোন লিখে খোঁজেন — কেবল ফর্ম, কোনো ডেটা নয়',
         'service.track.find' => 'জব নম্বর আর জমার সময়ের ফোন দুইটাই মিললে তবেই সেই কার্ডের পাতায় পাঠায়; না মিললে কিছু বলে না',
         'service.track.show' => 'চাবি কার্ডের public_id (UUID, রুটে আকার মেলানো) — দেখায় কেবল ধাপ, তারিখ আর মোট; পাসকোড, টেকনিশিয়ান, টীকা নয়',

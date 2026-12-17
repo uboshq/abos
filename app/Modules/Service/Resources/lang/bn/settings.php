@@ -78,4 +78,5 @@ return [
     'hours_closed_days' => 'সাপ্তাহিক বন্ধ (যেমন fri বা fri,sat)',
     'hours_holidays' => 'ছুটির দিন (YYYY-MM-DD, কমা দিয়ে আলাদা) — সময়সীমায় গোনা হয় না',
     'intake_photo_required' => 'জমায় যন্ত্রের ছবি বাধ্যতামূলক',
+    'portal_enabled' => 'গ্রাহকের নিজের পাতা (ফোনে কোড দিয়ে সব কাজ দেখা)',
 ];

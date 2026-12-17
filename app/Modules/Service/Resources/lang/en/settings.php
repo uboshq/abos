@@ -77,4 +77,5 @@ return [
     'hours_closed_days' => 'Weekly closed days (e.g. fri or fri,sat)',
     'hours_holidays' => 'Holidays (YYYY-MM-DD, comma separated) — not counted in deadlines',
     'intake_photo_required' => 'Photos of the device needed at drop-off',
+    'portal_enabled' => 'Customer portal (see all jobs with a code sent to the phone)',
 ];

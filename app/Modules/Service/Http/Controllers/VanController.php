@@ -42,7 +42,13 @@ class VanController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($user), 'technician' => $technician, 'rows' => $this->vans->refillList($technician),
             'manage' => $user->can('service.technician.manage'),
             'products' => $user->can('service.technician.manage')
-                ? Product::query()->where('is_active', true)->orderBy('name_en')->limit(500)->get()
+                // ⓘ abos-64 (৭৯ গ) — ৫০০-র বেশি পণ্যে খোঁজার ঘর
+                ? Product::query()->where('is_active', true)
+                    ->when(trim((string) $request->query('q', '')) !== '', function ($q) use ($request): void {
+                        $term = '%'.addcslashes(mb_substr(trim((string) $request->query('q')), 0, 80), '%_\\').'%';
+                        $q->where(fn ($w) => $w->where('name_en', 'like', $term)->orWhere('name_bn', 'like', $term)->orWhere('code', 'like', $term));
+                    })
+                    ->orderBy('name_en')->limit(500)->get()
                     ->reject(fn (Product $p) => $p->isService())->mapWithKeys(fn (Product $p) => [$p->id => $p->name().' · '.$p->code])->all()
                 : [],
         ]);

@@ -127,7 +127,7 @@
             <form method="POST" action="{{ route('service.field.collect', ['visit' => $visit->id]) }}" class="{{ $box }} grid gap-3 sm:grid-cols-2" data-collect-at-visit>
                 @csrf
                 <p class="sm:col-span-2 font-semibold">{{ __('service::field.collect_at_visit') }} — ৳{{ \App\Core\Support\Money::format($collect['due']) }}</p>
-                <x-ui.select name="warehouse_id" id="collect_warehouse" :label="__('service::field.warehouse')" :options="$collect['warehouses']" placeholder="—" required />
+                <x-ui.select name="warehouse_id" id="collect_warehouse" :label="__('service::field.warehouse')" :options="$collect['warehouses']" placeholder="—" required :selected="$collect['warehouse']" />
                 <x-ui.field name="paid" id="collect_paid" :label="__('service::field.collect_paid')" :value="\App\Core\Support\Money::format($collect['due'])" inputmode="decimal" required />
                 <x-ui.select name="payment_method_id" id="collect_method" :label="__('service::field.collect_method')" :options="$collect['methods']" :placeholder="__('service::field.collect_cash')" />
                 <x-ui.field name="reference" id="collect_reference" :label="__('service::field.collect_reference')" />
