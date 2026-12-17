@@ -143,27 +143,45 @@ final class FieldService
      */
     public static function route(iterable $visits): array
     {
+        // ⓘ রিভিউ (abos-64): স্থানাঙ্ক নেই বা ০,০ — পথে বসে না, কিন্তু কয়টা বাদ গেল তা জানানো হয়
         $left = [];
+        $skipped = 0;
         foreach ($visits as $v) {
-            if (in_array($v->state, FieldVisit::OPEN, true) && $v->latitude !== null && $v->longitude !== null) {
-                $left[] = $v;
+            if (! in_array($v->state, FieldVisit::OPEN, true)) {
+                continue;
             }
+            if ($v->latitude === null || $v->longitude === null || (abs((float) $v->latitude) < 0.0001 && abs((float) $v->longitude) < 0.0001)) {
+                $skipped++;
+
+                continue;
+            }
+            $left[] = $v;
         }
         usort($left, fn (FieldVisit $a, FieldVisit $b): int => $a->scheduled_at <=> $b->scheduled_at);
         $left = array_slice($left, 0, 10);
         if ($left === []) {
-            return ['order' => [], 'url' => null];
+            return ['order' => [], 'url' => null, 'skipped' => $skipped];
         }
-        $order = [array_shift($left)];
-        while ($left !== []) {
-            $last = $order[count($order) - 1];
-            usort($left, fn (FieldVisit $a, FieldVisit $b): int => self::km($last, $a) <=> self::km($last, $b));
-            $order[] = array_shift($left);
+        // ⛔ রিভিউ (abos-64): গ্রাহককে বলা সময় আগে — একই ঘণ্টায় বুক করা ভিজিটগুলোর মধ্যেই কাছেরটা আগে
+        $slots = [];
+        foreach ($left as $v) {
+            $slots[\Illuminate\Support\Carbon::parse($v->scheduled_at)->format('Y-m-d H')][] = $v;
+        }
+        ksort($slots);
+        $order = [];
+        foreach ($slots as $slot) {
+            while ($slot !== []) {
+                $last = $order === [] ? null : $order[count($order) - 1];
+                if ($last !== null) {
+                    usort($slot, fn (FieldVisit $a, FieldVisit $b): int => self::km($last, $a) <=> self::km($last, $b));
+                }
+                $order[] = array_shift($slot);
+            }
         }
         $url = count($order) < 2 ? null : 'https://www.google.com/maps/dir/'
             .implode('/', array_map(fn (FieldVisit $v): string => round((float) $v->latitude, 6).','.round((float) $v->longitude, 6), $order));
 
-        return ['order' => $order, 'url' => $url];
+        return ['order' => $order, 'url' => $url, 'skipped' => $skipped];
     }
 
     /** ⓘ দুই ভিজিটের সরল দূরত্ব, কিমি (haversine) */

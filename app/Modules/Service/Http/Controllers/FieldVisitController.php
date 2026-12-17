@@ -135,8 +135,8 @@ class FieldVisitController extends Controller implements HasMiddleware
         return ['collect' => $open ? [
             'due' => $billing->total($job),
             // ⭐ ৭৯-এর পরে: বাসায় বিল হলে আগে বাছা থাকে টেকনিশিয়ানের ভ্যান ([[JobParts::warehouseFor()]])
-            'warehouse' => app(\App\Modules\Service\Services\JobParts::class)->warehouseFor($job, $visit)?->id,
-            'warehouses' => \App\Modules\Inventory\Models\Warehouse::query()->get()->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all(),
+            'warehouse' => old('warehouse_id', app(\App\Modules\Service\Services\JobParts::class)->warehouseFor($job, $visit)?->id),
+            'warehouses' => app(\App\Modules\Service\Services\JobParts::class)->collectWarehouses($job, $visit)->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all(),
             'methods' => \App\Modules\MasterData\Models\PaymentMethod::query()->active()->orderBy('code')->get()->mapWithKeys(fn ($m) => [$m->id => (app()->getLocale() === 'bn' ? ($m->name_bn ?: $m->name_en) : $m->name_en) ?: $m->code])->all(),
         ] : null];
     }
@@ -194,7 +194,7 @@ class FieldVisitController extends Controller implements HasMiddleware
     {
         $this->authorize('bill', $visit->job);
         $data = $request->validate([
-            'warehouse_id' => ['required', 'integer', \Illuminate\Validation\Rule::in(\App\Modules\Inventory\Models\Warehouse::query()->pluck('id')->all())],
+            'warehouse_id' => ['required', 'integer', \Illuminate\Validation\Rule::in($visit->job === null ? [] : app(\App\Modules\Service\Services\JobParts::class)->collectWarehouses($visit->job, $visit)->pluck('id')->all())],
             'paid' => ['required', 'numeric', 'gt:0', 'max:99999999'],
             'payment_method_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(\App\Modules\MasterData\Models\PaymentMethod::query()->active()->pluck('id')->all())],
             'reference' => ['nullable', 'string', 'max:100'],

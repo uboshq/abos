@@ -21,7 +21,7 @@ use Illuminate\View\View;
  * ⭐ সার্ভিসের ফাঁক ৯৩ (১৯ ডিসেম্বর ২০২৬) — গ্রাহকের নিজের পাতা (RepairDesk customer portal): ফোনে এককালীন কোড দিয়ে ঢুকে
  *   সেই ফোনের সব কাজ — প্রতিটা থেকে অবস্থার পাতায় (সম্মতি, বিল, মতামত সেখানেই, [[TrackController]])। লগইন ছাড়া।
  * ⛔ পাহারা: সেটিং `service.portal.enabled` (ডিফল্ট বন্ধ) আর সার্ভিস চালু না হলে ৪০৪; কোড ৬ অঙ্ক, ১০ মিনিট, ক্যাশে কেবল hash,
- *   ৫ বার ভুলে বাতিল; ফোনে কাজ থাকুক না থাকুক একই উত্তর (কোন নম্বর গ্রাহক তা ফাঁস হয় না); ঢোকা থাকে ২ ঘণ্টা, এই কোম্পানিতেই।
+ *   ফোনপ্রতি ঘণ্টায় ৫ চেষ্টা আর ৫টা কোড; ফোনে কাজ থাকুক না থাকুক একই উত্তর (কোন নম্বর গ্রাহক তা ফাঁস হয় না); ঢোকা থাকে ২ ঘণ্টা, এই কোম্পানিতেই।
  */
 final class PortalController extends Controller
 {
@@ -41,9 +41,10 @@ final class PortalController extends Controller
         $this->company($company);
         $data = $request->validate(['phone' => ['required', 'string', 'max:20']]);
         $phone = PartyMessages::phone($data['phone']);
-        if ($phone !== null && $this->jobsOf($phone)->isNotEmpty() && $sms->hasPhone()) {
+        // ⛔ রিভিউ (abos-64): ফোনপ্রতি ৬০ সেকেন্ডে একবার, ঘণ্টায় ৫বার — গ্রাহক থাকুক না থাকুক একই নিয়ম, একই উত্তর
+        if ($phone !== null && $this->mayResend($phone) && $this->jobsOf($phone)->isNotEmpty() && $sms->hasPhone()) {
             $code = (string) random_int(100000, 999999);
-            Cache::put($this->key($phone), ['hash' => hash('sha256', $code), 'tries' => 0], self::TTL);
+            Cache::put($this->key($phone), ['hash' => hash('sha256', $code), 'expires' => now()->addSeconds(self::TTL)->timestamp], self::TTL);
             $sms->queue($phone, (string) __('service::sms.portal_code', [
                 'company' => (string) Company::query()->find(CompanyContext::id())?->name(), 'code' => $code,
             ]), SmsOutbox::PARTY);
@@ -57,15 +58,24 @@ final class PortalController extends Controller
         $this->company($company);
         $data = $request->validate(['phone' => ['required', 'string', 'max:20'], 'code' => ['required', 'digits:6']]);
         $phone = PartyMessages::phone($data['phone']);
+        // ⛔ রিভিউ (abos-64): চেষ্টা গোনা ফোনের সাথে, তুলনার আগেই পরমাণু increment — একসাথে পাঠানো অনুরোধ বা নতুন কোড গোনা শূন্য করে না;
+        //   ঘণ্টায় ৫ চেষ্টা, তারপর কোডও বাতিল; মেয়াদ প্রথম বসানোর সময় থেকেই ধরা ('expires'), ভুল চেষ্টায় বাড়ে না
+        $tries = 0;
+        if ($phone !== null) {
+            Cache::add($this->failKey($phone), 0, 3600);
+            $tries = (int) Cache::increment($this->failKey($phone));
+        }
         $held = $phone === null ? null : Cache::get($this->key($phone));
-        if (! is_array($held) || (int) ($held['tries'] ?? 0) >= 5 || ! hash_equals((string) $held['hash'], hash('sha256', (string) $data['code']))) {
-            if (is_array($held) && $phone !== null) {
-                Cache::put($this->key($phone), ['hash' => $held['hash'], 'tries' => (int) ($held['tries'] ?? 0) + 1], self::TTL);
+        if ($tries > 5 || ! is_array($held) || (int) ($held['expires'] ?? 0) < now()->timestamp
+            || ! hash_equals((string) ($held['hash'] ?? ''), hash('sha256', (string) $data['code']))) {
+            if ($phone !== null && $tries >= 5) {
+                Cache::forget($this->key($phone));
             }
 
             return redirect()->route('service.portal.form', ['company' => $company])->withErrors(['code' => __('service::validation.portal_code_wrong')]);
         }
         Cache::forget($this->key($phone));
+        Cache::forget($this->failKey($phone));
         $request->session()->regenerate();
         $request->session()->put($this->sessionKey(), ['phone' => $phone, 'until' => now()->addSeconds(self::SESSION_TTL)->timestamp]);
 
@@ -101,6 +111,22 @@ final class PortalController extends Controller
     private function key(string $phone): string
     {
         return 'svc-portal:'.CompanyContext::id().':'.hash('sha256', $phone);
+    }
+
+    private function failKey(string $phone): string
+    {
+        return 'svc-portal-fail:'.CompanyContext::id().':'.hash('sha256', $phone);
+    }
+
+    private function mayResend(string $phone): bool
+    {
+        $base = 'svc-portal-send:'.CompanyContext::id().':'.hash('sha256', $phone);
+        if (! Cache::add($base.':gap', 1, 60)) {
+            return false;
+        }
+        Cache::add($base.':hour', 0, 3600);
+
+        return (int) Cache::increment($base.':hour') <= 5;
     }
 
     private function sessionKey(): string

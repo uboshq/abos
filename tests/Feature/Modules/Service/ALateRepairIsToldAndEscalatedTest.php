@@ -228,6 +228,9 @@ final class ALateRepairIsToldAndEscalatedTest extends TestCase
 
         $job = $this->job();
         $this->assertTrue($job->slaDue()->equalTo(\App\Modules\Service\Support\OpenHours::add($job->stage_since, 24)), '⛔ কাজের সময়সীমা খোলা ঘণ্টা মানেনি।');
+
+        // ⓘ রিভিউ (abos-64): বৃহস্পতি ১৯:০০ থেকে রবি ১১:০০ আটকে = খোলা সময়ে মাত্র ২ ঘণ্টা (বৃহ ১ + রবি ১)
+        $this->assertSame(7200, \App\Modules\Service\Support\OpenHours::secondsBetween($start, Carbon::parse('2027-01-10 11:00')), '⛔ আটকে থাকার রাতও গোনা হলো।');
     }
 
     /** ⭐ ফাঁক ৫৩ — শুধু কারণ বদলালে ঘড়ি সরে না */

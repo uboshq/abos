@@ -44,8 +44,9 @@ final class CsatController extends Controller implements HasMiddleware
         $rated = fn () => ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id')->whereNotNull('csat_score')->whereBetween('csat_at', [$from, $to]);
         $count = $rated()->count();
         $happy = $rated()->where('csat_score', '>=', 4)->count();
-        $unhappy = $rated()->where('csat_score', '<=', 2)->count();
+        // ⓘ রিভিউ (abos-64): অখুশির একটাই নিয়ম — ফোন-ফেরতের তালিকা আর অখুশি% দুটোই সেটিং থেকে
         $below = max(1, (int) app(\App\Core\Services\SettingsService::class)->get('service.csat.alert_below', 2));
+        $unhappy = $rated()->where('csat_score', '<=', $below)->count();
 
         return view('service::report.csat', [
             'menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to,
@@ -56,7 +57,7 @@ final class CsatController extends Controller implements HasMiddleware
             'score' => $count === 0 ? null : round(($happy - $unhappy) * 100 / $count, 1),
             'rows' => $rated()->where('csat_score', '<=', $below)
                 ->when($request->boolean('open'), fn ($q) => $q->whereNull('csat_followed_at'))
-                ->with(['technician.user'])->orderByRaw('csat_followed_at is not null')->orderByDesc('csat_at')->limit(200)->get(),
+                ->with(['technician.user', 'csatFollower'])->orderByRaw('csat_followed_at is not null')->orderByDesc('csat_at')->limit(200)->get(),
         ]);
     }
 
