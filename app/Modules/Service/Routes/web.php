@@ -52,6 +52,8 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/passcode', [JobCardController::class, 'passcode'])->whereNumber('job')->name('passcode');
         Route::get('/{job}/slip', [JobCardController::class, 'slip'])->whereNumber('job')->name('slip');
         Route::get('/{job}/tag', [JobCardController::class, 'tag'])->whereNumber('job')->name('tag');
+        // ⭐ ফাঁক ৯২ — এই কাজের গ্রাহকের সব যন্ত্র
+        Route::get('/{job}/devices', \App\Modules\Service\Http\Controllers\CustomerDevicesController::class)->whereNumber('job')->name('devices');
         // ⭐ ফাঁক ৯ — মেরামতের প্রতিবেদন (প্রস্তুত বা হাতে দেওয়া কাজের)
         Route::get('/{job}/history', [JobCardController::class, 'history'])->whereNumber('job')->name('history'); // ⭐ ফাঁক ৫৬
         Route::get('/{job}/report', [JobCardController::class, 'report'])->whereNumber('job')->name('report');

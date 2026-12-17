@@ -632,4 +632,9 @@ return [
     'flat_actual_hours' => 'Clock hours',
     'flat_efficiency' => 'Efficiency',
     'flat_note' => 'Only jobs whose every labour line has a price-list time and whose clock ran. Over 100% = faster than the list.',
+    'customer_devices' => 'All their devices',
+    'device_no_code' => 'No IMEI/serial',
+    'device_in_shop' => 'In the shop now',
+    'device_warranty_to' => 'Maker warranty to',
+    'device_parts' => 'Parts fitted',
 ];
