@@ -67,6 +67,13 @@
         <div class="terms"><b>{{ __('service::field.terms') }}</b>
 {{ $terms }}</div>
 
+        {{-- ⭐ ফাঁক ২০ — জমার সময় আঁকা সই থাকলে সইয়ের ঘরে সেটাই --}}
+        @if ($job->intake_signature)
+            <div style="text-align: center; margin-top: 2mm;">
+                <img src="{{ $job->intake_signature }}" style="height: 14mm;" alt="">
+                <div style="font-size: 7pt;">{{ $job->intake_signer }}</div>
+            </div>
+        @endif
         <table class="sign"><tr>
             <td>{{ __('service::field.signature') }}</td>
             <td>{{ __('service::field.staff_signature') }}</td>
