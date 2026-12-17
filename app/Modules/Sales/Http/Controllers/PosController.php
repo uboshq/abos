@@ -414,8 +414,9 @@ class PosController extends Controller implements HasMiddleware
                  */
                 $max = (string) $this->settings->get('sales.rounding_max', '0');
 
+                // ⛔ সীমা বসানো নেই মানে সীমাহীন নয় — ৫০ পয়সা (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬)
                 if (bccomp($max, '0', 4) <= 0) {
-                    return;
+                    $max = '0.5';
                 }
 
                 /* ⓘ পরম মান — ঋণাত্মক রাউন্ডিংও সীমার ভিতরে থাকতে হবে */
@@ -996,6 +997,7 @@ class PosController extends Controller implements HasMiddleware
             'rate' => (string) $line->rate,
             'discount' => (string) $line->discount,
             'serial' => (bool) $line->product?->track_serial,
+            'vat' => $line->product !== null ? $this->vatOutside($line->product) : '0',
         ])->values()->all();
     }
 
@@ -1447,15 +1449,17 @@ class PosController extends Controller implements HasMiddleware
     /** ⭐ কাউন্টারে কার্ডের নম্বরে ব্যালান্স — কেবল পড়ে ([[GiftCardService]]) */
     public function giftCard(Request $request): JsonResponse
     {
-        $card = \App\Modules\Pos\Models\GiftCard::query()->where('code', trim((string) $request->query('code', '')))->first();
+        $card = \App\Modules\Pos\Models\GiftCard::query()->where('code', trim((string) $request->input('code', '')))->first();
 
         if ($card === null) {
             return response()->json(['ok' => false, 'message' => __('pos::gift.not_found')]);
         }
 
         // ⛔ গোপন কোড থাকা কার্ডে কোড না মিললে ব্যালান্সও দেখানো নয়
-        if (! app(\App\Modules\Pos\Services\GiftCardService::class)->pinMatches($card, (string) $request->query('pin', ''))) {
-            return response()->json(['ok' => false, 'message' => __('pos::gift.pin_wrong')]);
+        // ⛔ কার্ডপ্রতি ৫ বার ভুলে ১৫ মিনিট তালা ([[GiftCardService::pinCheck()]])
+        $said = app(\App\Modules\Pos\Services\GiftCardService::class)->pinCheck($card, (string) $request->input('pin', ''));
+        if ($said !== \App\Modules\Pos\Services\GiftCardService::PIN_OK) {
+            return response()->json(['ok' => false, 'message' => __($said === \App\Modules\Pos\Services\GiftCardService::PIN_LOCKED ? 'pos::gift.pin_locked' : 'pos::gift.pin_wrong')]);
         }
 
         return response()->json([
@@ -1471,7 +1475,8 @@ class PosController extends Controller implements HasMiddleware
     public function pointsOtp(Request $request, \App\Modules\Sales\Services\PointsOtp $otp): JsonResponse
     {
         $data = $request->validate(['customer_id' => ['required', 'integer'], 'phone' => ['required', 'string', 'max:20']]);
-        $customer = Customer::query()->findOrFail((int) $data['customer_id']);
+        // ⛔ কেবল এই শাখার গ্রাহক — অন্য শাখার খাতার নম্বরে কোড যায় না (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬)
+        $customer = Customer::query()->inViewedBranch()->findOrFail((int) $data['customer_id']);
         $otp->send($customer, (int) $request->user()->id, (string) $data['phone']);
 
         return response()->json(['ok' => true, 'message' => __('sales::counter.pts_otp_sent')]);
@@ -1481,7 +1486,7 @@ class PosController extends Controller implements HasMiddleware
     public function pointsVerify(Request $request, \App\Modules\Sales\Services\PointsOtp $otp): JsonResponse
     {
         $data = $request->validate(['customer_id' => ['required', 'integer'], 'code' => ['required', 'string', 'max:6']]);
-        $customer = Customer::query()->findOrFail((int) $data['customer_id']);
+        $customer = Customer::query()->inViewedBranch()->findOrFail((int) $data['customer_id']);
         $ok = $otp->verify($customer, (int) $request->user()->id, (string) $data['code']);
 
         return response()->json(['ok' => $ok, 'message' => __($ok ? 'sales::counter.pts_otp_ok' : 'sales::counter.pts_otp_bad')]);
@@ -1641,6 +1646,7 @@ class PosController extends Controller implements HasMiddleware
             // ⭐ নম্বর-রাখা পণ্য, আর স্ক্যানটা কোনো পিসের নম্বর হলে সেই পিস ([[pieceFacts()]])
             'serial' => (bool) $product->track_serial,
             'piece' => $piece === null ? null : $this->pieceFacts($piece),
+            'vat' => $this->vatOutside($product),
         ]);
     }
 
@@ -2048,7 +2054,7 @@ class PosController extends Controller implements HasMiddleware
             // ⛔ রঙ-আছে মডেল নয়, রঙগুলো আসে ([[Product::scopeNotAColourModel()]])
             ->notAColourModel()
             ->with(['unit', 'categoryRow'])
-            ->with(['unit', 'categoryRow', 'brandRow'])
+            ->with(['unit', 'categoryRow', 'brandRow', 'tax'])
             ->select('inv_products.*')
             // ⓘ বিক্রয়যোগ্য মজুদের একটাই সূত্রে — মেয়াদ পেরোনো লট বাদ ([[StockService::availableSql()]], মজুদ M27)
             ->selectSub($sum(StockService::availableSql()), 'available_total')
@@ -2092,6 +2098,7 @@ class PosController extends Controller implements HasMiddleware
                 'old_mrp' => $p->old_mrp !== null && $p->mrp_changed_on !== null && $p->mrp_changed_on->gte(now()->subDays(90)) ? (string) $p->old_mrp : null,
                 'rx' => (bool) $p->rx_required,
                 'pack' => $p->pack_size !== null ? (int) $p->pack_size : null,
+                'vat' => $this->vatOutside($p),
             ])
             /*
              * ⛔ মজুদ শূন্য হলে খোঁজার তালিকায় আসে না — মালিকের নির্দেশ,
@@ -2134,6 +2141,21 @@ class PosController extends Controller implements HasMiddleware
      * আর যাদের রেসিপি নেই তাদের উত্তরও পাল্টাত না। `consumesOnSale()`
      * একবারেই বলে দেয় প্রশ্নটা প্রাসঙ্গিক কি না।
      */
+    /**
+     * ⭐ দামের বাইরের ভ্যাটের হার (%) — কাউন্টার মোটে যোগ করে, যাতে পর্দার মোট আর চালানের মোট এক আর রাউন্ডিং সঠিক
+     * (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬)। ⓘ দামের ভিতরের ভ্যাট বা ভ্যাট বন্ধ = '0' — মোটে কিছু যোগ হয় না।
+     *   হিসাবের নিয়ম বিলেরটাই ([[CalculatesSalesLines::lineFigures()]]): পণ্যের ভ্যাট, সারির নিট দামের ওপর, পয়সায় গোল।
+     */
+    private function vatOutside(Product $product): string
+    {
+        $this->vatOn ??= (bool) $this->settings->get('sales.vat_enabled', false);
+        $tax = $this->vatOn ? $product->tax : null;
+
+        return $tax !== null && ! $tax->is_inclusive ? (string) $tax->rate : '0';
+    }
+
+    private ?bool $vatOn = null;
+
     private function sellable(Product $product, ?Warehouse $warehouse): string
     {
         return $this->recipes->sellableQty(

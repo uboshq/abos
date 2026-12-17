@@ -119,13 +119,13 @@ final class AGiftCardAsksForItsSecretCodeTest extends TestCase
         [$card, $pin] = $this->sellWithPin();
 
         foreach ([$this->wrong($pin), ''] as $bad) {
-            $this->getJson(route('sales.pos.gift_card', ['code' => $card->code, 'pin' => $bad]))->assertOk()
+            $this->postJson(route('sales.pos.gift_card'), ['code' => $card->code, 'pin' => $bad])->assertOk()
                 ->assertJsonPath('ok', false)
                 ->assertJsonPath('message', __('pos::gift.pin_wrong'))
                 ->assertJsonMissingPath('balance');
         }
 
-        $this->getJson(route('sales.pos.gift_card', ['code' => $card->code, 'pin' => ' '.$pin.' ']))->assertOk()
+        $this->postJson(route('sales.pos.gift_card'), ['code' => $card->code, 'pin' => ' '.$pin.' '])->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJson(fn ($json) => $json->where('balance', fn ($b) => bccomp((string) $b, '1000', 4) === 0)->etc());
     }
@@ -152,9 +152,59 @@ final class AGiftCardAsksForItsSecretCodeTest extends TestCase
         $card = app(GiftCardService::class)->sell('1000', (int) $this->cash->id, null, null, null);
         $this->assertNull($card->fresh()->getAttribute('pin_hash'), 'ⓘ পুরনো ধরনের কার্ড — কোড ছাড়া');
 
-        $this->getJson(route('sales.pos.gift_card', ['code' => $card->code]))->assertOk()->assertJsonPath('ok', true);
+        $this->postJson(route('sales.pos.gift_card'), ['code' => $card->code])->assertOk()->assertJsonPath('ok', true);
 
         $this->checkout($card, null, 'old-card')->assertSessionHasNoErrors();
         $this->assertSame(0, bccomp('700', (string) $card->fresh()->balance, 4), '⛔ কোড ছাড়া পুরনো কার্ড আর চলে না।');
+    }
+    public function test_the_lookup_takes_the_code_only_in_a_post_body(): void
+    {
+        [$card, $pin] = $this->sellWithPin();
+
+        // ⛔ GET-এ নম্বর+PIN ঠিকানায় উঠত — access log আর ইতিহাসে
+        $this->get(route('sales.pos.gift_card').'?code='.$card->code.'&pin='.$pin)->assertStatus(405);
+    }
+
+    public function test_five_wrong_codes_lock_the_card_for_fifteen_minutes_on_both_paths(): void
+    {
+        [$card, $pin] = $this->sellWithPin();
+        $bad = $this->wrong($pin);
+
+        for ($i = 1; $i <= 4; $i++) {
+            $this->postJson(route('sales.pos.gift_card'), ['code' => $card->code, 'pin' => $bad])->assertJsonPath('message', __('pos::gift.pin_wrong'));
+        }
+        $this->postJson(route('sales.pos.gift_card'), ['code' => $card->code, 'pin' => $bad])->assertJsonPath('message', __('pos::gift.pin_locked'));
+
+        // ⛔ তালার সময় ঠিক কোডও চলে না — খোঁজায়ও, বিলেও
+        $this->postJson(route('sales.pos.gift_card'), ['code' => $card->code, 'pin' => $pin])
+            ->assertJsonPath('ok', false)->assertJsonPath('message', __('pos::gift.pin_locked'))->assertJsonMissingPath('balance');
+        $this->checkout($card, $pin, 'locked')->assertSessionHasErrors(['gift_card.pin' => __('pos::gift.pin_locked')]);
+        $this->assertSame(0, bccomp('1000', (string) $card->fresh()->balance, 4));
+
+        $this->travel(16)->minutes();
+        $this->postJson(route('sales.pos.gift_card'), ['code' => $card->code, 'pin' => $pin])->assertJsonPath('ok', true);
+    }
+
+    public function test_wrong_codes_at_the_bill_count_toward_the_same_lock(): void
+    {
+        [$card, $pin] = $this->sellWithPin();
+
+        for ($i = 1; $i <= 5; $i++) {
+            $this->checkout($card, $this->wrong($pin), 'bad-'.$i)->assertSessionHasErrors('gift_card.pin');
+        }
+
+        $this->postJson(route('sales.pos.gift_card'), ['code' => $card->code, 'pin' => $pin])->assertJsonPath('message', __('pos::gift.pin_locked'));
+    }
+
+    public function test_a_right_code_clears_the_count(): void
+    {
+        [$card, $pin] = $this->sellWithPin();
+
+        for ($round = 0; $round < 2; $round++) {
+            for ($i = 1; $i <= 4; $i++) {
+                $this->postJson(route('sales.pos.gift_card'), ['code' => $card->code, 'pin' => $this->wrong($pin)]);
+            }
+            $this->postJson(route('sales.pos.gift_card'), ['code' => $card->code, 'pin' => $pin])->assertJsonPath('ok', true);
+        }
     }
 }

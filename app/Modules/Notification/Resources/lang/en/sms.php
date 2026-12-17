@@ -46,6 +46,7 @@ return [
     'sources' => [
         'notification' => 'Notification',
         'party' => 'Party message',
+        'points_otp' => 'Points code',
     ],
     'text' => 'Text',
     'parts' => 'Parts',

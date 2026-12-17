@@ -45,7 +45,7 @@ final class TheCounterLooksUpAGiftCardTest extends TestCase
 
     public function test_an_active_card_returns_its_balance(): void
     {
-        $this->getJson(route('sales.pos.gift_card', ['code' => ' '.$this->card->code.' ']))->assertOk()
+        $this->postJson(route('sales.pos.gift_card'), ['code' => ' '.$this->card->code.' '])->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJsonPath('kind', GiftCard::GIFT)
             ->assertJsonPath('message', '')
@@ -54,7 +54,7 @@ final class TheCounterLooksUpAGiftCardTest extends TestCase
 
     public function test_an_unknown_number_says_so(): void
     {
-        $this->getJson(route('sales.pos.gift_card', ['code' => '0000-0000-0000-0009']))->assertOk()
+        $this->postJson(route('sales.pos.gift_card'), ['code' => '0000-0000-0000-0009'])->assertOk()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('message', __('pos::gift.not_found'))
             ->assertJsonMissingPath('balance');
@@ -62,7 +62,7 @@ final class TheCounterLooksUpAGiftCardTest extends TestCase
 
     public function test_a_blank_number_says_not_found(): void
     {
-        $this->getJson(route('sales.pos.gift_card'))->assertOk()
+        $this->postJson(route('sales.pos.gift_card'))->assertOk()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('message', __('pos::gift.not_found'));
     }
@@ -71,7 +71,7 @@ final class TheCounterLooksUpAGiftCardTest extends TestCase
     {
         $this->card->forceFill(['status' => GiftCard::USED, 'balance' => '0'])->save();
 
-        $this->getJson(route('sales.pos.gift_card', ['code' => $this->card->code]))->assertOk()
+        $this->postJson(route('sales.pos.gift_card'), ['code' => $this->card->code])->assertOk()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('message', __('pos::gift.spent'));
     }
@@ -80,7 +80,7 @@ final class TheCounterLooksUpAGiftCardTest extends TestCase
     {
         $this->card->forceFill(['expires_on' => now()->subDay()->toDateString()])->save();
 
-        $this->getJson(route('sales.pos.gift_card', ['code' => $this->card->code]))->assertOk()
+        $this->postJson(route('sales.pos.gift_card'), ['code' => $this->card->code])->assertOk()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('message', __('pos::gift.expired_cant'));
     }
@@ -89,7 +89,7 @@ final class TheCounterLooksUpAGiftCardTest extends TestCase
     {
         app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', false);
 
-        $this->getJson(route('sales.pos.gift_card', ['code' => $this->card->code]))->assertNotFound();
+        $this->postJson(route('sales.pos.gift_card'), ['code' => $this->card->code])->assertNotFound();
     }
 
     public function test_the_lookup_is_throttled(): void

@@ -105,6 +105,12 @@ final class PosService
         }
 
         return DB::transaction(function () use ($data, $lines, $customer, $serials) {
+            // ⛔ দুই কাউন্টার একই মুহূর্তে একই পিস রাখতে না পারে — পিসে তালা, তারপর তালা-পড়া খোঁজ (লাইভ-পূর্ব রিভিউ)
+            $this->lockPieces($serials);
+            foreach ($this->heldOn($serials) as $no => $bill) {
+                throw ValidationException::withMessages(['lines' => __('sales::validation.piece_held_elsewhere', ['no' => $no, 'bill' => $bill])]);
+            }
+
             $invoice = $this->invoices->create(
                 [
                     'customer_id' => $customer->id,
@@ -178,6 +184,8 @@ final class PosService
 
         SalesInvoice::query()->whereNotNull('parked_at')->where('status', DocumentStatus::DRAFT)->whereNotNull('parked_serials')
             ->when($except !== null && $except > 0, fn ($q) => $q->whereKeyNot($except))
+            // ⓘ লেনদেনের ভেতরে তালা-পড়া পড়া — অন্য কাউন্টারের এইমাত্র রাখা বিলও দেখা যায় (snapshot-এর পুরনো ছবি নয়)
+            ->when(DB::transactionLevel() > 0, fn ($q) => $q->lockForUpdate())
             ->orderBy('parked_at')->get(['id', 'document_no', 'parked_serials'])
             ->each(function (SalesInvoice $bill) use ($want, &$held): void {
                 foreach ((array) $bill->parked_serials as $no) {
@@ -216,8 +224,25 @@ final class PosService
      *
      * @param  list<array<string, mixed>>  $lines
      */
+    /**
+     * ⭐ পিসের সারিতে তালা — নম্বরের ক্রমে, যাতে দুই লেনদেন উল্টো ক্রমে আটকে না যায়। ⓘ লেনদেনের বাইরে কিছু করে না।
+     *
+     * @param  list<string>  $numbers
+     */
+    private function lockPieces(array $numbers): void
+    {
+        if ($numbers === [] || DB::transactionLevel() === 0) {
+            return;
+        }
+        sort($numbers);
+        foreach ($numbers as $no) {
+            \App\Modules\Inventory\Models\SerialNumber::query()->numbered($no)->lockForUpdate()->get(['id']);
+        }
+    }
+
     private function assertNotHeldElsewhere(array $lines, int $except): void
     {
+        $this->lockPieces($this->serialsOf($lines));
         foreach ($this->heldOn($this->serialsOf($lines), $except) as $no => $bill) {
             throw ValidationException::withMessages(['serials' => __('sales::validation.piece_held_elsewhere', ['no' => $no, 'bill' => $bill])]);
         }
@@ -399,7 +424,8 @@ final class PosService
                  * ⛔ রাউন্ডিং আগে এখানে বসত না — পর্দা গোল মোট দেখাত, খাতায় পয়সাসহ মোট (১৯ ডিসেম্বর ২০২৬ ধরা পড়ল)।
                  * ⓘ সুইচ বন্ধ থাকলে নিয়ন্ত্রক আগেই ০ করে দেয়; সীমা নিয়ন্ত্রকের নিয়মে।
                  */
-                'rounding_amount' => $data['rounding_amount'] ?? '0',
+                // ⛔ ব্রাউজারের অঙ্ক নয় — চালু থাকলে খাতা নিজে কষে ([[SalesInvoiceService::wholeTaka()]]), নিচে মেলানো
+                'rounding_amount' => '0',
                 // ⭐ খরচ — গ্রাহকের বিলে যোগ, নিজের আয়ের খাতে (সরাসরি বিক্রয়ের "বিলে যোগ ভাড়া"-র একই ঘর)
                 'freight_charge' => filled($data['charge_amount'] ?? null) ? (string) $data['charge_amount'] : '0',
             ];
@@ -420,9 +446,25 @@ final class PosService
             $resumed = $this->draftToFinish($data['resumed_invoice_id'] ?? null);
             $fresh = $resumed === null;
 
-            $invoice = $resumed !== null
+            $write = fn () => $resumed !== null
                 ? $this->invoices->update($resumed, $head, $lines)
                 : $this->invoices->create($head, $lines);
+            $rounds = app(\App\Core\Services\SettingsService::class)->enabled('sales.pos_rounding');
+            $invoice = $rounds ? $this->invoices->wholeTaka($write) : $write();
+
+            /*
+             * ⛔ পর্দার রাউন্ডিং খাতার হিসাবের ±০.০১-এর বাইরে — পর্দা আর খাতা আলাদা মোট দেখছে (বা কেউ হাতে পাঠিয়েছে):
+             *   বিল ফেরে, পুরো লেনদেনসহ (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬)।
+             */
+            if ($rounds) {
+                $asked = trim((string) ($data['rounding_amount'] ?? '0'));
+                $asked = $asked === '' ? '0' : $asked;
+                $own = (string) $invoice->rounding_amount;
+                // ⓘ "1e2"-র মতো লেখা bcmath নেয় না — সাধারণ দশমিক না হলে অমিল
+                if (preg_match('/^-?\d{1,12}(\.\d{1,4})?$/', $asked) !== 1 || bccomp(ltrim(bcsub($asked, $own, 4), '-'), '0.01', 4) > 0) {
+                    throw ValidationException::withMessages(['rounding_amount' => __('sales::validation.rounding_not_ours', ['ours' => bcadd($own, '0', 2)])]);
+                }
+            }
 
             /*
              * চাবিটা বিলের গায়ে বসে, আর ইনডেক্সই আসল পাহারা।
@@ -500,6 +542,7 @@ final class PosService
                  */
                 // ⭐ পিসগুলোও বিলের সাথে রাখা — অনুমোদনের অপেক্ষায় অন্য কাউন্টার এগুলো বেচতে পারে না (নমুনা v2 অমিল ৩৬)
                 $held = $this->serialsOf($lines);
+                $this->assertNotHeldElsewhere($lines, (int) $invoice->id);
                 $invoice->forceFill(['parked_at' => now(), 'parked_serials' => $held === [] ? null : $held])->save();
 
                 throw $blocked;

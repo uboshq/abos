@@ -92,6 +92,29 @@ final class APieceOnAHeldBillIsNotSoldTwiceTest extends TestCase
         $this->assertSame($before, SalesInvoice::query()->count(), '⛔ থেমেও দ্বিতীয় খসড়া বসে গেছে।');
     }
 
+    /**
+     * ⭐ দুই কাউন্টার একই মুহূর্তে (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬) — রাখার লেনদেনে আগে পিসের সারিতে তালা, তারপর
+     * রাখা বিলের খোঁজ, তারপর নতুন বিল। ⓘ SQLite তালা নেয় না, তাই এখানে ক্রমটাই দেখা হয়; MySQL-এ এটাই দ্বিতীয়টাকে দাঁড় করায়।
+     */
+    public function test_parking_locks_the_piece_before_it_looks_for_other_held_bills(): void
+    {
+        $seen = [];
+        \Illuminate\Support\Facades\DB::listen(function ($q) use (&$seen): void {
+            $seen[] = strtolower($q->sql);
+        });
+
+        $this->park([self::A1])->assertSessionHasNoErrors();
+
+        // ⓘ পরীক্ষা নিজেই একটা লেনদেনে চলে — তাই ক্রম দেখা হয় নতুন বিলের insert ধরে: তার আগে তালা, তালার পরে খোঁজ
+        $insert = array_key_first(array_filter($seen, fn (string $sql) => str_starts_with($sql, 'insert into') && str_contains($sql, 'sal_invoices')));
+        $this->assertNotNull($insert);
+        $before = array_slice($seen, 0, $insert, true);
+        $piece = array_key_last(array_filter($before, fn (string $sql) => str_contains($sql, 'inv_serial_numbers') && str_starts_with($sql, 'select')));
+        $this->assertNotNull($piece, '⛔ নতুন বিলের আগে পিসের সারি পড়া (তালা) নেই');
+        $held = array_filter(array_slice($before, $piece, null, true), fn (string $sql) => str_contains($sql, 'parked_serials') && str_starts_with($sql, 'select'));
+        $this->assertNotSame([], $held, '⛔ তালার পরে, নতুন বিলের আগে রাখা বিলের খোঁজ নেই');
+    }
+
     public function test_resuming_the_held_bill_lets_the_piece_go(): void
     {
         $this->park([self::A1])->assertSessionHasNoErrors();
