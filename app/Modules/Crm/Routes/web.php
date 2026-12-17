@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Crm\Http\Controllers\ContractTermsController;
 use App\Modules\Crm\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,4 +20,8 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{ticket}/change', [TicketController::class, 'change'])->whereNumber('ticket')->name('change');
         Route::post('/{ticket}/assign', [TicketController::class, 'assign'])->whereNumber('ticket')->name('assign');
     });
+
+    /* ⓘ সেবা-চুক্তির CRM শর্ত — `{contract}` Service-এর চুক্তির id */
+    Route::get('/contracts/{contract}/terms', [ContractTermsController::class, 'edit'])->whereNumber('contract')->name('contract.terms');
+    Route::post('/contracts/{contract}/terms', [ContractTermsController::class, 'update'])->whereNumber('contract')->name('contract.terms.update');
 });

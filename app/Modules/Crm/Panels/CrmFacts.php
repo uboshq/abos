@@ -36,6 +36,14 @@ final class CrmFacts implements ContributesFacts
                     ? route('service.contract.show', $contract['id']) : null,
                 sort: 40,
             );
+            if (auth()->user()?->can('crm.contract.manage')) {
+                $facts[] = new Fact(
+                    label: 'crm::desk.terms',
+                    value: __('crm::desk.terms_open'),
+                    url: route('crm.contract.terms', $contract['id']),
+                    sort: 42,
+                );
+            }
         }
 
         if (auth()->user()?->can('crm.ticket.view')) {

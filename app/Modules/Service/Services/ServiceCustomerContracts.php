@@ -29,6 +29,16 @@ final class ServiceCustomerContracts implements CustomerServiceContracts
         ];
     }
 
+    public function one(int $contractId): ?array
+    {
+        $c = Contract::query()->whereKey($contractId)->first();
+
+        return $c === null ? null : [
+            'id' => (int) $c->id, 'customer_id' => (int) $c->customer_id, 'document_no' => (string) $c->document_no,
+            'title' => (string) $c->title, 'status' => (string) $c->status, 'ends_on' => $c->ends_on->toDateString(),
+        ];
+    }
+
     public function ofCustomer(int $customerId): array
     {
         $show = Route::has('service.contract.show');

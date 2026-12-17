@@ -74,4 +74,30 @@ final class OneContractBookTheServiceOneTest extends TestCase
         CompanyContext::forCompany($this->company->id, fn () => app(SettingsService::class)->set('service.enabled', false));
         $this->get(route('customer.show', $this->customer))->assertOk()->assertDontSee('SCN-ONEBOOK-1');
     }
+
+    public function test_the_crm_terms_page_sets_the_hours_and_allowance_and_is_closed_when_service_is_off(): void
+    {
+        $c = Contract::query()->create([
+            'company_id' => $this->company->id, 'branch_id' => $this->customer->branch_id, 'document_no' => 'SCN-ONEBOOK-2',
+            'kind' => Contract::AMC, 'customer_id' => $this->customer->id, 'title' => 'AMC', 'starts_on' => now()->subMonth()->toDateString(),
+            'ends_on' => now()->addMonths(6)->toDateString(), 'price' => '5000', 'covers' => Contract::LABOUR, 'status' => Contract::ACTIVE,
+        ]);
+        $this->get(route('customer.show', $this->customer))->assertOk()->assertSee(route('crm.contract.terms', $c->id), false);
+        $this->get(route('crm.contract.terms', $c->id))->assertOk()->assertSee('SCN-ONEBOOK-2');
+
+        $this->post(route('crm.contract.terms.update', $c->id), [
+            'tickets_limit' => '3', 'hours' => ['urgent' => ['first' => '1', 'resolve' => '6'], 'normal' => ['first' => '', 'resolve' => '']],
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(3, \App\Modules\Crm\Models\ContractTerm::query()->where('contract_id', $c->id)->value('tickets_limit'));
+        $this->assertSame(1, \App\Modules\Crm\Models\ContractSla::query()->where('contract_id', $c->id)->count());
+
+        /* ⛔ প্রথম উত্তর সমাধানের পরে হতে পারে না — ফর্মের ভুল, কিছু লেখা হয় না */
+        $this->post(route('crm.contract.terms.update', $c->id), ['hours' => ['high' => ['first' => '9', 'resolve' => '2']]])
+            ->assertSessionHasErrors('hours');
+        $this->assertSame(1, \App\Modules\Crm\Models\ContractSla::query()->where('contract_id', $c->id)->count());
+
+        $this->get(route('crm.contract.terms', 999999))->assertNotFound();
+        CompanyContext::forCompany($this->company->id, fn () => app(SettingsService::class)->set('service.enabled', false));
+        $this->get(route('crm.contract.terms', $c->id))->assertNotFound();
+    }
 }

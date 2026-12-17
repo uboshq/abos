@@ -21,6 +21,13 @@ interface CustomerServiceContracts
     public function activeOn(int $customerId, string $date): ?array;
 
     /**
+     * একটা চুক্তি — দেখার মানুষের শাখার দেয়ালের ভেতরে; না পেলে null।
+     *
+     * @return array{id:int, customer_id:int, document_no:string, title:string, status:string, ends_on:string}|null
+     */
+    public function one(int $contractId): ?array;
+
+    /**
      * গ্রাহকের সব চুক্তি, নতুন আগে।
      *
      * @return list<array{id:int, document_no:string, title:string, status:string, starts_on:string, ends_on:string, url:?string}>

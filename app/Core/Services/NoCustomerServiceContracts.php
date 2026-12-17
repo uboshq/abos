@@ -16,6 +16,11 @@ final class NoCustomerServiceContracts implements CustomerServiceContracts
         return null;
     }
 
+    public function one(int $contractId): ?array
+    {
+        return null;
+    }
+
     public function ofCustomer(int $customerId): array
     {
         return [];

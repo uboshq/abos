@@ -69,6 +69,18 @@ final class ServiceContracts
         return $this->modules->on('service') ? $this->book->activeOn($customerId, $on->toDateString()) : null;
     }
 
+    /** একটা চুক্তি, দেয়ালের ভেতরে — Service বন্ধ থাকলে নেই। @return array{id:int, customer_id:int, document_no:string, title:string, status:string, ends_on:string}|null */
+    public function one(int $contractId): ?array
+    {
+        return $this->modules->on('service') ? $this->book->one($contractId) : null;
+    }
+
+    /** অগ্রাধিকারের ঘণ্টা মুছে কোম্পানির ঘণ্টায় ফেরা */
+    public function clearHours(int $contractId, string $priority): void
+    {
+        ContractSla::query()->where('contract_id', $contractId)->where('priority', $priority)->delete();
+    }
+
     /** @return list<array{id:int, document_no:string, title:string, status:string, starts_on:string, ends_on:string, url:?string}> */
     public function ofCustomer(int $customerId): array
     {
