@@ -33,6 +33,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{booking}/decline', [BookingController::class, 'decline'])->whereNumber('booking')->name('decline');
     });
     // ⭐ ফাঁক ৮৬ — যন্ত্র ছাড়া দ্রুত এস্টিমেট
+    // ⭐ ফাঁক ১০৮ — রিকল/প্রচারের SMS
+    Route::get('/recalls', [\App\Modules\Service\Http\Controllers\RecallController::class, 'index'])->name('recall.index');
+    Route::post('/recalls', [\App\Modules\Service\Http\Controllers\RecallController::class, 'store'])->middleware('throttle:10,1')->name('recall.store');
     Route::prefix('estimates')->name('estimate.')->group(function () {
         $c = \App\Modules\Service\Http\Controllers\EstimateController::class;
         Route::get('/', [$c, 'index'])->name('index');

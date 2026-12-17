@@ -76,6 +76,7 @@ $menu = [
         // ⭐ ফাঁক ৮৯ — কাউন্টারের দিনশেষ
         ['label' => 'service::menu.day_end', 'icon' => 'reports', 'route' => 'service.report.day', 'permission' => 'service.report.view'],
         ['label' => 'service::menu.timesheet', 'icon' => 'reports', 'route' => 'service.report.timesheet', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১০৬
+        ['label' => 'service::menu.recalls', 'icon' => 'reports', 'route' => 'service.recall.index', 'permission' => 'service.recall.send'], // ⭐ ফাঁক ১০৮
         ['label' => 'service::menu.csat', 'icon' => 'reports', 'route' => 'service.report.csat', 'permission' => 'service.report.view'], // ⭐ ফাঁক ৯৯
     ],
     'settings' => [
@@ -139,6 +140,8 @@ return [
         'service.abandoned.stock',
         // ⭐ ফাঁক ৭১ — নষ্ট/DOA যন্ত্রাংশ সরবরাহকারীর কাছে ফেরতের খসড়া (পাঠানো ক্রয়ের চাবিতে)
         'service.part_return',
+        // ⭐ ফাঁক ১০৮ — মডেল/সিরিয়াল ধরে গ্রাহকদের রিকল/প্রচারের SMS
+        'service.recall.send',
     ],
 
     /*
@@ -148,7 +151,7 @@ return [
     'role_templates' => [
         'Manager' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.update', 'service.job.passcode',
             'service.job.assign', 'service.job.diagnose', 'service.job.consent', 'service.technician.manage', 'service.job.rma', 'service.job.bill',
-            'service.price.manage', 'service.report.view', 'service.settings.manage', 'service.logistics.manage',
+            'service.price.manage', 'service.report.view', 'service.settings.manage', 'service.logistics.manage', 'service.recall.send',
             'service.contract.manage', 'service.field.manage', 'service.abandoned.stock', 'service.part_return'],
         // ⓘ ডেস্ক কাজ ভাগ করে আর গ্রাহকের সম্মতি নেয়; প্রস্তাব লেখে টেকনিশিয়ান
         'Service Desk' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.assign', 'service.job.consent', 'service.job.rma', 'service.job.bill',

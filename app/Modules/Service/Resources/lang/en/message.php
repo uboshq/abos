@@ -116,5 +116,8 @@ return [
     'csat_followed' => 'Call-back saved',
     'bin_saved' => 'Place saved.',
     'scan_not_found' => 'No job numbered :code; showing the search.',
+    'recall_no_discount' => 'The message talks of a discount or offer: that needs the owner\'s signature, so it cannot go as a recall SMS.',
+    'recall_no_gateway' => 'No SMS phone is connected, so nothing can be sent.',
+    'recall_sent' => 'Recall SMS queued for :sent phones (:out skipped).',
     'contract_renewed' => 'Renewal drafted — check it and activate.',
 ];
