@@ -161,7 +161,7 @@ return [
              *   দোকানের "সরাসরি ক্রয়" রিটেইল ম্যানেজমেন্টে।
              */
             ['label' => 'purchase::menu.direct_receipt', 'icon' => 'purchase', 'route' => 'purchase.bill.index', 'route_params' => ['channel' => 'direct'],
-                'permission' => 'purchase.bill.view', 'setting' => 'purchase.screen_direct',
+                'permission' => 'purchase.bill.view', 'setting' => 'purchase.screen_direct', 'also_closes' => ['purchase.direct.'],
                 'shown_when' => [\App\Core\Support\Edition::class, 'isNot', ['managio']]],
             ['label' => 'purchase::menu.orders', 'icon' => 'book', 'route' => 'purchase.order.index', 'permission' => 'purchase.order.view',
                 'setting' => 'purchase.screen_orders'],

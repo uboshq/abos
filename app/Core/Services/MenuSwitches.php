@@ -286,6 +286,17 @@ final class MenuSwitches
         }
 
         /*
+         * ⓘ একই কথা লাইসেন্সেও (fc20, abos-64): সংস্করণে নেই এমন মডিউলের পর্দা অন্যের মেনুতে বসলে দরজা ৪০৪ দেয়
+         * (শুধু SI সংস্করণে সিস্টেম অ্যাডমিনের "নম্বর সিরিজ" → master_data) — তাই সারিটাও তখন দেখায় না। ⚠️ ধার দেওয়া
+         * অতিথি সারি দরজা খোলা রাখে ([[RefuseSwitchedOffScreens::refuses()]]), তাই শেষ কথা দরজার নিজের উত্তর।
+         */
+        if ($host !== null && $host !== $module->code
+            && ! app(\App\Core\Licence\LicensedModules::class)->covers($host)
+            && app(\App\Http\Middleware\RefuseSwitchedOffScreens::class)->refuses((string) $item['route'], (array) ($item['route_params'] ?? []))) {
+            return false;
+        }
+
+        /*
          * ⭐ উল্টো সুইচ — `hidden_when`: সুইচ **চালু** হলে সারিটা মেনু থেকে সরে (৪ অক্টোবর ২০২৬, DO বিক্রয় আদেশে মেশানো)।
          *
          * ⓘ `setting` বলে "চালু হলে দেখাও", আর দরজাও সেটা মানে ([[RefuseSwitchedOffScreens]]) — বন্ধ সারির ঠিকানা ৪০৪।
