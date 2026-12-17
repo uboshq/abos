@@ -1082,32 +1082,47 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 }
 
 /* ── কাউন্টারের পরিকল্পনা ১–৮ (মালিকের ok, ১৮ ডিসেম্বর ২০২৬) ── */
+/* ⓘ ব্র্যান্ডের নির্দিষ্ট রং — দুই থিমেই একই, তাই এখানে একবারই লেখা; এদের ওপরের লেখা সবসময় সাদা (--color-ink-inverse অন্ধকারে কালো হয়, তাই সেটা নয়).
+   ⓘ চিপের অ্যাম্বার/সবুজ একটু গাঢ় — সাদা লেখায় WCAG AA (৪.৫:১) পেরোয়: #b45309 ≈ ৫.০, #15803d ≈ ৫.০ (আগে #d97706 ≈ ৩.২, #16a34a ≈ ৩.৩) */
+:where([data-pos-sale], .pos-top) {
+    --pos-on-brand: #fff;
+    --pos-teal: #0e7490;
+    --pos-teal-deep: #164e63;
+    --pos-red: #dc2626;
+    --pos-red-deep: #b91c1c;
+    --pos-violet: #a855f7;
+    --pos-violet-ink: #7e22ce;
+    --pos-purple: #7c3aed;
+    --pos-chip-blue: #2563eb;
+    --pos-chip-amber: #b45309;
+    --pos-chip-green: #15803d;
+}
 /* ৩) P = কেবল ক্যামেরার চিহ্ন; জেনেরিক টিল-নীল; ABV বেগুনি; সব মুছুন লাল, বাঁয়ে ⌫ */
 [data-pos-sale] .pos-scanrow > .pos-rxphoto { width: 56px; padding: 0; justify-content: center; }
-[data-pos-sale] .pos-scanrow > .pos-rxphoto svg { width: 26px; height: 26px; fill: none; stroke: #a16207; stroke-width: 2; stroke-linejoin: round; }
-[data-pos-sale] .pos-scanrow > .pos-rxphoto.is-on svg { stroke: #15803d; }
-[data-pos-sale] .pos-scanbtn.is-gen { background: #0e7490; border-color: #0e7490; color: #fff; }
-[data-pos-sale] .pos-scanbtn.is-gen[aria-pressed='true'] { background: #164e63; border-color: #164e63; color: #fff; }
-[data-pos-sale] .pos-scanbtn.is-abv { background: color-mix(in srgb, #a855f7 14%, var(--color-surface-card)); border-color: #a855f7; color: color-mix(in srgb, #7e22ce 80%, var(--color-ink)); }
-[data-pos-sale] .pos-scanbtn.is-clear { background: #dc2626; border-color: #b91c1c; color: #fff; }
+[data-pos-sale] .pos-scanrow > .pos-rxphoto svg { width: 26px; height: 26px; fill: none; stroke: color-mix(in srgb, var(--color-warning) 60%, var(--color-ink)); stroke-width: 2; stroke-linejoin: round; }
+[data-pos-sale] .pos-scanrow > .pos-rxphoto.is-on svg { stroke: var(--color-success); }
+[data-pos-sale] .pos-scanbtn.is-gen { background: var(--pos-teal); border-color: var(--pos-teal); color: var(--pos-on-brand); }
+[data-pos-sale] .pos-scanbtn.is-gen[aria-pressed='true'] { background: var(--pos-teal-deep); border-color: var(--pos-teal-deep); color: var(--pos-on-brand); }
+[data-pos-sale] .pos-scanbtn.is-abv { background: color-mix(in srgb, var(--pos-violet) 14%, var(--color-surface-card)); border-color: var(--pos-violet); color: color-mix(in srgb, var(--pos-violet-ink) 80%, var(--color-ink)); }
+[data-pos-sale] .pos-scanbtn.is-clear { background: var(--pos-red); border-color: var(--pos-red-deep); color: var(--pos-on-brand); }
 [data-pos-sale] .pos-scanbtn.is-clear svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 
 /* ২) হলুদ ঘরের ডাক্তার-বোতাম আর বিলের উৎস */
-.pos-top-ybbtn { min-width: 150px; max-width: 220px; height: 28px; border: 0; border-radius: 6px; background: #fff; color: #1f2937; font: inherit; font-size: 14px; font-weight: 700; padding: 0 10px; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-.pos-top-ybbtn:focus-visible { outline: 2px solid #1f2937; outline-offset: 1px; }
+.pos-top-ybbtn { min-width: 150px; max-width: 220px; height: 28px; border: 0; border-radius: 6px; background: var(--color-surface-card); color: var(--color-ink); font: inherit; font-size: 14px; font-weight: 700; padding: 0 10px; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.pos-top-ybbtn:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 1px; }
 .pos-top-yb [data-pos-source] select { min-width: 120px; }
 
 /* ৮d/৮f) সদস্যপদের দিন আর ছোট চিপ */
 .pos-top-days { font-weight: 700; }
 .pos-top-tags { display: inline-flex; gap: 6px; }
-.pos-top-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: #fff; }
-.pos-top-tag.is-b { background: #2563eb; }
-.pos-top-tag.is-a { background: #d97706; }
-.pos-top-tag.is-g { background: #16a34a; }
-.pos-top-tag.is-p { background: #7c3aed; }
+.pos-top-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: var(--pos-on-brand); }
+.pos-top-tag.is-b { background: var(--pos-chip-blue); }
+.pos-top-tag.is-a { background: var(--pos-chip-amber); }
+.pos-top-tag.is-g { background: var(--pos-chip-green); }
+.pos-top-tag.is-p { background: var(--pos-purple); }
 
 /* ৮b) সারির "আবার কেনা" দিন */
-[data-pos-sale] .pos-refl { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 6px; color: #0e7490; }
+[data-pos-sale] .pos-refl { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 6px; color: color-mix(in srgb, var(--pos-teal) 75%, var(--color-ink)); }
 [data-pos-sale] .pos-refl input { width: 56px; height: 24px; border: 1px solid var(--color-border-strong); border-radius: 6px; padding: 0 6px; font: inherit; font-size: 12.5px; }
 
 /* ৬) সাত বোতাম — চার + তিন */
@@ -1116,7 +1131,7 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-tenders.is-seven button .pos-t2 small { font-size: 11px; }
 
 /* ৮e) বিলের নিচের ঠিকানার পট্টি */
-[data-pos-sale] .pos-addrbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--color-border); background: color-mix(in srgb, #7c3aed 10%, var(--color-surface-card)); color: color-mix(in srgb, #7c3aed 70%, var(--color-ink)); }
+[data-pos-sale] .pos-addrbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--color-border); background: color-mix(in srgb, var(--pos-purple) 10%, var(--color-surface-card)); color: color-mix(in srgb, var(--pos-purple) 70%, var(--color-ink)); }
 [data-pos-sale] .pos-addrbar input { height: 34px; border: 1px solid var(--color-border-strong); border-radius: 8px; padding: 0 10px; font: inherit; background: var(--color-surface-card); color: var(--color-ink); }
 [data-pos-sale] .pos-addrbar input[name='delivery_address'] { flex: 1; min-width: 0; }
 [data-pos-sale] .pos-addrbar input[name='delivery_phone'] { width: 170px; }
@@ -1131,12 +1146,12 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-tpf.is-big input { height: 52px; font-size: 24px; font-weight: 800; }
 [data-pos-sale] .pos-tpdue, [data-pos-sale] .pos-tpchg { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--color-surface-sunken); font-weight: 600; }
 [data-pos-sale] .pos-tpdue b, [data-pos-sale] .pos-tpchg b { font-size: 20px; font-weight: 800; }
-[data-pos-sale] .pos-tpchg.is-due { background: color-mix(in srgb, #dc2626 12%, var(--color-surface-card)); color: color-mix(in srgb, #dc2626 75%, var(--color-ink)); }
+[data-pos-sale] .pos-tpchg.is-due { background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface-card)); color: color-mix(in srgb, var(--color-danger) 75%, var(--color-ink)); }
 [data-pos-sale] .pos-tpquick { display: flex; gap: 8px; }
 [data-pos-sale] .pos-tpquick button { flex: 1; height: 40px; border: 1.5px solid var(--color-border-strong); border-radius: 8px; background: var(--color-surface-card); font: inherit; font-weight: 700; cursor: pointer; }
 [data-pos-sale] .pos-tpacts { display: flex; flex-wrap: wrap; gap: 8px; }
 [data-pos-sale] .pos-doclist { display: grid; gap: 4px; max-height: 300px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
 [data-pos-sale] .pos-doclist button { display: grid; width: 100%; gap: 2px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-card); text-align: start; font: inherit; cursor: pointer; }
-[data-pos-sale] .pos-doclist button:hover, [data-pos-sale] .pos-doclist button:focus-visible { border-color: #0e7490; background: color-mix(in srgb, #0e7490 10%, var(--color-surface-card)); }
+[data-pos-sale] .pos-doclist button:hover, [data-pos-sale] .pos-doclist button:focus-visible { border-color: var(--pos-teal); background: color-mix(in srgb, var(--pos-teal) 10%, var(--color-surface-card)); }
 [data-pos-sale] .pos-doclist small { color: var(--color-ink-muted); font-size: 12.5px; }
 [data-pos-sale] .pos-docnone { padding: 10px; color: var(--color-ink-muted); font-size: 13px; }
