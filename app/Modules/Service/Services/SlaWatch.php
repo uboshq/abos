@@ -90,7 +90,7 @@ final class SlaWatch
         $url = Route::has('service.job.show') ? route('service.job.show', ['job' => $job->id]) : null;
         foreach ($people->unique('id') as $user) {
             $this->notify->send($user, 'service.sla_'.$what, $title, null, $url, priority: $priority,
-                key: 'svc-sla:'.$job->id.':'.$job->stage_since?->timestamp.':'.$what, about: $job);
+                key: 'svc-sla:'.$job->id.':'.($due?->timestamp ?? $job->stage_since?->timestamp).':'.$what, about: $job);
         }
     }
 

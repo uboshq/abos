@@ -29,7 +29,7 @@ class BoardController extends Controller implements HasMiddleware
     public function __invoke(Request $request): View
     {
         $tech = $request->integer('technician') ?: null;
-        $jobs = JobCard::query()->with('technician.user')
+        $jobs = JobCard::query()->with(['technician.user', 'contract'])
             ->whereIn('status', JobCard::BOARD)
             ->when($tech !== null, fn ($q) => $q->where('technician_id', $tech))
             ->orderByDesc('express')->orderBy('stage_since')

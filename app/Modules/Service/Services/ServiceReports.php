@@ -28,7 +28,7 @@ final class ServiceReports
     /** @return Collection<int, array{state: string, total: int, buckets: array<string, int>, breached: int}> */
     public function openByStage(): Collection
     {
-        $jobs = $this->jobs()->whereIn('status', JobCard::OPEN_STATES)->get(['id', 'status', 'received_at', 'stage_since', 'express']);
+        $jobs = $this->jobs()->whereIn('status', JobCard::OPEN_STATES)->with('contract')->get(['id', 'status', 'received_at', 'stage_since', 'express', 'contract_id', 'hold_since', 'held_seconds']);
 
         return collect(JobCard::OPEN_STATES)->map(function (string $state) use ($jobs) {
             $here = $jobs->where('status', $state);
@@ -299,7 +299,9 @@ final class ServiceReports
         if ($jobIds->isEmpty()) {
             return ['jobs' => 0, 'first_time' => 0, 'rate' => null];
         }
-        $visits = $narrow()->whereIn('job_card_id', $jobIds)->where('state', '!=', FieldVisit::CANCELLED)
+        // ⓘ গোনায় শাখার ছাঁকনি নেই (কাজ বাছাই শাখা ধরে হয়েছে; অন্য শাখার "হলো না" ভিজিটও গুনতে হয় — abos-64);
+        //   কেবল হয়ে যাওয়া ভিজিট — সামনের পরিকল্পিত ভিজিট গোনে না (প্রচলিত FTF সংজ্ঞা)
+        $visits = FieldVisit::query()->withoutGlobalScope('user-branch')->whereIn('job_card_id', $jobIds)->whereIn('state', [FieldVisit::DONE, FieldVisit::FAILED])
             ->selectRaw('job_card_id, COUNT(*) as n')->groupBy('job_card_id')->pluck('n', 'job_card_id');
         $jobs = $jobIds->count();
         $first = $visits->filter(fn ($n) => (int) $n === 1)->count();
