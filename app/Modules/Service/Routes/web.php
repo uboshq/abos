@@ -246,6 +246,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/import', [\App\Modules\Service\Http\Controllers\PriceImportController::class, 'preview'])->name('import.preview');
         Route::post('/import/run', [\App\Modules\Service\Http\Controllers\PriceImportController::class, 'run'])->name('import.run');
         Route::get('/export', [\App\Modules\Service\Http\Controllers\PriceImportController::class, 'export'])->name('export');
+        Route::get('/history', [\App\Modules\Service\Http\Controllers\PriceHistoryController::class, 'index'])->name('history'); // ⭐ ফাঁক ১৪৯
     });
 
     // ⭐ ফাঁক ১৪৮ — যন্ত্রপাতির খাতা

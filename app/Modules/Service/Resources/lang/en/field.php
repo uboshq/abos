@@ -960,4 +960,13 @@ return [
     'pickup_save' => 'Save time',
     // ⭐ ফাঁক ১৪৭
     'refurb_hint_title' => 'Suggested selling price by grade (parts cost :cost)',
+    // ⭐ ফাঁক ১৪৯
+    'price_history_title' => 'Price changes',
+    'price_history_hint' => 'Every change to a labour price or a fixed incentive — by hand or from a file.',
+    'price_history_open' => 'Price changes',
+    'price_changed_on' => 'When',
+    'price_changed_field' => 'What',
+    'price_old' => 'Before',
+    'price_new' => 'After',
+    'price_changed_by' => 'Who',
 ];

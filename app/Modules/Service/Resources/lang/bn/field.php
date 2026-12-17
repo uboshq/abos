@@ -960,4 +960,13 @@ return [
     'pickup_save' => 'সময় রাখুন',
     // ⭐ ফাঁক ১৪৭
     'refurb_hint_title' => 'গ্রেড ধরে বিক্রির দামের ইঙ্গিত (যন্ত্রাংশের খরচ :cost)',
+    // ⭐ ফাঁক ১৪৯
+    'price_history_title' => 'দাম বদলের ইতিহাস',
+    'price_history_hint' => 'মজুরির দাম বা নির্দিষ্ট প্রণোদনার প্রতিটি বদল — হাতে বা ফাইল থেকে।',
+    'price_history_open' => 'দাম বদলের ইতিহাস',
+    'price_changed_on' => 'কবে',
+    'price_changed_field' => 'কী',
+    'price_old' => 'আগে',
+    'price_new' => 'পরে',
+    'price_changed_by' => 'কে',
 ];

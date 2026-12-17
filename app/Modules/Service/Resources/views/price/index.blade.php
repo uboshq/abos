@@ -26,6 +26,7 @@
         <x-ui.toolbar :title="__('service::menu.price_list')" :count="(string) $items->total()" :columns="$columns">
             <x-slot:actions>
                 @if ($canEdit)
+                    <x-ui.button tone="secondary" :href="route('service.price.history')">{{ __('service::field.price_history_open') }}</x-ui.button>
                     <x-ui.button tone="secondary" :href="route('service.price.import')">{{ __('service::field.import_open') }}</x-ui.button>
                     <x-ui.button tone="primary" icon="plus" :href="route('service.price.create')">{{ __('service::field.new_price') }}</x-ui.button>
                 @endif
