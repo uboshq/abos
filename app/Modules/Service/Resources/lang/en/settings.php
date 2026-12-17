@@ -71,6 +71,7 @@ return [
     'auto_assign_skilled_only' => 'Only to someone with the device skill (otherwise the desk decides)',
     'self_take' => 'Technicians may take unassigned jobs themselves',
     'work_hours_per_day' => 'Working hours a day (for technician busy %)',
+    'fault_sop' => 'Repair steps per fault code (one per line: CODE: step | step | step)',
     'fault_codes' => 'Fault codes at diagnosis (one per line: CODE name; empty = none)',
     'deposit_percent' => 'Deposit at approval, % of the quote (0 = none)',
     'hours_open' => 'Shop opens (e.g. 10:00; empty = deadlines count all 24 hours)',

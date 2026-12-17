@@ -190,12 +190,6 @@ class JobCard extends Model implements Drillable
     public const COMEBACK_REASONS = ['workmanship', 'same_part', 'new_fault', 'customer_damage', 'not_fixed'];
 
     /**
-     * ⭐ ফাঁক ৮০ — ত্রুটির কোডের তালিকা (সেটিং service.fault_codes: প্রতি লাইনে "কোড নাম", যেমন "SCR ভাঙা পর্দা")।
-     *   ⓘ কোড বড় হাতের অক্ষর/সংখ্যা/হাইফেন, ২০ অক্ষর পর্যন্ত; খালি তালিকা = কোড ছাড়াই আগের মতো।
-     *
-     * @return array<string, string> কোড => নাম
-     */
-    /**
      * ⭐ সার্ভিসের ফাঁক ১৪৪ — তৈরি লেখা (RepairShopr-এর "canned responses"): সেটিংয়ে প্রতি লাইনে একটা; ৩০টা পর্যন্ত, প্রতিটা ৩০০ অক্ষর।
      *
      * @return list<string>
@@ -207,6 +201,12 @@ class JobCard extends Model implements Drillable
         return array_slice(array_values(array_unique(array_filter(array_map(fn (string $l) => mb_substr(trim($l), 0, 300), preg_split('/\R+/', $raw) ?: [])))), 0, 30);
     }
 
+    /**
+     * ⭐ ফাঁক ৮০ — ত্রুটির কোডের তালিকা (সেটিং service.fault_codes: প্রতি লাইনে "কোড নাম", যেমন "SCR ভাঙা পর্দা")।
+     *   ⓘ কোড বড় হাতের অক্ষর/সংখ্যা/হাইফেন, ২০ অক্ষর পর্যন্ত; খালি তালিকা = কোড ছাড়াই আগের মতো।
+     *
+     * @return array<string, string> কোড => নাম
+     */
     public static function faultCodes(): array
     {
         $raw = (string) app(\App\Core\Services\SettingsService::class)->get('service.fault_codes', '');
@@ -221,6 +221,28 @@ class JobCard extends Model implements Drillable
         }
 
         return array_slice($codes, 0, 100, true);
+    }
+
+    /**
+     * ⭐ ফাঁক ১৬৫ — ত্রুটির কোড ধরে মেরামতের ধাপ (SOP): সেটিং service.fault_sop, প্রতি লাইনে "কোড: ধাপ | ধাপ | ধাপ"।
+     *   ⓘ ১৫টা ধাপ পর্যন্ত, প্রতিটা ১২০ অক্ষর; কোড না থাকলে বা লাইন না থাকলে খালি।
+     *
+     * @return list<string>
+     */
+    public function sopSteps(): array
+    {
+        if ($this->fault_code === null || $this->fault_code === '') {
+            return [];
+        }
+        $raw = (string) app(\App\Core\Services\SettingsService::class)->get('service.fault_sop', '');
+        foreach (preg_split('/\R+/', $raw) ?: [] as $line) {
+            [$code, $rest] = array_pad(explode(':', $line, 2), 2, '');
+            if (mb_strtoupper(trim($code)) === $this->fault_code) {
+                return array_slice(array_values(array_filter(array_map(fn (string $s) => mb_substr(trim($s), 0, 120), explode('|', $rest)))), 0, 15);
+            }
+        }
+
+        return [];
     }
 
     /** ⭐ ফাঁক ৮০ — পর্দার লেখা: "SCR · ভাঙা পর্দা"; তালিকা থেকে বাদ পড়া পুরনো কোড কেবল কোডেই দেখায় */
