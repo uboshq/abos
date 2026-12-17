@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
-use App\Core\Support\DocumentStatus;
+use App\Core\Contracts\CustomerSalesPapers;
 use App\Modules\Crm\Models\Segment;
 use App\Modules\Crm\Models\SegmentMember;
 use App\Modules\Crm\Support\ModulesOn;
 use App\Modules\Customer\Models\Customer;
-use App\Modules\Sales\Models\SalesInvoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -139,17 +138,18 @@ final class Segments
             'has_phone' => $value ? $query->whereNotNull('customers.phone')->where('customers.phone', '!=', '') : $query->where(fn ($q) => $q->whereNull('customers.phone')->orWhere('customers.phone', '')),
             'has_email' => $value ? $query->whereNotNull('customers.email')->where('customers.email', '!=', '') : $query->where(fn ($q) => $q->whereNull('customers.email')->orWhere('customers.email', '')),
             'created_within_days' => $query->where('customers.created_at', '>=', $now->subDays((int) $value)),
-            'bought_within_days' => $query->whereIn('customers.id', $this->buyers($companyId, $now->subDays((int) $value))),
-            'not_bought_days' => $query->whereNotIn('customers.id', $this->buyers($companyId, $now->subDays((int) $value))),
+            /* ⓘ বিক্রয় বন্ধ — কেউ কেনেনি: "কিনেছে" কাউকে পায় না, "কেনেনি" সবাইকে ([[CustomerSalesPapers]]) */
+            'bought_within_days' => ($buyers = $this->buyers($companyId, $now->subDays((int) $value))) === null
+                ? $query->whereRaw('1 = 0') : $query->whereIn('customers.id', $buyers),
+            'not_bought_days' => ($buyers = $this->buyers($companyId, $now->subDays((int) $value))) === null
+                ? $query : $query->whereNotIn('customers.id', $buyers),
         };
     }
 
-    /** @return Builder<SalesInvoice> */
-    private function buyers(int $companyId, CarbonImmutable $since): Builder
+    /** @return Builder<\Illuminate\Database\Eloquent\Model>|null পাকা বিলের ক্রেতা; বিক্রয় বন্ধ হলে null */
+    private function buyers(int $companyId, CarbonImmutable $since): ?Builder
     {
-        return SalesInvoice::query()->withoutGlobalScopes()->where('company_id', $companyId)
-            ->whereIn('status', DocumentStatus::POSTED)->where('trx_date', '>=', $since->toDateString())
-            ->whereNotNull('customer_id')->select('customer_id');
+        return app(CustomerSalesPapers::class)->buyersSince($companyId, $since->toDateString());
     }
 
     private function mustBe(bool $ok, string $message): void

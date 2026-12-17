@@ -111,6 +111,8 @@ return [
 
         // ⭐ গ্রাহকের তালিকার টপ/বটম বিক্রি আর "ভালো কাস্টমার" (মালিক, ১ অক্টোবর ২০২৬)
         \App\Core\Contracts\CustomerSalesFilters::class => \App\Modules\Sales\Services\SalesCustomerFilters::class,
+        // ⭐ CRM-এর টাইমলাইন, সেগমেন্ট, জরিপ, স্তর আর অভিযোগের ফেরত — বিক্রির মডেলে হাত না দিয়ে (CRM রিভিউ ৫; [[CustomerSalesPapers]])
+        \App\Core\Contracts\CustomerSalesPapers::class => \App\Modules\Sales\Services\SalesCustomerPapers::class,
         // ⓘ হোমের ছাঁকনির গুদাম, এলাকা আর SR — বিক্রয় জানে (মালিক, ৪ অক্টোবর ২০২৬; [[HomeSalesFilters]])
         \App\Core\Contracts\HomeSalesFilters::class => \App\Modules\Sales\Services\SalesHomeFilters::class,
         // ⓘ রসিদের "কোন বিলের বিপরীতে" — গ্রাহকের খোলা বিল, বিলের নিজের বাকিতে (Accounts-Finance অডিট ম১)
