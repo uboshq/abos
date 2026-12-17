@@ -34,4 +34,5 @@ return [
     'contract_ending' => ':company: আপনার সেবা চুক্তি :no :date-এ শেষ হচ্ছে। নবায়ন করতে আমাদের জানান।',
     'maintenance_due' => ':company: আপনার :device-এর পরিষ্কার আর চেকআপের সময় হয়েছে। সুবিধামতো দোকানে আসুন।',
     'declined_work' => ':company: আপনার :device-এর (:no) যে কাজটা তখন করাননি, চাইলে এখন করিয়ে নিতে পারেন। জানালে নতুন দাম দেব।',
+    'digest' => 'সার্ভিস :date — জমা :in, ফেরত :out, আয় :revenue, লাভ :profit; খোলা :open, দেরি :late, তৈরি পড়ে :ready, আবার-ফেরত :back।',
 ];

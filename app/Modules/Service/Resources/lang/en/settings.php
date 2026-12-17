@@ -107,4 +107,5 @@ return [
     'no_show_fee' => 'No-show fee for a failed visit (0 = none)',
     'late_cancel_fee' => 'Late cancellation fee for a visit (0 = none)',
     'late_cancel_hours' => 'Hours before the visit inside which a cancel is late (0 = never)',
+    'digest_phones' => 'Daily service summary by SMS to (numbers, comma separated; empty = off)',
 ];

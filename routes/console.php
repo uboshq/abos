@@ -181,6 +181,13 @@ Schedule::command('service:parts-idle')
     ->withoutOverlapping();
 
 /*
+ * ⭐ সার্ভিসের ফাঁক ১৩০ — মালিকের দৈনিক সার্ভিস সারাংশ SMS-এ ([[ServiceDigestCommand]])।
+ */
+Schedule::command('service:digest')
+    ->dailyAt('21:30')
+    ->withoutOverlapping();
+
+/*
  * ⭐ সার্ভিসের ফাঁক ৮৫ — চুক্তির নিয়মিত রক্ষণাবেক্ষণ: সময় হলে কাজ খোলা, মেয়াদ শেষে বাদ, দেওয়া হলে "হলো" ([[ServiceContractVisits]])।
  */
 Schedule::command('service:contract-visits')
