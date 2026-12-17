@@ -38,4 +38,5 @@ return [
     'blocked' => 'Blocked devices',
     'packages' => 'Service packages',
     'flags' => 'Customer alerts',
+    'contacts_due' => 'Calls due',
 ];

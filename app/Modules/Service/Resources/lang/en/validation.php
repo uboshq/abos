@@ -161,6 +161,7 @@ return [
     'risk_needs_signature' => 'This quote has risks: the customer must sign; a phone yes is not enough.',
     'flag_no_phone' => 'This job has no customer phone to keep the alert on.',
     'declined_nothing' => 'This job has no declined lines.',
+    'contact_next_needed' => 'Call back needs a date and time.',
     'reorder_one_branch' => 'Pick one branch in the header — the requisition needs a branch.',
     'reorder_nothing' => 'Nothing to order for the ticked parts.',
     // ⭐ ফাঁক ১৩১
@@ -170,4 +171,10 @@ return [
     'import_has_errors' => 'Some rows have mistakes — fix them in the file and upload again',
     'import_twice' => 'Same job as row :line',
     'import_unreadable' => 'This file could not be read',
+    'merge_not_found' => 'No job with that number.',
+    'merge_same' => 'A job cannot be merged into itself.',
+    'merge_stage' => 'Only a ticket still at drop-off, diagnosis or awaiting consent can be merged.',
+    'merge_into_closed' => 'The job to keep is already closed.',
+    'merge_other_customer' => 'The two tickets are for different customer phones.',
+    'merge_has_money' => 'This ticket has quote lines, a bill, held parts or a loaner — settle those first.',
 ];

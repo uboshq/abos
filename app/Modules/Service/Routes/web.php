@@ -104,6 +104,8 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/sublet', [JobActionController::class, 'sublet'])->whereNumber('job')->name('sublet'); // ⭐ ফাঁক ১১১
         Route::post('/{job}/sublet/{sublet}/back', [JobActionController::class, 'subletBack'])->whereNumber(['job', 'sublet'])->name('sublet.back');
         Route::post('/{job}/bin', [JobActionController::class, 'bin'])->whereNumber('job')->name('bin'); // ⭐ ফাঁক ১০২
+        Route::post('/{job}/merge', [\App\Modules\Service\Http\Controllers\JobMergeController::class, 'store'])->whereNumber('job')->name('merge'); // ⭐ ফাঁক ১৩৪
+        Route::post('/{job}/contact', [\App\Modules\Service\Http\Controllers\JobContactController::class, 'store'])->whereNumber('job')->name('contact'); // ⭐ ফাঁক ১৩২
         Route::post('/{job}/flag', [\App\Modules\Service\Http\Controllers\CustomerFlagController::class, 'store'])->whereNumber('job')->name('flag'); // ⭐ ফাঁক ১২৪
         Route::post('/{job}/wipe', [JobActionController::class, 'wipe'])->whereNumber('job')->name('wipe'); // ⭐ ফাঁক ১১৬
         Route::post('/{job}/progress', [JobActionController::class, 'progress'])->whereNumber('job')->name('progress'); // ⭐ ফাঁক ১১৮
@@ -144,6 +146,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/batch/{ref}', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'show'])->name('batch.show');
     Route::post('/batch/{ref}/handover', [\App\Modules\Service\Http\Controllers\BatchIntakeController::class, 'handover'])->name('batch.handover');
     // ⭐ টেকনিশিয়ানের হাতের পর্দা — ফোনে ([[MyJobsController]])
+    Route::get('/contacts-due', [\App\Modules\Service\Http\Controllers\JobContactController::class, 'due'])->name('contacts.due'); // ⭐ ফাঁক ১৩২
     Route::get('/my', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'index'])->name('my.index');
     Route::post('/my/{job}/photo', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'photo'])->whereNumber('job')->name('my.photo');
     Route::post('/my/{job}/take', [\App\Modules\Service\Http\Controllers\MyJobsController::class, 'take'])->whereNumber('job')->name('my.take'); // ⭐ ফাঁক ৭২
