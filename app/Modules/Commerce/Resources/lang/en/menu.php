@@ -38,6 +38,7 @@ return [
     'search_words' => 'Search synonyms',
     'pick_list' => 'Pick list & packing slips',
     'order_export' => 'Export orders (CSV)',
+    'shop_pauses' => 'Shop pauses',
     'listing_import' => 'Bulk upload (CSV)',
     'questions' => 'Product questions',
     'pages' => 'Shop pages',

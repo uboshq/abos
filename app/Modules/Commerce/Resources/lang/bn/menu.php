@@ -39,6 +39,7 @@ return [
     'search_words' => 'খোঁজের সমার্থক শব্দ',
     'pick_list' => 'তোলার তালিকা ও প্যাকিং স্লিপ',
     'order_export' => 'অর্ডার CSV-তে নামান',
+    'shop_pauses' => 'দোকান সাময়িক বন্ধ',
     'listing_import' => 'CSV দিয়ে পণ্য তোলা',
     'questions' => 'পণ্যের প্রশ্ন',
     'pages' => 'দোকানের পাতা',

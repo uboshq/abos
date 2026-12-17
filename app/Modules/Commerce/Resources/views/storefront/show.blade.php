@@ -40,6 +40,18 @@
             @endif
         </nav>
     @endif
+    {{-- ⭐ গ্যাপ ২০ — দোকান সাময়িক বন্ধ: বার্তা আর কবে খুলবে; চেকআউট ফেরে --}}
+    @if ($pause ?? null)
+        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-warning-bg) px-3 py-2 text-(--color-badge-warning-ink)">
+            <p class="font-medium">{{ $pause->message() }}</p>
+            @if ($pause->ends_at)
+                <p class="text-sm">{{ __('commerce::shop_pause.back_on', ['when' => $pause->ends_at->format('d M Y, H:i')]) }}</p>
+            @endif
+        </div>
+    @endif
+    @error('pause')
+        <p role="alert" class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-(--color-badge-danger-ink)">{{ $message }}</p>
+    @enderror
     {{-- ⭐ D6 A/B — উপরের বার্তা (পরীক্ষার রূপ) --}}
     @if ($abBanner ?? null)
         <p class="mb-4 rounded-(--radius-field) bg-(--color-badge-info-bg) px-3 py-2 text-(--color-badge-info-ink)">{{ $abBanner }}</p>

@@ -33,9 +33,10 @@ use App\Modules\Commerce\Services\Questions;
 use App\Modules\Commerce\Services\QuoteRequests;
 use App\Modules\Commerce\Services\Recommendations;
 use App\Modules\Commerce\Services\Referrals;
-use App\Modules\Commerce\Services\SearchWords;
 use App\Modules\Commerce\Services\Reviews;
+use App\Modules\Commerce\Services\SearchWords;
 use App\Modules\Commerce\Services\ShopCurrencies;
+use App\Modules\Commerce\Services\ShopPauses;
 use App\Modules\Commerce\Services\ShopReports;
 use App\Modules\Commerce\Services\ShopShelf;
 use App\Modules\Commerce\Services\SocialEvents;
@@ -113,6 +114,8 @@ final class StorefrontController extends Controller
 
         return view('commerce::storefront.show', [
             'shop' => $shop,
+            // ⭐ গ্যাপ ২০ — দোকান সাময়িক বন্ধ (বার্তা আর কবে খুলবে)
+            'pause' => app(ShopPauses::class)->current($shop),
             'abBanner' => ($ab['value']['text'] ?? null) ?: null,
             // ⓘ ক্রেতা নিজে সাজালে সেটাই, নইলে A/B-র রূপ
             'abSort' => $find['sort'] ?? ($ab['value']['sort'] ?? 'picks'),
@@ -467,6 +470,11 @@ final class StorefrontController extends Controller
         $shop = $this->shop($request);
         $buyer = $this->logins->current($request, $shop);
         $trade = $this->tradeBuyers->isTrade($shop, $buyer);
+
+        // ⭐ গ্যাপ ২০ — দোকান সাময়িক বন্ধ: অনলাইনে অর্ডার নয়
+        if (app(ShopPauses::class)->current($shop) !== null) {
+            throw ValidationException::withMessages(['pause' => __('commerce::shop_pause.refuse.closed')]);
+        }
 
         // ⓘ যন্ত্রের ফর্ম-ভরা — মানুষ এই ঘর দেখেন না; চুপচাপ ফেরানো, কোনো সারি নয়
         if (filled($request->input('website'))) {

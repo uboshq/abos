@@ -34,6 +34,7 @@ use App\Modules\Commerce\Http\Controllers\SavedCartController;
 use App\Modules\Commerce\Http\Controllers\SearchWordController;
 use App\Modules\Commerce\Http\Controllers\ShipmentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
+use App\Modules\Commerce\Http\Controllers\ShopPauseController;
 use App\Modules\Commerce\Http\Controllers\StorefrontController;
 use App\Modules\Commerce\Http\Controllers\SubscriptionController;
 use App\Modules\Commerce\Http\Controllers\TradeCatalogController;
@@ -195,6 +196,10 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::get('/search-words', [SearchWordController::class, 'index'])->name('search_word.index');
     Route::post('/search-words', [SearchWordController::class, 'store'])->middleware('throttle:30,1')->name('search_word.store');
     Route::delete('/search-words/{word}', [SearchWordController::class, 'destroy'])->whereNumber('word')->name('search_word.destroy');
+    // ⭐ গ্যাপ ২০ — দোকান সাময়িক বন্ধ
+    Route::get('/shop-pauses', [ShopPauseController::class, 'index'])->name('shop_pause.index');
+    Route::post('/shop-pauses', [ShopPauseController::class, 'store'])->middleware('throttle:30,1')->name('shop_pause.store');
+    Route::delete('/shop-pauses/{pause}', [ShopPauseController::class, 'destroy'])->whereNumber('pause')->name('shop_pause.destroy');
     Route::get('/questions', [QuestionController::class, 'index'])->name('question.index');
     Route::post('/questions/{question}/decide', [QuestionController::class, 'decide'])->whereNumber('question')->name('question.decide');
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscription.index');
