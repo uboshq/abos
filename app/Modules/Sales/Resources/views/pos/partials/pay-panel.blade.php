@@ -295,6 +295,8 @@
 
                 {{-- ⛔ নম্বর বাকি থাকলে পরিশোধ বন্ধ — F9 পিস বাছার পর্দা খোলে --}}
                 <p id="pos-piece-lock" class="pos-alert" role="status" x-show="piecesMissing > 0" x-cloak>{{ __('sales::counter.piece_lock') }}</p>
+                {{-- ⛔ নিয়ন্ত্রিত ওষুধ — প্রেসক্রিপশন (ডাক্তার বা ছবি) ছাড়া পরিশোধ বন্ধ ([[CounterRx]]) --}}
+                <p class="pos-alert" role="alert" x-show="rxBlock && rxNeeded" x-cloak data-pos-rx-lock>{{ __('sales::counter.rx_needed') }}</p>
                 <button type="submit" class="pos-paybtn tabular-nums" x-ref="checkout" data-opens-print
                         data-print-waiting="{{ __('core.print.preparing') }}" :disabled="lines.length === 0" @click.prevent="pay()"
                         :aria-describedby="piecesMissing > 0 ? 'pos-piece-lock' : null" :class="piecesMissing > 0 ? 'is-locked' : ''">

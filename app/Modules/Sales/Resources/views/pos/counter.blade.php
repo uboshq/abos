@@ -25,7 +25,7 @@
     @include('sales::pos.partials.display-hook')
     <div data-pos-sale :data-mode="mode"
          x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($tenderMethods), @js($roundingOn), {
-             urls: { giftCard: @js(route('sales.pos.gift_card')), tradeLookup: @js(route('sales.pos.trade_lookup', [], false)), oos: @js(route('sales.pos.out_of_stock', [], false)), bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), pieces: @js(route('sales.pos.pieces')), elsewhere: @js(route('sales.pos.elsewhere')), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
+             urls: { giftCard: @js(route('sales.pos.gift_card')), tradeLookup: @js(route('sales.pos.trade_lookup', [], false)), oos: @js(route('sales.pos.out_of_stock', [], false)), bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), pieces: @js(route('sales.pos.pieces')), elsewhere: @js(route('sales.pos.elsewhere')), batches: @js(route('sales.pos.batches', [], false)), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
                      lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => $receiptPaper]) : ''),
                      lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
                      x: @js(route('sales.pos.x', ['shift' => $shift->id])), offers: @js(route('sales.pos.offers')), coupon: @js(route('sales.pos.coupon')), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()),
@@ -45,7 +45,7 @@
                  'find' => mb_strtolower(implode(' ', [$c->code, $c->name_en, $c->name_bn, $c->phone, preg_replace('/\D/', '', (string) $c->phone)]))] + ($customerFacts[(string) $c->id] ?? []))->values()),
              custNew: { url: @js(route('sales.pos.customer.store')), type: @js((int) (\App\Modules\MasterData\Models\PartyType::query()->for('customer')->where('is_active', true)->where('code', 'CONSUMER')->value('id') ?? 0)) },
              shiftFrom: @js($shift->opened_at?->toIso8601String()), startMode: @js((string) request()->query('mode', 'sale')),
-             texts: { walkin: @js(__('sales::counter.top_walkin')), giftFail: @js(__('pos::gift.not_found')), tradeNoGuide: @js(__('sales::counter.trade_no_guide')), filterTitle: @js(__('sales::counter.filter_title')), filterHint: @js(__('sales::counter.filter_hint')), filterPicked: @js(__('sales::counter.filter_picked')), filterCond: { new: @js(__('sales::counter.cond_new')), used: @js(__('sales::counter.cond_used')) }, filterKind: { serial: @js(__('sales::counter.kind_serial')), plain: @js(__('sales::counter.kind_plain')) }, buySplitTo: @js(__('sales::counter.buy_split_to', ['way' => ':way'])), buySplitDrawer: @js(__('sales::counter.buy_split_drawer')), buySplitCredit: @js(__('sales::counter.buy_split_credit')), buySoldBefore: @js(__('sales::counter.buy_sold_before')), s10Title: @js(__('sales::counter.s10_title')), s10Sent: @js(__('sales::counter.s10_sent')), s10Failed: @js(__('sales::counter.s10_failed')), s10Declined: @js(__('sales::counter.s10_declined')), shiftFor: @js(__('sales::counter.top_shift_for')), emiCharge: @js(__('sales::counter.emi_charge')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
+             texts: { walkin: @js(__('sales::counter.top_walkin')), batchLine: @js(__('sales::counter.batch_line', ['no' => ':no', 'exp' => ':exp'])), batchNext: @js(__('sales::counter.batch_next', ['no' => ':no'])), batchExpired: @js(__('sales::counter.batch_expired')), batchNone: @js(__('sales::counter.batch_none')), packText: @js(__('sales::counter.pack_text', ['s' => ':s', 'p' => ':p'])), giftFail: @js(__('pos::gift.not_found')), tradeNoGuide: @js(__('sales::counter.trade_no_guide')), filterTitle: @js(__('sales::counter.filter_title')), filterHint: @js(__('sales::counter.filter_hint')), filterPicked: @js(__('sales::counter.filter_picked')), filterCond: { new: @js(__('sales::counter.cond_new')), used: @js(__('sales::counter.cond_used')) }, filterKind: { serial: @js(__('sales::counter.kind_serial')), plain: @js(__('sales::counter.kind_plain')) }, buySplitTo: @js(__('sales::counter.buy_split_to', ['way' => ':way'])), buySplitDrawer: @js(__('sales::counter.buy_split_drawer')), buySplitCredit: @js(__('sales::counter.buy_split_credit')), buySoldBefore: @js(__('sales::counter.buy_sold_before')), s10Title: @js(__('sales::counter.s10_title')), s10Sent: @js(__('sales::counter.s10_sent')), s10Failed: @js(__('sales::counter.s10_failed')), s10Declined: @js(__('sales::counter.s10_declined')), shiftFor: @js(__('sales::counter.top_shift_for')), emiCharge: @js(__('sales::counter.emi_charge')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
                      billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')), xFailed: @js(__('sales::counter.x_failed')),
                      drawerFailed: @js(__('sales::counter.drawer_failed')), drawerLogged: @js(__('sales::counter.drawer_logged')),
                      drawerOpened: @js(__('sales::counter.drawer_opened')), drawerNoDevice: @js(__('sales::counter.drawer_no_device')),
@@ -406,7 +406,10 @@
                                     <td x-text="i + 1 + gotRows"></td>
                                     <td class="pos-nm">
                                         <b :id="'pos-' + i + '-product'" x-text="line.name"></b>
-                                        <small x-show="line.batch || line.expiry" x-cloak>
+                                        {{-- ⭐ ওষুধ: FEFO-র ব্যাচ আর মেয়াদ (লাল = বেচা যাবে না, হলুদ = ৯০ দিনে মেয়াদ শেষ); নিয়ন্ত্রিত ওষুধের চিহ্ন ([[CounterBatchController]]) --}}
+                                        <small class="pos-batch tabular-nums" :class="batchClass(line)" x-show="batchNote(line) !== ''" x-text="batchNote(line)" x-cloak data-pos-batch></small>
+                                        <span class="pos-tag is-warn pos-rxtag" x-show="features.batch_guard && line.rx" x-cloak data-pos-rx>{{ __('sales::counter.rx_tag') }}</span>
+                                        <small x-show="(line.batch || line.expiry) && batchNote(line) === ''" x-cloak>
                                             <span x-text="line.batch"></span><span x-show="line.batch && line.expiry"> · </span><span x-text="line.expiry"></span>
                                         </small>
                                         <input type="hidden" :name="'lines[' + i + '][product_id]'" :value="line.id">
@@ -463,6 +466,12 @@
                                                    :readonly="line.serial" aria-label="{{ __('sales::counter.col_qty') }}" :aria-label="@js(__('sales::counter.col_qty')) + ' · ' + line.name">
                                             <button type="button" @click="more(line, i)" :aria-label="@js(__('sales::counter.qty_more')) + ' · ' + line.name"
                                                     :title="line.serial ? @js(__('sales::counter.qty_more_piece')) : null">+</button>
+                                        </span>
+                                        {{-- ⭐ পাতা/খুচরা — পরিমাণ পিসে; "পাতা" বাছলে +/− এক পাতা করে (মালিকের অ্যাপোলো তালিকার ১৬) --}}
+                                        <span class="pos-pack" x-show="hasPack(line)" x-cloak data-pos-pack>
+                                            <button type="button" @click="setPack(line, true)" :aria-pressed="isPack(line, true) ? 'true' : 'false'">{{ __('sales::counter.pack_strip') }}</button>
+                                            <button type="button" @click="setPack(line, false)" :aria-pressed="isPack(line, false) ? 'true' : 'false'">{{ __('sales::counter.pack_piece') }}</button>
+                                            <small class="tabular-nums" x-text="packText(line)"></small>
                                         </span>
                                     </td>
                                     <td class="pos-r"><b x-text="'৳' + money(lineTotal(line))"></b></td>
