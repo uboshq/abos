@@ -20,6 +20,9 @@
          'render' => fn ($j) => __('service::field.state_is.'.$j->status)],
     ];
 
+    // ⭐ ফাঁক ৮২ — সারির টিক-বাক্স (একসাথে কাজের ফর্ম "job-bulk")
+    array_unshift($columns, \App\Core\Bulk\BulkRun::pickColumn('job-bulk', fn ($j) => $j->document_no));
+
     $facetPanel = \App\Core\ListFilter\Facets::panel([
         \App\Core\ListFilter\Facets::pick('state', __('service::field.status'),
             ['open' => __('service::field.open_only'), 'late' => __('service::field.late_only')] + collect(JobCard::STATES)->mapWithKeys(fn ($s) => [$s => __('service::field.state_is.'.$s)])->all(),
@@ -52,6 +55,35 @@
                     @endcan
                 </x-slot:actions>
             </x-ui.toolbar>
+        </form>
+
+        {{-- ⭐ ফাঁক ৮২ — বাছা কাজগুলোয় একসাথে: টেকনিশিয়ান, ধাপ, ট্যাগ --}}
+        @if (session('bulk_skipped'))
+            <ul data-bulk-skipped class="border-b border-(--color-border) bg-(--color-badge-pending-bg) px-3 py-2 text-sm text-(--color-badge-pending-ink)">
+                @foreach (session('bulk_skipped') as $line)<li>{{ $line }}</li>@endforeach
+            </ul>
+        @endif
+        <form method="POST" id="job-bulk" action="{{ route('service.job.bulk') }}" data-job-bulk
+              class="flex flex-wrap items-end gap-2 border-b border-(--color-border) px-3 py-2 text-sm">
+            @csrf
+            <span class="text-(--color-ink-muted)">{{ __('service::field.bulk_picked') }}</span>
+            <label class="grid gap-1">
+                <span class="sr-only">{{ __('service::field.technician') }}</span>
+                <select name="technician_id" class="h-(--spacing-field-compact) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) px-2">
+                    <option value="">{{ __('service::field.technician') }} —</option>
+                    @foreach ($technicians as $t)<option value="{{ $t->id }}">{{ $t->name() }}</option>@endforeach
+                </select>
+            </label>
+            <x-ui.button type="submit" tone="secondary" name="do" value="assign">{{ __('service::field.bulk_assign') }}</x-ui.button>
+            <label class="grid gap-1">
+                <span class="sr-only">{{ __('service::field.status') }}</span>
+                <select name="to" class="h-(--spacing-field-compact) rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) px-2">
+                    <option value="">{{ __('service::field.status') }} —</option>
+                    @foreach (JobCard::STATES as $s)<option value="{{ $s }}">{{ __('service::field.state_is.'.$s) }}</option>@endforeach
+                </select>
+            </label>
+            <x-ui.button type="submit" tone="secondary" name="do" value="move">{{ __('service::field.bulk_move') }}</x-ui.button>
+            <x-ui.button type="submit" tone="secondary" icon="printer" name="do" value="tags" formtarget="_blank">{{ __('service::field.bulk_tags') }}</x-ui.button>
         </form>
 
         <x-ui.table :empty="$q ? __('core.empty.no_results') : __('service::message.no_jobs')"

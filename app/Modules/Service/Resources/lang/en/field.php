@@ -577,4 +577,8 @@ return [
     'special_order_waiting' => 'waiting for the goods',
     'special_order_arrived_on' => 'arrived :at',
     'special_order_purpose' => 'Parts for service job :no (:device)',
+    'bulk_picked' => 'With the ticked jobs:',
+    'bulk_assign' => 'Give to technician',
+    'bulk_move' => 'Move to stage',
+    'bulk_tags' => 'Print tags',
 ];

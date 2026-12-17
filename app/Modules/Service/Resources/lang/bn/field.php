@@ -577,4 +577,8 @@ return [
     'special_order_waiting' => 'মালের অপেক্ষায়',
     'special_order_arrived_on' => 'মাল এসেছে :at',
     'special_order_purpose' => 'সার্ভিস জব :no (:device)-এর যন্ত্রাংশ',
+    'bulk_picked' => 'টিক দেওয়া কাজগুলোয়:',
+    'bulk_assign' => 'টেকনিশিয়ানকে দিন',
+    'bulk_move' => 'ধাপে নিন',
+    'bulk_tags' => 'ট্যাগ ছাপুন',
 ];

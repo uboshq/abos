@@ -105,4 +105,6 @@ return [
     'van_refill_made' => 'Draft transfer :no made for the van.',
     'special_order_made' => 'Special order :no made — approve it in Purchase',
     'special_order_arrived' => 'Special-order parts arrived',
+    'bulk_done' => ':done done, :skipped skipped',
+    'bulk_not_allowed' => 'not allowed for you',
 ];
