@@ -1084,6 +1084,43 @@ class PosController extends Controller implements HasMiddleware
      * না জানালে তিনি পুরোটা টাইপ করতেন, আর সেবাটা আটকে দিত — ক্রেতার
      * সামনে দাঁড়িয়ে।
      */
+    /**
+     * ⭐ অনুমোদনের অপেক্ষায় ঝোলা বিল — এখন কী অবস্থা (নমুনা v2 অমিল ৯৪, মালিক ১৭ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ কাউন্টার কয়েক সেকেন্ড পরপর দেখে: `waiting` (কার কাছে), `rejected` (ফেরত), `done` (শেষ সইয়ের পর বিল নিজেই পাকা —
+     *   [[FinishTheHeldSaleOnTheLastSignature]]), `ready` (সই পূর্ণ, পাকা হওয়ার অপেক্ষা), `none` (অপেক্ষার কিছু নেই)।
+     * ⛔ কেবল পড়া — কিছু বদলায় না। বিল কোম্পানি আর শাখার দেয়ালের ভিতরে না হলে রুট-বাইন্ডিংই ৪০৪।
+     */
+    public function approvalState(SalesInvoice $invoice): JsonResponse
+    {
+        abort_unless((int) $invoice->company_id === CompanyContext::id(), 404);
+
+        if ($invoice->status !== DocumentStatus::DRAFT) {
+            return response()->json(['state' => 'done', 'no' => $invoice->document_no, 'text' => __('sales::counter.approval_done', ['no' => $invoice->document_no])]);
+        }
+
+        $finisher = app(\App\Modules\Sales\Services\HeldCounterSaleFinisher::class);
+        $ready = $finisher->readiness($invoice);
+
+        $state = match ($ready['state']) {
+            \App\Modules\Sales\Services\HeldCounterSaleFinisher::WAITING => 'waiting',
+            \App\Modules\Sales\Services\HeldCounterSaleFinisher::REJECTED => 'rejected',
+            \App\Modules\Sales\Services\HeldCounterSaleFinisher::FINISHED => 'ready',
+            default => 'none',
+        };
+
+        // ⓘ কার কাছে আছে — নাম কেবল; ফোন নম্বর বা ইমেইল কাউন্টারে যায় না
+        $signers = [];
+        if ($state === 'waiting') {
+            $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
+            $ids = collect($finisher->latestApprovals($invoice))->where('status', \App\Models\Approval::PENDING)
+                ->flatMap(fn ($a) => $engine->signersNow($a))->unique()->values()->all();
+            $signers = \App\Models\User::query()->whereKey($ids)->orderBy('name')->pluck('name')->all();
+        }
+
+        return response()->json(['state' => $state, 'no' => $invoice->document_no, 'text' => $ready['reason'], 'signers' => $signers]);
+    }
+
     public function bill(Request $request): JsonResponse
     {
         try {

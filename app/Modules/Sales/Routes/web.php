@@ -121,6 +121,9 @@ Route::middleware('auth')->prefix('sales')->group(function () {
 
         Route::post('/{invoice}/resume', [PosController::class, 'resume'])
             ->whereNumber('invoice')->name('resume');
+        // ⭐ ম্যানেজারের মোবাইলে অনুমোদন — কাউন্টার কয়েক সেকেন্ড পরপর অবস্থা দেখে (নমুনা v2 অমিল ৯৪); কেবল পড়া
+        Route::get('/{invoice}/approval', [PosController::class, 'approvalState'])
+            ->whereNumber('invoice')->middleware('throttle:120,1')->name('approval_state');
 
         /*
          * কাউন্টার থেকেই ফেরত।
