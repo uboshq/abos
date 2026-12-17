@@ -93,4 +93,10 @@ return [
     'cf_back' => 'Field back in use.',
     // ⭐ ফাঁক ৬৯ — পরিত্যক্ত যন্ত্র মজুদে
     'abandoned_stocked' => 'Job :no — the device is in stock as used (cost :cost), waiting for QC.',
+    // ⭐ ফাঁক ৭১ — নষ্ট যন্ত্রাংশ সরবরাহকারীর কাছে
+    'part_return_opened' => 'Draft purchase return :no made — the faulty part is set aside.',
+    // ⭐ ফাঁক ৭৯ — ভ্যানের মজুদ
+    'van_opened' => 'Van warehouse :code opened.',
+    'van_level_saved' => 'Van level saved.',
+    'van_refill_made' => 'Draft transfer :no made for the van.',
 ];

@@ -17,6 +17,9 @@
          'render' => fn ($t) => number_format(((int) $t->minutes) / 60, 1)],
         ['key' => 'is_active', 'label' => __('service::field.active'), 'width' => '6rem', 'render' => fn ($t) => $t->is_active ? '✓' : '—'],
         ['key' => 'off_until', 'label' => __('service::field.off_until'), 'width' => '8rem', 'render' => fn ($t) => $t->onLeave() ? $t->off_until->format('d/m/Y') : '—'],
+        // ⭐ ফাঁক ৭৯ — ভ্যানের মজুদ
+        ['key' => 'van_warehouse_id', 'label' => __('service::field.van_link'), 'width' => '6rem',
+         'render' => fn ($t) => new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('service.technician.van', ['technician' => $t->id])).'">'.e(__('service::field.van_link')).'</a>')],
     ];
 @endphp
 

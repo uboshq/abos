@@ -94,4 +94,21 @@ return [
     'abandoned_warehouse' => 'Pick an active warehouse of this branch.',
     'abandoned_grade' => 'Pick an active grade.',
     'abandoned_product' => 'Pick a model from the catalogue.',
+    // ⭐ ফাঁক ৭১ — নষ্ট যন্ত্রাংশ সরবরাহকারীর কাছে
+    'part_return_job_closed' => 'A faulty part goes back from an open job before its bill — after the bill the part has left stock.',
+    'part_return_reason' => 'Say why the part goes back.',
+    'part_return_outcome' => 'Say what to ask the supplier for.',
+    'part_return_line' => 'Pick a stock part of this job.',
+    'part_return_qty' => 'The quantity must be above zero and not more than the part line.',
+    'part_return_no_warehouse' => 'This branch has no main warehouse for parts.',
+    'part_return_no_bill' => 'No confirmed purchase bill brought this part — return it from the purchase side.',
+    'part_return_not_in_stock' => 'That many of this part are not free in the warehouse.',
+    // ⭐ ফাঁক ৭৯ — ভ্যানের মজুদ
+    'van_already' => 'This technician already has a van.',
+    'van_needs_branch' => 'A van belongs to a branch — give the technician a branch first.',
+    'van_no_main' => 'The branch has no main warehouse to fill the van from.',
+    'van_product' => 'Pick a stock part.',
+    'van_par' => 'The level cannot be below zero.',
+    'van_missing' => 'Open the van warehouse first.',
+    'van_full' => 'Nothing to fill — the van holds every level.',
 ];
