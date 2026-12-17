@@ -150,6 +150,7 @@ class FieldVisitController extends Controller implements HasMiddleware
             'scheduled_at' => ['required', 'date', 'after_or_equal:today'],
             'duration_minutes' => ['nullable', 'integer', 'min:15', 'max:720'],
             'purpose' => ['nullable', 'string', 'max:300'],
+            'emergency' => ['nullable', 'boolean'], // ⭐ ফাঁক ১২৩
         ]);
         $this->field->schedule($job, $data);
 

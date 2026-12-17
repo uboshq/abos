@@ -844,5 +844,8 @@ return [
     'warranty_scan' => 'Scan to check the warranty',
     'warranty_over_on' => 'Warranty ended on :date',
     'warranty_terms_default' => ['0' => 'Covers only the work and parts listed above.', '1' => 'Not covered: physical or liquid damage, or the device opened elsewhere after this repair.', '2' => 'Bring this card or the job number.'],
+    'visit_emergency' => 'Emergency',
+    'surcharge_is' => ['after_hours' => 'After hours', 'emergency' => 'Emergency'],
+    'surcharge_line' => ['after_hours' => 'After-hours visit :date', 'emergency' => 'Emergency visit :date'],
     'parts_released' => 'Parts put back (idle)',
 ];

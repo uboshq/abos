@@ -41,7 +41,7 @@ class FieldVisit extends Model
     protected $table = 'svc_field_visits';
 
     protected $fillable = ['company_id', 'branch_id', 'job_card_id', 'technician_id', 'address', 'contact_phone', 'latitude', 'longitude',
-        'scheduled_at', 'duration_minutes', 'state', 'purpose', 'created_by'];
+        'scheduled_at', 'duration_minutes', 'state', 'purpose', 'created_by', 'surcharge', 'surcharge_reason'];
 
     /** ⓘ সইয়ের ছবি বড় — তালিকা/অডিটে লাগে না */
     protected $hidden = ['signature'];
@@ -49,7 +49,7 @@ class FieldVisit extends Model
     protected function casts(): array
     {
         return ['checks' => 'array', 'photo_ids' => 'array', 'scheduled_at' => 'datetime', 'started_at' => 'datetime', 'arrived_at' => 'datetime', 'finished_at' => 'datetime',
-            'duration_minutes' => 'integer'];
+            'duration_minutes' => 'integer', 'surcharge' => 'decimal:4'];
     }
 
     public function job(): BelongsTo
