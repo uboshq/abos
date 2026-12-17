@@ -208,8 +208,13 @@ final class StorefrontController extends Controller
         abort_if($page === null, 404);
         $buyer = $this->logins->current($request, $store);
         $trade = $this->tradeBuyers->isTrade($store, $buyer);
-        $line = collect($this->onSale($store, $trade))->first(fn (array $l) => (int) $l['product']->id === (int) $page->product_id);
+        $shelf = collect($this->onSale($store, $trade))->keyBy(fn (array $l) => (int) $l['product']->id);
+        $line = $shelf->get((int) $page->product_id);
         abort_if($line === null, 404);
+
+        // ⭐ একসাথে কেনা হয় — এই দোকানের অর্ডার থেকে, কেবল এখন কেনা যায় এমন, চারটা
+        $together = collect(app(\App\Modules\Commerce\Services\BoughtTogether::class)->with($store, (int) $page->product_id))
+            ->map(fn (int $id) => $shelf->get($id))->filter(fn (?array $l) => $l !== null && $l['state']->value !== 'sold_out')->take(4)->values()->all();
 
         return view('commerce::storefront.product', [
             'shop' => $store,
@@ -220,6 +225,9 @@ final class StorefrontController extends Controller
             'questions' => app(Questions::class)->shown($store, (int) $page->product_id),
             'waiting' => app(Questions::class)->waiting($store, $buyer, (int) $page->product_id),
             'buyer' => $buyer,
+            'together' => $together,
+            'togetherSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, $together))
+                ->pluck('slug', 'product_id')->all(),
         ]);
     }
 

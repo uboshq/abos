@@ -69,6 +69,29 @@
         <p><a href="{{ route('commerce.storefront.show', $shop->public_id) }}" class="text-sm underline">{{ __('commerce::review.back') }}</a></p>
     </article>
 
+    {{-- ⭐ একসাথে কেনা হয় (এই দোকানের অর্ডার থেকে; অন্তত দুই অর্ডারে একসাথে এলে তবেই) --}}
+    @if ($together !== [])
+        <section data-boxed aria-labelledby="together-title" class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 id="together-title" class="mb-2 text-lg font-semibold">{{ __('commerce::checkout.together') }}</h2>
+            <ul class="divide-y divide-(--color-border)">
+                @foreach ($together as $t)
+                    <li class="flex items-center justify-between gap-3 py-2 text-sm">
+                        @php($tName = app()->getLocale() === 'bn' && filled($t['product']->name_bn) ? $t['product']->name_bn : $t['product']->name_en)
+                        <span class="min-w-0 truncate">
+                            @if (isset($togetherSlugs[$t['product']->id]))
+                                <a href="{{ route('commerce.storefront.product', [$shop->public_id, $togetherSlugs[$t['product']->id]]) }}" class="underline">{{ $tName }}</a>
+                            @else
+                                {{ $tName }}
+                            @endif
+                        </span>
+                        <span class="shrink-0 tabular-nums">{{ $shop->currency }} {{ number_format((float) $t['price'], 2) }}</span>
+                        <a href="{{ route('commerce.storefront.show', $shop->public_id).'#p-'.$t['product']->id }}" class="shrink-0 underline">{{ __('commerce::checkout.page_buy') }}</a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     @if ($buyer && $line['state']->value === 'sold_out')
         <form id="wish-page" method="POST" action="{{ route('commerce.account.wish', [$shop->public_id, $line['product']->id]) }}" class="hidden">@csrf</form>
     @endif

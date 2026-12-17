@@ -15,6 +15,7 @@ return [
     'empty' => 'Nothing is on sale right now.',
     'sold_out' => 'Sold out',
     'low' => 'Few left',
+    'together' => 'Often bought together',
     'vat_inside' => 'Prices include VAT.',
     'vat_tag' => 'incl. VAT',
     'vat_of_which' => 'of which VAT',
