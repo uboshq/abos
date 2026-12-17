@@ -50,6 +50,10 @@ class AbandonedController extends Controller implements HasMiddleware
     {
         $limit = (int) $settings->get('service.abandon_days', 90);
         abort_unless($job->abandoned_at === null && $job->stage_since !== null && $job->stage_since->diffInDays(now()) >= $limit, 422);
+        // ⭐ ফাঁক ৪৯ — লোনার বাইরে থাকলে পরিত্যক্ত নয় (২১৫৬-এর জামানত খোলা থেকে যেত)
+        if ($job->openLoaner() !== null) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['job' => __('service::validation.close_with_loaner_out')]);
+        }
         $job->forceFill(['abandoned_at' => Carbon::now()]);
         $job->forgetPasscode(); // ⭐ ফাঁক ২৫
         $job->save();

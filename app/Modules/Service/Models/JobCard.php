@@ -170,7 +170,7 @@ class JobCard extends Model implements Drillable
         // ⭐ S4 — বিল আর হাতে দেওয়া
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
         // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
-        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer', 'storage_noticed_at', 'storage_rate',
+        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer', 'storage_noticed_at', 'storage_rate', 'storage_free_days',
         // ⭐ S6 — চুক্তিতে ঢাকা যন্ত্র
         'contract_id',
     ];

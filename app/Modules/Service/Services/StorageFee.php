@@ -43,15 +43,19 @@ final class StorageFee
     {
         // ⓘ গ্রাহককে জানানো হয়নি (স্লিপে বা "প্রস্তুত" SMS-এ) = খরচ নয়; দর জানানোর দিনেরটা (abos-64-এর রিভিউ)
         $rate = $job->storage_rate === null ? '0' : (string) $job->storage_rate;
-        if (! $this->on() || $job->status !== JobCard::READY || $job->stage_since === null || $job->storage_noticed_at === null || bccomp($rate, '0', 4) <= 0) {
+        // ⓘ বিল হয়ে গেলে বিলের দিনেই থেমে যায় — হাতে দেওয়ার পরেও কাজের পাতা আর ট্র্যাক পাতা বিলের অঙ্কই দেখায়
+        $billed = $job->sales_invoice_id !== null && $job->billed_at !== null && $job->invoice?->status !== \App\Core\Support\DocumentStatus::CANCELLED;
+        if (! $this->on() || $job->stage_since === null || $job->storage_noticed_at === null || bccomp($rate, '0', 4) <= 0
+            || ($job->status !== JobCard::READY && ! ($billed && $job->status === JobCard::DELIVERED))) {
             return ['days' => 0, 'amount' => '0.0000'];
         }
-        // ⓘ বিল হয়ে গেলে বিলের দিনেই থেমে যায় — কাজের পাতা আর ট্র্যাক পাতা বিলের অঙ্কই দেখায়
-        if ($job->sales_invoice_id !== null && $job->billed_at !== null && $job->invoice?->status !== \App\Core\Support\DocumentStatus::CANCELLED) {
+        if ($billed) {
             $now = $job->billed_at;
         }
         $from = $job->stage_since->gt($job->storage_noticed_at) ? $job->stage_since : $job->storage_noticed_at;
-        $days = max(0, (int) $from->diffInDays($now ?? Carbon::now()) - $this->freeDays());
+        // ⓘ বিনা খরচের দিনও জানানোর দিনেরটা (পরে কমালে পুরনো গ্রাহক আগে খরচ গুনতেন না)
+        $free = $job->storage_free_days === null ? $this->freeDays() : (int) $job->storage_free_days;
+        $days = max(0, (int) $from->diffInDays($now ?? Carbon::now()) - $free);
         $amount = bcmul($rate, (string) $days, 4);
         $cap = (string) $this->settings->get('service.storage_fee_cap', 0);
         if (is_numeric($cap) && bccomp($cap, '0', 4) > 0 && bccomp($amount, $cap, 4) > 0) {
@@ -67,12 +71,17 @@ final class StorageFee
         if (! $this->on() || $job->storage_noticed_at !== null) {
             return;
         }
-        $job->forceFill(['storage_noticed_at' => Carbon::now(), 'storage_rate' => $this->perDay()])->save();
+        $job->forceFill(['storage_noticed_at' => Carbon::now(), 'storage_rate' => $this->perDay(), 'storage_free_days' => $this->freeDays()])->save();
     }
 
     /** গ্রাহককে আগাম জানানোর লেখা (স্লিপ আর SMS-এ) — বন্ধ থাকলে null */
-    public function notice(?string $locale = null): ?string
+    public function notice(?string $locale = null, ?JobCard $job = null): ?string
     {
+        // ⓘ আগে জানানো কাজে সেদিনের দর আর দিন (স্লিপ আবার ছাপলেও একই কথা)
+        if ($job !== null && $job->storage_noticed_at !== null && $job->storage_rate !== null) {
+            return (string) __('service::message.storage_notice', ['free' => (string) ($job->storage_free_days ?? $this->freeDays()),
+                'rate' => Money::format((string) $job->storage_rate)], $locale);
+        }
         if (! $this->on()) {
             return null;
         }

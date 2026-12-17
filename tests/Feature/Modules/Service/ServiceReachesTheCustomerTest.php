@@ -111,6 +111,22 @@ final class ServiceReachesTheCustomerTest extends TestCase
         app(JobLogistics::class)->takeBack($second, true, 'পর্দা ভাঙা');
         $this->assertSame('0.0000', $this->net($deposits), '⛔ নষ্ট লোনারের জামানত দায়েই পড়ে রইল।');
         $this->assertSame(bcsub($incomeBefore, '500', 4), $this->net($income), '⛔ রাখা জামানত আয়ে যায়নি।');
+
+        // ⓘ Service Mgt — নষ্ট হলে আংশিক রাখা, বাকিটা ফেরত; লোনার বাইরে থাকতে কাজ বাতিল নয়
+        $loaner->fresh()->forceFill(['status' => Loaner::AVAILABLE])->save();
+        $third = $this->job(JobCard::RECEIVED);
+        app(JobLogistics::class)->lend($third, $loaner->fresh(), '600', (int) $cash->id);
+        try {
+            app(\App\Modules\Service\Services\JobWorkflow::class)->move($third->fresh(), JobCard::CANCELLED, 'customer left');
+            $this->fail('⛔ লোনার বাইরে থাকতে কাজ বাতিল হলো — জামানত খোলা থেকে যেত।');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('to', $e->errors());
+        }
+        $cashMid = $this->net((int) $cash->id);
+        app(JobLogistics::class)->takeBack($third, true, 'কোনা ফাটা', '200');
+        $this->assertSame('0.0000', $this->net($deposits));
+        $this->assertSame(bcsub($cashMid, '400', 4), $this->net((int) $cash->id), '⛔ বাকি ৪০০ ফেরত যায়নি।');
+        $this->assertSame(bcsub($incomeBefore, '700', 4), $this->net($income), '⛔ আংশিক রাখা ২০০ আয়ে যায়নি।');
     }
 
     private function net(int $accountId): string

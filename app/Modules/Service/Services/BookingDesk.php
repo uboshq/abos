@@ -58,6 +58,12 @@ class BookingDesk
             // ⭐ ফাঁক ৫৭ — দোকানে দাঁড়িয়ে QR থেকে: আজকের, বেলা নেই, বাড়িতে নয়
             $walkIn = (bool) ($data['walk_in'] ?? false);
             if ($walkIn) {
+                // ⓘ একই ফোনে আজকের খোলা walk-in থাকলে সেটাই (দোকানে বারবার খবর নয়; Service Mgt)
+                $same = Booking::query()->where('phone', $phone)->where('state', Booking::NEW)->where('walk_in', true)
+                    ->whereDate('preferred_on', Carbon::today())->first();
+                if ($same !== null) {
+                    return $same;
+                }
                 $data = [...$data, 'preferred_on' => Carbon::today()->toDateString(), 'preferred_slot' => null, 'home_visit' => false, 'address' => null];
             }
             $this->assertSlotFree((int) CompanyContext::branchId(), $data['preferred_on'] ?? null, $data['preferred_slot'] ?? null, null);
@@ -71,7 +77,10 @@ class BookingDesk
                 // ⭐ abos-64 (ফাঁক ৫৪) — গ্রাহক যে ভাষায় পাতা খুলে বুকিং করলেন, SMS সেই ভাষায়
                 'sms_locale' => in_array(app()->getLocale(), JobCard::SMS_LOCALES, true) ? app()->getLocale() : null,
             ]);
-            $this->text($booking, 'service::sms.booking_received', ['link' => $this->manageUrl($booking)]);
+            // ⓘ ফাঁক ৫৭ — দোকানে দাঁড়ানো গ্রাহককে SMS নয় (খোলা পাতা থেকে অন্যের নম্বরে SMS-এর খরচ আর স্প্যাম; লিংক পাতাতেই)
+            if (! $walkIn) {
+                $this->text($booking, 'service::sms.booking_received', ['link' => $this->manageUrl($booking)]);
+            }
             // ⭐ ফাঁক ৫৭ — গ্রাহক কাউন্টারের সামনেই আছেন: দোকানকে তখনই জানানো
             if ($walkIn) {
                 $this->tellShop($booking, 'service::notify.booking_walk_in');

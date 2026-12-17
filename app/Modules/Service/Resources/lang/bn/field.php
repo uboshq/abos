@@ -458,4 +458,6 @@ return [
     'deposit_taken_narration' => 'লোনারের জামানত — জব :no (:loaner)',
     'deposit_refund_narration' => 'লোনারের জামানত ফেরত — জব :no',
     'deposit_kept_narration' => 'নষ্ট লোনারের জামানত রাখা — জব :no: :note',
+    'deposit_kept' => 'জামানত থেকে রাখা',
+    'deposit_kept_amount_hint' => 'নষ্ট হলে কতটা রাখবেন; খালি = পুরোটা, বাকিটা ফেরত',
 ];

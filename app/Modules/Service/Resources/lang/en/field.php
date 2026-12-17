@@ -458,4 +458,6 @@ return [
     'deposit_taken_narration' => 'Loaner deposit — job :no (:loaner)',
     'deposit_refund_narration' => 'Loaner deposit refunded — job :no',
     'deposit_kept_narration' => 'Deposit kept for damaged loaner — job :no: :note',
+    'deposit_kept' => 'Kept from deposit',
+    'deposit_kept_amount_hint' => 'How much to keep if damaged; blank = all, the rest is refunded',
 ];

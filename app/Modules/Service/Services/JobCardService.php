@@ -90,7 +90,7 @@ final class JobCardService
                 'condition_note' => $data['condition_note'] ?? null,
                 'data_backup' => $data['data_backup'] ?? null, // ⭐ ফাঁক ৪৩
                 // ⭐ ফাঁক ৫৫ — রাখার খরচের কথা স্লিপের শর্তে আছে, তাই জমার দিনই "জানানো হলো"
-                ...(app(StorageFee::class)->on() ? ['storage_noticed_at' => Carbon::now(), 'storage_rate' => app(StorageFee::class)->perDay()] : []),
+                ...(app(StorageFee::class)->on() ? ['storage_noticed_at' => Carbon::now(), 'storage_rate' => app(StorageFee::class)->perDay(), 'storage_free_days' => app(StorageFee::class)->freeDays()] : []),
                 // ⭐ ফাঁক ৫৪ — বাছা ভাষা; না থাকলে বুকিং থেকে এলে বুকিংয়ের ভাষা (abos-64)
                 'sms_locale' => $data['sms_locale'] ?? (($data['source'] ?? null) === JobCard::FROM_BOOKING && ($data['source_ref'] ?? null) !== null
                     ? \App\Modules\Service\Models\Booking::query()->where('public_id', $data['source_ref'])->value('sms_locale') : null),

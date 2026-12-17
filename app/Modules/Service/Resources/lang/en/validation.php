@@ -72,4 +72,6 @@ return [
     'sms_unknown_placeholder' => 'Unknown: :list — use only the ones listed above.',
     'sms_too_long' => 'Too long for an SMS (480 letters at most).',
     'deposit_account_needed' => 'Choose where the deposit was received (cash, bank or mobile money).',
+    'close_with_loaner_out' => 'The loaner is still with the customer — take it back and settle the deposit first.',
+    'kept_over_deposit' => 'You cannot keep more than the deposit.',
 ];

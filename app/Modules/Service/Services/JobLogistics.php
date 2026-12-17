@@ -43,6 +43,12 @@ final class JobLogistics
             }
 
             $amount = bcadd($deposit ?? (string) $locked->deposit_amount, '0', 4);
+            // ⓘ খাত সক্রিয় টাকার খাত হতে হবে — পর্দা ছাড়া অন্য পথেও (Service Mgt)
+            if ($moneyAccountId !== null && ! \App\Modules\Accounts\Models\Account::query()->whereKey($moneyAccountId)
+                ->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)->where('is_group', false)->where('is_active', true)
+                ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $job->branch_id))->exists()) {
+                throw ValidationException::withMessages(['money_account_id' => __('service::validation.deposit_account_needed')]);
+            }
             if (bccomp($amount, '0', 4) > 0 && $moneyAccountId === null) {
                 throw ValidationException::withMessages(['money_account_id' => __('service::validation.deposit_account_needed')]);
             }
@@ -80,9 +86,10 @@ final class JobLogistics
         ], $vouchers->twoLineEntry(type: $type, fromAccountId: $fromAccountId, toAccountId: $toAccountId, amount: $amount)));
     }
 
-    public function takeBack(JobCard $job, bool $damaged, ?string $note): LoanerIssue
+    /** @param  string|null  $kept  ⭐ নষ্ট হলে জামানতের কতটা রাখা (null = পুরোটা); বাকিটা ফেরত */
+    public function takeBack(JobCard $job, bool $damaged, ?string $note, ?string $kept = null): LoanerIssue
     {
-        return DB::transaction(function () use ($job, $damaged, $note): LoanerIssue {
+        return DB::transaction(function () use ($job, $damaged, $note, $kept): LoanerIssue {
             $issue = LoanerIssue::query()->where('job_card_id', $job->id)->whereNull('returned_at')->lockForUpdate()->first();
             if ($issue === null) {
                 throw ValidationException::withMessages(['loaner' => __('service::validation.no_loaner_out')]);
@@ -97,13 +104,23 @@ final class JobLogistics
             // ⭐ ফাঁক ৪৯ — জামানতের নিষ্পত্তি: ভালো ফেরতে যে খাতে এসেছিল সেখান থেকে ফেরত; নষ্ট হলে রাখা (অন্যান্য আয়, কারণ লেখা বাধ্যতামূলক)
             if ($issue->deposit_voucher_id !== null && $issue->settle_voucher_id === null) {
                 $deposits = (int) StandardChart::accountFor(StandardChart::CUSTOMER_DEPOSITS)->id;
-                $amount = (string) $issue->deposit_amount;
-                $voucher = $damaged
-                    ? $this->voucher(Voucher::JOURNAL, $job, (int) StandardChart::accountFor(StandardChart::OTHER_INCOME)->id, $deposits, $amount,
-                        __('service::field.deposit_kept_narration', ['no' => $job->document_no, 'note' => (string) $note]))
-                    : $this->voucher(Voucher::PAYMENT, $job, (int) $issue->money_account_id, $deposits, $amount,
+                $amount = bcadd((string) $issue->deposit_amount, '0', 4);
+                // ⓘ নষ্ট হলে কতটা রাখা — না বললে পুরোটা; জামানতের বেশি নয়; বাকিটা ফেরত (RepairDesk-এর "deduct")
+                $keep = $damaged ? ($kept === null ? $amount : bcadd($kept, '0', 4)) : '0.0000';
+                if (bccomp($keep, $amount, 4) > 0) {
+                    throw ValidationException::withMessages(['kept_amount' => __('service::validation.kept_over_deposit')]);
+                }
+                $refund = bcsub($amount, $keep, 4);
+                $last = null;
+                if (bccomp($keep, '0', 4) > 0) {
+                    $last = $this->voucher(Voucher::JOURNAL, $job, (int) StandardChart::accountFor(StandardChart::OTHER_INCOME)->id, $deposits, $keep,
+                        __('service::field.deposit_kept_narration', ['no' => $job->document_no, 'note' => (string) $note]));
+                }
+                if (bccomp($refund, '0', 4) > 0) {
+                    $last = $this->voucher(Voucher::PAYMENT, $job, (int) $issue->money_account_id, $deposits, $refund,
                         __('service::field.deposit_refund_narration', ['no' => $job->document_no]));
-                $issue->forceFill(['settle_voucher_id' => $voucher->id])->save();
+                }
+                $issue->forceFill(['settle_voucher_id' => $last?->id])->save();
             }
 
             return $issue;

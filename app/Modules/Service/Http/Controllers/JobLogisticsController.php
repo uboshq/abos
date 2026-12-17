@@ -51,7 +51,8 @@ class JobLogisticsController extends Controller implements HasMiddleware
             'deposit_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             // ⭐ ফাঁক ৪৯ — জামানত কোন টাকার খাতে এল
             'money_account_id' => ['nullable', 'integer', Rule::exists('accounts', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())
-                ->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)->where('is_group', false)],
+                ->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)->where('is_group', false)->where('is_active', true)
+                ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $job->branch_id))],
         ]);
         $this->logistics->lend($job, Loaner::query()->findOrFail($data['loaner_id']),
             isset($data['deposit_amount']) ? (string) $data['deposit_amount'] : null, isset($data['money_account_id']) ? (int) $data['money_account_id'] : null);
@@ -61,8 +62,10 @@ class JobLogisticsController extends Controller implements HasMiddleware
 
     public function takeBack(Request $request, JobCard $job): RedirectResponse
     {
-        $data = $request->validate(['damaged' => ['nullable', 'boolean'], 'return_note' => ['nullable', 'string', 'max:300']]);
-        $this->logistics->takeBack($job, $request->boolean('damaged'), $data['return_note'] ?? null);
+        $data = $request->validate(['damaged' => ['nullable', 'boolean'], 'return_note' => ['nullable', 'required_if:damaged,1', 'string', 'max:300'],
+            'kept_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999']]);
+        $this->logistics->takeBack($job, $request->boolean('damaged'), $data['return_note'] ?? null,
+            isset($data['kept_amount']) && $data['kept_amount'] !== '' ? (string) $data['kept_amount'] : null);
 
         return $this->back($job, __('service::message.loaner_back'));
     }
