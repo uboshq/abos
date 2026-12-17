@@ -9,4 +9,6 @@ return [
     'sla_escalated' => 'Escalated: :no (:device) has been over time in ":stage" since :due',
     'csat_low' => 'Unhappy customer: :score stars on :no — :name, :phone. Please call them.',
     'parts_short' => 'Short in stock: :list for :no — please arrange to buy',
+    'job_assigned' => 'New job for you: :no (:device)',
+    'job_go_ahead' => 'Customer said yes — start the repair: :no (:device)',
 ];

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Services;
 
+use App\Core\Services\NotificationService;
 use App\Core\Services\PartyMessages;
 use App\Core\Services\SettingsService;
 use App\Core\Services\SmsOutboxService;
@@ -49,6 +50,7 @@ final class JobWorkflow
         private readonly SettingsService $settings,
         private readonly SmsOutboxService $sms,
         private readonly JobParts $parts,
+        private readonly NotificationService $notify,
     ) {}
 
     /** @return list<string> এই কার্ড এখন যেখানে যেতে পারে */
@@ -136,11 +138,15 @@ final class JobWorkflow
                 throw ValidationException::withMessages(['technician_id' => __('service::validation.job_closed')]);
             }
             $this->stopClock($locked);
+            $changed = (int) $locked->technician_id !== (int) $technician->id;
             $locked->technician_id = $technician->id;
             if ($locked->status === JobCard::RECEIVED) {
                 $this->record($locked, JobCard::DIAGNOSING, __('service::message.assigned', ['name' => $technician->name()]));
             }
             $locked->save();
+            if ($changed) {
+                $this->tellTechnician($locked, 'service::notify.job_assigned', 'normal');
+            }
 
             return $locked;
         });
@@ -261,6 +267,7 @@ final class JobWorkflow
                     $note .= ' — '.__('service::message.parts_short', ['list' => implode(', ', array_map(fn (array $p): string => $p['name'].' × '.$p['short'], $short))]);
                 }
                 $this->record($locked, $short === [] ? JobCard::IN_REPAIR : JobCard::AWAITING_PARTS, $note);
+                $this->tellTechnician($locked, 'service::notify.job_go_ahead', 'high');
             } else {
                 $locked->outcome = JobCard::DECLINED;
                 $this->record($locked, JobCard::READY, __('service::message.consent_no', ['via' => __('service::field.via_is.'.$via)]));
@@ -339,6 +346,21 @@ final class JobWorkflow
 
             return $locked;
         });
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ২৮ — টেকনিশিয়ানকে ঘণ্টি: কাজ হাতে এলে, আর গ্রাহক "হ্যাঁ" বললে (এখন মেরামত শুরু করা যায়)।
+     *   ⓘ নিজে নিজেকে দিলে ঘণ্টি নয়; ব্যবহারকারী-হীন টেকনিশিয়ানে নয়।
+     */
+    private function tellTechnician(JobCard $locked, string $key, string $priority): void
+    {
+        $user = $locked->technician?->user;
+        if ($user === null || ! $user->is_active || (int) $user->id === (int) Actor::userId()) {
+            return;
+        }
+        $url = \Illuminate\Support\Facades\Route::has('service.my.index') ? route('service.my.index') : route('service.job.show', ['job' => $locked->id]);
+        $this->notify->send($user, 'service.technician', __($key, ['no' => $locked->document_no, 'device' => $locked->deviceName()]),
+            $locked->problem, $url, priority: $priority, key: 'svc-tech:'.$locked->id.':'.md5($key.':'.$locked->technician_id), about: $locked);
     }
 
     /** ⭐ কাজের ঘড়ি — মজুরির ঘণ্টা (অংশ ৫)। ⓘ কেবল মেরামত চলার সময়; ধাপ বদলালে নিজে থামে */
