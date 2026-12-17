@@ -302,11 +302,11 @@
     একবার সারিতে, একবার দুই দাগের মাঝে; রোলে এক লাইনও দামি, আর একই কথা দুইবার পড়লে মনে হয় দুইটা আলাদা অঙ্ক।
     ⚠️ সারির ক্রম আর `data-previous-due` চিহ্ন [[invoice-sums]]-এর সেই একই।
 --}}
-@php
-    $shownBig = $st['total'] !== 'plain' || $st['hero'];
-    $sl = $st['lang'] === 'bn' ? 'bn' : 'en';
-    $sumRow = fn (string $key) => $v->t($key, $sl);
-@endphp
+{{-- ⛔ এক লাইনের php-নির্দেশ — উপরে ১৭৭ থেকে এক লাইনেরগুলো আছে; তার পরে খোলা-বন্ধ php-খণ্ড থাকলে Blade প্রথম এক-লাইনেরটা থেকে
+     সেই খণ্ডের শেষ পর্যন্ত সবটা এক টুকরো PHP ধরে, আর $sumRow তৈরিই হয় না (ম্যাক রান tg18a, ৫০০)। ⚠️ এই মন্তব্যেও নির্দেশের নাম লেখা চলে না --}}
+@php($shownBig = $st['total'] !== 'plain' || $st['hero'])
+@php($sl = $st['lang'] === 'bn' ? 'bn' : 'en')
+@php($sumRow = fn (string $key) => $v->t($key, $sl))
 <table class="sums">
     <tr><td>{{ $sumRow('grand_total') }}</td><td class="num">{{ $paper->money($s['grand_total']) }}</td></tr>
     <tr><td>{{ $sumRow('discount') }}</td><td class="num">{{ $paper->money($s['discount']) }}</td></tr>

@@ -45,7 +45,7 @@ final class TheCounterBuyBackAsksForTheSamplesProofTest extends TestCase
     use PutsMoneyInTheTill;
     use RefreshDatabase;
 
-    private const OLD1 = '350000111133334';
+    private const OLD1 = '350000111133332';
 
     private Product $phone;
 
@@ -129,7 +129,13 @@ final class TheCounterBuyBackAsksForTheSamplesProofTest extends TestCase
     public function test_bank_needs_its_own_account_and_a_transaction_number_and_pays_from_the_bank(): void
     {
         $bankParent = Account::query()->where('code', StandardChart::BANK)->value('id');
-        $bank = Account::query()->where('parent_id', $bankParent)->where('is_group', false)->orderBy('id')->firstOrFail();
+        // ⓘ নতুন বীজে ব্যাংকের নিচে কোনো খাতা নেই (ম্যাক রান tg18a) — না থাকলে একটা বানানো, অন্য পরীক্ষার একই ধাঁচে
+        $bank = Account::query()->where('parent_id', $bankParent)->where('is_group', false)->orderBy('id')->first();
+        if ($bank === null) {
+            $bank = Account::query()->where('is_group', false)->orderBy('id')->firstOrFail()->replicate(['public_id']);
+            $bank->forceFill(['code' => 'BB-BANK1', 'name_en' => 'Buy-back bank', 'name_bn' => 'Buy-back bank',
+                'parent_id' => $bankParent, 'money_kind' => Account::BANK])->save();
+        }
         $method = PaymentMethod::query()->create(['code' => 'BBBANK', 'name_en' => 'Bank out', 'kind' => 'bank', 'account_id' => $bank->id, 'is_active' => true]);
         $mfs = PaymentMethod::query()->create(['code' => 'BBMFS', 'name_en' => 'Wallet', 'kind' => 'mfs', 'account_id' => $bank->id, 'is_active' => true]);
 
