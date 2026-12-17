@@ -16,6 +16,12 @@
     <h2 class="mb-2 font-semibold">{{ __('service::field.advance') }}</h2>
     @if ($job->customer)
         <p class="text-sm">{{ $job->customer->name() }} · {{ __('service::field.advance_held') }}: <b class="tabular-nums">৳{{ \App\Core\Support\Money::format((string) ($advance ?? '0')) }}</b></p>
+        {{-- ⭐ ফাঁক ৮১ — চাওয়া অগ্রিম (সেটিংয়ের %) --}}
+        @php($deposit = \App\Modules\Service\Services\JobWorkflow::deposit($job))
+        @if (bccomp($deposit['need'], '0', 4) > 0)
+            <p class="text-sm" data-deposit-need>{{ __('service::field.deposit_need') }}: <b class="tabular-nums">৳{{ \App\Core\Support\Money::format($deposit['need']) }}</b>
+                @if (bccomp($deposit['short'], '0', 4) > 0) <x-ui.badge tone="warning">{{ __('service::field.deposit_short', ['amount' => \App\Core\Support\Money::format($deposit['short'])]) }}</x-ui.badge> @endif</p>
+        @endif
         @can('sales.collection.create')
             <x-ui.button class="mt-2" tone="secondary" :href="route('sales.collection.create', ['customer' => $job->customer_id])" target="_blank">{{ __('service::field.take_advance') }}</x-ui.button>
         @endcan

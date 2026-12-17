@@ -108,4 +108,6 @@ return [
     'bulk_done' => ':done done, :skipped skipped',
     'bulk_not_allowed' => 'not allowed for you',
     'note_saved' => 'Note saved',
+    'deposit_wait' => 'Waiting for the deposit — ৳:amount more',
+    'deposit_refund' => 'Customer advance ৳:amount held — refund it',
 ];

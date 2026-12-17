@@ -232,6 +232,8 @@ return [
         ['key' => 'service.contract_code', 'label' => 'service::settings.contract_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.trip_code', 'label' => 'service::settings.trip_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
         // ⭐ ফাঁক ৫৫ — নিতে না আসা যন্ত্র রাখার খরচ (দিনের দাম ০ = বন্ধ); [[StorageFee]]
+        // ⭐ ফাঁক ৮১ — "হ্যাঁ"-র সময় কোটেশনের কত % অগ্রিম (০ = চাওয়া হয় না); কম থাকলে কাজ আটকে থাকে, ঘড়ি থামে
+        ['key' => 'service.deposit_percent', 'label' => 'service::settings.deposit_percent', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.storage_fee_per_day', 'label' => 'service::settings.storage_fee_per_day', 'type' => 'number', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.storage_free_days', 'label' => 'service::settings.storage_free_days', 'type' => 'integer', 'default' => 30, 'group' => 'service'],
         ['key' => 'service.storage_fee_cap', 'label' => 'service::settings.storage_fee_cap', 'type' => 'number', 'default' => 0, 'group' => 'service'],

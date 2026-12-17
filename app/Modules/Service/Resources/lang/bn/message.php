@@ -108,4 +108,6 @@ return [
     'bulk_done' => ':doneটা হলো, :skippedটা বাদ',
     'bulk_not_allowed' => 'আপনার অনুমতি নেই',
     'note_saved' => 'নোট রাখা হলো',
+    'deposit_wait' => 'অগ্রিমের অপেক্ষা — আরও ৳:amount',
+    'deposit_refund' => 'গ্রাহকের জমা আগাম ৳:amount — ফেরত দিন',
 ];

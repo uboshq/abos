@@ -586,4 +586,6 @@ return [
     'job_note_save' => 'Save note',
     'commission' => 'Technician incentive, fixed',
     'commission_hint' => 'Fixed amount each time this job is done; empty = the incentive % of the labour (settings)',
+    'deposit_need' => 'Deposit asked',
+    'deposit_short' => '৳:amount still to come',
 ];
