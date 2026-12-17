@@ -92,6 +92,23 @@
         </section>
     @endif
 
+    {{-- ⭐ সাম্প্রতিক দেখা (এই ক্রেতার সেশন থেকে) --}}
+    @if ($viewed !== [])
+        <nav aria-labelledby="viewed-title" class="mt-4 text-sm">
+            <h2 id="viewed-title" class="mb-1 font-semibold">{{ __('commerce::checkout.viewed') }}</h2>
+            <p class="flex flex-wrap gap-x-4 gap-y-1">
+                @foreach ($viewed as $v)
+                    @php($vName = app()->getLocale() === 'bn' && filled($v['product']->name_bn) ? $v['product']->name_bn : $v['product']->name_en)
+                    @if (isset($togetherSlugs[$v['product']->id]))
+                        <a href="{{ route('commerce.storefront.product', [$shop->public_id, $togetherSlugs[$v['product']->id]]) }}" class="underline">{{ $vName }}</a>
+                    @else
+                        <a href="{{ route('commerce.storefront.show', $shop->public_id).'#p-'.$v['product']->id }}" class="underline">{{ $vName }}</a>
+                    @endif
+                @endforeach
+            </p>
+        </nav>
+    @endif
+
     @if ($buyer && $line['state']->value === 'sold_out')
         <form id="wish-page" method="POST" action="{{ route('commerce.account.wish', [$shop->public_id, $line['product']->id]) }}" class="hidden">@csrf</form>
     @endif

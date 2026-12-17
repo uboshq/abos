@@ -2,6 +2,16 @@
 @extends('commerce::storefront.layout')
 
 @section('page')
+    {{-- ⭐ সাম্প্রতিক দেখা (এই ক্রেতার সেশন থেকে; কেবল এখন তাকে থাকা) --}}
+    @php($recent = collect($viewedIds ?? [])->map(fn ($id) => collect($lines)->first(fn ($l) => (int) $l['product']->id === (int) $id))->filter()->take(4))
+    @if ($recent->isNotEmpty())
+        <nav aria-label="{{ __('commerce::checkout.viewed') }}" class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <span class="font-semibold">{{ __('commerce::checkout.viewed') }}:</span>
+            @foreach ($recent as $r)
+                <a href="{{ isset($pages[$r['product']->id]) ? route('commerce.storefront.product', [$shop->public_id, $pages[$r['product']->id]]) : '#p-'.$r['product']->id }}" class="underline">{{ app()->getLocale() === 'bn' && filled($r['product']->name_bn) ? $r['product']->name_bn : $r['product']->name_en }}</a>
+            @endforeach
+        </nav>
+    @endif
     {{-- ⭐ D6 কনসেন্ট — দোকান চাইলে: বিজ্ঞাপনের মাপে আগে জিজ্ঞেস (দুটো সমান বোতাম, "না"-ও সমান সহজ) --}}
     @if ($adsAsk ?? false)
         <form method="POST" action="{{ route('commerce.storefront.ads_consent', $shop->public_id) }}" aria-labelledby="ads-q"

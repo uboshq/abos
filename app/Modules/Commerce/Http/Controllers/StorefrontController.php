@@ -62,6 +62,11 @@ use Illuminate\View\View;
  */
 final class StorefrontController extends Controller
 {
+    /** ⭐ সাম্প্রতিক দেখা পণ্যের সেশন-চাবি (দোকানপ্রতি) আর কয়টা রাখা */
+    private const VIEWED = 'commerce.viewed.';
+
+    private const VIEWED_KEEP = 8;
+
     public function __construct(
         private readonly ShopShelf $shelf,
         private readonly OnlineOrders $orders,
@@ -101,6 +106,8 @@ final class StorefrontController extends Controller
             // ⓘ অফারের হ্যাঁ কেবল লগইন করা ক্রেতার নিজের নামে (ফোন মিলিয়ে অন্যের নামে "হ্যাঁ" নয় — abos-64)
             'offersAsk' => $buyer !== null && app(ConsentRecorder::class)->canRecord(),
             'lines' => $lines = $this->onSale($shop, $trade),
+            // ⭐ সাম্প্রতিক দেখা — ক্রেতার নিজের সেশনে কেবল (কোনো খাতায় নয়)
+            'viewedIds' => array_map('intval', (array) $request->session()->get(self::VIEWED.$shop->id, [])),
             // ⭐ D5ঝ — সুপারিশ (নিজের অর্ডার থেকে) আর ক্রেতার পছন্দের তালিকা
             'picks' => app(Recommendations::class)->pick($shop, $buyer, array_values(array_map(fn (array $l) => (int) $l['product']->id,
                 array_filter($lines, fn (array $l) => $l['state'] !== ShelfState::SOLD_OUT)))),
@@ -212,6 +219,11 @@ final class StorefrontController extends Controller
         $line = $shelf->get((int) $page->product_id);
         abort_if($line === null, 404);
 
+        // ⭐ সাম্প্রতিক দেখা — ক্রেতার নিজের সেশনে কেবল (খাতায় কিছু লেখা হয় না); এটা বাদে আগের চারটা, তারপর এটা সামনে
+        $seen = array_values(array_filter(array_map('intval', (array) $request->session()->get(self::VIEWED.$store->id, [])), fn (int $id) => $id !== (int) $page->product_id));
+        $request->session()->put(self::VIEWED.$store->id, array_slice([(int) $page->product_id, ...$seen], 0, self::VIEWED_KEEP));
+        $viewed = collect($seen)->map(fn (int $id) => $shelf->get($id))->filter()->take(4)->values()->all();
+
         // ⭐ একসাথে কেনা হয় — এই দোকানের অর্ডার থেকে, কেবল এখন কেনা যায় এমন, চারটা
         $together = collect(app(\App\Modules\Commerce\Services\BoughtTogether::class)->with($store, (int) $page->product_id))
             ->map(fn (int $id) => $shelf->get($id))->filter(fn (?array $l) => $l !== null && $l['state']->value !== 'sold_out')->take(4)->values()->all();
@@ -226,7 +238,8 @@ final class StorefrontController extends Controller
             'waiting' => app(Questions::class)->waiting($store, $buyer, (int) $page->product_id),
             'buyer' => $buyer,
             'together' => $together,
-            'togetherSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, $together))
+            'viewed' => $viewed,
+            'togetherSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, [...$together, ...$viewed]))
                 ->pluck('slug', 'product_id')->all(),
         ]);
     }
