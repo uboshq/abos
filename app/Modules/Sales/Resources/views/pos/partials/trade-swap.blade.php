@@ -65,16 +65,16 @@
                 @elseif ($ck === 'box')
                     <div class="pos-ck">{{ __('sales::counter.swap_ck_box') }}
                         <span class="pos-ans">
-                            <button type="button" class="is-y" @click="setCheck('box', 'full')" :aria-pressed="checkPressed('box', 'full')">{{ __('sales::counter.swap_box_full') }}</button>
-                            <button type="button" class="is-n" @click="setCheck('box', 'box')" :aria-pressed="checkPressed('box', 'box')">{{ __('sales::counter.swap_box_box') }}</button>
-                            <button type="button" class="is-n" @click="setCheck('box', 'none')" :aria-pressed="checkPressed('box', 'none')">{{ __('sales::counter.swap_box_none') }}</button>
+                            <button type="button" class="is-y" @click="swapCheck('box', 'full')" :aria-pressed="swapCheckPressed('box', 'full')">{{ __('sales::counter.swap_box_full') }}</button>
+                            <button type="button" class="is-n" @click="swapCheck('box', 'box')" :aria-pressed="swapCheckPressed('box', 'box')">{{ __('sales::counter.swap_box_box') }}</button>
+                            <button type="button" class="is-n" @click="swapCheck('box', 'none')" :aria-pressed="swapCheckPressed('box', 'none')">{{ __('sales::counter.swap_box_none') }}</button>
                         </span>
                     </div>
                 @else
                     <div class="pos-ck">{{ __('sales::counter.swap_ck_'.$ck) }}
                         <span class="pos-ans">
-                            <button type="button" class="is-y" @click="setCheck('{{ $ck }}', 'ok')" :aria-pressed="checkPressed('{{ $ck }}', 'ok')">{{ __('sales::counter.swap_ans_ok') }}</button>
-                            <button type="button" class="is-n" @click="setCheck('{{ $ck }}', 'issue')" :aria-pressed="checkPressed('{{ $ck }}', 'issue')">{{ __('sales::counter.swap_ans_issue') }}</button>
+                            <button type="button" class="is-y" @click="swapCheck('{{ $ck }}', 'ok')" :aria-pressed="swapCheckPressed('{{ $ck }}', 'ok')">{{ __('sales::counter.swap_ans_ok') }}</button>
+                            <button type="button" class="is-n" @click="swapCheck('{{ $ck }}', 'issue')" :aria-pressed="swapCheckPressed('{{ $ck }}', 'issue')">{{ __('sales::counter.swap_ans_issue') }}</button>
                         </span>
                     </div>
                 @endif

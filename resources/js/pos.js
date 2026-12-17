@@ -1980,11 +1980,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.trade[k] ? 'true' : 'false';
         },
 
-        setCheck(k, v) {
+        swapCheck(k, v) {
             this.tradeChecks[k] = this.tradeChecks[k] === v ? '' : v;
         },
 
-        checkPressed(k, v) {
+        swapCheckPressed(k, v) {
             return this.tradeChecks[k] === v ? 'true' : 'false';
         },
 
