@@ -102,6 +102,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/bill', [JobBillingController::class, 'bill'])->whereNumber('job')->name('bill');
         Route::post('/{job}/deliver', [JobBillingController::class, 'deliver'])->whereNumber('job')->name('deliver');
         Route::post('/{job}/parts', [JobBillingController::class, 'parts'])->whereNumber('job')->name('parts');
+        Route::post('/{job}/exchange', [JobBillingController::class, 'exchange'])->whereNumber('job')->name('exchange'); // ⭐ ফাঁক ১১৪
         // ⭐ S6 — লোনার আর আনা-নেওয়া
         Route::post('/{job}/loaner', [JobLogisticsController::class, 'lend'])->whereNumber('job')->name('loaner.lend');
         Route::post('/{job}/loaner/back', [JobLogisticsController::class, 'takeBack'])->whereNumber('job')->name('loaner.back');

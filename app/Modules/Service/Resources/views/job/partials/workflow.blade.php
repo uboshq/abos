@@ -314,10 +314,10 @@
                             @foreach ($job->diagChecklist() as $i => $item)
                                 <label class="flex items-center justify-between gap-2 text-sm">
                                     <span>{{ $item }}</span>
-                                    <select name="diag[{{ $i }}]" @required((bool) app(\App\Core\Services\SettingsService::class)->get('service.diag.required', false)) class="{{ $input }} w-36">
+                                    <select name="diag[{{ md5($item) }}]" @required((bool) app(\App\Core\Services\SettingsService::class)->get('service.diag.required', false)) class="{{ $input }} w-36">
                                         <option value="">—</option>
                                         @foreach (\App\Modules\Service\Models\JobCard::CHECK_RESULTS as $res)
-                                            <option value="{{ $res }}" @selected(old('diag.'.$i, ($job->diag_checks ?? [])[$item] ?? '') === $res)>{{ __('service::field.result_is.'.$res) }}</option>
+                                            <option value="{{ $res }}" @selected(old('diag.'.md5($item), ($job->diag_checks ?? [])[$item] ?? '') === $res)>{{ __('service::field.result_is.'.$res) }}</option>
                                         @endforeach
                                     </select>
                                 </label>

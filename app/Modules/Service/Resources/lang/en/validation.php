@@ -138,4 +138,7 @@ return [
     'device_blocked' => 'This device is on the blocked list (:reason). It cannot be taken in; a manager can check the list.',
     'blocked_code_short' => 'Give at least 5 letters or digits.',
     'blocked_code_exists' => 'This number is already on the list.',
+    'exchange_not_here' => 'An exchange unit is only for an open warranty job, once, and only a stock item.',
+    'exchange_serial_needed' => 'This item is tracked by serial: give the serial of the unit handed over.',
+    'exchange_product_unknown' => 'No item with this code.',
 ];

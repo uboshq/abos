@@ -125,4 +125,5 @@ return [
     'recall_twice' => 'The same recall went out in the last 10 minutes; it is not sent twice.',
     'blocked_added' => ':code added to the blocked list.',
     'blocked_removed' => ':code removed from the blocked list.',
+    'exchanged' => 'Exchange unit given from stock.',
 ];

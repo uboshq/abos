@@ -46,9 +46,9 @@ final class TheDiagnosisTicksItsChecklistTest extends TestCase
         $this->assertSame(['Battery', 'Charging port'], $phone->diagChecklist());
         $this->get(route('service.job.show', ['job' => $phone->id]))->assertOk()->assertSee('data-diag-checklist', false);
 
-        $this->post(route('service.job.quote', ['job' => $phone->id]), $quote + ['diag' => ['fault']])->assertSessionHasErrors('diag');
-        $this->post(route('service.job.quote', ['job' => $phone->id]), $quote + ['diag' => ['fault', 'broken']])->assertSessionHasErrors('diag.1');
-        $this->post(route('service.job.quote', ['job' => $phone->id]), $quote + ['diag' => ['fault', 'ok']])->assertSessionHasNoErrors();
+        $this->post(route('service.job.quote', ['job' => $phone->id]), $quote + ['diag' => [md5('Battery') => 'fault']])->assertSessionHasErrors('diag');
+        $this->post(route('service.job.quote', ['job' => $phone->id]), $quote + ['diag' => [md5('Battery') => 'fault', md5('Charging port') => 'broken']])->assertSessionHasErrors('diag.'.md5('Charging port'));
+        $this->post(route('service.job.quote', ['job' => $phone->id]), $quote + ['diag' => [md5('Charging port') => 'ok', md5('Battery') => 'fault', md5('Old check') => 'ok']])->assertSessionHasNoErrors(); // ⓘ ক্রম নয়, লেখা ধরে; অচেনা বাদ
         $this->assertSame(['Battery' => 'fault', 'Charging port' => 'ok'], $phone->fresh()->diag_checks);
 
         $phone->fresh()->forceFill(['status' => JobCard::DELIVERED, 'delivered_at' => now()])->save();

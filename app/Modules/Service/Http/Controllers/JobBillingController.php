@@ -46,6 +46,23 @@ class JobBillingController extends Controller implements HasMiddleware
         return redirect()->route('service.job.show', ['job' => $job->id])->with('saved', __('service::message.parts_issued'));
     }
 
+    /** ⭐ ফাঁক ১১৪ — বদলি যন্ত্র মজুদ থেকে গ্রাহককে (পণ্যের কোড দিয়ে) */
+    public function exchange(Request $request, JobCard $job, JobBilling $billing): RedirectResponse
+    {
+        $data = $request->validate([
+            'exchange_product' => ['required', 'string', 'max:60'],
+            'exchange_serial' => ['nullable', 'string', 'max:60'],
+            'warehouse_id' => ['required', 'integer', Rule::in(Warehouse::query()->pluck('id')->all())],
+        ]);
+        $productId = \App\Modules\Inventory\Models\Product::query()->where('code', trim($data['exchange_product']))->value('id');
+        if ($productId === null) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['exchange_product' => __('service::validation.exchange_product_unknown')]);
+        }
+        $billing->exchange($job, (int) $productId, (int) $data['warehouse_id'], $data['exchange_serial'] ?? null);
+
+        return redirect()->route('service.job.show', ['job' => $job->id])->with('saved', __('service::message.exchanged'));
+    }
+
     public function deliver(Request $request, JobCard $job, JobBilling $billing): RedirectResponse
     {
         $data = $request->validate([

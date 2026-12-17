@@ -736,4 +736,11 @@ return [
     'blocked_add' => 'তালিকায় যোগ',
     'blocked_why_remove' => 'কেন সরানো',
     'blocked_remove' => 'সরাও',
+    'exchange_product' => 'বদলি যন্ত্র (পণ্যের কোড)',
+    'exchange_serial' => 'যন্ত্রের সিরিয়াল / IMEI',
+    'exchange_give' => 'বদলি যন্ত্র দাও',
+    'exchange_hint' => 'কেবল ওয়ারেন্টির কাজে: মজুদের একটা ভালো যন্ত্র এখনই গ্রাহকের কাছে, ওয়ারেন্টির খরচে; নষ্টটা এই কাজেই থাকে — মেরামত বা ব্র্যান্ডের দাবি।',
+    'exchange_given' => 'বদলি যন্ত্র দেওয়া হয়েছে',
+    'exchange_narration' => 'কাজ :no-এর বদলি যন্ত্র (:device)',
+    'exchange_title' => 'বদলি যন্ত্র',
 ];

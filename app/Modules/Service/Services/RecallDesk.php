@@ -56,6 +56,21 @@ final class RecallDesk
     /** @param  array{brand: string, model?: ?string, serial_from?: ?string, serial_to?: ?string, message: string}  $f */
     public function send(array $f): Recall
     {
+        // ⛔ abos-64 — যাচাই আর লেখা এক তালায়: প্রায় একসাথের দুই চাপে দুটোই "আগে কিছু নেই" দেখে পাঠাত
+        $lock = \Illuminate\Support\Facades\Cache::lock('svc-recall:'.CompanyContext::id(), 120);
+        if (! $lock->get()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['message' => __('service::message.recall_twice')]);
+        }
+        try {
+            return $this->sendLocked($f);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** @param  array{brand: string, model?: ?string, serial_from?: ?string, serial_to?: ?string, message: string}  $f */
+    private function sendLocked(array $f): Recall
+    {
         // ⛔ abos-64 — দুবার চাপলে (বা দুই ট্যাবে) একই রিকল দুবার নয়: একই ব্র্যান্ড-মডেল-বার্তা ১০ মিনিটে একবার
         $again = Recall::query()->where('brand', trim($f['brand']))->where('model', ($f['model'] ?? null) ?: null)
             ->where('message', $f['message'])->where('created_at', '>=', now()->subMinutes(10))->exists();

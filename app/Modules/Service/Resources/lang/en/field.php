@@ -736,4 +736,11 @@ return [
     'blocked_add' => 'Add to list',
     'blocked_why_remove' => 'Why remove',
     'blocked_remove' => 'Remove',
+    'exchange_product' => 'Exchange unit (product code)',
+    'exchange_serial' => 'Serial / IMEI of the unit',
+    'exchange_give' => 'Give exchange unit',
+    'exchange_hint' => 'Warranty job only: a good unit from stock goes home now, at warranty cost; the faulty one stays on this job for repair or the brand claim.',
+    'exchange_given' => 'Exchange unit given',
+    'exchange_narration' => 'Exchange unit for job :no (:device)',
+    'exchange_title' => 'Exchange unit',
 ];
