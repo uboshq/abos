@@ -63,6 +63,8 @@
     <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <x-ui.badge tone="info">{{ __('service::field.state_is.'.$job->status) }}</x-ui.badge>
         @if ($job->express) <x-ui.badge tone="danger">{{ __('service::field.express') }}</x-ui.badge> @endif
+        {{-- ⭐ ফাঁক ১৬৯ — এই গ্রাহকের সব কাজ --}}
+        <a data-customer-jobs-link class="text-(--color-link) hover:underline" href="{{ route('service.customer.jobs', ['phone' => $job->customer_phone]) }}">{{ __('service::field.cust_title') }}</a>
         {{-- ⭐ ফাঁক ১২৪ — গ্রাহকের সতর্কতা --}}
         @foreach (\App\Modules\Service\Models\CustomerFlag::forPhone($job->customer_phone) as $flag)
             <span data-customer-flag="{{ $flag->kind }}" title="{{ $flag->note }}"><x-ui.badge :tone="$flag->tone()">{{ __('service::field.flag_is.'.$flag->kind) }}</x-ui.badge></span>

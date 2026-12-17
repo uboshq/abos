@@ -228,6 +228,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::get('/declined', [\App\Modules\Service\Http\Controllers\DeclinedWorkController::class, 'index'])->name('declined.index'); // ⭐ ফাঁক ১২১
     Route::post('/declined/{job}/estimate', [\App\Modules\Service\Http\Controllers\DeclinedWorkController::class, 'estimate'])->whereNumber('job')->name('declined.estimate');
     // ⭐ ফাঁক ১৪১ — কোন যন্ত্রাংশ কোন মডেলে লাগে
+    Route::get('/customer-jobs', [\App\Modules\Service\Http\Controllers\CustomerJobsController::class, 'index'])->name('customer.jobs'); // ⭐ ফাঁক ১৬৯
     Route::get('/part-fits', [\App\Modules\Service\Http\Controllers\PartFitController::class, 'index'])->name('fit.index');
     Route::post('/part-fits', [\App\Modules\Service\Http\Controllers\PartFitController::class, 'store'])->name('fit.store');
     Route::delete('/part-fits/{fit}', [\App\Modules\Service\Http\Controllers\PartFitController::class, 'destroy'])->whereNumber('fit')->name('fit.destroy');
