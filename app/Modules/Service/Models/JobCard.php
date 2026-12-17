@@ -276,7 +276,7 @@ class JobCard extends Model implements Drillable
         // ⭐ S4 — বিল আর হাতে দেওয়া
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
         // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
-        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer', 'storage_noticed_at', 'storage_rate', 'followup_sent_at', 'comeback_reason', 'fault_code', 'parts_issue_cost', 'diag_checks', 'activation_lock', 'exchange_product_id', 'exchange_serial', 'exchange_at', 'exchange_by', 'wipe_method', 'wipe_at', 'wipe_by', 'wipe_note', 'risk_kinds', 'storage_free_days', 'csat_followed_at', 'csat_followed_by', 'csat_follow_note', 'handover_signature', 'handover_signer', 'parts_released_at', 'merged_into_id', 'seal_no', 'seal_broken', 'battery_in', 'cycles_in', 'battery_out', 'cycles_out', 'commission_payout_id', 'heard_from', 'goodwill_at', 'pickup_slot_at', 'ber_reason', 'ber_value', 'ber_note', 'labels',
+        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer', 'storage_noticed_at', 'storage_rate', 'followup_sent_at', 'comeback_reason', 'fault_code', 'parts_issue_cost', 'diag_checks', 'activation_lock', 'exchange_product_id', 'exchange_serial', 'exchange_at', 'exchange_by', 'wipe_method', 'wipe_at', 'wipe_by', 'wipe_note', 'risk_kinds', 'storage_free_days', 'csat_followed_at', 'csat_followed_by', 'csat_follow_note', 'handover_signature', 'handover_signer', 'handover_checks', 'parts_released_at', 'merged_into_id', 'seal_no', 'seal_broken', 'battery_in', 'cycles_in', 'battery_out', 'cycles_out', 'commission_payout_id', 'heard_from', 'goodwill_at', 'pickup_slot_at', 'ber_reason', 'ber_value', 'ber_note', 'labels',
         // ⭐ S6 — চুক্তিতে ঢাকা যন্ত্র
         'contract_id',
     ];
@@ -350,6 +350,7 @@ class JobCard extends Model implements Drillable
             'consent_reminded_at' => 'datetime',
             'quote_sent_at' => 'datetime',
             'accessories_returned' => 'array',
+            'handover_checks' => 'array', // ⭐ ফাঁক ১৭০
             'parts_issued_at' => 'datetime',
             'claim_amount' => 'decimal:4',
             'quote_version' => 'integer',

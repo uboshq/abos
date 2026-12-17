@@ -71,6 +71,7 @@
     @if ($job->status === JobCard::DELIVERED)
         <p class="mt-1 text-sm text-(--color-ink-muted)">{{ __('service::field.delivered_on') }} {{ $job->delivered_at?->format('d/m/Y H:i') }}
             @if ($job->collected_by) · {{ __('service::field.collected_by') }}: {{ $job->collected_by }} @endif
+            @if (! empty($job->handover_checks)) · <span data-handover-checked="{{ count($job->handover_checks) }}">{{ __('service::field.handover_checked', ['n' => count($job->handover_checks)]) }}</span> @endif
             @if ($job->repair_warranty_to) · {{ __('service::field.repair_warranty_to') }} {{ $job->repair_warranty_to->format('d/m/Y') }}
                 · <a class="text-(--color-link) hover:underline" href="{{ route('service.job.warranty.print', ['job' => $job->id]) }}" data-warranty-print>{{ __('service::field.warranty_card') }}</a>
             @endif</p>
@@ -125,6 +126,20 @@
                             @endforeach
                         </div>
                         <p class="text-xs text-(--color-ink-muted)">{{ __('service::field.accessories_returned_hint') }}</p>
+                    </fieldset>
+                @endif
+                {{-- ⭐ ফাঁক ১৭০ — হাতে দেওয়ার আগে বাধ্যতামূলক যাচাই --}}
+                @php($handoverList = \App\Modules\Service\Services\JobBilling::handoverChecklist())
+                @if ($handoverList !== [])
+                    <fieldset class="sm:col-span-3" data-handover-checks>
+                        <legend class="text-sm font-medium">{{ __('service::field.handover_checks') }} <span class="text-(--color-danger)">*</span></legend>
+                        <input type="hidden" name="handover_checks_hash" value="{{ \App\Modules\Service\Services\FieldService::checklistHash($handoverList) }}">
+                        <div class="mt-1 grid gap-1">
+                            @foreach ($handoverList as $i => $item)
+                                <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="handover_checks[]" value="{{ $i }}" required class="size-4"> {{ $item }}</label>
+                            @endforeach
+                        </div>
+                        @error('handover_checks')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                     </fieldset>
                 @endif
                 {{-- ⭐ ফাঁক ১৯ — নেওয়ার কোড (গ্রাহকের ফোনে গেছে) --}}

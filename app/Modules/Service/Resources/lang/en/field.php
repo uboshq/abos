@@ -1012,4 +1012,6 @@ return [
     'insurance_save' => 'Save claim',
     'insurance_book_only' => 'A record only — the bill and the books are not touched here.',
     'insurance_state_is' => ['filed' => 'Filed', 'approved' => 'Approved', 'rejected' => 'Rejected', 'paid' => 'Paid'],
+    'handover_checks' => 'Checked before handing over',
+    'handover_checked' => ':n checks ticked at handover',
 ];

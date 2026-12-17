@@ -69,6 +69,26 @@ final class TheChargerGoesBackWithThePhoneTest extends TestCase
         $this->assertSame(JobCard::DELIVERED, $job->fresh()->status);
     }
 
+    /** ⭐ ফাঁক ১৭০ — হাতে দেওয়ার আগের যাচাই: সবগুলো টিক লাগে; তালিকা বদলালে আবার; টিক দেওয়া তালিকা কাজে লেখা থাকে */
+    public function test_every_handover_check_is_ticked_before_the_device_goes(): void
+    {
+        app(SettingsService::class)->set('service.handover.checks', "Powered on in front of the customer\nCustomer data checked\n");
+        $list = ['Powered on in front of the customer', 'Customer data checked'];
+        $hash = \App\Modules\Service\Services\FieldService::checklistHash($list);
+        $job = $this->readyJob([]);
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-handover-checks', false)->assertSee($hash, false);
+
+        $this->post(route('service.job.deliver', ['job' => $job->id]), ['handover_checks_hash' => $hash])->assertSessionHasErrors('handover_checks');
+        $this->post(route('service.job.deliver', ['job' => $job->id]), ['handover_checks' => [0], 'handover_checks_hash' => $hash])->assertSessionHasErrors('handover_checks');
+        $this->post(route('service.job.deliver', ['job' => $job->id]), ['handover_checks' => [0, 1], 'handover_checks_hash' => str_repeat('a', 64)])->assertSessionHasErrors('handover_checks');
+        $this->assertSame(JobCard::READY, $job->fresh()->status);
+
+        $this->post(route('service.job.deliver', ['job' => $job->id]), ['handover_checks' => [0, 1], 'handover_checks_hash' => $hash])->assertSessionHasNoErrors();
+        $this->assertSame(JobCard::DELIVERED, $job->fresh()->status);
+        $this->assertSame($list, $job->fresh()->handover_checks);
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-handover-checked="2"', false);
+    }
+
     /** ⭐ ফাঁক ১০১ — সেটিং চালু হলে সই ছাড়া হাতে নয়; সই দিলে কাজে থাকে, নাম = যিনি নিলেন, পাতায় দেখায় */
     public function test_the_hand_over_signature_is_asked_and_kept(): void
     {

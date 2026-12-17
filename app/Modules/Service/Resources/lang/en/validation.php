@@ -204,4 +204,6 @@ return [
     'insurance_needs_approved' => 'An approved or paid claim needs the approved amount.',
     'insurance_over_claim' => 'The approved amount cannot be more than the claim.',
     'insurance_excess_over' => 'The customer\'s share cannot be more than the approved amount.',
+    'handover_check_missing' => 'Not checked yet: :item',
+    'handover_checks_changed' => 'The handover checklist changed — open the job again and tick it.',
 ];

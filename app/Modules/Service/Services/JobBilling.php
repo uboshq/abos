@@ -247,9 +247,9 @@ final class JobBilling
      *
      * @param  list<string>|null  $returned  ⭐ ফাঁক ৩১ — জমার কোন জিনিস ফেরত দেওয়া হলো (টিক); null = পর্দা জিজ্ঞেস করেনি (ব্যাচ/পুরনো পথ)
      */
-    public function deliver(JobCard $job, ?string $collectedBy, ?string $note, ?string $pickupCode = null, bool $override = false, ?array $returned = null, ?FieldVisit $atVisit = null, ?string $signature = null): JobCard
+    public function deliver(JobCard $job, ?string $collectedBy, ?string $note, ?string $pickupCode = null, bool $override = false, ?array $returned = null, ?FieldVisit $atVisit = null, ?string $signature = null, ?array $handoverChecks = null, ?string $checksHash = null): JobCard
     {
-        return DB::transaction(function () use ($job, $collectedBy, $note, $pickupCode, $override, $returned, $atVisit, $signature): JobCard {
+        return DB::transaction(function () use ($job, $collectedBy, $note, $pickupCode, $override, $returned, $atVisit, $signature, $handoverChecks, $checksHash): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
 
@@ -321,8 +321,26 @@ final class JobBilling
                 throw ValidationException::withMessages(['handover_signature' => __('service::validation.handover_signature_needed')]);
             }
 
+            // ⭐ ফাঁক ১৭০ — হাতে দেওয়ার আগের যাচাই: কাউন্টারের পর্দা (তালিকা পাঠায়) সবগুলো টিক চায়; তালিকা পর্দা খোলার
+            //   পরে বদলালে আবার দেখতে হয় (হ্যাশ)। ⓘ বাসার ভিজিটের নিজের চেকলিস্ট আছে; দলের হস্তান্তর (ব্যাচ) তালিকা পাঠায় না
+            $handoverList = self::handoverChecklist();
+            $ticked = null;
+            if ($atVisit === null && $handoverChecks !== null && $handoverList !== []) {
+                if ($checksHash !== FieldService::checklistHash($handoverList)) {
+                    throw ValidationException::withMessages(['handover_checks' => __('service::validation.handover_checks_changed')]);
+                }
+                $given = array_map('intval', $handoverChecks);
+                foreach ($handoverList as $i => $item) {
+                    if (! in_array($i, $given, true)) {
+                        throw ValidationException::withMessages(['handover_checks' => __('service::validation.handover_check_missing', ['item' => $item])]);
+                    }
+                }
+                $ticked = $handoverList;
+            }
+
             $now = Carbon::now();
             $locked->forceFill([
+                'handover_checks' => $ticked,
                 'handover_signature' => $atVisit === null ? $signature : null,
                 'handover_signer' => $atVisit === null && $signature !== null && $collectedBy !== null ? mb_substr(trim($collectedBy), 0, 120) : null,
                 'accessories_returned' => $back,
@@ -651,6 +669,19 @@ final class JobBilling
                 $line->forceFill(['part_serial' => $serial === '' ? null : mb_substr($serial, 0, 60), 'part_warranty_to' => $until === '' ? null : $until])->save();
             }
         });
+    }
+
+    /**
+     * ⭐ ফাঁক ১৭০ — হাতে দেওয়ার আগের যাচাইয়ের তালিকা (সেটিং `service.handover.checks`, প্রতি লাইনে একটা; খালি = নেই)।
+     *
+     * @return list<string>
+     */
+    public static function handoverChecklist(): array
+    {
+        $raw = (string) app(SettingsService::class)->get('service.handover.checks', '');
+        $items = array_values(array_filter(array_map(fn (string $s): string => mb_substr(trim($s), 0, 100), preg_split('/\R+/', $raw) ?: []), fn (string $s): bool => $s !== ''));
+
+        return array_slice($items, 0, 20);
     }
 
     public function recordOldParts(JobCard $job, array $choices): void

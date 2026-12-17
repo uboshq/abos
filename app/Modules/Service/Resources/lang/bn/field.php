@@ -1012,4 +1012,6 @@ return [
     'insurance_save' => 'দাবি রাখুন',
     'insurance_book_only' => 'শুধু খাতা — বিল বা হিসাবে এখানে হাত দেওয়া হয় না।',
     'insurance_state_is' => ['filed' => 'জমা', 'approved' => 'অনুমোদিত', 'rejected' => 'নাকচ', 'paid' => 'টাকা এসেছে'],
+    'handover_checks' => 'হাতে দেওয়ার আগে দেখা হয়েছে',
+    'handover_checked' => 'হাতে দেওয়ার সময় :nটা যাচাই টিক',
 ];

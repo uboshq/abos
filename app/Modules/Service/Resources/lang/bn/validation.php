@@ -204,4 +204,6 @@ return [
     'insurance_needs_approved' => 'অনুমোদিত বা টাকা-এল দাবিতে অনুমোদিত অঙ্ক লাগে।',
     'insurance_over_claim' => 'অনুমোদিত অঙ্ক চাওয়ার বেশি হয় না।',
     'insurance_excess_over' => 'গ্রাহকের ভাগ অনুমোদিত অঙ্কের বেশি হয় না।',
+    'handover_check_missing' => 'এখনো দেখা হয়নি: :item',
+    'handover_checks_changed' => 'হাতে দেওয়ার তালিকা বদলেছে — কাজটা আবার খুলে টিক দিন।',
 ];
