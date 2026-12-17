@@ -84,7 +84,7 @@ final class QuickCommerce
     public function hubIds(?int $hubId = null): array
     {
         return Hub::query()
-            ->whereIn('storefront_id', Storefront::query()->when(CompanyContext::branchId(), fn ($q, $b) => $q->where('branch_id', $b))->select('id'))
+            ->whereIn('storefront_id', Storefront::query()->inViewedBranch()->select('id'))
             ->when($hubId, fn ($q, $id) => $q->whereKey($id))
             ->pluck('id')->map(fn ($id) => (int) $id)->all();
     }

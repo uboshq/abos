@@ -7,12 +7,14 @@ namespace App\Modules\Commerce\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Support\ViewedBranch;
 use App\Models\Branch;
 use App\Modules\Commerce\Support\Fulfilment;
 use App\Modules\Commerce\Support\OnlineOrderStatus;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Sales\Models\SalesOrder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -55,6 +57,27 @@ class OnlineOrder extends Model
 
     /** ⛔ লিংকের গোপন অংশ কোনো JSON-এ (API, webhook) যায় না */
     protected $hidden = ['pay_token'];
+
+    /** ⛔ লিংকের গোপন অংশ অডিটের ঘর-ধরা ইতিহাসেও নয় — AuditEngine $hidden দেখে না */
+    public function auditIgnores(): array
+    {
+        return ['pay_token'];
+    }
+
+    /**
+     * ⭐ হেডারের শাখা: দোকানের শাখার অর্ডার, আর এই শাখা থেকে নিতে আসা (pickup) অর্ডার — অন্য শাখার দোকানের হলেও।
+     * ⓘ মুছে ফেলা দোকানের অর্ডারও থাকে (withTrashed)।
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeInViewedBranch(Builder $query): Builder
+    {
+        return $query->where(fn ($w) => $w
+            ->whereHas('storefront', fn ($s) => $s->withTrashed()->inViewedBranch())
+            ->orWhere(fn ($p) => $p->whereNotNull('commerce_orders.pickup_branch_id')
+                ->where(fn ($x) => ViewedBranch::narrow($x, 'commerce_orders.pickup_branch_id'))));
+    }
 
     protected function casts(): array
     {

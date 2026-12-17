@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ListedInViewedBranch;
 use App\Modules\Commerce\Support\StorefrontStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -47,6 +48,8 @@ class Storefront extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    // ⭐ হেডারের শাখা — দোকানের তালিকা আর দোকান ধরে চলা সব তালিকা (storefronts.branch_id)
+    use ListedInViewedBranch;
     use SoftDeletes;
 
     protected $table = 'commerce_storefronts';
@@ -60,6 +63,12 @@ class Storefront extends Model
 
     // ⭐ D6খ — ফিডের চাবিও গোপন
     protected $hidden = ['preview_password_hash', 'feed_token'];
+
+    /** ⛔ গোপন ঘর অডিটের ঘর-ধরা ইতিহাসেও নয় — AuditEngine $hidden দেখে না */
+    public function auditIgnores(): array
+    {
+        return ['preview_password_hash', 'feed_token'];
+    }
 
     protected function casts(): array
     {

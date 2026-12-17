@@ -92,7 +92,7 @@ final class QuickController extends Controller implements HasMiddleware
 
     public function setup(Request $request): View
     {
-        $shops = Storefront::query()->when(CompanyContext::branchId(), fn ($q, $b) => $q->where('branch_id', $b))->orderBy('code')->get();
+        $shops = Storefront::query()->inViewedBranch()->orderBy('code')->get();
 
         return view('commerce::quick.setup', [
             'menu' => $this->menu->forUser($request->user()),
@@ -118,7 +118,7 @@ final class QuickController extends Controller implements HasMiddleware
             'max_open' => ['nullable', 'integer', 'between:0,1000'],
         ]);
 
-        $shop = Storefront::query()->when(CompanyContext::branchId(), fn ($q, $b) => $q->where('branch_id', $b))->find($data['storefront_id']);
+        $shop = Storefront::query()->inViewedBranch()->find($data['storefront_id']);
 
         // ⛔ হাবের গুদাম দোকানের নিজের গুদামের একটা — নইলে দোকানের মজুদের হিসাব ভাঙে
         if ($shop === null || ! $shop->warehouses()->where('warehouse_id', $data['warehouse_id'])->exists()) {

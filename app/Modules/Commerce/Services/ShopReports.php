@@ -52,7 +52,7 @@ final class ShopReports
     public function shopIds(?int $shopId = null): array
     {
         return Storefront::query()
-            ->when(CompanyContext::branchId(), fn ($q, $b) => $q->where('branch_id', $b))
+            ->inViewedBranch()
             ->when($shopId, fn ($q, $id) => $q->whereKey($id))
             ->pluck('id')->map(fn ($id) => (int) $id)->all();
     }

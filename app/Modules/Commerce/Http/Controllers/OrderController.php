@@ -211,7 +211,7 @@ final class OrderController implements HasMiddleware
 
     private function list(Request $request, ?Fulfilment $only): View
     {
-        $list = OnlineOrder::query()->with(['storefront', 'salesOrder', 'customer', 'pickupBranch'])
+        $list = OnlineOrder::query()->with(['storefront', 'salesOrder', 'customer', 'pickupBranch'])->inViewedBranch()
             ->when($only, fn ($q, Fulfilment $f) => $q->where('fulfilment', $f->value))
             ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(fn ($w) => $w
                 ->where('ship_phone', 'like', '%'.preg_replace('/\D+/', '', $term).'%')

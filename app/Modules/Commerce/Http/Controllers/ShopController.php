@@ -43,7 +43,7 @@ final class ShopController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $list = Storefront::query()->with(['domains' => fn ($q) => $q->where('is_primary', true)])->withCount(['warehouses', 'products'])
+        $list = Storefront::query()->with(['domains' => fn ($q) => $q->where('is_primary', true)])->withCount(['warehouses', 'products'])->inViewedBranch()
             ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
                 fn ($w) => $w->where('code', 'like', "%{$term}%")->orWhere('name_en', 'like', "%{$term}%")->orWhere('name_bn', 'like', "%{$term}%")
             ))
