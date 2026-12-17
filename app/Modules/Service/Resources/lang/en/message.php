@@ -147,4 +147,5 @@ return [
     'merged_into' => 'Duplicate — merged into :no',
     'seal_saved' => 'Warranty seal saved.',
     'commission_paid' => 'Commission for :jobs jobs marked as paid',
+    'battery_saved' => 'Battery reading saved.',
 ];

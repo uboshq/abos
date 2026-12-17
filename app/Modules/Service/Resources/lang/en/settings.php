@@ -109,4 +109,9 @@ return [
     'late_cancel_hours' => 'Hours before the visit inside which a cancel is late (0 = never)',
     'digest_phones' => 'Daily service summary by SMS to (numbers, comma separated; empty = off)',
     'reorder_cover_weeks' => 'Parts reorder suggestion — weeks of stock to keep',
+    'promise_days_phone' => 'Promise date when none is given — days after drop-off, phone (0 = none)',
+    'promise_days_tablet' => 'Promise date when none is given — days after drop-off, tablet (0 = none)',
+    'promise_days_laptop' => 'Promise date when none is given — days after drop-off, laptop (0 = none)',
+    'promise_days_watch' => 'Promise date when none is given — days after drop-off, watch (0 = none)',
+    'promise_days_other' => 'Promise date when none is given — days after drop-off, other device (0 = none)',
 ];

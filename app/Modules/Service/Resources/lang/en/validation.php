@@ -180,4 +180,5 @@ return [
     'seal_stage' => 'A seal goes on during repair, QC or when ready.',
     'seal_reused' => 'That seal number is already on another job.',
     'commission_nothing' => 'Nothing left to pay for this technician in this period',
+    'battery_stage' => 'The hand-over reading is taken during repair, QC or when ready.',
 ];

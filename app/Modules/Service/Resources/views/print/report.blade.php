@@ -44,6 +44,9 @@
     @if ($checks !== '')
         <tr><td class="k">{{ __('service::field.qc_checks') }}</td><td>{{ $checks }}@if ($tester) — {{ $tester }}, {{ $job->qc_at?->format('d/m/Y H:i') }}@endif</td></tr>
     @endif
+    @if ($job->battery_in !== null || $job->battery_out !== null)
+        <tr data-battery-print><td class="k">{{ __('service::field.battery') }}</td><td>{{ __('service::field.before') }} {{ $job->battery_in !== null ? $job->battery_in.'%' : '—' }}{{ $job->cycles_in !== null ? ' ('.$job->cycles_in.')' : '' }} → {{ __('service::field.after') }} {{ $job->battery_out !== null ? $job->battery_out.'%' : '—' }}{{ $job->cycles_out !== null ? ' ('.$job->cycles_out.')' : '' }}</td></tr>
+    @endif
     @if ($job->repair_warranty_to) <tr><td class="k">{{ __('service::field.repair_warranty_to') }}</td><td>{{ $job->repair_warranty_to->format('d/m/Y') }}</td></tr> @endif
     @if ($job->delivered_at) <tr><td class="k">{{ __('service::field.state_is.delivered') }}</td><td>{{ $job->delivered_at->format('d/m/Y H:i') }}</td></tr> @endif
 </table>

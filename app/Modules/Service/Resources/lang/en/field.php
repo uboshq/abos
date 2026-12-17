@@ -884,7 +884,7 @@ return [
     'seal_was_broken' => 'Seal broken — no shop warranty',
     // ⭐ ফাঁক ১৩৩
     'commission_title' => 'Technician commission',
-    'commission_hint' => 'Jobs handed over and paid for in the period, not yet settled. Marking paid writes nothing in the books — pay through a voucher.',
+    'commission_page_hint' => 'Jobs handed over and paid for in the period, not yet settled. Marking paid writes nothing in the books — pay through a voucher.',
     'commission_paid_on' => 'Paid on',
     'commission_period' => 'Period',
     'commission_jobs' => 'Jobs',
@@ -892,4 +892,12 @@ return [
     'commission_delivered' => 'Handed over',
     'commission_comeback' => 'Came back',
     'commission_mark_paid' => 'Mark as paid',
+    'battery' => 'Battery health (cycles)',
+    'battery_in' => 'Battery health at drop-off, %',
+    'cycles_in' => 'Charge cycles at drop-off',
+    'battery_out' => 'Battery health at hand-over, %',
+    'cycles_out' => 'Charge cycles at hand-over',
+    'battery_save' => 'Save battery reading',
+    'before' => 'before',
+    'after' => 'after',
 ];

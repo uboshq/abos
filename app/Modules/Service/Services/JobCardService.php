@@ -33,6 +33,18 @@ final class JobCardService
     ) {}
 
     /** @param  array<string, mixed>  $data  যাচাই করা ফর্ম ([[JobCardRequest]]) */
+    /** ⭐ সার্ভিসের ফাঁক ১৪০ — ঠিক-করা দেওয়ার দিন (ShopMonkey / RepairShopr-এর "default turnaround"); ০ হলে null */
+    public static function defaultPromise(string $deviceType, bool $express = false): ?string
+    {
+        $days = (int) app(\App\Core\Services\SettingsService::class)->get('service.promise_days.'.$deviceType, 0);
+        if ($days <= 0) {
+            return null;
+        }
+        $days = $express ? max(1, intdiv($days, 2)) : min($days, 60);
+
+        return Carbon::today()->addDays($days)->toDateString();
+    }
+
     public function receive(array $data): JobCard
     {
         $conditions = array_values($data['conditions'] ?? []);
@@ -58,7 +70,8 @@ final class JobCardService
                 'branch_id' => CompanyContext::branchId(),
                 'document_no' => $this->numbers->next(JobCard::DOC_TYPE, CompanyContext::branchId(), $now),
                 'received_at' => $now,
-                'promised_on' => $data['promised_on'] ?? null,
+                // ⭐ ফাঁক ১৪০ — কাউন্টার তারিখ না দিলে যন্ত্রের ধরনের ঠিক-করা দিন (০ = দেওয়া হয় না); জরুরি কাজে অর্ধেক, কম করে ১ দিন
+                'promised_on' => ($data['promised_on'] ?? null) ?: self::defaultPromise((string) $data['device_type'], (bool) ($data['express'] ?? false)),
                 'intake_kind' => $kind,
                 // ⭐ S6 ধাপ ৪ — CRM-এর টিকিট থেকে এলে
                 // ⭐ ফাঁক ২০ — জমার সই
@@ -94,6 +107,8 @@ final class JobCardService
                 'condition_note' => $data['condition_note'] ?? null,
                 'data_backup' => $data['data_backup'] ?? null, // ⭐ ফাঁক ৪৩
                 'activation_lock' => $data['activation_lock'] ?? null, // ⭐ ফাঁক ১১২
+                'battery_in' => isset($data['battery_in']) && $data['battery_in'] !== '' ? (int) $data['battery_in'] : null, // ⭐ ফাঁক ১৩৮
+                'cycles_in' => isset($data['cycles_in']) && $data['cycles_in'] !== '' ? (int) $data['cycles_in'] : null,
                 // ⭐ ফাঁক ৫৫ — রাখার খরচের কথা স্লিপের শর্তে আছে, তাই জমার দিনই "জানানো হলো"
                 ...(app(StorageFee::class)->on() ? ['storage_noticed_at' => Carbon::now(), 'storage_rate' => app(StorageFee::class)->perDay(), 'storage_free_days' => app(StorageFee::class)->freeDays()] : []),
                 // ⭐ ফাঁক ৫৪ — বাছা ভাষা; না থাকলে বুকিং থেকে এলে বুকিংয়ের ভাষা (abos-64)

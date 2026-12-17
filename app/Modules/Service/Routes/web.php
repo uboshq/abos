@@ -104,6 +104,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/sublet', [JobActionController::class, 'sublet'])->whereNumber('job')->name('sublet'); // ⭐ ফাঁক ১১১
         Route::post('/{job}/sublet/{sublet}/back', [JobActionController::class, 'subletBack'])->whereNumber(['job', 'sublet'])->name('sublet.back');
         Route::post('/{job}/bin', [JobActionController::class, 'bin'])->whereNumber('job')->name('bin'); // ⭐ ফাঁক ১০২
+        Route::post('/{job}/battery', [JobActionController::class, 'battery'])->whereNumber('job')->name('battery'); // ⭐ ফাঁক ১৩৮
         Route::post('/{job}/seal', [JobActionController::class, 'seal'])->whereNumber('job')->name('seal'); // ⭐ ফাঁক ১৩৬
         Route::post('/{job}/merge', [\App\Modules\Service\Http\Controllers\JobMergeController::class, 'store'])->whereNumber('job')->name('merge'); // ⭐ ফাঁক ১৩৪
         Route::post('/{job}/contact', [\App\Modules\Service\Http\Controllers\JobContactController::class, 'store'])->whereNumber('job')->name('contact'); // ⭐ ফাঁক ১৩২

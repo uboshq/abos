@@ -92,6 +92,8 @@ class JobCardRequest extends FormRequest
             'duplicate_ok' => ['nullable', 'boolean'],
             // ⭐ ফাঁক ১১২ — অ্যাক্টিভেশন-লক (iCloud/Google FRP); সেটিং চালু থাকলে ফোন-ট্যাবলেট-ঘড়িতে বাধ্যতামূলক
             'seal_broken' => ['nullable', 'boolean'], // ⭐ ফাঁক ১৩৬
+            'battery_in' => ['nullable', 'integer', 'min:0', 'max:100'], // ⭐ ফাঁক ১৩৮
+            'cycles_in' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'activation_lock' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.activation_lock_required', false)
                 && in_array((string) $this->input('device_type'), JobCard::LOCKABLE_TYPES, true) ? 'required' : 'nullable', Rule::in(JobCard::ACTIVATION_LOCKS)],
             'sms_locale' => ['nullable', Rule::in(JobCard::SMS_LOCALES)], // ⭐ ফাঁক ৫৪
@@ -145,7 +147,7 @@ class JobCardRequest extends FormRequest
     public function attributes(): array
     {
         return collect(['customer_name', 'customer_phone', 'device_type', 'brand', 'model', 'imei1', 'imei2', 'serial_no', 'color',
-            'problem', 'passcode', 'estimate_amount', 'preapproved_limit', 'promised_on', 'terms_accepted', 'intake_kind', 'data_backup'])
+            'problem', 'passcode', 'estimate_amount', 'preapproved_limit', 'promised_on', 'terms_accepted', 'intake_kind', 'data_backup', 'battery_in', 'cycles_in'])
             ->mapWithKeys(fn (string $f) => [$f => __('service::field.'.$f)])->all();
     }
 }

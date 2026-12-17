@@ -17,7 +17,7 @@
 <x-layouts.app :menu="$menu">
     <x-slot:title>{{ __('service::field.commission_title') }}</x-slot:title>
 
-    <x-ui.page-header :title="__('service::field.commission_title')" :subtitle="__('service::field.commission_hint')" />
+    <x-ui.page-header :title="__('service::field.commission_title')" :subtitle="__('service::field.commission_page_hint')" />
 
     <section data-boxed class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <form method="GET" class="flex flex-wrap items-end gap-3">
