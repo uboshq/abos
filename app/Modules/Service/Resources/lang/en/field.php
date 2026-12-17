@@ -401,6 +401,8 @@ return [
     'pickup_code_hint' => 'The 6 digits sent to the customer',
     'pickup_override' => 'No code — checked ID or slip instead (write it in the note)',
     'intake_signature' => 'Customer signature at drop-off',
+    'handover_signature' => 'Customer signature at hand-over',
+    'handover_signed' => 'Signed for on collection',
     'intake_signed' => 'Drop-off signature',
     'customer_history' => 'Other jobs of this customer',
     'rep_avg_minutes' => 'Avg minutes per job',
@@ -709,4 +711,7 @@ return [
     'recall_send' => 'Send SMS',
     'recall_history' => 'Sent before',
     'recall_sent_n' => 'sent :sent, skipped :out',
+    'contract_renew' => 'Renew',
+    'contracts_ending' => 'Ending soon',
+    'contract_renewed_by' => 'Renewed as',
 ];

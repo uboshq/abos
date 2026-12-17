@@ -69,6 +69,25 @@ final class TheChargerGoesBackWithThePhoneTest extends TestCase
         $this->assertSame(JobCard::DELIVERED, $job->fresh()->status);
     }
 
+    /** ⭐ ফাঁক ১০১ — সেটিং চালু হলে সই ছাড়া হাতে নয়; সই দিলে কাজে থাকে, নাম = যিনি নিলেন, পাতায় দেখায় */
+    public function test_the_hand_over_signature_is_asked_and_kept(): void
+    {
+        app(SettingsService::class)->set('service.handover_signature', true);
+        $job = $this->readyJob([]);
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-handover-signature', false);
+
+        $this->post(route('service.job.deliver', ['job' => $job->id]), [])->assertSessionHasErrors('handover_signature');
+        $this->assertSame(JobCard::READY, $job->fresh()->status);
+
+        $png = 'data:image/png;base64,'.base64_encode("\x89PNG\r\n\x1a\n".str_repeat("\0", 300));
+        $this->post(route('service.job.deliver', ['job' => $job->id]), ['handover_signature' => $png, 'collected_by' => 'Rahim (brother)'])->assertSessionHasNoErrors();
+        $fresh = $job->fresh();
+        $this->assertSame(JobCard::DELIVERED, $fresh->status);
+        $this->assertSame($png, $fresh->handover_signature);
+        $this->assertSame('Rahim (brother)', $fresh->handover_signer);
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-handover-signed', false)->assertSee('Rahim (brother)');
+    }
+
     /** @param  list<string>  $accessories */
     private function readyJob(array $accessories): JobCard
     {

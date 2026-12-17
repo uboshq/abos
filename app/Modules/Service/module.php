@@ -185,12 +185,16 @@ return [
         ['key' => 'service.sms.stages', 'label' => 'service::settings.sms_stages', 'type' => 'string', 'default' => 'diagnosing,awaiting_parts,in_repair,qc,sent_to_brand,unrepairable', 'group' => 'service'],
         ['key' => 'service.tax_code', 'label' => 'service::settings.tax_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.intake_signature', 'label' => 'service::settings.intake_signature', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
+        // ⭐ ফাঁক ১০১ — হাতে দেওয়ার সময় সই বাধ্যতামূলক (দোকানে; বাসার ভিজিটে ভিজিটের সই-ই প্রমাণ)
+        ['key' => 'service.handover_signature', 'label' => 'service::settings.handover_signature', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.pickup_code', 'label' => 'service::settings.pickup_code', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.quote_remind_hours', 'label' => 'service::settings.quote_remind_hours', 'type' => 'integer', 'default' => 24, 'group' => 'service'],
         // ⭐ ফাঁক ৭০ — মেরামতের কত দিন পরে "দেখিয়ে নিন" SMS (০ = বন্ধ), কোন যন্ত্রে (কমায়; খালি = সব)
         ['key' => 'service.followup_days', 'label' => 'service::settings.followup_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.followup_types', 'label' => 'service::settings.followup_types', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.warranty_remind_days', 'label' => 'service::settings.warranty_remind_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
+        // ⭐ ফাঁক ১০৩ — চুক্তি শেষের কত দিন আগে SMS (০ = বন্ধ); "শিগগির শেষ" তালিকাও এই দিন ধরে (০ হলে ৩০)
+        ['key' => 'service.contract_remind_days', 'label' => 'service::settings.contract_remind_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.csat.alert_below', 'label' => 'service::settings.csat_alert_below', 'type' => 'integer', 'default' => 2, 'group' => 'service'],
         ['key' => 'service.booking.per_slot', 'label' => 'service::settings.booking_per_slot', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         // ⭐ ফাঁক ৫৭ — দোকানের QR থেকে গ্রাহকের নিজে ভরা জমার খসড়া (অনলাইন অনুরোধ চালু থাকতে হবে)

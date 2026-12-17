@@ -113,6 +113,11 @@ Schedule::command('service:warranty-ending')
     ->dailyAt('10:00')
     ->withoutOverlapping();
 
+// ⭐ সার্ভিসের ফাঁক ১০৩ — চুক্তি শেষের আগে নবায়নের SMS
+Schedule::command('service:contracts-ending')
+    ->dailyAt('10:10')
+    ->withoutOverlapping();
+
 // ⭐ সার্ভিসের ফাঁক ৭০ — মেরামতের পরে একবার "দেখিয়ে নিন"
 Schedule::command('service:follow-up')
     ->dailyAt('10:30')
