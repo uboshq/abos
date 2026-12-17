@@ -15,14 +15,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('svc_quote_lines', function (Blueprint $table) {
+        Schema::table('svc_job_quote_lines', function (Blueprint $table) {
             $table->decimal('used_qty', 15, 4)->nullable();
         });
     }
 
     public function down(): void
     {
-        Schema::table('svc_quote_lines', function (Blueprint $table) {
+        Schema::table('svc_job_quote_lines', function (Blueprint $table) {
             $table->dropColumn('used_qty');
         });
     }
