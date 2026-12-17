@@ -10,6 +10,7 @@ use App\Core\Concerns\IsAudited;
 use App\Modules\Commerce\Support\PaymentStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * অনলাইনে টাকা নেওয়ার একটা চেষ্টা (D3, 19 Dec 2026) — হিসাব বন্ধ থাকলে কমার্সের আদায়ের খাতা এটাই।
@@ -49,6 +50,12 @@ class OnlinePayment extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(OnlineOrder::class, 'online_order_id');
+    }
+
+    /** @return HasMany<OnlineRefund, $this> */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(OnlineRefund::class, 'online_payment_id');
     }
 
     /** @return BelongsTo<PaymentGateway, $this> */

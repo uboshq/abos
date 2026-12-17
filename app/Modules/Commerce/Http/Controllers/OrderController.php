@@ -13,6 +13,7 @@ use App\Core\Support\PerPage;
 use App\Models\Branch;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
+use App\Modules\Commerce\Models\OnlineRefund;
 use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
@@ -45,7 +46,7 @@ final class OrderController implements HasMiddleware
         return [
             new Middleware('can:commerce.order.manage', except: ['index', 'pickup', 'delivery', 'show']),
             // ⛔ টাকা ফেরত আলাদা চাবি — অর্ডার সামলানো মানেই টাকা ফেরানো নয়
-            new Middleware('can:commerce.payment.refund', only: ['refund']),
+            new Middleware('can:commerce.payment.refund', only: ['refund', 'refundRef']),
         ];
     }
 
@@ -110,7 +111,7 @@ final class OrderController implements HasMiddleware
             // ⓘ ক্রেতাকে পাঠানোর লিংক — পুরনো অর্ডারে না থাকলে বোতাম দিয়ে বানানো হয় ([[payLink()]])
             'payLink' => filled($order->pay_token) ? route('commerce.pay.show', $order->pay_token) : null,
             // ⭐ D3 — এই অর্ডারের অনলাইন টাকার চেষ্টা (মিলানোর জন্য গেটওয়ের নম্বর আর খাতার রসিদসহ)
-            'payments' => OnlinePayment::query()->where('online_order_id', $order->id)->latest('id')->get(),
+            'payments' => OnlinePayment::query()->with('refunds')->where('online_order_id', $order->id)->latest('id')->get(),
         ]);
     }
 
@@ -135,8 +136,27 @@ final class OrderController implements HasMiddleware
 
         $refund = app(OnlinePayments::class)->refund($payment, (string) $data['amount'], $data['reason'], $data['refund_ref'] ?? null);
 
-        return back()->with('saved', __('commerce::payment.refunded', ['amount' => number_format((float) $refund->amount, 2), 'ref' => $refund->ref])
-            .($refund->books_note !== null ? ' '.__('commerce::payment.not_booked', ['why' => $refund->books_note]) : ''));
+        return back()->with('saved', $this->refundWord($refund));
+    }
+
+    /** ⓘ সই হওয়া ফেরত, গেটওয়ে নিজে পারেনি — পোর্টালের নম্বর ([[OnlinePayments::recordRef()]]) */
+    public function refundRef(Request $request, OnlineRefund $refund): RedirectResponse
+    {
+        $data = $request->validate(['refund_ref' => ['required', 'string', 'max:120']]);
+
+        return back()->with('saved', $this->refundWord(app(OnlinePayments::class)->recordRef($refund, $data['refund_ref'])));
+    }
+
+    private function refundWord(OnlineRefund $refund): string
+    {
+        $amount = number_format((float) $refund->amount, 2);
+
+        return match ($refund->status) {
+            OnlineRefund::PENDING => __('commerce::payment.refund_asked', ['amount' => $amount]),
+            OnlineRefund::AWAITING_REF => __('commerce::payment.refund_awaiting_ref', ['amount' => $amount]),
+            default => __('commerce::payment.refunded', ['amount' => $amount, 'ref' => $refund->ref])
+                .($refund->books_note !== null ? ' '.__('commerce::payment.not_booked', ['why' => $refund->books_note]) : ''),
+        };
     }
 
     public function payLink(OnlineOrder $order): RedirectResponse

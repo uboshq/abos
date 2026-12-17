@@ -98,6 +98,20 @@ return [
         ],
     ],
 
+    /*
+     * ⭐ ফেরতে সই — মালিকের নিয়ম "সব জায়গায় সই, কোম্পানির সুইচে চালু/বন্ধ" (CO, 17 Dec 2026)। ছক না বসানো পর্যন্ত ফেরত সরাসরি।
+     *    শেষ সইয়ে [[ApplyTheSignedRefund]]; টাকা বাইরে যায়, তাই একসাথে সই নয় (`moves_money`)।
+     */
+    'approvals' => [
+        'refund' => 'commerce::payment.refund_approval',
+    ],
+
+    'moves_money' => ['refund'],
+
+    'listeners' => [
+        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Commerce\Listeners\ApplyTheSignedRefund::class],
+    ],
+
     'permissions' => [
         'commerce.view',
         // ⓘ দোকান খোলা/বন্ধ, ঠিকানা, গুদাম, দামের তালিকা

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Services;
 
+use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
+use App\Models\Approval;
 use App\Modules\Accounts\Models\Voucher;
 use App\Modules\Accounts\Services\MoneyAccountRule;
 use App\Modules\Accounts\Services\StandardChart;
@@ -47,12 +49,18 @@ final class OnlinePayments
     /** ⓘ যে গেটওয়েগুলোর চালক আছে ([[driver()]]) */
     public const DRIVERS = ['sslcommerz', 'bkash', 'nagad'];
 
+    /** ⓘ সইয়ের ছকের ঠিকানা — `commerce.refund` (module.php-র `approvals`) */
+    public const MODULE = 'commerce';
+
+    public const REFUND = 'refund';
+
     public function __construct(
         private readonly VoucherService $vouchers,
         private readonly ModuleRegistry $modules,
         private readonly MenuSwitches $switches,
         private readonly SettingsService $settings,
         private readonly Webhooks $hooks,
+        private readonly ApprovalEngine $approvals,
     ) {}
 
     public function driver(string $gateway): Gateway
@@ -251,32 +259,129 @@ final class OnlinePayments
     }
 
     /**
-     * ⭐ ফেরত — D3-২ (17 Dec 2026)। আংশিক বা পুরো; একই টাকার কয়েকবার, যতক্ষণ ফেরত ≤ পাওয়া।
+     * ⭐ ফেরত — D3-২ (17 Dec 2026)। আংশিক বা পুরো; একই টাকার কয়েকবার, যতক্ষণ ফেরত (অপেক্ষার ফেরতসহ) ≤ পাওয়া।
      *
-     * ⓘ আগে গেটওয়েকে বলা ([[Gateway::refund()]]); গেটওয়ে নিজে না পারলে (যেমন নগদ) কর্মী বণিক-পোর্টালে ফেরত দিয়ে তার নম্বর লেখেন
-     *    (`$manualRef`) — নম্বর ছাড়া কিছুই লেখা হয় না। ⛔ গেটওয়েকে বলার আগে সারিতে তালা নয় (বাইরের ডাক), তাই পরে তালার ভিতরে আবার যাচাই।
-     * ⓘ হিসাব চালু থাকলে পরিশোধ ভাউচার: ডেবিট গ্রাহকের পাওনা, ক্রেডিট টাকা যে খাতে বসেছিল (clearing) — রসিদের উল্টো;
-     *    খাতায় না উঠলে ফেরতের সারি থাকে, কারণসহ (`books_note`)।
+     * ⭐ সই — মালিকের নিয়ম "সব জায়গায় সই, সুইচে চালু/বন্ধ" (CO, 17 Dec 2026): কোম্পানির ছক ধরলে (`commerce.refund`) ফেরতের সারি
+     *    অপেক্ষায় বসে, গেটওয়েকে কিছুই বলা হয় না; শেষ সইয়ে [[applySigned()]] চালায়, "না"-তে কিছুই না। ছক না ধরলে সরাসরি।
+     * ⓘ গেটওয়ে নিজে না পারলে (যেমন নগদ) বণিক-পোর্টালের নম্বর লাগে — সরাসরি পথে নম্বর ছাড়া কিছুই লেখা হয় না; সইয়ের পথে নম্বর
+     *    আগে দেওয়া না থাকলে সারি "নম্বরের অপেক্ষায়" থাকে, কর্মী পরে লেখেন ([[recordRef()]])।
+     * ⓘ হিসাব চালু থাকলে পরিশোধ ভাউচার: ডেবিট গ্রাহকের পাওনা, ক্রেডিট টাকা যে খাতে বসেছিল (clearing) — রসিদের উল্টো।
      */
     public function refund(OnlinePayment $payment, string $amount, string $reason, ?string $manualRef = null): OnlineRefund
     {
         $amount = bcadd(trim($amount), '0', 4);
-        $left = bcsub((string) $payment->amount, (string) $payment->refunded_amount, 4);
+        $this->assertRoom($payment, $amount);
+        $manualRef = filled($manualRef) ? mb_substr(trim((string) $manualRef), 0, 120) : null;
 
-        if ($payment->status !== PaymentStatus::PAID || bccomp($amount, '0', 4) <= 0 || bccomp($amount, $left, 4) > 0) {
-            throw ValidationException::withMessages(['amount' => __('commerce::payment.refuse.refund_amount', ['left' => number_format((float) $left, 2)])]);
+        if ($this->approvals->requires(self::MODULE, self::REFUND, $amount, class_basename(OnlineRefund::class))) {
+            $row = DB::transaction(function () use ($payment, $amount, $reason, $manualRef) {
+                OnlinePayment::query()->lockForUpdate()->findOrFail($payment->id);
+                $this->assertRoom($payment->fresh() ?? $payment, $amount);
+
+                $row = OnlineRefund::query()->create([
+                    'company_id' => $payment->company_id, 'online_payment_id' => $payment->id, 'amount' => $amount, 'ref' => $manualRef,
+                    'by_gateway' => false, 'reason' => mb_substr($reason, 0, 255), 'status' => OnlineRefund::PENDING, 'created_by' => auth()->id(),
+                ]);
+
+                $approval = $this->approvals->request(document: $row, module: self::MODULE, action: self::REFUND, amount: $amount,
+                    reason: $reason, userId: auth()->id());
+
+                // ⓘ ছক এইমাত্র বন্ধ হলো — সরাসরি পথে, ছক বন্ধের নিয়মে
+                if ($approval !== null) {
+                    $row->forceFill(['approval_id' => $approval->id])->save();
+                }
+
+                return $row;
+            });
+
+            return $row->approval_id !== null ? $row : $this->carry($row, true);
         }
 
         $account = PaymentGateway::query()->findOrFail($payment->gateway_id);
         $ref = $this->driver($payment->gateway)->refund($account, $payment, $amount, $reason);
         $byGateway = $ref !== null;
-        $ref ??= filled($manualRef) ? mb_substr(trim((string) $manualRef), 0, 120) : null;
+        $ref ??= $manualRef;
 
         if ($ref === null) {
             throw ValidationException::withMessages(['refund_ref' => __('commerce::payment.refuse.refund_ref')]);
         }
 
-        $refund = DB::transaction(function () use ($payment, $amount, $reason, $ref, $byGateway) {
+        return $this->finish(null, $payment, $amount, $reason, $ref, $byGateway);
+    }
+
+    /** ⓘ শেষ সই বা "না" — [[ApplyTheSignedRefund]] থেকে */
+    public function applySigned(Approval $approval): void
+    {
+        $row = OnlineRefund::query()->withoutGlobalScopes()->where('company_id', $approval->company_id)->whereKey($approval->approvable_id)->first();
+
+        if ($row === null || $row->status !== OnlineRefund::PENDING) {
+            return;
+        }
+
+        if ($approval->status === Approval::REJECTED) {
+            $row->forceFill(['status' => OnlineRefund::REJECTED, 'decided_at' => now()])->save();
+
+            return;
+        }
+
+        if ($approval->status === Approval::APPROVED) {
+            $this->carry($row, false);
+            $approval->markUsed();
+        }
+    }
+
+    /** ⓘ সই হওয়া ফেরত, গেটওয়ে নিজে পারেনি — বণিক-পোর্টালে ফেরত দিয়ে কর্মীর লেখা নম্বর */
+    public function recordRef(OnlineRefund $row, string $ref): OnlineRefund
+    {
+        $ref = mb_substr(trim($ref), 0, 120);
+
+        if ($row->status !== OnlineRefund::AWAITING_REF || $ref === '') {
+            throw ValidationException::withMessages(['refund_ref' => __('commerce::payment.refuse.refund_ref')]);
+        }
+
+        $payment = OnlinePayment::query()->findOrFail($row->online_payment_id);
+
+        return $this->finish($row, $payment, (string) $row->amount, (string) $row->reason, $ref, false);
+    }
+
+    /**
+     * ⓘ সই পাওয়া (বা ছক এইমাত্র বন্ধ) ফেরত চালানো — গেটওয়েকে বলা; না পারলে আগে দেওয়া পোর্টাল-নম্বর; তাও না থাকলে নম্বরের অপেক্ষা।
+     * ⛔ গেটওয়ে ভাঙলেও সই হারায় না — সারি নম্বরের অপেক্ষায়, কারণসহ।
+     */
+    private function carry(OnlineRefund $row, bool $mustFinish): OnlineRefund
+    {
+        $payment = OnlinePayment::query()->findOrFail($row->online_payment_id);
+        $ref = null;
+
+        try {
+            $ref = $this->driver($payment->gateway)->refund(PaymentGateway::query()->findOrFail($payment->gateway_id), $payment, (string) $row->amount, (string) $row->reason);
+        } catch (Throwable $e) {
+            report($e);
+            $row->forceFill(['books_note' => mb_substr('gateway: '.$e->getMessage(), 0, 255)])->save();
+        }
+
+        $byGateway = $ref !== null;
+        $ref ??= $row->ref;
+
+        if ($ref === null) {
+            if ($mustFinish) {
+                $row->forceFill(['status' => OnlineRefund::REJECTED, 'decided_at' => now()])->save();
+
+                throw ValidationException::withMessages(['refund_ref' => __('commerce::payment.refuse.refund_ref')]);
+            }
+
+            $row->forceFill(['status' => OnlineRefund::AWAITING_REF, 'decided_at' => now()])->save();
+
+            return $row;
+        }
+
+        return $this->finish($row, $payment, (string) $row->amount, (string) $row->reason, $ref, $byGateway);
+    }
+
+    /** ⓘ টাকা সত্যি ফিরেছে — টাকার সারি, অর্ডার আর ফেরতের সারি একসাথে, তালায়; তারপর খাতা */
+    private function finish(?OnlineRefund $row, OnlinePayment $payment, string $amount, string $reason, string $ref, bool $byGateway): OnlineRefund
+    {
+        $refund = DB::transaction(function () use ($row, $payment, $amount, $reason, $ref, $byGateway) {
             $fresh = OnlinePayment::query()->lockForUpdate()->findOrFail($payment->id);
             $after = bcadd((string) $fresh->refunded_amount, $amount, 4);
 
@@ -296,20 +401,35 @@ final class OnlinePayments
             $stillPaid = OnlinePayment::query()->where('online_order_id', $order->id)->where('status', PaymentStatus::PAID->value)->exists();
             $order->update(['payment_state' => $stillPaid && bccomp($this->due($order), '0', 4) <= 0 ? 'paid' : ($stillPaid ? 'unpaid' : 'refunded')]);
 
-            return OnlineRefund::query()->create([
-                'company_id' => $fresh->company_id,
-                'online_payment_id' => $fresh->id,
-                'amount' => $amount,
-                'ref' => $ref,
-                'by_gateway' => $byGateway,
-                'reason' => mb_substr($reason, 0, 255),
-                'created_by' => auth()->id(),
+            $values = ['ref' => $ref, 'by_gateway' => $byGateway, 'status' => OnlineRefund::DONE, 'decided_at' => now()];
+
+            if ($row !== null) {
+                $row->forceFill($values)->save();
+
+                return $row;
+            }
+
+            return OnlineRefund::query()->create($values + [
+                'company_id' => $fresh->company_id, 'online_payment_id' => $fresh->id, 'amount' => $amount,
+                'reason' => mb_substr($reason, 0, 255), 'created_by' => auth()->id(),
             ]);
         });
 
         $this->bookRefund($refund);
 
-        return $refund;
+        return $refund->fresh() ?? $refund;
+    }
+
+    /** ⛔ পাওয়ার বেশি নয় — আগে ফেরত আর সইয়ের বা নম্বরের অপেক্ষার ফেরতও গোনা */
+    private function assertRoom(OnlinePayment $payment, string $amount): void
+    {
+        $waiting = (string) OnlineRefund::query()->where('online_payment_id', $payment->id)
+            ->whereIn('status', [OnlineRefund::PENDING, OnlineRefund::AWAITING_REF])->sum('amount');
+        $left = bcsub(bcsub((string) $payment->amount, (string) $payment->refunded_amount, 4), $waiting, 4);
+
+        if ($payment->status !== PaymentStatus::PAID || bccomp($amount, '0', 4) <= 0 || bccomp($amount, $left, 4) > 0) {
+            throw ValidationException::withMessages(['amount' => __('commerce::payment.refuse.refund_amount', ['left' => number_format((float) max(0, (float) $left), 2)])]);
+        }
     }
 
     /** ⓘ ফেরতের পরিশোধ ভাউচার — টাকা খাতায় উঠে থাকলেই; একবারই */
@@ -317,7 +437,7 @@ final class OnlinePayments
     {
         $payment = OnlinePayment::query()->findOrFail($refund->online_payment_id);
 
-        if ($refund->voucher_id !== null || $payment->receipt_voucher_id === null || ! $this->booksAreOn()) {
+        if ($refund->status !== OnlineRefund::DONE || $refund->voucher_id !== null || $payment->receipt_voucher_id === null || ! $this->booksAreOn()) {
             return null;
         }
 

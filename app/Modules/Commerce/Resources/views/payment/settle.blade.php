@@ -57,6 +57,20 @@
                     </ul>
                 @endif
 
+                @if ($refunds->isNotEmpty())
+                    <h2 class="text-sm font-semibold">{{ __('commerce::payment.refunds_this_day', ['n' => $refunds->count()]) }}</h2>
+                    <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::payment.refunds_hint') }}</p>
+                    <ul class="divide-y divide-(--color-border) text-sm">
+                        @foreach ($refunds as $row)
+                            <li class="flex items-center gap-2 py-1">
+                                <input type="checkbox" name="refunds[]" value="{{ $row['receipt']->id }}" class="size-4" checked aria-label="{{ $row['receipt']->instrument_no }}">
+                                <span class="font-mono text-xs">{{ $row['receipt']->instrument_no }}</span>
+                                <span class="tabular-nums">−{{ number_format((float) $row['amount'], 2) }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
                 @if ($result['matched'] !== [])
                     <div class="grid gap-3 sm:grid-cols-3">
                         <x-ui.field name="fee" type="number" step="0.01" min="0" inputmode="decimal" :label="__('commerce::payment.fee')" :value="old('fee', '0')" />

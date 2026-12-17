@@ -78,6 +78,7 @@ final class PaymentController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'methods' => $this->methods()->mapWithKeys(fn (PaymentMethod $m) => [$m->id => $m->code.' · '.$m->name()])->all(),
             'result' => null,
+            'refunds' => collect(),
             'method' => null,
             'lines' => [],
         ]);
@@ -97,6 +98,8 @@ final class PaymentController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'methods' => $this->methods()->mapWithKeys(fn (PaymentMethod $m) => [$m->id => $m->code.' · '.$m->name()])->all(),
             'result' => $settlements->match($method, $lines),
+            // ⭐ এই দিনের ফেরত — গেটওয়ে কেটে রেখেছে, কাগজে নিট থেকে বাদ (CO-র সিদ্ধান্ত ক, 17 Dec 2026)
+            'refunds' => $settlements->waitingRefunds($method),
             'method' => $method,
             'lines' => $lines,
             'report' => $data['report'],
@@ -110,13 +113,15 @@ final class PaymentController extends Controller implements HasMiddleware
             'payment_method_id' => ['required', 'integer', Rule::in($this->methods()->pluck('id')->all())],
             'receipts' => ['required', 'array', 'max:'.self::MAX_PASTE],
             'receipts.*' => ['integer'],
+            'refunds' => ['nullable', 'array', 'max:'.self::MAX_PASTE],
+            'refunds.*' => ['integer'],
             'fee' => ['nullable', 'numeric', 'min:0'],
             'bank_date' => ['required', 'date'],
             'bank_reference' => ['nullable', 'string', 'max:80'],
         ]);
 
         $doc = $settlements->submit(PaymentMethod::query()->findOrFail($data['payment_method_id']), $data['receipts'],
-            (string) ($data['fee'] ?? '0'), (string) $data['bank_date'], $data['bank_reference'] ?? null, $request->user());
+            (string) ($data['fee'] ?? '0'), (string) $data['bank_date'], $data['bank_reference'] ?? null, $request->user(), $data['refunds'] ?? []);
 
         return redirect()->route('commerce.payment.index')->with('saved', __('commerce::payment.settled', ['no' => $doc->document_no]));
     }

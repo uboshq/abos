@@ -154,6 +154,18 @@
                                     @if ((float) $p->refunded_amount > 0)
                                         <span class="block text-xs">{{ __('commerce::payment.refunded_so_far', ['amount' => number_format((float) $p->refunded_amount, 2), 'ref' => $p->refund_ref]) }}</span>
                                     @endif
+                                    @foreach ($p->refunds->whereIn('status', ['pending', 'awaiting_ref']) as $r)
+                                        <span class="block text-xs text-(--color-badge-warning-ink)">
+                                            {{ $r->status === 'pending' ? __('commerce::payment.refund_waiting', ['amount' => number_format((float) $r->amount, 2)]) : __('commerce::payment.refund_awaiting_ref', ['amount' => number_format((float) $r->amount, 2)]) }}
+                                        </span>
+                                        @if ($r->status === 'awaiting_ref' && $canRefund)
+                                            <form method="POST" action="{{ route('commerce.refund.ref', $r) }}" class="mt-1 flex flex-wrap items-end gap-2">
+                                                @csrf
+                                                <x-ui.field name="refund_ref" :label="__('commerce::payment.refund_ref')" required maxlength="120" />
+                                                <x-ui.button type="submit" tone="secondary">{{ __('commerce::payment.save_ref') }}</x-ui.button>
+                                            </form>
+                                        @endif
+                                    @endforeach
                                     @if ($p->status->value === 'paid' && $canRefund)
                                         <form method="POST" action="{{ route('commerce.payment.refund', $p) }}" class="mt-2 grid gap-2 sm:grid-cols-2">
                                             @csrf

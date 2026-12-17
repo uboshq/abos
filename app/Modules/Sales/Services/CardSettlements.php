@@ -88,6 +88,40 @@ final class CardSettlements
     }
 
     /**
+     * ⭐ clearing থেকে বেরোনো, এখনো কোনো চলতি কাগজে না-ওঠা ফেরত (অনলাইনের টাকা ফেরত — [[OnlinePayments::bookRefund()]]) — পুরনো আগে।
+     * ⓘ গেটওয়ে ফেরতটা settlement থেকে কেটে রাখে, তাই কাগজে "এই দিনের ফেরত" হয়ে নিট কমায় (CO-র সিদ্ধান্ত ক, 17 Dec 2026)।
+     *
+     * @return Collection<int, array{receipt: Voucher, amount: string}>
+     */
+    public function waitingRefunds(PaymentMethod $method): Collection
+    {
+        $clearing = $this->clearingOf($method);
+
+        if ($clearing === null) {
+            return collect();
+        }
+
+        $held = CardSettlementLine::query()
+            ->whereHas('settlement', fn ($q) => $q->whereIn('status', CardSettlement::HOLDS_ITS_RECEIPTS))
+            ->select('receipt_id');
+
+        return Voucher::query()
+            ->where('status', DocumentStatus::CONFIRMED)
+            ->where('origin', Voucher::ORIGIN_COUNTER)
+            ->where('type', Voucher::PAYMENT)
+            ->whereNotIn('id', $held)
+            ->whereHas('lines', fn ($q) => $q->where('account_id', $clearing->id)->where('credit', '>', 0))
+            ->with(['lines', 'creator'])
+            ->orderBy('trx_date')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Voucher $v) => ['receipt' => $v, 'amount' => $v->lines
+                ->filter(fn ($l) => (int) $l->account_id === (int) $clearing->id)
+                ->reduce(fn (string $sum, $l) => bcadd($sum, (string) $l->credit, 4), '0')])
+            ->values();
+    }
+
+    /**
      * ব্যাংকের (বা MFS-এর) settlement লাইনের সাথে অপেক্ষার রসিদ মেলানো — স্লিপের কোড (approval code / RRN / TrxID) আর টাকা ধরে।
      *
      * ⓘ কোড মেলে বড়-ছোট হাতের অক্ষর আর ফাঁকা বাদে; একটা রসিদ একটাই লাইনে।
@@ -207,6 +241,7 @@ final class CardSettlements
         string $bankDate,
         ?string $bankReference,
         User $by,
+        array $refundIds = [],
     ): CardSettlement {
         $clearing = $this->clearingOf($method);
         $money = Account::query()->find((int) $method->account_id);
@@ -228,12 +263,13 @@ final class CardSettlements
             throw ValidationException::withMessages(['fee' => __('sales::card_settlement.bad_fee')]);
         }
 
+        $refundIds = array_values(array_unique(array_map('intval', $refundIds)));
         $date = $this->dateOf($bankDate);
         $flowOn = $this->approvals->requires(self::MODULE, self::ACTION, null, class_basename(CardSettlement::class));
 
-        return DB::transaction(function () use ($method, $clearing, $money, $ids, $fee, $date, $bankReference, $by, $flowOn) {
-            // ⛔ তালা — একই রসিদ একই মুহূর্তে দুই কাগজে না যায়
-            Voucher::query()->whereKey($ids)->lockForUpdate()->get();
+        return DB::transaction(function () use ($method, $clearing, $money, $ids, $fee, $date, $bankReference, $by, $flowOn, $refundIds) {
+            // ⛔ তালা — একই রসিদ (বা ফেরত) একই মুহূর্তে দুই কাগজে না যায়
+            Voucher::query()->whereKey([...$ids, ...$refundIds])->lockForUpdate()->get();
 
             $waiting = $this->waitingReceipts($method)->keyBy(fn (array $r) => (int) $r['receipt']->id);
             $missing = array_values(array_diff($ids, $waiting->keys()->all()));
@@ -246,13 +282,23 @@ final class CardSettlements
 
             $rows = collect($ids)->map(fn (int $id) => $waiting->get($id));
             $gross = $rows->reduce(fn (string $sum, array $r) => bcadd($sum, $r['amount'], 4), '0');
+
+            // ⭐ এই দিনের ফেরত — গেটওয়ে কেটে রেখেছে; কেবল অপেক্ষার ফেরত, নইলে কিছুই নয়
+            $waitingRefunds = $this->waitingRefunds($method)->keyBy(fn (array $r) => (int) $r['receipt']->id);
+
+            if (array_diff($refundIds, $waitingRefunds->keys()->all()) !== []) {
+                throw ValidationException::withMessages(['refunds' => __('sales::card_settlement.refund_not_waiting')]);
+            }
+
+            $refundRows = collect($refundIds)->map(fn (int $id) => $waitingRefunds->get($id));
+            $refunds = $refundRows->reduce(fn (string $sum, array $r) => bcadd($sum, $r['amount'], 4), '0');
             $latest = $rows->max(fn (array $r) => Carbon::parse($r['receipt']->trx_date)->toDateString());
 
             if ($date->toDateString() < (string) $latest) {
                 throw ValidationException::withMessages(['bank_date' => __('sales::card_settlement.bank_date_before_sale')]);
             }
 
-            if (bccomp($fee, $gross, 4) >= 0) {
+            if (bccomp(bcadd($fee, $refunds, 4), $gross, 4) >= 0) {
                 throw ValidationException::withMessages(['fee' => __('sales::card_settlement.fee_eats_all')]);
             }
 
@@ -267,9 +313,10 @@ final class CardSettlements
                 'bank_date' => $date->toDateString(),
                 'bank_reference' => filled($bankReference) ? mb_substr(trim((string) $bankReference), 0, 80) : null,
                 'gross' => $gross,
+                'refunds' => $refunds,
                 'fee' => bcadd($fee, '0', 4),
-                'net' => bcsub($gross, $fee, 4),
-                'lines_count' => count($ids),
+                'net' => bcsub(bcsub($gross, $refunds, 4), $fee, 4),
+                'lines_count' => count($ids) + count($refundIds),
                 'status' => CardSettlement::PENDING,
                 'requested_by' => $by->id,
             ]);
@@ -278,6 +325,17 @@ final class CardSettlements
                 $doc->lines()->create([
                     'company_id' => $doc->company_id,
                     'receipt_id' => $r['receipt']->id,
+                    'kind' => CardSettlementLine::RECEIPT,
+                    'amount' => $r['amount'],
+                    'reference' => $r['receipt']->instrument_no,
+                ]);
+            }
+
+            foreach ($refundRows as $r) {
+                $doc->lines()->create([
+                    'company_id' => $doc->company_id,
+                    'receipt_id' => $r['receipt']->id,
+                    'kind' => CardSettlementLine::REFUND,
                     'amount' => $r['amount'],
                     'reference' => $r['receipt']->instrument_no,
                 ]);
@@ -359,7 +417,8 @@ final class CardSettlements
                 Voucher::CONTRA,
                 (int) $doc->clearing_account_id,
                 (int) $doc->money_account_id,
-                (string) $doc->gross,
+                // ⓘ clearing থেকে নামে রসিদ − ফেরত (ফেরত আগেই clearing থেকে বেরিয়েছে) — খাত শূন্যে মেলে
+                bcsub((string) $doc->gross, (string) $doc->refunds, 4),
                 $narration,
                 bccomp((string) $doc->fee, '0', 4) > 0 ? (string) $doc->fee : null,
             ),
