@@ -13,4 +13,5 @@ return [
     'job_go_ahead' => 'Customer said yes — start the repair: :no (:device)',
     'booking_moved' => 'Customer moved their request: :name → :date :slot',
     'booking_cancelled' => 'Customer cancelled their request: :name (:date :slot)',
+    'booking_walk_in' => 'Filled the drop-off form by the counter QR: :name',
 ];
