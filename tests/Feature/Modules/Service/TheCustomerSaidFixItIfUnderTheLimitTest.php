@@ -62,6 +62,29 @@ final class TheCustomerSaidFixItIfUnderTheLimitTest extends TestCase
         $this->assertStringContainsString(\App\Core\Support\Money::format('1500.0000'), $sms, '⛔ জমার SMS-এ সীমা লেখা নেই।');
     }
 
+    /** ⭐ ফাঁক ৬৬গ — দলের জমায়: সই ছাড়া সীমা নয়, সেটিং চালু থাকলে সই ছাড়া জমাই নয়; সই থাকলে প্রতিটা কাজে সীমা আর দলের SMS-এ লেখা */
+    public function test_a_batch_takes_the_signature_and_the_limit(): void
+    {
+        $batch = ['customer_name' => 'Acme Office', 'customer_phone' => '01711000995', 'terms_accepted' => '1', 'data_backup' => 'no_data',
+            'devices' => [['device_type' => 'phone', 'brand' => 'Samsung', 'problem' => 'No charging'], ['device_type' => 'phone', 'brand' => 'Nokia', 'problem' => 'Speaker']]];
+        $this->post(route('service.batch.store'), $batch + ['preapproved_limit' => '900'])->assertSessionHasErrors('intake_signature');
+
+        app(SettingsService::class)->set('service.intake_signature', true);
+        $this->post(route('service.batch.store'), $batch)->assertSessionHasErrors('intake_signature');
+
+        $before = (int) SmsOutbox::query()->max('id');
+        $this->post(route('service.batch.store'), $batch + ['preapproved_limit' => '900', 'intake_signature' => $this->png(), 'intake_signer' => 'Office manager'])
+            ->assertSessionHasNoErrors();
+        $jobs = JobCard::query()->where('source', JobCard::FROM_BATCH)->get();
+        $this->assertCount(2, $jobs);
+        foreach ($jobs as $job) {
+            $this->assertSame('900.0000', (string) $job->preapproved_limit);
+            $this->assertSame('Office manager', $job->intake_signer);
+        }
+        $sms = (string) SmsOutbox::query()->where('id', '>', $before)->latest('id')->value('body');
+        $this->assertStringContainsString(\App\Core\Support\Money::format('900.0000'), $sms, '⛔ দলের SMS-এ সীমা লেখা নেই।');
+    }
+
     public function test_a_quote_inside_or_equal_to_the_limit_goes_ahead(): void
     {
         $job = $this->quoted('1500', '800');

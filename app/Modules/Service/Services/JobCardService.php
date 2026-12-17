@@ -182,7 +182,8 @@ final class JobCardService
     }
 
     /** ⭐ ফাঁক ১৫ — দলে জমার একটাই SMS: কয়টা যন্ত্র, প্রথম আর শেষ জব নম্বর */
-    public function tellTheBatch(string $customerPhone, int $count, string $firstNo, string $lastNo, ?string $locale = null): void
+    /** @param  JobCard|null  $first  ⭐ ফাঁক ৬৬গ — দলের প্রথম কাজ: আগাম সীমা থাকলে SMS-এ সেটাও */
+    public function tellTheBatch(string $customerPhone, int $count, string $firstNo, string $lastNo, ?string $locale = null, ?JobCard $first = null): void
     {
         $phone = PartyMessages::phone($customerPhone);
         if ($phone === null || ! (bool) $this->settings->get('service.sms.on_intake', true) || ! $this->sms->hasPhone()) {
@@ -192,6 +193,6 @@ final class JobCardService
         $this->sms->queue($phone, app(\App\Modules\Service\Services\SmsTemplates::class)->render('batch_received', [
             'company' => (string) (CompanyContext::id() !== null ? \App\Models\Company::query()->find(CompanyContext::id())?->name() : ''),
             'count' => $count, 'first' => $firstNo, 'last' => $lastNo,
-        ], $locale), SmsOutbox::PARTY); // ⓘ দলের বাছা ভাষায় (abos-64)
+        ], $locale).($first === null ? '' : $this->limitTold($first)), SmsOutbox::PARTY); // ⓘ দলের বাছা ভাষায় (abos-64)
     }
 }

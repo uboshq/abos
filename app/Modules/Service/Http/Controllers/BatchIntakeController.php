@@ -50,6 +50,7 @@ class BatchIntakeController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'rows' => max(5, min(self::MAX_ROWS, count((array) old('devices', [])))),
             'terms' => $own !== '' ? $own : (string) __('service::message.default_terms'),
+            'signRequired' => (bool) $settings->get('service.intake_signature', false), // ⭐ ফাঁক ৬৬গ
         ]);
     }
 
@@ -90,6 +91,16 @@ class BatchIntakeController extends Controller implements HasMiddleware
             'devices.*.problem' => ['required', 'string', 'max:2000'],
             'duplicate_ok' => ['nullable', 'boolean'],
             'sms_locale' => ['nullable', Rule::in(JobCard::SMS_LOCALES)], // ⭐ ফাঁক ৫৪ (abos-64)
+            // ⭐ ফাঁক ৬৬গ — দলের জমাতেও জমার সই (সেটিং চালু থাকলে বাধ্যতামূলক; আগে দলের পথে সই ছাড়াই হয়ে যেত) আর সইয়ের সাথে আগাম সীমা
+            'intake_signature' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.intake_signature', false) ? 'required' : 'nullable',
+                'required_with:preapproved_limit', 'string', 'max:'.\App\Modules\Service\Services\FieldService::SIGNATURE_MAX,
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (is_string($value) && $value !== '' && ! \App\Modules\Service\Services\FieldService::isSignature($value)) {
+                        $fail(__('service::validation.signature_needed'));
+                    }
+                }],
+            'intake_signer' => ['nullable', 'string', 'max:120'],
+            'preapproved_limit' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
         ], [], ['devices' => __('service::field.batch_devices')]);
 
         // ⭐ ফাঁক ৩০ (abos-64) — দলের জমাতেও একই পাহারা: কোনো যন্ত্রের খোলা কাজ থাকলে থামা, "তবুও নিন" টিকে এগোনো
@@ -118,12 +129,14 @@ class BatchIntakeController extends Controller implements HasMiddleware
                     'imei1' => $d['imei1'] ?? null, 'serial_no' => $d['serial_no'] ?? null, 'problem' => $d['problem'],
                     'accessories' => [], 'conditions' => [], 'pre_checks' => [],
                     'source' => JobCard::FROM_BATCH, 'source_ref' => $ref, 'sms_locale' => $data['sms_locale'] ?? null,
+                    'intake_signature' => $data['intake_signature'] ?? null, 'intake_signer' => $data['intake_signer'] ?? null,
+                    'preapproved_limit' => $data['preapproved_limit'] ?? null, // ⓘ প্রতিটা যন্ত্রে আলাদা করে খাটে
                 ]);
             }
 
             return $made;
         });
-        $service->tellTheBatch($data['customer_phone'], count($jobs), $jobs[0]->document_no, $jobs[count($jobs) - 1]->document_no, $data['sms_locale'] ?? null);
+        $service->tellTheBatch($data['customer_phone'], count($jobs), $jobs[0]->document_no, $jobs[count($jobs) - 1]->document_no, $data['sms_locale'] ?? null, $jobs[0]);
 
         return redirect()->route('service.batch.show', ['ref' => $ref])
             ->with('saved', __('service::message.batch_received', ['count' => count($data['devices'])]));
