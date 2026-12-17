@@ -305,6 +305,31 @@
             </table>
         </section>
 
+        {{-- ⭐ ফাঁক ১৩৭ — গ্রাহক কোথা থেকে চিনলেন --}}
+        <section data-boxed data-heard-from class="{{ $box }}">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.rep_heard_from') }}</h2>
+            <table class="w-full text-sm">
+                <thead><tr>
+                    <th class="{{ $th }}">{{ __('service::field.heard_from') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.rep_heard_jobs') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.rep_heard_delivered') }}</th>
+                    <th class="{{ $th }} text-end">{{ __('service::field.rep_heard_revenue') }}</th>
+                </tr></thead>
+                <tbody>
+                    @forelse ($heard as $h)
+                        <tr class="border-t border-(--color-border)" data-heard="{{ $h['source'] ?? 'none' }}">
+                            <td class="{{ $td }}">{{ $h['source'] ? __('service::field.heard_from_is.'.$h['source']) : __('service::field.heard_from_missing') }}</td>
+                            <td class="{{ $td }} text-end">{{ $h['jobs'] }}</td>
+                            <td class="{{ $td }} text-end">{{ $h['delivered'] }}</td>
+                            <td class="{{ $td }} text-end">{{ \App\Core\Support\Money::format($h['revenue']) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="4" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </section>
+
         {{-- ⭐ ফাঁক ৭৪ — আমাদের মেরামতের পরে ফেরত: কারণ আর আগের টেকনিশিয়ান --}}
         <section data-boxed data-comeback-reasons class="{{ $box }} grid gap-4 sm:grid-cols-2">
             <div>

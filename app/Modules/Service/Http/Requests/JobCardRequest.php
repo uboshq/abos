@@ -88,6 +88,8 @@ class JobCardRequest extends FormRequest
                 }],
             'intake_signer' => ['nullable', 'string', 'max:120'],
             'source' => ['nullable', Rule::in(JobCard::SOURCES)],
+            // ⭐ ফাঁক ১৩৭ — কোথা থেকে চিনলেন; সেটিং চালু থাকলে বাধ্যতামূলক
+            'heard_from' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.heard_from_required', false) ? 'required' : 'nullable', Rule::in(JobCard::HEARD_FROM)],
             'source_ref' => ['nullable', 'required_with:source', 'string', 'max:60'],
             'duplicate_ok' => ['nullable', 'boolean'],
             // ⭐ ফাঁক ১১২ — অ্যাক্টিভেশন-লক (iCloud/Google FRP); সেটিং চালু থাকলে ফোন-ট্যাবলেট-ঘড়িতে বাধ্যতামূলক

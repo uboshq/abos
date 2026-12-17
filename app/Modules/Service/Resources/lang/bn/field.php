@@ -900,4 +900,12 @@ return [
     'battery_save' => 'ব্যাটারির মাপ রাখুন',
     'before' => 'আগে',
     'after' => 'পরে',
+    // ⭐ ফাঁক ১৩৭
+    'heard_from' => 'কোথা থেকে চিনলেন',
+    'heard_from_is' => ['walk_in' => 'পথে দেখে', 'returning' => 'আগেও এসেছেন', 'referral' => 'কেউ বলেছেন', 'facebook' => 'ফেসবুক', 'google' => 'গুগল / ম্যাপ', 'sign' => 'সাইনবোর্ড বা পোস্টার', 'other' => 'অন্য'],
+    'heard_from_missing' => 'জিজ্ঞেস করা হয়নি',
+    'rep_heard_from' => 'গ্রাহক কোথা থেকে আসছেন',
+    'rep_heard_jobs' => 'কাজ',
+    'rep_heard_delivered' => 'হাতে দেওয়া',
+    'rep_heard_revenue' => 'বিল (কর বাদে)',
 ];

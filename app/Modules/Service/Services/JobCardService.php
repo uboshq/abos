@@ -78,6 +78,7 @@ final class JobCardService
                 'intake_signature' => ($data['intake_signature'] ?? '') === '' ? null : $data['intake_signature'],
                 'intake_signer' => ($data['intake_signature'] ?? '') === '' ? null : mb_substr((string) ($data['intake_signer'] ?? $data['customer_name']), 0, 120),
                 'source' => $data['source'] ?? null,
+                'heard_from' => $data['heard_from'] ?? null, // ⭐ ফাঁক ১৩৭
                 'source_ref' => isset($data['source']) ? ($data['source_ref'] ?? null) : null,
                 'status' => JobCard::RECEIVED,
                 'express' => (bool) ($data['express'] ?? false),

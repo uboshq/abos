@@ -51,6 +51,7 @@ class ReportController extends Controller implements HasMiddleware
             'kpis' => $reports->benchKpis($from, $to), // ⭐ ফাঁক ৭৬
             'held' => $reports->held(), // ⭐ ফাঁক ৫২
             'demand' => $reports->partsDemand(), // ⭐ ফাঁক ৫৮
+            'heard' => $reports->heardFrom($from, $to), // ⭐ ফাঁক ১৩৭
         ]);
     }
 }
