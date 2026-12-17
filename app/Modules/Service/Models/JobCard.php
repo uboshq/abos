@@ -170,7 +170,7 @@ class JobCard extends Model implements Drillable
         // ⭐ S4 — বিল আর হাতে দেওয়া
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
         // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
-        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer',
+        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer',
         // ⭐ S6 — চুক্তিতে ঢাকা যন্ত্র
         'contract_id',
     ];
@@ -279,6 +279,15 @@ class JobCard extends Model implements Drillable
         return self::query()->whereIn('status', self::OPEN_STATES)
             ->where(fn ($q) => $q->whereIn('imei1', $codes)->orWhereIn('imei2', $codes)->orWhereIn('serial_no', $codes))
             ->orderByDesc('id')->first(['id', 'document_no', 'status']);
+    }
+
+    /** ⭐ ফাঁক ৫৪ — গ্রাহকের SMS-এর ভাষা */
+    public const SMS_LOCALES = ['bn', 'en'];
+
+    /** ⓘ এই কাজের গ্রাহকের SMS কোন ভাষায় — বাছা না থাকলে null (অ্যাপের ভাষা) */
+    public function smsLocale(): ?string
+    {
+        return in_array($this->sms_locale, self::SMS_LOCALES, true) ? $this->sms_locale : null;
     }
 
     public function isOpen(): bool

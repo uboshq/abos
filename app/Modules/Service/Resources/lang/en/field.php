@@ -429,4 +429,6 @@ return [
     'rep_less_value' => 'Billed less by',
     'rep_held' => 'Jobs held up (oldest first)',
     'rep_days_held' => 'Days held',
+    'sms_locale' => 'SMS language for the customer',
+    'sms_locale_default' => 'Same as this screen',
 ];

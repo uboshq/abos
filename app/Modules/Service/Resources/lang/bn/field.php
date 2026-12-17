@@ -429,4 +429,6 @@ return [
     'rep_less_value' => 'বিলে কম',
     'rep_held' => 'আটকে থাকা কাজ (পুরনোটা আগে)',
     'rep_days_held' => 'কত দিন আটকে',
+    'sms_locale' => 'গ্রাহকের SMS-এর ভাষা',
+    'sms_locale_default' => 'এই পর্দার ভাষাতেই',
 ];
