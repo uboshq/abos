@@ -136,9 +136,15 @@ final class JobCardService
         if (! (bool) $this->settings->get('service.auto_assign', false) || $job->technician_id !== null) {
             return;
         }
-        $best = \App\Modules\Service\Models\Technician::best($job, max(0, (int) $this->settings->get('service.auto_assign_max', 0)));
-        if ($best !== null) {
-            app(JobWorkflow::class)->assign($job, $best, auto: true);
+        // ⛔ জমা কখনো আটকায় না — বসানো ব্যর্থ হলে চুপচাপ ডেস্কের হাতে (খবর লগে; abos-64)
+        try {
+            $best = \App\Modules\Service\Models\Technician::best($job, max(0, (int) $this->settings->get('service.auto_assign_max', 0)),
+                (bool) $this->settings->get('service.auto_assign_skilled_only', true));
+            if ($best !== null) {
+                DB::transaction(fn () => app(JobWorkflow::class)->assign($job, $best, auto: true));
+            }
+        } catch (\Throwable $e) {
+            report($e);
         }
     }
 

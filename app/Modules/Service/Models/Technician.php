@@ -79,19 +79,25 @@ class Technician extends Model
 
     /**
      * ⭐ ফাঁক ৬৪ — নিজে থেকে কাজ দেওয়ার জন্য সবচেয়ে উপযুক্তজন (Zoho FSM-এর auto-assign): কাজের শাখার (বা শাখাহীন), সক্রিয়, ছুটিতে নয়;
-     *   যন্ত্রের ধরনের দক্ষতা যাঁদের আছে তাঁদের মধ্যে, কেউ না থাকলে সবার মধ্যে — যাঁর হাতে খোলা কাজ সবচেয়ে কম; সমান হলে আগে যোগ দেওয়া জন।
+     *   যন্ত্রের ধরনের দক্ষতা যাঁদের আছে তাঁদের মধ্যে (কেউ না থাকলে `$skilledOnly` হলে কেউ নয়, নইলে সবার মধ্যে) — যাঁর হাতে খোলা কাজ সবচেয়ে কম; সমান হলে আগে যোগ দেওয়া জন।
      *   ⓘ `$max` > ০ হলে যাঁর হাতে এতগুলো বা বেশি, তিনি বাদ। কেউ না থাকলে null — ডেস্ক নিজে দেবে।
      */
-    public static function best(JobCard $job, int $max = 0): ?self
+    public static function best(JobCard $job, int $max = 0, bool $skilledOnly = true): ?self
     {
         $busy = array_values(array_diff(JobCard::OPEN_STATES, [JobCard::READY]));
         $people = self::query()->withoutGlobalScope('user-branch')->where('is_active', true)
+            ->whereHas('user', fn ($q) => $q->where('is_active', true)) // ⓘ নিষ্ক্রিয় ব্যবহারকারী নয় (abos-64)
             ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', (int) $job->branch_id))
             ->where(fn ($q) => $q->whereNull('off_until')->orWhereDate('off_until', '<', \Illuminate\Support\Carbon::today()))
             ->withCount(['jobs as open_jobs' => fn ($q) => $q->withoutGlobalScopes()->whereIn('status', $busy)])
             ->orderBy('id')->get()
             ->filter(fn (self $t): bool => $max <= 0 || (int) $t->open_jobs < $max);
         $fit = $people->filter(fn (self $t): bool => $job->device_type !== null && in_array($job->device_type, $t->skills ?? [], true));
+
+        // ⓘ দক্ষ কেউ না থাকলে: সেটিং `service.auto_assign_skilled_only` (ডিফল্ট হ্যাঁ) — ডেস্কের হাতে; বন্ধ হলে সবার মধ্যে কম হাতের জন
+        if ($fit->isEmpty() && $skilledOnly) {
+            return null;
+        }
 
         return ($fit->isNotEmpty() ? $fit : $people)->sortBy([['open_jobs', 'asc'], ['id', 'asc']])->first();
     }

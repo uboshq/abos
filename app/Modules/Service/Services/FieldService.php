@@ -65,14 +65,19 @@ final class FieldService
     }
 
     /** @param  array<int|string, string>  $checks  ⭐ ফাঁক ৬৮ — চেকলিস্টের ক্রম => ফল ([[JobCard::CHECK_RESULTS]]) */
-    public function finish(FieldVisit $visit, string $workDone, string $signer, string $signature, array $checks = []): void
+    public function finish(FieldVisit $visit, string $workDone, string $signer, string $signature, array $checks = [], ?string $listHash = null): void
     {
         if (! self::isSignature($signature)) {
             throw ValidationException::withMessages(['signature' => __('service::validation.signature_needed')]);
         }
         // ⭐ ফাঁক ৬৮ — তালিকার প্রতিটা কথার ফল লাগবে; সেটিং চালু থাকলে "পরের" ছবি ছাড়া শেষ নয়
+        // ⓘ ফর্ম খোলার পরে তালিকা বদলালে পুরনো ফর্মের উত্তর ভুল কথায় বসত — তালিকার hash মিলতে হবে (abos-64)
+        $list = self::checklist();
+        if (($list !== [] || $listHash !== null) && $listHash !== self::checklistHash($list)) {
+            throw ValidationException::withMessages(['checks' => __('service::validation.visit_checklist_changed')]);
+        }
         $answers = [];
-        foreach (self::checklist() as $i => $item) {
+        foreach ($list as $i => $item) {
             $result = $checks[$i] ?? null;
             if (! in_array($result, JobCard::CHECK_RESULTS, true)) {
                 throw ValidationException::withMessages(['checks.'.$i => __('service::validation.visit_check_needed', ['item' => $item])]);
@@ -109,22 +114,43 @@ final class FieldService
     public static function checklist(): array
     {
         $raw = (string) app(\App\Core\Services\SettingsService::class)->get('service.field.checklist', '');
-        $items = array_values(array_filter(array_map(fn (string $s): string => mb_substr(trim($s), 0, 100), preg_split('/[,\n]+/', $raw) ?: []), fn (string $s): bool => $s !== ''));
+        // ⓘ কেবল নতুন লাইনে আলাদা — একটা কথার ভেতরে কমা থাকতে পারে (abos-64)
+        $items = array_values(array_filter(array_map(fn (string $s): string => mb_substr(trim($s), 0, 100), preg_split('/\R+/', $raw) ?: []), fn (string $s): bool => $s !== ''));
 
         return array_slice($items, 0, 20);
     }
 
+    /** @param  list<string>  $list */
+    public static function checklistHash(array $list): string
+    {
+        return hash('sha256', (string) json_encode($list, JSON_UNESCAPED_UNICODE));
+    }
+
+    /** ⭐ ফাঁক ৬৮ — ভিজিটের নিজের ছবির খাতায় একটা কাগজ যোগ (নাম দিয়ে নয়, নম্বর দিয়ে চেনা; abos-64) */
+    public function keepPhoto(FieldVisit $visit, string $when, int $attachmentId): void
+    {
+        DB::transaction(function () use ($visit, $when, $attachmentId): void {
+            /** @var FieldVisit $locked */
+            $locked = FieldVisit::query()->lockForUpdate()->findOrFail($visit->id);
+            $ids = (array) ($locked->photo_ids ?? []);
+            $ids[$when] = [...array_map('intval', (array) ($ids[$when] ?? [])), $attachmentId];
+            $locked->forceFill(['photo_ids' => $ids])->save();
+        });
+    }
+
     /**
-     * ⭐ ফাঁক ৬৮ — ভিজিটের আগে/পরের ছবি কয়টা (কাজের কাগজে "visit{id}-before-…" / "visit{id}-after-…" নামে)
+     * ⭐ ফাঁক ৬৮ — ভিজিটের আগে/পরের ছবি কয়টা (ভিজিটের নিজের `photo_ids`; নাম কেবল কাজের কাগজের তালিকায় পড়ার সুবিধা)
      *
      * @return array{before: int, after: int}
      */
     public static function photos(FieldVisit $visit): array
     {
         $out = [];
+        $ids = (array) ($visit->fresh()?->photo_ids ?? []);
         foreach (['before', 'after'] as $when) {
+            // ⓘ ভিজিটের নিজের খাতার নম্বর, আর কাগজটা এখনো আছে (সরানো হলে গোনা নয়)
             $out[$when] = \App\Models\Attachment::query()->where('source_entity', JobCard::drillSourceType())
-                ->where('source_entity_id', (int) $visit->job_card_id)->where('original_name', 'like', self::photoPrefix($visit, $when).'%')->count();
+                ->where('source_entity_id', (int) $visit->job_card_id)->whereKey(array_map('intval', (array) ($ids[$when] ?? [])))->count();
         }
 
         return $out;

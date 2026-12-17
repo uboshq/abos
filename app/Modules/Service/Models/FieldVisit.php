@@ -48,7 +48,7 @@ class FieldVisit extends Model
 
     protected function casts(): array
     {
-        return ['checks' => 'array', 'scheduled_at' => 'datetime', 'started_at' => 'datetime', 'arrived_at' => 'datetime', 'finished_at' => 'datetime',
+        return ['checks' => 'array', 'photo_ids' => 'array', 'scheduled_at' => 'datetime', 'started_at' => 'datetime', 'arrived_at' => 'datetime', 'finished_at' => 'datetime',
             'duration_minutes' => 'integer'];
     }
 

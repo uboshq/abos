@@ -2,6 +2,7 @@
 @php
     use App\Modules\Service\Models\FieldVisit;
     use App\Modules\Service\Models\JobCard;
+    use App\Modules\Service\Services\FieldService;
 
     $box = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4';
     $area = 'mt-1 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm';
@@ -72,6 +73,8 @@
                 </section>
                 <form method="POST" action="{{ route('service.field.finish', ['visit' => $visit->id]) }}" x-data="signaturePad" class="{{ $box }} grid gap-3">
                     @csrf
+                    <input type="hidden" name="checklist_hash" value="{{ FieldService::checklistHash($checklist) }}">
+                    @error('checks')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
                     @if ($checklist !== [])
                         {{-- ⭐ ফাঁক ৬৮ — চেকলিস্ট: প্রতিটার ফল লাগবে --}}
                         <fieldset data-visit-checklist class="grid gap-1">

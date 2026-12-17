@@ -106,8 +106,9 @@ class FieldVisitController extends Controller implements HasMiddleware
             'signature' => ['required', 'string', 'max:'.FieldService::SIGNATURE_MAX],
             'checks' => ['nullable', 'array', 'max:20'], // ⭐ ফাঁক ৬৮
             'checks.*' => ['nullable', 'string', 'in:'.implode(',', JobCard::CHECK_RESULTS)],
+            'checklist_hash' => ['nullable', 'string', 'max:64'],
         ]);
-        $this->field->finish($visit, $data['work_done'], $data['signer_name'], $data['signature'], (array) ($data['checks'] ?? []));
+        $this->field->finish($visit, $data['work_done'], $data['signer_name'], $data['signature'], (array) ($data['checks'] ?? []), $data['checklist_hash'] ?? null);
 
         return $this->back($visit, 'visit_done');
     }
@@ -124,6 +125,7 @@ class FieldVisitController extends Controller implements HasMiddleware
             entity: JobCard::drillSourceType(), entityId: (int) $visit->job_card_id);
         \App\Models\Attachment::query()->whereKey($stored->id)
             ->update(['original_name' => mb_substr(FieldService::photoPrefix($visit, $data['when']).$stored->original_name, 0, 250)]);
+        $this->field->keepPhoto($visit, $data['when'], (int) $stored->id);
 
         return $this->back($visit, 'photo_kept');
     }

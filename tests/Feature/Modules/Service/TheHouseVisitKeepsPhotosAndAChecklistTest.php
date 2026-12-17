@@ -47,13 +47,14 @@ final class TheHouseVisitKeepsPhotosAndAChecklistTest extends TestCase
     public function test_the_checklist_and_the_after_photo_are_needed_to_finish(): void
     {
         $settings = app(SettingsService::class);
-        $settings->set('service.field.checklist', "Power tested\nArea cleaned, Customer shown the fix");
+        $settings->set('service.field.checklist', "Power tested\nArea cleaned\nCustomer shown the fix, with notes");
         $settings->set('service.field.after_photo', true);
         $visit = $this->arrived();
         $this->get(route('service.field.show', ['visit' => $visit->id]))->assertOk()
             ->assertSee('data-visit-photos', false)->assertSee('data-visit-checklist', false)->assertSee('Area cleaned');
 
-        $finish = ['work_done' => 'Fixed the fan', 'signer_name' => 'Mr Rahim', 'signature' => $this->sign()];
+        $finish = ['work_done' => 'Fixed the fan', 'signer_name' => 'Mr Rahim', 'signature' => $this->sign(),
+            'checklist_hash' => FieldService::checklistHash(FieldService::checklist())];
         $this->post(route('service.field.finish', ['visit' => $visit->id]), $finish + ['checks' => ['ok', 'ok']])->assertSessionHasErrors('checks.2');
         $this->post(route('service.field.finish', ['visit' => $visit->id]), $finish + ['checks' => ['ok', 'ok', 'fault']])->assertSessionHasErrors('photo');
 
@@ -64,8 +65,37 @@ final class TheHouseVisitKeepsPhotosAndAChecklistTest extends TestCase
         $this->post(route('service.field.finish', ['visit' => $visit->id]), $finish + ['checks' => ['ok', 'ok', 'fault']])->assertSessionHasNoErrors();
         $done = $visit->fresh();
         $this->assertSame(FieldVisit::DONE, $done->state);
-        $this->assertSame(['item' => 'Customer shown the fix', 'result' => 'fault'], $done->checks[2]);
+        $this->assertSame(['item' => 'Customer shown the fix, with notes', 'result' => 'fault'], $done->checks[2], 'ⓘ কমা কথার ভেতরে থাকে');
         $this->get(route('service.field.show', ['visit' => $visit->id]))->assertOk()->assertSee('data-visit-checks', false);
+    }
+
+    /** ⭐ abos-64 — নাম দিয়ে "পরের" ছবির শর্ত পেরোনো যায় না */
+    public function test_a_paper_named_like_an_after_photo_does_not_count(): void
+    {
+        app(SettingsService::class)->set('service.field.after_photo', true);
+        $visit = $this->arrived();
+        $stored = app(\App\Core\Engines\Attachment\AttachmentEngine::class)->store(file: $this->png('fake.png'),
+            module: (string) app(\App\Core\Engines\Drill\DrillResolver::class)->moduleFor(JobCard::drillSourceType()),
+            entity: JobCard::drillSourceType(), entityId: (int) $visit->job_card_id);
+        \App\Models\Attachment::query()->whereKey($stored->id)->update(['original_name' => FieldService::photoPrefix($visit, 'after').'fake.png']);
+
+        $this->assertSame(0, FieldService::photos($visit)['after']);
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        app(FieldService::class)->finish($visit, 'Fixed', 'Mr Rahim', $this->sign(), [], FieldService::checklistHash([]));
+    }
+
+    /** ⭐ abos-64 — ফর্ম খোলার পরে তালিকা বদলালে পুরনো ফর্ম ফেরত */
+    public function test_an_old_form_after_the_checklist_changed_is_refused(): void
+    {
+        $settings = app(SettingsService::class);
+        $settings->set('service.field.checklist', "Power tested\nArea cleaned");
+        $visit = $this->arrived();
+        $old = FieldService::checklistHash(FieldService::checklist());
+        $settings->set('service.field.checklist', "Area cleaned\nPower tested");
+
+        $this->post(route('service.field.finish', ['visit' => $visit->id]), ['work_done' => 'Fixed', 'signer_name' => 'Mr Rahim',
+            'signature' => $this->sign(), 'checks' => ['ok', 'ok'], 'checklist_hash' => $old])->assertSessionHasErrors('checks');
+        $this->assertSame(FieldVisit::ARRIVED, $visit->fresh()->state);
     }
 
     public function test_no_checklist_finishes_as_before(): void

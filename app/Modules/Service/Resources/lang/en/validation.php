@@ -85,4 +85,5 @@ return [
     'cf_options' => 'A choice needs at least two options, separated by commas.',
     'cf_full' => 'At most :n fields for one device type.',
     'cf_key_taken' => 'This device type already has a field with this key.',
+    'visit_checklist_changed' => 'The checklist has changed since this page was opened — open it again.',
 ];

@@ -81,6 +81,18 @@ final class TheCustomerIsAskedBackForACheckUpTest extends TestCase
         $this->assertNotNull($returned->fresh()->followup_sent_at, 'ⓘ আবার আসা গ্রাহকের কাজে দাগ পড়ে, SMS নয়');
     }
 
+    public function test_a_customer_who_said_no_messages_is_not_texted(): void
+    {
+        app(SettingsService::class)->set('service.followup_days', 90);
+        $customer = \App\Modules\Customer\Models\Customer::query()->firstOrFail();
+        \App\Models\PartyMessageOptout::query()->create(['party_type' => 'customer', 'party_id' => $customer->id, 'party_name' => 'x', 'reason' => 'asked']);
+        $quiet = $this->delivered(95, ['customer_id' => $customer->id]);
+
+        $this->artisan('service:follow-up')->assertSuccessful();
+        $this->assertSame(0, $this->sent(), '⛔ "বার্তা নয়" বলা গ্রাহককে SMS গেছে।');
+        $this->assertNotNull($quiet->fresh()->followup_sent_at);
+    }
+
     private function sent(): int
     {
         return SmsOutbox::query()->where('id', '>', $this->before)->count();

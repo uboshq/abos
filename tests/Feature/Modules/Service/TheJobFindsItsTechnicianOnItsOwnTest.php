@@ -78,6 +78,40 @@ final class TheJobFindsItsTechnicianOnItsOwnTest extends TestCase
         $this->assertSame($full->id, (int) $this->drop()->technician_id);
     }
 
+    /** ⭐ abos-64 — অন্য শাখার লোক, নিষ্ক্রিয় ব্যবহারকারী আর দক্ষ কেউ না থাকা */
+    public function test_other_branch_inactive_user_and_no_skill_leave_it_to_the_desk(): void
+    {
+        $settings = app(SettingsService::class);
+        $settings->set('service.auto_assign', true);
+        $away = \App\Models\Branch::query()->create(['company_id' => CompanyContext::id(), 'code' => 'SV-AA', 'name_en' => 'Away', 'is_active' => true]);
+        $elsewhere = $this->tech(['phone']);
+        $elsewhere->forceFill(['branch_id' => $away->id])->save();
+        $gone = $this->tech(['phone']);
+        $gone->user->forceFill(['is_active' => false])->save();
+        $laptop = $this->tech(['laptop']);
+
+        $this->assertNull($this->drop()->technician_id, '⛔ অন্য শাখার, নিষ্ক্রিয় বা অদক্ষ লোককে কাজ দেওয়া হলো।');
+
+        $settings->set('service.auto_assign_skilled_only', false);
+        $this->assertSame($laptop->id, (int) $this->drop()->technician_id, 'ⓘ সেটিং বন্ধে দক্ষ কেউ না থাকলে কম হাতের জন');
+    }
+
+    /** ⭐ abos-64 — বসানো ব্যর্থ হলেও জমা ঠিক থাকে, কাজ ডেস্কের হাতে */
+    public function test_a_failed_assignment_never_blocks_the_drop_off(): void
+    {
+        app(SettingsService::class)->set('service.auto_assign', true);
+        $this->tech(['phone']);
+        JobCard::updating(function (JobCard $job): void {
+            if ($job->isDirty('technician_id')) {
+                throw new \RuntimeException('assign broke');
+            }
+        });
+
+        $job = $this->drop();
+        $this->assertNull($job->technician_id);
+        $this->assertSame(JobCard::RECEIVED, $job->status);
+    }
+
     private function drop(): JobCard
     {
         $this->post(route('service.job.store'), ['customer_name' => 'Rahim', 'customer_phone' => '0171100'.str_pad((string) ++$this->n, 4, '0', STR_PAD_LEFT),

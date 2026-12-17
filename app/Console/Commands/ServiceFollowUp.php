@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  *   (ServiceM8/mHelpDesk-এর recurring service reminder: ব্যাটারি, পরিষ্কার, ফ্যান — ফেরত আসা গ্রাহক)।
  *
  * ⓘ সেটিং `service.followup_days` (ডিফল্ট ০ = বন্ধ); `service.followup_types` — কোন যন্ত্রের ধরনে (কমায়; খালি = সব)।
- *   কেবল "সারানো" ফলের কাজ, প্রতি কাজে একবার (`followup_sent_at`)। ⛔ গ্রাহক এর মধ্যে আবার এসে থাকলে (একই ফোনে পরের কাজ) নয়।
+ *   ⛔ "বার্তা নয়" বলা খাতার গ্রাহক বাদ (দাগ পড়ে, SMS নয়)। কেবল "সারানো" ফলের কাজ, প্রতি কাজে একবার (`followup_sent_at`)। ⛔ গ্রাহক এর মধ্যে আবার এসে থাকলে (একই ফোনে পরের কাজ) নয়।
  *   ⓘ পুরনো কাজের ঢল নয়: দিন পেরোনোর পরে বড়জোর ৩০ দিনের মধ্যের কাজ।
  */
 final class ServiceFollowUp extends Command
@@ -52,7 +52,9 @@ final class ServiceFollowUp extends Command
                             // ⓘ এর মধ্যে আবার এসেছেন — মনে করানোর দরকার নেই, কেবল দাগ
                             $back = JobCard::query()->withoutGlobalScopes()->where('company_id', $job->company_id)->whereNull('deleted_at')
                                 ->where('customer_phone', $job->customer_phone)->where('id', '>', $job->id)->exists();
-                            if (! $back) {
+                            // ⛔ প্রচারের ধাঁচের বার্তা — খাতার গ্রাহক "বার্তা নয়" বললে SMS নয় (ReviewAsk-এর মতো; CO)
+                            $optedOut = $job->customer_id !== null && \App\Models\PartyMessageOptout::covers('customer', (int) $job->customer_id);
+                            if (! $back && ! $optedOut) {
                                 $workflow->text($job, 'service::sms.follow_up', ['days' => (string) $days]);
                                 $sent++;
                             }
