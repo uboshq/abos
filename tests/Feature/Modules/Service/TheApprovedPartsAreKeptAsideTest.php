@@ -95,6 +95,20 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $this->assertSame([], $this->held($job), '⛔ বাতিলের পরেও মাল ধরা রয়ে গেল।');
     }
 
+    /** ⭐ ফাঁক ৩৬ — কোটেশনের চেয়ে কম লাগলে বাকিটা মজুদে ফেরে */
+    public function test_what_was_not_used_goes_back_to_stock(): void
+    {
+        $this->stock('5');
+        $job = app(JobWorkflow::class)->consent($this->quoted('2'), true, 'phone', null);
+        $available = app(StockService::class)->availableQty($this->product, $this->warehouse);
+        $line = $job->lines()->firstOrFail();
+
+        app(\App\Modules\Service\Services\JobBilling::class)->recordUse($job, [$line->id => '1']);
+
+        $this->assertSame([(int) $this->product->id => '1.0000'], $this->held($job), '⛔ না-লাগা যন্ত্রাংশ এখনো ধরা।');
+        $this->assertSame(0, bccomp(bcadd($available, '1', 4), app(StockService::class)->availableQty($this->product, $this->warehouse), 4));
+    }
+
     public function test_nothing_is_kept_aside_when_the_setting_is_off(): void
     {
         app(SettingsService::class)->set('service.parts.reserve', false);

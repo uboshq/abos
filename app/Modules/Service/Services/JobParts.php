@@ -140,7 +140,8 @@ final class JobParts
         QuoteLine::query()->where('job_card_id', $job->id)->where('kind', QuoteLine::PART)->whereNotNull('product_id')->get()
             ->each(function (QuoteLine $l) use (&$parts): void {
                 $id = (int) $l->product_id;
-                $parts[$id] = bcadd($parts[$id] ?? '0', (string) $l->qty, 4);
+                // ⭐ ফাঁক ৩৬ — যতটা সত্যিই লাগল ([[QuoteLine::billedQty()]]); লেখা না থাকলে কোটেশনের পুরোটা
+                $parts[$id] = bcadd($parts[$id] ?? '0', $l->billedQty(), 4);
             });
 
         return array_filter($parts, fn (string $q): bool => bccomp($q, '0', 4) > 0);

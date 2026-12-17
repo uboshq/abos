@@ -368,6 +368,12 @@ final class JobBilling
                 $line->forceFill(['used_qty' => $qty])->save();
             }
 
+            // ⭐ সার্ভিসের ফাঁক ৩৬ — কম লাগলে বাকিটা মজুদে ফেরে (কাউন্টারে আবার বিক্রয়যোগ্য); ধরা না থাকলে কিছু নয়
+            $parts = app(JobParts::class);
+            if ($parts->held($locked) !== []) {
+                $parts->reserve($locked);
+            }
+
             return $locked;
         });
     }
