@@ -27,4 +27,5 @@ return [
     'quote_preapproved' => ':company: জব :no — :device মেরামতে খরচ ৳:total, আপনার দেওয়া ৳:limit সীমার মধ্যে, তাই কাজ শুরু হলো। অবস্থা: :link',
     'quote_options' => ':company: জব :no — :device মেরামতের :count রকম উপায়, ৳:total থেকে শুরু। একটা বাছুন: :link',
     'preapproved_told' => 'আপনি ৳:limit পর্যন্ত ফোন না করে সারাতে রাজি হয়েছেন — বদলাতে চাইলে আমাদের জানান।',
+    'follow_up' => ':company: আপনার :device মেরামতের :days দিন হলো (জব :no)। যেকোনো দিন এনে বিনা খরচে একবার দেখিয়ে নিন। :link',
 ];

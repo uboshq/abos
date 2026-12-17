@@ -113,6 +113,11 @@ Schedule::command('service:warranty-ending')
     ->dailyAt('10:00')
     ->withoutOverlapping();
 
+// ⭐ সার্ভিসের ফাঁক ৭০ — মেরামতের পরে একবার "দেখিয়ে নিন"
+Schedule::command('service:follow-up')
+    ->dailyAt('10:30')
+    ->withoutOverlapping();
+
 Schedule::command('service:uncollected')
     ->hourly()
     ->between('09:00', '20:00')

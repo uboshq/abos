@@ -170,6 +170,9 @@ return [
         ['key' => 'service.intake_signature', 'label' => 'service::settings.intake_signature', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.pickup_code', 'label' => 'service::settings.pickup_code', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.quote_remind_hours', 'label' => 'service::settings.quote_remind_hours', 'type' => 'integer', 'default' => 24, 'group' => 'service'],
+        // ⭐ ফাঁক ৭০ — মেরামতের কত দিন পরে "দেখিয়ে নিন" SMS (০ = বন্ধ), কোন যন্ত্রে (কমায়; খালি = সব)
+        ['key' => 'service.followup_days', 'label' => 'service::settings.followup_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
+        ['key' => 'service.followup_types', 'label' => 'service::settings.followup_types', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.warranty_remind_days', 'label' => 'service::settings.warranty_remind_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.csat.alert_below', 'label' => 'service::settings.csat_alert_below', 'type' => 'integer', 'default' => 2, 'group' => 'service'],
         ['key' => 'service.booking.per_slot', 'label' => 'service::settings.booking_per_slot', 'type' => 'integer', 'default' => 0, 'group' => 'service'],

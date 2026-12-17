@@ -27,4 +27,5 @@ return [
     'quote_preapproved' => ':company: job :no — repairing your :device costs ৳:total, within the ৳:limit you agreed, so we are going ahead. Status: :link',
     'quote_options' => ':company: job :no — :count ways to repair your :device, from ৳:total. Choose one: :link',
     'preapproved_told' => 'You agreed we may repair without calling up to ৳:limit — reply or call us to change that.',
+    'follow_up' => ':company: it has been :days days since we repaired your :device (job :no). Bring it by for a free check-up any time. :link',
 ];

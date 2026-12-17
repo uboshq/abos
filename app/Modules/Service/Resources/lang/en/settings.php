@@ -63,4 +63,6 @@ return [
     'auto_assign_max' => 'Skip technicians holding this many open jobs (0 = no limit)',
     'field_checklist' => 'House-visit checklist (comma or one per line; empty = none)',
     'field_after_photo' => 'A house visit needs an after photo to finish',
+    'followup_days' => 'Days after a repair to text a check-up reminder (0 = off)',
+    'followup_types' => 'Device types for the check-up reminder (comma; empty = all)',
 ];
