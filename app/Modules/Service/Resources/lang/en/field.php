@@ -205,6 +205,7 @@ return [
     'repair_warranty_days' => 'Repair warranty (days)',
     'repair_warranty_to' => 'Repair warranty until',
     'rework_of' => 'Back under our repair warranty',
+    'device_history' => 'This device\'s earlier visits',
     'rework_void' => 'Water, opened or broken — the repair warranty is void too',
     'steps' => 'Work steps (SOP)',
     'model_blank_hint' => 'Leave blank to apply to every model',

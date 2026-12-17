@@ -128,6 +128,25 @@
 
     {{-- ⭐ সার্ভিসের ফাঁক ৬ (১৮ ডিসেম্বর ২০২৬) — জমার সময়ের যন্ত্রের ছবি, দাগ-ফাটলের প্রমাণ, মেরামতের পরের ছবি, ব্র্যান্ডের কাগজ
          (RepairDesk / Zoho FSM-এর "job photos")। ⓘ সাধারণ কাগজের দরজা দিয়েই — বাইট দেখে ধরন, শাখার দেয়াল, কে সরাতে পারেন --}}
+    {{-- ⭐ সার্ভিসের ফাঁক ৮ — এই যন্ত্র আগে কবে এসেছিল ([[JobCard::earlierJobs()]]) --}}
+    @php($earlier = $job->earlierJobs())
+    @if ($earlier->isNotEmpty())
+        <section data-device-history class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.device_history') }} ({{ $earlier->count() }})</h2>
+            <ul class="ui-list text-sm">
+                @foreach ($earlier as $old)
+                    <li data-earlier-job="{{ $old->id }}">
+                        <a class="text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $old->id]) }}">{{ $old->document_no }}</a>
+                        · {{ $old->received_at?->format('d/m/Y') }}
+                        · {{ __('service::field.state_is.'.$old->status) }}@if ($old->outcome) · {{ __('service::field.outcome_is.'.$old->outcome) }}@endif
+                        @if ($old->technician) · {{ $old->technician->name() }}@endif
+                        @if ($old->problem)<span class="block text-(--color-ink-muted)">{{ \Illuminate\Support\Str::limit($old->problem, 120) }}</span>@endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     <div data-job-photos>
         <x-ui.attachments :document="$job" />
     </div>
