@@ -57,6 +57,25 @@ final class TheJobGoesToWhoCanTakeItTest extends TestCase
         $this->assertStringNotContainsString('✓', $choices[$laptops->id]);
     }
 
+    /** ⭐ ফাঁক ৬০ — ছুটির মানুষ তালিকায় নেই, কাজও দেওয়া যায় না; ছুটি শেষে আবার আসেন */
+    public function test_a_technician_on_leave_is_left_out(): void
+    {
+        $away = $this->tech(['phone']);
+        $away->forceFill(['off_until' => now()->addDays(2)->toDateString()])->save();
+        $job = $this->job(['device_type' => 'phone']);
+
+        $this->assertArrayNotHasKey($away->id, Technician::choicesFor($job));
+        try {
+            app(\App\Modules\Service\Services\JobWorkflow::class)->assign($job, $away->fresh());
+            $this->fail('⛔ ছুটির মানুষকে কাজ দেওয়া গেল।');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertNull($job->fresh()->technician_id);
+        }
+
+        $away->forceFill(['off_until' => now()->subDay()->toDateString()])->save();
+        $this->assertArrayHasKey($away->id, Technician::choicesFor($job));
+    }
+
     /** @param list<string> $skills */
     private function tech(array $skills): Technician
     {

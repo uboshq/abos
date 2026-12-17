@@ -68,4 +68,5 @@ return [
     'transfer_stage' => 'A job can go to another branch only before it is priced.',
     'batch_not_ready' => ':no is not ready to hand over.',
     'transfer_loaner' => 'Take the loaner back before sending the job to another branch.',
+    'technician_on_leave' => 'This technician is on leave until :date.',
 ];

@@ -441,4 +441,5 @@ return [
     'rep_used_90' => 'Used (90 days)',
     'rep_in_stock' => 'In stock',
     'rep_weeks_left' => 'Weeks left',
+    'off_until' => 'On leave until',
 ];
