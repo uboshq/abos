@@ -87,7 +87,7 @@ class MyJobsController extends Controller implements HasMiddleware
         }
 
         // ⓘ দক্ষতা মেলা কাজ আগে — সাজানো প্রশ্নেই, যাতে ৩০-এর বাইরের মেলা কাজ বাদ না পড়ে (CRM রিভিউ)
-        $skills = array_values(array_filter(array_map('strval', (array) ($tech->skills ?? []))));
+        $skills = $tech->liveSkills(); // ⭐ ফাঁক ৯৮ — মেয়াদ যাওয়া সনদ বাদ
 
         return JobCard::query()->whereNull('technician_id')->where('status', JobCard::RECEIVED)
             ->when($tech->branch_id !== null, fn ($q) => $q->where('branch_id', $tech->branch_id))

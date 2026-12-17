@@ -659,4 +659,6 @@ return [
     'csat_followed' => 'ফোন করা হয়েছে',
     'csat_follow_note' => 'কী কথা হলো',
     'csat_follow_save' => 'লিখে রাখুন',
+    'skill_valid_until' => 'সনদ পর্যন্ত',
+    'skill_expired' => 'সনদের মেয়াদ শেষ',
 ];

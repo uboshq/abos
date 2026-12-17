@@ -659,4 +659,6 @@ return [
     'csat_followed' => 'Called back',
     'csat_follow_note' => 'What was said',
     'csat_follow_save' => 'Save',
+    'skill_valid_until' => 'certificate to',
+    'skill_expired' => 'certificate ended',
 ];

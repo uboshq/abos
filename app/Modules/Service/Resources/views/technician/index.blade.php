@@ -8,7 +8,8 @@
              ? new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('service.technician.edit', ['technician' => $t->id])).'">'.e($t->name()).'</a>')
              : $t->name()],
         ['key' => 'skills', 'label' => __('service::field.skills'), 'width' => '16rem',
-         'render' => fn ($t) => collect($t->skills ?? [])->map(fn ($s) => __('service::field.skill_is.'.$s))->implode(', ')],
+         'render' => fn ($t) => collect($t->skills ?? [])->map(fn ($s) => __('service::field.skill_is.'.$s)
+             .($t->skillExpired($s) ? ' ('.__('service::field.skill_expired').')' : ''))->implode(', ')],
         ['key' => 'bench', 'label' => __('service::field.bench'), 'width' => '7rem'],
         ['key' => 'branch_id', 'label' => __('service::field.branch'), 'width' => '9rem', 'render' => fn ($t) => $t->branch?->name() ?? '—'],
         ['key' => 'open_jobs', 'label' => __('service::field.open_jobs'), 'width' => '8rem', 'align' => 'end',

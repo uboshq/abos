@@ -32,11 +32,11 @@ class Technician extends Model
     /** ⓘ দক্ষতা — যন্ত্রের ধরন আর কাজের ধরন (RepairDesk-এর "skills" তালিকার মতো) */
     public const SKILLS = ['phone', 'tablet', 'laptop', 'watch', 'board_level', 'screen', 'battery', 'water_damage', 'software'];
 
-    protected $fillable = ['company_id', 'branch_id', 'van_warehouse_id', 'user_id', 'skills', 'bench', 'is_active', 'off_until', 'created_by'];
+    protected $fillable = ['company_id', 'branch_id', 'van_warehouse_id', 'user_id', 'skills', 'skill_valid_until', 'bench', 'is_active', 'off_until', 'created_by'];
 
     protected function casts(): array
     {
-        return ['skills' => 'array', 'is_active' => 'boolean', 'off_until' => 'date'];
+        return ['skill_valid_until' => 'array', 'skills' => 'array', 'is_active' => 'boolean', 'off_until' => 'date'];
     }
 
     public function user(): BelongsTo
@@ -70,7 +70,7 @@ class Technician extends Model
             ->where(fn ($q) => $q->whereNull('off_until')->orWhereDate('off_until', '<', \Illuminate\Support\Carbon::today())->orWhere('id', (int) $job->technician_id))
             ->withCount(['jobs as open_jobs' => fn ($q) => $q->whereIn('status', $busy)])
             ->get()
-            ->map(fn (self $t) => ['t' => $t, 'fits' => $job->device_type !== null && in_array($job->device_type, $t->skills ?? [], true)])
+            ->map(fn (self $t) => ['t' => $t, 'fits' => $job->device_type !== null && $t->skilledIn((string) $job->device_type)])
             ->sortBy([fn ($a, $b) => $b['fits'] <=> $a['fits'], fn ($a, $b) => $a['t']->open_jobs <=> $b['t']->open_jobs, fn ($a, $b) => $a['t']->name() <=> $b['t']->name()])
             ->mapWithKeys(fn ($r) => [$r['t']->id => $r['t']->name().' — '.__('service::field.in_hand', ['count' => $r['t']->open_jobs])
                 .($r['fits'] ? ' · ✓ '.__('service::field.skill_is.'.$job->device_type) : '')])
@@ -93,7 +93,7 @@ class Technician extends Model
             ->withCount(['jobs as open_jobs' => fn ($q) => $q->withoutGlobalScopes()->whereIn('status', $busy)])
             ->orderBy('id')->get()
             ->filter(fn (self $t): bool => $max <= 0 || (int) $t->open_jobs < $max);
-        $fit = $people->filter(fn (self $t): bool => $job->device_type !== null && in_array($job->device_type, $t->skills ?? [], true));
+        $fit = $people->filter(fn (self $t): bool => $job->device_type !== null && $t->skilledIn((string) $job->device_type));
 
         // ⓘ দক্ষ কেউ না থাকলে: সেটিং `service.auto_assign_skilled_only` (ডিফল্ট হ্যাঁ) — ডেস্কের হাতে; বন্ধ হলে সবার মধ্যে কম হাতের জন
         if ($fit->isEmpty() && $skilledOnly) {
@@ -101,6 +101,33 @@ class Technician extends Model
         }
 
         return ($fit->isNotEmpty() ? $fit : $people)->sortBy([['open_jobs', 'asc'], ['id', 'asc']])->first();
+    }
+
+    /** ⭐ ফাঁক ৯৮ — দক্ষতা আছে আর সনদের মেয়াদ (থাকলে) আজও চলছে */
+    public function skilledIn(string $skill): bool
+    {
+        return in_array($skill, $this->skills ?? [], true) && ! $this->skillExpired($skill);
+    }
+
+    /** ⭐ ফাঁক ৯৮ — এই দক্ষতার সনদের শেষ দিন (না থাকলে null) */
+    public function skillUntil(string $skill): ?\Illuminate\Support\Carbon
+    {
+        $date = ($this->skill_valid_until ?? [])[$skill] ?? null;
+
+        return is_string($date) && $date !== '' ? \Illuminate\Support\Carbon::parse($date)->startOfDay() : null;
+    }
+
+    public function skillExpired(string $skill): bool
+    {
+        $until = $this->skillUntil($skill);
+
+        return $until !== null && $until->lt(\Illuminate\Support\Carbon::today());
+    }
+
+    /** @return list<string> আজ গোনা দক্ষতাগুলো */
+    public function liveSkills(): array
+    {
+        return array_values(array_filter((array) ($this->skills ?? []), fn ($s) => is_string($s) && ! $this->skillExpired($s)));
     }
 
     /** ⭐ ফাঁক ৭৯ — ভ্যানের গুদাম (চালু থাকলে) */
