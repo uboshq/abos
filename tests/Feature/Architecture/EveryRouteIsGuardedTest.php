@@ -534,6 +534,9 @@ class EveryRouteIsGuardedTest extends TestCase
          */
         'accounts.voucher.due' => 'accounts.voucher.create অথবা accounts.voucher.update — abort_unless() due()-এর শুরুতে',
 
+        // ⭐ ফার্মেসির ডাক্তার, কাউন্টার থেকে এক ধাপে (মালিক, ১৮ ডিসেম্বর ২০২৬) — কাউন্টারের মানুষ (pos.view বা sales.pos) অথবা তালিকার মালিক
+        'sales.doctor.quick' => 'pos.view অথবা sales.pos অথবা sales.doctor.manage — abort_unless() DoctorController::quick()-এর শুরুতে',
+
         /*
          * ⭐ ডেলিভারি ট্র্যাকিং (মালিক, ২ অক্টোবর ২০২৬) — গুদাম/ডেলিভারির মানুষের চাবি
          * `sales.delivery.view`, SR-এর `sales.order.view`; দুই দলই নিজের বিক্রি কোথায় তা দেখেন।

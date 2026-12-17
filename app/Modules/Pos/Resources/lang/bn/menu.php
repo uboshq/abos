@@ -95,4 +95,5 @@ return [
     'open_counter' => 'POS কাউন্টার খুলুন',
     'emi_plans' => 'EMI প্ল্যান',
     'section_settings' => 'সেটিং',
+    'doctors' => 'ডাক্তারের তালিকা',
 ];

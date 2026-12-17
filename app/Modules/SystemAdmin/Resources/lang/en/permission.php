@@ -148,6 +148,7 @@ return [
         'sales.customer_target' => 'Customer monthly targets',
         // ⓘ Counter shifts — sales.shift.supervise / open_alone (POS step 2, 4 Dec 2026)
         'sales.shift' => 'Counter shifts',
+        'sales.doctor' => 'Pharmacy doctors list',
         'pos.settings' => 'POS settings (printers, receipt, drawer, labels, customer display)',
         'sales.margin' => 'Margin',
         // ⓘ Delivery cost report — sales.delivery_cost.report (21 Nov 2026)
