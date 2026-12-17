@@ -32,7 +32,7 @@ class FieldVisitController extends Controller implements HasMiddleware
             new Middleware('can:viewAny,'.FieldVisit::class, only: ['index', 'board']),
             new Middleware('can:view,visit', only: ['show']),
             new Middleware('can:create,'.FieldVisit::class, only: ['schedule']),
-            new Middleware('can:work,visit', only: ['start', 'arrive', 'finish', 'fail', 'photo']),
+            new Middleware('can:work,visit', only: ['start', 'arrive', 'finish', 'fail', 'photo', 'collect']),
             new Middleware('can:cancel,visit', only: ['cancel']),
         ];
     }
@@ -113,7 +113,27 @@ class FieldVisitController extends Controller implements HasMiddleware
 
         return view('service::field.show', ['menu' => $this->menu->forUser($request->user()), 'visit' => $visit,
             'signature' => $visit->state === FieldVisit::DONE ? $visit->getRawOriginal('signature') : null,
-            'checklist' => FieldService::checklist(), 'photos' => FieldService::photos($visit)]); // ⭐ ফাঁক ৬৮
+            'checklist' => FieldService::checklist(), 'photos' => FieldService::photos($visit), // ⭐ ফাঁক ৬৮
+            ...$this->collectView($visit)]);
+    }
+
+    /**
+     * ⭐ ফাঁক ৭৭ — বাসাতেই টাকা নেওয়ার ঘর: কেবল শেষ হওয়া ভিজিট, প্রস্তুত কাজ, টাকার কিছু থাকলে, বিলের চাবি থাকলে
+     *
+     * @return array<string, mixed>
+     */
+    private function collectView(FieldVisit $visit): array
+    {
+        $job = $visit->job;
+        $billing = app(\App\Modules\Service\Services\JobBilling::class);
+        $open = $job !== null && $visit->state === FieldVisit::DONE && $job->status === JobCard::READY
+            && (request()->user()?->can('bill', $job) ?? false) && $billing->needsBill($job);
+
+        return ['collect' => $open ? [
+            'due' => $billing->total($job),
+            'warehouses' => \App\Modules\Inventory\Models\Warehouse::query()->get()->mapWithKeys(fn ($w) => [$w->id => $w->name()])->all(),
+            'methods' => \App\Modules\MasterData\Models\PaymentMethod::query()->active()->orderBy('code')->get()->mapWithKeys(fn ($m) => [$m->id => (app()->getLocale() === 'bn' ? ($m->name_bn ?: $m->name_en) : $m->name_en) ?: $m->code])->all(),
+        ] : null];
     }
 
     public function schedule(Request $request, JobCard $job): RedirectResponse
@@ -159,6 +179,23 @@ class FieldVisitController extends Controller implements HasMiddleware
         $this->field->finish($visit, $data['work_done'], $data['signer_name'], $data['signature'], (array) ($data['checks'] ?? []), $data['checklist_hash'] ?? null);
 
         return $this->back($visit, 'visit_done');
+    }
+
+    /** ⭐ ফাঁক ৭৭ — বাসাতেই বিল আর টাকা ([[JobBilling::collectAtVisit()]]); ভিজিটের কাজের চাবি + কাজের বিলের চাবি দুটোই */
+    public function collect(Request $request, FieldVisit $visit, \App\Modules\Service\Services\JobBilling $billing): RedirectResponse
+    {
+        $this->authorize('bill', $visit->job);
+        $data = $request->validate([
+            'warehouse_id' => ['required', 'integer', \Illuminate\Validation\Rule::in(\App\Modules\Inventory\Models\Warehouse::query()->pluck('id')->all())],
+            'paid' => ['required', 'numeric', 'gt:0', 'max:99999999'],
+            'payment_method_id' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(\App\Modules\MasterData\Models\PaymentMethod::query()->active()->pluck('id')->all())],
+            'reference' => ['nullable', 'string', 'max:100'],
+        ]);
+        $invoice = $billing->collectAtVisit($visit, (int) $data['warehouse_id'], (string) $data['paid'],
+            isset($data['payment_method_id']) ? (int) $data['payment_method_id'] : null, $data['reference'] ?? null);
+
+        return redirect()->route('service.field.show', ['visit' => $visit->id])
+            ->with('saved', __('service::message.paid_at_visit_done', ['no' => $invoice->document_no]));
     }
 
     /** ⭐ ফাঁক ৬৮ — ভিজিটের আগে/পরের ছবি, কাজের কাগজে (কাজের পাতার কাগজের তালিকায় দেখা যায়); কেবল পৌঁছানোর পরে */

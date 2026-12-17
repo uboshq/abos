@@ -521,4 +521,11 @@ return [
     'rep_comeback_reasons' => 'Comebacks after our repair — why',
     'rep_comeback_technicians' => 'Comebacks — who did the first repair',
     'save_reason' => 'Save reason',
+    'collect_at_visit' => 'Bill and collect at the visit',
+    'collect_paid' => 'Amount taken (in full)',
+    'collect_method' => 'Paid by',
+    'collect_cash' => 'Cash (own till)',
+    'collect_reference' => 'Reference (MFS/card)',
+    'collect_hint' => 'Taking the full amount posts the bill and closes the job; for a discount or credit, bill at the counter.',
+    'collect_submit' => 'Paid — close the job',
 ];

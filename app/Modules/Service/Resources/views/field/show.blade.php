@@ -122,6 +122,20 @@
             </form>
         @endcan
 
+        @if ($collect)
+            {{-- ⭐ ফাঁক ৭৭ — বাসাতেই বিল আর টাকা; নগদ নিজের বাক্সে, বাকিগুলো পদ্ধতির খাতে --}}
+            <form method="POST" action="{{ route('service.field.collect', ['visit' => $visit->id]) }}" class="{{ $box }} grid gap-3 sm:grid-cols-2" data-collect-at-visit>
+                @csrf
+                <p class="sm:col-span-2 font-semibold">{{ __('service::field.collect_at_visit') }} — ৳{{ \App\Core\Support\Money::format($collect['due']) }}</p>
+                <x-ui.select name="warehouse_id" id="collect_warehouse" :label="__('service::field.warehouse')" :options="$collect['warehouses']" placeholder="—" required />
+                <x-ui.field name="paid" id="collect_paid" :label="__('service::field.collect_paid')" :value="\App\Core\Support\Money::format($collect['due'])" inputmode="decimal" required />
+                <x-ui.select name="payment_method_id" id="collect_method" :label="__('service::field.collect_method')" :options="$collect['methods']" :placeholder="__('service::field.collect_cash')" />
+                <x-ui.field name="reference" id="collect_reference" :label="__('service::field.collect_reference')" />
+                <p class="sm:col-span-2 text-sm text-(--color-ink-muted)">{{ __('service::field.collect_hint') }}</p>
+                <div><x-ui.button type="submit" tone="primary">{{ __('service::field.collect_submit') }}</x-ui.button></div>
+            </form>
+        @endif
+
         @if ($visit->state === FieldVisit::DONE)
             <section data-boxed class="{{ $box }} text-sm">
                 <p><span class="text-(--color-ink-muted)">{{ __('service::field.work_done') }}:</span> {{ $visit->work_done }}</p>

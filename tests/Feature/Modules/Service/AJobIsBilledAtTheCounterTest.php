@@ -121,6 +121,35 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
         $this->assertNotNull($done->repair_warranty_to, 'মেরামতের ওয়ারেন্টির দিন বসার কথা।');
     }
 
+    /** ⭐ ফাঁক ৭৭ — বাসাতেই বিল আর টাকা: পুরো টাকা না হলে নয়; হলে বিল পাকা, কাজ বন্ধ, প্রমাণ = ভিজিটের সই */
+    public function test_the_technician_bills_and_takes_the_money_at_the_house(): void
+    {
+        $job = $this->job(JobCard::OWN_PAID, JobCard::REPAIRED);
+        $visit = new \App\Modules\Service\Models\FieldVisit(['branch_id' => $job->branch_id, 'job_card_id' => $job->id, 'address' => 'Dhaka', 'scheduled_at' => now()->subHour()]);
+        $visit->forceFill(['state' => \App\Modules\Service\Models\FieldVisit::DONE, 'finished_at' => now(), 'signer_name' => 'Karim',
+            'signature' => 'data:image/png;base64,iVBORw0KGgo='])->save();
+
+        $this->get(route('service.field.show', ['visit' => $visit->id]))->assertOk()->assertSee('data-collect-at-visit', false);
+
+        try {
+            app(JobBilling::class)->collectAtVisit($visit, $this->warehouse->id, '1000', null, null);
+            $this->fail('⛔ বাসায় কম টাকা নিয়ে কাজ বন্ধ হলো।');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('paid', $e->errors());
+        }
+        $this->assertNull($job->fresh()->sales_invoice_id, '⛔ ফেরত দেওয়া চেষ্টায় বিল রয়ে গেল।');
+
+        $this->post(route('service.field.collect', ['visit' => $visit->id]), ['warehouse_id' => $this->warehouse->id, 'paid' => '1500'])
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $done = $job->fresh();
+        $this->assertSame(JobCard::DELIVERED, $done->status);
+        $this->assertSame('visit', $done->pickup_checked_by);
+        $this->assertSame('Karim', $done->collected_by);
+        $this->assertContains($done->invoice->status, DocumentStatus::POSTED);
+        $this->assertSame(0, bccomp('1500', (string) $done->invoice->total, 4));
+    }
+
     /** ⭐ ফাঁক ৩৩ — প্রণোদনা: হাতে দেওয়া, বিল নিশ্চিত কাজের মজুরির সারি × % ; বিল না হলে মজুরি গোনা হয় না */
     public function test_the_incentive_counts_the_labour_of_paid_delivered_jobs(): void
     {

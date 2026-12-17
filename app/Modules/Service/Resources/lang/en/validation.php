@@ -97,4 +97,6 @@ return [
     'abandoned_product' => 'Pick a model from the catalogue.',
     'comeback_reason_needed' => 'This device came back after our repair — say why before marking it ready.',
     'batch_type_has_fields' => ':type needs its own drop-off details — take this device on its own drop-off form.',
+    'visit_not_done' => 'The visit is not finished with the customer\'s signature.',
+    'visit_pay_in_full' => 'Take the full amount at the house: ৳:amount. For a discount or credit, bill at the counter.',
 ];

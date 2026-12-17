@@ -521,4 +521,11 @@ return [
     'rep_comeback_reasons' => 'আমাদের মেরামতের পরে ফেরত — কেন',
     'rep_comeback_technicians' => 'ফেরত — আগের মেরামত কার হাতে',
     'save_reason' => 'কারণ রাখুন',
+    'collect_at_visit' => 'বাসাতেই বিল আর টাকা',
+    'collect_paid' => 'নেওয়া টাকা (পুরোটা)',
+    'collect_method' => 'কীভাবে',
+    'collect_cash' => 'নগদ (নিজের বাক্সে)',
+    'collect_reference' => 'রেফারেন্স (বিকাশ/কার্ড)',
+    'collect_hint' => 'পুরো টাকা নিলে বিল পাকা হয় আর কাজ বন্ধ হয়; ছাড় বা বাকি হলে কাউন্টারে বিল করুন।',
+    'collect_submit' => 'টাকা নিলাম, কাজ বন্ধ',
 ];
