@@ -37,6 +37,8 @@ class JobBulkController extends Controller
             'do' => ['required', Rule::in(self::DO)],
             'technician_id' => ['required_if:do,assign', 'nullable', 'integer'],
             'to' => ['required_if:do,move', 'nullable', Rule::in(JobCard::STATES)],
+            // ⓘ বাতিলে কারণ বাধ্যতামূলক (abos-64)
+            'note' => [Rule::requiredIf(fn () => $request->input('do') === 'move' && $request->input('to') === JobCard::CANCELLED), 'nullable', 'string', 'max:300'],
         ]);
         /** @var Collection<int, JobCard> $jobs */
         $jobs = JobCard::query()->whereKey(array_map('intval', $data['ids']))->orderBy('id')->get();
@@ -60,8 +62,14 @@ class JobBulkController extends Controller
 
                 continue;
             }
+            // ⛔ শাখার টেকনিশিয়ান কেবল নিজের শাখার কাজে ("সব শাখা" দেখার সময়ও; abos-64)
+            if ($technician !== null && $technician->branch_id !== null && $job->branch_id !== null && (int) $technician->branch_id !== (int) $job->branch_id) {
+                $skipped[] = $job->document_no.': '.__('service::message.bulk_other_branch');
+
+                continue;
+            }
             try {
-                $technician !== null ? $workflow->assign($job, $technician) : $workflow->move($job, (string) $data['to']);
+                $technician !== null ? $workflow->assign($job, $technician) : $workflow->move($job, (string) $data['to'], $data['note'] ?? null);
                 $done++;
             } catch (ValidationException $e) {
                 $skipped[] = $job->document_no.': '.collect($e->errors())->flatten()->first();

@@ -101,10 +101,6 @@ final class ServiceReports
         $jobs = $this->jobs()->with(['technician.user'])->whereNotNull('technician_id')
             ->whereIn('status', [JobCard::READY, JobCard::DELIVERED])->whereBetween('updated_at', [$from, $to])->get();
         $comebacks = $this->comebackIds($from, $to);
-        // ⭐ ফাঁক ৮৪ — দামের তালিকার যে কাজে নির্দিষ্ট প্রণোদনা লেখা, সেই সারিতে % নয়, সেই টাকা × সংখ্যা
-        $fixed = \App\Modules\Service\Models\PriceItem::query()
-            ->whereKey($paidRows->flatten(1)->flatMap(fn (JobCard $j) => $j->lines->pluck('price_item_id'))->filter()->unique()->values())
-            ->whereNotNull('commission')->pluck('commission', 'id');
 
         return $jobs->groupBy('technician_id')->map(fn (Collection $g) => [
             'technician' => $g->first()->technician?->name() ?? '—',
@@ -116,7 +112,7 @@ final class ServiceReports
             'comeback_rate' => ($delivered = $g->where('status', JobCard::DELIVERED)->count()) === 0 ? null : round($back * 100 / $delivered, 1),
             'labour' => ($paidRows[$g->first()->technician_id] ?? collect())->reduce(fn (string $sum, JobCard $j) => bcadd($sum, $this->paidLabour($j), 4), '0'),
             'incentive' => bcadd(($paidRows[$g->first()->technician_id] ?? collect())->reject(fn (JobCard $j) => in_array($j->id, $comebacks, true))
-                ->reduce(fn (string $sum, JobCard $j) => bcadd($sum, $this->incentive($j, $pct, $fixed), 6), '0'), '0', 2),
+                ->reduce(fn (string $sum, JobCard $j) => bcadd($sum, $this->incentive($j, $pct), 6), '0'), '0', 2),
         ])->sortByDesc('done')->values();
     }
 
@@ -128,9 +124,10 @@ final class ServiceReports
      * ⭐ ফাঁক ৮৪ — এক কাজের প্রণোদনা: নির্দিষ্ট টাকার সারি = টাকা × সংখ্যা; বাকি মজুরি (ছাড়ের অনুপাতে কমানো) × %।
      *   ⓘ বিল আদায় না হলে, ফেরত হলে বা হাতে না দিলে শূন্য ([[paidLabour()]]-এর একই শর্ত)।
      *
-     * @param  Collection<int, mixed>  $fixed  price_item_id => নির্দিষ্ট টাকা
+     *   ⓘ নির্দিষ্ট টাকা সারিতে বসার দিনের ([[QuoteLine]]-এর `commission`) — দামের তালিকা পরে বদলালে পুরনো হিসাব বদলায় না;
+     *   ⓘ সারির নিজের টাকার বেশি নয় (হাতে দাম কমালে; abos-64)।
      */
-    private function incentive(JobCard $job, string $pct, Collection $fixed): string
+    private function incentive(JobCard $job, string $pct): string
     {
         $paid = $this->paidLabour($job);
         $labour = $job->lines->where('kind', QuoteLine::LABOUR);
@@ -141,8 +138,9 @@ final class ServiceReports
         $flat = '0';
         $flatGross = '0';
         foreach ($labour as $l) {
-            if ($l->price_item_id !== null && isset($fixed[$l->price_item_id])) {
-                $flat = bcadd($flat, bcmul((string) $fixed[$l->price_item_id], (string) $l->qty, 4), 4);
+            if ($l->commission !== null) {
+                $share = bcmul((string) $l->commission, (string) $l->qty, 4);
+                $flat = bcadd($flat, bccomp($share, (string) $l->amount, 4) > 0 ? (string) $l->amount : $share, 4);
                 $flatGross = bcadd($flatGross, (string) $l->amount, 4);
             }
         }

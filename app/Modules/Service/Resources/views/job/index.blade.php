@@ -82,6 +82,11 @@
                     @foreach (JobCard::STATES as $s)<option value="{{ $s }}">{{ __('service::field.state_is.'.$s) }}</option>@endforeach
                 </select>
             </label>
+            <label class="grid gap-1">
+                <span class="sr-only">{{ __('service::field.bulk_note') }}</span>
+                <input type="text" name="note" maxlength="300" placeholder="{{ __('service::field.bulk_note') }}"
+                       class="h-(--spacing-field-compact) min-w-48 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-app) px-2">
+            </label>
             <x-ui.button type="submit" tone="secondary" name="do" value="move">{{ __('service::field.bulk_move') }}</x-ui.button>
             <x-ui.button type="submit" tone="secondary" icon="printer" name="do" value="tags" formtarget="_blank">{{ __('service::field.bulk_tags') }}</x-ui.button>
         </form>

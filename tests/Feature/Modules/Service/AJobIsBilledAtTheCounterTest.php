@@ -194,7 +194,9 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
             'commission' => '80', 'is_active' => true]);
         $job = $this->job(JobCard::OWN_PAID, JobCard::REPAIRED);
         $job->forceFill(['technician_id' => $tech->id])->save();
-        QuoteLine::query()->where('job_card_id', $job->id)->where('kind', QuoteLine::LABOUR)->update(['price_item_id' => $item->id]);
+        // ⓘ সারি বসার দিনে তালিকার টাকা ধরা থাকে ([[JobWorkflow::quote()]]); পরে তালিকা বদলালেও হিসাব সেই দিনের (abos-64)
+        QuoteLine::query()->where('job_card_id', $job->id)->where('kind', QuoteLine::LABOUR)->update(['price_item_id' => $item->id, 'commission' => '80']);
+        $item->forceFill(['commission' => '200'])->save();
 
         $billing = app(JobBilling::class);
         $invoice = $billing->bill($job->fresh(), $this->warehouse->id);

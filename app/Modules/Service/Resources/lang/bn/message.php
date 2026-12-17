@@ -112,4 +112,5 @@ return [
     'note_saved' => 'নোট রাখা হলো',
     'deposit_wait' => 'অগ্রিমের অপেক্ষা — আরও ৳:amount',
     'deposit_refund' => 'গ্রাহকের জমা আগাম ৳:amount — ফেরত দিন',
+    'bulk_other_branch' => 'টেকনিশিয়ান অন্য শাখার',
 ];

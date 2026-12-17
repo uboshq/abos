@@ -70,6 +70,20 @@ final class TheCounterActsOnManyJobsAtOnceTest extends TestCase
         $this->assertSame($to, $b->fresh()->status);
     }
 
+    /** ⭐ abos-64 — অন্য শাখার টেকনিশিয়ান বাদ; বাতিলে কারণ লাগে */
+    public function test_another_branch_technician_is_skipped_and_cancel_needs_a_note(): void
+    {
+        $other = \App\Models\Branch::query()->where('company_id', CompanyContext::id())->whereKeyNot(CompanyContext::branchId())->first()
+            ?? \App\Models\Branch::query()->create(['company_id' => CompanyContext::id(), 'code' => 'B2X', 'name' => 'Second']);
+        $tech = Technician::query()->create(['branch_id' => $other->id, 'user_id' => $this->owner->id, 'is_active' => true]);
+        $a = $this->job([]);
+        $this->from(route('service.job.index'))->post(route('service.job.bulk'), ['do' => 'assign', 'technician_id' => $tech->id, 'ids' => [$a->id]])
+            ->assertSessionHas('bulk_skipped');
+        $this->assertNull($a->fresh()->technician_id);
+
+        $this->post(route('service.job.bulk'), ['do' => 'move', 'to' => JobCard::CANCELLED, 'ids' => [$a->id]])->assertSessionHasErrors('note');
+    }
+
     public function test_the_tags_come_in_one_pdf(): void
     {
         $a = $this->job([]);

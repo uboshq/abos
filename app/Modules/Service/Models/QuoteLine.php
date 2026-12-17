@@ -24,7 +24,7 @@ class QuoteLine extends Model
 
     public const KINDS = [self::PART, self::LABOUR];
 
-    protected $fillable = ['company_id', 'job_card_id', 'kind', 'product_id', 'price_item_id', 'description', 'qty', 'unit_price', 'amount', 'line_no', 'used_qty', 'old_part', 'option_no', 'customer_supplied', 'part_serial', 'part_warranty_to'];
+    protected $fillable = ['company_id', 'job_card_id', 'kind', 'product_id', 'price_item_id', 'description', 'qty', 'unit_price', 'amount', 'line_no', 'used_qty', 'old_part', 'option_no', 'customer_supplied', 'part_serial', 'part_warranty_to', 'commission'];
 
     /** ⭐ ফাঁক ৬২ — একটা কোটেশনে সর্বোচ্চ কয়টা বিকল্প */
     public const OPTIONS = [1, 2, 3];
@@ -37,7 +37,7 @@ class QuoteLine extends Model
 
     protected function casts(): array
     {
-        return ['qty' => 'decimal:4', 'unit_price' => 'decimal:4', 'amount' => 'decimal:4', 'used_qty' => 'decimal:4', 'option_no' => 'integer', 'customer_supplied' => 'boolean', 'part_warranty_to' => 'date'];
+        return ['qty' => 'decimal:4', 'unit_price' => 'decimal:4', 'amount' => 'decimal:4', 'used_qty' => 'decimal:4', 'option_no' => 'integer', 'customer_supplied' => 'boolean', 'part_warranty_to' => 'date', 'commission' => 'decimal:4'];
     }
 
     public function product(): BelongsTo
