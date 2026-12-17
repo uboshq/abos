@@ -260,4 +260,34 @@ final class ALateRepairIsToldAndEscalatedTest extends TestCase
             'stage_since' => Carbon::parse('2027-01-10 09:00'), 'technician_id' => $tech->id,
         ])->fresh();
     }
+
+    /** ⭐ ফাঁক ১০৭ — সহকারী: মূল টেকনিশিয়ান নন; নিজের ঘড়ি তাঁর নামের পালায় আর কাজের মোটে; ধাপ বদলালে থামে */
+    public function test_a_helper_has_a_clock_of_their_own(): void
+    {
+        $job = $this->job();
+        $this->actingAs($this->owner);
+        $techs = \App\Modules\Service\Models\Technician::query()->where('is_active', true)->orderBy('id')->limit(2)->get();
+        $this->assertCount(2, $techs, 'ডেমোতে দুজন চালু টেকনিশিয়ান নেই।');
+        $job->forceFill(['technician_id' => $techs[0]->id, 'status' => JobCard::IN_REPAIR])->save();
+        $wf = app(JobWorkflow::class);
+
+        try {
+            $wf->helper($job, (int) $techs[0]->id, true);
+            $this->fail('⛔ মূল টেকনিশিয়ান সহকারী হলেন।');
+        } catch (\Illuminate\Validation\ValidationException) {
+        }
+        $this->post(route('service.job.helper', ['job' => $job->id]), ['technician_id' => $techs[1]->id, 'run' => 'add'])->assertSessionHasNoErrors();
+        $helper = \App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $job->id)->firstOrFail();
+        $start = now();
+        Carbon::setTestNow($start);
+        $this->post(route('service.job.helper.clock', ['job' => $job->id, 'helper' => $helper->id]), ['run' => 'start'])->assertSessionHasNoErrors();
+        Carbon::setTestNow($start->copy()->addMinutes(45));
+        $wf->move($job->fresh(), JobCard::QC);
+        Carbon::setTestNow();
+
+        $this->assertNull($helper->fresh()->work_started_at, '⛔ ধাপ বদলেও সহকারীর ঘড়ি চলছে।');
+        $this->assertSame(45, (int) \App\Modules\Service\Models\WorkSession::query()->where('job_card_id', $job->id)->where('technician_id', $techs[1]->id)->sum('minutes'));
+        $this->assertGreaterThanOrEqual(45, (int) $job->fresh()->work_minutes);
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-job-helpers', false)->assertSee($techs[1]->name());
+    }
 }

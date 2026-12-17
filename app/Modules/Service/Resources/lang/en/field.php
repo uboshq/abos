@@ -717,4 +717,7 @@ return [
     'queue_screen' => 'Waiting-room screen',
     'queue_working' => 'In progress',
     'queue_ready' => 'Ready — please collect',
+    'helpers' => 'Helper technicians',
+    'helper_add' => 'Add helper',
+    'helper_remove' => 'Remove',
 ];

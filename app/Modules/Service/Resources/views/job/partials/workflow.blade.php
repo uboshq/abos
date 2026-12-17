@@ -163,6 +163,40 @@
                     </form>
                 @endif
             </div>
+
+            {{-- ⭐ ফাঁক ১০৭ — সহকারী টেকনিশিয়ান, প্রত্যেকের নিজের ঘড়ি --}}
+            <div class="mt-3 text-sm" data-job-helpers>
+                <p class="font-medium">{{ __('service::field.helpers') }}</p>
+                @foreach ($job->helpers()->with('technician.user')->get() as $h)
+                    <div class="mt-1 flex flex-wrap items-center gap-2">
+                        <span>{{ $h->technician?->name() }}@if ($h->work_started_at) · {{ __('service::field.clock_running', ['time' => $h->work_started_at->format('H:i')]) }}@endif</span>
+                        @if (in_array($job->status, [JobCard::DIAGNOSING, JobCard::IN_REPAIR], true) || $h->work_started_at)
+                            <form method="POST" action="{{ route('service.job.helper.clock', ['job' => $job->id, 'helper' => $h->id]) }}">
+                                @csrf
+                                <input type="hidden" name="run" value="{{ $h->work_started_at ? 'stop' : 'start' }}">
+                                <x-ui.button type="submit" tone="secondary">{{ $h->work_started_at ? __('service::field.clock_stop') : __('service::field.clock_start') }}</x-ui.button>
+                            </form>
+                        @endif
+                        @can('assign', $job)
+                            <form method="POST" action="{{ route('service.job.helper', ['job' => $job->id]) }}">
+                                @csrf
+                                <input type="hidden" name="technician_id" value="{{ $h->technician_id }}">
+                                <input type="hidden" name="run" value="remove">
+                                <button type="submit" class="text-xs font-medium text-(--color-link) hover:underline">{{ __('service::field.helper_remove') }}</button>
+                            </form>
+                        @endcan
+                    </div>
+                @endforeach
+                @can('assign', $job)
+                    <form method="POST" action="{{ route('service.job.helper', ['job' => $job->id]) }}" class="mt-2 flex flex-wrap items-end gap-2">
+                        @csrf
+                        <input type="hidden" name="run" value="add">
+                        <div class="w-56"><x-ui.select name="technician_id" :label="__('service::field.helper_add')" placeholder="—" required
+                            :options="\App\Modules\Service\Models\Technician::query()->with('user')->where('is_active', true)->whereKeyNot((int) $job->technician_id)->get()->mapWithKeys(fn ($t) => [$t->id => $t->name()])->all()" /></div>
+                        <x-ui.button type="submit" tone="secondary">{{ __('service::field.helper_add') }}</x-ui.button>
+                    </form>
+                @endcan
+            </div>
         @endcan
     </section>
 

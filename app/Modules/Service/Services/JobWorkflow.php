@@ -533,8 +533,77 @@ final class JobWorkflow
         });
     }
 
+    /**
+     * ⭐ ফাঁক ১০৭ — সহকারী যোগ বা বাদ (কাজ ভাগ করার চাবি, নিয়ন্ত্রকে যাচাই)। মূল টেকনিশিয়ান সহকারী নন; সর্বোচ্চ ৫ জন;
+     *   বাদ দিলে চলা ঘড়ি আগে থামে (মিনিট থাকে)।
+     */
+    public function helper(JobCard $job, int $technicianId, bool $add): JobCard
+    {
+        return DB::transaction(function () use ($job, $technicianId, $add): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            $row = \App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $locked->id)->where('technician_id', $technicianId)->first();
+            if ($add) {
+                $tech = \App\Modules\Service\Models\Technician::query()->where('is_active', true)->find($technicianId);
+                if ($tech === null || (int) $locked->technician_id === $technicianId || ! $locked->isOpen()
+                    || \App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $locked->id)->count() >= 5) {
+                    throw ValidationException::withMessages(['helper' => __('service::validation.helper_not_allowed')]);
+                }
+                $row ??= \App\Modules\Service\Models\JobHelper::query()->create(['company_id' => $locked->company_id, 'job_card_id' => $locked->id, 'technician_id' => $technicianId]);
+            } elseif ($row !== null) {
+                $this->stopHelper($locked, $row);
+                $row->delete();
+            }
+            $locked->save();
+
+            return $locked;
+        });
+    }
+
+    /** ⭐ ফাঁক ১০৭ — সহকারীর নিজের ঘড়ি; চালু কেবল রোগনির্ণয়/মেরামতের ধাপে, মূলের ঘড়ির মতো */
+    public function helperClock(JobCard $job, \App\Modules\Service\Models\JobHelper $helper, bool $start): JobCard
+    {
+        return DB::transaction(function () use ($job, $helper, $start): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            /** @var \App\Modules\Service\Models\JobHelper $row */
+            $row = \App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $locked->id)->findOrFail($helper->id);
+            if ($start) {
+                if (! in_array($locked->status, [JobCard::DIAGNOSING, JobCard::IN_REPAIR], true)) {
+                    throw ValidationException::withMessages(['clock' => __('service::validation.clock_wrong_stage')]);
+                }
+                $row->work_started_at ??= Carbon::now();
+                $row->save();
+            } else {
+                $this->stopHelper($locked, $row);
+            }
+            $locked->save();
+
+            return $locked;
+        });
+    }
+
+    /** ⓘ সহকারীর চলা ঘড়ি থামা — মিনিট কাজের মোটে (লাভের মজুরি) আর তাঁর নামের পালায় (টাইমশিট) */
+    private function stopHelper(JobCard $locked, \App\Modules\Service\Models\JobHelper $row): void
+    {
+        if ($row->work_started_at === null) {
+            return;
+        }
+        $now = Carbon::now();
+        $minutes = max(0, (int) $row->work_started_at->diffInMinutes($now));
+        \App\Modules\Service\Models\WorkSession::query()->create(['company_id' => $locked->company_id, 'job_card_id' => $locked->id,
+            'technician_id' => $row->technician_id, 'started_at' => $row->work_started_at, 'ended_at' => $now, 'minutes' => $minutes]);
+        $locked->work_minutes = (int) $locked->work_minutes + $minutes;
+        $row->work_started_at = null;
+        $row->save();
+    }
+
     private function stopClock(JobCard $job): void
     {
+        // ⭐ ফাঁক ১০৭ — ধাপ বদলালে সহকারীদের ঘড়িও থামে
+        foreach (\App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $job->id)->whereNotNull('work_started_at')->get() as $row) {
+            $this->stopHelper($job, $row);
+        }
         if ($job->work_started_at !== null) {
             $now = Carbon::now();
             $minutes = max(0, (int) $job->work_started_at->diffInMinutes($now));

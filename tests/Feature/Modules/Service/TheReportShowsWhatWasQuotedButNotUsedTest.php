@@ -131,7 +131,8 @@ final class TheReportShowsWhatWasQuotedButNotUsedTest extends TestCase
         $kiosk = $this->get(route('service.queue.screen'))->assertRedirect()->headers->get('Location');
         $token = (string) app(\App\Core\Services\SettingsService::class)->get('service.queue_token', '');
         $this->assertSame(40, strlen($token), '⛔ কিয়স্ক-চাবি তৈরি হয়নি।');
-        auth()->logout();
+        $this->get((string) $kiosk)->assertOk();
+        $this->assertGuest(); // ⛔ টিভিতে কর্মীর লগইন থাকে না
         $page = $this->get((string) $kiosk)->assertOk()->assertSee('data-queue-working', false)->assertSee('data-queue-ready', false)
             ->assertSee('http-equiv="refresh"', false);
         $this->assertStringNotContainsString('01711', (string) $page->getContent(), '⛔ পর্দায় ফোন নম্বর।');

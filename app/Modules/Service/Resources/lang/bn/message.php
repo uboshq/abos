@@ -120,4 +120,6 @@ return [
     'recall_no_gateway' => 'কোনো SMS ফোন যুক্ত নেই, তাই পাঠানো যাবে না।',
     'recall_sent' => ':sent ফোনে রিকল SMS সারিতে গেল (:out বাদ)।',
     'contract_renewed' => 'নবায়নের খসড়া চুক্তি তৈরি হলো — দেখে চালু করুন।',
+    'helper_add' => 'সহকারী যোগ হলো।',
+    'helper_remove' => 'সহকারী বাদ হলো।',
 ];

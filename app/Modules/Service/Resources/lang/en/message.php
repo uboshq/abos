@@ -120,4 +120,6 @@ return [
     'recall_no_gateway' => 'No SMS phone is connected, so nothing can be sent.',
     'recall_sent' => 'Recall SMS queued for :sent phones (:out skipped).',
     'contract_renewed' => 'Renewal drafted — check it and activate.',
+    'helper_add' => 'Helper added.',
+    'helper_remove' => 'Helper removed.',
 ];

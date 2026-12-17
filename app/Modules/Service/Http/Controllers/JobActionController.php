@@ -27,6 +27,8 @@ class JobActionController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
+            new Middleware('can:assign,job', only: ['helper']), // ⭐ ফাঁক ১০৭
+            new Middleware('can:view,job', only: ['helperClock']),
             new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder']),
             new Middleware('can:view,job', only: ['note']), // ⭐ ফাঁক ৮৭ — দেখতে পারলেই নোট লেখা যায়
             new Middleware('can:purchase.requisition.create', only: ['specialOrder']), // ⭐ ফাঁক ৮৩
@@ -237,6 +239,27 @@ class JobActionController extends Controller implements HasMiddleware
     {
         $data = $request->validate(['run' => ['required', Rule::in(['start', 'stop'])]]);
         $this->workflow->clock($job, $data['run'] === 'start');
+
+        return $this->back($request, $job, __('service::message.clock_'.$data['run']));
+    }
+
+    /** ⭐ ফাঁক ১০৭ — সহকারী যোগ/বাদ (কাজ ভাগ করার চাবি) */
+    public function helper(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate(['technician_id' => ['required', 'integer'], 'run' => ['required', Rule::in(['add', 'remove'])]]);
+        $this->workflow->helper($job, (int) $data['technician_id'], $data['run'] === 'add');
+
+        return $this->back($request, $job, __('service::message.helper_'.$data['run']));
+    }
+
+    /** ⭐ ফাঁক ১০৭ — সহকারীর ঘড়ি: সহকারী নিজে, নয়তো কাজ ভাগ করার চাবিওয়ালা */
+    public function helperClock(Request $request, JobCard $job, \App\Modules\Service\Models\JobHelper $helper): RedirectResponse
+    {
+        abort_unless((int) $helper->job_card_id === (int) $job->id, 404);
+        $user = $request->user();
+        abort_unless((int) ($helper->technician?->user_id ?? 0) === (int) $user?->id || ($user?->can('assign', $job) ?? false), 403);
+        $data = $request->validate(['run' => ['required', Rule::in(['start', 'stop'])]]);
+        $this->workflow->helperClock($job, $helper, $data['run'] === 'start');
 
         return $this->back($request, $job, __('service::message.clock_'.$data['run']));
     }

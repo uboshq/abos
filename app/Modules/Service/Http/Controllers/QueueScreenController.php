@@ -24,7 +24,7 @@ use Illuminate\View\View;
  */
 final class QueueScreenController extends Controller
 {
-    /** ⓘ কর্মীর পথ: চাবি না থাকলে বানায় (কাজ ভাগ করার চাবিওয়ালা), তারপর হেডারের শাখার কিয়স্ক-ঠিকানায় পাঠায় */
+    /** ⓘ কর্মীর পথ (টিভিতে চাপলে সেখানে লগআউট হয়ে কেবল পর্দা থাকে): চাবি না থাকলে বানায় (কাজ ভাগ করার চাবিওয়ালা), তারপর হেডারের শাখার কিয়স্ক-ঠিকানায় পাঠায় */
     public function open(Request $request): RedirectResponse
     {
         $settings = app(SettingsService::class);
@@ -41,8 +41,14 @@ final class QueueScreenController extends Controller
         return redirect()->route('service.queue.kiosk', ['company' => $code, 'branch' => $branch, 'token' => $token]);
     }
 
-    public function kiosk(string $company, int $branch, string $token): View
+    public function kiosk(Request $request, string $company, int $branch, string $token): View
     {
+        // ⛔ রিভিউ ২ (abos-64): টিভিতে কর্মী লগইন করে খুললে সেশন থেকে যেত (রিফ্রেশে চিরকাল জাগা) — কিয়স্কে ঢুকলেই লগআউট
+        if (auth()->check()) {
+            auth()->guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
         abort_unless(preg_match('/^[a-z0-9_-]{2,30}$/', $company) === 1, 404);
         $c = Company::query()->whereRaw('LOWER(code) = ?', [$company])->first();
         abort_if($c === null, 404);

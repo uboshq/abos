@@ -84,6 +84,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/transfer', [JobActionController::class, 'transfer'])->whereNumber('job')->name('transfer');
         Route::post('/{job}/promise', [JobActionController::class, 'promise'])->whereNumber('job')->name('promise');
         Route::post('/{job}/clock', [JobActionController::class, 'clock'])->whereNumber('job')->name('clock');
+        // ⭐ ফাঁক ১০৭ — সহকারী টেকনিশিয়ান আর তাঁর ঘড়ি
+        Route::post('/{job}/helper', [JobActionController::class, 'helper'])->whereNumber('job')->name('helper');
+        Route::post('/{job}/helper/{helper}/clock', [JobActionController::class, 'helperClock'])->whereNumber(['job', 'helper'])->name('helper.clock');
         Route::post('/{job}/bin', [JobActionController::class, 'bin'])->whereNumber('job')->name('bin'); // ⭐ ফাঁক ১০২
         Route::post('/{job}/comeback-reason', [JobActionController::class, 'comebackReason'])->whereNumber('job')->name('comeback_reason'); // ⭐ ফাঁক ৭৪
 

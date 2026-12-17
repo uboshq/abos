@@ -717,4 +717,7 @@ return [
     'queue_screen' => 'অপেক্ষার ঘরের পর্দা',
     'queue_working' => 'কাজ চলছে',
     'queue_ready' => 'প্রস্তুত — নিতে আসুন',
+    'helpers' => 'সহকারী টেকনিশিয়ান',
+    'helper_add' => 'সহকারী যোগ',
+    'helper_remove' => 'বাদ দিন',
 ];

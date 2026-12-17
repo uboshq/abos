@@ -566,6 +566,12 @@ class JobCard extends Model implements Drillable
         return $this->belongsTo(Technician::class);
     }
 
+    /** ⭐ ফাঁক ১০৭ — সহকারী টেকনিশিয়ান */
+    public function helpers(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(JobHelper::class, 'job_card_id');
+    }
+
     public function lines(): HasMany
     {
         return $this->hasMany(QuoteLine::class)->orderBy('line_no');
