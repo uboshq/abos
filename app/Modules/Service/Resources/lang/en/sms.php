@@ -16,4 +16,5 @@ return [
     'batch_received' => ':company: :count devices received — jobs :first to :last. You will hear about each one.',
     'warranty_ending' => ':company: job :no — the repair warranty on your :device ends on :date. Bring it before then if anything is wrong; it is checked free. :link',
     'quote_waiting' => ':company: job :no — the repair of your :device costs ৳:total and is waiting for your answer. Approve or decline: :link',
+    'ready_code' => ':company: job :no — your :device is ready. Say this code when you collect it: :code (do not share it).',
 ];

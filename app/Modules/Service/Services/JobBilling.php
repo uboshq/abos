@@ -167,9 +167,9 @@ final class JobBilling
     }
 
     /** ⭐ যন্ত্র হাতে — প্রস্তুত থেকে বিতরণ; টাকার কাজে বিল আগে কাউন্টারে নিশ্চিত হতে হবে */
-    public function deliver(JobCard $job, ?string $collectedBy, ?string $note): JobCard
+    public function deliver(JobCard $job, ?string $collectedBy, ?string $note, ?string $pickupCode = null, bool $override = false): JobCard
     {
-        return DB::transaction(function () use ($job, $collectedBy, $note): JobCard {
+        return DB::transaction(function () use ($job, $collectedBy, $note, $pickupCode, $override): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
 
@@ -194,8 +194,21 @@ final class JobBilling
                 }
             }
 
+            // ⭐ ফাঁক ১৯ — নেওয়ার কোড: মিললে হাতে; না মিললে কেবল কাজ ভাগ করার চাবিওয়ালা, কারণ লিখে (পরিচয়পত্র/স্লিপ দেখে)
+            $checked = null;
+            if ($locked->pickup_code_hash !== null) {
+                if ($locked->pickupCodeMatches($pickupCode)) {
+                    $checked = 'code';
+                } elseif ($override && (auth()->user()?->can('service.job.assign') ?? false) && trim((string) $note) !== '') {
+                    $checked = 'override';
+                } else {
+                    throw ValidationException::withMessages(['pickup_code' => __($override ? 'service::validation.pickup_override_needs' : 'service::validation.pickup_code_wrong')]);
+                }
+            }
+
             $now = Carbon::now();
             $locked->forceFill([
+                'pickup_checked_by' => $checked,
                 'delivered_at' => $now,
                 'delivered_by' => Actor::userId(),
                 'collected_by' => $collectedBy === null ? null : mb_substr(trim($collectedBy), 0, 120),

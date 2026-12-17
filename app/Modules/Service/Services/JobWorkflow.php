@@ -112,7 +112,7 @@ final class JobWorkflow
             $locked->save();
 
             if ($to === JobCard::READY) {
-                $this->text($locked, 'service::sms.ready');
+                $this->readyText($locked);
             }
 
             return $locked;
@@ -265,7 +265,7 @@ final class JobWorkflow
             $locked->save();
 
             if (! $approved) {
-                $this->text($locked, 'service::sms.ready');
+                $this->readyText($locked);
             }
 
             return $locked;
@@ -354,7 +354,7 @@ final class JobWorkflow
         }
         $locked->save();
         if ($to === JobCard::READY) {
-            $this->text($locked, 'service::sms.ready');
+            $this->readyText($locked);
         }
     }
 
@@ -413,5 +413,22 @@ final class JobWorkflow
 
         $company = CompanyContext::id() === null ? '' : (string) Company::query()->find(CompanyContext::id())?->name();
         $this->sms->queue($phone, __($key, ['company' => $company, 'no' => $job->document_no, 'device' => $job->deviceName(), 'link' => $job->trackUrl(), ...$extra]), SmsOutbox::PARTY);
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ১৯ — "প্রস্তুত" SMS; সেটিং `service.pickup_code` চালু হলে সাথে ৬ অঙ্কের নেওয়ার কোড
+     *   (কেবল hash রাখা — [[JobCard::pickupCodeMatches()]])। হাতে দেওয়ার সময় মেলে ([[JobBilling::deliver()]])।
+     */
+    private function readyText(JobCard $locked): void
+    {
+        if (! (bool) $this->settings->get('service.pickup_code', false)) {
+            $this->text($locked, 'service::sms.ready');
+
+            return;
+        }
+
+        $code = (string) random_int(100000, 999999);
+        $locked->forceFill(['pickup_code_hash' => JobCard::pickupHash((int) $locked->id, $code)])->save();
+        $this->text($locked, 'service::sms.ready_code', ['code' => $code]);
     }
 }

@@ -56,4 +56,6 @@ return [
     'booking_handled' => 'This request was already handled.',
     'used_locked' => 'Already billed or parts already issued, or the job is not at this stage — parts used can no longer change.',
     'used_more_than_quoted' => ':part — :qty on the quote; using more needs a new quote and customer consent.',
+    'pickup_code_wrong' => 'The pickup code does not match — enter the 6 digits sent to the customer.',
+    'pickup_override_needs' => 'Handing over without the code needs the assign key and the reason in the note (what you checked).',
 ];

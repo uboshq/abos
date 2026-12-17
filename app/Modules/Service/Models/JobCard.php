@@ -145,12 +145,12 @@ class JobCard extends Model implements Drillable
         // ⭐ S4 — বিল আর হাতে দেওয়া
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
         // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
-        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at',
+        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'pickup_code_hash', 'pickup_checked_by',
         // ⭐ S6 — চুক্তিতে ঢাকা যন্ত্র
         'contract_id',
     ];
 
-    protected $hidden = ['passcode', 'consent_signature'];
+    protected $hidden = ['passcode', 'consent_signature', 'pickup_code_hash'];
 
     /** ⭐ S6 ধাপ ৪ — অবস্থা বদলালেই একটা ঘটনা, যে পথেই বদলাক ([[JobCardStatusChanged]]) */
     protected static function booted(): void
@@ -401,5 +401,17 @@ class JobCard extends Model implements Drillable
     public function drillRoute(): array
     {
         return ['service.job.show', ['job' => $this->id]];
+    }
+
+    /** ⭐ ফাঁক ১৯ — নেওয়ার কোডের hash (কাজের id মেশানো, যাতে এক কোড অন্য কাজে না খাটে) */
+    public static function pickupHash(int $jobId, string $code): string
+    {
+        return hash('sha256', 'svc-pickup:'.$jobId.':'.trim($code));
+    }
+
+    public function pickupCodeMatches(?string $code): bool
+    {
+        return $this->pickup_code_hash !== null && $code !== null && $code !== ''
+            && hash_equals((string) $this->pickup_code_hash, self::pickupHash((int) $this->id, $code));
     }
 }

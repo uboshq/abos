@@ -39,4 +39,5 @@ return [
     'csat_alert_below' => 'Tell the manager at once when a customer gives this many stars or fewer (0 = off)',
     'warranty_remind_days' => 'Days before the repair warranty ends to text the customer (0 = off)',
     'quote_remind_hours' => 'Hours after a quote with no answer before reminding the customer once (0 = off)',
+    'pickup_code' => 'Send a pickup code when ready and check it at handover',
 ];

@@ -51,8 +51,10 @@ class JobBillingController extends Controller implements HasMiddleware
         $data = $request->validate([
             'collected_by' => ['nullable', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:300'],
+            'pickup_code' => ['nullable', 'string', 'max:12'],
+            'pickup_override' => ['nullable', 'boolean'],
         ]);
-        $billing->deliver($job, $data['collected_by'] ?? null, $data['note'] ?? null);
+        $billing->deliver($job, $data['collected_by'] ?? null, $data['note'] ?? null, $data['pickup_code'] ?? null, (bool) ($data['pickup_override'] ?? false));
 
         return redirect()->route('service.job.show', ['job' => $job->id])->with('saved', __('service::message.delivered'));
     }

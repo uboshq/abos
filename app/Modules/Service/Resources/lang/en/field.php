@@ -377,4 +377,7 @@ return [
     'row_no' => '#',
     'part_asks' => 'Asked by technicians',
     'part_given' => 'Given',
+    'pickup_code' => 'Pickup code',
+    'pickup_code_hint' => 'The 6 digits sent to the customer',
+    'pickup_override' => 'No code — checked ID or slip instead (write it in the note)',
 ];

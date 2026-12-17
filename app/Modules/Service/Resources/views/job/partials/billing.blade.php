@@ -73,6 +73,13 @@
                 @csrf
                 <x-ui.field name="collected_by" :label="__('service::field.collected_by')" :value="$job->customer_name" />
                 <x-ui.field name="note" id="deliver_note" :label="__('service::field.note')" />
+                {{-- ⭐ ফাঁক ১৯ — নেওয়ার কোড (গ্রাহকের ফোনে গেছে) --}}
+                @if ($job->pickup_code_hash !== null)
+                    <x-ui.field name="pickup_code" inputmode="numeric" autocomplete="off" :label="__('service::field.pickup_code')" :hint="__('service::field.pickup_code_hint')" />
+                    @can('service.job.assign')
+                        <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="pickup_override" value="1" class="size-4"> {{ __('service::field.pickup_override') }}</label>
+                    @endcan
+                @endif
                 <div class="self-end"><x-ui.button type="submit" tone="primary">{{ __('service::field.deliver') }}</x-ui.button></div>
             </form>
         @elseif ($live)
