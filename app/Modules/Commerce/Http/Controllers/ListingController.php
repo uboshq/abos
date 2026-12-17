@@ -19,6 +19,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -77,6 +78,11 @@ final class ListingController implements HasMiddleware
             'product_id' => ['required', 'integer', Rule::exists('inv_products', 'id')->where('company_id', $company)->whereNull('deleted_at')],
         ]);
 
+        // ⛔ হেডারের শাখার বাইরের দোকানে পণ্য তোলা নয় (abos-64-এর চোখে পড়া, E9)
+        if (! Storefront::viewedIds()->whereKey($data['storefront_id'])->exists()) {
+            throw ValidationException::withMessages(['storefront_id' => __('validation.exists', ['attribute' => 'storefront'])]);
+        }
+
         StorefrontProduct::query()->firstOrCreate(
             ['storefront_id' => $data['storefront_id'], 'product_id' => $data['product_id']],
             ['published' => true, 'created_by' => $request->user()->id],
@@ -87,6 +93,9 @@ final class ListingController implements HasMiddleware
 
     public function update(Request $request, StorefrontProduct $listing): RedirectResponse
     {
+        // ⛔ অন্য শাখার দোকানের পণ্য প্রকাশ/অপ্রকাশ নয় — অস্তিত্বও জানানো হয় না
+        abort_unless(Storefront::viewedIds()->whereKey($listing->storefront_id)->exists(), 404);
+
         $data = $request->validate([
             'published' => ['sometimes', 'boolean'],
             'publish_from' => ['nullable', 'date'],
