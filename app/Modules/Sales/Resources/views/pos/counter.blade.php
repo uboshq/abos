@@ -30,15 +30,19 @@
                      lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
                      x: @js(route('sales.pos.x', ['shift' => $shift->id])), offers: @js(route('sales.pos.offers')), coupon: @js(route('sales.pos.coupon')), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()),
                      serials: @js(\Illuminate\Support\Facades\Route::has('inventory.serial.index') ? route('inventory.serial.index') : ''),
+                     cardStart: @js(route('sales.pos.card_charge.start')), cardShow: @js(route('sales.pos.card_charge.show', ['charge' => '__C__'])),
+                     cardByHand: @js(route('sales.pos.card_charge.by_hand', ['charge' => '__C__'])), cardCancel: @js(route('sales.pos.card_charge.cancel', ['charge' => '__C__'])),
+                     billQr: @js(route('sales.pos.bill_qr')),
                      sellerLedger: @js(\Illuminate\Support\Facades\Route::has('customer.show') && auth()->user()?->can('customer.view') ? route('customer.show', ['customer' => '__ID__']) : '') },
              devices: @js($devices), custPhones: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->phone])), emiPlans: @js($emiPlans ?? []),
              custLimits: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => $c->effectiveCreditLimit()])), trade: @js($trade),
+             cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []),
              custAddresses: @js($trade ? $customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->address()])->filter()->all() : []),
              custList: @js($customers->map(fn ($c) => ['id' => $c->id, 'name' => $c->nameWithPoint(), 'phone' => (string) $c->phone,
                  'find' => mb_strtolower(implode(' ', [$c->code, $c->name_en, $c->name_bn, $c->phone, preg_replace('/\D/', '', (string) $c->phone)]))] + ($customerFacts[(string) $c->id] ?? []))->values()),
              custNew: { url: @js(route('sales.pos.customer.store')) },
              shiftFrom: @js($shift->opened_at?->toIso8601String()), startMode: @js((string) request()->query('mode', 'sale')),
-             texts: { walkin: @js(__('sales::counter.top_walkin')), giftFail: @js(__('pos::gift.not_found')), tradeNoGuide: @js(__('sales::counter.trade_no_guide')), filterTitle: @js(__('sales::counter.filter_title')), filterHint: @js(__('sales::counter.filter_hint')), filterPicked: @js(__('sales::counter.filter_picked')), filterCond: { new: @js(__('sales::counter.cond_new')), used: @js(__('sales::counter.cond_used')) }, filterKind: { serial: @js(__('sales::counter.kind_serial')), plain: @js(__('sales::counter.kind_plain')) }, buySplitTo: @js(__('sales::counter.buy_split_to', ['way' => ':way'])), buySplitDrawer: @js(__('sales::counter.buy_split_drawer')), buySplitCredit: @js(__('sales::counter.buy_split_credit')), buySoldBefore: @js(__('sales::counter.buy_sold_before')), shiftFor: @js(__('sales::counter.top_shift_for')), emiCharge: @js(__('sales::counter.emi_charge')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
+             texts: { walkin: @js(__('sales::counter.top_walkin')), giftFail: @js(__('pos::gift.not_found')), tradeNoGuide: @js(__('sales::counter.trade_no_guide')), filterTitle: @js(__('sales::counter.filter_title')), filterHint: @js(__('sales::counter.filter_hint')), filterPicked: @js(__('sales::counter.filter_picked')), filterCond: { new: @js(__('sales::counter.cond_new')), used: @js(__('sales::counter.cond_used')) }, filterKind: { serial: @js(__('sales::counter.kind_serial')), plain: @js(__('sales::counter.kind_plain')) }, buySplitTo: @js(__('sales::counter.buy_split_to', ['way' => ':way'])), buySplitDrawer: @js(__('sales::counter.buy_split_drawer')), buySplitCredit: @js(__('sales::counter.buy_split_credit')), buySoldBefore: @js(__('sales::counter.buy_sold_before')), s10Title: @js(__('sales::counter.s10_title')), s10Sent: @js(__('sales::counter.s10_sent')), s10Failed: @js(__('sales::counter.s10_failed')), s10Declined: @js(__('sales::counter.s10_declined')), shiftFor: @js(__('sales::counter.top_shift_for')), emiCharge: @js(__('sales::counter.emi_charge')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
                      billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')), xFailed: @js(__('sales::counter.x_failed')),
                      drawerFailed: @js(__('sales::counter.drawer_failed')), drawerLogged: @js(__('sales::counter.drawer_logged')),
                      drawerOpened: @js(__('sales::counter.drawer_opened')), drawerNoDevice: @js(__('sales::counter.drawer_no_device')),
@@ -669,6 +673,90 @@
                     <p class="pos-empty">{{ __('sales::counter.held_none') }}</p>
                 @endforelse
                 <button type="button" class="pos-kb" @click="heldOpen = false">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
+            </div>
+        </div>
+
+        {{--
+            ⭐ s10 · কার্ড মেশিন ও বাংলা QR — নমুনা v2 (মালিকের ok, ১১ ডিসেম্বর ২০২৬)। পরিশোধে মেশিন-থাকা পদ্ধতি বা QR-থাকা পদ্ধতি বাছলে
+            F9-এর পরে খোলে; এখানে শেষ হলে বিল নিজেই পাকা হয় ([[pos.js]] s10…)।
+            ⓘ ক্যাশিয়ার অঙ্ক টাইপ করেন না — অঙ্ক সার্ভার মেশিনে পাঠায়; ⛔ কার্ড না গেলে বিল পাকা হয় না ([[CardChargeService::claim()]])।
+        --}}
+        <div x-show="s10.open" x-effect="panel($el, s10.open)" x-cloak class="pos-modal" @click.self="closeS10()">
+            <div class="pos-dialog pos-s10" role="dialog" aria-modal="true" aria-labelledby="pos-s10-h">
+                <div class="pos-s10-hd">
+                    <x-ui.icon name="card" :size="20" />
+                    <h2 id="pos-s10-h" class="tabular-nums" x-text="s10Title"></h2>
+                    <button type="button" class="pos-fbtn" @click="closeS10()">{{ __('sales::counter.close') }} · Esc</button>
+                </div>
+                <div class="pos-s10-bd">
+                    {{-- বাঁয়ে: কার্ড — ব্যাংকের মেশিনে --}}
+                    <section class="pos-s10-col" :class="isS10Side('card') ? 'is-on' : 'is-off'" aria-labelledby="pos-s10-card">
+                        <h3 id="pos-s10-card"><x-ui.icon name="card" :size="18" /> {{ __('sales::counter.s10_card') }} <small>{{ __('sales::counter.s10_card_btn') }}</small></h3>
+                        <div class="pos-opts" role="group" aria-label="{{ __('sales::counter.s10_machine') }}" x-show="s10Terminals.length > 0">
+                            <template x-for="t in s10Terminals" :key="t.id">
+                                <button type="button" @click="pickS10Terminal(t.id)" :aria-pressed="isS10Terminal(t.id) ? 'true' : 'false'" x-text="t.name"></button>
+                            </template>
+                        </div>
+                        <ol class="pos-s10-steps tabular-nums">
+                            <li :class="s10StepClass(1)"><span x-text="s10.charge ? s10SentText : @js(__('sales::counter.s10_step_send'))"></span></li>
+                            <li :class="s10StepClass(2)"><b>{{ __('sales::counter.s10_step_card') }}</b></li>
+                            <li :class="s10StepClass(3)">{{ __('sales::counter.s10_step_done') }}</li>
+                        </ol>
+                        <p class="pos-note is-g"><x-ui.icon name="verified" :size="16" /> <span>{{ __('sales::counter.s10_no_typing') }}</span></p>
+                        <button type="button" class="pos-btn is-pri" x-show="! s10.charge" @click="s10Send()" :disabled="s10.busy || ! s10.terminal">{{ __('sales::counter.s10_send') }}</button>
+                        {{-- মেশিন সাড়া না দিলে — হাতে অনুমোদন নম্বর (স্লিপ থেকে); সংযুক্ত মেশিনে ম্যানেজারের PIN --}}
+                        <div class="pos-s10-hand" x-show="s10ByHandOpen" x-cloak>
+                            <span class="pos-buylbl">{{ __('sales::counter.s10_by_hand') }}</span>
+                            <div class="pos-s10-row">
+                                <input type="text" x-model="s10.code" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="{{ __('sales::counter.s10_code_ph') }}" aria-label="{{ __('sales::counter.s10_code') }}">
+                                <input type="text" x-model="s10.last4" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="{{ __('sales::counter.s10_last4') }}" aria-label="{{ __('sales::counter.s10_last4') }}">
+                            </div>
+                            <div class="pos-s10-row" x-show="s10NeedsManager">
+                                <select x-model="s10.approver" aria-label="{{ __('sales::counter.trade_approver') }}">
+                                    <option value="">{{ __('sales::counter.trade_approver_pick') }}</option>
+                                    @foreach ($witnesses as $w)
+                                        <option value="{{ $w->id }}">{{ $w->name }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="password" x-model="s10.pin" inputmode="numeric" autocomplete="new-password" maxlength="12" aria-label="{{ __('sales::counter.trade_pin') }}" placeholder="{{ __('sales::counter.trade_pin') }}">
+                            </div>
+                            <button type="button" class="pos-btn" @click="s10ByHand()" :disabled="s10.busy">{{ __('sales::counter.s10_by_hand_go') }}</button>
+                        </div>
+                        <p class="pos-hint">{{ __('sales::counter.s10_link_note') }}</p>
+                    </section>
+                    {{-- ডানে: ব্যাংক বা MFS — বাংলা QR --}}
+                    <section class="pos-s10-col" :class="isS10Side('qr') ? 'is-on' : 'is-off'" aria-labelledby="pos-s10-qr">
+                        <h3 id="pos-s10-qr"><x-ui.icon name="scan" :size="18" /> {{ __('sales::counter.s10_qr') }} <small>{{ __('sales::counter.s10_qr_btn') }}</small></h3>
+                        <div class="pos-s10-qrbox tabular-nums" x-show="isS10Side('qr')">
+                            <div class="pos-s10-qrimg" x-html="s10.qrSvg" aria-hidden="true"></div>
+                            <div>
+                                <span>{{ __('sales::counter.s10_qr_set') }}</span>
+                                <b x-text="s10AmountText"></b>
+                                <span x-text="s10BillNo"></span>
+                                <small class="pos-pill">{{ __('sales::counter.s10_qr_display') }}</small>
+                            </div>
+                        </div>
+                        <p class="pos-alert" role="alert" x-show="s10.qrError !== ''" x-text="s10.qrError" x-cloak></p>
+                        <ol class="pos-s10-steps" x-show="isS10Side('qr')">
+                            <li class="is-now"><b>{{ __('sales::counter.s10_qr_step1') }}</b></li>
+                            <li>{{ __('sales::counter.s10_qr_step2') }}</li>
+                        </ol>
+                        <div class="pos-s10-hand" x-show="isS10Side('qr')">
+                            <span class="pos-buylbl">{{ __('sales::counter.s10_qr_ref') }}</span>
+                            <div class="pos-s10-row">
+                                <input type="text" x-model="s10.qrRef" autocomplete="off" spellcheck="false" maxlength="60" placeholder="{{ __('sales::counter.s10_qr_ref_ph') }}" aria-label="{{ __('sales::counter.s10_qr_ref') }}" @keydown.enter.prevent="s10QrDone()">
+                                <button type="button" class="pos-btn is-pri" @click="s10QrDone()">{{ __('sales::counter.s10_qr_done') }}</button>
+                            </div>
+                        </div>
+                        <p class="pos-hint" x-show="! isS10Side('qr')">{{ __('sales::counter.s10_qr_off') }}</p>
+                    </section>
+                </div>
+                <p class="pos-alert" role="alert" x-show="s10.error !== ''" x-text="s10.error" x-cloak></p>
+                <div class="pos-dlgf">
+                    <span class="pos-hint">{{ __('sales::counter.s10_foot') }}</span>
+                    <button type="button" class="pos-btn" @click="closeS10()">{{ __('sales::counter.s10_other_way') }}</button>
+                    <span class="pos-btn is-pri is-wait" x-show="s10Status === 'sent'" x-cloak>{{ __('sales::counter.s10_waiting') }} <kbd>Esc = {{ __('sales::counter.s10_stop') }}</kbd></span>
+                </div>
             </div>
         </div>
 

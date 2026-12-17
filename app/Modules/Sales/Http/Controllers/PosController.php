@@ -233,6 +233,14 @@ class PosController extends Controller implements HasMiddleware
             'methods' => $methods = PaymentMethod::query()->active()->orderBy('code')->with('account')
                 ->get(['id', 'code', 'name_en', 'name_bn', 'needs_reference', 'account_id', 'kind']),
             'tenderMethods' => self::tenderButtons($methods),
+            /*
+             * ⭐ কার্ড মেশিন ও বাংলা QR (নমুনা v2 s10, মালিকের ok) — কোন পদ্ধতির মেশিন আছে (তার বিলে মেশিনের অনুমোদিত চার্জ লাগে,
+             *   [[CardChargeService::requiresCharge()]]) আর কোন পদ্ধতিতে ব্যাংকের বাংলা QR রাখা ([[PaymentMethod::billQr()]])।
+             * ⓘ মেশিনের গোপন চাবি যায় না — কেবল নাম আর পদ্ধতি।
+             */
+            'cardTerminals' => \App\Modules\Sales\Models\CardTerminal::query()->active()->orderBy('name')->get(['id', 'name', 'payment_method_id', 'driver'])
+                ->map(fn ($t) => ['id' => (int) $t->id, 'name' => (string) $t->name, 'method_id' => (string) $t->payment_method_id])->values(),
+            'qrMethodIds' => PaymentMethod::query()->active()->whereNotNull('bangla_qr')->pluck('id')->map(fn ($id) => (string) $id)->values(),
             // ⭐ কার্ডে কিস্তি (EMI) — কাউন্টারের বোতাম চালু (মালিক, ১৭ ডিসেম্বর ২০২৬: "শীঘ্রই লেখা যেগুলো, করে ফেলো");
             //   খাতা আগেই তৈরি ([[CounterEmiService]]) — পর্দা কেবল প্ল্যান বেছে `emi_plan_id` পাঠায়
             'emiPlans' => \App\Modules\MasterData\Models\EmiPlan::query()->active()->with('paymentMethod')->orderBy('payment_method_id')->orderBy('months')->get()
@@ -997,6 +1005,8 @@ class PosController extends Controller implements HasMiddleware
 
         return response()->json([
             'payload' => $payload,
+            // ⓘ পর্দা ও গ্রাহকের পর্দা একই ছবি দেখায় — সার্ভারে আঁকা SVG ([[QrCode::svg()]]), বাইরের কোনো লাইব্রেরি নয়
+            'svg' => \App\Core\Support\QrCode::svg($payload, 6, 4, __('sales::counter.qr_title')),
             'amount' => BanglaQr::amountOf($payload),
             'bill_no' => BanglaQr::billNoOf($payload),
         ]);
