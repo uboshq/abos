@@ -82,8 +82,8 @@
                             <td class="{{ $td }} text-end">{{ $t['comebacks'] ?: '' }}</td>
                             <td class="{{ $td }} text-end">{{ $t['avg_minutes'] ?? '—' }}</td>
                             <td class="{{ $td }} text-end">{{ $t['comeback_rate'] === null ? '—' : $t['comeback_rate'].'%' }}</td>
-                            <td class="{{ $td }} text-end tabular-nums">{{ number_format((float) $t['labour'], 2) }}</td>
-                            <td class="{{ $td }} text-end tabular-nums">{{ number_format((float) $t['incentive'], 2) }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ Money::format($t['labour']) }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ Money::format($t['incentive']) }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="9" class="px-2 py-3 text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>

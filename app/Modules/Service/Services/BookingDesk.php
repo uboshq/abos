@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Services;
 
+use App\Core\Services\NotificationService;
 use App\Core\Services\PartyMessages;
 use App\Core\Services\SettingsService;
 use App\Core\Services\SmsOutboxService;
@@ -11,10 +12,12 @@ use App\Core\Support\Actor;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
 use App\Models\SmsOutbox;
+use App\Models\User;
 use App\Modules\Service\Models\Booking;
 use App\Modules\Service\Models\JobCard;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -141,6 +144,7 @@ class BookingDesk
             $this->assertSlotFree((int) $locked->branch_id, $on, $slot, (int) $locked->id);
             $locked->fill(['preferred_on' => $on, 'preferred_slot' => $slot])->save();
             $locked->auditAction('booking_moved_by_customer', $on.' '.$slot);
+            $this->tellShop($locked, 'service::notify.booking_moved');
 
             return $locked;
         });
@@ -156,9 +160,25 @@ class BookingDesk
             }
             $locked->fill(['state' => Booking::CANCELLED, 'cancelled_at' => Carbon::now()])->save();
             $locked->auditAction('booking_cancelled_by_customer', __('service::field.booking_state_is.cancelled'));
+            $this->tellShop($locked, 'service::notify.booking_cancelled');
 
             return $locked;
         });
+    }
+
+    /** ⓘ abos-64 (১৯ ডিসেম্বর) — গ্রাহক বদলালে বা বাতিল করলে দোকানকে ঘণ্টি; বাড়িতে যাওয়ার কাজে কেউ যেন বাতিল ঠিকানায় না যান */
+    private function tellShop(Booking $booking, string $key): void
+    {
+        $title = __($key, ['name' => $booking->name, 'date' => $booking->preferred_on?->format('d/m/Y') ?? '—',
+            'slot' => $booking->preferred_slot ? __('service::field.slot_is.'.$booking->preferred_slot) : '']);
+        $url = Route::has('service.booking.index') ? route('service.booking.index') : null;
+        $notify = app(NotificationService::class);
+
+        User::query()->where('is_active', true)
+            ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))
+            ->get()->filter(fn (User $u): bool => $u->can('service.job.create'))
+            ->each(fn (User $u) => $notify->send($u, 'service.booking', $title, null, $url,
+                priority: $booking->home_visit ? 'high' : 'normal', key: 'svc-booking:'.$booking->id.':'.md5($title), about: $booking));
     }
 
     /** @param  array<string, string>  $extra */
