@@ -48,6 +48,10 @@
                           :search-placeholder="__('service::field.search')"
                           :sort="$sortOptions" :facets="$facetPanel">
                 <x-slot:actions>
+                    {{-- ⭐ ফাঁক ৯৭ — এই খোঁজ আর অবস্থাসহ CSV --}}
+                    <x-ui.button tone="secondary" icon="download" :href="route('service.job.export', request()->only(['q', 'state']))" data-jobs-export>
+                        {{ __('service::field.export_csv') }}
+                    </x-ui.button>
                     @can('create', JobCard::class)
                         <x-ui.button tone="primary" icon="plus" :href="route('service.job.create')">
                             {{ __('service::menu.new_job') }}

@@ -77,6 +77,22 @@ final class TheReportShowsWhatWasQuotedButNotUsedTest extends TestCase
         $v->forceFill(['state' => $state, 'finished_at' => in_array($state, [FieldVisit::DONE, FieldVisit::FAILED], true) ? now()->subDay() : null])->save();
     }
 
+    /** ⭐ ফাঁক ৯৭ — কাজের তালিকা CSV: খোঁজ মানে, রপ্তানির খাতায় লেখা, সূত্রের মতো লেখা নিরীহ */
+    public function test_the_job_list_comes_down_as_csv(): void
+    {
+        $a = $this->job(JobCard::DELIVERED);
+        $a->forceFill(['customer_name' => '=HYPERLINK("x")'])->save();
+        $b = $this->job(JobCard::IN_REPAIR);
+        $logs = \App\Models\ExportLog::query()->count();
+
+        $csv = $this->get(route('service.job.export', ['q' => $a->document_no]))->assertOk()->streamedContent();
+
+        $this->assertStringContainsString($a->document_no, $csv);
+        $this->assertStringNotContainsString($b->document_no, $csv, '⛔ খোঁজের বাইরের কাজও নামল।');
+        $this->assertStringContainsString("'=HYPERLINK", $csv, '⛔ সূত্রের মতো লেখা Excel-এ চলত।');
+        $this->assertSame($logs + 1, \App\Models\ExportLog::query()->count(), '⛔ রপ্তানির খাতায় লেখা হয়নি।');
+    }
+
     private function job(string $status): JobCard
     {
         return JobCard::query()->create([

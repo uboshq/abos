@@ -44,6 +44,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
     });
     Route::prefix('jobs')->name('job.')->group(function () {
         Route::get('/', [JobCardController::class, 'index'])->name('index');
+        Route::get('/export', [JobCardController::class, 'export'])->name('export'); // ⭐ ফাঁক ৯৭
         // ⭐ ফাঁক ৮২ — বাছা কাজগুলোয় একসাথে (প্রতিটার অনুমতি ভেতরে আলাদা দেখা হয়)
         Route::post('/bulk', \App\Modules\Service\Http\Controllers\JobBulkController::class)->middleware('can:viewAny,'.\App\Modules\Service\Models\JobCard::class)->name('bulk');
         Route::get('/create', [JobCardController::class, 'create'])->name('create');
