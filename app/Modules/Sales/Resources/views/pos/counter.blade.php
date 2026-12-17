@@ -59,7 +59,6 @@
          @keydown.window.f2.prevent="openPop()"
          @change="customerChanged($event)"
          @keydown.window.f3.prevent="focusCustomer()"
-         @keydown.window.alt.w.prevent="pickWalkin()"
          @keydown.window.f4.prevent="focusDiscount()"
          @keydown.window.f5.prevent="$press($refs.hold)"
          @keydown.window.f6.prevent="toggleHeld()"

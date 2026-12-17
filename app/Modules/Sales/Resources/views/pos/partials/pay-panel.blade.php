@@ -14,7 +14,7 @@
                      সারণি (গ্রাহক · ফোন · ধরন · পয়েন্ট · বাকি · শেষ কেনা), ডানে নতুন গ্রাহক। ⓘ `customer_id` লুকানো ঘরে, বিলের ফর্মেই জমা হয়। --}}
                 <input type="hidden" name="customer_id" id="pos-customer" form="pos-billform" value="{{ old('customer_id', $walkinId ?: '') }}" data-pos-customer-input>
                 <div class="pos-cust-modal" x-show="custOpen" x-cloak role="dialog" aria-modal="true" aria-labelledby="pos-cust-h"
-                     @keydown.escape.stop="custOpen = false" @click.self="custOpen = false" data-pos-customer-modal>
+                     @keydown.escape.stop="custOpen = false" @keydown.alt.w.prevent.stop="pickWalkin()" @click.self="custOpen = false" data-pos-customer-modal>
                 <div class="pos-cust-box pos-cdlg">
                 <div class="pos-cust-head"><svg viewBox="0 0 24 24" class="pos-cdlg-ic" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                     <h2 id="pos-cust-h">{{ __('sales::counter.cust_modal_title') }}</h2>
