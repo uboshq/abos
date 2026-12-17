@@ -207,6 +207,66 @@
             </div>
         </section>
 
+        {{-- ⭐ ফাঁক ৯০ — তালিকার নির্দিষ্ট সময় বনাম আসল সময় --}}
+        <section data-boxed data-flat-rate class="{{ $box }}">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.rep_flat_rate') }}</h2>
+            <div class="grid gap-4 lg:grid-cols-2">
+            <div>
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-(--color-ink-muted)">
+                            <th class="{{ $td }} text-start">{{ __('service::field.price_name') }}</th>
+                            <th class="{{ $td }} text-end">{{ __('service::field.rep_jobs') }}</th>
+                            <th class="{{ $td }} text-end">{{ __('service::field.flat_std_hours') }}</th>
+                            <th class="{{ $td }} text-end">{{ __('service::field.flat_actual_hours') }}</th>
+                            <th class="{{ $td }} text-end">{{ __('service::field.flat_efficiency') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @forelse ($flat['jobs'] as $r)
+                        <tr class="border-t border-(--color-border)">
+                            <td class="{{ $td }}">{{ $r['name'] }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ $r['jobs'] }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ $r['std_hours'] }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ $r['actual_hours'] }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ $r['efficiency'] === null ? '—' : $r['efficiency'].'%' }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-(--color-ink-muted)">
+                            <th class="{{ $td }} text-start">{{ __('service::field.technician') }}</th>
+                            <th class="{{ $td }} text-end">{{ __('service::field.rep_jobs') }}</th>
+                            <th class="{{ $td }} text-end">{{ __('service::field.flat_std_hours') }}</th>
+                            <th class="{{ $td }} text-end">{{ __('service::field.flat_actual_hours') }}</th>
+                            <th class="{{ $td }} text-end">{{ __('service::field.flat_efficiency') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @forelse ($flat['technicians'] as $r)
+                        <tr class="border-t border-(--color-border)">
+                            <td class="{{ $td }}">{{ $r['name'] }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ $r['jobs'] }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ $r['std_hours'] }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ $r['actual_hours'] }}</td>
+                            <td class="{{ $td }} text-end tabular-nums">{{ $r['efficiency'] === null ? '—' : $r['efficiency'].'%' }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+            </div>
+            <p class="mt-2 text-xs text-(--color-ink-muted)">{{ __('service::field.flat_note') }}</p>
+        </section>
+
         {{-- ⭐ ফাঁক ৮০ — ত্রুটির কোড ধরে কাজ, গড় সময়, আয় --}}
         <section data-boxed data-fault-codes class="{{ $box }}">
             <h2 class="mb-2 font-semibold">{{ __('service::field.rep_fault_codes') }}</h2>

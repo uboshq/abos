@@ -630,4 +630,9 @@ return [
     'job_no' => 'Job no',
     'delivered_at' => 'Delivered',
     'export_csv' => 'Export CSV',
+    'rep_flat_rate' => 'Flat-rate time against the clock (delivered)',
+    'flat_std_hours' => 'Flat-rate hours',
+    'flat_actual_hours' => 'Clock hours',
+    'flat_efficiency' => 'Efficiency',
+    'flat_note' => 'Only jobs whose every labour line has a price-list time and whose clock ran. Over 100% = faster than the list.',
 ];
