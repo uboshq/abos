@@ -8,7 +8,9 @@ use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasActiveState;
 use App\Core\Concerns\IsAudited;
 use App\Models\Branch;
+use App\Core\Services\DataScope;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -52,6 +54,19 @@ class MenuCard extends Model
     }
 
     /** ⭐ এই মুহূর্তে, এই পথে কার্ডটা চলে কি না। */
+    /**
+     * ⓘ সব শাখার কার্ড (branch_id নেই) আর মানুষটার দেখার শাখার কার্ড — অন্য শাখারটা নয়।
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeInReach(Builder $query): Builder
+    {
+        $ids = app(DataScope::class)->viewBranchIds(auth()->user());
+
+        return $query->when($ids !== null, fn ($q) => $q->where(fn ($w) => $w->whereNull('rest_menu_cards.branch_id')->orWhereIn('rest_menu_cards.branch_id', $ids)));
+    }
+
     public function isOpenAt(CarbonInterface $at, string $channel = 'all'): bool
     {
         if (! $this->is_active || ! str_contains($this->days, (string) $at->isoWeekday())) {

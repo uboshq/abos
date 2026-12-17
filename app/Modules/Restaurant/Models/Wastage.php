@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Restaurant\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\ListedInViewedBranch;
 use App\Core\Concerns\IsAudited;
 use App\Models\User;
 use App\Modules\Inventory\Models\Product;
@@ -27,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Wastage extends Model
 {
+    use ListedInViewedBranch;
     use BelongsToCompany;
     use IsAudited;
 

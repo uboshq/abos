@@ -6,6 +6,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Restaurant\Models\DiningTable;
 use App\Modules\Restaurant\Models\MenuCard;
@@ -40,7 +41,7 @@ final class OrderController implements HasMiddleware
 
     public function index(Request $request, FloorBoard $floor): View
     {
-        $branchId = (int) CompanyContext::branchId();
+        $branchId = RestaurantBranch::current() ?? 0;
         $status = (string) $request->query('status', 'live');
         $kind = (string) $request->query('kind', '');
 
@@ -85,7 +86,7 @@ final class OrderController implements HasMiddleware
 
     public function show(Request $request, int $order, FloorBoard $floor): View
     {
-        $row = RestOrder::query()->with(['table', 'card', 'waiter', 'invoice', 'lines.product', 'lines.voider'])->findOrFail($order);
+        $row = RestOrder::query()->with(['table', 'card', 'waiter', 'invoice', 'lines.product', 'lines.voider'])->inViewedBranch()->findOrFail($order);
         $this->orders->reopenIfBillDropped($row);
 
         $items = $row->menu_card_id === null ? collect()
@@ -106,7 +107,7 @@ final class OrderController implements HasMiddleware
 
     public function addLine(Request $request, int $order): RedirectResponse
     {
-        $row = RestOrder::query()->findOrFail($order);
+        $row = RestOrder::query()->inViewedBranch()->findOrFail($order);
         $data = $request->validate([
             'product' => ['required', 'string', 'max:120'],
             'qty' => ['required', 'numeric', 'gt:0', 'max:9999'],
@@ -127,7 +128,7 @@ final class OrderController implements HasMiddleware
 
     public function fire(Request $request, int $order): RedirectResponse
     {
-        $row = RestOrder::query()->findOrFail($order);
+        $row = RestOrder::query()->inViewedBranch()->findOrFail($order);
         $course = $request->filled('course') ? (int) $request->input('course') : null;
         $sent = $this->orders->fire($row, $course);
 
@@ -136,7 +137,7 @@ final class OrderController implements HasMiddleware
 
     public function voidLine(Request $request, int $line): RedirectResponse
     {
-        $row = RestOrderLine::query()->with('order')->findOrFail($line);
+        $row = RestOrderLine::query()->with('order')->whereHas('order', fn ($q) => $q->inViewedBranch())->findOrFail($line);
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:200']]);
         $this->orders->voidLine($row, $data['reason'] ?? null, $request->user());
 
@@ -145,16 +146,16 @@ final class OrderController implements HasMiddleware
 
     public function move(Request $request, int $order): RedirectResponse
     {
-        $row = RestOrder::query()->findOrFail($order);
+        $row = RestOrder::query()->inViewedBranch()->findOrFail($order);
         $data = $request->validate(['table_id' => ['required', 'integer', Rule::exists('rest_tables', 'id')->where('company_id', CompanyContext::id())]]);
-        $this->orders->moveTable($row, DiningTable::query()->findOrFail((int) $data['table_id']));
+        $this->orders->moveTable($row, DiningTable::query()->inViewedBranch()->findOrFail((int) $data['table_id']));
 
         return redirect()->route('restaurant.order.show', $row->id)->with('status', __('restaurant::orders.moved'));
     }
 
     public function bill(Request $request, int $order): RedirectResponse
     {
-        $row = RestOrder::query()->findOrFail($order);
+        $row = RestOrder::query()->inViewedBranch()->findOrFail($order);
         $invoice = $this->orders->bill($row, $request->user());
 
         return redirect()->route('restaurant.order.show', $row->id)->with('status', __('restaurant::orders.billed', ['no' => $invoice->document_no]));
@@ -162,7 +163,7 @@ final class OrderController implements HasMiddleware
 
     public function cancel(Request $request, int $order): RedirectResponse
     {
-        $row = RestOrder::query()->findOrFail($order);
+        $row = RestOrder::query()->inViewedBranch()->findOrFail($order);
         $data = $request->validate(['reason' => ['required', 'string', 'max:300']]);
         $this->orders->cancel($row, (string) $data['reason'], $request->user());
 

@@ -38,7 +38,7 @@ final class RestaurantOrders
     public function open(array $data, User $by): RestOrder
     {
         return DB::transaction(function () use ($data, $by): RestOrder {
-            $branchId = (int) CompanyContext::branchId();
+            $branchId = RestaurantBranch::required();
             $kind = $data['kind'];
             $tableId = $kind === RestOrder::DINE_IN ? ($data['table_id'] ?? null) : null;
 

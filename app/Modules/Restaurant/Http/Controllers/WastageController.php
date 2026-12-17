@@ -6,6 +6,7 @@ namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
+use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\MasterData\Models\ReasonCode;
@@ -38,10 +39,10 @@ final class WastageController implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $from = $request->filled('from') ? Carbon::parse((string) $request->query('from')) : today()->startOfMonth();
-        $to = $request->filled('to') ? Carbon::parse((string) $request->query('to')) : today();
+        $from = $request->filled('from') ? rescue(fn () => Carbon::parse((string) $request->query('from')), today()->startOfMonth(), false) : today()->startOfMonth();
+        $to = $request->filled('to') ? rescue(fn () => Carbon::parse((string) $request->query('to')), today(), false) : today();
 
-        $rows = Wastage::query()->with(['product', 'reason', 'creator'])->where('branch_id', CompanyContext::branchId())
+        $rows = Wastage::query()->with(['product', 'reason', 'creator'])->where('branch_id', RestaurantBranch::current() ?? 0)
             ->whereBetween('trx_date', [$from->toDateString(), $to->toDateString()]);
 
         return view('restaurant::wastage.index', [
