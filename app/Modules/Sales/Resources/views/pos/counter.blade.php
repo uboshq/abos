@@ -483,6 +483,9 @@
                                                   x-text="@js(__('sales::counter.used_warranty', ['days' => '__D__'])).replace('__D__', usedWarranty(line))"></span>
                                             <span class="pos-tag tabular-nums" x-show="warrantyEnd(line) !== ''"
                                                   x-text="@js(__('sales::counter.piece_warranty_until', ['months' => '__M__', 'date' => '__D__'])).replace('__M__', line.warranty).replace('__D__', warrantyEnd(line))"></span>
+                                            {{-- ⭐ নমুনা v2 s1b (অমিল ২৮): EMI বাছা থাকলে সারিতে হলুদ ট্যাগ — কিস্তি গোটা বিলের, তাই প্রতিটা সারিতে --}}
+                                            <span class="pos-tag is-warn tabular-nums" x-show="emiChosen !== null" x-cloak
+                                                  x-text="@js(__('sales::counter.emi_line_tag', ['months' => '__M__'])).replace('__M__', emiChosen ? emiChosen.months : '')"></span>
                                             <button type="button" class="pos-tag is-warn tabular-nums" x-show="pieceGap(line) !== 0" @click="openPieces(i)" x-text="pieceLeftText(line)"></button>
                                             <span class="pos-tag is-warn tabular-nums" x-show="line.discount > 0" x-text="@js(__('sales::counter.disc_tag', ['amount' => '__A__'])).replace('__A__', '৳' + money(line.discount))"></span>
                                         </span>
