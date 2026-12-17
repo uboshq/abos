@@ -188,6 +188,10 @@ class BookingDesk
             return;
         }
         $company = (string) Company::query()->find($booking->company_id)?->name();
-        $this->sms->queue($booking->phone, __($key, ['company' => $company, 'name' => $booking->name, ...$extra]), SmsOutbox::PARTY);
+        $replace = ['company' => $company, 'name' => $booking->name, ...$extra];
+        // ⭐ ফাঁক ৫৯ — কোম্পানির নিজের লেখা থাকলে সেটা
+        $this->sms->queue($booking->phone, str_starts_with($key, 'service::sms.')
+            ? app(SmsTemplates::class)->render(substr($key, strlen('service::sms.')), $replace)
+            : (string) __($key, $replace), SmsOutbox::PARTY);
     }
 }

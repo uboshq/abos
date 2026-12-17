@@ -151,7 +151,7 @@ final class JobCardService
             return;
         }
 
-        $this->sms->queue($phone, __('service::sms.batch_received', [
+        $this->sms->queue($phone, app(\App\Modules\Service\Services\SmsTemplates::class)->render('batch_received', [
             'company' => (string) (CompanyContext::id() !== null ? \App\Models\Company::query()->find(CompanyContext::id())?->name() : ''),
             'count' => $count, 'first' => $firstNo, 'last' => $lastNo,
         ]), SmsOutbox::PARTY);

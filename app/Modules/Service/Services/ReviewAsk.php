@@ -45,6 +45,6 @@ final class ReviewAsk
             return;
         }
         $company = (string) Company::query()->find(CompanyContext::id())?->name();
-        $this->sms->queue($phone, __('service::sms.review_ask', ['company' => $company, 'name' => (string) $job->customer_name, 'link' => $url], $job->smsLocale()), SmsOutbox::PARTY);
+        $this->sms->queue($phone, app(\App\Modules\Service\Services\SmsTemplates::class)->render('review_ask', ['company' => $company, 'name' => (string) $job->customer_name, 'link' => $url], $job->smsLocale()), SmsOutbox::PARTY);
     }
 }
