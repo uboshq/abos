@@ -51,18 +51,102 @@ class CompanyWebhook extends Model
     /** ⛔ ভিতরের ঠিকানা (SSRF) — যোগ করার সময় আর প্রতিবার পাঠানোর আগে */
     public static function isPrivateHost(string $host): bool
     {
-        if ($host === '' || in_array(strtolower($host), ['localhost', 'localhost.localdomain'], true) || str_ends_with(strtolower($host), '.local')) {
+        if (self::namesThisMachine($host)) {
             return true;
         }
 
-        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : self::addressesOf($host);
 
         foreach ($ips as $ip) {
-            if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            if (! self::isPublicIp($ip)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * ⭐ পাঠানোর মুহূর্তের ঠিকানা — গ্যাপ ২২ (CO, ১৯ ডিসেম্বর ২০২৬: "শুধু https, private বা loopback নয়, DNS মেলানোর পরেও আবার দেখবেন")।
+     *
+     * ⛔ আগে নাম একবার মিলিয়ে দেখা হত, তারপর HTTP নিজে আবার মেলাত — মাঝে DNS বদলে (rebinding) ভেতরের ঠিকানায় চিঠি যেতে পারত।
+     *    এখন নাম একবারই মেলে: A আর AAAA দুটোই, **সবগুলো** সাধারণ (public) হতে হবে, তারপর ঐ IP-তেই বাঁধা হয় ([[SendCompanyWebhook]]
+     *    CURLOPT_RESOLVE দিয়ে), যাতে HTTP আর নিজে মেলায় না। নাম না মিললে পাঠানো নয়। https ছাড়া নয় (পুরনো সারিতেও)।
+     *
+     * @return array{host: string, port: int, ip: string}|null
+     */
+    public static function pinnedAddress(string $url): ?array
+    {
+        $parts = parse_url($url);
+
+        if (! is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https' || ! isset($parts['host']) || isset($parts['user'])) {
+            return null;
+        }
+
+        $host = strtolower(trim((string) $parts['host'], '[]'));
+        $port = (int) ($parts['port'] ?? 443);
+
+        if (self::namesThisMachine($host)) {
+            return null;
+        }
+
+        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : self::addressesOf($host);
+
+        if ($ips === []) {
+            return null;
+        }
+
+        foreach ($ips as $ip) {
+            if (! self::isPublicIp($ip)) {
+                return null;
+            }
+        }
+
+        return ['host' => $host, 'port' => $port, 'ip' => $ips[0]];
+    }
+
+    private static function namesThisMachine(string $host): bool
+    {
+        $host = strtolower($host);
+
+        return $host === '' || in_array($host, ['localhost', 'localhost.localdomain'], true)
+            || str_ends_with($host, '.local') || str_ends_with($host, '.localhost') || str_ends_with($host, '.internal');
+    }
+
+    /** @return list<string> A আর AAAA দুটোই */
+    private static function addressesOf(string $host): array
+    {
+        $ips = gethostbynamel($host) ?: [];
+
+        foreach (@dns_get_record($host, DNS_AAAA) ?: [] as $row) {
+            if (isset($row['ipv6']) && is_string($row['ipv6'])) {
+                $ips[] = $row['ipv6'];
+            }
+        }
+
+        return array_values(array_unique($ips));
+    }
+
+    /**
+     * ⓘ PHP-র private/reserved ছাঁকনির বাইরেও: 100.64/10 (CGNAT — Tailscale-এর ঠিকানা এখানেই, আমাদের নিজের যন্ত্রগুলো),
+     *    আর IPv4-mapped IPv6 (::ffff:127.0.0.1) ভেঙে ভেতরের IPv4 দেখা।
+     */
+    private static function isPublicIp(string $ip): bool
+    {
+        if (str_starts_with(strtolower($ip), '::ffff:') && filter_var(substr($ip, 7), FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            $ip = substr($ip, 7);
+        }
+
+        if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return false;
+        }
+
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            $long = ip2long($ip);
+
+            return ! ($long >= ip2long('100.64.0.0') && $long <= ip2long('100.127.255.255'));
+        }
+
+        return true;
     }
 }

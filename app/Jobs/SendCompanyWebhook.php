@@ -42,7 +42,16 @@ final class SendCompanyWebhook implements ShouldQueue
     {
         $hook = CompanyWebhook::query()->find($this->webhookId);
 
-        if ($hook === null || ! $hook->is_active || CompanyWebhook::isPrivateHost((string) parse_url($hook->url, PHP_URL_HOST))) {
+        if ($hook === null || ! $hook->is_active) {
+            return;
+        }
+
+        // ⛔ শুধু https, আর নাম একবারই মেলানো — সব IP সাধারণ হলে তবেই, আর ঐ IP-তেই বাঁধা ([[CompanyWebhook::pinnedAddress()]])
+        $address = CompanyWebhook::pinnedAddress((string) $hook->url);
+
+        if ($address === null) {
+            $this->record($hook, null, 'refused: not https, or the address is private, loopback or does not resolve');
+
             return;
         }
 
@@ -58,7 +67,12 @@ final class SendCompanyWebhook implements ShouldQueue
         $error = null;
 
         try {
-            $response = Http::timeout(10)->withHeaders([
+            // ⓘ ছোট সময় (যোগ ৩ সে., মোট ৫ সে.) — পরের চেষ্টা সারিতে; ⛔ redirect মানা নয় (অন্য ঠিকানায় ঘুরিয়ে ভেতরে ঢোকানো যায়)
+            $ip = str_contains($address['ip'], ':') ? '['.$address['ip'].']' : $address['ip'];
+            $response = Http::connectTimeout(3)->timeout(5)->withOptions([
+                'allow_redirects' => false,
+                'curl' => [CURLOPT_RESOLVE => [$address['host'].':'.$address['port'].':'.$ip]],
+            ])->withHeaders([
                 'Content-Type' => 'application/json',
                 'X-Managio-Event' => $this->event,
                 'X-Managio-Delivery' => $this->delivery,
@@ -69,13 +83,7 @@ final class SendCompanyWebhook implements ShouldQueue
             $error = mb_substr($e->getMessage(), 0, 500);
         }
 
-        $ok = $status !== null && $status >= 200 && $status < 300;
-
-        DB::table('company_webhook_sends')->updateOrInsert(
-            ['delivery' => $this->delivery],
-            ['company_webhook_id' => $hook->id, 'event' => $this->event, 'status' => $status, 'attempts' => $this->attempts(),
-                'error' => $ok ? null : ($error ?? 'HTTP '.$status), 'updated_at' => now(), 'created_at' => now()],
-        );
+        $ok = $this->record($hook, $status, $error);
 
         $fails = $ok ? 0 : $hook->fails + 1;
         $hook->forceFill([
@@ -88,5 +96,19 @@ final class SendCompanyWebhook implements ShouldQueue
         if (! $ok && $this->attempts() < $this->tries) {
             $this->release($this->backoff[$this->attempts() - 1] ?? 3600);
         }
+    }
+
+    /** পাঠানোর খাতায় এক সারি (একই `delivery` প্রতি চেষ্টায় হালনাগাদ) — সফল কিনা ফেরায় */
+    private function record(CompanyWebhook $hook, ?int $status, ?string $error): bool
+    {
+        $ok = $status !== null && $status >= 200 && $status < 300;
+
+        DB::table('company_webhook_sends')->updateOrInsert(
+            ['delivery' => $this->delivery],
+            ['company_webhook_id' => $hook->id, 'event' => $this->event, 'status' => $status, 'attempts' => $this->attempts(),
+                'error' => $ok ? null : ($error ?? 'HTTP '.$status), 'updated_at' => now(), 'created_at' => now()],
+        );
+
+        return $ok;
     }
 }
