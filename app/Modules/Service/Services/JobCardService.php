@@ -136,13 +136,13 @@ final class JobCardService
             return;
         }
 
-        $this->sms->queue($phone, __('service::sms.received', [
+        $this->sms->queue($phone, app(SmsTemplates::class)->render('received', [
             'company' => (string) (CompanyContext::id() !== null ? \App\Models\Company::query()->find(CompanyContext::id())?->name() : ''),
             'no' => $job->document_no,
             'device' => $job->deviceName(),
             'date' => $job->promised_on?->format('d/m/Y') ?? '—',
             'link' => $job->trackUrl(),
-        ], $job->smsLocale()), SmsOutbox::PARTY);
+        ], $job->smsLocale()), SmsOutbox::PARTY); // ⭐ ফাঁক ৫৯
     }
 
     /** ⭐ ফাঁক ১৫ — দলে জমার একটাই SMS: কয়টা যন্ত্র, প্রথম আর শেষ জব নম্বর */
@@ -153,7 +153,7 @@ final class JobCardService
             return;
         }
 
-        $this->sms->queue($phone, __('service::sms.batch_received', [
+        $this->sms->queue($phone, app(\App\Modules\Service\Services\SmsTemplates::class)->render('batch_received', [
             'company' => (string) (CompanyContext::id() !== null ? \App\Models\Company::query()->find(CompanyContext::id())?->name() : ''),
             'count' => $count, 'first' => $firstNo, 'last' => $lastNo,
         ]), SmsOutbox::PARTY);

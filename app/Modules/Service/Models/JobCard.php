@@ -581,7 +581,7 @@ class JobCard extends Model implements Drillable
         if ($phone === null) {
             return null;
         }
-        $text = __('service::sms.whatsapp_status', [
+        $text = app(\App\Modules\Service\Services\SmsTemplates::class)->render('whatsapp_status', [
             'company' => (string) $company, 'name' => (string) $this->customer_name, 'device' => $this->deviceName(), 'no' => (string) $this->document_no,
             'state' => __('service::field.state_is.'.$this->status, [], $this->smsLocale()), 'link' => route('service.track.show', ['code' => $this->public_id]),
         ], $this->smsLocale());

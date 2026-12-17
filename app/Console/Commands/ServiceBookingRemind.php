@@ -42,7 +42,7 @@ final class ServiceBookingRemind extends Command
                     ->where('state', Booking::NEW)->whereNull('reminded_at')->whereDate('preferred_on', today()->addDay())
                     ->orderBy('id')->chunkById(200, function ($bookings) use ($sms, $company, $desk, &$sent): void {
                         foreach ($bookings as $b) {
-                            $sms->queue($b->phone, __('service::sms.booking_tomorrow', [
+                            $sms->queue($b->phone, app(\App\Modules\Service\Services\SmsTemplates::class)->render('booking_tomorrow', [
                                 'company' => $company, 'name' => $b->name,
                                 'slot' => $b->preferred_slot ? __('service::field.slot_is.'.$b->preferred_slot) : '',
                                 'link' => $b->manage_token ? $desk->manageUrl($b) : '',

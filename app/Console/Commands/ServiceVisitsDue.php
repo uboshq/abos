@@ -47,7 +47,7 @@ final class ServiceVisitsDue extends Command
                             if ($phone === null || $visit->contract?->status !== 'active') {
                                 continue;
                             }
-                            $sms->queue($phone, __('service::sms.visit_due', [
+                            $sms->queue($phone, app(\App\Modules\Service\Services\SmsTemplates::class)->render('visit_due', [
                                 'company' => $company, 'no' => $visit->contract->document_no, 'date' => $visit->due_on->format('d/m/Y'),
                             ]), SmsOutbox::PARTY);
                             $visit->forceFill(['reminded_at' => Carbon::now()])->save();

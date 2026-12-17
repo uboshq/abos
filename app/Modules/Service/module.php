@@ -73,6 +73,7 @@ $menu = [
     'settings' => [
         // ⭐ S5 — সার্ভিসের নিজের সেটিংস
         ['label' => 'service::menu.settings', 'icon' => 'settings', 'route' => 'service.settings', 'permission' => 'service.settings.manage'],
+        ['label' => 'service::menu.sms_templates', 'icon' => 'chat', 'route' => 'service.sms.templates', 'permission' => 'service.settings.manage'],
     ],
 ];
 
@@ -190,6 +191,8 @@ return [
         ['key' => 'service.quote_valid_days', 'label' => 'service::settings.quote_valid_days', 'type' => 'integer', 'default' => 7, 'group' => 'service'],
         ['key' => 'service.quote_signature', 'label' => 'service::settings.quote_signature', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.parts.reserve', 'label' => 'service::settings.parts_reserve', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        // ⭐ ফাঁক ৫৯ — গ্রাহক-SMS-এর কোম্পানির নিজের লেখা (আলাদা পাতায়, [[SmsTemplates]])
+        ['key' => 'service.sms.templates', 'label' => 'service::field.sms_templates', 'type' => 'json', 'default' => null, 'group' => 'service'],
         ['key' => 'service.qc.checklist', 'label' => 'service::settings.qc_checklist', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         // ⭐ ফাঁক ৪৪ — যন্ত্রের ধরন ধরে পরীক্ষার ঘর (কমা দিয়ে; খালি = নিজস্ব তালিকা, [[JobCard::checksFor()]])
         ['key' => 'service.qc.checks.phone', 'label' => 'service::settings.qc_checks_phone', 'type' => 'string', 'default' => '', 'group' => 'service'],

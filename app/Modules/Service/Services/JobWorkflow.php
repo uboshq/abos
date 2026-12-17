@@ -501,7 +501,12 @@ final class JobWorkflow
         $company = CompanyContext::id() === null ? '' : (string) Company::query()->find(CompanyContext::id())?->name();
         // ⓘ :branch — কোন শাখা থেকে নেবেন (ফাঁক ৩৮-এর পরে কাজ অন্য শাখায় যেতে পারে, abos-64)
         $branch = (string) (\App\Models\Branch::query()->withoutGlobalScopes()->find($job->branch_id)?->name() ?? '');
-        $this->sms->queue($phone, __($key, ['company' => $company, 'no' => $job->document_no, 'device' => $job->deviceName(), 'link' => $job->trackUrl(), 'branch' => $branch, ...$extra], $job->smsLocale()), SmsOutbox::PARTY); // ⓘ ফাঁক ৫৪ — গ্রাহকের ভাষায়
+        $replace = ['company' => $company, 'no' => $job->document_no, 'device' => $job->deviceName(), 'link' => $job->trackUrl(), 'branch' => $branch, ...$extra];
+        // ⓘ ফাঁক ৫৪ — গ্রাহকের ভাষায়; ⭐ ফাঁক ৫৯ — কোম্পানির নিজের লেখা থাকলে সেটা
+        $text = str_starts_with($key, 'service::sms.')
+            ? app(SmsTemplates::class)->render(substr($key, strlen('service::sms.')), $replace, $job->smsLocale())
+            : (string) __($key, $replace, $job->smsLocale());
+        $this->sms->queue($phone, $text, SmsOutbox::PARTY);
     }
 
     /**

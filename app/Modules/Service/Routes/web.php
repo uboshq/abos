@@ -131,6 +131,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
     // ⭐ S5 — সার্ভিসের নিজের সেটিংস
     Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
     Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    // ⭐ ফাঁক ৫৯ — গ্রাহক-SMS-এর লেখা
+    Route::get('/sms-templates', [\App\Modules\Service\Http\Controllers\SmsTemplateController::class, 'edit'])->name('sms.templates');
+    Route::put('/sms-templates', [\App\Modules\Service\Http\Controllers\SmsTemplateController::class, 'update'])->name('sms.templates.update');
 
     // ⭐ S5 — রিপোর্ট
     Route::get('/reports', ReportController::class)->name('report.index');

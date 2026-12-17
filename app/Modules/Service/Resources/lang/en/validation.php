@@ -69,4 +69,6 @@ return [
     'batch_not_ready' => ':no is not ready to hand over.',
     'transfer_loaner' => 'Take the loaner back before sending the job to another branch.',
     'technician_on_leave' => 'This technician is on leave until :date.',
+    'sms_unknown_placeholder' => 'Unknown: :list — use only the ones listed above.',
+    'sms_too_long' => 'Too long for an SMS (480 letters at most).',
 ];

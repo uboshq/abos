@@ -27,4 +27,5 @@ return [
     'trips' => 'Pickups and drops',
     'loaners' => 'Loaner devices',
     'bookings' => 'Online requests',
+    'sms_templates' => 'Customer SMS wording',
 ];
