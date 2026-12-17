@@ -16,6 +16,7 @@ use App\Modules\Crm\Http\Controllers\ChatPublicController;
 use App\Modules\Crm\Http\Controllers\ChatWidgetController;
 use App\Modules\Crm\Http\Controllers\SalesEmailController;
 use App\Modules\Crm\Http\Controllers\PlaybookController;
+use App\Modules\Crm\Http\Controllers\ReportBuilderController;
 use App\Modules\Crm\Http\Controllers\EventController;
 use App\Modules\Crm\Http\Controllers\EventPublicController;
 use App\Modules\Crm\Http\Controllers\LandingPageController;
@@ -70,6 +71,14 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{conversation}/assign', [InboxController::class, 'assign'])->whereNumber('conversation')->name('assign');
         Route::post('/{conversation}/status', [InboxController::class, 'status'])->whereNumber('conversation')->name('status');
         Route::post('/{conversation}/ticket', [InboxController::class, 'ticket'])->whereNumber('conversation')->name('ticket');
+    });
+
+    /* ⭐ দ্বিতীয় ফাঁক ৬ — নিজের রিপোর্ট */
+    Route::prefix('report-builder')->name('builder.')->group(function (): void {
+        Route::get('/', [ReportBuilderController::class, 'index'])->name('index');
+        Route::post('/', [ReportBuilderController::class, 'save'])->name('save');
+        Route::get('/{report}', [ReportBuilderController::class, 'open'])->whereNumber('report')->name('open');
+        Route::post('/{report}/forget', [ReportBuilderController::class, 'forget'])->whereNumber('report')->name('forget');
     });
 
     /* ⭐ দ্বিতীয় ফাঁক ৫ — প্লেবুক: বানানো, আর ডিলে উত্তর */
