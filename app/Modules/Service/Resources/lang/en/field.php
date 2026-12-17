@@ -442,4 +442,7 @@ return [
     'rep_in_stock' => 'In stock',
     'rep_weeks_left' => 'Weeks left',
     'off_until' => 'On leave until',
+    'sms_templates' => 'Customer SMS wording',
+    'sms_templates_hint' => 'Leave a box empty to use the usual wording shown in it.',
+    'sms_placeholders' => 'Can use',
 ];

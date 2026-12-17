@@ -442,4 +442,7 @@ return [
     'rep_in_stock' => 'মজুদে',
     'rep_weeks_left' => 'কত সপ্তাহ চলবে',
     'off_until' => 'ছুটি যেদিন পর্যন্ত',
+    'sms_templates' => 'গ্রাহক-SMS-এর লেখা',
+    'sms_templates_hint' => 'ঘর খালি রাখলে ভেতরে দেখানো সাধারণ লেখাটাই যাবে।',
+    'sms_placeholders' => 'যা বসানো যায়',
 ];

@@ -62,7 +62,8 @@ class SettingsController extends Controller implements HasMiddleware
     {
         return array_filter(
             $this->settings->definitions(),
-            fn (array $d, string $key) => ($d['module'] ?? null) === 'service' && ! ($d['menu'] ?? false) && $key !== 'service.enabled',
+            fn (array $d, string $key) => ($d['module'] ?? null) === 'service' && ! ($d['menu'] ?? false) && $key !== 'service.enabled'
+                && $key !== \App\Modules\Service\Services\SmsTemplates::SETTING, // ⓘ ফাঁক ৫৯ — নিজের পাতায়
             ARRAY_FILTER_USE_BOTH,
         );
     }
