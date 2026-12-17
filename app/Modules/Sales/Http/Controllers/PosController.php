@@ -265,14 +265,18 @@ class PosController extends Controller implements HasMiddleware
              * পরিত্যক্ত, আর দিন শেষে ওটাই আগে সিদ্ধান্ত চায়।
              */
             // ⭐ কাউন্টারে পাঠানো বিল আগে — ক্যাশিয়ারের টাকা নেওয়ার অপেক্ষায় ([[CounterFeatures]] `to_counter`)
-            'parked' => $this->pos->parked()->sortBy(fn (SalesInvoice $bill) => $bill->to_counter_at === null ? 1 : 0)->values()->map(fn (SalesInvoice $bill) => (object) [
+            'parked' => $this->pos->parked()->pipe(function ($bills) use (&$senders) {
+                $senders = User::query()->whereIn('id', $bills->pluck('to_counter_by')->filter()->unique())->pluck('name', 'id');
+
+                return $bills;
+            })->sortBy(fn (SalesInvoice $bill) => $bill->to_counter_at === null ? 1 : 0)->values()->map(fn (SalesInvoice $bill) => (object) [
                 'id' => $bill->id,
                 'no' => $bill->document_no,
                 'since' => $bill->parked_at?->diffForHumans(),
                 'total' => (string) $bill->total,
                 'lines' => $bill->lines->count(),
                 'to_counter' => $bill->to_counter_at !== null,
-                'by' => $bill->to_counter_by !== null ? (string) (User::query()->find($bill->to_counter_by)?->name ?? '') : '',
+                'by' => $bill->to_counter_by !== null ? (string) ($senders[$bill->to_counter_by] ?? '') : '',
             ]),
 
             /*
@@ -584,7 +588,15 @@ class PosController extends Controller implements HasMiddleware
         $data = $this->manualBill($data);
         // ⛔ নিয়ন্ত্রিত ওষুধ প্রেসক্রিপশন ছাড়া নয় — ফার্মেসি-ধরনে `batch_guard` চালু থাকলে ([[CounterRx]])
         app(\App\Modules\Sales\Services\CounterRx::class)->assertPrescribed($data['lines'], $request);
-        $result = $this->pos->checkout($data, $data['lines']);
+        try {
+            $result = $this->pos->checkout($data, $data['lines']);
+        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+            // ⓘ দুই কাউন্টার একই হাতের বিল নম্বর একসাথে তুললে — ৫০০ নয়, বার্তা
+            if (($data['manual_no'] ?? null) === null) {
+                throw $e;
+            }
+            throw \Illuminate\Validation\ValidationException::withMessages(['manual.no' => __('sales::counter.mb_twice', ['no' => $data['manual_no']])]);
+        }
         $this->keepBilledFor($result['invoice'], $data);
         $this->keepRx($result['invoice'], $data, $request->file('rx_photo'));
         $this->keepRefill($result['invoice'], $data);

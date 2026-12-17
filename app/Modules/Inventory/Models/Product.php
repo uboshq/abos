@@ -130,7 +130,7 @@ class Product extends Model implements Drillable, IsAMasterRecord
             }
 
             $before = $product->getOriginal('mrp');
-            if ($before !== null && bccomp((string) $before, (string) ($product->mrp ?? '0'), 4) !== 0) {
+            if ($before !== null && $product->mrp !== null && bccomp((string) $before, (string) ($product->mrp ?? '0'), 4) !== 0) {
                 $product->old_mrp = $before;
                 $product->mrp_changed_on = now()->toDateString();
             }

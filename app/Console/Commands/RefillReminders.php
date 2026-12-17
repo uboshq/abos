@@ -49,7 +49,12 @@ final class RefillReminders extends Command
         RefillReminder::query()->where('status', RefillReminder::WAITING)->whereDate('due_on', '<=', now()->toDateString())
             ->with('invoice')->orderBy('id')->limit(200)->get()
             ->each(function (RefillReminder $row) use ($dispatcher, $company, &$sent): void {
-                if (! $dispatcher->smsOn() || ! PartyMessageDispatcher::isBangladeshMobile($row->phone)) {
+                // ⓘ বিল মোছা/বাতিল/অচূড়ান্ত বা ফেরত এসেছে — আর মনে করানো নয়
+                $invoice = $row->invoice;
+                $gone = $invoice === null || $invoice->cancelled_at !== null
+                    || ! in_array((string) $invoice->status, \App\Core\Support\DocumentStatus::POSTED, true)
+                    || \App\Modules\Sales\Models\SalesReturn::query()->where('sales_invoice_id', $invoice->id)->whereIn('status', \App\Core\Support\DocumentStatus::POSTED)->exists();
+                if ($gone || ! $dispatcher->smsOn() || ! PartyMessageDispatcher::isBangladeshMobile($row->phone)) {
                     $row->forceFill(['status' => RefillReminder::SKIPPED])->save();
 
                     return;
