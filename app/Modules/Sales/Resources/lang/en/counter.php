@@ -701,6 +701,7 @@ return [
     'emi_on_card' => 'on card',
     'emi_picked' => 'EMI chosen',
     'emi_line_tag' => 'Bank instalments · :months months',
+    'piece_held_on' => 'Held on another bill (#:no)',
     'tenders_how' => 'How it is paid',
     'psplit_total' => 'Total',
     'mfs_note' => '<b>Choose MFS</b> and the customer screen shows a QR with the amount — the bill posts itself when the money arrives.',
