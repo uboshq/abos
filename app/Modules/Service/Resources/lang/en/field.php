@@ -528,4 +528,12 @@ return [
     'collect_reference' => 'Reference (MFS/card)',
     'collect_hint' => 'Taking the full amount posts the bill and closes the job; for a discount or credit, bill at the counter.',
     'collect_submit' => 'Paid — close the job',
+    'rep_kpis' => 'Workshop KPIs',
+    'kpi_is' => ['first_time_fix' => 'Fixed the first time', 'promise_kept' => 'Ready by the promised day', 'stages_on_time' => 'Steps finished on time'],
+    'kpi_avg_hours' => 'Avg hours to ready',
+    'kpi_clock_hours' => 'Clocked hours',
+    'kpi_utilisation' => 'Busy',
+    'rep_jobs' => 'Jobs',
+    'my_visits' => 'Today\'s house visits',
+    'my_visit_open' => 'Open the visit',
 ];

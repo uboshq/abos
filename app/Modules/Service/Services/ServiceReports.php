@@ -334,6 +334,61 @@ final class ServiceReports
      *
      * @return Builder<JobCard>
      */
+    /**
+     * ⭐ সার্ভিসের ফাঁক ৭৬ — দোকানের কাজের KPI (RepairDesk/ServiceM8-এর KPI প্যানেল), এক জায়গায়:
+     *   - প্রথমবারেই ঠিক: হাতে দেওয়া কাজের যত % ৩০ দিনে ফেরেনি (আবার-ফেরতের হারের উল্টো, [[comebackRate()]]);
+     *   - কথা রাখা: প্রস্তুত হওয়া কাজের মধ্যে যাদের কথা দেওয়া দিন ছিল, তাদের যত % সেই দিনের মধ্যে;
+     *   - ধাপ সময়ে: সময় বাঁধা ধাপ (`service.sla.{ধাপ}`) থেকে বেরোনোর যত % সময়ের মধ্যে (তাড়ার কাজে অর্ধেক সময়);
+     *   - যন্ত্রের ধরন ধরে গড় মেরামতের ঘণ্টা (জমা থেকে প্রথম "প্রস্তুত");
+     *   - টেকনিশিয়ানের ব্যস্ততা: প্রস্তুত হওয়া কাজের ঘড়ির মিনিট ÷ কাজের সময় (দিন × ৬/৭ × `service.work_hours_per_day`)।
+     *
+     * @return array{first_time_fix: ?float, promise_kept: ?float, stages_on_time: ?float, by_device: Collection<int, array{device_type: string, jobs: int, avg_hours: float}>, utilisation: Collection<int, array{technician: string, hours: float, rate: ?float}>}
+     */
+    public function benchKpis(Carbon $from, Carbon $to): array
+    {
+        $back = $this->comebackRate($from, $to);
+        $ready = JobEvent::query()->where('to_state', JobCard::READY)->whereBetween('happened_at', [$from, $to])
+            ->orderBy('happened_at')->get(['job_card_id', 'happened_at'])->unique('job_card_id')->keyBy('job_card_id');
+        $jobs = $this->jobs()->whereIn('id', $ready->keys())->with('technician.user')
+            ->get(['id', 'received_at', 'promised_on', 'device_type', 'technician_id', 'work_minutes']);
+
+        $promised = $jobs->filter(fn (JobCard $j) => $j->promised_on !== null);
+        $kept = $promised->filter(fn (JobCard $j) => $ready[$j->id]->happened_at->toDateString() <= $j->promised_on->toDateString())->count();
+
+        $settings = app(SettingsService::class);
+        $steps = JobEvent::query()->whereIn('job_card_id', $this->jobs()->select('id'))->whereBetween('happened_at', [$from, $to])
+            ->whereNotNull('minutes_in_stage')->whereNotNull('from_state')->whereColumn('from_state', '!=', 'to_state')->with('job:id,express')->get(['job_card_id', 'from_state', 'minutes_in_stage']);
+        $timed = 0;
+        $onTime = 0;
+        foreach ($steps as $e) {
+            $hours = (int) $settings->get('service.sla.'.$e->from_state, 0);
+            if ($hours <= 0) {
+                continue;
+            }
+            $hours = $e->job?->express ? max(1, intdiv($hours, 2)) : $hours;
+            $timed++;
+            $onTime += (int) $e->minutes_in_stage <= $hours * 60 ? 1 : 0;
+        }
+
+        $days = max(1, (int) $from->diffInDays($to) + 1);
+        $available = $days * 6 / 7 * max(1, (int) $settings->get('service.work_hours_per_day', 8)) * 60;
+
+        return [
+            'first_time_fix' => $back['rate'] === null ? null : round(100 - $back['rate'], 1),
+            'promise_kept' => $promised->isEmpty() ? null : round($kept * 100 / $promised->count(), 1),
+            'stages_on_time' => $timed === 0 ? null : round($onTime * 100 / $timed, 1),
+            'by_device' => $jobs->filter(fn (JobCard $j) => $j->received_at !== null)->groupBy('device_type')
+                ->map(fn (Collection $g, string $type): array => ['device_type' => $type, 'jobs' => $g->count(),
+                    'avg_hours' => round($g->avg(fn (JobCard $j) => $j->received_at->diffInMinutes($ready[$j->id]->happened_at) / 60), 1)])
+                ->sortByDesc('avg_hours')->values(),
+            'utilisation' => $jobs->whereNotNull('technician_id')->groupBy('technician_id')
+                ->map(fn (Collection $g): array => ['technician' => (string) ($g->first()->technician?->name() ?? '—'),
+                    'hours' => round($g->sum(fn (JobCard $j) => (int) $j->work_minutes) / 60, 1),
+                    'rate' => round($g->sum(fn (JobCard $j) => (int) $j->work_minutes) * 100 / $available, 1)])
+                ->sortByDesc('hours')->values(),
+        ];
+    }
+
     private function jobs(): Builder
     {
         return ViewedBranch::narrow(JobCard::query(), 'svc_job_cards.branch_id');

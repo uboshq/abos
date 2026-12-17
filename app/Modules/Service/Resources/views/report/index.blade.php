@@ -172,6 +172,41 @@
             </table>
         </section>
 
+        {{-- ⭐ ফাঁক ৭৬ — দোকানের কাজের KPI --}}
+        <section data-boxed data-bench-kpis class="{{ $box }} grid gap-4 sm:grid-cols-3">
+            <h2 class="font-semibold sm:col-span-3">{{ __('service::field.rep_kpis') }}</h2>
+            @foreach (['first_time_fix', 'promise_kept', 'stages_on_time'] as $k)
+                <div>
+                    <p class="text-sm text-(--color-ink-muted)">{{ __('service::field.kpi_is.'.$k) }}</p>
+                    <p class="text-2xl font-semibold tabular-nums">{{ $kpis[$k] === null ? '—' : $kpis[$k].'%' }}</p>
+                </div>
+            @endforeach
+            <div class="sm:col-span-3 grid gap-4 sm:grid-cols-2">
+                <table class="w-full text-sm">
+                    <thead><tr><th class="{{ $th }}">{{ __('service::field.device_type') }}</th><th class="{{ $th }} text-end">{{ __('service::field.rep_jobs') }}</th><th class="{{ $th }} text-end">{{ __('service::field.kpi_avg_hours') }}</th></tr></thead>
+                    <tbody>
+                        @forelse ($kpis['by_device'] as $d)
+                            <tr class="border-t border-(--color-border)"><td class="{{ $td }}">{{ __('service::field.device_type_is.'.$d['device_type']) }}</td>
+                                <td class="{{ $td }} text-end tabular-nums">{{ $d['jobs'] }}</td><td class="{{ $td }} text-end tabular-nums">{{ $d['avg_hours'] }}</td></tr>
+                        @empty
+                            <tr><td colspan="3" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+                <table class="w-full text-sm">
+                    <thead><tr><th class="{{ $th }}">{{ __('service::field.technician') }}</th><th class="{{ $th }} text-end">{{ __('service::field.kpi_clock_hours') }}</th><th class="{{ $th }} text-end">{{ __('service::field.kpi_utilisation') }}</th></tr></thead>
+                    <tbody>
+                        @forelse ($kpis['utilisation'] as $u)
+                            <tr class="border-t border-(--color-border)"><td class="{{ $td }}">{{ $u['technician'] }}</td>
+                                <td class="{{ $td }} text-end tabular-nums">{{ $u['hours'] }}</td><td class="{{ $td }} text-end tabular-nums">{{ $u['rate'] }}%</td></tr>
+                        @empty
+                            <tr><td colspan="3" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         {{-- ⭐ ফাঁক ৭৪ — আমাদের মেরামতের পরে ফেরত: কারণ আর আগের টেকনিশিয়ান --}}
         <section data-boxed data-comeback-reasons class="{{ $box }} grid gap-4 sm:grid-cols-2">
             <div>

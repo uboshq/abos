@@ -23,6 +23,36 @@
             <p class="{{ $card }} text-sm">{{ __('service::field.my_none') }}</p>
         @endif
 
+        {{-- ⭐ ফাঁক ৭৮ — আজকের বাড়ির ভিজিট: সময় ধরে, ফোন আর ম্যাপ এক ট্যাপে --}}
+        @if ($visits->isNotEmpty())
+            <h2 class="font-semibold">{{ __('service::field.my_visits') }}</h2>
+            @foreach ($visits as $visit)
+                <article data-my-visit="{{ $visit->id }}" class="{{ $card }}">
+                    <p class="flex flex-wrap items-center justify-between gap-2">
+                        <a class="text-lg font-semibold text-(--color-link) underline" href="{{ route('service.field.show', ['visit' => $visit->id]) }}">{{ $visit->scheduled_at->format($visit->scheduled_at->isToday() ? 'H:i' : 'd/m H:i') }}</a>
+                        <x-ui.badge :tone="$visit->scheduled_at->isPast() && $visit->state === \App\Modules\Service\Models\FieldVisit::PLANNED ? 'danger' : 'info'">{{ __('service::field.field_state_is.'.$visit->state) }}</x-ui.badge>
+                    </p>
+                    <p class="text-sm">{{ $visit->address }}</p>
+                    @if ($visit->job)<p class="text-sm text-(--color-ink-muted)">{{ $visit->job->document_no }} · {{ $visit->job->deviceName() }}</p>@endif
+                    <div class="mt-2 grid grid-cols-2 gap-2">
+                        @if ($visit->contact_phone)
+                            <a class="{{ $big }} border border-(--color-border)" href="tel:{{ preg_replace('/[^0-9+]/', '', $visit->contact_phone) }}">{{ __('service::field.call') }}</a>
+                        @endif
+                        <a class="{{ $big }} border border-(--color-border)" href="{{ $visit->mapUrl() }}" target="_blank" rel="noopener noreferrer">{{ __('service::field.map') }}</a>
+                    </div>
+                    @if ($visit->state === \App\Modules\Service\Models\FieldVisit::PLANNED)
+                        <form method="POST" action="{{ route('service.field.start', ['visit' => $visit->id]) }}" class="mt-2">
+                            @csrf
+                            <input type="hidden" name="from" value="my">
+                            <button type="submit" class="{{ $big }} bg-(--color-brand-500) text-(--color-brand-ink)">{{ __('service::field.visit_start') }}</button>
+                        </form>
+                    @else
+                        <a class="{{ $big }} mt-2 bg-(--color-brand-500) text-(--color-brand-ink)" href="{{ route('service.field.show', ['visit' => $visit->id]) }}">{{ __('service::field.my_visit_open') }}</a>
+                    @endif
+                </article>
+            @endforeach
+        @endif
+
         @foreach ($jobs as $job)
             @php($due = $job->slaDue())
             <article data-my-job="{{ $job->id }}" class="{{ $card }}">

@@ -248,6 +248,8 @@ return [
             'type' => 'integer', 'default' => $hours, 'group' => 'service'],
             JobCard::BOARD, [2, 24, 48, 72, 24, 4, 336, 72]),
         // ⭐ ফাঁক ৫ — SLA-র আগাম সতর্ক আর ওপরে পাঠানো ([[SlaWatch]])
+        // ⭐ ফাঁক ৭৬ — টেকনিশিয়ানের ব্যস্ততার হিসাবে দিনে কত ঘণ্টা কাজ
+        ['key' => 'service.work_hours_per_day', 'label' => 'service::settings.work_hours_per_day', 'type' => 'integer', 'default' => 8, 'group' => 'service'],
         ['key' => 'service.sla.warn_minutes', 'label' => 'service::settings.sla_warn_minutes', 'type' => 'integer', 'default' => 60, 'group' => 'service'],
         ['key' => 'service.sla.escalate_after', 'label' => 'service::settings.sla_escalate_after', 'type' => 'integer', 'default' => 4, 'group' => 'service'],
     ],
