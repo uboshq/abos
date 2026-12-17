@@ -3358,6 +3358,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
+            this.clearAll();
+        },
+
+        /** ⭐ "সব মুছুন" — বারকোডের ডানের বোতাম আর Esc একই কাজ: জিজ্ঞেস করে পুরো বিল খালি (মালিক, ১৮ ডিসেম্বর ২০২৬) */
+        clearAll() {
             if (this.lines.length > 0 && window.confirm(texts.cancelBill || '?')) {
                 this.lines = [];
                 this.paid = '';

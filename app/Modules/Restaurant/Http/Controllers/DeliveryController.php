@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Restaurant\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
-use App\Core\Support\CompanyContext;
+use App\Modules\Restaurant\Services\RestaurantBranch;
 use App\Modules\Restaurant\Models\RestOrder;
 use App\Modules\Restaurant\Services\DeliveryDesk;
 use Illuminate\Http\RedirectResponse;
@@ -35,7 +35,7 @@ final class DeliveryController implements HasMiddleware
         $kind = in_array($request->query('kind'), [RestOrder::DELIVERY, RestOrder::TAKEAWAY], true) ? (string) $request->query('kind') : '';
         $done = $request->boolean('done');
 
-        $orders = RestOrder::query()->with(['lines', 'invoice'])->where('branch_id', CompanyContext::branchId())
+        $orders = RestOrder::query()->with(['lines', 'invoice'])->where('branch_id', RestaurantBranch::current() ?? 0)
             ->whereIn('kind', $kind !== '' ? [$kind] : [RestOrder::DELIVERY, RestOrder::TAKEAWAY])
             ->where('status', '!=', RestOrder::CANCELLED)
             ->when(! $done, fn ($q) => $q->whereNotIn('delivery_state', [DeliveryDesk::DELIVERED, DeliveryDesk::COLLECTED]))
@@ -55,7 +55,7 @@ final class DeliveryController implements HasMiddleware
 
     public function advance(Request $request, int $order): RedirectResponse
     {
-        $row = RestOrder::query()->whereIn('kind', [RestOrder::DELIVERY, RestOrder::TAKEAWAY])->findOrFail($order);
+        $row = RestOrder::query()->inViewedBranch()->whereIn('kind', [RestOrder::DELIVERY, RestOrder::TAKEAWAY])->findOrFail($order);
         $data = $request->validate([
             'rider_name' => ['nullable', 'string', 'max:80'],
             'rider_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s]+$/'],
