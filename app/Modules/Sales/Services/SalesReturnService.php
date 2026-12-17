@@ -284,7 +284,7 @@ final class SalesReturnService
             // ⭐ বিল ফেরত — ফেরতের ভাগে ক্যাশব্যাক/রেফারেলের ক্রেডিট ফেরত, এই ফেরতে একবারই ([[GiftCardService::clawback()]], ১৮ ডিসেম্বর ২০২৬)
             $bill = $return->sales_invoice_id !== null ? $return->invoice : null;
             if ($bill !== null && bccomp((string) $bill->total, '0', 4) > 0) {
-                app(\App\Modules\Pos\Services\GiftCardService::class)->clawback($bill, 'return:'.$return->id, bcdiv((string) $return->total, (string) $bill->total, 6));
+                app(\App\Core\Contracts\CounterGiftCards::class)->clawback($bill, 'return:'.$return->id, bcdiv((string) $return->total, (string) $bill->total, 6));
             }
 
             return $return->fresh(['lines']);

@@ -96,6 +96,8 @@ return [
      * ১০ অক্টোবর ২০২৬)। ⓘ ক্রয় বন্ধ থাকলে কোরের শূন্য-বাস্তবায়ন — তালিকা খালি।
      */
     'bindings' => [
+        // ⓘ কাউন্টারে সিরিয়ালের পিস কোন GRN/বিলে এসেছিল ([[PieceSources]], fc20)
+        \App\Core\Contracts\PieceSources::class => \App\Modules\Purchase\Services\PurchasePieceSources::class,
         CapitalisesABillLine::class => BillLinesForAssets::class,
         // ⭐ পরিশোধ ভাউচারের খোলা বিল — সরবরাহকারীর বিল, ক্রয়ের নিজের বাকিতে (cb-ma-5)
         \App\Core\Contracts\PayableOpenBills::class => \App\Modules\Purchase\Services\PurchasePayableOpenBills::class,

@@ -15,4 +15,9 @@ final class NoKnowsAUsersEmployee implements KnowsAUsersEmployee
     {
         return null;
     }
+
+    public function badgeOf(int $userId): array
+    {
+        return ['role' => '', 'code' => ''];
+    }
 }

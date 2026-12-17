@@ -187,4 +187,20 @@ interface SalesOffers
      * @return list<array{name: string, summary: string|null, ends_on: string}>
      */
     public function showcase(int $branchId, int $limit = 3): array;
+
+    /**
+     * ⭐ কয়েকজন ক্রেতার জমা পয়েন্ট একসাথে — কাউন্টারের গ্রাহক-খোঁজার তালিকায় (fc20: বিক্রয় লয়্যালটির খাতা চেনে না)।
+     *
+     * @param  list<int>  $customerIds
+     * @return array<int, string> customer_id => পয়েন্ট
+     */
+    public function pointsOfMany(array $customerIds): array;
+
+    /**
+     * ⭐ কম্বোর "ফোনে লাগিয়ে দেওয়া" উপাদান — অফার প্রতি পণ্যের তালিকা (fc20)।
+     *
+     * @param  list<int>  $promotionIds
+     * @return array<int, list<int>> promotion_id => product_id-এর তালিকা
+     */
+    public function fittedItems(array $promotionIds): array;
 }
