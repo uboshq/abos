@@ -701,4 +701,7 @@ return [
     'contract_renew' => 'Renew',
     'contracts_ending' => 'Ending soon',
     'contract_renewed_by' => 'Renewed as',
+    'queue_screen' => 'Waiting-room screen',
+    'queue_working' => 'In progress',
+    'queue_ready' => 'Ready — please collect',
 ];

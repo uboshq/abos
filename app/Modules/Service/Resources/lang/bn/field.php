@@ -701,4 +701,7 @@ return [
     'contract_renew' => 'নবায়ন',
     'contracts_ending' => 'শিগগির শেষ হচ্ছে',
     'contract_renewed_by' => 'নবায়ন হয়েছে',
+    'queue_screen' => 'অপেক্ষার ঘরের পর্দা',
+    'queue_working' => 'কাজ চলছে',
+    'queue_ready' => 'প্রস্তুত — নিতে আসুন',
 ];

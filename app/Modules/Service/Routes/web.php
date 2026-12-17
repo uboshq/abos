@@ -42,6 +42,9 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::get('/{estimate}/print', [$c, 'print'])->whereNumber('estimate')->name('print');
         Route::post('/{estimate}/convert', [$c, 'convert'])->whereNumber('estimate')->name('convert');
     });
+    // ⭐ ফাঁক ১০৫ — অপেক্ষার ঘরের টিভি পর্দা (কাজ দেখার চাবি)
+    Route::get('/queue-screen', \App\Modules\Service\Http\Controllers\QueueScreenController::class)
+        ->middleware('can:viewAny,'.\App\Modules\Service\Models\JobCard::class)->name('queue.screen');
     Route::prefix('jobs')->name('job.')->group(function () {
         Route::get('/', [JobCardController::class, 'index'])->name('index');
         Route::get('/export', [JobCardController::class, 'export'])->name('export'); // ⭐ ফাঁক ৯৭

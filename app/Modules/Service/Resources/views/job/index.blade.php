@@ -56,6 +56,7 @@
                           :sort="$sortOptions" :facets="$facetPanel">
                 <x-slot:actions>
                     {{-- ⭐ ফাঁক ৯৭ — এই খোঁজ আর অবস্থাসহ CSV --}}
+                    <x-ui.button tone="secondary" :href="route('service.queue.screen')" target="_blank" data-queue-screen-link>{{ __('service::field.queue_screen') }}</x-ui.button>
                     <x-ui.button tone="secondary" icon="download" :href="route('service.job.export', request()->only(['q', 'state']))" data-jobs-export>
                         {{ __('service::field.export_csv') }}
                     </x-ui.button>

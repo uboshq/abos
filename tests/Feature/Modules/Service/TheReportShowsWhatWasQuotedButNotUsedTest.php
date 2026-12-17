@@ -123,4 +123,16 @@ final class TheReportShowsWhatWasQuotedButNotUsedTest extends TestCase
         QuoteLine::query()->create(['job_card_id' => $job->id, 'kind' => QuoteLine::PART, 'description' => $what, 'qty' => $qty,
             'unit_price' => $price, 'amount' => bcmul($qty, $price, 4), 'line_no' => 1, 'used_qty' => $used]);
     }
+
+    /** ⭐ ফাঁক ১০৫ — অপেক্ষার ঘরের পর্দা: চলমান আর প্রস্তুত আলাদা, নাম ঢাকা, নম্বরের শেষ চার; চাবি ছাড়া নয় */
+    public function test_the_waiting_room_screen_masks_names(): void
+    {
+        $this->assertSame('R••• U•••', \App\Modules\Service\Http\Controllers\QueueScreenController::mask('Rahim Uddin Khan'));
+        $this->assertSame('…0042', \App\Modules\Service\Http\Controllers\QueueScreenController::tail('JOB-2027-0042'));
+        $page = $this->get(route('service.queue.screen'))->assertOk()->assertSee('data-queue-working', false)->assertSee('data-queue-ready', false)
+            ->assertSee('http-equiv="refresh"', false);
+        $this->assertStringNotContainsString('01711', (string) $page->getContent(), '⛔ পর্দায় ফোন নম্বর।');
+        auth()->logout();
+        $this->get(route('service.queue.screen'))->assertRedirect();
+    }
 }
