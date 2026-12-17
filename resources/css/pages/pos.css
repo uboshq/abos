@@ -796,6 +796,8 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 
 /* হিসাব — দর · সমন্বয় · দোকান দেবে (নমুনার .calc) */
 [data-pos-sale] .pos-swap .pos-calc { display: grid; grid-template-columns: 1fr auto; row-gap: 4px; align-items: center; font-size: 15.5px; padding: 8px 14px; border-radius: 10px; background: #f6f8fc; }
+/* ⓘ বাদের সারি — লেখা আর অঙ্ক calc-এর গ্রিডে সরাসরি বসে (অমিল ৭৭) */
+[data-pos-sale] .pos-calc .pos-calc-pair { display: contents; }
 [data-pos-sale] .pos-swap .pos-calc .is-neg { color: #b91c1c; }
 [data-pos-sale] .pos-swap .pos-calc .is-t { font-weight: 700; font-size: 18px; border-top: 1px solid #dfe6f2; padding-top: 6px; }
 [data-pos-sale] .pos-swap .pos-calc b.is-t { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }

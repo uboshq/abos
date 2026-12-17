@@ -89,8 +89,12 @@
         </template>
     </div>
 
-    <div class="pos-calc tabular-nums">
+    <div class="pos-calc tabular-nums" x-effect="refreshBuyQuote()" data-pos-swap-calc>
         <span x-text="tradeGuideLine"></span><b x-text="tradeGuideText"></b>
+        {{-- ⭐ যাচাইয়ের বাদ — সার্ভারের কষা দর (TradeInDeductions, পুরনো কেনার একই ছক); ছকে নিয়ম না থাকলে কিছু নেই --}}
+        <template x-for="(d, i) in buyQuote.lines" :key="'sd' + i">
+            <span class="pos-calc-pair"><span x-text="d.label"></span><b class="is-neg" x-text="'−৳' + money(d.amount)"></b></span>
+        </template>
         <span x-show="tradeAdjust !== 0" x-cloak :class="tradeAdjustClass">{{ __('sales::counter.swap_adjust') }}</span><b x-show="tradeAdjust !== 0" x-cloak :class="tradeAdjustClass" x-text="tradeAdjustText"></b>
         <label for="pos-swap-price" class="is-t">{{ __('sales::counter.swap_shop_pays') }}</label>
         <b class="is-t"><span>৳</span><input id="pos-swap-price" type="number" min="0" step="0.01" inputmode="decimal" autocomplete="off" x-model="trade.price" class="tabular-nums"></b>

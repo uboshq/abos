@@ -188,6 +188,13 @@ final class TradeInService
                 'approved_by' => $in['approved_by'] ?? null,
             ], (string) $invoice->document_no);
 
+        // ⭐ সেদিনের দর আর বাদ — বদলেও একই ছক (CO, ১৯ ডিসেম্বর ২০২৬)
+        $quote = app(TradeInDeductions::class)->quote((int) $in['product_id'], (int) $in['grade_id'], (array) ($in['checks'] ?? []));
+        $trade->forceFill([
+            'offer_price' => $quote['offer'],
+            'deductions' => $quote['lines'] === [] ? null : $quote['lines'],
+        ])->save();
+
         $trade->auditAction('trade_in_taken', __('sales::trade_in.audit', [
             'no' => $trade->document_no, 'imei' => trim((string) $in['imei']), 'price' => $trade->price, 'bill' => $invoice->document_no,
         ]));

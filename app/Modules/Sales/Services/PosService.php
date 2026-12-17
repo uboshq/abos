@@ -289,7 +289,7 @@ final class PosService
             app(TradeInService::class)->assertCanTakeIn((array) $data['trade_in'], $customer, (int) $this->settings->get('sales.walkin_customer_id', 0));
 
             // ⛔ গাইডের বেশি দাম বা গাইড নেই — আরেকজনের PIN, লেনদেনের বাইরে; ⓘ সবসময় এখানেই বসে, পর্দার পাঠানো approved_by মুছে
-            $data['trade_in']['approved_by'] = app(TradeInService::class)->approverFor((array) $data['trade_in']);
+            $data['trade_in']['approved_by'] = app(TradeInService::class)->approverFor((array) $data['trade_in'], null, true);
         }
 
         // ⛔ গিফট কার্ড / স্টোর ক্রেডিট — নম্বর, মেয়াদ, ব্যালান্স, কার মালিকানা — খসড়া বসার আগেই (১৮ ডিসেম্বর ২০২৬; [[GiftCardService]])

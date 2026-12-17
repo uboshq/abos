@@ -25,6 +25,7 @@ final class TradeInDeductions
     public function quote(int $modelId, int $gradeId, array $answers): array
     {
         $guide = TradeInGuide::priceFor($modelId, $gradeId);
+        $answers = self::answersOf($answers);
 
         $best = [];
         foreach (TradeInDeduction::query()->where('is_active', true)->orderBy('id')->get() as $rule) {
@@ -58,6 +59,49 @@ final class TradeInDeductions
         }
 
         return ['guide' => $guide, 'lines' => $lines, 'offer' => $offer];
+    }
+
+    /**
+     * ⭐ বদলের (s3) যাচাইয়ের উত্তর পুরনো কেনার ভাষায় — একই ছক দুই জায়গায় খাটে (CO, ১৯ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ বদলের পর্দায় ছয়টা প্রশ্ন: পর্দা/বডি/ক্যামেরা/চার্জিং "ঠিক · সমস্যা", ব্যাটারি %, বাক্স "সব আছে · শুধু বাক্স · নেই"।
+     *   "সমস্যা" কোন মাত্রার তা বলা নেই, তাই হালকাটা ধরা হয়: পর্দা → দাগ, বডি → টোল, ক্যামেরা → সমস্যা, চার্জিং → পোর্টে সমস্যা।
+     *   বাক্স: "শুধু বাক্স" → চার্জার নেই; "নেই" → বাক্স নেই আর চার্জার নেই।
+     * ⓘ পুরনো কেনার উত্তর যেমন আছে তেমনই ফেরে (তাতে `charging` বা `issue` থাকে না, বাক্স হ্যাঁ/না)।
+     *
+     * @param  array<string, mixed>  $answers
+     * @return array<string, mixed>
+     */
+    public static function answersOf(array $answers): array
+    {
+        $box = $answers['box'] ?? null;
+        $swap = array_key_exists('charging', $answers) || in_array('issue', $answers, true) || in_array($box, ['full', 'box', 'none'], true);
+        if (! $swap) {
+            return $answers;
+        }
+
+        $out = [];
+        foreach (['screen' => 'marks', 'body' => 'dent', 'camera' => 'fault', 'charging' => 'fault'] as $key => $bad) {
+            $given = $answers[$key] ?? '';
+            $to = $key === 'charging' ? 'ports' : $key;
+            if ($given === 'issue') {
+                $out[$to] = $bad;
+            } elseif ($given === 'ok') {
+                $out[$to] = 'ok';
+            }
+        }
+        if (isset($answers['battery']) && $answers['battery'] !== '') {
+            $out['battery'] = $answers['battery'];
+        }
+        if ($box === 'full') {
+            $out += ['box' => 'yes', 'charger' => 'full'];
+        } elseif ($box === 'box') {
+            $out += ['box' => 'yes', 'charger' => 'none'];
+        } elseif ($box === 'none') {
+            $out += ['box' => 'no', 'charger' => 'none'];
+        }
+
+        return $out;
     }
 
     /**

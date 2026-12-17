@@ -138,6 +138,30 @@ final class ABoughtPhoneLosesWhatItsChecksTakeOffTest extends TestCase
         $this->assertSame(5, TradeInDeduction::query()->count());
     }
 
+    /**
+     * ⭐ বদলেও একই ছক — বদলের ছয় প্রশ্নের উত্তর পুরনো কেনার ভাষায় বুঝে দর কষে সার্ভার, আর দরের বেশি দামে অনুমোদন চায়।
+     */
+    public function test_a_swap_uses_the_same_rules_in_its_own_words(): void
+    {
+        $swap = ['screen' => 'ok', 'body' => 'ok', 'battery' => '55', 'camera' => 'ok', 'charging' => 'ok', 'box' => 'box'];
+
+        $this->assertSame(['screen' => 'ok', 'body' => 'ok', 'camera' => 'ok', 'ports' => 'ok', 'battery' => '55', 'box' => 'yes', 'charger' => 'none'],
+            TradeInDeductions::answersOf($swap));
+
+        // ⓘ ব্যাটারি ৫৫% → −৩,০০০; "শুধু বাক্স" → চার্জার নেই −৫০০
+        $quote = app(TradeInDeductions::class)->quote($this->phone->id, $this->gradeId, $swap);
+        $this->assertSame('29500.0000', $quote['offer']);
+
+        $in = ['product_id' => $this->phone->id, 'grade_id' => $this->gradeId, 'checks' => $swap];
+        $service = app(\App\Modules\Sales\Services\TradeInService::class);
+        $this->assertNotNull($service->approvalReason($in + ['price' => '30000'], null, true), '⛔ বদলে দরের বেশি দামে অনুমোদন চাইল না');
+        $this->assertNull($service->approvalReason($in + ['price' => '29500'], null, true));
+
+        // ⓘ পুরনো কেনার উত্তর যেমন ছিল তেমনই
+        $buy = $this->checks(['charger' => 'cable']);
+        $this->assertSame($buy, TradeInDeductions::answersOf($buy));
+    }
+
     private function url(): string
     {
         return route('sales.pos.buy_back', ['counter' => 1]);
