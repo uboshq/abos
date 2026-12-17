@@ -52,6 +52,9 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/shops/{shop}/close', [ShopController::class, 'close'])->name('shop.close');
     // ⭐ D6খ — ফিডের চাবি বানানো/বদলানো (পুরনো ঠিকানা বন্ধ)
     Route::post('/shops/{shop}/feed-token', [ShopController::class, 'feedToken'])->name('shop.feed_token');
+    // ⭐ গ্যাপ ৬ — হেডলেস API-র চাবি
+    Route::post('/shops/{shop}/api-key', [ShopController::class, 'apiKey'])->name('shop.api_key');
+    Route::delete('/shops/{shop}/api-key', [ShopController::class, 'apiKeyOff'])->name('shop.api_key_off');
     // ⭐ D6গ — Meta/TikTok সংযোগ
     Route::post('/shops/{shop}/social/{kind}', [ShopController::class, 'saveSocial'])->whereIn('kind', ['meta', 'tiktok'])->name('shop.social');
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Commerce\Http\Controllers\Api\CourierHookController;
 use App\Modules\Commerce\Http\Controllers\Api\MarketplaceHookController;
 use App\Modules\Commerce\Http\Controllers\Api\PaymentReturnController;
+use App\Modules\Commerce\Http\Controllers\Api\StorefrontApiController;
+use App\Modules\Commerce\Http\Middleware\OpensTheShopDoor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,3 +25,12 @@ Route::post('commerce/courier/{courier}/{token}', CourierHookController::class)
 // ⭐ D6ঘ (28 Dec 2026) — Shopify/WooCommerce-এর নতুন অর্ডার; ⓘ প্রমাণ ঠিকানার গোপন অংশ + দেহের HMAC সই ([[MarketplaceHookController]])
 Route::post('commerce/marketplace/{token}', MarketplaceHookController::class)->where('token', '[A-Za-z0-9]{40}')
     ->middleware('throttle:600,1')->name('marketplace.hook');
+
+// ⭐ গ্যাপ ৬ — হেডলেস দোকান: শুধু-পড়ার JSON (অ্যাপ বা অন্য ফ্রন্টএন্ড); দোকান আর কোম্পানি ঠিকানা থেকে ([[OpensTheShopDoor]]),
+//    চাবি দোকানের নিজের ([[StorefrontApiController::open()]]); কেবল GET
+Route::middleware([OpensTheShopDoor::class, 'throttle:60,1'])->prefix('commerce/store/{shop}')->name('storefront.')->group(function () {
+    Route::get('/', [StorefrontApiController::class, 'shop'])->name('shop');
+    Route::get('/products', [StorefrontApiController::class, 'products'])->name('products');
+    Route::get('/products/{slug}', [StorefrontApiController::class, 'product'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('product');
+    Route::get('/pages/{slug}', [StorefrontApiController::class, 'page'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('page');
+});

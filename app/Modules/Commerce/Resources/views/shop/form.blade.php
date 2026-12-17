@@ -214,6 +214,35 @@
                 @endif
             </section>
 
+            {{-- ⭐ গ্যাপ ৬ — হেডলেস API: অ্যাপ বা অন্য ফ্রন্টএন্ড দোকান পড়ে (শুধু পড়া); চাবি একবারই দেখানো --}}
+            <section data-boxed aria-labelledby="api-h" class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 id="api-h" class="mb-2 text-sm font-semibold">{{ __('commerce::shop.api.title') }}</h2>
+                <p class="mb-2 text-sm text-(--color-ink-muted)">{{ __('commerce::shop.api.note') }}</p>
+                @if (session('api_key'))
+                    <p role="status" class="mb-2 text-sm font-semibold">{{ __('commerce::shop.api.copy_now') }}</p>
+                    <p class="mb-2 break-all font-mono text-xs">{{ session('api_key') }}</p>
+                @endif
+                @if ($shop->api_key_hint)
+                    <p class="mb-2 text-sm">{{ __('commerce::shop.api.on', ['hint' => $shop->api_key_hint]) }}</p>
+                    <p class="mb-2 break-all font-mono text-xs">{{ route('api.commerce.storefront.products', $shop->public_id) }}</p>
+                @endif
+                @if ($canManage)
+                    <div class="flex flex-wrap gap-2">
+                        <form method="POST" action="{{ route('commerce.shop.api_key', $shop) }}">
+                            @csrf
+                            <x-ui.button type="submit" tone="secondary">{{ __($shop->api_key_hint ? 'commerce::shop.api.rotate' : 'commerce::shop.api.make') }}</x-ui.button>
+                        </form>
+                        @if ($shop->api_key_hint)
+                            <form method="POST" action="{{ route('commerce.shop.api_key_off', $shop) }}">
+                                @csrf
+                                @method('DELETE')
+                                <x-ui.button type="submit" tone="secondary">{{ __('commerce::shop.api.turn_off') }}</x-ui.button>
+                            </form>
+                        @endif
+                    </div>
+                @endif
+            </section>
+
             {{-- ⭐ D6গ — Facebook/Instagram আর TikTok: অর্ডারের খবর সার্ভার থেকে (চাবি কখনো ফেরত দেখানো নয়) --}}
             <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="mb-2 text-sm font-semibold">{{ __('commerce::social.title') }}</h2>

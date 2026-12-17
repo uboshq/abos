@@ -108,4 +108,15 @@ return [
         'rotate' => 'New key (old one closes)',
         'made' => 'New feed address made.',
     ],
+    'api' => [
+        'title' => 'Shop API (read only, for an app or another front end)',
+        'note' => 'An app or another website can read this shop\'s products, prices and pages as JSON. It can never order, see stock numbers, trade prices or customers. Send the key in the X-Storefront-Key header. A new key closes the old one.',
+        'make' => 'Make an API key',
+        'rotate' => 'New key (old one closes)',
+        'turn_off' => 'Turn the API off',
+        'made' => 'New API key made.',
+        'off' => 'The shop API is off.',
+        'copy_now' => 'Copy this key now - it is not shown again:',
+        'on' => 'API on, key ending :hint. Products address:',
+    ],
 ];

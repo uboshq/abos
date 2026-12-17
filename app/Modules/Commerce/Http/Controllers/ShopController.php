@@ -24,6 +24,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -161,6 +162,25 @@ final class ShopController implements HasMiddleware
         $shop->forceFill(['feed_token' => \Illuminate\Support\Str::random(40)])->save();
 
         return back()->with('saved', __('commerce::shop.feed.made'));
+    }
+
+    /** ⭐ গ্যাপ ৬ — হেডলেস API-র নতুন চাবি: একবারই দেখানো, রাখা কেবল sha256 আর শেষ ৪ অক্ষর; পুরনো চাবি সাথে সাথে বন্ধ */
+    public function apiKey(Request $request, Storefront $shop): RedirectResponse
+    {
+        abort_unless(Storefront::viewedIds()->whereKey($shop->id)->exists(), 404);
+        $key = 'sfk_'.Str::random(40);
+        $shop->forceFill(['api_key_hash' => hash('sha256', $key), 'api_key_hint' => substr($key, -4)])->save();
+
+        return back()->with('saved', __('commerce::shop.api.made'))->with('api_key', $key);
+    }
+
+    /** ⭐ গ্যাপ ৬ — API বন্ধ (চাবি মোছা) */
+    public function apiKeyOff(Storefront $shop): RedirectResponse
+    {
+        abort_unless(Storefront::viewedIds()->whereKey($shop->id)->exists(), 404);
+        $shop->forceFill(['api_key_hash' => null, 'api_key_hint' => null])->save();
+
+        return back()->with('saved', __('commerce::shop.api.off'));
     }
 
     /**

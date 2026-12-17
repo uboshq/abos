@@ -57,9 +57,9 @@ class ContentPage extends Model
     /**
      * ⛔ লেখা Markdown থেকে HTML — লেখকের HTML কেটে ফেলা হয়, javascript: ধরনের লিংক নয়; তাই পাতায় কোনো স্ক্রিপ্ট ঢোকে না (CSP-ও বাধা দেয়)।
      */
-    public function html(): string
+    public function html(?string $locale = null): string
     {
-        $body = app()->getLocale() === 'bn' && filled($this->body_bn) ? (string) $this->body_bn : (string) $this->body_en;
+        $body = ($locale ?? app()->getLocale()) === 'bn' && filled($this->body_bn) ? (string) $this->body_bn : (string) $this->body_en;
 
         return $body === '' ? '' : Str::markdown($body, ['html_input' => 'strip', 'allow_unsafe_links' => false]);
     }

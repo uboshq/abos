@@ -68,7 +68,7 @@ class Storefront extends Model
     ];
 
     // ⭐ D6খ — ফিডের চাবিও গোপন
-    protected $hidden = ['preview_password_hash', 'feed_token'];
+    protected $hidden = ['preview_password_hash', 'feed_token', 'api_key_hash'];
 
     /**
      * ⭐ হেডারের শাখার দোকানগুলোর id (মুছে ফেলাও) — দোকান ধরে চলা তালিকার whereIn('storefront_id', …)-এ।
@@ -83,7 +83,7 @@ class Storefront extends Model
     /** ⛔ গোপন ঘর অডিটের ঘর-ধরা ইতিহাসেও নয় — AuditEngine $hidden দেখে না */
     public function auditIgnores(): array
     {
-        return ['preview_password_hash', 'feed_token'];
+        return ['preview_password_hash', 'feed_token', 'api_key_hash'];
     }
 
     protected function casts(): array
