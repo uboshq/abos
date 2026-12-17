@@ -25,6 +25,7 @@ final class EveryCommerceListFollowsTheHeaderBranchTest extends TestCase
         'FlashSaleController' => 'Storefront::viewedIds()',
         'ListingController' => 'inViewedBranch()',
         'BundleController' => 'Storefront::viewedIds()',
+        'QuestionController' => 'Storefront::viewedIds()',
         'MarketplaceController' => 'Storefront::viewedIds()',
         'FlowController' => 'OnlineOrder::viewedIds()',
         'ExperimentController' => 'inViewedBranch()',

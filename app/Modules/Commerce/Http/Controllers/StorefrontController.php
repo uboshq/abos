@@ -26,6 +26,7 @@ use App\Modules\Commerce\Services\OnlineReturns;
 use App\Modules\Commerce\Services\OrderGiftCards;
 use App\Modules\Commerce\Services\OrderLimits;
 use App\Modules\Commerce\Services\ProductPages;
+use App\Modules\Commerce\Services\Questions;
 use App\Modules\Commerce\Services\QuoteRequests;
 use App\Modules\Commerce\Services\Recommendations;
 use App\Modules\Commerce\Services\Referrals;
@@ -203,7 +204,8 @@ final class StorefrontController extends Controller
 
         $page = $found['page'];
         abort_if($page === null, 404);
-        $trade = $this->tradeBuyers->isTrade($store, $this->logins->current($request, $store));
+        $buyer = $this->logins->current($request, $store);
+        $trade = $this->tradeBuyers->isTrade($store, $buyer);
         $line = collect($this->onSale($store, $trade))->first(fn (array $l) => (int) $l['product']->id === (int) $page->product_id);
         abort_if($line === null, 404);
 
@@ -212,6 +214,10 @@ final class StorefrontController extends Controller
             'page' => $page,
             'line' => $line,
             'summary' => app(Reviews::class)->summary($store, [(int) $page->product_id])[(int) $page->product_id] ?? null,
+            // ⭐ E8 — উত্তর পাওয়া প্রশ্ন সবার; নিজের অপেক্ষার প্রশ্ন কেবল নিজের
+            'questions' => app(Questions::class)->shown($store, (int) $page->product_id),
+            'waiting' => app(Questions::class)->waiting($store, $buyer, (int) $page->product_id),
+            'buyer' => $buyer,
         ]);
     }
 

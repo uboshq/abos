@@ -17,6 +17,7 @@ use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\OrderLimitController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\ProductFeedController;
+use App\Modules\Commerce\Http\Controllers\QuestionController;
 use App\Modules\Commerce\Http\Controllers\QuickController;
 use App\Modules\Commerce\Http\Controllers\QuoteController;
 use App\Modules\Commerce\Http\Controllers\ReferralController;
@@ -147,6 +148,9 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ D6ক — রিভিউয়ের সারি
     Route::get('/reviews', [ReviewController::class, 'index'])->name('review.index');
     Route::post('/reviews/{review}/decide', [ReviewController::class, 'decide'])->name('review.decide');
+    // ⭐ E8 — পণ্যের প্রশ্নের সারি
+    Route::get('/questions', [QuestionController::class, 'index'])->name('question.index');
+    Route::post('/questions/{question}/decide', [QuestionController::class, 'decide'])->whereNumber('question')->name('question.decide');
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscription.index');
     Route::post('/subscriptions/{subscription}/{action}', [SubscriptionController::class, 'act'])->whereIn('action', ['pause', 'resume', 'cancel'])
         ->name('subscription.act');
@@ -190,6 +194,9 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
     Route::get('/store/{shop}/reviews/{product}', [StorefrontController::class, 'reviews'])->whereNumber('product')->name('storefront.reviews');
     Route::post('/store/{shop}/account/reviews/{product}', [BuyerAccountController::class, 'review'])->whereNumber('product')
         ->middleware('throttle:10,1')->name('account.review');
+    // ⭐ E8 — লগইন করা ক্রেতার প্রশ্ন
+    Route::post('/store/{shop}/account/questions/{product}', [BuyerAccountController::class, 'ask'])->whereNumber('product')
+        ->middleware('throttle:10,1')->name('account.ask');
     // ⭐ E2 — প্রাতিষ্ঠানিক ক্রেতার দর চাওয়া আর পাঠানো দরে উত্তর
     Route::post('/store/{shop}/quote', [StorefrontController::class, 'quote'])->middleware('throttle:10,1')->name('storefront.quote');
     Route::post('/store/{shop}/account/quotes/{quote}/{answer}', [BuyerAccountController::class, 'quoteAnswer'])->whereNumber('quote')

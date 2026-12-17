@@ -33,5 +33,6 @@ return [
     'quotes' => 'Quote requests',
     'bundles' => 'Kits',
     'reviews' => 'Reviews',
+    'questions' => 'Product questions',
     'subscriptions' => 'Subscriptions',
 ];

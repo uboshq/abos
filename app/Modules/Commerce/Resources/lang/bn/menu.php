@@ -34,5 +34,6 @@ return [
     'quotes' => 'চাওয়া দর',
     'bundles' => 'কিট',
     'reviews' => 'রিভিউ',
+    'questions' => 'পণ্যের প্রশ্ন',
     'subscriptions' => 'সাবস্ক্রিপশন',
 ];

@@ -201,6 +201,20 @@ final class BuyerAccountController extends Controller
         return back()->with('saved', __('commerce::review.thanks'));
     }
 
+    /** ⭐ E8 — পণ্য নিয়ে প্রশ্ন (নিজের নামে, এই দোকানে প্রকাশিত পণ্যে); উত্তর এলে পণ্যের পাতায় */
+    public function ask(Request $request, string $shop, int $product): RedirectResponse
+    {
+        $store = $this->shop($request);
+        $customer = $this->mustBeIn($request, $store);
+        $data = $request->validate([
+            'question' => ['required', 'string', 'max:'.\App\Modules\Commerce\Services\Questions::MAX_BODY],
+        ]);
+
+        app(\App\Modules\Commerce\Services\Questions::class)->ask($store, $customer, $product, (string) $data['question']);
+
+        return back()->with('saved', __('commerce::question.thanks'));
+    }
+
     /** ⭐ D5ঝ — পছন্দের তালিকায় রাখা/সরানো (নিজের, এই দোকানের প্রকাশিত পণ্য) */
     public function wish(Request $request, string $shop, int $product): RedirectResponse
     {

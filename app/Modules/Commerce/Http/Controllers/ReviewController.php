@@ -53,6 +53,9 @@ final class ReviewController extends Controller implements HasMiddleware
 
     public function decide(Request $request, Review $review): RedirectResponse
     {
+        // ⛔ অন্য শাখার দোকানের রিভিউ — অস্তিত্বও জানানো হয় না (E8-এর সাথে সারানো)
+        abort_unless(Storefront::viewedIds()->whereKey($review->storefront_id)->exists(), 404);
+
         $data = $request->validate([
             'status' => ['required', Rule::in([Review::PUBLISHED, Review::HIDDEN])],
             'reply' => ['nullable', 'string', 'max:'.Reviews::MAX_BODY],

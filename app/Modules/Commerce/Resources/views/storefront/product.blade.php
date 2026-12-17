@@ -56,4 +56,39 @@
         @endif
         <p><a href="{{ route('commerce.storefront.show', $shop->public_id) }}" class="text-sm underline">{{ __('commerce::review.back') }}</a></p>
     </article>
+
+    {{-- ⭐ E8 — প্রশ্ন ও উত্তর: উত্তর পাওয়া প্রশ্ন সবার; নিজের অপেক্ষার প্রশ্ন কেবল নিজের; প্রশ্ন করতে লগইন --}}
+    <section data-boxed aria-labelledby="qa-title" class="mt-4 space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 id="qa-title" class="text-lg font-semibold">{{ __('commerce::question.title') }}</h2>
+        @if (session('saved'))
+            <p role="status" class="text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</p>
+        @endif
+        @forelse ($questions as $q)
+            <div class="border-t border-(--color-border) pt-2 text-sm">
+                <p class="font-medium">{{ $q->body }}</p>
+                <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::question.asked_by', ['name' => $q->shownName()]) }} · {{ $q->created_at?->format('d M Y') }}</p>
+                <p class="mt-1 whitespace-pre-line">{{ __('commerce::question.answer') }}: {{ $q->answer }}</p>
+            </div>
+        @empty
+            <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::question.none_shown') }}</p>
+        @endforelse
+        @foreach ($waiting as $q)
+            <p class="text-sm text-(--color-ink-muted)">{{ __('commerce::question.waiting') }}: {{ $q->body }}</p>
+        @endforeach
+        @if ($buyer)
+            <form method="POST" action="{{ route('commerce.account.ask', [$shop->public_id, $line['product']->id]) }}" class="space-y-2">
+                @csrf
+                <label for="qa-body" class="block text-sm font-medium">{{ __('commerce::question.ask') }}</label>
+                <textarea id="qa-body" name="question" rows="3" maxlength="500" required aria-describedby="qa-hint"
+                          class="w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-sm">{{ old('question') }}</textarea>
+                <p id="qa-hint" class="text-xs text-(--color-ink-muted)">{{ __('commerce::question.ask_hint') }}</p>
+                @error('question')
+                    <p class="text-sm text-(--color-badge-danger-ink)">{{ $message }}</p>
+                @enderror
+                <x-ui.button type="submit" tone="secondary">{{ __('commerce::question.send') }}</x-ui.button>
+            </form>
+        @else
+            <p><a href="{{ route('commerce.account.login', $shop->public_id) }}" class="text-sm underline">{{ __('commerce::question.login') }}</a></p>
+        @endif
+    </section>
 @endsection

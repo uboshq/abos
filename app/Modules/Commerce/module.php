@@ -88,6 +88,7 @@ return [
             ['label' => 'commerce::menu.reports', 'icon' => 'reports', 'route' => 'commerce.report.index', 'permission' => 'commerce.view'],
             // ⭐ D6ক (26 Dec 2026) — রিভিউ ও রেটিং
             ['label' => 'commerce::menu.reviews', 'icon' => 'chat', 'route' => 'commerce.review.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.questions', 'icon' => 'chat', 'route' => 'commerce.question.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.subscriptions', 'icon' => 'calendar', 'route' => 'commerce.subscription.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.aisle', 'icon' => 'inventory', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage'],
             ['from' => 'customer', 'label' => 'commerce::menu.customers', 'icon' => 'customer', 'route' => 'customer.index',
@@ -184,6 +185,8 @@ return [
         'commerce.flash.manage',
         // ⓘ রিভিউ প্রকাশ, লুকানো, উত্তর (D6ক)
         'commerce.review.moderate',
+        // ⓘ পণ্যের প্রশ্নের উত্তর দেওয়া, লুকানো (E8) — দোকানে দেখায়, তাই আলাদা
+        'commerce.question.answer',
         // ⓘ হাব, রাইডার আর রাইডারের পাওনা (D7)
         'commerce.quick.manage',
         // ⓘ স্বয়ংক্রিয় নিয়ম বানানো/বদলানো (D6 Flow) — ক্রেতাকে SMS যায়, তাই আলাদা
@@ -195,7 +198,7 @@ return [
      *    এখানে কমার্সের, Inventory/MasterData/Customer/Promotion-এর module.php-তে তাদের নিজের।
      */
     'role_templates' => [
-        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile', 'commerce.shipment.manage', 'commerce.return.manage', 'commerce.flash.manage', 'commerce.review.moderate', 'commerce.quick.manage', 'commerce.flow.manage'],
+        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile', 'commerce.shipment.manage', 'commerce.return.manage', 'commerce.flash.manage', 'commerce.review.moderate', 'commerce.question.answer', 'commerce.quick.manage', 'commerce.flow.manage'],
         'Commerce Staff' => ['commerce.view', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.shipment.manage'],
     ],
 
