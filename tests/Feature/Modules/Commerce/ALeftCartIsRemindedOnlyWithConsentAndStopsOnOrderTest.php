@@ -72,6 +72,7 @@ final class ALeftCartIsRemindedOnlyWithConsentAndStopsOnOrderTest extends TestCa
         $this->artisan('commerce:cart-reminders')->assertSuccessful();
         $this->assertSame(1, $this->sent(), 'দিনে একবার');
         $this->assertStringContainsString($cart->token, (string) SmsOutbox::query()->where('source', 'commerce_cart')->value('body'), 'লিংকে কার্ট');
+        $this->assertSame('01719400001', (string) SmsOutbox::query()->where('source', 'commerce_cart')->value('phone'), '⛔ যেমন লেখা সেই ফোনে — মেলানোর ৯ অঙ্কে নয়');
 
         $this->travel(1)->days();
         $this->artisan('commerce:cart-reminders')->assertSuccessful();

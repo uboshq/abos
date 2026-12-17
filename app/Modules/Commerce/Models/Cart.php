@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $storefront_id
  * @property int|null $customer_id
  * @property string $phone
+ * @property string $phone_key
  * @property array<int, array{product_id: int, qty: string}> $lines
  * @property bool $consent
  * @property string $status
@@ -40,7 +41,7 @@ class Cart extends Model
 
     protected $table = 'commerce_carts';
 
-    protected $fillable = ['company_id', 'storefront_id', 'customer_id', 'phone', 'name', 'lines', 'consent', 'status', 'reminders', 'last_reminded_on', 'token'];
+    protected $fillable = ['company_id', 'storefront_id', 'customer_id', 'phone', 'phone_key', 'name', 'lines', 'consent', 'status', 'reminders', 'last_reminded_on', 'token'];
 
     protected $hidden = ['token'];
 

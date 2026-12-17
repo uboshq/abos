@@ -53,10 +53,11 @@ final class CartReminders
             return null;
         }
 
-        return DB::transaction(function () use ($shop, $needle, $name, $lines, $consent, $customerId): Cart {
-            $cart = Cart::query()->where('storefront_id', $shop->id)->where('phone', $needle)->where('status', Cart::OPEN)->lockForUpdate()->first();
+        return DB::transaction(function () use ($shop, $phone, $needle, $name, $lines, $consent, $customerId): Cart {
+            $cart = Cart::query()->where('storefront_id', $shop->id)->where('phone_key', $needle)->where('status', Cart::OPEN)->lockForUpdate()->first();
 
-            $data = ['name' => $name !== null ? mb_substr($name, 0, 120) : null, 'lines' => $lines, 'consent' => $consent, 'customer_id' => $customerId];
+            $data = ['name' => $name !== null ? mb_substr($name, 0, 120) : null, 'lines' => $lines, 'consent' => $consent, 'customer_id' => $customerId,
+                'phone' => mb_substr(trim($phone), 0, 20)];
 
             if ($cart !== null) {
                 $cart->fill($data)->save();
@@ -64,7 +65,7 @@ final class CartReminders
                 return $cart;
             }
 
-            return Cart::query()->create([...$data, 'company_id' => CompanyContext::id(), 'storefront_id' => $shop->id, 'phone' => $needle,
+            return Cart::query()->create([...$data, 'company_id' => CompanyContext::id(), 'storefront_id' => $shop->id, 'phone_key' => $needle,
                 'status' => Cart::OPEN, 'token' => Str::random(40)]);
         });
     }
@@ -72,7 +73,7 @@ final class CartReminders
     /** ⓘ অর্ডার বসল — এই ফোনের খোলা কার্ট শেষ */
     public function converted(Storefront $shop, string $phone): void
     {
-        Cart::query()->where('storefront_id', $shop->id)->where('phone', DuplicateGuard::normalisePhone($phone))->where('status', Cart::OPEN)
+        Cart::query()->where('storefront_id', $shop->id)->where('phone_key', DuplicateGuard::normalisePhone($phone))->where('status', Cart::OPEN)
             ->update(['status' => Cart::CONVERTED]);
     }
 
@@ -122,7 +123,7 @@ final class CartReminders
             // ⓘ অর্ডারে ফোন যেমন লেখা তেমন থাকে — মেলানো একই ছাঁচে ([[DuplicateGuard::normalisePhone()]])
             $ordered = OnlineOrder::query()->where('storefront_id', $cart->storefront_id)->where('created_at', '>=', $cart->created_at)
                 ->get(['ship_phone', 'customer_id'])
-                ->contains(fn (OnlineOrder $o) => DuplicateGuard::normalisePhone($o->ship_phone) === $cart->phone
+                ->contains(fn (OnlineOrder $o) => DuplicateGuard::normalisePhone($o->ship_phone) === $cart->phone_key
                     || ($customer !== null && (int) $o->customer_id === (int) $customer->id));
 
             if ($ordered) {

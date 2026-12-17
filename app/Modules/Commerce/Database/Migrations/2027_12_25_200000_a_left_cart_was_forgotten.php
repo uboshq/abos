@@ -18,7 +18,9 @@ return new class extends Migration
             $table->foreignId('company_id')->constrained('companies', 'id', 'cmcart_co_fk')->cascadeOnDelete();
             $table->foreignId('storefront_id')->constrained('commerce_storefronts', 'id', 'cmcart_sf_fk')->cascadeOnDelete();
             $table->foreignId('customer_id')->nullable()->constrained('customers', 'id', 'cmcart_cu_fk')->nullOnDelete();
+            /* ⓘ যেমন লেখা (SMS যায় এখানে) আর মেলানোর চাবি — শেষ ৯ অঙ্ক ([[DuplicateGuard::normalisePhone()]]) */
             $table->string('phone', 20);
+            $table->char('phone_key', 9);
             $table->string('name', 120)->nullable();
             $table->json('lines');
             /* ⓘ ক্রেতার নিজের টিক — "অর্ডার না হলে মনে করিয়ে দিন"; শুরুতে না */
@@ -31,7 +33,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique('token', 'cmcart_token_uq');
-            $table->index(['storefront_id', 'phone', 'status'], 'cmcart_open_ix');
+            $table->index(['storefront_id', 'phone_key', 'status'], 'cmcart_open_ix');
             $table->index(['status', 'updated_at'], 'cmcart_due_ix');
         });
     }
