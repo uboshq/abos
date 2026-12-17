@@ -32,11 +32,37 @@ class Technician extends Model
     /** ⓘ দক্ষতা — যন্ত্রের ধরন আর কাজের ধরন (RepairDesk-এর "skills" তালিকার মতো) */
     public const SKILLS = ['phone', 'tablet', 'laptop', 'watch', 'board_level', 'screen', 'battery', 'water_damage', 'software'];
 
-    protected $fillable = ['company_id', 'branch_id', 'van_warehouse_id', 'user_id', 'skills', 'skill_valid_until', 'bench', 'is_active', 'off_until', 'created_by'];
+    /** ⭐ ফাঁক ১২২ — গ্রেড; সাধারণের হার সবসময় ১০০% */
+    public const GRADES = ['standard', 'senior', 'expert'];
+
+    protected $fillable = ['company_id', 'branch_id', 'van_warehouse_id', 'user_id', 'skills', 'skill_valid_until', 'bench', 'is_active', 'off_until', 'grade', 'created_by'];
 
     protected function casts(): array
     {
         return ['skill_valid_until' => 'array', 'skills' => 'array', 'is_active' => 'boolean', 'off_until' => 'date'];
+    }
+
+    /**
+     * ⭐ ফাঁক ১২২ — এই গ্রেডের মজুরির হার, শতাংশে। ১০০-এর নিচে কখনো নয় (কম হার = ছাড় = মালিকের সই; এখানে তা হয় না),
+     *   ১০০০-এর ওপরেও নয় (টাইপের ভুল ধরা)।
+     */
+    public function ratePercent(): int
+    {
+        $grade = in_array($this->grade, self::GRADES, true) ? (string) $this->grade : 'standard';
+        if ($grade === 'standard') {
+            return 100;
+        }
+        $pct = (int) app(\App\Core\Services\SettingsService::class)->get('service.labour.rate.'.$grade, 100);
+
+        return max(100, min(1000, $pct));
+    }
+
+    /** ⭐ ফাঁক ১২২ — তালিকার মজুরি গ্রেডের হারে */
+    public function labourPrice(string $listPrice): string
+    {
+        $pct = $this->ratePercent();
+
+        return $pct === 100 ? $listPrice : \App\Core\Support\Money::round(bcdiv(bcmul($listPrice, (string) $pct, 4), '100', 4));
     }
 
     public function user(): BelongsTo

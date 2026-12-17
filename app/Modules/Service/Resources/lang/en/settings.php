@@ -97,4 +97,6 @@ return [
     'maintenance_months_laptop' => 'Checkup SMS — months after delivery, laptop (0 = off)',
     'maintenance_months_watch' => 'Checkup SMS — months after delivery, watch (0 = off)',
     'maintenance_months_other' => 'Checkup SMS — months after delivery, other device (0 = off)',
+    'labour_rate_senior' => 'Senior technician labour rate, % of price list (100 or more)',
+    'labour_rate_expert' => 'Expert technician labour rate, % of price list (100 or more)',
 ];

@@ -11,6 +11,9 @@
          'render' => fn ($t) => collect($t->skills ?? [])->map(fn ($s) => __('service::field.skill_is.'.$s)
              .($t->skillExpired($s) ? ' ('.__('service::field.skill_expired').')' : ''))->implode(', ')],
         ['key' => 'bench', 'label' => __('service::field.bench'), 'width' => '7rem'],
+        // ⭐ ফাঁক ১২২
+        ['key' => 'grade', 'label' => __('service::field.grade'), 'width' => '9rem',
+         'render' => fn ($t) => __('service::field.grade_is.'.($t->grade ?? 'standard')).($t->ratePercent() > 100 ? ' · '.$t->ratePercent().'%' : '')],
         ['key' => 'branch_id', 'label' => __('service::field.branch'), 'width' => '9rem', 'render' => fn ($t) => $t->branch?->name() ?? '—'],
         ['key' => 'open_jobs', 'label' => __('service::field.open_jobs'), 'width' => '8rem', 'align' => 'end',
          'render' => fn ($t) => (string) $t->open_jobs],

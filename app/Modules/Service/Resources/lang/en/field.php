@@ -824,4 +824,11 @@ return [
     'risks_hint' => 'Ticked risks print on the quote; the customer\'s yes then always needs a signature.',
     'risk_waiver' => 'Risks the customer accepts',
     'risk_text' => ['board_work' => 'Board-level repair can leave other functions (camera, Wi-Fi, sensors) weaker or dead; the shop is not liable for that.', 'liquid_damage' => 'A liquid-damaged device can fail again at any time, even after repair; no warranty on parts not replaced.', 'screen_removal' => 'Removing the screen can crack it or the frame; a new screen is then charged at list price.', 'data_loss' => 'Data on the device can be lost in this repair; the customer has backed it up or accepts the loss.', 'prior_tamper' => 'The device was opened elsewhere; hidden earlier damage is not the shop\'s responsibility.'],
+    'grade' => 'Grade',
+    'grade_is' => ['standard' => 'Standard', 'senior' => 'Senior', 'expert' => 'Expert'],
+    'flags_title' => 'Customer alerts',
+    'flags_hint' => 'Kept by phone number and shown at the top of every job of that customer, in any branch.',
+    'flag_add' => 'Add a customer alert',
+    'flag_kind' => 'Alert',
+    'flag_is' => ['vip' => 'VIP', 'bad_payer' => 'Slow payer', 'difficult' => 'Handle with care', 'callback' => 'Call before work'],
 ];

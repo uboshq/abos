@@ -37,4 +37,5 @@ return [
     'recalls' => 'Recall SMS',
     'blocked' => 'Blocked devices',
     'packages' => 'Service packages',
+    'flags' => 'Customer alerts',
 ];

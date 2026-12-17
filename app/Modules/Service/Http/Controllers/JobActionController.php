@@ -154,9 +154,12 @@ class JobActionController extends Controller implements HasMiddleware
         }
 
         $picked = PriceItem::query()->for($job)->with('part')->whereKey($data['price_items'] ?? [])->get();
+        // ⭐ ফাঁক ১২২ — কাজ যাঁর হাতে, তাঁর গ্রেডের হারে মজুরি (সাধারণ বা কেউ না থাকলে তালিকার দামই)
+        $hand = $job->technician_id !== null ? \App\Modules\Service\Models\Technician::query()->find($job->technician_id) : null;
         foreach ($picked as $item) {
-            $lines[] = ['kind' => QuoteLine::LABOUR, 'description' => $item->name, 'qty' => '1',
-                'unit_price' => (string) $item->labour_price, 'price_item_id' => $item->id];
+            $rated = $hand?->ratePercent() > 100;
+            $lines[] = ['kind' => QuoteLine::LABOUR, 'description' => $item->name.($rated ? ' ('.__('service::field.grade_is.'.$hand->grade).')' : ''), 'qty' => '1',
+                'unit_price' => $hand !== null ? $hand->labourPrice((string) $item->labour_price) : (string) $item->labour_price, 'price_item_id' => $item->id];
             // ⭐ ফাঁক ৯৪ — মূল যন্ত্রাংশ আর কিটের বাকিগুলো, সংখ্যাসহ
             foreach ($item->partLines() as $p) {
                 $lines[] = ['kind' => QuoteLine::PART, 'product_code' => $p['product']->code, 'description' => $p['product']->name(),

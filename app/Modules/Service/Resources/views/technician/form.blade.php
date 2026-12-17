@@ -20,6 +20,8 @@
                 <x-ui.field name="bench" :label="__('service::field.bench')" :value="old('bench', $technician->bench)" />
                 {{-- ⭐ ফাঁক ৬০ — ছুটি (শেষ দিনসহ); খালি = কাজে আছেন --}}
                 <x-ui.field type="date" name="off_until" :label="__('service::field.off_until')" :value="old('off_until', $technician->off_until?->format('Y-m-d'))" />
+                {{-- ⭐ ফাঁক ১২২ — গ্রেড; হার সেটিংসে (১০০%-এর নিচে নয়) --}}
+                <x-ui.select name="grade" :label="__('service::field.grade')" :options="collect(Technician::GRADES)->mapWithKeys(fn ($g) => [$g => __('service::field.grade_is.'.$g)])->all()" :selected="old('grade', $technician->grade ?? 'standard')" />
             </div>
 
             <fieldset class="mt-3">
