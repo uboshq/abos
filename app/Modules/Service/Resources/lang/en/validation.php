@@ -64,4 +64,5 @@ return [
     'device_already_open_hint' => 'Take it in anyway (I have checked the open job)',
     'transfer_branch' => 'Choose a branch of this company that you can reach.',
     'transfer_stage' => 'A job can go to another branch only before it is priced.',
+    'batch_not_ready' => ':no is not ready to hand over.',
 ];

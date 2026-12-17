@@ -38,7 +38,7 @@ class BatchIntakeController extends Controller implements HasMiddleware
     {
         return [
             new Middleware('can:create,'.JobCard::class, only: ['create', 'store']),
-            new Middleware('can:viewAny,'.JobCard::class, only: ['show']),
+            new Middleware('can:viewAny,'.JobCard::class, only: ['show', 'handover']),
         ];
     }
 
@@ -117,5 +117,41 @@ class BatchIntakeController extends Controller implements HasMiddleware
         abort_if($jobs->isEmpty(), 404);
 
         return view('service::batch.show', ['menu' => $this->menu->forUser($request->user()), 'ref' => $ref, 'jobs' => $jobs]);
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ৪০ — দলের প্রস্তুত যন্ত্রগুলো একসাথে হাতে দেওয়া (প্রতিষ্ঠানের লোক একবারে নিতে আসেন)।
+     *   ⓘ নিয়ম নতুন নয়: প্রতিটা কার্ড সেই [[JobBilling::deliver()]] দিয়েই — বিল শোধ, নেওয়ার কোড, পাসকোড মোছা সব আগের মতো।
+     *   ⓘ নেওয়ার কোড চালু থাকলে একেক যন্ত্রের একেক কোড — একসাথে দিলে চাবিওয়ালার পথ (override), টীকায় কারণ বাধ্যতামূলক।
+     *   ⛔ সব বাছা যন্ত্র একসাথে, নয়তো একটাও নয় — একটায় আটকালে কোন কার্ডে কেন, সেটা বলে ফেরে।
+     */
+    public function handover(Request $request, string $ref, \App\Modules\Service\Services\JobBilling $billing): RedirectResponse
+    {
+        abort_unless(preg_match('/^B[0-9A-Z]{6,20}$/', $ref) === 1, 404);
+        $data = $request->validate([
+            'jobs' => ['required', 'array', 'min:1', 'max:'.self::MAX_ROWS],
+            'jobs.*' => ['integer'],
+            'collected_by' => ['nullable', 'string', 'max:120'],
+            'note' => ['nullable', 'string', 'max:300'],
+        ]);
+        $jobs = JobCard::query()->where('source', JobCard::FROM_BATCH)->where('source_ref', $ref)
+            ->whereKey(array_map('intval', $data['jobs']))->orderBy('id')->get();
+        abort_if($jobs->count() !== count(array_unique(array_map('intval', $data['jobs']))), 404);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($jobs, $data, $billing, $request): void {
+            foreach ($jobs as $job) {
+                if (! ($request->user()?->can('bill', $job) ?? false)) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['jobs' => __('service::validation.batch_not_ready', ['no' => $job->document_no])]);
+                }
+                try {
+                    $billing->deliver($job, $data['collected_by'] ?? null, $data['note'] ?? null, null, $job->pickup_code_hash !== null);
+                } catch (\Illuminate\Validation\ValidationException $e) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['jobs' => $job->document_no.': '.collect($e->errors())->flatten()->first()]);
+                }
+            }
+        });
+
+        return redirect()->route('service.batch.show', ['ref' => $ref])
+            ->with('saved', __('service::message.batch_delivered', ['count' => $jobs->count()]));
     }
 }

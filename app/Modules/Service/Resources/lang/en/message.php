@@ -77,4 +77,5 @@ return [
     'promise_moved' => 'New date saved and the customer told',
     'transferred' => 'Sent from :from to :to',
     'transfer_done' => ':no sent to the other branch',
+    'batch_delivered' => ':count devices handed over',
 ];

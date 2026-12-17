@@ -6,11 +6,21 @@
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2.5 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
     @endif
 
+    @if ($errors->any())
+        <div role="alert" class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2.5 text-sm text-(--color-badge-danger-ink)">{{ $errors->first() }}</div>
+    @endif
+
+    <form method="POST" action="{{ route('service.batch.handover', ['ref' => $ref]) }}" data-batch-handover>
+    @csrf
     <section data-batch-jobs class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <p class="mb-2 text-sm">{{ $jobs->first()->customer_name }} · {{ $jobs->first()->customer_phone }} · {{ $jobs->count() }}</p>
         <ul class="ui-list text-sm">
             @foreach ($jobs as $job)
                 <li data-batch-job="{{ $job->id }}" class="flex flex-wrap items-center gap-2">
+                    {{-- ⭐ ফাঁক ৪০ — প্রস্তুতগুলো একসাথে হাতে দেওয়ার টিক --}}
+                    @if ($job->status === \App\Modules\Service\Models\JobCard::READY)
+                        <input type="checkbox" name="jobs[]" value="{{ $job->id }}" class="size-4" checked aria-label="{{ $job->document_no }}">
+                    @endif
                     <a class="font-semibold text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $job->id]) }}">{{ $job->document_no }}</a>
                     <span>{{ $job->deviceName() }}</span>
                     <x-ui.badge tone="info">{{ __('service::field.state_is.'.$job->status) }}</x-ui.badge>
@@ -20,4 +30,13 @@
             @endforeach
         </ul>
     </section>
+
+    @if ($jobs->contains(fn ($j) => $j->status === \App\Modules\Service\Models\JobCard::READY))
+        <section class="mt-4 flex flex-wrap items-end gap-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <div class="min-w-48"><x-ui.field name="collected_by" :label="__('service::field.collected_by')" /></div>
+            <div class="min-w-48 flex-1"><x-ui.field name="note" :label="__('service::field.batch_handover_note')" /></div>
+            <x-ui.button type="submit" tone="primary">{{ __('service::field.batch_handover') }}</x-ui.button>
+        </section>
+    @endif
+    </form>
 </x-layouts.app>

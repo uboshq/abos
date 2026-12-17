@@ -77,4 +77,5 @@ return [
     'promise_moved' => 'নতুন তারিখ রাখা হলো, গ্রাহককে জানানো হলো',
     'transferred' => ':from থেকে :to-তে পাঠানো',
     'transfer_done' => ':no অন্য শাখায় পাঠানো হলো',
+    'batch_delivered' => ':countটি যন্ত্র হাতে দেওয়া হলো',
 ];
