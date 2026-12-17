@@ -123,4 +123,6 @@ return [
     'helper_add' => 'Helper added.',
     'helper_remove' => 'Helper removed.',
     'recall_twice' => 'The same recall went out in the last 10 minutes; it is not sent twice.',
+    'blocked_added' => ':code added to the blocked list.',
+    'blocked_removed' => ':code removed from the blocked list.',
 ];

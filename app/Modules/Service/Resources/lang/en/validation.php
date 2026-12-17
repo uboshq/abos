@@ -135,4 +135,7 @@ return [
     'contract_not_renewable' => 'Only an active (or expired) contract not already renewed can be renewed.',
     'helper_not_allowed' => 'This technician cannot be a helper — inactive, the lead technician, the job is closed, or five helpers already.',
     'diag_incomplete' => 'Give a result for every line of the diagnosis checklist.',
+    'device_blocked' => 'This device is on the blocked list (:reason). It cannot be taken in; a manager can check the list.',
+    'blocked_code_short' => 'Give at least 5 letters or digits.',
+    'blocked_code_exists' => 'This number is already on the list.',
 ];

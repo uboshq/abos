@@ -89,6 +89,7 @@ final class JobCardService
                 'pre_checks' => $data['pre_checks'] ?? [],
                 'condition_note' => $data['condition_note'] ?? null,
                 'data_backup' => $data['data_backup'] ?? null, // ⭐ ফাঁক ৪৩
+                'activation_lock' => $data['activation_lock'] ?? null, // ⭐ ফাঁক ১১২
                 // ⭐ ফাঁক ৫৫ — রাখার খরচের কথা স্লিপের শর্তে আছে, তাই জমার দিনই "জানানো হলো"
                 ...(app(StorageFee::class)->on() ? ['storage_noticed_at' => Carbon::now(), 'storage_rate' => app(StorageFee::class)->perDay(), 'storage_free_days' => app(StorageFee::class)->freeDays()] : []),
                 // ⭐ ফাঁক ৫৪ — বাছা ভাষা; না থাকলে বুকিং থেকে এলে বুকিংয়ের ভাষা (abos-64)

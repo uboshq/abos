@@ -90,6 +90,9 @@ class JobCardRequest extends FormRequest
             'source' => ['nullable', Rule::in(JobCard::SOURCES)],
             'source_ref' => ['nullable', 'required_with:source', 'string', 'max:60'],
             'duplicate_ok' => ['nullable', 'boolean'],
+            // ⭐ ফাঁক ১১২ — অ্যাক্টিভেশন-লক (iCloud/Google FRP); সেটিং চালু থাকলে ফোন-ট্যাবলেট-ঘড়িতে বাধ্যতামূলক
+            'activation_lock' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.activation_lock_required', false)
+                && in_array((string) $this->input('device_type'), JobCard::LOCKABLE_TYPES, true) ? 'required' : 'nullable', Rule::in(JobCard::ACTIVATION_LOCKS)],
             'sms_locale' => ['nullable', Rule::in(JobCard::SMS_LOCALES)], // ⭐ ফাঁক ৫৪
         ];
     }
@@ -103,7 +106,18 @@ class JobCardRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator): void {
-            if ($validator->errors()->isNotEmpty() || $this->boolean('duplicate_ok')) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+            // ⭐ ফাঁক ১১২ — চুরি/হারানো তালিকায় থাকা যন্ত্র নেওয়া হয় না ("তবুও নিন" দিয়েও না); তালিকা থেকে সরাতে পারেন ম্যানেজার
+            $blocked = \App\Modules\Service\Models\BlockedDevice::matching([$this->input('imei1'), $this->input('imei2'), $this->input('serial_no')]);
+            if ($blocked !== null) {
+                $field = trim((string) $this->input('imei1')) !== '' ? 'imei1' : (trim((string) $this->input('imei2')) !== '' ? 'imei2' : 'serial_no');
+                $validator->errors()->add($field, __('service::validation.device_blocked', ['reason' => __('service::field.blocked_reason_is.'.$blocked->reason)]));
+
+                return;
+            }
+            if ($this->boolean('duplicate_ok')) {
                 return;
             }
             $open = JobCard::openWithCodes([$this->input('imei1'), $this->input('imei2'), $this->input('serial_no')]);

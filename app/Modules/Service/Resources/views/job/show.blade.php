@@ -60,6 +60,7 @@
     <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <x-ui.badge tone="info">{{ __('service::field.state_is.'.$job->status) }}</x-ui.badge>
         @if ($job->express) <x-ui.badge tone="danger">{{ __('service::field.express') }}</x-ui.badge> @endif
+        @if ($job->activation_lock === 'on') <span data-activation-lock-on><x-ui.badge tone="danger">{{ __('service::field.activation_lock_on') }}</x-ui.badge></span> @endif
         @if ($job->under_warranty && ! $job->warranty_void)
             <x-ui.badge tone="success">{{ __('service::field.under_warranty') }}</x-ui.badge>
         @elseif ($job->warranty_void)

@@ -33,6 +33,10 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{booking}/decline', [BookingController::class, 'decline'])->whereNumber('booking')->name('decline');
     });
     // ⭐ ফাঁক ৮৬ — যন্ত্র ছাড়া দ্রুত এস্টিমেট
+    // ⭐ ফাঁক ১১২ — চুরি/হারানো যন্ত্রের তালিকা
+    Route::get('/blocked', [\App\Modules\Service\Http\Controllers\BlockedDeviceController::class, 'index'])->name('blocked.index');
+    Route::post('/blocked', [\App\Modules\Service\Http\Controllers\BlockedDeviceController::class, 'store'])->name('blocked.store');
+    Route::delete('/blocked/{device}', [\App\Modules\Service\Http\Controllers\BlockedDeviceController::class, 'destroy'])->whereNumber('device')->name('blocked.destroy');
     // ⭐ ফাঁক ১০৮ — রিকল/প্রচারের SMS
     Route::get('/recalls', [\App\Modules\Service\Http\Controllers\RecallController::class, 'index'])->name('recall.index');
     Route::post('/recalls', [\App\Modules\Service\Http\Controllers\RecallController::class, 'store'])->middleware('throttle:10,1')->name('recall.store');

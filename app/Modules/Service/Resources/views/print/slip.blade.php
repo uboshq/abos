@@ -60,6 +60,7 @@
             <tr><td class="k">{{ __('service::field.problem') }}</td><td>{{ $job->problem }}</td></tr>
             <tr><td class="k">{{ __('service::field.accessories') }}</td><td>{{ collect($job->accessories ?? [])->map(fn ($a) => __('service::field.accessory_is.'.$a))->implode(', ') ?: '—' }}</td></tr>
             <tr><td class="k">{{ __('service::field.conditions') }}</td><td>{{ collect($job->conditions ?? [])->map(fn ($c) => __('service::field.condition_is.'.$c))->implode(', ') ?: '—' }}@if ($job->condition_note) — {{ $job->condition_note }}@endif</td></tr>
+            @if ($job->activation_lock)<tr><td class="k">{{ __('service::field.activation_lock') }}</td><td>{{ __('service::field.activation_lock_is.'.$job->activation_lock) }}</td></tr>@endif
             @if ($job->data_backup)<tr><td class="k">{{ __('service::field.data_backup') }}</td><td>{{ __('service::field.data_backup_is.'.$job->data_backup) }}</td></tr>@endif
             <tr><td class="k">{{ __('service::field.passcode') }}</td><td>{{ $job->hasPasscode() ? __('service::field.passcode_set') : __('service::field.passcode_none') }}</td></tr>
             @if ($job->estimate_amount !== null)
