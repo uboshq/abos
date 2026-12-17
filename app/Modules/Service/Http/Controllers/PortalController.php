@@ -60,22 +60,27 @@ final class PortalController extends Controller
         $phone = PartyMessages::phone($data['phone']);
         // ⛔ রিভিউ (abos-64): চেষ্টা গোনা ফোনের সাথে, তুলনার আগেই পরমাণু increment — একসাথে পাঠানো অনুরোধ বা নতুন কোড গোনা শূন্য করে না;
         //   ঘণ্টায় ৫ চেষ্টা, তারপর কোডও বাতিল; মেয়াদ প্রথম বসানোর সময় থেকেই ধরা ('expires'), ভুল চেষ্টায় বাড়ে না
-        $tries = 0;
-        if ($phone !== null) {
-            Cache::add($this->failKey($phone), 0, 3600);
-            $tries = (int) Cache::increment($this->failKey($phone));
-        }
-        $held = $phone === null ? null : Cache::get($this->key($phone));
-        if ($tries > 5 || ! is_array($held) || (int) ($held['expires'] ?? 0) < now()->timestamp
-            || ! hash_equals((string) ($held['hash'] ?? ''), hash('sha256', (string) $data['code']))) {
-            if ($phone !== null && $tries >= 5) {
-                Cache::forget($this->key($phone));
-            }
+        // ⛔ রিভিউ ২ (abos-64): ফাইল-ক্যাশে add/increment পরমাণু নয় — গোনা আর মেলানো ফোনের তালার ভেতরে (FileStore-ও তালা দেয়)
+        $ok = $phone !== null && (bool) Cache::lock('svc-portal-lock:'.CompanyContext::id().':'.hash('sha256', $phone), 10)->block(5, function () use ($phone, $data): bool {
+            $tries = (int) Cache::get($this->failKey($phone), 0) + 1;
+            Cache::put($this->failKey($phone), $tries, 3600);
+            $held = Cache::get($this->key($phone));
+            if ($tries > 5 || ! is_array($held) || (int) ($held['expires'] ?? 0) < now()->timestamp
+                || ! hash_equals((string) ($held['hash'] ?? ''), hash('sha256', (string) $data['code']))) {
+                if ($tries >= 5) {
+                    Cache::forget($this->key($phone));
+                }
 
+                return false;
+            }
+            Cache::forget($this->key($phone));
+
+            return true;
+        });
+        if (! $ok) {
             return redirect()->route('service.portal.form', ['company' => $company])->withErrors(['code' => __('service::validation.portal_code_wrong')]);
         }
-        Cache::forget($this->key($phone));
-        Cache::forget($this->failKey($phone));
+        Cache::forget($this->failKey((string) $phone));
         $request->session()->regenerate();
         $request->session()->put($this->sessionKey(), ['phone' => $phone, 'until' => now()->addSeconds(self::SESSION_TTL)->timestamp]);
 
