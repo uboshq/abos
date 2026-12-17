@@ -21,6 +21,7 @@ use App\Modules\Commerce\Http\Controllers\ReferralController;
 use App\Modules\Commerce\Http\Controllers\ReportController;
 use App\Modules\Commerce\Http\Controllers\ReturnController;
 use App\Modules\Commerce\Http\Controllers\ReviewController;
+use App\Modules\Commerce\Http\Controllers\SavedCartController;
 use App\Modules\Commerce\Http\Controllers\ShipmentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
 use App\Modules\Commerce\Http\Controllers\StorefrontController;
@@ -190,6 +191,17 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
     // ⭐ D5ঝ — পছন্দের তালিকায় রাখা/সরানো
     Route::post('/store/{shop}/account/wishlist/{product}', [BuyerAccountController::class, 'wish'])->whereNumber('product')
         ->middleware('throttle:30,1')->name('account.wish');
+    // ⭐ E5 — সংরক্ষিত কার্ট (নিজের; রাখা, খোলা, নাম বদল, মোছা) আর পছন্দের তালিকার শেয়ার-লিংক ([[SavedCartController]])
+    Route::post('/store/{shop}/account/carts', [SavedCartController::class, 'store'])->middleware('throttle:20,1')->name('saved.store');
+    Route::get('/store/{shop}/account/carts/{cart}/open', [SavedCartController::class, 'open'])->whereNumber('cart')->name('saved.open');
+    Route::post('/store/{shop}/account/carts/{cart}/rename', [SavedCartController::class, 'rename'])->whereNumber('cart')
+        ->middleware('throttle:20,1')->name('saved.rename');
+    Route::delete('/store/{shop}/account/carts/{cart}', [SavedCartController::class, 'destroy'])->whereNumber('cart')
+        ->middleware('throttle:20,1')->name('saved.destroy');
+    Route::post('/store/{shop}/account/wishlist-share', [SavedCartController::class, 'share'])->middleware('throttle:10,1')->name('wishlist.share');
+    Route::post('/store/{shop}/account/wishlist-share/stop', [SavedCartController::class, 'stopShare'])->middleware('throttle:10,1')->name('wishlist.unshare');
+    Route::get('/store/{shop}/wishlist/{token}', [SavedCartController::class, 'shared'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware('throttle:60,1')->name('wishlist.shared');
     // ⭐ D5জ — ফেলে যাওয়া কার্টের মনে করানো থামানো (লিংকের টোকেনে)
     Route::post('/store/{shop}/cart/{token}/stop', [StorefrontController::class, 'stopCart'])->where('token', '[A-Za-z0-9]{40}')
         ->middleware('throttle:10,1')->name('cart.stop');

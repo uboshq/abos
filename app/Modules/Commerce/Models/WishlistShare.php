@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Commerce\Models;
+
+use App\Core\Concerns\BelongsToCompany;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * ⭐ E5 — পছন্দের তালিকার পড়ার-লিংক ([[WishlistShares]])। ⓘ টোকেনই চাবি; বন্ধ করলে সারি মোছে, নতুন করলে টোকেন বদলায়।
+ *
+ * @property int $id
+ * @property int $storefront_id
+ * @property int $customer_id
+ * @property string $token
+ */
+class WishlistShare extends Model
+{
+    use BelongsToCompany;
+
+    protected $table = 'commerce_wishlist_shares';
+
+    protected $fillable = ['company_id', 'storefront_id', 'customer_id', 'token'];
+}
