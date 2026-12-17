@@ -222,6 +222,15 @@ Route::group(['prefix' => 'repair/prices', 'as' => 'prices.', RefuseSwitchedOffS
     Route::get('/{company}', \App\Modules\Service\Http\Controllers\PublicPriceController::class)->middleware('throttle:30,1,service-prices')->name('public');
 });
 
+// ⭐ ফাঁক ৯৩ — গ্রাহকের নিজের পাতা (ফোনে এককালীন কোড); সেটিং বন্ধে ৪০৪
+Route::group(['prefix' => 'repair/my', 'as' => 'portal.', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
+    $p = \App\Modules\Service\Http\Controllers\PortalController::class;
+    Route::get('/{company}', [$p, 'form'])->middleware('throttle:30,1,service-portal-view')->name('form');
+    Route::post('/{company}', [$p, 'send'])->middleware('throttle:5,1,service-portal-send')->name('send');
+    Route::post('/{company}/verify', [$p, 'verify'])->middleware('throttle:10,1,service-portal-verify')->name('verify');
+    Route::get('/{company}/jobs', [$p, 'jobs'])->middleware('throttle:30,1,service-portal-view')->name('jobs');
+});
+
 Route::group(['prefix' => 'repair', 'as' => 'track.', 'middleware' => 'throttle:20,1,service-track', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function () {
     Route::get('/', [TrackController::class, 'form'])->name('form');
     Route::post('/', [TrackController::class, 'find'])->name('find');

@@ -1,0 +1,19 @@
+{{-- ⭐ ফাঁক ৯৩ — গ্রাহকের সব কাজ; প্রতিটা থেকে অবস্থার পাতা ([[PortalController]]) --}}
+<x-auth.plain :title="__('service::field.portal_jobs')" :lead="$company?->name() ?? ''">
+    @if ($jobs->isEmpty())
+        <p class="text-sm text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</p>
+    @else
+        <ul class="divide-y divide-(--color-border) text-sm" data-portal-jobs>
+            @foreach ($jobs as $j)
+                <li class="flex items-center justify-between gap-2 py-2">
+                    <span>
+                        <a class="font-medium text-(--color-link) hover:underline" href="{{ route('service.track.show', ['code' => $j->public_id]) }}">{{ $j->document_no }}</a>
+                        · {{ $j->deviceName() }}
+                        <span class="block text-xs text-(--color-ink-muted)">{{ $j->received_at?->format('d/m/Y') }}</span>
+                    </span>
+                    <x-ui.badge :tone="$j->isOpen() ? 'info' : 'success'">{{ __('service::field.state_is.'.$j->status) }}</x-ui.badge>
+                </li>
+            @endforeach
+        </ul>
+    @endif
+</x-auth.plain>

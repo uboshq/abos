@@ -654,4 +654,11 @@ return [
     'csat_followed' => 'Called back',
     'csat_follow_note' => 'What was said',
     'csat_follow_save' => 'Save',
+    'portal_title' => 'My repairs',
+    'portal_lead' => 'Enter your phone number; a code comes by SMS',
+    'portal_send' => 'Send code',
+    'portal_sent' => 'If we have a job on this number, a 6-digit code was sent by SMS (valid 10 minutes).',
+    'portal_code' => 'Code',
+    'portal_enter' => 'Enter',
+    'portal_jobs' => 'All my jobs',
 ];

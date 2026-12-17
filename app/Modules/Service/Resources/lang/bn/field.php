@@ -654,4 +654,11 @@ return [
     'csat_followed' => 'ফোন করা হয়েছে',
     'csat_follow_note' => 'কী কথা হলো',
     'csat_follow_save' => 'লিখে রাখুন',
+    'portal_title' => 'আমার মেরামত',
+    'portal_lead' => 'ফোন নম্বর দিন, একটা কোড SMS-এ যাবে',
+    'portal_send' => 'কোড পাঠান',
+    'portal_sent' => 'এই নম্বরে আমাদের কাছে কাজ থাকলে ৬ অঙ্কের কোড SMS-এ গেছে (১০ মিনিট চলবে)।',
+    'portal_code' => 'কোড',
+    'portal_enter' => 'ঢুকুন',
+    'portal_jobs' => 'আমার সব কাজ',
 ];
