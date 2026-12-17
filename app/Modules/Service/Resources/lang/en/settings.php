@@ -99,4 +99,5 @@ return [
     'maintenance_months_other' => 'Checkup SMS — months after delivery, other device (0 = off)',
     'labour_rate_senior' => 'Senior technician labour rate, % of price list (100 or more)',
     'labour_rate_expert' => 'Expert technician labour rate, % of price list (100 or more)',
+    'warranty_terms' => 'Warranty card terms (one per line; empty = standard terms)',
 ];

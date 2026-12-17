@@ -285,6 +285,8 @@ return [
         ['key' => 'service.remind_days', 'label' => 'service::settings.remind_days', 'type' => 'string', 'default' => '30,60,90', 'group' => 'service'],
         ['key' => 'service.abandon_days', 'label' => 'service::settings.abandon_days', 'type' => 'integer', 'default' => 90, 'group' => 'service'],
         // ⭐ S5 — মেরামতের ওয়ারেন্টি, দিনে (দামের তালিকার কাজে নিজের দিন থাকলে সেটাই)
+        // ⭐ ফাঁক ১২৬ — ওয়ারেন্টি কার্ডের শর্ত (প্রতি লাইনে একটা; খালি = ঠিক-করা শর্ত)
+        ['key' => 'service.warranty_terms', 'label' => 'service::settings.warranty_terms', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.repair_warranty_days', 'label' => 'service::settings.repair_warranty_days', 'type' => 'integer', 'default' => 30, 'group' => 'service'],
         // ⭐ S5 — ওয়ারেন্টির কাজের যন্ত্রাংশ কোন কারণ-কোডে বেরোবে (মজুদ বের করার কারণ, যার হিসাব = ওয়ারেন্টি খরচ)
         ['key' => 'service.warranty_reason', 'label' => 'service::settings.warranty_reason', 'type' => 'string', 'default' => '', 'group' => 'service'],

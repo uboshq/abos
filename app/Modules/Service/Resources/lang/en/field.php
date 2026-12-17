@@ -831,4 +831,10 @@ return [
     'flag_add' => 'Add a customer alert',
     'flag_kind' => 'Alert',
     'flag_is' => ['vip' => 'VIP', 'bad_payer' => 'Slow payer', 'difficult' => 'Handle with care', 'callback' => 'Call before work'],
+    'warranty_card' => 'Warranty card',
+    'warranty_covers' => 'Work covered',
+    'warranty_terms' => 'Terms',
+    'warranty_scan' => 'Scan to check the warranty',
+    'warranty_over_on' => 'Warranty ended on :date',
+    'warranty_terms_default' => ['0' => 'Covers only the work and parts listed above.', '1' => 'Not covered: physical or liquid damage, or the device opened elsewhere after this repair.', '2' => 'Bring this card or the job number.'],
 ];

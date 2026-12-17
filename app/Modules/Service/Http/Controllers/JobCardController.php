@@ -40,7 +40,7 @@ class JobCardController extends Controller implements HasMiddleware
     {
         return [
             ...static::resourcePermissions(JobCard::class, 'job'),
-            new Middleware('can:view,job', only: ['slip', 'tag', 'report', 'history']),
+            new Middleware('can:view,job', only: ['slip', 'tag', 'report', 'history', 'wipeCertificate', 'warrantyCard']), // ⭐ ফাঁক ১১৬, ১২৬
             new Middleware('can:passcode,job', only: ['passcode']),
             new Middleware('can:viewAny,'.JobCard::class, only: ['export']), // ⭐ ফাঁক ৯৭
         ];
@@ -299,6 +299,30 @@ class JobCardController extends Controller implements HasMiddleware
         );
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$job->document_no.'-wipe.pdf"']);
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ১২৬ — মেরামতের ওয়ারেন্টি কার্ড (RepairShopr / Zoho FSM-এর "warranty certificate"): ফেরত দেওয়া কাজেই,
+     *   যার ওয়ারেন্টির শেষ দিন আছে। কী কী সারানো হলো, শেষ দিন, শর্ত, আর QR — ট্র্যাক পাতায় ওয়ারেন্টি এখনো আছে কিনা।
+     */
+    public function warrantyCard(Request $request, JobCard $job, PrintEngine $print, SettingsService $settings): Response
+    {
+        abort_if($job->status !== JobCard::DELIVERED || $job->repair_warranty_to === null, 404);
+        $terms = trim((string) $settings->get('service.warranty_terms', ''));
+        $pdf = $print->render(
+            template: 'service::print.warranty',
+            data: [
+                'title' => __('service::field.warranty_card').' '.$job->document_no,
+                'job' => $job->load(['branch']),
+                'covered' => $job->lines()->whereIn('kind', [\App\Modules\Service\Models\QuoteLine::LABOUR, \App\Modules\Service\Models\QuoteLine::PART])
+                    ->where(fn ($q) => $q->whereNull('customer_supplied')->orWhere('customer_supplied', false))
+                    ->orderBy('line_no')->get(),
+                'terms' => $terms !== '' ? array_values(array_filter(array_map('trim', preg_split('/\R/', $terms) ?: []))) : (array) __('service::field.warranty_terms_default'),
+            ],
+            paper: PaperSize::chosen(PaperSize::fromQuery($request), (string) $settings->get('service.slip.paper', PaperSize::THERMAL_80)),
+        );
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$job->document_no.'-warranty.pdf"']);
     }
 
     /**
