@@ -15,6 +15,26 @@
             </form>
         </div>
 
+        {{-- ⭐ D6 কনসেন্ট — অফারের খবরে নিজের হ্যাঁ/না (খাতা CRM-এর; থাকলে কেবল) --}}
+        @if ($offers !== null)
+            <section data-boxed aria-labelledby="offers-h" class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 id="offers-h" class="font-semibold">{{ __('commerce::account.offers') }}</h2>
+                @foreach (['sms', 'email'] as $channel)
+                    <form method="POST" action="{{ route('commerce.account.offers', $shop->public_id) }}" class="flex flex-wrap items-center gap-3">
+                        @csrf
+                        <input type="hidden" name="channel" value="{{ $channel }}">
+                        <span class="flex-1">{{ __('commerce::account.offers_'.$channel) }} — {{ __('commerce::account.offers_now.'.($offers[$channel] === true ? 'yes' : ($offers[$channel] === false ? 'no' : 'unknown'))) }}</span>
+                        @if ($offers[$channel] !== true)
+                            <x-ui.button type="submit" name="yes" value="1" tone="secondary">{{ __('commerce::account.offers_yes') }}</x-ui.button>
+                        @endif
+                        @if ($offers[$channel] !== false)
+                            <x-ui.button type="submit" name="yes" value="0" tone="secondary">{{ __('commerce::account.offers_no') }}</x-ui.button>
+                        @endif
+                    </form>
+                @endforeach
+            </section>
+        @endif
+
         <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
             <h2 class="font-semibold">{{ __('commerce::account.orders') }}</h2>
             @if ($orders->isEmpty())

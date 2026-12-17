@@ -29,4 +29,12 @@ return [
         'code_wrong' => 'The code is wrong, used or expired. Ask for a new code.',
         'too_many_addresses' => 'At most :max addresses can be saved.',
     ],
+    // ⭐ D6 কনসেন্ট
+    'offers' => 'Offers',
+    'offers_sms' => 'By SMS',
+    'offers_email' => 'By email',
+    'offers_yes' => 'Yes please',
+    'offers_no' => 'No thanks',
+    'offers_saved' => 'Your choice is saved.',
+    'offers_now' => ['yes' => 'now: yes', 'no' => 'now: no', 'unknown' => 'not said yet'],
 ];

@@ -61,4 +61,10 @@ return [
     // ⭐ D6 মাল্টি-কারেন্সি
     'currency_label' => 'Show prices in',
     'currency_note' => 'Prices in :cur are approximate; you order and pay in :base.',
+    // ⭐ D6 কনসেন্ট
+    'ads_question' => 'We measure how well our Facebook/TikTok ads work. Your phone goes only as a scrambled code, never your name or address. Allow it?',
+    'ads_yes' => 'Yes, allow',
+    'ads_no' => 'No',
+    'offers_sms' => 'Send me offers by SMS',
+    'offers_email' => 'Send me offers by email',
 ];

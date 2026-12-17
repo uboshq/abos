@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\Contracts\ConsentRecorder;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\BuyerAddress;
 use App\Modules\Commerce\Models\Cart;
@@ -16,6 +17,7 @@ use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Models\Subscription;
 use App\Modules\Commerce\Services\BuyerLogins;
 use App\Modules\Commerce\Services\CartReminders;
+use App\Modules\Commerce\Services\Experiments;
 use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Services\OnlineReturns;
@@ -23,10 +25,9 @@ use App\Modules\Commerce\Services\OrderGiftCards;
 use App\Modules\Commerce\Services\Recommendations;
 use App\Modules\Commerce\Services\Referrals;
 use App\Modules\Commerce\Services\Reviews;
-use App\Modules\Commerce\Services\ShopShelf;
-use App\Modules\Commerce\Services\Experiments;
 use App\Modules\Commerce\Services\ShopCurrencies;
 use App\Modules\Commerce\Services\ShopReports;
+use App\Modules\Commerce\Services\ShopShelf;
 use App\Modules\Commerce\Services\SocialEvents;
 use App\Modules\Commerce\Services\Subscriptions;
 use App\Modules\Commerce\Services\TradeBuyers;
@@ -86,6 +87,9 @@ final class StorefrontController extends Controller
             'abSort' => $ab['value']['sort'] ?? 'picks',
             'curOptions' => $currencies->options($shop),
             'cur' => $currencies->chosen($request, $shop),
+            // ⭐ D6 কনসেন্ট — বিজ্ঞাপনের মাপের প্রশ্ন (দোকান চাইলে, এখনো উত্তর না দিলে) আর অফারের টিক (খাতা থাকলে)
+            'adsAsk' => (bool) $shop->ads_consent && ! $request->session()->has(SocialEvents::ADS_SESSION.$shop->id),
+            'offersAsk' => app(ConsentRecorder::class)->canRecord(),
             'lines' => $lines = $this->onSale($shop, $trade),
             // ⭐ D5ঝ — সুপারিশ (নিজের অর্ডার থেকে) আর ক্রেতার পছন্দের তালিকা
             'picks' => app(Recommendations::class)->pick($shop, $buyer, array_values(array_map(fn (array $l) => (int) $l['product']->id,
@@ -180,6 +184,21 @@ final class StorefrontController extends Controller
     }
 
     /** ⭐ D5জ — "আর মনে করাবেন না": লিংকের টোকেনেই, লগইন লাগে না; ⓘ GET-এ নয় (লিংক-আগাম-দেখা যন্ত্র থামিয়ে দিত) */
+    /** ⭐ D6 কনসেন্ট — বিজ্ঞাপনের মাপে হ্যাঁ/না (এই সেশনে) */
+    public function adsConsent(Request $request): RedirectResponse
+    {
+        $shop = $this->shop($request);
+        $data = $request->validate(['answer' => ['required', Rule::in(['yes', 'no'])]]);
+        $request->session()->put(SocialEvents::ADS_SESSION.$shop->id, $data['answer']);
+
+        if ($data['answer'] === 'no') {
+            // ⓘ আগে রাখা ক্লিকের চিহ্নও মুছে
+            $request->session()->forget(SocialEvents::SESSION.$shop->id);
+        }
+
+        return redirect()->route('commerce.storefront.show', $shop->public_id);
+    }
+
     public function stopCart(Request $request, string $token): RedirectResponse
     {
         $shop = $this->shop($request);
@@ -220,6 +239,8 @@ final class StorefrontController extends Controller
             'repeat_every' => ['nullable', 'integer', Rule::in(Subscription::EVERY)],
             // ⭐ D5জ — ক্রেতার নিজের টিক: অর্ডার না হলে মনে করানো (শুরুতে খালি)
             'remind' => ['nullable', 'boolean'],
+            'offers_sms' => ['nullable', 'boolean'],
+            'offers_email' => ['nullable', 'boolean'],
         ]);
 
         if (filled($data['repeat_every'] ?? null) && $buyer === null) {
@@ -261,13 +282,33 @@ final class StorefrontController extends Controller
 
         $carts->converted($shop, (string) $data['phone']);
         // ⭐ D6গ — অর্ডারের খবর Meta/TikTok-কে (সারির কাজে, চালু সংযোগ থাকলে)
-        app(SocialEvents::class)->purchase($order);
+        if (app(SocialEvents::class)->adsAllowed($request, $shop)) {
+            app(SocialEvents::class)->purchase($order);
+        }
+        // ⭐ D6 কনসেন্ট — ক্রেতার নিজের টিক (খালি থাকলে আগের কথাই থাকে; লেখা CRM-এর খাতায়)
+        $this->recordOffers($shop, $order, $data);
         // ⭐ D6 A/B — এই ক্রেতার রূপে অর্ডার গোনা
         app(Experiments::class)->converted($request, $shop, $order);
         // ⭐ D6 মাল্টি-কারেন্সি — ক্রেতা কোন মুদ্রায় দেখেছিলেন (বিল টাকাতেই)
         app(ShopCurrencies::class)->stamp($request, $shop, $order);
 
         return redirect()->route('commerce.pay.show', $order->pay_token)->with('placed', true);
+    }
+
+    /** @param array<string, mixed> $data */
+    private function recordOffers(Storefront $shop, OnlineOrder $order, array $data): void
+    {
+        $recorder = app(ConsentRecorder::class);
+
+        if (! $recorder->canRecord() || $order->customer_id === null) {
+            return;
+        }
+
+        foreach (['sms' => 'offers_sms', 'email' => 'offers_email'] as $channel => $field) {
+            if (! empty($data[$field])) {
+                $recorder->record((int) $order->customer_id, $channel, true, 'web checkout '.$shop->code);
+            }
+        }
     }
 
     /**

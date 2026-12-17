@@ -36,8 +36,20 @@ final class SocialEvents
 
     public function __construct(private readonly CustomerConsent $consent) {}
 
+    /** ⭐ D6 কনসেন্ট — দোকান জিজ্ঞেস করতে বললে কেবল "হ্যাঁ"-র পরে */
+    public const ADS_SESSION = 'commerce.ads.';
+
+    public function adsAllowed(Request $request, Storefront $shop): bool
+    {
+        return ! $shop->ads_consent || $request->session()->get(self::ADS_SESSION.$shop->id) === 'yes';
+    }
+
     public function remember(Request $request, Storefront $shop): void
     {
+        if (! $this->adsAllowed($request, $shop)) {
+            return;
+        }
+
         $utm = strtolower(trim((string) $request->query('utm_source', '')));
         $fbclid = (string) $request->query('fbclid', '');
         $ttclid = (string) $request->query('ttclid', '');

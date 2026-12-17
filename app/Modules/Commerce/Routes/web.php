@@ -4,24 +4,24 @@ declare(strict_types=1);
 
 use App\Modules\Commerce\Http\Controllers\BuyerAccountController;
 use App\Modules\Commerce\Http\Controllers\CourierController;
+use App\Modules\Commerce\Http\Controllers\ExperimentController;
+use App\Modules\Commerce\Http\Controllers\FlashSaleController;
+use App\Modules\Commerce\Http\Controllers\FlowController;
 use App\Modules\Commerce\Http\Controllers\GatewayController;
 use App\Modules\Commerce\Http\Controllers\ListingController;
 use App\Modules\Commerce\Http\Controllers\MarketplaceController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\ProductFeedController;
-use App\Modules\Commerce\Http\Controllers\FlashSaleController;
-use App\Modules\Commerce\Http\Controllers\ReferralController;
-use App\Modules\Commerce\Http\Controllers\ReturnController;
-use App\Modules\Commerce\Http\Controllers\ExperimentController;
-use App\Modules\Commerce\Http\Controllers\FlowController;
 use App\Modules\Commerce\Http\Controllers\QuickController;
+use App\Modules\Commerce\Http\Controllers\ReferralController;
 use App\Modules\Commerce\Http\Controllers\ReportController;
+use App\Modules\Commerce\Http\Controllers\ReturnController;
 use App\Modules\Commerce\Http\Controllers\ReviewController;
-use App\Modules\Commerce\Http\Controllers\SubscriptionController;
 use App\Modules\Commerce\Http\Controllers\ShipmentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
 use App\Modules\Commerce\Http\Controllers\StorefrontController;
+use App\Modules\Commerce\Http\Controllers\SubscriptionController;
 use App\Modules\Commerce\Http\Middleware\OpensTheShopDoor;
 use App\Modules\Commerce\Models\CourierAccount;
 use App\Modules\Commerce\Services\OnlinePayments;
@@ -176,6 +176,9 @@ Route::middleware([OpensTheShopDoor::class, 'throttle:120,1'])->group(function (
     // ⭐ D5জ — ফেলে যাওয়া কার্টের মনে করানো থামানো (লিংকের টোকেনে)
     Route::post('/store/{shop}/cart/{token}/stop', [StorefrontController::class, 'stopCart'])->where('token', '[A-Za-z0-9]{40}')
         ->middleware('throttle:10,1')->name('cart.stop');
+    // ⭐ D6 কনসেন্ট — বিজ্ঞাপনের মাপে হ্যাঁ/না (সেশনে), আর লগইন করা ক্রেতার অফারের হ্যাঁ/না (CRM-এর খাতায়)
+    Route::post('/store/{shop}/ads-consent', [StorefrontController::class, 'adsConsent'])->middleware('throttle:20,1')->name('storefront.ads_consent');
+    Route::post('/store/{shop}/account/offers', [BuyerAccountController::class, 'offers'])->middleware('throttle:10,1')->name('account.offers');
     // ⭐ D3 — গেটওয়েতে পাঠানো (SSLCommerz, bKash); ⓘ প্রতিটা ক্লিকে নতুন চেষ্টার সারি, তাই কড়া সীমা
     Route::post('/pay/{token}/{gateway}', [StorefrontController::class, 'payWith'])->whereIn('gateway', OnlinePayments::DRIVERS)
         ->middleware('throttle:10,1')->name('pay.start');

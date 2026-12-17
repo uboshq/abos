@@ -55,7 +55,7 @@ class Storefront extends Model
     protected $table = 'commerce_storefronts';
 
     protected $fillable = [
-        'company_id', 'branch_id', 'code', 'name_en', 'name_bn', 'price_list_id', 'status', 'default_locale', 'currency', 'show_currencies',
+        'company_id', 'branch_id', 'code', 'name_en', 'name_bn', 'price_list_id', 'status', 'default_locale', 'currency', 'show_currencies', 'ads_consent',
         'low_stock_below', 'preview_password_hash', 'noindex', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft',
         'show_sold_out', 'trade_open', 'trade_price_list_id', 'trade_min_order',
         'referral_on', 'referral_reward', 'referral_percent', 'referral_min_order', 'live_at', 'closed_at', 'created_by',
@@ -82,6 +82,8 @@ class Storefront extends Model
             'show_sold_out' => 'boolean',
             // ⭐ D6 — ক্রেতাকে আর কোন মুদ্রায় দাম দেখানো যায় (আন্দাজে)
             'show_currencies' => 'array',
+            // ⭐ D6 কনসেন্ট — বিজ্ঞাপনের মাপের আগে জিজ্ঞেস
+            'ads_consent' => 'boolean',
             'trade_open' => 'boolean',
             'trade_price_list_id' => 'integer',
             'trade_min_order' => 'decimal:4',

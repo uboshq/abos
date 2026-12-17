@@ -47,6 +47,7 @@ return [
         'warehouses' => 'Warehouses',
         'products' => 'Products',
         'status' => 'Status',
+        'ads_consent' => 'Ask buyers before measuring ads',
         'show_currencies' => 'Also show prices in',
         'show_sold_out' => 'Show sold-out products too',
         'phone_code_required' => 'Orders need a phone code',

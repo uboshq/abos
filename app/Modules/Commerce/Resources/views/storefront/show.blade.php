@@ -2,6 +2,16 @@
 @extends('commerce::storefront.layout')
 
 @section('page')
+    {{-- ⭐ D6 কনসেন্ট — দোকান চাইলে: বিজ্ঞাপনের মাপে আগে জিজ্ঞেস (দুটো সমান বোতাম, "না"-ও সমান সহজ) --}}
+    @if ($adsAsk ?? false)
+        <form method="POST" action="{{ route('commerce.storefront.ads_consent', $shop->public_id) }}" aria-labelledby="ads-q"
+              class="mb-4 flex flex-wrap items-center gap-3 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-3 py-2 text-sm">
+            @csrf
+            <p id="ads-q" class="flex-1">{{ __('commerce::checkout.ads_question') }}</p>
+            <x-ui.button type="submit" name="answer" value="yes" tone="secondary">{{ __('commerce::checkout.ads_yes') }}</x-ui.button>
+            <x-ui.button type="submit" name="answer" value="no" tone="secondary">{{ __('commerce::checkout.ads_no') }}</x-ui.button>
+        </form>
+    @endif
     {{-- ⭐ D6 মাল্টি-কারেন্সি — মুদ্রা বাছা (লিংক, JS নয়); বিল টাকায় --}}
     @if (($curOptions ?? collect())->isNotEmpty())
         <nav aria-label="{{ __('commerce::checkout.currency_label') }}" class="mb-4 flex flex-wrap items-center gap-3 text-sm">
@@ -164,6 +174,17 @@
                     <input type="checkbox" name="remind" value="1" @checked(old('remind')) class="mt-1">
                     <span>{{ __('commerce::cart.remind') }}</span>
                 </label>
+                {{-- ⭐ D6 কনসেন্ট — অফারের খবর: শুরুতে খালি, টিক দিলে তবেই "হ্যাঁ" (খাতা থাকলে কেবল) --}}
+                @if ($offersAsk ?? false)
+                    <label class="flex items-start gap-2 text-sm">
+                        <input type="checkbox" name="offers_sms" value="1" @checked(old('offers_sms')) class="mt-1">
+                        <span>{{ __('commerce::checkout.offers_sms') }}</span>
+                    </label>
+                    <label class="flex items-start gap-2 text-sm">
+                        <input type="checkbox" name="offers_email" value="1" @checked(old('offers_email')) class="mt-1">
+                        <span>{{ __('commerce::checkout.offers_email') }}</span>
+                    </label>
+                @endif
                 <x-ui.button type="submit" tone="primary">{{ __('commerce::checkout.place') }}</x-ui.button>
             </section>
         @endif

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Controllers;
 
+use App\Core\Contracts\ConsentRecorder;
+use App\Core\Contracts\CustomerConsent;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\BuyerAddress;
@@ -14,6 +16,7 @@ use App\Modules\Customer\Models\Customer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -92,6 +95,10 @@ final class BuyerAccountController extends Controller
             // ⭐ D5ঝ — পছন্দের তালিকা
             'wishes' => \App\Modules\Commerce\Models\WishlistItem::query()->with('product')->where('storefront_id', $shop->id)
                 ->where('customer_id', $customer->id)->latest('id')->get(),
+            // ⭐ D6 কনসেন্ট — অফারের হ্যাঁ/না (খাতা থাকলে); true/false/null
+            'offers' => app(ConsentRecorder::class)->canRecord()
+                ? ['sms' => app(CustomerConsent::class)->allows((int) $customer->id, 'sms'), 'email' => app(CustomerConsent::class)->allows((int) $customer->id, 'email')]
+                : null,
             'subscriptions' => \App\Modules\Commerce\Models\Subscription::query()->with('lines.product')->where('storefront_id', $shop->id)
                 ->where('customer_id', $customer->id)->where('status', '!=', \App\Modules\Commerce\Models\Subscription::CANCELLED)->orderBy('id')->get(),
         ]);
@@ -209,6 +216,19 @@ final class BuyerAccountController extends Controller
         abort_if($row === null, 404);
 
         return $row;
+    }
+
+    /** ⭐ D6 কনসেন্ট — অফারের SMS/মেইলে হ্যাঁ বা না; লেখা CRM-এর খাতায় ([[ConsentRecorder]]) */
+    public function offers(Request $request): RedirectResponse
+    {
+        $shop = $this->shop($request);
+        $customer = $this->mustBeIn($request, $shop);
+        $data = $request->validate(['channel' => ['required', Rule::in(['sms', 'email'])], 'yes' => ['required', 'boolean']]);
+        $recorder = app(ConsentRecorder::class);
+        abort_unless($recorder->canRecord(), 404);
+        $recorder->record((int) $customer->id, $data['channel'], (bool) $data['yes'], 'web account '.$shop->code);
+
+        return back()->with('saved', __('commerce::account.offers_saved'));
     }
 
     private function mustBeIn(Request $request, Storefront $shop): Customer

@@ -199,6 +199,8 @@ final class ShopController implements HasMiddleware
             'currency' => ['required', Rule::in(['BDT'])],
             'low_stock_below' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'show_sold_out' => ['sometimes', 'boolean'],
+            // ⭐ D6 কনসেন্ট
+            'ads_consent' => ['sometimes', 'boolean'],
             'phone_code_required' => ['sometimes', 'boolean'],
             'sign_in_google' => ['sometimes', 'boolean'],
             'sign_in_microsoft' => ['sometimes', 'boolean'],
@@ -224,7 +226,7 @@ final class ShopController implements HasMiddleware
             $data[$num] = (string) ($data[$num] ?? '0');
         }
 
-        foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'referral_on'] as $flag) {
+        foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'referral_on', 'ads_consent'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
 

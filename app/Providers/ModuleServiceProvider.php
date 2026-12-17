@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Core\Contracts\CapitalisesABillLine;
+use App\Core\Contracts\ConsentRecorder;
 use App\Core\Contracts\CreditHolds;
 use App\Core\Contracts\CustomerConsent;
 use App\Core\Contracts\CustomerSalesFilters;
@@ -22,6 +23,7 @@ use App\Core\Engines\Report\ReportEngine;
 use App\Core\Events\EventRegistry;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\NoCapitalisesABillLine;
+use App\Core\Services\NoConsentRecorder;
 use App\Core\Services\NoCreditHolds;
 use App\Core\Services\NoCustomerConsent;
 use App\Core\Services\NoCustomerSalesFilters;
@@ -105,6 +107,8 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(SalesOrderFreight::class, NoSalesOrderFreight::class);
         // ⓘ সম্মতির খাতা (CRM) না থাকলে "জানা নেই" ([[CustomerConsent]], কমার্স D5জ)
         $this->app->bind(CustomerConsent::class, NoCustomerConsent::class);
+        // ⓘ ক্রেতার হ্যাঁ/না লেখা — CRM না থাকলে লেখা যায় না ([[ConsentRecorder]], কমার্স D6)
+        $this->app->bind(ConsentRecorder::class, NoConsentRecorder::class);
 
         // ⓘ বিক্রয় বন্ধ থাকলে রসিদে বাছার মতো খোলা বিল নেই ([[PartyOpenBills]], অডিট ম১)
         $this->app->bind(PartyOpenBills::class, NoPartyOpenBills::class);
