@@ -627,4 +627,9 @@ return [
     'eod_none' => 'No money taken on job bills this day.',
     'eod_note' => 'Only that day\'s confirmed receipts against job bills. Dues paid later on a separate voucher are in the ledger reports.',
     'bulk_note' => 'Note (needed to cancel)',
+    'rep_flat_rate' => 'Flat-rate time against the clock (delivered)',
+    'flat_std_hours' => 'Flat-rate hours',
+    'flat_actual_hours' => 'Clock hours',
+    'flat_efficiency' => 'Efficiency',
+    'flat_note' => 'Only jobs whose every labour line has a price-list time and whose clock ran. Over 100% = faster than the list.',
 ];

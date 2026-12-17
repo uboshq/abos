@@ -46,6 +46,7 @@ class ReportController extends Controller implements HasMiddleware
             'variance' => $reports->partsVariance($from, $to), // ⭐ ফাঁক ৫০
             'comebacks' => $reports->comebackReasons($from, $to), // ⭐ ফাঁক ৭৪
             'faults' => $reports->faultCodes($from, $to), // ⭐ ফাঁক ৮০
+            'flat' => $reports->flatRate($from, $to), // ⭐ ফাঁক ৯০
             'kpis' => $reports->benchKpis($from, $to), // ⭐ ফাঁক ৭৬
             'held' => $reports->held(), // ⭐ ফাঁক ৫২
             'demand' => $reports->partsDemand(), // ⭐ ফাঁক ৫৮

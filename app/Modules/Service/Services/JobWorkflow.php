@@ -213,6 +213,9 @@ final class JobWorkflow
                     // ⭐ ফাঁক ৮৪ (abos-64) — নির্দিষ্ট প্রণোদনা বসার দিনের দামে ধরা; কেবল মজুরির সারিতে
                     'commission' => $line['kind'] === QuoteLine::LABOUR && isset($line['price_item_id'])
                         ? \App\Modules\Service\Models\PriceItem::query()->whereKey((int) $line['price_item_id'])->value('commission') : null,
+                    // ⭐ ফাঁক ৯০ — নির্দিষ্ট সময়ও বসার দিনের
+                    'std_minutes' => $line['kind'] === QuoteLine::LABOUR && isset($line['price_item_id'])
+                        ? \App\Modules\Service\Models\PriceItem::query()->whereKey((int) $line['price_item_id'])->value('minutes') : null,
                     'description' => $line['description'], 'qty' => $line['qty'], 'unit_price' => $line['unit_price'],
                     'amount' => $amount, 'line_no' => $i + 1, 'customer_supplied' => $own,
                     'option_no' => in_array((int) ($line['option_no'] ?? 0), QuoteLine::OPTIONS, true) ? (int) $line['option_no'] : null,

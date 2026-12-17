@@ -316,6 +316,37 @@ final class ServiceReports
         })->sortByDesc('jobs')->values();
     }
 
+    /**
+     * ⭐ ফাঁক ৯০ — দামের তালিকার নির্দিষ্ট সময় (flat-rate) বনাম আসল ঘড়ির সময়, কাজ আর টেকনিশিয়ান ধরে (ServiceTitan)।
+     *   ⓘ সময়কালে হাতে দেওয়া কাজ, যার প্রতিটা মজুরির সারিতে নির্দিষ্ট সময় ধরা আছে আর ঘড়ি চলেছে — নইলে তুলনা মিথ্যা হত।
+     *   ⓘ দক্ষতা % = নির্দিষ্ট ÷ আসল × ১০০ (১০০-র ওপরে = তালিকার চেয়ে তাড়াতাড়ি)।
+     *
+     * @return array{jobs: Collection<int, array{name: string, jobs: int, std_hours: float, actual_hours: float, efficiency: ?float}>, technicians: Collection<int, array{name: string, jobs: int, std_hours: float, actual_hours: float, efficiency: ?float}>}
+     */
+    public function flatRate(Carbon $from, Carbon $to): array
+    {
+        $jobs = $this->jobs()->with(['lines', 'technician.user'])->where('status', JobCard::DELIVERED)
+            ->whereBetween('delivered_at', [$from, $to])->where('work_minutes', '>', 0)->get()
+            ->filter(function (JobCard $j): bool {
+                $labour = $j->lines->where('kind', QuoteLine::LABOUR);
+
+                return $labour->isNotEmpty() && $labour->every(fn (QuoteLine $l) => (int) $l->std_minutes > 0);
+            });
+        $std = fn (JobCard $j): float => (float) $j->lines->where('kind', QuoteLine::LABOUR)->sum(fn (QuoteLine $l) => (int) $l->std_minutes * (float) $l->qty);
+        $row = fn (string $name, Collection $g): array => [
+            'name' => $name, 'jobs' => $g->count(),
+            'std_hours' => round($g->sum($std) / 60, 1), 'actual_hours' => round($g->sum('work_minutes') / 60, 1),
+            'efficiency' => (int) $g->sum('work_minutes') > 0 ? round($g->sum($std) * 100 / (int) $g->sum('work_minutes'), 1) : null,
+        ];
+
+        return [
+            'jobs' => $jobs->groupBy(fn (JobCard $j) => (string) $j->lines->where('kind', QuoteLine::LABOUR)->pluck('description')->sort()->implode(' + '))
+                ->map(fn (Collection $g, string $name) => $row($name, $g))->sortByDesc('jobs')->values()->take(30),
+            'technicians' => $jobs->filter(fn (JobCard $j) => $j->technician_id !== null)->groupBy('technician_id')
+                ->map(fn (Collection $g) => $row((string) ($g->first()->technician?->name() ?? '—'), $g))->sortByDesc('jobs')->values(),
+        ];
+    }
+
     public function comebackReasons(Carbon $from, Carbon $to): array
     {
         $jobs = $this->jobs()->whereNotNull('rework_of_id')->whereBetween('received_at', [$from, $to])->with('reworkOf.technician.user')->get();
