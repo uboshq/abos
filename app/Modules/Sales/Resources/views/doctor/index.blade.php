@@ -37,6 +37,7 @@
             </x-slot:actions>
         </x-ui.toolbar>
         <x-ui.table :empty="__('sales::doctor.empty')" :rows="$doctors" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.list-totals :rows="$doctors" />
         <x-ui.pager :rows="$doctors" />
     </div>
 </x-layouts.app>

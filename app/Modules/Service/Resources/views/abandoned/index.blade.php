@@ -31,6 +31,7 @@
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
         <x-ui.toolbar :title="__('service::menu.abandoned')" :count="(string) $jobs->total()" :columns="$columns" />
         <x-ui.table :empty="__('service::message.no_abandoned')" :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+        <x-ui.list-totals :rows="$jobs" />
         <x-ui.pager :rows="$jobs" />
     </div>
 </x-layouts.app>

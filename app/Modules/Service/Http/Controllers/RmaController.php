@@ -25,6 +25,8 @@ use Illuminate\View\View;
  */
 class RmaController extends Controller implements HasMiddleware
 {
+    use \App\Core\Concerns\GrandTotals;
+
     public function __construct(private readonly MenuBuilder $menu) {}
 
     public static function middleware(): array
@@ -50,9 +52,11 @@ class RmaController extends Controller implements HasMiddleware
         $state = (string) $request->query('state', 'open');
         $jobs = JobCard::query()->whereIn('intake_kind', [JobCard::OWN_REPAIR, JobCard::OWN_RMA])
             ->when(in_array($state, JobCard::CLAIM_STATES, true), fn ($q) => $q->where('claim_state', $state))
-            ->orderByDesc('id')->paginate(\App\Core\Support\PerPage::of())->withQueryString();
+            ->orderByDesc('id');
+        $grand = $this->grandTotals($jobs, ['claim_amount' => 't.claim_amount']);
+        $jobs = $jobs->paginate(\App\Core\Support\PerPage::of())->withQueryString();
 
-        return view('service::rma.claims', ['menu' => $this->menu->forUser($request->user()), 'jobs' => $jobs, 'state' => $state]);
+        return view('service::rma.claims', ['menu' => $this->menu->forUser($request->user()), 'jobs' => $jobs, 'state' => $state, 'grand' => $grand]);
     }
 
     /** ⓘ খোলা কাজে কোন যন্ত্রাংশ লাগবে, আর মজুদে কত আছে — না থাকলে ক্রয়ের চাহিদাপত্রে (ক্রয় মডিউল) */

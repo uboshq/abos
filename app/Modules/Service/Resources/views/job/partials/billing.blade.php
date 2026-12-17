@@ -15,7 +15,7 @@
 <section data-boxed class="{{ $box }} mt-4">
     <h2 class="mb-2 font-semibold">{{ __('service::field.advance') }}</h2>
     @if ($job->customer)
-        <p class="text-sm">{{ $job->customer->name() }} · {{ __('service::field.advance_held') }}: <b class="tabular-nums">৳{{ \App\Core\Support\Money::format((string) ($advance ?? '0')) }}</b></p>
+        <p class="text-sm">{{ $job->customer->nameWithPoint() }} · {{ __('service::field.advance_held') }}: <b class="tabular-nums">৳{{ \App\Core\Support\Money::format((string) ($advance ?? '0')) }}</b></p>
         @can('sales.collection.create')
             <x-ui.button class="mt-2" tone="secondary" :href="route('sales.collection.create', ['customer' => $job->customer_id])" target="_blank">{{ __('service::field.take_advance') }}</x-ui.button>
         @endcan

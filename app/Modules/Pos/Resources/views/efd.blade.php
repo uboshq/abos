@@ -153,6 +153,7 @@
                     </tbody>
                 </table>
             </div>
+            <x-ui.list-totals :rows="$sends" />
             <div class="mt-3">{{ $sends->links() }}</div>
         </section>
     </div>

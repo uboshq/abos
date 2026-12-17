@@ -28,20 +28,20 @@ final class MushakController
         $q = trim((string) $request->input('q', ''));
         $bills = SalesInvoice::query()->with('customer')->whereIn('status', DocumentStatus::POSTED)
             ->when($q !== '', fn ($w) => $w->where('document_no', 'like', '%'.$q.'%'))
-            ->latest('id')->limit(300)->get();
+            ->latest('id')->paginate(50)->withQueryString();
 
         return view('pos::book', [
             'menu' => $this->menu->forUser($request->user()),
             'page' => 'mushak_63',
             'columns' => ['no', 'date', 'customer', 'total', ''],
-            'rows' => $bills->map(fn (SalesInvoice $i) => [
+            'rows' => collect($bills->items())->map(fn (SalesInvoice $i) => [
                 $i->document_no,
                 $i->trx_date?->format('d-m-Y'),
                 $i->customer?->name(),
                 ['text' => \App\Core\Support\Money::format((string) $i->total), 'num' => true],
                 ['text' => __('pos::books.mushak_print'), 'href' => route('pos.mushak_63.show', $i), 'blank' => true],
             ]),
-            'from' => null, 'to' => null, 'action' => null, 'limit' => 300, 'search' => $q,
+            'from' => null, 'to' => null, 'action' => null, 'limit' => null, 'search' => $q, 'pager' => $bills,
         ]);
     }
 

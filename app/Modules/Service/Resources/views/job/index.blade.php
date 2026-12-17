@@ -57,6 +57,7 @@
         <x-ui.table :empty="$q ? __('core.empty.no_results') : __('service::message.no_jobs')"
                     :rows="$jobs" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
 
+        <x-ui.list-totals :rows="$jobs" />
         <x-ui.pager :rows="$jobs" />
     </div>
     </x-ui.filter-layout>

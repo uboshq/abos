@@ -689,7 +689,7 @@ class PosController extends Controller implements HasMiddleware
      */
     public function manualBills(Request $request): \Illuminate\Contracts\View\View
     {
-        $bills = SalesInvoice::query()->whereNotNull('manual_no')->with(['customer', 'creator'])
+        $bills = SalesInvoice::query()->whereNotNull('manual_no')->with(['customer', 'creator', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])
             ->latest('id')->limit(300)->get();
 
         return view('sales::pos.manual-bills', ['bills' => $bills, 'menu' => $this->menu->forUser($request->user())]);

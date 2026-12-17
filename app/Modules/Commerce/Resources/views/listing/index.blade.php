@@ -112,6 +112,7 @@
                 :rows="$products"
                 :columns="$columns" />
 
+            <x-ui.list-totals :rows="$products" />
             <x-ui.pager :rows="$products" />
         </div>
     @endif

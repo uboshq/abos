@@ -27,6 +27,11 @@ final class AMoneyListEndsInATotalTest extends TestCase
         // ⓘ প্ল্যাটফর্ম (১৬ ডিসেম্বর ২০২৬): প্যাকেজের দামের তালিকা আর ক্যাটালগের বাজারদর — দামের তালিকা, যোগ অর্থহীন
         //   (যেমন Inventory/product/index আর Sales/price_book/history)
         'resources/views/platform/plans.blade.php',
+        // ⓘ fc20 (abos-64, ১৯ ডিসেম্বর ২০২৬) — দামের তালিকা, যোগ অর্থহীন: দোকানের পণ্যের দাম আর বিক্রিযোগ্য পরিমাণ,
+        //   সার্ভিসের মজুরির দাম, আর ধারের যন্ত্রের জামানতের হার (প্রতিটা যন্ত্র দিলে কত রাখা হয় — জমা টাকা নয়)
+        'app/Modules/Commerce/Resources/views/listing/index.blade.php',
+        'app/Modules/Service/Resources/views/price/index.blade.php',
+        'app/Modules/Service/Resources/views/loaner/index.blade.php',
         'resources/views/platform/catalog.blade.php',
         // ⓘ ২ ডিসেম্বর ২০২৬ (abos-20-এর ok): ইনসেনটিভের নিয়মের তালিকা — "সর্বোচ্চ" নিয়মের একটা মাপ, যোগের অঙ্ক নয় (খালি = সীমা নেই); হিসাবের ট্যাবে মোট আছে
         'app/Modules/SalesIntel/Resources/views/incentive/index.blade.php',
