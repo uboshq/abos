@@ -848,4 +848,6 @@ return [
     'surcharge_is' => ['after_hours' => 'After hours', 'emergency' => 'Emergency'],
     'surcharge_line' => ['after_hours' => 'After-hours visit :date', 'emergency' => 'Emergency visit :date'],
     'parts_released' => 'Parts put back (idle)',
+    'customer_fault' => 'Customer’s fault',
+    'penalty_line' => ['no_show' => 'No-show visit :date', 'late_cancel' => 'Late-cancelled visit :date'],
 ];

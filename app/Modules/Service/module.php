@@ -250,6 +250,10 @@ return [
         // ⭐ ফাঁক ৮০ — ত্রুটির কোডের তালিকা (প্রতি লাইনে "কোড নাম"); খালি = কোড ছাড়া
         // ⭐ ফাঁক ১০০ — জমায় যন্ত্রের ছবি বাধ্যতামূলক কি না
         // ⭐ ফাঁক ১০৪ — কাজের লাভে মজুরির খরচ: ঘড়ির প্রতি ঘণ্টায় কত টাকা (০ = মজুরি ধরা হয় না)
+        // ⭐ ফাঁক ১২৫ — গ্রাহকের কারণে ব্যর্থ/দেরিতে বাতিল ভিজিটের ফি (০ = নেই)
+        ['key' => 'service.no_show_fee', 'label' => 'service::settings.no_show_fee', 'type' => 'number', 'default' => 0, 'group' => 'service'],
+        ['key' => 'service.late_cancel_fee', 'label' => 'service::settings.late_cancel_fee', 'type' => 'number', 'default' => 0, 'group' => 'service'],
+        ['key' => 'service.late_cancel_hours', 'label' => 'service::settings.late_cancel_hours', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         // ⭐ ফাঁক ১২৩ — অফিস-সময়ের বাইরে / জরুরি মাঠ-ভিজিটের বাড়তি চার্জ (০ = নেই)
         ['key' => 'service.after_hours_fee', 'label' => 'service::settings.after_hours_fee', 'type' => 'number', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.emergency_fee', 'label' => 'service::settings.emergency_fee', 'type' => 'number', 'default' => 0, 'group' => 'service'],

@@ -85,4 +85,39 @@ final class ALateCallCostsMoreTest extends TestCase
         $visits[1]->forceFill(['state' => FieldVisit::CANCELLED])->save();
         $this->assertSame(0, bccomp(app(JobBilling::class)->total($job->fresh()), bcadd($before, '300', 4), 4), '⛔ বাতিল ভিজিটের চার্জ বিলে।');
     }
+
+    /** ⭐ ফাঁক ১২৫ — গ্রাহকের কারণে ব্যর্থ ভিজিটে ফি; আগে জানিয়ে বাতিলে নয়, দেরিতে বাতিলে হ্যাঁ; টিক না দিলে কিছুই নয় */
+    public function test_a_missed_or_late_cancelled_visit_is_charged_only_when_it_is_the_customers_doing(): void
+    {
+        $s = app(SettingsService::class);
+        $s->set('service.after_hours_fee', 0);
+        $s->set('service.emergency_fee', 0);
+        $s->set('service.no_show_fee', 250);
+        $s->set('service.late_cancel_fee', 150);
+        $s->set('service.late_cancel_hours', 24);
+        $job = JobCard::query()->create([
+            'branch_id' => CompanyContext::branchId(), 'document_no' => 'JOB-NS-'.uniqid(), 'received_at' => now(),
+            'intake_kind' => JobCard::OWN_PAID, 'status' => JobCard::IN_REPAIR, 'customer_name' => 'Test', 'customer_phone' => '01711000202',
+            'device_type' => 'laptop', 'brand' => 'Test', 'model' => 'T1', 'problem' => 'dead', 'diagnosis_fee' => '0', 'stage_since' => now(),
+        ])->fresh();
+        $tech = Technician::query()->create(['branch_id' => CompanyContext::branchId(), 'is_active' => true,
+            'user_id' => User::factory()->create(['is_active' => true, 'current_company_id' => CompanyContext::id(), 'current_branch_id' => CompanyContext::branchId()])->id]);
+        $visit = fn (string $at) => app(FieldService::class)->schedule($job->fresh(), ['technician_id' => $tech->id, 'address' => 'Road 1', 'scheduled_at' => $at, 'duration_minutes' => 60]);
+        $before = app(JobBilling::class)->total($job->fresh());
+
+        $missed = $visit(now()->addDays(1)->setTime(12, 0)->toDateTimeString());
+        app(FieldService::class)->fail($missed, 'not home', false, true);
+        $early = $visit(now()->addDays(5)->setTime(12, 0)->toDateTimeString());
+        app(FieldService::class)->fail($early, 'customer called', true, true);
+        $late = $visit(now()->addHours(5)->toDateTimeString());
+        app(FieldService::class)->fail($late, 'customer called', true, true);
+        $ours = $visit(now()->addDays(2)->setTime(12, 0)->toDateTimeString());
+        app(FieldService::class)->fail($ours, 'van broke', false, false);
+
+        $this->assertSame('no_show', $missed->fresh()->penalty_reason);
+        $this->assertNull($early->fresh()->penalty_reason, '⛔ আগে জানিয়ে বাতিলেও ফি।');
+        $this->assertSame('late_cancel', $late->fresh()->penalty_reason);
+        $this->assertNull($ours->fresh()->penalty_reason, '⛔ আমাদের কারণেও গ্রাহকের ফি।');
+        $this->assertSame(0, bccomp(app(JobBilling::class)->total($job->fresh()), bcadd($before, '400', 4), 4));
+    }
 }

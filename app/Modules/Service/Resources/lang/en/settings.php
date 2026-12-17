@@ -104,4 +104,7 @@ return [
     'after_hours_fee' => 'After-hours field visit surcharge (0 = none)',
     'emergency_fee' => 'Emergency field visit surcharge (0 = none)',
     'parts_reserve_days' => 'Days before parts held by a job on hold or waiting for parts go back on the shelf (0 = never)',
+    'no_show_fee' => 'No-show fee for a failed visit (0 = none)',
+    'late_cancel_fee' => 'Late cancellation fee for a visit (0 = none)',
+    'late_cancel_hours' => 'Hours before the visit inside which a cancel is late (0 = never)',
 ];

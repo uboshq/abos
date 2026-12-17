@@ -226,16 +226,16 @@ class FieldVisitController extends Controller implements HasMiddleware
 
     public function fail(Request $request, FieldVisit $visit): RedirectResponse
     {
-        $data = $request->validate(['fail_reason' => ['required', 'string', 'max:300']]);
-        $this->field->fail($visit, $data['fail_reason'], false);
+        $data = $request->validate(['fail_reason' => ['required', 'string', 'max:300'], 'customer_fault' => ['nullable', 'boolean']]);
+        $this->field->fail($visit, $data['fail_reason'], false, (bool) ($data['customer_fault'] ?? false));
 
         return $this->back($visit, 'visit_failed');
     }
 
     public function cancel(Request $request, FieldVisit $visit): RedirectResponse
     {
-        $data = $request->validate(['fail_reason' => ['required', 'string', 'max:300']]);
-        $this->field->fail($visit, $data['fail_reason'], true);
+        $data = $request->validate(['fail_reason' => ['required', 'string', 'max:300'], 'customer_fault' => ['nullable', 'boolean']]);
+        $this->field->fail($visit, $data['fail_reason'], true, (bool) ($data['customer_fault'] ?? false));
 
         return $this->back($visit, 'visit_cancelled');
     }

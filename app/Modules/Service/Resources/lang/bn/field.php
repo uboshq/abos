@@ -848,4 +848,6 @@ return [
     'surcharge_is' => ['after_hours' => 'অফিস-সময়ের বাইরে', 'emergency' => 'জরুরি'],
     'surcharge_line' => ['after_hours' => 'অফিস-সময়ের বাইরের ভিজিট :date', 'emergency' => 'জরুরি ভিজিট :date'],
     'parts_released' => 'মাল তাকে ফেরানো (অলস)',
+    'customer_fault' => 'গ্রাহকের কারণে',
+    'penalty_line' => ['no_show' => 'গ্রাহক না থাকায় ব্যর্থ ভিজিট :date', 'late_cancel' => 'দেরিতে বাতিল ভিজিট :date'],
 ];

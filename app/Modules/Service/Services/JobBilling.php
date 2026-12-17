@@ -105,6 +105,16 @@ final class JobBilling
             ];
         }
 
+        // ⭐ ফাঁক ১২৫ — গ্রাহকের কারণে ব্যর্থ/দেরিতে বাতিল ভিজিটের ফি
+        foreach ($this->penalised($job) as $visit) {
+            $lines[] = [
+                'product_id' => $this->serviceProduct('service.labour_code')->id,
+                'qty' => '1',
+                'rate' => (string) $visit->penalty,
+                'narration' => __('service::field.penalty_line.'.$visit->penalty_reason, ['date' => $visit->scheduled_at->format('d/m/Y H:i')]),
+            ];
+        }
+
         // ⭐ S6 — আনা-নেওয়ার খরচ (পরিকল্পিত বা হয়ে যাওয়া যাত্রা) সেবা পণ্য হয়ে
         foreach ($job->trips()->get() as $trip) {
             if ($trip->billable()) {
@@ -144,6 +154,12 @@ final class JobBilling
             ->whereNotIn('state', [\App\Modules\Service\Models\FieldVisit::CANCELLED, \App\Modules\Service\Models\FieldVisit::FAILED])->orderBy('id')->get();
     }
 
+    /** @return \Illuminate\Support\Collection<int, \App\Modules\Service\Models\FieldVisit> */
+    private function penalised(JobCard $job): \Illuminate\Support\Collection
+    {
+        return \App\Modules\Service\Models\FieldVisit::query()->where('job_card_id', $job->id)->where('penalty', '>', 0)->orderBy('id')->get();
+    }
+
     public function total(JobCard $job): string
     {
         if (! $job->isChargeable()) {
@@ -171,6 +187,9 @@ final class JobBilling
         $sum = bcadd($sum, app(StorageFee::class)->forJob($job)['amount'], 4);
         foreach ($this->surcharged($job) as $visit) {
             $sum = bcadd($sum, (string) $visit->surcharge, 4);
+        }
+        foreach ($this->penalised($job) as $visit) {
+            $sum = bcadd($sum, (string) $visit->penalty, 4);
         }
         foreach ($job->trips()->get() as $trip) {
             if ($trip->billable()) {

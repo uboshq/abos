@@ -61,6 +61,29 @@ final class FieldService
     }
 
     /**
+     * ⭐ ফাঁক ১২৫ — গ্রাহকের কারণে: ব্যর্থ ভিজিট (বাসায় নেই) = `service.no_show_fee`; বাতিল কেবল ভিজিটের
+     *   `service.late_cancel_hours` ঘণ্টার ভেতরে হলে = `service.late_cancel_fee` (আগে জানালে ফি নেই)। ০ = নেই। বসার দিনের দরে লেখা।
+     *   ⓘ ফি মাফ করা = ছাড় — তাই মাফের বোতাম নেই; "গ্রাহকের কারণে" টিক না দিলেই ফি বসে না।
+     *
+     * @return array{0: string, 1: ?string}
+     */
+    public static function penalty(FieldVisit $visit, bool $cancel): array
+    {
+        $settings = app(\App\Core\Services\SettingsService::class);
+        $money = fn (string $key): string => bcadd((string) max(0, (float) $settings->get($key, 0)), '0', 4);
+        if (! $cancel) {
+            $fee = $money('service.no_show_fee');
+
+            return bccomp($fee, '0', 4) > 0 ? [$fee, 'no_show'] : ['0', null];
+        }
+        $hours = max(0, (int) $settings->get('service.late_cancel_hours', 0));
+        $fee = $money('service.late_cancel_fee');
+        $late = $hours > 0 && Carbon::now()->gte($visit->scheduled_at->copy()->subHours($hours));
+
+        return $late && bccomp($fee, '0', 4) > 0 ? [$fee, 'late_cancel'] : ['0', null];
+    }
+
+    /**
      * ⭐ ফাঁক ১২৩ — বাড়তি চার্জ: জরুরি হলে `service.emergency_fee`; নইলে ভিজিটের কোনো অংশ খোলা সময়ের বাইরে পড়লে
      *   `service.after_hours_fee` ([[OpenHours]] — খোলা সময় ঠিক করা না থাকলে সবই খোলা, চার্জ নেই)। দুটো একসাথে নয়, বড়টা।
      *   ⓘ বসার দিনের দরে লেখা থাকে — পরে সেটিং বদলালে পুরনো ভিজিট বদলায় না।
@@ -128,15 +151,17 @@ final class FieldService
         });
     }
 
-    public function fail(FieldVisit $visit, string $reason, bool $cancel): void
+    public function fail(FieldVisit $visit, string $reason, bool $cancel, bool $customerFault = false): void
     {
         if (trim($reason) === '') {
             throw ValidationException::withMessages(['fail_reason' => __('service::validation.reason_needed')]);
         }
-        DB::transaction(function () use ($visit, $reason, $cancel): void {
+        [$penalty, $why] = $customerFault ? self::penalty($visit, $cancel) : ['0', null];
+        DB::transaction(function () use ($visit, $reason, $cancel, $penalty, $why): void {
             $this->move($visit, FieldVisit::OPEN, [
                 'state' => $cancel ? FieldVisit::CANCELLED : FieldVisit::FAILED, 'finished_at' => Carbon::now(),
                 'fail_reason' => $reason, 'finished_by' => Actor::userId(),
+                'penalty' => $penalty, 'penalty_reason' => $why, // ⭐ ফাঁক ১২৫
             ]);
             $this->partsFollow($visit);
         });
