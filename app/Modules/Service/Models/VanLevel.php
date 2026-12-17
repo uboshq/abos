@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Models;
 
+use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\IsAudited;
 use App\Modules\Inventory\Models\Product;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class VanLevel extends Model
 {
+    use HasPublicId;
     use BelongsToCompany;
     use IsAudited;
 

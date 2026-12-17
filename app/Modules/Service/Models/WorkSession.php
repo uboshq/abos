@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Models;
 
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 
 /** ⭐ ফাঁক ৭৬ (CRM রিভিউ) — কাজের ঘড়ির একবার চালু থেকে থামা: কোন টেকনিশিয়ান, কোন কাজ, কখন। কেবল যোগ হয়, বদলায় না। */
 class WorkSession extends Model
 {
+    use HasPublicId;
+    use IsAudited;
     use BelongsToCompany;
 
     public const UPDATED_AT = null;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Models;
 
+use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\BelongsToCompany;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** ⓘ জব কার্ডের ধাপ বদল — কে, কখন, আগের ধাপে কত মিনিট (TAT/SLA আর মাপকাঠির ভিত)। কেবল যোগ হয়, বদলায় না। */
 class JobEvent extends Model
 {
+    use HasPublicId;
     use BelongsToCompany;
 
     public const UPDATED_AT = null;

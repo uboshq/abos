@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Models;
 
+use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\IsAudited;
 use App\Models\User;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** ⭐ S6 — লোনারের এক দেওয়া-ফেরা: কোন জবে, কবে, কত জামানত, কবে ফেরত, নষ্ট কি না */
 class LoanerIssue extends Model
 {
+    use HasPublicId;
     use BelongsToCompany;
     use IsAudited;
 

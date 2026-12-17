@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Models;
 
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** ⭐ ফাঁক ১০৭ — কাজের সহকারী টেকনিশিয়ান; তাঁর ঘড়ি আলাদা ([[JobWorkflow::helperClock()]]), মিনিট কাজের মোটে আর নিজের টাইমশিটে */
 class JobHelper extends Model
 {
+    use HasPublicId;
+    use IsAudited;
     use BelongsToCompany;
 
     protected $table = 'svc_job_helpers';

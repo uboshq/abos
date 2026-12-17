@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Service\Models;
 
+use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\IsAudited;
 use App\Modules\Inventory\Models\Product;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** ⓘ প্রস্তাবের এক সারি — যন্ত্রাংশ (মজুদের পণ্য) বা মজুরি। ⛔ মজুদ কাটে না (S4-এ Inventory দিয়ে)। */
 class QuoteLine extends Model
 {
+    use HasPublicId;
     use BelongsToCompany;
     use IsAudited;
 
