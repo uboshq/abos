@@ -58,6 +58,11 @@ return [
         ],
     ],
 
+    /* ⭐ সম্মতির খাতা অন্য মডিউলের জন্য — কমার্সের কার্ট-রিমাইন্ডার CRM-এর "না" মানে ([[CrmCustomerConsent]]) */
+    'bindings' => [
+        \App\Core\Contracts\CustomerConsent::class => \App\Modules\Crm\Services\CrmCustomerConsent::class,
+    ],
+
     /* ⭐ লিড একসাথে CSV থেকে — ABOS-এর ইমপোর্টের ইঞ্জিনে (১৭ ডিসেম্বর ২০২৬; [[LeadImporter]]) */
     'imports' => [
         'lead' => \App\Modules\Crm\Imports\LeadImporter::class,
