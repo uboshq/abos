@@ -1049,6 +1049,9 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-scanrow > .pos-rxphoto { flex: none; height: 56px; padding: 0 14px; border-width: 2px; background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface-card)); }
 [data-pos-sale] .pos-scanrow > .pos-rxphoto b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--pos-amber); color: var(--pos-on-brand); font-size: 16px; }
 [data-pos-sale] .pos-scanrow > .pos-rxphoto span { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+[data-pos-sale] .pos-scanrow > .pos-rxname { flex: none; display: flex; width: 220px; height: 56px; }
+[data-pos-sale] .pos-scanrow > .pos-rxname input { width: 100%; height: 100%; padding: 0 12px; border: 2px solid var(--color-border); border-radius: 8px; background: var(--color-surface-card); font: inherit; font-size: 15px; color: var(--color-ink); }
+[data-pos-sale] .pos-scanrow > .pos-rxname input:focus { outline: none; border-color: var(--pos-amber); }
 [data-pos-sale] .pos-scanbtn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 56px; padding: 0 14px; border: 1.5px solid var(--color-border-strong);
     border-radius: var(--pos-r-s); background: var(--color-surface-card); color: var(--color-ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 [data-pos-sale] .pos-scanbtn[aria-pressed='true'] { border-color: var(--color-brand-500); background: var(--color-brand-500); color: var(--color-brand-ink); }

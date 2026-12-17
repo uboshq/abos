@@ -673,6 +673,8 @@ return [
     'rx_doctor' => 'Doctor',
     'rx_patient' => 'Patient',
     'rx_photo' => 'Take a photo of the prescription',
+    'rx_patient' => 'Patient name',
+    'rx_patient_ph' => 'Patient name — if no photo',
     // ⓘ আবার কেনার SMS (১৮ ডিসেম্বর ২০২৬)
     'refill_days' => 'Buy-again SMS: days',
     'refill_phone' => 'SMS number',

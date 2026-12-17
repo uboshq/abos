@@ -25,12 +25,9 @@
         <button type="button" class="pos-top-f is-cust" @click="focusCustomer()" :class="custOpen && 'is-on'" data-pos-top-customer
                 title="{{ __('sales::counter.top_customer_tip') }}">
             <span class="pos-top-av" x-text="(custName || '?').trim().charAt(0)"></span>
-            <span><small><span x-text="features.doctor ? @js(__('sales::counter.top_customer_rx')) : @js(__('sales::counter.top_customer'))">{{ __('sales::counter.top_customer') }}</span><span aria-hidden="true"> ▾</span></small><b :title="custName" x-text="custName || @js(__('sales::counter.top_walkin'))"></b></span>
+            <span><small><span>{{ __('sales::counter.top_customer') }}</span><span aria-hidden="true"> ▾</span></small><b :title="custName" x-text="custName || @js(__('sales::counter.top_walkin'))"></b></span>
         </button>
-        {{-- ⭐ ফার্মেসিতে আলাদা রোগীর ঘর নেই — "গ্রাহক / রোগী" একটাই; বাছা গ্রাহকের নামই প্রেসক্রিপশনের রোগী (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
-        <template x-if="features.doctor">
-            <input type="hidden" name="rx[patient]" form="pos-billform" :value="custName" data-pos-rx-patient>
-        </template>
+        {{-- ⭐ উপরে শুধু "গ্রাহক" — রোগীর নাম প্রেসক্রিপশনের ছবির পাশে (মালিক, ১৭ ডিসেম্বর: ছবি দিলে ছবি, নয়তো রোগীর নাম) --}}
         <span class="pos-top-f"><small>{{ __('sales::counter.top_phone') }}</small><b class="tabular-nums" x-text="custPhone || '—'"></b></span>
         <span class="pos-top-f"><small>{{ __('sales::counter.points') }}</small><b class="tabular-nums" x-text="pointsInfo ? qty(pointsInfo.points) : '0'"></b></span>
         <span class="pos-top-f"><small>{{ __('sales::counter.cnt_items') }}</small><b class="tabular-nums" x-text="cartItems"></b></span>

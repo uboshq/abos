@@ -1676,6 +1676,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         rxDoctor: '',
         rxDoctorId: '',
         rxPhoto: false,
+        rxPatient: '',
 
         /*
          * ⭐ ডাক্তারের পপআপ — গ্রাহকের পপআপের মতো: খোঁজা (নাম/BMDC/ফোন/বিশেষজ্ঞতা), বাছা, নতুন যোগ (মালিক, ১৮ ডিসেম্বর ২০২৬)।
@@ -2472,7 +2473,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         get rxGiven() {
             const rx = this.rx || {};
 
-            return String(rx.doctor || '').trim() !== '' || !! rx.photo;
+            // ⓘ মালিক, ১৭ ডিসেম্বর: প্রেসক্রিপশনের ছবি, নয়তো রোগীর নাম — যেকোনো একটা থাকলেই চলে
+            return String(rx.doctor || '').trim() !== '' || !! rx.photo || String(this.rxPatient || '').trim() !== '';
         },
 
         get rxNeeded() {
@@ -3725,6 +3727,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         /** ⓘ সব মুছুন = আগের রোগীর ডাক্তার, নাম আর প্রেসক্রিপশনের ছবিও যায় — পরের গ্রাহকের বিলে আগেরজনের কাগজ না ঢোকে */
         rxReset() {
             this.rxDoctor = '';
+            this.rxPatient = '';
             this.rxPhoto = false;
             this.rxPhotoName = '';
             const root = this.$root;
