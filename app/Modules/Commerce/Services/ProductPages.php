@@ -70,6 +70,13 @@ final class ProductPages
             $out[] = ['loc' => route('commerce.storefront.product', [$shop->public_id, $page->slug]), 'lastmod' => $page->updated_at?->toDateString()];
         }
 
+        // ⭐ দোকানের নিজের প্রকাশিত পাতা আর পিকআপের পাতা
+        foreach (\App\Modules\Commerce\Models\ContentPage::query()->where('storefront_id', $shop->id)->where('is_published', true)->orderBy('slug')->limit(500)->get(['slug', 'updated_at']) as $page) {
+            $out[] = ['loc' => route('commerce.storefront.page', [$shop->public_id, $page->slug]), 'lastmod' => $page->updated_at?->toDateString()];
+        }
+
+        $out[] = ['loc' => route('commerce.storefront.pickups', $shop->public_id), 'lastmod' => $shop->updated_at?->toDateString()];
+
         return $out;
     }
 

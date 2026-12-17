@@ -34,5 +34,6 @@ return [
     'bundles' => 'Kits',
     'reviews' => 'Reviews',
     'questions' => 'Product questions',
+    'pages' => 'Shop pages',
     'subscriptions' => 'Subscriptions',
 ];

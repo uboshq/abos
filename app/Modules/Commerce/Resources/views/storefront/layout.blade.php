@@ -29,5 +29,17 @@
 
         @yield('page')
     </main>
+
+    {{-- ⭐ দোকানের পাদটীকা: নিজের পাতা (পাদটীকায় রাখা, প্রকাশিত) আর পিকআপের পাতা --}}
+    @php($footerPages = \App\Modules\Commerce\Models\ContentPage::query()->where('storefront_id', $shop->id)->where('is_published', true)->where('in_footer', true)
+        ->orderBy('sort')->orderBy('id')->limit(10)->get(['slug', 'title_en', 'title_bn']))
+    <footer class="mx-auto max-w-3xl border-t border-(--color-border) px-4 py-4 text-sm">
+        <nav aria-label="{{ __('commerce::content.footer') }}" class="flex flex-wrap gap-x-4 gap-y-1">
+            @foreach ($footerPages as $fp)
+                <a href="{{ route('commerce.storefront.page', [$shop->public_id, $fp->slug]) }}" class="underline">{{ $fp->title() }}</a>
+            @endforeach
+            <a href="{{ route('commerce.storefront.pickups', $shop->public_id) }}" class="underline">{{ __('commerce::pickup.title') }}</a>
+        </nav>
+    </footer>
 </body>
 </html>

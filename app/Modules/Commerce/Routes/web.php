@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Modules\Commerce\Http\Controllers\BundleController;
 use App\Modules\Commerce\Http\Controllers\BuyerAccountController;
+use App\Modules\Commerce\Http\Controllers\ContentPageController;
 use App\Modules\Commerce\Http\Controllers\CourierController;
 use App\Modules\Commerce\Http\Controllers\ExperimentController;
 use App\Modules\Commerce\Http\Controllers\FlashSaleController;
@@ -148,6 +149,10 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ D6ক — রিভিউয়ের সারি
     Route::get('/reviews', [ReviewController::class, 'index'])->name('review.index');
     Route::post('/reviews/{review}/decide', [ReviewController::class, 'decide'])->name('review.decide');
+    // ⭐ দোকানের নিজের পাতা (ছোট CMS)
+    Route::get('/pages', [ContentPageController::class, 'index'])->name('content.index');
+    Route::post('/pages/{page?}', [ContentPageController::class, 'save'])->whereNumber('page')->name('content.save');
+    Route::delete('/pages/{page}', [ContentPageController::class, 'destroy'])->whereNumber('page')->name('content.destroy');
     // ⭐ E8 — পণ্যের প্রশ্নের সারি
     Route::get('/questions', [QuestionController::class, 'index'])->name('question.index');
     Route::post('/questions/{question}/decide', [QuestionController::class, 'decide'])->whereNumber('question')->name('question.decide');
@@ -189,6 +194,8 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
         ->middleware('throttle:300,1')->name('storefront.image');
     // ⭐ E1 — পণ্যের নিজের পাতা (পুরনো ঠিকানা হলে 301) আর sitemap.xml
     Route::get('/store/{shop}/p/{slug}', [StorefrontController::class, 'product'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('storefront.product');
+    // ⭐ দোকানের নিজের পাতা
+    Route::get('/store/{shop}/page/{slug}', [StorefrontController::class, 'page'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('storefront.page');
     // ⭐ E10 — পিকআপের জায়গা আর কোম্পানির অন্য দোকান
     Route::get('/store/{shop}/pickup-points', [StorefrontController::class, 'pickups'])->name('storefront.pickups');
     Route::get('/store/{shop}/sitemap.xml', [ProductFeedController::class, 'sitemap'])->middleware('throttle:30,1')->name('storefront.sitemap');

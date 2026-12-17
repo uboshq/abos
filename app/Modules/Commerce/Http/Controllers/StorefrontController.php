@@ -223,6 +223,26 @@ final class StorefrontController extends Controller
         ]);
     }
 
+    /** ⭐ দোকানের নিজের পাতা (প্রকাশিত, নইলে 404); সাজানো পণ্য দোকানের তাকের দামে, কেবল বিক্রিতে থাকা */
+    public function page(Request $request, string $shop, string $slug): View
+    {
+        $store = $this->shop($request);
+        $page = \App\Modules\Commerce\Models\ContentPage::query()->where('storefront_id', $store->id)->where('slug', $slug)->where('is_published', true)->first();
+        abort_if($page === null, 404);
+
+        $wanted = array_map('intval', (array) ($page->products ?? []));
+        $trade = $this->tradeBuyers->isTrade($store, $this->logins->current($request, $store));
+        $byId = collect($this->onSale($store, $trade))->keyBy(fn (array $l) => (int) $l['product']->id);
+        $items = array_values(array_filter(array_map(fn (int $id) => $byId->get($id), $wanted)));
+
+        return view('commerce::storefront.page', [
+            'shop' => $store,
+            'page' => $page,
+            'items' => $items,
+            'slugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', $wanted)->pluck('slug', 'product_id')->all(),
+        ]);
+    }
+
     /**
      * ⭐ E10 — পিকআপের পাতা: এই দোকানের শাখা (ঠিকানা, ফোন শাখার নিজের ঘর থেকে), খোলার সময়, ম্যাপের লিংক;
      * নিচে একই কোম্পানির অন্য চালু দোকান (প্রতিটার পিকআপ তার নিজের শাখায় — এক শাখার ক্রেতা অন্য শাখায় আলাদা)।
