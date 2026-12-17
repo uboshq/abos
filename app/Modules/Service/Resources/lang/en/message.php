@@ -87,4 +87,8 @@ return [
     'sms_locale_saved' => 'SMS language saved',
     'assigned_auto' => 'Assigned to :name automatically (skill and workload)',
     'quote_within_limit' => 'Quote ৳:total is within the ৳:limit agreed at drop-off',
+    // ⭐ gap 67
+    'cf_added' => 'Field added.',
+    'cf_retired' => 'Field retired — what older jobs hold stays.',
+    'cf_back' => 'Field back in use.',
 ];

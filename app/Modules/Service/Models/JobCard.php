@@ -521,6 +521,12 @@ class JobCard extends Model implements Drillable
         return 'service_job';
     }
 
+    /** ⭐ সার্ভিসের ফাঁক ৬৭ — নিজস্ব ঘর যন্ত্রের ধরন ধরে ([[\App\Modules\Service\Services\JobFields]]; ABOS-এর এক ঘরের ইঞ্জিন) */
+    public function customFieldEntity(): string
+    {
+        return \App\Modules\Service\Services\JobFields::entity((string) $this->device_type);
+    }
+
     public function drillDocumentNo(): string
     {
         return (string) $this->document_no;

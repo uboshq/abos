@@ -28,4 +28,5 @@ return [
     'loaners' => 'Loaner devices',
     'bookings' => 'Online requests',
     'sms_templates' => 'Customer SMS wording',
+    'job_fields' => 'Drop-off form fields',
 ];

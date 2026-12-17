@@ -74,6 +74,8 @@ $menu = [
         // ⭐ S5 — সার্ভিসের নিজের সেটিংস
         ['label' => 'service::menu.settings', 'icon' => 'settings', 'route' => 'service.settings', 'permission' => 'service.settings.manage'],
         ['label' => 'service::menu.sms_templates', 'icon' => 'chat', 'route' => 'service.sms.templates', 'permission' => 'service.settings.manage'],
+        // ⭐ ফাঁক ৬৭ — যন্ত্রের ধরন ধরে জমার ফর্মের নিজস্ব ঘর
+        ['label' => 'service::menu.job_fields', 'icon' => 'settings', 'route' => 'service.fields', 'permission' => 'service.settings.manage'],
     ],
 ];
 

@@ -77,4 +77,12 @@ return [
     'kept_over_deposit' => 'You cannot keep more than the deposit.',
     'visit_check_needed' => 'Give a result for: :item',
     'visit_photo_needed' => 'Take at least one after photo before finishing.',
+    // ⭐ gap 67 — drop-off form fields
+    'cf_device_unknown' => 'Unknown device type.',
+    'cf_key' => 'The key is small letters, digits and _, starting with a letter.',
+    'cf_label' => 'Give the field a name.',
+    'cf_type' => 'Unknown kind of field.',
+    'cf_options' => 'A choice needs at least two options, separated by commas.',
+    'cf_full' => 'At most :n fields for one device type.',
+    'cf_key_taken' => 'This device type already has a field with this key.',
 ];
