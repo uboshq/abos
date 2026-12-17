@@ -60,7 +60,7 @@ final class TheSameDeviceIsNotTakenInTwiceTest extends TestCase
     private function form(array $with = []): array
     {
         return $with + ['customer_name' => 'Rahim', 'customer_phone' => '01711000998', 'device_type' => 'phone', 'brand' => 'Samsung',
-            'model' => 'A15', 'problem' => 'No charging', 'terms_accepted' => '1'];
+            'model' => 'A15', 'problem' => 'No charging', 'terms_accepted' => '1', 'data_backup' => 'backed_up'];
     }
 
     private function job(string $status, string $serial): JobCard

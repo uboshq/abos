@@ -68,6 +68,8 @@ return [
     'express' => 'Express job',
     'terms' => 'Terms and conditions',
     'terms_accepted' => 'Customer has read and accepted the terms',
+    'data_backup' => 'Data on the device (photos, contacts, files)',
+    'data_backup_is' => ['backed_up' => 'Customer has a backup', 'may_lose' => 'No backup — data may be lost in repair, customer accepts', 'no_data' => 'No data on the device'],
     'received_at' => 'Received at',
     'received_by' => 'Received by',
     'status' => 'Status',

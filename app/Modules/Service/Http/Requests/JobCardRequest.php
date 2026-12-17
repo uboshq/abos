@@ -65,6 +65,8 @@ class JobCardRequest extends FormRequest
             'estimate_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'promised_on' => ['nullable', 'date', 'after_or_equal:today'],
             'terms_accepted' => ['accepted'],
+            // ⭐ ফাঁক ৪৩ — ডেটার কথা (সেটিং `service.data_consent` চালু থাকলে বাধ্যতামূলক)
+            'data_backup' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.data_consent', true) ? 'required' : 'nullable', Rule::in(JobCard::DATA_BACKUP)],
             // ⭐ S6 ধাপ ৪ — CRM-এর টিকিট থেকে এলে কোথা থেকে, কোন নম্বর
             // ⭐ ফাঁক ২০ — জমার সই (সেটিং `service.intake_signature` চালু হলে বাধ্যতামূলক)
             'intake_signature' => [(bool) app(\App\Core\Services\SettingsService::class)->get('service.intake_signature', false) ? 'required' : 'nullable',
@@ -126,7 +128,7 @@ class JobCardRequest extends FormRequest
     public function attributes(): array
     {
         return collect(['customer_name', 'customer_phone', 'device_type', 'brand', 'model', 'imei1', 'imei2', 'serial_no', 'color',
-            'problem', 'passcode', 'estimate_amount', 'promised_on', 'terms_accepted', 'intake_kind'])
+            'problem', 'passcode', 'estimate_amount', 'promised_on', 'terms_accepted', 'intake_kind', 'data_backup'])
             ->mapWithKeys(fn (string $f) => [$f => __('service::field.'.$f)])->all();
     }
 }

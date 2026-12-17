@@ -176,6 +176,8 @@ return [
         // ⭐ ফাঁক ২৯ — কোটেশনের মেয়াদ (দিন); পেরোলে "হ্যাঁ" নয়, নতুন কোটেশন। ০ = মেয়াদ নেই
         // ⭐ ফাঁক ৩৩ — টেকনিশিয়ানের প্রণোদনা: হাতে দেওয়া, বিল হওয়া কাজের মজুরির কত % (০ = দেখানো হয় শুধু মজুরি)
         // ⭐ ফাঁক ৪১ — অনলাইন অনুরোধের আগের দিন গ্রাহককে SMS
+        // ⭐ ফাঁক ৪৩ — জমার সময় ডেটার কথা জিজ্ঞেস করা বাধ্যতামূলক
+        ['key' => 'service.data_consent', 'label' => 'service::settings.data_consent', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.sms.booking_reminder', 'label' => 'service::settings.sms_booking_reminder', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.incentive_percent', 'label' => 'service::settings.incentive_percent', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.quote_valid_days', 'label' => 'service::settings.quote_valid_days', 'type' => 'integer', 'default' => 7, 'group' => 'service'],
