@@ -28,8 +28,9 @@ final class CsatController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:service.report.view', only: ['index']),
-            new Middleware('can:update,job', only: ['follow']),
+            new Middleware('can:service.report.view', only: ['index', 'follow']),
+            // ⓘ কাজটা হাতে দেওয়া — বন্ধ কাজে update নেই (Mac sv21: ৪০৩ চুপচাপ); দেখার চাবি আর মতামতের পাতার চাবিই যথেষ্ট
+            new Middleware('can:view,job', only: ['follow']),
         ];
     }
 
