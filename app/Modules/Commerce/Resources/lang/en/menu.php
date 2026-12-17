@@ -39,6 +39,7 @@ return [
     'pick_list' => 'Pick list & packing slips',
     'order_export' => 'Export orders (CSV)',
     'shop_pauses' => 'Shop pauses',
+    'cod_blocks' => 'Cash on delivery stops',
     'listing_import' => 'Bulk upload (CSV)',
     'questions' => 'Product questions',
     'pages' => 'Shop pages',

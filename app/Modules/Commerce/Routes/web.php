@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Modules\Commerce\Http\Controllers\BundleController;
 use App\Modules\Commerce\Http\Controllers\BuyerAccountController;
+use App\Modules\Commerce\Http\Controllers\CodBlockController;
 use App\Modules\Commerce\Http\Controllers\ContentPageController;
 use App\Modules\Commerce\Http\Controllers\CourierController;
 use App\Modules\Commerce\Http\Controllers\ExperimentController;
@@ -200,6 +201,10 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::get('/shop-pauses', [ShopPauseController::class, 'index'])->name('shop_pause.index');
     Route::post('/shop-pauses', [ShopPauseController::class, 'store'])->middleware('throttle:30,1')->name('shop_pause.store');
     Route::delete('/shop-pauses/{pause}', [ShopPauseController::class, 'destroy'])->whereNumber('pause')->name('shop_pause.destroy');
+    // ⭐ গ্যাপ ২১ — ক্রেতার ক্যাশ অন ডেলিভারি বন্ধ
+    Route::get('/cod-blocks', [CodBlockController::class, 'index'])->name('cod_block.index');
+    Route::post('/cod-blocks', [CodBlockController::class, 'store'])->middleware('throttle:30,1')->name('cod_block.store');
+    Route::delete('/cod-blocks/{block}', [CodBlockController::class, 'destroy'])->whereNumber('block')->name('cod_block.destroy');
     Route::get('/questions', [QuestionController::class, 'index'])->name('question.index');
     Route::post('/questions/{question}/decide', [QuestionController::class, 'decide'])->whereNumber('question')->name('question.decide');
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscription.index');

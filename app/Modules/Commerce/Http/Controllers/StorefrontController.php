@@ -19,6 +19,7 @@ use App\Modules\Commerce\Models\Subscription;
 use App\Modules\Commerce\Services\Bundles;
 use App\Modules\Commerce\Services\BuyerLogins;
 use App\Modules\Commerce\Services\CartReminders;
+use App\Modules\Commerce\Services\CodBlocks;
 use App\Modules\Commerce\Services\Experiments;
 use App\Modules\Commerce\Services\GiftOptions;
 use App\Modules\Commerce\Services\GiftRegistry;
@@ -149,7 +150,7 @@ final class StorefrontController extends Controller
             'ratings' => app(Reviews::class)->summary($shop, array_map(fn (array $l) => (int) $l['product']->id, $lines)),
             'fulfilments' => [Fulfilment::DELIVERY->value, Fulfilment::PICKUP->value],
             // ⓘ আগাম টাকার পথ কেবল চালু গেটওয়ে থাকলে
-            'payModes' => $this->payModes($trade),
+            'payModes' => $this->payModes($trade, $buyer?->id),
             'buyer' => $buyer,
             'trade' => $trade,
             // ⭐ E2 — দর চাওয়ার বোতাম কেবল বিক্রয়ের উদ্ধৃতি চালু থাকলে
@@ -169,10 +170,15 @@ final class StorefrontController extends Controller
     }
 
     /** @return list<string> */
-    private function payModes(bool $trade = false): array
+    private function payModes(bool $trade = false, ?int $customerId = null): array
     {
         $online = PaymentGateway::query()->where('is_active', true)->whereIn('gateway', OnlinePayments::DRIVERS)->exists();
         $modes = $online ? [OnlineOrder::PREPAID, OnlineOrder::COD] : [OnlineOrder::COD];
+
+        // ⭐ গ্যাপ ২১ — লগইন করা ক্রেতার ক্যাশ অন ডেলিভারি বন্ধ থাকলে ঘরটা দেখায় না (অর্ডার বসার পথেও আবার দেখা)
+        if (app(CodBlocks::class)->blocks($customerId)) {
+            $modes = array_values(array_diff($modes, [OnlineOrder::COD]));
+        }
 
         // ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতার বাকিতে অর্ডার (সীমা বিক্রয়ের নিজের নিয়মে)
         return $trade ? [OnlineOrder::ON_ACCOUNT, ...$modes] : $modes;
@@ -488,7 +494,7 @@ final class StorefrontController extends Controller
             'ship_address' => ['nullable', 'required_if:fulfilment,delivery', 'string', 'max:500'],
             'ship_area' => ['nullable', 'string', 'max:120'],
             'note' => ['nullable', 'string', 'max:500'],
-            'pay_mode' => ['nullable', Rule::in($this->payModes($trade))],
+            'pay_mode' => ['nullable', Rule::in($this->payModes($trade, $buyer?->id))],
             'qty' => ['nullable', 'array', 'max:50'],
             'qty.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             // ⭐ D5গ — প্রাতিষ্ঠানিক ক্রেতার PO নম্বর আর দ্রুত অর্ডার (প্রতি লাইনে "কোড পরিমাণ")

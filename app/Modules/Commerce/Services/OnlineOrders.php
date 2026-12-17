@@ -85,6 +85,11 @@ final class OnlineOrders
             throw ValidationException::withMessages(['pay_mode' => __('commerce::checkout.refuse.account_not_allowed')]);
         }
 
+        // ⭐ গ্যাপ ২১ — এই ক্রেতার ক্যাশ অন ডেলিভারি বন্ধ ([[CodBlocks]]); মার্কেটপ্লেসের আগে-নেওয়া অর্ডার ফেরানো যায় না, তাই জোড়া বাদ
+        if ($payMode === OnlineOrder::COD && ! $viaLink && app(CodBlocks::class)->blocks((int) $data['customer_id'])) {
+            throw ValidationException::withMessages(['pay_mode' => __('commerce::cod_block.refuse.blocked')]);
+        }
+
         $products = Product::query()->whereIn('id', array_keys($lines))->get()->keyBy('id');
         $shelf = $this->shelf->linesFor($shop, $products->all(), null, $trade, (int) $data['customer_id']);
         $soLines = [];
