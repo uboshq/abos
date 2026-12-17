@@ -176,7 +176,7 @@
         <template x-if="bsDlg === 'pts'">
             <div class="pos-tpgrid">
                 <p class="pos-hint" x-text="bsPointsNote"></p>
-                <label class="pos-tpf"><span>{{ __('sales::counter.bs_pts_phone') }}</span>
+                <label class="pos-tpf" x-show="features.points_otp"><span>{{ __('sales::counter.bs_pts_phone') }}</span>
                     <input type="tel" x-model="ptsPhone" maxlength="20" inputmode="tel" autocomplete="off" :disabled="ptsOk"></label>
                 <div class="pos-tpacts" x-show="! ptsOk">
                     <button type="button" class="pos-kb" @click="ptsSendOtp()" :disabled="ptsBusy || ! pointsCanSpend">{{ __('sales::counter.bs_pts_send') }}</button>

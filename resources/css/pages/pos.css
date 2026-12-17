@@ -1296,3 +1296,13 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] button.pos-bs-row:focus-visible { outline: 2px solid var(--pos-bs-focus); outline-offset: -2px; }
 [data-pos-sale] button.pos-bs-row:disabled { cursor: default; }
 [data-pos-sale] button.pos-bs-row:disabled .pos-bs-l { text-decoration: none; }
+
+/* ⭐ নিজের ছবি বড় — টপ বারের পুরো উচ্চতা জুড়ে, চেহারা স্পষ্ট (মালিক, ১৯ ডিসেম্বর ২০২৬) */
+.pos-top-r1 { padding-block: 4px; }
+.pos-top-r1 .pos-top-me { padding: 0; }
+.pos-top-r1 .pos-top-ph { width: 50px; height: 50px; font-size: 17px; }
+
+/* ⭐ চিকন সারির "বিল কোথা থেকে" — ছোট, সারির রঙে মেশানো */
+.pos-top-r2 .pos-top-src { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 13px; font-weight: 700; }
+.pos-top-r2 .pos-top-src select { height: 22px; border: 1px solid rgb(255 255 255 / .45); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 700; padding: 0 8px; cursor: pointer; }
+.pos-top-r2 .pos-top-src select option { color: #0f172a; }
