@@ -75,6 +75,7 @@ $menu = [
         ['label' => 'service::menu.reports', 'icon' => 'reports', 'route' => 'service.report.index', 'permission' => 'service.report.view'],
         // ⭐ ফাঁক ৮৯ — কাউন্টারের দিনশেষ
         ['label' => 'service::menu.day_end', 'icon' => 'reports', 'route' => 'service.report.day', 'permission' => 'service.report.view'],
+        ['label' => 'service::menu.timesheet', 'icon' => 'reports', 'route' => 'service.report.timesheet', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১০৬
         ['label' => 'service::menu.csat', 'icon' => 'reports', 'route' => 'service.report.csat', 'permission' => 'service.report.view'], // ⭐ ফাঁক ৯৯
     ],
     'settings' => [

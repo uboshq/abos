@@ -689,4 +689,11 @@ return [
     'profit_by_type' => 'By device type',
     'profit_lowest' => 'Lowest-profit jobs',
     'profit_rate' => 'Labour cost per hour: ৳:rate',
+    'ts_title' => 'Technician timesheet',
+    'ts_week_of' => 'Week from :from (finished clock sessions)',
+    'ts_week' => 'Any day of the week',
+    'ts_export' => 'Download CSV (Excel)',
+    'ts_hours' => 'Hours',
+    'ts_total' => 'Total',
+    'ts_weeks' => 'Last 8 weeks (hours)',
 ];

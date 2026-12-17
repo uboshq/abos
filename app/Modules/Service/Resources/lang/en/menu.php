@@ -33,4 +33,5 @@ return [
     'day_end' => 'End of day',
     'estimates' => 'Estimates',
     'csat' => 'Customer feedback',
+    'timesheet' => 'Timesheet',
 ];
