@@ -151,6 +151,23 @@
         </section>
     @endif
 
+    {{-- ⭐ সার্ভিসের ফাঁক ২১ — এই গ্রাহকের অন্য কাজ ([[JobCard::customerJobs()]]) --}}
+    @php($theirs = $job->customerJobs())
+    @if ($theirs->isNotEmpty())
+        <section data-customer-history class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.customer_history') }} ({{ $theirs->count() }})</h2>
+            <ul class="ui-list text-sm">
+                @foreach ($theirs as $other)
+                    <li data-customer-job="{{ $other->id }}">
+                        <a class="text-(--color-link) underline" href="{{ route('service.job.show', ['job' => $other->id]) }}">{{ $other->document_no }}</a>
+                        · {{ $other->received_at?->format('d/m/Y') }} · {{ $other->deviceName() }}
+                        · {{ __('service::field.state_is.'.$other->status) }}
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     {{-- ⭐ ফাঁক ২০ — জমার সময় গ্রাহকের সই --}}
     @if ($job->intake_signature)
         <section data-intake-signed class="mt-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

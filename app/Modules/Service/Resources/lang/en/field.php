@@ -382,4 +382,5 @@ return [
     'pickup_override' => 'No code — checked ID or slip instead (write it in the note)',
     'intake_signature' => 'Customer signature at drop-off',
     'intake_signed' => 'Drop-off signature',
+    'customer_history' => 'Other jobs of this customer',
 ];

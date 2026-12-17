@@ -38,7 +38,7 @@ final class TheDeviceShowsItsEarlierVisitsTest extends TestCase
         $first = $this->job(['imei1' => '356938035643809', 'received_at' => now()->subMonths(3), 'problem' => 'charging port loose']);
         $second = $this->job(['imei2' => '356938035643809', 'received_at' => now()->subMonth()]);
         $bySerial = $this->job(['serial_no' => 'SN-HIST-1', 'received_at' => now()->subWeeks(2)]);
-        $other = $this->job(['imei1' => '490154203237518', 'received_at' => now()->subDays(5)]);
+        $other = $this->job(['imei1' => '490154203237518', 'received_at' => now()->subDays(5), 'customer_phone' => '01799555666']);
         $now = $this->job(['imei1' => '356938035643809', 'serial_no' => 'SN-HIST-1']);
 
         $this->assertSame([$bySerial->id, $second->id, $first->id], $now->earlierJobs()->pluck('id')->all(),
@@ -61,6 +61,18 @@ final class TheDeviceShowsItsEarlierVisitsTest extends TestCase
             'qc_checks' => ['charging' => 'ok'], 'repair_warranty_to' => now()->addMonths(3)]);
         $this->get(route('service.job.show', ['job' => $ready->id]))->assertOk()->assertSee(__('service::field.print_report'));
         $this->get(route('service.job.report', ['job' => $ready->id]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    /** ⭐ ফাঁক ২১ — একই ফোনের গ্রাহকের অন্য কাজ, অন্যের নয় */
+    public function test_the_customer_s_other_jobs_by_phone(): void
+    {
+        $older = $this->job(['customer_phone' => '01799111222', 'model' => 'Old tablet', 'received_at' => now()->subMonths(2)]);
+        $stranger = $this->job(['customer_phone' => '01799333444']);
+        $now = $this->job(['customer_phone' => '01799111222']);
+
+        $this->assertSame([$older->id], $now->customerJobs()->pluck('id')->all());
+        $this->get(route('service.job.show', ['job' => $now->id]))->assertOk()
+            ->assertSee('data-customer-job="'.$older->id.'"', false)->assertDontSee('data-customer-job="'.$stranger->id.'"', false);
     }
 
     public function test_a_device_without_codes_has_no_history(): void

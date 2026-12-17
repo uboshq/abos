@@ -382,4 +382,5 @@ return [
     'pickup_override' => 'কোড নেই — পরিচয়পত্র/স্লিপ দেখে দিচ্ছি (টীকায় লিখুন)',
     'intake_signature' => 'জমার সময় গ্রাহকের সই',
     'intake_signed' => 'জমার সই',
+    'customer_history' => 'এই গ্রাহকের অন্য কাজ',
 ];

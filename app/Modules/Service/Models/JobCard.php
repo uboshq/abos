@@ -356,6 +356,30 @@ class JobCard extends Model implements Drillable
             ->get();
     }
 
+    /**
+     * ⭐ সার্ভিসের ফাঁক ২১ (১৯ ডিসেম্বর ২০২৬) — এই গ্রাহকের অন্য কাজ (খাতার গ্রাহক হলে তাঁর id, নাহলে একই ফোন), নতুন আগে।
+     *   ⓘ যন্ত্রের ইতিহাস ([[earlierJobs()]]) যন্ত্র ধরে; এটা মানুষ ধরে — কত বার এলেন, কী কী আনলেন, কোনটা এখনো খোলা।
+     *   ⓘ শাখার দেয়াল থাকে (একই গ্রাহক শাখা ধরে আলাদা — মালিকের ১২ ডিসেম্বরের নিয়ম)।
+     *
+     * @return \Illuminate\Support\Collection<int, self>
+     */
+    public function customerJobs(int $limit = 10): \Illuminate\Support\Collection
+    {
+        $phone = preg_replace('/\D+/', '', (string) $this->customer_phone);
+        if ($this->customer_id === null && strlen((string) $phone) < 6) {
+            return collect();
+        }
+
+        return self::query()
+            ->whereKeyNot($this->getKey())
+            ->where(fn ($q) => $this->customer_id !== null
+                ? $q->where('customer_id', $this->customer_id)->orWhere('customer_phone', $this->customer_phone)
+                : $q->where('customer_phone', $this->customer_phone))
+            ->orderByDesc('received_at')->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
     public function reworkOf(): BelongsTo
     {
         return $this->belongsTo(self::class, 'rework_of_id')->withoutGlobalScope('user-branch');
