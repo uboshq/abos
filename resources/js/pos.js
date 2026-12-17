@@ -522,6 +522,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 net.classList.toggle('is-off', ! on);
                 net.querySelector('[data-on]').hidden = ! on;
                 net.querySelector('[data-off]').hidden = on;
+                this.netOn = on;
             };
             showNet();
             window.addEventListener('online', showNet);
@@ -1626,6 +1627,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⭐ ওষুধের বিল — ডাক্তার আর প্রেসক্রিপশনের ছবি (১২)। ⓘ `rxNeeded` = বিলে নিয়ন্ত্রিত ওষুধ আছে অথচ ডাক্তার/ছবি নেই —
          *   পাহারা ব্যাচ-পাহারার (১৪, `batch_guard`, [[rxNeeded]])।
          */
+        /** ⭐ নেট আছে কি না — নেই হলে পরিশোধের উপরে সতর্কবার্তা ([[init()]]-এর showNet বসায়) */
+        netOn: true,
+
         rxDoctor: '',
         rxPhoto: false,
         rxPhotoName: '',

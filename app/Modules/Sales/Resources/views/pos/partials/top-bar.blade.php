@@ -70,6 +70,8 @@
         {{-- ⓘ নেটের অবস্থা — নেট গেলে লাল ([[pos.js]] init শোনে online/offline) --}}
         <span class="pos-top-chips">
             <span class="pos-net" role="status" data-pos-net>
+                {{-- ⭐ ওয়াইফাইয়ের চিহ্ন — নেট থাকলে পুরো সাদা, না থাকলে কাটা (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
+                <svg class="pos-wifi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5.5 12a10 10 0 0 1 13 0"/><path d="M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1.4"/><path class="pos-wifi-x" d="M3 3l18 18"/></svg>
                 <i aria-hidden="true"></i><span data-on>{{ __('sales::counter.net_on') }}</span><span data-off hidden>{{ __('sales::counter.net_off') }}</span>
             </span>
             <span class="pos-top-chip is-offer">{{ __('sales::counter.top_offer_on') }}</span>

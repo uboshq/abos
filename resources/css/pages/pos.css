@@ -1063,3 +1063,20 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 /* ⭐ লোগো যতটা বড় সুন্দর লাগে — টপ বারের প্রথম সারির পুরো উচ্চতা (৫৪px), চওড়া লোগো পুরোটা দেখায়, কাটে না (মালিক, ১৮ ডিসেম্বর ২০২৬) */
 .pos-top-logo { width: auto; height: 54px; min-width: 54px; max-width: 150px; padding: 3px; border-radius: 12px; object-fit: contain; }
 .pos-top-logo.is-text { width: 54px; font-size: 24px; }
+
+/* ⭐ নেটের চিহ্ন (মালিক, ১৮ ডিসেম্বর ২০২৬): ওয়াইফাই সাদা, নেট গেলে কাটা; ফোঁটা বড় — নেট থাকলে সবুজ↔সাদা ধীরে, না থাকলে লাল জোরে জ্বলে-নেভে */
+[data-pos-sale] .pos-top .pos-net { gap: 7px; padding: 3px 12px 3px 9px; }
+[data-pos-sale] .pos-top .pos-net .pos-wifi { width: 18px; height: 18px; flex: none; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; }
+[data-pos-sale] .pos-top .pos-net .pos-wifi circle { fill: #fff; stroke: none; }
+[data-pos-sale] .pos-top .pos-net .pos-wifi-x { display: none; stroke: #fff; stroke-width: 2.6; }
+[data-pos-sale] .pos-top .pos-net.is-off .pos-wifi-x { display: inline; }
+[data-pos-sale] .pos-top .pos-net.is-off .pos-wifi path:not(.pos-wifi-x), [data-pos-sale] .pos-top .pos-net.is-off .pos-wifi circle { opacity: .55; }
+[data-pos-sale] .pos-top .pos-net { color: #fff; background: #0f4a3b; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35); }
+[data-pos-sale] .pos-top .pos-net i { width: 13px; height: 13px; background: #22c55e; box-shadow: 0 0 0 2px rgb(255 255 255 / .25); animation: pos-net-on 1.6s ease-in-out infinite; }
+[data-pos-sale] .pos-top .pos-net.is-off { background: #b91c1c; }
+[data-pos-sale] .pos-top .pos-net.is-off i { background: #ef4444; animation: pos-net-off .45s steps(2, jump-none) infinite; }
+@keyframes pos-net-on { 0%, 100% { background: #22c55e; box-shadow: 0 0 0 2px rgb(34 197 94 / .35); } 50% { background: #fff; box-shadow: 0 0 0 5px rgb(255 255 255 / .15); } }
+@keyframes pos-net-off { 0% { background: #ef4444; transform: scale(1.15); } 100% { background: #fff; transform: scale(.85); } }
+@media (prefers-reduced-motion: reduce) {
+    [data-pos-sale] .pos-top .pos-net i, [data-pos-sale] .pos-top .pos-net.is-off i { animation: none; }
+}
