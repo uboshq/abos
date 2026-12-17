@@ -1088,7 +1088,7 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-scanrow > .pos-rxphoto.is-on svg { stroke: #15803d; }
 [data-pos-sale] .pos-scanbtn.is-gen { background: #0e7490; border-color: #0e7490; color: #fff; }
 [data-pos-sale] .pos-scanbtn.is-gen[aria-pressed='true'] { background: #164e63; border-color: #164e63; color: #fff; }
-[data-pos-sale] .pos-scanbtn.is-abv { background: #f3e8ff; border-color: #a855f7; color: #581c87; }
+[data-pos-sale] .pos-scanbtn.is-abv { background: color-mix(in srgb, #a855f7 14%, var(--color-surface-card)); border-color: #a855f7; color: color-mix(in srgb, #7e22ce 80%, var(--color-ink)); }
 [data-pos-sale] .pos-scanbtn.is-clear { background: #dc2626; border-color: #b91c1c; color: #fff; }
 [data-pos-sale] .pos-scanbtn.is-clear svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 
@@ -1116,8 +1116,8 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-tenders.is-seven button .pos-t2 small { font-size: 11px; }
 
 /* ৮e) বিলের নিচের ঠিকানার পট্টি */
-[data-pos-sale] .pos-addrbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--color-border); background: #f5f3ff; color: #5b21b6; }
-[data-pos-sale] .pos-addrbar input { height: 34px; border: 1px solid #c4b5fd; border-radius: 8px; padding: 0 10px; font: inherit; background: #fff; color: #1f2937; }
+[data-pos-sale] .pos-addrbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--color-border); background: color-mix(in srgb, #7c3aed 10%, var(--color-surface-card)); color: color-mix(in srgb, #7c3aed 70%, var(--color-ink)); }
+[data-pos-sale] .pos-addrbar input { height: 34px; border: 1px solid var(--color-border-strong); border-radius: 8px; padding: 0 10px; font: inherit; background: var(--color-surface-card); color: var(--color-ink); }
 [data-pos-sale] .pos-addrbar input[name='delivery_address'] { flex: 1; min-width: 0; }
 [data-pos-sale] .pos-addrbar input[name='delivery_phone'] { width: 170px; }
 
@@ -1131,12 +1131,12 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-tpf.is-big input { height: 52px; font-size: 24px; font-weight: 800; }
 [data-pos-sale] .pos-tpdue, [data-pos-sale] .pos-tpchg { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--color-surface-sunken); font-weight: 600; }
 [data-pos-sale] .pos-tpdue b, [data-pos-sale] .pos-tpchg b { font-size: 20px; font-weight: 800; }
-[data-pos-sale] .pos-tpchg.is-due { background: #fef2f2; color: #991b1b; }
+[data-pos-sale] .pos-tpchg.is-due { background: color-mix(in srgb, #dc2626 12%, var(--color-surface-card)); color: color-mix(in srgb, #dc2626 75%, var(--color-ink)); }
 [data-pos-sale] .pos-tpquick { display: flex; gap: 8px; }
 [data-pos-sale] .pos-tpquick button { flex: 1; height: 40px; border: 1.5px solid var(--color-border-strong); border-radius: 8px; background: var(--color-surface-card); font: inherit; font-weight: 700; cursor: pointer; }
 [data-pos-sale] .pos-tpacts { display: flex; flex-wrap: wrap; gap: 8px; }
 [data-pos-sale] .pos-doclist { display: grid; gap: 4px; max-height: 300px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
 [data-pos-sale] .pos-doclist button { display: grid; width: 100%; gap: 2px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-card); text-align: start; font: inherit; cursor: pointer; }
-[data-pos-sale] .pos-doclist button:hover, [data-pos-sale] .pos-doclist button:focus-visible { border-color: #0e7490; background: #ecfeff; }
+[data-pos-sale] .pos-doclist button:hover, [data-pos-sale] .pos-doclist button:focus-visible { border-color: #0e7490; background: color-mix(in srgb, #0e7490 10%, var(--color-surface-card)); }
 [data-pos-sale] .pos-doclist small { color: var(--color-ink-muted); font-size: 12.5px; }
 [data-pos-sale] .pos-docnone { padding: 10px; color: var(--color-ink-muted); font-size: 13px; }

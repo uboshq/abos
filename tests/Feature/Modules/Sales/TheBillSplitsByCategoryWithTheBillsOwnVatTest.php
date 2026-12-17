@@ -44,6 +44,8 @@ class TheBillSplitsByCategoryWithTheBillsOwnVatTest extends TestCase
         $settings = app(SettingsService::class);
         $settings->set('sales.vat_enabled', true);
         $settings->set(CounterFeatures::key('category_split'), true);
+        // ⓘ কাউন্টারের রুট (`sales.pos.*`) পর্দার সুইচের পেছনে — বন্ধে ৪০৪ (ম্যাক রান tg18a); কাউন্টারের অন্য পরীক্ষার মতো চালু
+        $settings->set('sales.screen_pos', true);
 
         $vat = Tax::query()->create(['company_id' => $this->company->id, 'code' => 'SPLIT-VAT15', 'name_en' => 'VAT 15%',
             'name_bn' => 'ভ্যাট ১৫%', 'rate' => '15', 'kind' => 'vat', 'is_inclusive' => false, 'is_active' => true]);

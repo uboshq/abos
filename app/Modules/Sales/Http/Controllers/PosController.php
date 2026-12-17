@@ -804,6 +804,8 @@ class PosController extends Controller implements HasMiddleware
         if ((int) ($data['refill']['days'] ?? 0) >= 1) {
             $want[0] = (int) $data['refill']['days'];
         }
+        // ⛔ একই দিনে একটাই SMS — দুই ওষুধের দিন সমান হলে হুবহু দুটো বার্তা যেত (abos-64 রিভিউ)
+        $want = array_unique($want);
 
         if ($want === [] || ! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('refill', $invoice->branch_id !== null ? (int) $invoice->branch_id : \App\Core\Support\ViewedBranch::one())) {
             return;
@@ -843,6 +845,11 @@ class PosController extends Controller implements HasMiddleware
         $x = (array) ($data['extra'] ?? []);
         $source = in_array($x['source'] ?? '', \App\Modules\Sales\Models\InvoiceExtra::SOURCES, true) ? (string) $x['source'] : 'walkin';
         $due = trim((string) ($x['credit_due_on'] ?? ''));
+        // ⛔ শোধের তারিখ কেবল বিলে সত্যিই বাকি থাকলে — পুরো শোধের বিলে নয়
+        //   (টাকা + পুরনো ফোন + গিফট কার্ড মিলে মোট ছুঁলে বাকি নেই — [[companyShare()]]-এর একই যোগ)
+        if ($due !== '' && bccomp(self::companyShare((string) $invoice->total, $data), '0', 4) <= 0) {
+            $due = '';
+        }
 
         if ($source === 'walkin' && $due === '') {
             return;
