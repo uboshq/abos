@@ -22,4 +22,14 @@ final class NoCustomerMailbox implements CustomerMailbox
     {
         throw new LogicException('Mail is not on in this company — the reply cannot go by email.');
     }
+
+    public function canSendPromotions(): bool
+    {
+        return false;
+    }
+
+    public function sendPromotion(string $to, string $subject, string $text, string $source): ?string
+    {
+        throw new LogicException('Mail is not on in this company — the campaign cannot go by email.');
+    }
 }

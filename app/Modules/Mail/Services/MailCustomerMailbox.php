@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Mail\Services;
 
 use App\Core\Contracts\CustomerMailbox;
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
 use App\Models\User;
+use App\Modules\Mail\Http\Controllers\MailController;
 use App\Modules\Mail\Models\MailAccount;
 use LogicException;
 
@@ -21,6 +25,10 @@ final class MailCustomerMailbox implements CustomerMailbox
     public function __construct(
         private readonly MailAccess $access,
         private readonly MailSender $sender,
+        private readonly MailServer $server,
+        private readonly MailSends $sends,
+        private readonly MailOptOuts $optOuts,
+        private readonly SettingsService $settings,
     ) {}
 
     public function canSend(User $user): bool
@@ -42,6 +50,51 @@ final class MailCustomerMailbox implements CustomerMailbox
             'html' => nl2br(e($text)),
             'signature' => 'reply',
         ]);
+    }
+
+    public function canSendPromotions(): bool
+    {
+        return $this->autoBox() !== null;
+    }
+
+    /**
+     * ⓘ [[MailAuto]]-এর একই পথ: `mail.auto_from`-এর বাক্স, প্রেরকের নাম বাক্সের বা কোম্পানির, বন্ধের লিংক-ফুটার-header,
+     *   খাতায় "নিজে থেকে" ([[MailSends::record()]])।
+     */
+    public function sendPromotion(string $to, string $subject, string $text, string $source): ?string
+    {
+        $box = $this->autoBox();
+
+        if ($box === null) {
+            throw new LogicException('No company mailbox is set for automatic mail (Mail settings).');
+        }
+
+        if ($this->optOuts->stopped($to)) {
+            return null;
+        }
+
+        $link = $this->optOuts->link($to, $source);
+        $company = (string) (Company::query()->whereKey(CompanyContext::id())->value('name_en') ?? '');
+
+        try {
+            $id = $this->server->send($box, ['to' => [$to], 'subject' => $subject,
+                'html' => MailController::safe(nl2br(e($text)), true).$this->optOuts->footer($link),
+                'fromName' => $box->sender_name ?: $company, 'headers' => $this->optOuts->headers($link)]);
+        } catch (\Throwable $e) {
+            throw new LogicException('The mail did not go: '.$e->getMessage(), 0, $e);
+        }
+
+        $this->sends->record($box, null, ['to' => [mb_strtolower($to)], 'subject' => $subject, 'messageId' => $id, 'auto' => true]);
+
+        return $id;
+    }
+
+    private function autoBox(): ?MailAccount
+    {
+        $from = (string) $this->settings->get('mail.auto_from', '');
+        $box = $from !== '' ? MailAccount::query()->where('public_id', $from)->first() : null;
+
+        return $box !== null && $box->isUsable() ? $box : null;
     }
 
     private function box(User $user): ?MailAccount

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Contracts\CustomerMailbox;
 use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Modules\Crm\Models\Campaign;
 use App\Modules\Crm\Models\CampaignSend;
 use App\Modules\Crm\Models\Segment;
 use App\Modules\Crm\Support\ConsentChannel;
+use App\Modules\Crm\Support\ModulesOn;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -22,7 +24,9 @@ use LogicException;
  * - প্রতি গ্রাহকে একবারই (crm_campaign_sends unique): মাঝপথে থামলে আবার চালালে বাকিদের কাছেই যায়।
  * - ⛔ সম্মতি: ConsentRegister::mayPromote "না" হলে বাদ, কারণ "no_consent" লেখা থাকে; ঠিকানা না থাকলে "no_address"।
  * - A/B: ab_share% মানুষ (গ্রাহক আর প্রচারণা ধরে স্থির ভাগ — আবার চালালেও একই জন একই লেখা পান) B লেখা পান।
- * - SMS যায় ABOS-এর SmsOutbox দিয়ে; ইমেইল সারিতে থাকে ("queued") — Mail-এর পাঠানোর সাথে জোড়া পর্দার সাথে।
+ * - SMS যায় ABOS-এর SmsOutbox দিয়ে ("queued"); মেইল যায় Mail মডিউলের নিজে-পাঠানোর বাক্স থেকে, বন্ধের লিংকসহ ([[CustomerMailbox]]
+ *   sendPromotion, "sent")। ⛔ Mail বন্ধ বা বাক্স ঠিক করা নেই — মেইলের প্রচারণা জমা বা পাঠানো হয় না (আগে মিথ্যা "queued" জমত,
+ *   ১৭ ডিসেম্বর ২০২৬)। মেইলে যিনি বন্ধ করেছেন — "unsubscribed"; পাঠানো না গেলে — "mail_failed" (দুটোই বাদের সারি)।
  * - ⓘ অনুমোদন আপাতত approve() দিয়ে; অনুমোদন-ইঞ্জিনের সই জুড়বে প্রচারণার পর্দার সাথে (মালিকের নিয়ম: সই সব জায়গায়)।
  */
 final class Campaigns
@@ -33,7 +37,17 @@ final class Campaigns
         private readonly Segments $segments,
         private readonly ConsentRegister $consent,
         private readonly SmsOutboxService $sms,
+        private readonly CustomerMailbox $mailbox,
     ) {}
+
+    /** এই ডাকে কতজনকে মেইল গেল — ফাঁক রাখার জন্য */
+    private int $mailed = 0;
+
+    /** মেইলের প্রচারণা যেতে পারে কি না — Mail চালু আর কোম্পানির নিজে-পাঠানোর বাক্স ঠিক করা */
+    public function mailReady(): bool
+    {
+        return app(ModulesOn::class)->on('mail') && $this->mailbox->canSendPromotions();
+    }
 
     /** @param array{branch_id:int, segment_id:int, name:string, road?:string, subject?:?string, body:string, body_b?:?string, ab_share?:?int, send_at?:?string} $data */
     public function draft(int $companyId, array $data, ?int $by = null): Campaign
@@ -72,6 +86,7 @@ final class Campaigns
     public function submit(Campaign $campaign, ?CarbonImmutable $now = null): Campaign
     {
         $this->mustBe($campaign->status === 'draft', 'Only a draft is sent for approval.');
+        $this->mustBe($campaign->road !== 'email' || $this->mailReady(), 'Mail is off, or no company mailbox is set for automatic mail.');
         $segment = Segment::query()->findOrFail($campaign->segment_id);
         $campaign->planned = $this->segments->count($segment, (int) $campaign->branch_id, $now);
         $this->mustBe($campaign->planned > 0, 'Nobody is in this segment in this branch.');
@@ -115,6 +130,9 @@ final class Campaigns
             if ($locked->send_at !== null && $locked->send_at->greaterThan($now)) {
                 throw new LogicException('Its time has not come yet.');
             }
+            if ($locked->road === 'email' && ! $this->mailReady()) {
+                throw new LogicException('Mail is off, or no company mailbox is set for automatic mail.');
+            }
             $locked->status = 'sending';
             $locked->started_at ??= $now;
             $locked->save();
@@ -139,6 +157,8 @@ final class Campaigns
                         CampaignSend::query()->create($row + ['status' => 'skipped', 'skip_reason' => 'no_address']);
                     } elseif (! $this->consent->mayPromote($customer, $channel)) {
                         CampaignSend::query()->create($row + ['status' => 'skipped', 'skip_reason' => 'no_consent']);
+                    } elseif ($channel === ConsentChannel::EMAIL) {
+                        CampaignSend::query()->create($row + $this->mailOne($campaign, $address, $variant));
                     } else {
                         DB::transaction(function () use ($campaign, $row, $address, $variant, $channel) {
                             $outboxId = null;
@@ -161,19 +181,49 @@ final class Campaigns
         return $written;
     }
 
-    /** @return array{queued:int, skipped:int, no_consent:int, no_address:int, a:int, b:int} */
+    /** @return array{queued:int, sent:int, skipped:int, no_consent:int, no_address:int, unsubscribed:int, mail_failed:int, a:int, b:int} */
     public function results(Campaign $campaign): array
     {
         $rows = CampaignSend::query()->where('campaign_id', $campaign->id)->get(['status', 'skip_reason', 'variant']);
+        $out = $rows->whereIn('status', ['queued', 'sent']);
 
         return [
             'queued' => $rows->where('status', 'queued')->count(),
+            'sent' => $rows->where('status', 'sent')->count(),
             'skipped' => $rows->where('status', 'skipped')->count(),
             'no_consent' => $rows->where('skip_reason', 'no_consent')->count(),
             'no_address' => $rows->where('skip_reason', 'no_address')->count(),
-            'a' => $rows->where('status', 'queued')->where('variant', 'a')->count(),
-            'b' => $rows->where('status', 'queued')->where('variant', 'b')->count(),
+            'unsubscribed' => $rows->where('skip_reason', 'unsubscribed')->count(),
+            'mail_failed' => $rows->where('skip_reason', 'mail_failed')->count(),
+            'a' => $out->where('variant', 'a')->count(),
+            'b' => $out->where('variant', 'b')->count(),
         ];
+    }
+
+    /**
+     * একজনকে মেইল — ফেরত: সারির অবস্থা। ⓘ একজনের মেইল না গেলে বাকিরা থামে না; কারণটা খাতায় (report)।
+     *
+     * @return array{status:string, skip_reason?:string}
+     */
+    private function mailOne(Campaign $campaign, string $address, string $variant): array
+    {
+        $body = $variant === 'b' ? (string) $campaign->body_b : (string) $campaign->body;
+
+        /* ⓘ মেইলের ফাঁক — [[MailAuto]]-এর মতোই দুই সেকেন্ড, নইলে মেইল-সার্ভার একসাথে অনেক মেইলকে স্প্যাম ধরে */
+        if ($this->mailed++ > 0) {
+            \Illuminate\Support\Sleep::for(2)->seconds();
+        }
+
+        try {
+            $id = CompanyContext::forCompany((int) $campaign->company_id,
+                fn () => $this->mailbox->sendPromotion($address, (string) $campaign->subject, $body, 'crm_campaign:'.$campaign->document_no));
+        } catch (LogicException $e) {
+            report($e);
+
+            return ['status' => 'skipped', 'skip_reason' => 'mail_failed'];
+        }
+
+        return $id === null ? ['status' => 'skipped', 'skip_reason' => 'unsubscribed'] : ['status' => 'sent'];
     }
 
     public function pickWinner(Campaign $campaign, string $variant): void

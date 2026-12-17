@@ -93,7 +93,7 @@ final class Attributions
         $out = [];
 
         foreach (CampaignSend::query()->where('company_id', $deal->company_id)->where('customer_id', $deal->customer_id)
-            ->where('status', 'queued')->whereBetween('at', [$since, $until])->get() as $send) {
+            ->whereIn('status', ['queued', 'sent'])->whereBetween('at', [$since, $until])->get() as $send) {
             $out[] = ['type' => 'campaign', 'id' => (int) $send->id, 'source' => 'campaign:'.$send->campaign_id, 'at' => CarbonImmutable::parse($send->at)];
         }
 

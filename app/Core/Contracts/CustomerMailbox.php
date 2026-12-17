@@ -24,4 +24,17 @@ interface CustomerMailbox
      * @throws \LogicException পাঠানো না গেলে, কারণসহ
      */
     public function send(User $user, string $to, string $subject, string $text): string;
+
+    /** কোম্পানির নিজে-পাঠানোর মেইলবক্স ঠিক করা আর চালু কি না — প্রচারণার মেইল সেখান থেকেই যায় */
+    public function canSendPromotions(): bool;
+
+    /**
+     * প্রচারণার মেইল — কোম্পানির নিজে-পাঠানোর বাক্স থেকে, নিচে "বন্ধ করুন" লিংক আর এক-ক্লিকে বন্ধের header (RFC 8058)।
+     * ⛔ যিনি মেইলে প্রচারণা বন্ধ করেছেন তাঁকে যায় না — তখন null।
+     *
+     * @param  string  $source  কোন প্রচারণা (বন্ধের খাতায় লেখা থাকে)
+     *
+     * @throws \LogicException পাঠানো না গেলে, কারণসহ
+     */
+    public function sendPromotion(string $to, string $subject, string $text, string $source): ?string;
 }
