@@ -60,4 +60,6 @@ return [
     'pickup_override_needs' => 'Handing over without the code needs the assign key and the reason in the note (what you checked).',
     'promise_closed' => 'The date can only move while the job is still in work.',
     'pickup_code_locked' => 'Too many wrong codes. Only a manager can hand it over now, with a reason.',
+    'device_already_open' => 'This device already has an open job: :no (:state).',
+    'device_already_open_hint' => 'Take it in anyway (I have checked the open job)',
 ];

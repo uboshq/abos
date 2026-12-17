@@ -92,6 +92,11 @@
                 <x-ui.field name="imei1" :label="__('service::field.imei1')" :value="old('imei1', $code15 ? $code : null)" />
                 <x-ui.field name="imei2" :label="__('service::field.imei2')" :value="old('imei2')" />
                 <x-ui.field name="serial_no" :label="__('service::field.serial_no')" :value="old('serial_no', ($code !== '' && ! $code15) ? $code : null)" />
+                {{-- ⭐ ফাঁক ৩০ — একই যন্ত্রের কাজ খোলা থাকলে জেনে-বুঝে এগোনো --}}
+                @if ($errors->has('duplicate_ok'))
+                    <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm sm:col-span-2" data-duplicate-ok>
+                        <input type="checkbox" name="duplicate_ok" value="1" class="size-4"> {{ $errors->first('duplicate_ok') }}</label>
+                @endif
                 <x-ui.select name="intake_kind" :label="__('service::field.intake_kind')" :options="$kindOptions"
                              :selected="old('intake_kind', $v['kind'] ?? JobCard::OUTSIDE)" required />
             </div>
