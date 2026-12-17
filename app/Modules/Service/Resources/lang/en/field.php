@@ -655,6 +655,8 @@ return [
     'csat_count' => 'Ratings',
     'csat_avg' => 'Average stars',
     'csat_happy' => 'Happy (4–5)',
+    'csat_trend' => 'Feedback month by month (last 12 months)',
+    'csat_month' => 'Month',
     'csat_unhappy' => 'Unhappy (1–2)',
     'csat_score' => 'Happy% − unhappy%',
     'csat_follow_list' => 'Unhappy customers — call back',

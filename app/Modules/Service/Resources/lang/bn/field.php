@@ -655,6 +655,8 @@ return [
     'csat_count' => 'মতামত',
     'csat_avg' => 'গড় তারা',
     'csat_happy' => 'খুশি (৪–৫)',
+    'csat_trend' => 'মাসে মাসে মতামত (শেষ ১২ মাস)',
+    'csat_month' => 'মাস',
     'csat_unhappy' => 'অখুশি (১–২)',
     'csat_score' => 'খুশি% − অখুশি%',
     'csat_follow_list' => 'অখুশি গ্রাহক — ফোন-ফেরত',

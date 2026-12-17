@@ -19,6 +19,25 @@
         <div><div class="text-xs text-(--color-ink-muted)">{{ __('service::field.csat_score') }}</div><div class="text-lg font-semibold tabular-nums" data-csat-score>{{ $score ?? '—' }}</div></div>
     </section>
 
+    {{-- ⭐ ফাঁক ১৬৭ — মাসে মাসে ধারা --}}
+    <section data-boxed data-csat-trend class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-2 font-semibold">{{ __('service::field.csat_trend') }}</h2>
+        <table class="w-full text-sm">
+            <thead><tr class="text-start text-xs text-(--color-ink-muted)">
+                <th class="text-start">{{ __('service::field.csat_month') }}</th><th class="text-end">{{ __('service::field.csat_count') }}</th>
+                <th class="text-end">{{ __('service::field.csat_avg') }}</th><th class="text-end">{{ __('service::field.csat_score') }}</th>
+            </tr></thead>
+            <tbody>
+                @foreach ($trend as $m)
+                    <tr data-csat-month="{{ $m['month']->format('Y-m') }}" class="border-t border-(--color-border)">
+                        <td>{{ $m['month']->translatedFormat('F Y') }}</td><td class="text-end tabular-nums" data-csat-month-count>{{ $m['count'] }}</td>
+                        <td class="text-end tabular-nums">{{ $m['avg'] ?? '—' }}</td><td class="text-end tabular-nums" data-csat-month-score>{{ $m['score'] ?? '—' }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </section>
+
     <section data-boxed class="mt-4 overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
         <h2 class="mb-2 font-semibold">{{ __('service::field.csat_follow_list') }}</h2>
         @if ($rows->isEmpty())
