@@ -12,6 +12,8 @@
         'qty' => rtrim(rtrim((string) $l->qty, '0'), '.'), 'unit_price' => (string) $l->unit_price, 'price_item_id' => $l->price_item_id, 'option_no' => $l->option_no])->all();
     $quoteOptions = \App\Modules\Service\Services\JobWorkflow::options($job); // ⭐ ফাঁক ৬২
     $lines = array_pad(old('lines', $lines), max(count($lines) + 3, 5), ['kind' => 'part', 'product_code' => '', 'description' => '', 'qty' => '1', 'unit_price' => '']);
+    // ⭐ ফাঁক ১৪১ — এই যন্ত্রে লাগা যন্ত্রাংশ কোডের ঘরে আগে আসে
+    $fits = \App\Modules\Service\Models\PartFit::forDevice($job->brand, $job->model);
     $due = $job->slaDue();
 @endphp
 
@@ -545,6 +547,11 @@
                         <span>{{ __('service::field.description') }}</span><span>{{ __('service::field.qty') }}</span><span>{{ __('service::field.unit_price') }}</span>
                         <span>{{ __('service::field.option') }}</span>
                     </div>
+                    @if ($fits->isNotEmpty())
+                        <datalist id="svc-fits" data-part-fits>
+                            @foreach ($fits as $p)<option value="{{ $p->code }}">{{ $p->name() }}</option>@endforeach
+                        </datalist>
+                    @endif
                     @foreach ($lines as $i => $line)
                         <div class="mt-1 grid min-w-[50rem] grid-cols-[8rem_10rem_1fr_5rem_7rem_6rem] gap-2">
                             <select name="lines[{{ $i }}][kind]" aria-label="{{ __('service::field.line_kind') }}" class="{{ $input }}">
@@ -553,7 +560,7 @@
                                 @endforeach
                             </select>
                             @if (! empty($line['price_item_id']))<input type="hidden" name="lines[{{ $i }}][price_item_id]" value="{{ $line['price_item_id'] }}">@endif
-                            <input name="lines[{{ $i }}][product_code]" value="{{ $line['product_code'] ?? '' }}" aria-label="{{ __('service::field.product_code') }}" class="{{ $input }}">
+                            <input name="lines[{{ $i }}][product_code]" value="{{ $line['product_code'] ?? '' }}" @if ($fits->isNotEmpty()) list="svc-fits" @endif aria-label="{{ __('service::field.product_code') }}" class="{{ $input }}">
                             <input name="lines[{{ $i }}][description]" value="{{ $line['description'] ?? '' }}" aria-label="{{ __('service::field.description') }}" class="{{ $input }}">
                             <input name="lines[{{ $i }}][qty]" value="{{ $line['qty'] ?? '1' }}" inputmode="decimal" aria-label="{{ __('service::field.qty') }}" class="{{ $input }} text-end">
                             <input name="lines[{{ $i }}][unit_price]" value="{{ $line['unit_price'] ?? '' }}" inputmode="decimal" aria-label="{{ __('service::field.unit_price') }}" class="{{ $input }} text-end">

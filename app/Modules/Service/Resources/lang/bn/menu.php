@@ -40,4 +40,5 @@ return [
     'flags' => 'গ্রাহকের সতর্কতা',
     'contacts_due' => 'আজকের ফোন',
     'commission' => 'কমিশন',
+    'part_fits' => 'যন্ত্রাংশ-মডেল',
 ];

@@ -59,6 +59,7 @@ $menu = [
         ['label' => 'service::menu.technicians', 'icon' => 'people', 'route' => 'service.technician.index', 'permission' => 'service.job.view'],
         // ⭐ S5 — সেবার দামের তালিকা
         ['label' => 'service::menu.price_list', 'icon' => 'wallet', 'route' => 'service.price.index', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.part_fits', 'icon' => 'wallet', 'route' => 'service.fit.index', 'permission' => 'service.job.view'], // ⭐ ফাঁক ১৪১
         // ⓘ ধাপ S6 (পরে, মালিকের OK নিয়ে) — এন্টারপ্রাইজের জন্য
         // ⭐ S6 — সেবা চুক্তি আর বাড়তি ওয়ারেন্টি
         ['label' => 'service::menu.contracts', 'icon' => 'book', 'route' => 'service.contract.index', 'permission' => 'service.job.view'],

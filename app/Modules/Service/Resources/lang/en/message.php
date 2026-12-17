@@ -148,4 +148,6 @@ return [
     'seal_saved' => 'Warranty seal saved.',
     'commission_paid' => 'Commission for :jobs jobs marked as paid',
     'battery_saved' => 'Battery reading saved.',
+    'fit_added' => 'Added',
+    'fit_removed' => 'Removed',
 ];
