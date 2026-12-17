@@ -40,10 +40,10 @@ final class JobParts
     /**
      * ⓘ কাজের শাখার প্রধান গুদাম; না থাকলে সেখানকার একমাত্র চালু গুদাম। অনুমান নয় — একাধিক আর কোনোটা প্রধান নয় হলে `null`।
      */
-    public function warehouseFor(JobCard $job): ?Warehouse
+    public function warehouseFor(JobCard $job, ?\App\Modules\Service\Models\FieldVisit $atVisit = null): ?Warehouse
     {
-        // ⭐ ফাঁক ৭৯ — মাঠের কাজ: ভ্যানওয়ালা টেকনিশিয়ানের খোলা বা শেষ সাইট-ভিজিট থাকলে যন্ত্রাংশ তাঁর ভ্যান থেকে
-        $van = $this->vanFor($job);
+        // ⭐ ফাঁক ৭৯ — মাঠের কাজ: ভ্যানওয়ালা টেকনিশিয়ানের খোলা সাইট-ভিজিট থাকলে যন্ত্রাংশ তাঁর ভ্যান থেকে
+        $van = $this->vanFor($job, $atVisit);
         if ($van !== null) {
             return $van;
         }
@@ -69,14 +69,20 @@ final class JobParts
     }
 
     /** ⭐ ফাঁক ৭৯ — কাজের সবচেয়ে নতুন খোলা/শেষ সাইট-ভিজিটের টেকনিশিয়ানের চালু ভ্যান; নেই তো null */
-    public function vanFor(JobCard $job): ?Warehouse
+    /**
+     * ⛔ abos-64 (৭৯ খ/গ) — ভ্যান কেবল খোলা ভিজিটে; শেষ হওয়া ভিজিটে কেবল তখন, যখন বিল হচ্ছে সেই ভিজিটেই, বাসায় ($atVisit, ফাঁক ৭৭)।
+     *   দোকানে এনে সারানো হলে মাল শাখার গুদাম থেকে। নিষ্ক্রিয় টেকনিশিয়ানের ভ্যান নয়।
+     */
+    public function vanFor(JobCard $job, ?\App\Modules\Service\Models\FieldVisit $atVisit = null): ?Warehouse
     {
-        $visit = \App\Modules\Service\Models\FieldVisit::query()->withoutGlobalScopes()->where('company_id', $job->company_id)
-            ->where('job_card_id', $job->id)
-            ->whereIn('state', [...\App\Modules\Service\Models\FieldVisit::OPEN, \App\Modules\Service\Models\FieldVisit::DONE])
-            ->orderByDesc('scheduled_at')->orderByDesc('id')->first();
+        $visit = $atVisit !== null && (int) $atVisit->job_card_id === (int) $job->id
+            && in_array($atVisit->state, [...\App\Modules\Service\Models\FieldVisit::OPEN, \App\Modules\Service\Models\FieldVisit::DONE], true)
+            ? $atVisit
+            : \App\Modules\Service\Models\FieldVisit::query()->withoutGlobalScopes()->where('company_id', $job->company_id)
+                ->where('job_card_id', $job->id)->whereIn('state', \App\Modules\Service\Models\FieldVisit::OPEN)
+                ->orderByDesc('scheduled_at')->orderByDesc('id')->first();
         $vanId = $visit === null ? null : \App\Modules\Service\Models\Technician::query()->withoutGlobalScopes()
-            ->whereKey((int) $visit->technician_id)->value('van_warehouse_id');
+            ->whereKey((int) $visit->technician_id)->where('is_active', true)->value('van_warehouse_id');
 
         return $vanId === null ? null : Warehouse::query()->withoutGlobalScopes()->where('company_id', $job->company_id)
             ->where('is_active', true)->find((int) $vanId);

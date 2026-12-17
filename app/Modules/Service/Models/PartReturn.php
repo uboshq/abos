@@ -55,6 +55,15 @@ class PartReturn extends Model
         return $this->belongsTo(PurchaseReturn::class);
     }
 
+    /**
+     * ⚠️ abos-64 (৭১ ঘ) — পাকা হয়ে যাওয়া ফেরত পরে বাতিল হলে নষ্ট মালটা গুদামে বিক্রয়যোগ্য হয়ে ফেরে: পাতায় সাবধানবাণী।
+     */
+    public function cameBackToStock(): bool
+    {
+        return $this->state() === \App\Core\Support\DocumentStatus::CANCELLED && \App\Modules\Inventory\Models\StockMovement::query()->withoutGlobalScopes()
+            ->where('source_type', PurchaseReturn::STOCK_SOURCE)->where('source_id', (int) $this->purchase_return_id)->exists();
+    }
+
     /** ⓘ ক্রয়-ফেরতের কাগজের অবস্থা — 'draft' | 'confirmed' | 'cancelled' (কাগজ না পেলে 'draft') */
     public function state(): string
     {

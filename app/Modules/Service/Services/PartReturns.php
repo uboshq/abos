@@ -53,16 +53,23 @@ final class PartReturns
             $line = QuoteLine::query()->where('job_card_id', $locked->id)->where('kind', QuoteLine::PART)->find((int) ($data['quote_line_id'] ?? 0));
             $product = $line?->product_id === null ? null : Product::query()->find((int) $line->product_id);
             $this->mustBe($product !== null && ! $product->isService(), 'quote_line_id', 'part_return_line');
+            // ⛔ abos-64 (৭১ গ) — নম্বর-রাখা যন্ত্রাংশে কোন পিস যাচ্ছে বলা লাগে; সেই ঘর নেই, তাই আপাতত ক্রয়ের পর্দা থেকেই
+            $this->mustBe(! $product->track_serial, 'quote_line_id', 'part_return_serial');
             $qty = bcadd((string) ($data['qty'] ?? '0'), '0', 4);
-            $this->mustBe(bccomp($qty, '0', 4) > 0 && bccomp($qty, $line->billedQty(), 4) <= 0, 'qty', 'part_return_qty');
+            /*
+             * ⛔ abos-64 (৭১ ক) — একই সারির আগের ফেরত (বাতিল নয় এমন) বাদ দিয়ে যতটা বাকি, তার বেশি নয়; আর খসড়া খোলা থাকতে দ্বিতীয়টা নয়।
+             *   আগে দ্বিতীয়বার খুললে কাজের জন্য সদ্য ধরা ভালো মালটাই "নষ্ট" হয়ে সরবরাহকারীর কাছে যেত।
+             */
+            $earlier = PartReturn::query()->withoutGlobalScopes()->where('quote_line_id', $line->id)->with('purchaseReturn')->lockForUpdate()->get()
+                ->reject(fn (PartReturn $r): bool => $r->state() === DocumentStatus::CANCELLED);
+            $this->mustBe(! $earlier->contains(fn (PartReturn $r): bool => $r->state() === DocumentStatus::DRAFT), 'quote_line_id', 'part_return_draft_open');
+            $left = bcsub($line->billedQty(), (string) $earlier->sum(fn (PartReturn $r): string => (string) $r->qty), 4);
+            $this->mustBe(bccomp($qty, '0', 4) > 0 && bccomp($qty, $left, 4) <= 0, 'qty', 'part_return_qty');
 
             $warehouse = $this->parts->warehouseFor($locked);
             $this->mustBe($warehouse !== null, 'job', 'part_return_no_warehouse');
 
-            // ⓘ যে বিলে মালটা শেষবার এসেছিল — সেই সরবরাহকারী, সেই দর
-            $billLine = PurchaseBillLine::query()->where('product_id', $product->id)
-                ->whereIn('purchase_bill_id', PurchaseBill::acrossBranches()->whereIn('status', DocumentStatus::POSTED)->select('id'))
-                ->orderByDesc('id')->first();
+            $billLine = $this->billLineFor($product, $warehouse, $qty);
             $this->mustBe($billLine !== null, 'quote_line_id', 'part_return_no_bill');
             $bill = PurchaseBill::acrossBranches()->findOrFail($billLine->purchase_bill_id);
 
@@ -95,6 +102,26 @@ final class PartReturns
 
             return $row;
         });
+    }
+
+    /**
+     * ⓘ কোন বিলের সারি (abos-64, ৭১ খ): ফেরতের গুদামের শাখার পাকা বিল, এই পণ্যের, যেখানে এখনো অন্তত এতটা ফেরতযোগ্য
+     *   (সারির পরিমাণ − বাতিল নয় এমন ফেরতের সারি) — সবচেয়ে নতুনটা। ⓘ অন্য শাখার বিল নয়: সরবরাহকারী আর দর এই শাখার কেনা থেকেই।
+     */
+    private function billLineFor(Product $product, \App\Modules\Inventory\Models\Warehouse $warehouse, string $qty): ?PurchaseBillLine
+    {
+        $bills = PurchaseBill::acrossBranches()->whereIn('status', DocumentStatus::POSTED)
+            ->when($warehouse->branch_id !== null, fn ($q) => $q->where('branch_id', $warehouse->branch_id))->select('id');
+        foreach (PurchaseBillLine::query()->where('product_id', $product->id)->whereIn('purchase_bill_id', $bills)->orderByDesc('id')->limit(50)->get() as $billLine) {
+            $returned = (string) \App\Modules\Purchase\Models\PurchaseReturnLine::query()->where('purchase_bill_line_id', $billLine->id)
+                ->whereIn('purchase_return_id', PurchaseReturn::acrossBranches()->where('status', '!=', DocumentStatus::CANCELLED)->select('id'))
+                ->sum('qty');
+            if (bccomp(bcsub((string) $billLine->qty, $returned, 4), $qty, 4) >= 0) {
+                return $billLine;
+            }
+        }
+
+        return null;
     }
 
     /** @param  array<string, mixed>  $extra */

@@ -661,4 +661,7 @@ return [
     'portal_code' => 'Code',
     'portal_enter' => 'Enter',
     'portal_jobs' => 'All my jobs',
+    // ⭐ ৭১/৭৯ abos-64 রিভিউ
+    'part_return_back_in_stock' => 'This return was sent and then cancelled — the faulty part is back in stock as sellable. Put it on hold or send it back again.',
+    'van_search' => 'Find a part',
 ];

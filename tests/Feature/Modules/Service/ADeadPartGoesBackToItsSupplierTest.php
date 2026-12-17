@@ -122,6 +122,66 @@ final class ADeadPartGoesBackToItsSupplierTest extends TestCase
         $this->assertSame('confirmed', $row->fresh()->state());
     }
 
+    /** ⛔ abos-64 (৭১ ক) — একই সারির দ্বিতীয় ফেরত নয়: খসড়া খোলা থাকতে নয়, পাঠানোর পরেও যতটা বিল ততটার বেশি নয় */
+    public function test_the_same_part_cannot_go_back_twice(): void
+    {
+        $job = $this->job();
+        $data = ['quote_line_id' => $this->line($job), 'qty' => '1', 'reason' => 'doa', 'outcome' => 'replacement'];
+        $row = app(PartReturns::class)->open($job, $data, (int) $this->owner->id);
+
+        try {
+            app(PartReturns::class)->open($job->fresh(), $data, (int) $this->owner->id);
+            $this->fail('a second return while the first is a draft');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('quote_line_id', $e->errors());
+        }
+        $this->assertSame('8.0000', $this->free(), 'the good part the job holds is not touched');
+
+        app(PurchaseReturnService::class)->confirm(PurchaseReturn::acrossBranches()->findOrFail($row->purchase_return_id));
+        try {
+            app(PartReturns::class)->open($job->fresh(), $data, (int) $this->owner->id);
+            $this->fail('the one part on the job is already returned');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('qty', $e->errors());
+        }
+        $this->assertSame(1, PartReturn::query()->where('job_card_id', $job->id)->count());
+    }
+
+    /** ⛔ abos-64 (৭১ খ) — যে বিলের সারি পুরো ফেরত হয়ে গেছে, সেটা নয়; ফেরতযোগ্য আগের বিলটা */
+    public function test_a_fully_returned_bill_line_is_passed_over(): void
+    {
+        $bills = app(PurchaseBillService::class);
+        $newer = $bills->confirm($bills->create(
+            ['supplier_id' => $this->supplier->id, 'warehouse_id' => $this->here->id, 'trx_date' => now()->toDateString(), 'supplier_bill_no' => 'DOA-2'],
+            [['product_id' => $this->part->id, 'qty' => '1', 'rate' => '450']],
+        ));
+        app(StockService::class)->place($this->part, $this->here, '1');
+        $returns = app(PurchaseReturnService::class);
+        $returns->confirm($returns->create(
+            ['supplier_id' => $this->supplier->id, 'warehouse_id' => $this->here->id, 'purchase_bill_id' => $newer->id, 'trx_date' => now()->toDateString()],
+            [['product_id' => $this->part->id, 'qty' => '1', 'purchase_bill_line_id' => $newer->lines()->value('id')]],
+        ));
+
+        $job = $this->job();
+        $row = app(PartReturns::class)->open($job, ['quote_line_id' => $this->line($job), 'qty' => '1', 'reason' => 'doa', 'outcome' => 'credit'], (int) $this->owner->id);
+
+        $this->assertSame((int) $this->bill->id, (int) PurchaseReturn::acrossBranches()->findOrFail($row->purchase_return_id)->purchase_bill_id);
+    }
+
+    /** ⛔ abos-64 (৭১ গ) — নম্বর-রাখা যন্ত্রাংশ এখান থেকে নয় */
+    public function test_a_serial_part_is_refused_with_a_clear_word(): void
+    {
+        $job = $this->job();
+        $this->part->forceFill(['track_serial' => true])->save();
+
+        try {
+            app(PartReturns::class)->open($job, ['quote_line_id' => $this->line($job), 'qty' => '1', 'reason' => 'doa', 'outcome' => 'credit'], (int) $this->owner->id);
+            $this->fail('a serial part needs its piece picked');
+        } catch (ValidationException $e) {
+            $this->assertSame([__('service::validation.part_return_serial')], $e->errors()['quote_line_id']);
+        }
+    }
+
     public function test_a_cancelled_draft_frees_what_was_set_aside(): void
     {
         $job = $this->job();
