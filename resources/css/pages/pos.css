@@ -863,3 +863,15 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-buy .pos-note { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
 [data-pos-sale] .pos-buypay .pos-paybtn.is-buy { background: var(--color-success); }
 [data-pos-sale] .pos-buypay .pos-paybtn.is-buy.is-wait { background: #475569; }
+
+/* ⓘ s4c — ডানের কলাম ১০৮০-তে ধরে: ঘর একটু নিচু, ফাঁক কম; "বিক্রেতাকে দিন" আর বোতাম নিচে আটকানো (sticky), মাঝখান সরে */
+[data-pos-sale] .pos-buypay { gap: 9px; }
+[data-pos-sale] .pos-buypay .pos-buyin { height: 40px; }
+[data-pos-sale] .pos-buypay .pos-buyrow { gap: 10px; }
+[data-pos-sale] .pos-buypay .pos-calc { padding: 9px 14px; row-gap: 4px; }
+[data-pos-sale] .pos-buypay .pos-tenders.is-four button { min-height: 44px; }
+[data-pos-sale] .pos-buypay .pos-note { padding-block: 8px; font-size: 13.5px; }
+[data-pos-sale] .pos-buypay .pos-buyfoot { position: sticky; bottom: 0; margin-top: auto; margin-inline: 0; padding: 8px 12px 0;
+    display: flex; flex-direction: column; gap: 8px; background: var(--color-surface, #fff); box-shadow: 0 -8px 12px -10px rgb(15 23 42 / .25); }
+[data-pos-sale] .pos-buypay .pos-buyfoot > * { margin-inline: 0; }
+[data-pos-sale] .pos-buypay .pos-buyfoot .pos-paybtn { margin-top: 0; }

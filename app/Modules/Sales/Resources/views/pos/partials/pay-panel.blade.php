@@ -307,12 +307,15 @@
                             <span x-show="buy.pay_by !== 'cash'">{{ __('sales::counter.buy_split_drawer') }}</span><b x-show="buy.pay_by !== 'cash'">৳0</b>
                         </div>
                         <p class="pos-note is-t"><x-ui.icon name="inventory" :size="18" /><span>{{ __('sales::counter.buy_stock_note') }}</span></p>
+                        {{-- ⓘ PIN আর MFS/ব্যাংকের ঘর খুললে কলাম ১০৮০-তে ধরে না — মোট আর বোতাম নিচে আটকে থাকে, মাঝখান সরে (CO, ১৮ ডিসেম্বর ২০২৬) --}}
+                        <div class="pos-buyfoot">
                         <div class="pos-grand is-out"><span>{{ __('sales::counter.trade_buy_due') }}</span><b x-text="'৳' + money(trade.price || 0)"></b></div>
                         {{-- ⓘ ম্যানেজার লাগলে আর PIN বাকি — ধূসর "অনুমোদন চান", চাপলে PIN-এর ঘরে (নমুনা s4) --}}
                         <button type="button" class="pos-paybtn is-buy" :class="buyWaitsApproval ? 'is-wait' : ''" :disabled="! buyReady && ! buyWaitsApproval" @click="buyNow()">
                             <span x-text="buyWaitsApproval ? @js(__('sales::counter.buy_ask_approval')) : @js(__('sales::counter.trade_buy_btn'))"></span>
                             <span><b x-text="'৳' + money(trade.price || 0)"></b><kbd>F9</kbd></span>
                         </button>
+                        </div>
                     </div>
                 @endif
                 <p class="pos-today tabular-nums">{{ __('sales::counter.today') }}: ৳{{ Money::format($todaysTotal) }}</p>
