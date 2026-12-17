@@ -36,6 +36,11 @@ return [
 
     'menu' => [],
 
+    /* ⭐ লিড একসাথে CSV থেকে — ABOS-এর ইমপোর্টের ইঞ্জিনে (১৭ ডিসেম্বর ২০২৬; [[LeadImporter]]) */
+    'imports' => [
+        'lead' => \App\Modules\Crm\Imports\LeadImporter::class,
+    ],
+
     'listeners' => [
         /* ⭐ লিড লেখা হলে স্কোর, আর নতুন লিডে নাম না থাকলে বণ্টনের নিয়মে মালিক (C2) */
         \App\Modules\Sales\Events\LeadWritten::class => [\App\Modules\Crm\Listeners\ScoreAndPlaceTheLead::class, \App\Modules\Crm\Listeners\RunLeadWorkflows::class],
