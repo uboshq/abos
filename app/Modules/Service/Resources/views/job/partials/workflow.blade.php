@@ -213,7 +213,7 @@
                 <div>
                     <label for="job_mentions" class="text-sm">{{ __('service::field.job_mentions') }}</label>
                     <select name="mentions[]" id="job_mentions" multiple size="3" class="mt-1 w-full rounded-(--radius-field) border border-(--color-border) text-sm">
-                        @foreach (\App\Modules\Service\Services\JobWorkflow::mentionable() as $u)
+                        @foreach (\App\Modules\Service\Services\JobWorkflow::mentionable($job) as $u)
                             <option value="{{ $u->id }}">{{ $u->name }}</option>
                         @endforeach
                     </select>

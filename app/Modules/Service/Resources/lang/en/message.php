@@ -113,4 +113,5 @@ return [
     'deposit_wait' => 'Waiting for the deposit — ৳:amount more',
     'deposit_refund' => 'Customer advance ৳:amount held — refund it',
     'bulk_other_branch' => 'the technician is in another branch',
+    'deposit_refund' => 'Customer advance ৳:amount on account (may include other orders) — check and refund',
 ];

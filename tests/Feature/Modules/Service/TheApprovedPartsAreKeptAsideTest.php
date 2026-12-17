@@ -222,12 +222,23 @@ final class TheApprovedPartsAreKeptAsideTest extends TestCase
         $this->assertNull($job->hold_reason, '⛔ সেটিং বন্ধ, অথচ কাজ আটকে গেল।');
 
         app(SettingsService::class)->set('service.deposit_percent', 30);
+        $walkIn = $this->quoted('1');
+        $this->assertSame('0.0000', JobWorkflow::deposit($walkIn)['need'], '⛔ হাঁটা-গ্রাহকেও অগ্রিম চাওয়া হলো (নেওয়ার পথ নেই)।');
+        $customer = \App\Modules\Customer\Models\Customer::query()->get()->first(fn ($c) => bccomp((string) $c->outstanding(), '0', 4) >= 0);
         $job = $this->quoted('1');
+        $job->forceFill(['customer_id' => $customer->id])->save();
+        $job = $job->fresh();
         $this->assertSame('450.0000', JobWorkflow::deposit($job)['need']);
         $job = app(JobWorkflow::class)->consent($job, true, 'phone', null);
         $this->assertSame(JobCard::IN_REPAIR, $job->status);
         $this->assertNotNull($job->hold_since);
         $this->assertStringContainsString('450', (string) $job->hold_reason, '⛔ অগ্রিম ছাড়াই কাজ চালু থাকল।');
+        try {
+            app(JobWorkflow::class)->move($job->fresh(), JobCard::QC);
+            $this->fail('⛔ অগ্রিম ছাড়াই ধাপ বদলে আটকানো খুলে গেল।');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertArrayHasKey('to', $e->errors());
+        }
     }
 
     private function stock(string $qty): void

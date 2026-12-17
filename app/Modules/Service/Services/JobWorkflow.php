@@ -104,6 +104,11 @@ final class JobWorkflow
             if ($to === JobCard::CANCELLED && trim((string) $note) === '') {
                 throw ValidationException::withMessages(['note' => __('service::validation.reason_needed')]);
             }
+            // ⭐ ফাঁক ৮১ (abos-64) — চাওয়া অগ্রিম না এলে মেরামতের পথে এগোনো নয় (ধাপ বদলে আটকানো মুছে যেত); বাতিল খোলা
+            if ($locked->consent_state === 'approved' && in_array($to, [JobCard::IN_REPAIR, JobCard::QC, JobCard::READY], true)
+                && bccomp(self::deposit($locked)['short'], '0', 4) > 0) {
+                throw ValidationException::withMessages(['to' => __('service::validation.deposit_short', ['amount' => Money::format(self::deposit($locked)['short'])])]);
+            }
 
             // ⭐ যন্ত্রাংশ এল (অপেক্ষা → মেরামত): আবার ধরা; বাতিল হলে ধরা মাল ছেড়ে দেওয়া (ফাঁক ৩, ১৮ ডিসেম্বর ২০২৬)
             if ($to === JobCard::IN_REPAIR && $locked->status === JobCard::AWAITING_PARTS) {
@@ -589,7 +594,9 @@ final class JobWorkflow
 
     /**
      * ⭐ ফাঁক ৮১ (১৯ ডিসেম্বর ২০২৬) — সম্মতির সময় অগ্রিম (RepairDesk deposit): কোটেশনের সেটিংয়ের % (পূর্ণ টাকায় ওপরে),
-     *   গ্রাহকের খাতায় জমা আগাম (বিক্রয়ের আদায় — বিলে কাউন্টারে মেলে, বাতিলে ফেরতের পথ বিক্রয়ের)। হাঁটা-গ্রাহকে জমা ০।
+     *   গ্রাহকের খাতায় জমা আগাম (বিক্রয়ের আদায় — বিলে কাউন্টারে মেলে, বাতিলে ফেরতের পথ বিক্রয়ের)।
+     *   ⓘ হাঁটা-গ্রাহকে চাওয়া হয় না (খাতা নেই, টাকা নেওয়ার পথও নেই — abos-64)।
+     *   ⚠️ জানা সীমা: আগাম গ্রাহকের খাতার মোট — একই গ্রাহকের কয়েকটা কাজ বা অন্য অর্ডার একই আগামে পার পায়।
      *
      * @return array{need: string, held: string, short: string}
      */
@@ -597,10 +604,12 @@ final class JobWorkflow
     {
         $pct = (int) app(SettingsService::class)->get('service.deposit_percent', 0);
         $total = (string) ($job->quote_total ?? '0');
-        if ($pct <= 0 || bccomp($total, '0', 4) <= 0) {
+        if ($pct <= 0 || bccomp($total, '0', 4) <= 0 || $job->customer_id === null || $job->customer === null) {
             return ['need' => '0.0000', 'held' => '0.0000', 'short' => '0.0000'];
         }
-        $need = bcadd((string) ceil((float) bcdiv(bcmul($total, (string) min($pct, 100), 4), '100', 4)), '0', 4);
+        $exact = bcdiv(bcmul($total, (string) min($pct, 100), 4), '100', 4);
+        $whole = bcadd($exact, '0', 0);
+        $need = bcadd(bccomp($exact, $whole, 4) > 0 ? bcadd($whole, '1', 0) : $whole, '0', 4); // ⓘ পূর্ণ টাকায় ওপরে, bc-তে
         $held = $job->customer === null ? '0.0000' : app(\App\Modules\Sales\Services\OrderStanding::class)->for($job->customer)['advance'];
         $short = bcsub($need, (string) $held, 4);
 
@@ -619,7 +628,7 @@ final class JobWorkflow
         if ($text === '') {
             throw ValidationException::withMessages(['note' => __('service::validation.reason_needed')]);
         }
-        $people = self::mentionable()->whereIn('id', array_map('intval', $mentionIds))->values();
+        $people = self::mentionable($job)->whereIn('id', array_map('intval', $mentionIds))->values();
         $tail = $people->isEmpty() ? '' : ' → '.$people->map(fn (User $u): string => '@'.$u->name)->implode(', ');
         $event = JobEvent::query()->create([
             'job_card_id' => $job->id, 'from_state' => $job->status, 'to_state' => $job->status,
@@ -641,12 +650,13 @@ final class JobWorkflow
      *
      * @return \Illuminate\Support\Collection<int, User>
      */
-    public static function mentionable(): \Illuminate\Support\Collection
+    public static function mentionable(?JobCard $job = null): \Illuminate\Support\Collection
     {
+        // ⓘ যিনি কাজটা খুলতে পারেন কেবল তিনি — অন্য শাখায় আটকানো কর্মী নোটের লেখা পান না (abos-64)
         return User::query()->where('is_active', true)
             ->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))
-            ->orderBy('name')->limit(300)->get()
-            ->filter(fn (User $u): bool => $u->can('service.job.view'))->values();
+            ->orderBy('name')->get()
+            ->filter(fn (User $u): bool => $u->can('service.job.view') && ($job === null || $u->can('view', $job)))->take(300)->values();
     }
 
     /** @return list<string> */
