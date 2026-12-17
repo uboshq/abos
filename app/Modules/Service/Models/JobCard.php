@@ -505,4 +505,22 @@ class JobCard extends Model implements Drillable
         return $this->pickup_code_hash !== null && $code !== null && $code !== ''
             && hash_equals((string) $this->pickup_code_hash, self::pickupHash((int) $this->id, $code));
     }
+
+    /**
+     * ⭐ ফাঁক ৪৫ — WhatsApp-এ গ্রাহককে লেখা: wa.me লিংক, এখনকার ধাপ আর অবস্থার পাতা আগেই ভরা; কোনো API নয়, কর্মীর নিজের WhatsApp খোলে।
+     *   ⓘ ফোন বাংলাদেশি না হলে null (বোতাম দেখায় না)।
+     */
+    public function whatsappUrl(?string $company = null): ?string
+    {
+        $phone = \App\Core\Services\PartyMessages::phone($this->customer_phone);
+        if ($phone === null) {
+            return null;
+        }
+        $text = __('service::sms.whatsapp_status', [
+            'company' => (string) $company, 'name' => (string) $this->customer_name, 'device' => $this->deviceName(), 'no' => (string) $this->document_no,
+            'state' => __('service::field.state_is.'.$this->status), 'link' => route('service.track.show', ['code' => $this->public_id]),
+        ]);
+
+        return 'https://wa.me/'.$phone.'?text='.rawurlencode($text);
+    }
 }

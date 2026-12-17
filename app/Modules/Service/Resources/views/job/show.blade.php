@@ -35,6 +35,10 @@
     <x-ui.page-header :title="__('service::doc.job').' '.$job->document_no"
                       :subtitle="$job->customer_name.' · '.$job->customer_phone.' · '.$job->deviceName().($job->source ? ' · '.__('service::field.from_source.'.$job->source).' '.$job->source_ref : '')">
         <x-slot:actions>
+            {{-- ⭐ ফাঁক ৪৫ — WhatsApp-এ গ্রাহককে এখনকার অবস্থা (লেখা আগেই ভরা) --}}
+            @if ($wa = $job->whatsappUrl(\App\Models\Company::query()->find($job->company_id)?->name()))
+                <x-ui.button :href="$wa" target="_blank" rel="noopener" data-job-whatsapp>{{ __('service::field.whatsapp') }}</x-ui.button>
+            @endif
             <x-ui.print-menu :documents="[
                 ['label' => __('service::field.print_slip'), 'url' => route('service.job.slip', ['job' => $job->id])],
                 ['label' => __('service::field.print_tag'), 'url' => route('service.job.tag', ['job' => $job->id])],
