@@ -113,6 +113,7 @@ class EveryRouteIsGuardedTest extends TestCase
         'commerce.account.logout' => 'D5খ — সেশন থেকে এই দোকানের ক্রেতা মোছে; আর কিছু নয়',
         'commerce.storefront.feed' => 'D6খ — দোকানের পণ্যের ফিড (Google/Facebook/TikTok নিজে আনে); ৪০ অক্ষরের গোপন চাবি মিললে তবেই, নইলে 404; দোকান যা দেখায় তাই (নাম, দাম, মজুদ আছে কি না); পড়া কেবল; throttle:30,1',
         'commerce.storefront.image' => 'D6খ — কেবল এই দোকানে প্রকাশিত পণ্যের প্রধান ছবি, কেবল ছবির ফাইল (অন্য সংযুক্তি কখনো নয়); পড়া কেবল; throttle:300,1',
+        'commerce.storefront.photo' => 'গ্যাপ ১১ — কেবল এই দোকানে প্রকাশিত পণ্যের বাড়তি ছবি (web_photo), কেবল ছবির ধরন; পড়া কেবল; throttle:300,1',
         'commerce.storefront.product' => 'E1 — পণ্যের নিজের পাতা (এই দোকানে প্রকাশিত, চালু পণ্য, নইলে 404; পুরনো ঠিকানা হলে 301); পড়া কেবল',
         'commerce.storefront.sitemap' => 'E1 — sitemap.xml: দোকান আর প্রকাশিত পণ্যের পাতার ঠিকানা কেবল (noindex দোকানে 404); পড়া কেবল; throttle:30,1',
         'commerce.storefront.pickups' => 'E10 — পিকআপের পাতা: দোকানের শাখার ঠিকানা/ফোন, খোলার সময়, ম্যাপের লিংক আর কোম্পানির অন্য চালু দোকানের নাম-ঠিকানা কেবল; কোনো ক্রেতার তথ্য নয়; পড়া কেবল',

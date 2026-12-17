@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Attachment;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Services\ListingPhotos;
 use App\Modules\Commerce\Services\ProductFeed;
 use App\Modules\Commerce\Services\ProductPages;
 use App\Modules\Inventory\Models\Product;
@@ -63,6 +64,27 @@ final class ProductFeedController extends Controller
         $imageId = Product::query()->whereKey($product)->value('primary_image_id');
         $file = $imageId !== null ? Attachment::query()->find($imageId) : null;
         abort_if($file === null || ! in_array(strtolower((string) $file->mime_type), ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true), 404);
+
+        $engine = app(AttachmentEngine::class);
+        abort_unless($engine->exists($file), 404);
+
+        return response($engine->contents($file), 200, [
+            'Content-Type' => (string) $file->mime_type,
+            'Cache-Control' => 'public, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * ⭐ গ্যাপ ১১ — পণ্যের পাতার বাড়তি ছবি: কেবল এই দোকানে প্রকাশিত পণ্যের, কেবল ওই পণ্যের `web_photo`, কেবল ছবির ধরন।
+     */
+    public function photo(Request $request, string $shop, int $product, int $photo): Response
+    {
+        $store = $this->shop($request);
+        abort_unless(StorefrontProduct::query()->where('storefront_id', $store->id)->where('product_id', $product)->where('published', true)->exists(), 404);
+
+        $file = app(ListingPhotos::class)->find($product, $photo);
+        abort_if($file === null, 404);
 
         $engine = app(AttachmentEngine::class);
         abort_unless($engine->exists($file), 404);

@@ -52,6 +52,8 @@
             <div class="flex flex-wrap gap-2">
                 <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
                 <x-ui.button tone="secondary" :href="route('commerce.listing.index')">{{ __('core.action.cancel') }}</x-ui.button>
+                {{-- ⭐ গ্যাপ ১১ — বাড়তি ছবি --}}
+                <x-ui.button tone="secondary" :href="route('commerce.listing.photos', $product)">{{ __('commerce::listing_photos.open') }}</x-ui.button>
             </div>
         @endif
     </form>

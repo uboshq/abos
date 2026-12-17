@@ -32,6 +32,19 @@
         @if ($product->primary_image_id)
             <img src="{{ route('commerce.storefront.image', [$shop->public_id, $product->id]) }}" alt="{{ $page->title_en }}" class="max-h-80 w-full rounded-(--radius-card) object-contain">
         @endif
+        {{-- ⭐ গ্যাপ ১১ — বাড়তি ছবি: চাপলে পুরো ছবি নতুন পাতায় (জাভাস্ক্রিপ্ট ছাড়া) --}}
+        @if ($photos !== [])
+            <ul class="flex flex-wrap gap-2" aria-label="{{ __('commerce::listing_photos.gallery') }}">
+                @foreach ($photos as $photoId)
+                    <li>
+                        <a href="{{ route('commerce.storefront.photo', [$shop->public_id, $product->id, $photoId]) }}" target="_blank" rel="noopener">
+                            <img src="{{ route('commerce.storefront.photo', [$shop->public_id, $product->id, $photoId]) }}" alt="{{ $page->title_en }} · {{ $loop->iteration }}"
+                                 loading="lazy" class="h-20 w-20 rounded-(--radius-field) border border-(--color-border) object-cover">
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
         <h1 class="text-xl font-semibold">{{ app()->getLocale() === 'bn' && filled($page->title_bn) ? $page->title_bn : $page->title_en }}</h1>
         @if ($summary)
             <a href="{{ route('commerce.storefront.reviews', [$shop->public_id, $product->id]) }}" class="text-sm underline">{{ __('commerce::review.line', ['avg' => number_format($summary['avg'], 1), 'n' => $summary['count']]) }}</a>

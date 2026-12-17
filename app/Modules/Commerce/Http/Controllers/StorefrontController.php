@@ -21,6 +21,7 @@ use App\Modules\Commerce\Services\BuyerLogins;
 use App\Modules\Commerce\Services\CartReminders;
 use App\Modules\Commerce\Services\Experiments;
 use App\Modules\Commerce\Services\GiftOptions;
+use App\Modules\Commerce\Services\ListingPhotos;
 use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Services\OnlineReturns;
@@ -259,6 +260,8 @@ final class StorefrontController extends Controller
             'page' => $page,
             'line' => $line,
             'options' => $options,
+            // ⭐ গ্যাপ ১১ — বাড়তি ছবি (নথি-ইঞ্জিনে), তোলার ক্রমে
+            'photos' => app(ListingPhotos::class)->of((int) $page->product_id)->pluck('id')->all(),
             'compared' => array_map('intval', (array) $request->session()->get(self::COMPARE.$store->id, [])),
             'optionSlugs' => \App\Modules\Commerce\Models\ProductPage::query()->whereIn('product_id', array_map(fn (array $l) => (int) $l['product']->id, $options))
                 ->pluck('slug', 'product_id')->all(),

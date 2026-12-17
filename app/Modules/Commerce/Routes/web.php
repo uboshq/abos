@@ -14,6 +14,7 @@ use App\Modules\Commerce\Http\Controllers\GatewayController;
 use App\Modules\Commerce\Http\Controllers\GiftReceiptController;
 use App\Modules\Commerce\Http\Controllers\ListingController;
 use App\Modules\Commerce\Http\Controllers\ListingImportController;
+use App\Modules\Commerce\Http\Controllers\ListingPhotoController;
 use App\Modules\Commerce\Http\Controllers\MarketplaceController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\OrderLimitController;
@@ -70,6 +71,11 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::put('/listings/{listing}/limits', [OrderLimitController::class, 'update'])->name('listing.limits');
     Route::get('/listings/page/{product}/edit', [ListingController::class, 'editPage'])->whereNumber('product')->name('listing.page.edit');
     Route::put('/listings/page/{product}', [ListingController::class, 'updatePage'])->whereNumber('product')->name('listing.page.update');
+    // ⭐ গ্যাপ ১১ — পণ্যের পাতার বাড়তি ছবি
+    Route::get('/listings/page/{product}/photos', [ListingPhotoController::class, 'index'])->whereNumber('product')->name('listing.photos');
+    Route::get('/listings/page/{product}/photos/{photo}', [ListingPhotoController::class, 'show'])->whereNumber('product')->whereNumber('photo')->name('listing.photos.show');
+    Route::post('/listings/page/{product}/photos', [ListingPhotoController::class, 'store'])->whereNumber('product')->middleware('throttle:30,1')->name('listing.photos.store');
+    Route::delete('/listings/page/{product}/photos/{photo}', [ListingPhotoController::class, 'destroy'])->whereNumber('product')->whereNumber('photo')->name('listing.photos.destroy');
 
     // ⭐ D2 (18 Dec 2026) — অনলাইন অর্ডার; বদলের চাবি `commerce.order.manage` কন্ট্রোলারে
     Route::get('/orders', [OrderController::class, 'index'])->name('order.index');
@@ -205,6 +211,9 @@ Route::group(['middleware' => [OpensTheShopDoor::class, 'throttle:120,1'], Refus
         ->middleware('throttle:30,1')->name('storefront.feed');
     Route::get('/store/{shop}/image/{product}', [ProductFeedController::class, 'image'])->whereNumber('product')
         ->middleware('throttle:300,1')->name('storefront.image');
+    // ⭐ গ্যাপ ১১ — পণ্যের পাতার বাড়তি ছবি
+    Route::get('/store/{shop}/photo/{product}/{photo}', [ProductFeedController::class, 'photo'])->whereNumber('product')->whereNumber('photo')
+        ->middleware('throttle:300,1')->name('storefront.photo');
     // ⭐ E1 — পণ্যের নিজের পাতা (পুরনো ঠিকানা হলে 301) আর sitemap.xml
     Route::get('/store/{shop}/p/{slug}', [StorefrontController::class, 'product'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->name('storefront.product');
     // ⭐ দোকানের নিজের পাতা
