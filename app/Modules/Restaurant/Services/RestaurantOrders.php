@@ -60,7 +60,7 @@ final class RestaurantOrders
                 'waiter_id' => $by->id, 'menu_card_id' => $data['menu_card_id'] ?? $this->cardFor($kind)?->id,
                 'status' => RestOrder::OPEN, 'note' => $data['note'] ?? null,
                 'delivery_address' => $kind === RestOrder::DELIVERY ? ($data['delivery_address'] ?? null) : null,
-                'delivery_state' => $kind === RestOrder::DELIVERY ? 'preparing' : null,
+                'delivery_state' => $kind === RestOrder::DINE_IN ? null : DeliveryDesk::PREPARING,
                 'opened_by' => $by->id,
             ]);
             $order->forceFill(['order_no' => 'RO-'.str_pad((string) $order->id, 6, '0', STR_PAD_LEFT)])->save();

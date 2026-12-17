@@ -171,4 +171,16 @@ Route::middleware('auth')->prefix('restaurant')->group(function () {
 
     Route::get('/service', [\App\Modules\Restaurant\Http\Controllers\ServiceController::class, 'index'])->name('service.index');
     Route::post('/service/tickets/{ticket}/served', [\App\Modules\Restaurant\Http\Controllers\ServiceController::class, 'served'])->whereNumber('ticket')->name('service.served');
+
+    // ⭐ ডেলিভারি ও নিয়ে যাওয়া, বুকিং (মালিক, ১৭ ডিসেম্বর ২০২৬)
+    Route::get('/delivery', [\App\Modules\Restaurant\Http\Controllers\DeliveryController::class, 'index'])->name('delivery.index');
+    Route::post('/delivery/{order}/next', [\App\Modules\Restaurant\Http\Controllers\DeliveryController::class, 'advance'])->whereNumber('order')->name('delivery.advance');
+
+    Route::prefix('reservations')->name('reservation.')->group(function () {
+        Route::get('/', [\App\Modules\Restaurant\Http\Controllers\ReservationController::class, 'index'])->name('index');
+        Route::post('/', [\App\Modules\Restaurant\Http\Controllers\ReservationController::class, 'store'])->name('store');
+        Route::post('/{booking}/table', [\App\Modules\Restaurant\Http\Controllers\ReservationController::class, 'assign'])->whereNumber('booking')->name('assign');
+        Route::post('/{booking}/seat', [\App\Modules\Restaurant\Http\Controllers\ReservationController::class, 'seat'])->whereNumber('booking')->name('seat');
+        Route::post('/{booking}/close', [\App\Modules\Restaurant\Http\Controllers\ReservationController::class, 'close'])->whereNumber('booking')->name('close');
+    });
 });
