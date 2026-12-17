@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\AuthenticatesCompanyKey;
+use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Modules\Crm\Http\Controllers\CrmOpenApiController;
 use App\Modules\Crm\Http\Controllers\WebFormSubmitController;
 use Illuminate\Support\Facades\Route;
@@ -21,7 +22,10 @@ Route::prefix('open/v1/crm')->middleware(AuthenticatesCompanyKey::class.':read')
     Route::get('/campaigns', [CrmOpenApiController::class, 'campaigns'])->name('campaigns');
 });
 
-Route::post('v1/crm/forms/{token}', WebFormSubmitController::class)
-    ->where('token', '[A-Za-z0-9]{40}')
-    ->middleware('throttle:20,1,crm-web-form')
-    ->name('forms.submit');
+/* ⓘ অতিথির দরজা — কোম্পানি ফর্মের টোকেন থেকে; স্থগিত বা বন্ধ কোম্পানির ফর্ম ৪০৪ ([[RefuseSwitchedOffScreens::PICKS_ITS_COMPANY]]) */
+Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::post('v1/crm/forms/{token}', WebFormSubmitController::class)
+        ->where('token', '[A-Za-z0-9]{40}')
+        ->middleware('throttle:20,1,crm-web-form')
+        ->name('forms.submit');
+});
