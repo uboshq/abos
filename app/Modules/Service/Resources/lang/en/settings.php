@@ -78,4 +78,5 @@ return [
     'hours_holidays' => 'Holidays (YYYY-MM-DD, comma separated) — not counted in deadlines',
     'intake_photo_required' => 'Photos of the device needed at drop-off',
     'portal_enabled' => 'Customer portal (see all jobs with a code sent to the phone)',
+    'labour_cost_per_hour' => 'Labour cost per clocked hour (for job profit)',
 ];

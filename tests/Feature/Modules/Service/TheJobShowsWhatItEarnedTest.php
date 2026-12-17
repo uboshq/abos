@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules\Service;
+
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\DocumentStatus;
+use App\Models\Company;
+use App\Models\User;
+use App\Modules\Sales\Models\SalesInvoice;
+use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\Technician;
+use App\Modules\Service\Services\ServiceReports;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * ⭐ সার্ভিসের ফাঁক ১০৪ — কাজের লাভ: আয় (কর বাদে) − যন্ত্রাংশ − ঘড়ির সময় × ঘণ্টার মজুরি − প্রণোদনা;
+ *    খসড়া বিল বাদ; কম লাভ আগে; টেকনিশিয়ান আর যন্ত্রের ধরন ধরে; রিপোর্ট পাতায় দেখায়।
+ */
+final class TheJobShowsWhatItEarnedTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private int $here;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DemoSeeder::class);
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        $this->here = (int) $company->defaultBranch()?->id;
+        CompanyContext::set($company->id, $this->here);
+        app(SettingsService::class)->set('service.enabled', true);
+        app(SettingsService::class)->set('service.labour_cost_per_hour', 300);
+    }
+
+    public function test_profit_is_revenue_less_parts_labour_and_incentive(): void
+    {
+        $owner = User::query()->where('email', 'owner@abos.test')->firstOrFail();
+        $tech = Technician::query()->create(['branch_id' => $this->here, 'user_id' => $owner->id, 'is_active' => true]);
+        [$a, $b, $c] = SalesInvoice::query()->orderBy('id')->take(3)->get()->all();
+        $a->forceFill(['status' => DocumentStatus::POSTED[0], 'total' => '1150', 'tax' => '150', 'cost_of_goods' => '400'])->save();
+        $b->forceFill(['status' => DocumentStatus::POSTED[0], 'total' => '500', 'tax' => '0', 'cost_of_goods' => '600'])->save();
+        $c->forceFill(['status' => DocumentStatus::DRAFT, 'total' => '9000', 'tax' => '0', 'cost_of_goods' => '0'])->save();
+
+        $good = $this->job(['sales_invoice_id' => $a->id, 'work_minutes' => 60, 'technician_id' => $tech->id]);
+        $bad = $this->job(['sales_invoice_id' => $b->id, 'work_minutes' => 30, 'device_type' => 'laptop']);
+        $this->job(['sales_invoice_id' => $c->id, 'work_minutes' => 10]);
+
+        $p = app(ServiceReports::class)->profit(now()->subDay(), now()->addDay());
+        $this->assertSame(0, bccomp($p['rate'], '300', 2));
+        $this->assertSame(2, $p['total']['jobs']);
+        $this->assertSame(0, bccomp($p['total']['revenue'], '1500', 2));
+        $this->assertSame(0, bccomp($p['total']['profit'], '50', 2));
+
+        $first = $p['jobs']->first();
+        $this->assertSame((int) $bad->id, $first['id']);
+        $this->assertSame(0, bccomp($first['labour'], '150', 2));
+        $this->assertSame(0, bccomp($first['profit'], '-250', 2));
+        $mine = $p['jobs']->firstWhere('id', (int) $good->id);
+        $this->assertSame(0, bccomp($mine['revenue'], '1000', 2));
+        $this->assertSame(0, bccomp($mine['profit'], '300', 2));
+
+        $this->assertSame($tech->name(), $p['technicians']->first()['name']);
+        $this->assertSame(30.0, $p['technicians']->first()['margin']);
+        $this->assertCount(2, $p['types']);
+
+        $this->actingAs($owner)->get(route('service.report.index'))->assertOk()->assertSee('data-job-profit', false)->assertSee('data-profit-jobs', false);
+    }
+
+    /** @param  array<string, mixed>  $extra */
+    private function job(array $extra): JobCard
+    {
+        return JobCard::query()->create([
+            'branch_id' => $this->here, 'document_no' => 'JOB-P-'.uniqid(), 'intake_kind' => JobCard::OWN_PAID, 'status' => JobCard::DELIVERED,
+            'customer_name' => 'Test', 'customer_phone' => '01700000000', 'device_type' => 'phone', 'brand' => 'Test', 'model' => 'T1',
+            'problem' => 'screen', 'diagnosis_fee' => '0', 'stage_since' => now(), 'received_at' => now()->subDay(), 'delivered_at' => now(), ...$extra,
+        ]);
+    }
+}

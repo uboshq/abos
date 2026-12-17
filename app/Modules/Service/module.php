@@ -218,6 +218,8 @@ return [
         // ⭐ ফাঁক ৬৮ — বাড়ির ভিজিটের চেকলিস্ট (কমা/নতুন লাইনে) আর শেষের আগে "পরের" ছবি বাধ্যতামূলক কি না
         // ⭐ ফাঁক ৮০ — ত্রুটির কোডের তালিকা (প্রতি লাইনে "কোড নাম"); খালি = কোড ছাড়া
         // ⭐ ফাঁক ১০০ — জমায় যন্ত্রের ছবি বাধ্যতামূলক কি না
+        // ⭐ ফাঁক ১০৪ — কাজের লাভে মজুরির খরচ: ঘড়ির প্রতি ঘণ্টায় কত টাকা (০ = মজুরি ধরা হয় না)
+        ['key' => 'service.labour_cost_per_hour', 'label' => 'service::settings.labour_cost_per_hour', 'type' => 'number', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.intake_photo_required', 'label' => 'service::settings.intake_photo_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.fault_codes', 'label' => 'service::settings.fault_codes', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.field.checklist', 'label' => 'service::settings.field_checklist', 'type' => 'string', 'default' => '', 'group' => 'service'],

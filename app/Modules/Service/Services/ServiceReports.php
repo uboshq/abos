@@ -150,6 +150,51 @@ final class ServiceReports
         return bcadd($flat, bcdiv(bcmul($rest, $pct, 6), '100', 6), 6);
     }
 
+    /**
+     * ⭐ ফাঁক ১০৪ — কাজের লাভ: আয় = নিশ্চিত বিল (কর বাদে); খরচ = বিলের মালের খরচ + ঘড়ির সময় × ঘণ্টার মজুরি
+     *   (সেটিং `service.labour_cost_per_hour`) + টেকনিশিয়ানের প্রণোদনা। সময়কালে হাতে দেওয়া, বিল আছে এমন কাজ; হেডারের শাখা মানে।
+     *   ⓘ কাজ ধরে (কম লাভ আগে, ৫০টা), টেকনিশিয়ান আর যন্ত্রের ধরন ধরে, আর মোট।
+     *
+     * @return array{rate: string, total: array<string, mixed>, jobs: Collection<int, array<string, mixed>>, technicians: Collection<int, array<string, mixed>>, types: Collection<int, array<string, mixed>>}
+     */
+    public function profit(Carbon $from, Carbon $to): array
+    {
+        $settings = app(SettingsService::class);
+        $rate = bcadd((string) max(0, (float) $settings->get('service.labour_cost_per_hour', 0)), '0', 4);
+        $pct = (string) max(0, (float) $settings->get('service.incentive_percent', 0));
+        $rows = $this->jobs()->with(['invoice', 'lines', 'technician.user'])->where('status', JobCard::DELIVERED)
+            ->whereBetween('delivered_at', [$from, $to])->whereNotNull('sales_invoice_id')->get()
+            ->filter(fn (JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true))
+            ->map(function (JobCard $j) use ($rate, $pct): array {
+                $revenue = bcsub((string) $j->invoice->total, (string) ($j->invoice->tax ?? '0'), 4);
+                $parts = (string) ($j->invoice->cost_of_goods ?? '0');
+                $labour = bcdiv(bcmul((string) (int) $j->work_minutes, $rate, 6), '60', 4);
+                $incentive = bcadd($this->incentive($j, $pct), '0', 4);
+                $profit = bcsub(bcsub(bcsub($revenue, $parts, 4), $labour, 4), $incentive, 4);
+
+                return ['id' => (int) $j->id, 'no' => (string) $j->document_no, 'device' => $j->deviceName(), 'type' => (string) $j->device_type,
+                    'technician' => $j->technician?->name() ?? '—', 'revenue' => $revenue, 'parts' => $parts, 'labour' => $labour,
+                    'incentive' => $incentive, 'profit' => $profit];
+            })->values();
+        $sum = function (string $name, Collection $g): array {
+            $t = ['name' => $name, 'jobs' => $g->count()];
+            foreach (['revenue', 'parts', 'labour', 'incentive', 'profit'] as $k) {
+                $t[$k] = (string) $g->reduce(fn (string $s, array $r) => bcadd($s, $r[$k], 4), '0');
+            }
+            $t['margin'] = bccomp($t['revenue'], '0', 4) > 0 ? round((float) bcdiv(bcmul($t['profit'], '100', 6), $t['revenue'], 4), 1) : null;
+
+            return $t;
+        };
+
+        return [
+            'rate' => $rate,
+            'total' => $sum('', $rows),
+            'jobs' => $rows->sortBy(fn (array $r) => (float) $r['profit'])->take(50)->values(),
+            'technicians' => $rows->groupBy('technician')->map(fn (Collection $g, string $n) => $sum($n, $g))->sortByDesc(fn (array $r) => (float) $r['profit'])->values(),
+            'types' => $rows->groupBy('type')->map(fn (Collection $g, string $t) => $sum(__('service::field.device_type_is.'.$t), $g))->sortByDesc(fn (array $r) => (float) $r['profit'])->values(),
+        ];
+    }
+
     private function paidLabour(JobCard $job): string
     {
         $bill = $job->invoice;

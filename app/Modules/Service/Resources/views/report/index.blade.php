@@ -327,5 +327,51 @@
                 </table>
             </div>
         </section>
+
+        {{-- ⭐ ফাঁক ১০৪ — কাজের লাভ: আয় − যন্ত্রাংশ − মজুরি − প্রণোদনা --}}
+        <section data-boxed data-job-profit class="{{ $box }}">
+            <h2 class="mb-1 font-semibold">{{ __('service::field.rep_profit') }}</h2>
+            <p class="mb-3 text-xs text-(--color-ink-muted)">{{ __('service::field.profit_rate', ['rate' => Money::format($profit['rate'])]) }}</p>
+            @foreach (['technicians' => 'profit_by_technician', 'types' => 'profit_by_type', 'jobs' => 'profit_lowest'] as $part => $title)
+                <h3 class="mt-3 mb-1 text-sm font-semibold">{{ __('service::field.'.$title) }}</h3>
+                <table class="w-full text-sm" data-profit-{{ $part }}>
+                    <thead>
+                        <tr class="text-(--color-ink-muted)">
+                            <th class="{{ $td }} text-start">{{ $part === 'jobs' ? __('service::field.job_no') : '' }}</th>
+                            @if ($part !== 'jobs')
+                                <th class="{{ $td }} text-end">{{ __('service::field.rep_jobs') }}</th>
+                            @endif
+                            @foreach (['revenue', 'parts', 'labour', 'incentive', 'profit'] as $k)
+                                <th class="{{ $td }} text-end">{{ __('service::field.profit_'.$k) }}</th>
+                            @endforeach
+                            @if ($part !== 'jobs')
+                                <th class="{{ $td }} text-end">{{ __('service::field.profit_margin') }}</th>
+                            @endif
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @forelse ($profit[$part] as $r)
+                        <tr class="border-t border-(--color-border)">
+                            @if ($part === 'jobs')
+                                <td class="{{ $td }}"><a class="text-(--color-link) hover:underline" href="{{ route('service.job.show', ['job' => $r['id']]) }}">{{ $r['no'] }}</a> · {{ $r['device'] }} · {{ $r['technician'] }}</td>
+                            @else
+                                <td class="{{ $td }}">{{ $r['name'] }}</td>
+                                <td class="{{ $td }} text-end">{{ $r['jobs'] }}</td>
+                            @endif
+                            @foreach (['revenue', 'parts', 'labour', 'incentive', 'profit'] as $k)
+                                <td class="{{ $td }} text-end {{ $k === 'profit' && bccomp($r[$k], '0', 4) < 0 ? 'text-(--color-danger)' : '' }}">{{ Money::format($r[$k]) }}</td>
+                            @endforeach
+                            @if ($part !== 'jobs')
+                                <td class="{{ $td }} text-end">{{ $r['margin'] === null ? '—' : $r['margin'].'%' }}</td>
+                            @endif
+                        </tr>
+                    @empty
+                        <tr><td colspan="8" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            @endforeach
+            <p class="mt-3 text-sm font-semibold" data-profit-total>{{ __('service::field.profit_profit') }}: ৳{{ Money::format($profit['total']['profit']) }}{{ $profit['total']['margin'] === null ? '' : ' ('.$profit['total']['margin'].'%)' }}</p>
+        </section>
     </div>
 </x-layouts.app>
