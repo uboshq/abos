@@ -36,6 +36,7 @@ final class EveryCommerceListFollowsTheHeaderBranchTest extends TestCase
         'TradeMemberController' => 'inViewedBranch()',
         'TradeCatalogController' => 'inViewedBranch()',
         'SearchWordController' => 'inViewedBranch()',
+        'PickListController' => 'inViewedBranch()',
         'OrderEditController' => 'inViewedBranch()',
     ];
 

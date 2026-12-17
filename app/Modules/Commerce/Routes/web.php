@@ -20,6 +20,7 @@ use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\OrderEditController;
 use App\Modules\Commerce\Http\Controllers\OrderLimitController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
+use App\Modules\Commerce\Http\Controllers\PickListController;
 use App\Modules\Commerce\Http\Controllers\ProductFeedController;
 use App\Modules\Commerce\Http\Controllers\QuestionController;
 use App\Modules\Commerce\Http\Controllers\QuickController;
@@ -83,6 +84,9 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     // ⭐ D2 (18 Dec 2026) — অনলাইন অর্ডার; বদলের চাবি `commerce.order.manage` কন্ট্রোলারে
     Route::get('/orders', [OrderController::class, 'index'])->name('order.index');
     Route::get('/orders/pickup', [OrderController::class, 'pickup'])->name('order.pickup');
+    // ⭐ গ্যাপ ১৮ — একসাথে তোলার তালিকা আর প্যাকিং স্লিপ ({order}-এর আগে)
+    Route::get('/orders/pick-list', [PickListController::class, 'index'])->name('order.pick_list');
+    Route::get('/orders/pick-list/print', [PickListController::class, 'print'])->middleware('throttle:20,1')->name('order.pick_list.print');
     Route::get('/orders/delivery', [OrderController::class, 'delivery'])->name('order.delivery');
     Route::get('/orders/create', [OrderController::class, 'create'])->name('order.create');
     Route::get('/orders/aisle', [OrderController::class, 'aisle'])->name('aisle.create');

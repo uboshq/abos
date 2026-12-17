@@ -93,6 +93,7 @@ return [
             ['label' => 'commerce::menu.trade_people', 'icon' => 'people', 'route' => 'commerce.trade.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.trade_catalogs', 'icon' => 'book', 'route' => 'commerce.trade_catalog.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.search_words', 'icon' => 'book', 'route' => 'commerce.search_word.index', 'permission' => 'commerce.view'],
+            ['label' => 'commerce::menu.pick_list', 'icon' => 'receipt', 'route' => 'commerce.order.pick_list', 'permission' => 'commerce.order.manage'],
             ['label' => 'commerce::menu.questions', 'icon' => 'chat', 'route' => 'commerce.question.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.subscriptions', 'icon' => 'calendar', 'route' => 'commerce.subscription.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.aisle', 'icon' => 'inventory', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage'],

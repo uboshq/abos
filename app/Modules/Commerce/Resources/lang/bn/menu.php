@@ -37,6 +37,7 @@ return [
     'trade_people' => 'প্রতিষ্ঠানের লোক (B2B)',
     'trade_catalogs' => 'প্রতিষ্ঠানের ক্যাটালগ',
     'search_words' => 'খোঁজের সমার্থক শব্দ',
+    'pick_list' => 'তোলার তালিকা ও প্যাকিং স্লিপ',
     'listing_import' => 'CSV দিয়ে পণ্য তোলা',
     'questions' => 'পণ্যের প্রশ্ন',
     'pages' => 'দোকানের পাতা',
