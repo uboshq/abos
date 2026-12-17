@@ -728,7 +728,7 @@
                     <section class="pos-s10-col" :class="isS10Side('qr') ? 'is-on' : 'is-off'" aria-labelledby="pos-s10-qr">
                         <h3 id="pos-s10-qr"><x-ui.icon name="scan" :size="18" /> {{ __('sales::counter.s10_qr') }} <small>{{ __('sales::counter.s10_qr_btn') }}</small></h3>
                         <div class="pos-s10-qrbox tabular-nums" x-show="isS10Side('qr')">
-                            <div class="pos-s10-qrimg" x-html="s10.qrSvg" aria-hidden="true"></div>
+                            <img class="pos-s10-qrimg" :src="s10.qrSvg" alt="{{ __('sales::counter.qr_title') }}" x-show="s10.qrSvg !== ''">
                             <div>
                                 <span>{{ __('sales::counter.s10_qr_set') }}</span>
                                 <b x-text="s10AmountText"></b>

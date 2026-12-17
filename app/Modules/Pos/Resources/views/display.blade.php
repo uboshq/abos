@@ -70,6 +70,14 @@
         .cd-tile b { font-size: 1.5rem; }
         .cd-tile span { font-size: 1.0625rem; color: #5f6f8a; line-height: 1.45; }
         .cd-tile.is-v { background: #f1eafe; } .cd-tile.is-a { background: #fff3df; } .cd-tile.is-g { background: #e7f6ec; }
+        /* ⓘ s14 — বাংলা QR চলাকালীন: ডানের ঘর অর্ধেক, হালকা ধূসর, QR মাঝখানে বড় */
+        .cd-body.is-qr { grid-template-columns: 1.4fr 1fr; }
+        .cd-body.is-qr .cd-side { background: #f4f6fa; }
+        .cd-body.is-qr .cd-qr { flex-direction: column; text-align: center; background: transparent; padding: .5rem 0; gap: .75rem; }
+        .cd-body.is-qr .cd-qr img { width: min(22rem, 100%); height: auto; aspect-ratio: 1; border: 1px solid #e1e7f1; border-radius: 1rem; padding: 1rem; }
+        .cd-qr-lead { font-size: 1.125rem; color: #33415c; }
+        .cd-qr-amt { font-size: 3rem; font-weight: 800; color: #152238; font-variant-numeric: tabular-nums; }
+        .cd-body:not(.is-qr) .cd-qr-lead, .cd-body:not(.is-qr) .cd-qr-amt { display: none; }
         [x-cloak] { display: none !important; }
     </style>
 </head>
@@ -85,7 +93,8 @@
         </header>
 
         {{-- ১. বিক্রি চলছে --}}
-        <main class="cd-body" x-show="isSale()" x-cloak data-display-phase="sale">
+        {{-- ⓘ নমুনা v2 s14 "খ বাংলা QR" — QR এলে ডানের ঘর চওড়া হয়, QR বড়, অঙ্ক আর বিল নম্বর নিচে --}}
+        <main class="cd-body" :class="hasQr() ? 'is-qr' : ''" x-show="isSale()" x-cloak data-display-phase="sale">
             <section class="cd-list" aria-live="polite">
                 <template x-for="(line, i) in s.lines" :key="i">
                     <div class="cd-row" :class="line.fresh ? 'is-fresh' : ''">
@@ -107,8 +116,10 @@
                 <div class="cd-sum" x-show="hasPointsSpent()"><span>{{ __('pos::display.points_spent') }}</span><span x-text="minus(s.totals.points)"></span></div>
                 <div class="cd-pay"><span>{{ __('pos::display.payable') }}</span><b data-display-payable x-text="taka(s.totals.payable)"></b></div>
                 <div class="cd-qr" x-show="hasQr()">
+                    <p class="cd-qr-lead">{{ __('pos::display.qr_scan') }}</p>
                     <img :src="qrSrc()" alt="{{ __('pos::display.qr_title') }}">
-                    <p><b>{{ __('pos::display.qr_head') }}</b>{{ __('pos::display.qr_body') }}</p>
+                    <b class="cd-qr-amt" x-text="taka(s.totals.payable)"></b>
+                    <p><span x-show="s.bill_no !== ''">{{ __('pos::display.qr_bill') }} <span x-text="s.bill_no"></span> · </span>{{ __('pos::display.qr_set') }}</p>
                 </div>
                 <div class="cd-pts" x-show="hasPoints()">★ {{ __('pos::display.points_earn') }} <b>+<span x-text="pointsEarn()"></span></b> · {{ __('pos::display.points_now') }} <span x-text="pointsBalance()"></span></div>
             </aside>

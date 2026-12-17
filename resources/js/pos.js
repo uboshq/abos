@@ -485,7 +485,13 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         displayLast: { key: '' },
 
         pushDisplay() {
-            emitCart(cartState(this, this.customerLabel()), window, this.displayLast);
+            const state = cartState(this, this.customerLabel());
+            // ⭐ s14 — s10-এ বাংলা QR খোলা থাকলে গ্রাহকের পর্দাতেও একই QR (অঙ্কসহ) আর বিল নম্বর (নমুনা v2 s14 "খ বাংলা QR")
+            if (this.s10.open && this.s10.side === 'qr' && this.s10.qrPayload) {
+                state.qr = this.s10.qrPayload;
+                state.bill_no = this.s10BillNo;
+            }
+            emitCart(state, window, this.displayLast);
         },
 
         /** ⓘ ক্রেতার নাম ডিসপ্লেতে — খুচরা ক্রেতা হলে ফাঁকা */
@@ -1922,7 +1928,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⓘ ক্যাশিয়ার অঙ্ক টাইপ করেন না — অঙ্ক মেশিনে সার্ভার পাঠায়; মেশিন চুপ থাকলে হাতে অনুমোদন নম্বর (সংযুক্ত মেশিনে ম্যানেজারের PIN)।
          */
         s10: { open: false, part: -1, side: 'card', terminal: '', charge: null, error: '', busy: false,
-            code: '', last4: '', approver: '', pin: '', qrSvg: '', qrRef: '', qrError: '' },
+            code: '', last4: '', approver: '', pin: '', qrSvg: '', qrPayload: '', qrRef: '', qrError: '' },
 
         s10TerminalsFor(methodId) {
             return cardTerminals.filter((t) => String(t.method_id) === String(methodId));
@@ -1995,7 +2001,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const side = this.s10Needs(this.payments[p]);
             const terms = this.s10TerminalsFor(this.payments[p] ? this.payments[p].method_id : '');
             this.s10 = { open: true, part: p, side: side || 'card', terminal: terms.length ? String(terms[0].id) : '', charge: null, error: '', busy: false,
-                code: '', last4: '', approver: '', pin: '', qrSvg: '', qrRef: '', qrError: '' };
+                code: '', last4: '', approver: '', pin: '', qrSvg: '', qrPayload: '', qrRef: '', qrError: '' };
             if (side === 'qr') this.s10LoadQr();
         },
 
@@ -2106,7 +2112,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 const response = await fetch(urls.billQr + '?' + q.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
                 const json = await response.json().catch(() => ({}));
                 if (!response.ok) throw new Error((json && json.message) || texts.s10Failed || '');
-                this.s10.qrSvg = json.svg || '';
+                this.s10.qrSvg = json.src || '';
+                this.s10.qrPayload = json.payload || '';
+                this.pushDisplay();
             } catch (e) {
                 this.s10.qrError = e.message;
             }
@@ -2125,6 +2133,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         async closeS10() {
             const charge = this.s10.charge;
             this.s10.open = false;
+            this.s10.qrPayload = '';
+            this.pushDisplay();
             if (charge && charge.status === 'sent') {
                 try {
                     await this.s10Post((urls.cardCancel || '').replace('__C__', charge.charge), {});

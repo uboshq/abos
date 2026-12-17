@@ -1005,8 +1005,8 @@ class PosController extends Controller implements HasMiddleware
 
         return response()->json([
             'payload' => $payload,
-            // ⓘ পর্দা ও গ্রাহকের পর্দা একই ছবি দেখায় — সার্ভারে আঁকা SVG ([[QrCode::svg()]]), বাইরের কোনো লাইব্রেরি নয়
-            'svg' => \App\Core\Support\QrCode::svg($payload, 6, 4, __('sales::counter.qr_title')),
+            // ⓘ সার্ভারে আঁকা SVG, <img>-এর data: ঠিকানা ([[CustomerDisplayController::state()]]-এর একই পথ) — x-html নয়, বাইরের লাইব্রেরি নয়
+            'src' => 'data:image/svg+xml;base64,'.base64_encode(\App\Core\Support\QrCode::svg($payload, 6, 4)),
             'amount' => BanglaQr::amountOf($payload),
             'bill_no' => BanglaQr::billNoOf($payload),
         ]);
