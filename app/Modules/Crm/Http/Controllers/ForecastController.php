@@ -90,6 +90,34 @@ class ForecastController extends Controller implements HasMiddleware
         ]);
     }
 
+    /**
+     * ⭐ দ্বিতীয় ফাঁক ৮ — পণ্য ধরে পাইপলাইন আর পূর্বাভাস। কেবল-দেখার মানুষ নিজের ভাগ; manage চাবিতে সবার, বা একজন বেছে।
+     */
+    public function byProduct(Request $request): View
+    {
+        $companyId = (int) CompanyContext::id();
+        $month = $this->month($request);
+        $all = $request->user()->can('crm.forecast.manage');
+        $person = $all ? ($request->integer('person') ?: null) : (int) $request->user()->id;
+
+        $rows = $this->forecasts->byProduct($companyId, $month, $person);
+        $names = \App\Modules\Inventory\Models\Product::query()->whereKey(array_keys($rows))->get()->mapWithKeys(fn ($p) => [(int) $p->id => $p->name()]);
+        $cols = ['won', 'commit', 'best_case', 'pipeline', 'weighted'];
+        $totals = collect($cols)->mapWithKeys(fn (string $c) => [$c => round(array_sum(array_column($rows, $c)), 2)])->all();
+
+        return view('crm::forecast.products', [
+            'menu' => $this->menu->forUser($request->user()),
+            'month' => $month,
+            'rows' => $rows,
+            'names' => $names,
+            'cols' => $cols,
+            'totals' => $totals,
+            'canManage' => $all,
+            'person' => $person,
+            'team' => $all ? $this->team() : collect(),
+        ]);
+    }
+
     public function call(Request $request): RedirectResponse
     {
         $me = (int) $request->user()->id;

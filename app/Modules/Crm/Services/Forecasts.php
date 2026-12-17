@@ -154,37 +154,12 @@ final class Forecasts
      */
     private function lines(int $companyId, CarbonImmutable $month): array
     {
-        $from = $month->toDateString();
-        $to = $month->endOfMonth()->toDateString();
-        $categories = ForecastCategory::query()->where('company_id', $companyId)->pluck('category', 'stage_id');
-
-        $opportunities = Opportunity::query()->withoutGlobalScopes()->with(['stage' => fn ($q) => $q->withoutGlobalScopes()])
-            ->where('company_id', $companyId)
-            ->where(function ($q) use ($from, $to) {
-                $q->where(fn ($o) => $o->whereNull('closed_at')->whereBetween('expected_close_date', [$from, $to]))
-                    ->orWhere(fn ($w) => $w->whereNotNull('closed_at')->whereBetween('closed_at', [$from.' 00:00:00', $to.' 23:59:59']));
-            })->orderBy('id')->get();
-
-        $splits = OpportunitySplit::query()->whereIn('opportunity_id', $opportunities->pluck('id'))->get()->groupBy('opportunity_id');
+        [$opportunities, $categories, $splits] = $this->dealsOf($companyId, $month);
         $lines = [];
         foreach ($opportunities as $opportunity) {
-            $stage = $opportunity->stage;
-            $category = match (true) {
-                (bool) $stage?->is_won => 'won',
-                (bool) $stage?->is_lost => 'omitted',
-                $opportunity->closed_at !== null => 'omitted',
-                isset($categories[$opportunity->stage_id]) => (string) $categories[$opportunity->stage_id],
-                (int) $opportunity->probability >= 90 => 'commit',
-                (int) $opportunity->probability >= 50 => 'best_case',
-                default => 'pipeline',
-            };
+            $category = $this->categoryOf($opportunity, $categories);
             $value = (int) bcadd(bcmul((string) ($opportunity->estimated_value ?? '0'), '100', 4), '0.5', 0);
-            /* ⓘ ভাগ বেসিস-পয়েন্টে (১০০% = ১০০০০) */
-            $shares = isset($splits[$opportunity->id]) && $splits[$opportunity->id]->isNotEmpty()
-                ? $splits[$opportunity->id]->mapWithKeys(fn ($s) => [(int) $s->user_id => (int) bcmul((string) $s->share_pct, '100', 0)])->all()
-                : ($opportunity->salesperson_user_id !== null ? [(int) $opportunity->salesperson_user_id => 10000] : []);
-
-            $parts = \App\Modules\Crm\Support\PaisaSplit::of($value, $shares);
+            $parts = \App\Modules\Crm\Support\PaisaSplit::of($value, $this->sharesOf($opportunity, $splits));
 
             foreach ($parts as $userId => $amount) {
                 $lines[] = [
@@ -198,6 +173,103 @@ final class Forecasts
         }
 
         return $lines;
+    }
+
+    /**
+     * ⭐ CRM দ্বিতীয় ফাঁক ৮ — পণ্য ধরে পূর্বাভাস (SF Opportunity Products-এর রিপোর্ট): মাসের একই সুযোগ, একই শ্রেণি,
+     * তবে টাকা সুযোগের পণ্য-সারি ধরে (sal_opportunity_lines)। সারি না থাকলে পুরো আনুমানিক মূল্য "পণ্য নেই" ঘরে (product_id 0)।
+     * $userId দিলে কেবল তাঁর ভাগ (split বা বিক্রয়কর্মী) — month()-এর সঙ্গে মেলে।
+     *
+     * ⓘ পয়সায় (পূর্ণসংখ্যা) যোগ, টাকায় ফেরে শেষে; হারা সুযোগ গোনে না।
+     *
+     * @return array<int, array{qty: float, won: float, commit: float, best_case: float, pipeline: float, weighted: float, deals: int}>
+     */
+    public function byProduct(int $companyId, CarbonImmutable $month, ?int $userId = null): array
+    {
+        [$opportunities, $categories, $splits] = $this->dealsOf($companyId, $month->startOfMonth());
+        $opportunities->load('lines');
+        $rows = [];
+        $deals = [];
+        foreach ($opportunities as $opportunity) {
+            $category = $this->categoryOf($opportunity, $categories);
+            if ($category === 'omitted') {
+                continue;
+            }
+            /* ⓘ সবার ছবিতে পুরো সুযোগ (বিক্রয়কর্মী না থাকলেও); একজনের ছবিতে কেবল তাঁর ভাগ */
+            $bps = $userId === null ? 10000 : ($this->sharesOf($opportunity, $splits)[$userId] ?? 0);
+            if ($bps <= 0) {
+                continue;
+            }
+            $items = $opportunity->lines->isNotEmpty()
+                ? $opportunity->lines->map(fn ($l) => [(int) $l->product_id, (string) $l->qty, (string) $l->value])->all()
+                : [[0, '0', (string) ($opportunity->estimated_value ?? '0')]];
+
+            foreach ($items as [$productId, $qty, $value]) {
+                $amount = intdiv((int) bcadd(bcmul($value, '100', 4), '0.5', 0) * $bps + 5000, 10000);
+                $row = $rows[$productId] ??= ['qty' => 0, 'won' => 0, 'commit' => 0, 'best_case' => 0, 'pipeline' => 0, 'weighted' => 0];
+                $row[$category] += $amount;
+                $row['weighted'] += $category === 'won' ? $amount : intdiv($amount * (int) $opportunity->probability + 50, 100);
+                /* ⓘ পরিমাণ ৪ দশমিকে, ভাগমতো */
+                $row['qty'] += intdiv((int) bcmul($qty, '10000', 0) * $bps, 10000);
+                $rows[$productId] = $row;
+                $deals[$productId][(int) $opportunity->id] = true;
+            }
+        }
+
+        $out = [];
+        foreach ($rows as $productId => $row) {
+            $money = array_map(fn (int $p) => $p / 100.0, array_diff_key($row, ['qty' => 0]));
+            $out[$productId] = ['qty' => $row['qty'] / 10000.0, ...$money, 'deals' => count($deals[$productId])];
+        }
+        uasort($out, fn (array $a, array $b) => ($b['won'] + $b['weighted']) <=> ($a['won'] + $a['weighted']));
+
+        return $out;
+    }
+
+    /** মাসের সুযোগ: খোলাগুলো আশা-করা বন্ধের তারিখে, বন্ধগুলো যেদিন বন্ধ হল */
+    private function dealsOf(int $companyId, CarbonImmutable $month): array
+    {
+        $from = $month->toDateString();
+        $to = $month->endOfMonth()->toDateString();
+        $categories = ForecastCategory::query()->where('company_id', $companyId)->pluck('category', 'stage_id');
+
+        $opportunities = Opportunity::query()->withoutGlobalScopes()->with(['stage' => fn ($q) => $q->withoutGlobalScopes()])
+            ->where('company_id', $companyId)
+            ->where(function ($q) use ($from, $to) {
+                $q->where(fn ($o) => $o->whereNull('closed_at')->whereBetween('expected_close_date', [$from, $to]))
+                    ->orWhere(fn ($w) => $w->whereNotNull('closed_at')->whereBetween('closed_at', [$from.' 00:00:00', $to.' 23:59:59']));
+            })->orderBy('id')->get();
+
+        $splits = OpportunitySplit::query()->whereIn('opportunity_id', $opportunities->pluck('id'))->get()->groupBy('opportunity_id');
+
+        return [$opportunities, $categories, $splits];
+    }
+
+    private function categoryOf(Opportunity $opportunity, \Illuminate\Support\Collection $categories): string
+    {
+        $stage = $opportunity->stage;
+
+        return match (true) {
+            (bool) $stage?->is_won => 'won',
+            (bool) $stage?->is_lost => 'omitted',
+            $opportunity->closed_at !== null => 'omitted',
+            isset($categories[$opportunity->stage_id]) => (string) $categories[$opportunity->stage_id],
+            (int) $opportunity->probability >= 90 => 'commit',
+            (int) $opportunity->probability >= 50 => 'best_case',
+            default => 'pipeline',
+        };
+    }
+
+    /**
+     * ভাগ বেসিস-পয়েন্টে (১০০% = ১০০০০): split থাকলে সেটা, না থাকলে পুরোটা বিক্রয়কর্মীর
+     *
+     * @return array<int, int>
+     */
+    private function sharesOf(Opportunity $opportunity, \Illuminate\Support\Collection $splits): array
+    {
+        return isset($splits[$opportunity->id]) && $splits[$opportunity->id]->isNotEmpty()
+            ? $splits[$opportunity->id]->mapWithKeys(fn ($s) => [(int) $s->user_id => (int) bcmul((string) $s->share_pct, '100', 0)])->all()
+            : ($opportunity->salesperson_user_id !== null ? [(int) $opportunity->salesperson_user_id => 10000] : []);
     }
 
     /** পয়সা → টাকার লেখা, দুই ঘর */

@@ -28,6 +28,7 @@
     <form method="GET" action="{{ route('crm.forecast.index') }}" class="mb-4 flex flex-wrap items-end gap-2">
         <x-ui.month name="month" :value="$ym" />
         <x-ui.button type="submit" tone="secondary">{{ __('crm::forecast.show') }}</x-ui.button>
+        <x-ui.button tone="secondary" :href="route('crm.forecast.products', ['month' => $ym])">{{ __('crm::forecast.by_product') }}</x-ui.button>
         @if ($canManage)
             <x-ui.button tone="secondary" :href="route('crm.forecast.categories')">{{ __('crm::forecast.categories') }}</x-ui.button>
         @endif

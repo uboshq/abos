@@ -127,6 +127,8 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     /* ⭐ C6 — বিক্রির পূর্বাভাস: মাস, অনুমান, তালা, ধাপের শ্রেণি */
     Route::prefix('forecast')->name('forecast.')->group(function (): void {
         Route::get('/', [ForecastController::class, 'index'])->name('index');
+        /* ⭐ দ্বিতীয় ফাঁক ৮ — পণ্য ধরে */
+        Route::get('/products', [ForecastController::class, 'byProduct'])->name('products');
         Route::post('/call', [ForecastController::class, 'call'])->name('call');
         Route::post('/lock', [ForecastController::class, 'lock'])->name('lock');
         Route::get('/categories', [ForecastController::class, 'categories'])->name('categories');

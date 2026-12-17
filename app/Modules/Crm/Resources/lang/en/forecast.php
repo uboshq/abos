@@ -37,4 +37,17 @@ return [
     'already_locked' => 'This month was already locked',
     'not_over' => 'The month is not over — lock it after it ends',
     'not_in_team' => 'This person is not in the forecast team',
+    // ⭐ দ্বিতীয় ফাঁক ৮ — পণ্য ধরে
+    'total' => 'Total',
+    'by_product' => 'By product',
+    'products_title' => 'Forecast by product',
+    'products_note' => 'The same deals and categories as the forecast, counted by the products on each deal. A deal with no product lines shows under “No product”; lost deals are left out.',
+    'product' => 'Product',
+    'no_product' => 'No product',
+    'qty' => 'Qty',
+    'deals' => 'Deals',
+    'everyone' => 'Everyone',
+    'person' => 'Person',
+    'none_products' => 'No deals close in this month.',
+    'back' => 'Forecast by person',
 ];
