@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+/* ⭐ CRM দ্বিতীয় ফাঁক ৩ — ওয়েবসাইটের লাইভ চ্যাট ([[LiveChat]]) */
+return [
+    'widgets' => 'Website chat',
+    'widgets_note' => 'A chat button for your website; chats arrive in the inbox of the widget\'s branch',
+    'total' => 'Widgets',
+    'active' => 'On',
+    'chats' => 'Website chats so far',
+    'new' => 'New chat widget',
+    'new_note' => 'Name it, pick the branch whose inbox gets the chats, and list the websites it may sit on',
+    'open_inbox' => 'Open the inbox',
+    'none' => 'No chat widgets yet',
+    'name' => 'Name',
+    'branch' => 'Branch',
+    'origins' => 'Websites',
+    'origins_hint' => 'One website address per line, e.g. https://shop.example.com — the chat opens only inside these sites',
+    'greeting' => 'Greeting',
+    'greeting_default' => 'Hello! Write to us and we will answer here.',
+    'hourly_cap' => 'Most messages an hour (all visitors)',
+    'state' => 'State',
+    'on' => 'On',
+    'off' => 'Closed',
+    'saved' => 'Chat widget saved',
+    'closed' => 'Chat widget closed',
+    'show_note' => 'Put the line below on each page of the listed websites',
+    'snippet' => 'Line to put on the website',
+    'snippet_hint' => 'Paste it just before </body>. The token in it is the widget\'s door; closing the widget shuts it.',
+    'close' => 'Close the widget',
+    'branch_bad' => 'Pick a branch of this company',
+    'origin_bad' => 'Not a website address: :origin',
+    'origins_needed' => 'List at least one website (at most 20)',
+    'body_bad' => 'Write a message (at most :max characters)',
+    'busy' => 'Too many messages right now — please try again in a little while',
+    'failed' => 'Not sent — please try again',
+    'closed_public' => 'This chat is closed',
+    'your_name' => 'Your name (optional)',
+    'message' => 'Your message',
+    'send' => 'Send',
+];

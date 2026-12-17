@@ -12,6 +12,8 @@ use App\Modules\Crm\Http\Controllers\CalendarFeedController;
 use App\Modules\Crm\Http\Controllers\BookingPublicController;
 use App\Modules\Crm\Http\Controllers\DealCreditController;
 use App\Modules\Crm\Http\Controllers\DealStageController;
+use App\Modules\Crm\Http\Controllers\ChatPublicController;
+use App\Modules\Crm\Http\Controllers\ChatWidgetController;
 use App\Modules\Crm\Http\Controllers\EventController;
 use App\Modules\Crm\Http\Controllers\EventPublicController;
 use App\Modules\Crm\Http\Controllers\LandingPageController;
@@ -66,6 +68,15 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{conversation}/assign', [InboxController::class, 'assign'])->whereNumber('conversation')->name('assign');
         Route::post('/{conversation}/status', [InboxController::class, 'status'])->whereNumber('conversation')->name('status');
         Route::post('/{conversation}/ticket', [InboxController::class, 'ticket'])->whereNumber('conversation')->name('ticket');
+    });
+
+    /* ⭐ দ্বিতীয় ফাঁক ৩ — ওয়েবসাইটের চ্যাট-উইজেট (বার্তা ইনবক্সে) */
+    Route::prefix('chat-widgets')->name('chat.')->group(function (): void {
+        Route::get('/', [ChatWidgetController::class, 'index'])->name('index');
+        Route::get('/create', [ChatWidgetController::class, 'create'])->name('create');
+        Route::post('/', [ChatWidgetController::class, 'store'])->name('store');
+        Route::get('/{widget}', [ChatWidgetController::class, 'show'])->whereNumber('widget')->name('show');
+        Route::post('/{widget}/close', [ChatWidgetController::class, 'close'])->whereNumber('widget')->name('close');
     });
 
     /* ⭐ দ্বিতীয় ফাঁক ১ — ধাপের শর্ত আর হার-জিত */
@@ -260,6 +271,11 @@ Route::group(['prefix' => 'portal/support', 'as' => 'portal.', 'middleware' => [
     Route::post('/', [PortalSupportController::class, 'store'])->middleware('throttle:10,1')->name('store');
     Route::get('/{id}', [PortalSupportController::class, 'show'])->whereUuid('id')->name('show');
     Route::post('/{id}', [PortalSupportController::class, 'reply'])->whereUuid('id')->middleware('throttle:20,1')->name('reply');
+});
+
+/* ⭐ দ্বিতীয় ফাঁক ৩ — ওয়েবসাইটের চ্যাটের ছোট পাতা (iframe): লগইন নেই, উইজেটের টোকেনই চাবি ([[ChatPublicController]]) */
+Route::group(['prefix' => 'crm/chat', 'as' => 'chat.', 'middleware' => 'throttle:60,1,crm-chat-frame', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::get('/{token}', [ChatPublicController::class, 'frame'])->where('token', '[A-Za-z0-9]{40}')->name('frame');
 });
 
 /* ⭐ গ্রাহকের জরিপ-পাতা — লগইন নেই, SMS-এর লিংকের টোকেনই চাবি ([[SurveyAnswerController]]) */

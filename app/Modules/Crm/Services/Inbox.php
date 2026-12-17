@@ -54,6 +54,8 @@ final class Inbox
         return match ($conversation->channel) {
             'sms' => true,
             'email' => app(ModulesOn::class)->on('mail') && $this->mailbox->canSend($user),
+            /* ⭐ ওয়েবসাইটের চ্যাট — দর্শক নিজের উইজেটে পরের বার জিজ্ঞেস করলে পান ([[LiveChat]], দ্বিতীয় ফাঁক ৩) */
+            'chat' => str_starts_with((string) $conversation->address, LiveChat::ADDRESS_PREFIX),
             default => false,
         };
     }
@@ -167,6 +169,9 @@ final class Inbox
                 $user = User::query()->whereKey($byUserId)->first();
                 $this->mustBe($user !== null && $this->canReply($conversation, $user), 'Mail is off, or you have no mailbox to send from.');
                 $externalId = $this->sendMail($conversation, $user, $body);
+                $status = 'sent';
+            } elseif ($conversation->channel === 'chat' && str_starts_with((string) $conversation->address, LiveChat::ADDRESS_PREFIX)) {
+                // ⓘ পাঠানোর গেটওয়ে নেই — উত্তরটা কথোপকথনেই থাকে, দর্শকের উইজেট তুলে নেয় ([[LiveChat::messages()]])
                 $status = 'sent';
             } else {
                 throw new InvalidArgumentException('Replies on this channel cannot be sent from ABOS yet — keep a note or open a ticket.');

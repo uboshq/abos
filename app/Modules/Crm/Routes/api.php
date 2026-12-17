@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\AuthenticatesCompanyKey;
 use App\Http\Middleware\RefuseSwitchedOffScreens;
+use App\Modules\Crm\Http\Controllers\ChatPublicController;
 use App\Modules\Crm\Http\Controllers\CrmOpenApiController;
 use App\Modules\Crm\Http\Controllers\WebFormSubmitController;
 use Illuminate\Support\Facades\Route;
@@ -28,4 +29,14 @@ Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function ():
         ->where('token', '[A-Za-z0-9]{40}')
         ->middleware('throttle:20,1,crm-web-form')
         ->name('forms.submit');
+
+    /* ⭐ দ্বিতীয় ফাঁক ৩ — ওয়েবসাইটের চ্যাট: দর্শকের বার্তা আনা (মিনিটে ৬০) আর পাঠানো (মিনিটে ২০), IP ধরে ([[LiveChat]]) */
+    Route::get('v1/crm/chat/{token}/messages', [ChatPublicController::class, 'messages'])
+        ->where('token', '[A-Za-z0-9]{40}')
+        ->middleware('throttle:60,1,crm-chat-read')
+        ->name('chat.messages');
+    Route::post('v1/crm/chat/{token}/messages', [ChatPublicController::class, 'send'])
+        ->where('token', '[A-Za-z0-9]{40}')
+        ->middleware('throttle:20,1,crm-chat-send')
+        ->name('chat.send');
 });
