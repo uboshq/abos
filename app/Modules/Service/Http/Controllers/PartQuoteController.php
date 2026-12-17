@@ -41,7 +41,8 @@ final class PartQuoteController extends Controller implements HasMiddleware
         if (! $job->lines()->where('kind', 'part')->where('product_id', (int) $data['product_id'])->exists()) {
             throw ValidationException::withMessages(['product_id' => __('service::validation.part_quote_not_on_job')]);
         }
-        $supplier = Supplier::query()->where('code', trim($data['supplier_code']))->first();
+        /* ⛔ abos-64 — একই পক্ষ প্রতি শাখায় আলাদা: কেবল দেখা শাখার আর কাজের শাখার সরবরাহকারী */
+        $supplier = Supplier::query()->inViewedBranch()->where('branch_id', $job->branch_id)->where('code', trim($data['supplier_code']))->first();
         if ($supplier === null) {
             throw ValidationException::withMessages(['supplier_code' => __('service::validation.part_quote_no_supplier')]);
         }
@@ -58,6 +59,8 @@ final class PartQuoteController extends Controller implements HasMiddleware
         $this->stage($job);
         $row = PartQuote::query()->where('job_card_id', $job->id)->findOrFail($quote);
         DB::transaction(function () use ($job, $row): void {
+            /* ⓘ abos-64 — কাজের সারিতে তালা: দুজন একসাথে দুটো বাছলে দুটোই "বাছা" থাকে না */
+            JobCard::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
             PartQuote::query()->where('job_card_id', $job->id)->where('product_id', $row->product_id)->whereKeyNot($row->id)->update(['chosen' => false]);
             $row->forceFill(['chosen' => true])->save();
         });

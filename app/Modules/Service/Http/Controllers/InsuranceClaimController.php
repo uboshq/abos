@@ -69,6 +69,8 @@ final class InsuranceClaimController extends Controller implements HasMiddleware
         ]);
 
         DB::transaction(function () use ($job, $data, $request): void {
+            /* ⓘ abos-64 — আগে কাজের সারিতে তালা: প্রথম দাবি দুজন একসাথে দিলে দ্বিতীয়জন 500 নয়, আগেরটা দেখেন */
+            JobCard::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
             $claim = InsuranceClaim::query()->where('job_card_id', $job->id)->lockForUpdate()->first();
             $from = $claim?->state ?? 'filed';
             if ($claim !== null && ! in_array($data['state'], InsuranceClaim::NEXT[$from], true)) {

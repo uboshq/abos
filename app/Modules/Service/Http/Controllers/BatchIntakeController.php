@@ -199,6 +199,10 @@ class BatchIntakeController extends Controller implements HasMiddleware
             // ⓘ abos-64 — কার্ড ধরে আলাদা টীকা (কোন কার্ডে কী কম গেল); না থাকলে সাধারণ টীকা
             'notes' => ['nullable', 'array'],
             'notes.*' => ['nullable', 'string', 'max:300'],
+            // ⭐ ফাঁক ১৭০ (abos-64) — হাতে দেওয়ার যাচাই দলেও: একবার টিক, সব কার্ডে; পর্দা সবসময় পাঠায় (null নয়)
+            'handover_checks' => ['nullable', 'array', 'max:20'],
+            'handover_checks.*' => ['integer', 'min:0', 'max:19'],
+            'handover_checks_hash' => ['nullable', 'string', 'size:64'],
         ]);
         $jobs = JobCard::query()->where('source', JobCard::FROM_BATCH)->where('source_ref', $ref)
             ->whereKey(array_map('intval', $data['jobs']))->orderBy('id')->get();
@@ -213,7 +217,8 @@ class BatchIntakeController extends Controller implements HasMiddleware
                     $own = trim((string) ($data['notes'][$job->id] ?? ''));
                     $billing->deliver($job, $data['collected_by'] ?? null, $own !== '' ? $own : ($data['note'] ?? null), null, $job->pickup_code_hash !== null,
                         array_values((array) ($data['returned'][$job->id] ?? [])), // ⛔ null নয় — নইলে জিনিসের যাচাই বাদ পড়ত
-                        signature: ($data['handover_signature'] ?? '') === '' ? null : (string) $data['handover_signature']);
+                        signature: ($data['handover_signature'] ?? '') === '' ? null : (string) $data['handover_signature'],
+                        handoverChecks: array_values((array) ($data['handover_checks'] ?? [])), checksHash: $data['handover_checks_hash'] ?? null);
                 } catch (\Illuminate\Validation\ValidationException $e) {
                     throw \Illuminate\Validation\ValidationException::withMessages(['jobs' => $job->document_no.': '.collect($e->errors())->flatten()->first()]);
                 }

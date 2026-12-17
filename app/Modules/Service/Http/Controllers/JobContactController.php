@@ -53,8 +53,9 @@ final class JobContactController extends Controller implements HasMiddleware
         $latest = JobContact::query()->selectRaw('MAX(id)')->groupBy('job_card_id');
         $rows = JobContact::query()->with(['job', 'author'])->whereIn('id', $latest)
             ->whereNotNull('next_at')->where('next_at', '<=', Carbon::today()->endOfDay())
-            ->whereHas('job', fn ($q) => $q->whereIn('status', JobCard::OPEN_STATES))
-            ->orderBy('next_at')->paginate(50);
+            /* ⓘ abos-64 — হেডারের দেখা শাখা মানে ([[ViewedBranch]]) */
+            ->whereHas('job', fn ($q) => \App\Core\Support\ViewedBranch::narrow($q->whereIn('status', JobCard::OPEN_STATES), 'svc_job_cards.branch_id'))
+            ->orderBy('next_at')->paginate(50)->withQueryString();
 
         return view('service::contacts.due', ['menu' => $this->menu->forUser($request->user()), 'rows' => $rows]);
     }

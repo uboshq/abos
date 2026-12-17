@@ -28,6 +28,10 @@ final class JobMergeController extends Controller implements HasMiddleware
             throw \Illuminate\Validation\ValidationException::withMessages(['into' => __('service::validation.merge_not_found')]);
         }
         $this->authorize('assign', $into);
+        /* ⛔ abos-64 — দুই শাখার কাজ মেলানো নয় (গ্রাহক, খাতা, জিনিস শাখায় আলাদা) */
+        if ((int) $into->branch_id !== (int) $job->branch_id) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['into' => __('service::validation.merge_other_branch')]);
+        }
         $kept = $merge->merge($job, $into);
 
         return redirect()->route('service.job.show', ['job' => $kept->id])->with('saved', __('service::message.merged', ['no' => $job->document_no]));

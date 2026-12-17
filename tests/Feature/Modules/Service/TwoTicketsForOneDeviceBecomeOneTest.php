@@ -38,6 +38,20 @@ final class TwoTicketsForOneDeviceBecomeOneTest extends TestCase
         $settings->set('service.sms.stages', '');
     }
 
+    /** ⛔ abos-64 — দুই শাখার কাজ মেলে না, একই ফোন হলেও */
+    public function test_a_job_of_another_branch_is_not_merged(): void
+    {
+        $here = $this->job('01711000999');
+        $there = $this->job('01711000999');
+        $branch = \App\Models\Branch::query()->where('company_id', CompanyContext::id())->whereKeyNot(CompanyContext::branchId())->first()
+            ?? \App\Models\Branch::query()->create(['company_id' => CompanyContext::id(), 'code' => 'MRG2', 'name' => 'Merge two']);
+        JobCard::query()->withoutGlobalScopes()->whereKey($there->id)->update(['branch_id' => $branch->id]);
+
+        $this->post(route('service.job.merge', ['job' => $here->id]), ['into' => $there->document_no])->assertSessionHasErrors('into');
+        $this->assertNull($here->fresh()->merged_into_id, '⛔ অন্য শাখার কাজে মিশে গেল।');
+        $this->assertNotSame(JobCard::CANCELLED, $here->fresh()->status);
+    }
+
     private function job(string $phone, string $status = JobCard::RECEIVED): JobCard
     {
         return JobCard::query()->create([

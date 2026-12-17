@@ -46,6 +46,19 @@
             <div class="min-w-48"><x-ui.field name="collected_by" :label="__('service::field.collected_by')" /></div>
             <div class="min-w-48 flex-1"><x-ui.field name="note" :label="__('service::field.batch_handover_note')" /></div>
             <x-ui.button type="submit" tone="primary">{{ __('service::field.batch_handover') }}</x-ui.button>
+            {{-- ⭐ ফাঁক ১৭০ (abos-64) — হাতে দেওয়ার আগে বাধ্যতামূলক যাচাই, দলের জন্য একবার --}}
+            @php($handoverList = \App\Modules\Service\Services\JobBilling::handoverChecklist())
+            @if ($handoverList !== [])
+                <fieldset class="w-full" data-handover-checks>
+                    <legend class="text-sm font-medium">{{ __('service::field.handover_checks') }} <span class="text-(--color-danger)">*</span></legend>
+                    <input type="hidden" name="handover_checks_hash" value="{{ \App\Modules\Service\Services\FieldService::checklistHash($handoverList) }}">
+                    <div class="mt-1 grid gap-1">
+                        @foreach ($handoverList as $i => $item)
+                            <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm"><input type="checkbox" name="handover_checks[]" value="{{ $i }}" required class="size-4"> {{ $item }}</label>
+                        @endforeach
+                    </div>
+                </fieldset>
+            @endif
             {{-- ⭐ ফাঁক ১০১ (abos-64) — দলের জন্য একটাই সই, সব কার্ডে বসে --}}
             <div x-data="signaturePad" class="w-full" data-handover-signature>
                 <p class="text-sm font-medium">{{ __('service::field.handover_signature') }}@if ((bool) app(\App\Core\Services\SettingsService::class)->get('service.handover_signature', false)) <span class="text-(--color-danger)">*</span>@endif</p>

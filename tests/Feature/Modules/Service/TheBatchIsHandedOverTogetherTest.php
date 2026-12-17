@@ -81,6 +81,25 @@ final class TheBatchIsHandedOverTogetherTest extends TestCase
         $this->assertSame(JobCard::DELIVERED, $b->fresh()->status);
     }
 
+    /** ⭐ ফাঁক ১৭০ (abos-64) — হাতে দেওয়ার যাচাইয়ের তালিকা দলের পথেও বাদ পড়ে না */
+    public function test_the_handover_checks_are_asked_in_a_batch_too(): void
+    {
+        app(SettingsService::class)->set('service.handover.checks', "Powered on in front of the customer\nCustomer data checked\n");
+        $hash = \App\Modules\Service\Services\FieldService::checklistHash(\App\Modules\Service\Services\JobBilling::handoverChecklist());
+        $a = $this->job(JobCard::READY);
+
+        $this->get(route('service.batch.show', ['ref' => self::REF]))->assertOk()->assertSee('data-handover-checks', false)->assertSee($hash, false);
+        $this->post(route('service.batch.handover', ['ref' => self::REF]), ['jobs' => [$a->id]])->assertSessionHasErrors('jobs');
+        $this->post(route('service.batch.handover', ['ref' => self::REF]), ['jobs' => [$a->id], 'handover_checks' => [0], 'handover_checks_hash' => $hash])
+            ->assertSessionHasErrors('jobs');
+        $this->assertSame(JobCard::READY, $a->fresh()->status, '⛔ যাচাই ছাড়াই দলে হাতে চলে গেল।');
+
+        $this->post(route('service.batch.handover', ['ref' => self::REF]), ['jobs' => [$a->id], 'handover_checks' => [0, 1], 'handover_checks_hash' => $hash])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(JobCard::DELIVERED, $a->fresh()->status);
+        $this->assertSame([0, 1], array_map('intval', (array) $a->fresh()->handover_checks));
+    }
+
     public function test_a_job_of_another_batch_cannot_ride_along(): void
     {
         $a = $this->job(JobCard::READY);

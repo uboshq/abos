@@ -171,6 +171,7 @@ return [
     'import_has_errors' => 'Some rows have mistakes — fix them in the file and upload again',
     'import_twice' => 'Same job as row :line',
     'import_unreadable' => 'This file could not be read',
+    'merge_other_branch' => 'A job of another branch cannot be merged into this one.',
     'merge_not_found' => 'No job with that number.',
     'merge_same' => 'A job cannot be merged into itself.',
     'merge_stage' => 'Only a ticket still at drop-off, diagnosis or awaiting consent can be merged.',
