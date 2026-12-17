@@ -133,6 +133,7 @@ class JobCard extends Model implements Drillable
         'passcode', 'passcode_kind', 'estimate_amount', 'terms_accepted', 'received_by', 'created_by',
         'technician_id', 'stage_since', 'hold_reason', 'outcome', 'diagnosis', 'diagnosis_fee', 'quote_total', 'quote_version',
         'consent_state', 'consent_version', 'consent_via', 'consent_note', 'consent_at', 'consent_by',
+        'consent_signature', 'consent_signer', 'consent_ip', 'consent_hash',
         'work_started_at', 'work_minutes', 'closed_at',
         'rma_case_id', 'courier', 'tracking_no', 'expected_back_on', 'claim_amount', 'claim_state', 'claim_settled_on', 'claim_note',
         // ⭐ S4 — বিল আর হাতে দেওয়া
@@ -143,7 +144,7 @@ class JobCard extends Model implements Drillable
         'contract_id',
     ];
 
-    protected $hidden = ['passcode'];
+    protected $hidden = ['passcode', 'consent_signature'];
 
     /** ⭐ S6 ধাপ ৪ — অবস্থা বদলালেই একটা ঘটনা, যে পথেই বদলাক ([[JobCardStatusChanged]]) */
     protected static function booted(): void

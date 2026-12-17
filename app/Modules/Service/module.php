@@ -157,6 +157,9 @@ return [
         ['key' => 'service.tag.paper', 'label' => 'service::settings.tag_paper', 'type' => 'choice',
             'options' => PaperSize::labelSizes(), 'default' => 'label-50x30', 'group' => 'service'],
         ['key' => 'service.sms.on_progress', 'label' => 'service::settings.sms_on_progress', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        // ⭐ ১৮ ডিসেম্বর — কোন কোন ধাপে ঢুকলে গ্রাহককে SMS (কমা দিয়ে; খালি = কোনোটায় নয়); কোটেশনে "হ্যাঁ"-র সঙ্গে সই
+        ['key' => 'service.sms.stages', 'label' => 'service::settings.sms_stages', 'type' => 'string', 'default' => 'diagnosing,awaiting_parts,in_repair,qc,sent_to_brand,unrepairable', 'group' => 'service'],
+        ['key' => 'service.quote_signature', 'label' => 'service::settings.quote_signature', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         // ⭐ S4 — বিলের সেবা পণ্য (মজুদ নেই, `is_service`) কোড দিয়ে; ডায়াগনসিস ফি মেরামত হলে মাফ (দোকানের সাধারণ নিয়ম)
         ['key' => 'service.labour_code', 'label' => 'service::settings.labour_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.diagnosis_code', 'label' => 'service::settings.diagnosis_code', 'type' => 'string', 'default' => '', 'group' => 'service'],

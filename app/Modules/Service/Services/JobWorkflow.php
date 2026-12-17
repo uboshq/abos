@@ -193,13 +193,26 @@ final class JobWorkflow
      * ⭐ গ্রাহকের সম্মতি — ফোনে (কে নিলেন লেখা থাকে) বা দোকানে সই। ⓘ "না" হলে কেবল রোগনির্ণয়ের ফি; যন্ত্র "প্রস্তুত"
      *   ধাপে যায় ফল "গ্রাহক না বললেন" নিয়ে, ফেরতের অপেক্ষায়।
      */
-    public function consent(JobCard $job, bool $approved, string $via, ?string $note): JobCard
+    /**
+     * @param  array{name?: ?string, png?: ?string, ip?: ?string}|null  $sign  ⭐ দোকানে বা লিংকে "হ্যাঁ"-র সই (১৮ ডিসেম্বর ২০২৬)
+     */
+    public function consent(JobCard $job, bool $approved, string $via, ?string $note, ?array $sign = null): JobCard
     {
         if (! in_array($via, JobCard::CONSENT_VIAS, true)) {
             throw ValidationException::withMessages(['via' => __('service::validation.consent_via')]);
         }
+        // ⛔ ফোনে সই হয় না (কে নিলেন লেখা থাকে); দোকানে বা লিংকে "হ্যাঁ" — সেটিং চালু থাকলে পর্দায় আঁকা সই আর নাম লাগবেই
+        $png = trim((string) ($sign['png'] ?? ''));
+        $signer = trim((string) ($sign['name'] ?? ''));
+        $needSign = $approved && $via !== 'phone' && (bool) $this->settings->get('service.quote_signature', true);
+        if ($png !== '' && ! FieldService::isSignature($png)) {
+            throw ValidationException::withMessages(['signature' => __('service::validation.signature_needed')]);
+        }
+        if ($needSign && ($png === '' || $signer === '')) {
+            throw ValidationException::withMessages([$png === '' ? 'signature' : 'signer_name' => __($png === '' ? 'service::validation.signature_needed' : 'service::validation.signer_needed')]);
+        }
 
-        return DB::transaction(function () use ($job, $approved, $via, $note): JobCard {
+        return DB::transaction(function () use ($job, $approved, $via, $note, $png, $signer, $sign): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
             if ($locked->status !== JobCard::AWAITING_CONSENT) {
@@ -209,6 +222,9 @@ final class JobWorkflow
             $locked->fill([
                 'consent_state' => $approved ? 'approved' : 'declined', 'consent_version' => $locked->quote_version,
                 'consent_via' => $via, 'consent_note' => $note, 'consent_at' => Carbon::now(), 'consent_by' => Actor::userId(),
+                'consent_signature' => $png === '' ? null : $png, 'consent_signer' => $signer === '' ? null : mb_substr($signer, 0, 120),
+                'consent_ip' => isset($sign['ip']) ? mb_substr((string) $sign['ip'], 0, 45) : null,
+                'consent_hash' => self::quoteHash($locked),
             ]);
 
             if ($approved) {
@@ -293,6 +309,35 @@ final class JobWorkflow
         ]);
         $job->status = $to;
         $job->stage_since = $now;
+
+        // ⭐ ধাপে ঢুকলেই গ্রাহককে খবর — সেটিংয়ে যে ধাপগুলো (১৮ ডিসেম্বর ২০২৬)। ⓘ জমা, কোটেশন আর প্রস্তুত নিজের আলাদা SMS পাঠায়
+        if (! in_array($to, [JobCard::RECEIVED, JobCard::AWAITING_CONSENT, JobCard::READY], true) && in_array($to, $this->smsStages(), true)) {
+            $this->text($job, 'service::sms.stage', ['stage' => __('service::field.state_is.'.$to)]);
+        }
+    }
+
+    /** @return list<string> */
+    private function smsStages(): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) $this->settings->get('service.sms.stages', '')))));
+    }
+
+    /**
+     * ⭐ কোটেশনের ছাপ — সংস্করণ, রোগনির্ণয়, মোট আর প্রতিটা সারি। ⓘ সইয়ের পরে কোটেশন বদলালে ছাপ মেলে না ([[quoteMatches()]])।
+     */
+    public static function quoteHash(JobCard $job): string
+    {
+        $lines = QuoteLine::query()->where('job_card_id', $job->id)->orderBy('line_no')->orderBy('id')->get()
+            ->map(fn (QuoteLine $l): array => [$l->kind, (int) $l->product_id, (string) $l->description, Money::quantity((string) $l->qty), bcadd((string) $l->amount, '0', 2)])
+            ->all();
+
+        return hash('sha256', (string) json_encode([(int) $job->quote_version, (string) $job->diagnosis, bcadd((string) $job->quote_total, '0', 2), $lines], JSON_UNESCAPED_UNICODE));
+    }
+
+    /** ⓘ সই করা কোটেশন আর এখনকার কোটেশন এক কি না */
+    public static function quoteMatches(JobCard $job): bool
+    {
+        return $job->consent_hash !== null && hash_equals((string) $job->consent_hash, self::quoteHash($job));
     }
 
     /** @param  array<string, string>  $extra */

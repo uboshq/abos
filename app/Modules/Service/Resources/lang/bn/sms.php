@@ -10,4 +10,5 @@ return [
     'uncollected' => ':company: জব :no — আপনার :device :days দিন ধরে প্রস্তুত পড়ে আছে। দয়া করে নিয়ে যান। :link',
     'thanks' => ':company: জব :no নেওয়ার জন্য ধন্যবাদ। সেবা কেমন লাগল জানান: :link',
     'visit_due' => ':company: চুক্তি :no — আপনার যন্ত্রের নিয়মিত রক্ষণাবেক্ষণ :date তারিখে। সময় ঠিক করতে ফোন করুন।',
+    'stage' => ':company: জব :no — আপনার :device এখন: :stage। :link',
 ];

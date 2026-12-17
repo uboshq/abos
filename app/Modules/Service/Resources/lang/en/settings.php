@@ -28,4 +28,6 @@ return [
     'trip_code' => 'Pickup/drop fee service product code',
     'contract_code' => 'Service contract service product code',
     'sms_visit_reminder' => 'SMS three days before maintenance',
+    'sms_stages' => 'SMS the customer on entering these stages (comma-separated, e.g. in_repair,qc)',
+    'quote_signature' => 'Customer signs on screen to approve a quote (in store or by link)',
 ];

@@ -316,4 +316,9 @@ return [
     'arrived_at' => 'Arrived',
     'finished_at' => 'Finished',
     'from_source' => ['crm.ticket' => 'From CRM ticket'],
+    // ⭐ 18 Dec — quote sign-off
+    'quote_sign_hint' => 'To approve, write your name and sign inside the box. Not needed to decline.',
+    'signed_by' => 'Signed by',
+    'quote_unchanged' => 'Quote unchanged since signing',
+    'quote_changed_since' => 'Quote changed after signing',
 ];
