@@ -25,11 +25,11 @@ class PriceItem extends Model
     protected $table = 'svc_price_items';
 
     protected $fillable = ['company_id', 'device_type', 'brand', 'model', 'name', 'fault', 'labour_price', 'part_product_id',
-        'minutes', 'warranty_days', 'steps', 'is_active', 'created_by'];
+        'minutes', 'warranty_days', 'steps', 'is_active', 'commission', 'created_by'];
 
     protected function casts(): array
     {
-        return ['labour_price' => 'decimal:4', 'minutes' => 'integer', 'warranty_days' => 'integer', 'is_active' => 'boolean'];
+        return ['commission' => 'decimal:4', 'labour_price' => 'decimal:4', 'minutes' => 'integer', 'warranty_days' => 'integer', 'is_active' => 'boolean'];
     }
 
     public function part(): BelongsTo

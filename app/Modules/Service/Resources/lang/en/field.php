@@ -575,4 +575,6 @@ return [
     'bulk_assign' => 'Give to technician',
     'bulk_move' => 'Move to stage',
     'bulk_tags' => 'Print tags',
+    'commission' => 'Technician incentive, fixed',
+    'commission_hint' => 'Fixed amount each time this job is done; empty = the incentive % of the labour (settings)',
 ];
