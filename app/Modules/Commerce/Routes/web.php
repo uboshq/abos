@@ -6,6 +6,7 @@ use App\Modules\Commerce\Http\Controllers\BuyerAccountController;
 use App\Modules\Commerce\Http\Controllers\CourierController;
 use App\Modules\Commerce\Http\Controllers\GatewayController;
 use App\Modules\Commerce\Http\Controllers\ListingController;
+use App\Modules\Commerce\Http\Controllers\MarketplaceController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\ProductFeedController;
@@ -98,6 +99,9 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/flash-sales/{flashSale}/submit', [FlashSaleController::class, 'submit'])->name('flash.submit');
     Route::post('/flash-sales/{flashSale}/stop', [FlashSaleController::class, 'stop'])->name('flash.stop');
     // ⭐ D5ঙ (24 Dec 2026) — সাবস্ক্রিপশন; চাবি কন্ট্রোলারে
+    // ⭐ D6ঘ — Daraz/Shopify/WooCommerce জোড়া
+    Route::get('/marketplaces', [MarketplaceController::class, 'index'])->name('marketplace.index');
+    Route::post('/marketplaces', [MarketplaceController::class, 'save'])->name('marketplace.save');
     // ⭐ D6ক — রিভিউয়ের সারি
     Route::get('/reviews', [ReviewController::class, 'index'])->name('review.index');
     Route::post('/reviews/{review}/decide', [ReviewController::class, 'decide'])->name('review.decide');

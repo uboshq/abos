@@ -78,7 +78,10 @@ final class OnlineOrders
         }
 
         // ⛔ বাকিতে অর্ডার কেবল প্রাতিষ্ঠানিক ক্রেতার
-        if ($payMode === OnlineOrder::ON_ACCOUNT && ! $trade) {
+        // ⭐ D6ঘ — Daraz/Shopify/Woo-র অর্ডার জোড়ার নিজের গ্রাহকে বাকিতে ([[Marketplaces::import()]]; কেবল কোড থেকে, ফর্ম থেকে এই চাবি আসে না)
+        $viaLink = ($data['via_link'] ?? false) === true;
+
+        if ($payMode === OnlineOrder::ON_ACCOUNT && ! $trade && ! $viaLink) {
             throw ValidationException::withMessages(['pay_mode' => __('commerce::checkout.refuse.account_not_allowed')]);
         }
 
@@ -149,9 +152,9 @@ final class OnlineOrders
                 'customer_id' => (int) $data['customer_id'],
                 'warehouse_id' => $warehouse->id,
                 'fulfilment' => $fulfilment,
-                'channel' => ($data['channel'] ?? 'manual') === 'web' ? 'web' : 'manual',
+                'channel' => in_array($data['channel'] ?? 'manual', ['web', 'marketplace'], true) ? $data['channel'] : 'manual',
                 // ⭐ D6গ — কোথা থেকে এল (কেবল চেনা নাম) আর বিজ্ঞাপনের ক্লিকের চিহ্ন
-                'source' => in_array($data['source'] ?? null, ['facebook', 'instagram', 'tiktok', 'google', 'other'], true) ? $data['source'] : null,
+                'source' => in_array($data['source'] ?? null, ['facebook', 'instagram', 'tiktok', 'google', 'other', 'daraz', 'shopify', 'woocommerce'], true) ? $data['source'] : null,
                 'click_ids' => is_array($data['click_ids'] ?? null) && $data['click_ids'] !== []
                     ? array_map(fn ($v) => mb_substr((string) $v, 0, 250), array_intersect_key($data['click_ids'], ['fbc' => 1, 'ttclid' => 1])) : null,
                 'status' => OnlineOrderStatus::PLACED,

@@ -72,6 +72,7 @@ return [
     'channel' => [
         'web' => 'ওয়েব',
         'manual' => 'হাতে নেওয়া',
+        'marketplace' => 'বাজার (Daraz ইত্যাদি)',
     ],
 
     'status' => [

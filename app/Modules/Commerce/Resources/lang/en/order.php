@@ -72,6 +72,7 @@ return [
     'channel' => [
         'web' => 'Web',
         'manual' => 'Taken by staff',
+        'marketplace' => 'Marketplace',
     ],
 
     'status' => [

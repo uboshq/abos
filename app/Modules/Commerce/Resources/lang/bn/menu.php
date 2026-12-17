@@ -23,6 +23,7 @@ return [
     'returns' => 'অনলাইন ফেরত',
     'flash_sales' => 'ফ্ল্যাশ সেল',
     'referrals' => 'রেফারাল',
+    'marketplaces' => 'Daraz/Shopify/Woo',
     'reviews' => 'রিভিউ',
     'subscriptions' => 'সাবস্ক্রিপশন',
 ];

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Commerce\Http\Controllers\Api\CourierHookController;
+use App\Modules\Commerce\Http\Controllers\Api\MarketplaceHookController;
 use App\Modules\Commerce\Http\Controllers\Api\PaymentReturnController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,3 +19,7 @@ Route::post('commerce/ipn', [PaymentReturnController::class, 'ipn'])->middleware
 Route::post('commerce/courier/{courier}/{token}', CourierHookController::class)
     ->whereIn('courier', ['pathao', 'steadfast', 'redx'])->where('token', '[A-Za-z0-9]{40}')
     ->middleware('throttle:600,1')->name('courier.hook');
+
+// ⭐ D6ঘ (28 Dec 2026) — Shopify/WooCommerce-এর নতুন অর্ডার; ⓘ প্রমাণ ঠিকানার গোপন অংশ + দেহের HMAC সই ([[MarketplaceHookController]])
+Route::post('commerce/marketplace/{token}', MarketplaceHookController::class)->where('token', '[A-Za-z0-9]{40}')
+    ->middleware('throttle:600,1')->name('marketplace.hook');

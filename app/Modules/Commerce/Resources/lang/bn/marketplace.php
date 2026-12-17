@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+// ⭐ D6ঘ — Daraz/Shopify/WooCommerce জোড়া ([[Marketplaces]])
+return [
+    'title' => 'Daraz, Shopify আর WooCommerce',
+    'note' => 'প্রতিটা জোড়া এখানকার একটা দোকানের — দাম আর মজুদ সেই দোকানের তাক থেকে বাইরে যায় (SKU = পণ্যের কোড), বাইরের অর্ডার সেই দোকানেই বসে। বিল যায় জোড়ার গ্রাহকে (যেমন "Daraz"), কারণ টাকা ওরাই তোলে আর পরে দেয়।',
+    'none' => 'কোনো জোড়া নেই।',
+    'none_orders' => 'এখনো কোনো বাইরের অর্ডার আসেনি।',
+    'name' => 'নাম',
+    'shop' => 'দোকান',
+    'shop_hint' => 'এই জোড়ার জন্য আলাদা দোকান রাখাই ভালো — নিজের দামের তালিকা আর গুদাম।',
+    'customer' => 'বিল যার নামে (গ্রাহকের কোড)',
+    'customer_hint' => 'যেমন "Daraz" নামের গ্রাহক — তার বাকির সীমা বিক্রয়ের নিয়মেই দেখা হয়।',
+    'hook' => 'webhook-এর ঠিকানা',
+    'pulled' => 'Daraz থেকে 15 মিনিট পরপর টানা হয়',
+    'state' => 'অবস্থা',
+    'on' => 'চালু',
+    'off' => 'বন্ধ',
+    'push_stock' => 'মজুদ আর দাম পাঠান',
+    'last_push' => 'শেষ পাঠানো',
+    'add' => 'নতুন জোড়া',
+    'edit' => ':name বদলান',
+    'kind_label' => 'কোথায়',
+    'kind' => [
+        'daraz' => 'Daraz',
+        'shopify' => 'Shopify',
+        'woocommerce' => 'WooCommerce',
+    ],
+    'field' => [
+        'app_key' => 'App key',
+        'app_secret' => 'App secret',
+        'access_token' => 'Access token',
+        'shop_domain' => 'দোকানের ঠিকানা (xxx.myshopify.com)',
+        'admin_token' => 'Admin API token',
+        'webhook_secret' => 'Webhook-এর গোপন চাবি',
+        'location_id' => 'Location ID',
+        'base_url' => 'সাইটের ঠিকানা (https://…)',
+        'consumer_key' => 'Consumer key',
+        'consumer_secret' => 'Consumer secret',
+    ],
+    'keys_note' => 'গোপন চাবি ফাঁকা রাখলে আগেরটাই থাকে; চাবি কখনো ফেরত দেখানো হয় না।',
+    'save' => 'রাখুন',
+    'saved' => 'জোড়া রাখা হলো।',
+    'recent' => 'শেষ বাইরের অর্ডার',
+    'external' => 'বাইরের নম্বর',
+    'when' => 'কখন',
+    'refused' => 'বসেনি',
+    'order_note' => ':kind অর্ডার :id',
+    'refuse' => [
+        'sku' => 'SKU :sku এই দোকানে প্রকাশিত কোনো পণ্যের কোড নয়।',
+        'domain' => 'ঠিকানা চলবে না — Shopify-র নিজের ডোমেইন বা https:// দিয়ে সাইটের ডোমেইন দিন।',
+    ],
+];

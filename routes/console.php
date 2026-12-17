@@ -569,3 +569,9 @@ Schedule::command('commerce:cart-reminders')->dailyAt('10:00')->withoutOverlappi
  * ⭐ D5ঝ — পছন্দের তালিকার পণ্য তাকে ফিরলে ক্রেতাকে একবার SMS ([[Wishlists]]; 26 Dec 2026)। ⓘ দুবার দেখা — সকালে আর বিকেলে মাল এলে।
  */
 Schedule::command('commerce:back-in-stock')->twiceDaily(9, 16)->withoutOverlapping();
+
+/*
+ * ⭐ D6ঘ — Daraz-এর অর্ডার টানা আর Daraz/Shopify/WooCommerce-এ মজুদ/দাম পাঠানো ([[Marketplaces]]; 28 Dec 2026)।
+ * ⓘ ১৫ মিনিট পরপর — বাইরে বিক্রি হয়ে যাওয়া মাল দোকানেও দ্রুত কমে।
+ */
+Schedule::command('commerce:marketplace-sync')->everyFifteenMinutes()->withoutOverlapping();
