@@ -16,6 +16,7 @@
         ['key' => 'minutes', 'label' => __('service::field.hours_30d'), 'width' => '9rem', 'align' => 'end',
          'render' => fn ($t) => number_format(((int) $t->minutes) / 60, 1)],
         ['key' => 'is_active', 'label' => __('service::field.active'), 'width' => '6rem', 'render' => fn ($t) => $t->is_active ? '✓' : '—'],
+        ['key' => 'off_until', 'label' => __('service::field.off_until'), 'width' => '8rem', 'render' => fn ($t) => $t->onLeave() ? $t->off_until->format('d/m/Y') : '—'],
     ];
 @endphp
 

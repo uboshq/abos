@@ -94,6 +94,7 @@ class TechnicianController extends Controller implements HasMiddleware
             'skills.*' => [Rule::in(Technician::SKILLS)],
             'bench' => ['nullable', 'string', 'max:40'],
             'is_active' => ['nullable', 'boolean'],
+            'off_until' => ['nullable', 'date'], // ⭐ ফাঁক ৬০
         ]);
 
         return [...$data, 'skills' => array_values($data['skills'] ?? []), 'is_active' => $request->boolean('is_active')];

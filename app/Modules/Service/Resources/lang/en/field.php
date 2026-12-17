@@ -438,4 +438,9 @@ return [
     'job_history' => 'Job history',
     'print_history' => 'Job history',
     'storage_fee_line' => 'Storage charge — :days days',
+    'rep_parts_demand' => 'Parts used in 90 days vs stock (fewest weeks first)',
+    'rep_used_90' => 'Used (90 days)',
+    'rep_in_stock' => 'In stock',
+    'rep_weeks_left' => 'Weeks left',
+    'off_until' => 'On leave until',
 ];

@@ -18,6 +18,8 @@
                 <x-ui.select name="user_id" :label="__('service::field.user')" :options="$users" :selected="old('user_id', $technician->user_id)" placeholder="—" required />
                 <x-ui.select name="branch_id" :label="__('service::field.branch')" :options="$branches" :selected="old('branch_id', $technician->branch_id)" placeholder="—" />
                 <x-ui.field name="bench" :label="__('service::field.bench')" :value="old('bench', $technician->bench)" />
+                {{-- ⭐ ফাঁক ৬০ — ছুটি (শেষ দিনসহ); খালি = কাজে আছেন --}}
+                <x-ui.field type="date" name="off_until" :label="__('service::field.off_until')" :value="old('off_until', $technician->off_until?->format('Y-m-d'))" />
             </div>
 
             <fieldset class="mt-3">

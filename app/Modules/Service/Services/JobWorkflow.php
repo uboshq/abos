@@ -130,6 +130,10 @@ final class JobWorkflow
         if (! $technician->is_active) {
             throw ValidationException::withMessages(['technician_id' => __('service::validation.technician_inactive')]);
         }
+        // ⭐ ফাঁক ৬০ — ছুটিতে থাকলে নতুন কাজ নয়
+        if ($technician->onLeave() && (int) $job->technician_id !== (int) $technician->id) {
+            throw ValidationException::withMessages(['technician_id' => __('service::validation.technician_on_leave', ['date' => $technician->off_until?->format('d/m/Y')])]);
+        }
 
         return DB::transaction(function () use ($job, $technician): JobCard {
             /** @var JobCard $locked */
