@@ -19,6 +19,8 @@ final class SoonController
         'counter' => ['counter', 3],
         'shift' => ['shift', 2],
         'kinds' => ['kinds', 1],
+        // ⭐ এক্সচেঞ্জ ও পুরাতন কেনা — এক পর্দা (মালিক, ১৬ ডিসেম্বর ২০২৬)
+        'exchange' => ['exchange', 4],
     ];
 
     public function __invoke(Request $request, string $page, MenuBuilder $menu): View

@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Models;
+
+use App\Core\Concerns\BelongsToCompany;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** ⓘ জব কার্ডের ধাপ বদল — কে, কখন, আগের ধাপে কত মিনিট (TAT/SLA আর মাপকাঠির ভিত)। কেবল যোগ হয়, বদলায় না। */
+class JobEvent extends Model
+{
+    use BelongsToCompany;
+
+    public const UPDATED_AT = null;
+
+    public const CREATED_AT = null;
+
+    protected $table = 'svc_job_events';
+
+    protected $fillable = ['company_id', 'job_card_id', 'from_state', 'to_state', 'note', 'minutes_in_stage', 'technician_id', 'user_id', 'happened_at'];
+
+    protected function casts(): array
+    {
+        return ['happened_at' => 'datetime'];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+}

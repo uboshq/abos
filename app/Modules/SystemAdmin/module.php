@@ -42,7 +42,7 @@ return [
      */
     // ⭐ এক করা মডিউল (মালিক, ২৩ নভেম্বর ২০২৬; D365 "System administration", SAP Basis): সিস্টেম প্রশাসন + নিয়ন্ত্রণ ও নিরীক্ষা + ব্যাকআপ —
     //   অতিথিরা বসলে নাম "সিস্টেম ও প্রশাসন"; তাদের সারি নিজের নিজের ভাগে, এই মডিউলের ভাগগুলোর পরে ([[MenuBuilder::settleGuestsIntoTheirHosts()]])
-    'nav' => ['section' => 'system', 'order' => 10, 'panel_sections' => ['home', 'people', 'org', 'modules', 'control', 'comms', 'data'],
+    'nav' => ['section' => 'system', 'order' => 80, 'panel_sections' => ['home', 'people', 'org', 'modules', 'control', 'comms', 'data'],
         'merged_label' => 'system_admin::menu.merged_title'],
 
     /*
@@ -114,6 +114,8 @@ return [
              * আরেকটা বাছাইয়ের ঘর লাগত। কোম্পানির পাতাতেই তার শাখাগুলো
              * থাকলে প্রশ্নটাই ওঠে না।
              */
+            // ⭐ নিজের কোম্পানির প্রোফাইল — নাম, লোগো, ঠিকানা, BIN/TIN (মালিক, ১৭ ডিসেম্বর ২০২৬); প্ল্যাটফর্ম চালু থাকলেও থাকে
+            ['label' => 'system_admin::menu.company_profile', 'icon' => 'building', 'route' => 'system_admin.company.profile', 'section' => 'org', 'loose' => true, 'permission' => 'system_admin.company.manage'],
             ['label' => 'system_admin::menu.companies', 'icon' => 'building', 'route' => 'system_admin.company.index', 'section' => 'org', 'loose' => true, 'platform_moves' => true, 'permission' => 'system_admin.company.manage'],
             /*
              * ⭐ শাখার নিজের সারি — মালিকের নির্দেশ, ২৭ সেপ্টেম্বর ২০২৬।

@@ -274,3 +274,77 @@ a.hb-bar-name { display: block; min-height: 24px; line-height: 24px; }
     .hb-todo-item > b { color: var(--m3-on-surface) !important; }
     .hb-todo-item[data-level='urgent'] > b { color: var(--m3-error) !important; }
 }
+
+/* ⭐ KPI ঘরের চিহ্ন — ABOS-এর রূপগুলোয় নিজের রঙের টাইলে সাদা চিহ্ন, বাঁয়ে; লেখা তার ডানে (মালিক, ১৬ ডিসেম্বর ২০২৬) */
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) .hb-tile { padding-inline-start: 68px; min-height: 76px; }
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) .hb-tile .hb-ico {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+    background: var(--hb-tone); color: #ffffff; box-shadow: 0 2px 6px color-mix(in srgb, var(--hb-tone) 35%, transparent);
+}
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) .hb-tile .hb-ico svg { position: static; width: 20px; height: 20px; color: #ffffff; }
+.hb-ico { display: none; }
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) .hb-ico { display: grid; }
+
+/*
+ * ⭐ হোম ড্যাশবোর্ডের রং — মালিক, ১৬ ডিসেম্বর ২০২৬: "প্রত্যেকটা বক্সে আলাদা আলাদা হালকা কালার … একদম সাদা চোখে ধরে না"।
+ * ABOS-এর তিন নিজের রূপে (UBOS navy, Univer blue, UBOS স্মার্ট rose), কেবল আলো-থিমে। Fiori/Dynamics-এর ধাঁচ:
+ *   পাতার পট হালকা ধূসর-নীল; প্রতিটা বাক্স নিজের হালকা রঙে (ছয় রঙের চক্র), মাথা একই রঙের এক ধাপ গাঢ় পাতে, সীমানা সেই রঙে;
+ *   সংখ্যার ঘর নিজের রঙের (--hb-tone) আভায়, বাঁয়ে সেই রঙের টাইলে সাদা চিহ্ন। ⛔ মাথায় রঙিন দাগ নয়।
+ */
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) { background: #eef2f8; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) .hb-card {
+    --hb-soft: #f3f7ff; --hb-edge: #d6e2fb; --hb-head: #e6efff;
+    background: var(--hb-soft) !important; border: 1px solid var(--hb-edge) !important;
+    box-shadow: 0 1px 2px rgb(16 24 40 / .05), 0 3px 10px rgb(16 24 40 / .05) !important;
+}
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) :is(.hb-charts, .hb-three, [data-pictures-row]) > .hb-card:nth-child(6n+2),
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) [data-home-today-work] { --hb-soft: #effbf5; --hb-edge: #cdeedd; --hb-head: #dff5ea; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) :is(.hb-charts, .hb-three, [data-pictures-row]) > .hb-card:nth-child(6n+3),
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) [data-exception-center] { --hb-soft: #fff8ec; --hb-edge: #f5e2bd; --hb-head: #fdefd3; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) :is(.hb-charts, .hb-three, [data-pictures-row]) > .hb-card:nth-child(6n+4),
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) [data-home-happenings] { --hb-soft: #f6f2ff; --hb-edge: #e0d6fb; --hb-head: #ebe3ff; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) :is(.hb-charts, .hb-three, [data-pictures-row]) > .hb-card:nth-child(6n+5),
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) [data-home-companies] { --hb-soft: #fff2f5; --hb-edge: #f7d3dc; --hb-head: #fde4ea; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) :is(.hb-charts, .hb-three, [data-pictures-row]) > .hb-card:nth-child(6n) { --hb-soft: #ecfafb; --hb-edge: #c7ebee; --hb-head: #dcf4f6; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) .hb-card .hb-head {
+    background: var(--hb-head); border-bottom: 1px solid var(--hb-edge); margin: -14px -16px 6px; padding: 10px 16px;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) .hb-card.hb-tile {
+    --hb-soft: color-mix(in srgb, var(--hb-tone) 12%, #ffffff); --hb-edge: color-mix(in srgb, var(--hb-tone) 32%, #ffffff);
+    border-top-width: 1px !important;
+}
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) .hb-tile:hover { background: color-mix(in srgb, var(--hb-tone) 19%, #ffffff) !important; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) .hb-tile .hb-lb { color: color-mix(in srgb, var(--hb-tone) 60%, #101828); font-weight: 600; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) .hb-tile .hb-v { color: #101828; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) .hb-cash { --hb-soft: #fff8e8; --hb-edge: #f1dca6; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:has([data-home-unit]) .hb-card :is(.hb-parts div, .hb-io) { background: rgb(255 255 255 / .75); }
+/* ⓘ "এক নজরে" কার্ডের ছোট দুই-কলামের ঘরে চিহ্ন নয় — জায়গা কম, নাম কাটা পড়ত */
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) .hb-glance .hb-tile { padding-inline-start: 12px; min-height: 0; }
+:root:is([data-ui='rose'], [data-ui='navy'], [data-ui='blue'], [data-ui='glass'], [data-ui='material']) .hb-glance .hb-tile .hb-ico { display: none; }
+
+/*
+ * ⭐ সব মডিউলের ড্যাশবোর্ড — হোমের মতোই রং (মালিক, ১৭ ডিসেম্বর ২০২৬: "সবগুলা ড্যাশবোর্ড A to Z … এরকম কালার")।
+ * ২৩টা মডিউল-ড্যাশবোর্ড (module-v2 + বোর্ডের সারি [data-board-row], board-arrange.js) আর রিটেইলের নিজের (viz-board):
+ *   পাতার পট হালকা ধূসর-নীল; প্রতিটা বাক্স ছয় রঙের চক্রে নিজের হালকা রঙে, সীমানা সেই রঙে; জোড় সারিতে চক্র তিন ঘর সরে (পাশাপাশি আর
+ *   উপর-নিচে একই রং পড়ে না)। কেবল ABOS-এর তিন রূপে, আলো-থিমে।
+ */
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) { background: #eef2f8; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row] > section, [data-board-row] > div > section, .viz-card, [data-boxed][data-panel], [data-boxed][data-listing], [data-top-sections] > section) {
+    --db-soft: #f3f7ff; --db-edge: #d6e2fb;
+    background: var(--db-soft) !important; border: 1px solid var(--db-edge) !important;
+    box-shadow: 0 1px 2px rgb(16 24 40 / .05), 0 3px 10px rgb(16 24 40 / .05) !important;
+}
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row]:nth-child(odd), [data-viz-grid], .viz-board, [data-top-sections], [data-stat-grid]) > :is(section, .viz-card):nth-child(6n+1) { --db-soft: #f3f7ff; --db-edge: #d6e2fb; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) [data-board-row]:nth-child(even) > section:nth-child(6n+1) { --db-soft: #f6f2ff; --db-edge: #e0d6fb; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row]:nth-child(odd), [data-viz-grid], .viz-board, [data-top-sections], [data-stat-grid]) > :is(section, .viz-card):nth-child(6n+2) { --db-soft: #effbf5; --db-edge: #cdeedd; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) [data-board-row]:nth-child(even) > section:nth-child(6n+2) { --db-soft: #fff2f5; --db-edge: #f7d3dc; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row]:nth-child(odd), [data-viz-grid], .viz-board, [data-top-sections], [data-stat-grid]) > :is(section, .viz-card):nth-child(6n+3) { --db-soft: #fff8ec; --db-edge: #f5e2bd; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) [data-board-row]:nth-child(even) > section:nth-child(6n+3) { --db-soft: #ecfafb; --db-edge: #c7ebee; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row]:nth-child(odd), [data-viz-grid], .viz-board, [data-top-sections], [data-stat-grid]) > :is(section, .viz-card):nth-child(6n+4) { --db-soft: #f6f2ff; --db-edge: #e0d6fb; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) [data-board-row]:nth-child(even) > section:nth-child(6n+4) { --db-soft: #f3f7ff; --db-edge: #d6e2fb; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row]:nth-child(odd), [data-viz-grid], .viz-board, [data-top-sections], [data-stat-grid]) > :is(section, .viz-card):nth-child(6n+5) { --db-soft: #fff2f5; --db-edge: #f7d3dc; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) [data-board-row]:nth-child(even) > section:nth-child(6n+5) { --db-soft: #effbf5; --db-edge: #cdeedd; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) :is([data-board-row]:nth-child(odd), [data-viz-grid], .viz-board, [data-top-sections], [data-stat-grid]) > :is(section, .viz-card):nth-child(6n) { --db-soft: #ecfafb; --db-edge: #c7ebee; }
+:root:is([data-ui='navy'], [data-ui='blue'], [data-ui='rose']):not([data-theme='dark']) main:is(:has([data-dashboard-v2]), :has(.viz-card), :has([data-board-row])) [data-board-row]:nth-child(even) > section:nth-child(6n) { --db-soft: #fff8ec; --db-edge: #f5e2bd; }

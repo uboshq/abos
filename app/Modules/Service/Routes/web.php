@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\Service\Http\Controllers\AbandonedController;
+use App\Modules\Service\Http\Controllers\BoardController;
+use App\Modules\Service\Http\Controllers\BookingController;
+use App\Modules\Service\Http\Controllers\ContractController;
+use App\Modules\Service\Http\Controllers\FieldVisitController;
+use App\Modules\Service\Http\Controllers\JobActionController;
+use App\Modules\Service\Http\Controllers\JobBillingController;
+use App\Modules\Service\Http\Controllers\JobCardController;
+use App\Modules\Service\Http\Controllers\JobLogisticsController;
+use App\Modules\Service\Http\Controllers\LoanerController;
+use App\Modules\Service\Http\Controllers\PriceItemController;
+use App\Modules\Service\Http\Controllers\ReportController;
+use App\Modules\Service\Http\Controllers\SettingsController;
+use App\Modules\Service\Http\Controllers\RmaController;
+use App\Modules\Service\Http\Controllers\TechnicianController;
+use App\Modules\Service\Http\Controllers\TrackController;
+use Illuminate\Support\Facades\Route;
+
+/*
+ * সার্ভিস ম্যানেজমেন্টের রুট — ModuleServiceProvider নিবন্ধন করে, নামের উপসর্গ "service." নিজে বসে।
+ * ⓘ বাকি পর্দা module.php-তে `planned` — তাদের রুট নেই, আর থাকা উচিতও নয় ([[ModuleMenuTest]])।
+ */
+Route::middleware('auth')->prefix('service')->group(function () {
+    // ⭐ ১৮ ডিসেম্বর — অনলাইনের অনুরোধ ([[BookingController]])
+    Route::prefix('bookings')->name('booking.')->group(function () {
+        Route::get('/', [BookingController::class, 'index'])->name('index');
+        Route::post('/{booking}/accept', [BookingController::class, 'accept'])->whereNumber('booking')->name('accept');
+        Route::post('/{booking}/decline', [BookingController::class, 'decline'])->whereNumber('booking')->name('decline');
+    });
+    Route::prefix('jobs')->name('job.')->group(function () {
+        Route::get('/', [JobCardController::class, 'index'])->name('index');
+        Route::get('/create', [JobCardController::class, 'create'])->name('create');
+        Route::post('/', [JobCardController::class, 'store'])->name('store');
+        Route::get('/{job}', [JobCardController::class, 'show'])->whereNumber('job')->name('show');
+        Route::post('/{job}/passcode', [JobCardController::class, 'passcode'])->whereNumber('job')->name('passcode');
+        Route::get('/{job}/slip', [JobCardController::class, 'slip'])->whereNumber('job')->name('slip');
+        Route::get('/{job}/tag', [JobCardController::class, 'tag'])->whereNumber('job')->name('tag');
+
+        // ⭐ S3 — কাজের ধারা ([[JobWorkflow]])
+        Route::post('/{job}/move', [JobActionController::class, 'move'])->whereNumber('job')->name('move');
+        Route::post('/{job}/assign', [JobActionController::class, 'assign'])->whereNumber('job')->name('assign');
+        Route::post('/{job}/quote', [JobActionController::class, 'quote'])->whereNumber('job')->name('quote');
+        Route::post('/{job}/consent', [JobActionController::class, 'consent'])->whereNumber('job')->name('consent');
+        Route::post('/{job}/hold', [JobActionController::class, 'hold'])->whereNumber('job')->name('hold');
+        Route::post('/{job}/clock', [JobActionController::class, 'clock'])->whereNumber('job')->name('clock');
+
+        // ⭐ S4 — ব্র্যান্ডে পাঠানো আর দাবি ([[RmaDesk]])
+        Route::post('/{job}/rma', [RmaController::class, 'send'])->whereNumber('job')->name('rma.send');
+        Route::post('/{job}/rma/back', [RmaController::class, 'receive'])->whereNumber('job')->name('rma.back');
+        Route::post('/{job}/claim', [RmaController::class, 'claim'])->whereNumber('job')->name('claim');
+        // ⭐ S4 — কাউন্টারের বিল আর হাতে দেওয়া
+        Route::post('/{job}/bill', [JobBillingController::class, 'bill'])->whereNumber('job')->name('bill');
+        Route::post('/{job}/deliver', [JobBillingController::class, 'deliver'])->whereNumber('job')->name('deliver');
+        Route::post('/{job}/parts', [JobBillingController::class, 'parts'])->whereNumber('job')->name('parts');
+        // ⭐ S6 — লোনার আর আনা-নেওয়া
+        Route::post('/{job}/loaner', [JobLogisticsController::class, 'lend'])->whereNumber('job')->name('loaner.lend');
+        Route::post('/{job}/loaner/back', [JobLogisticsController::class, 'takeBack'])->whereNumber('job')->name('loaner.back');
+        Route::post('/{job}/trip', [JobLogisticsController::class, 'plan'])->whereNumber('job')->name('trip');
+    });
+
+    Route::get('/rma', [RmaController::class, 'index'])->name('rma.index');
+    Route::get('/claims', [RmaController::class, 'claims'])->name('claim.index');
+    Route::get('/parts', [RmaController::class, 'parts'])->name('parts.index');
+    // ⭐ S5 — পড়ে থাকা যন্ত্র
+    Route::get('/abandoned', [AbandonedController::class, 'index'])->name('abandoned.index');
+    Route::post('/abandoned/{job}', [AbandonedController::class, 'mark'])->whereNumber('job')->name('abandoned.mark');
+
+    Route::get('/board', BoardController::class)->name('board');
+
+    // ⭐ S6 — সেবা চুক্তি (AMC), বাড়তি ওয়ারেন্টি, রক্ষণাবেক্ষণের সূচি
+    // ⭐ S6 ধাপ ৩ — মাঠের সেবা
+    Route::prefix('field')->name('field.')->group(function () {
+        Route::get('/', [FieldVisitController::class, 'index'])->name('index');
+        Route::get('/{visit}', [FieldVisitController::class, 'show'])->whereNumber('visit')->name('show');
+        Route::post('/jobs/{job}', [FieldVisitController::class, 'schedule'])->whereNumber('job')->name('schedule');
+        Route::post('/{visit}/start', [FieldVisitController::class, 'start'])->whereNumber('visit')->name('start');
+        Route::post('/{visit}/arrive', [FieldVisitController::class, 'arrive'])->whereNumber('visit')->name('arrive');
+        Route::post('/{visit}/finish', [FieldVisitController::class, 'finish'])->whereNumber('visit')->name('finish');
+        Route::post('/{visit}/fail', [FieldVisitController::class, 'fail'])->whereNumber('visit')->name('fail');
+        Route::post('/{visit}/cancel', [FieldVisitController::class, 'cancel'])->whereNumber('visit')->name('cancel');
+    });
+
+    Route::prefix('contracts')->name('contract.')->group(function () {
+        Route::get('/', [ContractController::class, 'index'])->name('index');
+        Route::get('/visits', [ContractController::class, 'visits'])->name('visits');
+        Route::get('/create', [ContractController::class, 'create'])->name('create');
+        Route::post('/', [ContractController::class, 'store'])->name('store');
+        Route::get('/{contract}', [ContractController::class, 'show'])->whereNumber('contract')->name('show');
+        Route::get('/{contract}/edit', [ContractController::class, 'edit'])->whereNumber('contract')->name('edit');
+        Route::put('/{contract}', [ContractController::class, 'update'])->whereNumber('contract')->name('update');
+        Route::post('/{contract}/activate', [ContractController::class, 'activate'])->whereNumber('contract')->name('activate');
+        Route::post('/{contract}/cancel', [ContractController::class, 'cancel'])->whereNumber('contract')->name('cancel');
+        Route::post('/visits/{visit}', [ContractController::class, 'visit'])->whereNumber('visit')->name('visit');
+    });
+
+    // ⭐ S6 — লোনার যন্ত্র আর দিনের আনা-নেওয়া
+    Route::prefix('loaners')->name('loaner.')->group(function () {
+        Route::get('/', [LoanerController::class, 'index'])->name('index');
+        Route::get('/create', [LoanerController::class, 'create'])->name('create');
+        Route::post('/', [LoanerController::class, 'store'])->name('store');
+        Route::get('/{loaner}/edit', [LoanerController::class, 'edit'])->whereNumber('loaner')->name('edit');
+        Route::put('/{loaner}', [LoanerController::class, 'update'])->whereNumber('loaner')->name('update');
+    });
+    Route::get('/trips', [JobLogisticsController::class, 'trips'])->name('trip.index');
+    Route::post('/trips/{trip}', [JobLogisticsController::class, 'settle'])->whereNumber('trip')->name('trip.settle');
+
+    // ⭐ S5 — সার্ভিসের নিজের সেটিংস
+    Route::get('/settings', [SettingsController::class, 'edit'])->name('settings');
+    Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
+
+    // ⭐ S5 — রিপোর্ট
+    Route::get('/reports', ReportController::class)->name('report.index');
+
+    // ⭐ S5 — সেবার দামের তালিকা
+    Route::prefix('prices')->name('price.')->group(function () {
+        Route::get('/', [PriceItemController::class, 'index'])->name('index');
+        Route::get('/create', [PriceItemController::class, 'create'])->name('create');
+        Route::post('/', [PriceItemController::class, 'store'])->name('store');
+        Route::get('/{item}/edit', [PriceItemController::class, 'edit'])->whereNumber('item')->name('edit');
+        Route::put('/{item}', [PriceItemController::class, 'update'])->whereNumber('item')->name('update');
+    });
+
+    Route::prefix('technicians')->name('technician.')->group(function () {
+        Route::get('/', [TechnicianController::class, 'index'])->name('index');
+        Route::get('/create', [TechnicianController::class, 'create'])->name('create');
+        Route::post('/', [TechnicianController::class, 'store'])->name('store');
+        Route::get('/{technician}/edit', [TechnicianController::class, 'edit'])->whereNumber('technician')->name('edit');
+        Route::put('/{technician}', [TechnicianController::class, 'update'])->whereNumber('technician')->name('update');
+    });
+});
+
+/*
+ * ⭐ S5 — গ্রাহকের অবস্থা পাতা, লগইন ছাড়া ([[TrackController]])। ⛔ ধীর করা (throttle) — জব নম্বর আর ফোন আন্দাজে খোঁজা ঠেকাতে।
+ */
+/* ⭐ ১৮ ডিসেম্বর — অনলাইনে মেরামতের অনুরোধ, লগইন ছাড়া; ⛔ জমা মিনিটে ৫টা (ফোনে দিনে ৩টা খোলা — [[BookingDesk]]) */
+Route::prefix('repair/book')->name('book.')->group(function () {
+    Route::get('/{company}', [BookingController::class, 'form'])->middleware('throttle:30,1,service-book-view')->name('form');
+    Route::post('/{company}', [BookingController::class, 'store'])->middleware('throttle:5,1,service-book')->name('store');
+});
+
+Route::prefix('repair')->name('track.')->middleware('throttle:20,1,service-track')->group(function () {
+    Route::get('/', [TrackController::class, 'form'])->name('form');
+    Route::post('/', [TrackController::class, 'find'])->name('find');
+    Route::get('/{code}', [TrackController::class, 'show'])->name('show');
+    Route::post('/{code}/consent', [TrackController::class, 'consent'])->name('consent');
+    Route::post('/{code}/rate', [TrackController::class, 'rate'])->name('rate');
+});

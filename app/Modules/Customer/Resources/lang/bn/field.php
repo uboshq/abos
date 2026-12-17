@@ -78,4 +78,7 @@ return [
     'party_type' => 'পক্ষের ধরন',
     'payment_term' => 'পরিশোধের শর্ত',
     'advance_held' => 'অগ্রিম জমা',
+    'birth_date' => 'জন্মতারিখ',
+    'referred_by' => 'কে নিয়ে এলেন',
+    'referred_by_hint' => 'যিনি নিয়ে এলেন সেই ক্রেতার কোড বা মোবাইল',
 ];

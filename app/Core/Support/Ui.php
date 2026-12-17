@@ -195,7 +195,7 @@ final class Ui
                 'label' => 'core.ui.blue',
                 'blurb' => 'core.ui.blue_blurb',
                 'imitates' => null,
-                'accent' => 'abos', // ⓘ Univer = টিল (মালিক, ১৪ ডিসেম্বর ২০২৬)
+                'accent' => 'univer', // ⓘ Univer = হালকা টিল #02b8cb (মালিক, ১৪ ও ১৬ ডিসেম্বর ২০২৬)
                 'commands' => 'inline',
                 'filters' => 'chips',
                 'views' => 'title',

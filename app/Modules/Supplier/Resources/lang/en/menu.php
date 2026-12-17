@@ -19,4 +19,12 @@ return [
 
     // পুঁজির উপর ফেরত
     'return_on_capital' => 'Return on capital',
+    // ⭐ ধরন ধরে তালিকা (১৬ ডিসেম্বর ২০২৬, [[PartyKinds]])
+    'kinds' => [
+        'VENDOR' => 'Principal',
+        'GENERAL' => 'Direct Supplier',
+        'INDIV' => 'Individual Seller',
+        'SERVICE' => 'Service Provider',
+        'TRANSPORT' => 'Carrier',
+    ],
 ];

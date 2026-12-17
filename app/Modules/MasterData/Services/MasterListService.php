@@ -17,6 +17,7 @@ use App\Modules\MasterData\Models\Department;
 use App\Modules\MasterData\Models\Designation;
 use App\Modules\MasterData\Models\EmploymentType;
 use App\Modules\MasterData\Models\PartyType;
+use App\Modules\MasterData\Support\PartyKinds;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\PaymentTerm;
 use App\Modules\MasterData\Models\PriceList;
@@ -614,38 +615,14 @@ final class MasterListService implements ProvisionsCompany
         'units', 'taxes', 'payment-terms', 'party-types', 'price-lists',
         'reason-codes', 'currencies', 'departments', 'designations',
         'employment-types', 'vehicle-types', 'payment-methods', 'transfer-modes',
-        'sales-channels',
+        'sales-channels', 'countries', 'incoterms', 'banks',
     ];
 
     public function installDefaults(): array
     {
         $made = [];
 
-        $made['units'] = $this->seed(Unit::class, [
-            /*
-             * ⚠️ 'pcs', not 'Piece' — the owner's instruction (3 Sep 2026):
-             * *"Piece = pcs"*.
-             *
-             * The unit's name is not read on its own; it is read **after a
-             * number**, in the tightest row on the busiest screen —
-             * "Available 1775 pcs". A trade document has said "pcs" for a
-             * century, and the full word cost four extra characters in the
-             * one place where width is scarcest.
-             *
-             * ⓘ This is only the **starting** row a new company gets. Units
-             * are settings rows, so any buyer can rename it — which is why
-             * the change is here and not hardcoded on the screen.
-             *
-             * ⓘ The other five still carry full words; the owner named this
-             * one. Shortening the rest is his call, not a tidy-up.
-             */
-            ['PCS', 'pcs', 'পিস', ['factor' => 1]],
-            ['DOZ', 'Dozen', 'ডজন', ['factor' => 12]],
-            ['CTN', 'Carton', 'কার্টন', ['factor' => 1]],
-            ['KG', 'Kilogram', 'কেজি', ['factor' => 1, 'allows_fraction' => true]],
-            ['LTR', 'Litre', 'লিটার', ['factor' => 1, 'allows_fraction' => true]],
-            ['BAG', 'Bag', 'বস্তা', ['factor' => 1]],
-        ]);
+        $made['units'] = $this->seed(Unit::class, self::unitRows());
 
         /*
          * ⭐ ডজন = ১২ পিস — সত্যিই জোড়া, ১৯ সেপ্টেম্বর ২০২৬।
@@ -751,11 +728,14 @@ final class MasterListService implements ProvisionsCompany
          * যেকোনো দিন বদলানো যায়। তালিকা খোলা — ক্রেতা নতুন ধরন যোগ করতে পারেন।
          */
         $made['party_types'] = $this->seed(PartyType::class, [
-            // গ্রাহকের সিঁড়ি
-            ['DISTRIB', 'Distributor', 'পরিবেশক', ['applies_to' => PartyType::CUSTOMER, 'is_default' => true]],
-            ['WHOLE', 'Wholesaler', 'পাইকারি বিক্রেতা', ['applies_to' => PartyType::CUSTOMER]],
-            ['RETAIL', 'Retailer', 'খুচরা বিক্রেতা', ['applies_to' => PartyType::CUSTOMER]],
-            ['CONSUMER', 'Consumer', 'ভোক্তা', ['applies_to' => PartyType::CUSTOMER]],
+            // গ্রাহকের সিঁড়ি — ⭐ ১৬ ডিসেম্বর ২০২৬ থেকে দুই দলে (B2B / B2C) আর দুইটা নতুন ধরন ([[PartyKinds]]); ⓘ নতুন কোম্পানিতে ব্যবসার
+            //   ধরন মেনে ডিফল্ট আর চালু ধরন [[PartyKinds::presetFor()]] বসায়
+            ['DISTRIB', 'Distributor', 'পরিবেশক', ['applies_to' => PartyType::CUSTOMER, 'segment' => PartyKinds::B2B, 'is_default' => true]],
+            ['WHOLE', 'Wholesaler', 'পাইকারি বিক্রেতা', ['applies_to' => PartyType::CUSTOMER, 'segment' => PartyKinds::B2B]],
+            ['RETAIL', 'Retailer', 'খুচরা বিক্রেতা', ['applies_to' => PartyType::CUSTOMER, 'segment' => PartyKinds::B2B]],
+            ['WHOLEBUY', 'Wholesale Customer', 'পাইকারি ক্রেতা', ['applies_to' => PartyType::CUSTOMER, 'segment' => PartyKinds::B2B]],
+            ['CORP', 'Corporate Customer', 'প্রাতিষ্ঠানিক গ্রাহক', ['applies_to' => PartyType::CUSTOMER, 'segment' => PartyKinds::B2B]],
+            ['CONSUMER', 'Retail Customer', 'সাধারণ গ্রাহক', ['applies_to' => PartyType::CUSTOMER, 'segment' => PartyKinds::B2C]],
 
             // দুই দিকেই
             ['INST', 'Institution', 'প্রতিষ্ঠান', ['applies_to' => PartyType::BOTH]],
@@ -764,11 +744,12 @@ final class MasterListService implements ProvisionsCompany
             // ⭐ মালিক, ৬ অক্টোবর ২০২৬: "প্রিন্সিপাল শুধু ম্যানুফ্যাকচারারের জন্য, ডিপোর জন্য; সাধারণ সরবরাহকারী সেবাদাতায়"।
             // ⓘ কোড VENDOR থাকে (মূল সরবরাহকারী তালিকা এই কোড ধরে চেনে — [[Supplier::VENDOR_CODE]]), নাম প্রিন্সিপাল।
             ['VENDOR', 'Principal', 'প্রিন্সিপাল', ['applies_to' => PartyType::SUPPLIER]],
-            ['GENERAL', 'Supplier', 'সরবরাহকারী', ['applies_to' => PartyType::SUPPLIER]],
-            ['TRANSPORT', 'Transport Vendor', 'পরিবহনকারী', ['applies_to' => PartyType::SUPPLIER]],
+            ['GENERAL', 'Direct Supplier', 'সরাসরি সরবরাহকারী', ['applies_to' => PartyType::SUPPLIER]],
+            ['INDIV', 'Individual Seller', 'ব্যক্তি বিক্রেতা', ['applies_to' => PartyType::SUPPLIER]],
+            ['TRANSPORT', 'Carrier', 'পরিবহনকারী', ['applies_to' => PartyType::SUPPLIER]],
             ['LABOUR', 'Labour Contractor', 'হাম্মালি ঠিকাদার', ['applies_to' => PartyType::SUPPLIER]],
             ['COURIER', 'Courier', 'কুরিয়ার', ['applies_to' => PartyType::SUPPLIER]],
-            ['SERVICE', 'Service Provider', 'সার্ভিস প্রোভাইডার', ['applies_to' => PartyType::SUPPLIER]],
+            ['SERVICE', 'Service Provider', 'সেবাদাতা', ['applies_to' => PartyType::SUPPLIER]],
         ]);
 
         $made['price_lists'] = $this->seed(PriceList::class, [
@@ -898,6 +879,108 @@ final class MasterListService implements ProvisionsCompany
          * ⓘ app() দিয়ে, কনস্ট্রাক্টরে নয় — ওটা এই সার্ভিসটাই চায়, চক্র হত।
          */
         $made['sales-channels'] = app(SalesChannelDefaults::class)->installMissing();
+
+        /*
+         * ⭐ আন্তর্জাতিক তালিকা — মালিক, ১৬ ডিসেম্বর ২০২৬: "মাস্টার ডাটা যাতে আন্তর্জাতিক নিয়মই হয় … কোনো কিছু যাতে ভুল না হয়"।
+         *   যোগমুখী (যা নেই কেবল তা) — আগের কোনো সারি বদলায় না। দেশ = ISO 3166-1 alpha-2; ইনকোটার্মস = ICC Incoterms 2020-এর ১১টা;
+         *   ব্যাংক = বাংলাদেশের তফসিলি ব্যাংকের নাম (SWIFT/রাউটিং প্রতিষ্ঠান নিজে বসাবে — ভুল নম্বর বসানোর ঝুঁকি নেওয়া হয়নি)।
+         */
+        $made['countries'] = $this->addMissing(\App\Modules\MasterData\Models\Country::class, [
+            ['BD', 'Bangladesh', 'বাংলাদেশ', []],
+            ['CN', 'China', 'চীন', []],
+            ['IN', 'India', 'ভারত', []],
+            ['US', 'United States', 'যুক্তরাষ্ট্র', []],
+            ['GB', 'United Kingdom', 'যুক্তরাজ্য', []],
+            ['JP', 'Japan', 'জাপান', []],
+            ['KR', 'South Korea', 'দক্ষিণ কোরিয়া', []],
+            ['TW', 'Taiwan', 'তাইওয়ান', []],
+            ['HK', 'Hong Kong', 'হংকং', []],
+            ['SG', 'Singapore', 'সিঙ্গাপুর', []],
+            ['MY', 'Malaysia', 'মালয়েশিয়া', []],
+            ['TH', 'Thailand', 'থাইল্যান্ড', []],
+            ['VN', 'Vietnam', 'ভিয়েতনাম', []],
+            ['ID', 'Indonesia', 'ইন্দোনেশিয়া', []],
+            ['PH', 'Philippines', 'ফিলিপাইন', []],
+            ['MM', 'Myanmar', 'মিয়ানমার', []],
+            ['NP', 'Nepal', 'নেপাল', []],
+            ['BT', 'Bhutan', 'ভুটান', []],
+            ['LK', 'Sri Lanka', 'শ্রীলঙ্কা', []],
+            ['PK', 'Pakistan', 'পাকিস্তান', []],
+            ['AE', 'United Arab Emirates', 'সংযুক্ত আরব আমিরাত', []],
+            ['SA', 'Saudi Arabia', 'সৌদি আরব', []],
+            ['QA', 'Qatar', 'কাতার', []],
+            ['KW', 'Kuwait', 'কুয়েত', []],
+            ['OM', 'Oman', 'ওমান', []],
+            ['TR', 'Turkey', 'তুরস্ক', []],
+            ['DE', 'Germany', 'জার্মানি', []],
+            ['FR', 'France', 'ফ্রান্স', []],
+            ['IT', 'Italy', 'ইতালি', []],
+            ['ES', 'Spain', 'স্পেন', []],
+            ['NL', 'Netherlands', 'নেদারল্যান্ডস', []],
+            ['BE', 'Belgium', 'বেলজিয়াম', []],
+            ['CH', 'Switzerland', 'সুইজারল্যান্ড', []],
+            ['SE', 'Sweden', 'সুইডেন', []],
+            ['PL', 'Poland', 'পোল্যান্ড', []],
+            ['CA', 'Canada', 'কানাডা', []],
+            ['AU', 'Australia', 'অস্ট্রেলিয়া', []],
+            ['NZ', 'New Zealand', 'নিউজিল্যান্ড', []],
+            ['BR', 'Brazil', 'ব্রাজিল', []],
+            ['ZA', 'South Africa', 'দক্ষিণ আফ্রিকা', []],
+            ['EG', 'Egypt', 'মিশর', []],
+            ['RU', 'Russia', 'রাশিয়া', []],
+        ]);
+        $made['incoterms'] = $this->addMissing(\App\Modules\MasterData\Models\Incoterm::class, [
+            ['EXW', 'Ex Works', 'এক্স ওয়ার্কস', []],
+            ['FCA', 'Free Carrier', 'ফ্রি ক্যারিয়ার', []],
+            ['CPT', 'Carriage Paid To', 'ক্যারেজ পেইড টু', []],
+            ['CIP', 'Carriage and Insurance Paid To', 'ক্যারেজ ও ইনস্যুরেন্স পেইড টু', []],
+            ['DAP', 'Delivered at Place', 'ডেলিভারড অ্যাট প্লেস', []],
+            ['DPU', 'Delivered at Place Unloaded', 'ডেলিভারড অ্যাট প্লেস আনলোডেড', []],
+            ['DDP', 'Delivered Duty Paid', 'ডেলিভারড ডিউটি পেইড', []],
+            ['FAS', 'Free Alongside Ship', 'ফ্রি অ্যালংসাইড শিপ', []],
+            ['FOB', 'Free on Board', 'ফ্রি অন বোর্ড', []],
+            ['CFR', 'Cost and Freight', 'কস্ট অ্যান্ড ফ্রেইট', []],
+            ['CIF', 'Cost, Insurance and Freight', 'কস্ট, ইনস্যুরেন্স অ্যান্ড ফ্রেইট', []],
+        ]);
+        $made['banks'] = $this->addMissing(\App\Modules\MasterData\Models\Bank::class, [
+            ['SONALI', 'Sonali Bank PLC', 'সোনালী ব্যাংক', []],
+            ['JANATA', 'Janata Bank PLC', 'জনতা ব্যাংক', []],
+            ['AGRANI', 'Agrani Bank PLC', 'অগ্রণী ব্যাংক', []],
+            ['RUPALI', 'Rupali Bank PLC', 'রূপালী ব্যাংক', []],
+            ['BRAC', 'BRAC Bank PLC', 'ব্র্যাক ব্যাংক', []],
+            ['DBBL', 'Dutch-Bangla Bank PLC', 'ডাচ্‌-বাংলা ব্যাংক', []],
+            ['CITY', 'The City Bank PLC', 'সিটি ব্যাংক', []],
+            ['EBL', 'Eastern Bank PLC', 'ইস্টার্ন ব্যাংক', []],
+            ['IBBL', 'Islami Bank Bangladesh PLC', 'ইসলামী ব্যাংক বাংলাদেশ', []],
+            ['PRIME', 'Prime Bank PLC', 'প্রাইম ব্যাংক', []],
+            ['PUBALI', 'Pubali Bank PLC', 'পূবালী ব্যাংক', []],
+            ['UCB', 'United Commercial Bank PLC', 'ইউনাইটেড কমার্শিয়াল ব্যাংক', []],
+            ['MTB', 'Mutual Trust Bank PLC', 'মিউচুয়াল ট্রাস্ট ব্যাংক', []],
+            ['BANKASIA', 'Bank Asia PLC', 'ব্যাংক এশিয়া', []],
+            ['DHAKA', 'Dhaka Bank PLC', 'ঢাকা ব্যাংক', []],
+            ['SEBL', 'Southeast Bank PLC', 'সাউথইস্ট ব্যাংক', []],
+            ['IFIC', 'IFIC Bank PLC', 'আইএফআইসি ব্যাংক', []],
+            ['JAMUNA', 'Jamuna Bank PLC', 'যমুনা ব্যাংক', []],
+            ['NCC', 'NCC Bank PLC', 'এনসিসি ব্যাংক', []],
+            ['ONE', 'ONE Bank PLC', 'ওয়ান ব্যাংক', []],
+            ['TRUST', 'Trust Bank PLC', 'ট্রাস্ট ব্যাংক', []],
+            ['MBL', 'Mercantile Bank PLC', 'মার্কেন্টাইল ব্যাংক', []],
+            ['STANDARD', 'Standard Bank PLC', 'স্ট্যান্ডার্ড ব্যাংক', []],
+            ['SCB', 'Standard Chartered Bank', 'স্ট্যান্ডার্ড চার্টার্ড ব্যাংক', []],
+            ['HSBC', 'HSBC Bangladesh', 'এইচএসবিসি', []],
+            ['ABBL', 'AB Bank PLC', 'এবি ব্যাংক', []],
+            ['BASIC', 'BASIC Bank Limited', 'বেসিক ব্যাংক', []],
+            ['KRISHI', 'Bangladesh Krishi Bank', 'বাংলাদেশ কৃষি ব্যাংক', []],
+        ]);
+
+        /*
+         * ⭐ একক — প্রথম বসানোর পরেও নতুন চলতি এককগুলো যোগ হয় (মালিক: "ইউনিটের মধ্যে অনেক জিনিস নাই"), আর যে এককের আন্তর্জাতিক
+         *   কোড (UN/ECE Rec 20) খালি, কেবল সেখানে কোডটা বসে — নাম, গুণক কিছুই বদলায় না।
+         */
+        $made['units'] += $this->addMissing(Unit::class, self::unitRows());
+        foreach (self::UNIT_INTL_CODES as $unitCode => $intl) {
+            Unit::query()->where('code', $unitCode)->whereNull('intl_code')->update(['intl_code' => $intl]);
+        }
 
         $this->linkIssueReasonsToAccounts();
 
@@ -1135,6 +1218,124 @@ final class MasterListService implements ProvisionsCompany
         }
 
         return $added;
+    }
+
+    /** ⭐ এককের আন্তর্জাতিক কোড — UN/ECE Recommendation 20 (১৬ ডিসেম্বর ২০২৬) */
+    private const UNIT_INTL_CODES = [
+        'PCS' => 'H87',
+        'DOZ' => 'DZN',
+        'CTN' => 'CT',
+        'KG' => 'KGM',
+        'LTR' => 'LTR',
+        'BAG' => 'BG',
+        'GM' => 'GRM',
+        'ML' => 'MLT',
+        'MTR' => 'MTR',
+        'FT' => 'FOT',
+        'YD' => 'YRD',
+        'INCH' => 'INH',
+        'SQFT' => 'FTK',
+        'GROSS' => 'GRO',
+        'PAIR' => 'PR',
+        'SET' => 'SET',
+        'PKT' => 'PA',
+        'BOX' => 'BX',
+        'ROLL' => 'RO',
+        'BTL' => 'BO',
+        'CAN' => 'CA',
+        'JAR' => 'JR',
+        'SHEET' => 'ST',
+        'REAM' => 'RM',
+        'BUNDLE' => 'BE',
+        'TON' => 'TNE',
+        'GAL' => 'GLL',
+        'HOUR' => 'HUR',
+    ];
+
+    /**
+     * এককের প্রস্তুত তালিকা — প্রথম বসানো আর পরে যা নেই তা যোগ, দুই জায়গায় একই সারি।
+     *
+     * @return list<array{0: string, 1: string, 2: string, 3: array<string, mixed>}>
+     */
+    private static function unitRows(): array
+    {
+        return array_map(function (array $row): array {
+            $row[3]['intl_code'] = self::UNIT_INTL_CODES[$row[0]] ?? null;
+
+            return $row;
+        }, [
+            /*
+             * ⚠️ 'pcs', not 'Piece' — the owner's instruction (3 Sep 2026):
+             * *"Piece = pcs"*.
+             *
+             * The unit's name is not read on its own; it is read **after a
+             * number**, in the tightest row on the busiest screen —
+             * "Available 1775 pcs". A trade document has said "pcs" for a
+             * century, and the full word cost four extra characters in the
+             * one place where width is scarcest.
+             *
+             * ⓘ This is only the **starting** row a new company gets. Units
+             * are settings rows, so any buyer can rename it — which is why
+             * the change is here and not hardcoded on the screen.
+             *
+             * ⓘ The other five still carry full words; the owner named this
+             * one. Shortening the rest is his call, not a tidy-up.
+             */
+            ['PCS', 'pcs', 'পিস', ['factor' => 1]],
+            ['DOZ', 'Dozen', 'ডজন', ['factor' => 12]],
+            ['CTN', 'Carton', 'কার্টন', ['factor' => 1]],
+            ['KG', 'Kilogram', 'কেজি', ['factor' => 1, 'allows_fraction' => true]],
+            ['LTR', 'Litre', 'লিটার', ['factor' => 1, 'allows_fraction' => true]],
+            ['BAG', 'Bag', 'বস্তা', ['factor' => 1]],
+            // ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬: "ইউনিটের মধ্যে অনেক জিনিস নাই" — দোকান, ফার্মেসি, কাপড়, হার্ডওয়্যার, কৃষির চলতি একক
+            ['GM', 'Gram', 'গ্রাম', ['factor' => 1, 'allows_fraction' => true]],
+            ['ML', 'Millilitre', 'মি.লি.', ['factor' => 1, 'allows_fraction' => true]],
+            ['MTR', 'Metre', 'মিটার', ['factor' => 1, 'allows_fraction' => true]],
+            ['FT', 'Feet', 'ফুট', ['factor' => 1, 'allows_fraction' => true]],
+            ['YD', 'Yard', 'গজ', ['factor' => 1, 'allows_fraction' => true]],
+            ['INCH', 'Inch', 'ইঞ্চি', ['factor' => 1, 'allows_fraction' => true]],
+            ['SQFT', 'Square feet', 'বর্গফুট', ['factor' => 1, 'allows_fraction' => true]],
+            ['HALI', 'Hali', 'হালি', ['factor' => 4]],
+            ['GROSS', 'Gross', 'গ্রোস', ['factor' => 144]],
+            ['PAIR', 'Pair', 'জোড়া', ['factor' => 1]],
+            ['SET', 'Set', 'সেট', ['factor' => 1]],
+            ['PKT', 'Packet', 'প্যাকেট', ['factor' => 1]],
+            ['BOX', 'Box', 'বক্স', ['factor' => 1]],
+            ['ROLL', 'Roll', 'রোল', ['factor' => 1]],
+            ['BTL', 'Bottle', 'বোতল', ['factor' => 1]],
+            ['CAN', 'Can', 'ক্যান', ['factor' => 1]],
+            ['JAR', 'Jar', 'জার', ['factor' => 1]],
+            ['STRIP', 'Strip', 'পাতা', ['factor' => 1]],
+            ['SHEET', 'Sheet', 'শিট', ['factor' => 1]],
+            ['REAM', 'Ream', 'রিম', ['factor' => 1]],
+            ['BUNDLE', 'Bundle', 'বান্ডিল', ['factor' => 1]],
+            ['MAUND', 'Maund', 'মণ', ['factor' => 1, 'allows_fraction' => true]],
+            ['TON', 'Ton', 'টন', ['factor' => 1, 'allows_fraction' => true]],
+            ['GAL', 'Gallon', 'গ্যালন', ['factor' => 1, 'allows_fraction' => true]],
+            ['HOUR', 'Hour', 'ঘণ্টা', ['factor' => 1, 'allows_fraction' => true]],
+        ]);
+    }
+
+    /**
+     * ⭐ যোগমুখী বসানো — যে কোড নেই কেবল সেটা (মুছে ফেলা সারিও "আছে" — ফিরিয়ে আনা প্রতিষ্ঠানের হাতে)।
+     *
+     * @param  list<array{0: string, 1: string, 2: string, 3: array<string, mixed>}>  $rows
+     */
+    private function addMissing(string $model, array $rows): int
+    {
+        $have = $model::withTrashed()->pluck('code')->map(fn ($c) => strtoupper((string) $c))->all();
+        $made = 0;
+
+        foreach ($rows as [$code, $en, $bn, $extra]) {
+            if (in_array(strtoupper($code), $have, true)) {
+                continue;
+            }
+            unset($extra['is_default']);
+            $this->create($model, ['code' => $code, 'name_en' => $en, 'name_bn' => $bn, ...$extra]);
+            $made++;
+        }
+
+        return $made;
     }
 
     /**

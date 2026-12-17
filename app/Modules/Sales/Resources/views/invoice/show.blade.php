@@ -167,6 +167,14 @@
                     </div>
                 @endforeach
 
+                {{-- ⭐ ভ্যাটমুক্ত কেন, কোন কাগজে (১৮ ডিসেম্বর ২০২৬) --}}
+                @if ($invoice->vat_exempt_reason)
+                    <div data-vat-exempt>
+                        <dt class="text-(--color-ink-muted)">{{ __('sales::field.vat_exempt_reason') }}</dt>
+                        <dd class="mt-0.5">{{ __('sales::field.vat_exempt_why.'.$invoice->vat_exempt_reason) }}@if ($invoice->vat_exempt_ref) · {{ $invoice->vat_exempt_ref }}@endif</dd>
+                    </div>
+                @endif
+
                 <div>
                     <dt class="text-(--color-ink-muted)">{{ __('sales::field.state') }}</dt>
                     <dd class="mt-0.5"><x-sales::status-badge :document="$invoice" /></dd>

@@ -101,4 +101,26 @@ final class NoSalesOffers implements SalesOffers
     }
 
     public function checkPointsSpend(string $points, string $worth, string $bill): void {}
+
+    public function billSuggest(array $lines): array
+    {
+        return [];
+    }
+
+    public function applyBill(int $offerId, array $lines, string $sourceType, int $sourceId, array $sourceLineIds): array
+    {
+        throw \Illuminate\Validation\ValidationException::withMessages(['lines' => __('core.offers_off')]);
+    }
+
+    public function earnCashback(array $line, string $sourceType, int $sourceId, int $sourceLineId): string
+    {
+        return '0';
+    }
+
+    public function earnStamps(array $lines, int $customerId, string $sourceType, int $sourceId): void {}
+
+    public function referralRewards(string $sourceType, int $sourceId): array
+    {
+        return [];
+    }
 }

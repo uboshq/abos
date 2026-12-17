@@ -1,0 +1,41 @@
+@php
+    use App\Modules\Service\Models\Technician;
+    use Illuminate\Support\HtmlString;
+
+    $columns = [
+        ['key' => 'user_id', 'label' => __('service::field.technician'), 'width' => '14rem',
+         'render' => fn ($t) => auth()->user()?->can('update', $t)
+             ? new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('service.technician.edit', ['technician' => $t->id])).'">'.e($t->name()).'</a>')
+             : $t->name()],
+        ['key' => 'skills', 'label' => __('service::field.skills'), 'width' => '16rem',
+         'render' => fn ($t) => collect($t->skills ?? [])->map(fn ($s) => __('service::field.skill_is.'.$s))->implode(', ')],
+        ['key' => 'bench', 'label' => __('service::field.bench'), 'width' => '7rem'],
+        ['key' => 'branch_id', 'label' => __('service::field.branch'), 'width' => '9rem', 'render' => fn ($t) => $t->branch?->name() ?? '—'],
+        ['key' => 'open_jobs', 'label' => __('service::field.open_jobs'), 'width' => '8rem', 'align' => 'end',
+         'render' => fn ($t) => (string) $t->open_jobs],
+        ['key' => 'minutes', 'label' => __('service::field.hours_30d'), 'width' => '9rem', 'align' => 'end',
+         'render' => fn ($t) => number_format(((int) $t->minutes) / 60, 1)],
+        ['key' => 'is_active', 'label' => __('service::field.active'), 'width' => '6rem', 'render' => fn ($t) => $t->is_active ? '✓' : '—'],
+    ];
+@endphp
+
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('service::menu.technicians') }}</x-slot:title>
+
+    @if (session('saved'))
+        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
+            {{ session('saved') }}
+        </div>
+    @endif
+
+    <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">
+        <x-ui.toolbar :title="__('service::menu.technicians')" :count="(string) $technicians->count()" :columns="$columns">
+            <x-slot:actions>
+                @can('create', Technician::class)
+                    <x-ui.button tone="primary" icon="plus" :href="route('service.technician.create')">{{ __('service::menu.technicians') }}</x-ui.button>
+                @endcan
+            </x-slot:actions>
+        </x-ui.toolbar>
+        <x-ui.table :empty="__('service::message.no_technicians')" :rows="$technicians" :compact="\App\Core\Support\Ui::compact()" :columns="$columns" />
+    </div>
+</x-layouts.app>

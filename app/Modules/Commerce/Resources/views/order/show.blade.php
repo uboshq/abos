@@ -1,0 +1,139 @@
+{{--
+    ⭐ একটা অনলাইন অর্ডার — ডিজিটাল কমার্স D2 (18 Dec 2026)।
+    ⓘ বাঁয়ে পণ্য (বিক্রয় আদেশের সারি), ডানে পৌঁছানো, ঝুঁকি আর ধাপের বোতাম।
+    ⛔ চালান, বিল আর টাকা বিক্রয় আদেশ থেকে — এখানে কেবল দোকানের ধাপ (তৈরি → হাতে দেওয়া, বা বাতিল)।
+--}}
+@php
+    $so = $order->salesOrder;
+    $canManage = auth()->user()?->can('commerce.order.manage') ?? false;
+    $status = $order->status->value;
+    $tone = [
+        'placed' => 'bg-(--color-badge-pending-bg) text-(--color-badge-pending-ink)',
+        'ready' => 'bg-(--color-badge-warning-bg) text-(--color-badge-warning-ink)',
+        'handed_over' => 'bg-(--color-badge-success-bg) text-(--color-badge-success-ink)',
+        'cancelled' => 'bg-(--color-badge-draft-bg) text-(--color-badge-draft-ink)',
+    ];
+    $risky = $order->risk_score >= \App\Modules\Commerce\Services\OnlineOrders::RISKY_FROM;
+@endphp
+
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ $so?->document_no ?? '#'.$order->id }}</x-slot:title>
+
+    <x-slot:header>
+        <x-ui.page-header :title="($so?->document_no ?? '#'.$order->id).' · '.__('commerce::order.fulfilment.'.$order->fulfilment->value)" />
+    </x-slot:header>
+
+    <div class="max-w-screen-2xl space-y-4">
+        @if (session('saved'))
+            <div role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
+                {{ session('saved') }}
+            </div>
+        @endif
+
+        <x-ui.errors />
+
+        <div class="grid gap-4 lg:grid-cols-3">
+            <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 lg:col-span-2">
+                <h2 class="mb-3 text-sm font-semibold">{{ __('commerce::order.section.lines') }}</h2>
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-(--color-border) text-start text-xs text-(--color-ink-muted)">
+                            <th scope="col" class="py-2 text-start">{{ __('commerce::order.field.product') }}</th>
+                            <th scope="col" class="py-2 text-end">{{ __('commerce::order.field.qty') }}</th>
+                            <th scope="col" class="py-2 text-end">{{ __('commerce::order.field.rate') }}</th>
+                            <th scope="col" class="py-2 text-end">{{ __('commerce::order.field.amount') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($so?->lines ?? [] as $line)
+                            <tr class="border-b border-(--color-border)">
+                                <td class="py-2">{{ $line->product?->code }} · {{ $line->product?->name_en }}</td>
+                                <td class="py-2 text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $line->ordered_qty) }}</td>
+                                <td class="py-2 text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $line->rate) }}</td>
+                                <td class="py-2 text-end tabular-nums">{{ \App\Core\Support\Money::format((string) $line->amount) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th scope="row" colspan="3" class="py-2 text-end">{{ __('commerce::order.field.total') }}</th>
+                            <td class="py-2 text-end font-semibold tabular-nums">{{ \App\Core\Support\Money::format((string) ($so?->total ?? '0')) }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+                <p class="mt-3 text-xs text-(--color-ink-muted)">{{ __('commerce::order.sales_order_hint') }}</p>
+                @if ($so && Route::has('sales.order.show'))
+                    @can('sales.order.view')
+                        <div class="mt-2">
+                            <x-ui.button tone="secondary" :href="route('sales.order.show', $so)">{{ __('commerce::order.open_sales_order') }}</x-ui.button>
+                        </div>
+                    @endcan
+                @endif
+            </section>
+
+            <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+                <h2 class="text-sm font-semibold">{{ __('commerce::order.section.steps') }}</h2>
+                <p>
+                    <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $tone[$status] }}">{{ __('commerce::order.status.'.$status) }}</span>
+                </p>
+                <dl class="grid grid-cols-3 gap-x-3 gap-y-1">
+                    <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.shop') }}</dt>
+                    <dd class="col-span-2">{{ $order->storefront?->code }} · {{ $order->storefront?->name() }}</dd>
+                    <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.customer') }}</dt>
+                    <dd class="col-span-2">{{ $order->customer?->code }} · {{ $order->customer?->name_en }}</dd>
+                    <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.channel') }}</dt>
+                    <dd class="col-span-2">{{ __('commerce::order.channel.'.$order->channel) }}</dd>
+                    <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.warehouse') }}</dt>
+                    <dd class="col-span-2">{{ $order->warehouse?->code }} · {{ $order->warehouse?->name_en }}</dd>
+                    @if ($order->fulfilment->needsAddress())
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.ship_name') }}</dt>
+                        <dd class="col-span-2">{{ $order->ship_name ?: '—' }}</dd>
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.ship_phone') }}</dt>
+                        <dd class="col-span-2">{{ $order->ship_phone ?: '—' }}</dd>
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.ship_address') }}</dt>
+                        <dd class="col-span-2">{{ $order->ship_address }}{{ $order->ship_area ? ', '.$order->ship_area : '' }}</dd>
+                    @else
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.pickup_branch') }}</dt>
+                        <dd class="col-span-2">{{ $order->pickupBranch?->code }} · {{ $order->pickupBranch?->name_en }}</dd>
+                    @endif
+                    <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.risk') }}</dt>
+                    <dd class="col-span-2 {{ $risky ? 'font-semibold text-(--color-badge-danger-ink)' : '' }}">
+                        {{ $order->risk_score }}
+                        @if ($order->risk_reasons)
+                            — {{ collect($order->risk_reasons)->map(fn ($r) => __('commerce::order.risk_reason.'.$r))->join(', ') }}
+                        @endif
+                    </dd>
+                    @if ($order->note)
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.note') }}</dt>
+                        <dd class="col-span-2">{{ $order->note }}</dd>
+                    @endif
+                    @if ($order->cancel_reason)
+                        <dt class="text-(--color-ink-muted)">{{ __('commerce::order.cancel_reason') }}</dt>
+                        <dd class="col-span-2">{{ $order->cancel_reason }}</dd>
+                    @endif
+                </dl>
+
+                @if ($canManage && $order->status->isOpen())
+                    <div class="flex flex-wrap gap-2 border-t border-(--color-border) pt-3">
+                        @if ($status === 'placed')
+                            <form method="POST" action="{{ route('commerce.order.ready', $order) }}">
+                                @csrf
+                                <x-ui.button type="submit" tone="primary">{{ __('commerce::order.action.ready') }}</x-ui.button>
+                            </form>
+                        @else
+                            <form method="POST" action="{{ route('commerce.order.hand_over', $order) }}">
+                                @csrf
+                                <x-ui.button type="submit" tone="primary">{{ __('commerce::order.action.hand_over') }}</x-ui.button>
+                            </form>
+                        @endif
+                    </div>
+                    <form method="POST" action="{{ route('commerce.order.cancel', $order) }}" class="space-y-2 border-t border-(--color-border) pt-3">
+                        @csrf
+                        <x-ui.field name="reason" :label="__('commerce::order.cancel_reason')" required maxlength="255" />
+                        <x-ui.button type="submit" tone="danger">{{ __('commerce::order.action.cancel') }}</x-ui.button>
+                    </form>
+                @endif
+            </section>
+        </div>
+    </div>
+</x-layouts.app>

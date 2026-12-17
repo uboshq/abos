@@ -5,6 +5,8 @@ declare(strict_types=1);
 return [
     'dashboard' => 'Customer Dashboard',
     'customers' => 'Customers',
+    'dealer_list' => 'Dealer list',
+    'b2c_list' => 'Individual customers',
     'distributors' => 'Distributors',
     'statement' => 'Customer Statement',
     'due_list' => 'Due List',
@@ -15,4 +17,13 @@ return [
     // What a customer is called when named as a party on a ledger line
     'party' => 'Customer',
     'no_limit' => 'Who has no credit limit',
+    // ⭐ ধরন ধরে তালিকা (১৬ ডিসেম্বর ২০২৬, [[PartyKinds]])
+    'kinds' => [
+        'CONSUMER' => 'Retail Customer',
+        'CORP' => 'Corporate Customer',
+        'WHOLEBUY' => 'Wholesale Customer',
+        'RETAIL' => 'Retailer',
+        'WHOLE' => 'Wholesaler',
+        'DISTRIB' => 'Distributor',
+    ],
 ];

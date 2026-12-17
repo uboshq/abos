@@ -12,7 +12,12 @@ use App\Http\Controllers\Controller;
 use App\Modules\Accounts\Models\Account;
 use App\Modules\Accounts\Models\CostCenter;
 use App\Modules\Accounts\Models\MoneyCategory;
+use App\Modules\MasterData\Models\Bank;
 use App\Modules\MasterData\Models\Brand;
+use App\Modules\MasterData\Models\Country;
+use App\Modules\MasterData\Models\HsCode;
+use App\Modules\MasterData\Models\Incoterm;
+use App\Modules\MasterData\Models\ProductAttribute;
 use App\Modules\MasterData\Models\Currency;
 use App\Modules\MasterData\Models\Department;
 use App\Modules\MasterData\Models\Designation;
@@ -23,7 +28,9 @@ use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\PaymentTerm;
 use App\Modules\MasterData\Models\Person;
 use App\Modules\MasterData\Models\PriceList;
+use App\Modules\MasterData\Models\Manufacturer;
 use App\Modules\MasterData\Models\ProductCategory;
+use App\Modules\MasterData\Models\SubCategory;
 use App\Modules\MasterData\Models\ReasonCode;
 use App\Modules\MasterData\Models\SalesChannel;
 use App\Modules\MasterData\Models\Tax;
@@ -107,6 +114,85 @@ class MasterListController extends Controller implements HasMiddleware
             'columns' => [],
         ],
 
+        // ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬ — সাব-ক্যাটাগরি (কোন ক্যাটাগরির নিচে) আর প্রস্তুতকারক কোম্পানি
+        'sub-categories' => [
+            'model' => SubCategory::class,
+            'route' => 'sub_category',
+            'title' => 'master_data::menu.sub_categories',
+            'fields' => [
+                'category_id' => ['type' => 'select', 'label' => 'master_data::field.parent_category', 'options' => 'product_categories', 'rules' => ['required']],
+            ],
+            'columns' => ['category_id'],
+        ],
+
+        'manufacturers' => [
+            'model' => Manufacturer::class,
+            'route' => 'manufacturer',
+            'title' => 'master_data::menu.manufacturers',
+            'fields' => [
+                'country_id' => ['type' => 'select', 'label' => 'master_data::field.country', 'options' => 'countries'],
+            ],
+            'columns' => ['country_id'],
+        ],
+
+        /*
+         * ⭐ আন্তর্জাতিক তালিকা — মালিক, ১৬ ডিসেম্বর ২০২৬: "মাস্টার ডাটা যাতে আন্তর্জাতিক নিয়মই হয়"।
+         *   দেশ = ISO 3166-1 alpha-2, HS = WCO-র শুল্ক-শ্রেণি, ব্যাংক = SWIFT/BIC + বাংলাদেশ ব্যাংকের রাউটিং, ইনকোটার্মস ২০২০।
+         */
+        'countries' => [
+            'model' => Country::class,
+            'route' => 'country',
+            'title' => 'master_data::menu.countries',
+            'fields' => [],
+            'columns' => [],
+        ],
+
+        'hs-codes' => [
+            'model' => HsCode::class,
+            'route' => 'hs_code',
+            'title' => 'master_data::menu.hs_codes',
+            'fields' => [
+                'customs_duty' => ['type' => 'number', 'label' => 'master_data::field.customs_duty', 'step' => '0.01',
+                    'rules' => ['nullable', 'min:0', 'max:1000']],
+                'vat_rate' => ['type' => 'number', 'label' => 'master_data::field.vat_rate', 'step' => '0.01',
+                    'rules' => ['nullable', 'min:0', 'max:100']],
+            ],
+            'columns' => ['customs_duty', 'vat_rate'],
+        ],
+
+        'product-attributes' => [
+            'model' => ProductAttribute::class,
+            'route' => 'product_attribute',
+            'title' => 'master_data::menu.product_attributes',
+            'fields' => [
+                'values' => ['type' => 'text', 'label' => 'master_data::field.attribute_values',
+                    'hint' => 'master_data::message.attribute_values_hint', 'rules' => ['nullable', 'string', 'max:500']],
+            ],
+            'columns' => ['values'],
+        ],
+
+        'banks' => [
+            'model' => Bank::class,
+            'route' => 'bank',
+            'title' => 'master_data::menu.banks',
+            'fields' => [
+                // ⛔ SWIFT/BIC ৮ বা ১১ অক্ষর (ISO 9362); রাউটিং ৯ অঙ্ক (বাংলাদেশ ব্যাংক)
+                'swift_code' => ['type' => 'text', 'label' => 'master_data::field.swift_code',
+                    'rules' => ['nullable', 'regex:/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/']],
+                'routing_no' => ['type' => 'text', 'label' => 'master_data::field.routing_no',
+                    'rules' => ['nullable', 'regex:/^[0-9]{9}$/']],
+            ],
+            'columns' => ['swift_code', 'routing_no'],
+        ],
+
+        'incoterms' => [
+            'model' => Incoterm::class,
+            'route' => 'incoterm',
+            'title' => 'master_data::menu.incoterms',
+            'fields' => [],
+            'columns' => [],
+        ],
+
         'units' => [
             'model' => Unit::class,
             'route' => 'unit',
@@ -124,6 +210,9 @@ class MasterListController extends Controller implements HasMiddleware
              * বসালে কেউ ভাবতেন সব পণ্যের কার্টনে বারোটা।
              */
             'fields' => [
+                // ⭐ আন্তর্জাতিক কোড — UN/ECE Recommendation 20 (KGM, MTR, H87 …), ই-ইনভয়েস আর আমদানির কাগজে (১৬ ডিসেম্বর ২০২৬)
+                'intl_code' => ['type' => 'text', 'label' => 'master_data::field.intl_code',
+                    'hint' => 'master_data::message.intl_code_hint', 'rules' => ['nullable', 'regex:/^[A-Z0-9]{2,3}$/']],
                 'base_unit_id' => ['type' => 'select', 'label' => 'master_data::field.base_unit',
                     'options' => 'units', 'hint' => 'master_data::message.base_unit_hint'],
                 // ⛔ শূন্যের বেশি, আর কলামের (decimal 18,6) মধ্যে — ০ গুণক মানে প্রতিটা রূপান্তর শূন্য (মাস্টার লাইন-ধরে নিরীক্ষা, ১৪ অক্টোবর ২০২৬)
@@ -133,7 +222,7 @@ class MasterListController extends Controller implements HasMiddleware
                 'allows_fraction' => ['type' => 'switch', 'label' => 'master_data::field.allows_fraction',
                     'hint' => 'master_data::message.allows_fraction_hint'],
             ],
-            'columns' => ['factor', 'allows_fraction'],
+            'columns' => ['intl_code', 'factor', 'allows_fraction'],
         ],
 
         'taxes' => [
@@ -918,6 +1007,8 @@ class MasterListController extends Controller implements HasMiddleware
     {
         return [
             'units' => Unit::query()->active()->orderBy('code')->get(),
+            'product_categories' => ProductCategory::query()->active()->orderBy('code')->get(),
+            'countries' => Country::query()->active()->orderBy('name_en')->get(),
             'party_types' => PartyType::query()->active()->orderBy('code')->get(),
             'accounts' => Account::query()->postable()->active()->orderBy('code')->get(),
 

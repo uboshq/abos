@@ -18,4 +18,6 @@ return [
     'requisitions' => 'ক্রয়ের চাহিদা',
     'rfqs' => 'দরপত্রের অনুরোধ',
     'contracts' => 'ক্রয় চুক্তি',
+    'store_direct' => 'সরাসরি ক্রয়',
+    'direct_receipt' => 'সরাসরি মাল গ্রহণ',
 ];

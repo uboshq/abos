@@ -14,7 +14,14 @@ use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\PaymentTerm;
 use App\Modules\MasterData\Models\Person;
 use App\Modules\MasterData\Models\PriceList;
+use App\Modules\MasterData\Models\Bank;
+use App\Modules\MasterData\Models\Country;
+use App\Modules\MasterData\Models\HsCode;
+use App\Modules\MasterData\Models\Incoterm;
+use App\Modules\MasterData\Models\Manufacturer;
+use App\Modules\MasterData\Models\ProductAttribute;
 use App\Modules\MasterData\Models\ProductCategory;
+use App\Modules\MasterData\Models\SubCategory;
 use App\Modules\MasterData\Models\ReasonCode;
 use App\Modules\MasterData\Models\SalesChannel;
 use App\Modules\MasterData\Models\Tax;
@@ -70,7 +77,7 @@ return [
      * ⓘ `top` ভাগটা রয়ে গেল, কিন্তু এখন খালি — ওটার নিজের কোনো শিরোনাম
      * নেই, তাই সাইডবারে কিছুই বদলায় না।
      */
-    'nav' => ['section' => 'system', 'order' => 5],
+    'nav' => ['section' => 'system', 'order' => 70],
 
     // হিসাবের খাত লাগে — দর ও ট্যাক্স শেষমেশ কোন খাতে বসবে তা জানতে
     'depends_on' => ['accounts'],
@@ -85,6 +92,8 @@ return [
 
         'master' => [
             ['label' => 'master_data::menu.locations', 'icon' => 'globe', 'route' => 'master_data.location.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.countries', 'icon' => 'globe', 'route' => 'master_data.country.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.incoterms', 'icon' => 'share', 'route' => 'master_data.incoterm.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.units', 'icon' => 'scale', 'route' => 'master_data.unit.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.taxes', 'icon' => 'receipt', 'route' => 'master_data.tax.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.payment_methods', 'icon' => 'wallet', 'route' => 'master_data.payment_method.index', 'permission' => 'master_data.view'],
@@ -100,9 +109,22 @@ return [
              */
             ['label' => 'master_data::menu.brands', 'icon' => 'star', 'route' => 'master_data.brand.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.product_categories', 'icon' => 'grid', 'route' => 'master_data.product_category.index', 'permission' => 'master_data.view'],
+            /*
+             * ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬: "মাস্টার ডাটা থেকে যত ধরনের ক্রিয়েট আছে সবগুলোরই লিঙ্ক … গোডাউন ক্রিয়েশনের জন্য … হ্যারাসমেন্ট"।
+             *   যে তালিকা অন্য মডিউলে তৈরি হয়, সেটা সেখানেই থাকে — এখানে কেবল অতিথি সারি (`from`), অনুমতি সেই মডিউলের।
+             *   নতুন দুটো (সাব-ক্যাটাগরি, প্রস্তুতকারক কোম্পানি) পর্দা না আসা পর্যন্ত "শীঘ্রই"।
+             */
+            ['label' => 'master_data::menu.sub_categories', 'icon' => 'grid', 'route' => 'master_data.sub_category.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.manufacturers', 'icon' => 'building', 'route' => 'master_data.manufacturer.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.product_attributes', 'icon' => 'list', 'route' => 'master_data.product_attribute.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.hs_codes', 'icon' => 'book', 'route' => 'master_data.hs_code.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.products_link', 'icon' => 'inventory', 'route' => 'inventory.product.index', 'permission' => 'inventory.product.view', 'from' => 'inventory'],
+            ['label' => 'master_data::menu.warehouses_link', 'icon' => 'building', 'route' => 'inventory.warehouse.index', 'permission' => 'inventory.warehouse.view', 'from' => 'inventory'],
             ['label' => 'master_data::menu.payment_terms', 'icon' => 'calendar', 'route' => 'master_data.term.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.price_lists', 'icon' => 'list', 'route' => 'master_data.price_list.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.party_types', 'icon' => 'people', 'route' => 'master_data.party_type.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.customers_link', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view', 'from' => 'customer'],
+            ['label' => 'master_data::menu.suppliers_link', 'icon' => 'supplier', 'route' => 'supplier.index', 'permission' => 'supplier.view', 'from' => 'supplier'],
             ['label' => 'master_data::sales_channel.title', 'icon' => 'share', 'route' => 'master_data.sales_channel.index', 'permission' => 'master_data.view'],
             ['label' => 'sales::crm.opportunity_stages', 'icon' => 'list', 'route' => 'master_data.opportunity_stage.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.reason_codes', 'icon' => 'help', 'route' => 'master_data.reason.index', 'permission' => 'master_data.view'],
@@ -134,11 +156,15 @@ return [
              * যেখানে বদলটা অডিটে বসে।
              */
             ['label' => 'master_data::menu.money_categories', 'icon' => 'wallet', 'route' => 'master_data.money_category.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.banks', 'icon' => 'building', 'route' => 'master_data.bank.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.coa_link', 'icon' => 'book', 'route' => 'accounts.coa.index', 'permission' => 'accounts.coa.view', 'from' => 'accounts'],
+            ['label' => 'master_data::menu.tills_link', 'icon' => 'cash', 'route' => 'accounts.till.index', 'permission' => 'accounts.till.view', 'from' => 'accounts'],
 
             // প্রতিষ্ঠানের গড়ন — কর্মীর তালিকা এই তিনটার উপর দাঁড়ায়
             ['label' => 'master_data::menu.departments', 'icon' => 'building', 'route' => 'master_data.department.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.designations', 'icon' => 'star', 'route' => 'master_data.designation.index', 'permission' => 'master_data.view'],
             ['label' => 'master_data::menu.employment_types', 'icon' => 'book', 'route' => 'master_data.employment_type.index', 'permission' => 'master_data.view'],
+            ['label' => 'master_data::menu.employees_link', 'icon' => 'people', 'route' => 'hr.employee.index', 'permission' => 'hr.employee.view', 'from' => 'hr'],
 
             /*
              * তিনটা সারি সুইচের পেছনে।
@@ -217,6 +243,9 @@ return [
 
     /* নতুন ইনস্টলে (§৫): HR ও Manager মাস্টার-ডাটা দেখা (বিভাগ·পদবি·কর্মধরন)। */
     'role_templates' => [
+        // ⭐ ডিজিটাল কমার্সের ভূমিকা — এই মডিউলের নিজের চাবি; ভূমিকার পর্দায় "কমার্স"-এর নিচে, পাশে এই মডিউলের নাম (১৬ ডিসেম্বর ২০২৬)
+        'Commerce Manager' => ['master_data.view', 'master_data.manage'],
+        'Commerce Staff' => ['master_data.view'],
         /*
          * কাউন্টার — প্রতিটা কোম্পানিতে ডিফল্টে। মালিক, ২৭ সেপ্টেম্বর ২০২৬: *"bosiye daw"*।
          * ⓘ কাউন্টারের কর্মী সব ডিলার দেখেন (মালিক, ২৬ সেপ্টেম্বর) — নাহলে বিল করবেন কীভাবে।
@@ -309,6 +338,13 @@ return [
     'duplicates' => [
         ['model' => Brand::class, 'name' => ['name_en', 'name_bn']],
         ['model' => ProductCategory::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => SubCategory::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => Manufacturer::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => Country::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => HsCode::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => ProductAttribute::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => Bank::class, 'name' => ['name_en', 'name_bn']],
+        ['model' => Incoterm::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Unit::class, 'name' => ['name_en', 'name_bn']],
         ['model' => Tax::class, 'name' => ['name_en', 'name_bn']],
         ['model' => PaymentTerm::class, 'name' => ['name_en', 'name_bn']],

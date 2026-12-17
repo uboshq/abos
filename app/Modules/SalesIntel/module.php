@@ -32,7 +32,7 @@ return [
     'version' => '0.1.0',
 
     // ⓘ ব্যবসার ভাগে, বিক্রয়ের ঠিক পরে (বিক্রয় ৫০, অফার ৫২ বিক্রয়ের ভিতরে, রেস্তোরাঁ ৬০)
-    'nav' => ['section' => 'business', 'order' => 55],
+    'nav' => ['section' => 'people', 'order' => 20],
 
     'depends_on' => ['master_data', 'customer', 'sales', 'inventory'],
 

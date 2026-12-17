@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Services;
+
+use App\Core\Services\PartyMessages;
+use App\Core\Services\SettingsService;
+use App\Core\Services\SmsOutboxService;
+use App\Core\Support\Actor;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\SmsOutbox;
+use App\Modules\Service\Models\Booking;
+use App\Modules\Service\Models\JobCard;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * ⭐ অনলাইনে মেরামতের অনুরোধ (১৮ ডিসেম্বর ২০২৬) — ServiceTitan/Zoho FSM-এর "online booking"-এর মতো।
+ *
+ * ⓘ গ্রাহক লগইন ছাড়া পাঠান ([[BookingController::store()]]); কাউন্টার "নেওয়া" দিলে ভরা জমার ফর্ম খোলে
+ *   (`source = online.booking`), জব জমা হলে অনুরোধে বাঁধা ([[attach()]]); "না" দিলে কারণ, গ্রাহককে SMS।
+ * ⛔ এক ফোনে দিনে [[PER_PHONE_PER_DAY]]টার বেশি খোলা অনুরোধ নয় — পাতাটা খোলা, তাই ভরে ফেলা ঠেকাতে।
+ */
+class BookingDesk
+{
+    public const PER_PHONE_PER_DAY = 3;
+
+    public function __construct(
+        private readonly SettingsService $settings,
+        private readonly SmsOutboxService $sms,
+    ) {}
+
+    /** @param  array<string, mixed>  $data  যাচাই করা ফর্ম */
+    public function submit(array $data, ?string $ip): Booking
+    {
+        $phone = PartyMessages::phone((string) $data['phone']);
+        if ($phone === null) {
+            throw ValidationException::withMessages(['phone' => __('service::validation.booking_phone')]);
+        }
+
+        return DB::transaction(function () use ($data, $phone, $ip): Booking {
+            $today = Booking::query()->where('phone', $phone)->where('state', Booking::NEW)
+                ->where('created_at', '>=', Carbon::now()->subDay())->lockForUpdate()->count();
+            if ($today >= self::PER_PHONE_PER_DAY) {
+                throw ValidationException::withMessages(['phone' => __('service::validation.booking_too_many')]);
+            }
+
+            $booking = Booking::query()->create([
+                'branch_id' => CompanyContext::branchId(), 'name' => $data['name'], 'phone' => $phone,
+                'device_type' => $data['device_type'] ?? null, 'brand' => $data['brand'] ?? null, 'model' => $data['model'] ?? null,
+                'problem' => $data['problem'], 'preferred_on' => $data['preferred_on'] ?? null, 'preferred_slot' => $data['preferred_slot'] ?? null,
+                'home_visit' => (bool) ($data['home_visit'] ?? false), 'address' => $data['address'] ?? null, 'state' => Booking::NEW, 'ip' => $ip,
+            ]);
+            $this->text($booking, 'service::sms.booking_received');
+
+            return $booking;
+        });
+    }
+
+    /** ⓘ জমার ফর্মের ঘর — [[JobCardController::from()]] যেমন পড়ে */
+    public function prefill(Booking $booking): array
+    {
+        $device = trim(implode(' ', array_filter([$booking->brand, $booking->model])));
+
+        return ['source' => JobCard::FROM_BOOKING, 'source_ref' => $booking->public_id, 'name' => $booking->name, 'phone' => $booking->phone,
+            'problem' => trim(($device === '' ? '' : $device.' — ').$booking->problem)];
+    }
+
+    /** ⭐ জব জমা হলো — অনুরোধ "নেওয়া", জবে বাঁধা। ⓘ খোলা না থাকলে কিছুই নয় (দুবার জমা দিলেও প্রথমটাই) */
+    public function attach(string $publicId, JobCard $job): void
+    {
+        $booking = Booking::query()->where('public_id', $publicId)->where('state', Booking::NEW)->lockForUpdate()->first();
+        if ($booking === null) {
+            return;
+        }
+        $booking->fill(['state' => Booking::ACCEPTED, 'job_card_id' => $job->id, 'handled_by' => Actor::userId(), 'handled_at' => Carbon::now()])->save();
+        $booking->auditAction('booking_accepted', __('service::message.booking_accepted', ['no' => $job->document_no]));
+    }
+
+    public function decline(Booking $booking, string $reason): void
+    {
+        DB::transaction(function () use ($booking, $reason): void {
+            $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            if (! $locked->isNew()) {
+                throw ValidationException::withMessages(['reason' => __('service::validation.booking_handled')]);
+            }
+            $locked->fill(['state' => Booking::DECLINED, 'decline_reason' => $reason, 'handled_by' => Actor::userId(), 'handled_at' => Carbon::now()])->save();
+            $locked->auditAction('booking_declined', $reason);
+            $this->text($locked, 'service::sms.booking_declined', ['reason' => $reason]);
+        });
+    }
+
+    /** @param  array<string, string>  $extra */
+    private function text(Booking $booking, string $key, array $extra = []): void
+    {
+        if (! (bool) $this->settings->get('service.sms.on_intake', true) || ! $this->sms->hasPhone()) {
+            return;
+        }
+        $company = (string) Company::query()->find($booking->company_id)?->name();
+        $this->sms->queue($booking->phone, __($key, ['company' => $company, 'name' => $booking->name, ...$extra]), SmsOutbox::PARTY);
+    }
+}

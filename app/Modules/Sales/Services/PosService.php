@@ -7,6 +7,7 @@ namespace App\Modules\Sales\Services;
 use App\Core\Contracts\SalesOffers;
 use App\Core\Engines\Audit\AuditEngine;
 use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
 use App\Core\Support\DocumentStatus;
 use App\Core\Support\Money;
 use App\Modules\Accounts\Models\Account;
@@ -212,6 +213,11 @@ final class PosService
             $data['trade_in']['approved_by'] = app(TradeInService::class)->approverFor((array) $data['trade_in']);
         }
 
+        // ⛔ গিফট কার্ড / স্টোর ক্রেডিট — নম্বর, মেয়াদ, ব্যালান্স, কার মালিকানা — খসড়া বসার আগেই (১৮ ডিসেম্বর ২০২৬; [[GiftCardService]])
+        if (filled($data['gift_card']['code'] ?? null)) {
+            app(\App\Modules\Pos\Services\GiftCardService::class)->assertCanRedeem((string) $data['gift_card']['code'], (string) ($data['gift_card']['amount'] ?? ''), $customer);
+        }
+
         /*
          * ভাগ করে দিলে "যা দিলেন" ভাগগুলোর যোগফলই।
          *
@@ -285,13 +291,28 @@ final class PosService
             $lines = app(CounterOffers::class)->spreadPoints($pointsWorth, $lines);
         }
 
+        /*
+         * ⭐ বান্ডল/কম্বো (Retail, ১৮ ডিসেম্বর ২০২৬) — বাছা বান্ডলের টাকা সারিগুলোতে ভাগ হয়ে সারির ছাড়ে যায় ([[CounterOffers::bundleQuote()]]),
+         *   আর অফারের খাতায় বসে বিল বসার একই লেনদেনে, নিচে। ⛔ `bundle_share` কেবল এখান থেকে — পর্দা থেকে আসা কিছু মানা হয় না।
+         */
+        foreach ($lines as $k => $l) {
+            unset($lines[$k]['bundle_share']);
+        }
+        $bundleQuote = app(CounterOffers::class)->bundleQuote($customer, CompanyContext::branchId(),
+            filled($data['warehouse_id'] ?? null) ? (int) $data['warehouse_id'] : null, $lines, $data['bundles'] ?? []);
+        if ($bundleQuote['offers'] !== []) {
+            $lines = app(CounterOffers::class)->withBundleShares($lines, $bundleQuote);
+        }
+
         $fresh = false;
-        $invoice = DB::transaction(function () use ($data, $lines, $customer, $key, &$fresh, $points, $pointsWorth) {
+        $invoice = DB::transaction(function () use ($data, $lines, $customer, $key, &$fresh, $points, $pointsWorth, $bundleQuote) {
             $head = [
                 'customer_id' => $customer->id,
                 'warehouse_id' => $data['warehouse_id'] ?? null,
                 'trx_date' => $data['trx_date'] ?? now()->toDateString(),
                 'narration' => $data['narration'] ?? null,
+                // ⭐ হাতের বিল পরে তোলা — হাতের নম্বর ([[PosController::manualBill()]])
+                'manual_no' => $data['manual_no'] ?? null,
             ];
 
             /*
@@ -348,6 +369,15 @@ final class PosService
                 }
             }
 
+            // ⭐ বান্ডল অফারের খাতায় — সারির ক্রমে বিলের সারি (কাউন্টারের প্রতিটা সারি একটা বিলের সারি)
+            if ($bundleQuote['offers'] !== []) {
+                $lineIds = $invoice->lines()->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+                if (count($lineIds) !== count($lines)) {
+                    throw ValidationException::withMessages(['bundles' => __('sales::offers.changed_while_billing')]);
+                }
+                app(CounterOffers::class)->seatBundles($invoice, $bundleQuote, $lineIds);
+            }
+
             return $invoice;
         });
 
@@ -402,7 +432,8 @@ final class PosService
             if ($fresh) {
                 // ⛔ বসানো অফার, কুপন আর পয়েন্ট আগে ফেরে — নাহলে মোছা বিলের নামে বাজেট, কুপনের ব্যবহার আর পয়েন্ট আটকে থাকত
                 app(SalesOffers::class)->reverseAll(SalesInvoice::drillSourceType(), (int) $invoice->id);
-                $invoice->forceFill(['idempotency_key' => null])->save();
+                // ⓘ হাতের নম্বরও — নাহলে ক্যাশিয়ার একই হাতের বিল আবার তুলতে গেলে "আগেই তোলা" বলত (Apollo রিভিউ, ১৮ ডিসেম্বর ২০২৬)
+                $invoice->forceFill(['idempotency_key' => null, 'manual_no' => null])->save();
                 $invoice->delete();
             }
 
@@ -605,6 +636,11 @@ final class PosService
              */
             $tradeIn = filled($data['trade_in'] ?? null) ? (array) $data['trade_in'] : [];
             $credit = $tradeIn !== [] ? bcadd((string) $tradeIn['price'], '0', 4) : '0.0000';
+            // ⭐ গিফট কার্ড — বদলের টাকার মতোই বিলের একটা অংশ শোধ করে (ডেবিট ২১৫১ / ক্রেডিট পাওনা)
+            $gift = filled($data['gift_card']['code'] ?? null) ? (array) $data['gift_card'] : [];
+            if ($gift !== []) {
+                $credit = bcadd($credit, bcadd(trim((string) $gift['amount']), '0', 4), 4);
+            }
 
             $invoice = $this->invoices->confirm($invoice, bcadd($paid, $credit, 4));
 
@@ -617,6 +653,14 @@ final class PosService
             // ⭐ পুরনো ফোনটা ঢুকল (EX-…), খাতায় বসল — একই লেনদেনে; বিলের বেশি হলে পুরো বিল ফেরে
             if ($tradeIn !== []) {
                 app(TradeInService::class)->takeIn($tradeIn, $customer, $invoice);
+            }
+
+            // ⭐ কার্ড থেকে কাটা — একই লেনদেনে; ব্যালান্স না থাকলে পুরো বিল ফেরে
+            if ($gift !== []) {
+                if (bccomp($credit, (string) $invoice->total, 4) > 0) {
+                    throw ValidationException::withMessages(['gift_card.amount' => __('pos::gift.over_bill')]);
+                }
+                app(\App\Modules\Pos\Services\GiftCardService::class)->redeem((string) $gift['code'], (string) $gift['amount'], $customer, $invoice);
             }
 
             /*
@@ -923,6 +967,8 @@ final class PosService
             if (($data['refund'] ?? false) && bccomp((string) $return->total, '0', 4) > 0) {
                 // ⛔ কেবল যতটা শোধ বাকির বেশি হয়ে গেছে — বাকির বিলের ফেরতে ড্রয়ার থেকে নগদ নয় ([[refundable()]])
                 $amount = $this->refundable($invoice->fresh(), (string) $return->total);
+                // ⭐ ক্যাশব্যাক আগেই খরচ হয়ে থাকলে ঘাটতিটা ফেরতের নগদ থেকে — পাওনায় লেখা ডেবিট এতে মেলে ([[GiftCardService::clawback()]])
+                $amount = bcsub($amount, \App\Modules\Pos\Services\GiftCardService::shortfallOf('return:'.$return->id), 4);
 
                 if (bccomp($amount, '0', 4) > 0) {
                     $refund = $this->refund($return, $amount);
@@ -979,9 +1025,13 @@ final class PosService
      * ⭐ পুরনো কেনা (BB-…) কাউন্টার থেকে — টাকা ক্যাশিয়ারের নিজের টিল থেকে, ফেরতের টাকার একই টিল ([[tillAccount()]])।
      * ⓘ নিয়ম আর খাতা [[TradeInService::buyBack()]]-এ।
      *
+     * ⭐ কাউন্টার থেকে ডাকলে ($photos দেওয়া) নমুনা s4-এর প্রমাণও লাগে — ১২টা যাচাই, NID-র ছবি, টাকার পথ
+     *   ([[TradeInService::assertBuyBackEvidence()]]); অন্য ডাকে আগের মতো।
+     *
      * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>|null  $photos
      */
-    public function buyBack(array $data): TradeIn
+    public function buyBack(array $data, ?array $photos = null): TradeIn
     {
         $seller = $this->resolveCustomer($data['customer_id'] ?? null);
         $warehouseId = (int) ($data['warehouse_id'] ?? 0) ?: (int) Warehouse::query()->where('is_default', true)->value('id');
@@ -992,6 +1042,7 @@ final class PosService
             (int) $this->settings->get('sales.walkin_customer_id', 0),
             $warehouseId,
             $this->tillAccount(),
+            $photos,
         );
     }
 

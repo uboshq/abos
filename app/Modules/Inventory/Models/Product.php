@@ -51,11 +51,17 @@ class Product extends Model implements Drillable, IsAMasterRecord
 
     protected $fillable = [
         'company_id', 'code', 'name_en', 'name_bn', 'barcode', 'primary_image_id',
+        // ⭐ ওষুধের তথ্য — জেনেরিক, শক্তি, MRP, নিয়ন্ত্রিত, পাতার মাপ (18 Dec 2026; ফার্মেসি কাউন্টার)
+        'generic_name', 'strength', 'mrp', 'rx_required', 'pack_size',
         // ⭐ রঙের ভ্যারিয়েন্ট — কোন মডেলের রং, রঙের নাম, ফিতার রং (12 Dec 2026; [[ProductVariants]])
         'variant_of_id', 'variant_label', 'variant_swatch',
         // ⭐ কোন ক্যাটালগ-সংস্করণ থেকে এল (13 Dec 2026; [[CatalogCopy]])
         'catalog_version_id',
         'brand', 'category', 'brand_id', 'category_id', 'unit_id', 'tax_id',
+        // ⭐ সাব-ক্যাটাগরি আর প্রস্তুতকারক কোম্পানি (মালিক, ১৬ ডিসেম্বর ২০২৬) — ঐচ্ছিক
+        'sub_category_id', 'manufacturer_id',
+        // ⭐ HS কোড আর উৎপত্তির দেশ — আমদানি, শুল্ক, ভ্যাটের কাগজে (আন্তর্জাতিক মাস্টার ডাটা, ১৬ ডিসেম্বর ২০২৬)
+        'hs_code_id', 'origin_country_id',
 
         /*
          * ⭐ লট ধরা হবে কি না — ২৩ সেপ্টেম্বর ২০২৬।
@@ -86,6 +92,8 @@ class Product extends Model implements Drillable, IsAMasterRecord
          * প্রতিটা বস্তার নম্বর বসাতে হত, আর গুদাম থেমে যেত।
          */
         'track_serial',
+        // ⭐ সেবা পণ্য — মজুদ, খরচের স্তর, সংরক্ষণ, গুদাম কিছুই নেই; আয় আর ভ্যাট স্বাভাবিক (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)
+        'is_service',
         // ⭐ নতুন মালের ওয়ারেন্টি, দিনে — কাউন্টারে মাস না লিখলে বিক্রির দিন থেকে এটাই (POS warranty/RMA, ১২ ডিসেম্বর ২০২৬)
         'warranty_days',
         'purchase_price', 'sale_price', 'pricing_anchor', 'pricing_pct', 'reorder_level',
@@ -104,11 +112,41 @@ class Product extends Model implements Drillable, IsAMasterRecord
         'status', 'is_active', 'created_by',
     ];
 
+    /** ⭐ মজুদ নেই এমন পণ্য — মজুরি, ফি, সেবা ([[StockService::move()]] এমন পণ্যে মাল নাড়ে না)। */
+    public function isService(): bool
+    {
+        return (bool) $this->is_service;
+    }
+
+    /**
+     * ⭐ MRP বদলালে আগেরটা `old_mrp`-এ, তারিখসহ — কাউন্টারে পুরনো/নতুন MRP দেখায় (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬)।
+     * ⓘ হাতে লেখা যায় না (fillable নয়) — কেবল MRP বদলের সাথে।
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Product $product): void {
+            if (! $product->exists || ! $product->isDirty('mrp')) {
+                return;
+            }
+
+            $before = $product->getOriginal('mrp');
+            if ($before !== null && $product->mrp !== null && bccomp((string) $before, (string) ($product->mrp ?? '0'), 4) !== 0) {
+                $product->old_mrp = $before;
+                $product->mrp_changed_on = now()->toDateString();
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
             'purchase_price' => 'decimal:4',
             'sale_price' => 'decimal:4',
+            'mrp' => 'decimal:4',
+            'old_mrp' => 'decimal:4',
+            'mrp_changed_on' => 'date',
+            'rx_required' => 'boolean',
+            'pack_size' => 'integer',
             'pricing_pct' => 'decimal:4',
             'reorder_level' => 'decimal:4',
             'unload_rate' => 'decimal:4',
@@ -126,6 +164,7 @@ class Product extends Model implements Drillable, IsAMasterRecord
             'max_level' => 'decimal:4',
             'reorder_qty' => 'decimal:4',
             'is_active' => 'boolean',
+            'is_service' => 'boolean',
         ];
     }
 

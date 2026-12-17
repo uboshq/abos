@@ -1,0 +1,206 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Engines\Print\PaperSize;
+use App\Modules\Service\Dashboard\ServiceDashboard;
+use App\Modules\Service\Models\JobCard;
+
+/*
+ * ⭐ সার্ভিস ম্যানেজমেন্ট — মেরামত ও সার্ভিস সেন্টার (মালিক, ১২ ডিসেম্বর ২০২৬: "মেরামত POS-এ নয়, আলাদা মডিউল")।
+ * পরিকল্পনা: E:\ABOS\মালিকের-ফাইল\সার্ভিস-ম্যানেজমেন্ট-পরিকল্পনা-১৬-ডিসেম্বর.md (১৪ অংশ, ধাপ S1–S6) ·
+ * মিলানো: RepairDesk, RepairShopr, ServiceM8, Odoo Repair/Field Service, Dynamics 365 Field Service, SAP Service।
+ *
+ * ⓘ খাতা রাখে না — রেস্টুরেন্টের মতোই "সাজানোর স্তর": যন্ত্রাংশ কাটে মজুদ, বিল করে বিক্রয়, টাকা নেয় POS কাউন্টার,
+ *   সই নেয় অনুমোদন, খবর পাঠায় নোটিশ/SMS। ⛔ এখানে নিজের মজুদ বা নিজের টাকার খাতা বানানো নিষেধ — দুই জায়গায় দুই হিসাব হত।
+ * ⓘ IMEI/সিরিয়াল আর RMA আগে থেকেই মজুদে ([[SerialNumberService]], [[RmaService]]) — এখানে কেবল ব্যবহার।
+ */
+/*
+ * ⭐ মেনু — আন্তর্জাতিক ক্রমে (পরিকল্পনার "ঙ"): ড্যাশবোর্ড → নতুন জব কার্ড (CTA) → কাজের ধারা → তালিকা → রিপোর্ট → সেটিংস।
+ * ⓘ S6-এ সব সারি তৈরি — `planned` আর নেই; নতুন অসমাপ্ত সারি হলে `planned => true` আর রুট নয় ([[ModuleMenuTest]])।
+ * ⓘ IMEI খোঁজা মজুদের পাতা, অতিথি সারি (`from`) — অনুমতি আর সুইচ মজুদেরই; একই পাতা দুই মেনুতে থাকায় `_via=service`
+ *   বসে আর মডিউলটা ধরা থাকে ([[MenuBuilder::keepTheHost()]])।
+ */
+$menu = [
+    'dashboard' => [
+        ['label' => 'service::menu.dashboard', 'icon' => 'dashboard', 'route' => 'module.dashboard',
+            'route_params' => ['module' => 'service'], 'permission' => 'service.view'],
+    ],
+    'transactions' => [
+        // ⭐ জব কার্ড — S2 (জমা নেওয়া, ওয়ারেন্টি যাচাই, স্লিপ আর ট্যাগ, SMS)
+        ['label' => 'service::menu.new_job', 'icon' => 'plus', 'route' => 'service.job.create', 'permission' => 'service.job.create', 'cta' => true],
+        ['label' => 'service::menu.jobs', 'icon' => 'list', 'route' => 'service.job.index', 'permission' => 'service.job.view'],
+        // ⭐ S3 — বোর্ড আর তিনটা কাজের সারি (জব কার্ডের তালিকাই, ধাপ ধরে ছাঁকা)
+        ['label' => 'service::menu.board', 'icon' => 'grid', 'route' => 'service.board', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.diagnosis', 'icon' => 'check', 'route' => 'service.job.index', 'route_params' => ['state' => JobCard::DIAGNOSING],
+            'permission' => 'service.job.view'],
+        ['label' => 'service::menu.awaiting_consent', 'icon' => 'clock', 'route' => 'service.job.index', 'route_params' => ['state' => JobCard::AWAITING_CONSENT],
+            'permission' => 'service.job.view'],
+        ['label' => 'service::menu.ready', 'icon' => 'check-circle', 'route' => 'service.job.index', 'route_params' => ['state' => JobCard::READY],
+            'permission' => 'service.job.view'],
+        // ⭐ S4 — ব্র্যান্ডে পাঠানো, ওয়ারেন্টির দাবি, যন্ত্রাংশের চাহিদা
+        ['label' => 'service::menu.rma', 'icon' => 'share', 'route' => 'service.rma.index', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.warranty_claims', 'icon' => 'receipt', 'route' => 'service.claim.index', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.parts_requests', 'icon' => 'inventory', 'route' => 'service.parts.index', 'permission' => 'service.job.view'],
+        // ⭐ S5 — পড়ে থাকা যন্ত্র
+        // ⭐ S6 — আনা-নেওয়া আর লোনার
+        ['label' => 'service::menu.trips', 'icon' => 'share', 'route' => 'service.trip.index', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.loaners', 'icon' => 'list', 'route' => 'service.loaner.index', 'permission' => 'service.job.view'],
+        ['label' => 'service::menu.abandoned', 'icon' => 'trash', 'route' => 'service.abandoned.index', 'permission' => 'service.job.view'],
+    ],
+    'master' => [
+        ['label' => 'service::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index',
+            'permission' => 'inventory.serial.view', 'from' => 'inventory'],
+        ['label' => 'service::menu.technicians', 'icon' => 'people', 'route' => 'service.technician.index', 'permission' => 'service.job.view'],
+        // ⭐ S5 — সেবার দামের তালিকা
+        ['label' => 'service::menu.price_list', 'icon' => 'wallet', 'route' => 'service.price.index', 'permission' => 'service.job.view'],
+        // ⓘ ধাপ S6 (পরে, মালিকের OK নিয়ে) — এন্টারপ্রাইজের জন্য
+        // ⭐ S6 — সেবা চুক্তি আর বাড়তি ওয়ারেন্টি
+        ['label' => 'service::menu.contracts', 'icon' => 'book', 'route' => 'service.contract.index', 'permission' => 'service.job.view'],
+        // ⭐ S6 ধাপ ৩ — মাঠের সেবা (দিনের তালিকা; টেকনিশিয়ান নিজেরটা)
+        ['label' => 'service::menu.field_service', 'icon' => 'globe', 'route' => 'service.field.index', 'permission' => 'service.job.view'],
+        // ⭐ ১৮ ডিসেম্বর — অনলাইনে আসা মেরামতের অনুরোধ
+        ['label' => 'service::menu.bookings', 'icon' => 'inbox', 'route' => 'service.booking.index', 'permission' => 'service.job.view'],
+    ],
+    'reports' => [
+        // ⭐ S5 — রিপোর্ট (খোলা কাজ, TAT, টেকনিশিয়ান, আয়, দাবি, আবার ফেরত, মতামত)
+        ['label' => 'service::menu.reports', 'icon' => 'reports', 'route' => 'service.report.index', 'permission' => 'service.report.view'],
+    ],
+    'settings' => [
+        // ⭐ S5 — সার্ভিসের নিজের সেটিংস
+        ['label' => 'service::menu.settings', 'icon' => 'settings', 'route' => 'service.settings', 'permission' => 'service.settings.manage'],
+    ],
+];
+
+return [
+    'code' => 'service',
+
+    'name' => [
+        'en' => 'Service Management',
+        'bn' => 'সার্ভিস ম্যানেজমেন্ট',
+    ],
+
+    // ⓘ ABOS/আদি আর Managio — নাম আর মেনু একই; ভিন্নতা এলে কেবল এখানেই বদলাবে
+    'editions' => [
+        'abos' => ['name' => ['en' => 'Service Management', 'bn' => 'সার্ভিস ম্যানেজমেন্ট'], 'menu' => $menu],
+        'managio' => ['name' => ['en' => 'Service Management', 'bn' => 'সার্ভিস ম্যানেজমেন্ট'], 'menu' => $menu],
+    ],
+
+    'version' => '0.1.0',
+
+    'depends_on' => ['master_data', 'accounts', 'inventory', 'sales', 'customer'],
+
+    // ⓘ ব্যবসার ভাগে, রেস্টুরেন্টের পরে
+    'nav' => ['section' => 'business', 'order' => 72],
+
+    'dashboard' => ServiceDashboard::class,
+
+    // ⓘ চাবি আসে পর্দার সাথে — বাকি পর্দার চাবি তাদের ধাপে (S3–S5)
+    'permissions' => [
+        'service.view',
+        'service.job.view',
+        'service.job.create',
+        'service.job.update',
+        // ⛔ গ্রাহকের পাসকোড দেখা — আলাদা চাবি; প্রতিবার দেখা অডিটে লেখা হয়
+        'service.job.passcode',
+        // ⭐ S3 — টেকনিশিয়ান দেওয়া, রোগনির্ণয়/প্রস্তাব, গ্রাহকের সম্মতি লেখা, টেকনিশিয়ানের তালিকা
+        'service.job.assign',
+        'service.job.diagnose',
+        'service.job.consent',
+        'service.technician.manage',
+        // ⭐ S4 — ব্র্যান্ডে পাঠানো, ফেরত, দাবি
+        'service.job.rma',
+        // ⭐ S4 — কাউন্টারের বিল বানানো আর যন্ত্র হাতে দেওয়া
+        'service.job.bill',
+        // ⭐ S5 — দামের তালিকা বদলানো, রিপোর্ট দেখা
+        'service.price.manage',
+        'service.report.view',
+        'service.settings.manage',
+        // ⭐ S6 — লোনার আর আনা-নেওয়া; সেবা চুক্তি; মাঠের সেবা
+        'service.logistics.manage',
+        'service.contract.manage',
+        'service.field.manage',
+    ],
+
+    /*
+     * ⓘ কাউন্টারের কর্মী (Service Desk) জমা নেন, পাসকোড দেখেন না; টেকনিশিয়ান কাজ করেন আর পাসকোড দেখতে পারেন
+     *   (যন্ত্র খুলতে লাগে) — RepairDesk/RepairShopr-এর একই ভাগ।
+     */
+    'role_templates' => [
+        'Manager' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.update', 'service.job.passcode',
+            'service.job.assign', 'service.job.diagnose', 'service.job.consent', 'service.technician.manage', 'service.job.rma', 'service.job.bill',
+            'service.price.manage', 'service.report.view', 'service.settings.manage', 'service.logistics.manage',
+            'service.contract.manage', 'service.field.manage'],
+        // ⓘ ডেস্ক কাজ ভাগ করে আর গ্রাহকের সম্মতি নেয়; প্রস্তাব লেখে টেকনিশিয়ান
+        'Service Desk' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.assign', 'service.job.consent', 'service.job.rma', 'service.job.bill',
+            'service.logistics.manage', 'service.field.manage'],
+        'Technician' => ['service.view', 'service.job.view', 'service.job.update', 'service.job.passcode', 'service.job.diagnose'],
+    ],
+
+    'menu' => $menu,
+
+    /*
+     * ⛔ ডিফল্টে বন্ধ — CO-র নির্দেশ, ১৬ ডিসেম্বর ২০২৬ (Restaurant আর Commerce-এর ছাঁচ): নতুন মডিউল Adi, Managio আর MRG-এ
+     *    নিজে থেকে আসে না; কন্ট্রোল প্যানেল বা Platform Admin থেকে চালু করলে দেখা দেয়। ⓘ নতুন "সার্ভিস সেন্টার" ধরনের
+     *    কোম্পানি খুললে চালু হয়েই আসে ([[PlatformModules::PRESETS]])।
+     */
+    'settings' => [
+        [
+            'key' => 'service.enabled',
+            'label' => 'service::settings.enabled',
+            'type' => 'boolean',
+            'default' => false,
+            'group' => 'screens',
+        ],
+        ['key' => 'service.terms', 'label' => 'service::settings.terms', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.sms.on_intake', 'label' => 'service::settings.sms_on_intake', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        ['key' => 'service.slip.paper', 'label' => 'service::settings.slip_paper', 'type' => 'choice',
+            'options' => [...PaperSize::receiptRolls(), PaperSize::A5, PaperSize::A4], 'default' => PaperSize::THERMAL_80, 'group' => 'service'],
+        ['key' => 'service.tag.paper', 'label' => 'service::settings.tag_paper', 'type' => 'choice',
+            'options' => PaperSize::labelSizes(), 'default' => 'label-50x30', 'group' => 'service'],
+        ['key' => 'service.sms.on_progress', 'label' => 'service::settings.sms_on_progress', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        // ⭐ ১৮ ডিসেম্বর — কোন কোন ধাপে ঢুকলে গ্রাহককে SMS (কমা দিয়ে; খালি = কোনোটায় নয়); কোটেশনে "হ্যাঁ"-র সঙ্গে সই
+        ['key' => 'service.sms.stages', 'label' => 'service::settings.sms_stages', 'type' => 'string', 'default' => 'diagnosing,awaiting_parts,in_repair,qc,sent_to_brand,unrepairable', 'group' => 'service'],
+        ['key' => 'service.booking.enabled', 'label' => 'service::settings.booking_enabled', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
+        ['key' => 'service.quote_signature', 'label' => 'service::settings.quote_signature', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        ['key' => 'service.parts.reserve', 'label' => 'service::settings.parts_reserve', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        // ⭐ S4 — বিলের সেবা পণ্য (মজুদ নেই, `is_service`) কোড দিয়ে; ডায়াগনসিস ফি মেরামত হলে মাফ (দোকানের সাধারণ নিয়ম)
+        ['key' => 'service.labour_code', 'label' => 'service::settings.labour_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.diagnosis_code', 'label' => 'service::settings.diagnosis_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        // ⭐ S5 — কাজ শেষে মতামতের SMS; নিতে না এলে কবে কবে মনে করানো; কত দিনে "পড়ে থাকা"
+        ['key' => 'service.sms.feedback', 'label' => 'service::settings.sms_feedback', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        ['key' => 'service.remind_days', 'label' => 'service::settings.remind_days', 'type' => 'string', 'default' => '30,60,90', 'group' => 'service'],
+        ['key' => 'service.abandon_days', 'label' => 'service::settings.abandon_days', 'type' => 'integer', 'default' => 90, 'group' => 'service'],
+        // ⭐ S5 — মেরামতের ওয়ারেন্টি, দিনে (দামের তালিকার কাজে নিজের দিন থাকলে সেটাই)
+        ['key' => 'service.repair_warranty_days', 'label' => 'service::settings.repair_warranty_days', 'type' => 'integer', 'default' => 30, 'group' => 'service'],
+        // ⭐ S5 — ওয়ারেন্টির কাজের যন্ত্রাংশ কোন কারণ-কোডে বেরোবে (মজুদ বের করার কারণ, যার হিসাব = ওয়ারেন্টি খরচ)
+        ['key' => 'service.warranty_reason', 'label' => 'service::settings.warranty_reason', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        // ⭐ S6 — আনা-নেওয়ার খরচের সেবা পণ্য
+        ['key' => 'service.sms.visit_reminder', 'label' => 'service::settings.sms_visit_reminder', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        ['key' => 'service.contract_code', 'label' => 'service::settings.contract_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.trip_code', 'label' => 'service::settings.trip_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.fee_waived_on_repair', 'label' => 'service::settings.fee_waived_on_repair', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        /*
+         * ⭐ SLA — প্রতি ধাপে সময়ের লক্ষ্য, ঘণ্টায় (পরিকল্পনার অংশ ৪); ব্র্যান্ডে পাঠানো ৩৩৬ (১৪ দিন)। ⓘ ডিফল্ট মোবাইল রিপেয়ারের সাধারণ মান (RepairDesk/
+         *   ServiceM8-এর ধাঁচে): জমা থেকে টেকনিশিয়ানের হাতে ২ ঘণ্টা, রোগনির্ণয় ২৪, সম্মতি ৪৮, যন্ত্রাংশ ৭২, মেরামত ২৪, যাচাই ৪,
+         *   প্রস্তুত থেকে নিতে আসা ৭২। জরুরি কাজে অর্ধেক; ০ = সেই ধাপে লক্ষ্য নেই।
+         */
+        ...array_map(fn (string $state, int $hours): array => ['key' => 'service.sla.'.$state, 'label' => 'service::settings.sla_'.$state,
+            'type' => 'integer', 'default' => $hours, 'group' => 'service'],
+            JobCard::BOARD, [2, 24, 48, 72, 24, 4, 336, 72]),
+    ],
+
+    // ⓘ জব নম্বর — কোম্পানি-ব্যাপী সিরিজ নিজে তৈরি হয়; শাখা ধরে আলাদা চাইলে মাস্টার ডাটার নম্বর সিরিজে
+    'doc_types' => [
+        JobCard::DOC_TYPE => 'service::doc.job',
+        // ⭐ S6 — সেবা চুক্তি
+        \App\Modules\Service\Models\Contract::DOC_TYPE => 'service::doc.contract',
+    ],
+
+    'drill_sources' => [
+        'service_job' => JobCard::class,
+    ],
+
+    // ⓘ টাকা নড়ে বিক্রয় আর কাউন্টারে — এখানে নয় ([[EveryModuleSaysWhereMoneyMovesTest]])
+    'moves_money' => [],
+];

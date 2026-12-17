@@ -117,6 +117,8 @@ class SupplierController extends Controller implements HasMiddleware
     {
         $query = Supplier::query()->inViewedBranch()
             ->when($services, fn ($q) => $q->onlyServiceProviders(), fn ($q) => $q->onlySuppliers())
+            // ⭐ মেনুর ধরন-সারি (`?kind=GENERAL`, ১৬ ডিসেম্বর ২০২৬) — কোড ধরে, এই কোম্পানির ধরনের তালিকা থেকে
+            ->when($request->filled('kind'), fn ($q) => $q->whereIn('party_type_id', PartyType::query()->where('code', (string) $request->query('kind'))->select('id')))
             ->search($request->query('q'))
             ->when(! $request->boolean('inactive'), fn ($q) => $q->active())
             ->with(['partyType', 'paymentTerm'])
@@ -187,6 +189,11 @@ class SupplierController extends Controller implements HasMiddleware
 
         if ($kind === null) {
             $supplier->party_type_id = $this->vendorTypeId();
+        } else {
+            // ⭐ সেবাদাতার ফর্মে কোম্পানির ডিফল্ট ধরন আগে থেকে বাছা (মালিক, ১৬ ডিসেম্বর ২০২৬; দোকানে "সরাসরি সরবরাহকারী", [[PartyKinds]]) —
+            //   ডিফল্ট না থাকলে আগের মতো খালি, আন্দাজ নয়
+            $supplier->party_type_id = PartyType::query()->where('applies_to', PartyType::SUPPLIER)->where('is_default', true)
+                ->where('is_active', true)->where('code', '!=', Supplier::VENDOR_CODE)->value('id');
         }
 
         return view('supplier::form', [

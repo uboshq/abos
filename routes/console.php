@@ -99,6 +99,23 @@ Schedule::command('abos:notices-due')
     ->withoutOverlapping();
 
 /*
+ * ⭐ সার্ভিস S5 — প্রস্তুত যন্ত্র নিতে না এলে ৩০/৬০/৯০ দিনে মনে করানো ([[ServiceUncollected]]); প্রতিটা ধাপে একবারই, তাই ঘণ্টায় চালানো নিরাপদ
+ *   (একটা মিনিট ফসকালে দিনটা হারায় না — উপরের ব্যাকআপের শিক্ষা); ⛔ রাতে গ্রাহকের ফোনে SMS নয়, কেবল ০৯:০০–২০:০০।
+ */
+Schedule::command('service:uncollected')
+    ->hourly()
+    ->between('09:00', '20:00')
+    ->withoutOverlapping();
+
+/*
+ * ⭐ সার্ভিস S6 — চুক্তির রক্ষণাবেক্ষণের ৩ দিন আগে মনে করানো ([[ServiceVisitsDue]]); প্রতিটায় একবারই, দিনের বেলায়।
+ */
+Schedule::command('service:visits-due')
+    ->hourly()
+    ->between('09:00', '20:00')
+    ->withoutOverlapping();
+
+/*
  * ⭐ দিনশেষে কোম্পানিতে — ডিস্ট্রিবিউটরের ABOS থেকে কোম্পানির সেলস ইন্টেলিজেন্সে (নমুনা v5; ৫ ডিসেম্বর ২০২৬)।
  * ⓘ ১৫ মিনিটে একবার: প্রতিটা সংযোগের নিজের সময় (ডিফল্ট ২২:০০) পেরোলে সেদিনেরটা যায়; আগে গেলে কিছুই করে না।
  */
@@ -298,6 +315,8 @@ Schedule::command('abos:notifications-digest')->hourly()->withoutOverlapping();
 Schedule::command('abos:sms-watch')->everyFiveMinutes()->withoutOverlapping();
 // ⭐ বাকির তাগাদা, নিজে থেকে — পাঁচ মিনিট পরপর দেখে কার সময় হলো; একজন দিনে একবারই (নমুনা HUXqpfhxng8823eEFrvH54 ট্যাব ঙ; [[PartyReminders]])
 Schedule::command('abos:party-reminders')->everyFiveMinutes()->withoutOverlapping();
+// ⭐ ওষুধ আবার কেনার মনে-করানো SMS — ঘণ্টায় একবার, যার দিন এসেছে (১৮ ডিসেম্বর ২০২৬; [[RefillReminders]])
+Schedule::command('abos:refill-reminders')->hourly()->withoutOverlapping();
 // ⭐ কোপাইলটের সকালের খবর — সকাল ৮টায়, প্রত্যেকের নিজের চাবির নজর ([[CopilotMorning]])
 Schedule::command('abos:copilot-morning')->dailyAt('08:00')->withoutOverlapping();
 // ⭐ পণ্যের নামের মানে-ছাপ — রাতে, কেবল নতুন বা বদলানো নাম ([[CopilotMeaning]], ১৩ নভেম্বর ২০২৬)

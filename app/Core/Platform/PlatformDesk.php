@@ -14,6 +14,7 @@ use App\Core\Support\CodeFromName;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\User;
+use App\Modules\MasterData\Support\PartyKinds;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -89,6 +90,8 @@ final class PlatformDesk
 
             // ⭐ ব্যবসার ধরনের সাজ — দোকানে HR/স্থায়ী সম্পদ বন্ধ, ডিস্ট্রিবিউটরে POS বন্ধ ইত্যাদি; পরে যেকোনোটা খোলা যায়
             $this->modules->preset($company, $data['business_type'], $by);
+            // ⭐ গ্রাহক/সরবরাহকারীর ডিফল্ট ধরন ব্যবসার ধরন মেনে — ডিপোয় পরিবেশক ও প্রিন্সিপাল, দোকানে সাধারণ গ্রাহক ও সরাসরি সরবরাহকারী (মালিক, ১৬ ডিসেম্বর ২০২৬)
+            PartyKinds::presetFor($company, $data['business_type']);
 
             $invite = $ownPassword ? null : route('password.reset', ['token' => Password::broker()->createToken($admin), 'email' => $admin->email]);
 

@@ -69,8 +69,11 @@ class TheMenuStandsInTheOrderTheOwnerAskedForTest extends TestCase
          * থেকে তিনি আসেন **মাল আসার পরে**, আর ডিপোর দিনটাও শুরু হয়
          * গাড়ি দিয়ে। ⭐ ক্রমটাই নতুন কর্মীকে ব্যবসাটা শিখিয়ে দেয়।
          */
+        // ⭐ গ্রাহক আর সরবরাহকারী নিজের টাইলে আবার (মালিক, ১৬ ডিসেম্বর ২০২৬) — মালের পথ ধরে, ৫ সেপ্টেম্বরের ক্রমে
+        ['business', 'supplier'],
         ['business', 'purchase'],
         ['business', 'inventory'],
+        ['business', 'customer'],
 
         ['business', 'sales'],
 
@@ -90,6 +93,8 @@ class TheMenuStandsInTheOrderTheOwnerAskedForTest extends TestCase
         // ⭐ POS কাউন্টার (মালিক, ৪ ডিসেম্বর ২০২৬) — নতুন মডিউল, রেস্টুরেন্টের আগে (একই কাউন্টার ইঞ্জিন)
         ['business', 'pos'],
         ['business', 'restaurant'],
+        // ⭐ সার্ভিস ম্যানেজমেন্ট (১৬ ডিসেম্বর ২০২৬) — রেস্টুরেন্টের পরে (nav.order 72)
+        ['business', 'service'],
 
         ['people', 'hr'],
         // ⓘ নিয়ন্ত্রণ ও নিরীক্ষা এখন "সিস্টেম ও প্রশাসন"-এর ভিতরে (মালিক, ২৩ নভেম্বর ২০২৬) — নিজের টাইল নেই; ভিতরে বসা
@@ -272,8 +277,17 @@ class TheMenuStandsInTheOrderTheOwnerAskedForTest extends TestCase
             )),
         );
 
+        /*
+         * ⓘ প্ল্যাটফর্ম মডিউল (১৫ ডিসেম্বর ২০২৬) কেবল Platform Admin-এর মেনুতে — কোম্পানির মালিকের সাইডবারে নয়, তাই উপরের তালিকায়ও নয়।
+         *   ⛔ ছাড়টা কেবল তখনই খাটে, যখন সত্যিই মালিকের মেনুতে নেই।
+         */
+        $platformOnly = ['platform'];
+        foreach ($platformOnly as $code) {
+            $this->assertNotContains($code, array_column($this->menuOf($this->owner()), 'code'), "⛔ {$code} মালিকের সাইডবারে এল — তাহলে উপরের তালিকায় বসাতে হবে");
+        }
+
         sort($boot);
-        $sortedHuman = array_merge($human, $guests);
+        $sortedHuman = array_merge($human, $guests, $platformOnly);
         sort($sortedHuman);
 
         $this->assertSame($sortedHuman, $boot, 'দুইটা ক্রমে একই মডিউলগুলো নেই।');

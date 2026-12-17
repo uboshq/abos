@@ -233,7 +233,7 @@ final class MenuGroupsFoldTest extends TestCase
         app()->setLocale('bn');
 
         foreach ([route('purchase.order.index') => ['purchase', 'ক্রয়'], route('accounts.voucher.list') => ['accounts', 'হিসাব ও অর্থ'],
-            route('customer.index') => ['sales', 'বিক্রয়']] as $url => [$lead, $name]) {
+            route('customer.index') => ['customer', 'গ্রাহক']] as $url => [$lead, $name]) {
             $xpath = $this->menuOf('rose', $url);
             $head = $xpath->query('//*[@data-site-map]//*[@data-module-head]');
 
@@ -264,7 +264,17 @@ final class MenuGroupsFoldTest extends TestCase
                 $this->assertStringStartsWith(":root[data-ui='rose']", $selector, '⛔ মাথার CSS রূপে বাঁধা নয়');
             }
         }
-        $this->assertStringNotContainsString('module-head', (string) file_get_contents(resource_path('css/app.css')));
+        // ⓘ app.css-এ মাথার নিয়ম কেবল Managio-র (মালিকের OK করা চেহারা, 519f8e561) — সেটাও ABOS রূপে বাঁধা; অন্য রূপে মাথার CSS নয়
+        preg_match_all('/([^{}]+)\{[^{}]*\}/', (string) file_get_contents(resource_path('css/app.css')), $appRules);
+        $heads = 0;
+        foreach ($appRules[1] as $selector) {
+            $selector = trim((string) preg_replace('#/\*.*?\*/#s', '', $selector));
+            if (str_contains($selector, 'module-head')) {
+                $heads++;
+                $this->assertStringStartsWith(":root[data-ui='rose']:has([data-managio-wordmark])", $selector, '⛔ app.css-এ মাথার CSS Managio-র ABOS রূপে বাঁধা নয়: '.$selector);
+            }
+        }
+        $this->assertLessThanOrEqual(1, $heads, '⛔ app.css-এ মাথার নতুন নিয়ম — মাথার CSS abos-look.css-এর জায়গা');
     }
 
     public function test_every_fold_css_rule_is_bound_to_the_three_abos_looks(): void

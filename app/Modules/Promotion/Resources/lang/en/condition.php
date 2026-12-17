@@ -8,4 +8,7 @@ return [
     'value' => 'Bill value',
     'product' => 'A named product',
     'time' => 'Time or weekday',
+    'birthday' => 'Birthday',
+    'referral' => 'Referred customer, first bill',
+    'stamps' => 'Stamp card',
 ];

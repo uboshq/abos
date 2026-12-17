@@ -83,6 +83,14 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         // ⓘ Alt+I পিস বাছুন — এই পণ্যের পিসগুলো, কেবল পড়া (গ্যাজেট কাউন্টার, ১১ ডিসেম্বর ২০২৬)
         Route::get('/pieces', [PosController::class, 'pieces'])->name('pieces');
         Route::get('/elsewhere', [PosController::class, 'elsewhere'])->name('elsewhere');
+        // ⓘ বিলের ভাগ — পণ্যের ভাগ ধরে যোগফল, করযোগ্য, ভ্যাট; কেবল জিজ্ঞেস ([[CounterSplitController]], অ্যাপোলো ১১)
+        Route::get('/split', \App\Modules\Sales\Http\Controllers\CounterSplitController::class)->name('split');
+        // ⓘ ওষুধ: এই গুদামের ব্যাচ আর মেয়াদ, FEFO ক্রমে — কেবল পড়া ([[CounterBatchController]], ১৮ ডিসেম্বর ২০২৬)
+        Route::get('/batches', \App\Modules\Sales\Http\Controllers\CounterBatchController::class)->name('batches');
+        // ⓘ খুঁজে না-পাওয়া, মজুদ-শূন্য পণ্য + অন্য শাখার মজুদ ([[PosController::outOfStock()]], ১৮ ডিসেম্বর ২০২৬)
+        // ⓘ হাতে লেখা বিলের তালিকা ([[PosController::manualBills()]], ১৮ ডিসেম্বর ২০২৬)
+        Route::get('/manual-bills', [PosController::class, 'manualBills'])->name('manual_bills');
+        Route::get('/out-of-stock', [PosController::class, 'outOfStock'])->middleware('throttle:60,1')->name('out_of_stock');
         // ⓘ কেবল দাম জিজ্ঞেস — কিছু লেখে না, তাই GET (কার্টটা query-তে); বসে বিল পাকা হওয়ার সময়
         Route::get('/offers', [PosController::class, 'offers'])->name('offers');
         Route::get('/coupon', [PosController::class, 'coupon'])->name('coupon');
@@ -121,6 +129,9 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::get('/bill', [PosController::class, 'bill'])->name('bill');
         Route::post('/return', [PosController::class, 'takeBack'])->name('return');
         // ⭐ পুরনো কেনা (BB-…) — টাকা ড্রয়ার থেকে; ভুল PIN-এর গোনা থামাতে ধীর ([[TradeInService::buyBack()]])
+        // ⭐ বদলের পর্দা (s3) — গ্রাহকের ফোনের IMEI আমাদের খাতায়: মূল বিল, মডেল; কেবল পড়া
+        Route::get('/trade-lookup', \App\Modules\Sales\Http\Controllers\CounterTradeLookupController::class)->middleware('throttle:60,1')->name('trade_lookup');
+        Route::get('/gift-card', [PosController::class, 'giftCard'])->middleware('throttle:60,1')->name('gift_card');
         Route::post('/buy-back', [PosController::class, 'buyBack'])->middleware('throttle:30,1,pos-buy-back')->name('buy_back');
     });
 

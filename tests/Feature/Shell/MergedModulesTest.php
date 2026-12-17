@@ -45,8 +45,8 @@ final class MergedModulesTest extends TestCase
     /** আশ্রয়দাতা → অতিথি, আর ড্যাশবোর্ডের ট্যাবের নাম (bn) মালিকের ক্রমে */
     private const FAMILIES = [
         'accounts' => ['guests' => ['finance', 'fixed_assets'], 'tabs' => ['হিসাব', 'অর্থ / ট্রেজারি', 'স্থায়ী সম্পদ'], 'label' => 'হিসাব ও অর্থ'],
-        'sales' => ['guests' => ['customer', 'credit_control', 'promotion'], 'tabs' => ['বিক্রয়', 'গ্রাহক', 'বাকি নিয়ন্ত্রণ', 'অফার'], 'label' => 'বিক্রয়'],
-        'purchase' => ['guests' => ['supplier'], 'tabs' => ['ক্রয়', 'সরবরাহকারী'], 'label' => 'ক্রয়'],
+        // ⓘ গ্রাহক আর সরবরাহকারী নিজের মেনুতে ফিরেছে (মালিক, ১৬ ডিসেম্বর ২০২৬) — দাবি [[test_customers_and_suppliers_stand_on_their_own()]]
+        'sales' => ['guests' => ['credit_control', 'promotion'], 'tabs' => ['বিক্রয়', 'বাকি নিয়ন্ত্রণ', 'অফার'], 'label' => 'বিক্রয়'],
         // ⭐ মালিক, ২৩ নভেম্বর ২০২৬
         'system_admin' => ['guests' => ['governance', 'backup'], 'tabs' => ['সিস্টেম প্রশাসন', 'নিয়ন্ত্রণ ও নিরীক্ষা', 'ব্যাকআপ ও পুনরুদ্ধার'], 'label' => 'সিস্টেম ও প্রশাসন'],
     ];
@@ -147,7 +147,7 @@ final class MergedModulesTest extends TestCase
             $this->owner->forceFill(['ui' => $look])->save();
             $html = (string) $this->actingAs($this->owner->fresh())->get(route('module.dashboard', ['module' => 'accounts']))->assertOk()->getContent();
 
-            foreach (['finance', 'fixed_assets', 'customer', 'credit_control', 'promotion', 'supplier', 'governance', 'backup'] as $guest) {
+            foreach (['finance', 'fixed_assets', 'credit_control', 'promotion', 'governance', 'backup'] as $guest) {
                 $this->assertStringNotContainsString('data-rail-module="'.$guest.'"', $html, "⛔ {$look}: {$guest}-এর আলাদা টাইল রেলে");
             }
 
@@ -160,7 +160,7 @@ final class MergedModulesTest extends TestCase
     {
         $this->owner->forceFill(['ui' => 'rose'])->save();
 
-        foreach (['finance.budget.index' => 'accounts', 'customer.index' => 'sales', 'supplier.index' => 'purchase',
+        foreach (['finance.budget.index' => 'accounts', 'customer.index' => 'customer', 'supplier.index' => 'supplier',
             'governance.audit.index' => 'system_admin', 'backup.index' => 'system_admin'] as $route => $host) {
             $xpath = $this->xpath((string) $this->actingAs($this->owner->fresh())->get(route($route))->assertOk()->getContent());
             $panel = $xpath->query('//*[@data-site-map]')->item(0);
@@ -176,9 +176,8 @@ final class MergedModulesTest extends TestCase
 
         $pages = [
             'accounts' => [route('module.dashboard', ['module' => 'accounts']), route('module.dashboard', ['module' => 'finance']), route('accounts.asset.dashboard')],
-            'sales' => [route('module.dashboard', ['module' => 'sales']), route('module.dashboard', ['module' => 'customer']),
+            'sales' => [route('module.dashboard', ['module' => 'sales']),
                 route('module.dashboard', ['module' => 'credit_control']), route('module.dashboard', ['module' => 'promotion'])],
-            'purchase' => [route('module.dashboard', ['module' => 'purchase']), route('module.dashboard', ['module' => 'supplier'])],
             'system_admin' => [route('module.dashboard', ['module' => 'system_admin']), route('module.dashboard', ['module' => 'governance']),
                 route('module.dashboard', ['module' => 'backup'])],
         ];
@@ -199,6 +198,20 @@ final class MergedModulesTest extends TestCase
 
         // ⓘ ড্যাশবোর্ড নয় এমন পাতায় ট্যাব নেই
         $this->assertStringNotContainsString('data-merged-tabs', (string) $this->get(route('customer.index'))->getContent());
+    }
+
+    public function test_customers_and_suppliers_stand_on_their_own(): void
+    {
+        $this->owner->forceFill(['ui' => 'rose'])->save();
+        $menu = $this->menu();
+        $codes = array_column($menu, 'code');
+
+        foreach (['customer' => 'customer.index', 'supplier' => 'supplier.index'] as $code => $route) {
+            $this->assertContains($code, $codes, "⛔ {$code} নিজের মেনু নয়");
+            $this->assertContains(route($route), collect($this->entry($menu, $code)['groups'])->flatten(1)->pluck('url')->filter()->all(), "⛔ {$code}: তালিকার সারি নিজের মেনুতে নেই");
+        }
+        $this->assertNotContains('customer', $this->entry($menu, 'sales')['codes'], '⛔ গ্রাহক এখনো বিক্রয়ের ভিতরে');
+        $this->assertNotContains('supplier', $this->entry($menu, 'purchase')['codes'] ?? [], '⛔ সরবরাহকারী এখনো ক্রয়ের ভিতরে');
     }
 
     public function test_a_switched_off_member_hides_its_rows_and_its_tab(): void
@@ -223,7 +236,7 @@ final class MergedModulesTest extends TestCase
         $codes = array_column($this->menu(), 'code');
         $this->assertNotContains('sales', $codes);
 
-        foreach (['customer', 'credit_control', 'promotion'] as $guest) {
+        foreach (['credit_control', 'promotion'] as $guest) {
             $this->assertContains($guest, $codes, "⛔ বিক্রয় বন্ধ, তবু {$guest}-এর পাতাগুলো আর কোথাও নেই");
         }
     }
@@ -294,8 +307,8 @@ final class MergedModulesTest extends TestCase
          *   (গ্রাহক, সরবরাহকারী) শুরুর ঠিক পরে, রিপোর্ট সবার শেষে; আগের "অতিথিরা শেষে" দাবিটা এখানেই বদলেছে। প্রতিটা দল একবার, এই ক্রমে।
          */
         $owners = [
-            'sales' => ['start', 'customers', 'price', 'promo', 'crm', 'quote', 'orders', 'direct', 'deliver', 'bill', 'returns', 'credit', 'target', 'control', 'reports'],
-            'purchase' => ['start', 'suppliers', 'source', 'papers', 'payable', 'settle', 'control', 'reports'],
+            'sales' => ['start', 'price', 'promo', 'crm', 'quote', 'orders', 'direct', 'deliver', 'bill', 'returns', 'credit', 'target', 'control', 'reports'],
+            'purchase' => ['start', 'source', 'papers', 'payable', 'settle', 'control', 'reports'],
             'inventory' => ['start', 'master', 'stock', 'inspect', 'control', 'reports'],
         ];
         foreach ($owners as $host => $order) {
@@ -309,9 +322,13 @@ final class MergedModulesTest extends TestCase
                     $kinds[] = $look['kind'];
                 }
             }
-            // ⓘ সুইচ বন্ধ থাকলে কোনো দল না-ও থাকতে পারে — যা আছে তা এই ক্রমে, একবার করে; মূল তালিকা শুরুর ঠিক পরে, রিপোর্ট শেষে
+            // ⓘ সুইচ বন্ধ থাকলে কোনো দল না-ও থাকতে পারে — যা আছে তা এই ক্রমে, একবার করে; শুরু প্রথমে, রিপোর্ট শেষে
+            // ⓘ মূল তালিকা (গ্রাহক, সরবরাহকারী) ১৬ ডিসেম্বর ২০২৬ থেকে নিজের মেনুতে; মজুদের মূল তালিকা (master) শুরুর ঠিক পরে থাকে
             $this->assertSame(array_values(array_intersect($order, $kinds)), $kinds, "⛔ {$host}: দলগুলো মালিকের ক্রমে নয়, বা একটা দল দুইবার");
-            $this->assertSame([$order[0], $order[1]], array_slice($kinds, 0, 2), "⛔ {$host}: মূল তালিকা শুরুর ঠিক পরে নয়");
+            $this->assertSame($order[0], $kinds[0], "⛔ {$host}: শুরু প্রথমে নয়");
+            if ($host === 'inventory') {
+                $this->assertSame([$order[0], $order[1]], array_slice($kinds, 0, 2), '⛔ মজুদ: মূল তালিকা শুরুর ঠিক পরে নয়');
+            }
             $this->assertSame('reports', end($kinds), "⛔ {$host}: রিপোর্ট সবার শেষে নয়");
         }
 
@@ -319,8 +336,8 @@ final class MergedModulesTest extends TestCase
         $kindOf = fn (string $host, string $key): ?string => MenuLook::data()['modules'][$host][$key][0] ?? null;
         $this->assertSame('direct', $kindOf('sales', 'sales::menu.pos'), '⛔ কাউন্টার সরাসরি বিক্রয়ের পাশে নয়');
         $this->assertSame('credit', $kindOf('sales', 'sales::menu.deposit_match'), '⛔ জমা মেলানো এখনো লক্ষ্যের দলে');
-        $this->assertSame('credit', $kindOf('sales', 'customer::menu.due_list'), '⛔ বকেয়া তালিকা বাকির দলে নয়');
-        $this->assertSame('payable', $kindOf('purchase', 'supplier::menu.payable_list'), '⛔ প্রদেয় তালিকা দেনার দলে নয়');
+        $this->assertSame('reports', $kindOf('customer', 'customer::menu.due_list'), '⛔ গ্রাহকের নিজের মেনুতে বকেয়া তালিকা রিপোর্টে নয়');
+        $this->assertSame('reports', $kindOf('supplier', 'supplier::menu.payable_list'), '⛔ সরবরাহকারীর নিজের মেনুতে প্রদেয় তালিকা রিপোর্টে নয়');
         $this->assertSame('payable', $kindOf('purchase', 'purchase::due.title'), '⛔ পরিশোধের সূচি দেনার দলে নয়');
         $this->assertSame('reports', $kindOf('inventory', 'inventory::menu.stock_age'), '⛔ মজুদের দুইটা রিপোর্টের দল');
         $this->assertSame('inspect', $kindOf('inventory', 'inventory::menu.adjust'), '⛔ গণনা ও সমন্বয় গণনার দলে নয়');
@@ -457,9 +474,10 @@ final class MergedModulesTest extends TestCase
     {
         $this->owner->forceFill(['ui' => 'rose'])->save();
 
-        $body = (string) $this->actingAs($this->owner->fresh())->getJson(route('search', ['q' => 'গ্রাহক']))->assertOk()->getContent();
-        $this->assertStringContainsString('বিক্রয় › গ্রাহক', json_encode(json_decode($body, true), JSON_UNESCAPED_UNICODE),
-            '⛔ "গ্রাহক" লিখে মডিউলটা পাওয়া গেল না — এক করার পর নিজের টাইল নেই, খোঁজার ঘরও ভুলে গেল');
+        // ⓘ গ্রাহক ১৬ ডিসেম্বর ২০২৬ থেকে নিজের টাইলে — এক করা অতিথির উদাহরণ এখন বাকি নিয়ন্ত্রণ
+        $body = (string) $this->actingAs($this->owner->fresh())->getJson(route('search', ['q' => 'বাকি নিয়ন্ত্রণ']))->assertOk()->getContent();
+        $this->assertStringContainsString('বিক্রয় › বাকি নিয়ন্ত্রণ', json_encode(json_decode($body, true), JSON_UNESCAPED_UNICODE),
+            '⛔ "বাকি নিয়ন্ত্রণ" লিখে মডিউলটা পাওয়া গেল না — এক করার পর নিজের টাইল নেই, খোঁজার ঘরও ভুলে গেল');
 
         $body = (string) $this->actingAs($this->owner->fresh())->getJson(route('search', ['q' => 'ব্যাকআপ']))->assertOk()->getContent();
         $this->assertStringContainsString('সিস্টেম ও প্রশাসন › ব্যাকআপ ও পুনরুদ্ধার', json_encode(json_decode($body, true), JSON_UNESCAPED_UNICODE),

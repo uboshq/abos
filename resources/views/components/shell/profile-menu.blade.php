@@ -107,18 +107,19 @@
 
         {{-- ⭐ রূপ — এক চাপে বদল, চলতিটা চিহ্নিত; "আরও রূপ…" চেহারার পাতায় (মালিক, ১৬ ডিসেম্বর ২০২৬, NEXUS-এর মেনুর মতো) --}}
         @php $currentLook = \App\Core\Support\LookRegistry::lookFor(\App\Core\Support\LookPreview::orChosen($user?->ui)); @endphp
-        <form method="POST" action="{{ route('appearance.look') }}" class="border-y border-(--color-border) px-3 py-2 text-sm" data-menu-look>
+        <form method="POST" action="{{ route('appearance.save') }}" class="border-y border-(--color-border) px-3 py-2 text-sm" data-menu-look>
             @csrf
+            <input type="hidden" name="look_only" value="1">
             <span class="flex items-center gap-2">
                 <x-ui.icon name="palette" :size="16" />
                 <span>{{ __('core.appearance.look_row') }}</span>
             </span>
-            <span class="mt-1 flex flex-wrap gap-1 ps-6">
+            <span class="mt-1.5 flex flex-wrap gap-1.5 ps-6">
                 @foreach (\App\Core\Support\Ui::offeredInAppearanceOrder() as $lookKey => $lookInfo)
-                    <button type="submit" name="ui" value="{{ $lookKey }}" role="menuitemradio"
+                    {{-- ⭐ প্রতিটা রূপের নিজের রং — বাছাটা গাঢ় ভরা, বাকিরা নিজের রঙের হালকা ছায়ায় (মালিক, ১৬ ডিসেম্বর ২০২৬) --}}
+                    <button type="submit" name="ui" value="{{ $lookKey }}" role="menuitemradio" data-look-chip="{{ $lookKey }}"
                             aria-checked="{{ $currentLook === $lookKey ? 'true' : 'false' }}"
-                            @class(['rounded-(--radius-field) px-2 py-0.5 hover:bg-(--color-surface-hover)',
-                                    'bg-(--color-surface-hover) font-semibold underline' => $currentLook === $lookKey])>{{ __($lookInfo['label']) }}</button>
+                            class="look-chip">{{ __($lookInfo['label']) }}</button>
                 @endforeach
                 <a href="{{ route('appearance') }}" role="menuitem" class="rounded-(--radius-field) px-2 py-0.5 text-(--color-link) hover:bg-(--color-surface-hover)">{{ __('core.appearance.more_looks') }}</a>
             </span>

@@ -3,7 +3,7 @@
    BTey3zZ3nnwspGzPMDVfMd সংস্করণ ৫)।
 
    ⓘ রং আর কোণ `app/Core/Support/Looks/blue.php`-এ (টোকেন); এখানে কেবল যা markup-এর জায়গা বদলায়:
-     · বাইরের ফ্রেম নেই (মালিক, ২৩ নভেম্বর ২০২৬) — উপরের বার আর রেল-মেনু #0d9488, কাজের জায়গা ডান কিনারা ও নিচের বার পর্যন্ত
+     · বাইরের ফ্রেম নেই (মালিক, ২৩ নভেম্বর ২০২৬) — উপরের বার আর রেল-মেনু rgb(var(--accent-600)), কাজের জায়গা ডান কিনারা ও নিচের বার পর্যন্ত
      · মেনু আর কাজের জায়গা নীলের উপর আলাদা ভাসমান প্যানেল (২৪px আর ২৬px কোণ)
      · খোঁজার ঘর, বোতাম, চিপ, মেনুর সারি — পুরো গোল (পিল)
      · নিচের বার পাতার সাধারণ সাদা বার, পুরো চওড়ায়
@@ -22,7 +22,7 @@
     --blue-menu-border: rgb(255 255 255 / 0.22);
 
     /* ⭐ চার্টের সারি নীলের পরিবারে — নমুনার brand · brand2 · brand3 আর তাদের মাঝের ধাপ; ধূসর-নীল চতুর্থ ("পথে") */
-    --color-chart-1: #0d9488;
+    --color-chart-1: rgb(var(--accent-600));
     --color-chart-2: #5eead4;
     --color-chart-3: #115e59;
     --color-chart-4: #94a3b8;
@@ -38,7 +38,7 @@
     --color-chart-3: #14b8a6;
     --color-chart-4: #8a9bbb;
     --color-chart-5: #5eead4;
-    --color-chart-6: #0d9488;
+    --color-chart-6: rgb(var(--accent-600));
     --color-chart-7: #ccfbf1;
     --color-chart-8: #5eead4;
 }
@@ -88,8 +88,8 @@
 }
 
 /* ⭐ মেনু — ফ্রেমের একই নীলে আলাদা ভাসমান প্যানেল, ২৪px কোণ (মালিক, ১৮ নভেম্বর ২০২৬ রাতে: "মেনু সাদা নয়, ফ্রেমের নীল";
-   নমুনার `.menu`): সাদার ১০% ছোপ, সাদার ২২% দাগ, ছায়া নেই; লেখা সাদা, ভাগের নাম #c9f1eb, চালু সারি সাদা পিলে #0d9488।
-   ⓘ মাপা (WCAG, আলো থিমে প্যানেলের জমিন ≈ #0f9f94): সাদা লেখা ৪.৮ঃ১, চালু পিলে #0d9488 সাদায় ৫.৪ঃ১; অন্ধকারে (≈ #1f5550) সাদা ৯.৬ঃ১। */
+   নমুনার `.menu`): সাদার ১০% ছোপ, সাদার ২২% দাগ, ছায়া নেই; লেখা সাদা, ভাগের নাম rgb(255 255 255 / 0.82), চালু সারি সাদা পিলে rgb(var(--accent-600))।
+   ⓘ মাপা (WCAG, আলো থিমে প্যানেলের জমিন ≈ #0f9f94): সাদা লেখা ৪.৮ঃ১, চালু পিলে rgb(var(--accent-600)) সাদায় ৫.৪ঃ১; অন্ধকারে (≈ #1f5550) সাদা ৯.৬ঃ১। */
 :root[data-ui='blue'] [data-site-map].menu-panel {
     background: var(--blue-menu-bg);
     border: 1px solid var(--blue-menu-border);
@@ -100,13 +100,13 @@
     padding-top: 6px;
     color: #ffffff;
     --rail-item-on-bg: #ffffff;
-    --rail-item-on-ink: #0d9488;
+    --rail-item-on-ink: rgb(var(--accent-600));
 }
 
 :root[data-ui='blue'] [data-site-map] > p,
 :root[data-ui='blue'] [data-site-map] [data-panel-section],
 :root[data-ui='blue'] [data-site-map] .menu-kind-head {
-    color: #c9f1eb;
+    color: rgb(255 255 255 / 0.82);
 }
 
 :root[data-ui='blue'] [data-site-map] .menu-kind-head::before {
@@ -123,7 +123,7 @@
 
 :root[data-ui='blue'] [data-site-map] .rail-item[aria-current] {
     background: #ffffff;
-    color: #0d9488;
+    color: rgb(var(--accent-600));
     font-weight: 600;
 }
 
@@ -139,8 +139,8 @@
 }
 
 :root[data-ui='blue'] [data-site-map] .rail-item[aria-current] .menu-icon {
-    background: #e3f7f4;
-    color: #0d9488;
+    background: rgb(var(--accent-50));
+    color: rgb(var(--accent-600));
 }
 
 :root[data-ui='blue'] [data-site-map] input[type='search'] {
@@ -151,12 +151,12 @@
 }
 
 :root[data-ui='blue'] [data-site-map] input[type='search']::placeholder {
-    color: #c9f1eb;
+    color: rgb(255 255 255 / 0.82);
 }
 
 :root[data-ui='blue'] [data-site-map] label > span[aria-hidden],
 :root[data-ui='blue'] [data-site-map] label .pointer-events-none {
-    color: #c9f1eb;
+    color: rgb(255 255 255 / 0.82);
 }
 
 /* ⭐ কাজের জায়গা — হালকা নীল, মেনুর পাশে বাঁয়ে ২৬px গোল; ডান কিনারা আর নিচের বার পর্যন্ত টানা (ফ্রেম নেই) */
@@ -232,7 +232,7 @@
 
 :root[data-ui='blue'] [data-shell-create] > button {
     background: #ffffff;
-    color: #0d9488;
+    color: rgb(var(--accent-600));
     border-radius: 999px;
     font-weight: 600;
 }
@@ -258,7 +258,7 @@
 }
 
 :root[data-ui='blue'] {
-    --rail-label-ink: #d2f4ef;
+    --rail-label-ink: rgb(255 255 255 / 0.85);
 }
 
 :root[data-ui='blue'] [data-rail] [data-rail-module] > a,
@@ -463,4 +463,18 @@
     /* ⓘ কেবল বোতামটা লুকায়, বাক্সটা নয় — তালিকাটা এই বাক্সেই, ছবির মেনুর "কোম্পানি বদলান" সেটাই খোলে */
     :root[data-ui='blue'] header[data-topbar] [data-shell-company] [data-company-branch] > button { display: none !important; }
     :root[data-ui='blue'] header[data-topbar] div:has(> [data-search-field]) { min-width: 44px; }
+}
+
+/* ⭐ ইউনিভারে উপরের বারে কোম্পানির নাম বড় — মালিক, ১৬ ডিসেম্বর ২০২৬: "ফন্টটা আরও অনেক বড় হওয়ার দরকার" (Liquid Glass-এর একই ধাঁচে) */
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col { max-width: 28rem; }
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 26px !important; font-weight: 800 !important; line-height: 1.15 !important; display: inline-flex; align-items: center; }
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] [data-shell-branch] { font-size: 13px !important; margin-top: 5px !important; }
+/* ⭐ লম্বা দুই-তীর নয় — নামের পাশে ছোট্ট ⌃⌄ তীর, UBOS-এর মতো (মালিক, ১৬ ডিসেম্বর ২০২৬) */
+:root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > svg { display: none; }
+:root[data-ui='blue'] header[data-topbar] [data-company-chev] { display: inline-block; opacity: .85; }
+@media (max-width: 1439px) {
+    :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 22px !important; }
+}
+@media (max-width: 1023px) {
+    :root[data-ui='blue'] header[data-topbar] [data-company-branch] > button > span.flex-col > span:first-child { font-size: 18px !important; }
 }

@@ -443,6 +443,9 @@ class DirectPurchaseController extends Controller implements HasMiddleware
          * (নকল নম্বর, সারি নেই …) আগের মতোই ফর্মে ফেরে — ওগুলো সারাতে
          * ফর্মটাই লাগে।
          */
+        // ⭐ দোকানের কাউন্টার থেকে এলে বিলটা রিটেইলের "সরাসরি ক্রয়"-এর তালিকায়, নইলে "সরাসরি মাল গ্রহণ"-এর (১৬ ডিসেম্বর ২০২৬)
+        $data['entry_channel'] = $request->input('from') === 'pos' ? 'store_counter' : 'direct';
+
         try {
             $result = $this->purchases->complete($data, $data['lines'], $data['gifts'] ?? []);
         } catch (HeldForApproval $held) {

@@ -548,7 +548,7 @@
 
                             {{-- ⭐ নাম আইকনের নিচে (মালিক, ৬ নভেম্বর ২০২৬) — দুই লাইন পর্যন্ত ভাঙে, কাটে না --}}
                             <span data-rail-label class="block w-full px-0.5 text-center text-[10px] leading-[1.15]"
-                                  style="color: var(--rail-label-ink)">{{ $module['label'] }}</span>
+                                  style="color: var(--rail-label-ink)">{{ \Illuminate\Support\Facades\Lang::has('core.rail_short.'.$module['code']) ? __('core.rail_short.'.$module['code']) : $module['label'] }}</span>
                         </a>
 
                         {{-- ⛔ তিন ABOS রূপে হোভারে কেবল মডিউলের নাম — মালিক, ৬ ডিসেম্বর ২০২৬ রাত (লাইভের ছবি দেখিয়ে): "Module আইকনের
@@ -592,7 +592,7 @@
 
                             <div class="max-h-[70vh] overflow-y-auto">
                                 @foreach (collect($module['groups'])->flatten(1) as $item)
-                                    <a @if ($item['url']) href="{{ $item['url'] }}" @endif
+                                    <a @if ($item['url']) href="{{ $item['url'] }}" @endif @if ($item['cta'] ?? false) target="_blank" rel="noopener" data-menu-cta @endif
                                        @class([
                                            'flex items-center px-3 py-1.5 text-sm',
                                            'font-semibold text-(--color-brand-700)' => $item['active'],
@@ -796,6 +796,10 @@
                             $loneSections = ($activeModule['lone_rows_plain'] ?? false)
                                 ? array_keys(array_filter($panelRows->countBy(fn ($row) => $row['section'] ?? 'other')->all(), fn ($n) => $n === 1))
                                 : [];
+                            // ⭐ যে ভাগের সব সারিই ভরাট বোতাম (cta) — মাথা বা ভাঁজ ছাড়া সরাসরি বোতাম (মালিক, ১৬ ডিসেম্বর ২০২৬: "POS কাউন্টার" আর
+                            //   "বদল ও পুরাতন কেনা" দুটো বোতাম সরাসরি, কোনো লুকানো দল নয়)
+                            $loneSections = array_values(array_unique([...$loneSections, ...$panelRows->groupBy(fn ($row) => $row['section'] ?? 'other')
+                                ->filter(fn ($rows) => $rows->every(fn ($row) => ($row['cta'] ?? false) === true))->keys()->all()]));
                             $foldSeen = [];
                             $foldNow = null;
                             foreach ($panelRows as $foldAt => $foldRow) {
@@ -899,7 +903,7 @@
                                      দাগ নয়: দাগটা সরু আর ফিকে টিন্টের সাথে
                                      মিলে যেত, আর তালিকাটা লম্বা হলে "আমি
                                      কোথায়" প্রশ্নের উত্তর খুঁজতে হত। --}}
-                                <a @if ($item['url']) href="{{ $item['url'] }}" @endif
+                                <a @if ($item['url']) href="{{ $item['url'] }}" @endif @if ($item['cta'] ?? false) target="_blank" rel="noopener" data-menu-cta @endif
                                    x-show="shows(@js(mb_strtolower($item['label'])))"
                                    @class([
                                        'rail-item flex min-h-(--rail-item-h) items-center gap-2 px-2.5 text-(length:--rail-item-font) transition-colors',

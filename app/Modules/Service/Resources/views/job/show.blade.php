@@ -1,0 +1,118 @@
+@php
+    use App\Modules\Service\Models\JobCard;
+
+    $box = 'rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4';
+    $row = fn (string $label, ?string $value) => ['label' => $label, 'value' => ($value === null || $value === '') ? '—' : $value];
+    $device = [
+        $row(__('service::field.device_type'), __('service::field.device_type_is.'.$job->device_type)),
+        $row(__('service::field.brand'), $job->brand),
+        $row(__('service::field.model'), $job->model),
+        $row(__('service::field.color'), $job->color),
+        $row(__('service::field.imei1'), $job->imei1),
+        $row(__('service::field.imei2'), $job->imei2),
+        $row(__('service::field.serial_no'), $job->serial_no),
+    ];
+    $warranty = [
+        $row(__('service::field.intake_kind'), __('service::field.kind_is.'.$job->intake_kind)),
+        $row(__('service::field.sold_on'), $job->sold_on?->format('d/m/Y')),
+        $row(__('service::field.warranty'), $job->warranty_kind ? __('service::field.warranty_kind_is.'.$job->warranty_kind) : null),
+        $row(__('service::field.warranty_to'), $job->warranty_to?->format('d/m/Y')),
+    ];
+    $checks = collect($job->pre_checks ?? [])->map(fn ($r, $k) => __('service::field.check_is.'.$k).': '.__('service::field.result_is.'.$r))->implode(' · ');
+@endphp
+
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ __('service::doc.job') }} {{ $job->document_no }}</x-slot:title>
+
+    @if (session('saved'))
+        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
+            {{ session('saved') }}
+        </div>
+    @endif
+
+    <x-ui.page-header :title="__('service::doc.job').' '.$job->document_no"
+                      :subtitle="$job->customer_name.' · '.$job->customer_phone.' · '.$job->deviceName().($job->source ? ' · '.__('service::field.from_source.'.$job->source).' '.$job->source_ref : '')">
+        <x-slot:actions>
+            <x-ui.print-menu :documents="[
+                ['label' => __('service::field.print_slip'), 'url' => route('service.job.slip', ['job' => $job->id])],
+                ['label' => __('service::field.print_tag'), 'url' => route('service.job.tag', ['job' => $job->id])],
+            ]" />
+        </x-slot:actions>
+    </x-ui.page-header>
+
+    <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+        <x-ui.badge tone="info">{{ __('service::field.state_is.'.$job->status) }}</x-ui.badge>
+        @if ($job->express) <x-ui.badge tone="danger">{{ __('service::field.express') }}</x-ui.badge> @endif
+        @if ($job->under_warranty && ! $job->warranty_void)
+            <x-ui.badge tone="success">{{ __('service::field.under_warranty') }}</x-ui.badge>
+        @elseif ($job->warranty_void)
+            <x-ui.badge tone="danger">{{ __('service::field.warranty_void') }}</x-ui.badge>
+        @endif
+        <span class="text-(--color-text-muted)">
+            {{ __('service::field.received_at') }}: {{ $job->received_at?->format('d/m/Y H:i') }}
+            · {{ __('service::field.received_by') }}: {{ $job->receiver?->name ?? '—' }}
+            @if ($job->branch) · {{ $job->branch->name() }} @endif
+            @if ($job->promised_on) · {{ __('service::field.promised_on') }}: {{ $job->promised_on->format('d/m/Y') }} @endif
+        </span>
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+        <section data-boxed class="{{ $box }}">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.device') }}</h2>
+            <dl class="grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1 text-sm">
+                @foreach ($device as $r)
+                    <dt class="text-(--color-text-muted)">{{ $r['label'] }}</dt><dd>{{ $r['value'] }}</dd>
+                @endforeach
+            </dl>
+        </section>
+
+        <section data-boxed class="{{ $box }}">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.warranty') }}</h2>
+            <dl class="grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1 text-sm">
+                @foreach ($warranty as $r)
+                    <dt class="text-(--color-text-muted)">{{ $r['label'] }}</dt><dd>{{ $r['value'] }}</dd>
+                @endforeach
+                <dt class="text-(--color-text-muted)">{{ __('service::field.estimate_amount') }}</dt>
+                <dd>{{ $job->estimate_amount !== null ? \App\Core\Support\Money::format((string) $job->estimate_amount) : '—' }}</dd>
+            </dl>
+        </section>
+
+        <section data-boxed class="{{ $box }} lg:col-span-2">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.problem') }}</h2>
+            <p class="whitespace-pre-line text-sm">{{ $job->problem }}</p>
+
+            <dl class="mt-3 grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1 text-sm">
+                <dt class="text-(--color-text-muted)">{{ __('service::field.accessories') }}</dt>
+                <dd>{{ collect($job->accessories ?? [])->map(fn ($a) => __('service::field.accessory_is.'.$a))->implode(', ') ?: '—' }}</dd>
+                <dt class="text-(--color-text-muted)">{{ __('service::field.conditions') }}</dt>
+                <dd>{{ collect($job->conditions ?? [])->map(fn ($c) => __('service::field.condition_is.'.$c))->implode(', ') ?: '—' }}</dd>
+                <dt class="text-(--color-text-muted)">{{ __('service::field.condition_note') }}</dt>
+                <dd class="whitespace-pre-line">{{ $job->condition_note ?: '—' }}</dd>
+                <dt class="text-(--color-text-muted)">{{ __('service::field.pre_checks') }}</dt>
+                <dd>{{ $checks ?: '—' }}</dd>
+                <dt class="text-(--color-text-muted)">{{ __('service::field.passcode') }}</dt>
+                <dd>
+                    @if (! $job->hasPasscode())
+                        {{ __('service::field.passcode_none') }}
+                    @elseif ($passcode !== null)
+                        <span class="font-mono">{{ $passcode }}</span>
+                        <span class="block text-xs text-(--color-text-muted)">{{ __('service::message.passcode_shown') }}</span>
+                    @else
+                        {{ __('service::field.passcode_set') }} ({{ __('service::field.passcode_kind_is.'.($job->passcode_kind ?? 'pin')) }})
+                        @can('passcode', $job)
+                            <form method="POST" action="{{ route('service.job.passcode', ['job' => $job->id]) }}" class="inline">
+                                @csrf
+                                <x-ui.button type="submit" tone="secondary">{{ __('service::field.show_passcode') }}</x-ui.button>
+                            </form>
+                        @endcan
+                    @endif
+                </dd>
+            </dl>
+        </section>
+    </div>
+
+    @include('service::job.partials.workflow')
+    @include('service::job.partials.rma')
+    @include('service::job.partials.logistics')
+    @include('service::job.partials.billing')
+</x-layouts.app>

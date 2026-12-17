@@ -38,10 +38,13 @@ return [
     ],
 
     'source' => [
+        'layaway' => 'Layaway',
+        'preorder' => 'Pre-order',
         'portal' => 'Customer portal',
         'sr' => 'Salesman\'s phone',
         'counter' => 'Counter',
         'office' => 'Office',
+        'online' => 'Online shop',
     ],
 
     'back_order' => 'Back order',

@@ -1,0 +1,152 @@
+{{--
+    ⭐ অনলাইন দোকান — নতুন বা বদল (ডিজিটাল কমার্স D1, নমুনার পর্দা ৩, মালিকের "ok", ১৬ ডিসেম্বর ২০২৬)।
+
+    ⓘ উপরে দোকানের ঘর; দোকান তৈরি হলে নিচে ঠিকানা (ডোমেইন), গুদাম, আর চালু/বন্ধ — প্রতিটা আলাদা ফর্ম।
+    ⓘ চালুর শর্ত (দামের তালিকা, গুদাম, প্রধান ঠিকানা) সেবায় যাচাই হয়; এখানে কেবল কী বাকি তা দেখানো।
+--}}
+@php
+    $isNew = ! $shop->exists;
+    $canManage = auth()->user()?->can('commerce.shop.manage') ?? false;
+    $status = $shop->status?->value ?? 'draft';
+    $missing = array_filter([
+        $shop->price_list_id ? null : __('commerce::shop.refuse.no_price_list'),
+        ($isNew || $shop->warehouses->isEmpty()) ? __('commerce::shop.refuse.no_warehouse') : null,
+        ($isNew || ! $shop->domains->contains('is_primary', true)) ? __('commerce::shop.refuse.no_domain') : null,
+    ]);
+@endphp
+
+<x-layouts.app :menu="$menu">
+    <x-slot:title>{{ $isNew ? __('commerce::shop.new') : $shop->name() }}</x-slot:title>
+
+    <x-slot:header>
+        <x-ui.page-header :title="$isNew ? __('commerce::shop.new') : $shop->code.' · '.$shop->name()" />
+    </x-slot:header>
+
+    <div class="max-w-screen-2xl space-y-4">
+        @if (session('saved'))
+            <div role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">
+                {{ session('saved') }}
+            </div>
+        @endif
+
+        <x-ui.errors />
+
+        <form method="POST" action="{{ $isNew ? route('commerce.shop.store') : route('commerce.shop.update', $shop) }}" class="space-y-4">
+            @csrf
+            @unless ($isNew) @method('PUT') @endunless
+
+            <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="mb-3 text-sm font-semibold">{{ __('commerce::shop.section.basics') }}</h2>
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <x-ui.field name="code" spellcheck="false" autocomplete="off" :label="__('commerce::shop.field.code')" :value="old('code', $shop->code)" required />
+                    <x-ui.field name="name_en" :label="__('commerce::shop.field.name_en')" :value="old('name_en', $shop->name_en)" required />
+                    <x-ui.field name="name_bn" :label="__('commerce::shop.field.name_bn')" :value="old('name_bn', $shop->name_bn)" />
+                    <x-ui.select name="branch_id" :label="__('commerce::shop.field.branch')" :options="$branches"
+                                 :selected="old('branch_id', $shop->branch_id)" placeholder="—" :hint="__('commerce::shop.hint.branch')" />
+                    <x-ui.select name="price_list_id" :label="__('commerce::shop.field.price_list')" :options="$priceLists"
+                                 :selected="old('price_list_id', $shop->price_list_id)" placeholder="—" :hint="__('commerce::shop.hint.price_list')" />
+                    <x-ui.select name="default_locale" :label="__('commerce::shop.field.locale')" :options="['bn' => 'বাংলা', 'en' => 'English']"
+                                 :selected="old('default_locale', $shop->default_locale)" required />
+                    <x-ui.select name="currency" :label="__('commerce::shop.field.currency')" :options="['BDT' => 'BDT (৳)']"
+                                 :selected="old('currency', $shop->currency)" required />
+                    <x-ui.field name="low_stock_below" type="number" numeric :label="__('commerce::shop.field.low_stock_below')"
+                                :value="old('low_stock_below', $shop->low_stock_below)" :hint="__('commerce::shop.hint.low_stock_below')" />
+                </div>
+
+                <div class="mt-3 flex flex-wrap gap-6">
+                    @foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft'] as $flag)
+                        <label class="flex items-center gap-2 text-sm">
+                            <input type="hidden" name="{{ $flag }}" value="0">
+                            <input type="checkbox" name="{{ $flag }}" value="1" class="size-4" @checked(old($flag, $shop->{$flag}))>
+                            {{ __('commerce::shop.field.'.$flag) }}
+                        </label>
+                    @endforeach
+                </div>
+            </section>
+
+            @if ($canManage)
+                <div class="flex flex-wrap gap-2">
+                    <x-ui.button type="submit" tone="primary">{{ __('core.action.save') }}</x-ui.button>
+                    <x-ui.button tone="secondary" :href="route('commerce.shop.index')">{{ __('core.action.cancel') }}</x-ui.button>
+                </div>
+            @endif
+        </form>
+
+        @unless ($isNew)
+            <div class="grid gap-4 lg:grid-cols-2">
+                <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                    <h2 class="mb-3 text-sm font-semibold">{{ __('commerce::shop.section.domains') }}</h2>
+                    <ul class="mb-3 space-y-1 text-sm">
+                        @forelse ($shop->domains as $domain)
+                            <li class="flex items-center gap-2">
+                                <span class="font-mono">{{ $domain->host }}</span>
+                                @if ($domain->is_primary)
+                                    <span class="rounded-full bg-(--color-badge-info-bg) px-2 py-0.5 text-xs text-(--color-badge-info-ink)">{{ __('commerce::shop.primary') }}</span>
+                                @endif
+                            </li>
+                        @empty
+                            <li class="text-(--color-ink-muted)">{{ __('commerce::shop.no_domains') }}</li>
+                        @endforelse
+                    </ul>
+                    @if ($canManage)
+                        <form method="POST" action="{{ route('commerce.shop.domain.store', $shop) }}" class="flex flex-wrap items-end gap-2">
+                            @csrf
+                            <x-ui.field name="host" spellcheck="false" autocomplete="off" :label="__('commerce::shop.field.domain')" placeholder="shop.example.com" required />
+                            <label class="mb-2 flex items-center gap-2 text-sm">
+                                <input type="hidden" name="primary" value="0">
+                                <input type="checkbox" name="primary" value="1" class="size-4">
+                                {{ __('commerce::shop.primary') }}
+                            </label>
+                            <x-ui.button type="submit" tone="secondary" icon="plus">{{ __('commerce::shop.add_domain') }}</x-ui.button>
+                        </form>
+                    @endif
+                </section>
+
+                <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                    <h2 class="mb-3 text-sm font-semibold">{{ __('commerce::shop.section.warehouses') }}</h2>
+                    <ul class="mb-3 space-y-1 text-sm">
+                        @forelse ($shop->warehouses as $link)
+                            <li>{{ $warehouseNames[$link->warehouse_id] ?? '—' }}</li>
+                        @empty
+                            <li class="text-(--color-ink-muted)">{{ __('commerce::shop.no_warehouses') }}</li>
+                        @endforelse
+                    </ul>
+                    @if ($canManage && $warehouses !== [])
+                        <form method="POST" action="{{ route('commerce.shop.warehouse.store', $shop) }}" class="flex flex-wrap items-end gap-2">
+                            @csrf
+                            <x-ui.select name="warehouse_id" :label="__('commerce::shop.field.warehouse')" :options="$warehouses" placeholder="—" required />
+                            <x-ui.button type="submit" tone="secondary" icon="plus">{{ __('commerce::shop.add_warehouse') }}</x-ui.button>
+                        </form>
+                    @endif
+                </section>
+            </div>
+
+            <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="mb-2 text-sm font-semibold">{{ __('commerce::shop.section.status') }} · {{ __('commerce::shop.status.'.$status) }}</h2>
+                @if ($status !== 'live' && $missing !== [])
+                    <ul class="mb-3 list-disc ps-5 text-sm text-(--color-ink-muted)">
+                        @foreach ($missing as $line)
+                            <li>{{ $line }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+                @if ($canManage)
+                    <div class="flex flex-wrap gap-2">
+                        @if ($status !== 'live')
+                            <form method="POST" action="{{ route('commerce.shop.live', $shop) }}">
+                                @csrf
+                                <x-ui.button type="submit" tone="primary">{{ __('commerce::shop.go_live') }}</x-ui.button>
+                            </form>
+                        @endif
+                        @if ($status !== 'closed')
+                            <form method="POST" action="{{ route('commerce.shop.close', $shop) }}">
+                                @csrf
+                                <x-ui.button type="submit" tone="secondary">{{ __('commerce::shop.close') }}</x-ui.button>
+                            </form>
+                        @endif
+                    </div>
+                @endif
+            </section>
+        @endunless
+    </div>
+</x-layouts.app>

@@ -1,0 +1,365 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Models;
+
+use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserBranch;
+use App\Core\Contracts\Drillable;
+use App\Models\Branch;
+use App\Models\User;
+use App\Modules\Inventory\Models\SerialNumber;
+use App\Modules\Service\Events\JobCardStatusChanged;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+/**
+ * ⭐ জব কার্ড — মেরামতে জমা নেওয়া একটা যন্ত্র (সার্ভিস ম্যানেজমেন্ট S2)।
+ *
+ * ⓘ জমার চার ধরন (মালিক, ১২ ডিসেম্বর ২০২৬): নিজের বিক্রি ওয়ারেন্টিতে → নিজেরা সারাই বিনা টাকায় · নিজের বিক্রি ওয়ারেন্টিতে →
+ *   ব্র্যান্ডে পাঠাই (RMA) · নিজের বিক্রি ওয়ারেন্টির বাইরে → টাকা নিয়ে · বাইরের যন্ত্র → টাকা নিয়ে। ধরনটা IMEI থেকে
+ *   [[WarrantyCheck]] ঠিক করে; মানুষ কেবল "নিজেরা সারাই"/"ব্র্যান্ডে পাঠাই"-এর মধ্যে বাছেন।
+ * ⛔ শাখার দেয়াল — [[ScopedToUserBranch]]: অন্য শাখার কার্ড দেখা যায় না।
+ */
+class JobCard extends Model implements Drillable
+{
+    use BelongsToCompany;
+    use HasPublicId;
+    use IsAudited;
+    use ScopedToUserBranch;
+    use SoftDeletes;
+
+    protected $table = 'svc_job_cards';
+
+    public const DOC_TYPE = 'JOB';
+
+    /** ⭐ S6 ধাপ ৪ — জব কোথা থেকে এল: CRM-এর টিকিট ([[JobCardStatusChanged]]) */
+    public const FROM_CRM_TICKET = 'crm.ticket';
+
+    /** ⭐ ১৮ ডিসেম্বর — গ্রাহকের অনলাইন অনুরোধ ([[BookingDesk]]) */
+    public const FROM_BOOKING = 'online.booking';
+
+    public const SOURCES = [self::FROM_CRM_TICKET, self::FROM_BOOKING];
+
+    // ── জমার ধরন ─────────────────────────────────────────────────────
+    public const OWN_REPAIR = 'own_repair';
+
+    public const OWN_RMA = 'own_rma';
+
+    public const OWN_PAID = 'own_paid';
+
+    public const OUTSIDE = 'outside';
+
+    public const KINDS = [self::OWN_REPAIR, self::OWN_RMA, self::OWN_PAID, self::OUTSIDE];
+
+    // ── অবস্থা (পরিকল্পনার অংশ ৪) — S2 কেবল "জমা" লেখে; বাকিগুলো কাজের বোর্ডের সাথে (S3) ─────────
+    public const RECEIVED = 'received';
+
+    public const DIAGNOSING = 'diagnosing';
+
+    public const AWAITING_CONSENT = 'awaiting_consent';
+
+    public const AWAITING_PARTS = 'awaiting_parts';
+
+    public const IN_REPAIR = 'in_repair';
+
+    public const QC = 'qc';
+
+    public const READY = 'ready';
+
+    public const DELIVERED = 'delivered';
+
+    public const UNREPAIRABLE = 'unrepairable';
+
+    public const DECLINED = 'declined';
+
+    public const SENT_TO_BRAND = 'sent_to_brand';
+
+    public const CANCELLED = 'cancelled';
+
+    public const STATES = [
+        self::RECEIVED, self::DIAGNOSING, self::AWAITING_CONSENT, self::AWAITING_PARTS, self::IN_REPAIR, self::QC,
+        self::READY, self::DELIVERED, self::UNREPAIRABLE, self::DECLINED, self::SENT_TO_BRAND, self::CANCELLED,
+    ];
+
+    /** ⓘ যেগুলোয় যন্ত্র এখনো দোকানে — শেষ নয় */
+    public const OPEN_STATES = [
+        self::RECEIVED, self::DIAGNOSING, self::AWAITING_CONSENT, self::AWAITING_PARTS, self::IN_REPAIR, self::QC, self::SENT_TO_BRAND, self::READY,
+    ];
+
+    // ── যন্ত্র আর জমার তালিকা ──────────────────────────────────────────
+    public const DEVICE_TYPES = ['phone', 'tablet', 'laptop', 'watch', 'other'];
+
+    public const ACCESSORIES = ['charger', 'cable', 'cover', 'sim', 'memory_card', 'box', 'earphone'];
+
+    /** ⓘ বাইরের অবস্থা — শেষ তিনটা থাকলে ওয়ারেন্টি বাতিল (পানি, খোলা, ভাঙা — আন্তর্জাতিক সাধারণ শর্ত) */
+    public const CONDITIONS = ['scratches', 'dents', 'cracked_screen', 'cracked_back', 'water_damage', 'opened_before', 'bent'];
+
+    public const VOIDS_WARRANTY = ['water_damage', 'opened_before', 'cracked_screen', 'cracked_back', 'bent'];
+
+    public const PRE_CHECKS = ['power', 'display', 'touch', 'camera', 'speaker', 'microphone', 'charging', 'network', 'buttons'];
+
+    public const CHECK_RESULTS = ['ok', 'fault', 'untested'];
+
+    public const PASSCODE_KINDS = ['pin', 'pattern', 'password'];
+
+    /** ⓘ শেষের ফল — "প্রস্তুত" ধাপে যন্ত্র ফেরতের অপেক্ষায়, কিন্তু কেন: সারানো, সারানো গেল না, নাকি গ্রাহক না বললেন */
+    public const REPAIRED = 'repaired';
+
+    public const OUTCOMES = [self::REPAIRED, self::UNREPAIRABLE, self::DECLINED];
+
+    /** ⓘ সম্মতি নেওয়ার তিন পথ (পরিকল্পনার অংশ ৩) — SMS লিংক আসবে অবস্থা দেখার লিংকের সাথে (S5) */
+    public const CONSENT_VIAS = ['phone', 'in_store', 'sms'];
+
+    /** ⓘ SLA-র ধাপ — কাজের বোর্ডের কলাম, এই ক্রমে */
+    public const BOARD = [self::RECEIVED, self::DIAGNOSING, self::AWAITING_CONSENT, self::AWAITING_PARTS, self::IN_REPAIR, self::QC, self::SENT_TO_BRAND, self::READY];
+
+    /** ⓘ ব্র্যান্ডের কাছে দাবি (S4) — খোলা, টাকা পাওয়া গেল, নাকি নাকচ */
+    public const CLAIM_STATES = ['open', 'settled', 'rejected'];
+
+    public const BRAND_WARRANTY = 'brand';
+
+    public const SHOP_WARRANTY = 'shop';
+
+    protected $fillable = [
+        'company_id', 'branch_id', 'document_no', 'received_at', 'promised_on', 'intake_kind', 'status', 'express',
+        'customer_id', 'customer_name', 'customer_phone', 'source', 'source_ref',
+        'device_type', 'brand', 'model', 'imei1', 'imei2', 'serial_no', 'color',
+        'serial_number_id', 'sold_on', 'warranty_kind', 'warranty_to', 'under_warranty', 'warranty_void',
+        'accessories', 'conditions', 'pre_checks', 'condition_note', 'problem',
+        'passcode', 'passcode_kind', 'estimate_amount', 'terms_accepted', 'received_by', 'created_by',
+        'technician_id', 'stage_since', 'hold_reason', 'outcome', 'diagnosis', 'diagnosis_fee', 'quote_total', 'quote_version',
+        'consent_state', 'consent_version', 'consent_via', 'consent_note', 'consent_at', 'consent_by',
+        'consent_signature', 'consent_signer', 'consent_ip', 'consent_hash',
+        'work_started_at', 'work_minutes', 'closed_at',
+        'rma_case_id', 'courier', 'tracking_no', 'expected_back_on', 'claim_amount', 'claim_state', 'claim_settled_on', 'claim_note',
+        // ⭐ S4 — বিল আর হাতে দেওয়া
+        'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
+        // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
+        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'parts_issued_at',
+        // ⭐ S6 — চুক্তিতে ঢাকা যন্ত্র
+        'contract_id',
+    ];
+
+    protected $hidden = ['passcode', 'consent_signature'];
+
+    /** ⭐ S6 ধাপ ৪ — অবস্থা বদলালেই একটা ঘটনা, যে পথেই বদলাক ([[JobCardStatusChanged]]) */
+    protected static function booted(): void
+    {
+        static::updated(function (JobCard $job): void {
+            if ($job->wasChanged('status')) {
+                JobCardStatusChanged::dispatch($job, $job->getOriginal('status'), (string) $job->status);
+            }
+        });
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'received_at' => 'datetime',
+            'promised_on' => 'date',
+            'sold_on' => 'date',
+            'warranty_to' => 'date',
+            'express' => 'boolean',
+            'under_warranty' => 'boolean',
+            'warranty_void' => 'boolean',
+            'terms_accepted' => 'boolean',
+            'accessories' => 'array',
+            'conditions' => 'array',
+            'pre_checks' => 'array',
+            'passcode' => 'encrypted',
+            'estimate_amount' => 'decimal:4',
+            'diagnosis_fee' => 'decimal:4',
+            'quote_total' => 'decimal:4',
+            'stage_since' => 'datetime',
+            'consent_at' => 'datetime',
+            'work_started_at' => 'datetime',
+            'closed_at' => 'datetime',
+            'expected_back_on' => 'date',
+            'claim_settled_on' => 'date',
+            'billed_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'csat_score' => 'integer',
+            'csat_at' => 'datetime',
+            'reminded_days' => 'integer',
+            'abandoned_at' => 'datetime',
+            'repair_warranty_to' => 'date',
+            'parts_issued_at' => 'datetime',
+            'claim_amount' => 'decimal:4',
+            'quote_version' => 'integer',
+            'consent_version' => 'integer',
+            'work_minutes' => 'integer',
+        ];
+    }
+
+    /** ⛔ পাসকোড অডিটের খাতায় যায় না — দেখা হলে আলাদা কাজ হিসেবে লেখা হয় ([[JobCardController::passcode()]]) */
+    public function auditIgnores(): array
+    {
+        return ['passcode'];
+    }
+
+    public function isOpen(): bool
+    {
+        return in_array($this->status, self::OPEN_STATES, true);
+    }
+
+    /** ⓘ টাকা লাগবে কি না — ওয়ারেন্টির দুই ধরনে গ্রাহক দেন না */
+    public function isChargeable(): bool
+    {
+        return in_array($this->intake_kind, [self::OWN_PAID, self::OUTSIDE], true);
+    }
+
+    /** ⓘ এখনকার প্রস্তাবে গ্রাহকের "হ্যাঁ" আছে কি না — খরচ বাড়লে সংস্করণ বাড়ে, পুরনো সম্মতি আর চলে না */
+    public function consented(): bool
+    {
+        return $this->consent_state === 'approved' && $this->consent_version !== null && $this->consent_version === $this->quote_version;
+    }
+
+    /** ⓘ এই ধাপের SLA লক্ষ্য (ঘণ্টা) — সেটিং `service.sla.<ধাপ>`; জরুরি কাজে অর্ধেক; ০ = লক্ষ্য নেই */
+    public function slaHours(): int
+    {
+        $hours = (int) app(\App\Core\Services\SettingsService::class)->get('service.sla.'.$this->status, 0);
+
+        return $hours > 0 && $this->express ? max(1, intdiv($hours, 2)) : $hours;
+    }
+
+    public function slaDue(): ?Carbon
+    {
+        $hours = $this->slaHours();
+
+        return $hours > 0 && $this->stage_since !== null ? $this->stage_since->copy()->addHours($hours) : null;
+    }
+
+    public function slaBreached(?Carbon $now = null): bool
+    {
+        $due = $this->slaDue();
+
+        return $due !== null && $this->isOpen() && ($now ?? Carbon::now())->gt($due);
+    }
+
+    public function clockRunning(): bool
+    {
+        return $this->work_started_at !== null;
+    }
+
+    public function hasPasscode(): bool
+    {
+        return $this->getRawOriginal('passcode') !== null;
+    }
+
+    public function deviceName(): string
+    {
+        $name = trim($this->brand.' '.$this->model);
+
+        return $name !== '' ? $name : __('service::field.device_type_is.'.$this->device_type);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    public function piece(): BelongsTo
+    {
+        return $this->belongsTo(SerialNumber::class, 'serial_number_id');
+    }
+
+    /** ⭐ S5 — গ্রাহকের অবস্থা দেখার লিংক (লগইন ছাড়া; public_id অনুমান করা যায় না) */
+    public function trackUrl(): string
+    {
+        return route('service.track.show', ['code' => $this->public_id]);
+    }
+
+    /** ⭐ S6 — যে চুক্তিতে যন্ত্রটা ঢাকা ([[ContractService::cover()]]); অন্য শাখার চুক্তিও খাটে */
+    public function contract(): BelongsTo
+    {
+        return $this->belongsTo(Contract::class)->withoutGlobalScope('user-branch');
+    }
+
+    /** ⭐ S6 — লোনারের দেওয়া-ফেরা আর আনা-নেওয়ার যাত্রা */
+    public function loanerIssues(): HasMany
+    {
+        return $this->hasMany(LoanerIssue::class);
+    }
+
+    public function openLoaner(): ?LoanerIssue
+    {
+        return $this->loanerIssues()->whereNull('returned_at')->with('loaner')->first();
+    }
+
+    public function trips(): HasMany
+    {
+        return $this->hasMany(Trip::class)->orderBy('scheduled_on');
+    }
+
+    /** ⭐ S6 ধাপ ৩ — মাঠের সেবা: গ্রাহকের ঠিকানায় যাওয়া ([[FieldVisit]]) */
+    public function fieldVisits(): HasMany
+    {
+        return $this->hasMany(FieldVisit::class)->orderBy('scheduled_at');
+    }
+
+    /** ⭐ S5 — খাতার গ্রাহক (ফোনে মেলানো, [[CustomerMatch]])। */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Customer\Models\Customer::class);
+    }
+
+    /** ⭐ কাউন্টারের বিল — বিক্রয়ের নিজের কাগজ ([[JobBilling]]) */
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Sales\Models\SalesInvoice::class, 'sales_invoice_id');
+    }
+
+    public function rma(): BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Inventory\Models\RmaCase::class, 'rma_case_id');
+    }
+
+    public function technician(): BelongsTo
+    {
+        return $this->belongsTo(Technician::class);
+    }
+
+    public function lines(): HasMany
+    {
+        return $this->hasMany(QuoteLine::class)->orderBy('line_no');
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(JobEvent::class)->orderBy('happened_at')->orderBy('id');
+    }
+
+    public function receiver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'received_by');
+    }
+
+    // ── Drillable ───────────────────────────────────────────────────
+
+    public static function drillSourceType(): string
+    {
+        return 'service_job';
+    }
+
+    public function drillDocumentNo(): string
+    {
+        return (string) $this->document_no;
+    }
+
+    public function drillLabel(): string
+    {
+        return __('service::doc.job').' — '.$this->document_no;
+    }
+
+    public function drillRoute(): array
+    {
+        return ['service.job.show', ['job' => $this->id]];
+    }
+}

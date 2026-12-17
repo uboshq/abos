@@ -98,7 +98,8 @@ final class PromotionController extends Controller implements HasMiddleware
             'menu' => $this->menu->forUser($request->user()),
             'offer' => $promotion,
             'conditionKinds' => [ConditionKind::QUANTITY, ConditionKind::VALUE],
-            'benefitKinds' => [BenefitKind::PERCENT, BenefitKind::AMOUNT, BenefitKind::GOODS],
+            // ⓘ অফারের ধরন যা নেয় কেবল তাই ([[PromotionType::allowedBenefits()]]) — ক্যাশব্যাকে স্টোর ক্রেডিট
+            'benefitKinds' => $promotion->type->allowedBenefits() ?: [BenefitKind::PERCENT, BenefitKind::AMOUNT, BenefitKind::GOODS],
             'scopeKinds' => ScopeKind::cases(),
 
             /* ⓘ ছাদ আর খরচ — পাহারার একই হিসাব থেকে, আলাদা করে গোনা নয় */
@@ -121,7 +122,7 @@ final class PromotionController extends Controller implements HasMiddleware
             'condition_kind' => ['required', 'in:quantity,value'],
             'value_from' => ['nullable', 'numeric', Decimal::RULE, 'gte:0'],
             'value_to' => ['nullable', 'numeric', Decimal::RULE, 'gte:0'],
-            'benefit_kind' => ['required', 'in:percent,amount,goods'],
+            'benefit_kind' => ['required', 'in:percent,amount,goods,credit'],
 
             /*
              * ⚠️ শতাংশ ১০০-র বেশি নয়।

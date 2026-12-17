@@ -170,6 +170,14 @@ final class PermissionSyncer
                 continue;
             }
 
+            // ⭐ নিজের মালিক-মডিউল আছে এমন রোল ("Commerce Manager") কেবল যেখানে সেই মডিউল লাইসেন্সে আর চালু (১৬ ডিসেম্বর ২০২৬)
+            $home = $this->templates->homeOf($roleName);
+
+            if ($home !== null && (! app(\App\Core\Licence\LicensedModules::class)->covers($home->code, $home->essential)
+                || ! app(\App\Core\Services\MenuSwitches::class)->moduleIsOn(app(\App\Core\Services\SettingsService::class), $home, []))) {
+                continue;
+            }
+
             /*
              * ⚠️ "আছে কি না" প্রশ্নটা **এই কোম্পানিতে** — ৭ সেপ্টেম্বর ২০২৬।
              *

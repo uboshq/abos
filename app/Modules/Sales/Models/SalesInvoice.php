@@ -75,6 +75,9 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
          * করতে হত।
          */
         'parked_at',
+        'to_counter_at',
+        'to_counter_by',
+        'manual_no',
 
         /*
          * ⭐ কাউন্টারের "খসড়া রাখুন" — পর্দাটা হুবহু, যাতে একই পর্দায় ফিরে
@@ -99,6 +102,8 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
         'bill_discount',
         // ⭐ বিলের ছাড়ের কারণ — কাগজে ছাপা, অডিটে (নতুন কাউন্টার, ২৮ নভেম্বর ২০২৬)
         'discount_reason',
+        // ⭐ ভ্যাটমুক্ত বিক্রির কারণ ও সনদ/পাসপোর্ট নম্বর ([[CounterVat::REASONS]], ১৮ ডিসেম্বর ২০২৬)
+        'vat_exempt_reason', 'vat_exempt_ref',
         'status', 'narration', 'created_by',
         'cancelled_by', 'cancelled_at', 'cancel_reason',
 
@@ -119,6 +124,7 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
             'due_on' => 'date',
             'cancelled_at' => 'datetime',
             'parked_at' => 'datetime',
+            'to_counter_at' => 'datetime',
             'counter_draft' => 'array',
             'counter_screen' => 'array',
             'counter_source_id' => 'integer',
@@ -134,6 +140,18 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
     }
 
     /** @return HasMany<SalesInvoiceLine, $this> */
+    /** কোম্পানির বিলে যিনি মাল নিলেন ([[InvoiceBilledFor]], ১৮ ডিসেম্বর ২০২৬) */
+    public function billedFor(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(InvoiceBilledFor::class, 'invoice_id');
+    }
+
+    /** ওষুধের বিলের ডাক্তার/রোগী ([[InvoiceRx]], ১৮ ডিসেম্বর ২০২৬) */
+    public function rx(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(InvoiceRx::class, 'invoice_id');
+    }
+
     public function lines(): HasMany
     {
         return $this->hasMany(SalesInvoiceLine::class)->orderBy('line_no');

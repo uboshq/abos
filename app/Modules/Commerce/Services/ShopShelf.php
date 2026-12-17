@@ -1,0 +1,155 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Commerce\Services;
+
+use App\Core\Support\Money;
+use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Models\StorefrontProduct;
+use App\Modules\Commerce\Support\ShelfLine;
+use App\Modules\Commerce\Support\ShelfState;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\StockService;
+use App\Modules\Sales\Models\PriceListItem;
+use DateTimeInterface;
+
+/**
+ * দোকানের তাক: কোন পণ্য এই দোকানে কত দামে, কতটা বিক্রয়যোগ্য, আর ক্রেতা দেখবে কিনা।
+ *
+ * ── ⛔ এক ইঞ্জিন (মালিক, ১৬ ডিসেম্বর ২০২৬) ──────────────────────────────
+ * - দাম আসে দোকানের দামের তালিকা থেকে, বিক্রির দামের একই সারি থেকে (PriceListItem)।
+ * - মজুদ আসে StockService থেকে। বিক্রয়যোগ্য মানে সেখানকার `available`: তাকে যা আছে, তা থেকে অন্য অর্ডারে
+ *   ধরে রাখা মাল, আটকানো মাল আর মেয়াদ পেরোনো লট বাদ দিয়ে যা থাকে।
+ * - দোকানের সব গুদামের মজুদ যোগ হয়।
+ *
+ * ── কখন লুকায় (NEXUS StorefrontPublishingService-এর নিয়ম) ──────────────
+ * - দোকান চালু নয়, বা পণ্যটা দোকানে চালু নয়, বা প্রকাশের মেয়াদের বাইরে।
+ * - পণ্য নিজে বন্ধ।
+ * - দামের তালিকায় আজকের দাম নেই। ⛔ এখানে পণ্যের নিজের দামে নামা হয় না: ওয়েবে ভুল দাম গেলে ক্রেতা সেই দামেই অর্ডার করে।
+ * - মজুদ শূন্য আর দোকানের নিয়ম "লুকাও"। নিয়ম "শেষ দেখাও" হলে পণ্যটা দেখায়, কিন্তু কেনা যায় না।
+ *
+ * ⓘ দামের তালিকায় শুধু পণ্যের নিজের এককের সারি ধরা হয়; কার্টনের দামের সারি অনলাইনে খাটে না।
+ */
+final class ShopShelf
+{
+    public function __construct(private readonly StockService $stock) {}
+
+    /**
+     * অনেক পণ্য একবারে — দাম একটা কোয়েরিতে, মজুদ গুদামপিছু একটা কোয়েরিতে।
+     *
+     * @param  iterable<Product>  $products
+     * @return array<int, ShelfLine>
+     */
+    public function linesFor(Storefront $shop, iterable $products, ?DateTimeInterface $at = null): array
+    {
+        $at ??= now();
+        $byId = [];
+
+        foreach ($products as $product) {
+            $byId[(int) $product->id] = $product;
+        }
+
+        if ($byId === []) {
+            return [];
+        }
+
+        $placed = StorefrontProduct::query()
+            ->where('storefront_id', $shop->id)
+            ->whereIn('product_id', array_keys($byId))
+            ->get()
+            ->keyBy('product_id');
+
+        $prices = $this->pricesFor($shop, $byId, $at);
+        $sellable = $this->sellableFor($shop, array_keys($byId));
+        $shopIsLive = $shop->status->value === 'live';
+
+        $out = [];
+
+        foreach ($byId as $id => $product) {
+            $row = $placed->get($id);
+            $price = $prices[$id] ?? null;
+            $qty = $sellable[$id] ?? '0';
+
+            $state = match (true) {
+                ! $shopIsLive => ShelfState::SHOP_NOT_LIVE,
+                ! $row instanceof StorefrontProduct || ! $row->published => ShelfState::NOT_PUBLISHED,
+                ! $row->isInWindow($at) => ShelfState::OUT_OF_WINDOW,
+                ! (bool) $product->is_active => ShelfState::PRODUCT_OFF,
+                $price === null => ShelfState::NO_PRICE,
+                bccomp($qty, '0', 4) <= 0 => $shop->show_sold_out ? ShelfState::SOLD_OUT : ShelfState::SOLD_OUT_HIDDEN,
+                $shop->low_stock_below !== null && bccomp($qty, (string) $shop->low_stock_below, 4) < 0 => ShelfState::LOW,
+                default => ShelfState::ON_SALE,
+            };
+
+            $out[$id] = new ShelfLine($id, $price, $qty, $state);
+        }
+
+        return $out;
+    }
+
+    public function lineFor(Storefront $shop, Product $product, ?DateTimeInterface $at = null): ShelfLine
+    {
+        return $this->linesFor($shop, [$product], $at)[(int) $product->id];
+    }
+
+    /**
+     * আজকের দাম, দোকানের দামের তালিকা থেকে। একই পণ্যের কয়েকটা চালু সারি থাকলে নতুন `valid_from`, তারপর নতুন সারি
+     * — বিক্রির দামের একই নিয়ম ([[SalesPrice]])।
+     *
+     * @param  array<int, Product>  $byId
+     * @return array<int, string>
+     */
+    private function pricesFor(Storefront $shop, array $byId, DateTimeInterface $at): array
+    {
+        if ($shop->price_list_id === null) {
+            return [];
+        }
+
+        $day = $at->format('Y-m-d');
+        $out = [];
+
+        $items = PriceListItem::query()
+            ->where('price_list_id', $shop->price_list_id)
+            ->whereIn('product_id', array_keys($byId))
+            ->whereDate('valid_from', '<=', $day)
+            ->where(fn ($q) => $q->whereNull('valid_to')->orWhereDate('valid_to', '>=', $day))
+            ->orderByDesc('valid_from')
+            ->orderByDesc('id')
+            ->get();
+
+        foreach ($items as $item) {
+            $id = (int) $item->product_id;
+            $unit = $item->unit_id;
+
+            if (isset($out[$id]) || ($unit !== null && (int) $unit !== (int) $byId[$id]->unit_id)) {
+                continue;
+            }
+
+            $out[$id] = Money::round((string) $item->price, 4);
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, string>
+     */
+    private function sellableFor(Storefront $shop, array $ids): array
+    {
+        $out = [];
+        $warehouseIds = $shop->warehouses()->pluck('warehouse_id')->all();
+
+        foreach (Warehouse::query()->whereIn('id', $warehouseIds)->get() as $warehouse) {
+            foreach ($this->stock->statesForAll($warehouse) as $productId => $state) {
+                if (in_array($productId, $ids, true)) {
+                    $out[$productId] = bcadd($out[$productId] ?? '0', $state['available'], 4);
+                }
+            }
+        }
+
+        return $out;
+    }
+}

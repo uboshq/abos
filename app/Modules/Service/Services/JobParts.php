@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Service\Services;
+
+use App\Core\Services\SettingsService;
+use App\Core\Support\Money;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\StockMovement;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\StockService;
+use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\QuoteLine;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * ⭐ গ্রাহক "হ্যাঁ" বললে কোটেশনের যন্ত্রাংশ শাখার গুদামে ধরে রাখা (১৮ ডিসেম্বর ২০২৬, সার্ভিসের আন্তর্জাতিক ফাঁক ৩ —
+ *   ServiceTitan / SAP Service-এর "parts reservation")।
+ *
+ * ⓘ ধরা মানে `reserved` — মাল তাকেই থাকে, কেবল কাউন্টার আর অন্য কাজ সেটা আর পায় না। যা নেই তা ঘাটতি: কাজ তখন
+ *   "যন্ত্রাংশের অপেক্ষা"-য় যায়, মেরামতে নয়। ⓘ বিল (কাউন্টার নিজে ধরে), ওয়ারেন্টির যন্ত্রাংশ বের করা, বাতিল আর নতুন
+ *   কোটেশন — সবখানে আগে ছাড়া হয় ([[release()]]), তাই একই মাল দুইবার ধরা থাকে না।
+ */
+final class JobParts
+{
+    public const SOURCE = 'service_job';
+
+    public function __construct(private readonly StockService $stock, private readonly SettingsService $settings) {}
+
+    public function on(): bool
+    {
+        return (bool) $this->settings->get('service.parts.reserve', true);
+    }
+
+    /**
+     * ⓘ কাজের শাখার প্রধান গুদাম; না থাকলে সেখানকার একমাত্র চালু গুদাম। অনুমান নয় — একাধিক আর কোনোটা প্রধান নয় হলে `null`।
+     */
+    public function warehouseFor(JobCard $job): ?Warehouse
+    {
+        // ⓘ শাখার নিজের গুদাম না থাকলে কোম্পানির শাখাহীন গুদাম
+        foreach (array_unique([$job->branch_id, null]) as $branch) {
+            $rows = Warehouse::query()->withoutGlobalScopes()
+                ->where('company_id', $job->company_id)
+                ->where('is_active', true)
+                ->when($branch === null, fn ($q) => $q->whereNull('branch_id'), fn ($q) => $q->where('branch_id', $branch))
+                ->orderByDesc('is_default')->orderBy('id')->limit(2)->get();
+            if ($rows->isNotEmpty()) {
+                break;
+            }
+        }
+
+        $first = $rows->first();
+        if ($first === null) {
+            return null;
+        }
+
+        return ($first->is_default || $rows->count() === 1) ? $first : null;
+    }
+
+    /**
+     * ⭐ ধরা — যতটা আছে ততটা; বাকিটা ঘাটতির তালিকায় ফেরে (পণ্যের নাম আর কত কম)।
+     * ⛔ লক করা কার্ড নিয়েই ডাকতে হবে। আগের ধরা আগে ছাড়া হয়, তাই দুইবার ডাকলেও দ্বিগুণ ধরা হয় না।
+     *
+     * @return list<array{name: string, short: string}>
+     */
+    public function reserve(JobCard $job): array
+    {
+        $this->release($job);
+        if (! $this->on() || ! $job->isChargeable()) {
+            return [];
+        }
+
+        $parts = $this->partsOf($job);
+        if ($parts === []) {
+            return [];
+        }
+
+        $warehouse = $this->warehouseFor($job);
+        $short = [];
+        foreach ($parts as $productId => $qty) {
+            $product = Product::query()->find($productId);
+            if ($product === null || $product->isService()) {
+                continue;
+            }
+            // ⛔ পড়া আর ধরা এক লেনদেনে, তালাসহ — নইলে দুই কাজ একই শেষ মাল দুইবার ধরত (TwoJobsKeptTheLastPartTest)
+            $take = $warehouse === null ? '0' : DB::transaction(function () use ($product, $warehouse, $qty, $job): string {
+                $have = $this->stock->lockedAvailableQty($product, $warehouse);
+                $take = bccomp($have, $qty, 4) >= 0 ? $qty : (bccomp($have, '0', 4) > 0 ? $have : '0');
+                if (bccomp($take, '0', 4) > 0) {
+                    $this->stock->move(
+                        product: $product, warehouse: $warehouse, sourceType: self::SOURCE, sourceId: (int) $job->id,
+                        reserved: $take, date: now(), documentNo: $job->document_no,
+                    );
+                }
+
+                return $take;
+            });
+            $missing = bcsub($qty, $take, 4);
+            if (bccomp($missing, '0', 4) > 0) {
+                $short[] = ['name' => (string) $product->name(), 'short' => Money::quantity($missing)];
+            }
+        }
+
+        return $short;
+    }
+
+    /** ⓘ এই কাজের নামে যতটা এখনো ধরা, ততটাই ফেরে; কিছু না থাকলে কিছুই লেখা হয় না */
+    public function release(JobCard $job): void
+    {
+        $this->stock->releaseReservedBy(self::SOURCE, (int) $job->id, $job->document_no);
+    }
+
+    /**
+     * ⓘ কাজের পাতার জন্য — পণ্য ধরে এখন কত ধরা আছে।
+     *
+     * @return array<int, string>
+     */
+    public function held(JobCard $job): array
+    {
+        return StockMovement::query()->withoutGlobalScopes()
+            ->where('source_type', self::SOURCE)->where('source_id', $job->id)
+            ->groupBy('product_id')
+            ->selectRaw('product_id, COALESCE(SUM(reserved_change), 0) as still')
+            ->get()
+            ->filter(fn ($r): bool => bccomp((string) $r->still, '0', 4) > 0)
+            ->mapWithKeys(fn ($r): array => [(int) $r->product_id => (string) $r->still])
+            ->all();
+    }
+
+    /** @return array<int, string> পণ্য → মোট পরিমাণ (একই পণ্য দুই সারিতে থাকলে যোগ) */
+    private function partsOf(JobCard $job): array
+    {
+        $parts = [];
+        QuoteLine::query()->where('job_card_id', $job->id)->where('kind', QuoteLine::PART)->whereNotNull('product_id')->get()
+            ->each(function (QuoteLine $l) use (&$parts): void {
+                $id = (int) $l->product_id;
+                $parts[$id] = bcadd($parts[$id] ?? '0', (string) $l->qty, 4);
+            });
+
+        return array_filter($parts, fn (string $q): bool => bccomp($q, '0', 4) > 0);
+    }
+}

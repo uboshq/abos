@@ -93,4 +93,11 @@ return [
     // ⭐ এলাকার বিক্রয়-দায়িত্ব — আজ চালু এলাকা-বাঁধন থেকে (মালিক, ২৩ নভেম্বর ২০২৬)
     'responsibility' => 'দায়িত্ব',
     'responsible_from' => ':name (:date থেকে)',
+    'country' => 'দেশ',
+    'customs_duty' => 'শুল্ক (%)',
+    'vat_rate' => 'ভ্যাট (%)',
+    'attribute_values' => 'মানগুলো',
+    'swift_code' => 'SWIFT/BIC কোড',
+    'routing_no' => 'রাউটিং নম্বর',
+    'intl_code' => 'আন্তর্জাতিক কোড',
 ];

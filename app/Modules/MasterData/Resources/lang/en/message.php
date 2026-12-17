@@ -48,4 +48,6 @@ return [
 
     // ⓘ দরকারি ঘর খালি — তালিকায় লাল চিপ (পাতা-ঝাড়ু ধাপ ০-এর ৮)
     'required_not_set' => 'Not set — set it',
+    'attribute_values_hint' => 'Separate with commas — e.g. S, M, L, XL or Red, Blue, Black.',
+    'intl_code_hint' => 'UN/ECE code — kilogram KGM, piece H87, metre MTR, litre LTR.',
 ];

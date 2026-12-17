@@ -56,6 +56,11 @@ class ProductRequest extends FormRequest
         if ((bool) app(SettingsService::class)->get('inventory.lots_always', true)) {
             $this->merge(['track_batch' => true]);
         }
+
+        // ⭐ সেবা পণ্যের লট, পিস-নম্বর, পরিদর্শন কিছুই নেই — মাল নেই বলেই (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)
+        if ($this->boolean('is_service')) {
+            $this->merge(['track_batch' => false, 'track_serial' => false, 'qc_required' => false]);
+        }
     }
 
     public function rules(): array
@@ -78,6 +83,15 @@ class ProductRequest extends FormRequest
                 Rule::exists('mdm_brands', 'id')->where('company_id', $companyId)],
             'category_id' => ['nullable', 'integer',
                 Rule::exists('mdm_product_categories', 'id')->where('company_id', $companyId)],
+            // ⭐ মালিক, ১৬ ডিসেম্বর ২০২৬ — সাব-ক্যাটাগরি আর প্রস্তুতকারক কোম্পানি, একই কোম্পানি-পাহারায়
+            'sub_category_id' => ['nullable', 'integer',
+                Rule::exists('mdm_product_sub_categories', 'id')->where('company_id', $companyId)],
+            'manufacturer_id' => ['nullable', 'integer',
+                Rule::exists('mdm_manufacturers', 'id')->where('company_id', $companyId)],
+            'hs_code_id' => ['nullable', 'integer',
+                Rule::exists('mdm_hs_codes', 'id')->where('company_id', $companyId)],
+            'origin_country_id' => ['nullable', 'integer',
+                Rule::exists('mdm_countries', 'id')->where('company_id', $companyId)],
 
             /*
              * ⭐ একক বাধ্যতামূলক — মালিকের সিদ্ধান্ত, ১৯ সেপ্টেম্বর ২০২৬।
@@ -102,7 +116,15 @@ class ProductRequest extends FormRequest
              */
             'track_batch' => ['nullable', 'boolean'],
             'qc_required' => ['nullable', 'boolean'],
+            // ⭐ ওষুধের তথ্য (18 Dec 2026) — সব ফাঁকা-যোগ্য
+            'generic_name' => ['nullable', 'string', 'max:160'],
+            'strength' => ['nullable', 'string', 'max:60'],
+            'mrp' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'rx_required' => ['nullable', 'boolean'],
+            'pack_size' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'track_serial' => ['nullable', 'boolean'],
+            // ⭐ সেবা পণ্য, মজুদ নেই (CO সিদ্ধান্ত ক) — বদল আটকায় [[ProductService::assertKindCanChange()]]
+            'is_service' => ['nullable', 'boolean'],
             'warranty_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
 
             /*

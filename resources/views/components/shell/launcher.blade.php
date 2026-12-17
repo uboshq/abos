@@ -169,7 +169,7 @@
             </div>
 
             <div id="module-launcher-grid" role="grid" aria-label="{{ __('core.ui.all_modules') }}"
-                 class="mt-6 md:mt-2 md:min-h-0 md:overflow-y-auto md:overscroll-contain"
+                 class="mt-6 md:mt-3 md:min-h-0"
                  @keydown="move($event)">
                 <div role="row" data-launcher-row class="grid grid-cols-3 gap-1">
                     @foreach ($tiles as $tile)

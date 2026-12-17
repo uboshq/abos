@@ -44,9 +44,11 @@ final class CounterOffers
         $code = is_string($line['coupon'] ?? null) ? trim($line['coupon']) : '';
         // ⓘ ভাগটা ভেতর থেকেই আসে ([[PosService]]) — পর্দার ফর্মে এই ঘর নেই, যাচাইও ছাঁকে
         $points = is_string($line['points_share'] ?? null) && is_numeric($line['points_share']) ? $line['points_share'] : '0';
+        // ⭐ বান্ডলের এই সারির ভাগ — [[withBundleShares()]]; বসে বিল-স্তরে ([[seatBundles()]]), এখানে কেবল সারির ছাড়ে যোগ
+        $bundle = is_string($line['bundle_share'] ?? null) && is_numeric($line['bundle_share']) ? $line['bundle_share'] : '0';
 
         // ⓘ অফিসের বিল আর অফার ছাড়া সারি — কিছুই জিজ্ঞেস হয় না (প্রতি সারিতে গ্রাহক পড়া হত)
-        if ($ids === [] && $code === '' && bccomp($points, '0', 4) <= 0) {
+        if ($ids === [] && $code === '' && bccomp($points, '0', 4) <= 0 && bccomp($bundle, '0', 4) <= 0) {
             return ['worth' => '0', 'offers' => [], 'coupon' => null, 'context' => []];
         }
 
@@ -79,6 +81,7 @@ final class CounterOffers
 
         // ⓘ পয়েন্টের ভাগ কেবল টাকা — খাটা-না-খাটার প্রশ্ন নেই, খরচটা বিলে একবার ([[PosService]] → [[SalesOffers::redeemPoints()]])
         $worth = bcadd($worth, bccomp($points, '0', 4) > 0 ? $points : '0', 4);
+        $worth = bcadd($worth, bccomp($bundle, '0', 4) > 0 ? $bundle : '0', 4);
 
         $couponQuote = null;
 
@@ -237,6 +240,9 @@ final class CounterOffers
             'brand_id' => $product->brand_id !== null ? (int) $product->brand_id : null,
             'qty' => $qty,
             'value' => bcmul($qty, $rate, 4),
+            // ⭐ ক্রেতা-দরজা — জন্মদিন আর রেফার হয়ে আসা ক্রেতার প্রথম বিল ([[Promotion::gatesFit()]])
+            'birth_date' => $customer?->birth_date?->toDateString(),
+            'first_referred' => $this->firstReferred($customer),
         ];
     }
 
@@ -284,15 +290,32 @@ final class CounterOffers
             return;
         }
 
+        $cashback = '0';
+        $contexts = [];
+
         foreach ($invoice->lines()->with('product')->get() as $line) {
             if ($line->product === null) {
                 continue;
             }
 
-            $this->offers->earnPoints(
-                $this->contextOf($invoice, $line->product, (string) $line->qty, (string) $line->rate),
-                SalesInvoice::drillSourceType(), (int) $invoice->id, (int) $line->id,
-            );
+            $context = $this->contextOf($invoice, $line->product, (string) $line->qty, (string) $line->rate);
+            $contexts[] = $context;
+            $this->offers->earnPoints($context, SalesInvoice::drillSourceType(), (int) $invoice->id, (int) $line->id);
+            // ⭐ ক্যাশব্যাক — সইয়ের পথে চালু অফার; টাকাটা নিচে একটা কার্ডে (Retail, ১৮ ডিসেম্বর ২০২৬)
+            $cashback = bcadd($cashback, $this->offers->earnCashback($context, SalesInvoice::drillSourceType(), (int) $invoice->id, (int) $line->id), 4);
+        }
+
+        if (bccomp($cashback, '0', 4) > 0 && $invoice->customer !== null) {
+            app(\App\Modules\Pos\Services\GiftCardService::class)->cashback($invoice->customer, $cashback, $invoice);
+        }
+
+        // ⭐ স্ট্যাম্প কার্ড আর রেফারেলের পুরস্কার (Retail-এর লয়্যালটি, ১৮ ডিসেম্বর ২০২৬; [[CustomerGates]])
+        $this->offers->earnStamps($contexts, (int) $invoice->customer_id, SalesInvoice::drillSourceType(), (int) $invoice->id);
+        $referrer = $invoice->customer?->referred_by_id !== null ? Customer::query()->find((int) $invoice->customer->referred_by_id) : null;
+        if ($referrer !== null) {
+            foreach ($this->offers->referralRewards(SalesInvoice::drillSourceType(), (int) $invoice->id) as $reward) {
+                app(\App\Modules\Pos\Services\GiftCardService::class)->cashback($referrer, $reward['amount'], $invoice, 'referral');
+            }
         }
 
         /*
@@ -392,6 +415,131 @@ final class CounterOffers
     /**
      * @return list<int> একই আইডি দুইবার নয়, শূন্য বা অক্ষর নয়
      */
+    /**
+     * ⭐ বান্ডল/কম্বো — কাউন্টারের বাছা বান্ডলগুলো গোটা বিলে খাটে কি না, আর প্রতিটা সারিতে কত ভাগ (Retail, ১৮ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ সারির অফারের [[quote()]]-এর বিল-স্তরের জোড়া: ইঞ্জিনে যায় [[SalesOffers::billSuggest()]] দিয়ে, বসে [[seatBundles()]]-এ।
+     * ⓘ `shares` = সারির ক্রমিক → সব বাছা বান্ডলের মিলিত ভাগ; সারির নিজের ছাড়ের সাথে যোগ করে "সারির চেয়ে বেশি নয়" দেখা [[PosService]]-এর কাজ।
+     *
+     * @param  list<array<string, mixed>>  $lines  কাউন্টারের সারি — product_id, qty, rate
+     * @return array{shares: array<int, string>, offers: list<array{id: int, spread: array<int|string, string>}>, contexts: list<array<string, mixed>>}
+     */
+    public function bundleQuote(?Customer $customer, ?int $branchId, ?int $warehouseId, array $lines, mixed $bundleIds): array
+    {
+        $ids = $this->ids($bundleIds);
+        if ($ids === []) {
+            return ['shares' => [], 'offers' => [], 'contexts' => []];
+        }
+        if (! $this->offers->enabled()) {
+            throw ValidationException::withMessages(['bundles' => __('core.offers_off')]);
+        }
+
+        $contexts = $this->billContexts($customer, $branchId, $warehouseId, $lines);
+        $eligible = collect($this->offers->billSuggest($contexts))->keyBy('id');
+        $shares = [];
+        $offers = [];
+        foreach ($ids as $id) {
+            $row = $eligible->get($id);
+            if ($row === null || ! $row['billable']) {
+                throw ValidationException::withMessages(['bundles' => __('sales::offers.bundle_not_here')]);
+            }
+            foreach ($row['spread'] as $key => $share) {
+                $shares[(int) $key] = bcadd($shares[(int) $key] ?? '0', (string) $share, 4);
+            }
+            $offers[] = ['id' => $id, 'spread' => $row['spread']];
+        }
+
+        return ['shares' => $shares, 'offers' => $offers, 'contexts' => $contexts];
+    }
+
+    /**
+     * ⭐ কাউন্টারের পর্দার জন্য — এই কার্টে কোন বান্ডল খাটে (কেবল টাকার ছাড়), কত, কোন সারিতে কত।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array{id: int, name: string, worth: string, spread: array<int|string, string>}>
+     */
+    public function bundlesForScreen(?Customer $customer, ?int $branchId, ?int $warehouseId, array $lines): array
+    {
+        if (! $this->offers->enabled() || count($lines) < 2) {
+            return [];
+        }
+
+        return collect($this->offers->billSuggest($this->billContexts($customer, $branchId, $warehouseId, $lines)))
+            ->where('billable', true)
+            ->map(fn (array $row) => ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'worth' => (string) $row['worth'], 'spread' => $row['spread']])
+            ->values()->all();
+    }
+
+    /**
+     * ⭐ বান্ডলের ভাগ সারিতে — `bundle_share`; [[quote()]] এটাকে সারির ছাড়ে যোগ করে (পয়েন্টের `points_share`-এর মতো)।
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @param  array{shares: array<int, string>}  $quote
+     * @return list<array<string, mixed>>
+     */
+    public function withBundleShares(array $lines, array $quote): array
+    {
+        $lines = array_values($lines);
+        foreach ($quote['shares'] as $k => $share) {
+            if (isset($lines[$k])) {
+                $lines[$k]['bundle_share'] = $share;
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     * @return list<array<string, mixed>>
+     */
+    private function billContexts(?Customer $customer, ?int $branchId, ?int $warehouseId, array $lines): array
+    {
+        $products = Product::query()->whereKey(array_map(fn ($l) => (int) $l['product_id'], $lines))->get()->keyBy('id');
+        $contexts = [];
+        foreach (array_values($lines) as $i => $line) {
+            $product = $products->get((int) $line['product_id']);
+            if ($product === null) {
+                continue;
+            }
+            $contexts[] = [...$this->context($customer, $branchId, $warehouseId, $product, Money::of($line['qty'] ?? '0'), Money::of($line['rate'] ?? '0')), 'line_id' => $i];
+        }
+
+        return $contexts;
+    }
+
+    /**
+     * ⭐ বাছা বান্ডল বিলে বসানো — প্রতিটা সারিতে তার ভাগ; ইঞ্জিনের অঙ্ক দামের সাথে না মিললে থামা।
+     *
+     * @param  array{shares: array<int, string>, offers: list<array{id: int, spread: array<int|string, string>}>, contexts: list<array<string, mixed>>}  $quote
+     * @param  array<int, int>  $lineIds  সারির ক্রমিক → বিলের সারির id
+     */
+    public function seatBundles(SalesInvoice $invoice, array $quote, array $lineIds): void
+    {
+        foreach ($quote['offers'] as $offer) {
+            $seated = $this->offers->applyBill($offer['id'], $quote['contexts'], SalesInvoice::drillSourceType(), (int) $invoice->id, $lineIds);
+            foreach ($offer['spread'] as $key => $share) {
+                if (bccomp($seated[$key] ?? '0', (string) $share, 4) !== 0) {
+                    throw ValidationException::withMessages(['bundles' => __('sales::offers.changed_while_billing')]);
+                }
+            }
+        }
+    }
+
+    /** @var array<int, bool> */
+    private array $firstReferred = [];
+
+    /** ⓘ রেফার হয়ে আসা ক্রেতা, আর এখনো একটাও পাকা বিল নেই — অনুরোধে একবার পড়া */
+    private function firstReferred(?Customer $customer): bool
+    {
+        if ($customer === null || $customer->referred_by_id === null) {
+            return false;
+        }
+
+        return $this->firstReferred[(int) $customer->id] ??= ! SalesInvoice::query()->where('customer_id', $customer->id)
+            ->whereIn('status', \App\Core\Support\DocumentStatus::POSTED)->exists();
+    }
+
     private function ids(mixed $offerIds): array
     {
         if (! is_array($offerIds)) {

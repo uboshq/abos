@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+// ⓘ Keep SMS short. ⭐ S5: :link = the status page that opens without a login
+return [
+    'received' => ':company: your :device was received. Job no :no. Expected back :date. Status: :link',
+    'quote' => ':company: job :no — repairing your :device costs ৳:total. Approve or decline: :link',
+    'ready' => ':company: job :no — your :device is ready to collect. Bring the slip or job number.',
+    'uncollected' => ':company: job :no — your :device has been ready for :days days. Please collect it. :link',
+    'thanks' => ':company: thank you for collecting job :no. Tell us how we did: :link',
+    'visit_due' => ':company: contract :no — your device maintenance is due on :date. Call us to fix a time.',
+    'stage' => ':company: job :no — your :device is now: :stage. :link',
+    'booking_received' => ':company: thank you :name, we got your repair request. We will call you soon.',
+    'booking_declined' => ':company: sorry :name, we cannot take your repair request: :reason',
+];

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\MasterData\Support\PartyKinds;
 use App\Modules\Supplier\Dashboard\SupplierDashboard;
 use App\Modules\Supplier\Dashboard\SupplierWidgets;
 use App\Modules\Supplier\Imports\SupplierImporter;
@@ -44,8 +45,8 @@ return [
      * ক্রয়ের ভেতরে ঢোকানো হয়েছিল, আর মালিক সেদিনই ফিরিয়ে নিয়েছেন।
      * কারণ ও নজির গ্রাহকের `module.php`-তে।
      */
-    // ⭐ এক করা মডিউল (মালিক, ২০ নভেম্বর ২০২৬) — কেবল মেনুতে কোথায় বসে; রুট, চাবি, ঠিকানা, ডাটা আগের মতো ([[MenuBuilder::settleGuestsIntoTheirHosts()]])
-    'nav' => ['section' => 'business', 'order' => 20, 'under' => 'purchase'],
+    // ⭐ নিজের মেনু আবার (মালিক, ১৬ ডিসেম্বর ২০২৬) — ২০ নভেম্বরে ক্রয়ের ভিতরে বসেছিল (154ac21fa, কেবল মেনু); রুট, চাবি, ডাটা আগের মতো
+    'nav' => ['section' => 'business', 'order' => 40],
 
     // দেনা হিসাবের খাতায় বসে, আর ধরন ও শর্ত মাস্টার ডাটা থেকে
     'depends_on' => ['accounts', 'master_data'],
@@ -57,13 +58,23 @@ return [
         ],
 
         'master' => [
-            ['label' => 'supplier::menu.suppliers', 'icon' => 'supplier', 'route' => 'supplier.index', 'permission' => 'supplier.view'],
+            // ⓘ ১৬ ডিসেম্বর ২০২৬ (মালিক): "প্রিন্সিপাল দুইবার" — সাধারণ তালিকার সারি বাদ, ধরনের সারিগুলোই সরাসরি মেনুতে (ঠিকানা আগের মতো খোলে)
 
             /* ⭐ সেবাদাতা — মালিকের নির্দেশ, ১৬ সেপ্টেম্বর ২০২৬: সরবরাহকারীর
                পাশে আলাদা একটা বোতাম, আর সরবরাহকারী বাদে বাকি সব ধরন ওখানে।
                ⓘ আইকন `handover` — মাল নয়, হাতবদল হওয়া সেবা। */
-            ['label' => 'supplier::menu.service_providers', 'icon' => 'handover',
-                'route' => 'supplier.service.index', 'permission' => 'supplier.view'],
+            // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬) — প্রিন্সিপাল সরবরাহকারীর তালিকায়, বাকিরা সেবাদাতার তালিকায় (যেখানে ওরা আগে থেকেই
+            //   থাকে); কোম্পানিতে বন্ধ ধরনের সারি নেই ([[PartyKinds]])
+            ['label' => 'supplier::menu.kinds.VENDOR', 'icon' => 'supplier', 'route' => 'supplier.index', 'route_params' => ['kind' => 'VENDOR'],
+                'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['VENDOR']]],
+            ['label' => 'supplier::menu.kinds.GENERAL', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'GENERAL'],
+                'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['GENERAL']]],
+            ['label' => 'supplier::menu.kinds.INDIV', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'INDIV'],
+                'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['INDIV']]],
+            ['label' => 'supplier::menu.kinds.SERVICE', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'SERVICE'],
+                'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['SERVICE']]],
+            ['label' => 'supplier::menu.kinds.TRANSPORT', 'icon' => 'supplier', 'route' => 'supplier.service.index', 'route_params' => ['kind' => 'TRANSPORT'],
+                'permission' => 'supplier.view', 'shown_when' => [PartyKinds::class, 'isOn', ['TRANSPORT']]],
         ],
         'reports' => [
             // ⭐ খাতা মেলানো — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)

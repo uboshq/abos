@@ -1,0 +1,173 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Commerce\Http\Controllers;
+
+use App\Core\ListFilter\Columns;
+use App\Core\ListFilter\ListSort;
+use App\Core\ListFilter\Panel;
+use App\Core\Services\MenuBuilder;
+use App\Core\Support\CompanyContext;
+use App\Core\Support\PerPage;
+use App\Models\Branch;
+use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Services\Storefronts;
+use App\Modules\Commerce\Support\StorefrontStatus;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\MasterData\Models\PriceList;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * অনলাইন দোকানের তালিকা আর ফর্ম — ডিজিটাল কমার্স D1 (নমুনার পর্দা ২ ও ৩, মালিকের "ok", ১৬ ডিসেম্বর ২০২৬)।
+ *
+ * ⓘ চালু/বন্ধ আর ঠিকানা/গুদামের নিয়ম কন্ট্রোলারে নয়, [[Storefronts]]-এ — এখানে কেবল ফর্ম আর উত্তর।
+ * ⛔ দাম আসে দোকানের দামের তালিকা থেকে, মজুদ দোকানের গুদামগুলো থেকে ([[ShopShelf]]) — এখানে নতুন দাম বা মজুদ নেই।
+ */
+final class ShopController implements HasMiddleware
+{
+    public function __construct(private readonly MenuBuilder $menu, private readonly Storefronts $shops) {}
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:commerce.shop.manage', except: ['index', 'edit']),
+        ];
+    }
+
+    public function index(Request $request): View
+    {
+        $list = Storefront::query()->with(['domains' => fn ($q) => $q->where('is_primary', true)])->withCount(['warehouses', 'products'])
+            ->when(trim((string) $request->query('q')) ?: null, fn ($query, $term) => $query->where(
+                fn ($w) => $w->where('code', 'like', "%{$term}%")->orWhere('name_en', 'like', "%{$term}%")->orWhere('name_bn', 'like', "%{$term}%")
+            ))
+            ->tap(fn ($q) => ListSort::apply($q, $request, ['name_az' => ['name_en', 'asc'], 'code' => ['code', 'asc'], 'newest' => ['id', 'desc']]));
+
+        $filters = Columns::set([
+            Columns::is('status', __('commerce::shop.field.status'), 'status', collect(StorefrontStatus::cases())
+                ->mapWithKeys(fn (StorefrontStatus $s) => [$s->value => __('commerce::shop.status.'.$s->value)])->all()),
+        ]);
+        $whole = clone $list;
+        $filters->apply($list, $request);
+
+        return view('commerce::shop.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'filters' => Panel::of($filters, fn () => clone $whole, $request),
+            'shops' => $list->paginate(PerPage::of())->withQueryString(),
+            'q' => $request->query('q'),
+        ]);
+    }
+
+    public function create(Request $request): View
+    {
+        return $this->form($request, new Storefront([
+            'status' => StorefrontStatus::DRAFT, 'default_locale' => 'bn', 'currency' => 'BDT', 'show_sold_out' => true, 'noindex' => true,
+        ]));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $shop = new Storefront(['status' => StorefrontStatus::DRAFT, 'noindex' => true, 'created_by' => $request->user()->id]);
+        $shop->fill($this->validated($request, null))->save();
+
+        return redirect()->route('commerce.shop.edit', $shop)->with('saved', __('commerce::shop.saved', ['name' => $shop->name()]));
+    }
+
+    public function edit(Request $request, Storefront $shop): View
+    {
+        return $this->form($request, $shop->load(['domains', 'warehouses']));
+    }
+
+    public function update(Request $request, Storefront $shop): RedirectResponse
+    {
+        $shop->fill($this->validated($request, $shop))->save();
+
+        return redirect()->route('commerce.shop.edit', $shop)->with('saved', __('commerce::shop.saved', ['name' => $shop->name()]));
+    }
+
+    public function addDomain(Request $request, Storefront $shop): RedirectResponse
+    {
+        $data = $request->validate(['host' => ['required', 'string', 'max:253'], 'primary' => ['sometimes', 'boolean']]);
+        $this->shops->addDomain($shop, $data['host'], $request->boolean('primary'));
+
+        return back()->with('saved', __('commerce::shop.domain_added'));
+    }
+
+    public function addWarehouse(Request $request, Storefront $shop): RedirectResponse
+    {
+        $data = $request->validate(['warehouse_id' => ['required', 'integer']]);
+        $this->shops->addWarehouse($shop, Warehouse::query()->findOrFail($data['warehouse_id']));
+
+        return back()->with('saved', __('commerce::shop.warehouse_added'));
+    }
+
+    public function goLive(Storefront $shop): RedirectResponse
+    {
+        $this->shops->goLive($shop);
+
+        return back()->with('saved', __('commerce::shop.now_live', ['name' => $shop->name()]));
+    }
+
+    public function close(Storefront $shop): RedirectResponse
+    {
+        $this->shops->close($shop);
+
+        return back()->with('saved', __('commerce::shop.now_closed', ['name' => $shop->name()]));
+    }
+
+    private function form(Request $request, Storefront $shop): View
+    {
+        $name = fn ($m) => $m->code.' · '.(app()->getLocale() === 'bn' && filled($m->name_bn) ? $m->name_bn : $m->name_en);
+
+        return view('commerce::shop.form', [
+            'menu' => $this->menu->forUser($request->user()),
+            'shop' => $shop,
+            'priceLists' => PriceList::query()->where('is_active', true)->orderBy('code')->get()->mapWithKeys(fn ($p) => [$p->id => $name($p)])->all(),
+            'branches' => Branch::query()->orderBy('code')->get()->mapWithKeys(fn ($b) => [$b->id => $name($b)])->all(),
+            // ⓘ কেবল দোকানের শাখার (বা শাখা-ছাড়া) গুদাম — সেবাও আবার যাচাই করে ([[Storefronts::addWarehouse()]])
+            'warehouses' => Warehouse::query()
+                ->when($shop->branch_id, fn ($q, $branch) => $q->where(fn ($w) => $w->whereNull('branch_id')->orWhere('branch_id', $branch)))
+                ->whereNotIn('id', $shop->exists ? $shop->warehouses->pluck('warehouse_id') : [])
+                ->orderBy('code')->get()->mapWithKeys(fn ($w) => [$w->id => $name($w)])->all(),
+            'warehouseNames' => Warehouse::query()->whereIn('id', $shop->exists ? $shop->warehouses->pluck('warehouse_id') : [])
+                ->get()->mapWithKeys(fn ($w) => [$w->id => $name($w)])->all(),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function validated(Request $request, ?Storefront $shop): array
+    {
+        $company = CompanyContext::id();
+
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:20', Rule::unique('commerce_storefronts', 'code')->where('company_id', $company)->ignore($shop?->id)],
+            'name_en' => ['required', 'string', 'max:255'],
+            'name_bn' => ['nullable', 'string', 'max:255'],
+            'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where('company_id', $company)->whereNull('deleted_at')],
+            'price_list_id' => ['nullable', 'integer', Rule::exists('mdm_price_lists', 'id')->where('company_id', $company)->whereNull('deleted_at')],
+            'default_locale' => ['required', Rule::in(['bn', 'en'])],
+            'currency' => ['required', Rule::in(['BDT'])],
+            'low_stock_below' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'show_sold_out' => ['sometimes', 'boolean'],
+            'phone_code_required' => ['sometimes', 'boolean'],
+            'sign_in_google' => ['sometimes', 'boolean'],
+            'sign_in_microsoft' => ['sometimes', 'boolean'],
+        ]);
+
+        foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft'] as $flag) {
+            $data[$flag] = $request->boolean($flag);
+        }
+
+        // ⛔ চালু দোকানের শাখা বদলানো যায় না — গুদামগুলো সেই শাখার ধরে যোগ হয়েছিল
+        if ($shop?->exists && $shop->status === StorefrontStatus::LIVE) {
+            unset($data['branch_id']);
+        }
+
+        return $data;
+    }
+}

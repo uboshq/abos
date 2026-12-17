@@ -98,6 +98,32 @@
                 @endif
                 </div>
 
+                {{-- ⭐ সাব-ক্যাটাগরি আর প্রস্তুতকারক কোম্পানি (মালিক, ১৬ ডিসেম্বর ২০২৬) — তালিকা মাস্টার ডাটায় --}}
+                @if (($subCategories ?? collect())->isNotEmpty())
+                    <x-ui.select name="sub_category_id" :label="__('inventory::field.sub_category')"
+                                 :options="$subCategories->mapWithKeys(fn ($c) => [$c->id => $c->name()])"
+                                 :selected="$product->sub_category_id"
+                                 placeholder="-" />
+                @endif
+                @if (($manufacturers ?? collect())->isNotEmpty())
+                    <x-ui.select name="manufacturer_id" :label="__('inventory::field.manufacturer')"
+                                 :options="$manufacturers->mapWithKeys(fn ($m) => [$m->id => $m->name()])"
+                                 :selected="$product->manufacturer_id"
+                                 placeholder="-" />
+                @endif
+                @if (($hsCodes ?? collect())->isNotEmpty())
+                    <x-ui.select name="hs_code_id" :label="__('inventory::field.hs_code')"
+                                 :options="$hsCodes->mapWithKeys(fn ($h) => [$h->id => $h->code.' — '.$h->name()])"
+                                 :selected="$product->hs_code_id"
+                                 placeholder="-" />
+                @endif
+                @if (($countries ?? collect())->isNotEmpty())
+                    <x-ui.select name="origin_country_id" :label="__('inventory::field.origin_country')"
+                                 :options="$countries->mapWithKeys(fn ($c) => [$c->id => $c->name()])"
+                                 :selected="$product->origin_country_id"
+                                 placeholder="-" />
+                @endif
+
                 <x-ui.select name="unit_id" :label="__('inventory::field.unit')"
                              :options="$units->mapWithKeys(fn ($u) => [$u->id => $u->name()])"
                              :selected="$product->unit_id"
@@ -220,6 +246,28 @@
 
                  ⓘ দুইটা জিনিস এর উপর দাঁড়িয়ে: মেয়াদ ধরা (আর রিকল), আর
                  ফ্রি মালের অনুপাত — কোন লটে কত ফ্রি এসেছিল। --}}
+            {{-- ⭐ ওষুধের তথ্য — কেবল ফার্মেসি-ধরন চালু থাকলে, বা পণ্যে আগে থেকেই থাকলে (18 Dec 2026; [[CounterFeatures]]) --}}
+            @if (app(\App\Modules\Sales\Services\CounterFeatures::class)->isPharmacy(\App\Core\Support\ViewedBranch::one()) || filled($product->generic_name ?? null))
+                <fieldset class="mt-3 rounded-lg border border-(--color-line) p-3" data-medicine-fields>
+                    <legend class="px-1 text-sm font-semibold">{{ __('inventory::field.medicine') }}</legend>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <label class="text-sm">{{ __('inventory::field.generic_name') }}
+                            <input type="text" name="generic_name" maxlength="160" class="mt-1 w-full" value="{{ old('generic_name', $product->generic_name ?? '') }}" placeholder="Paracetamol"></label>
+                        <label class="text-sm">{{ __('inventory::field.strength') }}
+                            <input type="text" name="strength" maxlength="60" class="mt-1 w-full" value="{{ old('strength', $product->strength ?? '') }}" placeholder="500 mg"></label>
+                        <label class="text-sm">{{ __('inventory::field.mrp') }}
+                            <input type="number" step="0.01" min="0" name="mrp" class="mt-1 w-full tabular-nums" value="{{ old('mrp', $product->mrp ?? '') }}"></label>
+                        <label class="text-sm">{{ __('inventory::field.pack_size') }}
+                            <input type="number" step="1" min="1" max="1000" name="pack_size" class="mt-1 w-full tabular-nums" value="{{ old('pack_size', $product->pack_size ?? '') }}"></label>
+                    </div>
+                    <label class="mt-2 flex items-center gap-2 text-sm">
+                        <input type="hidden" name="rx_required" value="0">
+                        <input type="checkbox" name="rx_required" value="1" class="size-4" @checked(old('rx_required', (bool) ($product->rx_required ?? false)))>
+                        <span>{{ __('inventory::field.rx_required') }}</span>
+                    </label>
+                </fieldset>
+            @endif
+
             <label class="mt-3 flex min-h-(--spacing-touch) items-start gap-2 text-sm">
                 {{-- ⛔ সবসময় চালু, বন্ধ করা যায় না — মালিক, ৩ অক্টোবর ২০২৬ ("ok"): লট ছাড়া পণ্য হলে ফ্রি আর মেয়াদ দুটোই হারায় --}}
                 @if ((bool) app(\App\Core\Services\SettingsService::class)->get('inventory.lots_always', true))
@@ -276,6 +324,19 @@
                     {{ __('inventory::field.track_serial') }}
                     <span class="mt-0.5 block text-2xs text-(--color-ink-muted)">
                         {{ __('inventory::message.track_serial_hint') }}
+                    </span>
+                </span>
+            </label>
+
+            {{-- ⭐ সেবা পণ্য — মজুদ নেই (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)। ⛔ চলাচল বা বিক্রি হয়ে গেলে সার্ভার বদল আটকায়। --}}
+            <label class="mt-3 flex min-h-(--spacing-touch) items-start gap-2 text-sm">
+                <input type="hidden" name="is_service" value="0">
+                <input type="checkbox" name="is_service" value="1" class="mt-0.5 size-4"
+                       @checked(old('is_service', $product->is_service ?? false))>
+                <span>
+                    {{ __('inventory::field.is_service') }}
+                    <span class="mt-0.5 block text-2xs text-(--color-ink-muted)">
+                        {{ __('inventory::message.is_service_hint') }}
                     </span>
                 </span>
             </label>

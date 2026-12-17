@@ -54,7 +54,7 @@ class Unit extends Model implements Drillable, MasterRecord
     protected $table = 'mdm_units';
 
     protected $fillable = [
-        'company_id', 'code', 'name_en', 'name_bn',
+        'company_id', 'code', 'intl_code', 'name_en', 'name_bn',
         'base_unit_id', 'factor', 'allows_fraction',
         'is_active', 'created_by',
     ];

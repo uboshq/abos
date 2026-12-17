@@ -259,6 +259,7 @@ return [
         'print' => 'Printing',
         'report' => 'Reports',
         'limits' => 'Limits',
+        'counter_features' => 'Counter features (by shop kind)',
         'location' => 'Location',
         'general' => 'General',
         'screens' => 'Screens',
@@ -527,6 +528,7 @@ return [
 
     'accent' => [
         /* ABOS own colour, taken from the logo. First in the list. */
+        'univer' => 'Univer teal',
         'abos' => 'ABOS teal',
         'blue' => 'Blue',
         'teal' => 'Teal',
@@ -1981,6 +1983,9 @@ return [
     ],
     /* ⭐ রঙিন মেনুর দলের নাম ([[MenuLook]]; মালিক, ৮ নভেম্বর ২০২৬) */
     'menu_kind' => [
+        'dealer' => 'Dealers',
+        'b2c' => 'Individual customers (B2C)',
+        'b2b' => 'Business customers (B2B)',
         'start' => 'Start',
         'master' => 'Master',
         'papers' => 'Papers',
@@ -2126,5 +2131,37 @@ return [
         'office' => 'Office',
         'none' => 'No type',
         'label' => 'Type',
+    ],
+    // ⭐ রেলে আইকনের নিচের ছোট নাম (মালিক, ১৬ ডিসেম্বর ২০২৬) — না থাকলে মডিউলের পুরো নাম
+    'rail_short' => [
+        'accounts' => 'Accounts',
+        'approval' => 'Approvals',
+        'assistant' => 'Copilot',
+        'backup' => 'Backup',
+        'credit_control' => 'Credit',
+        'customer' => 'Customers',
+        'documents' => 'Docs',
+        'executive' => 'Executive',
+        'finance' => 'Finance',
+        'fixed_assets' => 'Assets',
+        'governance' => 'Governance',
+        'hr' => 'HR',
+        'inventory' => 'Inventory',
+        'mail' => 'Mail',
+        'master_data' => 'Master',
+        'messaging' => 'Messages',
+        'notification' => 'Notices',
+        'platform' => 'Platform',
+        'pos' => 'Retail',
+        'promotion' => 'Offers',
+        'purchase' => 'Purchase',
+        'restaurant' => 'Restaurant',
+        'sales' => 'Sales',
+        'sales_intel' => 'Sales Intel',
+        'supplier' => 'Suppliers',
+        'system_admin' => 'System',
+        'crm' => 'CRM',
+        'commerce' => 'Commerce',
+        'service' => 'Service',
     ],
 ];

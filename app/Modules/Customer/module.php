@@ -15,6 +15,7 @@ use App\Modules\Customer\Imports\CustomerImporter;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Customer\Panels\CustomerCardFacts;
 use App\Modules\Customer\Reports\PartyReports;
+use App\Modules\MasterData\Support\PartyKinds;
 
 return [
     'code' => 'customer',
@@ -64,8 +65,8 @@ return [
      * ⓘ ৪৫ — মজুদের (৪০) পরে, বিক্রয়ের (৫০) আগে। বাকি পাঁচটার একটাও
      * ছুঁতে হয়নি।
      */
-    // ⭐ এক করা মডিউল (মালিক, ২০ নভেম্বর ২০২৬) — কেবল মেনুতে কোথায় বসে; রুট, চাবি, ঠিকানা, ডাটা আগের মতো ([[MenuBuilder::settleGuestsIntoTheirHosts()]])
-    'nav' => ['section' => 'business', 'order' => 45, 'under' => 'sales'],
+    // ⭐ নিজের মেনু আবার (মালিক, ১৬ ডিসেম্বর ২০২৬) — ২০ নভেম্বরে বিক্রয়ের ভিতরে বসেছিল (154ac21fa, কেবল মেনু); রুট, চাবি, ডাটা আগের মতো
+    'nav' => ['section' => 'business', 'order' => 10],
 
     // গ্রাহকের পাওনা হিসাবের খাতায় বসে, তাই accounts আগে তৈরি হতে হবে।
     /*
@@ -96,11 +97,25 @@ return [
         ],
 
         'master' => [
-            ['label' => 'customer::menu.customers', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view'],
+            ['label' => 'customer::menu.dealer_list', 'icon' => 'customer', 'route' => 'customer.index', 'permission' => 'customer.view'],
             // ⭐ কোন কর্মী কোন ডিলারের — চালুর আগে এই পর্দা (⛔১৬, ২ অক্টোবর ২০২৬)
             ['label' => 'customer::binding.menu', 'icon' => 'customer', 'route' => 'customer.binding.index', 'permission' => 'customer.binding.manage'],
             // ⭐ ফিল্ড ফোর্সের গাছ — কে কার নিচে, এলাকা আর ডিপো (মালিক, ১২ নভেম্বর ২০২৬)
             ['label' => 'customer::fieldforce.menu', 'icon' => 'customer', 'route' => 'customer.fieldforce.index', 'permission' => 'customer.binding.manage'],
+            // ⭐ ধরন ধরে তালিকা (মালিক, ১৬ ডিসেম্বর ২০২৬) — একই তালিকা, ধরনের ছাঁকনি; কোম্পানিতে বন্ধ ধরনের সারি নেই ([[PartyKinds]]);
+            //   ABOS রূপে B2C / B2B মাথার নিচে (menu-look)
+            ['label' => 'customer::menu.b2c_list', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CONSUMER'],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['CONSUMER']]],
+            ['label' => 'customer::menu.kinds.CORP', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'CORP'],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['CORP']]],
+            ['label' => 'customer::menu.kinds.WHOLEBUY', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'WHOLEBUY'],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['WHOLEBUY']]],
+            ['label' => 'customer::menu.kinds.RETAIL', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'RETAIL'],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['RETAIL']]],
+            ['label' => 'customer::menu.kinds.WHOLE', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'WHOLE'],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['WHOLE']]],
+            ['label' => 'customer::menu.kinds.DISTRIB', 'icon' => 'customer', 'route' => 'customer.index', 'route_params' => ['kind' => 'DISTRIB'],
+                'permission' => 'customer.view', 'shown_when' => [PartyKinds::class, 'isOn', ['DISTRIB']]],
         ],
         'reports' => [
             // ⭐ খাতা মেলানো — রিপোর্ট সেন্টার ধাপ ৬ (মালিক, ১ অক্টোবর ২০২৬)
@@ -169,6 +184,9 @@ return [
      * Field Sales: দোকান দেখা ও quick-create (অর্ডার নিতে)। Manager: দেখা ও রিপোর্ট।
      */
     'role_templates' => [
+        // ⭐ ডিজিটাল কমার্সের ভূমিকা — এই মডিউলের নিজের চাবি; ভূমিকার পর্দায় "কমার্স"-এর নিচে, পাশে এই মডিউলের নাম (১৬ ডিসেম্বর ২০২৬)
+        'Commerce Manager' => ['customer.view', 'customer.create', 'customer.update'],
+        'Commerce Staff' => ['customer.view'],
         /*
          * কাউন্টার — প্রতিটা কোম্পানিতে ডিফল্টে। মালিক, ২৭ সেপ্টেম্বর ২০২৬: *"bosiye daw"*।
          * ⓘ কাউন্টারের কর্মী সব ডিলার দেখেন (মালিক, ২৬ সেপ্টেম্বর) — নাহলে বিল করবেন কীভাবে।

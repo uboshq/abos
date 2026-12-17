@@ -78,4 +78,11 @@ return [
     // Sales responsibility of an area, from area bindings active today (owner, 23 Nov 2026)
     'responsibility' => 'Responsibility',
     'responsible_from' => ':name (from :date)',
+    'country' => 'Country',
+    'customs_duty' => 'Customs duty (%)',
+    'vat_rate' => 'VAT (%)',
+    'attribute_values' => 'Values',
+    'swift_code' => 'SWIFT/BIC code',
+    'routing_no' => 'Routing number',
+    'intl_code' => 'International code',
 ];

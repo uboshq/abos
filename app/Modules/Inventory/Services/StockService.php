@@ -162,6 +162,16 @@ final class StockService
          */
         array $ownReservations = [],
     ): StockMovement {
+        /*
+         * ⛔ সেবা পণ্যের মাল নেই — তাই চলাচলও নেই (CO সিদ্ধান্ত ক, ১৬ ডিসেম্বর ২০২৬)।
+         * ⓘ বিক্রয়ের পথগুলো সেবা লাইন আগেই বাদ দেয়; এই দরজা শেষ পাহারা, যাতে কোনো পথ ভুলে গেলেও খাতায় ভূতুড়ে মজুদ না বসে।
+         */
+        if ($product->isService()) {
+            throw ValidationException::withMessages([
+                'product_id' => __('inventory::message.service_has_no_stock', ['name' => $product->code]),
+            ]);
+        }
+
         $this->assertSomethingMoves(
             $floor, $reserved, $hold, $free, $freeReserved, $unplaced, $unplacedFree,
         );
@@ -1307,6 +1317,22 @@ final class StockService
     public function availableQty(Product $product, ?Warehouse $warehouse = null): string
     {
         return $this->statesFor($product, $warehouse)['available'];
+    }
+
+    /**
+     * ⭐ বিক্রয়যোগ্য পরিমাণ — তালাসহ, সর্বশেষ কমিট ধরে (সার্ভিসের যন্ত্রাংশ ধরা, ১৮ ডিসেম্বর ২০২৬)।
+     *
+     * ⛔ [[availableQty()]] তালা ছাড়া পড়ে: দুই কাজ একই মুহূর্তে শেষ মালটা পড়ে দুজনেই ধরে নিত।
+     * ⓘ লেনদেনের ভেতর থেকে ডাকতে হবে — সূত্র [[assertEnoughAvailable()]]-এর মতোই।
+     */
+    public function lockedAvailableQty(Product $product, Warehouse $warehouse): string
+    {
+        return (string) $this->movements()
+            ->forProduct($product->id)
+            ->inWarehouse($warehouse->id)
+            ->lockForUpdate()
+            ->selectRaw('COALESCE(SUM('.self::availableSql().'), 0) as available')
+            ->value('available');
     }
 
     // ── নিয়ম ───────────────────────────────────────────────────────────

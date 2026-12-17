@@ -84,6 +84,8 @@ class Customer extends Model implements AuthenticatableContract, Drillable, IsAM
         'receivable_account_id', 'status', 'is_active', 'created_by',
         // ⭐ কাগজের ভাষা — বাংলা · English · দুই ভাষা; ফাঁকা = কোম্পানির (চেকলিস্ট ভা-১৬; [[PaperLanguage]])
         'paper_language',
+        // ⭐ লয়্যালটি — জন্মদিনের অফার আর রেফারেল (Retail, ১৮ ডিসেম্বর ২০২৬)
+        'birth_date', 'referred_by_id',
     ];
 
     /*
@@ -173,6 +175,7 @@ class Customer extends Model implements AuthenticatableContract, Drillable, IsAM
             'credit_limit' => 'decimal:4',
             'temp_credit_limit' => 'decimal:4',
             'temp_credit_limit_until' => 'date',
+            'birth_date' => 'date',
             'credit_days' => 'integer',
             'opening_balance' => 'decimal:4',
             'opening_date' => 'date',
