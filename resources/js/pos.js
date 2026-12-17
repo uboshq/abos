@@ -1848,19 +1848,22 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 }
             } else if (['card', 'mfs', 'bank'].includes(g) && this.payments.length > 0) {
                 const part = this.payments[0];
-                const take = Math.min(amount > 0 ? amount : this.total, this.total);
+                // ⛔ পয়সায় গোনা — আধা পয়সার মোটে দুই ভাগের যোগ "যা দিলেন" থেকে ০.০১ সরে ৪২২ দিত (abos-64 রিভিউ)
+                const total100 = Math.round(this.total * 100);
+                const take100 = Math.min(Math.round((amount > 0 ? amount : this.total) * 100), total100);
+                // ⛔ অঙ্ক বদলালে মেশিনের পুরনো অনুমোদন খাটে না — নতুন অনুমোদন চাইবে (s10)
+                if (part.amount !== (take100 / 100).toFixed(2)) part.card_charge_id = '';
                 const bits = g === 'card' ? [this.tp.last4 ? '****' + this.tp.last4 : '', this.tp.code]
                     : (g === 'mfs' ? [this.tp.txn, this.tp.sender] : [this.tp.ref]);
                 const ref = bits.map((b) => String(b || '').trim()).filter(Boolean).join(' · ');
                 if (ref !== '') part.reference = ref.slice(0, 100);
-                part.amount = take.toFixed(2);
+                part.amount = (take100 / 100).toFixed(2);
                 this.payments = [part];
-                const rest = this.total - take;
-                if (rest > 0.004) {
+                if (total100 - take100 > 0) {
                     // ⓘ বাকিটা নগদের ভাগে — পদ্ধতি ফাঁকা = নগদ ([[PosService::paymentMethod()]])
-                    this.payments.push({ method_id: '', amount: rest.toFixed(2), reference: '' });
+                    this.payments.push({ method_id: '', amount: ((total100 - take100) / 100).toFixed(2), reference: '' });
                 }
-                this.paid = this.total.toFixed(2);
+                this.paid = (total100 / 100).toFixed(2);
             }
             this.tp.open = false;
             this.$nextTick(() => this.$refs.checkout && this.$refs.checkout.focus());
@@ -3543,10 +3546,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
             // ⭐ কার্ড/MFS/ব্যাংকে অংশ + বাকিটা নগদ (টাকার পপআপ) — কার্ট বদলালে নগদের ভাগ এখনকার মোট ধরে
             if (this.splitting && this.payments.length === 2 && String(this.payments[1].method_id) === '') {
-                const first = Math.min(Number(this.payments[0].amount) || 0, this.total);
-                this.payments[0].amount = first.toFixed(2);
-                this.payments[1].amount = Math.max(0, this.total - first).toFixed(2);
-                this.paid = this.total.toFixed(2);
+                const total100 = Math.round(this.total * 100);
+                const first100 = Math.min(Math.round((Number(this.payments[0].amount) || 0) * 100), total100);
+                if (this.payments[0].amount !== (first100 / 100).toFixed(2)) this.payments[0].card_charge_id = '';
+                this.payments[0].amount = (first100 / 100).toFixed(2);
+                this.payments[1].amount = ((total100 - first100) / 100).toFixed(2);
+                this.paid = (total100 / 100).toFixed(2);
             }
 
             // ⭐ s10 — মেশিনের চার্জ বা QR-এর রেফারেন্স বাকি থাকলে আগে সেই পর্দা; সেখানে শেষ হলে এখানে আবার আসে
