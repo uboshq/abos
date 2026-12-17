@@ -64,6 +64,30 @@
             </section>
         @endif
 
+        {{-- ⭐ D6ক — হাতে পাওয়া পণ্যের রিভিউ; নিজের রিভিউ আর তার অবস্থা --}}
+        @if ($toReview->isNotEmpty() || $myReviews->isNotEmpty())
+            <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="font-semibold">{{ __('commerce::review.mine') }}</h2>
+                @error('rating')<p class="text-sm text-(--color-badge-danger-ink)">{{ $message }}</p>@enderror
+                @foreach ($toReview as $p)
+                    <form method="POST" action="{{ route('commerce.account.review', [$shop->public_id, $p->id]) }}" class="flex flex-wrap items-end gap-2 border-t border-(--color-border) pt-2">
+                        @csrf
+                        <p class="w-full font-medium">{{ $p->name_en }}</p>
+                        <x-ui.select name="rating" :label="__('commerce::review.rating')" placeholder="—" required
+                                     :options="collect([5, 4, 3, 2, 1])->mapWithKeys(fn ($r) => [$r => str_repeat('★', $r)])->all()" />
+                        <label class="flex grow flex-col text-sm">
+                            <span>{{ __('commerce::review.body') }}</span>
+                            <textarea name="body" rows="2" maxlength="1000" class="rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1"></textarea>
+                        </label>
+                        <x-ui.button type="submit" tone="primary">{{ __('commerce::review.send') }}</x-ui.button>
+                    </form>
+                @endforeach
+                @foreach ($myReviews as $r)
+                    <p class="border-t border-(--color-border) pt-2 text-sm">{{ $r->product?->name_en }} · {{ str_repeat('★', $r->rating) }} · <span class="text-(--color-ink-muted)">{{ __('commerce::review.status.'.$r->status) }}</span></p>
+                @endforeach
+            </section>
+        @endif
+
         {{-- ⭐ D5ঝ — পছন্দের তালিকা: সরানো; মজুদ ফিরলে একবার SMS --}}
         @if ($wishes->isNotEmpty())
             <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">

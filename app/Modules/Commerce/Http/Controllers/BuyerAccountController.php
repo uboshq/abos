@@ -85,6 +85,10 @@ final class BuyerAccountController extends Controller
             'invite' => (bool) $shop->referral_on ? route('commerce.storefront.show', [$shop->public_id, 'ref' => app(\App\Modules\Commerce\Services\Referrals::class)->codeFor($customer)]) : null,
             'referrals' => \App\Modules\Commerce\Models\Referral::query()->where('referrer_id', $customer->id)->where('storefront_id', $shop->id)->get(['status', 'amount']),
             // ⭐ D5ঙ — নিজের সাবস্ক্রিপশন, এই দোকানের
+            // ⭐ D6ক — রিভিউ লেখার পণ্য আর নিজের রিভিউ
+            'toReview' => \App\Modules\Inventory\Models\Product::query()
+                ->whereIn('id', array_keys(app(\App\Modules\Commerce\Services\Reviews::class)->reviewable($shop, $customer)))->orderBy('name_en')->get(['id', 'name_en', 'name_bn']),
+            'myReviews' => \App\Modules\Commerce\Models\Review::query()->with('product')->where('storefront_id', $shop->id)->where('customer_id', $customer->id)->latest('id')->get(),
             // ⭐ D5ঝ — পছন্দের তালিকা
             'wishes' => \App\Modules\Commerce\Models\WishlistItem::query()->with('product')->where('storefront_id', $shop->id)
                 ->where('customer_id', $customer->id)->latest('id')->get(),
@@ -164,6 +168,21 @@ final class BuyerAccountController extends Controller
         };
 
         return back()->with('saved', __('commerce::subscription.done.'.$action));
+    }
+
+    /** ⭐ D6ক — নিজের হাতে পাওয়া পণ্যের রিভিউ লেখা/বদলানো (অপেক্ষায় বসে) */
+    public function review(Request $request, string $shop, int $product): RedirectResponse
+    {
+        $store = $this->shop($request);
+        $customer = $this->mustBeIn($request, $store);
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'between:1,5'],
+            'body' => ['nullable', 'string', 'max:'.\App\Modules\Commerce\Services\Reviews::MAX_BODY],
+        ]);
+
+        app(\App\Modules\Commerce\Services\Reviews::class)->write($store, $customer, $product, (int) $data['rating'], $data['body'] ?? null);
+
+        return back()->with('saved', __('commerce::review.thanks'));
     }
 
     /** ⭐ D5ঝ — পছন্দের তালিকায় রাখা/সরানো (নিজের, এই দোকানের প্রকাশিত পণ্য) */

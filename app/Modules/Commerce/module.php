@@ -67,6 +67,8 @@ return [
             ['label' => 'commerce::menu.flash_sales', 'icon' => 'star', 'route' => 'commerce.flash.index', 'permission' => 'commerce.view'],
             // ⭐ D5ছ (25 Dec 2026) — রেফারাল
             ['label' => 'commerce::menu.referrals', 'icon' => 'customer', 'route' => 'commerce.referral.index', 'permission' => 'commerce.view'],
+            // ⭐ D6ক (26 Dec 2026) — রিভিউ ও রেটিং
+            ['label' => 'commerce::menu.reviews', 'icon' => 'chat', 'route' => 'commerce.review.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.subscriptions', 'icon' => 'calendar', 'route' => 'commerce.subscription.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.aisle', 'icon' => 'inventory', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage'],
             ['from' => 'customer', 'label' => 'commerce::menu.customers', 'icon' => 'customer', 'route' => 'customer.index',
@@ -161,6 +163,8 @@ return [
         'commerce.return.manage',
         // ⓘ ফ্ল্যাশ সেল বানানো, সইয়ে পাঠানো, থামানো (D5চ) — ছাড়, তাই আলাদা
         'commerce.flash.manage',
+        // ⓘ রিভিউ প্রকাশ, লুকানো, উত্তর (D6ক)
+        'commerce.review.moderate',
     ],
 
     /*
@@ -168,7 +172,7 @@ return [
      *    এখানে কমার্সের, Inventory/MasterData/Customer/Promotion-এর module.php-তে তাদের নিজের।
      */
     'role_templates' => [
-        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile', 'commerce.shipment.manage', 'commerce.return.manage', 'commerce.flash.manage'],
+        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile', 'commerce.shipment.manage', 'commerce.return.manage', 'commerce.flash.manage', 'commerce.review.moderate'],
         'Commerce Staff' => ['commerce.view', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.shipment.manage'],
     ],
 

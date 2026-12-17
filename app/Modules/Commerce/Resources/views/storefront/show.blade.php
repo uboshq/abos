@@ -42,6 +42,10 @@
                         <li class="flex items-center justify-between gap-3 py-2">
                             <div class="min-w-0">
                                 <p class="truncate font-medium">{{ app()->getLocale() === 'bn' && filled($product->name_bn) ? $product->name_bn : $product->name_en }}@if (isset($picks[$product->id])) <span class="ms-1 rounded-(--radius-field) bg-(--color-badge-info-bg) px-1.5 text-xs font-normal text-(--color-badge-info-ink)">{{ __('commerce::wishlist.pick.'.$picks[$product->id]) }}</span>@endif</p>
+                                {{-- ⭐ D6ক — প্রকাশিত রিভিউয়ের গড়; চাপলে সব রিভিউ --}}
+                                @if (isset($ratings[$product->id]))
+                                    <a href="{{ route('commerce.storefront.reviews', [$shop->public_id, $product->id]) }}" class="text-xs underline">{{ __('commerce::review.line', ['avg' => number_format($ratings[$product->id]['avg'], 1), 'n' => $ratings[$product->id]['count']]) }}</a>
+                                @endif
                                 <p class="text-sm tabular-nums text-(--color-ink-muted)">
                                     {{ $shop->currency }} {{ number_format((float) $line['price'], 2) }}
                                     {{-- ⭐ D5চ — ফ্ল্যাশ সেল: কখন শেষ, কতটা বাকি (দাম সার্ভারের তাকে) --}}

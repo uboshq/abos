@@ -11,6 +11,7 @@ use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\FlashSaleController;
 use App\Modules\Commerce\Http\Controllers\ReferralController;
 use App\Modules\Commerce\Http\Controllers\ReturnController;
+use App\Modules\Commerce\Http\Controllers\ReviewController;
 use App\Modules\Commerce\Http\Controllers\SubscriptionController;
 use App\Modules\Commerce\Http\Controllers\ShipmentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
@@ -92,6 +93,9 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/flash-sales/{flashSale}/submit', [FlashSaleController::class, 'submit'])->name('flash.submit');
     Route::post('/flash-sales/{flashSale}/stop', [FlashSaleController::class, 'stop'])->name('flash.stop');
     // ⭐ D5ঙ (24 Dec 2026) — সাবস্ক্রিপশন; চাবি কন্ট্রোলারে
+    // ⭐ D6ক — রিভিউয়ের সারি
+    Route::get('/reviews', [ReviewController::class, 'index'])->name('review.index');
+    Route::post('/reviews/{review}/decide', [ReviewController::class, 'decide'])->name('review.decide');
     Route::get('/subscriptions', [SubscriptionController::class, 'index'])->name('subscription.index');
     Route::post('/subscriptions/{subscription}/{action}', [SubscriptionController::class, 'act'])->whereIn('action', ['pause', 'resume', 'cancel'])
         ->name('subscription.act');
@@ -122,6 +126,10 @@ Route::middleware([OpensTheShopDoor::class, 'throttle:120,1'])->group(function (
     // ⭐ D5ঙ — নিজের সাবস্ক্রিপশন থামানো, চালু, একবার বাদ, বন্ধ
     Route::post('/store/{shop}/account/subscriptions/{subscription}/{action}', [BuyerAccountController::class, 'subscription'])
         ->whereNumber('subscription')->whereIn('action', ['pause', 'resume', 'skip', 'cancel'])->middleware('throttle:20,1')->name('account.subscription');
+    // ⭐ D6ক — একটা পণ্যের প্রকাশিত রিভিউ; নিজের কেনা পণ্যের রিভিউ লেখা
+    Route::get('/store/{shop}/reviews/{product}', [StorefrontController::class, 'reviews'])->whereNumber('product')->name('storefront.reviews');
+    Route::post('/store/{shop}/account/reviews/{product}', [BuyerAccountController::class, 'review'])->whereNumber('product')
+        ->middleware('throttle:10,1')->name('account.review');
     // ⭐ D5ঝ — পছন্দের তালিকায় রাখা/সরানো
     Route::post('/store/{shop}/account/wishlist/{product}', [BuyerAccountController::class, 'wish'])->whereNumber('product')
         ->middleware('throttle:30,1')->name('account.wish');

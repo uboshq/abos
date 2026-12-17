@@ -22,5 +22,6 @@ return [
     'returns' => 'Online returns',
     'flash_sales' => 'Flash sales',
     'referrals' => 'Referrals',
+    'reviews' => 'Reviews',
     'subscriptions' => 'Subscriptions',
 ];

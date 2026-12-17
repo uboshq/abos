@@ -22,6 +22,7 @@ use App\Modules\Commerce\Services\OnlineReturns;
 use App\Modules\Commerce\Services\OrderGiftCards;
 use App\Modules\Commerce\Services\Recommendations;
 use App\Modules\Commerce\Services\Referrals;
+use App\Modules\Commerce\Services\Reviews;
 use App\Modules\Commerce\Services\ShopShelf;
 use App\Modules\Commerce\Services\Subscriptions;
 use App\Modules\Commerce\Services\TradeBuyers;
@@ -73,6 +74,8 @@ final class StorefrontController extends Controller
             'picks' => app(Recommendations::class)->pick($shop, $buyer, array_values(array_map(fn (array $l) => (int) $l['product']->id,
                 array_filter($lines, fn (array $l) => $l['state'] !== ShelfState::SOLD_OUT)))),
             'wished' => app(Wishlists::class)->idsFor($shop, $buyer),
+            // ⭐ D6ক — প্রকাশিত রিভিউয়ের গড় আর সংখ্যা
+            'ratings' => app(Reviews::class)->summary($shop, array_map(fn (array $l) => (int) $l['product']->id, $lines)),
             'fulfilments' => [Fulfilment::DELIVERY->value, Fulfilment::PICKUP->value],
             // ⓘ আগাম টাকার পথ কেবল চালু গেটওয়ে থাকলে
             'payModes' => $this->payModes($trade),
@@ -131,6 +134,22 @@ final class StorefrontController extends Controller
         }
 
         return $out;
+    }
+
+    /** ⭐ D6ক — একটা পণ্যের প্রকাশিত রিভিউ (এই দোকানে প্রকাশিত পণ্য, নইলে 404) */
+    public function reviews(Request $request, string $shop, int $product): View
+    {
+        $store = $this->shop($request);
+        abort_unless(StorefrontProduct::query()->where('storefront_id', $store->id)->where('product_id', $product)->where('published', true)->exists(), 404);
+        $item = Product::query()->findOrFail($product);
+
+        return view('commerce::storefront.reviews', [
+            'shop' => $store,
+            'product' => $item,
+            'summary' => app(Reviews::class)->summary($store, [$item->id])[$item->id] ?? null,
+            'reviews' => \App\Modules\Commerce\Models\Review::query()->with('customer')->where('storefront_id', $store->id)->where('product_id', $item->id)
+                ->where('status', \App\Modules\Commerce\Models\Review::PUBLISHED)->latest('id')->paginate(20),
+        ]);
     }
 
     /** ⭐ D5জ — লিংকের খোলা কার্ট (এই দোকানের); নইলে null */
