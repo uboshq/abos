@@ -123,6 +123,8 @@ final class TheRepairPagesOpenOnlyForTheRightPeopleTest extends TestCase
         $this->post(route('service.track.consent', ['code' => (string) Str::uuid()]), ['answer' => 'no'])->assertNotFound();
         $this->post(route('service.track.rate', ['code' => (string) Str::uuid()]), ['score' => 5])->assertNotFound();
 
+        // ⓘ অতিথির অনুরোধে ResolveCompanyContext কোম্পানি-প্রসঙ্গ মুছে দেয়, আর পরীক্ষার প্রক্রিয়ায় সেটা থেকে যায় — আবার বসানো (ম্যাক ts19: company_id null)
+        CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
         $job = $this->job(JobCard::DIAGNOSING);
         $this->get(route('service.track.show', ['code' => $job->public_id]))->assertOk()->assertSee($job->document_no);
 
