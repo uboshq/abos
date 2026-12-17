@@ -15,6 +15,7 @@ use App\Modules\Crm\Http\Controllers\EventController;
 use App\Modules\Crm\Http\Controllers\EventPublicController;
 use App\Modules\Crm\Http\Controllers\LandingPageController;
 use App\Modules\Crm\Http\Controllers\SocialPostController;
+use App\Modules\Crm\Http\Controllers\WorkflowController;
 use App\Modules\Crm\Http\Controllers\LandingPublicController;
 use App\Modules\Crm\Http\Controllers\DeskSetupController;
 use App\Modules\Crm\Http\Controllers\ForecastController;
@@ -145,6 +146,14 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::get('/landing-pages', [LandingPageController::class, 'index'])->name('landing.index');
     Route::post('/landing-pages', [LandingPageController::class, 'store'])->name('landing.store');
     Route::post('/landing-pages/{page}/close', [LandingPageController::class, 'close'])->whereNumber('page')->name('landing.close');
+
+    /* ⭐ নিয়মের ছক — যখন → যদি → তাহলে ([[WorkflowController]]) */
+    Route::get('/rules', [WorkflowController::class, 'index'])->name('workflow.index');
+    Route::get('/rules/new', [WorkflowController::class, 'create'])->name('workflow.create');
+    Route::post('/rules', [WorkflowController::class, 'store'])->name('workflow.store');
+    Route::get('/rules/{workflow}/edit', [WorkflowController::class, 'edit'])->whereNumber('workflow')->name('workflow.edit');
+    Route::post('/rules/{workflow}', [WorkflowController::class, 'update'])->whereNumber('workflow')->name('workflow.update');
+    Route::post('/rules/{workflow}/toggle', [WorkflowController::class, 'toggle'])->whereNumber('workflow')->name('workflow.toggle');
 
     /* ⭐ ফেসবুক পেজের পোস্ট ([[SocialPostController]]) */
     Route::get('/social-posts', [SocialPostController::class, 'index'])->name('social.index');

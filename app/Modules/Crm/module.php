@@ -46,6 +46,8 @@ return [
                 'permission' => 'crm.desk.manage'],
             ['label' => 'crm::landing.title', 'icon' => 'documents', 'route' => 'crm.landing.index',
                 'permission' => 'crm.campaign.view'],
+            ['label' => 'crm::workflow.title', 'icon' => 'reports', 'route' => 'crm.workflow.index',
+                'permission' => 'crm.workflow.view'],
             ['label' => 'crm::social.title', 'icon' => 'messaging', 'route' => 'crm.social.index',
                 'permission' => 'crm.social.view'],
             ['label' => 'crm::event.title', 'icon' => 'messaging', 'route' => 'crm.event.index',
@@ -118,6 +120,9 @@ return [
         'crm.activity.manage',
         /* ইভেন্ট: দেখা আর দরজায় কোড; বানানো, বন্ধ, না-আসা লেখা আলাদা চাবিতে */
         /* ফেসবুক পেজের পোস্ট: দেখা; লেখা-জমা-বাতিল আলাদা চাবিতে; পেজের টোকেন জোড়া আরেক চাবিতে (পোস্টের অনুমোদন সইয়ে) */
+        /* নিয়ম: দেখা আর চলার খাতা; বানানো, বদল, চালু/বন্ধ আলাদা চাবিতে */
+        'crm.workflow.view',
+        'crm.workflow.manage',
         'crm.social.view',
         'crm.social.manage',
         'crm.social.connect',
