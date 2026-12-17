@@ -200,4 +200,8 @@ return [
     'shift_note_self' => 'A handover note is for someone else.',
     'shift_note_not_yours' => 'This note is not for you, or it is already read.',
     'ewaste_line_taken' => 'A chosen part is not waiting any more (already handed over, or not scrapped).',
+    'insurance_state' => 'The claim cannot move to that state from where it is.',
+    'insurance_needs_approved' => 'An approved or paid claim needs the approved amount.',
+    'insurance_over_claim' => 'The approved amount cannot be more than the claim.',
+    'insurance_excess_over' => 'The customer\'s share cannot be more than the approved amount.',
 ];

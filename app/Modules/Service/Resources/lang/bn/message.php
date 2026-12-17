@@ -164,4 +164,5 @@ return [
     'shift_note_saved' => 'হস্তান্তর নোট রাখা হলো।',
     'shift_note_read' => 'পড়া হয়েছে বলে রাখা হলো।',
     'ewaste_saved' => 'ই-বর্জ্যের চালান লেখা হলো।',
+    'insurance_saved' => 'বিমা দাবি রাখা হলো।',
 ];
