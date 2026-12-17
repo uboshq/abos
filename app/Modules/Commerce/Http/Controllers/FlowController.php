@@ -7,6 +7,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Commerce\Models\Flow;
 use App\Modules\Commerce\Models\FlowRun;
 use App\Modules\Commerce\Models\OnlineOrder;
@@ -52,14 +53,17 @@ final class FlowController extends Controller implements HasMiddleware
 
     public function edit(Request $request, Flow $flow): View
     {
+        $this->mustSee($flow);
+
         return $this->form($request, $flow);
     }
 
     public function save(Request $request, ?Flow $flow = null): RedirectResponse
     {
+        $this->mustSee($flow);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
-            'storefront_id' => ['nullable', 'integer', Rule::in(Storefront::query()->pluck('id')->all())],
+            'storefront_id' => ['nullable', 'integer', Rule::in(Storefront::query()->inViewedBranch()->pluck('id')->all())],
             'trigger' => ['required', Rule::in(Flow::TRIGGERS)],
             'conditions' => ['nullable', 'array', 'max:'.Flow::MAX_CONDITIONS],
             'conditions.*.field' => ['nullable', Rule::in(array_keys(Flow::FIELDS))],
@@ -82,7 +86,8 @@ final class FlowController extends Controller implements HasMiddleware
             $op = in_array($c['op'] ?? null, $ops, true) ? $c['op'] : $ops[0];
             $value = trim((string) ($c['value'] ?? ''));
 
-            if ($value === '' || (in_array($c['field'], ['total', 'risk_score'], true) && ! is_numeric($value))
+            // ⓘ সংখ্যা কেবল দশমিক ছাঁচে (1e5, 0x1A, " 5" নয়) — নইলে চলার সময় হিসাব ভাঙত
+            if ($value === '' || (in_array($c['field'], ['total', 'risk_score'], true) && preg_match(Flows::NUMBER, $value) !== 1)
                 || ($c['field'] === 'first_order' && ! in_array($value, ['0', '1'], true))) {
                 throw ValidationException::withMessages(["conditions.{$i}.value" => __('commerce::flow.refuse.value')]);
             }
@@ -114,6 +119,11 @@ final class FlowController extends Controller implements HasMiddleware
                 if ($bad) {
                     throw ValidationException::withMessages(["actions.{$i}.to" => __('commerce::flow.refuse.to', ['v' => $one])]);
                 }
+
+                // ⛔ কর্মীর খবর কেবল এই কোম্পানির কর্মীর নম্বর/মেইলে — বাইরের কারও কাছে অর্ডারের তথ্য নয়
+                if (in_array($a['type'], ['sms_staff', 'email_staff'], true) && ! $this->isStaff($a['type'], $one)) {
+                    throw ValidationException::withMessages(["actions.{$i}.to" => __('commerce::flow.refuse.not_staff', ['v' => $one])]);
+                }
             }
 
             if (in_array($a['type'], ['sms_staff', 'email_staff'], true) && $to === '') {
@@ -135,6 +145,27 @@ final class FlowController extends Controller implements HasMiddleware
             : $flow->update($values);
 
         return redirect()->route('commerce.flow.index')->with('saved', __('commerce::flow.saved'));
+    }
+
+    /** ⓘ অন্য শাখার দোকানের flow — দেখা বা বদলানো নয় (হেডারের শাখা) */
+    private function mustSee(?Flow $flow): void
+    {
+        abort_if($flow !== null && $flow->storefront_id !== null
+            && ! Storefront::query()->inViewedBranch()->whereKey($flow->storefront_id)->exists(), 404);
+    }
+
+    private function isStaff(string $type, string $to): bool
+    {
+        $staff = User::query()->whereHas('companies', fn ($q) => $q->where('companies.id', CompanyContext::id()));
+
+        if ($type === 'email_staff') {
+            return $staff->whereRaw('LOWER(email) = ?', [mb_strtolower($to)])->exists();
+        }
+
+        $tail = substr((string) preg_replace('/\D/', '', $to), -11);
+
+        return $staff->whereNotNull('mobile')->pluck('mobile')
+            ->contains(fn ($m) => substr((string) preg_replace('/\D/', '', (string) $m), -11) === $tail);
     }
 
     private function form(Request $request, ?Flow $flow): View

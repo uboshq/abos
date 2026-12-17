@@ -65,6 +65,7 @@ return [
         'value' => 'This condition\'s value is not right.',
         'text' => 'Enter the text.',
         'to' => 'Not a valid phone or email: :v',
+        'not_staff' => '":v" is not a staff member of this company.',
         'to_needed' => 'Say who to send it to.',
         'no_action' => 'Add at least one action.',
     ],

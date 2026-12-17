@@ -28,6 +28,9 @@ final class Flows
 {
     public const MAX_TEXT = 320;
 
+    /** ⓘ শর্তের সংখ্যা — কেবল দশমিক (abos-64-র পড়া) */
+    public const NUMBER = '/^-?\d+(\.\d+)?$/';
+
     public function __construct(private readonly SmsOutboxService $sms, private readonly CustomerConsent $consent) {}
 
     /** ⓘ ঘটনার খবর — মেলা flow সারিতে; ভুল হলে অর্ডার আটকায় না */
@@ -57,7 +60,17 @@ final class Flows
             return null; // ⓘ আগেই চলেছে
         }
 
-        if (! $this->matches($flow, $order)) {
+        // ⓘ শর্ত পড়তে ভুল হলে সারির কাজ ভাঙে না — এই চলা failed, কারণসহ
+        try {
+            $matches = $this->matches($flow, $order);
+        } catch (Throwable $e) {
+            report($e);
+            $run->update(['status' => 'failed', 'note' => 'conditions: '.class_basename($e)]);
+
+            return $run;
+        }
+
+        if (! $matches) {
             $run->update(['status' => 'skipped']);
 
             return $run;
@@ -76,7 +89,8 @@ final class Flows
         }
 
         $run->update(['status' => $run->status === 'failed' ? 'failed' : 'done', 'note' => mb_substr(implode('; ', array_filter($notes)), 0, 255)]);
-        Flow::query()->whereKey($flow->id)->update(['runs' => $flow->runs + 1, 'last_run_at' => now()]);
+        // ⓘ একসাথে দুই সারিকর্মী চালালেও গোনা ঠিক থাকে
+        Flow::query()->whereKey($flow->id)->increment('runs', 1, ['last_run_at' => now()]);
 
         return $run;
     }
@@ -97,7 +111,7 @@ final class Flows
                 'source' => in_array(mb_strtolower((string) ($order->source ?? $order->channel)), $list, true),
                 'fulfilment' => in_array($order->fulfilment->value, $list, true),
                 'area' => in_array(mb_strtolower(trim((string) $order->ship_area)), $list, true),
-                'first_order' => (OnlineOrder::query()->where('customer_id', $order->customer_id)->where('id', '<', $order->id)->doesntExist()) === ($value === '1'),
+                'first_order' => $this->isFirst($order) === ($value === '1'),
                 default => false,
             };
 
@@ -167,9 +181,33 @@ final class Flows
         }
     }
 
+    /**
+     * ⓘ প্রথম অর্ডার কি না: গ্রাহক থাকলে তার আগের অর্ডার, না থাকলে (অতিথি) একই ফোনের আগের অর্ডার;
+     *    ফোনও না থাকলে প্রথম ধরা (abos-64: আগে customer_id null হলে সব অতিথির অর্ডার মিলে যেত)।
+     */
+    private function isFirst(OnlineOrder $order): bool
+    {
+        $phone = trim((string) $order->ship_phone);
+
+        if ($order->customer_id === null && $phone === '') {
+            return true;
+        }
+
+        return OnlineOrder::query()->where('id', '<', $order->id)
+            ->where(function ($q) use ($order, $phone) {
+                if ($order->customer_id !== null) {
+                    $q->where('customer_id', $order->customer_id);
+                }
+
+                if ($phone !== '') {
+                    $q->orWhere('ship_phone', $phone);
+                }
+            })->doesntExist();
+    }
+
     private function compare(string $have, string $op, string $want): bool
     {
-        if (! is_numeric($want)) {
+        if (preg_match(self::NUMBER, $want) !== 1 || preg_match(self::NUMBER, $have) !== 1) {
             return false;
         }
 
