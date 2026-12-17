@@ -121,4 +121,5 @@ return [
     'pickup_slots' => 'Customers pick a time to collect (track page)',
     'pickup_slot_minutes' => 'Pickup slot length (minutes)',
     'pickup_slot_capacity' => 'Customers per pickup slot',
+    'refurb_markup' => 'Used-device price hint per grade (one per line, "A:40" = cost + 40%)',
 ];

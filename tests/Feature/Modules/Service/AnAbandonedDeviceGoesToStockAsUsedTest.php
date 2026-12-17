@@ -90,6 +90,21 @@ final class AnAbandonedDeviceGoesToStockAsUsedTest extends TestCase
         return bcadd((string) CostLayer::query()->sum(DB::raw('qty_remaining * unit_cost')), '0', 2);
     }
 
+    /** ⭐ ফাঁক ১৪৭ — গ্রেড ধরে বিক্রির দামের ইঙ্গিত: খরচ × (১ + %), দশে ওপরে গোল; % না থাকলে ইঙ্গিত নেই */
+    public function test_each_grade_gets_a_price_hint(): void
+    {
+        $this->part->forceFill(['purchase_price' => '253'])->save();
+        app(\App\Core\Services\SettingsService::class)->set('service.refurb_markup', "B:40\nzz bad line");
+        $job = $this->job();
+        $hints = app(AbandonedToStock::class)->priceHints($job);
+        $partsCost = bcmul('253', (string) collect(app(\App\Modules\Service\Services\JobParts::class)->partsOf($job))->sum(), 2);
+        $this->assertSame(0, bccomp($partsCost, $hints['cost'], 2));
+        $expected = bcmul((string) ceil((float) $partsCost * 1.4 / 10), '10', 2);
+        $this->assertSame($expected, $hints['hints'][$this->grade]);
+        $other = (int) UsedGrade::query()->where('code', '!=', 'B')->where('is_active', true)->value('id');
+        $this->assertNull($hints['hints'][$other] ?? null);
+    }
+
     public function test_the_device_comes_in_as_a_used_piece_costed_at_the_parts_fitted(): void
     {
         $job = $this->job();

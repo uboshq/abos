@@ -65,6 +65,7 @@ class AbandonedController extends Controller implements HasMiddleware
                 ->where(fn ($q) => $q->where('branch_id', $job->branch_id)->orWhereNull('branch_id'))->orderByDesc('is_default')->get()
                 ->mapWithKeys(fn ($w) => [$w->id => (string) ($w->name_en ?: $w->name_bn)])->all(),
             'parts' => app(\App\Modules\Service\Services\JobParts::class)->partsOf($job),
+            'price' => app(\App\Modules\Service\Services\AbandonedToStock::class)->priceHints($job), // ⭐ ফাঁক ১৪৭
         ]);
     }
 

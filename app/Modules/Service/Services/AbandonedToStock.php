@@ -87,6 +87,40 @@ final class AbandonedToStock
         });
     }
 
+    /**
+     * ⭐ ফাঁক ১৪৭ — বিক্রির দামের ইঙ্গিত, গ্রেড ধরে: খরচ (বসানো যন্ত্রাংশ, এখনকার কেনা দামে) × (১ + গ্রেডের %) — দশ টাকায় ওপরে গোল।
+     *   ⓘ সেটিং `service.refurb_markup` — প্রতি লাইনে "গ্রেডের কোড:%" (যেমন "A:40"); না থাকলে সেই গ্রেডে ইঙ্গিত নেই।
+     *   ⓘ কেবল ইঙ্গিত — কোথাও দাম বসায় না; আসল খরচ মজুদে তোলার সময় স্তরের দামে ([[take()]])।
+     *
+     * @return array{cost: string, hints: array<int, string|null>} গ্রেডের id => দাম
+     */
+    public function priceHints(JobCard $job): array
+    {
+        $cost = '0';
+        if ($job->parts_issued_at === null) {
+            foreach ($this->parts->partsOf($job) as $productId => $qty) {
+                $part = Product::query()->find($productId);
+                if ($part !== null && ! $part->isService()) {
+                    $cost = bcadd($cost, bcmul((string) ($part->purchase_price ?? '0'), (string) $qty, 4), 4);
+                }
+            }
+        }
+        $markup = [];
+        foreach (preg_split('/\R/', (string) app(\App\Core\Services\SettingsService::class)->get('service.refurb_markup', '')) ?: [] as $line) {
+            if (preg_match('/^\s*([A-Za-z0-9_-]{1,20})\s*:\s*(\d{1,3}(?:\.\d+)?)\s*$/', $line, $m) === 1) {
+                $markup[strtoupper($m[1])] = $m[2];
+            }
+        }
+        $hints = [];
+        foreach (UsedGrade::query()->where('is_active', true)->orderBy('sort')->get() as $g) {
+            $pct = $markup[strtoupper((string) $g->code)] ?? null;
+            $hints[(int) $g->id] = $pct === null || bccomp($cost, '0', 4) <= 0 ? null
+                : bcmul((string) ceil((float) bcdiv(bcmul($cost, bcadd('1', bcdiv($pct, '100', 6), 6), 6), '10', 6)), '10', 2);
+        }
+
+        return ['cost' => bcadd($cost, '0', 2), 'hints' => $hints];
+    }
+
     private function assertCanTake(JobCard $job): void
     {
         $why = match (true) {

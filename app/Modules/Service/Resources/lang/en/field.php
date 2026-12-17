@@ -958,4 +958,6 @@ return [
     'pickup_chosen' => 'You will come at :at',
     'pickup_pick' => 'When will you come?',
     'pickup_save' => 'Save time',
+    // ⭐ ফাঁক ১৪৭
+    'refurb_hint_title' => 'Suggested selling price by grade (parts cost :cost)',
 ];

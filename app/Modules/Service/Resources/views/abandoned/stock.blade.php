@@ -8,6 +8,19 @@
         @if ($parts !== [] && $job->parts_issued_at === null)
             <p class="mb-3 text-sm">{{ __('service::field.abandoned_parts_go_in', ['count' => count($parts)]) }}</p>
         @endif
+        {{-- ⭐ ফাঁক ১৪৭ — গ্রেড ধরে বিক্রির দামের ইঙ্গিত --}}
+        @if (collect($price['hints'])->filter()->isNotEmpty())
+            <div data-refurb-hints class="mb-3 text-sm">
+                <p class="font-medium">{{ __('service::field.refurb_hint_title', ['cost' => \App\Core\Support\Money::format($price['cost'])]) }}</p>
+                <ul class="mt-1">
+                    @foreach ($price['hints'] as $gradeId => $hint)
+                        @if ($hint !== null)
+                            <li data-refurb-hint="{{ $gradeId }}">{{ $grades[$gradeId] ?? $gradeId }}: {{ \App\Core\Support\Money::format($hint) }}</li>
+                        @endif
+                    @endforeach
+                </ul>
+            </div>
+        @endif
         <x-ui.errors />
         <form method="POST" action="{{ route('service.abandoned.stock', ['job' => $job->id]) }}" class="flex flex-col gap-3">
             @csrf
