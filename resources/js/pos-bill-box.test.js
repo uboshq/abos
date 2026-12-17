@@ -6,7 +6,7 @@ import { pos } from './pos.js'
 
 const counter = (rounding = true, features = {}) => {
     document.body.innerHTML = '<form id="pos-billform"></form><select name="customer_id"><option value="5">A</option><option value="6">B</option></select>'
-    const c = pos([], 0, [], true, [], rounding, { features, urls: {}, texts: {} })
+    const c = pos([], 0, [], true, [], rounding, { features, urls: { giftCard: '/pos/gift-card', csrf: 't0k' }, texts: {} })
     c.$nextTick = (fn) => fn()
     c.offerWorth = () => 0
     c.couponWorth = () => 0
@@ -128,5 +128,48 @@ describe('bill box', () => {
         expect(c.billDue).toBe(1000)
         expect(c.billLeft).toBe(600)
         expect(c.totalOwed).toBe(900)
+    })
+    it('vat outside the price joins the total, per line in paisa, and the rounding sits on that total', () => {
+        const c = counter(true)
+        c.lines = [{ ...line(1, 1, '99.99'), vat: 15 }]
+        expect(c.vatTaka).toBe(15)
+        expect(c.roundingValue).toBe(0.01)
+        expect(c.total).toBe(115)
+    })
+
+    it('vat is worked on the line after its share of points and bundle', () => {
+        const c = counter(false)
+        c.lines = [{ ...line(1, 1, '1000'), vat: 10 }, line(2, 1, '1000')]
+        c.bundleChoices = [{ id: 9, worth: '200' }]
+        c.bundlesChosen = [9]
+        // line 1 carries half the bundle: (1000 − 100) × 10% = 90
+        expect(c.vatTaka).toBe(90)
+        expect(c.total).toBe(1890)
+    })
+
+    it('trade and gift pay the bill but do not move the rounding', () => {
+        const c = counter(true)
+        c.lines = [line(1, 1, '100.30')]
+        expect(c.roundingValue).toBe(-0.3)
+        c.giftInfo = { ok: true, balance: '50.40' }
+        c.giftAmount = '50.40'
+        expect(c.roundingValue).toBe(-0.3)
+        expect(c.total).toBe(49.6)
+    })
+
+    it('the gift lookup posts the code and pin in the body, never in the address', async () => {
+        const c = counter(false)
+        const calls = []
+        globalThis.fetch = async (url, opts) => { calls.push([url, opts]); return { json: async () => ({ ok: true, balance: '10' }) } }
+        c.giftCode = '1111-2222-3333-4444'
+        c.giftPin = '123456'
+        c.lines = [line(1, 1, '500')]
+        await c.checkGift()
+        expect(calls).toHaveLength(1)
+        expect(calls[0][0]).not.toContain('123456')
+        expect(calls[0][1].method).toBe('POST')
+        expect(JSON.parse(calls[0][1].body)).toEqual({ code: '1111-2222-3333-4444', pin: '123456' })
+        expect(calls[0][1].headers['X-CSRF-TOKEN']).toBe('t0k')
+        expect(c.giftAmount).toBe('10.00')
     })
 })

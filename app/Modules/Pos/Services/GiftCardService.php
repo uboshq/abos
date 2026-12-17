@@ -12,6 +12,7 @@ use App\Modules\Customer\Models\Customer;
 use App\Modules\Pos\Models\GiftCard;
 use App\Modules\Pos\Models\GiftCardMove;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -241,9 +242,48 @@ final class GiftCardService
         $card = $this->find($code);
         $this->usable($card, $this->amountFor('gift_card.amount', $amount), $customer);
 
-        if (! $this->pinMatches($card, $pin)) {
-            throw ValidationException::withMessages(['gift_card.pin' => __('pos::gift.pin_wrong')]);
+        $said = $this->pinCheck($card, $pin);
+        if ($said !== self::PIN_OK) {
+            throw ValidationException::withMessages(['gift_card.pin' => __($said === self::PIN_LOCKED ? 'pos::gift.pin_locked' : 'pos::gift.pin_wrong')]);
         }
+    }
+
+    public const PIN_OK = 'ok';
+
+    public const PIN_WRONG = 'wrong';
+
+    public const PIN_LOCKED = 'locked';
+
+    /** ⓘ কার্ডপ্রতি ভুলের সীমা — এতবার ভুলে তালা, এত সেকেন্ড */
+    public const PIN_TRIES = 5;
+
+    public const PIN_LOCK_SECONDS = 900;
+
+    /**
+     * ⭐ গোপন কোড মেলানো, কার্ডপ্রতি গোনা (লাইভ-পূর্ব রিভিউ, ২০ ডিসেম্বর ২০২৬) — ৫ বার ভুলে ১৫ মিনিট তালা,
+     * কাউন্টারের খোঁজা আর বিল দুই পথেই একই গোনা; তালার সময় ঠিক কোডও চলে না। মিললে গোনা মোছে।
+     * ⓘ কোড ছাড়া পুরনো কার্ড — গোনার কিছু নেই।
+     */
+    public function pinCheck(GiftCard $card, ?string $pin): string
+    {
+        if ((string) ($card->getAttribute('pin_hash') ?? '') === '') {
+            return self::PIN_OK;
+        }
+
+        $key = 'pos.gift_pin.'.$card->id;
+        if (RateLimiter::tooManyAttempts($key, self::PIN_TRIES)) {
+            return self::PIN_LOCKED;
+        }
+
+        if ($this->pinMatches($card, $pin)) {
+            RateLimiter::clear($key);
+
+            return self::PIN_OK;
+        }
+
+        RateLimiter::hit($key, self::PIN_LOCK_SECONDS);
+
+        return RateLimiter::tooManyAttempts($key, self::PIN_TRIES) ? self::PIN_LOCKED : self::PIN_WRONG;
     }
 
     /**
