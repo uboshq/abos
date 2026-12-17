@@ -152,10 +152,13 @@ Route::prefix('v1/sales')
  * ⭐ কার্ড মেশিনের দরজা — লগইন নেই, পাহারা মেশিনের চাবির সইয়ে (মালিক, ১২ ডিসেম্বর ২০২৬; [[CardChargeService]])।
  * ⓘ `/api/v1/card-terminals/{কোম্পানির public_id}/{মেশিনের public_id}/next|result`
  */
-Route::prefix('v1/card-terminals/{company}/{terminal}')
-    ->middleware('throttle:120,1')
-    ->whereUuid(['company', 'terminal'])
-    ->group(function (): void {
-        Route::get('/next', [CardTerminalCallbackController::class, 'next'])->name('api.card-terminals.next');
-        Route::post('/result', [CardTerminalCallbackController::class, 'report'])->name('api.card-terminals.result');
-    });
+// ⓘ `picks_its_company` — স্থগিত বা বন্ধ কোম্পানির মেশিন ৪০৪ ([[\App\Http\Middleware\GuardsGuestApiRoutes]], ১৯ ডিসেম্বর ২০২৬)
+Route::group([\App\Http\Middleware\RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::prefix('v1/card-terminals/{company}/{terminal}')
+        ->middleware('throttle:120,1')
+        ->whereUuid(['company', 'terminal'])
+        ->group(function (): void {
+            Route::get('/next', [CardTerminalCallbackController::class, 'next'])->name('api.card-terminals.next');
+            Route::post('/result', [CardTerminalCallbackController::class, 'report'])->name('api.card-terminals.result');
+        });
+});

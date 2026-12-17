@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\ReportExportApiController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\Api\WorkspaceApiController;
 use App\Http\Middleware\RefuseModulesOffOnThePhone;
+use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Http\Middleware\ResolveCompanyContext;
 use Illuminate\Support\Facades\Route;
 
@@ -164,19 +165,24 @@ Route::post('v1/app/crash', AppCrashController::class)
  * ⭐ প্রোভাইডারের ফেরত-খবর — পৌঁছানোর রসিদ, bounce (বিজ্ঞপ্তি ব্যবস্থাপনা)। লগইন নেই: প্রোভাইডার ডাকে। পাহারা মাধ্যমের গোপন
  * `webhook_secret`-এর HMAC স্বাক্ষরে আর পাঁচ মিনিটের সময়-সীমায়; না মিললে ৪০১, কিছুই বসে না ([[ProviderCallbacks]])।
  */
-Route::post('v1/notification-callbacks/{company}/{channel}', NotificationCallbackController::class)
-    ->where('channel', 'email|web_push|mobile_push|sms')
-    ->middleware('throttle:60,1,notification-callback')
-    ->name('api.notification-callbacks');
+// ⓘ `picks_its_company` — স্থগিত বা বন্ধ কোম্পানির দরজা ৪০৪ ([[GuardsGuestApiRoutes]], ১৯ ডিসেম্বর ২০২৬); নিচের তিনটাও
+Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::post('v1/notification-callbacks/{company}/{channel}', NotificationCallbackController::class)
+        ->where('channel', 'email|web_push|mobile_push|sms')
+        ->middleware('throttle:60,1,notification-callback')
+        ->name('api.notification-callbacks');
+});
 
 /*
  * ⭐ অফিসের SMS ফোন — সারি থেকে SMS নেওয়া আর "গেছে / পৌঁছেছে / যায়নি" জানানো (মালিকের "ok", নমুনা ধাপ ২)।
  * ⓘ মানুষের লগইন নেই: ফোনটা নিজের চাবিতে ঢোকে (`Authorization: Bearer smsgw_…`), চাবি কেবল নিজের কোম্পানির সারি খোলে
  *   ([[SmsGatewayController]])। throttle আছে, কারণ খোলা দরজা — ফোন মিনিটে একবার আসে।
  */
-Route::prefix('v1/sms-gateway')->middleware('throttle:30,1,sms-gateway')->group(function (): void {
-    Route::post('take', [SmsGatewayController::class, 'take'])->name('api.sms-gateway.take');
-    Route::post('report', [SmsGatewayController::class, 'report'])->name('api.sms-gateway.report');
+Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::prefix('v1/sms-gateway')->middleware('throttle:30,1,sms-gateway')->group(function (): void {
+        Route::post('take', [SmsGatewayController::class, 'take'])->name('api.sms-gateway.take');
+        Route::post('report', [SmsGatewayController::class, 'report'])->name('api.sms-gateway.report');
+    });
 });
 
 /*
@@ -528,21 +534,24 @@ Route::prefix('v1')
  * ⭐ কোম্পানির খোলা API (কেবল পড়া) আর SCIM 2.0 — ১৬ ডিসেম্বর ২০২৬, প্ল্যাটফর্ম চালু থাকলে কেবল।
  * চাবি: কোম্পানির "সংযোগ" পাতা (`/integrations`), `Authorization: Bearer mgo_…`। প্রসঙ্গ চাবি থেকে ([[AuthenticatesCompanyKey]])।
  */
-Route::prefix('open/v1')->middleware(\App\Http\Middleware\AuthenticatesCompanyKey::class.':read')->name('api.open.')->group(function (): void {
-    $c = \App\Http\Controllers\Platform\OpenApiController::class;
-    Route::get('/company', [$c, 'company'])->name('company');
-    Route::get('/customers', [$c, 'customers'])->name('customers');
-    Route::get('/products', [$c, 'products'])->name('products');
-    Route::get('/sales-invoices', [$c, 'salesInvoices'])->name('sales_invoices');
-});
+// ⓘ চাবি থেকে কোম্পানি — স্থগিত বা বন্ধ কোম্পানির চাবি ৪০৪ ([[GuardsGuestApiRoutes]], ১৯ ডিসেম্বর ২০২৬)
+Route::group([RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::prefix('open/v1')->middleware(\App\Http\Middleware\AuthenticatesCompanyKey::class.':read')->name('api.open.')->group(function (): void {
+        $c = \App\Http\Controllers\Platform\OpenApiController::class;
+        Route::get('/company', [$c, 'company'])->name('company');
+        Route::get('/customers', [$c, 'customers'])->name('customers');
+        Route::get('/products', [$c, 'products'])->name('products');
+        Route::get('/sales-invoices', [$c, 'salesInvoices'])->name('sales_invoices');
+    });
 
-Route::prefix('scim/v2')->middleware(\App\Http\Middleware\AuthenticatesCompanyKey::class.':scim')->name('api.scim.')->group(function (): void {
-    $c = \App\Http\Controllers\Platform\ScimController::class;
-    Route::get('/ServiceProviderConfig', [$c, 'config'])->name('config');
-    Route::get('/Users', [$c, 'index'])->name('users');
-    Route::post('/Users', [$c, 'store'])->name('users.store');
-    Route::get('/Users/{id}', [$c, 'show'])->whereNumber('id')->name('users.show');
-    Route::put('/Users/{id}', [$c, 'replace'])->whereNumber('id')->name('users.replace');
-    Route::patch('/Users/{id}', [$c, 'patch'])->whereNumber('id')->name('users.patch');
-    Route::delete('/Users/{id}', [$c, 'destroy'])->whereNumber('id')->name('users.destroy');
+    Route::prefix('scim/v2')->middleware(\App\Http\Middleware\AuthenticatesCompanyKey::class.':scim')->name('api.scim.')->group(function (): void {
+        $c = \App\Http\Controllers\Platform\ScimController::class;
+        Route::get('/ServiceProviderConfig', [$c, 'config'])->name('config');
+        Route::get('/Users', [$c, 'index'])->name('users');
+        Route::post('/Users', [$c, 'store'])->name('users.store');
+        Route::get('/Users/{id}', [$c, 'show'])->whereNumber('id')->name('users.show');
+        Route::put('/Users/{id}', [$c, 'replace'])->whereNumber('id')->name('users.replace');
+        Route::patch('/Users/{id}', [$c, 'patch'])->whereNumber('id')->name('users.patch');
+        Route::delete('/Users/{id}', [$c, 'destroy'])->whereNumber('id')->name('users.destroy');
+    });
 });
