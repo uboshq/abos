@@ -19,7 +19,7 @@ use Tests\TestCase;
 
 /**
  * ⭐ সার্ভিসের ফাঁক ১০৪ — কাজের লাভ: আয় (কর বাদে) − যন্ত্রাংশ − ঘড়ির সময় × ঘণ্টার মজুরি − প্রণোদনা;
- *    খসড়া বিল বাদ; কম লাভ আগে; টেকনিশিয়ান আর যন্ত্রের ধরন ধরে; রিপোর্ট পাতায় দেখায়।
+ *    বিলহীন (ওয়ারেন্টি, খসড়া বিল) কাজ শূন্য আয়ে, মজুদ থেকে যাওয়া যন্ত্রাংশের খরচসহ; কম লাভ আগে; টেকনিশিয়ান আর যন্ত্রের ধরন ধরে; রিপোর্ট পাতায় দেখায়।
  */
 final class TheJobShowsWhatItEarnedTest extends TestCase
 {
@@ -49,18 +49,23 @@ final class TheJobShowsWhatItEarnedTest extends TestCase
 
         $good = $this->job(['sales_invoice_id' => $a->id, 'work_minutes' => 60, 'technician_id' => $tech->id]);
         $bad = $this->job(['sales_invoice_id' => $b->id, 'work_minutes' => 30, 'device_type' => 'laptop']);
-        $this->job(['sales_invoice_id' => $c->id, 'work_minutes' => 10]);
+        $this->job(['sales_invoice_id' => $c->id, 'work_minutes' => 10]); // ⓘ খসড়া বিল — আয় শূন্য, মজুরি ৫০
+        // ⓘ abos-64 — বিলহীন ওয়ারেন্টি কাজও: আয় শূন্য, মজুদ থেকে যাওয়া যন্ত্রাংশ ২০০ + মজুরি ৩০০
+        $warranty = $this->job(['intake_kind' => JobCard::OWN_REPAIR, 'parts_issue_cost' => '200', 'work_minutes' => 60]);
 
         $p = app(ServiceReports::class)->profit(now()->subDay(), now()->addDay());
         $this->assertSame(0, bccomp($p['rate'], '300', 2));
-        $this->assertSame(2, $p['total']['jobs']);
+        $this->assertSame(4, $p['total']['jobs']);
         $this->assertSame(0, bccomp($p['total']['revenue'], '1500', 2));
-        $this->assertSame(0, bccomp($p['total']['profit'], '50', 2));
+        $this->assertSame(0, bccomp($p['total']['profit'], '-500', 2));
 
         $first = $p['jobs']->first();
-        $this->assertSame((int) $bad->id, $first['id']);
-        $this->assertSame(0, bccomp($first['labour'], '150', 2));
-        $this->assertSame(0, bccomp($first['profit'], '-250', 2));
+        $this->assertSame((int) $warranty->id, $first['id']);
+        $this->assertSame(0, bccomp($first['parts'], '200', 2));
+        $this->assertSame(0, bccomp($first['profit'], '-500', 2));
+        $badRow = $p['jobs']->firstWhere('id', (int) $bad->id);
+        $this->assertSame(0, bccomp($badRow['labour'], '150', 2));
+        $this->assertSame(0, bccomp($badRow['profit'], '-250', 2));
         $mine = $p['jobs']->firstWhere('id', (int) $good->id);
         $this->assertSame(0, bccomp($mine['revenue'], '1000', 2));
         $this->assertSame(0, bccomp($mine['profit'], '300', 2));

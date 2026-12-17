@@ -55,6 +55,8 @@ final class ARecallReachesTheOwnersOfAModelTest extends TestCase
         $this->job('01711000103', 'A15', 'SN2001');           // ⓘ সীমার বাইরে
         $this->job('01711000104', 'A25', 'SN1006');           // ⓘ অন্য মডেল
         $this->job('01711000105', 'A15', 'SN1010', $quiet->id); // ⓘ "বার্তা নয়"
+        $quiet->forceFill(['phone' => '01711000106'])->save();
+        $this->job('01711000106', 'A15', 'SN1011');             // ⓘ সেই গ্রাহকের ফোন, হাঁটা-গ্রাহক হয়ে — তবুও নয় (abos-64)
 
         $f = ['brand' => 'Samsung', 'model' => 'A15', 'serial_from' => 'SN1000', 'serial_to' => 'SN1999'];
         $this->actingAs($owner)->get(route('service.recall.index', $f))->assertOk()
@@ -66,13 +68,18 @@ final class ARecallReachesTheOwnersOfAModelTest extends TestCase
             ->assertSessionHasErrors('confirm');
         $this->post(route('service.recall.store'), $f + ['message' => 'Dear :name, please bring your :device for a battery check.', 'confirm' => '1'])
             ->assertSessionHasNoErrors()->assertRedirect(route('service.recall.index'));
+        // ⓘ abos-64 — একই রিকল ১০ মিনিটে আবার নয়
+        $this->post(route('service.recall.store'), $f + ['message' => 'Dear :name, please bring your :device for a battery check.', 'confirm' => '1'])
+            ->assertSessionHasErrors('message');
+        $this->assertSame(0, \App\Modules\Service\Services\RecallDesk::mentionsDiscount('Battery may freeze, please come') ? 1 : 0);
+        $this->assertTrue(\App\Modules\Service\Services\RecallDesk::mentionsDiscount('বিশেষ অফার আছে'));
 
         $sent = SmsOutbox::query()->where('id', '>', $this->before)->get();
         $this->assertCount(2, $sent);
         $this->assertStringContainsString('Samsung A15', (string) $sent->first()->body);
         $recall = Recall::query()->firstOrFail();
         $this->assertSame(2, (int) $recall->sent);
-        $this->assertSame(1, (int) $recall->opted_out);
+        $this->assertSame(2, (int) $recall->opted_out);
     }
 
     private function job(string $phone, string $model, string $serial, ?int $customerId = null): void

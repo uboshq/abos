@@ -37,6 +37,8 @@ final class RecallController extends Controller implements HasMiddleware
         return view('service::recall.index', [
             'menu' => $this->menu->forUser($request->user()), 'filters' => $filters, 'who' => $who,
             'history' => Recall::query()->latest('id')->limit(30)->get(), 'max' => RecallDesk::MAX,
+            // ⓘ abos-64 — ফোনগুলোর দৈনিক সীমা মিলিয়ে কত দিনে যাবে, পাঠানোর আগেই বলা
+            'perDay' => (int) \App\Models\SmsGatewayPhone::query()->where('is_active', true)->sum('daily_limit'),
         ]);
     }
 

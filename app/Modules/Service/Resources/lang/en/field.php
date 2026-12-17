@@ -680,7 +680,7 @@ return [
     'scan_tag' => 'Scan the tag',
     'scan_tag_hint' => 'Job number from the barcode',
     'scan_open' => 'Open',
-    'rep_profit' => 'Job profit (delivered, billed)',
+    'rep_profit' => 'Job profit (delivered; unbilled warranty and contract work at zero revenue)',
     'profit_revenue' => 'Revenue (ex tax)',
     'profit_parts' => 'Parts cost',
     'profit_labour' => 'Labour cost',
@@ -714,4 +714,5 @@ return [
     'contract_renew' => 'Renew',
     'contracts_ending' => 'Ending soon',
     'contract_renewed_by' => 'Renewed as',
+    'recall_days' => 'Your SMS phones send :per a day, so these go out over about :days days (other SMS share the same limit).',
 ];

@@ -380,21 +380,29 @@ final class JobBilling
 
             $warehouse = \App\Modules\Inventory\Models\Warehouse::query()->findOrFail($warehouseId);
             $issuer = app(\App\Modules\Inventory\Services\StockAdjustmentService::class);
+            $movementIds = [];
             foreach ($parts as $line) {
                 // ⭐ ফাঁক ১৪ — সত্যিই যা লেগেছে তাই মজুদ থেকে; একটাও না লাগলে কিছু কাটে না
                 if (bccomp($line->billedQty(), '0', 4) <= 0) {
                     continue;
                 }
-                $issuer->issue(
+                $movement = $issuer->issue(
                     product: $line->product,
                     warehouse: $warehouse,
                     qty: $line->billedQty(),
                     reason: $reason,
                     narration: __('service::field.warranty_parts_narration', ['no' => $locked->document_no, 'device' => $locked->deviceName()]),
                 );
+                if ($movement !== null) {
+                    $movementIds[] = (int) $movement->id;
+                }
             }
 
-            $locked->forceFill(['parts_issued_at' => Carbon::now()])->save();
+            // ⭐ ফাঁক ১০৪ (abos-64) — মজুদের খরচ-স্তর যা কাটল, তা-ই এই কাজের যন্ত্রাংশের খরচ (কাজের লাভে)
+            $issueCost = $movementIds === [] ? '0' : (string) \App\Modules\Inventory\Models\CostLayerUse::query()
+                ->where('source_type', \App\Modules\Inventory\Services\StockService::ADJUSTMENT)->whereIn('source_id', $movementIds)
+                ->get(['amount'])->reduce(fn (string $s, $u) => bcadd($s, (string) $u->amount, 4), '0');
+            $locked->forceFill(['parts_issued_at' => Carbon::now(), 'parts_issue_cost' => $issueCost])->save();
 
             return $locked;
         });
