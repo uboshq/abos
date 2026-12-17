@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Services;
 
+use App\Core\Engines\Approval\ApprovalEngine;
 use App\Core\Engines\Attachment\AttachmentEngine;
 use App\Core\Engines\NumberSeries\NumberSeriesEngine;
 use App\Core\Engines\Posting\PostingEngine;
@@ -42,6 +43,9 @@ final class TradeInService
 {
     /** পুরনো ফোনের পণ্যের কোডের শেষ — NEXUS-এর `usedSkuSuffix`-এর একই ডিফল্ট */
     public const USED_SUFFIX = '-U';
+
+    /** ⭐ পুরনো কেনার অনুমোদনের কাজ — Sales module.php-এর `approvals`-এ ([[waitForThePhone()]]) */
+    public const APPROVAL_ACTION = 'buy_back';
 
     /** ⭐ কাউন্টারের অবস্থার যাচাইয়ের ঘর (নমুনা s3): পর্দা · বডি · ব্যাটারি % · ক্যামেরা/ফেস আইডি · চার্জিং/স্পিকার/মাইক · বাক্স ও চার্জার */
     public const CHECKS = ['screen', 'body', 'battery', 'camera', 'charging', 'box'];
@@ -111,15 +115,7 @@ final class TradeInService
      */
     public function approverFor(array $in, ?string $cashLimit = null): ?int
     {
-        $price = bcadd((string) $in['price'], '0', 4);
-        $guide = TradeInGuide::priceFor((int) $in['product_id'], (int) $in['grade_id']);
-
-        $reason = match (true) {
-            $guide === null => __('sales::trade_in.needs_approver_no_guide'),
-            bccomp($price, $guide, 4) > 0 => __('sales::trade_in.needs_approver_over_guide', ['guide' => Money::format($guide)]),
-            $cashLimit !== null && bccomp($price, $cashLimit, 4) > 0 => __('sales::trade_in.needs_approver', ['limit' => $cashLimit]),
-            default => null,
-        };
+        $reason = $this->approvalReason($in, $cashLimit);
 
         if ($reason === null) {
             return null;
@@ -137,6 +133,25 @@ final class TradeInService
         app(CounterPins::class)->verify($approver, (string) ($in['approver_pin'] ?? ''), 'trade_in.approver_pin');
 
         return $approver;
+    }
+
+    /**
+     * কেন অনুমোদন লাগবে — গাইড নেই, গাইডের বেশি, বা (পুরনো কেনায়) নগদের সীমার বেশি; না লাগলে `null`।
+     * ⓘ PIN-এর পথ ([[approverFor()]]) আর মোবাইলের পথ ([[waitForThePhone()]]) — দুটোই এই একই কারণ দেখে।
+     *
+     * @param  array<string, mixed>  $in
+     */
+    public function approvalReason(array $in, ?string $cashLimit = null): ?string
+    {
+        $price = bcadd((string) $in['price'], '0', 4);
+        $guide = TradeInGuide::priceFor((int) $in['product_id'], (int) $in['grade_id']);
+
+        return match (true) {
+            $guide === null => __('sales::trade_in.needs_approver_no_guide'),
+            bccomp($price, $guide, 4) > 0 => __('sales::trade_in.needs_approver_over_guide', ['guide' => Money::format($guide)]),
+            $cashLimit !== null && bccomp($price, $cashLimit, 4) > 0 => __('sales::trade_in.needs_approver', ['limit' => $cashLimit]),
+            default => null,
+        };
     }
 
     /**
@@ -189,6 +204,13 @@ final class TradeInService
 
         $price = bcadd((string) $in['price'], '0', 4);
         $limit = (string) (app(\App\Core\Services\SettingsService::class)->get('sales.buyback_cash_limit', 0) ?: '0');
+
+        // ⭐ PIN-এর বদলে ম্যানেজারের মোবাইলে (নমুনা s4 "অনুমোদন চান") — কাগজ বসে অপেক্ষায়, কিছুই নড়ে না; সই এলে শেষ
+        $reason = $this->approvalReason($in, $limit);
+        if ($reason !== null && $photos !== null && filter_var($in['ask_phone'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            return $this->waitForThePhone($in, $seller, $warehouseId, $tillAccountId, $photos, $price, $reason);
+        }
+
         $approver = $this->approverFor($in, $limit);
 
         // ⭐ কাউন্টার থেকে (নমুনা s4) — ১২টা যাচাই, NID-র ছবি, টাকার পথ; পুরনো ডাকে ($photos === null) আগের মতো ড্রয়ার থেকে
@@ -206,49 +228,9 @@ final class TradeInService
                 'approved_by' => $approver,
             ], '—');
 
-            $trade->forceFill([
-                'asked_price' => is_numeric($in['asked_price'] ?? null) ? bcadd((string) $in['asked_price'], '0', 4) : null,
-                'checks' => $photos === null ? null : BuyBackChecks::clean((array) ($in['checks'] ?? [])),
-                'pay_by' => $pay['by'],
-                'pay_method_id' => $pay['method']?->id,
-                'pay_ref' => $pay['ref'],
-            ])->save();
-
-            // ⓘ পাওনা হিসেবে রাখা — কোনো টাকা বেরোয় না; ঢোকার খাতায় বিক্রেতার নামে ক্রেডিটটাই দোকানের দেনা হয়ে থাকে
-            $voucher = null;
-            if ($pay['by'] !== 'credit') {
-                $vouchers = app(\App\Modules\Accounts\Services\VoucherService::class);
-                $voucher = $vouchers->post($vouchers->create([
-                    'type' => \App\Modules\Accounts\Models\Voucher::PAYMENT,
-                    'trx_date' => $date,
-                    'branch_id' => $branchId,
-                    'party_type' => 'customer',
-                    'party_id' => $seller->id,
-                    // ⛔ পথ আর খাতা মিলতে হয় — MFS-এর টাকা MFS খাতা থেকে, ব্যাংকের ব্যাংক থেকে (VoucherService নিজেও আটকায়)
-                    'instrument' => match ($pay['by']) {
-                        'mfs' => 'mfs',
-                        'bank' => 'transfer',
-                        default => 'cash',
-                    },
-                    'instrument_no' => $pay['ref'],
-                    'narration' => __('sales::trade_in.paid_narration', ['no' => $trade->document_no]),
-                    'origin' => \App\Modules\Accounts\Models\Voucher::ORIGIN_COUNTER,
-                ], $vouchers->twoLineEntry(
-                    type: \App\Modules\Accounts\Models\Voucher::PAYMENT,
-                    fromAccountId: $pay['method'] !== null ? (int) $pay['method']->account_id : $tillAccountId,
-                    toAccountId: StandardChart::accountFor(StandardChart::RECEIVABLE)->id,
-                    amount: $price,
-                )));
-
-                $trade->forceFill(['voucher_id' => $voucher->id])->save();
-            }
-
-            // ⭐ ছবি — AttachmentEngine-এ, এই কাগজের নামে; ধরন আর মাপের পাহারা ইঞ্জিনের
-            foreach ((array) $photos as $slot => $file) {
-                if ($file instanceof UploadedFile && in_array($slot, TradeIn::PHOTOS, true)) {
-                    app(AttachmentEngine::class)->store($file, 'sales', TradeIn::drillSourceType(), (int) $trade->id);
-                }
-            }
+            $this->fillEvidence($trade, $in, $pay, $photos !== null);
+            $voucher = $this->payOut($trade, $seller, $pay, $price, $date, $branchId, $tillAccountId);
+            $this->keepPhotos($trade, $photos);
 
             $trade->auditAction('buy_back_taken', __('sales::trade_in.buy_audit', [
                 'no' => $trade->document_no, 'imei' => trim((string) $in['imei']), 'price' => $price,
@@ -257,6 +239,201 @@ final class TradeInService
 
             return $trade;
         });
+    }
+
+    /**
+     * ⭐ পুরনো কেনা ম্যানেজারের মোবাইলে (CO, ১৯ ডিসেম্বর ২০২৬; নমুনা s4 "অনুমোদন চান") — PIN-এর বদলে অনুমোদনের ইঞ্জিন।
+     *
+     * ⓘ কাগজ (BB নম্বর, যাচাই, ছবি, টাকার পথ) এখনই বসে, অবস্থা [[TradeIn::WAITING]] — পিস, মজুদ, খাতা আর টাকা কিছুই নড়ে না।
+     *   ইঞ্জিন সইকারীর ফোনে খবর পাঠায় (`approval.waiting`), কাউন্টার অবস্থা দেখে; সই এলে কাউন্টার শেষ করে ([[finishWaiting()]])।
+     * ⛔ ছক না থাকলে (বা ছক এই অঙ্ক ধরে না) মোবাইলের পথ নেই — PIN দিতে বলে; কেউ সই ছাড়া টাকা নিতে পারে না।
+     * ⛔ একই IMEI মজুদে, বা আরেকটা অপেক্ষার কাগজে — এখনই থামে, যাতে ম্যানেজার এমন কিছুতে সই না দেন যা শেষ হবে না।
+     *
+     * @param  array<string, mixed>  $in
+     * @param  array<string, mixed>  $photos
+     */
+    private function waitForThePhone(array $in, Customer $seller, int $warehouseId, int $tillAccountId, array $photos, string $price, string $reason): TradeIn
+    {
+        $engine = app(ApprovalEngine::class);
+        if (! $engine->requires('sales', self::APPROVAL_ACTION, $price, class_basename(TradeIn::class))) {
+            throw ValidationException::withMessages(['trade_in.approver_id' => __('sales::trade_in.no_phone_flow')]);
+        }
+
+        $pay = $this->assertBuyBackEvidence($in, $photos);
+
+        $imei = trim((string) $in['imei']);
+        $inStock = SerialNumber::query()->numbered($imei)->where('status', '!=', SerialNumber::SOLD)->exists();
+        $waiting = TradeIn::query()->where('status', TradeIn::WAITING)->where('held_input->imei', $imei)->exists();
+        if ($inStock || $waiting) {
+            throw ValidationException::withMessages(['trade_in.imei' => __('sales::trade_in.imei_taken', ['imei' => $imei])]);
+        }
+
+        $warehouse = Warehouse::query()->findOrFail($warehouseId);
+        $date = now()->toDateString();
+        $branchId = $warehouse->branch_id ?? CompanyContext::branchId();
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($in, $seller, $warehouse, $date, $branchId, $price, $tillAccountId, $pay, $photos, $imei, $reason, $engine) {
+            $trade = $this->openRow($in, $seller, $warehouse, $date, $branchId, [
+                'kind' => TradeIn::KIND_BUY_BACK,
+                'status' => TradeIn::WAITING,
+                'document_no' => $this->numbers->next('BB', $branchId),
+                'approved_by' => null,
+            ]);
+
+            $this->fillEvidence($trade, $in, $pay, true);
+            $trade->forceFill(['held_input' => [
+                'imei' => $imei,
+                'imei2' => trim((string) ($in['imei2'] ?? '')),
+                'till_account_id' => $tillAccountId,
+            ]])->save();
+            $this->keepPhotos($trade, $photos);
+
+            $engine->request($trade, 'sales', self::APPROVAL_ACTION, $price, null, $reason);
+
+            $trade->auditAction('buy_back_waiting', __('sales::trade_in.wait_audit', [
+                'no' => $trade->document_no, 'imei' => $imei, 'price' => $price,
+            ]));
+
+            return $trade;
+        });
+    }
+
+    /**
+     * ⭐ সই এল — পুরনো কেনা শেষ: পিস `in_qc`-তে, মজুদ, খাতা, আর বিক্রেতাকে টাকা (PIN-এর পথের হুবহু, [[buyBack()]])।
+     *
+     * ⓘ কাউন্টার চাপলে তবেই — টাকা ড্রয়ার থেকে যায় ক্যাশিয়ার সামনে থাকলে; সইয়ের মুহূর্তে আপনাআপনি নয়।
+     * ⛔ ফেরানো (বা ফেরত পাঠানো) হলে কাগজ বাতিল — কিছুই নড়ে না। সই বাকি থাকলে থামে। একবারই — সারি তালাবন্ধ।
+     * ⓘ অনুমোদক = শেষ সইকারী; তারিখ = শেষ করার দিন (খাতা সেই দিনে)।
+     */
+    public function finishWaiting(TradeIn $trade): TradeIn
+    {
+        $engine = app(ApprovalEngine::class);
+
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($trade, $engine) {
+            /** @var TradeIn $trade */
+            $trade = TradeIn::query()->whereKey($trade->id)->lockForUpdate()->firstOrFail();
+
+            if ($trade->status !== TradeIn::WAITING) {
+                throw ValidationException::withMessages(['trade' => __('sales::trade_in.not_waiting', ['no' => $trade->document_no])]);
+            }
+
+            $approval = $engine->latestFor($trade, self::APPROVAL_ACTION);
+            $status = $approval?->status;
+
+            if (in_array($status, [\App\Models\Approval::REJECTED, \App\Models\Approval::CANCELLED, \App\Models\Approval::RETURNED], true)) {
+                $trade->forceFill(['status' => TradeIn::CANCELLED, 'held_input' => null])->save();
+                $trade->auditAction('buy_back_refused', __('sales::trade_in.refused_audit', ['no' => $trade->document_no]));
+
+                return $trade;
+            }
+
+            if ($status !== \App\Models\Approval::APPROVED) {
+                throw ValidationException::withMessages(['trade' => __('sales::trade_in.still_waiting', ['no' => $trade->document_no])]);
+            }
+
+            $held = (array) ($trade->held_input ?? []);
+            $in = [
+                'price' => (string) $trade->price,
+                'product_id' => (int) $trade->model_product_id,
+                'grade_id' => (int) $trade->grade_id,
+                'imei' => (string) ($held['imei'] ?? ''),
+                'imei2' => (string) ($held['imei2'] ?? ''),
+            ];
+            $seller = Customer::query()->findOrFail((int) $trade->customer_id);
+            $warehouse = Warehouse::query()->findOrFail((int) $trade->warehouse_id);
+            $date = now()->toDateString();
+            $branchId = $trade->branch_id;
+            $price = bcadd((string) $trade->price, '0', 4);
+
+            $signer = $approval->decisions()->where('decision', \App\Models\ApprovalDecision::APPROVED)->latest('id')->value('user_id');
+            $trade->forceFill(['trx_date' => $date, 'approved_by' => $signer])->save();
+
+            $this->receivePiece($trade, $in, $seller, $warehouse, $date, $branchId, '—');
+
+            $method = $trade->pay_method_id !== null ? PaymentMethod::query()->find((int) $trade->pay_method_id) : null;
+            $pay = ['by' => (string) ($trade->pay_by ?: 'cash'), 'method' => $method, 'ref' => $trade->pay_ref];
+            $voucher = $this->payOut($trade, $seller, $pay, $price, $date, $branchId, (int) ($held['till_account_id'] ?? 0));
+
+            $trade->forceFill(['status' => TradeIn::DONE, 'held_input' => null])->save();
+
+            $trade->auditAction('buy_back_taken', __('sales::trade_in.buy_audit', [
+                'no' => $trade->document_no, 'imei' => $in['imei'], 'price' => $price,
+                'voucher' => $voucher === null ? __('sales::trade_in.pay_way.credit') : ($voucher->document_no ?? $voucher->id),
+            ]));
+
+            return $trade;
+        });
+    }
+
+    /**
+     * ⓘ পুরনো কেনার প্রমাণের ঘর — বিক্রেতা কত চাইলেন, ১২টা যাচাই, টাকার পথ (কাউন্টার থেকে এলে)।
+     *
+     * @param  array<string, mixed>  $in
+     * @param  array{by: string, method: PaymentMethod|null, ref: string|null}  $pay
+     */
+    private function fillEvidence(TradeIn $trade, array $in, array $pay, bool $fromCounter): void
+    {
+        $trade->forceFill([
+            'asked_price' => is_numeric($in['asked_price'] ?? null) ? bcadd((string) $in['asked_price'], '0', 4) : null,
+            'checks' => $fromCounter ? BuyBackChecks::clean((array) ($in['checks'] ?? [])) : null,
+            'pay_by' => $pay['by'],
+            'pay_method_id' => $pay['method']?->id,
+            'pay_ref' => $pay['ref'],
+        ])->save();
+    }
+
+    /**
+     * ⓘ বিক্রেতাকে টাকা — পরিশোধ ভাউচার, ড্রয়ার/MFS/ব্যাংক থেকে; পাওনা হিসেবে রাখলে কিছুই নয় (`null`)।
+     *
+     * @param  array{by: string, method: PaymentMethod|null, ref: string|null}  $pay
+     */
+    private function payOut(TradeIn $trade, Customer $seller, array $pay, string $price, string $date, ?int $branchId, int $tillAccountId): ?\App\Modules\Accounts\Models\Voucher
+    {
+        // ⓘ পাওনা হিসেবে রাখা — কোনো টাকা বেরোয় না; ঢোকার খাতায় বিক্রেতার নামে ক্রেডিটটাই দোকানের দেনা হয়ে থাকে
+        if ($pay['by'] === 'credit') {
+            return null;
+        }
+
+        $vouchers = app(\App\Modules\Accounts\Services\VoucherService::class);
+        $voucher = $vouchers->post($vouchers->create([
+            'type' => \App\Modules\Accounts\Models\Voucher::PAYMENT,
+            'trx_date' => $date,
+            'branch_id' => $branchId,
+            'party_type' => 'customer',
+            'party_id' => $seller->id,
+            // ⛔ পথ আর খাতা মিলতে হয় — MFS-এর টাকা MFS খাতা থেকে, ব্যাংকের ব্যাংক থেকে (VoucherService নিজেও আটকায়)
+            'instrument' => match ($pay['by']) {
+                'mfs' => 'mfs',
+                'bank' => 'transfer',
+                default => 'cash',
+            },
+            'instrument_no' => $pay['ref'],
+            'narration' => __('sales::trade_in.paid_narration', ['no' => $trade->document_no]),
+            'origin' => \App\Modules\Accounts\Models\Voucher::ORIGIN_COUNTER,
+        ], $vouchers->twoLineEntry(
+            type: \App\Modules\Accounts\Models\Voucher::PAYMENT,
+            fromAccountId: $pay['method'] !== null ? (int) $pay['method']->account_id : $tillAccountId,
+            toAccountId: StandardChart::accountFor(StandardChart::RECEIVABLE)->id,
+            amount: $price,
+        )));
+
+        $trade->forceFill(['voucher_id' => $voucher->id])->save();
+
+        return $voucher;
+    }
+
+    /**
+     * ⭐ ছবি — AttachmentEngine-এ, এই কাগজের নামে; ধরন আর মাপের পাহারা ইঞ্জিনের
+     *
+     * @param  array<string, mixed>|null  $photos
+     */
+    private function keepPhotos(TradeIn $trade, ?array $photos): void
+    {
+        foreach ((array) $photos as $slot => $file) {
+            if ($file instanceof UploadedFile && in_array($slot, TradeIn::PHOTOS, true)) {
+                app(AttachmentEngine::class)->store($file, 'sales', TradeIn::drillSourceType(), (int) $trade->id);
+            }
+        }
     }
 
     /**
@@ -319,11 +496,25 @@ final class TradeInService
      */
     private function intake(array $in, Customer $customer, Warehouse $warehouse, string $date, ?int $branchId, array $head, string $against): TradeIn
     {
+        $trade = $this->openRow($in, $customer, $warehouse, $date, $branchId, $head);
+        $this->receivePiece($trade, $in, $customer, $warehouse, $date, $branchId, $against);
+
+        return $trade;
+    }
+
+    /**
+     * ⓘ কেবল কাগজের সারি — পিস, মজুদ, খাতা কিছু নয় (পুরনো কেনা সইয়ের অপেক্ষায় এখানেই থামে, [[waitForThePhone()]])।
+     *
+     * @param  array<string, mixed>  $in
+     * @param  array<string, mixed>  $head
+     */
+    private function openRow(array $in, Customer $customer, Warehouse $warehouse, string $date, ?int $branchId, array $head): TradeIn
+    {
         $price = bcadd((string) $in['price'], '0', 4);
         $model = Product::query()->findOrFail((int) $in['product_id']);
         $used = $this->usedTwinOf($model);
 
-        $trade = TradeIn::create([
+        return TradeIn::create([
             ...$head,
             'branch_id' => $branchId,
             'trx_date' => $date,
@@ -343,6 +534,18 @@ final class TradeInService
             'price' => $price,
             'created_by' => auth()->id(),
         ]);
+    }
+
+    /**
+     * ⓘ পিস (`in_qc`, গ্রেডসহ), মজুদে এক, দেওয়া দামের স্তর, আর খাতায় ডেবিট মজুদ / ক্রেডিট ক্রেতার পাওনা।
+     *
+     * @param  array<string, mixed>  $in
+     */
+    private function receivePiece(TradeIn $trade, array $in, Customer $customer, Warehouse $warehouse, string $date, ?int $branchId, string $against): void
+    {
+        $price = bcadd((string) $in['price'], '0', 4);
+        $model = Product::query()->findOrFail((int) $in['product_id']);
+        $used = $this->usedTwinOf($model);
 
         // ⭐ পিস — দুই নম্বরসহ, পুরনো, গ্রেডসহ, `in_qc`; নম্বর আগে থেকে খাতায় থাকলে এখানেই থামে (বাংলা বার্তায়)
         $imei = trim((string) $in['imei']);
@@ -417,8 +620,6 @@ final class TradeInService
         );
 
         $trade->forceFill(['serial_number_id' => $piece->id, 'origin_bill_no' => $originBill !== '' ? $originBill : null])->save();
-
-        return $trade;
     }
 
     /** ⓘ কেবল চেনা ঘর ([[CHECKS]]), প্রতিটা ৪০ অক্ষরে; খালি হলে null */

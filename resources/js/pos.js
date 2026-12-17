@@ -791,6 +791,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⛔ নিয়ম সার্ভারে ([[TradeInService::assertBuyBackEvidence()]]) — এখানে কেবল আগেভাগে বোতাম নেভানো।
          */
         buy: {
+            // ⭐ PIN-এর বদলে ম্যানেজারের মোবাইলে (TradeInService::waitForThePhone)
+            ask_phone: false,
             asked: '',
             checks: { power: '', screen: '', body: '', battery: '', camera: '', biometric: '', ports: '', network: '', water: '', opened: '', box: '', charger: '' },
             pay_by: 'cash',
@@ -920,6 +922,59 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         /** ম্যানেজার লাগবে, কিন্তু PIN বাকি — বোতাম ধূসর "অনুমোদন চান" */
         get buyWaitsApproval() {
             return this.mode === 'buy' && this.tradeNeedsPin && (this.trade.approver_id === '' || String(this.trade.approver_pin).trim() === '');
+        },
+
+        /** ⭐ মোবাইলে পাঠানো যায় — PIN ছাড়া বাকি সব ঘর ঠিক (যাচাই, NID-র ছবি, টাকার পথ) */
+        get buyPhoneReady() {
+            return this.buyWaitsApproval && this.tradeReady && this.buyChecksDone && this.buy.photos.nid && this.buyPayOk;
+        },
+
+        /** ⭐ ম্যানেজারের মোবাইলে পাঠানো — কাগজ অপেক্ষায় বসে, কিছুই নড়ে না; সই এলে "টাকা দিন" */
+        buyToPhone() {
+            if (!this.buyPhoneReady) return;
+            this.buy.ask_phone = true;
+            this.$nextTick(() => document.getElementById('pos-buyform')?.requestSubmit());
+        },
+
+        bwState: 'waiting',
+        bwText: '',
+
+        /** ⭐ মোবাইলে পাঠানো পুরনো কেনার অবস্থা — ৩ সেকেন্ড পরপর, ৫ মিনিট; লেখা পাতার data-* থেকে */
+        watchBuyApproval(el) {
+            const url = el?.dataset?.url;
+            if (!url) return;
+            const t = el.dataset;
+            const started = Date.now();
+            this.bwText = t.waiting || '';
+            const tick = async () => {
+                let body = null;
+                try {
+                    const r = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+                    body = r.ok ? await r.json() : null;
+                } catch {
+                    body = null;
+                }
+                const secs = Math.floor((Date.now() - started) / 1000);
+                const clock = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+                this.bwState = body ? body.state : this.bwState;
+                if (this.bwState === 'waiting') {
+                    const who = body && body.signers && body.signers.length ? body.signers.join(', ') : '';
+                    this.bwText = (t.waitingTo || '').replace(':who', who).replace(':t', clock);
+                } else if (this.bwState === 'ready') {
+                    this.bwText = t.ready || '';
+                    return;
+                } else if (this.bwState === 'rejected' || this.bwState === 'done') {
+                    this.bwText = body && body.text ? body.text : '';
+                    return;
+                }
+                if (secs < 300) {
+                    setTimeout(tick, 3000);
+                } else {
+                    this.bwState = 'late';
+                    this.bwText = t.late || '';
+                }
+            };
+            tick();
         },
 
         /** ⓘ পুরনো কেনা — বিক্রেতাকে টাকা দিয়ে ফোন নেওয়া; জমা আলাদা ফর্মে (sales.pos.buy_back) */

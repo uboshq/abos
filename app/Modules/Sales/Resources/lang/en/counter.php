@@ -841,4 +841,9 @@ return [
     'pts_otp_ok' => 'Code matched. Enter the points to redeem.',
     'pts_otp_bad' => 'Wrong or expired code. Send again.',
     'pts_otp_needed' => "To redeem points, check the code sent to the customer's mobile.",
+    // ⭐ Buy-back signed from the manager's phone (CO, 19 Dec 2026)
+    'bw_send' => 'Send to the manager\'s phone',
+    'bw_ready' => 'The manager has signed — pay the seller.',
+    'bw_pay' => 'Pay and finish the buy-back',
+    'bw_close' => 'OK — buy-back cancelled',
 ];
