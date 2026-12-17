@@ -151,6 +151,9 @@ Schedule::command('service:sla-due')
  */
 Schedule::command('service:parts-arrived')
     ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
+/*
  * ⭐ সার্ভিসের ফাঁক ৮৫ — চুক্তির নিয়মিত রক্ষণাবেক্ষণ: সময় হলে কাজ খোলা, মেয়াদ শেষে বাদ, দেওয়া হলে "হলো" ([[ServiceContractVisits]])।
  */
 Schedule::command('service:contract-visits')
