@@ -50,11 +50,17 @@ class HygieneCheck extends Model
     }
 
     /** মাপের জায়গায় পাস কি না — সীমা ছুঁলেও পাস (≤ / ≥) */
-    public static function passes(string $area, float $reading): bool
+    public static function passes(string $area, string $reading): bool
     {
         [$side, $limit] = self::LIMITS[$area];
+        // ⓘ abos-64 (fc20) — মাপটা ফর্মের লেখা যেমন, bccomp-এ তুলনা (float নয়); ঘরটা decimal:1
+        $plain = \App\Core\Support\PlainNumber::from($reading);
+        if ($plain === null) {
+            return false;
+        }
+        $against = bccomp($plain, (string) $limit, 1);
 
-        return $side === 'max' ? $reading <= $limit : $reading >= $limit;
+        return $side === 'max' ? $against <= 0 : $against >= 0;
     }
 
     public function branch(): BelongsTo

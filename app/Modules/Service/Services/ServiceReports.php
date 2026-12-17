@@ -88,7 +88,7 @@ final class ServiceReports
             'technician' => $g->first()->technician?->name() ?? '—',
             'done' => $g->count(),
             'minutes' => (int) $g->sum('work_minutes'),
-            'csat' => $g->whereNotNull('csat_score')->isEmpty() ? null : round((float) $g->whereNotNull('csat_score')->avg('csat_score'), 1),
+            'csat' => $g->whereNotNull('csat_score')->isEmpty() ? null : round($g->whereNotNull('csat_score')->avg('csat_score'), 1),
             'comebacks' => $g->filter(fn (JobCard $j) => in_array($j->id, $comebacks, true))->count(),
         ])->sortByDesc('done')->values();
     }
@@ -120,7 +120,7 @@ final class ServiceReports
             'warranty_jobs' => $jobs->filter(fn (JobCard $j) => ! $j->isChargeable())->count(),
             'claims_open' => (string) $claims->where('claim_state', 'open')->sum('claim_amount'),
             'claims_settled' => (string) $claims->where('claim_state', 'settled')->sum('claim_amount'),
-            'csat' => $rated->isEmpty() ? null : round((float) $rated->avg('csat_score'), 1),
+            'csat' => $rated->isEmpty() ? null : round($rated->avg('csat_score'), 1),
             'csat_count' => $rated->count(),
         ];
     }
@@ -182,7 +182,7 @@ final class ServiceReports
             $from = $to->copy()->subDays(6)->startOfDay();
             $tat = $this->turnaround($from, $to);
             $back = $this->comebackRate($from, $to);
-            $out[] = ['from' => $from, 'to' => $to, 'avg_hours' => (float) ($tat['avg_hours'] ?? 0), 'median_hours' => (float) ($tat['median_hours'] ?? 0),
+            $out[] = ['from' => $from, 'to' => $to, 'avg_hours' => $tat['avg_hours'] ?? 0.0, 'median_hours' => $tat['median_hours'] ?? 0.0,
                 'delivered' => $back['delivered'], 'comebacks' => $back['comebacks']];
         }
 

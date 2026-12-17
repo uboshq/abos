@@ -148,9 +148,9 @@ class ContractController extends Controller implements HasMiddleware
 
         // ⓘ গ্রাহক কোড দিয়ে, নাহলে ফোনে (এই শাখায়, একজনই মিললে) — চুক্তি সবসময় খাতার গ্রাহকের সাথে, হাঁটা-গ্রাহকে নয়
         $key = trim($data['customer']);
-        $customer = Customer::query()->where('code', $key)->first();
+        $customer = Customer::query()->inViewedBranch()->where('code', $key)->first();
         if ($customer === null && ($phone = PartyMessages::phone($key)) !== null) {
-            $hits = Customer::query()->where('phone', 'like', '%'.substr($phone, -10))->get(['id', 'phone'])
+            $hits = Customer::query()->inViewedBranch()->where('phone', 'like', '%'.substr($phone, -10))->get(['id', 'phone'])
                 ->filter(fn (Customer $c) => PartyMessages::phone($c->phone) === $phone);
             $customer = $hits->count() === 1 ? $hits->first() : null;
         }

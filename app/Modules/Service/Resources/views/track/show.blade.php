@@ -54,10 +54,10 @@
             <ul class="mt-2 text-sm">
                 @foreach ($job->lines as $l)
                     <li class="flex justify-between gap-2"><span>{{ $l->description }}@if ($l->kind === QuoteLine::PART) ({{ __('service::field.part') }})@endif</span>
-                        <span class="tabular-nums">{{ number_format((float) $l->amount, 2) }}</span></li>
+                        <span class="tabular-nums">{{ \App\Core\Support\Money::format((string) $l->amount) }}</span></li>
                 @endforeach
             </ul>
-            <p class="mt-2 flex justify-between text-sm font-semibold"><span>{{ __('service::field.quote_total') }}</span><span class="tabular-nums">৳{{ number_format((float) $job->quote_total, 2) }}</span></p>
+            <p class="mt-2 flex justify-between text-sm font-semibold"><span>{{ __('service::field.quote_total') }}</span><span class="tabular-nums">৳{{ \App\Core\Support\Money::format((string) $job->quote_total) }}</span></p>
             <form method="POST" action="{{ route('service.track.consent', ['code' => $job->public_id]) }}" x-data="signaturePad" class="mt-3 grid grid-cols-2 gap-2">
                 @csrf
                 <div class="col-span-2">
@@ -79,7 +79,7 @@
     @endif
 
     @if ($job->status === JobCard::READY && bccomp((string) $billTotal, '0', 4) > 0)
-        <p class="mt-4 text-sm">{{ __('service::field.bill_total') }}: <b class="tabular-nums">৳{{ number_format((float) $billTotal, 2) }}</b></p>
+        <p class="mt-4 text-sm">{{ __('service::field.bill_total') }}: <b class="tabular-nums">৳{{ \App\Core\Support\Money::format((string) $billTotal) }}</b></p>
     @endif
 
     @if ($job->status === JobCard::DELIVERED)

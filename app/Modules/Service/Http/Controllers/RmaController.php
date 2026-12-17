@@ -88,7 +88,7 @@ class RmaController extends Controller implements HasMiddleware
         $job = JobCard::query()->findOrFail($event->job_card_id); // ⓘ শাখার দেয়াল কাজের — দেখা না গেলে 404
         $event->forceFill(['part_done_at' => now(), 'part_done_by' => $request->user()->id])->save();
 
-        $asker = $event->user_id === null ? null : \App\Models\User::query()->where('is_active', true)->find($event->user_id);
+        $asker = $event->user_id === null ? null : \App\Models\User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->where('is_active', true)->find($event->user_id);
         if ($asker !== null && $asker->id !== $request->user()->id) {
             $notify->send($asker, 'service.part_given', __('service::message.part_given', ['part' => $event->part_ask, 'no' => $job->document_no]), null,
                 route('service.my.index'), priority: 'normal', key: 'svc-part-given:'.$event->id, about: $job);

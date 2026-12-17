@@ -51,10 +51,13 @@ final class FieldService
         $this->move($visit, [FieldVisit::PLANNED], ['state' => FieldVisit::ON_THE_WAY, 'started_at' => Carbon::now()]);
     }
 
-    public function arrive(FieldVisit $visit, ?float $lat, ?float $lng): void
+    public function arrive(FieldVisit $visit, ?string $lat, ?string $lng): void
     {
         $fill = ['state' => FieldVisit::ARRIVED, 'arrived_at' => Carbon::now()];
-        if ($lat !== null && $lng !== null && abs($lat) <= 90 && abs($lng) <= 180) {
+        // ⓘ abos-64 (fc20) — অবস্থান লেখা যেমন এসেছে (decimal:7), সীমা bccomp-এ; সংখ্যা না হলে বাদ
+        $lat = \App\Core\Support\PlainNumber::from($lat);
+        $lng = \App\Core\Support\PlainNumber::from($lng);
+        if ($lat !== null && $lng !== null && bccomp(ltrim($lat, '-'), '90', 7) <= 0 && bccomp(ltrim($lng, '-'), '180', 7) <= 0) {
             $fill += ['latitude' => $lat, 'longitude' => $lng];
         }
         $this->move($visit, [FieldVisit::PLANNED, FieldVisit::ON_THE_WAY], $fill);

@@ -81,7 +81,7 @@
                                 <td class="tabular-nums">{{ $l->course }}</td>
                                 <td>{{ $l->product?->name() }}@if ($l->note)<br><span class="text-xs">{{ $l->note }}</span>@endif
                                     @if ($l->voided_at)<br><span class="text-xs">{{ __('restaurant::orders.void_note', ['reason' => $l->void_reason]) }}</span>@endif</td>
-                                <td class="text-right tabular-nums">{{ (float) $l->qty }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Core\Support\Money::quantity((string) $l->qty, 3) }}</td>
                                 <td class="text-right tabular-nums">{{ $money($l->rate) }}</td>
                                 <td class="text-right tabular-nums">{{ $money($l->amount()) }}</td>
                                 <td>{{ $l->fired_at ? __('restaurant::orders.sent_at', ['time' => $l->fired_at->format('H:i')]) : __('restaurant::orders.not_sent') }}</td>

@@ -254,8 +254,9 @@ class PosController extends Controller implements HasMiddleware
                     'id' => (int) $plan->id,
                     'method_id' => (int) $plan->payment_method_id,
                     'months' => (int) $plan->months,
-                    'rate' => (float) $plan->merchant_rate,
-                    'min' => (float) ($plan->min_amount ?? 0),
+                    // ⓘ abos-64 (fc20) — স্ট্রিং, float নয়; কাউন্টার Number() দিয়ে পড়ে
+                    'rate' => str_replace(',', '', \App\Core\Support\Money::quantity((string) $plan->merchant_rate, 2)),
+                    'min' => \App\Core\Support\Money::of($plan->min_amount ?? 0),
                     'label' => __('sales::counter.emi_plan', ['bank' => $plan->paymentMethod?->name() ?? '', 'months' => $plan->months]),
                 ])->values(),
 
@@ -267,7 +268,7 @@ class PosController extends Controller implements HasMiddleware
              */
             // ⭐ কাউন্টারে পাঠানো বিল আগে — ক্যাশিয়ারের টাকা নেওয়ার অপেক্ষায় ([[CounterFeatures]] `to_counter`)
             'parked' => $this->pos->parked()->pipe(function ($bills) use (&$senders) {
-                $senders = User::query()->whereIn('id', $bills->pluck('to_counter_by')->filter()->unique())->pluck('name', 'id');
+                $senders = User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereIn('id', $bills->pluck('to_counter_by')->filter()->unique())->pluck('name', 'id');
 
                 return $bills;
             })->sortBy(fn (SalesInvoice $bill) => $bill->to_counter_at === null ? 1 : 0)->values()->map(fn (SalesInvoice $bill) => (object) [
@@ -401,7 +402,7 @@ class PosController extends Controller implements HasMiddleware
                 }
 
                 /*
-                 * ⚠️ তুলনাটা `bccomp`-এ, `(float)`-এ নয়।
+                 * ⚠️ তুলনাটা `bccomp`-এ, float-এ নয়।
                  *
                  * ⓘ সরাসরি বিক্রয়ের একই নিয়মটা float দিয়ে লেখা, আর ঐ
                  * ফাইলটা [[MoneyIsNeverAFloatTest]]-এর ছাড়ের তালিকায় —
@@ -1145,7 +1146,7 @@ class PosController extends Controller implements HasMiddleware
             $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
             $ids = collect($finisher->latestApprovals($invoice))->where('status', \App\Models\Approval::PENDING)
                 ->flatMap(fn ($a) => $engine->signersNow($a))->unique()->values()->all();
-            $signers = \App\Models\User::query()->whereKey($ids)->orderBy('name')->pluck('name')->all();
+            $signers = \App\Models\User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereKey($ids)->orderBy('name')->pluck('name')->all();
         }
 
         return response()->json(['state' => $state, 'no' => $invoice->document_no, 'text' => $ready['reason'], 'signers' => $signers]);
@@ -1268,7 +1269,7 @@ class PosController extends Controller implements HasMiddleware
 
         // ⓘ কার কাছে আছে — নাম কেবল; ফোন নম্বর বা ইমেইল কাউন্টারে যায় না
         $signers = $state === 'waiting' && $approval !== null
-            ? \App\Models\User::query()->whereKey($engine->signersNow($approval))->orderBy('name')->pluck('name')->all()
+            ? \App\Models\User::query()->whereHas('companies', fn ($q) => $q->whereKey(\App\Core\Support\CompanyContext::id()))->whereKey($engine->signersNow($approval))->orderBy('name')->pluck('name')->all()
             : [];
 
         return response()->json([
@@ -1801,11 +1802,11 @@ class PosController extends Controller implements HasMiddleware
             'code' => $p->code,
             'name' => $p->name(),
             'elsewhere' => ($stock[$p->id] ?? collect())
-                ->sortByDesc(fn ($r) => (float) $r->qty)
+                ->sort(fn ($a, $b) => bccomp((string) $b->qty, (string) $a->qty, 4))
                 ->take(3)
                 ->map(fn ($r) => [
                     'branch' => $r->branch_id !== null ? ($branches[$r->branch_id]?->name() ?? '—') : '—',
-                    'qty' => rtrim(rtrim(number_format((float) $r->qty, 3, '.', ''), '0'), '.'),
+                    'qty' => str_replace(',', '', \App\Core\Support\Money::quantity((string) $r->qty, 3)),
                 ])->values(),
         ]));
     }

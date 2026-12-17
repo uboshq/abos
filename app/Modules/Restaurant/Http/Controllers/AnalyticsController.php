@@ -46,7 +46,8 @@ class AnalyticsController extends Controller implements HasMiddleware
         $cook = $minutes('placed_at', 'ready_at');
         $pass = $minutes('ready_at', 'served_at');
 
-        $top = $tickets->groupBy('product_id')->map(fn (Collection $g) => (float) $g->sum('qty'))->sortDesc()->take(10);
+        $top = $tickets->groupBy('product_id')->map(fn (Collection $g) => \App\Core\Support\Money::sumOf($g, fn ($t) => (string) $t->qty))
+            ->sort(fn (string $a, string $b) => bccomp($b, $a, 4))->take(10);
         $names = Product::query()->whereIn('id', $top->keys())->get()->mapWithKeys(fn (Product $p) => [$p->id => $p->name()]);
 
         $byDay = [];
@@ -87,6 +88,6 @@ class AnalyticsController extends Controller implements HasMiddleware
         }
         $sorted = $values->sort()->values();
 
-        return round((float) $sorted[(int) floor(0.9 * ($sorted->count() - 1))], 1);
+        return round($sorted[(int) floor(0.9 * ($sorted->count() - 1))], 1);
     }
 }

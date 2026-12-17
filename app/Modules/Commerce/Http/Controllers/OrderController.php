@@ -173,7 +173,7 @@ final class OrderController implements HasMiddleware
             'shop' => $shop,
             'products' => Product::query()->whereIn('id', $productIds)->where('is_active', true)->orderBy('code')->limit(2000)->get()
                 ->mapWithKeys(fn ($p) => [$p->id => $name($p)])->all(),
-            'customers' => Customer::query()->orderBy('code')->limit(2000)->get()->mapWithKeys(fn ($c) => [$c->id => $name($c)])->all(),
+            'customers' => Customer::query()->inViewedBranch()->orderBy('code')->limit(2000)->get()->mapWithKeys(fn ($c) => [$c->id => $name($c)])->all(),
             'branches' => Branch::query()->orderBy('code')->get()->mapWithKeys(fn ($b) => [$b->id => $name($b)])->all(),
             'fulfilments' => collect(Fulfilment::cases())->mapWithKeys(fn (Fulfilment $f) => [$f->value => __('commerce::order.fulfilment.'.$f->value)])->all(),
         ]);

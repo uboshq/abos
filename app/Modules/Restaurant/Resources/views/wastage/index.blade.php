@@ -115,7 +115,7 @@
                                 <td class="tabular-nums">{{ $w->waste_no }}</td>
                                 <td class="tabular-nums">{{ $w->trx_date->format('d-m-Y') }}</td>
                                 <td>{{ $w->product?->name() }}@if ($w->by_recipe) <span class="text-xs">({{ __('restaurant::wastage.by_recipe') }})</span>@endif @if ($w->note)<br><span class="text-xs">{{ $w->note }}</span>@endif</td>
-                                <td class="text-right tabular-nums">{{ (float) $w->qty }}</td>
+                                <td class="text-right tabular-nums">{{ \App\Core\Support\Money::quantity((string) $w->qty, 3) }}</td>
                                 <td>{{ __('restaurant::wastage.cause_'.$w->cause) }}</td>
                                 <td>{{ $w->reason?->code }}</td>
                                 <td class="text-right tabular-nums">{{ $money($w->cost) }}</td>
