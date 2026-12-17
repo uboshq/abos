@@ -40,11 +40,32 @@ final class ServiceProducts
 
         $found = $this->configured($key, $errorField);
 
-        return $found ?? DB::transaction(function () use ($key, $errorField): Product {
+        return $this->withTax($found ?? DB::transaction(function () use ($key, $errorField): Product {
             Company::query()->whereKey(CompanyContext::id())->lockForUpdate()->first();
 
             return $this->configured($key, $errorField) ?? $this->open($key);
-        });
+        }));
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ২৪ (১৯ ডিসেম্বর ২০২৬) — মজুরি, রোগনির্ণয়ের ফি আর আনা-নেওয়ার খরচে ভ্যাট: সেটিং `service.tax_code`-এ
+     *   কর-তালিকার কোড দিলে সেবা পণ্যে সেই কর বসে, তাই কাউন্টারের বিল আর মূসকের হিসাব নিজে থেকেই ভ্যাট ধরে।
+     *   ⛔ আগে সার্ভিসের নিজে খোলা সেবা পণ্যে কোনো কর থাকত না — মজুরির ভ্যাট বিলে উঠত না।
+     *   ⓘ কেবল ফাঁকা হলে বসায় — কেউ হাতে কর বেছে রাখলে সেটা বদলায় না। কোড না মিললে কিছু করে না।
+     */
+    private function withTax(Product $product): Product
+    {
+        $code = trim((string) $this->settings->get('service.tax_code', ''));
+        if ($code === '' || $product->tax_id !== null) {
+            return $product;
+        }
+
+        $tax = \App\Modules\MasterData\Models\Tax::query()->where('code', $code)->where('is_active', true)->first();
+        if ($tax !== null) {
+            $product->forceFill(['tax_id' => $tax->id])->save();
+        }
+
+        return $product;
     }
 
     /** ⓘ সেটিংয়ে কোড থাকলে সেই পণ্য; ফাঁকা হলে null */
