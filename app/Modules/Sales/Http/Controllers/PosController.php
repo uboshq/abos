@@ -484,6 +484,9 @@ class PosController extends Controller implements HasMiddleware
             'gift_card' => ['nullable', 'array'],
             'gift_card.code' => ['nullable', 'string', 'max:24'],
             'gift_card.pin' => ['nullable', 'string', 'max:12'],
+            // ⭐ খরচ — গ্রাহকের বিলে যোগ (ডেলিভারি/সার্ভিস চার্জ), টাকায়; কারণ রসিদের পাশে খাতায় ([[PosService]] `freight_charge`)
+            'charge_amount' => ['nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
+            'charge_note' => ['nullable', 'string', 'max:80'],
             'gift_card.amount' => ['required_with:gift_card.code', 'nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
             'trade_in' => ['nullable', 'array'],
             'trade_in.product_id' => ['required_with:trade_in', 'integer'],

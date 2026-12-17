@@ -197,6 +197,26 @@ final class TheCounterTakesAnOfferOnTheLineTest extends TestCase
     }
 
     /**
+     * ⭐ কাউন্টারের খরচ আর রাউন্ডিং খাতায় বসে (মালিক, ১৯ ডিসেম্বর ২০২৬) — 450-এর বিলে 50 খরচ = 500; খরচ বিক্রয় নয়, নিজের আয়ের খাতে।
+     * ⛔ আগে রাউন্ডিং খাতায় বসত না — পর্দা গোল মোট দেখাত, বিল পয়সাসহ।
+     */
+    public function test_a_charge_and_the_rounding_land_on_the_counter_bill(): void
+    {
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '500', 'chg-50'), 'charge_amount' => '50', 'charge_note' => 'ডেলিভারি'])
+            ->assertSessionHasNoErrors();
+        $bill = SalesInvoice::query()->where('idempotency_key', 'chg-50')->firstOrFail();
+        $this->assertSame(0, bccomp((string) $bill->freight_charge, '50', 4), '⛔ খরচ বিলে বসেনি');
+        $this->assertSame(0, bccomp((string) $bill->total, '500', 4), '⛔ খরচসহ মোট 500 নয়');
+
+        app(SettingsService::class)->set('sales.pos_rounding', true);
+        $this->post(route('sales.pos.checkout', ['counter' => 1]), [...$this->form([], '450', 'rnd-25'), 'rounding_amount' => '-0.25'])
+            ->assertSessionHasNoErrors();
+        $round = SalesInvoice::query()->where('idempotency_key', 'rnd-25')->firstOrFail();
+        $this->assertSame(0, bccomp((string) $round->rounding_amount, '-0.25', 4), '⛔ রাউন্ডিং খাতায় বসেনি');
+        $this->assertSame(0, bccomp((string) $round->total, '449.75', 4), '⛔ রাউন্ডিংসহ মোট মেলেনি');
+    }
+
+    /**
      * ⭐ পয়েন্ট ভাঙাতে গ্রাহকের সম্মতি (মালিক, ১৯ ডিসেম্বর ২০২৬) — খাতার মোবাইলে কোড যায়; কোড না মিললে বিলে পয়েন্ট খাটে না।
      * ⛔ অন্য নম্বরে কোড যায় না, ভুল কোডে সম্মতি হয় না।
      */

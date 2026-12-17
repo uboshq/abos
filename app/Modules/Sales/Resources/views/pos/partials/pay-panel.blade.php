@@ -122,10 +122,12 @@
                         <span class="pos-bs-l">{{ __('sales::counter.bs_discount') }}</span><span class="pos-bs-c"><small x-text="billDiscInput"></small></span>
                         <span class="pos-bs-v" x-text="bsMinus(discountOnly)"></span>
                     </button>
-                    <button type="button" class="pos-bs-row is-chg is-tap" @click="bsOpen('chg')" data-pos-bs-chg>
-                        <span class="pos-bs-l">{{ __('sales::counter.bs_charge') }}</span><span class="pos-bs-c"></span>
-                        <span class="pos-bs-v">—</span>
+                    <button type="button" class="pos-bs-row is-chg is-tap" @click="bsOpen('chg')" :disabled="lines.length === 0" data-pos-bs-chg>
+                        <span class="pos-bs-l">{{ __('sales::counter.bs_charge') }}</span><span class="pos-bs-c"><small x-text="chargeTaka > 0 ? chargeNote : ''"></small></span>
+                        <span class="pos-bs-v" x-text="bsSigned(chargeTaka)"></span>
                     </button>
+                    <input type="hidden" name="charge_amount" :value="chargeTaka > 0 ? chargeTaka.toFixed(2) : ''">
+                    <input type="hidden" name="charge_note" :value="chargeTaka > 0 ? chargeNote : ''">
                     {{-- ⭐ রাউন্ডিং নিজে থেকে — ৫০ পয়সা বা বেশি হলে ওপরে, কম হলে নিচে; হাতে +/− নেই (বাড়তি কমাতে চাইলে বিলের ছাড়) --}}
                     <div class="pos-bs-row is-rnd">
                         <span class="pos-bs-l">{{ __('sales::field.rounding') }}</span><span class="pos-bs-c"><small>{{ $roundingOn ? __('sales::counter.bs_round_auto') : '' }}</small></span>
@@ -194,21 +196,14 @@
                     <button type="button" @click="openTender('credit')" :aria-pressed="isGroup('credit') ? 'true' : 'false'">
                         <x-ui.icon name="book" :size="18" /> {{ __('sales::counter.tender_credit') }}
                     </button>
-                    {{-- ⭐ EMI — কার্ডে কিস্তি; প্ল্যান না থাকলে নিভে থাকে, কারণসহ (মালিক, ১৭ ডিসেম্বর ২০২৬) --}}
-                    <button type="button" data-pos-emi @click="openTender('emi')" :aria-pressed="isGroup('emi') ? 'true' : 'false'"
-                            :aria-disabled="hasEmi ? 'false' : 'true'" :title="hasEmi ? '' : @js(__('sales::counter.emi_none'))">
+                    {{-- ⭐ EMI — কার্ডে কিস্তি, অন্য টাকার বোতামের মতো নিজের পপআপে (মালিক, ১৯ ডিসেম্বর ২০২৬); প্ল্যান না থাকলেও খোলে,
+                         পপআপ বলে কোথায় যোগ করতে হয় --}}
+                    <button type="button" data-pos-emi @click="openTender('emi')" :aria-pressed="isGroup('emi') ? 'true' : 'false'">
                         <x-ui.icon name="emi" :size="18" /> EMI
                     </button>
                     {{-- ⓘ গিফট কার্ড এখন বিলের হিসাবের বাক্সে (নমুনা v3) — টাকার বোতাম ছয়টা, তিন কলামে --}}
                 </div>
-                {{-- ⭐ EMI-র প্ল্যান — ব্যাংক × মেয়াদ; বিলের অঙ্ক প্ল্যানের ন্যূনতমের নিচে হলে প্ল্যানটা নিভে থাকে --}}
-                <div class="pos-prov" role="group" aria-label="{{ __('sales::counter.emi_which') }}" x-show="isGroup('emi')" x-cloak data-pos-emi-plans>
-                    <template x-for="pl in emiPlans" :key="pl.id">
-                        <button type="button" @click="useEmi(pl.id)" :aria-pressed="isEmi(pl.id) ? 'true' : 'false'"
-                                :aria-disabled="emiFits(pl) ? 'false' : 'true'" x-text="pl.label"></button>
-                    </template>
-                </div>
-                <p class="pos-hint" role="status" x-show="isGroup('emi') && emiNote" x-text="emiNote" x-cloak data-pos-emi-note></p>
+                {{-- ⓘ EMI-র প্ল্যান বাছা এখন EMI-র পপআপে (counter-pops, tpIs('emi')) --}}
                 {{-- ⭐ MFS/ব্যাংক/কার্ডে একাধিক উপায় থাকলে — কোনটা (বিকাশ · নগদ · রকেট …), বোতাম চাপার পরে --}}
                 <div class="pos-prov" role="group" aria-label="{{ __('sales::counter.tender_which') }}" x-show="providers.length > 1" x-cloak>
                     <template x-for="m in providers" :key="m.id">

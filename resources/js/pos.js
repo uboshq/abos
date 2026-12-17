@@ -1912,7 +1912,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
             if (['card', 'mfs', 'bank'].includes(group) && this.groupMethods(group).length === 0) return;
-            if (group === 'emi' && ! this.hasEmi) return;
+            // ⓘ EMI প্ল্যান না থাকলেও পপআপ খোলে — কোথায় যোগ করতে হয় বলে (মালিক, ১৯ ডিসেম্বর ২০২৬)
             this.chooseGroup(group);
             const amt = group === 'cash' ? (String(this.paid).trim() !== '' && Number(this.paid) > 0 ? String(this.paid) : '') : (group === 'credit' ? '0' : this.total.toFixed(2));
             this.tp = { open: true, group, amount: amt, last4: '', code: '', sender: '', txn: '', ref: '' };
@@ -1968,6 +1968,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
                     return;
                 }
+            } else if (g === 'emi') {
+                // ⛔ প্ল্যান ছাড়া OK নয় — পপআপ খোলা থাকে, কারণসহ
+                if (this.emiChosen === null || this.payments.length === 0) return;
+                const ref = [this.tp.last4 ? '****' + this.tp.last4 : '', this.tp.code].map((b) => String(b || '').trim()).filter(Boolean).join(' · ');
+                if (ref !== '') this.payments[0].reference = ref.slice(0, 100);
             } else if (['card', 'mfs', 'bank'].includes(g) && this.payments.length > 0) {
                 const part = this.payments[0];
                 // ⛔ পয়সায় গোনা — আধা পয়সার মোটে দুই ভাগের যোগ "যা দিলেন" থেকে ০.০১ সরে ৪২২ দিত (abos-64 রিভিউ)
@@ -2662,8 +2667,15 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const from = this.editBefore.filter((n) => ! now.includes(n));
             const to = now.filter((n) => ! this.editBefore.includes(n));
 
+            // ⓘ নমুনা v2 s2b: "354812 116 6612 / 6620" — IMEI-1, তারপর IMEI-2-এর শেষ চার অঙ্ক (তালিকায় থাকলে)
+            const named = (n) => {
+                const p = this.pieceList.find((x) => x.number === n);
+
+                return p && p.imei2 ? n + ' / ' + String(p.imei2).slice(-4) : n;
+            };
+
             return from.length || to.length
-                ? (texts.swapNote || '').replace(':from', from.join(', ') || '—').replace(':to', to.join(', ') || '—')
+                ? (texts.swapNote || '').replace(':from', from.map(named).join(', ') || '—').replace(':to', to.map(named).join(', ') || '—')
                 : '';
         },
 
@@ -2804,11 +2816,35 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.isGroup('credit') ? Math.max(0, this.total - (Number(this.paid) || 0)) : 0;
         },
 
+        /** ⓘ প্ল্যান নিভে থাকার কারণ — বিলের অঙ্ক ন্যূনতমের নিচে */
+        emiWhyNot(plan) {
+            return this.emiFits(plan) ? '' : (texts.emiMin || '').replace(':min', this.money(Number(plan.min) || 0));
+        },
+
+        /** ⭐ মাসে কত — বিলের মোট ÷ মেয়াদ; গ্রাহক মোটের বেশি দেন না, চার্জ দোকানের */
+        get emiPerMonthText() {
+            const plan = this.emiChosen;
+
+            if (! plan || ! plan.months) return '';
+
+            return (texts.emiPerMonth || '').replace(':amount', this.money(this.total / plan.months)).replace(':months', plan.months);
+        },
+
+        get emiChargeText() {
+            const plan = this.emiChosen;
+
+            if (! plan) return '';
+
+            return (texts.emiChargeShop || '').replace(':rate', plan.rate).replace(':charge', this.money(this.total * (Number(plan.rate) || 0) / 100));
+        },
+
         get emiNote() {
             const plan = this.emiPlans.find((p) => String(p.id) === this.emiPlanId);
 
             if (! plan) {
-                return this.emiPlans.some((p) => this.emiFits(p)) ? '' : (texts.emiTooSmall || '');
+                if (! this.hasEmi) return '';
+
+                return this.emiPlans.some((p) => this.emiFits(p)) ? (this.tpIs('emi') ? (texts.emiPickFirst || '') : '') : (texts.emiTooSmall || '');
             }
 
             const charge = (this.total * (Number(plan.rate) || 0) / 100).toFixed(2);
@@ -3802,6 +3838,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.lines = [];
                 this.paid = '';
                 this.billDiscInput = '';
+                this.chargeInput = '';
+                this.chargeNote = '';
                 this.useTender('cash');
                 this.cbReset();
                 this.rxReset();
@@ -4046,7 +4084,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⓘ হাতের +/− নেই — বাড়তি কমাতে চাইলে বিলের ছাড়। হিসাব পয়সায়, float-এর ভুল এড়াতে।
          */
         get roundingValue() {
-            const base = this.lineSum - this.pointsTaka - this.bundleTaka - this.tradeCredit - this.giftCredit;
+            const base = this.lineSum - this.pointsTaka - this.bundleTaka - this.tradeCredit - this.giftCredit + this.chargeTaka;
             const paisa = Math.round(base * 100);
             const off = Math.round(paisa / 100) * 100 - paisa;
 
@@ -4058,7 +4096,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get total() {
-            return this.lineSum - this.pointsTaka - this.bundleTaka + this.rounding - this.tradeCredit - this.giftCredit;
+            return this.lineSum - this.pointsTaka - this.bundleTaka + this.chargeTaka + this.rounding - this.tradeCredit - this.giftCredit;
         },
 
         /*
@@ -4189,6 +4227,29 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         // ── নমুনা v3-এর হুবহু ঘর (মালিক, ১৭ ডিসেম্বর: "১০০% মিলাইবা") ──
         billDiscInput: '',
+        /* ⭐ খরচ — গ্রাহকের বিলে যোগ (ডেলিভারি, সার্ভিস চার্জ …): "টাকা বা %", কারণসহ; সার্ভারে `freight_charge` (মালিক, ১৯ ডিসেম্বর ২০২৬) */
+        chargeInput: '',
+        chargeNote: '',
+        chargeDraft: '',
+        chargeNoteDraft: '',
+
+        get chargeTaka() {
+            const raw = String(this.chargeInput || '').trim();
+            if (raw === '' || this.lines.length === 0) return 0;
+            const pct = raw.endsWith('%');
+            const n = Number(raw.replace('%', '').trim());
+            if (! Number.isFinite(n) || n <= 0) return 0;
+            const t = pct ? (this.lineSum * n) / 100 : n;
+
+            return Math.round(t * 100) / 100;
+        },
+
+        bsChargeOk() {
+            this.chargeInput = this.chargeDraft;
+            this.chargeNote = this.chargeNoteDraft;
+            this.bsClose();
+        },
+
 
         /** বিলের ছাড় — "500" টাকা বা "5%"; সারির ভাগে পয়সায় ছড়ায় (অফারের পরের টাকা ধরে), শেষ সারি বাকিটা নেয়। অনুমোদন সার্ভারে আগের মতো। */
         applyBillDiscount() {
@@ -4261,6 +4322,10 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         bsOpen(kind) {
             this.bsDlg = kind;
             if (kind === 'disc') this.bsDiscDraft = this.billDiscInput;
+            if (kind === 'chg') {
+                this.chargeDraft = this.chargeInput;
+                this.chargeNoteDraft = this.chargeNote;
+            }
             if (kind === 'pts') {
                 this.ptsMsg = '';
                 if (! this.ptsOk) {

@@ -391,9 +391,17 @@ final class PosService
                 'customer_id' => $customer->id,
                 'warehouse_id' => $data['warehouse_id'] ?? null,
                 'trx_date' => $data['trx_date'] ?? now()->toDateString(),
-                'narration' => $data['narration'] ?? null,
+                // ⓘ খরচের কারণ (ডেলিভারি, সার্ভিস চার্জ …) — বিলে অন্য কথা না থাকলে সেটাই বিলের কথা
+                'narration' => $data['narration'] ?? (filled($data['charge_amount'] ?? null) && filled($data['charge_note'] ?? null) ? (string) $data['charge_note'] : null),
                 // ⭐ হাতের বিল পরে তোলা — হাতের নম্বর ([[PosController::manualBill()]])
                 'manual_no' => $data['manual_no'] ?? null,
+                /*
+                 * ⛔ রাউন্ডিং আগে এখানে বসত না — পর্দা গোল মোট দেখাত, খাতায় পয়সাসহ মোট (১৯ ডিসেম্বর ২০২৬ ধরা পড়ল)।
+                 * ⓘ সুইচ বন্ধ থাকলে নিয়ন্ত্রক আগেই ০ করে দেয়; সীমা নিয়ন্ত্রকের নিয়মে।
+                 */
+                'rounding_amount' => $data['rounding_amount'] ?? '0',
+                // ⭐ খরচ — গ্রাহকের বিলে যোগ, নিজের আয়ের খাতে (সরাসরি বিক্রয়ের "বিলে যোগ ভাড়া"-র একই ঘর)
+                'freight_charge' => filled($data['charge_amount'] ?? null) ? (string) $data['charge_amount'] : '0',
             ];
 
             /*
