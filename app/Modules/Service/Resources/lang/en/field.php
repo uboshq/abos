@@ -364,4 +364,9 @@ return [
     'open_full' => 'Full page',
     'due_by' => 'Due :at',
     'ready_on_full' => 'To mark ready, open the full page (the test is needed)',
+    'parts_used' => 'Parts: quoted vs actually used',
+    'quoted_qty' => 'Quoted',
+    'used_qty' => 'Actually used',
+    'used_differs' => 'Fewer used',
+    'save_used' => 'Save',
 ];

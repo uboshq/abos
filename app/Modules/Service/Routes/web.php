@@ -45,6 +45,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
 
         // ⭐ S3 — কাজের ধারা ([[JobWorkflow]])
         Route::post('/{job}/move', [JobActionController::class, 'move'])->whereNumber('job')->name('move');
+        Route::post('/{job}/used', [JobActionController::class, 'used'])->whereNumber('job')->name('used');
         Route::post('/{job}/assign', [JobActionController::class, 'assign'])->whereNumber('job')->name('assign');
         Route::post('/{job}/quote', [JobActionController::class, 'quote'])->whereNumber('job')->name('quote');
         Route::post('/{job}/consent', [JobActionController::class, 'consent'])->whereNumber('job')->name('consent');
