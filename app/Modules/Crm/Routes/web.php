@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Crm\Http\Controllers\CampaignController;
 use App\Modules\Crm\Http\Controllers\CannedReplyController;
 use App\Modules\Crm\Http\Controllers\ContractTermsController;
+use App\Modules\Crm\Http\Controllers\BookingPageController;
+use App\Modules\Crm\Http\Controllers\BookingPublicController;
 use App\Modules\Crm\Http\Controllers\DealCreditController;
 use App\Modules\Crm\Http\Controllers\DeskSetupController;
 use App\Modules\Crm\Http\Controllers\ForecastController;
@@ -118,6 +120,12 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/desk/rules', [DeskSetupController::class, 'saveSettings'])->name('desk.settings');
     Route::post('/desk/hours', [DeskSetupController::class, 'saveHours'])->name('desk.hours');
     Route::post('/desk/member', [DeskSetupController::class, 'saveMember'])->name('desk.member');
+
+    /* ⭐ বুকিং লিংক — কর্মীর দিক ([[BookingPageController]]) */
+    Route::get('/booking-links', [BookingPageController::class, 'index'])->name('booking.index');
+    Route::post('/booking-links', [BookingPageController::class, 'store'])->name('booking.store');
+    Route::post('/booking-links/{page}/close', [BookingPageController::class, 'close'])->whereNumber('page')->name('booking.close');
+    Route::post('/booking-links/meetings/{booking}/cancel', [BookingPageController::class, 'cancel'])->whereNumber('booking')->name('booking.cancel');
     Route::post('/satisfaction/rules', [SurveyController::class, 'saveSettings'])->name('survey.settings');
 
     /* ⭐ গ্রাহকের ব্যক্তিগত তথ্যের অনুরোধ — দেখানো আর মোছা (সইয়ে) */
@@ -176,4 +184,12 @@ Route::group(['prefix' => 'portal/support', 'as' => 'portal.', 'middleware' => [
 Route::group(['prefix' => 'crm/survey', 'as' => 'survey.', 'middleware' => 'throttle:30,1,crm-survey', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
     Route::get('/{token}', [SurveyAnswerController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('public');
     Route::post('/{token}', [SurveyAnswerController::class, 'answer'])->where('token', '[A-Za-z0-9]{40}')->name('answer');
+});
+
+/* ⭐ বুকিং লিংক — গ্রাহকের দিক: লগইন নেই, লিংকের টোকেনই চাবি; বাতিলের চাবি আলাদা ([[BookingPublicController]]) */
+Route::group(['prefix' => 'crm/book', 'as' => 'book.', 'middleware' => 'throttle:30,1,crm-book', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::get('/{token}', [BookingPublicController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('public');
+    Route::post('/{token}', [BookingPublicController::class, 'book'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('take');
+    Route::get('/mine/{cancel}', [BookingPublicController::class, 'mine'])->where('cancel', '[A-Za-z0-9]{40}')->name('mine');
+    Route::post('/mine/{cancel}', [BookingPublicController::class, 'cancel'])->where('cancel', '[A-Za-z0-9]{40}')->name('cancel');
 });

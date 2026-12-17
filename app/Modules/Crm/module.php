@@ -44,6 +44,8 @@ return [
                 'permission' => 'crm.ticket.view'],
             ['label' => 'crm::deskset.title', 'icon' => 'help', 'route' => 'crm.desk.setup',
                 'permission' => 'crm.desk.manage'],
+            ['label' => 'crm::booking.title', 'icon' => 'inbox', 'route' => 'crm.booking.index',
+                'permission' => 'crm.booking.view'],
             /* ⭐ জ্ঞানভাণ্ডার — ডেস্কের উত্তর, আর গ্রাহকের সাহায্য পোর্টালে */
             ['label' => 'crm::kb.kb', 'icon' => 'documents', 'route' => 'crm.kb.index',
                 'permission' => 'crm.kb.view'],
@@ -99,6 +101,9 @@ return [
         'crm.ticket.manage',
         /* ডেস্কের সাজ: কে ধরেন, দক্ষতা, ভার, দলনেতা, দেরির ঘণ্টা — দেখা আর বদল এক চাবিতে */
         'crm.desk.manage',
+        /* বুকিং লিংক: নিজের লিংক আর সাক্ষাৎ; সবার আর অন্যের নামে লিংক আলাদা চাবিতে */
+        'crm.booking.view',
+        'crm.booking.manage',
         /* সেবা-চুক্তির CRM শর্ত: ঘণ্টা, অভিযোগের সীমা, CRM-এ কে দেখেন */
         'crm.contract.manage',
         /* ইনবক্স: দেখা; উত্তর-নোট-দায়িত্ব-অবস্থা-অভিযোগ খোলা আর তৈরি উত্তর আলাদা চাবিতে */
