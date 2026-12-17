@@ -37,6 +37,29 @@
         </ol>
     @endif
 
+    {{-- ⭐ ফাঁক ১১৮ — বেঞ্চের অগ্রগতি, কর্মী যা দেখাতে বেছেছেন (কে লিখলেন নয়) --}}
+    @if ($job->updates->isNotEmpty())
+        <section data-track-progress class="mt-4">
+            <h2 class="mb-1 text-sm font-semibold">{{ __('service::field.track_progress') }}</h2>
+            <ul class="ui-list text-sm">
+                @foreach ($job->updates as $u)
+                    <li>{{ $u->created_at?->format('d/m/Y H:i') }} · {{ $u->note }}
+                        @if (! empty($u->photo_ids))
+                            <span class="mt-1 flex flex-wrap gap-2">
+                                @foreach ($u->photo_ids as $pid)
+                                    <a href="{{ route('service.track.photo', ['code' => $job->public_id, 'photo' => $pid]) }}" target="_blank" rel="noopener">
+                                        <img src="{{ route('service.track.photo', ['code' => $job->public_id, 'photo' => $pid]) }}" alt="{{ __('service::field.track_progress') }}" loading="lazy"
+                                             class="h-20 w-20 rounded-(--radius-field) border border-(--color-border) object-cover">
+                                    </a>
+                                @endforeach
+                            </span>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     {{-- ⭐ সার্ভিসের ফাঁক ১২ — কবে কোন ধাপে গেল, আর কর্মী যে টীকা গ্রাহককে দেখাতে বেছেছেন। ⛔ কে করলেন বা ভেতরের টীকা নয় --}}
     @if ($job->events->isNotEmpty())
         <section data-track-history class="mt-4">

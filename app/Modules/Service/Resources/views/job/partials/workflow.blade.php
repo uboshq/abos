@@ -52,6 +52,38 @@
         @endif
 
         {{-- ⭐ ফাঁক ১০২ — যন্ত্র কোন তাকে/বিনে --}}
+        {{-- ⭐ ফাঁক ১১৮ — বেঞ্চের অগ্রগতি: টীকা আর ছবি, চাইলে গ্রাহকের ট্র্যাক পাতায় --}}
+        @if ($job->isOpen() && auth()->user()?->can('update', $job))
+            <details class="mt-2 text-sm" data-progress-form>
+                <summary class="cursor-pointer">{{ __('service::field.progress_add') }}</summary>
+                <form method="POST" action="{{ route('service.job.progress', ['job' => $job->id]) }}" enctype="multipart/form-data" class="mt-1 grid gap-2">
+                    @csrf
+                    <x-ui.field name="progress_note" :label="__('service::field.progress_note')" required maxlength="500" />
+                    <input type="file" name="progress_photos[]" accept="image/jpeg,image/png,image/webp" capture="environment" multiple class="text-sm">
+                    @error('progress_photos')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+                    @error('progress_photos.*')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+                    <label class="flex items-center gap-2"><input type="checkbox" name="for_customer" value="1" class="size-4"> {{ __('service::field.note_for_customer') }}</label>
+                    <div><x-ui.button type="submit" tone="secondary">{{ __('service::field.progress_save') }}</x-ui.button></div>
+                </form>
+            </details>
+        @endif
+        @if ($job->updates->isNotEmpty())
+            <ul class="mt-2 space-y-1 text-sm" data-progress-list>
+                @foreach ($job->updates as $u)
+                    <li>{{ $u->created_at?->format('d/m H:i') }} · {{ $u->author?->name ?? '—' }} — {{ $u->note }}
+                        @if ($u->for_customer)<x-ui.badge tone="info">{{ __('service::field.shown_to_customer') }}</x-ui.badge>@endif
+                        @if (! empty($u->photo_ids))
+                            <span class="mt-1 flex flex-wrap gap-2">
+                                @foreach (\App\Models\Attachment::query()->whereKey($u->photo_ids)->get() as $photo)
+                                    <a href="{{ route('attachment.download', $photo) }}" target="_blank" rel="noopener"><img src="{{ route('attachment.download', $photo) }}" alt="{{ __('service::field.track_progress') }}" loading="lazy" class="h-16 w-16 rounded-(--radius-field) border border-(--color-border) object-cover"></a>
+                                @endforeach
+                            </span>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
         {{-- ⭐ ফাঁক ১১৬ — ডেটা মোছা আর তার সনদ --}}
         <div class="mt-2 text-sm" data-job-wipe>
             @if ($job->wipe_at !== null)

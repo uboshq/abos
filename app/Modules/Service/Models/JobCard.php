@@ -459,6 +459,12 @@ class JobCard extends Model implements Drillable
         $this->auditAction('passcode_forgotten');
     }
 
+    /** ⭐ ফাঁক ১১৮ — বেঞ্চের অগ্রগতি (নতুন আগে) */
+    public function updates(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(JobUpdate::class)->latest('id');
+    }
+
     /** ⭐ ফাঁক ১১৪ — গ্রাহককে দেওয়া বদলি যন্ত্রের পণ্য */
     public function exchangeProduct(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {

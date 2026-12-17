@@ -815,4 +815,8 @@ return [
     'quote_version_n' => 'Version :n',
     'paysheet_month' => 'Pay sheet month',
     'paysheet_export' => 'Monthly pay sheet (Excel)',
+    'track_progress' => 'Work in progress',
+    'progress_add' => 'Add a progress note or photos',
+    'progress_note' => 'What was done or found',
+    'progress_save' => 'Save progress',
 ];

@@ -53,7 +53,7 @@ class TrackController extends Controller
         $job = $this->job($code);
 
         return view('service::track.show', [
-            'job' => $job->load(['lines', 'invoice', 'events']),
+            'job' => $job->load(['lines', 'invoice', 'events', 'updates' => fn ($q) => $q->where('for_customer', true)]),
             'company' => \App\Models\Company::query()->find($job->company_id),
             'billTotal' => app(\App\Modules\Service\Services\JobBilling::class)->total($job),
         ]);
@@ -91,6 +91,25 @@ class TrackController extends Controller
         app(\App\Modules\Service\Services\ReviewAsk::class)->heard($job);
 
         return redirect()->route('service.track.show', ['code' => $code])->with('saved', __('service::message.track_thanks'));
+    }
+
+    /**
+     * ⭐ ফাঁক ১১৮ — অগ্রগতির ছবি গ্রাহকের লিংকে: কেবল এই কাজের, "গ্রাহককে দেখাও" অগ্রগতির ছবি — অন্য কোনো সংযুক্তি নয়।
+     */
+    public function photo(string $code, int $photo): \Symfony\Component\HttpFoundation\Response
+    {
+        $job = $this->job($code);
+        $shown = \App\Modules\Service\Models\JobUpdate::query()->where('job_card_id', $job->id)->where('for_customer', true)->get(['photo_ids'])
+            ->contains(fn ($u) => in_array($photo, array_map('intval', (array) $u->photo_ids), true));
+        abort_unless($shown, 404);
+        $file = \App\Models\Attachment::query()->find($photo);
+        abort_if($file === null, 404);
+        $engine = app(\App\Core\Engines\Attachment\AttachmentEngine::class);
+        abort_unless($engine->exists($file), 404);
+
+        return response($engine->contents($file), 200, [
+            'Content-Type' => (string) $file->mime_type, 'Cache-Control' => 'private, max-age=3600', 'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /** ⓘ লিংক থেকে কার্ড; কোম্পানি আর শাখা সেই কার্ডেরই — নাহলে সেটিংস, SMS, সম্পর্ক কিছুই চলত না */

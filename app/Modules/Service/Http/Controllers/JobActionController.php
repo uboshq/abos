@@ -29,7 +29,7 @@ class JobActionController extends Controller implements HasMiddleware
         return [
             new Middleware('can:assign,job', only: ['helper', 'sublet', 'subletBack']), // ⭐ ফাঁক ১০৭, ১১১
             new Middleware('can:view,job', only: ['helperClock']),
-            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe']),
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder', 'wipe', 'progress']),
             new Middleware('can:view,job', only: ['note']), // ⭐ ফাঁক ৮৭ — দেখতে পারলেই নোট লেখা যায়
             new Middleware('can:purchase.requisition.create', only: ['specialOrder']), // ⭐ ফাঁক ৮৩
             new Middleware('can:assign,job', only: ['assign', 'transfer', 'express']),
@@ -331,6 +331,38 @@ class JobActionController extends Controller implements HasMiddleware
         $job->auditAction('bin', $job->bin ?? '');
 
         return $this->back($request, $job, __('service::message.bin_saved'));
+    }
+
+    /**
+     * ⭐ ফাঁক ১১৮ — বেঞ্চের অগ্রগতি: টীকা আর ৩টা পর্যন্ত ছবি (jpg/png/webp, ৪MB), খোলা কাজে; ছবি আর সারি এক লেনদেনে।
+     */
+    public function progress(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate([
+            'progress_note' => ['required', 'string', 'max:500'],
+            'progress_photos' => ['nullable', 'array', 'max:'.\App\Modules\Service\Models\JobUpdate::MAX_PHOTOS],
+            'progress_photos.*' => ['file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'for_customer' => ['nullable', 'boolean'],
+        ]);
+        abort_unless($job->isOpen(), 422);
+        $files = array_values(array_filter((array) $request->file('progress_photos', [])));
+        \Illuminate\Support\Facades\DB::transaction(function () use ($job, $data, $files, $request): void {
+            $update = \App\Modules\Service\Models\JobUpdate::query()->create([
+                'job_card_id' => $job->id, 'note' => $data['progress_note'], 'for_customer' => (bool) ($data['for_customer'] ?? false),
+                'created_by' => $request->user()?->id,
+            ]);
+            if ($files !== []) {
+                $engine = app(\App\Core\Engines\Attachment\AttachmentEngine::class);
+                $module = (string) app(\App\Core\Engines\Drill\DrillResolver::class)->moduleFor(JobCard::drillSourceType());
+                $ids = [];
+                foreach ($files as $file) {
+                    $ids[] = $engine->store(file: $file, module: $module, entity: JobCard::drillSourceType(), entityId: (int) $job->id)->id;
+                }
+                $update->forceFill(['photo_ids' => $ids])->save();
+            }
+        });
+
+        return $this->back($request, $job, __('service::message.progress_saved'));
     }
 
     /**

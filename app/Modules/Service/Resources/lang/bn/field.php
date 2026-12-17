@@ -815,4 +815,8 @@ return [
     'quote_version_n' => 'সংস্করণ :n',
     'paysheet_month' => 'বেতন-পাতার মাস',
     'paysheet_export' => 'মাসের বেতন-পাতা (Excel)',
+    'track_progress' => 'কাজের অগ্রগতি',
+    'progress_add' => 'অগ্রগতির টীকা বা ছবি যোগ',
+    'progress_note' => 'কী করা হলো বা কী পাওয়া গেল',
+    'progress_save' => 'অগ্রগতি রাখো',
 ];

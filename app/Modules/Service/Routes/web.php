@@ -102,6 +102,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/sublet/{sublet}/back', [JobActionController::class, 'subletBack'])->whereNumber(['job', 'sublet'])->name('sublet.back');
         Route::post('/{job}/bin', [JobActionController::class, 'bin'])->whereNumber('job')->name('bin'); // ⭐ ফাঁক ১০২
         Route::post('/{job}/wipe', [JobActionController::class, 'wipe'])->whereNumber('job')->name('wipe'); // ⭐ ফাঁক ১১৬
+        Route::post('/{job}/progress', [JobActionController::class, 'progress'])->whereNumber('job')->name('progress'); // ⭐ ফাঁক ১১৮
         Route::get('/{job}/wipe-certificate', [JobCardController::class, 'wipeCertificate'])->whereNumber('job')->name('wipe.print');
         Route::post('/{job}/comeback-reason', [JobActionController::class, 'comebackReason'])->whereNumber('job')->name('comeback_reason'); // ⭐ ফাঁক ৭৪
 
@@ -275,4 +276,5 @@ Route::group(['prefix' => 'repair', 'as' => 'track.', 'middleware' => 'throttle:
     Route::get('/{code}', [TrackController::class, 'show'])->name('show');
     Route::post('/{code}/consent', [TrackController::class, 'consent'])->name('consent');
     Route::post('/{code}/rate', [TrackController::class, 'rate'])->name('rate');
+    Route::get('/{code}/photo/{photo}', [TrackController::class, 'photo'])->whereNumber('photo')->name('photo'); // ⭐ ফাঁক ১১৮
 });
