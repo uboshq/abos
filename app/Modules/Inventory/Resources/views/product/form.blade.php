@@ -246,6 +246,28 @@
 
                  ⓘ দুইটা জিনিস এর উপর দাঁড়িয়ে: মেয়াদ ধরা (আর রিকল), আর
                  ফ্রি মালের অনুপাত — কোন লটে কত ফ্রি এসেছিল। --}}
+            {{-- ⭐ ওষুধের তথ্য — কেবল ফার্মেসি-ধরন চালু থাকলে, বা পণ্যে আগে থেকেই থাকলে (18 Dec 2026; [[CounterFeatures]]) --}}
+            @if (app(\App\Modules\Sales\Services\CounterFeatures::class)->isPharmacy(\App\Core\Support\ViewedBranch::one()) || filled($product->generic_name ?? null))
+                <fieldset class="mt-3 rounded-lg border border-(--color-line) p-3" data-medicine-fields>
+                    <legend class="px-1 text-sm font-semibold">{{ __('inventory::field.medicine') }}</legend>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <label class="text-sm">{{ __('inventory::field.generic_name') }}
+                            <input type="text" name="generic_name" maxlength="160" class="mt-1 w-full" value="{{ old('generic_name', $product->generic_name ?? '') }}" placeholder="Paracetamol"></label>
+                        <label class="text-sm">{{ __('inventory::field.strength') }}
+                            <input type="text" name="strength" maxlength="60" class="mt-1 w-full" value="{{ old('strength', $product->strength ?? '') }}" placeholder="500 mg"></label>
+                        <label class="text-sm">{{ __('inventory::field.mrp') }}
+                            <input type="number" step="0.01" min="0" name="mrp" class="mt-1 w-full tabular-nums" value="{{ old('mrp', $product->mrp ?? '') }}"></label>
+                        <label class="text-sm">{{ __('inventory::field.pack_size') }}
+                            <input type="number" step="1" min="1" max="1000" name="pack_size" class="mt-1 w-full tabular-nums" value="{{ old('pack_size', $product->pack_size ?? '') }}"></label>
+                    </div>
+                    <label class="mt-2 flex items-center gap-2 text-sm">
+                        <input type="hidden" name="rx_required" value="0">
+                        <input type="checkbox" name="rx_required" value="1" class="size-4" @checked(old('rx_required', (bool) ($product->rx_required ?? false)))>
+                        <span>{{ __('inventory::field.rx_required') }}</span>
+                    </label>
+                </fieldset>
+            @endif
+
             <label class="mt-3 flex min-h-(--spacing-touch) items-start gap-2 text-sm">
                 {{-- ⛔ সবসময় চালু, বন্ধ করা যায় না — মালিক, ৩ অক্টোবর ২০২৬ ("ok"): লট ছাড়া পণ্য হলে ফ্রি আর মেয়াদ দুটোই হারায় --}}
                 @if ((bool) app(\App\Core\Services\SettingsService::class)->get('inventory.lots_always', true))

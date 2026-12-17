@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Service\Http\Controllers\AbandonedController;
 use App\Modules\Service\Http\Controllers\BoardController;
+use App\Modules\Service\Http\Controllers\BookingController;
 use App\Modules\Service\Http\Controllers\ContractController;
 use App\Modules\Service\Http\Controllers\FieldVisitController;
 use App\Modules\Service\Http\Controllers\JobActionController;
@@ -24,6 +25,12 @@ use Illuminate\Support\Facades\Route;
  * ⓘ বাকি পর্দা module.php-তে `planned` — তাদের রুট নেই, আর থাকা উচিতও নয় ([[ModuleMenuTest]])।
  */
 Route::middleware('auth')->prefix('service')->group(function () {
+    // ⭐ ১৮ ডিসেম্বর — অনলাইনের অনুরোধ ([[BookingController]])
+    Route::prefix('bookings')->name('booking.')->group(function () {
+        Route::get('/', [BookingController::class, 'index'])->name('index');
+        Route::post('/{booking}/accept', [BookingController::class, 'accept'])->whereNumber('booking')->name('accept');
+        Route::post('/{booking}/decline', [BookingController::class, 'decline'])->whereNumber('booking')->name('decline');
+    });
     Route::prefix('jobs')->name('job.')->group(function () {
         Route::get('/', [JobCardController::class, 'index'])->name('index');
         Route::get('/create', [JobCardController::class, 'create'])->name('create');
@@ -129,6 +136,12 @@ Route::middleware('auth')->prefix('service')->group(function () {
 /*
  * ⭐ S5 — গ্রাহকের অবস্থা পাতা, লগইন ছাড়া ([[TrackController]])। ⛔ ধীর করা (throttle) — জব নম্বর আর ফোন আন্দাজে খোঁজা ঠেকাতে।
  */
+/* ⭐ ১৮ ডিসেম্বর — অনলাইনে মেরামতের অনুরোধ, লগইন ছাড়া; ⛔ জমা মিনিটে ৫টা (ফোনে দিনে ৩টা খোলা — [[BookingDesk]]) */
+Route::prefix('repair/book')->name('book.')->group(function () {
+    Route::get('/{company}', [BookingController::class, 'form'])->middleware('throttle:30,1,service-book-view')->name('form');
+    Route::post('/{company}', [BookingController::class, 'store'])->middleware('throttle:5,1,service-book')->name('store');
+});
+
 Route::prefix('repair')->name('track.')->middleware('throttle:20,1,service-track')->group(function () {
     Route::get('/', [TrackController::class, 'form'])->name('form');
     Route::post('/', [TrackController::class, 'find'])->name('find');

@@ -14,6 +14,7 @@ return [
     'quote_sent' => 'Quote ৳:total — waiting for the customer',
     'quote_saved' => 'Quote saved',
     'consent_yes' => 'Customer approved (:via)',
+    'parts_short' => 'parts short: :list',
     'consent_no' => 'Customer declined (:via) — diagnosis fee only',
     'consent_saved' => 'Approval recorded',
     'hold_saved' => 'Reason saved',
@@ -61,4 +62,8 @@ return [
     'visit_failed' => 'Visit marked as not done.',
     'visit_cancelled' => 'Visit cancelled.',
     'no_field_visits' => 'No site visits.',
+    'booking_thanks' => 'Thank you — we got your request and will call you soon.',
+    'booking_accepted' => 'Online request taken in as job :no',
+    'booking_declined' => 'Request declined; the customer gets an SMS.',
+    'no_bookings' => 'No requests here.',
 ];

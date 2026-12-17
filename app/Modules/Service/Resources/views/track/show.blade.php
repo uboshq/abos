@@ -44,8 +44,20 @@
                 @endforeach
             </ul>
             <p class="mt-2 flex justify-between text-sm font-semibold"><span>{{ __('service::field.quote_total') }}</span><span class="tabular-nums">৳{{ number_format((float) $job->quote_total, 2) }}</span></p>
-            <form method="POST" action="{{ route('service.track.consent', ['code' => $job->public_id]) }}" class="mt-3 grid grid-cols-2 gap-2">
+            <form method="POST" action="{{ route('service.track.consent', ['code' => $job->public_id]) }}" x-data="signaturePad" class="mt-3 grid grid-cols-2 gap-2">
                 @csrf
+                <div class="col-span-2">
+                    <x-ui.field name="signer_name" id="track_signer" :label="__('service::field.signer_name')" :value="old('signer_name', $job->customer_name)" />
+                    <p class="mt-2 text-sm font-medium">{{ __('service::field.signature') }}</p>
+                    <p class="text-xs text-(--color-ink-muted)">{{ __('service::field.quote_sign_hint') }}</p>
+                    <canvas x-ref="pad" class="mt-1 h-40 w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
+                        aria-label="{{ __('service::field.signature') }}"
+                        x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
+                    <input type="hidden" name="signature" x-ref="out">
+                    <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear">{{ __('service::field.signature_clear') }}</button>
+                    @error('signature')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+                    @error('signer_name')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+                </div>
                 <x-ui.button type="submit" name="answer" value="yes" tone="primary">{{ __('service::field.answer_yes') }}</x-ui.button>
                 <x-ui.button type="submit" name="answer" value="no" tone="secondary">{{ __('service::field.answer_no') }}</x-ui.button>
             </form>

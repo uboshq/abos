@@ -196,4 +196,11 @@ return [
     'hs_code' => 'HS code',
     'origin_country' => 'Country of origin',
     'is_service' => 'Service (no stock)',
+    // ⓘ ওষুধের তথ্য (18 Dec 2026)
+    'medicine' => 'Medicine details',
+    'generic_name' => 'Generic name',
+    'strength' => 'Strength (e.g. 500 mg)',
+    'mrp' => 'MRP (printed price)',
+    'pack_size' => 'Units per strip',
+    'rx_required' => 'Scheduled drug — no sale without a prescription',
 ];

@@ -23,6 +23,7 @@ use App\Modules\Sales\Models\CardTerminal;
 use App\Modules\Sales\Models\CounterEmi;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\CounterPins;
+use App\Modules\Sales\Services\ShiftService;
 use App\Modules\Sales\Support\CardTerminalDrivers;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -114,6 +115,26 @@ final class TheCardMachineIsToldTheAmountTest extends TestCase
             'name' => 'Pubali counter 1', 'payment_method_id' => $this->pubaliMethod->id,
             'driver' => CardTerminalDrivers::MANUAL, 'is_active' => true,
         ]);
+    }
+
+    /**
+     * ⭐ কাউন্টারের পাতা মেশিন আর QR-এর পদ্ধতি জানে — নাহলে F9 চার্জ ছাড়াই বিল পাঠায় (s10, ডেমো ১৮ ডিসেম্বর ২০২৬)।
+     * ⓘ বন্ধ মেশিন আর QR-হীন পদ্ধতি তালিকায় আসে না; মেশিনের গোপন চাবি পাতায় যায় না।
+     */
+    public function test_the_counter_page_knows_the_machines_and_the_qr_methods(): void
+    {
+        $off = $this->method('OFFCM', 'Off', $this->bankAccount('1102-OFFCM', 'Off'));
+        CardTerminal::query()->create(['name' => 'Off machine', 'payment_method_id' => $off->id, 'driver' => CardTerminalDrivers::MANUAL, 'is_active' => false]);
+        $till = app(CashTillService::class)->create(['name_en' => 'Counter S10', 'name_bn' => 'কাউন্টার S10', 'holder_id' => $this->owner->id]);
+        app(ShiftService::class)->open($till, '0');
+
+        $page = $this->get(route('sales.pos.index', ['counter' => 1]))->assertOk()->assertViewIs('sales::pos.counter');
+
+        $terminals = collect($page->viewData('cardTerminals'));
+        $this->assertSame([(string) $this->eblMethod->id, (string) $this->pubaliMethod->id], $terminals->sortBy('name')->pluck('method_id')->values()->all());
+        $this->assertSame(['id', 'name', 'method_id'], array_keys($terminals->first()));
+        $this->assertStringNotContainsString(self::SECRET, (string) $page->getContent());
+        $this->assertNotContains((string) $this->eblMethod->id, collect($page->viewData('qrMethodIds'))->all());
     }
 
     /** ⭐ হাতের উদাহরণ — অঙ্ক মেশিনে, সই-করা ফল, বিল পাকা, টাকা EBL-এ, পথ "কার্ড মেশিন", অনুমোদন একবারই খরচ */

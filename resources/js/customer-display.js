@@ -131,6 +131,8 @@ export function customerDisplay (config = {}) {
         swatchStyle (line) { return { background: this.hasColour(line) && line.colour.swatch ? line.colour.swatch : '#94a3b8' } },
         hasLineDiscount (line) { return Number(line.discount || 0) > 0 },
         lineSub (line) { return line.qty + ' × ' + money(line.unit_price) },
+        /** নমুনা s14 — ছাড়ের আগের দাম, কেটে দেখানো */
+        lineWas (line) { return Number(line.amount || 0) + Number(line.discount || 0) },
         isSlide (index) { return this.slide === index },
     }
 }

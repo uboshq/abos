@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules\Sales;
+
+use App\Core\Services\BranchSettings;
+use App\Core\Services\SettingsService;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\User;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Sales\Services\CounterFeatures;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/**
+ * ⭐ স্টকে নেই (অ্যাপোলোর OOS, মালিক ১৮ ডিসেম্বর ২০২৬) — খোঁজায় না মিললে মজুদ-শূন্য পণ্য আর অন্য শাখার মজুদ
+ *   ([[PosController::outOfStock()]]), আর কাউন্টারের সুবিধার সুইচ ([[CounterFeatures]])।
+ *
+ * ভাঙার উপায় (প্রতিটা নিচের কোনো একটা পরীক্ষা লাল করে):
+ * - মজুদ-আছে পণ্যকেও ফেরত দিলে — "মজুদ আছে, আসে না" লাল।
+ * - এই গুদামের মজুদকে "অন্য শাখায়" গুনলে, বা অন্য গুদাম না গুনলে — অন্য শাখার পরীক্ষা লাল।
+ * - `oos` সুইচ না দেখলে — সুইচ বন্ধের পরীক্ষা লাল।
+ * - ফার্মেসি-ধরন ছাড়াই ওষুধের সুইচ চালু দেখালে — ফার্মেসির পরীক্ষা লাল।
+ */
+final class TheCounterTellsWhatIsOutOfStockTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Company $company;
+
+    private Warehouse $here;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DemoSeeder::class);
+        $this->company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($this->company->id, $this->company->defaultBranch()?->id);
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        app(SettingsService::class)->set('sales.screen_pos', true);
+        $this->here = Warehouse::query()->where('is_default', true)->firstOrFail();
+    }
+
+    /** একটা মজুদ-আছে পণ্য — তার সব মজুদ অন্য গুদামে সরিয়ে দিয়ে এখানে শূন্য করা হয় */
+    private function emptiedHere(): array
+    {
+        $id = (int) collect($this->get(route('sales.pos.index'))->assertOk()->viewData('products'))->first()->id;
+        $product = Product::query()->findOrFail($id);
+
+        $other = Warehouse::acrossWarehouses()->whereKeyNot($this->here->id)->first();
+        if ($other === null) {
+            $other = $this->here->replicate(['is_default']);
+            $other->forceFill(['code' => 'OOS-T', 'name_en' => 'Other store', 'is_default' => false])->save();
+        }
+
+        DB::table('inv_stock_movements')->where('product_id', $product->id)->where('warehouse_id', $this->here->id)
+            ->update(['warehouse_id' => $other->id]);
+
+        return [$product, $other];
+    }
+
+    public function test_an_emptied_product_is_found_with_the_stock_of_other_branches(): void
+    {
+        [$product] = $this->emptiedHere();
+
+        $rows = $this->getJson(route('sales.pos.out_of_stock', ['q' => $product->code]))->assertOk()->json();
+
+        $row = collect($rows)->firstWhere('id', $product->id);
+        $this->assertNotNull($row, 'ⓘ এখানে শূন্য পণ্যটা খোঁজায় আসে');
+        $this->assertNotEmpty($row['elsewhere'], 'ⓘ অন্য গুদামের মজুদ দেখায়');
+        $this->assertGreaterThan(0, (float) $row['elsewhere'][0]['qty']);
+    }
+
+    public function test_a_product_in_stock_here_is_not_listed(): void
+    {
+        $id = (int) collect($this->get(route('sales.pos.index'))->viewData('products'))->first()->id;
+        $code = (string) Product::query()->findOrFail($id)->code;
+
+        $rows = $this->getJson(route('sales.pos.out_of_stock', ['q' => $code]))->assertOk()->json();
+
+        $this->assertNull(collect($rows)->firstWhere('id', $id));
+    }
+
+    public function test_the_switch_off_answers_nothing(): void
+    {
+        [$product] = $this->emptiedHere();
+        $branch = (int) $this->company->defaultBranch()?->id;
+        app(BranchSettings::class)->set(CounterFeatures::key('oos'), $branch, false);
+
+        $this->getJson(route('sales.pos.out_of_stock', ['q' => $product->code]))->assertOk()->assertExactJson([]);
+    }
+
+    public function test_medicine_buttons_stay_hidden_without_the_pharmacy_kind(): void
+    {
+        $features = $this->get(route('sales.pos.index'))->assertOk()->viewData('features');
+
+        foreach (CounterFeatures::ALL as $feature) {
+            $this->assertTrue($features[$feature], "ⓘ {$feature} ডিফল্টে চালু");
+        }
+        foreach (CounterFeatures::PHARMACY as $feature) {
+            $this->assertFalse($features[$feature], "⛔ ফার্মেসি-ধরন ছাড়া {$feature} বন্ধ");
+        }
+    }
+}

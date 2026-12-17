@@ -311,6 +311,8 @@ final class PosService
                 'warehouse_id' => $data['warehouse_id'] ?? null,
                 'trx_date' => $data['trx_date'] ?? now()->toDateString(),
                 'narration' => $data['narration'] ?? null,
+                // ⭐ হাতের বিল পরে তোলা — হাতের নম্বর ([[PosController::manualBill()]])
+                'manual_no' => $data['manual_no'] ?? null,
             ];
 
             /*
@@ -430,7 +432,8 @@ final class PosService
             if ($fresh) {
                 // ⛔ বসানো অফার, কুপন আর পয়েন্ট আগে ফেরে — নাহলে মোছা বিলের নামে বাজেট, কুপনের ব্যবহার আর পয়েন্ট আটকে থাকত
                 app(SalesOffers::class)->reverseAll(SalesInvoice::drillSourceType(), (int) $invoice->id);
-                $invoice->forceFill(['idempotency_key' => null])->save();
+                // ⓘ হাতের নম্বরও — নাহলে ক্যাশিয়ার একই হাতের বিল আবার তুলতে গেলে "আগেই তোলা" বলত (Apollo রিভিউ, ১৮ ডিসেম্বর ২০২৬)
+                $invoice->forceFill(['idempotency_key' => null, 'manual_no' => null])->save();
                 $invoice->delete();
             }
 
@@ -1022,9 +1025,13 @@ final class PosService
      * ⭐ পুরনো কেনা (BB-…) কাউন্টার থেকে — টাকা ক্যাশিয়ারের নিজের টিল থেকে, ফেরতের টাকার একই টিল ([[tillAccount()]])।
      * ⓘ নিয়ম আর খাতা [[TradeInService::buyBack()]]-এ।
      *
+     * ⭐ কাউন্টার থেকে ডাকলে ($photos দেওয়া) নমুনা s4-এর প্রমাণও লাগে — ১২টা যাচাই, NID-র ছবি, টাকার পথ
+     *   ([[TradeInService::assertBuyBackEvidence()]]); অন্য ডাকে আগের মতো।
+     *
      * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>|null  $photos
      */
-    public function buyBack(array $data): TradeIn
+    public function buyBack(array $data, ?array $photos = null): TradeIn
     {
         $seller = $this->resolveCustomer($data['customer_id'] ?? null);
         $warehouseId = (int) ($data['warehouse_id'] ?? 0) ?: (int) Warehouse::query()->where('is_default', true)->value('id');
@@ -1035,6 +1042,7 @@ final class PosService
             (int) $this->settings->get('sales.walkin_customer_id', 0),
             $warehouseId,
             $this->tillAccount(),
+            $photos,
         );
     }
 

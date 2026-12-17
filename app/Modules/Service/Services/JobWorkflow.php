@@ -48,6 +48,7 @@ final class JobWorkflow
     public function __construct(
         private readonly SettingsService $settings,
         private readonly SmsOutboxService $sms,
+        private readonly JobParts $parts,
     ) {}
 
     /** @return list<string> এই কার্ড এখন যেখানে যেতে পারে */
@@ -85,6 +86,14 @@ final class JobWorkflow
 
             if ($to === JobCard::CANCELLED && trim((string) $note) === '') {
                 throw ValidationException::withMessages(['note' => __('service::validation.reason_needed')]);
+            }
+
+            // ⭐ যন্ত্রাংশ এল (অপেক্ষা → মেরামত): আবার ধরা; বাতিল হলে ধরা মাল ছেড়ে দেওয়া (ফাঁক ৩, ১৮ ডিসেম্বর ২০২৬)
+            if ($to === JobCard::IN_REPAIR && $locked->status === JobCard::AWAITING_PARTS) {
+                $this->parts->reserve($locked);
+            }
+            if ($to === JobCard::CANCELLED) {
+                $this->parts->release($locked);
             }
 
             $this->stopClock($locked);
@@ -142,6 +151,8 @@ final class JobWorkflow
                 throw ValidationException::withMessages(['diagnosis' => __('service::validation.quote_wrong_stage')]);
             }
 
+            // ⓘ সারি বদলাবে — আগের ধরা যন্ত্রাংশ আগে ছাড়া (নতুন "হ্যাঁ"-তে বা নিচে আবার ধরা হয়)
+            $this->parts->release($locked);
             $locked->lines()->delete();
             $total = '0';
             foreach (array_values($lines) as $i => $line) {
@@ -181,6 +192,11 @@ final class JobWorkflow
             }
             $locked->save();
 
+            // ⓘ সম্মতি আগেই আছে আর খরচ বাড়েনি — নতুন সারির যন্ত্রাংশ এখনই ধরা
+            if (! $needsConsent && $locked->consented() && in_array($locked->status, [JobCard::AWAITING_PARTS, JobCard::IN_REPAIR], true)) {
+                $this->parts->reserve($locked);
+            }
+
             if ($needsConsent) {
                 $this->text($locked, 'service::sms.quote', ['total' => Money::format($total)]);
             }
@@ -193,13 +209,26 @@ final class JobWorkflow
      * ⭐ গ্রাহকের সম্মতি — ফোনে (কে নিলেন লেখা থাকে) বা দোকানে সই। ⓘ "না" হলে কেবল রোগনির্ণয়ের ফি; যন্ত্র "প্রস্তুত"
      *   ধাপে যায় ফল "গ্রাহক না বললেন" নিয়ে, ফেরতের অপেক্ষায়।
      */
-    public function consent(JobCard $job, bool $approved, string $via, ?string $note): JobCard
+    /**
+     * @param  array{name?: ?string, png?: ?string, ip?: ?string}|null  $sign  ⭐ দোকানে বা লিংকে "হ্যাঁ"-র সই (১৮ ডিসেম্বর ২০২৬)
+     */
+    public function consent(JobCard $job, bool $approved, string $via, ?string $note, ?array $sign = null): JobCard
     {
         if (! in_array($via, JobCard::CONSENT_VIAS, true)) {
             throw ValidationException::withMessages(['via' => __('service::validation.consent_via')]);
         }
+        // ⛔ ফোনে সই হয় না (কে নিলেন লেখা থাকে); দোকানে বা লিংকে "হ্যাঁ" — সেটিং চালু থাকলে পর্দায় আঁকা সই আর নাম লাগবেই
+        $png = trim((string) ($sign['png'] ?? ''));
+        $signer = trim((string) ($sign['name'] ?? ''));
+        $needSign = $approved && $via !== 'phone' && (bool) $this->settings->get('service.quote_signature', true);
+        if ($png !== '' && ! FieldService::isSignature($png)) {
+            throw ValidationException::withMessages(['signature' => __('service::validation.signature_needed')]);
+        }
+        if ($needSign && ($png === '' || $signer === '')) {
+            throw ValidationException::withMessages([$png === '' ? 'signature' : 'signer_name' => __($png === '' ? 'service::validation.signature_needed' : 'service::validation.signer_needed')]);
+        }
 
-        return DB::transaction(function () use ($job, $approved, $via, $note): JobCard {
+        return DB::transaction(function () use ($job, $approved, $via, $note, $png, $signer, $sign): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
             if ($locked->status !== JobCard::AWAITING_CONSENT) {
@@ -209,10 +238,19 @@ final class JobWorkflow
             $locked->fill([
                 'consent_state' => $approved ? 'approved' : 'declined', 'consent_version' => $locked->quote_version,
                 'consent_via' => $via, 'consent_note' => $note, 'consent_at' => Carbon::now(), 'consent_by' => Actor::userId(),
+                'consent_signature' => $png === '' ? null : $png, 'consent_signer' => $signer === '' ? null : mb_substr($signer, 0, 120),
+                'consent_ip' => isset($sign['ip']) ? mb_substr((string) $sign['ip'], 0, 45) : null,
+                'consent_hash' => self::quoteHash($locked),
             ]);
 
             if ($approved) {
-                $this->record($locked, JobCard::IN_REPAIR, __('service::message.consent_yes', ['via' => __('service::field.via_is.'.$via)]));
+                // ⭐ "হ্যাঁ"-র সাথে যন্ত্রাংশ ধরা; কিছু কম পড়লে মেরামতে নয়, "যন্ত্রাংশের অপেক্ষা"-য় — কী কত কম, লেখা থাকে
+                $short = $this->parts->reserve($locked);
+                $note = __('service::message.consent_yes', ['via' => __('service::field.via_is.'.$via)]);
+                if ($short !== []) {
+                    $note .= ' — '.__('service::message.parts_short', ['list' => implode(', ', array_map(fn (array $p): string => $p['name'].' × '.$p['short'], $short))]);
+                }
+                $this->record($locked, $short === [] ? JobCard::IN_REPAIR : JobCard::AWAITING_PARTS, $note);
             } else {
                 $locked->outcome = JobCard::DECLINED;
                 $this->record($locked, JobCard::READY, __('service::message.consent_no', ['via' => __('service::field.via_is.'.$via)]));
@@ -293,6 +331,35 @@ final class JobWorkflow
         ]);
         $job->status = $to;
         $job->stage_since = $now;
+
+        // ⭐ ধাপে ঢুকলেই গ্রাহককে খবর — সেটিংয়ে যে ধাপগুলো (১৮ ডিসেম্বর ২০২৬)। ⓘ জমা, কোটেশন আর প্রস্তুত নিজের আলাদা SMS পাঠায়
+        if (! in_array($to, [JobCard::RECEIVED, JobCard::AWAITING_CONSENT, JobCard::READY], true) && in_array($to, $this->smsStages(), true)) {
+            $this->text($job, 'service::sms.stage', ['stage' => __('service::field.state_is.'.$to)]);
+        }
+    }
+
+    /** @return list<string> */
+    private function smsStages(): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) $this->settings->get('service.sms.stages', '')))));
+    }
+
+    /**
+     * ⭐ কোটেশনের ছাপ — সংস্করণ, রোগনির্ণয়, মোট আর প্রতিটা সারি। ⓘ সইয়ের পরে কোটেশন বদলালে ছাপ মেলে না ([[quoteMatches()]])।
+     */
+    public static function quoteHash(JobCard $job): string
+    {
+        $lines = QuoteLine::query()->where('job_card_id', $job->id)->orderBy('line_no')->orderBy('id')->get()
+            ->map(fn (QuoteLine $l): array => [$l->kind, (int) $l->product_id, (string) $l->description, Money::quantity((string) $l->qty), bcadd((string) $l->amount, '0', 2)])
+            ->all();
+
+        return hash('sha256', (string) json_encode([(int) $job->quote_version, (string) $job->diagnosis, bcadd((string) $job->quote_total, '0', 2), $lines], JSON_UNESCAPED_UNICODE));
+    }
+
+    /** ⓘ সই করা কোটেশন আর এখনকার কোটেশন এক কি না */
+    public static function quoteMatches(JobCard $job): bool
+    {
+        return $job->consent_hash !== null && hash_equals((string) $job->consent_hash, self::quoteHash($job));
     }
 
     /** @param  array<string, string>  $extra */

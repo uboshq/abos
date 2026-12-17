@@ -67,7 +67,47 @@ export function whenShown(el, fn, left = 250) {
     }
 }
 
-export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, trade = null, shiftFrom = '', startMode = 'sale' } = {}) {
+/*
+ * ⭐ সার্ভার বিল ফেরালে কার্ট ফেরে (Abos CO, ১৮ ডিসেম্বর ২০২৬ — ডেমোতে walk-in না থাকায় বিল ফিরল, আর পুরো কার্ট মুছে গেল)।
+ * ⓘ F9-এ বিল পাঠানোর ঠিক আগে কার্টের ছবি এই ট্যাবের sessionStorage-এ, বিলের একবারের চাবির (idempotency_key) সাথে।
+ *   সার্ভার ভুল বলে ফেরালে পাতায় আগের চাবিটা আসে (old input, `cartBack`) — চাবি মিললে তবেই ছবিটা ফেরে; বিক্রি হলে বা নতুন
+ *   পাতায় ছবিটা মুছে যায়। ⛔ অন্য ট্যাব/অন্য বিলের ছবি কখনো আসে না; আধা ঘণ্টার পুরনো ছবিও নয়।
+ * ⓘ ফেরে: সারি (পিস/সিরিয়াল, ওয়ারেন্টি), অফার/বান্ডেল/কুপন, পয়েন্ট, গিফট কার্ড, রাউন্ডিং, পরিশোধের ভাগ (মেশিনের অনুমোদিত চার্জসহ —
+ *   আবার কার্ড ঘষতে হয় না), কোম্পানির বিল, ডেলিভারি, বদলের পুরনো ফোনের ঘর। গ্রাহক ফেরে সার্ভারের old('customer_id') দিয়ে।
+ *   ⓘ ফাইল (পুরনো ফোনের ছবি) ব্রাউজার ফেরাতে দেয় না — আবার তুলতে হয়। পুরনো কেনা (buy) নিজের পথে জমা, তাই এখানে নেই।
+ */
+export const CART_BACK = 'abos.pos.cart-back';
+export const CART_BACK_KEYS = ['mode', 'lines', 'chosen', 'offerChoices', 'bundlesChosen', 'coupon', 'giftCode', 'giftAmount', 'giftInfo',
+    'pointsInput', 'pointsInfo', 'roundingSign', 'roundingInput', 'splitting', 'payments', 'paid', 'tender', 'tenderGroup', 'emiPlanId',
+    'cb', 'fulfil', 'trade', 'tradeChecks', 'tradeFrom'];
+const CART_BACK_MAX_MS = 30 * 60 * 1000;
+
+export function saveCartBack(c, key, store = globalThis.sessionStorage, now = Date.now()) {
+    if (!key || c.mode === 'buy') return;
+    const cart = {};
+    CART_BACK_KEYS.forEach((k) => { cart[k] = c[k]; });
+    try {
+        store.setItem(CART_BACK, JSON.stringify({ key: String(key), at: now, cart }));
+    } catch {
+        // ব্যক্তিগত উইন্ডো বা ভরা জায়গা — বিল তবুও যায়, কেবল ফেরত আসবে না
+    }
+}
+
+/** ফেরত পাতায় — চাবি মিললে কার্টের ছবি, নাহলে null; যা-ই হোক ছবিটা মুছে যায় (একবারই ফেরে) */
+export function takeCartBack(key, store = globalThis.sessionStorage, now = Date.now()) {
+    let saved = null;
+    try {
+        saved = JSON.parse(store.getItem(CART_BACK) || 'null');
+        store.removeItem(CART_BACK);
+    } catch {
+        return null;
+    }
+    if (!key || !saved || saved.key !== String(key) || !(now - Number(saved.at) < CART_BACK_MAX_MS) || !saved.cart) return null;
+
+    return saved.cart;
+}
+
+export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], features = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {}, cartBack = '' } = {}) {
     return {
         catalogue,
         walkinId,
@@ -443,7 +483,24 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         chosen: {},
         offerTimer: null,
 
+        /** ⭐ ফেরত আসা বিল — কার্টটা ফিরল, ভুলটা ওপরে লাল; ঠিক করে আবার F9 */
+        cartBackNote: false,
+
+        restoreCart(store = globalThis.sessionStorage) {
+            const cart = takeCartBack(cartBack, store);
+            if (!cart) return false;
+            CART_BACK_KEYS.forEach((k) => {
+                if (k in cart && cart[k] !== undefined) this[k] = cart[k];
+            });
+            this.cartBackNote = (this.lines || []).length > 0;
+
+            return true;
+        },
+
         init() {
+            this.restoreCart();
+            // ⓘ ফেরা বা তোলা বিলের সারিরও ব্যাচ/মেয়াদ
+            if (this.features.batch_guard) this.lines.forEach((l) => this.loadBatches(l.id));
             this.tick();
             setInterval(() => this.tick(), 30000);
             // ⓘ কাউন্টার ঠিক জানালার বাকি উচ্চতায় — উপরে নোটিশের পট্টি থাকলেও নিচের বোতামের সারি কাটে না
@@ -480,12 +537,71 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.pushDisplay();
             }
             ['lines', 'pointsInput', 'pointsInfo', 'roundingInput', 'roundingSign', 'chosen'].forEach((k) => this.$watch?.(k, () => this.pushDisplay()));
+
+            // ⭐ বিলের ভাগ (category · করযোগ্য · ভ্যাট) — সুইচ চালু থাকলে কার্ট বদলালেই আবার জিজ্ঞেস ([[BillSplit]])
+            if (this.features.category_split && urls.split) {
+                ['lines', 'chosen'].forEach((k) => this.$watch?.(k, () => this.queueSplit()));
+                this.queueSplit();
+            }
+        },
+
+        /*
+         * ⭐ বিলের ভাগ — মালিকের অ্যাপোলো তালিকার ১১ (সব দোকানের, `category_split`)।
+         * ⛔ পর্দা ভ্যাট গোনে না — সার্ভার বিল বসানোর একই হিসাবে বলে ([[BillSplit::preview()]]); রসিদে বিলের রাখা অঙ্ক।
+         * ⓘ সারির ছাড় = হাতের ছাড় + অফার + কুপন — সারির মোট ([[lineTotal()]]) যা, সার্ভারও তাই দেখে।
+         */
+        split: null,
+        splitTimer: null,
+
+        splitLines() {
+            return this.lines.map((l) => ({
+                id: l.id, qty: l.qty, rate: l.rate,
+                discount: Math.max(0, this.lineBase(l) - this.lineTotal(l)).toFixed(2),
+            }));
+        },
+
+        queueSplit() {
+            clearTimeout(this.splitTimer);
+            if (this.lines.length === 0) {
+                this.split = null;
+
+                return;
+            }
+            this.splitTimer = setTimeout(() => this.loadSplit(), 400);
+        },
+
+        async loadSplit() {
+            if (! urls.split || this.lines.length === 0) return;
+            try {
+                const response = await fetch(cartUrl(urls.split, {}, this.splitLines()), { headers: { 'Accept': 'application/json' } });
+                this.split = response.ok ? await response.json() : null;
+            } catch {
+                this.split = null; // নেট গেলে ভাগটা কেবল দেখা যায় না; বিল চলে
+            }
+        },
+
+        get splitGroups() {
+            return this.split && this.split.groups ? this.split.groups : [];
+        },
+
+        get splitVat() {
+            return !! (this.split && this.split.vat_on);
+        },
+
+        get splitExempt() {
+            return this.split ? Number(this.split.exempt) || 0 : 0;
         },
 
         displayLast: { key: '' },
 
         pushDisplay() {
-            emitCart(cartState(this, this.customerLabel()), window, this.displayLast);
+            const state = cartState(this, this.customerLabel());
+            // ⭐ s14 — s10-এ বাংলা QR খোলা থাকলে গ্রাহকের পর্দাতেও একই QR (অঙ্কসহ) আর বিল নম্বর (নমুনা v2 s14 "খ বাংলা QR")
+            if (this.s10.open && this.s10.side === 'qr' && this.s10.qrPayload) {
+                state.qr = this.s10.qrPayload;
+                state.bill_no = this.s10BillNo;
+            }
+            emitCart(state, window, this.displayLast);
         },
 
         /** ⓘ ক্রেতার নাম ডিসপ্লেতে — খুচরা ক্রেতা হলে ফাঁকা */
@@ -493,6 +609,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const select = document.querySelector('[name=customer_id]');
             if (!select || String(select.value) === String(this.walkinId) || select.value === '') {
                 return '';
+            }
+            // ⓘ নমুনা v2-র পপআপ (১৮ ডিসেম্বর ২০২৬) — নাম লুকানো ঘরের data-label-এ; নইলে তালিকা থেকে
+            if (select.dataset && select.dataset.posCustomerInput !== undefined) {
+                const row = custList.find((c) => String(c.id) === String(select.value));
+                return select.dataset.label || (row ? row.name : '');
             }
             // ⓘ খোঁজার পিকারে (১৬ ডিসেম্বর ২০২৬) নামটা পিকারের নিজের লেখায়; পুরনো `<select>`-এ বাছা option-এ
             if (!select.options) {
@@ -588,6 +709,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         openTrade() {
+            // ⓘ বদলে পপআপ নেই — বাঁয়ের ঘরই (নমুনা s3); IMEI-র ঘরে
+            if (this.mode === 'swap') {
+                this.$nextTick?.(() => this.$refs.tradeImei?.focus());
+                return;
+            }
             this.tradeOpen = true;
         },
 
@@ -641,9 +767,150 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.trade = { product_id: '', imei: '', imei2: '', grade_id: '', price: '', nid: '', declared: false, data_wiped: false, neir_checked: false, accessories: '', approver_id: '', approver_pin: '' };
         },
 
-        /** ⓘ পুরনো কেনা — ক্রেতাকে টাকা দিয়ে ফোন নেওয়া; জমা আলাদা ফর্মে (sales.pos.buy_back) */
+        /*
+         * ⭐ পুরনো কেনা — নমুনা s4-এর ঘর (১৮ ডিসেম্বর ২০২৬): বিক্রেতা কত চাইলেন, ১২টা যাচাই, ছবি, টাকার পথ।
+         * ⛔ নিয়ম সার্ভারে ([[TradeInService::assertBuyBackEvidence()]]) — এখানে কেবল আগেভাগে বোতাম নেভানো।
+         */
+        buy: {
+            asked: '',
+            checks: { power: '', screen: '', body: '', battery: '', camera: '', biometric: '', ports: '', network: '', water: '', opened: '', box: '', charger: '' },
+            pay_by: 'cash',
+            pay_method_id: '',
+            pay_ref: '',
+            photos: { nid: false, face: false, front: false, back: false, battery: false },
+        },
+
+        setCheck(key, answer) {
+            this.buy.checks[key] = answer;
+        },
+
+        pickPhoto(slot, event) {
+            this.buy.photos[slot] = !!(event && event.target && event.target.files && event.target.files.length > 0);
+        },
+
+        get buyChecksDone() {
+            return Object.entries(this.buy.checks).every(([k, v]) => k === 'battery'
+                ? /^\d{1,3}$/.test(String(v).trim()) && Number(v) <= 100
+                : String(v) !== '');
+        },
+
+        /** "ঠিক" উত্তর — প্রথম উত্তরটাই ঠিক ([[BuyBackChecks]]); ব্যাটারি ৮০% বা বেশি হলে ঠিক */
+        get buyOkCount() {
+            const good = { power: 'ok', screen: 'ok', body: 'ok', camera: 'ok', biometric: 'ok', ports: 'ok', network: 'ok', water: 'none', opened: 'no', box: 'yes', charger: 'full' };
+            let n = Number(this.buy.checks.battery) >= 80 && String(this.buy.checks.battery).trim() !== '' ? 1 : 0;
+            for (const [k, v] of Object.entries(good)) n += this.buy.checks[k] === v ? 1 : 0;
+
+            return n;
+        },
+
+        get buyBatteryLow() {
+            return String(this.buy.checks.battery).trim() !== '' && Number(this.buy.checks.battery) < 80;
+        },
+
+        chooseGrade(gradeId) {
+            this.trade.grade_id = String(gradeId)
+        },
+
+        isGrade(gradeId) {
+            return String(this.trade.grade_id) === String(gradeId) ? 'true' : 'false'
+        },
+
+        gradeGuideText(gradeId) {
+            const g = trade && trade.guides ? trade.guides[this.trade.product_id + ':' + gradeId] : undefined;
+
+            return g === undefined || g === null ? '—' : '৳' + taka(Number(g));
+        },
+
+        get buyMethods() {
+            return ['mfs', 'bank'].includes(this.buy.pay_by) ? this.groupMethods(this.buy.pay_by) : [];
+        },
+
+        buyPayBy(way) {
+            if ((way === 'mfs' || way === 'bank') && this.groupMethods(way).length === 0) return;
+            this.buy.pay_by = way;
+            const list = this.buyMethods;
+            this.buy.pay_method_id = list.length > 0 ? String(list[0].id) : '';
+        },
+
+        get buyPayOk() {
+            if (this.buy.pay_by === 'cash' || this.buy.pay_by === 'credit') return true;
+
+            return this.buy.pay_method_id !== '' && String(this.buy.pay_ref).trim() !== '';
+        },
+
+        get buySplitText() {
+            if (this.buy.pay_by === 'credit') return texts.buySplitCredit || '';
+            if (this.buy.pay_by === 'cash') return texts.buySplitDrawer || '';
+            const m = this.buyMethods.find((x) => String(x.id) === String(this.buy.pay_method_id));
+
+            return (texts.buySplitTo || ':way').replace(':way', m ? m.label : '');
+        },
+
+        /** ধাপের চিপ — d = হয়ে গেছে, c = এখন এটা (নমুনা s4) */
+        buyStep(step) {
+            const done = {
+                seller: !this.tradeWalkin && String(this.trade.nid).trim() !== '' && this.buy.photos.nid,
+                imei: String(this.trade.imei).trim() !== '' && this.trade.product_id !== '' && this.trade.neir_checked,
+                check: this.buyChecksDone,
+                price: this.trade.grade_id !== '' && (Number(this.trade.price) || 0) > 0,
+                pay: this.buyPayOk,
+            };
+            const order = ['seller', 'imei', 'check', 'price', 'pay'];
+            const first = order.find((k) => !done[k]);
+
+            return done[step] ? 'd' : (step === first ? 'c' : '');
+        },
+
+        /** নমুনা s4 "ঠিকানা" — বাছা বিক্রেতার খাতার ঠিকানা (কেবল দেখানো) */
+        get buySellerAddress() {
+            return this.tradeWalkin ? '—' : (custAddresses[String(this.custId)] || '—');
+        },
+
+        /** নমুনা s4 — এই বিক্রেতা আগে কতবার ফোন বেচেছেন (এই কোম্পানির পুরনো কেনার খাতা) */
+        get buySellerNote() {
+            const seen = this.tradeWalkin || !trade || !trade.sold_before ? null : trade.sold_before[String(this.custId)];
+            if (!seen) return '';
+            return (texts.buySoldBefore || '').replace(':n', String(seen.n)).replace(':date', seen.last || '—');
+        },
+
+        /** Alt+P — পুরনো কেনায় গ্রেড/দামের ঘর (দামের তালিকার আলাদা পাতা নেই) */
+        buyPriceKey() {
+            document.querySelector('.pos-buy .pos-grade button')?.focus();
+        },
+
+        /** Alt+K — যে ছবির ঘর এখনও খালি, তার প্রথমটা খোলে (NID আগে) */
+        buyPhotoKey() {
+            const empty = ['nid', 'face', 'front', 'back', 'battery'].find((k) => !this.buy.photos[k]);
+            document.querySelector('.pos-buy input[name="photos[' + (empty || 'nid') + ']"]')?.click();
+        },
+
+        get buyLedgerOpen() {
+            return !!urls.sellerLedger && !this.tradeWalkin && String(this.custId || '') !== '';
+        },
+
+        /** Alt+L — বিক্রেতার খাতা নতুন ট্যাবে (অনুমতি থাকলে) */
+        buyLedgerKey() {
+            if (this.mode !== 'buy' || !this.buyLedgerOpen) return;
+            window.open(urls.sellerLedger.replace('__ID__', encodeURIComponent(String(this.custId))), '_blank', 'noopener');
+        },
+
+        get buyReady() {
+            return this.tradeReady && this.buyChecksDone && this.buy.photos.nid && this.buyPayOk;
+        },
+
+        /** ম্যানেজার লাগবে, কিন্তু PIN বাকি — বোতাম ধূসর "অনুমোদন চান" */
+        get buyWaitsApproval() {
+            return this.mode === 'buy' && this.tradeNeedsPin && (this.trade.approver_id === '' || String(this.trade.approver_pin).trim() === '');
+        },
+
+        /** ⓘ পুরনো কেনা — বিক্রেতাকে টাকা দিয়ে ফোন নেওয়া; জমা আলাদা ফর্মে (sales.pos.buy_back) */
         buyNow() {
-            if (!this.tradeReady) return;
+            if (this.buyWaitsApproval) {
+                this.$refs.buyApprover?.focus();
+
+                return;
+            }
+            if (!this.buyReady) return;
             document.getElementById('pos-buyform')?.requestSubmit();
         },
 
@@ -670,10 +937,144 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         focusCustomer() {
             this.custOpen = true;
+            this.custSel = 0;
             this.$nextTick(() => {
-                const target = document.querySelector('.pos-cust [data-party-picker]') || document.querySelector('[name=customer_id]');
+                const target = this.$refs.custQ || document.querySelector('[data-pos-cust-search]');
                 target?.focus?.();
             });
+        },
+
+        /*
+         * ⭐ গ্রাহকের পপআপ, নমুনা v2 s1c হুবহু (মালিক, ১৮ ডিসেম্বর ২০২৬) — খোঁজা, ↑↓ বাছা, Enter বসানো, হাঁটা গ্রাহক, নতুন গ্রাহক।
+         * ⓘ এই শাখার গ্রাহকই তালিকায় (কন্ট্রোলার inViewedBranch); প্রথম ৫০টা সারি।
+         */
+        custQ: '',
+        custSel: 0,
+        custNewPhone: '',
+        custNewName: '',
+        custNewType: Number(custNew.type) || 0,
+        // ⭐ নতুন গ্রাহকের ঘর — বোতামে খোলে, সেভে বন্ধ; নতুন নাম তালিকায় বাছা থাকে, বিলে বসে বাছলে তবেই (মালিক, ১৮ ডিসেম্বর ২০২৬)
+        custNewOpen: false,
+        custNewBirth: '',
+        custNewEmail: '',
+        custNewAddress: '',
+        custNewError: '',
+        custNewBusy: false,
+
+        get custRows() {
+            const q = String(this.custQ || '').trim().toLowerCase();
+            const digits = q.replace(/\D/g, '');
+            const rows = q === '' ? custList : custList.filter((c) => (c.find || '').includes(q) || (digits.length >= 3 && (c.find || '').includes(digits)));
+            return rows.slice(0, 50);
+        },
+
+        get custFoundText() {
+            return (texts.custFound || ':n').replace(':n', String(this.custRows.length));
+        },
+
+        custRowClass(k) {
+            return k === this.custSel ? 'is-sel' : '';
+        },
+
+        custDueClass(c) {
+            return Number(c.due || 0) > 0 ? 'is-low' : '';
+        },
+
+        toggleCustNew() {
+            this.custNewOpen = !this.custNewOpen;
+            this.custNewError = '';
+            if (this.custNewOpen) {
+                // ⓘ খোঁজায় লেখা নম্বরটাই ফোনের ঘরে — আবার লিখতে হয় না
+                const q = String(this.custQ || '').trim();
+                if (this.custNewPhone === '' && /^\+?[0-9][0-9\-\s]{5,}$/.test(q)) this.custNewPhone = q;
+                this.$nextTick?.(() => this.$refs.custNewPhone?.focus());
+            } else {
+                this.$nextTick?.(() => this.$refs.custQ?.focus());
+            }
+        },
+
+        /** Esc — নতুন গ্রাহকের ঘর খোলা থাকলে আগে সেটা বন্ধ, পর্দা থাকে; আবার Esc-এ পপআপ বন্ধ */
+        custEscape() {
+            if (this.custNewOpen) {
+                this.toggleCustNew();
+                return;
+            }
+            this.custOpen = false;
+        },
+
+        custNewTypeIs(id) {
+            return this.custNewType === id ? 'true' : 'false';
+        },
+
+        custLast(c) {
+            if (!c.last) return '—';
+            const days = Math.floor((Date.now() - new Date(c.last + 'T00:00:00').getTime()) / 86400000);
+            if (days <= 0) return texts.custToday || '—';
+            return (texts.custDaysAgo || ':n').replace(':n', String(days));
+        },
+
+        custKey(event) {
+            const n = this.custRows.length;
+            if (event.key === 'ArrowDown') { event.preventDefault(); this.custSel = n ? (this.custSel + 1) % n : 0; }
+            else if (event.key === 'ArrowUp') { event.preventDefault(); this.custSel = n ? (this.custSel - 1 + n) % n : 0; }
+            else if (event.key === 'Enter') { event.preventDefault(); if (this.custRows[this.custSel]) this.pickCustomer(this.custRows[this.custSel]); }
+        },
+
+        setCustomer(id, label) {
+            const input = document.querySelector('[data-pos-customer-input]');
+            if (!input) return;
+            input.value = String(id || '');
+            input.dataset.label = label || '';
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        },
+
+        pickCustomer(c) {
+            this.setCustomer(c.id, c.name);
+            this.custQ = '';
+        },
+
+        pickWalkin() {
+            this.setCustomer(this.walkinId || '', '');
+            this.custQ = '';
+        },
+
+        async saveNewCustomer() {
+            if (this.custNewBusy) return;
+            if (String(this.custNewPhone).trim() === '' || String(this.custNewName).trim() === '') {
+                this.custNewError = texts.custNewRequired || '';
+                return;
+            }
+            this.custNewBusy = true;
+            this.custNewError = '';
+            try {
+                const response = await fetch(custNew.url, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': urls.csrf || '' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ phone: this.custNewPhone, name: this.custNewName, address: this.custNewAddress || null,
+                        party_type_id: this.custNewType || null, birth_date: this.custNewBirth || null, email: this.custNewEmail || null }),
+                });
+                const body = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    const errors = body.errors ? Object.values(body.errors).flat() : [];
+                    this.custNewError = errors[0] || texts.custNewFailed || '';
+                    return;
+                }
+                if (!custList.some((c) => String(c.id) === String(body.id))) {
+                    custList.unshift({ id: body.id, name: body.name, phone: this.custNewPhone, find: String(body.name + ' ' + this.custNewPhone).toLowerCase(), points: '0', due: '0', last: null, code: '', type: '' });
+                }
+                custPhones[String(body.id)] = this.custNewPhone;
+                // ⓘ বিলে নিজে বসে না — তালিকায় নতুন নামটা বাছা থাকে, Enter বা চাপে বিলে (মালিক: "ওইখান থেকে সিলেক্ট করলে তখনই হবে")
+                this.custQ = this.custNewPhone;
+                this.custSel = 0;
+                this.custNewPhone = ''; this.custNewName = ''; this.custNewType = Number(custNew.type) || 0; this.custNewBirth = ''; this.custNewEmail = ''; this.custNewAddress = '';
+                this.custNewOpen = false;
+                this.$nextTick?.(() => this.$refs.custQ?.focus());
+            } catch {
+                this.custNewError = texts.custNewFailed || '';
+            } finally {
+                this.custNewBusy = false;
+            }
         },
 
         customerChanged(event) {
@@ -872,6 +1273,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get matching() {
+            // ⭐ জেনেরিক বোতাম (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) — একই জেনেরিক ও শক্তির সব ব্র্যান্ড, কম দাম আগে
+            if (this.genericOf !== '') {
+                return this.catalogue.filter((p) => p.generic === this.genericOf).sort((a, b) => Number(a.rate) - Number(b.rate));
+            }
+
             const t = this.term.trim().toLowerCase();
             const inCat = this.cat === '' ? this.catalogue
                 : this.cat === FAV ? this.catalogue.filter(p => p.fav)
@@ -883,6 +1289,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 p.name.toLowerCase().includes(t)
                 || p.code.toLowerCase().includes(t)
                 || (p.barcode || '').toLowerCase().includes(t)
+                || (this.features.generic && (p.generic || '').toLowerCase().includes(t))
             );
 
             return this.sorted(this.filtered(typed));
@@ -894,7 +1301,15 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         popOpen: false,
         filterOpen: false,
-        f: { brands: [], min: '', max: '', kind: '', sort: 'best' },
+
+        // ⭐ কাউন্টারের সুবিধার সুইচ (সার্ভার থেকে; ওষুধেরগুলো কেবল ফার্মেসি-ধরনে) — [[CounterFeatures]]
+        features: features || {},
+
+        // ⭐ স্টকে নেই (অ্যাপোলোর OOS, ১৮ ডিসেম্বর ২০২৬): খোঁজায় কিছু না মিললে সার্ভারে মজুদ-শূন্য মিল + অন্য শাখা
+        oos: [],
+        oosFor: '',
+        oosTimer: null,
+        f: { brands: [], min: '', max: '', cond: '', colours: [], kind: '', sort: 'best' },
 
         get brands() {
             const counts = new Map();
@@ -907,7 +1322,47 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get filterCount() {
-            return this.f.brands.length + (this.f.min !== '' || this.f.max !== '' ? 1 : 0) + (this.f.kind !== '' ? 1 : 0) + (this.f.sort !== 'best' ? 1 : 0);
+            return this.f.brands.length + (this.f.min !== '' || this.f.max !== '' ? 1 : 0) + (this.f.cond !== '' ? 1 : 0)
+                + this.f.colours.length + (this.f.kind !== '' ? 1 : 0) + (this.f.sort !== 'best' ? 1 : 0);
+        },
+
+        /** নমুনা s7 "রং" — তালিকার রং-পণ্যের রঙের নাম, বেশি থেকে কম */
+        get colours() {
+            const counts = new Map();
+            for (const p of this.catalogue) {
+                const name = p.colour && p.colour.name;
+                if (name) counts.set(name, (counts.get(name) || 0) + 1);
+            }
+
+            return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+        },
+
+        isColour(name) {
+            return this.f.colours.includes(name);
+        },
+
+        toggleColour(name) {
+            this.f.colours = this.isColour(name) ? this.f.colours.filter((c) => c !== name) : [...this.f.colours, name];
+            this.cursor = 0;
+        },
+
+        /** নমুনা s7-এর মাথা "ছাঁকনি — মোবাইল" — বাছা ভাগের নাম, নইলে কেবল "ছাঁকনি" */
+        get filterTitle() {
+            const cat = this.cat === '' || this.cat === FAV ? '' : this.cat;
+
+            return (texts.filterTitle || '') + (cat ? ' — ' + cat : '');
+        },
+
+        /** নমুনা s7 "বাছা 4টা: Samsung, ৳20,000–50,000, নতুন" — কিছু না বাছলে সাধারণ ইঙ্গিত */
+        get filterPicked() {
+            const parts = [...this.f.brands];
+            if (this.f.min !== '' || this.f.max !== '') parts.push('৳' + (this.f.min || '0') + '–' + (this.f.max || '…'));
+            if (this.f.cond !== '') parts.push((texts.filterCond || {})[this.f.cond] || this.f.cond);
+            parts.push(...this.f.colours);
+            if (this.f.kind !== '') parts.push((texts.filterKind || {})[this.f.kind] || this.f.kind);
+            if (parts.length === 0) return texts.filterHint || '';
+
+            return (texts.filterPicked || '').replace(':n', String(parts.length)).replace(':list', parts.join(', '));
         },
 
         filtered(rows) {
@@ -917,6 +1372,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return rows.filter((p) => (this.f.brands.length === 0 || this.f.brands.includes(p.brand))
                 && (min === null || Number(p.rate) >= min)
                 && (max === null || Number(p.rate) <= max)
+                && (this.f.cond === '' || (this.f.cond === 'used') === !! p.used)
+                && (this.f.colours.length === 0 || (p.colour && this.f.colours.includes(p.colour.name)))
                 && (this.f.kind === '' || (this.f.kind === 'serial') === !! p.serial));
         },
 
@@ -925,6 +1382,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 low: (a, b) => Number(a.rate) - Number(b.rate),
                 high: (a, b) => Number(b.rate) - Number(a.rate),
                 stock: (a, b) => Number(b.available) - Number(a.available),
+                // ⓘ নমুনা s7 "নতুন এসেছে" — পরে খোলা পণ্য আগে (id বড় = নতুন)
+                new: (a, b) => Number(b.id) - Number(a.id),
             }[this.f.sort];
 
             // ⓘ "বেশি বিক্রি" — প্রিয় (গত ৩০ দিনে বেশি বিক্রি) আগে, তারপর আগের ক্রম
@@ -941,7 +1400,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         clearFilters() {
-            this.f = { brands: [], min: '', max: '', kind: '', sort: 'best' };
+            this.f = { brands: [], min: '', max: '', cond: '', colours: [], kind: '', sort: 'best' };
             this.cursor = 0;
         },
 
@@ -958,6 +1417,224 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         get visible() {
             return this.matching.slice(0, 60);
+        },
+
+        /** খোঁজা মিলল না → শূন্য-মজুদ মিল আনো (একটু থেমে, একই কথা দুবার নয়); ⛔ বিলে যায় না */
+        lookOos() {
+            const term = this.term.trim();
+
+            if (! this.features.oos || ! urls.oos || this.visible.length > 0 || term.length < 2) {
+                if (this.oos.length > 0) this.oos = [];
+                this.oosFor = '';
+
+                return;
+            }
+
+            if (term === this.oosFor) return;
+
+            clearTimeout(this.oosTimer);
+            this.oosTimer = setTimeout(async () => {
+                this.oosFor = term;
+
+                try {
+                    const response = await fetch(urls.oos + '?q=' + encodeURIComponent(term), { headers: { 'Accept': 'application/json' } });
+                    const rows = response.ok ? await response.json() : [];
+
+                    if (this.term.trim() === term) this.oos = Array.isArray(rows) ? rows : [];
+                } catch (e) {
+                    this.oos = [];
+                }
+            }, 350);
+        },
+
+        /*
+         * ⭐ কোম্পানির বিল (অ্যাপোলোর Corporate Billing, মালিক ১৮ ডিসেম্বর ২০২৬; [[InvoiceBilledFor]]) — বিলের গ্রাহক কোম্পানি,
+         *   যিনি নিলেন তাঁর নাম/ফোন/রেফ বিলে; কোম্পানি পুরোটা দিলে বাকি, অংশ দিলে ক্রেতা বাকিটা নগদে দেন।
+         * ⛔ গ্রাহক কোম্পানি না হলে সার্ভার ফেরায় ([[PosController::guardCompanyBill()]]); ক্রেডিট-সীমা বিলেই পাহারা দেয়।
+         */
+        cb: { open: false, on: false, id: '', name: '', phone: '', ref: '', mode: 'full', share: '', error: '' },
+
+        get corpList() {
+            return custList.filter((c) => c.corp);
+        },
+
+        toggleCompanyBill() {
+            this.cb.open = ! this.cb.open;
+        },
+
+        cbFull() {
+            this.cb.mode = 'full';
+        },
+
+        cbPart() {
+            this.cb.mode = 'part';
+        },
+
+        get cbIsFull() {
+            return this.cb.mode === 'full';
+        },
+
+        get cbIsPart() {
+            return this.cb.mode === 'part';
+        },
+
+        applyCompanyBill() {
+            const company = custList.find((c) => String(c.id) === String(this.cb.id));
+
+            if (! company) {
+                this.cb.error = texts.cbPick || '';
+
+                return;
+            }
+
+            if (String(this.cb.name).trim() === '') {
+                this.cb.error = texts.cbName || '';
+
+                return;
+            }
+
+            const total = this.total;
+            const share = this.cb.mode === 'full' ? total : Math.min(total, Math.max(0, Number(this.cb.share) || 0));
+
+            if (share <= 0) {
+                this.cb.error = texts.cbShare || '';
+
+                return;
+            }
+
+            this.setCustomer(company.id, company.name);
+            this.cb.on = true;
+            this.cb.open = false;
+            this.cb.error = '';
+
+            if (share >= total) {
+                this.useTender('credit');
+            } else {
+                this.useTender('cash');
+                this.paid = (total - share).toFixed(2);
+            }
+        },
+
+        cbReset() {
+            this.cb = { open: false, on: false, id: '', name: '', phone: '', ref: '', mode: 'full', share: '', error: '' };
+        },
+
+        clearCompanyBill() {
+            this.cbReset();
+            this.setCustomer(this.walkinId || '', '');
+            this.useTender('cash');
+        },
+
+        get cbSummary() {
+            return this.cb.on ? String(this.cb.name) + (this.cb.ref ? ' · ' + this.cb.ref : '') : '';
+        },
+
+        /** ⭐ Alt+Q — কাউন্টারে পাঠান (রাখা বিল + কে পাঠালেন); সুইচ বন্ধ বা বিল খালি হলে কিছু না */
+        toCounterKey() {
+            if (! this.features.to_counter || this.lines.length === 0 || ! this.$refs.toCounter) return;
+
+            this.$press(this.$refs.toCounter);
+        },
+
+        /*
+         * ⭐ হাতের বিল পরে তোলা (১০) — নম্বর আর আসল তারিখ; ⓘ সার্ভার একই নম্বর দুবার নেয় না, ৭ দিনের বেশি পেছায় না।
+         */
+        manualOn: false,
+        manualNo: '',
+        manualDate: '',
+
+        dayText(offset) {
+            const d = new Date();
+            d.setDate(d.getDate() + offset);
+
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        },
+
+        get manualMin() {
+            return this.dayText(-7);
+        },
+
+        get manualMax() {
+            return this.dayText(0);
+        },
+
+        toggleManual() {
+            if (! this.features.manual_bill) return;
+
+            this.manualOn = ! this.manualOn;
+            this.manualNo = '';
+            this.manualDate = this.manualOn ? this.dayText(0) : '';
+
+            if (this.manualOn) this.$nextTick(() => this.$refs.manualNo?.focus());
+        },
+
+        /*
+         * ⭐ ওষুধের বিল — ডাক্তার আর প্রেসক্রিপশনের ছবি (১২)। ⓘ `rxNeeded` = বিলে নিয়ন্ত্রিত ওষুধ আছে অথচ ডাক্তার/ছবি নেই —
+         *   পাহারা ব্যাচ-পাহারার (১৪, `batch_guard`, [[rxNeeded]])।
+         */
+        rxDoctor: '',
+        rxPhoto: false,
+        rxPhotoName: '',
+
+        rxPicked(event) {
+            const file = event.target.files && event.target.files[0];
+            this.rxPhoto = !! file;
+            this.rxPhotoName = file ? file.name : '';
+        },
+
+        get rxPhotoLabel() {
+            return this.rxPhoto ? this.rxPhotoName : (texts.rxPhoto || '');
+        },
+
+        /** ⓘ ব্যাচ-পাহারা (১৪, [[rxGiven]]) এই নামেই পড়ে — ডাক্তারের ঘর আর ছবির ঘর এখানে */
+        get rx() {
+            return { doctor: this.rxDoctor, photo: this.rxPhoto };
+        },
+
+        set rx(value) {
+            this.rxDoctor = String((value && value.doctor) || '');
+            this.rxPhoto = !! (value && value.photo);
+        },
+
+        /*
+         * ⭐ জেনেরিক (Alt+G) — বাছা সারির জেনেরিক ধরে তালিকা; আবার চাপলে আগের তালিকা। ⓘ জেনেরিক না থাকলে কিছু না।
+         */
+        genericOf: '',
+
+        toggleGeneric() {
+            if (! this.features.generic) return;
+
+            if (this.genericOf !== '') {
+                this.genericOf = '';
+                this.restartCursor();
+
+                return;
+            }
+
+            const row = this.visible[this.cursor];
+            if (row && row.generic) {
+                this.genericOf = row.generic;
+                this.restartCursor();
+            }
+        },
+
+        get genericOn() {
+            return this.genericOf !== '';
+        },
+
+        /** ⭐ MRP লাইন — "MRP ৳১২০" আর ৯০ দিনের মধ্যে বদলালে পুরনোটা কাটা দাগে (১৫) */
+        mrpText(p) {
+            return p.mrp ? (texts.mrp || 'MRP') + ' ৳' + this.money(p.mrp) : '';
+        },
+
+        oldMrpText(p) {
+            return p.old_mrp ? '৳' + this.money(p.old_mrp) : '';
+        },
+
+        oosWhere(o) {
+            const list = (o.elsewhere || []).map((r) => r.branch + ' ' + r.qty);
+
+            return list.length > 0 ? (texts.oosElsewhere || '') + ' ' + list.join(' · ') : (texts.oosNowhere || '');
         },
 
         /** ↑↓ দিয়ে সারি বাছা — বাছা সারি Enter-এ বিলে যায় */
@@ -1179,12 +1856,19 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     batch: product.batch ?? null,
                     expiry: product.expiry ?? null,
 
+                    // ⭐ ওষুধ (ফার্মেসি-ধরন): নিয়ন্ত্রিত ওষুধ আর এক পাতায় কয়টা — স্ক্যানের উত্তরে না থাকলে তালিকার পণ্য থেকে
+                    rx: !! (product.rx ?? this.catalogueItem(product.id).rx),
+                    pack: Math.max(0, Math.floor(Number(product.pack ?? this.catalogueItem(product.id).pack) || 0)),
+                    byPack: false,
+
                     // ⭐ নম্বর-রাখা পণ্য: পিসগুলো (Alt+I বা স্ক্যানে) আর ওয়ারেন্টির মাস — নম্বর বাকি থাকলে পরিশোধ বন্ধ
                     serial: !! product.serial,
                     serials: piece ? [piece] : [],
                     warranty: '',
                 });
             }
+
+            if (this.features.batch_guard) this.loadBatches(product.id);
 
             this.term = '';
             this.cursor = 0;
@@ -1301,7 +1985,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         /** − : এক কম; নম্বর-রাখা সারিতে শেষ বাছা পিসও ছাড়ে, যাতে পিস আর পরিমাণ সমান থাকে */
         less(line) {
-            line.qty = Math.max(1, (Number(line.qty) || 1) - 1);
+            const step = this.qtyStep(line);
+            line.qty = Math.max(step, (Number(line.qty) || step) - step);
 
             if (line.serial && (line.serials || []).length > line.qty) line.serials.splice(line.qty);
         },
@@ -1314,7 +1999,113 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
-            line.qty = (Number(line.qty) || 0) + 1;
+            line.qty = (Number(line.qty) || 0) + this.qtyStep(line);
+        },
+
+        /*
+         * ⭐ ওষুধের দোকান — ব্যাচ/মেয়াদ, নিয়ন্ত্রিত ওষুধ, পাতা/খুচরা (Abos CO, ১৮ ডিসেম্বর ২০২৬; মালিকের অ্যাপোলো তালিকার ১৪ আর ১৬)।
+         * ⓘ সব কেবল ফার্মেসি-ধরনের কাউন্টারে, নিজের সুইচে ([[CounterFeatures]]: `batch_guard`, `loose`); বন্ধ থাকলে কিছুই আঁকে না।
+         * ⓘ পরিমাণ সবসময় পিসে — দাম আর মজুদ পিসে গোনা; "পাতা" কেবল +/− এক পাতা করে বাড়ায়-কমায় আর কত পাতা কত পিস বলে।
+         */
+        batchInfo: {},
+        rxBlock: false,
+
+        catalogueItem(id) {
+            return (this.catalogue || []).find((p) => p.id === id) || {};
+        },
+
+        /** FEFO ক্রমে এই গুদামের ব্যাচ — একবার আনা, পণ্য ধরে রাখা ([[CounterBatchController]]) */
+        async loadBatches(id) {
+            if (! this.features.batch_guard || ! urls.batches || this.batchInfo[id]) return;
+            this.batchInfo[id] = { list: [], expired: '0', loading: true };
+            const wh = document.querySelector('#pos-billform [name=warehouse_id]');
+            try {
+                const response = await fetch(urls.batches + '?product_id=' + encodeURIComponent(id) + (wh && wh.value ? '&warehouse_id=' + encodeURIComponent(wh.value) : ''),
+                    { headers: { 'Accept': 'application/json' } });
+                const got = response.ok ? await response.json() : null;
+                this.batchInfo[id] = { list: (got && got.list) || [], expired: String((got && got.expired) || '0'), loading: false };
+            } catch {
+                // নেট গেলে কাউন্টার থামে না — ব্যাচ কেবল দেখা যায় না; বিল পাকা হওয়ার সময় সার্ভার একই FEFO ক্রমে লট ধরে
+                delete this.batchInfo[id];
+            }
+        },
+
+        /*
+         * সারির নিচের লেখা — "ব্যাচ B12 · মেয়াদ 03/2027" (+ পরের ব্যাচ), নাহলে লাল "মেয়াদ পেরোনো"।
+         * ⛔ লাল কেবল যখন সত্যিই শুধু মেয়াদ-পেরোনো মাল — লটহীন পণ্য বা লট ছাড়া ঢোকা মজুদে কিছুই নয়
+         *   (CO, mgo ডেমো ১৮ ডিসেম্বর ২০২৬: চানাচুর/টোস্টের প্রতি সারিতে লাল "কোনো ব্যাচে মজুদ নেই" আসছিল)।
+         */
+        batchNote(line) {
+            const info = this.features.batch_guard ? this.batchInfo[line.id] : null;
+            if (! info || info.loading) return '';
+            if (info.list.length === 0) {
+                return Number(info.expired) > 0 ? (texts.batchExpired || '') : '';
+            }
+            const first = info.list[0];
+            let note = (texts.batchLine || ':no · :exp').replace(':no', first.no).replace(':exp', first.expiry || '—');
+            if ((Number(line.qty) || 0) > Number(first.qty) && info.list[1]) {
+                note += (texts.batchNext || ' + :no').replace(':no', info.list[1].no);
+            }
+
+            return note;
+        },
+
+        /** ⛔ লাল = বেচা যাবে না (ব্যাচে মাল নেই); হলুদ = ৯০ দিনের মধ্যে মেয়াদ শেষ */
+        batchClass(line) {
+            const info = this.batchInfo[line.id];
+            if (! info || info.loading) return '';
+            if (info.list.length === 0) return Number(info.expired) > 0 ? 'is-bad' : '';
+            const days = info.list[0].days;
+
+            return days !== null && days !== undefined && Number(days) <= 90 ? 'is-soon' : '';
+        },
+
+        /** পাতা বাছা থাকলে +/− এক পাতা (pack পিস), নাহলে এক পিস */
+        qtyStep(line) {
+            return this.features.loose && line.byPack && Number(line.pack) > 1 ? Number(line.pack) : 1;
+        },
+
+        hasPack(line) {
+            return !! this.features.loose && Number(line.pack) > 1 && ! line.serial && ! line.weighed;
+        },
+
+        setPack(line, on) {
+            line.byPack = !! on;
+            // ⓘ পাতায় গেলে পরিমাণ পুরো পাতায় ওঠে (৩ পিস → ১ পাতা = ১০ পিস) — খুচরা থেকে পাতায় যাওয়ার মানেই সেটা
+            if (on) {
+                const pack = Number(line.pack);
+                line.qty = Math.max(1, Math.ceil((Number(line.qty) || 1) / pack)) * pack;
+            }
+        },
+
+        isPack(line, on) {
+            return !! line.byPack === !! on;
+        },
+
+        /** "= ২ পাতা ৩ পিস" — পরিমাণ পিসে, তাই দেখানোটা ভাগ করে; শূন্য অংশ লেখা হয় না ("১ পিস", "২ পাতা") */
+        packText(line) {
+            const pack = Number(line.pack);
+            const qty = Math.max(0, Math.floor(Number(line.qty) || 0));
+            if (! (pack > 1) || qty === 0) return '';
+            const strips = Math.floor(qty / pack);
+            const pcs = qty % pack;
+            const parts = [];
+            if (strips > 0) parts.push((texts.packStrips || ':s').replace(':s', String(strips)));
+            if (pcs > 0) parts.push((texts.packPcs || ':p').replace(':p', String(pcs)));
+
+            // ⓘ পাতা পুরো না হলে কেবল "১ পিস" — সমান চিহ্ন তখন বাড়তি (CO, ১৮ ডিসেম্বর ২০২৬)
+            return strips === 0 ? parts.join(' ') : (texts.packEq || '= :v').replace(':v', parts.join(' '));
+        },
+
+        /** প্রেসক্রিপশন আছে কি — ডাক্তারের নাম বা ছবি (ঘরগুলো কাউন্টারের প্রেসক্রিপশন অংশের, তালিকার ১২) */
+        get rxGiven() {
+            const rx = this.rx || {};
+
+            return String(rx.doctor || '').trim() !== '' || !! rx.photo;
+        },
+
+        get rxNeeded() {
+            return !! this.features.batch_guard && this.lines.some((l) => l.rx) && ! this.rxGiven;
         },
 
         // ── ২খ · সারি সম্পাদনা (মালিকের ok করা নমুনা s2b) ──
@@ -1615,8 +2406,450 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.paid = this.total.toFixed(2);
         },
 
+        /*
+         * ⭐ s10 — কার্ড মেশিন ও বাংলা QR (নমুনা v2, মালিকের ok)। পরিশোধে কোনো ভাগের পদ্ধতির মেশিন থাকলে বিল মেশিনের অনুমোদিত চার্জ
+         *   ছাড়া পাকা হয় না ([[CardChargeService::requiresCharge()]]); পদ্ধতিতে ব্যাংকের বাংলা QR থাকলে বিলের অঙ্কসহ QR দেখায়।
+         * ⓘ ক্যাশিয়ার অঙ্ক টাইপ করেন না — অঙ্ক মেশিনে সার্ভার পাঠায়; মেশিন চুপ থাকলে হাতে অনুমোদন নম্বর (সংযুক্ত মেশিনে ম্যানেজারের PIN)।
+         */
+        s10: { open: false, part: -1, side: 'card', terminal: '', charge: null, error: '', busy: false,
+            code: '', last4: '', approver: '', pin: '', qrSvg: '', qrPayload: '', qrRef: '', qrError: '' },
+
+        s10TerminalsFor(methodId) {
+            return cardTerminals.filter((t) => String(t.method_id) === String(methodId));
+        },
+
+        s10Needs(part) {
+            if (!part || (Number(part.amount) || 0) <= 0) return '';
+            if (this.s10TerminalsFor(part.method_id).length > 0 && !part.card_charge_id) return 'card';
+            if (qrMethodIds.includes(String(part.method_id)) && String(part.reference || '').trim() === '') return 'qr';
+
+            return '';
+        },
+
+        get s10Part() {
+            return this.payments[this.s10.part] || null;
+        },
+
+        get s10Amount() {
+            const part = this.s10Part;
+
+            return part ? Number(part.amount) || 0 : 0;
+        },
+
+        get s10AmountText() {
+            return '৳' + this.money(this.s10Amount);
+        },
+
+        /** মেশিন আর QR-এ যে বিল নম্বর যায় — কাউন্টারের এই বিলের একবারের চাবি থেকে, তাই দুবার চাপলেও একই */
+        get s10BillNo() {
+            const key = document.querySelector('[name=idempotency_key]');
+
+            return 'POS-' + String(key ? key.value : '').replace(/-/g, '').slice(0, 8).toUpperCase();
+        },
+
+        get s10Title() {
+            return (texts.s10Title || '').replace(':bill', this.s10BillNo).replace(':amount', this.s10AmountText);
+        },
+
+        get s10Terminals() {
+            const part = this.s10Part;
+
+            return part ? this.s10TerminalsFor(part.method_id) : [];
+        },
+
+        get s10Status() {
+            return this.s10.charge ? this.s10.charge.status : '';
+        },
+
+        s10StepClass(step) {
+            const status = this.s10Status;
+            if (step === 1) return this.s10.charge ? 'is-done' : 'is-now';
+            if (step === 2) return status === 'approved' ? 'is-done' : (status === 'sent' ? 'is-now' : '');
+
+            return status === 'approved' ? 'is-done' : '';
+        },
+
+        get s10SentText() {
+            return (texts.s10Sent || '').replace(':amount', this.s10AmountText).replace(':bill', this.s10BillNo);
+        },
+
+        get s10ByHandOpen() {
+            return !!(this.s10.charge && this.s10.charge.status === 'sent' && this.s10.charge.by_hand_allowed);
+        },
+
+        get s10NeedsManager() {
+            return !!(this.s10.charge && this.s10.charge.needs_manager);
+        },
+
+        openS10(p) {
+            const side = this.s10Needs(this.payments[p]);
+            const terms = this.s10TerminalsFor(this.payments[p] ? this.payments[p].method_id : '');
+            this.s10 = { open: true, part: p, side: side || 'card', terminal: terms.length ? String(terms[0].id) : '', charge: null, error: '', busy: false,
+                code: '', last4: '', approver: '', pin: '', qrSvg: '', qrPayload: '', qrRef: '', qrError: '' };
+            if (side === 'qr') this.s10LoadQr();
+        },
+
+        isS10Side(side) {
+            return this.s10.side === side;
+        },
+
+        pickS10Terminal(id) {
+            if (this.s10.charge) return;
+            this.s10.terminal = String(id);
+        },
+
+        isS10Terminal(id) {
+            return this.s10.terminal === String(id);
+        },
+
+        async s10Post(url, body) {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': urls.csrf || '' },
+                credentials: 'same-origin',
+                body: JSON.stringify(body || {}),
+            });
+            const json = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                const errors = json && json.errors ? Object.values(json.errors).flat() : [];
+                throw new Error(errors[0] || (json && json.message) || texts.s10Failed || '');
+            }
+
+            return json.data || json;
+        },
+
+        /** অঙ্ক মেশিনে পাঠানো — তারপর মেশিনের উত্তরের অপেক্ষা (প্রতি ২ সেকেন্ডে দেখা) */
+        async s10Send() {
+            if (this.s10.busy || !this.s10.terminal || this.s10.charge) return;
+            this.s10.busy = true;
+            this.s10.error = '';
+            try {
+                this.s10.charge = await this.s10Post(urls.cardStart, { card_terminal_id: Number(this.s10.terminal), amount: this.s10Amount.toFixed(2), bill_no: this.s10BillNo });
+                this.s10Watch();
+            } catch (e) {
+                this.s10.error = e.message;
+            } finally {
+                this.s10.busy = false;
+            }
+        },
+
+        s10Watch() {
+            const charge = this.s10.charge;
+            if (!this.s10.open || !charge || charge.status !== 'sent') {
+                this.s10Settle();
+
+                return;
+            }
+            setTimeout(async () => {
+                if (!this.s10.open || !this.s10.charge || this.s10.charge.charge !== charge.charge) return;
+                try {
+                    const response = await fetch((urls.cardShow || '').replace('__C__', charge.charge), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                    if (response.ok) this.s10.charge = (await response.json()).data;
+                } catch (e) {
+                    // ⓘ নেট গেলে আবার দেখা — চার্জ সার্ভারে আছে
+                }
+                this.s10Watch();
+            }, 2000);
+        },
+
+        /** অনুমোদিত হলে ভাগে চার্জ আর অনুমোদন নম্বর বসে, পরিশোধ আবার চলে; বাতিল/প্রত্যাখ্যানে বার্তা */
+        s10Settle() {
+            const charge = this.s10.charge;
+            if (!charge) return;
+            if (charge.status === 'approved' && this.s10Part) {
+                this.s10Part.card_charge_id = String(charge.id);
+                this.s10Part.reference = charge.approval_code || '';
+                this.s10.open = false;
+                this.pay();
+
+                return;
+            }
+            if (charge.status === 'declined') this.s10.error = texts.s10Declined || '';
+            if (charge.status === 'cancelled') this.s10.charge = null;
+        },
+
+        async s10ByHand() {
+            const charge = this.s10.charge;
+            if (!charge || this.s10.busy) return;
+            this.s10.busy = true;
+            this.s10.error = '';
+            try {
+                this.s10.charge = await this.s10Post((urls.cardByHand || '').replace('__C__', charge.charge), {
+                    approval_code: this.s10.code.trim(), card_last4: this.s10.last4.trim(),
+                    approver_id: this.s10.approver ? Number(this.s10.approver) : null, approver_pin: this.s10.pin || null,
+                });
+                this.s10Settle();
+            } catch (e) {
+                this.s10.error = e.message;
+            } finally {
+                this.s10.busy = false;
+            }
+        },
+
+        async s10LoadQr() {
+            const part = this.s10Part;
+            if (!part) return;
+            this.s10.qrSvg = '';
+            this.s10.qrError = '';
+            try {
+                const q = new URLSearchParams({ payment_method_id: String(part.method_id), amount: this.s10Amount.toFixed(2), bill_no: this.s10BillNo });
+                const response = await fetch(urls.billQr + '?' + q.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                const json = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error((json && json.message) || texts.s10Failed || '');
+                this.s10.qrSvg = json.src || '';
+                this.s10.qrPayload = json.payload || '';
+                this.pushDisplay();
+            } catch (e) {
+                this.s10.qrError = e.message;
+            }
+        },
+
+        /** QR-এ টাকা এল — ব্যাংকের SMS/অ্যাপের রেফারেন্স ভাগে বসে, পরিশোধ আবার চলে (ব্যাংকের API এলে এটা লাগবে না) */
+        s10QrDone() {
+            const ref = this.s10.qrRef.trim();
+            if (ref === '' || !this.s10Part) return;
+            this.s10Part.reference = ref;
+            this.s10.open = false;
+            this.pay();
+        },
+
+        /** বন্ধ / অন্য উপায় — মেশিনে পাঠানো চার্জ থাকলে বাতিল করে যায় (মেশিন ঝুলে থাকে না) */
+        async closeS10() {
+            const charge = this.s10.charge;
+            this.s10.open = false;
+            this.s10.qrPayload = '';
+            this.pushDisplay();
+            if (charge && charge.status === 'sent') {
+                try {
+                    await this.s10Post((urls.cardCancel || '').replace('__C__', charge.charge), {});
+                } catch (e) {
+                    // ⓘ সার্ভার নিজেও পুরনো চার্জ ছাড়ে — এখানে কেবল চেষ্টা
+                }
+            }
+            this.s10.charge = null;
+        },
+
         isTender(kind) {
             return this.tender === String(kind);
+        },
+
+        /** পপআপের ধরন-ট্যাগ (নমুনা s1b) — IMEI ×2 · IMEI ×1 · সিরিয়াল */
+        snKindText(p) {
+            return p && p.snkind === 'imei2' ? 'IMEI ×2' : (p && p.snkind === 'imei1' ? 'IMEI ×1' : (texts.kindSerialNo || ''));
+        },
+
+        // ── s3 · বদলের বাঁয়ের ঘর — গ্রাহক যে পণ্য দিচ্ছেন (নমুনা v2 s3; মালিক, ১৮ ডিসেম্বর ২০২৬: "সেম টু সেম") ─────────────
+        // ⓘ কোথাকার: আমাদের বিক্রি (মূল বিল খাতা থেকে) / বাইরের কেনা; IMEI খাতায় খোঁজা; অবস্থার যাচাই; গ্রেডের দর; ছবি।
+        // ⛔ দাম, PIN আর নিয়মের আসল যাচাই সার্ভারে ([[TradeInService]]); এখানে কেবল দেখানো আর ঘর ভরা।
+        tradeFrom: 'out',
+        tradeLook: null,
+        tradeLookBusy: false,
+        tradeChecks: { screen: '', body: '', battery: '', camera: '', charging: '', box: '' },
+        tradePhotoN: 0,
+
+        setTradeFrom(v) {
+            this.tradeFrom = v;
+            this.$nextTick?.(() => this.$refs.tradeImei?.focus());
+        },
+
+        tradeFromIs(v) {
+            return this.tradeFrom === v ? 'true' : 'false';
+        },
+
+        /** Alt+O — মূল বিল খুঁজুন: "আমাদের বিক্রি" বেছে IMEI-র ঘরে */
+        originKey() {
+            if (this.mode === 'swap') this.setTradeFrom('ours');
+        },
+
+        async lookTrade() {
+            const imei = String(this.trade.imei || '').trim();
+            this.tradeLook = null;
+            if (imei.length < 6 || !urls.tradeLookup) return;
+            this.tradeLookBusy = true;
+            try {
+                const r = await fetch(urls.tradeLookup + '?imei=' + encodeURIComponent(imei), { headers: { Accept: 'application/json' } });
+                if (!r.ok) return;
+                const d = await r.json();
+                this.tradeLook = d;
+                if (d && d.found && d.model_id && this.tradeModels.some((m) => String(m.id) === String(d.model_id))) {
+                    this.trade.product_id = String(d.model_id);
+                }
+                if (d && d.found && d.bill && !d.in_stock) this.tradeFrom = 'ours';
+            } catch (e) {
+                this.tradeLook = null;
+            } finally {
+                this.tradeLookBusy = false;
+            }
+        },
+
+        get tradeImeiTag() {
+            const d = String(this.trade.imei || '').replace(/\D/g, '');
+            if (d.length !== 15) return '';
+            let sum = 0;
+            for (let i = 0; i < 15; i++) {
+                let n = Number(d[i]);
+                if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; }
+                sum += n;
+            }
+            return sum % 10 === 0 ? (texts.pieceLuhnOk || '') : (texts.pieceLuhnBad || '');
+        },
+
+        get tradeImeiClass() {
+            return this.tradeImeiTag === (texts.pieceLuhnOk || '_') ? 'is-ok' : '';
+        },
+
+        /** মডেল — IMEI থেকে চেনা হলে কেবল দেখানো, নইলে তালিকা */
+        get tradeModelKnown() {
+            const d = this.tradeLook;
+            return !!(d && d.found && String(d.model_id) === String(this.trade.product_id));
+        },
+
+        get tradeModelLabel() {
+            const d = this.tradeLook;
+            if (!this.tradeModelKnown) return '';
+            return d.model + (d.colour ? ' · ' + d.colour : '');
+        },
+
+        get tradeLookText() {
+            const d = this.tradeLook;
+            if (this.tradeLookBusy) return texts.swapLooking || '';
+            if (!d) return texts.swapLookHint || '';
+            if (!d.found) return texts.swapNotOurs || '';
+            if (d.in_stock) return texts.swapInStock || '';
+            if (d.bill) {
+                return (texts.swapOurBill || '').replace(':no', d.bill.no).replace(':date', d.bill.date || '—')
+                    .replace(':days', d.bill.days === null ? '—' : String(d.bill.days))
+                    .replace(':paid', d.bill.paid ? '৳' + taka(Number(d.bill.paid)) : '—');
+            }
+            return texts.swapKnown || '';
+        },
+
+        get tradeLookClass() {
+            const d = this.tradeLook;
+            return d && d.found && d.in_stock ? 'is-r' : 'is-g';
+        },
+
+        toggleTradeFlag(k) {
+            this.trade[k] = !this.trade[k];
+        },
+
+        tradeFlagPressed(k) {
+            return this.trade[k] ? 'true' : 'false';
+        },
+
+        swapCheck(k, v) {
+            this.tradeChecks[k] = this.tradeChecks[k] === v ? '' : v;
+        },
+
+        swapCheckPressed(k, v) {
+            return this.tradeChecks[k] === v ? 'true' : 'false';
+        },
+
+        /** "অবস্থার যাচাই — ৬টার nটা ঠিক" — ব্যাটারি ৮০%-এর ওপরে আর বাক্স+চার্জার = ঠিক */
+        get tradeChecksText() {
+            const c = this.tradeChecks;
+            let ok = ['screen', 'body', 'camera', 'charging'].filter((k) => c[k] === 'ok').length;
+            if (Number(c.battery) >= 80) ok++;
+            if (c.box === 'full') ok++;
+            return (texts.swapChecks || '').replace(':n', String(ok));
+        },
+
+        tradeGradeGuide(g) {
+            const v = trade && trade.guides ? trade.guides[this.trade.product_id + ':' + g.id] : undefined;
+            return v === undefined || v === null ? null : Number(v);
+        },
+
+        tradeGradeText(g) {
+            const v = this.tradeGradeGuide(g);
+            return v === null ? '—' : '৳' + taka(v);
+        },
+
+        tradeGradeOn(g) {
+            return String(this.trade.grade_id) === String(g.id) ? 'is-on' : '';
+        },
+
+        pickGrade(g) {
+            this.trade.grade_id = String(g.id);
+            const v = this.tradeGradeGuide(g);
+            if (v !== null) this.trade.price = String(v);
+        },
+
+        /** Alt+P — দামের তালিকা: গ্রেডের দরের সারিতে */
+        priceListKey() {
+            if (this.mode === 'buy') return this.buyPriceKey();
+            if (this.mode !== 'swap') return;
+            document.querySelector('.pos-swap .pos-grade button')?.focus();
+        },
+
+        get tradeGuideLine() {
+            return (texts.swapGuideLine || '').replace(':grade', this.tradeGradeName || '—');
+        },
+
+        get tradeAdjust() {
+            if (this.tradeGuide === null) return 0;
+            return Math.round(((Number(this.trade.price) || 0) - this.tradeGuide) * 100) / 100;
+        },
+
+        get tradeAdjustText() {
+            const a = this.tradeAdjust;
+            return (a < 0 ? '−' : (a > 0 ? '+' : '')) + '৳' + taka(Math.abs(a));
+        },
+
+        get tradeAdjustClass() {
+            return this.tradeAdjust < 0 ? 'is-neg' : '';
+        },
+
+        /** Alt+K — ছবি তুলুন */
+        photoKey() {
+            if (this.mode === 'buy') return this.buyPhotoKey();
+            if (this.mode === 'swap') this.$refs.tradePhotos?.click();
+        },
+
+        photosPicked(e) {
+            this.tradePhotoN = e && e.target && e.target.files ? e.target.files.length : 0;
+        },
+
+        get tradePhotoText() {
+            return this.tradePhotoN > 0 ? (texts.swapPhotos || '').replace(':n', String(this.tradePhotoN)) : (texts.swapPhotoAdd || '');
+        },
+
+        get tradePhotoClass() {
+            return this.tradePhotoN > 0 ? 'is-has' : '';
+        },
+
+        get tradeAccessoriesOut() {
+            return this.trade.accessories || (texts['swapBox_' + this.tradeChecks.box] || '');
+        },
+
+        /** বিলের মাথায় "নেওয়া হলো" সারি — মডেল আর দাম বসলে */
+        get gotRows() {
+            return this.mode === 'swap' && this.trade.product_id !== '' && (Number(this.trade.price) || 0) > 0 ? 1 : 0;
+        },
+
+        get gotName() {
+            return (texts.swapGot || '') + ' · ' + (this.tradeModelKnown ? this.tradeModelLabel : this.tradeModelName.split(' · ')[0]);
+        },
+
+        get gotImeiTag() {
+            const d = String(this.trade.imei || '');
+            return 'IMEI ' + (d.length > 10 ? d.slice(0, 6) + '…' + d.slice(-4) : d);
+        },
+
+        get gotPriceText() {
+            return '−৳' + taka(Number(this.trade.price) || 0);
+        },
+
+        get swapRowsText() {
+            return (texts.swapRows || '').replace(':n', String(this.lines.length + this.gotRows));
+        },
+
+        get swapFootText() {
+            return (texts.swapFoot || '').replace(':t', String(this.gotRows)).replace(':n', String(this.lines.length));
+        },
+
+        /** ক্যাশিয়ারের সীমা — বদলে পুরনো ফোনের দাম গাইডের ভেতরে হলে ম্যানেজার লাগে না */
+        get swapLimitText() {
+            return this.tradeNeedsPin ? (texts.swapLimitOver || '') : (texts.swapLimitOk || '');
         },
 
         // ── Alt+I · পিস বাছুন (গ্যাজেট কাউন্টার, মালিকের ok করা নমুনা, ১১ ডিসেম্বর ২০২৬) ─────────────
@@ -1746,6 +2979,82 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return (this.pieceLineNow?.serials || []).some(s => s.number === piece.number);
         },
 
+        /*
+         * ⭐ নমুনা v2 s2-র ঘরগুলো (মালিক, ১৮ ডিসেম্বর ২০২৬) — শেষ বাছা পিস (IMEI-2 নিজে আসে, সবুজ নোটে উৎস),
+         * IMEI-1-এর অঙ্ক আর লুন-যাচাই, *#06# মেলানো (ঐচ্ছিক), FIFO-র দিন, অবস্থার রং।
+         */
+        piece06: false,
+
+        get piecePicked() {
+            const list = this.pieceLineNow?.serials || [];
+            return list.length ? list[list.length - 1] : null;
+        },
+
+        get pieceImei1() {
+            const p = this.piecePicked;
+            return p ? String(p.imei1 || p.number || '') : '';
+        },
+
+        get pieceImei2() {
+            const p = this.piecePicked;
+            return p && p.imei2 ? String(p.imei2) : '';
+        },
+
+        get pieceLuhn() {
+            const d = this.pieceImei1.replace(/\D/g, '');
+            if (d.length !== 15) return '';
+            let sum = 0;
+            for (let i = 0; i < 15; i++) {
+                let n = Number(d[i]);
+                if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; }
+                sum += n;
+            }
+            return sum % 10 === 0 ? (texts.pieceLuhnOk || '') : (texts.pieceLuhnBad || '');
+        },
+
+        get pieceFromText() {
+            const p = this.piecePicked;
+            if (!p) return '';
+            const from = p.from || null;
+            return (texts.pieceFrom || '')
+                .replace(':date', p.received || '—')
+                .replace(':supplier', from && from.supplier ? from.supplier : '—')
+                .replace(':doc', from && from.doc ? from.doc : '—');
+        },
+
+        get pieceFifoText() {
+            const first = this.pieceList.find((x) => x.number === this.firstSellable);
+            // ⓘ পিসই না থাকলে FIFO-র কথা নেই — "(— দিন)" দেখাত
+            if (!first) return '';
+            const days = first.days != null ? String(first.days) : '—';
+            return (texts.pieceFifo || '').replace(':days', days);
+        },
+
+        get pieceHistoryUrl() {
+            const p = this.piecePicked;
+            return (urls.serials || '') + (p ? '?serial=' + encodeURIComponent(p.imei1 || p.number) : '');
+        },
+
+        openPieceHistory() {
+            if (this.pieceHistoryUrl) window.open(this.pieceHistoryUrl, '_blank', 'noopener');
+        },
+
+        pieceTagClass(piece) {
+            return piece.sellable ? 'is-ok' : (piece.status === 'in_qc' ? 'is-warn' : 'is-bad');
+        },
+
+        pieceRowClass(piece) {
+            return (this.isPicked(piece) ? 'is-cur ' : '') + (piece.sellable ? 'is-pickable' : 'is-locked');
+        },
+
+        pieceColour(piece) {
+            return piece.color || '—';
+        },
+
+        piece06Is(v) {
+            return this.piece06 === v ? 'true' : 'false';
+        },
+
         /** গুদামে কত দিন — 0 দিনও দেখায়; নেই হলে — (CSP বাঁধনে ?? চলে না, তাই এখানে) */
         pieceDays(piece) {
             return piece.days === null || piece.days === undefined ? '—' : piece.days;
@@ -1835,6 +3144,16 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
+            // ⛔ নিয়ন্ত্রিত ওষুধ — প্রেসক্রিপশন ছাড়া পরিশোধ বন্ধ (সার্ভারেও [[CounterRx]])
+            this.rxBlock = this.rxNeeded;
+            if (this.rxBlock) return;
+
+            // ⭐ কোম্পানির বিলের অংশ — কোম্পানির ভাগ বাছার পরে কার্ট বদলালে নগদটা পুরনো থাকত, আর বাড়তিটা নীরবে কোম্পানির
+            //   ভাগে উঠত (সার্ভার ভাগ = মোট − শোধ)। F9-এ নগদ = এখনকার মোট − বাছা ভাগ (Apollo রিভিউ, ১৮ ডিসেম্বর ২০২৬)
+            if (this.cb.on && this.cb.mode === 'part' && ! this.splitting) {
+                this.paid = Math.max(0, this.total - Math.min(this.total, Math.max(0, Number(this.cb.share) || 0))).toFixed(2);
+            }
+
             if (String(this.paid).trim() === '' && this.tender !== 'credit') {
                 this.paid = this.total.toFixed(2);
             }
@@ -1844,11 +3163,27 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.paid = this.total.toFixed(2);
             }
 
+            // ⭐ s10 — মেশিনের চার্জ বা QR-এর রেফারেন্স বাকি থাকলে আগে সেই পর্দা; সেখানে শেষ হলে এখানে আবার আসে
+            const waiting = this.payments.findIndex((part) => this.s10Needs(part) !== '');
+            if (waiting >= 0) {
+                this.openS10(waiting);
+
+                return;
+            }
+
+            // ⭐ পাঠানোর ঠিক আগে কার্টের ছবি — সার্ভার ফেরালে ফেরত পাতায় কার্ট ফেরে ([[saveCartBack]])
+            const key = document.querySelector('#pos-billform [name=idempotency_key]');
+            saveCartBack(this, key ? key.value : '');
             this.$nextTick(() => this.$refs.checkout?.form?.requestSubmit(this.$refs.checkout));
         },
 
         /** Esc — আগে খোঁজার লেখা, তারপর খোলা প্যানেল, শেষে (জিজ্ঞেস করে) পুরো বিল */
         escape() {
+            if (this.s10.open) {
+                this.closeS10();
+
+                return;
+            }
             if (this.tradeOpen) {
                 this.tradeOpen = false;
 
@@ -1895,6 +3230,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.lines = [];
                 this.paid = '';
                 this.useTender('cash');
+                this.cbReset();
             }
         },
 
@@ -1914,6 +3250,56 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         openLast() {
             if (urls.lastShow) window.open(urls.lastShow, '_blank', 'noopener');
+        },
+
+        /*
+         * ⭐ নমুনার চাবির সারি (s1/s3/s4, ১৮ ডিসেম্বর ২০২৬) — "আরও ▾" মেনু আর গ্যাজেটের নতুন চাবি।
+         * ⓘ পাতার ঠিকানা Blade থেকে আসে (চাবি না থাকলে বোতামই নিভে থাকে); পিসের নম্বর বিলের শেষ পিস থেকে।
+         */
+        moreOpen: false,
+
+        toggleMore() {
+            this.moreOpen = !this.moreOpen;
+        },
+
+        /** বিলের শেষ নম্বর-রাখা পিস (IMEI-1 না থাকলে সিরিয়াল), না থাকলে '' */
+        get lastPieceNo() {
+            for (let i = this.lines.length - 1; i >= 0; i--) {
+                const pieces = this.lines[i].serials || [];
+                if (pieces.length > 0) return String(pieces[pieces.length - 1].number || '');
+            }
+
+            return '';
+        },
+
+        /** Alt+H — পিসের ইতিহাস (মজুদের সিরিয়াল খাতা), নতুন ট্যাবে; Alt+R — ওয়ারেন্টির খাতা, সেখান থেকে মেরামতের টিকিট */
+        openPieceBook(url, key) {
+            if (!url) return;
+            const no = this.lastPieceNo;
+            window.open(no ? url + (url.includes('?') ? '&' : '?') + key + '=' + encodeURIComponent(no) : url, '_blank', 'noopener');
+        },
+
+        /** Alt+E — কিস্তি: পরিশোধে EMI বাছা (প্ল্যান না থাকলে কিছুই নয়) */
+        emiKey() {
+            if (this.mode === 'sale' && this.hasEmi && this.lines.length > 0) this.chooseGroup('emi');
+        },
+
+        /** Alt+C অবস্থার যাচাই · Alt+N NEIR — পুরনো ফোনের ঘরের যাচাইয়ের টিক (বদলে বাঁয়ের কলামে) */
+        focusTradeCheck(which) {
+            if (this.mode === 'sale') return;
+            if (this.mode === 'swap') {
+                document.querySelector('.pos-swap .pos-ck button')?.focus();
+                return;
+            }
+            // ⓘ পুরনো কেনায় Alt+C = ১২টা অবস্থার প্রশ্নের প্রথমটা (নমুনা s4); Alt+N = NEIR-এর টিক
+            if (which !== 'neir') {
+                setTimeout(() => document.querySelector('.pos-buy .pos-ck button')?.focus(), 60);
+
+                return;
+            }
+            const box = '.pos-buy';
+            const at = which === 'neir' ? 2 : 0;
+            setTimeout(() => document.querySelectorAll(box + ' .pos-trade-checks input')[at]?.focus(), 60);
         },
 
         /** F4 — শেষ সারির "দাম বদল" ট্যাব, ছাড়ের ঘরে (নমুনা s2b: দাম আর ছাড় সারির সম্পাদনায়, অনুমোদন লাগে) */

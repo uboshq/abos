@@ -2060,6 +2060,18 @@ return [
          * ⓘ বন্ধ (ডিফল্ট): আগের মতোই দায়িত্বের নিয়ম ([[SalesResponsibility]], মালিক ২৩ নভেম্বর)। ঐচ্ছিক: বাছলে সেই জন, না
          *   বাছলে নিয়ম। বাধ্যতামূলক: না বাছলে বিল হয় না। ⛔ কেবল এই কোম্পানির চালু সদস্য।
          */
+        /*
+         * ⭐ কাউন্টারের বাড়তি সুবিধার সুইচ — শাখা ধরে, ডিফল্টে চালু (মালিক, ১৮ ডিসেম্বর ২০২৬; [[CounterFeatures]])।
+         * ⓘ ওষুধের সুইচগুলো চালু থাকলেও বোতাম আসে কেবল কাউন্টারে "ফার্মেসি" ধরন চালু থাকলে।
+         */
+        ...array_map(fn (string $feature) => [
+            'key' => 'sales.pos.feat.'.$feature,
+            'label' => 'sales::settings.pos_feat.'.$feature,
+            'type' => 'boolean',
+            'default' => true,
+            'group' => 'counter_features',
+            'per_branch' => true,
+        ], [...\App\Modules\Sales\Services\CounterFeatures::ALL, ...\App\Modules\Sales\Services\CounterFeatures::PHARMACY]),
         ['key' => 'sales.pos_salesperson', 'label' => 'sales::settings.pos_salesperson', 'type' => 'select',
             'options' => ['off', 'optional', 'required'], 'option_label' => 'sales::settings.pos_salesperson_is.',
             'default' => 'off', 'group' => 'entry'],

@@ -51,9 +51,7 @@ $retail = [
                 // ⭐ "POS কাউন্টার খুলুন" — ভরাট বোতাম, নতুন ট্যাবে পুরো পর্দা (মালিক, ১৬ ডিসেম্বর ২০২৬: Odoo-র "Open Register"-এর মতো)
                 ['label' => 'pos::menu.open_counter', 'icon' => 'cash', 'route' => 'sales.pos.index', 'route_params' => ['counter' => 1], 'permission' => 'sales.pos',
                     'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos', 'cta' => true],
-                // ⭐ "বদল ও পুরাতন কেনা" — কাউন্টারের ঠিক নিচে, দ্বিতীয় রঙের ভরাট বোতাম (মালিক, ১৬ ডিসেম্বর ২০২৬: "পজ কাউন্টারের মতোই জরুরি … কমলা না")
-                ['label' => 'pos::menu.exchange', 'icon' => 'swap', 'route' => 'sales.pos.index', 'route_params' => ['counter' => 1, 'mode' => 'swap'], 'permission' => 'sales.pos',
-                    'from' => 'sales', 'setting' => 'sales.screen_pos', 'section' => 'pos', 'cta' => true],
+                // ⓘ আলাদা "বদল ও পুরাতন কেনা" সারি নেই — কাউন্টারের ভিতরেই বিক্রি/বদল/পুরাতন কেনা (মালিক, ১৮ ডিসেম্বর ২০২৬: "একই কাউন্টারে … ঠিক করো")
                 /*
                  * ⭐ আন্তর্জাতিক রিটেইলের পূর্ণ মেনু (মালিক, ১৬ ডিসেম্বর ২০২৬: "আন্তর্জাতিক স্ট্যান্ডার্ড … যা যা লাগবে সব ঢোকাও") —
                  *   Lightspeed/Shopify POS/Square/LS Retail-এর মিল। পর্দা না আসা পর্যন্ত `planned` ("শীঘ্রই", নিভে থাকে)।

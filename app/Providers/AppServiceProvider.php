@@ -336,6 +336,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        /*
+         * ⛔ ঠিকানা https হলে তৈরি করা সব লিংকও https — টানেল/প্রক্সির পেছনে (mgo ডেমো, Cloudflare) Laravel অনুরোধকে http ভাবত,
+         *   route() http:// দিত, আর পাতার CSP (connect-src 'self') কাউন্টারের প্রতিটা fetch আটকাত: IMEI খোঁজা, অফার, গিফট কার্ড,
+         *   বার্তা (১৮ ডিসেম্বর ২০২৬, s3-এর স্ক্রিনশটে ধরা)। ⓘ লাইভ আগে থেকেই https — সেখানে কিছু বদলায় না।
+         */
+        if (str_starts_with((string) config('app.url'), 'https://') && ! $this->app->runningUnitTests()) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
         // ⭐ কোম্পানির webhook — গ্রাহক, পণ্য, বিল তৈরি হলে (প্ল্যাটফর্ম চালু থাকলে কেবল; ১৬ ডিসেম্বর ২০২৬)
         \App\Providers\CompanyHooks::listen();
 

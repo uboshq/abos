@@ -186,4 +186,18 @@ return [
     'deposit_bank_line_first' => 'A reported deposit is matched to a bank statement line before it is taken into a bank or MFS account (the bank has the final word)', // ⭐ step C
     'deposit_match_days' => 'Days before or after the reported date to suggest a bank match', // ⭐ step C
     'buyback_cash_limit' => 'Used-goods buy: cash a cashier may pay alone (৳) — above it, a manager\'s PIN',
+    // ⓘ কাউন্টারের সুবিধার সুইচ ([[CounterFeatures]], ১৮ ডিসেম্বর ২০২৬)
+    'pos_feat' => [
+        'oos' => "Out of stock — show on search, with other branches' stock",
+        'company_bill' => 'Company billing — all or part of the bill to a company account',
+        'to_counter' => 'Send to counter — one person makes the bill, the cashier takes the money',
+        'manual_bill' => 'Enter hand-written bills later (manual bill list)',
+        'category_split' => 'Bill totals by category, taxable value and VAT',
+        'doctor' => 'Medicine: doctor name and prescription photo',
+        'generic' => 'Medicine: Generic button — cheaper brand of the same generic first',
+        'batch_guard' => 'Medicine: batch/expiry per line, first-expiry-first-out, scheduled drugs need a prescription',
+        'mrp_change' => 'Medicine: old/new MRP',
+        'loose' => 'Medicine: strip/loose sale',
+        'refill' => 'Medicine: refill reminder SMS',
+    ],
 ];

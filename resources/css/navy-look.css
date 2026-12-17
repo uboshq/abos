@@ -537,6 +537,24 @@ html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] [data-panel-s
     :root[data-ui='navy'] header[data-topbar] [data-company-name] { font-size: 22px !important; line-height: 28px !important; -webkit-text-stroke: .4px currentColor; }
 }
 
+/* ⭐ কোম্পানির নাম — নীল নয়, গাঢ় কয়লা-কালো; আরও বড় আর মোটা (মালিক, ১৮ ডিসেম্বর ২০২৬: "নীল না … কালো বা ছাই … আর একটু বোল্ড …
+   আর একটু বড়, উচ্চতাটা আছে")। ⓘ রঙ শুধু নামের; শাখার খোপ নিজের রঙেই থাকে। */
+:root[data-ui='navy'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child,
+:root[data-ui='navy'] header[data-topbar] [data-company-name] { color: #1c2330 !important; }
+:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-company-branch] > button > span:first-of-type > span:first-child,
+:root[data-ui='navy'][data-theme='dark'] header[data-topbar] [data-company-name] { color: #eef1f6 !important; }
+@media (min-width: 768px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-name] {
+        font-size: 40px !important; line-height: 46px !important; -webkit-text-stroke: 1.1px currentColor;
+    }
+}
+@media (min-width: 768px) and (max-width: 1439px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-name] { font-size: 34px !important; line-height: 42px !important; -webkit-text-stroke: 1px currentColor; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+    :root[data-ui='navy'] header[data-topbar] [data-company-name] { font-size: 25px !important; line-height: 32px !important; -webkit-text-stroke: .6px currentColor; }
+}
+
 /* ⭐ চলতি পাতার সারি — গাঢ় মেনুতে সাদা পট নয় (মালিকের ছবি, ১৬ ডিসেম্বর ২০২৬: "Document number series" সাদায় সাদা লেখা, পড়া যায় না) —
    নীল আভা আর সাদা লেখা; ভাঁজের ভিতরের সারি (--fold-on-bg) আর সাধারণ সারি (--rail-item-on-bg) দুইটাই */
 html:root[data-ui='navy']:not([data-theme='dark']) [data-site-map] {

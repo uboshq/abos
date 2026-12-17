@@ -1,0 +1,137 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Modules\Service;
+
+use App\Core\Services\SettingsService;
+use App\Core\Services\SmsOutboxService;
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Models\SmsOutbox;
+use App\Models\User;
+use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\Warehouse;
+use App\Modules\Inventory\Services\StockService;
+use App\Modules\Service\Models\JobCard;
+use App\Modules\Service\Models\QuoteLine;
+use App\Modules\Service\Services\JobParts;
+use App\Modules\Service\Services\JobWorkflow;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Mockery\MockInterface;
+use Tests\TestCase;
+
+/**
+ * ⭐ ১৮ ডিসেম্বর ২০২৬ — সার্ভিসের ফাঁক ৩: গ্রাহক "হ্যাঁ" বললে কোটেশনের যন্ত্রাংশ শাখার গুদামে ধরা।
+ *
+ * ⓘ যা ধরে: মাল থাকলে ধরা হয় আর কাজ মেরামতে যায়; কম থাকলে যতটা আছে ততটা ধরা আর কাজ "যন্ত্রাংশের অপেক্ষা"-য়,
+ *   ঘাটতি লেখা থাকে; বাতিলে ধরা ছাড়ে; সেটিং বন্ধে কিছুই ধরা হয় না।
+ */
+final class TheApprovedPartsAreKeptAsideTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Product $product;
+
+    private Warehouse $warehouse;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DemoSeeder::class);
+        $company = Company::query()->where('code', 'TDEPOT')->firstOrFail();
+        CompanyContext::set($company->id, $company->defaultBranch()?->id);
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+
+        $settings = app(SettingsService::class);
+        $settings->set('service.enabled', true);
+        $settings->set('service.sms.stages', '');
+        $settings->set('service.quote_signature', false);
+
+        $this->mock(SmsOutboxService::class, function (MockInterface $m): void {
+            $m->shouldReceive('hasPhone')->andReturn(true);
+            $m->shouldReceive('queue')->andReturn(new SmsOutbox);
+        });
+
+        $this->warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();
+        $this->product = Product::query()->where('track_batch', false)->where('is_service', false)->where('is_active', true)->orderBy('id')->firstOrFail();
+    }
+
+    public function test_parts_in_stock_are_kept_aside_and_the_repair_starts(): void
+    {
+        $this->stock('5');
+        $before = app(StockService::class)->availableQty($this->product, $this->warehouse);
+        $job = $this->quoted('2');
+
+        $job = app(JobWorkflow::class)->consent($job, true, 'phone', null);
+
+        $this->assertSame(JobCard::IN_REPAIR, $job->status);
+        $this->assertSame([(int) $this->product->id => '2.0000'], $this->held($job));
+        $this->assertSame(0, bccomp(bcsub($before, '2', 4), app(StockService::class)->availableQty($this->product, $this->warehouse), 4),
+            '⛔ ধরা মাল কাউন্টারে বিক্রয়যোগ্য থেকে বাদ যায়নি।');
+    }
+
+    public function test_a_short_part_sends_the_job_to_wait_for_parts(): void
+    {
+        $have = app(StockService::class)->availableQty($this->product, $this->warehouse);
+        $want = bcadd($have, '3', 4);
+        $job = $this->quoted($want);
+
+        $job = app(JobWorkflow::class)->consent($job, true, 'phone', null);
+
+        $this->assertSame(JobCard::AWAITING_PARTS, $job->status, '⛔ মাল কম, অথচ কাজ মেরামতে গেল।');
+        $this->assertStringContainsString(__('service::message.parts_short', ['list' => '']), (string) $job->events()->latest('id')->value('note'));
+        if (bccomp($have, '0', 4) > 0) {
+            $this->assertSame(0, bccomp($have, $this->held($job)[(int) $this->product->id] ?? '0', 4), 'যতটা আছে ততটা ধরা হয়নি।');
+        }
+    }
+
+    public function test_cancelling_lets_the_parts_go(): void
+    {
+        $this->stock('5');
+        $job = app(JobWorkflow::class)->consent($this->quoted('1'), true, 'phone', null);
+        $this->assertNotSame([], $this->held($job));
+
+        app(JobWorkflow::class)->move($job, JobCard::CANCELLED, 'customer left');
+
+        $this->assertSame([], $this->held($job), '⛔ বাতিলের পরেও মাল ধরা রয়ে গেল।');
+    }
+
+    public function test_nothing_is_kept_aside_when_the_setting_is_off(): void
+    {
+        app(SettingsService::class)->set('service.parts.reserve', false);
+        $this->stock('5');
+
+        $job = app(JobWorkflow::class)->consent($this->quoted('1'), true, 'phone', null);
+
+        $this->assertSame(JobCard::IN_REPAIR, $job->status);
+        $this->assertSame([], $this->held($job));
+    }
+
+    private function stock(string $qty): void
+    {
+        app(StockService::class)->move(product: $this->product, warehouse: $this->warehouse, sourceType: StockService::ADJUSTMENT,
+            sourceId: (int) $this->product->id, floor: $qty);
+    }
+
+    /** @return array<int, string> */
+    private function held(JobCard $job): array
+    {
+        return array_map(fn (string $q): string => bcadd($q, '0', 4), app(JobParts::class)->held($job));
+    }
+
+    private function quoted(string $qty): JobCard
+    {
+        $job = JobCard::query()->create([
+            'branch_id' => $this->warehouse->branch_id ?? CompanyContext::branchId(), 'document_no' => 'JOB-P-'.uniqid(), 'received_at' => now()->subDay(),
+            'intake_kind' => JobCard::OWN_PAID, 'status' => JobCard::AWAITING_CONSENT, 'customer_name' => 'Test', 'customer_phone' => '01700000000',
+            'device_type' => 'phone', 'brand' => 'Test', 'model' => 'T1', 'problem' => 'screen', 'diagnosis_fee' => '0', 'stage_since' => now(),
+            'quote_version' => 1, 'quote_total' => '1500', 'diagnosis' => 'Broken screen',
+        ]);
+        QuoteLine::query()->create(['job_card_id' => $job->id, 'kind' => QuoteLine::PART, 'product_id' => $this->product->id, 'description' => 'Display',
+            'qty' => $qty, 'unit_price' => '1500', 'amount' => '1500', 'line_no' => 1]);
+
+        return $job->fresh();
+    }
+}

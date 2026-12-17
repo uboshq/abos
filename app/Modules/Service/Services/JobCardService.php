@@ -101,6 +101,10 @@ final class JobCardService
         app(CustomerMatch::class)->link($job);
         // ⭐ S6 — চালু চুক্তিতে ঢাকা যন্ত্র হলে কার্ডে বাঁধা
         app(ContractService::class)->cover($job);
+        // ⭐ ১৮ ডিসেম্বর — অনলাইনের অনুরোধ থেকে খোলা হলে অনুরোধটা "নেওয়া", এই জবে বাঁধা
+        if ($job->source === JobCard::FROM_BOOKING && $job->source_ref !== null) {
+            app(BookingDesk::class)->attach((string) $job->source_ref, $job);
+        }
 
         $this->tellTheCustomer($job);
 

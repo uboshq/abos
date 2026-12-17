@@ -173,6 +173,34 @@
 @if (filled($facts['bill_to']['point']))<div class="small" data-place>{{ mb_strimwidth($facts['bill_to']['point'], 0, 40, '…') }}</div>@endif
 @if (filled($facts['bill_to']['address']))<div class="small">{{ $facts['bill_to']['address'] }}</div>@endif
 @if (filled($facts['bill_to']['phone']))<div class="small">{{ $facts['bill_to']['phone'] }}</div>@endif
+{{-- ⭐ বিলের ভাগ — পণ্যের ভাগ ধরে যোগফল, করযোগ্য মূল্য আর ভ্যাট, বিলের রাখা অঙ্ক থেকে ([[BillSplit::forInvoice()]]; অ্যাপোলো তালিকার ১১) --}}
+@php($split = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? app(\App\Modules\Sales\Services\BillSplit::class)->forInvoice($doc) : null)
+@if ($split && $split['groups'] !== [])
+    <div class="rule"></div>
+    <table class="sums" data-bill-split>
+        @foreach ($split['groups'] as $group)
+            <tr><td>{{ $group['name'] }}</td><td class="num">{{ $paper->money($group['amount']) }}</td></tr>
+        @endforeach
+        @if ($split['vat_on'])
+            <tr data-split-taxable><td>{{ __('sales::counter.split_taxable', [], $st['lang']) }}</td><td class="num">{{ $paper->money($split['taxable']) }}</td></tr>
+            <tr data-split-vat><td>{{ __('sales::counter.split_vat', [], $st['lang']) }}</td><td class="num">{{ $paper->money($split['vat']) }}</td></tr>
+            @if (bccomp($split['exempt'], '0', 2) > 0)
+                <tr data-split-exempt><td>{{ __('sales::counter.split_exempt', [], $st['lang']) }}</td><td class="num">{{ $paper->money($split['exempt']) }}</td></tr>
+            @endif
+        @endif
+    </table>
+@endif
+{{-- ⭐ কোম্পানির বিল — যিনি মাল নিলেন, আর কোম্পানি কত দেবে ([[InvoiceBilledFor]], ১৮ ডিসেম্বর ২০২৬) --}}
+{{-- ⭐ ওষুধের বিল — ডাক্তার আর রোগী ([[InvoiceRx]]) --}}
+@php($rx = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? $doc->rx : null)
+@if ($rx && ($rx->doctor || $rx->patient))
+    <div class="small" data-rx>{{ $rx->doctor ? __('sales::counter.rx_doctor', [], $st['lang']).': '.$rx->doctor : '' }}{{ $rx->doctor && $rx->patient ? ' · ' : '' }}{{ $rx->patient ? __('sales::counter.rx_patient', [], $st['lang']).': '.$rx->patient : '' }}</div>
+@endif
+@php($billedFor = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? $doc->billedFor : null)
+@if ($billedFor)
+    <div class="small" data-billed-for>{{ __('sales::counter.cb_for', [], $st['lang']) }}: <strong>{{ $billedFor->name }}</strong>{{ $billedFor->phone ? ' · '.$billedFor->phone : '' }}{{ $billedFor->ref ? ' · '.$billedFor->ref : '' }}</div>
+    <div class="small" data-company-share>{{ __('sales::counter.cb_share', [], $st['lang']) }}: {{ $paper->money($billedFor->company_share) }}</div>
+@endif
 {{-- ⭐ কাউন্টারের "বাসায় পৌঁছানো" — ডেলিভারির লোক রসিদ থেকেই ঠিকানা পড়েন --}}
 @if (filled($facts['deliver_to']['address'] ?? null))
     <div class="rule"></div>

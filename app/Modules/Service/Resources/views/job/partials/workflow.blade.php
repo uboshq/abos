@@ -86,18 +86,39 @@
                 @if ($job->consent_at) · {{ $job->consent_at->format('d/m/Y H:i') }} @endif
                 · {{ __('service::field.quote_version') }} {{ $job->quote_version }}
                 @if ($job->consent_note) — {{ $job->consent_note }} @endif</p>
+            @if ($job->consent_signer || $job->consent_hash)
+                @php($signed = \App\Modules\Service\Services\JobWorkflow::quoteMatches($job))
+                <p class="mt-1 text-sm">{{ __('service::field.signed_by') }}: <b>{{ $job->consent_signer ?? '—' }}</b>
+                    @if ($job->consent_ip) · {{ $job->consent_ip }} @endif
+                    · <x-ui.badge :tone="$signed ? 'success' : 'warning'">{{ __($signed ? 'service::field.quote_unchanged' : 'service::field.quote_changed_since') }}</x-ui.badge></p>
+                @if ($job->getRawOriginal('consent_signature'))
+                    <img src="{{ $job->getRawOriginal('consent_signature') }}" alt="{{ __('service::field.signature') }}" class="mt-2 h-28 rounded-(--radius-field) border border-(--color-border) bg-white">
+                @endif
+            @endif
         @else
             <p class="text-sm text-(--color-text-muted)">—</p>
         @endif
 
         @can('consent', $job)
-            <form method="POST" action="{{ route('service.job.consent', ['job' => $job->id]) }}" class="mt-2 grid gap-2 sm:grid-cols-2">
+            <form method="POST" action="{{ route('service.job.consent', ['job' => $job->id]) }}" x-data="signaturePad" class="mt-2 grid gap-2 sm:grid-cols-2">
                 @csrf
                 <x-ui.select name="answer" :label="__('service::field.consent')"
                              :options="['yes' => __('service::field.answer_yes'), 'no' => __('service::field.answer_no')]" required />
                 <x-ui.select name="via" :label="__('service::field.via')"
                              :options="['phone' => __('service::field.via_is.phone'), 'in_store' => __('service::field.via_is.in_store')]" required />
                 <div class="sm:col-span-2"><x-ui.field name="note" id="consent_note" :label="__('service::field.note')" /></div>
+                <div class="sm:col-span-2">
+                    <x-ui.field name="signer_name" id="consent_signer" :label="__('service::field.signer_name')" :value="old('signer_name', $job->customer_name)" />
+                    <p class="mt-2 text-sm font-medium">{{ __('service::field.signature') }}</p>
+                    <p class="text-xs text-(--color-ink-muted)">{{ __('service::field.quote_sign_hint') }}</p>
+                    <canvas x-ref="pad" class="mt-1 h-40 w-full touch-none rounded-(--radius-field) border border-(--color-border) bg-white"
+                        aria-label="{{ __('service::field.signature') }}"
+                        x-on:pointerdown="down" x-on:pointermove="move" x-on:pointerup="up" x-on:pointerleave="up"></canvas>
+                    <input type="hidden" name="signature" x-ref="out">
+                    <button type="button" class="mt-1 text-xs font-medium text-(--color-link) hover:underline" x-on:click="clear">{{ __('service::field.signature_clear') }}</button>
+                    @error('signature')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+                    @error('signer_name')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+                </div>
                 <div><x-ui.button type="submit" tone="primary">{{ __('service::field.save_consent') }}</x-ui.button></div>
             </form>
         @endcan
@@ -176,5 +197,14 @@
                 </ul>
             @endif
         @endcan
+        {{-- ⭐ গ্রাহকের "হ্যাঁ"-তে শাখার গুদামে ধরা যন্ত্রাংশ (ফাঁক ৩, ১৮ ডিসেম্বর ২০২৬) --}}
+        @php($held = app(\App\Modules\Service\Services\JobParts::class)->held($job))
+        @if ($job->lines->contains(fn ($l) => $l->kind === 'part' && $l->product_id !== null))
+            <p class="mt-2 text-xs text-slate-600" data-parts-held>
+                {{ $held === [] ? __('service::field.parts_held_none') : __('service::field.parts_held') }}@if ($held !== []):
+                    @foreach ($job->lines->where('kind', 'part')->whereNotNull('product_id')->unique('product_id') as $l){{ $l->product?->name() }} × {{ rtrim(rtrim($held[$l->product_id] ?? '0', '0'), '.') ?: '0' }}@if (! $loop->last), @endif @endforeach
+                @endif
+            </p>
+        @endif
     </section>
 </div>

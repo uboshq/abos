@@ -47,4 +47,8 @@ return [
     'signature_needed' => 'The customer must sign on the screen.',
     'technician_busy' => 'This technician already has a visit at :time.',
     'visit_moved' => 'This visit has moved on — reload the page.',
+    'signer_needed' => 'Write the name of the person signing.',
+    'booking_phone' => 'Enter a valid mobile number.',
+    'booking_too_many' => 'You already have open requests from this number. We will call you.',
+    'booking_handled' => 'This request was already handled.',
 ];

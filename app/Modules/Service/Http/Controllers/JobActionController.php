@@ -106,8 +106,11 @@ class JobActionController extends Controller implements HasMiddleware
             'answer' => ['required', Rule::in(['yes', 'no'])],
             'via' => ['required', Rule::in(['phone', 'in_store'])],
             'note' => ['nullable', 'string', 'max:300'],
+            'signer_name' => ['nullable', 'string', 'max:120'],
+            'signature' => ['nullable', 'string', 'max:'.\App\Modules\Service\Services\FieldService::SIGNATURE_MAX],
         ]);
-        $this->workflow->consent($job, $data['answer'] === 'yes', $data['via'], $data['note'] ?? null);
+        $this->workflow->consent($job, $data['answer'] === 'yes', $data['via'], $data['note'] ?? null,
+            ['name' => $data['signer_name'] ?? null, 'png' => $data['signature'] ?? null, 'ip' => $request->ip()]);
 
         return $this->back($request, $job, __('service::message.consent_saved'));
     }

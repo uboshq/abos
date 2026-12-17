@@ -28,6 +28,10 @@ return new class extends Migration
         if (! Schema::hasColumn('pos_gift_card_moves', 'ref')) {
             return;
         }
+        // ⓘ MySQL গিফট কার্ডের ফরেন কি-র নিজের সূচি ফেলে দিয়ে এই ইউনিকটাকেই ধরে রেখেছে — আগে আলাদা সূচি দিই, তারপর ফেলি।
+        Schema::table('pos_gift_card_moves', function (Blueprint $t): void {
+            $t->index('gift_card_id', 'gcm_card_fk');
+        });
         Schema::table('pos_gift_card_moves', function (Blueprint $t): void {
             $t->dropUnique('gcm_ref_once');
             $t->dropColumn('ref');

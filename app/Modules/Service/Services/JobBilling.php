@@ -147,6 +147,9 @@ final class JobBilling
                 throw ValidationException::withMessages(['bill' => __('service::validation.nothing_to_bill')]);
             }
 
+            // ⓘ কাউন্টারের ধরে রাখা বিল নিজেই মাল ধরে — কাজের নামে ধরা আগে ছাড়া, নইলে একই মাল দুইবার ধরা থাকত
+            app(JobParts::class)->release($locked);
+
             $invoice = $this->pos->park([
                 'customer_id' => $locked->customer_id,
                 'warehouse_id' => $warehouseId,
