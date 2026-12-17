@@ -537,6 +537,59 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.pushDisplay();
             }
             ['lines', 'pointsInput', 'pointsInfo', 'roundingInput', 'roundingSign', 'chosen'].forEach((k) => this.$watch?.(k, () => this.pushDisplay()));
+
+            // ⭐ বিলের ভাগ (category · করযোগ্য · ভ্যাট) — সুইচ চালু থাকলে কার্ট বদলালেই আবার জিজ্ঞেস ([[BillSplit]])
+            if (this.features.category_split && urls.split) {
+                ['lines', 'chosen'].forEach((k) => this.$watch?.(k, () => this.queueSplit()));
+                this.queueSplit();
+            }
+        },
+
+        /*
+         * ⭐ বিলের ভাগ — মালিকের অ্যাপোলো তালিকার ১১ (সব দোকানের, `category_split`)।
+         * ⛔ পর্দা ভ্যাট গোনে না — সার্ভার বিল বসানোর একই হিসাবে বলে ([[BillSplit::preview()]]); রসিদে বিলের রাখা অঙ্ক।
+         * ⓘ সারির ছাড় = হাতের ছাড় + অফার + কুপন — সারির মোট ([[lineTotal()]]) যা, সার্ভারও তাই দেখে।
+         */
+        split: null,
+        splitTimer: null,
+
+        splitLines() {
+            return this.lines.map((l) => ({
+                id: l.id, qty: l.qty, rate: l.rate,
+                discount: Math.max(0, this.lineBase(l) - this.lineTotal(l)).toFixed(2),
+            }));
+        },
+
+        queueSplit() {
+            clearTimeout(this.splitTimer);
+            if (this.lines.length === 0) {
+                this.split = null;
+
+                return;
+            }
+            this.splitTimer = setTimeout(() => this.loadSplit(), 400);
+        },
+
+        async loadSplit() {
+            if (! urls.split || this.lines.length === 0) return;
+            try {
+                const response = await fetch(cartUrl(urls.split, {}, this.splitLines()), { headers: { 'Accept': 'application/json' } });
+                this.split = response.ok ? await response.json() : null;
+            } catch {
+                this.split = null; // নেট গেলে ভাগটা কেবল দেখা যায় না; বিল চলে
+            }
+        },
+
+        get splitGroups() {
+            return this.split && this.split.groups ? this.split.groups : [];
+        },
+
+        get splitVat() {
+            return !! (this.split && this.split.vat_on);
+        },
+
+        get splitExempt() {
+            return this.split ? Number(this.split.exempt) || 0 : 0;
         },
 
         displayLast: { key: '' },

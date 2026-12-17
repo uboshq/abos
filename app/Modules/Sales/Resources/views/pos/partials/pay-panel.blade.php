@@ -174,6 +174,17 @@
                 <div class="pos-savebox tabular-nums" x-show="saving > 0" x-cloak>
                     <span>{{ __('sales::counter.save_box') }}</span><b x-text="'৳' + money(saving)"></b>
                 </div>
+                {{-- ⭐ বিলের ভাগ — পণ্যের ভাগ ধরে যোগফল, তার নিচে করযোগ্য মূল্য আর ভ্যাট (মালিকের অ্যাপোলো তালিকার ১১; [[BillSplit]]) --}}
+                <div class="pos-split tabular-nums" x-show="splitGroups.length > 0" x-cloak data-pos-split>
+                    <template x-for="g in splitGroups" :key="g.name">
+                        <span class="pos-split-g"><span x-text="g.name"></span> <b x-text="'৳' + money(g.amount)"></b></span>
+                    </template>
+                    <div class="pos-split-vat" x-show="splitVat">
+                        <span>{{ __('sales::counter.split_taxable') }} <b x-text="'৳' + money(split ? split.taxable : 0)"></b></span>
+                        <span>{{ __('sales::counter.split_vat') }} <b x-text="'৳' + money(split ? split.vat : 0)"></b></span>
+                        <span x-show="splitExempt > 0">{{ __('sales::counter.split_exempt') }} <b x-text="'৳' + money(split ? split.exempt : 0)"></b></span>
+                    </div>
+                </div>
 
                 <div class="pos-tenders is-six" role="group" aria-label="{{ __('sales::counter.tenders') }}">
                     <button type="button" @click="chooseGroup('cash')" :aria-pressed="isGroup('cash') ? 'true' : 'false'">

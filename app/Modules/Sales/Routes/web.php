@@ -83,6 +83,8 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         // ⓘ Alt+I পিস বাছুন — এই পণ্যের পিসগুলো, কেবল পড়া (গ্যাজেট কাউন্টার, ১১ ডিসেম্বর ২০২৬)
         Route::get('/pieces', [PosController::class, 'pieces'])->name('pieces');
         Route::get('/elsewhere', [PosController::class, 'elsewhere'])->name('elsewhere');
+        // ⓘ বিলের ভাগ — পণ্যের ভাগ ধরে যোগফল, করযোগ্য, ভ্যাট; কেবল জিজ্ঞেস ([[CounterSplitController]], অ্যাপোলো ১১)
+        Route::get('/split', \App\Modules\Sales\Http\Controllers\CounterSplitController::class)->name('split');
         // ⓘ ওষুধ: এই গুদামের ব্যাচ আর মেয়াদ, FEFO ক্রমে — কেবল পড়া ([[CounterBatchController]], ১৮ ডিসেম্বর ২০২৬)
         Route::get('/batches', \App\Modules\Sales\Http\Controllers\CounterBatchController::class)->name('batches');
         // ⓘ খুঁজে না-পাওয়া, মজুদ-শূন্য পণ্য + অন্য শাখার মজুদ ([[PosController::outOfStock()]], ১৮ ডিসেম্বর ২০২৬)
