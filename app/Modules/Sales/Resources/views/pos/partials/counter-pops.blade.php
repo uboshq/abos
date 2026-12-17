@@ -102,16 +102,35 @@
             </div>
         </template>
 
-        {{-- EMI — ব্যাংক × মেয়াদ --}}
+        {{-- ⭐ EMI — ব্যাংক × মেয়াদ, কার্ডের শেষ ৪ অঙ্ক আর অনুমোদন নম্বর, কিস্তির হিসাব (মালিক, ১৯ ডিসেম্বর ২০২৬).
+             ⓘ বিলের অঙ্ক প্ল্যানের ন্যূনতমের নিচে — প্ল্যানটা নিভে থাকে, পাশে ন্যূনতম। প্ল্যান না থাকলে কোথায় যোগ করতে হয়, লিংকসহ। --}}
         <template x-if="tpIs('emi')">
-            <div class="pos-tpgrid">
-                <div class="pos-prov" role="group" aria-label="{{ __('sales::counter.emi_which') }}">
+            <div class="pos-tpgrid" data-pos-emi-pop>
+                <template x-if="! hasEmi">
+                    <p class="pos-alert" role="status" data-pos-emi-none>{{ __('sales::counter.emi_none') }}
+                        @if (\Illuminate\Support\Facades\Route::has('pos.emi_plans'))
+                            <a href="{{ route('pos.emi_plans') }}" target="_blank" rel="noopener">{{ __('sales::counter.emi_add_plan') }}</a>
+                        @endif
+                    </p>
+                </template>
+                <div class="pos-prov" role="group" aria-label="{{ __('sales::counter.emi_which') }}" x-show="hasEmi" data-pos-emi-plans>
                     <template x-for="pl in emiPlans" :key="pl.id">
                         <button type="button" @click="useEmi(pl.id)" :aria-pressed="isEmi(pl.id) ? 'true' : 'false'"
-                                :aria-disabled="emiFits(pl) ? 'false' : 'true'" x-text="pl.label"></button>
+                                :aria-disabled="emiFits(pl) ? 'false' : 'true'" :title="emiWhyNot(pl)"><span x-text="pl.label"></span><small x-show="! emiFits(pl)" x-text="emiWhyNot(pl)"></small></button>
                     </template>
                 </div>
-                <p class="pos-hint" role="status" x-show="emiNote" x-text="emiNote"></p>
+                <p class="pos-hint" role="status" x-show="emiNote" x-text="emiNote" data-pos-emi-note></p>
+                <template x-if="emiChosen !== null">
+                    <div class="pos-tpgrid">
+                        <div class="pos-tprow">
+                            <label class="pos-tpf"><span>{{ __('sales::counter.tp_last4') }}</span><input type="text" x-model="tp.last4" maxlength="4" inputmode="numeric" autocomplete="off"></label>
+                            <label class="pos-tpf"><span>{{ __('sales::counter.tp_approval') }}</span><input type="text" x-model="tp.code" maxlength="20" autocomplete="off" spellcheck="false"></label>
+                        </div>
+                        <p class="pos-tpchg"><span>{{ __('sales::counter.emi_per_month') }}</span><b x-text="emiPerMonthText"></b></p>
+                        <p class="pos-tpchg"><span>{{ __('sales::counter.emi_total') }}</span><b x-text="'৳' + money(total)"></b></p>
+                        <p class="pos-tpchg"><span>{{ __('sales::counter.emi_charge_by') }}</span><b x-text="emiChargeText"></b></p>
+                    </div>
+                </template>
             </div>
         </template>
 

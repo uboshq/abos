@@ -848,4 +848,13 @@ return [
     'bw_close' => 'OK — buy-back cancelled',
     'bs_charge_note' => 'Charge for',
     'bs_charge_note_ph' => 'Delivery, service charge …',
+    // ⭐ EMI popup (owner, 19 Dec 2026)
+    'emi_add_plan' => 'Add an EMI plan',
+    'emi_min_from' => 'from ৳:min',
+    'emi_per_month' => 'Monthly instalment',
+    'emi_per_month_val' => '৳:amount × :months months',
+    'emi_total' => 'Customer pays in total',
+    'emi_charge_by' => 'Bank charge',
+    'emi_charge_shop' => 'paid by the shop — :rate% = ৳:charge',
+    'emi_pick_first' => 'Pick the bank and term first.',
 ];

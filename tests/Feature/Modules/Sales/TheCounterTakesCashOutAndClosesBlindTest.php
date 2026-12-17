@@ -438,12 +438,14 @@ final class TheCounterTakesCashOutAndClosesBlindTest extends TestCase
         }
         $this->assertStringContainsString(e(__('sales::counter.tender_mfs_sub')), $html, '⛔ MFS-এর নিচে "মোবাইল ব্যাংকিং" নেই।');
         /*
-         * ⓘ EMI এখন নিজের পপআপে (মালিক, ১৭–১৮ ডিসেম্বর ২০২৬): কিস্তির প্ল্যান না থাকলে বোতাম নিভে থাকে, কারণসহ —
-         * নিভে থাকাটা Alpine-এর `hasEmi`-তে বাঁধা, তাই পাতার লেখায় দুইটাই দেখা হয়: বাঁধনটা আর কারণের লেখা।
+         * ⓘ EMI নিজের পপআপে, অন্য টাকার বোতামের মতো (মালিক, ১৯ ডিসেম্বর ২০২৬): প্ল্যান না থাকলেও বোতাম খোলে —
+         *   পপআপ কারণ বলে আর প্ল্যান যোগের পাতার লিংক দেয়; প্ল্যানের সারি আর পরিশোধের ঘরে নেই, পপআপে।
          */
-        $this->assertMatchesRegularExpression('/data-pos-emi[^>]*@click="openTender\(\'emi\'\)"[^>]*:aria-disabled="hasEmi \? \'false\' : \'true\'"/su', $html,
-            '⛔ EMI-র বোতাম প্ল্যান ছাড়াও চাপা যায়।');
-        $this->assertStringContainsString((string) \Illuminate\Support\Js::from(__('sales::counter.emi_none')), $html, '⛔ EMI নিভে থাকলে কারণ বলা হয় না।');
+        $this->assertMatchesRegularExpression('/data-pos-emi[^>]*@click="openTender\(\'emi\'\)"/su', $html, '⛔ EMI-র বোতাম পপআপ খোলে না।');
+        $this->assertDoesNotMatchRegularExpression('/data-pos-emi[^>]*:aria-disabled="hasEmi/su', $html, '⛔ প্ল্যান না থাকলে EMI-র বোতাম এখনো নেভানো।');
+        $this->assertStringContainsString(e(__('sales::counter.emi_none')), $html, '⛔ প্ল্যান না থাকলে কারণ বলা হয় না।');
+        $this->assertStringContainsString(e(route('pos.emi_plans')), $html, '⛔ প্ল্যান যোগের পাতার লিংক নেই।');
+        $this->assertSame(1, substr_count($html, 'data-pos-emi-plans'), '⛔ EMI-র প্ল্যানের সারি পপআপ ছাড়াও পরিশোধের ঘরে।');
     }
 
     /**

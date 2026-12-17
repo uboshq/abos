@@ -852,4 +852,13 @@ return [
     'bw_close' => 'বুঝেছি — কেনা বাতিল',
     'bs_charge_note' => 'কিসের খরচ',
     'bs_charge_note_ph' => 'ডেলিভারি, সার্ভিস চার্জ …',
+    // ⭐ EMI-র পপআপ (মালিক, ১৯ ডিসেম্বর ২০২৬)
+    'emi_add_plan' => 'EMI প্ল্যান যোগ করুন',
+    'emi_min_from' => 'ন্যূনতম ৳:min',
+    'emi_per_month' => 'মাসে কিস্তি',
+    'emi_per_month_val' => '৳:amount × :months মাস',
+    'emi_total' => 'গ্রাহক মোট দেবেন',
+    'emi_charge_by' => 'ব্যাংকের চার্জ',
+    'emi_charge_shop' => 'দোকান দেবে — :rate% = ৳:charge',
+    'emi_pick_first' => 'আগে ব্যাংক আর মেয়াদ বাছুন।',
 ];

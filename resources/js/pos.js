@@ -1912,7 +1912,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
             if (['card', 'mfs', 'bank'].includes(group) && this.groupMethods(group).length === 0) return;
-            if (group === 'emi' && ! this.hasEmi) return;
+            // ⓘ EMI প্ল্যান না থাকলেও পপআপ খোলে — কোথায় যোগ করতে হয় বলে (মালিক, ১৯ ডিসেম্বর ২০২৬)
             this.chooseGroup(group);
             const amt = group === 'cash' ? (String(this.paid).trim() !== '' && Number(this.paid) > 0 ? String(this.paid) : '') : (group === 'credit' ? '0' : this.total.toFixed(2));
             this.tp = { open: true, group, amount: amt, last4: '', code: '', sender: '', txn: '', ref: '' };
@@ -1968,6 +1968,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
                     return;
                 }
+            } else if (g === 'emi') {
+                // ⛔ প্ল্যান ছাড়া OK নয় — পপআপ খোলা থাকে, কারণসহ
+                if (this.emiChosen === null || this.payments.length === 0) return;
+                const ref = [this.tp.last4 ? '****' + this.tp.last4 : '', this.tp.code].map((b) => String(b || '').trim()).filter(Boolean).join(' · ');
+                if (ref !== '') this.payments[0].reference = ref.slice(0, 100);
             } else if (['card', 'mfs', 'bank'].includes(g) && this.payments.length > 0) {
                 const part = this.payments[0];
                 // ⛔ পয়সায় গোনা — আধা পয়সার মোটে দুই ভাগের যোগ "যা দিলেন" থেকে ০.০১ সরে ৪২২ দিত (abos-64 রিভিউ)
@@ -2811,11 +2816,35 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return this.isGroup('credit') ? Math.max(0, this.total - (Number(this.paid) || 0)) : 0;
         },
 
+        /** ⓘ প্ল্যান নিভে থাকার কারণ — বিলের অঙ্ক ন্যূনতমের নিচে */
+        emiWhyNot(plan) {
+            return this.emiFits(plan) ? '' : (texts.emiMin || '').replace(':min', this.money(Number(plan.min) || 0));
+        },
+
+        /** ⭐ মাসে কত — বিলের মোট ÷ মেয়াদ; গ্রাহক মোটের বেশি দেন না, চার্জ দোকানের */
+        get emiPerMonthText() {
+            const plan = this.emiChosen;
+
+            if (! plan || ! plan.months) return '';
+
+            return (texts.emiPerMonth || '').replace(':amount', this.money(this.total / plan.months)).replace(':months', plan.months);
+        },
+
+        get emiChargeText() {
+            const plan = this.emiChosen;
+
+            if (! plan) return '';
+
+            return (texts.emiChargeShop || '').replace(':rate', plan.rate).replace(':charge', this.money(this.total * (Number(plan.rate) || 0) / 100));
+        },
+
         get emiNote() {
             const plan = this.emiPlans.find((p) => String(p.id) === this.emiPlanId);
 
             if (! plan) {
-                return this.emiPlans.some((p) => this.emiFits(p)) ? '' : (texts.emiTooSmall || '');
+                if (! this.hasEmi) return '';
+
+                return this.emiPlans.some((p) => this.emiFits(p)) ? (this.tpIs('emi') ? (texts.emiPickFirst || '') : '') : (texts.emiTooSmall || '');
             }
 
             const charge = (this.total * (Number(plan.rate) || 0) / 100).toFixed(2);
