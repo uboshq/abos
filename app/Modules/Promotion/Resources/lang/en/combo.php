@@ -9,6 +9,8 @@ return [
     'min_qty' => 'At least, per set',
     'fits' => 'Sets matched',
     'add_item' => 'Add product',
+    'fitted' => 'Fitted onto the phone (screen guard, cover)',
+    'fitted_short' => 'fitted onto the phone',
     'remove_item' => 'Remove',
     'empty' => 'No products chosen yet — a combo needs at least two.',
     'item_added' => 'Product added to the combo.',

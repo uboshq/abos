@@ -1186,7 +1186,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.offerChoices = choices;
                 this.pointsInfo = body.points || null;
                 // ⭐ বান্ডল/কম্বো — কার্ট বদলালে যে বান্ডল আর খাটে না, সেটা বাছাই থেকেও যায়
-                this.bundleChoices = body.bundles || [];
+                // ⓘ "ফোনে লাগিয়ে দেওয়া" জোড়া — সার্ভারের সারির ক্রম (asked) থেকে কার্টের সারির id-তে (নমুনা v2 অমিল ২৯)
+                this.bundleChoices = (body.bundles || []).map((b) => ({
+                    ...b,
+                    fit: (b.fitted || []).map(([a, h]) => [asked[a] ? asked[a].id : null, asked[h] ? asked[h].id : null]),
+                }));
                 this.bundlesChosen = this.bundlesChosen.filter((id) => this.bundleChoices.some((b) => b.id === id));
             } catch {
                 // ⓘ জাল না পেলে চিপ আসে না — বিক্রি চলে, অফার ছাড়া
@@ -3931,6 +3935,22 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         bundleChoices: [],
         bundlesChosen: [],
+
+        /** ⭐ "লাগিয়ে দেওয়া — সারি n-এর ফোনে" — বাছা কম্বোর আনুষাঙ্গিক যে ফোনে লাগে (নমুনা v2 অমিল ২৯); না হলে '' */
+        fittedTo(line) {
+            for (const b of this.bundleChoices) {
+                if (! this.bundlesChosen.includes(b.id)) {
+                    continue;
+                }
+                const pair = (b.fit || []).find(([a]) => a === line.id);
+                const at = pair ? this.lines.findIndex((l) => l.id === pair[1]) : -1;
+                if (at >= 0) {
+                    return (texts.fittedTo || '').replace(':n', String(at + 1));
+                }
+            }
+
+            return '';
+        },
 
         get bundleTaka() {
             return this.bundleChoices

@@ -717,6 +717,7 @@ return [
     'emi_on_card' => 'কার্ডে',
     'emi_picked' => 'EMI বাছা',
     'emi_line_tag' => 'ব্যাংক কিস্তি · :months মাস',
+    'fitted_to' => 'লাগিয়ে দেওয়া — সারি :n-এর ফোনে',
     'piece_held_on' => 'অন্য বিলে রাখা (#:no)',
     'tenders_how' => 'পরিশোধ কীভাবে',
     'psplit_total' => 'মোট',
