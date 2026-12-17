@@ -123,4 +123,46 @@ final class MyDayAndTheCallBookTest extends TestCase
         $this->actingAs($this->person(['sales.lead.view']));
         $this->get(route('crm.activity.index'))->assertForbidden();
     }
+    public function test_the_calendar_link_gives_only_ones_own_work_without_phones_and_stops_when_asked(): void
+    {
+        $lead = $this->lead($this->seller, 'Rahim; Sons, Ltd', '01711000999');
+        $this->post(route('crm.activity.store'), ['kind' => 'meeting', 'subject' => 'Visit the shop', 'lead_id' => $lead->id,
+            'due_at' => '2026-12-22 10:00', 'duration_minutes' => 60])->assertSessionHasNoErrors();
+        $other = $this->person(['sales.lead.view', 'crm.activity.view']);
+        $this->actingAs($other);
+        $this->post(route('crm.activity.store'), ['kind' => 'todo', 'subject' => 'Not yours', 'lead_id' => $this->lead($other, 'O', '01811000111')->id,
+            'due_at' => '2026-12-22 11:00'])->assertSessionHasNoErrors();
+        $this->actingAs($this->seller);
+
+        $made = $this->post(route('crm.calendar.make'));
+        $url = (string) $made->getSession()->get('feed_url');
+        $this->assertStringContainsString('/crm/calendar/', $url);
+        auth()->logout();
+
+        $ics = $this->get($url);
+        $ics->assertOk();
+        $this->assertStringStartsWith('text/calendar', (string) $ics->headers->get('Content-Type'));
+        $body = $ics->getContent();
+        $this->assertStringContainsString("BEGIN:VCALENDAR\r\n", $body);
+        $this->assertStringContainsString('DTSTART:20261222T040000Z', $body, 'ⓘ ঢাকার ১০টা = UTC ৪টা');
+        $this->assertStringContainsString('DTEND:20261222T050000Z', $body);
+        $this->assertStringContainsString('Rahim\; Sons\, Ltd', $body);
+        $this->assertStringNotContainsString('01711000999', $body);
+        $this->assertStringNotContainsString('Not yours', $body);
+
+        $this->actingAs($this->seller);
+        $this->post(route('crm.calendar.stop'))->assertSessionHasNoErrors();
+        auth()->logout();
+        $this->get($url)->assertNotFound();
+    }
+
+    public function test_a_long_calendar_line_is_folded_without_breaking_a_letter(): void
+    {
+        $folded = \App\Modules\Crm\Services\CalendarFeeds::fold('SUMMARY:'.str_repeat('আ', 40));
+        foreach (explode("\r\n", $folded) as $line) {
+            $this->assertLessThanOrEqual(75, strlen($line));
+            $this->assertTrue(mb_check_encoding($line, 'UTF-8'));
+        }
+        $this->assertSame('SUMMARY:'.str_repeat('আ', 40), str_replace("\r\n ", '', $folded));
+    }
 }

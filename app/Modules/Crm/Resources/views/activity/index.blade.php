@@ -23,6 +23,30 @@
     @include('crm::activity.table', ['heading' => __('crm::activity.coming'), 'list' => $coming])
     @include('crm::activity.table', ['heading' => __('crm::activity.done_today'), 'list' => $done])
 
+    <section data-boxed data-calendar class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-1 text-sm font-semibold">{{ __('crm::activity.feed') }}</h2>
+        <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('crm::activity.feed_note') }}</p>
+        @if (session('feed_url'))
+            <input type="text" readonly value="{{ session('feed_url') }}" aria-label="{{ __('crm::activity.feed') }}"
+                   class="mb-2 w-full rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-xs">
+            <p class="mb-2 text-xs">{{ __('crm::activity.feed_once') }}</p>
+        @elseif ($feed)
+            <p class="mb-2 text-xs">{{ __('crm::activity.feed_on', ['when' => $feed->last_read_at?->diffForHumans() ?? __('crm::activity.feed_never')]) }}</p>
+        @endif
+        <div class="flex flex-wrap gap-2">
+            <form method="POST" action="{{ route('crm.calendar.make') }}">
+                @csrf
+                <x-ui.button type="submit" tone="secondary">{{ $feed ? __('crm::activity.feed_new') : __('crm::activity.feed_make') }}</x-ui.button>
+            </form>
+            @if ($feed)
+                <form method="POST" action="{{ route('crm.calendar.stop') }}">
+                    @csrf
+                    <x-ui.button type="submit" tone="secondary">{{ __('crm::activity.feed_stop') }}</x-ui.button>
+                </form>
+            @endif
+        </div>
+    </section>
+
     <form method="POST" action="{{ route('crm.activity.store') }}" data-boxed
           class="grid gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 sm:grid-cols-2 xl:grid-cols-3">
         @csrf

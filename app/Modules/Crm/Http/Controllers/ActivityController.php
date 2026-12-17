@@ -78,6 +78,7 @@ final class ActivityController extends Controller implements HasMiddleware
                 ->orderByDesc('id')->limit(200)->get(['id', 'document_no', 'name'])
                 ->mapWithKeys(fn (Lead $l) => [(int) $l->id => $l->document_no.' · '.$l->name])->all(),
             'kinds' => Activities::KINDS,
+            'feed' => \App\Modules\Crm\Models\CalendarFeed::query()->where('user_id', $user->id)->first(),
             'today' => $today,
         ]);
     }

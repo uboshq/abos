@@ -8,6 +8,7 @@ use App\Modules\Crm\Http\Controllers\CannedReplyController;
 use App\Modules\Crm\Http\Controllers\ContractTermsController;
 use App\Modules\Crm\Http\Controllers\ActivityController;
 use App\Modules\Crm\Http\Controllers\BookingPageController;
+use App\Modules\Crm\Http\Controllers\CalendarFeedController;
 use App\Modules\Crm\Http\Controllers\BookingPublicController;
 use App\Modules\Crm\Http\Controllers\DealCreditController;
 use App\Modules\Crm\Http\Controllers\DeskSetupController;
@@ -128,6 +129,8 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/activities', [ActivityController::class, 'store'])->middleware('throttle:60,1')->name('activity.store');
     Route::post('/activities/{activity}/done', [ActivityController::class, 'done'])->whereNumber('activity')->name('activity.done');
     Route::post('/activities/{activity}/cancel', [ActivityController::class, 'cancel'])->whereNumber('activity')->name('activity.cancel');
+    Route::post('/my-day/calendar-link', [CalendarFeedController::class, 'make'])->middleware('throttle:10,1')->name('calendar.make');
+    Route::post('/my-day/calendar-link/stop', [CalendarFeedController::class, 'stop'])->name('calendar.stop');
 
     /* ⭐ বুকিং লিংক — কর্মীর দিক ([[BookingPageController]]) */
     Route::get('/booking-links', [BookingPageController::class, 'index'])->name('booking.index');
@@ -206,4 +209,9 @@ Route::group(['prefix' => 'crm/book', 'as' => 'book.', 'middleware' => 'throttle
 Route::group(['prefix' => 'crm/t', 'as' => 'track.', 'middleware' => 'throttle:120,1,crm-track', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
     Route::get('/o/{token}.gif', [CampaignTrackController::class, 'open'])->where('token', '[A-Za-z0-9]{40}')->name('open');
     Route::get('/c/{token}/{n}', [CampaignTrackController::class, 'click'])->where('token', '[A-Za-z0-9]{40}')->whereNumber('n')->name('click');
+});
+
+/* ⭐ "আমার দিন"-এর iCal লিংক — ক্যালেন্ডার (Google/Outlook/Apple) নিজে পড়ে; লগইন নেই, লিংকের চাবিই চাবি ([[CalendarFeedController]]) */
+Route::group(['prefix' => 'crm/calendar', 'as' => 'calendar.', 'middleware' => 'throttle:60,1,crm-calendar', RefuseSwitchedOffScreens::PICKS_ITS_COMPANY => true], function (): void {
+    Route::get('/{token}.ics', [CalendarFeedController::class, 'read'])->where('token', '[A-Za-z0-9]{48}')->name('read');
 });
