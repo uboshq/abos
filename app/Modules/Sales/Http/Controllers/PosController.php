@@ -770,7 +770,9 @@ class PosController extends Controller implements HasMiddleware
         }
 
         $customer = $invoice->customer;
-        $phone = (string) preg_replace('/[^\d+]/', '', (string) (($data['refill']['phone'] ?? '') ?: ($customer?->phone ?? '')));
+        // ⛔ খুচরা (walk-in) গ্রাহকের ফোন সবার — তাঁর নম্বরে কারো ওষুধের SMS নয়; নম্বর না লিখলে মনে করানো নেই (Apollo রিভিউ)
+        $own = (int) $invoice->customer_id !== (int) $this->settings->get('sales.walkin_customer_id', 0) ? ($customer?->phone ?? '') : '';
+        $phone = (string) preg_replace('/[^\d+]/', '', (string) (($data['refill']['phone'] ?? '') ?: $own));
         if ($phone === '') {
             return;
         }
