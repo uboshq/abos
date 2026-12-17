@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Sales\Models\SalesQuotation;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class QuoteRequest extends Model
 {
     use BelongsToCompany;
+    use HasPublicId;
+    use IsAudited;
 
     protected $table = 'commerce_quote_requests';
 

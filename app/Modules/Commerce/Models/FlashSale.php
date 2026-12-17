@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Contracts\ShowsItselfForSigning;
 use App\Core\Support\Money;
@@ -27,6 +28,7 @@ use Illuminate\Support\Carbon;
 class FlashSale extends Model implements ShowsItselfForSigning
 {
     use BelongsToCompany;
+    use HasPublicId;
     use IsAudited;
 
     public const DRAFT = 'draft';

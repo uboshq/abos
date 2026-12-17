@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Models;
 
+use App\Core\Concerns\HasPublicId;
+use App\Core\Concerns\IsAudited;
 use App\Modules\Inventory\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +23,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class FlashSaleLine extends Model
 {
+    use HasPublicId;
+    use IsAudited;
+
     protected $table = 'commerce_flash_sale_lines';
 
     protected $fillable = ['flash_sale_id', 'product_id', 'price', 'units_cap', 'per_buyer', 'units_sold'];

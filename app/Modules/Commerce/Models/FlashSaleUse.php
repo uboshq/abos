@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Models;
 
+use App\Core\Concerns\HasPublicId;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -17,6 +18,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class FlashSaleUse extends Model
 {
+    use HasPublicId;
+
     protected $table = 'commerce_flash_sale_uses';
 
     protected $fillable = ['flash_sale_line_id', 'online_order_id', 'customer_id', 'qty', 'released_at'];

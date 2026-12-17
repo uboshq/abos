@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use Illuminate\Database\Eloquent\Model;
 
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\Model;
 class DeliveryZone extends Model
 {
     use BelongsToCompany;
+    use HasPublicId;
     use IsAudited;
 
     protected $table = 'commerce_delivery_zones';

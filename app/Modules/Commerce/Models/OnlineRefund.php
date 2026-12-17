@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Commerce\Models;
 
 use App\Core\Concerns\BelongsToCompany;
+use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
 use App\Core\Contracts\ShowsItselfForSigning;
 use App\Core\Support\Money;
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class OnlineRefund extends Model implements ShowsItselfForSigning
 {
     use BelongsToCompany;
+    use HasPublicId;
     use IsAudited;
 
     /** ⓘ সইয়ের অপেক্ষায় — গেটওয়েকে কিছুই বলা হয়নি */
