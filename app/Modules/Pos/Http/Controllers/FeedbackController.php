@@ -51,6 +51,10 @@ final class FeedbackController extends Controller
             if ($invoice === null) {
                 throw ValidationException::withMessages(['bill_no' => __('pos::feedback.no_bill')]);
             }
+            // ⛔ এক বিলে একটাই মতামত — দ্বিতীয়টা প্রথমটাকে ঢাকত আর গড় নম্বর ফোলাত (abos-64-এর টেস্ট, ১৮ ডিসেম্বর ২০২৬)
+            if (Feedback::query()->where('invoice_id', $invoice->id)->exists()) {
+                throw ValidationException::withMessages(['bill_no' => __('pos::feedback.already')]);
+            }
         }
 
         Feedback::query()->create([

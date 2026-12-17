@@ -14,6 +14,7 @@ return [
     'save' => 'Save',
     'saved' => 'Feedback saved.',
     'no_bill' => 'No bill has this number.',
+    'already' => 'This bill\'s feedback is already taken.',
     'empty' => 'No feedback yet.',
     'col' => ['when' => 'When', 'bill_no' => 'Bill', 'customer' => 'Customer', 'rating' => 'Stars', 'comment' => 'Comment', 'by' => 'Recorded by'],
 ];
