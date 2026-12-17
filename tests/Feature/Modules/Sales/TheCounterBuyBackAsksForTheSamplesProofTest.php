@@ -159,7 +159,19 @@ final class TheCounterBuyBackAsksForTheSamplesProofTest extends TestCase
         $this->assertNotNull(SerialNumber::query()->numbered(self::OLD1)->first(), 'ফোনটা মজুদে ঢোকেনি');
     }
 
-    private function url(): string
+    public function test_the_screen_knows_how_often_the_seller_sold_to_us_and_offers_the_ledger(): void
+    {
+        $this->post($this->url(), $this->buy())->assertSessionHasNoErrors();
+
+        $response = $this->get(route('sales.pos.index', ['counter' => 1, 'mode' => 'buy']))->assertOk();
+        $seen = $response->viewData('trade')['sold_before'][(string) $this->seller->id] ?? null;
+
+        $this->assertSame(1, $seen['n'] ?? null, '⛔ নমুনার "আগে :n বার বিক্রি করেছেন" ঘর বিক্রেতার পুরনো কেনা গোনে না।');
+        $this->assertSame(now()->format('d-m-Y'), $seen['last'] ?? null);
+        $this->assertStringContainsString('buyLedgerKey()', (string) $response->getContent(), '⛔ Alt+L বিক্রেতার খাতা খোলে না।');
+    }
+
+        private function url(): string
     {
         return route('sales.pos.buy_back', ['counter' => 1]);
     }

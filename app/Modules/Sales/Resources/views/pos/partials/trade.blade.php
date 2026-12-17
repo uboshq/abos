@@ -11,8 +11,8 @@
     {{-- পুরনো কেনার বড় ঘর — বিলের জায়গায় --}}
     <section class="pos-card pos-buy" aria-labelledby="pos-buy-h">
         <header class="pos-buy-head">
-            <h2 id="pos-buy-h">{{ __('sales::counter.trade_buy_title') }}</h2>
-            <p>{{ __('sales::counter.trade_buy_lead') }}</p>
+            {{-- ⓘ নমুনা s4-এ শিরোনাম নেই — কলামগুলোই শুরু; পর্দা-পাঠকের জন্য থাকে --}}
+            <h2 id="pos-buy-h" class="sr-only">{{ __('sales::counter.trade_buy_title') }}</h2>
         </header>
         {{-- ⭐ নমুনা s4-এর হুবহু বাঁ আর মাঝের কলাম (১৮ ডিসেম্বর ২০২৬); ডানের টাকার কলাম pay-panel-এর .pos-buypay --}}
         @include('sales::pos.partials.buy-fields')

@@ -479,6 +479,8 @@ return [
     'buy_otp' => 'OTP পাঠান',
     'buy_otp_soon' => 'শীঘ্রই — বিক্রেতাকে OTP পাঠানোর ব্যবস্থা এখনো নেই',
     'buy_nid' => 'NID / পাসপোর্ট',
+    'buy_address' => 'ঠিকানা',
+    'buy_sold_before' => 'এই মানুষ আগে :n বার বিক্রি করেছেন (শেষ: :date) — খাতা দেখুন।',
     'buy_photo_nid' => 'NID — দুই পাশ',
     'buy_photo_face' => 'বিক্রেতার মুখের ছবি',
     'buy_photo_front' => 'সামনে',

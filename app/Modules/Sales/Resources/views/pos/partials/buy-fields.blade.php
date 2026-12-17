@@ -25,8 +25,8 @@
         <div class="pos-buyrow">
             <label class="pos-buyf"><span>{{ __('sales::counter.buy_nid') }} <i class="pos-req">*</i></span>
                 <input type="text" class="pos-buyin tabular-nums" x-model="trade.nid" inputmode="numeric" autocomplete="off" maxlength="30"></label>
-            <label class="pos-buyf"><span>{{ __('sales::counter.buy_imei') }} <i class="pos-req">*</i></span>
-                <input type="text" class="pos-buyin tabular-nums" x-model="trade.imei" inputmode="numeric" autocomplete="off" maxlength="80"></label>
+            <label class="pos-buyf"><span>{{ __('sales::counter.buy_address') }}</span>
+                <output class="pos-buyin" x-text="buySellerAddress"></output></label>
         </div>
         <div class="pos-buyrow">
             @foreach (['nid' => true, 'face' => false] as $slot => $must)
@@ -40,16 +40,31 @@
             @endforeach
         </div>
 
+        {{-- ⓘ নমুনা s4: "এই মানুষ আগে ২ বার বিক্রি করেছেন (শেষ: …)" — এই কোম্পানির পুরনো কেনার খাতা থেকে --}}
+        <p class="pos-note is-t" role="status" x-show="buySellerNote !== ''" x-cloak>
+            <x-ui.icon name="person" :size="16" /> <span x-text="buySellerNote"></span>
+        </p>
+
         <h3 class="pos-buyh"><x-ui.icon name="phone" :size="20" /> {{ __('sales::counter.buy_what') }}</h3>
         <div class="pos-buyrow">
-            <label class="pos-buyf"><span>{{ __('sales::counter.trade_imei2') }}</span>
-                <input type="text" class="pos-buyin tabular-nums" x-model="trade.imei2" inputmode="numeric" autocomplete="off" maxlength="80"></label>
+            <label class="pos-buyf"><span>{{ __('sales::counter.buy_imei') }} <i class="pos-req">*</i></span>
+                <span class="pos-buyin tabular-nums" :class="tradeImeiClass">
+                    <input type="text" x-model="trade.imei" inputmode="numeric" autocomplete="off" maxlength="80"
+                           @change="lookTrade()" @keydown.enter.prevent="lookTrade()">
+                    <em x-text="tradeImeiTag"></em></span></label>
             <label class="pos-buyf"><span>{{ __('sales::counter.buy_model') }} <i class="pos-req">*</i></span>
-                <select class="pos-buyin" x-model="trade.product_id">
+                <output class="pos-buyin is-ok" x-show="tradeModelKnown" x-cloak x-text="tradeModelLabel"></output>
+                <select class="pos-buyin" x-show="! tradeModelKnown" x-model="trade.product_id">
                     <option value="">{{ __('sales::counter.trade_model_pick') }}</option>
                     <template x-for="m in tradeModels" :key="m.id"><option :value="m.id" x-text="m.name"></option></template>
                 </select></label>
         </div>
+        <div class="pos-buyrow">
+            <label class="pos-buyf"><span>{{ __('sales::counter.trade_imei2') }}</span>
+                <input type="text" class="pos-buyin tabular-nums" x-model="trade.imei2" inputmode="numeric" autocomplete="off" maxlength="80"></label>
+        </div>
+        {{-- ⓘ নমুনা s4-এর NEIR/খাতার সবুজ ঘর — আমাদের খাতায় এই IMEI ([[CounterTradeLookupController]]) --}}
+        <p class="pos-note" :class="tradeLookClass" role="status"><x-ui.icon name="check-circle" :size="16" /> <span x-text="tradeLookText"></span></p>
         {{-- ⓘ ক্রম ঠিক রাখুন — Alt+N তৃতীয় টিকে (NEIR) যায় ([[pos.js]] focusTradeCheck) --}}
         <div class="pos-trade-checks pos-note is-g" role="group" aria-label="{{ __('sales::counter.trade_checks') }}">
             <label><input type="checkbox" x-model="trade.declared"> {{ __('sales::counter.trade_declared') }}</label>
