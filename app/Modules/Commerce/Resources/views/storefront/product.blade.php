@@ -44,6 +44,9 @@
                 · <span class="text-sm text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>
             @endif
         </p>
+        {{-- ⭐ E9 --}}
+        @php($limit = \App\Modules\Commerce\Services\OrderLimits::of($shop)[$product->id] ?? null)
+        @include('commerce::storefront.partials.order-limit')
         @php($body = app()->getLocale() === 'bn' && filled($page->description_bn) ? $page->description_bn : $page->description_en)
         @if (filled($body))
             <div class="whitespace-pre-line text-sm">{{ $body }}</div>

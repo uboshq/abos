@@ -108,9 +108,13 @@
                             @if ($buyable)
                                 <label class="flex items-center gap-2 text-sm">
                                     <span class="text-(--color-ink-muted)">{{ __('commerce::checkout.qty') }}</span>
-                                    <input type="number" name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id, $prefill[$product->id] ?? null) }}" min="0" max="1000" step="1" inputmode="numeric"
+                                    {{-- ⭐ E9 — সীমা থাকলে সর্বোচ্চ আর ছোট লেখা; ০ মানে এই পণ্য নিচ্ছেন না, তাই min ০-ই থাকে ([[OrderLimits]]) --}}
+                                    @php($limit = \App\Modules\Commerce\Services\OrderLimits::of($shop)[$product->id] ?? null)
+                                    <input type="number" name="qty[{{ $product->id }}]" value="{{ old('qty.'.$product->id, $prefill[$product->id] ?? null) }}" min="0" max="{{ $limit['max'] ?? 1000 }}" step="1" inputmode="numeric"
+                                           @if ($limit) aria-describedby="limit-{{ $product->id }}" @endif
                                            class="w-20 rounded-(--radius-field) border border-(--color-border) bg-(--color-surface-card) px-2 py-1 text-end tabular-nums">
                                 </label>
+                                @include('commerce::storefront.partials.order-limit')
                             @endif
                             </div>
                         </li>

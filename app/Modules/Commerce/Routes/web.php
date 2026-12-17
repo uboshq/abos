@@ -14,6 +14,7 @@ use App\Modules\Commerce\Http\Controllers\GiftReceiptController;
 use App\Modules\Commerce\Http\Controllers\ListingController;
 use App\Modules\Commerce\Http\Controllers\MarketplaceController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
+use App\Modules\Commerce\Http\Controllers\OrderLimitController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\ProductFeedController;
 use App\Modules\Commerce\Http\Controllers\QuickController;
@@ -54,6 +55,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::get('/listings', [ListingController::class, 'index'])->name('listing.index');
     Route::post('/listings', [ListingController::class, 'store'])->name('listing.store');
     Route::put('/listings/{listing}', [ListingController::class, 'update'])->name('listing.update');
+    // ⭐ E9 — অর্ডারপ্রতি কম আর বেশির সীমা ([[OrderLimitController]])
+    Route::put('/listings/{listing}/limits', [OrderLimitController::class, 'update'])->name('listing.limits');
     Route::get('/listings/page/{product}/edit', [ListingController::class, 'editPage'])->whereNumber('product')->name('listing.page.edit');
     Route::put('/listings/page/{product}', [ListingController::class, 'updatePage'])->whereNumber('product')->name('listing.page.update');
 
