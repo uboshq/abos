@@ -1089,6 +1089,8 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
     --pos-on-brand: #fff;
     --pos-teal: #0e7490;
     --pos-teal-deep: #164e63;
+    --pos-navy: #14365c;
+    --pos-grand: #0f5c63;
     --pos-red: #dc2626;
     --pos-red-deep: #b91c1c;
     --pos-violet: #a855f7;
@@ -1174,3 +1176,46 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-ccphone input { flex: 1; min-width: 0; border: 0 !important; box-shadow: none !important; background: transparent; outline: none; }
 [data-pos-sale] .pos-ccflag svg .is-g { fill: #006a4e; }
 [data-pos-sale] .pos-ccflag svg .is-r { fill: #f42a41; }
+
+/* ⭐ বিলের হিসাবের বাক্স — নমুনা v3 (মালিক, ১৭ ডিসেম্বর): লেবেল | টাকা, সব সারি এক উচ্চতা; রঙিন মাথা উপমোট, বড় "মোট দেয়" */
+[data-pos-sale] .pos-bsum { margin: 8px 0 0; border: 1px solid var(--color-border); border-radius: 14px; overflow: hidden; background: var(--color-surface-card); }
+[data-pos-sale] .pos-bs-head, [data-pos-sale] .pos-bs-grand { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; color: var(--pos-on-brand); }
+[data-pos-sale] .pos-bs-head { background: var(--pos-navy); }
+[data-pos-sale] .pos-bs-grand { background: var(--pos-grand); }
+[data-pos-sale] .pos-bs-head > span, [data-pos-sale] .pos-bs-grand > span { display: flex; flex-direction: column; font-size: 15px; font-weight: 700; }
+[data-pos-sale] .pos-bs-head small, [data-pos-sale] .pos-bs-grand small { font-size: 12px; font-weight: 500; opacity: .85; }
+[data-pos-sale] .pos-bs-head b { font-size: 24px; font-weight: 800; }
+[data-pos-sale] .pos-bs-grand b { font-size: 28px; font-weight: 800; }
+[data-pos-sale] .pos-bs-rows { margin: 0; }
+[data-pos-sale] .pos-bs-rows > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; padding: 0 16px; border-top: 1px solid var(--color-border); font-size: 15px; }
+[data-pos-sale] .pos-bs-rows dt { font-weight: 600; color: var(--color-ink); }
+[data-pos-sale] .pos-bs-rows dd { margin: 0; font-weight: 700; color: var(--color-ink); }
+[data-pos-sale] .pos-bs-rows .pos-round { display: flex; gap: 6px; }
+[data-pos-sale] .pos-bs-rows .pos-round select, [data-pos-sale] .pos-bs-rows .pos-round input { height: 30px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-card); color: var(--color-ink); }
+[data-pos-sale] .pos-bs-rows .pos-round select { width: 56px; }
+[data-pos-sale] .pos-bs-rows .pos-round input { width: 96px; text-align: right; padding: 0 8px; }
+[data-pos-sale] .pos-bs-fold { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; }
+[data-pos-sale] .pos-bs-open { flex-wrap: wrap; justify-content: flex-start !important; padding: 6px 16px !important; }
+[data-pos-sale] .pos-bs-in { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; font-size: 13px; }
+[data-pos-sale] .pos-bs-in input { width: 110px; height: 30px; border: 1px solid var(--color-border); border-radius: 8px; padding: 0 8px; text-align: right; background: var(--color-surface-card); color: var(--color-ink); }
+[data-pos-sale] .pos-bs-note { font-size: 12.5px; color: var(--color-ink-muted); justify-content: flex-start !important; min-height: 28px !important; }
+[data-pos-sale] .pos-bs-note.is-bad { color: var(--color-danger); font-weight: 600; }
+[data-pos-sale] .pos-bs-rows .is-offer { background: color-mix(in srgb, var(--color-success) 8%, transparent); }
+[data-pos-sale] .pos-bs-rows .is-offer dt, [data-pos-sale] .pos-bs-rows .is-offer dd { color: var(--color-success); }
+[data-pos-sale] .pos-bs-rows .is-disc { background: color-mix(in srgb, var(--color-warning) 10%, transparent); }
+[data-pos-sale] .pos-bs-rows .is-disc dt { color: var(--pos-amber); }
+[data-pos-sale] .pos-bs-rows .is-bundle { background: color-mix(in srgb, var(--color-success) 6%, transparent); }
+[data-pos-sale] .pos-bs-rows .is-rnd { background: color-mix(in srgb, var(--color-info) 6%, transparent); }
+[data-pos-sale] .pos-bs-rows .is-tin { background: color-mix(in srgb, var(--color-info) 8%, transparent); }
+[data-pos-sale] .pos-bs-rows .is-gift { background: color-mix(in srgb, var(--color-danger) 6%, transparent); border-top: 0; }
+[data-pos-sale] .pos-bs-rows .is-gift dt, [data-pos-sale] .pos-bs-rows .is-gift dd { color: color-mix(in srgb, var(--color-danger) 70%, var(--color-info)); }
+[data-pos-sale] .pos-bs-rows .is-pts { background: color-mix(in srgb, var(--color-warning) 10%, transparent); }
+[data-pos-sale] .pos-bs-rows .is-pts dt, [data-pos-sale] .pos-bs-rows .is-pts dd { color: var(--pos-amber); }
+[data-pos-sale] .pos-bs-rows .is-left dd { font-size: 16px; }
+[data-pos-sale] .pos-bs-rows .is-paid { background: color-mix(in srgb, var(--color-success) 10%, transparent); }
+[data-pos-sale] .pos-bs-rows .is-paid dt, [data-pos-sale] .pos-bs-rows .is-paid dd { color: var(--color-success); }
+[data-pos-sale] .pos-bs-rows .is-due { background: color-mix(in srgb, var(--color-danger) 8%, transparent); }
+[data-pos-sale] .pos-bs-rows .is-due dt, [data-pos-sale] .pos-bs-rows .is-due dd { color: var(--color-danger); }
+[data-pos-sale] .pos-bs-rows .is-old { background: color-mix(in srgb, var(--color-ink) 4%, transparent); }
+[data-pos-sale] .pos-bs-total { display: flex; align-items: center; justify-content: space-between; margin: 8px 10px 10px; padding: 8px 14px; border: 1px solid var(--color-border); border-radius: 10px; background: color-mix(in srgb, var(--color-ink) 5%, transparent); font-weight: 700; }
+[data-pos-sale] .pos-bs-total b { font-size: 19px; }
