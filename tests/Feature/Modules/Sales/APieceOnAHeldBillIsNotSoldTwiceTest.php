@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\User;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
+use App\Modules\Inventory\Models\SerialNumber;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\Inventory\Services\SerialNumberService;
 use App\Modules\Sales\Models\SalesInvoice;
@@ -25,6 +26,7 @@ use Tests\TestCase;
  * - F5-এ রাখা বিল তার বাছা IMEI/সিরিয়াল মনে রাখে; পিস বাছার তালিকায় সেটা "অন্য বিলে রাখা (#বিল)", বেচা যায় না।
  * - একই পিস দুই রাখা বিলে নয় — দ্বিতীয়টা থামে।
  * - রাখা বিল কাউন্টারে তুললে পিস ছাড়া পায়।
+ * - সার্ভারও আটকায়: রাখা বিলের পিস আরেক বিক্রিতে পাকা হয় না; তুলে নিজে বেচলে হয়।
  */
 final class APieceOnAHeldBillIsNotSoldTwiceTest extends TestCase
 {
@@ -109,7 +111,38 @@ final class APieceOnAHeldBillIsNotSoldTwiceTest extends TestCase
         $this->assertNull(SalesInvoice::query()->whereNotNull('parked_at')->latest('id')->firstOrFail()->parked_serials);
     }
 
+    public function test_the_server_refuses_to_sell_a_held_bills_piece_on_another_bill(): void
+    {
+        $this->park([self::A1])->assertSessionHasNoErrors();
+        $bill = SalesInvoice::query()->whereNotNull('parked_at')->latest('id')->firstOrFail();
+
+        // ⛔ পিস বাছার তালিকা এড়িয়ে নম্বর সরাসরি পাঠালেও — সার্ভার থামায়
+        $this->checkout([self::A1])->assertSessionHasErrors([
+            'serials' => __('sales::validation.piece_held_elsewhere', ['no' => self::A1, 'bill' => $bill->document_no]),
+        ]);
+        $this->assertSame(SerialNumber::IN_STOCK, SerialNumber::query()->numbered(self::A1)->value('status'), '⛔ রাখা বিলের পিস আরেক বিলে বেরিয়ে গেছে।');
+
+        // ⓘ অন্য পিস আগের মতোই বেচা যায়
+        $this->checkout([self::B1])->assertSessionHasNoErrors();
+        $this->assertSame(SerialNumber::SOLD, SerialNumber::query()->numbered(self::B1)->value('status'));
+
+        // ⓘ রাখা বিলটা তুলে নিজেই বেচলে — বাধা নেই
+        $this->post(route('sales.pos.resume', $bill))->assertRedirect();
+        $this->checkout([self::A1])->assertSessionHasNoErrors();
+        $this->assertSame(SerialNumber::SOLD, SerialNumber::query()->numbered(self::A1)->value('status'));
+    }
+
     // ── সাহায্যকারী ─────────────────────────────────────────────────────
+
+    /** @param list<string> $serials */
+    private function checkout(array $serials): TestResponse
+    {
+        return $this->post(route('sales.pos.checkout'), [
+            'warehouse_id' => $this->here->id,
+            'paid' => '100',
+            'lines' => [['product_id' => $this->phone->id, 'qty' => '1', 'rate' => '100', 'serials' => $serials, 'warranty_months' => '12']],
+        ]);
+    }
 
     /** @param list<string> $serials */
     private function park(array $serials): TestResponse
