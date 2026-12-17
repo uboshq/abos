@@ -7,9 +7,11 @@ namespace App\Modules\Service\Services;
 use App\Core\Services\SettingsService;
 use App\Core\Support\Actor;
 use App\Core\Support\DocumentStatus;
+use App\Core\Support\Money;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Sales\Models\SalesInvoice;
 use App\Modules\Sales\Services\PosService;
+use App\Modules\Service\Models\FieldVisit;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\QuoteLine;
 use Illuminate\Support\Carbon;
@@ -187,9 +189,9 @@ final class JobBilling
      *
      * @param  list<string>|null  $returned  ⭐ ফাঁক ৩১ — জমার কোন জিনিস ফেরত দেওয়া হলো (টিক); null = পর্দা জিজ্ঞেস করেনি (ব্যাচ/পুরনো পথ)
      */
-    public function deliver(JobCard $job, ?string $collectedBy, ?string $note, ?string $pickupCode = null, bool $override = false, ?array $returned = null): JobCard
+    public function deliver(JobCard $job, ?string $collectedBy, ?string $note, ?string $pickupCode = null, bool $override = false, ?array $returned = null, ?FieldVisit $atVisit = null): JobCard
     {
-        return DB::transaction(function () use ($job, $collectedBy, $note, $pickupCode, $override, $returned): JobCard {
+        return DB::transaction(function () use ($job, $collectedBy, $note, $pickupCode, $override, $returned, $atVisit): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
 
@@ -216,7 +218,13 @@ final class JobBilling
 
             // ⭐ ফাঁক ১৯ — নেওয়ার কোড: মিললে হাতে; না মিললে কেবল কাজ ভাগ করার চাবিওয়ালা, কারণ লিখে (পরিচয়পত্র/স্লিপ দেখে)
             $checked = null;
-            if ($locked->pickup_code_hash !== null) {
+            // ⭐ ফাঁক ৭৭ — বাসার ভিজিটে যন্ত্র গ্রাহকের কাছেই; প্রমাণ = এই কাজের শেষ হওয়া ভিজিটে গ্রাহকের সই
+            if ($atVisit !== null) {
+                if ((int) $atVisit->job_card_id !== (int) $locked->id || $atVisit->state !== FieldVisit::DONE || $atVisit->getRawOriginal('signature') === null) {
+                    throw ValidationException::withMessages(['deliver' => __('service::validation.visit_not_done')]);
+                }
+                $checked = 'visit';
+            } elseif ($locked->pickup_code_hash !== null) {
                 // ⛔ abos-64 (১৯ ডিসেম্বর): ৫ বার ভুলের পরে কোড আর চলে না, কেবল চাবিওয়ালার পথ খোলা
                 $key = JobCard::pickupTriesKey((int) $locked->id);
                 $lockedOut = RateLimiter::tooManyAttempts($key, JobCard::PICKUP_TRIES);
@@ -268,6 +276,51 @@ final class JobBilling
             }
 
             return $locked;
+        });
+    }
+
+    /**
+     * ⭐ ফাঁক ৭৭ (১৯ ডিসেম্বর ২০২৬) — বাসার ভিজিটেই বিল আর টাকা, তারপর কাজ বন্ধ (মাঠ-সার্ভিসের সাধারণ নিয়ম: "collect on site")।
+     *   ⓘ নতুন টাকার পথ নেই: সেই কাউন্টারের রাখা বিল ([[bill()]]) আর কাউন্টারের [[PosService::checkout()]] —
+     *     নগদ যায় টেকনিশিয়ানের নিজের বাক্সে (না থাকলে প্রধান টিলে), বিকাশ/কার্ড পদ্ধতির নিজের খাতে; পরে বাক্স জমা দেওয়ার সাধারণ পথ।
+     *   ⛔ পুরো টাকাই — ছাড় বা বাকি মাঠে নয় (ওগুলোর সই/সীমা কাউন্টারে); বিল পাকা না হলে কাজ খোলা থাকে।
+     */
+    public function collectAtVisit(FieldVisit $visit, int $warehouseId, string $paid, ?int $methodId, ?string $reference): SalesInvoice
+    {
+        return DB::transaction(function () use ($visit, $warehouseId, $paid, $methodId, $reference): SalesInvoice {
+            /** @var FieldVisit $v */
+            $v = FieldVisit::query()->lockForUpdate()->findOrFail($visit->id);
+            if ($v->state !== FieldVisit::DONE) {
+                throw ValidationException::withMessages(['paid' => __('service::validation.visit_not_done')]);
+            }
+            $job = JobCard::query()->findOrFail($v->job_card_id);
+            if (! $this->needsBill($job)) {
+                throw ValidationException::withMessages(['paid' => __('service::validation.nothing_to_bill')]);
+            }
+            $due = $this->total($job);
+            if (bccomp(bcadd($paid, '0', 4), $due, 4) !== 0) {
+                throw ValidationException::withMessages(['paid' => __('service::validation.visit_pay_in_full', ['amount' => Money::format($due)])]);
+            }
+
+            $invoice = $job->invoice;
+            if ($invoice === null || $invoice->status === DocumentStatus::CANCELLED) {
+                $invoice = $this->bill($job, $warehouseId);
+            } elseif ($invoice->status !== DocumentStatus::DRAFT) {
+                throw ValidationException::withMessages(['paid' => __('service::validation.already_billed', ['no' => $invoice->document_no])]);
+            }
+            $lines = $this->linesFor($job->fresh());
+            $done = $this->pos->checkout([
+                'resumed_invoice_id' => $invoice->id, 'customer_id' => $invoice->customer_id, 'warehouse_id' => (int) $invoice->warehouse_id,
+                'paid' => $paid, 'payment_method_id' => $methodId, 'reference' => $reference,
+                'narration' => $invoice->narration,
+            ], $lines)['invoice'];
+            if (! in_array($done->fresh()->status, DocumentStatus::POSTED, true)) {
+                throw ValidationException::withMessages(['paid' => __('service::validation.pay_first')]);
+            }
+
+            $this->deliver($job->fresh(), $v->signer_name, __('service::message.paid_at_visit'), atVisit: $v);
+
+            return $done;
         });
     }
 

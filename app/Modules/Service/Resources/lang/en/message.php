@@ -95,4 +95,6 @@ return [
     // ⭐ ফাঁক ৬৯ — পরিত্যক্ত যন্ত্র মজুদে
     'abandoned_stocked' => 'Job :no — the device is in stock as used (cost :cost), waiting for QC.',
     'comeback_reason_saved' => 'Reason saved.',
+    'paid_at_visit' => 'Paid at the house visit',
+    'paid_at_visit_done' => 'Paid — bill :no posted, job closed.',
 ];
