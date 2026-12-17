@@ -24,6 +24,10 @@ final class CrmPanels implements ContributesPanels
         if ($entity === 'portal_home' && $record instanceof Customer) {
             return [view('crm::portal.home-card')];
         }
+        /* ⭐ গ্রাহকের পাতায় ৩৬০° টাইমলাইন — বিল, আদায়, বার্তা, মেইল, অভিযোগ… নতুন আগে ([[CustomerTimeline]]) */
+        if ($entity === 'customer' && $record instanceof Customer && (auth()->user()?->can('crm.timeline.view') ?? false)) {
+            return [view('crm::timeline.panel', ['entries' => app(\App\Modules\Crm\Services\CustomerTimeline::class)->for($record, null, null, 50)])];
+        }
         /* ⭐ C7 — কোটেশনের পাতায় গ্রাহকের অনলাইন উত্তরের লিংক */
         if ($entity === 'sales_quotation' && $record instanceof SalesQuotation) {
             return [view('crm::quote.panel', ['quotation' => $record])];

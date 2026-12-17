@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Contracts\CustomerMailHistory;
 use App\Core\Support\DocumentStatus;
 use App\Models\PartyMessage;
 use App\Modules\Crm\Models\ContactConsent;
@@ -25,6 +26,8 @@ use Illuminate\Support\Collection;
  * ⭐ বিল, আদায়, ফেরত, পয়েন্ট, গ্রাহককে পাঠানো বার্তা, স্তরের বদল আর সম্মতি — নতুন দেখা সবার আগে। প্রতিটা উৎস
  * নিজের খাতা থেকেই পড়া হয়, কোনো কপি রাখা হয় না, তাই টাইমলাইন আর খাতা কখনো আলাদা কথা বলে না।
  * ⭐ অভিযোগ (টিকিট, C3) — খোলার দিনে, এখনকার অবস্থাসহ।
+ * ⭐ মেইল (১৯ ডিসেম্বর ২০২৬) — Gmail/Outlook/কোম্পানির বাক্স থেকে গ্রাহকের পাতায় রাখা মেইল, মেইল মডিউলের দরজা দিয়ে
+ *   ([[CustomerMailHistory]]); মেইল বন্ধ থাকলে আসে না। CRM মেইল মডিউলের নাম জানে না।
  *
  * ⭐ শুধু-CRM সংস্করণ: বিক্রি বন্ধ থাকলে বিল, আদায় আর ফেরত আসে না; পয়েন্ট বন্ধ থাকলে পয়েন্ট আসে না ([[ModulesOn]])।
  *   বন্ধ মডিউলের কাগজ দেখানো মানে এমন ঠিকানার পথ, যা খোলে না।
@@ -35,7 +38,7 @@ use Illuminate\Support\Collection;
  */
 final class CustomerTimeline
 {
-    public function __construct(private readonly ModulesOn $modules) {}
+    public function __construct(private readonly ModulesOn $modules, private readonly CustomerMailHistory $mail) {}
 
     /** @return Collection<int, TimelineEntry> */
     public function for(Customer $customer, ?CarbonImmutable $from = null, ?CarbonImmutable $to = null, int $limit = 200): Collection
@@ -121,6 +124,13 @@ final class CustomerTimeline
             $entries->push(new TimelineEntry(
                 'ticket', CarbonImmutable::parse($row->created_at), $row->ticket_no, null,
                 (string) $row->status, Ticket::class, (int) $row->id, $row->subject,
+            ));
+        }
+
+        foreach ($this->mail->forCustomer($id, $from, $to, $limit) as $row) {
+            $entries->push(new TimelineEntry(
+                'mail', $row['at'], null, null, null, 'mail_link', $row['id'],
+                trim(($row['subject'] ?? '').($row['from'] ? ' · '.$row['from'] : '')) ?: null,
             ));
         }
 

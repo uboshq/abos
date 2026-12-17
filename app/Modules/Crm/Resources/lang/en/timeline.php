@@ -11,6 +11,7 @@ return [
         'message' => 'Message',
         'tier' => 'Tier change',
         'consent' => 'Message consent',
+        'mail' => 'Email',
         'ticket' => 'Complaint',
     ],
     'consent' => [
@@ -28,4 +29,13 @@ return [
         'by_rule' => 'By rule',
         'by_hand' => 'By hand',
     ],
+    'panel_title' => 'Customer timeline',
+    'panel_none' => 'Nothing yet for this customer.',
+    'panel_note' => 'Newest first — the last 50. Email shows what was kept on this customer from a mailbox.',
+    'when' => 'When',
+    'what' => 'What',
+    'paper' => 'Paper',
+    'amount' => 'Amount',
+    'about' => 'About',
+    'cancelled' => 'Cancelled',
 ];
