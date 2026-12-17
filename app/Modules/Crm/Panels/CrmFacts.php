@@ -56,6 +56,17 @@ final class CrmFacts implements ContributesFacts
             );
         }
 
+        /* ⭐ C4 — এই গ্রাহকের খোলা কথোপকথন, ইনবক্সে তাঁর নামে ছাঁকা */
+        if (auth()->user()?->can('crm.inbox.view')) {
+            $talking = \App\Modules\Crm\Models\Conversation::query()->where('customer_id', $id)->whereIn('status', ['open', 'pending'])->count();
+            $facts[] = new Fact(
+                label: 'crm::inbox.open_conversations',
+                value: $talking > 0 ? (string) $talking : null,
+                url: route('crm.inbox.index', ['customer' => $id]),
+                sort: 42,
+            );
+        }
+
         return $facts;
     }
 }

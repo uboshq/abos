@@ -37,6 +37,9 @@ return [
     /* ⭐ পর্দা শুরু: অভিযোগ (CO-র মাধ্যমে মালিকের আদেশ, ১৭ ডিসেম্বর ২০২৬ — "কেউ বসে থাকবে না") */
     'menu' => [
         'transactions' => [
+            /* ⭐ C4 — এক ইনবক্স: সব মাধ্যমের কথা এক জায়গায় (১৭ ডিসেম্বর ২০২৬) */
+            ['label' => 'crm::inbox.inbox', 'icon' => 'inbox', 'route' => 'crm.inbox.index',
+                'permission' => 'crm.inbox.view'],
             ['label' => 'crm::desk.tickets', 'icon' => 'messaging', 'route' => 'crm.ticket.index',
                 'permission' => 'crm.ticket.view'],
         ],
@@ -59,6 +62,9 @@ return [
         'crm.ticket.manage',
         /* সেবা-চুক্তির CRM শর্ত: ঘণ্টা, অভিযোগের সীমা, CRM-এ কে দেখেন */
         'crm.contract.manage',
+        /* ইনবক্স: দেখা; উত্তর-নোট-দায়িত্ব-অবস্থা-অভিযোগ খোলা আর তৈরি উত্তর আলাদা চাবিতে */
+        'crm.inbox.view',
+        'crm.inbox.manage',
     ],
 
     /* ⓘ অভিযোগের নম্বর যেকোনো তালিকা থেকে খোলে, আর কোম্পানি নিজের ঘর যোগ করতে পারে ([[CustomFieldService]]) */

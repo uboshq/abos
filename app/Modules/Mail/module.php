@@ -64,6 +64,8 @@ return [
     'bindings' => [
         \App\Modules\Mail\Services\MailServer::class => \App\Modules\Mail\Services\ImapMailServer::class,
         \App\Modules\Mail\Services\MailHost::class => \App\Modules\Mail\Services\CpanelMailHost::class,
+        // ⭐ অন্য মডিউলের মেইলে উত্তর (CRM-এর ইনবক্স) — এই দরজা দিয়েই ([[CustomerMailbox]])
+        \App\Core\Contracts\CustomerMailbox::class => \App\Modules\Mail\Services\MailCustomerMailbox::class,
     ],
 
     'moves_money' => [],

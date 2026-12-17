@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Contracts\CustomerMailbox;
 use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Modules\Crm\Models\CannedReply;
 use App\Modules\Crm\Models\Conversation;
 use App\Modules\Crm\Models\ConversationMessage;
 use App\Modules\Crm\Models\Ticket;
+use App\Modules\Crm\Support\ModulesOn;
 use App\Modules\Customer\Models\Customer;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use LogicException;
+use RuntimeException;
 
 /**
  * CRM C4 — এক ইনবক্স (NEXUS CrmInbox/CrmConversations-এর নিয়ম থেকে, nexus-kit/crm):
@@ -23,7 +27,8 @@ use InvalidArgumentException;
  * - আসা বার্তা (receive): একই শাখা + মাধ্যম + ঠিকানার খোলা কথোপকথনে বসে, না থাকলে নতুন; বন্ধ থাকলে আবার খোলে।
  *   একই external_id দ্বিতীয়বার এলে নতুন সারি হয় না (গেটওয়ে আবার পাঠালেও এক বার্তা)।
  * - গ্রাহক মেলে শুধু সেই শাখার গ্রাহকে, মোবাইল বা ইমেইল ধরে (⛔ শাখাভিত্তিক আলাদা গ্রাহক)।
- * - উত্তর (reply): SMS যায় ABOS-এর SmsOutbox দিয়ে; অন্য মাধ্যম "queued" — সংযোগ পরে। প্রথম মানুষের উত্তরের সময় থাকে,
+ * - উত্তর (reply): SMS যায় ABOS-এর SmsOutbox দিয়ে, মেইল Mail মডিউলের দরজায় ([[CustomerMailbox]], Mail চালু আর কর্মীর পাঠানোর বাক্স
+ *   থাকলে)। ⛔ যে মাধ্যমের পাঠানোর পথ নেই (WhatsApp, চ্যাট, ফেসবুক…) সেখানে উত্তর ফেরে — "পাঠানো" লিখে চুপ থাকা নয় (১৭ ডিসেম্বর ২০২৬)। প্রথম মানুষের উত্তরের সময় থাকে,
  *   অপেক্ষা থামে, না-পড়া শূন্য হয়। ভেতরের নোট (note) গ্রাহকের কাছে যায় না।
  * - তৈরি উত্তর: ছোট নাম দিয়ে ডাকা, {name} {ticket} {agent} বসে, কতবার কাজে লাগল গোনা হয়।
  * - কথোপকথন থেকে টিকিট: TicketDesk দিয়েই (ইঞ্জিন একটাই), একবারই।
@@ -40,7 +45,24 @@ final class Inbox
     public function __construct(
         private readonly TicketDesk $desk,
         private readonly SmsOutboxService $sms,
+        private readonly CustomerMailbox $mailbox,
     ) {}
+
+    /** এই কর্মী কি এই কথোপকথনে গ্রাহককে উত্তর পাঠাতে পারেন — পাঠানোর পথ আছে এমন মাধ্যমেই */
+    public function canReply(Conversation $conversation, User $user): bool
+    {
+        return match ($conversation->channel) {
+            'sms' => true,
+            'email' => app(ModulesOn::class)->on('mail') && $this->mailbox->canSend($user),
+            default => false,
+        };
+    }
+
+    /** কথোপকথন — শাখা আর ডিলারের দেয়াল ছাড়া (গেটওয়ে বা সার্ভিসের নিজের পথ; পর্দা আগেই দেয়ালের ভেতরে খুঁজেছে) */
+    private function unscoped(): \Illuminate\Database\Eloquent\Builder
+    {
+        return Conversation::acrossDealers()->withoutGlobalScope('user-branch');
+    }
 
     /**
      * @param  array{channel:string, address:string, body:string, branch_id:int, name?:?string, subject?:?string, external_id?:?string}  $data
@@ -59,7 +81,7 @@ final class Inbox
         $externalId = ($data['external_id'] ?? '') !== '' ? (string) $data['external_id'] : null;
 
         return DB::transaction(function () use ($companyId, $channel, $address, $body, $branchId, $externalId, $data, $now) {
-            $conversation = Conversation::acrossDealers()
+            $conversation = $this->unscoped()
                 ->where('company_id', $companyId)->where('branch_id', $branchId)
                 ->where('channel', $channel)->where('address', $address)
                 ->orderByDesc('id')->lockForUpdate()->first();
@@ -131,15 +153,23 @@ final class Inbox
         $this->mustBe($body !== '', 'An empty reply is not sent.');
 
         return DB::transaction(function () use ($conversation, $body, $byUserId, $canned, $now) {
-            $conversation = Conversation::acrossDealers()->whereKey($conversation->id)->lockForUpdate()->firstOrFail();
+            $conversation = $this->unscoped()->whereKey($conversation->id)->lockForUpdate()->firstOrFail();
             $this->mustBe($conversation->status !== 'closed', 'This conversation is closed — it opens again when the customer writes.');
 
             $outboxId = null;
+            $externalId = null;
             $status = 'queued';
             if ($conversation->channel === 'sms') {
                 $outbox = CompanyContext::forCompany((int) $conversation->company_id,
                     fn () => $this->sms->queue((string) $conversation->address, $body, 'crm_conversation', (int) $conversation->id));
                 $outboxId = (int) $outbox->id;
+            } elseif ($conversation->channel === 'email') {
+                $user = User::query()->whereKey($byUserId)->first();
+                $this->mustBe($user !== null && $this->canReply($conversation, $user), 'Mail is off, or you have no mailbox to send from.');
+                $externalId = $this->sendMail($conversation, $user, $body);
+                $status = 'sent';
+            } else {
+                throw new InvalidArgumentException('Replies on this channel cannot be sent from ABOS yet — keep a note or open a ticket.');
             }
 
             $message = ConversationMessage::query()->create([
@@ -151,6 +181,7 @@ final class Inbox
                 'sent_by_user_id' => $byUserId,
                 'canned_reply_id' => $canned?->id,
                 'sms_outbox_id' => $outboxId,
+                'external_id' => $externalId,
                 'status' => $status,
                 'at' => $now,
             ]);
@@ -224,7 +255,7 @@ final class Inbox
     public function toTicket(Conversation $conversation, int $byUserId, ?string $subject = null, string $priority = 'normal', ?CarbonImmutable $now = null): Ticket
     {
         return DB::transaction(function () use ($conversation, $byUserId, $subject, $priority, $now) {
-            $conversation = Conversation::acrossDealers()->whereKey($conversation->id)->lockForUpdate()->firstOrFail();
+            $conversation = $this->unscoped()->whereKey($conversation->id)->lockForUpdate()->firstOrFail();
             if ($conversation->ticket_id !== null) {
                 $open = Ticket::acrossDealers()->whereKey($conversation->ticket_id)->first();
                 if ($open !== null && $open->isOpen()) {
@@ -262,7 +293,7 @@ final class Inbox
             ->first();
     }
 
-    /** @param array{shortcut:string, title:string, body:string, category?:?string, owner_user_id?:?int} $data */
+    /** @param array{shortcut:string, title:string, body:string, category?:?string, owner_user_id?:?int, is_active?:bool} $data */
     public function saveCanned(int $companyId, array $data, ?CannedReply $reply = null): CannedReply
     {
         $shortcut = ltrim(strtolower(trim((string) ($data['shortcut'] ?? ''))), '/');
@@ -279,6 +310,8 @@ final class Inbox
             'body' => trim((string) $data['body']),
             'category' => ($data['category'] ?? '') !== '' ? (string) $data['category'] : null,
             'owner_user_id' => $data['owner_user_id'] ?? null,
+            /* ⓘ বন্ধ করা উত্তর মোছা হয় না — পুরনো বার্তায় কোনটা ব্যবহার হয়েছিল তা থেকে যায় */
+            'is_active' => (bool) ($data['is_active'] ?? true),
         ]);
         $reply->save();
 
@@ -298,6 +331,20 @@ final class Inbox
             '{ticket}' => (string) ($ticketNo ?? ''),
             '{agent}' => (string) (User::query()->whereKey($agentId)->value('name') ?? ''),
         ]);
+    }
+
+    /** মেইলের উত্তর — প্রথম আসা মেইলের বিষয়ে "Re:"; পাঠানো না গেলে কারণসহ ফেরে, বার্তা জমে না */
+    private function sendMail(Conversation $conversation, User $user, string $body): string
+    {
+        $subject = ConversationMessage::query()->where('conversation_id', $conversation->id)->where('direction', 'in')
+            ->whereNotNull('subject')->orderBy('at')->orderBy('id')->value('subject');
+        $subject = $subject !== null && $subject !== '' ? (str_starts_with(strtolower((string) $subject), 're:') ? (string) $subject : 'Re: '.$subject) : 'Re: your message';
+
+        try {
+            return $this->mailbox->send($user, (string) $conversation->address, Str::limit($subject, 250, ''), $body);
+        } catch (RuntimeException $e) {
+            throw new LogicException('The mail did not go: '.$e->getMessage(), 0, $e);
+        }
     }
 
     private function customerFor(int $companyId, int $branchId, string $channel, string $address): ?int

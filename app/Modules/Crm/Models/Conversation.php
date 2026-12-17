@@ -7,6 +7,7 @@ namespace App\Modules\Crm\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ScopedToUserBranch;
 use App\Core\Concerns\ScopedToUserDealers;
 use Illuminate\Database\Eloquent\Model;
 
@@ -19,6 +20,8 @@ class Conversation extends Model
     use HasPublicId;
     use IsAudited;
     use ScopedToUserDealers;
+    /* ⛔ শাখার দেয়াল — অন্য শাখার কথোপকথন পর্দার কোনো পথেই খোলে না ([[InboxController]]); গেটওয়ের পথ [[Inbox]] দেয়াল ছাড়া খোঁজে */
+    use ScopedToUserBranch;
 
     protected $table = 'crm_conversations';
 

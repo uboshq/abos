@@ -102,6 +102,8 @@ class ModuleServiceProvider extends ServiceProvider
 
         // ⓘ সেবা মডিউল না থাকলে কারো সেবা-চুক্তি নেই — CRM-এর অভিযোগ কোম্পানির নিজের ঘণ্টায় চলে ([[CustomerServiceContracts]])
         $this->app->bind(\App\Core\Contracts\CustomerServiceContracts::class, \App\Core\Services\NoCustomerServiceContracts::class);
+        // ⓘ মেইল মডিউল না থাকলে মেইলে উত্তর যায় না — CRM-এর ইনবক্সে মেইলের উত্তরের ঘর বন্ধ ([[CustomerMailbox]])
+        $this->app->bind(\App\Core\Contracts\CustomerMailbox::class, \App\Core\Services\NoCustomerMailbox::class);
         // ⓘ প্রশাসন মডিউল না থাকলে নতুন কোম্পানির শুরুর সাজ নেই ([[\App\Core\Contracts\ShapesANewCompany]], প্ল্যাটফর্ম ১৩ ডিসেম্বর ২০২৬)
         $this->app->bind(\App\Core\Contracts\ShapesANewCompany::class, \App\Core\Services\NoShapingOfANewCompany::class);
         // ⓘ ক্রয় বন্ধ থাকলে পরিশোধ ভাউচারে সরবরাহকারীর খোলা বিল নেই ([[\App\Core\Contracts\PayableOpenBills]], cb-ma-5)

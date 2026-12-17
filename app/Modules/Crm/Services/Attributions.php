@@ -110,7 +110,7 @@ final class Attributions
             }
         }
 
-        foreach (Conversation::acrossDealers()->where('company_id', $deal->company_id)->where('customer_id', $deal->customer_id)
+        foreach (Conversation::acrossDealers()->withoutGlobalScope('user-branch')->where('company_id', $deal->company_id)->where('customer_id', $deal->customer_id)
             ->whereBetween('created_at', [$since, $until])->get() as $conversation) {
             $out[] = ['type' => 'conversation', 'id' => (int) $conversation->id, 'source' => 'channel:'.$conversation->channel, 'at' => CarbonImmutable::parse($conversation->created_at)];
         }

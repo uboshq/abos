@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Modules\Crm\Http\Controllers\CannedReplyController;
 use App\Modules\Crm\Http\Controllers\ContractTermsController;
+use App\Modules\Crm\Http\Controllers\InboxController;
 use App\Modules\Crm\Http\Controllers\LeadCrmController;
 use App\Modules\Crm\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +22,27 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
         Route::post('/{ticket}/reply', [TicketController::class, 'reply'])->whereNumber('ticket')->name('reply');
         Route::post('/{ticket}/change', [TicketController::class, 'change'])->whereNumber('ticket')->name('change');
         Route::post('/{ticket}/assign', [TicketController::class, 'assign'])->whereNumber('ticket')->name('assign');
+    });
+
+    /* ⭐ C4 — এক ইনবক্স; `{conversation}` সংখ্যা, কন্ট্রোলার মডেলের শাখার দেয়াল দিয়ে খোঁজে */
+    Route::prefix('inbox')->name('inbox.')->group(function (): void {
+        Route::get('/', [InboxController::class, 'index'])->name('index');
+        Route::get('/{conversation}', [InboxController::class, 'show'])->whereNumber('conversation')->name('show');
+        Route::post('/{conversation}/reply', [InboxController::class, 'reply'])->whereNumber('conversation')
+            ->middleware('throttle:60,1')->name('reply');
+        Route::post('/{conversation}/note', [InboxController::class, 'note'])->whereNumber('conversation')->name('note');
+        Route::post('/{conversation}/assign', [InboxController::class, 'assign'])->whereNumber('conversation')->name('assign');
+        Route::post('/{conversation}/status', [InboxController::class, 'status'])->whereNumber('conversation')->name('status');
+        Route::post('/{conversation}/ticket', [InboxController::class, 'ticket'])->whereNumber('conversation')->name('ticket');
+    });
+
+    /* ⓘ তৈরি উত্তর — ইনবক্সে ছোট নামে ডাকা */
+    Route::prefix('saved-replies')->name('canned.')->group(function (): void {
+        Route::get('/', [CannedReplyController::class, 'index'])->name('index');
+        Route::get('/create', [CannedReplyController::class, 'create'])->name('create');
+        Route::post('/', [CannedReplyController::class, 'store'])->name('store');
+        Route::get('/{reply}/edit', [CannedReplyController::class, 'edit'])->whereNumber('reply')->name('edit');
+        Route::post('/{reply}', [CannedReplyController::class, 'update'])->whereNumber('reply')->name('update');
     });
 
     /* ⓘ লিডের পাতার CRM অংশ — `{lead}` রাখা, `{other}` মিশে যায় বা "আলাদা" */
