@@ -50,6 +50,30 @@
             <x-ui.button type="submit" tone="secondary">{{ __('commerce::cart.stop') }}</x-ui.button>
         </form>
     @endif
+    {{-- ⭐ গ্যাপ ৮ — খোঁজা, ছাঁকা আর সাজানো (ঠিকানায় থাকে, তাই লিংক শেয়ার করা যায়); অর্ডারের ফর্মের বাইরে --}}
+    @if (($shelfCount ?? 0) > 0)
+        <form method="GET" action="{{ route('commerce.storefront.show', $shop->public_id) }}" role="search" aria-label="{{ __('commerce::checkout.find.label') }}"
+              class="mb-4 flex flex-wrap items-end gap-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
+            <x-ui.field name="q" type="search" :label="__('commerce::checkout.find.q')" :value="$find['q']" maxlength="80" />
+            @if ($brands !== [])
+                <x-ui.select name="brand" :label="__('commerce::checkout.find.brand')" :options="['' => __('commerce::checkout.find.any')] + array_combine($brands, $brands)" :selected="$find['brand'] ?? ''" />
+            @endif
+            <x-ui.field name="min" type="number" step="0.01" min="0" :label="__('commerce::checkout.find.min')" :value="$find['min']" />
+            <x-ui.field name="max" type="number" step="0.01" min="0" :label="__('commerce::checkout.find.max')" :value="$find['max']" />
+            <x-ui.select name="sort" :label="__('commerce::checkout.find.sort')" :selected="$find['sort'] ?? 'picks'"
+                         :options="collect(\App\Modules\Commerce\Http\Controllers\StorefrontController::SORTS)->mapWithKeys(fn ($k) => [$k => __('commerce::checkout.find.sorts.'.$k)])->all()" />
+            <label class="flex items-center gap-2">
+                <input type="checkbox" name="in_stock" value="1" class="size-4" @checked($find['in_stock'])>
+                {{ __('commerce::checkout.find.in_stock') }}
+            </label>
+            <x-ui.button type="submit" tone="secondary">{{ __('commerce::checkout.find.go') }}</x-ui.button>
+            @if ($find['q'] !== null || $find['brand'] !== null || $find['min'] !== null || $find['max'] !== null || $find['in_stock'] || $find['sort'] !== null)
+                <a href="{{ route('commerce.storefront.show', $shop->public_id) }}" class="underline">{{ __('commerce::checkout.find.clear') }}</a>
+                <p role="status" class="w-full text-(--color-ink-muted)">{{ __('commerce::checkout.find.count', ['n' => count($lines), 'of' => $shelfCount]) }}</p>
+            @endif
+        </form>
+    @endif
+
     <form method="POST" action="{{ route('commerce.storefront.checkout', $shop->public_id) }}" class="space-y-4">
         {{-- ⓘ ভ্যাট চালু: দোকান ভ্যাটসহ দেখালে তা-ই বলা; পাইকারি দোকান ভ্যাট ছাড়া দেখালে "বিলে ভ্যাট যোগ হবে" --}}
         @if ($shop->showsVatInside())
@@ -80,6 +104,7 @@
                 {{-- ⭐ D6 A/B — পরীক্ষার রূপে ক্রম; না থাকলে আগের মতো সুপারিশ আগে --}}
                 @php($lines = match ($abSort ?? 'picks') {
                     'price_low' => collect($lines)->sortBy(fn ($l) => (float) $l['price'])->values()->all(),
+                    'price_high' => $lines,
                     'name' => collect($lines)->sortBy(fn ($l) => mb_strtolower((string) $l['product']->name_en))->values()->all(),
                     'newest' => collect($lines)->sortByDesc(fn ($l) => (int) $l['product']->id)->values()->all(),
                     default => collect($lines)->sortBy(fn ($l) => isset($picks[$l['product']->id]) ? 0 : 1)->values()->all(),

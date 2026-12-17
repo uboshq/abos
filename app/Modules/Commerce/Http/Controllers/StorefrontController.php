@@ -68,6 +68,9 @@ final class StorefrontController extends Controller
 
     private const VIEWED_KEEP = 8;
 
+    /** ⭐ গ্যাপ ৮ — ক্রেতার বাছা ক্রম (picks = সুপারিশ আগে, আগের মতো) */
+    public const SORTS = ['picks', 'price_low', 'price_high', 'name', 'newest'];
+
     public function __construct(
         private readonly ShopShelf $shelf,
         private readonly OnlineOrders $orders,
@@ -96,27 +99,35 @@ final class StorefrontController extends Controller
         $currencies = app(ShopCurrencies::class);
         $currencies->remember($request, $shop);
 
+        // ⭐ গ্যাপ ৮ — খোঁজা, ছাঁকা আর সাজানো (ঠিকানার ?q=&brand=&min=&max=&in_stock=1&sort=); কিট আর সুপারিশ পুরো তাক থেকেই
+        $all = $this->onSale($shop, $trade);
+        $find = $this->finding($request);
+
         return view('commerce::storefront.show', [
             'shop' => $shop,
             'abBanner' => ($ab['value']['text'] ?? null) ?: null,
-            'abSort' => $ab['value']['sort'] ?? 'picks',
+            // ⓘ ক্রেতা নিজে সাজালে সেটাই, নইলে A/B-র রূপ
+            'abSort' => $find['sort'] ?? ($ab['value']['sort'] ?? 'picks'),
+            'find' => $find,
+            'brands' => collect($all)->map(fn (array $l) => $this->brandOf($l['product']))->filter()->unique()->sort()->values()->all(),
+            'shelfCount' => count($all),
             'curOptions' => $currencies->options($shop),
             'cur' => $currencies->chosen($request, $shop),
             // ⭐ D6 কনসেন্ট — বিজ্ঞাপনের মাপের প্রশ্ন (দোকান চাইলে, এখনো উত্তর না দিলে) আর অফারের টিক (খাতা থাকলে)
             'adsAsk' => (bool) $shop->ads_consent && ! $request->session()->has(SocialEvents::ADS_SESSION.$shop->id),
             // ⓘ অফারের হ্যাঁ কেবল লগইন করা ক্রেতার নিজের নামে (ফোন মিলিয়ে অন্যের নামে "হ্যাঁ" নয় — abos-64)
             'offersAsk' => $buyer !== null && app(ConsentRecorder::class)->canRecord(),
-            'lines' => $lines = $this->onSale($shop, $trade),
+            'lines' => $lines = $this->filtered($all, $find),
             // ⭐ সাম্প্রতিক দেখা — ক্রেতার নিজের সেশনে কেবল (কোনো খাতায় নয়)
             'viewedIds' => array_map('intval', (array) $request->session()->get(self::VIEWED.$shop->id, [])),
             // ⭐ D5ঝ — সুপারিশ (নিজের অর্ডার থেকে) আর ক্রেতার পছন্দের তালিকা
             'picks' => app(Recommendations::class)->pick($shop, $buyer, array_values(array_map(fn (array $l) => (int) $l['product']->id,
-                array_filter($lines, fn (array $l) => $l['state'] !== ShelfState::SOLD_OUT)))),
+                array_filter($all, fn (array $l) => $l['state'] !== ShelfState::SOLD_OUT)))),
             'wished' => app(Wishlists::class)->idsFor($shop, $buyer),
             // ⭐ E1 — নিজের পাতা আছে এমন পণ্যের নাম সেই পাতায় যায়
             'pages' => app(ProductPages::class)->slugsFor($shop),
             // ⭐ E3 — কিট (উপাদানের তাকের দামের যোগফল; সব উপাদান বিক্রিতে থাকলে কেনা যায়)
-            'kits' => app(Bundles::class)->shelf($shop, collect($lines)->keyBy(fn (array $l) => (int) $l['product']->id)->all()),
+            'kits' => app(Bundles::class)->shelf($shop, collect($all)->keyBy(fn (array $l) => (int) $l['product']->id)->all()),
             // ⭐ D6ক — প্রকাশিত রিভিউয়ের গড় আর সংখ্যা
             'ratings' => app(Reviews::class)->summary($shop, array_map(fn (array $l) => (int) $l['product']->id, $lines)),
             'fulfilments' => [Fulfilment::DELIVERY->value, Fulfilment::PICKUP->value],
@@ -728,10 +739,73 @@ final class StorefrontController extends Controller
      *
      * @return list<array{product: Product, price: ?string, state: ShelfState}>
      */
+    /**
+     * ⭐ গ্যাপ ৮ — ঠিকানা থেকে খোঁজার কথা, নরমভাবে (ভুল মান চুপচাপ বাদ — অতিথির পাতা ফেরানো হয় না)
+     *
+     * @return array{q: ?string, brand: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}
+     */
+    private function finding(Request $request): array
+    {
+        $text = fn (string $key) => is_string($v = $request->query($key)) && trim($v) !== '' ? mb_substr(trim($v), 0, 80) : null;
+        $money = fn (string $key) => is_string($v = $request->query($key)) && is_numeric($v) && (float) $v >= 0 ? (string) $v : null;
+        $sort = $request->query('sort');
+
+        return [
+            'q' => $text('q'),
+            'brand' => $text('brand'),
+            'min' => $money('min'),
+            'max' => $money('max'),
+            'in_stock' => $request->boolean('in_stock'),
+            'sort' => is_string($sort) && in_array($sort, self::SORTS, true) ? $sort : null,
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     * @param  array{q: ?string, brand: ?string, min: ?string, max: ?string, in_stock: bool, sort: ?string}  $find
+     * @return list<array<string, mixed>>
+     */
+    private function filtered(array $lines, array $find): array
+    {
+        $q = $find['q'] !== null ? mb_strtolower($find['q']) : null;
+
+        $out = array_filter($lines, function (array $l) use ($find, $q) {
+            $p = $l['product'];
+
+            if ($q !== null && ! str_contains(mb_strtolower($p->name_en.' '.$p->name_bn.' '.$p->code.' '.$this->brandOf($p)), $q)) {
+                return false;
+            }
+
+            if ($find['brand'] !== null && $this->brandOf($p) !== $find['brand']) {
+                return false;
+            }
+
+            // ⓘ দাম — ক্রেতাকে দেখানো দামে (ভ্যাটসহ দোকানে ভ্যাটসহ)
+            if (($find['min'] !== null && bccomp((string) $l['price'], $find['min'], 2) < 0) || ($find['max'] !== null && bccomp((string) $l['price'], $find['max'], 2) > 0)) {
+                return false;
+            }
+
+            return ! $find['in_stock'] || $l['state'] !== ShelfState::SOLD_OUT;
+        });
+
+        if ($find['sort'] === 'price_high') {
+            return collect($out)->sortByDesc(fn (array $l) => (float) $l['price'])->values()->all();
+        }
+
+        return array_values($out);
+    }
+
+    private function brandOf(Product $product): ?string
+    {
+        $name = $product->brandRow?->name_en ?? (filled($product->brand) ? (string) $product->brand : null);
+
+        return $name !== null ? trim($name) : null;
+    }
+
     private function onSale(Storefront $shop, bool $trade = false): array
     {
         $ids = StorefrontProduct::query()->where('storefront_id', $shop->id)->where('published', true)->pluck('product_id');
-        $products = Product::query()->whereIn('id', $ids)->where('is_active', true)->orderBy('name_en')->limit(500)->get();
+        $products = Product::query()->with('brandRow')->whereIn('id', $ids)->where('is_active', true)->orderBy('name_en')->limit(500)->get();
         $shelf = $this->shelf->linesFor($shop, $products->all(), null, $trade);
         $out = [];
 
