@@ -202,6 +202,16 @@ Route::middleware('auth')->prefix('sales')->group(function () {
      * ⭐ আসল DO কাগজের ডেস্ক — "DO Create & List" (মালিক, ২ অক্টোবর ২০২৬; [[DeliveryOrderDeskController]])।
      * ⓘ মেনুর "ডেলিভারি অর্ডার (DO)" ভাঁজ এখানে আসে; উপরের পুরনো `/do` কাউন্টারের চালানের ধাপ।
      */
+    // ⭐ ফার্মেসির ডাক্তারের তালিকা (মালিক, ১৮ ডিসেম্বর ২০২৬); quick = কাউন্টার থেকে এক ধাপে নতুন ডাক্তার (JSON)
+    Route::prefix('doctors')->name('doctor.')->group(function () {
+        Route::get('/', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'index'])->name('index');
+        Route::get('/create', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'create'])->name('create');
+        Route::post('/', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'store'])->name('store');
+        Route::post('/quick', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'quick'])->middleware('throttle:60,1')->name('quick');
+        Route::get('/{doctor}/edit', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'edit'])->whereNumber('doctor')->name('edit');
+        Route::put('/{doctor}', [\App\Modules\Sales\Http\Controllers\DoctorController::class, 'update'])->whereNumber('doctor')->name('update');
+    });
+
     Route::prefix('delivery-orders')->name('delivery_order.')->group(function () {
         Route::get('/', [\App\Modules\Sales\Http\Controllers\DeliveryOrderDeskController::class, 'index'])->name('index');
         Route::get('/create', [\App\Modules\Sales\Http\Controllers\DeliveryOrderDeskController::class, 'create'])->name('create');

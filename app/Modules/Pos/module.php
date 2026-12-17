@@ -66,6 +66,9 @@ $retail = [
                 ['label' => 'pos::menu.credit_sales', 'icon' => 'receipt', 'route' => 'customer.report.show', 'route_params' => ['slug' => 'ageing'], 'permission' => 'customer.report', 'from' => 'customer', 'section' => 'selling'],
                 ['label' => 'pos::menu.installments', 'icon' => 'calendar', 'route' => 'pos.installments', 'permission' => 'pos.view', 'section' => 'selling'],
                 ['label' => 'pos::menu.e_receipts', 'icon' => 'share', 'route' => 'pos.e_receipts', 'permission' => 'pos.view', 'section' => 'selling'],
+                // ⭐ ফার্মেসির ডাক্তারের তালিকা (মালিক, ১৮ ডিসেম্বর ২০২৬) — কেবল ফার্মেসি-ধরনের দোকানে
+                ['label' => 'pos::menu.doctors', 'icon' => 'list', 'route' => 'sales.doctor.index', 'permission' => 'sales.doctor.view', 'from' => 'sales', 'section' => 'selling',
+                    'shown_when' => [\App\Modules\Sales\Models\Doctor::class, 'shownInMenu']],
                 ['label' => 'pos::menu.serial_lookup', 'icon' => 'list', 'route' => 'inventory.serial.index', 'permission' => 'inventory.serial.view', 'from' => 'inventory', 'section' => 'selling'],
                 ['label' => 'pos::menu.warranty', 'icon' => 'check', 'route' => 'pos.warranty', 'permission' => 'pos.view', 'section' => 'selling'],
                 // ⓘ দোকানের ক্রয় কাউন্টার ([[DirectPurchaseController::counter()]]) — ক্রয় মডিউলের সরাসরি ক্রয় থেকে আলাদা
@@ -188,6 +191,9 @@ return [
             ['label' => 'pos::menu.purchase_counter', 'icon' => 'list', 'route' => 'pos.purchase', 'permission' => 'pos.purchase'],
             ['label' => 'pos::menu.shift', 'icon' => 'clock', 'route' => 'sales.shift.index', 'permission' => 'sales.pos',
                 'from' => 'sales', 'setting' => 'sales.screen_pos'],
+            // ⭐ ফার্মেসির ডাক্তারের তালিকা (মালিক, ১৮ ডিসেম্বর ২০২৬) — কেবল ফার্মেসি-ধরনের দোকানে
+            ['label' => 'pos::menu.doctors', 'icon' => 'list', 'route' => 'sales.doctor.index', 'permission' => 'sales.doctor.view', 'from' => 'sales',
+                'shown_when' => [\App\Modules\Sales\Models\Doctor::class, 'shownInMenu']],
         ],
         'settings' => [['label' => 'pos::menu.kinds', 'icon' => 'list', 'route' => 'pos.kinds', 'permission' => 'pos.settings.manage'], ['label' => 'pos::menu.settings', 'icon' => 'settings', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage']],
     ],

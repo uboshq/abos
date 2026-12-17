@@ -48,6 +48,8 @@ return [
     'technician_busy' => 'This technician already has a visit at :time.',
     'visit_moved' => 'This visit has moved on — reload the page.',
     'signer_needed' => 'Write the name of the person signing.',
+    'qc_needed' => 'Fill in this line of the after-repair test.',
+    'qc_failed' => 'The test found faults: :list — send it back to repair, or mark it unrepairable.',
     'booking_phone' => 'Enter a valid mobile number.',
     'booking_too_many' => 'You already have open requests from this number. We will call you.',
     'booking_handled' => 'This request was already handled.',

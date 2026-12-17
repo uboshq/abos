@@ -109,7 +109,7 @@ export function takeCartBack(key, store = globalThis.sessionStorage, now = Date.
     return saved.cart;
 }
 
-export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], features = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {}, cartBack = '' } = {}) {
+export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], features = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {}, cartBack = '', doctors = [], oldDelivery = {} } = {}) {
     return {
         catalogue,
         walkinId,
@@ -522,6 +522,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 net.classList.toggle('is-off', ! on);
                 net.querySelector('[data-on]').hidden = ! on;
                 net.querySelector('[data-off]').hidden = on;
+                this.netOn = on;
             };
             showNet();
             window.addEventListener('online', showNet);
@@ -1626,8 +1627,253 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          * ⭐ ওষুধের বিল — ডাক্তার আর প্রেসক্রিপশনের ছবি (১২)। ⓘ `rxNeeded` = বিলে নিয়ন্ত্রিত ওষুধ আছে অথচ ডাক্তার/ছবি নেই —
          *   পাহারা ব্যাচ-পাহারার (১৪, `batch_guard`, [[rxNeeded]])।
          */
+        /** ⭐ নেট আছে কি না — নেই হলে পরিশোধের উপরে সতর্কবার্তা ([[init()]]-এর showNet বসায়) */
+        netOn: true,
+
         rxDoctor: '',
+        rxDoctorId: '',
         rxPhoto: false,
+
+        /*
+         * ⭐ ডাক্তারের পপআপ — গ্রাহকের পপআপের মতো: খোঁজা (নাম/BMDC/ফোন/বিশেষজ্ঞতা), বাছা, নতুন যোগ (মালিক, ১৮ ডিসেম্বর ২০২৬)।
+         * ⓘ বিলে "নাম, পদবি" যায় (`rx[doctor]`), সাথে তালিকার id (`rx[doctor_id]`)। তালিকায় না থাকলে খোঁজার লেখাই নাম।
+         */
+        docOpen: false,
+        docTerm: '',
+        docList: doctors.slice(),
+        docNew: { open: false, name: '', designation: '', specialty: '', bmdc: '', chamber: '', phone: '', error: '', busy: false },
+
+        get doctorShown() {
+            return this.rxDoctor !== '' ? this.rxDoctor : (texts.docPick || '—');
+        },
+
+        get docFound() {
+            const t = String(this.docTerm).trim().toLowerCase();
+            const list = t === '' ? this.docList : this.docList.filter((d) => String(d.find || '').includes(t));
+
+            return list.slice(0, 30);
+        },
+
+        get docNoneFound() {
+            return this.docFound.length === 0;
+        },
+
+        docLabel(d) {
+            return d.designation ? d.name + ', ' + d.designation : d.name;
+        },
+
+        docSub(d) {
+            return [d.specialty, d.bmdc ? 'BMDC ' + d.bmdc : '', d.phone].filter(Boolean).join(' · ');
+        },
+
+        openDoctor() {
+            this.docTerm = '';
+            this.docNew.open = false;
+            this.docNew.error = '';
+            this.docOpen = true;
+        },
+
+        pickDoctor(d) {
+            this.rxDoctor = this.docLabel(d);
+            this.rxDoctorId = String(d.id);
+            this.docOpen = false;
+        },
+
+        /** ⓘ তালিকায় নেই, তবু লেখা নামেই বিল — পরে তালিকায় তোলা যায় */
+        useDoctorTyped() {
+            const t = String(this.docTerm).trim();
+            if (t === '') return;
+            this.rxDoctor = t.slice(0, 120);
+            this.rxDoctorId = '';
+            this.docOpen = false;
+        },
+
+        clearDoctor() {
+            this.rxDoctor = '';
+            this.rxDoctorId = '';
+        },
+
+        clearDoctorClose() {
+            this.clearDoctor();
+            this.docOpen = false;
+        },
+
+        get docTyped() {
+            return String(this.docTerm).trim() !== '';
+        },
+
+        /** ⓘ Enter — তালিকার প্রথম ডাক্তার; কেউ না মিললে লেখা নামটাই */
+        docEnter() {
+            if (this.docNoneFound) {
+                this.useDoctorTyped();
+            } else {
+                this.pickDoctor(this.docFound[0]);
+            }
+        },
+
+        startDoctorNew() {
+            this.docNew = { open: true, name: String(this.docTerm).trim(), designation: '', specialty: '', bmdc: '', chamber: '', phone: '', error: '', busy: false };
+        },
+
+        async saveDoctor() {
+            const n = this.docNew;
+            if (String(n.name).trim() === '') {
+                n.error = texts.docNeedName || '';
+
+                return;
+            }
+            if (! urls.doctorQuick) {
+                n.error = texts.docSaveFail || '';
+
+                return;
+            }
+            n.busy = true;
+            n.error = '';
+            try {
+                const body = new FormData();
+                ['name', 'designation', 'specialty', 'chamber', 'phone'].forEach((k) => body.append(k, String(n[k] || '').trim()));
+                body.append('bmdc_no', String(n.bmdc || '').trim());
+                const r = await fetch(urls.doctorQuick, { method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': urls.csrf || '' }, body });
+                const j = await r.json().catch(() => ({}));
+                if (! r.ok || ! j.id) {
+                    n.error = (j && j.message) || texts.docSaveFail || '';
+
+                    return;
+                }
+                const d = { id: j.id, name: j.name, designation: j.designation || '', specialty: j.specialty || '', phone: j.phone || '', bmdc: j.bmdc_no || n.bmdc || '',
+                    find: [j.name, j.designation, j.specialty, j.phone, j.bmdc_no].filter(Boolean).join(' ').toLowerCase() };
+                if (! this.docList.some((x) => String(x.id) === String(d.id))) this.docList.unshift(d);
+                this.pickDoctor(d);
+            } catch (e) {
+                n.error = texts.docSaveFail || '';
+            } finally {
+                n.busy = false;
+            }
+        },
+
+        /*
+         * ⭐ বিল কোথা থেকে (অ্যাপোলোর Tracking Ref) আর হোম ডেলিভারির ঠিকানা (নিচের ঠিকানার পট্টি) — ১৮ ডিসেম্বর ২০২৬।
+         */
+        billSource: 'walkin',
+        deliverTo: oldDelivery.address || '',
+        deliverPhone: oldDelivery.phone || '',
+
+        /** ⓘ ডেলিভারি বাছলে গ্রাহকের জানা ঠিকানা আর ফোন আগে থেকে বসে — বদলানো যায় */
+        chooseDelivery() {
+            this.fulfil = 'delivery';
+            if (this.deliverTo === '') this.deliverTo = custAddresses[String(this.custId)] || '';
+            if (this.deliverPhone === '') this.deliverPhone = this.custPhone || '';
+        },
+
+        /** ⓘ সদস্যপদ কত দিন বাকি — পয়েন্টের তথ্যে `tier_days` থাকলে */
+        get tierDaysText() {
+            const d = this.pointsInfo && this.pointsInfo.tier_days !== undefined && this.pointsInfo.tier_days !== null ? Number(this.pointsInfo.tier_days) : null;
+            if (d === null || Number.isNaN(d)) return '';
+
+            return ' · ' + String(texts.tierDays || ':d').replace(':d', String(d));
+        },
+
+        /*
+         * ⭐ টাকার উপায়ের পপআপ — প্রতিটা বোতামে নিজের ঘর (মালিকের ok করা পরিকল্পনা, ১৮ ডিসেম্বর ২০২৬):
+         *   নগদ: কত দিলেন + ৫০০/১০০০/ঠিক + ফেরত · কার্ড: মেশিন/ব্যাংক, অঙ্ক, শেষ ৪ সংখ্যা, অনুমোদন কোড ·
+         *   MFS: বিকাশ/নগদ/রকেট, অঙ্ক, পাঠানো নম্বর, লেনদেন নং · ব্যাংক: ব্যাংক, অঙ্ক, রেফারেন্স ·
+         *   বাকি: সীমা, কত বাকি থাকবে, শোধের তারিখ · EMI: ব্যাংক × মেয়াদ · গিফট কার্ড: কোড, ব্যালান্স, কত।
+         * ⓘ কার্ড/MFS/ব্যাংকে অঙ্ক মোটের কম দিলে বাকিটা নগদে (ভাগে পরিশোধ) — সার্ভার ভাগের যোগ = যা দিলেন ধরে ([[PosService::split()]])।
+         */
+        tp: { open: false, group: '', amount: '', last4: '', code: '', sender: '', txn: '', ref: '' },
+        creditDue: '',
+
+        openTender(group) {
+            if (group === 'gift') {
+                this.tp = { open: true, group: 'gift', amount: '', last4: '', code: '', sender: '', txn: '', ref: '' };
+
+                return;
+            }
+            if (['card', 'mfs', 'bank'].includes(group) && this.groupMethods(group).length === 0) return;
+            if (group === 'emi' && ! this.hasEmi) return;
+            this.chooseGroup(group);
+            const amt = group === 'cash' ? (String(this.paid).trim() !== '' && Number(this.paid) > 0 ? String(this.paid) : '') : (group === 'credit' ? '0' : this.total.toFixed(2));
+            this.tp = { open: true, group, amount: amt, last4: '', code: '', sender: '', txn: '', ref: '' };
+        },
+
+        tpIs(group) {
+            return this.tp.group === group;
+        },
+
+        get tpTitle() {
+            return (texts.tpTitles || {})[this.tp.group] || '';
+        },
+
+        get tpChange() {
+            return Math.max(0, (Number(this.tp.amount) || 0) - this.total);
+        },
+
+        get tpRest() {
+            return Math.max(0, this.total - (Number(this.tp.amount) || 0));
+        },
+
+        get tpCreditRoom() {
+            return Math.max(0, (Number(this.custLimit) || 0));
+        },
+
+        get tpCreditOver() {
+            return this.tp.group === 'credit' && this.tpRest > this.tpCreditRoom && this.tpCreditRoom > 0;
+        },
+
+        get tpCreditWalkin() {
+            return this.tp.group === 'credit' && String(this.custId) === String(walkinId);
+        },
+
+        tpQuick(n) {
+            this.tp.amount = n === 0 ? this.total.toFixed(2) : String((Number(this.tp.amount) || 0) + n);
+        },
+
+        get tpQuickNotes() {
+            return [500, 1000];
+        },
+
+        tpApply() {
+            const g = this.tp.group;
+            const amount = Math.max(0, Number(this.tp.amount) || 0);
+
+            if (g === 'cash') {
+                this.paid = (amount > 0 ? amount : this.total).toFixed(2);
+            } else if (g === 'credit') {
+                this.paid = Math.min(amount, this.total).toFixed(2);
+            } else if (g === 'gift') {
+                if (this.giftCredit <= 0) {
+                    this.giftMsg = this.giftMsg || texts.giftFail || '';
+
+                    return;
+                }
+            } else if (['card', 'mfs', 'bank'].includes(g) && this.payments.length > 0) {
+                const part = this.payments[0];
+                const take = Math.min(amount > 0 ? amount : this.total, this.total);
+                const bits = g === 'card' ? [this.tp.last4 ? '****' + this.tp.last4 : '', this.tp.code]
+                    : (g === 'mfs' ? [this.tp.txn, this.tp.sender] : [this.tp.ref]);
+                const ref = bits.map((b) => String(b || '').trim()).filter(Boolean).join(' · ');
+                if (ref !== '') part.reference = ref.slice(0, 100);
+                part.amount = take.toFixed(2);
+                this.payments = [part];
+                const rest = this.total - take;
+                if (rest > 0.004) {
+                    // ⓘ বাকিটা নগদের ভাগে — পদ্ধতি ফাঁকা = নগদ ([[PosService::paymentMethod()]])
+                    this.payments.push({ method_id: '', amount: rest.toFixed(2), reference: '' });
+                }
+                this.paid = this.total.toFixed(2);
+            }
+            this.tp.open = false;
+            this.$nextTick(() => this.$refs.checkout && this.$refs.checkout.focus());
+        },
+
+        tpClose() {
+            this.tp.open = false;
+        },
+
+        giftRemove() {
+            this.clearGift();
+            this.tp.open = false;
+        },
         rxPhotoName: '',
 
         rxPicked(event) {
@@ -3295,6 +3541,14 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.paid = this.total.toFixed(2);
             }
 
+            // ⭐ কার্ড/MFS/ব্যাংকে অংশ + বাকিটা নগদ (টাকার পপআপ) — কার্ট বদলালে নগদের ভাগ এখনকার মোট ধরে
+            if (this.splitting && this.payments.length === 2 && String(this.payments[1].method_id) === '') {
+                const first = Math.min(Number(this.payments[0].amount) || 0, this.total);
+                this.payments[0].amount = first.toFixed(2);
+                this.payments[1].amount = Math.max(0, this.total - first).toFixed(2);
+                this.paid = this.total.toFixed(2);
+            }
+
             // ⭐ s10 — মেশিনের চার্জ বা QR-এর রেফারেন্স বাকি থাকলে আগে সেই পর্দা; সেখানে শেষ হলে এখানে আবার আসে
             const waiting = this.payments.findIndex((part) => this.s10Needs(part) !== '');
             if (waiting >= 0) {
@@ -3332,6 +3586,13 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
+            if (this.tp.open || this.docOpen) {
+                this.tp.open = false;
+                this.docOpen = false;
+
+                return;
+            }
+
             if (this.term) {
                 this.term = '';
 
@@ -3358,12 +3619,38 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 return;
             }
 
+            this.clearAll();
+        },
+
+        /** ⭐ "সব মুছুন" — বারকোডের ডানের বোতাম আর Esc একই কাজ: জিজ্ঞেস করে পুরো বিল খালি (মালিক, ১৮ ডিসেম্বর ২০২৬) */
+        clearAll() {
             if (this.lines.length > 0 && window.confirm(texts.cancelBill || '?')) {
                 this.lines = [];
                 this.paid = '';
                 this.useTender('cash');
                 this.cbReset();
+                this.rxReset();
+                this.rxDoctorId = '';
+                this.billSource = 'walkin';
+                this.fulfil = 'pickup';
+                this.deliverTo = '';
+                this.deliverPhone = '';
+                this.creditDue = '';
+                this.clearGift();
             }
+        },
+
+        /** ⓘ সব মুছুন = আগের রোগীর ডাক্তার, নাম আর প্রেসক্রিপশনের ছবিও যায় — পরের গ্রাহকের বিলে আগেরজনের কাগজ না ঢোকে */
+        rxReset() {
+            this.rxDoctor = '';
+            this.rxPhoto = false;
+            this.rxPhotoName = '';
+            const root = this.$root;
+            if (! root) return;
+            const photo = root.querySelector('input[name="rx_photo"]');
+            if (photo) photo.value = '';
+            const patient = root.querySelector('input[name="rx[patient]"]');
+            if (patient) patient.value = '';
         },
 
         toggleHeld() {

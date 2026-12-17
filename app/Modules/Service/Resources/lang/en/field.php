@@ -106,6 +106,7 @@ return [
     'in_stage' => 'In this step',
     'sla_due' => 'SLA due',
     'sla_over' => 'SLA breached',
+    'sla_alert_is' => [1 => 'Technician warned', 2 => 'Lateness reported', 3 => 'Escalated to the manager'],
     'diagnosis' => 'Diagnosis',
     'diagnosis_fee' => 'Diagnosis fee',
     'quote' => 'Quote',
@@ -322,6 +323,8 @@ return [
     'quote_unchanged' => 'Quote unchanged since signing',
     'parts_held' => 'Reserved',
     'parts_held_none' => 'Not reserved',
+    'qc_checks' => 'After-repair test',
+    'qc_done_by' => 'Tested by :name, :at',
     'quote_changed_since' => 'Quote changed after signing',
     // ⭐ 18 Dec — online requests
     'book_title' => 'Ask for a repair',

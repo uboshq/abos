@@ -498,11 +498,19 @@ class PosController extends Controller implements HasMiddleware
             'rx' => ['nullable', 'array'],
             'rx.doctor' => ['nullable', 'string', 'max:120'],
             'rx.patient' => ['nullable', 'string', 'max:120'],
+            'rx.doctor_id' => ['nullable', 'integer', 'min:1'],
             'rx_photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:8192'],
             // ⭐ আবার কেনার SMS — কত দিন পরে, কোন নম্বরে ([[RefillReminders]])
             'refill' => ['nullable', 'array'],
             'refill.days' => ['nullable', 'integer', 'min:1', 'max:180'],
             'refill.phone' => ['nullable', 'string', 'max:20'],
+            // ⭐ প্রতিটা ওষুধে আলাদা দিন — চাবি = কার্টের সারির ক্রম (`lines[i]`)
+            'refill.lines' => ['nullable', 'array'],
+            'refill.lines.*' => ['nullable', 'integer', 'min:1', 'max:180'],
+            // ⭐ বিল কোথা থেকে, বাকির শোধের তারিখ ([[InvoiceExtra]], ১৮ ডিসেম্বর ২০২৬)
+            'extra' => ['nullable', 'array'],
+            'extra.source' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Modules\Sales\Models\InvoiceExtra::SOURCES)],
+            'extra.credit_due_on' => ['nullable', 'date', 'after_or_equal:today'],
             // ⭐ হাতের বিল পরে তোলা — হাতের নম্বর আর আসল তারিখ (সর্বোচ্চ ৭ দিন পেছনে)
             'manual' => ['nullable', 'array'],
             'manual.no' => ['nullable', 'string', 'max:40'],
@@ -600,6 +608,7 @@ class PosController extends Controller implements HasMiddleware
         $this->keepBilledFor($result['invoice'], $data);
         $this->keepRx($result['invoice'], $data, $request->file('rx_photo'));
         $this->keepRefill($result['invoice'], $data);
+        $this->keepExtra($result['invoice'], $data);
         $this->logVoided($result['invoice'], $data['voided'] ?? []);
         $this->keepTradePhotos($result['invoice'], $request->file('trade_photos', []));
 
@@ -750,6 +759,13 @@ class PosController extends Controller implements HasMiddleware
     {
         $doctor = trim((string) ($data['rx']['doctor'] ?? ''));
         $patient = trim((string) ($data['rx']['patient'] ?? ''));
+        // ⭐ তালিকার ডাক্তার — কেবল এই কোম্পানির চালু সারি ([[BelongsToCompany]]-এর দেয়াল); নাম না এলে তালিকার "নাম, পদবি"
+        $doc = ! empty($data['rx']['doctor_id'])
+            ? \App\Modules\Sales\Models\Doctor::query()->where('is_active', true)->find((int) $data['rx']['doctor_id'])
+            : null;
+        if ($doc !== null && $doctor === '') {
+            $doctor = $doc->label();
+        }
         $photo = $photo instanceof \Illuminate\Http\UploadedFile ? $photo : null;
 
         if ($doctor === '' && $patient === '' && $photo === null) {
@@ -763,7 +779,8 @@ class PosController extends Controller implements HasMiddleware
         \App\Modules\Sales\Models\InvoiceRx::query()->create([
             'company_id' => $invoice->company_id,
             'invoice_id' => $invoice->id,
-            'doctor' => $doctor !== '' ? $doctor : null,
+            'doctor' => $doctor !== '' ? mb_substr($doctor, 0, 120) : null,
+            'doctor_id' => $doc?->id,
             'patient' => $patient !== '' ? $patient : null,
             'has_photo' => $photo !== null,
         ]);
@@ -776,8 +793,19 @@ class PosController extends Controller implements HasMiddleware
      */
     private function keepRefill(SalesInvoice $invoice, array $data): void
     {
-        $days = (int) ($data['refill']['days'] ?? 0);
-        if ($days < 1 || ! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('refill', $invoice->branch_id !== null ? (int) $invoice->branch_id : \App\Core\Support\ViewedBranch::one())) {
+        // ⭐ প্রতিটা ওষুধের নিজের দিন (সারির ক্রম → পণ্য); সাথে পুরো বিলের একটা দিন থাকলে সেটা পণ্য ছাড়া
+        $want = [];
+        foreach ((array) ($data['refill']['lines'] ?? []) as $i => $d) {
+            $productId = (int) ($data['lines'][$i]['product_id'] ?? 0);
+            if ((int) $d >= 1 && $productId > 0) {
+                $want[$productId] = (int) $d;
+            }
+        }
+        if ((int) ($data['refill']['days'] ?? 0) >= 1) {
+            $want[0] = (int) $data['refill']['days'];
+        }
+
+        if ($want === [] || ! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('refill', $invoice->branch_id !== null ? (int) $invoice->branch_id : \App\Core\Support\ViewedBranch::one())) {
             return;
         }
 
@@ -789,15 +817,42 @@ class PosController extends Controller implements HasMiddleware
             return;
         }
 
-        \App\Modules\Sales\Models\RefillReminder::query()->create([
+        foreach ($want as $productId => $days) {
+            \App\Modules\Sales\Models\RefillReminder::query()->create([
+                'company_id' => $invoice->company_id,
+                'branch_id' => $invoice->branch_id,
+                'invoice_id' => $invoice->id,
+                'customer_id' => $invoice->customer_id,
+                'product_id' => $productId > 0 ? $productId : null,
+                'name' => trim((string) ($data['rx']['patient'] ?? '')) ?: ($customer?->name_bn ?: $customer?->name_en),
+                'phone' => mb_substr($phone, 0, 20),
+                'due_on' => now()->addDays($days)->toDateString(),
+                'status' => \App\Modules\Sales\Models\RefillReminder::WAITING,
+            ]);
+        }
+    }
+
+    /**
+     * ⭐ বিল কোথা থেকে (দোকানে ছাড়া কিছু হলে) আর বাকির শোধের তারিখ — কিছু না থাকলে সারিই নয়।
+     * ⓘ হোম ডেলিভারির ঠিকানা আগের মতোই `delivery_address`-এ।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function keepExtra(SalesInvoice $invoice, array $data): void
+    {
+        $x = (array) ($data['extra'] ?? []);
+        $source = in_array($x['source'] ?? '', \App\Modules\Sales\Models\InvoiceExtra::SOURCES, true) ? (string) $x['source'] : 'walkin';
+        $due = trim((string) ($x['credit_due_on'] ?? ''));
+
+        if ($source === 'walkin' && $due === '') {
+            return;
+        }
+
+        \App\Modules\Sales\Models\InvoiceExtra::query()->create([
             'company_id' => $invoice->company_id,
-            'branch_id' => $invoice->branch_id,
             'invoice_id' => $invoice->id,
-            'customer_id' => $invoice->customer_id,
-            'name' => trim((string) ($data['rx']['patient'] ?? '')) ?: ($customer?->name_bn ?: $customer?->name_en),
-            'phone' => mb_substr($phone, 0, 20),
-            'due_on' => now()->addDays($days)->toDateString(),
-            'status' => \App\Modules\Sales\Models\RefillReminder::WAITING,
+            'source' => $source,
+            'credit_due_on' => $due !== '' ? $due : null,
         ]);
     }
 
@@ -1720,7 +1775,8 @@ class PosController extends Controller implements HasMiddleware
             ? \App\Modules\Hr\Models\Employee::query()->with('designation')->where('user_id', $user->id)->first()
             : null;
         $today = SalesInvoice::query()->where('created_by', $user->id)
-            ->where('status', '!=', DocumentStatus::DRAFT)->whereNull('parked_at')
+            // ⓘ বাতিল বিল আজকের হিসাব আর ABV-র গড়ে ঢোকে না (abos-64-এর পর্যালোচনা, ১৮ ডিসেম্বর ২০২৬)
+            ->whereIn('status', DocumentStatus::POSTED)->whereNull('cancelled_at')->whereNull('parked_at')
             ->whereDate('trx_date', now()->toDateString())
             ->selectRaw('COUNT(*) as n, COALESCE(SUM(total), 0) as t')->first();
 

@@ -7,7 +7,6 @@ namespace Tests\Feature\Modules\Service;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\Company;
-use App\Models\SmsOutbox;
 use App\Models\User;
 use App\Modules\Accounts\Services\CashTillService;
 use App\Modules\Accounts\Services\StandardChart;
@@ -21,10 +20,8 @@ use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\QuoteLine;
 use App\Modules\Service\Services\JobParts;
 use App\Modules\Service\Services\JobWorkflow;
-use App\Core\Services\SmsOutboxService;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Mockery\MockInterface;
 use Tests\TestCase;
 
 /**
@@ -62,10 +59,6 @@ final class TheKeptPartsCannotBeSoldOrTakenTwiceTest extends TestCase
         $settings->set('service.parts.reserve', true);
         $settings->set('sales.screen_pos', true);
 
-        $this->mock(SmsOutboxService::class, function (MockInterface $m): void {
-            $m->shouldReceive('hasPhone')->andReturn(true);
-            $m->shouldReceive('queue')->andReturn(new SmsOutbox);
-        });
 
         $this->stock = app(StockService::class);
         $this->warehouse = Warehouse::query()->where('is_default', true)->firstOrFail();

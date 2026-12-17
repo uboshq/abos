@@ -233,17 +233,17 @@ return [
                 'permission' => 'restaurant.production.view'],
 
             ['label' => 'restaurant::menu.orders', 'icon' => 'book', 'route' => 'restaurant.order.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.view'],
             ['label' => 'restaurant::menu.service', 'icon' => 'people', 'route' => 'restaurant.service.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.view'],
             ['label' => 'restaurant::menu.delivery', 'icon' => 'share', 'route' => 'restaurant.delivery.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.view'],
             ['label' => 'restaurant::menu.reservation', 'icon' => 'calendar', 'route' => 'restaurant.reservation.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.view'],
             ['label' => 'restaurant::menu.payments', 'icon' => 'cash', 'route' => 'restaurant.payment.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.view'],
             ['label' => 'restaurant::menu.wastage', 'icon' => 'trash', 'route' => 'restaurant.wastage.index',
-                'permission' => 'restaurant.view', 'planned' => true],
+                'permission' => 'restaurant.view'],
         ],
 
         'master' => [
@@ -404,6 +404,8 @@ return [
     ],
 
     'listeners' => [
-        InvoiceConfirmed::class => [SendTheOrderToTheKitchen::class],
+        InvoiceConfirmed::class => [SendTheOrderToTheKitchen::class,
+            // ⭐ টেবিলের অর্ডারের বিল পাকা → অর্ডার বন্ধ, টেবিল পরিষ্কার বাকি (১৭ ডিসেম্বর ২০২৬)
+            \App\Modules\Restaurant\Listeners\CloseTheOrderWhenItsBillIsPaid::class],
     ],
 ];

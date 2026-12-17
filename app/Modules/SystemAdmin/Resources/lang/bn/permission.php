@@ -175,6 +175,7 @@ return [
         'sales.customer_target' => 'গ্রাহকের মাসিক লক্ষ্য',
         // ⓘ কাউন্টারের শিফট — sales.shift.supervise / open_alone (POS ধাপ ২, ৪ ডিসেম্বর ২০২৬)
         'sales.shift' => 'কাউন্টারের শিফট',
+        'sales.doctor' => 'ফার্মেসির ডাক্তারের তালিকা',
         'pos.settings' => 'POS-এর সেটিং (প্রিন্টার, রসিদ, ড্রয়ার, লেবেল, ক্রেতার ডিসপ্লে)',
         'sales.margin' => 'মার্জিন',
         // ⓘ ডেলিভারি খরচের রিপোর্ট — sales.delivery_cost.report (২১ নভেম্বর ২০২৬)

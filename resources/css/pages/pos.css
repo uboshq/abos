@@ -181,8 +181,8 @@
 [data-pos-sale] .pos-grand span { font-size: 18px; font-weight: 600; }
 [data-pos-sale] .pos-grand b { font-size: 40px; font-weight: 700; line-height: 1; }
 [data-pos-sale] .pos-save { margin: 0; padding: 2px 16px 8px; font-size: 14px; color: var(--color-success); font-weight: 600; }
-[data-pos-sale] .pos-tenders { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; padding: 6px 12px; }
-[data-pos-sale] .pos-tenders button { height: 46px; border: 1.5px solid var(--color-border-strong); background: var(--color-surface-card); color: var(--color-ink); border-radius: var(--pos-r-s);
+[data-pos-sale] .pos-tenders { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 6px; padding: 4px 12px; }
+[data-pos-sale] .pos-tenders button { height: 36px; font-size: 13.5px; border: 1.5px solid var(--color-border-strong); background: var(--color-surface-card); color: var(--color-ink); border-radius: var(--pos-r-s);
     font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; white-space: nowrap; padding: 0 8px; }
 /* ⓘ বাছা উপায় — ui/button-এর primary জোড়া (brand-500 + brand-ink): সব চেহারায় আর dark-এ axe ৪.৫:১ পেরোয় (গেট ১০ ডিসেম্বর ২০২৬: brand-50/700 dark navy-তে ফেল) */
 [data-pos-sale] .pos-tenders button[aria-pressed='true'] { border-color: var(--color-brand-500); background: var(--color-brand-500); color: var(--color-brand-ink); }
@@ -1018,3 +1018,125 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-s10-pick { display: grid; gap: 6px; }
 [data-pos-sale] .pos-s10-pick [aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 [data-pos-sale] .pos-s10-em { font-style: normal; font-size: 12.5px; color: var(--color-ink-muted); font-weight: 600; margin-inline-start: 6px; }
+
+/* ⭐ মালিক, ১৮ ডিসেম্বর ২০২৬ — ডানের টাকার ঘর স্ক্রল ছাড়া: উপায়ের বোতাম ছোট; গিফট কার্ডের লাইন গোছানো;
+   কোম্পানির বিল গ্রাহকের পাশে (টপ বার), রোগী টপ বারে, ডাক্তার হলুদ ঘরে, প্রেসক্রিপশনের "P" বারকোডের পাশে */
+[data-pos-sale] .pos-tenders.is-six button .pos-t2 small { font-size: 11px; }
+[data-pos-sale] .pos-tenders svg { width: 16px; height: 16px; }
+
+.pos-giftcard { margin: 6px 12px 0; border: 1px dashed #94a3b8; border-radius: 10px; background: #f8fafc; }
+.pos-giftcard-toggle { min-height: 36px; padding: 6px 12px; font-size: 13.5px; font-weight: 600; color: var(--color-ink); }
+.pos-giftcard-toggle b { font-variant-numeric: tabular-nums; }
+.pos-giftcard-body { padding: 0 12px 8px; gap: 6px; }
+.pos-giftcard-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; }
+.pos-giftcard-row > span { grid-column: 1 / -1; font-weight: 600; }
+.pos-giftcard-row input, .pos-giftcard-row button { height: 34px; }
+
+.pos-top-cbwrap { position: relative; flex: none; margin: 0; }
+.pos-top-cbwrap > .pos-cbtn { width: auto; flex-direction: column; align-items: flex-start; gap: 0; padding: 4px 10px; border: 1px dashed rgb(255 255 255 / .55);
+    background: transparent; color: inherit; border-radius: 10px; line-height: 1.15; cursor: pointer; }
+.pos-top-cbwrap > .pos-cbtn span { font-size: 12.5px; font-weight: 700; color: #cde9dd; }
+.pos-top-cbwrap > .pos-cbtn small { font-size: 13px; font-weight: 700; max-width: 150px; }
+.pos-top-cbwrap > .pos-cbtn.is-on { border-style: solid; border-color: #fff; background: rgb(255 255 255 / .16); color: #fff; }
+.pos-top-cbbox { position: absolute; inset-inline-start: 0; top: calc(100% + 6px); z-index: 60; width: 340px; color: var(--color-ink);
+    box-shadow: 0 12px 32px rgb(15 23 42 / .22); }
+
+.pos-top-f.is-rx input { width: 170px; height: 28px; margin-top: 2px; border: 0; border-radius: 6px; background: #fff; color: #1f2937; font: inherit; font-size: 14px; font-weight: 600; padding: 0 8px; }
+.pos-top-yb input[type='text'] { min-width: 150px; height: 28px; border: 0; border-radius: 6px; background: #fff; color: #1f2937; font: inherit; font-size: 14px; font-weight: 600; padding: 0 8px; }
+
+[data-pos-sale] .pos-scanrow { display: flex; gap: 8px; flex: none; }
+[data-pos-sale] .pos-scanrow > .pos-search { flex: 1; min-width: 0; }
+[data-pos-sale] .pos-scanrow > .pos-rxphoto { flex: none; height: 56px; padding: 0 14px; border-width: 2px; background: #fefce8; }
+[data-pos-sale] .pos-scanrow > .pos-rxphoto b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #ca8a04; color: #fff; font-size: 16px; }
+[data-pos-sale] .pos-scanrow > .pos-rxphoto span { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+[data-pos-sale] .pos-scanbtn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 56px; padding: 0 14px; border: 1.5px solid var(--color-border-strong);
+    border-radius: var(--pos-r-s); background: var(--color-surface-card); color: var(--color-ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+[data-pos-sale] .pos-scanbtn[aria-pressed='true'] { border-color: var(--color-brand-500); background: var(--color-brand-500); color: var(--color-brand-ink); }
+[data-pos-sale] .pos-scanbtn.is-abv { cursor: default; background: #fef3c7; border-color: #f5c542; color: #5b3a00; }
+[data-pos-sale] .pos-scanbtn.is-clear { background: #f5c542; border-color: #e0ad1f; color: #3b2600; }
+[data-pos-sale] .pos-scanbtn.is-clear:disabled { opacity: .5; cursor: not-allowed; }
+.pos-top-r2 .pos-top-cbwrap { margin-inline-start: auto; }
+.pos-top-r2 .pos-top-cbwrap > .pos-cbtn { flex-direction: row; align-items: center; gap: 8px; padding: 2px 12px; border: 0; border-radius: 999px; background: #22c55e; color: #fff; }
+.pos-top-r2 .pos-top-cbwrap > .pos-cbtn span { color: #fff; font-size: 13px; }
+.pos-top-r2 .pos-top-cbwrap > .pos-cbtn.is-on { background: #15803d; }
+.pos-top-r2 .pos-top-cbbox { inset-inline-start: auto; inset-inline-end: 0; }
+/* ⭐ লোগো যতটা বড় সুন্দর লাগে — টপ বারের প্রথম সারির পুরো উচ্চতা (৫৪px), চওড়া লোগো পুরোটা দেখায়, কাটে না (মালিক, ১৮ ডিসেম্বর ২০২৬) */
+.pos-top-logo { width: auto; height: 54px; min-width: 54px; max-width: 150px; padding: 3px; border-radius: 12px; object-fit: contain; }
+.pos-top-logo.is-text { width: 54px; font-size: 24px; }
+
+/* ⭐ নেটের চিহ্ন (মালিক, ১৮ ডিসেম্বর ২০২৬): ওয়াইফাই সাদা, নেট গেলে কাটা; ফোঁটা বড় — নেট থাকলে সবুজ↔সাদা ধীরে, না থাকলে লাল জোরে জ্বলে-নেভে */
+[data-pos-sale] .pos-top .pos-net { gap: 7px; padding: 3px 12px 3px 9px; }
+[data-pos-sale] .pos-top .pos-net .pos-wifi { width: 18px; height: 18px; flex: none; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; }
+[data-pos-sale] .pos-top .pos-net .pos-wifi circle { fill: #fff; stroke: none; }
+[data-pos-sale] .pos-top .pos-net .pos-wifi-x { display: none; stroke: #fff; stroke-width: 2.6; }
+[data-pos-sale] .pos-top .pos-net.is-off .pos-wifi-x { display: inline; }
+[data-pos-sale] .pos-top .pos-net.is-off .pos-wifi path:not(.pos-wifi-x), [data-pos-sale] .pos-top .pos-net.is-off .pos-wifi circle { opacity: .55; }
+[data-pos-sale] .pos-top .pos-net { color: #fff; background: #0f4a3b; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35); }
+[data-pos-sale] .pos-top .pos-net i { width: 13px; height: 13px; background: #22c55e; box-shadow: 0 0 0 2px rgb(255 255 255 / .25); animation: pos-net-on 1.6s ease-in-out infinite; }
+[data-pos-sale] .pos-top .pos-net.is-off { background: #b91c1c; }
+[data-pos-sale] .pos-top .pos-net.is-off i { background: #ef4444; animation: pos-net-off .45s steps(2, jump-none) infinite; }
+@keyframes pos-net-on { 0%, 100% { background: #22c55e; box-shadow: 0 0 0 2px rgb(34 197 94 / .35); } 50% { background: #fff; box-shadow: 0 0 0 5px rgb(255 255 255 / .15); } }
+@keyframes pos-net-off { 0% { background: #ef4444; transform: scale(1.15); } 100% { background: #fff; transform: scale(.85); } }
+@media (prefers-reduced-motion: reduce) {
+    [data-pos-sale] .pos-top .pos-net i, [data-pos-sale] .pos-top .pos-net.is-off i { animation: none; }
+}
+
+/* ── কাউন্টারের পরিকল্পনা ১–৮ (মালিকের ok, ১৮ ডিসেম্বর ২০২৬) ── */
+/* ৩) P = কেবল ক্যামেরার চিহ্ন; জেনেরিক টিল-নীল; ABV বেগুনি; সব মুছুন লাল, বাঁয়ে ⌫ */
+[data-pos-sale] .pos-scanrow > .pos-rxphoto { width: 56px; padding: 0; justify-content: center; }
+[data-pos-sale] .pos-scanrow > .pos-rxphoto svg { width: 26px; height: 26px; fill: none; stroke: #a16207; stroke-width: 2; stroke-linejoin: round; }
+[data-pos-sale] .pos-scanrow > .pos-rxphoto.is-on svg { stroke: #15803d; }
+[data-pos-sale] .pos-scanbtn.is-gen { background: #0e7490; border-color: #0e7490; color: #fff; }
+[data-pos-sale] .pos-scanbtn.is-gen[aria-pressed='true'] { background: #164e63; border-color: #164e63; color: #fff; }
+[data-pos-sale] .pos-scanbtn.is-abv { background: #f3e8ff; border-color: #a855f7; color: #581c87; }
+[data-pos-sale] .pos-scanbtn.is-clear { background: #dc2626; border-color: #b91c1c; color: #fff; }
+[data-pos-sale] .pos-scanbtn.is-clear svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+
+/* ২) হলুদ ঘরের ডাক্তার-বোতাম আর বিলের উৎস */
+.pos-top-ybbtn { min-width: 150px; max-width: 220px; height: 28px; border: 0; border-radius: 6px; background: #fff; color: #1f2937; font: inherit; font-size: 14px; font-weight: 700; padding: 0 10px; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.pos-top-ybbtn:focus-visible { outline: 2px solid #1f2937; outline-offset: 1px; }
+.pos-top-yb [data-pos-source] select { min-width: 120px; }
+
+/* ৮d/৮f) সদস্যপদের দিন আর ছোট চিপ */
+.pos-top-days { font-weight: 700; }
+.pos-top-tags { display: inline-flex; gap: 6px; }
+.pos-top-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: #fff; }
+.pos-top-tag.is-b { background: #2563eb; }
+.pos-top-tag.is-a { background: #d97706; }
+.pos-top-tag.is-g { background: #16a34a; }
+.pos-top-tag.is-p { background: #7c3aed; }
+
+/* ৮b) সারির "আবার কেনা" দিন */
+[data-pos-sale] .pos-refl { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 6px; color: #0e7490; }
+[data-pos-sale] .pos-refl input { width: 56px; height: 24px; border: 1px solid var(--color-border-strong); border-radius: 6px; padding: 0 6px; font: inherit; font-size: 12.5px; }
+
+/* ৬) সাত বোতাম — চার + তিন */
+[data-pos-sale] .pos-tenders.is-seven { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+[data-pos-sale] .pos-tenders.is-seven button { white-space: normal; line-height: 1.1; text-align: start; }
+[data-pos-sale] .pos-tenders.is-seven button .pos-t2 small { font-size: 11px; }
+
+/* ৮e) বিলের নিচের ঠিকানার পট্টি */
+[data-pos-sale] .pos-addrbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--color-border); background: #f5f3ff; color: #5b21b6; }
+[data-pos-sale] .pos-addrbar input { height: 34px; border: 1px solid #c4b5fd; border-radius: 8px; padding: 0 10px; font: inherit; background: #fff; color: #1f2937; }
+[data-pos-sale] .pos-addrbar input[name='delivery_address'] { flex: 1; min-width: 0; }
+[data-pos-sale] .pos-addrbar input[name='delivery_phone'] { width: 170px; }
+
+/* ২/৫) ডাক্তার আর টাকার পপআপ */
+[data-pos-sale] .pos-tpop { max-width: 520px; }
+[data-pos-sale] .pos-tpop h2 { font-size: 20px; font-weight: 800; }
+[data-pos-sale] .pos-tpgrid { display: grid; gap: 10px; }
+[data-pos-sale] .pos-tprow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+[data-pos-sale] .pos-tpf { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--color-ink-muted); }
+[data-pos-sale] .pos-tpf input { height: 40px; border: 1px solid var(--color-border-strong); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 15px; color: var(--color-ink); background: var(--color-surface-card); }
+[data-pos-sale] .pos-tpf.is-big input { height: 52px; font-size: 24px; font-weight: 800; }
+[data-pos-sale] .pos-tpdue, [data-pos-sale] .pos-tpchg { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--color-surface-sunken); font-weight: 600; }
+[data-pos-sale] .pos-tpdue b, [data-pos-sale] .pos-tpchg b { font-size: 20px; font-weight: 800; }
+[data-pos-sale] .pos-tpchg.is-due { background: #fef2f2; color: #991b1b; }
+[data-pos-sale] .pos-tpquick { display: flex; gap: 8px; }
+[data-pos-sale] .pos-tpquick button { flex: 1; height: 40px; border: 1.5px solid var(--color-border-strong); border-radius: 8px; background: var(--color-surface-card); font: inherit; font-weight: 700; cursor: pointer; }
+[data-pos-sale] .pos-tpacts { display: flex; flex-wrap: wrap; gap: 8px; }
+[data-pos-sale] .pos-doclist { display: grid; gap: 4px; max-height: 300px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+[data-pos-sale] .pos-doclist button { display: grid; width: 100%; gap: 2px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-card); text-align: start; font: inherit; cursor: pointer; }
+[data-pos-sale] .pos-doclist button:hover, [data-pos-sale] .pos-doclist button:focus-visible { border-color: #0e7490; background: #ecfeff; }
+[data-pos-sale] .pos-doclist small { color: var(--color-ink-muted); font-size: 12.5px; }
+[data-pos-sale] .pos-docnone { padding: 10px; color: var(--color-ink-muted); font-size: 13px; }

@@ -64,9 +64,10 @@ final class JobWorkflow
         return array_values($next);
     }
 
-    public function move(JobCard $job, string $to, ?string $note = null, ?string $outcome = null): JobCard
+    /** @param  array<string, string>|null  $checks  মেরামতের পরের পরীক্ষা — "প্রস্তুত (মেরামত হয়েছে)"-তে লাগে (ফাঁক ৪) */
+    public function move(JobCard $job, string $to, ?string $note = null, ?string $outcome = null, ?array $checks = null): JobCard
     {
-        return DB::transaction(function () use ($job, $to, $note, $outcome): JobCard {
+        return DB::transaction(function () use ($job, $to, $note, $outcome, $checks): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
 
@@ -82,6 +83,9 @@ final class JobWorkflow
                     throw ValidationException::withMessages(['outcome' => __('service::validation.outcome_needed')]);
                 }
                 $locked->outcome = $outcome;
+                if ($outcome === JobCard::REPAIRED) {
+                    $this->afterRepairTest($locked, $checks);
+                }
             }
 
             if ($to === JobCard::CANCELLED && trim((string) $note) === '') {
@@ -265,6 +269,37 @@ final class JobWorkflow
         });
     }
 
+    /**
+     * ⭐ মেরামতের পরের পরীক্ষা (ফাঁক ৪, ১৮ ডিসেম্বর ২০২৬; ServiceTitan/Zoho FSM-এর checklist) — জমার সময়ের একই তালিকা।
+     * ⛔ সেটিং চালু থাকলে প্রতিটা ঘর লাগে; কোনোটা "সমস্যা" হলে যন্ত্র "মেরামত হয়েছে" বলে ফেরত যায় না — আবার মেরামতে,
+     *   বা "মেরামত সম্ভব নয়"। ⓘ বন্ধ থাকলে দেওয়া পরীক্ষাটা কেবল লেখা থাকে।
+     *
+     * @param  array<string, string>|null  $checks
+     */
+    private function afterRepairTest(JobCard $locked, ?array $checks): void
+    {
+        $checks = array_intersect_key((array) $checks, array_flip(JobCard::PRE_CHECKS));
+        $on = (bool) $this->settings->get('service.qc.checklist', true);
+        if ($on) {
+            foreach (JobCard::PRE_CHECKS as $check) {
+                if (! in_array($checks[$check] ?? null, JobCard::CHECK_RESULTS, true)) {
+                    throw ValidationException::withMessages(["qc_checks.$check" => __('service::validation.qc_needed')]);
+                }
+            }
+            $failed = array_keys(array_filter($checks, fn ($r): bool => $r === 'fault'));
+            if ($failed !== []) {
+                throw ValidationException::withMessages(['qc_checks' => __('service::validation.qc_failed', [
+                    'list' => implode(', ', array_map(fn (string $c): string => __('service::field.check_is.'.$c), $failed)),
+                ])]);
+            }
+        }
+        if ($checks !== []) {
+            $locked->qc_checks = $checks;
+            $locked->qc_by = Actor::userId();
+            $locked->qc_at = Carbon::now();
+        }
+    }
+
     /** ⓘ কেন আটকে আছে — ধাপ বদলায় না, কারণটা বোর্ডে দেখা যায়; খালি দিলে মুছে যায় */
     public function hold(JobCard $job, ?string $reason): JobCard
     {
@@ -331,6 +366,7 @@ final class JobWorkflow
         ]);
         $job->status = $to;
         $job->stage_since = $now;
+        $job->sla_alert = 0; // ⓘ নতুন ধাপ, নতুন SLA — খবর আবার শূন্য থেকে ([[SlaWatch]])
 
         // ⭐ ধাপে ঢুকলেই গ্রাহককে খবর — সেটিংয়ে যে ধাপগুলো (১৮ ডিসেম্বর ২০২৬)। ⓘ জমা, কোটেশন আর প্রস্তুত নিজের আলাদা SMS পাঠায়
         if (! in_array($to, [JobCard::RECEIVED, JobCard::AWAITING_CONSENT, JobCard::READY], true) && in_array($to, $this->smsStages(), true)) {
