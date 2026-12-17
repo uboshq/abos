@@ -22,8 +22,17 @@ class Survey extends Model
 
     protected $fillable = ['company_id', 'branch_id', 'kind', 'customer_id', 'mobile', 'ticket_id', 'owner_user_id', 'token', 'status', 'sent_at', 'expires_at', 'answered_at', 'score', 'comment', 'followup_activity_id', 'skip_reason'];
 
+    /* ⛔ বাইরের লিংকের চাবি — JSON-এ নয় */
+    protected $hidden = ['token'];
+
     protected function casts(): array
     {
         return ['sent_at' => 'datetime', 'expires_at' => 'datetime', 'answered_at' => 'datetime', 'score' => 'integer'];
+    }
+
+    /** ⛔ বাইরের লিংকের চাবি অডিটে নয় — AuditEngine $hidden মানে না */
+    public function auditIgnores(): array
+    {
+        return ['token'];
     }
 }

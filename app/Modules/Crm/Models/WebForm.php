@@ -25,8 +25,17 @@ class WebForm extends Model
 
     protected $fillable = ['company_id', 'branch_id', 'name', 'token', 'consent_text', 'thank_you', 'per_hour_limit', 'is_active', 'owner_user_id'];
 
+    /* ⛔ বাইরের লিংকের চাবি — JSON-এ নয় */
+    protected $hidden = ['token'];
+
     protected function casts(): array
     {
         return ['per_hour_limit' => 'integer', 'is_active' => 'boolean'];
+    }
+
+    /** ⛔ বাইরের লিংকের চাবি অডিটে নয় — AuditEngine $hidden মানে না */
+    public function auditIgnores(): array
+    {
+        return ['token'];
     }
 }

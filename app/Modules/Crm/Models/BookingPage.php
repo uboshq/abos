@@ -30,4 +30,10 @@ class BookingPage extends Model
         return ['weekdays' => 'array', 'duration_minutes' => 'integer', 'buffer_minutes' => 'integer', 'notice_hours' => 'integer',
             'horizon_days' => 'integer', 'per_day_limit' => 'integer', 'is_active' => 'boolean'];
     }
+
+    /** ⛔ বাইরের লিংকের চাবি অডিটে নয় — AuditEngine $hidden মানে না */
+    public function auditIgnores(): array
+    {
+        return ['token'];
+    }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Crm\Services;
 
+use App\Core\Services\PermissionSyncer;
 use App\Core\Support\CompanyContext;
 use App\Models\User;
 use App\Modules\Crm\Models\WebForm;
@@ -14,6 +15,7 @@ use App\Modules\Crm\Support\ConsentState;
 use App\Modules\Sales\Models\Lead;
 use App\Modules\Sales\Services\LeadService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use LogicException;
@@ -31,6 +33,13 @@ use LogicException;
 final class WebForms
 {
     public const DUPLICATE_DAYS = 30;
+
+    /** ⓘ sal_leads-এর ঘরের মাপ */
+    public const NAME_MAX = 191;
+
+    public const PHONE_MAX = 32;
+
+    public const EMAIL_MAX = 200;
 
     public function __construct(
         private readonly LeadService $leads,
@@ -102,36 +111,74 @@ final class WebForms
             }
         }
 
-        $name = trim((string) ($keep['name'] ?? ''));
+        /* ⛔ লিডের ঘরের মাপে (sal_leads: name/contact_person 191, phone 32, email 200) — বড় লেখায় ৫০০ নয় */
+        $name = Str::limit(trim((string) ($keep['name'] ?? '')), self::NAME_MAX, '');
+        $company = Str::limit(trim((string) ($keep['company'] ?? '')), self::NAME_MAX, '');
         $phone = ConsentRegister::phone($keep['phone'] ?? null);
         $email = ConsentRegister::email($keep['email'] ?? null);
-        if ($email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        if ($phone !== null && strlen($phone) > self::PHONE_MAX) {
+            $phone = null;
+        }
+        if ($email !== null && (strlen($email) > self::EMAIL_MAX || filter_var($email, FILTER_VALIDATE_EMAIL) === false)) {
             $email = null;
         }
         if ($name === '' || ($phone === null && $email === null)) {
             return $entry('invalid');
         }
 
-        $this->recordConsent($form, $keep, $phone, $email, $now);
-
-        $existing = $this->openLeadFor((int) $form->company_id, $phone, $email, $now);
-        if ($existing !== null) {
-            return $entry('duplicate', (int) $existing->id);
+        /* ⛔ লিডের মালিক আগে — না পেলে ফর্ম বন্ধের মতো (৪০৪), আর তখন সম্মতিও লেখা হয় না */
+        $owner = $this->leadOwner($form);
+        if ($owner === null) {
+            throw new LogicException('This form is not taking answers.');
         }
 
-        $owner = User::query()->findOrFail($form->owner_user_id);
-        $message = trim((string) ($keep['message'] ?? ''));
-        $lead = $this->leads->create([
-            'name' => trim((string) ($keep['company'] ?? '')) !== '' ? trim((string) $keep['company']) : $name,
-            'contact_person' => $name,
-            'phone' => $phone,
-            'email' => $email,
-            'source' => 'web_form',
-            'notes' => Str::limit(trim($form->name.($message !== '' ? ': '.$message : '')
-                .($utm !== [] ? ' ['.implode(', ', array_map(fn ($k, $v) => $k.'='.$v, array_keys($utm), $utm)).']' : '')), 1000, ''),
-        ], $owner);
+        /* ⛔ সম্মতি, লিড আর খাতার সারি — সব একসাথে, নয়তো কিছুই নয় */
+        return DB::transaction(function () use ($form, $keep, $phone, $email, $now, $entry, $owner, $name, $company, $utm): WebFormEntry {
+            $this->recordConsent($form, $keep, $phone, $email, $now);
 
-        return $entry('lead', (int) $lead->id);
+            $existing = $this->openLeadFor((int) $form->company_id, $phone, $email, $now);
+            if ($existing !== null) {
+                return $entry('duplicate', (int) $existing->id);
+            }
+
+            $message = trim((string) ($keep['message'] ?? ''));
+            $lead = $this->leads->create([
+                'name' => $company !== '' ? $company : $name,
+                'contact_person' => $name,
+                'phone' => $phone,
+                'email' => $email,
+                'source' => 'web_form',
+                'notes' => Str::limit(trim($form->name.($message !== '' ? ': '.$message : '')
+                    .($utm !== [] ? ' ['.implode(', ', array_map(fn ($k, $v) => $k.'='.$v, array_keys($utm), $utm)).']' : '')), 1000, ''),
+            ], $owner);
+
+            return $entry('lead', (int) $lead->id);
+        });
+    }
+
+    /**
+     * ফর্মের মালিক যদি এখনো এই কোম্পানিতে চালু থাকেন — তিনি; নইলে কোম্পানির চালু Super Admin; কেউ না থাকলে null।
+     * ⓘ teams চালু — model_has_roles.company_id ধরে, কারণ বাইরের জমায় লগইন নেই।
+     */
+    private function leadOwner(WebForm $form): ?User
+    {
+        $companyId = (int) $form->company_id;
+        $active = fn ($q) => $q->where('users.is_active', true)
+            ->whereExists(fn ($m) => $m->selectRaw('1')->from('company_user')->whereColumn('company_user.user_id', 'users.id')
+                ->where('company_user.company_id', $companyId)->where('company_user.is_active', true));
+
+        if ($form->owner_user_id !== null) {
+            $user = User::query()->whereKey($form->owner_user_id)->where($active)->first();
+            if ($user !== null) {
+                return $user;
+            }
+        }
+
+        return User::query()->where($active)
+            ->whereExists(fn ($m) => $m->selectRaw('1')->from('model_has_roles as mr')->join('roles as r', 'r.id', '=', 'mr.role_id')
+                ->whereColumn('mr.model_id', 'users.id')->where('mr.model_type', (new User)->getMorphClass())
+                ->where('mr.company_id', $companyId)->where('r.name', PermissionSyncer::SUPER_ADMIN_ROLE))
+            ->orderBy('users.id')->first();
     }
 
     public function close(WebForm $form): void

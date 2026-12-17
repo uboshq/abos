@@ -72,8 +72,8 @@ final class ActivityController extends Controller implements HasMiddleware
             'who' => $who,
             'team' => $team->all(),
             'all' => $all,
-            'leads' => Lead::query()->withoutGlobalScopes()->whereKey($rows->pluck('lead_id')->filter()->unique()->all())->get()->keyBy('id'),
-            'customers' => Customer::query()->withoutGlobalScopes()->whereKey($rows->pluck('customer_id')->filter()->unique()->all())->get()->keyBy('id'),
+            'leads' => Lead::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->whereKey($rows->pluck('lead_id')->filter()->unique()->all())->get()->keyBy('id'),
+            'customers' => Customer::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())->whereKey($rows->pluck('customer_id')->filter()->unique()->all())->get()->keyBy('id'),
             'myLeads' => $this->leadsFor($user)->whereIn('status', [Lead::NEW, Lead::CONTACTED, Lead::QUALIFIED])
                 ->orderByDesc('id')->limit(200)->get(['id', 'document_no', 'name'])
                 ->mapWithKeys(fn (Lead $l) => [(int) $l->id => $l->document_no.' · '.$l->name])->all(),

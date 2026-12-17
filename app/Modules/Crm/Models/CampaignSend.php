@@ -22,8 +22,17 @@ class CampaignSend extends Model
 
     protected $fillable = ['company_id', 'campaign_id', 'customer_id', 'variant', 'address', 'status', 'skip_reason', 'sms_outbox_id', 'track_token', 'opened_at', 'open_count', 'clicked_at', 'click_count', 'at'];
 
+    /* ⛔ বাইরের লিংকের চাবি — JSON-এ নয় */
+    protected $hidden = ['track_token'];
+
     protected function casts(): array
     {
         return ['at' => 'datetime', 'opened_at' => 'datetime', 'clicked_at' => 'datetime', 'open_count' => 'integer', 'click_count' => 'integer'];
+    }
+
+    /** ⛔ বাইরের লিংকের চাবি অডিটে নয় — AuditEngine $hidden মানে না */
+    public function auditIgnores(): array
+    {
+        return ['track_token'];
     }
 }

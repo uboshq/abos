@@ -28,4 +28,10 @@ class Event extends Model
     {
         return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'seats' => 'integer', 'is_open' => 'boolean'];
     }
+
+    /** ⛔ বাইরের লিংকের চাবি অডিটে নয় — AuditEngine $hidden মানে না */
+    public function auditIgnores(): array
+    {
+        return ['token'];
+    }
 }
