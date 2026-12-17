@@ -3368,7 +3368,21 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.paid = '';
                 this.useTender('cash');
                 this.cbReset();
+                this.rxReset();
             }
+        },
+
+        /** ⓘ সব মুছুন = আগের রোগীর ডাক্তার, নাম আর প্রেসক্রিপশনের ছবিও যায় — পরের গ্রাহকের বিলে আগেরজনের কাগজ না ঢোকে */
+        rxReset() {
+            this.rxDoctor = '';
+            this.rxPhoto = false;
+            this.rxPhotoName = '';
+            const root = this.$root;
+            if (! root) return;
+            const photo = root.querySelector('input[name="rx_photo"]');
+            if (photo) photo.value = '';
+            const patient = root.querySelector('input[name="rx[patient]"]');
+            if (patient) patient.value = '';
         },
 
         toggleHeld() {
