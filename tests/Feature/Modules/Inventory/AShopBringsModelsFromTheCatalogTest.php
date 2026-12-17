@@ -66,8 +66,9 @@ final class AShopBringsModelsFromTheCatalogTest extends TestCase
      */
     public function test_the_shop_kind_switches_the_models_and_the_category_list(): void
     {
-        $mobile = \App\Core\Platform\Catalog\CatalogGroup::query()->where('key', 'mobile')->firstOrFail();
-        $gadget = \App\Core\Platform\Catalog\CatalogGroup::query()->where('key', 'gadget')->firstOrFail();
+        // ⓘ দুই দল migration-এ বসে; Two…-ধাঁচের টেস্ট শেষে সব টেবিল (migrations বাদে) খালি করে, তাই এখানে না থাকলে বসাই
+        $mobile = \App\Core\Platform\Catalog\CatalogGroup::query()->firstOrCreate(['key' => 'mobile'], ['name_en' => 'Mobile shop', 'name_bn' => 'মোবাইলের দোকান', 'sort' => 1]);
+        $gadget = \App\Core\Platform\Catalog\CatalogGroup::query()->firstOrCreate(['key' => 'gadget'], ['name_en' => 'Gadget shop', 'name_bn' => 'গ্যাজেটের দোকান', 'sort' => 2]);
         CatalogCategory::query()->where('name_en', 'Smartphone')->update(['group_id' => $mobile->id]);
         $watches = CatalogCategory::query()->create(['name_en' => 'Smartwatch Test', 'name_bn' => 'ঘড়ি পরীক্ষা', 'group_id' => $gadget->id]);
         $desk = app(CatalogDesk::class);
