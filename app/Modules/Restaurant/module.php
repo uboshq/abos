@@ -118,6 +118,16 @@ return [
         'restaurant.guest.manage',
         'restaurant.online.manage',
         'restaurant.settings.manage',
+
+        // ⭐ "শীঘ্রই" থেকে আসল পর্দা (মালিক, ১৭ ডিসেম্বর ২০২৬): অর্ডার নেওয়া/রান্নাঘরে পাঠানো/বিলে তোলা, পাঠানো পদ বাতিল
+        // (আলাদা চাবি — রান্না হয়ে যাওয়া খাবার ফেলা টাকার ক্ষতি), টেবিল আর মেনু কার্ড সাজানো, বুকিং, ডেলিভারি, অপচয়
+        'restaurant.order.manage',
+        'restaurant.order.void',
+        'restaurant.table.manage',
+        'restaurant.card.manage',
+        'restaurant.reservation.manage',
+        'restaurant.delivery.manage',
+        'restaurant.wastage.manage',
     ],
 
     /*
@@ -131,7 +141,9 @@ return [
      */
     'role_templates' => [
         'Manager' => ['restaurant.view', 'restaurant.report', 'restaurant.equipment.manage', 'restaurant.hygiene.record',
-            'restaurant.guest.manage', 'restaurant.online.manage', 'restaurant.settings.manage'],
+            'restaurant.guest.manage', 'restaurant.online.manage', 'restaurant.settings.manage',
+            'restaurant.order.manage', 'restaurant.order.void', 'restaurant.table.manage', 'restaurant.card.manage',
+            'restaurant.reservation.manage', 'restaurant.delivery.manage', 'restaurant.wastage.manage'],
         'Kitchen' => [
             'restaurant.view',
             'restaurant.kitchen.view',
@@ -161,14 +173,7 @@ return [
             'restaurant.production.create',
             'restaurant.production.confirm',
 
-            // ⭐ "শীঘ্রই" থেকে আসল পর্দা (মালিক, ১৭ ডিসেম্বর ২০২৬): অর্ডার নেওয়া/রান্নাঘরে পাঠানো/বিলে তোলা, পাঠানো পদ বাতিল
-            // (আলাদা চাবি — রান্না হয়ে যাওয়া খাবার ফেলা টাকার ক্ষতি), টেবিল আর মেনু কার্ড সাজানো, বুকিং, ডেলিভারি, অপচয়
-            'restaurant.order.manage',
-            'restaurant.order.void',
-            'restaurant.table.manage',
-            'restaurant.card.manage',
-            'restaurant.reservation.manage',
-            'restaurant.delivery.manage',
+            // ⓘ অপচয় রান্নাঘরেই ঘটে আর সেখানেই লেখা হয়
             'restaurant.wastage.manage',
         ],
     ],
