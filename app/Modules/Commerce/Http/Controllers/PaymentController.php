@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Commerce\Http\Controllers;
+
+use App\Core\Services\MenuBuilder;
+use App\Http\Controllers\Controller;
+use App\Modules\Commerce\Models\OnlinePayment;
+use App\Modules\Commerce\Models\PaymentGateway;
+use App\Modules\Commerce\Services\OnlinePayments;
+use App\Modules\Commerce\Support\PaymentStatus;
+use App\Modules\MasterData\Models\PaymentMethod;
+use App\Modules\Sales\Services\CardSettlements;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/**
+ * অনলাইনে নেওয়া টাকা — তালিকা আর গেটওয়ের settlement-এর সাথে মিলানো (D3-২, 17 Dec 2026)।
+ *
+ * ⓘ তালিকা: প্রতিটা চেষ্টা, ফেরত, খাতায় উঠেছে কি না, আর গেটওয়ে ধরে মোট — হিসাব বন্ধ থাকলে এটাই কমার্সের আদায়ের খাতা।
+ * ⛔ এক ইঞ্জিন: মিলানো আর settlement কাগজ কাউন্টারের কার্ডের হুবহু ([[CardSettlements::match()]], [[CardSettlements::submit()]]) —
+ *    গেটওয়ের রিপোর্টের লাইন (লেনদেনের নম্বর, অঙ্ক) পেস্ট করলে মেলে; মেলা রসিদগুলো এক কাগজে, সইয়ে clearing থেকে ব্যাংকে।
+ */
+final class PaymentController extends Controller implements HasMiddleware
+{
+    /** ⓘ এক পেস্টে সর্বোচ্চ লাইন — কাগজের নিজের সীমার সমান */
+    private const MAX_PASTE = CardSettlements::MAX_LINES;
+
+    public function __construct(private readonly MenuBuilder $menu) {}
+
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('can:commerce.view', only: ['index']),
+            new Middleware('can:commerce.payment.reconcile', except: ['index']),
+        ];
+    }
+
+    public function index(Request $request): View
+    {
+        $filters = $request->validate([
+            'gateway' => ['nullable', Rule::in(OnlinePayments::DRIVERS)],
+            'status' => ['nullable', Rule::enum(PaymentStatus::class)],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+        ]);
+
+        $query = OnlinePayment::query()
+            ->when($filters['gateway'] ?? null, fn ($q, $g) => $q->where('gateway', $g))
+            ->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
+            ->when($filters['from'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
+            ->when($filters['to'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '<=', $d));
+
+        // ⓘ গেটওয়ে ধরে মোট — পাওয়া (ফেরতসহ), ফেরত, নিট, আর খাতায় না-ওঠা কয়টা
+        $totals = (clone $query)->whereIn('status', [PaymentStatus::PAID->value, PaymentStatus::REFUNDED->value])
+            ->selectRaw('gateway, COUNT(*) as n, SUM(amount) as taken, SUM(refunded_amount) as back, SUM(CASE WHEN receipt_voucher_id IS NULL THEN 1 ELSE 0 END) as not_booked')
+            ->groupBy('gateway')->orderBy('gateway')->get();
+
+        return view('commerce::payment.index', [
+            'menu' => $this->menu->forUser($request->user()),
+            'filters' => $filters,
+            'totals' => $totals,
+            'payments' => $query->with('order.salesOrder')->latest('id')->paginate(50)->withQueryString(),
+            'canReconcile' => $request->user()?->can('commerce.payment.reconcile') ?? false,
+        ]);
+    }
+
+    /** ⓘ ধাপ ১ — পদ্ধতি বাছাই আর গেটওয়ের রিপোর্ট পেস্ট; ধাপ ২ — মিলের ফল ([[compare()]]) */
+    public function settle(Request $request): View
+    {
+        return view('commerce::payment.settle', [
+            'menu' => $this->menu->forUser($request->user()),
+            'methods' => $this->methods()->mapWithKeys(fn (PaymentMethod $m) => [$m->id => $m->code.' · '.$m->name()])->all(),
+            'result' => null,
+            'method' => null,
+            'lines' => [],
+        ]);
+    }
+
+    public function compare(Request $request, CardSettlements $settlements): View
+    {
+        $data = $request->validate([
+            'payment_method_id' => ['required', 'integer', Rule::in($this->methods()->pluck('id')->all())],
+            'report' => ['required', 'string', 'max:200000'],
+        ]);
+
+        $method = PaymentMethod::query()->findOrFail($data['payment_method_id']);
+        $lines = $this->lines((string) $data['report']);
+
+        return view('commerce::payment.settle', [
+            'menu' => $this->menu->forUser($request->user()),
+            'methods' => $this->methods()->mapWithKeys(fn (PaymentMethod $m) => [$m->id => $m->code.' · '.$m->name()])->all(),
+            'result' => $settlements->match($method, $lines),
+            'method' => $method,
+            'lines' => $lines,
+            'report' => $data['report'],
+        ]);
+    }
+
+    /** ⓘ ধাপ ৩ — মেলা রসিদগুলো এক settlement কাগজে; সই বা সরাসরি খাতায় — কাউন্টারের কার্ডের একই নিয়মে */
+    public function submit(Request $request, CardSettlements $settlements): RedirectResponse
+    {
+        $data = $request->validate([
+            'payment_method_id' => ['required', 'integer', Rule::in($this->methods()->pluck('id')->all())],
+            'receipts' => ['required', 'array', 'max:'.self::MAX_PASTE],
+            'receipts.*' => ['integer'],
+            'fee' => ['nullable', 'numeric', 'min:0'],
+            'bank_date' => ['required', 'date'],
+            'bank_reference' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        $doc = $settlements->submit(PaymentMethod::query()->findOrFail($data['payment_method_id']), $data['receipts'],
+            (string) ($data['fee'] ?? '0'), (string) $data['bank_date'], $data['bank_reference'] ?? null, $request->user());
+
+        return redirect()->route('commerce.payment.index')->with('saved', __('commerce::payment.settled', ['no' => $doc->document_no]));
+    }
+
+    /**
+     * ⓘ গেটওয়ের রিপোর্টের লাইন: "লেনদেনের নম্বর, অঙ্ক[, তারিখ]" — কমা, ট্যাব বা সেমিকোলনে ভাগ; মাথার সারি (অঙ্ক নয়) বাদ।
+     *
+     * @return list<array{reference: string, amount: string, date: ?string}>
+     */
+    private function lines(string $report): array
+    {
+        $out = [];
+
+        foreach (preg_split('/\R/', $report) ?: [] as $row) {
+            $cells = array_map('trim', preg_split('/[,\t;]/', $row) ?: []);
+            $amount = str_replace(',', '', $cells[1] ?? '');
+
+            if (($cells[0] ?? '') === '' || ! is_numeric($amount)) {
+                continue;
+            }
+
+            $out[] = ['reference' => mb_substr($cells[0], 0, 80), 'amount' => $amount, 'date' => $cells[2] ?? null];
+
+            if (count($out) >= self::MAX_PASTE) {
+                break;
+            }
+        }
+
+        return $out;
+    }
+
+    /** ⓘ কেবল গেটওয়েতে বাঁধা পদ্ধতি — কাউন্টারের কার্ড মেশিন এখানে নয় @return Collection<int, PaymentMethod> */
+    private function methods(): Collection
+    {
+        $ids = PaymentGateway::query()->pluck('payment_method_id')->unique()->all();
+
+        return PaymentMethod::query()->whereKey($ids)->orderBy('code')->get();
+    }
+}

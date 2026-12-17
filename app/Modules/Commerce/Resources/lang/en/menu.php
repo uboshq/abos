@@ -17,4 +17,5 @@ return [
     'pickup' => 'Click and collect',
     'delivery' => 'Home delivery',
     'aisle' => 'Endless aisle',
+    'payments' => 'Online payments',
 ];

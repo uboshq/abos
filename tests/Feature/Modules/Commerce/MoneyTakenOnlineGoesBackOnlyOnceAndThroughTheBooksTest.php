@@ -25,6 +25,7 @@ use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\Warehouse;
 use App\Modules\MasterData\Models\PaymentMethod;
 use App\Modules\MasterData\Models\PriceList;
+use App\Modules\Sales\Models\CardSettlement;
 use App\Modules\Sales\Models\PriceListItem;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -149,6 +150,28 @@ final class MoneyTakenOnlineGoesBackOnlyOnceAndThroughTheBooksTest extends TestC
 
         $this->actingAs($staff->fresh())->post(route('commerce.payment.refund', $payment), ['amount' => '10', 'reason' => 'x', 'refund_ref' => 'R'])->assertForbidden();
         $this->assertSame(0, OnlineRefund::query()->count());
+    }
+
+    /** ⭐ মিলানো: গেটওয়ের রিপোর্ট পেস্ট → মেলে → এক settlement কাগজ (কাউন্টারের কার্ডের একই ইঞ্জিন) */
+    public function test_the_gateway_report_is_matched_and_raised_as_one_settlement_paper(): void
+    {
+        [, $payment] = $this->paid('bkash');
+        $amount = number_format((float) $payment->amount, 2, '.', '');
+
+        $this->get(route('commerce.payment.index'))->assertOk()->assertSee('G-bkash');
+
+        $this->post(route('commerce.payment.compare'), [
+            'payment_method_id' => $this->method->id,
+            'report' => "trxID,amount\nG-bkash,{$amount}\nSTRANGER,5.00",
+        ])->assertOk()->assertSee(__('commerce::payment.matched', ['n' => 1]))->assertSee(__('commerce::payment.gateway_only', ['n' => 1]));
+
+        $this->post(route('commerce.payment.submit'), [
+            'payment_method_id' => $this->method->id, 'receipts' => [$payment->receipt_voucher_id], 'fee' => '1.50', 'bank_date' => today()->toDateString(),
+        ])->assertSessionHasNoErrors()->assertRedirect(route('commerce.payment.index'));
+
+        $doc = CardSettlement::query()->with('lines')->firstOrFail();
+        $this->assertSame((int) $payment->receipt_voucher_id, (int) $doc->lines->first()?->receipt_id);
+        $this->assertSame(0, bccomp((string) $doc->fee, '1.5', 2));
     }
 
     /** @return array{0: OnlineOrder, 1: OnlinePayment} */

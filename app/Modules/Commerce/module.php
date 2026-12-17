@@ -56,6 +56,8 @@ return [
             ['label' => 'commerce::menu.orders', 'icon' => 'transactions', 'route' => 'commerce.order.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.pickup', 'icon' => 'handover', 'route' => 'commerce.order.pickup', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.delivery', 'icon' => 'truck', 'route' => 'commerce.order.delivery', 'permission' => 'commerce.view'],
+            // ⭐ D3-২ — অনলাইনে নেওয়া টাকা, ফেরত, settlement মিলানো
+            ['label' => 'commerce::menu.payments', 'icon' => 'wallet', 'route' => 'commerce.payment.index', 'permission' => 'commerce.view'],
             ['label' => 'commerce::menu.aisle', 'icon' => 'inventory', 'route' => 'commerce.aisle.create', 'permission' => 'commerce.order.manage'],
             ['from' => 'customer', 'label' => 'commerce::menu.customers', 'icon' => 'customer', 'route' => 'customer.index',
                 'permission' => 'customer.view', 'opens' => ['customer.create', 'customer.store', 'customer.show', 'customer.edit', 'customer.update']],
@@ -106,6 +108,8 @@ return [
         'commerce.order.manage',
         // ⓘ অনলাইনে নেওয়া টাকা ফেরত (D3-২) — আলাদা, কারণ টাকা বাইরে যায়
         'commerce.payment.refund',
+        // ⓘ গেটওয়ের settlement মিলিয়ে কাগজ তোলা (D3-২) — টাকা clearing থেকে ব্যাংকে যাওয়ার শুরু
+        'commerce.payment.reconcile',
     ],
 
     /*
@@ -113,7 +117,7 @@ return [
      *    এখানে কমার্সের, Inventory/MasterData/Customer/Promotion-এর module.php-তে তাদের নিজের।
      */
     'role_templates' => [
-        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund'],
+        'Commerce Manager' => ['commerce.view', 'commerce.shop.manage', 'commerce.listing.manage', 'commerce.order.manage', 'commerce.payment.refund', 'commerce.payment.reconcile'],
         'Commerce Staff' => ['commerce.view', 'commerce.listing.manage', 'commerce.order.manage'],
     ],
 

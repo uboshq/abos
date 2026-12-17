@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Commerce\Http\Controllers\GatewayController;
 use App\Modules\Commerce\Http\Controllers\ListingController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
+use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\ShopController;
 use App\Modules\Commerce\Http\Controllers\StorefrontController;
 use App\Modules\Commerce\Http\Middleware\OpensTheShopDoor;
@@ -50,6 +51,11 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::put('/gateways/{gateway}', [GatewayController::class, 'save'])->whereIn('gateway', OnlinePayments::DRIVERS)->name('gateway.save');
     Route::post('/payments/{payment}/book', [OrderController::class, 'bookPayment'])->name('payment.book');
     Route::post('/payments/{payment}/refund', [OrderController::class, 'refund'])->name('payment.refund');
+    // ⭐ D3-২ — অনলাইনে নেওয়া টাকার তালিকা আর গেটওয়ের settlement মিলানো; চাবি কন্ট্রোলারে
+    Route::get('/payments', [PaymentController::class, 'index'])->name('payment.index');
+    Route::get('/payments/settle', [PaymentController::class, 'settle'])->name('payment.settle');
+    Route::post('/payments/settle/compare', [PaymentController::class, 'compare'])->name('payment.compare');
+    Route::post('/payments/settle', [PaymentController::class, 'submit'])->name('payment.submit');
 });
 
 /*
