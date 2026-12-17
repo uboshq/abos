@@ -122,6 +122,31 @@ final class AKitSellsItsPartsAtTheirOwnPricesTest extends TestCase
         $this->get(route('commerce.pay.show', $order->pay_token))->assertOk()->assertSee('Tea Pack')->assertSee('BDT 460.00', false);
     }
 
+    /**
+     * ⓘ CO-র প্রশ্ন (E3 ফাঁক): কিটের তাকের দাম আর বিল কি মেলে? দামের তালিকায় পরিমাণ-ভিত্তিক দাম নেই; বিক্রয় আদেশ তাকের দরটাই রাখে।
+     *    কিটের সাথে একই পণ্য একা কিনলেও দর একই, আর আদেশের ভ্যাট-ছাড়া যোগফল = কিট × সংখ্যা + একা লাইন।
+     *    বিক্রির ভ্যাট চালু থাকলে দোকান আগেই বলে "দাম ভ্যাট ছাড়া"।
+     */
+    public function test_the_kit_price_on_the_shelf_is_what_the_order_bills(): void
+    {
+        $kit = $this->kit(true);
+        $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()->assertSee('BDT 230.00', false)
+            ->assertDontSee(__('commerce::checkout.vat_added'));
+
+        $this->post(route('commerce.storefront.checkout', $this->shop->public_id), [
+            'name' => 'Kit Buyer', 'phone' => '01719900058', 'fulfilment' => 'pickup',
+            'qty' => [$this->tea->id => '1', $this->other->id => '3'], 'kit' => [$kit->id => '3'],
+        ])->assertSessionHasNoErrors();
+
+        // ⓘ 230 × 3 + 170 + 3 × 30 = 950
+        $so = OnlineOrder::query()->with('salesOrder.lines')->latest('id')->firstOrFail()->salesOrder;
+        $this->assertSame(0, bccomp('950', (string) $so->subtotal, 2), 'কিটের দাম আর বিল মেলেনি');
+        $this->assertSame(0, bccomp('30', (string) $so->lines->firstWhere('product_id', $this->other->id)?->rate, 2));
+
+        app(SettingsService::class)->set('sales.vat_enabled', true);
+        $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()->assertSee(__('commerce::checkout.vat_added'));
+    }
+
     public function test_one_products_total_from_kits_is_capped(): void
     {
         $kit = Bundle::query()->create(['storefront_id' => $this->shop->id, 'name_en' => 'Crate', 'is_active' => true]);

@@ -44,6 +44,10 @@
                 · <span class="text-sm text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>
             @endif
         </p>
+        {{-- ⓘ বিক্রির ভ্যাট চালু থাকলে বিলে পণ্যের নিজের হারে ভ্যাট যোগ হয় — তাকের দাম ভ্যাট ছাড়া, তা আগেই বলা --}}
+        @if ((bool) app(\App\Core\Services\SettingsService::class)->get('sales.vat_enabled', false))
+            <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_added') }}</p>
+        @endif
         {{-- ⭐ E9 --}}
         @php($limit = \App\Modules\Commerce\Services\OrderLimits::of($shop)[$product->id] ?? null)
         @include('commerce::storefront.partials.order-limit')

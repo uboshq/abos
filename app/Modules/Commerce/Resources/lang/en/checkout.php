@@ -15,6 +15,7 @@ return [
     'empty' => 'Nothing is on sale right now.',
     'sold_out' => 'Sold out',
     'low' => 'Few left',
+    'vat_added' => 'Prices are without VAT; VAT is added on the bill at each product\'s rate.',
     'qty' => 'Qty',
     'your_details' => 'Your details',
     'name' => 'Name',

@@ -41,6 +41,10 @@
         </form>
     @endif
     <form method="POST" action="{{ route('commerce.storefront.checkout', $shop->public_id) }}" class="space-y-4">
+        {{-- ⓘ বিক্রির ভ্যাট চালু থাকলে বিলে পণ্যের নিজের হারে ভ্যাট যোগ হয় — তাকের দাম ভ্যাট ছাড়া, তা আগেই বলা --}}
+        @if ((bool) app(\App\Core\Services\SettingsService::class)->get('sales.vat_enabled', false))
+            <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_added') }}</p>
+        @endif
         @csrf
         {{-- ⓘ যন্ত্রের ফাঁদ — মানুষ দেখেন না, পর্দা-পাঠকও না --}}
         <div class="hidden" aria-hidden="true">
