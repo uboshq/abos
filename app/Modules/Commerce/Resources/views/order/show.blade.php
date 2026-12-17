@@ -224,6 +224,8 @@
                                 @csrf
                                 <x-ui.button type="submit" tone="primary">{{ __('commerce::order.action.ready') }}</x-ui.button>
                             </form>
+                            {{-- ⭐ গ্যাপ ১২ — পাঠানোর আগে পরিমাণ কমানো --}}
+                            <x-ui.button tone="secondary" :href="route('commerce.order.edit_lines', $order)">{{ __('commerce::order_edit.open') }}</x-ui.button>
                         @else
                             <form method="POST" action="{{ route('commerce.order.hand_over', $order) }}">
                                 @csrf

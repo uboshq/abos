@@ -26,6 +26,7 @@ use App\Modules\Commerce\Payments\SslCommerz;
 use App\Modules\Commerce\Payments\Verified;
 use App\Modules\Commerce\Support\PaymentStatus;
 use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Sales\Models\SalesOrderLine;
 use App\Modules\Sales\Services\CardClearing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -79,6 +80,12 @@ final class OnlinePayments
     public function due(OnlineOrder $order): string
     {
         $total = bcadd((string) (SalesOrder::query()->whereKey($order->sales_order_id)->value('total') ?? '0'), (string) ($order->delivery_charge ?? '0'), 4);
+        // ⭐ গ্যাপ ১২ — পাঠানোর আগে কমানো অংশ ([[OrderEdits]]) আর পাওনা নয়: লাইনের টাকার সেই ভাগ
+        foreach (SalesOrderLine::query()->where('sales_order_id', $order->sales_order_id)->where('rejected_qty', '>', 0)->get() as $cut) {
+            if (bccomp((string) $cut->ordered_qty, '0', 4) > 0) {
+                $total = bcsub($total, bcdiv(bcmul((string) $cut->amount, (string) $cut->rejected_qty, 8), (string) $cut->ordered_qty, 4), 4);
+            }
+        }
         $paid = (string) OnlinePayment::query()->where('online_order_id', $order->id)->where('status', PaymentStatus::PAID->value)
             ->selectRaw('COALESCE(SUM(amount - refunded_amount), 0) as s')->value('s');
         // ⓘ D4: কুরিয়ার ক্যাশ অন ডেলিভারিতে যা তুলেছে ([[Shipments]])

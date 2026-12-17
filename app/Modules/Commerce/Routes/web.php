@@ -17,6 +17,7 @@ use App\Modules\Commerce\Http\Controllers\ListingImportController;
 use App\Modules\Commerce\Http\Controllers\ListingPhotoController;
 use App\Modules\Commerce\Http\Controllers\MarketplaceController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
+use App\Modules\Commerce\Http\Controllers\OrderEditController;
 use App\Modules\Commerce\Http\Controllers\OrderLimitController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
 use App\Modules\Commerce\Http\Controllers\ProductFeedController;
@@ -90,6 +91,9 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/orders/{order}/ready', [OrderController::class, 'ready'])->name('order.ready');
     Route::post('/orders/{order}/hand-over', [OrderController::class, 'handOver'])->name('order.hand_over');
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('order.cancel');
+    // ⭐ গ্যাপ ১২ — পাঠানোর আগে অর্ডার বদল (পরিমাণ কমানো / লাইন বাদ)
+    Route::get('/orders/{order}/edit-lines', [OrderEditController::class, 'edit'])->name('order.edit_lines');
+    Route::post('/orders/{order}/lines/{line}/cut', [OrderEditController::class, 'cut'])->whereNumber('line')->middleware('throttle:30,1')->name('order.lines.cut');
     Route::post('/orders/{order}/pay-link', [OrderController::class, 'payLink'])->name('order.pay_link');
 
     // ⭐ D3 (19 Dec 2026) — পেমেন্ট গেটওয়ে (চাবি `commerce.shop.manage` কন্ট্রোলারে) আর খাতায় আবার তোলা
