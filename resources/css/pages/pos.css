@@ -550,11 +550,22 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-cust-x { margin-inline-start: auto; border: 1px solid var(--color-border-strong); background: var(--color-surface-card); border-radius: 999px; padding: 4px 12px; font-size: 14px; cursor: pointer; }
 .pos-cust-modal .pos-cust { padding: 16px 22px 0; background: transparent; border: 0; }
 /* ⭐ গ্রাহক বাছাইয়ের পপআপ — নমুনা v2 s1c-র হুবহু মাপ আর রং (মালিক, ১৮ ডিসেম্বর ২০২৬) */
-.pos-cust-box.pos-cdlg { width: min(1400px, 100%); max-height: 90vh; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pos-cust-box.pos-cdlg { width: min(930px, 100%); transition: width .18s ease; max-height: 90vh; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
 .pos-cdlg .pos-cust-head { padding: 18px 22px; border-bottom: 1px solid #dfe6f2; }
 .pos-cdlg .pos-cust-head h2 { font-size: 19px; color: #0f172a; }
 .pos-cdlg-ic { width: 24px; height: 24px; color: #2160d8; flex: none; }
-.pos-cgrid { display: grid; grid-template-columns: 1fr 470px; min-height: 0; flex: 1; }
+.pos-cgrid { display: grid; grid-template-columns: 1fr; min-height: 0; flex: 1; }
+/* ⭐ নতুন গ্রাহকের ঘর খুললে পপআপ ডানে বাড়ে (মালিক, ১৮ ডিসেম্বর ২০২৬) */
+.pos-cust-box.pos-cdlg.is-new { width: min(1400px, 100%); }
+.pos-cdlg.is-new .pos-cgrid { grid-template-columns: 1fr 470px; }
+.pos-cdlg:not(.is-new) .pos-cl { border-inline-end: 0; }
+.pos-csrow { display: flex; gap: 10px; align-items: stretch; flex: none; }
+.pos-csrow .pos-csearch { flex: 1; min-width: 0; }
+.pos-cnewbtn { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 18px; border: 0; border-radius: 14px; background: #2160d8; color: #fff; font: inherit; font-weight: 700; font-size: 15.5px; cursor: pointer; white-space: nowrap; }
+.pos-cnewbtn span { font-size: 20px; line-height: 1; }
+.pos-cnewbtn kbd { font: 600 11px/1 "Segoe UI", sans-serif; border-radius: 5px; padding: 3px 5px; background: rgb(255 255 255 / .2); }
+.pos-cnewbtn[aria-expanded="true"] { background: #173f8f; }
+.pos-cnewx { float: inline-end; border: 0; background: transparent; font-size: 16px; color: #5b6576; cursor: pointer; padding: 0 4px; }
 .pos-cl { padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; border-inline-end: 1px solid #dfe6f2; min-width: 0; min-height: 0; }
 .pos-cr { padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; background: #f6faf8; border-end-end-radius: 18px; overflow: auto; }
 .pos-cr h3 { margin: 0; font-size: 17px; font-weight: 700; color: #0f172a; }

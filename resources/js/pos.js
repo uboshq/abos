@@ -836,7 +836,9 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         custSel: 0,
         custNewPhone: '',
         custNewName: '',
-        custNewType: 0,
+        custNewType: Number(custNew.type) || 0,
+        // ⭐ নতুন গ্রাহকের ঘর — বোতামে খোলে, সেভে বন্ধ; নতুন নাম তালিকায় বাছা থাকে, বিলে বসে বাছলে তবেই (মালিক, ১৮ ডিসেম্বর ২০২৬)
+        custNewOpen: false,
         custNewBirth: '',
         custNewEmail: '',
         custNewAddress: '',
@@ -860,6 +862,28 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
 
         custDueClass(c) {
             return Number(c.due || 0) > 0 ? 'is-low' : '';
+        },
+
+        toggleCustNew() {
+            this.custNewOpen = !this.custNewOpen;
+            this.custNewError = '';
+            if (this.custNewOpen) {
+                // ⓘ খোঁজায় লেখা নম্বরটাই ফোনের ঘরে — আবার লিখতে হয় না
+                const q = String(this.custQ || '').trim();
+                if (this.custNewPhone === '' && /^\+?[0-9][0-9\-\s]{5,}$/.test(q)) this.custNewPhone = q;
+                this.$nextTick?.(() => this.$refs.custNewPhone?.focus());
+            } else {
+                this.$nextTick?.(() => this.$refs.custQ?.focus());
+            }
+        },
+
+        /** Esc — নতুন গ্রাহকের ঘর খোলা থাকলে আগে সেটা বন্ধ, পর্দা থাকে; আবার Esc-এ পপআপ বন্ধ */
+        custEscape() {
+            if (this.custNewOpen) {
+                this.toggleCustNew();
+                return;
+            }
+            this.custOpen = false;
         },
 
         custNewTypeIs(id) {
@@ -924,8 +948,12 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                     custList.unshift({ id: body.id, name: body.name, phone: this.custNewPhone, find: String(body.name + ' ' + this.custNewPhone).toLowerCase(), points: '0', due: '0', last: null, code: '', type: '' });
                 }
                 custPhones[String(body.id)] = this.custNewPhone;
-                this.setCustomer(body.id, body.name);
-                this.custNewPhone = ''; this.custNewName = ''; this.custNewType = 0; this.custNewBirth = ''; this.custNewEmail = ''; this.custNewAddress = '';
+                // ⓘ বিলে নিজে বসে না — তালিকায় নতুন নামটা বাছা থাকে, Enter বা চাপে বিলে (মালিক: "ওইখান থেকে সিলেক্ট করলে তখনই হবে")
+                this.custQ = this.custNewPhone;
+                this.custSel = 0;
+                this.custNewPhone = ''; this.custNewName = ''; this.custNewType = Number(custNew.type) || 0; this.custNewBirth = ''; this.custNewEmail = ''; this.custNewAddress = '';
+                this.custNewOpen = false;
+                this.$nextTick?.(() => this.$refs.custQ?.focus());
             } catch {
                 this.custNewError = texts.custNewFailed || '';
             } finally {

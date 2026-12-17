@@ -14,13 +14,14 @@
                      সারণি (গ্রাহক · ফোন · ধরন · পয়েন্ট · বাকি · শেষ কেনা), ডানে নতুন গ্রাহক। ⓘ `customer_id` লুকানো ঘরে, বিলের ফর্মেই জমা হয়। --}}
                 <input type="hidden" name="customer_id" id="pos-customer" form="pos-billform" value="{{ old('customer_id', $walkinId ?: '') }}" data-pos-customer-input>
                 <div class="pos-cust-modal" x-show="custOpen" x-cloak role="dialog" aria-modal="true" aria-labelledby="pos-cust-h"
-                     @keydown.escape.stop="custOpen = false" @keydown.alt.w.prevent.stop="pickWalkin()" @click.self="custOpen = false" data-pos-customer-modal>
-                <div class="pos-cust-box pos-cdlg">
+                     @keydown.escape.stop="custEscape()" @keydown.alt.w.prevent.stop="pickWalkin()" @keydown.alt.n.prevent.stop="toggleCustNew()" @click.self="custOpen = false" data-pos-customer-modal>
+                <div class="pos-cust-box pos-cdlg" :class="custNewOpen ? 'is-new' : ''">
                 <div class="pos-cust-head"><svg viewBox="0 0 24 24" class="pos-cdlg-ic" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                     <h2 id="pos-cust-h">{{ __('sales::counter.cust_modal_title') }}</h2>
                     <button type="button" class="pos-cust-x" @click="custOpen = false">{{ __('sales::counter.cust_modal_close') }} · Esc</button></div>
                 <div class="pos-cgrid">
                     <div class="pos-cl">
+                        <div class="pos-csrow">
                         <label class="pos-csearch">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M7 8v8M10 8v8M13 8v8M16 8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                             <span class="sr-only">{{ __('sales::counter.cust_search_ph') }}</span>
@@ -28,6 +29,12 @@
                                    placeholder="{{ __('sales::counter.cust_search_ph') }}" data-pos-cust-search>
                             <span class="pos-chint" x-show="custQ !== ''" x-text="custFoundText"></span>
                         </label>
+                        {{-- ⭐ নতুন গ্রাহকের বোতাম — চাপলে ডানে ঘর খোলে (মালিক, ১৮ ডিসেম্বর ২০২৬: "গ্রাহক বাছুনের পাশে একটা বোতাম") --}}
+                        @can('customer.create')
+                            <button type="button" class="pos-cnewbtn" @click="toggleCustNew()" :aria-expanded="custNewOpen ? 'true' : 'false'" aria-controls="pos-cust-new" data-pos-cust-new-btn>
+                                <span aria-hidden="true">＋</span> {{ __('sales::counter.cust_new_btn') }} <kbd>Alt+N</kbd></button>
+                        @endcan
+                        </div>
                         <button type="button" class="pos-cwalk" @click="pickWalkin()" data-pos-walkin><b>{{ __('sales::counter.cust_walkin') }}</b><span>{{ __('sales::counter.cust_walkin_hint') }}</span></button>
                         <div class="pos-cgridwrap">
                         <table class="pos-ctable tabular-nums">
@@ -51,13 +58,16 @@
                         <p class="pos-cust-note">{{ __('sales::counter.cust_modal_note') }}</p>
                     </div>
                     @can('customer.create')
-                    <div class="pos-cr" data-pos-cust-new>
-                        <h3>{{ __('sales::counter.cust_new_title') }} <small>{{ __('sales::counter.cust_new_sub') }}</small></h3>
+                    <div class="pos-cr" id="pos-cust-new" x-show="custNewOpen" x-cloak data-pos-cust-new>
+                        <h3>{{ __('sales::counter.cust_new_title') }} <small>{{ __('sales::counter.cust_new_sub') }}</small>
+                            <button type="button" class="pos-cnewx" @click="toggleCustNew()" aria-label="{{ __('sales::counter.cust_modal_close') }}">✕</button></h3>
                         <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_phone') }} <span class="pos-req">*</span></span>
-                            <input type="tel" x-model="custNewPhone" maxlength="32" inputmode="tel" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()"></label>
+                            <input type="tel" x-ref="custNewPhone" x-model="custNewPhone" maxlength="32" inputmode="tel" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()"></label>
                         <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_name') }} <span class="pos-req">*</span></span>
                             <input type="text" x-model="custNewName" maxlength="191" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()"></label>
-                        @php $custTypes = \App\Modules\MasterData\Models\PartyType::query()->for('customer')->where('is_active', true)->orderByDesc('is_default')->orderBy('id')->limit(4)->get(); @endphp
+                        {{-- ⭐ সাধারণ গ্রাহক (CONSUMER) প্রথমে, আর সেটাই আগে থেকে বাছা; বাকিগুলো উল্টো ক্রমে (মালিক, ১৮ ডিসেম্বর ২০২৬: "4টা টিক উল্টায়া দিতে হবে") --}}
+                        @php $custTypes = \App\Modules\MasterData\Models\PartyType::query()->for('customer')->where('is_active', true)->orderByDesc('is_default')->orderBy('id')->limit(4)->get()
+                            ->reverse()->sortBy(fn ($t) => $t->code === 'CONSUMER' ? 0 : 1, SORT_REGULAR)->values(); @endphp
                         @if ($custTypes->isNotEmpty())
                             <div class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_type') }}</span>
                                 <div class="pos-cseg" role="group" aria-label="{{ __('sales::counter.cust_f_type') }}">

@@ -571,4 +571,5 @@ return [
     'swap_print_note' => 'Prints: the new phone\'s receipt + "receipt for the used item and seller\'s declaration" (ownership, not stolen) — the customer signs.',
     'pop_foot_b' => '<b>↑ ↓</b> pick · <b>Enter</b> add to cart · <b>Esc</b> close · a scan goes straight to the cart',
     'pop_legend' => 'Violet = each piece needs its own number · teal = used goods the shop bought',
+    'cust_new_btn' => 'New customer',
 ];
