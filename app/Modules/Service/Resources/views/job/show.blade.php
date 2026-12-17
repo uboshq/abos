@@ -148,6 +148,7 @@
 
     @include('service::job.partials.workflow')
     @include('service::job.partials.flags')
+    @include('service::job.partials.contacts')
     @include('service::job.partials.rma')
     @include('service::job.partials.logistics')
     @include('service::job.partials.used')

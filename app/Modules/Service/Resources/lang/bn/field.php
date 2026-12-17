@@ -850,4 +850,12 @@ return [
     'parts_released' => 'মাল তাকে ফেরানো (অলস)',
     'customer_fault' => 'গ্রাহকের কারণে',
     'penalty_line' => ['no_show' => 'গ্রাহক না থাকায় ব্যর্থ ভিজিট :date', 'late_cancel' => 'দেরিতে বাতিল ভিজিট :date'],
+    'contacts_due_hint' => 'খোলা জব — শেষ যোগাযোগে আজ বা আগে আবার যোগাযোগের কথা।',
+    'contacts_title' => 'গ্রাহকের সাথে যোগাযোগ',
+    'contact_channel' => 'কীভাবে',
+    'contact_outcome' => 'ফল',
+    'contact_next_at' => 'আবার কবে',
+    'contact_add' => 'যোগাযোগ লিখুন',
+    'contact_channel_is' => ['call' => 'ফোন', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'in_person' => 'সামনাসামনি'],
+    'contact_outcome_is' => ['no_answer' => 'ধরেননি', 'agreed' => 'রাজি', 'declined' => 'রাজি নন', 'call_back' => 'পরে ফোন', 'left_message' => 'বার্তা রাখা', 'informed' => 'জানানো হলো'],
 ];

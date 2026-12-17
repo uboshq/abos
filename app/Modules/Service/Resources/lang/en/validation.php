@@ -161,4 +161,5 @@ return [
     'risk_needs_signature' => 'This quote has risks: the customer must sign; a phone yes is not enough.',
     'flag_no_phone' => 'This job has no customer phone to keep the alert on.',
     'declined_nothing' => 'This job has no declined lines.',
+    'contact_next_needed' => 'Call back needs a date and time.',
 ];

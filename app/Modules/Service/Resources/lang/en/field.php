@@ -850,4 +850,12 @@ return [
     'parts_released' => 'Parts put back (idle)',
     'customer_fault' => 'Customer’s fault',
     'penalty_line' => ['no_show' => 'No-show visit :date', 'late_cancel' => 'Late-cancelled visit :date'],
+    'contacts_due_hint' => 'Open jobs whose last contact said to get back today or earlier.',
+    'contacts_title' => 'Customer contacts',
+    'contact_channel' => 'How',
+    'contact_outcome' => 'Result',
+    'contact_next_at' => 'Get back on',
+    'contact_add' => 'Log contact',
+    'contact_channel_is' => ['call' => 'Call', 'sms' => 'SMS', 'whatsapp' => 'WhatsApp', 'in_person' => 'In person'],
+    'contact_outcome_is' => ['no_answer' => 'No answer', 'agreed' => 'Agreed', 'declined' => 'Declined', 'call_back' => 'Call back', 'left_message' => 'Left a message', 'informed' => 'Informed'],
 ];
