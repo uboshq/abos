@@ -47,6 +47,7 @@ final class TheServicePagesKeepToTheirPeopleAndBranchTest extends TestCase
         'service.price.index' => 'service::message.no_prices',
         'service.technician.index' => 'service::message.no_technicians',
         'service.report.index' => null,
+        'service.report.day' => 'service::field.eod_none', // ⭐ ফাঁক ৮৯
         'service.settings' => null,
     ];
 

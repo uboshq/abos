@@ -73,6 +73,8 @@ $menu = [
     'reports' => [
         // ⭐ S5 — রিপোর্ট (খোলা কাজ, TAT, টেকনিশিয়ান, আয়, দাবি, আবার ফেরত, মতামত)
         ['label' => 'service::menu.reports', 'icon' => 'reports', 'route' => 'service.report.index', 'permission' => 'service.report.view'],
+        // ⭐ ফাঁক ৮৯ — কাউন্টারের দিনশেষ
+        ['label' => 'service::menu.day_end', 'icon' => 'reports', 'route' => 'service.report.day', 'permission' => 'service.report.view'],
     ],
     'settings' => [
         // ⭐ S5 — সার্ভিসের নিজের সেটিংস
@@ -232,6 +234,9 @@ return [
         // ⭐ S6 — আনা-নেওয়ার খরচের সেবা পণ্য
         ['key' => 'service.sms.visit_reminder', 'label' => 'service::settings.sms_visit_reminder', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
         ['key' => 'service.contract_code', 'label' => 'service::settings.contract_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        // ⭐ ফাঁক ৮৫ — চুক্তির নিয়মিত রক্ষণাবেক্ষণের কাজ নিজে খোলা, ভিজিটের এত দিন আগে ([[ContractVisits]])
+        ['key' => 'service.pm.auto_job', 'label' => 'service::settings.pm_auto_job', 'type' => 'boolean', 'default' => true, 'group' => 'service'],
+        ['key' => 'service.pm.lead_days', 'label' => 'service::settings.pm_lead_days', 'type' => 'integer', 'default' => 3, 'group' => 'service'],
         ['key' => 'service.trip_code', 'label' => 'service::settings.trip_code', 'type' => 'string', 'default' => '', 'group' => 'service'],
         // ⭐ ফাঁক ৫৫ — নিতে না আসা যন্ত্র রাখার খরচ (দিনের দাম ০ = বন্ধ); [[StorageFee]]
         // ⭐ ফাঁক ৮১ — "হ্যাঁ"-র সময় কোটেশনের কত % অগ্রিম (০ = চাওয়া হয় না); কম থাকলে কাজ আটকে থাকে, ঘড়ি থামে

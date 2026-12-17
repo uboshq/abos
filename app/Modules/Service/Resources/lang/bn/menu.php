@@ -30,5 +30,6 @@ return [
     'bookings' => 'অনলাইনের অনুরোধ',
     'sms_templates' => 'গ্রাহক-SMS-এর লেখা',
     'job_fields' => 'জমার ফর্মের নিজস্ব ঘর',
+    'day_end' => 'দিনশেষ',
     'estimates' => 'এস্টিমেট',
 ];
