@@ -52,6 +52,9 @@ return [
                 'permission' => 'crm.campaign.view'],
             ['label' => 'crm::webform.forms', 'icon' => 'mail', 'route' => 'crm.webform.index',
                 'permission' => 'crm.campaign.view'],
+            /* ⭐ C7 — জেতা চুক্তির কৃতিত্বের ভাগ */
+            ['label' => 'crm::credit.title', 'icon' => 'reports', 'route' => 'crm.credit.index',
+                'permission' => 'crm.credit.view'],
         ],
     ],
 
@@ -90,6 +93,9 @@ return [
         'crm.campaign.manage',
         /* কোটেশনে গ্রাহকের অনলাইন উত্তরের লিংক বানানো, পাঠানো, বন্ধ করা */
         'crm.quote.share',
+        /* কৃতিত্বের ভাগ: নিজের সারি; সবার আর "কারো নামে নয়" আলাদা চাবিতে */
+        'crm.credit.view',
+        'crm.credit.manage',
     ],
 
     /* ⓘ অভিযোগের নম্বর যেকোনো তালিকা থেকে খোলে, আর কোম্পানি নিজের ঘর যোগ করতে পারে ([[CustomFieldService]]) */

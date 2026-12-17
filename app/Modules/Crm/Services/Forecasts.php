@@ -184,15 +184,7 @@ final class Forecasts
                 ? $splits[$opportunity->id]->mapWithKeys(fn ($s) => [(int) $s->user_id => (int) bcmul((string) $s->share_pct, '100', 0)])->all()
                 : ($opportunity->salesperson_user_id !== null ? [(int) $opportunity->salesperson_user_id => 10000] : []);
 
-            $parts = array_map(fn (int $bp) => intdiv($value * $bp, 10000), $shares);
-            $left = intdiv($value * array_sum($shares), 10000) - array_sum($parts);
-            foreach (array_keys($parts) as $userId) {
-                if ($left <= 0) {
-                    break;
-                }
-                $parts[$userId]++;
-                $left--;
-            }
+            $parts = \App\Modules\Crm\Support\PaisaSplit::of($value, $shares);
 
             foreach ($parts as $userId => $amount) {
                 $lines[] = [

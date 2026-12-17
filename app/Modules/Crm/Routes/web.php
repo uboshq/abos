@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Crm\Http\Controllers\CampaignController;
 use App\Modules\Crm\Http\Controllers\CannedReplyController;
 use App\Modules\Crm\Http\Controllers\ContractTermsController;
+use App\Modules\Crm\Http\Controllers\DealCreditController;
 use App\Modules\Crm\Http\Controllers\ForecastController;
 use App\Modules\Crm\Http\Controllers\InboxController;
 use App\Modules\Crm\Http\Controllers\LeadCrmController;
@@ -86,6 +87,9 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/quotations/{quotation}/answer-link', [QuoteLinkController::class, 'store'])->whereNumber('quotation')
         ->middleware('throttle:20,1')->name('quote.link');
     Route::post('/quotations/{quotation}/answer-link/close', [QuoteLinkController::class, 'revoke'])->whereNumber('quotation')->name('quote.revoke');
+
+    /* ⭐ C7 — জেতা চুক্তির কৃতিত্বের ভাগ, মাসে */
+    Route::get('/deal-credit', [DealCreditController::class, 'index'])->name('credit.index');
 
     /* ⓘ তৈরি উত্তর — ইনবক্সে ছোট নামে ডাকা */
     Route::prefix('saved-replies')->name('canned.')->group(function (): void {

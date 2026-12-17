@@ -64,6 +64,8 @@ final class WonDeals
             $this->handOverOne($deal);
         }
         if ($isNew) {
+            /* ⭐ C7 — কৃতিত্বের ভাগ জেতার দিনেই জমে ([[DealCredits]]) */
+            app(DealCredits::class)->freeze($deal);
             app(Workflows::class)->fire('deal.won', $deal->fresh());
         }
 
