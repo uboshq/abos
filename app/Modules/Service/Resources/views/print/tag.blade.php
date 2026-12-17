@@ -20,4 +20,4 @@
     <div class="bars">{!! Barcode::pdf($job->document_no, $width, 8, 0.3) !!}</div>
 @endif
 <div class="line">{{ $job->customer_name }} · {{ $job->customer_phone }}</div>
-<div class="line">{{ $job->deviceName() }}@if ($job->promised_on) · {{ $job->promised_on->format('d/m') }}@endif</div>
+<div class="line">{{ $job->deviceName() }}@if ($job->promised_on) · {{ $job->promised_on->format('d/m') }}@endif @if ($job->bin) · {{ $job->bin }}@endif</div>

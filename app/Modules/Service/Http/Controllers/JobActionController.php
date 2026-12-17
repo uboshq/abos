@@ -27,7 +27,7 @@ class JobActionController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'specialOrder']),
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason', 'bin', 'specialOrder']),
             new Middleware('can:view,job', only: ['note']), // ⭐ ফাঁক ৮৭ — দেখতে পারলেই নোট লেখা যায়
             new Middleware('can:purchase.requisition.create', only: ['specialOrder']), // ⭐ ফাঁক ৮৩
             new Middleware('can:assign,job', only: ['assign', 'transfer', 'express']),
@@ -250,6 +250,18 @@ class JobActionController extends Controller implements HasMiddleware
         $job->auditAction('comeback_reason', $data['comeback_reason']);
 
         return $this->back($request, $job, __('service::message.comeback_reason_saved'));
+    }
+
+    /** ⭐ ফাঁক ১০২ — যন্ত্র কোন তাকে/বিনে (খালি = মুছে দেওয়া); ইতিহাসে লেখা */
+    public function bin(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate(['bin' => ['nullable', 'string', 'max:30']]);
+        abort_unless($job->isOpen(), 422);
+        $bin = trim((string) ($data['bin'] ?? ''));
+        $job->forceFill(['bin' => $bin === '' ? null : mb_strtoupper($bin)])->save();
+        $job->auditAction('bin', $job->bin ?? '');
+
+        return $this->back($request, $job, __('service::message.bin_saved'));
     }
 
     /** ⓘ বোর্ড থেকে এলে বোর্ডে ফেরা, নইলে কার্ডে */

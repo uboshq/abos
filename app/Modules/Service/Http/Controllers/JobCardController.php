@@ -85,7 +85,7 @@ class JobCardController extends Controller implements HasMiddleware
                 $term = '%'.trim((string) $request->query('q')).'%';
                 $q->where(fn ($w) => $w->where('document_no', 'like', $term)->orWhere('customer_name', 'like', $term)
                     ->orWhere('customer_phone', 'like', $term)->orWhere('imei1', 'like', $term)->orWhere('imei2', 'like', $term)
-                    ->orWhere('serial_no', 'like', $term)->orWhere('model', 'like', $term)
+                    ->orWhere('serial_no', 'like', $term)->orWhere('model', 'like', $term)->orWhere('bin', 'like', $term)
                     // ⭐ ফাঁক ৮৮ — বসানো যন্ত্রাংশের সিরিয়াল দিয়েও
                     ->orWhereHas('lines', fn ($l) => $l->where('part_serial', 'like', $term)));
             });
@@ -110,6 +110,23 @@ class JobCardController extends Controller implements HasMiddleware
             'technicians' => \App\Modules\Service\Models\Technician::query()->with('user')->where('is_active', true)->get()->sortBy(fn ($t) => $t->name())->values(),
             'sortOptions' => ['recent' => __('service::field.sort_recent'), 'promised' => __('service::field.sort_promised'), 'express' => __('service::field.sort_express')],
         ]);
+    }
+
+    /**
+     * ⭐ ফাঁক ১০২ — বেঞ্চে ট্যাগের বারকোড স্ক্যান: জব নম্বর হুবহু মিললে সরাসরি কাজের পাতা; নইলে তালিকায় সেই খোঁজ।
+     *   ⓘ দেখার শাখার দেয়াল কাজের নিজের প্রশ্নে; দেখার অনুমতি না থাকলে কাজের পাতা নিজেই আটকায়।
+     */
+    public function scan(Request $request): RedirectResponse
+    {
+        $code = mb_substr(trim((string) $request->query('code', '')), 0, 60);
+        if ($code === '') {
+            return redirect()->route('service.job.index');
+        }
+        $id = JobCard::query()->where('document_no', $code)->value('id');
+
+        return $id !== null
+            ? redirect()->route('service.job.show', ['job' => $id])
+            : redirect()->route('service.job.index', ['q' => $code])->with('saved', __('service::message.scan_not_found', ['code' => $code]));
     }
 
     public function create(Request $request, WarrantyCheck $warranty, SettingsService $settings): View

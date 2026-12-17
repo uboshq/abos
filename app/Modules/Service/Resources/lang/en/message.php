@@ -114,4 +114,6 @@ return [
     'bulk_other_branch' => 'the technician is in another branch',
     'deposit_refund' => 'Customer advance ৳:amount on account (may include other orders) — check and refund',
     'csat_followed' => 'Call-back saved',
+    'bin_saved' => 'Place saved.',
+    'scan_not_found' => 'No job numbered :code; showing the search.',
 ];

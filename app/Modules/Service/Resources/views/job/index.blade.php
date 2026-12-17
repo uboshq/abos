@@ -18,6 +18,7 @@
          'render' => fn ($j) => $j->promised_on?->format('d/m/Y')],
         ['key' => 'status', 'label' => __('service::field.status'), 'width' => '9rem',
          'render' => fn ($j) => __('service::field.state_is.'.$j->status)],
+        ['key' => 'bin', 'label' => __('service::field.bin'), 'width' => '6rem', 'render' => fn ($j) => $j->bin], // ⭐ ফাঁক ১০২
     ];
 
     // ⭐ ফাঁক ৮২ — সারির টিক-বাক্স (একসাথে কাজের ফর্ম "job-bulk")
@@ -38,6 +39,12 @@
             {{ session('saved') }}
         </div>
     @endif
+
+    {{-- ⭐ ফাঁক ১০২ — ট্যাগের বারকোড স্ক্যান করলেই কাজ খোলে --}}
+    <form method="GET" action="{{ route('service.job.scan') }}" data-job-scan class="mb-3 flex max-w-md items-end gap-2">
+        <div class="flex-1"><x-ui.field name="code" :label="__('service::field.scan_tag')" :placeholder="__('service::field.scan_tag_hint')" autocomplete="off" /></div>
+        <x-ui.button type="submit" tone="secondary">{{ __('service::field.scan_open') }}</x-ui.button>
+    </form>
 
     <x-ui.filter-layout :filters="$facetPanel" form="list-form">
     <div data-boxed class="overflow-hidden rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card)">

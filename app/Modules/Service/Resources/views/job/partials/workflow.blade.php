@@ -51,6 +51,20 @@
             </div>
         @endif
 
+        {{-- ⭐ ফাঁক ১০২ — যন্ত্র কোন তাকে/বিনে --}}
+        <div class="mt-2 text-sm" data-job-bin>
+            {{ __('service::field.bin') }}: <b>{{ $job->bin ?? '—' }}</b>
+            @can('update', $job)
+                @if ($job->isOpen())
+                    <form method="POST" action="{{ route('service.job.bin', ['job' => $job->id]) }}" class="mt-1 flex flex-wrap items-end gap-2">
+                        @csrf
+                        <div class="w-40"><x-ui.field name="bin" :label="__('service::field.bin')" :value="$job->bin" /></div>
+                        <x-ui.button type="submit" tone="secondary">{{ __('service::field.save_bin') }}</x-ui.button>
+                    </form>
+                @endif
+            @endcan
+        </div>
+
         <p class="mt-2 text-sm">{{ __('service::field.technician') }}: <b>{{ $job->technician?->name() ?? __('service::field.no_technician') }}</b></p>
         @can('assign', $job)
             @if ($technicians !== [])

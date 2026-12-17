@@ -48,6 +48,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         // ⭐ ফাঁক ৮২ — বাছা কাজগুলোয় একসাথে (প্রতিটার অনুমতি ভেতরে আলাদা দেখা হয়)
         Route::post('/bulk', \App\Modules\Service\Http\Controllers\JobBulkController::class)->middleware('can:viewAny,'.\App\Modules\Service\Models\JobCard::class)->name('bulk');
         Route::get('/create', [JobCardController::class, 'create'])->name('create');
+        Route::get('/scan', [JobCardController::class, 'scan'])->name('scan'); // ⭐ ফাঁক ১০২ — ট্যাগের বারকোড স্ক্যান
         Route::post('/', [JobCardController::class, 'store'])->name('store');
         Route::get('/{job}', [JobCardController::class, 'show'])->whereNumber('job')->name('show');
         Route::post('/{job}/passcode', [JobCardController::class, 'passcode'])->whereNumber('job')->name('passcode');
@@ -77,6 +78,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/transfer', [JobActionController::class, 'transfer'])->whereNumber('job')->name('transfer');
         Route::post('/{job}/promise', [JobActionController::class, 'promise'])->whereNumber('job')->name('promise');
         Route::post('/{job}/clock', [JobActionController::class, 'clock'])->whereNumber('job')->name('clock');
+        Route::post('/{job}/bin', [JobActionController::class, 'bin'])->whereNumber('job')->name('bin'); // ⭐ ফাঁক ১০২
         Route::post('/{job}/comeback-reason', [JobActionController::class, 'comebackReason'])->whereNumber('job')->name('comeback_reason'); // ⭐ ফাঁক ৭৪
 
         // ⭐ S4 — ব্র্যান্ডে পাঠানো আর দাবি ([[RmaDesk]])

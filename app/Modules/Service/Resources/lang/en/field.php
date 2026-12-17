@@ -674,4 +674,9 @@ return [
     'intake_photos' => 'Photos of the device at drop-off',
     'intake_photos_hint' => 'Up to 6: front, back, any scratch or crack. Shown again at hand-over.',
     'intake_photos_compare' => 'Photos at drop-off: check the marks before handing over',
+    'bin' => 'Shelf / bin',
+    'save_bin' => 'Save place',
+    'scan_tag' => 'Scan the tag',
+    'scan_tag_hint' => 'Job number from the barcode',
+    'scan_open' => 'Open',
 ];
