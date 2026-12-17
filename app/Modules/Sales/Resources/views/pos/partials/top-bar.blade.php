@@ -29,7 +29,8 @@
         </button>
         {{-- ⭐ উপরে শুধু "গ্রাহক" — রোগীর নাম প্রেসক্রিপশনের ছবির পাশে (মালিক, ১৭ ডিসেম্বর: ছবি দিলে ছবি, নয়তো রোগীর নাম) --}}
         <span class="pos-top-f"><small>{{ __('sales::counter.top_phone') }}</small><b class="tabular-nums" x-text="custPhone || '—'"></b></span>
-        <span class="pos-top-f"><small>{{ __('sales::counter.points') }}</small><b class="tabular-nums" x-text="pointsInfo ? qty(pointsInfo.points) : '0'"></b></span>
+        {{-- ⭐ পুরনো কেনায় পয়েন্টের জায়গায় "বিক্রি ৩য় বার" — এই বিক্রেতা আমাদের কাছে কততম বার বেচছেন (নমুনা v2 s4, অমিল ৮৪) --}}
+        <span class="pos-top-f"><small x-text="mode === 'buy' ? @js(__('sales::counter.top_sale_nth')) : @js(__('sales::counter.points'))">{{ __('sales::counter.points') }}</small><b class="tabular-nums" x-text="mode === 'buy' ? buyNthText : (pointsInfo ? qty(pointsInfo.points) : '0')"></b></span>
         <span class="pos-top-f"><small>{{ __('sales::counter.cnt_items') }}</small><b class="tabular-nums" x-text="cartItems"></b></span>
         <span class="pos-top-yb">
             {{-- ⭐ ডাক্তারের নাম হলুদ ঘরে, বিক্রয়কর্মীর আগে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
@@ -138,7 +139,7 @@
     <div class="pos-top-r2 tabular-nums">
         <span><b>{{ __('sales::counter.top_when') }}:</b> <span x-text="clock"></span></span>
         <span><b>{{ __('sales::counter.top_shift') }}:</b> {{ __('sales::counter.top_shift_from', ['time' => $shift->opened_at?->format('H:i')]) }} · <span x-text="shiftFor"></span></span>
-        <span><b>{{ __('sales::counter.top_member') }}:</b> <span x-text="memberTier"></span><span class="pos-top-days" x-show="tierDaysText !== ''" x-cloak x-text="tierDaysText" data-pos-tier-days></span></span>
+        <span><b>{{ __('sales::counter.top_member') }}:</b> <span x-text="mode === 'buy' ? buyIdText : memberTier"></span><span class="pos-top-days" x-show="tierDaysText !== ''" x-cloak x-text="tierDaysText" data-pos-tier-days></span></span>
         <span><b>{{ __('sales::counter.top_online') }}:</b> <span x-text="billSource === 'online' ? @js(__('sales::counter.top_yes')) : @js(__('sales::counter.top_no'))"></span></span>
         <span><b>{{ __('sales::counter.top_credit') }}:</b> <span x-text="'৳' + money(custLimit)"></span></span>
         {{-- ⭐ ছোট চিপ — অনলাইন অর্ডার · হাতের বিল (MB) · ছাড় চালু · ডেলিভারি (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) --}}
