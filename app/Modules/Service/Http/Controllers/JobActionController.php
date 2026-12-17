@@ -436,13 +436,19 @@ class JobActionController extends Controller implements HasMiddleware
     {
         $data = $request->validate(['seal_no' => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-]{3,30}$/']]);
         $no = mb_strtoupper($data['seal_no']);
-        if (! in_array($job->status, [JobCard::IN_REPAIR, JobCard::QC, JobCard::READY], true)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['seal_no' => __('service::validation.seal_stage')]);
-        }
-        if (JobCard::query()->withoutGlobalScope('user-branch')->where('seal_no', $no)->whereKeyNot($job->id)->exists()) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['seal_no' => __('service::validation.seal_reused')]);
-        }
-        $job->forceFill(['seal_no' => $no])->save();
+        // ⓘ রিভিউ ১৯ ডিসেম্বর — ধাপ আর "নম্বর আর কোথাও নেই" তালার ভেতরে দেখা: একসাথে দুই জবে একই সিল বসত
+        $job = \Illuminate\Support\Facades\DB::transaction(function () use ($job, $no): JobCard {
+            $locked = JobCard::query()->withoutGlobalScope('user-branch')->lockForUpdate()->findOrFail($job->id);
+            if (! in_array($locked->status, [JobCard::IN_REPAIR, JobCard::QC, JobCard::READY], true)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['seal_no' => __('service::validation.seal_stage')]);
+            }
+            if (JobCard::query()->withoutGlobalScope('user-branch')->where('seal_no', $no)->whereKeyNot($locked->id)->lockForUpdate()->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['seal_no' => __('service::validation.seal_reused')]);
+            }
+            $locked->forceFill(['seal_no' => $no])->save();
+
+            return $locked;
+        });
         $job->auditAction('sealed', $no);
 
         return $this->back($request, $job, __('service::message.seal_saved'));

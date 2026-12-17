@@ -86,14 +86,20 @@ class AbandonedController extends Controller implements HasMiddleware
     public function mark(JobCard $job, SettingsService $settings): RedirectResponse
     {
         $limit = (int) $settings->get('service.abandon_days', 90);
-        abort_unless($job->abandoned_at === null && $job->stage_since !== null && $job->stage_since->diffInDays(now()) >= $limit, 422);
-        // ⭐ ফাঁক ৪৯ — লোনার বাইরে থাকলে পরিত্যক্ত নয় (২১৫৬-এর জামানত খোলা থেকে যেত)
-        if ($job->openLoaner() !== null) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['job' => __('service::validation.close_with_loaner_out')]);
-        }
-        $job->forceFill(['abandoned_at' => Carbon::now()]);
-        $job->forgetPasscode(); // ⭐ ফাঁক ২৫
-        $job->save();
+        // ⓘ রিভিউ ১৯ ডিসেম্বর — শর্তগুলো তালার ভেতরে আবার দেখা (একই সময়ে হাতে দেওয়া বা ধাপ বদল হলে পুরোনো সারি ধরে চিহ্ন পড়ত)
+        $job = \Illuminate\Support\Facades\DB::transaction(function () use ($job, $limit): JobCard {
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            abort_unless($locked->abandoned_at === null && $locked->stage_since !== null && $locked->stage_since->diffInDays(now()) >= $limit, 422);
+            // ⭐ ফাঁক ৪৯ — লোনার বাইরে থাকলে পরিত্যক্ত নয় (২১৫৬-এর জামানত খোলা থেকে যেত)
+            if ($locked->openLoaner() !== null) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['job' => __('service::validation.close_with_loaner_out')]);
+            }
+            $locked->forceFill(['abandoned_at' => Carbon::now()]);
+            $locked->forgetPasscode(); // ⭐ ফাঁক ২৫
+            $locked->save();
+
+            return $locked;
+        });
 
         return redirect()->route('service.abandoned.index')->with('saved', __('service::message.abandoned_marked', ['no' => $job->document_no]));
     }

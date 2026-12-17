@@ -69,14 +69,17 @@ final class ToolController extends Controller implements HasMiddleware
     public function back(Request $request, Tool $tool): RedirectResponse
     {
         $data = $request->validate(['back_note' => ['nullable', 'string', 'max:200'], 'damaged' => ['nullable', 'boolean']]);
-        $loan = ToolLoan::query()->where('tool_id', $tool->id)->whereNull('back_at')->first();
-        if ($loan === null) {
-            throw ValidationException::withMessages(['back_note' => __('service::validation.tool_not_out')]);
-        }
         if ($request->boolean('damaged') && trim((string) ($data['back_note'] ?? '')) === '') {
             throw ValidationException::withMessages(['back_note' => __('service::validation.tool_damage_note')]);
         }
-        $loan->forceFill(['back_at' => now(), 'back_by' => $request->user()?->id, 'back_note' => $data['back_note'] ?? null, 'damaged' => $request->boolean('damaged')])->save();
+        // ⓘ রিভিউ ১৯ ডিসেম্বর — খোলা ধার তালার ভেতরে খোঁজা (দুবার "ফেরত" একসাথে এলে একটাই লেখা)
+        DB::transaction(function () use ($tool, $data, $request): void {
+            $loan = ToolLoan::query()->where('tool_id', $tool->id)->whereNull('back_at')->lockForUpdate()->first();
+            if ($loan === null) {
+                throw ValidationException::withMessages(['back_note' => __('service::validation.tool_not_out')]);
+            }
+            $loan->forceFill(['back_at' => now(), 'back_by' => $request->user()?->id, 'back_note' => $data['back_note'] ?? null, 'damaged' => $request->boolean('damaged')])->save();
+        });
 
         return redirect()->route('service.tool.index')->with('saved', __('service::message.tool_back'));
     }

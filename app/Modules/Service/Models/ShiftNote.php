@@ -7,6 +7,7 @@ namespace App\Modules\Service\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ListedInViewedBranch;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,7 @@ class ShiftNote extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    use ListedInViewedBranch;
 
     protected $table = 'svc_shift_notes';
 

@@ -6,7 +6,6 @@ namespace App\Modules\Service\Http\Controllers;
 
 use App\Core\Services\MenuBuilder;
 use App\Core\Support\CompanyContext;
-use App\Core\Support\ViewedBranch;
 use App\Http\Controllers\Controller;
 use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\ShiftNote;
@@ -36,7 +35,7 @@ final class ShiftNoteController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        $notes = ViewedBranch::narrow(ShiftNote::query(), 'svc_shift_notes.branch_id')->with(['writer', 'receiver', 'reader'])
+        $notes = ShiftNote::query()->inViewedBranch()->with(['writer', 'receiver', 'reader'])
             ->latest('id')->paginate(30);
         $jobIds = $notes->getCollection()->flatMap(fn (ShiftNote $n) => (array) $n->job_ids)->unique()->all();
 
@@ -72,7 +71,7 @@ final class ShiftNoteController extends Controller implements HasMiddleware
     public function read(Request $request, ShiftNote $note): RedirectResponse
     {
         DB::transaction(function () use ($note, $request): void {
-            $locked = ShiftNote::query()->lockForUpdate()->findOrFail($note->id);
+            $locked = ShiftNote::query()->inViewedBranch()->lockForUpdate()->findOrFail($note->id); // ⓘ দেখা শাখার নোটই
             if (! $locked->readableBy((int) $request->user()->id)) {
                 throw ValidationException::withMessages(['note' => __('service::validation.shift_note_not_yours')]);
             }

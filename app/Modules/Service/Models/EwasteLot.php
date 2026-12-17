@@ -7,6 +7,7 @@ namespace App\Modules\Service\Models;
 use App\Core\Concerns\BelongsToCompany;
 use App\Core\Concerns\HasPublicId;
 use App\Core\Concerns\IsAudited;
+use App\Core\Concerns\ListedInViewedBranch;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -16,6 +17,7 @@ class EwasteLot extends Model
     use BelongsToCompany;
     use HasPublicId;
     use IsAudited;
+    use ListedInViewedBranch;
 
     protected $table = 'svc_ewaste_lots';
 

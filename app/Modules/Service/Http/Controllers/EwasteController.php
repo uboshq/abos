@@ -39,7 +39,7 @@ final class EwasteController extends Controller implements HasMiddleware
         return view('service::ewaste.index', [
             'menu' => $this->menu->forUser($request->user()),
             'pending' => $this->pending()->with('jobCard:id,document_no')->orderBy('id')->limit(500)->get(),
-            'lots' => ViewedBranch::narrow(EwasteLot::query(), 'svc_ewaste_lots.branch_id')->withCount('lines')->latest('handed_on')->latest('id')->paginate(30),
+            'lots' => EwasteLot::query()->inViewedBranch()->withCount('lines')->latest('handed_on')->latest('id')->paginate(30),
         ]);
     }
 
