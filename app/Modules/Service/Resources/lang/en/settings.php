@@ -72,4 +72,8 @@ return [
     'work_hours_per_day' => 'Working hours a day (for technician busy %)',
     'fault_codes' => 'Fault codes at diagnosis (one per line: CODE name; empty = none)',
     'deposit_percent' => 'Deposit at approval, % of the quote (0 = none)',
+    'hours_open' => 'Shop opens (e.g. 10:00; empty = deadlines count all 24 hours)',
+    'hours_close' => 'Shop closes (e.g. 20:00)',
+    'hours_closed_days' => 'Weekly closed days (e.g. fri or fri,sat)',
+    'hours_holidays' => 'Holidays (YYYY-MM-DD, comma separated) — not counted in deadlines',
 ];

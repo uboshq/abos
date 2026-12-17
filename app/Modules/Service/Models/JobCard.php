@@ -378,14 +378,15 @@ class JobCard extends Model implements Drillable
             // ⓘ আটকে থাকার মোট সময় চুক্তির ঘড়িতেও যোগ হয় না (abos-64: জমার সময় সরে না, তাই জমানো সেকেন্ড যোগ)
             $start = $this->received_at->copy()->addSeconds(max(0, (int) ($this->held_seconds ?? 0)));
             if ($this->status === self::RECEIVED && (int) $contract->sla_respond_hours > 0) {
-                return $start->addHours((int) $contract->sla_respond_hours);
+                return \App\Modules\Service\Support\OpenHours::add($start, (int) $contract->sla_respond_hours); // ⭐ ফাঁক ৯১
             }
             if ((int) $contract->sla_fix_hours > 0) {
-                return $start->addHours((int) $contract->sla_fix_hours);
+                return \App\Modules\Service\Support\OpenHours::add($start, (int) $contract->sla_fix_hours);
             }
         }
 
-        return $hours > 0 && $this->stage_since !== null ? $this->stage_since->copy()->addHours($hours) : null;
+        // ⭐ ফাঁক ৯১ — কেবল দোকানের খোলা ঘণ্টায় গোনা (সেটিং না থাকলে ২৪ ঘণ্টা, আগের মতো)
+        return $hours > 0 && $this->stage_since !== null ? \App\Modules\Service\Support\OpenHours::add($this->stage_since, $hours) : null;
     }
 
     public function slaBreached(?Carbon $now = null): bool

@@ -262,6 +262,11 @@ return [
             JobCard::BOARD, [2, 24, 48, 72, 24, 4, 336, 72]),
         // ⭐ ফাঁক ৫ — SLA-র আগাম সতর্ক আর ওপরে পাঠানো ([[SlaWatch]])
         // ⭐ ফাঁক ৭৬ — টেকনিশিয়ানের ব্যস্ততার হিসাবে দিনে কত ঘণ্টা কাজ
+        // ⭐ ফাঁক ৯১ — দোকানের খোলা ঘণ্টা: সময়সীমা কেবল এই সময়ে গোনা ("10:00"/"20:00"; খালি = ২৪ ঘণ্টা), সাপ্তাহিক বন্ধ ("fri"), ছুটির তারিখ
+        ['key' => 'service.hours.open', 'label' => 'service::settings.hours_open', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.hours.close', 'label' => 'service::settings.hours_close', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.hours.closed_days', 'label' => 'service::settings.hours_closed_days', 'type' => 'string', 'default' => '', 'group' => 'service'],
+        ['key' => 'service.hours.holidays', 'label' => 'service::settings.hours_holidays', 'type' => 'string', 'default' => '', 'group' => 'service'],
         ['key' => 'service.work_hours_per_day', 'label' => 'service::settings.work_hours_per_day', 'type' => 'integer', 'default' => 8, 'group' => 'service'],
         ['key' => 'service.sla.warn_minutes', 'label' => 'service::settings.sla_warn_minutes', 'type' => 'integer', 'default' => 60, 'group' => 'service'],
         ['key' => 'service.sla.escalate_after', 'label' => 'service::settings.sla_escalate_after', 'type' => 'integer', 'default' => 4, 'group' => 'service'],
