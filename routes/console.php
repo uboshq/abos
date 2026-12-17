@@ -558,3 +558,9 @@ Schedule::command('commerce:subscriptions')->dailyAt('07:10')->withoutOverlappin
  * ⭐ D5ছ — রেফারালের পুরস্কার: প্রথম অনলাইন অর্ডার পৌঁছে ফেরতের দিন পেরোলে, স্টোর ক্রেডিটে ([[Referrals]]; 25 Dec 2026)।
  */
 Schedule::command('commerce:referral-rewards')->dailyAt('07:20')->withoutOverlapping();
+
+/*
+ * ⭐ D5জ — ফেলে যাওয়া কার্টের মনে করানো: ক্রেতার নিজের টিকে, দিনে একবার, সব মিলিয়ে দুবার, অর্ডার হলে থামে ([[CartReminders]]; 25 Dec 2026)।
+ * ⓘ সকাল দশটা — রাতের SMS নয়।
+ */
+Schedule::command('commerce:cart-reminders')->dailyAt('10:00')->withoutOverlapping();

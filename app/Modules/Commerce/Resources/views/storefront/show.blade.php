@@ -2,6 +2,17 @@
 @extends('commerce::storefront.layout')
 
 @section('page')
+    @if (session('saved'))
+        <p role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-(--color-badge-success-ink)">{{ session('saved') }}</p>
+    @endif
+    {{-- ⭐ D5জ — মনে করানোর লিংকে এলে: থামানোর বোতাম (POST) --}}
+    @if ($remindCart ?? null)
+        <form method="POST" action="{{ route('commerce.cart.stop', [$shop->public_id, request()->query('cart')]) }}" class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+            @csrf
+            <span>{{ __('commerce::cart.back') }}</span>
+            <x-ui.button type="submit" tone="secondary">{{ __('commerce::cart.stop') }}</x-ui.button>
+        </form>
+    @endif
     <form method="POST" action="{{ route('commerce.storefront.checkout', $shop->public_id) }}" class="space-y-4">
         @csrf
         {{-- ⓘ যন্ত্রের ফাঁদ — মানুষ দেখেন না, পর্দা-পাঠকও না --}}
@@ -103,6 +114,11 @@
                                  :hint="__('commerce::subscription.repeat_hint')" />
                 @endif
                 <x-ui.field name="note" :label="__('commerce::checkout.note')" maxlength="500" />
+                {{-- ⭐ D5জ — ক্রেতার নিজের টিক; শুরুতে খালি --}}
+                <label class="flex items-start gap-2 text-sm">
+                    <input type="checkbox" name="remind" value="1" @checked(old('remind')) class="mt-1">
+                    <span>{{ __('commerce::cart.remind') }}</span>
+                </label>
                 <x-ui.button type="submit" tone="primary">{{ __('commerce::checkout.place') }}</x-ui.button>
             </section>
         @endif

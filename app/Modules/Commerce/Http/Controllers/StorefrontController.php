@@ -6,6 +6,7 @@ namespace App\Modules\Commerce\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\BuyerAddress;
+use App\Modules\Commerce\Models\Cart;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OrderGiftCard;
@@ -14,6 +15,7 @@ use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
 use App\Modules\Commerce\Models\Subscription;
 use App\Modules\Commerce\Services\BuyerLogins;
+use App\Modules\Commerce\Services\CartReminders;
 use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Services\OnlineReturns;
@@ -75,6 +77,8 @@ final class StorefrontController extends Controller
                 ->orderByDesc('is_default')->orderBy('id')->first(),
             // ⭐ D5গ — আগের অর্ডার আবার: নিজের অর্ডারের পরিমাণ বসানো (দাম আজকের)
             'prefill' => $this->reorder($request, $shop, $buyer),
+            // ⭐ D5জ — মনে করানোর লিংকে এলে "আর মনে করাবেন না"
+            'remindCart' => $this->openCart($request, $shop),
             // ⭐ D4 — জোন আর চার্জ, এলাকার ঘরের নিচে দেখানোর জন্য (চার্জ অর্ডারে বসে সার্ভারের হিসাবে)
             'zones' => DeliveryZone::query()->where('is_active', true)->orderBy('name')->get(['name', 'areas', 'charge', 'days']),
         ]);
@@ -95,6 +99,19 @@ final class StorefrontController extends Controller
     {
         $id = (int) $request->query('reorder', '0');
 
+        // ⭐ D5জ — মনে করানোর লিংক (?cart=…): সেই কার্টের পরিমাণ বসানো; খোলা কার্ট, এই দোকানের
+        $cart = $this->openCart($request, $shop);
+
+        if ($cart !== null) {
+            $out = [];
+
+            foreach ($cart->lines as $line) {
+                $out[(int) $line['product_id']] = (string) $line['qty'];
+            }
+
+            return $out;
+        }
+
         if ($buyer === null || $id <= 0) {
             return [];
         }
@@ -108,6 +125,29 @@ final class StorefrontController extends Controller
         }
 
         return $out;
+    }
+
+    /** ⭐ D5জ — লিংকের খোলা কার্ট (এই দোকানের); নইলে null */
+    private function openCart(Request $request, Storefront $shop): ?Cart
+    {
+        $token = (string) $request->query('cart', '');
+
+        return strlen($token) === 40
+            ? Cart::query()->where('token', $token)->where('storefront_id', $shop->id)->where('status', Cart::OPEN)->first()
+            : null;
+    }
+
+    /** ⭐ D5জ — "আর মনে করাবেন না": লিংকের টোকেনেই, লগইন লাগে না; ⓘ GET-এ নয় (লিংক-আগাম-দেখা যন্ত্র থামিয়ে দিত) */
+    public function stopCart(Request $request, string $token): RedirectResponse
+    {
+        $shop = $this->shop($request);
+        $cart = Cart::query()->where('token', $token)->where('storefront_id', $shop->id)->first();
+
+        if ($cart !== null) {
+            app(CartReminders::class)->stop($cart);
+        }
+
+        return redirect()->route('commerce.storefront.show', $shop->public_id)->with('saved', __('commerce::cart.stopped'));
     }
 
     public function checkout(Request $request): RedirectResponse
@@ -136,6 +176,8 @@ final class StorefrontController extends Controller
             'quick' => ['nullable', 'string', 'max:3000'],
             // ⭐ D5ঙ — লগইন করা ক্রেতা: এই অর্ডার নিয়মিত (দিন)
             'repeat_every' => ['nullable', 'integer', Rule::in(Subscription::EVERY)],
+            // ⭐ D5জ — ক্রেতার নিজের টিক: অর্ডার না হলে মনে করানো (শুরুতে খালি)
+            'remind' => ['nullable', 'boolean'],
         ]);
 
         if (filled($data['repeat_every'] ?? null) && $buyer === null) {
@@ -151,6 +193,10 @@ final class StorefrontController extends Controller
         if ($trade && filled($data['quick'] ?? null)) {
             $lines = [...$lines, ...$this->quickLines($shop, (string) $data['quick'])];
         }
+
+        // ⭐ D5জ — অর্ডারের আগেই কার্ট রাখা; অর্ডার ফিরলে কার্ট থাকে, বসলে শেষ ([[CartReminders]])
+        $carts = app(CartReminders::class);
+        $carts->capture($shop, (string) $data['phone'], $data['name'] ?? null, $lines, (bool) ($data['remind'] ?? false), $buyer?->id);
 
         // ⓘ নতুন গ্রাহক আর অর্ডার এক লেনদেনে — অর্ডার ফিরলে (মাল নেই, সীমা) গ্রাহকও থাকে না
         try {
@@ -168,6 +214,8 @@ final class StorefrontController extends Controller
         if ($buyer !== null && filled($data['repeat_every'] ?? null)) {
             app(Subscriptions::class)->start($shop, $buyer, $order, (int) $data['repeat_every'], $lines);
         }
+
+        $carts->converted($shop, (string) $data['phone']);
 
         return redirect()->route('commerce.pay.show', $order->pay_token)->with('placed', true);
     }
