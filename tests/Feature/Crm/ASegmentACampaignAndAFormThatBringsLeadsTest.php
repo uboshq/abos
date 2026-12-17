@@ -116,9 +116,11 @@ final class ASegmentACampaignAndAFormThatBringsLeadsTest extends TestCase
         } catch (LogicException) {
         }
 
-        $campaigns->submit($campaign);
+        $campaigns->submit($campaign, null, $this->owner->id);
         $this->assertSame(3, $campaign->planned);
-        $campaigns->approve($campaign, $this->owner->id);
+        // ⓘ ১৭ ডিসেম্বর ২০২৬ থেকে অনুমোদন সইয়ে; এই কোম্পানিতে প্রচারণার ছক নেই — জমা দেওয়াই অনুমোদন, জমাদাতার নামে
+        $this->assertSame('approved', $campaign->fresh()->status);
+        $this->assertSame((int) $this->owner->id, (int) $campaign->fresh()->approved_by);
         $this->assertSame(3, $campaigns->send($campaign));
 
         $results = $campaigns->results($campaign);
@@ -148,7 +150,7 @@ final class ASegmentACampaignAndAFormThatBringsLeadsTest extends TestCase
         }
 
         $campaign = $campaigns->draft($this->company->id, ['branch_id' => $this->branchId, 'segment_id' => $segment->id, 'name' => 'AB', 'body' => 'Text A', 'body_b' => 'Text B', 'ab_share' => 50]);
-        $campaigns->approve($campaigns->submit($campaign), $this->owner->id);
+        $campaigns->submit($campaign, null, $this->owner->id);
         $campaigns->send($campaign);
 
         foreach (CampaignSend::query()->where('campaign_id', $campaign->id)->where('status', 'queued')->get() as $send) {

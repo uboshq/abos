@@ -56,6 +56,13 @@ return [
     'listeners' => [
         /* ⭐ লিড লেখা হলে স্কোর, আর নতুন লিডে নাম না থাকলে বণ্টনের নিয়মে মালিক (C2) */
         \App\Modules\Sales\Events\LeadWritten::class => [\App\Modules\Crm\Listeners\ScoreAndPlaceTheLead::class, \App\Modules\Crm\Listeners\RunLeadWorkflows::class],
+        /* ⭐ প্রচারণার শেষ সই পড়লে অনুমোদিত, "না" হলে খসড়ায় ([[ApproveTheSignedCampaign]]) */
+        \App\Core\Events\ApprovalDecided::class => [\App\Modules\Crm\Listeners\ApproveTheSignedCampaign::class],
+    ],
+
+    /* ⭐ অনুমোদনের ছক — Approval Centre-এর পর্দায় কাজটা দেখায়; কোম্পানি ছক না বসালে জমা দেওয়াই অনুমোদন ([[Campaigns::submit()]]) */
+    'approvals' => [
+        'campaign' => 'crm::campaign.approval_action',
     ],
 
     /* ⓘ অনুমতি আসবে পর্দার সাথে — যাচাই না হওয়া অনুমতি ভূমিকার পর্দায় মিথ্যা টিক হত। */

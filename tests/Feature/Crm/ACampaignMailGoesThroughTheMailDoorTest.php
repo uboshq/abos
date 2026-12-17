@@ -104,8 +104,8 @@ final class ACampaignMailGoesThroughTheMailDoorTest extends TestCase
         $this->autoBox();
         $campaigns = app(Campaigns::class);
         $campaign = $this->campaign($this->two());
-        $campaigns->submit($campaign);
-        $campaigns->approve($campaign, $this->owner->id);
+        $campaigns->submit($campaign, null, $this->owner->id);
+        $this->assertSame('approved', $campaign->fresh()->status, 'ⓘ সইয়ের ছক নেই — জমা দেওয়াই অনুমোদন');
 
         app(SettingsService::class)->set('mail.enabled', false);
         try {
@@ -127,8 +127,8 @@ final class ACampaignMailGoesThroughTheMailDoorTest extends TestCase
 
         $campaigns = app(Campaigns::class);
         $campaign = $this->campaign([$one, $two]);
-        $campaigns->submit($campaign);
-        $campaigns->approve($campaign, $this->owner->id);
+        $campaigns->submit($campaign, null, $this->owner->id);
+        $this->assertSame('approved', $campaign->fresh()->status, 'ⓘ সইয়ের ছক নেই — জমা দেওয়াই অনুমোদন');
         $this->assertSame(2, $campaigns->send($campaign));
 
         $this->assertCount(1, $this->fake->sent, '⛔ বন্ধ করা ঠিকানায়ও প্রচারণার মেইল গেল, বা কেউ দুবার পেলেন।');

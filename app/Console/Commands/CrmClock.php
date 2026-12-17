@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Commands;
+
+use App\Core\Support\CompanyContext;
+use App\Models\Company;
+use App\Modules\Crm\Models\Campaign;
+use App\Modules\Crm\Services\Campaigns;
+use App\Modules\Crm\Services\FollowUps;
+use App\Modules\Crm\Services\Forecasts;
+use App\Modules\Crm\Services\ServiceContracts;
+use App\Modules\Crm\Services\SlaWatch;
+use App\Modules\Crm\Services\TierPlacement;
+use App\Modules\Crm\Support\ModulesOn;
+use Carbon\CarbonImmutable;
+use Illuminate\Console\Command;
+use Throwable;
+
+/**
+ * ⭐ CRM-এর ঘড়ি — সময়ে চলা কাজ, প্রতিটা চালু কোম্পানিতে যেখানে CRM চালু (১৭ ডিসেম্বর ২০২৬)।
+ *
+ *   ঘন ঘন (৫ মিনিটে):  সময় হওয়া অনুমোদিত প্রচারণা পাঠানো ([[Campaigns::send()]]), অভিযোগের সময়-সীমা দেখা ([[SlaWatch]])
+ *   দিনে একবার (--daily): পূর্বাভাসের রোজকার ছবি, ফলো-আপের দিনের কাজ, গ্রাহকের স্তর, সেবা-চুক্তির নবায়নের খবর
+ *
+ * ⓘ আগে এগুলোর কোনোটাই কেউ ডাকত না — সেবা ছিল, ঘড়ি ছিল না; অনুমোদিত প্রচারণা "সময় হলে" কখনো যেত না।
+ * ⛔ এক কোম্পানির ব্যর্থতা অন্যদের থামায় না — খাতায় লেখা হয় (report), বাকিরা চলে।
+ */
+final class CrmClock extends Command
+{
+    protected $signature = 'abos:crm-clock {--daily : দিনে একবারের কাজগুলো}';
+
+    protected $description = 'CRM time-driven work: due campaigns and SLA watch; with --daily the forecast snapshot, follow-ups, tiers and contract renewals';
+
+    public function handle(): int
+    {
+        $now = CarbonImmutable::now();
+        $done = 0;
+
+        foreach (Company::query()->where('is_active', true)->pluck('id') as $companyId) {
+            CompanyContext::forCompany((int) $companyId, function () use ($companyId, $now, &$done): void {
+                if (! app(ModulesOn::class)->on('crm')) {
+                    return;
+                }
+
+                foreach ($this->work((int) $companyId, $now) as $name => $job) {
+                    try {
+                        $done += (int) $job();
+                    } catch (Throwable $e) {
+                        report($e);
+                        $this->warn("company {$companyId} · {$name}: ".$e->getMessage());
+                    }
+                }
+            });
+        }
+
+        $this->info("crm clock: {$done}");
+
+        return self::SUCCESS;
+    }
+
+    /** @return array<string, callable(): int> */
+    private function work(int $companyId, CarbonImmutable $now): array
+    {
+        if ($this->option('daily')) {
+            return [
+                'forecast snapshot' => fn () => app(Forecasts::class)->snapshot($companyId, $now),
+                'follow-ups' => fn () => app(FollowUps::class)->runDue($now->startOfDay()),
+                'tiers' => fn () => app(TierPlacement::class)->placeAll($now->startOfDay()),
+                'contract renewals' => fn () => (int) app(ServiceContracts::class)->dayWork($companyId, $now->startOfDay())['told'],
+            ];
+        }
+
+        return [
+            'campaigns' => fn () => $this->dueCampaigns($now),
+            'sla' => fn () => app(SlaWatch::class)->watch($companyId, $now),
+        ];
+    }
+
+    /** অনুমোদিত, সময় এসেছে (বা সময় বলা নেই) — আর মাঝপথে থামাগুলো আবার */
+    private function dueCampaigns(CarbonImmutable $now): int
+    {
+        $n = 0;
+        $due = Campaign::query()->withoutGlobalScope('user-branch')->whereIn('status', ['approved', 'sending'])
+            ->where(fn ($q) => $q->whereNull('send_at')->orWhere('send_at', '<=', $now))
+            ->orderBy('id')->get();
+
+        foreach ($due as $campaign) {
+            $n += app(Campaigns::class)->send($campaign, $now);
+        }
+
+        return $n;
+    }
+}

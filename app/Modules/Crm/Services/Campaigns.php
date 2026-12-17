@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Crm\Services;
 
 use App\Core\Contracts\CustomerMailbox;
+use App\Core\Engines\Approval\ApprovalEngine;
+use App\Models\Approval;
 use App\Core\Services\SmsOutboxService;
 use App\Core\Support\CompanyContext;
 use App\Modules\Crm\Models\Campaign;
@@ -27,17 +29,25 @@ use LogicException;
  * - SMS যায় ABOS-এর SmsOutbox দিয়ে ("queued"); মেইল যায় Mail মডিউলের নিজে-পাঠানোর বাক্স থেকে, বন্ধের লিংকসহ ([[CustomerMailbox]]
  *   sendPromotion, "sent")। ⛔ Mail বন্ধ বা বাক্স ঠিক করা নেই — মেইলের প্রচারণা জমা বা পাঠানো হয় না (আগে মিথ্যা "queued" জমত,
  *   ১৭ ডিসেম্বর ২০২৬)। মেইলে যিনি বন্ধ করেছেন — "unsubscribed"; পাঠানো না গেলে — "mail_failed" (দুটোই বাদের সারি)।
- * - ⓘ অনুমোদন আপাতত approve() দিয়ে; অনুমোদন-ইঞ্জিনের সই জুড়বে প্রচারণার পর্দার সাথে (মালিকের নিয়ম: সই সব জায়গায়)।
+ * - ⭐ অনুমোদন সইয়ে (মালিকের নিয়ম: সই সব জায়গায়, on/off): জমা দিলে ABOS-এর অনুমোদন-ইঞ্জিনে যায় (crm · campaign);
+ *   শেষ সই পড়লে অনুমোদিত, "না" হলে খসড়ায় ফেরে ([[ApproveTheSignedCampaign]])। সইয়ের ছক বন্ধ (কোম্পানি ছক বসায়নি) —
+ *   জমা দেওয়াই অনুমোদন, যিনি জমা দিলেন তাঁর নামে (১৭ ডিসেম্বর ২০২৬)।
  */
 final class Campaigns
 {
     public const ROADS = ['sms', 'email'];
+
+    /** অনুমোদন-ইঞ্জিনে এই কাজের নাম */
+    public const MODULE = 'crm';
+
+    public const ACTION = 'campaign';
 
     public function __construct(
         private readonly Segments $segments,
         private readonly ConsentRegister $consent,
         private readonly SmsOutboxService $sms,
         private readonly CustomerMailbox $mailbox,
+        private readonly ApprovalEngine $approvals,
     ) {}
 
     /** এই ডাকে কতজনকে মেইল গেল — ফাঁক রাখার জন্য */
@@ -83,7 +93,7 @@ final class Campaigns
         ]));
     }
 
-    public function submit(Campaign $campaign, ?CarbonImmutable $now = null): Campaign
+    public function submit(Campaign $campaign, ?CarbonImmutable $now = null, ?int $by = null): Campaign
     {
         $this->mustBe($campaign->status === 'draft', 'Only a draft is sent for approval.');
         $this->mustBe($campaign->road !== 'email' || $this->mailReady(), 'Mail is off, or no company mailbox is set for automatic mail.');
@@ -93,14 +103,49 @@ final class Campaigns
         $campaign->status = 'waiting';
         $campaign->save();
 
+        $approval = $this->approvals->request(
+            document: $campaign,
+            module: self::MODULE,
+            action: self::ACTION,
+            amount: null,
+            reason: $campaign->document_no.' · '.$campaign->name.' · '.$campaign->planned,
+            userId: $by,
+        );
+
+        /* ⓘ সইয়ের ছক বন্ধ — জমা দেওয়াই অনুমোদন */
+        if ($approval === null) {
+            return $this->approve($campaign, (int) ($by ?? $campaign->created_by ?? 0), $now);
+        }
+
         return $campaign;
+    }
+
+    /** ⭐ শেষ সই পড়লে অনুমোদিত, "না" হলে খসড়ায় — অন্য অবস্থার প্রচারণায় কিছু হয় না ([[ApproveTheSignedCampaign]]) */
+    public function applySigned(Approval $approval, ?int $signer = null): void
+    {
+        DB::transaction(function () use ($approval, $signer): void {
+            $campaign = Campaign::query()->withoutGlobalScopes()->where('company_id', $approval->company_id)
+                ->whereKey($approval->approvable_id)->lockForUpdate()->first();
+
+            if ($campaign === null || $campaign->status !== 'waiting') {
+                return;
+            }
+
+            if ($approval->status === Approval::APPROVED) {
+                $this->approve($campaign, (int) ($signer ?? $approval->requested_by ?? 0));
+            } elseif ($approval->status === Approval::REJECTED) {
+                $campaign->status = 'draft';
+                $campaign->planned = null;
+                $campaign->save();
+            }
+        });
     }
 
     public function approve(Campaign $campaign, int $by, ?CarbonImmutable $now = null): Campaign
     {
         $this->mustBe($campaign->status === 'waiting', 'Only a campaign waiting for approval is approved.');
         $campaign->status = 'approved';
-        $campaign->approved_by = $by;
+        $campaign->approved_by = $by > 0 ? $by : null;
         $campaign->approved_at = $now ?? CarbonImmutable::now();
         $campaign->save();
 
@@ -123,7 +168,7 @@ final class Campaigns
     {
         $now ??= CarbonImmutable::now();
         $campaign = DB::transaction(function () use ($campaign, $now) {
-            $locked = Campaign::query()->whereKey($campaign->id)->lockForUpdate()->firstOrFail();
+            $locked = Campaign::query()->withoutGlobalScope('user-branch')->whereKey($campaign->id)->lockForUpdate()->firstOrFail();
             if (! in_array($locked->status, ['approved', 'sending'], true)) {
                 throw new LogicException('Only an approved campaign is sent.');
             }
@@ -245,7 +290,7 @@ final class Campaigns
 
     private function nextNumber(int $companyId): string
     {
-        $last = Campaign::query()->where('company_id', $companyId)->lockForUpdate()->orderByDesc('id')->value('document_no');
+        $last = Campaign::query()->withoutGlobalScope('user-branch')->where('company_id', $companyId)->lockForUpdate()->orderByDesc('id')->value('document_no');
         $n = $last !== null && preg_match('/(\d+)$/', (string) $last, $m) ? (int) $m[1] + 1 : 1;
 
         return 'CMP-'.str_pad((string) $n, 6, '0', STR_PAD_LEFT);
