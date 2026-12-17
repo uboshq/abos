@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Commerce\Http\Middleware;
 
+use App\Core\Licence\LicensedModules;
 use App\Core\Module\ModuleRegistry;
 use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
-use App\Models\Company;
+use App\Http\Middleware\RefuseSwitchedOffScreens;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Support\StorefrontStatus;
@@ -52,12 +53,15 @@ final class OpensTheShopDoor
         }
 
         abort_if($shop === null || $shop->status !== StorefrontStatus::LIVE, 404);
-        abort_unless((bool) Company::query()->whereKey($shop->company_id)->value('is_active'), 404);
+        // ⛔ প্ল্যাটফর্মে স্থগিত বা বন্ধ কোম্পানিও (web গোষ্ঠীর পাহারার একই প্রশ্ন) — হেডলেস API-র পথে সেই পাহারা বসে না, তাই এখানেই
+        abort_unless(RefuseSwitchedOffScreens::companyIsOpen((int) $shop->company_id), 404);
 
         CompanyContext::set((int) $shop->company_id, (int) $shop->branch_id);
 
         $module = $this->modules->get('commerce');
         abort_if($module === null || ! $this->switches->moduleIsOn($this->settings, $module), 404);
+        // ⛔ লাইসেন্সে কমার্স না থাকলে দোকানও নয় (মেনুর একই উত্তর, [[LicensedModules]])
+        abort_unless(app(LicensedModules::class)->covers('commerce'), 404);
 
         $request->attributes->set('commerce_shop', $shop);
         $request->attributes->set('commerce_order', $order);
