@@ -1,0 +1,171 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Commerce\Http\Controllers;
+
+use App\Core\Support\CompanyContext;
+use App\Http\Controllers\Controller;
+use App\Modules\Commerce\Models\BuyerAddress;
+use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\Storefront;
+use App\Modules\Commerce\Services\BuyerLogins;
+use App\Modules\Customer\Models\Customer;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+/**
+ * ক্রেতার অ্যাকাউন্ট — D5খ (22 Dec 2026): ফোনে কোড দিয়ে লগইন, নিজের অর্ডার (এই দোকানের), ঠিকানার খাতা।
+ *
+ * ⓘ খোলা দোকানের দরজায় ([[OpensTheShopDoor]]) — কোম্পানি ঠিকানা থেকে। ⛔ প্রতিটা পাতা কেবল সেশনের নিজের গ্রাহকের সারি দেখায়;
+ *    অন্যের ঠিকানার নম্বর দিলে ৪০৪ ([[address()]])।
+ */
+final class BuyerAccountController extends Controller
+{
+    /** ⓘ এক গ্রাহকের ঠিকানার সীমা — খাতা ফুলে না ওঠে */
+    public const MAX_ADDRESSES = 10;
+
+    public function __construct(private readonly BuyerLogins $logins) {}
+
+    public function loginForm(Request $request): View|RedirectResponse
+    {
+        $shop = $this->shop($request);
+
+        if ($this->logins->current($request, $shop) !== null) {
+            return redirect()->route('commerce.account.show', $shop->public_id);
+        }
+
+        return view('commerce::storefront.login', ['shop' => $shop, 'phone' => (string) $request->session()->get('commerce_login_phone', '')]);
+    }
+
+    public function sendCode(Request $request): RedirectResponse
+    {
+        $shop = $this->shop($request);
+        $data = $request->validate(['phone' => ['required', 'string', 'max:20']]);
+
+        $this->logins->sendCode($shop, $data['phone'], $request->ip());
+        $request->session()->put('commerce_login_phone', $data['phone']);
+
+        return redirect()->route('commerce.account.login', $shop->public_id)->with('saved', __('commerce::account.code_sent'));
+    }
+
+    public function logIn(Request $request): RedirectResponse
+    {
+        $shop = $this->shop($request);
+        $data = $request->validate([
+            'phone' => ['required', 'string', 'max:20'],
+            'code' => ['required', 'string', 'regex:/^\d{6}$/'],
+        ]);
+
+        $customer = $this->logins->verify($shop, $data['phone'], $data['code']);
+        $this->logins->logIn($request, $shop, $customer);
+        $request->session()->forget('commerce_login_phone');
+
+        return redirect()->route('commerce.account.show', $shop->public_id);
+    }
+
+    public function show(Request $request): View|RedirectResponse
+    {
+        $shop = $this->shop($request);
+        $customer = $this->logins->current($request, $shop);
+
+        if ($customer === null) {
+            return redirect()->route('commerce.account.login', $shop->public_id);
+        }
+
+        return view('commerce::storefront.account', [
+            'shop' => $shop,
+            'customer' => $customer,
+            'orders' => OnlineOrder::query()->with('salesOrder')->where('storefront_id', $shop->id)->where('customer_id', $customer->id)
+                ->latest('id')->limit(50)->get(),
+            'addresses' => BuyerAddress::query()->where('customer_id', $customer->id)->orderByDesc('is_default')->orderBy('id')->get(),
+        ]);
+    }
+
+    public function saveAddress(Request $request): RedirectResponse
+    {
+        $shop = $this->shop($request);
+        $customer = $this->mustBeIn($request, $shop);
+
+        $data = $request->validate([
+            'label' => ['required', 'string', 'max:40'],
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', 'max:20'],
+            'address' => ['required', 'string', 'max:500'],
+            'area' => ['nullable', 'string', 'max:120'],
+            'is_default' => ['nullable', 'boolean'],
+        ]);
+
+        DB::transaction(function () use ($customer, $data, $request) {
+            // ⓘ গ্রাহকের সারিতে তালা — একসাথে দুই অনুরোধে সীমা পেরোয় না
+            Customer::query()->whereKey($customer->id)->lockForUpdate()->first();
+
+            if (BuyerAddress::query()->where('customer_id', $customer->id)->count() >= self::MAX_ADDRESSES) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['address' => __('commerce::account.refuse.too_many_addresses', ['max' => self::MAX_ADDRESSES])]);
+            }
+
+            $default = $request->boolean('is_default') || ! BuyerAddress::query()->where('customer_id', $customer->id)->exists();
+
+            if ($default) {
+                BuyerAddress::query()->where('customer_id', $customer->id)->update(['is_default' => false]);
+            }
+
+            BuyerAddress::query()->create([
+                'company_id' => CompanyContext::id(),
+                'customer_id' => $customer->id,
+                'label' => $data['label'],
+                'name' => $data['name'],
+                'phone' => $data['phone'],
+                'address' => $data['address'],
+                'area' => $data['area'] ?? null,
+                'is_default' => $default,
+            ]);
+        });
+
+        return back()->with('saved', __('commerce::account.address_saved'));
+    }
+
+    public function deleteAddress(Request $request, string $shop, int $address): RedirectResponse
+    {
+        $store = $this->shop($request);
+        $customer = $this->mustBeIn($request, $store);
+
+        $this->address($customer, $address)->delete();
+
+        return back()->with('saved', __('commerce::account.address_deleted'));
+    }
+
+    public function logOut(Request $request): RedirectResponse
+    {
+        $shop = $this->shop($request);
+        $this->logins->logOut($request, $shop);
+
+        return redirect()->route('commerce.storefront.show', $shop->public_id);
+    }
+
+    private function address(Customer $customer, int $id): BuyerAddress
+    {
+        $row = BuyerAddress::query()->whereKey($id)->where('customer_id', $customer->id)->first();
+        abort_if($row === null, 404);
+
+        return $row;
+    }
+
+    private function mustBeIn(Request $request, Storefront $shop): Customer
+    {
+        $customer = $this->logins->current($request, $shop);
+        abort_if($customer === null, 403);
+
+        return $customer;
+    }
+
+    private function shop(Request $request): Storefront
+    {
+        /** @var Storefront $shop */
+        $shop = $request->attributes->get('commerce_shop');
+
+        return $shop;
+    }
+}

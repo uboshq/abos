@@ -1,0 +1,81 @@
+{{-- ⭐ D5খ (22 Dec 2026) — ক্রেতার অ্যাকাউন্ট: এই দোকানের নিজের অর্ডার (পেমেন্ট লিংকে খোলে), ঠিকানার খাতা --}}
+@extends('commerce::storefront.layout')
+
+@section('page')
+    <div class="space-y-4 text-sm">
+        @if (session('saved'))
+            <p role="status" class="rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-(--color-badge-success-ink)">{{ session('saved') }}</p>
+        @endif
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h1 class="text-base font-semibold">{{ __('commerce::account.hello', ['name' => $customer->name()]) }}</h1>
+            <form method="POST" action="{{ route('commerce.account.logout', $shop->public_id) }}">
+                @csrf
+                <x-ui.button type="submit" tone="secondary">{{ __('commerce::account.logout') }}</x-ui.button>
+            </form>
+        </div>
+
+        <section data-boxed class="space-y-2 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="font-semibold">{{ __('commerce::account.orders') }}</h2>
+            @if ($orders->isEmpty())
+                <p class="text-(--color-ink-muted)">{{ __('commerce::account.no_orders') }}</p>
+            @else
+                <table class="ui-grid">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ __('commerce::payment.order') }}</th>
+                            <th scope="col">{{ __('commerce::payment.when') }}</th>
+                            <th scope="col">{{ __('commerce::account.state') }}</th>
+                            <th scope="col" class="text-end">{{ __('commerce::checkout.total') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($orders as $o)
+                            <tr>
+                                <td>
+                                    @if ($o->pay_token)
+                                        <a href="{{ route('commerce.pay.show', $o->pay_token) }}" class="underline">{{ $o->salesOrder?->document_no ?? '#'.$o->id }}</a>
+                                    @else
+                                        {{ $o->salesOrder?->document_no ?? '#'.$o->id }}
+                                    @endif
+                                </td>
+                                <td class="whitespace-nowrap">{{ $o->created_at?->format('d M Y') }}</td>
+                                <td>{{ __('commerce::order.status.'.$o->status->value) }} · {{ __('commerce::order.payment_state.'.$o->payment_state) }}</td>
+                                <td class="text-end tabular-nums">{{ number_format((float) $o->salesOrder?->total + (float) $o->delivery_charge, 2) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </section>
+
+        <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+            <h2 class="font-semibold">{{ __('commerce::account.addresses') }}</h2>
+            @foreach ($addresses as $a)
+                <div class="flex flex-wrap items-start justify-between gap-2 border-t border-(--color-border) pt-2">
+                    <p>
+                        <span class="font-medium">{{ $a->label }}</span>@if ($a->is_default) · {{ __('commerce::account.default') }}@endif<br>
+                        {{ $a->name }} · {{ $a->phone }}<br>
+                        {{ $a->address }}@if ($a->area), {{ $a->area }}@endif
+                    </p>
+                    <form method="POST" action="{{ route('commerce.account.address.destroy', [$shop->public_id, $a->id]) }}">
+                        @csrf
+                        @method('DELETE')
+                        <x-ui.button type="submit" tone="danger">{{ __('commerce::account.delete') }}</x-ui.button>
+                    </form>
+                </div>
+            @endforeach
+
+            <form method="POST" action="{{ route('commerce.account.address.store', $shop->public_id) }}" class="grid gap-3 border-t border-(--color-border) pt-3 sm:grid-cols-2">
+                @csrf
+                <x-ui.field name="label" :label="__('commerce::account.label')" required maxlength="40" />
+                <x-ui.field name="name" :label="__('commerce::checkout.name')" :value="$customer->name()" required maxlength="120" autocomplete="name" />
+                <x-ui.field name="phone" type="tel" :label="__('commerce::checkout.phone')" :value="$customer->phone" required maxlength="20" autocomplete="tel" />
+                <x-ui.field name="area" :label="__('commerce::checkout.area')" maxlength="120" />
+                <x-ui.field name="address" :label="__('commerce::checkout.address')" required maxlength="500" autocomplete="street-address" />
+                <label class="flex items-end gap-2"><input type="checkbox" name="is_default" value="1" class="size-4"> {{ __('commerce::account.make_default') }}</label>
+                <div><x-ui.button type="submit" tone="primary">{{ __('commerce::account.add_address') }}</x-ui.button></div>
+            </form>
+        </section>
+    </div>
+@endsection

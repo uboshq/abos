@@ -21,6 +21,22 @@ final class WebBuyers
 {
     public function __construct(private readonly CustomerService $customers) {}
 
+    /** ⓘ দোকানের শাখায় এই ফোনের গ্রাহক (প্রথমটা) — চেকআউট আর লগইন ([[BuyerLogins]]) একই খোঁজে */
+    public function known(Storefront $shop, string $phone): ?Customer
+    {
+        $needle = DuplicateGuard::normalisePhone($phone);
+
+        if (strlen($needle) < 9) {
+            return null;
+        }
+
+        return Customer::query()
+            ->where('branch_id', $shop->branch_id)
+            ->where('phone', 'like', '%'.$needle)
+            ->orderBy('id')
+            ->first();
+    }
+
     public function forPhone(Storefront $shop, string $name, string $phone): Customer
     {
         $needle = DuplicateGuard::normalisePhone($phone);
@@ -29,11 +45,7 @@ final class WebBuyers
             throw ValidationException::withMessages(['phone' => __('commerce::checkout.refuse.phone')]);
         }
 
-        $known = Customer::query()
-            ->where('branch_id', $shop->branch_id)
-            ->where('phone', 'like', '%'.$needle)
-            ->orderBy('id')
-            ->first();
+        $known = $this->known($shop, $phone);
 
         if ($known !== null) {
             if (! (bool) $known->is_active) {

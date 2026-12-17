@@ -51,6 +51,10 @@ final class StorefrontController extends Controller
             'fulfilments' => [Fulfilment::DELIVERY->value, Fulfilment::PICKUP->value],
             // ⓘ আগাম টাকার পথ কেবল চালু গেটওয়ে থাকলে
             'payModes' => $this->payModes(),
+            // ⭐ D5খ — লগইন করা ক্রেতার নাম, ফোন আর মূল ঠিকানা আগে থেকে বসানো (বদলানো যায়)
+            'buyer' => $buyer = app(\App\Modules\Commerce\Services\BuyerLogins::class)->current($request, $shop),
+            'savedAddress' => $buyer === null ? null : \App\Modules\Commerce\Models\BuyerAddress::query()->where('customer_id', $buyer->id)
+                ->orderByDesc('is_default')->orderBy('id')->first(),
             // ⭐ D4 — জোন আর চার্জ, এলাকার ঘরের নিচে দেখানোর জন্য (চার্জ অর্ডারে বসে সার্ভারের হিসাবে)
             'zones' => \App\Modules\Commerce\Models\DeliveryZone::query()->where('is_active', true)->orderBy('name')->get(['name', 'areas', 'charge', 'days']),
         ]);

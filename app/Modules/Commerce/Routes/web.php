@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Commerce\Http\Controllers\BuyerAccountController;
 use App\Modules\Commerce\Http\Controllers\CourierController;
 use App\Modules\Commerce\Http\Controllers\GatewayController;
 use App\Modules\Commerce\Http\Controllers\ListingController;
@@ -90,6 +91,15 @@ Route::middleware([OpensTheShopDoor::class, 'throttle:120,1'])->group(function (
     Route::get('/store/{shop}', [StorefrontController::class, 'show'])->name('storefront.show');
     Route::post('/store/{shop}/checkout', [StorefrontController::class, 'checkout'])->middleware('throttle:commerce-checkout')->name('storefront.checkout');
     Route::get('/pay/{token}', [StorefrontController::class, 'pay'])->name('pay.show');
+    // ⭐ D5খ (22 Dec 2026) — ক্রেতার অ্যাকাউন্ট: ফোনে কোড, নিজের অর্ডার, ঠিকানা; ⓘ সব পাতা সেশনের নিজের গ্রাহকের ([[BuyerAccountController]])
+    Route::get('/store/{shop}/login', [BuyerAccountController::class, 'loginForm'])->name('account.login');
+    Route::post('/store/{shop}/login/code', [BuyerAccountController::class, 'sendCode'])->middleware('throttle:5,1')->name('account.code');
+    Route::post('/store/{shop}/login', [BuyerAccountController::class, 'logIn'])->middleware('throttle:10,1')->name('account.enter');
+    Route::get('/store/{shop}/account', [BuyerAccountController::class, 'show'])->name('account.show');
+    Route::post('/store/{shop}/account/addresses', [BuyerAccountController::class, 'saveAddress'])->middleware('throttle:20,1')->name('account.address.store');
+    Route::delete('/store/{shop}/account/addresses/{address}', [BuyerAccountController::class, 'deleteAddress'])->whereNumber('address')
+        ->middleware('throttle:20,1')->name('account.address.destroy');
+    Route::post('/store/{shop}/logout', [BuyerAccountController::class, 'logOut'])->name('account.logout');
     // ⭐ D3 — গেটওয়েতে পাঠানো (SSLCommerz, bKash); ⓘ প্রতিটা ক্লিকে নতুন চেষ্টার সারি, তাই কড়া সীমা
     Route::post('/pay/{token}/{gateway}', [StorefrontController::class, 'payWith'])->whereIn('gateway', OnlinePayments::DRIVERS)
         ->middleware('throttle:10,1')->name('pay.start');

@@ -48,8 +48,8 @@
             <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="text-sm font-semibold">{{ __('commerce::checkout.your_details') }}</h2>
                 <div class="grid gap-3 sm:grid-cols-2">
-                    <x-ui.field name="name" :label="__('commerce::checkout.name')" required maxlength="120" autocomplete="name" />
-                    <x-ui.field name="phone" type="tel" :label="__('commerce::checkout.phone')" required maxlength="20" autocomplete="tel" inputmode="tel" />
+                    <x-ui.field name="name" :label="__('commerce::checkout.name')" :value="$savedAddress?->name ?? $buyer?->name()" required maxlength="120" autocomplete="name" />
+                    <x-ui.field name="phone" type="tel" :label="__('commerce::checkout.phone')" :value="$savedAddress?->phone ?? $buyer?->phone" required maxlength="20" autocomplete="tel" inputmode="tel" />
                 </div>
                 <fieldset class="space-y-1">
                     <legend class="text-sm font-medium">{{ __('commerce::checkout.how') }}</legend>
@@ -70,8 +70,8 @@
                     @endforeach
                 </fieldset>
                 <div class="grid gap-3 sm:grid-cols-2">
-                    <x-ui.field name="ship_address" :label="__('commerce::checkout.address')" maxlength="500" autocomplete="street-address" />
-                    <x-ui.field name="ship_area" :label="__('commerce::checkout.area')" maxlength="120"
+                    <x-ui.field name="ship_address" :label="__('commerce::checkout.address')" :value="$savedAddress?->address" maxlength="500" autocomplete="street-address" />
+                    <x-ui.field name="ship_area" :label="__('commerce::checkout.area')" :value="$savedAddress?->area" maxlength="120"
                                 :hint="$zones->isEmpty() ? null : __('commerce::checkout.zone_hint', ['list' => $zones->map(fn ($z) => $z->areas.': '.number_format((float) $z->charge, 2))->implode(' · ')])" />
                 </div>
                 <x-ui.field name="note" :label="__('commerce::checkout.note')" maxlength="500" />

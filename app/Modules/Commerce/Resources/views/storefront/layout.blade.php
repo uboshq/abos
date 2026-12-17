@@ -18,6 +18,8 @@
     <header class="border-b border-(--color-border) bg-(--color-surface-card)">
         <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
             <a href="{{ route('commerce.storefront.show', $shop->public_id) }}" class="truncate font-semibold">{{ $shop->name() }}</a>
+            {{-- ⭐ D5খ — ক্রেতার অ্যাকাউন্ট (ফোনে কোড দিয়ে লগইন) --}}
+            <a href="{{ route('commerce.account.login', $shop->public_id) }}" class="shrink-0 text-sm underline">{{ __('commerce::account.my_account') }}</a>
         </div>
     </header>
 
