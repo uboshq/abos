@@ -55,6 +55,11 @@ class BookingDesk
             // ⭐ সার্ভিসের ফাঁক ১০ (১৮ ডিসেম্বর ২০২৬) — এক দিনের এক বেলায় কতজন নেওয়া যায় (সেটিং `service.booking.per_slot`, ০ = সীমা নেই)।
             //   RepairDesk / Zoho FSM-এর "appointment capacity": ভরা বেলা গ্রাহককে তখনই বলা, পরে ফোনে না করার চেয়ে ভালো।
             //   ⓘ না-করা অনুরোধ গোনা হয় না; শাখা ধরে গোনা; lockForUpdate — একসাথে দুজন শেষ জায়গাটা পাবেন না।
+            // ⭐ ফাঁক ৫৭ — দোকানে দাঁড়িয়ে QR থেকে: আজকের, বেলা নেই, বাড়িতে নয়
+            $walkIn = (bool) ($data['walk_in'] ?? false);
+            if ($walkIn) {
+                $data = [...$data, 'preferred_on' => Carbon::today()->toDateString(), 'preferred_slot' => null, 'home_visit' => false, 'address' => null];
+            }
             $this->assertSlotFree((int) CompanyContext::branchId(), $data['preferred_on'] ?? null, $data['preferred_slot'] ?? null, null);
 
             $booking = Booking::query()->create([
@@ -62,9 +67,13 @@ class BookingDesk
                 'device_type' => $data['device_type'] ?? null, 'brand' => $data['brand'] ?? null, 'model' => $data['model'] ?? null,
                 'problem' => $data['problem'], 'preferred_on' => $data['preferred_on'] ?? null, 'preferred_slot' => $data['preferred_slot'] ?? null,
                 'home_visit' => (bool) ($data['home_visit'] ?? false), 'address' => $data['address'] ?? null, 'state' => Booking::NEW, 'ip' => $ip,
-                'manage_token' => Str::random(40),
+                'manage_token' => Str::random(40), 'walk_in' => $walkIn,
             ]);
             $this->text($booking, 'service::sms.booking_received', ['link' => $this->manageUrl($booking)]);
+            // ⭐ ফাঁক ৫৭ — গ্রাহক কাউন্টারের সামনেই আছেন: দোকানকে তখনই জানানো
+            if ($walkIn) {
+                $this->tellShop($booking, 'service::notify.booking_walk_in');
+            }
 
             return $booking;
         });
@@ -178,7 +187,7 @@ class BookingDesk
             ->whereHas('companies', fn ($q) => $q->whereKey(CompanyContext::id()))
             ->get()->filter(fn (User $u): bool => $u->can('service.job.create'))
             ->each(fn (User $u) => $notify->send($u, 'service.booking', $title, null, $url,
-                priority: $booking->home_visit ? 'high' : 'normal', key: 'svc-booking:'.$booking->id.':'.md5($title), about: $booking));
+                priority: $booking->home_visit || $booking->walk_in ? 'high' : 'normal', key: 'svc-booking:'.$booking->id.':'.md5($title), about: $booking));
     }
 
     /** @param  array<string, string>  $extra */

@@ -106,10 +106,16 @@ class BookingController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $state = in_array($request->query('state'), Booking::STATES, true) ? (string) $request->query('state') : Booking::NEW;
-        $bookings = Booking::query()->inViewedBranch()->with('job')->where('state', $state)->latest()->limit(200)->get();
+        // ⭐ ফাঁক ৫৭ — দোকানে দাঁড়িয়ে থাকা গ্রাহক আগে
+        $bookings = Booking::query()->inViewedBranch()->with('job')->where('state', $state)->orderByDesc('walk_in')->latest()->limit(200)->get();
+        $code = strtolower((string) Company::query()->find(CompanyContext::id())?->code);
+        $branch = CompanyContext::branchId() === null ? null : \App\Models\Branch::query()->find(CompanyContext::branchId());
+        $here = (bool) app(SettingsService::class)->get('service.self_intake', false) && $branch !== null && preg_match('/^[A-Za-z0-9_-]{1,30}$/', (string) $branch->code) === 1
+            ? route('service.book.here', ['company' => $code, 'branch' => strtolower((string) $branch->code)]) : null;
 
         return view('service::booking.index', ['menu' => $this->menu->forUser($request->user()), 'bookings' => $bookings, 'state' => $state,
-            'link' => route('service.book.form', ['company' => strtolower((string) Company::query()->find(CompanyContext::id())?->code)])]);
+            'link' => route('service.book.form', ['company' => $code]), 'here' => $here,
+            'hereQr' => $here === null ? null : \App\Core\Support\QrCode::svg($here, 5, 4, (string) __('service::field.self_intake_qr'))]);
     }
 
     /** ⓘ ভরা জমার ফর্মে — জব জমা হলে অনুরোধ নিজেই "নেওয়া" হয় ([[BookingDesk::attach()]]) */
@@ -124,6 +130,48 @@ class BookingController extends Controller implements HasMiddleware
         $this->desk->decline($booking, $data['reason']);
 
         return redirect()->route('service.booking.index')->with('saved', __('service::message.booking_declined'));
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ৫৭ — দোকানের QR: গ্রাহক নিজের ফোনে নাম, ফোন, যন্ত্র আর সমস্যা লেখেন; খসড়া কাউন্টারে "দোকানে আছেন" হয়ে ওপরে
+     *   আসে, কাউন্টার মিলিয়ে "নিন" চাপলে ভরা জমার ফর্ম ([[accept()]])। ⓘ যন্ত্র হাতে নেওয়া, শর্তে রাজি আর সই কাউন্টারেই — খসড়া জব নয়।
+     */
+    public function here(string $company, string $branch): View
+    {
+        $this->hereBranch($company, $branch);
+
+        return view('service::booking.form', ['code' => $company, 'company' => Company::query()->find(CompanyContext::id()), 'here' => $branch]);
+    }
+
+    public function hereStore(Request $request, string $company, string $branch): RedirectResponse
+    {
+        $this->hereBranch($company, $branch);
+        if (filled($request->input('website'))) {
+            return redirect()->route('service.book.here', ['company' => $company, 'branch' => $branch])->with('saved', __('service::message.booking_thanks'));
+        }
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', 'max:20'],
+            'brand' => ['nullable', 'string', 'max:60'],
+            'model' => ['nullable', 'string', 'max:80'],
+            'problem' => ['required', 'string', 'max:2000'],
+        ]);
+        $booking = $this->desk->submit([...$data, 'walk_in' => true], $request->ip());
+
+        return redirect()->route('service.book.mine', ['company' => $company, 'token' => (string) $booking->manage_token])
+            ->with('saved', __('service::message.self_intake_thanks'));
+    }
+
+    /** ⓘ ঠিকানার শাখা-কোড এই কোম্পানির হতে হবে; সেটিং `service.self_intake` বন্ধে পাতাই নেই */
+    private function hereBranch(string $company, string $branch): void
+    {
+        $this->company($company);
+        abort_unless((bool) app(SettingsService::class)->get('service.self_intake', false), 404);
+        abort_unless(preg_match('/^[a-z0-9_-]{1,30}$/', $branch) === 1, 404);
+        $found = \App\Models\Branch::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())
+            ->whereRaw('LOWER(code) = ?', [$branch])->first();
+        abort_if($found === null, 404);
+        CompanyContext::set((int) CompanyContext::id(), (int) $found->id);
     }
 
     /** ⓘ ঠিকানার কোড থেকে কোম্পানি; সার্ভিস বা অনলাইন অনুরোধ বন্ধ থাকলে পাতাই নেই */

@@ -443,4 +443,9 @@ return [
     'rep_in_stock' => 'In stock',
     'rep_weeks_left' => 'Weeks left',
     'off_until' => 'On leave until',
+    'walk_in' => 'At the counter',
+    'self_intake_title' => 'Device drop-off form',
+    'self_intake_lead' => 'Fill it on your phone; the counter checks and takes it in',
+    'self_intake_qr' => 'Counter QR — customers fill the drop-off form themselves',
+    'self_intake_hint' => 'Print and stick it at the counter. Filled forms come to the top of this list as "At the counter"; Take opens the filled drop-off form.',
 ];

@@ -58,4 +58,5 @@ return [
     'storage_free_days' => 'Free days after the device is ready',
     'storage_fee_cap' => 'Storage charge cap (0 = no cap)',
     'storage_code' => 'Storage charge service product code',
+    'self_intake' => 'Customers fill the drop-off form from the shop QR',
 ];

@@ -172,6 +172,8 @@ return [
         ['key' => 'service.warranty_remind_days', 'label' => 'service::settings.warranty_remind_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.csat.alert_below', 'label' => 'service::settings.csat_alert_below', 'type' => 'integer', 'default' => 2, 'group' => 'service'],
         ['key' => 'service.booking.per_slot', 'label' => 'service::settings.booking_per_slot', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
+        // ⭐ ফাঁক ৫৭ — দোকানের QR থেকে গ্রাহকের নিজে ভরা জমার খসড়া (অনলাইন অনুরোধ চালু থাকতে হবে)
+        ['key' => 'service.self_intake', 'label' => 'service::settings.self_intake', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.booking.enabled', 'label' => 'service::settings.booking_enabled', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         // ⭐ ফাঁক ২৯ — কোটেশনের মেয়াদ (দিন); পেরোলে "হ্যাঁ" নয়, নতুন কোটেশন। ০ = মেয়াদ নেই
         // ⭐ ফাঁক ৩৩ — টেকনিশিয়ানের প্রণোদনা: হাতে দেওয়া, বিল হওয়া কাজের মজুরির কত % (০ = দেখানো হয় শুধু মজুরি)

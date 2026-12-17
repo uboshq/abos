@@ -13,4 +13,5 @@ return [
     'job_go_ahead' => 'গ্রাহক হ্যাঁ বলেছেন — মেরামত শুরু করুন: :no (:device)',
     'booking_moved' => 'গ্রাহক নিজে অনুরোধের দিন বদলেছেন: :name → :date :slot',
     'booking_cancelled' => 'গ্রাহক নিজে অনুরোধ বাতিল করেছেন: :name (:date :slot)',
+    'booking_walk_in' => 'দোকানে দাঁড়িয়ে QR থেকে জমার ফর্ম ভরেছেন: :name',
 ];
