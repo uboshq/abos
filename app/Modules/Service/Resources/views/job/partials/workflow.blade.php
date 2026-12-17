@@ -321,6 +321,20 @@
         </section>
     @endif
 
+    {{-- ⭐ ফাঁক ১৫৩ — কাজের লেবেল (দোকানের তালিকা থেকে) --}}
+    @if (auth()->user()?->can('update', $job) && \App\Modules\Service\Models\JobCard::labelChoices() !== [])
+        <section data-boxed data-job-labels class="{{ $box }}">
+            <h2 class="mb-2 font-semibold">{{ __('service::field.job_labels') }}</h2>
+            <form method="POST" action="{{ route('service.job.labels', ['job' => $job->id]) }}" class="flex flex-wrap items-center gap-3">
+                @csrf
+                @foreach (\App\Modules\Service\Models\JobCard::labelChoices() as $label)
+                    <label class="inline-flex items-center gap-1 text-sm"><input type="checkbox" name="labels[]" value="{{ $label }}" @checked(in_array($label, $job->labels ?? [], true))> {{ $label }}</label>
+                @endforeach
+                <x-ui.button type="submit" tone="secondary">{{ __('service::field.ber_save') }}</x-ui.button>
+            </form>
+        </section>
+    @endif
+
     {{-- ⭐ ফাঁক ১৪৩ — বিনা টাকার গুডউইল মেরামত: কারণ লিখে চাওয়া → সই → কাজ বিনা টাকার --}}
     @php($goodwill = \App\Modules\Service\Models\GoodwillRequest::query()->where('job_card_id', $job->id)->latest('id')->first())
     @if ($goodwill !== null || ($job->isChargeable() && $job->sales_invoice_id === null && $job->isOpen() && auth()->user()?->can('service.job.bill')))

@@ -80,6 +80,7 @@ class JobCardController extends Controller implements HasMiddleware
         return JobCard::query()
             ->when($state === 'open', fn ($q) => $q->whereIn('status', JobCard::OPEN_STATES))
             ->when($state === 'late', fn ($q) => $q->late()) // ⭐ ফাঁক ২৭
+            ->when((string) $request->query('label') !== '', fn ($q) => $q->whereJsonContains('labels', (string) $request->query('label'))) // ⭐ ফাঁক ১৫৩
             ->when(in_array($state, JobCard::STATES, true), fn ($q) => $q->where('status', $state))
             ->when((string) $request->query('q') !== '', function ($q) use ($request) {
                 $term = '%'.trim((string) $request->query('q')).'%';

@@ -309,6 +309,7 @@ return [
         ['key' => 'service.pickup_slot_minutes', 'label' => 'service::settings.pickup_slot_minutes', 'type' => 'integer', 'default' => 30, 'group' => 'service'],
         ['key' => 'service.pickup_slot_capacity', 'label' => 'service::settings.pickup_slot_capacity', 'type' => 'integer', 'default' => 3, 'group' => 'service'],
         ['key' => 'service.heard_from_required', 'label' => 'service::settings.heard_from_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'], // ⭐ ফাঁক ১৩৭
+        ['key' => 'service.job_labels', 'label' => 'service::settings.job_labels', 'type' => 'string', 'default' => "VIP\nCorporate\nDealer", 'group' => 'service', 'multiline' => true], // ⭐ ফাঁক ১৫৩
         ['key' => 'service.intake_photo_required', 'label' => 'service::settings.intake_photo_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'],
         ['key' => 'service.fault_codes', 'label' => 'service::settings.fault_codes', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.field.checklist', 'label' => 'service::settings.field_checklist', 'type' => 'string', 'default' => '', 'group' => 'service'],

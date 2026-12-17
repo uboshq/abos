@@ -5,7 +5,9 @@
     $columns = [
         ['key' => 'document_no', 'label' => __('service::doc.job'), 'width' => '9rem',
          'render' => fn ($j) => new HtmlString('<a class="font-medium text-(--color-link) hover:underline" href="'.e(route('service.job.show', ['job' => $j->id])).'">'.e($j->document_no).'</a>'
-             .($j->express ? ' <span class="text-(--color-danger)">⚡</span>' : ''))],
+             .($j->express ? ' <span class="text-(--color-danger)">⚡</span>' : '')
+             // ⭐ ফাঁক ১৫৩ — লেবেল; চাপলে সেই লেবেলের কাজ
+             .collect($j->labels ?? [])->map(fn ($l) => ' <a data-job-label class="rounded bg-(--color-badge-info-bg) px-1 text-xs text-(--color-badge-info-ink)" href="'.e(route('service.job.index', ['label' => $l])).'">'.e($l).'</a>')->implode(''))],
         ['key' => 'received_at', 'label' => __('service::field.received_at'), 'width' => '9rem',
          'render' => fn ($j) => $j->received_at?->format('d/m/Y H:i')],
         ['key' => 'customer_name', 'label' => __('service::field.customer'), 'width' => '14rem',
@@ -57,7 +59,7 @@
                 <x-slot:actions>
                     {{-- ⭐ ফাঁক ৯৭ — এই খোঁজ আর অবস্থাসহ CSV --}}
                     <x-ui.button tone="secondary" :href="route('service.queue.screen')" target="_blank" data-queue-screen-link>{{ __('service::field.queue_screen') }}</x-ui.button>
-                    <x-ui.button tone="secondary" icon="download" :href="route('service.job.export', request()->only(['q', 'state']))" data-jobs-export>
+                    <x-ui.button tone="secondary" icon="download" :href="route('service.job.export', request()->only(['q', 'state', 'label']))" data-jobs-export>
                         {{ __('service::field.export_csv') }}
                     </x-ui.button>
                     @can('create', JobCard::class)

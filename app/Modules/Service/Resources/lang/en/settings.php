@@ -114,6 +114,7 @@ return [
     'promise_days_laptop' => 'Promise date when none is given — days after drop-off, laptop (0 = none)',
     'promise_days_watch' => 'Promise date when none is given — days after drop-off, watch (0 = none)',
     'promise_days_other' => 'Promise date when none is given — days after drop-off, other device (0 = none)',
+    'job_labels' => 'Job labels — one per line (e.g. VIP, Corporate)',
     'heard_from_required' => 'Ask every customer how they found us (required at intake)',
     'canned_diagnosis' => 'Ready-made diagnosis lines (one per line)',
     'canned_note' => 'Ready-made notes for job notes, progress and contacts (one per line)',
