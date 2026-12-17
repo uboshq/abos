@@ -527,4 +527,6 @@ return [
     'kpi_clock_hours' => 'ঘড়ির ঘণ্টা',
     'kpi_utilisation' => 'ব্যস্ততা',
     'rep_jobs' => 'কাজ',
+    'my_visits' => 'আজকের বাড়ির ভিজিট',
+    'my_visit_open' => 'ভিজিট খুলুন',
 ];

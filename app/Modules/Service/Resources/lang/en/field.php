@@ -527,4 +527,6 @@ return [
     'kpi_clock_hours' => 'Clocked hours',
     'kpi_utilisation' => 'Busy',
     'rep_jobs' => 'Jobs',
+    'my_visits' => 'Today\'s house visits',
+    'my_visit_open' => 'Open the visit',
 ];

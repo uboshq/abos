@@ -131,11 +131,14 @@ class FieldVisitController extends Controller implements HasMiddleware
         return redirect()->route('service.job.show', ['job' => $job->id])->with('saved', __('service::message.visit_planned'));
     }
 
-    public function start(FieldVisit $visit): RedirectResponse
+    public function start(Request $request, FieldVisit $visit): RedirectResponse
     {
         $this->field->start($visit);
 
-        return $this->back($visit, 'visit_started');
+        // ⭐ ফাঁক ৭৮ — হাতের পর্দা থেকে "পথে" চাপলে সেখানেই ফেরা
+        return $request->input('from') === 'my'
+            ? redirect()->route('service.my.index')->with('saved', __('service::message.visit_started'))
+            : $this->back($visit, 'visit_started');
     }
 
     public function arrive(Request $request, FieldVisit $visit): RedirectResponse

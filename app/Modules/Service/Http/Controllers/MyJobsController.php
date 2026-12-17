@@ -60,6 +60,11 @@ class MyJobsController extends Controller implements HasMiddleware
             'jobs' => $jobs,
             'next' => $jobs->mapWithKeys(fn (JobCard $j) => [$j->id => array_values(array_diff($workflow->nextFor($j), [JobCard::READY]))])->all(),
             'free' => $this->freeJobs($tech),
+            // ⭐ ফাঁক ৭৮ — আজকের (আর আগের দিনের না-শেষ হওয়া) বাড়ির ভিজিট, সময় ধরে
+            'visits' => $tech === null ? collect() : \App\Modules\Service\Models\FieldVisit::query()->with('job')
+                ->where('technician_id', $tech->id)->whereIn('state', \App\Modules\Service\Models\FieldVisit::OPEN)
+                ->whereDate('scheduled_at', '<=', \Illuminate\Support\Carbon::today()->toDateString())
+                ->orderBy('scheduled_at')->limit(20)->get(),
         ]);
     }
 
