@@ -1,0 +1,139 @@
+{{--
+    ⭐ কাউন্টারের দুই পপআপ (মালিকের ok করা পরিকল্পনা, ১৮ ডিসেম্বর ২০২৬):
+      ১) ডাক্তার — গ্রাহকের পপআপের মতো খোঁজা, বাছা, নতুন যোগ ([[DoctorController::quick()]])।
+      ২) টাকার উপায় — প্রতিটা বোতামের নিজের ঘর: নগদ · কার্ড · MFS · ব্যাংক · বাকি · EMI · গিফট কার্ড।
+    ⓘ বিলের ফর্মের ভেতরে — গিফট কার্ড আর ভাগের ঘরগুলো একই ফর্মে জমা হয়।
+--}}
+<div x-show="docOpen" x-effect="panel($el, docOpen)" x-cloak class="pos-modal" @click.self="docOpen = false" data-pos-doctor-modal>
+    <div class="pos-dialog pos-tpop" role="dialog" aria-modal="true" aria-labelledby="pos-doc-h">
+        <h2 id="pos-doc-h">{{ __('sales::counter.doc_title') }}</h2>
+        <label class="pos-tpf"><span>{{ __('sales::counter.doc_search') }}</span>
+            <input type="search" x-model="docTerm" autocomplete="off" spellcheck="false" @keydown.enter.prevent="docEnter()"
+                   placeholder="{{ __('sales::counter.doc_search_ph') }}" data-pos-doctor-search>
+        </label>
+        <ul class="pos-doclist" x-show="! docNew.open" role="listbox" aria-label="{{ __('sales::counter.doc_title') }}">
+            <template x-for="d in docFound" :key="d.id">
+                <li><button type="button" role="option" aria-selected="false" @click="pickDoctor(d)"><b x-text="docLabel(d)"></b><small x-text="docSub(d)"></small></button></li>
+            </template>
+            <li x-show="docNoneFound" class="pos-docnone">{{ __('sales::counter.doc_none') }}</li>
+        </ul>
+        <div class="pos-tpacts" x-show="! docNew.open">
+            <button type="button" class="pos-btn" x-show="docTyped" @click="useDoctorTyped()">{{ __('sales::counter.doc_use_typed') }}</button>
+            <button type="button" class="pos-btn" @click="startDoctorNew()" data-pos-doctor-new>＋ {{ __('sales::counter.doc_new') }}</button>
+            <button type="button" class="pos-btn" x-show="rxDoctor !== ''" @click="clearDoctorClose()">{{ __('sales::counter.doc_clear') }}</button>
+        </div>
+        <div class="pos-tpgrid" x-show="docNew.open" x-cloak data-pos-doctor-form>
+            <label class="pos-tpf"><span>{{ __('sales::counter.doc_name') }} *</span><input type="text" x-model="docNew.name" maxlength="160" autocomplete="off"></label>
+            <label class="pos-tpf"><span>{{ __('sales::counter.doc_designation') }}</span><input type="text" x-model="docNew.designation" maxlength="160" autocomplete="off" placeholder="{{ __('sales::counter.doc_designation_ph') }}"></label>
+            <label class="pos-tpf"><span>{{ __('sales::counter.doc_specialty') }}</span><input type="text" x-model="docNew.specialty" maxlength="120" autocomplete="off"></label>
+            <label class="pos-tpf"><span>BMDC</span><input type="text" x-model="docNew.bmdc" maxlength="30" autocomplete="off"></label>
+            <label class="pos-tpf"><span>{{ __('sales::counter.doc_chamber') }}</span><input type="text" x-model="docNew.chamber" maxlength="200" autocomplete="off"></label>
+            <label class="pos-tpf"><span>{{ __('sales::counter.doc_phone') }}</span><input type="tel" x-model="docNew.phone" maxlength="20" inputmode="tel" autocomplete="off"></label>
+            <p class="pos-alert" role="alert" x-show="docNew.error !== ''" x-text="docNew.error"></p>
+            <div class="pos-tpacts">
+                <button type="button" class="pos-kb is-pay" @click="saveDoctor()" :disabled="docNew.busy">{{ __('sales::counter.doc_save') }}</button>
+                <button type="button" class="pos-kb" @click="docNew.open = false">{{ __('sales::counter.doc_back') }}</button>
+            </div>
+        </div>
+        <button type="button" class="pos-kb" @click="docOpen = false">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
+    </div>
+</div>
+
+<input type="hidden" name="extra[credit_due_on]" :value="creditDue" :disabled="tender !== 'credit' || creditDue === ''">
+
+<div x-show="tp.open" x-effect="panel($el, tp.open)" x-cloak class="pos-modal" @click.self="tpClose()" data-pos-tender-modal>
+    <div class="pos-dialog pos-tpop tabular-nums" role="dialog" aria-modal="true" aria-labelledby="pos-tp-h" @keydown.enter.prevent="tpApply()">
+        <h2 id="pos-tp-h" x-text="tpTitle"></h2>
+        <p class="pos-tpdue"><span>{{ __('sales::counter.tp_bill') }}</span><b x-text="'৳' + money(total)"></b></p>
+
+        {{-- নগদ — কত দিলেন, ৫০০/১০০০/ঠিক, ফেরত --}}
+        <template x-if="tpIs('cash')">
+            <div class="pos-tpgrid">
+                <label class="pos-tpf is-big"><span>{{ __('sales::counter.paid') }}</span>
+                    <input type="number" step="0.01" min="0" inputmode="decimal" x-model="tp.amount" autocomplete="off"></label>
+                <div class="pos-tpquick" role="group" aria-label="{{ __('sales::counter.tp_quick') }}">
+                    <template x-for="n in tpQuickNotes" :key="n"><button type="button" @click="tpQuick(n)" x-text="'+৳' + n"></button></template>
+                    <button type="button" @click="tpQuick(0)">{{ __('sales::counter.tp_exact') }}</button>
+                </div>
+                <p class="pos-tpchg"><span>{{ __('sales::counter.change') }}</span><b x-text="'৳' + money(tpChange)"></b></p>
+            </div>
+        </template>
+
+        {{-- কার্ড · MFS · ব্যাংক — কোনটা, অঙ্ক, আর নিজের ঘর; অঙ্ক কম হলে বাকিটা নগদে --}}
+        <template x-if="tpIs('card') || tpIs('mfs') || tpIs('bank')">
+            <div class="pos-tpgrid">
+                <div class="pos-prov" role="group" aria-label="{{ __('sales::counter.tender_which') }}" x-show="providers.length > 0">
+                    <template x-for="m in providers" :key="m.id">
+                        <button type="button" @click="useTender(m.id)" :aria-pressed="isTender(m.id) ? 'true' : 'false'" x-text="m.label"></button>
+                    </template>
+                </div>
+                <label class="pos-tpf is-big"><span>{{ __('sales::counter.tp_amount') }}</span>
+                    <input type="number" step="0.01" min="0" inputmode="decimal" x-model="tp.amount" autocomplete="off"></label>
+                <template x-if="tpIs('card')">
+                    <div class="pos-tprow">
+                        <label class="pos-tpf"><span>{{ __('sales::counter.tp_last4') }}</span><input type="text" x-model="tp.last4" maxlength="4" inputmode="numeric" autocomplete="off"></label>
+                        <label class="pos-tpf"><span>{{ __('sales::counter.tp_approval') }}</span><input type="text" x-model="tp.code" maxlength="20" autocomplete="off" spellcheck="false"></label>
+                    </div>
+                </template>
+                <template x-if="tpIs('mfs')">
+                    <div class="pos-tprow">
+                        <label class="pos-tpf"><span>{{ __('sales::counter.tp_sender') }}</span><input type="tel" x-model="tp.sender" maxlength="15" inputmode="tel" autocomplete="off"></label>
+                        <label class="pos-tpf"><span>{{ __('sales::counter.tp_txn') }}</span><input type="text" x-model="tp.txn" maxlength="40" autocomplete="off" spellcheck="false"></label>
+                    </div>
+                </template>
+                <template x-if="tpIs('bank')">
+                    <label class="pos-tpf"><span>{{ __('sales::counter.tp_ref') }}</span><input type="text" x-model="tp.ref" maxlength="60" autocomplete="off" spellcheck="false"></label>
+                </template>
+                <p class="pos-tpchg" x-show="tpRest > 0"><span>{{ __('sales::counter.tp_rest_cash') }}</span><b x-text="'৳' + money(tpRest)"></b></p>
+                <p class="pos-hint">{{ __('sales::counter.tp_split_hint') }}</p>
+            </div>
+        </template>
+
+        {{-- বাকি — সীমা, এখন নগদে কত, কত বাকি থাকবে, শোধের তারিখ --}}
+        <template x-if="tpIs('credit')">
+            <div class="pos-tpgrid">
+                <p class="pos-alert" role="alert" x-show="tpCreditWalkin">{{ __('sales::counter.tp_credit_walkin') }}</p>
+                <p class="pos-tpchg"><span>{{ __('sales::counter.tp_limit') }}</span><b x-text="'৳' + money(tpCreditRoom)"></b></p>
+                <label class="pos-tpf"><span>{{ __('sales::counter.tp_now_cash') }}</span>
+                    <input type="number" step="0.01" min="0" inputmode="decimal" x-model="tp.amount" autocomplete="off"></label>
+                <p class="pos-tpchg is-due"><span>{{ __('sales::counter.tp_stays_due') }}</span><b x-text="'৳' + money(tpRest)"></b></p>
+                <p class="pos-alert" role="alert" x-show="tpCreditOver">{{ __('sales::counter.tp_over_limit') }}</p>
+                <label class="pos-tpf"><span>{{ __('sales::counter.tp_due_on') }}</span><input type="date" x-model="creditDue" min="{{ now()->toDateString() }}"></label>
+            </div>
+        </template>
+
+        {{-- EMI — ব্যাংক × মেয়াদ --}}
+        <template x-if="tpIs('emi')">
+            <div class="pos-tpgrid">
+                <div class="pos-prov" role="group" aria-label="{{ __('sales::counter.emi_which') }}">
+                    <template x-for="pl in emiPlans" :key="pl.id">
+                        <button type="button" @click="useEmi(pl.id)" :aria-pressed="isEmi(pl.id) ? 'true' : 'false'"
+                                :aria-disabled="emiFits(pl) ? 'false' : 'true'" x-text="pl.label"></button>
+                    </template>
+                </div>
+                <p class="pos-hint" role="status" x-show="emiNote" x-text="emiNote"></p>
+            </div>
+        </template>
+
+        {{-- গিফট কার্ড — কোড, ব্যালান্স, কত --}}
+        <template x-if="tpIs('gift')">
+            <div class="pos-tpgrid">
+                <div class="pos-tprow">
+                    <label class="pos-tpf"><span>{{ __('pos::gift.code_ph') }}</span>
+                        <input type="text" x-model="giftCode" autocomplete="off" inputmode="numeric" @keydown.enter.prevent.stop="checkGift()"></label>
+                    <button type="button" class="pos-btn" @click="checkGift()">{{ __('pos::gift.check') }}</button>
+                </div>
+                <p class="pos-tpchg" x-show="giftBalance > 0"><span>{{ __('pos::gift.balance') }}</span><b x-text="'৳' + money(giftBalance)"></b></p>
+                <p class="pos-alert" role="status" x-show="giftMsg !== ''" x-text="giftMsg"></p>
+                <label class="pos-tpf" x-show="giftBalance > 0"><span>{{ __('pos::gift.use') }}</span>
+                    <input type="number" min="0" step="0.01" x-model="giftAmount" inputmode="decimal"></label>
+                <button type="button" class="pos-btn" x-show="giftCredit > 0" @click="giftRemove()">{{ __('pos::gift.remove') }}</button>
+            </div>
+        </template>
+
+        <div class="pos-tpacts">
+            <button type="button" class="pos-kb is-pay" @click="tpApply()">{{ __('sales::counter.tp_ok') }}<kbd>Enter</kbd></button>
+            <button type="button" class="pos-kb" @click="tpClose()">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
+        </div>
+    </div>
+</div>

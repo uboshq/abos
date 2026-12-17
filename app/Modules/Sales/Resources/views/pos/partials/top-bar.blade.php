@@ -25,20 +25,22 @@
         <button type="button" class="pos-top-f is-cust" @click="focusCustomer()" :class="custOpen && 'is-on'" data-pos-top-customer
                 title="{{ __('sales::counter.top_customer_tip') }}">
             <span class="pos-top-av" x-text="(custName || '?').trim().charAt(0)"></span>
-            <span><small>{{ __('sales::counter.top_customer') }} ▾</small><b :title="custName" x-text="custName || @js(__('sales::counter.top_walkin'))"></b></span>
+            <span><small x-text="features.doctor ? @js(__('sales::counter.top_customer_rx')) : @js(__('sales::counter.top_customer'))">{{ __('sales::counter.top_customer') }}</small><small aria-hidden="true"> ▾</small><b :title="custName" x-text="custName || @js(__('sales::counter.top_walkin'))"></b></span>
         </button>
-        {{-- ⭐ ফার্মেসিতে রোগীর নাম গ্রাহকের পাশেই, টপ বারে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
-        <label class="pos-top-f is-rx" x-show="features.doctor" x-cloak data-pos-rx-patient>
-            <small>{{ __('sales::counter.rx_patient') }}</small>
-            <input type="text" name="rx[patient]" form="pos-billform" maxlength="120" autocomplete="off" aria-label="{{ __('sales::counter.rx_patient') }}">
-        </label>
+        {{-- ⭐ ফার্মেসিতে আলাদা রোগীর ঘর নেই — "গ্রাহক / রোগী" একটাই; বাছা গ্রাহকের নামই প্রেসক্রিপশনের রোগী (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
+        <template x-if="features.doctor">
+            <input type="hidden" name="rx[patient]" form="pos-billform" :value="custName" data-pos-rx-patient>
+        </template>
         <span class="pos-top-f"><small>{{ __('sales::counter.top_phone') }}</small><b class="tabular-nums" x-text="custPhone || '—'"></b></span>
         <span class="pos-top-f"><small>{{ __('sales::counter.points') }}</small><b class="tabular-nums" x-text="pointsInfo ? qty(pointsInfo.points) : '0'"></b></span>
         <span class="pos-top-f"><small>{{ __('sales::counter.cnt_items') }}</small><b class="tabular-nums" x-text="cartItems"></b></span>
         <span class="pos-top-yb">
             {{-- ⭐ ডাক্তারের নাম হলুদ ঘরে, বিক্রয়কর্মীর আগে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
+            {{-- ⭐ ডাক্তার — চাপলে গ্রাহকের মতো পপআপ: খোঁজা, বাছা, নতুন যোগ; বিলে নাম + পদবি (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
             <label x-show="features.doctor" x-cloak data-pos-rx-doctor><small>{{ __('sales::counter.rx_doctor') }}</small>
-                <input type="text" name="rx[doctor]" form="pos-billform" maxlength="120" autocomplete="off" x-model="rxDoctor" aria-label="{{ __('sales::counter.rx_doctor') }}">
+                <button type="button" class="pos-top-ybbtn" @click="openDoctor()" :title="rxDoctor" x-text="doctorShown" data-pos-doctor-open></button>
+                <input type="hidden" name="rx[doctor]" form="pos-billform" :value="rxDoctor">
+                <input type="hidden" name="rx[doctor_id]" form="pos-billform" :value="rxDoctorId">
             </label>
             @if ($salespersonMode !== 'off')
                 <label><small>{{ __('sales::counter.salesperson') }}@if ($salespersonMode === 'required') *@endif</small>
@@ -55,6 +57,14 @@
                     <span class="pos-top-ybname" title="{{ $u?->name }}">{{ $u?->name }}</span>
                 </label>
             @endif
+            {{-- ⭐ বিল কোথা থেকে — দোকানে এসে · ফোনে · অনলাইনে · হোয়াটসঅ্যাপে (অ্যাপোলোর Tracking Ref, ১৮ ডিসেম্বর ২০২৬) --}}
+            <label data-pos-source><small>{{ __('sales::counter.src_label') }}</small>
+                <select name="extra[source]" form="pos-billform" x-model="billSource" aria-label="{{ __('sales::counter.src_label') }}">
+                    @foreach (\App\Modules\Sales\Models\InvoiceExtra::SOURCES as $src)
+                        <option value="{{ $src }}">{{ __('sales::counter.src_'.$src) }}</option>
+                    @endforeach
+                </select>
+            </label>
             <label><small>{{ __('sales::counter.top_kind') }}</small>
                 {{-- ⭐ বদল আর পুরনো কেনা এই ঘর থেকেই (মালিক, ১৭ ডিসেম্বর ২০২৬) — আলাদা কাউন্টার নয় --}}
                 <select data-pos-sale-kind aria-label="{{ __('sales::counter.top_kind') }}" x-model="mode">
@@ -146,9 +156,16 @@
     <div class="pos-top-r2 tabular-nums">
         <span><b>{{ __('sales::counter.top_when') }}:</b> <span x-text="clock"></span></span>
         <span><b>{{ __('sales::counter.top_shift') }}:</b> {{ __('sales::counter.top_shift_from', ['time' => $shift->opened_at?->format('H:i')]) }} · <span x-text="shiftFor"></span></span>
-        <span><b>{{ __('sales::counter.top_member') }}:</b> <span x-text="memberTier"></span></span>
-        <span><b>{{ __('sales::counter.top_online') }}:</b> {{ __('sales::counter.top_no') }}</span>
+        <span><b>{{ __('sales::counter.top_member') }}:</b> <span x-text="memberTier"></span><span class="pos-top-days" x-show="tierDaysText !== ''" x-cloak x-text="tierDaysText" data-pos-tier-days></span></span>
+        <span><b>{{ __('sales::counter.top_online') }}:</b> <span x-text="billSource === 'online' ? @js(__('sales::counter.top_yes')) : @js(__('sales::counter.top_no'))"></span></span>
         <span><b>{{ __('sales::counter.top_credit') }}:</b> <span x-text="'৳' + money(custLimit)"></span></span>
+        {{-- ⭐ ছোট চিপ — অনলাইন অর্ডার · হাতের বিল (MB) · ছাড় চালু · ডেলিভারি (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) --}}
+        <span class="pos-top-tags" data-pos-chips>
+            <span class="pos-top-tag is-b" x-show="billSource === 'online'" x-cloak>{{ __('sales::counter.chip_online') }}</span>
+            <span class="pos-top-tag is-a" x-show="manualOn" x-cloak>MB</span>
+            <span class="pos-top-tag is-g" x-show="offersOff > 0" x-cloak>{{ __('sales::counter.chip_offer') }}</span>
+            <span class="pos-top-tag is-p" x-show="fulfil === 'delivery'" x-cloak>{{ __('sales::counter.chip_delivery') }}</span>
+        </span>
                 {{-- ⭐ কোম্পানির বিল — টপ বারের নিচের সারির ডানে, নমুনার "Others/Corporate Billing"-এর জায়গায় (মালিক, ১৮ ডিসেম্বর ২০২৬, অ্যাপোলোর ছবি); বিলের পুরো বা অংশ কোম্পানির হিসাবে (অ্যাপোলোর Corporate Billing, ১৮ ডিসেম্বর ২০২৬) --}}
                 <div class="pos-cbill pos-top-cbwrap" x-show="features.company_bill" x-cloak data-pos-cbill @click.outside="cb.open = false">
                     <button type="button" class="pos-cbtn" @click="toggleCompanyBill()" :aria-expanded="cb.open ? 'true' : 'false'" :class="cb.on ? 'is-on' : ''">

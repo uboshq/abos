@@ -1080,3 +1080,63 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 @media (prefers-reduced-motion: reduce) {
     [data-pos-sale] .pos-top .pos-net i, [data-pos-sale] .pos-top .pos-net.is-off i { animation: none; }
 }
+
+/* ── কাউন্টারের পরিকল্পনা ১–৮ (মালিকের ok, ১৮ ডিসেম্বর ২০২৬) ── */
+/* ৩) P = কেবল ক্যামেরার চিহ্ন; জেনেরিক টিল-নীল; ABV বেগুনি; সব মুছুন লাল, বাঁয়ে ⌫ */
+[data-pos-sale] .pos-scanrow > .pos-rxphoto { width: 56px; padding: 0; justify-content: center; }
+[data-pos-sale] .pos-scanrow > .pos-rxphoto svg { width: 26px; height: 26px; fill: none; stroke: #a16207; stroke-width: 2; stroke-linejoin: round; }
+[data-pos-sale] .pos-scanrow > .pos-rxphoto.is-on svg { stroke: #15803d; }
+[data-pos-sale] .pos-scanbtn.is-gen { background: #0e7490; border-color: #0e7490; color: #fff; }
+[data-pos-sale] .pos-scanbtn.is-gen[aria-pressed='true'] { background: #164e63; border-color: #164e63; color: #fff; }
+[data-pos-sale] .pos-scanbtn.is-abv { background: #f3e8ff; border-color: #a855f7; color: #581c87; }
+[data-pos-sale] .pos-scanbtn.is-clear { background: #dc2626; border-color: #b91c1c; color: #fff; }
+[data-pos-sale] .pos-scanbtn.is-clear svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+
+/* ২) হলুদ ঘরের ডাক্তার-বোতাম আর বিলের উৎস */
+.pos-top-ybbtn { min-width: 150px; max-width: 220px; height: 28px; border: 0; border-radius: 6px; background: #fff; color: #1f2937; font: inherit; font-size: 14px; font-weight: 700; padding: 0 10px; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.pos-top-ybbtn:focus-visible { outline: 2px solid #1f2937; outline-offset: 1px; }
+.pos-top-yb [data-pos-source] select { min-width: 120px; }
+
+/* ৮d/৮f) সদস্যপদের দিন আর ছোট চিপ */
+.pos-top-days { font-weight: 700; }
+.pos-top-tags { display: inline-flex; gap: 6px; }
+.pos-top-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: #fff; }
+.pos-top-tag.is-b { background: #2563eb; }
+.pos-top-tag.is-a { background: #d97706; }
+.pos-top-tag.is-g { background: #16a34a; }
+.pos-top-tag.is-p { background: #7c3aed; }
+
+/* ৮b) সারির "আবার কেনা" দিন */
+[data-pos-sale] .pos-refl { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 6px; color: #0e7490; }
+[data-pos-sale] .pos-refl input { width: 56px; height: 24px; border: 1px solid var(--color-border-strong); border-radius: 6px; padding: 0 6px; font: inherit; font-size: 12.5px; }
+
+/* ৬) সাত বোতাম — চার + তিন */
+[data-pos-sale] .pos-tenders.is-seven { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+[data-pos-sale] .pos-tenders.is-seven button { white-space: normal; line-height: 1.1; text-align: start; }
+[data-pos-sale] .pos-tenders.is-seven button .pos-t2 small { font-size: 11px; }
+
+/* ৮e) বিলের নিচের ঠিকানার পট্টি */
+[data-pos-sale] .pos-addrbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--color-border); background: #f5f3ff; color: #5b21b6; }
+[data-pos-sale] .pos-addrbar input { height: 34px; border: 1px solid #c4b5fd; border-radius: 8px; padding: 0 10px; font: inherit; background: #fff; color: #1f2937; }
+[data-pos-sale] .pos-addrbar input[name='delivery_address'] { flex: 1; min-width: 0; }
+[data-pos-sale] .pos-addrbar input[name='delivery_phone'] { width: 170px; }
+
+/* ২/৫) ডাক্তার আর টাকার পপআপ */
+[data-pos-sale] .pos-tpop { max-width: 520px; }
+[data-pos-sale] .pos-tpop h2 { font-size: 20px; font-weight: 800; }
+[data-pos-sale] .pos-tpgrid { display: grid; gap: 10px; }
+[data-pos-sale] .pos-tprow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+[data-pos-sale] .pos-tpf { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--color-ink-muted); }
+[data-pos-sale] .pos-tpf input { height: 40px; border: 1px solid var(--color-border-strong); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 15px; color: var(--color-ink); background: var(--color-surface-card); }
+[data-pos-sale] .pos-tpf.is-big input { height: 52px; font-size: 24px; font-weight: 800; }
+[data-pos-sale] .pos-tpdue, [data-pos-sale] .pos-tpchg { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--color-surface-sunken); font-weight: 600; }
+[data-pos-sale] .pos-tpdue b, [data-pos-sale] .pos-tpchg b { font-size: 20px; font-weight: 800; }
+[data-pos-sale] .pos-tpchg.is-due { background: #fef2f2; color: #991b1b; }
+[data-pos-sale] .pos-tpquick { display: flex; gap: 8px; }
+[data-pos-sale] .pos-tpquick button { flex: 1; height: 40px; border: 1.5px solid var(--color-border-strong); border-radius: 8px; background: var(--color-surface-card); font: inherit; font-weight: 700; cursor: pointer; }
+[data-pos-sale] .pos-tpacts { display: flex; flex-wrap: wrap; gap: 8px; }
+[data-pos-sale] .pos-doclist { display: grid; gap: 4px; max-height: 300px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+[data-pos-sale] .pos-doclist button { display: grid; width: 100%; gap: 2px; padding: 8px 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-card); text-align: start; font: inherit; cursor: pointer; }
+[data-pos-sale] .pos-doclist button:hover, [data-pos-sale] .pos-doclist button:focus-visible { border-color: #0e7490; background: #ecfeff; }
+[data-pos-sale] .pos-doclist small { color: var(--color-ink-muted); font-size: 12.5px; }
+[data-pos-sale] .pos-docnone { padding: 10px; color: var(--color-ink-muted); font-size: 13px; }

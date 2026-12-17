@@ -93,14 +93,7 @@
                 </div>
                 </div>
                 {{-- ⓘ বিক্রয়কর্মী এখন টপ বারের হলুদ ঘরে ([[top-bar]]) --}}
-                <div x-show="fulfil === 'delivery'" x-cloak class="pos-deliver">
-                    <label for="pos-deliver-addr">{{ __('sales::counter.deliver_address') }}</label>
-                    <textarea id="pos-deliver-addr" name="delivery_address" rows="2" maxlength="500" autocomplete="street-address"
-                              :required="fulfil === 'delivery'" :disabled="fulfil !== 'delivery'">{{ old('delivery_address') }}</textarea>
-                    <label for="pos-deliver-phone">{{ __('sales::counter.deliver_phone') }}</label>
-                    <input id="pos-deliver-phone" type="tel" name="delivery_phone" maxlength="30" inputmode="tel" autocomplete="tel"
-                           value="{{ old('delivery_phone') }}" :disabled="fulfil !== 'delivery'">
-                </div>
+                {{-- ⓘ হোম ডেলিভারির ঠিকানা এখন বিলের নিচের পট্টিতে (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) --}}
 
                 {{-- ⓘ কার্টে কয়টা আর গ্রাহক এখন টপ বারে — ডানে দুইবার নয় (মালিক, ১৭ ডিসেম্বর ২০২৬) --}}
                 <dl class="pos-tot tabular-nums" aria-label="{{ __('sales::counter.sum_title') }}">
@@ -158,52 +151,14 @@
                 </div>
 
                 {{-- ⓘ বদলের পুরনো ফোনের কার্ড এখানে আর নেই — বাঁয়ের নিজের কলামে (নমুনা s3, ১৮ ডিসেম্বর ২০২৬) --}}
-                {{-- ⭐ গিফট কার্ড / স্টোর ক্রেডিট — নম্বর → ব্যালান্স → এই বিলে কত (১৮ ডিসেম্বর ২০২৬) --}}
-                <div class="pos-giftcard">
-                    <button type="button" class="pos-giftcard-toggle" @click="giftOpen = !giftOpen" :aria-expanded="giftOpen ? 'true' : 'false'">
-                        <span>{{ __('pos::gift.tender') }}</span>
-                        <b class="tabular-nums" x-show="giftCredit > 0" x-cloak x-text="'−৳' + money(giftCredit)"></b>
-                    </button>
-                    <div class="pos-giftcard-body" x-show="giftOpen" x-cloak>
-                        <div class="pos-giftcard-row">
-                            <input type="text" x-model="giftCode" placeholder="{{ __('pos::gift.code_ph') }}" autocomplete="off" inputmode="numeric" aria-label="{{ __('pos::gift.code_ph') }}" @keydown.enter.prevent="checkGift()">
-                            <button type="button" @click="checkGift()">{{ __('pos::gift.check') }}</button>
-                        </div>
-                        <p class="pos-hint tabular-nums" x-show="giftBalance > 0" x-cloak><span>{{ __('pos::gift.balance') }}: </span><b x-text="'৳' + money(giftBalance)"></b></p>
-                        <p class="pos-alert" role="status" x-show="giftMsg !== ''" x-cloak x-text="giftMsg"></p>
-                        <label class="pos-giftcard-row" x-show="giftBalance > 0" x-cloak><span>{{ __('pos::gift.use') }}</span>
-                            <input type="number" min="0" step="0.01" x-model="giftAmount" inputmode="decimal" class="tabular-nums">
-                            <button type="button" @click="clearGift()">{{ __('pos::gift.remove') }}</button>
-                        </label>
-                    </div>
-                </div>
-                <p class="pos-alert" role="status" x-show="tradeOver" x-cloak>{{ __('sales::counter.trade_over') }}</p>
-                <div class="pos-grand tabular-nums"><span x-text="mode === 'swap' ? @js(__('sales::counter.swap_customer_pays')) : @js(__('sales::counter.grand_due'))">{{ __('sales::counter.grand_due') }}</span><b x-text="'৳' + money(total)"></b></div>
-                {{-- ⭐ আপনার সাশ্রয় — দিতে হবের ঠিক নিচে, কমলা খোপে; রসিদেও ছাপা হয় (মালিক, ১১ ডিসেম্বর ২০২৬) --}}
-                <div class="pos-savebox tabular-nums" x-show="saving > 0" x-cloak>
-                    <span>{{ __('sales::counter.save_box') }}</span><b x-text="'৳' + money(saving)"></b>
-                </div>
-                {{-- ⭐ EMI বাছা থাকলে পট্টি — "ব্যাংক কিস্তি (EMI) · প্ল্যান · কার্ডে" আর হলুদ "EMI বাছা" (নমুনা v2 s1) --}}
-                <div class="pos-opt" x-show="emiChosen !== null" x-cloak data-pos-emi-strip>
-                    <x-ui.icon name="card" :size="18" />
-                    <span><b>{{ __('sales::counter.emi_strip') }}</b> · <span x-text="emiChosen ? emiChosen.label : ''"></span> · {{ __('sales::counter.emi_on_card') }}</span>
-                    <span class="pos-tag is-warn">{{ __('sales::counter.emi_picked') }}</span>
-                </div>
-                {{-- ⭐ বিলের ভাগ — পণ্যের ভাগ ধরে যোগফল, তার নিচে করযোগ্য মূল্য আর ভ্যাট (মালিকের অ্যাপোলো তালিকার ১১; [[BillSplit]]) --}}
-                <div class="pos-split tabular-nums" x-show="splitGroups.length > 0" x-cloak data-pos-split>
-                    <template x-for="g in splitGroups" :key="g.name">
-                        <span class="pos-split-g"><span x-text="g.name"></span> <b x-text="'৳' + money(g.amount)"></b></span>
-                    </template>
-                    {{-- ⓘ করযোগ্য মূল্য আর ভ্যাট এখন ওপরের মোটের ঘরে (নমুনা v2 s1) — এখানে দুবার নয় --}}
-                </div>
-
-                <div class="pos-tenders is-six" role="group" aria-label="{{ __('sales::counter.tenders_how') }}">
-                    <button type="button" @click="chooseGroup('cash')" :aria-pressed="isGroup('cash') ? 'true' : 'false'">
+                {{-- ⓘ গিফট কার্ডের লাইন নেই — এখন টাকার ৭ম বোতাম "গিফট কার্ড", নিজের পপআপে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
+                <div class="pos-tenders is-seven" role="group" aria-label="{{ __('sales::counter.tenders_how') }}">
+                    <button type="button" @click="openTender('cash')" :aria-pressed="isGroup('cash') ? 'true' : 'false'">
                         <x-ui.icon name="cash" :size="18" /> {{ __('sales::counter.tender_cash') }}
                     </button>
                     @foreach (['card' => 'card', 'mfs' => 'mobile', 'bank' => 'bank'] as $g => $icon)
                         @if ($hasGroup($g))
-                            <button type="button" @click="chooseGroup('{{ $g }}')" :aria-pressed="isGroup('{{ $g }}') ? 'true' : 'false'">
+                            <button type="button" @click="openTender('{{ $g }}')" :aria-pressed="isGroup('{{ $g }}') ? 'true' : 'false'">
                         @else
                             {{-- ⓘ কোম্পানির উপায়ে এই ধরন নেই — সেটিংসে যোগ করলে আপনা থেকে চালু --}}
                             <button type="button" aria-disabled="true" title="{{ __('sales::counter.tender_none') }}">
@@ -216,13 +171,17 @@
                             @endif
                         </button>
                     @endforeach
-                    <button type="button" @click="chooseGroup('credit')" :aria-pressed="isGroup('credit') ? 'true' : 'false'">
+                    <button type="button" @click="openTender('credit')" :aria-pressed="isGroup('credit') ? 'true' : 'false'">
                         <x-ui.icon name="book" :size="18" /> {{ __('sales::counter.tender_credit') }}
                     </button>
                     {{-- ⭐ EMI — কার্ডে কিস্তি; প্ল্যান না থাকলে নিভে থাকে, কারণসহ (মালিক, ১৭ ডিসেম্বর ২০২৬) --}}
-                    <button type="button" data-pos-emi @click="chooseGroup('emi')" :aria-pressed="isGroup('emi') ? 'true' : 'false'"
+                    <button type="button" data-pos-emi @click="openTender('emi')" :aria-pressed="isGroup('emi') ? 'true' : 'false'"
                             :aria-disabled="hasEmi ? 'false' : 'true'" :title="hasEmi ? '' : @js(__('sales::counter.emi_none'))">
                         <x-ui.icon name="emi" :size="18" /> EMI
+                    </button>
+                    {{-- ⭐ ৭ম বোতাম — গিফট কার্ড: কোড, ব্যালান্স, কত (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
+                    <button type="button" data-pos-gift @click="openTender('gift')" :aria-pressed="giftCredit > 0 ? 'true' : 'false'">
+                        <x-ui.icon name="promotion" :size="18" /> <span class="pos-t2"><b>{{ __('sales::counter.tender_gift') }}</b><small x-show="giftCredit > 0" x-cloak x-text="'−৳' + money(giftCredit)"></small></span>
                     </button>
                 </div>
                 {{-- ⭐ EMI-র প্ল্যান — ব্যাংক × মেয়াদ; বিলের অঙ্ক প্ল্যানের ন্যূনতমের নিচে হলে প্ল্যানটা নিভে থাকে --}}
@@ -258,6 +217,35 @@
                     </div>
                 </template>
 
+                <p class="pos-alert" role="status" x-show="tradeOver" x-cloak>{{ __('sales::counter.trade_over') }}</p>
+                <div class="pos-grand tabular-nums"><span x-text="mode === 'swap' ? @js(__('sales::counter.swap_customer_pays')) : @js(__('sales::counter.grand_due'))">{{ __('sales::counter.grand_due') }}</span><b x-text="'৳' + money(total)"></b></div>
+                {{-- ⭐ আপনার সাশ্রয় — দিতে হবের ঠিক নিচে, কমলা খোপে; রসিদেও ছাপা হয় (মালিক, ১১ ডিসেম্বর ২০২৬) --}}
+                <div class="pos-savebox tabular-nums" x-show="saving > 0" x-cloak>
+                    <span>{{ __('sales::counter.save_box') }}</span><b x-text="'৳' + money(saving)"></b>
+                </div>
+                <div class="pos-paid">
+                    <label for="paid">{{ __('sales::counter.paid') }}</label>
+                    <input id="paid" name="paid" type="number" step="0.01" min="0" inputmode="decimal" x-model="paid" x-ref="paid" autocomplete="off"
+                           @keydown.enter.prevent="pay()" class="tabular-nums">
+                    <p class="pos-change tabular-nums" x-show="change > 0" x-cloak>
+                        <span>{{ __('sales::counter.change') }}</span><b x-text="'৳' + money(change)"></b>
+                    </p>
+                </div>
+
+                {{-- ⭐ EMI বাছা থাকলে পট্টি — "ব্যাংক কিস্তি (EMI) · প্ল্যান · কার্ডে" আর হলুদ "EMI বাছা" (নমুনা v2 s1) --}}
+                <div class="pos-opt" x-show="emiChosen !== null" x-cloak data-pos-emi-strip>
+                    <x-ui.icon name="card" :size="18" />
+                    <span><b>{{ __('sales::counter.emi_strip') }}</b> · <span x-text="emiChosen ? emiChosen.label : ''"></span> · {{ __('sales::counter.emi_on_card') }}</span>
+                    <span class="pos-tag is-warn">{{ __('sales::counter.emi_picked') }}</span>
+                </div>
+                {{-- ⭐ বিলের ভাগ — পণ্যের ভাগ ধরে যোগফল, তার নিচে করযোগ্য মূল্য আর ভ্যাট (মালিকের অ্যাপোলো তালিকার ১১; [[BillSplit]]) --}}
+                <div class="pos-split tabular-nums" x-show="splitGroups.length > 0" x-cloak data-pos-split>
+                    <template x-for="g in splitGroups" :key="g.name">
+                        <span class="pos-split-g"><span x-text="g.name"></span> <b x-text="'৳' + money(g.amount)"></b></span>
+                    </template>
+                    {{-- ⓘ করযোগ্য মূল্য আর ভ্যাট এখন ওপরের মোটের ঘরে (নমুনা v2 s1) — এখানে দুবার নয় --}}
+                </div>
+
                 {{-- ⭐ হাতের বিল পরে তোলা — হাতের নম্বর আর আসল তারিখ (৭ দিন পর্যন্ত পেছনে) --}}
                 <div class="pos-mbill" x-show="manualOn" x-cloak data-pos-manual>
                     <b>{{ __('sales::counter.mb_btn') }}</b>
@@ -275,15 +263,6 @@
                         <input type="number" name="refill[days]" min="1" max="180" step="1" inputmode="numeric" placeholder="{{ __('sales::counter.refill_days') }}" aria-label="{{ __('sales::counter.refill_days') }}">
                         <input type="tel" name="refill[phone]" maxlength="20" autocomplete="off" placeholder="{{ __('sales::counter.refill_phone') }}" aria-label="{{ __('sales::counter.refill_phone') }}">
                     </div>
-                </div>
-
-                <div class="pos-paid">
-                    <label for="paid">{{ __('sales::counter.paid') }}</label>
-                    <input id="paid" name="paid" type="number" step="0.01" min="0" inputmode="decimal" x-model="paid" x-ref="paid" autocomplete="off"
-                           @keydown.enter.prevent="pay()" class="tabular-nums">
-                    <p class="pos-change tabular-nums" x-show="change > 0" x-cloak>
-                        <span>{{ __('sales::counter.change') }}</span><b x-text="'৳' + money(change)"></b>
-                    </p>
                 </div>
 
                 @if ($awaitingApproval)
@@ -384,5 +363,6 @@
                         </div>
                     </div>
                 @endif
+                @include('sales::pos.partials.counter-pops')
                 <p class="pos-today tabular-nums">{{ __('sales::counter.today') }}: ৳{{ Money::format($todaysTotal) }}</p>
             </section>

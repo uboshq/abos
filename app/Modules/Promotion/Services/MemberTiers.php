@@ -148,6 +148,20 @@ final class MemberTiers
     }
 
     /**
+     * ⭐ সদস্যপদ কত দিন বাকি — স্তর বসার দিন থেকে ১২ মাস (স্তর ১২ মাসের কেনায় মাপা হয়); স্তর না থাকলে null।
+     * ⓘ কাউন্টারের টপ বারের "সদস্য: … · n দিন বাকি" (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬)। মেয়াদ পেরোলে ০।
+     */
+    public function daysLeftOf(int $customerId): ?int
+    {
+        $row = $this->rowOf($customerId);
+        if ($row === null || $row->tier === null || $row->since === null) {
+            return null;
+        }
+
+        return max(0, (int) now()->startOfDay()->diffInDays($row->since->copy()->addYear()->startOfDay(), false));
+    }
+
+    /**
      * ⭐ বিলের পয়েন্টের গুণ — স্তর না থাকলে বা বন্ধ স্তরে ১। ⛔ ঋণাত্মক বা শূন্য গুণ ১ ধরা হয়।
      */
     public function multiplierFor(int $customerId): string

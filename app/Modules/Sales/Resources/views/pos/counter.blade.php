@@ -32,13 +32,15 @@
                      serials: @js(\Illuminate\Support\Facades\Route::has('inventory.serial.index') ? route('inventory.serial.index') : ''),
                      cardStart: @js(route('sales.pos.card_charge.start')), cardShow: @js(route('sales.pos.card_charge.show', ['charge' => '__C__'])),
                      cardByHand: @js(route('sales.pos.card_charge.by_hand', ['charge' => '__C__'])), cardCancel: @js(route('sales.pos.card_charge.cancel', ['charge' => '__C__'])),
-                     billQr: @js(route('sales.pos.bill_qr')),
+                     billQr: @js(route('sales.pos.bill_qr')), doctorQuick: @js(\Illuminate\Support\Facades\Route::has('sales.doctor.quick') ? route('sales.doctor.quick') : ''),
                      sellerLedger: @js(\Illuminate\Support\Facades\Route::has('customer.show') && auth()->user()?->can('customer.view') ? route('customer.show', ['customer' => '__ID__']) : '') },
              devices: @js($devices), custPhones: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->phone])), emiPlans: @js($emiPlans ?? []),
              custLimits: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => $c->effectiveCreditLimit()])), trade: @js($trade),
              cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js($features ?? []),
              cartBack: @js($errors->any() ? (string) old('idempotency_key', '') : ''),
-             custAddresses: @js($trade ? $customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->address()])->filter()->all() : []),
+             oldDelivery: { address: @js((string) old('delivery_address', '')), phone: @js((string) old('delivery_phone', '')) },
+             doctors: @js(($features['doctor'] ?? false) ? \App\Modules\Sales\Models\Doctor::forCounter() : []),
+             custAddresses: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->address()])->filter()->all()),
              custList: @js($customers->map(fn ($c) => ['id' => $c->id, 'name' => $c->nameWithPoint(), 'phone' => (string) $c->phone,
                  // ⓘ কোম্পানির বিলে বাছার যোগ্য — সাধারণ গ্রাহক (CONSUMER) আর হাঁটা খদ্দের নয়
                  'corp' => (int) $c->id !== (int) $walkinId && $c->partyType?->code !== null && $c->partyType->code !== 'CONSUMER',
@@ -68,6 +70,8 @@
                      custFound: @js(__('sales::counter.cust_found')), custToday: @js(__('sales::counter.cust_today')), custDaysAgo: @js(__('sales::counter.cust_days_ago')),
                      custNewRequired: @js(__('sales::counter.quick_customer_required')), custPhoneOk: @js(__('sales::counter.cust_phone_ok')), custPhoneBad: @js(__('sales::counter.cust_phone_bad')), custPhoneTaken: @js(__('sales::counter.cust_phone_taken')), custNewFailed: @js(__('sales::counter.quick_customer_failed')),
                      voidTexts: @js($voidTexts),
+                     docPick: @js(__('sales::counter.doc_pick')), docNeedName: @js(__('sales::counter.doc_need_name')), docSaveFail: @js(__('sales::counter.doc_save_fail')), tierDays: @js(__('sales::counter.tier_days', ['d' => ':d'])),
+                     tpTitles: { cash: @js(__('sales::counter.tp_t_cash')), card: @js(__('sales::counter.tp_t_card')), mfs: @js(__('sales::counter.tp_t_mfs')), bank: @js(__('sales::counter.tp_t_bank')), credit: @js(__('sales::counter.tp_t_credit')), emi: @js(__('sales::counter.tp_t_emi')), gift: @js(__('sales::counter.tp_t_gift')) },
                    },
          })"
          @keydown.window.escape="escape()"
@@ -179,18 +183,19 @@
                 <kbd>F2</kbd>
             </label>
                 {{-- ⭐ প্রেসক্রিপশনের ছবি — বারকোডের লাইনের পাশেই "P" (মালিক, ১৮ ডিসেম্বর ২০২৬: "বারবার বলছি") --}}
+                {{-- ⓘ কেবল চিহ্ন — মাউস রাখলে "প্রেসক্রিপশনের ছবি তুলুন" (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
                 <label class="pos-rxphoto" :class="rxPhoto ? 'is-on' : ''" x-show="features.doctor" x-cloak :title="rxPhotoLabel" data-pos-rx-photo>
                     <input type="file" name="rx_photo" accept="image/*,application/pdf" capture="environment" class="sr-only" @change="rxPicked($event)">
-                    <b aria-hidden="true">P</b><span x-text="rxPhotoLabel"></span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr-only" x-text="rxPhotoLabel"></span>
                 </label>
                 {{-- ⭐ বারকোডের ডানে, নমুনার মতো (অ্যাপোলো): জেনেরিক (Alt+G) · ABV — আজ এই কাউন্টারে গড় বিল · সব মুছুন (Esc-এর একই কাজ) --}}
-                <button type="button" class="pos-scanbtn" x-show="features.generic" x-cloak @click="toggleGeneric()" :aria-pressed="genericOn ? 'true' : 'false'" data-pos-scan-generic>{{ __('sales::counter.generic_btn') }}</button>
+                <button type="button" class="pos-scanbtn is-gen" x-show="features.generic" x-cloak @click="toggleGeneric()" :aria-pressed="genericOn ? 'true' : 'false'" data-pos-scan-generic>{{ __('sales::counter.generic_btn') }}</button>
                 {{-- ⚠️ এক লাইনের @php(…) নয় — পরের @php…@endphp ব্লকের সাথে মিশে $pieceBook গিলে ফেলেছিল (ডেমোতে ৫০০, ১৮ ডিসেম্বর ২০২৬) --}}
                 @php
                     $abv = ($me['bills'] ?? 0) > 0 ? bcdiv((string) ($me['total'] ?? '0'), (string) $me['bills'], 0) : null;
                 @endphp
                 <span class="pos-scanbtn is-abv tabular-nums" title="{{ __('sales::counter.abv_tip') }}" data-pos-abv>ABV <b>{{ $abv !== null ? '৳'.\App\Core\Support\Money::format($abv) : '—' }}</b></span>
-                <button type="button" class="pos-scanbtn is-clear" @click="clearAll()" :disabled="lines.length === 0" data-pos-clear-all>{{ __('sales::counter.clear_all') }}</button>
+                <button type="button" class="pos-scanbtn is-clear" @click="clearAll()" :disabled="lines.length === 0" data-pos-clear-all><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-6 6M11 9l6 6"/></svg>{{ __('sales::counter.clear_all') }}</button>
             </div>
 
             <p x-show="notFound" x-cloak class="pos-miss" role="status">
@@ -445,6 +450,12 @@
                                         {{-- ⭐ ওষুধ: FEFO-র ব্যাচ আর মেয়াদ (লাল = বেচা যাবে না, হলুদ = ৯০ দিনে মেয়াদ শেষ); নিয়ন্ত্রিত ওষুধের চিহ্ন ([[CounterBatchController]]) --}}
                                         <small class="pos-batch tabular-nums" :class="batchClass(line)" x-show="batchNote(line) !== ''" x-text="batchNote(line)" x-cloak data-pos-batch></small>
                                         <span class="pos-tag is-warn pos-rxtag" x-show="features.batch_guard && line.rx" x-cloak data-pos-rx>{{ __('sales::counter.rx_tag') }}</span>
+                                        {{-- ⭐ প্রতিটা ওষুধে আলাদা "আবার কেনার" মনে-করানো — কত দিন পরে (অ্যাপোলোর Reminder, ১৮ ডিসেম্বর ২০২৬) --}}
+                                        <label class="pos-refl" x-show="features.refill" x-cloak data-pos-line-refill :title="@js(__('sales::counter.refill_line_tip'))">
+                                            <x-ui.icon name="bell" :size="14" />
+                                            <input type="number" min="1" max="180" step="1" inputmode="numeric" x-model="line.refill" :name="'refill[lines][' + i + ']'"
+                                                   placeholder="{{ __('sales::counter.refill_line_days') }}" :aria-label="@js(__('sales::counter.refill_line_tip')) + ' · ' + line.name">
+                                        </label>
                                         <small x-show="(line.batch || line.expiry) && batchNote(line) === ''" x-cloak>
                                             <span x-text="line.batch"></span><span x-show="line.batch && line.expiry"> · </span><span x-text="line.expiry"></span>
                                         </small>
@@ -594,7 +605,7 @@
                     {{-- ⭐ কাউন্টারে নেবেন / হোম ডেলিভারি — বিলের নিচে (নমুনা s1); ঠিকানা ডানে, ডেলিভারি বাছলে --}}
                     <span class="pos-otype" role="group" aria-label="{{ __('sales::counter.fulfil') }}">
                         <button type="button" @click="fulfil = 'pickup'" :aria-pressed="fulfil === 'pickup' ? 'true' : 'false'">{{ __('sales::counter.fulfil_pickup') }}</button>
-                        <button type="button" @click="fulfil = 'delivery'" :aria-pressed="fulfil === 'delivery' ? 'true' : 'false'"><x-ui.icon name="truck" :size="18" /> {{ __('sales::counter.fulfil_delivery') }}</button>
+                        <button type="button" @click="chooseDelivery()" :aria-pressed="fulfil === 'delivery' ? 'true' : 'false'"><x-ui.icon name="truck" :size="18" /> {{ __('sales::counter.fulfil_delivery') }}</button>
                     </span>
                     {{-- ⓘ নমুনার মতো এক ঘরে: "5 সারি · 3টা পিসের নম্বর মেলানো"; নিয়মের কথা একবারই, ডানের tip-এ --}}
                     <span x-show="mode !== 'swap'" x-text="@js(__('sales::counter.bill_rows', ['n' => '__N__'])).replace('__N__', lines.length) + (hasTracked ? ' · ' + @js(__('sales::counter.piece_foot', ['n' => '__N__'])).replace('__N__', piecesMatched) : '')"></span>
@@ -602,6 +613,16 @@
                     {{-- ⭐ বদলে: "1 নেওয়া · n নতুন" আর মূল বিলের নিয়ম (নমুনা s3) --}}
                     <span x-show="mode === 'swap'" x-cloak x-text="swapFootText"></span>
                     <span x-show="mode === 'swap'" x-cloak class="pos-tip">{{ __('sales::counter.swap_foot_tip') }}</span>
+                </div>
+                {{-- ⭐ হোম ডেলিভারির ঠিকানার পট্টি — বিলের একদম নিচে, এক সারিতে ঠিকানা আর ফোন (অ্যাপোলো, মালিক ১৮ ডিসেম্বর ২০২৬) --}}
+                <div x-show="fulfil === 'delivery'" x-cloak class="pos-addrbar" data-pos-addrbar>
+                    <x-ui.icon name="truck" :size="18" />
+                    <label class="sr-only" for="pos-deliver-addr">{{ __('sales::counter.deliver_address') }}</label>
+                    <input id="pos-deliver-addr" type="text" name="delivery_address" maxlength="500" autocomplete="street-address" x-model="deliverTo"
+                           placeholder="{{ __('sales::counter.deliver_address') }}" :required="fulfil === 'delivery'" :disabled="fulfil !== 'delivery'">
+                    <label class="sr-only" for="pos-deliver-phone">{{ __('sales::counter.deliver_phone') }}</label>
+                    <input id="pos-deliver-phone" type="tel" name="delivery_phone" maxlength="30" inputmode="tel" autocomplete="tel" x-model="deliverPhone"
+                           placeholder="{{ __('sales::counter.deliver_phone') }}" :disabled="fulfil !== 'delivery'">
                 </div>
             </section>
         </div>
