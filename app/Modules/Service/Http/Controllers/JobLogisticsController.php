@@ -49,9 +49,12 @@ class JobLogisticsController extends Controller implements HasMiddleware
         $data = $request->validate([
             'loaner_id' => ['required', 'integer', Rule::in(Loaner::query()->pluck('id')->all())],
             'deposit_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            // ⭐ ফাঁক ৪৯ — জামানত কোন টাকার খাতে এল
+            'money_account_id' => ['nullable', 'integer', Rule::exists('accounts', 'id')->where('company_id', \App\Core\Support\CompanyContext::id())
+                ->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)->where('is_group', false)],
         ]);
         $this->logistics->lend($job, Loaner::query()->findOrFail($data['loaner_id']),
-            isset($data['deposit_amount']) ? (string) $data['deposit_amount'] : null);
+            isset($data['deposit_amount']) ? (string) $data['deposit_amount'] : null, isset($data['money_account_id']) ? (int) $data['money_account_id'] : null);
 
         return $this->back($job, __('service::message.loaner_lent'));
     }

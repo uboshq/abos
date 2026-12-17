@@ -19,7 +19,7 @@ class LoanerIssue extends Model
     protected $table = 'svc_loaner_issues';
 
     protected $fillable = ['company_id', 'loaner_id', 'job_card_id', 'issued_at', 'deposit_amount', 'issued_by',
-        'returned_at', 'return_note', 'damaged', 'received_by'];
+        'returned_at', 'return_note', 'damaged', 'received_by', 'money_account_id', 'deposit_voucher_id', 'settle_voucher_id'];
 
     protected function casts(): array
     {

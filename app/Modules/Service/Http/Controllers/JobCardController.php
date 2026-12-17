@@ -121,6 +121,10 @@ class JobCardController extends Controller implements HasMiddleware
             // ⭐ S6 — ধার দেওয়ার মতো লোনার
             'availableLoaners' => \App\Modules\Service\Models\Loaner::query()->where('status', \App\Modules\Service\Models\Loaner::AVAILABLE)
                 ->orderBy('name')->pluck('name', 'id')->all(),
+            // ⭐ ফাঁক ৪৯ — জামানত কোন টাকার খাতে আসে
+            'moneyAccounts' => \App\Modules\Accounts\Models\Account::query()->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)
+                ->where('is_group', false)->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name_en', 'name_bn'])
+                ->mapWithKeys(fn ($a) => [$a->id => $a->code.' '.$a->name()])->all(),
             // ⭐ S4 — কাউন্টারে কত উঠবে ([[JobBilling]])
             // ⭐ S5 — দামের তালিকার যা এই যন্ত্রে খাটে
             'priceItems' => \App\Modules\Service\Models\PriceItem::query()->for($job)->with('part')->limit(40)->get(),

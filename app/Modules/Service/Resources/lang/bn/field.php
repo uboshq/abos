@@ -451,4 +451,9 @@ return [
     'self_intake_lead' => 'নিজের ফোনে লিখুন, কাউন্টার মিলিয়ে জমা নেবে',
     'self_intake_qr' => 'কাউন্টারের QR — গ্রাহক নিজে জমার ফর্ম ভরেন',
     'self_intake_hint' => 'ছেপে কাউন্টারে লাগান। ভরা ফর্ম এই তালিকায় "দোকানে আছেন" হয়ে সবার ওপরে আসে; "নিন" চাপলে ভরা জমার ফর্ম খোলে।',
+    'deposit_account' => 'জামানত কোন খাতে এল',
+    'deposit_kept_hint' => 'নষ্ট হলে জামানত ফেরত যায় না',
+    'deposit_taken_narration' => 'লোনারের জামানত — জব :no (:loaner)',
+    'deposit_refund_narration' => 'লোনারের জামানত ফেরত — জব :no',
+    'deposit_kept_narration' => 'নষ্ট লোনারের জামানত রাখা — জব :no: :note',
 ];

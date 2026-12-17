@@ -9,6 +9,9 @@ use App\Modules\Service\Models\JobCard;
 use App\Modules\Service\Models\Loaner;
 use App\Modules\Service\Models\LoanerIssue;
 use App\Modules\Service\Models\Trip;
+use App\Modules\Accounts\Models\Voucher;
+use App\Modules\Accounts\Services\StandardChart;
+use App\Modules\Accounts\Services\VoucherService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,14 +20,16 @@ use Illuminate\Validation\ValidationException;
  * ⭐ S6 ধাপ ১ — লোনার যন্ত্র আর আনা-নেওয়া (পরিকল্পনার অংশ ১৪; RepairDesk/ServiceM8-এর loaner আর pickup/drop-off)।
  *
  * ⓘ লোনার: একটা জবে একসাথে একটাই; দেওয়ার সময় যন্ত্রটা "বাইরে", ফেরালে "আছে" (নষ্ট হলে "বাতিল")।
- * ⛔ লোনার ফেরত না এলে মেরামত করা যন্ত্র হাতে দেওয়া যায় না ([[JobBilling::deliver()]])। জামানতের টাকা আদায়ের পাতায় — এখানে কেবল অঙ্ক।
+ * ⛔ লোনার ফেরত না এলে মেরামত করা যন্ত্র হাতে দেওয়া যায় না ([[JobBilling::deliver()]])।
+ * ⭐ ফাঁক ৪৯ — জামানত খাতায়: নেওয়ায় ২১৫৬ দায় (আয় নয়), ভালো ফেরতে টাকা ফেরত, নষ্ট হলে রাখা → ৪৩০০।
  * ⓘ যাত্রা: পরিকল্পনা → হয়েছে/হয়নি/বাতিল; খরচ থাকলে টাকার কাজের বিলে সেবা পণ্য হয়ে ওঠে ([[JobBilling::linesFor()]])।
  */
 final class JobLogistics
 {
-    public function lend(JobCard $job, Loaner $loaner, ?string $deposit): LoanerIssue
+    /** @param  int|null  $moneyAccountId  ⭐ ফাঁক ৪৯ — জামানত কোন টাকার খাতে এল (নগদ/ব্যাংক/MFS); জামানত থাকলে বাধ্যতামূলক */
+    public function lend(JobCard $job, Loaner $loaner, ?string $deposit, ?int $moneyAccountId = null): LoanerIssue
     {
-        return DB::transaction(function () use ($job, $loaner, $deposit): LoanerIssue {
+        return DB::transaction(function () use ($job, $loaner, $deposit, $moneyAccountId): LoanerIssue {
             /** @var Loaner $locked */
             $locked = Loaner::query()->lockForUpdate()->findOrFail($loaner->id);
             if ($locked->status !== Loaner::AVAILABLE) {
@@ -37,13 +42,42 @@ final class JobLogistics
                 throw ValidationException::withMessages(['loaner_id' => __('service::validation.job_closed')]);
             }
 
+            $amount = bcadd($deposit ?? (string) $locked->deposit_amount, '0', 4);
+            if (bccomp($amount, '0', 4) > 0 && $moneyAccountId === null) {
+                throw ValidationException::withMessages(['money_account_id' => __('service::validation.deposit_account_needed')]);
+            }
+
             $locked->forceFill(['status' => Loaner::OUT])->save();
 
-            return LoanerIssue::query()->create([
+            $issue = LoanerIssue::query()->create([
                 'loaner_id' => $locked->id, 'job_card_id' => $job->id, 'issued_at' => Carbon::now(),
-                'deposit_amount' => $deposit ?? (string) $locked->deposit_amount, 'issued_by' => Actor::userId(),
+                'deposit_amount' => $amount, 'issued_by' => Actor::userId(),
+                'money_account_id' => bccomp($amount, '0', 4) > 0 ? $moneyAccountId : null,
             ]);
+
+            // ⭐ ফাঁক ৪৯ — জামানত হাতে এল: ডেবিট টাকার খাত / ক্রেডিট ২১৫৬ গ্রাহকের জামানত
+            if (bccomp($amount, '0', 4) > 0) {
+                $voucher = $this->voucher(Voucher::RECEIPT, $job, (int) StandardChart::accountFor(StandardChart::CUSTOMER_DEPOSITS)->id, (int) $moneyAccountId, $amount,
+                    __('service::field.deposit_taken_narration', ['no' => $job->document_no, 'loaner' => $locked->name]));
+                $issue->forceFill(['deposit_voucher_id' => $voucher->id])->save();
+            }
+
+            return $issue;
         });
+    }
+
+    /** ⓘ কাউন্টারের টাকার কাগজ — জবের শাখায়, আজকের তারিখে, সাথে সাথে খাতায় (গিফট কার্ডের মতো [[GiftCardService::sell()]]) */
+    private function voucher(string $type, JobCard $job, int $fromAccountId, int $toAccountId, string $amount, string $narration): Voucher
+    {
+        $vouchers = app(VoucherService::class);
+
+        return $vouchers->post($vouchers->create([
+            'type' => $type,
+            'trx_date' => Carbon::now()->toDateString(),
+            'branch_id' => $job->branch_id,
+            'narration' => $narration,
+            'origin' => Voucher::ORIGIN_COUNTER,
+        ], $vouchers->twoLineEntry(type: $type, fromAccountId: $fromAccountId, toAccountId: $toAccountId, amount: $amount)));
     }
 
     public function takeBack(JobCard $job, bool $damaged, ?string $note): LoanerIssue
@@ -59,6 +93,18 @@ final class JobLogistics
 
             $issue->forceFill(['returned_at' => Carbon::now(), 'damaged' => $damaged, 'return_note' => $note, 'received_by' => Actor::userId()])->save();
             Loaner::query()->whereKey($issue->loaner_id)->update(['status' => $damaged ? Loaner::RETIRED : Loaner::AVAILABLE]);
+
+            // ⭐ ফাঁক ৪৯ — জামানতের নিষ্পত্তি: ভালো ফেরতে যে খাতে এসেছিল সেখান থেকে ফেরত; নষ্ট হলে রাখা (অন্যান্য আয়, কারণ লেখা বাধ্যতামূলক)
+            if ($issue->deposit_voucher_id !== null && $issue->settle_voucher_id === null) {
+                $deposits = (int) StandardChart::accountFor(StandardChart::CUSTOMER_DEPOSITS)->id;
+                $amount = (string) $issue->deposit_amount;
+                $voucher = $damaged
+                    ? $this->voucher(Voucher::JOURNAL, $job, (int) StandardChart::accountFor(StandardChart::OTHER_INCOME)->id, $deposits, $amount,
+                        __('service::field.deposit_kept_narration', ['no' => $job->document_no, 'note' => (string) $note]))
+                    : $this->voucher(Voucher::PAYMENT, $job, (int) $issue->money_account_id, $deposits, $amount,
+                        __('service::field.deposit_refund_narration', ['no' => $job->document_no]));
+                $issue->forceFill(['settle_voucher_id' => $voucher->id])->save();
+            }
 
             return $issue;
         });

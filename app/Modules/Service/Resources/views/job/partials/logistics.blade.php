@@ -27,17 +27,19 @@
             <form method="POST" action="{{ route('service.job.loaner.back', ['job' => $job->id]) }}" class="mt-2 grid gap-2 sm:grid-cols-3">
                 @csrf
                 <x-ui.field name="return_note" :label="__('service::field.note')" />
-                <label class="flex min-h-(--spacing-touch) items-center gap-2 self-end text-sm"><input type="checkbox" name="damaged" value="1" class="size-4"> {{ __('service::field.loaner_damaged') }}</label>
+                <label class="flex min-h-(--spacing-touch) items-center gap-2 self-end text-sm"><input type="checkbox" name="damaged" value="1" class="size-4"> {{ __('service::field.loaner_damaged') }}@if ($out->deposit_voucher_id) <span class="text-(--color-ink-muted)">({{ __('service::field.deposit_kept_hint') }})</span>@endif</label>
                 <div class="self-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.loaner_take_back') }}</x-ui.button></div>
             </form>
         @endcan
     @elseif ($job->isOpen() && $job->status !== JobCard::READY)
         @can('logistics', $job)
             @if ($availableLoaners !== [])
-                <form method="POST" action="{{ route('service.job.loaner.lend', ['job' => $job->id]) }}" class="grid gap-2 sm:grid-cols-3">
+                <form method="POST" action="{{ route('service.job.loaner.lend', ['job' => $job->id]) }}" class="grid gap-2 sm:grid-cols-4">
                     @csrf
                     <x-ui.select name="loaner_id" :label="__('service::field.loaner')" :options="$availableLoaners" placeholder="—" required />
                     <x-ui.field name="deposit_amount" type="number" numeric :label="__('service::field.deposit')" :hint="__('service::field.deposit_hint')" />
+                    {{-- ⭐ ফাঁক ৪৯ — জামানত কোন টাকার খাতে এল (খাতায় ২১৫৬ গ্রাহকের জামানত) --}}
+                    <x-ui.select name="money_account_id" :label="__('service::field.deposit_account')" :options="$moneyAccounts ?? []" placeholder="—" />
                     <div class="self-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.loaner_lend') }}</x-ui.button></div>
                 </form>
             @else
