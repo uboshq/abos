@@ -121,6 +121,37 @@ class JobCard extends Model implements Drillable
     /** ⓘ বাইরের অবস্থা — শেষ তিনটা থাকলে ওয়ারেন্টি বাতিল (পানি, খোলা, ভাঙা — আন্তর্জাতিক সাধারণ শর্ত) */
     public const CONDITIONS = ['scratches', 'dents', 'cracked_screen', 'cracked_back', 'water_damage', 'opened_before', 'bent'];
 
+    /** ⭐ ফাঁক ১৬২ — দাগ-ফাটলের জায়গা আর চিহ্ন */
+    public const ZONES = ['screen', 'back', 'frame', 'camera', 'ports', 'buttons'];
+
+    public const ZONE_MARKS = ['scratch', 'dent', 'crack', 'missing'];
+
+    /**
+     * ⭐ ফাঁক ১৬২ — জায়গা → চিহ্ন, কেবল চেনা জায়গা আর চিহ্ন; ফাঁকা জায়গা বাদ।
+     *
+     * @param  array<mixed>|null  $raw
+     * @return array<string, list<string>>|null
+     */
+    public function zonesText(): string
+    {
+        return collect((array) ($this->condition_zones ?? []))
+            ->map(fn ($marks, $zone) => __('service::field.zone_is.'.$zone).': '.collect((array) $marks)->map(fn ($m) => __('service::field.zone_mark_is.'.$m))->implode(', '))
+            ->implode(' · ');
+    }
+
+    public static function cleanZones(?array $raw): ?array
+    {
+        $out = [];
+        foreach (self::ZONES as $zone) {
+            $marks = array_values(array_intersect(self::ZONE_MARKS, (array) ($raw[$zone] ?? [])));
+            if ($marks !== []) {
+                $out[$zone] = $marks;
+            }
+        }
+
+        return $out === [] ? null : $out;
+    }
+
     public const VOIDS_WARRANTY = ['water_damage', 'opened_before', 'cracked_screen', 'cracked_back', 'bent'];
 
     public const PRE_CHECKS = ['power', 'display', 'touch', 'camera', 'speaker', 'microphone', 'charging', 'network', 'buttons'];
@@ -288,7 +319,7 @@ class JobCard extends Model implements Drillable
         'customer_id', 'customer_name', 'customer_phone', 'source', 'source_ref',
         'device_type', 'brand', 'model', 'imei1', 'imei2', 'serial_no', 'color',
         'serial_number_id', 'sold_on', 'warranty_kind', 'warranty_to', 'under_warranty', 'warranty_void',
-        'accessories', 'conditions', 'pre_checks', 'qc_checks', 'qc_by', 'qc_at', 'condition_note', 'problem',
+        'accessories', 'conditions', 'condition_zones', 'pre_checks', 'qc_checks', 'qc_by', 'qc_at', 'condition_note', 'problem',
         'passcode', 'passcode_kind', 'estimate_amount', 'preapproved_limit', 'terms_accepted', 'received_by', 'created_by',
         'technician_id', 'stage_since', 'hold_reason', 'outcome', 'diagnosis', 'diagnosis_fee', 'quote_total', 'quote_version',
         'consent_state', 'consent_version', 'consent_via', 'consent_note', 'consent_at', 'consent_by',
@@ -330,6 +361,7 @@ class JobCard extends Model implements Drillable
             'terms_accepted' => 'boolean',
             'accessories' => 'array',
             'conditions' => 'array',
+            'condition_zones' => 'array', // ⭐ ফাঁক ১৬২
             'pre_checks' => 'array',
             'qc_checks' => 'array',
             'diag_checks' => 'array', // ⭐ ফাঁক ১১০

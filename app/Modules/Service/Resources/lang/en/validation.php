@@ -206,4 +206,5 @@ return [
     'insurance_excess_over' => 'The customer\'s share cannot be more than the approved amount.',
     'handover_check_missing' => 'Not checked yet: :item',
     'handover_checks_changed' => 'The handover checklist changed — open the job again and tick it.',
+    'zone_unknown' => 'An unknown part of the device was marked.',
 ];

@@ -56,6 +56,14 @@ class JobCardRequest extends FormRequest
             'accessories.*' => [Rule::in(JobCard::ACCESSORIES)],
             'conditions' => ['nullable', 'array'],
             'conditions.*' => [Rule::in(JobCard::CONDITIONS)],
+            // ⭐ ফাঁক ১৬২ — জায়গা × চিহ্ন; অচেনা জায়গা ফেরে
+            'condition_zones' => ['nullable', 'array', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (is_array($value) && array_diff(array_keys($value), JobCard::ZONES) !== []) {
+                    $fail(__('service::validation.zone_unknown'));
+                }
+            }],
+            'condition_zones.*' => ['array'],
+            'condition_zones.*.*' => [Rule::in(JobCard::ZONE_MARKS)],
             'pre_checks' => ['nullable', 'array'],
             'pre_checks.*' => [Rule::in(JobCard::CHECK_RESULTS)],
             'condition_note' => ['nullable', 'string', 'max:2000'],

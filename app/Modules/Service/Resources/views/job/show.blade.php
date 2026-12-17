@@ -118,6 +118,10 @@
                 <dd>{{ collect($job->accessories ?? [])->map(fn ($a) => __('service::field.accessory_is.'.$a))->implode(', ') ?: '—' }}</dd>
                 <dt class="text-(--color-ink-muted)">{{ __('service::field.conditions') }}</dt>
                 <dd>{{ collect($job->conditions ?? [])->map(fn ($c) => __('service::field.condition_is.'.$c))->implode(', ') ?: '—' }}</dd>
+                @if (! empty($job->condition_zones))
+                    <dt class="text-(--color-ink-muted)">{{ __('service::field.condition_zones') }}</dt>
+                    <dd data-condition-zones-shown>{{ $job->zonesText() }}</dd>
+                @endif
                 <dt class="text-(--color-ink-muted)">{{ __('service::field.condition_note') }}</dt>
                 <dd class="whitespace-pre-line">{{ $job->condition_note ?: '—' }}</dd>
                 <dt class="text-(--color-ink-muted)">{{ __('service::field.pre_checks') }}</dt>

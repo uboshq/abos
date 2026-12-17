@@ -1030,4 +1030,8 @@ return [
     'mix_title' => 'What comes in, month by month',
     'mix_by' => 'Group by',
     'mix_by_is' => ['device_type' => 'Device type', 'brand' => 'Brand'],
+    'condition_zones' => 'Where the marks are',
+    'zone' => 'Part',
+    'zone_is' => ['screen' => 'Screen', 'back' => 'Back', 'frame' => 'Frame / sides', 'camera' => 'Camera', 'ports' => 'Ports', 'buttons' => 'Buttons'],
+    'zone_mark_is' => ['scratch' => 'Scratch', 'dent' => 'Dent', 'crack' => 'Crack', 'missing' => 'Missing'],
 ];

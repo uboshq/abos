@@ -59,6 +59,9 @@
             <tr><td class="k">{{ __('service::field.intake_kind') }}</td><td>{{ __('service::field.kind_is.'.$job->intake_kind) }}</td></tr>
             <tr><td class="k">{{ __('service::field.problem') }}</td><td>{{ $job->problem }}</td></tr>
             <tr><td class="k">{{ __('service::field.accessories') }}</td><td>{{ collect($job->accessories ?? [])->map(fn ($a) => __('service::field.accessory_is.'.$a))->implode(', ') ?: '—' }}</td></tr>
+            @if (! empty($job->condition_zones))
+                <tr><td class="k">{{ __('service::field.condition_zones') }}</td><td data-slip-zones>{{ $job->zonesText() }}</td></tr>
+            @endif
             <tr><td class="k">{{ __('service::field.conditions') }}</td><td>{{ collect($job->conditions ?? [])->map(fn ($c) => __('service::field.condition_is.'.$c))->implode(', ') ?: '—' }}@if ($job->condition_note) — {{ $job->condition_note }}@endif</td></tr>
             @if ($job->activation_lock)<tr><td class="k">{{ __('service::field.activation_lock') }}</td><td>{{ __('service::field.activation_lock_is.'.$job->activation_lock) }}</td></tr>@endif
             @if ($job->data_backup)<tr><td class="k">{{ __('service::field.data_backup') }}</td><td>{{ __('service::field.data_backup_is.'.$job->data_backup) }}</td></tr>@endif

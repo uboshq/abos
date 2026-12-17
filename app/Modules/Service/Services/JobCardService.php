@@ -104,6 +104,7 @@ final class JobCardService
                 'seal_broken' => $sealBroken,
                 'accessories' => array_values($data['accessories'] ?? []),
                 'conditions' => array_values($data['conditions'] ?? []),
+                'condition_zones' => JobCard::cleanZones($data['condition_zones'] ?? null), // ⭐ ফাঁক ১৬২
                 'pre_checks' => $data['pre_checks'] ?? [],
                 'condition_note' => $data['condition_note'] ?? null,
                 'data_backup' => $data['data_backup'] ?? null, // ⭐ ফাঁক ৪৩

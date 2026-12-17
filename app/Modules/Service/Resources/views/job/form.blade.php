@@ -140,6 +140,34 @@
                     <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('service::field.voids_hint') }}</p>
                 </fieldset>
             </div>
+            {{-- ⭐ ফাঁক ১৬২ — দাগ-ফাটল কোথায় (জায়গা × চিহ্ন) --}}
+            <fieldset class="mt-3" data-condition-zones>
+                <legend class="mb-2 font-semibold">{{ __('service::field.condition_zones') }}</legend>
+                <div class="overflow-x-auto">
+                    <table class="text-sm">
+                        <thead><tr>
+                            <th class="px-2 py-1 text-start text-xs font-medium text-(--color-ink-muted)">{{ __('service::field.zone') }}</th>
+                            @foreach (JobCard::ZONE_MARKS as $mark)
+                                <th class="px-2 py-1 text-xs font-medium text-(--color-ink-muted)">{{ __('service::field.zone_mark_is.'.$mark) }}</th>
+                            @endforeach
+                        </tr></thead>
+                        <tbody>
+                            @foreach (JobCard::ZONES as $zone)
+                                <tr class="border-t border-(--color-border)">
+                                    <td class="px-2 py-1">{{ __('service::field.zone_is.'.$zone) }}</td>
+                                    @foreach (JobCard::ZONE_MARKS as $mark)
+                                        <td class="px-2 py-1 text-center">
+                                            <input type="checkbox" name="condition_zones[{{ $zone }}][]" value="{{ $mark }}" class="size-4"
+                                                   aria-label="{{ __('service::field.zone_is.'.$zone) }} — {{ __('service::field.zone_mark_is.'.$mark) }}"
+                                                   @checked(in_array($mark, (array) (old('condition_zones')[$zone] ?? []), true))>
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </fieldset>
             <label for="condition_note" class="mt-3 block text-sm font-medium">{{ __('service::field.condition_note') }}</label>
             <textarea id="condition_note" name="condition_note" rows="2" class="{{ $area }}">{{ old('condition_note') }}</textarea>
         </section>

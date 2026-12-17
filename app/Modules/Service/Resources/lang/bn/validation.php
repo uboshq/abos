@@ -206,4 +206,5 @@ return [
     'insurance_excess_over' => 'গ্রাহকের ভাগ অনুমোদিত অঙ্কের বেশি হয় না।',
     'handover_check_missing' => 'এখনো দেখা হয়নি: :item',
     'handover_checks_changed' => 'হাতে দেওয়ার তালিকা বদলেছে — কাজটা আবার খুলে টিক দিন।',
+    'zone_unknown' => 'যন্ত্রের অচেনা অংশে চিহ্ন দেওয়া হয়েছে।',
 ];

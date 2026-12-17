@@ -1030,4 +1030,8 @@ return [
     'mix_title' => 'মাসে মাসে কী আসছে',
     'mix_by' => 'কী ধরে',
     'mix_by_is' => ['device_type' => 'যন্ত্রের ধরন', 'brand' => 'ব্র্যান্ড'],
+    'condition_zones' => 'দাগ-ফাটল কোথায়',
+    'zone' => 'অংশ',
+    'zone_is' => ['screen' => 'পর্দা', 'back' => 'পেছন', 'frame' => 'ফ্রেম / পাশ', 'camera' => 'ক্যামেরা', 'ports' => 'পোর্ট', 'buttons' => 'বোতাম'],
+    'zone_mark_is' => ['scratch' => 'দাগ', 'dent' => 'টোল', 'crack' => 'ফাটা', 'missing' => 'নেই'],
 ];
