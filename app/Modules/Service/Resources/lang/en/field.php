@@ -322,6 +322,8 @@ return [
     'quote_unchanged' => 'Quote unchanged since signing',
     'parts_held' => 'Reserved',
     'parts_held_none' => 'Not reserved',
+    'qc_checks' => 'After-repair test',
+    'qc_done_by' => 'Tested by :name, :at',
     'quote_changed_since' => 'Quote changed after signing',
     // ⭐ 18 Dec — online requests
     'book_title' => 'Ask for a repair',

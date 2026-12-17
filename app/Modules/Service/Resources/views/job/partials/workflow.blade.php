@@ -50,6 +50,17 @@
                                  :options="collect($next)->mapWithKeys(fn ($s) => [$s => __('service::field.state_is.'.$s)])->all()" required />
                     <x-ui.select name="outcome" :label="__('service::field.outcome')"
                                  :options="collect([JobCard::REPAIRED, JobCard::UNREPAIRABLE])->mapWithKeys(fn ($o) => [$o => __('service::field.outcome_is.'.$o)])->all()" />
+                    @if (in_array(JobCard::READY, $next, true))
+                        {{-- ⭐ মেরামতের পরের পরীক্ষা — "প্রস্তুত (মেরামত হয়েছে)"-তে লাগে (ফাঁক ৪) --}}
+                        <fieldset class="sm:col-span-2 grid gap-2 sm:grid-cols-3" data-qc-checks>
+                            <legend class="text-sm font-medium">{{ __('service::field.qc_checks') }}</legend>
+                            @foreach (JobCard::PRE_CHECKS as $check)
+                                <x-ui.select name="qc_checks[{{ $check }}]" :id="'qc_check_'.$check" :label="__('service::field.check_is.'.$check)"
+                                             :options="collect(JobCard::CHECK_RESULTS)->mapWithKeys(fn ($r) => [$r => __('service::field.result_is.'.$r)])->all()"
+                                             :selected="old('qc_checks.'.$check, ($job->pre_checks ?? [])[$check] ?? 'untested')" />
+                            @endforeach
+                        </fieldset>
+                    @endif
                     <div class="sm:col-span-2"><x-ui.field name="note" :label="__('service::field.note')" /></div>
                     <div><x-ui.button type="submit" tone="primary">{{ __('service::field.move_to') }}</x-ui.button></div>
                 </form>

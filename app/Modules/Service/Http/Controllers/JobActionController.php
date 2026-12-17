@@ -40,8 +40,10 @@ class JobActionController extends Controller implements HasMiddleware
             'to' => ['required', Rule::in(JobCard::STATES)],
             'note' => ['nullable', 'string', 'max:300'],
             'outcome' => ['nullable', Rule::in(JobCard::OUTCOMES)],
+            'qc_checks' => ['nullable', 'array'],
+            'qc_checks.*' => [Rule::in(JobCard::CHECK_RESULTS)],
         ]);
-        $this->workflow->move($job, $data['to'], $data['note'] ?? null, $data['outcome'] ?? null);
+        $this->workflow->move($job, $data['to'], $data['note'] ?? null, $data['outcome'] ?? null, $data['qc_checks'] ?? null);
 
         return $this->back($request, $job, __('service::message.moved', ['state' => __('service::field.state_is.'.$data['to'])]));
     }
