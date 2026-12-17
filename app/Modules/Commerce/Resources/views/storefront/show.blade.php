@@ -39,7 +39,7 @@
                     @foreach ($lines as $line)
                         @php($product = $line['product'])
                         @php($buyable = $line['state']->value !== 'sold_out')
-                        <li class="flex items-center justify-between gap-3 py-2">
+                        <li id="p-{{ $product->id }}" class="flex items-center justify-between gap-3 py-2">
                             <div class="min-w-0">
                                 <p class="truncate font-medium">{{ app()->getLocale() === 'bn' && filled($product->name_bn) ? $product->name_bn : $product->name_en }}@if (isset($picks[$product->id])) <span class="ms-1 rounded-(--radius-field) bg-(--color-badge-info-bg) px-1.5 text-xs font-normal text-(--color-badge-info-ink)">{{ __('commerce::wishlist.pick.'.$picks[$product->id]) }}</span>@endif</p>
                                 {{-- ⭐ D6ক — প্রকাশিত রিভিউয়ের গড়; চাপলে সব রিভিউ --}}

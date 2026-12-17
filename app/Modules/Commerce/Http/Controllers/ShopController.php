@@ -121,6 +121,14 @@ final class ShopController implements HasMiddleware
         return back()->with('saved', __('commerce::shop.now_closed', ['name' => $shop->name()]));
     }
 
+    /** ⭐ D6খ — ফিডের নতুন চাবি; আগের ঠিকানা সঙ্গে সঙ্গে বন্ধ */
+    public function feedToken(Storefront $shop): RedirectResponse
+    {
+        $shop->forceFill(['feed_token' => \Illuminate\Support\Str::random(40)])->save();
+
+        return back()->with('saved', __('commerce::shop.feed.made'));
+    }
+
     private function form(Request $request, Storefront $shop): View
     {
         $name = fn ($m) => $m->code.' · '.(app()->getLocale() === 'bn' && filled($m->name_bn) ? $m->name_bn : $m->name_en);

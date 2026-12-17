@@ -70,6 +70,8 @@ final class ShopShelf
 
         // ⭐ D5চ — সই হওয়া, সময়ের ভেতরের ফ্ল্যাশ সেল: তাকের দাম আর সেলের দামের কমটা; তাকের দাম না থাকলে সেলও নয়
         $flash = FlashSales::liveLines($shop, array_keys($byId), $at);
+        // ⭐ D6খ — সেলের আগের দাম (ফিডে price, সেলের দাম sale_price)
+        $regular = $prices;
 
         foreach ($flash as $id => $line) {
             if (! isset($prices[$id]) || bccomp((string) $line->price, $prices[$id], 4) >= 0) {
@@ -106,7 +108,7 @@ final class ShopShelf
             $left = isset($flash[$id]) ? $flash[$id]->left() : null;
             $qty = $left !== null && bccomp($left, $qty, 4) < 0 ? $left : $qty;
 
-            $out[$id] = new ShelfLine($id, $price, $qty, $state, $flash[$id] ?? null);
+            $out[$id] = new ShelfLine($id, $price, $qty, $state, $flash[$id] ?? null, isset($flash[$id]) ? ($regular[$id] ?? null) : null);
         }
 
         return $out;

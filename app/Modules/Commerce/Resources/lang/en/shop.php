@@ -73,4 +73,12 @@ return [
         'host_taken' => 'The address ":host" belongs to another shop.',
         'warehouse_elsewhere' => 'That warehouse is in another branch — choose one of the shop\'s branch.',
     ],
+    // ⭐ D6খ — product feed
+    'feed' => [
+        'title' => 'Product feed (Google, Facebook, TikTok)',
+        'note' => 'Give this address to Google Merchant Center or a Facebook/TikTok catalog as the feed URL. Prices and stock follow the shop; Google skips items without a picture. A new key closes the old address.',
+        'make' => 'Make the feed address',
+        'rotate' => 'New key (old one closes)',
+        'made' => 'New feed address made.',
+    ],
 ];

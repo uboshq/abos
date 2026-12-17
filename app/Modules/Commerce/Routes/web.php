@@ -8,6 +8,7 @@ use App\Modules\Commerce\Http\Controllers\GatewayController;
 use App\Modules\Commerce\Http\Controllers\ListingController;
 use App\Modules\Commerce\Http\Controllers\OrderController;
 use App\Modules\Commerce\Http\Controllers\PaymentController;
+use App\Modules\Commerce\Http\Controllers\ProductFeedController;
 use App\Modules\Commerce\Http\Controllers\FlashSaleController;
 use App\Modules\Commerce\Http\Controllers\ReferralController;
 use App\Modules\Commerce\Http\Controllers\ReturnController;
@@ -35,6 +36,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/shops/{shop}/warehouses', [ShopController::class, 'addWarehouse'])->name('shop.warehouse.store');
     Route::post('/shops/{shop}/live', [ShopController::class, 'goLive'])->name('shop.live');
     Route::post('/shops/{shop}/close', [ShopController::class, 'close'])->name('shop.close');
+    // ⭐ D6খ — ফিডের চাবি বানানো/বদলানো (পুরনো ঠিকানা বন্ধ)
+    Route::post('/shops/{shop}/feed-token', [ShopController::class, 'feedToken'])->name('shop.feed_token');
 
     Route::get('/listings', [ListingController::class, 'index'])->name('listing.index');
     Route::post('/listings', [ListingController::class, 'store'])->name('listing.store');
@@ -126,6 +129,11 @@ Route::middleware([OpensTheShopDoor::class, 'throttle:120,1'])->group(function (
     // ⭐ D5ঙ — নিজের সাবস্ক্রিপশন থামানো, চালু, একবার বাদ, বন্ধ
     Route::post('/store/{shop}/account/subscriptions/{subscription}/{action}', [BuyerAccountController::class, 'subscription'])
         ->whereNumber('subscription')->whereIn('action', ['pause', 'resume', 'skip', 'cancel'])->middleware('throttle:20,1')->name('account.subscription');
+    // ⭐ D6খ — পণ্যের ফিড (Google/Facebook/TikTok) আর পণ্যের ছবি
+    Route::get('/store/{shop}/feed/{token}.xml', [ProductFeedController::class, 'feed'])->where('token', '[A-Za-z0-9]{40}')
+        ->middleware('throttle:30,1')->name('storefront.feed');
+    Route::get('/store/{shop}/image/{product}', [ProductFeedController::class, 'image'])->whereNumber('product')
+        ->middleware('throttle:300,1')->name('storefront.image');
     // ⭐ D6ক — একটা পণ্যের প্রকাশিত রিভিউ; নিজের কেনা পণ্যের রিভিউ লেখা
     Route::get('/store/{shop}/reviews/{product}', [StorefrontController::class, 'reviews'])->whereNumber('product')->name('storefront.reviews');
     Route::post('/store/{shop}/account/reviews/{product}', [BuyerAccountController::class, 'review'])->whereNumber('product')

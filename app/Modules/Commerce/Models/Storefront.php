@@ -58,7 +58,8 @@ class Storefront extends Model
         'referral_on', 'referral_reward', 'referral_percent', 'referral_min_order', 'live_at', 'closed_at', 'created_by',
     ];
 
-    protected $hidden = ['preview_password_hash'];
+    // ⭐ D6খ — ফিডের চাবিও গোপন
+    protected $hidden = ['preview_password_hash', 'feed_token'];
 
     protected function casts(): array
     {

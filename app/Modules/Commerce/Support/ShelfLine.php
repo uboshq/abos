@@ -18,5 +18,7 @@ final class ShelfLine
         public readonly ShelfState $state,
         // ⭐ D5চ — এই দাম ফ্ল্যাশ সেলের হলে তার সারি (অর্ডারে একক গোনা হয়, [[FlashSales::claim()]])
         public readonly ?FlashSaleLine $flash = null,
+        // ⭐ D6খ — ফ্ল্যাশ সেলে থাকলে সেলের আগের দাম (ফিডের price); নইলে null
+        public readonly ?string $regular = null,
     ) {}
 }

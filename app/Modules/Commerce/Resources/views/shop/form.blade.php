@@ -142,6 +142,21 @@
                 </section>
             </div>
 
+            {{-- ⭐ D6খ — পণ্যের ফিড: Google Merchant Center / Facebook / TikTok-এ এই ঠিকানা দিন --}}
+            <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+                <h2 class="mb-2 text-sm font-semibold">{{ __('commerce::shop.feed.title') }}</h2>
+                <p class="mb-2 text-sm text-(--color-ink-muted)">{{ __('commerce::shop.feed.note') }}</p>
+                @if ($shop->feed_token)
+                    <p class="mb-2 break-all font-mono text-xs">{{ route('commerce.storefront.feed', [$shop->public_id, $shop->feed_token]) }}</p>
+                @endif
+                @if ($canManage)
+                    <form method="POST" action="{{ route('commerce.shop.feed_token', $shop) }}">
+                        @csrf
+                        <x-ui.button type="submit" tone="secondary">{{ __($shop->feed_token ? 'commerce::shop.feed.rotate' : 'commerce::shop.feed.make') }}</x-ui.button>
+                    </form>
+                @endif
+            </section>
+
             <section data-boxed class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
                 <h2 class="mb-2 text-sm font-semibold">{{ __('commerce::shop.section.status') }} · {{ __('commerce::shop.status.'.$status) }}</h2>
                 @if ($status !== 'live' && $missing !== [])
