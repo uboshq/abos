@@ -120,6 +120,10 @@ final class JobCardService
      */
     private function tellTheCustomer(JobCard $job): void
     {
+        // ⭐ ফাঁক ১৫ — দলে জমা: যন্ত্র-প্রতি SMS নয়, দলের একটাই ([[tellTheBatch()]])
+        if ($job->source === JobCard::FROM_BATCH) {
+            return;
+        }
         $phone = PartyMessages::phone($job->customer_phone);
         if ($phone === null || ! (bool) $this->settings->get('service.sms.on_intake', true) || ! $this->sms->hasPhone()) {
             return;
@@ -131,6 +135,20 @@ final class JobCardService
             'device' => $job->deviceName(),
             'date' => $job->promised_on?->format('d/m/Y') ?? '—',
             'link' => $job->trackUrl(),
+        ]), SmsOutbox::PARTY);
+    }
+
+    /** ⭐ ফাঁক ১৫ — দলে জমার একটাই SMS: কয়টা যন্ত্র, প্রথম আর শেষ জব নম্বর */
+    public function tellTheBatch(string $customerPhone, int $count, string $firstNo, string $lastNo): void
+    {
+        $phone = PartyMessages::phone($customerPhone);
+        if ($phone === null || ! (bool) $this->settings->get('service.sms.on_intake', true) || ! $this->sms->hasPhone()) {
+            return;
+        }
+
+        $this->sms->queue($phone, __('service::sms.batch_received', [
+            'company' => (string) (CompanyContext::id() !== null ? \App\Models\Company::query()->find(CompanyContext::id())?->name() : ''),
+            'count' => $count, 'first' => $firstNo, 'last' => $lastNo,
         ]), SmsOutbox::PARTY);
     }
 }

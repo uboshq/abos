@@ -6,6 +6,8 @@ return [
     'dashboard' => 'Dashboard',
     'new_job' => 'New job card',
     'jobs' => 'Job cards',
+    'my_jobs' => 'My jobs',
+    'batch_new' => 'Many devices at once',
     'board' => 'Work board',
     'diagnosis' => 'Diagnosis & quotes',
     'awaiting_consent' => 'Awaiting customer approval',

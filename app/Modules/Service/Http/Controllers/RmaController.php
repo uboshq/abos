@@ -32,6 +32,7 @@ class RmaController extends Controller implements HasMiddleware
         return [
             new Middleware('can:viewAny,'.JobCard::class, only: ['index', 'claims', 'parts']),
             new Middleware('can:rma,job', only: ['send', 'receive', 'claim']),
+            new Middleware('can:service.job.assign', only: ['askDone']),
         ];
     }
 
@@ -71,7 +72,29 @@ class RmaController extends Controller implements HasMiddleware
                 'jobs' => $group->pluck('job_card_id')->unique()->count()];
         })->sortByDesc('short')->values();
 
-        return view('service::rma.parts', ['menu' => $this->menu->forUser($request->user()), 'rows' => $rows]);
+        // ⭐ ফাঁক ১৮ — টেকনিশিয়ানের চাওয়া, এখনো দেওয়া হয়নি (দেখা যায় এমন কাজেরই — শাখার দেয়াল কাজের)
+        $asks = \App\Modules\Service\Models\JobEvent::query()->with(['job', 'user'])
+            ->whereNotNull('part_ask')->whereNull('part_done_at')
+            ->whereIn('job_card_id', JobCard::query()->select('id'))
+            ->orderBy('happened_at')->limit(200)->get();
+
+        return view('service::rma.parts', ['menu' => $this->menu->forUser($request->user()), 'rows' => $rows, 'asks' => $asks]);
+    }
+
+    /** ⭐ ফাঁক ১৮ — চাওয়া যন্ত্রাংশ দেওয়া হলো: চিহ্ন, আর যিনি চেয়েছিলেন তাঁকে খবর */
+    public function askDone(Request $request, \App\Modules\Service\Models\JobEvent $event, \App\Core\Services\NotificationService $notify): RedirectResponse
+    {
+        abort_if($event->part_ask === null || $event->part_done_at !== null, 404);
+        $job = JobCard::query()->findOrFail($event->job_card_id); // ⓘ শাখার দেয়াল কাজের — দেখা না গেলে 404
+        $event->forceFill(['part_done_at' => now(), 'part_done_by' => $request->user()->id])->save();
+
+        $asker = $event->user_id === null ? null : \App\Models\User::query()->where('is_active', true)->find($event->user_id);
+        if ($asker !== null && $asker->id !== $request->user()->id) {
+            $notify->send($asker, 'service.part_given', __('service::message.part_given', ['part' => $event->part_ask, 'no' => $job->document_no]), null,
+                route('service.my.index'), priority: 'normal', key: 'svc-part-given:'.$event->id, about: $job);
+        }
+
+        return redirect()->route('service.parts.index')->with('saved', __('service::message.part_given_saved'));
     }
 
     public function send(Request $request, JobCard $job, RmaDesk $desk): RedirectResponse

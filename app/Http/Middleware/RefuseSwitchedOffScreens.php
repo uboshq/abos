@@ -10,6 +10,7 @@ use App\Core\Services\MenuSwitches;
 use App\Core\Services\SettingsService;
 use App\Core\Support\CompanyContext;
 use App\Models\BranchModule;
+use App\Models\Company;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -98,7 +99,20 @@ final class RefuseSwitchedOffScreens
             $module = $this->moduleFor($name, $route->parameters());
             abort_if($module !== null && ! app(LicensedModules::class)->covers($module), 404, __('core.message.screen_switched_off'));
 
-            return $next($request);
+            /*
+             * ⭐ প্ল্যাটফর্মে স্থগিত বা বন্ধ কোম্পানির অতিথি পাতা নেই (৪০৪) — অবস্থা, অনুরোধ, দামের তালিকা, CRM-এর ফর্ম/ল্যান্ডিং/
+             *   ইভেন্ট/জরিপ, দোকান: সব পাতা। ⓘ কোম্পানি চেনা হয় কন্ট্রোলারে, তাই পাহারা বসে [[CompanyContext::set()]]-এ, এই
+             *   অনুরোধের জন্যই; শেষে তোলা হয় (পরের অনুরোধে বা কিউতে লেগে থাকে না)।
+             */
+            CompanyContext::gateGuestCompany(static function (int $companyId): void {
+                abort_unless(self::companyIsOpen($companyId), 404);
+            });
+
+            try {
+                return $next($request);
+            } finally {
+                CompanyContext::gateGuestCompany(null);
+            }
         }
 
         /*
@@ -125,6 +139,18 @@ final class RefuseSwitchedOffScreens
         }
 
         return $next($request);
+    }
+
+    /**
+     * ⓘ কোম্পানি বাইরের মানুষের জন্য খোলা কি না — মোছা নয়, `is_active`, আর প্ল্যাটফর্মের অবস্থা স্থগিত/বন্ধ নয়
+     *   ([[\App\Core\Platform\PlatformDesk::move()]] দুটোই একসাথে বসায়; যেকোনো একটা বন্ধ বললেই বন্ধ)।
+     */
+    public static function companyIsOpen(int $companyId): bool
+    {
+        $company = Company::query()->whereKey($companyId)->first(['id', 'is_active', 'platform_status']);
+
+        return $company !== null && (bool) $company->is_active
+            && ! in_array((string) $company->platform_status, ['suspended', 'closed'], true);
     }
 
     /**

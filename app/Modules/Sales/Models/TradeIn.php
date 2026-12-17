@@ -10,6 +10,8 @@ use App\Core\Concerns\IsAudited;
 use App\Core\Concerns\ScopedToUserBranch;
 use App\Core\Concerns\ScopedToUserDealers;
 use App\Core\Contracts\Drillable;
+use App\Core\Contracts\ShowsItselfForSigning;
+use App\Core\Support\Money;
 use App\Modules\Customer\Models\Customer;
 use App\Modules\Inventory\Models\Product;
 use App\Modules\Inventory\Models\SerialNumber;
@@ -39,7 +41,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $price
  * @property ?int $sales_invoice_id
  */
-class TradeIn extends Model implements Drillable
+class TradeIn extends Model implements Drillable, ShowsItselfForSigning
 {
     use BelongsToCompany;
     use HasPublicId;
@@ -60,8 +62,14 @@ class TradeIn extends Model implements Drillable
 
     public const KIND_BUY_BACK = 'buy_back';
 
-    /** বিল বাতিলে বদলও ফিরল */
+    /** বিল বাতিলে বদলও ফিরল; পুরনো কেনায় — ম্যানেজার ফেরালেন */
     public const CANCELLED = 'cancelled';
+
+    /**
+     * ⭐ পুরনো কেনা ম্যানেজারের মোবাইলে সইয়ের অপেক্ষায় (CO, ১৯ ডিসেম্বর ২০২৬) — পিস, মজুদ, খাতা, টাকা কিছুই নড়েনি;
+     *   সই এলে কাউন্টার শেষ করে ([[TradeInService::finishWaiting()]])।
+     */
+    public const WAITING = 'waiting';
 
     /** ⭐ পুরনো কেনায় বিক্রেতাকে টাকা কোন পথে — ড্রয়ার · MFS · ব্যাংক · পাওনা হিসেবে রাখা (নমুনা s4) */
     public const PAY_WAYS = ['cash', 'mfs', 'bank', 'credit'];
@@ -79,6 +87,8 @@ class TradeIn extends Model implements Drillable
         'price', 'sales_invoice_id', 'voucher_id', 'approved_by', 'created_by',
         // ⭐ পুরনো কেনা, নমুনা s4 (১৮ ডিসেম্বর ২০২৬): বিক্রেতা কত চাইলেন, ১২টা যাচাইয়ের উত্তর, টাকা কোন পথে
         'asked_price', 'checks', 'pay_by', 'pay_method_id', 'pay_ref',
+        // ⭐ সইয়ের অপেক্ষায় — IMEI দুটো আর ড্রয়ারের খাতা, পিস তখনো খাতায় নেই ([[WAITING]])
+        'held_input',
     ];
 
     protected function casts(): array
@@ -91,6 +101,7 @@ class TradeIn extends Model implements Drillable
             'price' => 'decimal:4',
             'asked_price' => 'decimal:4',
             'checks' => 'array',
+            'held_input' => 'array',
         ];
     }
 
@@ -151,6 +162,42 @@ class TradeIn extends Model implements Drillable
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(SalesInvoice::class, 'sales_invoice_id');
+    }
+
+    /**
+     * ⭐ ম্যানেজারের সইয়ের পাতা (মোবাইলেও) — কে বেচছেন, কোন ফোন, কত দাম, গাইড কত, টাকা কোন পথে; নিচে ১২টা যাচাইয়ের উত্তর।
+     * ⓘ কলাম key-সহ, সারি key ধরে — সরল লেখার কলামে পাতাটাই ৫০০ ([[ShowsItselfForSigning]])।
+     */
+    public function signingSheet(): array
+    {
+        $this->loadMissing(['customer', 'modelProduct', 'grade']);
+        $guide = TradeInGuide::priceFor((int) $this->model_product_id, (int) $this->grade_id);
+        $held = (array) ($this->held_input ?? []);
+        $answers = (array) ($this->checks ?? []);
+
+        return [
+            'facts' => array_values(array_filter([
+                ['label' => __('sales::trade_in.sheet.doc'), 'value' => (string) $this->document_no],
+                ['label' => __('sales::trade_in.sheet.seller'), 'value' => (string) ($this->customer?->name() ?? '')],
+                ['label' => __('sales::trade_in.sheet.model'), 'value' => trim(($this->modelProduct?->name() ?? '').' · '.($this->grade?->name() ?? ''), ' ·')],
+                ['label' => 'IMEI', 'value' => trim(((string) ($held['imei'] ?? '')).' '.((string) ($held['imei2'] ?? '')))],
+                ['label' => __('sales::trade_in.sheet.price'), 'value' => Money::format((string) $this->price, 2)],
+                ['label' => __('sales::trade_in.sheet.asked'), 'value' => $this->asked_price === null ? '' : Money::format((string) $this->asked_price, 2)],
+                ['label' => __('sales::trade_in.sheet.guide'), 'value' => $guide === null ? (string) __('sales::trade_in.sheet.no_guide') : Money::format($guide, 2)],
+                ['label' => __('sales::trade_in.sheet.pay'), 'value' => $this->pay_by === null ? '' : (string) __('sales::trade_in.pay_way.'.$this->pay_by)],
+            ], fn (array $f) => trim($f['value']) !== '')),
+            'columns' => [
+                ['key' => 'check', 'label' => (string) __('sales::trade_in.sheet.col_check')],
+                ['key' => 'answer', 'label' => (string) __('sales::trade_in.sheet.col_answer')],
+            ],
+            'rows' => collect($answers)->map(fn ($answer, $key) => [
+                'check' => (string) __('sales::trade_in.check.'.$key),
+                'answer' => is_string($answer) && __('sales::trade_in.answer.'.$answer) !== 'sales::trade_in.answer.'.$answer
+                    ? (string) __('sales::trade_in.answer.'.$answer)
+                    : (string) $answer,
+            ])->values()->all(),
+            'party' => ['type' => 'customer', 'id' => (int) $this->customer_id],
+        ];
     }
 
     public static function drillSourceType(): string

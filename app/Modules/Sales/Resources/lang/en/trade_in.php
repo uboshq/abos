@@ -51,4 +51,18 @@ return [
         'ok' => 'OK', 'no' => 'No', 'marks' => 'Marks', 'broken' => 'Broken', 'dent' => 'Dent', 'fault' => 'Fault',
         'none' => 'None', 'signs' => 'Signs', 'yes' => 'Yes', 'full' => 'Full', 'cable' => 'Cable only',
     ],
+    // ⭐ Buy-back signed from the manager's phone (CO, 19 Dec 2026)
+    'approval' => 'Used phone buy-back',
+    'no_phone_flow' => 'No approval flow is set for phone sign-off — pick a manager and enter their PIN.',
+    'imei_taken' => 'IMEI :imei is already in stock or on another waiting buy-back — check that first.',
+    'wait_audit' => ':no · IMEI :imei · ৳:price · waiting for the manager\'s signature',
+    'refused_audit' => ':no · refused by the manager — buy-back cancelled, no money paid',
+    'not_waiting' => ':no is no longer waiting.',
+    'still_waiting' => ':no — the manager has not signed yet.',
+    'waiting_sent' => 'Buy-back :no sent to the manager\'s phone — press "Pay" once signed.',
+    'refused' => 'The manager refused :no — buy-back cancelled, no money paid.',
+    'sheet' => [
+        'doc' => 'Document', 'seller' => 'Seller', 'model' => 'Model · grade', 'price' => 'Price offered', 'asked' => 'Seller asked',
+        'guide' => 'Price guide', 'no_guide' => 'No guide', 'pay' => 'Paid by', 'col_check' => 'Check', 'col_answer' => 'Answer',
+    ],
 ];

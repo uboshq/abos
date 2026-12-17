@@ -29,6 +29,9 @@ final class ANewCustomerFromTheCounterCarriesItsBranchStampTest extends TestCase
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         config(['abos.branch_pin.grace_until' => now()->subMinute()->toIso8601String()]);
+        // ⓘ POS-এর পর্দা সুইচে চলে — বন্ধ থাকলে ৪০৪ (Mac cs20); এই সংস্করণে অফিসের POS পাতা খোলে
+        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
+        config(['abos.edition' => 'abos']);
     }
 
     public function test_the_counter_page_carries_the_stamp_and_a_stamped_save_lands(): void

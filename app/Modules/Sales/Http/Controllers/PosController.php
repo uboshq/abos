@@ -176,6 +176,7 @@ class PosController extends Controller implements HasMiddleware
                 'limit' => (string) ($this->settings->get('sales.buyback_cash_limit', 0) ?: '0'),
                 // ⭐ নমুনা s4 "এই মানুষ আগে ২ বার বিক্রি করেছেন (শেষ: …)" — বিক্রেতা প্রতি পুরনো কেনার গোনা আর শেষ তারিখ
                 'sold_before' => \App\Modules\Sales\Models\TradeIn::query()->where('kind', \App\Modules\Sales\Models\TradeIn::KIND_BUY_BACK)
+                    ->where('status', \App\Modules\Sales\Models\TradeIn::DONE)
                     ->selectRaw('customer_id, COUNT(*) as n, MAX(trx_date) as last')->groupBy('customer_id')->get()
                     ->mapWithKeys(fn ($r) => [(string) $r->customer_id => ['n' => (int) $r->n, 'last' => $r->last !== null ? \Illuminate\Support\Carbon::parse($r->last)->format('d-m-Y') : null]]),
             ],
@@ -302,6 +303,14 @@ class PosController extends Controller implements HasMiddleware
              * ম্যানেজারের পাসওয়ার্ড ক্যাশিয়ারের মুখস্থ হয়ে যেত।
              */
             'awaitingApproval' => $this->awaitingApproval($request),
+            // ⭐ ম্যানেজারের মোবাইলে অনুমোদন — অপেক্ষার ফিতা এই ঠিকানা দেখে ([[approvalState()]], নমুনা v2 অমিল ৯৪)
+            'approvalStateUrl' => $this->awaitingApproval($request) ? route('sales.pos.approval_state', (int) $request->query('resume')) : null,
+            // ⭐ মোবাইলে পাঠানো পুরনো কেনা — অবস্থা দেখার আর শেষ করার ঠিকানা (ঠিকানায় `buy_wait`, তাই পাতা নতুন করলেও থাকে)
+            'buyWaitUrl' => $request->integer('buy_wait') > 0 ? route('sales.pos.buy_approval_state', $request->integer('buy_wait')) : null,
+            'buyFinishUrl' => $request->integer('buy_wait') > 0 ? route('sales.pos.buy_finish', ['trade' => $request->integer('buy_wait')] + $this->stay()) : null,
+            // ⓘ মোবাইলের পথ খোলা কি না — সচল ছক থাকলে; না থাকলে "অনুমোদন চান" আগের মতো PIN-এর ঘরে নেয়
+            'buyPhoneOn' => \App\Models\ApprovalFlow::query()->where('module', 'sales')
+                ->where('action', \App\Modules\Sales\Services\TradeInService::APPROVAL_ACTION)->where('is_active', true)->exists(),
         ]);
     }
 
@@ -474,6 +483,10 @@ class PosController extends Controller implements HasMiddleware
             // ⭐ গিফট কার্ড / স্টোর ক্রেডিট — বিলের একটা অংশ ([[GiftCardService::redeem()]])
             'gift_card' => ['nullable', 'array'],
             'gift_card.code' => ['nullable', 'string', 'max:24'],
+            'gift_card.pin' => ['nullable', 'string', 'max:12'],
+            // ⭐ খরচ — গ্রাহকের বিলে যোগ (ডেলিভারি/সার্ভিস চার্জ), টাকায়; কারণ রসিদের পাশে খাতায় ([[PosService]] `freight_charge`)
+            'charge_amount' => ['nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
+            'charge_note' => ['nullable', 'string', 'max:80'],
             'gift_card.amount' => ['required_with:gift_card.code', 'nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
             'trade_in' => ['nullable', 'array'],
             'trade_in.product_id' => ['required_with:trade_in', 'integer'],
@@ -1084,6 +1097,43 @@ class PosController extends Controller implements HasMiddleware
      * না জানালে তিনি পুরোটা টাইপ করতেন, আর সেবাটা আটকে দিত — ক্রেতার
      * সামনে দাঁড়িয়ে।
      */
+    /**
+     * ⭐ অনুমোদনের অপেক্ষায় ঝোলা বিল — এখন কী অবস্থা (নমুনা v2 অমিল ৯৪, মালিক ১৭ ডিসেম্বর ২০২৬)।
+     *
+     * ⓘ কাউন্টার কয়েক সেকেন্ড পরপর দেখে: `waiting` (কার কাছে), `rejected` (ফেরত), `done` (শেষ সইয়ের পর বিল নিজেই পাকা —
+     *   [[FinishTheHeldSaleOnTheLastSignature]]), `ready` (সই পূর্ণ, পাকা হওয়ার অপেক্ষা), `none` (অপেক্ষার কিছু নেই)।
+     * ⛔ কেবল পড়া — কিছু বদলায় না। বিল কোম্পানি আর শাখার দেয়ালের ভিতরে না হলে রুট-বাইন্ডিংই ৪০৪।
+     */
+    public function approvalState(SalesInvoice $invoice): JsonResponse
+    {
+        abort_unless((int) $invoice->company_id === CompanyContext::id(), 404);
+
+        if ($invoice->status !== DocumentStatus::DRAFT) {
+            return response()->json(['state' => 'done', 'no' => $invoice->document_no, 'text' => __('sales::counter.approval_done', ['no' => $invoice->document_no])]);
+        }
+
+        $finisher = app(\App\Modules\Sales\Services\HeldCounterSaleFinisher::class);
+        $ready = $finisher->readiness($invoice);
+
+        $state = match ($ready['state']) {
+            \App\Modules\Sales\Services\HeldCounterSaleFinisher::WAITING => 'waiting',
+            \App\Modules\Sales\Services\HeldCounterSaleFinisher::REJECTED => 'rejected',
+            \App\Modules\Sales\Services\HeldCounterSaleFinisher::FINISHED => 'ready',
+            default => 'none',
+        };
+
+        // ⓘ কার কাছে আছে — নাম কেবল; ফোন নম্বর বা ইমেইল কাউন্টারে যায় না
+        $signers = [];
+        if ($state === 'waiting') {
+            $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
+            $ids = collect($finisher->latestApprovals($invoice))->where('status', \App\Models\Approval::PENDING)
+                ->flatMap(fn ($a) => $engine->signersNow($a))->unique()->values()->all();
+            $signers = \App\Models\User::query()->whereKey($ids)->orderBy('name')->pluck('name')->all();
+        }
+
+        return response()->json(['state' => $state, 'no' => $invoice->document_no, 'text' => $ready['reason'], 'signers' => $signers]);
+    }
+
     public function bill(Request $request): JsonResponse
     {
         try {
@@ -1144,6 +1194,8 @@ class PosController extends Controller implements HasMiddleware
             'trade_in.accessories' => ['nullable', 'string', 'max:300'],
             'trade_in.approver_id' => ['nullable', 'integer'],
             'trade_in.approver_pin' => ['nullable', 'string', 'max:12'],
+            // ⭐ PIN-এর বদলে ম্যানেজারের মোবাইলে ([[TradeInService::waitForThePhone()]])
+            'trade_in.ask_phone' => ['nullable', 'boolean'],
             // ⭐ নমুনা s4 (১৮ ডিসেম্বর ২০২৬) — এখানে শুধু আকার; কোনটা লাগবেই, তা পরিচয়ের নিয়মের পরে
             //   [[TradeInService::assertBuyBackEvidence()]]-এ, যাতে আগের ভুলগুলো (খুচরা ক্রেতা, NID, PIN) আগের মতোই আগে ধরা পড়ে
             'trade_in.asked_price' => ['nullable', 'regex:/^\d{1,12}(\.\d{1,4})?$/'],
@@ -1159,6 +1211,77 @@ class PosController extends Controller implements HasMiddleware
         $photos = array_intersect_key((array) $request->file('photos', []), array_flip(TradeIn::PHOTOS));
         $trade = $this->pos->buyBack($data, $photos);
 
+        if ($trade->status === TradeIn::WAITING) {
+            return redirect()
+                ->route('sales.pos.index', $this->stay(['mode' => 'buy', 'buy_wait' => (int) $trade->id]))
+                ->with('status', __('sales::trade_in.waiting_sent', ['no' => $trade->document_no]));
+        }
+
+        return $this->bought($trade);
+    }
+
+    /**
+     * ⭐ ম্যানেজারের মোবাইলে পাঠানো পুরনো কেনা — এখন কী অবস্থা (বিলের [[approvalState()]]-এর একই আকার)।
+     * ⛔ কেবল পড়া — কিছু বদলায় না। কাগজ কোম্পানি আর শাখার দেয়ালের ভিতরে না হলে ৪০৪।
+     */
+    public function buyApprovalState(int $trade): JsonResponse
+    {
+        $trade = TradeIn::query()->where('kind', TradeIn::KIND_BUY_BACK)->findOrFail($trade);
+        abort_unless((int) $trade->company_id === CompanyContext::id(), 404);
+
+        if ($trade->status !== TradeIn::WAITING) {
+            return response()->json([
+                'state' => $trade->status === TradeIn::DONE ? 'done' : 'rejected',
+                'no' => $trade->document_no,
+                'text' => $trade->status === TradeIn::DONE
+                    ? __('sales::counter.approval_done', ['no' => $trade->document_no])
+                    : __('sales::trade_in.refused', ['no' => $trade->document_no]),
+                'signers' => [],
+            ]);
+        }
+
+        $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
+        $approval = $engine->latestFor($trade, \App\Modules\Sales\Services\TradeInService::APPROVAL_ACTION);
+        $state = match ($approval?->status) {
+            \App\Models\Approval::APPROVED => 'ready',
+            \App\Models\Approval::REJECTED, \App\Models\Approval::CANCELLED, \App\Models\Approval::RETURNED => 'rejected',
+            \App\Models\Approval::PENDING => 'waiting',
+            default => 'none',
+        };
+
+        // ⓘ কার কাছে আছে — নাম কেবল; ফোন নম্বর বা ইমেইল কাউন্টারে যায় না
+        $signers = $state === 'waiting' && $approval !== null
+            ? \App\Models\User::query()->whereKey($engine->signersNow($approval))->orderBy('name')->pluck('name')->all()
+            : [];
+
+        return response()->json([
+            'state' => $state,
+            'no' => $trade->document_no,
+            'text' => $state === 'rejected' ? __('sales::trade_in.refused', ['no' => $trade->document_no]) : '',
+            'signers' => $signers,
+        ]);
+    }
+
+    /**
+     * ⭐ সই এল — কাউন্টার শেষ করে: পিস QC-তে, খাতা, বিক্রেতাকে টাকা ([[TradeInService::finishWaiting()]]); ফেরানো হলে বাতিল।
+     */
+    public function buyFinish(int $trade): RedirectResponse
+    {
+        $trade = TradeIn::query()->where('kind', TradeIn::KIND_BUY_BACK)->findOrFail($trade);
+        abort_unless((int) $trade->company_id === CompanyContext::id(), 404);
+
+        $trade = app(\App\Modules\Sales\Services\TradeInService::class)->finishWaiting($trade);
+
+        if ($trade->status === TradeIn::CANCELLED) {
+            return redirect()->route('sales.pos.index', $this->stay())
+                ->with('status', __('sales::trade_in.refused', ['no' => $trade->document_no]));
+        }
+
+        return $this->bought($trade);
+    }
+
+    private function bought(TradeIn $trade): RedirectResponse
+    {
         return redirect()
             ->route('sales.pos.index', $this->stay())
             ->with('status', in_array($trade->pay_by, [null, 'cash'], true)
@@ -1309,6 +1432,11 @@ class PosController extends Controller implements HasMiddleware
             return response()->json(['ok' => false, 'message' => __('pos::gift.not_found')]);
         }
 
+        // ⛔ গোপন কোড থাকা কার্ডে কোড না মিললে ব্যালান্সও দেখানো নয়
+        if (! app(\App\Modules\Pos\Services\GiftCardService::class)->pinMatches($card, (string) $request->query('pin', ''))) {
+            return response()->json(['ok' => false, 'message' => __('pos::gift.pin_wrong')]);
+        }
+
         return response()->json([
             'ok' => $card->status === \App\Modules\Pos\Models\GiftCard::ACTIVE && ! $card->isExpired(),
             'balance' => (string) $card->balance,
@@ -1316,6 +1444,26 @@ class PosController extends Controller implements HasMiddleware
             'customer_id' => $card->customer_id,
             'message' => $card->isExpired() ? __('pos::gift.expired_cant') : ($card->status !== \App\Modules\Pos\Models\GiftCard::ACTIVE ? __('pos::gift.spent') : ''),
         ]);
+    }
+
+    /** ⭐ পয়েন্ট ভাঙানোর কোড পাঠানো — গ্রাহকের খাতার নম্বরে ([[PointsOtp]]) */
+    public function pointsOtp(Request $request, \App\Modules\Sales\Services\PointsOtp $otp): JsonResponse
+    {
+        $data = $request->validate(['customer_id' => ['required', 'integer'], 'phone' => ['required', 'string', 'max:20']]);
+        $customer = Customer::query()->findOrFail((int) $data['customer_id']);
+        $otp->send($customer, (int) $request->user()->id, (string) $data['phone']);
+
+        return response()->json(['ok' => true, 'message' => __('sales::counter.pts_otp_sent')]);
+    }
+
+    /** ⭐ কোড মেলানো — মিললে ৩০ মিনিট এই ক্যাশিয়ার এই গ্রাহকের পয়েন্ট ভাঙাতে পারেন */
+    public function pointsVerify(Request $request, \App\Modules\Sales\Services\PointsOtp $otp): JsonResponse
+    {
+        $data = $request->validate(['customer_id' => ['required', 'integer'], 'code' => ['required', 'string', 'max:6']]);
+        $customer = Customer::query()->findOrFail((int) $data['customer_id']);
+        $ok = $otp->verify($customer, (int) $request->user()->id, (string) $data['code']);
+
+        return response()->json(['ok' => $ok, 'message' => __($ok ? 'sales::counter.pts_otp_ok' : 'sales::counter.pts_otp_bad')]);
     }
 
     /**

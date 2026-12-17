@@ -236,9 +236,33 @@ final class GiftCardService
      * ⭐ কাউন্টারে কার্ডে কেনা — যাচাই কেবল পড়ে, বিলের খসড়া বসার আগে (কিছু লেখে না)।
      * ⛔ মেয়াদ শেষ, বন্ধ, ব্যালান্সের বেশি, বা স্টোর ক্রেডিট অন্য ক্রেতার — চলে না।
      */
-    public function assertCanRedeem(string $code, string $amount, ?Customer $customer): void
+    public function assertCanRedeem(string $code, string $amount, ?Customer $customer, ?string $pin = null): void
     {
-        $this->usable($this->find($code), $this->amountFor('gift_card.amount', $amount), $customer);
+        $card = $this->find($code);
+        $this->usable($card, $this->amountFor('gift_card.amount', $amount), $customer);
+
+        if (! $this->pinMatches($card, $pin)) {
+            throw ValidationException::withMessages(['gift_card.pin' => __('pos::gift.pin_wrong')]);
+        }
+    }
+
+    /**
+     * ⭐ নতুন কার্ডের গোপন কোড (মালিক, ১৯ ডিসেম্বর ২০২৬) — ছয় অঙ্ক, কেবল হ্যাশ রাখা; আসল কোডটা একবারই ফেরে, ক্রেতাকে দিতে।
+     */
+    public function issuePin(GiftCard $card): string
+    {
+        $pin = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $card->forceFill(['pin_hash' => \Illuminate\Support\Facades\Hash::make($pin)])->save();
+
+        return $pin;
+    }
+
+    /** ⓘ গোপন কোড ছাড়া পুরনো কার্ড — কেবল নম্বরেই চলে */
+    public function pinMatches(GiftCard $card, ?string $pin): bool
+    {
+        $hash = (string) ($card->getAttribute('pin_hash') ?? '');
+
+        return $hash === '' || \Illuminate\Support\Facades\Hash::check(trim((string) $pin), $hash);
     }
 
     /**

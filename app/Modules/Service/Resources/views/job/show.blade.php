@@ -127,6 +127,7 @@
     @include('service::job.partials.workflow')
     @include('service::job.partials.rma')
     @include('service::job.partials.logistics')
+    @include('service::job.partials.used')
     @include('service::job.partials.billing')
 
     {{-- ⭐ সার্ভিসের ফাঁক ৬ (১৮ ডিসেম্বর ২০২৬) — জমার সময়ের যন্ত্রের ছবি, দাগ-ফাটলের প্রমাণ, মেরামতের পরের ছবি, ব্র্যান্ডের কাগজ

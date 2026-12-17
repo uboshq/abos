@@ -34,7 +34,7 @@
         <span class="pos-top-yb">
             {{-- ⭐ ডাক্তারের নাম হলুদ ঘরে, বিক্রয়কর্মীর আগে (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
             {{-- ⭐ ডাক্তার — চাপলে গ্রাহকের মতো পপআপ: খোঁজা, বাছা, নতুন যোগ; বিলে নাম + পদবি (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
-            <label x-show="features.doctor" x-cloak data-pos-rx-doctor><small>{{ __('sales::counter.rx_doctor') }}</small>
+            <label x-show="rxShown" x-cloak data-pos-rx-doctor><small>{{ __('sales::counter.rx_doctor') }}</small>
                 <button type="button" class="pos-top-ybbtn" @click="openDoctor()" :title="rxDoctor" x-text="doctorShown" data-pos-doctor-open></button>
                 <input type="hidden" name="rx[doctor]" form="pos-billform" :value="rxDoctor">
                 <input type="hidden" name="rx[doctor_id]" form="pos-billform" :value="rxDoctorId">
@@ -54,14 +54,7 @@
                     <span class="pos-top-ybname" title="{{ $u?->name }}">{{ $u?->name }}</span>
                 </label>
             @endif
-            {{-- ⭐ বিল কোথা থেকে — দোকানে এসে · ফোনে · অনলাইনে · হোয়াটসঅ্যাপে (অ্যাপোলোর Tracking Ref, ১৮ ডিসেম্বর ২০২৬) --}}
-            <label data-pos-source><small>{{ __('sales::counter.src_label') }}</small>
-                <select name="extra[source]" form="pos-billform" x-model="billSource" aria-label="{{ __('sales::counter.src_label') }}">
-                    @foreach (\App\Modules\Sales\Models\InvoiceExtra::SOURCES as $src)
-                        <option value="{{ $src }}">{{ __('sales::counter.src_'.$src) }}</option>
-                    @endforeach
-                </select>
-            </label>
+            {{-- ⓘ "বিল কোথা থেকে" এখন নিচের চিকন সারিতে — হলুদ বক্স কেবল বিক্রয়কর্মী আর বিক্রির ধরন (মালিক, ১৯ ডিসেম্বর ২০২৬) --}}
             <label><small>{{ __('sales::counter.top_kind') }}</small>
                 {{-- ⭐ বদল আর পুরনো কেনা এই ঘর থেকেই (মালিক, ১৭ ডিসেম্বর ২০২৬) — আলাদা কাউন্টার নয় --}}
                 <select data-pos-sale-kind aria-label="{{ __('sales::counter.top_kind') }}" x-model="mode">
@@ -74,15 +67,7 @@
             </label>
         </span>
         <span class="pos-top-sp"></span>
-        {{-- ⓘ নেটের অবস্থা — নেট গেলে লাল ([[pos.js]] init শোনে online/offline) --}}
-        <span class="pos-top-chips">
-            <span class="pos-net" role="status" data-pos-net>
-                {{-- ⭐ ওয়াইফাইয়ের চিহ্ন — নেট থাকলে পুরো সাদা, না থাকলে কাটা (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
-                <svg class="pos-wifi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5.5 12a10 10 0 0 1 13 0"/><path d="M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1.4"/><path class="pos-wifi-x" d="M3 3l18 18"/></svg>
-                <i aria-hidden="true"></i><span data-on>{{ __('sales::counter.net_on') }}</span><span data-off hidden>{{ __('sales::counter.net_off') }}</span>
-            </span>
-            <span class="pos-top-chip is-offer">{{ __('sales::counter.top_offer_on') }}</span>
-        </span>
+        {{-- ⓘ অনলাইন আর অফার চালু এখন নিচের চিকন সারিতে, কোম্পানির বিলের বাঁয়ে (মালিক, ১৯ ডিসেম্বর ২০২৬) --}}
         <span class="pos-top-kv"><small>{{ __('sales::counter.txn_label') }}</small><b class="tabular-nums">{{ $txn }}</b></span>
         <span class="pos-top-kv"><small>{{ __('sales::counter.top_terminal') }}</small><b>{{ $tillName }}</b></span>
         {{-- ⭐ নিজের ছবি — চাপলে নিজের ঘর: নাম, ই-মেইল, কাউন্টার বন্ধ, বেরোনো (নমুনার মতো; ডানে আর কোনো বোতাম নয়) --}}
@@ -162,6 +147,23 @@
             <span class="pos-top-tag is-g" x-show="offersOff > 0" x-cloak>{{ __('sales::counter.chip_offer') }}</span>
             <span class="pos-top-tag is-p" x-show="fulfil === 'delivery'" x-cloak>{{ __('sales::counter.chip_delivery') }}</span>
         </span>
+                {{-- ⓘ নেটের অবস্থা — নেট গেলে লাল ([[pos.js]] init শোনে online/offline) --}}
+                <span class="pos-top-chips is-r2">
+                    <span class="pos-net" role="status" data-pos-net>
+                        {{-- ⭐ ওয়াইফাইয়ের চিহ্ন — নেট থাকলে পুরো সাদা, না থাকলে কাটা (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
+                        <svg class="pos-wifi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5.5 12a10 10 0 0 1 13 0"/><path d="M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1.4"/><path class="pos-wifi-x" d="M3 3l18 18"/></svg>
+                        <i aria-hidden="true"></i><span data-on>{{ __('sales::counter.net_on') }}</span><span data-off hidden>{{ __('sales::counter.net_off') }}</span>
+                    </span>
+                    <span class="pos-top-chip is-offer">{{ __('sales::counter.top_offer_on') }}</span>
+                </span>
+                {{-- ⭐ বিল কোথা থেকে — অফার চালুর পরে, কোম্পানির বিলের আগে (মালিক, ১৯ ডিসেম্বর ২০২৬); ডিফল্ট "দোকানে এসে" --}}
+                <label class="pos-top-src" data-pos-source><span>{{ __('sales::counter.src_label') }}:</span>
+                    <select name="extra[source]" form="pos-billform" x-model="billSource" aria-label="{{ __('sales::counter.src_label') }}">
+                        @foreach (\App\Modules\Sales\Models\InvoiceExtra::SOURCES as $src)
+                            <option value="{{ $src }}">{{ __('sales::counter.src_'.$src) }}</option>
+                        @endforeach
+                    </select>
+                </label>
                 {{-- ⭐ কোম্পানির বিল — টপ বারের নিচের সারির ডানে, নমুনার "Others/Corporate Billing"-এর জায়গায় (মালিক, ১৮ ডিসেম্বর ২০২৬, অ্যাপোলোর ছবি); বিলের পুরো বা অংশ কোম্পানির হিসাবে (অ্যাপোলোর Corporate Billing, ১৮ ডিসেম্বর ২০২৬) --}}
                 <div class="pos-cbill pos-top-cbwrap" x-show="features.company_bill" x-cloak data-pos-cbill @click.outside="cb.open = false">
                     <button type="button" class="pos-cbtn" @click="toggleCompanyBill()" :aria-expanded="cb.open ? 'true' : 'false'" :class="cb.on ? 'is-on' : ''">

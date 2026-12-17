@@ -102,16 +102,35 @@
             </div>
         </template>
 
-        {{-- EMI — ব্যাংক × মেয়াদ --}}
+        {{-- ⭐ EMI — ব্যাংক × মেয়াদ, কার্ডের শেষ ৪ অঙ্ক আর অনুমোদন নম্বর, কিস্তির হিসাব (মালিক, ১৯ ডিসেম্বর ২০২৬).
+             ⓘ বিলের অঙ্ক প্ল্যানের ন্যূনতমের নিচে — প্ল্যানটা নিভে থাকে, পাশে ন্যূনতম। প্ল্যান না থাকলে কোথায় যোগ করতে হয়, লিংকসহ। --}}
         <template x-if="tpIs('emi')">
-            <div class="pos-tpgrid">
-                <div class="pos-prov" role="group" aria-label="{{ __('sales::counter.emi_which') }}">
+            <div class="pos-tpgrid" data-pos-emi-pop>
+                <template x-if="! hasEmi">
+                    <p class="pos-alert" role="status" data-pos-emi-none>{{ __('sales::counter.emi_none') }}
+                        @if (\Illuminate\Support\Facades\Route::has('pos.emi_plans'))
+                            <a href="{{ route('pos.emi_plans') }}" target="_blank" rel="noopener">{{ __('sales::counter.emi_add_plan') }}</a>
+                        @endif
+                    </p>
+                </template>
+                <div class="pos-prov" role="group" aria-label="{{ __('sales::counter.emi_which') }}" x-show="hasEmi" data-pos-emi-plans>
                     <template x-for="pl in emiPlans" :key="pl.id">
                         <button type="button" @click="useEmi(pl.id)" :aria-pressed="isEmi(pl.id) ? 'true' : 'false'"
-                                :aria-disabled="emiFits(pl) ? 'false' : 'true'" x-text="pl.label"></button>
+                                :aria-disabled="emiFits(pl) ? 'false' : 'true'" :title="emiWhyNot(pl)"><span x-text="pl.label"></span><small x-show="! emiFits(pl)" x-text="emiWhyNot(pl)"></small></button>
                     </template>
                 </div>
-                <p class="pos-hint" role="status" x-show="emiNote" x-text="emiNote"></p>
+                <p class="pos-hint" role="status" x-show="emiNote" x-text="emiNote" data-pos-emi-note></p>
+                <template x-if="emiChosen !== null">
+                    <div class="pos-tpgrid">
+                        <div class="pos-tprow">
+                            <label class="pos-tpf"><span>{{ __('sales::counter.tp_last4') }}</span><input type="text" x-model="tp.last4" maxlength="4" inputmode="numeric" autocomplete="off"></label>
+                            <label class="pos-tpf"><span>{{ __('sales::counter.tp_approval') }}</span><input type="text" x-model="tp.code" maxlength="20" autocomplete="off" spellcheck="false"></label>
+                        </div>
+                        <p class="pos-tpchg"><span>{{ __('sales::counter.emi_per_month') }}</span><b x-text="emiPerMonthText"></b></p>
+                        <p class="pos-tpchg"><span>{{ __('sales::counter.emi_total') }}</span><b x-text="'৳' + money(total)"></b></p>
+                        <p class="pos-tpchg"><span>{{ __('sales::counter.emi_charge_by') }}</span><b x-text="emiChargeText"></b></p>
+                    </div>
+                </template>
             </div>
         </template>
 
@@ -135,5 +154,75 @@
             <button type="button" class="pos-kb is-pay" @click="tpApply()">{{ __('sales::counter.tp_ok') }}<kbd>Enter</kbd></button>
             <button type="button" class="pos-kb" @click="tpClose()">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
         </div>
+    </div>
+</div>
+
+{{-- ⭐ বিলের বাক্সের পপআপ (মালিক, ১৯ ডিসেম্বর ২০২৬) — ছাড় · খরচ · গিফট কার্ড · পয়েন্ট; OK দিলে অঙ্ক বাক্সে বসে --}}
+<div x-show="bsDlg !== ''" x-effect="panel($el, bsDlg !== '')" x-cloak class="pos-modal" @click.self="bsClose()" @keydown.escape.stop="bsClose()" data-pos-bs-modal>
+    <div class="pos-dialog pos-tpop tabular-nums" role="dialog" aria-modal="true" aria-labelledby="pos-bsd-h">
+        <h2 id="pos-bsd-h" x-text="bsDlgTitle"></h2>
+        <p class="pos-tpdue"><span>{{ __('sales::counter.bs_due') }}</span><b x-text="'৳' + money(billDue)"></b></p>
+
+        <template x-if="bsDlg === 'disc'">
+            <div class="pos-tpgrid">
+                <label class="pos-tpf is-big"><span>{{ __('sales::counter.bs_money_or_pct') }}</span>
+                    <input type="text" inputmode="decimal" x-model="bsDiscDraft" autocomplete="off" placeholder="500 / 5%" @keydown.enter.prevent="bsDiscOk()" data-pos-bsd-disc></label>
+                <div class="pos-tpacts">
+                    <button type="button" class="pos-kb is-pay" @click="bsDiscOk()">{{ __('sales::counter.tp_ok') }}<kbd>Enter</kbd></button>
+                    <button type="button" class="pos-kb" @click="bsLineDisc()">{{ __('sales::counter.bs_disc_edit') }}</button>
+                </div>
+            </div>
+        </template>
+
+        <template x-if="bsDlg === 'chg'">
+            <div class="pos-tpgrid">
+                <label class="pos-tpf is-big"><span>{{ __('sales::counter.bs_money_or_pct') }}</span>
+                    <input type="text" inputmode="decimal" x-model="chargeDraft" autocomplete="off" placeholder="100 / 2%" @keydown.enter.prevent="bsChargeOk()" data-pos-bsd-chg></label>
+                <label class="pos-tpf"><span>{{ __('sales::counter.bs_charge_note') }}</span>
+                    <input type="text" x-model="chargeNoteDraft" maxlength="80" autocomplete="off" placeholder="{{ __('sales::counter.bs_charge_note_ph') }}" @keydown.enter.prevent="bsChargeOk()"></label>
+                <div class="pos-tpacts">
+                    <button type="button" class="pos-kb is-pay" @click="bsChargeOk()">{{ __('sales::counter.tp_ok') }}<kbd>Enter</kbd></button>
+                </div>
+            </div>
+        </template>
+
+        <template x-if="bsDlg === 'gift'">
+            <div class="pos-tpgrid">
+                <label class="pos-tpf"><span>{{ __('sales::counter.bs_gift_code') }}</span>
+                    <input type="text" x-model="giftCode" autocomplete="off" spellcheck="false" placeholder="{{ __('sales::counter.bs_gift_ph') }}" @keydown.enter.prevent="bsGiftOk()" data-pos-bsd-gift></label>
+                <label class="pos-tpf"><span>{{ __('sales::counter.bs_gift_pin') }}</span>
+                    <input type="password" x-model="giftPin" autocomplete="off" inputmode="numeric" maxlength="12" @keydown.enter.prevent="bsGiftOk()" data-pos-bsd-gift-pin></label>
+                <p class="pos-hint" role="status" x-show="bsGiftNote !== ''" x-text="bsGiftNote"></p>
+                <div class="pos-tpacts">
+                    <button type="button" class="pos-kb is-pay" @click="bsGiftOk()">{{ __('sales::counter.tp_ok') }}<kbd>Enter</kbd></button>
+                    <button type="button" class="pos-kb" x-show="giftCredit > 0" @click="bsGiftClear()">{{ __('sales::counter.bs_clear') }}</button>
+                </div>
+            </div>
+        </template>
+
+        <template x-if="bsDlg === 'pts'">
+            <div class="pos-tpgrid">
+                <p class="pos-hint" x-text="bsPointsNote"></p>
+                <label class="pos-tpf" x-show="features.points_otp"><span>{{ __('sales::counter.bs_pts_phone') }}</span>
+                    <input type="tel" x-model="ptsPhone" maxlength="20" inputmode="tel" autocomplete="off" :disabled="ptsOk"></label>
+                <div class="pos-tpacts" x-show="! ptsOk">
+                    <button type="button" class="pos-kb" @click="ptsSendOtp()" :disabled="ptsBusy || ! pointsCanSpend">{{ __('sales::counter.bs_pts_send') }}</button>
+                </div>
+                <label class="pos-tpf" x-show="ptsSent && ! ptsOk"><span>{{ __('sales::counter.bs_pts_otp') }}</span>
+                    <input type="text" x-model="ptsOtp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" @keydown.enter.prevent="ptsCheckOtp()"></label>
+                <div class="pos-tpacts" x-show="ptsSent && ! ptsOk">
+                    <button type="button" class="pos-kb" @click="ptsCheckOtp()" :disabled="ptsBusy">{{ __('sales::counter.bs_pts_verify') }}</button>
+                </div>
+                <label class="pos-tpf is-big" x-show="ptsOk"><span>{{ __('sales::counter.bs_points') }}</span>
+                    <input type="number" min="0" step="1" inputmode="numeric" x-model="pointsInput" :max="pointsInfo ? pointsInfo.points : 0" autocomplete="off"></label>
+                <p class="pos-hint" role="status" x-show="ptsMsg !== ''" x-text="ptsMsg"></p>
+                <div class="pos-tpacts" x-show="ptsOk">
+                    <button type="button" class="pos-kb is-pay" @click="bsClose()">{{ __('sales::counter.tp_ok') }}<kbd>Enter</kbd></button>
+                    <button type="button" class="pos-kb" @click="pointsAll()">{{ __('sales::counter.bs_points_all') }}</button>
+                </div>
+            </div>
+        </template>
+
+        <button type="button" class="pos-kb" @click="bsClose()">{{ __('sales::counter.close') }}<kbd>Esc</kbd></button>
     </div>
 </div>

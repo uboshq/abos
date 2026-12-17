@@ -200,7 +200,7 @@ final class ApprovalEngine
             $first = $flow->steps->firstWhere('level', 1);
             [$shownAmount, $payload] = $this->sealed($module, $action, $amount, $payload);
 
-            return Approval::create([
+            $made = Approval::create([
                 'company_id' => CompanyContext::id(),
                 'approvable_type' => $document::class,
                 'approvable_id' => $document->getKey(),
@@ -217,6 +217,11 @@ final class ApprovalEngine
                 'due_at' => $this->sla()->dueFor($first),
                 'state_hash' => $stateHash,
             ]);
+
+            // ⭐ সইকারীর ফোনে খবর — অনুরোধ জন্মানোর মুহূর্তেই (নমুনা v2 অমিল ৯৪, মালিক ১৭ ডিসেম্বর ২০২৬)
+            $this->tellSigners($made);
+
+            return $made;
         });
     }
 
@@ -375,6 +380,9 @@ final class ApprovalEngine
                     'escalated_at' => null,
                     'escalated_to' => null,
                 ]);
+
+                // ⭐ পরের ধাপের সইকারীর ফোনে খবর — আগের ধাপ শেষ হওয়ার মুহূর্তেই
+                $this->tellSigners($approval->fresh());
 
                 return $approval->fresh();
             }
@@ -1355,6 +1363,66 @@ final class ApprovalEngine
         }
 
         return max(1, (int) $atLevel->max('min_approvals'));
+    }
+
+    /**
+     * এই মুহূর্তে কে সই দিতে পারেন — নির্দিষ্ট মানুষ, ধাপের মানুষ, বা ধাপের ভূমিকার সবাই।
+     * ⓘ মনে করানোর ক্রন ([[ApprovalsDue]]) আর নতুন অনুরোধের খবর ([[tellSigners()]]) একই তালিকা পড়ে।
+     *
+     * @return list<int>
+     */
+    public function signersNow(Approval $approval): array
+    {
+        if ($approval->assigned_to !== null) {
+            return [(int) $approval->assigned_to];
+        }
+
+        $step = $approval->currentStep();
+
+        if ($step === null) {
+            return [];
+        }
+
+        if ($step->approver_type === ApprovalFlowStep::BY_USER) {
+            return [(int) $step->approver_id];
+        }
+
+        return User::query()->whereHas('roles', fn ($q) => $q->whereKey($step->approver_id))
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /**
+     * ⭐ "আপনার অনুমোদন চাই" — সইকারীর ঘণ্টা আর ফোনে (পুশ চ্যানেল [[NotificationService]] বেছে নেয়), ট্যাপ করলে অনুরোধের পাতা।
+     *
+     * ⓘ লেনদেন পাকা হওয়ার পরে — ফিরে যাওয়া অনুরোধের খবর কেউ পায় না। একই অনুরোধের একই ধাপের খবর একবারই (`key`)।
+     * ⓘ অনুরোধকারী নিজে সইকারী হলে নিজের খবর নিজের কাছে যায় না (NotificationService-এর নিয়ম)।
+     */
+    private function tellSigners(Approval $approval): void
+    {
+        $id = (int) $approval->id;
+        $level = (int) $approval->current_level;
+
+        DB::afterCommit(function () use ($id, $level): void {
+            $approval = Approval::query()->find($id);
+
+            if ($approval === null || $approval->status !== Approval::PENDING || (int) $approval->current_level !== $level) {
+                return;
+            }
+
+            foreach ($this->signersNow($approval) as $userId) {
+                app(NotificationService::class)->send(
+                    $userId,
+                    'approval.waiting',
+                    __('core.notify.approval_waiting', ['document' => $this->noticeLabel($approval)]),
+                    null,
+                    Route::has('approval.inbox.show') ? route('approval.inbox.show', $approval->id) : null,
+                    priority: 'high',
+                    key: 'approval:'.$approval->id.':waiting:'.$level,
+                    about: $approval->approvable instanceof Model ? $approval->approvable : null,
+                    data: $this->noticeData($approval),
+                );
+            }
+        });
     }
 
     public function canDecide(Approval $approval, User $user): bool

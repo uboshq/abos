@@ -25,7 +25,7 @@
     @include('sales::pos.partials.display-hook')
     <div data-pos-sale :data-mode="mode"
          x-data="pos(@js($products), @js($walkinId), @js($resumed), @js($discountOn), @js($tenderMethods), @js($roundingOn), {
-             urls: { giftCard: @js(route('sales.pos.gift_card')), tradeLookup: @js(route('sales.pos.trade_lookup', [], false)), oos: @js(route('sales.pos.out_of_stock', [], false)), bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), pieces: @js(route('sales.pos.pieces')), elsewhere: @js(route('sales.pos.elsewhere')), split: @js(route('sales.pos.split', [], false)), batches: @js(route('sales.pos.batches', [], false)), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
+             urls: { giftCard: @js(route('sales.pos.gift_card')), pointsOtp: @js(route('sales.pos.points_otp', [], false)), pointsVerify: @js(route('sales.pos.points_verify', [], false)), tradeLookup: @js(route('sales.pos.trade_lookup', [], false)), oos: @js(route('sales.pos.out_of_stock', [], false)), bill: @js(route('sales.pos.bill')), lookup: @js(route('sales.pos.lookup')), pieces: @js(route('sales.pos.pieces')), elsewhere: @js(route('sales.pos.elsewhere')), split: @js(route('sales.pos.split', [], false)), batches: @js(route('sales.pos.batches', [], false)), close: @js(route('sales.pos.close', ['shift' => $shift->id, 'counter' => 1])),
                      lastPrint: @js($lastBill ? route('sales.print.invoice', ['invoice' => $lastBill->id, 'paper' => $receiptPaper]) : ''),
                      lastShow: @js($lastBill ? route('sales.invoice.show', $lastBill) : ''),
                      x: @js(route('sales.pos.x', ['shift' => $shift->id])), offers: @js(route('sales.pos.offers')), coupon: @js(route('sales.pos.coupon')), drawer: @js(route('sales.pos.drawer', ['shift' => $shift->id])), csrf: @js(csrf_token()),
@@ -36,7 +36,7 @@
                      sellerLedger: @js(\Illuminate\Support\Facades\Route::has('customer.show') && auth()->user()?->can('customer.view') ? route('customer.show', ['customer' => '__ID__']) : '') },
              devices: @js($devices), custPhones: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => (string) $c->phone])), emiPlans: @js($emiPlans ?? []),
              custLimits: @js($customers->mapWithKeys(fn ($c) => [(string) $c->id => $c->effectiveCreditLimit()])), trade: @js($trade),
-             cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js($features ?? []),
+             cardTerminals: @js($cardTerminals ?? []), qrMethodIds: @js($qrMethodIds ?? []), features: @js(($features ?? []) + ['points_otp' => app(\App\Modules\Sales\Services\PointsOtp::class)->on()]),
              cartBack: @js($errors->any() ? (string) old('idempotency_key', '') : ''),
              oldDelivery: { address: @js((string) old('delivery_address', '')), phone: @js((string) old('delivery_phone', '')) },
              doctors: @js(($features['doctor'] ?? false) ? \App\Modules\Sales\Models\Doctor::forCounter() : []),
@@ -47,7 +47,7 @@
                  'find' => mb_strtolower(implode(' ', [$c->code, $c->name_en, $c->name_bn, $c->phone, preg_replace('/\D/', '', (string) $c->phone)]))] + ($customerFacts[(string) $c->id] ?? []))->values()),
              custNew: { url: @js(route('sales.pos.customer.store')), type: @js((int) (\App\Modules\MasterData\Models\PartyType::query()->for('customer')->where('is_active', true)->where('code', 'CONSUMER')->value('id') ?? 0)) },
              shiftFrom: @js($shift->opened_at?->toIso8601String()), startMode: @js((string) request()->query('mode', 'sale')),
-             texts: { walkin: @js(__('sales::counter.top_walkin')), fittedTo: @js(__('sales::counter.fitted_to', ['n' => ':n'])), batchLine: @js(__('sales::counter.batch_line', ['no' => ':no', 'exp' => ':exp'])), batchNext: @js(__('sales::counter.batch_next', ['no' => ':no'])), batchExpired: @js(__('sales::counter.batch_expired')), packEq: @js(__('sales::counter.pack_eq', ['v' => ':v'])), packStrips: @js(__('sales::counter.pack_strips', ['s' => ':s'])), packPcs: @js(__('sales::counter.pack_pcs', ['p' => ':p'])), giftFail: @js(__('pos::gift.not_found')), tradeNoGuide: @js(__('sales::counter.trade_no_guide')), filterTitle: @js(__('sales::counter.filter_title')), filterHint: @js(__('sales::counter.filter_hint')), filterPicked: @js(__('sales::counter.filter_picked')), filterCond: { new: @js(__('sales::counter.cond_new')), used: @js(__('sales::counter.cond_used')) }, filterKind: { serial: @js(__('sales::counter.kind_serial')), plain: @js(__('sales::counter.kind_plain')) }, buySplitTo: @js(__('sales::counter.buy_split_to', ['way' => ':way'])), buySplitDrawer: @js(__('sales::counter.buy_split_drawer')), buySplitCredit: @js(__('sales::counter.buy_split_credit')), buySoldBefore: @js(__('sales::counter.buy_sold_before')), s10Title: @js(__('sales::counter.s10_title')), s10How: { paybill: @js(__('sales::counter.s10_how_paybill')), transfer: @js(__('sales::counter.s10_how_transfer')) }, s10Sent: @js(__('sales::counter.s10_sent')), s10Failed: @js(__('sales::counter.s10_failed')), s10Declined: @js(__('sales::counter.s10_declined')), shiftFor: @js(__('sales::counter.top_shift_for')), emiCharge: @js(__('sales::counter.emi_charge')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
+             texts: { walkin: @js(__('sales::counter.top_walkin')), apWaiting: @js(__('sales::counter.ap_waiting')), apWaitingTo: @js(__('sales::counter.ap_waiting_to', ['who' => ':who', 't' => ':t'])), apReady: @js(__('sales::counter.ap_ready')), apRejected: @js(__('sales::counter.ap_rejected')), apLate: @js(__('sales::counter.ap_late')), fittedTo: @js(__('sales::counter.fitted_to', ['n' => ':n'])), batchLine: @js(__('sales::counter.batch_line', ['no' => ':no', 'exp' => ':exp'])), batchNext: @js(__('sales::counter.batch_next', ['no' => ':no'])), batchExpired: @js(__('sales::counter.batch_expired')), packEq: @js(__('sales::counter.pack_eq', ['v' => ':v'])), packStrips: @js(__('sales::counter.pack_strips', ['s' => ':s'])), packPcs: @js(__('sales::counter.pack_pcs', ['p' => ':p'])), giftFail: @js(__('pos::gift.not_found')), tradeNoGuide: @js(__('sales::counter.trade_no_guide')), filterTitle: @js(__('sales::counter.filter_title')), filterHint: @js(__('sales::counter.filter_hint')), filterPicked: @js(__('sales::counter.filter_picked')), filterCond: { new: @js(__('sales::counter.cond_new')), used: @js(__('sales::counter.cond_used')) }, filterKind: { serial: @js(__('sales::counter.kind_serial')), plain: @js(__('sales::counter.kind_plain')) }, buySplitTo: @js(__('sales::counter.buy_split_to', ['way' => ':way'])), buySplitDrawer: @js(__('sales::counter.buy_split_drawer')), buySplitCredit: @js(__('sales::counter.buy_split_credit')), buySoldBefore: @js(__('sales::counter.buy_sold_before')), s10Title: @js(__('sales::counter.s10_title')), s10How: { paybill: @js(__('sales::counter.s10_how_paybill')), transfer: @js(__('sales::counter.s10_how_transfer')) }, s10Sent: @js(__('sales::counter.s10_sent')), s10Failed: @js(__('sales::counter.s10_failed')), s10Declined: @js(__('sales::counter.s10_declined')), shiftFor: @js(__('sales::counter.top_shift_for')), emiCharge: @js(__('sales::counter.emi_charge')), emiMin: @js(__('sales::counter.emi_min_from', ['min' => ':min'])), emiPerMonth: @js(__('sales::counter.emi_per_month_val', ['amount' => ':amount', 'months' => ':months'])), emiChargeShop: @js(__('sales::counter.emi_charge_shop', ['rate' => ':rate', 'charge' => ':charge'])), emiPickFirst: @js(__('sales::counter.emi_pick_first')), emiTooSmall: @js(__('sales::counter.emi_too_small')),
                      billNotFound: @js(__('sales::message.pos_bill_not_found')), cancelBill: @js(__('sales::counter.cancel_confirm')), xFailed: @js(__('sales::counter.x_failed')),
                      drawerFailed: @js(__('sales::counter.drawer_failed')), drawerLogged: @js(__('sales::counter.drawer_logged')),
                      drawerOpened: @js(__('sales::counter.drawer_opened')), drawerNoDevice: @js(__('sales::counter.drawer_no_device')),
@@ -59,7 +59,7 @@
                      me: @js(auth()->user()?->name), voidRibbon: @js(__('sales::counter.void_ribbon')), swapNote: @js(__('sales::counter.swap_note')),
                      elsewhereFail: @js(__('sales::counter.elsewhere_fail')), oosElsewhere: @js(__('sales::counter.oos_elsewhere')), cbPick: @js(__('sales::counter.cb_pick_company')), mrp: @js(__('sales::counter.mrp')), rxPhoto: @js(__('sales::counter.rx_photo')), cbName: @js(__('sales::counter.cb_need_name')), cbShare: @js(__('sales::counter.cb_need_share')), oosNowhere: @js(__('sales::counter.oos_nowhere')),
                      pieceLuhnOk: @js(__('sales::counter.piece_luhn_ok')),
-                     swapLooking: @js(__('sales::counter.swap_looking')), kindSerialNo: @js(__('sales::counter.kind_serial_no')), bsLines: @js(__('sales::counter.bs_lines')), bsVatSave: @js(__('sales::counter.bs_vat_save')), bsPointsHave: @js(__('sales::counter.bs_points_have')), kindUsed: @js(__('sales::counter.kind_used')), kindGrade: @js(__('sales::counter.kind_grade')), swapLookHint: @js(__('sales::counter.swap_look_hint')), swapNotOurs: @js(__('sales::counter.swap_not_ours')),
+                     swapLooking: @js(__('sales::counter.swap_looking')), kindSerialNo: @js(__('sales::counter.kind_serial_no')), bsLines: @js(__('sales::counter.bs_lines')), bsVatSave: @js(__('sales::counter.bs_vat_save')), bsPointsHave: @js(__('sales::counter.bs_points_have')), bsOfferLines: @js(__('sales::counter.bs_offer_lines')), bsGiftNote: @js(__('sales::counter.bs_gift_note')), bsPointsNote: @js(__('sales::counter.bs_points_note')), bsGiftShort: @js(__('sales::counter.bs_gift_short')), bsPointsShort: @js(__('sales::counter.bs_points_short')), bsDlgDisc: @js(__('sales::counter.bs_discount')), bsDlgChg: @js(__('sales::counter.bs_charge')), bsDlgGift: @js(__('sales::counter.bs_gift')), bsDlgPts: @js(__('sales::counter.bs_points')), kindUsed: @js(__('sales::counter.kind_used')), kindGrade: @js(__('sales::counter.kind_grade')), swapLookHint: @js(__('sales::counter.swap_look_hint')), swapNotOurs: @js(__('sales::counter.swap_not_ours')),
                      swapInStock: @js(__('sales::counter.swap_in_stock')), swapOurBill: @js(__('sales::counter.swap_our_bill')), swapKnown: @js(__('sales::counter.swap_known')),
                      swapChecks: @js(__('sales::counter.swap_checks')), swapGuideLine: @js(__('sales::counter.swap_guide_line')), swapPhotos: @js(__('sales::counter.swap_photos')),
                      swapPhotoAdd: @js(__('sales::counter.swap_photo_add')), swapGot: @js(__('sales::counter.swap_got')), swapRows: @js(__('sales::counter.swap_rows')),
@@ -157,6 +157,7 @@
             <template x-if="giftCredit > 0">
                 <span class="contents">
                     <input type="hidden" name="gift_card[code]" :value="giftCode">
+                    <input type="hidden" name="gift_card[pin]" :value="giftPin">
                     <input type="hidden" name="gift_card[amount]" :value="giftCredit.toFixed(2)">
                 </span>
             </template>
@@ -184,18 +185,18 @@
             </label>
                 {{-- ⭐ প্রেসক্রিপশনের ছবি — বারকোডের লাইনের পাশেই "P" (মালিক, ১৮ ডিসেম্বর ২০২৬: "বারবার বলছি") --}}
                 {{-- ⓘ কেবল চিহ্ন — মাউস রাখলে "প্রেসক্রিপশনের ছবি তুলুন" (মালিক, ১৮ ডিসেম্বর ২০২৬) --}}
-                <label class="pos-rxphoto" :class="rxPhoto ? 'is-on' : ''" x-show="features.doctor" x-cloak :title="rxPhotoLabel" data-pos-rx-photo>
+                <label class="pos-rxphoto" :class="rxPhoto ? 'is-on' : ''" x-show="rxShown" x-cloak :title="rxPhotoLabel" data-pos-rx-photo>
                     <input type="file" name="rx_photo" accept="image/*,application/pdf" capture="environment" class="sr-only" @change="rxPicked($event)">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr-only" x-text="rxPhotoLabel"></span>
                 </label>
                 {{-- ⭐ রোগীর নাম — প্রেসক্রিপশনের ছবি না থাকলে এখানে লিখবেন (মালিক, ১৭ ডিসেম্বর); গ্রাহক আর রোগী আলাদা হতে পারেন --}}
-                <label class="pos-rxname" x-show="features.doctor" x-cloak data-pos-rx-patient>
+                <label class="pos-rxname" x-show="rxShown" x-cloak data-pos-rx-patient>
                     <span class="sr-only">{{ __('sales::counter.rx_patient') }}</span>
                     <input type="text" name="rx[patient]" form="pos-billform" x-model="rxPatient" maxlength="120" autocomplete="off"
                            placeholder="{{ __('sales::counter.rx_patient_ph') }}">
                 </label>
                 {{-- ⭐ বারকোডের ডানে, নমুনার মতো (অ্যাপোলো): জেনেরিক (Alt+G) · ABV — আজ এই কাউন্টারে গড় বিল · সব মুছুন (Esc-এর একই কাজ) --}}
-                <button type="button" class="pos-scanbtn is-gen" x-show="features.generic" x-cloak @click="toggleGeneric()" :aria-pressed="genericOn ? 'true' : 'false'" data-pos-scan-generic>{{ __('sales::counter.generic_btn') }}</button>
+                <button type="button" class="pos-scanbtn is-gen" x-show="genericShown" x-cloak @click="toggleGeneric()" :aria-pressed="genericOn ? 'true' : 'false'" data-pos-scan-generic>{{ __('sales::counter.generic_btn') }}</button>
                 {{-- ⚠️ এক লাইনের @php(…) নয় — পরের @php…@endphp ব্লকের সাথে মিশে $pieceBook গিলে ফেলেছিল (ডেমোতে ৫০০, ১৮ ডিসেম্বর ২০২৬) --}}
                 @php
                     $abv = ($me['bills'] ?? 0) > 0 ? bcdiv((string) ($me['total'] ?? '0'), (string) $me['bills'], 0) : null;
@@ -235,7 +236,7 @@
                     </button>
                     <span class="pos-tools">
                         {{-- ⭐ জেনেরিক — একই জেনেরিকের কম দামের ব্র্যান্ড আগে (ফার্মেসি; Alt+G) --}}
-                        <button type="button" class="pos-fbtn" x-show="features.generic" x-cloak @click="toggleGeneric()" :aria-pressed="genericOn ? 'true' : 'false'" data-pos-generic>
+                        <button type="button" class="pos-fbtn" x-show="genericShown" x-cloak @click="toggleGeneric()" :aria-pressed="genericOn ? 'true' : 'false'" data-pos-generic>
                             {{ __('sales::counter.generic_btn') }} <span x-show="genericOn" x-text="genericOf"></span><kbd>Alt+G</kbd>
                         </button>
                         <button type="button" class="pos-fbtn" aria-haspopup="dialog" :aria-expanded="filterOpen ? 'true' : 'false'" @click="filterOpen = ! filterOpen">
@@ -258,9 +259,9 @@
                         </thead>
                         <tbody>
                             <template x-for="(p, i) in visible" :key="p.id">
-                                <tr :class="isCursor(i) ? 'is-cursor' : ''" @click="add(p)">
+                                <tr :class="isCursor(i) ? 'is-cursor' : ''" @click="pickFromPop(p)">
                                     <td x-text="p.code"></td>
-                                    <td><button type="button" class="pos-pick" @click.stop="add(p)" x-text="p.name"></button>
+                                    <td><button type="button" class="pos-pick" @click.stop="pickFromPop(p)" x-text="p.name"></button>
                                         {{-- ⭐ ওষুধ: জেনেরিক · MRP (পুরনোটা কাটা) · Rx --}}
                                         <small class="pos-med" x-show="p.generic || p.mrp" x-cloak>
                                             <span x-text="p.generic"></span>
@@ -662,7 +663,6 @@
                 <button type="button" class="pos-kb" @click="focusDiscount()" :disabled="lines.length === 0">{{ __('sales::counter.k_discount') }}<kbd>F4</kbd></button>
             @endif
             <button type="button" class="pos-kb" @click="$press($refs.hold)" :disabled="lines.length === 0">{{ __('sales::counter.k_hold') }}<kbd>F5</kbd></button>
-            <button type="button" class="pos-kb" x-show="features.to_counter" x-cloak @click="toCounterKey()" :disabled="lines.length === 0" data-pos-to-counter>{{ __('sales::counter.tc_btn') }}<kbd>Alt+Q</kbd></button>
             <button type="button" class="pos-kb" @click="toggleHeld()">
                 <span>{{ __('sales::counter.k_held') }}@if ($parked->isNotEmpty())<span class="pos-badge tabular-nums">{{ $parked->count() }}</span>@endif</span><kbd>F6</kbd>
             </button>
@@ -723,6 +723,8 @@
                 <button type="button" class="pos-kb" @click="toggleMore()" aria-haspopup="menu" :aria-expanded="moreOpen ? 'true' : 'false'"
                         title="{{ __('sales::counter.k_more_hint') }}">{{ __('sales::counter.k_more') }} ▾<kbd>…</kbd></button>
                 <span class="pos-moremenu" role="menu" aria-label="{{ __('sales::counter.k_more') }}" x-show="moreOpen" x-cloak @click="moreOpen = false">
+                    {{-- ⓘ "কাউন্টারে পাঠান" নমুনার চাবির সারিতে নেই — এখানে, Alt+Q আগের মতো --}}
+                    <button type="button" role="menuitem" x-show="features.to_counter && mode === 'sale'" x-cloak @click="toCounterKey()" :disabled="lines.length === 0" data-pos-to-counter>{{ __('sales::counter.tc_btn') }}<kbd>Alt+Q</kbd></button>
                     <button type="button" role="menuitem" @click="openPop()">{{ __('sales::counter.k_search') }}<kbd>F2</kbd></button>
                     <button type="button" role="menuitem" @click="openCheck()">{{ __('sales::counter.k_stock') }}<kbd>F11</kbd></button>
                     <button type="button" role="menuitem" @click="openCheck()">{{ __('sales::counter.k_price') }}<kbd>Ctrl+P</kbd></button>

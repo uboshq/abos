@@ -1193,6 +1193,8 @@ return [
         'price_change' => 'sales::price_change.approval',
         // ⭐ কার্ড ও MFS-এর settlement (CST) — ব্যাংক-নিয়ন্ত্রকের সইয়ে তবেই clearing থেকে ব্যাংকে (মালিকের বিকল্প খ, 13 Dec 2026)
         'card_settlement' => 'sales::card_settlement.approval',
+        // ⭐ পুরনো কেনা (BB) — PIN-এর বদলে ম্যানেজারের মোবাইলে; সই এলে কাউন্টার শেষ করে (নমুনা s4; CO, ১৯ ডিসেম্বর ২০২৬)
+        'buy_back' => 'sales::trade_in.approval',
     ],
 
     /*
@@ -1207,7 +1209,7 @@ return [
      * মিলিয়ে দেখে। ⛔ একটা টাইপো নীরবে কাগজটাকে bulk-এ
      * ঢুকিয়ে দিত।
      */
-    'moves_money' => ['collection', 'card_settlement'],
+    'moves_money' => ['collection', 'card_settlement', 'buy_back'],
 
     /*
      * ⭐ নতুন কোম্পানির বিক্রয়-সুইচ — ২৩ সেপ্টেম্বর ২০২৬।
@@ -2081,6 +2083,8 @@ return [
         ['key' => 'sales.pos_salesperson', 'label' => 'sales::settings.pos_salesperson', 'type' => 'select',
             'options' => ['off', 'optional', 'required'], 'option_label' => 'sales::settings.pos_salesperson_is.',
             'default' => 'off', 'group' => 'entry'],
+        // ⭐ পয়েন্ট ভাঙাতে গ্রাহকের মোবাইলের কোড — দোকান চাইলে চালু করে; শুরুতে বন্ধ, ক্যাশিয়ারই ভাঙান (মালিক, ১৯ ডিসেম্বর ২০২৬)
+        ['key' => 'sales.points_otp', 'label' => 'sales::settings.points_otp', 'type' => 'boolean', 'default' => false, 'group' => 'entry'],
         [
             'key' => 'sales.pos_rounding',
             'label' => 'sales::settings.pos_rounding',
