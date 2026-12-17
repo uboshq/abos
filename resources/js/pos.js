@@ -993,6 +993,14 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const id = select ? String(select.value) : '';
             this.custName = this.customerLabel() || '';
             this.custPhone = (id !== '' && id !== String(this.walkinId)) ? (custPhones[id] || '') : '';
+            // ⛔ গ্রাহক বদলালে আগের গ্রাহকের পয়েন্ট-সংখ্যা নতুনজনের খাতায় বসে না (বিলের বাক্স রিভিউ, ২০ ডিসেম্বর)
+            // ⓘ প্রথম মেলানো (custId '') বাদ — ফেরত আসা বিলের (cart-back) পয়েন্ট থাকে
+            if (this.custId !== '' && id !== this.custId) {
+                this.pointsInput = '';
+                this.ptsFor = '';
+                this.ptsOtp = '';
+                this.ptsSent = false;
+            }
             this.custId = id;
             this.custLimit = Number(custLimits[id] || 0);
         },
@@ -4096,7 +4104,10 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get total() {
-            return this.lineSum - this.pointsTaka - this.bundleTaka + this.chargeTaka + this.rounding - this.tradeCredit - this.giftCredit;
+            // ⓘ পয়সায় গোল — float-এর 100.00000000000001 যেন "বাকি" বা তুলনায় না ঢোকে
+            const t = this.lineSum - this.pointsTaka - this.bundleTaka + this.chargeTaka + this.rounding - this.tradeCredit - this.giftCredit;
+
+            return Math.round(t * 100) / 100;
         },
 
         /*
@@ -4176,7 +4187,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         get pointsTaka() {
             const asked = Math.min(Number(this.pointsInput) || 0, this.pointsInfo ? Number(this.pointsInfo.points) || 0 : 0);
 
-            return Math.min(Math.round(asked * this.pointsRate * 100) / 100, this.lineSum);
+            // ⓘ বান্ডলের পরে যা থাকে তার বেশি নয় — নইলে মোট শূন্যের নিচে নামে
+            return Math.min(Math.round(asked * this.pointsRate * 100) / 100, Math.max(0, this.lineSum - this.bundleTaka));
         },
 
         /*
@@ -4237,7 +4249,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const raw = String(this.chargeInput || '').trim();
             if (raw === '' || this.lines.length === 0) return 0;
             const pct = raw.endsWith('%');
-            const n = Number(raw.replace('%', '').trim());
+            // ⓘ "1,000" — কমা বাদ, বিলের ছাড়ের মতোই
+            const n = Number(raw.replace('%', '').replace(/,/g, '').trim());
             if (! Number.isFinite(n) || n <= 0) return 0;
             const t = pct ? (this.lineSum * n) / 100 : n;
 
@@ -4341,8 +4354,10 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         bsDiscOk() {
+            // ⛔ বিলের ছাড় আগেও ফাঁকা, এখনও ফাঁকা — সারির হাতের ছাড় মুছে দেবে না
+            const was = String(this.billDiscInput || '').trim();
             this.billDiscInput = this.bsDiscDraft;
-            this.applyBillDiscount();
+            if (was !== '' || String(this.bsDiscDraft || '').trim() !== '') this.applyBillDiscount();
             this.bsClose();
         },
 
