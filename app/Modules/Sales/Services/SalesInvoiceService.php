@@ -506,6 +506,8 @@ final class SalesInvoiceService
                 'vat_exempt_ref' => $data['vat_exempt_ref'] ?? null,
                 // ⭐ বিলে যোগ করা গাড়িভাড়া ("Prepaid & Add", ৪ অক্টোবর ২০২৬) — মোটের ভিতরে ([[replaceLines()]])
                 'freight_charge' => $data['freight_charge'] ?? '0',
+                // ⭐ হাতের বিলের নম্বর ([[PosController::manualBill()]]) — আগে এখানে বসত না, তাই কাউন্টার পাঠালেও বিলে থাকত না (Mac fa20)
+                'manual_no' => $data['manual_no'] ?? null,
                 'status' => DocumentStatus::DRAFT,
                 'created_by' => auth()->id(),
             ]);
@@ -636,6 +638,8 @@ final class SalesInvoiceService
                 'vat_exempt_reason' => array_key_exists('vat_exempt_reason', $data) ? $data['vat_exempt_reason'] : $invoice->vat_exempt_reason,
                 'vat_exempt_ref' => array_key_exists('vat_exempt_ref', $data) ? $data['vat_exempt_ref'] : $invoice->vat_exempt_ref,
                 'freight_charge' => $data['freight_charge'] ?? $invoice->freight_charge,
+                // ⭐ হাতের বিলের নম্বর — ধরে-রাখা বিল তুলে বেচলেও বসে; না এলে আগেরটাই
+                'manual_no' => $data['manual_no'] ?? $invoice->manual_no,
             ]);
 
             /*
