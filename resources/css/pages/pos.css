@@ -1256,3 +1256,15 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 [data-pos-sale] .pos-pay .pos-opt { margin: 4px 12px; border: 1px solid var(--pos-opt-line); border-radius: 10px; padding: 10px 14px; font-size: 14.5px; }
 [data-pos-sale] .pos-pay > .pos-paybtn { margin: 10px 12px 12px; margin-top: auto; height: 72px; min-height: 72px; border-radius: 14px; background: var(--pos-pay-bg); padding: 0 22px; font-size: 20px; font-weight: 700; box-shadow: none; }
 [data-pos-sale] .pos-pay > .pos-paybtn b { font-size: 30px; }
+/* ⭐⭐ মালিক, ১৯ ডিসেম্বর ২০২৬: বিলের বাক্সের পেছনের আরেকটা সাদা বাক্স নয় — ডান কলামে কেবল বাক্স, বোতাম আর পরিশোধ, সব এক কিনারে;
+   সারিগুলো একটু চাপা, যাতে ১০৮০ উঁচু পর্দায় স্ক্রল ছাড়াই "পরিশোধ নিন" জায়গায় আঁটে */
+[data-pos-sale] .pos-card.pos-pay { background: transparent; border: 0; border-radius: 0; padding: 0; overflow: auto; }
+[data-pos-sale] .pos-pay > .pos-bsum { margin: 0; --bs-h: 30px; }
+[data-pos-sale] .pos-pay .pos-bs-row { min-height: 34px; }
+[data-pos-sale] .pos-pay .pos-bs-head, [data-pos-sale] .pos-pay .pos-bs-grand { padding-block: 9px; }
+[data-pos-sale] .pos-pay .pos-bs-note { padding-block: 0 4px; }
+[data-pos-sale] .pos-pay .pos-bs-total { margin: 6px 8px 8px; padding-block: 8px; }
+[data-pos-sale] .pos-pay > .pos-tenders.is-v3 { padding: 8px 0 0; }
+[data-pos-sale] .pos-pay > .pos-opt { margin: 8px 0 0; }
+[data-pos-sale] .pos-pay > .pos-paybtn { margin: 10px 0 0; margin-top: auto; }
+[data-pos-sale] .pos-pay > :is(.pos-rxbox, .pos-psplit, .pos-prov, .pos-note, .pos-alert, .pos-hint) { margin-inline: 0; }
