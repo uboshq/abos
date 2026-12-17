@@ -41,8 +41,10 @@
         </form>
     @endif
     <form method="POST" action="{{ route('commerce.storefront.checkout', $shop->public_id) }}" class="space-y-4">
-        {{-- ⓘ বিক্রির ভ্যাট চালু থাকলে বিলে পণ্যের নিজের হারে ভ্যাট যোগ হয় — তাকের দাম ভ্যাট ছাড়া, তা আগেই বলা --}}
-        @if ((bool) app(\App\Core\Services\SettingsService::class)->get('sales.vat_enabled', false))
+        {{-- ⓘ ভ্যাট চালু: দোকান ভ্যাটসহ দেখালে তা-ই বলা; পাইকারি দোকান ভ্যাট ছাড়া দেখালে "বিলে ভ্যাট যোগ হবে" --}}
+        @if ($shop->showsVatInside())
+            <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_inside') }}</p>
+        @elseif ((bool) app(\App\Core\Services\SettingsService::class)->get('sales.vat_enabled', false))
             <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_added') }}</p>
         @endif
         @csrf
@@ -84,7 +86,7 @@
                                     <a href="{{ route('commerce.storefront.reviews', [$shop->public_id, $product->id]) }}" class="text-xs underline">{{ __('commerce::review.line', ['avg' => number_format($ratings[$product->id]['avg'], 1), 'n' => $ratings[$product->id]['count']]) }}</a>
                                 @endif
                                 <p class="text-sm tabular-nums text-(--color-ink-muted)">
-                                    {{ $shop->currency }} {{ number_format((float) $line['price'], 2) }}
+                                    {{ $shop->currency }} {{ number_format((float) $line['price'], 2) }} @if ($shop->showsVatInside()) <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_tag') }}</span>@endif
                                     {{-- ⭐ D6 — ক্রেতার বাছা মুদ্রায় আন্দাজ --}}
                                     @if ($cur ?? null)
                                         <span class="text-xs">(≈ {{ $cur->code }} {{ app(\App\Modules\Commerce\Services\ShopCurrencies::class)->show((string) $line['price'], $cur) }})</span>

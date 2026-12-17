@@ -241,7 +241,7 @@ final class Marketplaces
         foreach ($products as $p) {
             $line = $shelf[$p->id] ?? null;
             $open = $line !== null && $line->price !== null && in_array($line->state, [ShelfState::ON_SALE, ShelfState::LOW, ShelfState::SOLD_OUT, ShelfState::SOLD_OUT_HIDDEN], true);
-            $rows[] = ['sku' => (string) $p->code, 'qty' => $open ? max(0, (int) floor((float) $line->sellable)) : 0, 'price' => $open ? number_format((float) $line->price, 2, '.', '') : null];
+            $rows[] = ['sku' => (string) $p->code, 'qty' => $open ? max(0, (int) floor((float) $line->sellable)) : 0, 'price' => $open ? number_format((float) $line->shownPrice(), 2, '.', '') : null];
         }
 
         $sent = match ($link->kind) {

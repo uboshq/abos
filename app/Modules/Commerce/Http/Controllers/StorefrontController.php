@@ -278,7 +278,7 @@ final class StorefrontController extends Controller
         $prices = [];
 
         foreach ($this->onSale($shop, true) as $line) {
-            $prices[(int) $line['product']->id] = (string) $line['price'];
+            $prices[(int) $line['product']->id] = (string) $line['rate'];
         }
 
         $lines = [];
@@ -667,7 +667,8 @@ final class StorefrontController extends Controller
             $buyable = in_array($line->state, [ShelfState::ON_SALE, ShelfState::LOW], true);
 
             if ($buyable || ($line->state === ShelfState::SOLD_OUT && $shop->show_sold_out)) {
-                $out[] = ['product' => $product, 'price' => $line->price, 'state' => $line->state, 'flash' => $line->flash, 'sellable' => (string) $line->sellable];
+                // ⓘ 'price' — ক্রেতাকে দেখানো দাম (ভ্যাটসহ দোকানে ভ্যাটসহ); 'rate' — বিক্রয়ের দর (উদ্ধৃতির শুরুর দর এটাই)
+                $out[] = ['product' => $product, 'price' => $line->shownPrice(), 'rate' => $line->price, 'state' => $line->state, 'flash' => $line->flash, 'sellable' => (string) $line->sellable];
             }
         }
 

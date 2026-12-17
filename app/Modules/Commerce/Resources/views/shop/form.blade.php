@@ -124,6 +124,13 @@
                 </div>
                 @include('commerce::shop.partials.gift')
 
+                {{-- ⭐ ভ্যাট চালু থাকলে দাম ভ্যাটসহ দেখানো ডিফল্ট; পাইকারি দোকান চাইলে ভ্যাট ছাড়া --}}
+                <label class="mt-3 flex items-center gap-2 text-sm">
+                    <input type="hidden" name="prices_ex_vat" value="0">
+                    <input type="checkbox" name="prices_ex_vat" value="1" class="size-4" @checked(old('prices_ex_vat', $shop->prices_ex_vat))>
+                    {{ __('commerce::shop.field.prices_ex_vat') }}
+                </label>
+
                 {{-- ⭐ E10 — পিকআপের পাতা: খোলার সময়, কথা, ম্যাপের স্থানাঙ্ক (ঠিকানা আর ফোন শাখার নিজের ঘর থেকে) --}}
                 <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <x-ui.field name="pickup_hours" :label="__('commerce::shop.field.pickup_hours')" maxlength="120" :value="old('pickup_hours', $shop->pickup_hours)"

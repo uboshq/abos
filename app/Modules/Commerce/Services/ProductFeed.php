@@ -84,11 +84,11 @@ final class ProductFeed
 
             // ⓘ ফ্ল্যাশ সেলে: আসল দাম price, ছাড়ের দাম sale_price আর তার সময়
             if ($line->flash !== null && $line->flash->sale !== null && $line->regular !== null) {
-                $w->writeElement('g:price', $this->money($line->regular, $shop->currency));
-                $w->writeElement('g:sale_price', $this->money($line->price, $shop->currency));
+                $w->writeElement('g:price', $this->money($line->regularShown ?? $line->regular, $shop->currency));
+                $w->writeElement('g:sale_price', $this->money($line->shownPrice(), $shop->currency));
                 $w->writeElement('g:sale_price_effective_date', $line->flash->sale->starts_at?->toIso8601String().'/'.$line->flash->sale->ends_at?->toIso8601String());
             } else {
-                $w->writeElement('g:price', $this->money($line->price, $shop->currency));
+                $w->writeElement('g:price', $this->money($line->shownPrice(), $shop->currency));
             }
 
             if ($brand !== null) {

@@ -76,7 +76,7 @@ final class WishlistShares
                 continue;
             }
 
-            $out[] = ['product' => $product, 'price' => $line->price, 'state' => $line->state];
+            $out[] = ['product' => $product, 'price' => $line->shownPrice(), 'state' => $line->state];
         }
 
         return $out;

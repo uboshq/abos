@@ -44,19 +44,26 @@
                 @foreach ($so?->lines ?? [] as $line)
                     <tr>
                         <td class="py-1">{{ app()->getLocale() === 'bn' && filled($line->product?->name_bn) ? $line->product->name_bn : $line->product?->name_en }}@if ($line->narration)<br><span class="text-xs text-(--color-ink-muted)">{{ $line->narration }}</span>@endif</td>
-                        <td class="py-1 text-end tabular-nums">{{ rtrim(rtrim((string) $line->ordered_qty, '0'), '.') }} × {{ number_format((float) $line->rate, 2) }}</td>
+                        {{-- ⓘ ভ্যাটসহ দোকানে এককের দাম যা দোকানে দেখানো হয়েছিল (সারির মোট ÷ পরিমাণ) --}}
+                        <td class="py-1 text-end tabular-nums">{{ rtrim(rtrim((string) $line->ordered_qty, '0'), '.') }} × {{ number_format($shop->showsVatInside() && (float) $line->ordered_qty > 0 ? (float) $line->amount / (float) $line->ordered_qty : (float) $line->rate, 2) }}</td>
                         <td class="py-1 text-end tabular-nums">{{ number_format((float) $line->amount, 2) }}</td>
                     </tr>
                 @endforeach
             </tbody>
             <tfoot class="border-t border-(--color-border)">
-                <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.subtotal') }}</td><td class="py-1 text-end tabular-nums">{{ number_format((float) $so?->subtotal, 2) }}</td></tr>
-                <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.vat') }}</td><td class="py-1 text-end tabular-nums">{{ number_format((float) $so?->tax, 2) }}</td></tr>
+                @unless ($shop->showsVatInside())
+                    <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.subtotal') }}</td><td class="py-1 text-end tabular-nums">{{ number_format((float) $so?->subtotal, 2) }}</td></tr>
+                    <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.vat') }}</td><td class="py-1 text-end tabular-nums">{{ number_format((float) $so?->tax, 2) }}</td></tr>
+                @endunless
                 {{-- ⭐ D4 — জোনের ডেলিভারি চার্জ, অর্ডার নেওয়ার সময়ের --}}
                 @if ((float) $order->delivery_charge > 0)
                     <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.delivery_charge') }}</td><td class="py-1 text-end tabular-nums">{{ number_format((float) $order->delivery_charge, 2) }}</td></tr>
                 @endif
                 <tr><td colspan="2" class="py-1 text-end font-semibold">{{ __('commerce::checkout.total') }}</td><td class="py-1 text-end font-semibold tabular-nums">{{ $shop->currency }} {{ number_format((float) $so?->total + (float) $order->delivery_charge, 2) }}</td></tr>
+                {{-- ⭐ ভ্যাটসহ দোকানে মোটের নিচে "এর মধ্যে ভ্যাট" --}}
+                @if ($shop->showsVatInside() && (float) $so?->tax > 0)
+                    <tr><td colspan="2" class="py-1 text-end text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_of_which') }}</td><td class="py-1 text-end text-xs tabular-nums text-(--color-ink-muted)">{{ number_format((float) $so?->tax, 2) }}</td></tr>
+                @endif
                 {{-- ⭐ D5ঘ — কার্ডে দেওয়া (কার্ডের শেষ চার অঙ্ক) --}}
                 @foreach ($giftRows as $g)
                     <tr><td colspan="2" class="text-end text-(--color-ink-muted)">{{ __('commerce::payment.gift_line', ['last' => substr((string) $g->card?->code, -4)]) }}@if ($g->restore_move_id) · {{ __('commerce::payment.gift_restored') }}@endif</td><td class="text-end tabular-nums">−{{ number_format((float) $g->amount, 2) }}</td></tr>

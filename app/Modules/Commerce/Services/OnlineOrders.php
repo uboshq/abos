@@ -104,7 +104,9 @@ final class OnlineOrders
             }
 
             // ⓘ E3 — কিট থেকে এলে লাইনের নোটে কিটের নাম
-            $soLines[] = ['product_id' => $productId, 'ordered_qty' => $qty, 'rate' => $line->price, 'narration' => $data['line_notes'][$productId] ?? null];
+            // ⭐ ভ্যাটসহ দাম দেখানো দোকানে সারির ভ্যাট এমন, যাতে মোট হুবহু দেখানো দাম × পরিমাণ ([[ShopShelf::lineTax()]])
+            $soLines[] = array_filter(['product_id' => $productId, 'ordered_qty' => $qty, 'rate' => $line->price, 'narration' => $data['line_notes'][$productId] ?? null,
+                'tax' => ShopShelf::lineTax($line->shown, (string) $line->price, (string) $qty)], fn ($v) => $v !== null);
 
             if ($line->flash !== null) {
                 $flashClaims[] = [(int) $line->flash->id, $qty];
@@ -116,7 +118,7 @@ final class OnlineOrders
             $sum = '0';
 
             foreach ($soLines as $l) {
-                $sum = bcadd($sum, bcmul((string) $l['ordered_qty'], (string) $l['rate'], 4), 4);
+                $sum = bcadd($sum, bcadd(bcmul((string) $l['ordered_qty'], (string) $l['rate'], 4), (string) ($l['tax'] ?? '0'), 4), 4);
             }
 
             if (bccomp($sum, (string) $shop->trade_min_order, 4) < 0) {

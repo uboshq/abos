@@ -33,6 +33,7 @@ return [
         'slot_lead_minutes' => 'Earliest after (minutes)',
         'cart_steps' => 'Left-cart reminder steps (hours)',
         'cart_coupon' => 'Last-step coupon',
+        'prices_ex_vat' => 'Show prices without VAT (trade shop; the bill adds VAT)',
         'pickup_hours' => 'Pickup hours',
         'pickup_note' => 'Pickup note',
         'pickup_lat' => 'Map latitude',

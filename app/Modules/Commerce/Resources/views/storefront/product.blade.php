@@ -37,15 +37,17 @@
             <a href="{{ route('commerce.storefront.reviews', [$shop->public_id, $product->id]) }}" class="text-sm underline">{{ __('commerce::review.line', ['avg' => number_format($summary['avg'], 1), 'n' => $summary['count']]) }}</a>
         @endif
         <p class="text-lg tabular-nums">
-            {{ $shop->currency }} {{ number_format((float) $line['price'], 2) }}
+            {{ $shop->currency }} {{ number_format((float) $line['price'], 2) }} @if ($shop->showsVatInside()) <span class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_tag') }}</span>@endif
             @if ($line['state']->value === 'low')
                 · <span class="text-sm text-(--color-badge-warning-ink)">{{ __('commerce::checkout.low') }}</span>
             @elseif ($line['state']->value === 'sold_out')
                 · <span class="text-sm text-(--color-badge-danger-ink)">{{ __('commerce::checkout.sold_out') }}</span>
             @endif
         </p>
-        {{-- ⓘ বিক্রির ভ্যাট চালু থাকলে বিলে পণ্যের নিজের হারে ভ্যাট যোগ হয় — তাকের দাম ভ্যাট ছাড়া, তা আগেই বলা --}}
-        @if ((bool) app(\App\Core\Services\SettingsService::class)->get('sales.vat_enabled', false))
+        {{-- ⓘ ভ্যাট চালু: দোকান ভ্যাটসহ দেখালে তা-ই বলা; পাইকারি দোকান ভ্যাট ছাড়া দেখালে "বিলে ভ্যাট যোগ হবে" --}}
+        @if ($shop->showsVatInside())
+            <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_inside') }}</p>
+        @elseif ((bool) app(\App\Core\Services\SettingsService::class)->get('sales.vat_enabled', false))
             <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.vat_added') }}</p>
         @endif
         {{-- ⭐ E9 --}}

@@ -128,7 +128,7 @@ final class AKitSellsItsPartsAtTheirOwnPricesTest extends TestCase
     /**
      * ⓘ CO-র প্রশ্ন (E3 ফাঁক): কিটের তাকের দাম আর বিল কি মেলে? দামের তালিকায় পরিমাণ-ভিত্তিক দাম নেই; বিক্রয় আদেশ তাকের দরটাই রাখে।
      *    কিটের সাথে একই পণ্য একা কিনলেও দর একই, আর আদেশের ভ্যাট-ছাড়া যোগফল = কিট × সংখ্যা + একা লাইন।
-     *    বিক্রির ভ্যাট চালু থাকলে দোকান আগেই বলে "দাম ভ্যাট ছাড়া"।
+     *    বিক্রির ভ্যাট চালু থাকলে দোকান বলে "দাম ভ্যাটসহ" (পাইকারি দোকান ভ্যাট ছাড়া দেখালে "বিলে ভ্যাট যোগ হয়")।
      */
     public function test_the_kit_price_on_the_shelf_is_what_the_order_bills(): void
     {
@@ -146,7 +146,10 @@ final class AKitSellsItsPartsAtTheirOwnPricesTest extends TestCase
         $this->assertSame(0, bccomp('950', (string) $so->subtotal, 2), 'কিটের দাম আর বিল মেলেনি');
         $this->assertSame(0, bccomp('30', (string) $so->lines->firstWhere('product_id', $this->other->id)?->rate, 2));
 
+        // ⓘ ভ্যাট চালু: দোকান ভ্যাটসহ দেখায় (ডিফল্ট); পাইকারি দোকান ভ্যাট ছাড়া দেখালে "বিলে ভ্যাট যোগ হয়"
         app(SettingsService::class)->set('sales.vat_enabled', true);
+        $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()->assertSee(__('commerce::checkout.vat_inside'));
+        $this->shop->forceFill(['prices_ex_vat' => true])->save();
         $this->get(route('commerce.storefront.show', $this->shop->public_id))->assertOk()->assertSee(__('commerce::checkout.vat_added'));
     }
 

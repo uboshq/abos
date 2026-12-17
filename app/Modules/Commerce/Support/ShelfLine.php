@@ -20,5 +20,14 @@ final class ShelfLine
         public readonly ?FlashSaleLine $flash = null,
         // ⭐ D6খ — ফ্ল্যাশ সেলে থাকলে সেলের আগের দাম (ফিডের price); নইলে null
         public readonly ?string $regular = null,
+        // ⭐ ক্রেতাকে দেখানো দাম — দোকান ভ্যাটসহ দেখালে পয়সায় গোল করা দর + ভ্যাট, নইলে দরই ([[ShopShelf::shown()]]); বিলের মোট = এটা × পরিমাণ
+        public readonly ?string $shown = null,
+        public readonly ?string $regularShown = null,
     ) {}
+
+    /** ⓘ দেখানো দাম (না থাকলে দর) */
+    public function shownPrice(): ?string
+    {
+        return $this->shown ?? $this->price;
+    }
 }

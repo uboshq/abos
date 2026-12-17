@@ -55,6 +55,11 @@ final class ShopShelf
             return [];
         }
 
+        // ⓘ ভ্যাটসহ দেখাতে প্রতিটা পণ্যের হার লাগে — একবারে টানা ([[shown()]])
+        if ($shop->showsVatInside()) {
+            (new \Illuminate\Database\Eloquent\Collection(array_values($byId)))->loadMissing('tax');
+        }
+
         $placed = StorefrontProduct::query()
             ->where('storefront_id', $shop->id)
             ->whereIn('product_id', array_keys($byId))
@@ -108,10 +113,44 @@ final class ShopShelf
             $left = isset($flash[$id]) ? $flash[$id]->left() : null;
             $qty = $left !== null && bccomp($left, $qty, 4) < 0 ? $left : $qty;
 
-            $out[$id] = new ShelfLine($id, $price, $qty, $state, $flash[$id] ?? null, isset($flash[$id]) ? ($regular[$id] ?? null) : null);
+            $regularPrice = isset($flash[$id]) ? ($regular[$id] ?? null) : null;
+            $out[$id] = new ShelfLine($id, $price, $qty, $state, $flash[$id] ?? null, $regularPrice,
+                self::shown($shop, $product, $price), self::shown($shop, $product, $regularPrice));
         }
 
         return $out;
+    }
+
+    /**
+     * ⭐ ক্রেতাকে দেখানো এক এককের দাম: দোকান ভ্যাটসহ দেখালে দর + পণ্যের নিজের হারের ভ্যাট, পয়সায় গোল ([[Storefront::showsVatInside()]])।
+     * ⓘ পণ্যের হার "দামের ভেতরে" হলে, হার না থাকলে, বা দোকান ভ্যাট ছাড়া দেখালে — দরই।
+     * ⛔ বিল এই দামেই মেলে: অর্ডারের সারিতে ভ্যাট = দেখানো × পরিমাণ − দর × পরিমাণ ([[lineTax()]])।
+     */
+    public static function shown(Storefront $shop, Product $product, ?string $rate): ?string
+    {
+        if ($rate === null || ! $shop->showsVatInside()) {
+            return $rate;
+        }
+
+        $tax = $product->tax;
+
+        if ($tax === null || (bool) $tax->is_inclusive || bccomp((string) $tax->rate, '0', 4) <= 0) {
+            return $rate;
+        }
+
+        return Money::round(bcadd($rate, $tax->amountOn($rate), 4), 2);
+    }
+
+    /**
+     * ⓘ অর্ডারের সারির ভ্যাট যাতে সারির মোট হুবহু দেখানো দাম × পরিমাণ হয়; দেখানো দাম = দর হলে null (ইঞ্জিন নিজের নিয়মে গোনে)।
+     */
+    public static function lineTax(?string $shown, string $rate, string $qty): ?string
+    {
+        if ($shown === null || bccomp($shown, $rate, 4) === 0) {
+            return null;
+        }
+
+        return bcsub(bcmul($shown, $qty, 4), bcmul($rate, $qty, 4), 4);
     }
 
     public function lineFor(Storefront $shop, Product $product, ?DateTimeInterface $at = null): ShelfLine

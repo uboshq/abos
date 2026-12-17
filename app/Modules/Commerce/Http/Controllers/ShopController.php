@@ -282,6 +282,7 @@ final class ShopController implements HasMiddleware
             'show_currencies.*' => ['string', Rule::in(Currency::query()->where('is_active', true)->where('is_default', false)->pluck('code')->all())],
             // ⭐ E4 — সময়-ঘর
             'slots_on' => ['sometimes', 'boolean'],
+            'prices_ex_vat' => ['sometimes', 'boolean'],
             'slot_windows' => ['nullable', 'string', 'max:300'],
             'slot_days' => ['nullable', 'integer', 'between:1,'.TimeSlots::MAX_DAYS],
             'slot_capacity' => ['nullable', 'integer', 'between:0,10000'],
@@ -314,7 +315,7 @@ final class ShopController implements HasMiddleware
             $data[$num] = (string) ($data[$num] ?? '0');
         }
 
-        foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'referral_on', 'ads_consent', 'slots_on'] as $flag) {
+        foreach (['show_sold_out', 'phone_code_required', 'sign_in_google', 'sign_in_microsoft', 'trade_open', 'referral_on', 'ads_consent', 'slots_on', 'prices_ex_vat'] as $flag) {
             $data[$flag] = $request->boolean($flag);
         }
 
