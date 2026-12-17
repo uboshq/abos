@@ -336,7 +336,6 @@ return [
     'visit_finish' => 'সই নিয়ে শেষ',
     'visit_fail' => 'হলো না',
     'visit_cancel' => 'যাওয়া বাতিল',
-    'work_done' => 'কী কাজ হলো',
     'signer_name' => 'সইকারীর নাম',
     'signature_clear' => 'মুছুন',
     'signature_hint' => 'গ্রাহক আঙুল দিয়ে ঘরের ভিতরে সই করবেন',
@@ -436,4 +435,6 @@ return [
     'quote_print_note' => 'যন্ত্র খুলে নতুন সমস্যা পেলে আগে জানিয়ে আবার সম্মতি নেওয়া হবে।',
     'quote_customer_agrees' => 'গ্রাহকের সম্মতি',
     'print_quote' => 'কোটেশন',
+    'job_history' => 'কাজের ইতিহাস',
+    'print_history' => 'কাজের ইতিহাস',
 ];

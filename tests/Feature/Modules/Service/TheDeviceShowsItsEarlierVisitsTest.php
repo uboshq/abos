@@ -63,6 +63,15 @@ final class TheDeviceShowsItsEarlierVisitsTest extends TestCase
         $this->get(route('service.job.report', ['job' => $ready->id]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
     }
 
+    /** ⭐ ফাঁক ৫৬ — কাজের ইতিহাসের ছাপা, যেকোনো ধাপে */
+    public function test_the_job_history_prints(): void
+    {
+        $job = $this->job([]);
+        app(\App\Modules\Service\Services\JobWorkflow::class)->move($job, JobCard::DIAGNOSING, 'inside note');
+        $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee(__('service::field.print_history'));
+        $this->get(route('service.job.history', ['job' => $job->id]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
     /** ⭐ ফাঁক ২১ — একই ফোনের গ্রাহকের অন্য কাজ, অন্যের নয় */
     public function test_the_customer_s_other_jobs_by_phone(): void
     {

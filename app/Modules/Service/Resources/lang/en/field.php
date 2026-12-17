@@ -336,7 +336,6 @@ return [
     'visit_finish' => 'Finish with signature',
     'visit_fail' => 'Could not do it',
     'visit_cancel' => 'Cancel visit',
-    'work_done' => 'Work done',
     'signer_name' => 'Signed by',
     'signature_clear' => 'Clear',
     'signature_hint' => 'Customer signs inside the box with a finger',
@@ -436,4 +435,6 @@ return [
     'quote_print_note' => 'If more faults are found we will ask you again before doing more.',
     'quote_customer_agrees' => 'Customer agrees',
     'print_quote' => 'Quote',
+    'job_history' => 'Job history',
+    'print_history' => 'Job history',
 ];

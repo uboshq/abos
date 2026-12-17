@@ -44,6 +44,8 @@
                 ['label' => __('service::field.print_tag'), 'url' => route('service.job.tag', ['job' => $job->id])],
                 // ⭐ ফাঁক ৫১ — কোটেশন (থাকলে)
                 ...((int) $job->quote_version > 0 ? [['label' => __('service::field.print_quote'), 'url' => route('service.job.quote', ['job' => $job->id])]] : []),
+                // ⭐ ফাঁক ৫৬ — কাজের ইতিহাস
+                ['label' => __('service::field.print_history'), 'url' => route('service.job.history', ['job' => $job->id])],
                 // ⭐ ফাঁক ৯ — হাতে দেওয়ার সময় মেরামতের প্রতিবেদন
                 ...(in_array($job->status, [\App\Modules\Service\Models\JobCard::READY, \App\Modules\Service\Models\JobCard::DELIVERED], true)
                     ? [['label' => __('service::field.print_report'), 'url' => route('service.job.report', ['job' => $job->id])]] : []),

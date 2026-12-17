@@ -41,6 +41,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::get('/{job}/slip', [JobCardController::class, 'slip'])->whereNumber('job')->name('slip');
         Route::get('/{job}/tag', [JobCardController::class, 'tag'])->whereNumber('job')->name('tag');
         // ⭐ ফাঁক ৯ — মেরামতের প্রতিবেদন (প্রস্তুত বা হাতে দেওয়া কাজের)
+        Route::get('/{job}/history', [JobCardController::class, 'history'])->whereNumber('job')->name('history'); // ⭐ ফাঁক ৫৬
         Route::get('/{job}/report', [JobCardController::class, 'report'])->whereNumber('job')->name('report');
         // ⭐ ফাঁক ৫১ — গ্রাহকের জন্য কোটেশন
         Route::get('/{job}/quote', [JobCardController::class, 'quote'])->whereNumber('job')->name('quote');

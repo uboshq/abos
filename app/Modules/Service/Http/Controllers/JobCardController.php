@@ -40,7 +40,7 @@ class JobCardController extends Controller implements HasMiddleware
     {
         return [
             ...static::resourcePermissions(JobCard::class, 'job'),
-            new Middleware('can:view,job', only: ['slip', 'tag', 'report']),
+            new Middleware('can:view,job', only: ['slip', 'tag', 'report', 'history']),
             new Middleware('can:passcode,job', only: ['passcode']),
         ];
     }
@@ -200,6 +200,24 @@ class JobCardController extends Controller implements HasMiddleware
         );
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$job->document_no.'-report.pdf"']);
+    }
+
+    /**
+     * ⭐ সার্ভিসের ফাঁক ৫৬ — গ্রাহকের জন্য কাজের ইতিহাসের ছাপা (গ্রাহক "কবে কী হলো" চাইলে, বা অভিযোগে)।
+     *   ⓘ কেবল ধাপ বদল (একই ধাপের লেখা — যন্ত্রাংশ চাওয়া, শাখা বদল — বাদ), আর গ্রাহকের জন্য বাছা টীকা।
+     */
+    public function history(Request $request, JobCard $job, PrintEngine $print, SettingsService $settings): Response
+    {
+        $paper = PaperSize::chosen(PaperSize::fromQuery($request), (string) $settings->get('service.slip.paper', PaperSize::THERMAL_80));
+        $events = $job->events()->whereColumn('to_state', '!=', 'from_state')->orderBy('happened_at')->orderBy('id')->get();
+
+        $pdf = $print->render(
+            template: 'service::print.history',
+            data: ['title' => __('service::field.job_history').' '.$job->document_no, 'job' => $job->load('branch'), 'events' => $events],
+            paper: $paper,
+        );
+
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.$job->document_no.'-history.pdf"']);
     }
 
     /** ⓘ যন্ত্রের গায়ে লাগানোর ট্যাগ — লেবেল প্রিন্টারে এক স্টিকার: জব নম্বরের বারকোড আর অবস্থা দেখার QR */
