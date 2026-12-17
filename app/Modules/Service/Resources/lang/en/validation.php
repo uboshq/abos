@@ -136,6 +136,12 @@ return [
     'clock_elsewhere' => 'This technician\'s clock is running on another job — stop that one first.',
     'helper_not_allowed' => 'This technician cannot be a helper — inactive, the lead technician, the job is closed, or five helpers already.',
     'diag_incomplete' => 'Give a result for every line of the diagnosis checklist.',
+    'device_blocked' => 'This device is on the blocked list (:reason). It cannot be taken in; a manager can check the list.',
+    'blocked_code_short' => 'Give at least 5 letters or digits.',
+    'blocked_code_exists' => 'This number is already on the list.',
+    'exchange_not_here' => 'An exchange unit is only for an open warranty job, once, and only a stock item.',
+    'exchange_serial_needed' => 'This item is tracked by serial: give the serial of the unit handed over.',
+    'exchange_product_unknown' => 'No item with this code.',
     // ⭐ Gap 109
     'package_inactive' => 'This package is switched off.',
     'package_discount_range' => 'The discount is between zero and the list price.',

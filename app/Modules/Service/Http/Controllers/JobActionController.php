@@ -163,8 +163,9 @@ class JobActionController extends Controller implements HasMiddleware
 
         $diag = [];
         $mustTick = (bool) app(\App\Core\Services\SettingsService::class)->get('service.diag.required', false);
-        foreach ($job->diagChecklist() as $i => $item) {
-            $result = (string) ($data['diag'][$i] ?? '');
+        // ⓘ ফল পরীক্ষার নিজের লেখার hash ধরে (abos-64) — পাতা খোলার পরে তালিকা বদলালেও ফল ভুল পরীক্ষায় বসে না; অচেনা hash বাদ
+        foreach ($job->diagChecklist() as $item) {
+            $result = (string) ($data['diag'][md5($item)] ?? '');
             if ($result === '' && $mustTick) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['diag' => __('service::validation.diag_incomplete')]);
             }

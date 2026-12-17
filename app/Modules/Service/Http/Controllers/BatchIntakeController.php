@@ -115,6 +115,19 @@ class BatchIntakeController extends Controller implements HasMiddleware
             throw \Illuminate\Validation\ValidationException::withMessages($needs);
         }
 
+        // ⭐ ফাঁক ১১২ — দলের জমাতেও আটকানো তালিকা ("তবুও নিন" দিয়েও নয়)
+        $blockedErrors = [];
+        foreach ($data['devices'] as $i => $d) {
+            $hit = \App\Modules\Service\Models\BlockedDevice::matching([$d['imei1'] ?? null, $d['serial_no'] ?? null]);
+            if ($hit !== null) {
+                $blockedErrors['devices.'.$i.'.'.(($d['imei1'] ?? null) !== null ? 'imei1' : 'serial_no')] = __('service::validation.device_blocked',
+                    ['reason' => __('service::field.blocked_reason_is.'.$hit->reason)]);
+            }
+        }
+        if ($blockedErrors !== []) {
+            throw \Illuminate\Validation\ValidationException::withMessages($blockedErrors);
+        }
+
         // ⭐ ফাঁক ৩০ (abos-64) — দলের জমাতেও একই পাহারা: কোনো যন্ত্রের খোলা কাজ থাকলে থামা, "তবুও নিন" টিকে এগোনো
         if (! $request->boolean('duplicate_ok')) {
             $errors = [];

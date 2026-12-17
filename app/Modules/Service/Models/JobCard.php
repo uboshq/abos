@@ -162,6 +162,11 @@ class JobCard extends Model implements Drillable
         return array_slice($items, 0, 20);
     }
 
+    /** ⭐ ফাঁক ১১২ — অ্যাক্টিভেশন-লক: বন্ধ · চালু (মালিকের অ্যাকাউন্ট ছাড়া খোলা যাবে না) · জানা নেই */
+    public const ACTIVATION_LOCKS = ['off', 'on', 'unknown'];
+
+    public const LOCKABLE_TYPES = ['phone', 'tablet', 'watch'];
+
     public const PASSCODE_KINDS = ['pin', 'pattern', 'password'];
 
     /** ⭐ ফাঁক ৭৪ — আমাদের মেরামতের পরে ফেরত আসার কারণ (কাজের মান · একই যন্ত্রাংশ · নতুন সমস্যা · গ্রাহকের হাতে নষ্ট · প্রথমবার সারেনি) */
@@ -239,7 +244,7 @@ class JobCard extends Model implements Drillable
         // ⭐ S4 — বিল আর হাতে দেওয়া
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
         // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
-        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer', 'storage_noticed_at', 'storage_rate', 'followup_sent_at', 'comeback_reason', 'fault_code', 'parts_issue_cost', 'diag_checks', 'storage_free_days', 'csat_followed_at', 'csat_followed_by', 'csat_follow_note', 'handover_signature', 'handover_signer',
+        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'hold_since', 'sms_locale', 'parts_issued_at', 'rework_of_id', 'warranty_reminded_at', 'consent_reminded_at', 'quote_sent_at', 'accessories_returned', 'data_backup', 'pickup_code_hash', 'pickup_checked_by', 'intake_signature', 'intake_signer', 'storage_noticed_at', 'storage_rate', 'followup_sent_at', 'comeback_reason', 'fault_code', 'parts_issue_cost', 'diag_checks', 'activation_lock', 'exchange_product_id', 'exchange_serial', 'exchange_at', 'exchange_by', 'storage_free_days', 'csat_followed_at', 'csat_followed_by', 'csat_follow_note', 'handover_signature', 'handover_signer',
         // ⭐ S6 — চুক্তিতে ঢাকা যন্ত্র
         'contract_id',
     ];
@@ -272,6 +277,7 @@ class JobCard extends Model implements Drillable
             'pre_checks' => 'array',
             'qc_checks' => 'array',
             'diag_checks' => 'array', // ⭐ ফাঁক ১১০
+            'exchange_at' => 'datetime', // ⭐ ফাঁক ১১৪
             'qc_at' => 'datetime',
             'sla_alert' => 'integer',
             'passcode' => 'encrypted',
@@ -447,6 +453,12 @@ class JobCard extends Model implements Drillable
         }
         $this->forceFill(['passcode' => null]);
         $this->auditAction('passcode_forgotten');
+    }
+
+    /** ⭐ ফাঁক ১১৪ — গ্রাহককে দেওয়া বদলি যন্ত্রের পণ্য */
+    public function exchangeProduct(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Inventory\Models\Product::class, 'exchange_product_id');
     }
 
     public function deviceName(): string

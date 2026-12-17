@@ -33,6 +33,10 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{booking}/decline', [BookingController::class, 'decline'])->whereNumber('booking')->name('decline');
     });
     // ⭐ ফাঁক ৮৬ — যন্ত্র ছাড়া দ্রুত এস্টিমেট
+    // ⭐ ফাঁক ১১২ — চুরি/হারানো যন্ত্রের তালিকা
+    Route::get('/blocked', [\App\Modules\Service\Http\Controllers\BlockedDeviceController::class, 'index'])->name('blocked.index');
+    Route::post('/blocked', [\App\Modules\Service\Http\Controllers\BlockedDeviceController::class, 'store'])->name('blocked.store');
+    Route::delete('/blocked/{device}', [\App\Modules\Service\Http\Controllers\BlockedDeviceController::class, 'destroy'])->whereNumber('device')->name('blocked.destroy');
     // ⭐ ফাঁক ১০৮ — রিকল/প্রচারের SMS
     // ⭐ ফাঁক ১০৯ — আগে কেনা সার্ভিস প্যাকেজ
     Route::get('/packages', [\App\Modules\Service\Http\Controllers\PackageController::class, 'index'])->name('package.index');
@@ -105,6 +109,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/bill', [JobBillingController::class, 'bill'])->whereNumber('job')->name('bill');
         Route::post('/{job}/deliver', [JobBillingController::class, 'deliver'])->whereNumber('job')->name('deliver');
         Route::post('/{job}/parts', [JobBillingController::class, 'parts'])->whereNumber('job')->name('parts');
+        Route::post('/{job}/exchange', [JobBillingController::class, 'exchange'])->whereNumber('job')->name('exchange'); // ⭐ ফাঁক ১১৪
         // ⭐ S6 — লোনার আর আনা-নেওয়া
         Route::post('/{job}/loaner', [JobLogisticsController::class, 'lend'])->whereNumber('job')->name('loaner.lend');
         Route::post('/{job}/loaner/back', [JobLogisticsController::class, 'takeBack'])->whereNumber('job')->name('loaner.back');

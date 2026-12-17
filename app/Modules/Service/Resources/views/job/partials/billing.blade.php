@@ -31,6 +31,26 @@
 </section>
 @endif
 
+{{-- ⭐ ফাঁক ১১৪ — বদলি যন্ত্র: ওয়ারেন্টির খোলা কাজে মজুদ থেকে এখনই একটা --}}
+@if ($job->exchange_at !== null || (! $job->isChargeable() && $job->isOpen() && auth()->user()?->can('bill', $job)))
+<section data-boxed class="{{ $box }} mt-4">
+    <h2 class="mb-2 font-semibold">{{ __('service::field.exchange_title') }}</h2>
+    @if ($job->exchange_at !== null)
+        <p data-exchanged class="text-sm"><x-ui.badge tone="info">{{ __('service::field.exchange_given') }}</x-ui.badge>
+            {{ $job->exchangeProduct?->name() }}{{ $job->exchange_serial ? ' · '.$job->exchange_serial : '' }} · {{ $job->exchange_at->format('d/m/Y H:i') }}</p>
+    @elseif (! $job->isChargeable() && $job->isOpen() && auth()->user()?->can('bill', $job))
+        <form method="POST" action="{{ route('service.job.exchange', ['job' => $job->id]) }}" data-exchange-form class="grid gap-2 sm:grid-cols-4">
+            @csrf
+            <x-ui.field name="exchange_product" :label="__('service::field.exchange_product')" required />
+            <x-ui.field name="exchange_serial" :label="__('service::field.exchange_serial')" />
+            <x-ui.select name="warehouse_id" id="exchange_warehouse" :label="__('service::field.warehouse')" :options="$warehouses" placeholder="—" required />
+            <div class="self-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.exchange_give') }}</x-ui.button></div>
+            <p class="text-xs text-(--color-ink-muted) sm:col-span-4">{{ __('service::field.exchange_hint') }}</p>
+        </form>
+    @endif
+</section>
+@endif
+
 @if (in_array($job->status, [JobCard::READY, JobCard::DELIVERED], true))
 <section data-boxed class="{{ $box }} mt-4">
     <h2 class="mb-2 font-semibold">{{ __('service::field.billing') }}</h2>

@@ -421,7 +421,66 @@ final class JobBilling
             $issueCost = $movementIds === [] ? '0' : (string) \App\Modules\Inventory\Models\CostLayerUse::query()
                 ->where('source_type', \App\Modules\Inventory\Services\StockService::ADJUSTMENT)->whereIn('source_id', $movementIds)
                 ->get(['amount'])->reduce(fn (string $s, $u) => bcadd($s, (string) $u->amount, 4), '0');
-            $locked->forceFill(['parts_issued_at' => Carbon::now(), 'parts_issue_cost' => $issueCost])->save();
+            $locked->forceFill(['parts_issued_at' => Carbon::now(), 'parts_issue_cost' => bcadd((string) ($locked->parts_issue_cost ?? '0'), $issueCost, 4)])->save();
+
+            return $locked;
+        });
+    }
+
+    /**
+     * ⭐ ফাঁক ১১৪ — বদলি যন্ত্র: ওয়ারেন্টির (টাকা-ছাড়া) খোলা কাজে মজুদ থেকে একটা যন্ত্র গ্রাহককে এখনই — ওয়ারেন্টির খাতে
+     *   ([[issueWarrantyParts()]]-এর একই কারণ-কোড), খরচ-স্তরের খরচ `parts_issue_cost`-এ (কাজের লাভে)।
+     *   ⓘ সিরিয়ালের পণ্যে সিরিয়াল বাধ্যতামূলক; পিসটা এই কাজের নামে বেরোয়, ওয়ারেন্টি নষ্টটার বাকি মেয়াদ পর্যন্ত।
+     *   ⓘ একটা কাজে একবারই; নষ্ট যন্ত্র কাজেই থাকে (মেরামত, RMA বা পরিত্যক্ত-থেকে-মজুদ আগের মতো)।
+     */
+    public function exchange(JobCard $job, int $productId, int $warehouseId, ?string $serial): JobCard
+    {
+        return DB::transaction(function () use ($job, $productId, $warehouseId, $serial): JobCard {
+            /** @var JobCard $locked */
+            $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
+            if ($locked->isChargeable() || ! $locked->isOpen() || $locked->exchange_at !== null) {
+                throw ValidationException::withMessages(['exchange_product' => __('service::validation.exchange_not_here')]);
+            }
+            $product = \App\Modules\Inventory\Models\Product::query()->findOrFail($productId);
+            if ($product->isService()) {
+                throw ValidationException::withMessages(['exchange_product' => __('service::validation.exchange_not_here')]);
+            }
+            $serial = trim((string) $serial) === '' ? null : trim((string) $serial);
+            if ((bool) $product->track_serial && $serial === null) {
+                throw ValidationException::withMessages(['exchange_serial' => __('service::validation.exchange_serial_needed')]);
+            }
+            $code = trim((string) $this->settings->get('service.warranty_reason', ''));
+            $reason = $code === '' ? null : \App\Modules\MasterData\Models\ReasonCode::query()
+                ->inContext(\App\Modules\MasterData\Models\ReasonCode::STOCK_ISSUE)->where('code', $code)->first();
+            if ($reason === null) {
+                throw ValidationException::withMessages(['exchange_product' => __('service::validation.warranty_reason_missing')]);
+            }
+            $warehouse = \App\Modules\Inventory\Models\Warehouse::query()->findOrFail($warehouseId);
+
+            if ($serial !== null && (bool) $product->track_serial) {
+                $pieces = app(\App\Modules\Inventory\Services\SerialNumberService::class)->issue([$serial], [
+                    'product_id' => $product->id, 'warehouse_id' => $warehouse->id, 'source_type' => JobCard::drillSourceType(),
+                    'source_id' => $locked->id, 'sold_to' => $locked->customer_name, 'issued_on' => Carbon::today()->toDateString(), 'warranty_months' => 0,
+                ]);
+                if ($locked->warranty_to !== null && $locked->warranty_to->gte(Carbon::today())) {
+                    foreach ($pieces as $piece) {
+                        $piece->forceFill(['warranty_from' => Carbon::today(), 'warranty_to' => $locked->warranty_to])->save();
+                    }
+                }
+            }
+            $movement = app(\App\Modules\Inventory\Services\StockAdjustmentService::class)->issue(
+                product: $product, warehouse: $warehouse, qty: '1', reason: $reason,
+                narration: __('service::field.exchange_narration', ['no' => $locked->document_no, 'device' => $locked->deviceName()]),
+            );
+            $cost = $movement === null ? '0' : (string) \App\Modules\Inventory\Models\CostLayerUse::query()
+                ->where('source_type', \App\Modules\Inventory\Services\StockService::ADJUSTMENT)->where('source_id', $movement->id)
+                ->get(['amount'])->reduce(fn (string $s, $u) => bcadd($s, (string) $u->amount, 4), '0');
+
+            $locked->forceFill([
+                'exchange_product_id' => $product->id, 'exchange_serial' => $serial, 'exchange_at' => Carbon::now(), 'exchange_by' => \Illuminate\Support\Facades\Auth::id(),
+                'parts_issue_cost' => bcadd((string) ($locked->parts_issue_cost ?? '0'), $cost, 4),
+            ])->save();
+            $locked->auditAction('exchanged', trim($product->name().' '.($serial ?? '')));
 
             return $locked;
         });

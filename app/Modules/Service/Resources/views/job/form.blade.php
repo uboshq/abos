@@ -212,6 +212,21 @@
                 @error('data_backup')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
             </fieldset>
 
+            {{-- ⭐ ফাঁক ১১২ — অ্যাক্টিভেশন-লক (iCloud/Google FRP) --}}
+            <fieldset class="mt-3" data-activation-lock>
+                <legend class="text-sm font-medium">{{ __('service::field.activation_lock') }}</legend>
+                <div class="mt-1 flex flex-wrap gap-x-4">
+                    @foreach (JobCard::ACTIVATION_LOCKS as $l)
+                        <label class="flex min-h-(--spacing-touch) items-center gap-2 text-sm">
+                            <input type="radio" name="activation_lock" value="{{ $l }}" @checked(old('activation_lock') === $l) class="size-4 border-(--color-border)">
+                            {{ __('service::field.activation_lock_is.'.$l) }}
+                        </label>
+                    @endforeach
+                </div>
+                <p class="text-xs text-(--color-ink-muted)">{{ __('service::field.activation_lock_hint') }}</p>
+                @error('activation_lock')<p class="text-xs text-(--color-danger)">{{ $message }}</p>@enderror
+            </fieldset>
+
             {{-- ⭐ ফাঁক ২০ — জমার সই: অবস্থা, আনুষঙ্গিক আর শর্ত মেনে নেওয়া --}}
             <div x-data="signaturePad" class="mt-3" data-intake-signature>
                 <x-ui.field name="intake_signer" :label="__('service::field.signer_name')" :value="old('intake_signer')" />
