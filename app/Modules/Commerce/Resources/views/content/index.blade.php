@@ -44,6 +44,7 @@
                     </tbody>
                 </table>
                 {{ $rows->links() }}
+                <x-ui.list-totals :rows="$rows" />
             @endif
         </section>
 

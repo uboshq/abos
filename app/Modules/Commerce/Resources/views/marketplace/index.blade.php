@@ -33,7 +33,7 @@
                                     <br><span class="text-xs text-(--color-ink-muted)">{{ __('commerce::marketplace.kind.'.$l->kind) }}</span>
                                 </td>
                                 <td>{{ $l->storefront?->code }}</td>
-                                <td>{{ $l->customer?->code }} · {{ $l->customer?->name_en }}</td>
+                                <td>{{ $l->customer?->code }} · {{ $l->customer?->nameWithPoint() }}</td>
                                 <td class="text-xs">
                                     @if ($l->kind === 'daraz')
                                         {{ __('commerce::marketplace.pulled') }}

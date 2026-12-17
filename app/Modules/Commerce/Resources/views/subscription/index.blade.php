@@ -35,7 +35,7 @@
                     <tbody>
                         @foreach ($rows as $s)
                             <tr>
-                                <td>{{ $s->customer?->name() }}<br><span class="text-xs text-(--color-ink-muted)">{{ $s->storefront?->code }} · {{ $s->customer?->phone }}</span></td>
+                                <td>{{ $s->customer?->nameWithPoint() }}<br><span class="text-xs text-(--color-ink-muted)">{{ $s->storefront?->code }} · {{ $s->customer?->phone }}</span></td>
                                 <td class="text-xs">{{ $s->lines->map(fn ($l) => ($l->product?->name_en ?? '#'.$l->product_id).' × '.(float) $l->qty)->implode(', ') }}</td>
                                 <td class="whitespace-nowrap">{{ __('commerce::subscription.every', ['days' => $s->every_days]) }}</td>
                                 <td class="whitespace-nowrap tabular-nums">{{ $s->status === 'cancelled' ? '—' : $s->next_on->format('d M Y') }}</td>
@@ -67,6 +67,7 @@
                     </tbody>
                 </table>
                 {{ $rows->links() }}
+                <x-ui.list-totals :rows="$rows" />
             @endif
         </section>
     </div>

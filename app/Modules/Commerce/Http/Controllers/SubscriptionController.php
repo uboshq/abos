@@ -38,7 +38,7 @@ final class SubscriptionController extends Controller implements HasMiddleware
             'status' => ['nullable', Rule::in([Subscription::ACTIVE, Subscription::PAUSED, Subscription::CANCELLED])],
         ]);
 
-        $rows = Subscription::query()->with(['customer', 'storefront', 'lines.product', 'lastOrder.salesOrder'])->whereIn('storefront_id', Storefront::viewedIds())
+        $rows = Subscription::query()->with(['customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer'), 'storefront', 'lines.product', 'lastOrder.salesOrder'])->whereIn('storefront_id', Storefront::viewedIds())
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END")->orderBy('next_on')
             ->paginate(50)->withQueryString();

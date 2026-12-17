@@ -39,11 +39,11 @@ final class TradeMemberController extends Controller implements HasMiddleware
     public function index(Request $request): View
     {
         $branches = $this->branches();
-        $editing = $request->integer('edit') > 0 ? TradeMember::query()->with('customer')->whereIn('branch_id', $branches)->find($request->integer('edit')) : null;
+        $editing = $request->integer('edit') > 0 ? TradeMember::query()->with(['customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])->whereIn('branch_id', $branches)->find($request->integer('edit')) : null;
 
         return view('commerce::trade.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'rows' => TradeMember::query()->with('customer')->whereIn('branch_id', $branches)
+            'rows' => TradeMember::query()->with(['customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])->whereIn('branch_id', $branches)
                 ->orderBy('customer_id')->orderByDesc('role')->orderBy('name')->paginate(50),
             'editing' => $editing,
             'canManage' => $request->user()?->can('commerce.shop.manage') ?? false,

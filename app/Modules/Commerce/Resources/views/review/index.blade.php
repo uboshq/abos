@@ -44,7 +44,7 @@
                                         <span class="block text-xs text-(--color-ink-muted)">{{ __('commerce::review.reply') }}: {{ $r->reply }}</span>
                                     @endif
                                 </td>
-                                <td>{{ $r->customer?->name() }}<br><span class="text-xs text-(--color-ink-muted)">{{ $r->created_at?->format('d M Y') }}</span></td>
+                                <td>{{ $r->customer?->nameWithPoint() }}<br><span class="text-xs text-(--color-ink-muted)">{{ $r->created_at?->format('d M Y') }}</span></td>
                                 <td>{{ __('commerce::review.status.'.$r->status) }}</td>
                                 @if ($canModerate)
                                     <td>
@@ -66,6 +66,7 @@
                     </tbody>
                 </table>
                 <div class="mt-3">{{ $rows->links() }}</div>
+                <x-ui.list-totals :rows="$rows" />
             @endif
         </section>
     </div>

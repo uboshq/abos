@@ -30,7 +30,7 @@ final class QuoteController extends Controller implements HasMiddleware
         return view('commerce::quote.index', [
             'menu' => $this->menu->forUser($request->user()),
             // ⓘ উদ্ধৃতির সর্বশেষ সংস্করণ (revise হলে নতুনটা)
-            'rows' => QuoteRequest::query()->with(['storefront', 'customer'])->inViewedBranch()->latest('id')->paginate(50)
+            'rows' => QuoteRequest::query()->with(['storefront', 'customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])->inViewedBranch()->latest('id')->paginate(50)
                 ->through(fn (QuoteRequest $r) => $r->setRelation('quotation', app(QuoteRequests::class)->latest($r))),
             'canOpen' => $request->user()?->can('sales.quotation.view') ?? false,
         ]);

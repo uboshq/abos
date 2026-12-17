@@ -38,7 +38,7 @@
                             @endforeach
                         </ul>
                         @if ($ask->status !== 'waiting')
-                            <p class="text-(--color-ink-muted)">{{ $ask->decider?->name ?? $customer->name_en }}@if ($ask->decided_note) — {{ $ask->decided_note }}@endif
+                            <p class="text-(--color-ink-muted)">{{ $ask->decider?->name ?? __('commerce::trade.the_business') }}@if ($ask->decided_note) — {{ $ask->decided_note }}@endif
                                 @if ($ask->onlineOrder) · <a href="{{ route('commerce.pay.show', $ask->onlineOrder->pay_token) }}" class="underline">{{ $ask->onlineOrder->salesOrder?->document_no ?? '#'.$ask->onlineOrder->id }}</a>@endif</p>
                         @elseif ($tradeDecides && (int) $ask->member_id !== (int) $tradeMember?->id)
                             <form method="POST" action="{{ route('commerce.account.trade', [$shop->public_id, $ask->id, 'refuse']) }}" class="flex flex-wrap items-end gap-2">

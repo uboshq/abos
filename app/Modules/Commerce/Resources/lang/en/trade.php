@@ -23,6 +23,7 @@ return [
     'stop' => 'Stop',
     'saved' => 'Saved.',
     'stopped' => 'Stopped - they can no longer log in.',
+    'the_business' => 'The business',
     'title' => 'Business approvals',
     'you_are' => 'You are :name (:role)',
     'your_limit' => 'your limit per order is :amount',

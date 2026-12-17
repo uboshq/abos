@@ -40,7 +40,7 @@ final class MarketplaceController extends Controller implements HasMiddleware
     {
         return view('commerce::marketplace.index', [
             'menu' => $this->menu->forUser($request->user()),
-            'links' => MarketplaceLink::query()->with(['storefront', 'customer'])->whereIn('storefront_id', Storefront::viewedIds())->orderBy('name')->get(),
+            'links' => MarketplaceLink::query()->with(['storefront', 'customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer')])->whereIn('storefront_id', Storefront::viewedIds())->orderBy('name')->get(),
             'recent' => MarketplaceOrder::query()->with(['link', 'onlineOrder.salesOrder'])
                 ->whereIn('link_id', MarketplaceLink::query()->whereIn('storefront_id', Storefront::viewedIds())->select('id'))->latest('id')->limit(50)->get(),
             'shops' => Storefront::query()->inViewedBranch()->orderBy('code')->get()->mapWithKeys(fn ($s) => [$s->id => $s->code.' · '.$s->name()])->all(),

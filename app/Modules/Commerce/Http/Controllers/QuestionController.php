@@ -37,7 +37,7 @@ final class QuestionController extends Controller implements HasMiddleware
             'status' => ['nullable', Rule::in([Question::PENDING, Question::ANSWERED, Question::HIDDEN])],
         ]);
 
-        $rows = Question::query()->with(['customer', 'product', 'storefront'])->whereIn('storefront_id', Storefront::viewedIds())
+        $rows = Question::query()->with(['customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer'), 'product', 'storefront'])->whereIn('storefront_id', Storefront::viewedIds())
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 ELSE 1 END")->latest('id')
             ->paginate(50)->withQueryString();

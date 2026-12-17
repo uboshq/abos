@@ -86,6 +86,7 @@
                     </tbody>
                 </table>
                 <x-ui.pager :rows="$payments" />
+                <x-ui.list-totals :rows="$payments" />
             @endif
         </section>
     </div>

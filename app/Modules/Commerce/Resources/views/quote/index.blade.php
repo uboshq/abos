@@ -32,7 +32,7 @@
                                     @endif
                                 </td>
                                 <td>{{ $r->storefront?->code }}</td>
-                                <td>{{ $r->customer?->name() }}</td>
+                                <td>{{ $r->customer?->nameWithPoint() }}</td>
                                 <td>{{ $r->note }}</td>
                                 <td class="text-right tabular-nums">{{ number_format((float) ($r->quotation?->total ?? 0), 2) }}</td>
                                 <td>{{ $r->quotation ? __('sales::quotation.status.'.$r->quotation->effectiveStatus()) : '' }}</td>
@@ -42,6 +42,7 @@
                     </tbody>
                 </table>
                 {{ $rows->links() }}
+                <x-ui.list-totals :rows="$rows" />
             @endif
         </section>
     </div>

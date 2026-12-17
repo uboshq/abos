@@ -30,7 +30,7 @@
                     <tbody>
                         @foreach ($rows as $m)
                             <tr>
-                                <td>{{ $m->customer?->code }} · {{ $m->customer?->name_en }}</td>
+                                <td>{{ $m->customer?->code }} · {{ $m->customer?->nameWithPoint() }}</td>
                                 <td>{{ $m->name }}</td>
                                 <td class="tabular-nums">{{ $m->phone }}</td>
                                 <td>{{ __('commerce::trade.role.'.$m->role) }}</td>
@@ -44,6 +44,7 @@
                     </tbody>
                 </table>
                 {{ $rows->links() }}
+                <x-ui.list-totals :rows="$rows" />
             @endif
         </section>
 
@@ -54,7 +55,7 @@
                     @csrf
                     <div class="grid gap-3 md:grid-cols-3">
                         @if ($editing)
-                            <p class="text-sm">{{ __('commerce::trade.col.customer') }}: {{ $editing->customer?->code }} · {{ $editing->customer?->name_en }}</p>
+                            <p class="text-sm">{{ __('commerce::trade.col.customer') }}: {{ $editing->customer?->code }} · {{ $editing->customer?->nameWithPoint() }}</p>
                         @else
                             <x-ui.field name="customer_code" :label="__('commerce::trade.field.customer_code')" :value="old('customer_code')" maxlength="40" required spellcheck="false" />
                         @endif

@@ -33,7 +33,7 @@ final class ReferralController extends Controller implements HasMiddleware
         return view('commerce::referral.index', [
             'menu' => $this->menu->forUser($request->user()),
             'filters' => $filters,
-            'rows' => Referral::query()->with(['referrer', 'customer', 'order.salesOrder'])->whereIn('storefront_id', Storefront::viewedIds())
+            'rows' => Referral::query()->with(['referrer', 'customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer'), 'order.salesOrder'])->whereIn('storefront_id', Storefront::viewedIds())
                 ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
                 ->latest('id')->paginate(50)->withQueryString(),
         ]);

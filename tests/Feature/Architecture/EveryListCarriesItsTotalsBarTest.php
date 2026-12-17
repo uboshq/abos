@@ -37,6 +37,8 @@ final class EveryListCarriesItsTotalsBarTest extends TestCase
         // ⓘ গ্রাহকের পোর্টাল নিজের লেআউটে (`x-sales::portal.layout`), ABOS-এর খোলসে নয় — পট্টি আঁকে কেবল খোলসের
         // `listfoot` ([[chrome/navy]]); এখানে ঘোষণা করলে কোথাও আঁকা হত না, অর্থাৎ পাহারাটা মিথ্যা সবুজ হত
         'Sales/Resources/views/portal/do-index.blade.php' => 'গ্রাহকের পোর্টাল — নিজের লেআউট, পট্টি আঁকার খোলস নেই; প্রতিটা DO কার্ডে নিজের অঙ্ক',
+        // ⓘ দোকানের অতিথির পাতা নিজের লেআউটে (দোকানের খোলস), ABOS-এর খোলসে নয় — পোর্টালের মতোই পট্টি আঁকার জায়গা নেই
+        'Commerce/Resources/views/storefront/reviews.blade.php' => 'দোকানের অতিথির রিভিউয়ের পাতা — দোকানের নিজের লেআউট, পট্টি আঁকার খোলস নেই; টাকার সারি নেই, গড় আর সংখ্যা মাথায়',
         'Sales/Resources/views/portal/order-index.blade.php' => 'গ্রাহকের পোর্টাল — নিজের লেআউট, পট্টি আঁকার খোলস নেই; প্রতিটা আদেশ কার্ডে নিজের অঙ্ক',
     ];
 

@@ -27,7 +27,7 @@
                         @foreach ($rows as $r)
                             <tr>
                                 <td>{{ $r->referrer?->name() }}</td>
-                                <td>{{ $r->customer?->name() }}<br><span class="text-xs text-(--color-ink-muted)">{{ $r->created_at?->format('d M Y') }}</span></td>
+                                <td>{{ $r->customer?->nameWithPoint() }}<br><span class="text-xs text-(--color-ink-muted)">{{ $r->created_at?->format('d M Y') }}</span></td>
                                 <td>
                                     @if ($r->order)
                                         <a href="{{ route('commerce.order.show', $r->order) }}" class="underline">{{ $r->order->salesOrder?->document_no ?? '#'.$r->order->id }}</a>
@@ -40,6 +40,7 @@
                     </tbody>
                 </table>
                 {{ $rows->links() }}
+                <x-ui.list-totals :rows="$rows" />
             @endif
         </section>
     </div>

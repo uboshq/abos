@@ -40,7 +40,7 @@
                                         <span class="block text-xs text-(--color-ink-muted)">{{ __('commerce::question.answer') }}: {{ $q->answer }}</span>
                                     @endif
                                 </td>
-                                <td>{{ $q->customer?->name() }}<br><span class="text-xs text-(--color-ink-muted)">{{ $q->created_at?->format('d M Y') }}</span></td>
+                                <td>{{ $q->customer?->nameWithPoint() }}<br><span class="text-xs text-(--color-ink-muted)">{{ $q->created_at?->format('d M Y') }}</span></td>
                                 <td>{{ __('commerce::question.status.'.$q->status) }}</td>
                                 @if ($canAnswer)
                                     <td>
@@ -60,6 +60,7 @@
                     </tbody>
                 </table>
                 <div class="mt-3">{{ $rows->links() }}</div>
+                <x-ui.list-totals :rows="$rows" />
             @endif
         </section>
     </div>

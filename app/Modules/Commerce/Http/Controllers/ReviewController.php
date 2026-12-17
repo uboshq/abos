@@ -38,7 +38,7 @@ final class ReviewController extends Controller implements HasMiddleware
             'rating' => ['nullable', 'integer', 'between:1,5'],
         ]);
 
-        $rows = Review::query()->with(['customer', 'product', 'storefront'])->whereIn('storefront_id', Storefront::viewedIds())
+        $rows = Review::query()->with(['customer', ...\App\Modules\Customer\Models\Customer::placeVia('customer'), 'product', 'storefront'])->whereIn('storefront_id', Storefront::viewedIds())
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->when($filters['rating'] ?? null, fn ($q, $v) => $q->where('rating', $v))
             ->orderByRaw("CASE status WHEN 'pending' THEN 0 ELSE 1 END")->latest('id')
