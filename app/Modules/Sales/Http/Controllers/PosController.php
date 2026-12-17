@@ -158,6 +158,8 @@ class PosController extends Controller implements HasMiddleware
              */
             'bankTo' => $shift === null ? collect() : app(ShiftMovements::class)->accountsFor($shift, Account::BANK),
             'witnesses' => $shift === null ? collect() : app(ShiftMovements::class)->witnessesFor((int) $request->user()->id),
+            // ⭐ নিজের ঘর (নমুনা s6) — পদ · কর্মী নম্বর, মোবাইল, শেষ প্রবেশ, আজকের বিল
+            'me' => $shift === null ? null : $this->meFacts($request->user()),
             /*
              * ⭐ বদল ও পুরনো কেনার পর্দা (মালিক, ১৭ ডিসেম্বর ২০২৬: "বাই এবং এক্সচেঞ্জের নমুনা অনুযায়ী কাউন্টারগুলো করে ফেলো") —
              *   নম্বর-রাখা নতুন মডেল, গ্রেড, মডেল×গ্রেডের দামের গাইড আর পুরনো কেনার নগদ সীমা।
@@ -231,6 +233,14 @@ class PosController extends Controller implements HasMiddleware
             'methods' => $methods = PaymentMethod::query()->active()->orderBy('code')->with('account')
                 ->get(['id', 'code', 'name_en', 'name_bn', 'needs_reference', 'account_id', 'kind']),
             'tenderMethods' => self::tenderButtons($methods),
+            /*
+             * ⭐ কার্ড মেশিন ও বাংলা QR (নমুনা v2 s10, মালিকের ok) — কোন পদ্ধতির মেশিন আছে (তার বিলে মেশিনের অনুমোদিত চার্জ লাগে,
+             *   [[CardChargeService::requiresCharge()]]) আর কোন পদ্ধতিতে ব্যাংকের বাংলা QR রাখা ([[PaymentMethod::billQr()]])।
+             * ⓘ মেশিনের গোপন চাবি যায় না — কেবল নাম আর পদ্ধতি।
+             */
+            'cardTerminals' => \App\Modules\Sales\Models\CardTerminal::query()->active()->orderBy('name')->get(['id', 'name', 'payment_method_id', 'driver'])
+                ->map(fn ($t) => ['id' => (int) $t->id, 'name' => (string) $t->name, 'method_id' => (string) $t->payment_method_id])->values(),
+            'qrMethodIds' => PaymentMethod::query()->active()->whereNotNull('bangla_qr')->pluck('id')->map(fn ($id) => (string) $id)->values(),
             // ⭐ কার্ডে কিস্তি (EMI) — কাউন্টারের বোতাম চালু (মালিক, ১৭ ডিসেম্বর ২০২৬: "শীঘ্রই লেখা যেগুলো, করে ফেলো");
             //   খাতা আগেই তৈরি ([[CounterEmiService]]) — পর্দা কেবল প্ল্যান বেছে `emi_plan_id` পাঠায়
             'emiPlans' => \App\Modules\MasterData\Models\EmiPlan::query()->active()->with('paymentMethod')->orderBy('payment_method_id')->orderBy('months')->get()
@@ -995,6 +1005,8 @@ class PosController extends Controller implements HasMiddleware
 
         return response()->json([
             'payload' => $payload,
+            // ⓘ সার্ভারে আঁকা SVG, <img>-এর data: ঠিকানা ([[CustomerDisplayController::state()]]-এর একই পথ) — x-html নয়, বাইরের লাইব্রেরি নয়
+            'src' => 'data:image/svg+xml;base64,'.base64_encode(\App\Core\Support\QrCode::svg($payload, 6, 4)),
             'amount' => BanglaQr::amountOf($payload),
             'bill_no' => BanglaQr::billNoOf($payload),
         ]);
@@ -1403,6 +1415,32 @@ class PosController extends Controller implements HasMiddleware
      *
      * @return array<int, string>
      */
+    /**
+     * ⭐ কাউন্টারের "নিজের ঘর" (নমুনা s6): পদ ও কর্মী নম্বর (HR থাকলে), মোবাইল, শেষ প্রবেশ, আর আজ এই ক্যাশিয়ারের কয়টা বিল কত টাকার।
+     * ⓘ কেবল দেখানো — নিজের বিলই গোনে (তৈরি করেছেন যিনি), খসড়া আর রাখা বিল বাদ।
+     *
+     * @return array{role: string, code: string, mobile: string, login: string, bills: int, total: string}
+     */
+    private function meFacts(User $user): array
+    {
+        $employee = class_exists(\App\Modules\Hr\Models\Employee::class)
+            ? \App\Modules\Hr\Models\Employee::query()->with('designation')->where('user_id', $user->id)->first()
+            : null;
+        $today = SalesInvoice::query()->where('created_by', $user->id)
+            ->where('status', '!=', DocumentStatus::DRAFT)->whereNull('parked_at')
+            ->whereDate('trx_date', now()->toDateString())
+            ->selectRaw('COUNT(*) as n, COALESCE(SUM(total), 0) as t')->first();
+
+        return [
+            'role' => (string) ($employee?->designation?->name() ?? ''),
+            'code' => (string) ($employee?->code ?? ''),
+            'mobile' => (string) ($user->mobile ?? ''),
+            'login' => $user->last_login_at?->format('H:i') ?? '',
+            'bills' => (int) ($today->n ?? 0),
+            'total' => (string) ($today->t ?? '0'),
+        ];
+    }
+
     private function serialKinds(Collection $rows): array
     {
         $ids = $rows->filter(fn ($p) => (bool) $p->track_serial)->pluck('id')->map(fn ($id) => (int) $id)->all();

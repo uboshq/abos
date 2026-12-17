@@ -224,6 +224,8 @@
                         <input type="hidden" :name="'payments[' + p + '][payment_method_id]'" :value="part.method_id">
                         <input type="hidden" :name="'payments[' + p + '][amount]'" :value="part.amount">
                         <input type="hidden" :name="'payments[' + p + '][emi_plan_id]'" :value="part.emi_plan_id || ''">
+                        {{-- ⓘ s10 — মেশিনের অনুমোদিত চার্জ (মেশিন-থাকা পদ্ধতিতে এটা ছাড়া বিল পাকা হয় না) --}}
+                        <input type="hidden" :name="'payments[' + p + '][card_charge_id]'" :value="part.card_charge_id || ''">
                         <input type="text" x-show="needsReference(part)" x-model="part.reference" :name="'payments[' + p + '][reference]'" autocomplete="off" spellcheck="false"
                                placeholder="{{ __('sales::field.instrument_no') }}" aria-label="{{ __('sales::field.instrument_no') }}">
                     </div>

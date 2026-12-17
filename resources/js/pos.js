@@ -67,7 +67,7 @@ export function whenShown(el, fn, left = 250) {
     }
 }
 
-export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {} } = {}) {
+export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingOn = false, { urls = {}, texts = {}, devices = {}, emiPlans = [], custPhones = {}, custLimits = {}, custAddresses = {}, cardTerminals = [], qrMethodIds = [], trade = null, shiftFrom = '', startMode = 'sale', custList = [], custNew = {} } = {}) {
     return {
         catalogue,
         walkinId,
@@ -485,7 +485,13 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         displayLast: { key: '' },
 
         pushDisplay() {
-            emitCart(cartState(this, this.customerLabel()), window, this.displayLast);
+            const state = cartState(this, this.customerLabel());
+            // ⭐ s14 — s10-এ বাংলা QR খোলা থাকলে গ্রাহকের পর্দাতেও একই QR (অঙ্কসহ) আর বিল নম্বর (নমুনা v2 s14 "খ বাংলা QR")
+            if (this.s10.open && this.s10.side === 'qr' && this.s10.qrPayload) {
+                state.qr = this.s10.qrPayload;
+                state.bill_no = this.s10BillNo;
+            }
+            emitCart(state, window, this.displayLast);
         },
 
         /** ⓘ ক্রেতার নাম ডিসপ্লেতে — খুচরা ক্রেতা হলে ফাঁকা */
@@ -1179,7 +1185,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
          */
         popOpen: false,
         filterOpen: false,
-        f: { brands: [], min: '', max: '', kind: '', sort: 'best' },
+        f: { brands: [], min: '', max: '', cond: '', colours: [], kind: '', sort: 'best' },
 
         get brands() {
             const counts = new Map();
@@ -1192,7 +1198,47 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get filterCount() {
-            return this.f.brands.length + (this.f.min !== '' || this.f.max !== '' ? 1 : 0) + (this.f.kind !== '' ? 1 : 0) + (this.f.sort !== 'best' ? 1 : 0);
+            return this.f.brands.length + (this.f.min !== '' || this.f.max !== '' ? 1 : 0) + (this.f.cond !== '' ? 1 : 0)
+                + this.f.colours.length + (this.f.kind !== '' ? 1 : 0) + (this.f.sort !== 'best' ? 1 : 0);
+        },
+
+        /** নমুনা s7 "রং" — তালিকার রং-পণ্যের রঙের নাম, বেশি থেকে কম */
+        get colours() {
+            const counts = new Map();
+            for (const p of this.catalogue) {
+                const name = p.colour && p.colour.name;
+                if (name) counts.set(name, (counts.get(name) || 0) + 1);
+            }
+
+            return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
+        },
+
+        isColour(name) {
+            return this.f.colours.includes(name);
+        },
+
+        toggleColour(name) {
+            this.f.colours = this.isColour(name) ? this.f.colours.filter((c) => c !== name) : [...this.f.colours, name];
+            this.cursor = 0;
+        },
+
+        /** নমুনা s7-এর মাথা "ছাঁকনি — মোবাইল" — বাছা ভাগের নাম, নইলে কেবল "ছাঁকনি" */
+        get filterTitle() {
+            const cat = this.cat === '' || this.cat === FAV ? '' : this.cat;
+
+            return (texts.filterTitle || '') + (cat ? ' — ' + cat : '');
+        },
+
+        /** নমুনা s7 "বাছা 4টা: Samsung, ৳20,000–50,000, নতুন" — কিছু না বাছলে সাধারণ ইঙ্গিত */
+        get filterPicked() {
+            const parts = [...this.f.brands];
+            if (this.f.min !== '' || this.f.max !== '') parts.push('৳' + (this.f.min || '0') + '–' + (this.f.max || '…'));
+            if (this.f.cond !== '') parts.push((texts.filterCond || {})[this.f.cond] || this.f.cond);
+            parts.push(...this.f.colours);
+            if (this.f.kind !== '') parts.push((texts.filterKind || {})[this.f.kind] || this.f.kind);
+            if (parts.length === 0) return texts.filterHint || '';
+
+            return (texts.filterPicked || '').replace(':n', String(parts.length)).replace(':list', parts.join(', '));
         },
 
         filtered(rows) {
@@ -1202,6 +1248,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             return rows.filter((p) => (this.f.brands.length === 0 || this.f.brands.includes(p.brand))
                 && (min === null || Number(p.rate) >= min)
                 && (max === null || Number(p.rate) <= max)
+                && (this.f.cond === '' || (this.f.cond === 'used') === !! p.used)
+                && (this.f.colours.length === 0 || (p.colour && this.f.colours.includes(p.colour.name)))
                 && (this.f.kind === '' || (this.f.kind === 'serial') === !! p.serial));
         },
 
@@ -1210,6 +1258,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 low: (a, b) => Number(a.rate) - Number(b.rate),
                 high: (a, b) => Number(b.rate) - Number(a.rate),
                 stock: (a, b) => Number(b.available) - Number(a.available),
+                // ⓘ নমুনা s7 "নতুন এসেছে" — পরে খোলা পণ্য আগে (id বড় = নতুন)
+                new: (a, b) => Number(b.id) - Number(a.id),
             }[this.f.sort];
 
             // ⓘ "বেশি বিক্রি" — প্রিয় (গত ৩০ দিনে বেশি বিক্রি) আগে, তারপর আগের ক্রম
@@ -1226,7 +1276,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         clearFilters() {
-            this.f = { brands: [], min: '', max: '', kind: '', sort: 'best' };
+            this.f = { brands: [], min: '', max: '', cond: '', colours: [], kind: '', sort: 'best' };
             this.cursor = 0;
         },
 
@@ -1900,6 +1950,229 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             this.paid = this.total.toFixed(2);
         },
 
+        /*
+         * ⭐ s10 — কার্ড মেশিন ও বাংলা QR (নমুনা v2, মালিকের ok)। পরিশোধে কোনো ভাগের পদ্ধতির মেশিন থাকলে বিল মেশিনের অনুমোদিত চার্জ
+         *   ছাড়া পাকা হয় না ([[CardChargeService::requiresCharge()]]); পদ্ধতিতে ব্যাংকের বাংলা QR থাকলে বিলের অঙ্কসহ QR দেখায়।
+         * ⓘ ক্যাশিয়ার অঙ্ক টাইপ করেন না — অঙ্ক মেশিনে সার্ভার পাঠায়; মেশিন চুপ থাকলে হাতে অনুমোদন নম্বর (সংযুক্ত মেশিনে ম্যানেজারের PIN)।
+         */
+        s10: { open: false, part: -1, side: 'card', terminal: '', charge: null, error: '', busy: false,
+            code: '', last4: '', approver: '', pin: '', qrSvg: '', qrPayload: '', qrRef: '', qrError: '' },
+
+        s10TerminalsFor(methodId) {
+            return cardTerminals.filter((t) => String(t.method_id) === String(methodId));
+        },
+
+        s10Needs(part) {
+            if (!part || (Number(part.amount) || 0) <= 0) return '';
+            if (this.s10TerminalsFor(part.method_id).length > 0 && !part.card_charge_id) return 'card';
+            if (qrMethodIds.includes(String(part.method_id)) && String(part.reference || '').trim() === '') return 'qr';
+
+            return '';
+        },
+
+        get s10Part() {
+            return this.payments[this.s10.part] || null;
+        },
+
+        get s10Amount() {
+            const part = this.s10Part;
+
+            return part ? Number(part.amount) || 0 : 0;
+        },
+
+        get s10AmountText() {
+            return '৳' + this.money(this.s10Amount);
+        },
+
+        /** মেশিন আর QR-এ যে বিল নম্বর যায় — কাউন্টারের এই বিলের একবারের চাবি থেকে, তাই দুবার চাপলেও একই */
+        get s10BillNo() {
+            const key = document.querySelector('[name=idempotency_key]');
+
+            return 'POS-' + String(key ? key.value : '').replace(/-/g, '').slice(0, 8).toUpperCase();
+        },
+
+        get s10Title() {
+            return (texts.s10Title || '').replace(':bill', this.s10BillNo).replace(':amount', this.s10AmountText);
+        },
+
+        get s10Terminals() {
+            const part = this.s10Part;
+
+            return part ? this.s10TerminalsFor(part.method_id) : [];
+        },
+
+        get s10Status() {
+            return this.s10.charge ? this.s10.charge.status : '';
+        },
+
+        s10StepClass(step) {
+            const status = this.s10Status;
+            if (step === 1) return this.s10.charge ? 'is-done' : 'is-now';
+            if (step === 2) return status === 'approved' ? 'is-done' : (status === 'sent' ? 'is-now' : '');
+
+            return status === 'approved' ? 'is-done' : '';
+        },
+
+        get s10SentText() {
+            return (texts.s10Sent || '').replace(':amount', this.s10AmountText).replace(':bill', this.s10BillNo);
+        },
+
+        get s10ByHandOpen() {
+            return !!(this.s10.charge && this.s10.charge.status === 'sent' && this.s10.charge.by_hand_allowed);
+        },
+
+        get s10NeedsManager() {
+            return !!(this.s10.charge && this.s10.charge.needs_manager);
+        },
+
+        openS10(p) {
+            const side = this.s10Needs(this.payments[p]);
+            const terms = this.s10TerminalsFor(this.payments[p] ? this.payments[p].method_id : '');
+            this.s10 = { open: true, part: p, side: side || 'card', terminal: terms.length ? String(terms[0].id) : '', charge: null, error: '', busy: false,
+                code: '', last4: '', approver: '', pin: '', qrSvg: '', qrPayload: '', qrRef: '', qrError: '' };
+            if (side === 'qr') this.s10LoadQr();
+        },
+
+        isS10Side(side) {
+            return this.s10.side === side;
+        },
+
+        pickS10Terminal(id) {
+            if (this.s10.charge) return;
+            this.s10.terminal = String(id);
+        },
+
+        isS10Terminal(id) {
+            return this.s10.terminal === String(id);
+        },
+
+        async s10Post(url, body) {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': urls.csrf || '' },
+                credentials: 'same-origin',
+                body: JSON.stringify(body || {}),
+            });
+            const json = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                const errors = json && json.errors ? Object.values(json.errors).flat() : [];
+                throw new Error(errors[0] || (json && json.message) || texts.s10Failed || '');
+            }
+
+            return json.data || json;
+        },
+
+        /** অঙ্ক মেশিনে পাঠানো — তারপর মেশিনের উত্তরের অপেক্ষা (প্রতি ২ সেকেন্ডে দেখা) */
+        async s10Send() {
+            if (this.s10.busy || !this.s10.terminal || this.s10.charge) return;
+            this.s10.busy = true;
+            this.s10.error = '';
+            try {
+                this.s10.charge = await this.s10Post(urls.cardStart, { card_terminal_id: Number(this.s10.terminal), amount: this.s10Amount.toFixed(2), bill_no: this.s10BillNo });
+                this.s10Watch();
+            } catch (e) {
+                this.s10.error = e.message;
+            } finally {
+                this.s10.busy = false;
+            }
+        },
+
+        s10Watch() {
+            const charge = this.s10.charge;
+            if (!this.s10.open || !charge || charge.status !== 'sent') {
+                this.s10Settle();
+
+                return;
+            }
+            setTimeout(async () => {
+                if (!this.s10.open || !this.s10.charge || this.s10.charge.charge !== charge.charge) return;
+                try {
+                    const response = await fetch((urls.cardShow || '').replace('__C__', charge.charge), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                    if (response.ok) this.s10.charge = (await response.json()).data;
+                } catch (e) {
+                    // ⓘ নেট গেলে আবার দেখা — চার্জ সার্ভারে আছে
+                }
+                this.s10Watch();
+            }, 2000);
+        },
+
+        /** অনুমোদিত হলে ভাগে চার্জ আর অনুমোদন নম্বর বসে, পরিশোধ আবার চলে; বাতিল/প্রত্যাখ্যানে বার্তা */
+        s10Settle() {
+            const charge = this.s10.charge;
+            if (!charge) return;
+            if (charge.status === 'approved' && this.s10Part) {
+                this.s10Part.card_charge_id = String(charge.id);
+                this.s10Part.reference = charge.approval_code || '';
+                this.s10.open = false;
+                this.pay();
+
+                return;
+            }
+            if (charge.status === 'declined') this.s10.error = texts.s10Declined || '';
+            if (charge.status === 'cancelled') this.s10.charge = null;
+        },
+
+        async s10ByHand() {
+            const charge = this.s10.charge;
+            if (!charge || this.s10.busy) return;
+            this.s10.busy = true;
+            this.s10.error = '';
+            try {
+                this.s10.charge = await this.s10Post((urls.cardByHand || '').replace('__C__', charge.charge), {
+                    approval_code: this.s10.code.trim(), card_last4: this.s10.last4.trim(),
+                    approver_id: this.s10.approver ? Number(this.s10.approver) : null, approver_pin: this.s10.pin || null,
+                });
+                this.s10Settle();
+            } catch (e) {
+                this.s10.error = e.message;
+            } finally {
+                this.s10.busy = false;
+            }
+        },
+
+        async s10LoadQr() {
+            const part = this.s10Part;
+            if (!part) return;
+            this.s10.qrSvg = '';
+            this.s10.qrError = '';
+            try {
+                const q = new URLSearchParams({ payment_method_id: String(part.method_id), amount: this.s10Amount.toFixed(2), bill_no: this.s10BillNo });
+                const response = await fetch(urls.billQr + '?' + q.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                const json = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error((json && json.message) || texts.s10Failed || '');
+                this.s10.qrSvg = json.src || '';
+                this.s10.qrPayload = json.payload || '';
+                this.pushDisplay();
+            } catch (e) {
+                this.s10.qrError = e.message;
+            }
+        },
+
+        /** QR-এ টাকা এল — ব্যাংকের SMS/অ্যাপের রেফারেন্স ভাগে বসে, পরিশোধ আবার চলে (ব্যাংকের API এলে এটা লাগবে না) */
+        s10QrDone() {
+            const ref = this.s10.qrRef.trim();
+            if (ref === '' || !this.s10Part) return;
+            this.s10Part.reference = ref;
+            this.s10.open = false;
+            this.pay();
+        },
+
+        /** বন্ধ / অন্য উপায় — মেশিনে পাঠানো চার্জ থাকলে বাতিল করে যায় (মেশিন ঝুলে থাকে না) */
+        async closeS10() {
+            const charge = this.s10.charge;
+            this.s10.open = false;
+            this.s10.qrPayload = '';
+            this.pushDisplay();
+            if (charge && charge.status === 'sent') {
+                try {
+                    await this.s10Post((urls.cardCancel || '').replace('__C__', charge.charge), {});
+                } catch (e) {
+                    // ⓘ সার্ভার নিজেও পুরনো চার্জ ছাড়ে — এখানে কেবল চেষ্টা
+                }
+            }
+            this.s10.charge = null;
+        },
+
         isTender(kind) {
             return this.tender === String(kind);
         },
@@ -2424,11 +2697,24 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 this.paid = this.total.toFixed(2);
             }
 
+            // ⭐ s10 — মেশিনের চার্জ বা QR-এর রেফারেন্স বাকি থাকলে আগে সেই পর্দা; সেখানে শেষ হলে এখানে আবার আসে
+            const waiting = this.payments.findIndex((part) => this.s10Needs(part) !== '');
+            if (waiting >= 0) {
+                this.openS10(waiting);
+
+                return;
+            }
+
             this.$nextTick(() => this.$refs.checkout?.form?.requestSubmit(this.$refs.checkout));
         },
 
         /** Esc — আগে খোঁজার লেখা, তারপর খোলা প্যানেল, শেষে (জিজ্ঞেস করে) পুরো বিল */
         escape() {
+            if (this.s10.open) {
+                this.closeS10();
+
+                return;
+            }
             if (this.tradeOpen) {
                 this.tradeOpen = false;
 
