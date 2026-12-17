@@ -55,7 +55,7 @@
                      pieceNoLine: @js(__('sales::counter.piece_no_line')), pieceLoadFail: @js(__('sales::counter.piece_load_fail')), pieceGap: @js(__('sales::counter.piece_gap')),
                      pieceLeft: @js(__('sales::counter.piece_left')), pieceCount: @js(__('sales::counter.piece_count')),
                      me: @js(auth()->user()?->name), voidRibbon: @js(__('sales::counter.void_ribbon')), swapNote: @js(__('sales::counter.swap_note')),
-                     elsewhereFail: @js(__('sales::counter.elsewhere_fail')), oosElsewhere: @js(__('sales::counter.oos_elsewhere')), cbPick: @js(__('sales::counter.cb_pick_company')), cbName: @js(__('sales::counter.cb_need_name')), cbShare: @js(__('sales::counter.cb_need_share')), oosNowhere: @js(__('sales::counter.oos_nowhere')),
+                     elsewhereFail: @js(__('sales::counter.elsewhere_fail')), oosElsewhere: @js(__('sales::counter.oos_elsewhere')), cbPick: @js(__('sales::counter.cb_pick_company')), mrp: @js(__('sales::counter.mrp')), rxPhoto: @js(__('sales::counter.rx_photo')), cbName: @js(__('sales::counter.cb_need_name')), cbShare: @js(__('sales::counter.cb_need_share')), oosNowhere: @js(__('sales::counter.oos_nowhere')),
                      pieceLuhnOk: @js(__('sales::counter.piece_luhn_ok')),
                      swapLooking: @js(__('sales::counter.swap_looking')), kindSerialNo: @js(__('sales::counter.kind_serial_no')), swapLookHint: @js(__('sales::counter.swap_look_hint')), swapNotOurs: @js(__('sales::counter.swap_not_ours')),
                      swapInStock: @js(__('sales::counter.swap_in_stock')), swapOurBill: @js(__('sales::counter.swap_our_bill')), swapKnown: @js(__('sales::counter.swap_known')),
@@ -102,6 +102,7 @@
          @keydown.window.alt.p.prevent="priceListKey()"
          @keydown.window.alt.k.prevent="photoKey()"
          @keydown.window.alt.q.prevent="toCounterKey()"
+         @keydown.window.alt.g.prevent="toggleGeneric()"
          @keydown.window.alt.n.prevent="focusTradeCheck('neir')"
          @keydown.window.alt.l.prevent="buyLedgerKey()"
          @keydown.window="voidDigit($event, @js(\App\Modules\Sales\Http\Controllers\PosController::VOID_REASONS))">
@@ -203,6 +204,10 @@
                         </button>
                     </template>
                     <span class="pos-tools">
+                        {{-- ⭐ জেনেরিক — একই জেনেরিকের কম দামের ব্র্যান্ড আগে (ফার্মেসি; Alt+G) --}}
+                        <button type="button" class="pos-fbtn" x-show="features.generic" x-cloak @click="toggleGeneric()" :aria-pressed="genericOn ? 'true' : 'false'" data-pos-generic>
+                            {{ __('sales::counter.generic_btn') }} <span x-show="genericOn" x-text="genericOf"></span><kbd>Alt+G</kbd>
+                        </button>
                         <button type="button" class="pos-fbtn" aria-haspopup="dialog" :aria-expanded="filterOpen ? 'true' : 'false'" @click="filterOpen = ! filterOpen">
                             <x-ui.icon name="search" :size="18" /> {{ __('sales::counter.filter_btn') }}
                             <span class="pos-n tabular-nums" x-show="filterCount > 0" x-text="filterCount"></span>
@@ -225,7 +230,15 @@
                             <template x-for="(p, i) in visible" :key="p.id">
                                 <tr :class="isCursor(i) ? 'is-cursor' : ''" @click="add(p)">
                                     <td x-text="p.code"></td>
-                                    <td><button type="button" class="pos-pick" @click.stop="add(p)" x-text="p.name"></button></td>
+                                    <td><button type="button" class="pos-pick" @click.stop="add(p)" x-text="p.name"></button>
+                                        {{-- ⭐ ওষুধ: জেনেরিক · MRP (পুরনোটা কাটা) · Rx --}}
+                                        <small class="pos-med" x-show="p.generic || p.mrp" x-cloak>
+                                            <span x-text="p.generic"></span>
+                                            <span x-text="mrpText(p)"></span>
+                                            <s x-show="p.old_mrp" x-text="oldMrpText(p)"></s>
+                                            <b class="pos-rx" x-show="p.rx">Rx</b>
+                                        </small>
+                                    </td>
                                     <td>
                                         {{-- ⓘ নমুনা s1b: বেগুনি = IMEI ×2 / IMEI ×1 / সিরিয়াল · সবুজাভ = পুরনো · ধূসর = সাধারণ --}}
                                         <span class="pos-tag is-used" x-show="p.used" x-cloak>{{ __('sales::counter.kind_used') }}</span>

@@ -969,3 +969,15 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
 .pos-tag.is-tc { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
 /* ⭐ ফেরত আসা বিল — ভুলের নিচে এক লাইন, কার্ট ফিরেছে */
 [data-pos-sale] .pos-backnote { margin: 6px 0 0; font-weight: 600; }
+
+/* ⭐ ফার্মেসি — জেনেরিক · MRP · Rx (১৮ ডিসেম্বর ২০২৬) */
+[data-pos-sale] .pos-med { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; color: var(--color-ink-muted); font-size: 12px; }
+[data-pos-sale] .pos-med s { color: #b42318; }
+[data-pos-sale] .pos-rx { padding: 0 6px; border-radius: 6px; background: #fde2e2; color: #b42318; }
+[data-pos-sale] .pos-fbtn[aria-pressed="true"] { border-color: #0f6b4f; background: #ecfdf5; color: #0f6b4f; }
+
+/* ⭐ ওষুধের বিল — হলুদ ঘর: ডাক্তার, রোগী, প্রেসক্রিপশন ⓟ (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) */
+[data-pos-sale] .pos-rxbox { display: grid; gap: 6px; margin: 6px 0; padding: 8px; border: 1px solid #facc15; border-radius: 10px; background: #fefce8; }
+[data-pos-sale] .pos-rxbox input[type="text"] { width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid #eab308; border-radius: 8px; background: #fff; }
+[data-pos-sale] .pos-rxphoto { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px dashed #ca8a04; border-radius: 8px; cursor: pointer; font-weight: 600; color: #854d0e; }
+[data-pos-sale] .pos-rxphoto.is-on { border-style: solid; background: #fef9c3; }

@@ -174,6 +174,11 @@
 @if (filled($facts['bill_to']['address']))<div class="small">{{ $facts['bill_to']['address'] }}</div>@endif
 @if (filled($facts['bill_to']['phone']))<div class="small">{{ $facts['bill_to']['phone'] }}</div>@endif
 {{-- ⭐ কোম্পানির বিল — যিনি মাল নিলেন, আর কোম্পানি কত দেবে ([[InvoiceBilledFor]], ১৮ ডিসেম্বর ২০২৬) --}}
+{{-- ⭐ ওষুধের বিল — ডাক্তার আর রোগী ([[InvoiceRx]]) --}}
+@php($rx = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? $doc->rx : null)
+@if ($rx && ($rx->doctor || $rx->patient))
+    <div class="small" data-rx>{{ $rx->doctor ? __('sales::counter.rx_doctor', [], $st['lang']).': '.$rx->doctor : '' }}{{ $rx->doctor && $rx->patient ? ' · ' : '' }}{{ $rx->patient ? __('sales::counter.rx_patient', [], $st['lang']).': '.$rx->patient : '' }}</div>
+@endif
 @php($billedFor = $doc instanceof \App\Modules\Sales\Models\SalesInvoice ? $doc->billedFor : null)
 @if ($billedFor)
     <div class="small" data-billed-for>{{ __('sales::counter.cb_for', [], $st['lang']) }}: <strong>{{ $billedFor->name }}</strong>{{ $billedFor->phone ? ' · '.$billedFor->phone : '' }}{{ $billedFor->ref ? ' · '.$billedFor->ref : '' }}</div>

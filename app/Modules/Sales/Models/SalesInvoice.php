@@ -145,6 +145,12 @@ class SalesInvoice extends Model implements Drillable, ShowsItselfForSigning, \A
         return $this->hasOne(InvoiceBilledFor::class, 'invoice_id');
     }
 
+    /** ওষুধের বিলের ডাক্তার/রোগী ([[InvoiceRx]], ১৮ ডিসেম্বর ২০২৬) */
+    public function rx(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(InvoiceRx::class, 'invoice_id');
+    }
+
     public function lines(): HasMany
     {
         return $this->hasMany(SalesInvoiceLine::class)->orderBy('line_no');

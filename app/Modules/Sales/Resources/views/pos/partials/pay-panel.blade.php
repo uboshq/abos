@@ -231,6 +231,19 @@
                     </div>
                 </template>
 
+                {{-- ⭐ ওষুধের বিল — ডাক্তার, রোগী, প্রেসক্রিপশনের ছবি (অ্যাপোলোর হলুদ ঘর; কেবল ফার্মেসি-ধরনে) --}}
+                <div class="pos-rxbox" x-show="features.doctor" x-cloak data-pos-rx>
+                    <div class="pos-cbrow">
+                        <input type="text" name="rx[doctor]" maxlength="120" autocomplete="off" x-model="rxDoctor" placeholder="{{ __('sales::counter.rx_doctor') }}" aria-label="{{ __('sales::counter.rx_doctor') }}">
+                        <input type="text" name="rx[patient]" maxlength="120" autocomplete="off" placeholder="{{ __('sales::counter.rx_patient') }}" aria-label="{{ __('sales::counter.rx_patient') }}">
+                    </div>
+                    <label class="pos-rxphoto" :class="rxPhoto ? 'is-on' : ''">
+                        <input type="file" name="rx_photo" accept="image/*,application/pdf" capture="environment" class="sr-only" @change="rxPicked($event)">
+                        <b>ⓟ</b> <span x-text="rxPhotoLabel"></span>
+                    </label>
+                    <p class="pos-hint is-r" role="alert" x-show="rxNeeded" x-cloak>{{ __('sales::counter.rx_needed') }}</p>
+                </div>
+
                 {{-- ⭐ কোম্পানির বিল — বিলের পুরো বা অংশ কোম্পানির হিসাবে (অ্যাপোলোর Corporate Billing, ১৮ ডিসেম্বর ২০২৬) --}}
                 <div class="pos-cbill" x-show="features.company_bill" x-cloak data-pos-cbill>
                     <button type="button" class="pos-cbtn" @click="toggleCompanyBill()" :aria-expanded="cb.open ? 'true' : 'false'" :class="cb.on ? 'is-on' : ''">

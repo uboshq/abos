@@ -490,6 +490,11 @@ class PosController extends Controller implements HasMiddleware
             'trade_in.checks.*' => ['nullable', 'string', 'max:40'],
             // ⭐ ফোন ও NID-র ছবি (নমুনা s3, Alt+K) — বিল বসার পরে বদলের কাগজে সংযুক্তি
             // ⭐ কোম্পানির বিল — যিনি মাল নিলেন ([[CounterFeatures]] `company_bill`, ১৮ ডিসেম্বর ২০২৬)
+            // ⭐ ওষুধের বিল — ডাক্তার, রোগী, প্রেসক্রিপশনের ছবি ([[CounterFeatures]] `doctor`)
+            'rx' => ['nullable', 'array'],
+            'rx.doctor' => ['nullable', 'string', 'max:120'],
+            'rx.patient' => ['nullable', 'string', 'max:120'],
+            'rx_photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:8192'],
             'company_bill' => ['nullable', 'array'],
             'company_bill.name' => ['required_with:company_bill', 'string', 'max:120'],
             'company_bill.phone' => ['nullable', 'string', 'max:20'],
@@ -570,6 +575,7 @@ class PosController extends Controller implements HasMiddleware
         $this->guardCompanyBill($data);
         $result = $this->pos->checkout($data, $data['lines']);
         $this->keepBilledFor($result['invoice'], $data);
+        $this->keepRx($result['invoice'], $data, $request->file('rx_photo'));
         $this->logVoided($result['invoice'], $data['voided'] ?? []);
         $this->keepTradePhotos($result['invoice'], $request->file('trade_photos', []));
 
@@ -647,6 +653,34 @@ class PosController extends Controller implements HasMiddleware
             'phone' => trim((string) ($data['company_bill']['phone'] ?? '')) ?: null,
             'ref' => trim((string) ($data['company_bill']['ref'] ?? '')) ?: null,
             'company_share' => $share,
+        ]);
+    }
+
+    /**
+     * ডাক্তার/রোগী আর প্রেসক্রিপশনের ছবি — কিছু না থাকলে সারিই হয় না; ছবি বিলের সংযুক্তি।
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function keepRx(SalesInvoice $invoice, array $data, mixed $photo): void
+    {
+        $doctor = trim((string) ($data['rx']['doctor'] ?? ''));
+        $patient = trim((string) ($data['rx']['patient'] ?? ''));
+        $photo = $photo instanceof \Illuminate\Http\UploadedFile ? $photo : null;
+
+        if ($doctor === '' && $patient === '' && $photo === null) {
+            return;
+        }
+
+        if ($photo !== null) {
+            app(\App\Core\Engines\Attachment\AttachmentEngine::class)->store($photo, 'sales', 'sales_invoice', (int) $invoice->id, userId: (int) auth()->id());
+        }
+
+        \App\Modules\Sales\Models\InvoiceRx::query()->create([
+            'company_id' => $invoice->company_id,
+            'invoice_id' => $invoice->id,
+            'doctor' => $doctor !== '' ? $doctor : null,
+            'patient' => $patient !== '' ? $patient : null,
+            'has_photo' => $photo !== null,
         ]);
     }
 
@@ -1652,6 +1686,12 @@ class PosController extends Controller implements HasMiddleware
                 'used' => $p->used_twin_of !== null,
                 'available' => $this->sellable($p, $warehouse),
                 'fav' => isset($favourites[(int) $p->id]),
+                // ⭐ ওষুধের তথ্য (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) — জেনেরিক (১৩), MRP আর ৯০ দিনের মধ্যে বদলালে পুরনোটা (১৫), নিয়ন্ত্রিত (১৪), পাতার মাপ (১৬)
+                'generic' => filled($p->generic_name) ? trim($p->generic_name.' '.(string) $p->strength) : '',
+                'mrp' => $p->mrp !== null ? (string) $p->mrp : null,
+                'old_mrp' => $p->old_mrp !== null && $p->mrp_changed_on !== null && $p->mrp_changed_on->gte(now()->subDays(90)) ? (string) $p->old_mrp : null,
+                'rx' => (bool) $p->rx_required,
+                'pack' => $p->pack_size !== null ? (int) $p->pack_size : null,
             ])
             /*
              * ⛔ মজুদ শূন্য হলে খোঁজার তালিকায় আসে না — মালিকের নির্দেশ,

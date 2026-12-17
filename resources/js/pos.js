@@ -1218,6 +1218,11 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
         },
 
         get matching() {
+            // ⭐ জেনেরিক বোতাম (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) — একই জেনেরিক ও শক্তির সব ব্র্যান্ড, কম দাম আগে
+            if (this.genericOf !== '') {
+                return this.catalogue.filter((p) => p.generic === this.genericOf).sort((a, b) => Number(a.rate) - Number(b.rate));
+            }
+
             const t = this.term.trim().toLowerCase();
             const inCat = this.cat === '' ? this.catalogue
                 : this.cat === FAV ? this.catalogue.filter(p => p.fav)
@@ -1229,6 +1234,7 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
                 p.name.toLowerCase().includes(t)
                 || p.code.toLowerCase().includes(t)
                 || (p.barcode || '').toLowerCase().includes(t)
+                || (this.features.generic && (p.generic || '').toLowerCase().includes(t))
             );
 
             return this.sorted(this.filtered(typed));
@@ -1473,6 +1479,71 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             if (! this.features.to_counter || this.lines.length === 0 || ! this.$refs.toCounter) return;
 
             this.$press(this.$refs.toCounter);
+        },
+
+        /*
+         * ⭐ ওষুধের বিল — ডাক্তার আর প্রেসক্রিপশনের ছবি (১২)। ⓘ `rxNeeded` = বিলে নিয়ন্ত্রিত ওষুধ আছে অথচ ডাক্তার/ছবি নেই —
+         *   কেবল জানায়; পরিশোধ আটকানো ব্যাচ-পাহারার কাজ (১৪, `batch_guard`)।
+         */
+        rxDoctor: '',
+        rxPhoto: false,
+        rxPhotoName: '',
+
+        rxPicked(event) {
+            const file = event.target.files && event.target.files[0];
+            this.rxPhoto = !! file;
+            this.rxPhotoName = file ? file.name : '';
+        },
+
+        get rxPhotoLabel() {
+            return this.rxPhoto ? this.rxPhotoName : (texts.rxPhoto || '');
+        },
+
+        get hasRx() {
+            return String(this.rxDoctor).trim() !== '' || this.rxPhoto;
+        },
+
+        get rxNeeded() {
+            return this.features.doctor && ! this.hasRx && this.lines.some((l) => {
+                const p = this.catalogue.find((c) => String(c.id) === String(l.id));
+
+                return p && p.rx;
+            });
+        },
+
+        /*
+         * ⭐ জেনেরিক (Alt+G) — বাছা সারির জেনেরিক ধরে তালিকা; আবার চাপলে আগের তালিকা। ⓘ জেনেরিক না থাকলে কিছু না।
+         */
+        genericOf: '',
+
+        toggleGeneric() {
+            if (! this.features.generic) return;
+
+            if (this.genericOf !== '') {
+                this.genericOf = '';
+                this.restartCursor();
+
+                return;
+            }
+
+            const row = this.visible[this.cursor];
+            if (row && row.generic) {
+                this.genericOf = row.generic;
+                this.restartCursor();
+            }
+        },
+
+        get genericOn() {
+            return this.genericOf !== '';
+        },
+
+        /** ⭐ MRP লাইন — "MRP ৳১২০" আর ৯০ দিনের মধ্যে বদলালে পুরনোটা কাটা দাগে (১৫) */
+        mrpText(p) {
+            return p.mrp ? (texts.mrp || 'MRP') + ' ৳' + this.money(p.mrp) : '';
+        },
+
+        oldMrpText(p) {
+            return p.old_mrp ? '৳' + this.money(p.old_mrp) : '';
         },
 
         oosWhere(o) {

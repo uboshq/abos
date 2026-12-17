@@ -651,4 +651,12 @@ return [
     'tc_btn' => 'Send to counter',
     'tc_tag' => 'Sent to counter',
     'tc_sent' => 'Bill :no sent to the cash counter — the cashier finds it under F6',
+    // ⓘ ফার্মেসি: জেনেরিক, MRP (১৮ ডিসেম্বর ২০২৬)
+    'generic_btn' => 'Generic',
+    'mrp' => 'MRP',
+    // ⓘ ওষুধের বিল — ডাক্তার/প্রেসক্রিপশন (১৮ ডিসেম্বর ২০২৬)
+    'rx_doctor' => 'Doctor',
+    'rx_patient' => 'Patient',
+    'rx_photo' => 'Take a photo of the prescription',
+    'rx_needed' => 'This bill has a scheduled drug — give the doctor or a prescription photo',
 ];
