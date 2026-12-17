@@ -114,6 +114,7 @@
                                 :hint="__('commerce::shop.hint.slot_capacity')" />
                     <x-ui.field name="slot_lead_minutes" type="number" :label="__('commerce::shop.field.slot_lead_minutes')" :value="old('slot_lead_minutes', $shop->slot_lead_minutes ?? 120)" min="0" max="2880" />
                 </div>
+                @include('commerce::shop.partials.gift')
             </section>
 
             @if ($canManage)

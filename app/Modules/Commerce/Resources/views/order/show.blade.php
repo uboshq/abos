@@ -126,6 +126,7 @@
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::order.field.shown_currency') }}</dt>
                         <dd class="col-span-2">{{ $order->shown_currency }} · 1 = {{ rtrim(rtrim(number_format((float) $order->shown_rate, 6, '.', ''), '0'), '.') }} {{ $order->storefront?->currency }}</dd>
                     @endif
+                    @include('commerce::order.partials.gift-note')
                     @if (! empty($order->tags))
                         {{-- ⭐ D6 Flow — নিয়মের বসানো ট্যাগ --}}
                         <dt class="text-(--color-ink-muted)">{{ __('commerce::flow.tags') }}</dt>

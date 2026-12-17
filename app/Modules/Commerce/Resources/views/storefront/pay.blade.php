@@ -26,6 +26,7 @@
                 <dd class="col-span-2">{{ $order->slot_date->translatedFormat('D, d M Y') }} · {{ $order->slot_window }}</dd>
             @endif
         </dl>
+        @include('commerce::storefront.partials.gift-message')
 
         {{-- ⭐ E3 — কিটের আসল যোগফল, বিলের দামে (abos-64: পাতার দাম আন্দাজ, চূড়ান্ত এখানে) --}}
         @if (! empty($order->kits))

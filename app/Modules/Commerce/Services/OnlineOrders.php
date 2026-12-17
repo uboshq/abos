@@ -182,6 +182,10 @@ final class OnlineOrders
                 // ⭐ E4 — ক্রেতার বাছা সময় ([[TimeSlots::take()]])
                 'slot_date' => $data['slot_date'] ?? null,
                 'slot_window' => $data['slot_window'] ?? null,
+                // ⭐ E7 — উপহার ([[GiftOptions]]); বার্তা আবার শুধু-লেখা করা (কোড থেকে আসা ডেটাও)
+                'is_gift' => (bool) ($data['is_gift'] ?? false),
+                'gift_message' => (bool) ($data['is_gift'] ?? false) ? GiftOptions::plain($data['gift_message'] ?? null) : null,
+                'gift_wrap' => (bool) ($data['is_gift'] ?? false) && (bool) ($data['gift_wrap'] ?? false),
                 'buyer_ref' => $trade && filled($data['buyer_ref'] ?? null) ? mb_substr((string) $data['buyer_ref'], 0, 60) : null,
                 'created_by' => auth()->id(),
             ]);

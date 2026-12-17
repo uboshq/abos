@@ -223,6 +223,8 @@ final class ShopController implements HasMiddleware
             'slot_days' => ['nullable', 'integer', 'between:1,'.TimeSlots::MAX_DAYS],
             'slot_capacity' => ['nullable', 'integer', 'between:0,10000'],
             'slot_lead_minutes' => ['nullable', 'integer', 'between:0,2880'],
+            // ⭐ E7 — মোড়কের পণ্য: এই দোকানে প্রকাশিত পণ্যই ([[GiftOptions]]); নতুন দোকানে এখনো কিছু নয়
+            'gift_wrap_product_id' => ['nullable', 'integer', Rule::exists('commerce_storefront_products', 'product_id')->where('storefront_id', $shop?->id ?? 0)->where('published', true)],
         ]);
 
         $data['slot_windows'] = app(TimeSlots::class)->parse((string) ($data['slot_windows'] ?? ''));
