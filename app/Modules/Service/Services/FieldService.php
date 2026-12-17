@@ -70,7 +70,7 @@ final class FieldService
     public static function penalty(FieldVisit $visit, bool $cancel): array
     {
         $settings = app(\App\Core\Services\SettingsService::class);
-        $money = fn (string $key): string => bcadd((string) max(0, (float) $settings->get($key, 0)), '0', 4);
+        $money = fn (string $key): string => bcadd(self::nonNegative($settings->get($key, 0)), '0', 4);
         if (! $cancel) {
             $fee = $money('service.no_show_fee');
 
@@ -93,7 +93,7 @@ final class FieldService
     public static function surcharge(Carbon $start, int $minutes, bool $emergency): array
     {
         $settings = app(\App\Core\Services\SettingsService::class);
-        $money = fn (string $key): string => bcadd((string) max(0, (float) $settings->get($key, 0)), '0', 4);
+        $money = fn (string $key): string => bcadd(self::nonNegative($settings->get($key, 0)), '0', 4);
         $emergencyFee = $money('service.emergency_fee');
         if ($emergency && bccomp($emergencyFee, '0', 4) > 0) {
             return [$emergencyFee, 'emergency'];
@@ -336,5 +336,11 @@ final class FieldService
             $locked->forceFill($fill)->save();
             $visit->setRawAttributes($locked->getAttributes(), true);
         });
+    }
+
+    /** ⓘ সেটিংয়ের হার/টাকা — ঋণাত্মক বা অঙ্ক নয় এমন হলে শূন্য; float ছাড়াই */
+    private static function nonNegative(mixed $value): string
+    {
+        return is_numeric($value) && bccomp((string) $value, '0', 6) > 0 ? (string) $value : '0';
     }
 }

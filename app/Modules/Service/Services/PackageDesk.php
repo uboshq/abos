@@ -74,7 +74,7 @@ final class PackageDesk
                     module: self::MODULE,
                     action: self::ACTION,
                     amount: $discount,
-                    reason: $sale->drillDocumentNo().' · '.$package->name().' · '.__('service::field.package_discount').' '.number_format((float) $discount, 2),
+                    reason: $sale->drillDocumentNo().' · '.$package->name().' · '.__('service::field.package_discount').' '.\App\Core\Support\Money::format($discount),
                     userId: Actor::userId(),
                 );
                 if ($approval !== null) {

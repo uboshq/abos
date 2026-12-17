@@ -20,7 +20,7 @@
                     <input type="hidden" name="customer_id" value="{{ $customer->id }}">
                     <p class="basis-full text-sm">{{ __('service::field.package_customer') }}: <span class="font-medium">{{ $customer->name() }}</span> · {{ $customer->code }}</p>
                     <div class="w-64"><x-ui.select name="package_id" :label="__('service::field.package')" required
-                        :options="$packages->where('is_active', true)->mapWithKeys(fn ($p) => [$p->id => $p->name() . ' · ' . $p->uses . '× · ' . number_format((float) $p->price, 2)])->all()" /></div>
+                        :options="$packages->where('is_active', true)->mapWithKeys(fn ($p) => [$p->id => $p->name() . ' · ' . $p->uses . '× · ' . \App\Core\Support\Money::format($p->price)])->all()" /></div>
                     <div class="w-32"><x-ui.field name="discount" type="number" step="0.01" min="0" :label="__('service::field.package_discount')" :hint="__('service::field.package_discount_hint')" /></div>
                     <div class="w-64"><x-ui.select name="money_account_id" :label="__('service::field.package_money')" :options="$moneyAccounts" placeholder="—" /></div>
                     <div class="w-56"><x-ui.field name="note" :label="__('service::field.package_note')" /></div>
@@ -66,7 +66,7 @@
                             <td>{{ $s->customer?->name() }}</td>
                             <td>{{ $s->package?->name() }}</td>
                             <td class="text-right tabular-nums">{{ $s->uses_left }}/{{ $s->uses_total }}</td>
-                            <td class="text-right tabular-nums">{{ number_format((float) $s->price, 2) }}</td>
+                            <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($s->price) }}</td>
                             <td class="tabular-nums">{{ $s->expires_on?->format('d M Y') ?? '—' }}</td>
                             <td><x-ui.badge :tone="match ($s->status) { 'active' => 'success', 'waiting' => 'pending', 'cancelled', 'expired' => 'draft', default => 'info' }">{{ __('service::field.package_state_is.' . $s->status) }}</x-ui.badge></td>
                         </tr>
@@ -99,7 +99,7 @@
                             <td>{{ $p->name() }} @unless ($p->is_active) <x-ui.badge tone="draft">{{ __('service::field.package_off') }}</x-ui.badge> @endunless</td>
                             <td>{{ $p->priceItem?->name ?? __('service::field.package_any_labour') }}</td>
                             <td class="text-right tabular-nums">{{ $p->uses }}</td>
-                            <td class="text-right tabular-nums">{{ number_format((float) $p->price, 2) }}</td>
+                            <td class="text-right tabular-nums">{{ \App\Core\Support\Money::format($p->price) }}</td>
                             <td class="text-right tabular-nums">{{ $p->valid_days ?? '—' }}</td>
                         </tr>
                     @endforeach

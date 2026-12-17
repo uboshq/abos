@@ -40,7 +40,7 @@
     @foreach ($job->lines as $line)
         <tr><td>{{ $line->description }} × {{ rtrim(rtrim((string) $line->qty, '0'), '.') }}@if ($line->customer_supplied) — {{ __('service::field.own_part_note') }}@endif @if ($line->option_no) ({{ __('service::field.option_n', ['n' => $line->option_no]) }})@endif</td><td class="amt">৳{{ \App\Core\Support\Money::format((string) $line->amount) }}</td></tr>
     @endforeach
-    @if ((float) $job->diagnosis_fee > 0)
+    @if (bccomp((string) $job->diagnosis_fee, '0', 4) > 0)
         <tr><td>{{ __('service::field.diagnosis_fee') }}</td><td class="amt">৳{{ \App\Core\Support\Money::format((string) $job->diagnosis_fee) }}</td></tr>
     @endif
     <tr class="total"><td>{{ __('service::field.quote_total') }}</td><td class="amt">৳{{ \App\Core\Support\Money::format((string) $job->quote_total) }}</td></tr>

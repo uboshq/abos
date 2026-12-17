@@ -58,7 +58,7 @@ final class DayEnd
             'name' => $code === '' ? __('service::field.eod_other') : ($names[$code] ?? ($code === 'cash' ? __('service::field.eod_cash') : $code)),
             'amount' => $g->reduce(fn (string $s, $r) => bcadd($s, (string) $r->amount, 4), '0'),
             'count' => $g->count(),
-        ])->sortByDesc(fn ($m) => (float) $m['amount'])->values()->all();
+        ])->sort(fn ($a, $b) => bccomp((string) $b['amount'], (string) $a['amount'], 4))->values()->all();
 
         $techNames = Technician::query()->with('user')->whereIn('id', $rows->pluck('technician_id')->filter()->unique()->all())->get()
             ->mapWithKeys(fn (Technician $t) => [(int) $t->id => $t->name()]);
@@ -67,7 +67,7 @@ final class DayEnd
             'name' => $id === 0 ? __('service::field.eod_no_technician') : ($techNames[$id] ?? '#'.$id),
             'jobs' => $g->pluck('job_id')->unique()->count(),
             'amount' => $g->reduce(fn (string $s, $r) => bcadd($s, (string) $r->amount, 4), '0'),
-        ])->sortByDesc(fn ($t) => (float) $t['amount'])->values()->all();
+        ])->sort(fn ($a, $b) => bccomp((string) $b['amount'], (string) $a['amount'], 4))->values()->all();
 
         return [
             'day' => $from,

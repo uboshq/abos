@@ -68,7 +68,7 @@ class GoodwillRequest extends Model implements ShowsItselfForSigning
             ],
             'rows' => [[
                 'what' => (string) ($job?->deviceName() ?? ''),
-                'amount' => number_format((float) $this->amount, 2),
+                'amount' => \App\Core\Support\Money::format($this->amount),
             ]],
             'party' => $job?->customer_id ? ['type' => 'customer', 'id' => (int) $job->customer_id] : null,
         ];

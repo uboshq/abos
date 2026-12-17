@@ -70,7 +70,7 @@ class PackageSale extends Model implements ShowsItselfForSigning
     /** ⭐ সইকারী যা দেখে সই দেবেন — কোন গ্রাহক, কোন প্যাকেজ, তালিকার দাম, ছাড়, যা নেওয়া হবে ([[ShowsItselfForSigning]]) */
     public function signingSheet(): array
     {
-        $money = fn ($v): string => number_format((float) $v, 2);
+        $money = fn ($v): string => \App\Core\Support\Money::format($v);
 
         return [
             'facts' => [

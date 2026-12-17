@@ -115,7 +115,7 @@ final class AbandonedToStock
         foreach (UsedGrade::query()->where('is_active', true)->orderBy('sort')->get() as $g) {
             $pct = $markup[strtoupper((string) $g->code)] ?? null;
             $hints[(int) $g->id] = $pct === null || bccomp($cost, '0', 4) <= 0 ? null
-                : bcmul((string) ceil((float) bcdiv(bcmul($cost, bcadd('1', bcdiv($pct, '100', 6), 6), 6), '10', 6)), '10', 2);
+                : bcmul(self::ceilUp(bcdiv(bcmul($cost, bcadd('1', bcdiv($pct, '100', 6), 6), 6), '10', 6)), '10', 2);
         }
 
         return ['cost' => bcadd($cost, '0', 2), 'hints' => $hints];
@@ -188,5 +188,13 @@ final class AbandonedToStock
         ]);
 
         return $piece;
+    }
+
+    /** ⓘ উপরের পূর্ণ সংখ্যায় (ধনাত্মক) — bcmath-এ, float ছাড়া */
+    private static function ceilUp(string $value): string
+    {
+        $whole = bcadd($value, '0', 0);
+
+        return bccomp($value, $whole, 6) > 0 ? bcadd($whole, '1', 0) : $whole;
     }
 }

@@ -57,7 +57,7 @@
 
     <p class="text-sm">
         @if ($charge)
-            {{ __('service::field.bill_total') }}: <b class="tabular-nums">{{ number_format((float) $billTotal, 2) }}</b>
+            {{ __('service::field.bill_total') }}: <b class="tabular-nums">{{ \App\Core\Support\Money::format($billTotal) }}</b>
         @else
             {{ $job->isChargeable() ? __('service::field.nothing_to_charge') : __('service::field.warranty_no_bill') }}
         @endif

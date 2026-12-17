@@ -57,14 +57,14 @@ final class CsatController extends Controller implements HasMiddleware
             $g = $byMonth->get($month->format('Y-m'), collect());
             $n = $g->count();
 
-            return ['month' => $month, 'count' => $n, 'avg' => $n === 0 ? null : round((float) $g->avg('csat_score'), 2),
+            return ['month' => $month, 'count' => $n, 'avg' => $n === 0 ? null : round($g->avg('csat_score'), 2),
                 'score' => $n === 0 ? null : round(($g->where('csat_score', '>=', 4)->count() - $g->where('csat_score', '<=', $below)->count()) * 100 / $n, 1)];
         })->reverse()->values();
 
         return view('service::report.csat', [
             'menu' => $this->menu->forUser($request->user()), 'from' => $from, 'to' => $to,
             'count' => $count, 'trend' => $trend,
-            'avg' => $count === 0 ? null : round((float) $rated()->avg('csat_score'), 2),
+            'avg' => $count === 0 ? null : round((int) $rated()->sum('csat_score') / $count, 2),
             'happyPct' => $count === 0 ? null : round($happy * 100 / $count, 1),
             'unhappyPct' => $count === 0 ? null : round($unhappy * 100 / $count, 1),
             'score' => $count === 0 ? null : round(($happy - $unhappy) * 100 / $count, 1),

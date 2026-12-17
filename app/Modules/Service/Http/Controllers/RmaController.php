@@ -88,7 +88,7 @@ class RmaController extends Controller implements HasMiddleware
             'ages' => $ages,
             'brands' => $open->groupBy(fn (JobCard $j) => trim((string) $j->brand) ?: '—')
                 ->map(fn ($g, string $b) => ['brand' => $b, 'jobs' => $g->count(), 'outstanding' => (string) $g->reduce(fn (string $s, JobCard $j) => bcadd($s, $due($j), 4), '0')])
-                ->sortByDesc(fn (array $r) => (float) $r['outstanding'])->values(),
+                ->sort(fn (array $a, array $b) => bccomp((string) $b['outstanding'], (string) $a['outstanding'], 4))->values(),
         ];
     }
 

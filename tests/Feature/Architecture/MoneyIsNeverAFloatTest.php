@@ -288,6 +288,8 @@ class MoneyIsNeverAFloatTest extends TestCase
         'app/Core/Engines/Forecast/ForecastEngine.php' => 'পূর্বাভাস — দিনের গড় হার, সপ্তাহের দিনের গুণক, মজুদ কত দিন চলবে; আনুমানিক সংখ্যা, কোথাও জমা হয় না, খাতায় ওঠে না (কোপাইলট, ১১ নভেম্বর ২০২৬)',
         // ⓘ ৬ অক্টোবর ২০২৬ (ec, পাহারার মিথ্যা লাল): চারটাই টাকা জমা বা গোনা নয় — পড়ে মিলিয়ে দেখা
         'app/Core/Services/LoginPlace.php' => 'লগইনের জায়গা — অক্ষাংশ/দ্রাঘিমাংশ আর নির্ভুলতার মিটার, টাকা নয়',
+        'app/Modules/Service/Services/FieldService.php' => 'মাঠের ভিজিটের অক্ষাংশ/দ্রাঘিমাংশ — দূরত্ব আর পথের মানচিত্র, টাকা নয়; টাকার হার bcmath-এ',
+        'app/Modules/Service/Http/Controllers/FieldVisitController.php' => 'টেকনিশিয়ান পৌঁছানোর অক্ষাংশ/দ্রাঘিমাংশ — মানচিত্রের বিন্দু, টাকা নয়',
         'app/Modules/Sales/Http/Requests/DirectSaleRules.php' => 'তুলনা — খরচ শূন্যের বেশি কি না, গোল করার সীমা পেরোল কি না; টাকা জমা হয় সেবায়, bcmath-এ',
         'app/Modules/Sales/Services/DirectSaleOptions.php' => 'কাউন্টারের পর্দার জাভাস্ক্রিপ্টে পাঠানো ভ্যাটের হার আর কেনা দর — দেখানোর সংখ্যা; বিলের সব হিসাব সেবায়, bcmath-এ',
         'app/Core/Engines/Print/PaperLook.php' => 'কাগজের মাপ (মিমি, pt) — A5-এ ×০.৭২/×০.৮৫, টাকা নয় (৩০ সেপ্টেম্বর ২০২৬)',

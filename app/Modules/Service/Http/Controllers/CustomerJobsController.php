@@ -48,7 +48,7 @@ final class CustomerJobsController extends Controller implements HasMiddleware
                 ['label' => __('service::field.cust_jobs'), 'value' => (string) $all->count()],
                 ['label' => __('service::field.cust_delivered'), 'value' => (string) $all->where('status', JobCard::DELIVERED)->count(), 'tone' => 'ok'],
                 ['label' => __('service::field.cust_comebacks'), 'value' => (string) $all->whereNotNull('rework_of_id')->count(), 'tone' => 'bad'],
-                ['label' => __('service::field.csat_avg'), 'value' => $rated->isEmpty() ? '—' : (string) round((float) $rated->avg('csat_score'), 1)],
+                ['label' => __('service::field.csat_avg'), 'value' => $rated->isEmpty() ? '—' : (string) round($rated->avg('csat_score'), 1)],
                 ['label' => __('service::field.cust_paid'), 'value' => '৳'.Money::format($paid), 'tone' => 'ok'],
             ],
         ]);

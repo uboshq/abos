@@ -75,7 +75,7 @@ final class TheJobShowsWhatItEarnedTest extends TestCase
         $this->assertSame(0, bccomp($mine['profit'], '300', 2));
 
         $this->assertSame($tech->name(), $p['technicians']->first()['name']);
-        $this->assertSame(30.0, $p['technicians']->first()['margin']);
+        $this->assertSame('30.0', $p['technicians']->first()['margin']);
         $this->assertCount(2, $p['types']);
 
         $this->actingAs($owner)->get(route('service.report.index'))->assertOk()->assertSee('data-job-profit', false)->assertSee('data-profit-jobs', false);

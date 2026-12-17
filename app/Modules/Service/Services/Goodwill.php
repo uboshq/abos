@@ -47,7 +47,7 @@ final class Goodwill
                 module: self::MODULE,
                 action: self::ACTION,
                 amount: $amount,
-                reason: $request->drillDocumentNo().' · '.$locked->document_no.' · '.__('service::field.goodwill').' '.number_format((float) $amount, 2),
+                reason: $request->drillDocumentNo().' · '.$locked->document_no.' · '.__('service::field.goodwill').' '.\App\Core\Support\Money::format($amount),
                 userId: Actor::userId(),
             );
             if ($approval === null) {

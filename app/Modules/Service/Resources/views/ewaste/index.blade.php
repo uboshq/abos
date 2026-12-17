@@ -19,7 +19,7 @@
                 <li>
                     <label class="flex min-h-(--spacing-touch) items-center gap-2">
                         <input type="checkbox" name="line_ids[]" value="{{ $l->id }}" class="size-4" @checked(in_array($l->id, (array) old('line_ids', []))) data-ewaste-line="{{ $l->id }}">
-                        <span>{{ $l->jobCard?->document_no }} · {{ $l->description }} × {{ (float) $l->qty }}</span>
+                        <span>{{ $l->jobCard?->document_no }} · {{ $l->description }} × {{ \App\Core\Support\Money::quantity($l->qty) }}</span>
                     </label>
                 </li>
             @empty

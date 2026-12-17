@@ -95,7 +95,7 @@ final class ServiceReports
      */
     public function technicians(Carbon $from, Carbon $to): Collection
     {
-        $pct = (string) max(0, (float) app(SettingsService::class)->get('service.incentive_percent', 0));
+        $pct = self::nonNegative(app(SettingsService::class)->get('service.incentive_percent', 0));
         // ⓘ মজুরি আর প্রণোদনা হাতে দেওয়ার দিন ধরে — `updated_at` পরে বদলায় (মতামত, মনে করানো), তাই এক কাজ দুই মাসে গোনা যেত
         $paidRows = $this->jobs()->with(['invoice', 'lines'])->whereNotNull('technician_id')->where('status', JobCard::DELIVERED)
             ->whereBetween('delivered_at', [$from, $to])->get()->groupBy('technician_id');
@@ -108,7 +108,7 @@ final class ServiceReports
             'technician' => $g->first()->technician?->name() ?? '—',
             'done' => $g->count(),
             'minutes' => (int) $g->sum('work_minutes'),
-            'csat' => $g->whereNotNull('csat_score')->isEmpty() ? null : round((float) $g->whereNotNull('csat_score')->avg('csat_score'), 1),
+            'csat' => $g->whereNotNull('csat_score')->isEmpty() ? null : round($g->whereNotNull('csat_score')->avg('csat_score'), 1),
             'comebacks' => $back = $g->filter(fn (JobCard $j) => in_array($j->id, $comebacks, true))->count(),
             'avg_minutes' => ($timed = $g->filter(fn (JobCard $j) => (int) $j->work_minutes > 0))->isEmpty() ? null : (int) round($timed->avg('work_minutes')),
             'comeback_rate' => ($delivered = $g->where('status', JobCard::DELIVERED)->count()) === 0 ? null : round($back * 100 / $delivered, 1),
@@ -179,7 +179,7 @@ final class ServiceReports
      */
     public function commissionJobs(int $technicianId, Carbon $from, Carbon $to): Collection
     {
-        $pct = (string) max(0, (float) app(SettingsService::class)->get('service.incentive_percent', 0));
+        $pct = self::nonNegative(app(SettingsService::class)->get('service.incentive_percent', 0));
         $comebacks = $this->comebackIds($from, $to);
 
         return $this->jobs()->with(['invoice', 'lines'])->where('technician_id', $technicianId)->where('status', JobCard::DELIVERED)
@@ -234,8 +234,8 @@ final class ServiceReports
     public function profit(Carbon $from, Carbon $to): array
     {
         $settings = app(SettingsService::class);
-        $rate = bcadd((string) max(0, (float) $settings->get('service.labour_cost_per_hour', 0)), '0', 4);
-        $pct = (string) max(0, (float) $settings->get('service.incentive_percent', 0));
+        $rate = bcadd(self::nonNegative($settings->get('service.labour_cost_per_hour', 0)), '0', 4);
+        $pct = self::nonNegative($settings->get('service.incentive_percent', 0));
         $jobs = $this->jobs()->with(['invoice', 'lines', 'technician.user'])->withSum('sublets', 'cost')->where('status', JobCard::DELIVERED)
             ->whereBetween('delivered_at', [$from, $to])->get();
         $billIds = $jobs->filter(fn (JobCard $j) => $j->invoice !== null && in_array($j->invoice->status, DocumentStatus::POSTED, true))->pluck('sales_invoice_id');
@@ -267,7 +267,7 @@ final class ServiceReports
             foreach (['revenue', 'parts', 'labour', 'incentive', 'sublet', 'profit'] as $k) {
                 $t[$k] = (string) $g->reduce(fn (string $s, array $r) => bcadd($s, $r[$k], 4), '0');
             }
-            $t['margin'] = bccomp($t['revenue'], '0', 4) > 0 ? round((float) bcdiv(bcmul($t['profit'], '100', 6), $t['revenue'], 4), 1) : null;
+            $t['margin'] = bccomp($t['revenue'], '0', 4) > 0 ? \App\Core\Support\Money::round(bcdiv(bcmul($t['profit'], '100', 6), $t['revenue'], 4), 1) : null;
 
             return $t;
         };
@@ -275,9 +275,9 @@ final class ServiceReports
         return [
             'rate' => $rate,
             'total' => $sum('', $rows),
-            'jobs' => $rows->sortBy(fn (array $r) => (float) $r['profit'])->take(50)->values(),
-            'technicians' => $rows->groupBy('technician')->map(fn (Collection $g, string $n) => $sum($n, $g))->sortByDesc(fn (array $r) => (float) $r['profit'])->values(),
-            'types' => $rows->groupBy('type')->map(fn (Collection $g, string $t) => $sum(__('service::field.device_type_is.'.$t), $g))->sortByDesc(fn (array $r) => (float) $r['profit'])->values(),
+            'jobs' => $rows->sort(fn ($a, $b) => bccomp((string) $a['profit'], (string) $b['profit'], 4))->take(50)->values(),
+            'technicians' => $rows->groupBy('technician')->map(fn (Collection $g, string $n) => $sum($n, $g))->sort(fn ($a, $b) => bccomp((string) $b['profit'], (string) $a['profit'], 4))->values(),
+            'types' => $rows->groupBy('type')->map(fn (Collection $g, string $t) => $sum(__('service::field.device_type_is.'.$t), $g))->sort(fn ($a, $b) => bccomp((string) $b['profit'], (string) $a['profit'], 4))->values(),
         ];
     }
 
@@ -326,7 +326,7 @@ final class ServiceReports
             'warranty_jobs' => $jobs->filter(fn (JobCard $j) => ! $j->isChargeable())->count(),
             'claims_open' => (string) $claims->where('claim_state', 'open')->sum('claim_amount'),
             'claims_settled' => (string) $claims->where('claim_state', 'settled')->sum('claim_amount'),
-            'csat' => $rated->isEmpty() ? null : round((float) $rated->avg('csat_score'), 1),
+            'csat' => $rated->isEmpty() ? null : round($rated->avg('csat_score'), 1),
             'csat_count' => $rated->count(),
         ];
     }
@@ -379,12 +379,12 @@ final class ServiceReports
                 foreach ($warehouses as $w) {
                     $available = bcadd($available, (string) $stock->availableQty($product, $w), 4);
                 }
-                $perWeek = (float) $usedQty / $days * 7;
+                $perWeek = bcdiv(bcmul($usedQty, '7', 6), (string) $days, 6);
                 $need = bcsub(bcdiv(bcmul($usedQty, (string) ($cover * 7), 6), (string) $days, 6), $available, 6);
-                $suggest = bccomp($need, '0', 6) > 0 ? (string) ((int) ceil((float) $need)) : '0';
+                $suggest = bccomp($need, '0', 6) > 0 ? self::ceilUp($need) : '0';
 
                 return ['product_id' => (int) $productId, 'part' => (string) $product->name(), 'used' => $usedQty, 'available' => $available,
-                    'weeks' => $perWeek > 0 ? round(max(0.0, (float) $available) / $perWeek, 1) : null, 'suggest' => $suggest];
+                    'weeks' => bccomp($perWeek, '0', 6) > 0 ? \App\Core\Support\Money::round(bcdiv(bccomp($available, '0', 4) > 0 ? $available : '0', $perWeek, 6), 1) : null, 'suggest' => $suggest];
             })
             ->filter()
             ->sortBy(fn (array $r) => $r['weeks'] ?? PHP_FLOAT_MAX)->take($top)->values();
@@ -418,7 +418,7 @@ final class ServiceReports
 
                 return ['part' => (string) $rows->first()->description, 'lines' => $rows->count(), 'quoted' => $quoted, 'used' => $used, 'less_value' => $less];
             })
-            ->sortByDesc(fn (array $r) => (float) $r['less_value'])->values();
+            ->sort(fn ($a, $b) => bccomp((string) $b['less_value'], (string) $a['less_value'], 4))->values();
     }
 
     /**
@@ -467,7 +467,7 @@ final class ServiceReports
 
                 return $labour->isNotEmpty() && $labour->every(fn (QuoteLine $l) => (int) $l->std_minutes > 0);
             });
-        $std = fn (JobCard $j): float => (float) $j->lines->where('kind', QuoteLine::LABOUR)->sum(fn (QuoteLine $l) => (int) $l->std_minutes * (float) $l->qty);
+        $std = fn (JobCard $j): int => (int) $j->lines->where('kind', QuoteLine::LABOUR)->sum(fn (QuoteLine $l) => (int) bcmul((string) (int) $l->std_minutes, (string) $l->qty, 0));
         $row = fn (string $name, Collection $g): array => [
             'name' => $name, 'jobs' => $g->count(),
             'std_hours' => round($g->sum($std) / 60, 1), 'actual_hours' => round($g->sum('work_minutes') / 60, 1),
@@ -741,10 +741,23 @@ final class ServiceReports
             $from = $to->copy()->subDays(6)->startOfDay();
             $tat = $this->turnaround($from, $to);
             $back = $this->comebackRate($from, $to);
-            $out[] = ['from' => $from, 'to' => $to, 'avg_hours' => (float) ($tat['avg_hours'] ?? 0), 'median_hours' => (float) ($tat['median_hours'] ?? 0),
+            $out[] = ['from' => $from, 'to' => $to, 'avg_hours' => $tat['avg_hours'] ?? 0.0, 'median_hours' => $tat['median_hours'] ?? 0.0,
                 'delivered' => $back['delivered'], 'comebacks' => $back['comebacks']];
         }
 
         return $out;
+    }
+
+    /** ⓘ সেটিংয়ের হার/টাকা — ঋণাত্মক বা অঙ্ক নয় এমন হলে শূন্য; float ছাড়াই */
+    private static function ceilUp(string $value): string
+    {
+        $whole = bcadd($value, '0', 0);
+
+        return bccomp($value, $whole, 6) > 0 ? bcadd($whole, '1', 0) : $whole;
+    }
+
+    private static function nonNegative(mixed $value): string
+    {
+        return is_numeric($value) && bccomp((string) $value, '0', 6) > 0 ? (string) $value : '0';
     }
 }
