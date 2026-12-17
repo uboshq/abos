@@ -142,6 +142,10 @@ Route::middleware('auth')->prefix('crm')->group(function (): void {
     Route::post('/activities/{activity}/cancel', [ActivityController::class, 'cancel'])->whereNumber('activity')->name('activity.cancel');
     Route::post('/my-day/calendar-link', [CalendarFeedController::class, 'make'])->middleware('throttle:10,1')->name('calendar.make');
     Route::post('/my-day/calendar-link/stop', [CalendarFeedController::class, 'stop'])->name('calendar.stop');
+    /* ⭐ নিজের Google/Outlook ক্যালেন্ডারে দুই দিকে ([[CalendarSyncController]]) */
+    Route::get('/my-day/calendar/{provider}/join', [\App\Modules\Crm\Http\Controllers\CalendarSyncController::class, 'go'])->whereIn('provider', ['google', 'microsoft'])->middleware('throttle:10,1')->name('calendar_sync.go');
+    Route::get('/my-day/calendar/{provider}/back', [\App\Modules\Crm\Http\Controllers\CalendarSyncController::class, 'back'])->whereIn('provider', ['google', 'microsoft'])->middleware('throttle:10,1')->name('calendar_sync.back');
+    Route::post('/my-day/calendar/{provider}/stop', [\App\Modules\Crm\Http\Controllers\CalendarSyncController::class, 'stop'])->whereIn('provider', ['google', 'microsoft'])->name('calendar_sync.stop');
 
     /* ⭐ ল্যান্ডিং পেজ — কর্মীর দিক ([[LandingPageController]]) */
     Route::get('/landing-pages', [LandingPageController::class, 'index'])->name('landing.index');

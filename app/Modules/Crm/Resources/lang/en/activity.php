@@ -49,4 +49,18 @@ return [
     'feed_stop' => 'Stop the link',
     'feed_made' => 'Your calendar link is ready',
     'feed_stopped' => 'The calendar link is stopped',
+    // ⭐ 19 Dec — two-way calendar
+    'sync' => 'My own calendar, both ways',
+    'sync_note' => 'Your work goes into your Google or Outlook calendar; moving or deleting it there moves or cancels it here. Only the kind, subject, place and lead name go — never phone, email or outcome. Your own private events are not read.',
+    'sync_with' => ['google' => 'Google Calendar', 'microsoft' => 'Outlook calendar'],
+    'sync_on' => 'Joined',
+    'sync_off' => 'Stopped — join again',
+    'sync_last' => 'Last matched :when',
+    'sync_join' => 'Join my calendar',
+    'sync_stop' => 'Stop',
+    'sync_not_set' => 'The company has not set this calendar up yet.',
+    'sync_refused' => 'The calendar was not joined — try again.',
+    'sync_joined' => 'Your calendar is joined. Your work goes there within five minutes.',
+    'sync_stopped' => 'Your calendar is no longer matched. Events already there stay.',
+    'calendar_removed' => 'Removed in the calendar',
 ];

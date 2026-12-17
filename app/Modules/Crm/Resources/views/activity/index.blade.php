@@ -6,6 +6,9 @@
         <x-ui.page-header :title="__('crm::activity.title')" :subtitle="__('crm::activity.note')" />
     </x-slot:header>
 
+    @if (session('failed'))
+        <div role="alert" class="mb-4 rounded-(--radius-field) bg-(--color-badge-danger-bg) px-3 py-2 text-sm text-(--color-badge-danger-ink)">{{ session('failed') }}</div>
+    @endif
     @if (session('saved'))
         <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
     @endif
@@ -45,6 +48,39 @@
                 </form>
             @endif
         </div>
+    </section>
+
+    <section data-boxed data-calendar-sync class="mb-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4">
+        <h2 class="mb-1 text-sm font-semibold">{{ __('crm::activity.sync') }}</h2>
+        <p class="mb-2 text-xs text-(--color-ink-muted)">{{ __('crm::activity.sync_note') }}</p>
+        <ul class="space-y-2 text-sm">
+            @foreach (\App\Modules\Crm\Services\CalendarSync::PROVIDERS as $p)
+                @php($link = $calendarLinks->get($p))
+                <li class="flex flex-wrap items-center gap-2" data-sync-provider="{{ $p }}">
+                    <span class="font-medium">{{ __('crm::activity.sync_with.' . $p) }}</span>
+                    @if ($link && $link->enabled)
+                        <x-ui.badge tone="success">{{ __('crm::activity.sync_on') }}</x-ui.badge>
+                        <span class="text-xs text-(--color-ink-muted)">{{ __('crm::activity.sync_last', ['when' => $link->last_synced_at?->diffForHumans() ?? __('crm::activity.feed_never')]) }}</span>
+                    @elseif ($link)
+                        <x-ui.badge tone="danger">{{ __('crm::activity.sync_off') }}</x-ui.badge>
+                    @endif
+                    @if ($link?->last_error)
+                        <span class="basis-full text-xs text-(--color-badge-danger-ink)">{{ $link->last_error }}</span>
+                    @endif
+                    @if ($calendarReady[$p] && ! ($link && $link->enabled))
+                        <a href="{{ route('crm.calendar_sync.go', $p) }}" class="text-xs underline">{{ __('crm::activity.sync_join') }}</a>
+                    @elseif (! $calendarReady[$p] && ! $link)
+                        <span class="text-xs text-(--color-ink-muted)">{{ __('crm::activity.sync_not_set') }}</span>
+                    @endif
+                    @if ($link)
+                        <form method="POST" action="{{ route('crm.calendar_sync.stop', $p) }}">
+                            @csrf
+                            <x-ui.button type="submit" tone="secondary">{{ __('crm::activity.sync_stop') }}</x-ui.button>
+                        </form>
+                    @endif
+                </li>
+            @endforeach
+        </ul>
     </section>
 
     <form method="POST" action="{{ route('crm.activity.store') }}" data-boxed

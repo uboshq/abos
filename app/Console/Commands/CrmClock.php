@@ -90,6 +90,8 @@ final class CrmClock extends Command
             'survey links' => fn () => app(Surveys::class)->send($companyId, $now),
             /* ⓘ ফেসবুক পেজ — জোড়া আর যাচাই না থাকলে কিছুই যায় না ([[SocialPosts::publishDue()]]) */
             'social posts' => fn () => app(SocialPosts::class)->publishDue($companyId, $now),
+            /* ⓘ নিজের Google/Outlook ক্যালেন্ডারে দুই দিকে — কেবল যিনি নিজে জুড়েছেন ([[CalendarSync]]) */
+            'calendar sync' => fn () => app(\App\Modules\Crm\Services\CalendarSync::class)->syncCompany($companyId, $now),
         ];
     }
 

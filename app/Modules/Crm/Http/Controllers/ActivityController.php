@@ -79,6 +79,9 @@ final class ActivityController extends Controller implements HasMiddleware
                 ->mapWithKeys(fn (Lead $l) => [(int) $l->id => $l->document_no.' · '.$l->name])->all(),
             'kinds' => Activities::KINDS,
             'feed' => \App\Modules\Crm\Models\CalendarFeed::query()->where('user_id', $user->id)->first(),
+            // ⓘ নিজের Google/Outlook ক্যালেন্ডারের দুই-দিকের জোড়া ([[CalendarSync]]); কোম্পানির অ্যাপ না থাকলে বোতাম নেই
+            'calendarLinks' => \App\Modules\Crm\Models\CalendarLink::query()->where('user_id', $user->id)->get()->keyBy('provider'),
+            'calendarReady' => collect(\App\Modules\Crm\Services\CalendarSync::PROVIDERS)->mapWithKeys(fn (string $p) => [$p => app(\App\Modules\Crm\Services\CalendarSync::class)->configured($p)])->all(),
             'today' => $today,
         ]);
     }
