@@ -1117,6 +1117,21 @@ class PosController extends Controller implements HasMiddleware
         $finisher = app(\App\Modules\Sales\Services\HeldCounterSaleFinisher::class);
         $ready = $finisher->readiness($invoice);
 
+        /*
+         * ⛔ ছাড়ের সইয়ে ঝোলা বিলে চালানই হয়নি (ছাড়ের পাহারা নিশ্চিতের আগে, [[PosService::checkout()]]), আর `readiness()` কেবল
+         *   চালান-খসড়া থাকা বিল দেখে — তাই অপেক্ষা আর ফেরত দুটোই "none" পড়ত (Mac fa20)। চালান না থাকলে অবস্থা সরাসরি সই থেকে।
+         */
+        if ($ready['state'] === \App\Modules\Sales\Services\HeldCounterSaleFinisher::NOT_HELD) {
+            $latest = collect($finisher->latestApprovals($invoice));
+            if ($latest->contains(fn ($a) => $a->status === \App\Models\Approval::PENDING)) {
+                $ready = ['state' => \App\Modules\Sales\Services\HeldCounterSaleFinisher::WAITING, 'reason' => __('sales::auto_finish.waiting')];
+            } elseif ($latest->contains(fn ($a) => $a->status !== \App\Models\Approval::APPROVED)) {
+                $ready = ['state' => \App\Modules\Sales\Services\HeldCounterSaleFinisher::REJECTED, 'reason' => __('sales::auto_finish.rejected')];
+            } elseif ($latest->isNotEmpty()) {
+                $ready = ['state' => \App\Modules\Sales\Services\HeldCounterSaleFinisher::FINISHED, 'reason' => ''];
+            }
+        }
+
         $state = match ($ready['state']) {
             \App\Modules\Sales\Services\HeldCounterSaleFinisher::WAITING => 'waiting',
             \App\Modules\Sales\Services\HeldCounterSaleFinisher::REJECTED => 'rejected',
