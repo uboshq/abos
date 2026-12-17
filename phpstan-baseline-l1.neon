@@ -2,10 +2,5 @@
 # ⛔ নতুন সারি হাতে নয়: আসল ভুল আগে সারান; বিশ্লেষকের ভুল হলে --generate-baseline, তারপর কারণ লিখুন।
 # ⓘ reportUnmatchedIgnoredErrors চালু — কোনো ছাড় আর না লাগলে phpstan নিজেই বলে, তখন সারিটা তুলুন।
 parameters:
-	ignoreErrors:
-		# অকারণ ?? — ক্ষতিহীন; খাতার ইঞ্জিন বিশ্লেষকের খাতিরে বদলানো হয় না
-		-
-			message: '#^Variable \$rowBranch on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.variable
-			count: 1
-			path: app/Core/Engines/Posting/PostingEngine.php
+	# ⓘ ২০ ডিসেম্বর ২০২৬: শেষ সারিটাও (PostingEngine-এর মরা ?? 'none') কোডে সারানো — ছাড় শূন্য
+	ignoreErrors: []
