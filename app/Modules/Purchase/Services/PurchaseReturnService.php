@@ -194,6 +194,9 @@ final class PurchaseReturnService
             // ⛔ যাচাই আর তালার মাঝে কাগজ বদলালে কিছুই খাতায় নয় ([[DocumentApproval::assertUnchangedSince()]], ১৩ অক্টোবর ২০২৬)
             $this->approvals->assertUnchangedSince($return, $print, 'status');
 
+            // ⭐ ফেরতের জন্য সরিয়ে রাখা মাল আগে ছাড়া — তারপর সেটাই ফেরত যায় (নষ্ট যন্ত্রাংশ, [[PurchaseReturn::HELD_SOURCE]])
+            $this->stock->releaseReservedBy(PurchaseReturn::HELD_SOURCE, (int) $return->id, $return->document_no);
+
             /*
              * ⛔ বিলের লাইনে তালা, তারপর "বিলের বেশি নয়" আবার — দুই ফেরত একসাথে পাকা হলে দুটোই বাইরের যাচাইয়ে "০ ফেরত হয়েছে"
              * দেখত, আর ১০-এর লাইনে ১৬ যেত (Purchase নিরীক্ষা, ১৩ অক্টোবর ২০২৬; [[OneBillLineWasReturnedTwiceTest]])। ⓘ দ্বিতীয়জন
@@ -350,6 +353,9 @@ final class PurchaseReturnService
                     'status' => __('purchase::validation.already_cancelled', ['no' => $return->document_no]),
                 ]);
             }
+
+            // ⭐ খসড়া বাতিল — সরিয়ে রাখা মাল আবার ছাড়া (কিছু না থাকলে কিছুই লেখা হয় না)
+            $this->stock->releaseReservedBy(PurchaseReturn::HELD_SOURCE, (int) $return->id, $return->document_no);
 
             if ($current === DocumentStatus::CONFIRMED) {
                 $return->loadMissing(['lines.product', 'warehouse']);

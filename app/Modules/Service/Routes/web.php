@@ -49,6 +49,8 @@ Route::middleware('auth')->prefix('service')->group(function () {
         // ⭐ S3 — কাজের ধারা ([[JobWorkflow]])
         Route::post('/{job}/move', [JobActionController::class, 'move'])->whereNumber('job')->name('move');
         Route::post('/{job}/used', [JobActionController::class, 'used'])->whereNumber('job')->name('used');
+        // ⭐ ফাঁক ৭১ — নষ্ট/DOA যন্ত্রাংশ সরবরাহকারীর কাছে ফেরত
+        Route::post('/{job}/part-returns', [\App\Modules\Service\Http\Controllers\PartReturnController::class, 'store'])->whereNumber('job')->name('part_return');
         Route::post('/{job}/assign', [JobActionController::class, 'assign'])->whereNumber('job')->name('assign');
         Route::post('/{job}/quote', [JobActionController::class, 'quote'])->whereNumber('job')->name('quote');
         Route::post('/{job}/consent', [JobActionController::class, 'consent'])->whereNumber('job')->name('consent');
@@ -168,6 +170,11 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/', [TechnicianController::class, 'store'])->name('store');
         Route::get('/{technician}/edit', [TechnicianController::class, 'edit'])->whereNumber('technician')->name('edit');
         Route::put('/{technician}', [TechnicianController::class, 'update'])->whereNumber('technician')->name('update');
+        // ⭐ ফাঁক ৭৯ — ভ্যানের মজুদ
+        Route::get('/{technician}/van', [\App\Modules\Service\Http\Controllers\VanController::class, 'show'])->whereNumber('technician')->name('van');
+        Route::post('/{technician}/van', [\App\Modules\Service\Http\Controllers\VanController::class, 'open'])->whereNumber('technician')->name('van.open');
+        Route::post('/{technician}/van/levels', [\App\Modules\Service\Http\Controllers\VanController::class, 'level'])->whereNumber('technician')->name('van.level');
+        Route::post('/{technician}/van/refill', [\App\Modules\Service\Http\Controllers\VanController::class, 'refill'])->whereNumber('technician')->name('van.refill');
     });
 });
 

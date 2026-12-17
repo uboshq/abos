@@ -99,4 +99,23 @@ return [
     'batch_type_has_fields' => ':type needs its own drop-off details — take this device on its own drop-off form.',
     'visit_not_done' => 'The visit is not finished with the customer\'s signature.',
     'visit_pay_in_full' => 'Take the full amount at the house: ৳:amount. For a discount or credit, bill at the counter.',
+    // ⭐ ফাঁক ৭১ — নষ্ট যন্ত্রাংশ সরবরাহকারীর কাছে
+    'part_return_job_closed' => 'A faulty part goes back from an open job before its bill — after the bill the part has left stock.',
+    'part_return_reason' => 'Say why the part goes back.',
+    'part_return_outcome' => 'Say what to ask the supplier for.',
+    'part_return_line' => 'Pick a stock part of this job.',
+    'part_return_qty' => 'The quantity must be above zero and not more than the part line.',
+    'part_return_no_warehouse' => 'This branch has no main warehouse for parts.',
+    'part_return_no_bill' => 'No confirmed purchase bill brought this part — return it from the purchase side.',
+    'part_return_not_in_stock' => 'That many of this part are not free in the warehouse.',
+    // ⭐ ফাঁক ৭৯ — ভ্যানের মজুদ
+    'van_already' => 'This technician already has a van.',
+    'van_needs_branch' => 'A van belongs to a branch — give the technician a branch first.',
+    'van_no_main' => 'The branch has no main warehouse to fill the van from.',
+    'van_product' => 'Pick a stock part.',
+    'van_par' => 'The level cannot be below zero.',
+    'van_missing' => 'Open the van warehouse first.',
+    'van_full' => 'Nothing to fill — the van holds every level.',
+    'visit_before_ready' => 'The visit ended before the job was ready — the device came to the shop; hand it over at the counter.',
+    'visit_cash_needs_own_till' => 'Cash at the house is taken only by the visit\'s technician into their own open till; otherwise pick MFS or card.',
 ];

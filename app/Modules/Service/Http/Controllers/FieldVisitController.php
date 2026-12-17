@@ -32,7 +32,8 @@ class FieldVisitController extends Controller implements HasMiddleware
             new Middleware('can:viewAny,'.FieldVisit::class, only: ['index', 'board']),
             new Middleware('can:view,visit', only: ['show']),
             new Middleware('can:create,'.FieldVisit::class, only: ['schedule']),
-            new Middleware('can:work,visit', only: ['start', 'arrive', 'finish', 'fail', 'photo', 'collect']),
+            new Middleware('can:work,visit', only: ['start', 'arrive', 'finish', 'fail', 'photo']),
+            new Middleware('can:collect,visit', only: ['collect']), // ⭐ ফাঁক ৭৭ (CRM: work চায় খোলা ভিজিট)
             new Middleware('can:cancel,visit', only: ['cancel']),
         ];
     }
@@ -127,7 +128,7 @@ class FieldVisitController extends Controller implements HasMiddleware
         $job = $visit->job;
         $billing = app(\App\Modules\Service\Services\JobBilling::class);
         $open = $job !== null && $visit->state === FieldVisit::DONE && $job->status === JobCard::READY
-            && (request()->user()?->can('bill', $job) ?? false) && $billing->needsBill($job);
+            && (request()->user()?->can('collect', $visit) ?? false) && (request()->user()?->can('bill', $job) ?? false) && $billing->needsBill($job);
 
         return ['collect' => $open ? [
             'due' => $billing->total($job),

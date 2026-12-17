@@ -42,12 +42,20 @@ final class FieldService
         $minutes = max(15, min(720, (int) ($data['duration_minutes'] ?? 60)));
         $this->assertFree($technician->id, $start, $minutes, null);
 
-        return FieldVisit::query()->create([
-            'branch_id' => $job->branch_id, 'job_card_id' => $job->id, 'technician_id' => $technician->id,
-            'address' => $data['address'], 'contact_phone' => $data['contact_phone'] ?? null,
-            'scheduled_at' => $start, 'duration_minutes' => $minutes, 'state' => FieldVisit::PLANNED,
-            'purpose' => $data['purpose'] ?? null, 'created_by' => Actor::userId(),
-        ]);
+        return DB::transaction(function () use ($job, $technician, $data, $start, $minutes): FieldVisit {
+            $visit = FieldVisit::query()->create([
+                'branch_id' => $job->branch_id, 'job_card_id' => $job->id, 'technician_id' => $technician->id,
+                'address' => $data['address'], 'contact_phone' => $data['contact_phone'] ?? null,
+                'scheduled_at' => $start, 'duration_minutes' => $minutes, 'state' => FieldVisit::PLANNED,
+                'purpose' => $data['purpose'] ?? null, 'created_by' => Actor::userId(),
+            ]);
+            // ⭐ ফাঁক ৭৯ — ভ্যানওয়ালা টেকনিশিয়ান: কাজের ধরা যন্ত্রাংশ এখন থেকে তাঁর ভ্যানে ([[JobParts::warehouseFor()]])
+            if ($technician->van_warehouse_id !== null && $job->sales_invoice_id === null && $job->parts_issued_at === null) {
+                app(JobParts::class)->reserve(JobCard::query()->lockForUpdate()->findOrFail($job->id));
+            }
+
+            return $visit;
+        });
     }
 
     public function start(FieldVisit $visit): void

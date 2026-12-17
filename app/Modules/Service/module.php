@@ -131,6 +131,8 @@ return [
         'service.field.manage',
         // ⭐ ফাঁক ৬৯ — পরিত্যক্ত যন্ত্র পুরনো মাল হিসেবে মজুদে তোলা
         'service.abandoned.stock',
+        // ⭐ ফাঁক ৭১ — নষ্ট/DOA যন্ত্রাংশ সরবরাহকারীর কাছে ফেরতের খসড়া (পাঠানো ক্রয়ের চাবিতে)
+        'service.part_return',
     ],
 
     /*
@@ -141,7 +143,7 @@ return [
         'Manager' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.update', 'service.job.passcode',
             'service.job.assign', 'service.job.diagnose', 'service.job.consent', 'service.technician.manage', 'service.job.rma', 'service.job.bill',
             'service.price.manage', 'service.report.view', 'service.settings.manage', 'service.logistics.manage',
-            'service.contract.manage', 'service.field.manage', 'service.abandoned.stock'],
+            'service.contract.manage', 'service.field.manage', 'service.abandoned.stock', 'service.part_return'],
         // ⓘ ডেস্ক কাজ ভাগ করে আর গ্রাহকের সম্মতি নেয়; প্রস্তাব লেখে টেকনিশিয়ান
         'Service Desk' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.assign', 'service.job.consent', 'service.job.rma', 'service.job.bill',
             'service.logistics.manage', 'service.field.manage'],
