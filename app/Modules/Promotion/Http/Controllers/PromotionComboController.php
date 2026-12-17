@@ -54,9 +54,11 @@ final class PromotionComboController extends Controller implements HasMiddleware
              * পথ (আমদানি, API) একদিন সরাসরি সেবাকে ডাকবে।
              */
             'min_qty' => ['required', 'numeric', Decimal::RULE, 'gt:0'],
+            // ⭐ ফোনে লাগিয়ে দেওয়া আনুষাঙ্গিক (নমুনা v2 অমিল ২৯)
+            'fitted' => ['nullable', 'boolean'],
         ]);
 
-        $this->rules->addItem($promotion, (int) $data['product_id'], (string) $data['min_qty']);
+        $this->rules->addItem($promotion, (int) $data['product_id'], (string) $data['min_qty'], (bool) ($data['fitted'] ?? false));
 
         return back()->with('saved', __('promotion::combo.item_added'));
     }

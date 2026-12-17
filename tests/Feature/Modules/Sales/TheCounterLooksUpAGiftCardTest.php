@@ -36,6 +36,8 @@ final class TheCounterLooksUpAGiftCardTest extends TestCase
         CompanyContext::set($company->id, $company->defaultBranch()?->id);
         $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
         app(StandardChart::class)->install();
+        // ⓘ কার্ড খোঁজা কাউন্টারের ঠিকানা (sales.pos.*) — কাউন্টারের পর্দা ডিফল্টে বন্ধ, বন্ধে ৪০৪ (Mac tg18b: সুইচ ছাড়া পাঁচটাই ৪০৪)
+        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', true);
 
         $cash = Account::query()->postable()->active()->where('money_kind', Account::CASH)->orderBy('code')->firstOrFail();
         $this->card = app(GiftCardService::class)->sell('1250.50', (int) $cash->id, null, null, null);
@@ -81,6 +83,13 @@ final class TheCounterLooksUpAGiftCardTest extends TestCase
         $this->getJson(route('sales.pos.gift_card', ['code' => $this->card->code]))->assertOk()
             ->assertJsonPath('ok', false)
             ->assertJsonPath('message', __('pos::gift.expired_cant'));
+    }
+
+    public function test_with_the_counter_switched_off_the_lookup_is_shut(): void
+    {
+        app(\App\Core\Services\SettingsService::class)->set('sales.screen_pos', false);
+
+        $this->getJson(route('sales.pos.gift_card', ['code' => $this->card->code]))->assertNotFound();
     }
 
     public function test_the_lookup_is_throttled(): void

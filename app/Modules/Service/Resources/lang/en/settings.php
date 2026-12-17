@@ -35,4 +35,6 @@ return [
     'parts_reserve' => 'Reserve the quoted parts in the branch warehouse when the customer approves',
     'qc_checklist' => 'A job is not ready as repaired until the after-repair test is filled in',
     'booking_enabled' => 'Customers can ask for a repair online (public page)',
+    'booking_per_slot' => 'Most online requests in one time of one day (0 = no limit)',
+    'csat_alert_below' => 'Tell the manager at once when a customer gives this many stars or fewer (0 = off)',
 ];

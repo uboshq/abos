@@ -76,7 +76,6 @@ return [
     'expiry_date' => 'Expiry',
     'days_left' => 'Days left',
     'batch_no' => 'Lot no.',
-    'mrp' => 'Printed price',
     'phone' => 'Phone',
 
     /* Recipes — what a dish is made of. */
@@ -203,4 +202,7 @@ return [
     'mrp' => 'MRP (printed price)',
     'pack_size' => 'Units per strip',
     'rx_required' => 'Scheduled drug — no sale without a prescription',
+    'serial_kind' => 'Number type',
+    'serial_kind_imei' => 'IMEI',
+    'serial_kind_serial' => 'Serial number',
 ];

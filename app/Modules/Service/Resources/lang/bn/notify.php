@@ -7,4 +7,5 @@ return [
     'sla_warned' => ':no (:device) — ":stage" ধাপের সময় শেষ হচ্ছে :due-এ',
     'sla_breached' => ':no (:device) — ":stage" ধাপের সময় পেরিয়েছে (:due)',
     'sla_escalated' => 'ওপরে: :no (:device) ":stage" ধাপে অনেকক্ষণ পেরিয়ে আছে (:due থেকে)',
+    'csat_low' => 'অখুশি গ্রাহক: :no-এ :score তারা — :name, :phone। ফোন করে খোঁজ নিন।',
 ];

@@ -136,6 +136,20 @@ final class ProductService
         }
 
         /*
+         * ⛔ নম্বরের ধরন বদল — এই পণ্যের পিস মজুদে/খাতায় থাকলে আর নয় (মালিক, ১৭ ডিসেম্বর ২০২৬)।
+         * ⓘ পুরনো পিসগুলো IMEI বা সিরিয়ালে বসানো; ধরন বদলালে কেনা, কাউন্টার আর রসিদ পুরনোগুলোকে ভুল নামে ডাকত।
+         */
+        if (array_key_exists('serial_kind', $data) && $data['serial_kind'] !== null
+            && (string) $data['serial_kind'] !== (string) ($product->serial_kind ?? 'imei')) {
+            $pieces = \App\Modules\Inventory\Models\SerialNumber::query()->withoutGlobalScopes()->where('product_id', $product->id)->count();
+            if ($pieces > 0) {
+                throw ValidationException::withMessages([
+                    'serial_kind' => __('inventory::message.serial_kind_locked', ['n' => $pieces]),
+                ]);
+            }
+        }
+
+        /*
          * ⛔ base বদলানো — মজুদ বা কাগজ হয়ে গেলে আর নয় (মালিকের নিয়ম,
          * ১৯ সেপ্টেম্বর ২০২৬)। কারণ [[ProductPackService::assertBaseCanChange()]]-এ।
          * ⓘ একক ছিলই না এমন পণ্যে প্রথমবার একক বসানো সবসময় চলে।

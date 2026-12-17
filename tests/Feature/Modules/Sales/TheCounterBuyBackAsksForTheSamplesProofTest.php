@@ -69,6 +69,9 @@ final class TheCounterBuyBackAsksForTheSamplesProofTest extends TestCase
         $till = app(CashTillService::class)->create(['name_en' => 'Counter P', 'name_bn' => 'কাউন্টার P', 'holder_id' => $owner->id]);
         app(ShiftService::class)->open($till, '0');
         $this->putMoneyIn(Account::query()->findOrFail(app(CashTillService::class)->ensurePrimaryTill()->account_id), '100000');
+        // ⓘ কেনার টাকা যায় খোলা শিফটের নিজের ড্রয়ার থেকে ([[PosService::tillAccount()]]), প্রধান টিল থেকে নয় — হাতের টাকা শূন্যের নিচে
+        //   নামে না, তাই শিফটের টিলেও টাকা (Mac tc19b: "কাউন্টার P-এ আছে 0.00"; CRM-এর 7959e87c4-এর একই উপায়)
+        $this->putMoneyIn(Account::query()->findOrFail($till->account_id), '100000');
 
         $this->phone = Product::query()->firstOrFail();
         $this->phone->forceFill(['track_serial' => true])->save();

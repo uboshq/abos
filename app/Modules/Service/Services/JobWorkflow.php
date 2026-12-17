@@ -65,9 +65,9 @@ final class JobWorkflow
     }
 
     /** @param  array<string, string>|null  $checks  মেরামতের পরের পরীক্ষা — "প্রস্তুত (মেরামত হয়েছে)"-তে লাগে (ফাঁক ৪) */
-    public function move(JobCard $job, string $to, ?string $note = null, ?string $outcome = null, ?array $checks = null): JobCard
+    public function move(JobCard $job, string $to, ?string $note = null, ?string $outcome = null, ?array $checks = null, bool $forCustomer = false): JobCard
     {
-        return DB::transaction(function () use ($job, $to, $note, $outcome, $checks): JobCard {
+        return DB::transaction(function () use ($job, $to, $note, $outcome, $checks, $forCustomer): JobCard {
             /** @var JobCard $locked */
             $locked = JobCard::query()->lockForUpdate()->findOrFail($job->id);
 
@@ -96,12 +96,15 @@ final class JobWorkflow
             if ($to === JobCard::IN_REPAIR && $locked->status === JobCard::AWAITING_PARTS) {
                 $this->parts->reserve($locked);
             }
-            if ($to === JobCard::CANCELLED) {
+            // ⛔ যন্ত্রাংশ আর লাগবে না — বাতিল, বা সারাই ছাড়াই প্রস্তুত (মেরামত সম্ভব নয় / গ্রাহক না বললেন): ধরা মাল ছেড়ে দেওয়া।
+            //   ⓘ সারাই হলে মাল ছাড়ে কাউন্টারের বিল ([[JobBilling::bill()]])। (ম্যাক ts19: মেরামত চলার পরে বাতিলের পথই নেই, তাই
+            //   আটকে থাকা মাল কখনো ফিরত না)
+            if ($to === JobCard::CANCELLED || ($to === JobCard::READY && $locked->outcome !== JobCard::REPAIRED)) {
                 $this->parts->release($locked);
             }
 
             $this->stopClock($locked);
-            $this->record($locked, $to, $note);
+            $this->record($locked, $to, $note, $forCustomer);
             $locked->hold_reason = null;
             if ($to === JobCard::CANCELLED) {
                 $locked->closed_at = Carbon::now();
@@ -356,13 +359,15 @@ final class JobWorkflow
     }
 
     /** ⓘ ধাপ বদল লেখা — আগের ধাপে কত মিনিট, তারপর নতুন ধাপের ঘড়ি (SLA) শুরু */
-    private function record(JobCard $job, string $to, ?string $note): void
+    /** ⭐ ফাঁক ১২ — `$forCustomer`: টীকাটা গ্রাহকের অবস্থা-পাতায় দেখানো যায় (কর্মী বাছলে) */
+    private function record(JobCard $job, string $to, ?string $note, bool $forCustomer = false): void
     {
         $now = Carbon::now();
         JobEvent::query()->create([
             'job_card_id' => $job->id, 'from_state' => $job->status, 'to_state' => $to, 'note' => $note === null ? null : mb_substr($note, 0, 300),
             'minutes_in_stage' => $job->stage_since === null ? null : max(0, (int) $job->stage_since->diffInMinutes($now)),
             'technician_id' => $job->technician_id, 'user_id' => Actor::userId(), 'happened_at' => $now,
+            'for_customer' => $forCustomer && $note !== null && trim($note) !== '',
         ]);
         $job->status = $to;
         $job->stage_since = $now;

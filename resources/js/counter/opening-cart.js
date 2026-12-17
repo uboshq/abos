@@ -181,6 +181,13 @@ export default function openingCart({ products = [], rows = {}, count = 15, text
             this.scan.imei2 = ''
             this.scan.serial = ''
             this.scan.error = product && ! product.serial ? (this.texts.not_tracked || '') : ''
+            // ⭐ টিক পণ্যের ধরন থেকে আগে বাছা — IMEI-পণ্যে IMEI-১/২, সিরিয়াল-পণ্যে কেবল সিরিয়াল; দোকানি বদলাতে পারেন
+            if (product && product.serial) {
+                const imei = product.kind !== 'serial'
+                this.scan.useImei1 = imei
+                this.scan.useImei2 = imei
+                this.scan.useSerial = ! imei
+            }
             this.scan.open = true
 
             const dialog = this.$root.querySelector('[data-scan-panel]')

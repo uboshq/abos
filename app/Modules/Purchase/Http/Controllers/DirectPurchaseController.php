@@ -108,9 +108,11 @@ class DirectPurchaseController extends Controller implements HasMiddleware
         return view('purchase::counter.index', array_merge($this->screen($request, $this->warehouse($request)), [
             // ⓘ স্ক্যানের জন্য বারকোড আর "নম্বর ধরা পণ্য কি না" — সরাসরি ক্রয়ের তালিকায় এ দুটো নেই
             // ⭐ 12 Dec 2026 (নমুনা পর্দা 2): মডেল আর রং (`of`/`label`/`swatch`), আর ছবির সংখ্যা — ছবি নিজে আসে চাপলে
-            'extras' => Product::query()->get(['id', 'barcode', 'track_serial', 'variant_of_id', 'variant_label', 'variant_swatch'])
+            'extras' => Product::query()->get(['id', 'barcode', 'track_serial', 'serial_kind', 'variant_of_id', 'variant_label', 'variant_swatch'])
                 ->mapWithKeys(fn (Product $p): array => [(string) $p->id => [
                     'barcode' => (string) ($p->barcode ?? ''), 'track' => (bool) $p->track_serial,
+                    // ⭐ নম্বরের ধরন — সিরিয়াল-পণ্যে পপআপ একটাই কলাম, IMEI-২ আর শেষ অঙ্কের যাচাই নেই (মালিক ১৭ ডিসেম্বর ২০২৬)
+                    'kind' => $p->usesSerialOnly() ? 'serial' : 'imei',
                     'of' => $p->variant_of_id, 'label' => $p->variant_label, 'swatch' => $p->variant_swatch,
                     'photos' => (int) ($photos[$p->id] ?? 0),
                 ]]),
@@ -161,9 +163,12 @@ class DirectPurchaseController extends Controller implements HasMiddleware
         $only = __('purchase::counter.file_xlsx_only');
         $request->validate([
             'file' => ['required', 'file', 'extensions:xlsx', 'mimes:xlsx', 'max:5120'],
+            'product_id' => ['nullable', 'integer'],
         ], array_fill_keys(['file.required', 'file.file', 'file.extensions', 'file.mimes', 'file.max'], $only));
 
-        $read = app(SupplierPieceFile::class)->read((string) $request->file('file')?->getRealPath());
+        // ⓘ সিরিয়াল-পণ্যের ফাইলে IMEI-২ কলাম থাকলেও নেওয়া হয় না
+        $product = $request->filled('product_id') ? Product::query()->find((int) $request->input('product_id')) : null;
+        $read = app(SupplierPieceFile::class)->read((string) $request->file('file')?->getRealPath(), (bool) $product?->usesSerialOnly());
 
         return response()->json([
             'pieces' => $read['pieces'],

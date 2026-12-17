@@ -376,8 +376,10 @@ final class TradeInService
             ])->save();
             $piece = $sold;
         } else {
-            [$piece] = $this->serials->receive($used, [['no' => $imei, 'no2' => $imei2 !== '' ? $imei2 : null]], [
-                'kind' => ctype_digit($imei) && strlen($imei) === 15 ? 'imei' : 'serial',
+            // ⓘ পণ্যের বাছা নম্বর-ধরন (মালিক, ১৭ ডিসেম্বর): সিরিয়ালের পণ্যে দ্বিতীয় নম্বর নেই, ধরনও সিরিয়াল
+            $serialOnly = $model->usesSerialOnly() || $used->usesSerialOnly();
+            [$piece] = $this->serials->receive($used, [['no' => $imei, 'no2' => ! $serialOnly && $imei2 !== '' ? $imei2 : null]], [
+                'kind' => ! $serialOnly && ctype_digit($imei) && strlen($imei) === 15 ? 'imei' : 'serial',
                 'item_condition' => SerialNumber::USED,
                 'grade_id' => (int) $in['grade_id'],
                 'warehouse_id' => $warehouse->id,

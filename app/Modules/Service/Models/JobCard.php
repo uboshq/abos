@@ -142,7 +142,7 @@ class JobCard extends Model implements Drillable
         // ⭐ S4 — বিল আর হাতে দেওয়া
         'sales_invoice_id', 'billed_at', 'delivered_at', 'delivered_by', 'collected_by',
         // ⭐ S5 — মতামত, মনে করানো, পড়ে থাকা
-        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'parts_issued_at',
+        'csat_score', 'csat_note', 'csat_at', 'reminded_days', 'abandoned_at', 'repair_warranty_to', 'parts_issued_at', 'rework_of_id',
         // ⭐ S6 — চুক্তিতে ঢাকা যন্ত্র
         'contract_id',
     ];
@@ -322,6 +322,38 @@ class JobCard extends Model implements Drillable
     public function rma(): BelongsTo
     {
         return $this->belongsTo(\App\Modules\Inventory\Models\RmaCase::class, 'rma_case_id');
+    }
+
+    /** ⭐ ফাঁক ৭ — আমাদের মেরামতের ওয়ারেন্টিতে ফেরত এলে আগের কাজ (শাখার দেয়াল ছাড়া, কোম্পানির দেয়ালসহ) */
+    /**
+     * ⭐ সার্ভিসের ফাঁক ৮ (১৮ ডিসেম্বর ২০২৬) — এই যন্ত্র আগে কবে কবে এসেছিল (একই IMEI বা সিরিয়াল), নতুন আগে।
+     *   RepairDesk / Zoho FSM-এর "device history": একই সমস্যা বারবার, কে সারিয়েছিলেন, কী বলা হয়েছিল — জমার সময়েই চোখে পড়ে।
+     *   ⓘ শাখার দেয়াল থাকে (user-branch scope ছাড়া হয় না): যে শাখা দেখার অধিকার নেই তার কাজ এখানে আসে না।
+     *
+     * @return \Illuminate\Support\Collection<int, self>
+     */
+    public function earlierJobs(int $limit = 10): \Illuminate\Support\Collection
+    {
+        $codes = array_values(array_unique(array_filter(
+            [$this->imei1, $this->imei2, $this->serial_no],
+            fn ($c) => is_string($c) && trim($c) !== '',
+        )));
+        if ($codes === []) {
+            return collect();
+        }
+
+        return self::query()
+            ->whereKeyNot($this->getKey())
+            ->where(fn ($q) => $q->whereIn('imei1', $codes)->orWhereIn('imei2', $codes)->orWhereIn('serial_no', $codes))
+            ->with('technician.user')
+            ->orderByDesc('received_at')->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    public function reworkOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'rework_of_id')->withoutGlobalScope('user-branch');
     }
 
     public function technician(): BelongsTo

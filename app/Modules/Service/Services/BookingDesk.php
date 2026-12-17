@@ -48,6 +48,22 @@ class BookingDesk
                 throw ValidationException::withMessages(['phone' => __('service::validation.booking_too_many')]);
             }
 
+            // ⭐ সার্ভিসের ফাঁক ১০ (১৮ ডিসেম্বর ২০২৬) — এক দিনের এক বেলায় কতজন নেওয়া যায় (সেটিং `service.booking.per_slot`, ০ = সীমা নেই)।
+            //   RepairDesk / Zoho FSM-এর "appointment capacity": ভরা বেলা গ্রাহককে তখনই বলা, পরে ফোনে না করার চেয়ে ভালো।
+            //   ⓘ না-করা অনুরোধ গোনা হয় না; শাখা ধরে গোনা; lockForUpdate — একসাথে দুজন শেষ জায়গাটা পাবেন না।
+            $perSlot = (int) $this->settings->get('service.booking.per_slot', 0);
+            if ($perSlot > 0 && ! empty($data['preferred_on']) && ! empty($data['preferred_slot'])) {
+                $taken = Booking::query()
+                    ->where('branch_id', CompanyContext::branchId())
+                    ->whereDate('preferred_on', (string) $data['preferred_on'])
+                    ->where('preferred_slot', $data['preferred_slot'])
+                    ->where('state', '!=', Booking::DECLINED)
+                    ->lockForUpdate()->count();
+                if ($taken >= $perSlot) {
+                    throw ValidationException::withMessages(['preferred_slot' => __('service::validation.booking_slot_full')]);
+                }
+            }
+
             $booking = Booking::query()->create([
                 'branch_id' => CompanyContext::branchId(), 'name' => $data['name'], 'phone' => $phone,
                 'device_type' => $data['device_type'] ?? null, 'brand' => $data['brand'] ?? null, 'model' => $data['model'] ?? null,

@@ -36,14 +36,14 @@
                             <a href="{{ route('service.job.show', ['job' => $job->id]) }}" class="font-medium text-(--color-link) hover:underline">{{ $job->document_no }}</a>
                             @if ($job->express) <x-ui.badge tone="danger">{{ __('service::field.express') }}</x-ui.badge> @endif
                             <div>{{ $job->deviceName() }}</div>
-                            <div class="text-xs text-(--color-text-muted)">{{ $job->customer_name }} · {{ $job->technician?->name() ?? __('service::field.no_technician') }}</div>
-                            <div class="text-xs {{ $over ? 'font-semibold text-(--color-danger)' : 'text-(--color-text-muted)' }}">
+                            <div class="text-xs text-(--color-ink-muted)">{{ $job->customer_name }} · {{ $job->technician?->name() ?? __('service::field.no_technician') }}</div>
+                            <div class="text-xs {{ $over ? 'font-semibold text-(--color-danger)' : 'text-(--color-ink-muted)' }}">
                                 {{ $job->stage_since?->diffForHumans(null, true) }}@if ($over) · {{ __('service::field.sla_over') }}@endif
                             </div>
                             @if ($job->hold_reason) <div class="text-xs">⏸ {{ $job->hold_reason }}</div> @endif
                         </li>
                     @empty
-                        <li class="px-1 py-2 text-xs text-(--color-text-muted)">{{ __('service::field.empty_column') }}</li>
+                        <li class="px-1 py-2 text-xs text-(--color-ink-muted)">{{ __('service::field.empty_column') }}</li>
                     @endforelse
                 </ul>
             </section>

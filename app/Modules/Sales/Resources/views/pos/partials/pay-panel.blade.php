@@ -63,7 +63,19 @@
                             <button type="button" class="pos-cnewx" @click="toggleCustNew()" aria-label="{{ __('sales::counter.cust_modal_close') }}">✕</button></h3>
                         <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_phone') }} <span class="pos-req">*</span>
                             <em class="pos-cphone" :class="custPhoneNote.bad ? 'is-bad' : ''" x-show="custPhoneNote.text !== ''" x-text="custPhoneNote.text" data-pos-cust-phone-note></em></span>
-                            <input type="tel" x-ref="custNewPhone" x-model="custNewPhone" maxlength="32" inputmode="tel" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()"></label>
+                            {{-- ⭐ দেশের কোড আগে — বাংলাদেশের পতাকা আর +88 আগে থেকে, ঘরে "01" বসানো; বাকিটা টাইপ (মালিক, ১৭ ডিসেম্বর ২০২৬: "তাহলে আর ভুল হবে না") --}}
+                            <span class="pos-ccphone" data-pos-cust-cc>
+                                <span class="pos-ccflag" aria-hidden="true">
+                                    <svg x-show="custNewCc === '+88'" viewBox="0 0 20 12"><rect class="is-g" width="20" height="12"/><circle class="is-r" cx="9" cy="6" r="4"/></svg>
+                                    <b x-show="custNewCc !== '+88'" x-cloak x-text="custCcFlag"></b>
+                                </span>
+                                <select x-model="custNewCc" @change="custCcChanged()" aria-label="{{ __('sales::counter.cust_f_country') }}">
+                                    @foreach (\App\Modules\Sales\Http\Controllers\CounterCustomerController::COUNTRIES as $code => $cc)
+                                        <option value="{{ $cc }}">{{ $cc }} {{ __('sales::counter.cc_'.$code) }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="tel" x-ref="custNewPhone" x-model="custNewPhone" maxlength="20" inputmode="tel" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()" :placeholder="custNewCc === '+88' ? '01XXXXXXXXX' : ''">
+                            </span></label>
                         <label class="pos-cf"><span class="pos-cfl">{{ __('sales::counter.cust_f_name') }} <span class="pos-req">*</span></span>
                             <input type="text" x-model="custNewName" maxlength="191" autocomplete="off" @keydown.ctrl.enter.prevent="saveNewCustomer()"></label>
                         {{-- ⭐ সাধারণ গ্রাহক (CONSUMER) প্রথমে, আর সেটাই আগে থেকে বাছা; বাকিগুলো উল্টো ক্রমে (মালিক, ১৮ ডিসেম্বর ২০২৬: "4টা টিক উল্টায়া দিতে হবে") --}}
@@ -96,12 +108,29 @@
                 {{-- ⓘ হোম ডেলিভারির ঠিকানা এখন বিলের নিচের পট্টিতে (অ্যাপোলো, ১৮ ডিসেম্বর ২০২৬) --}}
 
                 {{-- ⓘ কার্টে কয়টা আর গ্রাহক এখন টপ বারে — ডানে দুইবার নয় (মালিক, ১৭ ডিসেম্বর ২০২৬) --}}
-                <dl class="pos-tot tabular-nums" aria-label="{{ __('sales::counter.sum_title') }}">
-                    <div class="is-sub"><dt><span x-show="mode !== 'swap'">{{ __('sales::counter.subtotal') }} <small>{{ __('sales::counter.subtotal_hint') }}</small></span><span x-show="mode === 'swap'" x-cloak>{{ __('sales::counter.swap_new_goods') }}</span></dt><dd x-text="'৳' + money(grossSum)"></dd></div>
-                    <div class="is-muted"><dt x-text="@js(__('sales::counter.offers_off', ['n' => '__N__'])).replace('__N__', offerLines)"></dt><dd x-text="(offersOff > 0 ? '−' : '') + '৳' + money(offersOff)"></dd></div>
-                    <div class="is-muted"><dt>{{ __('sales::counter.discount_row') }}</dt><dd x-text="(manualOff > 0 ? '−' : '') + '৳' + money(manualOff)"></dd></div>
+                {{-- ⭐ বিলের হিসাবের বাক্স — নমুনা v3 (মালিক, ১৭ ডিসেম্বর): মাথায় রঙিন উপমোট, তারপর অফার/ছাড়/রাউন্ডিং, বড় "মোট দেয়",
+                     তারপর গিফট কার্ড আর পয়েন্ট (পরিশোধের মতো — মোট দেয় কমায় না), জমা, বিলের বাকি, আগের আর মোট বকেয়া।
+                     ⓘ শিরোনাম নেই (আন্তর্জাতিক POS-এর মতো) — কেবল পর্দা-পাঠকের নাম। হিসাব আগের getter-এই, কেবল দেখানো নতুন। --}}
+                <div class="pos-bsum tabular-nums" role="group" aria-label="{{ __('sales::counter.sum_title') }}" data-pos-bsum>
+                    <div class="pos-bs-head">
+                        <span x-show="mode !== 'swap'">{{ __('sales::counter.bs_subtotal') }}<small x-text="bsLinesText"></small></span>
+                        <span x-show="mode === 'swap'" x-cloak>{{ __('sales::counter.swap_new_goods') }}</span>
+                        <b x-text="'৳' + money(grossSum)"></b>
+                    </div>
+                    <dl class="pos-bs-rows">
+                        <div class="is-offer"><dt x-text="@js(__('sales::counter.offers_off', ['n' => '__N__'])).replace('__N__', offerLines)"></dt><dd x-text="(offersOff > 0 ? '−' : '') + '৳' + money(offersOff)"></dd></div>
+                        <div class="is-disc"><dt>{{ __('sales::counter.bs_discount') }}</dt><dd x-text="(discountOnly > 0 ? '−' : '') + '৳' + money(discountOnly)"></dd></div>
+                        <div class="is-bundle" x-show="hasBundles" x-cloak>
+                            <dt><button type="button" class="pos-bs-fold" @click="bundlesOpen = ! bundlesOpen" :aria-expanded="bundlesOpen ? 'true' : 'false'">{{ __('sales::counter.bs_bundle') }} <span aria-hidden="true" x-text="bundlesOpen ? '▾' : '▸'"></span></button></dt>
+                            <dd x-text="(bundleTaka > 0 ? '−' : '') + '৳' + money(bundleTaka)"></dd>
+                        </div>
+                        <div class="pos-bs-open" x-show="hasBundles && bundlesOpen" x-cloak>
+                            <template x-for="b in bundleChoices" :key="b.id">
+                                <button type="button" class="pos-offer" :aria-pressed="isBundleOn(b) ? 'true' : 'false'" @click="toggleBundle(b)" x-text="bundleLabel(b)"></button>
+                            </template>
+                        </div>
                     @if ($roundingOn)
-                        <div class="is-muted">
+                        <div class="is-rnd">
                             <dt><label for="rounding">{{ __('sales::field.rounding') }}</label></dt>
                             <dd class="pos-round">
                                 <select x-model="roundingSign" aria-label="{{ __('sales::field.rounding') }}"><option value="+">+</option><option value="-">−</option></select>
@@ -110,44 +139,44 @@
                             </dd>
                         </div>
                     @else
-                        <div class="is-muted"><dt>{{ __('sales::field.rounding') }}</dt><dd>৳0</dd></div>
+                        <div class="is-rnd"><dt>{{ __('sales::field.rounding') }}</dt><dd>৳0</dd></div>
                     @endif
-                    <div class="is-trade" x-show="giftCredit > 0" x-cloak><dt>{{ __('pos::gift.row') }}</dt><dd x-text="'−৳' + money(giftCredit)"></dd></div>
-                    {{-- ⭐ বদল — পুরনো ফোনের দাম বিল থেকে বাদ --}}
-                    <div class="is-trade is-tin" x-show="mode === 'swap'" x-cloak><dt>{{ __('sales::counter.swap_old_price') }}</dt><dd x-text="(tradeCredit > 0 ? '−' : '') + '৳' + money(tradeCredit)"></dd></div>
-                    {{-- ⭐ করযোগ্য মূল্য · ভ্যাট (অন্তর্ভুক্ত) · পয়েন্টে বাদ · বাকি থাকবে — নমুনা v2 s1-এর চার জোড়ার ঘর।
-                         ⓘ ভ্যাটের অঙ্ক পর্দা গোনে না, সার্ভার বিল বসানোর একই হিসাবে বলে ([[BillSplit::taxes()]]) --}}
-                    <div class="pos-tx" x-show="mode === 'sale'" data-pos-tx>
-                        <dt>{{ __('sales::counter.split_taxable') }}</dt><dd x-text="split ? '৳' + money(split.taxable) : '—'"></dd>
-                        <dt>{{ __('sales::counter.tx_vat_in') }}</dt><dd x-text="split ? '৳' + money(split.vat) : '—'"></dd>
-                        <dt>{{ __('sales::counter.tx_points') }}</dt><dd x-text="'৳' + money(pointsTaka)"></dd>
-                        <dt>{{ __('sales::counter.tx_due_later') }}</dt><dd x-text="'৳' + money(dueLater)"></dd>
-                    </div>
-                </dl>
-
-                {{-- ⭐ পয়েন্ট খরচ — নামের ক্রেতার ব্যালান্স থেকে, আর এই বিলে কত জমবে --}}
-                <div class="pos-points tabular-nums" x-show="pointsCanSpend || pointsWillEarn || pointsBlocked" x-cloak>
-                    <label class="pos-field-row" x-show="pointsCanSpend">{{ __('sales::counter.points_spend') }}
-                        <input type="number" name="points" min="0" step="1" inputmode="numeric" autocomplete="off" x-model="pointsInput"
-                               :max="pointsInfo ? pointsInfo.points : 0" :disabled="!pointsCanSpend">
-                    </label>
-                    <p class="pos-hint" x-show="pointsWillEarn"
-                       x-text="pointsInfo ? @js(__('sales::counter.points_earn', ['points' => '__E__'])).replace('__E__', qty(pointsInfo.earn)) : ''"></p>
-                    {{-- ⛔ হাতের এক্সট্রা ছাড় সেটিংয়ের সীমা ছাড়িয়েছে — এই বিলে পয়েন্ট নেই (মালিক, ১৫ ডিসেম্বর ২০২৬) --}}
-                    <p class="pos-hint text-(--color-danger) font-semibold" role="status" x-show="pointsBlocked" data-points-blocked>{{ __('sales::counter.points_blocked') }}</p>
-                </div>
-
-                {{-- ⭐ বান্ডল/কম্বো — কার্টে যে সেট-অফার খাটে, চাপলে বিল থেকে বাদ; সার্ভার আবার দেখে বসায় ([[CounterOffers::bundleQuote()]]) --}}
-                <div class="pos-bundles" x-show="hasBundles" x-cloak>
-                    <p class="pos-hint">{{ __('sales::counter.bundles') }}</p>
-                    <div class="flex flex-wrap gap-1">
-                        <template x-for="b in bundleChoices" :key="b.id">
-                            <button type="button" class="pos-offer" :aria-pressed="isBundleOn(b) ? 'true' : 'false'" @click="toggleBundle(b)" x-text="bundleLabel(b)"></button>
-                        </template>
-                    </div>
+                        {{-- ⭐ বদল — পুরনো ফোনের দাম বিল থেকে বাদ --}}
+                        <div class="is-tin" x-show="mode === 'swap'" x-cloak><dt>{{ __('sales::counter.swap_old_price') }}</dt><dd x-text="(tradeCredit > 0 ? '−' : '') + '৳' + money(tradeCredit)"></dd></div>
+                    </dl>
                     <template x-for="id in bundlesChosen" :key="id">
                         <input type="hidden" name="bundles[]" :value="id">
                     </template>
+                    <div class="pos-bs-grand">
+                        <span><span x-text="mode === 'swap' ? @js(__('sales::counter.swap_customer_pays')) : @js(__('sales::counter.bs_due'))">{{ __('sales::counter.bs_due') }}</span><small x-show="mode === 'sale'" x-text="bsVatSaveText" data-pos-tx></small></span>
+                        <b x-text="'৳' + money(billDue)"></b>
+                    </div>
+                    <dl class="pos-bs-rows">
+                        {{-- ⓘ গিফট কার্ড আর পয়েন্ট ভাঁজ করা — চাপলে খোলে (মালিক, ১৭ ডিসেম্বর) --}}
+                        <div class="is-gift">
+                            <dt><button type="button" class="pos-bs-fold" @click="openTender('gift')">{{ __('sales::counter.bs_gift') }} <span aria-hidden="true">▸</span></button></dt>
+                            <dd x-text="(giftCredit > 0 ? '−' : '') + '৳' + money(giftCredit)"></dd>
+                        </div>
+                        <div class="is-pts" x-show="pointsCanSpend || pointsTaka > 0" x-cloak>
+                            <dt><button type="button" class="pos-bs-fold" @click="pointsOpen = ! pointsOpen" :aria-expanded="pointsOpen ? 'true' : 'false'">{{ __('sales::counter.bs_points') }} <span aria-hidden="true" x-text="pointsOpen ? '▾' : '▸'"></span></button></dt>
+                            <dd x-text="(pointsTaka > 0 ? '−' : '') + '৳' + money(pointsTaka)"></dd>
+                        </div>
+                        <div class="pos-bs-open is-pts" x-show="pointsOpen && pointsCanSpend" x-cloak>
+                            <label class="pos-bs-in"><span x-text="bsPointsHaveText"></span>
+                                <input type="number" name="points" min="0" step="1" inputmode="numeric" autocomplete="off" x-model="pointsInput"
+                                       :max="pointsInfo ? pointsInfo.points : 0" :disabled="!pointsCanSpend">
+                            </label>
+                        </div>
+                        <div class="pos-bs-note" x-show="pointsWillEarn" x-cloak
+                             x-text="pointsInfo ? @js(__('sales::counter.points_earn', ['points' => '__E__'])).replace('__E__', qty(pointsInfo.earn)) : ''"></div>
+                        {{-- ⛔ হাতের এক্সট্রা ছাড় সেটিংয়ের সীমা ছাড়িয়েছে — এই বিলে পয়েন্ট নেই (মালিক, ১৫ ডিসেম্বর ২০২৬) --}}
+                        <div class="pos-bs-note is-bad" role="status" x-show="pointsBlocked" x-cloak data-points-blocked>{{ __('sales::counter.points_blocked') }}</div>
+                        <div class="is-left" x-show="giftCredit > 0 || pointsTaka > 0" x-cloak><dt>{{ __('sales::counter.bs_left') }}</dt><dd x-text="'৳' + money(total)"></dd></div>
+                        <div class="is-paid"><dt>{{ __('sales::counter.bs_paid') }}</dt><dd x-text="'৳' + money(paidIn)"></dd></div>
+                        <div class="is-due"><dt>{{ __('sales::counter.bs_bill_due') }}</dt><dd x-text="'৳' + money(billLeft)"></dd></div>
+                        <div class="is-old" x-show="custDue > 0" x-cloak><dt>{{ __('sales::counter.bs_old_due') }}</dt><dd x-text="'৳' + money(custDue)"></dd></div>
+                    </dl>
+                    <div class="pos-bs-total" x-show="custDue > 0 || billLeft > 0" x-cloak><span>{{ __('sales::counter.bs_total_due') }}</span><b x-text="'৳' + money(totalOwed)"></b></div>
                 </div>
 
                 {{-- ⓘ বদলের পুরনো ফোনের কার্ড এখানে আর নেই — বাঁয়ের নিজের কলামে (নমুনা s3, ১৮ ডিসেম্বর ২০২৬) --}}
@@ -225,11 +254,7 @@
                 </template>
 
                 <p class="pos-alert" role="status" x-show="tradeOver" x-cloak>{{ __('sales::counter.trade_over') }}</p>
-                <div class="pos-grand tabular-nums"><span x-text="mode === 'swap' ? @js(__('sales::counter.swap_customer_pays')) : @js(__('sales::counter.grand_due'))">{{ __('sales::counter.grand_due') }}</span><b x-text="'৳' + money(total)"></b></div>
-                {{-- ⭐ আপনার সাশ্রয় — দিতে হবের ঠিক নিচে, কমলা খোপে; রসিদেও ছাপা হয় (মালিক, ১১ ডিসেম্বর ২০২৬) --}}
-                <div class="pos-savebox tabular-nums" x-show="saving > 0" x-cloak>
-                    <span>{{ __('sales::counter.save_box') }}</span><b x-text="'৳' + money(saving)"></b>
-                </div>
+                {{-- ⓘ "দিতে হবে" আর সাশ্রয় এখন বিলের হিসাবের বাক্সে (নমুনা v3) --}}
                 <div class="pos-paid">
                     <label for="paid">{{ __('sales::counter.paid') }}</label>
                     <input id="paid" name="paid" type="number" step="0.01" min="0" inputmode="decimal" x-model="paid" x-ref="paid" autocomplete="off"

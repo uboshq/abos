@@ -23,7 +23,7 @@
                 <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $channel->is_active)) class="size-4">
                 {{ __('restaurant::screen.on_active') }}
             </label>
-            <p class="mt-1 text-xs text-(--color-text-muted)">{{ __('restaurant::screen.on_hint') }}</p>
+            <p class="mt-1 text-xs text-(--color-ink-muted)">{{ __('restaurant::screen.on_hint') }}</p>
         </section>
         <x-ui.form-actions :cancel="route('restaurant.online.index')" />
     </form>

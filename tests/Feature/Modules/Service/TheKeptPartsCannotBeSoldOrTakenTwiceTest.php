@@ -120,7 +120,8 @@ final class TheKeptPartsCannotBeSoldOrTakenTwiceTest extends TestCase
     {
         $have = $this->available();
         $job = app(JobWorkflow::class)->consent($this->quoted($have), true, 'phone', null);
-        app(JobWorkflow::class)->move($job, JobCard::CANCELLED, 'customer left');
+        // ⓘ মেরামত চলার পরে বাতিলের পথ নেই (JobWorkflow::NEXT) — সারাই ছাড়াই প্রস্তুত হলে মাল ছাড়ে (ম্যাক ts19)
+        app(JobWorkflow::class)->move($job, JobCard::READY, 'customer left', JobCard::UNREPAIRABLE);
 
         $this->assertSame(0, bccomp($this->available(), $have, 4));
         $this->sell('1', 'kp-2');

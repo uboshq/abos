@@ -94,6 +94,29 @@ class TradeIn extends Model implements Drillable
         ];
     }
 
+    /**
+     * যাচাইয়ের ঘর সবসময় পর্দার ক্রমে — বদলে ছয়টার ক্রম ([[TradeInService::CHECKS]]), পুরনো কেনায় ১২ প্রশ্নের ক্রম ([[BuyBackChecks::QUESTIONS]])।
+     * ⛔ MySQL-এর JSON ঘর চাবিগুলো নিজের মতো সাজায় (ছোট নাম আগে): "screen, body" ফিরত "body, screen" হয়ে (ম্যাক tg18b, ১৮ ডিসেম্বর ২০২৬)।
+     *
+     * @return \Illuminate\Database\Eloquent\Casts\Attribute<array<string, mixed>|null, array<string, mixed>|null>
+     */
+    protected function checks(): \Illuminate\Database\Eloquent\Casts\Attribute
+    {
+        return \Illuminate\Database\Eloquent\Casts\Attribute::get(function ($value): ?array {
+            $checks = is_string($value) ? json_decode($value, true) : $value;
+            if (! is_array($checks)) {
+                return null;
+            }
+            $swap = \App\Modules\Sales\Services\TradeInService::CHECKS;
+            $buy = array_keys(\App\Modules\Sales\Support\BuyBackChecks::QUESTIONS);
+            $order = array_values(array_unique($this->kind === self::KIND_BUY_BACK ? [...$buy, ...$swap] : [...$swap, ...$buy]));
+            uksort($checks, fn ($a, $b) => [array_search($a, $order, true) === false ? PHP_INT_MAX : array_search($a, $order, true), $a]
+                <=> [array_search($b, $order, true) === false ? PHP_INT_MAX : array_search($b, $order, true), $b]);
+
+            return $checks;
+        });
+    }
+
     /** @return BelongsTo<Customer, $this> */
     public function customer(): BelongsTo
     {

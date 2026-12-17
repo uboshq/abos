@@ -72,5 +72,6 @@
                 </table>
             @endif
         </section>
+        <x-ui.pager :rows="$plans" />
     </div>
 </x-layouts.app>

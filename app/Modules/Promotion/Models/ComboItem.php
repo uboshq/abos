@@ -26,13 +26,15 @@ class ComboItem extends Model
 
     protected $table = 'promotion_combo_items';
 
-    protected $fillable = ['promotion_id', 'product_id', 'min_qty'];
+    /** ⓘ `fitted` — আনুষাঙ্গিকটা কম্বোর ফোনে লাগিয়ে দেওয়া (টেম্পার্ড গ্লাস, কভার; নমুনা v2 অমিল ২৯) */
+    protected $fillable = ['promotion_id', 'product_id', 'min_qty', 'fitted'];
 
     protected function casts(): array
     {
         return [
             'product_id' => 'integer',
             'min_qty' => 'decimal:4',
+            'fitted' => 'boolean',
         ];
     }
 

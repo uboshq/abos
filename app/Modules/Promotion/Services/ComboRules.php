@@ -29,7 +29,7 @@ final class ComboRules
     /**
      * ⭐ একটা উপাদান — একই পণ্য আবার দিলে পরিমাণটা বদলায়, দ্বিতীয় সারি হয় না।
      */
-    public function addItem(Promotion $offer, int $productId, string $minQty): ComboItem
+    public function addItem(Promotion $offer, int $productId, string $minQty, bool $fitted = false): ComboItem
     {
         $this->assertComboDraft($offer);
 
@@ -54,13 +54,13 @@ final class ComboRules
             ]);
         }
 
-        return DB::transaction(function () use ($offer, $product, $minQty) {
+        return DB::transaction(function () use ($offer, $product, $minQty, $fitted) {
             /* ⛔ আবার, তালার ভিতরে — [[assertComboDraft()]] */
             $this->assertComboDraft($offer);
 
             return ComboItem::query()->updateOrCreate(
                 ['promotion_id' => $offer->id, 'product_id' => $product->id],
-                ['min_qty' => $minQty],
+                ['min_qty' => $minQty, 'fitted' => $fitted],
             );
         });
     }

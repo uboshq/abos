@@ -214,7 +214,7 @@ class PosController extends Controller implements HasMiddleware
             'warehouse' => $warehouse,
             // ⭐ কাউন্টারের সুবিধার সুইচ — ওষুধেরগুলো কেবল ফার্মেসি-ধরনের কাউন্টারে ([[CounterFeatures]])
             'features' => app(\App\Modules\Sales\Services\CounterFeatures::class)->for(
-                $shift?->branch_id !== null ? (int) $shift->branch_id : \App\Core\Support\ViewedBranch::one(),
+                $shift?->branch_id !== null ? (int) $shift->branch_id : $this->featureBranch(),
                 $shift?->cash_till_id !== null ? (int) $shift->cash_till_id : null,
             ),
             'walkinId' => (int) $this->settings->get('sales.walkin_customer_id', 0),
@@ -654,7 +654,7 @@ class PosController extends Controller implements HasMiddleware
             return $data;
         }
 
-        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('manual_bill', \App\Core\Support\ViewedBranch::one())) {
+        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('manual_bill', $this->featureBranch())) {
             throw \Illuminate\Validation\ValidationException::withMessages(['manual.no' => __('sales::counter.mb_off')]);
         }
 
@@ -694,7 +694,7 @@ class PosController extends Controller implements HasMiddleware
         $walkin = (int) $this->settings->get('sales.walkin_customer_id', 0);
         $customer = (int) ($data['customer_id'] ?? 0);
 
-        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('company_bill', \App\Core\Support\ViewedBranch::one())) {
+        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('company_bill', $this->featureBranch())) {
             throw \Illuminate\Validation\ValidationException::withMessages(['company_bill' => __('sales::counter.cb_off')]);
         }
 
@@ -807,7 +807,7 @@ class PosController extends Controller implements HasMiddleware
         // ⛔ একই দিনে একটাই SMS — দুই ওষুধের দিন সমান হলে হুবহু দুটো বার্তা যেত (abos-64 রিভিউ)
         $want = array_unique($want);
 
-        if ($want === [] || ! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('refill', $invoice->branch_id !== null ? (int) $invoice->branch_id : \App\Core\Support\ViewedBranch::one())) {
+        if ($want === [] || ! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('refill', $invoice->branch_id !== null ? (int) $invoice->branch_id : $this->featureBranch())) {
             return;
         }
 
@@ -1026,12 +1026,15 @@ class PosController extends Controller implements HasMiddleware
              */
             'lines.*.rate' => ['required', 'numeric', 'gt:0'],
             'lines.*.discount' => ['nullable', 'numeric', 'min:0'],
+            // ⭐ বাছা পিস — রাখা বিল মনে রাখে, অন্য কাউন্টারে "অন্য বিলে রাখা" ([[PosService::heldOn()]], নমুনা v2 অমিল ৩৬)
+            'lines.*.serials' => ['nullable', 'array', 'max:500'],
+            'lines.*.serials.*' => ['string', 'max:64'],
             // ⭐ কাউন্টারে পাঠান — রাখা বিলই, কেবল কে আর কখন পাঠালেন ([[CounterFeatures]] `to_counter`, ১৮ ডিসেম্বর ২০২৬)
             'to_counter' => ['nullable', 'boolean'],
         ]);
 
         $toCounter = (bool) ($data['to_counter'] ?? false)
-            && app(\App\Modules\Sales\Services\CounterFeatures::class)->on('to_counter', \App\Core\Support\ViewedBranch::one());
+            && app(\App\Modules\Sales\Services\CounterFeatures::class)->on('to_counter', $this->featureBranch());
 
         $invoice = $this->pos->park($data, $data['lines']);
 
@@ -1315,6 +1318,14 @@ class PosController extends Controller implements HasMiddleware
         ]);
     }
 
+    /**
+     * ⭐ কাউন্টারের "আছি" — সেশন জাগিয়ে রাখে আর এখনকার CSRF চাবি দেয় (পর্দা সারাদিন খোলা থাকে, সেশন ১২০ মিনিটে ফুরায়)।
+     */
+    public function alive(Request $request): JsonResponse
+    {
+        return response()->json(['csrf' => $request->session()->token()]);
+    }
+
     public function lookup(Request $request, PackBarcode $barcodes): JsonResponse
     {
         $raw = trim((string) $request->query('code'));
@@ -1486,7 +1497,10 @@ class PosController extends Controller implements HasMiddleware
             ->limit(200)
             ->get();
 
-        return response()->json($pieces->map(fn (SerialNumber $piece) => $this->pieceFacts($piece))->values());
+        // ⭐ রাখা বিলের পিস — হলুদ "অন্য বিলে রাখা (#বিল)", বেচা যায় না (নমুনা v2 অমিল ৩৬)
+        $held = $this->pos->heldOn($pieces->map(fn (SerialNumber $p) => (string) $p->serial_no)->all());
+
+        return response()->json($pieces->map(fn (SerialNumber $piece) => $this->pieceFacts($piece, $held[mb_strtoupper((string) $piece->serial_no)] ?? null))->values());
     }
 
     /**
@@ -1568,7 +1582,7 @@ class PosController extends Controller implements HasMiddleware
     {
         $data = $request->validate(['q' => ['required', 'string', 'min:2', 'max:60']]);
 
-        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('oos', \App\Core\Support\ViewedBranch::one())) {
+        if (! app(\App\Modules\Sales\Services\CounterFeatures::class)->on('oos', $this->featureBranch())) {
             return response()->json([]);
         }
 
@@ -1630,9 +1644,10 @@ class PosController extends Controller implements HasMiddleware
     /**
      * একটা পিস পর্দার জন্য — বিলে যায় `number` (খাতার সিরিয়াল; সার্ভার যেকোনো নম্বরেই মেলায়), দেখায় IMEI-১/২।
      *
-     * @return array{number: string, imei1: ?string, imei2: ?string, received: ?string, days: ?int, status: string, sellable: bool, label: string, used: bool, grade: ?string, price: ?string, warranty_days: ?int}
+     * @param  string|null  $heldOn  যে রাখা বিলে পিসটা আছে ([[PosService::heldOn()]])
+     * @return array{number: string, imei1: ?string, imei2: ?string, received: ?string, days: ?int, status: string, sellable: bool, label: string, used: bool, grade: ?string, price: ?string, warranty_days: ?int, held_on: ?string}
      */
-    private function pieceFacts(SerialNumber $piece): array
+    private function pieceFacts(SerialNumber $piece, ?string $heldOn = null): array
     {
         $ids = $piece->identifiers->pluck('value', 'kind');
 
@@ -1643,8 +1658,9 @@ class PosController extends Controller implements HasMiddleware
             'received' => $piece->received_on?->format('d-m-Y'),
             'days' => $piece->received_on === null ? null : (int) $piece->received_on->diffInDays(now()->startOfDay()),
             'status' => (string) $piece->status,
-            'sellable' => $piece->status === SerialNumber::IN_STOCK,
-            'label' => __('inventory::status.serial_'.$piece->status),
+            'sellable' => $piece->status === SerialNumber::IN_STOCK && $heldOn === null,
+            'label' => $heldOn !== null ? __('sales::counter.piece_held_on', ['no' => $heldOn]) : __('inventory::status.serial_'.$piece->status),
+            'held_on' => $heldOn,
             // ⭐ পুরনো যন্ত্র — গ্রেড, নিজের দাম, দোকানের ওয়ারেন্টি (দিন); কাউন্টার ঐ দামেই আলাদা সারিতে বসায় (POS তালিকার ৬)
             'used' => $piece->item_condition === SerialNumber::USED,
             'grade' => $piece->item_condition === SerialNumber::USED ? $piece->grade?->name() : null,
@@ -1895,7 +1911,7 @@ class PosController extends Controller implements HasMiddleware
                 // ⭐ প্রতিটা পিসের নিজের নম্বর লাগে (IMEI/সিরিয়াল) — পর্দা পিস বাছতে বলে, নম্বর বাকি থাকলে পরিশোধ বন্ধ
                 'serial' => (bool) $p->track_serial,
                 // ⭐ পপআপের ধরন-ট্যাগ (নমুনা s1b): IMEI ×2 · IMEI ×1 · সিরিয়াল — পিসের নম্বরের ধরন থেকে; পুরনো-জোড়া পণ্য = "পুরনো"
-                'snkind' => $p->track_serial ? ($snKinds[(int) $p->id] ?? 'serial') : null,
+                'snkind' => $p->track_serial ? ($p->serial_kind === 'serial' ? 'serial' : ($snKinds[(int) $p->id] ?? 'serial')) : null,
                 'used' => $p->used_twin_of !== null,
                 // ⭐ পুরনো মালের মজুদে থাকা পিসের গ্রেড — পপআপের ট্যাগ "পুরনো · গ্রেড B" (নমুনা v2 s1b/s7)
                 'grade' => $p->used_twin_of !== null ? implode('/', $usedGrades[(int) $p->id] ?? []) : '',
@@ -1956,6 +1972,16 @@ class PosController extends Controller implements HasMiddleware
             (string) $product->available_total,
             $warehouse?->id,
         );
+    }
+
+    /**
+     * কাউন্টারের সুবিধার সুইচ কোন শাখার ([[CounterFeatures]]) — দেখার একটা শাখা, নইলে কাজের শাখা।
+     * ⛔ আগে কেবল দেখার শাখা: সব শাখা দেখেন এমন মালিক বা ম্যানেজারের কাছে সেটা null, তাই শাখায় বন্ধ করা সুইচ
+     * (যেমন "স্টক নেই" খোঁজা) কোম্পানির ডিফল্টে চালু থেকে যেত (ম্যাক tg18b, ১৮ ডিসেম্বর ২০২৬)।
+     */
+    private function featureBranch(): ?int
+    {
+        return \App\Core\Support\ViewedBranch::one() ?? CompanyContext::branchId();
     }
 
     private function warehouse(Request $request): ?Warehouse

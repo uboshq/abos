@@ -212,6 +212,7 @@ return [
     'return_piece_not_sold' => ':no — the piece is not sold (it is in stock or already came back).',
     'return_piece_other_bill' => ':no — this piece was not sold on this bill; only the bill\'s pieces come back.',
     'return_piece_twice' => ':no — the same number twice.',
+    'piece_held_elsewhere' => ':no — this piece is on another held bill (#:bill); one piece never goes on two bills.',
     'return_piece_moved_on' => ':no — after the return the piece went to stock/QC or was sold again; the return cannot be cancelled.',
     'used_piece_price' => ':no — the used device is priced :price; to take less, use the discount box.',
     'used_pieces_two_prices' => 'Used devices with different prices cannot share a line — put them on separate lines.',
