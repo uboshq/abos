@@ -27,7 +27,7 @@ class JobActionController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale']),
+            new Middleware('can:update,job', only: ['move', 'hold', 'clock', 'used', 'promise', 'smsLocale', 'comebackReason']),
             new Middleware('can:assign,job', only: ['assign', 'transfer', 'express']),
             new Middleware('can:diagnose,job', only: ['quote']),
             new Middleware('can:consent,job', only: ['consent']),
@@ -206,6 +206,17 @@ class JobActionController extends Controller implements HasMiddleware
         $this->workflow->clock($job, $data['run'] === 'start');
 
         return $this->back($request, $job, __('service::message.clock_'.$data['run']));
+    }
+
+    /** ⭐ ফাঁক ৭৪ — ফেরত আসা কাজের কারণ (খোলা কাজে; অডিটে লেখা) */
+    public function comebackReason(Request $request, JobCard $job): RedirectResponse
+    {
+        $data = $request->validate(['comeback_reason' => ['required', Rule::in(JobCard::COMEBACK_REASONS)]]);
+        abort_unless($job->rework_of_id !== null && $job->isOpen(), 422);
+        $job->forceFill(['comeback_reason' => $data['comeback_reason']])->save();
+        $job->auditAction('comeback_reason', $data['comeback_reason']);
+
+        return $this->back($request, $job, __('service::message.comeback_reason_saved'));
     }
 
     /** ⓘ বোর্ড থেকে এলে বোর্ডে ফেরা, নইলে কার্ডে */

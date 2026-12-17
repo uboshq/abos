@@ -31,6 +31,26 @@
             </p>
         @endif
 
+        {{-- ⭐ ফাঁক ৭৪ — আমাদের মেরামতের পরে ফেরত: কারণ (না দিলে "প্রস্তুত" নয়) --}}
+        @if ($job->rework_of_id !== null)
+            <div class="mt-2 text-sm" data-comeback-reason>
+                {{ __('service::field.comeback_reason') }}:
+                <b>{{ $job->comeback_reason ? __('service::field.comeback_reason_is.'.$job->comeback_reason) : '—' }}</b>
+                @can('update', $job)
+                    @if ($job->isOpen())
+                        <form method="POST" action="{{ route('service.job.comeback_reason', ['job' => $job->id]) }}" class="mt-1 flex flex-wrap items-end gap-2">
+                            @csrf
+                            <div class="min-w-48 flex-1">
+                                <x-ui.select name="comeback_reason" :label="__('service::field.comeback_reason')" :selected="$job->comeback_reason" placeholder="—" required
+                                             :options="collect(JobCard::COMEBACK_REASONS)->mapWithKeys(fn ($r) => [$r => __('service::field.comeback_reason_is.'.$r)])->all()" />
+                            </div>
+                            <x-ui.button type="submit" tone="secondary">{{ __('service::field.save_reason') }}</x-ui.button>
+                        </form>
+                    @endif
+                @endcan
+            </div>
+        @endif
+
         <p class="mt-2 text-sm">{{ __('service::field.technician') }}: <b>{{ $job->technician?->name() ?? __('service::field.no_technician') }}</b></p>
         @can('assign', $job)
             @if ($technicians !== [])

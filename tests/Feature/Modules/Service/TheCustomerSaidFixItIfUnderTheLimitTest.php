@@ -85,6 +85,27 @@ final class TheCustomerSaidFixItIfUnderTheLimitTest extends TestCase
         $this->assertStringContainsString(\App\Core\Support\Money::format('900.0000'), $sms, '⛔ দলের SMS-এ সীমা লেখা নেই।');
     }
 
+    /** ⛔ CRM-এর রিভিউ — দরকারি নিজস্ব ঘরওয়ালা ধরন দলে নয়, স্পষ্ট বার্তা; অন্য ধরন দলে চলে; দলের SMS-এ "প্রতিটা যন্ত্রে" */
+    public function test_a_batch_refuses_a_type_with_required_fields_and_says_each(): void
+    {
+        \App\Models\CustomField::query()->create(['company_id' => CompanyContext::id(), 'entity' => \App\Modules\Service\Services\JobFields::entity('laptop'),
+            'key' => 'charger_watt', 'label_en' => 'Charger watt', 'label_bn' => 'চার্জার ওয়াট', 'type' => 'text', 'is_required' => true, 'is_active' => true, 'sort' => 1]);
+        $batch = ['customer_name' => 'Acme Office', 'customer_phone' => '01711000994', 'terms_accepted' => '1', 'data_backup' => 'no_data'];
+
+        $this->post(route('service.batch.store'), $batch + ['devices' => [
+            ['device_type' => 'phone', 'brand' => 'Samsung', 'problem' => 'No charging'], ['device_type' => 'laptop', 'brand' => 'HP', 'problem' => 'Fan'],
+        ]])->assertSessionHasErrors('devices.1.device_type');
+        $this->assertSame(0, JobCard::query()->where('source', JobCard::FROM_BATCH)->count());
+
+        $before = (int) SmsOutbox::query()->max('id');
+        $this->post(route('service.batch.store'), $batch + ['preapproved_limit' => '700', 'intake_signature' => $this->png(), 'intake_signer' => 'Boss', 'devices' => [
+            ['device_type' => 'phone', 'brand' => 'Samsung', 'problem' => 'No charging'], ['device_type' => 'phone', 'brand' => 'Nokia', 'problem' => 'Speaker'],
+        ]])->assertSessionHasNoErrors();
+        $sms = (string) SmsOutbox::query()->where('id', '>', $before)->latest('id')->value('body');
+        $this->assertStringContainsString(app(\App\Modules\Service\Services\SmsTemplates::class)->render('preapproved_told_each',
+            ['limit' => \App\Core\Support\Money::format('700.0000')], null), $sms);
+    }
+
     public function test_a_quote_inside_or_equal_to_the_limit_goes_ahead(): void
     {
         $job = $this->quoted('1500', '800');

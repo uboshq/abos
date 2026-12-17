@@ -84,6 +84,11 @@ final class JobWorkflow
                 throw ValidationException::withMessages(['to' => __('service::validation.close_with_loaner_out')]);
             }
 
+            // ⭐ ফাঁক ৭৪ — আমাদের মেরামতের পরে ফেরত আসা কাজ: কারণ না লিখে শেষ নয় (রিপোর্টে কোথায় ভুল হচ্ছে)
+            if ($to === JobCard::READY && $locked->rework_of_id !== null && ! in_array($locked->comeback_reason, JobCard::COMEBACK_REASONS, true)) {
+                throw ValidationException::withMessages(['comeback_reason' => __('service::validation.comeback_reason_needed')]);
+            }
+
             if ($to === JobCard::READY) {
                 $outcome ??= JobCard::REPAIRED;
                 if (! in_array($outcome, JobCard::OUTCOMES, true)) {

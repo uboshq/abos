@@ -514,4 +514,10 @@ return [
     'sla_respond_hours' => 'Response time (hours)',
     'sla_fix_hours' => 'Fix time (hours, drop-off to ready)',
     'sla_contract_hint' => 'Blank = the shop\'s usual stage times',
+    'comeback_reason' => 'Why it came back',
+    'comeback_reason_is' => ['workmanship' => 'Our workmanship', 'same_part' => 'Same part failed again', 'new_fault' => 'A new fault', 'customer_damage' => 'Damaged by the customer', 'not_fixed' => 'Not fixed the first time'],
+    'comeback_reason_missing' => 'Reason not given yet',
+    'rep_comeback_reasons' => 'Comebacks after our repair — why',
+    'rep_comeback_technicians' => 'Comebacks — who did the first repair',
+    'save_reason' => 'Save reason',
 ];

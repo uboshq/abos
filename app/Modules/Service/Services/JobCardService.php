@@ -125,7 +125,8 @@ final class JobCardService
         }
 
         $this->tellTheCustomer($job);
-        $this->autoAssign($job);
+        // ⓘ বাইরের লেনদেন (দলের জমা) শেষ হওয়ার পরে — deadlock-এ পুরো লেনদেন ফিরলে চুপচাপ এগোনো নয় (CRM-এর রিভিউ)
+        DB::afterCommit(fn () => $this->autoAssign($job));
 
         return $job;
     }
@@ -172,13 +173,14 @@ final class JobCardService
     }
 
     /** ⭐ ফাঁক ৬৬ — জমার SMS-এই আগাম সম্মতির সীমা, যাতে গ্রাহক তখনই আপত্তি করতে পারেন (abos-64) */
-    private function limitTold(JobCard $job): string
+    private function limitTold(JobCard $job, bool $each = false): string
     {
         if ($job->preapproved_limit === null || ! filled($job->intake_signature)) {
             return '';
         }
 
-        return ' '.app(SmsTemplates::class)->render('preapproved_told', ['limit' => \App\Core\Support\Money::format((string) $job->preapproved_limit)], $job->smsLocale());
+        // ⓘ দলে: সীমা প্রতিটা যন্ত্রে আলাদা (CRM-এর রিভিউ)
+        return ' '.app(SmsTemplates::class)->render($each ? 'preapproved_told_each' : 'preapproved_told', ['limit' => \App\Core\Support\Money::format((string) $job->preapproved_limit)], $job->smsLocale());
     }
 
     /** ⭐ ফাঁক ১৫ — দলে জমার একটাই SMS: কয়টা যন্ত্র, প্রথম আর শেষ জব নম্বর */
@@ -193,6 +195,6 @@ final class JobCardService
         $this->sms->queue($phone, app(\App\Modules\Service\Services\SmsTemplates::class)->render('batch_received', [
             'company' => (string) (CompanyContext::id() !== null ? \App\Models\Company::query()->find(CompanyContext::id())?->name() : ''),
             'count' => $count, 'first' => $firstNo, 'last' => $lastNo,
-        ], $locale).($first === null ? '' : $this->limitTold($first)), SmsOutbox::PARTY); // ⓘ দলের বাছা ভাষায় (abos-64)
+        ], $locale).($first === null ? '' : $this->limitTold($first, each: true)), SmsOutbox::PARTY); // ⓘ দলের বাছা ভাষায় (abos-64)
     }
 }

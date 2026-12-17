@@ -112,6 +112,16 @@ final class TheJobFindsItsTechnicianOnItsOwnTest extends TestCase
         $this->assertSame(JobCard::RECEIVED, $job->status);
     }
 
+    /** ⭐ CRM-এর রিভিউ — এই কোম্পানি থেকে সরানো কর্মী কাজ পান না */
+    public function test_someone_removed_from_the_company_gets_nothing(): void
+    {
+        app(SettingsService::class)->set('service.auto_assign', true);
+        $left = $this->tech(['phone']);
+        $left->user->companies()->updateExistingPivot((int) CompanyContext::id(), ['is_active' => false]);
+
+        $this->assertNull($this->drop()->technician_id);
+    }
+
     private function drop(): JobCard
     {
         $this->post(route('service.job.store'), ['customer_name' => 'Rahim', 'customer_phone' => '0171100'.str_pad((string) ++$this->n, 4, '0', STR_PAD_LEFT),
@@ -125,6 +135,7 @@ final class TheJobFindsItsTechnicianOnItsOwnTest extends TestCase
     private function tech(array $skills): Technician
     {
         $user = User::factory()->create(['current_company_id' => CompanyContext::id()]);
+        $user->companies()->syncWithoutDetaching([(int) CompanyContext::id() => ['is_active' => true]]);
 
         return Technician::query()->create([
             'branch_id' => CompanyContext::branchId(), 'user_id' => $user->id, 'skills' => $skills, 'is_active' => true,

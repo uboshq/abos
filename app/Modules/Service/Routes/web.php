@@ -58,6 +58,7 @@ Route::middleware('auth')->prefix('service')->group(function () {
         Route::post('/{job}/transfer', [JobActionController::class, 'transfer'])->whereNumber('job')->name('transfer');
         Route::post('/{job}/promise', [JobActionController::class, 'promise'])->whereNumber('job')->name('promise');
         Route::post('/{job}/clock', [JobActionController::class, 'clock'])->whereNumber('job')->name('clock');
+        Route::post('/{job}/comeback-reason', [JobActionController::class, 'comebackReason'])->whereNumber('job')->name('comeback_reason'); // ⭐ ফাঁক ৭৪
 
         // ⭐ S4 — ব্র্যান্ডে পাঠানো আর দাবি ([[RmaDesk]])
         Route::post('/{job}/rma', [RmaController::class, 'send'])->whereNumber('job')->name('rma.send');

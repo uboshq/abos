@@ -514,4 +514,10 @@ return [
     'sla_respond_hours' => 'সাড়া দেওয়ার সময় (ঘণ্টা)',
     'sla_fix_hours' => 'সারানোর সময় (ঘণ্টা, জমা থেকে প্রস্তুত)',
     'sla_contract_hint' => 'খালি = দোকানের সাধারণ ধাপের সময়',
+    'comeback_reason' => 'কেন ফেরত এল',
+    'comeback_reason_is' => ['workmanship' => 'আমাদের কাজের মান', 'same_part' => 'একই যন্ত্রাংশ আবার নষ্ট', 'new_fault' => 'নতুন সমস্যা', 'customer_damage' => 'গ্রাহকের হাতে নষ্ট', 'not_fixed' => 'প্রথমবার সারেনি'],
+    'comeback_reason_missing' => 'কারণ এখনো লেখা হয়নি',
+    'rep_comeback_reasons' => 'আমাদের মেরামতের পরে ফেরত — কেন',
+    'rep_comeback_technicians' => 'ফেরত — আগের মেরামত কার হাতে',
+    'save_reason' => 'কারণ রাখুন',
 ];

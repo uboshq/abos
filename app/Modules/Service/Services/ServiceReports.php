@@ -254,6 +254,23 @@ final class ServiceReports
     }
 
     /**
+     * ⭐ ফাঁক ৭৪ — আমাদের মেরামতের পরে ফেরত আসা কাজ, কারণ ধরে, আর আগের কাজটা কার হাতে ছিল (জমার তারিখ ধরে)।
+     *
+     * @return array{reasons: Collection<int, array{reason: ?string, total: int}>, technicians: Collection<int, array{technician: string, total: int}>}
+     */
+    public function comebackReasons(Carbon $from, Carbon $to): array
+    {
+        $jobs = $this->jobs()->whereNotNull('rework_of_id')->whereBetween('received_at', [$from, $to])->with('reworkOf.technician.user')->get();
+
+        return [
+            'reasons' => $jobs->groupBy(fn (JobCard $j) => (string) $j->comeback_reason)
+                ->map(fn (Collection $g, string $r): array => ['reason' => $r === '' ? null : $r, 'total' => $g->count()])->sortByDesc('total')->values(),
+            'technicians' => $jobs->groupBy(fn (JobCard $j) => (string) ($j->reworkOf?->technician?->name() ?? '—'))
+                ->map(fn (Collection $g, string $t): array => ['technician' => $t, 'total' => $g->count()])->sortByDesc('total')->values(),
+        ];
+    }
+
+    /**
      * ⓘ আবার ফেরত = একই IMEI/সিরিয়ালের যন্ত্র আগের কাজ হাতে দেওয়ার ৩০ দিনের মধ্যে আবার জমা (শিল্পের সাধারণ "repeat repair" মাপ)।
      *
      * @return array{delivered: int, comebacks: int, rate: ?float}

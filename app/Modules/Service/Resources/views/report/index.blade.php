@@ -170,5 +170,39 @@
                 </tbody>
             </table>
         </section>
+
+        {{-- ⭐ ফাঁক ৭৪ — আমাদের মেরামতের পরে ফেরত: কারণ আর আগের টেকনিশিয়ান --}}
+        <section data-boxed data-comeback-reasons class="{{ $box }} grid gap-4 sm:grid-cols-2">
+            <div>
+                <h2 class="mb-2 font-semibold">{{ __('service::field.rep_comeback_reasons') }}</h2>
+                <table class="w-full text-sm">
+                    <tbody>
+                        @forelse ($comebacks['reasons'] as $r)
+                            <tr class="border-t border-(--color-border)">
+                                <td class="{{ $td }}">{{ $r['reason'] ? __('service::field.comeback_reason_is.'.$r['reason']) : __('service::field.comeback_reason_missing') }}</td>
+                                <td class="{{ $td }} text-end tabular-nums">{{ $r['total'] }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="2" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            <div>
+                <h2 class="mb-2 font-semibold">{{ __('service::field.rep_comeback_technicians') }}</h2>
+                <table class="w-full text-sm">
+                    <tbody>
+                        @forelse ($comebacks['technicians'] as $t)
+                            <tr class="border-t border-(--color-border)">
+                                <td class="{{ $td }}">{{ $t['technician'] }}</td>
+                                <td class="{{ $td }} text-end tabular-nums">{{ $t['total'] }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="2" class="{{ $td }} text-(--color-ink-muted)">{{ __('service::message.no_rows') }}</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
 </x-layouts.app>

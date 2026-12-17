@@ -95,4 +95,6 @@ return [
     'abandoned_warehouse' => 'Pick an active warehouse of this branch.',
     'abandoned_grade' => 'Pick an active grade.',
     'abandoned_product' => 'Pick a model from the catalogue.',
+    'comeback_reason_needed' => 'This device came back after our repair — say why before marking it ready.',
+    'batch_type_has_fields' => ':type needs its own drop-off details — take this device on its own drop-off form.',
 ];

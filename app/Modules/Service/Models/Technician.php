@@ -85,8 +85,9 @@ class Technician extends Model
     public static function best(JobCard $job, int $max = 0, bool $skilledOnly = true): ?self
     {
         $busy = array_values(array_diff(JobCard::OPEN_STATES, [JobCard::READY]));
-        $people = self::query()->withoutGlobalScope('user-branch')->where('is_active', true)
-            ->whereHas('user', fn ($q) => $q->where('is_active', true)) // ⓘ নিষ্ক্রিয় ব্যবহারকারী নয় (abos-64)
+        $people = self::query()->where('is_active', true)
+            // ⓘ নিষ্ক্রিয় ব্যবহারকারী নয় (abos-64), আর এই কোম্পানি থেকে সরানো কর্মী নয় — companies() নিজেই pivot is_active দেখে (CRM)
+            ->whereHas('user', fn ($q) => $q->where('is_active', true)->whereHas('companies', fn ($c) => $c->whereKey((int) $job->company_id)))
             ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', (int) $job->branch_id))
             ->where(fn ($q) => $q->whereNull('off_until')->orWhereDate('off_until', '<', \Illuminate\Support\Carbon::today()))
             ->withCount(['jobs as open_jobs' => fn ($q) => $q->withoutGlobalScopes()->whereIn('status', $busy)])

@@ -94,4 +94,5 @@ return [
     'job_taken' => 'Job :no is yours now.',
     // ⭐ ফাঁক ৬৯ — পরিত্যক্ত যন্ত্র মজুদে
     'abandoned_stocked' => 'Job :no — the device is in stock as used (cost :cost), waiting for QC.',
+    'comeback_reason_saved' => 'Reason saved.',
 ];

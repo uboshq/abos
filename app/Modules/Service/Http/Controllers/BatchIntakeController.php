@@ -103,6 +103,18 @@ class BatchIntakeController extends Controller implements HasMiddleware
             'preapproved_limit' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
         ], [], ['devices' => __('service::field.batch_devices')]);
 
+        // ⛔ ফাঁক ৬৭-এর ঘর (CRM-এর রিভিউ) — দলের ফর্মে যন্ত্রের ধরনের নিজস্ব ঘর নেই; দরকারি ঘর থাকা ধরন দলে নয়, একা জমা (স্পষ্ট বার্তা)
+        $form = app(\App\Modules\Service\Services\JobFields::class)->forForm();
+        $needs = [];
+        foreach ($data['devices'] as $i => $d) {
+            if (($form[$d['device_type']] ?? collect())->contains(fn ($f) => (bool) $f->is_required)) {
+                $needs['devices.'.$i.'.device_type'] = __('service::validation.batch_type_has_fields', ['type' => __('service::field.device_type_is.'.$d['device_type'])]);
+            }
+        }
+        if ($needs !== []) {
+            throw \Illuminate\Validation\ValidationException::withMessages($needs);
+        }
+
         // ⭐ ফাঁক ৩০ (abos-64) — দলের জমাতেও একই পাহারা: কোনো যন্ত্রের খোলা কাজ থাকলে থামা, "তবুও নিন" টিকে এগোনো
         if (! $request->boolean('duplicate_ok')) {
             $errors = [];
