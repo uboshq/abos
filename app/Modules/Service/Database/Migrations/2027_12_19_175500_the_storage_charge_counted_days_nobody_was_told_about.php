@@ -23,6 +23,11 @@ return new class extends Migration
                 $table->decimal('storage_rate', 14, 4)->nullable();
             });
         }
+        if (! Schema::hasColumn('svc_job_cards', 'storage_free_days')) {
+            Schema::table('svc_job_cards', function (Blueprint $table) {
+                $table->unsignedSmallInteger('storage_free_days')->nullable();
+            });
+        }
         if (Schema::hasColumn('svc_job_cards', 'hold_since')) {
             DB::table('svc_job_cards')->whereNotNull('hold_reason')->whereNull('hold_since')->update(['hold_since' => DB::raw('updated_at')]);
         }
@@ -34,7 +39,7 @@ return new class extends Migration
             return;
         }
         Schema::table('svc_job_cards', function (Blueprint $table) {
-            $table->dropColumn(['storage_noticed_at', 'storage_rate']);
+            $table->dropColumn(['storage_noticed_at', 'storage_rate', 'storage_free_days']);
         });
     }
 };

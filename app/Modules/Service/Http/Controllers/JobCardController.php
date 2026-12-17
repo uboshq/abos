@@ -123,7 +123,10 @@ class JobCardController extends Controller implements HasMiddleware
                 ->orderBy('name')->pluck('name', 'id')->all(),
             // ⭐ ফাঁক ৪৯ — জামানত কোন টাকার খাতে আসে
             'moneyAccounts' => \App\Modules\Accounts\Models\Account::query()->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)
-                ->where('is_group', false)->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name_en', 'name_bn'])
+                ->where('is_group', false)->where('is_active', true)
+                // ⓘ জবের শাখার টিল আর শাখাহীন (সব শাখার) খাত — অন্য শাখার টিলে নয় (abos-64)
+                ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $job->branch_id))
+                ->orderBy('code')->get(['id', 'code', 'name_en', 'name_bn'])
                 ->mapWithKeys(fn ($a) => [$a->id => $a->code.' '.$a->name()])->all(),
             // ⭐ S4 — কাউন্টারে কত উঠবে ([[JobBilling]])
             // ⭐ S5 — দামের তালিকার যা এই যন্ত্রে খাটে
@@ -157,7 +160,7 @@ class JobCardController extends Controller implements HasMiddleware
 
         $pdf = $print->render(
             template: 'service::print.slip',
-            data: ['title' => __('service::doc.job').' '.$job->document_no, 'job' => $job->load('branch'), 'terms' => $this->terms($settings)],
+            data: ['title' => __('service::doc.job').' '.$job->document_no, 'job' => $job->load('branch'), 'terms' => $this->terms($settings, $job)],
             paper: $paper,
         );
 
@@ -247,13 +250,13 @@ class JobCardController extends Controller implements HasMiddleware
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="tag-'.$job->document_no.'.pdf"']);
     }
 
-    private function terms(SettingsService $settings): string
+    private function terms(SettingsService $settings, ?JobCard $job = null): string
     {
         $own = trim((string) $settings->get('service.terms', ''));
 
         $terms = $own !== '' ? $own : (string) __('service::message.default_terms');
         // ⭐ ফাঁক ৫৫ — রাখার খরচ চালু থাকলে জমার সময়েই স্লিপে লেখা থাকে
-        $storage = app(\App\Modules\Service\Services\StorageFee::class)->notice();
+        $storage = app(\App\Modules\Service\Services\StorageFee::class)->notice(null, $job);
 
         return $storage === null ? $terms : $terms."\n".$storage;
     }

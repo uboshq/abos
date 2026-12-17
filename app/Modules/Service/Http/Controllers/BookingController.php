@@ -173,7 +173,7 @@ class BookingController extends Controller implements HasMiddleware
             ->whereNull('deleted_at')->where('is_active', true)->whereRaw('LOWER(code) = ?', [$branch])->first();
         abort_if($found === null, 404);
         CompanyContext::set((int) CompanyContext::id(), (int) $found->id);
-        // ⓘ সেটিং QR-এর শাখার — শাখা বসানোর পরে পড়া (কাউন্টারের তালিকাও দেখা-শাখার সেটিং দেখে QR দেখায়)
+        // ⓘ সেটিং কোম্পানির (শাখার নয়) — চালু থাকলে প্রতিটা চালু শাখার নিজের QR
         $settings = app(SettingsService::class);
         abort_unless((bool) $settings->get('service.enabled', false) && (bool) $settings->get('service.booking.enabled', false)
             && (bool) $settings->get('service.self_intake', false), 404);

@@ -24,9 +24,12 @@
         <p class="text-sm">{{ __('service::field.loaner_out') }}: <b>{{ $out->loaner?->name }}</b>@if ($out->loaner?->imei) · {{ $out->loaner->imei }}@endif
             · {{ $out->issued_at->format('d/m/Y') }} · {{ __('service::field.deposit') }} ৳{{ \App\Core\Support\Money::format((string) $out->deposit_amount) }}</p>
         @can('logistics', $job)
-            <form method="POST" action="{{ route('service.job.loaner.back', ['job' => $job->id]) }}" class="mt-2 grid gap-2 sm:grid-cols-3">
+            <form method="POST" action="{{ route('service.job.loaner.back', ['job' => $job->id]) }}" class="mt-2 grid gap-2 sm:grid-cols-4">
                 @csrf
                 <x-ui.field name="return_note" :label="__('service::field.note')" />
+                @if ($out->deposit_voucher_id)
+                    <x-ui.field name="kept_amount" type="number" numeric :label="__('service::field.deposit_kept')" :hint="__('service::field.deposit_kept_amount_hint')" />
+                @endif
                 <label class="flex min-h-(--spacing-touch) items-center gap-2 self-end text-sm"><input type="checkbox" name="damaged" value="1" class="size-4"> {{ __('service::field.loaner_damaged') }}@if ($out->deposit_voucher_id) <span class="text-(--color-ink-muted)">({{ __('service::field.deposit_kept_hint') }})</span>@endif</label>
                 <div class="self-end"><x-ui.button type="submit" tone="secondary">{{ __('service::field.loaner_take_back') }}</x-ui.button></div>
             </form>

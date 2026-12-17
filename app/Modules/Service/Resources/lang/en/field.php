@@ -458,6 +458,8 @@ return [
     'deposit_taken_narration' => 'Loaner deposit — job :no (:loaner)',
     'deposit_refund_narration' => 'Loaner deposit refunded — job :no',
     'deposit_kept_narration' => 'Deposit kept for damaged loaner — job :no: :note',
+    'deposit_kept' => 'Kept from deposit',
+    'deposit_kept_amount_hint' => 'How much to keep if damaged; blank = all, the rest is refunded',
     'preapproved_limit' => 'Repair without calling up to',
     'preapproved_hint' => 'The customer agrees: if the repair costs no more than this, go ahead without asking.',
     'option' => 'Option',

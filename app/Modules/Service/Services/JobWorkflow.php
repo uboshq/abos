@@ -79,6 +79,11 @@ final class JobWorkflow
                 ])]);
             }
 
+            // ⭐ ফাঁক ৪৯ (Service Mgt) — লোনার বাইরে থাকতে কাজ বন্ধ নয়: আগে লোনার ফেরত, জামানতের নিষ্পত্তি
+            if (in_array($to, [JobCard::CANCELLED, JobCard::DECLINED, JobCard::UNREPAIRABLE], true) && $locked->openLoaner() !== null) {
+                throw ValidationException::withMessages(['to' => __('service::validation.close_with_loaner_out')]);
+            }
+
             if ($to === JobCard::READY) {
                 $outcome ??= JobCard::REPAIRED;
                 if (! in_array($outcome, JobCard::OUTCOMES, true)) {
@@ -576,10 +581,6 @@ final class JobWorkflow
         $this->sms->queue($phone, $text, SmsOutbox::PARTY);
     }
 
-    /**
-     * ⭐ সার্ভিসের ফাঁক ১৯ — "প্রস্তুত" SMS; সেটিং `service.pickup_code` চালু হলে সাথে ৬ অঙ্কের নেওয়ার কোড
-     *   (কেবল hash রাখা — [[JobCard::pickupCodeMatches()]])। হাতে দেওয়ার সময় মেলে ([[JobBilling::deliver()]])।
-     */
     /** ⭐ ফাঁক ৫৫ — রাখার খরচ চালু থাকলে "প্রস্তুত"-এর সাথে আগাম জানানো: কত দিন বিনা খরচে, তারপর দিনে কত */
     private function storageText(JobCard $locked): void
     {
@@ -590,6 +591,10 @@ final class JobWorkflow
         }
     }
 
+    /**
+     * ⭐ সার্ভিসের ফাঁক ১৯ — "প্রস্তুত" SMS; সেটিং `service.pickup_code` চালু হলে সাথে ৬ অঙ্কের নেওয়ার কোড
+     *   (কেবল hash রাখা — [[JobCard::pickupCodeMatches()]])। হাতে দেওয়ার সময় মেলে ([[JobBilling::deliver()]])।
+     */
     private function readyText(JobCard $locked): void
     {
         if (! (bool) $this->settings->get('service.pickup_code', false)) {
