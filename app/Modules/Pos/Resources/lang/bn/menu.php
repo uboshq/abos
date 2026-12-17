@@ -94,6 +94,7 @@ return [
     'section_control' => 'নজরদারি',
     'open_counter' => 'POS কাউন্টার খুলুন',
     'emi_plans' => 'EMI প্ল্যান',
+    'buy_deductions' => 'পুরনো কেনার বাদ',
     'section_settings' => 'সেটিং',
     'doctors' => 'ডাক্তারের তালিকা',
 ];

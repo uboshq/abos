@@ -32,7 +32,7 @@ final class TheRetailBookPagesOpenAndControlPagesNeedTheKeyTest extends TestCase
 
     /** নিয়ন্ত্রণের পাতা — `pos.settings.manage` লাগে */
     private const CONTROL = ['pos.void_audit', 'pos.cash_variance', 'pos.cashiers', 'pos.manager_override',
-        'pos.loss_prevention', 'pos.kinds', 'pos.emi_plans'];
+        'pos.loss_prevention', 'pos.kinds', 'pos.emi_plans', 'pos.buy_deductions'];
 
     private Company $company;
 

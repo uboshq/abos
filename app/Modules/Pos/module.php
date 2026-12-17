@@ -131,6 +131,8 @@ $retail = [
                 // ⭐ ব্যবসার ধরন আর EMI প্ল্যান — "শীঘ্রই" থেকে আসল পাতা (মালিক, ১৭ ডিসেম্বর ২০২৬)
                 ['label' => 'pos::menu.kinds', 'icon' => 'list', 'route' => 'pos.kinds', 'permission' => 'pos.settings.manage', 'section' => 'settings'],
                 ['label' => 'pos::menu.emi_plans', 'icon' => 'wallet', 'route' => 'pos.emi_plans', 'permission' => 'pos.settings.manage', 'section' => 'settings'],
+                // ⭐ পুরনো কেনার বাদের ছক (নমুনা v2 s4, অমিল ৭৭)
+                ['label' => 'pos::menu.buy_deductions', 'icon' => 'list', 'route' => 'pos.buy_deductions', 'permission' => 'pos.settings.manage', 'section' => 'settings'],
                 ['label' => 'pos::menu.settings', 'icon' => 'settings', 'route' => 'pos.settings', 'permission' => 'pos.settings.manage',
                     'section' => 'settings'],
             ],

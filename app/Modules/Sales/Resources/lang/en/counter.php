@@ -857,4 +857,6 @@ return [
     'emi_charge_by' => 'Bank charge',
     'emi_charge_shop' => 'paid by the shop — :rate% = ৳:charge',
     'emi_pick_first' => 'Pick the bank and term first.',
+    // ⭐ Offer after check deductions (item 77)
+    'buy_offer' => 'Shop pays',
 ];

@@ -89,6 +89,8 @@ class TradeIn extends Model implements Drillable, ShowsItselfForSigning
         'asked_price', 'checks', 'pay_by', 'pay_method_id', 'pay_ref',
         // ⭐ সইয়ের অপেক্ষায় — IMEI দুটো আর ড্রয়ারের খাতা, পিস তখনো খাতায় নেই ([[WAITING]])
         'held_input',
+        // ⭐ সেদিনের দর (গাইড − বাদ) আর বাদের সারি (অমিল ৭৭)
+        'offer_price', 'deductions',
     ];
 
     protected function casts(): array
@@ -102,6 +104,8 @@ class TradeIn extends Model implements Drillable, ShowsItselfForSigning
             'asked_price' => 'decimal:4',
             'checks' => 'array',
             'held_input' => 'array',
+            'offer_price' => 'decimal:4',
+            'deductions' => 'array',
         ];
     }
 
@@ -183,6 +187,8 @@ class TradeIn extends Model implements Drillable, ShowsItselfForSigning
                 ['label' => 'IMEI', 'value' => trim(((string) ($held['imei'] ?? '')).' '.((string) ($held['imei2'] ?? '')))],
                 ['label' => __('sales::trade_in.sheet.price'), 'value' => Money::format((string) $this->price, 2)],
                 ['label' => __('sales::trade_in.sheet.asked'), 'value' => $this->asked_price === null ? '' : Money::format((string) $this->asked_price, 2)],
+                ['label' => __('sales::trade_in.sheet.offer'), 'value' => $this->offer_price === null ? '' : Money::format((string) $this->offer_price, 2)
+                    .(empty($this->deductions) ? '' : ' ('.collect((array) $this->deductions)->map(fn ($d) => ($d['label'] ?? '').' −'.Money::format((string) ($d['amount'] ?? '0'), 2))->implode(' · ').')')],
                 ['label' => __('sales::trade_in.sheet.guide'), 'value' => $guide === null ? (string) __('sales::trade_in.sheet.no_guide') : Money::format($guide, 2)],
                 ['label' => __('sales::trade_in.sheet.pay'), 'value' => $this->pay_by === null ? '' : (string) __('sales::trade_in.pay_way.'.$this->pay_by)],
             ], fn (array $f) => trim($f['value']) !== '')),

@@ -142,6 +142,7 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::post('/points-verify', [PosController::class, 'pointsVerify'])->middleware('throttle:20,1,pos-points-verify')->name('points_verify');
         Route::post('/buy-back', [PosController::class, 'buyBack'])->middleware('throttle:30,1,pos-buy-back')->name('buy_back');
         // ⭐ পুরনো কেনা ম্যানেজারের মোবাইলে — কাউন্টার অবস্থা দেখে (কেবল পড়া), সই এলে শেষ করে
+        Route::get('/buy-back/quote', [PosController::class, 'buyQuote'])->middleware('throttle:120,1')->name('buy_quote');
         Route::get('/buy-back/{trade}/approval', [PosController::class, 'buyApprovalState'])
             ->whereNumber('trade')->middleware('throttle:120,1')->name('buy_approval_state');
         Route::post('/buy-back/{trade}/finish', [PosController::class, 'buyFinish'])

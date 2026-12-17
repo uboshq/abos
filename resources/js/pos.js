@@ -690,6 +690,8 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const price = Number(this.trade.price) || 0;
             if (price <= 0 || this.trade.product_id === '' || this.trade.grade_id === '') return false;
             if (this.tradeGuide === null || price > this.tradeGuide) return true;
+            // ⓘ পুরনো কেনায় যাচাইয়ের বাদের পরের দর — সার্ভারের কষা (buyQuote); তার বেশি দিলে অনুমোদন
+            if (this.mode === 'buy' && this.buyQuote.offer !== null && this.buyQuote.lines.length > 0 && price > this.buyQuote.offer) return true;
 
             return this.mode === 'buy' && price > (Number(trade ? trade.limit : 0) || 0);
         },
@@ -892,6 +894,38 @@ export function pos(catalogue, walkinId, resumed, discountOn, methods, roundingO
             const seen = this.tradeWalkin || !trade || !trade.sold_before ? null : trade.sold_before[String(this.custId)];
             if (!seen) return '';
             return (texts.buySoldBefore || '').replace(':n', String(seen.n)).replace(':date', seen.last || '—');
+        },
+
+        /*
+         * ⭐ পুরনো কেনার দর — গাইড − যাচাইয়ের বাদ, কষে সার্ভার (sales.pos.buy_quote; অমিল ৭৭)। পর্দা কেবল দেখায়।
+         * ⓘ মডেল, গ্রেড বা যাচাই বদলালে আবার চায়; একই প্রশ্ন দুবার নয়।
+         */
+        buyQuote: { key: '', offer: null, lines: [] },
+
+        refreshBuyQuote() {
+            const key = [this.mode, this.trade.product_id, this.trade.grade_id, JSON.stringify(this.buy.checks)].join('|');
+            if (key === this.buyQuote.key) return;
+            this.buyQuote.key = key;
+            if (this.mode !== 'buy' || this.trade.product_id === '' || this.trade.grade_id === '' || !urls.buyQuote) {
+                this.buyQuote.offer = null;
+                this.buyQuote.lines = [];
+
+                return;
+            }
+            const q = new URLSearchParams({ product_id: this.trade.product_id, grade_id: this.trade.grade_id });
+            Object.entries(this.buy.checks).forEach(([k, v]) => { if (v !== '') q.append('checks[' + k + ']', v); });
+            fetch(urls.buyQuote + '?' + q.toString(), { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((body) => {
+                    if (!body || this.buyQuote.key !== key) return;
+                    this.buyQuote.offer = body.offer === null ? null : Number(body.offer);
+                    this.buyQuote.lines = (body.lines || []).map((l) => ({ label: l.label, amount: Number(l.amount) || 0 }));
+                })
+                .catch(() => {});
+        },
+
+        get buyOfferText() {
+            return this.buyQuote.offer === null ? '—' : '৳' + taka(this.buyQuote.offer);
         },
 
         /** Alt+P — পুরনো কেনায় গ্রেড/দামের ঘর (দামের তালিকার আলাদা পাতা নেই) */

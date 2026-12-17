@@ -326,6 +326,13 @@
                                 <span x-text="@js(__('sales::counter.buy_rate', ['grade' => '__G__', 'model' => '__M__'])).replace('__G__', tradeGradeName || '—').replace('__M__', tradeModelName || '—')"></span>
                                 <b x-text="tradeGuideText"></b>
                             </div>
+                            {{-- ⭐ যাচাইয়ের বাদ আর "দোকান দেবে" — সার্ভারের কষা দর (নমুনা s4 calc, অমিল ৭৭); ছকে নিয়ম না থাকলে লুকানো --}}
+                            <div x-effect="refreshBuyQuote()" data-pos-buy-calc>
+                                <template x-for="(d, i) in buyQuote.lines" :key="'d' + i">
+                                    <div class="pos-bs-row is-disc"><span class="pos-bs-l" x-text="d.label"></span><span class="pos-bs-c"></span><span class="pos-bs-v" x-text="'−৳' + money(d.amount)"></span></div>
+                                </template>
+                                <div class="pos-bs-row is-disc" x-show="buyQuote.lines.length > 0" x-cloak><b class="pos-bs-l">{{ __('sales::counter.buy_offer') }}</b><span class="pos-bs-c"></span><b class="pos-bs-v" x-text="buyOfferText"></b></div>
+                            </div>
                             <div class="pos-bs-row is-disc"><label class="pos-bs-l" for="pos-buy-asked">{{ __('sales::counter.buy_asked') }}</label>
                                 <span class="pos-bs-c"><span class="pos-bs-in"><input id="pos-buy-asked" type="number" min="0" step="0.01" inputmode="decimal" autocomplete="off" class="tabular-nums" x-model="buy.asked" placeholder="0"></span></span>
                                 <span class="pos-bs-v" x-text="buy.asked ? '৳' + money(buy.asked) : '—'"></span></div>

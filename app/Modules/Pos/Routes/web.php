@@ -79,6 +79,10 @@ Route::middleware(['auth', 'can:pos.view'])->prefix('pos-counter')->group(functi
     Route::get('/emi-plans', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'index'])->name('emi_plans');
     Route::post('/emi-plans', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'store'])->name('emi_plans.store');
     Route::put('/emi-plans/{plan}', [\App\Modules\Pos\Http\Controllers\EmiPlanController::class, 'update'])->whereNumber('plan')->name('emi_plans.update');
+    // ⭐ পুরনো কেনার বাদের ছক (অমিল ৭৭) — চাবি pos.settings.manage কন্ট্রোলারে; ⚠️ `{page}`-এর আগে
+    Route::get('/buy-deductions', [\App\Modules\Pos\Http\Controllers\BuyDeductionController::class, 'index'])->name('buy_deductions');
+    Route::post('/buy-deductions', [\App\Modules\Pos\Http\Controllers\BuyDeductionController::class, 'store'])->name('buy_deductions.store');
+    Route::put('/buy-deductions/{rule}', [\App\Modules\Pos\Http\Controllers\BuyDeductionController::class, 'update'])->whereNumber('rule')->name('buy_deductions.update');
     // ⭐ সদস্যপদ ও স্তর, EFD/SDC সংযোগ — "শীঘ্রই" থেকে আসল পাতা (মালিক, ১৭ ডিসেম্বর ২০২৬)
     Route::get('/memberships', [\App\Modules\Pos\Http\Controllers\MembershipController::class, 'index'])->name('memberships');
     Route::post('/memberships/tiers', [\App\Modules\Pos\Http\Controllers\MembershipController::class, 'saveTier'])->name('memberships.tiers');
