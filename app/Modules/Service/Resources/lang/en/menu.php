@@ -39,4 +39,5 @@ return [
     'packages' => 'Service packages',
     'flags' => 'Customer alerts',
     'contacts_due' => 'Calls due',
+    'commission' => 'Commission',
 ];

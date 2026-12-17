@@ -882,4 +882,14 @@ return [
     'seal_put' => 'Seal applied',
     'seal_broken_q' => 'Warranty seal :no is broken or missing',
     'seal_was_broken' => 'Seal broken — no shop warranty',
+    // ⭐ ফাঁক ১৩৩
+    'commission_title' => 'Technician commission',
+    'commission_hint' => 'Jobs handed over and paid for in the period, not yet settled. Marking paid writes nothing in the books — pay through a voucher.',
+    'commission_paid_on' => 'Paid on',
+    'commission_period' => 'Period',
+    'commission_jobs' => 'Jobs',
+    'commission_paid_by' => 'Marked by',
+    'commission_delivered' => 'Handed over',
+    'commission_comeback' => 'Came back',
+    'commission_mark_paid' => 'Mark as paid',
 ];

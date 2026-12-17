@@ -300,7 +300,7 @@
                     @if ($s->isBack())
                         <x-ui.badge tone="success">{{ __('service::field.sublet_returned', ['date' => $s->returned_at->format('d/m/Y')]) }}</x-ui.badge>
                     @else
-                        <x-ui.badge :tone="$s->isLate() ? 'danger' : 'warning'">{{ __('service::field.sublet_out', ['date' => $s->sent_at->format('d/m/Y')]) }}@if ($s->isLate()) · {{ __('service::field.sublet_late') }}@endif</x-ui.badge>
+                        <x-ui.badge :tone="$s->isLate() ? 'danger' : 'pending'">{{ __('service::field.sublet_out', ['date' => $s->sent_at->format('d/m/Y')]) }}@if ($s->isLate()) · {{ __('service::field.sublet_late') }}@endif</x-ui.badge>
                         @can('assign', $job)
                             <form method="POST" action="{{ route('service.job.sublet.back', ['job' => $job->id, 'sublet' => $s->id]) }}" class="flex items-end gap-2">
                                 @csrf
@@ -348,7 +348,7 @@
                 @php($signed = \App\Modules\Service\Services\JobWorkflow::quoteMatches($job))
                 <p class="mt-1 text-sm">{{ __('service::field.signed_by') }}: <b>{{ $job->consent_signer ?? '—' }}</b>
                     @if ($job->consent_ip) · {{ $job->consent_ip }} @endif
-                    · <x-ui.badge :tone="$signed ? 'success' : 'warning'">{{ __($signed ? 'service::field.quote_unchanged' : 'service::field.quote_changed_since') }}</x-ui.badge></p>
+                    · <x-ui.badge :tone="$signed ? 'success' : 'pending'">{{ __($signed ? 'service::field.quote_unchanged' : 'service::field.quote_changed_since') }}</x-ui.badge></p>
                 @if ($job->getRawOriginal('consent_signature'))
                     <img src="{{ $job->getRawOriginal('consent_signature') }}" alt="{{ __('service::field.signature') }}" class="mt-2 h-28 rounded-(--radius-field) border border-(--color-border) bg-white">
                 @endif

@@ -35,7 +35,7 @@
                         <p class="min-w-0 flex-1">
                             <span class="font-medium">{{ $f->label() }}</span>
                             <span class="text-(--color-ink-muted)">· {{ $f->key }} · {{ $types[$f->type] ?? $f->type }}@if ($f->type === 'select') ({{ implode(', ', $f->optionList()) }})@endif @if ($f->is_required) · {{ __('service::field.cf_required') }}@endif</span>
-                            @unless ($f->is_active)<x-ui.badge tone="neutral">{{ __('service::field.cf_retired') }}</x-ui.badge>@endunless
+                            @unless ($f->is_active)<x-ui.badge tone="draft">{{ __('service::field.cf_retired') }}</x-ui.badge>@endunless
                         </p>
                         <form method="POST" action="{{ route('service.fields.toggle', ['type' => $type, 'field' => $f->id]) }}">
                             @csrf

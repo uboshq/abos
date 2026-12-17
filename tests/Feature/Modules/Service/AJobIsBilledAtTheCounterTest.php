@@ -185,6 +185,31 @@ final class AJobIsBilledAtTheCounterTest extends TestCase
         $this->assertSame(0, bccomp((string) $row['incentive'], '50', 2));
     }
 
+    /** ⭐ ফাঁক ১৩৩ — কমিশনের হিসাব-পাতা: "দেওয়া হয়েছে" দিলে সেই কাজ আর কোনো পাতায় আসে না; কিছু বাকি না থাকলে চিহ্ন নেয় না */
+    public function test_a_paid_commission_is_not_paid_twice(): void
+    {
+        app(SettingsService::class)->set('service.incentive_percent', 10);
+        $tech = Technician::query()->create(['branch_id' => CompanyContext::branchId(), 'user_id' => auth()->id(), 'skills' => ['phone'], 'is_active' => true]);
+        $job = $this->job(JobCard::OWN_PAID, JobCard::REPAIRED);
+        $job->forceFill(['technician_id' => $tech->id])->save();
+        $billing = app(JobBilling::class);
+        $invoice = $billing->bill($job->fresh(), $this->warehouse->id);
+        app(SalesInvoiceService::class)->confirm(app(PosService::class)->resume($invoice)->fresh(['lines.product']), '1500');
+        $billing->deliver($job->fresh(), 'Rahim', null);
+        $period = ['technician_id' => $tech->id, 'from' => now()->subDays(29)->toDateString(), 'to' => now()->addDay()->toDateString()];
+
+        $this->get(route('service.report.commission', $period))->assertOk()->assertSee('data-commission-job="'.$job->id.'"', false);
+        $this->post(route('service.report.commission.pay', $period + ['note' => 'cash']))->assertRedirect()->assertSessionHasNoErrors();
+
+        $payout = \App\Modules\Service\Models\CommissionPayout::query()->sole();
+        $this->assertSame(0, bccomp((string) $payout->amount, '50', 2));
+        $this->assertSame(1, $payout->jobs);
+        $this->assertSame((int) $payout->id, (int) $job->fresh()->commission_payout_id);
+        $this->assertTrue(app(ServiceReports::class)->commissionJobs((int) $tech->id, now()->subDays(29), now()->addDay())->isEmpty(), '⛔ দেওয়া কাজ আবার পাতায়');
+        $this->post(route('service.report.commission.pay', $period))->assertSessionHasErrors('technician_id');
+        $this->assertSame(1, \App\Modules\Service\Models\CommissionPayout::query()->count());
+    }
+
     /** ⭐ ফাঁক ৮৪ — দামের তালিকার কাজে নির্দিষ্ট প্রণোদনা থাকলে সেই সারিতে % নয়, সেই টাকা */
     public function test_a_fixed_incentive_on_the_price_list_replaces_the_percent_for_that_line(): void
     {

@@ -79,6 +79,7 @@ $menu = [
         // ⭐ ফাঁক ৮৯ — কাউন্টারের দিনশেষ
         ['label' => 'service::menu.day_end', 'icon' => 'reports', 'route' => 'service.report.day', 'permission' => 'service.report.view'],
         ['label' => 'service::menu.timesheet', 'icon' => 'reports', 'route' => 'service.report.timesheet', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১০৬
+        ['label' => 'service::menu.commission', 'icon' => 'reports', 'route' => 'service.report.commission', 'permission' => 'service.report.view'], // ⭐ ফাঁক ১৩৩
         ['label' => 'service::menu.flags', 'icon' => 'settings', 'route' => 'service.flags.index', 'permission' => 'service.settings.manage'], // ⭐ ফাঁক ১২৪
         ['label' => 'service::menu.blocked', 'icon' => 'settings', 'route' => 'service.blocked.index', 'permission' => 'service.settings.manage'], // ⭐ ফাঁক ১১২
         ['label' => 'service::menu.recalls', 'icon' => 'reports', 'route' => 'service.recall.index', 'permission' => 'service.recall.send'], // ⭐ ফাঁক ১০৮
@@ -150,6 +151,8 @@ return [
         // ⭐ ফাঁক ১০৯ — প্যাকেজ বানানো/দাম; গ্রাহকের কাছে বিক্রি (ছাড় থাকলে সইয়ে)
         'service.package.manage',
         'service.package.sell',
+        // ⭐ ফাঁক ১৩৩ — টেকনিশিয়ানের কমিশন "দেওয়া হয়েছে" চিহ্ন
+        'service.commission.pay',
     ],
 
     /* ⭐ ফাঁক ১০৯ — ছাড়সহ প্যাকেজ বিক্রি সইয়ে ([[PackageDesk::sell()]]) */
@@ -174,7 +177,7 @@ return [
         'Manager' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.update', 'service.job.passcode',
             'service.job.assign', 'service.job.diagnose', 'service.job.consent', 'service.technician.manage', 'service.job.rma', 'service.job.bill',
             'service.price.manage', 'service.report.view', 'service.settings.manage', 'service.logistics.manage', 'service.recall.send',
-            'service.contract.manage', 'service.field.manage', 'service.abandoned.stock', 'service.part_return', 'service.package.manage', 'service.package.sell'],
+            'service.contract.manage', 'service.field.manage', 'service.abandoned.stock', 'service.part_return', 'service.package.manage', 'service.package.sell', 'service.commission.pay'],
         // ⓘ ডেস্ক কাজ ভাগ করে আর গ্রাহকের সম্মতি নেয়; প্রস্তাব লেখে টেকনিশিয়ান
         'Service Desk' => ['service.view', 'service.job.view', 'service.job.create', 'service.job.assign', 'service.job.consent', 'service.job.rma', 'service.job.bill',
             'service.logistics.manage', 'service.field.manage', 'service.package.sell'],

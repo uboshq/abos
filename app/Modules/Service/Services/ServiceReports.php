@@ -123,6 +123,27 @@ final class ServiceReports
      *   ⓘ বাকিতে দেওয়া কাজ আদায় হলে তবেই গোনা হয় (আন্তর্জাতিক সাধারণ নিয়ম: আদায়ের ওপর প্রণোদনা)।
      */
     /**
+     * ⭐ ফাঁক ১৩৩ — এক টেকনিশিয়ানের কমিশনের হিসাব-পাতা: সময়ে হাতে দেওয়া, এখনো না-দেওয়া (`commission_payout_id` ফাঁকা) কাজ,
+     *   প্রতিটির আদায়-হওয়া মজুরি আর প্রণোদনা ([[technicians()]]-এর একই নিয়ম — ৩০ দিনে ফেরত কাজ শূন্য)।
+     *
+     * @return Collection<int, array{id: int, no: string, device: string, delivered_at: string, labour: string, incentive: string, comeback: bool}>
+     */
+    public function commissionJobs(int $technicianId, Carbon $from, Carbon $to): Collection
+    {
+        $pct = (string) max(0, (float) app(SettingsService::class)->get('service.incentive_percent', 0));
+        $comebacks = $this->comebackIds($from, $to);
+
+        return $this->jobs()->with(['invoice', 'lines'])->where('technician_id', $technicianId)->where('status', JobCard::DELIVERED)
+            ->whereNull('commission_payout_id')->whereBetween('delivered_at', [$from, $to])->orderBy('delivered_at')->get()
+            ->map(function (JobCard $j) use ($pct, $comebacks): array {
+                $back = in_array((int) $j->id, $comebacks, true);
+
+                return ['id' => (int) $j->id, 'no' => (string) $j->document_no, 'device' => $j->deviceName(), 'delivered_at' => $j->delivered_at->format('d/m/Y'),
+                    'labour' => bcadd($this->paidLabour($j), '0', 2), 'incentive' => $back ? '0.00' : bcadd($this->incentive($j, $pct), '0', 2), 'comeback' => $back];
+            })->values();
+    }
+
+    /**
      * ⭐ ফাঁক ৮৪ — এক কাজের প্রণোদনা: নির্দিষ্ট টাকার সারি = টাকা × সংখ্যা; বাকি মজুরি (ছাড়ের অনুপাতে কমানো) × %।
      *   ⓘ বিল আদায় না হলে, ফেরত হলে বা হাতে না দিলে শূন্য ([[paidLabour()]]-এর একই শর্ত)।
      *

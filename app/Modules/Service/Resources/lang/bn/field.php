@@ -882,4 +882,14 @@ return [
     'seal_put' => 'সিল লাগানো হলো',
     'seal_broken_q' => 'ওয়ারেন্টি সিল :no ভাঙা বা নেই',
     'seal_was_broken' => 'সিল ভাঙা — দোকানের ওয়ারেন্টি নেই',
+    // ⭐ ফাঁক ১৩৩
+    'commission_title' => 'টেকনিশিয়ানের কমিশন',
+    'commission_hint' => 'সময়ের মধ্যে হাতে দেওয়া ও টাকা আদায় হওয়া, এখনো না-মেটানো কাজ। "দেওয়া হয়েছে" খাতায় কিছু লেখে না — টাকা দিন ভাউচারে।',
+    'commission_paid_on' => 'দেওয়ার দিন',
+    'commission_period' => 'সময়',
+    'commission_jobs' => 'কাজ',
+    'commission_paid_by' => 'চিহ্ন দিলেন',
+    'commission_delivered' => 'হাতে দেওয়া',
+    'commission_comeback' => 'ফেরত এসেছে',
+    'commission_mark_paid' => 'দেওয়া হয়েছে',
 ];

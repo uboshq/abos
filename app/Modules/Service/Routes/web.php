@@ -217,6 +217,8 @@ Route::middleware('auth')->prefix('service')->group(function () {
     Route::post('/reports/reorder', \App\Modules\Service\Http\Controllers\ReorderController::class)->name('report.reorder'); // ⭐ ফাঁক ১২৭
     Route::get('/declined', [\App\Modules\Service\Http\Controllers\DeclinedWorkController::class, 'index'])->name('declined.index'); // ⭐ ফাঁক ১২১
     Route::post('/declined/{job}/estimate', [\App\Modules\Service\Http\Controllers\DeclinedWorkController::class, 'estimate'])->whereNumber('job')->name('declined.estimate');
+    Route::get('/reports/commission', [\App\Modules\Service\Http\Controllers\CommissionController::class, 'index'])->name('report.commission'); // ⭐ ফাঁক ১৩৩
+    Route::post('/reports/commission/pay', [\App\Modules\Service\Http\Controllers\CommissionController::class, 'pay'])->name('report.commission.pay');
     Route::get('/reports/paysheet/export', [\App\Modules\Service\Http\Controllers\TimesheetController::class, 'paysheet'])->name('report.paysheet.export'); // ⭐ ফাঁক ১১৭
     // ⭐ ফাঁক ৯৯ — গ্রাহকের মতামত আর অখুশিদের ফোন-ফেরত
     Route::get('/reports/csat', [\App\Modules\Service\Http\Controllers\CsatController::class, 'index'])->name('report.csat');

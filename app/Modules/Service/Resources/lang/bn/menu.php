@@ -39,4 +39,5 @@ return [
     'packages' => 'সার্ভিস প্যাকেজ',
     'flags' => 'গ্রাহকের সতর্কতা',
     'contacts_due' => 'আজকের ফোন',
+    'commission' => 'কমিশন',
 ];
