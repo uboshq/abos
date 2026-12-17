@@ -453,4 +453,9 @@ return [
     'self_intake_hint' => 'Print and stick it at the counter. Filled forms come to the top of this list as "At the counter"; Take opens the filled drop-off form.',
     'save_sms_locale' => 'Save language',
     'print_history_customer' => 'Job history (customer language)',
+    'deposit_account' => 'Deposit received into',
+    'deposit_kept_hint' => 'a damaged loaner keeps the deposit',
+    'deposit_taken_narration' => 'Loaner deposit — job :no (:loaner)',
+    'deposit_refund_narration' => 'Loaner deposit refunded — job :no',
+    'deposit_kept_narration' => 'Deposit kept for damaged loaner — job :no: :note',
 ];

@@ -168,7 +168,7 @@ Route::group(['prefix' => 'repair/book', 'as' => 'book.', RefuseSwitchedOffScree
     // ⭐ ফাঁক ৩৯ — গ্রাহকের নিজের অনুরোধ (চাবির লিংক): দেখা, দিন বদল, বাতিল
     // ⭐ ফাঁক ৫৭ — দোকানের QR থেকে গ্রাহকের নিজে ভরা খসড়া (শাখা ধরে)
     Route::get('/{company}/here/{branch}', [BookingController::class, 'here'])->middleware('throttle:30,1,service-book-view')->name('here');
-    Route::post('/{company}/here/{branch}', [BookingController::class, 'hereStore'])->middleware('throttle:5,1,service-book')->name('here.store');
+    Route::post('/{company}/here/{branch}', [BookingController::class, 'hereStore'])->middleware('throttle:20,1,service-book-here')->name('here.store');
     Route::get('/{company}/my/{token}', [BookingController::class, 'mine'])->middleware('throttle:30,1,service-book-view')->name('mine');
     Route::post('/{company}/my/{token}/change', [BookingController::class, 'change'])->middleware('throttle:10,1,service-book')->name('change');
     Route::post('/{company}/my/{token}/cancel', [BookingController::class, 'cancel'])->middleware('throttle:10,1,service-book')->name('cancel');

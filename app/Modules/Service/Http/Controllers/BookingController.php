@@ -107,7 +107,8 @@ class BookingController extends Controller implements HasMiddleware
     {
         $state = in_array($request->query('state'), Booking::STATES, true) ? (string) $request->query('state') : Booking::NEW;
         // ⭐ ফাঁক ৫৭ — দোকানে দাঁড়িয়ে থাকা গ্রাহক আগে
-        $bookings = Booking::query()->inViewedBranch()->with('job')->where('state', $state)->orderByDesc('walk_in')->latest()->limit(200)->get();
+        $bookings = Booking::query()->inViewedBranch()->with('job')->where('state', $state)
+            ->orderByRaw('CASE WHEN walk_in = ? AND preferred_on = ? THEN 0 ELSE 1 END', [true, now()->toDateString()])->latest()->limit(200)->get();
         $code = strtolower((string) Company::query()->find(CompanyContext::id())?->code);
         $branch = CompanyContext::branchId() === null ? null : \App\Models\Branch::query()->find(CompanyContext::branchId());
         $here = (bool) app(SettingsService::class)->get('service.self_intake', false) && $branch !== null && preg_match('/^[A-Za-z0-9_-]{1,30}$/', (string) $branch->code) === 1
@@ -166,12 +167,16 @@ class BookingController extends Controller implements HasMiddleware
     private function hereBranch(string $company, string $branch): void
     {
         $this->company($company);
-        abort_unless((bool) app(SettingsService::class)->get('service.self_intake', false), 404);
         abort_unless(preg_match('/^[a-z0-9_-]{1,30}$/', $branch) === 1, 404);
+        // ⓘ মুছে ফেলা বা বন্ধ শাখার QR কাজ করে না (abos-64)
         $found = \App\Models\Branch::query()->withoutGlobalScopes()->where('company_id', CompanyContext::id())
-            ->whereRaw('LOWER(code) = ?', [$branch])->first();
+            ->whereNull('deleted_at')->where('is_active', true)->whereRaw('LOWER(code) = ?', [$branch])->first();
         abort_if($found === null, 404);
         CompanyContext::set((int) CompanyContext::id(), (int) $found->id);
+        // ⓘ সেটিং QR-এর শাখার — শাখা বসানোর পরে পড়া (কাউন্টারের তালিকাও দেখা-শাখার সেটিং দেখে QR দেখায়)
+        $settings = app(SettingsService::class);
+        abort_unless((bool) $settings->get('service.enabled', false) && (bool) $settings->get('service.booking.enabled', false)
+            && (bool) $settings->get('service.self_intake', false), 404);
     }
 
     /** ⓘ ঠিকানার কোড থেকে কোম্পানি; সার্ভিস বা অনলাইন অনুরোধ বন্ধ থাকলে পাতাই নেই */

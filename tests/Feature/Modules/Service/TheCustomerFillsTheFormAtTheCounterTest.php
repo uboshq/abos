@@ -52,6 +52,27 @@ final class TheCustomerFillsTheFormAtTheCounterTest extends TestCase
         $this->get(route('service.book.here', ['company' => $this->code, 'branch' => 'no-such-branch']))->assertNotFound();
     }
 
+    /** ⓘ abos-64-এর রিভিউ — দ্বিতীয় শাখার QR সেই শাখায় খসড়া বসায়; বন্ধ শাখা বা অনলাইন অনুরোধ বন্ধে পাতা নেই */
+    public function test_each_branch_has_its_own_qr_and_a_closed_one_has_none(): void
+    {
+        $settings = app(SettingsService::class);
+        $settings->set('service.self_intake', true);
+        $main = \App\Models\Branch::query()->findOrFail(CompanyContext::branchId());
+        $second = $main->replicate();
+        $second->forceFill(['code' => 'QRB2', 'is_default' => false])->save();
+
+        $this->post(route('service.book.here.store', ['company' => $this->code, 'branch' => 'qrb2']), [
+            'name' => 'Second Shop', 'phone' => '01711000007', 'problem' => 'charging port',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame((int) $second->id, (int) Booking::query()->where('phone', '01711000007')->value('branch_id'), '⛔ দ্বিতীয় শাখার QR-এর খসড়া অন্য শাখায় গেল।');
+
+        $second->forceFill(['is_active' => false])->save();
+        $this->get(route('service.book.here', ['company' => $this->code, 'branch' => 'qrb2']))->assertNotFound();
+
+        $settings->set('service.booking.enabled', false);
+        $this->get(route('service.book.here', ['company' => $this->code, 'branch' => $this->branch]))->assertNotFound();
+    }
+
     public function test_a_filled_form_waits_at_the_top_of_the_counter_list(): void
     {
         app(SettingsService::class)->set('service.self_intake', true);

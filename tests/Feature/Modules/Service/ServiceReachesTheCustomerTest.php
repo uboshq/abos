@@ -77,6 +77,47 @@ final class ServiceReachesTheCustomerTest extends TestCase
         $this->assertSame(Loaner::AVAILABLE, $loaner->fresh()->status);
     }
 
+    /** ⭐ ফাঁক ৪৯ (মালিক ১৯ ডিসেম্বর) — জামানত খাতায়: নেওয়ায় ২১৫৬ দায়, ভালো ফেরতে টাকা ফেরত, নষ্ট হলে রাখা → ৪৩০০ আয় */
+    public function test_the_loaner_deposit_is_a_liability_until_it_is_refunded_or_kept(): void
+    {
+        $this->actingAs(User::query()->where('email', 'owner@abos.test')->firstOrFail());
+        $cash = \App\Modules\Accounts\Models\Account::query()->whereIn('money_kind', \App\Modules\Accounts\Models\Account::MONEY_KINDS)
+            ->where('is_group', false)->orderBy('code')->firstOrFail();
+        $deposits = (int) \App\Modules\Accounts\Services\StandardChart::accountFor(\App\Modules\Accounts\Services\StandardChart::CUSTOMER_DEPOSITS)->id;
+        $income = (int) \App\Modules\Accounts\Services\StandardChart::accountFor(\App\Modules\Accounts\Services\StandardChart::OTHER_INCOME)->id;
+        $loaner = Loaner::query()->create(['branch_id' => CompanyContext::branchId(), 'name' => 'Spare phone', 'status' => Loaner::AVAILABLE, 'deposit_amount' => '1000']);
+
+        $job = $this->job(JobCard::RECEIVED);
+        try {
+            app(JobLogistics::class)->lend($job, $loaner, null);
+            $this->fail('⛔ জামানত নিল, অথচ টাকা কোন খাতে এল বলা হয়নি।');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('money_account_id', $e->errors());
+        }
+        $this->assertSame(Loaner::AVAILABLE, $loaner->fresh()->status, '⛔ আটকানো ধারেও লোনার বাইরে গেল।');
+
+        $cashBefore = $this->net((int) $cash->id);
+        app(JobLogistics::class)->lend($job, $loaner, null, (int) $cash->id);
+        $this->assertSame('-1000.0000', $this->net($deposits), '⛔ জামানত দায়ে (২১৫৬) বসেনি।');
+        $this->assertSame(bcadd($cashBefore, '1000', 4), $this->net((int) $cash->id));
+
+        app(JobLogistics::class)->takeBack($job, false, null);
+        $this->assertSame('0.0000', $this->net($deposits), '⛔ ভালো ফেরতে জামানত ফেরত যায়নি।');
+        $this->assertSame($cashBefore, $this->net((int) $cash->id));
+
+        $second = $this->job(JobCard::RECEIVED);
+        app(JobLogistics::class)->lend($second, $loaner->fresh(), '500', (int) $cash->id);
+        $incomeBefore = $this->net($income);
+        app(JobLogistics::class)->takeBack($second, true, 'পর্দা ভাঙা');
+        $this->assertSame('0.0000', $this->net($deposits), '⛔ নষ্ট লোনারের জামানত দায়েই পড়ে রইল।');
+        $this->assertSame(bcsub($incomeBefore, '500', 4), $this->net($income), '⛔ রাখা জামানত আয়ে যায়নি।');
+    }
+
+    private function net(int $accountId): string
+    {
+        return bcadd((string) \App\Models\LedgerEntry::query()->where('account_id', $accountId)->selectRaw('COALESCE(SUM(debit) - SUM(credit), 0) as n')->value('n'), '0', 4);
+    }
+
     public function test_parts_on_a_parts_and_labour_contract_are_not_billed(): void
     {
         $customerId = \App\Modules\Customer\Models\Customer::query()->value('id');
