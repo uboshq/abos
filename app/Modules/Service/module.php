@@ -256,6 +256,9 @@ return [
         // ⭐ ফাঁক ১১৫ — যন্ত্রাংশের দামের ধাপ (কেনা দাম ধরে হার; প্রতি লাইনে "সীমা:হার", শেষে "*:হার"; খালি = বিক্রয়মূল্য)
         ['key' => 'service.parts_markup', 'label' => 'service::settings.parts_markup', 'type' => 'string', 'default' => '', 'group' => 'service', 'multiline' => true],
         ['key' => 'service.parts_markup_round', 'label' => 'service::settings.parts_markup_round', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
+        // ⭐ ফাঁক ১২২ — গ্রেডের মজুরির হার, শতাংশে (১০০ = তালিকার দাম; নিচে দিলেও ১০০ ধরা হয়)
+        ['key' => 'service.labour.rate.senior', 'label' => 'service::settings.labour_rate_senior', 'type' => 'number', 'default' => 100, 'group' => 'service'],
+        ['key' => 'service.labour.rate.expert', 'label' => 'service::settings.labour_rate_expert', 'type' => 'number', 'default' => 100, 'group' => 'service'],
         ['key' => 'service.labour_cost_per_hour', 'label' => 'service::settings.labour_cost_per_hour', 'type' => 'number', 'default' => 0, 'group' => 'service'],
         // ⭐ ফাঁক ১১০ — রোগনির্ণয়ের চেকলিস্ট, যন্ত্রের ধরন ধরে (প্রতি লাইনে একটা; খালি = ঠিক-করা তালিকা)
         ['key' => 'service.diag.required', 'label' => 'service::settings.diag_required', 'type' => 'boolean', 'default' => false, 'group' => 'service'],

@@ -122,6 +122,7 @@ class TechnicianController extends Controller implements HasMiddleware
             'bench' => ['nullable', 'string', 'max:40'],
             'is_active' => ['nullable', 'boolean'],
             'off_until' => ['nullable', 'date'], // ⭐ ফাঁক ৬০
+            'grade' => ['nullable', Rule::in(Technician::GRADES)], // ⭐ ফাঁক ১২২
             // ⭐ ফাঁক ৯৮ — দক্ষতার সনদের শেষ দিন
             'skill_valid_until' => ['nullable', 'array'],
             'skill_valid_until.*' => ['nullable', 'date_format:Y-m-d'],
@@ -129,6 +130,6 @@ class TechnicianController extends Controller implements HasMiddleware
         $skills = array_values($data['skills'] ?? []);
         $until = collect($data['skill_valid_until'] ?? [])->only($skills)->filter(fn ($d) => is_string($d) && $d !== '')->all();
 
-        return [...$data, 'skills' => $skills, 'skill_valid_until' => $until === [] ? null : $until, 'is_active' => $request->boolean('is_active')];
+        return [...$data, 'grade' => $data['grade'] ?? 'standard', 'skills' => $skills, 'skill_valid_until' => $until === [] ? null : $until, 'is_active' => $request->boolean('is_active')];
     }
 }
