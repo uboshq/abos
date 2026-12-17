@@ -57,6 +57,8 @@ Route::middleware(['auth', 'can:commerce.view'])->prefix('commerce')->group(func
     Route::post('/payments/{payment}/book', [OrderController::class, 'bookPayment'])->name('payment.book');
     Route::post('/payments/{payment}/refund', [OrderController::class, 'refund'])->name('payment.refund');
     Route::post('/refunds/{refund}/ref', [OrderController::class, 'refundRef'])->name('refund.ref');
+    // ⭐ D5ঘ — বাতিল অর্ডারের কার্ডের টাকা কার্ডে ফেরত (চাবি `commerce.payment.refund` কন্ট্রোলারে)
+    Route::post('/order-gift-cards/{orderGiftCard}/restore', [OrderController::class, 'restoreGift'])->name('order.gift_restore');
     // ⭐ D3-২ — অনলাইনে নেওয়া টাকার তালিকা আর গেটওয়ের settlement মিলানো; চাবি কন্ট্রোলারে
     Route::get('/payments', [PaymentController::class, 'index'])->name('payment.index');
     Route::get('/payments/settle', [PaymentController::class, 'settle'])->name('payment.settle');
@@ -105,4 +107,6 @@ Route::middleware([OpensTheShopDoor::class, 'throttle:120,1'])->group(function (
         ->middleware('throttle:10,1')->name('pay.start');
     // ⭐ D5ক — ক্রেতার ফেরত চাওয়া; ⓘ চাবি লিংকের টোকেন, সীমা আর পরিমাণ সার্ভারে
     Route::post('/pay/{token}/return', [StorefrontController::class, 'askReturn'])->middleware('throttle:5,1')->name('return.request');
+    // ⭐ D5ঘ — গিফট কার্ড / স্টোর ক্রেডিটে পরিশোধ (কার্ড নম্বর 16 অঙ্ক; ভুল আন্দাজ ঠেকাতে মিনিটে 5)
+    Route::post('/pay/{token}/gift-card', [StorefrontController::class, 'payGift'])->middleware('throttle:5,1')->name('pay.gift');
 });

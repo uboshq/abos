@@ -4,6 +4,17 @@ declare(strict_types=1);
 
 // ⓘ Online payments — SSLCommerz, bKash (D3, 19 Dec 2026)
 return [
+    // ⭐ D5ঘ — gift card / store credit
+    'gift_title' => 'Gift card / store credit',
+    'gift_code' => 'Gift card or store credit number',
+    'gift_amount' => 'Amount (optional)',
+    'gift_amount_hint' => 'Left empty: up to :due or the card balance, whichever is less.',
+    'gift_use' => 'Use the card',
+    'gift_line' => 'Card …:last',
+    'gift_paid' => ':amount paid from the card.',
+    'gift_restored' => 'back on the card',
+    'gift_restore' => 'Put back on the card',
+    'gift_restored_done' => ':amount is back on the card.',
     'title' => 'Online payments',
     'gateways' => 'Payment gateways',
     'gateways_note' => 'Enter keys once — they are never shown again. Money lands in the chosen method\'s clearing account; when the bank settles, it is matched and signed into the bank like card receipts.',
@@ -96,6 +107,9 @@ return [
         'refunded' => 'Refunded',
     ],
     'refuse' => [
+        'gift_off' => 'Gift cards cannot be used in this shop.',
+        'gift_over_due' => 'Only :due is left to pay.',
+        'gift_restore_open' => 'Card money goes back only after the order is cancelled.',
         'refund_amount' => 'The refund amount is not valid — at most :left can be refunded.',
         'refund_ref' => 'The gateway could not refund by itself — refund in its merchant portal and enter that number.',
         'bad_keys' => 'The gateway keys are not valid — enter them again on the gateway page.',

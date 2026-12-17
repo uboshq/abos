@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Commerce\Models\BuyerAddress;
 use App\Modules\Commerce\Models\DeliveryZone;
 use App\Modules\Commerce\Models\OnlineOrder;
+use App\Modules\Commerce\Models\OrderGiftCard;
 use App\Modules\Commerce\Models\PaymentGateway;
 use App\Modules\Commerce\Models\Storefront;
 use App\Modules\Commerce\Models\StorefrontProduct;
@@ -15,6 +16,7 @@ use App\Modules\Commerce\Services\BuyerLogins;
 use App\Modules\Commerce\Services\OnlineOrders;
 use App\Modules\Commerce\Services\OnlinePayments;
 use App\Modules\Commerce\Services\OnlineReturns;
+use App\Modules\Commerce\Services\OrderGiftCards;
 use App\Modules\Commerce\Services\ShopShelf;
 use App\Modules\Commerce\Services\TradeBuyers;
 use App\Modules\Commerce\Services\WebBuyers;
@@ -199,7 +201,27 @@ final class StorefrontController extends Controller
             // ⭐ D5ক — ফেরত চাওয়ার ঘর, কেবল সীমার ভিতরে; আগের অনুরোধ আর তাদের অবস্থা
             'returnRoom' => $this->returns->returnable($order) ? $this->returns->room($order) : [],
             'returnRows' => \App\Modules\Commerce\Models\OnlineReturn::query()->where('online_order_id', $order->id)->latest('id')->get(),
+            // ⭐ D5ঘ — গিফট কার্ড / স্টোর ক্রেডিট
+            'giftOn' => app(OrderGiftCards::class)->isOn(),
+            'giftRows' => OrderGiftCard::query()->with('card:id,code')->where('online_order_id', $order->id)->orderBy('id')->get(),
         ]);
+    }
+
+    /** ⭐ D5ঘ (23 Dec 2026) — পেমেন্ট লিংকের পাতা থেকে কার্ডে পরিশোধ; নিয়ম আর খাতা [[OrderGiftCards::apply()]]-এ */
+    public function payGift(Request $request): RedirectResponse
+    {
+        /** @var OnlineOrder $order */
+        $order = $request->attributes->get('commerce_order');
+        $data = $request->validate([
+            'gift_card' => ['required', 'array'],
+            'gift_card.code' => ['required', 'string', 'max:24'],
+            'gift_card.amount' => ['nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
+        ]);
+
+        $row = app(OrderGiftCards::class)->apply($order, (string) $data['gift_card']['code'], $data['gift_card']['amount'] ?? null);
+
+        return redirect()->route('commerce.pay.show', $order->pay_token)
+            ->with('saved', __('commerce::payment.gift_paid', ['amount' => number_format((float) $row->amount, 2)]));
     }
 
     /**

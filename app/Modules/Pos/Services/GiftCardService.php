@@ -278,6 +278,98 @@ final class GiftCardService
         return $card;
     }
 
+    /**
+     * ⭐ অনলাইন অর্ডারে কার্ডে পরিশোধ (Digital Commerce D5ঘ, 23 Dec 2026) — বিল তখনো হয়নি, তাই টাকা ক্রেতার অগ্রিমে বসে:
+     *   ডেবিট ২১৫১ দায় / ক্রেডিট ক্রেতার পাওনা — কাউন্টারের [[redeem()]]-এর একই খাতা, বিলের বদলে অর্ডারের নম্বর।
+     * ⛔ একই নিয়ম: মেয়াদ, অবস্থা, ব্যালান্স, স্টোর ক্রেডিট কেবল নিজের। ডাকতে হবে লেনদেনের ভেতরে।
+     */
+    public function redeemForOrder(string $code, string $amount, Customer $customer, int $branchId, string $orderNo, string $ref): GiftCardMove
+    {
+        $amount = $this->amountFor('gift_card.amount', $amount);
+        $card = GiftCard::query()->whereKey($this->find($code)->id)->lockForUpdate()->firstOrFail();
+        $this->usable($card, $amount, $customer);
+
+        $voucher = $this->vouchers->post($this->vouchers->create([
+            'type' => Voucher::JOURNAL,
+            'trx_date' => now()->toDateString(),
+            'branch_id' => $branchId,
+            'party_type' => 'customer',
+            'party_id' => $customer->id,
+            'narration' => __('pos::gift.narration_redeem', ['code' => $card->code, 'bill' => $orderNo]),
+            'origin' => Voucher::ORIGIN_COUNTER,
+        ], $this->vouchers->twoLineEntry(
+            type: Voucher::JOURNAL,
+            fromAccountId: (int) StandardChart::accountFor(StandardChart::RECEIVABLE)->id,
+            toAccountId: (int) StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY)->id,
+            amount: $amount,
+        )));
+
+        $card->balance = bcsub((string) $card->balance, $amount, 4);
+        if (bccomp((string) $card->balance, '0', 4) === 0) {
+            $card->status = GiftCard::USED;
+        }
+        $card->save();
+
+        $move = GiftCardMove::query()->create([
+            'company_id' => $card->company_id, 'gift_card_id' => $card->id, 'kind' => GiftCardMove::REDEEM,
+            'amount' => $amount, 'balance_after' => $card->balance, 'voucher_id' => $voucher->id, 'invoice_id' => null,
+            'note' => $orderNo, 'ref' => $ref, 'created_by' => auth()->id(),
+        ]);
+        $card->auditAction('gift_card_spent', __('pos::gift.audit', ['code' => $card->code, 'amount' => $amount]));
+
+        return $move;
+    }
+
+    /**
+     * ⭐ অনলাইন অর্ডারে খরচ হওয়া টাকা কার্ডে ফেরত — উল্টো খাতা: ডেবিট ক্রেতার পাওনা / ক্রেডিট ২১৫১ দায়।
+     * ⛔ একবারই (একই ref-এ দ্বিতীয় ফেরত নয়); ⛔ ক্রেতার অগ্রিম তখনো ততটা থাকতে হবে — বিলে খরচ হয়ে গেলে নয় ([[credit()]]-এর একই নিয়ম)।
+     * ⓘ মেয়াদ পেরোনো কার্ডেও ফেরত বসে — ক্রেতার টাকা; খরচ করা যাবে কিনা কার্ডের নিজের মেয়াদে।
+     */
+    public function restoreForOrder(GiftCardMove $spent, Customer $customer, int $branchId, string $ref): GiftCardMove
+    {
+        return DB::transaction(function () use ($spent, $customer, $branchId, $ref): GiftCardMove {
+            $card = GiftCard::query()->whereKey($spent->gift_card_id)->lockForUpdate()->firstOrFail();
+
+            if ($spent->kind !== GiftCardMove::REDEEM || GiftCardMove::query()->where('gift_card_id', $card->id)->where('ref', $ref)->exists()) {
+                throw ValidationException::withMessages(['gift_card.code' => __('pos::gift.already_restored')]);
+            }
+
+            $amount = (string) $spent->amount;
+            $owed = bcsub('0', Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail()->outstanding(), 4);
+            if (bccomp($amount, $owed, 4) > 0) {
+                throw ValidationException::withMessages(['gift_card.code' => __('pos::gift.restore_over', ['have' => bccomp($owed, '0', 4) > 0 ? $owed : '0'])]);
+            }
+
+            $voucher = $this->vouchers->post($this->vouchers->create([
+                'type' => Voucher::JOURNAL,
+                'trx_date' => now()->toDateString(),
+                'branch_id' => $branchId,
+                'party_type' => 'customer',
+                'party_id' => $customer->id,
+                'narration' => __('pos::gift.narration_restore', ['code' => $card->code, 'ref' => (string) $spent->note]),
+                'origin' => Voucher::ORIGIN_COUNTER,
+            ], $this->vouchers->twoLineEntry(
+                type: Voucher::JOURNAL,
+                fromAccountId: (int) StandardChart::accountFor(StandardChart::GIFT_CARD_LIABILITY)->id,
+                toAccountId: (int) StandardChart::accountFor(StandardChart::RECEIVABLE)->id,
+                amount: $amount,
+            )));
+
+            $card->balance = bcadd((string) $card->balance, $amount, 4);
+            $card->status = GiftCard::ACTIVE;
+            $card->save();
+
+            $move = GiftCardMove::query()->create([
+                'company_id' => $card->company_id, 'gift_card_id' => $card->id, 'kind' => GiftCardMove::RESTORE,
+                'amount' => $amount, 'balance_after' => $card->balance, 'voucher_id' => $voucher->id, 'invoice_id' => null,
+                'note' => $spent->note, 'ref' => $ref, 'created_by' => auth()->id(),
+            ]);
+            $card->auditAction('gift_card_restored', __('pos::gift.audit', ['code' => $card->code, 'amount' => $amount]));
+
+            return $move;
+        });
+    }
+
     private function find(string $code): GiftCard
     {
         $card = GiftCard::query()->where('code', trim($code))->first();

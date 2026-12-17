@@ -16,6 +16,7 @@ use App\Modules\Accounts\Services\VoucherService;
 use App\Modules\Commerce\Models\OnlineOrder;
 use App\Modules\Commerce\Models\OnlinePayment;
 use App\Modules\Commerce\Models\OnlineRefund;
+use App\Modules\Commerce\Models\OrderGiftCard;
 use App\Modules\Commerce\Models\PaymentGateway;
 use App\Modules\Commerce\Models\Shipment;
 use App\Modules\Commerce\Payments\Bkash;
@@ -83,7 +84,11 @@ final class OnlinePayments
         // ⓘ D4: কুরিয়ার ক্যাশ অন ডেলিভারিতে যা তুলেছে ([[Shipments]])
         $collected = (string) Shipment::query()->where('online_order_id', $order->id)->selectRaw('COALESCE(SUM(collected), 0) as s')->value('s');
 
-        $due = bcsub(bcsub($total, $paid, 4), $collected, 4);
+        // ⓘ D5ঘ: গিফট কার্ড / স্টোর ক্রেডিটে দেওয়া, কার্ডে ফেরত যায়নি ([[OrderGiftCards]])
+        $cards = (string) OrderGiftCard::query()->where('online_order_id', $order->id)->whereNull('restore_move_id')
+            ->selectRaw('COALESCE(SUM(amount), 0) as s')->value('s');
+
+        $due = bcsub(bcsub(bcsub($total, $paid, 4), $collected, 4), $cards, 4);
 
         return bccomp($due, '0', 4) > 0 ? $due : '0';
     }

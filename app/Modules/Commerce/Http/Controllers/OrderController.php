@@ -51,7 +51,7 @@ final class OrderController implements HasMiddleware
         return [
             new Middleware('can:commerce.order.manage', except: ['index', 'pickup', 'delivery', 'show']),
             // ⛔ টাকা ফেরত আলাদা চাবি — অর্ডার সামলানো মানেই টাকা ফেরানো নয়
-            new Middleware('can:commerce.payment.refund', only: ['refund', 'refundRef']),
+            new Middleware('can:commerce.payment.refund', only: ['refund', 'refundRef', 'restoreGift']),
         ];
     }
 
@@ -158,6 +158,14 @@ final class OrderController implements HasMiddleware
         $data = $request->validate(['refund_ref' => ['required', 'string', 'max:120']]);
 
         return back()->with('saved', $this->refundWord(app(OnlinePayments::class)->recordRef($refund, $data['refund_ref'])));
+    }
+
+    /** ⭐ D5ঘ — বাতিল অর্ডারের কার্ডের টাকা কার্ডে ফেরত ([[OrderGiftCards::restore()]]) */
+    public function restoreGift(\App\Modules\Commerce\Models\OrderGiftCard $orderGiftCard): RedirectResponse
+    {
+        $row = app(\App\Modules\Commerce\Services\OrderGiftCards::class)->restore($orderGiftCard);
+
+        return back()->with('saved', __('commerce::payment.gift_restored_done', ['amount' => number_format((float) $row->amount, 2)]));
     }
 
     private function refundWord(OnlineRefund $refund): string

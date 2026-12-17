@@ -21,6 +21,9 @@ class GiftCardMove extends Model
     /** ⭐ ক্যাশব্যাক/রেফারেলের ক্রেডিট ফেরত নেওয়া — বিল ফেরত বা বাতিলে ([[GiftCardService::clawback()]]) */
     public const CLAWBACK = 'clawback';
 
+    /** ⭐ অনলাইন অর্ডার বাতিলে খরচ হওয়া টাকা কার্ডে ফেরত ([[GiftCardService::restoreForOrder()]]) */
+    public const RESTORE = 'restore';
+
     protected $table = 'pos_gift_card_moves';
 
     protected $fillable = ['company_id', 'gift_card_id', 'kind', 'amount', 'balance_after', 'voucher_id', 'invoice_id', 'note', 'ref', 'created_by'];

@@ -214,6 +214,7 @@
 
                 @include('commerce::order.partials.shipment')
                 @include('commerce::order.partials.return')
+                @include('commerce::order.partials.gift')
             </section>
         </div>
     </div>

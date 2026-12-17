@@ -8,6 +8,9 @@
             {{ __('commerce::checkout.placed') }}
         </div>
     @endif
+    @if (session('saved'))
+        <div role="status" class="mb-4 rounded-(--radius-field) bg-(--color-badge-success-bg) px-3 py-2 text-sm text-(--color-badge-success-ink)">{{ session('saved') }}</div>
+    @endif
 
     <section data-boxed class="space-y-3 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface-card) p-4 text-sm">
         <dl class="grid grid-cols-3 gap-x-3 gap-y-1">
@@ -37,6 +40,10 @@
                     <tr><td colspan="2" class="py-1 text-end text-(--color-ink-muted)">{{ __('commerce::checkout.delivery_charge') }}</td><td class="py-1 text-end tabular-nums">{{ number_format((float) $order->delivery_charge, 2) }}</td></tr>
                 @endif
                 <tr><td colspan="2" class="py-1 text-end font-semibold">{{ __('commerce::checkout.total') }}</td><td class="py-1 text-end font-semibold tabular-nums">{{ $shop->currency }} {{ number_format((float) $so?->total + (float) $order->delivery_charge, 2) }}</td></tr>
+                {{-- ⭐ D5ঘ — কার্ডে দেওয়া (কার্ডের শেষ চার অঙ্ক) --}}
+                @foreach ($giftRows as $g)
+                    <tr><td colspan="2" class="text-end text-(--color-ink-muted)">{{ __('commerce::payment.gift_line', ['last' => substr((string) $g->card?->code, -4)]) }}@if ($g->restore_move_id) · {{ __('commerce::payment.gift_restored') }}@endif</td><td class="text-end tabular-nums">−{{ number_format((float) $g->amount, 2) }}</td></tr>
+                @endforeach
             </tfoot>
         </table>
 
@@ -58,6 +65,15 @@
                 @endif
                 <p>{{ $order->fulfilment->needsAddress() ? __('commerce::checkout.cod') : __('commerce::checkout.pay_at_shop') }}</p>
             </div>
+        @endif
+        {{-- ⭐ D5ঘ — গিফট কার্ড বা স্টোর ক্রেডিট দিয়ে (কাউন্টারের কার্ডই); অঙ্ক না দিলে বাকি বা ব্যালান্সের কম যেটা --}}
+        @if ($giftOn && $order->status->isOpen() && (float) $due > 0)
+            <form method="POST" action="{{ route('commerce.pay.gift', $order->pay_token) }}" class="grid gap-2 border-t border-(--color-border) pt-3 sm:grid-cols-3">
+                @csrf
+                <x-ui.field name="gift_card[code]" error-key="gift_card.code" :label="__('commerce::payment.gift_code')" maxlength="24" required autocomplete="off" spellcheck="false" inputmode="numeric" />
+                <x-ui.field name="gift_card[amount]" error-key="gift_card.amount" type="number" numeric :label="__('commerce::payment.gift_amount')" :hint="__('commerce::payment.gift_amount_hint', ['due' => number_format((float) $due, 2)])" />
+                <div class="flex items-end"><x-ui.button type="submit" tone="secondary">{{ __('commerce::payment.gift_use') }}</x-ui.button></div>
+            </form>
         @endif
         @include('commerce::storefront.partials.return')
         <p class="text-xs text-(--color-ink-muted)">{{ __('commerce::checkout.keep_link') }}</p>
