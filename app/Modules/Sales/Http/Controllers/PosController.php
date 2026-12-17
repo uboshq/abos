@@ -176,6 +176,7 @@ class PosController extends Controller implements HasMiddleware
                 'limit' => (string) ($this->settings->get('sales.buyback_cash_limit', 0) ?: '0'),
                 // ⭐ নমুনা s4 "এই মানুষ আগে ২ বার বিক্রি করেছেন (শেষ: …)" — বিক্রেতা প্রতি পুরনো কেনার গোনা আর শেষ তারিখ
                 'sold_before' => \App\Modules\Sales\Models\TradeIn::query()->where('kind', \App\Modules\Sales\Models\TradeIn::KIND_BUY_BACK)
+                    ->where('status', \App\Modules\Sales\Models\TradeIn::DONE)
                     ->selectRaw('customer_id, COUNT(*) as n, MAX(trx_date) as last')->groupBy('customer_id')->get()
                     ->mapWithKeys(fn ($r) => [(string) $r->customer_id => ['n' => (int) $r->n, 'last' => $r->last !== null ? \Illuminate\Support\Carbon::parse($r->last)->format('d-m-Y') : null]]),
             ],
@@ -304,6 +305,12 @@ class PosController extends Controller implements HasMiddleware
             'awaitingApproval' => $this->awaitingApproval($request),
             // ⭐ ম্যানেজারের মোবাইলে অনুমোদন — অপেক্ষার ফিতা এই ঠিকানা দেখে ([[approvalState()]], নমুনা v2 অমিল ৯৪)
             'approvalStateUrl' => $this->awaitingApproval($request) ? route('sales.pos.approval_state', (int) $request->query('resume')) : null,
+            // ⭐ মোবাইলে পাঠানো পুরনো কেনা — অবস্থা দেখার আর শেষ করার ঠিকানা (ঠিকানায় `buy_wait`, তাই পাতা নতুন করলেও থাকে)
+            'buyWaitUrl' => $request->integer('buy_wait') > 0 ? route('sales.pos.buy_approval_state', $request->integer('buy_wait')) : null,
+            'buyFinishUrl' => $request->integer('buy_wait') > 0 ? route('sales.pos.buy_finish', ['trade' => $request->integer('buy_wait')] + $this->stay()) : null,
+            // ⓘ মোবাইলের পথ খোলা কি না — সচল ছক থাকলে; না থাকলে "অনুমোদন চান" আগের মতো PIN-এর ঘরে নেয়
+            'buyPhoneOn' => \App\Models\ApprovalFlow::query()->where('module', 'sales')
+                ->where('action', \App\Modules\Sales\Services\TradeInService::APPROVAL_ACTION)->where('is_active', true)->exists(),
         ]);
     }
 
@@ -1183,6 +1190,8 @@ class PosController extends Controller implements HasMiddleware
             'trade_in.accessories' => ['nullable', 'string', 'max:300'],
             'trade_in.approver_id' => ['nullable', 'integer'],
             'trade_in.approver_pin' => ['nullable', 'string', 'max:12'],
+            // ⭐ PIN-এর বদলে ম্যানেজারের মোবাইলে ([[TradeInService::waitForThePhone()]])
+            'trade_in.ask_phone' => ['nullable', 'boolean'],
             // ⭐ নমুনা s4 (১৮ ডিসেম্বর ২০২৬) — এখানে শুধু আকার; কোনটা লাগবেই, তা পরিচয়ের নিয়মের পরে
             //   [[TradeInService::assertBuyBackEvidence()]]-এ, যাতে আগের ভুলগুলো (খুচরা ক্রেতা, NID, PIN) আগের মতোই আগে ধরা পড়ে
             'trade_in.asked_price' => ['nullable', 'regex:/^\d{1,12}(\.\d{1,4})?$/'],
@@ -1198,6 +1207,77 @@ class PosController extends Controller implements HasMiddleware
         $photos = array_intersect_key((array) $request->file('photos', []), array_flip(TradeIn::PHOTOS));
         $trade = $this->pos->buyBack($data, $photos);
 
+        if ($trade->status === TradeIn::WAITING) {
+            return redirect()
+                ->route('sales.pos.index', $this->stay(['mode' => 'buy', 'buy_wait' => (int) $trade->id]))
+                ->with('status', __('sales::trade_in.waiting_sent', ['no' => $trade->document_no]));
+        }
+
+        return $this->bought($trade);
+    }
+
+    /**
+     * ⭐ ম্যানেজারের মোবাইলে পাঠানো পুরনো কেনা — এখন কী অবস্থা (বিলের [[approvalState()]]-এর একই আকার)।
+     * ⛔ কেবল পড়া — কিছু বদলায় না। কাগজ কোম্পানি আর শাখার দেয়ালের ভিতরে না হলে ৪০৪।
+     */
+    public function buyApprovalState(int $trade): JsonResponse
+    {
+        $trade = TradeIn::query()->where('kind', TradeIn::KIND_BUY_BACK)->findOrFail($trade);
+        abort_unless((int) $trade->company_id === CompanyContext::id(), 404);
+
+        if ($trade->status !== TradeIn::WAITING) {
+            return response()->json([
+                'state' => $trade->status === TradeIn::DONE ? 'done' : 'rejected',
+                'no' => $trade->document_no,
+                'text' => $trade->status === TradeIn::DONE
+                    ? __('sales::counter.approval_done', ['no' => $trade->document_no])
+                    : __('sales::trade_in.refused', ['no' => $trade->document_no]),
+                'signers' => [],
+            ]);
+        }
+
+        $engine = app(\App\Core\Engines\Approval\ApprovalEngine::class);
+        $approval = $engine->latestFor($trade, \App\Modules\Sales\Services\TradeInService::APPROVAL_ACTION);
+        $state = match ($approval?->status) {
+            \App\Models\Approval::APPROVED => 'ready',
+            \App\Models\Approval::REJECTED, \App\Models\Approval::CANCELLED, \App\Models\Approval::RETURNED => 'rejected',
+            \App\Models\Approval::PENDING => 'waiting',
+            default => 'none',
+        };
+
+        // ⓘ কার কাছে আছে — নাম কেবল; ফোন নম্বর বা ইমেইল কাউন্টারে যায় না
+        $signers = $state === 'waiting' && $approval !== null
+            ? \App\Models\User::query()->whereKey($engine->signersNow($approval))->orderBy('name')->pluck('name')->all()
+            : [];
+
+        return response()->json([
+            'state' => $state,
+            'no' => $trade->document_no,
+            'text' => $state === 'rejected' ? __('sales::trade_in.refused', ['no' => $trade->document_no]) : '',
+            'signers' => $signers,
+        ]);
+    }
+
+    /**
+     * ⭐ সই এল — কাউন্টার শেষ করে: পিস QC-তে, খাতা, বিক্রেতাকে টাকা ([[TradeInService::finishWaiting()]]); ফেরানো হলে বাতিল।
+     */
+    public function buyFinish(int $trade): RedirectResponse
+    {
+        $trade = TradeIn::query()->where('kind', TradeIn::KIND_BUY_BACK)->findOrFail($trade);
+        abort_unless((int) $trade->company_id === CompanyContext::id(), 404);
+
+        $trade = app(\App\Modules\Sales\Services\TradeInService::class)->finishWaiting($trade);
+
+        if ($trade->status === TradeIn::CANCELLED) {
+            return redirect()->route('sales.pos.index', $this->stay())
+                ->with('status', __('sales::trade_in.refused', ['no' => $trade->document_no]));
+        }
+
+        return $this->bought($trade);
+    }
+
+    private function bought(TradeIn $trade): RedirectResponse
+    {
         return redirect()
             ->route('sales.pos.index', $this->stay())
             ->with('status', in_array($trade->pay_by, [null, 'cash'], true)

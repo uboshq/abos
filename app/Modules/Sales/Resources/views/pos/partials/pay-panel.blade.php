@@ -379,7 +379,25 @@
                         </div>
                         <p class="pos-note is-t"><x-ui.icon name="inventory" :size="18" /><span>{{ __('sales::counter.buy_stock_note') }}</span></p>
                         {{-- ⓘ PIN আর MFS/ব্যাংকের ঘর খুললে কলাম ১০৮০-তে ধরে না — মোট আর বোতাম নিচে আটকে থাকে, মাঝখান সরে (CO, ১৮ ডিসেম্বর ২০২৬) --}}
+                        {{-- ⭐ মোবাইলে পাঠানো পুরনো কেনা — কয়েক সেকেন্ড পরপর অবস্থা; সই এলে "টাকা দিন", ফেরালে বাতিল (কিছুই নড়েনি) --}}
+                        @if ($buyWaitUrl ?? null)
+                            <div class="pos-bwait">
+                                <p class="pos-apwait tabular-nums" role="status" aria-live="polite" data-url="{{ $buyWaitUrl }}"
+                                   data-waiting="{{ __('sales::counter.ap_waiting') }}" data-waiting-to="{{ __('sales::counter.ap_waiting_to', ['who' => ':who', 't' => ':t']) }}"
+                                   data-ready="{{ __('sales::counter.bw_ready') }}" data-late="{{ __('sales::counter.ap_late') }}"
+                                   x-init="watchBuyApproval($el)" :class="'is-' + bwState" x-text="bwText"></p>
+                                {{-- ⛔ ফর্মটা বিলের ফর্মের বাইরে (trade.blade, #pos-buyfinish) — ভেতরে বসালে ব্রাউজার ভেতরের <form> ফেলে দেয় --}}
+                                <button type="submit" form="pos-buyfinish" class="pos-paybtn is-buy" x-show="bwState === 'ready' || bwState === 'rejected'" x-cloak>
+                                    <span x-text="bwState === 'ready' ? @js(__('sales::counter.bw_pay')) : @js(__('sales::counter.bw_close'))"></span>
+                                </button>
+                            </div>
+                        @endif
                         <div class="pos-buyfoot">
+                        @if ($buyPhoneOn ?? false)
+                            <button type="button" class="pos-bphone" x-show="buyWaitsApproval" x-cloak :disabled="! buyPhoneReady" @click="buyToPhone()">
+                                <x-ui.icon name="mobile" :size="18" /> {{ __('sales::counter.bw_send') }}
+                            </button>
+                        @endif
                         {{-- ⓘ ম্যানেজার লাগলে আর PIN বাকি — ধূসর "অনুমোদন চান", চাপলে PIN-এর ঘরে (নমুনা s4) --}}
                         <button type="button" class="pos-paybtn is-buy" :class="buyWaitsApproval ? 'is-wait' : ''" :disabled="! buyReady && ! buyWaitsApproval" @click="buyNow()">
                             <span x-text="buyWaitsApproval ? @js(__('sales::counter.buy_ask_approval')) : @js(__('sales::counter.trade_buy_btn'))"></span>

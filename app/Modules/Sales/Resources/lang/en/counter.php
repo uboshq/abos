@@ -826,4 +826,9 @@ return [
     'cc_in' => 'India',
     'cc_gb' => 'UK',
     'cc_us' => 'USA',
+    // ⭐ Buy-back signed from the manager's phone (CO, 19 Dec 2026)
+    'bw_send' => 'Send to the manager\'s phone',
+    'bw_ready' => 'The manager has signed — pay the seller.',
+    'bw_pay' => 'Pay and finish the buy-back',
+    'bw_close' => 'OK — buy-back cancelled',
 ];

@@ -19,6 +19,9 @@
     </section>
 
     {{-- ⓘ ছবির ঘরগুলো ফর্মের বাইরে, form="pos-buyform" দিয়ে এই ফর্মের — তাই multipart --}}
+    @if ($buyFinishUrl ?? null)
+        <form id="pos-buyfinish" method="POST" action="{{ $buyFinishUrl }}" hidden>@csrf</form>
+    @endif
     <form id="pos-buyform" method="POST" action="{{ route('sales.pos.buy_back', $stay) }}" enctype="multipart/form-data" hidden>
         @csrf
         <input type="hidden" name="customer_id" :value="custId">
@@ -35,6 +38,7 @@
         <input type="hidden" name="trade_in[accessories]" :value="trade.accessories">
         <input type="hidden" name="trade_in[approver_id]" :value="trade.approver_id">
         <input type="hidden" name="trade_in[approver_pin]" :value="trade.approver_pin">
+        <input type="hidden" name="trade_in[ask_phone]" :value="buy.ask_phone ? 1 : 0">
         {{-- ⭐ নমুনা s4 — বিক্রেতা কত চাইলেন, ১২টা যাচাই, টাকার পথ ([[TradeInService::assertBuyBackEvidence()]]) --}}
         <input type="hidden" name="trade_in[asked_price]" :value="buy.asked">
         @foreach (array_keys(\App\Modules\Sales\Support\BuyBackChecks::QUESTIONS) as $check)

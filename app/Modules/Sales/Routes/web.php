@@ -138,6 +138,11 @@ Route::middleware('auth')->prefix('sales')->group(function () {
         Route::get('/trade-lookup', \App\Modules\Sales\Http\Controllers\CounterTradeLookupController::class)->middleware('throttle:60,1')->name('trade_lookup');
         Route::get('/gift-card', [PosController::class, 'giftCard'])->middleware('throttle:60,1')->name('gift_card');
         Route::post('/buy-back', [PosController::class, 'buyBack'])->middleware('throttle:30,1,pos-buy-back')->name('buy_back');
+        // ⭐ পুরনো কেনা ম্যানেজারের মোবাইলে — কাউন্টার অবস্থা দেখে (কেবল পড়া), সই এলে শেষ করে
+        Route::get('/buy-back/{trade}/approval', [PosController::class, 'buyApprovalState'])
+            ->whereNumber('trade')->middleware('throttle:120,1')->name('buy_approval_state');
+        Route::post('/buy-back/{trade}/finish', [PosController::class, 'buyFinish'])
+            ->whereNumber('trade')->middleware('throttle:30,1,pos-buy-back')->name('buy_finish');
     });
 
     /*

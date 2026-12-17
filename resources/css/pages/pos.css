@@ -892,6 +892,15 @@ body:has([data-pos-top]) [data-counter-strip] { display: none; }
     display: flex; flex-direction: column; gap: 8px; background: var(--color-surface, #fff); box-shadow: 0 -8px 12px -10px rgb(15 23 42 / .25); }
 [data-pos-sale] .pos-buypay .pos-buyfoot > * { margin-inline: 0; }
 [data-pos-sale] .pos-buypay .pos-buyfoot .pos-paybtn { margin-top: 0; }
+/* ⭐ পুরনো কেনা ম্যানেজারের মোবাইলে — পাঠানোর বোতাম আর অপেক্ষার ফিতা (CO, ১৯ ডিসেম্বর ২০২৬) */
+[data-pos-sale] .pos-buypay .pos-bphone { width: 100%; min-height: 48px; margin-bottom: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1px solid var(--color-border-strong); border-radius: var(--pos-r-s); background: var(--color-surface-card); color: var(--color-ink); font-size: 15px; font-weight: 700; cursor: pointer; }
+[data-pos-sale] .pos-buypay .pos-bphone:disabled { opacity: .55; cursor: not-allowed; }
+[data-pos-sale] .pos-buypay .pos-bwait { margin: 8px 12px 0; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--pos-r-s); background: var(--color-surface-card); }
+[data-pos-sale] .pos-buypay .pos-bwait .pos-apwait { margin: 0 0 8px; font-weight: 700; }
+[data-pos-sale] .pos-buypay .pos-bwait .pos-apwait.is-ready, [data-pos-sale] .pos-buypay .pos-bwait .pos-apwait.is-done { color: var(--color-success); }
+[data-pos-sale] .pos-buypay .pos-bwait .pos-apwait.is-rejected { color: var(--color-danger); }
+[data-pos-sale] .pos-buypay .pos-bwait .pos-paybtn { margin: 0; width: 100%; }
 
 /* ⓘ s4d — "ম্যানেজারের অনুমোদন চান" অঙ্কের পাশে এক লাইনে (নমুনা s4); লেখা ছোট, অঙ্ক একটু ছোট, দুটোই ভাঙে না */
 [data-pos-sale] .pos-buypay .pos-paybtn.is-buy { gap: 10px; padding-inline: 18px; }
