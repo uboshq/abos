@@ -290,4 +290,107 @@ final class ALateRepairIsToldAndEscalatedTest extends TestCase
         $this->assertGreaterThanOrEqual(45, (int) $job->fresh()->work_minutes);
         $this->get(route('service.job.show', ['job' => $job->id]))->assertOk()->assertSee('data-job-helpers', false)->assertSee($techs[1]->name());
     }
+
+    /** ⓘ abos-64 (১০৭) — এই পরীক্ষার নিজের টেকনিশিয়ান (ডেমোর কারও চলা ঘড়ি যেন না বাধায়) */
+    private function newTech(?int $branchId = null): Technician
+    {
+        $user = User::factory()->create(['is_active' => true, 'current_company_id' => CompanyContext::id(), 'current_branch_id' => CompanyContext::branchId()]);
+
+        return Technician::query()->create(['branch_id' => $branchId ?? CompanyContext::branchId(), 'user_id' => $user->id, 'is_active' => true]);
+    }
+
+    /** ⭐ abos-64 (১০৭ক) — মূল নিজের ঘড়ি থামালে সহকারীর ঘড়ি চলে; ধাপ বদলালে তবেই থামে */
+    public function test_the_lead_stopping_their_clock_leaves_the_helper_working(): void
+    {
+        $job = $this->job();
+        $helperTech = $this->newTech();
+        $wf = app(JobWorkflow::class);
+        $wf->helper($job, (int) $helperTech->id, true);
+        $row = \App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $job->id)->firstOrFail();
+        $wf->clock($job, true);
+        $wf->helperClock($job, $row, true);
+
+        $wf->clock($job, false);
+        $this->assertNull($job->fresh()->work_started_at);
+        $this->assertNotNull($row->fresh()->work_started_at, '⛔ মূলের নিজের থামায় সহকারীর ঘড়িও থামল।');
+
+        $wf->move($job->fresh(), JobCard::QC);
+        $this->assertNull($row->fresh()->work_started_at, '⛔ ধাপ বদলেও সহকারীর ঘড়ি চলছে।');
+    }
+
+    /** ⭐ abos-64 (১০৭খ) — সহকারীকে মূল করলে তাঁর সহকারীর সারি থেমে মোছে (দুই ঘড়ি নয়) */
+    public function test_a_helper_made_lead_is_no_longer_a_helper(): void
+    {
+        $job = $this->job();
+        $helperTech = $this->newTech();
+        $wf = app(JobWorkflow::class);
+        $wf->helper($job, (int) $helperTech->id, true);
+        $row = \App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $job->id)->firstOrFail();
+        $start = now();
+        Carbon::setTestNow($start);
+        $wf->helperClock($job, $row, true);
+        Carbon::setTestNow($start->copy()->addMinutes(20));
+        $wf->assign($job->fresh(), $helperTech);
+        Carbon::setTestNow();
+
+        $this->assertSame((int) $helperTech->id, (int) $job->fresh()->technician_id);
+        $this->assertFalse(\App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $job->id)->where('technician_id', $helperTech->id)->exists(), '⛔ মূল হয়েও সহকারীর সারি রয়ে গেল।');
+        $this->assertSame(20, (int) \App\Modules\Service\Models\WorkSession::query()->where('job_card_id', $job->id)->where('technician_id', $helperTech->id)->sum('minutes'), '⛔ সহকারী থাকাকালীন মিনিট হারাল।');
+    }
+
+    /** ⭐ abos-64 (১০৭গ) — একজনের একসাথে একটাই চলা ঘড়ি, মূল আর সহকারী মিলিয়ে, সব কাজ জুড়ে */
+    public function test_one_technician_runs_one_clock_at_a_time(): void
+    {
+        $first = $this->job();
+        $tech = $this->newTech();
+        $second = JobCard::query()->create([
+            'branch_id' => CompanyContext::branchId(), 'document_no' => 'JOB-S-'.uniqid(), 'received_at' => now()->subDays(2),
+            'intake_kind' => JobCard::OWN_REPAIR, 'status' => JobCard::IN_REPAIR, 'customer_name' => 'Test', 'customer_phone' => '01700000000',
+            'device_type' => 'phone', 'brand' => 'Test', 'model' => 'T2', 'problem' => 'screen', 'diagnosis_fee' => '0',
+            'stage_since' => Carbon::parse('2027-01-10 09:00'), 'technician_id' => $tech->id,
+        ]);
+        $wf = app(JobWorkflow::class);
+        $wf->helper($first, (int) $tech->id, true);
+        $row = \App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $first->id)->firstOrFail();
+
+        $wf->clock($second->fresh(), true); // নিজের মূল কাজের ঘড়ি
+        try {
+            $wf->helperClock($first, $row, true);
+            $this->fail('⛔ মূল কাজের ঘড়ি চলার সময় সহকারীর ঘড়িও চালু হলো।');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertArrayHasKey('clock', $e->errors());
+        }
+        $this->assertNull($row->fresh()->work_started_at);
+
+        $wf->clock($second->fresh(), false);
+        $wf->helperClock($first, $row, true);
+        try {
+            $wf->clock($second->fresh(), true);
+            $this->fail('⛔ সহকারীর ঘড়ি চলার সময় মূল কাজের ঘড়িও চালু হলো।');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertArrayHasKey('clock', $e->errors());
+        }
+        $this->assertNull($second->fresh()->work_started_at);
+    }
+
+    /** ⭐ abos-64 (১০৭ঘ) — অন্য শাখার টেকনিশিয়ান সহকারী হন না; সব শাখার (শাখা নেই) জন হন */
+    public function test_a_helper_comes_from_the_jobs_own_branch(): void
+    {
+        $job = $this->job();
+        $away = (int) \App\Models\Branch::query()->create(['company_id' => CompanyContext::id(), 'code' => 'SV-HLP', 'name_en' => 'Away', 'is_active' => true])->id;
+        $stranger = $this->newTech($away);
+        $wf = app(JobWorkflow::class);
+
+        try {
+            $wf->helper($job, (int) $stranger->id, true);
+            $this->fail('⛔ অন্য শাખার টেকনিশিয়ান সহকারী হলেন।');
+        } catch (\Illuminate\Validation\ValidationException) {
+        }
+        $this->assertFalse(\App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $job->id)->exists());
+
+        $roaming = $this->newTech();
+        $roaming->forceFill(['branch_id' => null])->save();
+        $wf->helper($job, (int) $roaming->id, true);
+        $this->assertTrue(\App\Modules\Service\Models\JobHelper::query()->where('job_card_id', $job->id)->where('technician_id', $roaming->id)->exists());
+    }
 }
