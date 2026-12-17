@@ -250,6 +250,8 @@ return [
         // ⭐ ফাঁক ৮০ — ত্রুটির কোডের তালিকা (প্রতি লাইনে "কোড নাম"); খালি = কোড ছাড়া
         // ⭐ ফাঁক ১০০ — জমায় যন্ত্রের ছবি বাধ্যতামূলক কি না
         // ⭐ ফাঁক ১০৪ — কাজের লাভে মজুরির খরচ: ঘড়ির প্রতি ঘণ্টায় কত টাকা (০ = মজুরি ধরা হয় না)
+        // ⭐ ফাঁক ১২১ — "না" বলা কাজের কথা কত দিন পরে একবার SMS (০ = বন্ধ)
+        ['key' => 'service.declined_remind_days', 'label' => 'service::settings.declined_remind_days', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         // ⭐ ফাঁক ১১৯ — হাতে দেওয়ার কত মাস পরে রক্ষণাবেক্ষণের SMS, যন্ত্রের ধরন ধরে (০ = বন্ধ)
         ['key' => 'service.maintenance_months.phone', 'label' => 'service::settings.maintenance_months_phone', 'type' => 'integer', 'default' => 0, 'group' => 'service'],
         ['key' => 'service.maintenance_months.tablet', 'label' => 'service::settings.maintenance_months_tablet', 'type' => 'integer', 'default' => 0, 'group' => 'service'],

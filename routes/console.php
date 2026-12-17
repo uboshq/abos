@@ -118,6 +118,11 @@ Schedule::command('service:packages-expire')
     ->dailyAt('00:20')
     ->withoutOverlapping();
 
+// ⭐ সার্ভিসের ফাঁক ১২১ — "না" বলা কাজের মনে করানো
+Schedule::command('service:declined-work')
+    ->dailyAt('10:30')
+    ->withoutOverlapping();
+
 // ⭐ সার্ভিসের ফাঁক ১১৯ — চুক্তি ছাড়া রক্ষণাবেক্ষণের মনে করানো
 Schedule::command('service:maintenance-due')
     ->dailyAt('10:20')

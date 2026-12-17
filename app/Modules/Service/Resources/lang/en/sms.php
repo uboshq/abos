@@ -33,4 +33,5 @@ return [
     'portal_code' => ':company: your code is :code — valid 10 minutes. Do not share it.',
     'contract_ending' => ':company: your service contract :no ends on :date. Tell us to renew it.',
     'maintenance_due' => ':company: your :device is due a cleaning and checkup. Drop by when it suits you.',
+    'declined_work' => ':company: the work you skipped on your :device (:no) can still be done. Ask us for a fresh price.',
 ];
